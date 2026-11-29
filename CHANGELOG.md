@@ -1,5 +1,17 @@
 # Changelog
 
+# [0.129.0](https://github.com/y0ngha/siglens/compare/v0.128.0...v0.129.0) (2026-11-29)
+
+### Bug Fixes
+
+* 알아보기 어려운 화면·메일 문구를 쉬운 말로 ([#1518](https://github.com/y0ngha/siglens/issues/1518)) ([2686531](https://github.com/y0ngha/siglens/commit/2686531bbabf6af594f8685d7d9a15bf203355c3))
+* **seo:** 한글명 오매핑을 고친 MICR·VIDTUSD를 프리웜 대상에 다시 넣는다 ([#1522](https://github.com/y0ngha/siglens/issues/1522)) ([054cf36](https://github.com/y0ngha/siglens/commit/054cf36c4dfca9171dbae2b7638eb2fa6f10d609))
+
+### Features
+
+* **seo:** 사람이 열어 본 noindex 종목 242개를 프리웜·색인 대상에 넣는다 ([#1521](https://github.com/y0ngha/siglens/issues/1521)) ([6946422](https://github.com/y0ngha/siglens/commit/694642268b4ca8570e2534eb5d106eca57beaf59))
+* **seo:** GSC 16개월 실적으로 고른 127종목을 프리웜·색인 대상에 넣는다 ([#1520](https://github.com/y0ngha/siglens/issues/1520)) ([1fb7ccc](https://github.com/y0ngha/siglens/commit/1fb7cccb17325836fa0ebb32c4bfa8089bf8a67b))
+
 # [0.128.0](https://github.com/y0ngha/siglens/compare/v0.127.0...v0.128.0) (2026-11-29)
 
 ### Bug Fixes
