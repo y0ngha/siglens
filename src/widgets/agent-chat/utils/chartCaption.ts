@@ -56,16 +56,15 @@ export function chartAnalysisFollowUps({
     chipText,
     modelItems,
 }: ChartAnalysisFollowUpsInput): string[] {
-    const seen = new Set<string>();
+    const keyOf = (block: ChatChartBlock): string =>
+        `${block.symbol}|${block.timeframe}`;
     const chips = charts
         .map(c => c.block)
         .filter(isBarsOnlyChart)
-        .filter(block => {
-            const key = `${block.symbol}|${block.timeframe}`;
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-        })
+        .filter(
+            (block, i, arr) =>
+                arr.findIndex(other => keyOf(other) === keyOf(block)) === i
+        )
         .slice(0, CHART_ANALYSIS_CHIPS_MAX)
         .map(block => chipText(captionOf(block)));
     const chipSet = new Set(chips.map(chip => chip.trim()));
