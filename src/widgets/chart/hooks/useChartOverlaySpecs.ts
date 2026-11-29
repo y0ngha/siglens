@@ -41,7 +41,7 @@ interface UseChartOverlaySpecsParams {
     /** 수평 레벨 오른쪽 연장 — 사용자 설정. */
     extendLevelsRight: boolean;
     /**
-     * 목표선을 "참고 거리"로 흐리게 그릴 패턴 카드의 `sourceRef` — 위약 대비 우위가 확인되지
+     * 목표선을 "참고 목표"로 흐리게 그릴 패턴 카드의 `sourceRef` — 위약 대비 우위가 확인되지
      * 않은 카드(`isTargetReferenceOnly`). 판정은 카드 본문과 같은 함수로 호출부가 내린다.
      */
     referenceOnlyKeys: ReadonlySet<string>;

@@ -8,7 +8,7 @@ import {
 const texts: OutcomeLevelTexts = {
     invalidation: owner => (owner ? `${owner} 무효화` : '무효화'),
     target: owner => (owner ? `${owner} 목표` : '목표'),
-    referenceTarget: owner => (owner ? `${owner} 참고 거리` : '참고 거리'),
+    referenceTarget: owner => (owner ? `${owner} 참고 목표` : '참고 목표'),
     wave5Cap: owner => (owner ? `${owner} 5파 상한` : '5파 상한'),
     elliottStructure: {
         impulse: '임펄스',
@@ -51,13 +51,13 @@ describe('formatOutcomeLevelLabel', () => {
         ).toBe('이중천장 목표');
     });
 
-    it('위약 대비 우위가 확인되지 않은 목표는 "목표" 대신 참고 거리로 부른다', () => {
+    it('위약 대비 우위가 확인되지 않은 목표는 "목표" 대신 참고 목표로 부른다', () => {
         expect(
             formatOutcomeLevelLabel('target', pattern, '이중천장', texts, true)
-        ).toBe('이중천장 참고 거리');
+        ).toBe('이중천장 참고 목표');
         expect(
             formatOutcomeLevelLabel('target', pattern, undefined, texts, true)
-        ).toBe('참고 거리');
+        ).toBe('참고 목표');
         expect(
             formatOutcomeLevelLabel(
                 'invalidation',

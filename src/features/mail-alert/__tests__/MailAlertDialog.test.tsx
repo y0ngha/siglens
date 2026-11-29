@@ -42,7 +42,7 @@ import { createQueryWrapper } from './support';
 
 const SYMBOL: MailAlertTopic = { kind: 'symbol', symbol: 'AAPL' };
 const TITLE =
-    'AAPL의 추세 판정이 바뀌거나 주요 신호가 새로 잡히면 메일로 알려 드려요';
+    'AAPL의 추세가 바뀌거나 주요 신호가 새로 잡히면 메일로 알려 드려요';
 
 function open(
     state: MailAlertState,

@@ -238,7 +238,7 @@ describe('ChartOverlayMenu — level right-extend toggle', () => {
         await user.click(screen.getByRole('button', { name: /차트 작도/ }));
         expect(
             within(getPanel()).queryByRole('button', {
-                name: '레벨선 오른쪽 연장',
+                name: '가격선 오른쪽 끝까지 늘리기',
             })
         ).not.toBeInTheDocument();
     });
@@ -259,7 +259,7 @@ describe('ChartOverlayMenu — level right-extend toggle', () => {
         ).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: /차트 작도/ }));
         const toggle = within(getPanel()).getByRole('button', {
-            name: '레벨선 오른쪽 연장',
+            name: '가격선 오른쪽 끝까지 늘리기',
         });
         expect(toggle).toHaveAttribute('aria-pressed', 'true');
         await user.click(toggle);
@@ -337,7 +337,7 @@ describe('ChartOverlayMenu — 항목 색·강조', () => {
 });
 
 describe('ChartOverlayMenu — 오른쪽 연장 행과 트리거 이름', () => {
-    const EXTEND_LABEL = '레벨선 오른쪽 연장';
+    const EXTEND_LABEL = '가격선 오른쪽 끝까지 늘리기';
     const EXTENDED_LABEL = '시간외 거래(프리마켓, 애프터마켓) 표시';
 
     function renderWithExtend(

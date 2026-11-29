@@ -81,7 +81,7 @@ function slimBars(bars: readonly Bar[]): ChatChartBars {
  * 봉만 그린다(빈 작도 목록). 봉이 없으면 `null`.
  *
  * `analysisTimeframe`은 분석의 주기다(블록의 주기는 주봉·월봉도 되지만 분석은 없다). 주면 분석 카드와 같은 판정으로
- * "참고 거리"로 흐리게 그릴 패턴을 `referenceOnlyOverlayKeys`에 싣는다. 안 주면(봉 지표) 필드를 두지 않는다.
+ * "참고 목표"로 흐리게 그릴 패턴을 `referenceOnlyOverlayKeys`에 싣는다. 안 주면(봉 지표) 필드를 두지 않는다.
  */
 export function chartBlockFrom(
     source: ChartBlockSource,
@@ -124,7 +124,7 @@ export function chartBlockFrom(
 }
 
 /**
- * 목표선을 "참고 거리"로 흐리게 그릴 패턴의 id. 분석 카드(`PatternsSection`)·종목 페이지 차트(`ChartContent`)와 같은
+ * 목표선을 "참고 목표"로 흐리게 그릴 패턴의 id. 분석 카드(`PatternsSection`)·종목 페이지 차트(`ChartContent`)와 같은
  * 함수(`resolvePatternBaseRate`·`isTargetReferenceOnly`)로 판정해 세 곳의 선과 문구가 어긋나지 않는다. 오버레이는 이 id를
  * `sourceRef`로 가진다.
  */

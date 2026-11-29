@@ -37,7 +37,7 @@ export function PatternsSection({
 }: PatternsSectionProps) {
     const t = useTranslations('widgets.analysis');
     const tBaseRate = useTranslations('widgets.analysis.baseRate');
-    // 차트에 "참고 거리"로 흐리게 그려진 목표선이 있을 때만 그 뜻을 한 번 풀어 준다.
+    // 차트에 "참고 목표"로 흐리게 그려진 목표선이 있을 때만 그 뜻을 한 번 풀어 준다.
     const hasReferenceLine = detectedPatterns.some(
         pattern =>
             overlaySourceRefs.has(pattern.id) &&

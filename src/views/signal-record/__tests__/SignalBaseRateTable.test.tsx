@@ -213,7 +213,7 @@ describe('SignalBaseRateTable', () => {
         const items = within(screen.getByRole('list')).getAllByRole('listitem');
         expect(items).toHaveLength(4);
         expect(items[2]).toHaveTextContent('10일 뒤');
-        expect(items[2]).toHaveTextContent('표본이 적어 비율을 싣지 않아요.');
+        expect(items[2]).toHaveTextContent('사례가 적어 비율을 싣지 않아요.');
         expect(items[2].textContent).not.toMatch(/\d\d?%|사례 \d/);
         expect(items[1].textContent).toMatch(SHARE_PERCENT_RE);
     });

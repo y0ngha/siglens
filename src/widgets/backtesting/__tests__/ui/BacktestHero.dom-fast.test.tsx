@@ -46,7 +46,7 @@ describe('BacktestHero', () => {
         expect(screen.getByText('57.4%')).toBeInTheDocument();
         const card = screen.getByText('57.4%').closest('div')?.parentElement;
         expect(card).toHaveTextContent(
-            '395/688건. 처음 세운 1차 목표가가 손절가보다 먼저 닿은 비율은 52.7%(641건 중), 같은 폭의 목표가와 손절가를 임의의 날에 두면 49.1%(1,919번 중)'
+            '395/688건. 1차 목표가가 손절가보다 먼저 닿은 비율 52.7%(641건 중), 다른 날에 같은 폭으로 잡으면 49.1%(1,919번 중)'
         );
         expect(card).not.toHaveTextContent('56.6%');
     });
