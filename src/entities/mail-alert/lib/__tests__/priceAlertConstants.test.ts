@@ -44,8 +44,8 @@ describe('priceAlertConstants', () => {
         );
     });
 
-    it('공개 전에는 꺼져 있다', () => {
-        expect(PRICE_ALERT_LAUNCHED).toBe(false);
-        expect(isPriceAlertLaunched()).toBe(false);
+    it('공개되어 켜져 있다', () => {
+        expect(PRICE_ALERT_LAUNCHED).toBe(true);
+        expect(isPriceAlertLaunched()).toBe(true);
     });
 });

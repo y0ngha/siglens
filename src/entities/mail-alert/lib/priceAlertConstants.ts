@@ -33,8 +33,8 @@ export const PRICE_ALERT_LEVEL_BAND = { min: 0.5, max: 2 } as const;
  */
 export const PRICE_ALERT_SCALE_GUARD = { min: 0.6, max: 1.67 } as const;
 
-/** 공개 전 스위치. 알림 메일 공개가 먼저여야 하므로 공개 판정은 `isPriceAlertLaunched()`로 한다. */
-export const PRICE_ALERT_LAUNCHED = false;
+/** 공개 스위치. 알림 메일이 켜져 있어야 하므로 공개 판정은 `isPriceAlertLaunched()`로 한다. */
+export const PRICE_ALERT_LAUNCHED = true;
 
 export function isPriceAlertLaunched(): boolean {
     return PRICE_ALERT_LAUNCHED && isMailAlertLaunched();
