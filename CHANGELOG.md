@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.129.1](https://github.com/y0ngha/siglens/compare/v0.129.0...v0.129.1) (2026-11-29)
+
+### Features
+
+* SiglensAI 차트에 종목·봉 주기 제목과 차트만 나온 답의 분석 칩 ([#1523](https://github.com/y0ngha/siglens/issues/1523)) ([4073b74](https://github.com/y0ngha/siglens/commit/4073b74e02b6e6e43c07646ffb42affb5a4c4dad))
+
 # [0.129.0](https://github.com/y0ngha/siglens/compare/v0.128.0...v0.129.0) (2026-11-29)
 
 ### Bug Fixes
