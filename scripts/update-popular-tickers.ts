@@ -61,7 +61,6 @@ const EOD_FETCH_CAP = 30;
 // 알려진 오탐 심볼 — 인기 종목 목록에 다시 들어오면 안 된다(popular-tickers.test.ts 참고).
 // 스크리너는 심볼 문자열만 보고 스캔하므로 이런 케이스를 자동으로 걸러내지 못한다.
 const EXCLUDED_TICKERS = new Set([
-    'SPCX', // SpaceX 아님 — SPAC/신규 발행 ETF
     'SKHY', // 000660.KS(SK하이닉스)와 동일 회사인 OTC ADR
 ]);
 

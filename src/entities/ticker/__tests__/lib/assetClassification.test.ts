@@ -33,6 +33,24 @@ describe('classifyAsset', () => {
             expect(classifyAsset('FFFVX')).toBe('etf');
         });
 
+        // [15] 구간의 폐쇄형 펀드는 이름이 `Inc.`·`Tr`로 끝나 펀드명 접미 안전망에 안 걸린다 —
+        // 이름이 있어도 allowlist가 etf로 잡아야 `Corporation` 노드가 붙지 않는다.
+        it('POPULAR_TICKERS [15]의 ETF·폐쇄형 펀드를 etf로 분류한다', () => {
+            expect(classifyAsset('QTOP')).toBe('etf');
+            expect(classifyAsset('GLD')).toBe('etf');
+            expect(
+                classifyAsset('DXYZ', undefined, 'Destiny Tech100 Inc.')
+            ).toBe('etf');
+            expect(
+                classifyAsset(
+                    'GGN',
+                    undefined,
+                    'GAMCO Global Gold, Natural Resources & Income Tr'
+                )
+            ).toBe('etf');
+            expect(classifyAsset('TTWO')).toBe('stock');
+        });
+
         it('소문자/혼합 대소문자 ETF 심볼도 toUpperCase로 정규화해 매칭한다', () => {
             expect(classifyAsset('spy')).toBe('etf');
             expect(classifyAsset('Qqq')).toBe('etf');
@@ -168,9 +186,10 @@ describe('classifyAsset — 국내 ETF', () => {
 
 /**
  * 회귀 가드(SEO 감사 라운드 2 finding 1): `KNOWN_ETF_TICKERS`는 미국 티커
- * allowlist다. SPCX("SPAC and New Issue ETF")처럼 그 목록 밖에 있는 펀드가
+ * allowlist다. 2026-08의 SPCX("SPAC and New Issue ETF")처럼 그 목록 밖에 있는 펀드가
  * `POPULAR_TICKERS`에 들어오면 `stock`으로 떨어져 `Corporation` 노드가 붙었다
- * — 실제로 프로덕션에서 발생했던 오분류(SpaceX로 표기됐지만 실제로는 SPAC 펀드).
+ * — 실제로 프로덕션에서 발생했던 오분류. 아래 픽스처의 SPCX·펀드명은 당시 기록이다
+ * (2026-11 기준 SPCX 티커는 SpaceX로 넘어갔다). 검사하는 것은 이름 접미 규칙이다.
  */
 describe('classifyAsset — 영문 펀드명 접미 안전망', () => {
     it('이름이 ETF/Fund/ETN/Index로 끝나면 etf로 분류한다', () => {

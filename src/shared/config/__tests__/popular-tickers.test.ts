@@ -66,11 +66,10 @@ describe('TICKER_CATEGORIES', () => {
     });
 
     /**
-     * 회귀 가드(SEO 감사 라운드 2 finding 1): SPCX는 SpaceX가 아니라 SPAC/신규 발행
-     * ETF다. SpaceX는 비상장이라 대체 티커가 없으므로, 이 심볼은 어떤 카테고리에도
-     * 있으면 안 된다 — 있으면 카테고리 그리드가 다시 "스페이스X"로 표기하게 된다.
+     * SPCX는 2026-08 감사 당시 SPAC/신규 발행 ETF라서 카테고리에서 뺐다. 2026-11 기준으로는
+     * SpaceX 상장 티커지만 카테고리 카드에 넣는 것은 별건이라, 지금은 빠져 있음만 고정한다.
      */
-    it('SPCX(SPAC/신규 발행 ETF, SpaceX 아님)를 어떤 카테고리에도 포함하지 않는다', () => {
+    it('SPCX를 카테고리 카드에는 아직 넣지 않았다', () => {
         for (const category of TICKER_CATEGORIES) {
             expect(category.items.map(i => i.symbol)).not.toContain('SPCX');
         }
@@ -106,12 +105,13 @@ describe('POPULAR_TICKERS', () => {
     });
 
     /**
-     * 회귀 가드(SEO 감사 라운드 2 finding 1): SPCX는 SpaceX가 아니라 SPAC/신규 발행
-     * ETF다. SpaceX는 비상장이라 대체 티커가 없다 — 있으면 sitemap이 다시 그 심볼을
-     * 8개 URL로 실어 나른다.
+     * SPCX는 2026-08 감사 때 SPAC/신규 발행 ETF라서 뺐지만, 2026-11 기준 이 티커는
+     * Space Exploration Technologies Corp.(SpaceX, Nasdaq Global Select)다 — Yahoo
+     * 메타데이터·운영 `/SPCX` 렌더·SEC 레버리지 ETF 목록("2X Long SPCX")이 모두 SpaceX로 본다.
+     * 옛 판단을 근거로 다시 빼지 않도록 포함을 고정한다.
      */
-    it('SPCX(SPAC/신규 발행 ETF, SpaceX 아님)를 포함하지 않는다', () => {
-        expect(POPULAR_TICKERS).not.toContain('SPCX');
+    it('SPCX(2026-11 기준 SpaceX 상장 티커)를 포함한다', () => {
+        expect(POPULAR_TICKERS).toContain('SPCX');
     });
 
     /**
