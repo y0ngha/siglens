@@ -9,4 +9,6 @@ import type { ChatDrawableBlock } from '@/entities/chat-conversation/types';
  */
 export const ChatChartSlot = createContext<ComponentType<{
     block: ChatDrawableBlock;
+    /** 캔들 차트 상단 띠 왼쪽에 보일 한 줄("애플 (AAPL) 일봉"). 시각화 블록은 쓰지 않는다. */
+    caption?: string;
 }> | null>(null);

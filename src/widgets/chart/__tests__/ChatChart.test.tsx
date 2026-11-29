@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { ChartOverlay } from '@y0ngha/siglens-core';
 import { NextIntlClientProvider } from 'next-intl';
 import type {
@@ -16,7 +16,11 @@ const { renderStockChart } = vi.hoisted(() => ({
 vi.mock('@/widgets/chart/StockChart', () => ({
     StockChart: (props: Record<string, unknown>) => {
         renderStockChart(props);
-        return <div data-testid="stock-chart" />;
+        return (
+            <div data-testid="stock-chart">
+                {props.headerStartSlot as React.ReactNode}
+            </div>
+        );
     },
 }));
 
@@ -65,16 +69,41 @@ const block = (timeframe: ChatChartTimeframe): ChatChartBlock => ({
 
 const renderChart = (
     timeframe: ChatChartTimeframe = '1Day',
-    extra: Partial<ChatChartBlock> = {}
+    extra: Partial<ChatChartBlock> = {},
+    caption?: string
 ) =>
     render(
         <NextIntlClientProvider locale="ko" messages={ko}>
-            <ChatChart block={{ ...block(timeframe), ...extra }} />
+            <ChatChart
+                block={{ ...block(timeframe), ...extra }}
+                caption={caption}
+            />
         </NextIntlClientProvider>
     );
 
 describe('ChatChart', () => {
     beforeEach(() => renderStockChart.mockClear());
+
+    it('캡션을 헤더 왼쪽 슬롯에 그리고 틀의 접근성 이름도 같은 글로 둔다', () => {
+        renderChart('1Day', {}, '퀄컴 (QCOM) 일봉');
+        expect(screen.getByTestId('chat-chart-caption')).toHaveTextContent(
+            '퀄컴 (QCOM) 일봉'
+        );
+        expect(screen.getByTestId('chat-chart-caption')).toHaveClass(
+            'min-w-0',
+            'truncate'
+        );
+        expect(screen.getByRole('group', { name: '퀄컴 (QCOM) 일봉' })).toBe(
+            screen.getByTestId('chat-chart')
+        );
+    });
+
+    it('캡션이 없으면 헤더 슬롯도 접근성 이름도 만들지 않는다', () => {
+        renderChart();
+        expect(latestProps().headerStartSlot).toBeUndefined();
+        expect(screen.queryByTestId('chat-chart-caption')).toBeNull();
+        expect(screen.queryByRole('group')).toBeNull();
+    });
 
     it('블록의 봉·작도·색과 작도 켜고 끄기 항목을 StockChart에 넘긴다', () => {
         renderChart();

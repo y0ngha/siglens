@@ -22,6 +22,8 @@ function displayTimeframe(timeframe: ChatChartTimeframe): Timeframe {
 
 interface ChatChartProps {
     readonly block: ChatChartBlock;
+    /** 상단 띠 왼쪽에 보일 한 줄 설명("애플 (AAPL) 일봉") — 틀의 접근성 이름도 같은 글이다. */
+    readonly caption?: string;
 }
 
 /**
@@ -30,7 +32,7 @@ interface ChatChartProps {
  * 메뉴(작도 켜고 끄기)만 남는다. 작도는 모두 켜진 채로 시작한다. 틀의 높이는 고정이라 차트가 내려오는 동안의 자리
  * (`ChatChartPlaceholder`)와 차트가 같은 크기다 — 차트 자체는 답변 본문 아래에 붙어(`AssistantMessage`) 읽던 글을 밀지 않는다.
  */
-export function ChatChart({ block }: ChatChartProps) {
+export function ChatChart({ block, caption }: ChatChartProps) {
     // 테마가 바뀌면 차트를 다시 만든다 — 시리즈 색은 생성 시점 값이다(`chartThemeRemountGuard`).
     const themeVersion = useThemeVersion();
     const [hiddenKeys, setHiddenKeys] = useState<ReadonlySet<string>>(
@@ -57,7 +59,12 @@ export function ChatChart({ block }: ChatChartProps) {
         [block.referenceOnlyOverlayKeys]
     );
     return (
-        <div data-testid="chat-chart" className={CHAT_CHART_FRAME_CLASS}>
+        <div
+            data-testid="chat-chart"
+            role={caption === undefined ? undefined : 'group'}
+            aria-label={caption}
+            className={CHAT_CHART_FRAME_CLASS}
+        >
             <StockChart
                 key={themeVersion}
                 bars={block.bars}
@@ -74,6 +81,16 @@ export function ChatChart({ block }: ChatChartProps) {
                 onChartRemove={rightOffset.onChartRemove}
                 onRightGutterChange={rightOffset.onRightGutterChange}
                 showIndicatorMenu={false}
+                headerStartSlot={
+                    caption === undefined ? undefined : (
+                        <span
+                            data-testid="chat-chart-caption"
+                            className="block min-w-0 truncate text-xs text-secondary-300"
+                        >
+                            {caption}
+                        </span>
+                    )
+                }
             />
         </div>
     );

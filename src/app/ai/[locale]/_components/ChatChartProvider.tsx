@@ -28,11 +28,17 @@ const ChatVisualBlock = dynamic(
 );
 
 /** 블록 종류로 그릴 청크를 고른다 — `kind`가 없는 블록은 옛 캔들 차트다. */
-function ChatBlockChart({ block }: { readonly block: ChatDrawableBlock }) {
+function ChatBlockChart({
+    block,
+    caption,
+}: {
+    readonly block: ChatDrawableBlock;
+    readonly caption?: string;
+}) {
     return isVisualBlock(block) ? (
         <ChatVisualBlock block={block} />
     ) : (
-        <ChatChart block={block} />
+        <ChatChart block={block} caption={caption} />
     );
 }
 
