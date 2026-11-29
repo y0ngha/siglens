@@ -121,7 +121,7 @@ interface StockChartProps {
     /** "차트 작도" 메뉴에 띄울 on/off 항목(매매 가격선 포함). */
     overlayItems?: readonly OverlayMenuItem[];
     /**
-     * 목표선을 "참고 거리"로 흐리게 그릴 패턴 카드의 `sourceRef` — 위약 대비 우위가 확인되지 않은
+     * 목표선을 "참고 목표"로 흐리게 그릴 패턴 카드의 `sourceRef` — 위약 대비 우위가 확인되지 않은
      * 카드. 비어 있으면(기본) 모든 목표선을 그대로 그린다.
      */
     referenceOnlyOverlayKeys?: ReadonlySet<string>;

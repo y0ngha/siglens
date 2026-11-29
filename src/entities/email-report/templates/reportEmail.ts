@@ -119,7 +119,7 @@ export function buildReportEmail(input: BuildReportEmailInput): EmailMessage {
     const briefHeading =
         marketBriefing === undefined ? t('sectionBrief') : t('marketSection');
     const disclaimer = t('disclaimer');
-    // 컨플루언스 줄(점수 또는 "—")이 한 군데도 없으면 각주가 가리킬 대상이 없다.
+    // 신호 일치도 줄(점수 또는 "—")이 한 군데도 없으면 각주가 가리킬 대상이 없다.
     const showConfluenceNote =
         input.sections.some(s => s.brief.signals !== null) ||
         input.briefRows.some(r => r.brief.signals !== null);

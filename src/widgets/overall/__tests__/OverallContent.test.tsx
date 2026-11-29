@@ -400,7 +400,7 @@ describe('OverallContent non-done branches', () => {
                 marketProfile="us-equity"
             />
         );
-        expect(screen.getByText(/차트 축 실패/)).toBeInTheDocument();
+        expect(screen.getByText(/차트 분석 실패/)).toBeInTheDocument();
         expect(screen.queryByText(/technical/)).not.toBeInTheDocument();
     });
 
@@ -451,7 +451,7 @@ describe('OverallContent non-done branches', () => {
         ['fundamental', '펀더멘털'],
         ['news', '뉴스'],
         ['options', '옵션'],
-    ] as const)('axis=%s 는 "%s 축 실패"로 보인다', (axis, label) => {
+    ] as const)('axis=%s 는 "%s 분석 실패"로 보인다', (axis, label) => {
         mockUseOverallAnalysis.mockReturnValue({
             state: { status: 'error', error: '분석 오류', axis },
             trigger: vi.fn(),
@@ -467,7 +467,7 @@ describe('OverallContent non-done branches', () => {
             />
         );
         expect(
-            screen.getByText(`분석 오류 (${label} 축 실패)`)
+            screen.getByText(`분석 오류 (${label} 분석 실패)`)
         ).toBeInTheDocument();
     });
 

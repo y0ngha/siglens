@@ -13,21 +13,32 @@ import {
 import { formatShareAsPercent } from '@/shared/lib/patternBaseRate';
 import { BacktestMeasuredRecord } from '../../BacktestMeasuredRecord';
 
-const INSUFFICIENT = '표본이 적어 비율을 싣지 않아요.';
+const INSUFFICIENT = '사례가 적어 비율을 싣지 않아요.';
+
+/** 표 종류별 비교 대상 문구. */
+const VERSUS_TEXT = {
+    목표: '다른 날에 같은 폭으로 잡은 목표',
+    선: '다른 날에 현재가에서 같은 만큼 떨어뜨려 그은 선',
+    종목: '같은 종목의 다른 날',
+} as const;
 
 /** 표 칸이 적어야 할 문구. 표본 부족 행은 비율 대신 부족 문장만 적는다. */
 const rowText = (
     rate: MeasuredBaseRate,
-    versus: '거리' | '종목' = '거리'
+    versus: '목표' | '선' | '종목' = '목표'
 ): string =>
     rate.verdict === 'insufficient_sample'
         ? INSUFFICIENT
-        : `${formatShareAsPercent(rate.eventShare)}% (${rate.n.toLocaleString('en-US')}건), 같은 ${versus === '거리' ? '거리의' : '종목의'} 다른 날 ${formatShareAsPercent(rate.placeboShare)}%`;
+        : `${formatShareAsPercent(rate.eventShare)}% (${rate.n.toLocaleString('en-US')}건), ${VERSUS_TEXT[versus]} ${formatShareAsPercent(rate.placeboShare)}%`;
 
-const NO_EDGE = '같은 거리의 다른 날 가격과 비교해 측정된 우위는 없어요.';
+const NO_EDGE = '다른 날에 같은 폭으로 잡은 목표보다 더 잘 닿지는 않았어요.';
+const LEVEL_NO_EDGE =
+    '다른 날에 같은 만큼 떨어뜨려 그은 선보다 더 잘 지켜지지는 않았어요.';
+const LEVEL_BEATS =
+    '다른 날에 같은 만큼 떨어뜨려 그은 선보다 더 자주 지켜졌지만, 앞으로를 보장하지는 않아요.';
 const BEATS =
-    '같은 거리의 다른 날 가격보다 더 자주 닿았지만, 앞으로를 보장하지는 않아요.';
-const CANDLE_NO_EDGE = '같은 종목의 다른 날과 비교해 측정된 우위는 없어요.';
+    '다른 날에 같은 폭으로 잡은 목표보다 더 자주 닿았지만, 앞으로를 보장하지는 않아요.';
+const CANDLE_NO_EDGE = '같은 종목의 다른 날보다 더 자주 맞지는 않았어요.';
 const CANDLE_BEATS =
     '같은 종목의 다른 날보다 더 자주 맞았지만, 앞으로를 보장하지는 않아요.';
 
@@ -71,8 +82,8 @@ describe('BacktestMeasuredRecord', () => {
     it('labels the pooled row as the whole pattern set and lists the families it stands in for', () => {
         render(<BacktestMeasuredRecord />);
         const pooledRow = within(tables()[0]).getAllByRole('row').at(-1);
-        expect(pooledRow).toHaveTextContent('전체 패턴 합산');
-        expect(pooledRow).toHaveTextContent('이 값은 표본이 적은 패턴(');
+        expect(pooledRow).toHaveTextContent('패턴 전체');
+        expect(pooledRow).toHaveTextContent('사례가 적은 패턴(');
         expect(pooledRow).toHaveTextContent('상승쐐기');
         expect(pooledRow).toHaveTextContent('삼중천장');
     });
@@ -102,17 +113,19 @@ describe('BacktestMeasuredRecord', () => {
         families.forEach(([, rate], index) => {
             if (rate.key === 'pooled') {
                 expect(rows[index]).toHaveTextContent(
-                    '표본이 적어 비율을 싣지 않아요.'
+                    '사례가 적어 비율을 싣지 않아요.'
                 );
                 expect(rows[index]).not.toHaveTextContent(
                     formatShareAsPercent(rate.eventShare)
                 );
             } else {
-                expect(rows[index]).toHaveTextContent(rowText(rate));
+                expect(rows[index]).toHaveTextContent(rowText(rate, '선'));
             }
         });
-        expect(rows.at(-1)).toHaveTextContent('모든 가격대 합산');
-        expect(rows.at(-1)).toHaveTextContent(rowText(PRICE_LEVEL_BASE_RATE));
+        expect(rows.at(-1)).toHaveTextContent('가격대 전체');
+        expect(rows.at(-1)).toHaveTextContent(
+            rowText(PRICE_LEVEL_BASE_RATE, '선')
+        );
     });
 
     it('prints the scope of each table from its rows, not from a literal', () => {
@@ -160,15 +173,20 @@ describe('BacktestMeasuredRecord', () => {
             }),
             PRICE_LEVEL_BASE_RATE,
         ];
-        const distanceRates = [...patternRates, ...levelRates];
         const count = (rates: readonly MeasuredBaseRate[], verdict: string) =>
             rates.filter(rate => rate.verdict === verdict).length;
 
         expect(screen.queryAllByText(NO_EDGE)).toHaveLength(
-            count(distanceRates, 'no_edge')
+            count(patternRates, 'no_edge')
         );
         expect(screen.queryAllByText(BEATS)).toHaveLength(
-            count(distanceRates, 'beats_placebo')
+            count(patternRates, 'beats_placebo')
+        );
+        expect(screen.queryAllByText(LEVEL_NO_EDGE)).toHaveLength(
+            count(levelRates, 'no_edge')
+        );
+        expect(screen.queryAllByText(LEVEL_BEATS)).toHaveLength(
+            count(levelRates, 'beats_placebo')
         );
         expect(screen.queryAllByText(CANDLE_NO_EDGE)).toHaveLength(
             count([POOLED_CANDLE], 'no_edge')
@@ -201,12 +219,12 @@ describe('BacktestMeasuredRecord', () => {
         outside.querySelectorAll('td').forEach(td => td.remove());
         expect(outside.textContent).not.toContain('%');
         expect(container.textContent).not.toMatch(/수익|\+\d|연환산|이겼|줄였/);
-        // 비율 칸의 % 는 모두 `{p}% ({n}건), 같은 거리의 다른 날 {q}%` 꼴이다.
+        // 비율 칸의 % 는 모두 `{p}% ({n}건), 다른 날에 같은 폭으로 잡은 목표 {q}%`(캔들은 `같은 종목의 다른 날`) 꼴이다.
         cells
             .filter(cell => cell.textContent?.includes('%'))
             .forEach(cell => {
                 expect(cell.textContent).toMatch(
-                    /^\d+\.\d% \([\d,]+건\), 같은 (거리의|종목의) 다른 날 \d+\.\d%$/
+                    /^\d+\.\d% \([\d,]+건\), (다른 날에 같은 폭으로 잡은 목표|다른 날에 현재가에서 같은 만큼 떨어뜨려 그은 선|같은 종목의 다른 날) \d+\.\d%$/
                 );
             });
     });

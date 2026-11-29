@@ -69,7 +69,7 @@ export interface OverlayLineSpecOptions {
     /**
      * core가 내보내는 레벨 라벨(`breakout`, `61.8%` …)을 화면 문구로 바꾼다. 없으면 그대로.
      * `reached`는 `isReachedLevel`이 참인 선 — 문구에 "도달"을 붙이는 데 쓴다.
-     * `reference`는 `isReferenceLevel`이 참인 선 — "목표" 대신 "참고 거리"로 부르는 데 쓴다.
+     * `reference`는 `isReferenceLevel`이 참인 선 — "목표" 대신 "참고 목표"로 부르는 데 쓴다.
      */
     levelLabelFor?: (
         label: string,

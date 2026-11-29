@@ -215,7 +215,7 @@
             "NotFoundMessage": {
                 "0658dd": "分享链接已过期",
                 "365a70": "此分享链接已过期",
-                "7c95d5": "共享分析快照已过期或链接不存在。请在 {v0} 直接查看最新分析。"
+                "7c95d5": "共享的分析已超过保存期限，或链接不存在。请在 {v0} 直接查看最新分析。"
             },
             "error": {
                 "729779": "临时错误",
@@ -637,7 +637,7 @@
                 "chartAltDrawings": "{v0} 日线图及分析绘线",
                 "chartAndProseBasis": "图表绘线截至{v0}，分析内容截至{v1}。",
                 "chartDrawingsBasis": "图表绘线基于{v0}的分析。",
-                "confluenceNote": "共振度表示各技术指标指向同一方向的程度（0～100），不构成投资建议。",
+                "confluenceNote": "信号一致度表示各技术指标指向同一方向的程度（0～100），不构成投资建议。",
                 "disclaimer": "本邮件仅供参考，不构成投资建议。投资决策及其后果由您本人承担。AI 分析可能与事实不符。",
                 "heading": "持仓与自选股报告",
                 "intro": "以下是截至 {v0} 的持仓与自选股动态。",
@@ -676,13 +676,13 @@
                     "bullish": "利好",
                     "neutral": "中性"
                 },
-                "signalAbstain": "共振度 -",
+                "signalAbstain": "信号一致度 -",
                 "signalBearish": "看跌 {v0}",
                 "signalBullish": "看涨 {v0}",
-                "signalFresh": "新出现: {v0}",
+                "signalFresh": "新信号: {v0}",
                 "signalMore": "+{v0}",
                 "signalPullback": "回调: {v0}",
-                "signalScore": "共振度 {v0}",
+                "signalScore": "信号一致度 {v0}",
                 "subject": "[{v0}] 持仓与自选股报告（{v1}）",
                 "trendState": {
                     "downtrend": "下降趋势",
@@ -845,9 +845,9 @@
                 "changeSupportDown": "{v0}收盘于支撑位 {v1} 或以下。（收盘价 {v2}）",
                 "changeSupportUp": "{v0}收盘于支撑位 {v1} 之上。（收盘价 {v2}）",
                 "changeTrendBasis": "依据：收盘价与{v0}日指数移动平均线的斜率",
-                "changeTrendToBearish": "{v0}，趋势判断由{v1}转为{v2}。",
-                "changeTrendToBullish": "{v0}，趋势判断由{v1}转为{v2}。",
-                "changeTrendToNeutral": "{v0}，趋势判断由{v1}转为{v2}。",
+                "changeTrendToBearish": "{v0}，趋势由{v1}转为{v2}。",
+                "changeTrendToBullish": "{v0}，趋势由{v1}转为{v2}。",
+                "changeTrendToNeutral": "{v0}，趋势由{v1}转为{v2}。",
                 "fearGreedRow": "{v0}恐惧与贪婪指数进入了{v1}。截至{v2}收盘为{v3}分。",
                 "heading": "新出现的变化",
                 "intro": "仅汇总收盘后新出现的变化。",
@@ -1518,7 +1518,7 @@
             "successSignup": "成为会员后，可一次性接收自选股的全部提醒。",
             "titleFearGreed": "{market}恐惧与贪婪指数进入极端区间时，我们会通过邮件通知您",
             "titleSignalHub": "我们会通过邮件通知您新出现的{hubName}个股",
-            "titleSymbol": "{name}的趋势判断发生变化或出现新的主要信号时，我们会通过邮件通知您"
+            "titleSymbol": "{name}的趋势发生变化或出现新的主要信号时，我们会通过邮件通知您"
         }
     },
     "shared": {
@@ -1855,7 +1855,7 @@
             },
             "gradesAction": {
                 "downgrade": "下调",
-                "initiated": "新增覆盖",
+                "initiated": "首次覆盖",
                 "maintained": "维持",
                 "other": "其他",
                 "upgrade": "上调"
@@ -1996,7 +1996,7 @@
         "lib": {
             "byokGate": {
                 "ai_server_unstable": "AI 服务器不稳定，未能完成分析。请通过右上角的齿轮图标更换模型。",
-                "api_key_corrupted": "无法解密已保存的 API 密钥，请重新注册。",
+                "api_key_corrupted": "无法读取已保存的 API 密钥，请重新注册。",
                 "invalid_model": "不再支持此模型。请刷新页面后重新选择模型。",
                 "tier_premium_blocked": "所选模型仅在高级等级可用。请注册 API 密钥或升级等级。",
                 "unexpected_error": "发生意外错误，请稍后再试。"
@@ -2012,7 +2012,7 @@
                 "rateLimited": "您发送请求过于频繁。请稍后重试。"
             },
             "fearGreed": {
-                "confidenceLimited": "置信度受限",
+                "confidenceLimited": "数据不足",
                 "sampleFooterLimited": "由于只有{v0, number}个交易日的记录可供比较，分数可能不太准确。",
                 "sampleFooterNormal": "这是与过去{v0, number}个交易日相比得出的分数。",
                 "warningChronicStrength": "该标的处于长期强势走势。分数反映的是它在自身常态区间内的相对位置，可能与绝对强度不同，请仅作参考。",
@@ -3152,7 +3152,7 @@
                 "extremeZoneTitle": "极端区间记录",
                 "groupBalanced": "{v0}组与{v1}组均为{v2}分，走势较为均衡。",
                 "groupFlow": "资金流",
-                "groupLead": "{v0}组得分（{v1}分）比{v2}组（{v3}分）高{v4}分，由{v0}主导。",
+                "groupLead": "{v0}组得分（{v1}分）比{v2}组（{v3}分）高{v4}分。",
                 "groupTrend": "趋势",
                 "interpretationExtremeHigh": "远高于平常水平",
                 "interpretationExtremeLow": "远低于平常水平",
@@ -3166,25 +3166,25 @@
                 "periodMonth": "一个月前",
                 "periodWeek": "一周前",
                 "periodYear": "一年前",
-                "rangeSummary": "在{v0}期间，该标的的分数在最低{v1}分（{v2}）与最高{v3}分（{v4}）之间波动，中位数为{v5}分。当前的{v6}分位于该分布的{v7}%处。",
+                "rangeSummary": "在{v0}期间，该标的的分数在最低{v1}分（{v2}）与最高{v3}分（{v4}）之间波动，中间值为{v5}分。当前的{v6}分位于这段时间分数的{v7}%处。",
                 "recent": "近期",
                 "recentTradingDays": "最近{v0}个交易日",
                 "regimeMarketGapDown": "同一天（{v0}）比{v1}恐惧与贪婪指数{v2}分低{v3}分。",
                 "regimeMarketGapSame": "同一天（{v0}）与{v1}恐惧与贪婪指数{v2}分相同。",
                 "regimeMarketGapUp": "同一天（{v0}）比{v1}恐惧与贪婪指数{v2}分高{v3}分。",
                 "regimeTransitionItem": "{v0} {v1} → {v2}",
-                "regimeTransitions": "最近的区间切换为{v0}。",
-                "topFactor": "在{v0}个指标中，{v1}最为突出，处于第{v2}百分位，较平时{v3}。",
+                "regimeTransitions": "最近分数区间发生变化的记录为{v0}。",
+                "topFactor": "在{v0}个指标中，与平时差别最大的是{v1}。它处于过去数值的{v2}%位置，比平时{v3}。",
                 "vsAnchor": "较{v0} {v1}分 ",
                 "factorColName": "指标",
                 "factorColValue": "当前值",
-                "factorColPercentile": "百分位",
-                "factorTableCaption": "各指标的当前值，以及与该标的过去数值（最长约5年）相比的百分位（0~100）",
-                "factorOutliers": "超出平常范围（25~75百分位）的指标有：{v0}。",
+                "factorColPercentile": "相对过去的位置",
+                "factorTableCaption": "各指标的当前值，以及与该标的过去数值（最长约5年）相比所处的位置（0~100）",
+                "factorOutliers": "超出平常范围（过去数值的25~75%位置）的指标有：{v0}。",
                 "factorOutlierItem": "{v0}（{v1}）",
                 "factorHighShort": "偏高",
                 "factorLowShort": "偏低",
-                "factorAllInRange": "所有指标均处于平常范围（25~75百分位）内。",
+                "factorAllInRange": "所有指标均处于平常范围（过去数值的25~75%位置）内。",
                 "extremeZoneMethodLink": "查看记录的归并规则",
                 "extremeZonePeriodMarket": "统计期间：{v0}至{v1}（该指数有分数的日期）。"
             },
@@ -3594,7 +3594,7 @@
             "hubTitle": "图表指南",
             "liveBasisHistory": "依据 SIGLENS 信号记录（首次出现日期可能晚于信号实际出现的日期）",
             "liveBasisScanner": "SIGLENS 信号扫描（截至 {time}）",
-            "liveBasisSnapshot": "收盘后快照（截至 {date}）",
+            "liveBasisSnapshot": "截至 {date} 收盘",
             "liveDetectedOn": "{date} 检出",
             "liveExpectedTag": "(预期)",
             "liveFirstSeen": "首次出现 {date}",
@@ -3799,7 +3799,7 @@
             "eventRow": "{days}天后朝信号方向变动的占比 {event}（{n, number}个案例）",
             "heading": "{signal}信号的过往记录",
             "horizonLabel": "{days}天后",
-            "insufficient": "样本较少，因此不列出占比。",
+            "insufficient": "案例较少，因此不列出占比。",
             "placeboRow": "同一只股票随机日期按同样方式统计的占比 {placebo}",
             "scope": "统计范围：美国{us, number}只、韩国{kr, number}只股票的日线中，信号首次确认的日期为{from}至{to}的案例。",
             "verdictBeats": "高于随机日期。",
@@ -3821,22 +3821,22 @@
                 "39c545": "分析完成后即可复制",
                 "3dc47b": "上涨",
                 "550fe5": "重新分析每5分钟只能执行一次。",
-                "5ec98c": "关键水平",
+                "5ec98c": "关键价位",
                 "79282c": "下跌",
-                "82e32f": "这是AI提供的值经过内部数据再次验证和校正后的结果。",
+                "82e32f": "AI给出的止损价或目标价不符合规则，因此重新设定了这些值。",
                 "8d481f": "未检测到形态",
                 "8da27a": "支撑",
                 "911acb": "已应用{v0}种辅助指标",
                 "913a74": "策略",
                 "9971e1": "包含辅助指标深度分析、K线形态、核心\n                                    支撑位与阻力位、交易情景。",
-                "b321c3": "这是多个指标汇聚在相近价格水平的区域。",
-                "b3df82": "内部校正值",
+                "b321c3": "多个指标在相近价格处汇聚的位置。",
+                "b3df82": "修正后的止损价和目标价",
                 "bdeea2": "K线形态",
                 "c68843": "复制到剪贴板失败。请检查浏览器权限。",
-                "c80f22": "已检测到{v0}个分析方法，",
+                "c80f22": "出现信号的分析方法有{v0}个，",
                 "cfbeac": "显示图表价格线",
                 "d930e0": "阻力",
-                "db5809": "如果与实时价格走势不符，将在此处\n                            调整。",
+                "db5809": "止损价或目标价不符合规则时，会在此重新设定。",
                 "e5c85b": "已复制",
                 "e815ab": "复制失败",
                 "ecb4cc": "注册",
@@ -3864,23 +3864,23 @@
                 "unavailable": "暂停使用"
             },
             "PlanCheckBlock": {
-                "0f23de": "上方交易策略的盈亏比以 AI 建议的进场价为基准。",
+                "0f23de": "上方交易策略的盈亏比是按AI建议的进场价计算的。",
                 "690c28": "按当前价",
                 "8895c2": "盈亏比（按计划进场价）",
                 "currentPriceNote": "此处数值是把相同的止损与目标价放到<strong>当前价</strong>上重新计算的，因此价格已经变动时两者会不同。",
                 "d6bde3": "无法计算",
-                "fc05d0": "按当前价复核"
+                "fc05d0": "按当前价重新计算"
             },
             "baseRate": {
-                "levelLine": "价格触及该价位后守住的比例为{held}%，同样距离的其他日期价格为{placebo}%（{symbols}只股票{from}~{to}年日线，触及{n, number}次）。",
+                "levelLine": "价格触及该价位后守住的比例为{held}%，在其他日期与现价相隔同样距离画的线为{placebo}%（{symbols}只股票{from}~{to}年日线，触及{n, number}次）。",
                 "levelNotMeasured": "日线以外的图表尚未测量。",
-                "patternLine": "出现这个形态后目标价先于失效价到达的比例 {event}%（同样距离的其他日期价格为{placebo}%，{n, number}次）",
+                "patternLine": "出现这个形态后目标价先于失效价到达的比例 {event}%（其他日期按同样幅度设定的目标为{placebo}%，{n, number}次）",
                 "patternNotMeasured": "日线以外的图表尚未测量。",
-                "patternTooltip": "与在同一只股票的其他日期把目标放在同样距离时相比的结果。基于{symbols}只股票{from}~{to}年的日线测量，不代表未来结果。",
-                "pooledNote": "样本较少，使用全部形态的整体数据。",
-                "targetLegend": "图表中淡色的参考距离线，是尚未证实比同样距离的其他日期价格更容易到达的目标。",
-                "verdictBeats": "比同样距离的其他日期价格更容易到达，但这并不保证未来结果。",
-                "verdictNoEdge": "与同样距离的其他日期价格相比，未测得优势。"
+                "patternTooltip": "与在同一只股票的其他日期按同样幅度设定目标相比的结果。基于{symbols}只股票{from}~{to}年的日线测量，不代表未来结果。",
+                "pooledNote": "案例较少，使用全部形态的整体数据。",
+                "targetLegend": "图表中淡色的参考目标线，是没有证据表明比其他日期按同样幅度设定的目标更容易到达的目标。",
+                "verdictBeats": "比其他日期按同样幅度设定的目标更常到达，但这并不保证未来结果。",
+                "verdictNoEdge": "没有比其他日期按同样幅度设定的目标更容易到达。"
             },
             "duration": {
                 "minutesSeconds": "{v0} 分 {v1} 秒",
@@ -3900,11 +3900,11 @@
                 "planAboveZone": "现价高于入场区间。",
                 "planBelowZone": "现价低于入场区间。",
                 "planInZone": "现价位于入场区间内。",
-                "planNoSetupNoRoomAbove": "入场区间上方没有足够远的目标价，因此暂无可依据的价位。",
-                "planJustAboveZone": "现价紧邻入场区间上方，与区间上沿的距离不足 {v0} ATR。",
-                "planNoSetupNoStop": "无法确定止损位，因此暂无可依据的价位。",
-                "planNoSetupNoZone": "没有入场区间，因此暂无可依据的价位。",
-                "planNoSetupStopped": "现价已低于止损位，因此暂无可依据的价位。",
+                "planNoSetupNoRoomAbove": "入场区间上方没有足够远的目标价，因此无法制定入场计划。",
+                "planJustAboveZone": "现价紧邻入场区间上方，与区间上沿的距离不足平均波动幅度(ATR)的{v0}倍。",
+                "planNoSetupNoStop": "无法确定止损位，因此无法制定入场计划。",
+                "planNoSetupNoZone": "没有入场区间，因此无法制定入场计划。",
+                "planNoSetupStopped": "现价已低于止损位，因此无法制定入场计划。",
                 "reportTitle": "[{v0}] 技术分析报告",
                 "resistanceNote": "上方需要重点确认{v0}附近的阻力。",
                 "responseStance": "应对视角：",
@@ -3916,7 +3916,7 @@
                 "source": "[来源] 技术价格分析 > siglens.io/{v0}",
                 "stanceBearish": "从应对角度看，在{v0}的阻力确认之前，保守管理更为合适。",
                 "stanceBullish": "从应对角度看，可在{v0}的支撑确认后考虑分批介入。",
-                "stanceNeutral": "从应对角度看，在方向重新确认之前，以确认为先的做法更合适。",
+                "stanceNeutral": "在方向重新得到确认之前，以观望为宜。",
                 "supportNote": "下方的关键在于{v0}附近的支撑能否守住。",
                 "targetZone": "- 参考目标区间：{v0}",
                 "trendSummary": "当前走势在{v0}中被解读为{v1}，波动率为{v2}水平。",
@@ -3925,11 +3925,11 @@
             },
             "panel": {
                 "analyzing": "分析中…",
-                "confidenceHigh": "高置信度",
-                "confidenceHighTip1": "表示该策略预先设定的分数较高。",
+                "confidenceHigh": "权重高的方法",
+                "confidenceHighTip1": "表示该分析方法预先设定的权重较高。",
                 "confidenceHighTip2": "并不代表 AI 清楚地识别出它，也不代表实际效果好。",
-                "confidenceMedium": "中等置信度",
-                "confidenceMediumTip1": "表示该策略预先设定的分数为中等。",
+                "confidenceMedium": "权重中等的方法",
+                "confidenceMediumTip1": "表示该分析方法预先设定的权重为中等。",
                 "confidenceMediumTip2": "建议与其他指标结合参考，而非单独使用。",
                 "meter": {
                     "exhaustedBody": "未注册用户每天只能查看{count, plural, other {#个标的}}的入场、止损和目标价。韩国时间（KST）零点重新开放，注册后即可立即查看所有标的。",
@@ -3953,7 +3953,7 @@
                     "p0": "正在整理市场数据",
                     "p1": "正在分析{v0}个辅助指标信号",
                     "p2": "正在检测K线形态与图表形态",
-                    "p3": "正在组合{v1}个分析方法进行信号匹配",
+                    "p3": "正在用{v1}个分析方法比对信号",
                     "p4": "正在整理情景与风险",
                     "p5": "正在撰写 AI 综合解读"
                 },
@@ -4160,7 +4160,7 @@
                 "currentPosition": "当前位置",
                 "entryStrategy": "入场策略",
                 "exitStrategy": "离场策略",
-                "riskReward": "风险/回报",
+                "riskReward": "盈亏比",
                 "skill": "分析方法"
             },
             "settingsMenu": {
@@ -4214,9 +4214,9 @@
                 "htfOpposed": "{v0}趋势为{v1}，与本图表方向相反。",
                 "htfMixed": "{v0}趋势为{v1}，与本图表的方向并不明确重合。",
                 "htfUnknown": "目前还无法判断{v0}趋势。",
-                "progressDaily": "分析时最后一根日K线仍在形成中，上面的判断可能会变化。",
-                "progressWeekly": "分析时最后一根周K线仍在形成中，上面的判断可能会变化。",
-                "progressMonthly": "分析时最后一根月K线仍在形成中，上面的判断可能会变化。",
+                "progressDaily": "分析时最后一根日K线仍在形成中，上面的内容可能会变化。",
+                "progressWeekly": "分析时最后一根周K线仍在形成中，上面的内容可能会变化。",
+                "progressMonthly": "分析时最后一根月K线仍在形成中，上面的内容可能会变化。",
                 "marketTrend": "对比指数{v0}的趋势为{v1}。",
                 "marketUnknown": "目前还无法判断对比指数{v0}的趋势。",
                 "marketChange": "最近{v0}个交易日的涨跌幅：{v1}为{v2}，指数为{v3}。",
@@ -4231,12 +4231,12 @@
                 "inZone": "在入场区间内",
                 "justAboveZone": "紧邻入场区间上方",
                 "label": "计划状态",
-                "noSetup": "暂无可依据的价位",
+                "noSetup": "暂无入场计划",
                 "reasonNoRoomAbove": "入场区间上方没有足够远的目标价",
                 "reasonNoStop": "无法确定止损位",
                 "reasonNoZone": "没有入场区间",
                 "reasonStopped": "现价已低于止损位",
-                "stopAtr": "止损按波动幅度(ATR)而非价位设定"
+                "stopAtr": "止损价按平均波动幅度(ATR)而非支撑位设定"
             },
             "RecordEntryLink": {
                 "entry": "分析记录与测量方法"
@@ -4255,7 +4255,7 @@
                 "maxDrawdownLabel": "最大回撤（按每日评估）",
                 "maxDrawdownSub": "按已平仓计算 {v0}，一直持有 {v1}",
                 "winRateLabel": "胜率",
-                "winRateSub": "{v0, number}/{v1, number} 笔。最初设定的第一目标价先于止损价触及的比例为 {v2}（{v3, number} 笔中），把同样的幅度放在随机日期则为 {v4}（{v5, number} 次中）",
+                "winRateSub": "{v0, number}/{v1, number} 笔。第一目标价先于止损价触及的比例为 {v2}（{v3, number} 笔中），在其他日期按同样幅度设定则为 {v4}（{v5, number} 次中）",
                 "tradesLabel": "交易笔数",
                 "tradesValue": "{v0, number} 笔",
                 "meanReturnLabel": "每笔平均收益率",
@@ -4303,7 +4303,7 @@
                 "step6Title": "急跌买入规则",
                 "step6": "在长期上升趋势中出现短期大幅下跌的日子，分析会按固定规则给出入场。这类交易不分仓，在收盘价回到5日均线上方的当天或第 {v0} 个交易日平仓。",
                 "step7Title": "成交假设与局限",
-                "step7": "成交按日K线的最高价和最低价判断，同一天同时触及止损价和目标价时按止损处理。未计入手续费、滑点以及新闻和财报日程。标的是当前的大盘股，存在幸存者偏差。最长持有 {v0} 个交易日。",
+                "step7": "成交与否按日K线的最高价和最低价确定，同一天同时触及止损价和目标价时按止损处理。未计入手续费、滑点以及新闻和财报日程。标的是当前仍存续的大盘股，结果可能偏好，最长持有 {v0} 个交易日。",
                 "exitPathsHeading": "按平仓路径的结果",
                 "colPath": "路径",
                 "colTrades": "笔数",
@@ -4375,7 +4375,7 @@
             "record": {
                 "candleRow": "{event}%（{n, number}次），同一只股票其他日期为{placebo}%",
                 "candleVerdictBeats": "比同一只股票的其他日期更常应验，但并不保证未来。",
-                "candleVerdictNoEdge": "与同一只股票的其他日期相比，没有测得优势。",
+                "candleVerdictNoEdge": "命中率并不高于同一只股票的其他日期。",
                 "candlesAll": "有方向的K线形态整体",
                 "candlesDefinition": "K线出现后的{bars}个交易日内，价格朝该K线所指方向运动的比例。",
                 "candlesHeading": "K线形态",
@@ -4383,9 +4383,9 @@
                 "candlesRegion": "K线形态测量记录",
                 "caution": "这是过去测得的数值，并不代表未来的结果。",
                 "colResult": "测量结果",
-                "colVerdict": "判定",
+                "colVerdict": "与其他日期对比",
                 "heading": "分析记录与测量方法",
-                "insufficient": "样本较少，因此不显示比例。",
+                "insufficient": "案例较少，因此不显示比例。",
                 "intro": "这是对分析中出现的形态、K线和价位过去表现的测量记录。每张表给出一个比例：形态是触及目标价的比例，价位是触及后守住的比例，K线是之后{bars}个交易日内朝其所指方向运动的比例，并且都与同一只股票的其他日期并列比较。不显示价格涨跌幅度。",
                 "levelFamily": {
                     "avwap": "锚定VWAP",
@@ -4400,7 +4400,10 @@
                     "vp": "成交量分布",
                     "vwap": "VWAP"
                 },
-                "levelsAll": "所有价位合计",
+                "levelRow": "{event}%（{n, number}次），在其他日期与现价相隔同样距离画的线为{placebo}%",
+                "levelVerdictBeats": "比在其他日期与现价相隔同样距离画的线更常守住，但这并不保证未来结果。",
+                "levelVerdictNoEdge": "没有比在其他日期与现价相隔同样距离画的线更容易守住。",
+                "levelsAll": "所有价位",
                 "levelsDefinition": "价格触及价位后守住该价位的比例。价位按类型分别测量。",
                 "levelsHeading": "价位",
                 "levelsName": "价位类型",
@@ -4409,9 +4412,9 @@
                 "patternsHeading": "图表形态",
                 "patternsName": "形态",
                 "patternsRegion": "按图表形态划分的测量记录",
-                "pooledPatterns": "全部形态合计",
-                "pooledPatternsNote": "样本较少的形态（{names}）也采用这个数值。",
-                "row": "{event}%（{n, number}次），相同距离的其他日期为{placebo}%",
+                "pooledPatterns": "全部形态",
+                "pooledPatternsNote": "案例较少的形态（{names}）在分析页面会改用这个比例。",
+                "row": "{event}%（{n, number}次），其他日期按同样幅度设定的目标为{placebo}%",
                 "scope": "基于{symbols}只股票的日线，测量期间为{from}至{to}。"
             }
         },
@@ -4470,8 +4473,8 @@
                 "2751c7": "倾斜三角形",
                 "a8aa4c": "复合调整",
                 "reachedLevel": "{v0} 已到达",
-                "referenceDistance": "参考距离",
-                "referenceDistanceOf": "{v0}参考距离"
+                "referenceDistance": "参考目标",
+                "referenceDistanceOf": "{v0}参考目标"
             },
             "TimeframeSelector": {
                 "a4632e": "会员专属时间范围。",
@@ -4492,7 +4495,7 @@
             },
             "indicatorCategory": {
                 "momentum": "动能",
-                "smc": "SMC",
+                "smc": "聪明钱(SMC)",
                 "statistical": "统计",
                 "trend": "趋势",
                 "volatility": "波动率",
@@ -4506,7 +4509,7 @@
                 "4b1cdc": "图表绘制（{v0}）",
                 "5d0ffc": "图表绘制",
                 "67eb73": "背离",
-                "a57483": "水平线向右延伸",
+                "a57483": "将价格线延伸到右端",
                 "ac1149": "下降趋势线 #{v0}",
                 "bdeea2": "图表形态",
                 "bfe4b6": "上升趋势线 #{v0}",
@@ -4777,7 +4780,7 @@
                     "term": "RSI 超卖／超买"
                 },
                 "supportResistance": {
-                    "desc": "价格正处于 MA50 或 MA200 附近。这是观察其反弹还是回落的区间。",
+                    "desc": "价格正处于50日线或200日线附近。这是观察其反弹还是回落的区间。",
                     "term": "接近支撑位／阻力位"
                 }
             },
@@ -4894,11 +4897,11 @@
                 "ariaScore": "恐惧与贪婪指数 {v0} 分，{v1}",
                 "ariaScoreOnly": "恐惧与贪婪指数 {v0} 分",
                 "ariaScoreWithPeriod": "{v0} 恐惧与贪婪指数 {v1} 分，{v2}",
-                "confidenceLimited": "置信度受限",
-                "confidenceLimitedNote": "交易数据不足，因此置信度受限。",
+                "confidenceLimited": "数据不足",
+                "confidenceLimitedNote": "交易数据不足，因此得分可能不够准确。",
                 "confidenceLimitedRecovery": "随着记录的增加，分数会更准确。",
-                "confidenceNormal": "置信度正常",
-                "confidenceNormalNote": "样本量充足，分数置信度较高。",
+                "confidenceNormal": "数据充足",
+                "confidenceNormalNote": "数据充足，分数值得信赖。",
                 "indicatorStable": "指标运行稳定。"
             }
         },
@@ -5662,7 +5665,7 @@
                     "high": "高",
                     "low": "低"
                 },
-                "partial": "缺少{count}项输入，已按其余输入重新分配权重。",
+                "partial": "缺少{count}项数据，已按其余数据重新分配权重。",
                 "points": "+{points}分",
                 "score": "{score} / 100",
                 "sourceExchange": "交易所门槛名单",
@@ -6102,14 +6105,14 @@
                 "slot6M": "6个月"
             },
             "OpenInterestChart": {
-                "0f1ff5": "此到期日无OI数据。",
+                "0f1ff5": "此到期日无未平仓合约数据。",
                 "3dcb27": "合计",
-                "4948b9": "按行权价划分的 Open Interest 分布",
+                "4948b9": "按行权价划分的未平仓合约分布",
                 "497d1e": "当前价格",
-                "a33e7f": "按行权价划分的 Open Interest 数据",
-                "c9d602": "以柱状图显示看涨期权和看跌期权在不同到期日、按行权价划分的OI。最大痛点和当前股价以垂直线突出显示。",
+                "a33e7f": "按行权价划分的未平仓合约数据",
+                "c9d602": "以柱状图显示看涨期权和看跌期权在不同到期日、按行权价划分的未平仓合约。最大痛点和当前股价以垂直线突出显示。",
                 "e3558e": "{v0} 份合约",
-                "f0220d": "Open Interest 分布 (按行权价划分)"
+                "f0220d": "未平仓合约分布 (按行权价划分)"
             },
             "OptionsAiAnalysis": {
                 "440d96": "按到期日划分的期权解读",
@@ -6131,7 +6134,7 @@
                 "048b74": "数据更新后，分析将自动重新运行。",
                 "1e523c": "目前难以生成AI期权分析。",
                 "40026a": "数据通常在韩国时间晚上8点(20:00)后更新。",
-                "6e90d0": "由于Open Interest和报价数据为空，无法计算最大痛点、P/C比率、\n                主要行权价等关键指标。",
+                "6e90d0": "由于未平仓合约和报价数据为空，无法计算最大痛点、看跌/看涨比率、主要行权价等关键指标。",
                 "eefb95": "AI 期权分析"
             },
             "OptionsChainTable": {
@@ -6154,11 +6157,11 @@
                 "putCallRatio": "看跌/看涨比率"
             },
             "OptionsStaleDataBanner": {
-                "6ac929": "期权OI数据为空",
+                "6ac929": "期权未平仓合约数据为空",
                 "6bdf35": "现在是 {v0} 期间，请在 {v1} 查看。",
                 "92d2c9": "标准时(EST)",
                 "951cc7": "夏令时(EDT)",
-                "baed2a": "美国常规交易时段结束后，Yahoo不更新Open Interest、报价、IV等数据，因此暂时为空。"
+                "baed2a": "美国常规交易时段结束后，Yahoo不更新未平仓合约、报价、IV等数据，因此暂时为空。"
             },
             "StrikeVolumeChart": {
                 "2156df": "以柱状图按行权价显示看涨和看跌期权今日的成交量。当前股价以竖线标出。",
@@ -6196,13 +6199,13 @@
             "tooltip": {
                 "callOpenInterest": [
                     "在某一行权价上，看涨期权买方仍持有的合约数量。",
-                    "此处看涨未平仓量很大，意味着许多参与者押注价格将升破该水平。",
+                    "此处看涨未平仓合约很大，意味着许多参与者押注价格将升破该水平。",
                     "当趋势延续且阻力位被突破时，它会像磁石一样把价格往上吸引。"
                 ],
                 "callVolume": [
                     "今日新成交的看涨期权合约数量。",
                     "看涨成交量大，说明今日新押注看涨的人多，短期看多预期活跃。",
-                    "结合未平仓量来看：成交量↑且未平仓量↑意味着新资金进场、趋势增强；成交量↑但未平仓量↓意味着平仓离场、趋势转弱；成交量低而未平仓量厚，则说明既有押注原封不动地留着。"
+                    "结合未平仓合约来看：成交量↑且未平仓合约↑意味着新资金进场、趋势增强；成交量↑但未平仓合约↓意味着平仓离场、趋势转弱；成交量低而未平仓合约厚，则说明既有押注原封不动地留着。"
                 ],
                 "maxPain": [
                     "随着期权到期临近，股价倾向于靠拢的价格。",
@@ -6211,7 +6214,7 @@
                 ],
                 "openInterest": [
                     "某一期权当前仍未平仓的合约数量。",
-                    "某一价位未平仓量很大，说明有很多人在该价格上下注。"
+                    "某一价位未平仓合约很大，说明有很多人在该价格上下注。"
                 ],
                 "putCallRatio": [
                     "看跌期权成交量除以看涨期权成交量。",
@@ -6221,13 +6224,13 @@
                 ],
                 "putOpenInterest": [
                     "在某一行权价上，看跌期权买方仍持有的合约数量。",
-                    "此处看跌未平仓量很大，是“希望价格不要跌破此位”的保险性押注堆积之处。",
+                    "此处看跌未平仓合约很大，是“希望价格不要跌破此位”的保险性押注堆积之处。",
                     "当价格接近时，它往往会像支撑位一样发挥作用。"
                 ],
                 "putVolume": [
                     "今日新成交的看跌期权合约数量。",
                     "看跌成交量大，说明今日新增的看跌押注或对冲增多，短期风险管理需求强烈。",
-                    "结合未平仓量来看：成交量↑且未平仓量↑意味着新的对冲或看跌押注以真实资金入场；成交量↑但未平仓量↓意味着平仓（例如解除对冲）；成交量低而未平仓量厚，则说明既有的保护性头寸原样保留。"
+                    "结合未平仓合约来看：成交量↑且未平仓合约↑意味着新的对冲或看跌押注以真实资金入场；成交量↑但未平仓合约↓意味着平仓（例如解除对冲）；成交量低而未平仓合约厚，则说明既有的保护性头寸原样保留。"
                 ]
             }
         },
@@ -6254,8 +6257,8 @@
             "OptionsSummary": {
                 "859330": "期权市场",
                 "56f3e5": "期权分析项目",
-                "dac637": "这是在美国期权常规交易时间之外收集的快照，未平仓合约可能基于上一交易日。",
-                "e55475": "OI 数据延迟"
+                "dac637": "这是在美国期权常规交易时段之外收集的数据，未平仓合约可能基于上一交易日。",
+                "e55475": "未平仓合约数据延迟"
             },
             "OverallContent": {
                 "0c767c": "重试",
@@ -6268,7 +6271,7 @@
                 "sectionLabel": "{v0}综合分析摘要"
             },
             "OverallFactualFallback": {
-                "278a07": "当前已确认的最新新闻有 {v0} 条，其中 {v1} 条已完成 AI 新闻卡片分析。",
+                "278a07": "当前已确认的最新新闻有 {v0} 条，其中 {v1} 条已由 AI 分析完毕。",
                 "3a92a1": "最新新闻数据尚未准备好。新闻卡片分析完成后，综合分析的新闻轴状态也将同步更新。",
                 "87d0df": "综合分析数据状态",
                 "ab960a": "{v0} 综合分析同时查看 {v1}。",
@@ -6301,7 +6304,7 @@
                 "938737": "技术分析摘要",
                 "6d957a": "技术分析项目"
             },
-            "axisFailed": "（{v0} 轴失败）",
+            "axisFailed": "（{v0} 分析失败）",
             "ctaSubtitle": {
                 "crypto": "获取整合图表、新闻和市场情绪的 AI 结论。",
                 "equity": "获取整合图表、期权、基本面、新闻和市场情绪的 AI 结论。",
@@ -6463,7 +6466,7 @@
                 "capQuotes": "最新行情",
                 "capWeb": "网络搜索",
                 "capabilitiesLabel": "SIGLENS AI 分析的数据",
-                "description": "基于 SIGLENS 自行计算并积累的行情、指标与新闻数据，经自有分析逻辑解读后作答。",
+                "description": "基于 SIGLENS 自行计算并积累的行情、指标与新闻数据作答。",
                 "examplesLabel": "可以回答这样的问题",
                 "guestNote": "无需登录即可直接提问。分析我的持仓和保存对话需要登录。",
                 "headlineAccent": "股票与加密货币 AI 聊天助手 SIGLENS AI",
@@ -6591,8 +6594,8 @@
             "sinceEarlier": {
                 "title": "{name} {date}分析以来的变化",
                 "price": "{date}收盘价 {now}，分析日收盘价 {base}，变化 {pct}",
-                "trend": "趋势判定已从{from}变为{to}（{date}收盘）",
-                "trendBasis": "判定依据是{period}日EMA的斜率与收盘价所处位置",
+                "trend": "趋势已从{from}变为{to}（{date}收盘）",
+                "trendBasis": "趋势依据{period}日指数移动平均线(EMA)的斜率与收盘价所处位置判断",
                 "signal": {
                     "line": "新信号 {signal}（{date}日线）"
                 },
@@ -6606,10 +6609,10 @@
                 "planStopped": "收盘在该分析的失效标准 {stop} 或以下（{date}）",
                 "planStopRecovered": "收盘在该分析的失效标准 {stop} 或以下（{date}，收盘价 {close}），目前已重新回到其上方",
                 "planNoSetup": "按{date}收盘价，该分析的入场计划已不再成立",
-                "partialTrend": "数据不足，无法比较趋势判定",
+                "partialTrend": "数据不足，无法比较趋势",
                 "partialDays": "有 {count} 个交易日无法确认信号或收盘价",
-                "noneWithLevels": "此后，趋势判定、新信号和分析价位均无变化（{date}收盘）",
-                "noneWithoutLevels": "此后，趋势判定和新信号均无变化（{date}收盘）",
+                "noneWithLevels": "此后，趋势、新信号和分析价位均无变化（{date}收盘）",
+                "noneWithoutLevels": "此后，趋势和新信号均无变化（{date}收盘）",
                 "tooOld": "距离该分析已过久，无法比较。请重新分析。",
                 "ask": "询问变化",
                 "askLabel": "询问变化（{name}）",

@@ -966,7 +966,7 @@ describe('담은 종목에서 달라진 점 섹션', () => {
 
         expect(message.text).toContain('[담은 종목에서 달라진 점]');
         expect(message.text).toContain(
-            '11월 24일에 추세 판정이 보합에서 강세로 바뀌었어요.'
+            '11월 24일에 추세가 보합에서 강세로 바뀌었어요.'
         );
         expect(message.text).toContain(
             '기준: 종가와 20일 지수이동평균의 기울기'
@@ -1105,7 +1105,7 @@ describe('담은 종목에서 달라진 점 섹션', () => {
         );
 
         expect(message.text).toContain(
-            'On November 24, the trend reading changed from flat to bullish.'
+            'On November 24, the trend changed from flat to bullish.'
         );
         expect(message.text).toContain(
             'On November 24, it closed at or below the support at $180.00. (Closing price $178.50)'

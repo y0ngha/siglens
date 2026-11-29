@@ -43,7 +43,7 @@ describe('AnalysisProgress', () => {
 
         rerender(<AnalysisProgress phaseIndex={3} tipIndex={0} {...COUNTS} />);
         expect(
-            screen.getByText('89개 분석 기법을 조합하여 시그널 매칭 중')
+            screen.getByText('분석 기법 89개로 신호를 맞춰 보는 중')
         ).toBeInTheDocument();
     });
 

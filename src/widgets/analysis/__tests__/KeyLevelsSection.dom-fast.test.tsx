@@ -43,7 +43,7 @@ describe('KeyLevelsSection header tooltip', () => {
         expect(
             screen.getByText(
                 new RegExp(
-                    `지켜진 비율은 ${held}%였어요. 같은 거리의 다른 날 가격은 ${placebo}%였어요`
+                    `지켜진 비율은 ${held}%였어요. 다른 날에 현재가에서 같은 만큼 떨어뜨려 그은 선은 ${placebo}%였어요`
                 )
             )
         ).toBeInTheDocument();
@@ -59,9 +59,7 @@ describe('KeyLevelsSection header tooltip', () => {
     it('keeps the convergence fact and makes no claim that more references hold better', () => {
         renderSection('1Day');
         expect(
-            screen.getByText(
-                '가까운 가격대에 여러 지표가 함께 모인 레벨이에요.'
-            )
+            screen.getByText('여러 지표가 가까운 가격에 함께 모인 자리예요.')
         ).toBeInTheDocument();
         expect(screen.queryByText(/신뢰도가 높다고/)).not.toBeInTheDocument();
     });

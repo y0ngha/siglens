@@ -67,7 +67,7 @@ describe('AnalystActions', () => {
         render(<AnalystActions items={EVENTS.map(fromGradesEvent)} />);
         expect(screen.getByText('상향')).toBeInTheDocument();
         expect(screen.getByText('하향')).toBeInTheDocument();
-        expect(screen.getByText('신규 커버리지')).toBeInTheDocument();
+        expect(screen.getByText('신규 분석 시작')).toBeInTheDocument();
     });
 
     it('renders grade transition for upgrade/downgrade', () => {
@@ -122,7 +122,7 @@ describe('AnalystActions', () => {
         );
         expect(screen.getByText('Upgrade')).toBeInTheDocument();
         expect(screen.getByText('Downgrade')).toBeInTheDocument();
-        expect(screen.getByText('New Coverage')).toBeInTheDocument();
+        expect(screen.getByText('Analysis started')).toBeInTheDocument();
         expect(container.textContent ?? '').not.toMatch(/[가-힣]/);
     });
 

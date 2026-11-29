@@ -153,7 +153,9 @@ describe('OpenInterestChart', () => {
                 oiStale={false}
             />
         );
-        expect(screen.getByText(/OI 데이터가 없어요/)).toBeInTheDocument();
+        expect(
+            screen.getByText(/미결제약정 데이터가 없어요/)
+        ).toBeInTheDocument();
     });
 
     it('renders empty state when the chain has no strikes at all', () => {
@@ -171,7 +173,9 @@ describe('OpenInterestChart', () => {
                 oiStale={false}
             />
         );
-        expect(screen.getByText(/OI 데이터가 없어요/)).toBeInTheDocument();
+        expect(
+            screen.getByText(/미결제약정 데이터가 없어요/)
+        ).toBeInTheDocument();
     });
 
     it('renders empty state when every strike has zero OI on both sides', () => {
@@ -189,7 +193,9 @@ describe('OpenInterestChart', () => {
                 oiStale={false}
             />
         );
-        expect(screen.getByText(/OI 데이터가 없어요/)).toBeInTheDocument();
+        expect(
+            screen.getByText(/미결제약정 데이터가 없어요/)
+        ).toBeInTheDocument();
     });
 
     it('renders the chart with SVG when chain has data', () => {
@@ -215,7 +221,7 @@ describe('OpenInterestChart', () => {
             />
         );
         expect(
-            screen.getByText('Open Interest 분포 (Strike별)')
+            screen.getByText('미결제약정 분포 (행사가별)')
         ).toBeInTheDocument();
     });
 
@@ -230,10 +236,7 @@ describe('OpenInterestChart', () => {
         );
         const svg = container.querySelector('svg')!;
         expect(svg.querySelector('title')).toBeNull();
-        expect(svg).toHaveAttribute(
-            'aria-label',
-            'Strike별 Open Interest 분포'
-        );
+        expect(svg).toHaveAttribute('aria-label', '행사가별 미결제약정 분포');
         expect(svg).toHaveAttribute('aria-describedby', 'oi-chart-desc');
     });
 

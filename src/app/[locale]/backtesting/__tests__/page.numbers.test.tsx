@@ -104,7 +104,7 @@ describe('/backtesting numbers equal data.json', () => {
         const card = cardOf(doc, '승률');
         expect(textOf(card)).toContain(pct(summary.overall.winRate));
         expect(textOf(card)).toContain(
-            `처음 세운 1차 목표가가 손절가보다 먼저 닿은 비율은 ${share(bench.bracket.initialPlan.targetFirstShare)}(${bench.bracket.initialPlan.resolvedRaces.toLocaleString('en-US')}건 중), 같은 폭의 목표가와 손절가를 임의의 날에 두면 ${share(bench.bracket.placebo.targetFirstShare)}(${bench.bracket.placebo.resolvedRaces.toLocaleString('en-US')}번 중)`
+            `1차 목표가가 손절가보다 먼저 닿은 비율 ${share(bench.bracket.initialPlan.targetFirstShare)}(${bench.bracket.initialPlan.resolvedRaces.toLocaleString('en-US')}건 중), 다른 날에 같은 폭으로 잡으면 ${share(bench.bracket.placebo.targetFirstShare)}(${bench.bracket.placebo.resolvedRaces.toLocaleString('en-US')}번 중)`
         );
         // 저장된 첫 번째 절반 익절 비율은 임의 날짜와 견줄 수 없어 화면에 싣지 않는다.
         expect(textOf(card)).not.toContain(

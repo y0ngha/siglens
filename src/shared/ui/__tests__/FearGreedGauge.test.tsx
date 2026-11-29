@@ -73,7 +73,7 @@ describe('FearGreedGauge', () => {
             />
         );
 
-        expect(screen.getByText('신뢰도 정상')).toBeInTheDocument();
+        expect(screen.getByText('데이터 충분')).toBeInTheDocument();
     });
 
     it('renders limited confidence badge', () => {
@@ -86,7 +86,7 @@ describe('FearGreedGauge', () => {
             />
         );
 
-        expect(screen.getByText('신뢰도 제한')).toBeInTheDocument();
+        expect(screen.getByText('데이터 부족')).toBeInTheDocument();
     });
 
     it('has an accessible SVG label', () => {

@@ -32,7 +32,7 @@ describe('OptionsStaleDataBanner', () => {
     it('renders the stale data heading', () => {
         renderWithIntl(<OptionsStaleDataBanner />);
         expect(
-            screen.getByText('옵션 OI 데이터가 비어 있어요')
+            screen.getByText('옵션 미결제약정 데이터가 비어 있어요')
         ).toBeInTheDocument();
     });
 

@@ -360,7 +360,7 @@ export function ChartContent({
         [analysis.patternSummaries]
     );
 
-    // 목표선을 "참고 거리"로 흐리게 그릴 패턴 카드 — 위약(같은 거리의 다른 날 가격)보다
+    // 목표선을 "참고 목표"로 흐리게 그릴 패턴 카드 — 위약(다른 날에 같은 폭으로 잡은 목표)보다
     // 목표를 더 잘 맞힌다고 확인되지 않은 카드. 판정은 카드 본문의 base rate 줄과 같은
     // 함수(`resolvePatternBaseRate`·`isTargetReferenceOnly`)라 선과 문구가 어긋나지 않는다.
     const referenceOnlyOverlayKeys = useMemo(

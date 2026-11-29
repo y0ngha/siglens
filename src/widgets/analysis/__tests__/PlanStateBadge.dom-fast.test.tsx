@@ -90,13 +90,13 @@ describe('PlanStateBadge', () => {
                     planState={{ ...BASE, position: 'no_setup', reason }}
                 />
             );
-            expect(screen.getByText('근거 있는 자리 없음')).toBeInTheDocument();
+            expect(screen.getByText('진입 계획 없음')).toBeInTheDocument();
             expect(screen.getByText(line)).toBeInTheDocument();
         }
     );
 
     it('says the stop is range based only when its basis is atr', () => {
-        const atrNote = '가격대가 아니라 변동폭(ATR) 기준 손절이에요';
+        const atrNote = '지지선이 아니라 평균 변동폭(ATR)으로 정한 손절가예요';
         const { rerender } = render(
             <PlanStateBadge
                 planState={{ ...placed('in_zone'), stopBasis: 'atr' }}
