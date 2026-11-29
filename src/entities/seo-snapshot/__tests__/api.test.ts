@@ -6,6 +6,17 @@ import { KR_SYMBOL_RE } from '@/shared/config/ticker';
 import { seoAnalysisSnapshots } from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
 
+/**
+ * `listSymbolsWithDetectedPatterns`의 where 절은 `POPULAR_CRYPTOS`를 `not in`으로 뺀다.
+ * 코인 목록 길이가 바뀌면 바인드 번호가 밀리므로 길이에서 유도한다(고정 리터럴이면 목록 추가마다 깨진다).
+ */
+const CRYPTO_PARAM_START = 4;
+const notIn = POPULAR_CRYPTOS.map((_, i) => `$${CRYPTO_PARAM_START + i}`).join(
+    ', '
+);
+const p = (offset: number) =>
+    `$${CRYPTO_PARAM_START + POPULAR_CRYPTOS.length + offset}`;
+
 const generatedAt = new Date('2026-07-24T00:00:00.000Z');
 const updatedAt = new Date('2026-07-24T00:00:01.000Z');
 
@@ -539,7 +550,7 @@ describe('DrizzleSeoSnapshotRepository.listSymbolsWithDetectedPatterns', () => {
         const query = toQuery(where.mock.calls[0]![0]);
         // 두 containment는 OR로 묶인다.
         expect(query.sql).toBe(
-            '("seo_analysis_snapshots"."tab" = $1 and "seo_analysis_snapshots"."locale" = $2 and "seo_analysis_snapshots"."generated_at" >= $3 and "seo_analysis_snapshots"."symbol" not in ($4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32) and NOT ("seo_analysis_snapshots"."symbol" ~* $33) and ("seo_analysis_snapshots"."content"->\'patternSummaries\' @> $34::jsonb or "seo_analysis_snapshots"."content"->\'patternSummaries\' @> $35::jsonb))'
+            `("seo_analysis_snapshots"."tab" = $1 and "seo_analysis_snapshots"."locale" = $2 and "seo_analysis_snapshots"."generated_at" >= $3 and "seo_analysis_snapshots"."symbol" not in (${notIn}) and NOT ("seo_analysis_snapshots"."symbol" ~* ${p(0)}) and ("seo_analysis_snapshots"."content"->'patternSummaries' @> ${p(1)}::jsonb or "seo_analysis_snapshots"."content"->'patternSummaries' @> ${p(2)}::jsonb))`
         );
         expect(query.params).toEqual(
             expect.arrayContaining([
@@ -594,7 +605,7 @@ describe('DrizzleSeoSnapshotRepository.listSymbolsWithDetectedPatterns', () => {
         });
         const krQuery = toQuery(kr.where.mock.calls[0]![0]);
         expect(krQuery.sql).toBe(
-            '("seo_analysis_snapshots"."tab" = $1 and "seo_analysis_snapshots"."locale" = $2 and "seo_analysis_snapshots"."generated_at" >= $3 and "seo_analysis_snapshots"."symbol" not in ($4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32) and "seo_analysis_snapshots"."symbol" ~* $33 and "seo_analysis_snapshots"."content"->\'patternSummaries\' @> $34::jsonb)'
+            `("seo_analysis_snapshots"."tab" = $1 and "seo_analysis_snapshots"."locale" = $2 and "seo_analysis_snapshots"."generated_at" >= $3 and "seo_analysis_snapshots"."symbol" not in (${notIn}) and "seo_analysis_snapshots"."symbol" ~* ${p(0)} and "seo_analysis_snapshots"."content"->'patternSummaries' @> ${p(1)}::jsonb)`
         );
         expect(krQuery.params).toContain(KR_SYMBOL_RE.source);
 
@@ -608,7 +619,7 @@ describe('DrizzleSeoSnapshotRepository.listSymbolsWithDetectedPatterns', () => {
         });
         const usQuery = toQuery(us.where.mock.calls[0]![0]);
         expect(usQuery.sql).toBe(
-            '("seo_analysis_snapshots"."tab" = $1 and "seo_analysis_snapshots"."locale" = $2 and "seo_analysis_snapshots"."generated_at" >= $3 and "seo_analysis_snapshots"."symbol" not in ($4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32) and NOT ("seo_analysis_snapshots"."symbol" ~* $33) and "seo_analysis_snapshots"."content"->\'patternSummaries\' @> $34::jsonb)'
+            `("seo_analysis_snapshots"."tab" = $1 and "seo_analysis_snapshots"."locale" = $2 and "seo_analysis_snapshots"."generated_at" >= $3 and "seo_analysis_snapshots"."symbol" not in (${notIn}) and NOT ("seo_analysis_snapshots"."symbol" ~* ${p(0)}) and "seo_analysis_snapshots"."content"->'patternSummaries' @> ${p(1)}::jsonb)`
         );
         expect(usQuery.params).toContain(KR_SYMBOL_RE.source);
     });

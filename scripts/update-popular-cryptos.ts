@@ -136,6 +136,11 @@ export const CRYPTO_CANDIDATE_POOL: readonly string[] = [
     'SANDUSD',
     'MANAUSD',
     'APEUSD',
+    // POPULAR_CRYPTOS 'Viewed (2026-11-29)' 섹션 — 사람 조회로 들어온 코인
+    'CFXUSD',
+    'FOUSD',
+    'GNSUSD',
+    'LAMBUSD',
 ];
 
 /** 방문 후보를 `CRYPTO_CANDIDATE_POOL`에도 넣기 위해 이 스크립트 자신을 편집한다. */
