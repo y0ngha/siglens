@@ -45,4 +45,12 @@ export const POPULAR_CRYPTOS = [
     'INJUSD',
     'FILUSD',
     'PEPEUSD',
+
+    // --- Viewed (2026-11-29) ---
+    // 사람 조회(symbol_views_daily)가 있었는데 목록 밖이라 noindex였던 코인. VIDTUSD는 한글명이
+    // "비트코인"으로 잘못 매핑돼 있어 뺐다(별건).
+    'CFXUSD', // 콘플럭스 · 사람 조회 1회
+    'FOUSD', // 파이버스 · 사람 조회 1회
+    'GNSUSD', // 게인즈 네트워크 · 사람 조회 1회
+    'LAMBUSD', // 람다 · 사람 조회 1회
 ] as const;

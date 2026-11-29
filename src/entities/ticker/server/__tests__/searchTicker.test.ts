@@ -71,6 +71,13 @@ import {
     searchTicker,
 } from '../searchTicker';
 
+/**
+ * KRX 주 상장 픽스처. `POPULAR_TICKERS`에 있으면 `rankByRelevance`의 인기 보너스(+15)만으로
+ * 위로 올라가 정렬 로직을 지워도 테스트가 통과한다. 실제 종목(옛 픽스처 `011070.KS` LG이노텍)은
+ * 인기 목록에 들어올 수 있어(2026-11-29 [16]) 목록에 들어올 일이 없는 가상 코드를 쓴다.
+ */
+const KRX_FIXTURE = '999990.KS';
+
 const apple: FmpSearchResult = {
     symbol: 'AAPL',
     name: 'Apple Inc.',
@@ -119,7 +126,7 @@ describe('searchTicker', () => {
      * 거래 희박)로 둘 다 잡힌다. 둘 다 보여주되 — 의도적으로 OTC를 찾는 사용자를
      * 막지 않는다 — 기본값은 주 상장이어야 한다.
      *
-     * 픽스처가 `삼성전자`가 아니라 `011070.KS`인 것은 의도적이다. 삼성전자는
+     * 픽스처가 `삼성전자`가 아니라 `999990.KS`(가상 코드)인 것은 의도적이다. 삼성전자는
      * `POPULAR_TICKERS`에 있어 `rankByRelevance`의 인기 보너스(+15)만으로도 위로
      * 올라간다 — 그 픽스처로는 정렬 로직을 지워도 테스트가 통과한다.
      */
@@ -135,7 +142,7 @@ describe('searchTicker', () => {
                 exchangeFullName: 'Other OTC',
             },
             {
-                symbol: '011070.KS',
+                symbol: KRX_FIXTURE,
                 name: 'LG Innotek Co., Ltd.',
                 koreanName: '엘지이노텍',
                 exchange: 'KOSPI',
@@ -146,7 +153,7 @@ describe('searchTicker', () => {
 
         const results = await searchTicker('엘지이노텍');
 
-        expect(results.map(r => r.symbol)).toEqual(['011070.KS', 'LGINF']);
+        expect(results.map(r => r.symbol)).toEqual([KRX_FIXTURE, 'LGINF']);
     });
 
     /**
@@ -213,7 +220,7 @@ describe('searchTicker', () => {
                 exchangeFullName: 'Other OTC',
             },
             {
-                symbol: '011070.KS',
+                symbol: KRX_FIXTURE,
                 name: 'LG Display Co., Ltd.',
                 koreanName: '엘지디스플레이',
                 exchange: 'KOSPI',
@@ -251,7 +258,7 @@ describe('searchTicker', () => {
         // 영문 매칭 경로를 안 타고, 그 경로를 지워도 이 테스트가 통과한다.
         searchKrEquityMock.mockResolvedValue([
             {
-                symbol: '011070.KS',
+                symbol: KRX_FIXTURE,
                 name: 'LG Innotek Co., Ltd.',
                 exchange: 'KOSPI',
                 exchangeFullName: 'Korea Exchange (KOSPI)',
@@ -262,7 +269,7 @@ describe('searchTicker', () => {
 
         const results = await searchTicker('lg innotek');
 
-        expect(results.map(r => r.symbol)).toEqual(['011070.KS', 'LGINF']);
+        expect(results.map(r => r.symbol)).toEqual([KRX_FIXTURE, 'LGINF']);
     });
 
     it('결과가 10개를 넘어도 강등된 OTC를 짝 옆에 붙여 함께 살린다', async () => {
@@ -279,7 +286,7 @@ describe('searchTicker', () => {
         }));
         searchByKoreanNameMock.mockResolvedValue([
             {
-                symbol: '011070.KS',
+                symbol: KRX_FIXTURE,
                 name: 'LG Innotek Co., Ltd.',
                 koreanName: '엘지이노텍',
                 exchange: 'KOSPI',
@@ -299,12 +306,12 @@ describe('searchTicker', () => {
         const symbols = (await searchTicker('엘지이노텍')).map(r => r.symbol);
 
         expect(symbols).toHaveLength(10);
-        expect(symbols.indexOf('LGINF')).toBe(symbols.indexOf('011070.KS') + 1);
+        expect(symbols.indexOf('LGINF')).toBe(symbols.indexOf(KRX_FIXTURE) + 1);
     });
 
     // 두 심볼 모두 `POPULAR_TICKERS` 밖이다. 안에 있으면 `rankByRelevance`의
     // 인기 보너스(+15)만으로 위에 올라가, 정렬 로직을 지워도 테스트가 통과한다.
-    it.each([['011070.KS'], ['068760.KQ']])(
+    it.each([[KRX_FIXTURE], ['068760.KQ']])(
         '%s — 코스피·코스닥 어느 쪽이든 주 상장으로 인정한다',
         async krxSymbol => {
             searchBySymbolMock.mockResolvedValue([]);
@@ -348,7 +355,7 @@ describe('searchTicker', () => {
                 exchangeFullName: 'NASDAQ Global Select',
             },
             {
-                symbol: '011070.KS',
+                symbol: KRX_FIXTURE,
                 name: 'Some Korean Corp',
                 koreanName: '테스트기업',
                 exchange: 'KOSPI',
@@ -359,7 +366,7 @@ describe('searchTicker', () => {
 
         const results = await searchTicker('테스트기업');
 
-        expect(results.map(r => r.symbol)).toEqual(['TESTADR', '011070.KS']);
+        expect(results.map(r => r.symbol)).toEqual(['TESTADR', KRX_FIXTURE]);
     });
 
     it('한 KRX 상장에 OTC 중복이 둘이면 셋 다 살아남는다', async () => {
@@ -384,7 +391,7 @@ describe('searchTicker', () => {
                 exchangeFullName: 'Other OTC',
             },
             {
-                symbol: '011070.KS',
+                symbol: KRX_FIXTURE,
                 name: 'LG Innotek Co., Ltd.',
                 koreanName: '엘지이노텍',
                 exchange: 'KOSPI',
@@ -395,7 +402,7 @@ describe('searchTicker', () => {
 
         const symbols = (await searchTicker('엘지이노텍')).map(r => r.symbol);
 
-        expect(symbols).toEqual(['011070.KS', 'LGINF', 'LGINP']);
+        expect(symbols).toEqual([KRX_FIXTURE, 'LGINF', 'LGINP']);
     });
 
     it('빈 query 는 빈 배열 반환', async () => {

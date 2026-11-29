@@ -3210,6 +3210,444 @@
         "text": "리노공업"
     },
     {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 207,
+        "reason": "catalog-backed-data",
+        "text": "관심 급상승"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 211,
+        "reason": "catalog-backed-data",
+        "text": "삼기에너지솔루션즈"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 212,
+        "reason": "catalog-backed-data",
+        "text": "펌텍코리아"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 214,
+        "reason": "catalog-backed-data",
+        "text": "명신산업"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 215,
+        "reason": "catalog-backed-data",
+        "text": "앤로보틱스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 218,
+        "reason": "catalog-backed-data",
+        "text": "빛과전자"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 219,
+        "reason": "catalog-backed-data",
+        "text": "삼화콘덴서"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 220,
+        "reason": "catalog-backed-data",
+        "text": "혜인"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 221,
+        "reason": "catalog-backed-data",
+        "text": "동운아나텍"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 222,
+        "reason": "catalog-backed-data",
+        "text": "나무가"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 223,
+        "reason": "catalog-backed-data",
+        "text": "빅웨이브로보틱스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 224,
+        "reason": "catalog-backed-data",
+        "text": "삼성중공업"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 225,
+        "reason": "catalog-backed-data",
+        "text": "대한광통신"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 226,
+        "reason": "catalog-backed-data",
+        "text": "미래산업"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 227,
+        "reason": "catalog-backed-data",
+        "text": "한컴"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 228,
+        "reason": "catalog-backed-data",
+        "text": "원익홀딩스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 229,
+        "reason": "catalog-backed-data",
+        "text": "우리기술"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 230,
+        "reason": "catalog-backed-data",
+        "text": "두산에너빌리티"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 231,
+        "reason": "catalog-backed-data",
+        "text": "LG디스플레이"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 232,
+        "reason": "catalog-backed-data",
+        "text": "한빛소프트"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 233,
+        "reason": "catalog-backed-data",
+        "text": "진양화학"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 234,
+        "reason": "catalog-backed-data",
+        "text": "일진전기"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 235,
+        "reason": "catalog-backed-data",
+        "text": "심텍"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 236,
+        "reason": "catalog-backed-data",
+        "text": "원익IPS"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 237,
+        "reason": "catalog-backed-data",
+        "text": "케이씨텍"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 238,
+        "reason": "catalog-backed-data",
+        "text": "HT로보틱스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 239,
+        "reason": "catalog-backed-data",
+        "text": "넥센타이어"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 240,
+        "reason": "catalog-backed-data",
+        "text": "롯데지주"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 241,
+        "reason": "catalog-backed-data",
+        "text": "POSCO홀딩스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 242,
+        "reason": "catalog-backed-data",
+        "text": "한미사이언스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 243,
+        "reason": "catalog-backed-data",
+        "text": "삼성전기"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 244,
+        "reason": "catalog-backed-data",
+        "text": "에스엠벡셀"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 245,
+        "reason": "catalog-backed-data",
+        "text": "퍼스텍"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 246,
+        "reason": "catalog-backed-data",
+        "text": "LG이노텍"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 247,
+        "reason": "catalog-backed-data",
+        "text": "한국전력"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 248,
+        "reason": "catalog-backed-data",
+        "text": "광전자"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 249,
+        "reason": "catalog-backed-data",
+        "text": "아시아나항공"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 250,
+        "reason": "catalog-backed-data",
+        "text": "삼성E&A"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 251,
+        "reason": "catalog-backed-data",
+        "text": "팬오션"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 252,
+        "reason": "catalog-backed-data",
+        "text": "피에스케이홀딩스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 253,
+        "reason": "catalog-backed-data",
+        "text": "원익"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 255,
+        "reason": "catalog-backed-data",
+        "text": "에스엠"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 256,
+        "reason": "catalog-backed-data",
+        "text": "한화오션"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 257,
+        "reason": "catalog-backed-data",
+        "text": "LG전자"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 258,
+        "reason": "catalog-backed-data",
+        "text": "하나마이크론"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 259,
+        "reason": "catalog-backed-data",
+        "text": "제주반도체"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 260,
+        "reason": "catalog-backed-data",
+        "text": "쇼박스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 261,
+        "reason": "catalog-backed-data",
+        "text": "한화생명"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 262,
+        "reason": "catalog-backed-data",
+        "text": "코세스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 263,
+        "reason": "catalog-backed-data",
+        "text": "엑시콘"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 264,
+        "reason": "catalog-backed-data",
+        "text": "일진파워"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 265,
+        "reason": "catalog-backed-data",
+        "text": "에코앤드림"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 266,
+        "reason": "catalog-backed-data",
+        "text": "로보티즈"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 267,
+        "reason": "catalog-backed-data",
+        "text": "수산인더스트리"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 268,
+        "reason": "catalog-backed-data",
+        "text": "오이솔루션"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 269,
+        "reason": "catalog-backed-data",
+        "text": "휴젤"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 271,
+        "reason": "catalog-backed-data",
+        "text": "인텔리안테크"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 272,
+        "reason": "catalog-backed-data",
+        "text": "제이앤티씨"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 273,
+        "reason": "catalog-backed-data",
+        "text": "피앤씨테크"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 274,
+        "reason": "catalog-backed-data",
+        "text": "스튜디오드래곤"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 275,
+        "reason": "catalog-backed-data",
+        "text": "아시아나IDT"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 276,
+        "reason": "catalog-backed-data",
+        "text": "에이피알"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 277,
+        "reason": "catalog-backed-data",
+        "text": "금양그린파워"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 278,
+        "reason": "catalog-backed-data",
+        "text": "아리바이오홀딩스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 279,
+        "reason": "catalog-backed-data",
+        "text": "더네이쳐홀딩스"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 280,
+        "reason": "catalog-backed-data",
+        "text": "에어부산"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 281,
+        "reason": "catalog-backed-data",
+        "text": "루닛"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 282,
+        "reason": "catalog-backed-data",
+        "text": "뷰노"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 283,
+        "reason": "catalog-backed-data",
+        "text": "LS머트리얼즈"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 284,
+        "reason": "catalog-backed-data",
+        "text": "SAMG엔터"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 285,
+        "reason": "catalog-backed-data",
+        "text": "파인엠텍"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 286,
+        "reason": "catalog-backed-data",
+        "text": "한선엔지니어링"
+    },
+    {
+        "file": "src/shared/config/popular-tickers.ts",
+        "line": 287,
+        "reason": "catalog-backed-data",
+        "text": "시프트업"
+    },
+    {
         "file": "src/shared/config/signalScanUniverse/krIndexUniverse.generated.ts",
         "line": 15,
         "reason": "catalog-backed-data",
