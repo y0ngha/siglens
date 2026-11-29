@@ -201,7 +201,7 @@ jobs:
                       --build-arg NEXT_PUBLIC_ADSENSE_SLOT_FEAR_GREED=5672231011 \
                       --build-arg NEXT_PUBLIC_ADSENSE_SLOT_NEWS=3927583704 \
                       --build-arg NEXT_PUBLIC_ADSENSE_SLOT_GUIDE=2532555645 \
-                      --build-arg NEXT_PUBLIC_ADSENSE_ENABLED=false \
+                      --build-arg NEXT_PUBLIC_ADSENSE_ENABLED=true \
                       `# GIT_SHA carries the release version (IMAGE_TAG), not a commit SHA. It is baked as buildId and used as the per-release S3 page-cache prefix (siglens-isr/<GIT_SHA>/pages/...); the data cache uses DATA_CACHE_VERSION instead (cache-handler/config.mjs).` \
                       --build-arg PRERENDER_LOCALES=${{ vars.PRERENDER_LOCALES }} \
                       --build-arg FMP_AT_BUILD=${{ vars.FMP_AT_BUILD || 'best-effort' }} \
