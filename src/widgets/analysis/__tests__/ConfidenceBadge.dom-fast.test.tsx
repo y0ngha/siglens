@@ -4,8 +4,8 @@ import { ConfidenceBadge } from '@/widgets/analysis/ui/ConfidenceBadge';
 
 describe('ConfidenceBadge', () => {
     it.each([
-        [HIGH_CONFIDENCE_WEIGHT, '높은 신뢰도'],
-        [HIGH_CONFIDENCE_WEIGHT - 0.01, '중간 신뢰도'],
+        [HIGH_CONFIDENCE_WEIGHT, '비중 높은 기법'],
+        [HIGH_CONFIDENCE_WEIGHT - 0.01, '비중 보통 기법'],
     ])('weight %s shows "%s"', (confidenceWeight, label) => {
         render(<ConfidenceBadge confidenceWeight={confidenceWeight} />);
         expect(screen.getByText(label)).toBeInTheDocument();
@@ -15,7 +15,9 @@ describe('ConfidenceBadge', () => {
         render(<ConfidenceBadge confidenceWeight={HIGH_CONFIDENCE_WEIGHT} />);
         fireEvent.click(screen.getByRole('button', { name: '추가 정보' }));
         expect(
-            screen.getByText('이 전략에 미리 매겨 둔 점수가 높다는 뜻이에요.')
+            screen.getByText(
+                '이 분석 기법에 미리 정해 둔 비중이 높다는 뜻이에요.'
+            )
         ).toBeInTheDocument();
         expect(
             screen.getByText(
@@ -30,7 +32,7 @@ describe('ConfidenceBadge', () => {
         fireEvent.click(screen.getByRole('button', { name: '추가 정보' }));
         expect(
             screen.getByText(
-                '이 전략에 미리 매겨 둔 점수가 중간이라는 뜻이에요.'
+                '이 분석 기법에 미리 정해 둔 비중이 보통이라는 뜻이에요.'
             )
         ).toBeInTheDocument();
     });

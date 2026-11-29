@@ -186,7 +186,7 @@ export async function prepareMemberTurn(
             hasImages: images.length > 0,
             locale,
             // Always AGENT_MODEL, never the fallback: no turn has run yet at
-            // conversation-create time, so whether DeepSeek or Gemini answers
+            // conversation-create time, so whether DeepSeek or the fallback model answers
             // this turn isn't known here.
             modelId: AGENT_MODEL,
         });

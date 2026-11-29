@@ -368,7 +368,6 @@
         "src/entities/investor-flows/__tests__/server/krInvestorTrend.test.ts": 14,
         "src/entities/llm-provider/__tests__/api/agent/deepseek.test.ts": 3,
         "src/entities/llm-provider/__tests__/api/agent/fake.test.ts": 1,
-        "src/entities/llm-provider/__tests__/api/agent/gemini.test.ts": 4,
         "src/entities/llm-provider/__tests__/api/agent/mapMessages.test.ts": 1,
         "src/entities/llm-provider/__tests__/api/agent/openAiCompatibleStream.test.ts": 2,
         "src/entities/llm-provider/__tests__/api/agent/router.test.ts": 3,

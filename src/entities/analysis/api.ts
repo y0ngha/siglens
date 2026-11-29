@@ -113,7 +113,7 @@ async function persistPrewarmAnalysis(input: {
             timeframe: input.timeframe,
             tab: input.tab,
             // 요청한 모델이지 실제로 생성한 모델이 아닐 수 있다: core 1.7.0의 opt-in
-            // provider 폴백은 DeepSeek 실패 시 Gemini로 답할 수 있지만 결과가 어느
+            // provider 폴백은 DeepSeek 실패 시 폴백 모델(DEEPSEEK_FALLBACK_MODEL, 현재 gpt-6-luna)로 답할 수 있지만 결과가 어느
             // 모델이 돌았는지 알려 주지 않아 기록할 다른 값이 없다. core 자신의
             // usage 행 정책과 같은 한계다. 폴백 여부는 `[callAnalysisAi] DeepSeek
             // failed; retrying once on fallback model` 경고와 provider의 `[Usage]`

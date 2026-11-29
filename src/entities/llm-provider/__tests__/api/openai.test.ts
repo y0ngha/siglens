@@ -21,7 +21,7 @@ const BASE_OPTIONS = {
 
 const GPT5_OPTIONS = {
     ...BASE_OPTIONS,
-    model: 'gpt-5.6-sol', // apiModelId with reasoning
+    model: 'gpt-6.2-astra', // apiModelId with reasoning
 } as const;
 
 describe('callOpenaiChat', () => {

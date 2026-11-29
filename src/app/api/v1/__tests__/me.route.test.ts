@@ -94,11 +94,11 @@ describe('GET /api/v1/me', () => {
     });
 
     it('계정 화면에서 고른 API 기본 모델을 defaultModel로 돌려준다', async () => {
-        mockFindModel.mockResolvedValue('claude-opus-5');
+        mockFindModel.mockResolvedValue('claude-opus-5-5');
         const body = (await (await GET(request())).json()) as {
             data: { defaultModel: string | null };
         };
-        expect(body.data.defaultModel).toBe('claude-opus-5');
+        expect(body.data.defaultModel).toBe('claude-opus-5-5');
     });
 
     it('기본 모델 조회가 실패하면 503', async () => {

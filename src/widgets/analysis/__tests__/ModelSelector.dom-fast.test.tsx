@@ -5,7 +5,7 @@ import { ModelSelector } from '@/widgets/analysis/ModelSelector';
 
 const ALLOWED_MODELS: readonly ModelId[] = [
     'gemini-3.5-flash-lite',
-    'gemini-3.6-flash',
+    'deepseek-v4.1-flash',
     'claude-sonnet-5-5',
 ] as const;
 
@@ -50,7 +50,7 @@ describe('ModelSelector', () => {
 
         const listbox = screen.getByRole('listbox');
         expect(listbox).toBeInTheDocument();
-        expect(screen.getByText('Flash 3.6')).toBeInTheDocument();
+        expect(screen.getByText('DeepSeek Flash')).toBeInTheDocument();
         expect(screen.getByText('Sonnet 5.5')).toBeInTheDocument();
     });
 
@@ -73,7 +73,7 @@ describe('ModelSelector', () => {
             );
         await user.click(flashOption!);
 
-        expect(onModelChange).toHaveBeenCalledWith('gemini-3.6-flash');
+        expect(onModelChange).toHaveBeenCalledWith('deepseek-v4.1-flash');
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
 
@@ -207,7 +207,7 @@ describe('ModelSelector', () => {
         flashOption.focus();
         await user.keyboard('{Enter}');
 
-        expect(onModelChange).toHaveBeenCalledWith('gemini-3.6-flash');
+        expect(onModelChange).toHaveBeenCalledWith('deepseek-v4.1-flash');
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
 
@@ -230,7 +230,7 @@ describe('ModelSelector', () => {
         flashOption.focus();
         await user.keyboard(' ');
 
-        expect(onModelChange).toHaveBeenCalledWith('gemini-3.6-flash');
+        expect(onModelChange).toHaveBeenCalledWith('deepseek-v4.1-flash');
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
 });

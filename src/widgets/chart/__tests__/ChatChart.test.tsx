@@ -100,7 +100,7 @@ describe('ChatChart', () => {
         ]);
     });
 
-    it('블록의 참고 거리 패턴 id를 StockChart에 넘겨 목표선을 흐리게 한다', () => {
+    it('블록의 참고 목표 패턴 id를 StockChart에 넘겨 목표선을 흐리게 한다', () => {
         renderChart('1Day', { referenceOnlyOverlayKeys: ['p1'] });
         expect(latestProps().referenceOnlyOverlayKeys).toEqual(new Set(['p1']));
     });

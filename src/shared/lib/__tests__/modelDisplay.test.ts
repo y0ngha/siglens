@@ -83,25 +83,21 @@ describe('MODEL_DISPLAY_MAP', () => {
     });
 
     it('labels the 2026-07 model generation', () => {
-        expect(getModelDisplay('claude-opus-5')).toEqual({
-            label: 'Opus 5',
-            fullName: 'Claude Opus 5',
+        expect(getModelDisplay('claude-opus-5-5')).toEqual({
+            label: 'Opus 5.5',
+            fullName: 'Claude Opus 5.5',
         });
         expect(getModelDisplay('claude-sonnet-5-5')).toEqual({
             label: 'Sonnet 5.5',
             fullName: 'Claude Sonnet 5.5',
         });
-        expect(getModelDisplay('gpt-5.6-sol')).toEqual({
-            label: 'GPT 5.6 Sol',
-            fullName: 'GPT-5.6 Sol',
+        expect(getModelDisplay('gpt-6.2-sol')).toEqual({
+            label: 'GPT 6.2 Sol',
+            fullName: 'GPT-6.2 Sol',
         });
-        expect(getModelDisplay('gpt-6-sol')).toEqual({
-            label: 'GPT 6 Sol',
-            fullName: 'GPT-6 Sol',
-        });
-        expect(getModelDisplay('gemini-3.6-flash')).toEqual({
-            label: 'Flash 3.6',
-            fullName: 'Gemini 3.6 Flash',
+        expect(getModelDisplay('gemini-3.8-flash')).toEqual({
+            label: 'Flash 3.8',
+            fullName: 'Gemini 3.8 Flash',
         });
         expect(getModelDisplay('gemini-3.5-flash-lite')).toEqual({
             label: 'Flash Lite 3.5',
@@ -112,11 +108,10 @@ describe('MODEL_DISPLAY_MAP', () => {
     // 세대가 둘 이상인 패밀리는 라벨에 세대를 포함해야 한다 — 접힌 트리거에서
     // 라벨만 단독 노출되므로, 무버전 라벨은 새 세대가 나온 뒤 "최신"으로 오독된다.
     it('versions every label in a family that has more than one generation', () => {
-        // Claude Opus: 4.8과 5가 공존한다.
-        expect(getModelDisplay('claude-opus-4-8').label).toBe('Opus 4.8');
-        expect(getModelDisplay('claude-opus-5').label).toBe('Opus 5');
-        // Gemini Flash: 3.6/3.8이 공존한다.
-        expect(getModelDisplay('gemini-3.6-flash').label).toBe('Flash 3.6');
+        // Claude: Haiku/Sonnet/Opus/Fable이 각자 세대를 단다.
+        expect(getModelDisplay('claude-opus-5-5').label).toBe('Opus 5.5');
+        expect(getModelDisplay('claude-fable-5-2').label).toBe('Fable 5.2');
+        // Gemini Flash: 세대가 라벨에 들어간다.
         expect(getModelDisplay('gemini-3.8-flash').label).toBe('Flash 3.8');
         // Flash Lite는 Flash와 다른 라인이므로 라인명도 함께 남긴다.
         expect(getModelDisplay('gemini-3.5-flash-lite').label).toBe(

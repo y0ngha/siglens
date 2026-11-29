@@ -40,14 +40,16 @@ describe('BulletSection', () => {
             <BulletSection
                 {...BASE}
                 bullets={['A']}
-                badge={<span>OI 데이터 지연</span>}
+                badge={<span>미결제약정 데이터 지연</span>}
             />
         );
 
         const heading = screen.getByRole('heading', { name: '재무 분석' });
         expect(heading).not.toHaveClass('mb-3');
         expect(heading.parentElement).toHaveClass('mb-3', 'flex');
-        expect(heading.parentElement).toHaveTextContent('OI 데이터 지연');
+        expect(heading.parentElement).toHaveTextContent(
+            '미결제약정 데이터 지연'
+        );
     });
 
     it('keeps the row layout when the badge slot is present but empty', () => {

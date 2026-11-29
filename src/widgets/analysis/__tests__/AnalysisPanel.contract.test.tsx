@@ -249,7 +249,7 @@ describe('AnalysisPanel — core output contract', () => {
         expect(screen.getByText('하락 추세선')).toBeInTheDocument();
 
         // 키레벨 — 섹션 헤더 + 가격(toLocaleString 포맷) + 지지/저항 라벨.
-        expect(screen.getByText('주요 레벨')).toBeInTheDocument();
+        expect(screen.getByText('주요 가격대')).toBeInTheDocument();
         expect(screen.getByText('저항')).toBeInTheDocument();
         expect(screen.getByText('지지')).toBeInTheDocument();
         expect(screen.getByText('220.00')).toBeInTheDocument();
@@ -297,7 +297,8 @@ describe('AnalysisPanel — core output contract', () => {
                 '상단 저항 반복 테스트로 돌파 가능성이 유지됩니다.'
             )
         ).toBeInTheDocument();
-        expect(screen.getByText('주요 가격대')).toBeInTheDocument();
+        // 주요 가격대 섹션 제목과 펼친 패턴의 같은 이름 라벨, 둘 다 보인다.
+        expect(screen.getAllByText('주요 가격대')).toHaveLength(2);
     });
 
     it('does not fabricate a trend badge or summary for the no-narrative FALLBACK_ANALYSIS shell', () => {

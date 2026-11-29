@@ -263,7 +263,7 @@ const SERVER_ENV_KEYS = {
     DEEPSEEK_CHAT_API_KEY: 'SERVER-ENV-deepseek-chat',
 } as const;
 
-const BYOK_MODEL = 'claude-opus-5';
+const BYOK_MODEL = 'claude-opus-5-5';
 const MEMBER_MODEL = 'claude-sonnet-5-5';
 const FREE_MODEL = 'claude-haiku-5-5';
 
@@ -524,7 +524,7 @@ describe('캐시 미스', () => {
     });
 
     it.each([
-        ['claude-opus-5', 'anthropic'],
+        ['claude-opus-5-5', 'anthropic'],
         ['gpt-6.2-astra', 'openai'],
         ['gemini-4-argon', 'google'],
     ])('%s의 키가 없으면 provider는 %s', async (model, provider) => {

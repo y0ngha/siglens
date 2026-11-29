@@ -155,7 +155,7 @@ export function agentTurnStream({
         status: string;
     }> = [];
     // Shared across every provider call this turn makes; the router flips
-    // `fallbackUsed` if/when DeepSeek fails and Gemini answers instead.
+    // `fallbackUsed` if/when DeepSeek fails and the fallback model answers instead.
     const providerState: AgentProviderState = { fallbackUsed: false };
     // 후속 질문 마커 줄은 클라이언트로 보내지 않는다 — 칩 항목은 `done`이 싣는다.
     const followUpFilter = createFollowUpTextFilter();

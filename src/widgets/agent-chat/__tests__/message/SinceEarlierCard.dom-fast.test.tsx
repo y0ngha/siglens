@@ -148,12 +148,12 @@ describe('SinceEarlierCard', () => {
             ]);
             expect(
                 await screen.findByText(
-                    '추세 판정이 보합에서 강세 상태로 바뀌었어요 (11월 25일 종가)'
+                    '추세가 보합에서 강세 상태로 바뀌었어요 (11월 25일 종가)'
                 )
             ).toBeInTheDocument();
             expect(
                 screen.getByText(
-                    '판정 기준은 20일 EMA의 기울기와 종가 위치예요'
+                    '추세는 20일 지수이동평균(EMA)의 기울기와 종가 위치로 봐요'
                 )
             ).toBeInTheDocument();
         });
@@ -319,7 +319,7 @@ describe('SinceEarlierCard', () => {
             renderCard([changes()]);
             expect(
                 await screen.findByText(
-                    '그 뒤로 추세 판정, 새 신호, 분석 가격대 기준으로 달라진 점은 없어요 (11월 25일 종가)'
+                    '그 뒤로 추세, 새 신호, 분석 가격대 기준으로 달라진 점은 없어요 (11월 25일 종가)'
                 )
             ).toBeInTheDocument();
         });
@@ -328,7 +328,7 @@ describe('SinceEarlierCard', () => {
             renderCard([changes({ hasLevels: false })]);
             expect(
                 await screen.findByText(
-                    '그 뒤로 추세 판정과 새 신호 기준으로 달라진 점은 없어요 (11월 25일 종가)'
+                    '그 뒤로 추세와 새 신호 기준으로 달라진 점은 없어요 (11월 25일 종가)'
                 )
             ).toBeInTheDocument();
             expect(screen.queryByText(/분석 가격대/)).toBeNull();
@@ -338,7 +338,7 @@ describe('SinceEarlierCard', () => {
             renderCard([changes({ trendMeasured: false })]);
             expect(
                 await screen.findByText(
-                    '추세 판정은 데이터가 부족해 비교하지 못했어요'
+                    '추세는 데이터가 부족해 비교하지 못했어요'
                 )
             ).toBeInTheDocument();
             expect(screen.queryByText(/달라진 점은 없어요/)).toBeNull();

@@ -2,6 +2,7 @@ import {
     AGENT_NARRATION_HOLD_CHARS,
     accumulateToolCallDeltas,
     buildToolCalls,
+    createToolCallAccumulator,
     holdNarration,
     mapStopReason,
     parseToolCallArgs,
@@ -71,22 +72,91 @@ describe('parseToolCallArgs', () => {
 
 describe('accumulateToolCallDeltas', () => {
     it('인자 조각을 index별로 이어 붙이고 id·name은 한 번 받으면 유지한다', () => {
-        const partial = new Map<number, PartialToolCall>();
+        const acc = createToolCallAccumulator();
 
-        accumulateToolCallDeltas(partial, [
+        accumulateToolCallDeltas(acc, [
             { index: 0, id: 'c0', function: { name: 'get_quote' } },
         ]);
-        accumulateToolCallDeltas(partial, [
+        accumulateToolCallDeltas(acc, [
             { index: 0, function: { arguments: '{"symb' } },
             { index: 1, id: 'c1', function: { name: 'x', arguments: '{}' } },
         ]);
-        accumulateToolCallDeltas(partial, [
+        accumulateToolCallDeltas(acc, [
             { index: 0, function: { arguments: 'ols":[]}' } },
         ]);
 
-        expect([...partial.entries()]).toEqual([
+        expect([...acc.calls.entries()]).toEqual([
             [0, { id: 'c0', name: 'get_quote', args: '{"symbols":[]}' }],
             [1, { id: 'c1', name: 'x', args: '{}' }],
+        ]);
+    });
+});
+
+describe('accumulateToolCallDeltas — index 없는 delta', () => {
+    it('index 없이 id만 다른 병렬 호출을 별개 호출로 둔다(Gemini 실측: 합쳐져 인자가 {}가 되던 버그)', () => {
+        const acc = createToolCallAccumulator();
+
+        accumulateToolCallDeltas(acc, [
+            {
+                id: 'function-call-a',
+                function: { name: 'get_quote', arguments: '{"symbol":"A"}' },
+            },
+        ]);
+        accumulateToolCallDeltas(acc, [
+            {
+                id: 'function-call-b',
+                function: { name: 'get_bars', arguments: '{"symbol":"B"}' },
+            },
+        ]);
+
+        expect(buildToolCalls(acc.calls)).toEqual([
+            { id: 'function-call-a', name: 'get_quote', args: { symbol: 'A' } },
+            { id: 'function-call-b', name: 'get_bars', args: { symbol: 'B' } },
+        ]);
+    });
+
+    it('같은 id가 다시 오면 같은 호출에 이어 붙인다', () => {
+        const acc = createToolCallAccumulator();
+
+        accumulateToolCallDeltas(acc, [
+            { id: 'x', function: { name: 'n', arguments: '{"a":' } },
+            { id: 'y', function: { name: 'm', arguments: '{}' } },
+        ]);
+        accumulateToolCallDeltas(acc, [
+            { id: 'x', function: { arguments: '1}' } },
+        ]);
+
+        expect(buildToolCalls(acc.calls)).toEqual([
+            { id: 'x', name: 'n', args: { a: 1 } },
+            { id: 'y', name: 'm', args: {} },
+        ]);
+    });
+
+    it('index도 id도 없는 조각은 직전에 조각을 받은 호출에 이어 붙인다', () => {
+        const acc = createToolCallAccumulator();
+
+        accumulateToolCallDeltas(acc, [
+            { id: 'x', function: { name: 'n', arguments: '{"a":' } },
+        ]);
+        accumulateToolCallDeltas(acc, [{ function: { arguments: '1}' } }]);
+
+        expect(buildToolCalls(acc.calls)).toEqual([
+            { id: 'x', name: 'n', args: { a: 1 } },
+        ]);
+    });
+
+    it('id가 있는 호출이 둘 뒤에 오는 익명 조각은 마지막(두 번째) 호출에 붙는다', () => {
+        const acc = createToolCallAccumulator();
+
+        accumulateToolCallDeltas(acc, [
+            { id: 'a', function: { name: 'n', arguments: '{"a":1}' } },
+            { id: 'b', function: { name: 'm', arguments: '{"b":' } },
+        ]);
+        accumulateToolCallDeltas(acc, [{ function: { arguments: '2}' } }]);
+
+        expect(buildToolCalls(acc.calls)).toEqual([
+            { id: 'a', name: 'n', args: { a: 1 } },
+            { id: 'b', name: 'm', args: { b: 2 } },
         ]);
     });
 });

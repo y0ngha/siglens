@@ -60,12 +60,12 @@ describe('setApiDefaultModelAction', () => {
 
         const result = await setApiDefaultModelAction(
             IDLE,
-            makeFormData({ model: 'claude-opus-5' })
+            makeFormData({ model: 'claude-opus-5-5' })
         );
 
-        expect(result).toEqual({ status: 'saved', model: 'claude-opus-5' });
+        expect(result).toEqual({ status: 'saved', model: 'claude-opus-5-5' });
         expect(mockFindProviders).toHaveBeenCalledWith(USER_ID);
-        expect(mockSetModel).toHaveBeenCalledWith(USER_ID, 'claude-opus-5');
+        expect(mockSetModel).toHaveBeenCalledWith(USER_ID, 'claude-opus-5-5');
         expect(revalidatePath).toHaveBeenCalledWith(
             '/[locale]/account',
             'page'
@@ -88,7 +88,7 @@ describe('setApiDefaultModelAction', () => {
 
         const result = await setApiDefaultModelAction(
             IDLE,
-            makeFormData({ model: 'claude-opus-5' })
+            makeFormData({ model: 'claude-opus-5-5' })
         );
 
         expect(result).toMatchObject({
@@ -101,7 +101,7 @@ describe('setApiDefaultModelAction', () => {
     it.each([
         ['로스터에 없는 ID', 'no-such-model'],
         ['프로토타입 키', 'constructor'],
-        ['SQL 조각', "claude-opus-5'; DROP TABLE users;--"],
+        ['SQL 조각', "claude-opus-5-5'; DROP TABLE users;--"],
     ])('%s는 invalid_model이고 저장하지 않는다', async (_label, model) => {
         providers('anthropic', 'openai', 'google', 'deepseek');
 
@@ -120,7 +120,7 @@ describe('setApiDefaultModelAction', () => {
     it.each([
         ['free 등급', 'claude-haiku-5-5'],
         ['member 등급', 'claude-sonnet-5-5'],
-        ['byok 등급', 'claude-opus-5'],
+        ['byok 등급', 'claude-opus-5-5'],
     ])(
         '%s 모델도 그 provider의 키가 있으면 기본 모델로 저장된다(API는 모든 모델을 사용자 키로 생성한다)',
         async (_label, model) => {
@@ -147,7 +147,7 @@ describe('setApiDefaultModelAction', () => {
 
         const result = await setApiDefaultModelAction(
             IDLE,
-            makeFormData({ model: 'claude-opus-5' })
+            makeFormData({ model: 'claude-opus-5-5' })
         );
 
         expect(result).toMatchObject({
@@ -163,13 +163,13 @@ describe('setApiDefaultModelAction', () => {
         await setApiDefaultModelAction(
             IDLE,
             makeFormData({
-                model: 'claude-opus-5',
+                model: 'claude-opus-5-5',
                 userId: '99999999-9999-4999-8999-999999999999',
             })
         );
 
         expect(mockFindProviders).toHaveBeenCalledWith(USER_ID);
-        expect(mockSetModel).toHaveBeenCalledWith(USER_ID, 'claude-opus-5');
+        expect(mockSetModel).toHaveBeenCalledWith(USER_ID, 'claude-opus-5-5');
     });
 
     it('저장 대상 회원 행이 없으면 unauthenticated', async () => {
@@ -178,7 +178,7 @@ describe('setApiDefaultModelAction', () => {
 
         const result = await setApiDefaultModelAction(
             IDLE,
-            makeFormData({ model: 'claude-opus-5' })
+            makeFormData({ model: 'claude-opus-5-5' })
         );
 
         expect(result).toMatchObject({ code: 'unauthenticated' });
@@ -189,7 +189,7 @@ describe('setApiDefaultModelAction', () => {
 
         const result = await setApiDefaultModelAction(
             IDLE,
-            makeFormData({ model: 'claude-opus-5' })
+            makeFormData({ model: 'claude-opus-5-5' })
         );
 
         expect(result).toMatchObject({
@@ -203,7 +203,7 @@ describe('setApiDefaultModelAction', () => {
         mockFindProviders.mockRejectedValue(plantedDbError());
         await setApiDefaultModelAction(
             IDLE,
-            makeFormData({ model: 'claude-opus-5' })
+            makeFormData({ model: 'claude-opus-5-5' })
         );
         expect(console.error).toHaveBeenCalledWith(
             '[setApiDefaultModelAction] failed:',

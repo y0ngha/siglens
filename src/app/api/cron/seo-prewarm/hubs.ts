@@ -608,7 +608,7 @@ function newsDigestTargets(now: () => number): HubTarget[] {
                 // 프로바이더 폴백은 **키 성분이 아니다.** 이 레포의 모든 프리웜·
                 // 백필 호출부가 켜 두는 값이고, core JSDoc도 "SEO prewarm"을 그
                 // 대상으로 명시한다 — 지켜보는 사람이 없어 수동 재시도가 불가능한
-                // 경로라 DeepSeek가 흔들리면 Gemini로 넘어가야 한다.
+                // 경로라 DeepSeek가 흔들리면 폴백 모델(gpt-6-luna)로 넘어가야 한다.
                 const generated = await runMarketNewsDigest({
                     ...options,
                     providerFallback: PREWARM_PROVIDER_FALLBACK,

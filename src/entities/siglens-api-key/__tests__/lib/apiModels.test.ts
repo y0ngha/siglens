@@ -33,11 +33,11 @@ describe('API_KNOWN_MODELS / isKnownApiModel', () => {
         expect(new Set(API_KNOWN_MODELS).size).toBe(API_KNOWN_MODELS.length);
     });
 
-    it.each(['claude-haiku-5-5', 'claude-opus-5'])('%s는 알려진 모델', id => {
+    it.each(['claude-haiku-5-5', 'claude-opus-5-5'])('%s는 알려진 모델', id => {
         expect(isKnownApiModel(id)).toBe(true);
     });
 
-    it.each(['', 'constructor', '__proto__', 'gpt-99', 'claude-opus-5 '])(
+    it.each(['', 'constructor', '__proto__', 'gpt-99', 'claude-opus-5-5 '])(
         '%j는 알려진 모델이 아니다',
         id => {
             expect(isKnownApiModel(id)).toBe(false);
@@ -60,7 +60,7 @@ describe('listApiSelectableModels', () => {
         expect(getModelAccess('claude-sonnet-5-5')).not.toBe('byok');
         expect(anthropic).toContain('claude-haiku-5-5');
         expect(anthropic).toContain('claude-sonnet-5-5');
-        expect(anthropic).toContain('claude-opus-5');
+        expect(anthropic).toContain('claude-opus-5-5');
     });
 
     it('키가 없으면 빈 목록', () => {
@@ -76,7 +76,7 @@ describe('listApiSelectableModels', () => {
 });
 
 describe('checkApiModel', () => {
-    it.each(['claude-opus-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'])(
+    it.each(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'])(
         '등록된 provider의 %s는 등급과 무관하게 통과',
         id => {
             expect(checkApiModel(id, ['anthropic'])).toEqual({
@@ -86,7 +86,7 @@ describe('checkApiModel', () => {
         }
     );
 
-    it.each(['claude-opus-5', 'claude-haiku-5-5'])(
+    it.each(['claude-opus-5-5', 'claude-haiku-5-5'])(
         '%s: provider 키가 없으면 provider_key_missing',
         id => {
             expect(checkApiModel(id, ['openai'])).toEqual({
@@ -96,14 +96,21 @@ describe('checkApiModel', () => {
         }
     );
 
-    it.each(['claude-fable-5-1', 'gpt-6.1-sol', 'gpt-6-astra'])(
-        '퇴역한 %s는 로스터에 없어 invalid_model',
-        id => {
-            expect(
-                checkApiModel(id, ['anthropic', 'openai', 'google', 'deepseek'])
-            ).toEqual({ ok: false, reason: 'invalid_model' });
-        }
-    );
+    it.each([
+        'claude-fable-5-1',
+        'gpt-6.1-sol',
+        'gpt-6-astra',
+        'gemini-3.6-flash',
+        'claude-opus-4-8',
+        'claude-opus-5',
+        'gpt-5.6-sol',
+        'gpt-6-sol',
+        'gemini-3.1-pro-preview',
+    ])('퇴역한 %s는 로스터에 없어 invalid_model', id => {
+        expect(
+            checkApiModel(id, ['anthropic', 'openai', 'google', 'deepseek'])
+        ).toEqual({ ok: false, reason: 'invalid_model' });
+    });
 
     it('2026-11 신규 모델 6종은 로스터에 있다', () => {
         expect(API_KNOWN_MODELS).toEqual(
@@ -118,7 +125,7 @@ describe('checkApiModel', () => {
         );
     });
 
-    it.each(['nope', '', 'claude-opus-5 '])(
+    it.each(['nope', '', 'claude-opus-5-5 '])(
         '%j는 로스터에 없어 invalid_model',
         id => {
             expect(

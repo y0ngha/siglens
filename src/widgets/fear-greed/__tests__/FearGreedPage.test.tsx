@@ -362,9 +362,9 @@ describe('FearGreedPage', () => {
                 const { getAllByText, getByText } = render(
                     <FearGreedPage symbol="NVDA" />
                 );
-                // 배지('신뢰도 제한')와 하단 안내문이 함께 제한 상태를 알린다.
+                // 배지('데이터 부족')와 하단 안내문이 함께 제한 상태를 알린다.
                 expect(
-                    getAllByText(/신뢰도 제한/).length
+                    getAllByText(/데이터 부족/).length
                 ).toBeGreaterThanOrEqual(1);
                 expect(
                     getByText(/점수가 덜 정확할 수 있어요/)

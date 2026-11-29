@@ -730,7 +730,7 @@ describe('AnalysisConclusionCard 상위 시간대·시장 배경 줄', () => {
         ).toBeInTheDocument();
         expect(
             within(defined(block, 'context block')).getByText(
-                '분석 시점에 마지막 주봉이 아직 진행 중이어서 위 판독은 바뀔 수 있어요.'
+                '분석 시점에 마지막 주봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.'
             )
         ).toBeInTheDocument();
         expect(

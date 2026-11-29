@@ -37,8 +37,8 @@ import { executeNewsAnalysis } from '@/entities/news-article/server/newsAnalysis
 import { ByokOnlyRoutingError } from '@/shared/lib/byokOnly';
 
 const mockRun = vi.mocked(runNewsAnalysis);
-const BYOK_MODEL = 'claude-opus-5' as ModelId;
-const FREE_MODEL = 'gemini-3.6-flash' as ModelId;
+const BYOK_MODEL = 'claude-opus-5-5' as ModelId;
+const FREE_MODEL = 'gemini-3.5-flash-lite' as ModelId;
 
 /** 호출을 모델로 고른다(인덱스로 잡지 않는다). */
 const callFor = (modelId: ModelId) =>

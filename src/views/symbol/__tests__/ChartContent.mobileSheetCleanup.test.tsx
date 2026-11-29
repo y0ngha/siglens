@@ -72,7 +72,7 @@ vi.mock('../hooks/usePanelResize', () => ({
 }));
 vi.mock('@/features/symbol-model/model/SymbolModelContext', () => ({
     useSymbolModel: stable(() => ({
-        modelId: 'gemini-3.6-flash',
+        modelId: 'gemini-3.5-flash-lite',
         isHydrated: true,
         reasoning: false,
         isReasoningHydrated: true,

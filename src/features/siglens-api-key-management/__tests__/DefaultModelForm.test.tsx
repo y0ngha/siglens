@@ -28,7 +28,7 @@ const ANTHROPIC: ApiModelOptionGroup = {
     provider: 'anthropic',
     providerLabel: 'Claude (Anthropic)',
     options: [
-        { id: 'claude-opus-5', label: 'Claude Opus 5' },
+        { id: 'claude-fable-5-2', label: 'Claude Fable 5.2' },
         { id: 'claude-opus-5-5', label: 'Claude Opus 5.5' },
     ],
 };
@@ -88,8 +88,8 @@ describe('DefaultModelForm — 키가 있을 때', () => {
     });
 
     it('목록 트리거는 늘 렌더되는 상태 영역을 설명으로 가리킨다', () => {
-        setForm({ state: { status: 'saved', model: 'claude-opus-5' } });
-        renderForm({ defaultModel: 'claude-opus-5' });
+        setForm({ state: { status: 'saved', model: 'claude-opus-5-5' } });
+        renderForm({ defaultModel: 'claude-opus-5-5' });
         expect(getTrigger()).toHaveAccessibleDescription(
             '기본 모델을 저장했어요.'
         );
@@ -114,7 +114,7 @@ describe('DefaultModelForm — 키가 있을 때', () => {
                 .map(option => option.textContent)
         ).toEqual([
             expect.stringContaining('설정 안 함 (요청마다 model 지정)'),
-            expect.stringContaining('Claude Opus 5'),
+            expect.stringContaining('Claude Fable 5.2'),
             expect.stringContaining('Claude Opus 5.5'),
             expect.stringContaining('GPT-6.2 Astra'),
         ]);
@@ -163,7 +163,7 @@ describe('DefaultModelForm — 키가 있을 때', () => {
 
     it('키보드로 고른다: 열면 선택 항목에 포커스, 방향키로 옮기고 Enter로 확정', async () => {
         const user = userEvent.setup();
-        const { container } = renderForm({ defaultModel: 'claude-opus-5' });
+        const { container } = renderForm({ defaultModel: 'claude-fable-5-2' });
         await user.click(getTrigger());
         expect(screen.getByRole('option', { selected: true })).toHaveFocus();
 
@@ -176,7 +176,7 @@ describe('DefaultModelForm — 키가 있을 때', () => {
 
     it('"설정 안 함"을 고르면 제출 값이 빈 문자열로 돌아온다', async () => {
         const user = userEvent.setup();
-        const { container } = renderForm({ defaultModel: 'claude-opus-5' });
+        const { container } = renderForm({ defaultModel: 'claude-opus-5-5' });
         await user.click(getTrigger());
         await user.click(screen.getByRole('option', { name: /설정 안 함/ }));
 
@@ -186,12 +186,12 @@ describe('DefaultModelForm — 키가 있을 때', () => {
 
     it('Escape는 선택을 바꾸지 않고 닫는다', async () => {
         const user = userEvent.setup();
-        const { container } = renderForm({ defaultModel: 'claude-opus-5' });
+        const { container } = renderForm({ defaultModel: 'claude-opus-5-5' });
         await user.click(getTrigger());
         await user.keyboard('{Escape}');
 
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-        expect(getHiddenModelValue(container)).toBe('claude-opus-5');
+        expect(getHiddenModelValue(container)).toBe('claude-opus-5-5');
         expect(getTrigger()).toHaveFocus();
     });
 
@@ -228,8 +228,8 @@ describe('DefaultModelForm — 키가 있을 때', () => {
     });
 
     it('저장 성공 상태를 알린다', () => {
-        setForm({ state: { status: 'saved', model: 'claude-opus-5' } });
-        renderForm({ defaultModel: 'claude-opus-5' });
+        setForm({ state: { status: 'saved', model: 'claude-opus-5-5' } });
+        renderForm({ defaultModel: 'claude-opus-5-5' });
         expect(screen.getByRole('status')).toHaveTextContent(
             '기본 모델을 저장했어요.'
         );

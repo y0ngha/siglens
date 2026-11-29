@@ -24,8 +24,10 @@ beforeEach(() => {
 describe('getApiDefaultModelAction', () => {
     it('본인의 저장된 기본 모델을 돌려준다', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue({ id: USER_ID } as never);
-        mockFind.mockResolvedValue('claude-opus-5');
-        await expect(getApiDefaultModelAction()).resolves.toBe('claude-opus-5');
+        mockFind.mockResolvedValue('claude-opus-5-5');
+        await expect(getApiDefaultModelAction()).resolves.toBe(
+            'claude-opus-5-5'
+        );
         expect(mockFind).toHaveBeenCalledWith(USER_ID);
     });
 

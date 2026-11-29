@@ -1,6 +1,6 @@
 /**
  * 패턴 카드의 실측 base rate를 화면용으로 고르는 규칙 — 카드 본문과 차트 목표선이
- * 같은 판정을 써야 "참고 거리"로 흐려진 선과 카드 문구가 어긋나지 않는다.
+ * 같은 판정을 써야 "참고 목표"로 흐려진 선과 카드 문구가 어긋나지 않는다.
  */
 import {
     PATTERN_BASE_RATES,
@@ -20,13 +20,13 @@ const PERCENT = 100;
 export const POOLED_BASE_RATE_KEY = 'pooled';
 
 /**
- * 이 행이 그 패턴 자기 측정이 아니라 전체 합산 행인가 — 카드("전체 패턴 기준"), 에이전트
+ * 이 행이 그 패턴 자기 측정이 아니라 전체 합산 행인가 — 카드("패턴 전체 기준"), 에이전트
  * (`pooled`), 백테스트 기록표가 같은 판정을 쓴다.
  *
  * `key`만 본다: core는 표본이 `BASE_RATE_MIN_N` 미만인 패턴의 항목을 합산 행으로 바꿔
  * 넣으며(`key: 'pooled'`, `verdict: 'insufficient_sample'`), 그때 숫자가 실제로 합산값이다.
  * `insufficient_sample` 판정만으로 합산이라 하면, 자기 `key`를 단 행에 판정만 그 값인 경우
- * 그 패턴 자기 숫자를 "전체 패턴 기준"이라고 잘못 적게 된다.
+ * 그 패턴 자기 숫자를 "패턴 전체 기준"이라고 잘못 적게 된다.
  */
 export function isPooledBaseRate(rate: MeasuredBaseRate): boolean {
     return rate.key === POOLED_BASE_RATE_KEY;
@@ -70,8 +70,8 @@ export function resolvePatternBaseRate(
 }
 
 /**
- * 이 패턴의 목표가가 위약(같은 거리의 다른 날 가격)을 이긴다고 확인되지 않았는가.
- * 확인되지 않은 목표선은 예측이 아니라 "참고 거리"로 그린다. 측정이 없어도(`null`) 같다.
+ * 이 패턴의 목표가가 위약(다른 날에 같은 폭으로 잡은 목표)을 이긴다고 확인되지 않았는가.
+ * 확인되지 않은 목표선은 예측이 아니라 "참고 목표"로 그린다. 측정이 없어도(`null`) 같다.
  */
 export function isTargetReferenceOnly(
     baseRate: MeasuredBaseRate | null | undefined

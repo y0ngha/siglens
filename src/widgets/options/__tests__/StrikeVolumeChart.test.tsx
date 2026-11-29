@@ -150,7 +150,7 @@ describe('StrikeVolumeChart', () => {
 
     it('renders chart title', () => {
         render(<StrikeVolumeChart underlyingPrice={150} chain={CHAIN} />);
-        expect(screen.getByText('Volume 분포 (Strike별)')).toBeInTheDocument();
+        expect(screen.getByText('거래량 분포 (행사가별)')).toBeInTheDocument();
     });
 
     it('renders legend items', () => {
@@ -166,7 +166,7 @@ describe('StrikeVolumeChart', () => {
         );
         const svg = container.querySelector('svg')!;
         expect(svg.querySelector('title')).toBeNull();
-        expect(svg).toHaveAttribute('aria-label', 'Strike별 거래량 분포');
+        expect(svg).toHaveAttribute('aria-label', '행사가별 거래량 분포');
         expect(svg).toHaveAttribute('aria-describedby', 'volume-chart-desc');
     });
 

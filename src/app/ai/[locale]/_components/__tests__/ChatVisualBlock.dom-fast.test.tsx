@@ -151,7 +151,7 @@ describe('ChatVisualBlock — 시그렌즈 위젯 재사용', () => {
         const [figure] = figures();
         expect(
             within(figure).getByRole('img', {
-                name: 'Strike별 Open Interest 분포',
+                name: '행사가별 미결제약정 분포',
             })
         ).toBeInTheDocument();
         expect(

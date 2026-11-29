@@ -88,7 +88,7 @@ vi.mock('../hooks/useAnalysis', () => ({
 }));
 vi.mock('@/features/symbol-model/model/SymbolModelContext', () => ({
     useSymbolModel: () => ({
-        modelId: 'gemini-3.6-flash',
+        modelId: 'gemini-3.5-flash-lite',
         isHydrated: true,
         reasoning: false,
         isReasoningHydrated: true,

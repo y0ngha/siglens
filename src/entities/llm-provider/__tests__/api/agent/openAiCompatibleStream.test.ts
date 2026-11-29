@@ -15,6 +15,7 @@ import {
     streamOpenAiCompatibleAgent,
 } from '@/entities/llm-provider/api/agent/openAiCompatibleStream';
 import { AGENT_NARRATION_HOLD_CHARS } from '@/entities/llm-provider/lib/agentStream';
+import { defined } from '@/shared/test-utils/defined';
 
 /** 공급자 어댑터가 도구 명세를 공급자 형식으로 옮기는지만 보는 작은 명세. 실제 도구 문구는 siglens `features/agent-tools/spec`에 있다. */
 const QUOTE_TOOL: AgentToolSpec = {
@@ -91,6 +92,40 @@ describe('streamOpenAiCompatibleAgent sampling temperature', () => {
             temperature: 0,
         });
         expect(mockCreate.mock.lastCall![0].temperature).toBe(0);
+    });
+});
+
+describe('streamOpenAiCompatibleAgent maxTokensParam', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    function emptyStream() {
+        return (async function* () {
+            yield { choices: [{ delta: {}, finish_reason: 'stop' }] };
+        })();
+    }
+
+    it('기본은 max_tokens로 보낸다(DeepSeek, Gemini)', async () => {
+        mockCreate.mockResolvedValue(emptyStream());
+        await streamOpenAiCompatibleAgent(
+            opts(new AbortController().signal),
+            REQ
+        );
+        const params = defined(mockCreate.mock.lastCall, 'create call')[0];
+        expect(params.max_tokens).toBe(100);
+        expect(params).not.toHaveProperty('max_completion_tokens');
+    });
+
+    it("maxTokensParam이 'max_completion_tokens'면 그 이름으로만 보낸다(OpenAI)", async () => {
+        mockCreate.mockResolvedValue(emptyStream());
+        await streamOpenAiCompatibleAgent(opts(new AbortController().signal), {
+            ...REQ,
+            maxTokensParam: 'max_completion_tokens',
+        });
+        const params = defined(mockCreate.mock.lastCall, 'create call')[0];
+        expect(params.max_completion_tokens).toBe(100);
+        expect(params).not.toHaveProperty('max_tokens');
     });
 });
 

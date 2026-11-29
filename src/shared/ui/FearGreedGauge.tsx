@@ -123,7 +123,8 @@ function buildAriaLabel(
 /**
  * Badge-specific labels intentionally differ from `fearGreedLabels.ts` footer constants:
  * - Footer uses "정상 산출" (fits "표본 N — 정상 산출" phrasing).
- * - Badge uses "신뢰도 정상" / "신뢰도 제한" (standalone status label, needs explicit "신뢰도" prefix).
+ * - Badge uses "데이터 충분" / "데이터 부족" (standalone status label). It names the data sufficiency
+ *   that actually drives the state; "신뢰도" would read as a claim about the score's accuracy.
  */
 const CONFIDENCE_BADGE_CONFIG: Record<
     SnapshotConfidence,

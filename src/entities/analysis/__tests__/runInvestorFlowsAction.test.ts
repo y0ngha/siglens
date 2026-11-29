@@ -74,8 +74,8 @@ const mockResolveTierAndByok = resolveTierAndByok as MockedFunction<
     typeof resolveTierAndByok
 >;
 
-const MODEL_ID = 'gemini-3.6-flash' as ModelId;
-const PREMIUM_MODEL = 'claude-opus-5' as ModelId;
+const MODEL_ID = 'gemini-3.5-flash-lite' as ModelId;
+const PREMIUM_MODEL = 'claude-opus-5-5' as ModelId;
 
 const RESPONSE = {
     summaryKo: '기관 순매수',

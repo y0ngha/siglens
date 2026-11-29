@@ -215,7 +215,7 @@
             "NotFoundMessage": {
                 "0658dd": "Share Link Expired",
                 "365a70": "This share link has expired.",
-                "7c95d5": "The shared analysis snapshot has expired or the link does not exist. Check the latest analysis directly on {v0}."
+                "7c95d5": "The shared analysis has passed its retention period or the link does not exist. Check the latest analysis directly on {v0}."
             },
             "error": {
                 "729779": "Temporary Error",
@@ -637,7 +637,7 @@
                 "chartAltDrawings": "{v0} daily chart with analysis drawings",
                 "chartAndProseBasis": "Chart drawings are from the {v0} analysis. Analysis text is as of {v1}.",
                 "chartDrawingsBasis": "Chart drawings are based on the {v0} analysis.",
-                "confluenceNote": "Confluence is the degree (0–100) to which indicators point the same way; it is not investment advice.",
+                "confluenceNote": "Signal agreement is the degree (0–100) to which indicators point the same way; it is not investment advice.",
                 "disclaimer": "This email is for information only and is not investment advice. You are responsible for your investment decisions and their outcomes. AI analysis may be inaccurate.",
                 "heading": "Your holdings & watchlist report",
                 "intro": "Here's the latest on your holdings and watchlist as of {v0}.",
@@ -676,13 +676,13 @@
                     "bullish": "Positive",
                     "neutral": "Neutral"
                 },
-                "signalAbstain": "Confluence -",
+                "signalAbstain": "Signal agreement -",
                 "signalBearish": "Bearish {v0}",
                 "signalBullish": "Bullish {v0}",
-                "signalFresh": "New: {v0}",
+                "signalFresh": "New signal: {v0}",
                 "signalMore": "+{v0}",
                 "signalPullback": "Pullback: {v0}",
-                "signalScore": "Confluence {v0}",
+                "signalScore": "Signal agreement {v0}",
                 "subject": "[{v0}] Your holdings & watchlist report, {v1}",
                 "trendState": {
                     "downtrend": "Downtrend",
@@ -845,9 +845,9 @@
                 "changeSupportDown": "On {v0}, it closed at or below the support at {v1}. (Closing price {v2})",
                 "changeSupportUp": "On {v0}, it closed above the support at {v1}. (Closing price {v2})",
                 "changeTrendBasis": "Based on: the close and the slope of the {v0}-day exponential moving average",
-                "changeTrendToBearish": "On {v0}, the trend reading changed from {v1} to {v2}.",
-                "changeTrendToBullish": "On {v0}, the trend reading changed from {v1} to {v2}.",
-                "changeTrendToNeutral": "On {v0}, the trend reading changed from {v1} to {v2}.",
+                "changeTrendToBearish": "On {v0}, the trend changed from {v1} to {v2}.",
+                "changeTrendToBullish": "On {v0}, the trend changed from {v1} to {v2}.",
+                "changeTrendToNeutral": "On {v0}, the trend changed from {v1} to {v2}.",
                 "fearGreedRow": "The {v0} Fear & Greed Index entered {v1}. It is {v3} points as of the {v2} close.",
                 "heading": "New changes",
                 "intro": "Only the changes newly detected after the market closes.",
@@ -1518,7 +1518,7 @@
             "successSignup": "Members can receive alerts for their whole watchlist at once.",
             "titleFearGreed": "We'll email you when the {market} Fear & Greed Index enters an extreme zone",
             "titleSignalHub": "We'll email you the newly detected {hubName} stocks",
-            "titleSymbol": "We'll email you when the trend reading changes or a key signal appears for {name}"
+            "titleSymbol": "We'll email you when the trend changes or a key signal appears for {name}"
         }
     },
     "shared": {
@@ -1855,7 +1855,7 @@
             },
             "gradesAction": {
                 "downgrade": "Downgrade",
-                "initiated": "New Coverage",
+                "initiated": "Analysis started",
                 "maintained": "Maintained",
                 "other": "Other",
                 "upgrade": "Upgrade"
@@ -1996,7 +1996,7 @@
         "lib": {
             "byokGate": {
                 "ai_server_unstable": "The AI server is unstable, so the analysis couldn't finish. Change the model from the gear icon at the top right.",
-                "api_key_corrupted": "Could not decrypt the stored API key. Please register it again.",
+                "api_key_corrupted": "Could not read the stored API key. Please register it again.",
                 "invalid_model": "This model isn't supported. Reload the page and choose a model again.",
                 "tier_premium_blocked": "The selected model is available on the Premium tier only. Register an API key or upgrade your tier.",
                 "unexpected_error": "An unexpected error occurred. Please try again shortly."
@@ -2012,7 +2012,7 @@
                 "rateLimited": "You have sent too many inquiries. Please try again later."
             },
             "fearGreed": {
-                "confidenceLimited": "Limited confidence",
+                "confidenceLimited": "Not enough data",
                 "sampleFooterLimited": "Only {v0, number} trading days of history to compare, so the score may be less accurate.",
                 "sampleFooterNormal": "Score based on comparison with the last {v0, number} trading days.",
                 "warningChronicStrength": "This ticker is in a long-run uptrend. The score shows where it sits relative to its own usual range, which can differ from absolute strength, so treat it as a reference only.",
@@ -3152,7 +3152,7 @@
                 "extremeZoneTitle": "Extreme zone record",
                 "groupBalanced": "The {v0} and {v1} groups both sit at {v2}, a balanced reading.",
                 "groupFlow": "Flow",
-                "groupLead": "The {v0} group scores {v1}, {v4} points above the {v2} group at {v3}, so {v0} is leading.",
+                "groupLead": "The {v0} group scores {v1}, {v4} points above the {v2} group at {v3}.",
                 "groupTrend": "Trend",
                 "interpretationExtremeHigh": "far above its usual level",
                 "interpretationExtremeLow": "far below its usual level",
@@ -3166,25 +3166,25 @@
                 "periodMonth": "a month ago",
                 "periodWeek": "a week ago",
                 "periodYear": "a year ago",
-                "rangeSummary": "Over {v0} the score ranged from a low of {v1} ({v2}) to a high of {v3} ({v4}), with a median of {v5}. The current {v6} sits at the {v7}% mark of that distribution.",
+                "rangeSummary": "Over {v0} the score ranged from a low of {v1} ({v2}) to a high of {v3} ({v4}), with a middle value of {v5}. The current {v6} sits at the {v7}% mark of scores in this period.",
                 "recent": "Recent",
                 "recentTradingDays": "the last {v0} trading days",
                 "regimeMarketGapDown": "On the same day ({v0}), it was {v3} points below the {v1} Fear & Greed Index ({v2}).",
                 "regimeMarketGapSame": "On the same day ({v0}), it matched the {v1} Fear & Greed Index ({v2}).",
                 "regimeMarketGapUp": "On the same day ({v0}), it was {v3} points above the {v1} Fear & Greed Index ({v2}).",
                 "regimeTransitionItem": "{v1} → {v2} on {v0}",
-                "regimeTransitions": "Recent zone changes: {v0}.",
-                "topFactor": "Of {v0} factors, {v1} stands out most at the {v2}th percentile, {v3} than usual.",
+                "regimeTransitions": "Recent score zone changes: {v0}.",
+                "topFactor": "Of {v0} factors, {v1} differs most from usual. It sits at the {v2}% mark of past values, {v3} than usual.",
                 "vsAnchor": "{v1} points versus {v0} ",
                 "factorColName": "Factor",
                 "factorColValue": "Current value",
-                "factorColPercentile": "Percentile",
-                "factorTableCaption": "Each factor's current value and its percentile (0–100) against this symbol's own past values (up to ~5 years)",
-                "factorOutliers": "Factors outside the usual range (25th–75th percentile): {v0}.",
+                "factorColPercentile": "Versus past",
+                "factorTableCaption": "Each factor's current value and where it sits against this symbol's own past values (up to ~5 years), 0–100",
+                "factorOutliers": "Factors outside the usual range (the 25–75% mark of past values): {v0}.",
                 "factorOutlierItem": "{v0} ({v1})",
                 "factorHighShort": "high",
                 "factorLowShort": "low",
-                "factorAllInRange": "All factors are within the usual range (25th–75th percentile).",
+                "factorAllInRange": "All factors are within the usual range (the 25–75% mark of past values).",
                 "extremeZoneMethodLink": "How records are grouped",
                 "extremeZonePeriodMarket": "Period: {v0} to {v1} (days with a score for this index)."
             },
@@ -3594,7 +3594,7 @@
             "hubTitle": "Chart Guide",
             "liveBasisHistory": "Based on the SIGLENS signal log (the first-seen date can be later than the day the signal actually appeared)",
             "liveBasisScanner": "SIGLENS signal scanner, as of {time}",
-            "liveBasisSnapshot": "Post-close snapshot, as of {date}",
+            "liveBasisSnapshot": "As of {date} market close",
             "liveDetectedOn": "Detected {date}",
             "liveExpectedTag": "(expected)",
             "liveFirstSeen": "First seen {date}",
@@ -3821,22 +3821,22 @@
                 "39c545": "You can copy after the analysis is complete",
                 "3dc47b": "Uptrend",
                 "550fe5": "Re-analysis can only be performed once every 5 minutes.",
-                "5ec98c": "Key Levels",
+                "5ec98c": "Key price zones",
                 "79282c": "Downtrend",
-                "82e32f": "The AI's values, double-checked and adjusted against our own data.\n                            ",
+                "82e32f": "The AI's Stop Loss or target broke the rules, so these values were set again.",
                 "8d481f": "No Pattern Detected",
                 "8da27a": "Support",
                 "911acb": "{v0} {v0, plural, one {indicator} other {indicators}} applied",
                 "913a74": "Strategy",
                 "9971e1": "Includes detailed indicator analysis, candlestick patterns, key support and resistance levels, and trading scenarios.\n                                    ",
-                "b321c3": "This is a level where multiple indicators converge at a close price range.",
-                "b3df82": "Internal Correction Value",
+                "b321c3": "A spot where several indicators gather at nearby prices.",
+                "b3df82": "Corrected Stop Loss and targets",
                 "bdeea2": "Chart Pattern",
                 "c68843": "Failed to copy to clipboard. Please check browser permissions.",
-                "c80f22": "{v0} analysis techniques detected, ",
+                "c80f22": "{v0} analysis techniques showed signals, ",
                 "cfbeac": "Show Chart Price Lines",
                 "d930e0": "Resistance",
-                "db5809": "If there are discrepancies with real-time price movements, they are adjusted here.\n                            ",
+                "db5809": "If the Stop Loss or a target does not fit the rules, it is set again here.",
                 "e5c85b": "Copied",
                 "e815ab": "Copy Failed",
                 "ecb4cc": "Sign Up",
@@ -3864,23 +3864,23 @@
                 "unavailable": "Paused"
             },
             "PlanCheckBlock": {
-                "0f23de": "The risk-reward ratio in the trade plan above uses the entry price the AI suggested.",
+                "0f23de": "The risk-reward ratio in the trade plan above is calculated from the entry price the AI suggested.",
                 "690c28": "At current price",
                 "8895c2": "Risk-reward (based on the planned entry)",
                 "currentPriceNote": "This value re-runs the same stop loss and targets against the <strong>current price</strong>, so the two differ once the price has already moved.",
                 "d6bde3": "Cannot compute",
-                "fc05d0": "Check against current price"
+                "fc05d0": "Recalculated at the current price"
             },
             "baseRate": {
-                "levelLine": "After price touched a level, it held {held}% of the time. A price at the same distance on another date held {placebo}% ({symbols} symbols, daily bars {from} to {to}, {n, number} touches).",
+                "levelLine": "After price touched a level, it held {held}% of the time. A line set the same distance from the price on other dates held {placebo}% ({symbols} symbols, daily bars {from} to {to}, {n, number} touches).",
                 "levelNotMeasured": "Not measured yet on charts other than daily.",
-                "patternLine": "How often the target price came before the invalidation price after this shape: {event}% (a price at the same distance on other dates: {placebo}%, {n, number} cases)",
+                "patternLine": "How often the target price came before the invalidation price after this shape: {event}% (a target of the same size on other dates: {placebo}%, {n, number} cases)",
                 "patternNotMeasured": "Not measured yet on charts other than daily.",
-                "patternTooltip": "Compared with placing a target at the same distance on other dates for the same stock. Measured on daily bars of {symbols} symbols from {from} to {to}. It does not say what happens next.",
+                "patternTooltip": "Compared with setting a target of the same size on other dates for the same stock. Measured on daily bars of {symbols} symbols from {from} to {to}. It does not say what happens next.",
                 "pooledNote": "Too few cases, so this uses all patterns together.",
-                "targetLegend": "Faded lines labeled reference distance are targets that were not shown to be reached more often than a price at the same distance on another date.",
-                "verdictBeats": "It beat a price at the same distance on other dates, but that is not a promise for what comes next.",
-                "verdictNoEdge": "No edge over a price at the same distance on other dates was measured."
+                "targetLegend": "Faded reference target lines are targets with no evidence that they are reached more often than a target of the same size set on other dates.",
+                "verdictBeats": "It was reached more often than a target of the same size on other dates, but that is not a promise for what comes next.",
+                "verdictNoEdge": "It was not reached more often than a target of the same size on other dates."
             },
             "duration": {
                 "minutesSeconds": "{v0}m {v1}s",
@@ -3900,11 +3900,11 @@
                 "planAboveZone": "The current price is above the entry zone.",
                 "planBelowZone": "The current price is below the entry zone.",
                 "planInZone": "The current price is inside the entry zone.",
-                "planNoSetupNoRoomAbove": "No target sits far enough above the entry zone, so there is no level to plan from.",
-                "planJustAboveZone": "The current price is just above the entry zone, less than {v0} ATR above its top.",
-                "planNoSetupNoStop": "A stop loss level cannot be set, so there is no level to plan from.",
-                "planNoSetupNoZone": "There is no entry zone, so there is no level to plan from.",
-                "planNoSetupStopped": "The current price is below the stop loss level, so there is no level to plan from.",
+                "planNoSetupNoRoomAbove": "No target sits far enough above the entry zone, so an entry plan cannot be made.",
+                "planJustAboveZone": "The current price is just above the entry zone, less than {v0} times the average range (ATR) above its top.",
+                "planNoSetupNoStop": "A stop loss level cannot be set, so an entry plan cannot be made.",
+                "planNoSetupNoZone": "There is no entry zone, so an entry plan cannot be made.",
+                "planNoSetupStopped": "The current price is below the stop loss level, so an entry plan cannot be made.",
                 "reportTitle": "[{v0}] Technical analysis report",
                 "resistanceNote": "On the upside, confirming resistance around {v0} matters.",
                 "responseStance": "How to respond:",
@@ -3916,7 +3916,7 @@
                 "source": "[Source] Technical price analysis > siglens.io/{v0}",
                 "stanceBearish": "In terms of response, conservative management fits better until resistance at {v0} confirms.",
                 "stanceBullish": "In terms of response, you can weigh a staged approach after support at {v0} confirms.",
-                "stanceNeutral": "In terms of response, a confirmation-first approach fits until direction is re-established.",
+                "stanceNeutral": "It is better to watch until the direction is confirmed again.",
                 "supportNote": "On the downside, whether support around {v0} holds is the key.",
                 "targetZone": "- Reference target zone: {v0}",
                 "trendSummary": "The current move reads as {v1} within a {v0} trend, with {v2} volatility.",
@@ -3925,11 +3925,11 @@
             },
             "panel": {
                 "analyzing": "Analyzing…",
-                "confidenceHigh": "High confidence",
-                "confidenceHighTip1": "This strategy has a high preset score.",
+                "confidenceHigh": "High-weight technique",
+                "confidenceHighTip1": "This analysis technique has a high preset weight.",
                 "confidenceHighTip2": "It does not mean the AI detected it clearly, or that it works well in practice.",
-                "confidenceMedium": "Medium confidence",
-                "confidenceMediumTip1": "This strategy has a medium preset score.",
+                "confidenceMedium": "Medium-weight technique",
+                "confidenceMediumTip1": "This analysis technique has a medium preset weight.",
                 "confidenceMediumTip2": "Read it alongside other indicators rather than on its own.",
                 "meter": {
                     "exhaustedBody": "Without an account, you can see entry, stop loss and target prices for {count, plural, one {# symbol} other {# symbols}} a day. It resets at midnight Korea time (KST), or sign up to see every symbol right now.",
@@ -3953,7 +3953,7 @@
                     "p0": "Sorting market data",
                     "p1": "Analyzing {v0} indicator signals",
                     "p2": "Detecting Candlestick Patterns and chart patterns",
-                    "p3": "Matching signals by combining {v1} analysis techniques",
+                    "p3": "Matching signals using {v1} analysis techniques",
                     "p4": "Summarizing scenarios and risk",
                     "p5": "Writing the AI overall reading"
                 },
@@ -4160,7 +4160,7 @@
                 "currentPosition": "Current position",
                 "entryStrategy": "Entry strategy",
                 "exitStrategy": "Exit strategy",
-                "riskReward": "Risk / reward",
+                "riskReward": "Risk-reward",
                 "skill": "Analysis technique"
             },
             "settingsMenu": {
@@ -4214,9 +4214,9 @@
                 "htfOpposed": "The {v0} trend is {v1}, moving against this chart.",
                 "htfMixed": "The {v0} trend is {v1}, and it does not clearly line up with this chart.",
                 "htfUnknown": "The {v0} trend cannot be determined yet.",
-                "progressDaily": "When this was analyzed, the last daily bar was still forming, so the reading above can change.",
-                "progressWeekly": "When this was analyzed, the last weekly bar was still forming, so the reading above can change.",
-                "progressMonthly": "When this was analyzed, the last monthly bar was still forming, so the reading above can change.",
+                "progressDaily": "When this was analyzed, the last daily bar was still forming, so what is shown above can change.",
+                "progressWeekly": "When this was analyzed, the last weekly bar was still forming, so what is shown above can change.",
+                "progressMonthly": "When this was analyzed, the last monthly bar was still forming, so what is shown above can change.",
                 "marketTrend": "The trend of the benchmark {v0} is {v1}.",
                 "marketUnknown": "The trend of the benchmark {v0} cannot be determined yet.",
                 "marketChange": "Over the last {v0} sessions, {v1} changed {v2} and the benchmark changed {v3}.",
@@ -4231,12 +4231,12 @@
                 "inZone": "Inside the entry zone",
                 "justAboveZone": "Just above the entry zone",
                 "label": "Plan status",
-                "noSetup": "No level to plan from",
+                "noSetup": "No entry plan",
                 "reasonNoRoomAbove": "No target sits far enough above the entry zone",
                 "reasonNoStop": "A stop loss level cannot be set",
                 "reasonNoZone": "There is no entry zone",
                 "reasonStopped": "The current price is below the stop loss level",
-                "stopAtr": "The stop loss is based on price range (ATR), not on a price level"
+                "stopAtr": "The stop loss is set by average range (ATR), not by a support line"
             },
             "RecordEntryLink": {
                 "entry": "Analysis record and how we measure"
@@ -4255,7 +4255,7 @@
                 "maxDrawdownLabel": "Max drawdown (valued daily)",
                 "maxDrawdownSub": "Closed trades only: {v0}. Holding throughout: {v1}",
                 "winRateLabel": "Win rate",
-                "winRateSub": "{v0, number} of {v1, number}. The original first target was hit before the stop loss {v2} of the time ({v3, number} trades); the same distances placed on random days: {v4} ({v5, number} runs)",
+                "winRateSub": "{v0, number} of {v1, number}. The first target was hit before the stop loss {v2} of the time ({v3, number} trades); with the same distances on other days: {v4} ({v5, number} runs)",
                 "tradesLabel": "Trades",
                 "tradesValue": "{v0, number}",
                 "meanReturnLabel": "Mean return per trade",
@@ -4303,7 +4303,7 @@
                 "step6Title": "Sell-off rule",
                 "step6": "On a sharp short-term sell-off inside a long-term uptrend, the analysis returns enter under a fixed rule. These trades are not split; they close on the first close above the 5-day average or on trading day {v0}.",
                 "step7Title": "Fill assumptions and limits",
-                "step7": "Fills are judged from daily highs and lows, and a bar that touches both the stop loss and the target counts as a stop loss. Commissions, slippage, news and earnings dates are not included. The tickers are today's large caps, so survivorship bias remains. Maximum holding is {v0} trading days.",
+                "step7": "Whether an order filled was decided from daily highs and lows, and a bar that touches both the stop loss and the target counts as a stop loss. Commissions, slippage, news and earnings dates are not included. The tickers are today's surviving large caps, so results may look better than they would have been. Maximum holding is {v0} trading days.",
                 "exitPathsHeading": "Results by exit path",
                 "colPath": "Path",
                 "colTrades": "Trades",
@@ -4375,7 +4375,7 @@
             "record": {
                 "candleRow": "{event}% ({n, number} cases), {placebo}% on other days of the same stock",
                 "candleVerdictBeats": "It matched more often than on other days of the same stock, but this does not guarantee what happens next.",
-                "candleVerdictNoEdge": "No measured edge over other days of the same stock.",
+                "candleVerdictNoEdge": "It did not hit more often than on other days of the same stock.",
                 "candlesAll": "All directional candlestick patterns",
                 "candlesDefinition": "The share of cases where, over the {bars} trading days after the candle appeared, the price moved in the direction the candle points to.",
                 "candlesHeading": "Candlestick patterns",
@@ -4383,7 +4383,7 @@
                 "candlesRegion": "Measured record of candlestick patterns",
                 "caution": "These are values measured in the past and do not tell you what happens next.",
                 "colResult": "Measured result",
-                "colVerdict": "Verdict",
+                "colVerdict": "Vs other days",
                 "heading": "Analysis record and how we measure",
                 "insufficient": "Too few cases, so no rate is shown.",
                 "intro": "This is a record of what happened in the past after the patterns, candles and price levels shown in the analysis. Each table reports one share of cases: for patterns, how often the target price was reached; for price levels, how often the level held after a touch; for candles, how often the price moved in the candle's direction over the next {bars} trading days. Each is set against other days of the same stock. No price moves are reported.",
@@ -4400,7 +4400,10 @@
                     "vp": "Volume profile",
                     "vwap": "VWAP"
                 },
-                "levelsAll": "All price levels combined",
+                "levelRow": "{event}% ({n, number} cases), {placebo}% for a line set the same distance from the price on other days",
+                "levelVerdictBeats": "It held more often than a line set the same distance from the price on other days, but that is not a promise for what comes next.",
+                "levelVerdictNoEdge": "It did not hold more often than a line set the same distance from the price on other days.",
+                "levelsAll": "All price levels",
                 "levelsDefinition": "The share of cases where price held a level after touching it. Levels are measured by type.",
                 "levelsHeading": "Price levels",
                 "levelsName": "Level type",
@@ -4409,9 +4412,9 @@
                 "patternsHeading": "Chart patterns",
                 "patternsName": "Pattern",
                 "patternsRegion": "Measured record by chart pattern",
-                "pooledPatterns": "All patterns combined",
-                "pooledPatternsNote": "This figure also stands in for patterns with few cases ({names}).",
-                "row": "{event}% ({n, number} cases), {placebo}% on other days at the same distance",
+                "pooledPatterns": "All patterns",
+                "pooledPatternsNote": "For patterns with few cases ({names}), the analysis view shows this rate instead.",
+                "row": "{event}% ({n, number} cases), {placebo}% for a target of the same size on other days",
                 "scope": "Measured on daily bars of {symbols} stocks, from {from} to {to}."
             }
         },
@@ -4470,8 +4473,8 @@
                 "2751c7": "Diagonal",
                 "a8aa4c": "Combination",
                 "reachedLevel": "{v0} reached",
-                "referenceDistance": "Reference distance",
-                "referenceDistanceOf": "{v0} reference distance"
+                "referenceDistance": "Reference target",
+                "referenceDistanceOf": "{v0} reference target"
             },
             "TimeframeSelector": {
                 "a4632e": "Member-exclusive timeframe.",
@@ -4492,7 +4495,7 @@
             },
             "indicatorCategory": {
                 "momentum": "Momentum",
-                "smc": "SMC",
+                "smc": "Smart Money (SMC)",
                 "statistical": "Statistical",
                 "trend": "Trend",
                 "volatility": "Volatility",
@@ -4506,7 +4509,7 @@
                 "4b1cdc": "Chart Drawing: {v0}",
                 "5d0ffc": "Chart Drawing",
                 "67eb73": "Divergence",
-                "a57483": "Extend levels right",
+                "a57483": "Stretch price lines to the right edge",
                 "ac1149": "Downtrend Trendline #{v0}",
                 "bdeea2": "Chart Pattern",
                 "bfe4b6": "Uptrend Trendline #{v0}",
@@ -4777,7 +4780,7 @@
                     "term": "RSI oversold / overbought"
                 },
                 "supportResistance": {
-                    "desc": "Price is sitting near the MA50 or MA200. This is the zone where you watch whether it bounces or breaks.",
+                    "desc": "Price is sitting near the 50-day or 200-day line. This is the zone where you watch whether it bounces or breaks.",
                     "term": "Near support / resistance"
                 }
             },
@@ -4894,11 +4897,11 @@
                 "ariaScore": "Fear & Greed Index {v0}, {v1}",
                 "ariaScoreOnly": "Fear & Greed Index {v0}",
                 "ariaScoreWithPeriod": "{v0} Fear & Greed Index {v1}, {v2}",
-                "confidenceLimited": "Limited confidence",
-                "confidenceLimitedNote": "There is not enough trading data, so confidence is limited.",
+                "confidenceLimited": "Not enough data",
+                "confidenceLimitedNote": "There is not enough trading data, so the score may be less accurate.",
                 "confidenceLimitedRecovery": "As more data accumulates, the score will become more accurate.",
-                "confidenceNormal": "Normal confidence",
-                "confidenceNormalNote": "The sample is large enough for a high-confidence score.",
+                "confidenceNormal": "Enough data",
+                "confidenceNormalNote": "There is enough data, so this score can be trusted.",
                 "indicatorStable": "The indicator is running stably."
             }
         },
@@ -5662,7 +5665,7 @@
                     "high": "High",
                     "low": "Low"
                 },
-                "partial": "{count} inputs were missing, so the weights were rebalanced over the rest.",
+                "partial": "{count} data items were missing, so the weights were rebalanced over the rest.",
                 "points": "+{points} pts",
                 "score": "{score} / 100",
                 "sourceExchange": "exchange threshold lists",
@@ -6102,12 +6105,12 @@
                 "slot6M": "6 months"
             },
             "OpenInterestChart": {
-                "0f1ff5": "No OI data for this expiration.",
+                "0f1ff5": "No open interest data for this expiration.",
                 "3dcb27": "Total",
                 "4948b9": "Open Interest Distribution by Strike",
                 "497d1e": "Current Price",
                 "a33e7f": "Open Interest Data by Strike",
-                "c9d602": "Displays Call and Put Open Interest by expiration as a bar chart for each strike price range. Max Pain and current stock price are highlighted with vertical lines.",
+                "c9d602": "Displays call and put open interest by expiration as a bar chart for each strike price range. Max Pain and current stock price are highlighted with vertical lines.",
                 "e3558e": "{v0} contracts",
                 "f0220d": "Open Interest Distribution (by Strike)"
             },
@@ -6131,13 +6134,13 @@
                 "048b74": "Analysis will automatically resume when data is updated.",
                 "1e523c": "Unable to generate AI Options Analysis at this time.",
                 "40026a": "Data is usually updated after 8 PM KST (20:00).",
-                "6e90d0": "Open Interest and quote data are empty, so key metrics like Max Pain, P/C Ratio,\n                and major strikes cannot be calculated.",
+                "6e90d0": "Open interest and quote data are empty, so key metrics like Max Pain, put/call ratio, and major strikes cannot be calculated.",
                 "eefb95": "AI Options Analysis"
             },
             "OptionsChainTable": {
                 "0300a5": "Total across all expiries, shown for the nearest expiry ({v0}). To view other expiries, select one from the expiry buttons above.",
                 "1b9687": "▸ View full options chain table (0 contracts)",
-                "b2411c": "{v0} {v1} Options Chain (Call/Put Prices by Strike, OI, IV)"
+                "b2411c": "{v0} {v1} Options Chain (Call/Put Prices by Strike, Open Interest, IV)"
             },
             "OptionsEmptyState": {
                 "68a411": "No options market data",
@@ -6154,7 +6157,7 @@
                 "putCallRatio": "Put/Call Ratio"
             },
             "OptionsStaleDataBanner": {
-                "6ac929": "Options OI data is empty",
+                "6ac929": "Options open interest data is empty",
                 "6bdf35": "It is currently {v0}. Please check again at {v1}.",
                 "92d2c9": "Standard Time (EST)",
                 "951cc7": "Daylight Saving Time (EDT)",
@@ -6202,7 +6205,7 @@
                 "callVolume": [
                     "The number of call options contracts newly traded today.",
                     "High call volume means many are newly betting on calls today, a sign of active short-term bullish expectations.",
-                    "Read it with OI: volume up with OI up means new money and a strengthening trend; volume up with OI down means positions closing and a weakening trend; low volume against heavy OI means settled bets simply staying put."
+                    "Read it with open interest: volume up with open interest up means new money and a strengthening trend; volume up with open interest down means positions closing and a weakening trend; low volume against heavy open interest means settled bets simply staying put."
                 ],
                 "maxPain": [
                     "The price the stock tends to gravitate toward as expiry approaches.",
@@ -6227,7 +6230,7 @@
                 "putVolume": [
                     "The number of put options contracts newly traded today.",
                     "High put volume means more new downside bets or hedges today, a sign of strong short-term demand for risk management.",
-                    "Read it with OI: volume up with OI up means new hedges or downside bets arriving as real money; volume up with OI down means positions being closed (hedges lifted); low volume against heavy OI means existing protection is simply being kept."
+                    "Read it with open interest: volume up with open interest up means new hedges or downside bets arriving as real money; volume up with open interest down means positions being closed (hedges lifted); low volume against heavy open interest means existing protection is simply being kept."
                 ]
             }
         },
@@ -6254,8 +6257,8 @@
             "OptionsSummary": {
                 "859330": "Options Market",
                 "56f3e5": "Options Analysis Items",
-                "dac637": "Snapshot collected outside US Options regular trading hours; Open Interest may be based on the previous session.",
-                "e55475": "OI Data Delay"
+                "dac637": "Data collected outside US regular options hours, so open interest may be based on the previous trading day.",
+                "e55475": "Open interest data delayed"
             },
             "OverallContent": {
                 "0c767c": "Retry",
@@ -6268,7 +6271,7 @@
                 "sectionLabel": "{v0} overall analysis summary"
             },
             "OverallFactualFallback": {
-                "278a07": "There are currently {v0} recent news items, and AI news card analysis is complete for {v1} of them.",
+                "278a07": "There are currently {v0} recent news items, and AI has finished analyzing {v1} of them.",
                 "3a92a1": "Recent news data is not yet ready. Once news cards are analyzed, the news axis status of the overall analysis will also be reflected.",
                 "87d0df": "Overall analysis data status",
                 "ab960a": "{v0} Overall Analysis looks at {v1} together.",
@@ -6301,7 +6304,7 @@
                 "938737": "Technical Analysis Summary",
                 "6d957a": "Technical Analysis Items"
             },
-            "axisFailed": " ({v0} axis failed)",
+            "axisFailed": " ({v0} analysis failed)",
             "ctaSubtitle": {
                 "crypto": "Get AI conclusions integrating charts, news, and market sentiment.",
                 "equity": "Get AI conclusions integrating charts, options, fundamentals, news, and market sentiment.",
@@ -6440,7 +6443,7 @@
                 "d2e7e7": "Stop",
                 "fdad68": "Message input",
                 "tooLong": "{len} / {max} characters (too long)",
-                "remainingTurns": "{n} turns left today | ",
+                "remainingTurns": "{n} left today | ",
                 "charCount": "{len} / {max}",
                 "placeholder": "Ask SIGLENS AI…",
                 "keyHint": "Enter to send, Shift+Enter for a new line",
@@ -6463,7 +6466,7 @@
                 "capQuotes": "Latest quotes",
                 "capWeb": "Web search",
                 "capabilitiesLabel": "Data SIGLENS AI analyzes",
-                "description": "It answers from the quotes, indicators and news data SIGLENS computes and keeps itself, interpreted by its own analysis logic.",
+                "description": "It answers based on the quotes, indicators and news data SIGLENS computes and keeps itself.",
                 "examplesLabel": "Questions it can answer",
                 "guestNote": "Ask right away, no login needed. Analysis of your own holdings and saved conversations need a login.",
                 "headlineAccent": "SIGLENS AI, a chatbot for stocks & crypto",
@@ -6591,8 +6594,8 @@
             "sinceEarlier": {
                 "title": "{name}: changes since the {date} analysis",
                 "price": "Close on {date} {now}, close on the analysis day {base}, change {pct}",
-                "trend": "The trend reading changed from “{from}” to “{to}” ({date} close)",
-                "trendBasis": "Based on the slope of the {period}-day EMA and where the close sits",
+                "trend": "The trend changed from “{from}” to “{to}” ({date} close)",
+                "trendBasis": "The trend is read from the slope of the {period}-day exponential moving average (EMA) and where the close sits",
                 "signal": {
                     "line": "New signal: {signal} ({date} daily bar)"
                 },
@@ -6606,10 +6609,10 @@
                 "planStopped": "Closed at or below the invalidation level {stop} from that analysis ({date})",
                 "planStopRecovered": "Closed at or below the invalidation level {stop} from that analysis ({date}, close {close}), then came back above it",
                 "planNoSetup": "The entry plan from that analysis no longer holds on the {date} close",
-                "partialTrend": "The trend reading could not be compared because of too little data",
+                "partialTrend": "The trend could not be compared because of too little data",
                 "partialDays": "{count, plural, one {# trading day} other {# trading days}} could not be checked for signals or closes",
-                "noneWithLevels": "Since then, no change in the trend reading, no new signals and no crossings of the analysis's price levels ({date} close)",
-                "noneWithoutLevels": "Since then, no change in the trend reading and no new signals ({date} close)",
+                "noneWithLevels": "Since then, no change in the trend, no new signals and no crossings of the analysis's price levels ({date} close)",
+                "noneWithoutLevels": "Since then, no change in the trend and no new signals ({date} close)",
                 "tooOld": "This analysis is too old to compare. Run a new one.",
                 "ask": "Ask what changed",
                 "askLabel": "Ask what changed for {name}",

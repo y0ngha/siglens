@@ -157,7 +157,7 @@ describe('SqueezeScoreCard', () => {
             />
         );
         expect(
-            screen.getByText(/입력 2개가 없어 나머지 입력으로/)
+            screen.getByText(/자료 2개가 없어 남은 자료로/)
         ).toBeInTheDocument();
         expect(
             screen.getByText(/'주의'보다 높게 보지 않아요/)

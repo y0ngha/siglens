@@ -9,6 +9,7 @@ import { getTranslations } from 'next-intl/server';
 import { beforeAll } from 'vitest';
 import koMessages from '@/../messages/ko.json';
 import type { EnumLabelTranslator } from '@/shared/lib/enumLabelTranslator';
+import { defined } from '@/shared/test-utils/defined';
 import { buildExpertAnalysisReport } from '@/widgets/analysis/utils/buildExpertAnalysisReport';
 import { readingContextFor } from './readingContext';
 
@@ -371,7 +372,7 @@ describe('buildExpertAnalysisReport', () => {
             distanceAtr: 0.49,
         });
         expect(report).toContain(
-            '현재가가 진입 구간 바로 위에 있습니다. 구간 상단과의 거리가 0.5 ATR 미만입니다.'
+            '현재가가 진입 구간 바로 위에 있습니다. 구간 상단과의 거리가 평균 변동폭(ATR)의 0.5배 미만입니다.'
         );
         expect(report).not.toContain('구간보다 위에 있습니다');
     });
@@ -383,15 +384,15 @@ describe('buildExpertAnalysisReport', () => {
     });
 
     it.each([
-        ['no_zone', '진입 구간이 없어 근거 있는 자리가 없습니다.'],
-        ['no_stop', '손절 기준을 정할 수 없어 근거 있는 자리가 없습니다.'],
+        ['no_zone', '진입 구간이 없어 진입 계획을 세울 수 없습니다.'],
+        ['no_stop', '손절 기준을 정할 수 없어 진입 계획을 세울 수 없습니다.'],
         [
             'stopped',
-            '현재가가 손절 기준 아래에 있어 근거 있는 자리가 없습니다.',
+            '현재가가 손절 기준 아래에 있어 진입 계획을 세울 수 없습니다.',
         ],
         [
             'no_room_above',
-            '진입 구간 위로 여유 있는 목표가가 없어 근거 있는 자리가 없습니다.',
+            '진입 구간 위로 여유 있는 목표가가 없어 진입 계획을 세울 수 없습니다.',
         ],
     ] as const)(
         'no_setup reason %s writes its own sentence',
@@ -503,6 +504,43 @@ describe('buildExpertAnalysisReport', () => {
         expect(result).not.toContain('상방:');
     });
 
+    it('시나리오 목표가가 표시 정밀도로 같으면 한 번만, 다르면 둘 다 보인다', () => {
+        const analysis: AnalysisResponse = {
+            ...baseAnalysis,
+            priceTargets: {
+                bullish: {
+                    condition: '212.50 상향 안착 시',
+                    targets: [
+                        { price: 218.301, basis: '직전 고점' },
+                        { price: 218.304, basis: '확장 구간' },
+                    ],
+                },
+                bearish: {
+                    condition: '202.10 이탈 시',
+                    targets: [
+                        { price: 196.8, basis: '하단 지지' },
+                        { price: 190.2, basis: '하단 확장' },
+                    ],
+                },
+            },
+        };
+
+        const result = buildExpertAnalysisReport({
+            tReport,
+            symbol: 'aapl',
+            analysis,
+            keyLevels: baseKeyLevels,
+            t,
+            contextLines: [],
+            skillLabel,
+            readingContext,
+        });
+
+        expect(result).toContain('→ 218.30');
+        expect(result).not.toContain('218.30, 218.30');
+        expect(result).toContain('→ 196.80, 190.20');
+    });
+
     it('데이터가 희소해도 빈 섹션 없이 보수적인 기본 문구로 마무리한다', () => {
         const sparseAnalysis: AnalysisResponse = {
             ...baseAnalysis,
@@ -538,7 +576,7 @@ describe('buildExpertAnalysisReport', () => {
 
         expect(result).toContain('[TSLA] 기술적 분석 리포트');
         expect(result).toContain(
-            '방향성 재확인 전까지 확인 중심 접근이 적절합니다.'
+            '방향이 다시 확인될 때까지는 지켜보는 편이 낫습니다.'
         );
         expect(result).toContain(
             '변동성 확대 가능성을 우선 염두에 둘 필요가 있습니다.'
@@ -644,6 +682,51 @@ describe('buildExpertAnalysisReport', () => {
         expect(result).toContain('진입 참고 구간: 205.80');
         expect(result).not.toContain('0.00, 205.80');
     });
+    it.each([
+        ['같은 값', [205.8, 205.8]],
+        ['표시 정밀도로 반올림하면 같은 값', [205.801, 205.804]],
+    ])(
+        '진입 구간이 한 점이면(%s) "x, x"가 아니라 가격 하나로 보인다',
+        (_label, entryPrices) => {
+            const analysis: AnalysisResponse = {
+                ...baseAnalysis,
+                actionRecommendation: {
+                    ...defined(baseAnalysis.actionRecommendation),
+                    entryPrices,
+                },
+            };
+
+            const result = buildExpertAnalysisReport({
+                tReport,
+                symbol: 'nvda',
+                analysis,
+                keyLevels: baseKeyLevels,
+                t,
+                contextLines: [],
+                skillLabel,
+                readingContext,
+            });
+
+            expect(result).toContain('진입 참고 구간: 205.80');
+            expect(result).not.toContain('205.80, 205.80');
+        }
+    );
+
+    it('진입 구간의 두 가격이 반올림 후에도 다르면 둘 다 보인다', () => {
+        const result = buildExpertAnalysisReport({
+            tReport,
+            symbol: 'nvda',
+            analysis: baseAnalysis,
+            keyLevels: baseKeyLevels,
+            t,
+            contextLines: [],
+            skillLabel,
+            readingContext,
+        });
+
+        expect(result).toContain('진입 참고 구간: 205.80, 202.10');
+    });
+
     it('core가 레벨을 보정했으면 변동성 블록에 보정된 손익비를 싣는다', () => {
         // 원본 riskReward는 core가 거부한 손절·목표 기준이라, 같은 리포트의
         // 핵심 레벨 블록(보정값)과 모순된다.

@@ -7,6 +7,19 @@ import {
     tryReadTranslatorConfig,
 } from '../config';
 
+// 실제 core에서 사고를 완전히 끄는 Gemini 모델은 기본값(gemini-3.5-flash-lite) 하나뿐이라,
+// "기본값과 다른 유효 모델이 env로 그대로 통과한다"는 경로를 실제 스펙으로는 만들 수 없다.
+// gemini-3.8-flash를 hardOff 지원으로 취급해 그 경로를 재현하고, 나머지 모델은 실제 판정을 쓴다.
+vi.mock('@y0ngha/siglens-core', async importOriginal => {
+    const actual =
+        await importOriginal<typeof import('@y0ngha/siglens-core')>();
+    return {
+        ...actual,
+        supportsHardOff: (id: Parameters<typeof actual.supportsHardOff>[0]) =>
+            id === 'gemini-3.8-flash' || actual.supportsHardOff(id),
+    };
+});
+
 describe('tryReadTranslatorConfig', () => {
     // `vi.stubEnv`를 쓰는 이유: GEMINI_API_KEY는 번역 전용이 아니라 분석·챗
     // 경로가 공유하는 서버 키다. `delete process.env`로 지우면 vitest worker
@@ -40,10 +53,10 @@ describe('tryReadTranslatorConfig', () => {
         vi.stubEnv('GEMINI_API_KEY', 'paid');
         // 기본값(gemini-3.5-flash-lite)과 다른 값을 사용해 실제로 pass-through가
         // 일어나는지(기본값으로 우연히 일치하는 게 아닌지) 검증한다.
-        vi.stubEnv('TRANSLATE_MODEL', 'gemini-3.6-flash');
+        vi.stubEnv('TRANSLATE_MODEL', 'gemini-3.8-flash');
         expect(tryReadTranslatorConfig()).toEqual({
             apiKey: 'paid',
-            model: MODEL_SPECS['gemini-3.6-flash'].apiModelId,
+            model: MODEL_SPECS['gemini-3.8-flash'].apiModelId,
         });
     });
 
@@ -83,20 +96,19 @@ describe('tryReadTranslatorConfig', () => {
     });
 
     it('MODEL 환경변수가 Gemini 모델이지만 사고 비활성화(thinkingBudget: 0)를 지원하지 않으면 기본값으로 폴백한다', () => {
-        // gemini-3.1-pro-preview는 MODEL_SPECS의 실존 Gemini 모델이지만 core의
-        // GEMINI_MODELS_SUPPORTING_DISABLED_THINKING 라이브 실측 대상이 아니어서
-        // 미지원 취급된다. koreanTranslator는 항상 thinkingBudget 0을 보내므로
+        // gemini-4-hydrogen은 MODEL_SPECS의 실존 Gemini 모델이지만 core의
+        // 스펙(reasoning.hardOff)상 사고를 끌 수 없어 미지원 취급된다. koreanTranslator는 항상 thinkingBudget 0을 보내므로
         // 이 검사가 없으면 매 호출 400이 난다.
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         vi.stubEnv('GEMINI_API_KEY', 'paid');
-        vi.stubEnv('TRANSLATE_MODEL', 'gemini-3.1-pro-preview');
+        vi.stubEnv('TRANSLATE_MODEL', 'gemini-4-hydrogen');
 
         expect(tryReadTranslatorConfig()).toEqual({
             apiKey: 'paid',
             model: MODEL_SPECS['gemini-3.5-flash-lite'].apiModelId,
         });
         expect(warnSpy).toHaveBeenCalledWith(
-            expect.stringContaining('TRANSLATE_MODEL="gemini-3.1-pro-preview"')
+            expect.stringContaining('TRANSLATE_MODEL="gemini-4-hydrogen"')
         );
 
         warnSpy.mockRestore();

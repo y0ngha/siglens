@@ -6,7 +6,7 @@ import { AnalysisSettingsMenu } from '@/widgets/analysis/AnalysisSettingsMenu';
 
 const ALLOWED_MODELS: readonly ModelId[] = [
     DEEPSEEK_V4_1_FLASH_MODEL,
-    'gemini-3.6-flash',
+    'gemini-3.5-flash-lite',
 ] as const;
 
 function renderMenu(
@@ -178,11 +178,11 @@ describe('AnalysisSettingsMenu', () => {
     });
 
     it('shows the active dot and the selected model name when a non-default model is selected', () => {
-        renderMenu({ reasoning: false, modelId: 'gemini-3.6-flash' });
+        renderMenu({ reasoning: false, modelId: 'gemini-3.5-flash-lite' });
 
         const gear = gearButton();
         expect(gear.getAttribute('aria-label')).toBe(
-            '분석 설정, 현재 모델: Flash 3.6 (변경됨)'
+            '분석 설정, 현재 모델: Flash Lite 3.5 (변경됨)'
         );
         expect(gear.querySelector('.bg-primary-500')).not.toBeNull();
     });
@@ -237,7 +237,7 @@ describe('AnalysisSettingsMenu', () => {
             );
         await user.click(flashOption!);
 
-        expect(handleModelChange).toHaveBeenCalledWith('gemini-3.6-flash');
+        expect(handleModelChange).toHaveBeenCalledWith('gemini-3.5-flash-lite');
     });
 
     it('Escape closes only the innermost open layer: dismisses the model listbox first, then the panel on a second press', async () => {
