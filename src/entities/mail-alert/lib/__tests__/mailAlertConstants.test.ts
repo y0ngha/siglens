@@ -67,8 +67,8 @@ describe('mailAlertConstants', () => {
         });
     });
 
-    it('공개 전에는 꺼져 있다', () => {
-        expect(MAIL_ALERT_LAUNCHED).toBe(false);
-        expect(isMailAlertLaunched()).toBe(false);
+    it('공개되어 켜져 있다', () => {
+        expect(MAIL_ALERT_LAUNCHED).toBe(true);
+        expect(isMailAlertLaunched()).toBe(true);
     });
 });

@@ -57,8 +57,8 @@ const without = (names: readonly string[], ...removed: string[]) =>
     names.filter(name => !removed.includes(name));
 
 /**
- * E2E fake 모드의 `availableToolNames()`(가격대 알림 공개 전): 검색·X 키가 없고, 긴 일봉 이력을 읽는 세 도구와
- * 공개 전 알림 제안이 빠진다. 실행기 목록 자체는 `createToolExecutor.test.ts`가 고정한다.
+ * E2E fake 모드의 `availableToolNames()`: 검색·X 키가 없고, 긴 일봉 이력을 읽는 세 도구가 빠진다.
+ * 실행기 목록 자체는 `createToolExecutor.test.ts`가 고정한다.
  */
 const SIGLENS_E2E_NAMES = without(
     SIGLENS_NAMES,
@@ -66,8 +66,7 @@ const SIGLENS_E2E_NAMES = without(
     'get_x_posts',
     'get_index_history_stats',
     'get_swing_history',
-    'get_price_stats',
-    'propose_price_alert'
+    'get_price_stats'
 );
 
 /** 공개 API가 내보내는 에이전트 도구(`PUBLIC_API_EXCLUDED_TOOLS`를 뺀 것, `publicApiTools.test.ts`가 고정). */

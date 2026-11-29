@@ -53,7 +53,7 @@ vi.mock('@/features/agent-tools/server/tools/getMyWatchlist', () => ({
 vi.mock('@/features/agent-tools/server/tools/proposePriceAlert', () => ({
     proposePriceAlertTool: vi.fn(),
 }));
-const priceAlertState = vi.hoisted(() => ({ launched: false }));
+const priceAlertState = vi.hoisted(() => ({ launched: true }));
 vi.mock(
     '@/entities/mail-alert/lib/priceAlertConstants',
     async importOriginal => ({
@@ -150,7 +150,7 @@ describe('tool registry', () => {
         vi.unstubAllEnvs();
     });
 
-    it('가용 툴 23종(web_search·get_x_posts는 키 있을 때만, propose_price_alert는 공개 뒤에만)', () => {
+    it('가용 툴 24종(web_search·get_x_posts는 키 있을 때만, propose_price_alert는 공개돼 있을 때만)', () => {
         expect([...availableToolNames()].sort()).toEqual([
             'get_analyst_views',
             'get_bars_indicators',
@@ -172,19 +172,20 @@ describe('tool registry', () => {
             'get_quote',
             'get_swing_history',
             'get_theme_snapshot',
+            'propose_price_alert',
             'run_fresh_analysis',
             'search_ticker',
             'show_chart',
         ]);
     });
 
-    it('propose_price_alert는 가격대 알림이 공개된 뒤에만 가용 목록에 든다', () => {
-        expect(availableToolNames().has('propose_price_alert')).toBe(false);
-        priceAlertState.launched = true;
+    it('propose_price_alert는 가격대 알림이 공개돼 있을 때만 가용 목록에 든다', () => {
+        expect(availableToolNames().has('propose_price_alert')).toBe(true);
+        priceAlertState.launched = false;
         try {
-            expect(availableToolNames().has('propose_price_alert')).toBe(true);
+            expect(availableToolNames().has('propose_price_alert')).toBe(false);
         } finally {
-            priceAlertState.launched = false;
+            priceAlertState.launched = true;
         }
     });
 

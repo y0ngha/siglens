@@ -80,10 +80,9 @@ export const MAIL_ALERT_FEAR_GREED_MARKETS: readonly MailAlertFearGreedMarket[] 
     ['us', 'kr', 'crypto'];
 
 /**
- * 공개 전 스위치. 정책 문서 시드와 마이그레이션 적용이 끝나기 전에는 화면에 노출하지도, 수집하지도
- * 않도록 모든 진입점이 이 값을 먼저 본다. 공개 PR이 true로 바꾼다.
+ * 공개 스위치. 모든 진입점이 이 값을 먼저 본다. false로 되돌리면 화면 노출과 수집이 함께 멈춘다.
  */
-export const MAIL_ALERT_LAUNCHED = false;
+export const MAIL_ALERT_LAUNCHED = true;
 
 export function isMailAlertLaunched(): boolean {
     return MAIL_ALERT_LAUNCHED;
