@@ -493,7 +493,7 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
                     reasoning: false,
                     locale: ctx.locale,
                     skipEnqueueIfMiss: false,
-                    // ai.siglens.io has no model picker: a DeepSeek outage retries once on Gemini (core 1.7.0).
+                    // ai.siglens.io has no model picker: a DeepSeek outage retries once via core's provider fallback (DEEPSEEK_FALLBACK_MODEL, now gpt-6-luna).
                     providerFallback: true,
                     priorAnalyses,
                     marketEvents,

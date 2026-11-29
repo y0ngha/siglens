@@ -79,7 +79,7 @@ describe('useCongressTrend — branch coverage', () => {
 
             const wrapper = makeWrapper();
             const { result } = renderHook(
-                () => useCongressTrend('AAPL', 'claude-opus-5'),
+                () => useCongressTrend('AAPL', 'claude-opus-5-5'),
                 { wrapper }
             );
 

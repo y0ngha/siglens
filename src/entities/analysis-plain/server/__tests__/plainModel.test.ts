@@ -42,19 +42,19 @@ describe('tryReadPlainModelConfig', () => {
     });
 
     it('anthropic 모델이면 ANTHROPIC_CHAT_API_KEY를 고른다', () => {
-        vi.stubEnv('PLAIN_MODEL', 'claude-opus-5');
+        vi.stubEnv('PLAIN_MODEL', 'claude-opus-5-5');
         vi.stubEnv('ANTHROPIC_CHAT_API_KEY', 'an-key');
         expect(tryReadPlainModelConfig()).toEqual({
-            model: 'claude-opus-5',
+            model: 'claude-opus-5-5',
             serverApiKey: 'an-key',
         });
     });
 
     it('openai 모델이면 OPENAI_CHAT_API_KEY를 고른다', () => {
-        vi.stubEnv('PLAIN_MODEL', 'gpt-5.6-sol');
+        vi.stubEnv('PLAIN_MODEL', 'gpt-6.2-astra');
         vi.stubEnv('OPENAI_CHAT_API_KEY', 'oa-key');
         expect(tryReadPlainModelConfig()).toEqual({
-            model: 'gpt-5.6-sol',
+            model: 'gpt-6.2-astra',
             serverApiKey: 'oa-key',
         });
     });

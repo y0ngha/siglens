@@ -175,7 +175,7 @@ describe('ChartContent', () => {
         analysisMock.mockReturnValue(analysisReturn());
         // 기본값: free tier(하이드레이션 완료).
         symbolModelMock.mockReturnValue({
-            modelId: 'gemini-3.6-flash',
+            modelId: 'gemini-3.5-flash-lite',
             isHydrated: true,
             reasoning: false,
             isReasoningHydrated: true,

@@ -6,6 +6,19 @@ vi.mock('@/entities/llm-provider/api/gemini', () => ({
     callGeminiChat: (...args: unknown[]) => callGeminiMock(...args),
 }));
 
+// 실제 core에서 사고를 완전히 끄는 Gemini 모델은 기본값(gemini-3.5-flash-lite) 하나뿐이라,
+// "기본값과 다른 유효 모델이 env로 그대로 통과한다"는 경로를 실제 스펙으로는 만들 수 없다.
+// gemini-3.8-flash를 hardOff 지원으로 취급해 그 경로를 재현하고, 나머지 모델은 실제 판정을 쓴다.
+vi.mock('@y0ngha/siglens-core', async importOriginal => {
+    const actual =
+        await importOriginal<typeof import('@y0ngha/siglens-core')>();
+    return {
+        ...actual,
+        supportsHardOff: (id: Parameters<typeof actual.supportsHardOff>[0]) =>
+            id === 'gemini-3.8-flash' || actual.supportsHardOff(id),
+    };
+});
+
 import { MODEL_SPECS } from '@y0ngha/siglens-core';
 import { runWithoutServerLlm } from '@/shared/lib/serverLlmPolicy';
 import {
@@ -22,7 +35,7 @@ function stubTranslatorEnv(): void {
     // 실제로 일어나는지 검증한다 — config.ts의 TRANSLATE_MODEL 검증이 알 수
     // 없는 값이나 타 provider 모델을 기본 모델로 폴백시키므로, 임의 문자열은
     // 그대로 통과하지 않는다.
-    vi.stubEnv('TRANSLATE_MODEL', 'gemini-3.6-flash');
+    vi.stubEnv('TRANSLATE_MODEL', 'gemini-3.8-flash');
 }
 
 describe('translateCompanyNames', () => {
@@ -76,7 +89,7 @@ describe('translateCompanyNames', () => {
         expect(callGeminiMock).toHaveBeenCalledWith({
             apiKey: 'server-api-key',
             // 리터럴이 아니라 MODEL_SPECS에서 파생한 값과 비교한다.
-            model: MODEL_SPECS['gemini-3.6-flash'].apiModelId,
+            model: MODEL_SPECS['gemini-3.8-flash'].apiModelId,
             contents: expect.stringContaining('AAPL: Apple Inc.'),
             // 번역 비용이 챗 비용과 섞이지 않도록 별도 라벨로 집계된다.
             jobId: 'translate',
@@ -125,7 +138,7 @@ describe('translateCompanyNames', () => {
         expect(errorSpy).toHaveBeenCalledWith(
             '[koreanTranslator] translateCompanyNames failed',
             expect.objectContaining({
-                model: MODEL_SPECS['gemini-3.6-flash'].apiModelId,
+                model: MODEL_SPECS['gemini-3.8-flash'].apiModelId,
                 entryCount: 1,
                 error: boom,
             })
@@ -193,7 +206,7 @@ describe('translateCompanyDescription', () => {
         expect(errorSpy).toHaveBeenCalledWith(
             '[koreanTranslator] translateCompanyDescription failed',
             expect.objectContaining({
-                model: MODEL_SPECS['gemini-3.6-flash'].apiModelId,
+                model: MODEL_SPECS['gemini-3.8-flash'].apiModelId,
                 descriptionLength: 'Description.'.length,
                 error: boom,
             })

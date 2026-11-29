@@ -732,7 +732,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             const response = await POST(makeRequest(undefined, body));
@@ -751,7 +751,7 @@ describe('POST /api/analysis/stream', () => {
                 'AAPL',
                 'Apple',
                 '1Day',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 {
                     force: false,
@@ -773,7 +773,7 @@ describe('POST /api/analysis/stream', () => {
 
             const body = JSON.stringify({
                 type: 'fundamental',
-                params: { symbol: 'AAPL', modelId: 'gemini-3.6-flash' },
+                params: { symbol: 'AAPL', modelId: 'gemini-3.5-flash-lite' },
             });
             const response = await POST(makeRequest(undefined, body));
             await collectSseEvents(response);
@@ -783,7 +783,7 @@ describe('POST /api/analysis/stream', () => {
                 vi.mocked(runFundamentalAnalysisAction)
             ).toHaveBeenCalledWith(
                 'AAPL',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 undefined,
                 expect.any(AbortSignal),
@@ -798,7 +798,7 @@ describe('POST /api/analysis/stream', () => {
 
             const body = JSON.stringify({
                 type: 'financials',
-                params: { symbol: 'AAPL', modelId: 'gemini-3.6-flash' },
+                params: { symbol: 'AAPL', modelId: 'gemini-3.5-flash-lite' },
             });
             const response = await POST(makeRequest(undefined, body));
             await collectSseEvents(response);
@@ -806,7 +806,7 @@ describe('POST /api/analysis/stream', () => {
             // financials 핸들러 시그니처: (symbol, modelId, reasoning, signal)
             expect(vi.mocked(runFinancialsAnalysisAction)).toHaveBeenCalledWith(
                 'AAPL',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 undefined,
                 expect.any(AbortSignal),
@@ -824,7 +824,7 @@ describe('POST /api/analysis/stream', () => {
                 params: {
                     symbol: 'AAPL',
                     companyName: 'Apple',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             const response = await POST(makeRequest(undefined, body));
@@ -834,7 +834,7 @@ describe('POST /api/analysis/stream', () => {
             expect(vi.mocked(submitNewsAnalysisAction)).toHaveBeenCalledWith(
                 'AAPL',
                 'Apple',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 undefined,
                 expect.any(AbortSignal),
@@ -871,7 +871,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     expirationDate: 'nearest',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             const response = await POST(makeRequest(undefined, body));
@@ -883,7 +883,7 @@ describe('POST /api/analysis/stream', () => {
                 'AAPL',
                 'Apple',
                 'nearest',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 undefined,
                 expect.any(AbortSignal),
@@ -907,7 +907,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     expirationDate: 'nearest',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                     cacheOnly: true,
                 },
             });
@@ -918,7 +918,7 @@ describe('POST /api/analysis/stream', () => {
                 'AAPL',
                 'Apple',
                 'nearest',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 undefined,
                 expect.any(AbortSignal),
@@ -933,7 +933,7 @@ describe('POST /api/analysis/stream', () => {
 
             const body = JSON.stringify({
                 type: 'congress',
-                params: { symbol: 'AAPL', modelId: 'gemini-3.6-flash' },
+                params: { symbol: 'AAPL', modelId: 'gemini-3.5-flash-lite' },
             });
             const response = await POST(makeRequest(undefined, body));
             await collectSseEvents(response);
@@ -941,7 +941,7 @@ describe('POST /api/analysis/stream', () => {
             // congress 핸들러 시그니처: (symbol, modelId, locale, reasoning, signal)
             expect(vi.mocked(runCongressTrendAction)).toHaveBeenCalledWith(
                 'AAPL',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 undefined,
                 expect.any(AbortSignal),
@@ -958,7 +958,7 @@ describe('POST /api/analysis/stream', () => {
                 type: 'investorFlows',
                 params: {
                     symbol: 'AAPL',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                     reasoning: true,
                 },
             });
@@ -967,7 +967,7 @@ describe('POST /api/analysis/stream', () => {
 
             expect(vi.mocked(runInvestorFlowsAction)).toHaveBeenCalledWith(
                 'AAPL',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ja',
                 true,
                 expect.any(AbortSignal),
@@ -991,7 +991,10 @@ describe('POST /api/analysis/stream', () => {
 
                 const body = JSON.stringify({
                     type: 'congress',
-                    params: { symbol: 'AAPL', modelId: 'gemini-3.6-flash' },
+                    params: {
+                        symbol: 'AAPL',
+                        modelId: 'gemini-3.5-flash-lite',
+                    },
                 });
                 const response = await POST(
                     makeRequest(undefined, body, locale)
@@ -1000,7 +1003,7 @@ describe('POST /api/analysis/stream', () => {
 
                 expect(vi.mocked(runCongressTrendAction)).toHaveBeenCalledWith(
                     'AAPL',
-                    'gemini-3.6-flash',
+                    'gemini-3.5-flash-lite',
                     locale,
                     undefined,
                     expect.any(AbortSignal),
@@ -1016,7 +1019,7 @@ describe('POST /api/analysis/stream', () => {
 
             const body = JSON.stringify({
                 type: 'congress',
-                params: { symbol: 'AAPL', modelId: 'gemini-3.6-flash' },
+                params: { symbol: 'AAPL', modelId: 'gemini-3.5-flash-lite' },
             });
             await collectSseEvents(
                 await POST(makeRequest(undefined, body, '../../etc/passwd'))
@@ -1024,7 +1027,7 @@ describe('POST /api/analysis/stream', () => {
 
             expect(vi.mocked(runCongressTrendAction)).toHaveBeenCalledWith(
                 'AAPL',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 undefined,
                 expect.any(AbortSignal),
@@ -1054,7 +1057,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple Inc.',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             await collectSseEvents(
@@ -1063,7 +1066,7 @@ describe('POST /api/analysis/stream', () => {
 
             expect(vi.mocked(resolveTierAndByok)).toHaveBeenCalledWith(
                 null,
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ja'
             );
         });
@@ -1082,7 +1085,10 @@ describe('POST /api/analysis/stream', () => {
                 'congress',
                 JSON.stringify({
                     type: 'congress',
-                    params: { symbol: 'AAPL', modelId: 'gemini-3.6-flash' },
+                    params: {
+                        symbol: 'AAPL',
+                        modelId: 'gemini-3.5-flash-lite',
+                    },
                 }),
             ],
         ])('%s: 요청 로케일이 core까지 그대로 내려간다', async (name, body) => {
@@ -1138,7 +1144,7 @@ describe('POST /api/analysis/stream', () => {
                             type: 'congress',
                             params: {
                                 symbol: 'AAPL',
-                                modelId: 'gemini-3.6-flash',
+                                modelId: 'gemini-3.5-flash-lite',
                             },
                         }),
                         'ja'
@@ -1517,7 +1523,7 @@ describe('POST /api/analysis/stream', () => {
                 symbol: 'AAPL',
                 companyName: 'Apple Inc.',
                 timeframe: '1Day',
-                modelId: 'claude-opus-5',
+                modelId: 'claude-opus-5-5',
             },
         });
 
@@ -1773,7 +1779,7 @@ describe('POST /api/analysis/stream', () => {
                             symbol: 'AAPL',
                             companyName: 'Apple',
                             timeframe: '1Day',
-                            modelId: 'gemini-3.6-flash',
+                            modelId: 'gemini-3.5-flash-lite',
                         },
                     })
                 )
@@ -1894,7 +1900,7 @@ describe('POST /api/analysis/stream', () => {
                 type: 'fundamental',
                 params: {
                     symbol: 'PCLOF',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                     cacheOnly: true,
                 },
             });
@@ -1906,7 +1912,7 @@ describe('POST /api/analysis/stream', () => {
                 vi.mocked(runFundamentalAnalysisAction)
             ).toHaveBeenCalledWith(
                 'PCLOF',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 undefined,
                 expect.any(AbortSignal),
@@ -2093,7 +2099,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             const response = await POST(makeRequest(undefined, body));
@@ -2111,7 +2117,7 @@ describe('POST /api/analysis/stream', () => {
                 'AAPL',
                 'Apple',
                 '1Day',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 expect.objectContaining({ priorAnalyses: history }),
                 expect.any(AbortSignal)
@@ -2135,7 +2141,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             const response = await POST(makeRequest(undefined, body));
@@ -2151,7 +2157,7 @@ describe('POST /api/analysis/stream', () => {
                 'AAPL',
                 'Apple',
                 '1Day',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 expect.objectContaining({ priorAnalyses: history }),
                 expect.any(AbortSignal)
@@ -2199,7 +2205,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             await collectSseEvents(await POST(makeRequest(undefined, body)));
@@ -2221,7 +2227,7 @@ describe('POST /api/analysis/stream', () => {
                 'AAPL',
                 'Apple',
                 '1Day',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 expect.objectContaining({
                     priorAnalyses: overallHistory,
@@ -2249,7 +2255,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             await collectSseEvents(await POST(makeRequest(undefined, body)));
@@ -2270,7 +2276,7 @@ describe('POST /api/analysis/stream', () => {
                 'AAPL',
                 'Apple',
                 '1Day',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 expect.objectContaining({ marketEvents: events }),
                 expect.any(AbortSignal)
@@ -2295,7 +2301,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             await collectSseEvents(await POST(makeRequest(undefined, body)));
@@ -2305,7 +2311,7 @@ describe('POST /api/analysis/stream', () => {
                 'AAPL',
                 'Apple',
                 '1Day',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 expect.objectContaining({ marketEvents: events }),
                 expect.any(AbortSignal)
@@ -2354,7 +2360,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple Inc.',
                     timeframe: '1Day',
-                    modelId: 'claude-opus-5',
+                    modelId: 'claude-opus-5-5',
                 },
             });
 
@@ -2693,7 +2699,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: '005930.KS',
                     companyName: '삼성전자',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             await collectSseEvents(await POST(makeRequest(undefined, body)));
@@ -2983,7 +2989,7 @@ describe('POST /api/analysis/stream', () => {
                 symbol: 'AAPL',
                 companyName: 'Apple',
                 timeframe: '1Day',
-                modelId: 'gemini-3.6-flash',
+                modelId: 'gemini-3.5-flash-lite',
                 reanalyze: true,
             },
         });
@@ -3025,7 +3031,7 @@ describe('POST /api/analysis/stream', () => {
                 'AAPL',
                 'Apple',
                 '1Day',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 expect.objectContaining({ force: true }),
                 expect.any(AbortSignal)
@@ -3057,7 +3063,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                     // reanalyze 없음
                 },
             });
@@ -3074,7 +3080,7 @@ describe('POST /api/analysis/stream', () => {
                 'AAPL',
                 'Apple',
                 '1Day',
-                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
                 'ko',
                 expect.objectContaining({ force: false }),
                 expect.any(AbortSignal)
@@ -3125,7 +3131,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                     // reanalyze 없음 → cooldown = undefined → cooldown?.ok = undefined ≠ true
                 },
             });
@@ -3323,7 +3329,7 @@ describe('POST /api/analysis/stream', () => {
                             symbol: 'AAPL',
                             companyName: 'Apple',
                             timeframe: '1Day',
-                            modelId: 'gemini-3.6-flash',
+                            modelId: 'gemini-3.5-flash-lite',
                         },
                     })
                 )
@@ -3652,7 +3658,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple Inc.',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             await collectSseEvents(
@@ -3669,7 +3675,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     timeframe: '1Day',
                     tab: 'technical',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                     locale: 'ja',
                     // 저장되는 것은 필터 전 결과다 — riskLevel이 남아 있어야
                     // 이후 읽기(`toPriorAnalysis`)가 이 행을 살린다.
@@ -3841,7 +3847,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'AAPL',
                     companyName: 'Apple Inc.',
                     timeframe: '1Day',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
 
@@ -3886,7 +3892,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'TSLA',
                     companyName: 'Tesla',
                     timeframe: '1Week',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             await collectSseEvents(
@@ -3909,7 +3915,7 @@ describe('POST /api/analysis/stream', () => {
                     symbol: 'TSLA',
                     companyName: 'Tesla',
                     timeframe: '1Week',
-                    modelId: 'gemini-3.6-flash',
+                    modelId: 'gemini-3.5-flash-lite',
                 },
             });
             await collectSseEvents(await POST(makeRequest(undefined, body)));
@@ -4175,7 +4181,7 @@ describe('POST /api/analysis/stream', () => {
                 category: 'general',
                 symbol: 'AAPL',
                 timeframe: '1Day',
-                modelId: 'gemini-3.6-flash',
+                modelId: 'gemini-3.5-flash-lite',
                 reasoning: true,
                 reanalyze: true,
                 force: true,
@@ -4257,7 +4263,7 @@ describe('POST /api/analysis/stream', () => {
             } as never);
             const body = JSON.stringify({
                 type: 'fundamental',
-                params: { symbol: 'AAPL', modelId: 'gemini-3.6-flash' },
+                params: { symbol: 'AAPL', modelId: 'gemini-3.5-flash-lite' },
             });
 
             const events = await collectSseEvents(
@@ -4275,7 +4281,7 @@ describe('POST /api/analysis/stream', () => {
         it('DISPATCH(fundamental): cached는 환불하고 done은 유지한다', async () => {
             const body = JSON.stringify({
                 type: 'fundamental',
-                params: { symbol: 'AAPL', modelId: 'gemini-3.6-flash' },
+                params: { symbol: 'AAPL', modelId: 'gemini-3.5-flash-lite' },
             });
             vi.mocked(runFundamentalAnalysisAction).mockResolvedValueOnce({
                 status: 'cached',
@@ -4299,7 +4305,7 @@ describe('POST /api/analysis/stream', () => {
             function fundamentalBody(symbol: string): string {
                 return JSON.stringify({
                     type: 'fundamental',
-                    params: { symbol, modelId: 'gemini-3.6-flash' },
+                    params: { symbol, modelId: 'gemini-3.5-flash-lite' },
                 });
             }
 

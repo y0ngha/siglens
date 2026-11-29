@@ -164,7 +164,7 @@ describe('useAnalysis — branch coverage', () => {
                 status: 'key_error',
                 code: 'user_api_key_required',
                 error: 'API key invalid',
-                modelId: 'gemini-3.6-flash',
+                modelId: 'deepseek-v4.1-flash',
                 tier: 'free',
             });
 
@@ -517,7 +517,7 @@ describe('useAnalysis — branch coverage', () => {
 
             // Hydration complete — syncs model but doesn't trigger reanalysis
             rerender({
-                modelId: 'gemini-3.6-flash',
+                modelId: 'deepseek-v4.1-flash',
                 isModelHydrated: true,
             });
 
@@ -556,7 +556,7 @@ describe('useAnalysis — branch coverage', () => {
 
             // Change model after hydration
             rerender({
-                modelId: 'gemini-3.6-flash',
+                modelId: 'deepseek-v4.1-flash',
                 isModelHydrated: true,
             });
 

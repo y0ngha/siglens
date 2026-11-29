@@ -15,7 +15,7 @@ vi.mock('@y0ngha/siglens-core', () => ({
         s.thinkingApi === 'budget',
     isReasoningToggleable: () => true,
     getModelAccess: (m: string) =>
-        m === 'claude-opus-5' || m === 'gpt-5.6-sol' ? 'byok' : 'free',
+        m === 'claude-opus-5-5' || m === 'gpt-6.2-astra' ? 'byok' : 'free',
     supportsHardOff: () => true,
     resolveReasoningConfig: (
         modes: { off: unknown; on: unknown; default: string },
@@ -25,7 +25,7 @@ vi.mock('@y0ngha/siglens-core', () => ({
 }));
 
 const DEFAULT_MODEL = 'deepseek-v4.1-flash' as ModelId;
-const PREMIUM_MODEL = 'gemini-3.1-pro-preview' as ModelId;
+const PREMIUM_MODEL = 'gemini-4-hydrogen' as ModelId;
 
 describe('useSelectedModel', () => {
     beforeEach(() => {
@@ -149,7 +149,7 @@ describe('useSelectedModel', () => {
     it('기본 모델이 고를 수 있는 목록에 없어도(운영자가 끈 경우) 저장된 선택을 폴백으로 덮어쓰지 않는다', async () => {
         // 회귀 가드: 재검증 effect가 읽기 effect와 같은 커밋에서 초기값(기본 모델)을 보고
         // 폴백을 예약해, 방금 읽은 저장값을 덮어썼다.
-        const FREE_MODEL = 'gemini-3.6-flash' as ModelId;
+        const FREE_MODEL = 'gemini-3.5-flash-lite' as ModelId;
         localStorage.setItem(LOCAL_STORAGE_ANALYSIS_MODEL_KEY, PREMIUM_MODEL);
 
         const { result } = renderHook(() =>

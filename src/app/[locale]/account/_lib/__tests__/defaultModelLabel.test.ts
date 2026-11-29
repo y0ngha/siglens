@@ -14,6 +14,8 @@ describe('defaultModelLabel', () => {
     });
 
     it('제공 중인 모델이면 전체 표시명', () => {
-        expect(defaultModelLabel('gemini-3.6-flash')).toBe('Gemini 3.6 Flash');
+        expect(defaultModelLabel('gemini-3.5-flash-lite')).toBe(
+            'Gemini 3.5 Flash Lite'
+        );
     });
 });

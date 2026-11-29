@@ -41,7 +41,7 @@ function params(overrides: {
 }) {
     return {
         actionName: 'testAction',
-        modelId: 'gemini-3.6-flash' as const,
+        modelId: 'gemini-3.5-flash-lite' as const,
         locale: 'ko' as const,
         reasoning: overrides.reasoning,
         e2eResult: vi.fn(async (): Promise<Result> => ({
@@ -104,7 +104,7 @@ describe('runGatedAnalysis', () => {
 
         expect(mockResolveTierAndByok).toHaveBeenCalledWith(
             'u1',
-            'gemini-3.6-flash',
+            'gemini-3.5-flash-lite',
             'ko'
         );
         expect(p.submit).toHaveBeenCalledWith({

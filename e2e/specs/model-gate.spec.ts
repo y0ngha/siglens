@@ -68,10 +68,10 @@ const FREE_DEFAULT_LABEL = 'DeepSeek Flash'; // deepseek-v4.1-flash — the free
 // generation, so this string is not a substring of any other option's name,
 // but an accessible-name lookup is substring-based by default and the option
 // list grows with every model generation.
-const FREE_OPTION_ACCESSIBLE_NAME = 'Flash 3.6 Gemini 3.6 Flash';
+const FREE_OPTION_ACCESSIBLE_NAME = 'Flash Lite 3.5 Gemini 3.5 Flash Lite';
 // The same option's trigger label. Labels carry their generation, so this is
-// no longer a prefix of any other option's label ("Flash Lite 3.5", "Flash 3.7").
-const FREE_OPTION_LABEL = 'Flash 3.6';
+// not a prefix of any other option's label ("Flash 3.8", "DeepSeek Flash").
+const FREE_OPTION_LABEL = 'Flash Lite 3.5';
 const PREMIUM_OPTION_FULLNAME = 'Claude Sonnet 5.5'; // `member` class ⇒ guest auth gate
 const PREMIUM_MODEL_ID = 'claude-sonnet-5-5';
 // 접근 등급 뱃지. 등급이 free/member/byok 셋으로 갈리면서 단일 "PRO"가
@@ -141,7 +141,7 @@ test.describe('model gate (guest)', () => {
                     MODEL_STORAGE_KEY
                 )
             )
-            .toBe('gemini-3.6-flash');
+            .toBe('gemini-3.5-flash-lite');
     });
 
     test('selecting a premium model as a guest opens the auth gate and blocks the selection', async ({

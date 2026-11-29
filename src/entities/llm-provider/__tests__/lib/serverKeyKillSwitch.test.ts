@@ -10,7 +10,7 @@ import { DEFAULT_ANALYSIS_MODEL } from '@/shared/config/analysisDefaultModel';
 const HAIKU = 'claude-haiku-5-5' as ModelId;
 const SONNET = 'claude-sonnet-5-5' as ModelId;
 const OPUS_BYOK = 'claude-opus-5-5' as ModelId;
-const GEMINI_FREE = 'gemini-3.6-flash' as ModelId;
+const GEMINI_FREE = 'gemini-3.5-flash-lite' as ModelId;
 const ANTHROPIC_OFF: ReadonlySet<LlmProvider> = new Set(['anthropic']);
 
 describe('parseDisabledServerKeyProviders', () => {

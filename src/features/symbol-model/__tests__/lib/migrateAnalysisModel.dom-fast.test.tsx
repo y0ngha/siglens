@@ -157,10 +157,16 @@ describe('migrateRetiredAnalysisModel', () => {
         ['claude-haiku-4-5', 'claude-haiku-5-5'],
         ['claude-sonnet-5', 'claude-sonnet-5-5'],
         ['gpt-5.6-luna', 'gpt-6-luna'],
-        ['gpt-5.6-terra', 'gpt-6-sol'],
+        ['gpt-5.6-terra', 'gpt-6.2-sol'],
         ['claude-fable-5-1', 'claude-fable-5-2'],
         ['gpt-6.1-sol', 'gpt-6.2-sol'],
         ['gpt-6-astra', 'gpt-6.2-astra'],
+        ['gemini-3.6-flash', 'gemini-3.5-flash-lite'],
+        ['claude-opus-4-8', 'claude-opus-5-5'],
+        ['claude-opus-5', 'claude-opus-5-5'],
+        ['gpt-5.6-sol', 'gpt-6.2-sol'],
+        ['gpt-6-sol', 'gpt-6.2-sol'],
+        ['gemini-3.1-pro-preview', 'gemini-4-hydrogen'],
     ])('moves the retired %s to its successor %s', (retired, successor) => {
         localStorage.setItem(LOCAL_STORAGE_ANALYSIS_MODEL_KEY, retired);
 
@@ -188,10 +194,10 @@ describe('migrateRetiredAnalysisModel', () => {
 
         localStorage.setItem(
             LOCAL_STORAGE_ANALYSIS_MODEL_KEY,
-            'gemini-3.6-flash'
+            'gemini-3.5-flash-lite'
         );
         migrateRetiredAnalysisModel();
-        expect(readStored()).toBe('gemini-3.6-flash');
+        expect(readStored()).toBe('gemini-3.5-flash-lite');
     });
 
     it('ignores prototype member names instead of treating them as retired ids', () => {

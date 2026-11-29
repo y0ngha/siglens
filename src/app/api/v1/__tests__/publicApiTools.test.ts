@@ -207,7 +207,7 @@ describe('run_fresh_analysis의 API 전용 스펙', () => {
         const model = api.inputSchema.properties.model;
         expect(model.enum).toEqual([...API_KNOWN_MODELS]);
         expect(model.enum).toContain('claude-haiku-5-5');
-        expect(model.enum).toContain('claude-opus-5');
+        expect(model.enum).toContain('claude-opus-5-5');
         expect(model.description).toContain('your own provider key');
         expect(model.description).not.toContain('premium');
         expect(api.description).not.toContain('premium');

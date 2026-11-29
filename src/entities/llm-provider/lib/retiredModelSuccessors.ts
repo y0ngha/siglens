@@ -21,11 +21,19 @@ export const RETIRED_MODEL_SUCCESSORS: ReadonlyMap<string, ModelId> = new Map([
     ['claude-haiku-4-5', 'claude-haiku-5-5'],
     ['claude-sonnet-5', 'claude-sonnet-5-5'],
     ['gpt-5.6-luna', 'gpt-6-luna'],
-    ['gpt-5.6-terra', 'gpt-6-sol'],
+    ['gpt-5.6-terra', 'gpt-6.2-sol'],
     // 2026-11 로스터 교체 — 같은 계열·같은 추론 하한의 후속 모델(byok)로 옮긴다.
     ['claude-fable-5-1', 'claude-fable-5-2'],
     ['gpt-6.1-sol', 'gpt-6.2-sol'],
     ['gpt-6-astra', 'gpt-6.2-astra'],
+    // 2026-11-29 로스터 정리 — 구형·프리뷰 모델을 같은 계열의 현행 모델로 옮긴다. gemini-3.6-flash는
+    // 2027-01-01 단가가 두 배가 돼 무료 구간을 넘으므로 무료 등급의 gemini-3.5-flash-lite로 옮긴다.
+    ['gemini-3.6-flash', 'gemini-3.5-flash-lite'],
+    ['claude-opus-4-8', 'claude-opus-5-5'],
+    ['claude-opus-5', 'claude-opus-5-5'],
+    ['gpt-5.6-sol', 'gpt-6.2-sol'],
+    ['gpt-6-sol', 'gpt-6.2-sol'],
+    ['gemini-3.1-pro-preview', 'gemini-4-hydrogen'],
 ]);
 
 /**

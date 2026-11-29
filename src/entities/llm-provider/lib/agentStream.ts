@@ -18,7 +18,11 @@ export interface PartialToolCall {
 
 /** 스트림 delta의 `tool_calls` 한 항목 중 누적에 쓰는 필드. */
 export interface ToolCallDelta {
-    index: number;
+    /**
+     * 병렬 호출을 구분하는 번호. Gemini의 OpenAI 호환 엔드포인트는 병렬 도구 호출을 `index` 없이
+     * 보낸다(2026-11-29 실측) — 그때는 `id`로, id도 없으면 직전 호출로 잇는다.
+     */
+    index?: number;
     id?: string;
     function?: { name?: string; arguments?: string };
 }
@@ -79,20 +83,51 @@ export function parseToolCallArgs(raw: string): Record<string, unknown> {
 }
 
 /**
- * delta의 도구 호출 조각을 `index`별 누적 맵에 합친다. id·name은 통째로 도착하므로(openai SDK의
- * 자체 누적기도 name을 대입한다) 덮어쓰고, 인자만 조각으로 오므로 이어 붙인다. `partial`을 직접 갱신한다.
+ * 도구 호출 누적기. `lastKey`는 가장 최근에 조각을 받은 호출의 키로, `index`도 `id`도 없는 조각이
+ * 이어 붙을 곳이다. 커서를 누적 맵과 한 객체에 둬 호출자가 모르는 모듈 상태가 없게 한다.
+ */
+export interface ToolCallAccumulator {
+    calls: Map<number, PartialToolCall>;
+    lastKey: number | undefined;
+}
+
+export function createToolCallAccumulator(): ToolCallAccumulator {
+    return { calls: new Map(), lastKey: undefined };
+}
+
+/** `index`가 없는 delta가 어느 슬롯에 속하는지 정한다: 같은 id의 슬롯, 새 id면 새 슬롯, id도 없으면 직전 슬롯. */
+function resolveKey(
+    partial: ReadonlyMap<number, PartialToolCall>,
+    tc: ToolCallDelta,
+    lastKey: number | undefined
+): number {
+    if (tc.index !== undefined) return tc.index;
+    if (tc.id) {
+        for (const [key, slot] of partial) if (slot.id === tc.id) return key;
+        return partial.size === 0 ? 0 : Math.max(...partial.keys()) + 1;
+    }
+    return lastKey ?? 0;
+}
+
+/**
+ * delta의 도구 호출 조각을 호출별 누적 맵에 합친다. 키는 `index`이고, `index`가 없으면 `id`로,
+ * id도 없으면 직전에 조각을 받은 호출로 정한다 — 없으면 병렬 호출이 한 호출로 합쳐져 인자가 `{}`가 된다.
+ * id·name은 통째로 도착하므로(openai SDK의 자체 누적기도 name을 대입한다) 덮어쓰고, 인자만 조각으로
+ * 오므로 이어 붙인다. `acc`를 직접 갱신한다.
  */
 export function accumulateToolCallDeltas(
-    partial: Map<number, PartialToolCall>,
+    acc: ToolCallAccumulator,
     deltas: readonly ToolCallDelta[]
 ): void {
     for (const tc of deltas) {
-        const slot = partial.get(tc.index) ?? { id: '', name: '', args: '' };
-        partial.set(tc.index, {
+        const key = resolveKey(acc.calls, tc, acc.lastKey);
+        const slot = acc.calls.get(key) ?? { id: '', name: '', args: '' };
+        acc.calls.set(key, {
             id: tc.id || slot.id,
             name: tc.function?.name || slot.name,
             args: slot.args + (tc.function?.arguments ?? ''),
         });
+        acc.lastKey = key;
     }
 }
 

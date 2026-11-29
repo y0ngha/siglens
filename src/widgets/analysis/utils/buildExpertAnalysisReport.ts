@@ -144,11 +144,15 @@ function reportPriceFormatter(
         );
 }
 
+/**
+ * 가격 목록을 표시 정밀도로 반올림한 뒤 이어 붙인다. 반올림하면 같은 값이 되는 가격은 하나로 접는다 —
+ * 모델이 진입 구간을 `[x, x]`처럼 한 점으로 내면 "x, x"가 아니라 "x"로 보인다.
+ */
 function formatPriceList(
     prices: number[],
     formatPrice: ReportPriceFormatter
 ): string {
-    return prices.map(formatPrice).join(', ');
+    return [...new Set(prices.map(formatPrice))].join(', ');
 }
 
 function formatLevelWithReason(

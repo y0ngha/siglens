@@ -32,7 +32,7 @@ vi.mock('@y0ngha/siglens-core', () => ({
         s.thinkingApi === 'budget',
     isReasoningToggleable: () => true,
     getModelAccess: (m: string) =>
-        m === 'claude-opus-5' || m === 'gpt-5.6-sol' ? 'byok' : 'free',
+        m === 'claude-opus-5-5' || m === 'gpt-6.2-astra' ? 'byok' : 'free',
     supportsHardOff: () => true,
     resolveReasoningConfig: (
         modes: { off: unknown; on: unknown; default: string },
@@ -65,8 +65,8 @@ vi.mock('@y0ngha/siglens-core', () => ({
                 default: 'off',
             },
         },
-        'gemini-3.6-flash': {
-            apiModelId: 'gemini-3.6-flash',
+        'gemini-3.5-flash-lite': {
+            apiModelId: 'gemini-3.5-flash-lite',
             provider: 'gemini',
             maxOutputTokens: 8192,
             temperature: 1.0,
@@ -81,7 +81,7 @@ vi.mock('@y0ngha/siglens-core', () => ({
         const map: Record<string, string> = {
             'claude-haiku-5-5': 'anthropic',
             'gpt-4.1-mini': 'openai',
-            'gemini-3.6-flash': 'google',
+            'gemini-3.5-flash-lite': 'google',
         };
         return map[model];
     },
@@ -196,7 +196,7 @@ describe('LLM provider failure modes', () => {
             await expect(
                 callAiProviderRouter({
                     ...BASE_OPTIONS,
-                    model: 'gemini-3.6-flash',
+                    model: 'gemini-3.5-flash-lite',
                 })
             ).rejects.toThrow('Provider returned null/undefined response');
         });
@@ -207,7 +207,7 @@ describe('LLM provider failure modes', () => {
             await expect(
                 callAiProviderRouter({
                     ...BASE_OPTIONS,
-                    model: 'gemini-3.6-flash',
+                    model: 'gemini-3.5-flash-lite',
                 })
             ).rejects.toThrow('Provider returned null/undefined response');
         });

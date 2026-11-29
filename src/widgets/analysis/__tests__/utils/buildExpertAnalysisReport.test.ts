@@ -9,6 +9,7 @@ import { getTranslations } from 'next-intl/server';
 import { beforeAll } from 'vitest';
 import koMessages from '@/../messages/ko.json';
 import type { EnumLabelTranslator } from '@/shared/lib/enumLabelTranslator';
+import { defined } from '@/shared/test-utils/defined';
 import { buildExpertAnalysisReport } from '@/widgets/analysis/utils/buildExpertAnalysisReport';
 import { readingContextFor } from './readingContext';
 
@@ -503,6 +504,43 @@ describe('buildExpertAnalysisReport', () => {
         expect(result).not.toContain('상방:');
     });
 
+    it('시나리오 목표가가 표시 정밀도로 같으면 한 번만, 다르면 둘 다 보인다', () => {
+        const analysis: AnalysisResponse = {
+            ...baseAnalysis,
+            priceTargets: {
+                bullish: {
+                    condition: '212.50 상향 안착 시',
+                    targets: [
+                        { price: 218.301, basis: '직전 고점' },
+                        { price: 218.304, basis: '확장 구간' },
+                    ],
+                },
+                bearish: {
+                    condition: '202.10 이탈 시',
+                    targets: [
+                        { price: 196.8, basis: '하단 지지' },
+                        { price: 190.2, basis: '하단 확장' },
+                    ],
+                },
+            },
+        };
+
+        const result = buildExpertAnalysisReport({
+            tReport,
+            symbol: 'aapl',
+            analysis,
+            keyLevels: baseKeyLevels,
+            t,
+            contextLines: [],
+            skillLabel,
+            readingContext,
+        });
+
+        expect(result).toContain('→ 218.30');
+        expect(result).not.toContain('218.30, 218.30');
+        expect(result).toContain('→ 196.80, 190.20');
+    });
+
     it('데이터가 희소해도 빈 섹션 없이 보수적인 기본 문구로 마무리한다', () => {
         const sparseAnalysis: AnalysisResponse = {
             ...baseAnalysis,
@@ -644,6 +682,51 @@ describe('buildExpertAnalysisReport', () => {
         expect(result).toContain('진입 참고 구간: 205.80');
         expect(result).not.toContain('0.00, 205.80');
     });
+    it.each([
+        ['같은 값', [205.8, 205.8]],
+        ['표시 정밀도로 반올림하면 같은 값', [205.801, 205.804]],
+    ])(
+        '진입 구간이 한 점이면(%s) "x, x"가 아니라 가격 하나로 보인다',
+        (_label, entryPrices) => {
+            const analysis: AnalysisResponse = {
+                ...baseAnalysis,
+                actionRecommendation: {
+                    ...defined(baseAnalysis.actionRecommendation),
+                    entryPrices,
+                },
+            };
+
+            const result = buildExpertAnalysisReport({
+                tReport,
+                symbol: 'nvda',
+                analysis,
+                keyLevels: baseKeyLevels,
+                t,
+                contextLines: [],
+                skillLabel,
+                readingContext,
+            });
+
+            expect(result).toContain('진입 참고 구간: 205.80');
+            expect(result).not.toContain('205.80, 205.80');
+        }
+    );
+
+    it('진입 구간의 두 가격이 반올림 후에도 다르면 둘 다 보인다', () => {
+        const result = buildExpertAnalysisReport({
+            tReport,
+            symbol: 'nvda',
+            analysis: baseAnalysis,
+            keyLevels: baseKeyLevels,
+            t,
+            contextLines: [],
+            skillLabel,
+            readingContext,
+        });
+
+        expect(result).toContain('진입 참고 구간: 205.80, 202.10');
+    });
+
     it('core가 레벨을 보정했으면 변동성 블록에 보정된 손익비를 싣는다', () => {
         // 원본 riskReward는 core가 거부한 손절·목표 기준이라, 같은 리포트의
         // 핵심 레벨 블록(보정값)과 모순된다.

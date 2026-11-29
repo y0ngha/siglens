@@ -1,13 +1,13 @@
-const { mockDeepseek, mockGemini } = vi.hoisted(() => ({
+const { mockDeepseek, mockOpenAi } = vi.hoisted(() => ({
     mockDeepseek: vi.fn(),
-    // Never a real Gemini call: vitest may load a real GEMINI_CHAT_API_KEY.
-    mockGemini: vi.fn(),
+    // Never a real OpenAI call: vitest may load a real OPENAI_CHAT_API_KEY.
+    mockOpenAi: vi.fn(),
 }));
 vi.mock('@/entities/llm-provider/api/agent/deepseek', () => ({
     callDeepseekAgent: mockDeepseek,
 }));
-vi.mock('@/entities/llm-provider/api/agent/gemini', () => ({
-    callGeminiAgent: mockGemini,
+vi.mock('@/entities/llm-provider/api/agent/openai', () => ({
+    callOpenAiAgent: mockOpenAi,
 }));
 
 import {
@@ -51,7 +51,7 @@ describe('createAgentProvider (pilot: DeepSeek flash fixed)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.stubEnv('DEEPSEEK_CHAT_API_KEY', 'ds');
-        vi.stubEnv('GEMINI_CHAT_API_KEY', '');
+        vi.stubEnv('OPENAI_CHAT_API_KEY', '');
     });
     afterEach(() => {
         vi.unstubAllEnvs();
@@ -62,7 +62,7 @@ describe('createAgentProvider (pilot: DeepSeek flash fixed)', () => {
         expect(AGENT_MODEL).toBe('deepseek-v4.1-flash');
         expect(AGENT_MODEL).toBe(DEEPSEEK_V4_1_FLASH_MODEL);
         const provider = createAgentProvider();
-        await provider({ ...base, model: 'claude-opus-5' }); // 클라이언트/코어가 무엇을 넘기든 무시
+        await provider({ ...base, model: 'claude-opus-5-5' }); // 클라이언트/코어가 무엇을 넘기든 무시
         expect(mockDeepseek).toHaveBeenCalledWith(
             expect.objectContaining({
                 apiKey: 'ds',
@@ -80,25 +80,25 @@ describe('createAgentProvider (pilot: DeepSeek flash fixed)', () => {
         ).rejects.toThrow(/No API key/);
     });
 
-    it('Gemini 서버 키가 없으면 프로바이더 오류를 그대로 전파한다', async () => {
+    it('OpenAI 서버 키가 없으면 프로바이더 오류를 그대로 전파한다', async () => {
         mockDeepseek.mockRejectedValue(
             Object.assign(new Error('busy'), { status: 503 })
         );
         await expect(
             createAgentProvider()({ ...base, model: 'deepseek-v4.1-flash' })
         ).rejects.toThrow('busy');
-        expect(mockGemini).not.toHaveBeenCalled();
+        expect(mockOpenAi).not.toHaveBeenCalled();
     });
 });
 
-describe('createAgentProvider fallback → Gemini 3.6 Flash', () => {
+describe('createAgentProvider fallback → GPT-6 Luna', () => {
     let warn: ReturnType<typeof vi.spyOn>;
     beforeEach(() => {
         vi.clearAllMocks();
         vi.stubEnv('DEEPSEEK_CHAT_API_KEY', 'ds');
-        vi.stubEnv('GEMINI_CHAT_API_KEY', 'gm');
+        vi.stubEnv('OPENAI_CHAT_API_KEY', 'oa');
         warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mockGemini.mockResolvedValue(OK);
+        mockOpenAi.mockResolvedValue(OK);
     });
     afterEach(() => {
         vi.unstubAllEnvs();
@@ -127,12 +127,10 @@ describe('createAgentProvider fallback → Gemini 3.6 Flash', () => {
         };
     }
 
-    it('AGENT_FALLBACK_MODEL은 core 스펙의 gemini-3.6-flash', () => {
-        expect(AGENT_FALLBACK_MODEL).toBe('gemini-3.6-flash');
-        expect(MODEL_SPECS[AGENT_FALLBACK_MODEL].apiModelId).toBe(
-            'gemini-3.6-flash'
-        );
-        expect(getProviderForModel(AGENT_FALLBACK_MODEL)).toBe('google');
+    it('AGENT_FALLBACK_MODEL은 core 스펙의 gpt-6-luna', () => {
+        expect(AGENT_FALLBACK_MODEL).toBe('gpt-6-luna');
+        expect(MODEL_SPECS[AGENT_FALLBACK_MODEL].apiModelId).toBe('gpt-6-luna');
+        expect(getProviderForModel(AGENT_FALLBACK_MODEL)).toBe('openai');
     });
 
     it.each([
@@ -146,18 +144,18 @@ describe('createAgentProvider fallback → Gemini 3.6 Flash', () => {
             }),
         ],
     ])(
-        '%s → 같은 system/messages/tools로 Gemini 서버 키 호출',
+        '%s → 같은 system/messages/tools로 OpenAI 서버 키 호출',
         async (_label, error) => {
             mockDeepseek.mockRejectedValue(error);
             const o = input();
             const r = await createAgentProvider()(o);
             expect(r).toBe(OK);
-            expect(mockGemini).toHaveBeenCalledTimes(1);
-            const g = mockGemini.mock.lastCall![0];
+            expect(mockOpenAi).toHaveBeenCalledTimes(1);
+            const g = mockOpenAi.mock.lastCall![0];
             expect(g).toMatchObject({
-                model: 'gemini-3.6-flash',
-                apiKey: 'gm',
-                apiModelId: MODEL_SPECS['gemini-3.6-flash'].apiModelId,
+                model: 'gpt-6-luna',
+                apiKey: 'oa',
+                apiModelId: MODEL_SPECS['gpt-6-luna'].apiModelId,
                 maxOutputTokens: 100,
             });
             expect(g.system).toBe(o.system);
@@ -168,7 +166,7 @@ describe('createAgentProvider fallback → Gemini 3.6 Flash', () => {
             expect(warn).toHaveBeenCalledTimes(1);
             expect(JSON.parse(warn.mock.lastCall![0] as string)).toEqual({
                 tag: '[agent-router] deepseek failed, falling back',
-                fallbackModel: 'gemini-3.6-flash',
+                fallbackModel: 'gpt-6-luna',
                 message: (error as Error).message,
             });
         }
@@ -179,7 +177,7 @@ describe('createAgentProvider fallback → Gemini 3.6 Flash', () => {
             Object.assign(new Error('bad'), { status: 400 })
         );
         await expect(createAgentProvider()(input())).rejects.toThrow('bad');
-        expect(mockGemini).not.toHaveBeenCalled();
+        expect(mockOpenAi).not.toHaveBeenCalled();
     });
 
     it('호출자가 abort했으면 폴백하지 않는다', async () => {
@@ -191,7 +189,7 @@ describe('createAgentProvider fallback → Gemini 3.6 Flash', () => {
         await expect(
             createAgentProvider()(input({ signal: ac.signal }))
         ).rejects.toThrow('aborted');
-        expect(mockGemini).not.toHaveBeenCalled();
+        expect(mockOpenAi).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -214,15 +212,15 @@ describe('createAgentProvider fallback → Gemini 3.6 Flash', () => {
             );
             const o = input();
             await expect(createAgentProvider()(o)).rejects.toThrow('busy');
-            expect(mockGemini).not.toHaveBeenCalled();
+            expect(mockOpenAi).not.toHaveBeenCalled();
             expect(o.onEvent).toHaveBeenCalledWith(event);
         }
     );
 
-    it('성공 시 Gemini를 부르지 않는다', async () => {
+    it('성공 시 OpenAI를 부르지 않는다', async () => {
         mockDeepseek.mockResolvedValue(OK);
         await expect(createAgentProvider()(input())).resolves.toBe(OK);
-        expect(mockGemini).not.toHaveBeenCalled();
+        expect(mockOpenAi).not.toHaveBeenCalled();
     });
 
     it('폴백이 일어나면 전달된 state.fallbackUsed를 true로 설정한다', async () => {
@@ -241,17 +239,17 @@ describe('createAgentProvider fallback → Gemini 3.6 Flash', () => {
         expect(state.fallbackUsed).toBe(false);
     });
 
-    it('같은 턴의 다음 스텝에서 state.fallbackUsed가 true면 DeepSeek을 부르지 않고 바로 Gemini로 간다', async () => {
+    it('같은 턴의 다음 스텝에서 state.fallbackUsed가 true면 DeepSeek을 부르지 않고 바로 OpenAI로 간다', async () => {
         const state = { fallbackUsed: true };
         const o = input();
         const r = await createAgentProvider(state)(o);
         expect(r).toBe(OK);
         expect(mockDeepseek).not.toHaveBeenCalled();
-        expect(mockGemini).toHaveBeenCalledTimes(1);
-        expect(mockGemini.mock.lastCall![0]).toMatchObject({
-            model: 'gemini-3.6-flash',
-            apiKey: 'gm',
-            apiModelId: MODEL_SPECS['gemini-3.6-flash'].apiModelId,
+        expect(mockOpenAi).toHaveBeenCalledTimes(1);
+        expect(mockOpenAi.mock.lastCall![0]).toMatchObject({
+            model: 'gpt-6-luna',
+            apiKey: 'oa',
+            apiModelId: MODEL_SPECS['gpt-6-luna'].apiModelId,
         });
     });
 
@@ -262,16 +260,16 @@ describe('createAgentProvider fallback → Gemini 3.6 Flash', () => {
         const r = await createAgentProvider(undefined)(input());
         expect(r).toBe(OK);
         expect(mockDeepseek).toHaveBeenCalledTimes(1);
-        expect(mockGemini).toHaveBeenCalledTimes(1);
+        expect(mockOpenAi).toHaveBeenCalledTimes(1);
     });
 
-    it('state.fallbackUsed가 true인데 Gemini 서버 키가 없으면 명확한 에러를 던진다', async () => {
-        vi.stubEnv('GEMINI_CHAT_API_KEY', '');
+    it('state.fallbackUsed가 true인데 OpenAI 서버 키가 없으면 명확한 에러를 던진다', async () => {
+        vi.stubEnv('OPENAI_CHAT_API_KEY', '');
         const state = { fallbackUsed: true };
         await expect(createAgentProvider(state)(input())).rejects.toThrow(
             /No API key/
         );
         expect(mockDeepseek).not.toHaveBeenCalled();
-        expect(mockGemini).not.toHaveBeenCalled();
+        expect(mockOpenAi).not.toHaveBeenCalled();
     });
 });

@@ -53,7 +53,7 @@ beforeEach(() => {
         ok: true,
         data: { found: true },
         truncated: false,
-        meta: { source: 'cache', model: 'claude-opus-5' },
+        meta: { source: 'cache', model: 'claude-opus-5-5' },
     });
 });
 
@@ -68,7 +68,7 @@ describe('executePublicTool — run_fresh_analysis', () => {
                 ok: true,
                 data: {},
                 truncated: false,
-                meta: { source: 'cache', model: 'claude-opus-5' },
+                meta: { source: 'cache', model: 'claude-opus-5-5' },
             };
         });
         await run();
@@ -90,9 +90,9 @@ describe('executePublicTool — run_fresh_analysis', () => {
     });
 
     it('인자·principal·요청 locale을 그대로 넘긴다(userId는 principal에서만)', async () => {
-        await run({ symbol: 'AAPL', kind: 'news', model: 'claude-opus-5' });
+        await run({ symbol: 'AAPL', kind: 'news', model: 'claude-opus-5-5' });
         expect(mockByok).toHaveBeenCalledWith({
-            args: { symbol: 'AAPL', kind: 'news', model: 'claude-opus-5' },
+            args: { symbol: 'AAPL', kind: 'news', model: 'claude-opus-5-5' },
             principal,
             locale: 'ja',
             signal: expect.any(AbortSignal),

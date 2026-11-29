@@ -61,7 +61,7 @@ vi.mock('@y0ngha/siglens-core', () => ({
         s.thinkingApi === 'budget',
     isReasoningToggleable: () => true,
     getModelAccess: (m: string) =>
-        m === 'claude-opus-5' || m === 'gpt-5.6-sol' ? 'byok' : 'free',
+        m === 'claude-opus-5-5' || m === 'gpt-6.2-astra' ? 'byok' : 'free',
     supportsHardOff: () => true,
     resolveReasoningConfig: (
         modes: { off: unknown; on: unknown; default: string },
@@ -160,7 +160,7 @@ describe('Journey: Returning User', () => {
                     onModelChange={vi.fn()}
                     allowedModels={[
                         'gemini-3.5-flash-lite' as ModelId,
-                        'gemini-3.6-flash' as ModelId,
+                        'deepseek-v4.1-flash' as ModelId,
                     ]}
                 />
             );
