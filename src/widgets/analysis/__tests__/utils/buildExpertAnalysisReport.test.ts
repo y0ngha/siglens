@@ -371,7 +371,7 @@ describe('buildExpertAnalysisReport', () => {
             distanceAtr: 0.49,
         });
         expect(report).toContain(
-            '현재가가 진입 구간 바로 위에 있습니다. 구간 상단과의 거리가 0.5 ATR 미만입니다.'
+            '현재가가 진입 구간 바로 위에 있습니다. 구간 상단과의 거리가 평균 변동폭(ATR)의 0.5배 미만입니다.'
         );
         expect(report).not.toContain('구간보다 위에 있습니다');
     });
@@ -383,15 +383,15 @@ describe('buildExpertAnalysisReport', () => {
     });
 
     it.each([
-        ['no_zone', '진입 구간이 없어 근거 있는 자리가 없습니다.'],
-        ['no_stop', '손절 기준을 정할 수 없어 근거 있는 자리가 없습니다.'],
+        ['no_zone', '진입 구간이 없어 진입 계획을 세울 수 없습니다.'],
+        ['no_stop', '손절 기준을 정할 수 없어 진입 계획을 세울 수 없습니다.'],
         [
             'stopped',
-            '현재가가 손절 기준 아래에 있어 근거 있는 자리가 없습니다.',
+            '현재가가 손절 기준 아래에 있어 진입 계획을 세울 수 없습니다.',
         ],
         [
             'no_room_above',
-            '진입 구간 위로 여유 있는 목표가가 없어 근거 있는 자리가 없습니다.',
+            '진입 구간 위로 여유 있는 목표가가 없어 진입 계획을 세울 수 없습니다.',
         ],
     ] as const)(
         'no_setup reason %s writes its own sentence',
@@ -538,7 +538,7 @@ describe('buildExpertAnalysisReport', () => {
 
         expect(result).toContain('[TSLA] 기술적 분석 리포트');
         expect(result).toContain(
-            '방향성 재확인 전까지 확인 중심 접근이 적절합니다.'
+            '방향이 다시 확인될 때까지는 지켜보는 편이 낫습니다.'
         );
         expect(result).toContain(
             '변동성 확대 가능성을 우선 염두에 둘 필요가 있습니다.'

@@ -12,7 +12,10 @@ export interface MeasuredRecordTableRow {
     readonly note?: string;
 }
 
-/** 표가 무엇을 비교했는지. 비교 대상 문구(같은 거리의 다른 날 / 같은 종목의 다른 날)가 갈린다. */
+/**
+ * 표가 무엇을 비교했는지. 비교 대상 문구가 갈린다: 패턴은 다른 날에 같은 폭으로 잡은 목표, 가격대는 다른 날에
+ * 현재가에서 같은 만큼 떨어뜨려 그은 선(지켜진 비율), 캔들은 같은 종목의 다른 날.
+ */
 export type MeasuredRecordKind = 'pattern' | 'candle' | 'level';
 
 interface MeasuredRecordTableProps {
@@ -30,7 +33,7 @@ const CELL = 'px-3 py-2 align-top';
 /**
  * 측정 기록 표 한 장. 행마다 "{p}% ({n}건), 비교 대상 {q}%"와 판정 문장 하나를 적는다. 숫자는
  * `MeasuredBaseRate`의 필드 그대로다. 판정은 세 값 모두 규칙대로 문장이 정해진다:
- * `beats_placebo`는 "더 자주", `no_edge`는 "측정된 우위 없음", `insufficient_sample`은 비율을
+ * `beats_placebo`는 "더 자주", `no_edge`는 "더 자주 맞지는 않았어요" 계열(`candleVerdictNoEdge` 등), `insufficient_sample`은 비율을
  * 싣지 않고 표본 부족만 밝힌다(표본이 모자란 비율은 보여 주지 않는다). 자기 측정이 없는 행
  * (`rate === null`)도 같은 표본 부족 문장이다. 좁은 화면에서는 표만 가로로 스크롤한다.
  */
@@ -42,20 +45,27 @@ export function MeasuredRecordTable({
 }: MeasuredRecordTableProps) {
     const t = useTranslations('widgets.backtesting.record');
     const tRate = useTranslations('widgets.analysis.baseRate');
-    // 캔들의 위약은 같은 거리가 아니라 같은 종목의 다른 날이라 행·판정 문구가 따로다.
+    // 세 종류는 비교 대상과 잰 것(닿음·지켜짐·방향)이 달라 행·판정 문구가 따로다.
     const formatRow = (rate: MeasuredBaseRate): string => {
         const values = {
             event: formatShareAsPercent(rate.eventShare),
             n: rate.n,
             placebo: formatShareAsPercent(rate.placeboShare),
         };
-        return kind === 'candle' ? t('candleRow', values) : t('row', values);
+        if (kind === 'candle') return t('candleRow', values);
+        if (kind === 'level') return t('levelRow', values);
+        return t('row', values);
     };
     const verdictText = (verdict: 'beats_placebo' | 'no_edge'): string => {
         if (kind === 'candle') {
             return verdict === 'beats_placebo'
                 ? t('candleVerdictBeats')
                 : t('candleVerdictNoEdge');
+        }
+        if (kind === 'level') {
+            return verdict === 'beats_placebo'
+                ? t('levelVerdictBeats')
+                : t('levelVerdictNoEdge');
         }
         return verdict === 'beats_placebo'
             ? tRate('verdictBeats')

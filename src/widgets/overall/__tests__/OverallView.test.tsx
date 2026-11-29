@@ -176,7 +176,7 @@ describe('OverallView — bullet sections', () => {
                 hasOptions={true}
             />
         );
-        expect(screen.getByText(/OI 데이터 지연/)).toBeInTheDocument();
+        expect(screen.getByText(/미결제약정 데이터 지연/)).toBeInTheDocument();
 
         rerender(
             <OverallView
@@ -185,6 +185,8 @@ describe('OverallView — bullet sections', () => {
                 hasOptions={true}
             />
         );
-        expect(screen.queryByText(/OI 데이터 지연/)).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(/미결제약정 데이터 지연/)
+        ).not.toBeInTheDocument();
     });
 });

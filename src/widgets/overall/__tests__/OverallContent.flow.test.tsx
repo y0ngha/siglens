@@ -215,7 +215,7 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
             await screen.findByRole('button', { name: /AI 종합 분석 받기/ })
         );
 
-        expect(await screen.findByText(/차트 축 실패/)).toBeInTheDocument();
+        expect(await screen.findByText(/차트 분석 실패/)).toBeInTheDocument();
         const retry = screen.getByRole('button', { name: '다시 시도' });
         await user.click(retry);
 

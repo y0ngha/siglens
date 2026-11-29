@@ -1392,7 +1392,7 @@ describe.skipIf(!URL)(
             expect(first.changeLines).toBeGreaterThanOrEqual(1);
             expect(sentTo(sent, email)).toHaveLength(1);
             expect(sentTo(sent, email)[0]?.text).toContain(
-                '추세 판정이 보합에서 강세로 바뀌었어요.'
+                '추세가 보합에서 강세로 바뀌었어요.'
             );
             expect(await deliveryRows(id)).toEqual([
                 {

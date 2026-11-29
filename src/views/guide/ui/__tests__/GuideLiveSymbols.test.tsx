@@ -89,7 +89,7 @@ describe('GuideLiveSymbols', () => {
         expect(screen.getByText(/탐지$/)).toBeInTheDocument();
         // 기준 시각 두 줄(스캐너·스냅샷)
         expect(screen.getByText(/신호 스캐너 \(/)).toBeInTheDocument();
-        expect(screen.getByText(/장 마감 스냅샷 \(/)).toBeInTheDocument();
+        expect(screen.getByText(/장 마감 기준/)).toBeInTheDocument();
     });
 
     it('ko는 코드를 병기하지 않고 한국어 이름만 적는다', async () => {

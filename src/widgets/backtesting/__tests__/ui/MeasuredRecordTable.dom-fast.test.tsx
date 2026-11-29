@@ -21,7 +21,7 @@ const rate = (verdict: BaseRateVerdict): MeasuredBaseRate => ({
     },
 });
 
-const INSUFFICIENT = '표본이 적어 비율을 싣지 않아요.';
+const INSUFFICIENT = '사례가 적어 비율을 싣지 않아요.';
 
 const renderRow = (
     kind: MeasuredRecordKind,
@@ -42,11 +42,11 @@ describe('MeasuredRecordTable', () => {
     it('writes the beats sentence for beats_placebo', () => {
         const row = renderRow('pattern', rate('beats_placebo'));
         expect(row.getByRole('cell', { name: /1,234건/ })).toHaveTextContent(
-            '25.0% (1,234건), 같은 거리의 다른 날 20.0%'
+            '25.0% (1,234건), 다른 날에 같은 폭으로 잡은 목표 20.0%'
         );
         expect(
             row.getByText(
-                '같은 거리의 다른 날 가격보다 더 자주 닿았지만, 앞으로를 보장하지는 않아요.'
+                '다른 날에 같은 폭으로 잡은 목표보다 더 자주 닿았지만, 앞으로를 보장하지는 않아요.'
             )
         ).toBeInTheDocument();
     });
@@ -55,9 +55,10 @@ describe('MeasuredRecordTable', () => {
         const row = renderRow('level', rate('no_edge'));
         expect(
             row.getByText(
-                '같은 거리의 다른 날 가격과 비교해 측정된 우위는 없어요.'
+                '다른 날에 같은 만큼 떨어뜨려 그은 선보다 더 잘 지켜지지는 않았어요.'
             )
         ).toBeInTheDocument();
+        expect(row.queryByText(/목표/)).toBeNull();
     });
 
     it('prints no rate for insufficient_sample, only the shortage sentence', () => {
@@ -73,7 +74,7 @@ describe('MeasuredRecordTable', () => {
         expect(row.queryByText(/%/)).toBeNull();
     });
 
-    it('compares candles with other days of the same stock, not the same distance', () => {
+    it('compares candles with other days of the same stock, not a target of the same size', () => {
         const beats = renderRow('candle', rate('beats_placebo'));
         expect(beats.getByRole('cell', { name: /1,234건/ })).toHaveTextContent(
             '25.0% (1,234건), 같은 종목의 다른 날 20.0%'
@@ -83,13 +84,13 @@ describe('MeasuredRecordTable', () => {
                 '같은 종목의 다른 날보다 더 자주 맞았지만, 앞으로를 보장하지는 않아요.'
             )
         ).toBeInTheDocument();
-        expect(beats.queryByText(/같은 거리/)).toBeNull();
+        expect(beats.queryByText(/같은 폭/)).toBeNull();
     });
 
     it('writes the candle no-edge sentence', () => {
         const row = renderRow('candle', rate('no_edge'));
         expect(
-            row.getByText('같은 종목의 다른 날과 비교해 측정된 우위는 없어요.')
+            row.getByText('같은 종목의 다른 날보다 더 자주 맞지는 않았어요.')
         ).toBeInTheDocument();
     });
 });

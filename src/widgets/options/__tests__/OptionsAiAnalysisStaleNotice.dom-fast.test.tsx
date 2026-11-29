@@ -15,7 +15,7 @@ describe('OptionsAiAnalysisStaleNotice', () => {
         expect(
             screen.getByText('지금은 AI 옵션 분석을 생성하기 어려워요.')
         ).toBeInTheDocument();
-        expect(screen.getByText(/Max Pain, P\/C Ratio/)).toBeInTheDocument();
+        expect(screen.getByText(/맥스페인, 풋\/콜 비율/)).toBeInTheDocument();
         expect(
             screen.getByText(/한국 시간 저녁 8시\(20:00\) 이후/)
         ).toBeInTheDocument();

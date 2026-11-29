@@ -60,9 +60,9 @@ const levelOf = (
     specs.find(spec => spec.title === title);
 
 describe('useChartOverlaySpecs reference-only targets', () => {
-    it('draws only the target of a reference-only card faded and as a reference distance', () => {
+    it('draws only the target of a reference-only card faded and as a reference target', () => {
         const specs = specsFor(new Set(['a']));
-        expect(levelOf(specs, '이중천장 참고 거리')?.opacity).toBe(0.5);
+        expect(levelOf(specs, '이중천장 참고 목표')?.opacity).toBe(0.5);
         expect(levelOf(specs, '이중천장 목표')).toBeUndefined();
         // The other card still draws a normal target, and invalidation lines are untouched.
         expect(levelOf(specs, '이중바닥 목표')?.opacity).toBe(1);
@@ -73,7 +73,7 @@ describe('useChartOverlaySpecs reference-only targets', () => {
         const specs = specsFor(new Set());
         expect(levelOf(specs, '이중천장 목표')?.opacity).toBe(1);
         expect(levelOf(specs, '이중바닥 목표')?.opacity).toBe(1);
-        expect(specs.some(spec => spec.title.includes('참고 거리'))).toBe(
+        expect(specs.some(spec => spec.title.includes('참고 목표'))).toBe(
             false
         );
     });

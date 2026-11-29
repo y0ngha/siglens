@@ -187,11 +187,11 @@ test.describe('@webkit symbol tabs', () => {
         await page.goto('/AAPL/options');
 
         // 옵션 페이지가 렌더됐음을 보장하는 always-present 마커:
-        //   - stale 배너 (role="status", "옵션 OI 데이터가 비어 있어요"), 또는
+        //   - stale 배너 (role="status", "옵션 미결제약정 데이터가 비어 있어요"), 또는
         //   - 데이터 있는 정상 페이지의 "Max Pain" metric 카드, 또는
         //   - 옵션 시장이 없는 종목의 빈 상태 h1.
         const staleBanner = page.getByRole('status').filter({
-            hasText: '옵션 OI 데이터가 비어 있어요',
+            hasText: '옵션 미결제약정 데이터가 비어 있어요',
         });
         const maxPainCard = page.getByText('Max Pain', { exact: true });
         const emptyState = page.getByRole('heading', {

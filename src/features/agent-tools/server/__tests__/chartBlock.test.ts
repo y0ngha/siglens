@@ -143,8 +143,8 @@ describe('chartBlockFrom', () => {
     });
 });
 
-describe('chartBlockFrom — 참고 거리 판정', () => {
-    // 분석 카드(`isTargetReferenceOnly`)와 같은 판정: 위약 대비 우위(`beats_placebo`)가 아니면 참고 거리다.
+describe('chartBlockFrom — 참고 목표 판정', () => {
+    // 분석 카드(`isTargetReferenceOnly`)와 같은 판정: 위약 대비 우위(`beats_placebo`)가 아니면 참고 목표다.
     const patterns = [
         { id: 'beats', skillName: 'a', baseRate: { verdict: 'beats_placebo' } },
         { id: 'noEdge', skillName: 'b', baseRate: { verdict: 'no_edge' } },
@@ -290,7 +290,7 @@ describe('loadAnalysisChartBlock', () => {
         ).resolves.toMatchObject({ overlays: [{ id: 't1' }] });
     });
 
-    it('분석의 주기로 참고 거리 패턴을 판정해 싣는다', async () => {
+    it('분석의 주기로 참고 목표 패턴을 판정해 싣는다', async () => {
         deps.getBars.mockResolvedValue({ bars: bars(200) });
         await expect(
             loadAnalysisChartBlock(

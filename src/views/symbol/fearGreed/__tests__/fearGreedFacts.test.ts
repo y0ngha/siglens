@@ -274,7 +274,7 @@ describe('buildFearGreedGroupComparisonLine', () => {
             tFacts
         );
         expect(line).toBe(
-            '수급 그룹 점수(70점)가 추세 그룹(40점)보다 30점 높아 수급 우위 흐름입니다.'
+            '수급 그룹 점수(70점)가 추세 그룹(40점)보다 30점 높습니다.'
         );
     });
 
@@ -284,7 +284,7 @@ describe('buildFearGreedGroupComparisonLine', () => {
             tFacts
         );
         expect(line).toBe(
-            '추세 그룹 점수(80점)가 수급 그룹(35점)보다 45점 높아 추세 우위 흐름입니다.'
+            '추세 그룹 점수(80점)가 수급 그룹(35점)보다 45점 높습니다.'
         );
     });
 
@@ -324,7 +324,7 @@ describe('buildFearGreedFactorRankingLine', () => {
         const snapshot = buildFlowTrendSnapshot(52, 92);
         const line = buildFearGreedFactorRankingLine(snapshot, tFacts, tFactor);
         expect(line).toBe(
-            `2개 지표 중 평소 범위에서 가장 멀리 벗어난 것은 ${(koMessages.shared.lib.fearGreedFactor as unknown as { symbolLabel: Record<string, string> }).symbolLabel.ma200_distance}입니다. 92번째 퍼센타일로 평소보다 높게 나타납니다.`
+            `2개 지표 중 평소와 가장 다른 것은 ${(koMessages.shared.lib.fearGreedFactor as unknown as { symbolLabel: Record<string, string> }).symbolLabel.ma200_distance}입니다. 과거 값의 92% 지점으로 평소보다 높게 나와 있습니다.`
         );
     });
 
@@ -332,7 +332,7 @@ describe('buildFearGreedFactorRankingLine', () => {
         const snapshot = buildFlowTrendSnapshot(8, 48);
         const line = buildFearGreedFactorRankingLine(snapshot, tFacts, tFactor);
         expect(line).toBe(
-            `2개 지표 중 평소 범위에서 가장 멀리 벗어난 것은 ${(koMessages.shared.lib.fearGreedFactor as unknown as { symbolLabel: Record<string, string> }).symbolLabel.volume_z}입니다. 8번째 퍼센타일로 평소보다 낮게 나타납니다.`
+            `2개 지표 중 평소와 가장 다른 것은 ${(koMessages.shared.lib.fearGreedFactor as unknown as { symbolLabel: Record<string, string> }).symbolLabel.volume_z}입니다. 과거 값의 8% 지점으로 평소보다 낮게 나와 있습니다.`
         );
     });
 
@@ -365,8 +365,12 @@ describe('FIX 6 — 두 심볼의 서로 다른 입력이 실질적으로 다른
             tFacts
         );
         expect(flowComparison).not.toBe(trendComparison);
-        expect(flowComparison).toContain('수급 우위');
-        expect(trendComparison).toContain('추세 우위');
+        expect(flowComparison).toBe(
+            '수급 그룹 점수(85점)가 추세 그룹(45점)보다 40점 높습니다.'
+        );
+        expect(trendComparison).toBe(
+            '추세 그룹 점수(85점)가 수급 그룹(45점)보다 40점 높습니다.'
+        );
 
         const flowRanking = buildFearGreedFactorRankingLine(
             flowLeadSnapshot,
@@ -509,9 +513,9 @@ describe('시계열 문장 (P1/P2/P5)', () => {
             // `\d+`로 두면 `<=`를 `<`로 바꾸거나 분모를 n-1로 해도 통과한다.
             // 픽스처가 완전히 결정적이므로 정확한 값을 박는다.
             // scores = 40 + (i % 20), i=0..99, 단 [3]=12 [70]=88 [99]=43.
-            expect(line).toContain('중앙값은 49점');
+            expect(line).toContain('가운데 값은 49점');
             expect(line).toContain(
-                '현재 43점은 이 분포에서 21% 지점에 해당합니다'
+                '현재 43점은 이 기간 점수 중 21% 지점입니다'
             );
         });
 
@@ -523,7 +527,7 @@ describe('시계열 문장 (P1/P2/P5)', () => {
                 ),
                 tFacts
             )!;
-            expect(line).toContain('중앙값은 31점');
+            expect(line).toContain('가운데 값은 31점');
         });
 
         it('표본이 60개 미만이면 분포를 말하지 않는다', () => {
@@ -612,7 +616,9 @@ describe('buildFearGreedTransitionLine', () => {
             tFacts
         );
 
-        expect(line).toBe('최근 구간 전환은 2026년 1월 2일 공포 → 중립입니다.');
+        expect(line).toBe(
+            '최근 점수 구간이 바뀐 기록은 2026년 1월 2일 공포 → 중립입니다.'
+        );
     });
 
     it('전환이 없으면 null이다', () => {

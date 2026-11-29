@@ -34,7 +34,7 @@ const ctx: LevelTitleContext = {
     outcomeTexts: {
         invalidation: owner => (owner ? `${owner} 무효화` : '무효화'),
         target: owner => (owner ? `${owner} 목표` : '목표'),
-        referenceTarget: owner => (owner ? `${owner} 참고 거리` : '참고 거리'),
+        referenceTarget: owner => (owner ? `${owner} 참고 목표` : '참고 목표'),
         wave5Cap: owner => (owner ? `${owner} 5파 상한` : '5파 상한'),
         elliottStructure: {
             impulse: '임펄스',
@@ -97,9 +97,9 @@ describe('levelTitleFor — reached targets', () => {
 });
 
 describe('levelTitleFor — reference-only pattern targets', () => {
-    it('calls a reference-only target a reference distance instead of a target', () => {
+    it('calls a reference-only target a reference target instead of a target', () => {
         expect(levelTitleFor('target', pattern, ctx, false, true)).toBe(
-            '이중천장 참고 거리'
+            '이중천장 참고 목표'
         );
         expect(levelTitleFor('target', pattern, ctx)).toBe('이중천장 목표');
     });
@@ -112,7 +112,7 @@ describe('levelTitleFor — reference-only pattern targets', () => {
 
     it('keeps the reached wording when a target is both reached and reference-only', () => {
         expect(levelTitleFor('target', pattern, ctx, true, true)).toBe(
-            '이중천장 참고 거리 도달'
+            '이중천장 참고 목표 도달'
         );
     });
 });

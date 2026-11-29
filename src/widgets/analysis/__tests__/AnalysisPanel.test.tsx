@@ -148,7 +148,7 @@ const makeActionRecommendation = (
     positionAnalysis: '현재 위치 분석',
     entry: '진입 전략',
     exit: '청산 전략',
-    riskReward: '리스크/리워드',
+    riskReward: '손익비',
     entryRecommendation: 'wait',
     planState: {
         position: 'above_zone',
@@ -311,7 +311,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.queryByText(/분석 기법 감지/)).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(/신호가 나온 분석 기법/)
+        ).not.toBeInTheDocument();
         expect(screen.getByText(/보조지표 39종 적용/)).toBeInTheDocument();
     });
 
@@ -327,7 +329,7 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText(/분석 기법 감지/)).toBeInTheDocument();
+        expect(screen.getByText(/신호가 나온 분석 기법/)).toBeInTheDocument();
         expect(screen.getByText(/보조지표 39종 적용/)).toBeInTheDocument();
     });
 
@@ -644,8 +646,8 @@ describe('AnalysisPanel', () => {
         );
 
         expect(screen.getByText('상승 삼각형')).toBeInTheDocument();
-        expect(screen.queryByText('높은 신뢰도')).not.toBeInTheDocument();
-        expect(screen.queryByText('중간 신뢰도')).not.toBeInTheDocument();
+        expect(screen.queryByText('비중 높은 기법')).not.toBeInTheDocument();
+        expect(screen.queryByText('비중 보통 기법')).not.toBeInTheDocument();
         unmount();
 
         render(
@@ -660,7 +662,7 @@ describe('AnalysisPanel', () => {
             />
         );
         expect(screen.getByText('상승 삼각형')).toBeInTheDocument();
-        expect(screen.queryByText('중간 신뢰도')).not.toBeInTheDocument();
+        expect(screen.queryByText('비중 보통 기법')).not.toBeInTheDocument();
     });
 
     describe('pattern card base rate line', () => {
@@ -701,7 +703,7 @@ describe('AnalysisPanel', () => {
             openPattern(makePattern({ baseRate: ROW }));
             expect(
                 screen.getByText(
-                    '이 모양 뒤 목표 가격이 무효화 가격보다 먼저 닿은 비율 20.3% (같은 거리의 다른 날 가격은 21.4%, 612건)'
+                    '이 모양 뒤 목표 가격이 무효화 가격보다 먼저 닿은 비율 20.3% (다른 날에 같은 폭으로 잡은 목표는 21.4%, 612건)'
                 )
             ).toBeInTheDocument();
             expect(screen.queryByText(/표본이 적어/)).not.toBeInTheDocument();
@@ -710,7 +712,7 @@ describe('AnalysisPanel', () => {
         it('says so when the row is the pooled one for a small family', () => {
             openPattern(makePattern({ baseRate: { ...ROW, key: 'pooled' } }));
             expect(
-                screen.getByText('표본이 적어 전체 패턴 기준이에요.')
+                screen.getByText('사례가 적어 패턴 전체 기준이에요.')
             ).toBeInTheDocument();
         });
 
@@ -735,7 +737,7 @@ describe('AnalysisPanel', () => {
         });
 
         it('keeps the pooled note off a pattern-own row even when its verdict is insufficient_sample', () => {
-            // 숫자가 그 패턴 자기 측정이면 "전체 패턴 기준"은 거짓이다(에이전트 `pooled`와 같은 규칙).
+            // 숫자가 그 패턴 자기 측정이면 "패턴 전체 기준"은 거짓이다(에이전트 `pooled`와 같은 규칙).
             openPattern(
                 makePattern({
                     baseRate: { ...ROW, verdict: 'insufficient_sample' },
@@ -744,7 +746,7 @@ describe('AnalysisPanel', () => {
             expect(screen.queryByText(/표본이 적어/)).not.toBeInTheDocument();
             expect(
                 screen.getByText(
-                    '같은 거리의 다른 날 가격과 비교해 측정된 우위는 없어요.'
+                    '다른 날에 같은 폭으로 잡은 목표보다 더 잘 닿지는 않았어요.'
                 )
             ).toBeInTheDocument();
         });
@@ -753,7 +755,7 @@ describe('AnalysisPanel', () => {
             openPattern(makePattern({ baseRate: ROW }));
             expect(
                 screen.getByText(
-                    '같은 거리의 다른 날 가격과 비교해 측정된 우위는 없어요.'
+                    '다른 날에 같은 폭으로 잡은 목표보다 더 잘 닿지는 않았어요.'
                 )
             ).toBeInTheDocument();
         });
@@ -769,11 +771,11 @@ describe('AnalysisPanel', () => {
                 })
             );
             expect(
-                screen.getByText('표본이 적어 전체 패턴 기준이에요.')
+                screen.getByText('사례가 적어 패턴 전체 기준이에요.')
             ).toBeInTheDocument();
             expect(
                 screen.getByText(
-                    '같은 거리의 다른 날 가격과 비교해 측정된 우위는 없어요.'
+                    '다른 날에 같은 폭으로 잡은 목표보다 더 잘 닿지는 않았어요.'
                 )
             ).toBeInTheDocument();
         });
@@ -784,11 +786,11 @@ describe('AnalysisPanel', () => {
             );
             expect(
                 screen.getByText(
-                    '같은 거리의 다른 날 가격보다 더 자주 닿았지만, 앞으로를 보장하지는 않아요.'
+                    '다른 날에 같은 폭으로 잡은 목표보다 더 자주 닿았지만, 앞으로를 보장하지는 않아요.'
                 )
             ).toBeInTheDocument();
             expect(
-                screen.queryByText(/측정된 우위는 없어요/)
+                screen.queryByText(/더 잘 닿지는 않았어요/)
             ).not.toBeInTheDocument();
         });
 
@@ -804,20 +806,18 @@ describe('AnalysisPanel', () => {
             ).not.toBeInTheDocument();
         });
 
-        it('explains the faded reference-distance line once, only when such a line is drawn', () => {
+        it('explains the faded reference target line once, only when such a line is drawn', () => {
             openPattern(
                 makePattern({ id: 'p1', baseRate: ROW }),
                 '1Day',
                 new Set(['p1'])
             );
-            expect(screen.getAllByText(/참고 거리 선은/)).toHaveLength(1);
+            expect(screen.getAllByText(/참고 목표선은/)).toHaveLength(1);
         });
 
-        it('does not explain a reference-distance line when none is drawn for the card', () => {
+        it('does not explain a reference target line when none is drawn for the card', () => {
             openPattern(makePattern({ id: 'p1', baseRate: ROW }));
-            expect(
-                screen.queryByText(/참고 거리 선은/)
-            ).not.toBeInTheDocument();
+            expect(screen.queryByText(/참고 목표선은/)).not.toBeInTheDocument();
         });
 
         it('does not explain it when the card beats its placebo', () => {
@@ -829,9 +829,7 @@ describe('AnalysisPanel', () => {
                 '1Day',
                 new Set(['p1'])
             );
-            expect(
-                screen.queryByText(/참고 거리 선은/)
-            ).not.toBeInTheDocument();
+            expect(screen.queryByText(/참고 목표선은/)).not.toBeInTheDocument();
         });
     });
 
@@ -849,8 +847,8 @@ describe('AnalysisPanel', () => {
         );
 
         expect(screen.getByText('Breakout')).toBeInTheDocument();
-        expect(screen.queryByText('중간 신뢰도')).not.toBeInTheDocument();
-        expect(screen.queryByText('높은 신뢰도')).not.toBeInTheDocument();
+        expect(screen.queryByText('비중 보통 기법')).not.toBeInTheDocument();
+        expect(screen.queryByText('비중 높은 기법')).not.toBeInTheDocument();
     });
 
     it('shows the confidence badge on strategy items for members (confidence unlocked)', () => {
@@ -867,7 +865,7 @@ describe('AnalysisPanel', () => {
         );
 
         expect(screen.getByText('Breakout')).toBeInTheDocument();
-        expect(screen.getByText('높은 신뢰도')).toBeInTheDocument();
+        expect(screen.getByText('비중 높은 기법')).toBeInTheDocument();
     });
 
     it('expands pattern accordion to show summary and key prices', () => {
@@ -1091,7 +1089,7 @@ describe('AnalysisPanel', () => {
         expect(screen.getByText('현재 위치')).toBeInTheDocument();
         expect(screen.getByText('진입 전략')).toBeInTheDocument();
         expect(screen.getByText('청산 전략')).toBeInTheDocument();
-        expect(screen.getByText('리스크/리워드')).toBeInTheDocument();
+        expect(screen.getByText('손익비')).toBeInTheDocument();
     });
 
     it('renders reconciledLevels when present', () => {
@@ -1112,7 +1110,7 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('내부 보정값')).toBeInTheDocument();
+        expect(screen.getByText('고친 손절가와 목표가')).toBeInTheDocument();
         expect(screen.getByText('보정된 청산 전략')).toBeInTheDocument();
     });
 
@@ -1134,7 +1132,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.queryByText('내부 보정값')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('고친 손절가와 목표가')
+        ).not.toBeInTheDocument();
     });
 
     it('renders key levels (support and resistance)', () => {
@@ -1167,7 +1167,7 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('주요 레벨')).toBeInTheDocument();
+        expect(screen.getByText('주요 가격대')).toBeInTheDocument();
         expect(screen.getByText('저항')).toBeInTheDocument();
         expect(screen.getByText('지지')).toBeInTheDocument();
     });
@@ -1790,7 +1790,7 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('주요 레벨')).toBeInTheDocument();
+        expect(screen.getByText('주요 가격대')).toBeInTheDocument();
     });
 
     it('shows no plan badge on an old result without planState', () => {
@@ -2266,8 +2266,8 @@ describe('AnalysisPanel — missing/partial field resilience', () => {
             )
         ).not.toThrow();
 
-        // support/resistance가 없어도 PoC만으로 주요 레벨 섹션이 렌더된다.
-        expect(screen.getByText('주요 레벨')).toBeInTheDocument();
+        // support/resistance가 없어도 PoC만으로 주요 가격대 섹션이 렌더된다.
+        expect(screen.getByText('주요 가격대')).toBeInTheDocument();
         expect(screen.getByText('PoC')).toBeInTheDocument();
         expect(screen.queryByText('저항')).not.toBeInTheDocument();
         expect(screen.queryByText('지지')).not.toBeInTheDocument();
@@ -2287,8 +2287,8 @@ describe('AnalysisPanel — missing/partial field resilience', () => {
             )
         ).not.toThrow();
 
-        // 모든 레벨이 비어 주요 레벨 섹션 자체가 렌더되지 않는다.
-        expect(screen.queryByText('주요 레벨')).not.toBeInTheDocument();
+        // 모든 레벨이 비어 주요 가격대 섹션 자체가 렌더되지 않는다.
+        expect(screen.queryByText('주요 가격대')).not.toBeInTheDocument();
     });
 
     it('handles an unknown TrendlineDirection value gracefully', () => {

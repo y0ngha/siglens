@@ -2443,7 +2443,7 @@ describe('runMailAlertBatch', () => {
             return harness;
         }
 
-        it('에피소드가 없는 날도 담은 종목의 추세 판정이 바뀌면 그 종목 한 줄로 메일을 보낸다', async () => {
+        it('에피소드가 없는 날도 담은 종목의 추세가 바뀌면 그 종목 한 줄로 메일을 보낸다', async () => {
             const harness = trendHarness();
 
             const counts = countsOf(
@@ -2456,7 +2456,7 @@ describe('runMailAlertBatch', () => {
             expect(counts.changeLines).toBe(1);
             expect(message?.text).toContain('[담은 종목에서 달라진 점]');
             expect(message?.text).toContain(
-                '추세 판정이 보합에서 강세로 바뀌었어요.'
+                '추세가 보합에서 강세로 바뀌었어요.'
             );
             expect(message?.text).toContain(
                 '기준: 종가와 20일 지수이동평균의 기울기'
@@ -2614,7 +2614,9 @@ describe('runMailAlertBatch', () => {
                 const guestText = sentTo(harness, 'guest@example.com')[0]?.text;
                 const memberText = sentTo(harness, 'member@example.com')[0]
                     ?.text;
-                expect(guestText).toContain('추세 판정이');
+                expect(guestText).toContain(
+                    '추세가 보합에서 강세로 바뀌었어요.'
+                );
                 expect(guestText).not.toContain('지지선');
                 expect(guestText).not.toContain('진입 구간');
                 expect(memberText).toContain(
@@ -2686,7 +2688,7 @@ describe('runMailAlertBatch', () => {
                 expect(counts.changeReferences).toBe(0);
                 expect(
                     sentTo(harness, 'member@example.com')[0]?.text
-                ).toContain('추세 판정이');
+                ).toContain('추세가 보합에서 강세로 바뀌었어요.');
             });
 
             it('등급을 읽지 못한 회원은 비회원처럼 추세 줄만 받는다', async () => {
