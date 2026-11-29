@@ -911,8 +911,9 @@ export const POPULAR_TICKERS = [
     // noindex였던 것을 전부 넣었다(사용자 결정 2026-11-29). 가격·거래소·상품 유형 필터는 두지 않았고,
     // 뺀 것: 사이트에 가격 데이터가 없는 상장폐지·인수 종목(넣어도 `no-price-data`로 noindex),
     // BRK-B(BRK.B로 301), 이미 목록에 있는 회사의 중복 표기 — SKHY·SSNLF(000660.KS·005930.KS의
-    // OTC), GOOGN(GOOG·GOOGL과 같은 Alphabet) —, 사이트 한글명이 다른 회사로 잘못 매핑된 MICR
-    // (Micron Solutions인데 '마이크론')과 VIDTUSD('비트코인'). 이름 매핑을 고치기 전에는 넣지 않는다.
+    // OTC), GOOGN(GOOG·GOOGL과 같은 Alphabet) —. 한글명이 다른 회사로 잘못 매핑돼 처음에 뺐던
+    // MICR('마이크론' → '마이크론 솔루션즈')과 VIDTUSD('비트코인' → 'VIDT DAO')는 2026-11-29 운영 DB의
+    // `korean_tickers`·`asset_translations`·`crypto_assets` 이름을 고친 뒤 다시 넣었다.
     // [14]·[15]와 달리 C 구간(레버리지 ETF·OTC·저가주)도 들어 있다 — 2026-10-01에 뺀 이유
     // (2026-07 절벽 종목군과 같은 구성)를 알고 받아들인 실험이다. 노출·색인이 나빠지면 이 구간부터 되돌린다.
     // 조회수 내림차순이라 뒤에서부터 자른다. 한국 종목은 `kr-trending` 카테고리와 KR 블록에 들어갔다.
@@ -1078,6 +1079,7 @@ export const POPULAR_TICKERS = [
     'XAUMF', // 골드머니 · 사람 조회 1회/1일
     'XRPR', // REX-Osprey™ XRP ETF · 사람 조회 1회/1일
     'ZBAO', // 즈바오 테크놀로지 · 사람 조회 1회/1일
+    'MICR', // 마이크론 솔루션즈(Micron Solutions, MU 아님) · 사람 조회 1회/1일
 
     // --- [KR] KOSPI / KOSDAQ (2026-08-16) ---
     // 시가총액 상위 + 코스닥 대표주. 이 목록에 있어야 `evaluateSymbolIndexability`가

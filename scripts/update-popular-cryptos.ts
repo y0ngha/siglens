@@ -141,6 +141,7 @@ export const CRYPTO_CANDIDATE_POOL: readonly string[] = [
     'FOUSD',
     'GNSUSD',
     'LAMBUSD',
+    'VIDTUSD',
 ];
 
 /** 방문 후보를 `CRYPTO_CANDIDATE_POOL`에도 넣기 위해 이 스크립트 자신을 편집한다. */

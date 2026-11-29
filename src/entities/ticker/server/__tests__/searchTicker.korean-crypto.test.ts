@@ -132,27 +132,27 @@ describe('searchTicker — 한글 입력 crypto 병합', () => {
             stockResult('STOCK5', '사아비트코인자차'),
         ];
         // BTCUSD: exact koreanName match + popular → EXACT_MATCH_SCORE + POPULAR_BONUS
-        // VIDTUSD: exact koreanName match, not popular → EXACT_MATCH_SCORE only
+        // ZZBTCUSD: exact koreanName match, not popular → EXACT_MATCH_SCORE only
         // stocks: substring match → SUBSTRING_MATCH_SCORE
         mockSearchByKoreanName.mockResolvedValue(substockResults);
         mockSearchCryptoAssets.mockResolvedValue([
-            cryptoResult('VIDTUSD', '비트코인'),
+            cryptoResult('ZZBTCUSD', '비트코인'),
             cryptoResult('BTCUSD', '비트코인'),
         ]);
 
         const results = await searchTicker('비트코인');
         expect(results[0].symbol).toBe('BTCUSD');
-        expect(results[1].symbol).toBe('VIDTUSD');
+        expect(results[1].symbol).toBe('ZZBTCUSD');
         // all substocks should rank below both cryptos
         const stockSymbols = results
             .map(r => r.symbol)
             .filter(s => s.startsWith('STOCK'));
         const btcIdx = results.findIndex(r => r.symbol === 'BTCUSD');
-        const vidtIdx = results.findIndex(r => r.symbol === 'VIDTUSD');
+        const impostorIdx = results.findIndex(r => r.symbol === 'ZZBTCUSD');
         for (const sym of stockSymbols) {
             const idx = results.findIndex(r => r.symbol === sym);
             expect(idx).toBeGreaterThan(btcIdx);
-            expect(idx).toBeGreaterThan(vidtIdx);
+            expect(idx).toBeGreaterThan(impostorIdx);
         }
     });
 

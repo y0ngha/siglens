@@ -145,14 +145,15 @@ describe('rankByRelevance', () => {
 
     it('popular exact match beats non-popular exact match', () => {
         // BTCUSD is in POPULAR_CRYPTOS → EXACT_MATCH_SCORE + POPULAR_BONUS
-        // VIDTUSD is not popular → EXACT_MATCH_SCORE only
+        // ZZBTCUSD는 인기 목록에 들어올 일이 없는 가상 코인이라 EXACT_MATCH_SCORE만 받는다
+        // (예전 픽스처 VIDTUSD는 한글명 오매핑을 고친 뒤 2026-11-29 POPULAR_CRYPTOS에 들어갔다).
         const results: TickerSearchResult[] = [
-            makeResult('VIDTUSD', 'VIDT Coin', '비트코인'), // not popular, exact
+            makeResult('ZZBTCUSD', 'ZZ Bitcoin Impostor', '비트코인'), // not popular, exact
             makeResult('BTCUSD', 'Bitcoin USD', '비트코인'), // popular, exact
         ];
         const ranked = rankByRelevance(results, '비트코인');
         expect(ranked[0].symbol).toBe('BTCUSD');
-        expect(ranked[1].symbol).toBe('VIDTUSD');
+        expect(ranked[1].symbol).toBe('ZZBTCUSD');
     });
 
     it('stable sort preserves input order for equal-score results', () => {
@@ -319,8 +320,8 @@ describe('isPopularSymbol', () => {
         expect(isPopularSymbol('AAPL')).toBe(true);
     });
 
-    it('VIDTUSD is not popular', () => {
-        expect(isPopularSymbol('VIDTUSD')).toBe(false);
+    it('ZZBTCUSD(인기 목록 밖 가상 코인) is not popular', () => {
+        expect(isPopularSymbol('ZZBTCUSD')).toBe(false);
     });
 });
 
