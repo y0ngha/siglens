@@ -131,13 +131,11 @@ describe('SECTOR_STOCKS', () => {
     });
 
     /**
-     * 회귀 가드(SEO 감사 라운드 3 finding 2): SPCX는 SpaceX가 아니라 SPAC/신규 발행
-     * ETF다. SpaceX는 비상장이라 대체 티커가 없으므로, 이 심볼은 어떤 섹터에도
-     * 있으면 안 된다 — 있으면 /market의 SectorFactsSummary가 크롤러에게
-     * `<Link href="/SPCX">`를 다시 실어 나른다(popular-tickers.ts에서 이미 제거한 것과
-     * 동일 근거).
+     * SPCX는 2026-08 감사(SEO 라운드 3 finding 2) 당시 SPAC/신규 발행 ETF라서 섹터에서 뺐다.
+     * 2026-11 기준으로는 SpaceX 상장 티커지만 섹터 카드에 넣는 것은 별건이라,
+     * 지금은 빠져 있음만 고정한다.
      */
-    it('SPCX(SPAC/신규 발행 ETF, SpaceX 아님)를 포함하지 않는다', () => {
+    it('SPCX를 섹터 카드에는 아직 넣지 않았다', () => {
         expect(SECTOR_STOCKS.map(s => s.symbol)).not.toContain('SPCX');
     });
 });

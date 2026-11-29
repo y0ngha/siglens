@@ -95,10 +95,10 @@ export const TICKER_CATEGORIES: readonly TickerCategory[] = [
     {
         id: 'space',
         label: '우주항공',
-        // SpaceX(SPCX)는 여기 없다 — SpaceX는 비상장이고, SPCX는 그 이름을 딴
-        // SPAC/신규 발행 ETF다. 대체할 진짜 SpaceX 티커가 없으므로 빼기만 한다
-        // (SEO 감사 라운드 2 finding 1 — 카테고리 그리드가 이 심볼을 SpaceX로 표기해
-        // Corporation JSON-LD까지 펀드를 회사로 잘못 단언하고 있었다).
+        // SPCX는 2026-08 감사 당시 SpaceX가 아니라 SPAC/신규 발행 ETF라서 이 카드에서 뺐다
+        // (카테고리 그리드가 펀드를 SpaceX로 표기하고 Corporation JSON-LD를 달고 있었다).
+        // 2026-11 기준 SPCX는 SpaceX(Nasdaq) 상장 티커라 `POPULAR_TICKERS` [15]에 다시 들어갔다.
+        // 이 카드에 넣는 것은 별건이다.
         items: [
             { symbol: 'RKLB', name: '로켓랩' },
             { symbol: 'ASTS', name: 'AST 스페이스모바일' },
@@ -532,7 +532,7 @@ export const POPULAR_TICKERS = [
     'CIFR',
 
     // --- Trending (2026-06-15) ---
-    // SPCX 제거(SEO 감사 라운드 2 finding 1) — SpaceX가 아니라 SPAC/신규 발행 ETF.
+    // SPCX 제거(SEO 감사 라운드 2 finding 1) — 당시엔 SPAC/신규 발행 ETF였다. 2026-11 SpaceX 상장 티커로 [15]에 재추가.
     'ING',
 
     // --- Trending (2026-06-27) ---
@@ -675,6 +675,151 @@ export const POPULAR_TICKERS = [
     // 지목된 종목군과 구성이 같고, "숫자만 바뀌는 프로그래매틱 금융 페이지"의 분모를
     // 키우는 쪽이었다. 이제
     // `longtail-default-blocked`로 noindex이고, 프리웜·sitemap에서도 빠진다.
+
+    // --- [15] GSC 16개월 실적 기반 확장 (2026-11-29) ---
+    // GSC `실적 > 페이지` 16개월(대부분 2026-05~07)에서 이 목록 밖 심볼 중 노출 10회 이상이거나
+    // 클릭이 있었던 종목을 모으고, 정규 거래소 상장·거래량(주식 30만·ETF 10만 이상)으로 거른 뒤
+    // 레버리지·인버스·옵션인컴(커버드콜)·버퍼 ETF, 워런트·SPAC·우선주·노트, 뮤추얼펀드, OTC, 상장폐지를 뺐다.
+    // 폐쇄형 펀드(DXYZ·GGN)는 남겼고 `KNOWN_ETF_TICKERS`로 펀드 분류한다.
+    // 가격 하한은 두지 않았다(사용자 결정 2026-11-29). 주석의 노출·클릭은 16개월 합계다.
+    //
+    // ⚠️ 수요가 확인된 종목은 TTWO(13클릭) 정도이고 나머지는 노출 중앙값 13회의 실험 구간이다.
+    // 색인·노출이 늘지 않거나 GSC `크롤링됨-현재 색인 생성되지 않음`이 이 구간에 쌓이면
+    // 수요 점수(클릭×20 + 노출) 내림차순이라 뒤에서부터 자른다.
+    // ⚠️ 용량(2026-11-22~29 `[seo-prewarm] batch done` 실측): 미국 마감 창 64 tick 중 기존
+    // ~340 심볼이 29 tick을 쓴다(12심볼/tick) — 127종목을 더해도 약 11 tick이 늘어 첫 창 안에 끝난다.
+    // 배포 후 `remaining`이 매일 밤 0 근처로 수렴하는지 확인한다.
+
+    // 주식
+    'TTWO', // Take-Two Interactive Software, Inc. · 22노출 · 13클릭
+    'GPUS', // Hyperscale Data, Inc. · 244노출 · 1클릭
+    'MNTS', // Momentus Inc. · 29노출 · 4클릭
+    'EDHL', // Everbright Digital Holding Limited · 59노출
+    'GLXG', // Galaxy Payroll Group Limited · 47노출
+    'AIRJ', // AirJoule Technologies Corporation · 19노출 · 1클릭
+    'BTBT', // Bit Digital, Inc. · 17노출 · 1클릭
+    'NBIS', // Nebius Group N.V. · 35노출
+    'DOCN', // DigitalOcean Holdings, Inc. · 13노출 · 1클릭
+    'RCKT', // Rocket Pharmaceuticals, Inc. · 13노출 · 1클릭
+    'AIIO', // Robo.ai Inc. · 12노출 · 1클릭
+    'AMPX', // Amprius Technologies, Inc. · 32노출
+    'AZI', // Autozi Internet Technology (Global) Ltd. · 9노출 · 1클릭
+    'MBLY', // Mobileye Global Inc. · 8노출 · 1클릭
+    'CHWY', // Chewy, Inc. · 7노출 · 1클릭
+    'FULC', // Fulcrum Therapeutics, Inc. · 27노출
+    'MAX', // MediaAlpha, Inc. · 7노출 · 1클릭
+    'MPT', // Medical Properties Trust, Inc. · 7노출 · 1클릭
+    'VRRM', // Verra Mobility Corporation · 7노출 · 1클릭
+    'DOMO', // Domo Inc · 6노출 · 1클릭
+    'GCTS', // GCT Semiconductor Holding, Inc. · 26노출
+    'RXRX', // Recursion Pharmaceuticals, Inc. · 26노출
+    'SBEV', // Splash Beverage Group Inc · 26노출
+    'SRTA', // Strata Critical Medical, Inc. · 5노출 · 1클릭
+    'APLD', // Applied Digital Corporation · 24노출
+    'BGL', // Blue Gold Limited · 4노출 · 1클릭
+    'SRFM', // Surf Air Mobility Inc. · 4노출 · 1클릭
+    'TLN', // Talen Energy Corporation · 4노출 · 1클릭
+    'ABSI', // Absci Corporation · 23노출
+    'APVO', // Aptevo Therapeutics Inc. · 3노출 · 1클릭
+    'BDTX', // Black Diamond Therapeutics, Inc. · 3노출 · 1클릭
+    'EOLS', // Evolus, Inc. · 23노출
+    'EXLS', // ExlService Holdings, Inc. · 3노출 · 1클릭
+    'INV', // Innventure, Inc. · 23노출
+    'USAS', // Americas Gold and Silver Corporation · 3노출 · 1클릭
+    'CABO', // Cable One, Inc. · 2노출 · 1클릭
+    'GGN', // GAMCO Global Gold, Natural Resources & Income Tr · 2노출 · 1클릭
+    'IVVD', // Invivyd, Inc. · 2노출 · 1클릭
+    'JHX', // James Hardie Industries plc · 2노출 · 1클릭
+    'LGN', // Legence Corp. · 2노출 · 1클릭
+    'WLTH', // Wealthfront Corporation · 2노출 · 1클릭
+    'WTI', // W&T Offshore, Inc. · 2노출 · 1클릭
+    'FFAI', // Faraday Future Intelligent Electric Inc. · 1노출 · 1클릭
+    'NOG', // Northern Oil and Gas, Inc. · 1노출 · 1클릭
+    'NXT', // Nextpower Inc. · 21노출
+    'VICR', // Vicor Corporation · 21노출
+    'MVIS', // MicroVision, Inc. · 20노출
+    'NTNX', // Nutanix, Inc. · 20노출
+    'ASST', // Strive, Inc. · 19노출
+    'TIC', // TIC Solutions, Inc. · 19노출
+    'ALB', // Albemarle Corporation · 18노출
+    'DXYZ', // Destiny Tech100 Inc. · 18노출
+    'VELO', // Velo3D, Inc. · 18노출
+    'HOVR', // New Horizon Aircraft Ltd. · 17노출
+    'ALM', // Almonty Industries Inc. · 16노출
+    'TER', // Teradyne, Inc. · 16노출
+    'TTMI', // TTM Technologies, Inc. · 16노출
+    'CRVO', // CervoMed Inc. · 15노출
+    'NRGV', // Energy Vault Holdings, Inc. · 15노출
+    'PPG', // PPG Industries, Inc. · 15노출
+    'RPD', // Rapid7, Inc. · 15노출
+    'CRDO', // Credo Technology Group Holding Ltd · 14노출
+    'EC', // Ecopetrol S.A. · 14노출
+    'NUAI', // New Era Energy & Digital, Inc. · 14노출
+    'ADSK', // Autodesk, Inc. · 13노출
+    'CELH', // Celsius Holdings, Inc. · 13노출
+    'CLS', // Celestica Inc. · 13노출
+    'CNM', // Core & Main, Inc. · 13노출
+    'KNX', // Knight-Swift Transportation Holdings Inc. · 13노출
+    'LTBR', // Lightbridge Corporation · 13노출
+    'MDXG', // MiMedx Group, Inc. · 13노출
+    'OUST', // Ouster, Inc. · 13노출
+    'TWG', // Top Wealth Group Holding Limited · 13노출
+    'DBGI', // Digital Brands Group, Inc. · 12노출
+    'J', // Jacobs Solutions Inc. · 12노출
+    'MLTX', // MoonLake Immunotherapeutics · 12노출
+    'OMC', // Omnicom Group Inc. · 12노출
+    'Q', // Qnity Electronics, Inc. · 12노출
+    'S', // SentinelOne, Inc. · 12노출
+    'SWK', // Stanley Black & Decker, Inc. · 12노출
+    'AUPH', // Aurinia Pharmaceuticals Inc. · 11노출
+    'BAK', // Braskem S.A. · 11노출
+    'CEG', // Constellation Energy Corporation · 11노출
+    'ENVX', // Enovix Corporation · 11노출
+    'HYLN', // Hyliion Holdings Corp. · 11노출
+    'ODFL', // Old Dominion Freight Line, Inc. · 11노출
+    'ROAD', // Construction Partners, Inc. · 11노출
+    'TRIN', // Trinity Capital Inc. · 11노출
+    'AIP', // Arteris, Inc. · 10노출
+    'CC', // The Chemours Company · 10노출
+    'FCEL', // FuelCell Energy, Inc. · 10노출
+    'FN', // Fabrinet · 10노출
+    'INOD', // Innodata Inc. · 10노출
+    'KT', // KT Corporation · 10노출
+    'MICC', // The Magnum Ice Cream Company N.V. · 10노출
+    'PRME', // Prime Medicine, Inc. · 10노출
+    'SPCX', // Space Exploration Technologies Corp.(스페이스X) · 10노출 · 사람 조회 17회(2026-09-26~11-29)
+
+    // ETF
+    'QTOP', // iShares Nasdaq Top 30 Stocks ETF · 34노출
+    'VFLO', // Victoryshares Free Cash Flow ETF · 7노출 · 1클릭
+    'SCHE', // Schwab Emerging Markets Equity ETF · 26노출
+    'SHY', // iShares 1-3 Year Treasury Bond ETF · 24노출
+    'VNQI', // Vanguard Global ex-U.S. Real Estate Index Fund E · 4노출 · 1클릭
+    'BAI', // iShares A.I. Innovation and Tech Active ETF · 23노출
+    'ROBO', // Robo Global Robotics and Automation Index ETF · 23노출
+    'SIVR', // abrdn Physical Silver Shares ETF · 23노출
+    'URA', // Global X Uranium ETF · 23노출
+    'COPX', // Global X Copper Miners ETF · 22노출
+    'IFRA', // iShares U.S. Infrastructure ETF · 1노출 · 1클릭
+    'EWI', // iShares MSCI Italy ETF · 20노출
+    'GLD', // SPDR Gold Shares · 19노출
+    'XBI', // State Street SPDR S&P Biotech ETF · 18노출
+    'SLVP', // iShares MSCI Global Silver and Metals Miners ETF · 17노출
+    'VDC', // Vanguard Consumer Staples Index Fund ETF Shares · 17노출
+    'BUG', // Global X Cybersecurity ETF · 16노출
+    'IBB', // iShares Biotechnology ETF · 16노출
+    'SPMO', // Invesco S&P 500 Momentum ETF · 15노출
+    'FDVV', // Fidelity High Dividend ETF · 14노출
+    'SPLV', // Invesco S&P 500 Low Volatility ETF · 13노출
+    'MGK', // Vanguard Morningstar Mega Cap Growth ETF · 12노출
+    'SPHD', // Invesco S&P 500 High Dividend Low Volatility ETF · 12노출
+    'MMIN', // NYLIM MacKay Muni Insured ETF · 11노출
+    'SHV', // iShares 0–1 Year Treasury Bond ETF · 11노출
+    'XOVR', // ERShares Private-Public Crossover ETF · 11노출
+    'BOTZ', // Global X Robotics & Artificial Intelligence ETF · 10노출
+    'HACK', // Amplify Cybersecurity ETF · 10노출
+    'UFO', // Procure Space ETF · 10노출
+    'VXUS', // Vanguard Total International Stock Index Fund ET · 10노출
 
     // --- [KR] KOSPI / KOSDAQ (2026-08-16) ---
     // 시가총액 상위 + 코스닥 대표주. 이 목록에 있어야 `evaluateSymbolIndexability`가

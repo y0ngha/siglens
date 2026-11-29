@@ -142,11 +142,10 @@ export const SECTOR_STOCKS: readonly SectorStock[] = [
     { symbol: 'QUBT', koreanName: '퀀텀 컴퓨팅', sectorSymbol: 'QNTM' },
     { symbol: 'IBM', koreanName: 'IBM', sectorSymbol: 'QNTM' },
     // Space (SPACE) — 6 (virtual sector, no ETF)
-    // SPCX는 여기 없다 — SpaceX는 비상장이고, SPCX는 그 이름을 딴 SPAC/신규 발행
-    // ETF다. 대체할 진짜 SpaceX 티커가 없으므로 빼기만 한다(/market의
-    // SectorFactsSummary가 이 심볼이 top signal로 뜨면
-    // 크롤러가 보는 `<Link href="/SPCX">`를 만들어냈다. popular-tickers.ts의
-    // 같은 이유로 이미 뺀 것과 일치시킨다).
+    // SPCX는 여기 없다. 2026-08 감사 당시 SPCX는 SpaceX가 아니라 SPAC/신규 발행 ETF였고,
+    // /market의 SectorFactsSummary가 그 심볼을 top signal로 띄워 크롤러에게
+    // `<Link href="/SPCX">`를 만들어냈다. 2026-11 기준 SPCX는 SpaceX 상장 티커라
+    // `POPULAR_TICKERS`([15])에는 다시 들어갔지만, 섹터 카드에 넣는 것은 별건으로 남겨 둔다.
     { symbol: 'RKLB', koreanName: '로켓랩', sectorSymbol: 'SPACE' },
     { symbol: 'ASTS', koreanName: 'AST 스페이스모바일', sectorSymbol: 'SPACE' },
     { symbol: 'LUNR', koreanName: '인튜이티브 머신스', sectorSymbol: 'SPACE' },

@@ -2161,49 +2161,49 @@
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 150,
+        "line": 149,
         "reason": "catalog-backed-data",
         "text": "로켓랩"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 151,
+        "line": 150,
         "reason": "catalog-backed-data",
         "text": "AST 스페이스모바일"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 152,
+        "line": 151,
         "reason": "catalog-backed-data",
         "text": "인튜이티브 머신스"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 153,
+        "line": 152,
         "reason": "catalog-backed-data",
         "text": "레드와이어"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 154,
+        "line": 153,
         "reason": "catalog-backed-data",
         "text": "플래닛 랩스"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 155,
+        "line": 154,
         "reason": "catalog-backed-data",
         "text": "버진 갤럭틱"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 181,
+        "line": 180,
         "reason": "catalog-backed-data",
         "text": "양자"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 182,
+        "line": 181,
         "reason": "catalog-backed-data",
         "text": "우주"
     },
