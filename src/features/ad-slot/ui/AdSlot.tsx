@@ -5,8 +5,10 @@
  * 노출 조건(`useAdActivation`)을 만족하면 상자 안에 광고 단위를 넣는다.
  *
  * - 상자를 먼저 잡는 이유: 광고가 늦게 와도, 오지 않아도(no-fill) 아래 본문이 밀리지 않게(CLS).
- *   그래서 광고가 비어도 상자를 접지 않는다.
- * - Pro로 확인되면 상자를 렌더하지 않는다. `display:none`으로 숨기는 것은 AdSense 정책상 금지다.
+ *   그래서 광고가 비어도 상자를 접지 않는다. 대신 안쪽 `<ins>`만, Google이 `data-ad-status="unfilled"`로
+ *   표시한 경우에 숨긴다(빈 광고 iframe의 흰 바탕을 가리는 용도, Google이 안내하는 방법).
+ * - Pro로 확인되면 상자를 렌더하지 않는다. 채워진 광고나 붙인 광고를 `display:none`으로 숨기는 것은
+ *   AdSense 정책상 금지다 — 숨겨도 되는 것은 위의 unfilled 단위뿐이다.
  *   서버 HTML은 등급을 모르므로 Pro 회원에게는 상자가 잠깐 그려졌다가 빠진다(화면 밀림). 광고 대상인
  *   비회원·무료 회원의 밀림을 없애는 쪽을 택한 의도된 대가다 — 로그인 힌트 쿠키는 등급을 담지 않아
  *   서버에서 Pro를 미리 가를 수 없다.
@@ -117,8 +119,11 @@ function AdUnit({ slotId, mobile, desktop }: AdUnitProps) {
                 strategy="afterInteractive"
                 crossOrigin="anonymous"
             />
+            {/* 광고가 채워지지 않으면(`data-ad-status="unfilled"`) 단위를 숨긴다. 빈 광고 iframe은 흰 바탕이라
+                다크 테마에서 흰 사각형으로 보인다. Google이 안내하는 방법이고, 바깥 예약 상자는 그대로라
+                화면이 밀리지 않는다. 인라인 `display`를 이기려고 `!`(important)를 쓴다. */}
             <ins
-                className="adsbygoogle"
+                className="adsbygoogle data-[ad-status=unfilled]:hidden!"
                 style={{
                     display: 'inline-block',
                     width: size.width,

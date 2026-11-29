@@ -97,6 +97,10 @@ describe('AdSlot', () => {
         expect(ins).toHaveStyle({ width: '320px', height: '100px' });
         expect(ins).not.toHaveAttribute('data-full-width-responsive');
         expect(ins).not.toHaveAttribute('data-ad-format');
+        // 채워지지 않은 단위는 숨긴다 — 빈 광고 iframe이 다크 테마에서 흰 사각형으로 보인다. jsdom은
+        // Tailwind를 적용하지 않아 클래스 계약만 고정한다. 실제로 숨겨지는지(display none, 예약 상자 높이
+        // 유지)는 로컬 dev 서버의 실제 Chrome에서 확인했다.
+        expect(ins?.className).toContain('data-[ad-status=unfilled]:hidden!');
         expect(screen.getByTestId('adsbygoogle-js')).toHaveAttribute(
             'data-src',
             expect.stringContaining('client=ca-pub-1234567890')
