@@ -6,6 +6,16 @@ import type {
 import { formatSymbolLabel } from '@/entities/ticker/lib/ticker';
 import { displayTicker } from '@/shared/lib/displayTicker';
 
+/**
+ * 답변 블록 한 장의 차트 제목. 캔들 차트만 제목을 갖고, 시각화 블록(비교·실적 등)은 자기 제목이 있어 `undefined`다.
+ */
+export function drawableBlockCaption(
+    block: ChatDrawableBlock,
+    captionOf: (block: ChatChartBlock) => string
+): string | undefined {
+    return isVisualBlock(block) ? undefined : captionOf(block);
+}
+
 /** "분석해 줘" 칩의 상한 — 후속 질문 줄이 칩으로 길어지지 않게 한다. */
 export const CHART_ANALYSIS_CHIPS_MAX = 2;
 

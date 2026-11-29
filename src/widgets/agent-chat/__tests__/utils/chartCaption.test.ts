@@ -8,6 +8,7 @@ import {
     CHART_ANALYSIS_CHIPS_MAX,
     chartAnalysisFollowUps,
     chartSymbolLabel,
+    drawableBlockCaption,
 } from '@/widgets/agent-chat/utils/chartCaption';
 
 const chart = (
@@ -49,6 +50,18 @@ const run = (
         chipText,
         modelItems,
     });
+
+describe('drawableBlockCaption', () => {
+    it('캔들 차트에는 제목을 만든다', () => {
+        expect(drawableBlockCaption(chart('AAPL', '1Week'), captionOf)).toBe(
+            'AAPL/1Week'
+        );
+    });
+
+    it('시각화 블록에는 제목을 붙이지 않는다', () => {
+        expect(drawableBlockCaption(dividends, captionOf)).toBeUndefined();
+    });
+});
 
 describe('chartSymbolLabel', () => {
     it('이름을 알면 "이름 (코드)"', () => {

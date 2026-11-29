@@ -6,7 +6,6 @@
  */
 import { useTranslations } from 'next-intl';
 import { useContext, useMemo, type ReactNode } from 'react';
-import { isVisualBlock } from '@/entities/chat-conversation/lib/chartBlock';
 import type {
     ChatChartBlock,
     ChatChartTimeframe,
@@ -20,6 +19,7 @@ import { ToolActivity } from '../ToolActivity';
 import {
     chartAnalysisFollowUps,
     chartSymbolLabel,
+    drawableBlockCaption,
 } from '../utils/chartCaption';
 import { messageCharts } from '../utils/messageCharts';
 import { messageProposals } from '../utils/messageProposals';
@@ -137,11 +137,10 @@ export function AssistantMessage({
                               <Chart
                                   key={c.key}
                                   block={c.block}
-                                  caption={
-                                      isVisualBlock(c.block)
-                                          ? undefined
-                                          : captionOf(c.block)
-                                  }
+                                  caption={drawableBlockCaption(
+                                      c.block,
+                                      captionOf
+                                  )}
                               />
                           ))}
                     {/* 가격대 알림 제안 카드는 답이 끝난 뒤 본문·차트 아래에 둔다 — 도구가 끝난 순간부터 보이면 아직 쓰이는 문장 위에 버튼이 먼저 뜬다. */}
