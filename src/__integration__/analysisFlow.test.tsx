@@ -177,7 +177,7 @@ describe('Analysis Flow', () => {
                 onModelChange={onModelChange}
                 allowedModels={[
                     'gemini-3.5-flash-lite' as ModelId,
-                    'gemini-3.6-flash' as ModelId,
+                    'deepseek-v4.1-flash' as ModelId,
                 ]}
             />
         );
@@ -194,7 +194,7 @@ describe('Analysis Flow', () => {
         await user.click(flashOption!);
 
         expect(onModelChange).toHaveBeenCalledTimes(1);
-        expect(onModelChange).toHaveBeenCalledWith('gemini-3.6-flash');
+        expect(onModelChange).toHaveBeenCalledWith('deepseek-v4.1-flash');
     });
 
     // 실제 AnalysisPanel을 완전한 응답으로 렌더해 코어 출력 계약을

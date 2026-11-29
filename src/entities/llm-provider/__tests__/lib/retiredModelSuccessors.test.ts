@@ -31,6 +31,22 @@ describe('2026-11 roster successors', () => {
     });
 });
 
+describe('2026-11-29 roster cleanup successors', () => {
+    it.each([
+        ['gemini-3.6-flash', 'gemini-3.5-flash-lite'],
+        ['claude-opus-4-8', 'claude-opus-5-5'],
+        ['claude-opus-5', 'claude-opus-5-5'],
+        ['gpt-5.6-sol', 'gpt-6.2-sol'],
+        ['gpt-6-sol', 'gpt-6.2-sol'],
+        ['gemini-3.1-pro-preview', 'gemini-4-hydrogen'],
+        ['gpt-5.6-terra', 'gpt-6.2-sol'],
+    ])('maps the retired %s to the active %s', (retired, successor) => {
+        expect(isActiveModelId(retired)).toBe(false);
+        expect(isActiveModelId(successor)).toBe(true);
+        expect(resolveRetiredModelId(retired)).toBe(successor);
+    });
+});
+
 describe('resolveRetiredModelId', () => {
     it.each([...RETIRED_MODEL_SUCCESSORS])(
         '퇴역 모델 %s를 후속 %s로 바꾼다',

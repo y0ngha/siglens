@@ -6,10 +6,10 @@ import type {
 import OpenAI from 'openai';
 import {
     accumulateToolCallDeltas,
+    createToolCallAccumulator,
     buildToolCalls,
     holdNarration,
     mapStopReason,
-    type PartialToolCall,
 } from '../../lib/agentStream';
 import {
     extractOpenAiCompatibleUsage,
@@ -45,6 +45,11 @@ export interface OpenAiCompatibleRequest {
      * Google은 3.6 Flash부터 커스텀 샘플링을 무시하고, 앞으로 나올 모델은 400을 낸다고 공지했다.
      */
     temperature?: number;
+    /**
+     * 출력 토큰 상한을 실어 보낼 필드 이름. 기본은 `max_tokens`(DeepSeek, Gemini)다.
+     * OpenAI 추론 모델(gpt-6)은 `max_tokens`를 400으로 거절하고 `max_completion_tokens`만 받는다.
+     */
+    maxTokensParam?: 'max_tokens' | 'max_completion_tokens';
 }
 
 function stalledError(): Error {
@@ -115,7 +120,7 @@ function buildRequestBody(
                   tool_choice: o.toolChoice ?? 'auto',
               }
             : {}),
-        max_tokens: o.maxOutputTokens,
+        [req.maxTokensParam ?? 'max_tokens']: o.maxOutputTokens,
         ...(req.temperature !== undefined
             ? { temperature: req.temperature }
             : {}),
@@ -126,7 +131,7 @@ function buildRequestBody(
 }
 
 /**
- * OpenAI 호환 스트리밍 루프(DeepSeek, Gemini)를 공유한다: 요청, 도구 호출 누적, 종료 사유
+ * OpenAI 호환 스트리밍 루프(DeepSeek, Gemini, OpenAI)를 공유한다: 요청, 도구 호출 누적, 종료 사유
  * 매핑, usage 텔레메트리, 스톨 감시.
  *
  * 감시자는 `o.signal`에 연결된 내부 controller로 abort하므로, 스톨은 `code: AGENT_PROVIDER_STALLED`로
@@ -152,7 +157,7 @@ export async function streamOpenAiCompatibleAgent(
     };
     let finish: string | null | undefined;
     let usage: OpenAiCompatibleUsageLike | undefined;
-    const partial = new Map<number, PartialToolCall>();
+    const toolCallAcc = createToolCallAccumulator();
     try {
         watchdog.arm();
         const stream = await client.chat.completions.create(
@@ -170,7 +175,7 @@ export async function streamOpenAiCompatibleAgent(
             }
             // 도구 호출 앞에 보류된 텍스트는 답이 아니라 예고 문장이다.
             if (held !== null && delta?.tool_calls?.length) held = '';
-            accumulateToolCallDeltas(partial, delta?.tool_calls ?? []);
+            accumulateToolCallDeltas(toolCallAcc, delta?.tool_calls ?? []);
             if (choice?.finish_reason) finish = choice.finish_reason;
             if (chunk.usage) usage = chunk.usage;
         }
@@ -186,7 +191,7 @@ export async function streamOpenAiCompatibleAgent(
         unlinkAbort();
     }
 
-    const toolCalls = buildToolCalls(partial);
+    const toolCalls = buildToolCalls(toolCallAcc.calls);
     const stopReason = mapStopReason(finish, toolCalls.length > 0);
     if (held && stopReason !== 'tool_use') emitText(held);
     // core는 `tool_use`일 때만 호출을 실행한다. 그 외에 알리면 실행되지 않을 호출의 칩이 보인다.

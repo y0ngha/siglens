@@ -44,7 +44,7 @@ const SONNET_OPTIONS = {
 /** byok 등급 — `reasoning.default: 'on'`이라 adaptive 경로를 탄다. */
 const OPUS_OPTIONS = {
     ...BASE_OPTIONS,
-    model: 'claude-opus-5',
+    model: 'claude-opus-5-5',
 } as const;
 
 describe('callAnthropicChat', () => {

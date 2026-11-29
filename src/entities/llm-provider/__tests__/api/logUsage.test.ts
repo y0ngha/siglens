@@ -24,7 +24,7 @@ describe('logUsage', () => {
 
         logUsage({
             jobId: 'chat',
-            model: 'claude-opus-5',
+            model: 'claude-opus-5-5',
             latencyMs: 1234,
             promptTokens: 10,
             cachedTokens: 5,
@@ -36,7 +36,7 @@ describe('logUsage', () => {
         expect(readLoggedLine(info)).toEqual({
             tag: '[Usage]',
             jobId: 'chat',
-            model: 'claude-opus-5',
+            model: 'claude-opus-5-5',
             latencyMs: 1234,
             promptTokens: 10,
             cachedTokens: 5,

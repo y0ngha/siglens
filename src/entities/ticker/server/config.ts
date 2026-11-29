@@ -29,7 +29,7 @@ const DEFAULT_TRANSLATE_MODEL = 'gemini-3.5-flash-lite';
  * 소리 없이 전부 사라진다.
  *
  * 사고 비활성화 지원까지 확인해야 하는 이유: Gemini 모델 대부분은 추론을
- * 완전히 끄지 못한다 — `gemini-3.5-flash-lite`와 `gemini-3.6-flash`만
+ * 완전히 끄지 못한다 — `gemini-3.5-flash-lite`만
  * `thinkingLevel: 'minimal'`에서 사고 토큰이 0이고, 나머지는 `low`가 바닥이며
  * 그마저 계속 생각한다. 판정은 siglens-core의 `supportsHardOff`가 스펙의
  * 실측값(`reasoning.hardOff`)으로 내린다 — 같은 제약을 core의 고정 모델

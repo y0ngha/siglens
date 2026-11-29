@@ -76,7 +76,7 @@ vi.mock('@/entities/llm-provider/api/agent/getAgentProvider', () => ({
 }));
 vi.mock('@/entities/llm-provider/api/agent/router', () => ({
     AGENT_MODEL: 'deepseek-v4.1-flash',
-    AGENT_FALLBACK_MODEL: 'gemini-3.6-flash',
+    AGENT_FALLBACK_MODEL: 'gpt-6-luna',
 }));
 vi.mock('@/entities/chat-conversation/api', () => ({
     DrizzleChatConversationRepository: RepoCtor,
@@ -640,7 +640,7 @@ describe('POST /api/ai/chat/stream', () => {
                 {
                     conversationId: null,
                     message: 'AAPL?',
-                    model: 'claude-opus-5',
+                    model: 'claude-opus-5-5',
                 },
                 { 'x-siglens-locale': 'en' }
             )
@@ -1041,7 +1041,11 @@ describe('POST /api/ai/chat/stream', () => {
     // ---- fixed model ----
     it('클라이언트가 model을 보내도 무시하고 AGENT_MODEL을 사용·저장한다', async () => {
         await POST(
-            post({ conversationId: null, message: 'x', model: 'claude-opus-5' })
+            post({
+                conversationId: null,
+                message: 'x',
+                model: 'claude-opus-5-5',
+            })
         );
         expect(m.repo.create).toHaveBeenCalledWith(
             expect.objectContaining({ modelId: 'deepseek-v4.1-flash' })
@@ -1049,7 +1053,7 @@ describe('POST /api/ai/chat/stream', () => {
         expect(m.runTurn.mock.lastCall![0].model).toBe('deepseek-v4.1-flash');
     });
 
-    it('턴이 Gemini로 폴백되면 성공 assistant 행과 [Agent] 로그가 AGENT_FALLBACK_MODEL을 쓴다', async () => {
+    it('턴이 폴백되면 성공 assistant 행과 [Agent] 로그가 AGENT_FALLBACK_MODEL을 쓴다', async () => {
         const info = vi.spyOn(console, 'info').mockImplementation(() => {});
         m.forceFallback = true;
         await frames(await POST(post({ conversationId: 'c1', message: 'x' })));
@@ -1059,13 +1063,13 @@ describe('POST /api/ai/chat/stream', () => {
                 (c[1] as { role: string }[]).at(-1)?.role === 'assistant'
         );
         expect(assistantCall?.[1].at(-1)).toMatchObject({
-            modelId: 'gemini-3.6-flash',
+            modelId: 'gpt-6-luna',
         });
         const line = info.mock.calls.find(
             c => c[0] === '[Agent]'
         )![1] as string;
         expect(JSON.parse(line)).toMatchObject({
-            model: 'gemini-3.6-flash',
+            model: 'gpt-6-luna',
             fallbackUsed: true,
         });
         info.mockRestore();
@@ -1082,7 +1086,7 @@ describe('POST /api/ai/chat/stream', () => {
         const call = m.repo.appendMessages.mock.calls.find(
             c => Array.isArray(c[1]) && c[1][0]?.content === '중간 답변'
         );
-        expect(call?.[1][0]).toMatchObject({ modelId: 'gemini-3.6-flash' });
+        expect(call?.[1][0]).toMatchObject({ modelId: 'gpt-6-luna' });
     });
 
     it('폴백 없이 성공하면 여전히 AGENT_MODEL을 쓴다', async () => {

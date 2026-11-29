@@ -27,11 +27,11 @@ describe('findApiDefaultModel', () => {
     }
 
     it('회원 id로만 읽고 api_default_model 컬럼 하나만 가져온다', async () => {
-        const fx = makeSelectDb([{ model: 'claude-opus-5' }]);
+        const fx = makeSelectDb([{ model: 'claude-opus-5-5' }]);
         const repo = new DrizzleSiglensApiKeyRepository(fx.db);
 
         await expect(repo.findApiDefaultModel(OWNER)).resolves.toBe(
-            'claude-opus-5'
+            'claude-opus-5-5'
         );
 
         expect(Object.keys(fx.select.mock.calls[0][0])).toEqual(['model']);
@@ -55,7 +55,7 @@ describe('findApiDefaultModel', () => {
         } as unknown as SiglensDatabase);
 
         await expect(repo.findApiDefaultModel(OWNER)).resolves.toBe(
-            'gpt-6-sol'
+            'gpt-6.2-sol'
         );
         expect(writes.update).not.toHaveBeenCalled();
         expect(writes.insert).not.toHaveBeenCalled();

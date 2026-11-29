@@ -114,14 +114,14 @@ describe('POST /api/v1/tools/{name} — run_fresh_analysis', () => {
         const response = await call('run_fresh_analysis', {
             symbol: 'AAPL',
             kind: 'technical',
-            model: 'claude-opus-5',
+            model: 'claude-opus-5-5',
         });
         expect(response.status).toBe(200);
         expect(mockExecute.mock.calls[0][0].name).toBe('run_fresh_analysis');
         expect(mockExecute.mock.calls[0][1]).toEqual({
             symbol: 'AAPL',
             kind: 'technical',
-            model: 'claude-opus-5',
+            model: 'claude-opus-5-5',
         });
     });
 
@@ -151,19 +151,19 @@ describe('POST /api/v1/tools/{name} — run_fresh_analysis', () => {
             ok: true,
             data: { found: true },
             truncated: false,
-            meta: { source: 'cache', model: 'claude-opus-5' },
+            meta: { source: 'cache', model: 'claude-opus-5-5' },
         });
         const response = await call('run_fresh_analysis', {
             symbol: 'AAPL',
             kind: 'technical',
-            model: 'claude-opus-5',
+            model: 'claude-opus-5-5',
         });
         await expect(response.json()).resolves.toEqual({
             data: { found: true },
             meta: {
                 tool: 'run_fresh_analysis',
                 source: 'cache',
-                model: 'claude-opus-5',
+                model: 'claude-opus-5-5',
             },
         });
         expect(mockConsume).toHaveBeenCalledTimes(1);
@@ -186,7 +186,7 @@ describe('POST /api/v1/tools/{name} — run_fresh_analysis', () => {
         const response = await call('run_fresh_analysis', {
             symbol: 'AAPL',
             kind: 'technical',
-            model: 'claude-opus-5',
+            model: 'claude-opus-5-5',
         });
         expect(response.status).toBe(429);
         // ai 버킷 상태
@@ -211,7 +211,7 @@ describe('POST /api/v1/tools/{name} — run_fresh_analysis', () => {
         const response = await call('run_fresh_analysis', {
             symbol: 'AAPL',
             kind: 'technical',
-            model: 'claude-opus-5',
+            model: 'claude-opus-5-5',
         });
         expect(response.status).toBe(502);
         await expect(response.json()).resolves.toMatchObject({
@@ -325,7 +325,11 @@ describe('POST /api/v1/tools/{name} — get_chart_data', () => {
 });
 
 describe('POST /api/v1/tools/{name} — 스트리밍 응답(생성 시작 뒤)', () => {
-    const body = { symbol: 'AAPL', kind: 'technical', model: 'claude-opus-5' };
+    const body = {
+        symbol: 'AAPL',
+        kind: 'technical',
+        model: 'claude-opus-5-5',
+    };
 
     it('200 + json + no-transform으로 시작하고 최종 본문이 일반 봉투와 같은 모양이다', async () => {
         mockExecute.mockResolvedValue({
@@ -334,7 +338,7 @@ describe('POST /api/v1/tools/{name} — 스트리밍 응답(생성 시작 뒤)',
                 ok: true,
                 data: { found: true },
                 truncated: false,
-                meta: { source: 'fresh', model: 'claude-opus-5' },
+                meta: { source: 'fresh', model: 'claude-opus-5-5' },
             }),
         });
         const response = await call('run_fresh_analysis', body);
@@ -356,7 +360,7 @@ describe('POST /api/v1/tools/{name} — 스트리밍 응답(생성 시작 뒤)',
             meta: {
                 tool: 'run_fresh_analysis',
                 source: 'fresh',
-                model: 'claude-opus-5',
+                model: 'claude-opus-5-5',
             },
         });
     });

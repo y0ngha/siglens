@@ -25,8 +25,8 @@ describe('buildApiModelOptionGroups', () => {
     it('표시 이름은 분석 화면 모델 선택기와 같은 표를 쓴다', () => {
         const [group] = buildApiModelOptionGroups(['anthropic']);
         expect(
-            group.options.find(option => option.id === 'claude-opus-5')?.label
-        ).toBe('Claude Opus 5');
+            group.options.find(option => option.id === 'claude-opus-5-5')?.label
+        ).toBe('Claude Opus 5.5');
     });
 
     it('등록한 provider의 free·member 등급 모델(haiku·sonnet)도 선택지에 나오고, 등록하지 않은 provider 모델은 나오지 않는다', () => {
@@ -35,7 +35,7 @@ describe('buildApiModelOptionGroups', () => {
         );
         expect(ids).toContain('claude-haiku-5-5');
         expect(ids).toContain('claude-sonnet-5-5');
-        expect(ids).toContain('claude-opus-5');
+        expect(ids).toContain('claude-opus-5-5');
         expect(ids.some(id => id.startsWith('gpt-'))).toBe(false);
     });
 
@@ -69,8 +69,8 @@ describe('findSelectableModelId', () => {
     const groups = buildApiModelOptionGroups(['anthropic']);
 
     it('선택지에 있는 저장값은 그 모델 id다', () => {
-        expect(findSelectableModelId(groups, 'claude-opus-5')).toBe(
-            'claude-opus-5'
+        expect(findSelectableModelId(groups, 'claude-opus-5-5')).toBe(
+            'claude-opus-5-5'
         );
     });
 

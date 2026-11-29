@@ -98,15 +98,15 @@ describe('callAiProviderRouter', () => {
     });
 
     describe('Google 모델 라우팅', () => {
-        it('gemini-3.6-flash 모델은 callGeminiChat에 위임하고 다른 어댑터는 호출하지 않는다', async () => {
-            const options = { ...BASE_OPTIONS, model: 'gemini-3.6-flash' };
+        it('gemini-3.5-flash-lite 모델은 callGeminiChat에 위임하고 다른 어댑터는 호출하지 않는다', async () => {
+            const options = { ...BASE_OPTIONS, model: 'gemini-3.5-flash-lite' };
 
             const result = await callAiProviderRouter(options);
 
             expect(result).toBe('gemini response');
             expect(mockCallGeminiWithKeyFallback).toHaveBeenCalledTimes(1);
             expect(mockCallGeminiWithKeyFallback).toHaveBeenCalledWith(
-                expectedAdapterCall('gemini-3.6-flash')
+                expectedAdapterCall('gemini-3.5-flash-lite')
             );
             expect(mockCallAnthropicChat).not.toHaveBeenCalled();
             expect(mockCallOpenaiChat).not.toHaveBeenCalled();
@@ -207,7 +207,7 @@ describe('callAiProviderRouter', () => {
             await expect(
                 callAiProviderRouter({
                     ...BASE_OPTIONS,
-                    model: 'gemini-3.6-flash',
+                    model: 'gemini-3.5-flash-lite',
                 })
             ).rejects.toThrow('Unhandled AI provider');
         });

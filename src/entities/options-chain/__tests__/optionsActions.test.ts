@@ -71,8 +71,8 @@ const mockResolveTierAndByok = resolveTierAndByok as MockedFunction<
 >;
 const mockCookies = cookies as MockedFunction<typeof cookies>;
 
-const MODEL_ID = 'gemini-3.6-flash' as ModelId;
-const PREMIUM_MODEL = 'claude-opus-5' as ModelId;
+const MODEL_ID = 'gemini-3.5-flash-lite' as ModelId;
+const PREMIUM_MODEL = 'claude-opus-5-5' as ModelId;
 
 const gateError: AnalysisGateError = {
     code: 'tier_premium_blocked',

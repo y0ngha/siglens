@@ -17,13 +17,13 @@ describe('useSelectedModel — branch coverage', () => {
     it('hydrates from localStorage with stored allowed model', async () => {
         localStorage.setItem(
             LOCAL_STORAGE_ANALYSIS_MODEL_KEY,
-            'gemini-3.6-flash'
+            'deepseek-v4.1-flash'
         );
 
         const allowedModels: ModelId[] = [
             'deepseek-v4.1-flash',
             'gemini-3.5-flash-lite',
-            'gemini-3.6-flash',
+            'deepseek-v4.1-flash',
         ];
         const { result } = renderHook(() =>
             useSelectedModel(allowedModels, true)
@@ -32,7 +32,7 @@ describe('useSelectedModel — branch coverage', () => {
         // Wait for hydration effect
         await act(async () => {});
 
-        expect(result.current[0]).toBe('gemini-3.6-flash');
+        expect(result.current[0]).toBe('deepseek-v4.1-flash');
         expect(result.current[2]).toBe(true); // isHydrated
     });
 
@@ -42,7 +42,7 @@ describe('useSelectedModel — branch coverage', () => {
         const allowedModels: ModelId[] = [
             'deepseek-v4.1-flash',
             'gemini-3.5-flash-lite',
-            'gemini-3.6-flash',
+            'deepseek-v4.1-flash',
         ];
         const { result } = renderHook(() =>
             useSelectedModel(allowedModels, true)
@@ -56,20 +56,20 @@ describe('useSelectedModel — branch coverage', () => {
     it('setSelectedModel persists to localStorage', () => {
         const allowedModels: ModelId[] = [
             'gemini-3.5-flash-lite',
-            'gemini-3.6-flash',
+            'deepseek-v4.1-flash',
         ];
         const { result } = renderHook(() =>
             useSelectedModel(allowedModels, true)
         );
 
         act(() => {
-            result.current[1]('gemini-3.6-flash');
+            result.current[1]('deepseek-v4.1-flash');
         });
 
         expect(localStorage.getItem(LOCAL_STORAGE_ANALYSIS_MODEL_KEY)).toBe(
-            'gemini-3.6-flash'
+            'deepseek-v4.1-flash'
         );
-        expect(result.current[0]).toBe('gemini-3.6-flash');
+        expect(result.current[0]).toBe('deepseek-v4.1-flash');
     });
 
     it('re-validates when allowedModels changes and current model is not allowed', async () => {
@@ -80,7 +80,7 @@ describe('useSelectedModel — branch coverage', () => {
                 initialProps: {
                     allowed: [
                         'gemini-3.5-flash-lite',
-                        'gemini-3.6-flash',
+                        'deepseek-v4.1-flash',
                     ] as ModelId[],
                 },
             }
@@ -90,10 +90,10 @@ describe('useSelectedModel — branch coverage', () => {
 
         // Change to select a model
         act(() => {
-            result.current[1]('gemini-3.6-flash');
+            result.current[1]('deepseek-v4.1-flash');
         });
 
-        expect(result.current[0]).toBe('gemini-3.6-flash');
+        expect(result.current[0]).toBe('deepseek-v4.1-flash');
 
         // Now change allowedModels to exclude the selected model
         await act(async () => {
@@ -115,7 +115,7 @@ describe('useSelectedModel — branch coverage', () => {
                 initialProps: {
                     allowed: [
                         'gemini-3.5-flash-lite',
-                        'gemini-3.6-flash',
+                        'deepseek-v4.1-flash',
                     ] as ModelId[],
                 },
             }
@@ -124,7 +124,7 @@ describe('useSelectedModel — branch coverage', () => {
         await act(async () => {});
 
         act(() => {
-            result.current[1]('gemini-3.6-flash');
+            result.current[1]('deepseek-v4.1-flash');
         });
 
         // Change allowedModels to exclude both selected AND default model

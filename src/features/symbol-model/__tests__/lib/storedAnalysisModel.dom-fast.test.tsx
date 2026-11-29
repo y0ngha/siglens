@@ -5,7 +5,7 @@ import {
 } from '@/features/symbol-model/lib/storedAnalysisModel';
 import { LOCAL_STORAGE_ANALYSIS_MODEL_KEY } from '@/shared/lib/storageKeys';
 
-const MODEL = 'gemini-3.6-flash' as ModelId;
+const MODEL = 'gemini-3.5-flash-lite' as ModelId;
 
 describe('storedAnalysisModel', () => {
     beforeEach(() => {

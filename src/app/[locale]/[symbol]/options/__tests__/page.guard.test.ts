@@ -56,7 +56,7 @@ vi.mock('@y0ngha/siglens-core', () => ({
         s.thinkingApi === 'budget',
     isReasoningToggleable: () => true,
     getModelAccess: (m: string) =>
-        m === 'claude-opus-5' || m === 'gpt-5.6-sol' ? 'byok' : 'free',
+        m === 'claude-opus-5-5' || m === 'gpt-6.2-astra' ? 'byok' : 'free',
     supportsHardOff: () => true,
     resolveReasoningConfig: (
         modes: { off: unknown; on: unknown; default: string },

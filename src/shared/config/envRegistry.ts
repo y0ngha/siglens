@@ -139,7 +139,7 @@ export const ENV_REGISTRY = [
         requirement: 'required',
         sources: ['ssm'],
         readBy: ['siglens'],
-        note: 'Server key for Gemini in the SiglensAI agent and plain analysis for non-BYOK callers.',
+        note: 'Server key for plain analysis for non-BYOK callers.',
     },
     {
         name: 'GOOGLE_CLIENT_ID',

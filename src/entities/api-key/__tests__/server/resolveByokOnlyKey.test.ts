@@ -42,7 +42,7 @@ describe('resolveByokOnlyKey', () => {
         mockFind.mockResolvedValue({ apiKey: 'sk-user-anthropic' });
 
         await expect(
-            resolveByokOnlyKey(USER_ID, 'claude-opus-5')
+            resolveByokOnlyKey(USER_ID, 'claude-opus-5-5')
         ).resolves.toEqual({
             status: 'ok',
             provider: 'anthropic',
@@ -52,19 +52,19 @@ describe('resolveByokOnlyKey', () => {
     });
 
     it.each([
-        ['claude-opus-5', 'anthropic'],
+        ['claude-opus-5-5', 'anthropic'],
         ['gpt-6.2-astra', 'openai'],
         ['gemini-4-argon', 'google'],
     ])('%s는 %s 키를 조회한다', async (modelId, provider) => {
         mockFind.mockResolvedValue({ apiKey: 'k' });
-        await resolveByokOnlyKey(USER_ID, modelId as 'claude-opus-5');
+        await resolveByokOnlyKey(USER_ID, modelId as 'claude-opus-5-5');
         expect(mockFind).toHaveBeenCalledWith(USER_ID, provider);
     });
 
     it('등록된 키가 없으면 서버 키 env가 모두 있어도 byok_key_required를 돌려준다', async () => {
         mockFind.mockResolvedValue(null);
 
-        const result = await resolveByokOnlyKey(USER_ID, 'claude-opus-5');
+        const result = await resolveByokOnlyKey(USER_ID, 'claude-opus-5-5');
 
         expect(result).toEqual({
             status: 'byok_key_required',
@@ -81,7 +81,7 @@ describe('resolveByokOnlyKey', () => {
         );
 
         await expect(
-            resolveByokOnlyKey(USER_ID, 'claude-opus-5')
+            resolveByokOnlyKey(USER_ID, 'claude-opus-5-5')
         ).resolves.toEqual({
             status: 'byok_key_required',
             provider: 'anthropic',
@@ -94,7 +94,7 @@ describe('resolveByokOnlyKey', () => {
         mockFind.mockRejectedValue(new Error('connection refused'));
 
         await expect(
-            resolveByokOnlyKey(USER_ID, 'claude-opus-5')
+            resolveByokOnlyKey(USER_ID, 'claude-opus-5-5')
         ).rejects.toThrow('connection refused');
     });
 
@@ -104,7 +104,7 @@ describe('resolveByokOnlyKey', () => {
             userId === OTHER_USER ? { apiKey: 'sk-OTHER-USERS-KEY' } : null
         );
 
-        const result = await resolveByokOnlyKey(USER_ID, 'claude-opus-5');
+        const result = await resolveByokOnlyKey(USER_ID, 'claude-opus-5-5');
 
         expect(result.status).toBe('byok_key_required');
         expect(mockFind).toHaveBeenCalledTimes(1);

@@ -12,9 +12,9 @@ vi.mock('@y0ngha/siglens-core', async actual => {
 });
 
 const MODELS = [
-    'gemini-3.6-flash',
+    'gemini-3.5-flash-lite',
     'claude-sonnet-5-5',
-    'claude-opus-5',
+    'claude-opus-5-5',
 ] as ModelId[];
 
 function renderListbox(
@@ -58,18 +58,18 @@ describe('ModelListbox', () => {
     });
 
     it('shows each model label and full name from the display table', () => {
-        renderListbox('gemini-3.6-flash' as ModelId);
-        expect(screen.getByText('Flash 3.6')).toBeInTheDocument();
-        expect(screen.getByText('Gemini 3.6 Flash')).toBeInTheDocument();
+        renderListbox('gemini-3.5-flash-lite' as ModelId);
+        expect(screen.getByText('Flash Lite 3.5')).toBeInTheDocument();
+        expect(screen.getByText('Gemini 3.5 Flash Lite')).toBeInTheDocument();
     });
 
     it.each([
-        ['ArrowDown', 'gemini-3.6-flash', 'claude-sonnet-5-5', 1],
-        ['ArrowDown', 'claude-opus-5', 'gemini-3.6-flash', 0],
-        ['ArrowUp', 'claude-sonnet-5-5', 'gemini-3.6-flash', 0],
-        ['ArrowUp', 'gemini-3.6-flash', 'claude-opus-5', 2],
-        ['Home', 'claude-opus-5', 'gemini-3.6-flash', 0],
-        ['End', 'gemini-3.6-flash', 'claude-opus-5', 2],
+        ['ArrowDown', 'gemini-3.5-flash-lite', 'claude-sonnet-5-5', 1],
+        ['ArrowDown', 'claude-opus-5-5', 'gemini-3.5-flash-lite', 0],
+        ['ArrowUp', 'claude-sonnet-5-5', 'gemini-3.5-flash-lite', 0],
+        ['ArrowUp', 'gemini-3.5-flash-lite', 'claude-opus-5-5', 2],
+        ['Home', 'claude-opus-5-5', 'gemini-3.5-flash-lite', 0],
+        ['End', 'gemini-3.5-flash-lite', 'claude-opus-5-5', 2],
     ] as const)(
         '%s from %s selects %s and moves DOM focus to it',
         (key, from, to, index) => {
@@ -88,18 +88,18 @@ describe('ModelListbox', () => {
         'pressing %j on an option selects it and closes',
         key => {
             const { onChange, onClose } = renderListbox(
-                'gemini-3.6-flash' as ModelId
+                'gemini-3.5-flash-lite' as ModelId
             );
             fireEvent.keyDown(screen.getAllByRole('option')[2]!, { key });
 
-            expect(onChange).toHaveBeenCalledWith('claude-opus-5');
+            expect(onChange).toHaveBeenCalledWith('claude-opus-5-5');
             expect(onClose).toHaveBeenCalledTimes(1);
         }
     );
 
     it('clicking an option selects it and closes', () => {
         const { onChange, onClose } = renderListbox(
-            'gemini-3.6-flash' as ModelId
+            'gemini-3.5-flash-lite' as ModelId
         );
         fireEvent.click(screen.getAllByRole('option')[1]!);
 
@@ -111,7 +111,7 @@ describe('ModelListbox', () => {
         const outer = vi.fn();
         document.addEventListener('keydown', outer);
         const { onChange, onClose, listbox } = renderListbox(
-            'gemini-3.6-flash' as ModelId
+            'gemini-3.5-flash-lite' as ModelId
         );
         fireEvent.keyDown(listbox, { key: 'Escape' });
         document.removeEventListener('keydown', outer);
@@ -126,7 +126,7 @@ describe('ModelListbox', () => {
             models: [
                 'free-model',
                 'claude-sonnet-5-5',
-                'claude-opus-5',
+                'claude-opus-5-5',
             ] as ModelId[],
         });
         const opts = screen.getAllByRole('option');
@@ -140,7 +140,7 @@ describe('ModelListbox', () => {
 
     it('hides every access badge when showAccessBadge is false', () => {
         renderListbox('claude-sonnet-5-5' as ModelId, {
-            models: ['claude-sonnet-5-5', 'claude-opus-5'] as ModelId[],
+            models: ['claude-sonnet-5-5', 'claude-opus-5-5'] as ModelId[],
             showAccessBadge: false,
         });
         for (const option of screen.getAllByRole('option')) {
@@ -174,7 +174,7 @@ describe('ModelListbox', () => {
 
         it('clicking none calls onSelect and closes without touching onChange', () => {
             const { onChange, onClose, onSelectNone } = renderWithNone(
-                'gemini-3.6-flash' as ModelId
+                'gemini-3.5-flash-lite' as ModelId
             );
             fireEvent.click(screen.getByRole('option', { name: /설정 안 함/ }));
 
@@ -184,7 +184,7 @@ describe('ModelListbox', () => {
         });
 
         it('ArrowUp from the first model lands on none', () => {
-            const first = renderWithNone('gemini-3.6-flash' as ModelId);
+            const first = renderWithNone('gemini-3.5-flash-lite' as ModelId);
             fireEvent.keyDown(first.listbox, { key: 'ArrowUp' });
             expect(first.onSelectNone).toHaveBeenCalledTimes(1);
             expect(screen.getAllByRole('option')[0]).toHaveFocus();
@@ -193,12 +193,12 @@ describe('ModelListbox', () => {
         it('ArrowUp from none wraps to the last model', () => {
             const { onChange, listbox } = renderWithNone(null);
             fireEvent.keyDown(listbox, { key: 'ArrowUp' });
-            expect(onChange).toHaveBeenCalledWith('claude-opus-5');
+            expect(onChange).toHaveBeenCalledWith('claude-opus-5-5');
         });
 
         it('Home selects none', () => {
             const { onSelectNone, listbox } = renderWithNone(
-                'claude-opus-5' as ModelId
+                'claude-opus-5-5' as ModelId
             );
             fireEvent.keyDown(listbox, { key: 'Home' });
             expect(onSelectNone).toHaveBeenCalledTimes(1);
@@ -212,7 +212,7 @@ describe('ModelListbox', () => {
         ];
 
         it('renders each group under a labelled heading in the given order', () => {
-            renderListbox('claude-opus-5' as ModelId, { groups: GROUPS });
+            renderListbox('claude-opus-5-5' as ModelId, { groups: GROUPS });
 
             const claude = screen.getByRole('group', {
                 name: 'Claude (Anthropic)',
@@ -231,12 +231,12 @@ describe('ModelListbox', () => {
 
         it('keyboard navigation follows group order across group boundaries', () => {
             const { onChange, listbox } = renderListbox(
-                'claude-opus-5' as ModelId,
+                'claude-opus-5-5' as ModelId,
                 { groups: GROUPS }
             );
             fireEvent.keyDown(listbox, { key: 'ArrowDown' });
 
-            expect(onChange).toHaveBeenCalledWith('gemini-3.6-flash');
+            expect(onChange).toHaveBeenCalledWith('gemini-3.5-flash-lite');
             expect(screen.getAllByRole('option')[2]).toHaveFocus();
         });
     });
@@ -245,7 +245,7 @@ describe('ModelListbox', () => {
         const PAUSED = 'claude-sonnet-5-5' as ModelId;
 
         it('목록에 남기되 aria-disabled로 그리고 배지 대신 라벨을 붙인다', () => {
-            renderListbox('gemini-3.6-flash' as ModelId, {
+            renderListbox('gemini-3.5-flash-lite' as ModelId, {
                 unavailableModels: [PAUSED],
                 unavailableLabel: '일시 중단',
             });
@@ -260,7 +260,7 @@ describe('ModelListbox', () => {
 
         it('클릭과 Enter로 고를 수 없다', () => {
             const { onChange, onClose } = renderListbox(
-                'gemini-3.6-flash' as ModelId,
+                'gemini-3.5-flash-lite' as ModelId,
                 { unavailableModels: [PAUSED], unavailableLabel: '일시 중단' }
             );
             const paused = screen.getAllByRole('option')[1]!;
@@ -274,13 +274,13 @@ describe('ModelListbox', () => {
 
         it('방향키는 고를 수 없는 항목을 건너뛴다', () => {
             const { onChange, listbox } = renderListbox(
-                'gemini-3.6-flash' as ModelId,
+                'gemini-3.5-flash-lite' as ModelId,
                 { unavailableModels: [PAUSED], unavailableLabel: '일시 중단' }
             );
 
             fireEvent.keyDown(listbox, { key: 'ArrowDown' });
 
-            expect(onChange).toHaveBeenCalledWith('claude-opus-5');
+            expect(onChange).toHaveBeenCalledWith('claude-opus-5-5');
             expect(screen.getAllByRole('option')[2]).toHaveFocus();
         });
 
@@ -292,7 +292,7 @@ describe('ModelListbox', () => {
 
             fireEvent.keyDown(listbox, { key: 'ArrowUp' });
 
-            expect(onChange).toHaveBeenCalledWith('claude-opus-5');
+            expect(onChange).toHaveBeenCalledWith('claude-opus-5-5');
         });
     });
 });
