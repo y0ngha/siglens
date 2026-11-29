@@ -6,12 +6,21 @@
  */
 import { useTranslations } from 'next-intl';
 import { useContext, useMemo, type ReactNode } from 'react';
+import type {
+    ChatChartBlock,
+    ChatChartTimeframe,
+} from '@/entities/chat-conversation/types';
 import type { RelatedSymbolPage } from '@/features/agent-chat/lib/relatedSymbolPages';
 import type { AgentUiMessage } from '@/features/agent-chat/model/types';
 import { AgentMarkdown } from '../AgentMarkdown';
 import { ChatChartSlot } from '../model/chatChartSlot';
 import { SiglensMark } from '../SiglensMark';
 import { ToolActivity } from '../ToolActivity';
+import {
+    chartAnalysisFollowUps,
+    chartSymbolLabel,
+    drawableBlockCaption,
+} from '../utils/chartCaption';
 import { messageCharts } from '../utils/messageCharts';
 import { messageProposals } from '../utils/messageProposals';
 import { FollowUps } from './FollowUps';
@@ -54,6 +63,25 @@ export function AssistantMessage({
     const Chart = useContext(ChatChartSlot);
     const charts = useMemo(() => messageCharts(m.tools), [m.tools]);
     const proposals = useMemo(() => messageProposals(m.tools), [m.tools]);
+    // "애플 (AAPL) 일봉" — 차트 상단 띠의 캡션이자 "분석해 줘" 칩의 주어다.
+    const barKinds = useMemo<Record<ChatChartTimeframe, string>>(
+        () => ({
+            '5Min': t('MessageList.barKind5Min'),
+            '15Min': t('MessageList.barKind15Min'),
+            '30Min': t('MessageList.barKind30Min'),
+            '1Hour': t('MessageList.barKind1Hour'),
+            '4Hour': t('MessageList.barKind4Hour'),
+            '1Day': t('MessageList.barKind1Day'),
+            '1Week': t('MessageList.barKind1Week'),
+            '1Month': t('MessageList.barKind1Month'),
+        }),
+        [t]
+    );
+    const captionOf = (block: ChatChartBlock): string =>
+        t('MessageList.chartCaption', {
+            symbol: chartSymbolLabel(block.symbol, symbolLabels),
+            kind: barKinds[block.timeframe],
+        });
     const statusNote: Partial<Record<AgentUiMessage['status'], ReactNode>> = {
         aborted: (
             <p className="mt-2 text-xs text-secondary-400">
@@ -106,7 +134,14 @@ export function AssistantMessage({
                     {Chart === null
                         ? null
                         : charts.map(c => (
-                              <Chart key={c.key} block={c.block} />
+                              <Chart
+                                  key={c.key}
+                                  block={c.block}
+                                  caption={drawableBlockCaption(
+                                      c.block,
+                                      captionOf
+                                  )}
+                              />
                           ))}
                     {/* 가격대 알림 제안 카드는 답이 끝난 뒤 본문·차트 아래에 둔다 — 도구가 끝난 순간부터 보이면 아직 쓰이는 문장 위에 버튼이 먼저 뜬다. */}
                     {isStreaming
@@ -129,7 +164,15 @@ export function AssistantMessage({
                     ) : null}
                     {showFollowUps ? (
                         <FollowUps
-                            items={m.followUps ?? []}
+                            items={chartAnalysisFollowUps({
+                                charts,
+                                captionOf,
+                                chipText: caption =>
+                                    t('MessageList.analyzeChartChip', {
+                                        caption,
+                                    }),
+                                modelItems: m.followUps ?? [],
+                            })}
                             onPick={onPickFollowUp}
                         />
                     ) : null}
