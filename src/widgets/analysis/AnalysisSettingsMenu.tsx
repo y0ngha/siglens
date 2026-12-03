@@ -2,18 +2,18 @@
 
 import type { ModelId } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ReasoningToggle } from '@/features/reasoning-toggle/ui/ReasoningToggle';
-import { DEFAULT_ANALYSIS_MODEL } from '@/shared/config/analysisDefaultModel';
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
-import { usePopoverToggle } from '@/shared/hooks/usePopoverToggle';
+import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
+import { BUTTON_ICON } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
-import { getModelDisplay } from '@/shared/lib/modelDisplay';
 import { GearIcon } from '@/shared/ui/GearIcon';
 import { PopoverSurface } from '@/shared/ui/PopoverSurface';
+import { useAnalysisSettingsLabel } from './hooks/useAnalysisSettingsLabel';
 import { ModelSelector } from './ModelSelector';
 
 interface AnalysisSettingsMenuProps {
@@ -28,6 +28,18 @@ interface AnalysisSettingsMenuProps {
     /** 선택된 모델에서 추론 토글이 의미를 갖는지 (`isReasoningToggleable`). */
     isReasoningSupported: boolean;
     openSignupNudge: () => void;
+    /**
+     * 제어형 열림. 넘기면 내부 상태 대신 이 값을 쓴다. 모바일 종목 헤더의 "더보기" 메뉴가 "분석 설정"을 고르면
+     * 이 값으로 패널을 연다.
+     */
+    open?: boolean;
+    /** 열림이 바뀌어야 할 때(Esc·바깥 누름·톱니바퀴 토글) 부른다. */
+    onOpenChange?: (open: boolean) => void;
+    /**
+     * `false`면 톱니바퀴 없이 패널만 그린다(기본 `true`). 패널을 여는 쪽(더보기 메뉴)이 따로 있을 때 쓴다. 닫히면
+     * 포커스 트랩이 패널을 열 때 포커스를 쥔 요소(더보기 버튼)로 포커스를 돌려준다.
+     */
+    renderTrigger?: boolean;
 }
 
 /**
@@ -52,13 +64,23 @@ export function AnalysisSettingsMenu({
     canUseReasoning,
     isReasoningSupported,
     openSignupNudge,
+    open,
+    onOpenChange,
+    renderTrigger = true,
 }: AnalysisSettingsMenuProps) {
     const t = useTranslations('widgets.analysis');
-    const tSettings = useTranslations('widgets.analysis.settingsMenu');
     const triggerRef = useRef<HTMLButtonElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
     const titleId = useId();
-    const { isOpen, toggle, close } = usePopoverToggle([triggerRef, panelRef]);
+    const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+    const isOpen = open ?? uncontrolledOpen;
+    const setOpen = (next: boolean): void => {
+        if (open === undefined) setUncontrolledOpen(next);
+        onOpenChange?.(next);
+    };
+    const close = (): void => setOpen(false);
+    const toggle = (): void => setOpen(!isOpen);
+    useOnClickOutside([triggerRef, panelRef], close, { enabled: isOpen });
     const isMobileViewport = useIsMobileViewport();
 
     // Mirrors PortfolioChipPopover: a focus trap owns initial focus, Tab
@@ -71,11 +93,14 @@ export function AnalysisSettingsMenu({
     useFocusTrap(panelRef, isOpen, isMobileViewport);
     useEscapeKey(close, isOpen);
 
-    // Active = a non-default choice is in effect: reasoning turned on, or a
-    // model other than the app-wide default free model is selected. Read
-    // from the same source of truth `useSelectedModel` and the server fallback
-    // use (`DEFAULT_ANALYSIS_MODEL`) rather than hardcoding a model id here.
-    const isActive = reasoning || modelId !== DEFAULT_ANALYSIS_MODEL;
+    // Active = a non-default choice is in effect (reasoning on, or a model
+    // other than the app-wide default free model). The gear's accessible
+    // name/title surfaces the active model without widening the header row.
+    // Shared with the mobile "더보기" menu item so both say the same thing.
+    const { isActive, accessibleLabel } = useAnalysisSettingsLabel(
+        modelId,
+        reasoning
+    );
 
     // 잠긴 토글 클릭 = 가입 넛지를 여는 게이트. 모달 노출(`nudge_shown`)은 모달이 따로 센다 —
     // 둘 다 기록되는 것이 의도다(전자는 "눌렀다", 후자는 "모달을 봤다").
@@ -84,39 +109,28 @@ export function AnalysisSettingsMenu({
         openSignupNudge();
     };
 
-    // Same source ModelSelector reads its own trigger label from — the gear's
-    // accessible name/title surface the active model without widening the
-    // header row back out (declutter is intentional; see module doc).
-    const modelDisplay = getModelDisplay(modelId);
-    const accessibleLabel = isActive
-        ? tSettings('ariaChanged', { v0: modelDisplay.label })
-        : tSettings('aria', { v0: modelDisplay.label });
-
     return (
-        <div className="relative">
-            <button
-                ref={triggerRef}
-                type="button"
-                onClick={toggle}
-                aria-haspopup="dialog"
-                aria-expanded={isOpen}
-                aria-label={accessibleLabel}
-                title={accessibleLabel}
-                className={cn(
-                    'border-border-control text-secondary-300 relative inline-flex size-11 items-center justify-center rounded-lg border',
-                    'hover:border-primary-500 hover:bg-secondary-700/30 hover:text-secondary-100',
-                    'focus-visible:ring-primary-500 focus-visible:ring-2 focus-visible:outline-none',
-                    'touch-manipulation transition-colors'
-                )}
-            >
-                <GearIcon />
-                {isActive && (
-                    <span
-                        aria-hidden="true"
-                        className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary-500"
-                    />
-                )}
-            </button>
+        <div className={cn('relative', !renderTrigger && 'contents')}>
+            {renderTrigger && (
+                <button
+                    ref={triggerRef}
+                    type="button"
+                    onClick={toggle}
+                    aria-haspopup="dialog"
+                    aria-expanded={isOpen}
+                    aria-label={accessibleLabel}
+                    title={accessibleLabel}
+                    className={BUTTON_ICON}
+                >
+                    <GearIcon />
+                    {isActive && (
+                        <span
+                            aria-hidden="true"
+                            className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary-500"
+                        />
+                    )}
+                </button>
+            )}
 
             {isOpen && (
                 <PopoverSurface

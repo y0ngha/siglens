@@ -47,7 +47,7 @@
     "app.api.stream.timeout": "bcb64f291ffc",
     "app.api.stream.unexpected": "4d3b6d33dc52",
     "app.api.stream.unreadable": "94fc1855d0e2",
-    "app.api.stream.unstable": "e7d41e26d951",
+    "app.api.stream.unstable": "2f69111672b3",
     "app.backtesting.breadcrumb": "175b9028ef07",
     "app.backtesting.page.693b62": "693b62dd527d",
     "app.backtesting.page.8e0330": "8e0330b1f92f",
@@ -1318,7 +1318,7 @@
     "features.voc-prompt.VocPromptModal.submit": "f4cba30a775a",
     "features.voc-prompt.VocPromptModal.thanks": "315d12b8d9c9",
     "features.voc-prompt.VocPromptModal.title": "44a8e5a87001",
-    "features.watchlist.coach.body": "d9c92186f236",
+    "features.watchlist.coach.body": "3a88441bb326",
     "features.watchlist.coach.dismiss": "76bb07ecef0f",
     "features.watchlist.common.add": "5908068e2133",
     "features.watchlist.common.emptyBody": "b55ce25d6997",
@@ -1741,7 +1741,7 @@
     "shared.enumLabel.trendInterpretation.bearish": "4ea9b1476bbe",
     "shared.enumLabel.trendInterpretation.bullish": "a784c2e0d02c",
     "shared.enumLabel.trendInterpretation.neutral": "5deb0fba309c",
-    "shared.lib.byokGate.ai_server_unstable": "e7d41e26d951",
+    "shared.lib.byokGate.ai_server_unstable": "2f69111672b3",
     "shared.lib.byokGate.api_key_corrupted": "08ddb1a20078",
     "shared.lib.byokGate.invalid_model": "aaecb4e18b8f",
     "shared.lib.byokGate.tier_premium_blocked": "4ef578436d08",
@@ -4968,5 +4968,8 @@
     "widgets.backtesting.record.scope": "37852c90e528",
     "widgets.chart.StockChart.referenceDistance": "9f7710d0e765",
     "widgets.chart.StockChart.referenceDistanceOf": "27cec9657ccd",
-    "widgets.backtesting.hero.period": "b3ff20ba671e"
+    "widgets.backtesting.hero.period": "b3ff20ba671e",
+    "features.share.useShareFlow.linkCopied": "c040b82a5c7b",
+    "views.symbol.SymbolMoreMenu.more": "0b680789a137",
+    "widgets.analysis.ModelSelector.label": "6866b6f6244e"
 }

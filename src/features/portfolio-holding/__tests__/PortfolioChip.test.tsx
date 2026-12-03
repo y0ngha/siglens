@@ -391,4 +391,83 @@ describe('PortfolioChipMounted / PortfolioChip', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
         expect(chip).toHaveAttribute('aria-expanded', 'false');
     });
+
+    describe('제어형(renderTrigger={false}, 모바일 더보기 메뉴가 연다)', () => {
+        it('칩 없이 open 값대로만 패널을 그린다', async () => {
+            setCurrentUser(USER);
+            setHoldings({ holdings: [AAPL_HOLDING] });
+            const { rerender } = render(
+                <PortfolioChipMounted
+                    symbol="AAPL"
+                    renderTrigger={false}
+                    open={false}
+                    onOpenChange={vi.fn()}
+                />
+            );
+            expect(screen.queryByRole('button', { name: /^평단/ })).toBeNull();
+            expect(screen.queryByRole('dialog')).toBeNull();
+
+            rerender(
+                <PortfolioChipMounted
+                    symbol="AAPL"
+                    renderTrigger={false}
+                    open
+                    onOpenChange={vi.fn()}
+                />
+            );
+            expect(
+                await screen.findByRole('dialog', { name: 'AAPL 평단 설정' })
+            ).toBeInTheDocument();
+        });
+
+        it('보유를 읽는 동안에는 자리표시자도 그리지 않는다(자리를 잡을 칩이 없다)', () => {
+            setCurrentUser(USER);
+            setHoldings({ holdings: [], isLoading: true });
+            const { container } = render(
+                <PortfolioChipMounted
+                    symbol="AAPL"
+                    renderTrigger={false}
+                    open={false}
+                    onOpenChange={vi.fn()}
+                />
+            );
+            expect(container).toBeEmptyDOMElement();
+        });
+
+        it('Esc는 내부 상태 대신 onOpenChange(false)를 부른다', async () => {
+            const user = userEvent.setup();
+            setCurrentUser(USER);
+            setHoldings({ holdings: [] });
+            const onOpenChange = vi.fn();
+            render(
+                <PortfolioChipMounted
+                    symbol="AAPL"
+                    renderTrigger={false}
+                    open
+                    onOpenChange={onOpenChange}
+                />
+            );
+            await screen.findByRole('dialog');
+
+            await user.keyboard('{Escape}');
+
+            expect(onOpenChange).toHaveBeenCalledWith(false);
+        });
+    });
+
+    it('보유가 있으면 켜진 칩(BUTTON_CHIP_SELECTED), 없으면 꺼진 칩으로 상태를 칩 모양에 싣는다', () => {
+        setCurrentUser(USER);
+        setHoldings({ holdings: [AAPL_HOLDING] });
+        const { unmount } = render(<PortfolioChipMounted symbol="AAPL" />);
+        expect(screen.getByRole('button', { name: /^평단 \$/ })).toHaveClass(
+            'border-primary-500'
+        );
+        unmount();
+
+        setHoldings({ holdings: [] });
+        render(<PortfolioChipMounted symbol="AAPL" />);
+        expect(screen.getByRole('button', { name: '평단 설정' })).toHaveClass(
+            'border-border-control'
+        );
+    });
 });

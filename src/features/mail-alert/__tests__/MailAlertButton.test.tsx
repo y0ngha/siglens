@@ -32,6 +32,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MailAlertButton } from '@/features/mail-alert/ui/MailAlertButton';
 import { LOCALES } from '@/shared/i18n/locales';
+import { BUTTON_ICON } from '@/shared/lib/buttonStyles';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import en from '../../../../messages/en.json';
 import ja from '../../../../messages/ja.json';
@@ -80,8 +81,9 @@ describe('MailAlertButton', () => {
 
             const button = screen.getByRole('button', { name: LABELS[locale] });
             expect(button).toHaveTextContent('');
+            // 로케일과 무관하게 공용 아이콘 버튼 그대로다(덧붙인 크기·글자 클래스가 없다).
             expect(container.querySelector('button')?.className).toBe(
-                'inline-flex size-11 touch-manipulation items-center justify-center rounded-lg border border-border-control text-secondary-300 transition-colors hover:border-primary-500 hover:bg-secondary-700/30 hover:text-secondary-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
+                BUTTON_ICON
             );
         }
     );

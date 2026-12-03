@@ -9,13 +9,17 @@ import { useId, useRef } from 'react';
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
+import { BUTTON_ICON } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { GearIcon } from '@/shared/ui/GearIcon';
 import type { ChartMenuControl } from '../hooks/useExclusiveChartMenu';
 import type { ToggleSetting } from '../types';
 import { CheckBox, MENU_ROW_CLASS, SettingRow } from './ChartMenuRow';
 import { ChartPopoverPanel } from './ChartPopoverPanel';
-import { CHART_POPOVER_TRIGGER } from './chartPopoverStyles';
+import {
+    CHART_ICON_TRIGGER_SIZE,
+    CHART_TRIGGER_SIZE,
+} from './chartPopoverStyles';
 
 interface ChartSettingsMenuProps {
     /** 헤더 띠 메뉴 셋이 공유하는 열림 제어(한 번에 하나만 열린다). */
@@ -57,9 +61,8 @@ export function ChartSettingsMenu({
 
     return (
         <div className="relative">
-            {/* 보이는 크기는 32px 헤더 스트립에 맞춘 h-7 w-7을 유지하고,
-                ::before로 히트 영역은 세로만 44px까지 넓힌다(가로는 이웃 트리거를 가로채지 않게 2px만 —
-                `chartPopoverStyles.ts`의 `CHART_POPOVER_TRIGGER` 참고). */}
+            {/* 보이는 크기는 32px 헤더 스트립에 맞춘 28px이고 누를 높이는 44px이다
+                (`chartPopoverStyles.ts`의 `CHART_TRIGGER_SIZE` 참고). */}
             <button
                 ref={triggerRef}
                 type="button"
@@ -68,7 +71,11 @@ export function ChartSettingsMenu({
                 title={label}
                 aria-expanded={isOpen}
                 aria-controls={panelId}
-                className={cn(CHART_POPOVER_TRIGGER, 'w-7 justify-center')}
+                className={cn(
+                    BUTTON_ICON,
+                    CHART_TRIGGER_SIZE,
+                    CHART_ICON_TRIGGER_SIZE
+                )}
             >
                 <GearIcon className="h-4 w-4" />
             </button>

@@ -175,6 +175,16 @@ vi.mock('@/features/portfolio-holding/ui/PortfolioChipMounted', () => ({
     ),
 }));
 
+// 모바일 "더보기" 메뉴는 공유 흐름·보유 조회(React Query)를 쓰므로 자기 테스트(`SymbolMoreMenu.test.tsx`)가
+// 따로 덮는다. 여기서는 헤더가 그 자리에 메뉴를 두는지만 본다.
+vi.mock('@/views/symbol/ui/header/SymbolMoreMenu', () => ({
+    SymbolMoreMenu: ({ ticker }: { ticker: string }) => (
+        <button type="button" data-testid="more-menu" data-ticker={ticker}>
+            더보기
+        </button>
+    ),
+}));
+
 const mockToggleProps = vi.hoisted(() => ({
     last: null as Record<string, unknown> | null,
 }));
@@ -516,16 +526,9 @@ describe('SymbolLayoutHeader', () => {
         }
     });
 
-    // 헤더 디클러터(분석 설정 기어 도입) 이후의 단일 행 회귀 커버리지. 이전엔
-    // 모바일에서 두 줄(공포·탐욕+공유 / 모델·토글·보유종목 칩)로 쌓았지만, 모델
-    // 셀렉터+추론 토글이 기어 팝오버 뒤로 합쳐지면서 남는 컨트롤은 [평단 칩]
-    // [공유][기어] 3개의 아이콘 버튼뿐이라 모바일도 데스크톱도 한 행으로
-    // 충분해졌다 — 헤더가 더 짧아졌는지(웹킷 회귀 가드) 검증하는 구조적
-    // 증거이기도 하다. CSS(sm:hidden 등)는 jsdom에서 적용되지 않으므로 DOM
-    // 그룹핑으로 검증한다: 공유 버튼·보유종목 칩·설정 기어가 같은 클러스터의
-    // 형제이고, 그 클러스터는 모바일 공포·탐욕 칩과 같은 단일 컨트롤 행의
-    // 형제다(더 이상 별도의 '외톨이 칩 행'이 없다).
-    it('모바일 컨트롤 단일 행: 공포·탐욕 칩과 [평단 칩][공유][분석 설정 기어] 클러스터가 하나의 컨트롤 행에 모인다', () => {
+    // 모바일(sm 미만)은 [☆][메일][더보기] 셋, sm 이상은 [☆][메일][평단 칩][공유][분석 설정]. CSS(sm:hidden 등)는
+    // jsdom에서 적용되지 않으므로 DOM 그룹핑과 반응형 클래스로 검증한다.
+    it('sm 이상 클러스터[평단 칩][공유][분석 설정]는 모바일에서 숨고, 모바일은 그 자리에 더보기 메뉴 하나를 둔다', () => {
         render(
             <SymbolLayoutHeader
                 symbol="aapl"
@@ -534,23 +537,62 @@ describe('SymbolLayoutHeader', () => {
             />
         );
 
-        // 공유 버튼·보유종목 칩·설정 기어는 같은 버튼 클러스터의 형제다.
-        const buttonCluster = screen.getByTestId('share-button').parentElement;
-        expect(buttonCluster).not.toBeNull();
+        const desktopCluster = screen.getByTestId('share-button').parentElement;
+        expect(desktopCluster).not.toBeNull();
         expect(
-            within(buttonCluster as HTMLElement).getByTestId('portfolio-chip')
+            within(desktopCluster as HTMLElement).getByTestId('portfolio-chip')
         ).toBeInTheDocument();
         expect(
-            within(buttonCluster as HTMLElement).getByTestId('settings-gear')
+            within(desktopCluster as HTMLElement).getByTestId('settings-gear')
         ).toBeInTheDocument();
+        expect((desktopCluster as HTMLElement).className.split(' ')).toEqual(
+            expect.arrayContaining(['hidden', 'sm:flex'])
+        );
 
-        // 그 클러스터는 모바일 공포·탐욕 칩과 같은 단일 컨트롤 행의 형제다 —
-        // 더 이상 칩만 홀로 떨어진 별도 행이 없다.
-        const controlRow = (buttonCluster as HTMLElement).parentElement;
-        expect(controlRow).not.toBeNull();
+        const more = screen.getByTestId('more-menu');
+        expect(more).toHaveAttribute('data-ticker', 'AAPL');
+        expect(more.parentElement?.className).toBe('sm:hidden');
+        // ☆·더보기·데스크톱 클러스터는 같은 컨트롤 줄의 형제다.
+        const controlRow = (desktopCluster as HTMLElement).parentElement;
+        expect(more.parentElement?.parentElement).toBe(controlRow);
         expect(
-            within(controlRow as HTMLElement).getByTestId('fear-greed-chip')
+            within(controlRow as HTMLElement).getByTestId('watchlist-toggle')
         ).toBeInTheDocument();
+    });
+
+    it('공포 탐욕 칩은 한 번만 그려지고 모바일에서는 이름 아래 둘째 줄(티커 옆)에 놓인다', () => {
+        render(
+            <SymbolLayoutHeader
+                symbol="aapl"
+                fearGreedSnapshot={null}
+                {...CRUMB_PROPS}
+            />
+        );
+
+        const chips = screen.getAllByTestId('fear-greed-chip');
+        expect(chips).toHaveLength(1);
+        const secondLine = chips[0].parentElement as HTMLElement;
+        expect(secondLine.className).toContain('sm:contents');
+        const ticker = within(secondLine).getByText('AAPL');
+        expect(ticker.className).toContain('sm:hidden');
+        expect(ticker).toHaveAttribute('translate', 'no');
+        // 이름 블록은 모바일 세로 두 줄, sm 이상 한 줄이다.
+        expect(secondLine.parentElement?.className).toContain('flex-col');
+        expect(secondLine.parentElement?.className).toContain('sm:flex-row');
+    });
+
+    it('이름을 모르면(자산 정보 없음) 브레드크럼이 티커를 이름 자리에 그리므로 둘째 줄 티커를 두지 않는다', () => {
+        vi.mocked(useAssetInfo).mockReturnValueOnce(null);
+        render(
+            <SymbolLayoutHeader
+                symbol="aapl"
+                fearGreedSnapshot={null}
+                {...CRUMB_PROPS}
+            />
+        );
+
+        expect(screen.queryByText('AAPL')).toBeNull();
+        expect(screen.getByText('(AAPL)').className).not.toContain('hidden');
     });
 
     it('renders the premium gate modal when the context exposes one', () => {
@@ -614,14 +656,14 @@ describe('SymbolLayoutHeader', () => {
             const hiddenWrapper = english.parentElement as HTMLElement;
             expect(hiddenWrapper.className).toContain('hidden');
             expect(hiddenWrapper.className).toContain('sm:inline');
-            // 쉼표는 감춰지는 래퍼 안에 있어 모바일에서는 "애플 (AAPL)"이 된다.
+            // 쉼표는 감춰지는 래퍼 안에 있다. 이름 뒤 `(AAPL)`도 모바일에서는 감춰 이름 줄이 "애플"만 남는다 —
+            // 티커는 둘째 줄이 따로 보인다.
             expect(hiddenWrapper.textContent).toBe(', Apple Inc.');
-            // 한국어명과 티커는 감추지 않는다.
             const korean = screen.getByText('애플');
             expect(korean.className).not.toContain('hidden');
-            expect(screen.getByText('(AAPL)').className).not.toContain(
-                'hidden'
-            );
+            const tickerSuffix = screen.getByText('(AAPL)');
+            expect(tickerSuffix.className).toContain('hidden');
+            expect(tickerSuffix.className).toContain('sm:inline');
         });
 
         it('한국어명이 없으면 영문명이 곧 종목명이라 모바일에서도 보인다', () => {
@@ -644,7 +686,7 @@ describe('SymbolLayoutHeader', () => {
             expect(english.parentElement?.className).not.toContain('hidden');
         });
 
-        it('이름 span은 모바일 2줄 clamp, sm 이상은 한 줄 말줄임으로 크기도 갈린다', () => {
+        it('이름 span은 어느 폭에서든 한 줄 말줄임이고 sm 이상에서 글자만 커진다', () => {
             render(
                 <SymbolLayoutHeader
                     symbol="aapl"
@@ -653,13 +695,20 @@ describe('SymbolLayoutHeader', () => {
                 />
             );
 
-            const nameSpan = screen.getByText('(AAPL)');
-            expect(nameSpan.className).toContain('line-clamp-2');
-            expect(nameSpan.className).toContain('text-base');
-            expect(nameSpan.className).toContain('leading-tight');
-            expect(nameSpan.className).toContain('sm:text-lg');
-            expect(nameSpan.className).toContain('sm:truncate');
-            expect(nameSpan.className).toContain('sm:line-clamp-none');
+            const nameSpan = screen.getByText('(AAPL)')
+                .parentElement as HTMLElement;
+            const classes = nameSpan.className.split(' ');
+            expect(classes).toEqual(
+                expect.arrayContaining([
+                    'block',
+                    'truncate',
+                    'text-base',
+                    'leading-tight',
+                    'sm:text-lg',
+                ])
+            );
+            // 두 줄 줄바꿈은 이름 칸이 좁을 때 한 글자씩 꺾였다.
+            expect(nameSpan.className).not.toContain('line-clamp');
         });
 
         it('전체 이름 텍스트는 한 줄 그대로다(데스크톱 표기 불변)', () => {
@@ -671,8 +720,8 @@ describe('SymbolLayoutHeader', () => {
                 />
             );
 
-            const nameSpan = screen.getByText('(AAPL)');
-            expect(nameSpan.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+            const nameSpan = screen.getByText('(AAPL)').parentElement;
+            expect(nameSpan?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
                 '애플, Apple Inc. (AAPL)'
             );
         });
@@ -831,7 +880,7 @@ describe('SymbolLayoutHeader — 로케일별 이름', () => {
     });
 
     describe('관심종목 ☆ 토글', () => {
-        it('평단 칩 바로 왼쪽에 심볼·표시명·symbol_header 소스로 렌더되고, 토스트·코치 마크를 켠다', () => {
+        it('컨트롤 줄 맨 앞에 심볼·표시명·symbol_header 소스로 렌더되고, 토스트·코치 마크를 켠다', () => {
             mockUseSymbolModel.mockReturnValue(symbolModelValue());
             renderWithIntl(
                 <SymbolLayoutHeader
@@ -842,11 +891,16 @@ describe('SymbolLayoutHeader — 로케일별 이름', () => {
             );
             const toggle = screen.getByTestId('watchlist-toggle');
             const chip = screen.getByTestId('portfolio-chip');
-            expect(
-                toggle.compareDocumentPosition(chip) &
-                    Node.DOCUMENT_POSITION_FOLLOWING
-            ).toBeTruthy();
-            expect(toggle.parentElement).toBe(chip.parentElement);
+            const more = screen.getByTestId('more-menu');
+            // ☆는 두 배치(데스크톱 평단 칩 앞, 모바일 더보기 앞)에서 같은 자리라 한 번만 그린다.
+            for (const later of [chip, more]) {
+                expect(
+                    toggle.compareDocumentPosition(later) &
+                        Node.DOCUMENT_POSITION_FOLLOWING
+                ).toBeTruthy();
+            }
+            expect(toggle.parentElement?.firstElementChild).toBe(toggle);
+            expect(screen.getAllByTestId('watchlist-toggle')).toHaveLength(1);
             expect(mockToggleProps.last).toEqual(
                 expect.objectContaining({
                     symbol: 'AAPL',

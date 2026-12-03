@@ -68,6 +68,33 @@ describe('WatchlistToggleButton', () => {
         ).toHaveAttribute('aria-pressed', 'true');
     });
 
+    it('담긴 상태는 버튼 모양에도 보인다(켜진 아이콘 버튼 BUTTON_ICON_ON)', () => {
+        setWatchlist({ has: vi.fn(() => true) });
+        const { unmount } = render(
+            <WatchlistToggleButton
+                symbol="AAPL"
+                label="애플"
+                source="symbol_header"
+            />
+        );
+        expect(
+            screen.getByRole('button', { name: '관심종목: 애플' })
+        ).toHaveClass('border-primary-500', 'bg-primary-500/15');
+        unmount();
+
+        setWatchlist({ has: vi.fn(() => false) });
+        render(
+            <WatchlistToggleButton
+                symbol="AAPL"
+                label="애플"
+                source="symbol_header"
+            />
+        );
+        const idle = screen.getByRole('button', { name: '관심종목: 애플' });
+        expect(idle).toHaveClass('border-border-control');
+        expect(idle).not.toHaveClass('bg-primary-500/15');
+    });
+
     it('하이드레이션 전에는 빈 ☆ 비활성이지만 자리는 차지한다', () => {
         setWatchlist({ isHydrated: false });
         render(
@@ -169,9 +196,7 @@ describe('WatchlistToggleButton', () => {
             />
         );
         const tooltip = screen.getByRole('tooltip');
-        expect(tooltip).toHaveTextContent(
-            '☆를 누르면 이 종목을 관심종목에 담아 두고'
-        );
+        expect(tooltip).toHaveTextContent('☆를 누르면 관심종목에 담겨요');
         expect(
             screen.getByRole('button', { name: '관심종목: 애플' })
         ).toHaveAttribute('aria-describedby', tooltip.id);

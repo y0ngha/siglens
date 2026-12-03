@@ -62,7 +62,7 @@
                 "timeout": "The analysis timed out. Please try again.",
                 "unexpected": "An unexpected error occurred.",
                 "unreadable": "Could not read the analysis result. Please try again.",
-                "unstable": "The AI server is unstable, so the analysis couldn't finish. Change the model from the gear icon at the top right.",
+                "unstable": "The AI server is unstable, so the analysis couldn't finish. Change the model in Analysis Settings.",
                 "rateLimited": "You've reached the limit for new analyses. Saved analyses are still available, and you can request a new one after {v0}.",
                 "rateLimitUnavailable": "New analyses can't start right now. Please try again shortly."
             }
@@ -1210,7 +1210,8 @@
         "share": {
             "useShareFlow": {
                 "shareText": "See the {v0} AI analysis on SIGLENS",
-                "shareTitle": "{v0} AI Analysis"
+                "shareTitle": "{v0} AI Analysis",
+                "linkCopied": "Link copied"
             }
         },
         "siglens-api-key-management": {
@@ -1350,7 +1351,7 @@
                 "viewWatchlist": "View Watchlist"
             },
             "coach": {
-                "body": "Tap ☆ to keep this symbol on your watchlist. Sign up and it arrives in your email report",
+                "body": "Tap ☆ to add this to your watchlist",
                 "dismiss": "Close tip"
             },
             "section": {
@@ -1995,7 +1996,7 @@
         },
         "lib": {
             "byokGate": {
-                "ai_server_unstable": "The AI server is unstable, so the analysis couldn't finish. Change the model from the gear icon at the top right.",
+                "ai_server_unstable": "The AI server is unstable, so the analysis couldn't finish. Change the model in Analysis Settings.",
                 "api_key_corrupted": "Could not read the stored API key. Please register it again.",
                 "invalid_model": "This model isn't supported. Reload the page and choose a model again.",
                 "tier_premium_blocked": "The selected model is available on the Premium tier only. Register an API key or upgrade your tier.",
@@ -3239,6 +3240,9 @@
                 "rsiOversold": "oversold",
                 "rsiZone": "RSI is {v0} ({v1} zone)",
                 "closeSummaryFlat": "{v0}'s last close was {v1}, unchanged from the previous bar."
+            },
+            "SymbolMoreMenu": {
+                "more": "More"
             }
         },
         "ai-about": {
@@ -3861,7 +3865,8 @@
             "ModelSelector": {
                 "1db1df": "Select AI Analysis Model",
                 "7c0e87": "AI Analysis Model List",
-                "unavailable": "Paused"
+                "unavailable": "Paused",
+                "label": "AI model"
             },
             "PlanCheckBlock": {
                 "0f23de": "The risk-reward ratio in the trade plan above is calculated from the entry price the AI suggested.",

@@ -20,7 +20,7 @@ interface ModelSelectorProps {
     disabled?: boolean;
     /** Outer wrapper className. Defaults to `"mb-4"` when omitted. */
     className?: string;
-    /** Show the "AI MODEL" label to the left of the trigger. Defaults to `true`. */
+    /** Show the "AI 모델" label to the left of the trigger. Defaults to `true`. */
     showLabel?: boolean;
     /** Dropdown opening direction. Defaults to `"left"`. */
     dropdownAlign?: 'left' | 'right';
@@ -59,8 +59,9 @@ export function ModelSelector({
     return (
         <div className={cn('flex flex-row items-center gap-3', className)}>
             {showLabel && (
-                <span className="text-xs font-medium tracking-[0.15em] whitespace-nowrap text-secondary-400 uppercase">
-                    AI MODEL
+                // 한글 라벨이라 대문자·넓은 자간을 쓰지 않는다(DESIGN.md "문구 규약").
+                <span className="text-xs font-medium whitespace-nowrap text-secondary-400">
+                    {t('ModelSelector.label')}
                 </span>
             )}
             <div className="relative min-w-0 flex-1">

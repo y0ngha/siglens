@@ -1,5 +1,6 @@
 import { E2E_FORCE_ANALYSIS_ERROR_COOKIE } from '@/shared/api/e2eAnalysisStub';
 import { test, expect } from '../support/fixtures';
+import { MORE_MENU_LABEL, openFromMoreMenu } from '../support/symbolHeader';
 
 /**
  * Share flow E2E — Task 13.1 + Addendum D-4.
@@ -273,5 +274,46 @@ test.describe('share: confirm → loading interactive flow', () => {
         // Escape closes the dialog (useEscapeKey wired).
         await page.keyboard.press('Escape');
         await expect(triggerDialog).not.toBeVisible({ timeout: 2_000 });
+    });
+
+    /**
+     * 모바일(sm 미만) 헤더에는 공유 버튼이 없다 — "더보기" 메뉴의 "링크 복사"가 같은 공유 흐름을 시작한다. 같은
+     * 결정적 오류 상태(위 테스트의 쿠키)에서 메뉴 항목이 확인 대화상자를 열고, 닫으면 포커스가 더보기 버튼으로
+     * 돌아오는지 본다. webkit(iPhone 14, 390px)과 데스크톱 chromium을 390px로 줄인 실행 둘 다에서 돈다.
+     */
+    test('@webkit 모바일 더보기 메뉴의 링크 복사가 같은 공유 확인 대화상자를 연다', async ({
+        page,
+        context,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 664 });
+        await context.addCookies([
+            {
+                name: E2E_FORCE_ANALYSIS_ERROR_COOKIE,
+                value: '1',
+                url: 'http://localhost:4300',
+            },
+        ]);
+
+        await page.goto('/AAPL/options');
+        await expect(
+            page.getByText('분석할 옵션 데이터가 없습니다.')
+        ).toBeVisible();
+        // 데스크톱 공유 버튼은 모바일 폭에서 숨는다(접근성 트리에서도 빠진다).
+        await expect(
+            page.getByRole('button', { name: SHARE_BUTTON_LABEL })
+        ).toBeHidden();
+
+        await openFromMoreMenu(page, '링크 복사');
+
+        const triggerDialog = page.getByRole('dialog', {
+            name: TRIGGER_DIALOG_TITLE,
+        });
+        await expect(triggerDialog).toBeVisible({ timeout: 5_000 });
+
+        await page.getByRole('button', { name: '다음에' }).click();
+        await expect(triggerDialog).toBeHidden();
+        await expect(
+            page.getByRole('button', { name: MORE_MENU_LABEL })
+        ).toBeFocused();
     });
 });

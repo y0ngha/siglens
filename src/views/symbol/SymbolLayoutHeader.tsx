@@ -16,10 +16,8 @@ import { FearGreedHeaderChip } from './FearGreedHeaderChip';
 import { SymbolTabs } from './SymbolTabs';
 import { SymbolTabsSkeleton } from './SymbolTabsSkeleton';
 import { SymbolBreadcrumb } from './ui/header/SymbolBreadcrumb';
-import {
-    SymbolHeaderControls,
-    type MailAlertSlot,
-} from './ui/header/SymbolHeaderControls';
+import { SymbolHeaderControls } from './ui/header/SymbolHeaderControls';
+import type { MailAlertSlot } from './ui/header/types';
 import { resolveHeaderDisplayName } from './utils/headerDisplayName';
 import {
     subTabOfSegment,
@@ -64,7 +62,8 @@ interface SymbolLayoutHeaderProps {
  *
  * Contains the page-agnostic UI: ticker breadcrumb, fear-greed chip, the header
  * controls (watchlist, holding chip, share, and the shared "분석 설정" gear so all
- * analysis tabs use the same model/reasoning state) and SymbolTabs.
+ * analysis tabs use the same model/reasoning state; below `sm` the last three fold
+ * into a "더보기" menu) and SymbolTabs.
  * Chart-specific controls (TimeframeSelector) live inside the chart page's own
  * scroll-locked container so the layout header stays free of URL reads.
  */
@@ -85,6 +84,9 @@ export function SymbolLayoutHeader({
     const ticker = symbol.toUpperCase();
     const subTab = subTabOfSegment(segment);
     const displayName = resolveHeaderDisplayName(assetInfo, ticker, locale);
+    // 이름을 모르면 브레드크럼이 티커를 이름 자리에 그리므로 둘째 줄에서 다시 보이지 않는다.
+    const hasName =
+        displayName.koreanName !== null || displayName.companyName !== null;
 
     /*
      * 상단 크롬(브레드크럼·탭)은 **전폭 `px-4`**로 둔다 — 크롬은 뷰포트에, 본문은 읽기 폭에
@@ -99,9 +101,13 @@ export function SymbolLayoutHeader({
     return (
         <div className="relative z-40 py-3">
             <div className="flex items-center gap-2 px-4 sm:gap-4">
-                {/* ☆ 코치 마크가 이 그룹의 내용 끝을 재서 ☆ 왼쪽에 놓을 자리가 있는지 본다. */}
+                {/* ☆ 코치 마크가 이 그룹의 내용 끝을 재서 ☆ 왼쪽에 놓을 자리가 있는지 본다.
+
+                    모바일(sm 미만)은 두 줄이다: 이름(한 줄 말줄임) / 티커와 공포 탐욕 칩. 두 줄 합(약 42px)이
+                    컨트롤(44px)보다 낮아 헤더 높이는 한 줄일 때와 같다. sm 이상은 둘째 줄 래퍼가 `contents`로
+                    풀려 칩이 이름 옆에 붙는 한 줄이다(티커는 이름 안의 `(AAPL)`이 보인다). */}
                 <div
-                    className="flex min-w-0 flex-1 items-center gap-2"
+                    className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2"
                     {...COACH_MARK_START_BOUNDARY_PROPS}
                 >
                     <SymbolBreadcrumb
@@ -114,35 +120,31 @@ export function SymbolLayoutHeader({
                         }
                         locale={locale}
                     />
-                    {/* 칩은 서버가 계산한 스냅샷을 그대로 렌더하는 순수 컴포넌트라 suspend하거나
-                        throw하지 않는다. 경계는 방어용이다: 칩이 어떤 이유로든 터져도 헤더
-                        셸(컨트롤·브레드크럼)은 살아남아야 한다.
-
-                        DUAL MOUNT: 데스크톱에서는 타이틀 옆 인라인, 모바일에서는 컨트롤
-                        행에 표시한다. 두 인스턴스 모두 같은 prop을 받으므로 fetch가
-                        유발되지 않는다 — mount-time side effect(analytics, ref 등)를
-                        추가할 때만 두 번 실행되는 점에 유의한다. */}
-                    <ErrorBoundary fallback={null}>
-                        <Suspense fallback={null}>
-                            <span className="hidden sm:contents">
+                    <div className="flex min-w-0 items-center gap-2 sm:contents">
+                        {hasName && (
+                            // 보이는 둘째 줄 티커. 브레드크럼 안의 `(AAPL)`은 모바일에서 숨으므로 스크린리더도
+                            // 이 줄에서 한 번만 읽는다. sm 이상에서는 브레드크럼 쪽이 보이고 이 줄이 숨는다.
+                            <span
+                                translate="no"
+                                className="shrink-0 font-mono text-xs text-secondary-400 sm:hidden"
+                            >
+                                {ticker}
+                            </span>
+                        )}
+                        {/* 칩은 서버가 계산한 스냅샷을 그대로 렌더하는 순수 컴포넌트라 suspend하거나
+                            throw하지 않는다. 경계는 방어용이다: 칩이 어떤 이유로든 터져도 헤더
+                            셸(컨트롤·브레드크럼)은 살아남아야 한다. 폭에 따라 줄만 바뀌고 인스턴스는 하나다. */}
+                        <ErrorBoundary fallback={null}>
+                            <Suspense fallback={null}>
                                 <FearGreedHeaderChip
                                     snapshot={fearGreedSnapshot}
                                 />
-                            </span>
-                        </Suspense>
-                    </ErrorBoundary>
+                            </Suspense>
+                        </ErrorBoundary>
+                    </div>
                 </div>
 
                 <div className="flex shrink-0 items-center justify-end gap-2">
-                    <ErrorBoundary fallback={null}>
-                        <Suspense fallback={null}>
-                            <span className="sm:hidden">
-                                <FearGreedHeaderChip
-                                    snapshot={fearGreedSnapshot}
-                                />
-                            </span>
-                        </Suspense>
-                    </ErrorBoundary>
                     <SymbolHeaderControls
                         ticker={ticker}
                         watchlistLabel={displayName.watchlistLabel}

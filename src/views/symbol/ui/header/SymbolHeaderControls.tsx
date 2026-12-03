@@ -3,27 +3,12 @@
 import { isMailAlertLaunched } from '@/entities/mail-alert/lib/mailAlertConstants';
 import { MailAlertButton } from '@/features/mail-alert/ui/MailAlertButton';
 import { PortfolioChipMounted } from '@/features/portfolio-holding/ui/PortfolioChipMounted';
-import type { useSymbolModel } from '@/features/symbol-model/model/SymbolModelContext';
 import { RecordRecentSymbol } from '@/features/watchlist/ui/RecordRecentSymbol';
 import { WatchlistToggleButton } from '@/features/watchlist/ui/WatchlistToggleButton';
 import { AnalysisSettingsMenu } from '@/widgets/analysis/AnalysisSettingsMenu';
 import { ShareButton } from '@/widgets/share/ui/ShareButton';
-
-/** "분석 설정" 메뉴가 쓰는 모델·reasoning 상태 — 헤더가 `useSymbolModel()`에서 한 번 읽어 넘긴다. */
-type AnalysisSettings = Pick<
-    ReturnType<typeof useSymbolModel>,
-    | 'modelId'
-    | 'allowedModels'
-    | 'unavailableModels'
-    | 'handleModelChange'
-    | 'reasoning'
-    | 'setReasoning'
-    | 'canUseReasoning'
-    | 'isReasoningSupported'
-    | 'openSignupNudge'
->;
-
-export type MailAlertSlot = 'button' | 'reserved' | 'none';
+import { SymbolMoreMenu } from './SymbolMoreMenu';
+import type { AnalysisSettings, MailAlertSlot } from './types';
 
 interface SymbolHeaderControlsProps {
     /** 대문자 티커. */
@@ -41,10 +26,15 @@ interface SymbolHeaderControlsProps {
 }
 
 /**
- * `[☆][메일로 받기(공개 후, 주식·ETF)][평단 칩(회원)][공유][설정 기어]`의 size-11 아이콘형 컨트롤 한 줄. 모델 셀렉터·상세분석
- * 토글은 "분석 설정" 팝오버 뒤에 있어 모바일도 한 줄에 들어간다 — 헤더 높이가 늘면 탭 레일이
- * 밀리므로 이 행은 한 줄을 넘지 않아야 한다. 폴백 셸(`SymbolHeaderShellFallback`)도 같은 폭의
- * 자리를 둔다.
+ * 종목 헤더 오른쪽 컨트롤 한 줄(모두 `BUTTON_ICON` 44px).
+ *
+ * - `sm` 이상: `[☆][메일로 받기(주식·ETF)][평단 칩(회원)][공유][분석 설정]`. 지금까지의 배치 그대로다.
+ * - `sm` 미만: `[☆][메일로 받기][더보기]`. 평단·공유·분석 설정은 "더보기" 메뉴(`SymbolMoreMenu`)로 접는다 —
+ *   컨트롤이 다섯 개면 390px 회원 헤더에서 종목명 칸이 12px까지 줄어 이름이 한 글자씩 꺾였다.
+ *
+ * ☆와 메일은 두 배치에서 같은 자리라 한 번만 그린다(☆ 코치 마크가 둘이 되지 않게). 나머지는 폭에 따라 한쪽만
+ * 보이게 CSS로 가른다 — 뷰포트를 JS로 읽어 고르면 첫 페인트와 하이드레이션 뒤 모양이 달라 줄이 튄다. 폴백 셸
+ * (`SymbolHeaderShellFallback`)도 같은 칸을 같은 폭으로 둔다.
  */
 export function SymbolHeaderControls({
     ticker,
@@ -72,19 +62,24 @@ export function SymbolHeaderControls({
             )}
             {/* 헤더 ★·홈 카드·`/watchlist`의 "최근 본" 탭 기록. 그리는 것은 없다. */}
             <RecordRecentSymbol symbol={ticker} label={watchlistLabel} />
-            <PortfolioChipMounted symbol={ticker} />
-            <ShareButton />
-            <AnalysisSettingsMenu
-                modelId={settings.modelId}
-                allowedModels={settings.allowedModels}
-                unavailableModels={settings.unavailableModels}
-                handleModelChange={settings.handleModelChange}
-                reasoning={settings.reasoning}
-                setReasoning={settings.setReasoning}
-                canUseReasoning={settings.canUseReasoning}
-                isReasoningSupported={settings.isReasoningSupported}
-                openSignupNudge={settings.openSignupNudge}
-            />
+            <div className="hidden items-center gap-2 sm:flex">
+                <PortfolioChipMounted symbol={ticker} />
+                <ShareButton />
+                <AnalysisSettingsMenu
+                    modelId={settings.modelId}
+                    allowedModels={settings.allowedModels}
+                    unavailableModels={settings.unavailableModels}
+                    handleModelChange={settings.handleModelChange}
+                    reasoning={settings.reasoning}
+                    setReasoning={settings.setReasoning}
+                    canUseReasoning={settings.canUseReasoning}
+                    isReasoningSupported={settings.isReasoningSupported}
+                    openSignupNudge={settings.openSignupNudge}
+                />
+            </div>
+            <div className="sm:hidden">
+                <SymbolMoreMenu ticker={ticker} settings={settings} />
+            </div>
         </div>
     );
 }

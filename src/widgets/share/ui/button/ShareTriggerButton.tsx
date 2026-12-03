@@ -4,7 +4,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { RefObject } from 'react';
-import { cn } from '@/shared/lib/cn';
+import { BUTTON_ICON } from '@/shared/lib/buttonStyles';
 import { Spinner } from '@/shared/ui/Spinner';
 import { ShareIcon } from '../icons/shareIcons';
 
@@ -19,13 +19,6 @@ interface ShareTriggerButtonProps {
     /** 포인터가 올라가거나 포커스가 올 때 패널 청크를 미리 받는다. */
     onPreload: () => void;
 }
-
-const BUTTON_CLASS = cn(
-    'inline-flex size-11 items-center justify-center rounded-lg border border-border-control text-secondary-300',
-    'hover:border-primary-500 hover:bg-secondary-700/30 hover:text-secondary-100',
-    'focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none',
-    'touch-manipulation transition-colors'
-);
 
 /**
  * 공유 아이콘 버튼.
@@ -54,7 +47,7 @@ export function ShareTriggerButton({
             onClick={onClick}
             onPointerEnter={onPreload}
             onFocus={onPreload}
-            className={BUTTON_CLASS}
+            className={BUTTON_ICON}
         >
             {pending ? <Spinner size="lg" /> : <ShareIcon className="size-5" />}
         </button>
