@@ -1,8 +1,15 @@
 'use client';
 
-import { type ReactNode, type RefObject } from 'react';
+import {
+    type MouseEvent,
+    type PointerEvent,
+    type ReactNode,
+    type RefObject,
+    useRef,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/shared/lib/cn';
+import { POPOVER_BACKDROP_ATTRIBUTE } from '@/shared/lib/popoverBackdrop';
 
 interface PopoverSurfaceProps {
     children: ReactNode;
@@ -18,6 +25,11 @@ interface PopoverSurfaceProps {
      * `mt-2`/`mt-1`). 모바일은 뷰포트 중앙 정렬이라 이 여백이 필요 없다.
      */
     desktopClassName?: string;
+    /**
+     * 모바일 백드롭(패널 바깥)을 탭했을 때 부른다. 호출부의 닫기 함수를 그대로 넘긴다.
+     * 데스크탑에는 백드롭이 없어 바깥 클릭은 호출부의 `useOnClickOutside`가 처리한다.
+     */
+    onDismiss: () => void;
 }
 
 /**
@@ -29,6 +41,9 @@ interface PopoverSurfaceProps {
  * 0으로 수렴해 백드롭 스크롤에 그대로 맡긴다 — 두 케이스 모두 이 한 줄로 해결된다.
  */
 const POPOVER_PANEL_MOBILE = 'w-full max-w-sm my-auto';
+
+/** 백드롭 표식 속성 — `useOnClickOutside`가 이 안의 `pointerdown`을 건너뛴다. */
+const BACKDROP_MARKER_PROPS = { [POPOVER_BACKDROP_ATTRIBUTE]: '' };
 
 /** 데스크탑에서 트리거에 앵커되는 배치 클래스. */
 const POPOVER_PANEL_DESKTOP =
@@ -82,7 +97,12 @@ export function PopoverSurface({
     titleId,
     className,
     desktopClassName,
+    onDismiss,
 }: PopoverSurfaceProps) {
+    // 이 click의 pointerdown이 백드롭 자체에서 시작됐는지. 패널 안에서 누르고 백드롭으로 끌어
+    // 뗀 경우(입력 텍스트 선택 등)에도 click 타깃은 공통 조상인 백드롭이 되므로, 시작점까지 봐야
+    // "백드롭을 탭했다"로 판정할 수 있다.
+    const pressedBackdropRef = useRef(false);
     const panel = (
         <div
             ref={dialogRef}
@@ -113,10 +133,31 @@ export function PopoverSurface({
     // 팝오버는 ~312px가 필요 — 저장/취소 버튼 줄이 화면 밖으로 밀린다). `items-start`
     // + `overflow-y-auto`로 백드롭 자체를 스크롤 컨테이너로 만들고, 짧은 패널의
     // 중앙 정렬은 패널 쪽 `my-auto`(위)가 대신 담당한다.
+    //
+    // 백드롭 탭은 `pointerdown`이 아니라 `click`에서 닫는다. 백드롭은 트리거까지 덮으므로,
+    // `pointerdown`에서 닫아 백드롭이 사라지면 뒤따르는 `click`이 그 자리의 트리거로 가서
+    // 팝오버가 다시 열린다(트리거 자리를 탭하면 닫혔다 곧바로 열림). `useOnClickOutside`는
+    // 이 표식(`POPOVER_BACKDROP_ATTRIBUTE`) 안의 `pointerdown`을 건너뛰고, 닫기는 여기서 한다.
+    // 백드롭을 스크롤하는 손길은 click을 만들지 않으므로 스크롤만으로는 닫히지 않는다.
+    const handleBackdropPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+        pressedBackdropRef.current = event.target === event.currentTarget;
+    };
+    const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
+        const pressedBackdrop = pressedBackdropRef.current;
+        pressedBackdropRef.current = false;
+        if (event.target !== event.currentTarget) return;
+        // `detail === 0`은 포인터 없이 만들어진 click이다(스크린리더 활성화, 프로그램 click).
+        // 앞선 pointerdown이 없어도 백드롭을 직접 누른 것이므로 닫는다.
+        if (pressedBackdrop || event.detail === 0) onDismiss();
+    };
+
     return createPortal(
         <div
             data-testid="popover-backdrop"
+            {...BACKDROP_MARKER_PROPS}
             role="presentation"
+            onPointerDown={handleBackdropPointerDown}
+            onClick={handleBackdropClick}
             className="fixed inset-0 z-60 flex items-start justify-center overflow-y-auto overscroll-contain bg-secondary-950/80 p-4 backdrop-blur-sm"
         >
             {panel}

@@ -82,6 +82,7 @@ export function FeedbackDownPopover({
             isMobile={isMobile}
             dialogRef={panelRef}
             titleId={titleId}
+            onDismiss={onClose}
             desktopClassName={
                 placement === 'above'
                     ? 'left-0 right-auto bottom-full top-auto mb-2'

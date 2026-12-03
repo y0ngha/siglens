@@ -38,6 +38,7 @@ describe('AnalysisPanel 퍼널 이벤트', () => {
     it('잠긴 상세 카드의 가입 CTA 클릭은 gate_clicked{locked_detail}을 보낸다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={analysis}
                 keyLevels={{ support: [], resistance: [] }}
@@ -55,6 +56,7 @@ describe('AnalysisPanel 퍼널 이벤트', () => {
     it('소진 카드의 가입 CTA 클릭은 meter=exhausted 표식을 함께 보낸다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={analysis}
                 keyLevels={{ support: [], resistance: [] }}
@@ -77,6 +79,7 @@ describe('AnalysisPanel 퍼널 이벤트', () => {
     it('공개 띠의 가입 링크 클릭은 meter_clicked{revealed}를 보낸다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={analysis}
                 keyLevels={{ support: [], resistance: [] }}
@@ -95,6 +98,7 @@ describe('AnalysisPanel 퍼널 이벤트', () => {
     it('띠·카드가 보일 때 meter_shown을 상태와 함께 한 번 보낸다(IntersectionObserver 없는 환경은 즉시)', () => {
         const { rerender } = render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={analysis}
                 keyLevels={{ support: [], resistance: [] }}
@@ -112,6 +116,7 @@ describe('AnalysisPanel 퍼널 이벤트', () => {
         claimMeterShown.mockReturnValue(false);
         rerender(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={analysis}
                 keyLevels={{ support: [], resistance: [] }}

@@ -202,6 +202,7 @@ describe('Analysis Flow', () => {
     it('renders the real AnalysisPanel with a full response (contract)', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeFullAnalysis()}
                 keyLevels={makeFullKeyLevels()}
@@ -227,9 +228,28 @@ describe('Analysis Flow', () => {
         expect(screen.getByText('RSI')).toBeInTheDocument();
     });
 
+    // 종목 페이지(`ChartContent`)는 `showCopyReport={false}`로 리포트 복사를 끈다.
+    it('omits the copy-report button when showCopyReport is false (symbol page)', () => {
+        render(
+            <AnalysisPanel
+                showCopyReport={false}
+                symbol="AAPL"
+                analysis={makeFullAnalysis()}
+                keyLevels={makeFullKeyLevels()}
+                timeframe="1Day"
+            />
+        );
+
+        expect(screen.getByText('AI 분석')).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: '리포트 복사' })
+        ).not.toBeInTheDocument();
+    });
+
     it('shows the loading indicator while analyzing', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeFullAnalysis()}
                 keyLevels={makeFullKeyLevels()}
@@ -246,6 +266,7 @@ describe('Analysis Flow', () => {
     it('expands a pattern accordion in the real panel', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeFullAnalysis()}
                 keyLevels={makeFullKeyLevels()}

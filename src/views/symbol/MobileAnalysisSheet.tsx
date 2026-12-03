@@ -87,7 +87,16 @@ export function MobileAnalysisSheet({
                     // h-[97svh] 고정 — vaul의 snap translateY는 뷰포트 고정값(예: PEEK 654.5px)이므로
                     // max-h로 두면 콘텐츠가 줄어들 때 드로어가 함께 축소되어 PEEK 위치에서
                     // 완전히 뷰포트 밖으로 밀려나는 "사라짐" 버그가 발생한다.
-                    className="fixed inset-x-0 bottom-0 z-50 flex h-[97svh] flex-col overflow-hidden overscroll-contain rounded-t-lg border-t border-secondary-700 bg-secondary-900 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-8px_rgba(0,0,0,0.6)] md:hidden"
+                    //
+                    // FULL에서만 `touch-pan-y!`로 세로 패닝을 연다. vaul이 `[data-vaul-drawer]{touch-action:none}`을
+                    // 레이어 밖 규칙으로 주입하고 자식은 조상의 `none`을 넓힐 수 없어서다. `!`는 빼면 안 된다 —
+                    // 레이어 안 유틸리티는 important여야 레이어 밖의 일반 선언을 이긴다. 스크롤 컨테이너에서
+                    // touch-action 교집합이 끊긴다는 명세대로라면 없어도 되지만, 그 경계 처리에 기대지 않는다.
+                    // PEEK·HALF는 `none` 그대로 둬야 본문 드래그가 vaul 확장 제스처로 간다.
+                    className={cn(
+                        'fixed inset-x-0 bottom-0 z-50 flex h-[97svh] flex-col overflow-hidden overscroll-contain rounded-t-lg border-t border-secondary-700 bg-secondary-900 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-8px_rgba(0,0,0,0.6)] md:hidden',
+                        isFullSnap && 'touch-pan-y!'
+                    )}
                     // 시트 전체에 `aria-live`를 걸지 않는다 — 분석 본문이 바뀔 때마다 통째로
                     // 낭독된다. 진행 상태는 `AnalysisProgress`·`AnalysisToast`의 `role="status"`가 알린다.
                     // PEEK 밖(HALF/FULL)에서만 붙는다 — globals.css가 이 속성으로
@@ -99,7 +108,9 @@ export function MobileAnalysisSheet({
                     }
                 >
                     <Drawer.Handle
-                        className="shrink-0"
+                        // 시트에 pan-y를 열어도 핸들은 vaul 포인터 드래그 전용으로 남긴다. vaul 기본값
+                        // (`[data-vaul-handle]{touch-action:pan-y}`, 레이어 밖)을 이기려면 `!`가 필요하다.
+                        className="shrink-0 touch-none!"
                         aria-label={t('MobileAnalysisSheet.3298a7')}
                     />
                     <Drawer.Title className="sr-only">
@@ -110,6 +121,7 @@ export function MobileAnalysisSheet({
                     </Drawer.Description>
                     <div
                         ref={contentRef}
+                        data-testid="mobile-analysis-sheet-scroll"
                         className={cn(
                             'min-h-0 flex-1 px-4 pt-3 pb-4',
                             isFullSnap ? 'overflow-y-auto' : 'overflow-hidden'

@@ -64,6 +64,16 @@ describe('ChartSharePanel', () => {
         );
     });
 
+    // 리포트 복사는 공유 페이지에만 남긴다(종목 페이지는 `false`).
+    it('keeps the copy-report button on the share page', async () => {
+        render(<ChartSharePanel result={{} as never} symbol="AAPL" />);
+        await waitFor(() =>
+            expect(mockAnalysisPanel).toHaveBeenCalledWith(
+                expect.objectContaining({ showCopyReport: true })
+            )
+        );
+    });
+
     it('passes no interaction handlers to AnalysisPanel', async () => {
         render(<ChartSharePanel result={{} as never} symbol="AAPL" />);
         await waitFor(() => expect(mockAnalysisPanel).toHaveBeenCalled());

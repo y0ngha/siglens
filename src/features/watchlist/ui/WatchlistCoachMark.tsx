@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { BUTTON_GHOST } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { CloseIcon } from '@/shared/ui/StrokeIcons';
+import { attachCoachMarkPlacement } from '../lib/coachMarkPlacement';
 
 interface WatchlistCoachMarkProps {
     /** 트리거 버튼의 `aria-describedby`가 가리키는 id(AX-2). */
@@ -12,27 +13,41 @@ interface WatchlistCoachMarkProps {
 }
 
 /*
- * 앵커(☆ 버튼, 375px에서 우변 x≈255)의 오른쪽에 맞춰 아래로 편다. 폭 `w-60`(240px)이라
- * 가장 좁은 뷰포트에서도 왼쪽이 0을 넘지 않는다(DS-7: 320px 박스는 넘친다 — 256px 이상 금지).
+ * 자리는 `attachCoachMarkPlacement`가 ☆ 사각형·뷰포트·☆ 왼쪽 그룹의 내용 끝으로 계산해 CSS 변수로
+ * 넘긴다: 넓은 화면은 자리가 있으면 ☆ 왼쪽, 그 밖은 ☆ 아래에서 뷰포트 여백 안으로 clamp한다.
+ * 세로 치수(`text-xs leading-relaxed`, `py-2`, `border`)는 `coachMarkPlacement.ts`의 높이 상수와 같다. 예전의
+ * `right-0 w-60` 고정 배치는 390px에서 왼쪽이 화면 밖(x=-9)으로 나갔고, 1280px에서는 아래의
+ * 타임프레임 선택기를 덮었다. 자리를 잡기 전(`data-side` 없음)에는 `invisible`이다(DS-6).
  * 포커스를 가져가지 않는다 — 안내지 조작이 아니다.
  */
 const BUBBLE = cn(
-    'absolute top-full right-0 z-50 mt-2 w-60 rounded-lg border border-secondary-700 bg-secondary-900 p-3 text-xs leading-relaxed text-secondary-200 shadow-lg',
+    'invisible absolute top-(--coach-top) left-(--coach-left) z-50 w-(--coach-width) rounded-lg border border-secondary-700 bg-secondary-900 px-3 py-2 text-xs leading-relaxed text-secondary-200 shadow-lg',
+    'data-side:visible data-[side=start]:-translate-y-1/2',
     'motion-safe:animate-[fade-in_150ms_ease-out]'
 );
 
-/** ☆ 아래 1회 안내 말풍선. 닫기 버튼만 조작 가능하고 포커스는 옮기지 않는다. */
+/** ☆ 옆(넓은 화면)이나 아래의 1회 안내 말풍선. 닫기 버튼만 조작 가능하고 포커스는 옮기지 않는다. */
 export function WatchlistCoachMark({ id, onDismiss }: WatchlistCoachMarkProps) {
     const t = useTranslations('features.watchlist');
     return (
-        <div id={id} role="tooltip" className={BUBBLE}>
+        <div
+            ref={attachCoachMarkPlacement}
+            id={id}
+            role="tooltip"
+            className={BUBBLE}
+        >
             <div className="flex items-start gap-2">
                 <p className="min-w-0 flex-1">{t('coach.body')}</p>
                 <button
                     type="button"
                     onClick={onDismiss}
                     aria-label={t('coach.dismiss')}
-                    className={cn(BUTTON_GHOST, 'size-6 shrink-0 rounded')}
+                    // 보이는 크기는 24px로 두고 누르는 영역만 44px로 넓힌다(음수 여백이 늘린 만큼을
+                    // 되돌려 말풍선 높이는 그대로다).
+                    className={cn(
+                        BUTTON_GHOST,
+                        '-my-2.5 -mr-2.5 size-11 shrink-0 rounded'
+                    )}
                 >
                     <CloseIcon className="size-3.5" />
                 </button>

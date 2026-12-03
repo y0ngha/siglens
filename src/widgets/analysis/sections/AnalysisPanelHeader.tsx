@@ -42,15 +42,27 @@ interface AnalysisPanelHeaderProps {
      */
     hideTrend: boolean;
     showPersonalizedBadge: boolean;
-    /** false면 복사 버튼을 그리지 않는다(상세 잠금). */
-    showCopyButton: boolean;
-    copyState: CopyReportState;
-    /** 분석 진행 중(마무리 애니메이션 포함) — 복사 버튼 비활성. */
-    isBusy: boolean;
-    onCopyReport: () => void;
+    /**
+     * 리포트 복사 버튼의 상태와 동작. `null`이면 버튼과 복사 실패 안내를 그리지 않는다
+     * (상세 잠금, 또는 복사를 두지 않는 화면). 복사 훅은 `CopyableAnalysisPanelHeader`가
+     * 소유하므로, 복사가 없는 화면은 그 훅을 돌리지 않는다.
+     */
+    copy: AnalysisPanelHeaderCopy | null;
     /** false면 변동성 등급을 숨긴다(`partial_detail` 잠금). */
     showRiskLevel: boolean;
 }
+
+export interface AnalysisPanelHeaderCopy {
+    state: CopyReportState;
+    /** 분석 진행 중(마무리 애니메이션 포함) — 복사 버튼 비활성. */
+    isBusy: boolean;
+    onCopy: () => void;
+}
+
+export type AnalysisPanelHeaderBaseProps = Omit<
+    AnalysisPanelHeaderProps,
+    'copy'
+>;
 
 export function AnalysisPanelHeader({
     trend,
@@ -59,10 +71,7 @@ export function AnalysisPanelHeader({
     isAnalyzing,
     hideTrend,
     showPersonalizedBadge,
-    showCopyButton,
-    copyState,
-    isBusy,
-    onCopyReport,
+    copy,
     showRiskLevel,
 }: AnalysisPanelHeaderProps) {
     const t = useTranslations('widgets.analysis');
@@ -95,11 +104,11 @@ export function AnalysisPanelHeader({
                             {formatAnalyzedAt(analyzedAt)}
                         </time>
                     )}
-                    {showCopyButton && (
+                    {copy !== null && (
                         <CopyReportButton
-                            copyState={copyState}
-                            isBusy={isBusy}
-                            onCopy={onCopyReport}
+                            copyState={copy.state}
+                            isBusy={copy.isBusy}
+                            onCopy={copy.onCopy}
                         />
                     )}
                     {showRiskLevel && (
@@ -117,7 +126,7 @@ export function AnalysisPanelHeader({
                     )}
                 </div>
             </div>
-            {copyState === 'failed' && (
+            {copy?.state === 'failed' && (
                 <p className="-mt-2 text-xs text-ui-danger-text">
                     {t('AnalysisPanel.c68843')}
                 </p>
