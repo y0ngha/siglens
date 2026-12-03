@@ -207,6 +207,9 @@ test.describe('mobile analysis sheet: first swipe at FULL scrolls (chromium touc
             'CDP 터치 스와이프는 chromium에서만 보낼 수 있다'
         );
         await page.goto(`/${SYMBOL}`);
+        // 첫 입력을 미리 소진한다 — 안 그러면 첫 탭·드래그가 PWA 배너를 띄워
+        // 제스처 도중에 헤더와 시트가 밀린다(`settlePwaBanner` JSDoc).
+        await settlePwaBanner(page);
         await expect(page.locator(HANDLE)).toBeVisible();
         await waitForOverflowingContent(page);
     });
@@ -238,14 +241,18 @@ test.describe('mobile analysis sheet: first swipe at FULL scrolls (chromium touc
             await page.mouse.down();
             await page.mouse.move(cx, cy - DRAG_UP_PX, { steps: 12 });
             await page.mouse.up();
-            // 다음 드래그 전에 vaul 스냅 transition이 끝나 핸들 위치가 멈출 때까지 기다린다.
-            await expect
-                .poll(() =>
-                    page
-                        .locator('[data-vaul-drawer]')
-                        .evaluate(el => el.getAnimations().length)
-                )
-                .toBe(0);
+            // 다음 드래그 전에 시트가 한 칸 올라가 멈출 때까지 기다린다. `getAnimations()`가 0인지만
+            // 보면 mouseup 직후 transition이 시작되기 전에 통과해, 다음 드래그가 움직이는 시트를 잡는다.
+            await expect(async () => {
+                const before = await handle.boundingBox();
+                await page.waitForTimeout(150);
+                const after = await handle.boundingBox();
+                expect(before).not.toBeNull();
+                expect(after).not.toBeNull();
+                if (before === null || after === null) return;
+                expect(after.y).toBeLessThan(cy - MIN_EXPAND_DELTA_PX);
+                expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+            }).toPass({ timeout: 5_000 });
         }
         await expect(page.locator(SCROLLER)).toHaveCSS('overflow-y', 'auto');
         await expectSheetSettledAtFull(page);
