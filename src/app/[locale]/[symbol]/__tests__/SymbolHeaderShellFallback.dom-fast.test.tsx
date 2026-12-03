@@ -44,16 +44,35 @@ describe('SymbolHeaderShellFallback', () => {
         expect(screen.getByTestId('tabs-skeleton')).toBeInTheDocument();
     });
 
-    it('컨트롤 자리를 3개 둔다 — ☆·공유·설정, 실제 헤더와 같은 size-11', () => {
+    /** 보이는 칸(sm 미만, sm 이상)을 클래스로 가른다 — jsdom은 CSS를 적용하지 않는다. */
+    const slotsAt = (container: HTMLElement) => {
+        const slots = Array.from(
+            container.querySelectorAll<HTMLElement>('span.size-11'),
+            slot => slot.className.split(/\s+/)
+        );
+        return {
+            mobile: slots.filter(c => !c.includes('hidden')).length,
+            desktop: slots.filter(c => !c.includes('sm:hidden')).length,
+        };
+    };
+
+    it('모바일은 ☆·더보기 2칸, sm 이상은 ☆·공유·설정 3칸 — 실제 헤더와 같은 size-11', () => {
         const { container } = render(<SymbolHeaderShellFallback />);
-        const slots = container.querySelectorAll('span.size-11');
-        expect(slots).toHaveLength(3);
+        expect(slotsAt(container)).toEqual({ mobile: 2, desktop: 3 });
     });
 
-    it('공개 후에는 메일로 받기 자리가 하나 더 있다(같은 size-11 — 로케일과 무관한 폭)', () => {
+    it('공개 후에는 메일로 받기 자리가 양쪽에 하나 더 있다(같은 size-11 — 로케일과 무관한 폭)', () => {
         launched.value = true;
         const { container } = render(<SymbolHeaderShellFallback />);
 
-        expect(container.querySelectorAll('span.size-11')).toHaveLength(4);
+        expect(slotsAt(container)).toEqual({ mobile: 3, desktop: 4 });
+    });
+
+    it('모바일 이름 블록은 두 줄(이름 / 티커·칩)이고 sm 이상에서 한 줄로 풀린다', () => {
+        const { container } = render(<SymbolHeaderShellFallback />);
+        const nameBlock = container.querySelector('header .flex-col');
+        expect(nameBlock?.className).toContain('sm:flex-row');
+        // 둘째 줄 래퍼는 sm 이상에서 contents로 풀려 칩이 이름 옆에 붙는다.
+        expect(nameBlock?.lastElementChild?.className).toContain('sm:contents');
     });
 });

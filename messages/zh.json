@@ -62,7 +62,7 @@
                 "timeout": "分析已超时，请重试。",
                 "unexpected": "发生意外错误。",
                 "unreadable": "无法读取分析结果，请重试。",
-                "unstable": "AI 服务器不稳定，未能完成分析。请通过右上角的齿轮图标更换模型。",
+                "unstable": "AI 服务器不稳定，未能完成分析。请在分析设置中更换模型。",
                 "rateLimited": "已达到新分析的请求上限。已保存的分析仍可查看，{v0}之后可以再次请求新的分析。",
                 "rateLimitUnavailable": "目前无法开始新的分析，请稍后再试。"
             }
@@ -1210,7 +1210,9 @@
         "share": {
             "useShareFlow": {
                 "shareText": "在 SIGLENS 查看 {v0} 的AI分析结果",
-                "shareTitle": "{v0} AI分析结果"
+                "shareTitle": "{v0} AI分析结果",
+                "linkCopied": "链接已复制",
+                "shareFailed": "无法创建分享链接，请稍后再试。"
             }
         },
         "siglens-api-key-management": {
@@ -1350,7 +1352,7 @@
                 "viewWatchlist": "查看自选股"
             },
             "coach": {
-                "body": "点击 ☆ 把这只股票加入自选股，注册后还能收到邮件报告",
+                "body": "点击 ☆ 即可加入自选股",
                 "dismiss": "关闭提示"
             },
             "section": {
@@ -1995,7 +1997,7 @@
         },
         "lib": {
             "byokGate": {
-                "ai_server_unstable": "AI 服务器不稳定，未能完成分析。请通过右上角的齿轮图标更换模型。",
+                "ai_server_unstable": "AI 服务器不稳定，未能完成分析。请在分析设置中更换模型。",
                 "api_key_corrupted": "无法读取已保存的 API 密钥，请重新注册。",
                 "invalid_model": "不再支持此模型。请刷新页面后重新选择模型。",
                 "tier_premium_blocked": "所选模型仅在高级等级可用。请注册 API 密钥或升级等级。",
@@ -3239,6 +3241,9 @@
                 "rsiOversold": "超卖",
                 "rsiZone": "RSI 为 {v0}（{v1}区间）",
                 "closeSummaryFlat": "{v0} 最新收盘价为 {v1}，与前一根K线持平。"
+            },
+            "SymbolMoreMenu": {
+                "more": "更多"
             }
         },
         "ai-about": {
@@ -3861,7 +3866,8 @@
             "ModelSelector": {
                 "1db1df": "选择AI分析模型",
                 "7c0e87": "AI分析模型列表",
-                "unavailable": "暂停使用"
+                "unavailable": "暂停使用",
+                "label": "AI 模型"
             },
             "PlanCheckBlock": {
                 "0f23de": "上方交易策略的盈亏比是按AI建议的进场价计算的。",

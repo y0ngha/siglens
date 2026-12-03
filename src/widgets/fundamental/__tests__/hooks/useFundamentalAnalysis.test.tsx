@@ -162,7 +162,7 @@ describe('useFundamentalAnalysis', () => {
      */
     it('ai_server_unstable 게이트 에러는 서버 문구를 그대로 에러로 노출한다', async () => {
         const guidance =
-            'AI 서버가 불안정해 분석하지 못했습니다. 우측 상단 톱니바퀴에서 모델을 변경해 주세요.';
+            'AI 서버가 불안정해 분석하지 못했어요. 분석 설정에서 모델을 바꿔 주세요.';
         mockSubmit.mockResolvedValue({
             status: 'error',
             error: { code: 'ai_server_unstable', message: guidance },

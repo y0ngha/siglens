@@ -8,6 +8,7 @@ import type { Timeframe } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 import { TIMEFRAMES } from '@/shared/config/market';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
+import { BUTTON_CHIP, BUTTON_CHIP_SELECTED } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
 import { timeframeLabel } from '@/shared/lib/timeframeLabel';
@@ -30,6 +31,15 @@ interface TimeframeSelectorProps {
      */
     onLockedClick?: () => void;
 }
+
+/**
+ * 봉 주기 칩의 크기. 모양은 공용 칩(`BUTTON_CHIP`·`BUTTON_CHIP_SELECTED`)이고, 보이는 높이만 30px로 줄인다 — 이
+ * 줄은 차트 탭 첫 뷰포트의 세로를 차트와 나눠 쓰므로 36px 칩이면 그만큼 캔버스가 줄어든다. 누를 높이는 칩
+ * 상수가 44px로 넓힌다. 모바일은 일곱 칩이 한 줄을 나눠 쓰도록 `flex-1`·`min-w-0`·좁은 여백이다(320px에서
+ * 44px 최소 폭 일곱 개는 들어가지 않는다).
+ */
+const TIMEFRAME_CHIP_SIZE =
+    'h-7.5 min-w-0 flex-1 px-1 text-center sm:min-w-11 sm:flex-none sm:px-3';
 
 export function TimeframeSelector({
     value,
@@ -75,16 +85,12 @@ export function TimeframeSelector({
                         aria-disabled={isLocked || undefined}
                         title={titleOf()}
                         onClick={handleClick}
+                        aria-pressed={timeframe === value}
                         className={cn(
-                            'focus-visible:ring-primary-500 flex-1 touch-manipulation rounded border px-2 py-1 text-center text-sm font-medium transition-colors focus-visible:ring-1 disabled:cursor-not-allowed disabled:text-secondary-500 aria-disabled:cursor-not-allowed aria-disabled:text-secondary-500 sm:flex-none sm:px-3',
-                            timeframe === value &&
-                                'border-primary-400 text-primary-400',
-                            timeframe !== value &&
-                                isLocked &&
-                                'border-transparent',
-                            timeframe !== value &&
-                                !isLocked &&
-                                'text-secondary-400 hover:text-secondary-200 border-transparent'
+                            timeframe === value
+                                ? BUTTON_CHIP_SELECTED
+                                : BUTTON_CHIP,
+                            TIMEFRAME_CHIP_SIZE
                         )}
                     >
                         {timeframeLabel(timeframe, locale)}

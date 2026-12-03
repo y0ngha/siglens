@@ -13,6 +13,9 @@ vi.mock('@/features/watchlist/ui/RecordRecentSymbol', () => ({
 vi.mock('@/features/portfolio-holding/ui/PortfolioChipMounted', () => ({
     PortfolioChipMounted: () => <div data-testid="holding" />,
 }));
+vi.mock('@/views/symbol/ui/header/SymbolMoreMenu', () => ({
+    SymbolMoreMenu: () => <div data-testid="more" />,
+}));
 const launched = vi.hoisted(() => ({ value: true }));
 vi.mock(
     '@/entities/mail-alert/lib/mailAlertConstants',
@@ -32,10 +35,8 @@ vi.mock('@/features/mail-alert/ui/MailAlertButton', () => ({
 }));
 
 import { render, screen } from '@testing-library/react';
-import {
-    SymbolHeaderControls,
-    type MailAlertSlot,
-} from '@/views/symbol/ui/header/SymbolHeaderControls';
+import { SymbolHeaderControls } from '@/views/symbol/ui/header/SymbolHeaderControls';
+import type { MailAlertSlot } from '@/views/symbol/ui/header/types';
 
 const SETTINGS = {} as React.ComponentProps<
     typeof SymbolHeaderControls

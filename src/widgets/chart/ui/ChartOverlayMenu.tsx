@@ -15,6 +15,7 @@ import type {
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
+import { BUTTON_CHIP } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import type { ChartMenuControl } from '../hooks/useExclusiveChartMenu';
 import type { ToggleSetting } from '../types';
@@ -27,7 +28,7 @@ import {
 import { ChartPopoverPanel } from './ChartPopoverPanel';
 import {
     CHART_MENU_TRIGGER_LAYOUT,
-    CHART_POPOVER_TRIGGER,
+    CHART_TRIGGER_SIZE,
 } from './chartPopoverStyles';
 import { MenuTriggerText } from './MenuTriggerText';
 
@@ -169,7 +170,11 @@ export function ChartOverlayMenu({
                 aria-label={countLabel ?? baseLabel}
                 aria-expanded={isOpen}
                 aria-controls={panelId}
-                className={cn(CHART_POPOVER_TRIGGER, CHART_MENU_TRIGGER_LAYOUT)}
+                className={cn(
+                    BUTTON_CHIP,
+                    CHART_TRIGGER_SIZE,
+                    CHART_MENU_TRIGGER_LAYOUT
+                )}
             >
                 <MenuTriggerText base={baseLabel} withCount={countLabel} />
             </button>

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/fixtures';
+import { openFromMoreMenu } from '../support/symbolHeader';
 
 /**
  * Model-gate spec: proves the guest-reachable branches of the symbol-header
@@ -90,6 +91,31 @@ const AUTH_GATE_CTA = '회원가입 하러 가기';
 async function openAnalysisSettings(page: Page) {
     await page.getByRole('button', { name: /^분석 설정/ }).click();
 }
+
+test.describe('analysis settings on a mobile header', () => {
+    /**
+     * 모바일(sm 미만) 헤더에는 톱니바퀴가 없다 — "더보기" 메뉴의 "분석 설정"이 같은 패널을 연다. 패널 안의
+     * 모델 셀렉터와 한글 라벨("AI 모델", 예전 "AI MODEL")까지 본다.
+     */
+    test('@webkit 더보기 메뉴의 분석 설정이 모델 셀렉터가 든 패널을 연다', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 664 });
+        await page.goto('/AAPL');
+        await expect(
+            page.getByRole('button', { name: /^분석 설정/ })
+        ).toBeHidden();
+
+        await openFromMoreMenu(page, '분석 설정');
+
+        const panel = page.getByRole('dialog', { name: '분석 설정' });
+        await expect(panel).toBeVisible();
+        await expect(panel.getByText('AI 모델', { exact: true })).toBeVisible();
+        await expect(
+            panel.getByRole('button', { name: SELECTOR_TRIGGER_NAME })
+        ).toContainText(FREE_DEFAULT_LABEL);
+    });
+});
 
 test.describe('model gate (guest)', () => {
     test('selecting a free model applies without a gate modal', async ({

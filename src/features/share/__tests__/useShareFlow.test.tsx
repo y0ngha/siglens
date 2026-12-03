@@ -54,6 +54,11 @@ function baseReg(
     } as unknown as ShareableRegistration;
 }
 
+const showToast = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/ui/ToastProvider', () => ({
+    useOptionalToast: () => ({ showToast, dismiss: vi.fn() }),
+}));
+
 function wrapper({ children }: { children: React.ReactNode }) {
     const client = new QueryClient({
         defaultOptions: {
@@ -371,5 +376,242 @@ describe('useShareFlow', () => {
 
         act(() => result.current.onPreparingRetry());
         expect(trigger).toHaveBeenCalledTimes(1);
+    });
+
+    describe('전달 방식(intent) — 모바일 더보기 메뉴의 링크 복사·X에 공유', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+            vi.restoreAllMocks();
+        });
+
+        it('copy: 스냅샷 링크를 클립보드에 쓰고 시트 대신 복사 토스트를 띄운다', async () => {
+            const writeText = vi.fn().mockResolvedValue(undefined);
+            vi.stubGlobal('navigator', {
+                ...navigator,
+                clipboard: { writeText },
+            });
+            mockUseShareable.mockReturnValue(baseReg());
+            mockCreateShareSnapshot.mockResolvedValue({
+                ok: true,
+                id: 'copy1',
+            });
+            const { result } = renderHook(() => useShareFlow(), { wrapper });
+
+            act(() => result.current.onClick('copy'));
+
+            await waitFor(() =>
+                expect(showToast).toHaveBeenCalledWith({
+                    message: en.features.share.useShareFlow.linkCopied,
+                })
+            );
+            expect(writeText).toHaveBeenCalledWith(
+                expect.stringContaining('/share/copy1')
+            );
+            expect(result.current.sheetOpen).toBe(false);
+        });
+
+        it('copy가 막히면 링크를 잃지 않게 앱 시트를 연다', async () => {
+            vi.stubGlobal('navigator', {
+                ...navigator,
+                clipboard: {
+                    writeText: vi.fn().mockRejectedValue(new Error()),
+                },
+            });
+            mockUseShareable.mockReturnValue(baseReg());
+            mockCreateShareSnapshot.mockResolvedValue({
+                ok: true,
+                id: 'copy2',
+            });
+            const { result } = renderHook(() => useShareFlow(), { wrapper });
+
+            act(() => result.current.onClick('copy'));
+
+            await waitFor(() => expect(result.current.sheetOpen).toBe(true));
+            expect(showToast).not.toHaveBeenCalled();
+        });
+
+        /** 코드가 쓰는 멤버(opener·location·close)만 채운 창 대역. `Window` 전체를 흉내 내지 않는다. */
+        function fakeWindow() {
+            return {
+                opener: 'parent' as unknown,
+                location: { href: '' },
+                close: vi.fn(),
+            };
+        }
+
+        it('x: 분석이 있으면 누른 동작 안에서 빈 창을 열고, 링크가 오면 X 게시 화면으로 보낸다', async () => {
+            const opened = fakeWindow();
+            const open = vi
+                .spyOn(window, 'open')
+                .mockReturnValue(opened as unknown as Window);
+            mockUseShareable.mockReturnValue(baseReg());
+            mockCreateShareSnapshot.mockResolvedValue({ ok: true, id: 'x1' });
+            const { result } = renderHook(() => useShareFlow(), { wrapper });
+
+            act(() => result.current.onClick('x'));
+            // 스냅샷을 기다리기 전, 클릭 처리 안에서 이미 열었다(iOS Safari는 그 뒤의 window.open을 막는다).
+            expect(open).toHaveBeenCalledWith('about:blank', '_blank');
+            expect(opened.opener).toBeNull();
+
+            await waitFor(() =>
+                expect(opened.location.href).toMatch(
+                    /^https:\/\/twitter\.com\/intent\/tweet\?/
+                )
+            );
+            expect(decodeURIComponent(opened.location.href)).toContain(
+                '/share/x1'
+            );
+            expect(open).toHaveBeenCalledTimes(1);
+            expect(result.current.sheetOpen).toBe(false);
+        });
+
+        it('x: 스냅샷이 실패하면 열어 둔 빈 창을 닫는다', async () => {
+            const opened = fakeWindow();
+            vi.spyOn(window, 'open').mockReturnValue(
+                opened as unknown as Window
+            );
+            mockUseShareable.mockReturnValue(baseReg());
+            mockCreateShareSnapshot.mockResolvedValue({
+                ok: false,
+                code: 'rate_limited',
+            });
+            const { result } = renderHook(() => useShareFlow(), { wrapper });
+
+            act(() => result.current.onClick('x'));
+
+            await waitFor(() => expect(opened.close).toHaveBeenCalledTimes(1));
+            expect(opened.location.href).toBe('');
+            expect(result.current.sheetOpen).toBe(false);
+            // 링크가 없어 시트로 넘길 수 없으니, 아무 일도 없는 탭으로 끝내지 않고 실패를 알린다.
+            expect(showToast).toHaveBeenCalledWith({
+                message: en.features.share.useShareFlow.shareFailed,
+            });
+        });
+
+        it('copy: 스냅샷 액션이 실패하면 실패 토스트를 띄우고 복사했다고 말하지 않는다', async () => {
+            /** 넘겨받은 항목을 그대로 들고 있는 `ClipboardItem` 대역. */
+            class FakeClipboardItem {
+                constructor(readonly items: Record<string, Promise<Blob>>) {}
+            }
+            const write = vi.fn(async (items: FakeClipboardItem[]) => {
+                await items[0].items['text/plain'];
+            });
+            vi.stubGlobal('ClipboardItem', FakeClipboardItem);
+            vi.stubGlobal('navigator', { ...navigator, clipboard: { write } });
+            mockUseShareable.mockReturnValue(baseReg());
+            mockCreateShareSnapshot.mockResolvedValue({
+                ok: false,
+                code: 'persist_failed',
+            });
+            const { result } = renderHook(() => useShareFlow(), { wrapper });
+
+            act(() => result.current.onClick('copy'));
+
+            await waitFor(() =>
+                expect(showToast).toHaveBeenCalledWith({
+                    message: en.features.share.useShareFlow.shareFailed,
+                })
+            );
+            expect(showToast).not.toHaveBeenCalledWith({
+                message: en.features.share.useShareFlow.linkCopied,
+            });
+            expect(result.current.sheetOpen).toBe(false);
+        });
+
+        it('스냅샷 요청이 던지면(네트워크) 실패 토스트를 띄우고 빈 X 창을 닫는다', async () => {
+            const opened = fakeWindow();
+            vi.spyOn(window, 'open').mockReturnValue(
+                opened as unknown as Window
+            );
+            mockUseShareable.mockReturnValue(baseReg());
+            mockCreateShareSnapshot.mockRejectedValue(new Error('network'));
+            const { result } = renderHook(() => useShareFlow(), { wrapper });
+
+            act(() => result.current.onClick('x'));
+
+            await waitFor(() =>
+                expect(showToast).toHaveBeenCalledWith({
+                    message: en.features.share.useShareFlow.shareFailed,
+                })
+            );
+            await waitFor(() => expect(opened.close).toHaveBeenCalledTimes(1));
+        });
+
+        it('x: 빈 창이 막히면 스냅샷 뒤 X 게시 화면을 직접 열어 본다(데스크톱과 같은 대비책)', async () => {
+            const open = vi
+                .spyOn(window, 'open')
+                .mockReturnValueOnce(null)
+                .mockReturnValue(fakeWindow() as unknown as Window);
+            mockUseShareable.mockReturnValue(baseReg());
+            mockCreateShareSnapshot.mockResolvedValue({ ok: true, id: 'x2' });
+            const { result } = renderHook(() => useShareFlow(), { wrapper });
+
+            act(() => result.current.onClick('x'));
+
+            await waitFor(() => expect(open).toHaveBeenCalledTimes(2));
+            const [url, target] = open.mock.lastCall ?? [];
+            expect(target).toBe('_blank');
+            expect(decodeURIComponent(String(url))).toContain('/share/x2');
+        });
+
+        it('copy: ClipboardItem이 있으면 누른 동작 안에서 clipboard.write를 부르고 링크가 오면 복사 토스트를 띄운다', async () => {
+            /** 넘겨받은 항목을 그대로 들고 있는 `ClipboardItem` 대역. */
+            class FakeClipboardItem {
+                constructor(readonly items: Record<string, Promise<Blob>>) {}
+            }
+            const write = vi.fn(async (items: FakeClipboardItem[]) => {
+                await items[0].items['text/plain'];
+            });
+            const writeText = vi.fn();
+            vi.stubGlobal('ClipboardItem', FakeClipboardItem);
+            vi.stubGlobal('navigator', {
+                ...navigator,
+                clipboard: { write, writeText },
+            });
+            mockUseShareable.mockReturnValue(baseReg());
+            mockCreateShareSnapshot.mockResolvedValue({ ok: true, id: 'c3' });
+            const { result } = renderHook(() => useShareFlow(), { wrapper });
+
+            act(() => result.current.onClick('copy'));
+            expect(write).toHaveBeenCalledTimes(1);
+
+            await waitFor(() =>
+                expect(showToast).toHaveBeenCalledWith({
+                    message: en.features.share.useShareFlow.linkCopied,
+                })
+            );
+            const [items] = write.mock.lastCall ?? [];
+            const blob = await items?.[0].items['text/plain'];
+            await expect(blob?.text()).resolves.toContain('/share/c3');
+            expect(writeText).not.toHaveBeenCalled();
+        });
+
+        it('분석을 기다렸다 이어가도(준비 중 모달) 처음 고른 전달 방식을 지킨다', async () => {
+            const writeText = vi.fn().mockResolvedValue(undefined);
+            vi.stubGlobal('navigator', {
+                ...navigator,
+                clipboard: { writeText },
+            });
+            mockCreateShareSnapshot.mockResolvedValue({
+                ok: true,
+                id: 'wait1',
+            });
+            mockUseShareable.mockReturnValue(baseReg({ status: 'pending' }));
+            const { result, rerender } = renderHook(() => useShareFlow(), {
+                wrapper,
+            });
+
+            act(() => result.current.onClick('copy'));
+            expect(result.current.preparingOpen).toBe(true);
+
+            mockUseShareable.mockReturnValue(baseReg({ status: 'success' }));
+            rerender();
+
+            await waitFor(() =>
+                expect(writeText).toHaveBeenCalledWith(
+                    expect.stringContaining('/share/wait1')
+                )
+            );
+        });
     });
 });

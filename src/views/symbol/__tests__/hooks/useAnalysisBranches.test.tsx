@@ -256,7 +256,7 @@ describe('useAnalysis — branch coverage', () => {
 
             await waitFor(() => {
                 expect(result.current.analysisError).toBe(
-                    'AI 서버가 불안정해 분석하지 못했습니다. 우측 상단 톱니바퀴에서 모델을 변경해 주세요.'
+                    'AI 서버가 불안정해 분석하지 못했어요. 분석 설정에서 모델을 바꿔 주세요.'
                 );
             });
         });

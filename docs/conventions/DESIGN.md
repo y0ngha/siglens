@@ -31,8 +31,8 @@ WCAG **AA(4.5:1)는 하한선이고 목표는 AAA(7:1)**다. 본문·헤딩·보
 **프로미넌스 서열은 두 테마에서 같다** — 400이 500보다 눈에 띈다. 램프가 단조롭지
 않은 것은 결함이 아니라 의도된 배치다. 그라데이션이 아니라 이름 붙은 역할이기 때문이다.
 
-> **죽은 토큰은 거짓 안내다.** 이름만 보고 규약으로 읽히는데, 대비 가드는 실제 사용된 유틸리티만 훑으므로
-> 기준 미달 값이 검사 없이 남는다. `deadColourTokenGuard`가 막는다(허용목록은 비어 있다).
+> **죽은 토큰은 거짓 안내다.** 규약으로 읽히지만 대비 가드는 쓰인 유틸리티만 재므로 검사 없이 남는다.
+> `deadColourTokenGuard`가 막는다(허용목록은 비어 있다).
 
 ### 반복되는 클래스 조합은 상수로
 
@@ -43,13 +43,12 @@ WCAG **AA(4.5:1)는 하한선이고 목표는 AAA(7:1)**다. 본문·헤딩·보
 | `SURFACE_CARD` · `SURFACE_NESTED` · `SURFACE_FLOATING` | `shared/lib/surfaceStyles.ts` | 카드·패널, 그 안의 중첩 블록(카드 안에 카드 면을 겹치지 않는다), 다른 카드를 덮는 메뉴·다이얼로그(경계선 유지) |
 | `PLACEHOLDER_ON_CARD` · `PLACEHOLDER_ON_INSET` | `shared/lib/surfaceStyles.ts` | 로딩 자리표시자 — **어느 표면 위인지** 보고 고른다 |
 | `HEADING_SECTION` · `HEADING_SUBSECTION` · `LABEL_KO` · `LABEL_GROUP` | `shared/lib/typographyStyles.ts` | h2 · h3 · 한글 라벨 · 목록 묶음 이름표(헤딩 아님 — 헤딩 요소에는 쓰지 않는다) |
-| `CARD_LINK_CLASSES` | `shared/lib/cardStyles.ts` | 링크 카드 전체 — 카드 면(`SURFACE_CARD` 포함) + hover(면이 밝아짐·1px 들림)·focus. 면과 호버가 같은 요소여야 해서 한 상수로 묶었다(`SURFACE_CARD`를 따로 겹치지 않는다) |
+| `CARD_LINK_CLASSES` | `shared/lib/cardStyles.ts` | 링크 카드 전체 — 카드 면(`SURFACE_CARD` 포함) + 경계(`border-control`, [DS-20](#DS-20)) + hover(면이 밝아짐·1px 들림, `opacity`가 아님)·focus. 면과 호버가 같은 요소여야 해서 한 상수로 묶었다(`SURFACE_CARD`를 따로 겹치지 않는다) |
 | `BUTTON_PRIMARY` · `BUTTON_DANGER` · `BUTTON_OUTLINE` · `BUTTON_OUTLINE_DANGER` · `BUTTON_GHOST` | `shared/lib/buttonStyles.ts` | 버튼·링크 버튼의 **톤**. 높이·패딩·글자 크기는 호출부가 `cn()`으로 덧붙인다. `BUTTON_OUTLINE`의 hover 면은 반투명 `secondary-700/50`이라 페이지 위·카드 위 어디서나 한 단계 밝아진다 — 카드 위라고 호출부가 hover를 덧대지 않는다 |
+| `BUTTON_ICON` · `BUTTON_ICON_ON` · `BUTTON_CHIP` · `BUTTON_CHIP_SELECTED` · `LINK_ACTION` · `TOUCH_TARGET_44` | `shared/lib/buttonStyles.ts` | 크기까지 담는 컨트롤(44px 아이콘·36px 칩과 켜진 짝, 이동 링크, 44px 히트 영역) |
 
-`SURFACE_CARD`의 네 토큰(`surface-raised rounded-lg border border-transparent`)을 한 리터럴에
-손으로 적으면 `surfaceCardConstantGuard`가 막는다. 경계선 시절 카드 묶음(`rounded-lg border
-border-secondary-700` + `bg-secondary-800/900` 채움, 알파 포함)도 같은 가드가 막는다 — 옛 선 카드가 되살아나지 않게 한다.
-`shadow-*`가 붙은 떠 있는 메뉴는 대상이 아니다.
+`SURFACE_CARD` 토큰 묶음이나 옛 선 카드 묶음(`rounded-lg border border-secondary-700` + `bg-secondary-800/900`,
+알파 포함)을 리터럴로 적으면 `surfaceCardConstantGuard`가 막는다(`shadow-*`가 붙은 떠 있는 메뉴는 제외).
 카드 위에 `bg-*`를 덧대 면 색을 바꾸지 않는다 — 라이트의 그라데이션(`background-image`)이 그 위에 그려진다.
 
 컴포넌트가 아니라 **문자열 상수**인 이유: 컴포넌트로 감싸면 DOM 구조가 바뀌어
@@ -164,9 +163,6 @@ E2E 로케이터와 SEO 텍스트 위치에 회귀 위험이 생긴다. 클래�
 하락 캔들          #ef5350
 거래량 상승        #26a69a80  (50% 투명도)
 거래량 하락        #ef535080  (50% 투명도)
-AI 분석 bullish    text-ui-success-text
-AI 분석 bearish    text-ui-danger-text
-AI 분석 neutral    text-secondary-300
 ```
 
 <a id="DS-9"></a>
@@ -361,11 +357,8 @@ moderate strength     text-ui-warning
 투자 면책 고지 박스   border-ui-danger/30  bg-ui-danger/5  text-ui-danger
 ```
 
-참고: `#26a69a`는 `chart.bullish`(상승 캔들)와 동일한 값이지만, UI 성공/충족 상태 표시 목적으로 별도 토큰(`ui-success`)을 분리한다. 차트 상승 렌더링에는 `chart-bullish`를 사용하고, UI 성공 표시에는 `ui-success`를 사용한다.
-
-참고: `#f59e0b`는 `chart.signal`(MACD 시그널 라인)과 동일한 값이지만, UI 상태 표시 목적으로 별도 토큰(`ui-warning`)을 분리한다. 차트 시그널 렌더링에는 `chart-signal`을 사용하고, UI 심각도 표시에는 `ui-warning`을 사용한다.
-
-`#ef5350`은 `chart.bearish`(하락 캔들)와 동일한 값이지만, UI 위험/경고 알림 목적으로 별도 토큰(`ui-danger`)을 분리한다. 차트 하락 렌더링에는 `chart-bearish`를 사용하고, UI 위험 표시에는 `ui-danger`를 사용한다.
+`ui-success`·`ui-warning`·`ui-danger`는 `chart-bullish`(상승 캔들)·`chart-signal`(MACD 시그널)·`chart-bearish`(하락 캔들)와
+값이 같지만 목적이 달라 따로 둔 토큰이다. 차트 렌더링에는 `chart-*`, UI 상태(성공·심각도·위험) 표시에는 `ui-*`를 쓴다.
 
 ---
 
@@ -422,13 +415,7 @@ moderate strength     text-ui-warning
 이 프로젝트는 **Tailwind CSS v4**를 사용한다.
 
 v4는 v3와 달리 `flex-3`, `grid-cols-7` 등 숫자 기반 유틸리티 클래스를 추가 설정 없이 지원한다.
-리뷰 시 v3 기준으로 "표준이 아니다"고 판단하지 않도록 주의한다.
-
-```
-✅ v4에서 유효한 클래스 예시
-flex-3        → flex: 3
-flex-[3]      → 동일 (임의값 문법도 허용되지만 불필요)
-```
+리뷰 시 v3 기준으로 "표준이 아니다"고 판단하지 않도록 주의한다(임의값 `flex-[3]`은 불필요, REACT.md "Tailwind CSS Rules").
 
 ---
 
@@ -505,9 +492,7 @@ Tailwind v4를 사용하므로 별도의 `tailwind.config.ts`(JS 설정) 파일�
 
 ```
 ❌ <button disabled className="opacity-40">         // 2.26:1
-❌ <div className="opacity-50 border border-primary-500">   // 경계가 ~1.65:1로 떨어진다
 ✅ <button disabled className="disabled:text-secondary-500">
-✅ <div className="border border-border-control">
 ```
 
 
@@ -560,9 +545,8 @@ Tailwind v4를 사용하므로 별도의 `tailwind.config.ts`(JS 설정) 파일�
 
 #### DS-4 — 제목(h1~h6)은 위계 단계마다 공유 토큰을 쓰고, 부모 제목과 달라야 한다
 
-- **색 클래스가 없는 제목을 두지 않는다.** `globals.css`의 `body { color }`가 가장 밝은 단계(`secondary-50`)라, 색 없는 제목은
-  그 단계를 상속해 자신을 다스리는 h2/h1과 같거나 더 밝아진다. 가장 밝은 색은 대비를 항상 통과하므로 대비 스윕은 못 잡는
-  위계 결함이다(`headingColourTokenGuard`가 막는다).
+- **색 클래스가 없는 제목을 두지 않는다.** 가장 밝은 본문색(`secondary-50`)을 상속해 부모 h2/h1과 같거나 더 밝아지는데,
+  대비 스윕은 이 위계 결함을 못 잡는다(`headingColourTokenGuard`가 막는다).
 - **색이 있어도 충분하지 않다.** 부모와 색·굵기가 같고 크기만 다른 제목도 같은 결함이다. 임계값이 아니라 **자기 부모 제목과 비교**한다.
   `HEADING_SECTION`(`font-semibold text-secondary-100`) 아래의 h3에 `font-semibold text-secondary-50`(더 밝음)이나
   `font-semibold text-secondary-100`(같음) 같은 리터럴을 쓰는 것도 같은 위반이다.
@@ -620,10 +604,9 @@ Tailwind v4를 사용하므로 별도의 `tailwind.config.ts`(JS 설정) 파일�
 
 ### 체크리스트
 
-색은 토큰으로·라이트 짝과 네 조합 측정은 [DS-1](#DS-1)·[DS-14](#DS-14), 클래스 뭉치는 위 상수, 텍스트(4.5:1)와
-그래픽(3:1) 기준은 "AA Text-Variant Tokens", 비활성은 [DS-3](#DS-3), 경계는 [DS-16](#DS-16)을 따른다. 포커스는
-`focus-visible:ring-2 ring-primary-500`(`focusIndicatorGuard`가 기준)이고, 버튼 배경색이 링 색과 같으면
-`ring-offset-2 ring-offset-<배경>`을 더해 3:1(WCAG 1.4.11)을 확보한다. 호출부 배선 테스트는 `TESTING.md#TE-11`.
+[DS-1](#DS-1)·[DS-14](#DS-14)(색·두 테마), 위 상수, "AA Text-Variant Tokens"(4.5:1·3:1), [DS-3](#DS-3), [DS-16](#DS-16),
+[DS-20](#DS-20)~[DS-23](#DS-23)(컨트롤)을 따른다. 포커스는 `focus-visible:ring-2 ring-primary-500`(`focusIndicatorGuard`)이고,
+버튼 배경색이 링 색과 같으면 `ring-offset-2 ring-offset-<배경>`으로 3:1(WCAG 1.4.11)을 확보한다. 배선 테스트는 `TESTING.md#TE-11`.
 
 ### 정적 가드 — 이미 깔려 있는 레일
 
@@ -645,6 +628,7 @@ Tailwind v4를 사용하므로 별도의 `tailwind.config.ts`(JS 설정) 파일�
 | `radiusScaleGuard` | 반경 3단계(`rounded` / `rounded-lg` / `rounded-full`) 밖의 값 |
 | `surfaceCardConstantGuard` | `SURFACE_CARD` 토큰 묶음을 상수 대신 리터럴로 복제 |
 | `chartPaletteContrastGuard` · `chartThemeRemountGuard` | 캔버스 팔레트 대비, 테마 전환 시 remount |
+| `sharedButtonStyles` | 공용 버튼 상수·`Switch` 없이 `<button>`을 그리는 새 파일 |
 | `sourceScanParity` | 스캐너 자신이 주석을 잘못 보는 것 |
 
 ### 레이아웃 안정성·오버레이
@@ -744,6 +728,32 @@ SVG의 장식 선·도형에 거는 `opacity`·`stroke-opacity`도 같고, 테�
 - ❌ 표면이 안쪽 `article`에만 있고 `li`를 채우지 않아 카드 높이가 제각각이다.
 - ✅ `li`는 flex, `article`은 `h-full`, 끝 링크는 `mt-auto`.
 
+### 컨트롤 모양
+
+<a id="DS-20"></a>
+
+#### DS-20 — 누를 수 있는 것은 모양으로 구분한다
+
+채움(`BUTTON_PRIMARY`, 한 화면에 하나), 테두리(`BUTTON_OUTLINE`·`BUTTON_ICON`·`BUTTON_CHIP`, 누르는 카드는 `CARD_LINK_CLASSES`), 파란 글자 + 화살표(`LINK_ACTION`) 중 하나를 쓴다. 카드 면이나 호버만으로 누름을 나타내지 않는다(모바일엔 호버가 없다). 정보 카드는 경계 없는 면 그대로다.
+
+<a id="DS-21"></a>
+
+#### DS-21 — 켜고 끄는 설정은 `Switch`로 바로 저장한다
+
+`shared/ui/Switch`를 쓰고 저장 버튼을 두지 않는다. 저장 중에는 `pending`, 실패하면 값을 되돌리고 이유를 알린다.
+
+<a id="DS-22"></a>
+
+#### DS-22 — 상태는 그 컨트롤에 보인다
+
+켜짐·담김·받는 중·열림은 컨트롤 자신이 `BUTTON_ICON_ON`·`BUTTON_CHIP_SELECTED` 모양과 `aria-pressed`·`aria-checked`·`aria-expanded`로 알린다. 옆 문구나 색 점만으로 알리지 않는다.
+
+<a id="DS-23"></a>
+
+#### DS-23 — 모바일 터치 영역은 44px 이상이다
+
+보이는 크기를 줄여야 하는 자리(차트 띠, h1 줄)는 상자 대신 `TOUCH_TARGET_44`로 누를 높이만 넓힌다. 가로로는 넓히지 않는다(좁은 간격에서 이웃의 탭을 가로챈다).
+
 ### 문구 규약
 
 - **한글 라벨에 `font-mono`·`uppercase`·넓은 자간을 쓰지 않는다.** Geist Mono에 한글
@@ -778,13 +788,11 @@ Distinction uses three orthogonal cues (not emotional color):
 - **Top rule**: `border-t-2 border-secondary-600` solid (confirmed), `border-t-2 border-secondary-500` (mixed), `border-t border-dashed border-secondary-700` (anticipation)
 - **Label typography**: `font-semibold tracking-[0.15em]` (confirmed / mixed), `font-medium tracking-[0.15em] opacity-70` (anticipation)
 
-`text-chart-*`는 **쓰지 않는다.** 이 계열은 그래픽용(3:1)이라 라이트 인셋 표면에서 4.23~4.30:1로 본문 기준(4.5)을 밑돈다 — 틴트 위만이 아니라 민 배경에서도 그렇다. 텍스트에는 `text-ui-success-text` / `text-ui-danger-text`, 그래픽에는 `fill-`/`stroke-chart-*`를 쓴다.
-
-**SVG `<text>`/`<tspan>`의 `fill`도 글자색이다.** `fill-`이 붙었다고 그래픽이 되는 게 아니라, 무엇을 칠하느냐가 기준을 정한다. 차트 안 범례를 막대와 같은 색으로 맞추고 싶어지지만 그건 글자이므로 `-text` 짝을 쓴다 — 옵션 차트 두 곳이 HTML 범례만 옮기고 SVG 범례를 `var(--color-chart-bullish)`로 남겨둔 적이 있다. 막대(`<rect>`)와 색칩은 그대로 `chart-*`다. `semanticTextTokenGuard`가 클래스와 `var()` 두 철자 모두 강제한다. Subsection headers are neutral (`text-secondary-200`).
+`text-chart-*`는 쓰지 않는다. 그래픽용(3:1)이라 라이트 인셋에서는 민 배경에서도 4.23~4.30:1로 본문 기준(4.5)을 밑돈다. 글자에는 `text-ui-success-text` / `text-ui-danger-text`, 그래픽에는 `fill-`/`stroke-chart-*`를 쓴다. SVG `<text>`/`<tspan>`의 `fill`도 글자색이라 `-text` 짝을 쓰고(차트 안 범례 포함), 막대(`<rect>`)와 색칩만 `chart-*`다. `semanticTextTokenGuard`가 클래스와 `var()` 두 철자 모두 막는다. Subsection headers are neutral (`text-secondary-200`).
 
 ### Cards
 
-`SignalStockCard` extends `IndexCard` language: mono ticker, tabular-nums price, signal badges as tracked uppercase labels with `·` bullet separator. Hover uses `-translate-y-px` + background/border shift, not `opacity-80`.
+`SignalStockCard` extends `IndexCard` language: mono ticker, tabular-nums price, signal badges as tracked uppercase labels with `·` bullet separator.
 
 **Title hierarchy is market-dependent**: follow "문구 규약" (`DashboardScope.tickerIsReadable`). The demoted line is muted grey. Both values stay in the DOM either way (only visual priority moves), and `translate="no"` follows the ticker.
 
@@ -795,6 +803,6 @@ Distinction uses three orthogonal cues (not emotional color):
 ### Accessibility
 
 - Sector tabs: WAI-ARIA tablist, Left/Right/Home/End key nav
-- Strict mode toggle: radiogroup, Left/Right key toggle
+- Timeframe selector: radiogroup, Left/Right keys
 - All ▲▼ markers `aria-hidden` with `sr-only` direction text
 - `prefers-reduced-motion`: global utility in `globals.css` disables all transitions/animations

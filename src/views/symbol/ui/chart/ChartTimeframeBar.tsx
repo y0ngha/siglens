@@ -3,7 +3,20 @@
 import type { Timeframe } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { BUTTON_OUTLINE, TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
 import { TimeframeSelector } from '@/widgets/chart/TimeframeSelector';
+
+/**
+ * "AI 분석 보기"(모바일 전용). 보조 액션이라 `BUTTON_OUTLINE`이고, h1과 같은 줄에 놓이므로 보이는 높이는 26px로
+ * 둔다 — 36px로 키우면 이 줄이 높아져 그만큼 차트가 줄어든다. `TOUCH_TARGET_44`가 위로 넓히고, 아래는 봉 주기 칩의
+ * 누름 영역과 맞닿아 칩이 먼저 잡는다(390×664 실측: 35px, 보이는 상자 전체는 이 버튼이 잡는다).
+ */
+const OPEN_SHEET_BUTTON = cn(
+    BUTTON_OUTLINE,
+    TOUCH_TARGET_44,
+    'h-6.5 shrink-0 px-2.5 text-xs whitespace-nowrap md:hidden'
+);
 
 interface ChartTimeframeBarProps {
     /** h1에 들어가는 종목 표시명(예: "애플, Apple Inc. (AAPL)"). */
@@ -73,7 +86,7 @@ export function ChartTimeframeBar({
                     <button
                         type="button"
                         onClick={onOpenAnalysisSheet}
-                        className="shrink-0 touch-manipulation rounded-lg border border-border-control px-2.5 py-1 text-xs font-medium whitespace-nowrap text-secondary-300 transition-colors hover:border-primary-500 hover:bg-secondary-700/30 hover:text-secondary-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none md:hidden"
+                        className={OPEN_SHEET_BUTTON}
                     >
                         {t('SymbolPageClient.ddb88e')}
                     </button>

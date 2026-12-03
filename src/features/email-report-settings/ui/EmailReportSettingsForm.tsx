@@ -41,7 +41,9 @@ export function EmailReportSettingsForm({
 
     return (
         <form onSubmit={form.handleSubmit} className="space-y-5" noValidate>
-            {/* 체크박스를 문장 앞에 둔다 — 폼의 다른 선택(요일)처럼 왼쪽 정렬로 읽히게. */}
+            {/* 체크박스를 문장 앞에 둔다 — 폼의 다른 선택(요일)처럼 왼쪽 정렬로 읽히게.
+                공용 `Switch`로 옮기지 않았다: 이 값은 "저장"을 눌러야 반영되는 폼 값이라, 누르면 바로 저장하는
+                스위치(DESIGN.md#DS-21)와 동작이 다르다. 메일 설정을 즉시 저장으로 바꿀 때 함께 옮긴다. */}
             <div className="flex items-start gap-3 rounded-lg bg-secondary-900/60 p-4 ring-1 ring-secondary-700">
                 <input
                     id={toggleId}

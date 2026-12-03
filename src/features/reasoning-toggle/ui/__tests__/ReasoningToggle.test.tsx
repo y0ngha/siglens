@@ -216,7 +216,7 @@ describe('ReasoningToggle', () => {
         expect(thumb?.className).not.toContain('bg-white');
     });
 
-    it('member: a genuinely disabled (no-op) switch reports aria-disabled', () => {
+    it('member: a genuinely disabled (no-op) switch is natively disabled', () => {
         render(
             <ReasoningToggle
                 checked={false}
@@ -226,9 +226,9 @@ describe('ReasoningToggle', () => {
             />
         );
         const toggle = screen.getByRole('switch');
-        // Unlike `locked`, a `disabled` member switch is a true no-op, so
-        // aria-disabled is correct here.
-        expect(toggle.getAttribute('aria-disabled')).toBe('true');
+        // Unlike `locked`, a `disabled` member switch is a true no-op, so it is
+        // natively disabled (announced as unavailable, out of the tab order).
+        expect(toggle).toBeDisabled();
     });
 
     it('non-member: no standalone lock icon is rendered (the switch carries the meaning)', () => {
@@ -252,11 +252,11 @@ describe('ReasoningToggle', () => {
 
         const knob = toggle.querySelector('span[aria-hidden="true"]');
         expect(knob).not.toBeNull();
-        expect(knob?.className).toContain('translate-x-1');
-        expect(knob?.className).not.toContain('translate-x-[18px]');
+        expect(knob?.className).toContain('translate-x-0.5');
+        expect(knob?.className).not.toContain('translate-x-5.5');
     });
 
-    it('locked AND disabled: clicking is fully inert (neither onChange nor onLockedClick) and reports aria-disabled', () => {
+    it('locked AND disabled: clicking is fully inert (neither onChange nor onLockedClick) and the switch is natively disabled', () => {
         const onChange = vi.fn();
         const onLockedClick = vi.fn();
         render(
@@ -272,11 +272,12 @@ describe('ReasoningToggle', () => {
         const toggle = screen.getByRole('switch');
         // A genuine `disabled` takes precedence over `locked`: it is a true
         // no-op, so it must fire nothing on click — not even the locked nudge.
-        expect(toggle.getAttribute('aria-disabled')).toBe('true');
+        expect(toggle).toBeDisabled();
         // The cursor must match that no-op behaviour: `disabled` wins, so it
-        // reads as non-operable (cursor-not-allowed) rather than clickable.
-        expect(toggle.className).toContain('cursor-not-allowed');
-        expect(toggle.className).not.toContain('cursor-pointer');
+        // reads as non-operable (cursor-not-allowed) rather than clickable, and
+        // the locked tone (a clickable signup prompt) is not applied.
+        expect(toggle.className).toContain('disabled:cursor-not-allowed');
+        expect(toggle.className).not.toContain('bg-secondary-800');
 
         fireEvent.click(toggle);
 
@@ -330,29 +331,21 @@ describe('ReasoningToggle', () => {
         ).toBeInTheDocument();
     });
 
-    it('keeps its own layout box compact (h-5 w-9, no min-h-11) while extending the tap area via an out-of-flow before: pseudo — guards the mobile symbol-header webkit regression (no header-row inflation)', () => {
+    it('renders the shared Switch: a 44x24 track whose tap area an out-of-flow before: pseudo extends to 44px', () => {
         render(
             <ReasoningToggle checked={false} onChange={vi.fn()} canUse={true} />
         );
         const toggle = screen.getByRole('switch');
 
-        // The button's own rendered box must stay the compact visual pill —
-        // growing it (e.g. back to min-h-11/min-w-11) would inflate the
-        // symbol-page header's wrapped-controls row height and shove the tab
-        // nav under the floating chat panel (the webkit e2e regression this
-        // guards against).
-        expect(toggle.className).toContain('h-5');
-        expect(toggle.className).toContain('w-9');
+        // The switch now lives in the analysis-settings popover, not in the
+        // header row, but its box still stays the compact pill: the 44px tap
+        // height (DESIGN.md#DS-23) comes from the pseudo element, so rows that
+        // place the switch next to a label do not grow.
+        expect(toggle.className).toContain('h-6');
+        expect(toggle.className).toContain('w-11');
         expect(toggle.className).not.toContain('min-h-11');
-        expect(toggle.className).not.toContain('min-w-11');
-
-        // The 44px WCAG 2.5.5 (AAA) tap area is infeasible without either
-        // overhanging the header's 8px row gap or inflating the box, so the
-        // out-of-flow `before:` pseudo only extends 4px/side (within the
-        // gap) — still clearing the WCAG 2.5.8 (AA) 24px minimum.
         expect(toggle.className).toContain('before:absolute');
-        expect(toggle.className).toContain('before:-inset-x-1');
-        expect(toggle.className).toContain('before:-inset-y-1');
+        expect(toggle.className).toContain('before:-inset-y-2.5');
     });
 
     it('non-member: clicking the locked switch calls onLockedClick, not onChange', () => {

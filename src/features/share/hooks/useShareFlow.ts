@@ -9,8 +9,18 @@ import { useUserTier } from '@/features/symbol-model/hooks/useUserTier';
 import { useCurrentLocale } from '@/shared/i18n/LocaleContext';
 import { claimShareCreated } from '@/shared/lib/funnel/shareMarks';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
+import { buildTweetIntentUrl } from '@/shared/lib/share';
+import { useOptionalToast } from '@/shared/ui/ToastProvider';
 import { buildShareSnapshotInput } from '../lib/buildShareSnapshotInput';
-import { deliverShare } from '../lib/deliverShare';
+import {
+    beginGestureDelivery,
+    createDeferred,
+    deliverShareByIntent,
+    type Deferred,
+    type IntentDelivery,
+    type PendingShareLink,
+    type ShareIntent,
+} from '../lib/deliverShare';
 import { SHARE_CLICK_ACTION } from '../lib/shareClickAction';
 import { buildShareUrl } from '../lib/shareUrl';
 import { useShareable } from '../model/ShareableAnalysisContext';
@@ -48,8 +58,12 @@ export interface UseShareFlowResult {
     symbol: string;
     /** Ref to pass to the trigger button element for focus management. */
     buttonRef: React.RefObject<HTMLButtonElement | null>;
-    /** Click handler for the main share button. */
-    onClick: () => void;
+    /**
+     * Click handler for the main share button. `intent` picks how the link is
+     * delivered once the snapshot exists: the OS share sheet (default), or the
+     * mobile "더보기" menu's "링크 복사" / "X에 공유" items.
+     */
+    onClick: (intent?: ShareIntent) => void;
     /** Called when the user confirms the trigger dialog. */
     onTriggerConfirm: () => void;
     /** Called when the user cancels the trigger dialog. */
@@ -106,11 +120,29 @@ export function useShareFlow(): UseShareFlowResult {
      * double mutate().
      */
     const mutateRef = useRef<() => void>(() => undefined);
+    /**
+     * How the link is delivered once the snapshot exists. Written where the
+     * click is handled (REACT.md#EF-6) and read by the mutation's async
+     * callback, which may run after the preparing modal's auto-advance.
+     */
+    const intentRef = useRef<ShareIntent>('native');
+    /**
+     * Delivery started inside the click gesture (`beginGestureDelivery`) for
+     * "링크 복사"/"X에 공유" when the analysis is already done: the link slot is
+     * reserved now and filled once the snapshot exists. `null` when the
+     * delivery runs after the snapshot instead (no gesture-safe path, or the
+     * share had to wait for the analysis, by which time the gesture is gone).
+     */
+    const gestureRef = useRef<{
+        link: Deferred<PendingShareLink>;
+        delivery: Promise<IntentDelivery>;
+    } | null>(null);
 
     const reg = useShareable();
     const { tier: sharerTier } = useUserTier();
     const locale = useCurrentLocale();
     const t = useTranslations('features.share.useShareFlow');
+    const toast = useOptionalToast();
     const describedById = useId();
 
     /**
@@ -142,13 +174,21 @@ export function useShareFlow(): UseShareFlowResult {
             return createShareSnapshotAction(input);
         },
         // Network / unexpected throw: dismiss the preparing modal so it doesn't stay stuck.
-        onError: () => {
+        // A gesture-started delivery is released too (the blank X window closes).
+        // No link exists, so the sheet cannot help: say so instead of doing nothing.
+        onError: error => {
             setPreparingOpen(false);
+            gestureRef.current?.link.reject(error);
+            gestureRef.current = null;
+            toast?.showToast({ message: t('shareFailed') });
         },
         onSuccess: async result => {
             if (!result.ok) {
                 // Action-level error (e.g. rate_limited, persist_failed).
                 setPreparingOpen(false);
+                gestureRef.current?.link.reject(new Error(result.code));
+                gestureRef.current = null;
+                toast?.showToast({ message: t('shareFailed') });
                 return;
             }
             // The server returns the same id for the same content, so re-sharing an unchanged
@@ -162,17 +202,25 @@ export function useShareFlow(): UseShareFlowResult {
 
             const symbol = regRef.current?.context.symbol ?? '';
             // 이 문자열은 **X에 실제로 게시되는 본문**이라 UI 로케일을 따른다.
-            const delivery = await deliverShare({
-                title: t('shareTitle', { v0: symbol }),
-                text: t('shareText', { v0: symbol }),
-                url,
-            });
+            const text = t('shareText', { v0: symbol });
+            const tweetUrl = buildTweetIntentUrl({ text, shareUrl: url });
+            const gesture = gestureRef.current;
+            gestureRef.current = null;
+            gesture?.link.resolve({ url, tweetUrl });
+            const delivery = await (gesture?.delivery ??
+                deliverShareByIntent(
+                    intentRef.current,
+                    { title: t('shareTitle', { v0: symbol }), text, url },
+                    tweetUrl
+                ));
             // 전달(OS 시트)이 끝난 뒤에야 모달을 닫는다. 자동 진행 effect는
             // preparingOpen이 true인 동안만 동작하므로, 시트가 열려 있는 동안
             // reg.result 참조가 바뀌면 다시 발동할 수 있다(이전 동작 유지:
             // 기존 hasTriggered 게이트도 같은 시점에 해제됐다).
             setPreparingOpen(false);
             if (delivery === 'sheet') setSheetOpen(true);
+            if (delivery === 'copied')
+                toast?.showToast({ message: t('linkCopied') });
         },
     });
 
@@ -192,26 +240,42 @@ export function useShareFlow(): UseShareFlowResult {
     const symbol = reg?.context.symbol ?? '';
     const tweetText = t('shareText', { v0: symbol });
 
-    const onClick = useCallback(() => {
-        // Prevent double-click while mutation is in flight.
-        if (isMutating) return;
-        const action = SHARE_CLICK_ACTION[effectiveStatus];
-        // Each click hides a stale notice unless this click shows it again.
-        setUnavailableVisible(action === 'notice');
-        switch (action) {
-            case 'notice':
-                return;
-            case 'share':
-                runShare();
-                return;
-            case 'wait':
-                setPreparingOpen(true);
-                return;
-            case 'confirm':
-                setTriggerDialogOpen(true);
-                return;
-        }
-    }, [isMutating, effectiveStatus, runShare]);
+    const onClick = useCallback(
+        (intent: ShareIntent = 'native') => {
+            // Prevent double-click while mutation is in flight.
+            if (isMutating) return;
+            intentRef.current = intent;
+            const action = SHARE_CLICK_ACTION[effectiveStatus];
+            // Each click hides a stale notice unless this click shows it again.
+            setUnavailableVisible(action === 'notice');
+            switch (action) {
+                case 'notice':
+                    return;
+                case 'share':
+                    // The analysis is ready, so the snapshot follows right away:
+                    // start copy / X inside this click (iOS Safari rejects both
+                    // once the gesture is over) and fill the link in later.
+                    if (intent !== 'native') {
+                        const link = createDeferred<PendingShareLink>();
+                        const delivery = beginGestureDelivery(
+                            intent,
+                            link.promise
+                        );
+                        gestureRef.current =
+                            delivery === null ? null : { link, delivery };
+                    }
+                    runShare();
+                    return;
+                case 'wait':
+                    setPreparingOpen(true);
+                    return;
+                case 'confirm':
+                    setTriggerDialogOpen(true);
+                    return;
+            }
+        },
+        [isMutating, effectiveStatus, runShare]
+    );
 
     const onTriggerConfirm = useCallback(() => {
         setTriggerDialogOpen(false);

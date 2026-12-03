@@ -128,10 +128,8 @@ const SURFACE_TOKENS = [
     '--color-secondary-800',
 ] as const;
 
-const TOGGLE = path.resolve(
-    __dirname,
-    '../../features/reasoning-toggle/ui/ReasoningToggle.tsx'
-);
+/** 공용 스위치. 상세 분석 토글(`ReasoningToggle`)과 앞으로의 설정 스위치가 모두 이 모양이다. */
+const TOGGLE = path.resolve(__dirname, '../../shared/ui/Switch.tsx');
 
 /**
  * 토글의 트랙·썸 색을 **컴포넌트에서 읽어온다.**
@@ -148,29 +146,20 @@ function toggleStates(): { name: string; track: string; thumb: string }[] {
         const m = re.exec(source);
         if (m === null) {
             throw new Error(
-                `ReasoningToggle에서 ${what}를 못 읽었다 — 클래스 구조가 바뀌었으면 이 가드를 함께 고칠 것`
+                `Switch에서 ${what}를 못 읽었다 — 클래스 구조가 바뀌었으면 이 가드를 함께 고칠 것`
             );
         }
         return m[1];
     };
     const token = (cls: string): string => `--color-${cls.replace(/^bg-/, '')}`;
-    const on = pick(/effectiveChecked \? '(bg-[\w-]+)'/, '켜짐 트랙');
-    const off = pick(
-        /effectiveChecked \? 'bg-[\w-]+' : '(bg-[\w-]+)'/,
-        '꺼짐 트랙'
-    );
+    const on = pick(/const TRACK_ON = '[^']*?(bg-[\w-]+)'/, '켜짐 트랙');
+    const off = pick(/const TRACK_OFF = '[^']*?(bg-[\w-]+)'/, '꺼짐 트랙');
     const lockedTrack = pick(
-        /TRACK_MODE_CLASS[^{]*\{[^}]*locked: '[^']*?(bg-[\w-]+)/,
+        /const TRACK_LOCKED = '[^']*?(bg-[\w-]+)'/,
         '잠김 트랙'
     );
-    const lockedThumb = pick(
-        /THUMB_MODE_CLASS[^{]*\{[^}]*locked: '(bg-[\w-]+)'/,
-        '잠김 썸'
-    );
-    const thumb = pick(
-        /THUMB_MODE_CLASS[^{]*\{[^}]*interactive: '(bg-[\w-]+)'/,
-        '기본 썸'
-    );
+    const lockedThumb = pick(/locked \? '(bg-[\w-]+)'/, '잠김 썸');
+    const thumb = pick(/locked \? 'bg-[\w-]+' : '(bg-[\w-]+)'/, '기본 썸');
     const asColour = (cls: string): string =>
         cls === 'bg-white' ? '#ffffff' : token(cls);
     return [

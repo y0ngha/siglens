@@ -5,6 +5,7 @@ import {
     signalHubPath,
 } from '@/entities/signal-history/lib/signalHubs';
 import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { displayTicker } from '@/shared/lib/displayTicker';
 import { SENTIMENT_LABEL_KEY } from '@/shared/lib/fearGreedLabels';
@@ -163,20 +164,24 @@ export function HomeTodayMarket({ locale, view }: HomeTodayMarketProps) {
                         {signalGroups.map(
                             ({ id, href, labelKey, rows, computedAt }) => (
                                 <div key={id}>
-                                    <div className="flex items-baseline justify-between gap-2">
+                                    <div className="flex items-center justify-between gap-2">
                                         <h4 className={LABEL_KO}>
                                             {signalMarketLabel[labelKey]}
                                         </h4>
                                         <Link
                                             href={href}
                                             prefetch={false}
-                                            className="text-xs font-medium text-primary-400 hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                                            className={cn(
+                                                LINK_ACTION,
+                                                'shrink-0 text-xs'
+                                            )}
                                         >
                                             {t('viewAll', {
                                                 market: signalMarketLabel[
                                                     labelKey
                                                 ],
-                                            })}
+                                            })}{' '}
+                                            <span aria-hidden="true">→</span>
                                         </Link>
                                     </div>
                                     <ul className="mt-2">

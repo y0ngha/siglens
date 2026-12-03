@@ -60,7 +60,7 @@ export function ChartHeaderBar({
     );
 
     return (
-        <div className="flex h-8 shrink-0 items-center gap-0.5 border-b border-secondary-700 px-1 sm:gap-1">
+        <div className="flex h-8 shrink-0 items-center gap-1 border-b border-secondary-700 px-1 sm:gap-1.5">
             {/* 컨테이너 쿼리 기준 — 슬롯 폭이 9rem 아래면 시세 캡션이 통째로 숨는다(`ExtendedHoursQuoteLine`). */}
             <div className="@container flex min-w-0 flex-1 items-center pl-1">
                 {startSlot}

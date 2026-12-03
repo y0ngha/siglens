@@ -1,5 +1,10 @@
 import { test, expect } from '../support/fixtures';
 import { settlePwaBanner } from '../support/pwaBanner';
+import {
+    MORE_MENU_LABEL,
+    measureSymbolHeader,
+    openFromMoreMenu,
+} from '../support/symbolHeader';
 
 /**
  * 모바일 차트 페이지에서 분석 바텀시트가 마운트된 상태로도 시트 **밖** UI가
@@ -12,6 +17,8 @@ import { settlePwaBanner } from '../support/pwaBanner';
  *
  * 비회원도 닿는 헤더 검색·챗봇은 `mobile-analysis-sheet.spec.ts`가 맡고,
  * 여기서는 로그인이 필요한 평단 팝오버와 레이아웃 불변식만 검사한다.
+ *
+ * 모바일 헤더는 평단·공유·분석 설정을 "더보기" 메뉴로 접으므로 패널은 메뉴 항목으로 연다.
  */
 test.describe('모바일 차트 페이지 입력 도달성 (authed, 시트 마운트 상태)', () => {
     test.beforeEach(async ({ page }) => {
@@ -37,10 +44,7 @@ test.describe('모바일 차트 페이지 입력 도달성 (authed, 시트 마�
     test('평단 팝오버의 수량·평단 입력에 실제로 타이핑할 수 있다', async ({
         page,
     }) => {
-        await page
-            .getByRole('button', { name: /평단/ })
-            .first()
-            .tap();
+        await openFromMoreMenu(page, /^평단/, { tap: true });
 
         const dialog = page.getByRole('dialog', { name: /AAPL 평단 설정/ });
         await expect(dialog).toBeVisible();
@@ -69,10 +73,7 @@ test.describe('모바일 차트 페이지 입력 도달성 (authed, 시트 마�
     });
 
     test('평단 팝오버가 뷰포트 안에 완전히 들어온다', async ({ page }) => {
-        await page
-            .getByRole('button', { name: /평단/ })
-            .first()
-            .tap();
+        await openFromMoreMenu(page, /^평단/, { tap: true });
 
         const dialog = page.getByRole('dialog', { name: /AAPL 평단 설정/ });
         await expect(dialog).toBeVisible();
@@ -91,10 +92,7 @@ test.describe('모바일 차트 페이지 입력 도달성 (authed, 시트 마�
     });
 
     test('평단 팝오버가 분석 시트에 가려지지 않는다', async ({ page }) => {
-        await page
-            .getByRole('button', { name: /평단/ })
-            .first()
-            .tap();
+        await openFromMoreMenu(page, /^평단/, { tap: true });
 
         const dialog = page.getByRole('dialog', { name: /AAPL 평단 설정/ });
         await expect(dialog).toBeVisible();
@@ -130,13 +128,7 @@ test.describe('모바일 차트 페이지 입력 도달성 (authed, 시트 마�
     });
 
     test('분석 설정 메뉴가 분석 시트에 가려지지 않는다', async ({ page }) => {
-        // 트리거의 접근 가능한 이름은 현재 모델을 포함해 동적이다
-        // (`분석 설정 · 현재 모델: DeepSeek Flash`처럼) — 정확한 문자열이 아니라
-        // 접두사로 매칭한다.
-        await page
-            .getByRole('button', { name: /^분석 설정/ })
-            .first()
-            .tap();
+        await openFromMoreMenu(page, '분석 설정', { tap: true });
 
         // 다이얼로그의 접근 가능한 이름은 `aria-labelledby`가 가리키는 <h2>
         // "분석 설정" 그대로다(트리거의 동적 라벨과 달리 고정 문자열) —
@@ -172,23 +164,23 @@ test.describe('모바일 차트 페이지 입력 도달성 (authed, 시트 마�
         }).toPass({ timeout: 15_000 });
     });
 
-    test('분석 설정을 연 채 톱니바퀴 자리를 탭하면 닫히고 다시 열리지 않는다', async ({
+    test('메뉴에서 연 분석 설정을 더보기 자리 탭으로 닫으면 메뉴가 다시 열리지 않는다', async ({
         page,
     }) => {
-        const gear = page.getByRole('button', { name: /^분석 설정/ }).first();
-        const gearBox = await gear.boundingBox();
-        expect(gearBox).not.toBeNull();
-        if (gearBox === null) return;
+        const more = page.getByRole('button', { name: MORE_MENU_LABEL });
+        const moreBox = await more.boundingBox();
+        expect(moreBox).not.toBeNull();
+        if (moreBox === null) return;
 
-        await gear.tap();
+        await openFromMoreMenu(page, '분석 설정', { tap: true });
         const dialog = page.getByRole('dialog', { name: '분석 설정' });
         await expect(dialog).toBeVisible();
 
-        // 모바일 백드롭이 톱니바퀴를 덮는다. 예전에는 백드롭이 pointerdown에서 사라지고 뒤따르는
-        // click이 그 아래 톱니바퀴로 가서 팝오버가 곧바로 다시 열렸다.
+        // 모바일 백드롭이 더보기 버튼을 덮는다. 백드롭이 pointerdown에서 사라지면 뒤따르는 click이 그 아래
+        // 더보기 버튼으로 가서 메뉴가 곧바로 열린다.
         await page.touchscreen.tap(
-            gearBox.x + gearBox.width / 2,
-            gearBox.y + gearBox.height / 2
+            moreBox.x + moreBox.width / 2,
+            moreBox.y + moreBox.height / 2
         );
 
         await expect(dialog).toBeHidden();
@@ -201,8 +193,39 @@ test.describe('모바일 차트 페이지 입력 도달성 (authed, 시트 마�
                     )
                 )
         );
+        await expect(
+            page.getByRole('dialog', { name: MORE_MENU_LABEL })
+        ).toBeHidden();
+        await expect(more).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('메뉴에서 연 평단 패널을 Esc로 닫으면 포커스가 더보기 버튼으로 돌아온다', async ({
+        page,
+    }) => {
+        await openFromMoreMenu(page, /^평단/, { tap: true });
+        const dialog = page.getByRole('dialog', { name: /AAPL 평단 설정/ });
+        await expect(dialog).toBeVisible();
+
+        await page.keyboard.press('Escape');
+
         await expect(dialog).toBeHidden();
-        await expect(gear).toHaveAttribute('aria-expanded', 'false');
+        await expect(
+            page.getByRole('button', { name: MORE_MENU_LABEL })
+        ).toBeFocused();
+    });
+
+    test('회원 헤더도 오른쪽 컨트롤은 ☆·메일·더보기 셋이고 이름 칸이 한 줄로 읽힌다', async ({
+        page,
+    }) => {
+        // 평단 칩·공유·분석 설정이 펼쳐져 있던 때는 이름 칸이 12px까지 줄어 "애/플"이 한 글자씩 꺾였다.
+        await expect(async () => {
+            const header = await measureSymbolHeader(page);
+            expect(header.controls).toHaveLength(3);
+            expect(header.controls.at(-1)).toBe(MORE_MENU_LABEL);
+            expect(header.hits).toEqual([true, true, true]);
+            expect(header.nameBlockWidth).toBeGreaterThanOrEqual(120);
+            expect(header.scrollWidth).toBeLessThanOrEqual(header.innerWidth);
+        }).toPass({ timeout: 15_000 });
     });
 
     test('시트 밖 앱 트리에 aria-hidden이 붙지 않는다', async ({ page }) => {

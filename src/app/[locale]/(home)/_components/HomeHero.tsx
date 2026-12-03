@@ -2,6 +2,8 @@ import { SymbolSearchPanel } from '@/features/ticker-search/ui/SymbolSearchPanel
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { localePath, type Locale } from '@/shared/i18n/locales';
 import { brandAiName } from '@/shared/lib/brandName';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
 import { brandIntroName } from '@/shared/lib/seo';
 import { BetaBadge } from '@/shared/ui/BetaBadge';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
@@ -108,7 +110,8 @@ export function HomeHero({ locale, copy, quickLinks }: HomeHeroProps) {
                 >
                     <SymbolSearchPanel className="max-w-2xl lg:max-w-none" />
                 </div>
-                <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 lg:justify-start">
+                {/* 링크마다 누를 높이가 44px라(`LINK_ACTION`) 줄 사이 간격을 따로 두지 않는다. */}
+                <div className="mt-6 flex flex-wrap justify-center gap-x-5 lg:justify-start">
                     {quickLinks.map(({ href, label }) => (
                         <Link
                             key={href}
@@ -116,7 +119,7 @@ export function HomeHero({ locale, copy, quickLinks }: HomeHeroProps) {
                             // 헤더 내비와 같은 목적지를 한 번 더 노출한다. prefetch를 켜면 같은 목적지에
                             // 진입 경로별로 다른 `_rsc` 키가 쌓여 CDN 캐시가 파편화된다.
                             prefetch={false}
-                            className="inline-flex items-center gap-1 text-sm font-semibold text-primary-400 transition-colors hover:text-primary-300"
+                            className={cn(LINK_ACTION, 'font-semibold')}
                         >
                             {label} <span aria-hidden="true">→</span>
                         </Link>
