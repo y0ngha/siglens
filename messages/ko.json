@@ -4118,7 +4118,7 @@
                 "htfTrend": "{v0} 추세는 {v1} 흐름이에요.",
                 "htfUnknown": "{v0} 추세는 아직 판단할 수 없어요.",
                 "invalidation": "무효화 기준",
-                "invalidationHelp": "이 분석이 전제한 흐름이 깨졌다고 보는 가격이에요.",
+                "invalidationHelp": "AI 매수 계획의 손절 기준이에요. 이 가격 아래로 내려가면 계획이 깨졌다고 봐요.",
                 "invalidationHelpLabel": "무효화 기준 설명",
                 "kindDaily": "일봉",
                 "kindMonthly": "월봉",

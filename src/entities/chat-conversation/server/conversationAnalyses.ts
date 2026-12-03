@@ -35,6 +35,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** 공개(비회원 등급) 분석 결과 — 비교 기준에서 뺀다. */
+function isPublicAnalysis(result: Record<string, unknown>): boolean {
+    return result['source'] === 'snapshot' || result['fallback'] === 'public';
+}
+
 function parseJsonObject(content: string): Record<string, unknown> | null {
     try {
         const parsed: unknown = JSON.parse(content);
@@ -51,6 +56,8 @@ function parseJsonObject(content: string): Record<string, unknown> | null {
  * 비교 기준이 될 수 있는 것은 `found: true`, `tab: 'technical'`, `timeframe: '1Day'`(일봉만), 읽을 수 있는
  * `generatedAt`(ISO 또는 core가 지역화한 `2026-11-28 15:44 KST` 모양), 객체 `analysis`가 모두 있는 결과뿐이다.
  * 길이 상한에 잘린 결과(`{ truncated, preview }`)는 `found`가 없어 여기서 걸러진다.
+ * 공개 분석(SEO 스냅샷 `source: 'snapshot'`, 회원 실패 폴백 `fallback: 'public'`)도 기준이 아니다 — 그 회원이 본
+ * 자기 분석이 아니라 비회원 등급 분석이라, 기준으로 삼으면 회원 분석과의 비교가 공개 분석과의 비교로 바뀐다.
  *
  * 종목마다 가장 나중 것 하나만 남기고, 가장 최근에 본 종목부터 돌려준다. 종목 수 상한은 쓰는 쪽이 정한다 — 카드는
  * {@link CONVERSATION_CHANGES_MAX_SYMBOLS}개로 자르고, 에이전트(`sinceEarlier`)는 이번 턴에 부른 종목 하나만 찾으므로
@@ -90,7 +97,8 @@ export function extractConversationAnalyses(
             result === null ||
             result['found'] !== true ||
             result['tab'] !== 'technical' ||
-            result['timeframe'] !== '1Day'
+            result['timeframe'] !== '1Day' ||
+            isPublicAnalysis(result)
         )
             continue;
         const storedAt = result['generatedAt'];

@@ -4197,7 +4197,7 @@
                 "support": "支撑位",
                 "invalidation": "失效标准",
                 "invalidationHelpLabel": "关于失效标准",
-                "invalidationHelp": "视为本次分析所依据的走势已被打破的价格。",
+                "invalidationHelp": "AI 买入计划的止损标准。价格跌破这里，就视为计划失效。",
                 "locked": "会员专享",
                 "none": "无",
                 "planVoid": "已跌破",

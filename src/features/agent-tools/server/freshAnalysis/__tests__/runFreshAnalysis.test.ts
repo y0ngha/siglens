@@ -1438,6 +1438,55 @@ describe('runFreshAnalysisTool — 회원 실패 시 공개 분석 폴백', () =
         expect(r).toEqual({ error: 'analysis_failed', code: 'error' });
         expect(m.findBySymbol).not.toHaveBeenCalled();
     });
+
+    // 공개 스냅샷은 일봉 분석이다(timeframe 열 없음) — 다른 타임프레임 요청의 폴백이 될 수 없다.
+    it('회원 + 4Hour 한도 초과 + 일봉 스냅샷만 있음 → 폴백하지 않고 원래 오류를 돌려준다', async () => {
+        m.runAnalysis.mockResolvedValue({
+            status: 'error',
+            error: { code: 'analysis_limit_exceeded' },
+        });
+        expect(
+            await runFreshAnalysisTool(
+                { symbol: 'AAPL', kind: 'technical', timeframe: '4Hour' },
+                ctx,
+                rt
+            )
+        ).toEqual({
+            error: 'analysis_failed',
+            code: 'analysis_limit_exceeded',
+        });
+    });
+
+    it('회원 폴백 결과는 분석의 timeframe을 싣는다(일봉 스냅샷 1Day, 4Hour 이력 4Hour)', async () => {
+        m.runAnalysis.mockResolvedValue({
+            status: 'error',
+            error: { code: 'analysis_limit_exceeded' },
+        });
+        const daily = await runFreshAnalysisTool(
+            { symbol: 'AAPL', kind: 'technical' },
+            ctx,
+            rt
+        );
+        expect(daily).toMatchObject({
+            source: 'snapshot',
+            timeframe: '1Day',
+            fallback: 'public',
+        });
+
+        m.findRecentForPrompt.mockResolvedValue([
+            { generatedAt: new Date('2026-11-30T00:00:00.000Z') },
+        ]);
+        const fourHour = await runFreshAnalysisTool(
+            { symbol: 'AAPL', kind: 'technical', timeframe: '4Hour' },
+            ctx,
+            rt
+        );
+        expect(fourHour).toMatchObject({
+            source: 'history',
+            timeframe: '4Hour',
+            fallback: 'public',
+        });
+    });
 });
 
 describe('runFreshAnalysisTool — E2E 전용 보류 시험 이음매', () => {
