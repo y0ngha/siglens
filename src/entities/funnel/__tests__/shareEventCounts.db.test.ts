@@ -34,8 +34,19 @@ const DDL: string[] = [
         .filter(statement => !statement.includes('"visitor_days"')),
 ];
 
-const FROM = new Date('2026-11-01T00:00:00+09:00');
-const TO_EXCLUSIVE = new Date('2026-12-01T00:00:00+09:00');
+/**
+ * 집계 기간은 **지금**을 감싼다. `repo.record`는 `occurred_at`을 DB의 `now()`로 넣으므로, 달력에 박은
+ * 기간(예: 11월 한 달)은 그 달이 지나면 방금 넣은 행이 전부 기간 밖이 되어 빈 결과로 실패한다.
+ * 시계를 얼리지 않는 이유도 같다. `vi.setSystemTime`은 DB 시계를 바꾸지 못하므로, 실제 지금을 가운데 두고
+ * 앞뒤 하루씩 여유를 준다(테스트 프로세스와 DB 컨테이너의 시계 차이는 이 여유보다 훨씬 작다).
+ */
+const DAY_MS = 24 * 60 * 60 * 1000;
+const NOW = Date.now();
+const FROM = new Date(NOW - DAY_MS);
+const TO_EXCLUSIVE = new Date(NOW + DAY_MS);
+/** 기간 밖 행의 시각. `FROM`보다 하루 앞, `TO_EXCLUSIVE`보다 하루 뒤다. */
+const BEFORE_FROM = new Date(NOW - 2 * DAY_MS);
+const AFTER_TO = new Date(NOW + 2 * DAY_MS);
 
 describe.skipIf(!URL)('공유 이벤트 집계가 진짜 Postgres에서 맞다', () => {
     let admin: postgres.Sql;
@@ -82,7 +93,9 @@ describe.skipIf(!URL)('공유 이벤트 집계가 진짜 Postgres에서 맞다',
         // 기간 밖
         await client`
             INSERT INTO funnel_events (visitor_hash, event, context, occurred_at)
-            VALUES ('z', 'share_opened', '{"shareKind":"chart"}'::jsonb, '2026-10-31T00:00:00+09:00')`;
+            VALUES
+                ('z', 'share_opened', '{"shareKind":"chart"}'::jsonb, ${BEFORE_FROM.toISOString()}),
+                ('y', 'share_opened', '{"shareKind":"chart"}'::jsonb, ${AFTER_TO.toISOString()})`;
 
         const rows = await repo.shareEventCounts(FROM, TO_EXCLUSIVE);
         const sorted = [...rows].sort(
