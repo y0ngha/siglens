@@ -90,6 +90,62 @@ describe('extractConversationAnalyses', () => {
         ]);
     });
 
+    it.each([
+        [
+            'get_cached_analysis 공개 스냅샷',
+            { source: 'snapshot' },
+            'get_cached_analysis',
+        ],
+        [
+            'run_fresh_analysis 공개 폴백',
+            { source: 'snapshot', fallback: 'public' },
+            'run_fresh_analysis',
+        ],
+        [
+            'fallback:public 표시만 있는 결과',
+            { fallback: 'public' },
+            'run_fresh_analysis',
+        ],
+    ])(
+        '%s는 비교 기준이 아니고, 앞서 본 회원 분석이 기준으로 남는다',
+        (_n, over, tool) => {
+            const rows = [
+                ...pair(1, 'c1', 'NVDA', technical('2026-11-18T14:00:00.000Z')),
+                ...pair(
+                    3,
+                    'c2',
+                    'NVDA',
+                    technical('2026-11-19T14:00:00.000Z', {
+                        ...over,
+                        analysis: { summary: 'public' },
+                    }),
+                    tool
+                ),
+            ];
+            expect(extractConversationAnalyses(rows)).toEqual([
+                {
+                    symbol: 'NVDA',
+                    generatedAt: '2026-11-18T14:00:00.000Z',
+                    analysis: { trend: 'bullish' },
+                    seq: 2,
+                },
+            ]);
+        }
+    );
+
+    it.each(['redis', 'fresh', 'cached'])(
+        '회원 분석(source %s)은 비교 기준이다',
+        source => {
+            const rows = pair(
+                1,
+                'c1',
+                'NVDA',
+                technical('2026-11-18T14:00:00.000Z', { source })
+            );
+            expect(extractConversationAnalyses(rows)).toHaveLength(1);
+        }
+    );
+
     it('run_fresh_analysis 결과도 읽는다', () => {
         const rows = pair(
             1,
