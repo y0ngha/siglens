@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '../support/fixtures';
 import { settlePwaBanner } from '../support/pwaBanner';
 
@@ -294,5 +295,92 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await expect(
             drawer.getByRole('radiogroup', { name: '테마' })
         ).toBeVisible();
+    });
+});
+
+/**
+ * 사이트 헤더는 스크롤해도 화면 위에 붙어 있어야 한다.
+ *
+ * 운영 실측(2026-12-03): 레이아웃이 `<html>`·`<body>` 양쪽에 `overflow-x-hidden`을 걸어 `<body>`가
+ * 스크롤 컨테이너가 됐고, `sticky top-0` 헤더가 스크롤되지 않는 `<body>`에 붙어 800px 스크롤하면
+ * 헤더 top이 -800이었다(모바일·데스크톱 모두). `<body>`는 `overflow-x-clip`이어야 한다
+ * (`app/[locale]/layout.tsx`).
+ *
+ * 폰(`lg` 미만)에서는 아래로 스크롤하는 동안 헤더가 올라가고 위로 살짝 올리면 돌아온다
+ * (`useHideOnScrollDown`). 훅은 사용자 입력에 이어진 스크롤만 세므로 스크롤 전에 `touchmove`를
+ * 보낸다 — 모바일 WebKit에는 `mouse.wheel`이 없다.
+ *
+ * 대상은 외부 시세에 기대지 않는 긴 정적 산문 페이지(`/methodology`)다.
+ */
+const STICKY_PROBE_PATH = '/methodology';
+const SCROLL_DISTANCE_PX = 800;
+
+async function headerTop(page: Page) {
+    return page
+        .getByRole('banner')
+        .evaluate(header => Math.round(header.getBoundingClientRect().top));
+}
+
+/** 사용자 제스처(`touchmove`)에 이어 창을 `dy`만큼 스크롤하고 실제 `scrollY`를 돌려준다. */
+async function userScrollBy(page: Page, dy: number): Promise<number> {
+    return page.evaluate(distance => {
+        window.dispatchEvent(new Event('touchmove'));
+        window.scrollBy(0, distance);
+        return window.scrollY;
+    }, dy);
+}
+
+test.describe('사이트 헤더 sticky', () => {
+    test('데스크톱: 800px 스크롤해도 헤더가 화면 맨 위에 붙어 있다', async ({
+        page,
+    }) => {
+        test.skip(
+            test.info().project.name !== 'chromium',
+            '데스크톱 헤더는 chromium(Desktop Chrome) 프로젝트에서 잰다'
+        );
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto(STICKY_PROBE_PATH);
+
+        const scrolled = await userScrollBy(page, SCROLL_DISTANCE_PX);
+        expect(scrolled).toBeGreaterThanOrEqual(SCROLL_DISTANCE_PX);
+        // 데스크톱은 스크롤 방향과 무관하게 헤더를 숨기지 않는다.
+        await expect.poll(() => headerTop(page)).toBe(0);
+        await expect(page.getByRole('banner')).not.toHaveAttribute(
+            'data-chrome-hidden'
+        );
+    });
+
+    test('@webkit 폰: 아래로 스크롤하면 헤더가 올라가고, 위로 올리면 맨 위에 다시 붙는다', async ({
+        page,
+    }) => {
+        test.skip(
+            test.info().project.name !== 'webkit',
+            '폰 헤더 숨김은 webkit(모바일) 프로젝트에서만 실행된다'
+        );
+        await page.goto(STICKY_PROBE_PATH);
+        await settlePwaBanner(page);
+        // `settlePwaBanner`는 webkit에서 Tab을 눌러 헤더 컨트롤에 키보드 포커스를 남긴다. 키보드
+        // 포커스가 헤더 안에 있으면 숨기지 않는 것이 의도된 동작이라, 스크롤 전에 포커스를 뺀다.
+        await page.evaluate(() => {
+            if (document.activeElement instanceof HTMLElement)
+                document.activeElement.blur();
+        });
+
+        const banner = page.getByRole('banner');
+        let scrolledDown = 0;
+        for (let step = 0; step < 8; step += 1)
+            scrolledDown = await userScrollBy(page, SCROLL_DISTANCE_PX / 8);
+        // 전제: 페이지가 실제로 그만큼 스크롤됐다(짧은 페이지면 숨김 판정 자체가 일어나지 않는다).
+        expect(scrolledDown).toBeGreaterThanOrEqual(SCROLL_DISTANCE_PX * 0.9);
+        await expect(banner).toHaveAttribute('data-chrome-hidden', '');
+        // 다 빠져나간 헤더는 탭·포커스가 닿지 않는다(`useInertWhenHidden`).
+        await expect(banner).toHaveAttribute('inert', '');
+
+        const scrolled = await userScrollBy(page, -30);
+        expect(scrolled).toBeGreaterThan(SCROLL_DISTANCE_PX / 2);
+        await expect(banner).not.toHaveAttribute('data-chrome-hidden');
+        await expect(banner).not.toHaveAttribute('inert');
+        // 트랜지션(200ms)이 끝나면 헤더 상자가 뷰포트 맨 위에 선다.
+        await expect.poll(() => headerTop(page)).toBe(0);
     });
 });

@@ -41,9 +41,10 @@ export function AuthSessionHeaderClient({
     readonly authReturn?: 'ai';
     /**
      * Slide the header away below `lg` while scrolling down (see `Header`'s
-     * `hiddenOnMobile`). Set by the ai host, where the conversation needs the
-     * height; a layout choice, kept separate from `authReturn` so an auth-redirect
-     * setting does not decide how the header behaves.
+     * `hiddenOnMobile`). Both host layouts set it (main: `SiteChrome`, ai:
+     * `AiAppProviders`) so a phone gives the page the height; a layout choice,
+     * kept separate from `authReturn` so an auth-redirect setting does not
+     * decide how the header behaves.
      */
     readonly hideOnScrollDown?: boolean;
 } = {}) {
@@ -52,8 +53,8 @@ export function AuthSessionHeaderClient({
     const { data: user, isPending, isError } = useCurrentUser();
     const queryClient = useQueryClient();
     const pathname = usePathname();
-    // ai host: on a phone the conversation needs the height, so the header
-    // leaves while scrolling down and returns on the way up. ChatShell's own
+    // On a phone the page needs the height, so the header leaves while
+    // scrolling down and returns on the way up. On the ai host ChatShell's own
     // mobile bar follows the same hook so both move together.
     const hiddenOnMobile = useHideOnScrollDown({
         enabled: hideOnScrollDown,

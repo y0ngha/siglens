@@ -58,8 +58,13 @@ function startListening(): () => void {
     // 버튼에 포커스를 주지 않아, 햄버거를 누르는 중에도 `activeElement`가 크롬 밖(body)이다.
     // 휠·키 입력은 터치가 아니므로 이 표시를 지운다(키보드 스크롤은 포커스 가드가 맡는다).
     let touchStartedInChrome = false;
+    // 마지막 입력이 키보드였는가. 포커스 가드는 키보드 사용자를 위한 것이다 — 드로어·검색 오버레이를
+    // 닫을 때 코드가 트리거에 `.focus()`를 돌려주는데, iOS Safari는 이후 본문을 탭해도 포커스를 옮기지
+    // 않는다. 입력 종류를 보지 않으면 터치 사용자에게서 헤더가 다시는 숨지 않는다.
+    let lastInputWasKeyboard = false;
     const markUserInput = (event: Event) => {
         lastUserInputAt = performance.now();
+        lastInputWasKeyboard = event.type === 'keydown';
         if (event.type !== 'touchstart') {
             if (event.type === 'wheel' || event.type === 'keydown')
                 touchStartedInChrome = false;
@@ -116,7 +121,8 @@ function startListening(): () => void {
         if (
             delta > 0 &&
             (touchStartedInChrome ||
-                document.activeElement?.closest('[data-scroll-chrome]'))
+                (lastInputWasKeyboard &&
+                    document.activeElement?.closest('[data-scroll-chrome]')))
         ) {
             anchorY = y;
             return;
@@ -190,7 +196,7 @@ const getServerSnapshot = (): ScrollChromeState => INITIAL_STATE;
  *
  * `lg` 이상에서는 항상 `false` — `BELOW_LG_MEDIA_QUERY` 참고.
  *
- * **모든 호출부가 상태 하나를 공유한다.** 사이트 헤더(ai 레이아웃)와 ChatShell의
+ * **모든 호출부가 상태 하나를 공유한다.** 사이트 헤더(메인·ai 레이아웃)와 ChatShell의
  * 대화 바는 함께 움직여야 하는데 마운트 시점이 다르다: 대화를 바꿀 때마다 ChatShell은
  * 다시 마운트되지만 헤더는 그대로다. 인스턴스별 상태면 새 바가 "보임"으로 시작해 아직
  * "숨김"인 헤더 아래에서 위에 아무것도 없이 대화록 위에 떠 있게 된다. 모듈 수준 스토어를
@@ -200,7 +206,7 @@ export function useHideOnScrollDown({
     enabled = true,
 }: { enabled?: boolean } = {}): boolean {
     const { hidden, belowLg } = useSyncExternalStore(
-        // A disabled caller (the main-host header) attaches no listeners.
+        // A disabled caller attaches no listeners.
         enabled ? subscribe : subscribeNothing,
         enabled ? getSnapshot : getServerSnapshot,
         getServerSnapshot

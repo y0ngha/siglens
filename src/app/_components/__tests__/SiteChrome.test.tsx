@@ -1,12 +1,16 @@
-const { marker } = vi.hoisted(() => ({
+const { marker, headerProps } = vi.hoisted(() => ({
     marker:
         (name: string) =>
         ({ children }: { children?: React.ReactNode }) =>
             React.createElement('div', { 'data-chrome': name }, children),
+    headerProps: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock('@/app/_components/AuthSessionHeaderClient', () => ({
-    AuthSessionHeaderClient: marker('header'),
+    AuthSessionHeaderClient: (props: Record<string, unknown>) => {
+        headerProps.push(props);
+        return marker('header')({});
+    },
 }));
 vi.mock('@/app/_components/RoutePendingSlot', () => ({
     RoutePendingSlot: marker('route-pending'),
@@ -102,6 +106,23 @@ describe('SiteChrome', () => {
         expect(
             screen.getByText('namespaces:widgets,shared')
         ).toBeInTheDocument();
+    });
+
+    /**
+     * 운영 실측(2026-12-03): 메인 호스트 헤더가 sticky로 붙지 않던 것을 고치며 폰에서는 ai 호스트처럼
+     * 아래로 스크롤하는 동안 헤더를 숨긴다. 데스크톱 고정은 `useHideOnScrollDown`의 `lg` 게이트가 맡는다.
+     */
+    it('헤더에 폰 스크롤 숨김(hideOnScrollDown)을 켠다', () => {
+        headerProps.length = 0;
+        render(
+            <SiteChrome locale="ko" messages={{}}>
+                {null}
+            </SiteChrome>
+        );
+
+        expect(headerProps).toHaveLength(1);
+        expect(headerProps[0]).toMatchObject({ hideOnScrollDown: true });
+        expect(headerProps[0]).not.toHaveProperty('authReturn');
     });
 
     it('루트 호스트(비콘·배너·모달)를 모두 한 번씩 싣는다', () => {

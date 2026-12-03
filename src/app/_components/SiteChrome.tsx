@@ -62,7 +62,9 @@ export function SiteChrome({ locale, messages, children }: SiteChromeProps) {
                                 {/* 종목 분석을 여러 번 봤거나 다른 날 다시 온 방문자에게 별점 모달을 띄운다. 넛지 모달과 같은 세션 상한을 공유한다. */}
                                 <VocPromptHost trigger="analysis" />
                                 <WatchlistMergeHost />
-                                <AuthSessionHeaderClient />
+                                {/* 폰(`lg` 미만)에서는 아래로 스크롤하는 동안 헤더가 올라가 본문에 높이를 내주고,
+                                    살짝 위로 올리면 돌아온다 — ai 호스트와 같은 동작이다. 데스크톱은 항상 고정. */}
+                                <AuthSessionHeaderClient hideOnScrollDown />
                                 {/* 다른 라우트로 가는 이동은 클릭 즉시 목적지 모양의 골격으로 바꾼다.
                                     클라이언트 상태라 직접 접속·SSR·404에는 관여하지 않는다. */}
                                 <RoutePendingSlot>{children}</RoutePendingSlot>

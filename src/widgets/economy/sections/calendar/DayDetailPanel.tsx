@@ -46,7 +46,9 @@ export function DayDetailPanel({
             aria-labelledby={`day-btn-${dateKey}`}
             hidden={!isSelected}
             className={cn(
-                'space-y-3 transition-opacity motion-reduce:transition-none',
+                // 날짜를 누르면 이 패널로 스크롤한다(`useCalendarSelection`). 패널이 화면보다 길어 위
+                // 가장자리에 맞출 때 sticky 헤더 아래로 숨지 않게 한다.
+                'scroll-mt-24 space-y-3 transition-opacity motion-reduce:transition-none',
                 isSelected ? 'opacity-100' : 'opacity-0'
             )}
         >

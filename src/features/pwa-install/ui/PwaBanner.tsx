@@ -72,7 +72,9 @@ export function PwaBanner({
         <>
             <div
                 data-testid="pwa-banner-shell"
-                data-pwa-banner
+                // 배치를 값으로 싣는다 — 크롬이 스크롤로 숨을 때 따라 올라가는 이동은 상단 배치에만
+                // 건다(globals.css). 숨김 규칙들은 값과 무관하게 `[data-pwa-banner]`로 잡는다.
+                data-pwa-banner={placement}
                 // 화면에 떠 있는 고정 오버레이라 랜드마크로 노출해 스크린리더가 이름으로
                 // 찾아가거나 건너뛸 수 있게 한다.
                 role="region"

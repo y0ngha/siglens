@@ -24,7 +24,7 @@ describe('PwaBanner', () => {
             'bottom-[calc(0.75rem+env(safe-area-inset-bottom))]'
         );
         // globals.css의 FAB 들어올림·시트 펼침 숨김 규칙이 이 속성을 본다.
-        expect(shell).toHaveAttribute('data-pwa-banner');
+        expect(shell).toHaveAttribute('data-pwa-banner', 'bottom');
         // 고정 오버레이는 이름 있는 region 랜드마크로 노출된다.
         expect(screen.getByRole('region', { name: '앱 설치 안내' })).toBe(
             shell
@@ -57,6 +57,8 @@ describe('PwaBanner', () => {
             'top-[calc(var(--pwa-banner-top)+env(safe-area-inset-top))]'
         );
         expect(shell.className).not.toContain('bottom-[');
+        // 크롬이 스크롤로 숨을 때 따라 올라가는 이동(globals.css)은 이 값으로 상단 배치에만 걸린다.
+        expect(shell).toHaveAttribute('data-pwa-banner', 'top');
     });
 
     it('reloadOnServiceWorkerUpdate를 훅에 넘긴다(기본 true)', () => {

@@ -671,7 +671,8 @@ body:has([data-vaul-drawer]) [data-mobile-sheet-placeholder] {
 }
 
 /*
- * 상단 배치 PWA 배너(`PwaBanner placement="top"`, ai 호스트)의 세로 위치.
+ * 상단 배치 PWA 배너(`PwaBanner placement="top"`, ai 호스트)의 세로 위치. 배너는 배치를 속성 값
+ * (`data-pwa-banner="top"`·`"bottom"`)으로 싣는다.
  *
  * 배너는 크롬(사이트 헤더 + 그 아래 띠) **아래**에 떠야 헤더 로그인·메뉴, "대화 목록" 버튼,
  * `/about`의 "지금 물어보기" 띠를 가리지 않는다. 크롬 구성은 화면·스크롤 상태마다 달라 배너
@@ -681,6 +682,8 @@ body:has([data-vaul-drawer]) [data-mobile-sheet-placeholder] {
  *   lg 이상은 띠가 `lg:hidden`)은 대화 목록 띠 아래, `/about`은 "지금 물어보기" 띠 아래.
  * - 아래로 스크롤해 크롬이 올라가면(헤더 `data-chrome-hidden`, lg 미만에서만) `--pwa-banner-hidden-top`으로
  *   옮긴다 — 기본은 화면 위 가장자리(0.75rem), `/about`은 위로 붙은 "지금 물어보기" 띠 아래.
+ *   이 이동은 **상단 배치에만** 건다. 메인 호스트 헤더도 폰에서 스크롤로 숨는데, 하단 배너에 같은
+ *   이동이 걸리면 헤더가 숨을 때마다 하단 배너가 위로 3.25rem 튀어 오른다.
  *
  * 옮길 때는 `top`이 아니라 **`translate`**를 쓴다. 보이는 고정 요소의 `top`을 바꾸면 레이아웃
  * 이동으로 잡히고 스크롤은 "최근 입력"이 아니라 CLS에 쌓인다(헤더·띠도 `transform`으로 움직인다).
@@ -721,7 +724,7 @@ body:has(:where([data-ai-about-cta])) [data-pwa-banner] {
     --pwa-banner-hidden-top: calc(var(--ai-about-cta-h) + 0.5rem);
 }
 
-body:has(:where(header[data-chrome-hidden])) [data-pwa-banner] {
+body:has(:where(header[data-chrome-hidden])) [data-pwa-banner='top'] {
     --pwa-banner-shift: calc(
         var(--pwa-banner-hidden-top) - var(--pwa-banner-top)
     );

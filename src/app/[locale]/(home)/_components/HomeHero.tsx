@@ -99,11 +99,12 @@ export function HomeHero({ locale, copy, quickLinks }: HomeHeroProps) {
                     {copy.introTail}
                 </p>
                 {/* 홈 건너뛰기 링크(`page.tsx`의 `#search`)의 대상이다. `tabIndex={-1}`이 없으면 링크가 해시만 바꾸고 DOM 포커스는
-                    body에 남는다. SC 2.4.1 자체는 랜드마크(main 1개 + 라벨된 nav)로 충족된다. */}
+                    body에 남는다. SC 2.4.1 자체는 랜드마크(main 1개 + 라벨된 nav)로 충족된다. `scroll-mt-24`는
+                    점프한 검색창이 sticky 헤더 아래로 숨지 않게 한다(앵커 대상의 사이트 관례). */}
                 <div
                     id="search"
                     tabIndex={-1}
-                    className="mt-8 flex w-full justify-center focus:outline-none lg:justify-start"
+                    className="mt-8 flex w-full scroll-mt-24 justify-center focus:outline-none lg:justify-start"
                 >
                     <SymbolSearchPanel className="max-w-2xl lg:max-w-none" />
                 </div>

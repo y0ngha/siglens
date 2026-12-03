@@ -214,3 +214,33 @@ describe('RootLayout 테마 부트스트랩', () => {
         expect(html.props.suppressHydrationWarning).toBe(true);
     });
 });
+
+/**
+ * 운영 실측(2026-12-03): `<html>`·`<body>` 양쪽에 `overflow-x-hidden`이 있으면 `<body>`가 스크롤
+ * 컨테이너가 되어 sticky 헤더가 스크롤되지 않는 `<body>`에 붙고, 800px 스크롤하면 헤더 top이
+ * -800이 됐다. 가로 넘침은 그대로 막되(모바일 드로어가 scrollWidth를 늘리지 않게) `<body>`는
+ * 스크롤 컨테이너를 만들지 않는 `clip`이어야 한다.
+ */
+describe('RootLayout 가로 넘침 차단', () => {
+    async function renderTree() {
+        return (await RootLayout({
+            children: null,
+            params: Promise.resolve({ locale: 'ko' }),
+        })) as ReactElement<ElementProps>;
+    }
+
+    function classTokens(element: ReactElement<ElementProps> | undefined) {
+        const className = element?.props.className;
+        return typeof className === 'string' ? className.split(/\s+/) : [];
+    }
+
+    it('<html>은 overflow-x-hidden, <body>는 overflow-x-clip이다', async () => {
+        const html = await renderTree();
+        const body = collectElements(html).find(
+            element => element.type === 'body'
+        );
+        expect(classTokens(html)).toContain('overflow-x-hidden');
+        expect(classTokens(body)).toContain('overflow-x-clip');
+        expect(classTokens(body)).not.toContain('overflow-x-hidden');
+    });
+});
