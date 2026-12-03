@@ -52,7 +52,7 @@ describe('globals.css — 상단 배너는 크롬 아래에 뜬다', () => {
         ).toMatch(/var\(--header-h\) \+ var\(--ai-about-cta-h\)/);
         expect(
             rule(
-                'body:has(:where(header[data-scroll-chrome][inert])) [data-pwa-banner]'
+                'body:has(:where(header[data-chrome-hidden])) [data-pwa-banner]'
             )
         ).toContain('--pwa-banner-shift');
     });
@@ -67,7 +67,7 @@ describe('globals.css — 상단 배너는 크롬 아래에 뜬다', () => {
     /** 조건 규칙은 명시도가 같아 순서로 이긴다 — 크롬 숨김 규칙이 화면별 규칙보다 뒤여야 한다. */
     it('크롬 숨김 규칙이 화면별 규칙보다 뒤에 있다', () => {
         const hidden = css.indexOf(
-            'body:has(:where(header[data-scroll-chrome][inert])) [data-pwa-banner]'
+            'body:has(:where(header[data-chrome-hidden])) [data-pwa-banner]'
         );
         for (const selector of [
             'body:has(:where([data-agent-chat-bar])) [data-pwa-banner]',
@@ -82,6 +82,10 @@ describe('globals.css — 상단 배너는 크롬 아래에 뜬다', () => {
             readFileSync(path.resolve(__dirname, rel), 'utf8');
         const header = read('../../widgets/layout/ui/header/HeaderShell.tsx');
         expect(header).toMatch(/<header\s+data-scroll-chrome=""/);
+        // 배너 이동은 지연되는 `inert`가 아니라 숨김 상태와 같은 렌더에 붙는 속성을 본다.
+        expect(header).toMatch(
+            /data-chrome-hidden=\{hiddenOnMobile \? '' : undefined\}/
+        );
         expect(header).toContain('h-(--header-h)');
         const chatBar = read(
             '../../widgets/agent-chat/shell/MobileChatBar.tsx'

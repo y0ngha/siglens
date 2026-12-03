@@ -29,7 +29,7 @@
             },
             "manifest": {
                 "description": "Ask AI about any stock or coin. It answers by analyzing the quotes, indicators and news data SIGLENS computes itself.",
-                "name": "{v0}: AI Stock & Crypto Chat"
+                "name": "{v0}: AI for Stocks & Crypto"
             },
             "not-found": {
                 "04598e": "Start a new chat",
@@ -37,7 +37,7 @@
                 "pageTitle": "Page not found"
             },
             "seo": {
-                "title": "AI Stock & Crypto Chatbot: Ask About Quotes, Charts & News | SIGLENS AI",
+                "title": "AI for Stocks & Crypto: Ask About Quotes, Charts & News | SIGLENS AI",
                 "description": "Ask an AI about Samsung, Apple, Bitcoin and more. It analyzes the quotes, chart indicators and news data SIGLENS computes itself. US stocks, Korean stocks and crypto, no login needed to start.",
                 "ogLabel": "Ask AI about stocks & crypto (Beta)"
             }
@@ -275,7 +275,7 @@
             },
             "page": {
                 "24e60c": "Skip to Search",
-                "aiTeaser": "Ask an AI chatbot about stocks & crypto",
+                "aiTeaser": "Ask anything about stocks & crypto",
                 "eyebrow": "Not when to buy, but which prices to watch",
                 "headline": "A price-level map for stocks and crypto",
                 "intro": "{v0, plural, =0 {We read the chart with indicators and lay out support, resistance and the price where the current read breaks.} one {We read the chart with # indicator and lay out support, resistance and the price where the current read breaks.} other {We read the chart with # indicators and lay out support, resistance and the price where the current read breaks.}}",
@@ -3301,8 +3301,8 @@
                 "beginnerQ": "Can I use it if I don't know much about stocks?",
                 "coverageA": "US stocks and ETFs, KOSPI and KOSDAQ stocks, and major coins like Bitcoin. You can ask by name or by ticker.",
                 "coverageQ": "Which stocks can I ask about?",
-                "diffA": "General AI chatbots answer from what they learned or from web search results. SIGLENS AI looks up price, chart, options and financial data directly, and calculates indicators with fixed rules. That's why every answer can say which data it used and as of what time.",
-                "diffQ": "How is it different from other AI chatbots?",
+                "diffA": "General AI tools answer from what they learned or from web search results. SIGLENS AI looks up price, chart, options and financial data directly, and calculates indicators with fixed rules. That's why every answer can say which data it used and as of what time.",
+                "diffQ": "How is it different from other AI tools?",
                 "memberA": "There's no daily limit and your conversations are saved. If you register your holdings, you can also ask things like \"How are my stocks doing?\"",
                 "memberQ": "What changes when I sign in?",
                 "priceA": "It's free. You can ask up to {guest} questions a day without signing in, and there's no limit once you sign in.",
@@ -6469,7 +6469,7 @@
                 "description": "It answers based on the quotes, indicators and news data SIGLENS computes and keeps itself.",
                 "examplesLabel": "Questions it can answer",
                 "guestNote": "Ask right away, no login needed. Analysis of your own holdings and saved conversations need a login.",
-                "headlineAccent": "SIGLENS AI, a chatbot for stocks & crypto",
+                "headlineAccent": "SIGLENS AI, built for stocks & crypto",
                 "headlineLead": "Ask AI about any stock",
                 "suggestionAapl": "What's Apple's trend and RSI right now?",
                 "suggestionBtc": "How has Bitcoin been moving lately?",

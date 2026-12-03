@@ -51,7 +51,7 @@ export function StockChatLanding() {
                 <section className="flex flex-col items-center pt-12 pb-8 text-center sm:pt-16">
                     <SiglensMark size="lg" className="mb-5" />
                     <h1 className="text-3xl font-semibold tracking-tight text-balance text-secondary-50 sm:text-5xl">
-                        주식 전용 AI 챗봇
+                        주식 전용 AI
                     </h1>
                     <p className="mt-4 max-w-xl text-base leading-7 text-pretty text-secondary-300">
                         시세와 차트를 직접 조회하고 출처와 기준 시각을 함께

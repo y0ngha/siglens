@@ -70,8 +70,11 @@ describe('언어·테마 설정의 위치와 폰 폭 경계', () => {
         const drawer = read('HeaderMobileMenu.tsx');
         expect(drawer).toMatch(/\{showAuthCta && \(/);
         expect(drawer).toContain('SHOW_BELOW_PHONE_BAR');
-        expect(drawer).toContain('<ThemeRadioGroup');
+        expect(drawer).toContain('<MobileThemeRow');
         expect(drawer).not.toMatch(/LocaleRadioGroup|PreferencesSection/);
+        const themeRow = read('ui/mobile-menu/MobileThemeRow.tsx');
+        expect(themeRow).toContain('<ThemeRadioGroup');
+        expect(themeRow).not.toMatch(/LocaleRadioGroup/);
     });
 
     it('회원 아바타 메뉴가 언어·테마 두 줄을 담는다', () => {

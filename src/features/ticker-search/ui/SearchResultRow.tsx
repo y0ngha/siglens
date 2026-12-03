@@ -51,23 +51,34 @@ export function SearchResultRow({
             onClick={() => onSelect(result.symbol, primaryName)}
             className={cn(SEARCH_ROW_CLASS, className)}
         >
-            {badge && <MarketBadge {...badge} />}
             {/* `min-w-0`이 없으면 flex 자식이 축소되지 않아 `truncate`가 동작하지 않는다. */}
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-secondary-100">
                     {primaryName}
-                </span>
+                </span>{' '}
                 <span className="mt-0.5 flex items-center gap-2">
-                    <span className="font-mono text-xs text-secondary-400">
+                    {/* 티커는 줄지 않고, 길면 영문명이 줄어든다(DESIGN.md#DS-18). */}
+                    <span className="shrink-0 font-mono text-xs text-secondary-400">
                         {result.symbol}
                     </span>
                     {secondaryName && (
-                        <span className="truncate text-xs text-secondary-400">
-                            {secondaryName}
-                        </span>
+                        <>
+                            {' '}
+                            <span className="truncate text-xs text-secondary-400">
+                                {secondaryName}
+                            </span>
+                        </>
                     )}
                 </span>
             </span>
+            {/* 배지는 행 끝에 둔다. 맨 앞에 두면 배지 폭이 글자 수(`코인`·`KOSPI`·`NASDAQ`)를 따라
+                달라지고 배지가 없는 행도 있어, 행마다 이름·티커가 시작하는 x가 어긋났다. */}
+            {badge && (
+                <>
+                    {' '}
+                    <MarketBadge {...badge} />
+                </>
+            )}
         </button>
     );
 }

@@ -23,6 +23,15 @@ describe('MarketBadge', () => {
         );
     });
 
+    it('takes a placement class from the row without dropping its own', () => {
+        render(<MarketBadge label="NASDAQ" tone="us" className="ml-auto" />);
+        expect(screen.getByTestId('market-badge')).toHaveClass(
+            'ml-auto',
+            'shrink-0',
+            'self-center'
+        );
+    });
+
     it('tints all three asset classes differently', () => {
         const classNames = (['crypto', 'kr', 'us'] as const).map(tone => {
             const { unmount } = render(<MarketBadge label="X" tone={tone} />);

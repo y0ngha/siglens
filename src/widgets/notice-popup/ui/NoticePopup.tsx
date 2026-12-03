@@ -3,7 +3,8 @@
 /**
  * 사이트 공지 팝업 — 공지 큐의 첫 공지를 모달(모바일은 바텀시트)로 띄운다.
  */
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { usePageScrollLocked } from '@/shared/hooks/useBodyScrollLock';
 import { useAppPathname } from '@/shared/i18n/useAppPathname';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_FLOATING } from '@/shared/lib/surfaceStyles';
@@ -22,14 +23,28 @@ const MODAL_TITLE_ID = 'notice-modal-title';
  * - "다시 보지 않기" = localStorage에 ID 영구 저장
  */
 export function NoticePopup() {
+    // 한 번 화면에 띄운 공지의 id. 띄운 뒤에는 다른 표면이 열려도 거두지 않는다(아래 `current`).
+    const [shownId, setShownId] = useState<string | null>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
     // `notices.path_pattern`은 운영자가 넣는 접두사 없는 경로(`/market`, `/symbol/*`)다.
     // 접두사가 붙은 경로로 매칭하면 비-ko 사용자에게 **경로 지정 공지가 전부 사라진다**
     // (전역 공지만 남는다).
     const pathname = useAppPathname();
     const { queue, advance, dontShowAgain } = useNoticePopup(pathname);
+    const otherSurfaceOpen = usePageScrollLocked();
 
-    const current = queue[0] ?? null;
+    const next = queue[0] ?? null;
+    // 페이지 스크롤을 잠근 표면(전체화면 검색 오버레이·모바일 메뉴 드로어)이 열려 있으면 새
+    // 공지를 띄우지 않고 그 표면이 닫힐 때까지 미룬다. 공지는 첫 입력 뒤에 뜨는데(`useDeferredReveal`)
+    // 그 첫 입력이 검색 버튼 탭이기 쉽다 — 그대로 띄우면 검색 결과를 덮고, 다이얼로그 포커스가
+    // 검색 입력의 포커스를 빼앗아 치던 글자가 입력에 들어가지 않았다.
+    // 이미 떠 있는 공지는 그대로 둔다: 거뒀다 다시 띄우면 포커스 트랩이 풀리며 공지를 띄우기 전
+    // 요소로 포커스를 되돌려, 방금 열린 표면의 포커스를 오히려 빼앗는다.
+    const current =
+        next !== null && (next.id === shownId || !otherSurfaceOpen)
+            ? next
+            : null;
+    if (current !== null && current.id !== shownId) setShownId(current.id);
     // 열림 여부와 포커스 이동 기준이 지금 보이는 공지(`current`)라 그 파생 직후에 둔다.
     useNoticeDialogFocus(dialogRef, current?.id ?? null, advance);
 

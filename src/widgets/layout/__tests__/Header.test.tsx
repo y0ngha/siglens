@@ -43,9 +43,10 @@ vi.mock('@/features/ticker-search/ui/HeaderSearch', () => ({
     HeaderSearch: () => <div data-testid="ticker-search" />,
 }));
 
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import React from 'react';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
+import { CHROME_SLIDE_MS } from '@/shared/hooks/useInertWhenHidden';
 import { LocaleProvider } from '@/shared/i18n/LocaleContext';
 import { Header } from '../Header';
 
@@ -106,12 +107,22 @@ describe('Header', () => {
         expect(screen.getByRole('banner')).toBeInTheDocument();
     });
 
-    it('is inert while hiddenOnMobile, and interactive otherwise', () => {
-        const { rerender } = render(<Header currentUser={null} />);
-        expect(screen.getByRole('banner')).not.toHaveAttribute('inert');
+    // `inert` waits for the slide-out to finish (`HeaderShell`), so a tap on the
+    // still-visible header while it leaves is not swallowed.
+    it('turns inert once hiddenOnMobile has slid it out, and is interactive otherwise', () => {
+        vi.useFakeTimers();
+        try {
+            const { rerender } = render(<Header currentUser={null} />);
+            expect(screen.getByRole('banner')).not.toHaveAttribute('inert');
 
-        rerender(<Header currentUser={null} hiddenOnMobile />);
-        expect(screen.getByRole('banner')).toHaveAttribute('inert');
+            rerender(<Header currentUser={null} hiddenOnMobile />);
+            act(() => {
+                vi.advanceTimersByTime(CHROME_SLIDE_MS);
+            });
+            expect(screen.getByRole('banner')).toHaveAttribute('inert');
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('forwards authNext to the mobile drawer auth CTA login href', () => {

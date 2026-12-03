@@ -56,6 +56,56 @@ describe('SearchResultRow', () => {
         expect(screen.getByTestId('market-badge')).toBeInTheDocument();
     });
 
+    /**
+     * 배지를 맨 앞에 두면 배지 폭(`코인`·`KOSPI`·`NASDAQ`)과 유무에 따라 행마다 이름·티커가
+     * 시작하는 x가 달라진다. 이름 열이 행의 첫 자식이고 배지는 끝이다.
+     */
+    it('이름 열이 맨 앞, 시장 배지는 행 끝에 둔다', () => {
+        render(
+            <SearchResultRow
+                result={result({ koreanName: '애플' })}
+                onSelect={vi.fn()}
+            />
+        );
+        const row = screen.getByRole('button');
+        const badge = screen.getByTestId('market-badge');
+
+        expect(row.lastElementChild).toBe(badge);
+        expect(row.firstElementChild).toContainElement(
+            screen.getByText('애플')
+        );
+    });
+
+    it('글자 사이에 실제 공백이 있다', () => {
+        // REACT.md#AX-4 — `gap`만으로는 복사·낭독에서 "애플AAPL"로 붙는다.
+        render(
+            <SearchResultRow
+                result={result({ koreanName: '애플' })}
+                onSelect={vi.fn()}
+            />
+        );
+        expect(
+            screen.getByRole('button').textContent?.replace(/\s+/g, ' ')
+        ).toBe('애플 AAPL Apple Inc. NASDAQ');
+    });
+
+    it('배지가 없는 행도 이름 열이 맨 앞이다', () => {
+        render(
+            <SearchResultRow
+                result={result({
+                    koreanName: '애플',
+                    exchange: '',
+                    exchangeFullName: '',
+                })}
+                onSelect={vi.fn()}
+            />
+        );
+        expect(screen.queryByTestId('market-badge')).not.toBeInTheDocument();
+        expect(screen.getByRole('button').firstElementChild).toContainElement(
+            screen.getByText('애플')
+        );
+    });
+
     it('시세를 표시하지 않는다', () => {
         // D4 회귀 가드. 시세를 넣으면 행마다 추가 왕복이 붙는다 — 한국 트래픽이
         // LAX로 라우팅되는 현재(RTT 165ms) 그 비용이 실재한다. 넣으려면 의도적으로

@@ -56,19 +56,29 @@ export function AutocompleteOption({
         >
             {/* 회사명이 먼저, 티커가 뒤 — 사용자는 티커가 아니라 이름으로 종목을
                 떠올린다(`삼성전자`, `애플`). 티커는 같은 이름의 종목을 구분하는
-                보조 정보라 뒤에 둔다. */}
+                보조 정보라 뒤에 둔다. 시장 배지는 행 끝(`ml-auto`)이다 — 이름과 티커
+                사이에 두면 배지 폭(`코인`·`KOSPI`·`NASDAQ`)과 유무에 따라 행마다 티커 위치가
+                흔들렸다. 오버레이 행(`SearchResultRow`)과 같은 배치다. */}
             <div className="flex items-baseline gap-2">
                 <span className="truncate font-medium text-secondary-100">
                     {primaryName}
-                </span>
-                {badge && <MarketBadge {...badge} />}
+                </span>{' '}
                 <span className="shrink-0 text-sm text-secondary-400">
                     {result.symbol}
                 </span>
                 {secondaryName && (
-                    <span className="truncate text-sm text-secondary-500">
-                        {secondaryName}
-                    </span>
+                    <>
+                        {' '}
+                        <span className="truncate text-sm text-secondary-500">
+                            {secondaryName}
+                        </span>
+                    </>
+                )}
+                {badge && (
+                    <>
+                        {' '}
+                        <MarketBadge {...badge} className="ml-auto" />
+                    </>
                 )}
             </div>
         </button>

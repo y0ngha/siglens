@@ -15,7 +15,7 @@ const AI = 'http://ai.localhost:4300';
 
 const PAGES = [
     { base: MAIN, path: '/lp/stock-analysis', h1: '종목 하나로 AI 종합 분석' },
-    { base: AI, path: '/lp/stock-chat', h1: '주식 전용 AI 챗봇' },
+    { base: AI, path: '/lp/stock-chat', h1: '주식 전용 AI' },
 ] as const;
 
 test.describe('ad landing pages', () => {

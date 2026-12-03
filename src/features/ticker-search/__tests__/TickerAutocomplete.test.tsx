@@ -372,6 +372,23 @@ describe('TickerAutocomplete', () => {
         );
     });
 
+    /**
+     * 배지가 이름과 티커 사이에 있으면 배지 폭과 유무에 따라 행마다 티커 위치가 흔들린다.
+     * 행 끝(`ml-auto`)에 둔다.
+     */
+    it('puts the market badge last in the row, pushed to the trailing edge', () => {
+        setupAutocomplete({ query: 'A', isOpen: true, results: MOCK_RESULTS });
+        render(<TickerAutocomplete />);
+        for (const badge of screen.getAllByTestId('market-badge')) {
+            expect(badge.parentElement?.lastElementChild).toBe(badge);
+            expect(badge).toHaveClass('ml-auto');
+        }
+        // 글자 사이에 실제 공백이 있다(REACT.md#AX-4) — `gap`만으로는 복사·낭독에서 붙는다.
+        expect(
+            screen.getAllByRole('option')[0]?.textContent?.replace(/\s+/g, ' ')
+        ).toBe('애플 AAPL Apple Inc. NASDAQ');
+    });
+
     it('renders exactly one badge per result row', () => {
         setupAutocomplete({ query: 'A', isOpen: true, results: MOCK_RESULTS });
         render(<TickerAutocomplete />);
