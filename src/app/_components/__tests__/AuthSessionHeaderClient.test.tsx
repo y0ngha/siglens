@@ -110,6 +110,12 @@ describe('AuthSessionHeaderClient', () => {
             data: null,
             isPending: false,
         } as never);
+        // jsdom has no layout (`scrollHeight` 0): the hook keeps chrome visible on a page too
+        // short to leave the top band, so stub a long page.
+        Object.defineProperty(document.documentElement, 'scrollHeight', {
+            value: 5_000,
+            configurable: true,
+        });
         const scroll = (y: number) => {
             Object.defineProperty(window, 'scrollY', {
                 value: y,
@@ -139,6 +145,7 @@ describe('AuthSessionHeaderClient', () => {
         expect(lastHeaderProps().hiddenOnMobile).toBe(true);
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
+        Reflect.deleteProperty(document.documentElement, 'scrollHeight');
     });
 
     it('Happy: 로그인 사용자 → Header에 currentUser 전달', () => {

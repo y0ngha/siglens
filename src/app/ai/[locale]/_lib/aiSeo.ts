@@ -47,7 +47,7 @@ export function buildAiHomeMetadata(locale: Locale, copy: AiSeoCopy): Metadata {
 
 /**
  * `/about` 메타데이터. 이 페이지는 SIGLENS AI가 답하는 방식을 설명해 "how it works" 질의를,
- * 홈은 "stock AI chatbot" 질의를 맡는다 — 두 페이지, 두 의도.
+ * 홈은 "stock AI" 질의를 맡는다 — 두 페이지, 두 의도.
  */
 export function buildAiAboutMetadata(
     locale: Locale,
@@ -148,7 +148,7 @@ export function buildAiHomeJsonLd(
         url: aiUrl(locale, '/'),
         inLanguage: LOCALE_HREFLANG[locale],
         applicationCategory: 'FinanceApplication',
-        applicationSubCategory: 'Stock and crypto AI chatbot',
+        applicationSubCategory: 'Stock and crypto AI',
         operatingSystem: 'Web',
         // 다른 도메인의 `@id`만으로는 구글이 해석하지 못한다 — 이 페이지에서 의미를
         // 가지려면 노드가 자기 이름과 URL을 직접 실어야 한다.

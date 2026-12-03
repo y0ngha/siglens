@@ -293,7 +293,7 @@ describe('HeaderMobileMenu', () => {
         it('열린 드로어와 백드롭이 닫히고 스크롤 잠금이 풀린다', () => {
             render(<HeaderMobileMenu items={NAV_TREE} />);
             fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
-            expect(document.body.style.overflow).toBe('hidden');
+            expect(document.documentElement.style.overflow).toBe('hidden');
 
             crossToDesktop();
 
@@ -301,7 +301,7 @@ describe('HeaderMobileMenu', () => {
             expect(
                 screen.queryByTestId('mobile-nav-backdrop')
             ).not.toBeInTheDocument();
-            expect(document.body.style.overflow).not.toBe('hidden');
+            expect(document.documentElement.style.overflow).not.toBe('hidden');
         });
 
         it('숨겨지는 햄버거로 포커스를 되돌리지 않는다', () => {
@@ -348,18 +348,18 @@ describe('HeaderMobileMenu', () => {
         expectDrawerClosed();
     });
 
-    it('body scroll is locked while drawer is open and restored on close', () => {
+    it('page (<html>) scroll is locked while drawer is open and restored on close', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
         // Initially no overflow lock
-        expect(document.body.style.overflow).not.toBe('hidden');
+        expect(document.documentElement.style.overflow).not.toBe('hidden');
 
         fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
-        expect(document.body.style.overflow).toBe('hidden');
+        expect(document.documentElement.style.overflow).toBe('hidden');
 
         // Close via the internal close button
         fireEvent.click(screen.getByRole('button', { name: '메뉴 패널 닫기' }));
-        expect(document.body.style.overflow).not.toBe('hidden');
+        expect(document.documentElement.style.overflow).not.toBe('hidden');
     });
 
     it('closes the drawer when the backdrop is clicked', () => {

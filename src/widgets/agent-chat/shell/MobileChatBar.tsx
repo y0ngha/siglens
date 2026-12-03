@@ -6,6 +6,7 @@
  */
 import { useTranslations } from 'next-intl';
 import type { RefObject } from 'react';
+import { useInertWhenHidden } from '@/shared/hooks/useInertWhenHidden';
 import { cn } from '@/shared/lib/cn';
 import { MenuIcon } from '@/shared/ui/StrokeIcons';
 
@@ -27,6 +28,8 @@ export function MobileChatBar({
     onOpenDrawer,
 }: MobileChatBarProps) {
     const t = useTranslations('widgets.agent-chat');
+    // 다 미끄러져 나간 뒤에만 `inert` — 나가는 중에 누른 "대화 목록" 탭이 사라지지 않게(HeaderShell과 같다).
+    const inert = useInertWhenHidden(hidden);
     return (
         <div
             data-scroll-chrome=""
@@ -34,7 +37,7 @@ export function MobileChatBar({
             data-agent-chat-bar=""
             // `hidden`은 `lg` 미만에서만 참이라 데스크톱에서는 `inert`가 걸리지 않는다
             // (거기서는 이 바가 `lg:hidden`이기도 하다). Header.tsx와 같은 패턴.
-            inert={hidden}
+            inert={inert}
             className={cn(
                 // 사이트 헤더 아래 고정 — 대화 중에도 서랍 트리거에 닿는다. 아래로 스크롤하면
                 // 헤더와 함께 위로 미끄러진다(헤더 + 바 높이만큼). 높이는 PWA 배너도 읽는

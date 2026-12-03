@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import {
+    act,
+    render,
+    renderHook,
+    screen,
+    waitFor,
+    fireEvent,
+} from '@testing-library/react';
 import type { NoticeRecord } from '@/entities/notice/model/types';
+import { useBodyScrollLock } from '@/shared/hooks/useBodyScrollLock';
 import { MODULE_LOAD_TIMEOUT_MS } from '@/shared/test-utils/testTimeouts';
 import { NoticePopup } from '@/widgets/notice-popup/ui/NoticePopup';
 import { DISMISSED_NOTICES_STORAGE_KEY } from '../utils/noticeStorage';
@@ -334,5 +342,72 @@ describe('NoticePopup — 로케일 접두사', () => {
             expect(mockedAction).toHaveBeenCalledTimes(1);
             expect(container).toBeEmptyDOMElement();
         });
+    });
+});
+
+/**
+ * 공지는 첫 입력 뒤에 뜨는데, 그 첫 입력이 전체화면 검색 오버레이를 여는 탭이기 쉽다. 그때 공지가
+ * 뜨면 결과를 덮고 다이얼로그 포커스가 검색 입력의 포커스를 빼앗는다. 페이지 스크롤을 잠근
+ * 표면(검색 오버레이·모바일 메뉴 드로어)이 열려 있는 동안은 새 공지를 미룬다.
+ */
+describe('NoticePopup — 페이지 스크롤을 잠근 표면이 열려 있을 때', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        mockPathname.mockReturnValue('/');
+        mockedAction = stubNoticesFetch();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    /** fetch 응답과 JSON 파싱까지 끝나 큐가 채워질 시점을 지나도록 비운다. */
+    async function settleNoticesFetch(): Promise<void> {
+        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+        await act(async () => {
+            await vi.mocked(fetch).mock.results[0]?.value;
+            await new Promise(resolve => setTimeout(resolve, 0));
+        });
+    }
+
+    it('표면이 열려 있는 동안 공지를 띄우지 않고, 닫히면 띄운다', async () => {
+        mockedAction.mockResolvedValue([notice()]);
+        const surface = renderHook(() => useBodyScrollLock());
+        render(<NoticePopup />);
+        await settleNoticesFetch();
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+        surface.unmount();
+
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        expect(screen.getByText('긴급 점검 안내')).toBeInTheDocument();
+    });
+
+    it('이미 떠 있는 공지는 뒤에 표면이 열려도 거두지 않는다', async () => {
+        mockedAction.mockResolvedValue([notice()]);
+        render(<NoticePopup />);
+        await screen.findByRole('dialog');
+
+        const surface = renderHook(() => useBodyScrollLock());
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        surface.unmount();
+    });
+
+    it('떠 있던 공지를 닫은 뒤의 다음 공지는 표면이 닫힐 때까지 미룬다', async () => {
+        mockedAction.mockResolvedValue([
+            notice({ id: 'n1', title: '첫 번째' }),
+            notice({ id: 'n2', title: '두 번째' }),
+        ]);
+        render(<NoticePopup />);
+        await screen.findByText('첫 번째');
+        const surface = renderHook(() => useBodyScrollLock());
+
+        fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        surface.unmount();
+        expect(await screen.findByText('두 번째')).toBeInTheDocument();
     });
 });

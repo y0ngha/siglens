@@ -180,13 +180,13 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
     });
 
     /**
-     * 6. 드로어 열림 시 body 스크롤 잠금.
+     * 6. 드로어 열림 시 페이지 스크롤 잠금.
      *
-     * HeaderMobileMenu의 useEffect가 isOpen=true일 때
-     * `document.body.style.overflow = 'hidden'`을 적용한다.
-     * 이 테스트는 그 side-effect가 실제로 실행됐음을 검증한다.
+     * `useBodyScrollLock`이 isOpen=true일 때 `<html>`에 `overflow: hidden`을 건다. 메인 호스트의
+     * `<html>`은 `overflow-x-hidden`이라 `<body>`를 잠그면 뷰포트에 닿지 않는다 — 뷰포트를 정하는
+     * `<html>`의 계산값을 본다.
      */
-    test('@webkit 드로어 열림 시 body 스크롤 잠금', async ({ page }) => {
+    test('@webkit 드로어 열림 시 페이지 스크롤 잠금', async ({ page }) => {
         test.skip(
             test.info().project.name !== 'webkit',
             '모바일 햄버거 메뉴는 webkit(모바일) 프로젝트에서만 실행된다'
@@ -203,7 +203,8 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
             .poll(
                 () =>
                     page.evaluate(
-                        () => getComputedStyle(document.body).overflow
+                        () =>
+                            getComputedStyle(document.documentElement).overflowY
                     ),
                 { timeout: 5_000 }
             )
@@ -285,6 +286,11 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await page.getByRole('button', { name: '메뉴 열기' }).click();
         const drawer = page.getByRole('dialog', { name: '메뉴' });
         await expect(drawer).toBeVisible();
+        // 테마 줄은 접힌 채 시작한다(펼친 선택지가 내비 자리를 먹지 않게). 줄을 눌러 펼친다.
+        const themeRow = drawer.getByRole('button', { name: /^테마/ });
+        await expect(themeRow).toHaveAttribute('aria-expanded', 'false');
+        await expect(drawer.getByRole('radiogroup')).toHaveCount(0);
+        await themeRow.click();
         await expect(
             drawer.getByRole('radiogroup', { name: '테마' })
         ).toBeVisible();
