@@ -2618,3 +2618,120 @@ describe('getCachedAnalysisTool — sinceEarlier', () => {
         expect(r.analysis.patterns.length).toBeGreaterThan(0);
     });
 });
+
+describe('getCachedAnalysisTool — 일봉 스냅샷은 다른 타임프레임 분석이 아니다', () => {
+    // 프리웜 스냅샷은 일봉으로만 만들어지고 timeframe 열이 없다.
+    const dailySnapshot = (tab: string) => ({
+        tab,
+        locale: 'ko',
+        generatedAt: new Date('2026-11-30T00:00:00.000Z'),
+        model: 'm',
+        plain: 'p',
+        content: { summary: 'daily' },
+    });
+    const timeframesRead = (): unknown[] =>
+        getCachedBars.mock.calls.map(c => c[2]);
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        findByUserAndSymbol.mockResolvedValue(null);
+        findBySymbol.mockResolvedValue([]);
+        findRecentForPrompt.mockResolvedValue([]);
+        peekAnalysis.mockResolvedValue(null);
+        peekOverall.mockResolvedValue(null);
+        profile.mockResolvedValue('us-equity');
+        mockSessionSpecFor.mockReturnValue(US_EQUITY_SESSION);
+        getQuote.mockResolvedValue(undefined);
+        getCachedBars.mockResolvedValue({ bars: [], indicators: { ma: {} } });
+        assetInfo.mockResolvedValue(null);
+    });
+
+    it.each([
+        ['technical', '4Hour'],
+        ['technical', '1Hour'],
+        ['overall', '4Hour'],
+    ])(
+        '게스트 %s %s: 일봉 스냅샷만 있으면 miss(found:false)로 run_fresh_analysis를 안내한다',
+        async (tab, timeframe) => {
+            findBySymbol.mockResolvedValue([dailySnapshot(tab)]);
+            const r = await getCachedAnalysisTool(
+                { symbol: 'QQQ', tab, timeframe },
+                guestCtx,
+                rt
+            );
+            expect(r).toEqual({
+                found: false,
+                tab,
+                symbol: 'QQQ',
+                hint: 'call run_fresh_analysis',
+            });
+        }
+    );
+
+    it('게스트 technical 1Day: 일봉 스냅샷을 timeframe 1Day로 싣고 일봉으로 stale을 판정한다', async () => {
+        findBySymbol.mockResolvedValue([dailySnapshot('technical')]);
+        const r = await getCachedAnalysisTool(
+            { symbol: 'QQQ', tab: 'technical', timeframe: '1Day' },
+            guestCtx,
+            rt
+        );
+        expect(r).toMatchObject({
+            found: true,
+            source: 'snapshot',
+            tab: 'technical',
+            timeframe: '1Day',
+        });
+        expect(timeframesRead()).toEqual(['1Day']);
+    });
+
+    it('게스트 technical 4Hour: 일봉 스냅샷은 건너뛰고 같은 타임프레임 이력은 그 타임프레임으로 싣는다', async () => {
+        findBySymbol.mockResolvedValue([dailySnapshot('technical')]);
+        findRecentForPrompt.mockResolvedValue([
+            {
+                generatedAt: new Date('2026-11-30T00:00:00.000Z'),
+                trend: 'bearish',
+            },
+        ]);
+        const r = await getCachedAnalysisTool(
+            { symbol: 'QQQ', tab: 'technical', timeframe: '4Hour' },
+            guestCtx,
+            rt
+        );
+        expect(r).toMatchObject({
+            found: true,
+            source: 'history',
+            timeframe: '4Hour',
+        });
+        expect(findRecentForPrompt).toHaveBeenCalledWith(
+            expect.objectContaining({ timeframe: '4Hour' })
+        );
+        expect(timeframesRead()).toEqual(['4Hour']);
+    });
+
+    it('회원 technical 4Hour miss: 일봉 스냅샷 시각을 publicAnalysisAt으로 싣지 않는다', async () => {
+        findBySymbol.mockResolvedValue([dailySnapshot('technical')]);
+        const r = await getCachedAnalysisTool(
+            { symbol: 'QQQ', tab: 'technical', timeframe: '4Hour' },
+            ctx,
+            rt
+        );
+        expect(r).toEqual({
+            found: false,
+            tab: 'technical',
+            symbol: 'QQQ',
+            reason: 'no_member_analysis',
+            hint: 'call run_fresh_analysis',
+        });
+    });
+
+    it('timeframe과 무관한 탭(news)은 timeframe 인자가 있어도 스냅샷을 그대로 쓴다', async () => {
+        findBySymbol.mockResolvedValue([dailySnapshot('news')]);
+        const r = await getCachedAnalysisTool(
+            { symbol: 'QQQ', tab: 'news', timeframe: '4Hour' },
+            guestCtx,
+            rt
+        );
+        expect(r).toMatchObject({ found: true, source: 'snapshot' });
+        expect(r).not.toHaveProperty('timeframe');
+    });
+});

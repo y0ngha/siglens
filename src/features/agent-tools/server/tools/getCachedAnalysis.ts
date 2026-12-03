@@ -64,6 +64,16 @@ const DEFAULT_STALE_MS = 7 * MS_PER_DAY;
 const DEFAULT_TIMEFRAME: Timeframe = '1Day';
 const isHistoryTab = (tab: string): tab is AnalysisHistoryTab =>
     tab === 'technical' || tab === 'overall';
+
+/**
+ * SEO 스냅샷의 technical/overall은 일봉 분석이다 — 프리웜(`prewarmTechnical`·`prewarmOverall`)이 일봉으로만 만들고,
+ * `seo_analysis_snapshots`에는 timeframe 열이 없다(symbol+tab+locale 유일). 그래서 다른 타임프레임 요청에
+ * 스냅샷을 돌려주면 일봉 분석이 4시간봉·1시간봉 분석인 척하게 된다. 그 요청에서는 스냅샷을 없는 것으로 본다.
+ * 나머지 탭(fundamental·news 등)은 타임프레임과 무관하다.
+ */
+const SNAPSHOT_TIMEFRAME: Timeframe = '1Day';
+const snapshotServesTimeframe = (tab: string, timeframe: Timeframe): boolean =>
+    !isHistoryTab(tab) || timeframe === SNAPSHOT_TIMEFRAME;
 /** Age-only fallback rule — used when bar-based staleness (below) can't load bars. */
 const stale = (tab: string, generatedAt: Date): boolean =>
     Date.now() - generatedAt.getTime() >
@@ -473,12 +483,14 @@ async function peekMemberLatest<T>(
         : { hit: off, reasoning: false };
 }
 
-/** 회원 miss 응답의 `publicAnalysisAt`용 — 스냅샷 한 번 조회. 실패는 생략으로 열화한다. */
+/** 회원 miss 응답의 `publicAnalysisAt`용 — 스냅샷 한 번 조회. 실패는 생략으로 열화한다. 일봉이 아닌 요청이면 조회하지 않는다(스냅샷은 일봉 분석). */
 async function findPublicSnapshotGeneratedAt(
     symbol: string,
     tab: string,
+    timeframe: Timeframe,
     locale: CallerCtx['locale']
 ): Promise<string | undefined> {
+    if (!snapshotServesTimeframe(tab, timeframe)) return undefined;
     try {
         const { db } = getDatabaseClient();
         const snapshot = (
@@ -519,6 +531,8 @@ interface LoadPublicAnalysisInput {
 /**
  * 공개 분석 폴백: SEO 스냅샷(모든 탭) → 이력 digest(technical/overall). 없으면 `null`.
  * `get_cached_analysis`의 기본 경로와 `run_fresh_analysis`의 회원 실패 폴백이 함께 쓴다.
+ * technical/overall 스냅샷은 일봉 요청에만 쓴다(`snapshotServesTimeframe`) — 다른 타임프레임의 분석을 요청한
+ * 타임프레임 분석으로 돌려주지 않는다. 이력 digest는 요청 타임프레임으로 조회하므로 그대로 맞는다.
  */
 export async function loadPublicAnalysis({
     symbol,
@@ -529,6 +543,7 @@ export async function loadPublicAnalysis({
 }: LoadPublicAnalysisInput): Promise<Record<string, unknown> | null> {
     const { db } = getDatabaseClient();
     const snapshot =
+        snapshotServesTimeframe(tab, timeframe) &&
         // Any language: the model answers in the user's language regardless of
         // what the analysis was written in (verified on Korean snapshots with
         // en/ja/zh questions), so the freshest row per tab wins in any language
@@ -545,6 +560,8 @@ export async function loadPublicAnalysis({
             found: true,
             source: 'snapshot',
             tab,
+            // 스냅샷 technical/overall은 일봉 분석이다 — 위 조건으로 요청도 일봉이다.
+            ...(isHistoryTab(tab) ? { timeframe: SNAPSHOT_TIMEFRAME } : {}),
             generatedAt: snapshot.generatedAt.toISOString(),
             // Bar-based staleness for technical/overall (same rule the redis
             // branches above use) — every other tab has no price bars to
@@ -552,7 +569,7 @@ export async function loadPublicAnalysis({
             stale: isHistoryTab(tab)
                 ? await isStaleByBars(
                       tab,
-                      timeframe,
+                      SNAPSHOT_TIMEFRAME,
                       snapshot.generatedAt,
                       symbol,
                       fmpSymbol
@@ -981,6 +998,7 @@ async function resolveCachedAnalysis(
         const publicAnalysisAt = await findPublicSnapshotGeneratedAt(
             symbol,
             tab,
+            timeframe,
             ctx.locale
         );
         return {

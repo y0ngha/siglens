@@ -305,11 +305,68 @@ describe('AnalysisConclusionCard', () => {
                 <AnalysisConclusionCard
                     {...BASE}
                     keyLevels={NO_LEVELS}
-                    analysis={analysisOf('bearish')}
+                    analysis={analysisOf('neutral')}
                 />
             );
             expect(screen.getAllByText('없음')).toHaveLength(3);
         });
+
+        // 무효화 기준 값은 매수 계획의 손절이다 — 약세 판단의 무효화로 읽히면 헤드라인과 모순된다.
+        it('약세 추세면 무효화 기준 행을 그리지 않는다(손절이 있어도, 잠겨 있어도)', () => {
+            const { rerender } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    analysis={analysisOf('bearish', {
+                        stopLoss: 88,
+                        planCheck: planCheck(true),
+                    })}
+                />
+            );
+            expect(screen.queryByText('무효화 기준')).toBeNull();
+            expect(screen.queryByText('88.00')).toBeNull();
+            expect(screen.queryByText('이탈')).toBeNull();
+            expect(
+                screen.queryByRole('button', { name: '무효화 기준 설명' })
+            ).toBeNull();
+            expect(
+                within(row('저항선')).getByText('105.00')
+            ).toBeInTheDocument();
+
+            rerender(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    lockedInfoDepth={['stoploss']}
+                    analysis={analysisOf('bearish', { stopLoss: 88 })}
+                />
+            );
+            expect(screen.queryByText('무효화 기준')).toBeNull();
+        });
+
+        it.each([
+            ['bullish', '88.00'],
+            ['neutral', '88.00'],
+        ])(
+            '%s 추세면 무효화 기준 행이 보이고 툴팁은 매수 계획의 손절이라고 말한다',
+            (trend, price) => {
+                render(
+                    <AnalysisConclusionCard
+                        {...BASE}
+                        analysis={analysisOf(trend, { stopLoss: 88 })}
+                    />
+                );
+                expect(
+                    within(row('무효화 기준')).getByText(price)
+                ).toBeInTheDocument();
+                fireEvent.click(
+                    screen.getByRole('button', { name: '무효화 기준 설명' })
+                );
+                expect(
+                    screen.getByRole('tooltip', { hidden: true })
+                ).toHaveTextContent(
+                    'AI 매수 계획의 손절 기준이에요. 이 가격 아래로 내려가면 계획이 깨졌다고 봐요.'
+                );
+            }
+        );
 
         it('비회원(전부 잠김)은 세 행이 회원 전용이고 가격이 새지 않는다', () => {
             render(
@@ -406,7 +463,7 @@ describe('AnalysisConclusionCard', () => {
             );
             const tooltip = screen.getByRole('tooltip', { hidden: true });
             expect(tooltip).toHaveTextContent(
-                '이 분석이 전제한 흐름이 깨졌다고 보는 가격이에요.'
+                'AI 매수 계획의 손절 기준이에요. 이 가격 아래로 내려가면 계획이 깨졌다고 봐요.'
             );
             expect(tooltip).toHaveTextContent(
                 '분석 시점의 종가가 이미 이 가격 아래였어요.'
@@ -530,6 +587,53 @@ describe('AnalysisConclusionCard', () => {
             expect(
                 container.querySelectorAll('[aria-hidden="true"]')
             ).toHaveLength(3);
+        });
+
+        // 재분석은 같은 카드를 `pending`으로 되돌린다(`ChartContent`) — 행 수가 늘었다 줄면 카드가 출렁인다.
+        it.each([
+            ['bearish', 2],
+            ['bullish', 3],
+        ] as const)(
+            '%s 결과 → 재분석 pending → 같은 추세 결과 동안 행 수가 %i개로 유지된다',
+            (trend, rows) => {
+                const ready = analysisOf(trend, { stopLoss: 88 });
+                const pending = analysisOf(undefined);
+                const rowCount = (c: HTMLElement): number =>
+                    c.querySelectorAll('dt').length;
+                const { container, rerender } = render(
+                    <AnalysisConclusionCard {...BASE} analysis={ready} />
+                );
+                expect(rowCount(container)).toBe(rows);
+                rerender(
+                    <AnalysisConclusionCard
+                        {...BASE}
+                        status="pending"
+                        analysis={pending}
+                    />
+                );
+                expect(rowCount(container)).toBe(rows);
+                rerender(<AnalysisConclusionCard {...BASE} analysis={ready} />);
+                expect(rowCount(container)).toBe(rows);
+            }
+        );
+
+        it('추세가 바뀐 결과가 오면 그 커밋에서 행 수가 바뀐다', () => {
+            const rowCount = (c: HTMLElement): number =>
+                c.querySelectorAll('dt').length;
+            const { container, rerender } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    analysis={analysisOf('bearish', { stopLoss: 88 })}
+                />
+            );
+            expect(rowCount(container)).toBe(2);
+            rerender(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    analysis={analysisOf('bullish', { stopLoss: 88 })}
+                />
+            );
+            expect(rowCount(container)).toBe(3);
         });
 
         it('자리표시줄은 모션 감소 설정에서 멈춘다', () => {

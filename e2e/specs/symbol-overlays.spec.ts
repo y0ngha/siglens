@@ -103,6 +103,7 @@ test.describe('@webkit symbol overlays: 모바일', () => {
             '[data-vaul-drawer] [data-analysis-conclusion]'
         );
         await expect(sheetCard).toBeAttached();
+        // 세 행은 픽스처 추세가 약세가 아니라는 전제다 — 약세면 무효화 기준 행이 빠져 두 행이 된다.
         await expect(sheetCard.locator('dl > div')).toHaveCount(3);
         await expect(sheetCard.locator('h2')).toHaveText('한눈에 보기');
         // 목적: PEEK에서도 카드 제목과 헤드라인(분석 중이면 진행 문구, 끝났으면 추세)이 뷰포트

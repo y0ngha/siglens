@@ -8,10 +8,11 @@ import { WATCHLIST_ALERT_ROUTING_ROWS } from './watchlistAlertTools';
 /** 전망 줄이 가리키는 도구: 둘 다 있으면 함께, 하나만 있으면 그것, 없으면 빈 문자열(줄이 빠진다). */
 function outlookTools(hasAnalysis: boolean, hasBars: boolean): string {
     if (hasAnalysis && hasBars)
-        return 'get_cached_analysis and get_bars_indicators (timeframe 1Day unless the user names another) together';
+        return 'get_cached_analysis and get_bars_indicators together, both on timeframe 1Day unless the user names another';
     if (hasBars)
         return 'get_bars_indicators (timeframe 1Day unless the user names another)';
-    if (hasAnalysis) return 'get_cached_analysis';
+    if (hasAnalysis)
+        return 'get_cached_analysis (timeframe 1Day unless the user names another)';
     return '';
 }
 
@@ -56,6 +57,16 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
                 ? ''
                 : `Outlook, "how is it doing", "should I buy / is it a good time", rebound, top/bottom, trading-setup or "analyze it" questions about a symbol (Korean: 전망, 앞으로 어때, 어떻게 될까, 오를까, 떨어질까, 반등할까, 분석해줘, 사도 될까) → ${tools}.${flows}`;
         },
+    },
+    {
+        // 일봉 분석 뒤 "4시간봉으로 분석해줘 / 4시간봉은?"을 차트 줄이 받아 봉·지표만으로 답했다(운영 2026-11-30).
+        // 이름 붙은 타임프레임의 분석 요청은 그 타임프레임의 분석으로 보낸다. 없거나 낡으면 run_fresh_analysis로
+        // 넘어가는 규칙은 규칙 줄에 이미 있다. 분석 도구의 timeframe은 5Min~1Day뿐이라(`TIMEFRAME_ENUM`) 주봉·월봉은
+        // 차트 줄에 남는다. 분석을 끝내 얻지 못하면(한도·바쁨·도구 없음) 그 타임프레임의 봉으로 답하게 둔다 — 막다른
+        // 길을 만들지 않는다. 차트 줄을 가리키는 꼬리는 그 줄이 렌더될 때(`get_bars_indicators`)만 붙인다.
+        requires: ['get_cached_analysis'],
+        text: available =>
+            `An analysis on a named timeframe up to 1Day (4시간봉 분석해줘, then 4시간봉은?) → get_cached_analysis with tab technical and that timeframe, not another timeframe's analysis.${available.has('get_bars_indicators') ? ' If no SIGLENS analysis for it can be had, answer from get_bars_indicators on that timeframe, saying none exists yet. Weekly, monthly and plain values (RSI 값) stay with the chart row.' : ''}`,
     },
     {
         requires: ['get_bars_indicators'],
