@@ -136,6 +136,8 @@ const { defaultBrowserType: _pixelBrowser, ...PIXEL_7_CONTEXT } =
 const SCROLLER = '[data-testid="mobile-analysis-sheet-scroll"]';
 const SWIPE_UP_PX = 300;
 const SWIPE_STEPS = 10;
+/** 드래그로 FULL에 갈 때 손가락을 끌어 올리는 목표 y(뷰포트 위쪽). */
+const FULL_DRAG_TARGET_Y = 20;
 // FULL에서 시트 윗변의 뷰포트 비율: vaul 오프셋 `1 − SNAP_FULL`(innerHeight 기준)에 시트 높이
 // `97svh`가 남기는 `1 − SHEET_HEIGHT_SVH/100`을 더한 값(에뮬레이션에서는 svh = innerHeight라 약 6%).
 // 이 값 자체를 상한으로 쓰면 소수점 오차로 깨지므로 여유를 둔다. 굳은 시트는 이보다 훨씬 아래에 남는다.
@@ -239,7 +241,9 @@ test.describe('mobile analysis sheet: first swipe at FULL scrolls (chromium touc
             const cy = box.y + box.height / 2;
             await page.mouse.move(cx, cy);
             await page.mouse.down();
-            await page.mouse.move(cx, cy - DRAG_UP_PX, { steps: 12 });
+            // 고정 거리(400px)는 CI 뷰포트에서 HALF→FULL 경계를 못 넘을 수 있다. 화면 위쪽 끝까지 끈다
+            // (snapToSequentialPoint라 한 번에 한 칸만 오른다).
+            await page.mouse.move(cx, FULL_DRAG_TARGET_Y, { steps: 12 });
             await page.mouse.up();
             // 다음 드래그 전에 시트가 한 칸 올라가 멈출 때까지 기다린다. `getAnimations()`가 0인지만
             // 보면 mouseup 직후 transition이 시작되기 전에 통과해, 다음 드래그가 움직이는 시트를 잡는다.
