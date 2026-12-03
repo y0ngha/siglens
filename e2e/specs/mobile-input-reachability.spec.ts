@@ -15,6 +15,17 @@ import { settlePwaBanner } from '../support/pwaBanner';
  */
 test.describe('모바일 차트 페이지 입력 도달성 (authed, 시트 마운트 상태)', () => {
     test.beforeEach(async ({ page }) => {
+        // 회원 넛지("보유종목과 관심종목 리포트를 메일로 받아보세요")는 시드 회원에게 종목이 생기면
+        // 뜬다. 같은 샤드의 앞선 spec이 보유·관심종목을 추가했는지에 따라 뜨거나 안 떠, 이 spec의
+        // 탭을 모달이 가로막았다. 언제 뜨든 "나중에"로 닫고 원래 동작을 이어 간다.
+        await page.addLocatorHandler(
+            page
+                .getByTestId('modal-backdrop')
+                .filter({ hasText: '리포트를 메일로 받아보세요' }),
+            async overlay => {
+                await overlay.getByRole('button', { name: '나중에' }).click();
+            }
+        );
         await page.goto('/AAPL');
         // 첫 입력을 미리 소진한다 — 안 그러면 첫 `.tap()`이 PWA 배너를 띄워
         // 탭 도중에 헤더가 밀린다(`settlePwaBanner` JSDoc).
