@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { MS_PER_DAY } from '@/shared/config/time';
 import * as schema from '@/shared/db/schema';
 import { describeTarget } from '../../../../db/scripts/lib/dbTarget';
 import type { FunnelEventRecord } from '../api';
@@ -40,13 +41,12 @@ const DDL: string[] = [
  * 시계를 얼리지 않는 이유도 같다. `vi.setSystemTime`은 DB 시계를 바꾸지 못하므로, 실제 지금을 가운데 두고
  * 앞뒤 하루씩 여유를 준다(테스트 프로세스와 DB 컨테이너의 시계 차이는 이 여유보다 훨씬 작다).
  */
-const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = Date.now();
-const FROM = new Date(NOW - DAY_MS);
-const TO_EXCLUSIVE = new Date(NOW + DAY_MS);
+const FROM = new Date(NOW - MS_PER_DAY);
+const TO_EXCLUSIVE = new Date(NOW + MS_PER_DAY);
 /** 기간 밖 행의 시각. `FROM`보다 하루 앞, `TO_EXCLUSIVE`보다 하루 뒤다. */
-const BEFORE_FROM = new Date(NOW - 2 * DAY_MS);
-const AFTER_TO = new Date(NOW + 2 * DAY_MS);
+const BEFORE_FROM = new Date(NOW - 2 * MS_PER_DAY);
+const AFTER_TO = new Date(NOW + 2 * MS_PER_DAY);
 
 describe.skipIf(!URL)('공유 이벤트 집계가 진짜 Postgres에서 맞다', () => {
     let admin: postgres.Sql;
