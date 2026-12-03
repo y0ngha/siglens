@@ -191,10 +191,12 @@ export function MailAlertManage({
                     ? null
                     : errorText(failureStatus)}
             </p>
+            {/* 메일의 수신 거부 링크(`#unsubscribe`)가 닿는 자리다. `scroll-mt-24`가 sticky 헤더 아래로
+                제목을 내린다. */}
             <section
                 id="unsubscribe"
                 aria-labelledby={stopAllId}
-                className="space-y-3 border-t border-secondary-700 pt-4"
+                className="scroll-mt-24 space-y-3 border-t border-secondary-700 pt-4"
             >
                 <h2
                     id={stopAllId}

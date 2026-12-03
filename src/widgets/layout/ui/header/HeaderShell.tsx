@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/cn';
 
 interface HeaderShellProps {
     /**
-     * 모바일(`lg` 미만)에서 헤더를 화면 위로 밀어 숨긴다(ai 호스트, 아래로 스크롤하는 동안).
+     * 모바일(`lg` 미만)에서 헤더를 화면 위로 밀어 숨긴다(아래로 스크롤하는 동안, 메인·ai 호스트).
      * 데스크톱에는 자리가 있어 항상 고정한다.
      */
     readonly hiddenOnMobile: boolean;

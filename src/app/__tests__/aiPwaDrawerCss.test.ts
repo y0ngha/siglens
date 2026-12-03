@@ -52,7 +52,7 @@ describe('globals.css — 상단 배너는 크롬 아래에 뜬다', () => {
         ).toMatch(/var\(--header-h\) \+ var\(--ai-about-cta-h\)/);
         expect(
             rule(
-                'body:has(:where(header[data-chrome-hidden])) [data-pwa-banner]'
+                "body:has(:where(header[data-chrome-hidden])) [data-pwa-banner='top']"
             )
         ).toContain('--pwa-banner-shift');
     });
@@ -67,7 +67,7 @@ describe('globals.css — 상단 배너는 크롬 아래에 뜬다', () => {
     /** 조건 규칙은 명시도가 같아 순서로 이긴다 — 크롬 숨김 규칙이 화면별 규칙보다 뒤여야 한다. */
     it('크롬 숨김 규칙이 화면별 규칙보다 뒤에 있다', () => {
         const hidden = css.indexOf(
-            'body:has(:where(header[data-chrome-hidden])) [data-pwa-banner]'
+            "body:has(:where(header[data-chrome-hidden])) [data-pwa-banner='top']"
         );
         for (const selector of [
             'body:has(:where([data-agent-chat-bar])) [data-pwa-banner]',
@@ -75,6 +75,24 @@ describe('globals.css — 상단 배너는 크롬 아래에 뜬다', () => {
         ]) {
             expect(hidden).toBeGreaterThan(css.indexOf(selector));
         }
+    });
+
+    /**
+     * 메인 호스트 헤더도 폰에서 스크롤로 숨는다. 이동 규칙이 배치를 가리지 않으면 하단 배너가 헤더가
+     * 숨을 때마다 `--pwa-banner-hidden-top - --pwa-banner-top`(-3.25rem)만큼 위로 튄다.
+     */
+    it('크롬 숨김 이동은 상단 배치에만 걸리고, 배너가 배치를 속성 값으로 싣는다', () => {
+        expect(css).not.toContain(
+            'body:has(:where(header[data-chrome-hidden])) [data-pwa-banner] {'
+        );
+        const banner = readFileSync(
+            path.resolve(
+                __dirname,
+                '../../features/pwa-install/ui/PwaBanner.tsx'
+            ),
+            'utf8'
+        );
+        expect(banner).toContain('data-pwa-banner={placement}');
     });
 
     it('규칙이 기대는 속성과 높이 변수를 헤더·띠가 실제로 쓴다', () => {

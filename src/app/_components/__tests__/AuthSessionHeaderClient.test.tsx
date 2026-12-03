@@ -86,8 +86,8 @@ describe('AuthSessionHeaderClient', () => {
     });
 
     /**
-     * `hideOnScrollDown`을 넘긴 레이아웃(ai 호스트)만 스크롤 방향에 따라 헤더를 숨긴다 — 메인
-     * 호스트 헤더는 항상 고정. 인증 복귀 설정(`authReturn`)만으로는 숨기지 않는다.
+     * `hideOnScrollDown`을 넘긴 레이아웃(메인 `SiteChrome`·ai `AiAppProviders`)만 스크롤 방향에 따라
+     * 헤더를 숨긴다 — 넘기지 않으면 항상 고정. 인증 복귀 설정(`authReturn`)만으로는 숨기지 않는다.
      */
     it('hideOnScrollDown이면 아래로 스크롤할 때 hiddenOnMobile을 켜고, authReturn만으로는 켜지 않는다', () => {
         vi.spyOn(window, 'requestAnimationFrame').mockImplementation(cb => {
@@ -128,10 +128,10 @@ describe('AuthSessionHeaderClient', () => {
             });
         };
         scroll(0);
-        const main = render(<AuthSessionHeaderClient />);
+        const optedOut = render(<AuthSessionHeaderClient />);
         scroll(400);
         expect(lastHeaderProps().hiddenOnMobile).toBe(false);
-        main.unmount();
+        optedOut.unmount();
 
         scroll(0);
         const authOnly = render(<AuthSessionHeaderClient authReturn="ai" />);

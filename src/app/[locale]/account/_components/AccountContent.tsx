@@ -130,10 +130,12 @@ export async function AccountContent({ locale }: AccountContentProps) {
                 id={BYOK_SECTION_ID}
                 aria-label={t('page.64f90b')}
                 // 시그렌즈 API 키 발급 안내 모달의 "키 등록하러 가기"가 포커스를 옮기는 대상이다.
+                // `scroll-mt-24`: 그 이동(`scrollIntoView`)과 `#byok-keys` 링크가 섹션 머리를 sticky
+                // 헤더 아래로 숨기지 않게 한다.
                 tabIndex={-1}
                 className={cn(
                     SURFACE_CARD,
-                    'space-y-4 p-6 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
+                    'scroll-mt-24 space-y-4 p-6 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
                 )}
             >
                 <ApiKeySection registeredProviders={registeredProviders} />

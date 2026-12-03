@@ -188,9 +188,15 @@ export default async function RootLayout({
             // 인라인 style이 클래스보다 우선하므로 라이트 사용자에게서 둘이 다투지 않는다.
             suppressHydrationWarning
         >
-            {/* html·body 양쪽의 overflow-x-hidden이 fixed/transform 요소(모바일 드로어)가 문서
-                scrollWidth를 뷰포트 밖으로 늘리지 않게 막는다. */}
-            <body className="flex min-h-full flex-col overflow-x-hidden">
+            {/* 화면 밖에 대기하는 transform 요소(모바일 드로어 등)가 문서 scrollWidth를 뷰포트 밖으로
+                늘리지 않게 가로 넘침을 자른다. `<html>`은 `overflow-x-hidden`(뷰포트로 전파된다),
+                `<body>`는 `overflow-x-clip`이어야 한다 — `<html>`이 `visible`이 아니면 `<body>`의
+                overflow는 뷰포트로 가지 않고 `<body>` 자신에 걸리는데, `hidden`은 `<body>`를 스크롤
+                컨테이너로 만들어 sticky 헤더가 스크롤되지 않는 `<body>`에 붙는다(헤더가 문서와 함께
+                올라가 버린다). `clip`은 자르기만 하고 스크롤 컨테이너를 만들지 않는다. `clip`을 모르는
+                브라우저(Safari 16 미만, Chrome 90 미만)는 선언을 버려 `<body>`가 `visible`로 남고,
+                `<html>`의 `overflow-x-hidden`만으로 뷰포트가 잘리므로 sticky도 그대로 동작한다. */}
+            <body className="flex min-h-full flex-col overflow-x-clip">
                 {/* 하이드레이션 전의 첫 탭·키를 기억한다 — 설치 배너가 effect보다 먼저 온 입력을
                     놓치지 않게. `next/script`가 아니라 인라인이어야 파싱 즉시 실행된다(근거는
                     `features/pwa-install/lib/firstInputProbe.ts`). 루트 레이아웃은 클라이언트에서

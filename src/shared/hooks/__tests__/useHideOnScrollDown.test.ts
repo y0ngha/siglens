@@ -5,11 +5,14 @@ import { useHideOnScrollDown } from '@/shared/hooks/useHideOnScrollDown';
 
 function scrollTo(
     y: number,
-    { byUser = true }: { byUser?: boolean } = {}
+    {
+        byUser = true,
+        via = 'touchmove',
+    }: { byUser?: boolean; via?: 'touchmove' | 'keydown' } = {}
 ): void {
     if (byUser)
         act(() => {
-            window.dispatchEvent(new Event('touchmove'));
+            window.dispatchEvent(new Event(via));
         });
     Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
     act(() => {
@@ -156,9 +159,9 @@ describe('useHideOnScrollDown', () => {
     });
 
     /**
-     * The main-host header mounts a disabled caller while ChatShell's bar is
-     * enabled. The disabled one must neither report "hidden" nor count as a
-     * subscriber that keeps the store alive after the enabled one leaves.
+     * A caller can opt out (`enabled: false`) while another caller on the same
+     * page is enabled. The disabled one must neither report "hidden" nor count
+     * as a subscriber that keeps the store alive after the enabled one leaves.
      */
     it('an enabled and a disabled caller mounted together stay independent', () => {
         const disabled = mount({ enabled: false });
@@ -187,9 +190,29 @@ describe('useHideOnScrollDown', () => {
         expect(result.current).toBe(false);
     });
 
-    /** `inert` would blur a control the user is mid-interaction with, so hiding
-     *  is skipped while focus sits inside the chrome. */
-    it('does not hide while a focused control lives inside [data-scroll-chrome]', () => {
+    /** `inert` would blur a control a keyboard user is on, so hiding is skipped
+     *  while keyboard focus sits inside the chrome. */
+    it('does not hide while keyboard focus sits inside [data-scroll-chrome]', () => {
+        const chrome = document.createElement('div');
+        chrome.setAttribute('data-scroll-chrome', '');
+        const button = document.createElement('button');
+        chrome.appendChild(button);
+        document.body.appendChild(chrome);
+        button.focus();
+
+        const { result } = mount();
+        scrollTo(300, { via: 'keydown' });
+        expect(result.current).toBe(false);
+
+        document.body.removeChild(chrome);
+    });
+
+    /**
+     * Closing the drawer or the search overlay hands focus back to its trigger in the
+     * header with `.focus()`, and iOS Safari keeps it there when the user then taps the
+     * page. A touch scroll must still hide the chrome, or it never hides again.
+     */
+    it('hides on a touch scroll even when a restored focus sits inside the chrome', () => {
         const chrome = document.createElement('div');
         chrome.setAttribute('data-scroll-chrome', '');
         const button = document.createElement('button');
@@ -199,7 +222,7 @@ describe('useHideOnScrollDown', () => {
 
         const { result } = mount();
         scrollTo(300);
-        expect(result.current).toBe(false);
+        expect(result.current).toBe(true);
 
         document.body.removeChild(chrome);
     });
