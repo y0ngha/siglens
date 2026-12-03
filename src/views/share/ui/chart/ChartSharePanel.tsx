@@ -68,6 +68,7 @@ export function ChartSharePanel({
                 밖에서 한 번 더 감싸면 쉽게보기일 때 캔들 차트까지 사라진다
                 (라이브 화면과 다른 동작이 된다). */}
             <AnalysisPanel
+                showCopyReport
                 symbol={ticker}
                 krxTickTable={krxTickTable}
                 analysis={result}

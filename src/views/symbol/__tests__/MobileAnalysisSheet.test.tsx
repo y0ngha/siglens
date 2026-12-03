@@ -30,14 +30,17 @@ vi.mock('vaul', () => {
 
     const DrawerContent = ({
         children,
+        className,
         'data-sheet-expanded': sheetExpanded,
     }: {
         children: React.ReactNode;
+        className?: string;
         [key: string]: unknown;
     }) => (
         <div
             data-testid="drawer-content"
             aria-live="polite"
+            className={className}
             data-sheet-expanded={sheetExpanded as string | undefined}
         >
             {children}
@@ -48,6 +51,7 @@ vi.mock('vaul', () => {
         <div
             data-testid="drawer-handle"
             aria-label={props['aria-label'] as string}
+            className={props.className as string | undefined}
         />
     );
 
@@ -238,6 +242,58 @@ describe('MobileAnalysisSheet', () => {
 
         expect(screen.getByTestId('child').parentElement?.className).toContain(
             'overflow-y-auto'
+        );
+    });
+
+    // vaul이 주입하는 `[data-vaul-drawer]{touch-action:none}`은 레이어 밖 규칙이라 important
+    // 유틸리티로만 덮인다. FULL에서만 세로 패닝을 열고, PEEK·HALF는 vaul 드래그 확장을 위해 그대로 둔다.
+    describe('touch-action 클래스', () => {
+        const renderWithFullSnap = (isFullSnap: boolean) => {
+            vi.mocked(useMobileAnalysisSheet).mockReturnValueOnce({
+                isOpen: true,
+                isFullSnap,
+                contentRef: { current: null },
+                drawerContentRef: { current: null },
+                handleOpenChange: vi.fn(),
+            } as unknown as ReturnType<typeof useMobileAnalysisSheet>);
+
+            render(
+                <MobileAnalysisSheet
+                    activeSnap={isFullSnap ? SNAP_FULL : SNAP_HALF}
+                    onActiveSnapChange={vi.fn()}
+                >
+                    <span>content</span>
+                </MobileAnalysisSheet>
+            );
+        };
+
+        const classesOf = (testId: string) =>
+            (screen.getByTestId(testId).getAttribute('class') ?? '').split(' ');
+
+        it('FULL에서는 시트 상자에 important pan-y(touch-pan-y!)를 건다', () => {
+            renderWithFullSnap(true);
+
+            expect(classesOf('drawer-content')).toContain('touch-pan-y!');
+        });
+
+        it('FULL이 아니면 시트 상자에 touch-action 클래스를 걸지 않는다', () => {
+            renderWithFullSnap(false);
+
+            expect(
+                classesOf('drawer-content').filter(c => c.startsWith('touch-'))
+            ).toEqual([]);
+        });
+
+        it.each([
+            ['FULL', true],
+            ['HALF', false],
+        ])(
+            '%s에서 핸들은 important none(touch-none!)이다',
+            (_label, isFullSnap) => {
+                renderWithFullSnap(isFullSnap);
+
+                expect(classesOf('drawer-handle')).toContain('touch-none!');
+            }
         );
     });
 

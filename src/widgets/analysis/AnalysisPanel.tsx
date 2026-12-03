@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * AI 기술적 분석 패널 — 분석 응답을 받아 머리(추세·변동성·복사), 요약, 상세 섹션,
+ * AI 기술적 분석 패널 — 분석 응답을 받아 머리(추세·변동성·리포트 복사), 요약, 상세 섹션,
  * 재분석 버튼, 광고를 조립하는 오케스트레이터다. 판정은 `utils/`·`hooks/`가, 각 섹션의
  * 렌더는 `sections/`·`ui/`가 맡고 이 파일은 상태 연결과 배치만 한다.
  */
@@ -22,14 +22,17 @@ import { AnalysisProgress } from './AnalysisProgress';
 import { AnalysisToast } from './AnalysisToast';
 import { GuideEntryLink } from './GuideEntryLink';
 import { useAnalysisStaleness } from './hooks/useAnalysisStaleness';
-import { useCopyAnalysisReport } from './hooks/useCopyAnalysisReport';
 import { useFunnelMeterShown } from './hooks/useFunnelMeterShown';
 import { useIsFallbackAnalysis } from './hooks/useIsFallbackAnalysis';
 import type { CooldownNotice } from './model/types';
 import { RecordEntryLink } from './RecordEntryLink';
 import { AnalysisDetailSections } from './sections/AnalysisDetailSections';
-import { AnalysisPanelHeader } from './sections/AnalysisPanelHeader';
+import {
+    AnalysisPanelHeader,
+    type AnalysisPanelHeaderBaseProps,
+} from './sections/AnalysisPanelHeader';
 import { AnalysisStatsLine } from './sections/AnalysisStatsLine';
+import { CopyableAnalysisPanelHeader } from './sections/CopyableAnalysisPanelHeader';
 import { StaleAnalysisBanner } from './StaleAnalysisBanner';
 import { AnalysisPanelFeedback } from './ui/AnalysisPanelFeedback';
 import { ReanalyzeButton } from './ui/ReanalyzeButton';
@@ -142,6 +145,13 @@ interface AnalysisPanelProps {
      * 줄 때(종목 화면) 켜서 두 번 읽히지 않게 한다. 공유 페이지처럼 카드가 없는 화면은 넘기지 않는다.
      */
     hideTrendBadge?: boolean;
+    /**
+     * 머리에 "리포트 복사" 버튼을 둘지. 공유 페이지는 `true`, 종목 페이지는 `false`다.
+     * 기본값을 두지 않는다 — 한쪽 화면에 맞춘 기본값이 다른 화면의 동작을 조용히 바꾸지 않도록
+     * 호출부가 항상 정한다. `false`면 복사 훅도 돌리지 않는다(`CopyableAnalysisPanelHeader`).
+     * 상세가 잠긴 분석은 `true`여도 버튼을 그리지 않는다.
+     */
+    showCopyReport: boolean;
 }
 
 export function AnalysisPanel({
@@ -174,6 +184,7 @@ export function AnalysisPanel({
     onClearOverlayHighlight,
     feedbackSettings,
     hideTrendBadge = false,
+    showCopyReport,
 }: AnalysisPanelProps) {
     // showProgress·progressPhaseIndex·progressTipIndex는 ChartContent가 관리한다.
     // useAnalysisProgress 훅이 타이머/상태를 소유하므로 데스크톱·모바일 두 인스턴스가
@@ -184,13 +195,6 @@ export function AnalysisPanel({
     // 띠(revealed)와 소진 카드(exhausted)는 동시에 보이지 않으므로 한 ref 콜백을
     // 그중 보이는 요소에 붙인다.
     const setMeterNode = useFunnelMeterShown(meter, symbol);
-    const { copyState, copyReport } = useCopyAnalysisReport({
-        symbol,
-        krxTickTable,
-        analysis,
-        keyLevels,
-        disabled: isBusy || locked.hasLockedDetails,
-    });
     // 로딩 중에는 곧 새 분석으로 교체되므로 stale 배너를 노출하지 않는다.
     const showStaleBanner = useAnalysisStaleness({
         analyzedAt: analysis.analyzedAt,
@@ -202,6 +206,18 @@ export function AnalysisPanel({
         enabled: !isBusy && onReanalyze !== undefined,
     });
     const skillResults = selectPanelSkillResults(analysis);
+    const headerProps: AnalysisPanelHeaderBaseProps = {
+        trend: analysis.trend,
+        riskLevel: analysis.riskLevel,
+        analyzedAt: analysis.analyzedAt,
+        isAnalyzing,
+        hideTrend: isFallback || hideTrendBadge,
+        // 개인화 배지는 서버-authoritative `isPersonalized`가 유일한 진실값이다.
+        // 폴백도 배제한다 — 서사 없는 placeholder에 "내 평단 기준으로 분석했어요"는
+        // 오해를 준다.
+        showPersonalizedBadge: isPersonalized && !isFallback,
+        showRiskLevel: !locked.hasLockedPartialDetail,
+    };
     const overlayControls = toOverlayCardControls(
         hiddenOverlayKeys,
         onToggleOverlay,
@@ -222,22 +238,18 @@ export function AnalysisPanel({
                 key={cooldownNotice?.nonce}
                 notice={cooldownNotice}
             />
-            <AnalysisPanelHeader
-                trend={analysis.trend}
-                riskLevel={analysis.riskLevel}
-                analyzedAt={analysis.analyzedAt}
-                isAnalyzing={isAnalyzing}
-                hideTrend={isFallback || hideTrendBadge}
-                // 개인화 배지는 서버-authoritative `isPersonalized`가 유일한 진실값이다.
-                // 폴백도 배제한다 — 서사 없는 placeholder에 "내 평단 기준으로 분석했어요"는
-                // 오해를 준다.
-                showPersonalizedBadge={isPersonalized && !isFallback}
-                showCopyButton={!locked.hasLockedDetails}
-                copyState={copyState}
-                isBusy={isBusy}
-                onCopyReport={copyReport}
-                showRiskLevel={!locked.hasLockedPartialDetail}
-            />
+            {showCopyReport && !locked.hasLockedDetails ? (
+                <CopyableAnalysisPanelHeader
+                    {...headerProps}
+                    symbol={symbol}
+                    krxTickTable={krxTickTable}
+                    analysis={analysis}
+                    keyLevels={keyLevels}
+                    isBusy={isBusy}
+                />
+            ) : (
+                <AnalysisPanelHeader {...headerProps} copy={null} />
+            )}
             <AnalysisStatsLine
                 detectedSkillCount={
                     locked.hasLockedDetails

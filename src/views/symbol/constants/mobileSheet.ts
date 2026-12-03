@@ -14,10 +14,20 @@ export type SnapPoint = number | string | null;
 export const SNAP_PEEK = 0.2;
 export const SNAP_HALF = 0.55;
 /**
- * 시트 높이(`SHEET_HEIGHT_SVH`)와 같은 값이라 FULL에서는 시트 전체가 보인다 — `useMobileSheetDrag`는
- * FULL 위치를 항상 `translateY(0)`으로 본다.
+ * 시트 높이(`SHEET_HEIGHT_SVH`)와 같은 값이라 FULL에서는 시트 전체가 보인다. FULL의 vaul 정지 위치는
+ * 0이 아니라 `fullSnapRestOffsetPx`다.
  */
 export const SNAP_FULL = 0.97;
+
+/**
+ * vaul이 FULL 스냅에 두는 translateY(px). vaul 1.1.2의 `snapPointsOffset`은 비율 스냅을
+ * `innerHeight − snap × innerHeight`로 바꾸므로 FULL은 뷰포트 높이의 `1 − SNAP_FULL`(3%)만큼 내려가
+ * 있다. `useMobileSheetDrag`의 snapBack이 이 자리로 돌아가야 다음 스냅 전까지 시트가 vaul 위치와
+ * 어긋나지 않는다.
+ */
+export function fullSnapRestOffsetPx(viewportHeight: number): number {
+    return viewportHeight - SNAP_FULL * viewportHeight;
+}
 
 /** PEEK → HALF → FULL 순서의 스냅 지점. */
 export const MOBILE_SNAP_POINTS = [SNAP_PEEK, SNAP_HALF, SNAP_FULL] as const;

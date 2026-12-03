@@ -1,4 +1,10 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEEPSEEK_V4_1_FLASH_MODEL, type ModelId } from '@y0ngha/siglens-core';
 import { mockViewport } from '@/__tests__/utils/mockViewport';
@@ -262,6 +268,32 @@ describe('AnalysisSettingsMenu', () => {
     });
 
     describe('모바일에서의 팝오버 배치', () => {
+        // 백드롭이 톱니바퀴까지 덮는다. 그 자리를 탭하면 각 이벤트는 그 순간 맨 위의 요소로
+        // 간다(jsdom엔 hit test가 없어 직접 고른다): 백드롭이 pointerdown에서 사라지면 click이
+        // 톱니바퀴로 가 toggle이 다시 연다. 백드롭이 click에서 닫으면 그대로 닫힌 채 남는다.
+        it('톱니바퀴 자리의 백드롭을 탭하면 닫히고 다시 열리지 않으며 포커스가 톱니바퀴로 돌아간다', async () => {
+            mockViewport(true);
+            const user = userEvent.setup();
+            renderMenu();
+            await user.click(gearButton());
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+            const topAtGear = () =>
+                document.querySelector<HTMLElement>(
+                    '[data-testid="popover-backdrop"]'
+                ) ?? gearButton();
+            act(() => {
+                fireEvent.pointerDown(topAtGear());
+            });
+            act(() => {
+                fireEvent.click(topAtGear(), { detail: 1 });
+            });
+
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+            expect(gearButton()).toHaveAttribute('aria-expanded', 'false');
+            expect(document.activeElement).toBe(gearButton());
+        });
+
         it('데스크탑에서는 트리거 앵커 내부에 absolute/right-0로 렌더한다', async () => {
             mockViewport(false);
             const user = userEvent.setup();

@@ -92,6 +92,7 @@ export function PortfolioChipPopover({
             dialogRef={panelRef}
             titleId={titleId}
             desktopClassName="mt-2"
+            onDismiss={onClose}
             className={cn(
                 'border-secondary-700 bg-secondary-900',
                 'overscroll-contain rounded-lg border p-4 shadow-2xl outline-none',

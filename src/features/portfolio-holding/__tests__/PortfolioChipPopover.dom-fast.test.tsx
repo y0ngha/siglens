@@ -91,10 +91,10 @@ describe('PortfolioChipPopover', () => {
         expect(dialog.contains(document.activeElement)).toBe(true);
     });
 
-    // 모바일에서는 백드롭이 트리거를 완전히 덮으므로, 닫힘은 전적으로
-    // useOnClickOutside가 백드롭 pointerdown에서 발화하는지에 달려 있다.
+    // 모바일에서는 백드롭이 트리거를 완전히 덮는다. 백드롭 pointerdown에서 닫으면 백드롭이
+    // 사라져 뒤따르는 click이 트리거로 가 다시 열리므로, 닫힘은 백드롭의 click이 맡는다.
     describe('모바일 닫힘 경로', () => {
-        it('백드롭을 pointerdown하면 닫히고, 패널 안쪽을 pointerdown하면 열린 채 유지된다', () => {
+        it('백드롭 pointerdown만으로는 닫지 않고, 이어지는 백드롭 click에서 닫는다', () => {
             const { onClose } = renderPopover(true);
 
             const backdrop = document.querySelector(
@@ -103,7 +103,9 @@ describe('PortfolioChipPopover', () => {
             expect(backdrop).not.toBeNull();
             // backdrop 자체를 대상으로 pointerdown — 패널 안쪽이 아니다.
             fireEvent.pointerDown(backdrop as Element);
+            expect(onClose).not.toHaveBeenCalled();
 
+            fireEvent.click(backdrop as Element, { detail: 1 });
             expect(onClose).toHaveBeenCalledTimes(1);
         });
 

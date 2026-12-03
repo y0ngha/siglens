@@ -236,6 +236,17 @@ describe('ChartContent', () => {
         vi.mocked(useAnalysis).mockReset();
     });
 
+    // 종목 페이지(데스크톱 aside·모바일 시트 모두)는 리포트 복사를 두지 않는다.
+    // 공유 페이지는 `ChartSharePanel`이 `true`로 넘긴다.
+    it('분석 패널에 리포트 복사를 끄라고 명시적으로 넘긴다', () => {
+        render(<ChartContent {...defaultProps} />);
+
+        expect(mockAnalysisPanelProps).toHaveBeenCalled();
+        for (const [props] of mockAnalysisPanelProps.mock.calls) {
+            expect(props).toMatchObject({ showCopyReport: false });
+        }
+    });
+
     it('does not render a fear-greed card in the analysis panel', () => {
         // 공포·탐욕 지표는 헤더 칩과 전용 페이지에만 노출한다 — 기술적 분석
         // 패널(차트 사이드)에서는 제거됐다. 회귀 방지용 단언.

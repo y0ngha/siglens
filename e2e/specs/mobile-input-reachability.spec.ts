@@ -161,6 +161,39 @@ test.describe('모바일 차트 페이지 입력 도달성 (authed, 시트 마�
         }).toPass({ timeout: 15_000 });
     });
 
+    test('분석 설정을 연 채 톱니바퀴 자리를 탭하면 닫히고 다시 열리지 않는다', async ({
+        page,
+    }) => {
+        const gear = page.getByRole('button', { name: /^분석 설정/ }).first();
+        const gearBox = await gear.boundingBox();
+        expect(gearBox).not.toBeNull();
+        if (gearBox === null) return;
+
+        await gear.tap();
+        const dialog = page.getByRole('dialog', { name: '분석 설정' });
+        await expect(dialog).toBeVisible();
+
+        // 모바일 백드롭이 톱니바퀴를 덮는다. 예전에는 백드롭이 pointerdown에서 사라지고 뒤따르는
+        // click이 그 아래 톱니바퀴로 가서 팝오버가 곧바로 다시 열렸다.
+        await page.touchscreen.tap(
+            gearBox.x + gearBox.width / 2,
+            gearBox.y + gearBox.height / 2
+        );
+
+        await expect(dialog).toBeHidden();
+        // 닫힌 직후의 한순간이 아니라, 재오픈이 일어났을 프레임이 지난 뒤에도 닫혀 있어야 한다.
+        await page.evaluate(
+            () =>
+                new Promise<void>(resolve =>
+                    requestAnimationFrame(() =>
+                        requestAnimationFrame(() => resolve())
+                    )
+                )
+        );
+        await expect(dialog).toBeHidden();
+        await expect(gear).toHaveAttribute('aria-expanded', 'false');
+    });
+
     test('시트 밖 앱 트리에 aria-hidden이 붙지 않는다', async ({ page }) => {
         const headerAriaHidden = await page
             .locator('header')

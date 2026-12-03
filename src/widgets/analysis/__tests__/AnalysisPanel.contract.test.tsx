@@ -231,6 +231,7 @@ describe('AnalysisPanel — core output contract', () => {
     it('renders all populated paths from a full AnalysisResponse', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeFullAnalysis()}
                 keyLevels={makeFullKeyLevels()}
@@ -283,6 +284,7 @@ describe('AnalysisPanel — core output contract', () => {
     it('expands a detected pattern accordion to reveal its key prices', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeFullAnalysis()}
                 keyLevels={makeFullKeyLevels()}
@@ -307,6 +309,7 @@ describe('AnalysisPanel — core output contract', () => {
         // 유효한 값('보합')이라, 가드가 없다면 이 테스트는 실패해야 정상이다.
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={FALLBACK_ANALYSIS}
                 keyLevels={makeFullKeyLevels()}
@@ -326,6 +329,7 @@ describe('AnalysisPanel — core output contract', () => {
         // 계속 정상 노출되어야 한다(가드가 neutral 자체를 숨기는 게 아님을 확인).
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={{ ...makeFullAnalysis(), trend: 'neutral' }}
                 keyLevels={makeFullKeyLevels()}
@@ -349,6 +353,7 @@ describe('AnalysisPanel — core output contract', () => {
         // 같은 추세를 두 번 읽히지 않게 이 배지만 숨긴다. 공유 페이지는 넘기지 않는다.
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={{ ...makeFullAnalysis(), trend: 'neutral' }}
                 keyLevels={makeFullKeyLevels()}
