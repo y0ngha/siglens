@@ -124,6 +124,7 @@ export function AnalysisSettingsMenu({
                     dialogRef={panelRef}
                     titleId={titleId}
                     desktopClassName="mt-1"
+                    onDismiss={close}
                     className={cn(
                         'border-secondary-700 bg-secondary-900 flex flex-col gap-3',
                         'overscroll-contain rounded-lg border p-3 shadow-2xl outline-none'

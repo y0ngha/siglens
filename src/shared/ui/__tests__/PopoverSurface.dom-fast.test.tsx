@@ -1,8 +1,12 @@
-import { render, screen } from '@testing-library/react';
-import { createRef } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createRef, useId, useRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
+import { usePopoverToggle } from '@/shared/hooks/usePopoverToggle';
+import { defined } from '@/shared/test-utils/defined';
 import { PopoverSurface } from '../PopoverSurface';
+
+const noop = () => {};
 
 function renderSurface(isMobile: boolean) {
     const dialogRef = createRef<HTMLDivElement>();
@@ -15,6 +19,7 @@ function renderSurface(isMobile: boolean) {
                     isMobile={isMobile}
                     dialogRef={dialogRef}
                     titleId="popover-title"
+                    onDismiss={noop}
                 >
                     <p>내용</p>
                 </PopoverSurface>
@@ -97,6 +102,7 @@ describe('PopoverSurface', () => {
                     isMobile={isMobile}
                     dialogRef={dialogRef}
                     titleId="popover-title"
+                    onDismiss={noop}
                 >
                     <p data-testid="content">내용</p>
                 </PopoverSurface>
@@ -120,6 +126,7 @@ describe('PopoverSurface', () => {
                     isMobile={isMobile}
                     dialogRef={dialogRef}
                     titleId="popover-title"
+                    onDismiss={noop}
                 >
                     <p data-testid="content">내용</p>
                 </PopoverSurface>
@@ -175,6 +182,7 @@ describe('PopoverSurface — 패널 소유 (A3)', () => {
                 isMobile={false}
                 dialogRef={dialogRef}
                 titleId="popover-title"
+                onDismiss={noop}
                 desktopClassName="mt-2"
             >
                 <p>내용</p>
@@ -187,6 +195,7 @@ describe('PopoverSurface — 패널 소유 (A3)', () => {
                 isMobile={true}
                 dialogRef={dialogRef}
                 titleId="popover-title"
+                onDismiss={noop}
                 desktopClassName="mt-2"
             >
                 <p>내용</p>
@@ -228,6 +237,7 @@ describe('PopoverSurface — SSR 가드 (A4)', () => {
                         isMobile={true}
                         dialogRef={dialogRef}
                         titleId="popover-title"
+                        onDismiss={noop}
                     >
                         <p>내용</p>
                     </PopoverSurface>
@@ -239,5 +249,211 @@ describe('PopoverSurface — SSR 가드 (A4)', () => {
         } finally {
             globalThis.document = originalDocument;
         }
+    });
+});
+
+/**
+ * 패널 안에 든 또 하나의 바깥 클릭 소비자 — `AnalysisSettingsMenu` 안의 `ModelSelector`(모델 목록)와
+ * 같은 배선이다. 패널의 다른 곳을 누르면 이것만 닫히고 팝오버는 남아야 한다.
+ */
+function NestedDropdown() {
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
+    const { isOpen, toggle } = usePopoverToggle([triggerRef, listRef]);
+    return (
+        <div>
+            <button ref={triggerRef} type="button" onClick={toggle}>
+                안쪽 드롭다운
+            </button>
+            {isOpen && (
+                <div ref={listRef} role="listbox" aria-label="안쪽 목록">
+                    <div role="option" aria-selected={false}>
+                        항목
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** 실제 호출부(`AnalysisSettingsMenu`)와 같은 배선: 트리거 + 패널을 바깥 클릭 refs로, 닫기를 onDismiss로. */
+function ToggleHarness({ isMobile }: { isMobile: boolean }) {
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    const titleId = useId();
+    const { isOpen, toggle, close } = usePopoverToggle([triggerRef, panelRef]);
+    return (
+        <div>
+            <button ref={triggerRef} type="button" onClick={toggle}>
+                트리거
+            </button>
+            <div data-testid="page-outside">바깥</div>
+            {isOpen && (
+                <PopoverSurface
+                    isMobile={isMobile}
+                    dialogRef={panelRef}
+                    titleId={titleId}
+                    onDismiss={close}
+                >
+                    <h2 id={titleId}>제목</h2>
+                    <input aria-label="입력" />
+                    <NestedDropdown />
+                </PopoverSurface>
+            )}
+        </div>
+    );
+}
+
+const getTrigger = () => screen.getByRole('button', { name: '트리거' });
+const queryBackdrop = () =>
+    document.querySelector<HTMLElement>('[data-testid="popover-backdrop"]');
+
+/**
+ * 트리거가 있는 자리를 손가락으로 탭한다. 각 이벤트는 그 순간 그 자리 맨 위의 요소로 간다 —
+ * 모바일 백드롭이 남아 있으면 백드롭, 사라졌으면 그 아래의 트리거. jsdom에는 hit test가 없어
+ * 이 규칙을 직접 적용한다. pointerdown이 처리돼 React가 커밋한 뒤에 click 대상을 다시 고른다.
+ */
+function tapAtTriggerSpot(): void {
+    act(() => {
+        fireEvent.pointerDown(queryBackdrop() ?? getTrigger());
+    });
+    act(() => {
+        // 손가락 탭이 만든 click이므로 detail 1(포인터 없는 click은 detail 0).
+        fireEvent.click(queryBackdrop() ?? getTrigger(), { detail: 1 });
+    });
+}
+
+describe('PopoverSurface — 트리거 자리 탭(pointerdown → 언마운트 → click)', () => {
+    it('모바일: 트리거를 덮은 백드롭을 탭하면 닫히고 다시 열리지 않는다', () => {
+        render(<ToggleHarness isMobile />);
+        fireEvent.click(getTrigger());
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+        tapAtTriggerSpot();
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('모바일: 백드롭에서 pointerdown만 일어나면(스크롤) 닫히지 않는다', () => {
+        render(<ToggleHarness isMobile />);
+        fireEvent.click(getTrigger());
+
+        act(() => {
+            fireEvent.pointerDown(defined(queryBackdrop(), 'popover backdrop'));
+        });
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('모바일: 패널 안에서 누르고 백드롭에서 뗀 click은 닫지 않는다', () => {
+        render(<ToggleHarness isMobile />);
+        fireEvent.click(getTrigger());
+
+        act(() => {
+            fireEvent.pointerDown(
+                screen.getByRole('textbox', { name: '입력' })
+            );
+        });
+        act(() => {
+            fireEvent.click(defined(queryBackdrop(), 'popover backdrop'), {
+                detail: 1,
+            });
+        });
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('모바일: 패널 안 탭은 닫지 않는다', () => {
+        render(<ToggleHarness isMobile />);
+        fireEvent.click(getTrigger());
+        const input = screen.getByRole('textbox', { name: '입력' });
+
+        act(() => {
+            fireEvent.pointerDown(input);
+        });
+        act(() => {
+            fireEvent.click(input, { detail: 1 });
+        });
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('데스크탑: 백드롭이 없고 트리거 탭은 토글로 닫는다', () => {
+        render(<ToggleHarness isMobile={false} />);
+        fireEvent.click(getTrigger());
+        expect(queryBackdrop()).toBeNull();
+
+        tapAtTriggerSpot();
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('데스크탑: 바깥 pointerdown은 그대로 닫는다', () => {
+        render(<ToggleHarness isMobile={false} />);
+        fireEvent.click(getTrigger());
+
+        act(() => {
+            fireEvent.pointerDown(screen.getByTestId('page-outside'));
+        });
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('모바일: 패널 안의 다른 곳을 누르면 안쪽 드롭다운만 닫히고 팝오버는 남는다', () => {
+        render(<ToggleHarness isMobile />);
+        fireEvent.click(getTrigger());
+        fireEvent.click(screen.getByRole('button', { name: '안쪽 드롭다운' }));
+        expect(
+            screen.getByRole('listbox', { name: '안쪽 목록' })
+        ).toBeInTheDocument();
+
+        const title = screen.getByRole('heading', { name: '제목' });
+        act(() => {
+            fireEvent.pointerDown(title);
+        });
+        act(() => {
+            fireEvent.click(title, { detail: 1 });
+        });
+
+        expect(screen.queryByRole('listbox')).toBeNull();
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('모바일: 안쪽 드롭다운이 열린 채 트리거 자리의 백드롭을 탭하면 팝오버가 한 번 닫히고 다시 열리지 않는다', () => {
+        render(<ToggleHarness isMobile />);
+        fireEvent.click(getTrigger());
+        fireEvent.click(screen.getByRole('button', { name: '안쪽 드롭다운' }));
+
+        tapAtTriggerSpot();
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByRole('listbox')).toBeNull();
+    });
+
+    // 포인터 없이 만들어진 click(스크린리더 활성화 등, detail 0)은 앞선 pointerdown이 없다.
+    it('모바일: pointerdown 없이 백드롭에 온 click(detail 0)도 닫는다', () => {
+        render(<ToggleHarness isMobile />);
+        fireEvent.click(getTrigger());
+
+        act(() => {
+            fireEvent.click(defined(queryBackdrop(), 'popover backdrop'), {
+                detail: 0,
+            });
+        });
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('모바일: pointerdown 없이 온 포인터 click(detail 1)은 닫지 않는다', () => {
+        render(<ToggleHarness isMobile />);
+        fireEvent.click(getTrigger());
+
+        act(() => {
+            fireEvent.click(defined(queryBackdrop(), 'popover backdrop'), {
+                detail: 1,
+            });
+        });
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 });

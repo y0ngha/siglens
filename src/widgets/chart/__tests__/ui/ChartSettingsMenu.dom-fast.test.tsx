@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { useExclusiveChartMenu } from '../../hooks/useExclusiveChartMenu';
@@ -82,5 +82,26 @@ describe('ChartSettingsMenu', () => {
         await user.click(getGear());
         await user.click(getGear());
         expect(screen.queryByRole('group')).toBeNull();
+    });
+
+    // 분석 설정 팝오버(PopoverSurface)는 모바일 백드롭이 트리거를 덮어 "트리거 자리 탭"이 닫혔다
+    // 다시 열렸다. 이 메뉴는 백드롭이 없고 트리거가 바깥 클릭 refs 안이라 같은 경합이 없다 —
+    // pointerdown은 바깥이 아니고, 뒤따르는 click 한 번만 toggle로 닫는다.
+    it('열린 채 트리거 자리를 탭하면(pointerdown → click) 닫히고 다시 열리지 않는다', async () => {
+        const user = userEvent.setup();
+        render(<Harness />);
+        await user.click(getGear());
+        expect(getPanel()).toBeInTheDocument();
+
+        act(() => {
+            fireEvent.pointerDown(getGear());
+        });
+        expect(getPanel()).toBeInTheDocument();
+        act(() => {
+            fireEvent.click(getGear());
+        });
+
+        expect(screen.queryByRole('group')).toBeNull();
+        expect(document.querySelector('[data-popover-backdrop]')).toBeNull();
     });
 });

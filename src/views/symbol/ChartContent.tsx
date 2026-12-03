@@ -575,6 +575,7 @@ export function ChartContent({
                 />
                 {panelTopSlot}
                 <AnalysisPanel
+                    showCopyReport={false}
                     hideTrendBadge
                     symbol={symbol}
                     krxTickTable={krxTickTable}

@@ -188,6 +188,7 @@ describe('AnalysisPanel', () => {
     it('renders the summary text when not in progress', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -206,6 +207,7 @@ describe('AnalysisPanel', () => {
     it('en: 한국어 스킬명은 카탈로그로, 영문 스킬명은 원문 그대로', () => {
         renderWithIntl(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [
@@ -230,6 +232,7 @@ describe('AnalysisPanel', () => {
     it('shows a single consolidated upsell card with exactly one signup CTA for free', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -261,6 +264,7 @@ describe('AnalysisPanel', () => {
     it('falls back to a countless message when the member skill total is unavailable (0)', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -282,6 +286,7 @@ describe('AnalysisPanel', () => {
     it('does not show the upsell card for members (nothing locked)', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -302,6 +307,7 @@ describe('AnalysisPanel', () => {
     it('hides the skill-detected count for free tier but keeps the indicator count', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -320,6 +326,7 @@ describe('AnalysisPanel', () => {
     it('shows the skill-detected count for members', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -336,6 +343,7 @@ describe('AnalysisPanel', () => {
     it('does not show a signup lock when lockedInfoDepth is empty (e.g. shared snapshot)', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -359,6 +367,7 @@ describe('AnalysisPanel', () => {
     it('masks the volatility badge and action recommendation section when locked, not just showing the teaser', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     riskLevel: 'medium',
@@ -388,6 +397,7 @@ describe('AnalysisPanel', () => {
     it('renders "AI 분석" heading', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -401,6 +411,7 @@ describe('AnalysisPanel', () => {
     it('renders the volatility grade', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({ riskLevel: 'high' })}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -414,6 +425,7 @@ describe('AnalysisPanel', () => {
     it('renders AnalysisProgress when showProgress is true', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -429,6 +441,7 @@ describe('AnalysisPanel', () => {
     it('진행 화면에 보조지표·스킬 수를 그대로 넘긴다(업셀과 같은 값)', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -454,6 +467,7 @@ describe('AnalysisPanel', () => {
         ): void => {
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makeAnalysis()}
                     keyLevels={EMPTY_KEY_LEVELS}
@@ -514,6 +528,7 @@ describe('AnalysisPanel', () => {
                         timeZone="Asia/Seoul"
                     >
                         <AnalysisPanel
+                            showCopyReport
                             symbol="AAPL"
                             analysis={makeAnalysis()}
                             keyLevels={EMPTY_KEY_LEVELS}
@@ -534,6 +549,7 @@ describe('AnalysisPanel', () => {
     it('renders the reanalyze button when onReanalyze is provided', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -551,6 +567,7 @@ describe('AnalysisPanel', () => {
         const onReanalyzeIntent = vi.fn();
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -570,6 +587,7 @@ describe('AnalysisPanel', () => {
     it('does not render the reanalyze button when onReanalyze is not provided', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -585,6 +603,7 @@ describe('AnalysisPanel', () => {
     it('shows "감지된 패턴 없음" when no patterns detected', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({ patternSummaries: [] })}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -598,6 +617,7 @@ describe('AnalysisPanel', () => {
     it('shows analyzed time', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -611,6 +631,7 @@ describe('AnalysisPanel', () => {
     it('renders detected patterns as accordion items', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [
@@ -637,6 +658,7 @@ describe('AnalysisPanel', () => {
         });
         const { unmount } = render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={analysis}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -652,6 +674,7 @@ describe('AnalysisPanel', () => {
 
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [makePattern({ confidenceWeight: 0 })],
@@ -689,6 +712,7 @@ describe('AnalysisPanel', () => {
         ) => {
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makeAnalysis({ patternSummaries: [pattern] })}
                     keyLevels={EMPTY_KEY_LEVELS}
@@ -836,6 +860,7 @@ describe('AnalysisPanel', () => {
     it('hides the confidence badge on strategy items when confidence is locked (free tier)', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     strategyResults: [makeStrategy({ confidenceWeight: 0 })],
@@ -854,6 +879,7 @@ describe('AnalysisPanel', () => {
     it('shows the confidence badge on strategy items for members (confidence unlocked)', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     strategyResults: [makeStrategy({ confidenceWeight: 0.9 })],
@@ -871,6 +897,7 @@ describe('AnalysisPanel', () => {
     it('expands pattern accordion to show summary and key prices', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [
@@ -901,6 +928,7 @@ describe('AnalysisPanel', () => {
     it('가이드가 있는 패턴·전략은 펼친 본문에 "뜻 보기" 링크를 보인다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [
@@ -938,6 +966,7 @@ describe('AnalysisPanel', () => {
     it('가이드가 없는 패턴에는 "뜻 보기" 링크가 없다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [makePattern()],
@@ -957,6 +986,7 @@ describe('AnalysisPanel', () => {
     it('renders strategy accordion items for detected strategies', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     strategyResults: [makeStrategy()],
@@ -972,6 +1002,7 @@ describe('AnalysisPanel', () => {
     it('filters strategies that overlap with pattern skill names', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [makePattern({ skillName: 'Breakout' })],
@@ -992,6 +1023,7 @@ describe('AnalysisPanel', () => {
     it('낮은 confidence 전략이 패턴 중복이 아니면 전략 섹션에 표시된다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     strategyResults: [
@@ -1013,6 +1045,7 @@ describe('AnalysisPanel', () => {
     it('renders the plan state badge for a close inside the zone', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     actionRecommendation: makeActionRecommendation({
@@ -1039,6 +1072,7 @@ describe('AnalysisPanel', () => {
     it('labels the grade in the header as volatility, not risk', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({ riskLevel: 'high' })}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1053,6 +1087,7 @@ describe('AnalysisPanel', () => {
     it('does not show the legacy verdict labels any more', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     actionRecommendation: makeActionRecommendation({
@@ -1072,6 +1107,7 @@ describe('AnalysisPanel', () => {
     it('renders action recommendation text fields', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     actionRecommendation: makeActionRecommendation({
@@ -1095,6 +1131,7 @@ describe('AnalysisPanel', () => {
     it('renders reconciledLevels when present', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     actionRecommendation: makeActionRecommendation({
@@ -1117,6 +1154,7 @@ describe('AnalysisPanel', () => {
     it('does not render reconciledLevels when exit and riskReward are empty', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     actionRecommendation: makeActionRecommendation({
@@ -1140,6 +1178,7 @@ describe('AnalysisPanel', () => {
     it('renders key levels (support and resistance)', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={{
@@ -1175,6 +1214,7 @@ describe('AnalysisPanel', () => {
     it('renders PoC when present in key levels', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={{
@@ -1193,6 +1233,7 @@ describe('AnalysisPanel', () => {
     it('renders trendlines when present', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     trendlines: [
@@ -1222,6 +1263,7 @@ describe('AnalysisPanel', () => {
     it('renders price targets when bullish targets exist', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     priceTargets: {
@@ -1254,6 +1296,7 @@ describe('AnalysisPanel', () => {
         });
         const { unmount } = render(
             <AnalysisPanel
+                showCopyReport
                 symbol="360750.KS"
                 analysis={analysis}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1266,6 +1309,7 @@ describe('AnalysisPanel', () => {
 
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="360750.KS"
                 analysis={analysis}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1281,6 +1325,7 @@ describe('AnalysisPanel', () => {
         // 소수점과 호가 단위가 아닌 값이 찍혔다.
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="005930.KS"
                 analysis={makeAnalysis({
                     trendlines: [
@@ -1328,6 +1373,7 @@ describe('AnalysisPanel', () => {
     it('renders price targets when bearish targets exist', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     priceTargets: {
@@ -1350,6 +1396,7 @@ describe('AnalysisPanel', () => {
     it('renders indicator results', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     indicatorResults: [
@@ -1378,6 +1425,7 @@ describe('AnalysisPanel', () => {
     it('filters indicator results with empty name', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     indicatorResults: [
@@ -1404,6 +1452,7 @@ describe('AnalysisPanel', () => {
     it('filters indicator results that overlap with pattern skillNames', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [makePattern({ skillName: 'RSI' })],
@@ -1431,6 +1480,7 @@ describe('AnalysisPanel', () => {
     it('shows analyzing state with pulse indicator', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1445,6 +1495,7 @@ describe('AnalysisPanel', () => {
     it('shows cooldown label on reanalyze button', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1462,6 +1513,7 @@ describe('AnalysisPanel', () => {
         try {
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makeAnalysis()}
                     keyLevels={EMPTY_KEY_LEVELS}
@@ -1499,6 +1551,7 @@ describe('AnalysisPanel', () => {
         const onReanalyze = vi.fn();
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1520,6 +1573,7 @@ describe('AnalysisPanel', () => {
     it('shows "분석 중" label on reanalyze button when analyzing', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1536,6 +1590,7 @@ describe('AnalysisPanel', () => {
         const onVisibilityChange = vi.fn();
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     actionRecommendation: makeActionRecommendation(),
@@ -1560,6 +1615,7 @@ describe('AnalysisPanel', () => {
     it('keeps one accessible name for the chart toggle and reports state via aria-pressed', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     actionRecommendation: makeActionRecommendation(),
@@ -1587,6 +1643,7 @@ describe('AnalysisPanel', () => {
     it('핸들러가 없으면 차트 토글을 렌더하지 않는다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     actionRecommendation: makeActionRecommendation(),
@@ -1614,6 +1671,7 @@ describe('AnalysisPanel', () => {
         try {
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makeAnalysis()}
                     keyLevels={EMPTY_KEY_LEVELS}
@@ -1644,6 +1702,7 @@ describe('AnalysisPanel', () => {
         try {
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makeAnalysis()}
                     keyLevels={EMPTY_KEY_LEVELS}
@@ -1675,6 +1734,7 @@ describe('AnalysisPanel', () => {
 
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1690,6 +1750,7 @@ describe('AnalysisPanel', () => {
     it('renders low volatility grade', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({ riskLevel: 'low' })}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1703,6 +1764,7 @@ describe('AnalysisPanel', () => {
     it('renders medium volatility grade', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({ riskLevel: 'medium' })}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1716,6 +1778,7 @@ describe('AnalysisPanel', () => {
     it('expands and collapses strategy accordion', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     strategyResults: [makeStrategy()],
@@ -1735,6 +1798,7 @@ describe('AnalysisPanel', () => {
     it('hides analyzed time when analyzedAt is not present', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({ analyzedAt: undefined })}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -1748,6 +1812,7 @@ describe('AnalysisPanel', () => {
     it('does not render action recommendation fields with empty values', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     actionRecommendation: makeActionRecommendation({
@@ -1769,6 +1834,7 @@ describe('AnalysisPanel', () => {
     it('renders confluence info tooltip for key levels with count > 1', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={{
@@ -1796,6 +1862,7 @@ describe('AnalysisPanel', () => {
     it('shows no plan badge on an old result without planState', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     actionRecommendation: makeActionRecommendation({
@@ -1816,6 +1883,7 @@ describe('AnalysisPanel', () => {
     it('does not render price targets section when both are null', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     priceTargets: { bullish: null, bearish: null },
@@ -1831,6 +1899,7 @@ describe('AnalysisPanel', () => {
     it('does not render price targets when targets arrays are empty', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     priceTargets: {
@@ -1851,6 +1920,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
     it('overlaySourceRefs에 속하고 콜백 3개가 모두 있는 카드에만 버튼을 렌더한다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [
@@ -1880,6 +1950,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
     it('버튼에 오른쪽 여백 클래스(mr-2)가 붙어 옆 배지·카드 끝과 붙지 않는다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [
@@ -1903,6 +1974,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
     it('overlaySourceRefs에 속해도 콜백이 하나라도 없으면 버튼을 렌더하지 않는다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [makePattern({ id: 'p1' })],
@@ -1922,6 +1994,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
         const onToggle = vi.fn();
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     strategyResults: [
@@ -1953,6 +2026,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
     it('hiddenOverlayKeys에 카드 id가 있으면 aria-pressed=false', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [
@@ -1981,6 +2055,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
         const onClear = vi.fn();
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [
@@ -2011,6 +2086,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
         const onHighlight = vi.fn();
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [
@@ -2038,6 +2114,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
         const onClear = vi.fn();
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [
@@ -2063,6 +2140,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
     it('plain 뷰에서는 카드 자체가 마운트되지 않아 버튼도 렌더되지 않는다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis({
                     patternSummaries: [makePattern({ id: 'p1' })],
@@ -2093,6 +2171,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
         });
         const { rerender } = render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={analysis}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -2109,6 +2188,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
 
         rerender(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={analysis}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -2154,6 +2234,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
             const onHighlight = vi.fn();
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makeAnalysis({
                         patternSummaries: [
@@ -2180,6 +2261,7 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
             const onHighlight = vi.fn();
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makeAnalysis({
                         patternSummaries: [
@@ -2227,6 +2309,7 @@ describe('AnalysisPanel — missing/partial field resilience', () => {
         expect(() =>
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makePartialAnalysis({
                         trendlines: undefined,
@@ -2258,6 +2341,7 @@ describe('AnalysisPanel — missing/partial field resilience', () => {
         expect(() =>
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makeAnalysis()}
                     keyLevels={partialKeyLevels}
@@ -2279,6 +2363,7 @@ describe('AnalysisPanel — missing/partial field resilience', () => {
         expect(() =>
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makeAnalysis()}
                     keyLevels={emptyKeyLevels}
@@ -2295,6 +2380,7 @@ describe('AnalysisPanel — missing/partial field resilience', () => {
         expect(() =>
             render(
                 <AnalysisPanel
+                    showCopyReport
                     symbol="AAPL"
                     analysis={makeAnalysis({
                         trendlines: [
@@ -2328,6 +2414,7 @@ describe('AnalysisPanel — "내 평단 기준으로 분석했어요" 투명성 
     it('isPersonalized=true + 서사가 있는 분석이면 배지를 노출한다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -2347,6 +2434,7 @@ describe('AnalysisPanel — "내 평단 기준으로 분석했어요" 투명성 
     it('isPersonalized=false면 배지를 숨긴다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -2363,6 +2451,7 @@ describe('AnalysisPanel — "내 평단 기준으로 분석했어요" 투명성 
     it('isPersonalized prop 미전달(하위 호환 기본값 false)이면 배지를 숨긴다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={makeAnalysis()}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -2380,6 +2469,7 @@ describe('AnalysisPanel — "내 평단 기준으로 분석했어요" 투명성 
     it('isPersonalized=true여도 fallback(서사 없음) 분석이면 배지를 숨긴다', () => {
         render(
             <AnalysisPanel
+                showCopyReport
                 symbol="AAPL"
                 analysis={FALLBACK_ANALYSIS}
                 keyLevels={EMPTY_KEY_LEVELS}
@@ -2402,6 +2492,7 @@ describe('AnalysisPanel — 👍/👎 평가 버튼', () => {
         props: Partial<React.ComponentProps<typeof AnalysisPanel>> = {}
     ) => (
         <AnalysisPanel
+            showCopyReport
             symbol="AAPL"
             analysis={makeAnalysis()}
             keyLevels={EMPTY_KEY_LEVELS}

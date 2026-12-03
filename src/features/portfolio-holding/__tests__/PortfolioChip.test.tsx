@@ -1,5 +1,11 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockViewport } from '@/__tests__/utils/mockViewport';
 import { useCurrentUser } from '@/entities/auth/hooks/useCurrentUser';
@@ -356,5 +362,33 @@ describe('PortfolioChipMounted / PortfolioChip', () => {
 
         await user.type(await screen.findByLabelText('수량'), '10');
         expect(screen.getByLabelText('수량')).toHaveValue('10');
+    });
+
+    // 모바일 백드롭이 칩까지 덮는다. 칩 자리를 탭하면 각 이벤트는 그 순간 맨 위 요소로 간다
+    // (jsdom엔 hit test가 없어 직접 고른다). 백드롭이 pointerdown에서 사라지면 click이 칩으로 가
+    // 팝오버가 다시 열리던 경합을 고정한다.
+    it('모바일에서 칩 자리의 백드롭을 탭하면 닫히고 다시 열리지 않는다', async () => {
+        mockViewport(true);
+        const user = userEvent.setup();
+        setCurrentUser(USER);
+        setHoldings({ holdings: [] });
+        render(<PortfolioChipMounted symbol="AAPL" />);
+        const chip = screen.getByRole('button', { name: '평단 설정' });
+        await user.click(chip);
+        await screen.findByRole('dialog');
+
+        const topAtChip = () =>
+            document.querySelector<HTMLElement>(
+                '[data-testid="popover-backdrop"]'
+            ) ?? chip;
+        act(() => {
+            fireEvent.pointerDown(topAtChip());
+        });
+        act(() => {
+            fireEvent.click(topAtChip(), { detail: 1 });
+        });
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(chip).toHaveAttribute('aria-expanded', 'false');
     });
 });

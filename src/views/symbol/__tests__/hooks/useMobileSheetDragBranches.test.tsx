@@ -5,11 +5,23 @@
 
 import { renderHook, act } from '@testing-library/react';
 import type { RefObject } from 'react';
+import {
+    DRAG_RESISTANCE,
+    fullSnapRestOffsetPx,
+} from '@/views/symbol/constants/mobileSheet';
 import { useMobileSheetDrag } from '@/views/symbol/hooks/useMobileSheetDrag';
 
-vi.mock('@/views/symbol/utils/mobileSheetDom', () => ({
-    captureTransformY: () => 0,
+const { captureTransformYMock } = vi.hoisted(() => ({
+    captureTransformYMock: vi.fn(() => 0),
 }));
+
+vi.mock('@/views/symbol/utils/mobileSheetDom', () => ({
+    captureTransformY: captureTransformYMock,
+}));
+
+// beforeEach가 window.innerHeight를 1000으로 고정한다 — vaul FULL 정지 위치는 그 3%다.
+const VIEWPORT_HEIGHT = 1000;
+const FULL_REST_TRANSFORM = `translate3d(0, ${fullSnapRestOffsetPx(VIEWPORT_HEIGHT)}px, 0)`;
 
 function createMockRef<T>(value: T | null): RefObject<T | null> {
     return { current: value };
@@ -23,13 +35,14 @@ function fireTouchStart(el: HTMLElement, clientY: number): void {
     el.dispatchEvent(event);
 }
 
-function fireTouchMove(el: HTMLElement, clientY: number): void {
+function fireTouchMove(el: HTMLElement, clientY: number): TouchEvent {
     const event = new TouchEvent('touchmove', {
         touches: [{ clientY, clientX: 0 } as Touch],
         cancelable: true,
         bubbles: true,
     });
     el.dispatchEvent(event);
+    return event;
 }
 
 function fireTouchEnd(el: HTMLElement, clientY: number): void {
@@ -50,6 +63,7 @@ describe('useMobileSheetDrag — touch event branches', () => {
     let drawerEl: HTMLDivElement;
 
     beforeEach(() => {
+        captureTransformYMock.mockClear();
         scrollEl = document.createElement('div');
         drawerEl = document.createElement('div');
         // Mock scrollTop
@@ -60,21 +74,23 @@ describe('useMobileSheetDrag — touch event branches', () => {
         });
         // Mock window.innerHeight
         Object.defineProperty(window, 'innerHeight', {
-            value: 1000,
+            value: VIEWPORT_HEIGHT,
             writable: true,
             configurable: true,
         });
     });
 
-    it('handles touchstart when scrollTop is 0 (startedAtTop branch)', () => {
-        const onSnapChange = vi.fn();
+    it('touchstart at the top does not touch the drawer styles', () => {
+        // vaul이 스냅 애니메이션 중에 써 둔 인라인 값 — 손만 댄 터치가 이걸 굳히면 안 된다.
+        drawerEl.style.transition = 'transform 0.5s';
+        drawerEl.style.transform = 'translate3d(0, 300px, 0)';
 
         renderHook(() =>
             useMobileSheetDrag({
                 scrollElRef: createMockRef(scrollEl),
                 drawerElRef: createMockRef(drawerEl),
                 isFullSnap: true,
-                onSnapChange,
+                onSnapChange: vi.fn(),
             })
         );
 
@@ -82,8 +98,130 @@ describe('useMobileSheetDrag — touch event branches', () => {
             fireTouchStart(scrollEl, 100);
         });
 
-        // Drawer should have transition set to 'none' and transform captured
+        expect(drawerEl.style.transition).toBe('transform 0.5s');
+        expect(drawerEl.style.transform).toBe('translate3d(0, 300px, 0)');
+        expect(captureTransformYMock).not.toHaveBeenCalled();
+    });
+
+    it('an upward swipe from the top is left to native scrolling', () => {
+        drawerEl.style.transition = 'transform 0.5s';
+        drawerEl.style.transform = 'translate3d(0, 300px, 0)';
+
+        renderHook(() =>
+            useMobileSheetDrag({
+                scrollElRef: createMockRef(scrollEl),
+                drawerElRef: createMockRef(drawerEl),
+                isFullSnap: true,
+                onSnapChange: vi.fn(),
+            })
+        );
+
+        let move: TouchEvent | undefined;
+        act(() => {
+            fireTouchStart(scrollEl, 400);
+            move = fireTouchMove(scrollEl, 300);
+            fireTouchEnd(scrollEl, 300);
+        });
+
+        expect(move?.defaultPrevented).toBe(false);
+        expect(drawerEl.style.transition).toBe('transform 0.5s');
+        expect(drawerEl.style.transform).toBe('translate3d(0, 300px, 0)');
+    });
+
+    it('a downward move within the threshold is not prevented', () => {
+        renderHook(() =>
+            useMobileSheetDrag({
+                scrollElRef: createMockRef(scrollEl),
+                drawerElRef: createMockRef(drawerEl),
+                isFullSnap: true,
+                onSnapChange: vi.fn(),
+            })
+        );
+
+        let move: TouchEvent | undefined;
+        act(() => {
+            fireTouchStart(scrollEl, 100);
+            move = fireTouchMove(scrollEl, 108);
+        });
+
+        expect(move?.defaultPrevented).toBe(false);
+        expect(drawerEl.style.transition).toBe('');
+        expect(drawerEl.style.transform).toBe('');
+    });
+
+    it('does not start a drag when the content scrolled before the threshold', () => {
+        renderHook(() =>
+            useMobileSheetDrag({
+                scrollElRef: createMockRef(scrollEl),
+                drawerElRef: createMockRef(drawerEl),
+                isFullSnap: true,
+                onSnapChange: vi.fn(),
+            })
+        );
+
+        let move: TouchEvent | undefined;
+        act(() => {
+            fireTouchStart(scrollEl, 100);
+            scrollEl.scrollTop = 30;
+            move = fireTouchMove(scrollEl, 140);
+        });
+
+        expect(move?.defaultPrevented).toBe(false);
+        expect(drawerEl.style.transform).toBe('');
+    });
+
+    it('a recognized drag continues from the captured position, clamped at 0', () => {
+        captureTransformYMock.mockReturnValueOnce(-12);
+
+        renderHook(() =>
+            useMobileSheetDrag({
+                scrollElRef: createMockRef(scrollEl),
+                drawerElRef: createMockRef(drawerEl),
+                isFullSnap: true,
+                onSnapChange: vi.fn(),
+            })
+        );
+
+        let move: TouchEvent | undefined;
+        act(() => {
+            fireTouchStart(scrollEl, 100);
+            move = fireTouchMove(scrollEl, 150);
+        });
+
+        expect(move?.defaultPrevented).toBe(true);
         expect(drawerEl.style.transition).toBe('none');
+        // max(0, -12) + 50px × 저항
+        expect(drawerEl.style.transform).toBe(
+            `translateY(${50 * DRAG_RESISTANCE}px)`
+        );
+    });
+
+    it('a drag started mid-animation keeps the captured offset and ends at a destination', () => {
+        captureTransformYMock.mockReturnValueOnce(200);
+
+        renderHook(() =>
+            useMobileSheetDrag({
+                scrollElRef: createMockRef(scrollEl),
+                drawerElRef: createMockRef(drawerEl),
+                isFullSnap: true,
+                onSnapChange: vi.fn(),
+            })
+        );
+
+        act(() => {
+            fireTouchStart(scrollEl, 100);
+            fireTouchMove(scrollEl, 150);
+        });
+        expect(drawerEl.style.transform).toBe(
+            `translateY(${200 + 50 * DRAG_RESISTANCE}px)`
+        );
+
+        act(() => {
+            fireTouchEnd(scrollEl, 150);
+        });
+        // 작은 드래그라 snapBack — 중간값에 굳지 않고 vaul의 FULL 정지 위치로 돌아간다.
+        expect(drawerEl.style.transform).toBe(FULL_REST_TRANSFORM);
+        expect(drawerEl.style.transition).not.toBe('none');
     });
 
     it('touchmove does nothing when not started at top', () => {
@@ -248,7 +386,7 @@ describe('useMobileSheetDrag — touch event branches', () => {
         // Should snap back, not call onSnapChange
         expect(onSnapChange).not.toHaveBeenCalled();
         // Drawer should have snap-back transition
-        expect(drawerEl.style.transform).toBe('translateY(0px)');
+        expect(drawerEl.style.transform).toBe(FULL_REST_TRANSFORM);
     });
 
     it('touchend does nothing when not dragging', () => {
@@ -291,7 +429,7 @@ describe('useMobileSheetDrag — touch event branches', () => {
         });
 
         // Should snap back
-        expect(drawerEl.style.transform).toBe('translateY(0px)');
+        expect(drawerEl.style.transform).toBe(FULL_REST_TRANSFORM);
     });
 
     it('touchcancel does nothing when not dragging', () => {

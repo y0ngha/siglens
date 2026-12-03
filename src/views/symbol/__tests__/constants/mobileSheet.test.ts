@@ -11,6 +11,7 @@ import {
     DRAG_TO_PEEK_THRESHOLD,
     DRAG_TO_HALF_THRESHOLD,
     SNAP_BACK_DURATION,
+    fullSnapRestOffsetPx,
 } from '@/views/symbol/constants/mobileSheet';
 
 describe('mobileSheet constants', () => {
@@ -72,5 +73,11 @@ describe('mobileSheet constants', () => {
 
     it('SNAP_BACK_DURATION is a valid CSS time string', () => {
         expect(SNAP_BACK_DURATION).toMatch(/^\d+(\.\d+)?(s|ms)$/);
+    });
+
+    // vaul 1.1.2 snapPointsOffset: innerHeight − snap × innerHeight. FULL(0.97)은 3% 아래에 멈춘다.
+    it('fullSnapRestOffsetPx는 vaul의 FULL 정지 위치(뷰포트 높이의 3%)다', () => {
+        expect(fullSnapRestOffsetPx(1000)).toBeCloseTo(30, 6);
+        expect(fullSnapRestOffsetPx(844)).toBeCloseTo(25.32, 6);
     });
 });
