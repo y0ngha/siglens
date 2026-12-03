@@ -1211,7 +1211,8 @@
             "useShareFlow": {
                 "shareText": "See the {v0} AI analysis on SIGLENS",
                 "shareTitle": "{v0} AI Analysis",
-                "linkCopied": "Link copied"
+                "linkCopied": "Link copied",
+                "shareFailed": "Couldn't create the share link. Please try again in a moment."
             }
         },
         "siglens-api-key-management": {

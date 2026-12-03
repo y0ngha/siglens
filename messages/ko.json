@@ -1320,6 +1320,7 @@
         "share": {
             "useShareFlow": {
                 "linkCopied": "링크를 복사했어요",
+                "shareFailed": "공유 링크를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.",
                 "shareText": "{v0} AI 분석 결과를 시그렌즈에서 확인하세요",
                 "shareTitle": "{v0} AI 분석 결과"
             }

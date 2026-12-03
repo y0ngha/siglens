@@ -132,8 +132,7 @@ interface SymbolNameContentProps {
  * 어느 폭에서든 보인다.
  */
 function SymbolNameContent({ ticker, name }: SymbolNameContentProps) {
-    const { koreanName, companyName } = name;
-    const hasName = koreanName !== null || companyName !== null;
+    const { koreanName, companyName, hasName } = name;
     return (
         <>
             {koreanName !== null && (

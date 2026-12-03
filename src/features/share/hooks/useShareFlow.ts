@@ -175,10 +175,12 @@ export function useShareFlow(): UseShareFlowResult {
         },
         // Network / unexpected throw: dismiss the preparing modal so it doesn't stay stuck.
         // A gesture-started delivery is released too (the blank X window closes).
+        // No link exists, so the sheet cannot help: say so instead of doing nothing.
         onError: error => {
             setPreparingOpen(false);
             gestureRef.current?.link.reject(error);
             gestureRef.current = null;
+            toast?.showToast({ message: t('shareFailed') });
         },
         onSuccess: async result => {
             if (!result.ok) {
@@ -186,6 +188,7 @@ export function useShareFlow(): UseShareFlowResult {
                 setPreparingOpen(false);
                 gestureRef.current?.link.reject(new Error(result.code));
                 gestureRef.current = null;
+                toast?.showToast({ message: t('shareFailed') });
                 return;
             }
             // The server returns the same id for the same content, so re-sharing an unchanged

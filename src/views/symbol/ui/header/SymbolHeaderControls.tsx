@@ -35,6 +35,9 @@ interface SymbolHeaderControlsProps {
  * ☆와 메일은 두 배치에서 같은 자리라 한 번만 그린다(☆ 코치 마크가 둘이 되지 않게). 나머지는 폭에 따라 한쪽만
  * 보이게 CSS로 가른다 — 뷰포트를 JS로 읽어 고르면 첫 페인트와 하이드레이션 뒤 모양이 달라 줄이 튄다. 폴백 셸
  * (`SymbolHeaderShellFallback`)도 같은 칸을 같은 폭으로 둔다.
+ *
+ * 그래서 두 묶음이 함께 마운트되고 `useShareFlow`·`useSymbolHolding`·`AnalysisSettingsMenu`가 두 번 돈다. 감수한 비용이다:
+ * 보유 조회는 React Query가 한 요청으로 합치고, 공유 흐름은 누르기 전까지 상태만 들며, 설정 패널은 열릴 때만 그린다.
  */
 export function SymbolHeaderControls({
     ticker,

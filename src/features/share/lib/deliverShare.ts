@@ -50,16 +50,12 @@ export async function deliverShareByIntent(
 ): Promise<IntentDelivery> {
     if (intent === 'native') return deliverShare(payload);
     if (intent === 'copy') {
-        const copied = await Promise.resolve()
-            .then(
-                () =>
-                    navigator.clipboard?.writeText(payload.url) ??
-                    Promise.reject()
-            )
-            .then(
-                () => true,
-                () => false
-            );
+        // 비보안 컨텍스트(http)에는 `navigator.clipboard`가 아예 없다. 그때는 시트의 직접 복사 입력으로 넘긴다.
+        if (navigator.clipboard === undefined) return 'sheet';
+        const copied = await navigator.clipboard.writeText(payload.url).then(
+            () => true,
+            () => false
+        );
         return copied ? 'copied' : 'sheet';
     }
     // `noopener`를 창 기능 문자열로 주면 성공해도 null이 와 막힘을 알 수 없다. 열린 뒤 opener를 끊는다.

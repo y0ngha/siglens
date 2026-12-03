@@ -84,9 +84,6 @@ export function SymbolLayoutHeader({
     const ticker = symbol.toUpperCase();
     const subTab = subTabOfSegment(segment);
     const displayName = resolveHeaderDisplayName(assetInfo, ticker, locale);
-    // 이름을 모르면 브레드크럼이 티커를 이름 자리에 그리므로 둘째 줄에서 다시 보이지 않는다.
-    const hasName =
-        displayName.koreanName !== null || displayName.companyName !== null;
 
     /*
      * 상단 크롬(브레드크럼·탭)은 **전폭 `px-4`**로 둔다 — 크롬은 뷰포트에, 본문은 읽기 폭에
@@ -121,7 +118,9 @@ export function SymbolLayoutHeader({
                         locale={locale}
                     />
                     <div className="flex min-w-0 items-center gap-2 sm:contents">
-                        {hasName && (
+                        {/* 이름을 모르면 브레드크럼이 티커를 이름 자리에 그리므로 둘째 줄에 다시 두지 않는다.
+                            브레드크럼과 같은 `displayName.hasName`을 읽는다. */}
+                        {displayName.hasName && (
                             // 보이는 둘째 줄 티커. 브레드크럼 안의 `(AAPL)`은 모바일에서 숨으므로 스크린리더도
                             // 이 줄에서 한 번만 읽는다. sm 이상에서는 브레드크럼 쪽이 보이고 이 줄이 숨는다.
                             <span

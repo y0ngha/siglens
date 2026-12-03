@@ -1211,7 +1211,8 @@
             "useShareFlow": {
                 "shareText": "在 SIGLENS 查看 {v0} 的AI分析结果",
                 "shareTitle": "{v0} AI分析结果",
-                "linkCopied": "链接已复制"
+                "linkCopied": "链接已复制",
+                "shareFailed": "无法创建分享链接，请稍后再试。"
             }
         },
         "siglens-api-key-management": {

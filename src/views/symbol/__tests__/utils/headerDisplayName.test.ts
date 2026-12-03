@@ -12,6 +12,7 @@ describe('resolveHeaderDisplayName', () => {
             koreanName: null,
             companyName: null,
             watchlistLabel: 'AAPL',
+            hasName: false,
         });
     });
 
@@ -22,6 +23,7 @@ describe('resolveHeaderDisplayName', () => {
             koreanName: '애플',
             companyName: 'Apple Inc.',
             watchlistLabel: '애플',
+            hasName: true,
         });
     });
 
@@ -32,6 +34,7 @@ describe('resolveHeaderDisplayName', () => {
             koreanName: null,
             companyName: 'Apple Inc.',
             watchlistLabel: 'Apple Inc.',
+            hasName: true,
         });
     });
 
@@ -42,6 +45,7 @@ describe('resolveHeaderDisplayName', () => {
             koreanName: '애플',
             companyName: null,
             watchlistLabel: '애플',
+            hasName: true,
         });
     });
 
@@ -52,6 +56,17 @@ describe('resolveHeaderDisplayName', () => {
             koreanName: null,
             companyName: 'Apple Inc.',
             watchlistLabel: 'Apple Inc.',
+            hasName: true,
+        });
+    });
+
+    it('영문명이 티커뿐이고 한국어명도 없으면 그릴 이름이 없다(hasName=false)', () => {
+        expect(
+            resolveHeaderDisplayName(asset('AAPL'), 'AAPL', 'ko')
+        ).toMatchObject({
+            koreanName: null,
+            companyName: null,
+            hasName: false,
         });
     });
 });

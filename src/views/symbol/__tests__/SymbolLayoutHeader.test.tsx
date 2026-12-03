@@ -581,6 +581,52 @@ describe('SymbolLayoutHeader', () => {
         expect(secondLine.parentElement?.className).toContain('sm:flex-row');
     });
 
+    it.each([
+        {
+            name: '이름이 있으면 브레드크럼의 (AAPL)은 모바일에서 숨고 둘째 줄 티커가 하나 있다',
+            info: { name: 'Apple Inc.', koreanName: '애플' },
+            suffixHidden: true,
+            secondLine: 1,
+        },
+        {
+            name: '영문명이 티커뿐이고 한국어명이 없으면 (AAPL)이 늘 보이고 둘째 줄 티커는 없다',
+            info: { name: 'AAPL', koreanName: undefined },
+            suffixHidden: false,
+            secondLine: 0,
+        },
+    ])(
+        '티커는 폭과 무관하게 한 번만 보인다: $name',
+        ({ info, suffixHidden, secondLine }) => {
+            const original = vi.mocked(useAssetInfo).getMockImplementation();
+            vi.mocked(useAssetInfo).mockImplementation(
+                () =>
+                    ({ ...info, fmpSymbol: 'AAPL' }) as ReturnType<
+                        typeof useAssetInfo
+                    >
+            );
+            try {
+                render(
+                    <SymbolLayoutHeader
+                        symbol="aapl"
+                        fearGreedSnapshot={null}
+                        {...CRUMB_PROPS}
+                    />
+                );
+
+                const suffix = screen.getByText('(AAPL)');
+                expect(suffix.className.split(' ').includes('hidden')).toBe(
+                    suffixHidden
+                );
+                expect(
+                    screen.queryAllByText('AAPL', { exact: true })
+                ).toHaveLength(secondLine);
+            } finally {
+                if (original)
+                    vi.mocked(useAssetInfo).mockImplementation(original);
+            }
+        }
+    );
+
     it('이름을 모르면(자산 정보 없음) 브레드크럼이 티커를 이름 자리에 그리므로 둘째 줄 티커를 두지 않는다', () => {
         vi.mocked(useAssetInfo).mockReturnValueOnce(null);
         render(

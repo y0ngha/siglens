@@ -9,7 +9,8 @@ import { TimeframeSelector } from '@/widgets/chart/TimeframeSelector';
 
 /**
  * "AI 분석 보기"(모바일 전용). 보조 액션이라 `BUTTON_OUTLINE`이고, h1과 같은 줄에 놓이므로 보이는 높이는 26px로
- * 둔다 — 36px로 키우면 이 줄이 높아져 그만큼 차트가 줄어든다. 누를 높이는 `TOUCH_TARGET_44`가 44px로 넓힌다.
+ * 둔다 — 36px로 키우면 이 줄이 높아져 그만큼 차트가 줄어든다. `TOUCH_TARGET_44`가 위로 넓히고, 아래는 봉 주기 칩의
+ * 누름 영역과 맞닿아 칩이 먼저 잡는다(390×664 실측: 35px, 보이는 상자 전체는 이 버튼이 잡는다).
  */
 const OPEN_SHEET_BUTTON = cn(
     BUTTON_OUTLINE,

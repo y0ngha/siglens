@@ -4971,5 +4971,6 @@
     "widgets.backtesting.hero.period": "b3ff20ba671e",
     "features.share.useShareFlow.linkCopied": "c040b82a5c7b",
     "views.symbol.SymbolMoreMenu.more": "0b680789a137",
-    "widgets.analysis.ModelSelector.label": "6866b6f6244e"
+    "widgets.analysis.ModelSelector.label": "6866b6f6244e",
+    "features.share.useShareFlow.shareFailed": "7ba0bc4468c4"
 }

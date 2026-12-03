@@ -10,6 +10,12 @@ export interface HeaderDisplayName {
     readonly companyName: string | null;
     /** 관심종목·최근 본 종목에 저장되는 표시명. 한국어명 → 영문명 → 티커. */
     readonly watchlistLabel: string;
+    /**
+     * 그릴 이름이 하나라도 있는가. 없으면 브레드크럼이 이름 자리에 `(AAPL)`을 늘 보이고, 있으면 모바일에서 그
+     * `(AAPL)`을 숨기고 헤더 둘째 줄이 티커를 보인다. 두 자리가 이 값 하나를 읽어야 티커가 사라지거나 두 번
+     * 읽히지 않는다.
+     */
+    readonly hasName: boolean;
 }
 
 /**
@@ -29,7 +35,12 @@ export function resolveHeaderDisplayName(
     locale: Locale
 ): HeaderDisplayName {
     if (!assetInfo) {
-        return { koreanName: null, companyName: null, watchlistLabel: ticker };
+        return {
+            koreanName: null,
+            companyName: null,
+            watchlistLabel: ticker,
+            hasName: false,
+        };
     }
     const hasCompanyName = shouldShowEnglishName(
         assetInfo.name,
@@ -41,9 +52,11 @@ export function resolveHeaderDisplayName(
         assetInfo.koreanName && (locale === DEFAULT_LOCALE || !hasCompanyName)
             ? assetInfo.koreanName
             : null;
+    const companyName = hasCompanyName ? assetInfo.name : null;
     return {
         koreanName,
-        companyName: hasCompanyName ? assetInfo.name : null,
+        companyName,
         watchlistLabel: koreanName ?? assetInfo.name,
+        hasName: koreanName !== null || companyName !== null,
     };
 }
