@@ -679,12 +679,15 @@ body:has([data-vaul-drawer]) [data-mobile-sheet-placeholder] {
  *
  * - `--pwa-banner-top`(화면마다 고정): 기본은 사이트 헤더 아래(not-found 등), 대화 화면(lg 미만,
  *   lg 이상은 띠가 `lg:hidden`)은 대화 목록 띠 아래, `/about`은 "지금 물어보기" 띠 아래.
- * - 아래로 스크롤해 크롬이 올라가면(헤더 `inert`, lg 미만에서만) `--pwa-banner-hidden-top`으로
+ * - 아래로 스크롤해 크롬이 올라가면(헤더 `data-chrome-hidden`, lg 미만에서만) `--pwa-banner-hidden-top`으로
  *   옮긴다 — 기본은 화면 위 가장자리(0.75rem), `/about`은 위로 붙은 "지금 물어보기" 띠 아래.
  *
  * 옮길 때는 `top`이 아니라 **`translate`**를 쓴다. 보이는 고정 요소의 `top`을 바꾸면 레이아웃
  * 이동으로 잡히고 스크롤은 "최근 입력"이 아니라 CLS에 쌓인다(헤더·띠도 `transform`으로 움직인다).
  * 같은 200ms·같은 곡선(Tailwind `transition-transform` 기본값)이라 크롬과 함께 움직여 겹치지 않는다.
+ * 숨김 판정은 `inert`가 아니라 `data-chrome-hidden`으로 한다 — `inert`는 슬라이드가 끝난 뒤에 걸려
+ * (`useInertWhenHidden`) 배너가 200ms 늦게 따라온다. `data-chrome-hidden`은 크롬을 미는 클래스와
+ * 같은 렌더에서 붙는다.
  *
  * 조건 규칙은 `:where()`로 명시도를 같게 맞추고 **순서**로 우선한다 — 크롬 숨김 규칙이 화면별
  * 규칙보다 뒤에 있어 이긴다. 아래쪽 숨김 규칙(`display: none`)보다 명시도가 낮아야 stylelint
@@ -718,7 +721,7 @@ body:has(:where([data-ai-about-cta])) [data-pwa-banner] {
     --pwa-banner-hidden-top: calc(var(--ai-about-cta-h) + 0.5rem);
 }
 
-body:has(:where(header[data-scroll-chrome][inert])) [data-pwa-banner] {
+body:has(:where(header[data-chrome-hidden])) [data-pwa-banner] {
     --pwa-banner-shift: calc(
         var(--pwa-banner-hidden-top) - var(--pwa-banner-top)
     );

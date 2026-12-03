@@ -10,7 +10,7 @@ import { AI_SITE_URL } from '@/shared/config/aiHost';
 import { INDEXABLE_PAGE_ROBOTS } from '@/shared/test-utils/indexablePageRobots';
 
 const copy = {
-    title: '주식·코인 AI 챗봇 — 시세·차트·뉴스 물어보기 | 시그렌즈 AI',
+    title: '주식, 코인 AI: 시세, 차트, 뉴스 물어보기 | 시그렌즈 AI',
     description: '설명',
     ogLabel: '라벨',
 };

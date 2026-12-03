@@ -1,75 +1,16 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState } from 'react';
 import { useTheme } from '@/shared/hooks/useTheme';
 import { LOCALE_NATIVE_LABEL, type Locale } from '@/shared/i18n/locales';
-import { cn } from '@/shared/lib/cn';
-import {
-    ChevronDownIcon,
-    ContrastIcon,
-    TranslateIcon,
-} from '@/shared/ui/StrokeIcons';
+import { ContrastIcon, TranslateIcon } from '@/shared/ui/StrokeIcons';
 import { ThemeRadioGroup } from '@/shared/ui/ThemeRadioGroup';
 import { useLocaleSwitch } from '../../hooks/useLocaleSwitch';
 import { LocaleRadioGroup } from '../locale/LocaleRadioGroup';
+import { PreferenceRowItem } from './PreferenceRowItem';
 
 type PreferenceRow = 'language' | 'theme';
-
-interface RowProps {
-    readonly icon: ReactNode;
-    readonly label: string;
-    /** 줄 오른쪽에 보이는 현재 선택(“한국어”, “시스템 설정”). */
-    readonly value: string;
-    readonly isOpen: boolean;
-    readonly onToggle: () => void;
-    readonly rowId: string;
-    readonly panelId: string;
-    readonly children: ReactNode;
-}
-
-function PreferenceRowItem({
-    icon,
-    label,
-    value,
-    isOpen,
-    onToggle,
-    rowId,
-    panelId,
-    children,
-}: RowProps) {
-    return (
-        <div>
-            <button
-                id={rowId}
-                type="button"
-                onClick={onToggle}
-                aria-expanded={isOpen}
-                aria-controls={isOpen ? panelId : undefined}
-                className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-secondary-200 transition-colors hover:bg-secondary-800 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
-            >
-                <span className="flex size-4 shrink-0 items-center justify-center text-secondary-400">
-                    {icon}
-                </span>
-                <span className="flex-1">{label}</span>
-                <span className="truncate text-xs text-secondary-400">
-                    {value}
-                </span>
-                <ChevronDownIcon
-                    className={cn(
-                        'size-4 shrink-0 text-secondary-400 transition-transform',
-                        isOpen && 'rotate-180'
-                    )}
-                />
-            </button>
-            {isOpen && (
-                <div id={panelId} className="px-1 pb-1">
-                    {children}
-                </div>
-            )}
-        </div>
-    );
-}
 
 interface PreferencesSectionProps {
     /**

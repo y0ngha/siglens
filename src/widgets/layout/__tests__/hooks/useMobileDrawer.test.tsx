@@ -12,14 +12,14 @@ describe('useMobileDrawer', () => {
         expect(result.current.isOpen).toBe(false);
     });
 
-    it('열려 있는 동안 body 스크롤을 잠그고 닫으면 푼다', () => {
+    it('열려 있는 동안 페이지(<html>) 스크롤을 잠그고 닫으면 푼다', () => {
         const { result } = renderHook(() => useMobileDrawer('/'));
 
         act(() => result.current.toggle());
-        expect(document.body.style.overflow).toBe('hidden');
+        expect(document.documentElement.style.overflow).toBe('hidden');
 
         act(() => result.current.toggle());
-        expect(document.body.style.overflow).not.toBe('hidden');
+        expect(document.documentElement.style.overflow).not.toBe('hidden');
     });
 
     it('Escape로 닫는다', () => {

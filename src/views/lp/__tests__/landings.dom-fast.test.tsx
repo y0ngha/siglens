@@ -224,7 +224,7 @@ describe('StockChatLanding', () => {
     it('shows example questions, how it answers and a 3-item FAQ', () => {
         render(<StockChatLanding />);
         expect(
-            screen.getByRole('heading', { level: 1, name: '주식 전용 AI 챗봇' })
+            screen.getByRole('heading', { level: 1, name: '주식 전용 AI' })
         ).toBeInTheDocument();
         expect(screen.getByText('삼성전자 요즘 어때?')).toBeInTheDocument();
         expect(
