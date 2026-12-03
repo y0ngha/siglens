@@ -143,7 +143,7 @@ describe('buildAgentSystemPrompt', () => {
         // sentence (the buy/sell-decision pointer to get_investor_flows).
         const outlook = /Outlook, "how is it doing".*?→ ([^\n]+?)\.(?: |$)/m;
         expect(prompt.match(outlook)?.[1]).toBe(
-            'get_cached_analysis and get_bars_indicators (timeframe 1Day unless the user names another) together'
+            'get_cached_analysis and get_bars_indicators together, both on timeframe 1Day unless the user names another'
         );
         const only = (drop: string): string | undefined =>
             buildAgentSystemPrompt({
@@ -154,7 +154,9 @@ describe('buildAgentSystemPrompt', () => {
         expect(only('get_cached_analysis')).toBe(
             'get_bars_indicators (timeframe 1Day unless the user names another)'
         );
-        expect(only('get_bars_indicators')).toBe('get_cached_analysis');
+        expect(only('get_bars_indicators')).toBe(
+            'get_cached_analysis (timeframe 1Day unless the user names another)'
+        );
         // 둘 다 없으면 행 자체가 사라진다(남은 안내가 가리킬 툴이 없다).
         const neither = buildAgentSystemPrompt({
             locale: 'ko',
@@ -208,6 +210,52 @@ describe('buildAgentSystemPrompt', () => {
         );
     });
 
+    it('이름 붙은 타임프레임(일봉까지)의 분석 요청은 그 타임프레임 분석으로 보내고, 봉은 폴백이다', () => {
+        const rowOf = (p: string): string | undefined =>
+            p
+                .split('\n')
+                .find(l => l.startsWith('- An analysis on a named timeframe'));
+        const row = rowOf(prompt);
+        expect(row).toContain(
+            'up to 1Day (4시간봉 분석해줘, then 4시간봉은?) → get_cached_analysis with tab technical and that timeframe'
+        );
+        // 분석을 끝내 얻지 못하면 그 타임프레임의 봉으로 답한다(막다른 길 없음).
+        expect(row).toContain(
+            'If no SIGLENS analysis for it can be had, answer from get_bars_indicators on that timeframe'
+        );
+        // 분석 도구는 주봉·월봉을 받지 않는다.
+        expect(row).toContain(
+            'Weekly, monthly and plain values (RSI 값) stay with the chart row.'
+        );
+        // 차트 줄보다 앞에 둔다 — 차트 줄이 "4시간봉 분석"을 봉·지표만으로 받지 않게.
+        expect(
+            prompt.indexOf('- An analysis on a named timeframe')
+        ).toBeLessThan(prompt.indexOf('- Chart, trend, price-flow'));
+        // 봉 도구가 없으면 차트 줄도 없으므로 그 줄을 가리키는 꼬리를 싣지 않는다.
+        const noBars = rowOf(
+            buildAgentSystemPrompt({
+                locale: 'ko',
+                tools: AGENT_TOOL_SPECS.filter(
+                    t => t.name !== 'get_bars_indicators'
+                ),
+                now: NOW,
+            })
+        );
+        expect(noBars).toBe(
+            "- An analysis on a named timeframe up to 1Day (4시간봉 분석해줘, then 4시간봉은?) → get_cached_analysis with tab technical and that timeframe, not another timeframe's analysis."
+        );
+        // 분석 도구가 없으면 줄도 없다.
+        expect(
+            buildAgentSystemPrompt({
+                locale: 'ko',
+                tools: AGENT_TOOL_SPECS.filter(
+                    t => t.name !== 'get_cached_analysis'
+                ),
+                now: NOW,
+            })
+        ).not.toContain('An analysis on a named timeframe');
+    });
+
     it('주봉·월봉 질문을 1Week·1Month로 보내고 그 기간의 시야를 정한다', () => {
         expect(prompt).toContain(
             '1Month bars → months to years; 1Week → weeks to a few months'
@@ -219,7 +267,7 @@ describe('buildAgentSystemPrompt', () => {
 
     it('종목 분석 질문에는 get_bars_indicators 컨플루언스를 부르고 답에 밝히게 한다', () => {
         expect(prompt).toContain(
-            ') → get_cached_analysis and get_bars_indicators (timeframe 1Day unless the user names another) together'
+            ') → get_cached_analysis and get_bars_indicators together, both on timeframe 1Day unless the user names another'
         );
         expect(prompt).toContain('reflect how many indicator groups agree');
         // 컨플루언스는 예측이 아니라 서술용 집계다 — 측정된 우위가 없다(2026-09-25 재측정).

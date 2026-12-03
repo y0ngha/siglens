@@ -249,6 +249,55 @@ describe('buildConclusionModel', () => {
         });
     });
 
+    describe('약세 추세', () => {
+        // 이 값은 매수 계획의 손절이라 약세 판단의 무효화가 아니다 — 행 자체를 싣지 않는다.
+        it('손절이 있어도 무효화 기준은 null이고 계획 이탈도 거짓이다', () => {
+            const model = build(
+                analysisOf({
+                    trend: 'bearish',
+                    actionRecommendation: action({
+                        stopLoss: 90,
+                        planCheck: planCheck(true),
+                    }),
+                }),
+                levels([95], [105])
+            );
+            expect(model.invalidation).toBeNull();
+            expect(model.isPlanVoid).toBe(false);
+            expect(model.support).toEqual({ kind: 'price', price: 95 });
+            expect(model.resistance).toEqual({ kind: 'price', price: 105 });
+        });
+
+        it('매매 전략이 잠겨 있어도 null이다(잠금 표시도 하지 않는다)', () => {
+            const model = build(
+                analysisOf({
+                    trend: 'bearish',
+                    actionRecommendation: action({ stopLoss: 90 }),
+                }),
+                levels([], []),
+                resolveLockedSections(['stoploss'])
+            );
+            expect(model.invalidation).toBeNull();
+        });
+
+        it.each(['bullish', 'neutral', 'sideways'])(
+            '%s(약세가 아님)면 손절 가격을 싣는다',
+            trend => {
+                const model = build(
+                    analysisOf({
+                        trend,
+                        actionRecommendation: action({ stopLoss: 90 }),
+                    }),
+                    levels([], [])
+                );
+                expect(model.invalidation).toEqual({
+                    kind: 'price',
+                    price: 90,
+                });
+            }
+        );
+    });
+
     describe('isPlanVoid', () => {
         it('손절이 보이고 belowStopLoss가 참이면 참이다', () => {
             const model = build(

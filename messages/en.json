@@ -4197,7 +4197,7 @@
                 "support": "Support",
                 "invalidation": "Invalidation level",
                 "invalidationHelpLabel": "About the invalidation level",
-                "invalidationHelp": "The price at which this analysis considers its assumed trend broken.",
+                "invalidationHelp": "The stop loss level of the AI's buy plan. If the price falls below it, the plan is considered broken.",
                 "locked": "Members only",
                 "none": "None",
                 "planVoid": "Broken",

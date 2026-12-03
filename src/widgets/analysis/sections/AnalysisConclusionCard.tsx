@@ -32,10 +32,16 @@ import { useTranslations } from 'next-intl';
  * 가격 행과 함께 한 번만 높이가 바뀌고, 결과를 이미 보여 준 카드가 뒤늦게 다시 움직이지 않는다. 자리를 미리 잡지
  * 않는 것은 없는 결과(옛 항목·크립토)에 빈 줄을 남기지 않기 위해서다. 레이아웃 안정성 규칙: `DESIGN.md#DS-5`.
  *
+ * 무효화 기준 행도 같은 예외다. 추세가 약세면 그 행을 그리지 않는다 — 값이 매수 계획의 손절이라 약세 판단의
+ * 무효화가 아니기 때문이다(`conclusionModel`). 첫 로딩은 세 행 자리표시줄이고, 약세 결과가 오는 `ready` 커밋에서
+ * 위 줄들과 함께 한 번만 줄어든다. 같은 카드가 다시 `pending`이 되면(재분석·tier 확정 재시작·모델/보유 변경)
+ * 마지막으로 그린 결과의 행 수를 유지하므로, 약세 종목을 재분석해도 카드가 늘었다 줄지 않는다. 새 결과의 추세가
+ * 바뀌면 그 `ready` 커밋에서 한 번 바뀐다.
+ *
  * 패널 카드(`AnalysisPanel`) 안이 아니라 형제로 놓인다 — 카드 면 위에 카드 면을 겹치지 않는다
  * (`DESIGN.md#DS-17`).
  */
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { formatAnalysisPrice } from '@/shared/lib/analysisPriceFormat';
 import { cn } from '@/shared/lib/cn';
@@ -182,6 +188,19 @@ function TrendHeadline({ model, trendLabel }: TrendHeadlineProps) {
     );
 }
 
+/**
+ * 무효화 기준 행을 그릴지. 약세 판단이면 그리지 않는다 — 그 값은 매수 계획의 손절이라 약세 판단의 무효화가 아니다
+ * (`conclusionModel`). 로딩 중(`model === null`)에는 결과를 모르므로 마지막으로 그린 결과의 판단을 그대로 둔다:
+ * 약세 결과를 재분석할 때 카드가 세 행으로 늘었다가 두 행으로 줄지 않게 한다. 결과를 그린 적이 없으면 그린다.
+ * 이전 값은 렌더 중 비교로 맞춘다(`REACT.md#EF-1`).
+ */
+function useShowsInvalidationRow(model: ConclusionModel | null): boolean {
+    const showsNow = model === null ? null : model.invalidation !== null;
+    const [lastShows, setLastShows] = useState(true);
+    if (showsNow !== null && showsNow !== lastShows) setLastShows(showsNow);
+    return showsNow ?? lastShows;
+}
+
 export function AnalysisConclusionCard({
     status,
     analysis,
@@ -218,6 +237,8 @@ export function AnalysisConclusionCard({
     ) : (
         <TrendHeadline model={model} trendLabel={trendDisplay?.label ?? null} />
     );
+    const showsInvalidation = useShowsInvalidationRow(model);
+    const invalidation = model?.invalidation ?? NONE;
     const isPlanVoid = model?.isPlanVoid === true;
     const voidLabel = isPlanVoid ? t('planVoid') : undefined;
     const voidDescription = isPlanVoid ? t('planVoidDescription') : undefined;
@@ -286,38 +307,40 @@ export function AnalysisConclusionCard({
                         />
                     </dd>
                 </div>
-                <div className="flex h-6 items-center justify-between gap-2">
-                    <dt className="flex min-w-0 items-center text-secondary-400">
-                        {/* 좁은 폭(패널 최소 240px)에서 줄어드는 것은 라벨뿐이다. ⓘ 버튼은
-                            `shrink-0`이라 가격·배지 밑으로 들어가지 않고 항상 눌린다. 라벨은 줄임표로
-                            잘리며, 최악(원화 가격 + 이탈 배지)에서도 두세 글자는 남는다. */}
-                        <span className="min-w-0 truncate">
-                            {t('invalidation')}
-                        </span>
-                        <InfoTooltip
-                            label={t('invalidationHelpLabel')}
-                            className="shrink-0"
-                        >
-                            <p className="text-secondary-300">
-                                {t('invalidationHelp')}
-                            </p>
-                            {voidDescription !== undefined && (
-                                <p className="mt-1 text-secondary-300">
-                                    {voidDescription}
+                {showsInvalidation && (
+                    <div className="flex h-6 items-center justify-between gap-2">
+                        <dt className="flex min-w-0 items-center text-secondary-400">
+                            {/* 좁은 폭(패널 최소 240px)에서 줄어드는 것은 라벨뿐이다. ⓘ 버튼은
+                                `shrink-0`이라 가격·배지 밑으로 들어가지 않고 항상 눌린다. 라벨은 줄임표로
+                                잘리며, 최악(원화 가격 + 이탈 배지)에서도 두세 글자는 남는다. */}
+                            <span className="min-w-0 truncate">
+                                {t('invalidation')}
+                            </span>
+                            <InfoTooltip
+                                label={t('invalidationHelpLabel')}
+                                className="shrink-0"
+                            >
+                                <p className="text-secondary-300">
+                                    {t('invalidationHelp')}
                                 </p>
-                            )}
-                        </InfoTooltip>
-                    </dt>
-                    <dd className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-                        <RowValue
-                            {...rowProps}
-                            kind="invalidation"
-                            value={model?.invalidation ?? NONE}
-                            voidLabel={voidLabel}
-                            voidDescription={voidDescription}
-                        />
-                    </dd>
-                </div>
+                                {voidDescription !== undefined && (
+                                    <p className="mt-1 text-secondary-300">
+                                        {voidDescription}
+                                    </p>
+                                )}
+                            </InfoTooltip>
+                        </dt>
+                        <dd className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+                            <RowValue
+                                {...rowProps}
+                                kind="invalidation"
+                                value={invalidation}
+                                voidLabel={voidLabel}
+                                voidDescription={voidDescription}
+                            />
+                        </dd>
+                    </div>
+                )}
             </dl>
             {!isPending && contextLines.length > 0 && (
                 <div

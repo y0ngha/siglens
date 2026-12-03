@@ -85,8 +85,15 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   specs 75,339 -> 75,576 chars of JSON. System prompt budget 59,500 ->
  *   60,000, tool specs budget 75,500 -> 76,000; longest description
  *   `get_bars_indicators` 6,818 (unchanged).
+ * - 2026-12-03 (toolset 2026-12-03.1): a routing row sends an analysis on a
+ *   named timeframe up to 1Day (4시간봉 분석해줘, 4시간봉은?) to
+ *   `get_cached_analysis` with that timeframe, with bars on that timeframe as
+ *   the fallback when no SIGLENS analysis can be had, and the outlook row says
+ *   both tools take the named timeframe. Measured ko guest 60,021 after
+ *   tightening the row; tool specs unchanged. System prompt budget 60,000 ->
+ *   60,500.
  */
-const SYSTEM_PROMPT_CHAR_BUDGET = 60_000;
+const SYSTEM_PROMPT_CHAR_BUDGET = 60_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 76_000;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_000;
 const FLOOR_SLACK = 2_000;

@@ -8,7 +8,10 @@
  *   있다) 화면 라벨은 "가까운"을 붙이지 않는다. 쪽을 고르는 일은 분석 정규화라 core 몫이다 —
  *   여기서 걸러 내거나 다시 정렬하지 않는다.
  * - 무효화 기준: 보정값 우선인 `resolveEffectiveActionLevels`의 손절. `actionRecommendation.stopLoss`를
- *   직접 읽으면 core가 거부한 손절을 집어 오므로 이 함수만 거친다.
+ *   직접 읽으면 core가 거부한 손절을 집어 오므로 이 함수만 거친다. 이 값은 분석의 방향과 무관한
+ *   **매수 계획의 손절**이다(core 프롬프트는 매수 계획만 세우고, 관망·회피 판정에도 진입 구간 아래 손절을 둔다).
+ *   그래서 추세가 약세면 행을 싣지 않는다(`null`) — 약세 판단 아래 멀리 있는 매수 손절을 "이 분석이 깨지는 가격"으로
+ *   읽히게 두면 헤드라인과 모순된다. 방향을 가진 분석 무효화 값은 core에 없다.
  * - 진입가·목표가·계획 상태·변동성 등급은 카드에 싣지 않는다.
  */
 import type {
@@ -30,8 +33,9 @@ export interface ConclusionModel {
     trend: Trend | null;
     resistance: ConclusionValue;
     support: ConclusionValue;
-    invalidation: ConclusionValue;
-    /** `planCheck.belowStopLoss === true`이고 무효화 기준이 보일 때만 참. */
+    /** 추세가 약세면 `null` — 카드는 이 행을 그리지 않는다(위 머리 주석). */
+    invalidation: ConclusionValue | null;
+    /** `planCheck.belowStopLoss === true`이고 무효화 기준 가격이 보일 때만 참. */
     isPlanVoid: boolean;
 }
 
@@ -52,6 +56,17 @@ function priceOrNone(price: number | undefined): ConclusionValue {
     return price === undefined ? NONE : { kind: 'price', price };
 }
 
+/** 매수 계획의 손절(보정값 우선). 잠긴 등급이면 잠금 표시. */
+function stopLossValue(
+    analysis: AnalysisResponse,
+    locked: LockedSections
+): ConclusionValue {
+    if (locked.hasLockedActionDetail) return LOCKED;
+    return priceOrNone(
+        resolveEffectiveActionLevels(analysis.actionRecommendation).stopLoss
+    );
+}
+
 export function buildConclusionModel({
     analysis,
     keyLevels,
@@ -63,20 +78,17 @@ export function buildConclusionModel({
     const support = locked.hasLockedPartialDetail
         ? LOCKED
         : priceOrNone(keyLevels.support?.[0]?.price);
-    const invalidation = locked.hasLockedActionDetail
-        ? LOCKED
-        : priceOrNone(
-              resolveEffectiveActionLevels(analysis.actionRecommendation)
-                  .stopLoss
-          );
+    const trend = isTrend(analysis.trend) ? analysis.trend : null;
+    const invalidation =
+        trend === 'bearish' ? null : stopLossValue(analysis, locked);
 
     return {
-        trend: isTrend(analysis.trend) ? analysis.trend : null,
+        trend,
         resistance,
         support,
         invalidation,
         isPlanVoid:
-            invalidation.kind === 'price' &&
+            invalidation?.kind === 'price' &&
             analysis.actionRecommendation?.planCheck?.belowStopLoss === true,
     };
 }

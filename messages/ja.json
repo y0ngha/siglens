@@ -4197,7 +4197,7 @@
                 "support": "サポートライン",
                 "invalidation": "無効化の基準",
                 "invalidationHelpLabel": "無効化の基準について",
-                "invalidationHelp": "この分析が前提とした流れが崩れたとみなす価格です。",
+                "invalidationHelp": "AIの買い計画の損切り基準です。この価格を下回ると、計画が崩れたとみなします。",
                 "locked": "会員限定",
                 "none": "なし",
                 "planVoid": "割れ",
