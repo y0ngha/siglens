@@ -1,13 +1,12 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useRef, useState } from 'react';
-import { currencyForSymbol } from '@/shared/config/marketProfile/registry';
 import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
+import { BUTTON_CHIP, BUTTON_CHIP_SELECTED } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_NESTED } from '@/shared/lib/surfaceStyles';
-import { trimTrailingZeros } from '@/shared/lib/trimTrailingZeros';
+import { useHoldingChipLabel } from '../hooks/useHoldingChipLabel';
 import { useSymbolHolding } from '../hooks/useSymbolHolding';
 
 // Code-split: the popover pulls in the holding form + mutation code, which
@@ -18,8 +17,20 @@ const PortfolioChipPopover = dynamic(
     { ssr: false }
 );
 
-interface PortfolioChipProps {
+export interface PortfolioChipProps {
     symbol: string;
+    /**
+     * 제어형 열림. 넘기면 내부 상태 대신 이 값을 쓴다. 모바일 종목 헤더의 "더보기" 메뉴가 항목을 고르면
+     * 이 값으로 패널을 연다.
+     */
+    open?: boolean;
+    /** 열림이 바뀌어야 할 때(닫기·트리거 토글) 부른다. 제어형이면 호출부가 `open`을 바꾼다. */
+    onOpenChange?: (open: boolean) => void;
+    /**
+     * `false`면 트리거 칩 없이 패널만 그린다(기본 `true`). 패널을 여는 쪽(더보기 메뉴)이 따로 있을 때 쓴다.
+     * 이때 패널은 늘 마운트돼 있는 이 컴포넌트가 뷰포트 값을 미리 읽어 두므로 처음부터 모바일 배치로 열린다.
+     */
+    renderTrigger?: boolean;
 }
 
 /**
@@ -47,14 +58,24 @@ interface PortfolioChipProps {
  * layout. Reading it here and passing it down as a prop means
  * `PortfolioChipPopover` never observes that transition.
  */
-export function PortfolioChip({ symbol }: PortfolioChipProps) {
-    const t = useTranslations('features.portfolio-holding');
-    const tMisc = useTranslations('shared.ui.misc');
-    const [isOpen, setIsOpen] = useState(false);
+export function PortfolioChip({
+    symbol,
+    open,
+    onOpenChange,
+    renderTrigger = true,
+}: PortfolioChipProps) {
+    const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+    const isOpen = open ?? uncontrolledOpen;
     const triggerRef = useRef<HTMLButtonElement>(null);
     const isMobileViewport = useIsMobileViewport();
     const { holding, isHydrated, isLoading, isError, save } =
         useSymbolHolding(symbol);
+    const label = useHoldingChipLabel(symbol, holding);
+
+    const setOpen = (next: boolean): void => {
+        if (open === undefined) setUncontrolledOpen(next);
+        onOpenChange?.(next);
+    };
 
     // Rendering during hydration risks an SSR/CSR text mismatch (the holdings
     // query is client-only and gated on isHydrated itself). Before hydration we
@@ -66,6 +87,8 @@ export function PortfolioChip({ symbol }: PortfolioChipProps) {
     // falsely tell a member with existing holdings that nothing is set yet.
     if (!isHydrated) return null;
     if (isError) return null;
+    // 트리거가 없으면 자리 잡을 칩도 없다. 메뉴는 보유를 읽은 뒤에만 항목을 보인다.
+    if (isLoading && !renderTrigger) return null;
     if (isLoading) {
         return (
             <span
@@ -78,47 +101,37 @@ export function PortfolioChip({ symbol }: PortfolioChipProps) {
         );
     }
 
-    // 통화는 심볼에서 유도한다(currencyForSymbol) — 이 칩은 헤더에 상주해 KR
-    // 종목(005930.KS)에서도 노출되고, 라벨이 곧 버튼의 접근 가능한 이름이라 통화
-    // 기호가 틀리면 스크린리더에도 그대로 틀리게 읽힌다.
-    const currencyPrefix = currencyForSymbol(symbol) === 'KRW' ? '₩' : '$';
-    const label =
-        holding === null
-            ? t('PortfolioChip.40c48c')
-            : tMisc('holdingAverage', {
-                  v0: `${currencyPrefix}${trimTrailingZeros(holding.averagePrice)}`,
-                  v1: trimTrailingZeros(holding.quantity),
-              });
+    const popover = isOpen && (
+        <PortfolioChipPopover
+            symbol={symbol}
+            holding={holding}
+            save={save}
+            triggerRef={triggerRef}
+            onClose={() => setOpen(false)}
+            isMobile={isMobileViewport}
+        />
+    );
+
+    if (!renderTrigger) return popover;
 
     return (
         <div className="relative inline-block">
+            {/* 보유가 있으면 켜진 칩(평단이 설정됨), 없으면 꺼진 칩이다 — 상태를 칩 모양에 싣는다. 높이는
+                헤더의 다른 아이콘 버튼과 같은 44px이다. */}
             <button
                 ref={triggerRef}
                 type="button"
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
-                onClick={() => setIsOpen(open => !open)}
+                onClick={() => setOpen(!isOpen)}
                 className={cn(
-                    'inline-flex min-h-11 touch-manipulation items-center gap-1 rounded-lg border px-2.5 text-xs font-medium whitespace-nowrap tabular-nums transition-colors',
-                    'focus-visible:ring-primary-500 focus-visible:ring-2 focus-visible:outline-none',
-                    holding === null
-                        ? 'border-border-control text-secondary-300 hover:border-primary-500 hover:bg-secondary-700/30 hover:text-secondary-100'
-                        : 'border-primary-500 bg-primary-900/10 text-primary-300 hover:bg-primary-900/20'
+                    holding === null ? BUTTON_CHIP : BUTTON_CHIP_SELECTED,
+                    'h-11 px-2.5 text-xs tabular-nums'
                 )}
             >
                 {label}
             </button>
-
-            {isOpen && (
-                <PortfolioChipPopover
-                    symbol={symbol}
-                    holding={holding}
-                    save={save}
-                    triggerRef={triggerRef}
-                    onClose={() => setIsOpen(false)}
-                    isMobile={isMobileViewport}
-                />
-            )}
+            {popover}
         </div>
     );
 }

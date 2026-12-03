@@ -64,7 +64,7 @@
                 "timeout": "분석 시간이 초과되었습니다. 다시 시도해 주세요.",
                 "unexpected": "예상치 못한 오류가 발생했습니다.",
                 "unreadable": "분석 결과를 읽지 못했습니다. 다시 시도해 주세요.",
-                "unstable": "AI 서버가 불안정해 분석하지 못했습니다. 우측 상단 톱니바퀴에서 모델을 변경해 주세요."
+                "unstable": "AI 서버가 불안정해 분석하지 못했어요. 분석 설정에서 모델을 바꿔 주세요."
             }
         },
         "backtesting": {
@@ -1319,6 +1319,8 @@
         },
         "share": {
             "useShareFlow": {
+                "linkCopied": "링크를 복사했어요",
+                "shareFailed": "공유 링크를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.",
                 "shareText": "{v0} AI 분석 결과를 시그렌즈에서 확인하세요",
                 "shareTitle": "{v0} AI 분석 결과"
             }
@@ -1458,7 +1460,7 @@
         },
         "watchlist": {
             "coach": {
-                "body": "☆를 누르면 이 종목을 관심종목에 담아 두고, 가입하면 메일 리포트로 받아요",
+                "body": "☆를 누르면 관심종목에 담겨요",
                 "dismiss": "안내 닫기"
             },
             "common": {
@@ -1995,7 +1997,7 @@
         },
         "lib": {
             "byokGate": {
-                "ai_server_unstable": "AI 서버가 불안정해 분석하지 못했습니다. 우측 상단 톱니바퀴에서 모델을 변경해 주세요.",
+                "ai_server_unstable": "AI 서버가 불안정해 분석하지 못했어요. 분석 설정에서 모델을 바꿔 주세요.",
                 "api_key_corrupted": "저장된 API 키를 읽지 못했습니다. 키를 다시 등록해 주세요.",
                 "invalid_model": "지원하지 않는 모델입니다. 페이지를 새로고침한 뒤 모델을 다시 골라 주세요.",
                 "tier_premium_blocked": "선택한 모델은 프리미엄 등급에서만 사용 가능합니다. API 키를 등록하거나 등급을 업그레이드해 주세요.",
@@ -3651,6 +3653,9 @@
                 "asOfUsEquityFallback": "전일 장마감 기준",
                 "disclosureSummary": "지난 AI 분석 보기"
             },
+            "SymbolMoreMenu": {
+                "more": "더보기"
+            },
             "SymbolPageClient": {
                 "ddb88e": "AI 분석 보기"
             },
@@ -4085,6 +4090,7 @@
             "ModelSelector": {
                 "1db1df": "AI 분석 모델 선택",
                 "7c0e87": "AI 분석 모델 목록",
+                "label": "AI 모델",
                 "unavailable": "일시 중단"
             },
             "PlanCheckBlock": {

@@ -47,6 +47,14 @@ export const MenuIcon = (p: IconProps) => (
         <path d="M4 7h16M4 12h16M4 17h10" />
     </Icon>
 );
+/** 가로 점 셋. 모바일 종목 헤더의 "더보기" 메뉴 버튼. 점은 획이 아니라 채운 원이라 작은 크기에서도 또렷하다. */
+export const MoreIcon = (p: IconProps) => (
+    <Icon {...p}>
+        <circle cx="5.5" cy="12" r="1.25" fill="currentColor" />
+        <circle cx="12" cy="12" r="1.25" fill="currentColor" />
+        <circle cx="18.5" cy="12" r="1.25" fill="currentColor" />
+    </Icon>
+);
 export const PencilIcon = (p: IconProps) => (
     <Icon {...p}>
         <path d="M4 20h4L19 9l-4-4L4 16v4z" />

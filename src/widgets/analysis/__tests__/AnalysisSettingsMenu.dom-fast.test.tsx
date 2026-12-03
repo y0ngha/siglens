@@ -335,4 +335,71 @@ describe('AnalysisSettingsMenu', () => {
             });
         });
     });
+
+    describe('제어형(renderTrigger={false}, 모바일 더보기 메뉴가 연다)', () => {
+        function controlled(open: boolean, onOpenChange = vi.fn()) {
+            return (
+                <AnalysisSettingsMenu
+                    modelId={DEEPSEEK_V4_1_FLASH_MODEL}
+                    allowedModels={ALLOWED_MODELS}
+                    handleModelChange={vi.fn()}
+                    reasoning={false}
+                    setReasoning={vi.fn()}
+                    canUseReasoning
+                    isReasoningSupported
+                    openSignupNudge={vi.fn()}
+                    renderTrigger={false}
+                    open={open}
+                    onOpenChange={onOpenChange}
+                />
+            );
+        }
+        function renderControlled(open: boolean, onOpenChange = vi.fn()) {
+            return { ...render(controlled(open, onOpenChange)), onOpenChange };
+        }
+
+        it('톱니바퀴 없이 open 값대로만 패널을 그린다', () => {
+            mockViewport(true);
+            const { rerender } = renderControlled(false);
+            expect(
+                screen.queryByRole('button', { name: /^분석 설정/ })
+            ).toBeNull();
+            expect(screen.queryByRole('dialog')).toBeNull();
+
+            rerender(controlled(true));
+            expect(
+                screen.getByRole('dialog', { name: '분석 설정' })
+            ).toBeInTheDocument();
+        });
+
+        it('Esc는 내부 상태 대신 onOpenChange(false)를 부른다', async () => {
+            mockViewport(true);
+            const user = userEvent.setup();
+            const { onOpenChange } = renderControlled(true);
+
+            await user.keyboard('{Escape}');
+
+            expect(onOpenChange).toHaveBeenCalledWith(false);
+            // 제어형이라 호출부가 open을 바꾸기 전까지 패널은 남는다.
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+        });
+
+        it('닫히면 패널을 연 순간 포커스를 쥔 요소로 포커스를 돌려준다', async () => {
+            mockViewport(true);
+            const opener = document.createElement('button');
+            document.body.append(opener);
+            opener.focus();
+            const { rerender } = renderControlled(true);
+            await waitFor(() =>
+                expect(
+                    screen.getByRole('dialog').contains(document.activeElement)
+                ).toBe(true)
+            );
+
+            rerender(controlled(false));
+
+            expect(document.activeElement).toBe(opener);
+            opener.remove();
+        });
+    });
 });

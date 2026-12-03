@@ -122,11 +122,14 @@ describe('ModelSelector', () => {
         expect(outerHandler).not.toHaveBeenCalled();
     });
 
-    it('renders the "AI MODEL" label with AA-contrast-safe secondary-400 text, not secondary-500', () => {
+    it('renders the "AI 모델" label with AA-contrast-safe secondary-400 text, not secondary-500', () => {
         renderSelector();
-        const label = screen.getByText('AI MODEL');
+        const label = screen.getByText('AI 모델');
         expect(label.className).toContain('text-secondary-400');
         expect(label.className).not.toContain('text-secondary-500');
+        // 한글 라벨이라 대문자·넓은 자간을 쓰지 않는다(DESIGN.md "문구 규약").
+        expect(label.className).not.toContain('uppercase');
+        expect(screen.queryByText('AI MODEL')).toBeNull();
     });
 
     describe('listbox keyboard navigation', () => {

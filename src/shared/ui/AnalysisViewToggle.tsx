@@ -37,7 +37,8 @@ function useModeOptions(): ReadonlyArray<{
  *
  * `role="radiogroup"`을 쓴다 — 두 값 중 하나를 고르는 단일 선택이고, 스크린 리더가
  * "2개 중 1번째 선택됨"을 읽어 준다. 탭 역할을 쓰면 패널 전환으로 안내되어
- * 실제 동작과 어긋난다.
+ * 실제 동작과 어긋난다. 같은 이유로 켜고 끄는 공용 `Switch`로 옮기지 않는다 — 꺼짐이 없는
+ * 두 표현 사이의 선택이라 스위치로 읽히면 "쉽게보기 끔"이 무엇인지 알 수 없다.
  */
 export function AnalysisViewToggle({
     mode,

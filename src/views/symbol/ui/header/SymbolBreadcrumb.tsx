@@ -21,12 +21,13 @@ interface SymbolBreadcrumbProps {
 }
 
 /**
- * 종목명 줄 클래스. 모바일은 최대 2줄까지 줄바꿈한다(`line-clamp-2`, text-base) — 2줄
- * 높이(40px)가 헤더 컨트롤(size-11 = 44px)보다 작아 헤더 높이, 곧 `--symbol-chrome-h`는
- * 그대로다. sm 이상은 한 줄 말줄임. 링크가 되어도 같은 규약이다(`SymbolHeaderShellFallback`).
+ * 종목명 줄 클래스. 어느 폭에서든 한 줄 말줄임이다. 모바일은 이름 블록이 두 줄(이름 / 티커·공포 탐욕 칩)이라
+ * 이름 줄(text-base, 20px)과 둘째 줄을 합쳐도 헤더 컨트롤(44px)보다 낮아 헤더 높이, 곧 `--symbol-chrome-h`는
+ * 그대로다. 예전의 두 줄 줄바꿈(`line-clamp-2`)은 이름 칸이 12px까지 줄면 한 글자씩 꺾였다. 링크가 되어도 같은
+ * 규약이다(`SymbolHeaderShellFallback`).
  */
 const NAME_CLASS =
-    'line-clamp-2 text-base leading-tight font-semibold tracking-wide text-secondary-100 sm:line-clamp-none sm:truncate sm:text-lg';
+    'block truncate text-base leading-tight font-semibold tracking-wide text-secondary-100 sm:text-lg';
 
 /**
  * 종목 레이아웃 헤더의 가시 브레드크럼(`시그렌즈 / 종목명 (티커) / 탭`).
@@ -72,7 +73,7 @@ export function SymbolBreadcrumb({
                     /
                 </li>
                 <li
-                    className="min-w-0"
+                    className="min-w-0 flex-1 sm:flex-initial"
                     {...(isChartRoute
                         ? { 'aria-current': 'page' as const }
                         : {})}
@@ -121,12 +122,17 @@ interface SymbolNameContentProps {
 }
 
 /**
- * `애플, Apple Inc. (AAPL)`. 한국어명이 앞서면 영문명(과 앞의 ", ")은 sm 이상에서만 보인다
- * — 모바일은 `애플 (AAPL)`. 한국어명이 없으면 영문명이 곧 종목명이라 항상 보인다. 쉼표는
- * 영문명과 같은 span에 두지 않고 바깥 래퍼에 둬서 영문명 텍스트가 자기 노드로 남게 한다.
+ * `애플, Apple Inc. (AAPL)`. 한국어명이 앞서면 영문명(과 앞의 ", ")은 sm 이상에서만 보인다. 한국어명이 없으면
+ * 영문명이 곧 종목명이라 항상 보인다. 쉼표는 영문명과 같은 span에 두지 않고 바깥 래퍼에 둬서 영문명 텍스트가
+ * 자기 노드로 남게 한다.
+ *
+ * 모바일에서는 `(AAPL)`도 숨겨 이름 줄을 이름만으로 쓴다 — 티커는 헤더가 둘째 줄에 따로 보인다
+ * (`SymbolLayoutHeader`). DOM 텍스트는 폭과 무관하게 `애플, Apple Inc. (AAPL)` 그대로라 탭 페이지
+ * BreadcrumbList JSON-LD의 이름과 어긋나지 않는다. 이름을 아직 모르면(자산 정보 없음) 티커가 곧 이름이라
+ * 어느 폭에서든 보인다.
  */
 function SymbolNameContent({ ticker, name }: SymbolNameContentProps) {
-    const { koreanName, companyName } = name;
+    const { koreanName, companyName, hasName } = name;
     return (
         <>
             {koreanName !== null && (
@@ -139,8 +145,10 @@ function SymbolNameContent({ ticker, name }: SymbolNameContentProps) {
             )}
             {companyName !== null && koreanName === null && (
                 <span className="text-secondary-200">{companyName}</span>
-            )}{' '}
-            ({ticker})
+            )}
+            <span className={cn(hasName && 'hidden sm:inline')}>
+                {hasName ? ' ' : ''}({ticker})
+            </span>
         </>
     );
 }
