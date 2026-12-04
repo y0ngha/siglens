@@ -434,7 +434,7 @@ describe('CongressTradesTable', () => {
             const { container } = render(
                 <CongressTradesTable trades={manyTrades(50)} />
             );
-            expect(screen.queryByText(/건만 표시합니다/)).toBeNull();
+            expect(screen.queryByText(/건만 보여요/)).toBeNull();
             expect(container.querySelector('caption')?.textContent).toBe(
                 '의회 거래 공시 목록'
             );

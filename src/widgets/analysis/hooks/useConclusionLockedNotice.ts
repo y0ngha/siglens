@@ -5,9 +5,9 @@ import type {
     ClusteredKeyLevels,
     TierInfoDepth,
 } from '@y0ngha/siglens-core';
-import { useState } from 'react';
 import { buildConclusionModel, hasLockedRow } from '../utils/conclusionModel';
 import { resolveLockedSections } from '../utils/lockedSections';
+import { useLastShown } from './useLastShown';
 
 interface UseConclusionLockedNoticeInput {
     /** "한눈에 보기" 카드가 결과 없이 자리만 잡은 상태(`status="pending"`)인가. */
@@ -52,10 +52,7 @@ export function useConclusionLockedNotice({
                   locked: resolveLockedSections(lockedInfoDepth),
               })
           );
-    // 마지막으로 본 결과의 판단. 아직 결과를 본 적이 없으면 `null`이라 `assumeWhilePending`을 그때그때 읽는다
-    // (tier가 늦게 확정돼 비회원이 되는 순간도 카드의 자리 잡기와 같은 커밋에 반영된다).
-    // 첫 값은 지금 판단으로 둬서 마운트 직후 렌더 중 상태 갱신(추가 렌더)이 일어나지 않게 한다.
-    const [lastShows, setLastShows] = useState<boolean | null>(showsNow);
-    if (showsNow !== null && showsNow !== lastShows) setLastShows(showsNow);
-    return showsNow ?? lastShows ?? assumeWhilePending;
+    // 결과를 본 적이 없으면 `null`이라 `assumeWhilePending`을 그때그때 읽는다(tier가 늦게 확정돼 비회원이
+    // 되는 순간도 카드의 자리 잡기와 같은 커밋에 반영된다).
+    return useLastShown(showsNow, null) ?? assumeWhilePending;
 }

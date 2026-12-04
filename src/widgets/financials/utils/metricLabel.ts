@@ -8,6 +8,9 @@
  *
  * core가 지표를 더하거나 라벨을 바꾸면 여기서 찾지 못하고 `labelKo`를 그대로 보인다(빈 라벨보다 낫다).
  * `__tests__/utils/metricLabel.test.ts`가 core의 실제 지표 라벨이 모두 여기 있는지 확인한다.
+ *
+ * core 후속: `ScoreMetric`에 안정 id(예: `revenue_growth`)가 생기면 그 id로 카탈로그를 찾고 이 한국어 조회표를
+ * 지운다(`CATALOG_BACKED_DATA_RE`의 이 파일 항목도 함께 뺀다).
  */
 
 /** `widgets.financials.metricLabel` 아래 키. */

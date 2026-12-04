@@ -114,6 +114,6 @@ describe('OverallFactualFallback', () => {
         expect(section).toHaveTextContent(
             '최근 뉴스 데이터가 아직 준비되지 않았어요. 뉴스 카드가 분석되면 종합 분석의 뉴스 축 상태도 함께 반영돼요.'
         );
-        expect(section).not.toHaveTextContent('현재 확인된 최근 뉴스는');
+        expect(section).not.toHaveTextContent('지금 확인된 최근 뉴스는');
     });
 });

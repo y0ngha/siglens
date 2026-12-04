@@ -6,6 +6,8 @@
  * `buildSummaryKo`와 같다: 점수가 가장 높은 축(같으면 앞선 축), 그 축을 뺀 나머지에서 가장 낮은 축(같으면 앞선 축).
  * 축 순서는 성장성, 수익성, 안정성, 현금창출력이다. ko 문장이 core의 `summaryKo`와 같은지는
  * `__tests__/utils/compositeSummary.test.ts`가 core 함수로 확인한다.
+ *
+ * core 후속: `composite`가 한국어 문장 대신 최고·최저 축 키(와 등급)를 주면 그 값을 그대로 쓰고 이 재선정을 지운다.
  */
 import type {
     FinancialsAxis,

@@ -7273,61 +7273,61 @@
     },
     {
         "file": "src/widgets/financials/utils/metricLabel.ts",
-        "line": 32,
+        "line": 35,
         "reason": "catalog-backed-data",
         "text": "매출 성장률"
     },
     {
         "file": "src/widgets/financials/utils/metricLabel.ts",
-        "line": 33,
+        "line": 36,
         "reason": "catalog-backed-data",
         "text": "순이익 성장률"
     },
     {
         "file": "src/widgets/financials/utils/metricLabel.ts",
-        "line": 34,
+        "line": 37,
         "reason": "catalog-backed-data",
         "text": "EPS 성장률"
     },
     {
         "file": "src/widgets/financials/utils/metricLabel.ts",
-        "line": 35,
+        "line": 38,
         "reason": "catalog-backed-data",
         "text": "FCF 성장률"
     },
     {
         "file": "src/widgets/financials/utils/metricLabel.ts",
-        "line": 36,
+        "line": 39,
         "reason": "catalog-backed-data",
         "text": "영업이익 성장률"
     },
     {
         "file": "src/widgets/financials/utils/metricLabel.ts",
-        "line": 39,
+        "line": 42,
         "reason": "catalog-backed-data",
         "text": "발생액 비율"
     },
     {
         "file": "src/widgets/financials/utils/metricLabel.ts",
-        "line": 43,
+        "line": 46,
         "reason": "catalog-backed-data",
         "text": "FCF 마진"
     },
     {
         "file": "src/widgets/financials/utils/metricLabel.ts",
-        "line": 44,
+        "line": 47,
         "reason": "catalog-backed-data",
         "text": "FCF 전환율"
     },
     {
         "file": "src/widgets/financials/utils/metricLabel.ts",
-        "line": 45,
+        "line": 48,
         "reason": "catalog-backed-data",
         "text": "설비투자 강도"
     },
     {
         "file": "src/widgets/financials/utils/metricLabel.ts",
-        "line": 46,
+        "line": 49,
         "reason": "catalog-backed-data",
         "text": "영업현금흐름 성장률"
     }
