@@ -17,6 +17,8 @@ export function mapAnalysisStatus(status: string): ShareableStatus {
             return 'success';
 
         case 'loading':
+        // 종합 탭의 마운트 엿보기. 답이 오기 전에 공유가 생성을 시작하지 않게 진행 중으로 본다.
+        case 'checking':
         case 'submitting':
         case 'polling':
         case 'pending_dependencies':

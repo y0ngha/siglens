@@ -7,6 +7,7 @@ import {
     readAnalysisModelFallback,
 } from '@/shared/lib/sse/analysisModelFallback';
 import {
+    AnalysisRateLimitedError,
     isAnalysisRateLimitPayload,
     RATE_LIMITED_SSE_EVENT,
     type AnalysisRateLimitPayload,
@@ -113,20 +114,6 @@ export interface StreamErrorMessages {
      * 한도를 쓴 게 아니므로 시각·가입 안내 없이 "잠시 후 다시"만 말한다.
      */
     readonly rateLimitUnavailable: string;
-}
-
-/**
- * 생성 한도에 걸려 결과 없이 끝났다. `message`는 화면용(배너) 문구이고,
- * 비회원 가입 유도 모달은 `publishAnalysisRateLimited`가 따로 띄운다.
- */
-export class AnalysisRateLimitedError extends Error {
-    readonly payload: AnalysisRateLimitPayload;
-
-    constructor(message: string, payload: AnalysisRateLimitPayload) {
-        super(message);
-        this.name = 'AnalysisRateLimitedError';
-        this.payload = payload;
-    }
 }
 
 /**

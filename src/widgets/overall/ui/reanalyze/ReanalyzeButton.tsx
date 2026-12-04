@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 
 interface ReanalyzeButtonProps {
@@ -15,7 +16,8 @@ interface ReanalyzeButtonProps {
 }
 
 /**
- * 분석 done 화면에 항상 노출되는 재분석 CTA. 클릭 시 hook이 `reanalyze` **의도**만
+ * 분석 done 화면에 항상 노출되는 재분석 CTA. 결과가 이미 보이는 화면이라 주 버튼이 아니다 —
+ * 테두리 버튼(`BUTTON_OUTLINE`)이다. 클릭 시 hook이 `reanalyze` **의도**만
  * 보내고, 실제 캐시 우회 여부는 서버가 재분석 쿨다운 획득으로 정한다
  * (`useOverallAnalysis.reanalyze` 참고). 쿨다운 중이면 직전 분석이 그대로 유지된다.
  *
@@ -36,10 +38,10 @@ export function ReanalyzeButton({
                 aria-disabled={reanalyzing}
                 aria-busy={reanalyzing}
                 className={cn(
-                    'rounded-lg px-4 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none',
-                    highlighted
-                        ? 'bg-ui-warning/15 text-ui-warning-text ring-ui-warning hover:bg-ui-warning/25 focus-visible:ring-ui-warning ring-1'
-                        : 'border-border-control bg-secondary-800 text-secondary-200 hover:bg-secondary-700 focus-visible:ring-primary-400 border',
+                    BUTTON_OUTLINE,
+                    'min-h-11 px-5 text-sm',
+                    highlighted &&
+                        'border-ui-warning bg-ui-warning/15 text-ui-warning-text hover:bg-ui-warning/25 focus-visible:ring-ui-warning',
                     reanalyzing && 'cursor-not-allowed opacity-60'
                 )}
             >

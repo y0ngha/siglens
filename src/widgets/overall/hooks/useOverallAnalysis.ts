@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type {
     ModelId,
     OverallAnalysisResponse,
+    Tier,
     Timeframe,
 } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
@@ -11,9 +12,11 @@ import { useMemo } from 'react';
 import { QUERY_KEYS } from '@/shared/config/queryConfig';
 import { useStreamErrorMessages } from '@/shared/hooks/useStreamErrorMessages';
 import { useCurrentLocale } from '@/shared/i18n/LocaleContext';
+import type { WithPlain } from '@/shared/lib/plainEnvelope';
 import type { OverallAnalysisState } from '../types';
 import { deriveOverallState } from '../utils/deriveOverallState';
 import { fetchOverallAnalysis } from '../utils/fetchOverallAnalysis';
+import { fetchOverallPeek } from '../utils/fetchOverallPeek';
 import { useMountScopedSeed } from './useMountScopedSeed';
 import { useOverallRequestIntent } from './useOverallRequestIntent';
 
@@ -32,12 +35,17 @@ export interface UseOverallAnalysisReturn {
 }
 
 /**
- * 종합 분석 쿼리 훅. 생성은 사용자가 요청(`trigger`/`reanalyze`)한 뒤에만 일어난다.
+ * 종합 분석 훅. 쿼리가 둘이다.
  *
- * `initialResult`(SSR seed)는 마운트 시점 key의 결과를 즉시 보여 줄 뿐 생성을 허락하지
- * 않는다. 하이드레이션 뒤 key가 바뀌면(저장된 모델·깊은 생각·유료 timeframe) 새 key는
- * 캐시만 읽고, 미스면 CTA로 돌아가 클릭을 기다린다. React Query 캐시에 이미 있는 key의
- * 결과는 클릭 없이 보인다.
+ * - **엿보기**(`GET /api/analysis/overall-peek`): 마운트하면 저장된 최근 분석이 있는지 묻는다. Redis GET
+ *   한 번이고 입력 조회·생성이 없다. 적중하면 받기 버튼 없이 바로 보이고, 미스(`null`)도 성공 값으로
+ *   세션 동안 담아 다시 묻지 않는다. 엿보기가 실패해도 오류 카드 대신 받기 버튼이다. SSR seed가
+ *   마운트 key를 이미 채웠으면 묻지 않고, 크롤러·비색인 페이지(`isPeekAllowed`가 거짓)도 묻지 않는다.
+ *   엿보기 결과는 SSR seed처럼 평이화 산문이 없다(`plain: null`).
+ * - **생성**(SSE): 사용자가 받기·다시 시도·다시 분석을 눌렀을 때만 돈다. 같은 key에 SSR seed가 있으면
+ *   `initialData`로 채워 두고(생성 없음) 다시 분석만 받는다.
+ *
+ * 화면에는 생성 결과가 엿보기 결과보다 우선한다.
  */
 export function useOverallAnalysis(
     symbol: string,
@@ -52,7 +60,17 @@ export function useOverallAnalysis(
      * `modelId`/`reasoning`이 확정값인지 여부 — 호출부에서
      * `useAnalysisSettingsHydrated()`로 넘긴다. 기본값 `true`는 단위 테스트용.
      */
-    isSettingsHydrated = true
+    isSettingsHydrated = true,
+    /**
+     * 마운트 엿보기를 해도 되는지 — 호출부가 `useAiAutoRunAllowed(symbol).allowed`를 넘긴다. 거짓이면
+     * 받기 버튼만 보인다. 기본값 `true`는 단위 테스트용.
+     */
+    isPeekAllowed = true,
+    /**
+     * 보는 사람의 tier(`useSymbolModel().tier`). 엿보기 캐시 키에 들어가 로그인·등급 변경 뒤 비회원 때의
+     * 미스를 다시 쓰지 않는다. 기본값 `'free'`는 단위 테스트용.
+     */
+    viewerTier: Tier = 'free'
 ): UseOverallAnalysisReturn {
     const tError = useTranslations('shared.ui.analysisError');
     const streamMessages = useStreamErrorMessages();
@@ -69,9 +87,9 @@ export function useOverallAnalysis(
     );
     // 입력(queryKey)이 파생값이라 그 바로 뒤에 선언한다(HK-1 예외).
     const seed = useMountScopedSeed(queryKey, initialResult);
-    const isRequested =
-        intent.isGenerationAuthorized || initialResult !== undefined;
-    const isEnabled = isSettingsHydrated && isRequested;
+    const isGenerationEnabled =
+        isSettingsHydrated &&
+        (intent.isGenerationAuthorized || seed !== undefined);
 
     const query = useQuery({
         queryKey,
@@ -98,7 +116,7 @@ export function useOverallAnalysis(
                 streamMessages,
                 signal
             ),
-        enabled: isEnabled,
+        enabled: isGenerationEnabled,
         retry: false,
         // 오류 뒤 창 포커스·재연결만으로 AI 분석이 다시 도는 것을 막는다.
         refetchOnWindowFocus: false,
@@ -110,7 +128,44 @@ export function useOverallAnalysis(
             seed === undefined ? undefined : { data: seed, plain: null },
     });
 
-    const { data, error, isFetching, refetch } = query;
+    const isPeekEnabled =
+        isSettingsHydrated && isPeekAllowed && seed === undefined;
+    const peek = useQuery({
+        queryKey: QUERY_KEYS.overallPeek(
+            symbol,
+            timeframe,
+            modelId,
+            reasoning,
+            locale,
+            viewerTier
+        ),
+        queryFn: ({ signal }) =>
+            fetchOverallPeek(
+                { symbol, timeframe, modelId, reasoning, locale },
+                signal
+            ),
+        enabled: isPeekEnabled,
+        retry: false,
+        retryOnMount: false,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        staleTime: Infinity,
+        // 미스도 세션 동안 기억한다 — 탭을 오갈 때마다 다시 묻지 않는다.
+        gcTime: Infinity,
+    });
+
+    const { error, isFetching, refetch } = query;
+    const peekResult = peek.data ?? null;
+    // 엿보기 결과는 SSR seed처럼 평이화 산문이 없다(`plain: null`). 생성 결과가 있으면 그쪽이 우선이다.
+    const data = useMemo<WithPlain<OverallAnalysisResponse> | undefined>(
+        () =>
+            query.data ??
+            (peekResult === null
+                ? undefined
+                : { data: peekResult, plain: null }),
+        [query.data, peekResult]
+    );
+    const isChecking = isPeekEnabled && peek.isPending;
     const fallbackMessage = tError('analysisFailed');
     const state = useMemo(
         () =>
@@ -118,18 +173,29 @@ export function useOverallAnalysis(
                 data,
                 error,
                 isFetching,
-                isRequested,
+                isGenerationAuthorized: intent.isGenerationAuthorized,
+                isChecking,
                 fallbackMessage,
             }),
-        [data, error, isFetching, isRequested, fallbackMessage]
+        [
+            data,
+            error,
+            isFetching,
+            intent.isGenerationAuthorized,
+            isChecking,
+            fallbackMessage,
+        ]
     );
 
     const trigger = () => {
-        if (isFetching || data !== undefined) return;
+        if (data !== undefined) return;
+        // 생성 요청이 이미 돌고 있으면 그대로 둔다(연타).
+        if (isFetching && intent.hasAuthorizedGeneration()) return;
         intent.authorizeGeneration();
-        // 이미 켜진 쿼리(seed의 캐시 미스·오류)는 자동으로 다시 돌지 않는다.
-        // 아직 꺼져 있었다면 허락으로 켜지는 순간 스스로 돈다.
-        if (isEnabled) void refetch({ cancelRefetch: false });
+        // 꺼져 있던 쿼리는 허락으로 켜지는 순간 스스로 돈다. 이미 켜진 쿼리(오류 뒤)는 자동으로 다시
+        // 돌지 않아 직접 다시 돌린다.
+        if (isGenerationEnabled && !isFetching)
+            void refetch({ cancelRefetch: false });
     };
 
     const reanalyze = () => {

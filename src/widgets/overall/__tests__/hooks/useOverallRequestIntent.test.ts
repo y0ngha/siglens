@@ -7,7 +7,19 @@ describe('useOverallRequestIntent', () => {
         const { result } = renderHook(() => useOverallRequestIntent());
 
         expect(result.current.isGenerationAuthorized).toBe(false);
+        expect(result.current.hasAuthorizedGeneration()).toBe(false);
         expect(result.current.consumeIntent()).toBe('cache');
+    });
+
+    it('허락은 다음 렌더를 기다리지 않고 hasAuthorizedGeneration에 바로 보인다', () => {
+        const { result } = renderHook(() => useOverallRequestIntent());
+        const controls = result.current;
+
+        act(() => {
+            controls.authorizeGeneration();
+            // 같은 틱의 연타 — 렌더 전 클로저에서도 이미 참이어야 생성 요청을 두 번 보내지 않는다.
+            expect(controls.hasAuthorizedGeneration()).toBe(true);
+        });
     });
 
     it('생성을 허락하면 이후 요청은 모두 generate다', () => {

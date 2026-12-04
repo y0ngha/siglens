@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { ReanalyzeButton } from '@/widgets/overall/ui/reanalyze/ReanalyzeButton';
 
 describe('ReanalyzeButton', () => {
-    it('재분석 label을 가진 button을 렌더한다', () => {
+    it('"다시 분석하기" 테두리 버튼을 렌더한다', () => {
         render(
             <ReanalyzeButton
                 onClick={() => {}}
@@ -11,7 +11,7 @@ describe('ReanalyzeButton', () => {
             />
         );
         expect(
-            screen.getByRole('button', { name: '재분석' })
+            screen.getByRole('button', { name: '다시 분석하기' })
         ).toBeInTheDocument();
     });
 
@@ -60,7 +60,9 @@ describe('ReanalyzeButton', () => {
                     reanalyzing={true}
                 />
             );
-            const btn = screen.getByRole('button', { name: '재분석 중…' });
+            const btn = screen.getByRole('button', {
+                name: '다시 분석하는 중…',
+            });
             expect(btn).toHaveAttribute('aria-busy', 'true');
             expect(btn).toHaveAttribute('aria-disabled', 'true');
         });

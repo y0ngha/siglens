@@ -1,6 +1,7 @@
 import type {
     DashboardTimeframe,
     ModelId,
+    Tier,
     Timeframe,
 } from '@y0ngha/siglens-core';
 import type { Locale } from '@/shared/i18n/locales';
@@ -65,6 +66,12 @@ export const QUERY_KEYS = {
     /** 종목 공포·탐욕(서버 계산, 5년 기준). fmpSymbol이 봉을 바꾸므로 키에 포함. */
     symbolFearGreed: (symbol: string, fmpSymbol?: string) =>
         ['symbol-fear-greed', upper(symbol), fmpSymbol] as const,
+    /**
+     * 헤더 공포·탐욕 칩의 새 세션 값(`getSymbolFearGreedChipAction`). 세션 날짜가 키라 세션이 넘어가면
+     * 새 항목이 되고, 같은 세션 안에서는 탭을 옮겨도 다시 부르지 않는다.
+     */
+    symbolFearGreedChip: (symbol: string, sessionDate: string) =>
+        ['symbol-fear-greed-chip', upper(symbol), sessionDate] as const,
     /**
      * 프리·애프터마켓 봉(표시 전용). `bars` 키와 **접두사부터 다르다** — `barsPrefix` 취소·무효화가
      * 확장 봉을 건드리지 않고, 정규장 봉의 캐시 항목과 섞이지 않는다.
@@ -241,6 +248,30 @@ export const QUERY_KEYS = {
             modelId,
             reasoning,
             locale,
+        ] as const,
+    /**
+     * 종합 탭 마운트 엿보기(`GET /api/analysis/overall-peek`). 미스(`null`)도 성공 값으로 담아, 탭을 오가거나
+     * 다시 마운트해도 같은 세션에서는 다시 묻지 않는다. 회사명은 엿보기 키에 없어 뺀다.
+     *
+     * 보는 사람의 tier가 키에 있어야 한다 — 서버가 tier로 봉 주기를 거르므로 비회원 때 받은 미스가
+     * 같은 세션에서 로그인한 뒤까지 남으면 회원이 볼 수 있는 분석을 가린다.
+     */
+    overallPeek: (
+        symbol: string,
+        timeframe: Timeframe,
+        modelId: ModelId,
+        reasoning: boolean,
+        locale: Locale,
+        viewerTier: Tier
+    ) =>
+        [
+            'overall-peek',
+            upper(symbol),
+            timeframe,
+            modelId,
+            reasoning,
+            locale,
+            viewerTier,
         ] as const,
     sectorSignals: (scope: DashboardScopeId, timeframe: DashboardTimeframe) =>
         ['sector-signals', scope, timeframe] as const,

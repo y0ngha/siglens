@@ -6,6 +6,11 @@ import type { OverallRequestIntent } from '../utils/fetchOverallAnalysis';
 export interface OverallRequestIntentControls {
     /** 사용자가 분석 생성을 한 번이라도 요청했는지. 렌더·`enabled` 판단에 쓴다. */
     isGenerationAuthorized: boolean;
+    /**
+     * 지금 이 순간 생성이 허락돼 있는지(ref). 같은 틱의 연타처럼 state가 아직 따라오지 않은
+     * 자리에서 판단할 때 쓴다.
+     */
+    hasAuthorizedGeneration: () => boolean;
     /** 생성 요청을 허락 상태로 둔다. 이후 요청은 캐시 미스에서 생성까지 간다. */
     authorizeGeneration: () => void;
     /** 다음 요청 하나를 재분석 의도로 표시한다. 생성도 함께 허락한다. */
@@ -48,8 +53,11 @@ export function useOverallRequestIntent(): OverallRequestIntentControls {
         return authorizedRef.current ? 'generate' : 'cache';
     };
 
+    const hasAuthorizedGeneration = () => authorizedRef.current;
+
     return {
         isGenerationAuthorized,
+        hasAuthorizedGeneration,
         authorizeGeneration,
         markReanalyze,
         clearReanalyze,

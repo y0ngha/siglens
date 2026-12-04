@@ -4,15 +4,16 @@ import {
     QueryClient,
 } from '@tanstack/react-query';
 import { getTranslations } from 'next-intl/server';
+import { FreshChipSymbolLayoutHeader } from '@/app/[locale]/[symbol]/_components/FreshChipSymbolLayoutHeader';
 import type { SymbolTabParams } from '@/app/[locale]/[symbol]/_lib/symbolTabEntry';
 import { getSymbolFearGreedChipStatic } from '@/entities/bars/server/sessionBarsStaticCache';
+import { requestSessionWindow } from '@/shared/api/market/requestSessionWindow';
 import { assetInfoSeedUpdatedAt } from '@/shared/config/assetInfoSeed';
 import { marketProfileOf } from '@/shared/config/marketProfile/registry';
 import { QUERY_KEYS, QUERY_STALE_TIME_MS } from '@/shared/config/queryConfig';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { resolveLocale } from '@/shared/i18n/locales';
 import type { AssetInfo } from '@/shared/lib/types';
-import { SymbolLayoutHeader } from '@/views/symbol/SymbolLayoutHeader';
 import {
     SYMBOL_SUB_TAB_KEYS,
     type SymbolSubTabKey,
@@ -76,10 +77,14 @@ export async function SymbolLayoutChrome({
     //
     // 브레드크럼 라벨 번역은 칩 조회와 독립이라 같은 `Promise.all`에서 기다린다. 셋째 마디(탭) 라벨은 각
     // 탭 페이지의 `BreadcrumbList` JSON-LD와 같은 `shared.symbolTab` 키라 둘이 글자까지 같다.
+    // 칩 값은 탭마다 ISR HTML에 박힌다. 거의 찾지 않는 탭은 며칠 묵은 HTML이 stale로 나가 CDN에 머물러
+    // 지난 세션 값이 보였다 — 계산한 세션 날짜를 함께 넘겨, 브라우저가 더 새 세션을 보면 칩만 다시 받게
+    // 한다(`FreshChipSymbolLayoutHeader`). 날짜는 칩 캐시 키와 같은 요청 단위 값이다.
+    const marketProfile = marketProfileOf(assetInfo);
     const [fearGreedSnapshot, tUi, tTab] = await Promise.all([
         getSymbolFearGreedChipStatic(
             symbol.toUpperCase(),
-            marketProfileOf(assetInfo),
+            marketProfile,
             assetInfo.fmpSymbol
         ).catch((e: unknown) => {
             console.error(
@@ -99,8 +104,10 @@ export async function SymbolLayoutChrome({
 
     return (
         <HydrationBoundary state={dehydrate(queryClient)}>
-            <SymbolLayoutHeader
+            <FreshChipSymbolLayoutHeader
                 symbol={symbol}
+                marketProfile={marketProfile}
+                chipSessionDate={requestSessionWindow(marketProfile).current}
                 fearGreedSnapshot={fearGreedSnapshot}
                 breadcrumbLabel={tUi('Breadcrumb.46c31f')}
                 tabCrumbLabels={tabCrumbLabels}

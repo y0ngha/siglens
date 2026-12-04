@@ -25,6 +25,7 @@ import { ReanalyzeButton } from './ui/reanalyze/ReanalyzeButton';
 import { OverallErrorCard } from './ui/state-cards/OverallErrorCard';
 import { OverallLoadingCard } from './ui/state-cards/OverallLoadingCard';
 import { OverallPollErrorCard } from './ui/state-cards/OverallPollErrorCard';
+import { OverallSummaryCard } from './ui/summary/OverallSummaryCard';
 import { OverallTriggerCta } from './ui/trigger-cta/OverallTriggerCta';
 import { shouldHighlightReanalyze } from './utils/optionsSection';
 
@@ -61,7 +62,10 @@ interface OverallContentProps {
 /**
  * 종합 분석 탭의 오케스트레이터. 뉴스 카드 보강 게이트·timeframe·모델 설정을 모아
  * `useOverallAnalysis`에 넘기고, 반환된 상태 유니온을 카드 하나로 옮긴다.
- * 분석 생성은 CTA 클릭(`trigger`)이나 재분석 클릭(`reanalyze`)으로만 시작된다.
+ *
+ * 사용자가 기대하는 것은 결론이다. 그래서 마운트하면 저장된 분석부터 캐시로 찾고(`checking`),
+ * 있으면 요약 카드와 함께 바로 보여 준다(다시 분석하기는 테두리 버튼). 없을 때만 채움 버튼
+ * "종합 분석 받기"가 나온다. 분석 생성은 CTA 클릭(`trigger`)이나 재분석 클릭(`reanalyze`)으로만 시작된다.
  */
 export function OverallContent({
     symbol,
@@ -104,7 +108,10 @@ export function OverallContent({
         modelId,
         initialAnalysis,
         reasoning,
-        isSettingsHydrated
+        isSettingsHydrated,
+        // 크롤러·비색인 페이지는 저장된 분석을 엿보지도 않는다(받기 버튼만).
+        autoRunAllowed,
+        tier
     );
 
     useRegisterShareable({
@@ -141,13 +148,18 @@ export function OverallContent({
         );
     }
 
-    if (state.status === 'submitting') return <OverallLoadingCard />;
+    if (state.status === 'checking')
+        return <OverallLoadingCard variant="checking" />;
+
+    if (state.status === 'submitting')
+        return <OverallLoadingCard variant="generating" />;
 
     if (state.status === 'error') {
         return (
             <OverallErrorCard
                 message={state.error}
                 axis={state.axis}
+                reason={state.reason}
                 onRetry={trigger}
             />
         );
@@ -155,11 +167,15 @@ export function OverallContent({
 
     return (
         <div className="space-y-6">
+            {/* 결론부터 — 헤드라인 한 문장과 분석 시각. 쉽게보기·원본 어느 쪽이든 맨 위에 두고, 원본의
+                헤드라인 카드는 이 카드가 대신한다. */}
+            <OverallSummaryCard result={state.result} />
             <PlainAnalysisSwitch plain={state.plain}>
                 <OverallView
                     result={state.result}
                     assetClass={assetClass}
                     hasOptions={hasOptions}
+                    showHeadline={false}
                 />
             </PlainAnalysisSwitch>
             {state.notice !== null && (

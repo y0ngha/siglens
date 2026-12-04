@@ -6,8 +6,12 @@ import { createQueryClientWrapper } from '@/__tests__/utils/createQueryClientWra
 import { QUERY_KEYS } from '@/shared/config/queryConfig';
 import { runAnalysisStream } from '@/shared/lib/sse/runAnalysisStream';
 import { useOverallAnalysis } from '@/widgets/overall/hooks/useOverallAnalysis';
+import { fetchOverallPeek } from '@/widgets/overall/utils/fetchOverallPeek';
 import koMessages from '../../../../../messages/ko.json';
 
+vi.mock('@/widgets/overall/utils/fetchOverallPeek', () => ({
+    fetchOverallPeek: vi.fn(),
+}));
 vi.mock('@/shared/lib/sse/runAnalysisStream', () => ({
     runAnalysisStream: vi.fn(),
 }));
@@ -15,7 +19,19 @@ vi.mock('@/shared/lib/sleep', () => ({
     sleep: vi.fn().mockResolvedValue(undefined),
 }));
 
-const mockSubmit = runAnalysisStream as Mock;
+const mockStream = runAnalysisStream as Mock;
+/**
+ * 생성 요청(`cacheOnly` 없음)만 받는 목. 훅은 마운트하면 캐시 확인(`cacheOnly: true`)부터 보내므로,
+ * 그 요청은 `mockCacheCheck`로 따로 받아 각 테스트의 생성 응답 순서를 소비하지 않게 한다.
+ */
+const mockSubmit = vi.fn();
+/**
+ * 캐시만 보는 SSE 요청. 마운트 확인은 이제 엿보기 액션이 하므로 어떤 테스트에서도 불리면 안 된다
+ * (`afterEach`가 단언한다).
+ */
+const mockCacheCheck = vi.fn();
+/** 마운트 엿보기(`fetchOverallPeek`). 기본은 미스(`null`)다. */
+const mockPeek = fetchOverallPeek as Mock;
 
 const OVERALL_RESULT: OverallAnalysisResponse = {
     headlineKo: 'AAPL 종합 분석',
@@ -76,20 +92,196 @@ function hookArgs() {
 describe('useOverallAnalysis', () => {
     beforeEach(() => {
         mockSubmit.mockReset();
+        mockCacheCheck.mockReset();
+        mockCacheCheck.mockResolvedValue({ status: 'miss_no_trigger' });
+        mockPeek.mockReset();
+        mockPeek.mockResolvedValue(null);
+        mockStream.mockReset();
+        mockStream.mockImplementation(
+            (options: { params: Record<string, unknown> }) =>
+                options.params.cacheOnly === true
+                    ? mockCacheCheck(options)
+                    : mockSubmit(options)
+        );
     });
 
     afterEach(() => {
         queryClients.splice(0).forEach(client => client.clear());
+        // 마운트 확인이 무거운 SSE 캐시 경로(입력 조회 전부)로 새지 않는다.
+        expect(mockCacheCheck).not.toHaveBeenCalled();
     });
 
-    describe('idle', () => {
-        it('trigger 전에는 idle 상태이고 Server Action을 호출하지 않는다', () => {
+    describe('마운트 엿보기', () => {
+        it('마운트하면 엿보기만 하고(checking), 미스면 idle로 클릭을 기다리며 생성 요청은 보내지 않는다', async () => {
             const { result } = renderHook(
                 () => useOverallAnalysis(...hookArgs()),
                 { wrapper: makeWrapper() }
             );
+            expect(result.current.state.status).toBe('checking');
+
+            await waitFor(() =>
+                expect(result.current.state.status).toBe('idle')
+            );
+            expect(mockPeek).toHaveBeenCalledWith(
+                {
+                    symbol: 'AAPL',
+                    timeframe: '1Day',
+                    modelId: 'gemini-3.5-flash-lite',
+                    reasoning: false,
+                    locale: 'ko',
+                },
+                expect.any(AbortSignal)
+            );
+            expect(mockStream).not.toHaveBeenCalled();
+        });
+
+        it('저장된 분석이 있으면 클릭 없이 바로 done으로 보여 준다(평이화 없음)', async () => {
+            mockPeek.mockResolvedValue(OVERALL_RESULT);
+            const { result } = renderHook(
+                () => useOverallAnalysis(...hookArgs()),
+                { wrapper: makeWrapper() }
+            );
+
+            await waitFor(() =>
+                expect(result.current.state).toEqual({
+                    status: 'done',
+                    result: OVERALL_RESULT,
+                    plain: null,
+                    reanalyzing: false,
+                    notice: null,
+                })
+            );
+            expect(mockStream).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            [
+                '네트워크 오류',
+                () => Promise.reject(new TypeError('fetch failed')),
+            ],
+            [
+                '503',
+                () =>
+                    Promise.reject(
+                        Object.assign(new Error('Service Unavailable'), {
+                            status: 503,
+                        })
+                    ),
+            ],
+        ])(
+            '엿보기가 실패해도(%s) 오류 카드가 아니라 받기 버튼(idle)이다',
+            async (_label, fail) => {
+                mockPeek.mockImplementation(fail);
+                const { result } = renderHook(
+                    () => useOverallAnalysis(...hookArgs()),
+                    { wrapper: makeWrapper() }
+                );
+
+                await waitFor(() =>
+                    expect(result.current.state.status).toBe('idle')
+                );
+            }
+        );
+
+        it('허락되지 않은 페이지(크롤러·비색인)는 엿보지 않고 받기 버튼만 보인다', async () => {
+            const { result } = renderHook(
+                () =>
+                    useOverallAnalysis(
+                        ...hookArgs(),
+                        undefined,
+                        false,
+                        true,
+                        false
+                    ),
+                { wrapper: makeWrapper() }
+            );
+            await act(async () => {});
+
             expect(result.current.state.status).toBe('idle');
-            expect(mockSubmit).not.toHaveBeenCalled();
+            expect(mockPeek).not.toHaveBeenCalled();
+            expect(mockStream).not.toHaveBeenCalled();
+        });
+
+        it('설정이 확정되기 전에는 엿보지 않고 받기 버튼(서버 HTML과 같은 상태)이다', async () => {
+            const { result } = renderHook(
+                () =>
+                    useOverallAnalysis(...hookArgs(), undefined, false, false),
+                { wrapper: makeWrapper() }
+            );
+            await act(async () => {});
+
+            expect(result.current.state.status).toBe('idle');
+            expect(mockPeek).not.toHaveBeenCalled();
+        });
+
+        it('미스는 세션 동안 기억해 다시 마운트해도 다시 묻지 않는다', async () => {
+            const { wrapper } = makeClientWrapper();
+            const first = renderHook(() => useOverallAnalysis(...hookArgs()), {
+                wrapper,
+            });
+            await waitFor(() =>
+                expect(first.result.current.state.status).toBe('idle')
+            );
+            first.unmount();
+
+            const second = renderHook(() => useOverallAnalysis(...hookArgs()), {
+                wrapper,
+            });
+            await act(async () => {});
+
+            expect(second.result.current.state.status).toBe('idle');
+            expect(mockPeek).toHaveBeenCalledTimes(1);
+        });
+
+        it('같은 세션에서 로그인해 tier가 바뀌면 비회원 때의 미스를 쓰지 않고 다시 엿본다', async () => {
+            const { wrapper } = makeClientWrapper();
+            const { result, rerender } = renderHook(
+                ({ tier }: { tier: 'free' | 'member' }) =>
+                    useOverallAnalysis(
+                        ...hookArgs(),
+                        undefined,
+                        false,
+                        true,
+                        true,
+                        tier
+                    ),
+                { wrapper, initialProps: { tier: 'free' } }
+            );
+            await waitFor(() =>
+                expect(result.current.state.status).toBe('idle')
+            );
+            expect(mockPeek).toHaveBeenCalledTimes(1);
+
+            mockPeek.mockResolvedValue(OVERALL_RESULT);
+            rerender({ tier: 'member' });
+
+            await waitFor(() =>
+                expect(result.current.state.status).toBe('done')
+            );
+            expect(mockPeek).toHaveBeenCalledTimes(2);
+        });
+
+        it('엿보기가 도는 중 trigger를 누르면 바로 생성 요청을 보낸다', async () => {
+            mockPeek.mockImplementation(() => new Promise(() => {}));
+            mockSubmit.mockResolvedValue({
+                status: 'done',
+                result: OVERALL_RESULT,
+            });
+            const { result } = renderHook(
+                () => useOverallAnalysis(...hookArgs()),
+                { wrapper: makeWrapper() }
+            );
+            await waitFor(() => expect(mockPeek).toHaveBeenCalled());
+
+            act(() => {
+                result.current.trigger();
+            });
+
+            await waitFor(() =>
+                expect(result.current.state.status).toBe('done')
+            );
+            expect(mockSubmit).toHaveBeenCalledTimes(1);
+            expect(mockSubmit).toHaveBeenCalledWith(request());
         });
     });
 
@@ -141,39 +333,34 @@ describe('useOverallAnalysis', () => {
             );
         }
 
-        it('새 key는 캐시만 읽는다 — 클릭 없이 생성 요청을 보내지 않는다', async () => {
-            mockSubmit.mockResolvedValue({ status: 'miss_no_trigger' });
+        it('새 key는 엿보기만 한다 — 클릭 없이 생성 요청을 보내지 않는다', async () => {
             const { rerender } = renderSeeded();
+            expect(mockPeek).not.toHaveBeenCalled();
 
             rerender({ modelId: MEMBER_MODEL });
 
             await waitFor(() =>
-                expect(mockSubmit).toHaveBeenCalledWith(
-                    request({ modelId: MEMBER_MODEL, cacheOnly: true })
+                expect(mockPeek).toHaveBeenCalledWith(
+                    expect.objectContaining({ modelId: MEMBER_MODEL }),
+                    expect.any(AbortSignal)
                 )
             );
-            expect(mockSubmit).not.toHaveBeenCalledWith(
-                request({ modelId: MEMBER_MODEL })
-            );
+            expect(mockStream).not.toHaveBeenCalled();
         });
 
-        it('새 key의 캐시가 미스면 idle로 돌아가 클릭을 기다린다', async () => {
-            mockSubmit.mockResolvedValue({ status: 'miss_no_trigger' });
+        it('새 key의 엿보기가 미스면 idle로 돌아가 클릭을 기다린다', async () => {
             const { result, rerender } = renderSeeded();
 
             rerender({ modelId: MEMBER_MODEL });
 
-            await waitFor(() => expect(mockSubmit).toHaveBeenCalledTimes(1));
+            await waitFor(() => expect(mockPeek).toHaveBeenCalledTimes(1));
             await waitFor(() =>
                 expect(result.current.state.status).toBe('idle')
             );
         });
 
-        it('새 key의 캐시가 적중하면 클릭 없이 그 결과를 보여 준다', async () => {
-            mockSubmit.mockResolvedValue({
-                status: 'cached',
-                result: OVERALL_RESULT,
-            });
+        it('새 key의 엿보기가 적중하면 클릭 없이 그 결과를 보여 준다', async () => {
+            mockPeek.mockResolvedValue(OVERALL_RESULT);
             const { result, rerender } = renderSeeded();
 
             rerender({ modelId: MEMBER_MODEL });
@@ -190,7 +377,6 @@ describe('useOverallAnalysis', () => {
         });
 
         it('캐시 미스 뒤 trigger를 누르면 그때 생성 요청(캐시 우회 없음)을 보낸다', async () => {
-            mockSubmit.mockResolvedValueOnce({ status: 'miss_no_trigger' });
             mockSubmit.mockResolvedValueOnce({
                 status: 'done',
                 result: OVERALL_RESULT,
@@ -246,7 +432,7 @@ describe('useOverallAnalysis', () => {
             expect(mockSubmit).not.toHaveBeenCalled();
         });
 
-        it('마운트 뒤 바뀐 key의 캐시 결과도 클릭 없이 보여 준다', () => {
+        it('마운트 뒤 바뀐 key의 캐시 결과도 클릭 없이 보여 준다', async () => {
             const { wrapper, client } = makeClientWrapper();
             client.setQueryData(
                 QUERY_KEYS.overallAnalysis(
@@ -270,11 +456,12 @@ describe('useOverallAnalysis', () => {
                     ),
                 { wrapper, initialProps: { modelId: PLAIN_PARAMS.modelId } }
             );
-            expect(result.current.state.status).toBe('idle');
+            expect(result.current.state.status).toBe('checking');
 
             rerender({ modelId: MEMBER_MODEL });
 
             expect(result.current.state.status).toBe('done');
+            await act(async () => {});
             expect(mockSubmit).not.toHaveBeenCalled();
         });
     });

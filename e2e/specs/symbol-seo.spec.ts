@@ -104,7 +104,7 @@ test.describe('symbol SEO + ISR (crawler-facing)', () => {
         const normalizedHtml = normalizeReactSsrText(html);
         expect(html).toContain('최근 뉴스 데이터 요약');
         expect(normalizedHtml).toMatch(
-            /최신 뉴스 데이터가 아직 준비되지 않았습니다|AI 뉴스 카드 분석은 \d+건 완료됐습니다/
+            /최신 뉴스 데이터가 아직 준비되지 않았습니다|최근 뉴스 [\d,]+건/
         );
         expect(normalizedHtml).toMatch(
             /뉴스 카드가 분석되면 최근 기사와 분위기 요약이 이 영역에 표시됩니다|뉴스 흐름과 함께 어닝 일정, 최근 실적, 애널리스트 등급 변경을 이어서 확인할 수 있습니다/

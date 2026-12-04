@@ -91,6 +91,10 @@ vi.mock('@/shared/ui/MarkdownText', () => ({
 // Server Action 묶음 — SSR seed describe가 실제 useOverallAnalysis를 사용할 때
 // 훅이 import하는 server-only 체인을 끊기 위해 mock한다. seed(done) 경로에서는
 // submitOverallAnalysisAction이 호출되지 않음을 검증한다.
+// 마운트 엿보기(GET 라우트). 기본은 미스 — 실제 네트워크로 새지 않게 막는다.
+vi.mock('@/widgets/overall/utils/fetchOverallPeek', () => ({
+    fetchOverallPeek: vi.fn(() => Promise.resolve(null)),
+}));
 vi.mock('@/entities/analysis/actions/runOverallAnalysisAction', () => ({
     runOverallAnalysisAction: vi.fn(),
 }));
@@ -108,9 +112,10 @@ vi.mock('@/entities/feedback/actions/updateAiFeedbackAction', () => ({
 }));
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ replace: vi.fn() }),
+    usePathname: () => '/AAPL/overall',
 }));
 
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import type { OverallAnalysisResponse } from '@y0ngha/siglens-core';
 import type { ReactNode } from 'react';
 import type { MockedFunction } from 'vitest';
@@ -132,6 +137,9 @@ import type { OverallAnalysisNotice } from '@/widgets/overall/types';
  * `OverallContent`는 `tf`를 `useUrlSearchParam`(window.location)으로 읽는다 —
  * 테스트별 쿼리는 실제 주소로 세팅한다.
  */
+/** 결과 없이 끝난 일반 실패 — 다시 시도를 권한다. */
+const FAILED = { kind: 'failed' } as const;
+
 function setSearch(search: string): void {
     window.history.replaceState(
         null,
@@ -213,7 +221,9 @@ describe('OverallContent tf 쿼리 파라미터 처리 (§18 분기)', () => {
             'gemini-3.5-flash-lite',
             undefined,
             false,
-            true
+            true,
+            true,
+            'member'
         );
     });
 
@@ -235,7 +245,9 @@ describe('OverallContent tf 쿼리 파라미터 처리 (§18 분기)', () => {
             'gemini-3.5-flash-lite',
             undefined,
             false,
-            true
+            true,
+            true,
+            'member'
         );
     });
 });
@@ -284,6 +296,25 @@ describe('OverallContent 공유 등록의 분석 기준 시각', () => {
         expect(lastRegistration().context.analyzedAt).toBeUndefined();
     });
 
+    it('저장된 분석을 찾는 중(checking)에는 공유가 생성을 시작하지 못하게 진행 중(pending)으로 등록한다', () => {
+        mockUseOverallAnalysis.mockReturnValue({
+            state: { status: 'checking' },
+            trigger: vi.fn(),
+            reanalyze: vi.fn(),
+        });
+        render(
+            <OverallContent
+                symbol="AAPL"
+                companyName="Apple"
+                marketProfile="us-equity"
+                hasEnrichedNews={true}
+                hasOptions={true}
+            />
+        );
+
+        expect(lastRegistration().status).toBe('pending');
+    });
+
     it('결과가 없는 상태(idle)에서는 undefined다', () => {
         mockUseOverallAnalysis.mockReturnValue({
             state: { status: 'idle' },
@@ -325,7 +356,7 @@ describe('OverallContent non-done branches', () => {
             />
         );
         expect(
-            screen.getByRole('button', { name: /AI 종합 분석 받기/ })
+            screen.getByRole('button', { name: /종합 분석 받기/ })
         ).toBeInTheDocument();
     });
 
@@ -344,12 +375,18 @@ describe('OverallContent non-done branches', () => {
                 marketProfile="us-equity"
             />
         );
-        expect(screen.getByText('AI 종합 분석 요청 중…')).toBeInTheDocument();
+        expect(
+            screen.getByText('종합 분석을 만들고 있어요. 30초쯤 걸려요.')
+        ).toBeInTheDocument();
     });
 
     it('renders error state with default message', () => {
         mockUseOverallAnalysis.mockReturnValue({
-            state: { status: 'error', error: '분석 중 오류가 발생했습니다.' },
+            state: {
+                status: 'error',
+                error: '분석 중 오류가 발생했습니다.',
+                reason: FAILED,
+            },
             trigger: vi.fn(),
             reanalyze: vi.fn(),
         });
@@ -369,7 +406,7 @@ describe('OverallContent non-done branches', () => {
 
     it('renders error state with custom error message', () => {
         mockUseOverallAnalysis.mockReturnValue({
-            state: { status: 'error', error: '커스텀 에러' },
+            state: { status: 'error', error: '커스텀 에러', reason: FAILED },
             trigger: vi.fn(),
             reanalyze: vi.fn(),
         });
@@ -387,7 +424,12 @@ describe('OverallContent non-done branches', () => {
 
     it('renders error state with axis info', () => {
         mockUseOverallAnalysis.mockReturnValue({
-            state: { status: 'error', error: '분석 오류', axis: 'technical' },
+            state: {
+                status: 'error',
+                error: '분석 오류',
+                axis: 'technical',
+                reason: FAILED,
+            },
             trigger: vi.fn(),
             reanalyze: vi.fn(),
         });
@@ -423,6 +465,7 @@ describe('OverallContent non-done branches', () => {
                     status: 'error',
                     error: 'boom',
                     axis: 'technical',
+                    reason: FAILED,
                 },
                 trigger: vi.fn(),
                 reanalyze: vi.fn(),
@@ -453,7 +496,12 @@ describe('OverallContent non-done branches', () => {
         ['options', '옵션'],
     ] as const)('axis=%s 는 "%s 분석 실패"로 보인다', (axis, label) => {
         mockUseOverallAnalysis.mockReturnValue({
-            state: { status: 'error', error: '분석 오류', axis },
+            state: {
+                status: 'error',
+                error: '분석 오류',
+                axis,
+                reason: FAILED,
+            },
             trigger: vi.fn(),
             reanalyze: vi.fn(),
         });
@@ -474,7 +522,7 @@ describe('OverallContent non-done branches', () => {
     it('renders retry button in error state that calls trigger', () => {
         const trigger = vi.fn();
         mockUseOverallAnalysis.mockReturnValue({
-            state: { status: 'error', error: '오류' },
+            state: { status: 'error', error: '오류', reason: FAILED },
             trigger,
             reanalyze: vi.fn(),
         });
@@ -572,7 +620,7 @@ describe('OverallContent done branch', () => {
             />
         );
         expect(
-            screen.getByRole('button', { name: /재분석/ })
+            screen.getByRole('button', { name: /다시 분석하기/ })
         ).toBeInTheDocument();
     });
 
@@ -592,7 +640,7 @@ describe('OverallContent done branch', () => {
                 marketProfile="us-equity"
             />
         );
-        const btn = screen.getByRole('button', { name: /재분석/ });
+        const btn = screen.getByRole('button', { name: /다시 분석하기/ });
         expect(btn.className).toMatch(/ui-warning/);
     });
 
@@ -612,7 +660,7 @@ describe('OverallContent done branch', () => {
                 marketProfile="us-equity"
             />
         );
-        const btn = screen.getByRole('button', { name: /재분석/ });
+        const btn = screen.getByRole('button', { name: /다시 분석하기/ });
         expect(btn.className).not.toMatch(/ui-warning/);
     });
 
@@ -629,7 +677,7 @@ describe('OverallContent done branch', () => {
                 marketProfile="us-equity"
             />
         );
-        fireEvent.click(screen.getByRole('button', { name: /재분석/ }));
+        fireEvent.click(screen.getByRole('button', { name: /다시 분석하기/ }));
         expect(reanalyze).toHaveBeenCalledTimes(1);
         expect(trigger).not.toHaveBeenCalled();
     });
@@ -647,9 +695,13 @@ describe('OverallContent done branch', () => {
             />
         );
 
-        const btn = screen.getByRole('button', { name: '재분석 중…' });
+        const btn = screen.getByRole('button', { name: '다시 분석하는 중…' });
         expect(btn).toHaveAttribute('aria-disabled', 'true');
-        expect(screen.getByText('통합 결론 텍스트')).toBeInTheDocument();
+        expect(
+            within(screen.getByRole('region', { name: '통합 결론' })).getByText(
+                '통합 결론 텍스트'
+            )
+        ).toBeInTheDocument();
         fireEvent.click(btn);
         expect(reanalyze).not.toHaveBeenCalled();
     });
@@ -711,7 +763,11 @@ describe('OverallContent done branch', () => {
         expect(screen.getByRole('status')).toHaveTextContent(
             '2분 뒤에 다시 시도하세요.'
         );
-        expect(screen.getByText('통합 결론 텍스트')).toBeInTheDocument();
+        expect(
+            within(screen.getByRole('region', { name: '통합 결론' })).getByText(
+                '통합 결론 텍스트'
+            )
+        ).toBeInTheDocument();
     });
 
     it('재분석 실패 안내는 alert로 노출하고 결과를 지킨다', () => {
@@ -731,7 +787,11 @@ describe('OverallContent done branch', () => {
         expect(screen.getByRole('alert')).toHaveTextContent(
             '분석에 실패했어요.'
         );
-        expect(screen.getByText('통합 결론 텍스트')).toBeInTheDocument();
+        expect(
+            within(screen.getByRole('region', { name: '통합 결론' })).getByText(
+                '통합 결론 텍스트'
+            )
+        ).toBeInTheDocument();
     });
 
     it('안내가 없으면 status·alert 영역을 렌더하지 않는다', () => {
@@ -771,7 +831,7 @@ describe('OverallContent done branch', () => {
             screen.queryByRole('heading', { name: /옵션 시장/ })
         ).not.toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: /재분석/ }).className
+            screen.getByRole('button', { name: /다시 분석하기/ }).className
         ).not.toMatch(/ui-warning/);
     });
 
@@ -865,7 +925,7 @@ describe('OverallContent SSR seed', () => {
         expect(mockSubmit).not.toHaveBeenCalled();
     });
 
-    it('initialAnalysis가 없으면 idle CTA(분석 받기)를 렌더한다', () => {
+    it('initialAnalysis가 없으면 받기 버튼 대신 저장된 분석부터 찾는다(checking)', () => {
         render(
             <OverallContent
                 symbol="AAPL"
@@ -880,8 +940,11 @@ describe('OverallContent SSR seed', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: /AI 종합 분석 받기/ })
+            screen.getByText('저장된 종합 분석을 찾고 있어요.')
         ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: /종합 분석 받기/ })
+        ).not.toBeInTheDocument();
     });
 });
 
@@ -960,15 +1023,12 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
                 marketProfile="us-equity"
             />
         );
-        const btn = screen.getByRole('button', { name: /뉴스 카드 분석 중/ });
+        const btn = screen.getByRole('button', { name: /뉴스 분석 중/ });
         expect(btn).toBeDisabled();
-        // 안내 문구 + 예상 대기 시간 힌트 노출 — 사용자 경험 보장 (회귀 가드)
+        // 왜 잠겼는지를 알린다 (회귀 가드)
         expect(
-            screen.getByText(
-                /개별 뉴스 분석이 완료되면 자동으로 종합 분석을 받을 수 있어요/
-            )
+            screen.getByText('뉴스 분석이 끝나면 받을 수 있어요.')
         ).toBeInTheDocument();
-        expect(screen.getByText(/30초~1분 소요/)).toBeInTheDocument();
     });
 
     it('hasEnrichedNews=true(이미 enriched card 있음)면 CTA 버튼이 즉시 활성 (회귀 가드: 게이트가 정상 통과)', () => {
@@ -981,7 +1041,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
                 marketProfile="us-equity"
             />
         );
-        const btn = screen.getByRole('button', { name: /AI 종합 분석 받기/ });
+        const btn = screen.getByRole('button', { name: /종합 분석 받기/ });
         expect(btn).not.toBeDisabled();
     });
 
@@ -1001,7 +1061,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
                 marketProfile="us-equity"
             />
         );
-        const btn = screen.getByRole('button', { name: /뉴스 카드 분석 중/ });
+        const btn = screen.getByRole('button', { name: /뉴스 분석 중/ });
         fireEvent.click(btn);
         // HTML disabled — 브라우저가 click event를 dispatch 안 함
         expect(trigger).not.toHaveBeenCalled();
@@ -1118,7 +1178,7 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
             '뉴스 카드 분석 준비 중 오류가 발생했어요'
         );
         expect(
-            screen.queryByRole('button', { name: /AI 종합 분석 받기/ })
+            screen.queryByRole('button', { name: /종합 분석 받기/ })
         ).not.toBeInTheDocument();
     });
 
@@ -1131,7 +1191,7 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
             screen.queryByText('뉴스 카드 분석 준비 중 오류가 발생했어요.')
         ).not.toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '재분석' })
+            screen.getByRole('button', { name: '다시 분석하기' })
         ).toBeInTheDocument();
     });
 
@@ -1143,7 +1203,9 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
         });
         renderContent();
 
-        expect(screen.getByText('AI 종합 분석 요청 중…')).toBeInTheDocument();
+        expect(
+            screen.getByText('종합 분석을 만들고 있어요. 30초쯤 걸려요.')
+        ).toBeInTheDocument();
         expect(
             screen.queryByText('뉴스 카드 분석 준비 중 오류가 발생했어요.')
         ).not.toBeInTheDocument();
@@ -1151,7 +1213,7 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
 
     it('분석 오류(error)는 분석 오류 카드를 보여 준다', () => {
         mockUseOverallAnalysis.mockReturnValue({
-            state: { status: 'error', error: '분석 오류' },
+            state: { status: 'error', error: '분석 오류', reason: FAILED },
             trigger: vi.fn(),
             reanalyze: vi.fn(),
         });
@@ -1255,7 +1317,9 @@ describe('OverallContent — crypto assetClass (F1 / UI Group 3)', () => {
             'gemini-3.5-flash-lite',
             undefined, // initialAnalysis
             false,
-            true
+            true,
+            true, // 엿보기 허용(useAiAutoRunAllowed)
+            'member' // 보는 사람 tier(엿보기 캐시 키)
         );
     });
 

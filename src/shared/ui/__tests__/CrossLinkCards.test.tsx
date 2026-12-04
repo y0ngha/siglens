@@ -272,4 +272,60 @@ describe('CrossLinkCards — crypto profile', () => {
             expect(container.querySelector('a[href$="/flows"]')).toBeNull();
         });
     });
+
+    describe('links 모드 (이어서 볼 분석)', () => {
+        it('준 순서대로 화살표 링크만 내고 카드와 현재 페이지 표시는 그리지 않는다', () => {
+            const { container } = render(
+                <CrossLinkCards
+                    symbol="AAPL"
+                    current="overall"
+                    marketProfile="us-equity"
+                    links={['chart', 'news']}
+                />
+            );
+            const nav = screen.getByRole('navigation', {
+                name: '이어서 볼 분석',
+            });
+            const links = nav.querySelectorAll('a');
+            expect([...links].map(a => a.getAttribute('href'))).toEqual([
+                '/AAPL',
+                '/AAPL/news',
+            ]);
+            expect(links[0]).toHaveTextContent('차트 분석 보기');
+            expect(links[1]).toHaveTextContent('뉴스 분석 보기');
+            // 설명 문장은 크롤러가 읽는 내부 링크 맥락이라 남긴다.
+            expect(nav).toHaveTextContent('기술적 지표와 AI 종합 리포트');
+            expect(container.querySelector('[aria-current]')).toBeNull();
+            expect(container.querySelectorAll('h3')).toHaveLength(0);
+        });
+
+        it('현재 페이지와 이 종목에 없는 탭은 뺀다', () => {
+            render(
+                <CrossLinkCards
+                    symbol="BTCUSD"
+                    current="news"
+                    marketProfile="crypto"
+                    links={['news', 'options', 'chart']}
+                />
+            );
+            const hrefs = [
+                ...screen
+                    .getByRole('navigation', { name: '이어서 볼 분석' })
+                    .querySelectorAll('a'),
+            ].map(a => a.getAttribute('href'));
+            expect(hrefs).toEqual(['/BTCUSD']);
+        });
+
+        it('남는 링크가 없으면 아무것도 그리지 않는다', () => {
+            const { container } = render(
+                <CrossLinkCards
+                    symbol="AAPL"
+                    current="news"
+                    marketProfile="us-equity"
+                    links={['news']}
+                />
+            );
+            expect(container).toBeEmptyDOMElement();
+        });
+    });
 });

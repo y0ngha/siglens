@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
@@ -30,7 +31,10 @@ export function OverallPollErrorCard() {
             <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="mt-4 inline-flex items-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-800 focus-visible:outline-none"
+                className={cn(
+                    BUTTON_PRIMARY,
+                    'mt-4 min-h-11 px-5 text-sm focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-800'
+                )}
             >
                 {t('OverallContent.0c767c')}
             </button>

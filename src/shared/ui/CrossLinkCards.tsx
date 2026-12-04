@@ -6,6 +6,7 @@ import {
     type AssetClass,
     type MarketRegion,
 } from '@/shared/config/marketProfile/types';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { CARD_LINK_CLASSES } from '@/shared/lib/cardStyles';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -137,6 +138,58 @@ interface CrossLinkCardsProps {
      * Google 비권장) 사용자 내비게이션은 줄지 않는다. 뉴스·공포탐욕 페이지가 쓴다.
      */
     indexableOnly?: boolean;
+    /**
+     * 주면 카드 그리드 대신 **이어서 볼 분석** 링크 몇 개(파란 글자 + 화살표, `LINK_ACTION`)만 낸다.
+     * 순서대로 그리고, 이 종목에 없는 탭과 `current`는 뺀다. 현재 페이지 카드도 그리지 않는다.
+     *
+     * 결과를 다 읽은 사람에게 다음 한 걸음을 권하는 자리(종합 탭)가 쓴다. 상단 탭 바가 모든 탭을
+     * 이미 링크하므로 사용자 내비게이션은 줄지 않는다. 링크와 설명 문장은 서버 HTML에 그대로 남는다.
+     */
+    links?: readonly PageKey[];
+}
+
+/** {@link CrossLinkCards}의 `links` 모드 — 카드 대신 화살표 링크 목록. */
+function CrossLinkNextList({
+    symbol,
+    pages,
+    assetClass,
+    region,
+}: {
+    symbol: string;
+    pages: readonly PageKey[];
+    assetClass: AssetClass;
+    region: MarketRegion;
+}) {
+    const t = useTranslations('shared.ui');
+    const tCard = useTranslations('shared.crossLink');
+    const headingId = useId();
+    if (pages.length === 0) return null;
+    return (
+        <nav className="mt-12" aria-labelledby={headingId}>
+            <h2 id={headingId} className={HEADING_SUBSECTION}>
+                {t('CrossLinkCards.next')}
+            </h2>
+            <ul className="mt-2 space-y-2">
+                {pages.map(p => (
+                    <li key={p}>
+                        <Link
+                            href={HREF[p](symbol)}
+                            prefetch={false}
+                            className={LINK_ACTION}
+                        >
+                            {tCard('viewLink', {
+                                v0: tCard(titleKey(p, region)),
+                            })}{' '}
+                            <span aria-hidden="true">→</span>
+                        </Link>
+                        <p className="text-sm text-secondary-400">
+                            {tCard(descriptionKey(p, assetClass, region))}
+                        </p>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    );
 }
 
 // 현재 페이지 카드는 self-link로 두지 않고 비활성 div + aria-current="page"로 표시한다.
@@ -147,6 +200,7 @@ export function CrossLinkCards({
     current,
     marketProfile = 'us-equity',
     indexableOnly = false,
+    links,
 }: CrossLinkCardsProps) {
     const t = useTranslations('shared.ui');
     const headingId = useId();
@@ -155,6 +209,18 @@ export function CrossLinkCards({
     const descriptor = getDescriptor(marketProfile);
     const allowedTabKeys = new Set(descriptor.tabs);
     const assetClass = descriptor.assetClass;
+    if (links !== undefined) {
+        return (
+            <CrossLinkNextList
+                symbol={symbol}
+                pages={links.filter(
+                    p => p !== current && allowedTabKeys.has(p)
+                )}
+                assetClass={assetClass}
+                region={descriptor.region}
+            />
+        );
+    }
     const visiblePages = ALL_PAGES.filter(
         p => allowedTabKeys.has(p) && (!indexableOnly || INDEXABLE_PAGES.has(p))
     );
