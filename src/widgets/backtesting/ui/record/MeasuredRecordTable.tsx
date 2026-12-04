@@ -2,6 +2,7 @@ import type { MeasuredBaseRate } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/shared/lib/cn';
 import { formatShareAsPercent } from '@/shared/lib/patternBaseRate';
+import { TableScrollHint } from '@/shared/ui/TableScrollHint';
 
 export interface MeasuredRecordTableRow {
     readonly id: string;
@@ -73,65 +74,70 @@ export function MeasuredRecordTable({
     };
 
     return (
-        <div
-            role="region"
-            tabIndex={0}
-            aria-label={regionLabel}
-            className="-mx-4 overflow-x-auto px-4 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none sm:mx-0 sm:px-0"
-        >
-            <table className="w-full min-w-[32rem] text-sm text-secondary-300">
-                <thead className="text-xs text-secondary-400">
-                    <tr>
-                        <th scope="col" className={HEAD_CELL}>
-                            {nameHeader}
-                        </th>
-                        <th scope="col" className={HEAD_CELL}>
-                            {t('colResult')}
-                        </th>
-                        <th scope="col" className={HEAD_CELL}>
-                            {t('colVerdict')}
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map(({ id, label, rate, note }) => (
-                        <tr
-                            key={id}
-                            className="border-t border-secondary-700/60"
-                        >
-                            <th
-                                scope="row"
-                                className={cn(
-                                    CELL,
-                                    'text-left font-medium text-secondary-200'
-                                )}
-                            >
-                                {label}
-                                {note !== undefined && (
-                                    <span className="mt-0.5 block text-xs font-normal text-secondary-400">
-                                        {note}
-                                    </span>
-                                )}
+        <div>
+            <TableScrollHint className="mb-2" />
+            <div
+                role="region"
+                tabIndex={0}
+                aria-label={regionLabel}
+                className="-mx-4 overflow-x-auto px-4 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none sm:mx-0 sm:px-0"
+            >
+                <table className="w-full min-w-[32rem] text-sm text-secondary-300">
+                    <thead className="text-xs text-secondary-400">
+                        <tr>
+                            <th scope="col" className={HEAD_CELL}>
+                                {nameHeader}
                             </th>
-                            {rate === null ||
-                            rate.verdict === 'insufficient_sample' ? (
-                                <td colSpan={2} className={CELL}>
-                                    {t('insufficient')}
-                                </td>
-                            ) : (
-                                <>
-                                    <td className={cn(CELL, 'tabular-nums')}>
-                                        {formatRow(rate)}
-                                    </td>
-                                    <td className={CELL}>
-                                        {verdictText(rate.verdict)}
-                                    </td>
-                                </>
-                            )}
+                            <th scope="col" className={HEAD_CELL}>
+                                {t('colResult')}
+                            </th>
+                            <th scope="col" className={HEAD_CELL}>
+                                {t('colVerdict')}
+                            </th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {rows.map(({ id, label, rate, note }) => (
+                            <tr
+                                key={id}
+                                className="border-t border-secondary-700/60"
+                            >
+                                <th
+                                    scope="row"
+                                    className={cn(
+                                        CELL,
+                                        'text-left font-medium text-secondary-200'
+                                    )}
+                                >
+                                    {label}
+                                    {note !== undefined && (
+                                        <span className="mt-0.5 block text-xs font-normal text-secondary-400">
+                                            {note}
+                                        </span>
+                                    )}
+                                </th>
+                                {rate === null ||
+                                rate.verdict === 'insufficient_sample' ? (
+                                    <td colSpan={2} className={CELL}>
+                                        {t('insufficient')}
+                                    </td>
+                                ) : (
+                                    <>
+                                        <td
+                                            className={cn(CELL, 'tabular-nums')}
+                                        >
+                                            {formatRow(rate)}
+                                        </td>
+                                        <td className={CELL}>
+                                            {verdictText(rate.verdict)}
+                                        </td>
+                                    </>
+                                )}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 }

@@ -14,6 +14,7 @@ import { JsonLd } from '@/shared/ui/JsonLd';
 import { BacktestComparison } from '@/widgets/backtesting/BacktestComparison';
 import { BacktestHero } from '@/widgets/backtesting/BacktestHero';
 import { BacktestMeasuredRecord } from '@/widgets/backtesting/BacktestMeasuredRecord';
+import { BacktestNextSteps } from '@/widgets/backtesting/BacktestNextSteps';
 import { BacktestStrategy } from '@/widgets/backtesting/BacktestStrategy';
 import { BacktestTabs } from '@/widgets/backtesting/BacktestTabs';
 import { BacktestTimingCheck } from '@/widgets/backtesting/BacktestTimingCheck';
@@ -79,6 +80,8 @@ export default async function BacktestingPage({
                 </BacktestTabs>
                 {/* 매매 목록 뒤의 측정 기록 구역. 패턴·캔들·가격대 숫자의 출처이며 분석 패널 링크가 #record로 온다. */}
                 <BacktestMeasuredRecord />
+                {/* 다 읽은 뒤의 다음 행동. 종목 검색이 주 버튼이고 분석 방법은 글자 링크다. */}
+                <BacktestNextSteps />
                 <div
                     role="note"
                     aria-label={t('page.693b62')}

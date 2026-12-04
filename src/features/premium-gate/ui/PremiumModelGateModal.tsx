@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { ACCOUNT_API_KEYS_SECTION_ID } from '@/features/api-key-management/lib/apiKeysSection';
 import { useAuthReturnHref } from '@/shared/hooks/useAuthReturnHref';
 import { useFunnelNudgeShown } from '@/shared/hooks/useFunnelNudgeShown';
 import { BUTTON_GHOST, BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
@@ -82,7 +83,7 @@ export function PremiumModelGateModal({
             iconColorClass: 'text-ui-success-text',
             title: t('PremiumModelGateModal.2f2f6d'),
             body: tMisc('byokUnlock', { v0: providerLabel ?? '' }),
-            ctaHref: '/account',
+            ctaHref: `/account#${ACCOUNT_API_KEYS_SECTION_ID}`,
             ctaLabel: t('PremiumModelGateModal.e91c23'),
         },
     };

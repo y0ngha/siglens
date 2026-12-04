@@ -18,8 +18,8 @@ vi.mock('@/widgets/home/SkillsShowcase', () => ({
 vi.mock('@/widgets/home/StatsBar', () => ({
     StatsBar: () => null,
 }));
-vi.mock('@/features/watchlist/ui/HomeWatchlistCard', () => ({
-    HomeWatchlistCard: () => null,
+vi.mock('@/features/watchlist/ui/home/HomeWatchlistSlot', () => ({
+    HomeWatchlistSlot: () => null,
 }));
 vi.mock('@/widgets/home/PopularTickers', () => ({
     PopularTickers: () => null,

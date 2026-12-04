@@ -75,10 +75,9 @@ const FREE_OPTION_ACCESSIBLE_NAME = 'Flash Lite 3.5 Gemini 3.5 Flash Lite';
 const FREE_OPTION_LABEL = 'Flash Lite 3.5';
 const PREMIUM_OPTION_FULLNAME = 'Claude Sonnet 5.5'; // `member` class ⇒ guest auth gate
 const PREMIUM_MODEL_ID = 'claude-sonnet-5-5';
-// 접근 등급 뱃지. 등급이 free/member/byok 셋으로 갈리면서 단일 "PRO"가
-// "MEMBER"(로그인만으로 서버 키가 열림)와 "BYOK"(사용자 키 필요)로 나뉘었다 —
-// `shared/ui/ModelAccessBadge` 참고. free에는 뱃지가 붙지 않는다.
-const PREMIUM_ACCESS_BADGE = 'MEMBER';
+// 접근 등급 뱃지. 등급이 free/member/byok 셋으로 갈려 "회원"(로그인만으로 서버 키가 열림)과
+// "내 키 필요"(사용자 키 필요)로 적는다 — `shared/ui/ModelAccessBadge` 참고. free에는 뱃지가 붙지 않는다.
+const PREMIUM_ACCESS_BADGE = '회원';
 const MODEL_STORAGE_KEY = 'siglens:selected-analysis-model';
 const AUTH_GATE_TITLE = '프리미엄 모델 사용 안내';
 const AUTH_GATE_CTA = '회원가입 하러 가기';

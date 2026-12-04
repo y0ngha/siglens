@@ -7,6 +7,8 @@ import {
     type LlmProvider,
 } from '@/shared/config/llmProviders';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
+import { useScrollToSectionHash } from '../hooks/useScrollToSectionHash';
+import { ACCOUNT_API_KEYS_SECTION_ID } from '../lib/apiKeysSection';
 import { ProviderCard } from './ProviderCard';
 
 /** 포커스를 이어받을 카드. 카드 `key`와 같은 두 값으로 집는다. */
@@ -21,7 +23,9 @@ interface ApiKeySectionProps {
 }
 
 /**
- * `/account`의 "AI 모델 API 키"(BYOK) 섹션. 프로바이더마다 카드 하나를 그린다.
+ * `/account`의 "AI 모델 API 키"(BYOK) 섹션. 프로바이더마다 접힌 줄 하나를 그린다. 소개 문장의
+ * "내 키 필요"는 모델 목록 뱃지(`shared/ui/ModelAccessBadge`)와 같은 말이다. 뱃지를 본 사람이 여기서 무엇을
+ * 등록하면 되는지 바로 잇게 한다.
  *
  * 카드 `key`에 등록 여부를 넣어, 저장·삭제로 등록 여부가 바뀌면 카드를 새로
  * 마운트한다(편집 상태 초기화). 그 재마운트가 조작하던 버튼을 없애므로, 성공한
@@ -36,6 +40,9 @@ interface ApiKeySectionProps {
  */
 export function ApiKeySection({ registeredProviders }: ApiKeySectionProps) {
     const t = useTranslations('features.api-key-management');
+    // 소개 문장이 부르는 뱃지 이름은 모델 목록 뱃지와 같은 키에서 가져온다(한 곳에서만 고친다).
+    const tBadge = useTranslations('shared.ui');
+    useScrollToSectionHash(ACCOUNT_API_KEYS_SECTION_ID);
     const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
     const registeredSet = new Set(registeredProviders);
 
@@ -59,28 +66,35 @@ export function ApiKeySection({ registeredProviders }: ApiKeySectionProps) {
         <div className="space-y-4">
             <div>
                 <h2 className={HEADING_SECTION}>{t('ApiKeySection.64f90b')}</h2>
+                <p className="mt-1 text-sm text-secondary-300">
+                    {t('ApiKeySection.intro', {
+                        badge: tBadge('ModelAccessBadge.byok'),
+                    })}
+                </p>
                 <p className="mt-1 text-sm text-secondary-400">
                     {t('ApiKeySection.017638')}
                 </p>
             </div>
-            {LLM_PROVIDER_VALUES.map(provider => {
-                const isRegistered = registeredSet.has(provider);
-                return (
-                    <ProviderCard
-                        key={`${provider}-${String(isRegistered)}`}
-                        provider={provider}
-                        isRegistered={isRegistered}
-                        restoreFocus={
-                            focusTarget?.provider === provider &&
-                            focusTarget.isRegistered === isRegistered
-                        }
-                        onFocusRestored={() =>
-                            clearFocusTarget(provider, isRegistered)
-                        }
-                        onRegistrationChange={handleRegistrationChange}
-                    />
-                );
-            })}
+            <ul className="divide-y divide-secondary-700/60">
+                {LLM_PROVIDER_VALUES.map(provider => {
+                    const isRegistered = registeredSet.has(provider);
+                    return (
+                        <ProviderCard
+                            key={`${provider}-${String(isRegistered)}`}
+                            provider={provider}
+                            isRegistered={isRegistered}
+                            restoreFocus={
+                                focusTarget?.provider === provider &&
+                                focusTarget.isRegistered === isRegistered
+                            }
+                            onFocusRestored={() =>
+                                clearFocusTarget(provider, isRegistered)
+                            }
+                            onRegistrationChange={handleRegistrationChange}
+                        />
+                    );
+                })}
+            </ul>
         </div>
     );
 }

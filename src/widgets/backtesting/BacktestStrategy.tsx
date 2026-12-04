@@ -9,6 +9,7 @@ import {
     HEADING_SUBSECTION,
     LABEL_GROUP,
 } from '@/shared/lib/typographyStyles';
+import { TableScrollHint } from '@/shared/ui/TableScrollHint';
 import { BACKTEST_RULES, MODEL_DISPLAY_NAME } from './utils/backtestRules';
 import { EXIT_PATH_KEY } from './utils/tradeLabels';
 
@@ -89,6 +90,7 @@ export function BacktestStrategy({ run, stats }: BacktestStrategyProps) {
                 >
                     {t('exitPathsHeading')}
                 </h3>
+                <TableScrollHint className="mb-2" />
                 {/* 좁은 화면에서 표만 가로로 스크롤한다. 키보드로도 스크롤할 수 있게 초점을 받는다. */}
                 <div
                     role="region"

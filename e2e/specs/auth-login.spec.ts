@@ -72,7 +72,9 @@ test.describe('auth login', () => {
         // Extra timeout: the action round-trips through bcrypt verify, which is
         // slow under parallel load before the error state renders.
         await expect(
-            page.getByText('이메일 또는 비밀번호가 올바르지 않습니다.')
+            page.getByText(
+                '이메일이나 비밀번호가 맞지 않아요. 다시 확인해 주세요.'
+            )
         ).toBeVisible({ timeout: 15_000 });
         await expect(page).toHaveURL(/\/login/);
     });

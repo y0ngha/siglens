@@ -53,6 +53,7 @@ export default async function SignupPage({
     const t = await getTranslations('app.signup');
     return (
         <AuthCardShell
+            hidesHeaderAuthLinks
             title={t('page.925d56')}
             subtitle={t('page.subtitleOptional')}
             footer={

@@ -43,7 +43,7 @@ export function AuthFormSkeleton({
                             )}
                         />
                     </div>
-                    {/* "또는 이메일로 가입" 구분선 줄(my-6 h-4)과 단계 안내 한 줄(h-4). */}
+                    {/* "또는" 구분선 줄(my-6 h-4)과 단계 안내 한 줄(h-4). */}
                     <div className="my-6 flex h-4 items-center">
                         <span className="h-px flex-1 bg-secondary-700" />
                     </div>

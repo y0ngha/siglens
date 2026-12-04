@@ -20,18 +20,18 @@ interface UseProviderCardFocusOptions {
     onFocusRestored: () => void;
 }
 
-/** 카드가 모드를 바꿀 때 포커스를 받을 두 컨트롤의 ref. */
+/** 카드가 모드를 바꿀 때 포커스를 받을 두 컨트롤의 ref. `openFormRef`는 접힌 줄의 '등록하기'·'재등록' 버튼이다. */
 interface ProviderCardFocusRefs {
     inputRef: RefObject<HTMLInputElement | null>;
-    reRegisterRef: RefObject<HTMLButtonElement | null>;
+    openFormRef: RefObject<HTMLButtonElement | null>;
 }
 
 /**
  * 카드의 입력 폼이 열리고 닫힐 때 포커스를 다음 컨트롤로 옮긴다.
  *
- * '재등록'·'취소'·'저장'을 누르면 누른 버튼이 사라진다. 그대로 두면 포커스가
+ * '등록하기'·'재등록'·'취소'·'저장'을 누르면 누른 버튼이 사라진다. 그대로 두면 포커스가
  * `<body>`로 떨어져 키보드 사용자가 페이지 처음부터 다시 Tab을 눌러야 한다.
- * 폼이 열리면 키 입력칸, 닫히면 '재등록' 버튼으로 보낸다.
+ * 폼이 열리면 키 입력칸, 닫히면 폼을 여는 버튼('등록하기' 또는 '재등록')으로 보낸다.
  *
  * 모드 전환은 첫 렌더와 같은 값이면 아무것도 하지 않는다 — 페이지를 처음 열 때
  * 포커스를 빼앗지 않고, Strict Mode의 이중 effect 실행에서도 한 번만 옮긴다.
@@ -43,7 +43,7 @@ export function useProviderCardFocus({
     onFocusRestored,
 }: UseProviderCardFocusOptions): ProviderCardFocusRefs {
     const inputRef = useRef<HTMLInputElement>(null);
-    const reRegisterRef = useRef<HTMLButtonElement>(null);
+    const openFormRef = useRef<HTMLButtonElement>(null);
     const focusedModeRef = useRef(showSaveInput);
     // 부모가 인라인 화살표를 넘기므로 effect 의존성에 두면 렌더마다 다시 돈다.
     const notifyFocusRestored = useEffectEvent(onFocusRestored);
@@ -51,17 +51,17 @@ export function useProviderCardFocus({
     useEffect(() => {
         if (focusedModeRef.current === showSaveInput) return;
         focusedModeRef.current = showSaveInput;
-        const target = showSaveInput ? inputRef : reRegisterRef;
+        const target = showSaveInput ? inputRef : openFormRef;
         target.current?.focus();
     }, [showSaveInput]);
 
     useEffect(() => {
         if (!restoreFocus) return;
         focusedModeRef.current = showSaveInput;
-        const target = showSaveInput ? inputRef : reRegisterRef;
+        const target = showSaveInput ? inputRef : openFormRef;
         target.current?.focus();
         notifyFocusRestored();
     }, [restoreFocus, showSaveInput]);
 
-    return { inputRef, reRegisterRef };
+    return { inputRef, openFormRef };
 }

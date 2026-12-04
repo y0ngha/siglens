@@ -17,7 +17,10 @@ import {
     watchlistPanelId,
     watchlistTabId,
 } from '../lib/watchlistTabs';
-import { HomeWatchlistEmptyCard } from './home/HomeWatchlistEmptyCard';
+import {
+    HomeWatchlistEmptyCard,
+    type HomeWatchlistEmptyAction,
+} from './home/HomeWatchlistEmptyCard';
 import { HomeWatchlistItems } from './home/HomeWatchlistItems';
 import { WatchlistTabs } from './WatchlistTabs';
 
@@ -25,13 +28,20 @@ const HEADING_ID = 'home-watchlist-heading';
 
 /**
  * 홈 히어로 아래 "내 관심종목" 카드. 상태가 셋이다:
- * - 담은 것도 최근 본 것도 없으면 빈 카드(아래 인기 종목으로 가는 링크 한 줄. 검색은 위 히어로가 맡는다)
+ * - 담은 것도 최근 본 것도 없으면 빈 카드(비회원은 아래 인기 종목 링크, 회원은 종목 검색 채움 버튼)
  * - 담은 것은 없고 최근 본 것이 있으면 최근 본 탭이 열린 카드
  * - 담은 것이 있으면 관심 탭이 열린 카드
  * 홈은 캐시되는 페이지라 이 카드는 클라이언트 아일랜드다. 서버 HTML에는 내용 없는 자리표시자만
  * 있고(크롤러가 읽을 본문이 없다), 크롤러가 따라갈 종목 링크는 아래 인기 종목 섹션이 서버 렌더로 낸다.
  */
-export function HomeWatchlistCard() {
+interface HomeWatchlistCardProps {
+    /** 빈 카드의 다음 행동(`HomeWatchlistEmptyCard`). */
+    emptyAction?: HomeWatchlistEmptyAction;
+}
+
+export function HomeWatchlistCard({
+    emptyAction = 'popular',
+}: HomeWatchlistCardProps = {}) {
     const t = useTranslations('features.watchlist');
     const idBase = useId();
     const { watchlist, recent, isReady, tab, selectTab, rows } =
@@ -41,6 +51,9 @@ export function HomeWatchlistCard() {
         return (
             <div
                 aria-hidden="true"
+                // 회원 화면에서는 이 자리표시자가 검색 바로 아래(오늘의 시장 위)에 서서, 채워진 카드와 높이가 다르면
+                // 아래 블록이 밀린다. 회원 힌트일 때의 높이는 `globals.css`의 `[data-home-watchlist-skeleton]`이 잡는다.
+                data-home-watchlist-skeleton=""
                 className={cn(
                     SURFACE_CARD,
                     HOME_WATCHLIST_EMPTY_HEIGHT,
@@ -52,7 +65,12 @@ export function HomeWatchlistCard() {
         );
     }
     if (watchlist.length === 0 && recent.length === 0) {
-        return <HomeWatchlistEmptyCard headingId={HEADING_ID} />;
+        return (
+            <HomeWatchlistEmptyCard
+                headingId={HEADING_ID}
+                action={emptyAction}
+            />
+        );
     }
 
     const href = watchlistPageHref(tab);

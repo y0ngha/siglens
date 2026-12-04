@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useApiKeyForms } from '@/features/api-key-management/hooks/useApiKeyForms';
 import { ApiKeySection } from '@/features/api-key-management/ui/ApiKeySection';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import type { ApiKeyActionState } from '@/shared/lib/types';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 
@@ -49,22 +50,65 @@ describe('ApiKeySection', () => {
         expect(screen.getByText('DeepSeek')).toBeInTheDocument();
     });
 
-    it('shows "미등록" badge for unregistered providers', () => {
+    it('shows "등록 안 됨" badge for unregistered providers', () => {
         render(<ApiKeySection registeredProviders={[]} />);
-        const badges = screen.getAllByText('미등록');
+        const badges = screen.getAllByText('등록 안 됨');
         expect(badges).toHaveLength(4);
     });
 
     it('shows "등록됨" badge for registered providers', () => {
         render(<ApiKeySection registeredProviders={['anthropic']} />);
         expect(screen.getByText('등록됨')).toBeInTheDocument();
-        expect(screen.getAllByText('미등록')).toHaveLength(3);
+        expect(screen.getAllByText('등록 안 됨')).toHaveLength(3);
     });
 
-    it('shows save input for unregistered providers', () => {
+    it('starts every unregistered provider collapsed, with one 등록하기 each', () => {
         render(<ApiKeySection registeredProviders={[]} />);
-        const saveButtons = screen.getAllByRole('button', { name: '저장' });
-        expect(saveButtons.length).toBeGreaterThan(0);
+        expect(screen.queryByRole('button', { name: '저장' })).toBeNull();
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(
+            screen.getAllByRole('button', { name: /키 등록하기$/ })
+        ).toHaveLength(4);
+        expect(
+            screen.getByRole('button', {
+                name: 'Claude (Anthropic) 키 등록하기',
+            })
+        ).toHaveTextContent('등록하기');
+    });
+
+    it('opens the key form with a filled 저장 when 등록하기 is clicked', async () => {
+        const user = userEvent.setup();
+        render(<ApiKeySection registeredProviders={[]} />);
+        const card = screen.getByTestId('api-key-card-anthropic');
+
+        await user.click(
+            within(card).getByRole('button', { name: /등록하기/ })
+        );
+
+        expect(
+            screen.getByLabelText('Claude (Anthropic) API 키')
+        ).toHaveFocus();
+        expect(within(card).getByRole('button', { name: '저장' })).toHaveClass(
+            ...BUTTON_PRIMARY.split(' ')
+        );
+        // 다른 줄은 접힌 채로 남는다.
+        expect(screen.getAllByRole('button', { name: '저장' })).toHaveLength(1);
+    });
+
+    it('collapses again and returns focus to 등록하기 when 취소 is clicked', async () => {
+        const user = userEvent.setup();
+        render(<ApiKeySection registeredProviders={[]} />);
+        const card = screen.getByTestId('api-key-card-anthropic');
+        await user.click(
+            within(card).getByRole('button', { name: /등록하기/ })
+        );
+
+        await user.click(within(card).getByRole('button', { name: '취소' }));
+
+        expect(within(card).queryByRole('textbox')).toBeNull();
+        expect(
+            within(card).getByRole('button', { name: /등록하기/ })
+        ).toHaveFocus();
     });
 
     it('shows 재등록 and 삭제 buttons for registered providers', () => {
@@ -315,12 +359,68 @@ describe('ApiKeySection', () => {
         ).toHaveClass(...HEADING_SECTION.split(' '));
     });
 
-    it('renders description text', () => {
+    it('does not leave a failed save under the row after 취소 collapses it', async () => {
+        const user = userEvent.setup();
+        setApiKeyForms({
+            status: 'error',
+            message: '저장에 실패했습니다.',
+            code: 'unknown',
+        });
+        render(<ApiKeySection registeredProviders={[]} />);
+        const card = screen.getByTestId('api-key-card-anthropic');
+        await user.click(
+            within(card).getByRole('button', { name: /등록하기/ })
+        );
+        expect(
+            within(card).getByText('저장에 실패했습니다.')
+        ).toBeInTheDocument();
+
+        await user.click(within(card).getByRole('button', { name: '취소' }));
+
+        expect(within(card).queryByText('저장에 실패했습니다.')).toBeNull();
+    });
+
+    describe('when the page is opened at #byok-keys (model gate modal link)', () => {
+        afterEach(() => {
+            window.location.hash = '';
+        });
+
+        it('scrolls to and focuses the section once it has mounted', () => {
+            window.location.hash = '#byok-keys';
+            const scrollIntoView = vi.fn();
+            Element.prototype.scrollIntoView = scrollIntoView;
+            render(
+                <section id="byok-keys" tabIndex={-1} aria-label="keys">
+                    <ApiKeySection registeredProviders={[]} />
+                </section>
+            );
+            const section = screen.getByRole('region', { name: 'keys' });
+            expect(scrollIntoView).toHaveBeenCalledTimes(1);
+            expect(section).toHaveFocus();
+        });
+
+        it('leaves scroll and focus alone without the hash', () => {
+            const scrollIntoView = vi.fn();
+            Element.prototype.scrollIntoView = scrollIntoView;
+            render(
+                <section id="byok-keys" tabIndex={-1} aria-label="keys">
+                    <ApiKeySection registeredProviders={[]} />
+                </section>
+            );
+            expect(scrollIntoView).not.toHaveBeenCalled();
+            expect(document.body).toHaveFocus();
+        });
+    });
+
+    it('renders the intro that ties keys to the model badge, then the storage note', () => {
         render(<ApiKeySection registeredProviders={[]} />);
         expect(
             screen.getByText(
-                '등록한 키는 계정에만 저장되며 안전한 방식으로 암호화됩니다.'
+                "내 API 키를 등록하면 '내 키 필요' 표시가 붙은 모델을 쓸 수 있어요."
             )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('키는 암호화해서 내 계정에만 저장해요.')
         ).toBeInTheDocument();
     });
 });

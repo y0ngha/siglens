@@ -98,7 +98,7 @@ describe('Model Selector Flow', () => {
             ).toBeInTheDocument();
             expect(
                 screen.getByRole('link', { name: '등록하러 가기' })
-            ).toHaveAttribute('href', '/account');
+            ).toHaveAttribute('href', '/account#byok-keys');
         });
     });
 });

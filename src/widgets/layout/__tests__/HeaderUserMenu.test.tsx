@@ -8,8 +8,31 @@ vi.mock('@/shared/i18n/navigation', () => ({
 vi.mock('@/features/auth-logout/ui/LogoutButton', () => ({
     LogoutButton: () => <button>로그아웃</button>,
 }));
+const pathname = vi.hoisted(() => ({ current: '/market' }));
+vi.mock('next/navigation', async importOriginal => ({
+    ...(await importOriginal<typeof import('next/navigation')>()),
+    usePathname: () => pathname.current,
+}));
 
 describe('HeaderUserMenu', () => {
+    afterEach(() => {
+        pathname.current = '/market';
+    });
+
+    it.each(['/signup', '/login', '/en/signup'])(
+        '%s에서는 카드가 같은 일을 하므로 헤더의 로그인/회원가입 링크를 숨긴다',
+        path => {
+            pathname.current = path;
+            render(<HeaderUserMenu currentUser={null} />);
+            expect(screen.queryByRole('link', { name: '회원가입' })).toBeNull();
+            expect(screen.queryByRole('link', { name: '로그인' })).toBeNull();
+            // 언어·테마 설정은 그대로 둔다.
+            expect(
+                screen.getByRole('button', { name: /^언어:/ })
+            ).toBeInTheDocument();
+        }
+    );
+
     it('currentUser=null이면 로그인/회원가입 링크를 렌더한다', () => {
         render(<HeaderUserMenu currentUser={null} />);
         expect(

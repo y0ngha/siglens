@@ -12,7 +12,7 @@ function Harness({
     restoreFocus,
     onFocusRestored = () => {},
 }: HarnessProps) {
-    const { inputRef, reRegisterRef } = useProviderCardFocus({
+    const { inputRef, openFormRef } = useProviderCardFocus({
         showSaveInput,
         restoreFocus,
         onFocusRestored,
@@ -20,7 +20,7 @@ function Harness({
     return showSaveInput ? (
         <input ref={inputRef} aria-label="key" />
     ) : (
-        <button ref={reRegisterRef} type="button">
+        <button ref={openFormRef} type="button">
             re-register
         </button>
     );
@@ -119,11 +119,11 @@ describe('useProviderCardFocus', () => {
                 }),
             { initialProps: { show: true } }
         );
-        const { inputRef, reRegisterRef } = result.current;
+        const { inputRef, openFormRef } = result.current;
 
         rerender({ show: false });
 
         expect(result.current.inputRef).toBe(inputRef);
-        expect(result.current.reRegisterRef).toBe(reRegisterRef);
+        expect(result.current.openFormRef).toBe(openFormRef);
     });
 });

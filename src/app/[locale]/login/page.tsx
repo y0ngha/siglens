@@ -56,6 +56,7 @@ export default async function LoginPage({
     const t = await getTranslations('app.login');
     return (
         <AuthCardShell
+            hidesHeaderAuthLinks
             title={t('page.9d6e84')}
             subtitle={t('page.2241cc')}
             footer={

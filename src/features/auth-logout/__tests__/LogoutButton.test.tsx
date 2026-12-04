@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLogout } from '@/features/auth-logout/hooks/useLogout';
 import { LogoutButton } from '@/features/auth-logout/ui/LogoutButton';
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: {}, sql: () => null })),
@@ -59,6 +60,14 @@ describe('LogoutButton', () => {
         render(<LogoutButton />);
         await user.click(screen.getByRole('button'));
         expect(logoutFn).toHaveBeenCalledTimes(1);
+    });
+
+    it('renders the shared outline button shape on the account page', () => {
+        mockUseLogout.mockReturnValue({ pending: false, logout: vi.fn() });
+        render(<LogoutButton variant="outline" />);
+        expect(screen.getByRole('button', { name: '로그아웃' })).toHaveClass(
+            ...BUTTON_OUTLINE.split(' ')
+        );
     });
 
     it('has button type="button"', () => {

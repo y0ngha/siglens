@@ -43,8 +43,15 @@ function minWidthRem(body: string): number {
 describe('[data-header-auth-slot] CSS', () => {
     const bodies = slotRuleBodies(CSS);
 
-    it('기본(게스트)·언어별 4개·회원 규칙이 있다', () => {
-        expect(bodies).toHaveLength(6);
+    it('기본(게스트)·언어별 4개·회원·로그인/가입 화면 규칙이 있다', () => {
+        expect(bodies).toHaveLength(7);
+    });
+
+    /** 로그인·가입 화면은 헤더가 CTA를 그리지 않아(`HeaderUserMenu`) 예약 폭을 풀어야 빈 띠가 없다. */
+    it('로그인·가입 화면(`main[data-auth-page]`)에서는 예약 폭을 풀고, 언어·회원 규칙보다 명시도가 높다', () => {
+        expect(CSS).toMatch(
+            /:root:has\(main\[data-auth-page\]\) \[data-header-auth-slot\]\s*\{\s*min-width:\s*0;\s*\}/
+        );
     });
 
     /** `width`/`max-width`로 고정하면 예상보다 넓은 CTA(새 로케일·큰 글꼴)가 잘린다. */

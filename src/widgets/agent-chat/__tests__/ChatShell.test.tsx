@@ -420,6 +420,12 @@ describe('ChatShell chrome', () => {
         const [firstLink] = within(drawer).getAllByRole('link');
         expect(firstLink).toHaveAccessibleName('시그렌즈 홈으로');
         expect(firstLink).toHaveAttribute('href', 'https://siglens.io/');
+        // 푸터 쪽 같은 링크는 `lg` 미만(서랍)에서 숨겨 한 번만 보인다. jsdom은 CSS를 적용하지 않아 클래스로 본다.
+        const homeLinks = within(drawer).getAllByRole('link', {
+            name: '시그렌즈 홈으로',
+        });
+        expect(homeLinks).toHaveLength(2);
+        expect(homeLinks[1]).toHaveClass('hidden', 'lg:inline-flex');
 
         fireEvent.click(
             within(drawer).getByRole('button', { name: '대화 목록 닫기' })

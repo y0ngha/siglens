@@ -72,10 +72,11 @@ describe('RouteSkeleton', () => {
         }
     );
 
-    it('auth: 카드 안쪽 여백이 `AuthCardShell` 카드(p-8)와 같다', () => {
+    it('auth: 카드 안쪽 여백이 `AuthCardShell` 카드(모바일 p-5, sm 이상 p-8)와 같다', () => {
         const { container } = render(<RouteSkeleton kind="auth" />);
         const card = container.firstElementChild?.firstElementChild;
-        expect(card?.classList.contains('p-8')).toBe(true);
+        expect(card?.classList.contains('p-5')).toBe(true);
+        expect(card?.classList.contains('sm:p-8')).toBe(true);
         expect(card?.classList.contains('max-w-md')).toBe(true);
     });
 });

@@ -19,7 +19,7 @@ interface SidebarDrawerProps {
 }
 
 const HEADER_ACTION =
-    'inline-flex min-h-9 items-center gap-1.5 rounded px-2 text-sm text-secondary-200 hover:bg-secondary-800 active:bg-secondary-800 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
+    'inline-flex min-h-11 items-center gap-1.5 rounded px-2 text-sm text-secondary-200 hover:bg-secondary-800 active:bg-secondary-800 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
 
 /**
  * 모바일(`lg` 미만) 대화 목록 서랍. `vaul`을 이 파일에만 두는 이유는 번들이다 —
@@ -31,7 +31,8 @@ const HEADER_ACTION =
  * 바깥 누르기를 무시하므로 닫기는 `ChatShell`이 직접 처리한다.
  *
  * 서랍은 화면 높이 전체를 덮어 사이트 헤더(로고·메뉴)까지 가린다. 그래서 맨 위에 홈 링크와
- * 닫기 버튼을 따로 둔다 — 대화 목록 맨 아래의 "시그렌즈 홈으로"는 목록이 길면 보이지 않는다.
+ * 닫기 버튼을 따로 둔다. 대화 목록 맨 아래의 같은 링크(`RailFooter`)는 목록이 길면 보이지 않아서 서랍 안에서는
+ * 숨긴다.
  */
 export function SidebarDrawer({
     open,
@@ -57,7 +58,7 @@ export function SidebarDrawer({
                     className="surface-rail fixed inset-y-0 left-0 z-[60] flex w-72 flex-col bg-secondary-950"
                 >
                     <Drawer.Title className="sr-only">{title}</Drawer.Title>
-                    <div className="flex h-11 shrink-0 items-center justify-between px-2">
+                    <div className="flex h-12 shrink-0 items-center justify-between px-2">
                         <a href={homeHref} className={HEADER_ACTION}>
                             <HomeIcon className="size-4" />
                             {homeLabel}

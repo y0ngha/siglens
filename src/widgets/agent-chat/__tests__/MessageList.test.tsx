@@ -118,12 +118,18 @@ describe('MessageList', () => {
             />
         );
         // Tools are named in the reader's language, never by function name.
-        expect(screen.getByText(/시세 확인/)).toBeInTheDocument();
-        expect(screen.queryByText(/get_quote/)).toBeNull();
-        // The symbol the answer read links back to its siglens.io page.
         expect(
-            screen.getByRole('link', { name: /시그렌즈에서 AAPL 보기/ })
-        ).toHaveAttribute('href', 'https://siglens.io/AAPL');
+            screen.getByText(/데이터 1가지를 확인했어요/)
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/get_quote/)).toBeNull();
+        // The symbol the answer read links back to its siglens.io page, in a
+        // new tab so a guest's unsaved conversation stays open.
+        const related = screen.getByRole('link', {
+            name: '시그렌즈에서 AAPL 보기 (새 탭)',
+        });
+        expect(related).toHaveAttribute('href', 'https://siglens.io/AAPL');
+        expect(related).toHaveAttribute('target', '_blank');
+        expect(related).toHaveAttribute('rel', 'noopener noreferrer');
         expect(
             screen.getByRole('button', { name: /다시 생성/ })
         ).toBeInTheDocument();

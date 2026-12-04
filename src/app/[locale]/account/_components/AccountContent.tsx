@@ -4,7 +4,9 @@ import { getRegisteredProvidersAction } from '@/entities/api-key/actions/getRegi
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
 import { getApiDefaultModelAction } from '@/entities/siglens-api-key/actions/getApiDefaultModelAction';
 import { listSiglensApiKeysAction } from '@/entities/siglens-api-key/actions/listSiglensApiKeysAction';
+import { ACCOUNT_API_KEYS_SECTION_ID } from '@/features/api-key-management/lib/apiKeysSection';
 import { ApiKeySection } from '@/features/api-key-management/ui/ApiKeySection';
+import { LogoutButton } from '@/features/auth-logout/ui/LogoutButton';
 import { EmailReportLinkCard } from '@/features/email-report-settings/ui/EmailReportLinkCard';
 import {
     buildApiModelOptionGroups,
@@ -18,7 +20,6 @@ import {
     PUBLIC_API_BASE_PATH,
 } from '@/shared/config/publicApi';
 import type { Locale } from '@/shared/i18n/locales';
-import { TIER_LABEL } from '@/shared/lib/auth/tierLabel';
 import type { AuthUserRecord } from '@/shared/lib/auth/types';
 import { cn } from '@/shared/lib/cn';
 import { SITE_URL } from '@/shared/lib/seo';
@@ -28,8 +29,8 @@ import { localePathToLogin } from '../../_personal/localePathToLogin';
 import { defaultModelLabel } from '../_lib/defaultModelLabel';
 import { ACCOUNT_PATH } from '../_lib/paths';
 
-/** "AI 모델 API 키" 섹션의 앵커 — API 기본 모델 영역의 "키 등록하러 가기" 링크가 가리킨다. */
-const BYOK_SECTION_ID = 'byok-keys';
+/** "AI 모델 API 키" 섹션의 앵커 — API 기본 모델 영역의 "키 등록하러 가기"와 모델 게이트 모달이 가리킨다. */
+const BYOK_SECTION_ID = ACCOUNT_API_KEYS_SECTION_ID;
 
 interface ProfileSectionProps {
     readonly user: AuthUserRecord;
@@ -37,6 +38,13 @@ interface ProfileSectionProps {
 
 async function ProfileSection({ user }: ProfileSectionProps) {
     const t = await getTranslations('app.account');
+    // 회원 등급 이름. 사용자 메뉴의 영문 토큰(`TIER_LABEL`, "Member")과 달리 이 화면은 문장 속 한 칸이라 로케일 문구로
+    // 적는다. 키마다 `t()`를 그대로 불러야 추출기가 쓰이는 키로 본다(동적 키는 미사용으로 지워진다).
+    const tierLabel: Record<AuthUserRecord['tier'], string> = {
+        free: t('page.tierFree'),
+        member: t('page.tierMember'),
+        pro: t('page.tierPro'),
+    };
     return (
         <section
             aria-label={t('page.14fab1')}
@@ -57,7 +65,7 @@ async function ProfileSection({ user }: ProfileSectionProps) {
                     )}
                 </dd>
                 <dt className="text-secondary-400">{t('page.f5162c')}</dt>
-                <dd className="text-secondary-100">{TIER_LABEL[user.tier]}</dd>
+                <dd className="text-secondary-100">{tierLabel[user.tier]}</dd>
             </dl>
         </section>
     );
@@ -101,7 +109,7 @@ export interface AccountContentProps {
 }
 
 /**
- * `/account` 회원 본문 — 프로필·메일 리포트 링크·AI 모델 API 키·시그렌즈 API·탈퇴 영역.
+ * `/account` 회원 본문 — 프로필·메일 리포트 링크·AI 모델 API 키·시그렌즈 API·로그아웃·탈퇴 영역.
  * 쿠키로 세션을 읽으므로 페이지의 Suspense 안에서 그려 머리말이 먼저 스트리밍되게 한다.
  * 세션과 키 데이터는 한 번에 병렬로 읽는다 — 키 액션들은 비회원이면 DB를 읽지 않고 빈 값을
  * 돌려주므로 세션 확인을 기다렸다 시작할 이유가 없다. 공개 API 출시 전에는 "시그렌즈 API"
@@ -168,6 +176,12 @@ export async function AccountContent({ locale }: AccountContentProps) {
                     />
                 </section>
             )}
+
+            {/* 계정 화면을 연 사람이 찾는 마지막 일. 되돌릴 수 있는 일이라 테두리 버튼으로 두고, 되돌릴 수 없는
+                탈퇴는 그 아래 위험 영역에 따로 둔다. */}
+            <div className="flex justify-end">
+                <LogoutButton variant="outline" />
+            </div>
 
             <DangerZoneSection />
         </>

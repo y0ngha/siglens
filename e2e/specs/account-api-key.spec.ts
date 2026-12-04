@@ -17,7 +17,7 @@ import { test, expect } from '../support/fixtures';
  *
  * DOM contract (verified against the real ProviderCard.tsx, NOT the mocked
  * integration test): each provider renders a card whose header shows the
- * provider label (Anthropic → "Claude (Anthropic)") plus a 미등록/등록됨 badge.
+ * provider label (Anthropic → "Claude (Anthropic)") plus a 등록 안 됨/등록됨 badge.
  * An unregistered (or 재등록-editing) provider exposes a save form with an
  * `<label>API 키` input ("Claude (Anthropic) API 키") and a 저장 button; a
  * registered provider shows 재등록 + 삭제 buttons. ApiKeySection.tsx keys each
@@ -27,7 +27,7 @@ import { test, expect } from '../support/fixtures';
  *
  * Re-runnability: the Task-1 containers persist Postgres across runs, so the
  * Anthropic key may already be 등록됨 from a prior run. beforeEach normalizes the
- * provider back to 미등록 (UI delete if present) so the test always starts from a
+ * provider back to 등록 안 됨 (UI delete if present) so the test always starts from a
  * known-clean state and the register→delete assertions hold deterministically.
  */
 const DUMMY_KEY = 'sk-ant-e2e-dummy';
@@ -56,7 +56,7 @@ async function isRegistered(page: Page): Promise<boolean> {
 
 /**
  * Click a state-changing button (저장/삭제) and wait for the card to reach its
- * settled outcome, identified by the expected badge text (등록됨 / 미등록).
+ * settled outcome, identified by the expected badge text (등록됨 / 등록 안 됨).
  *
  * Waiting on the OUTCOME badge rather than the transient disabled-button
  * lifecycle ("저장 중…"/"삭제 중…") eliminates two CI failure modes:
@@ -100,14 +100,14 @@ async function clickAndAwaitActionSettle(
     }
 }
 
-/** Delete the Anthropic key through the UI and wait for the 미등록 badge. */
+/** Delete the Anthropic key through the UI and wait for the 등록 안 됨 badge. */
 async function deleteAnthropicKey(page: Page): Promise<void> {
     const card = anthropicCard(page);
     await clickAndAwaitActionSettle(
         page,
         card,
         card.getByRole('button', { name: '삭제', exact: true }),
-        '미등록'
+        '등록 안 됨'
     );
 }
 
@@ -122,22 +122,25 @@ test.describe('account API key CRUD (authed storageState)', () => {
             page.getByRole('heading', { level: 1, name: '계정 설정' })
         ).toBeVisible({ timeout: BADGE_ASSERT_TIMEOUT_MS });
 
-        // Normalize to 미등록 so register→delete starts from a clean slate even
+        // Normalize to 등록 안 됨 so register→delete starts from a clean slate even
         // if a prior run (persistent DB) left the Anthropic key registered.
         if (await isRegistered(page)) {
             await deleteAnthropicKey(page);
         }
     });
 
-    test('register an Anthropic key (등록됨) then delete it (미등록)', async ({
+    test('register an Anthropic key (등록됨) then delete it (등록 안 됨)', async ({
         page,
     }) => {
         const card = anthropicCard(page);
 
         // Precondition from beforeEach: starts unregistered.
-        await expect(card.getByText('미등록', { exact: true })).toBeVisible();
+        await expect(
+            card.getByText('등록 안 됨', { exact: true })
+        ).toBeVisible();
 
-        // --- Register: fill the API key input + 저장. ---
+        // --- Register: 등록하기 opens the collapsed row, then fill + 저장. ---
+        await card.getByRole('button', { name: /등록하기/ }).click();
         // The input is labelled "Claude (Anthropic) API 키" (aria-label).
         // Target the textbox role specifically: the show/hide toggle button's
         // aria-label ("API 키 보이기") also matches a bare /API 키/ pattern.
@@ -154,9 +157,11 @@ test.describe('account API key CRUD (authed storageState)', () => {
         // revalidatePath('/account') flips the badge after the (real AES
         // encryption) save resolves; the card key change remounts it as
         // registered.
-        await expect(card.getByText('미등록', { exact: true })).toHaveCount(0);
+        await expect(card.getByText('등록 안 됨', { exact: true })).toHaveCount(
+            0
+        );
 
-        // --- Delete: 삭제 → back to 미등록. ---
+        // --- Delete: 삭제 → back to 등록 안 됨. ---
         await deleteAnthropicKey(page);
         await expect(card.getByText('등록됨', { exact: true })).toHaveCount(0);
     });

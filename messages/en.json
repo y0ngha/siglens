@@ -9,18 +9,21 @@
                 "1b6c6d": "Loading AI Model API Key",
                 "3a0c2b": "Account Withdrawal",
                 "3c3776": "Email",
-                "54ac38": "All information related to your account will be immediately and permanently deleted.",
+                "54ac38": "All your account information is deleted right away and can't be recovered.",
                 "622fae": "Account Settings",
                 "64f90b": "AI Model API Key",
-                "752a1e": "This action cannot be undone",
+                "752a1e": "This can't be undone",
                 "7be993": "Display Name",
                 "b8fd1b": "View your profile and manage your account.",
                 "bfc060": "Changed your mind?",
                 "c4079e": "Loading Profile",
-                "c6c674": "Not Set",
+                "c6c674": "Not set",
                 "f5162c": "Membership Level",
-                "fa7c86": "Proceed with Account Withdrawal",
-                "siglensApi": "SIGLENS API"
+                "fa7c86": "Delete account",
+                "siglensApi": "SIGLENS API",
+                "tierFree": "Free",
+                "tierMember": "Member",
+                "tierPro": "Pro"
             }
         },
         "ai": {
@@ -71,10 +74,10 @@
             "breadcrumb": "Backtest",
             "page": {
                 "693b62": "Investment Disclaimer",
-                "8e0330": "* These results are based on historical data backtesting and do not\n                        guarantee future returns. The responsibility for investment decisions rests with the investor."
+                "8e0330": "* This is a backtest on historical data and does not guarantee future returns. Investment decisions are the investor's own responsibility."
             },
             "seo": {
-                "datasetName": "{v0} AI technical-analysis backtesting dataset",
+                "datasetName": "{v0} AI technical-analysis backtest dataset",
                 "variableMeasured": "Win rate, return and maximum drawdown by ticker of trades that follow a daily AI analysis, compared with holding strategies"
             }
         },
@@ -254,7 +257,7 @@
                 "guideCategoriesLabel": "Chart guide categories",
                 "heading": "How we set the price levels",
                 "historyBody": "We publish how the same kind of analysis held up when checked against past data.",
-                "historyLink": "View backtesting results",
+                "historyLink": "View backtest results",
                 "historyTitle": "Track record",
                 "invalidationBody": "Every analysis lists the price where its read breaks. Guests can see this for up to {count, plural, one {# symbol} other {# symbols}} a day.",
                 "invalidationLink": "Read the chart guides",
@@ -430,8 +433,8 @@
         },
         "signup": {
             "SignupContent": {
-                "50f3e4": "After you choose social login, you'll be asked to accept the terms.",
-                "emailDivider": "Or sign up with email"
+                "50f3e4": "If you continue with Google, you'll agree to the terms on the next screen.",
+                "emailDivider": "or"
             },
             "page": {
                 "8ba06b": "Sign up with a social account",
@@ -578,7 +581,7 @@
                 "expiredCode": "That verification code has expired.",
                 "expiredResetToken": "This reset link has expired. Please request a new one.",
                 "invalidCode": "That verification code is not correct.",
-                "invalidCredentials": "That email or password is not correct.",
+                "invalidCredentials": "The email or password doesn't match. Please check and try again.",
                 "invalidResetLink": "That reset link is not valid. Please start the password reset again.",
                 "invalidResetToken": "This reset link is invalid or has already been used. Please request a new one.",
                 "loginFailed": "An error occurred while signing in. Please try again in a moment.",
@@ -899,9 +902,9 @@
                 "009e27": "Permanently Delete Account",
                 "19b2d1": "Cancel",
                 "56dd08": "To continue, enter your email exactly.",
-                "5c7233": "You will be logged out from all devices currently logged in, and social login (Google\n                    etc.) connections will be automatically disconnected.",
-                "6f8404": "If there is a legal reason for retention, data will be retained only for that period.",
-                "a060ae": "Your email, nickname, and profile picture will be immediately and permanently deleted.",
+                "5c7233": "You'll be logged out on every device, and social logins such as Google will be disconnected.",
+                "6f8404": "Information the law requires us to keep is kept only for that period.",
+                "a060ae": "Your email, nickname and profile picture are permanently deleted right away.",
                 "b5b216": "Processing account deletion…"
             }
         },
@@ -927,17 +930,20 @@
                 "b45630": "Show API Key"
             },
             "ApiKeySection": {
-                "017638": "The registered key is stored only in your account and encrypted securely.",
+                "017638": "Keys are encrypted and stored only in your account.",
                 "19b2d1": "Cancel",
                 "1f1712": "Save",
                 "283e16": "Deleting…",
-                "363c34": "Unregistered",
+                "363c34": "Not added",
                 "64f90b": "AI Model API Key",
                 "9f6785": "Saving…",
                 "apiKeyLabel": "{v0} API key",
                 "e848ed": "Registered",
                 "fc669b": "Re-register",
-                "fc81e2": "Delete"
+                "fc81e2": "Delete",
+                "intro": "Add your own API key to use models marked ''{badge}''.",
+                "register": "Add key",
+                "registerLabel": "Add {v0} key"
             }
         },
         "auth-login": {
@@ -951,7 +957,9 @@
         "auth-logout": {
             "LogoutButton": {
                 "3879f0": "Log Out",
-                "3bc873": "Logging out…"
+                "3bc873": "Logging out…",
+                "done": "You're logged out",
+                "failed": "Couldn't log you out. Please try again."
             }
         },
         "auth-oauth-consent": {
@@ -1005,14 +1013,14 @@
                 "f4a9ff": "Get Verification Code",
                 "stepCode": "Step 2: Confirm the verification code",
                 "stepDetails": "Step 3: Set your password and display name",
-                "stepEmail": "Step 1: Request email verification"
+                "stepEmail": "Sign up with email"
             },
             "SignupBenefits": {
-                "detail": "Turn on ''{feature}'' to see the AI analysis of every symbol in detail",
-                "emailReport": "Get updates on your holdings and watchlist by email, only if you want them",
+                "detail": "''{feature}'' for every symbol",
+                "emailReport": "Stock updates by email, if you want",
                 "heading": "Member benefits",
-                "models": "{count, plural, one {Choose from # more AI model} other {Choose from # more AI models}}",
-                "timeframes": "Charts and AI analysis across timeframes, from {from} to {to}"
+                "models": "{count, plural, one {# more AI model} other {# more AI models}}",
+                "timeframes": "Charts and AI analysis, {from} to {to}"
             }
         },
         "contact-form": {
@@ -1162,7 +1170,8 @@
                 "e8f6b4": "Loading Holdings",
                 "eca4ac": "Confirm Deletion",
                 "editHolding": "Edit {v0} holding",
-                "fc81e2": "Delete"
+                "fc81e2": "Delete",
+                "addFirst": "Add a stock"
             },
             "toast": {
                 "holdingDeleted": "Removed the {v0} holding",
@@ -1385,7 +1394,8 @@
                 "heading": "My Watchlist",
                 "more": "View {v0} more",
                 "popular": "View Popular Stocks",
-                "viewAll": "View All"
+                "viewAll": "View All",
+                "searchCta": "Search stocks"
             },
             "page": {
                 "sort": "Sort",
@@ -2141,7 +2151,7 @@
                 "description": "A backtest of daily AI analysis applied on every trading day to US large caps and index ETFs. Results from following the entry zones, targets and stop losses are listed by ticker and compared with holding and with entering on random dates. Past results do not guarantee future performance.",
                 "title": "AI Stock Analysis Backtest: 10 US Large Caps, 2 Years"
             },
-            "backtestingOgAlt": "{v0} AI backtesting results",
+            "backtestingOgAlt": "{v0} AI backtest results",
             "developers": {
                 "description": "Fetch quotes, chart indicators, news, options, fundamentals and stored AI analyses over HTTP. AI analysis runs on your own LLM key (BYOK). The OpenAPI spec and a Claude Skill are included.",
                 "metaTitle": "SIGLENS Developer API: Stock Analysis Data over HTTP",
@@ -2618,6 +2628,13 @@
             },
             "OptionalConsentCheckbox": {
                 "optional": "(Optional)"
+            },
+            "ModelAccessBadge": {
+                "byok": "Own key",
+                "member": "Member"
+            },
+            "TableScrollHint": {
+                "hint": "Swipe sideways to see more"
             }
         },
         "skillSummary": {
@@ -2732,7 +2749,8 @@
                 "rowOverall": "Overall",
                 "rowSubset": "Subset",
                 "sub": "The same scores split by question group. The highest score in each row is in bold.",
-                "title": "Score breakdown"
+                "title": "Score breakdown",
+                "detailsLabel": "See detailed score tables"
             },
             "counts": {
                 "correct": "Correct",
@@ -2814,12 +2832,14 @@
                     "behind": "Clearly behind",
                     "tie": "No firm difference",
                     "untested": "Not tested"
-                }
+                },
+                "detailsLabel": "See score gaps and statistics"
             },
             "hero": {
                 "eyebrow": "Public benchmark",
                 "lede": "We asked {brand} and general-purpose AI models the same {items, number} questions about US and Korean stocks and compared their answers with answer keys built from market and filing data. {sameDay, select, yes {Measured and graded on {measuredAt}.} other {Measured and graded {measuredAt} to {scoredAt}.}} Every question, answer key, raw answer and grading result is published.",
-                "title": "{brand} benchmark results"
+                "title": "{brand} benchmark results",
+                "askCta": "Ask {brand}"
             },
             "items": {
                 "sub": "See the question, ground truth and each target's verdict. Expanding a question loads the raw answers and the grading rationale.",
@@ -4438,7 +4458,12 @@
                 "meanReturnSub": "Compared with the average of holding the same ticker for the same number of days from any start day in the period ({v3}), the difference per trade averaged {v0} (95% range {v1} to {v2})",
                 "meanHoldingLabel": "Mean holding period",
                 "tradingDays": "{v0} trading days",
-                "period": "{v0} to {v1}"
+                "period": "{v0} to {v1}",
+                "eyebrow": "Backtest results, {period}",
+                "takeawayHigherSmaller": "Following the AI analysis earned more than simply holding the same stocks ({ai} vs {hold}), and its deepest drop was smaller ({aiDrop} vs {holdDrop}).",
+                "takeawayHigherLarger": "Following the AI analysis earned more than simply holding the same stocks ({ai} vs {hold}), but its deepest drop was larger ({aiDrop} vs {holdDrop}).",
+                "takeawayLowerSmaller": "Following the AI analysis earned less than simply holding the same stocks ({ai} vs {hold}), but its deepest drop was smaller ({aiDrop} vs {holdDrop}).",
+                "takeawayLowerLarger": "Following the AI analysis earned less than simply holding the same stocks ({ai} vs {hold}), and its deepest drop was larger ({aiDrop} vs {holdDrop})."
             },
             "comparison": {
                 "heading": "Compared with holding",
@@ -4592,6 +4617,11 @@
                 "pooledPatternsNote": "For patterns with few cases ({names}), the analysis view shows this rate instead.",
                 "row": "{event}% ({n, number} cases), {placebo}% for a target of the same size on other days",
                 "scope": "Measured on daily bars of {symbols} stocks, from {from} to {to}."
+            },
+            "nextSteps": {
+                "heading": "Check your own stocks",
+                "search": "Find a stock analysis",
+                "methodology": "How the analysis works"
             }
         },
         "benchmark-summary": {
@@ -6707,7 +6737,8 @@
                 "openOnSiglens": "View {symbol} on SIGLENS",
                 "redrafting": "Checking a bit more data and rewriting the answer…",
                 "relatedPages": "More on SIGLENS",
-                "scrollToBottom": "Scroll to latest message"
+                "scrollToBottom": "Scroll to latest message",
+                "newTab": "(opens in a new tab)"
             },
             "PriceAlertCard": {
                 "above": "We'll email you when {name} closes at or above {level}.",
@@ -6761,7 +6792,6 @@
             "ToolActivity": {
                 "aboutSeconds": "about {n}s",
                 "b4c619": "Tools used",
-                "checked": "Checked {sources}",
                 "checking": "Checking {label}",
                 "failed": "Failed",
                 "inProgress": "In progress",
@@ -6792,7 +6822,10 @@
                 "toolThemeSnapshot": "Theme snapshot",
                 "toolWebSearch": "Web search",
                 "toolGuide": "Chart Guide",
-                "toolXPosts": "X posts"
+                "toolXPosts": "X posts",
+                "checkedCount": "Checked {n, plural, one {# kind of data} other {# kinds of data}}",
+                "checkedCountTime": "Checked {n, plural, one {# kind of data} other {# kinds of data}} ({time})",
+                "checkedNone": "Couldn't check any data"
             },
             "UserMessage": {
                 "imageAlt": "Attached image {n}",

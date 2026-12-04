@@ -19,6 +19,13 @@ vi.mock(
 vi.mock('@/features/siglens-api-key-management/ui/DefaultModelForm', () => ({
     DefaultModelForm: () => null,
 }));
+vi.mock('@/features/auth-logout/ui/LogoutButton', () => ({
+    LogoutButton: ({ variant }: { variant?: string }) => (
+        <button type="button" data-variant={variant}>
+            로그아웃
+        </button>
+    ),
+}));
 vi.mock('@/features/email-report-settings/ui/EmailReportLinkCard', () => ({
     EmailReportLinkCard: () => null,
 }));
@@ -85,6 +92,28 @@ describe('AccountContent', () => {
 
         expect(html).toContain('a@b.c');
         expect(html).toContain('data-testid="byok-section"');
+    });
+
+    it('회원 등급을 영문 토큰이 아니라 로케일 문구로 적는다', async () => {
+        vi.mocked(getCurrentUser).mockResolvedValue({
+            ...(MEMBER as object),
+            tier: 'member',
+        } as never);
+
+        const html = await renderHtml();
+
+        expect(html).toContain('<dd class="text-secondary-100">회원</dd>');
+        expect(html).not.toContain('Member');
+    });
+
+    it('탈퇴 영역 앞에 테두리 로그아웃 버튼을 둔다', async () => {
+        vi.mocked(getCurrentUser).mockResolvedValue(MEMBER);
+
+        const html = await renderHtml();
+
+        const logout = html.indexOf('data-variant="outline"');
+        expect(logout).toBeGreaterThan(-1);
+        expect(logout).toBeLessThan(html.indexOf('aria-label="위험 영역"'));
     });
 
     it('출시 플래그가 꺼져 있으면 시그렌즈 API 섹션을 그리지 않는다', async () => {

@@ -118,7 +118,7 @@ describe('PremiumModelGateModal', () => {
             const link = screen.getByRole('link', {
                 name: '등록하러 가기',
             });
-            expect(link).toHaveAttribute('href', '/account');
+            expect(link).toHaveAttribute('href', '/account#byok-keys');
         });
     });
 

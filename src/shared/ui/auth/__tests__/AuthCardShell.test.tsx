@@ -18,6 +18,19 @@ vi.mock('next/image', () => ({
 }));
 
 describe('AuthCardShell', () => {
+    it('marks <main> with data-auth-page only on screens that hide the header auth links', () => {
+        const { rerender } = render(
+            <AuthCardShell title="Sign In">content</AuthCardShell>
+        );
+        expect(screen.getByRole('main')).not.toHaveAttribute('data-auth-page');
+        rerender(
+            <AuthCardShell title="Sign In" hidesHeaderAuthLinks>
+                content
+            </AuthCardShell>
+        );
+        expect(screen.getByRole('main')).toHaveAttribute('data-auth-page', '');
+    });
+
     it('renders the title', () => {
         render(<AuthCardShell title="Sign In">content</AuthCardShell>);
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(

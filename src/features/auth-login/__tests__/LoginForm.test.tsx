@@ -41,7 +41,7 @@ describe('LoginForm', () => {
         });
         render(<LoginForm />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '이메일 또는 비밀번호가 올바르지 않습니다.'
+            '이메일이나 비밀번호가 맞지 않아요. 다시 확인해 주세요.'
         );
     });
 

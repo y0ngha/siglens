@@ -45,16 +45,19 @@ test.describe('SIGLENS AI agent chat', () => {
             .getByRole('textbox', { name: /메시지 입력/ })
             .fill('AAPL 지금 얼마야');
         await page.keyboard.press('Enter');
-        // The tool line names the lookup in the reader's language — never the
+        // The tool line counts the lookups in the reader's language — never the
         // internal function name.
-        await expect(page.getByText(/시세 확인/)).toBeVisible();
+        await expect(page.getByText(/데이터 1가지를 확인했어요/)).toBeVisible();
         await expect(page.getByText(/get_quote/)).toHaveCount(0);
         await expect(page.getByText(/\[E2E agent\]/)).toBeVisible();
-        // The symbol the answer read links back to its siglens.io page.
-        await expect(
+        // The symbol the answer read links back to its siglens.io page, in a new
+        // tab so the conversation stays open.
+        const related = page.getByRole('link', {
             // Named by company once the label lookup lands; the href is the contract.
-            page.getByRole('link', { name: /^시그렌즈에서 .+ 보기/ })
-        ).toHaveAttribute('href', `${MAIN}/AAPL`);
+            name: /^시그렌즈에서 .+ 보기/,
+        });
+        await expect(related).toHaveAttribute('href', `${MAIN}/AAPL`);
+        await expect(related).toHaveAttribute('target', '_blank');
         // The text frame arrives from the provider mid-turn, but the assistant row
         // is only persisted after `runAgentTurn` returns. `다시 생성` renders exactly
         // when the stream is done, so waiting for it is the first point where a
@@ -82,7 +85,9 @@ test.describe('SIGLENS AI agent chat', () => {
         // tool — assert both, and don't assert the transient 0 (the fake provider
         // can refill it before the first poll).
         await expect(page.getByText(/\[E2E agent\]/)).toHaveCount(1);
-        await expect(page.getByText(/시세 확인/)).toHaveCount(1);
+        await expect(page.getByText(/데이터 1가지를 확인했어요/)).toHaveCount(
+            1
+        );
         // Next renders an always-present, always-empty route announcer with
         // role="alert", so a bare count of 0 can never pass. Only a banner with text
         // is ours.

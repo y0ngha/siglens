@@ -1,8 +1,8 @@
 vi.mock('@/widgets/home/HeroIllustration', () => ({
     HeroIllustration: () => null,
 }));
-vi.mock('@/features/watchlist/ui/HomeWatchlistCard', () => ({
-    HomeWatchlistCard: () => (
+vi.mock('@/features/watchlist/ui/home/HomeWatchlistSlot', () => ({
+    HomeWatchlistSlot: () => (
         <section aria-label="내 관심종목">
             <h2>내 관심종목</h2>
         </section>

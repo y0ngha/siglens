@@ -55,7 +55,7 @@ describe('API Key Management Flow', () => {
 
     it('shows unregistered badge for providers without keys', () => {
         render(<ApiKeySection registeredProviders={[]} />);
-        const badges = screen.getAllByText('미등록');
+        const badges = screen.getAllByText('등록 안 됨');
         expect(badges).toHaveLength(3);
     });
 
@@ -68,10 +68,17 @@ describe('API Key Management Flow', () => {
         expect(screen.getByText('등록됨')).toBeInTheDocument();
     });
 
-    it('shows save form for unregistered providers', () => {
+    it('opens the save form when 등록하기 is clicked on an unregistered provider', async () => {
         render(<ApiKeySection registeredProviders={[]} />);
-        const saveButtons = screen.getAllByRole('button', { name: '저장' });
-        expect(saveButtons.length).toBeGreaterThan(0);
+        // 줄은 접혀 있다. 저장 폼은 등록하기를 눌러야 열린다.
+        expect(screen.queryByRole('button', { name: '저장' })).toBeNull();
+        const user = userEvent.setup();
+        await user.click(
+            screen.getAllByRole('button', {
+                name: /등록하기$/,
+            })[0] as HTMLElement
+        );
+        expect(screen.getAllByRole('button', { name: '저장' })).toHaveLength(1);
     });
 
     it('shows re-register and delete buttons for registered providers', () => {

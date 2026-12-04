@@ -9,6 +9,11 @@ interface AuthCardShellProps {
     subtitle?: string;
     children: ReactNode;
     footer?: ReactNode;
+    /**
+     * 헤더가 로그인·회원가입 링크를 숨기는 화면(`/login`·`/signup`, `HeaderUserMenu`)이다. `<main>`에
+     * `data-auth-page`를 달아, `globals.css`가 첫 페인트부터 헤더 계정 칸의 게스트 예약 폭을 풀게 한다.
+     */
+    hidesHeaderAuthLinks?: boolean;
 }
 
 /** 로그인·회원가입·비밀번호 재설정이 공유하는 중앙 정렬 카드 셸. `<main>`을 직접 렌더한다. */
@@ -17,6 +22,7 @@ export function AuthCardShell({
     subtitle,
     children,
     footer,
+    hidesHeaderAuthLinks = false,
 }: AuthCardShellProps) {
     /*
      * 장식 레이어(글로우 blob·rgba 그리드·글래스모피즘 카드)를 두지 않는다. 로그인·회원가입·
@@ -31,15 +37,20 @@ export function AuthCardShell({
      * 쓴다 — 헤더 높이가 바뀌면 여기도 자동으로 따라간다.
      */
     return (
-        <main className="flex min-h-[calc(100dvh-var(--header-h))] items-center justify-center bg-secondary-950 px-4 py-12">
+        <main
+            data-auth-page={hidesHeaderAuthLinks ? '' : undefined}
+            className="flex min-h-[calc(100dvh-var(--header-h))] items-start justify-center bg-secondary-950 px-4 py-4 sm:items-center sm:py-12"
+        >
             <section
                 className={cn(
                     SURFACE_CARD,
-                    'w-full max-w-md p-8 motion-safe:animate-[fade-up_220ms_ease-out]'
+                    'w-full max-w-md p-5 motion-safe:animate-[fade-up_220ms_ease-out] sm:p-8'
                 )}
             >
-                <header className="mb-8 flex flex-col items-start gap-5">
-                    <div className="flex items-center gap-2">
+                <header className="mb-5 flex flex-col items-start gap-5 sm:mb-8">
+                    {/* 모바일에서는 숨긴다. 바로 위 사이트 헤더에 같은 로고가 있고, 이 한 줄이 가입 버튼을 첫 화면
+                        밖으로 민다. */}
+                    <div className="hidden items-center gap-2 sm:flex">
                         {/*
                             icon24 대신 96×96 PNG를 쓴다 — 모서리가 날카로운 로고를 24→32로
                             키우면 1× DPI 화면에서 흐려 보인다. 인증 페이지는 LCP에 민감하지

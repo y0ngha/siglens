@@ -16,6 +16,7 @@ import {
     HOME_WATCHLIST_DESKTOP_COUNT,
     HOME_WATCHLIST_MOBILE_COUNT,
 } from '@/shared/config/watchlist';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { LOCAL_STORAGE_RECENT_SYMBOLS_KEY } from '@/shared/lib/storageKeys';
 
 type Watchlist = ReturnType<typeof useWatchlist>;
@@ -67,6 +68,19 @@ describe('HomeWatchlistCard', () => {
         ).toHaveAttribute('href', `#${HOME_POPULAR_ANCHOR_ID}`);
         expect(screen.queryByRole('button', { name: '종목 검색' })).toBeNull();
         expect(openSearch).not.toHaveBeenCalled();
+    });
+
+    it('회원 자리(emptyAction=search)의 빈 카드는 채움 "종목 검색하기"로 검색을 연다', async () => {
+        const user = userEvent.setup();
+        setWatchlist([]);
+        render(<HomeWatchlistCard emptyAction="search" />);
+        const search = screen.getByRole('button', { name: '종목 검색하기' });
+        expect(search).toHaveClass(...BUTTON_PRIMARY.split(' '));
+        expect(
+            screen.queryByRole('link', { name: '인기 종목 보기' })
+        ).toBeNull();
+        await user.click(search);
+        expect(openSearch).toHaveBeenCalledTimes(1);
     });
 
     it('자리표시자와 빈 카드는 같은 높이 상수를 쓴다(첫 방문자는 하이드레이션에 밀리지 않는다)', () => {
