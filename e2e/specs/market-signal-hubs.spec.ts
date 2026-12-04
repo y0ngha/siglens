@@ -102,10 +102,17 @@ test.describe('market signal hubs (reader)', () => {
     test('종목에 들어갔다 뒤로 오면 읽던 자리로 돌아온다', async ({ page }) => {
         await page.goto('/market/signals/golden-cross');
         const row = page.locator('main a[href="/005930.KS"]').first();
+        // 목록이 첫 화면에 올라와 행이 이미 보이므로 휠 한 번으로는 스크롤이
+        // 아직 0일 수 있다. 행이 화면 안에 남는 위치로 직접 내려 두고 기다린다.
         await row.scrollIntoViewIfNeeded();
-        await page.mouse.wheel(0, 200);
+        await row.evaluate(el => {
+            const top = el.getBoundingClientRect().top + window.scrollY;
+            window.scrollTo(0, Math.max(120, top - 160));
+        });
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .toBeGreaterThan(0);
         const before = await page.evaluate(() => window.scrollY);
-        expect(before).toBeGreaterThan(0);
 
         await row.click();
         await page.waitForURL(/\/005930\.KS$/);
