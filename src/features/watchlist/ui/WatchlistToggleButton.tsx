@@ -24,8 +24,9 @@ interface WatchlistToggleButtonProps {
     successToast?: boolean;
     /**
      * 담기 토스트의 동작을 바꿀지 정한다(종목 헤더가 "메일로 받기"를 넘긴다). `null`을 돌려주면 평소대로
-     * "관심종목 보기" 링크다. 토스트의 동작은 늘 하나다. 실패를 던지지 말고 `null`로 돌려줘야 한다 — 그래도
-     * 던지면 이 버튼이 `null`로 받아 평소 링크를 둔다(담기 자체는 이미 끝났다).
+     * "관심종목 보기" 링크다. 토스트의 동작은 늘 하나다. 담기가 저장된 **뒤에만** 부른다 — 서버 액션이라 먼저 부르면
+     * 담기가 그 뒤에 줄을 선다. 실패를 던지지 말고 `null`로 돌려줘야 한다 — 그래도 던지면 이 버튼이 `null`로 받아
+     * 평소 링크를 둔다(담기 자체는 이미 끝났다).
      */
     resolveAddedAction?: () => Promise<ToastAction | null>;
     /** 관심종목 0개인 첫 방문자에게 1회 코치 마크(종목 헤더만). */
@@ -72,14 +73,15 @@ export function WatchlistToggleButton({
         // 상한은 aria-disabled라 포커스는 받는다 — 클릭만 막는다.
         if (blockedByLimit) return;
         if (coach.visible) coach.dismiss();
-        // 담을 때만 동작을 미리 정하기 시작해 토글과 겹친다(뺄 때는 토스트가 없다).
-        const actionPromise =
-            successToast && !pressed && resolveAddedAction !== undefined
-                ? resolveAddedAction().catch(() => null)
-                : Promise.resolve(null);
+        // 담기를 먼저 보내고, 토스트 동작("메일로 받기") 조회는 담기가 끝난 뒤에 시작한다. Next의 서버 액션은 한 번에
+        // 하나씩 줄을 서서 나가므로, 조회를 먼저(또는 함께) 띄우면 담기가 그 뒤에 서고 — 낙관적 갱신으로 ☆는 이미
+        // 켜져 있어 — 바로 다른 화면으로 가면 담기 요청이 나가지도 못하고 버려졌다. 토스트가 조회만큼 늦게 뜨는 쪽이 낫다.
         const outcome = await toggle({ symbol, label }, source);
         if (outcome !== 'added' || !successToast) return;
-        const action = await actionPromise;
+        const action =
+            resolveAddedAction === undefined
+                ? null
+                : await resolveAddedAction().catch(() => null);
         showToast(
             action === null
                 ? {

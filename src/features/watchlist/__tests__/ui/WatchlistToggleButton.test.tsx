@@ -203,6 +203,66 @@ describe('WatchlistToggleButton', () => {
         );
     });
 
+    it('담기를 먼저 보내고, "메일로 받기" 조회는 담기가 끝난 뒤에야 시작한다(서버 액션 줄에서 담기가 밀리지 않는다)', async () => {
+        const calls: string[] = [];
+        let finishAdd: (outcome: 'added') => void = () => {};
+        const toggle = vi.fn(
+            () =>
+                new Promise<'added'>(resolve => {
+                    calls.push('add');
+                    finishAdd = resolve;
+                })
+        );
+        const resolveAddedAction = vi.fn(async () => {
+            calls.push('offer');
+            return null;
+        });
+        setWatchlist({ toggle });
+        const user = userEvent.setup();
+        render(
+            <WatchlistToggleButton
+                symbol="AAPL"
+                label="애플"
+                source="symbol_header"
+                successToast
+                resolveAddedAction={resolveAddedAction}
+            />
+        );
+        await user.click(screen.getByRole('button'));
+
+        // 클릭 직후(사용자가 곧바로 다른 화면으로 가는 순간)에는 담기만 나가 있고 조회는 아직 없다. 조회가 먼저
+        // 줄을 서면 담기가 그 뒤에서 버려진다.
+        expect(calls).toEqual(['add']);
+        expect(resolveAddedAction).not.toHaveBeenCalled();
+
+        finishAdd('added');
+        await waitFor(() => expect(calls).toEqual(['add', 'offer']));
+        await waitFor(() =>
+            expect(toast.showToast).toHaveBeenCalledWith({
+                message: '관심종목에 담았어요',
+                link: { href: '/watchlist', label: '관심종목 보기' },
+            })
+        );
+    });
+
+    it('담기가 실패하면 "메일로 받기"를 조회하지 않는다', async () => {
+        setWatchlist({ toggle: vi.fn(async () => 'failed' as const) });
+        const resolveAddedAction = vi.fn(async () => null);
+        const user = userEvent.setup();
+        render(
+            <WatchlistToggleButton
+                symbol="AAPL"
+                label="애플"
+                source="symbol_header"
+                successToast
+                resolveAddedAction={resolveAddedAction}
+            />
+        );
+        await user.click(screen.getByRole('button'));
+        expect(resolveAddedAction).not.toHaveBeenCalled();
+        expect(toast.showToast).not.toHaveBeenCalled();
+    });
+
     it('동작 판정이 null이면(이미 메일을 받는 회원) 평소대로 "관심종목 보기" 링크를 둔다', async () => {
         setWatchlist({ toggle: vi.fn(async () => 'added' as const) });
         const user = userEvent.setup();
