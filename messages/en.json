@@ -165,8 +165,8 @@
             "history": {
                 "chartRange": "{from} to {to}",
                 "chartTitle": "Recent trend",
-                "colChange": "Change from previous day",
-                "colChangeDaily": "Change from previous day",
+                "colChange": "Day change",
+                "colChangeDaily": "Day change",
                 "colDate": "Date",
                 "colHigh": "High",
                 "colLabel": "Band",
@@ -194,7 +194,8 @@
                 "recentCaptionDaily": "{subject} Fear & Greed Index, last {count} days",
                 "recentTitle": "Last {count} trading days",
                 "recentTitleDaily": "Last {count} days",
-                "title": "Past score history"
+                "title": "Past score history",
+                "dateShort": "{month}/{day}"
             },
             "symbolSearchHeading": "Check a stock's Fear & Greed Index",
             "symbolSearchHint": "Pick a stock to open its Fear & Greed Index page.",
@@ -209,9 +210,8 @@
         },
         "home": {
             "NotFoundContent": {
-                "4d8d9f": "Search for a ticker, or keep browsing below.",
                 "91dd85": "Market News",
-                "ade95e": "Market Dashboard"
+                "ade95e": "Market analysis"
             },
             "NotFoundMessage": {
                 "0658dd": "Share Link Expired",
@@ -267,12 +267,12 @@
                 "levelsTitle": "Support and resistance"
             },
             "not-found": {
-                "03ecab": "The page you requested may not exist or may have been moved.\n                        Search for a stock below, or check popular stocks.",
+                "03ecab": "The address has changed or the page does not exist.",
                 "4da438": "Report an error →",
                 "6cbd6d": "Page not found",
                 "ba81f0": "Return to {v0} Home",
                 "f4b235": "Can't find a stock that actually exists?",
-                "f8a2cd": "It might be a system error. Please let us know, and we will check."
+                "f8a2cd": "It might be a system error. Let us know and we will check."
             },
             "page": {
                 "24e60c": "Skip to Search",
@@ -288,7 +288,7 @@
                 "radarRequestPrompt": "Don't see the ticker you want?",
                 "radarTitle": "Ticker Radar",
                 "radarViewAll": "View all",
-                "skillsSummary": "View {count, plural, one {# analysis technique} other {# analysis techniques}}"
+                "skillsSummary": "View all {count, plural, one {# analysis technique} other {# analysis techniques}}"
             },
             "todayMarket": {
                 "asOf": "As of {date}",
@@ -351,7 +351,10 @@
                 "otherSignals": "Stocks with other signals",
                 "signalStocks": "{signal} stocks",
                 "title": "{signal} stocks: last 30 days in the US and Korea",
-                "truncated": "Showing the {shown} most recent of {total} stocks."
+                "truncated": "Showing the {shown} most recent of {total} stocks.",
+                "headingScope": "Last 30 days, US and Korean stocks",
+                "emptyAll": "No stocks newly hit this signal in the last 30 days.",
+                "emptyAllLink": "See today's signal stocks"
             },
             "sectionNav": {
                 "label": "Jump to section",
@@ -377,11 +380,11 @@
             "page": {
                 "17728f": "US, Korean stock, and crypto news, categorized by region and summarized by AI.",
                 "3a465d": "News",
-                "a96e68": "First, choose the market you want to see. The US is\n                        divided into General, Stocks, Forex, and Market Articles, while Korea and\n                        Crypto lead directly to the article list.",
+                "a96e68": "First, choose the market you want to see. The US is divided into General, Stocks, Forex, and Market Articles, while Korea and Crypto lead directly to the article list.",
                 "ace274": "Each category page carries an AI digest and bullish/bearish signals, and the article cards take you to the original source.",
                 "d311d2": "US Market News",
                 "d97943": "AI summarizes the latest news from US General, Stocks, Forex, and Market Articles for you.",
-                "dc06c4": "Market News Hub",
+                "dc06c4": "Market News",
                 "e02fdd": "Jump to a category",
                 "faef4a": "Loading AI Digest",
                 "fdb87b": "Failed to load recent {v0} news. Please check again shortly.",
@@ -547,7 +550,8 @@
         "symbols": {
             "page": {
                 "heading": "Most-viewed symbols",
-                "intro": "The symbols people look up most. Anything not listed still works: type its ticker in the search box and it is analyzed the same way."
+                "intro": "The symbols people look up most. If yours is not listed, type its ticker in the search box below: it is analyzed the same way.",
+                "sectionNavLabel": "Jump to asset class"
             }
         },
         "watchlist": {
@@ -1312,13 +1316,13 @@
                 "d7fe41": "Recent Searches"
             },
             "TickerAutocomplete": {
-                "124e37": "Search by name (e.g. Apple, Samsung Electronics, Bitcoin)",
+                "124e37": "e.g. Apple, Samsung Electronics, Bitcoin",
                 "30cf1e": "Search Ticker",
                 "4f5a3f": "Search",
                 "5dd6d9": "No search results",
                 "e39068": "Searching…",
                 "e62852": "No search results. Try searching by ticker (e.g. AAPL)",
-                "compactPlaceholder": "Search ticker (e.g. AAPL)"
+                "compactPlaceholder": "Search name or ticker"
             },
             "assetBadge": {
                 "coin": "Crypto",
@@ -1789,7 +1793,7 @@
                     "fear-greed": {
                         "kr": "Korean Fear & Greed Index",
                         "us": "US Fear & Greed Index",
-                        "crypto": "Crypto Fear and Greed Index"
+                        "crypto": "Crypto Fear & Greed Index"
                     },
                     "market": {
                         "kr": "Korean Market Analysis",
@@ -2132,7 +2136,7 @@
                     "pattern": "{count} chart patterns",
                     "strategy": "{count} strategy analyses",
                     "support_resistance": "{count} Support/Resistance tools",
-                    "total": "{count} analysis techniques"
+                    "total": "{count} chart analysis techniques"
                 }
             },
             "trendline": {
@@ -2822,7 +2826,8 @@
                     "primary": "Primary"
                 },
                 "results": "Verdict by target",
-                "truth": "Ground truth"
+                "truth": "Ground truth",
+                "restSummary": "Show the other {count, plural, one {# question} other {# questions}}"
             },
             "headline": {
                 "baselines": "Against the baseline (same underlying model, no tools)",
@@ -3979,7 +3984,7 @@
                 "fearGreed": "Market Fear & Greed Index",
                 "backtesting": "Backtest results",
                 "ai": "About SIGLENS AI",
-                "fearGreedCrypto": "Crypto Fear and Greed Index"
+                "fearGreedCrypto": "Crypto Fear & Greed Index"
             },
             "end": {
                 "title": "Have a ticker in mind?",
@@ -3989,19 +3994,20 @@
             "updated": "Last updated: {date}"
         },
         "signal-record": {
-            "basisBearish": "The share of cases where the close some days later was lower than the close on the day the signal was first confirmed. Read all four periods together. Days are trading days.",
-            "basisBullish": "The share of cases where the close some days later was higher than the close on the day the signal was first confirmed. Read all four periods together. Days are trading days.",
+            "basisBearish": "The share of cases where the close some days later was lower than on the day the signal was first confirmed. Random dates is the same count on randomly chosen dates of the same stock. Days are trading days.",
+            "basisBullish": "The share of cases where the close some days later was higher than on the day the signal was first confirmed. Random dates is the same count on randomly chosen dates of the same stock. Days are trading days.",
             "disclaimer": "This is a record of the past and does not indicate future results.",
-            "eventRow": "{days, plural, one {# day} other {# days}} later, share that moved in the signal's direction {event} ({n, plural, one {# case} other {# cases}})",
             "heading": "Past record of the {signal} signal",
             "horizonLabel": "{days, plural, one {# day} other {# days}} later",
             "insufficient": "Too few cases, so no share is shown.",
-            "placeboRow": "Random dates of the same stock, counted the same way {placebo}",
             "scope": "Scope: daily bars of {us, number} US stocks and {kr, number} Korean stocks, cases where the signal was first confirmed from {from} to {to}.",
             "verdictBeats": "Higher than random dates.",
-            "verdictNoEdge": "Not shown to be higher than random dates.",
+            "verdictNoEdge": "Not clearly better than random dates.",
             "verdictAllBeats": "Higher than random dates in all four periods.",
-            "verdictAllNoEdge": "Not shown to be higher than random dates in any of the four periods."
+            "verdictAllNoEdge": "In none of the four periods was it clearly better than random dates.",
+            "rowEvent": "Signal direction {event}",
+            "rowPlacebo": "Random dates {placebo}",
+            "rowSample": "{n, plural, one {# case} other {# cases}}"
         }
     },
     "widgets": {
@@ -4571,12 +4577,12 @@
             },
             "trendRecognition": {
                 "heading": "Trend recognition",
-                "note": "We counted whether each trend call (bullish or bearish) pointed the same way as the actual move over the {v0} trading days before it. This measures whether the analysis read the move so far, not whether it predicted what came next.",
+                "note": "We counted whether each trend call (bullish or bearish) pointed the same way as the actual move over the {v0} trading days before it. The {v0}-day mean and share up in the table also cover those {v0} trading days before the call. This measures whether the analysis read the move so far, not whether it predicted what came next.",
                 "matchLabel": "trend recognition match rate ({v0} bullish or bearish calls)",
-                "colTrend": "Trend call",
+                "colTrend": "AI call",
                 "colCalls": "Calls",
-                "colPriorMean": "Previous {v0} days, mean",
-                "colPriorUp": "Previous {v0} days, share up",
+                "colPriorMean": "{v0}-day mean",
+                "colPriorUp": "{v0}-day share up",
                 "row": {
                     "bullish": "Bullish",
                     "bearish": "Bearish",
@@ -4928,7 +4934,7 @@
                 "unavailable": "Price unavailable"
             },
             "SectorFactsSummary": {
-                "581217": "Sector Signals Overview",
+                "581217": "Sector Signal Summary",
                 "9550ad": "No stocks with technical signals currently. Please check again shortly.",
                 "a39a24": "Sector Signal Summary",
                 "e6dcde": "{v0} {v0, plural, one {stock} other {stocks}} with bullish signals, {v1} {v1, plural, one {stock} other {stocks}} with bearish signals"
@@ -5012,7 +5018,10 @@
                     "term": "Near support / resistance"
                 }
             },
-            "stockCount": "{v0} stocks"
+            "stockCount": "{v0} stocks",
+            "MarketSummaryPanel": {
+                "briefingHeading": "Today's briefing"
+            }
         },
         "economy": {
             "DeltaBadge": {
@@ -6325,7 +6334,7 @@
         "news-hub": {
             "CategoryCard": {
                 "0b6807": "View More",
-                "2253f0": "Loading latest news.",
+                "2253f0": "No articles collected yet. See past articles under More.",
                 "previewLabel": "{v0} preview"
             },
             "NewsCategoryTabs": {
@@ -6335,7 +6344,6 @@
         "notice-popup": {
             "NoticePopup": {
                 "94b7db": "Close",
-                "a5ce49": "Close Popup",
                 "ca2829": "Notice Body",
                 "e83def": "Do not show again"
             }

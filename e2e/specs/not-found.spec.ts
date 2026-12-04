@@ -46,7 +46,7 @@ test.describe('not found', () => {
             expect(response?.status()).toBe(404);
 
             await expect(
-                page.getByRole('heading', { name: '페이지를 찾을 수 없습니다' })
+                page.getByRole('heading', { name: '페이지를 찾을 수 없어요' })
             ).toBeVisible();
 
             const homeLink = page.getByRole('link', {
@@ -79,7 +79,7 @@ test.describe('not found', () => {
             'light'
         );
         await expect(
-            page.getByRole('heading', { name: '페이지를 찾을 수 없습니다' })
+            page.getByRole('heading', { name: '페이지를 찾을 수 없어요' })
         ).toBeVisible();
     });
 
@@ -105,20 +105,20 @@ test.describe('not found', () => {
     const TITLE_CASES = [
         {
             url: '/INVALIDTICKER1',
-            title: '페이지를 찾을 수 없습니다 | 시그렌즈',
+            title: '페이지를 찾을 수 없어요 | 시그렌즈',
         },
-        { url: '/foo/bar', title: '페이지를 찾을 수 없습니다 | 시그렌즈' },
+        { url: '/foo/bar', title: '페이지를 찾을 수 없어요 | 시그렌즈' },
         { url: '/en/foo/bar', title: 'Page not found | SIGLENS' },
         // 형식 불합격 심볼·만료 공유 링크 — generateMetadata가 메타를 돌려주던 시절에는 404 위에
         // 홈 제목(형식 불합격)·`공유 분석`(공유)이 얹혔다. 지금은 메타 단계에서도 notFound()다.
-        { url: '/HVO.L', title: '페이지를 찾을 수 없습니다 | 시그렌즈' },
-        { url: '/share/x', title: '페이지를 찾을 수 없습니다 | 시그렌즈' },
+        { url: '/HVO.L', title: '페이지를 찾을 수 없어요 | 시그렌즈' },
+        { url: '/share/x', title: '페이지를 찾을 수 없어요 | 시그렌즈' },
         // 탭 미지원(크립토 펀더멘털 — BTCUSD는 시드돼 있다)·잘못된 뉴스 카테고리도 같은 경계다.
         {
             url: '/BTCUSD/fundamental',
-            title: '페이지를 찾을 수 없습니다 | 시그렌즈',
+            title: '페이지를 찾을 수 없어요 | 시그렌즈',
         },
-        { url: '/news/bogus', title: '페이지를 찾을 수 없습니다 | 시그렌즈' },
+        { url: '/news/bogus', title: '페이지를 찾을 수 없어요 | 시그렌즈' },
     ] as const;
 
     for (const { url, title } of TITLE_CASES) {
@@ -141,9 +141,7 @@ test.describe('not found', () => {
         await expect(
             page.getByRole('heading', { name: 'Page not found' })
         ).toBeVisible();
-        await expect(page.getByText('페이지를 찾을 수 없습니다')).toHaveCount(
-            0
-        );
+        await expect(page.getByText('페이지를 찾을 수 없어요')).toHaveCount(0);
     });
 
     /**
@@ -161,7 +159,7 @@ test.describe('not found', () => {
 
         const html = await res.text();
         expect(html).toContain('<html lang="ko"');
-        expect(html).toMatch(/<h1[^>]*>페이지를 찾을 수 없습니다<\/h1>/);
+        expect(html).toMatch(/<h1[^>]*>페이지를 찾을 수 없어요<\/h1>/);
         expect(html).toMatch(/<a [^>]*href="\/"[^>]*>/);
     });
 
@@ -171,9 +169,7 @@ test.describe('not found', () => {
         const response = await page.goto('http://ai.localhost:4300/foo/bar');
         expect(response?.status()).toBe(404);
 
-        await expect(page).toHaveTitle(
-            '페이지를 찾을 수 없습니다 | 시그렌즈 AI'
-        );
+        await expect(page).toHaveTitle('페이지를 찾을 수 없어요 | 시그렌즈 AI');
         await expect(
             page.getByRole('link', { name: '새 대화 시작' })
         ).toBeVisible();

@@ -46,7 +46,7 @@ describe('BacktestTrendRecognition', () => {
         expect(bearish).toHaveTextContent('-5.28%');
         expect(bearish).toHaveTextContent('14.1%');
         expect(
-            screen.getByRole('columnheader', { name: '직전 10거래일 평균' })
+            screen.getByRole('columnheader', { name: '10일 평균' })
         ).toBeInTheDocument();
     });
 

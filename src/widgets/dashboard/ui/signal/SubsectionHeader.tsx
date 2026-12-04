@@ -11,8 +11,6 @@ import {
     type SignalSubsectionVariant,
 } from '../../utils/subsectionStyles';
 
-const COUNT_PAD_LENGTH = 2;
-
 interface SubsectionHeaderProps {
     title: string;
     marker: string;
@@ -22,9 +20,9 @@ interface SubsectionHeaderProps {
 }
 
 /**
- * 종목 수는 20px 모노 숫자로 제목(16px)보다 크지만, 제목이 굵기에서 앞서고 모노 숫자가
- * 같은 크기의 한글보다 작게 읽혀 위계는 제목이 가져간다. 대비 우위가 변형마다 뒤집히지
- * 않도록 불투명도는 제목과 같은 값을 쓴다(`VARIANT_COUNT_DIM`).
+ * 종목 수는 "2개 종목"처럼 단위를 붙인 글자로 쓴다 — 0을 채운 모노 숫자("02")는 코드처럼 읽힌다. 제목보다 작은
+ * 글자(14px)라 위계는 제목이 가져가고, 대비 우위가 변형마다 뒤집히지 않도록 불투명도는 제목과 같은 값을
+ * 쓴다(`VARIANT_COUNT_DIM`).
  */
 export function SubsectionHeader({
     title,
@@ -56,12 +54,11 @@ export function SubsectionHeader({
             </div>
             <span
                 className={cn(
-                    'font-mono text-xl text-secondary-200 tabular-nums',
+                    'shrink-0 text-sm whitespace-nowrap text-secondary-200 tabular-nums',
                     VARIANT_COUNT_DIM[variant]
                 )}
-                aria-label={t('stockCount', { v0: count })}
             >
-                {count.toString().padStart(COUNT_PAD_LENGTH, '0')}
+                {t('stockCount', { v0: count })}
             </span>
         </div>
     );

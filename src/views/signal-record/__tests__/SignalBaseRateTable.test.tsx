@@ -101,16 +101,20 @@ describe('SignalBaseRateTable', () => {
         expect(items).toHaveLength(4);
         GOLDEN.horizons.forEach((horizon, i) => {
             expect(items[i]).toHaveTextContent(
-                t('eventRow', {
-                    days: horizon.h,
+                t('horizonLabel', { days: horizon.h })
+            );
+            expect(items[i]).toHaveTextContent(
+                t('rowEvent', {
                     event: `${(defined(horizon.eventShare) * 100).toFixed(1)}%`,
-                    n: horizon.n,
                 })
             );
             expect(items[i]).toHaveTextContent(
-                t('placeboRow', {
+                t('rowPlacebo', {
                     placebo: `${(defined(horizon.placeboShare) * 100).toFixed(1)}%`,
                 })
+            );
+            expect(items[i]).toHaveTextContent(
+                t('rowSample', { n: horizon.n })
             );
         });
     });
@@ -128,7 +132,7 @@ describe('SignalBaseRateTable', () => {
         const items = within(screen.getByRole('list')).getAllByRole('listitem');
         expect(items.map(item => item.textContent)).toEqual(
             [1, 5, 10, 20].map(days =>
-                expect.stringContaining(`${days}일 뒤 신호 방향으로`)
+                expect.stringMatching(new RegExp(`^${days}일 뒤신호 방향`))
             )
         );
     });
@@ -145,11 +149,11 @@ describe('SignalBaseRateTable', () => {
 
         expect(
             screen.getAllByText(
-                '네 기간 모두 임의 날짜보다 높다고 확인되지 않았어요.'
+                '네 기간 모두 임의 날짜보다 낫다고 보기 어려웠어요.'
             )
         ).toHaveLength(1);
         expect(
-            screen.queryByText('임의 날짜보다 높다고 확인되지 않았어요.')
+            screen.queryByText('임의 날짜보다 낫다고 보기 어려웠어요.')
         ).toBeNull();
         expect(screen.queryByText('임의 날짜보다 높았어요.')).toBeNull();
     });
@@ -188,9 +192,7 @@ describe('SignalBaseRateTable', () => {
         const verdictText =
             document.querySelector('[data-record-verdict]')?.textContent ??
             row.textContent;
-        expect(verdictText).toContain(
-            '임의 날짜보다 높다고 확인되지 않았어요.'
-        );
+        expect(verdictText).toContain('임의 날짜보다 낫다고 보기 어려웠어요.');
         expect(verdictText).not.toMatch(/차이가 없|같았|비슷/);
     });
 
@@ -199,28 +201,31 @@ describe('SignalBaseRateTable', () => {
 
         expect(t('horizonLabel', { days: 1 })).toBe('1 day later');
         expect(t('horizonLabel', { days: 5 })).toBe('5 days later');
-        expect(t('eventRow', { days: 1, event: '48.4%', n: 5281 })).toMatch(
-            /^1 day later,.* \(5,281 cases\)$/
-        );
-        expect(t('eventRow', { days: 5, event: '48.4%', n: 1 })).toMatch(
-            /^5 days later,.* \(1 case\)$/
-        );
+        expect(t('rowSample', { n: 5281 })).toBe('5,281 cases');
+        expect(t('rowSample', { n: 1 })).toBe('1 case');
     });
 
     it('표본 수는 기호 없이 사례 건수로 적는다', () => {
-        expect(
-            translator('ko')('eventRow', { days: 1, event: '48.4%', n: 5281 })
-        ).toBe('1일 뒤 신호 방향으로 움직인 비율 48.4% (사례 5,281건)');
+        expect(translator('ko')('rowSample', { n: 5281 })).toBe('사례 5,281건');
     });
 
-    it('placebo 줄은 자기 기준(같은 종목의 임의 날짜에서 같은 방식으로 센 비율)을 적는다', async () => {
+    it('placebo 칸은 임의 날짜 비율이라고 적고, 그 뜻은 위 설명 문장이 한 번 풀어 준다', async () => {
         await renderTable('golden_cross');
 
+        expect(screen.getAllByText(/^임의 날짜 \d/)).toHaveLength(4);
         expect(
-            screen.getAllByText(
-                /^같은 종목의 임의 날짜에서 같은 방식으로 센 비율 \d/
+            screen.getByText(
+                /같은 종목에서 날짜를 무작위로 골라 같은 방식으로 센 비율/
             )
-        ).toHaveLength(4);
+        ).toBeInTheDocument();
+    });
+
+    it('값 하나하나는 줄 중간에서 쪼개지지 않는다', async () => {
+        await renderTable('golden_cross');
+
+        for (const el of document.querySelectorAll('[data-record-share]')) {
+            expect(el).toHaveClass('whitespace-nowrap');
+        }
     });
 
     it('판정 beats_placebo는 고정 문장을 쓴다', async () => {
@@ -229,7 +234,7 @@ describe('SignalBaseRateTable', () => {
 
         expect(screen.getAllByText('임의 날짜보다 높았어요.')).toHaveLength(1);
         expect(
-            screen.getAllByText('임의 날짜보다 높다고 확인되지 않았어요.')
+            screen.getAllByText('임의 날짜보다 낫다고 보기 어려웠어요.')
         ).toHaveLength(3);
     });
 

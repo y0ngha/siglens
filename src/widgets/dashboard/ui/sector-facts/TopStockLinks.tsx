@@ -1,5 +1,5 @@
 /**
- * 섹터 요약의 대표 종목 링크 목록 — "(애플 (AAPL), …)".
+ * 섹터 요약의 대표 종목 링크 목록 — 개수 문장 아래 줄의 "애플 (AAPL), …".
  */
 import { useAssetLabel } from '@/shared/i18n/assetLabel';
 import { symbolLabel } from '@/shared/lib/symbolLabel';
@@ -25,9 +25,9 @@ export function TopStockLinks({ stocks }: TopStockLinksProps) {
     const assetLabel = useAssetLabel();
     if (stocks.length === 0) return null;
     return (
-        <span className="ml-2 text-secondary-500">
-            {/* 괄호는 JSX 표현식이라 주변에 공백이 끼지 않는다 */}
-            {'('}
+        // 개수 문장 아래 자기 줄에 둔다. 종목 하나는 `whitespace-nowrap`으로 묶어 줄바꿈은 종목 사이 쉼표에서만
+        // 난다 — 문장 뒤 괄호 안에 이어 붙이면 이름이 줄 중간에서 쪼개지고 괄호가 겹친다.
+        <span className="mt-1 block text-secondary-500">
             {stocks.map((stock, index) => (
                 <span key={stock.symbol}>
                     {index > 0 && STOCK_SEPARATOR}
@@ -36,7 +36,7 @@ export function TopStockLinks({ stocks }: TopStockLinksProps) {
                         // 섹터 × 상위 종목 링크가 한 화면에 수십 개라 기본 prefetch면
                         // 뷰포트 진입 즉시 종목 RSC(~1.7MB)를 개수만큼 당긴다.
                         prefetch={false}
-                        className="rounded underline-offset-2 hover:text-secondary-300 hover:underline focus-visible:ring-1 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-950 focus-visible:outline-none"
+                        className="rounded whitespace-nowrap underline-offset-2 hover:text-secondary-300 hover:underline focus-visible:ring-1 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-950 focus-visible:outline-none"
                     >
                         {symbolLabel(
                             stock.symbol,
@@ -45,7 +45,6 @@ export function TopStockLinks({ stocks }: TopStockLinksProps) {
                     </Link>
                 </span>
             ))}
-            {')'}
         </span>
     );
 }

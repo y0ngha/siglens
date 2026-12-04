@@ -5,10 +5,7 @@ import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { LIVE_ANCHOR_HEADING } from '@/shared/config/guideLive';
 import { localePath, type Locale } from '@/shared/i18n/locales';
 import { GUIDE_PATH, guideCategoryPath } from '@/shared/lib/guidePaths';
-import {
-    formatKoreanDate,
-    INVESTMENT_DISCLAIMER_KEY,
-} from '@/shared/lib/legal';
+import { formatKoreanDate } from '@/shared/lib/legal';
 import { extractToc } from '@/shared/lib/legal-toc';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { AskAiFab } from '@/widgets/ask-ai-fab/AskAiFab';
@@ -65,11 +62,10 @@ export async function GuideEntryPage({
     liveSymbols,
     signalRecords = [],
 }: GuideEntryPageProps) {
-    const [t, tDemo, tFab, tLegal, copy] = await Promise.all([
+    const [t, tDemo, tFab, copy] = await Promise.all([
         getTranslations({ locale, namespace: 'views.guide' }),
         getTranslations({ locale, namespace: 'views.guide.demoLabel' }),
         getTranslations({ locale, namespace: 'widgets.ask-ai-fab' }),
-        getTranslations({ locale, namespace: 'shared.lib.legal' }),
         loadGuideCategoryCopy(locale),
     ]);
     const categoryLabel = copy.label[entry.category];
@@ -185,9 +181,7 @@ export async function GuideEntryPage({
                         body={t('ctaBody')}
                     />
 
-                    <p className="mt-8 text-xs leading-relaxed text-secondary-500">
-                        {tLegal(INVESTMENT_DISCLAIMER_KEY)}
-                    </p>
+                    {/* 투자 고지는 전 페이지 푸터(`FooterDisclaimer`)가 싣는다 — 본문에 또 두면 같은 문장이 두 번 보인다. */}
                 </article>
 
                 <GuideEntryAside
@@ -201,6 +195,7 @@ export async function GuideEntryPage({
             <AskAiFab
                 question={tFab('guideQuestion', { title: entry.title })}
                 localePrefix={localePath(locale, '/')}
+                iconOnlyOnMobile
             />
         </main>
     );

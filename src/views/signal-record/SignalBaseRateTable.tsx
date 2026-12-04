@@ -70,29 +70,38 @@ export async function SignalBaseRateTable({
                     ? t('basisBullish')
                     : t('basisBearish')}
             </p>
-            {/* 표 대신 목록: 기간마다 문장 두 줄이라 좁은 화면에서도 가로 스크롤·열 재배치 없이 읽히고 스크린 리더가 한 기간씩 읽는다. */}
+            {/* 표 대신 목록: 기간 라벨 | 신호 방향 비율 · 임의 날짜 비율 | 사례 수를 한 행에 둔다. 값 하나하나는
+                `whitespace-nowrap`이라 좁은 화면에서는 값 사이에서만 줄이 바뀐다. 행마다 두 비율이 나란히 보여야 위
+                판정 문장과 바로 견줄 수 있다. */}
             <ol className="mt-3 divide-y divide-secondary-700">
                 {view.rows.map(row =>
                     row.kind === 'rates' ? (
                         <li
                             key={row.days}
-                            className="flex flex-col gap-x-6 gap-y-0.5 py-3 text-sm text-secondary-300 sm:flex-row sm:flex-wrap"
+                            className="grid grid-cols-[minmax(4rem,auto)_1fr] items-baseline gap-x-3 gap-y-0.5 py-3 text-sm text-secondary-300 tabular-nums"
                         >
-                            <p
-                                data-record-share
-                                className="font-medium text-secondary-100 tabular-nums"
-                            >
-                                {t('eventRow', {
-                                    days: row.days,
-                                    event: row.event,
-                                    n: row.n,
-                                })}
+                            <p className="font-medium whitespace-nowrap text-secondary-100">
+                                {t('horizonLabel', { days: row.days })}
                             </p>
-                            <p data-record-share className="tabular-nums">
-                                {t('placeboRow', { placebo: row.placebo })}
+                            <p className="flex flex-wrap gap-x-3 gap-y-0.5">
+                                <span
+                                    data-record-share
+                                    className="font-semibold whitespace-nowrap text-secondary-100"
+                                >
+                                    {t('rowEvent', { event: row.event })}
+                                </span>
+                                <span
+                                    data-record-share
+                                    className="whitespace-nowrap"
+                                >
+                                    {t('rowPlacebo', { placebo: row.placebo })}
+                                </span>
+                                <span className="text-xs whitespace-nowrap text-secondary-400">
+                                    {t('rowSample', { n: row.n })}
+                                </span>
                             </p>
                             {view.sharedVerdict === null && (
-                                <p className="sm:basis-full">
+                                <p className="col-start-2">
                                     {row.verdict === 'beats_placebo'
                                         ? t('verdictBeats')
                                         : t('verdictNoEdge')}
@@ -102,9 +111,9 @@ export async function SignalBaseRateTable({
                     ) : (
                         <li
                             key={row.days}
-                            className="flex flex-col gap-y-0.5 py-3 text-sm text-secondary-300"
+                            className="grid grid-cols-[minmax(4rem,auto)_1fr] items-baseline gap-x-3 py-3 text-sm text-secondary-300"
                         >
-                            <p className="font-medium text-secondary-100">
+                            <p className="font-medium whitespace-nowrap text-secondary-100">
                                 {t('horizonLabel', { days: row.days })}
                             </p>
                             <p>{t('insufficient')}</p>

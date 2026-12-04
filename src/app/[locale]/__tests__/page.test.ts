@@ -196,4 +196,15 @@ describe('홈 관심종목 카드 배치', () => {
             ":root[data-auth-hint='member'] [data-home-watchlist] { order: -1; }"
         );
     });
+
+    it('globals.css가 lg 미만 회원 화면에서 히어로 소개 블록을 감춰 관심종목을 첫 화면에 올린다', async () => {
+        const { readFileSync } = await import('node:fs');
+        const css = readFileSync(
+            new URL('../../globals.css', import.meta.url),
+            'utf8'
+        ).replace(/\s+/g, ' ');
+        expect(css).toContain(
+            "@media (width < 64rem) { :root[data-auth-hint='member'] [data-home-hero-guest-only] { display: none; } }"
+        );
+    });
 });

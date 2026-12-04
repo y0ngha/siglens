@@ -89,6 +89,23 @@ describe('SearchResultRow', () => {
         ).toBe('애플 AAPL Apple Inc. NASDAQ');
     });
 
+    it('시장 프로필이 없어도 거래소 코드 CRYPTO는 코인 배지로 바꿔 보여 준다', () => {
+        render(
+            <SearchResultRow
+                result={result({
+                    symbol: 'DNFLXUSD',
+                    koreanName: '넷플릭스 토큰화 주식 디파이체인 USD',
+                    exchange: 'CRYPTO',
+                    exchangeFullName: 'CRYPTO',
+                })}
+                onSelect={vi.fn()}
+            />
+        );
+        expect(screen.getByTestId('market-badge')).not.toHaveTextContent(
+            'CRYPTO'
+        );
+    });
+
     it('배지가 없는 행도 이름 열이 맨 앞이다', () => {
         render(
             <SearchResultRow

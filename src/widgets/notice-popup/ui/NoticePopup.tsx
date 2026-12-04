@@ -20,7 +20,7 @@ const MODAL_TITLE_ID = 'notice-modal-title';
 /**
  * 사이트 공지 팝업. 데이터/큐 로직은 `useNoticePopup`, 키보드·포커스는
  * `useNoticeDialogFocus`에 위임하고, 이 컴포넌트는 모달 껍데기와 조립만 담당한다.
- * - X / 배경 클릭 / Esc / "닫기" = 임시 닫기(다음 방문 시 재노출)
+ * - 배경 클릭 / Esc / "닫기" / 공지의 사이트 안 링크로 이동 = 임시 닫기(다음 방문 시 재노출)
  * - "다시 보지 않기" = localStorage에 ID 영구 저장
  */
 export function NoticePopup() {
@@ -95,9 +95,8 @@ export function NoticePopup() {
                 <NoticeDialogHeader
                     titleId={MODAL_TITLE_ID}
                     title={current.title}
-                    onClose={advance}
                 />
-                <NoticeDialogBody notice={current} />
+                <NoticeDialogBody notice={current} onNavigate={advance} />
                 <NoticeDialogFooter
                     onDontShowAgain={dontShowAgain}
                     onClose={advance}

@@ -6,7 +6,6 @@ interface MobileNavLinkProps {
     readonly label: string;
     readonly active: boolean;
     readonly onNavigate: () => void;
-    readonly indented?: boolean;
 }
 
 /**
@@ -20,7 +19,6 @@ export function MobileNavLink({
     label,
     active,
     onNavigate,
-    indented = false,
 }: MobileNavLinkProps) {
     return (
         <Link
@@ -29,17 +27,10 @@ export function MobileNavLink({
             aria-current={active ? 'page' : undefined}
             onClick={onNavigate}
             className={cn(
-                'focus-visible:ring-primary-500 flex min-h-11 w-full touch-manipulation items-center py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none',
-                indented
-                    ? 'pr-4 pl-8 font-normal text-secondary-500 hover:text-secondary-200'
-                    : 'px-4 font-semibold',
+                'focus-visible:ring-primary-500 flex min-h-11 w-full touch-manipulation items-center px-4 py-2 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none',
                 active
                     ? 'text-secondary-100 border-primary-500 border-l-2'
-                    : cn(
-                          'border-l-2 border-transparent',
-                          !indented &&
-                              'text-secondary-400 hover:text-secondary-100'
-                      )
+                    : 'border-l-2 border-transparent text-secondary-400 hover:text-secondary-100'
             )}
         >
             {label}

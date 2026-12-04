@@ -6,6 +6,7 @@ import {
 } from '@/features/ticker-search/hooks/useAutocomplete';
 import { TickerAutocomplete } from '@/features/ticker-search/ui/TickerAutocomplete';
 import type { TickerSearchResult } from '@/shared/lib/types';
+import { defined } from '@/shared/test-utils/defined';
 
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: {}, sql: () => null })),
@@ -399,12 +400,22 @@ describe('TickerAutocomplete', () => {
         const name = screen.getByText('애플');
         const ticker = screen.getByText('AAPL');
 
-        expect(name).toHaveClass('block', 'truncate');
+        // 이름은 두 줄까지 보인다 — 한 줄 말줄임은 같은 이름으로 시작하는 결과를 가르는 끝말을 지웠다.
+        expect(name).toHaveClass('line-clamp-2');
         expect(name.parentElement).toBe(ticker.parentElement?.parentElement);
         expect(name.contains(ticker)).toBe(false);
         expect(screen.getByText('Apple Inc.').parentElement).toBe(
             ticker.parentElement
         );
+    });
+
+    it('헤더(compact) 드롭다운은 입력 오른쪽 끝에 맞춰 24rem까지 넓힌다', () => {
+        setupAutocomplete({ query: 'A', isOpen: true, results: MOCK_RESULTS });
+        render(<TickerAutocomplete compact />);
+        const dropdown = defined(screen.getByRole('listbox').parentElement);
+
+        expect(dropdown).toHaveClass('right-0', 'min-w-[24rem]');
+        expect(dropdown).not.toHaveClass('left-0');
     });
 
     it('renders exactly one badge per result row', () => {
@@ -540,7 +551,11 @@ describe('TickerAutocomplete', () => {
         });
         render(<TickerAutocomplete />);
 
-        expect(screen.getByText(/불러오지 못했어요/)).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                '검색을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+            )
+        ).toBeInTheDocument();
         expect(screen.queryByText(/검색 결과 없음/)).toBeNull();
     });
 
@@ -735,7 +750,7 @@ describe('TickerAutocomplete', () => {
             ).not.toBeInTheDocument();
             expect(screen.getByRole('combobox')).toHaveAttribute(
                 'placeholder',
-                '종목 입력 (예: AAPL)'
+                '종목명 또는 티커 검색'
             );
         });
 
@@ -767,7 +782,7 @@ describe('TickerAutocomplete', () => {
             ).toBeInTheDocument();
             expect(screen.getByRole('combobox')).toHaveAttribute(
                 'placeholder',
-                '종목 입력 (예: 애플, 삼성전자, 비트코인)'
+                '예: 애플, 삼성전자, 비트코인'
             );
         });
     });

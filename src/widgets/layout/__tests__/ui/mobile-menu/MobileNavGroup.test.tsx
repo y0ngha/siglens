@@ -13,7 +13,7 @@ describe('MobileNavGroup', () => {
         expect(screen.getByRole('group', { name: '뉴스' })).toBeInTheDocument();
     });
 
-    it('개요·지역·하위 링크를 펼친 채 모두 그린다', () => {
+    it('개요와 지역까지만 그리고 하위 분류는 그리지 않는다', () => {
         render(
             <MobileNavGroup vertical={NEWS} pathname="/" onNavigate={vi.fn()} />
         );
@@ -24,12 +24,25 @@ describe('MobileNavGroup', () => {
         expect(hrefs).toEqual([
             '/news',
             '/news/us',
-            '/news/general',
-            '/news/stock',
-            '/news/forex',
-            '/news/articles',
             '/news/kr',
             '/news/crypto',
+        ]);
+    });
+
+    it('하위 분류 페이지에서는 그 지역 줄이 현재 위치다', () => {
+        render(
+            <MobileNavGroup
+                vertical={NEWS}
+                pathname="/news/stock"
+                onNavigate={vi.fn()}
+            />
+        );
+
+        const current = screen
+            .getAllByRole('link')
+            .filter(link => link.getAttribute('aria-current') === 'page');
+        expect(current.map(link => link.getAttribute('href'))).toEqual([
+            '/news/us',
         ]);
     });
 

@@ -1,4 +1,5 @@
 import type { GuideEntry } from '@/entities/guide/types';
+import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { guideCategoryPath } from '@/shared/lib/guidePaths';
 import { LABEL_KO } from '@/shared/lib/typographyStyles';
@@ -33,7 +34,8 @@ export function GuideEntryHeader({
                 prefetch={false}
                 className={cn(
                     LABEL_KO,
-                    'tap-target rounded-sm transition-colors hover:text-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none motion-reduce:transition-none'
+                    TOUCH_TARGET_44,
+                    'rounded-sm transition-colors hover:text-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none motion-reduce:transition-none'
                 )}
             >
                 {categoryLabel}

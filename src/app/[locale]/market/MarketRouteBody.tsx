@@ -265,11 +265,13 @@ export async function MarketRouteBody({
                             ] as const
                         ).map(([id, label]) => (
                             // 앱 라우터 링크로 둔다. 네이티브 `#앵커`는 라우터 표식(`__NA`) 없는 히스토리 항목을
-                            // 만들어, 그 항목으로 뒤로 오면 Next가 페이지를 통째로 다시 읽는다.
+                            // 만들어, 그 항목으로 뒤로 오면 Next가 페이지를 통째로 다시 읽는다. `replace`라 칩을
+                            // 여러 번 눌러도 히스토리가 쌓이지 않아 뒤로 가기 한 번에 이 페이지를 떠난다.
                             <Link
                                 key={id}
                                 href={`${copy.path}#${id}`}
                                 prefetch={false}
+                                replace
                                 className={BUTTON_CHIP}
                             >
                                 {label}

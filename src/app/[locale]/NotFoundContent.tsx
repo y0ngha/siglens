@@ -2,16 +2,10 @@ import { useTranslations } from 'next-intl';
 import { SymbolSearchPanel } from '@/features/ticker-search/ui/SymbolSearchPanel';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { brandName } from '@/shared/lib/brandName';
-import { cn } from '@/shared/lib/cn';
+import { BUTTON_CHIP } from '@/shared/lib/buttonStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ContactDialog } from '@/widgets/layout/ContactDialog';
 import { NotFoundMessage } from './NotFoundMessage';
-
-const CONTINUE_LINK_CLASSES = cn(
-    'rounded-full border border-border-control px-4 py-1.5 text-xs text-secondary-300',
-    'transition-colors hover:border-primary-500 hover:text-primary-400',
-    'focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
-);
 
 /**
  * 로케일 404 본문(`[locale]/not-found.tsx`) — 헤드라인, 홈 링크, 종목 검색,
@@ -35,38 +29,31 @@ export function NotFoundContent() {
             <div className="flex flex-col items-center px-6 py-20 text-center">
                 <NotFoundMessage />
 
-                <Link
-                    href="/"
-                    className="mt-8 rounded-lg bg-primary-600 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
-                >
-                    {t('not-found.ba81f0', { v0: brandName(locale) })}
-                </Link>
-
-                <p className="mt-10 text-sm text-secondary-400">
-                    {t('NotFoundContent.4d8d9f')}
-                </p>
-                <SymbolSearchPanel className="mt-4 max-w-md" />
+                {/*
+                    404에 온 사람이 하려던 일은 대개 종목 찾기라 검색이 이 화면의 주 행동이다(채움 버튼은
+                    검색의 "검색" 하나). 홈·허브는 그 아래 테두리 칩이다.
+                */}
+                <SymbolSearchPanel className="mt-8 max-w-md" showSubmitHint />
                 {/*
                     카테고리 그리드(`PopularTickers`, 링크 수십 개)를 대신한다 — 404는
                     "여기엔 없다"를 말하는 페이지인데 그 아래 사이트 전체 링크 묶음을
                     두면 크롤러에게는 404가 허브처럼 보이고, 사용자에게는 원래 찾던
-                    것과 무관한 벽이 된다. 허브 둘만 남긴다.
+                    것과 무관한 벽이 된다. 홈과 허브 둘만 남긴다.
                     키는 리터럴로 적는다 — 동적 키를 쓰면 추출기가 `app.home`
                     네임스페이스를 통째로 넓혀 홈 FAQ 카탈로그까지 딸려 온다.
                 */}
-                <div className="mt-4 flex flex-wrap justify-center gap-3">
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                    <Link href="/" className={BUTTON_CHIP}>
+                        {t('not-found.ba81f0', { v0: brandName(locale) })}
+                    </Link>
                     <Link
                         href="/market"
                         prefetch={false}
-                        className={CONTINUE_LINK_CLASSES}
+                        className={BUTTON_CHIP}
                     >
                         {t('NotFoundContent.ade95e')}
                     </Link>
-                    <Link
-                        href="/news"
-                        prefetch={false}
-                        className={CONTINUE_LINK_CLASSES}
-                    >
+                    <Link href="/news" prefetch={false} className={BUTTON_CHIP}>
                         {t('NotFoundContent.91dd85')}
                     </Link>
                 </div>
@@ -75,12 +62,13 @@ export function NotFoundContent() {
                     <p className="text-sm text-secondary-400">
                         {t('not-found.f4b235')}
                     </p>
-                    <p className="mt-1 text-xs text-secondary-600">
+                    {/* 보조 문장도 배경 대비 4.5:1 이상이어야 해 `secondary-400`이다(`secondary-600`은 두 테마 모두 미달). */}
+                    <p className="mt-1 text-xs text-secondary-400">
                         {t('not-found.f8a2cd')}
                     </p>
                     <ContactDialog
                         triggerLabel={t('not-found.4da438')}
-                        triggerClassName="text-primary-400 hover:text-primary-300 mt-3 inline-block text-xs transition-colors"
+                        triggerClassName="text-primary-400 hover:text-primary-300 mt-1 inline-flex min-h-11 items-center text-xs transition-colors"
                     />
                 </div>
             </div>

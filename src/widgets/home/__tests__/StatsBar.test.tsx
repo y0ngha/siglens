@@ -1,10 +1,8 @@
-vi.mock('@/shared/ui/DotSeparator', () => ({
-    DotSeparator: () => <span aria-hidden="true">·</span>,
-}));
 vi.mock('@/shared/lib/skillStats', () => ({
     buildSkillStats: () => [
         { key: 'indicator_guide', value: 25 },
         { key: 'candlestick', value: 18 },
+        { key: 'support_resistance', value: 1 },
     ],
 }));
 
@@ -49,12 +47,19 @@ describe('StatsBar', () => {
         expect(list.querySelectorAll('li')).toHaveLength(2);
     });
 
-    it('구분자는 첫 항목을 제외한 각 항목 안에 있고 장식으로 숨겨진다', () => {
+    it('구분자 없이 간격으로만 가르고 항목마다 줄 안에서 쪼개지지 않는다', () => {
         render(<StatsBar counts={EMPTY_COUNTS} />);
 
-        const [first, second] = screen.getAllByRole('listitem');
-        expect(first!.querySelector('[aria-hidden="true"]')).toBeNull();
-        expect(second!.querySelector('[aria-hidden="true"]')).not.toBeNull();
+        for (const item of screen.getAllByRole('listitem')) {
+            expect(item.querySelector('[aria-hidden="true"]')).toBeNull();
+            expect(item).toHaveClass('whitespace-nowrap');
+        }
+    });
+
+    it('지지/저항 도구(1개)는 규모 줄에서 뺀다', () => {
+        render(<StatsBar counts={EMPTY_COUNTS} />);
+
+        expect(screen.queryByText(/지지\/저항 도구/)).toBeNull();
     });
 
     // 회귀 가드: `stat.value}{stat.label}` 수동 결합이 돌아오면 `/en` 홈이

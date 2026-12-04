@@ -4,14 +4,18 @@ import { SymbolDirectoryList } from '@/app/[locale]/symbols/_components/SymbolDi
 import { buildSymbolsMetadata } from '@/app/[locale]/symbols/_lib/symbolsMetadata';
 import { buildSymbolsJsonLd } from '@/app/[locale]/symbols/_lib/symbolsSeo';
 import { loadSymbolNames } from '@/entities/ticker/server/loadSymbolNames';
+import { SymbolSearchPanel } from '@/features/ticker-search/ui/SymbolSearchPanel';
 import { shortenRevalidateIfDatabaseMissingAtBuild } from '@/shared/cache/buildDegradedRevalidate';
 import { POPULAR_CRYPTOS } from '@/shared/config/popular-cryptos';
 import { POPULAR_TICKERS } from '@/shared/config/popular-tickers';
 import { INTL_LOCALE } from '@/shared/i18n/locales';
+import { BUTTON_CHIP } from '@/shared/lib/buttonStyles';
 import { enterLocale } from '@/shared/lib/enterLocale';
+import { SYMBOLS_PATH } from '@/shared/lib/seo';
 import { buildSymbolDirectory } from '@/shared/lib/symbolDirectory';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { JsonLd } from '@/shared/ui/JsonLd';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 
 /**
  * 종목 디렉터리 — **내부 링크 고아를 없애는 페이지**다.
@@ -82,6 +86,34 @@ export default async function SymbolsDirectoryPage({
                         {t('page.intro')}
                     </p>
                 </header>
+                {/*
+                    종목을 찾으러 온 사람의 첫 행동은 검색이다 — 760여 개 목록은 이름 가나다순이라 스크롤로
+                    원하는 종목에 닿기 어렵다. 검색(채움 버튼 "검색" 하나)을 목록 위에 두고, 자산군 칩으로
+                    섹션에 바로 내려간다. 목록·DOM 순서는 그대로라 크롤러가 받는 링크는 같다.
+                */}
+                <div className="space-y-3">
+                    <SymbolSearchPanel showSubmitHint />
+                    <nav
+                        aria-label={t('page.sectionNavLabel')}
+                        className="flex flex-wrap gap-2"
+                    >
+                        {sections.map(section => (
+                            // 앱 라우터 링크 + `replace` — 칩을 여러 번 눌러도 뒤로 가기가 이 페이지를 떠난다.
+                            <Link
+                                key={section.id}
+                                href={`${SYMBOLS_PATH}#symbols-${section.id}`}
+                                prefetch={false}
+                                replace
+                                className={BUTTON_CHIP}
+                            >
+                                {tNav(section.labelKey)}
+                                <span className="text-secondary-500 tabular-nums">
+                                    {section.items.length}
+                                </span>
+                            </Link>
+                        ))}
+                    </nav>
+                </div>
                 <SymbolDirectoryList sections={sections} labelOf={tNav} />
             </main>
         </>

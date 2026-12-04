@@ -16,7 +16,8 @@ describe('GuidePageHeader', () => {
         const { container } = render(<GuidePageHeader title="차트 가이드" />);
 
         const header = container.querySelector('header');
-        expect(header?.querySelectorAll('p')).toHaveLength(1);
+        // 영문 눈썹("CHART GUIDE")을 뺐으므로 소개가 없으면 단락이 하나도 없다.
+        expect(header?.querySelectorAll('p')).toHaveLength(0);
         expect(header).not.toHaveClass('pb-8');
     });
 });

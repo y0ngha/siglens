@@ -403,6 +403,23 @@ describe('EconomicCalendarGrid — 중요도 필터 (기본 상태 · 셀 건수
         ).toBeInTheDocument();
     });
 
+    it('고른 중요도에 남는 일정이 없는 날은 칸에 "0건"을 쓰지 않고, 칸 내용은 위에서부터 쌓는다', () => {
+        render(
+            <EconomicCalendarGrid
+                country="US"
+                events={[EVENT_A, EVENT_B, EVENT_C]}
+            />
+        );
+        const empty = screen.getByRole('button', {
+            name: /6월 21일.*이벤트 0건/,
+        });
+        expect(empty).not.toHaveTextContent('0건');
+        expect(empty).toHaveClass('flex-col', 'justify-start');
+        expect(
+            screen.getByRole('button', { name: /6월 20일.*이벤트 2건/ })
+        ).toHaveTextContent('2건');
+    });
+
     it('Low 칩을 켜면 Low 날짜 셀 건수가 다시 카운트된다', () => {
         render(
             <EconomicCalendarGrid

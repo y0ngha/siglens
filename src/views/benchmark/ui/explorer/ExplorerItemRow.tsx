@@ -15,6 +15,7 @@ import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { useBenchmarkEnumText } from '../../hooks/useBenchmarkEnumText';
 import { benchmarkPoolName } from '../../lib/benchmarkPoolName';
+import { displayTruthSummary } from '../../lib/displayTruthSummary';
 import { BenchmarkItemDetailPanel } from './BenchmarkItemDetailPanel';
 import { BenchmarkVerdictChip } from './BenchmarkVerdictChip';
 
@@ -52,8 +53,8 @@ export function ExplorerItemRow({
     const t = useTranslations('views.benchmark.explorer');
     const enumText = useBenchmarkEnumText();
     const panelId = benchmarkItemPanelId(item.qid);
+    // 내부 문항 id(`test-primary-T01-01`)는 화면에 쓰지 않는다 — 읽는 사람에게 뜻이 없고, 펼친 문항은 URL이 기억한다.
     const meta = [
-        { key: 'qid', text: item.qid },
         { key: 'level', text: levelNames[item.level] },
         { key: 'market', text: enumText.market[item.market] },
         { key: 'template', text: item.template },
@@ -101,7 +102,9 @@ export function ExplorerItemRow({
                     <span className="font-semibold text-secondary-200">
                         {t('truth')}
                     </span>{' '}
-                    <span lang="ko">{item.truthSummary}</span>
+                    <span lang="ko">
+                        {displayTruthSummary(item.truthSummary)}
+                    </span>
                 </p>
                 <ul
                     aria-label={t('results')}

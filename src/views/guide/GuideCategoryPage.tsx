@@ -5,6 +5,7 @@ import {
     type GuideEntrySummary,
 } from '@/entities/guide/types';
 import type { Locale } from '@/shared/i18n/locales';
+import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { GUIDE_PATH } from '@/shared/lib/guidePaths';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
@@ -82,7 +83,11 @@ export async function GuideCategoryPage({
                     <LocaleLink
                         href={GUIDE_PATH}
                         prefetch={false}
-                        className="tap-target rounded-sm text-sm text-primary-400 transition-colors hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none motion-reduce:transition-none"
+                        // 누를 높이 44px(`TOUCH_TARGET_44`, DESIGN.md#DS-23). 혼자 서는 링크라 위아래로 넓혀도 이웃과 겹치지 않는다.
+                        className={cn(
+                            TOUCH_TARGET_44,
+                            'rounded-sm text-sm text-primary-400 transition-colors hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none motion-reduce:transition-none'
+                        )}
                     >
                         {t('categoryHubLink')}
                     </LocaleLink>

@@ -174,6 +174,25 @@ describe('NoticePopup', () => {
         expect(localStorage.getItem(DISMISSED_NOTICES_STORAGE_KEY)).toBeNull();
     });
 
+    it('사이트 안 링크로 이동하면 그 공지를 본 것으로 처리해 다음 페이지에서 다시 띄우지 않는다', async () => {
+        mockedAction.mockResolvedValue([
+            notice({
+                id: 'n1',
+                title: '첫 번째',
+                linkUrl: '/market',
+                linkLabel: '시장 보기',
+            }),
+            notice({ id: 'n2', title: '두 번째' }),
+        ]);
+        render(<NoticePopup />);
+        const link = await screen.findByRole('link', { name: '시장 보기' });
+        link.addEventListener('click', e => e.preventDefault());
+        fireEvent.click(link);
+        expect(await screen.findByText('두 번째')).toBeInTheDocument();
+        expect(screen.queryByText('첫 번째')).toBeNull();
+        expect(localStorage.getItem(DISMISSED_NOTICES_STORAGE_KEY)).toBeNull();
+    });
+
     it('"다시 보지 않기"는 해당 ID를 localStorage에 저장하고 다음 공지로 넘어간다', async () => {
         mockedAction.mockResolvedValue([
             notice({ id: 'n1', title: '첫 번째' }),

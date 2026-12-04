@@ -20,7 +20,9 @@ describe('PreviewHeadlineList', () => {
         render(<PreviewHeadlineList label="미국 주식" headlines={[]} />);
         expect(screen.queryByRole('list')).not.toBeInTheDocument();
         expect(
-            screen.getByText('최신 뉴스를 불러오고 있어요.')
+            screen.getByText(
+                '아직 모은 기사가 없어요. 더보기에서 지난 기사를 볼 수 있어요.'
+            )
         ).toBeInTheDocument();
     });
 
@@ -44,7 +46,9 @@ describe('PreviewHeadlineList', () => {
         render(<PreviewHeadlineList label="미국 외환" headlines={['', ' ']} />);
         expect(screen.queryByRole('list')).not.toBeInTheDocument();
         expect(
-            screen.getByText('최신 뉴스를 불러오고 있어요.')
+            screen.getByText(
+                '아직 모은 기사가 없어요. 더보기에서 지난 기사를 볼 수 있어요.'
+            )
         ).toBeInTheDocument();
     });
 });

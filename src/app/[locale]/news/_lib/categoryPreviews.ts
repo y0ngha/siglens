@@ -17,7 +17,7 @@ import { PREVIEW_HEADLINE_LIMIT } from '@/widgets/news-hub/utils/previewHeadline
  *
  * - `cacheNonEmpty`(속은 `staticSymbolCache`, 축 1)로 감싸 ISR cold-gen의 DB 호출이
  *   `DYNAMIC_SERVER_USAGE`를 던지지 않게 한다. 빈 목록은 캐시하지 않는다 — 기사 적재 전
- *   순간의 `[]`가 24h 굳으면 카드가 하루 내내 "불러오고 있어요"로 남는다.
+ *   순간의 `[]`가 24h 굳으면 카드가 하루 내내 "아직 모은 기사가 없어요"로 남는다.
  * - DB가 throw해도 `cacheNonEmpty`가 흡수해 `[]`로 degrade한다. 카테고리별로 잡으므로
  *   하나가 실패해도 나머지 카드와 허브 크롬은 정상이다.
  * - 캐시는 원본 행(titleKo/titleEn 둘 다)을 저장하고 로케일별 제목 선택은 캐시 **바깥**에서

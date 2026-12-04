@@ -30,20 +30,6 @@ describe('MobileNavLink', () => {
         expect(screen.getByRole('link')).not.toHaveAttribute('tabindex');
     });
 
-    it('indented면 하위 항목 들여쓰기를 적용한다', () => {
-        render(
-            <MobileNavLink
-                href="/news/stock"
-                label="미국 주식"
-                active={false}
-                onNavigate={vi.fn()}
-                indented
-            />
-        );
-
-        expect(screen.getByRole('link').className).toContain('pl-8');
-    });
-
     it('클릭하면 onNavigate를 부른다', () => {
         const onNavigate = vi.fn();
         render(

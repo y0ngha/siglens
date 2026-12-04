@@ -242,8 +242,12 @@ describe('SearchOverlay', () => {
 
         await userEvent.type(screen.getByRole('searchbox'), '삼성');
 
-        expect(screen.getByText(/불러오지 못했어요/)).toBeInTheDocument();
-        expect(screen.queryByText(/검색 결과가 없습니다/)).toBeNull();
+        expect(
+            screen.getByText(
+                '검색을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+            )
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/검색 결과가 없어요/)).toBeNull();
         expect(
             screen.queryByText(/티커\(예: AAPL\)로 검색해 보세요/)
         ).toBeNull();

@@ -56,25 +56,25 @@ export function BacktestTrendRecognition({
                         <tr>
                             <th
                                 scope="col"
-                                className="px-3 py-2 text-left font-medium"
+                                className="px-2 py-2 text-left font-medium whitespace-nowrap sm:px-3"
                             >
                                 {t('colTrend')}
                             </th>
                             <th
                                 scope="col"
-                                className="px-3 py-2 text-right font-medium"
+                                className="px-2 py-2 text-right font-medium whitespace-nowrap sm:px-3"
                             >
                                 {t('colCalls')}
                             </th>
                             <th
                                 scope="col"
-                                className="px-3 py-2 text-right font-medium"
+                                className="px-2 py-2 text-right font-medium whitespace-nowrap sm:px-3"
                             >
                                 {t('colPriorMean', { v0: r.windowDays })}
                             </th>
                             <th
                                 scope="col"
-                                className="px-3 py-2 text-right font-medium"
+                                className="px-2 py-2 text-right font-medium whitespace-nowrap sm:px-3"
                             >
                                 {t('colPriorUp', { v0: r.windowDays })}
                             </th>
@@ -90,16 +90,16 @@ export function BacktestTrendRecognition({
                                 >
                                     <th
                                         scope="row"
-                                        className="px-3 py-2 text-left font-normal"
+                                        className="px-2 py-2 text-left font-normal whitespace-nowrap sm:px-3"
                                     >
                                         {t(TREND_ROW_KEY[trend])}
                                     </th>
-                                    <td className="px-3 py-2 text-right tabular-nums">
+                                    <td className="px-2 py-2 text-right tabular-nums sm:px-3">
                                         {row.calls}
                                     </td>
                                     <td
                                         className={cn(
-                                            'px-3 py-2 text-right tabular-nums',
+                                            'px-2 py-2 text-right tabular-nums sm:px-3',
                                             signColorClass(row.priorMeanPct)
                                         )}
                                     >
@@ -108,7 +108,7 @@ export function BacktestTrendRecognition({
                                             2
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 text-right tabular-nums">
+                                    <td className="px-2 py-2 text-right tabular-nums sm:px-3">
                                         {`${row.priorUpRatePct.toFixed(1)}%`}
                                     </td>
                                 </tr>

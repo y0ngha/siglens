@@ -78,7 +78,6 @@
     "src/widgets/news/sections/NewsList.tsx",
     "src/widgets/news/ui/ShowMoreButton.tsx",
     "src/widgets/news/ui/ai-summary/NewsAiSummaryInlineError.tsx",
-    "src/widgets/notice-popup/ui/dialog/NoticeDialogHeader.tsx",
     "src/widgets/options/OptionsChainTable.tsx",
     "src/widgets/replay/ui/controls/ReplayPauseButton.tsx",
     "src/widgets/share/ui/modal/ShareModalHeader.tsx",

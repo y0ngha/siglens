@@ -185,7 +185,7 @@ describe('홈 내부 링크는 접혀도 서버 HTML에 남는다', () => {
         expect(closedSkillDetails).toBeDefined();
         expect(closedSkillDetails?.open).toBe(false);
         expect(closedSkillDetails?.querySelector('summary')?.textContent).toBe(
-            `분석 기법 ${skills.length}개 보기`
+            `전체 분석 기법 ${skills.length}개 보기`
         );
 
         const inside = new Set(

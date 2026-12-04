@@ -62,7 +62,9 @@ export function AutocompleteOption({
                 오버레이 행(`SearchResultRow`)과 같은 배치다. */}
             <div className="flex items-center gap-2">
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-secondary-100">
+                    {/* 두 줄까지 보인다 — 한 줄 말줄임은 같은 말로 시작하는 결과를 가르는 끝말(… 넷플릭스 ETF)을
+                        지운다. */}
+                    <span className="line-clamp-2 font-medium text-secondary-100">
                         {primaryName}
                     </span>{' '}
                     <span className="mt-0.5 flex items-baseline gap-2">

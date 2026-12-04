@@ -40,6 +40,11 @@ const TABLE_BASE =
     'w-full max-w-2xl text-left text-sm text-secondary-300 [&_td]:py-1.5 [&_td]:pr-3 [&_td]:tabular-nums [&_th]:py-1.5 [&_th]:pr-3 [&_th]:font-medium [&_tbody_th]:text-secondary-200 [&_tbody_tr]:border-t [&_tbody_tr]:border-secondary-700';
 /** 월별 표는 네 열이 모두 숫자 문구라 좁은 화면에서는 가로 스크롤이 맞다. */
 const MONTHLY_TABLE_CLASS = `${TABLE_BASE} min-w-[22rem] [&_td]:whitespace-nowrap`;
+/**
+ * 최근 표는 칸 안에서 줄을 바꾸지 않는다. 칸 안에서 접히면 360px에서 20행이 모두 두 배 높이가 된다. 날짜는
+ * 연도를 줄여(`useShortDateText`) 폭을 확보한다.
+ */
+const RECENT_TABLE_CLASS = `${TABLE_BASE} [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap`;
 const HEAD_CLASS = 'text-xs text-secondary-400';
 const DOWNLOAD_LINK_CLASS =
     'inline-flex min-h-11 items-center rounded underline underline-offset-2 hover:text-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
@@ -62,6 +67,24 @@ function useDateText(): (iso: string) => string {
     return iso => {
         const { year, month, day } = isoDateParts(iso);
         return t('date', { year, month, day });
+    };
+}
+
+/**
+ * 최근 표의 날짜. 맨 위 행(가장 최근)과 같은 해의 날은 연도를 빼고("12월 3일"), 해가 바뀐 행만 연도를 붙인다 —
+ * 20거래일 표는 거의 늘 한 해 안이라 매 행의 연도는 같은 정보의 반복이다.
+ */
+function useShortDateText(
+    latestIso: string | undefined
+): (iso: string) => string {
+    const t = useTranslations('app.fear-greed.history');
+    const latestYear =
+        latestIso === undefined ? null : isoDateParts(latestIso).year;
+    return iso => {
+        const { year, month, day } = isoDateParts(iso);
+        return year === latestYear
+            ? t('dateShort', { month, day })
+            : t('date', { year, month, day });
     };
 }
 
@@ -215,7 +238,7 @@ interface RecentTableProps {
 function RecentTable({ market, subject, locale, rows }: RecentTableProps) {
     const t = useTranslations('app.fear-greed.history');
     const tLabel = useTranslations('shared.enumLabel');
-    const dateText = useDateText();
+    const dateText = useShortDateText(rows[0]?.date);
     // 부호는 로케일이 정한다. 0은 부호 없이 "0".
     // 암호화폐는 쉬는 날 없이 매일 거래해 "거래일"이 아니라 "일"이다. 카탈로그 키는 문장마다
     // 따로 두고(I18-14) 시장으로 고른다.
@@ -226,7 +249,7 @@ function RecentTable({ market, subject, locale, rows }: RecentTableProps) {
 
     return (
         <div className="overflow-x-auto">
-            <table className={TABLE_BASE}>
+            <table className={RECENT_TABLE_CLASS}>
                 <caption className="sr-only">
                     {isDaily
                         ? t('recentCaptionDaily', {

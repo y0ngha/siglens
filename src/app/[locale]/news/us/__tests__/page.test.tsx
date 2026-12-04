@@ -146,7 +146,7 @@ describe('/news/us hub', () => {
         const names = breadcrumb.itemListElement.map(
             (i: { name: string }) => i.name
         );
-        expect(names.slice(-2)).toEqual(['시장 뉴스 허브', '미국 시장 뉴스']);
+        expect(names.slice(-2)).toEqual(['시장 뉴스', '미국 시장 뉴스']);
     });
 });
 

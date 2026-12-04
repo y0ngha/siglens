@@ -24,7 +24,7 @@ describe('SubsectionHeader', () => {
         expect(screen.getByText('▲')).toHaveAttribute('aria-hidden', 'true');
     });
 
-    it('종목 수를 두 자리로 채우고 접근 가능한 이름은 종목 수 문장이다', () => {
+    it('종목 수는 0을 채우지 않고 단위를 붙인 문장으로 보인다', () => {
         render(
             <SubsectionHeader
                 title="상승 신호"
@@ -33,10 +33,8 @@ describe('SubsectionHeader', () => {
                 count={7}
             />
         );
-        expect(screen.getByText('07')).toHaveAttribute(
-            'aria-label',
-            '7개 종목'
-        );
+        expect(screen.getByText('7개 종목')).toBeInTheDocument();
+        expect(screen.queryByText('07')).toBeNull();
     });
 
     it('두 자리를 넘는 종목 수는 그대로 그린다', () => {
@@ -48,7 +46,7 @@ describe('SubsectionHeader', () => {
                 count={123}
             />
         );
-        expect(screen.getByText('123')).toBeInTheDocument();
+        expect(screen.getByText('123개 종목')).toBeInTheDocument();
     });
 
     it('종목 수 라벨은 로케일 문구다', () => {
@@ -61,10 +59,7 @@ describe('SubsectionHeader', () => {
             />,
             { locale: 'en' }
         );
-        expect(screen.getByText('03')).toHaveAttribute(
-            'aria-label',
-            '3 stocks'
-        );
+        expect(screen.getByText('3 stocks')).toBeInTheDocument();
     });
 
     it('조짐 소절은 제목과 종목 수를 같은 불투명도로 약화한다', () => {
@@ -79,7 +74,7 @@ describe('SubsectionHeader', () => {
         expect(screen.getByRole('heading', { level: 3 })).toHaveClass(
             'opacity-70'
         );
-        expect(screen.getByText('01')).toHaveClass('opacity-70');
+        expect(screen.getByText('1개 종목')).toHaveClass('opacity-70');
     });
 
     it('확정 소절은 약화하지 않는다', () => {
@@ -91,7 +86,7 @@ describe('SubsectionHeader', () => {
                 count={1}
             />
         );
-        expect(screen.getByText('01')).toHaveClass('opacity-100');
+        expect(screen.getByText('1개 종목')).toHaveClass('opacity-100');
     });
 
     it('infoMessage가 있으면 안내 툴팁을 그린다', () => {

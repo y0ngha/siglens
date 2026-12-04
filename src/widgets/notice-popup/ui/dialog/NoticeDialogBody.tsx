@@ -8,8 +8,15 @@ import dynamic from 'next/dynamic';
 import type { NoticeRecord } from '@/entities/notice/model/types';
 import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useNoticeWrittenOnLabel } from '../../hooks/useNoticeWrittenOnLabel';
 import { resolveNoticeLink } from '../../utils/resolveNoticeLink';
+
+/** 공지의 주 행동이라 모바일 시트에서는 폭 전체, 누를 높이 44px. */
+const LINK_CLASS = cn(
+    BUTTON_PRIMARY,
+    'mt-4 min-h-11 w-full px-4 text-sm sm:w-auto'
+);
 
 /**
  * 마크다운 렌더러를 **띄울 공지가 실제로 있을 때만** 내려받는다.
@@ -35,6 +42,11 @@ const MarkdownText = dynamic(() =>
 /** NoticeDialogBody의 props — 표시에 쓰는 공지 필드만 받는다. */
 export interface NoticeDialogBodyProps {
     notice: Pick<NoticeRecord, 'body' | 'createdAt' | 'linkUrl' | 'linkLabel'>;
+    /**
+     * 같은 사이트 링크를 눌러 이동할 때 부른다. 공지를 이번 세션에서 본 것으로 처리해 다음 페이지에서
+     * 다시 뜨지 않게 한다(`NoticePopup`의 `advance`).
+     */
+    onNavigate?: () => void;
 }
 
 /**
@@ -46,7 +58,10 @@ export interface NoticeDialogBodyProps {
  * 없으면 키보드 사용자가 스크롤 영역에 진입할 수 없어 방향키/PageUp·Down으로 긴 본문을
  * 스크롤할 수 없다(WCAG 2.1.1). 컨테이너를 포커스 가능하게 만든다.
  */
-export function NoticeDialogBody({ notice }: NoticeDialogBodyProps) {
+export function NoticeDialogBody({
+    notice,
+    onNavigate,
+}: NoticeDialogBodyProps) {
     const t = useTranslations('widgets.notice-popup');
     const writtenOnLabel = useNoticeWrittenOnLabel(notice.createdAt);
     const link = resolveNoticeLink(notice.linkUrl, notice.linkLabel);
@@ -62,16 +77,26 @@ export function NoticeDialogBody({ notice }: NoticeDialogBodyProps) {
             <MarkdownText className="text-sm text-secondary-300">
                 {notice.body}
             </MarkdownText>
-            {link !== null && (
-                <a
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cn(BUTTON_PRIMARY, 'mt-4 px-4 py-2 text-sm')}
-                >
-                    {link.label}
-                </a>
-            )}
+            {link !== null &&
+                (link.external ? (
+                    <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={LINK_CLASS}
+                    >
+                        {link.label}
+                    </a>
+                ) : (
+                    // 같은 사이트 경로는 로케일 접두사를 붙이는 앱 링크로 연다(/en·/ja에서 ko로 튀지 않게).
+                    <Link
+                        href={link.href}
+                        onClick={onNavigate}
+                        className={LINK_CLASS}
+                    >
+                        {link.label}
+                    </Link>
+                ))}
         </div>
     );
 }

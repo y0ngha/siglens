@@ -121,14 +121,17 @@ describe('HeaderMobileMenu', () => {
         const hrefs = screen
             .getAllByRole('link', { hidden: true })
             .map(l => l.getAttribute('href'));
-        // 설정에 선언된 모든 지역·카테고리 목적지가 드로어에 있어야 한다. 개수를
-        // 하드코딩하면 지역을 하나 열 때마다 이 테스트만 고치게 되고, 정작 "빠진
-        // 링크"는 못 잡는다.
+        // 설정에 선언된 모든 지역 목적지가 드로어에 있어야 한다. 개수를 하드코딩하면 지역을
+        // 하나 열 때마다 이 테스트만 고치게 되고, 정작 "빠진 링크"는 못 잡는다. 지역 아래 뉴스
+        // 분류(`children`)는 드로어에 그리지 않는다 — 지역 페이지의 탭이 맡는다.
         const expected = NAV_TREE.flatMap(v => [
             // 버티컬 자체가 지역과 별개의 상위 페이지를 가지면(뉴스 허브) 그것도 건다.
             ...(v.overview ? [v.overview.href] : []),
-            ...v.regions.flatMap(r => [r.href, ...r.children.map(c => c.href)]),
+            ...v.regions.map(r => r.href),
         ]);
+        expect(
+            NAV_TREE.some(v => v.regions.some(r => r.children.length > 0))
+        ).toBe(true);
         // 차트 가이드 → SIGLENS AI 진입점 순서로 내비 목록 바로 다음, showAuthCta보다 앞이다.
         expected.push('/guide');
         expected.push(`${AI_SITE_URL}${localePath('ko', '/')}`);
@@ -179,12 +182,17 @@ describe('HeaderMobileMenu', () => {
         expect(hrefsOf('암호화폐')).toContain('/news/crypto');
     });
 
-    it('renders the second-level news categories too', () => {
+    it('does not render the second-level news categories (the region page tabs own them)', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
         fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
 
-        expect(hrefsOf('미국 주식')).toContain('/news/stock');
+        expect(
+            screen
+                .queryAllByRole('link')
+                .some(link => link.getAttribute('href') === '/news/stock')
+        ).toBe(false);
+        expect(linkByHref('/news/us')).toBeInTheDocument();
     });
 
     it('applies aria-current="page" only to the exact active link', () => {
