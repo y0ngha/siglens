@@ -4,7 +4,10 @@ import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useEffect, useId, useRef, useState } from 'react';
 import { isMailAlertLaunched } from '@/entities/mail-alert/lib/mailAlertConstants';
-import { BUTTON_ICON, BUTTON_ICON_ON } from '@/shared/lib/buttonStyles';
+import {
+    BUTTON_ICON_GHOST,
+    BUTTON_ICON_GHOST_ON,
+} from '@/shared/lib/buttonStyles';
 import { BellIcon } from '@/shared/ui/StrokeIcons';
 import { useSymbolAlertState } from '../hooks/useSymbolAlertState';
 import { subscribeSymbolAlertPanelRequests } from '../lib/symbolAlertPanelRequests';
@@ -23,11 +26,11 @@ interface MailAlertButtonProps {
 }
 
 /**
- * 종목 헤더 컨트롤 줄의 "알림" 버튼(종 아이콘). 다른 컨트롤(☆·공유·설정)과 같은 `BUTTON_ICON`(44px 아이콘형)이고
+ * 종목 헤더 컨트롤 줄의 "알림" 버튼(종 아이콘). 다른 컨트롤(☆·공유·설정)과 같은 `BUTTON_ICON_GHOST`(44px 아이콘형)이고
  * 이름은 `aria-label`이다. 글자를 두지 않는 이유: 로케일마다 글자 폭이 달라 컨트롤 줄이 로케일별로 밀리고, 첫 페인트
  * 폴백이 자리를 정확히 잡지 못한다.
  *
- * 이 종목의 알림(추세·신호, 공포 탐욕)이 하나라도 켜져 있으면 받는 중 모양(`BUTTON_ICON_ON`, 채운 종)이 된다
+ * 이 종목의 알림(추세·신호, 공포 탐욕)이 하나라도 켜져 있으면 받는 중 모양(`BUTTON_ICON_GHOST_ON`, 채운 종)이 된다
  * (DESIGN.md#DS-22). 상태는 누가 받는지 알 길이 있을 때만 읽는다(`useSymbolAlertState`) — 그 전에는 꺼진 모양이다.
  * 이 버튼은 토글이 아니라 패널을 여는 버튼이라 `aria-pressed`를 두지 않고 이름도 "알림 받기" 하나로 고정한다
  * (REACT.md#AX-3). 받는 중이라는 사실은 화면 밖 설명(`aria-describedby`)으로 알린다.
@@ -67,7 +70,7 @@ export function MailAlertButton({ symbol, name }: MailAlertButtonProps) {
                 aria-label={t('button')}
                 aria-describedby={isOn ? statusId : undefined}
                 onClick={() => setIsOpen(true)}
-                className={isOn ? BUTTON_ICON_ON : BUTTON_ICON}
+                className={isOn ? BUTTON_ICON_GHOST_ON : BUTTON_ICON_GHOST}
             >
                 <BellIcon filled={isOn} className="size-5 shrink-0" />
             </button>

@@ -166,7 +166,9 @@ describe('SymbolPageClient', () => {
         // 다시 공허해질 수 있다(시트가 렌더링을 멈춰도 테스트는 그린으로 남는다).
         expect(screen.getByTestId('mobile-sheet')).toBeInTheDocument();
 
-        const openButton = screen.getByRole('button', { name: 'AI 분석 보기' });
+        const openButton = screen.getByRole('button', {
+            name: '분석 전체 보기',
+        });
         // 시트 밖이어야 한다 — 시트 안에 있으면 띠가 사라질 때 같이 사라진다.
         expect(openButton.closest('[data-testid="mobile-sheet"]')).toBeNull();
         expect(

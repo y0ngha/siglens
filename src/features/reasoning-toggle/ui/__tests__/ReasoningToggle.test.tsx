@@ -63,6 +63,21 @@ describe('ReasoningToggle', () => {
         expect(screen.getByText(REASONING_FEATURE_LABEL)).toBeDefined();
     });
 
+    // 잠긴 스위치는 낮춘 트랙만으로는 "꺼져 있다"로 읽힌다 — 비회원에게는 "회원 전용"을 글자로 보인다.
+    it('shows a visible "회원 전용" caption only when locked', () => {
+        const { rerender } = render(
+            <ReasoningToggle
+                checked={false}
+                onChange={vi.fn()}
+                canUse={false}
+            />
+        );
+        expect(screen.getByText('회원 전용')).toBeInTheDocument();
+
+        rerender(<ReasoningToggle checked={false} onChange={vi.fn()} canUse />);
+        expect(screen.queryByText('회원 전용')).toBeNull();
+    });
+
     it('uses the renamed aria-label for members', () => {
         render(
             <ReasoningToggle checked={false} onChange={vi.fn()} canUse={true} />

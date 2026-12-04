@@ -3,7 +3,10 @@
 import dynamic from 'next/dynamic';
 import { useRef, useState } from 'react';
 import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
-import { BUTTON_CHIP, BUTTON_CHIP_SELECTED } from '@/shared/lib/buttonStyles';
+import {
+    BUTTON_CHIP_GHOST,
+    BUTTON_CHIP_GHOST_SELECTED,
+} from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_NESTED } from '@/shared/lib/surfaceStyles';
 import { useHoldingChipLabel } from '../hooks/useHoldingChipLabel';
@@ -125,7 +128,9 @@ export function PortfolioChip({
                 aria-expanded={isOpen}
                 onClick={() => setOpen(!isOpen)}
                 className={cn(
-                    holding === null ? BUTTON_CHIP : BUTTON_CHIP_SELECTED,
+                    holding === null
+                        ? BUTTON_CHIP_GHOST
+                        : BUTTON_CHIP_GHOST_SELECTED,
                     'h-11 px-2.5 text-xs tabular-nums'
                 )}
             >

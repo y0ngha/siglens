@@ -31,9 +31,6 @@ WCAG **AA(4.5:1)는 하한선이고 목표는 AAA(7:1)**다. 본문·헤딩·보
 **프로미넌스 서열은 두 테마에서 같다** — 400이 500보다 눈에 띈다. 램프가 단조롭지
 않은 것은 결함이 아니라 의도된 배치다. 그라데이션이 아니라 이름 붙은 역할이기 때문이다.
 
-> **죽은 토큰은 거짓 안내다.** 규약으로 읽히지만 대비 가드는 쓰인 유틸리티만 재므로 검사 없이 남는다.
-> `deadColourTokenGuard`가 막는다(허용목록은 비어 있다).
-
 ### 반복되는 클래스 조합은 상수로
 
 복제된 클래스 리터럴은 한쪽만 고쳐지면서 반경·표면 틴트가 화면마다 갈라진다. 아래 상수를 쓴다.
@@ -45,7 +42,7 @@ WCAG **AA(4.5:1)는 하한선이고 목표는 AAA(7:1)**다. 본문·헤딩·보
 | `HEADING_SECTION` · `HEADING_SUBSECTION` · `LABEL_KO` · `LABEL_GROUP` | `shared/lib/typographyStyles.ts` | h2 · h3 · 한글 라벨 · 목록 묶음 이름표(헤딩 아님 — 헤딩 요소에는 쓰지 않는다) |
 | `CARD_LINK_CLASSES` | `shared/lib/cardStyles.ts` | 링크 카드 전체 — 카드 면(`SURFACE_CARD` 포함) + 경계(`border-control`, [DS-20](#DS-20)) + hover(면이 밝아짐·1px 들림, `opacity`가 아님)·focus. 면과 호버가 같은 요소여야 해서 한 상수로 묶었다(`SURFACE_CARD`를 따로 겹치지 않는다) |
 | `BUTTON_PRIMARY` · `BUTTON_DANGER` · `BUTTON_OUTLINE` · `BUTTON_OUTLINE_DANGER` · `BUTTON_GHOST` | `shared/lib/buttonStyles.ts` | 버튼·링크 버튼의 **톤**. 높이·패딩·글자 크기는 호출부가 `cn()`으로 덧붙인다. `BUTTON_OUTLINE`의 hover 면은 반투명 `secondary-700/50`이라 페이지 위·카드 위 어디서나 한 단계 밝아진다 — 카드 위라고 호출부가 hover를 덧대지 않는다 |
-| `BUTTON_ICON` · `BUTTON_ICON_ON` · `BUTTON_CHIP` · `BUTTON_CHIP_SELECTED` · `LINK_ACTION` · `TOUCH_TARGET_44` | `shared/lib/buttonStyles.ts` | 크기까지 담는 컨트롤(44px 아이콘·36px 칩과 켜진 짝, 이동 링크, 44px 히트 영역) |
+| `BUTTON_CHIP*` · `BUTTON_ICON_GHOST*` · `LINK_ACTION` · `TOUCH_TARGET_44` · `TOUCH_TARGET_44_SQUARE` | `shared/lib/buttonStyles.ts` | 크기까지 담는 컨트롤(36px 칩·44px 고스트 아이콘과 켜진 짝, 이동 링크, 44px 히트 영역) |
 
 `SURFACE_CARD` 토큰 묶음이나 옛 선 카드 묶음(`rounded-lg border border-secondary-700` + `bg-secondary-800/900`,
 알파 포함)을 리터럴로 적으면 `surfaceCardConstantGuard`가 막는다(`shadow-*`가 붙은 떠 있는 메뉴는 제외).
@@ -558,7 +555,6 @@ Tailwind v4를 사용하므로 별도의 `tailwind.config.ts`(JS 설정) 파일�
 - **강조와 밝기는 같은 방향을 가리킨다.** 강조한 카드(`border-primary-500` + ring)의 제목이 형제보다 더 어두우면 어긋난다.
 
 ```
-❌ <h3 className="mb-2 text-sm font-semibold">           // 색 없음: h2보다 밝게 상속
 ❌ <h3 className="mb-2 text-sm font-semibold text-secondary-100">   // h2와 색·굵기가 같다
 ✅ <h3 className={cn('mb-2', HEADING_SUBSECTION)}>      // HEADING_SECTION보다 한 단계 아래
 ```
@@ -618,11 +614,11 @@ Tailwind v4를 사용하므로 별도의 `tailwind.config.ts`(JS 설정) 파일�
 |---|---|
 | `deadColourTokenGuard` | 소비자 없는 `--color-*` |
 | `themeTokenParity` | 라이트에만 있고 다크에 없는 토큰 |
-| `surfaceAsBorderGuard` | 표면 토큰을 경계로 사용(`border-secondary-800` = 카드 위 1.00:1) |
+| `surfaceAsBorderGuard` | 표면 토큰을 경계로 사용 |
 | `controlBorderTokenGuard` · `controlBorderContrast` | 조작 요소 경계가 3:1 미달 |
 | `disabledOpacityGuard` | `disabled:opacity-*` |
 | `focusIndicatorGuard` | 포커스 표시 없는 조작 요소 |
-| `headingColourTokenGuard` | 색 클래스 없는 heading(가장 밝은 단계를 상속해 위계가 뒤집힌다) |
+| `headingColourTokenGuard` | 색 클래스 없는 heading |
 | `semanticTextTokenGuard` | 텍스트에 `chart-*`(그래픽용 3:1) 사용 |
 | `graphicAlphaContrastGuard` | 알파 합성 후 3:1 미달인 그래픽 |
 | `radiusScaleGuard` | 반경 3단계(`rounded` / `rounded-lg` / `rounded-full`) 밖의 값 |
@@ -734,7 +730,7 @@ SVG의 장식 선·도형에 거는 `opacity`·`stroke-opacity`도 같고, 테�
 
 #### DS-20 — 누를 수 있는 것은 모양으로 구분한다
 
-채움(`BUTTON_PRIMARY`, 한 화면에 하나), 테두리(`BUTTON_OUTLINE`·`BUTTON_ICON`·`BUTTON_CHIP`, 누르는 카드는 `CARD_LINK_CLASSES`), 파란 글자 + 화살표(`LINK_ACTION`) 중 하나를 쓴다. 카드 면이나 호버만으로 누름을 나타내지 않는다(모바일엔 호버가 없다). 정보 카드는 경계 없는 면 그대로다.
+주 액션은 채움(`BUTTON_PRIMARY`, 한 화면에 하나), 본문의 대안·단독 보조 액션은 테두리(`BUTTON_OUTLINE`·`BUTTON_CHIP`, 누르는 카드는 `CARD_LINK_CLASSES`), 이동은 파란 글자 + 화살표(`LINK_ACTION`)다. 차트·툴바·헤더 아이콘 줄과 닫기·취소 같은 3순위는 고스트(`*GHOST*`: 경계 없이 호버·포커스 면, 고른 상태는 틴트 면 + 굵기·채운 아이콘)다. 그 밖에서 면이나 호버만으로 누름을 나타내지 않는다(모바일엔 호버가 없다). 정보 카드는 경계 없는 면 그대로다.
 
 <a id="DS-21"></a>
 
@@ -746,13 +742,13 @@ SVG의 장식 선·도형에 거는 `opacity`·`stroke-opacity`도 같고, 테�
 
 #### DS-22 — 상태는 그 컨트롤에 보인다
 
-켜짐·담김·받는 중·열림은 컨트롤 자신이 `BUTTON_ICON_ON`·`BUTTON_CHIP_SELECTED` 모양과 `aria-pressed`·`aria-checked`·`aria-expanded`로 알린다. 옆 문구나 색 점만으로 알리지 않는다.
+켜짐·담김·받는 중·열림은 컨트롤 자신이 켜진 짝(`*_ON`·`*_SELECTED`) 모양과 `aria-pressed`·`aria-checked`·`aria-expanded`로 알린다. 옆 문구나 색 점만으로 알리지 않는다.
 
 <a id="DS-23"></a>
 
 #### DS-23 — 모바일 터치 영역은 44px 이상이다
 
-보이는 크기를 줄여야 하는 자리(차트 띠, h1 줄)는 상자 대신 `TOUCH_TARGET_44`로 누를 높이만 넓힌다. 가로로는 넓히지 않는다(좁은 간격에서 이웃의 탭을 가로챈다).
+보이는 크기를 줄여야 하는 자리(차트 띠, h1 줄)는 상자 대신 `TOUCH_TARGET_44`로 누를 높이만 넓힌다. 가로로는 넓히지 않는다(좁은 간격에서 이웃의 탭을 가로챈다). 44px 안에 이웃 컨트롤이 없는 24px 아이콘(ⓘ)만 `TOUCH_TARGET_44_SQUARE`로 가로세로를 넓힌다 — 겹치면 뒤에 놓인 positioned 이웃이 탭을 가져간다.
 
 ### 문구 규약
 

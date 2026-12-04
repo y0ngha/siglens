@@ -15,7 +15,7 @@ import type {
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
-import { BUTTON_CHIP } from '@/shared/lib/buttonStyles';
+import { BUTTON_CHIP_GHOST } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import type { ChartMenuControl } from '../hooks/useExclusiveChartMenu';
 import type { ToggleSetting } from '../types';
@@ -171,7 +171,7 @@ export function ChartOverlayMenu({
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 className={cn(
-                    BUTTON_CHIP,
+                    BUTTON_CHIP_GHOST,
                     CHART_TRIGGER_SIZE,
                     CHART_MENU_TRIGGER_LAYOUT
                 )}

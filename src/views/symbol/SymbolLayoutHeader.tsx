@@ -8,7 +8,6 @@ import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
 import { canReceiveSymbolAlerts } from '@/features/mail-alert/lib/canReceiveSymbolAlerts';
 import { PremiumModelGateModal } from '@/features/premium-gate/ui/PremiumModelGateModal';
 import { useSymbolModel } from '@/features/symbol-model/model/SymbolModelContext';
-import { COACH_MARK_START_BOUNDARY_ATTRIBUTE } from '@/features/watchlist/lib/coachMarkPlacement';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { LLM_PROVIDER_LABELS } from '@/shared/lib/llmProviderLabels';
 import type { AssetInfo } from '@/shared/lib/types';
@@ -23,11 +22,6 @@ import {
     subTabOfSegment,
     type SymbolSubTabKey,
 } from './utils/symbolTabsConfig';
-
-/** ☆ 왼쪽 그룹 표식(☆ 코치 마크가 ☆ 왼쪽 배치 여부를 재는 기준). */
-const COACH_MARK_START_BOUNDARY_PROPS = {
-    [COACH_MARK_START_BOUNDARY_ATTRIBUTE]: '',
-};
 
 /** 자산 정보가 아직 없으면(`undefined`) 자리만 잡고, 알면 버튼을 두거나 두지 않는다. */
 function mailAlertSlotFor(
@@ -98,14 +92,14 @@ export function SymbolLayoutHeader({
     return (
         <div className="relative z-40 py-3">
             <div className="flex items-center gap-2 px-4 sm:gap-4">
-                {/* ☆ 코치 마크가 이 그룹의 내용 끝을 재서 ☆ 왼쪽에 놓을 자리가 있는지 본다.
+                {/* `data-symbol-title-group`은 E2E가 이름 블록과 그 다음 형제(컨트롤 줄)를 찾는 표식이다.
 
                     모바일(sm 미만)은 두 줄이다: 이름(한 줄 말줄임) / 티커와 공포 탐욕 칩. 두 줄 합(약 42px)이
                     컨트롤(44px)보다 낮아 헤더 높이는 한 줄일 때와 같다. sm 이상은 둘째 줄 래퍼가 `contents`로
                     풀려 칩이 이름 옆에 붙는 한 줄이다(티커는 이름 안의 `(AAPL)`이 보인다). */}
                 <div
                     className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2"
-                    {...COACH_MARK_START_BOUNDARY_PROPS}
+                    data-symbol-title-group=""
                 >
                     <SymbolBreadcrumb
                         label={breadcrumbLabel}

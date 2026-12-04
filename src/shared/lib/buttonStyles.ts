@@ -5,8 +5,8 @@ import { cn } from '@/shared/lib/cn';
  *
  * - **톤 상수**(`BUTTON_PRIMARY`·`BUTTON_DANGER`·`BUTTON_OUTLINE`·`BUTTON_OUTLINE_DANGER`·`BUTTON_GHOST`): 톤만 담는다.
  *   높이·폭·패딩·글자 크기는 자리마다 달라서 호출부가 `cn(BUTTON_PRIMARY, 'h-10 px-4 text-sm')`처럼 덧붙인다.
- * - **컨트롤 상수**(`BUTTON_ICON`·`BUTTON_ICON_ON`·`BUTTON_CHIP`·`BUTTON_CHIP_SELECTED`, 아래쪽): 크기까지 담는다.
- *   헤더 아이콘 줄·칩 줄처럼 나란히 서는 컨트롤이라 크기가 갈리면 줄이 들쭉날쭉해진다. 보이는 크기를 줄여야
+ * - **컨트롤 상수**(`BUTTON_CHIP`·`BUTTON_CHIP_SELECTED`와 고스트 짝 `BUTTON_ICON_GHOST`·`BUTTON_CHIP_GHOST` 등, 아래쪽):
+ *   크기까지 담는다. 헤더 아이콘 줄·칩 줄처럼 나란히 서는 컨트롤이라 크기가 갈리면 줄이 들쭉날쭉해진다. 보이는 크기를 줄여야
  *   하는 자리만 호출부가 `cn()`으로 덮고, 누를 높이는 `TOUCH_TARGET_44`가 44px로 지킨다.
  *
  * `<button>`과 `Link` 양쪽에 같은 값을 쓰려고 컴포넌트가 아니라 문자열이다(DESIGN.md "반복되는 클래스 조합은 상수로").
@@ -48,10 +48,13 @@ export const BUTTON_OUTLINE_DANGER = cn(
     'border border-ui-danger font-medium text-ui-danger-text hover:bg-ui-danger/10 focus-visible:ring-ui-danger disabled:border-border-control disabled:text-secondary-500'
 );
 
-/** 취소·닫기처럼 채움도 경계도 없는 텍스트 버튼. */
+/**
+ * 취소·닫기·접기처럼 경쟁하면 안 되는 3순위 글자 버튼. 경계도 채움도 없고 호버·누름 때만 옅은 면이 깔린다
+ * (DESIGN.md#DS-20). 호출부가 패딩을 줘야 면이 글자에 붙지 않는다. `secondary-400` 글자는 다크 8.82(900)·8.41(800), 라이트 7.39(900)·6.89(950)이다.
+ */
 export const BUTTON_GHOST = cn(
     BUTTON_BASE,
-    'text-secondary-400 hover:text-secondary-200 focus-visible:ring-primary-500'
+    'text-secondary-400 hover:bg-secondary-700/50 hover:text-secondary-200 focus-visible:ring-primary-500 active:bg-secondary-700 disabled:bg-transparent'
 );
 
 /**
@@ -63,7 +66,14 @@ export const TOUCH_TARGET_44 =
     "relative after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']";
 
 /**
- * 크기를 함께 담는 컨트롤 상수(아래 넷)의 비활성 모양. 진행 중에 포커스를 지키려고 `aria-disabled`를 쓰는
+ * 홀로 선 작은 아이콘(ⓘ 툴팁 트리거처럼 24px)의 누를 영역을 가로세로 44px로 넓힌다(DESIGN.md#DS-23). 상자는 그대로 두고
+ * `::after`만 가운데에서 넓힌다. 2~4px 간격으로 붙은 컨트롤 줄에서는 이웃의 탭을 가로채므로 `TOUCH_TARGET_44`를 쓴다.
+ */
+export const TOUCH_TARGET_44_SQUARE =
+    "relative after:absolute after:top-1/2 after:left-1/2 after:size-11 after:-translate-1/2 after:content-['']";
+
+/**
+ * 테두리 컨트롤 상수(`BUTTON_CHIP`·`BUTTON_CHIP_SELECTED`)의 비활성 모양. 진행 중에 포커스를 지키려고 `aria-disabled`를 쓰는
  * 자리(REACT.md#AX-3)도 같은 모양이 되게 두 변형을 함께 적는다.
  */
 const CONTROL_DISABLED =
@@ -79,28 +89,6 @@ const CONTROL_IDLE =
  */
 const CONTROL_ON =
     'border border-primary-500 bg-primary-500/15 text-primary-300 hover:bg-primary-500/10 focus-visible:ring-primary-500';
-
-/**
- * 아이콘만 있는 44px 정사각 버튼(헤더 ☆·메일·더보기·공유·설정). 이름은 `aria-label`로 준다. 크기를 담는 이유는
- * 이 버튼들이 한 줄에 나란히 서서 크기가 갈리면 줄이 들쭉날쭉해지기 때문이다. 보이는 크기를 줄여야 하는 자리
- * (차트 띠의 `size-7`)도 `TOUCH_TARGET_44`로 누를 높이는 44px로 남는다.
- */
-export const BUTTON_ICON = cn(
-    BUTTON_BASE,
-    TOUCH_TARGET_44,
-    'size-11 shrink-0',
-    CONTROL_IDLE,
-    CONTROL_DISABLED
-);
-
-/** 켜진 상태의 `BUTTON_ICON`(관심종목에 담김, 알림 받는 중). 호출부는 상태를 `aria-pressed`로도 알린다. */
-export const BUTTON_ICON_ON = cn(
-    BUTTON_BASE,
-    TOUCH_TARGET_44,
-    'size-11 shrink-0',
-    CONTROL_ON,
-    CONTROL_DISABLED
-);
 
 /**
  * 여럿 중 하나를 고르는 칩(봉 주기, 만기, 정렬). 보이는 높이 36px, 누를 높이 44px. 고른 칩은
@@ -121,6 +109,78 @@ export const BUTTON_CHIP_SELECTED = cn(
     'h-9 min-w-11 gap-1 px-3 text-sm font-semibold whitespace-nowrap',
     CONTROL_ON,
     CONTROL_DISABLED
+);
+
+/**
+ * 고스트 컨트롤의 바탕(DESIGN.md#DS-20). 경계가 없고, 맥락(차트 캔버스·툴바·헤더 아이콘 줄)이 이미 "여기는 조작부"라고
+ * 말하는 자리에 쓴다. 누를 수 있음은 호버·포커스·누름 때 깔리는 옅은 면(`secondary-700/50`, 누름은 불투명 700)과 포커스
+ * 링으로 알린다. 글자 대비(다크 900 페이지 / 800 카드 / 950 인셋, 라이트 같은 순서):
+ * - 기본 `secondary-300`: 다크 11.81 / 11.26 / 12.08, 라이트 9.34 / 9.93 / 8.71
+ * - 호버 `secondary-100` on `700/50`: 다크 14.81 / 14.31 / 15.11, 라이트 13.96 / 14.45 / 13.47 · 누름(700) 12.14 / 12.96
+ * - 비활성 `secondary-500`: 다크 6.84 / 6.53 / 7.01, 라이트 6.34 / 6.73 / 5.91
+ * - 포커스 링 `primary-500`(비텍스트 3:1): 다크 5.16 이상, 라이트 5.88 이상
+ */
+const GHOST_IDLE =
+    'text-secondary-300 hover:bg-secondary-700/50 hover:text-secondary-100 focus-visible:bg-secondary-700/50 focus-visible:text-secondary-100 focus-visible:ring-primary-500 active:bg-secondary-700';
+
+/**
+ * 켜진(고른) 고스트 컨트롤. 경계 대신 옅은 틴트 면(`primary-500/15`)이 깔린다. 색만으로 알리지 않도록 칩은 굵기를,
+ * 아이콘은 채운 아이콘을 함께 바꾼다(DESIGN.md#DS-22). `primary-300` 글자는 다크 9.55(900) / 8.92(800) / 9.85(950),
+ * 라이트 7.71 / 8.16 / 7.28이고, 호버는 면을 `/10`으로 옅게 해 대비가 오른다(다크 9.53 이상, 라이트 7.84 이상).
+ */
+const GHOST_ON =
+    'bg-primary-500/15 text-primary-300 hover:bg-primary-500/10 focus-visible:ring-primary-500';
+
+/**
+ * 메뉴·패널을 연 고스트 트리거(`aria-expanded="true"`)는 켜진 모양의 틴트 면을 쓴다 — 어느 메뉴가 열렸는지 트리거에
+ * 보인다(DESIGN.md#DS-22). 굵기는 바꾸지 않는다(트리거 폭이 늘면 줄의 이웃이 밀린다).
+ */
+const GHOST_EXPANDED =
+    'aria-expanded:bg-primary-500/15 aria-expanded:text-primary-300 aria-expanded:hover:bg-primary-500/10';
+
+/** 고스트 컨트롤의 비활성 모양. 진행 중 포커스를 지키는 `aria-disabled`(REACT.md#AX-3)도 같은 모양이다. 면이 깔리지 않는다. */
+const GHOST_DISABLED =
+    'disabled:bg-transparent disabled:text-secondary-500 aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-secondary-500';
+
+/**
+ * 아이콘만 있는 44px 정사각 고스트 버튼(헤더 ☆·알림·더보기·공유·설정, 차트 띠 톱니바퀴). 이름은 `aria-label`로 준다.
+ * 보이는 크기를 줄이는 자리(차트 띠의 `size-7`)도 `TOUCH_TARGET_44`로 누를 높이는 44px로 남는다.
+ */
+export const BUTTON_ICON_GHOST = cn(
+    BUTTON_BASE,
+    TOUCH_TARGET_44,
+    'size-11 shrink-0',
+    GHOST_IDLE,
+    GHOST_EXPANDED,
+    GHOST_DISABLED
+);
+
+/** 켜진 `BUTTON_ICON_GHOST`(관심종목에 담김, 알림 받는 중). 아이콘도 채운 모양으로 바꾸고 `aria-pressed`로도 알린다. */
+export const BUTTON_ICON_GHOST_ON = cn(
+    BUTTON_BASE,
+    TOUCH_TARGET_44,
+    'size-11 shrink-0',
+    GHOST_ON,
+    GHOST_DISABLED
+);
+
+/** 차트 띠·헤더 툴바 안의 고스트 칩(봉 주기, 차트 메뉴 트리거, 평단). 크기는 `BUTTON_CHIP`과 같다. */
+export const BUTTON_CHIP_GHOST = cn(
+    BUTTON_BASE,
+    TOUCH_TARGET_44,
+    'h-9 min-w-11 gap-1 px-3 text-sm font-medium whitespace-nowrap',
+    GHOST_IDLE,
+    GHOST_EXPANDED,
+    GHOST_DISABLED
+);
+
+/** 고른 고스트 칩. 틴트 면에 굵기를 더한다(색만으로 상태를 알리지 않는다). */
+export const BUTTON_CHIP_GHOST_SELECTED = cn(
+    BUTTON_BASE,
+    TOUCH_TARGET_44,
+    'h-9 min-w-11 gap-1 px-3 text-sm font-semibold whitespace-nowrap',
+    GHOST_ON,
+    GHOST_DISABLED
 );
 
 /**

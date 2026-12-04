@@ -1,6 +1,10 @@
 vi.mock('@/features/watchlist/hooks/useWatchlist');
 vi.mock('@/features/watchlist/hooks/useWatchlistCoachMark', () => ({
-    useWatchlistCoachMark: vi.fn(() => ({ visible: false, dismiss: vi.fn() })),
+    useWatchlistCoachMark: vi.fn(() => ({
+        visible: false,
+        dismiss: vi.fn(),
+        hide: vi.fn(),
+    })),
 }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn(), dismiss: vi.fn() }));
 vi.mock('@/shared/ui/ToastProvider', () => ({ useToast: () => toast }));
@@ -37,7 +41,11 @@ function setWatchlist(overrides: Partial<Watchlist> = {}): Watchlist {
 describe('WatchlistToggleButton', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mockUseCoach.mockReturnValue({ visible: false, dismiss: vi.fn() });
+        mockUseCoach.mockReturnValue({
+            visible: false,
+            dismiss: vi.fn(),
+            hide: vi.fn(),
+        });
     });
 
     it('담기 전: aria-pressed=false, 이름은 상태와 무관한 "관심종목: 애플"', () => {
@@ -68,7 +76,7 @@ describe('WatchlistToggleButton', () => {
         ).toHaveAttribute('aria-pressed', 'true');
     });
 
-    it('담긴 상태는 버튼 모양에도 보인다(켜진 아이콘 버튼 BUTTON_ICON_ON)', () => {
+    it('담긴 상태는 버튼 모양에도 보인다(켜진 고스트 아이콘 버튼 BUTTON_ICON_GHOST_ON)', () => {
         setWatchlist({ has: vi.fn(() => true) });
         const { unmount } = render(
             <WatchlistToggleButton
@@ -79,7 +87,7 @@ describe('WatchlistToggleButton', () => {
         );
         expect(
             screen.getByRole('button', { name: '관심종목: 애플' })
-        ).toHaveClass('border-primary-500', 'bg-primary-500/15');
+        ).toHaveClass('bg-primary-500/15', 'text-primary-300');
         unmount();
 
         setWatchlist({ has: vi.fn(() => false) });
@@ -91,7 +99,8 @@ describe('WatchlistToggleButton', () => {
             />
         );
         const idle = screen.getByRole('button', { name: '관심종목: 애플' });
-        expect(idle).toHaveClass('border-border-control');
+        expect(idle).not.toHaveClass('border');
+        expect(idle).toHaveClass('hover:bg-secondary-700/50');
         expect(idle).not.toHaveClass('bg-primary-500/15');
     });
 
@@ -280,7 +289,7 @@ describe('WatchlistToggleButton', () => {
 
     it('코치 마크가 보이면 role=tooltip이 버튼의 aria-describedby로 연결되고, 첫 토글에 dismiss된다', async () => {
         const dismiss = vi.fn();
-        mockUseCoach.mockReturnValue({ visible: true, dismiss });
+        mockUseCoach.mockReturnValue({ visible: true, dismiss, hide: vi.fn() });
         setWatchlist();
         const user = userEvent.setup();
         render(
@@ -303,9 +312,9 @@ describe('WatchlistToggleButton', () => {
         expect(dismiss).toHaveBeenCalledTimes(1);
     });
 
-    it('코치 마크 닫기 버튼이 dismiss를 부른다', async () => {
+    it('코치 마크 말풍선을 누르면 dismiss를 부른다(닫기 버튼은 두지 않는다)', async () => {
         const dismiss = vi.fn();
-        mockUseCoach.mockReturnValue({ visible: true, dismiss });
+        mockUseCoach.mockReturnValue({ visible: true, dismiss, hide: vi.fn() });
         setWatchlist();
         const user = userEvent.setup();
         render(
@@ -316,7 +325,8 @@ describe('WatchlistToggleButton', () => {
                 showCoachMark
             />
         );
-        await user.click(screen.getByRole('button', { name: '안내 닫기' }));
+        expect(screen.queryByRole('button', { name: '안내 닫기' })).toBeNull();
+        await user.click(screen.getByRole('tooltip'));
         expect(dismiss).toHaveBeenCalledTimes(1);
     });
 

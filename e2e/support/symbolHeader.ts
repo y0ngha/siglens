@@ -38,15 +38,15 @@ export interface SymbolHeaderMeasure {
 }
 
 /**
- * 헤더 이름 블록 폭, 보이는 컨트롤, 컨트롤 히트 테스트, 가로 넘침을 한 번에 잰다. 이름 블록은 ☆ 코치 마크가
- * 기준으로 삼는 표식(`data-coach-mark-start-boundary`)이 붙은 그룹이고, 컨트롤 줄은 그 그룹의 다음 형제다.
+ * 헤더 이름 블록 폭, 보이는 컨트롤, 컨트롤 히트 테스트, 가로 넘침을 한 번에 잰다. 이름 블록은 표식
+ * (`data-symbol-title-group`)이 붙은 그룹이고, 컨트롤 줄은 그 그룹의 다음 형제다.
  */
 export async function measureSymbolHeader(
     page: Page
 ): Promise<SymbolHeaderMeasure> {
     return page.evaluate(() => {
         const group = document.querySelector<HTMLElement>(
-            '[data-coach-mark-start-boundary]'
+            '[data-symbol-title-group]'
         );
         const row = group?.nextElementSibling ?? null;
         const visible = (el: Element): boolean => {

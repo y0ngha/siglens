@@ -57,7 +57,10 @@ import { requestSymbolAlertPanel } from '@/features/mail-alert/lib/symbolAlertPa
 import { MailAlertButton } from '@/features/mail-alert/ui/MailAlertButton';
 import { AUTH_HINT_COOKIE_NAME } from '@/shared/config/cookieNames';
 import { LOCALES } from '@/shared/i18n/locales';
-import { BUTTON_ICON, BUTTON_ICON_ON } from '@/shared/lib/buttonStyles';
+import {
+    BUTTON_ICON_GHOST,
+    BUTTON_ICON_GHOST_ON,
+} from '@/shared/lib/buttonStyles';
 import { MESSAGE_CATALOGS } from '@/shared/test-utils/messageCatalogs';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { createQueryWrapper } from './support';
@@ -170,7 +173,7 @@ describe('MailAlertButton', () => {
         // 패널을 여는 버튼이지 토글이 아니다.
         expect(button).not.toHaveAttribute('aria-pressed');
         expect(button).not.toHaveAttribute('aria-describedby');
-        expect(button.className).toBe(BUTTON_ICON);
+        expect(button.className).toBe(BUTTON_ICON_GHOST);
         expect(button).toHaveTextContent('');
     });
 
@@ -189,9 +192,9 @@ describe('MailAlertButton', () => {
                 name: MESSAGE_CATALOGS[locale].features['mail-alert'].button,
             });
             expect(button).toHaveTextContent('');
-            // 로케일과 무관하게 공용 아이콘 버튼 그대로다(덧붙인 크기·글자 클래스가 없다).
+            // 로케일과 무관하게 공용 고스트 아이콘 버튼 그대로다(덧붙인 크기·글자 클래스가 없다).
             expect(container.querySelector('button')?.className).toBe(
-                BUTTON_ICON
+                BUTTON_ICON_GHOST
             );
         }
     );
@@ -289,7 +292,7 @@ describe('MailAlertButton', () => {
                 expect(button).toHaveAccessibleName(OFF_NAME);
                 expect(button).toHaveAccessibleDescription(ON_DESCRIPTION);
                 expect(button).not.toHaveAttribute('aria-pressed');
-                expect(button.className).toBe(BUTTON_ICON_ON);
+                expect(button.className).toBe(BUTTON_ICON_GHOST_ON);
             }
         );
 
@@ -306,7 +309,7 @@ describe('MailAlertButton', () => {
             );
             const button = screen.getByRole('button', { name: OFF_NAME });
             expect(button).toHaveAccessibleDescription('');
-            expect(button.className).toBe(BUTTON_ICON);
+            expect(button.className).toBe(BUTTON_ICON_GHOST);
         });
 
         it('주소 확인이 필요한 상태(new)와 읽기 실패는 꺼진 모양이다', async () => {

@@ -953,7 +953,8 @@
                 "91d660": "회원가입하고 보유종목과 관심종목을 등록하면 고른 요일과 시각에 일봉 차트, 쉽게 보기 분석, 뉴스, 옵션 동향을 메일로 보내 드려요.",
                 "94b7db": "닫기",
                 "d7bbf8": "샘플 메일 보기",
-                "timeframeBody": "회원가입하면 5분봉부터 4시간봉까지 모든 시간 프레임에서 차트와 AI 분석을 볼 수 있어요. 가입은 무료예요.",
+                "timeframeBody": "가입하면 5분봉부터 주봉까지 모든 봉 주기로 차트와 AI 분석을 볼 수 있어요. 가입은 무료예요.",
+                "timeframeCta": "무료로 가입하기",
                 "timeframeTitle": "다른 시간 프레임도 보고 싶으세요?"
             }
         },
@@ -1358,7 +1359,8 @@
             "ReasoningToggle": {
                 "3592be": "AI가 답을 내기 전에 여러 단계로 더 깊이 추론하는 기능이에요.",
                 "c48ae3": "대신 분석에 시간이 조금 더 걸릴 수 있어요.",
-                "ddf353": "켜면 지표, 뉴스, 시나리오를 더 꼼꼼히 따져 상세한 분석을 드려요."
+                "ddf353": "켜면 지표, 뉴스, 시나리오를 더 꼼꼼히 따져 상세한 분석을 드려요.",
+                "membersOnly": "회원 전용"
             },
             "a11y": {
                 "featureLabel": "상세 분석",
@@ -1509,8 +1511,7 @@
         },
         "watchlist": {
             "coach": {
-                "body": "☆를 누르면 관심종목에 담겨요",
-                "dismiss": "안내 닫기"
+                "body": "☆를 누르면 관심종목에 담겨요"
             },
             "common": {
                 "add": "종목 담기",
@@ -3852,10 +3853,10 @@
                 "disclosureSummary": "지난 AI 분석 보기"
             },
             "SymbolMoreMenu": {
+                "close": "닫기",
                 "more": "더보기"
             },
             "SymbolPageClient": {
-                "ddb88e": "AI 분석 보기",
                 "overallCta": "종합 분석 보기"
             },
             "SymbolTabs": {
@@ -3884,7 +3885,7 @@
                 "strategyListLabel": "{v0} 기술적 신호 목록"
             },
             "chartPageHeading": {
-                "heading": "{v0} 차트 분석"
+                "heading": "<name>{v0}</name> <nowrap>차트 분석</nowrap>"
             },
             "fearGreedFacts": {
                 "anchorPoint": "{v0} {v1}점({v2})",
@@ -5020,7 +5021,8 @@
             },
             "TimeframeSelector": {
                 "a4632e": "회원 전용 시간 프레임입니다.",
-                "fd0418": "권한을 확인하는 중입니다."
+                "fd0418": "권한을 확인하는 중입니다.",
+                "lockedLabel": "{v0}, 회원 전용"
             },
             "VolumeChart": {
                 "1ae051": "거래량 차트",

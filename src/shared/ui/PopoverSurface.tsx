@@ -30,6 +30,11 @@ interface PopoverSurfaceProps {
      * 데스크탑에는 백드롭이 없어 바깥 클릭은 호출부의 `useOnClickOutside`가 처리한다.
      */
     onDismiss: () => void;
+    /**
+     * 모바일 배치. `center`(기본)는 뷰포트 가운데 모달, `sheet`는 화면 아래에 붙는 액션 시트다. 메뉴처럼 항목을
+     * 고르는 패널은 엄지가 닿는 아래가 맞다(`SymbolMoreMenu`). 데스크톱 배치에는 영향이 없다.
+     */
+    mobilePlacement?: 'center' | 'sheet';
 }
 
 /**
@@ -41,6 +46,10 @@ interface PopoverSurfaceProps {
  * 0으로 수렴해 백드롭 스크롤에 그대로 맡긴다 — 두 케이스 모두 이 한 줄로 해결된다.
  */
 const POPOVER_PANEL_MOBILE = 'w-full max-w-sm my-auto';
+
+/** 모바일 액션 시트 배치. 아래에 붙고 위 모서리만 둥글며, 홈 인디케이터 영역만큼 아래를 비운다. */
+const POPOVER_PANEL_SHEET =
+    'mt-auto w-full rounded-t-lg rounded-b-none border-x-0 border-b-0 pb-[calc(0.5rem+env(safe-area-inset-bottom))]';
 
 /** 백드롭 표식 속성 — `useOnClickOutside`가 이 안의 `pointerdown`을 건너뛴다. */
 const BACKDROP_MARKER_PROPS = { [POPOVER_BACKDROP_ATTRIBUTE]: '' };
@@ -98,7 +107,9 @@ export function PopoverSurface({
     className,
     desktopClassName,
     onDismiss,
+    mobilePlacement = 'center',
 }: PopoverSurfaceProps) {
+    const isSheet = mobilePlacement === 'sheet';
     // 이 click의 pointerdown이 백드롭 자체에서 시작됐는지. 패널 안에서 누르고 백드롭으로 끌어
     // 뗀 경우(입력 텍스트 선택 등)에도 click 타깃은 공통 조상인 백드롭이 되므로, 시작점까지 봐야
     // "백드롭을 탭했다"로 판정할 수 있다.
@@ -113,9 +124,12 @@ export function PopoverSurface({
             aria-labelledby={titleId}
             tabIndex={-1}
             className={cn(
-                isMobile ? POPOVER_PANEL_MOBILE : POPOVER_PANEL_DESKTOP,
+                !isMobile && POPOVER_PANEL_DESKTOP,
+                isMobile && !isSheet && POPOVER_PANEL_MOBILE,
                 !isMobile && desktopClassName,
-                className
+                className,
+                // 호출부의 둥근 모서리·경계·여백보다 뒤에 둬야 시트 모양이 이긴다.
+                isMobile && isSheet && POPOVER_PANEL_SHEET
             )}
         >
             {children}
@@ -158,7 +172,10 @@ export function PopoverSurface({
             role="presentation"
             onPointerDown={handleBackdropPointerDown}
             onClick={handleBackdropClick}
-            className="fixed inset-0 z-60 flex items-start justify-center overflow-y-auto overscroll-contain bg-secondary-950/80 p-4 backdrop-blur-sm"
+            className={cn(
+                'fixed inset-0 z-60 flex items-start justify-center overflow-y-auto overscroll-contain bg-secondary-950/80 p-4 backdrop-blur-sm',
+                isSheet && 'p-0 pt-4'
+            )}
         >
             {panel}
         </div>,

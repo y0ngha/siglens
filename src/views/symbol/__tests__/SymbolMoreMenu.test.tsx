@@ -82,7 +82,7 @@ vi.mock('@/widgets/analysis/AnalysisSettingsMenu', () => ({
     },
 }));
 
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockViewport } from '@/__tests__/utils/mockViewport';
 import { DEFAULT_ANALYSIS_MODEL } from '@/shared/config/analysisDefaultModel';
@@ -149,7 +149,21 @@ describe('SymbolMoreMenu', () => {
             '분석 링크 복사',
             '분석을 X에 공유',
             '분석 설정',
+            '닫기',
         ]);
+    });
+
+    // 시트의 보이는 출구. 바깥 누름·Esc만으로는 처음 쓰는 사람이 닫는 법을 모른다.
+    it('맨 아래 "닫기"는 고스트 행이고 누르면 메뉴가 닫힌다', async () => {
+        renderMenu();
+        const menu = await openMenu();
+        const close = within(menu).getByRole('button', { name: '닫기' });
+        expect(close).not.toHaveClass('border');
+
+        await userEvent.click(close);
+
+        expect(screen.queryByRole('dialog', { name: '더보기' })).toBeNull();
+        expect(moreButton()).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('회원이 보유 중이면 첫 항목이 "평단 $152.35, 10주"다', async () => {

@@ -47,6 +47,7 @@ import { TechnicalSnapshotProse } from '@/views/symbol/snapshot/renderers/Techni
 import { SymbolPageClient } from '@/views/symbol/SymbolPageClient';
 import { TechnicalFactsSummary } from '@/views/symbol/TechnicalFactsSummary';
 import { symbolFactsSubject } from '@/views/symbol/utils/factsSubject';
+import { resolveHeaderDisplayName } from '@/views/symbol/utils/headerDisplayName';
 import { hasTechnicalFacts, seedChartBars } from './_lib/chartBarsSeed';
 import {
     enterSymbolTabMetadata,
@@ -306,6 +307,11 @@ export default async function SymbolPage({ params }: Props) {
                                 symbol={segment}
                                 companyName={assetInfo.name}
                                 displayName={displayName}
+                                headingName={resolveHeaderDisplayName(
+                                    assetInfo,
+                                    ticker,
+                                    locale
+                                )}
                                 initialAnalysis={initialAnalysis}
                                 initialLockedInfoDepth={
                                     cachedAnalysis?.lockedInfoDepth ?? []

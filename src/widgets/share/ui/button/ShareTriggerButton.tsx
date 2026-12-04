@@ -4,7 +4,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { RefObject } from 'react';
-import { BUTTON_ICON } from '@/shared/lib/buttonStyles';
+import { BUTTON_ICON_GHOST } from '@/shared/lib/buttonStyles';
 import { Spinner } from '@/shared/ui/Spinner';
 import { ShareIcon } from '../icons/shareIcons';
 
@@ -13,6 +13,8 @@ interface ShareTriggerButtonProps {
     buttonRef: RefObject<HTMLButtonElement | null>;
     /** 공유 스냅샷을 만드는 중이다. */
     pending: boolean;
+    /** 공유 시트가 열려 있는가. 트리거가 `aria-expanded`와 틴트 면으로 열림을 보인다(DESIGN.md#DS-22). */
+    expanded?: boolean;
     /** 안내 문구가 보일 때만 넘기는 `aria-describedby` 대상 id. */
     describedById: string | undefined;
     onClick: () => void;
@@ -30,6 +32,7 @@ interface ShareTriggerButtonProps {
 export function ShareTriggerButton({
     buttonRef,
     pending,
+    expanded = false,
     describedById,
     onClick,
     onPreload,
@@ -41,13 +44,14 @@ export function ShareTriggerButton({
             ref={buttonRef}
             type="button"
             aria-label={t('ShareButton.281cf1')}
+            aria-expanded={expanded}
             aria-busy={pending ? 'true' : undefined}
             aria-disabled={pending ? 'true' : undefined}
             aria-describedby={describedById}
             onClick={onClick}
             onPointerEnter={onPreload}
             onFocus={onPreload}
-            className={BUTTON_ICON}
+            className={BUTTON_ICON_GHOST}
         >
             {pending ? <Spinner size="lg" /> : <ShareIcon className="size-5" />}
         </button>

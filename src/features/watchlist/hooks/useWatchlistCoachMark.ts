@@ -20,8 +20,12 @@ interface UseWatchlistCoachMarkOptions {
 /** 코치 마크 표시 여부와 닫기. 호출부가 말풍선과 ☆의 `aria-describedby`를 이 값으로 그린다. */
 export interface UseWatchlistCoachMarkResult {
     visible: boolean;
-    /** 닫기 또는 첫 토글. 영구 플래그를 적어 다시 뜨지 않게 한다. */
+    /** 본 것이 확실한 닫기(☆ 토글, 말풍선 누름, 충분히 보인 뒤의 자동 닫힘). 영구 플래그를 적어 다시 뜨지 않게 한다. */
     dismiss: () => void;
+    /**
+     * 본 것이 확실하지 않은 닫기(뜨자마자 스크롤·Esc). 이번에만 숨기고 플래그는 적지 않아 다음 기회에 다시 뜬다.
+     */
+    hide: () => void;
 }
 
 /**
@@ -42,6 +46,7 @@ export function useWatchlistCoachMark({
         markWatchlistCoachMarkSeen();
         setVisible(false);
     }, []);
+    const hide = useCallback((): void => setVisible(false), []);
 
     useEffect(() => {
         if (!enabled) return;
@@ -57,5 +62,5 @@ export function useWatchlistCoachMark({
         });
     }, [enabled]);
 
-    return { visible: enabled && visible, dismiss };
+    return { visible: enabled && visible, dismiss, hide };
 }

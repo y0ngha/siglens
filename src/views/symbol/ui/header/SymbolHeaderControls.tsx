@@ -27,7 +27,7 @@ interface SymbolHeaderControlsProps {
 }
 
 /**
- * 종목 헤더 오른쪽 컨트롤 한 줄(모두 `BUTTON_ICON` 44px).
+ * 종목 헤더 오른쪽 컨트롤 한 줄(모두 44px 고스트 `BUTTON_ICON_GHOST` — 툴바라 경계 없이 호버·포커스 면으로 알린다, DESIGN.md#DS-20).
  *
  * - `sm` 이상: `[☆][알림(주식·ETF)][평단 칩(회원)][공유][분석 설정]`. 지금까지의 배치 그대로다.
  * - `sm` 미만: `[☆][알림][더보기]`. 평단·공유·분석 설정은 "더보기" 메뉴(`SymbolMoreMenu`)로 접는다 —

@@ -32,6 +32,7 @@ export function ShareButton() {
             <ShareTriggerButton
                 buttonRef={flow.buttonRef}
                 pending={flow.isMutating}
+                expanded={flow.sheetOpen}
                 describedById={
                     flow.unavailableVisible ? flow.describedById : undefined
                 }

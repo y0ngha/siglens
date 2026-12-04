@@ -71,6 +71,16 @@ export function ReasoningToggle({
                 <p className="mb-1">{t('ReasoningToggle.ddf353')}</p>
                 <p>{t('ReasoningToggle.c48ae3')}</p>
             </InfoTooltip>
+            {/* 잠김은 스위치 앞에 글자로도 보인다. 낮춘 트랙만으로는 "꺼져 있다"로 읽힌다. 접근성 이름("가입하면
+                사용")이 같은 뜻을 이미 말하므로 화면 낭독기에는 숨긴다. */}
+            {mode === 'locked' && (
+                <span
+                    aria-hidden="true"
+                    className="ml-auto text-xs whitespace-nowrap text-secondary-400"
+                >
+                    {t('ReasoningToggle.membersOnly')}
+                </span>
+            )}
             {/* locked는 클릭하면 넛지가 열리는 조작 가능한 상태라 비활성으로 두지 않는다. 잠김은 낮춘 트랙·썸 색과
                 접근성 이름("가입하면 사용")이 알린다. */}
             <Switch

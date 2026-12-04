@@ -216,10 +216,11 @@ test.describe('mobile analysis sheet: first swipe at FULL scrolls (chromium touc
         await waitForOverflowingContent(page);
     });
 
-    test('"AI 분석 보기"로 FULL에 가자마자 첫 스와이프가 본문을 스크롤한다', async ({
+    // h1 줄의 버튼은 띠가 44px보다 얇을 때만 보여서(`usePeekBandTooThin`) 띠의 요약 바로 연다 — 같은 FULL 스냅이다.
+    test('"분석 전체 보기"로 FULL에 가자마자 첫 스와이프가 본문을 스크롤한다', async ({
         page,
     }) => {
-        await page.getByRole('button', { name: 'AI 분석 보기' }).click();
+        await page.locator('[data-vaul-drawer] [data-analysis-peek]').click();
         // 기다리지 않는다 — vaul 스냅 애니메이션(0.5s) 도중에 손을 대는 경우가 핵심이다.
         await swipeUpOn(page, SCROLLER);
 

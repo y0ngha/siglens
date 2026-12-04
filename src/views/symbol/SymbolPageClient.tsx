@@ -37,6 +37,7 @@ import { SymbolPageProvider } from './SymbolPageContext';
 import { ChartAnalysisNextActions } from './ui/chart/ChartAnalysisNextActions';
 import { ChartTimeframeBar } from './ui/chart/ChartTimeframeBar';
 import { symbolFactsSubject } from './utils/factsSubject';
+import type { HeaderDisplayName } from './utils/headerDisplayName';
 import { assetCategoryOf, tabsFor } from './utils/symbolTabsConfig';
 
 /**
@@ -95,6 +96,11 @@ interface SymbolPageClientProps {
     companyName: string;
     /** 한국어명 + 영문사명을 합친 표시 문자열 (예: "애플, Apple Inc. (AAPL)"). */
     displayName: string;
+    /**
+     * 같은 이름의 조각(`resolveHeaderDisplayName`). 넘기면 h1이 모바일에서 한국어명만 보이고 영문명·티커는 sm
+     * 이상에서 보인다(DOM 글자는 `displayName`과 같다).
+     */
+    headingName?: HeaderDisplayName;
     /** 서버가 seed한 초기 분석(캐시 peek). */
     initialAnalysis: AnalysisResponse;
     /** 초기 분석에서 잠긴 정보 깊이(비회원). */
@@ -141,6 +147,7 @@ export function SymbolPageClient({
     symbol,
     companyName,
     displayName,
+    headingName,
     initialAnalysis,
     initialLockedInfoDepth = [],
     initialAnalysisFailed,
@@ -243,6 +250,8 @@ export function SymbolPageClient({
                     so the layout header stays free of URL reads. */}
                 <ChartTimeframeBar
                     displayName={displayName}
+                    headingName={headingName}
+                    ticker={symbol.toUpperCase()}
                     headingBadge={headingBadge}
                     timeframe={displayTimeframe}
                     onTimeframeChange={handleTimeframeChange}

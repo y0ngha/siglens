@@ -8,7 +8,10 @@ import { PopoverSurface } from '../PopoverSurface';
 
 const noop = () => {};
 
-function renderSurface(isMobile: boolean) {
+function renderSurface(
+    isMobile: boolean,
+    mobilePlacement?: 'center' | 'sheet'
+) {
     const dialogRef = createRef<HTMLDivElement>();
     return {
         dialogRef,
@@ -20,6 +23,8 @@ function renderSurface(isMobile: boolean) {
                     dialogRef={dialogRef}
                     titleId="popover-title"
                     onDismiss={noop}
+                    mobilePlacement={mobilePlacement}
+                    className="rounded-lg border p-2"
                 >
                     <p>내용</p>
                 </PopoverSurface>
@@ -50,6 +55,39 @@ describe('PopoverSurface', () => {
             '[data-testid="popover-backdrop"]'
         );
         expect(backdrop).not.toBeNull();
+    });
+
+    // 메뉴는 엄지가 닿는 아래에 붙는다 — 가운데 모달은 트리거에서 멀었다(SymbolMoreMenu).
+    it('모바일 sheet 배치는 화면 아래에 붙고 위 모서리만 둥글다', () => {
+        renderSurface(true, 'sheet');
+
+        const backdrop = defined(
+            document.querySelector('[data-testid="popover-backdrop"]')
+        );
+        expect(backdrop).toHaveClass('p-0');
+        const panel = screen.getByRole('dialog');
+        expect(panel).toHaveClass(
+            'mt-auto',
+            'w-full',
+            'rounded-t-lg',
+            'rounded-b-none'
+        );
+        expect(panel).not.toHaveClass('my-auto');
+        expect(panel).not.toHaveClass('max-w-sm');
+    });
+
+    it('기본(center) 배치는 가운데 모달 그대로다', () => {
+        renderSurface(true);
+
+        const panel = screen.getByRole('dialog');
+        expect(panel).toHaveClass('my-auto', 'max-w-sm');
+        expect(panel).not.toHaveClass('rounded-b-none');
+    });
+
+    it('데스크탑에서는 sheet 배치를 무시하고 앵커드 팝오버다', () => {
+        renderSurface(false, 'sheet');
+
+        expect(screen.getByRole('dialog')).not.toHaveClass('rounded-b-none');
     });
 
     it('모바일 backdrop에 role="presentation"을 부여한다', () => {

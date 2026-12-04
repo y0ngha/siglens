@@ -32,7 +32,7 @@ import {
     setGuestAlertKnown,
 } from '@/features/mail-alert/lib/guestAlertIdentity';
 import { SymbolAlertPanel } from '@/features/mail-alert/ui/SymbolAlertPanel';
-import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
+import { BUTTON_GHOST } from '@/shared/lib/buttonStyles';
 import { createQueryWrapper } from './support';
 
 const SIGNALS = '추세나 주요 신호가 바뀌면';
@@ -491,13 +491,14 @@ describe('SymbolAlertPanel 닫기와 실패', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('닫기는 테두리 버튼이고 누를 높이가 44px이다(DESIGN.md#DS-20, #DS-23)', async () => {
+    it('닫기는 3순위라 고스트 버튼(경계 없음)이고 누를 높이가 44px이다(DESIGN.md#DS-20, #DS-23)', async () => {
         open(ready());
 
         const close = await screen.findByRole('button', { name: '닫기' });
-        BUTTON_OUTLINE.split(' ').forEach(token =>
+        BUTTON_GHOST.split(' ').forEach(token =>
             expect(close).toHaveClass(token)
         );
+        expect(close).not.toHaveClass('border');
         expect(close).toHaveClass('h-11');
     });
 });

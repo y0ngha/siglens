@@ -50,7 +50,7 @@ test.describe('@webkit mobile symbol header', () => {
         await page.setViewportSize({ width: 320, height: 664 });
         await page.goto('/AAPL');
 
-        const breadcrumb = page.locator('[data-coach-mark-start-boundary] nav');
+        const breadcrumb = page.locator('[data-symbol-title-group] nav');
         const name = breadcrumb.getByText('애플', { exact: true });
         await expect(name).toBeVisible();
         // 한 줄(text-base leading-tight = 20px)이다. 두 줄로 꺾이면 40px이 된다.
@@ -62,10 +62,10 @@ test.describe('@webkit mobile symbol header', () => {
         // 이름 줄의 `(AAPL)`은 숨고 둘째 줄 티커가 보인다.
         await expect(breadcrumb.getByText('(AAPL)')).toBeHidden();
         await expect(
-            page.locator('[data-coach-mark-start-boundary] [translate="no"]')
+            page.locator('[data-symbol-title-group] [translate="no"]')
         ).toHaveText('AAPL');
         await expect(
-            page.locator('[data-coach-mark-start-boundary] [translate="no"]')
+            page.locator('[data-symbol-title-group] [translate="no"]')
         ).toBeVisible();
     });
 

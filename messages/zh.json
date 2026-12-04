@@ -932,8 +932,9 @@
                 "94b7db": "关闭",
                 "91d660": "注册并添加持仓或自选股后，我们将在您选择的日期和时间，通过邮件发送日线图、简明分析、新闻和期权动向。",
                 "d7bbf8": "查看示例邮件",
-                "timeframeBody": "注册后即可在从5分钟到4小时的所有时间周期上查看图表和AI分析。注册免费。",
-                "timeframeTitle": "想看看其他时间周期吗？"
+                "timeframeBody": "注册后即可查看从5分钟线到周线所有周期的图表和AI分析。注册免费。",
+                "timeframeTitle": "想看看其他时间周期吗？",
+                "timeframeCta": "免费注册"
             }
         },
         "api-key-management": {
@@ -1235,7 +1236,8 @@
             "ReasoningToggle": {
                 "3592be": "此功能使AI在给出答案前，通过多个步骤进行更深入的推理。",
                 "c48ae3": "但分析可能需要更长时间。",
-                "ddf353": "开启后，AI将更仔细地考量指标、新闻和情景，为您提供详细分析。"
+                "ddf353": "开启后，AI将更仔细地考量指标、新闻和情景，为您提供详细分析。",
+                "membersOnly": "仅限会员"
             },
             "a11y": {
                 "featureLabel": "详细分析",
@@ -1388,8 +1390,7 @@
                 "viewWatchlist": "查看自选股"
             },
             "coach": {
-                "body": "点击 ☆ 即可加入自选股",
-                "dismiss": "关闭提示"
+                "body": "点击 ☆ 即可加入自选股"
             },
             "section": {
                 "loading": "正在加载自选股",
@@ -3153,7 +3154,6 @@
                 "disclosureSummary": "查看上次AI分析"
             },
             "SymbolPageClient": {
-                "ddb88e": "查看AI分析",
                 "overallCta": "查看综合分析"
             },
             "SymbolTabs": {
@@ -3182,7 +3182,7 @@
                 "strategyListLabel": "{v0} 技术信号列表"
             },
             "chartPageHeading": {
-                "heading": "{v0} 图表分析"
+                "heading": "<name>{v0}</name> <nowrap>图表分析</nowrap>"
             },
             "fearGreedFacts": {
                 "anchorPoint": "{v0} {v1} 分（{v2}）",
@@ -3307,7 +3307,8 @@
                 "closeSummaryFlat": "{v0} 最新收盘价为 {v1}，与前一根K线持平。"
             },
             "SymbolMoreMenu": {
-                "more": "更多"
+                "more": "更多",
+                "close": "关闭"
             }
         },
         "ai-about": {
@@ -4700,7 +4701,8 @@
             },
             "TimeframeSelector": {
                 "a4632e": "会员专属时间范围。",
-                "fd0418": "正在验证权限。"
+                "fd0418": "正在验证权限。",
+                "lockedLabel": "{v0}，仅限会员"
             },
             "VolumeChart": {
                 "1ae051": "成交量图表",

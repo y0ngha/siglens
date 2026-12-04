@@ -3,7 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import type { WatchlistSource } from '@/entities/watchlist/model';
-import { BUTTON_ICON, BUTTON_ICON_ON } from '@/shared/lib/buttonStyles';
+import {
+    BUTTON_ICON_GHOST,
+    BUTTON_ICON_GHOST_ON,
+} from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { StarIcon } from '@/shared/ui/StrokeIcons';
 import type { ToastAction } from '@/shared/ui/Toast';
@@ -31,7 +34,7 @@ interface WatchlistToggleButtonProps {
 }
 
 /*
- * 헤더 컨트롤 줄(공유·설정 기어)과 같은 `BUTTON_ICON` 언어. 담긴 상태는 `BUTTON_ICON_ON`(채운 별 + 옅은 면)으로
+ * 헤더 컨트롤 줄(공유·설정 기어)과 같은 `BUTTON_ICON_GHOST` 언어. 담긴 상태는 `BUTTON_ICON_GHOST_ON`(채운 별 + 옅은 면)으로
  * 컨트롤 자체에 보인다(DESIGN.md#DS-22). 하이드레이션 전에도 같은 크기로 그려 자리를 고정한다(레이아웃 시프트 0).
  * 상한으로 막힌 상태는 상수의 `aria-disabled:` 색을 쓴다(opacity가 아니라 색 토큰, DS-3).
  */
@@ -100,7 +103,7 @@ export function WatchlistToggleButton({
                 disabled={preHydration}
                 aria-disabled={blockedByLimit || undefined}
                 onClick={handleClick}
-                className={pressed ? BUTTON_ICON_ON : BUTTON_ICON}
+                className={pressed ? BUTTON_ICON_GHOST_ON : BUTTON_ICON_GHOST}
             >
                 <StarIcon filled={pressed} className="size-5" />
             </button>
@@ -110,7 +113,11 @@ export function WatchlistToggleButton({
                 </span>
             )}
             {coach.visible && (
-                <WatchlistCoachMark id={coachId} onDismiss={coach.dismiss} />
+                <WatchlistCoachMark
+                    id={coachId}
+                    onDismiss={coach.dismiss}
+                    onHide={coach.hide}
+                />
             )}
         </div>
     );
