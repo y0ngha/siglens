@@ -395,7 +395,7 @@ test.describe('SIGLENS AI agent chat', () => {
         // Hard-deleted: the old URL is not found even for its own owner.
         await other.goto(`${AI}/c/${conversationId}`);
         await expect(
-            other.getByRole('heading', { name: '대화를 찾지 못했어요' })
+            other.getByRole('heading', { name: '대화를 찾을 수 없어요' })
         ).toBeVisible();
         await other.close();
     });

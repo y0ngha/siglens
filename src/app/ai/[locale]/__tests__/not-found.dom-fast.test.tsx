@@ -21,7 +21,7 @@ describe('AiNotFound', () => {
     });
 
     it.each([
-        ['ko', '대화를 찾지 못했어요'],
+        ['ko', '대화를 찾을 수 없어요'],
         ['en', 'Conversation not found'],
     ])(
         '%s: 제목이 로케일을 따르고 noindex다 — 레이아웃의 제품명 제목을 상속하지 않는다',

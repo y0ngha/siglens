@@ -30,7 +30,7 @@ describe('RootNotFound — ai 호스트', () => {
 
         expect(window.location.hostname).toBe('ai.siglens.io');
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-            '페이지를 찾지 못했어요'
+            '페이지를 찾을 수 없어요'
         );
         expect(
             within(screen.getByRole('banner')).getByRole('link', {
@@ -42,7 +42,7 @@ describe('RootNotFound — ai 호스트', () => {
         ).toHaveAttribute('href', '/');
         expect(screen.queryByRole('navigation')).toBeNull();
         expect(screen.queryByText(/요청하신 페이지가/)).toBeNull();
-        expect(document.title).toBe('페이지를 찾지 못했어요 | 시그렌즈 AI');
+        expect(document.title).toBe('페이지를 찾을 수 없어요 | 시그렌즈 AI');
     });
 
     it('로케일 접두사를 유지한다', async () => {
@@ -64,6 +64,6 @@ describe('RootNotFound — ai 호스트', () => {
         expect(
             within(out.container).getByRole('link', { name: '새 대화 시작' })
         ).toBeInTheDocument();
-        expect(document.title).toBe('페이지를 찾지 못했어요 | 시그렌즈 AI');
+        expect(document.title).toBe('페이지를 찾을 수 없어요 | 시그렌즈 AI');
     });
 });
