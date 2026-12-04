@@ -106,7 +106,10 @@ describe('ChartTimeframeBar', () => {
         peekBand.isThin = true;
         render(<ChartTimeframeBar {...BASE} headingName={NAME} />);
 
-        screen.getByRole('button', { name: '분석 전체 보기' }).click();
+        const open = screen.getByRole('button', { name: '분석 전체 보기' });
+        // md 이상에는 시트가 없어 탐침이 0을 재도(thin) 버튼은 CSS로 숨는다.
+        expect(open).toHaveClass('md:hidden');
+        open.click();
         expect(BASE.onOpenAnalysisSheet).toHaveBeenCalled();
     });
 });

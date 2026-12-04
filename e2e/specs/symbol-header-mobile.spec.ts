@@ -83,6 +83,7 @@ test.describe('@webkit mobile symbol header', () => {
             '분석 링크 복사',
             '분석을 X에 공유',
             '분석 설정',
+            '닫기',
         ]);
 
         await page.keyboard.press('Escape');

@@ -161,6 +161,20 @@ describe('WatchlistCoachMark', () => {
             expect(onDismiss).not.toHaveBeenCalled();
         });
 
+        // 페이지 어딘가의 펼친 아코디언(aria-expanded)은 Esc를 가져가지 않는다.
+        it('펼친 아코디언이 있어도 Esc로 닫힌다', () => {
+            const { onDismiss } = renderInAnchor();
+            const accordion = document.createElement('button');
+            accordion.setAttribute('aria-expanded', 'true');
+            document.body.appendChild(accordion);
+
+            vi.advanceTimersByTime(COACH_MARK_MIN_SEEN_MS);
+            fireEvent.keyDown(document, { key: 'Escape' });
+
+            expect(onDismiss).toHaveBeenCalledTimes(1);
+            accordion.remove();
+        });
+
         it('다른 메뉴·대화상자가 열려 있으면 그쪽 Esc라 무시한다', () => {
             const { onDismiss, onHide } = renderInAnchor();
             const dialog = document.createElement('div');

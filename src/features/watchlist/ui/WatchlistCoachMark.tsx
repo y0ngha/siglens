@@ -58,12 +58,16 @@ const BUBBLE = cn(
 /** ☆를 가리키는 꼬리. 말풍선과 같은 면의 45° 사각형을 윗변에 반쯤 걸친다. */
 const CARET = 'absolute -top-1.5 right-4 size-3 rotate-45 bg-secondary-100';
 
-/** 다른 메뉴·대화상자가 열려 있는가 — 그때의 Esc는 그쪽 것이다. */
+/**
+ * 대화상자·메뉴·목록 상자가 열려 있는가 — 그때의 Esc는 그쪽 것이다. 펼친 아코디언 같은 `aria-expanded`는 보지 않는다
+ * (페이지 어딘가에 하나만 펼쳐져 있어도 Esc가 계속 무시된다).
+ */
+const OVERLAY_SELECTOR =
+    '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
+
 function isOtherOverlayOpen(bubble: HTMLElement): boolean {
-    return (
-        document.querySelector('[role="dialog"], [aria-expanded="true"]') !==
-            null && !bubble.contains(document.activeElement)
-    );
+    const overlay = document.querySelector(OVERLAY_SELECTOR);
+    return overlay !== null && !bubble.contains(overlay);
 }
 
 /**
