@@ -7,9 +7,14 @@ import { useBodyScrollLock } from '@/shared/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useAppPathname } from '@/shared/i18n/useAppPathname';
+import type { SearchOverlayMode } from '@/shared/model/SearchOverlayTriggerContext';
 import { useOverlaySearch } from '../hooks/useOverlaySearch';
 import { useRecentSearches } from '../hooks/useRecentSearches';
 import { useSearchAnnouncement } from '../hooks/useSearchAnnouncement';
+import {
+    useWatchlistAddMode,
+    type WatchlistAddMode,
+} from '../hooks/useWatchlistAddMode';
 import { normalizeLabel } from '../lib/normalizeLabel';
 import { SEARCH_PLACEHOLDER_KEY } from '../lib/searchLabels';
 import { OverlayPopularPreview } from './search-overlay/OverlayPopularPreview';
@@ -18,6 +23,8 @@ import { OverlayResults } from './search-overlay/OverlayResults';
 
 interface SearchOverlayProps {
     isOpen: boolean;
+    /** 고른 종목으로 할 일. `watchlistAdd`는 이동하지 않고 관심종목에 넣고 빼며 열린 채로 남는다. */
+    mode: SearchOverlayMode;
     /** 사용자가 명시적으로 닫을 때. 히스토리 항목을 되돌린다. */
     onClose: () => void;
     /** 종목으로 이동한다. 오버레이를 닫고 이동을 시작하는 책임은 provider에 있다. */
@@ -52,6 +59,7 @@ interface SearchOverlayProps {
  */
 export function SearchOverlay({
     isOpen,
+    mode,
     onClose,
     onNavigate,
 }: SearchOverlayProps) {
@@ -64,13 +72,42 @@ export function SearchOverlay({
     // 클릭으로만 true가 되므로 첫 클라이언트 렌더에도 포털이 없다(React #418).
     // 지난 질의가 남지 않는 것도 언마운트가 보장한다.
     if (!isOpen) return null;
-    return <SearchOverlayBody onClose={onClose} onNavigate={onNavigate} />;
+    if (mode === 'watchlistAdd') {
+        return <WatchlistAddOverlayBody onClose={onClose} />;
+    }
+    return (
+        <SearchOverlayBody
+            onClose={onClose}
+            onNavigate={onNavigate}
+            addMode={null}
+        />
+    );
+}
+
+/** 담기 모드의 본체. 관심종목 훅은 이 모드에서만 돈다. 이동하지 않으므로 `onNavigate`가 없다. */
+function WatchlistAddOverlayBody({ onClose }: { onClose: () => void }) {
+    const addMode = useWatchlistAddMode();
+    return (
+        <SearchOverlayBody
+            onClose={onClose}
+            onNavigate={null}
+            addMode={addMode}
+        />
+    );
+}
+
+interface SearchOverlayBodyProps {
+    onClose: () => void;
+    /** 이동 모드에서만 있다. */
+    onNavigate: ((symbol: string) => void) | null;
+    addMode: WatchlistAddMode | null;
 }
 
 function SearchOverlayBody({
     onClose,
     onNavigate,
-}: Omit<SearchOverlayProps, 'isOpen'>) {
+    addMode,
+}: SearchOverlayBodyProps) {
     const t = useTranslations('features.ticker-search');
 
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -80,7 +117,21 @@ function SearchOverlayBody({
     const pathname = useAppPathname();
     const { recentSearches, addSearch, clearAll } = useRecentSearches();
     const { query, results, hasQuery, status, handleChange, handleKeyDown } =
-        useOverlaySearch(target => handleSelect(target.symbol, target.label));
+        useOverlaySearch(target => {
+            if (addMode) {
+                // 담기 모드의 검색 키는 보이는 결과에 있는 종목만, 그리고 담기만 한다. 친 글자를 그대로 티커로
+                // 삼으면 없는 종목(`XYZQ`)이 들어가고, 토글이면 두 번 누른 Enter가 방금 담은 종목을 뺀다.
+                // 빼기는 `aria-pressed` 행 버튼만 한다.
+                if (results.some(result => result.symbol === target.symbol)) {
+                    void addMode.addSymbol(
+                        target.symbol,
+                        normalizeLabel(target.label, target.symbol)
+                    );
+                }
+                return;
+            }
+            handleSelect(target.symbol, target.label);
+        });
     const announcement = useSearchAnnouncement(status, results.length);
 
     // 본체는 열려 있을 때만 마운트된다 — 항상 활성.
@@ -98,12 +149,16 @@ function SearchOverlayBody({
      * 오버레이 밖에서 이어 가야 하기 때문이다.
      */
     function handleSelect(symbol: string, label: string) {
+        if (addMode) {
+            void addMode.toggleSymbol(symbol, normalizeLabel(label, symbol));
+            return;
+        }
         addSearch({ symbol, label: normalizeLabel(label, symbol) });
         // 보고 있던 종목을 다시 고른 경우. 이동할 곳이 없으니 닫기만 한다 — `onClose`가
         // 열 때 넣은 히스토리 항목을 되돌린다. `onNavigate`로 보내면 같은 URL로의
         // `replace`가 그 항목을 소비하지 않은 채 남겨, 다음 닫기의 `history.back()`이
         // 사용자를 보던 페이지 밖으로 보낸다.
-        if (pathname === `/${symbol}`) {
+        if (pathname === `/${symbol}` || !onNavigate) {
             onClose();
             return;
         }
@@ -124,7 +179,7 @@ function SearchOverlayBody({
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={t('search.overlayLabel')}
+            aria-label={addMode ? t('addMode.title') : t('search.overlayLabel')}
             // 포커스 불가한 여백을 탭했을 때 포커스가 body로 떨어지지 않게 한다 —
             // 그러면 focus trap의 edge-wrap이 동작하지 않아 다음 Tab이 오버레이 뒤의
             // 헤더 컨트롤로 새어 나간다(보이지 않는 포커스, WCAG 2.4.11).
@@ -137,7 +192,7 @@ function SearchOverlayBody({
             {/* `viewportFit: cover` + standalone PWA에서 `fixed inset-0`는 화면 물리
                 최상단에서 시작한다. 상단 인셋을 주지 않으면 입력과 취소 버튼이
                 상태바 아래에 깔린다(WCAG 2.4.11). */}
-            <div className="flex items-center gap-2 border-b border-secondary-700 px-3 py-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)]">
+            <div className="flex flex-wrap items-center gap-2 border-b border-secondary-700 px-3 py-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)]">
                 {/* 입력이 DOM 순서상 첫 포커서블이어야 한다 — 위 JSDoc 참고. */}
                 <input
                     ref={inputRef}
@@ -165,8 +220,29 @@ function SearchOverlayBody({
                     onClick={onClose}
                     className="min-h-11 shrink-0 touch-manipulation rounded-lg px-3 text-sm text-secondary-300 transition-colors hover:bg-secondary-800 hover:text-secondary-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
                 >
-                    {t('search.cancel')}
+                    {addMode ? t('addMode.done') : t('search.cancel')}
                 </button>
+                {/* 담기 모드의 제목과 마지막 결과. 입력 뒤에 두어 입력이 첫 포커서블로 남는다(위 JSDoc).
+                    `order-first`로 보이는 순서만 입력 위로 올린다. */}
+                {addMode && (
+                    <>
+                        <p className="order-first w-full px-1 pt-1 text-base font-semibold text-secondary-50">
+                            {t('addMode.title')}
+                        </p>
+                        {/* 라이브 영역은 늘 마운트하고 안의 글만 바꾼다. 글에 결과마다 새 key를 줘 같은 문구("애플
+                            담았어요"를 두 번)도 새 노드로 다시 읽힌다. */}
+                        <p
+                            role="status"
+                            className="min-h-5 w-full px-1 text-sm text-secondary-300"
+                        >
+                            {addMode.status && (
+                                <span key={addMode.status.id}>
+                                    {addMode.status.message}
+                                </span>
+                            )}
+                        </p>
+                    </>
+                )}
             </div>
 
             {/*
@@ -194,17 +270,22 @@ function SearchOverlayBody({
                         results={results}
                         status={status}
                         onSelect={handleSelect}
+                        addMode={addMode}
                     />
                 ) : (
                     <>
-                        {recentSearches.length > 0 && (
+                        {/* 최근 검색은 다녀간 곳이라 담기 상태를 보이지 않는다. 담기 모드에서는 인기 종목만 둔다. */}
+                        {!addMode && recentSearches.length > 0 && (
                             <OverlayRecentSearches
                                 entries={recentSearches}
                                 onSelect={handleSelect}
                                 onClearAll={handleClearAll}
                             />
                         )}
-                        <OverlayPopularPreview onSelect={handleSelect} />
+                        <OverlayPopularPreview
+                            onSelect={handleSelect}
+                            addMode={addMode}
+                        />
                     </>
                 )}
             </div>

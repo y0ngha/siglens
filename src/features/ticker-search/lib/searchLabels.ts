@@ -30,6 +30,14 @@ export const SEARCH_PLACEHOLDER_KEY = 'search.placeholder';
  * 결과 행·인기 종목 행이 공유하는 껍데기 클래스. 두 목록이 한 화면에 이어 붙으므로
  * 행 높이와 좌우 여백이 어긋나면 스캔 리듬이 깨진다.
  */
+/**
+ * 담기 모드에서 관심종목 목록을 아직 모를 때(하이드레이션 전) 행이 눌리지 않는다는 걸 모양으로도 보인다.
+ * 흐리게는 `opacity`가 아니라 비활성 글자 토큰으로 한다(DESIGN.md#DS-3, `disabledOpacityGuard`) — 행 안의 이름·
+ * 티커는 각자 글자색을 가지므로 자손(`**:`)까지 내린다. 이동 모드의 행은 `disabled`가 되지 않으므로 영향이 없다.
+ */
+export const ADD_ROW_DISABLED =
+    'disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:**:text-secondary-500';
+
 export const SEARCH_ROW_CLASS =
     'flex min-h-14 w-full touch-manipulation items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary-800/60 focus-visible:ring-1 focus-visible:ring-primary-500 focus-visible:outline-none';
 

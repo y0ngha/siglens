@@ -57,7 +57,7 @@ describe('ForgotPasswordForm', () => {
         setFormState({ submitted: false, errorCode: 'invalid_email' });
         render(<ForgotPasswordForm />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '올바른 이메일 형식이 아닙니다'
+            '이메일 형식을 확인해 주세요.'
         );
     });
 
@@ -68,7 +68,7 @@ describe('ForgotPasswordForm', () => {
         });
         render(<ForgotPasswordForm />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '올바른 이메일 형식이 아닙니다'
+            '이메일 형식을 확인해 주세요.'
         );
     });
 

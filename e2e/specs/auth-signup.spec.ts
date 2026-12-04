@@ -131,7 +131,7 @@ test.describe('auth signup (3-phase)', () => {
         // banner by its text instead of the first alert on the page.
         await expect(
             page.getByRole('alert').filter({
-                hasText: '이메일 인증을 완료해야 회원가입이 가능합니다.',
+                hasText: '이메일 인증을 마쳐야 가입할 수 있어요.',
             })
         ).toBeVisible({ timeout: 15_000 });
         await expect(page).toHaveURL(/\/signup/);

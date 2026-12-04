@@ -1,14 +1,19 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { cn } from '@/shared/lib/cn';
+import type { WatchlistAddMode } from '../../hooks/useWatchlistAddMode';
 import {
     POPULAR_PREVIEW_GROUPS,
     popularNameKey,
 } from '../../lib/popularPreview';
-import { SEARCH_ROW_CLASS } from '../../lib/searchLabels';
+import { ADD_ROW_DISABLED, SEARCH_ROW_CLASS } from '../../lib/searchLabels';
+import { AddStateMark } from './AddStateMark';
 
 interface OverlayPopularPreviewProps {
     onSelect: (symbol: string, label: string) => void;
+    /** 담기 모드면 행이 관심종목 토글이 되어 상태를 함께 보인다. */
+    addMode: WatchlistAddMode | null;
 }
 
 /**
@@ -18,6 +23,7 @@ interface OverlayPopularPreviewProps {
  */
 export function OverlayPopularPreview({
     onSelect,
+    addMode,
 }: OverlayPopularPreviewProps) {
     const t = useTranslations('features.ticker-search');
     // 섹션 제목은 `assetClassNav`가 이미 네 로케일로 가진 지역명을 재사용한다 — 새 표를
@@ -49,7 +55,11 @@ export function OverlayPopularPreview({
                         key={symbol}
                         type="button"
                         onClick={() => onSelect(symbol, label)}
-                        className={SEARCH_ROW_CLASS}
+                        aria-pressed={
+                            addMode ? addMode.isAdded(symbol) : undefined
+                        }
+                        disabled={addMode?.isPending}
+                        className={cn(SEARCH_ROW_CLASS, ADD_ROW_DISABLED)}
                     >
                         <span className="min-w-0 flex-1 truncate text-sm font-medium text-secondary-100">
                             {label}
@@ -57,6 +67,9 @@ export function OverlayPopularPreview({
                         <span className="shrink-0 font-mono text-xs text-secondary-400">
                             {symbol}
                         </span>
+                        {addMode && (
+                            <AddStateMark added={addMode.isAdded(symbol)} />
+                        )}
                     </button>
                 );
             })}

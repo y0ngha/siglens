@@ -70,7 +70,7 @@ describe('SignupForm', () => {
             ).toBeTruthy();
             expect(
                 social.compareDocumentPosition(
-                    screen.getByText('이메일로 가입하기')
+                    screen.getByText('1/3 이메일 확인')
                 ) & Node.DOCUMENT_POSITION_FOLLOWING
             ).toBeTruthy();
         });
@@ -82,7 +82,7 @@ describe('SignupForm', () => {
 
         it('renders step indicator for phase 1', () => {
             render(<SignupForm />);
-            expect(screen.getByText('이메일로 가입하기')).toBeInTheDocument();
+            expect(screen.getByText('1/3 이메일 확인')).toBeInTheDocument();
         });
 
         it('renders email input and submit button', () => {
@@ -180,9 +180,7 @@ describe('SignupForm', () => {
             setupPhase2WithGuardBypass();
             const { rerender } = render(<SignupForm />);
             rerender(<SignupForm />);
-            expect(
-                screen.getByText('2단계: 인증 코드 확인')
-            ).toBeInTheDocument();
+            expect(screen.getByText('2/3 인증 코드 입력')).toBeInTheDocument();
         });
 
         it('renders code input and submit button', () => {
@@ -293,9 +291,7 @@ describe('SignupForm', () => {
             const { rerender } = render(<SignupForm />);
             // Force re-render so subsequent hook calls return phase-3 state
             rerender(<SignupForm />);
-            expect(
-                screen.getByText('3단계: 비밀번호 및 표시 이름 설정')
-            ).toBeInTheDocument();
+            expect(screen.getByText('3/3 비밀번호 정하기')).toBeInTheDocument();
         });
 
         it('renders name, password fields, and submit button', () => {
@@ -353,13 +349,13 @@ describe('SignupForm', () => {
                 error: {
                     code: 'email_already_exists',
                     field: 'email',
-                    message: '이미 사용 중인 이메일입니다.',
+                    message: '이미 쓰고 있는 이메일이에요.',
                 },
             });
             const { rerender } = render(<SignupForm />);
             rerender(<SignupForm />);
             expect(screen.getByRole('alert')).toHaveTextContent(
-                '이미 사용 중인 이메일입니다.'
+                '이미 쓰고 있는 이메일이에요.'
             );
         });
 
@@ -479,7 +475,7 @@ describe('SignupForm', () => {
             render(<SignupForm />);
             // After the layout effect fires and resets the key, the component
             // shows phase 1 (email step).
-            expect(screen.getByText('이메일로 가입하기')).toBeInTheDocument();
+            expect(screen.getByText('1/3 이메일 확인')).toBeInTheDocument();
         });
     });
 
@@ -661,7 +657,7 @@ describe('SignupForm', () => {
                 verified: false,
                 error: {
                     code: 'invalid_verification_code',
-                    message: '인증 코드가 올바르지 않습니다.',
+                    message: '인증 코드가 맞지 않아요.',
                 },
             };
             rerender(<SignupForm />);

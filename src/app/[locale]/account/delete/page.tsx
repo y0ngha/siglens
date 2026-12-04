@@ -9,7 +9,6 @@ import { brandName } from '@/shared/lib/brandName';
 import { enterLocale } from '@/shared/lib/enterLocale';
 import { localeCanonical, localePageSocial } from '@/shared/lib/seoAlternates';
 import { AuthCardShell } from '@/shared/ui/auth/AuthCardShell';
-import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { Spinner } from '@/shared/ui/Spinner';
 import { localePathToLogin } from '../../_personal/localePathToLogin';
 
@@ -61,21 +60,7 @@ export default async function DeleteAccountPage({
     const locale = enterLocale(rawLocale);
     const t = await getTranslations('app.account');
     return (
-        <AuthCardShell
-            title={t('page.3a0c2b')}
-            subtitle={t('page.752a1e')}
-            footer={
-                <p>
-                    {t('page.bfc060')}{' '}
-                    <Link
-                        href="/account"
-                        className="font-medium text-primary-400 underline-offset-4 hover:text-primary-300 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
-                    >
-                        {t('page.1b62d0')}
-                    </Link>
-                </p>
-            }
-        >
+        <AuthCardShell title={t('page.3a0c2b')} subtitle={t('page.752a1e')}>
             {/* 파괴적 흐름이라 빈 카드 대신 로딩 상태를 보여 주고, role="status"로 스크린 리더에도
                 알린다. */}
             <Suspense

@@ -1,14 +1,16 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type {
     PortfolioHoldingView,
     RawHoldingInput,
     SavePortfolioResult,
 } from '@/entities/portfolio/model';
-import { symbolLabel } from '@/shared/lib/symbolLabel';
+import { useAssetLabel } from '@/shared/i18n/assetLabel';
+import { resolveLocale } from '@/shared/i18n/locales';
 import { trimTrailingZeros } from '@/shared/lib/trimTrailingZeros';
 import { useHoldingRowFocus } from '../hooks/useHoldingRowFocus';
+import { formatHoldingPrice, holdingDisplayName } from '../lib/holdingDisplay';
 import { ACTION_BUTTON, DANGER_BUTTON, ROW_CHROME } from '../lib/holdingStyles';
 import { HoldingForm } from './HoldingForm';
 
@@ -51,6 +53,9 @@ export function HoldingRow({
     const { editButtonRef, deleteButtonRef, confirmDeleteButtonRef } =
         useHoldingRowFocus({ isEditing, isConfirmingDelete });
     const { symbol } = holding;
+    const locale = resolveLocale(useLocale());
+    const assetLabel = useAssetLabel();
+    const name = holdingDisplayName(holding, assetLabel);
 
     if (isEditing) {
         return (
@@ -69,14 +74,31 @@ export function HoldingRow({
         <li className={ROW_CHROME}>
             <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                    <div className="truncate font-semibold text-secondary-100">
-                        {symbolLabel(symbol, holding.companyName)}
+                    {/* 이름은 두 줄까지 보이고 티커는 둘째 줄에 따로 둔다. 한 줄 `truncate`였을 때 `Netflix Inc. (NFL…`처럼
+                        티커가 잘려 무슨 종목인지 알 수 없었다. */}
+                    <div className="line-clamp-2 font-semibold break-keep text-secondary-100">
+                        {name}
                     </div>
-                    <div className="mt-0.5 text-sm text-secondary-400 tabular-nums">
-                        {t('PortfolioSection.91d7d2', {
-                            v0: trimTrailingZeros(holding.quantity),
-                            v1: trimTrailingZeros(holding.averagePrice),
-                        })}
+                    <div className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-secondary-400 tabular-nums">
+                        {name !== symbol && (
+                            <span translate="no">{symbol}</span>
+                        )}
+                        {/* 수량과 평단은 각자 한 덩어리로 줄바꿈한다. 한 문장이면 좁은 화면에서 "평단 / ₩71,000"처럼
+                            값이 라벨과 떨어졌다. */}
+                        <span className="whitespace-nowrap">
+                            {t('PortfolioSection.holdingQuantity', {
+                                quantity: trimTrailingZeros(holding.quantity),
+                            })}
+                        </span>
+                        <span className="whitespace-nowrap">
+                            {t('PortfolioSection.holdingAverage', {
+                                price: formatHoldingPrice(
+                                    holding.averagePrice,
+                                    symbol,
+                                    locale
+                                ),
+                            })}
+                        </span>
                     </div>
                 </div>
 

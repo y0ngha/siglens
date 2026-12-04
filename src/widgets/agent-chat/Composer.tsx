@@ -400,11 +400,16 @@ export function Composer({
             )}
             <p className="mx-auto mt-1.5 flex w-full max-w-3xl items-baseline justify-between gap-3 text-xs text-secondary-400">
                 <span className="truncate">{counterNote()}</span>
-                <span className="shrink-0 text-right">
-                    {remainingTurns !== null
-                        ? t('Composer.remainingTurns', { n: remainingTurns })
-                        : ''}
-                    {t('Composer.betaNotice')}
+                {/* 남은 횟수와 베타 안내는 서로 다른 문장이라 구분 기호 없이 칸을 나눠 둔다. 좁은 화면에서는 줄을 바꾼다. */}
+                <span className="flex min-w-0 flex-wrap justify-end gap-x-2 text-right">
+                    {remainingTurns !== null && (
+                        <span>
+                            {t('Composer.remainingTurns', {
+                                n: remainingTurns,
+                            })}
+                        </span>
+                    )}
+                    <span>{t('Composer.betaNotice')}</span>
                 </span>
             </p>
         </div>

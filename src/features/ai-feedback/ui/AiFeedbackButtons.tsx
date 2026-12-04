@@ -19,13 +19,26 @@ interface AiFeedbackButtonsProps {
     readonly resetKey?: string;
     /** 데스크톱에서 👎 입력창을 펼칠 방향. 기본은 아래. */
     readonly popoverPlacement?: 'below' | 'above';
+    /**
+     * 버튼 상자 크기. `compact`(기본)는 32px 정사각으로 분석 카드 머리 줄처럼 좁은 자리에 맞춘다. `touch`는 상자
+     * 높이를 44px로 키운다(DESIGN.md#DS-23) — 줄 높이가 44px 미만인 자리에서 `::after`로 누를 영역만 늘리면
+     * 위아래 이웃 줄의 탭을 가로채므로 상자 자체를 키운다. SiglensAI 답 아래 동작 줄이 쓴다.
+     */
+    readonly size?: AiFeedbackButtonSize;
     readonly className?: string;
 }
 
-// 보이는 크기는 32px로 두고 누르는 높이만 44px로 넓힌다(DESIGN.md#DS-23). 두 버튼이 나란해 가로로는 넓히지 않는다.
+/** `AiFeedbackButtons`의 상자 크기. */
+export type AiFeedbackButtonSize = 'compact' | 'touch';
+
+const ICON_BUTTON_SIZE: Record<AiFeedbackButtonSize, string> = {
+    // 보이는 크기는 32px로 두고 누르는 높이만 44px로 넓힌다(DESIGN.md#DS-23). 두 버튼이 나란해 가로로는 넓히지 않는다.
+    compact: cn(TOUCH_TARGET_44, 'size-8'),
+    touch: 'h-11 w-9',
+};
+
 const ICON_BUTTON = cn(
-    TOUCH_TARGET_44,
-    'inline-flex size-8 touch-manipulation items-center justify-center rounded text-secondary-400 transition-colors hover:bg-secondary-800 hover:text-secondary-200 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none active:bg-secondary-800 motion-reduce:transition-none'
+    'inline-flex touch-manipulation items-center justify-center rounded text-secondary-400 transition-colors hover:bg-secondary-800 hover:text-secondary-200 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none active:bg-secondary-800 motion-reduce:transition-none'
 );
 const ICON_BUTTON_ON =
     'bg-primary-950 text-primary-300 hover:bg-primary-950 hover:text-primary-200';
@@ -38,6 +51,7 @@ export function AiFeedbackButtons({
     target,
     resetKey,
     popoverPlacement = 'below',
+    size = 'compact',
     className,
 }: AiFeedbackButtonsProps) {
     return (
@@ -45,6 +59,7 @@ export function AiFeedbackButtons({
             key={resetKey ?? feedbackIdentityKey(target)}
             target={target}
             popoverPlacement={popoverPlacement}
+            size={size}
             className={className}
         />
     );
@@ -53,12 +68,14 @@ export function AiFeedbackButtons({
 interface AiFeedbackControlsProps {
     readonly target: AiFeedbackTarget;
     readonly popoverPlacement: 'below' | 'above';
+    readonly size: AiFeedbackButtonSize;
     readonly className?: string;
 }
 
 function AiFeedbackControls({
     target,
     popoverPlacement,
+    size,
     className,
 }: AiFeedbackControlsProps) {
     const t = useTranslations('features.ai-feedback');
@@ -90,6 +107,7 @@ function AiFeedbackControls({
                 onClick={() => feedback.pick('up')}
                 className={cn(
                     ICON_BUTTON,
+                    ICON_BUTTON_SIZE[size],
                     feedback.vote === 'up' && ICON_BUTTON_ON
                 )}
             >
@@ -110,6 +128,7 @@ function AiFeedbackControls({
                 }}
                 className={cn(
                     ICON_BUTTON,
+                    ICON_BUTTON_SIZE[size],
                     feedback.vote === 'down' && ICON_BUTTON_ON
                 )}
             >

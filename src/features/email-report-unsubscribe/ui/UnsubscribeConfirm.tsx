@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
+import { BUTTON_OUTLINE, BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { ErrorAlert } from '@/shared/ui/ErrorAlert';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
@@ -19,12 +19,16 @@ const CONFIRM_BUTTON = cn(
     BUTTON_PRIMARY,
     'h-11 w-full px-4 text-sm aria-disabled:cursor-not-allowed aria-disabled:bg-secondary-700 aria-disabled:text-secondary-500'
 );
-const LINK =
-    'font-medium text-primary-400 underline-offset-4 hover:text-primary-300 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
+// 확인이 끝났거나 링크가 잘못됐을 때 남는 유일한 출구. 회원 가드가 로그인으로 보냈다가 돌려보낸다.
+const SETTINGS_BUTTON = cn(BUTTON_OUTLINE, 'h-11 w-full px-4 text-sm');
+const SETTINGS_PATH = '/email-report';
 
 /**
  * 메일 수신거부 확인. 링크를 여는 것만으로는 끄지 않고 버튼을 눌러야 끈다 — 메일
  * 보안 스캐너가 링크를 미리 열어도 수신이 꺼지지 않게 한다.
+ *
+ * "아래 버튼을 누르면…" 안내는 버튼이 있는 확인 전 상태에만 둔다. 페이지 부제목으로 두었을 때는 버튼이 없는
+ * 잘못된 링크 화면과 끝난 화면에도 남았다.
  *
  * 쿼리는 이 컴포넌트에서만 읽는다(`useSearchParams`) — 페이지는 정적으로 남는다.
  */
@@ -36,7 +40,14 @@ export function UnsubscribeConfirm() {
     const done = result?.status === 'ok';
 
     if (input === null) {
-        return <ErrorAlert message={t('UnsubscribeConfirm.5b4a51')} />;
+        return (
+            <div className="space-y-4">
+                <ErrorAlert message={t('UnsubscribeConfirm.5b4a51')} />
+                <Link href={SETTINGS_PATH} className={SETTINGS_BUTTON}>
+                    {t('UnsubscribeConfirm.83a2ba')}
+                </Link>
+            </div>
+        );
     }
 
     const errorMessage = resolveUnsubscribeErrorMessage(
@@ -58,13 +69,14 @@ export function UnsubscribeConfirm() {
                 messages={[t('UnsubscribeConfirm.036dda')]}
             />
             {done ? (
-                <p className="text-sm">
-                    <Link href="/email-report" className={LINK}>
-                        {t('UnsubscribeConfirm.83a2ba')}
-                    </Link>
-                </p>
+                <Link href={SETTINGS_PATH} className={SETTINGS_BUTTON}>
+                    {t('UnsubscribeConfirm.83a2ba')}
+                </Link>
             ) : (
                 <>
+                    <p className="text-sm text-secondary-300">
+                        {t('UnsubscribeConfirm.intro')}
+                    </p>
                     {errorMessage !== null ? (
                         <ErrorAlert message={errorMessage} />
                     ) : null}

@@ -17,7 +17,7 @@ import {
     type SetupDecision,
     type SymbolPending,
 } from '../lib/nudgeDecisions';
-import { isNudgeExcludedPath } from '../lib/nudgePaths';
+import { isNudgeExcludedPath, isNudgeResetPath } from '../lib/nudgePaths';
 import { countReportSymbols } from '../lib/reportSet';
 import { usePersistNudgeDecisions } from './usePersistNudgeDecisions';
 import { useSymbolNudgeCandidates } from './useSymbolNudgeCandidates';
@@ -130,8 +130,8 @@ export function useEmailReportNudge(): UseEmailReportNudgeResult {
     });
 
     // 렌더 중 조정 — 설정을 바꿀 수 있는 화면(설정·계정)에 들어오면 "꺼져 있음" 기억을 버려
-    // 켜고 돌아온 회원이 다시 후보가 되게 한다.
-    if (isExcluded && reportOffUserId !== null) {
+    // 켜고 돌아온 회원이 다시 후보가 되게 한다. 넛지만 숨기는 작업 화면(`/portfolio`·`/watchlist`)은 아니다.
+    if (isNudgeResetPath(pathname) && reportOffUserId !== null) {
         setReportOffUserId(null);
     }
 

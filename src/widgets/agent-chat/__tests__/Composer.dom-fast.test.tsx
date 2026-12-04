@@ -184,7 +184,7 @@ describe('Composer', () => {
         const box = screen.getByRole('textbox');
         fireEvent.change(box, { target: { value: 'x'.repeat(4001) } });
         expect(
-            screen.getByText('4,001 / 4,000자로 너무 깁니다')
+            screen.getByText('4,001 / 4,000자로 너무 길어요')
         ).toBeInTheDocument();
     });
 
@@ -240,7 +240,7 @@ describe('Composer', () => {
     it('states the Beta status next to the not-investment-advice notice', () => {
         renderComposer();
         expect(
-            screen.getByText(/Beta: 답변에 오류가 있을 수 있으며/)
+            screen.getByText(/베타라 답이 틀릴 수 있어요/)
         ).toBeInTheDocument();
     });
 

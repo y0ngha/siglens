@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { useOpenTickerSearch } from '@/features/watchlist/hooks/useOpenTickerSearch';
+import { useOpenWatchlistAdd } from '@/features/watchlist/hooks/useOpenTickerSearch';
 import { useWatchlist } from '@/features/watchlist/hooks/useWatchlist';
 import type { WatchlistSort } from '@/features/watchlist/lib/sortWatchlist';
 import {
@@ -28,7 +28,8 @@ export function WatchlistPageContent() {
     const [sort, setSort] = useState<WatchlistSort>('added');
     const [tab, changeTab] = useWatchlistPageTab();
     const { items, isHydrated, isIdentityPending } = useWatchlist();
-    const openSearch = useOpenTickerSearch();
+    // 이 화면의 주 버튼은 담기다. 검색을 담기 모드로 열어 행을 눌러도 종목 페이지로 가지 않는다.
+    const openWatchlistAdd = useOpenWatchlistAdd();
     // 목록이 로딩을 그리는 동안엔 개수도 그리지 않는다 — 회원 여부를 모를 때의 0은 "계정에 없음"이 아니다.
     const isListPending = isWatchlistListPending({
         isHydrated,
@@ -47,13 +48,19 @@ export function WatchlistPageContent() {
                     size="md"
                 />
                 <div className="flex items-center gap-2">
-                    {tab === 'watchlist' && (
-                        <WatchlistSortSelect value={sort} onChange={setSort} />
-                    )}
+                    {/* 정렬은 고를 종목이 있을 때만 의미가 있다. 목록을 모르는 동안(로딩)은 그대로 두어, 종목이 있는
+                        회원에게 정렬이 늦게 나타나며 줄이 밀리지 않게 한다. */}
+                    {tab === 'watchlist' &&
+                        (isListPending || items.length > 0) && (
+                            <WatchlistSortSelect
+                                value={sort}
+                                onChange={setSort}
+                            />
+                        )}
                     <button
                         type="button"
-                        onClick={openSearch}
-                        className={cn(BUTTON_PRIMARY, 'h-10 px-4 text-sm')}
+                        onClick={openWatchlistAdd}
+                        className={cn(BUTTON_PRIMARY, 'h-11 px-4 text-sm')}
                     >
                         {t('common.add')}
                     </button>

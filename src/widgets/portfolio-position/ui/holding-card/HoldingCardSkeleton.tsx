@@ -18,7 +18,7 @@ export function HoldingCardSkeleton({ symbol }: { readonly symbol: string }) {
             data-testid="holding-card-loading"
             className={cn(
                 CARD_BODY_MIN_H,
-                'flex w-full max-w-[200px] flex-col items-center justify-center gap-2'
+                'flex w-full max-w-[300px] flex-col items-center justify-center gap-2'
             )}
         >
             <span className="sr-only">

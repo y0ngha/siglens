@@ -869,4 +869,39 @@ describe('describeFloor', () => {
         expect(describeFloor(1, null, 3, tPos)).toBe('3층, 펜트하우스');
         expect(describeFloor(0.5, null, 3, tPos)).toBe('2층, 중층');
     });
+    describe('압축 카드(compact)', () => {
+        function renderCompact(
+            input: Partial<Parameters<typeof computePosition>[0]> = {}
+        ) {
+            return render(
+                <PositionBuilding
+                    symbol="AAPL"
+                    model={model(input)}
+                    low52w={input.low52w ?? 100}
+                    high52w={input.high52w ?? 200}
+                    current={input.current ?? 180}
+                    avg={input.avg ?? 150}
+                    variant="compact"
+                />
+            );
+        }
+
+        it('가격 라벨을 16 단위로 키우고 층 비유 안내를 그리지 않는다', () => {
+            const { container } = renderCompact({ avg: 50 });
+            const texts = [...container.querySelectorAll('svg text')];
+            expect(texts.length).toBeGreaterThan(0);
+            for (const text of texts) {
+                expect(text).toHaveClass('text-[16px]');
+            }
+            expect(screen.queryByTestId('avg-floor-note')).toBeNull();
+            expect(
+                screen.queryByTestId('current-out-of-range-note')
+            ).toBeNull();
+        });
+
+        it('기본(full)은 10 단위 라벨과 층 안내를 그대로 둔다', () => {
+            renderBuilding();
+            expect(screen.getByTestId('avg-floor-note')).toBeInTheDocument();
+        });
+    });
 });

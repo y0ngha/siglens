@@ -51,7 +51,7 @@ export default async function EmailReportUnsubscribePage({
     enterLocale(locale);
     const t = await getTranslations('app.email-report.unsubscribe');
     return (
-        <AuthCardShell title={t('page.title')} subtitle={t('page.subtitle')}>
+        <AuthCardShell title={t('page.title')}>
             <Suspense fallback={<AuthFormSkeleton rows={1} />}>
                 <UnsubscribeConfirm />
             </Suspense>

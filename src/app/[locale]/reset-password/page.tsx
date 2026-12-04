@@ -6,7 +6,6 @@ import { enterLocale } from '@/shared/lib/enterLocale';
 import { localeCanonical, localePageSocial } from '@/shared/lib/seoAlternates';
 import { AuthCardShell } from '@/shared/ui/auth/AuthCardShell';
 import { AuthFormSkeleton } from '@/shared/ui/auth/AuthFormSkeleton';
-import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ResetPasswordContent } from './ResetPasswordContent';
 
 /**
@@ -40,7 +39,8 @@ export async function generateMetadata({
 
 /**
  * 비밀번호 재설정 페이지(메일 링크로 들어오는 게스트 전용 화면). 쿼리(`email`·`token`) 읽기를
- * `ResetPasswordContent`('use client')로 격리해 라우트는 정적으로 prerender된다.
+ * `ResetPasswordContent`('use client')로 격리해 라우트는 정적으로 prerender된다. "재설정 링크 다시 받기"는
+ * 링크 상태에 따라 모양이 달라서(잘못된 링크면 주 버튼, 아니면 보조 링크) 그 컴포넌트가 그린다.
  */
 export default async function ResetPasswordPage({
     params,
@@ -51,20 +51,7 @@ export default async function ResetPasswordPage({
     enterLocale(locale);
     const t = await getTranslations('app.reset-password');
     return (
-        <AuthCardShell
-            title={t('page.921c49')}
-            subtitle={t('page.e10323')}
-            footer={
-                <p>
-                    <Link
-                        href="/forgot-password"
-                        className="font-medium text-primary-400 underline-offset-4 hover:text-primary-300 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
-                    >
-                        {t('page.7ba818')}
-                    </Link>
-                </p>
-            }
-        >
+        <AuthCardShell title={t('page.921c49')} subtitle={t('page.e10323')}>
             <Suspense fallback={<AuthFormSkeleton rows={2} />}>
                 <ResetPasswordContent />
             </Suspense>

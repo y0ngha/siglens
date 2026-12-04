@@ -2,9 +2,17 @@
 
 import { createContext } from 'react';
 
+/**
+ * 오버레이가 고른 종목으로 하는 일. `navigate`는 종목 페이지로 간다(헤더 검색). `watchlistAdd`는 이동하지 않고
+ * 관심종목에 넣고 빼며, 오버레이를 연 채로 여러 종목을 고르게 한다(관심종목 화면의 "종목 담기").
+ */
+export type SearchOverlayMode = 'navigate' | 'watchlistAdd';
+
 /** 검색 오버레이를 여는 동작. 값은 `features/ticker-search`의 `SearchOverlayProvider`가 채운다. */
 export interface SearchOverlayTrigger {
     open: () => void;
+    /** 담기 모드로 연다. 행을 누르면 관심종목에 넣고 빼며, "완료"로 닫는다. */
+    openWatchlistAdd: () => void;
 }
 
 /**

@@ -1,6 +1,9 @@
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { useOpenTickerSearch } from '@/features/watchlist/hooks/useOpenTickerSearch';
+import {
+    useOpenTickerSearch,
+    useOpenWatchlistAdd,
+} from '@/features/watchlist/hooks/useOpenTickerSearch';
 import {
     HEADER_SEARCH_INPUT_ID,
     SearchOverlayTriggerContext,
@@ -15,10 +18,10 @@ function setBelowXl(matches: boolean) {
     }));
 }
 
-function withOverlay(open: () => void) {
+function withOverlay(open: () => void, openWatchlistAdd = vi.fn()) {
     return function Wrapper({ children }: { children: ReactNode }) {
         return (
-            <SearchOverlayTriggerContext value={{ open }}>
+            <SearchOverlayTriggerContext value={{ open, openWatchlistAdd }}>
                 {children}
             </SearchOverlayTriggerContext>
         );
@@ -61,5 +64,29 @@ describe('useOpenTickerSearch', () => {
         const { result } = renderHook(() => useOpenTickerSearch());
         result.current();
         expect(input).toHaveFocus();
+    });
+});
+
+describe('useOpenWatchlistAdd', () => {
+    it('뷰포트와 무관하게 오버레이를 담기 모드로 연다', () => {
+        setBelowXl(false);
+        const open = vi.fn();
+        const openWatchlistAdd = vi.fn();
+        const { result } = renderHook(() => useOpenWatchlistAdd(), {
+            wrapper: withOverlay(open, openWatchlistAdd),
+        });
+        result.current();
+        expect(openWatchlistAdd).toHaveBeenCalledTimes(1);
+        expect(open).not.toHaveBeenCalled();
+    });
+
+    it('오버레이 프로바이더가 없으면 헤더 검색 입력에 포커스를 보낸다', () => {
+        const input = document.createElement('input');
+        input.id = HEADER_SEARCH_INPUT_ID;
+        document.body.append(input);
+        const { result } = renderHook(() => useOpenWatchlistAdd());
+        result.current();
+        expect(input).toHaveFocus();
+        input.remove();
     });
 });

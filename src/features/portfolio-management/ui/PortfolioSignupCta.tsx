@@ -61,8 +61,9 @@ export function PortfolioSignupCta() {
                 </Link>
             </div>
             {/* 가입 전에도 쓸 수 있는 쪽으로 출구를 하나 둔다 — 관심종목은 비회원도 기기에 담는다. */}
-            <p className="mt-6 border-t border-secondary-700 pt-4 text-sm text-secondary-400">
-                {t('PortfolioSignupCta.watchlistHint')}{' '}
+            {/* 링크는 문장과 다른 줄에 둔다. 문장 안의 44px 링크는 줄 높이를 늘려 두 줄 사이가 30px로 벌어졌다. */}
+            <div className="mt-6 border-t border-secondary-700 pt-4 text-sm text-secondary-400">
+                <p>{t('PortfolioSignupCta.watchlistHint')}</p>
                 <Link
                     href="/watchlist"
                     prefetch={false}
@@ -73,7 +74,7 @@ export function PortfolioSignupCta() {
                 >
                     {t('PortfolioSignupCta.watchlistLink')}
                 </Link>
-            </p>
+            </div>
         </section>
     );
 }

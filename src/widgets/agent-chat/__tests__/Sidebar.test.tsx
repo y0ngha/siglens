@@ -437,9 +437,7 @@ describe('Sidebar', () => {
                     localePrefix=""
                 />
             );
-            expect(
-                screen.getByText('아직 대화가 없습니다.')
-            ).toBeInTheDocument();
+            expect(screen.getByText('아직 대화가 없어요.')).toBeInTheDocument();
             unmount();
             wrap(
                 <Sidebar
@@ -458,9 +456,7 @@ describe('Sidebar', () => {
                     target: { value: 'zzz' },
                 }
             );
-            expect(
-                screen.getByText('검색 결과가 없습니다.')
-            ).toBeInTheDocument();
+            expect(screen.getByText('찾는 대화가 없어요.')).toBeInTheDocument();
             expect(screen.queryByRole('link', { name: 'My chat' })).toBeNull();
         });
     });

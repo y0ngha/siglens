@@ -14,6 +14,7 @@ vi.mock('@/features/auth-password-reset/ui/ResetPasswordForm', () => ({
 }));
 
 import { render, screen } from '@testing-library/react';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { ResetPasswordContent } from '../ResetPasswordContent';
 
@@ -60,5 +61,29 @@ describe('ResetPasswordContent', () => {
         expect(screen.getByRole('alert')).toHaveTextContent(
             koMessage('entities.auth.error.invalidResetLink')
         );
+    });
+    it('잘못된 링크면 "재설정 링크 다시 받기"를 주 버튼으로 보인다', () => {
+        searchParamsRef.value = new URLSearchParams({
+            email: 'user@example.com',
+        });
+        render(<ResetPasswordContent />);
+        const link = screen.getByRole('link', {
+            name: koMessage('app.reset-password.page.requestNewLink'),
+        });
+        expect(link).toHaveAttribute('href', '/forgot-password');
+        expect(link).toHaveClass(...BUTTON_PRIMARY.split(' '));
+    });
+
+    it('링크가 맞으면 다시 받기는 폼 아래 보조 링크로 남는다', () => {
+        searchParamsRef.value = new URLSearchParams({
+            email: 'user@example.com',
+            token: 'tok123',
+        });
+        render(<ResetPasswordContent />);
+        const link = screen.getByRole('link', {
+            name: koMessage('app.reset-password.page.7ba818'),
+        });
+        expect(link).toHaveAttribute('href', '/forgot-password');
+        expect(link).not.toHaveClass('bg-primary-600');
     });
 });

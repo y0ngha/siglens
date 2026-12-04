@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { TickerAutocomplete } from '@/features/ticker-search/ui/TickerAutocomplete';
+import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { symbolLabel } from '@/shared/lib/symbolLabel';
 import type { SelectedSymbol } from '../hooks/useHoldingForm';
@@ -85,7 +86,10 @@ function SymbolFieldControl({
                 <button
                     type="button"
                     onClick={onClear}
-                    className="-my-2 touch-manipulation rounded px-1 py-2 text-xs font-medium text-primary-400 transition-colors hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                    className={cn(
+                        TOUCH_TARGET_44,
+                        'touch-manipulation rounded px-2 py-1 text-xs font-medium text-primary-400 transition-colors hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
+                    )}
                 >
                     {t('HoldingForm.ce0109')}
                 </button>

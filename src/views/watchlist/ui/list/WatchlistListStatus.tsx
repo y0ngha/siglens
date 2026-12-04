@@ -2,10 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import type { Ref } from 'react';
-import { useOpenTickerSearch } from '@/features/watchlist/hooks/useOpenTickerSearch';
 import { WATCHLIST_ROW_CHROME } from '@/features/watchlist/lib/watchlistStyles';
 import { cn } from '@/shared/lib/cn';
-import { LINK_ACCENT } from '@/shared/lib/linkStyles';
 
 /** 로딩 자리표시 행 수 — 목록이 오기 전 화면이 비어 보이지 않을 만큼만. */
 const SKELETON_ROW_KEYS = [0, 1] as const;
@@ -36,10 +34,12 @@ interface WatchlistEmptyStateProps {
     titleRef?: Ref<HTMLParagraphElement>;
 }
 
-/** 담은 종목이 없을 때의 안내와 종목 검색 버튼. */
+/**
+ * 담은 종목이 없을 때의 안내. 담는 버튼은 바로 위 도구 줄의 "종목 담기" 하나다 — 여기에 검색 버튼을 또 두면
+ * 같은 일을 하는 버튼이 두 개가 된다.
+ */
 export function WatchlistEmptyState({ titleRef }: WatchlistEmptyStateProps) {
     const t = useTranslations('features.watchlist');
-    const openSearch = useOpenTickerSearch();
     return (
         <div className="rounded-lg border border-dashed border-secondary-700 px-4 py-8 text-center text-sm text-secondary-400">
             <p
@@ -49,17 +49,7 @@ export function WatchlistEmptyState({ titleRef }: WatchlistEmptyStateProps) {
             >
                 {t('section.empty')}
             </p>
-            <p className="mt-1">{t('common.emptyBody')}</p>
-            <button
-                type="button"
-                onClick={openSearch}
-                className={cn(
-                    LINK_ACCENT,
-                    'mt-3 inline-flex min-h-11 items-center rounded px-2'
-                )}
-            >
-                {t('common.search')}
-            </button>
+            <p className="mt-1">{t('section.emptyBody')}</p>
         </div>
     );
 }

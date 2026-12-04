@@ -23,10 +23,13 @@ import type {
 } from '@/features/mail-alert/ui/MailAlertPriceAlerts';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import { mapChunked } from '@/shared/lib/mapChunked';
 import { withTimeout } from '@/shared/lib/withTimeout';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { MAIL_ALERTS_PATH } from '../_lib/mailAlertPaths';
 
 interface MailAlertsBodyProps {
     readonly load: MailAlertManageLoad;
@@ -51,9 +54,6 @@ const NAME_LOOKUP_TIMEOUT_MS = 1500;
 
 /** 종목 코드를 화면 표기(`이름 (코드)`)로 바꾼다. 이름이 없으면 코드 하나. */
 type SymbolLabeler = (symbol: string) => string;
-
-const LINK =
-    'font-medium text-primary-400 underline-offset-4 hover:text-primary-300 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
 
 /**
  * 알림 구역 본문. 서버가 읽은 상태(`load`)에 맞춰 목록·"메일 속 링크로 열어 주세요"·불러오기 실패
@@ -84,7 +84,12 @@ export async function MailAlertsBody({
                     {t('unidentifiedTitle')}
                 </p>
                 <p className="text-secondary-400">{t('unidentifiedBody')}</p>
-                <Link href="/login" className={LINK}>
+                {/* 이 화면에서 비회원이 할 일은 로그인 하나라 채움 버튼이다. 로그인 뒤 이 화면으로 돌아온다. */}
+                <Link
+                    href={`/login?next=${encodeURIComponent(MAIL_ALERTS_PATH)}`}
+                    prefetch={false}
+                    className={cn(BUTTON_PRIMARY, 'h-11 w-full px-5 sm:w-auto')}
+                >
                     {t('login')}
                 </Link>
             </div>

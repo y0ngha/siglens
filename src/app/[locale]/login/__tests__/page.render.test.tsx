@@ -60,7 +60,7 @@ describe('LoginPage render', () => {
             screen.getByRole('heading', { name: '다시 만나서 반가워요' })
         ).toBeInTheDocument();
         expect(
-            screen.getByText('이메일과 비밀번호로 로그인')
+            screen.getByText('이메일과 비밀번호로 로그인해요')
         ).toBeInTheDocument();
     });
 

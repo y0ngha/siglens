@@ -73,9 +73,7 @@ describe('Account Delete Flow', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         const user = userEvent.setup();
         await user.type(screen.getByLabelText(/내 이메일/), 'wrong');
-        expect(
-            screen.getByText('입력한 이메일이 본인 이메일과 일치하지 않습니다.')
-        ).toBeInTheDocument();
+        expect(screen.getByText('내 이메일과 달라요.')).toBeInTheDocument();
     });
 
     it('shows match hint when email matches', async () => {
@@ -83,9 +81,7 @@ describe('Account Delete Flow', () => {
         const user = userEvent.setup();
         await user.type(screen.getByLabelText(/내 이메일/), USER_EMAIL);
         expect(
-            screen.getByText(
-                '입력한 이메일이 일치합니다. 탈퇴 버튼이 활성화되었습니다.'
-            )
+            screen.getByText('이메일이 맞아요. 이제 탈퇴할 수 있어요.')
         ).toBeInTheDocument();
     });
 
@@ -106,7 +102,7 @@ describe('Account Delete Flow', () => {
         // 표시는 코드로 번역한다 — 액션의 `message`는 그대로 나가지 않는다.
         expect(
             screen.getByText(
-                '계정 삭제 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+                '계정을 지우지 못했어요. 잠시 후 다시 시도해 주세요.'
             )
         ).toBeInTheDocument();
     });

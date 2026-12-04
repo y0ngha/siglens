@@ -25,7 +25,7 @@ const TITLE_ID = 'email-report-nudge-title';
  * 스크린리더가 제목만 읽고 무엇을 보내 주는지(본문)는 건너뛴다.
  */
 const DESCRIPTION_ID = 'email-report-nudge-description';
-const ACTION_SIZE = 'h-10 px-4 text-sm';
+const ACTION_SIZE = 'h-11 px-4 text-sm';
 const PANEL_CLASS =
     'max-w-sm bg-secondary-900 p-6 shadow-2xl ring-1 ring-secondary-700';
 /**
@@ -84,7 +84,10 @@ function SetupNudgeModal({ symbolCount, onClose }: SetupNudgeModalProps) {
         >
             <div className="mb-4 flex flex-col items-center gap-3 text-center">
                 <MailIcon className="size-8 text-primary-400" />
-                <h2 id={TITLE_ID} className="font-semibold text-secondary-50">
+                <h2
+                    id={TITLE_ID}
+                    className="font-semibold text-balance text-secondary-50"
+                >
                     {t('EmailReportNudgeModal.3dc0b0')}
                 </h2>
                 <p
@@ -137,7 +140,10 @@ function SymbolNudgeModal({ symbol, onClose }: SymbolNudgeModalProps) {
         >
             <div className="mb-4 flex flex-col items-center gap-3 text-center">
                 <PortfolioIcon className="size-8 text-primary-400" />
-                <h2 id={TITLE_ID} className="font-semibold text-secondary-50">
+                <h2
+                    id={TITLE_ID}
+                    className="font-semibold text-balance text-secondary-50"
+                >
                     {t('EmailReportNudgeModal.5da22e')}
                 </h2>
                 <p

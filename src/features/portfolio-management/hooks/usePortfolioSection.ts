@@ -8,6 +8,8 @@ import type {
     RawHoldingInput,
     SavePortfolioResult,
 } from '@/entities/portfolio/model';
+import { useAssetLabel } from '@/shared/i18n/assetLabel';
+import { holdingDisplayName } from '../lib/holdingDisplay';
 import {
     closeIfCurrent,
     resolveHoldingsListView,
@@ -82,6 +84,7 @@ export function usePortfolioSection({
 
     const tToast = useTranslations('features.portfolio-management.toast');
     const t = useTranslations('features.portfolio-management');
+    const assetLabel = useAssetLabel();
     const { holdings, isHydrated, isLoading, isError, refetch, save, remove } =
         usePortfolioHoldings();
     const { mutateAsync: saveHolding } = save;
@@ -113,12 +116,14 @@ export function usePortfolioSection({
             if (result.status === 'ok') {
                 onHoldingsChange?.();
                 setStatusMessage(
-                    tToast('holdingSaved', { v0: result.holding.symbol })
+                    tToast('holdingSaved', {
+                        v0: holdingDisplayName(result.holding, assetLabel),
+                    })
                 );
             }
             return result;
         },
-        [saveHolding, onHoldingsChange, tToast]
+        [saveHolding, onHoldingsChange, tToast, assetLabel]
     );
 
     const saveEdit = useCallback(
@@ -152,11 +157,18 @@ export function usePortfolioSection({
                 return;
             }
             setConfirmingDeleteSymbol(closeIfCurrent(symbol));
-            setStatusMessage(tToast('holdingDeleted', { v0: symbol }));
+            const deleted = holdings.find(holding => holding.symbol === symbol);
+            setStatusMessage(
+                tToast('holdingDeleted', {
+                    v0: deleted
+                        ? holdingDisplayName(deleted, assetLabel)
+                        : symbol,
+                })
+            );
             onHoldingsChange?.();
             setDeleteSuccessTick(tick => tick + 1);
         },
-        [removeHolding, t, tToast, onHoldingsChange]
+        [removeHolding, t, tToast, onHoldingsChange, holdings, assetLabel]
     );
 
     const listView = resolveHoldingsListView(

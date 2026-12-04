@@ -26,8 +26,10 @@ const CHIP_TONE: Record<ChipTone, string> = {
     offDisabled: 'cursor-not-allowed border-border-control text-secondary-500',
 };
 
+// 일곱 칸이 늘 한 줄이다(그리드 한 칸씩). 줄바꿈 흐름일 때는 폭에 따라 6+1·5+2로 끊겨 "일"이 혼자 남았다.
+// 좁은 화면(360px)에서는 칸 폭이 35px쯤이 되지만 높이는 44px라 누를 높이는 지킨다(DESIGN.md#DS-23).
 const CHIP =
-    'inline-flex h-10 min-w-11 items-center justify-center rounded-lg border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500';
+    'inline-flex h-11 w-full min-w-0 items-center justify-center rounded-lg border px-1 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500';
 
 function chipTone(checked: boolean, disabled: boolean): ChipTone {
     if (disabled) return checked ? 'onDisabled' : 'offDisabled';
@@ -80,7 +82,7 @@ export function WeekdayPicker({
             <legend className={FIELD_LABEL}>
                 {t('EmailReportSettingsSection.b081bb')}
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-7 gap-1.5">
                 {options.map(({ day, label, checked, isOnlyDay }) => (
                     <label
                         key={day}

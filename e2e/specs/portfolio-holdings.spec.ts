@@ -136,10 +136,11 @@ test.describe('portfolio holdings CRUD (authed storageState)', () => {
 
         const row = aaplRow(page);
         await expect(row).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-        // companyName was persisted from the real (DB-resolved) getAssetInfo call.
-        await expect(row).toContainText('Apple Inc.');
-        await expect(row).toContainText('10주');
-        await expect(row).toContainText('평단 $150');
+        // The row leads with the catalog display name and keeps the ticker on the second line.
+        await expect(row).toContainText('애플');
+        await expect(row).toContainText('수량 10');
+        // Currency comes from the symbol (US$ in ko), never a hard-coded "$".
+        await expect(row).toContainText('평단 US$150.00');
 
         // ---- 2. Chip reflects it on the symbol page ----
         await page.goto('/AAPL');
@@ -182,10 +183,10 @@ test.describe('portfolio holdings CRUD (authed storageState)', () => {
             .getByRole('button', { name: '저장', exact: true })
             .click();
 
-        await expect(rowToEdit).toContainText('20주', {
+        await expect(rowToEdit).toContainText('수량 20', {
             timeout: SETTLE_TIMEOUT_MS,
         });
-        await expect(rowToEdit).toContainText('평단 $200');
+        await expect(rowToEdit).toContainText('평단 US$200.00');
 
         // Persists across a reload — reads the committed DB row, not just the
         // client-side React Query cache.
@@ -194,10 +195,10 @@ test.describe('portfolio holdings CRUD (authed storageState)', () => {
             page.getByRole('heading', { level: 1, name: '내 포트폴리오' })
         ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
         const rowAfterReload = aaplRow(page);
-        await expect(rowAfterReload).toContainText('20주', {
+        await expect(rowAfterReload).toContainText('수량 20', {
             timeout: SETTLE_TIMEOUT_MS,
         });
-        await expect(rowAfterReload).toContainText('평단 $200');
+        await expect(rowAfterReload).toContainText('평단 US$200.00');
 
         // ---- 4. Delete ----
         await rowAfterReload

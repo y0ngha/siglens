@@ -27,7 +27,7 @@ export function HoldingCardDegraded({
             data-testid="holding-card-degraded"
             className={cn(
                 CARD_BODY_MIN_H,
-                'border-secondary-700 flex w-full max-w-[200px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed p-3 text-center'
+                'border-secondary-700 flex w-full max-w-[300px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed p-3 text-center'
             )}
         >
             <span className="text-xs text-secondary-400">{message}</span>

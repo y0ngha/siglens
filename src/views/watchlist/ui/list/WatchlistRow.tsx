@@ -14,6 +14,7 @@ import { useAssetLabel } from '@/shared/i18n/assetLabel';
 import {
     BUTTON_OUTLINE,
     BUTTON_OUTLINE_DANGER,
+    TOUCH_TARGET_44,
 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { symbolLabel } from '@/shared/lib/symbolLabel';
@@ -22,12 +23,23 @@ import { useRowConvertMode } from '../../hooks/useRowConvertMode';
 import { watchlistDisplayName } from '../../lib/watchlistDisplayName';
 import { RowQuote } from './RowQuote';
 
-const ACTION_BUTTON = cn(BUTTON_OUTLINE, 'px-3 py-1.5 text-xs');
-const DANGER_BUTTON = cn(BUTTON_OUTLINE_DANGER, 'px-3 py-1.5 text-xs');
+// 보이는 높이(30px)는 행 밀도를 위해 두고 누를 높이만 44px로 늘린다(DESIGN.md#DS-23). `z-10`은 행 전체를
+// 덮는 이름 링크(아래)보다 위에 둔다.
+const ACTION_BUTTON = cn(
+    BUTTON_OUTLINE,
+    TOUCH_TARGET_44,
+    'z-10 px-3 py-1.5 text-xs'
+);
+const DANGER_BUTTON = cn(
+    BUTTON_OUTLINE_DANGER,
+    TOUCH_TARGET_44,
+    'z-10 px-3 py-1.5 text-xs'
+);
 // `truncate`는 블록 상자에서만 잘린다 — 인라인 `<a>`는 긴 회사명이 칸을 넘어 버튼 위로 번진다.
-// `w-fit`으로 클릭 영역은 글자 폭에 맞춘다.
+// 링크의 `::after`가 행 전체(`relative` li)를 덮어 행 어디를 눌러도 종목으로 간다. 글자만 누를 수 있을 때는
+// 누를 높이가 24px였다.
 const NAME_LINK =
-    'block w-fit max-w-full truncate font-semibold text-secondary-100 transition-colors hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
+    "block w-fit max-w-full truncate font-semibold text-secondary-100 transition-colors after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none";
 
 interface WatchlistRowProps {
     item: WatchlistItemView;
@@ -82,7 +94,7 @@ export function WatchlistRow({
             ref={setRow}
             className={cn(
                 WATCHLIST_ROW_CHROME,
-                'flex flex-wrap items-center justify-between gap-3'
+                'relative flex flex-wrap items-center justify-between gap-3'
             )}
         >
             <div className="min-w-0 flex-1">

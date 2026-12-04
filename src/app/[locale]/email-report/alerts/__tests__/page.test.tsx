@@ -368,8 +368,8 @@ describe('메일 설정의 알림 페이지', () => {
             screen.getByText('메일 속 링크로 열어 주세요')
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '로그인하기' })
-        ).toHaveAttribute('href', '/login');
+            screen.getByRole('link', { name: '로그인하고 알림 관리하기' })
+        ).toHaveAttribute('href', '/login?next=%2Femail-report%2Falerts');
         expect(screen.queryByTestId('manage')).not.toBeInTheDocument();
     });
 

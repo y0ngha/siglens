@@ -427,7 +427,7 @@ describe('상태를 읽는 동안과 읽은 뒤', () => {
 
         expect(
             await screen.findByText(
-                /만들었어요\. m\*\*\*@example\.com로 보내 드려요\./
+                /만들었어요\. 받는 주소: m\*\*\*@example\.com/
             )
         ).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -497,7 +497,7 @@ describe('알림 만들기(회원: 코드 없이 한 번에)', () => {
 
         expect(
             await screen.findByText(
-                /만들었어요\. m\*\*\*@example\.com로 보내 드려요\./
+                /만들었어요\. 받는 주소: m\*\*\*@example\.com/
             )
         ).toBeInTheDocument();
         expect(actions.create).toHaveBeenCalledTimes(1);
@@ -592,7 +592,7 @@ describe('알림 만들기(회원: 코드 없이 한 번에)', () => {
 
         expect(
             await screen.findByText(
-                '만들었어요. g***@example.com로 보내 드려요. 지울 때는 메일 속 설정 링크를 이용해 주세요.'
+                '만들었어요. 받는 주소: g***@example.com. 지울 때는 메일 속 설정 링크를 써 주세요.'
             )
         ).toBeInTheDocument();
         expect(
@@ -668,7 +668,7 @@ describe('알림 만들기(비회원: 이메일과 코드)', () => {
 
         expect(
             await screen.findByText(
-                /만들었어요\. g\*\*\*@example\.com로 보내 드려요\. 지울 때는 메일 속 설정 링크/
+                /만들었어요\. 받는 주소: g\*\*\*@example\.com\. 지울 때는 메일 속 설정 링크/
             )
         ).toBeInTheDocument();
         const form = actions.confirm.mock.calls

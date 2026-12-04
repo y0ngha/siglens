@@ -53,7 +53,7 @@ describe('ResetPasswordPage render', () => {
             screen.getByRole('heading', { name: '새 비밀번호 설정' })
         ).toBeInTheDocument();
         expect(
-            screen.getByText('이전 비밀번호와 다른 비밀번호로 설정해주세요')
+            screen.getByText('메일로 받은 링크에서 새 비밀번호를 정해요.')
         ).toBeInTheDocument();
     });
 
@@ -68,15 +68,14 @@ describe('ResetPasswordPage render', () => {
         ).toBeInTheDocument();
     });
 
-    it('renders the forgot-password link in the footer', async () => {
+    // "재설정 링크 다시 받기"는 링크 상태에 따라 모양이 달라 `ResetPasswordContent`가 그린다
+    // (`ResetPasswordContent.test.tsx`). 페이지 바닥글에는 두지 않는다.
+    it('does not render a page-level footer link', async () => {
         render(
             await ResetPasswordPage({
                 params: Promise.resolve({ locale: 'ko' }),
             })
         );
-        const link = screen.getByRole('link', {
-            name: '재설정 링크 다시 받기 →',
-        });
-        expect(link).toHaveAttribute('href', '/forgot-password');
+        expect(screen.queryByRole('link')).toBeNull();
     });
 });

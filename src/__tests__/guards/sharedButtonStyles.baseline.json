@@ -39,7 +39,6 @@
     "src/views/benchmark/ui/explorer/ExplorerFilters.tsx",
     "src/views/benchmark/ui/explorer/ExplorerItemRow.tsx",
     "src/views/guide/ui/browser/GuideFilterChips.tsx",
-    "src/views/watchlist/ui/list/WatchlistListStatus.tsx",
     "src/widgets/agent-chat/SidebarDrawer.tsx",
     "src/widgets/agent-chat/ToolActivity.tsx",
     "src/widgets/agent-chat/message/MessageActions.tsx",

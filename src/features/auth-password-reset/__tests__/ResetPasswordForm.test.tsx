@@ -54,7 +54,7 @@ describe('ResetPasswordForm', () => {
         });
         render(<ResetPasswordForm email="user@test.com" token="abc123" />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '재설정 링크가 유효하지 않거나 이미 사용되었습니다'
+            '재설정 링크가 맞지 않거나 이미 썼어요'
         );
     });
 
@@ -64,7 +64,7 @@ describe('ResetPasswordForm', () => {
         });
         render(<ResetPasswordForm email="user@test.com" token="abc123" />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '재설정 링크가 만료되었습니다'
+            '재설정 링크가 만료됐어요'
         );
     });
 

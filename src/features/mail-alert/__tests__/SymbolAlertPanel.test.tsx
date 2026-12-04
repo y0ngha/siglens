@@ -90,7 +90,9 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
         expect(await switchOf(SIGNALS)).toBeChecked();
         expect(await switchOf(FEAR_GREED)).not.toBeChecked();
         expect(
-            screen.getByText('m***@example.com로 아침에 한 통 보내 드려요.')
+            screen.getByText(
+                '아침에 한 통 보내 드려요. 받는 주소: m***@example.com'
+            )
         ).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /메일 설정/ })).toHaveAttribute(
             'href',
@@ -448,7 +450,9 @@ describe('SymbolAlertPanel 처음인 비회원(new)', () => {
         expect(await switchOf(FEAR_GREED)).toBeChecked();
         expect(await switchOf(SIGNALS)).not.toBeChecked();
         expect(
-            screen.getByText('g***@example.com로 아침에 한 통 보내 드려요.')
+            screen.getByText(
+                '아침에 한 통 보내 드려요. 받는 주소: g***@example.com'
+            )
         ).toBeInTheDocument();
         // 코드 확인이 들어온 자리의 항목(종목 공포 탐욕)을 함께 확정한다.
         expect(formValues(actions.confirm)).toEqual({

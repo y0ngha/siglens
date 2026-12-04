@@ -5,7 +5,6 @@
                 "109043": "계정 정보를 불러오고 있어요…",
                 "14fab1": "프로필",
                 "1987ac": "위험 영역",
-                "1b62d0": "계정 설정으로 돌아가기 →",
                 "1b6c6d": "AI 모델 API 키 로딩 중",
                 "3a0c2b": "회원 탈퇴",
                 "3c3776": "이메일",
@@ -15,7 +14,6 @@
                 "752a1e": "되돌릴 수 없어요",
                 "7be993": "표시 이름",
                 "b8fd1b": "프로필을 확인하고 계정을 관리해요.",
-                "bfc060": "마음이 바뀌셨나요?",
                 "c4079e": "프로필 로딩 중",
                 "c6c674": "설정 안 함",
                 "f5162c": "회원 등급",
@@ -28,7 +26,7 @@
         },
         "ai": {
             "layout": {
-                "9401e4": "시그렌즈 AI는 지금 점검 중입니다. 잠시 후 다시 이용해 주세요."
+                "9401e4": "시그렌즈 AI는 지금 점검 중이에요. 잠시 후 다시 이용해 주세요."
             },
             "manifest": {
                 "description": "궁금한 종목을 AI에게 물어보세요. 시그렌즈가 직접 계산한 시세, 지표, 뉴스 데이터를 분석해 답해요.",
@@ -36,8 +34,8 @@
             },
             "not-found": {
                 "04598e": "새 대화 시작",
-                "047c35": "대화를 찾을 수 없습니다",
-                "pageTitle": "페이지를 찾을 수 없습니다"
+                "047c35": "대화를 찾지 못했어요",
+                "pageTitle": "페이지를 찾지 못했어요"
             },
             "seo": {
                 "description": "삼성전자, 애플, 비트코인처럼 궁금한 종목을 AI에게 편하게 물어보세요. 시그렌즈가 직접 계산한 시세, 차트 지표, 뉴스 데이터를 분석해 답해요. 미국 주식, 한국 주식, 코인 지원, 로그인 없이 바로 시작.",
@@ -103,7 +101,7 @@
             "alerts": {
                 "heading": "알림",
                 "intro": "달라진 게 있는 날 아침에 한 통으로 보내 드려요.",
-                "login": "로그인하기",
+                "login": "로그인하고 알림 관리하기",
                 "page": {
                     "description": "받고 있는 알림을 확인하고 켜거나 끌 수 있는 설정 화면이에요.",
                     "title": "메일 설정"
@@ -140,8 +138,7 @@
             },
             "unsubscribe": {
                 "page": {
-                    "description": "시그렌즈 정기 리포트 수신을 거부합니다.",
-                    "subtitle": "아래 버튼을 누르면 정기 리포트를 더 이상 보내지 않아요.",
+                    "description": "시그렌즈 정기 리포트 수신을 거부해요.",
                     "title": "정기 리포트 수신 거부"
                 }
             }
@@ -205,7 +202,7 @@
             "page": {
                 "313efe": "비밀번호를 잊으셨나요?",
                 "524fba": "← 로그인으로 돌아가기",
-                "dcacc5": "가입하신 이메일로 재설정 링크를 보내드립니다"
+                "dcacc5": "가입한 이메일로 재설정 링크를 보내 드려요."
             }
         },
         "home": {
@@ -310,12 +307,12 @@
             "error": {
                 "0c767c": "다시 시도",
                 "d8c261": "홈으로",
-                "de45bd": "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+                "de45bd": "잠깐 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
                 "ff2e32": "로그인 페이지를 표시할 수 없어요"
             },
             "page": {
                 "15bb24": "처음이세요?",
-                "2241cc": "이메일과 비밀번호로 로그인",
+                "2241cc": "이메일과 비밀번호로 로그인해요",
                 "313efe": "비밀번호를 잊으셨나요?",
                 "49f561": "회원가입 →",
                 "9d6e84": "다시 만나서 반가워요"
@@ -414,7 +411,8 @@
             "page": {
                 "7ba818": "재설정 링크 다시 받기 →",
                 "921c49": "새 비밀번호 설정",
-                "e10323": "이전 비밀번호와 다른 비밀번호로 설정해주세요"
+                "e10323": "메일로 받은 링크에서 새 비밀번호를 정해요.",
+                "requestNewLink": "재설정 링크 다시 받기"
             }
         },
         "share": {
@@ -444,7 +442,7 @@
                 "925d56": "가입하면 더 많이 볼 수 있어요",
                 "9922a0": "이미 계정이 있으신가요?",
                 "e2d231": "로그인 →",
-                "f0c59b": "아래 정보로 시그렌즈에 가입됩니다",
+                "f0c59b": "아래 정보로 시그렌즈에 가입해요.",
                 "subtitleOptional": "가입은 무료예요. 가입하지 않아도 지금처럼 차트와 AI 분석을 볼 수 있어요."
             }
         },
@@ -582,46 +580,46 @@
         },
         "auth": {
             "error": {
-                "accountDeleteFailed": "계정 삭제 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
-                "consentInvalid": "필수 동의 항목을 확인해주세요.",
-                "consentRequired": "개인정보처리방침과 이용약관에 동의해주세요.",
-                "deleteAccountFailed": "계정 삭제 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
-                "deleteHintDefault": "이메일이 일치해야 탈퇴 버튼이 활성화됩니다.",
-                "deleteHintMatch": "입력한 이메일이 일치합니다. 탈퇴 버튼이 활성화되었습니다.",
-                "deleteHintMismatch": "입력한 이메일이 본인 이메일과 일치하지 않습니다.",
-                "emailAlreadyExists": "이미 사용 중인 이메일입니다.",
-                "emailAlreadyRegistered": "이미 가입된 이메일 주소입니다. 로그인해 주세요.",
-                "emailInvalid": "올바른 이메일 형식이 아닙니다.",
-                "emailMismatch": "입력한 이메일이 계정의 이메일과 일치하지 않습니다.",
-                "emailNotVerified": "이메일 인증을 완료해야 회원가입이 가능합니다.",
-                "emailVerificationRequired": "이메일 인증을 완료해야 회원가입이 가능합니다.",
-                "expiredCode": "인증 코드가 만료되었습니다.",
-                "expiredResetToken": "재설정 링크가 만료되었습니다. 다시 요청해 주세요.",
-                "invalidCode": "인증 코드가 올바르지 않습니다.",
+                "accountDeleteFailed": "계정을 지우지 못했어요. 잠시 후 다시 시도해 주세요.",
+                "consentInvalid": "필수 동의 항목을 확인해 주세요.",
+                "consentRequired": "개인정보처리방침과 이용약관에 동의해 주세요.",
+                "deleteAccountFailed": "계정을 지우지 못했어요. 잠시 후 다시 시도해 주세요.",
+                "deleteHintDefault": "이메일이 맞아야 탈퇴할 수 있어요.",
+                "deleteHintMatch": "이메일이 맞아요. 이제 탈퇴할 수 있어요.",
+                "deleteHintMismatch": "내 이메일과 달라요.",
+                "emailAlreadyExists": "이미 쓰고 있는 이메일이에요.",
+                "emailAlreadyRegistered": "이미 가입된 이메일이에요. 로그인해 주세요.",
+                "emailInvalid": "이메일 형식을 확인해 주세요.",
+                "emailMismatch": "계정 이메일과 달라요.",
+                "emailNotVerified": "이메일 인증을 마쳐야 가입할 수 있어요.",
+                "emailVerificationRequired": "이메일 인증을 마쳐야 가입할 수 있어요.",
+                "expiredCode": "인증 코드가 만료됐어요.",
+                "expiredResetToken": "재설정 링크가 만료됐어요. 다시 받아 주세요.",
+                "invalidCode": "인증 코드가 맞지 않아요.",
                 "invalidCredentials": "이메일이나 비밀번호가 맞지 않아요. 다시 확인해 주세요.",
-                "invalidResetLink": "재설정 링크가 올바르지 않습니다. 비밀번호 찾기를 다시 시도해주세요.",
-                "invalidResetToken": "재설정 링크가 유효하지 않거나 이미 사용되었습니다. 다시 요청해 주세요.",
-                "loginFailed": "로그인 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
-                "notAuthenticated": "로그인이 필요합니다.",
-                "oauthConsentExpired": "가입 시간이 만료되었습니다. 다시 시도해주세요.",
-                "oauthConsentInvalid": "잘못된 가입 요청입니다. 처음부터 다시 시작해주세요.",
-                "oauthEmailConflict": "이미 비밀번호로 가입된 이메일입니다. 비밀번호로 로그인해주세요.",
-                "oauthEmailUnverified": "Google 계정의 이메일 주소가 인증되지 않았습니다. Google 계정에서 이메일 인증을 마친 뒤 다시 시도해 주세요.",
-                "oauthProfileInvalid": "소셜 로그인 정보를 확인할 수 없습니다.",
-                "oauthUnknown": "소셜 로그인 중 알 수 없는 오류가 발생했습니다.",
-                "passwordResetFailed": "비밀번호 재설정 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
-                "passwordResetSuccess": "비밀번호가 변경되었습니다. 새 비밀번호로 로그인해주세요.",
-                "passwordWeak": "비밀번호는 8자 이상이며 영문자와 숫자를 포함해야 합니다.",
-                "redisUnavailable": "서비스가 일시적으로 동작하지 않습니다. 잠시 후 다시 시도해주세요.",
-                "samePassword": "현재 비밀번호와 동일한 비밀번호는 사용할 수 없습니다.",
-                "serviceUnavailable": "서비스가 일시적으로 동작하지 않습니다. 잠시 후 다시 시도해주세요.",
-                "tooManyCodeAttempts": "인증 코드를 여러 번 잘못 입력했습니다. 이메일 수정을 눌러 새 코드를 받아 주세요.",
-                "tooManyLoginAttempts": "로그인 시도가 너무 많습니다. 잠시 후 다시 시도하거나 \"비밀번호를 잊으셨나요?\"에서 비밀번호를 재설정해 주세요.",
-                "tooManyRequests": "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
-                "unknown": "알 수 없는 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
-                "userNotFound": "사용자 계정을 찾을 수 없습니다.",
-                "verificationEmailFailed": "인증 메일 발송 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
-                "verificationFailed": "이메일 인증 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요."
+                "invalidResetLink": "재설정 링크가 맞지 않아요. 비밀번호 찾기에서 다시 받아 주세요.",
+                "invalidResetToken": "재설정 링크가 맞지 않거나 이미 썼어요. 다시 받아 주세요.",
+                "loginFailed": "로그인하지 못했어요. 잠시 후 다시 시도해 주세요.",
+                "notAuthenticated": "로그인이 필요해요.",
+                "oauthConsentExpired": "가입 시간이 지났어요. 다시 시도해 주세요.",
+                "oauthConsentInvalid": "가입 요청이 올바르지 않아요. 처음부터 다시 해 주세요.",
+                "oauthEmailConflict": "이미 비밀번호로 가입된 이메일이에요. 비밀번호로 로그인해 주세요.",
+                "oauthEmailUnverified": "Google 계정 이메일이 인증되지 않았어요. Google 계정에서 이메일 인증을 마친 뒤 다시 시도해 주세요.",
+                "oauthProfileInvalid": "소셜 로그인 정보를 확인하지 못했어요.",
+                "oauthUnknown": "소셜 로그인 중에 문제가 생겼어요.",
+                "passwordResetFailed": "비밀번호를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.",
+                "passwordResetSuccess": "비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.",
+                "passwordWeak": "비밀번호는 8자 이상이고 영문자와 숫자를 함께 써야 해요.",
+                "redisUnavailable": "지금 서비스를 쓸 수 없어요. 잠시 후 다시 시도해 주세요.",
+                "samePassword": "지금 비밀번호와 같은 비밀번호는 쓸 수 없어요.",
+                "serviceUnavailable": "지금 서비스를 쓸 수 없어요. 잠시 후 다시 시도해 주세요.",
+                "tooManyCodeAttempts": "인증 코드를 여러 번 틀렸어요. 이메일 수정을 눌러 새 코드를 받아 주세요.",
+                "tooManyLoginAttempts": "로그인 시도가 너무 많아요. 잠시 후 다시 시도하거나 \"비밀번호를 잊으셨나요?\"에서 비밀번호를 다시 정해 주세요.",
+                "tooManyRequests": "요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
+                "unknown": "알 수 없는 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
+                "userNotFound": "계정을 찾지 못했어요.",
+                "verificationEmailFailed": "인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.",
+                "verificationFailed": "이메일 인증에 실패했어요. 잠시 후 다시 시도해 주세요."
             }
         },
         "economy": {
@@ -1010,7 +1008,7 @@
             "OAuthConsentForm": {
                 "19b2d1": "취소",
                 "6615ab": "가입 완료",
-                "e6e1a2": "처리 중..."
+                "e6e1a2": "처리 중…"
             }
         },
         "auth-oauth": {
@@ -1022,7 +1020,7 @@
             "ForgotPasswordForm": {
                 "3c3776": "이메일",
                 "3e3640": "메일이 도착하지 않은 경우 스팸함도 확인해 주세요.",
-                "4fd65c": "입력하신 이메일이 등록된 계정이라면 비밀번호 재설정 링크를 보내드렸습니다.",
+                "4fd65c": "가입된 이메일이면 재설정 링크를 보냈어요.",
                 "8321f5": "발송 중…",
                 "f4d6d3": "재설정 링크 보내기",
                 "fe04f2": "메일을 확인해 주세요"
@@ -1032,17 +1030,17 @@
                 "4c7b96": "비밀번호 변경",
                 "5926a3": "변경 중…",
                 "783ba8": "새 비밀번호",
-                "c3b85c": "비밀번호가 일치하지 않습니다."
+                "c3b85c": "비밀번호가 서로 달라요."
             }
         },
         "auth-signup": {
             "SignupBenefits": {
                 "detail": "모든 종목 ''{feature}''",
-                "emailReport": "원할 때 메일로 종목 소식",
+                "emailReport": "메일로 종목 소식",
                 "heading": "회원 혜택",
                 "levels": "모든 종목의 지지선과 저항선 가격",
                 "models": "AI 모델 {count}개 더",
-                "timeframes": "{from}~{to} 차트와 AI 분석"
+                "timeframes": "{from}~{to} AI 분석"
             },
             "SignupForm": {
                 "403732": "6자리 코드",
@@ -1054,15 +1052,15 @@
                 "7b5f5a": "코드 확인",
                 "8321f5": "발송 중…",
                 "d01150": "가입 중…",
-                "d50482": "<email>{v0}</email>로 인증 코드를 보냈어요.",
+                "d50482": "인증 코드를 보냈어요. 받는 주소: <email>{v0}</email>",
                 "d89be9": "인증 코드",
                 "e4d212": "표시 이름 (선택)",
                 "ecb4cc": "회원가입",
                 "f38cb1": "이메일 수정",
                 "f4a9ff": "인증 코드 받기",
-                "stepCode": "2단계: 인증 코드 확인",
-                "stepDetails": "3단계: 비밀번호 및 표시 이름 설정",
-                "stepEmail": "이메일로 가입하기"
+                "stepCode": "2/3 인증 코드 입력",
+                "stepDetails": "3/3 비밀번호 정하기",
+                "stepEmail": "1/3 이메일 확인"
             }
         },
         "contact-form": {
@@ -1088,9 +1086,9 @@
             "EmailReportNudgeModal": {
                 "0fcd14": "나중에",
                 "20cd3b": "담았어요. 다음 리포트부터 포함돼요",
-                "3dc0b0": "보유종목과 관심종목 리포트를 메일로 받아보세요",
+                "3dc0b0": "담아 둔 종목 소식을 메일로 받아 보세요",
                 "5da22e": "이 종목도 정기 리포트로 받아볼까요?",
-                "8495de": "보유종목과 관심종목 {v0}개의 일봉 차트, 쉽게 보기 분석, 뉴스, 신호 요약을 원하는 요일과 시각에 메일로 보내 드려요.",
+                "8495de": "담아 둔 {v0}개 종목의 차트와 분석, 뉴스, 신호를 원하는 요일과 시각에 보내 드려요.",
                 "8be329": "정기 리포트 설정하기",
                 "ad01f2": "관심종목에 담아 메일로 받기",
                 "ef5a22": "{v0} 종목을 관심종목에 담으면 정기 리포트에 함께 넣어 보내 드려요."
@@ -1163,13 +1161,14 @@
         },
         "email-report-unsubscribe": {
             "UnsubscribeConfirm": {
-                "036dda": "언제든 메일 설정에서 다시 켤 수 있어요.",
+                "036dda": "메일 설정에서 언제든 다시 켤 수 있어요.",
                 "0fcf72": "수신 거부하기",
                 "24cd06": "처리 중…",
-                "24d0de": "수신거부에 실패했어요. 잠시 후 다시 시도해 주세요.",
-                "5b4a51": "수신거부 링크가 올바르지 않아요. 메일의 링크를 다시 눌러 주세요.",
-                "83a2ba": "메일 설정으로 가기",
-                "c13cc8": "정기 리포트를 더 이상 보내지 않아요."
+                "24d0de": "수신 거부를 하지 못했어요. 잠시 후 다시 시도해 주세요.",
+                "5b4a51": "수신 거부 링크가 맞지 않아요. 메일의 링크를 다시 눌러 주세요.",
+                "83a2ba": "메일 설정 열기",
+                "c13cc8": "정기 리포트를 그만 보낼게요",
+                "intro": "아래 버튼을 누르면 정기 리포트를 더 이상 보내지 않아요."
             }
         },
         "mail-alert": {
@@ -1184,7 +1183,7 @@
             "changeEmail": "이메일 바꾸기",
             "close": "닫기",
             "codeLabel": "인증 코드",
-            "codePrompt": "{email}로 보낸 {length}자리 코드를 입력해 주세요",
+            "codePrompt": "{length}자리 코드를 입력해 주세요. 보낸 주소: {email}",
             "confirm": "확인하고 받기",
             "deletePriceAlert": "지우기",
             "emailLabel": "이메일",
@@ -1197,20 +1196,20 @@
             "errUnavailable": "지금은 신청할 수 없어요. 잠시 뒤 다시 시도해 주세요.",
             "errWrongCode": "인증 코드가 맞지 않아요.",
             "fearGreedRule": "점수가 {fear}점 아래로 내려가 극단적 공포에 들어서거나 {greed}점 이상으로 올라 극단적 탐욕에 들어서면 알려 드려요. 구간을 벗어났다가 {gap}거래일 안에 다시 들어오면 새로 알리지 않아요.",
-            "known": "{email}로 받고 있어요.",
+            "known": "지금 받는 주소: {email}",
             "linkOffOnly": "메일 속 링크로는 끌 수만 있어요. 다시 켜려면 종목 화면에서 알림을 켜 주세요.",
             "loading": "불러오는 중이에요",
             "manage": "메일 설정",
             "marketCrypto": "크립토",
             "marketKr": "한국",
             "marketUs": "미국",
-            "member": "{email}로 보내 드려요.",
+            "member": "받는 주소: {email}",
             "noTopics": "켜 둔 알림이 없어요. 종목 화면의 알림 버튼으로 켤 수 있어요.",
             "notice": "알림 메일을 보내는 데만 이 주소를 써요. 수신을 거부하면 바로 지워요.",
             "otherEmail": "다른 주소로 받기",
             "panelIntroFearGreed": "공포 탐욕 지수가 극단 구간에 들어서면 아침에 메일로 알려 드려요.",
             "panelIntroSignals": "추세나 주요 신호가 바뀌면 아침에 메일로 알려 드려요.",
-            "panelSendTo": "{email}로 아침에 한 통 보내 드려요.",
+            "panelSendTo": "아침에 한 통 보내 드려요. 받는 주소: {email}",
             "panelTitle": "{name} 알림",
             "portfolioAll": "보유종목과 관심종목 전체",
             "portfolioAllHint": "담아 둔 종목의 추세나 주요 신호가 바뀌면 함께 알려 드려요.",
@@ -1224,7 +1223,7 @@
             "resendWait": "코드 다시 받기 ({seconds}초)",
             "schedule": "장이 끝난 뒤 새로 잡힌 것만 모아 한국 시간 아침 {from}시에서 {to}시 사이에 한 통으로 보내 드려요. 달라진 게 없는 날은 보내지 않아요.",
             "sendCode": "인증 코드 받기",
-            "sendTo": "{email}로 보내 드려요.",
+            "sendTo": "받는 주소: {email}",
             "settingsLink": "메일 설정",
             "signupLink": "회원가입 하기",
             "starToastAction": "메일로 받기",
@@ -1234,7 +1233,7 @@
             "stopAllYes": "네, 모두 끄기",
             "stopped": "그만 받기로 했어요.",
             "subscribed": "이미 받고 있어요.",
-            "successGuest": "신청했어요. 새로 잡힌 소식이 있으면 한국 시간 아침에 {email}로 보내 드려요.",
+            "successGuest": "신청했어요. 새로 잡힌 소식이 있으면 한국 시간 아침에 보내 드려요. 받는 주소: {email}",
             "successSignup": "회원이 되면 담아 둔 관심종목 전체를 한 번에 받을 수 있어요.",
             "switchFearGreed": "공포 탐욕 지수가 극단 구간에 들어서면",
             "switchSignals": "추세나 주요 신호가 바뀌면",
@@ -1283,7 +1282,6 @@
                 "20b566": "아직 등록한 보유종목이 없어요. 첫 종목을 추가해 보세요.",
                 "283e16": "삭제 중…",
                 "4e29b2": "보유종목을 일시적으로 불러오지 못했어요.",
-                "91d7d2": "{v0}주, 평단 ${v1}",
                 "ac4dd7": "삭제할까요?",
                 "addFirst": "종목 추가하기",
                 "cae421": "보유종목",
@@ -1292,7 +1290,9 @@
                 "e8f6b4": "보유종목을 불러오는 중이에요",
                 "eca4ac": "삭제 확정",
                 "editHolding": "{v0} 보유종목 수정",
-                "fc81e2": "삭제"
+                "fc81e2": "삭제",
+                "holdingAverage": "평단 {price}",
+                "holdingQuantity": "수량 {quantity}"
             },
             "PortfolioSignupCta": {
                 "body": "평단과 수량을 등록하면 종목마다 최근 가격 범위 안에서 내 평단이 어디쯤인지 보여 드려요.",
@@ -1453,6 +1453,15 @@
                 "e39068": "검색 중…",
                 "e62852": "검색 결과 없음. 티커(예: AAPL)로 검색해 보세요"
             },
+            "addMode": {
+                "added": "{name} 담았어요",
+                "alreadyAdded": "{name} 이미 담겨 있어요",
+                "done": "완료",
+                "markAdd": "담기",
+                "markAdded": "담김",
+                "removed": "{name} 뺐어요",
+                "title": "관심종목에 담을 종목을 골라요"
+            },
             "assetBadge": {
                 "coin": "코인",
                 "usOtc": "미국 OTC"
@@ -1515,8 +1524,7 @@
             },
             "common": {
                 "add": "종목 담기",
-                "emptyBody": "종목 옆의 별을 누르면 여기에 담겨서 들어올 때마다 시세를 바로 볼 수 있어요.",
-                "search": "종목 검색"
+                "emptyBody": "종목 옆의 별을 누르면 여기에 담겨서 들어올 때마다 시세를 바로 볼 수 있어요."
             },
             "home": {
                 "heading": "내 관심종목",
@@ -1551,6 +1559,7 @@
                 "convert": "보유로 전환",
                 "convertFor": "{v0} 보유로 전환",
                 "empty": "아직 담은 종목이 없어요",
+                "emptyBody": "위의 종목 담기를 누르거나 종목 옆의 별을 누르면 여기에 담겨요.",
                 "list": "관심종목 목록",
                 "loading": "관심종목을 불러오는 중이에요",
                 "price": "현재가",
@@ -4017,24 +4026,24 @@
                 "548fe0": "재시도",
                 "9a7569": "대화 목록",
                 "closeConversations": "대화 목록 닫기",
-                "errorAborted": "중단되었습니다.",
-                "errorBot": "요청을 처리할 수 없습니다.",
-                "errorConversationFull": "이 대화가 가득 찼습니다. 새 대화를 시작해 주세요.",
-                "errorConversationLimit": "대화 수 상한에 도달했습니다. 오래된 대화를 삭제해 주세요.",
-                "errorDeadline": "답변 시간이 초과됐습니다. 다시 생성해 주세요.",
-                "errorDisabled": "시그렌즈 AI는 지금 점검 중입니다. 잠시 후 다시 이용해 주세요.",
-                "errorGeneric": "오류가 발생했습니다. 다시 시도해 주세요.",
-                "errorInvalidBody": "요청을 처리할 수 없습니다. 새로고침 후 다시 시도해 주세요.",
+                "errorAborted": "중단했어요.",
+                "errorBot": "요청을 처리할 수 없어요.",
+                "errorConversationFull": "이 대화가 가득 찼어요. 새 대화를 시작해 주세요.",
+                "errorConversationLimit": "대화 수 한도에 닿았어요. 오래된 대화를 지워 주세요.",
+                "errorDeadline": "답변 시간이 지났어요. 다시 생성해 주세요.",
+                "errorDisabled": "시그렌즈 AI는 지금 점검 중이에요. 잠시 후 다시 이용해 주세요.",
+                "errorGeneric": "문제가 생겼어요. 다시 시도해 주세요.",
+                "errorInvalidBody": "요청을 처리할 수 없어요. 새로고침한 뒤 다시 시도해 주세요.",
                 "errorInvalidImage": "이미지를 읽지 못했어요. 다른 이미지로 다시 시도해 주세요.",
-                "errorNotFound": "대화를 찾을 수 없습니다.",
-                "errorPremiumTurnLimit": "오늘 고급 모델 사용 한도에 도달했습니다. 내일 다시 이용해 주세요.",
-                "errorRateLimited": "요청이 몰려 잠시 제한되었습니다. 잠시 후 다시 시도해 주세요.",
-                "errorServerBusy": "지금 요청이 많습니다. 잠시 후 다시 시도해 주세요.",
-                "errorServerError": "오류가 발생했습니다. 다시 시도해 주세요.",
+                "errorNotFound": "대화를 찾지 못했어요.",
+                "errorPremiumTurnLimit": "오늘 고급 모델 사용 한도에 닿았어요. 내일 다시 이용해 주세요.",
+                "errorRateLimited": "요청이 몰려 잠시 막혔어요. 잠시 후 다시 시도해 주세요.",
+                "errorServerBusy": "지금 요청이 많아요. 잠시 후 다시 시도해 주세요.",
+                "errorServerError": "문제가 생겼어요. 다시 시도해 주세요.",
                 "errorTooLarge": "이미지가 너무 커서 보낼 수 없어요. 이미지 수나 크기를 줄여 주세요.",
-                "errorTurnLimit": "오늘 사용 한도에 도달했습니다. 내일 다시 이용해 주세요.",
+                "errorTurnLimit": "오늘 사용 한도에 닿았어요. 내일 다시 이용해 주세요.",
                 "errorTurnLimitGuest": "비회원은 하루 {n}번까지 물어볼 수 있어요. 로그인하면 계속 이용할 수 있어요.",
-                "errorUnauthenticated": "로그인이 필요합니다.",
+                "errorUnauthenticated": "로그인이 필요해요.",
                 "guestNotice": "비회원 대화는 저장되지 않아요.",
                 "loginCta": "로그인",
                 "openConversations": "대화 목록"
@@ -4043,7 +4052,7 @@
                 "4077ce": "전송",
                 "attachImage": "이미지 첨부",
                 "attachedImages": "첨부한 이미지",
-                "betaNotice": "Beta: 답변에 오류가 있을 수 있으며 투자 조언이 아닙니다.",
+                "betaNotice": "베타라 답이 틀릴 수 있어요. 투자 조언이 아니에요.",
                 "charCount": "{len} / {max}",
                 "d2e7e7": "중단",
                 "fdad68": "메시지 입력",
@@ -4055,9 +4064,9 @@
                 "imageUnsupported": "{name}은(는) 지원하지 않는 형식이에요(PNG, JPEG, WebP, GIF만 올릴 수 있어요)",
                 "keyHint": "Enter 전송, Shift+Enter 줄바꿈",
                 "placeholder": "시그렌즈 AI에게 물어보세요…",
-                "remainingTurns": "오늘 {n}번 남음 | ",
+                "remainingTurns": "오늘 {n}번 더 물어볼 수 있어요",
                 "removeImage": "첨부 이미지 {n} 제거",
-                "tooLong": "{len} / {max}자로 너무 깁니다"
+                "tooLong": "{len} / {max}자로 너무 길어요"
             },
             "EmptyState": {
                 "a00741": "시그렌즈 계정으로 로그인",
@@ -4084,13 +4093,13 @@
                 "suggestionsLabel": "이렇게 물어볼 수 있어요"
             },
             "MessageList": {
-                "259976": "답변이 잘렸습니다. 이어서 질문해 주세요.",
+                "259976": "답변이 잘렸어요. 이어서 질문해 주세요.",
                 "19b2d1": "취소",
                 "43da5e": "다시 생성",
                 "6523ca": "다시 보내기",
-                "96adfe": "중단된 답변입니다.",
+                "96adfe": "중단한 답변이에요.",
                 "a55b1e": "복사",
-                "afd172": "답변 생성에 실패했습니다.",
+                "afd172": "답변을 만들지 못했어요.",
                 "analyzeChartChip": "{caption} 분석해 줘",
                 "barKind15Min": "15분봉",
                 "barKind1Day": "일봉",
@@ -4121,8 +4130,8 @@
                 "basisPrice": "이 대화에서 나온 가격이에요.",
                 "below": "{name} 종가가 {level} 이하로 내려가면 메일로 알려 드려요.",
                 "create": "알림 만들기",
-                "created": "만들었어요. {email}로 보내 드려요.",
-                "createdGuest": "만들었어요. {email}로 보내 드려요. 지울 때는 메일 속 설정 링크를 이용해 주세요.",
+                "created": "만들었어요. 받는 주소: {email}",
+                "createdGuest": "만들었어요. 받는 주소: {email}. 지울 때는 메일 속 설정 링크를 써 주세요.",
                 "dismiss": "만들지 않기",
                 "dismissed": "알림을 만들지 않았어요.",
                 "exists": "이미 같은 알림이 있어요.",
@@ -4145,7 +4154,7 @@
                 "9a7569": "대화 목록",
                 "backToSiglens": "시그렌즈 홈으로",
                 "deleteFailed": "대화를 삭제하지 못했어요. 다시 시도해 주세요.",
-                "empty": "아직 대화가 없습니다.",
+                "empty": "아직 대화가 없어요.",
                 "fc81e2": "삭제",
                 "groupOlder": "이전",
                 "groupToday": "오늘",
@@ -4156,7 +4165,7 @@
                 "guestTitle": "대화 기록",
                 "navigating": "불러오는 중…",
                 "newChat": "새 대화",
-                "noMatch": "검색 결과가 없습니다.",
+                "noMatch": "찾는 대화가 없어요.",
                 "privacy": "개인정보처리방침",
                 "renameCancel": "이름 변경 취소",
                 "renameFailed": "이름을 바꾸지 못했어요. 다시 시도해 주세요.",
