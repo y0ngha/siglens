@@ -6,11 +6,11 @@ import type {
     RawHoldingInput,
     SavePortfolioResult,
 } from '@/entities/portfolio/model';
-import { useAssetLabel } from '@/shared/i18n/assetLabel';
+import { assetDisplayName, useAssetLabel } from '@/shared/i18n/assetLabel';
 import { resolveLocale } from '@/shared/i18n/locales';
 import { trimTrailingZeros } from '@/shared/lib/trimTrailingZeros';
 import { useHoldingRowFocus } from '../hooks/useHoldingRowFocus';
-import { formatHoldingPrice, holdingDisplayName } from '../lib/holdingDisplay';
+import { formatHoldingPrice } from '../lib/holdingDisplay';
 import { ACTION_BUTTON, DANGER_BUTTON, ROW_CHROME } from '../lib/holdingStyles';
 import { HoldingForm } from './HoldingForm';
 
@@ -55,7 +55,7 @@ export function HoldingRow({
     const { symbol } = holding;
     const locale = resolveLocale(useLocale());
     const assetLabel = useAssetLabel();
-    const name = holdingDisplayName(holding, assetLabel);
+    const name = assetDisplayName(holding, assetLabel);
 
     if (isEditing) {
         return (

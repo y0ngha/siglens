@@ -169,9 +169,7 @@ test.describe('not found', () => {
         const response = await page.goto('http://ai.localhost:4300/foo/bar');
         expect(response?.status()).toBe(404);
 
-        await expect(page).toHaveTitle(
-            '페이지를 찾을 수 없습니다 | 시그렌즈 AI'
-        );
+        await expect(page).toHaveTitle('페이지를 찾지 못했어요 | 시그렌즈 AI');
         await expect(
             page.getByRole('link', { name: '새 대화 시작' })
         ).toBeVisible();

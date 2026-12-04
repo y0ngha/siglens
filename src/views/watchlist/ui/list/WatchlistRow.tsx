@@ -10,7 +10,7 @@ import { HoldingForm } from '@/features/portfolio-management/ui/HoldingForm';
 import { WATCHLIST_ROW_CHROME } from '@/features/watchlist/lib/watchlistStyles';
 import { MiniTrend } from '@/features/watchlist/ui/MiniQuoteRow';
 import { useInViewOnce } from '@/shared/hooks/useInViewOnce';
-import { useAssetLabel } from '@/shared/i18n/assetLabel';
+import { assetDisplayName, useAssetLabel } from '@/shared/i18n/assetLabel';
 import {
     BUTTON_OUTLINE,
     BUTTON_OUTLINE_DANGER,
@@ -20,7 +20,6 @@ import { cn } from '@/shared/lib/cn';
 import { symbolLabel } from '@/shared/lib/symbolLabel';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useRowConvertMode } from '../../hooks/useRowConvertMode';
-import { watchlistDisplayName } from '../../lib/watchlistDisplayName';
 import { RowQuote } from './RowQuote';
 
 // 보이는 높이(30px)는 행 밀도를 위해 두고 누를 높이만 44px로 늘린다(DESIGN.md#DS-23). `z-10`은 행 전체를
@@ -67,10 +66,7 @@ export function WatchlistRow({
     const { isConverting, open, close, setRow, triggerRef } =
         useRowConvertMode(observeRow);
     const assetLabel = useAssetLabel();
-    const name = symbolLabel(
-        item.symbol,
-        watchlistDisplayName(item, assetLabel)
-    );
+    const name = symbolLabel(item.symbol, assetDisplayName(item, assetLabel));
 
     if (isConverting) {
         return (

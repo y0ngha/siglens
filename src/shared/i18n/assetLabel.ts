@@ -36,3 +36,18 @@ export function useAssetLabel(): (symbol: string, fallback: string) => string {
         return t.has(key) ? t(key) : fallback;
     };
 }
+
+/** `useAssetLabel`이 돌려주는 조회 함수 — 카탈로그에 없으면 `fallback`을 그대로 돌려준다. */
+export type AssetLabelLookup = (symbol: string, fallback: string) => string;
+
+/**
+ * 담아 둔 종목(관심종목·보유종목)의 표시명. 카탈로그 이름(ko는 한글명) → 저장된 회사명 → 심볼 순이다 — 저장된
+ * 이름이 영문이라도 ko 화면은 한글명을 우선한다. 관심종목 행·이름 순 정렬, 보유종목 행·위치 카드, 저장·삭제
+ * 안내가 모두 이 규칙 하나를 써서 같은 종목이 화면마다 다른 이름으로 보이지 않는다.
+ */
+export function assetDisplayName(
+    item: { readonly symbol: string; readonly companyName: string | null },
+    assetLabel: AssetLabelLookup
+): string {
+    return assetLabel(item.symbol, item.companyName ?? item.symbol);
+}

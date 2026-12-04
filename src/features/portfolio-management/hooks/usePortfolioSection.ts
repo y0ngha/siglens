@@ -8,8 +8,7 @@ import type {
     RawHoldingInput,
     SavePortfolioResult,
 } from '@/entities/portfolio/model';
-import { useAssetLabel } from '@/shared/i18n/assetLabel';
-import { holdingDisplayName } from '../lib/holdingDisplay';
+import { assetDisplayName, useAssetLabel } from '@/shared/i18n/assetLabel';
 import {
     closeIfCurrent,
     resolveHoldingsListView,
@@ -117,7 +116,7 @@ export function usePortfolioSection({
                 onHoldingsChange?.();
                 setStatusMessage(
                     tToast('holdingSaved', {
-                        v0: holdingDisplayName(result.holding, assetLabel),
+                        v0: assetDisplayName(result.holding, assetLabel),
                     })
                 );
             }
@@ -161,7 +160,7 @@ export function usePortfolioSection({
             setStatusMessage(
                 tToast('holdingDeleted', {
                     v0: deleted
-                        ? holdingDisplayName(deleted, assetLabel)
+                        ? assetDisplayName(deleted, assetLabel)
                         : symbol,
                 })
             );

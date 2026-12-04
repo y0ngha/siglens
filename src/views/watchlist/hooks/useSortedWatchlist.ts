@@ -6,9 +6,8 @@ import {
     sortWatchlistItems,
     type WatchlistSort,
 } from '@/features/watchlist/lib/sortWatchlist';
-import { useAssetLabel } from '@/shared/i18n/assetLabel';
+import { assetDisplayName, useAssetLabel } from '@/shared/i18n/assetLabel';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
-import { watchlistDisplayName } from '../lib/watchlistDisplayName';
 
 /**
  * 고른 기준으로 정렬한 관심 목록. 이름 순은 화면에 보이는 이름을 화면 로케일로 비교하고,
@@ -22,7 +21,7 @@ export function useSortedWatchlist(
     const locale = useResolvedLocale();
     const changeBySymbol = useWatchlistChanges(items, sort === 'change');
     return sortWatchlistItems(items, sort, {
-        nameOf: item => watchlistDisplayName(item, assetLabel),
+        nameOf: item => assetDisplayName(item, assetLabel),
         changeOf: item => changeBySymbol.get(item.symbol) ?? null,
         locale,
     });

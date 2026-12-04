@@ -3,20 +3,6 @@ import { INTL_LOCALE, type Locale } from '@/shared/i18n/locales';
 import { cachedNumberFormat } from '@/shared/lib/intlFormatCache';
 import { trimTrailingZeros } from '@/shared/lib/trimTrailingZeros';
 
-/** `useAssetLabel`이 돌려주는 조회 함수. 카탈로그에 없으면 `fallback`을 그대로 돌려준다. */
-export type AssetLabelLookup = (symbol: string, fallback: string) => string;
-
-/**
- * 보유종목의 표시명. 카탈로그 이름(ko는 한글명) → 저장된 회사명 → 심볼 순이다. 관심종목 행
- * (`watchlistDisplayName`)과 같은 규칙이라 두 화면에서 같은 종목이 같은 이름으로 보인다.
- */
-export function holdingDisplayName(
-    holding: { symbol: string; companyName: string | null },
-    assetLabel: AssetLabelLookup
-): string {
-    return assetLabel(holding.symbol, holding.companyName ?? holding.symbol);
-}
-
 /** 정수부에 세 자리마다 쉼표를 넣는다. 네 로케일(ko·en·ja·zh) 모두 쉼표가 자릿수 구분자다. */
 function groupThousands(integer: string): string {
     return integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -44,7 +30,7 @@ export function formatHoldingPrice(
     symbol: string,
     locale: Locale
 ): string {
-    const currency = currencyForSymbol(symbol) === 'KRW' ? 'KRW' : 'USD';
+    const currency = currencyForSymbol(symbol);
     const [integer = '0', fraction = ''] = trimTrailingZeros(value).split('.');
     // 달러는 늘 센트 두 자리까지 보인다(`150` → `150.00`). 원화는 소수를 붙이지 않는다.
     const paddedFraction =

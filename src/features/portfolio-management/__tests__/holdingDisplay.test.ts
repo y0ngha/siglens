@@ -1,4 +1,4 @@
-import { formatHoldingPrice, holdingDisplayName } from '../lib/holdingDisplay';
+import { formatHoldingPrice } from '../lib/holdingDisplay';
 
 describe('formatHoldingPrice', () => {
     it('미국 종목은 통화 기호와 센트 두 자리를 붙인다(ko는 US$)', () => {
@@ -46,31 +46,5 @@ describe('formatHoldingPrice', () => {
         expect(formatHoldingPrice('1234567.5', 'BRK-A', 'ko')).toBe(
             'US$1,234,567.50'
         );
-    });
-});
-
-describe('holdingDisplayName', () => {
-    const lookup = (symbol: string, fallback: string) =>
-        symbol === 'NFLX' ? '넷플릭스' : fallback;
-
-    it('카탈로그 이름을 먼저 쓴다', () => {
-        expect(
-            holdingDisplayName(
-                { symbol: 'NFLX', companyName: 'Netflix Inc.' },
-                lookup
-            )
-        ).toBe('넷플릭스');
-    });
-
-    it('카탈로그에 없으면 저장된 회사명, 그것도 없으면 심볼이다', () => {
-        expect(
-            holdingDisplayName(
-                { symbol: 'ZZZ', companyName: 'Zed Corp.' },
-                lookup
-            )
-        ).toBe('Zed Corp.');
-        expect(
-            holdingDisplayName({ symbol: 'ZZZ', companyName: null }, lookup)
-        ).toBe('ZZZ');
     });
 });

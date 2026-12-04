@@ -1,9 +1,8 @@
 'use client';
 
 import type { PortfolioHoldingView } from '@/entities/portfolio/model';
-import { holdingDisplayName } from '@/features/portfolio-management/lib/holdingDisplay';
 import { useInViewOnce } from '@/shared/hooks/useInViewOnce';
-import { useAssetLabel } from '@/shared/i18n/assetLabel';
+import { assetDisplayName, useAssetLabel } from '@/shared/i18n/assetLabel';
 /**
  * `/portfolio` 그리드의 보유종목 카드 한 장 — 종목 이름, 포지션 빌딩, 숫자 표. 화면에 들어올 때만
  * 봉을 받고(`useHoldingRangeFacts`), 그릴 수 없으면 카드 단위로 대체 본문을 보인다.
@@ -36,7 +35,7 @@ function validAverage(raw: string): number | null {
 export function PositionHoldingCard({ holding }: PositionHoldingCardProps) {
     const [setNode, isVisible] = useInViewOnce<HTMLDivElement>();
     // 보유종목 행(`HoldingRow`)과 같은 규칙이다: 카탈로그 이름 → 저장된 회사명 → 심볼, 티커는 다음 줄.
-    const name = holdingDisplayName(holding, useAssetLabel());
+    const name = assetDisplayName(holding, useAssetLabel());
     const avg = validAverage(holding.averagePrice);
     const { facts, isLoading, isError } = useHoldingRangeFacts(
         holding.symbol,
