@@ -39,8 +39,10 @@ describe('ToolActivity', () => {
             />
         );
         const summary = screen.getByRole('button', { expanded: false });
-        expect(summary).toHaveTextContent('기간별 수익률과 낙폭');
-        expect(summary).not.toHaveTextContent('데이터 조회');
+        fireEvent.click(summary);
+        const list = screen.getByRole('list', { name: '사용한 도구' });
+        expect(list).toHaveTextContent('기간별 수익률과 낙폭');
+        expect(list).not.toHaveTextContent('데이터 조회');
     });
 
     it('renders nothing without tools', () => {
@@ -48,10 +50,11 @@ describe('ToolActivity', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
-    it('folds finished tools into one localized summary — no function names, no raw payloads — and expands to a step list', () => {
+    it('folds finished tools into one count line — no function names, no raw payloads — and expands to a step list', () => {
         wrap(<ToolActivity tools={done} />);
         const summary = screen.getByRole('button', { expanded: false });
-        expect(summary).toHaveTextContent('시세, 뉴스 확인 | 3.2초');
+        expect(summary).toHaveTextContent('데이터 2가지를 확인했어요 (3.2초)');
+        expect(summary).not.toHaveTextContent('시세');
         expect(screen.queryByText(/get_quote|get_news/)).toBeNull();
         fireEvent.click(summary);
         expect(summary).toHaveAttribute('aria-expanded', 'true');
@@ -71,28 +74,33 @@ describe('ToolActivity', () => {
             status: 'ok' as const,
             ms: 1000,
         });
+        const stepsText = (): string => {
+            fireEvent.click(screen.getByRole('button'));
+            return (
+                screen.getByRole('list', { name: '사용한 도구' }).textContent ??
+                ''
+            );
+        };
         const daily = wrap(
             <ToolActivity
                 tools={[bars('d', { symbol: 'AAPL', timeframe: '1Day' })]}
             />
         );
-        expect(screen.getByRole('button')).toHaveTextContent(
-            '차트, 지표, 공포탐욕 지수 확인'
-        );
+        expect(stepsText()).toContain('차트, 지표, 공포탐욕 지수');
         daily.unmount();
         for (const args of [
             { symbol: 'AAPL', timeframe: '4Hour' },
             { symbol: 'AAPL' },
         ]) {
             const view = wrap(<ToolActivity tools={[bars('x', args)]} />);
-            const text = screen.getByRole('button').textContent ?? '';
-            expect(text).toContain('차트와 지표 확인');
+            const text = stepsText();
+            expect(text).toContain('차트와 지표');
             expect(text).not.toContain('공포탐욕');
             view.unmount();
         }
     });
 
-    it('folds daily and intraday chart lookups into the fear-greed entry in the summary but keeps one row per call', () => {
+    it('counts daily and intraday chart lookups as one kind of data but keeps one row per call', () => {
         wrap(
             <ToolActivity
                 tools={[
@@ -121,8 +129,7 @@ describe('ToolActivity', () => {
             />
         );
         const summary = screen.getByRole('button');
-        expect(summary).toHaveTextContent('차트, 지표, 공포탐욕 지수 확인');
-        expect(summary.textContent).not.toContain('차트와 지표 확인');
+        expect(summary).toHaveTextContent('데이터 1가지를 확인했어요 (3.0초)');
         fireEvent.click(summary);
         const list = screen.getByRole('list', { name: '사용한 도구' });
         expect(list.querySelectorAll('li')).toHaveLength(3);
@@ -192,7 +199,27 @@ describe('ToolActivity', () => {
         expect(list).toHaveTextContent('데이터 조회');
     });
 
-    it('a failed call marks the summary as partial and the step as failed', () => {
+    it('counts only lookups that returned data, and marks the rest as a partial failure', () => {
+        wrap(
+            <ToolActivity
+                tools={[
+                    ...done,
+                    {
+                        id: 'e',
+                        name: 'get_options_summary',
+                        args: {},
+                        status: 'error',
+                        ms: 10,
+                    },
+                ]}
+            />
+        );
+        expect(screen.getByRole('button')).toHaveTextContent(
+            '데이터 2가지를 확인했어요 (3.2초) | 일부 실패'
+        );
+    });
+
+    it('when no lookup returned data, says so instead of a count', () => {
         wrap(
             <ToolActivity
                 tools={[
@@ -207,7 +234,9 @@ describe('ToolActivity', () => {
             />
         );
         const summary = screen.getByRole('button');
-        expect(summary).toHaveTextContent('뉴스 확인 | 일부 실패');
+        expect(summary).toHaveTextContent('데이터를 확인하지 못했어요');
+        expect(summary).not.toHaveTextContent('가지를 확인했어요');
+        expect(summary).not.toHaveTextContent('일부 실패');
         fireEvent.click(summary);
         expect(screen.getByText('실패')).toBeInTheDocument();
     });
@@ -238,6 +267,7 @@ describe('ToolActivity', () => {
         wrap(
             <ToolActivity
                 tools={[
+                    ...done,
                     {
                         id: 'f',
                         name: 'get_news',

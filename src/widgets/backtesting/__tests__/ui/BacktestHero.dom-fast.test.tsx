@@ -7,9 +7,21 @@ const STATS = makeStats({
 });
 
 describe('BacktestHero', () => {
-    it('renders the run period as months', () => {
+    it('renders the run period as months in a Korean eyebrow, without the English kicker', () => {
         render(<BacktestHero stats={STATS} />);
-        expect(screen.getByText(/2024\.11~2026\.11/)).toBeInTheDocument();
+        expect(
+            screen.getByText('백테스트 결과, 2024.11~2026.11')
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/BACKTESTING RESULTS/)).toBeNull();
+    });
+
+    it('sums the result up in one line from the numbers on the page', () => {
+        render(<BacktestHero stats={STATS} />);
+        expect(
+            screen.getByText(
+                '같은 종목을 계속 들고 있었을 때보다 수익률은 낮았지만(+29.1% 대 +44.3%), 가장 크게 떨어진 폭은 -12.4%로 계속 보유(-30.0%)보다 작았어요.'
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders the heading and the ticker count in the lead', () => {

@@ -51,13 +51,13 @@ describe('SignupContent', () => {
         );
     });
 
-    it('소셜 버튼 뒤에 약관 안내 문구와 "또는 이메일로 가입" 구분을 순서대로 둔다', () => {
+    it('소셜 버튼 뒤에 약관 안내 문구와 "또는" 구분을 순서대로 둔다', () => {
         render(<SignupContent />);
         const slot = screen.getByTestId('signup-form');
         const note = screen.getByText(
-            '소셜 로그인을 시작하면 약관 동의 단계로 이어집니다.'
+            'Google로 시작하면 다음 화면에서 약관에 동의해요.'
         );
-        const divider = screen.getByText('또는 이메일로 가입');
+        const divider = screen.getByText('또는');
 
         expect(slot).toContainElement(note);
         expect(slot).toContainElement(divider);

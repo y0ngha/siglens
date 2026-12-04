@@ -21,9 +21,10 @@ export function RailFooter({ siteUrl, localePrefix }: RailFooterProps) {
     const t = useTranslations('widgets.agent-chat');
     return (
         <div className="px-1 pt-3 text-xs text-secondary-400">
+            {/* `lg` 미만에서 이 레일은 서랍 안에만 나오고, 서랍 맨 위에 같은 홈 링크가 있다. 두 번 보이지 않게 숨긴다. */}
             <a
                 href={`${siteUrl}${localePrefix}/`}
-                className={cn(LINK, 'inline-flex items-center gap-1')}
+                className={cn(LINK, 'hidden items-center gap-1 lg:inline-flex')}
             >
                 {t('Sidebar.backToSiglens')}
                 <ArrowUpRightIcon className="size-3" />

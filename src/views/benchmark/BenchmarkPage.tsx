@@ -13,6 +13,7 @@ import { BENCHMARK_DATA_LICENSE_URL } from '@/shared/config/benchmark';
 import { DEFAULT_LOCALE, localePath, type Locale } from '@/shared/i18n/locales';
 import { formatBenchmarkDate } from '@/shared/lib/benchmarkFormat';
 import { brandAiName } from '@/shared/lib/brandName';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { GITHUB_URL } from '@/shared/lib/seo';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
@@ -22,6 +23,7 @@ import {
     formatBenchmarkPoolSummary,
 } from './lib/benchmarkPageModel';
 import { toBenchmarkScoreRows } from './lib/benchmarkScoreTable';
+import { BenchmarkDetails } from './ui/page/BenchmarkDetails';
 import { BENCHMARK_TEXT_LINK } from './ui/page/benchmarkPageStyles';
 import { BenchmarkScoreTable } from './ui/page/BenchmarkScoreTables';
 import { BenchmarkSection } from './ui/page/BenchmarkSection';
@@ -181,7 +183,23 @@ export async function BenchmarkPage({
                     <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance text-secondary-50 sm:text-[42px] sm:leading-tight">
                         {t('hero.title', { brand })}
                     </h1>
-                    <p className="mt-4 text-base leading-7 text-pretty text-secondary-300">
+                    {/* 들어온 사람이 묻는 것은 "시그렌즈 AI가 더 나은가"다. 결과 한 문장을 제목 바로 아래에 두고,
+                        써 볼 사람을 위한 채움 버튼 하나를 잇는다. 측정 방법은 그 아래 문단과 접힌 통계가 맡는다. */}
+                    {headline ? (
+                        <p className="mt-4 text-lg leading-8 text-pretty text-secondary-100">
+                            {t('headline.summary', { ...headline.summary })}
+                        </p>
+                    ) : null}
+                    <a
+                        href={`${aiSiteUrl}${localePath(locale, '/')}`}
+                        className={cn(
+                            BUTTON_PRIMARY,
+                            'mt-5 h-11 w-full px-5 text-sm sm:w-auto'
+                        )}
+                    >
+                        {t('hero.askCta', { brand })}
+                    </a>
+                    <p className="mt-6 text-base leading-7 text-pretty text-secondary-300">
                         {t('hero.lede', {
                             brand,
                             items: totalItems,
@@ -210,12 +228,11 @@ export async function BenchmarkPage({
                 <BenchmarkSection
                     id="benchmark-headline"
                     title={t('headline.title')}
-                    sub={t('headline.sub', { lambda })}
                 >
                     {headline ? (
-                        <>
-                            <p className="text-lg leading-8 text-secondary-100">
-                                {t('headline.summary', { ...headline.summary })}
+                        <BenchmarkDetails summary={t('headline.detailsLabel')}>
+                            <p className="text-[15px] leading-6 text-secondary-400">
+                                {t('headline.sub', { lambda })}
                             </p>
                             <div className="mt-5 flex flex-col gap-4">
                                 {headline.groups.map(group => (
@@ -243,7 +260,7 @@ export async function BenchmarkPage({
                                     alpha: headline.significanceLevel,
                                 })}
                             </p>
-                        </>
+                        </BenchmarkDetails>
                     ) : null}
                 </BenchmarkSection>
 
@@ -252,65 +269,67 @@ export async function BenchmarkPage({
                     title={t('breakdown.title')}
                     sub={t('breakdown.sub')}
                 >
-                    <div className="flex flex-col gap-4">
-                        <BenchmarkScoreTable
-                            caption={t('breakdown.byLevel', { lambda })}
-                            rowHeader={t('breakdown.rowLevel')}
-                            targets={targets}
-                            rows={[
-                                {
-                                    key: 'overall',
-                                    label: t('breakdown.rowOverall'),
-                                    scores: breakdown.overall,
-                                },
-                                ...toBenchmarkScoreRows(
-                                    BENCHMARK_OBJECTIVE_LEVELS,
-                                    breakdown.byLevel,
+                    <BenchmarkDetails summary={t('breakdown.detailsLabel')}>
+                        <div className="flex flex-col gap-4">
+                            <BenchmarkScoreTable
+                                caption={t('breakdown.byLevel', { lambda })}
+                                rowHeader={t('breakdown.rowLevel')}
+                                targets={targets}
+                                rows={[
+                                    {
+                                        key: 'overall',
+                                        label: t('breakdown.rowOverall'),
+                                        scores: breakdown.overall,
+                                    },
+                                    ...toBenchmarkScoreRows(
+                                        BENCHMARK_OBJECTIVE_LEVELS,
+                                        breakdown.byLevel,
+                                        levelText
+                                    ),
+                                ]}
+                            />
+                            <p className="-mt-2 text-xs leading-5 text-secondary-400">
+                                {t('breakdown.overallNote')}
+                            </p>
+                            <BenchmarkScoreTable
+                                caption={t('breakdown.byMarket', { lambda })}
+                                rowHeader={t('breakdown.rowMarket')}
+                                targets={targets}
+                                rows={toBenchmarkScoreRows(
+                                    BENCHMARK_MARKETS,
+                                    breakdown.byMarket,
+                                    marketText
+                                )}
+                            />
+                            <BenchmarkScoreTable
+                                caption={t('breakdown.bySubset', { lambda })}
+                                rowHeader={t('breakdown.rowSubset')}
+                                targets={targets}
+                                rows={toBenchmarkScoreRows(
+                                    BENCHMARK_SUBSETS,
+                                    breakdown.bySubset,
+                                    subsetText
+                                )}
+                            />
+                            <BenchmarkScoreTable
+                                caption={t('breakdown.judged')}
+                                rowHeader={t('breakdown.rowLevel')}
+                                targets={targets}
+                                rows={toBenchmarkScoreRows(
+                                    BENCHMARK_JUDGED_LEVELS,
+                                    breakdown.judged,
                                     levelText
-                                ),
-                            ]}
-                        />
-                        <p className="-mt-2 text-xs leading-5 text-secondary-400">
-                            {t('breakdown.overallNote')}
-                        </p>
-                        <BenchmarkScoreTable
-                            caption={t('breakdown.byMarket', { lambda })}
-                            rowHeader={t('breakdown.rowMarket')}
-                            targets={targets}
-                            rows={toBenchmarkScoreRows(
-                                BENCHMARK_MARKETS,
-                                breakdown.byMarket,
-                                marketText
-                            )}
-                        />
-                        <BenchmarkScoreTable
-                            caption={t('breakdown.bySubset', { lambda })}
-                            rowHeader={t('breakdown.rowSubset')}
-                            targets={targets}
-                            rows={toBenchmarkScoreRows(
-                                BENCHMARK_SUBSETS,
-                                breakdown.bySubset,
-                                subsetText
-                            )}
-                        />
-                        <BenchmarkScoreTable
-                            caption={t('breakdown.judged')}
-                            rowHeader={t('breakdown.rowLevel')}
-                            targets={targets}
-                            rows={toBenchmarkScoreRows(
-                                BENCHMARK_JUDGED_LEVELS,
-                                breakdown.judged,
-                                levelText
-                            )}
-                        />
-                        <LabelCountsTable
-                            caption={t('breakdown.counts')}
-                            targetHeader={t('headline.target')}
-                            targets={targets}
-                            labelCounts={breakdown.labelCounts}
-                            labelText={labelText}
-                        />
-                    </div>
+                                )}
+                            />
+                            <LabelCountsTable
+                                caption={t('breakdown.counts')}
+                                targetHeader={t('headline.target')}
+                                targets={targets}
+                                labelCounts={breakdown.labelCounts}
+                                labelText={labelText}
+                            />
+                        </div>
+                    </BenchmarkDetails>
                 </BenchmarkSection>
 
                 <BenchmarkSection

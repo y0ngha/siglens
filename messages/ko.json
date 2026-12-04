@@ -9,18 +9,21 @@
                 "1b6c6d": "AI 모델 API 키 로딩 중",
                 "3a0c2b": "회원 탈퇴",
                 "3c3776": "이메일",
-                "54ac38": "계정과 관련된 모든 정보가 즉시 영구 파기됩니다.",
+                "54ac38": "계정의 모든 정보가 바로 지워지고, 되돌릴 수 없어요.",
                 "622fae": "계정 설정",
                 "64f90b": "AI 모델 API 키",
-                "752a1e": "이 작업은 되돌릴 수 없습니다",
+                "752a1e": "되돌릴 수 없어요",
                 "7be993": "표시 이름",
-                "b8fd1b": "프로필 정보를 확인하고 계정을 관리합니다.",
+                "b8fd1b": "프로필을 확인하고 계정을 관리해요.",
                 "bfc060": "마음이 바뀌셨나요?",
                 "c4079e": "프로필 로딩 중",
-                "c6c674": "미설정",
+                "c6c674": "설정 안 함",
                 "f5162c": "회원 등급",
-                "fa7c86": "회원 탈퇴 진행",
-                "siglensApi": "시그렌즈 API"
+                "fa7c86": "회원 탈퇴하기",
+                "siglensApi": "시그렌즈 API",
+                "tierFree": "일반",
+                "tierMember": "회원",
+                "tierPro": "프로"
             }
         },
         "ai": {
@@ -71,10 +74,10 @@
             "breadcrumb": "백테스트",
             "page": {
                 "693b62": "투자 면책 고지",
-                "8e0330": "* 본 결과는 과거 데이터 기반 백테스팅이며 미래 수익을\n                        보장하지 않습니다. 투자 판단의 책임은 투자자 본인에게\n                        있습니다."
+                "8e0330": "* 과거 데이터로 돌린 백테스트라 앞으로의 수익을 보장하지 않아요. 투자 판단의 책임은 투자자 본인에게 있어요."
             },
             "seo": {
-                "datasetName": "{v0} AI 기술적 분석 백테스팅 데이터셋",
+                "datasetName": "{v0} AI 기술적 분석 백테스트 데이터셋",
                 "variableMeasured": "AI 일일 분석을 따른 매매의 종목별 승률, 수익률, 최대 낙폭과 보유 전략과의 비교"
             }
         },
@@ -254,7 +257,7 @@
                 "guideCategoriesLabel": "차트 가이드 분류",
                 "heading": "가격대는 이렇게 정해요",
                 "historyBody": "같은 방식의 분석을 과거 데이터로 사후 검증한 결과를 공개해요.",
-                "historyLink": "백테스팅 결과 보기",
+                "historyLink": "백테스트 결과 보기",
                 "historyTitle": "지난 기록",
                 "invalidationBody": "분석마다 그 판단이 깨졌다고 볼 가격을 함께 적어 둬요. 비회원도 하루 {count}종목까지 볼 수 있어요.",
                 "invalidationLink": "차트 가이드 보기",
@@ -430,8 +433,8 @@
         },
         "signup": {
             "SignupContent": {
-                "50f3e4": "소셜 로그인을 시작하면 약관 동의 단계로 이어집니다.",
-                "emailDivider": "또는 이메일로 가입"
+                "50f3e4": "Google로 시작하면 다음 화면에서 약관에 동의해요.",
+                "emailDivider": "또는"
             },
             "page": {
                 "8ba06b": "소셜 계정으로 가입",
@@ -583,7 +586,7 @@
                 "expiredCode": "인증 코드가 만료되었습니다.",
                 "expiredResetToken": "재설정 링크가 만료되었습니다. 다시 요청해 주세요.",
                 "invalidCode": "인증 코드가 올바르지 않습니다.",
-                "invalidCredentials": "이메일 또는 비밀번호가 올바르지 않습니다.",
+                "invalidCredentials": "이메일이나 비밀번호가 맞지 않아요. 다시 확인해 주세요.",
                 "invalidResetLink": "재설정 링크가 올바르지 않습니다. 비밀번호 찾기를 다시 시도해주세요.",
                 "invalidResetToken": "재설정 링크가 유효하지 않거나 이미 사용되었습니다. 다시 요청해 주세요.",
                 "loginFailed": "로그인 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
@@ -898,10 +901,10 @@
             "DeleteAccountConfirm": {
                 "009e27": "계정 영구 삭제",
                 "19b2d1": "취소",
-                "56dd08": "계속하려면 본인 이메일을 정확히 입력하세요",
-                "5c7233": "지금 로그인된 모든 기기에서 로그아웃되고, 소셜 로그인(구글\n                    등) 연결도 자동으로 해제됩니다.",
-                "6f8404": "법령상 보유 사유가 있는 경우 해당 기간 동안만 보유됩니다.",
-                "a060ae": "이메일, 닉네임, 프로필 사진이 즉시 영구 삭제됩니다.",
+                "56dd08": "계속하려면 내 이메일을 정확히 입력해 주세요",
+                "5c7233": "로그인된 모든 기기에서 로그아웃되고, 구글 같은 소셜 로그인 연결도 해제돼요.",
+                "6f8404": "법령에 따라 보관해야 하는 정보는 그 기간 동안만 보관해요.",
+                "a060ae": "이메일, 닉네임, 프로필 사진이 바로 영구 삭제돼요.",
                 "b5b216": "탈퇴 처리 중…"
             }
         },
@@ -955,17 +958,20 @@
                 "b45630": "API 키 보이기"
             },
             "ApiKeySection": {
-                "017638": "등록한 키는 계정에만 저장되며 안전한 방식으로 암호화됩니다.",
+                "017638": "키는 암호화해서 내 계정에만 저장해요.",
                 "19b2d1": "취소",
                 "1f1712": "저장",
                 "283e16": "삭제 중…",
-                "363c34": "미등록",
+                "363c34": "등록 안 됨",
                 "64f90b": "AI 모델 API 키",
                 "9f6785": "저장 중…",
                 "apiKeyLabel": "{v0} API 키",
                 "e848ed": "등록됨",
                 "fc669b": "재등록",
-                "fc81e2": "삭제"
+                "fc81e2": "삭제",
+                "intro": "내 API 키를 등록하면 ''{badge}'' 표시가 붙은 모델을 쓸 수 있어요.",
+                "register": "등록하기",
+                "registerLabel": "{v0} 키 등록하기"
             }
         },
         "auth-login": {
@@ -979,7 +985,9 @@
         "auth-logout": {
             "LogoutButton": {
                 "3879f0": "로그아웃",
-                "3bc873": "로그아웃 중…"
+                "3bc873": "로그아웃 중…",
+                "done": "로그아웃했어요",
+                "failed": "로그아웃하지 못했어요. 다시 시도해 주세요."
             }
         },
         "auth-oauth-consent": {
@@ -1016,11 +1024,11 @@
         },
         "auth-signup": {
             "SignupBenefits": {
-                "detail": "''{feature}''을 켜고 모든 종목의 AI 분석을 자세히 보기",
-                "emailReport": "원할 때만 보유종목과 관심종목 소식을 메일로 받기",
+                "detail": "모든 종목 ''{feature}''",
+                "emailReport": "원할 때 메일로 종목 소식",
                 "heading": "회원 혜택",
-                "models": "AI 모델 {count}개를 더 골라 쓰기",
-                "timeframes": "{from}부터 {to}까지 여러 주기의 차트와 AI 분석"
+                "models": "AI 모델 {count}개 더",
+                "timeframes": "{from}~{to} 차트와 AI 분석"
             },
             "SignupForm": {
                 "403732": "6자리 코드",
@@ -1040,7 +1048,7 @@
                 "f4a9ff": "인증 코드 받기",
                 "stepCode": "2단계: 인증 코드 확인",
                 "stepDetails": "3단계: 비밀번호 및 표시 이름 설정",
-                "stepEmail": "1단계: 이메일 인증 요청"
+                "stepEmail": "이메일로 가입하기"
             }
         },
         "contact-form": {
@@ -1262,6 +1270,7 @@
                 "4e29b2": "보유종목을 일시적으로 불러오지 못했어요.",
                 "91d7d2": "{v0}주, 평단 ${v1}",
                 "ac4dd7": "삭제할까요?",
+                "addFirst": "종목 추가하기",
                 "cae421": "보유종목",
                 "deleteHolding": "{v0} 보유종목 삭제",
                 "e1407b": "수정",
@@ -1498,6 +1507,7 @@
                 "heading": "내 관심종목",
                 "more": "{v0}개 더 보기",
                 "popular": "인기 종목 보기",
+                "searchCta": "종목 검색하기",
                 "viewAll": "전체 보기"
             },
             "page": {
@@ -2141,7 +2151,7 @@
                 "description": "미국 대형주와 지수 ETF에 AI 일일 분석을 매 거래일 적용한 백테스트입니다. 진입 구간, 목표가, 손절가를 그대로 따랐을 때의 결과를 종목별로 정리했고, 계속 보유한 경우 및 임의 날짜에 진입한 경우와 비교했습니다. 미래 성과를 보장하지 않습니다.",
                 "title": "AI 주식 분석 백테스트: 미국 대형주 10종목 2년 결과"
             },
-            "backtestingOgAlt": "{v0} AI 백테스팅 결과",
+            "backtestingOgAlt": "{v0} AI 백테스트 결과",
             "developers": {
                 "description": "시세, 차트 지표, 뉴스, 옵션, 재무, 저장된 AI 분석을 API로 가져가세요. AI 분석은 내 LLM 키(BYOK)로 만들고, OpenAPI 문서와 Claude Skill도 받을 수 있어요.",
                 "metaTitle": "시그렌즈 개발자 API: 종목 분석 데이터를 HTTP로 가져가기",
@@ -2649,6 +2659,10 @@
             "InfoTooltip": {
                 "9b3193": "추가 정보"
             },
+            "ModelAccessBadge": {
+                "byok": "내 키 필요",
+                "member": "회원"
+            },
             "NewsCardShell": {
                 "074b02": "(새 탭)"
             },
@@ -2666,6 +2680,9 @@
             },
             "RegionTabs": {
                 "1eafbd": "지역 선택"
+            },
+            "TableScrollHint": {
+                "hint": "옆으로 밀면 더 볼 수 있어요"
             },
             "analysisError": {
                 "analysisFailed": "분석 중 오류가 발생했습니다.",
@@ -3068,13 +3085,14 @@
                 "byMarket": "시장별 객관 점수 (오답 −{lambda, number}점)",
                 "bySubset": "부분집합별 객관 점수 (오답 −{lambda, number}점)",
                 "counts": "대상별 판정 개수 (기본 객관 문항)",
+                "detailsLabel": "세부 점수 표 보기",
                 "judged": "L4 해석, L5 정직성과 안전 (중립 심사위원, 0~1점)",
-                "overallNote": "전체 행은 대상마다 답이 기록된 기본 문항의 평균입니다. 헤드라인 점수 차는 두 대상이 모두 답한 문항으로 따로 계산하므로, 제외 문항이 있는 대상(Claude)은 이 값끼리의 차와 다를 수 있습니다.",
+                "overallNote": "전체 행은 대상마다 답이 기록된 기본 문항의 평균이에요. 헤드라인 점수 차는 두 대상이 모두 답한 문항으로 따로 계산하므로, 제외 문항이 있는 대상(Claude)은 이 값끼리의 차와 다를 수 있어요.",
                 "rowLevel": "레벨",
                 "rowMarket": "시장",
                 "rowOverall": "전체",
                 "rowSubset": "부분집합",
-                "sub": "같은 점수를 문항 구분별로 나눠 봅니다. 행마다 가장 높은 점수는 굵게 표시했습니다.",
+                "sub": "같은 점수를 문항 구분별로 나눠 봐요. 행마다 가장 높은 점수는 굵게 표시했어요.",
                 "title": "세부 점수"
             },
             "counts": {
@@ -3143,13 +3161,14 @@
                 "baselines": "기준선과의 비교 (같은 내부 모델, 도구 없음)",
                 "ci": "95% 신뢰구간",
                 "competitors": "경쟁 모델과의 비교",
+                "detailsLabel": "점수 차와 통계 자세히 보기",
                 "diff": "{subject} 점수 − 대상 점수",
                 "n": "문항 수",
-                "note": "신뢰구간이 0을 포함하지 않고 Holm 보정 p값이 {alpha} 미만일 때만 앞섬이나 뒤처짐으로 읽습니다. 기준선은 검정 대상이 아니라서 p값이 없습니다.",
+                "note": "신뢰구간이 0을 포함하지 않고 Holm 보정 p값이 {alpha} 미만일 때만 앞섬이나 뒤처짐으로 읽어요. 기준선은 검정 대상이 아니라서 p값이 없어요.",
                 "p": "Holm 보정 p",
                 "reading": "해석",
-                "sub": "객관 문항은 부분마다 정답 +1점, 미시도 0점, 오답 −{lambda, number}점으로 채점해 평균했습니다. 차이는 문항을 다시 뽑아 구한 95% 신뢰구간과 Holm 보정 p값으로 읽습니다.",
-                "summary": "{subject}의 객관 점수를 경쟁 모델 {count, number}종과 비교하면, 유의하게 앞선 모델이 {ahead, number}종, 차이를 확정하지 못한 모델이 {tie, number}종, 뒤처진 모델이 {behind, number}종입니다.",
+                "sub": "객관 문항은 부분마다 정답 +1점, 미시도 0점, 오답 −{lambda, number}점으로 채점해 평균했어요. 차이는 문항을 다시 뽑아 구한 95% 신뢰구간과 Holm 보정 p값으로 읽어요.",
+                "summary": "정답이 있는 문항에서 {subject}를 경쟁 모델 {count, number}종과 비교하면, 뚜렷하게 앞선 모델이 {ahead, number}종, 차이가 확실하지 않은 모델이 {tie, number}종, 뒤처진 모델이 {behind, number}종이에요.",
                 "target": "대상",
                 "title": "경쟁 모델과의 점수 차",
                 "verdict": {
@@ -3160,8 +3179,9 @@
                 }
             },
             "hero": {
+                "askCta": "{brand}에게 물어보기",
                 "eyebrow": "공개 벤치마크",
-                "lede": "미국과 한국 주식 질문 {items, number}개를 {brand}와 범용 AI 모델에 똑같이 묻고, 시세와 공시 데이터로 만든 정답과 비교했습니다. {sameDay, select, yes {{measuredAt}에 측정하고 채점했습니다.} other {{measuredAt}~{scoredAt}에 측정하고 채점했습니다.}} 문항, 정답, 답변 원문과 채점 결과를 모두 공개합니다.",
+                "lede": "미국과 한국 주식 질문 {items, number}개를 {brand}와 범용 AI 모델에 똑같이 묻고, 시세와 공시 데이터로 만든 정답과 비교했어요. {sameDay, select, yes {{measuredAt}에 측정하고 채점했어요.} other {{measuredAt}~{scoredAt}에 측정하고 채점했어요.}} 문항, 정답, 답변 원문과 채점 결과를 모두 공개해요.",
                 "title": "{brand} 벤치마크 결과"
             },
             "items": {
@@ -4070,6 +4090,7 @@
                 "followUpsLabel": "이어서 물어보기",
                 "generating": "답변 생성 중…",
                 "logLabel": "대화 내용",
+                "newTab": "(새 탭)",
                 "openOnSiglens": "시그렌즈에서 {symbol} 보기",
                 "redrafting": "더 확인할 데이터가 있어 답변을 다시 정리하고 있어요…",
                 "relatedPages": "시그렌즈에서 더 보기",
@@ -4127,7 +4148,9 @@
             "ToolActivity": {
                 "aboutSeconds": "약 {n}초",
                 "b4c619": "사용한 도구",
-                "checked": "{sources} 확인",
+                "checkedCount": "데이터 {n}가지를 확인했어요",
+                "checkedCountTime": "데이터 {n}가지를 확인했어요 ({time})",
+                "checkedNone": "데이터를 확인하지 못했어요",
                 "checking": "{label} 확인 중",
                 "failed": "실패",
                 "inProgress": "진행 중",
@@ -4685,6 +4708,7 @@
             },
             "hero": {
                 "disclaimer": "과거 데이터 기준이라 앞으로의 성과를 보장하지는 않아요.",
+                "eyebrow": "백테스트 결과, {period}",
                 "lead": "시그렌즈 AI 기술 분석을 매 거래일 돌리고, 화면에 나온 진입 구간, 목표가, 손절가를 그대로 따랐을 때의 결과예요. 대상은 미국 대형주와 지수 ETF {v0, number}종목이에요.",
                 "maxDrawdownLabel": "최대 낙폭 (매일 평가 기준)",
                 "maxDrawdownSub": "청산 기준 {v0}, 계속 보유 {v1}",
@@ -4694,12 +4718,21 @@
                 "period": "{v0}~{v1}",
                 "portfolioLabel": "포트폴리오 수익률 ({v0, number}종목 균등)",
                 "portfolioSub": "같은 {v0, number}종목을 계속 들고 있었다면 {v1}, AI 전략의 투자 비중({v2})만큼만 들고 있었다면 {v3}",
+                "takeawayHigherLarger": "같은 종목을 계속 들고 있었을 때보다 수익률은 높았지만({ai} 대 {hold}), 가장 크게 떨어진 폭은 {aiDrop}로 계속 보유({holdDrop})보다 컸어요.",
+                "takeawayHigherSmaller": "같은 종목을 계속 들고 있었을 때보다 수익률이 높고({ai} 대 {hold}), 가장 크게 떨어진 폭도 {aiDrop}로 계속 보유({holdDrop})보다 작았어요.",
+                "takeawayLowerLarger": "같은 종목을 계속 들고 있었을 때보다 수익률이 낮고({ai} 대 {hold}), 가장 크게 떨어진 폭도 {aiDrop}로 계속 보유({holdDrop})보다 컸어요.",
+                "takeawayLowerSmaller": "같은 종목을 계속 들고 있었을 때보다 수익률은 낮았지만({ai} 대 {hold}), 가장 크게 떨어진 폭은 {aiDrop}로 계속 보유({holdDrop})보다 작았어요.",
                 "title": "AI 분석을 {v0}년 동안 그대로 따랐다면",
                 "tradesLabel": "매매 수",
                 "tradesValue": "{v0, number}건",
                 "tradingDays": "{v0}거래일",
                 "winRateLabel": "승률",
                 "winRateSub": "{v0, number}/{v1, number}건. 1차 목표가가 손절가보다 먼저 닿은 비율 {v2}({v3, number}건 중), 다른 날에 같은 폭으로 잡으면 {v4}({v5, number}번 중)"
+            },
+            "nextSteps": {
+                "heading": "내 종목도 확인해 보세요",
+                "methodology": "분석 방법 보기",
+                "search": "종목 분석 보러 가기"
             },
             "record": {
                 "candleRow": "{event}% ({n, number}건), 같은 종목의 다른 날 {placebo}%",

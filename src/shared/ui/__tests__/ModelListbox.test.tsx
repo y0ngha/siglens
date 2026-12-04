@@ -133,9 +133,9 @@ describe('ModelListbox', () => {
 
         // 'free-model'은 레지스트리에 없는 ID다 — 뱃지는 조용히 생략되고,
         // 렌더가 죽지 않아야 한다(`ModelAccessBadge`의 방어 경로).
-        expect(opts[0]!.textContent).not.toMatch(/MEMBER|BYOK/);
-        expect(opts[1]!.textContent).toContain('MEMBER');
-        expect(opts[2]!.textContent).toContain('BYOK');
+        expect(opts[0]!.textContent).not.toMatch(/회원|내 키 필요/);
+        expect(opts[1]!.textContent).toContain('회원');
+        expect(opts[2]!.textContent).toContain('내 키 필요');
     });
 
     it('hides every access badge when showAccessBadge is false', () => {
@@ -144,7 +144,7 @@ describe('ModelListbox', () => {
             showAccessBadge: false,
         });
         for (const option of screen.getAllByRole('option')) {
-            expect(option.textContent).not.toMatch(/MEMBER|BYOK/);
+            expect(option.textContent).not.toMatch(/회원|내 키 필요/);
         }
     });
 
@@ -255,7 +255,7 @@ describe('ModelListbox', () => {
             expect(paused).toHaveAttribute('aria-selected', 'false');
             expect(paused.tabIndex).toBe(-1);
             expect(within(paused).getByText('일시 중단')).toBeInTheDocument();
-            expect(within(paused).queryByText('MEMBER')).toBeNull();
+            expect(within(paused).queryByText('회원')).toBeNull();
         });
 
         it('클릭과 Enter로 고를 수 없다', () => {

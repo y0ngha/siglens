@@ -3,12 +3,16 @@ import { SignupBenefits } from '@/features/auth-signup/ui/SignupBenefits';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 
 describe('SignupBenefits', () => {
-    it('제목과 네 항목을 목록으로 그린다', () => {
+    it('제목(영역 이름)과 네 항목을 목록으로 그린다', () => {
         render(<SignupBenefits />);
 
-        expect(
-            screen.getByRole('heading', { level: 2, name: '회원 혜택' })
-        ).toBeInTheDocument();
+        const heading = screen.getByRole('heading', {
+            level: 2,
+            name: '회원 혜택',
+        });
+        expect(heading).toBeInTheDocument();
+        // 첫 화면에 가입 버튼이 들어오도록 보이는 제목 줄은 두지 않는다.
+        expect(heading).toHaveClass('sr-only');
         expect(screen.getAllByRole('listitem')).toHaveLength(4);
     });
 
@@ -18,10 +22,10 @@ describe('SignupBenefits', () => {
             .getAllByRole('listitem')
             .map(item => item.textContent);
 
-        expect(items[0]).toContain('5분부터 1주까지');
-        expect(items[1]).toContain("'상세 분석'을");
-        expect(items[2]).toContain('AI 모델 5개');
-        expect(items[3]).toContain('보유종목과 관심종목');
+        expect(items[0]).toBe('5분~1주 차트와 AI 분석');
+        expect(items[1]).toBe("모든 종목 '상세 분석'");
+        expect(items[2]).toBe('AI 모델 5개 더');
+        expect(items[3]).toBe('원할 때 메일로 종목 소식');
     });
 
     it('진입·손절·목표가·무제한 같은 단정적 표현을 쓰지 않는다', () => {
@@ -57,8 +61,8 @@ describe('SignupBenefits', () => {
         const items = screen
             .getAllByRole('listitem')
             .map(item => item.textContent ?? '');
-        expect(items[0]).toMatch(/from 5 min to 1 wk/);
+        expect(items[0]).toMatch(/5 min to 1 wk/);
         expect(items[1]).toContain("'Detailed analysis'");
-        expect(items[2]).toContain('Choose from 5 more AI models');
+        expect(items[2]).toContain('5 more AI models');
     });
 });

@@ -20,6 +20,23 @@ test.describe('backtesting showcase', () => {
         ).toBeVisible();
     });
 
+    // 다 읽은 뒤의 다음 행동: 종목 검색을 여는 채움 버튼 하나와 분석 방법 글자 링크.
+    test('ends with a stock search button and a methodology link', async ({
+        page,
+    }) => {
+        await page.goto('/backtesting');
+
+        const next = page.getByRole('region', {
+            name: '내 종목도 확인해 보세요',
+        });
+        await expect(
+            next.getByRole('button', { name: '종목 분석 보러 가기' })
+        ).toBeVisible();
+        await expect(
+            next.getByRole('link', { name: '분석 방법 보기' })
+        ).toHaveAttribute('href', '/methodology');
+    });
+
     // 수익률 옆에 보유 기준선이 함께 있다. 옛 화면(AI 전략 결과만)에서는 이 표 제목도 열도
     // 없어서 실패한다.
     test('shows the hold baselines next to the returns', async ({ page }) => {

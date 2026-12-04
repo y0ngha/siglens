@@ -195,7 +195,7 @@ test.describe('SigLens API keys', () => {
                 .getByRole('button', { name: '삭제', exact: true })
                 .click();
             await expect(
-                openai.getByText('미등록', { exact: true })
+                openai.getByText('등록 안 됨', { exact: true })
             ).toBeVisible({
                 timeout: SETTLE_TIMEOUT_MS,
             });
@@ -207,7 +207,8 @@ test.describe('SigLens API keys', () => {
             modelSection.getByRole('button', { name: /기본 모델/ })
         ).toHaveCount(0);
 
-        // 2) OpenAI 키를 등록하면 그 provider의 모델이 listbox에 나타난다.
+        // 2) OpenAI 키를 등록하면 그 provider의 모델이 listbox에 나타난다. 줄은 접혀 있어 등록하기로 연다.
+        await openai.getByRole('button', { name: /등록하기/ }).click();
         await openai
             .getByRole('textbox', { name: /API 키/ })
             .fill('sk-e2e-dummy');
@@ -271,7 +272,9 @@ test.describe('SigLens API keys', () => {
             timeout: SETTLE_TIMEOUT_MS,
         });
         await openai.getByRole('button', { name: '삭제', exact: true }).click();
-        await expect(openai.getByText('미등록', { exact: true })).toBeVisible({
+        await expect(
+            openai.getByText('등록 안 됨', { exact: true })
+        ).toBeVisible({
             timeout: SETTLE_TIMEOUT_MS,
         });
     });

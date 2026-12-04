@@ -78,6 +78,15 @@ function anthropicCard(): HTMLElement {
     return screen.getByTestId('api-key-card-anthropic');
 }
 
+/** 접힌 등록 안 됨 줄의 '등록하기'를 눌러 입력 폼을 연다. */
+async function openAnthropicForm(
+    user: ReturnType<typeof userEvent.setup>
+): Promise<void> {
+    await user.click(
+        within(anthropicCard()).getByRole('button', { name: /등록하기/ })
+    );
+}
+
 describe('ApiKeySection with the real form hooks', () => {
     beforeEach(() => {
         mockSaveAction.mockReset();
@@ -95,6 +104,7 @@ describe('ApiKeySection with the real form hooks', () => {
                 })
             );
 
+            await openAnthropicForm(user);
             await user.type(screen.getByLabelText(KEY_LABEL), 'sk-ant-test');
             await user.click(
                 within(anthropicCard()).getByRole('button', { name: '저장' })
@@ -116,6 +126,7 @@ describe('ApiKeySection with the real form hooks', () => {
                 })
             );
 
+            await openAnthropicForm(user);
             await user.type(screen.getByLabelText(KEY_LABEL), 'sk-ant-test');
             await user.click(
                 within(anthropicCard()).getByRole('button', { name: '저장' })
@@ -132,7 +143,7 @@ describe('ApiKeySection with the real form hooks', () => {
     });
 
     describe('delete that remounts the card', () => {
-        it('moves focus to the key input on the remounted card', async () => {
+        it('moves focus to 등록하기 on the remounted, collapsed card', async () => {
             const user = userEvent.setup();
             const { setterRef } = renderSection(['anthropic']);
             mockDeleteAction.mockImplementation(
@@ -147,7 +158,11 @@ describe('ApiKeySection with the real form hooks', () => {
             );
 
             await waitFor(() =>
-                expect(screen.getByLabelText(KEY_LABEL)).toHaveFocus()
+                expect(
+                    within(anthropicCard()).getByRole('button', {
+                        name: /등록하기/,
+                    })
+                ).toHaveFocus()
             );
         });
     });
@@ -174,6 +189,7 @@ describe('ApiKeySection with the real form hooks', () => {
                     message: '저장되었습니다.',
                 })
             );
+            await openAnthropicForm(user);
             await user.type(screen.getByLabelText(KEY_LABEL), 'sk-ant-test');
             await user.click(
                 within(anthropicCard()).getByRole('button', { name: '저장' })
@@ -216,7 +232,11 @@ describe('ApiKeySection with the real form hooks', () => {
             // 목록만 다시 내려와도 포커스를 가져오지 않는다.
             act(() => setterRef.current?.([]));
 
-            expect(screen.getByLabelText(KEY_LABEL)).toBeInTheDocument();
+            expect(
+                within(anthropicCard()).getByRole('button', {
+                    name: /등록하기/,
+                })
+            ).toBeInTheDocument();
             expect(document.body).toHaveFocus();
         });
 
@@ -248,6 +268,7 @@ describe('ApiKeySection with the real form hooks', () => {
                 return { status: 'success', message: '저장되었습니다.' };
             });
 
+            await openAnthropicForm(user);
             await user.type(screen.getByLabelText(KEY_LABEL), 'sk-ant-test');
             await user.click(
                 within(anthropicCard()).getByRole('button', { name: '저장' })
@@ -315,6 +336,7 @@ describe('ApiKeySection with the real form hooks', () => {
             const user = userEvent.setup();
             renderSection([]);
 
+            await openAnthropicForm(user);
             await user.type(screen.getByLabelText(KEY_LABEL), 'sk-ant-test');
             await user.click(
                 within(anthropicCard()).getByRole('button', { name: '저장' })
@@ -331,6 +353,7 @@ describe('ApiKeySection with the real form hooks', () => {
         it('does not queue a second save from a click on the pending button', async () => {
             const user = userEvent.setup();
             renderSection([]);
+            await openAnthropicForm(user);
             await user.type(screen.getByLabelText(KEY_LABEL), 'sk-ant-test');
             await user.click(
                 within(anthropicCard()).getByRole('button', { name: '저장' })
@@ -358,6 +381,7 @@ describe('ApiKeySection with the real form hooks', () => {
                 code: 'invalid_key_format',
             });
 
+            await openAnthropicForm(user);
             await user.type(screen.getByLabelText(KEY_LABEL), 'sk-ant-secret');
             await user.click(
                 within(anthropicCard()).getByRole('button', { name: '저장' })

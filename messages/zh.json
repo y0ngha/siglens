@@ -9,18 +9,21 @@
                 "1b6c6d": "正在加载AI模型API密钥",
                 "3a0c2b": "注销账户",
                 "3c3776": "电子邮件",
-                "54ac38": "所有与账户相关的信息将立即永久销毁。",
+                "54ac38": "账户的所有信息会立即删除，且无法恢复。",
                 "622fae": "账户设置",
                 "64f90b": "AI模型API密钥",
                 "752a1e": "此操作无法撤销",
                 "7be993": "显示名称",
-                "b8fd1b": "查看个人资料信息并管理账户。",
+                "b8fd1b": "查看个人资料并管理账户。",
                 "bfc060": "改变主意了吗？",
                 "c4079e": "正在加载个人资料",
                 "c6c674": "未设置",
                 "f5162c": "会员等级",
-                "fa7c86": "继续注销账户",
-                "siglensApi": "SIGLENS API 接入"
+                "fa7c86": "注销账户",
+                "siglensApi": "SIGLENS API 接入",
+                "tierFree": "普通",
+                "tierMember": "会员",
+                "tierPro": "专业版"
             }
         },
         "ai": {
@@ -71,7 +74,7 @@
             "breadcrumb": "回测",
             "page": {
                 "693b62": "投资免责声明",
-                "8e0330": "* 本结果基于历史数据回测，不保证未来收益。\n                        投资判断的责任由投资者本人承担。"
+                "8e0330": "* 本结果是基于历史数据的回测，不保证未来收益。投资判断的责任由投资者本人承担。"
             },
             "seo": {
                 "datasetName": "{v0} AI 技术分析回测数据集",
@@ -430,8 +433,8 @@
         },
         "signup": {
             "SignupContent": {
-                "50f3e4": "选择社交登录后，接下来需要同意条款。",
-                "emailDivider": "或使用电子邮件注册"
+                "50f3e4": "使用 Google 继续后，会在下一个页面同意条款。",
+                "emailDivider": "或"
             },
             "page": {
                 "8ba06b": "使用社交账号注册",
@@ -578,7 +581,7 @@
                 "expiredCode": "验证码已过期。",
                 "expiredResetToken": "该重置链接已过期。请重新申请。",
                 "invalidCode": "验证码不正确。",
-                "invalidCredentials": "邮箱或密码不正确。",
+                "invalidCredentials": "邮箱或密码不正确，请检查后重试。",
                 "invalidResetLink": "重置链接无效。请重新发起密码找回。",
                 "invalidResetToken": "该重置链接无效或已被使用。请重新申请。",
                 "loginFailed": "登录时发生错误。请稍后重试。",
@@ -898,10 +901,10 @@
             "DeleteAccountConfirm": {
                 "009e27": "账户永久删除",
                 "19b2d1": "取消",
-                "56dd08": "要继续，请准确输入您的电子邮件地址",
-                "5c7233": "您将从所有已登录设备中退出，社交登录（如Google\n                    等）连接也将自动解除。",
-                "6f8404": "如果法律规定需要保留，则仅在规定期间内保留。",
-                "a060ae": "电子邮件、昵称、个人资料照片将立即永久删除。",
+                "56dd08": "如需继续，请准确输入你的邮箱",
+                "5c7233": "你会在所有已登录的设备上退出，Google 等社交登录的关联也会解除。",
+                "6f8404": "依法需要保存的信息只会在规定期限内保存。",
+                "a060ae": "邮箱、昵称和头像会立即被永久删除。",
                 "b5b216": "正在处理注销…"
             }
         },
@@ -927,17 +930,20 @@
                 "b45630": "显示API密钥"
             },
             "ApiKeySection": {
-                "017638": "注册的密钥仅存储在您的账户中，并以安全方式加密。",
+                "017638": "密钥会加密后只保存在你的账户中。",
                 "19b2d1": "取消",
                 "1f1712": "保存",
                 "283e16": "正在删除…",
-                "363c34": "未注册",
+                "363c34": "未登记",
                 "64f90b": "AI模型API密钥",
                 "9f6785": "正在保存…",
                 "apiKeyLabel": "{v0} API 密钥",
                 "e848ed": "已注册",
                 "fc669b": "重新注册",
-                "fc81e2": "删除"
+                "fc81e2": "删除",
+                "intro": "登记自己的 API 密钥后，即可使用标有“{badge}”的模型。",
+                "register": "登记",
+                "registerLabel": "登记 {v0} 密钥"
             }
         },
         "auth-login": {
@@ -951,7 +957,9 @@
         "auth-logout": {
             "LogoutButton": {
                 "3879f0": "退出登录",
-                "3bc873": "正在退出登录…"
+                "3bc873": "正在退出登录…",
+                "done": "已退出登录",
+                "failed": "未能退出登录，请重试。"
             }
         },
         "auth-oauth-consent": {
@@ -1005,14 +1013,14 @@
                 "f4a9ff": "获取验证码",
                 "stepCode": "第 2 步：确认验证码",
                 "stepDetails": "第 3 步：设置密码和显示名称",
-                "stepEmail": "第 1 步：请求邮箱验证"
+                "stepEmail": "使用邮箱注册"
             },
             "SignupBenefits": {
-                "detail": "开启“{feature}”，详细查看所有股票的AI分析",
-                "emailReport": "仅在您需要时，通过邮件接收持仓和自选股的动态",
+                "detail": "所有股票的“{feature}”",
+                "emailReport": "按需通过邮件接收股票动态",
                 "heading": "会员权益",
-                "models": "可额外选用{count}个AI模型",
-                "timeframes": "查看从{from}到{to}多种周期的图表和AI分析"
+                "models": "多{count}个AI模型",
+                "timeframes": "{from}至{to}的图表和AI分析"
             }
         },
         "contact-form": {
@@ -1162,7 +1170,8 @@
                 "e8f6b4": "正在加载持仓",
                 "eca4ac": "确认删除",
                 "editHolding": "编辑{v0}持仓",
-                "fc81e2": "删除"
+                "fc81e2": "删除",
+                "addFirst": "添加股票"
             },
             "toast": {
                 "holdingDeleted": "已删除 {v0} 的持仓",
@@ -1385,7 +1394,8 @@
                 "heading": "我的自选股",
                 "more": "查看更多 {v0} 个",
                 "popular": "查看热门股票",
-                "viewAll": "查看全部"
+                "viewAll": "查看全部",
+                "searchCta": "搜索股票"
             },
             "page": {
                 "sort": "排序",
@@ -2618,6 +2628,13 @@
             },
             "OptionalConsentCheckbox": {
                 "optional": "(可选)"
+            },
+            "ModelAccessBadge": {
+                "byok": "需自有密钥",
+                "member": "会员"
+            },
+            "TableScrollHint": {
+                "hint": "左右滑动查看更多"
             }
         },
         "skillSummary": {
@@ -2732,7 +2749,8 @@
                 "rowOverall": "总计",
                 "rowSubset": "子集",
                 "sub": "按题目类别拆分同一套得分。每行最高分以粗体显示。",
-                "title": "详细得分"
+                "title": "详细得分",
+                "detailsLabel": "查看详细得分表"
             },
             "counts": {
                 "correct": "正确",
@@ -2814,12 +2832,14 @@
                     "behind": "显著落后",
                     "tie": "无法确定差异",
                     "untested": "未检验"
-                }
+                },
+                "detailsLabel": "查看分差与统计详情"
             },
             "hero": {
                 "eyebrow": "公开基准测试",
                 "lede": "我们向 {brand} 和通用 AI 模型提出了同样的 {items, number} 道美股与韩股问题，并与基于行情和公告数据制作的标准答案进行比较。{sameDay, select, yes {于 {measuredAt} 测量并评分。} other {于 {measuredAt} 至 {scoredAt} 测量并评分。}}题目、答案、回答原文和评分结果全部公开。",
-                "title": "{brand} 基准测试结果"
+                "title": "{brand} 基准测试结果",
+                "askCta": "向 {brand} 提问"
             },
             "items": {
                 "sub": "可查看每道题的问题、标准答案和各对象的判定。展开题目会加载回答原文和评分依据。",
@@ -4438,7 +4458,12 @@
                 "meanReturnSub": "与同一标的在期间内任意一天起持有相同天数的平均（{v3}）相比，每笔平均差异为 {v0}（95% 区间 {v1}~{v2}）",
                 "meanHoldingLabel": "平均持有时间",
                 "tradingDays": "{v0} 个交易日",
-                "period": "{v0}~{v1}"
+                "period": "{v0}~{v1}",
+                "eyebrow": "回测结果，{period}",
+                "takeawayHigherSmaller": "与一直持有同样的股票相比，收益率更高（{ai} 对 {hold}），最大跌幅也更小（{aiDrop}，一直持有为 {holdDrop}）。",
+                "takeawayHigherLarger": "与一直持有同样的股票相比，收益率更高（{ai} 对 {hold}），但最大跌幅更大（{aiDrop}，一直持有为 {holdDrop}）。",
+                "takeawayLowerSmaller": "与一直持有同样的股票相比，收益率更低（{ai} 对 {hold}），但最大跌幅更小（{aiDrop}，一直持有为 {holdDrop}）。",
+                "takeawayLowerLarger": "与一直持有同样的股票相比，收益率更低（{ai} 对 {hold}），最大跌幅也更大（{aiDrop}，一直持有为 {holdDrop}）。"
             },
             "comparison": {
                 "heading": "与持有策略对比",
@@ -4592,6 +4617,11 @@
                 "pooledPatternsNote": "案例较少的形态（{names}）在分析页面会改用这个比例。",
                 "row": "{event}%（{n, number}次），其他日期按同样幅度设定的目标为{placebo}%",
                 "scope": "基于{symbols}只股票的日线，测量期间为{from}至{to}。"
+            },
+            "nextSteps": {
+                "heading": "也看看你的股票",
+                "search": "查看个股分析",
+                "methodology": "查看分析方法"
             }
         },
         "benchmark-summary": {
@@ -6707,7 +6737,8 @@
                 "openOnSiglens": "在 SIGLENS 查看 {symbol}",
                 "redrafting": "正在查看更多数据并重新整理回答…",
                 "relatedPages": "在 SIGLENS 查看更多",
-                "scrollToBottom": "跳转到最新消息"
+                "scrollToBottom": "跳转到最新消息",
+                "newTab": "（在新标签页中打开）"
             },
             "PriceAlertCard": {
                 "above": "{name}的收盘价等于或高于{level}时，会通过邮件通知您。",
@@ -6761,7 +6792,6 @@
             "ToolActivity": {
                 "aboutSeconds": "约 {n} 秒",
                 "b4c619": "使用的工具",
-                "checked": "已查看{sources}",
                 "checking": "正在查看{label}",
                 "failed": "失败",
                 "inProgress": "进行中",
@@ -6792,7 +6822,10 @@
                 "toolThemeSnapshot": "主题动态",
                 "toolWebSearch": "网络搜索",
                 "toolGuide": "图表指南",
-                "toolXPosts": "X 帖子"
+                "toolXPosts": "X 帖子",
+                "checkedCount": "已查看 {n} 类数据",
+                "checkedCountTime": "已查看 {n} 类数据（{time}）",
+                "checkedNone": "未能查看任何数据"
             },
             "UserMessage": {
                 "imageAlt": "附加图片 {n}",

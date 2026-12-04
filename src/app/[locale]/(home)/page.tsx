@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { isMailAlertLaunched } from '@/entities/mail-alert/lib/mailAlertConstants';
 import { MailAlertCard } from '@/features/mail-alert/ui/MailAlertCard';
-import { HomeWatchlistCard } from '@/features/watchlist/ui/HomeWatchlistCard';
+import { HomeWatchlistSlot } from '@/features/watchlist/ui/home/HomeWatchlistSlot';
 import { RSS_ALTERNATE_TYPES } from '@/shared/config/rssFeed';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
 import { brandName } from '@/shared/lib/brandName';
@@ -96,7 +96,7 @@ export const revalidate = 3600;
  * 홈(`/`). 데이터(스킬 개수·기법 목록·오늘의 시장·번역)를 모으고 섹션을 배치한다.
  *
  * 섹션 순서는 "먼저 하는 일 → 카탈로그" 순이다. 검색(히어로) → 오늘의 시장(공포탐욕·신호 허브·
- * 메일 카드 자리) → 내 관심종목 → 가격대 산정 방식 띠(+닫힌 기법 목록) → 종목 레이더(ko) →
+ * 메일 카드 자리) → 내 관심종목(회원은 CSS로 검색 바로 아래) → 가격대 산정 방식 띠(+닫힌 기법 목록) → 종목 레이더(ko) →
  * 인기 종목(시장 탭) → FAQ(접힘). 카탈로그성 섹션(기법 카드, 업종 카드, FAQ)은 접거나 탭으로 줄이되
  * **내부 링크와 본문은 서버 HTML에 그대로 둔다** — 접힘은 `<details>`와 `display:none`뿐이다.
  *
@@ -178,36 +178,45 @@ export default async function Home({ params }: HomeRouteProps) {
                             })
                         )}
                     />
-                    {/* 오늘의 시장 — 날마다 바뀌는 서버 렌더 블록. 검색 다음 두 번째 행동(오늘 무엇이
+                    {/* 오늘의 시장·메일 카드·내 관심종목은 한 flex 열이다. 회원(첫 페인트 전 `<html data-auth-hint>`)은
+                        CSS가 관심종목 카드를 맨 앞(검색 바로 아래)으로 올린다(`globals.css`의 `[data-home-watchlist]`).
+                        DOM 순서는 모두 같아서 크롤러와 비회원은 오늘의 시장을 먼저 보고, 회원은 하이드레이션 전후로
+                        자리가 바뀌지 않는다. */}
+                    <div className="flex flex-col">
+                        {/* 오늘의 시장 — 날마다 바뀌는 서버 렌더 블록. 검색 다음 두 번째 행동(오늘 무엇이
                         움직였나)을 히어로 바로 아래 둔다. 데이터가 하나도 없으면 아무것도 그리지 않는다. */}
-                    {todayMarketView !== null && (
-                        <div className="relative mt-8 sm:mt-10">
-                            <HomeTodayMarket
-                                locale={locale}
-                                view={todayMarketView}
-                            />
-                        </div>
-                    )}
-                    {/* 메일 카드 — 공개 전에는 아무것도 그리지 않는다. 오늘의 시장 카드 안이 아니라 그
+                        {todayMarketView !== null && (
+                            <div className="relative mt-8 sm:mt-10">
+                                <HomeTodayMarket
+                                    locale={locale}
+                                    view={todayMarketView}
+                                />
+                            </div>
+                        )}
+                        {/* 메일 카드 — 공개 전에는 아무것도 그리지 않는다. 오늘의 시장 카드 안이 아니라 그
                         뒤의 형제 블록이다(카드 안의 카드 금지). 공포 탐욕 미국 허브를 구독 대상으로 삼고,
                         홈에는 시장을 말해 주는 문맥이 없어 문구에 시장 이름을 넣는다. */}
-                    {isMailAlertLaunched() && (
-                        <div className="relative mt-4">
-                            <MailAlertCard
-                                target={{
-                                    kind: 'fear_greed',
-                                    market: 'us',
-                                    marketLabel: tMail('marketUs'),
-                                }}
-                                showMarketInLine
-                            />
+                        {isMailAlertLaunched() && (
+                            <div className="relative mt-4">
+                                <MailAlertCard
+                                    target={{
+                                        kind: 'fear_greed',
+                                        market: 'us',
+                                        marketLabel: tMail('marketUs'),
+                                    }}
+                                    showMarketInLine
+                                />
+                            </div>
+                        )}
+                        {/* 내 관심종목 — DOM에서는 오늘의 시장 아래, 회원 화면에서는 CSS로 맨 위. 담기는 아래 인기 종목
+                        알약의 ★가 맡고, 이 카드는 담은 종목·최근 본 종목의 시세를 보여 준다. 클라이언트 아일랜드라
+                        서버 HTML에는 자리표시자만 있다 — 크롤러가 따라갈 종목 링크는 인기 종목 섹션이 서버 렌더로 낸다. */}
+                        <div
+                            data-home-watchlist=""
+                            className="relative mt-8 sm:mt-10"
+                        >
+                            <HomeWatchlistSlot />
                         </div>
-                    )}
-                    {/* 내 관심종목 — 오늘의 시장 아래. 담기는 아래 인기 종목 알약의 ★가 맡고, 이 카드는
-                        담은 종목·최근 본 종목의 시세를 보여 준다. 클라이언트 아일랜드라 서버 HTML에는
-                        자리표시자만 있다 — 크롤러가 따라갈 종목 링크는 인기 종목 섹션이 서버 렌더로 낸다. */}
-                    <div className="relative mt-8 sm:mt-10">
-                        <HomeWatchlistCard />
                     </div>
                 </section>
                 <section className="page-container pt-8 sm:pt-10">

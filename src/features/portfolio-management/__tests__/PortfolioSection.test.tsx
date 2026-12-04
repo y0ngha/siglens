@@ -6,6 +6,7 @@ import type {
     SavePortfolioResult,
 } from '@/entities/portfolio/model';
 import { PortfolioSection } from '@/features/portfolio-management/ui/PortfolioSection';
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import {
     HEADING_SECTION,
     HEADING_SUBSECTION,
@@ -102,6 +103,29 @@ describe('PortfolioSection', () => {
                 '아직 등록한 보유종목이 없어요. 첫 종목을 추가해 보세요.'
             )
         ).toBeInTheDocument();
+    });
+
+    it('puts an outline 종목 추가하기 inside the empty box that moves focus to the add form (the form submit stays the one filled button)', async () => {
+        const user = userEvent.setup();
+        const scrollIntoView = vi.fn();
+        Element.prototype.scrollIntoView = scrollIntoView;
+        setHoldings({ holdings: [] });
+        render(<PortfolioSection />);
+
+        const add = screen.getByRole('button', { name: '종목 추가하기' });
+        expect(add).toHaveClass(...BUTTON_OUTLINE.split(' '));
+        await user.click(add);
+
+        expect(screen.getByLabelText('종목 티커 검색')).toHaveFocus();
+        expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not show 종목 추가하기 once there are holdings', () => {
+        setHoldings({ holdings: [HOLDING] });
+        render(<PortfolioSection />);
+        expect(
+            screen.queryByRole('button', { name: '종목 추가하기' })
+        ).toBeNull();
     });
 
     it('renders a holding row with symbol, quantity and price', () => {

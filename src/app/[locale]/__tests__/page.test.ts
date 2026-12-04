@@ -9,8 +9,8 @@ vi.mock('@/widgets/home/StatsBar', () => ({
         return null;
     },
 }));
-vi.mock('@/features/watchlist/ui/HomeWatchlistCard', () => ({
-    HomeWatchlistCard: function HomeWatchlistCard() {
+vi.mock('@/features/watchlist/ui/home/HomeWatchlistSlot', () => ({
+    HomeWatchlistSlot: function HomeWatchlistSlot() {
         return null;
     },
 }));
@@ -165,20 +165,35 @@ describe('홈 generateMetadata', () => {
 });
 
 describe('홈 관심종목 카드 배치', () => {
-    it('HomeWatchlistCard가 한 번 렌더되고 가격대 띠(HomeMethodBand)보다 앞에 온다', async () => {
+    it('관심종목 카드는 한 번만, 오늘의 시장과 같은 flex 열에 data-home-watchlist로 들어간다(회원 자리는 CSS가 옮긴다)', async () => {
         const { default: Home } = await import('../(home)/page');
-        const { HomeWatchlistCard } =
-            await import('@/features/watchlist/ui/HomeWatchlistCard');
+        const { HomeWatchlistSlot } =
+            await import('@/features/watchlist/ui/home/HomeWatchlistSlot');
         const { findAllElementsByType } =
             await import('@/__tests__/utils/findElementByType');
         const tree = await Home({ params: Promise.resolve({ locale: 'ko' }) });
-        expect(findAllElementsByType(tree, HomeWatchlistCard)).toHaveLength(1);
-        // 문서 순서: 관심종목 카드가 가격대 띠보다 먼저 나온다.
+        expect(findAllElementsByType(tree, HomeWatchlistSlot)).toHaveLength(1);
         const flat = JSON.stringify(tree, (_key, value) =>
             typeof value === 'function' ? value.name : value
         );
-        expect(flat.indexOf('HomeWatchlistCard')).toBeLessThan(
+        // DOM 순서(크롤러·비회원): 히어로 → 관심종목 → 가격대 띠.
+        const slot = flat.indexOf('"data-home-watchlist"');
+        expect(flat.indexOf('HomeHero')).toBeLessThan(slot);
+        expect(slot).toBeLessThan(flat.indexOf('HomeWatchlistSlot'));
+        expect(flat.indexOf('HomeWatchlistSlot')).toBeLessThan(
             flat.indexOf('HomeMethodBand')
+        );
+        expect(flat).toContain('"className":"flex flex-col"');
+    });
+
+    it('globals.css가 회원 힌트로 관심종목 카드를 맨 앞으로 올린다', async () => {
+        const { readFileSync } = await import('node:fs');
+        const css = readFileSync(
+            new URL('../../globals.css', import.meta.url),
+            'utf8'
+        ).replace(/\s+/g, ' ');
+        expect(css).toContain(
+            ":root[data-auth-hint='member'] [data-home-watchlist] { order: -1; }"
         );
     });
 });

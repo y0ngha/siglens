@@ -42,7 +42,7 @@ describe('DeleteAccountConfirm', () => {
     it('renders email confirmation input', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         expect(
-            screen.getByLabelText('계속하려면 본인 이메일을 정확히 입력하세요')
+            screen.getByLabelText('계속하려면 내 이메일을 정확히 입력해 주세요')
         ).toBeInTheDocument();
     });
 
@@ -57,7 +57,9 @@ describe('DeleteAccountConfirm', () => {
         const user = userEvent.setup();
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         await user.type(
-            screen.getByLabelText('계속하려면 본인 이메일을 정확히 입력하세요'),
+            screen.getByLabelText(
+                '계속하려면 내 이메일을 정확히 입력해 주세요'
+            ),
             'wrong@test.com'
         );
         expect(
@@ -69,7 +71,9 @@ describe('DeleteAccountConfirm', () => {
         const user = userEvent.setup();
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         await user.type(
-            screen.getByLabelText('계속하려면 본인 이메일을 정확히 입력하세요'),
+            screen.getByLabelText(
+                '계속하려면 내 이메일을 정확히 입력해 주세요'
+            ),
             USER_EMAIL
         );
         expect(
@@ -145,7 +149,7 @@ describe('DeleteAccountConfirm', () => {
     it('renders warning list items', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         expect(
-            screen.getByText(/이메일, 닉네임, 프로필 사진이 즉시 영구 삭제/)
+            screen.getByText(/이메일, 닉네임, 프로필 사진이 바로 영구 삭제/)
         ).toBeInTheDocument();
     });
 
@@ -153,7 +157,9 @@ describe('DeleteAccountConfirm', () => {
         const user = userEvent.setup();
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         await user.type(
-            screen.getByLabelText('계속하려면 본인 이메일을 정확히 입력하세요'),
+            screen.getByLabelText(
+                '계속하려면 내 이메일을 정확히 입력해 주세요'
+            ),
             USER_EMAIL.toUpperCase()
         );
         expect(

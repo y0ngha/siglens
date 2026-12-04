@@ -47,7 +47,7 @@ describe('Account Delete Flow', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         expect(screen.getByText(USER_EMAIL)).toBeInTheDocument();
         expect(
-            screen.getByLabelText('계속하려면 본인 이메일을 정확히 입력하세요')
+            screen.getByLabelText('계속하려면 내 이메일을 정확히 입력해 주세요')
         ).toBeInTheDocument();
     });
 
@@ -62,7 +62,7 @@ describe('Account Delete Flow', () => {
     it('enables submit button when email matches', async () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         const user = userEvent.setup();
-        await user.type(screen.getByLabelText(/본인 이메일/), USER_EMAIL);
+        await user.type(screen.getByLabelText(/내 이메일/), USER_EMAIL);
         const submitButton = screen.getByRole('button', {
             name: '계정 영구 삭제',
         });
@@ -72,7 +72,7 @@ describe('Account Delete Flow', () => {
     it('shows mismatch hint when email partially typed', async () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         const user = userEvent.setup();
-        await user.type(screen.getByLabelText(/본인 이메일/), 'wrong');
+        await user.type(screen.getByLabelText(/내 이메일/), 'wrong');
         expect(
             screen.getByText('입력한 이메일이 본인 이메일과 일치하지 않습니다.')
         ).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe('Account Delete Flow', () => {
     it('shows match hint when email matches', async () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         const user = userEvent.setup();
-        await user.type(screen.getByLabelText(/본인 이메일/), USER_EMAIL);
+        await user.type(screen.getByLabelText(/내 이메일/), USER_EMAIL);
         expect(
             screen.getByText(
                 '입력한 이메일이 일치합니다. 탈퇴 버튼이 활성화되었습니다.'

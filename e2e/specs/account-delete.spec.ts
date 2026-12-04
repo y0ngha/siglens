@@ -20,7 +20,7 @@ import { signupThrowawayUser } from '../support/signupThrowawayUser';
  * affect any other spec.
  *
  * DOM contract (verified against DeleteAccountConfirm.tsx): an email-match input
- * under the "본인 이메일" label; the 계정 영구 삭제 submit stays disabled until the
+ * under the "내 이메일" label; the 계정 영구 삭제 submit stays disabled until the
  * typed email equals the account email (case-insensitive, trimmed); a mismatch
  * shows the HINT_MISMATCH text. On a matching submit, deleteAccountAction
  * clears the session cookies and redirects to /.
@@ -65,7 +65,7 @@ test.describe('account delete (isolated throwaway user)', () => {
 
         // Drive the deletion confirm page.
         await page.goto('/account/delete');
-        const emailInput = page.getByLabel(/본인 이메일/);
+        const emailInput = page.getByLabel(/내 이메일/);
         await expect(emailInput).toBeVisible({ timeout: 15_000 });
 
         const deleteButton = page.getByRole('button', {

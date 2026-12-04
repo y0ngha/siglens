@@ -147,10 +147,10 @@ export const ROUTE_SKELETON_LAYOUTS: Readonly<
     // 로그인·가입·비밀번호 화면이 함께 쓰는 `AuthCardShell`의 `<main>`·카드와 같은 틀.
     auth: {
         outer: cn(
-            'flex items-center justify-center px-4 py-12',
+            'flex items-start justify-center px-4 py-4 sm:items-center sm:py-12',
             MEMBER_PAGE_BG
         ),
-        inner: cn(SURFACE_CARD, 'w-full max-w-md space-y-5 p-8'),
+        inner: cn(SURFACE_CARD, 'w-full max-w-md space-y-5 p-5 sm:p-8'),
         blocks: [
             { type: 'title', className: 'h-7 w-40' },
             { type: 'lines', count: 1 },

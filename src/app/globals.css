@@ -879,10 +879,50 @@ body:has([data-technical-facts='panel']) [data-technical-facts-page-slot] {
     :root[data-auth-hint='member'] [data-header-auth-slot] {
         min-width: 2.5rem;
     }
+
+    /*
+     * 로그인·회원가입 화면은 헤더에 로그인·회원가입 링크를 그리지 않는다(카드가 같은 일을 한다). 예약 폭을 남기면
+     * 文A·◐ 왼쪽에 빈 띠가 생기므로 풀고, 남은 설정 버튼이 자기 폭을 정하게 한다. 페이지 `<main data-auth-page>`가
+     * 서버 HTML에 있어 첫 페인트부터 맞는다. 명시도가 위 규칙들보다 높다.
+     */
+    :root:has(main[data-auth-page]) [data-header-auth-slot] {
+        min-width: 0;
+    }
 }
 
 :root[data-auth-hint='member'] [data-header-guest-cta] {
     display: none;
+}
+
+/*
+ * 홈 "내 관심종목" 카드의 회원 자리. 회원은 자기 종목을 보러 오므로 카드를 검색 바로 아래(오늘의 시장 앞)로
+ * 올린다. 홈은 정적(ISR)이라 서버 HTML은 모두에게 같고, DOM 순서(오늘의 시장 → 관심종목)는 크롤러와 비회원을
+ * 위해 그대로 둔다. 힌트 속성은 첫 페인트 전에 찍히므로 회원 화면에서 하이드레이션 뒤 자리가 바뀌지 않는다.
+ * 부모가 flex 열이고(`(home)/page.tsx`), 위쪽 간격은 각 블록의 `mt-*`가 맡아 순서가 바뀌어도 그대로다.
+ */
+:root[data-auth-hint='member'] [data-home-watchlist] {
+    order: -1;
+}
+
+/*
+ * 회원 자리의 관심종목 자리표시자 높이. 카드가 오늘의 시장 위에 서므로 자리표시자 → 채워진 카드로 바뀔 때 높이가
+ * 다르면 오늘의 시장이 밀린다. 담은 종목이 한 줄인 카드의 실측 높이(2026-12-04: 390px 186px, 640~1023px 148px,
+ * 1024px 이상 격자 한 줄 258px)로 잡는다. 모바일에서 두세 줄이거나 비어 있으면 그 차이만큼은 여전히 움직인다.
+ */
+:root[data-auth-hint='member'] [data-home-watchlist-skeleton] {
+    min-height: 11.625rem;
+}
+
+@media (width >= 40rem) {
+    :root[data-auth-hint='member'] [data-home-watchlist-skeleton] {
+        min-height: 9.25rem;
+    }
+}
+
+@media (width >= 64rem) {
+    :root[data-auth-hint='member'] [data-home-watchlist-skeleton] {
+        min-height: 16.125rem;
+    }
 }
 
 /*

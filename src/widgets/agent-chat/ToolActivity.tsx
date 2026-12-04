@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Fragment, useState, type ComponentType, type ReactNode } from 'react';
 import type { ToolActivityItem } from '@/features/agent-chat/model/types';
+import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import {
     BankIcon,
@@ -80,8 +81,9 @@ const needsLogin = (item: ToolActivityItem): boolean =>
     toolResultError(item.summary) === 'login_required';
 
 /**
- * The data behind one answer, folded into one quiet line ("checked quote ·
- * news · 3.2s") the way chat products show their work. Tools are named in
+ * The data behind one answer, folded into one quiet line ("checked 3 kinds
+ * of data (3.2s)") the way chat products show their work; tapping it lists
+ * what was checked. Tools are named in
  * the reader's language — the internal function names (`get_quote`) are an
  * implementation detail and read as leaked plumbing in an answer. Expanding
  * lists each lookup with what it was about and how long it took; raw tool
@@ -163,13 +165,30 @@ export function ToolActivity({
     const totalMs = tools.reduce((sum, item) => sum + (item.ms ?? 0), 0);
     const fearGreedLabel = t('ToolActivity.toolBarsFearGreed');
     const barsLabel = t('ToolActivity.toolBars');
-    const allLabels = [...new Set(tools.map(item => labelOf(item)))];
+    // Only lookups that returned data count as "checked"; a failed or
+    // login-refused lookup is reported by its own flag instead.
+    const allLabels = [
+        ...new Set(
+            tools
+                .filter(item => item.status === 'ok')
+                .map(item => labelOf(item))
+        ),
+    ];
     // The fear-greed chart label already says "chart & indicators", so an
-    // intraday chart chip beside it adds nothing to the folded summary.
+    // intraday chart lookup beside it is not counted as another kind of data.
     const hasFearGreed = allLabels.includes(fearGreedLabel);
     const distinct = allLabels.filter(
         label => !(hasFearGreed && label === barsLabel)
     );
+    const checkedText = (): string => {
+        if (distinct.length === 0) return t('ToolActivity.checkedNone');
+        if (totalMs > 0)
+            return t('ToolActivity.checkedCountTime', {
+                n: distinct.length,
+                time: seconds(totalMs),
+            });
+        return t('ToolActivity.checkedCount', { n: distinct.length });
+    };
     const summary = running
         ? [
               t('ToolActivity.checking', {
@@ -184,10 +203,11 @@ export function ToolActivity({
                   : '',
           ]
         : [
-              t('ToolActivity.checked', { sources: distinct.join(', ') }),
-              failed ? t('ToolActivity.partialFailure') : '',
+              checkedText(),
+              failed && distinct.length > 0
+                  ? t('ToolActivity.partialFailure')
+                  : '',
               loginNeeded ? t('ToolActivity.loginRequired') : '',
-              totalMs > 0 ? seconds(totalMs) : '',
           ];
     return (
         <div className="mb-3">
@@ -195,7 +215,10 @@ export function ToolActivity({
                 type="button"
                 onClick={() => setOpen(!open)}
                 aria-expanded={open}
-                className="group/tools inline-flex min-h-8 max-w-full items-center gap-2 rounded px-1.5 py-1 text-xs text-secondary-400 hover:bg-secondary-800 hover:text-secondary-200 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                className={cn(
+                    TOUCH_TARGET_44,
+                    'group/tools inline-flex min-h-8 max-w-full items-center gap-2 rounded px-1.5 py-1 text-xs text-secondary-400 hover:bg-secondary-800 hover:text-secondary-200 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
+                )}
             >
                 {/* A failed lookup is warning, not danger, on purpose: the
                     answer below is still written from the lookups that

@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { useAppPathname } from '@/shared/i18n/useAppPathname';
 import { authNextQuery } from '@/shared/lib/auth/redirect';
 import { HeaderPreferencesMenu } from './HeaderPreferencesMenu';
 import { usePopoverDisclosure } from './hooks/usePopoverDisclosure';
@@ -9,6 +10,12 @@ import { GuestAuthLinks } from './ui/user-menu/GuestAuthLinks';
 import { UserAvatarButton } from './ui/user-menu/UserAvatarButton';
 import { UserMenuPanel } from './ui/user-menu/UserMenuPanel';
 import { UserMenuSkeleton } from './ui/user-menu/UserMenuSkeleton';
+
+/**
+ * 로그인·회원가입 링크를 숨기는 경로. 그 화면의 카드가 이미 같은 일(가입, 로그인)을 주 버튼으로 하고 있어서,
+ * 헤더에 같은 목적지의 버튼이 또 서 있으면 어느 것을 눌러야 할지 흐려진다.
+ */
+const AUTH_PAGE_PATHS: ReadonlySet<string> = new Set(['/login', '/signup']);
 
 interface HeaderUserMenuProps {
     /** 현재 사용자. 비로그인이면 `null`. 헤더에서 서버 측으로 조회한다. */
@@ -40,6 +47,7 @@ export function HeaderUserMenu({
     authNext,
 }: HeaderUserMenuProps) {
     const authQuery = authNextQuery(authNext);
+    const onAuthPage = AUTH_PAGE_PATHS.has(useAppPathname());
     const { containerRef, triggerRef, isOpen, close, toggle } =
         usePopoverDisclosure();
     const panelId = useId();
@@ -51,7 +59,7 @@ export function HeaderUserMenu({
         return (
             <div data-header-guest-cta="" className="flex items-center gap-2">
                 <HeaderPreferencesMenu />
-                <GuestAuthLinks authQuery={authQuery} />
+                {onAuthPage ? null : <GuestAuthLinks authQuery={authQuery} />}
             </div>
         );
     }

@@ -225,8 +225,9 @@ describe('/backtesting numbers equal data.json', () => {
             .replaceAll('95% 범위', '')
             .replaceAll('가운데 90%', '');
         const tokens = text.match(/[+-]?\d[\d,]*(?:\.\d+)?%/g) ?? [];
-        // 비교 표 77(11행 x 7열) + 히어로 15 + 진입 시점 8. 섹션을 못 찾아 빈 문자열을 검사하는 경우를 거른다.
-        expect(tokens).toHaveLength(100);
+        // 비교 표 77(11행 x 7열) + 히어로 19(한 줄 요약 4 + 통계 카드 15) + 진입 시점 8. 섹션을 못 찾아 빈 문자열을
+        // 검사하는 경우를 거른다.
+        expect(tokens).toHaveLength(104);
         const unknown = tokens.filter(
             token => !allowed.has(token.replace(/^[+-]/, '').replace('%', ''))
         );

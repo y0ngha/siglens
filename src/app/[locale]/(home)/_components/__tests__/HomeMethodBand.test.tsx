@@ -55,7 +55,7 @@ describe('HomeMethodBand', () => {
             screen.getByRole('link', { name: '차트 가이드 보기' })
         ).toHaveAttribute('href', GUIDE_PATH);
         expect(
-            screen.getByRole('link', { name: '백테스팅 결과 보기' })
+            screen.getByRole('link', { name: '백테스트 결과 보기' })
         ).toHaveAttribute('href', '/backtesting');
     });
 

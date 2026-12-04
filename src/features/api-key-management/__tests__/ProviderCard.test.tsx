@@ -32,6 +32,8 @@ function renderCard(isRegistered: boolean) {
             restoreFocus={false}
             onFocusRestored={vi.fn()}
             onRegistrationChange={onRegistrationChange}
+            isOpen={false}
+            onOpenChange={vi.fn()}
         />
     );
     return {

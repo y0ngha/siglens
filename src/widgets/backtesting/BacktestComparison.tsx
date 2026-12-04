@@ -3,6 +3,7 @@ import type { BacktestStats } from '@/entities/backtest-case/model';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
+import { TableScrollHint } from '@/shared/ui/TableScrollHint';
 import { percentText, returnColorClass, returnText } from './utils/percentText';
 
 interface BacktestComparisonProps {
@@ -97,6 +98,7 @@ export function BacktestComparison({ stats }: BacktestComparisonProps) {
                 <p className="mb-4 text-sm leading-relaxed text-pretty text-secondary-400">
                     {t('note')}
                 </p>
+                <TableScrollHint className="mb-2" />
                 {/* 좁은 화면에서 표만 가로로 스크롤한다. 키보드로도 스크롤할 수 있게 초점을 받는다. */}
                 <div
                     role="region"

@@ -27,7 +27,7 @@ describe('LoginForm after a failed submit', () => {
         await user.click(screen.getByRole('button', { name: '로그인' }));
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            '이메일 또는 비밀번호가 올바르지 않습니다.'
+            '이메일이나 비밀번호가 맞지 않아요. 다시 확인해 주세요.'
         );
         expect(screen.getByLabelText('이메일')).toHaveValue('user@test.com');
     });

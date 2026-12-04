@@ -20,6 +20,8 @@ import { createTranslator } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { BENCHMARK_FIXTURE } from '@/entities/benchmark/__tests__/fixtures/benchmarkFixture';
 import type { BenchmarkRelease } from '@/entities/benchmark/types';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
+import { defined } from '@/shared/test-utils/defined';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import en from '../../../../messages/en.json';
 import ko from '../../../../messages/ko.json';
@@ -66,11 +68,44 @@ describe('BenchmarkPage', () => {
     });
 
     describe('hero', () => {
+        it('puts the plain result and one filled ask button right under the title, before the method text', async () => {
+            await renderPage();
+            const h1 = screen.getByRole('heading', { level: 1 });
+            const result = screen.getByText(
+                /^정답이 있는 문항에서 시그렌즈 AI를/
+            );
+            const ask = screen.getByRole('link', {
+                name: '시그렌즈 AI에게 물어보기',
+            });
+            const lede = screen.getByText(/^미국과 한국 주식 질문/);
+            expect(ask).toHaveAttribute('href', 'https://ai.test/');
+            expect(ask).toHaveClass(...BUTTON_PRIMARY.split(' '));
+            const follows = (a: Element, b: Element) =>
+                Boolean(
+                    a.compareDocumentPosition(b) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+                );
+            expect(follows(h1, result)).toBe(true);
+            expect(follows(result, ask)).toBe(true);
+            expect(follows(ask, lede)).toBe(true);
+        });
+
+        it('keeps the statistics in the HTML but folded into details blocks', async () => {
+            await renderPage();
+            const details = document.querySelectorAll('details');
+            expect(details).toHaveLength(2);
+            expect(details[0]).not.toHaveAttribute('open');
+            expect(defined(details[0]).textContent).toContain('Holm 보정 p');
+            expect(defined(details[1]).textContent).toContain(
+                p.breakdown.rowLevel
+            );
+        });
+
         it('names both dates when grading was finalized later', async () => {
             await renderPage();
             expect(
                 screen.getByText(
-                    /2099-01-10~2099-01-12에 측정하고 채점했습니다\./
+                    /2099-01-10~2099-01-12에 측정하고 채점했어요\./
                 )
             ).toBeTruthy();
         });
@@ -80,7 +115,7 @@ describe('BenchmarkPage', () => {
                 release: { ...BENCHMARK_FIXTURE, scoredAt: '2099-01-10' },
             });
             expect(
-                screen.getByText(/2099-01-10에 측정하고 채점했습니다\./)
+                screen.getByText(/2099-01-10에 측정하고 채점했어요\./)
             ).toBeTruthy();
             expect(screen.queryByText(/~2099-01-10/)).toBeNull();
         });
@@ -108,7 +143,7 @@ describe('BenchmarkPage', () => {
             await renderPage();
             expect(
                 screen.getByText(
-                    '시그렌즈 AI의 객관 점수를 경쟁 모델 2종과 비교하면, 유의하게 앞선 모델이 1종, 차이를 확정하지 못한 모델이 1종, 뒤처진 모델이 0종입니다.'
+                    '정답이 있는 문항에서 시그렌즈 AI를 경쟁 모델 2종과 비교하면, 뚜렷하게 앞선 모델이 1종, 차이가 확실하지 않은 모델이 1종, 뒤처진 모델이 0종이에요.'
                 )
             ).toBeTruthy();
         });

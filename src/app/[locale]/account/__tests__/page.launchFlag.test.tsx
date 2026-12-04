@@ -18,6 +18,9 @@ vi.mock(
 vi.mock('@/features/siglens-api-key-management/ui/DefaultModelForm', () => ({
     DefaultModelForm: () => null,
 }));
+vi.mock('@/features/auth-logout/ui/LogoutButton', () => ({
+    LogoutButton: () => null,
+}));
 vi.mock('@/features/email-report-settings/ui/EmailReportLinkCard', () => ({
     EmailReportLinkCard: () => null,
 }));

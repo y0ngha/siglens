@@ -1,7 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useRef } from 'react';
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
+import { preferredScrollBehavior } from '@/shared/lib/scrollBehavior';
 import {
     HEADING_SECTION,
     HEADING_SUBSECTION,
@@ -53,6 +56,20 @@ export function PortfolioSection({
         addHolding,
     } = usePortfolioSection({ onHoldingsChange });
     const isListSettled = listView === 'empty' || listView === 'list';
+    const addSectionRef = useRef<HTMLDivElement>(null);
+    // 빈 상자의 "종목 추가하기"가 아래 추가 폼의 첫 입력칸으로 보낸다. 칸은 자동완성·칩으로 모양이 바뀌어
+    // 특정 ref 대신 영역 안의 첫 입력을 찾는다(종목이 이미 골라져 있으면 수량 칸이다).
+    const focusAddForm = (): void => {
+        const section = addSectionRef.current;
+        if (!section) return;
+        section
+            .querySelector<HTMLInputElement>('input:not([type="hidden"])')
+            ?.focus({ preventScroll: true });
+        section.scrollIntoView({
+            block: 'center',
+            behavior: preferredScrollBehavior(),
+        });
+    };
 
     return (
         <div className="space-y-4">
@@ -95,8 +112,19 @@ export function PortfolioSection({
                 </div>
             )}
 
+            {/* 처음 온 회원이 할 일은 첫 종목을 등록하는 것이라 빈 상자 안에 그 폼으로 보내는 버튼을 둔다. 채움은
+                폼의 "추가" 하나뿐이라(DESIGN.md#DS-20 한 화면에 하나) 이 버튼은 테두리다. */}
             {listView === 'empty' && (
-                <p className={EMPTY_PANEL}>{t('PortfolioSection.20b566')}</p>
+                <div className={EMPTY_PANEL}>
+                    <p>{t('PortfolioSection.20b566')}</p>
+                    <button
+                        type="button"
+                        onClick={focusAddForm}
+                        className={cn(BUTTON_OUTLINE, 'mt-3 h-11 px-5 text-sm')}
+                    >
+                        {t('PortfolioSection.addFirst')}
+                    </button>
+                </div>
             )}
 
             {listView === 'list' && (
@@ -127,7 +155,10 @@ export function PortfolioSection({
             )}
 
             {isListSettled && (
-                <div className="space-y-2 border-t border-secondary-700 pt-4">
+                <div
+                    ref={addSectionRef}
+                    className="space-y-2 border-t border-secondary-700 pt-4"
+                >
                     <h3 className={HEADING_SUBSECTION}>
                         {t('PortfolioSection.0a4e7f')}
                     </h3>

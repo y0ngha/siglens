@@ -21,6 +21,7 @@ interface RelatedPagesProps {
  * The way back to siglens.io from an answer: the symbol pages the agent read,
  * as quiet links under the text. A hook, not a banner — it only appears when
  * the answer was about a symbol, and only for symbols actually looked up.
+ * They open in a new tab so the conversation stays where it was.
  */
 export function RelatedPages({
     pages,
@@ -39,14 +40,18 @@ export function RelatedPages({
                 <a
                     key={page.symbol}
                     href={`${siteUrl}${localePrefix}/${encodeURIComponent(page.symbol)}${page.tab ? `/${page.tab}` : ''}`}
+                    // 새 탭으로 연다. 비회원 대화는 서버에 남지 않아서 같은 탭으로 넘어가면 돌아왔을 때 대화가 사라진다.
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className={cn(
                         AI_RAISED_CONTROL,
-                        'inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs text-secondary-300 hover:text-primary-400'
+                        'inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-xs text-secondary-300 hover:text-primary-400'
                     )}
                 >
                     {t('MessageList.openOnSiglens', {
                         symbol: labels[page.symbol] ?? page.symbol,
                     })}
+                    <span className="sr-only">{t('MessageList.newTab')}</span>
                     <ArrowUpRightIcon className="size-3" />
                 </a>
             ))}

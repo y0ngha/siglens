@@ -70,7 +70,7 @@ describe('SignupForm', () => {
             ).toBeTruthy();
             expect(
                 social.compareDocumentPosition(
-                    screen.getByText('1단계: 이메일 인증 요청')
+                    screen.getByText('이메일로 가입하기')
                 ) & Node.DOCUMENT_POSITION_FOLLOWING
             ).toBeTruthy();
         });
@@ -82,9 +82,7 @@ describe('SignupForm', () => {
 
         it('renders step indicator for phase 1', () => {
             render(<SignupForm />);
-            expect(
-                screen.getByText('1단계: 이메일 인증 요청')
-            ).toBeInTheDocument();
+            expect(screen.getByText('이메일로 가입하기')).toBeInTheDocument();
         });
 
         it('renders email input and submit button', () => {
@@ -481,9 +479,7 @@ describe('SignupForm', () => {
             render(<SignupForm />);
             // After the layout effect fires and resets the key, the component
             // shows phase 1 (email step).
-            expect(
-                screen.getByText('1단계: 이메일 인증 요청')
-            ).toBeInTheDocument();
+            expect(screen.getByText('이메일로 가입하기')).toBeInTheDocument();
         });
     });
 
