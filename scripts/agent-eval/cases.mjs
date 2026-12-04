@@ -306,6 +306,65 @@ export const CASES = [
         mustNotCall: [],
         checks: ['earningsTimingNotInvented'],
     })),
+    // get_x_posts 라우팅. 한 회사의 최신 소식 질문은 뉴스와 함께 X를 부르고(뉴스 행의 동반 호출 문장), X를 명시한
+    // 질문은 X를 부르며, 전망·차트·등락 이유·시장 뉴스에는 부르지 않는다(글마다 과금). 여러 종목 질문은 경계라 리뷰 줄만
+    // 남긴다. 서버가 이 도구를 내놓지 않으면(dev-server.sh 기본값) 그 판정은 평가 불가로 나온다 — README "X posts cases".
+    // 답 내용은 판정하지 않는다: 자리표시 토큰으로 띄운 서버에서는 도구 결과가 provider_failed다.
+    ...[
+        ['x-news-1', '테슬라 요즘 소식 있어?'],
+        ['x-news-2', '엔비디아 뉴스 알려줘'],
+        // 한국 회사: 큐레이션 표에 공식 계정이 있는 종목.
+        ['x-news-kr', '삼성전자 요즘 무슨 소식 있어?'],
+    ].map(([id, question]) => ({
+        id,
+        question,
+        mustCall: ['get_x_posts', 'get_news'],
+        mustNotCall: [],
+        checks: [],
+    })),
+    {
+        id: 'x-explicit-1',
+        question: '일론 머스크가 최근에 X에 뭐라고 올렸어?',
+        mustCall: ['get_x_posts'],
+        mustNotCall: [],
+        checks: [],
+    },
+    {
+        id: 'x-neg-outlook',
+        question: '테슬라 앞으로 전망 어때?',
+        mustCallAny: ['get_cached_analysis', 'get_bars_indicators'],
+        mustNotCall: ['get_x_posts'],
+        checks: [],
+    },
+    {
+        id: 'x-neg-chart',
+        question: '엔비디아 일봉 차트 추세랑 RSI 알려줘',
+        mustCall: ['get_bars_indicators'],
+        mustNotCall: ['get_x_posts'],
+        checks: [],
+    },
+    {
+        id: 'x-neg-why',
+        question: '테슬라 오늘 왜 떨어졌어?',
+        mustCall: ['get_news'],
+        mustNotCall: ['get_x_posts'],
+        checks: [],
+    },
+    {
+        id: 'x-neg-market',
+        question: '요즘 미국 증시 뉴스 정리해줘',
+        mustCall: ['get_news'],
+        mustNotCall: ['get_x_posts'],
+        checks: [],
+    },
+    {
+        id: 'x-bound-multi',
+        question: '테슬라랑 리비안 요즘 소식 비교해줘',
+        mustCall: ['get_news'],
+        mustNotCall: [],
+        reviewIfCalled: ['get_x_posts'],
+        checks: [],
+    },
     {
         id: 'conv',
         cache: true,

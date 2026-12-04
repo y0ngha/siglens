@@ -1,4 +1,5 @@
 import 'server-only';
+import { X_HANDLE_PATTERN } from '@/shared/api/x/xHandle';
 import { isRecord } from '@/shared/lib/isRecord';
 
 const X_API_BASE = 'https://api.x.com/2';
@@ -12,9 +13,12 @@ const X_USER_LOOKUP_TIMEOUT_MS = 4_000;
 const X_TIMELINE_TIMEOUT_MS = 5_000;
 /** X가 한 번의 사용자 조회에 받는 핸들 수. */
 const X_USERNAMES_PER_REQUEST = 100;
-/** X 핸들: 영숫자·밑줄 1~15자. 이 모양이 아닌 값은 URL·SPARQL 결과에서 쓰지 않는다. */
-export const X_HANDLE_PATTERN = /^[A-Za-z0-9_]{1,15}$/;
 const X_HANDLE = X_HANDLE_PATTERN;
+/**
+ * 사용자 조회에서 받는 필드. 인증 종류와 프로필 링크(`entities`가 원래 주소를 싣는다)는 검색으로 찾은 계정이 그
+ * 회사의 계정인지 확인하는 데 쓴다. 필드를 더 받아도 과금 단위(조회한 사용자 수)는 같다.
+ */
+const X_USER_FIELDS = 'name,public_metrics,verified_type,url,entities';
 /** X 사용자·글 ID: 숫자열. */
 const X_NUMERIC_ID = /^\d{1,25}$/;
 
@@ -43,6 +47,16 @@ interface XUser {
     username: string;
     name: string;
     followers: number;
+    /**
+     * X의 인증 종류(`verified_type`): 조직 인증(금색 체크)이면 `business`, 정부 기관이면 `government`, 유료 구독
+     * 체크면 `blue`, 없으면 `none`. X가 주지 않으면 `null`.
+     */
+    verifiedType: string | null;
+    /**
+     * 프로필에 적힌 링크의 원래 주소. X는 프로필 링크를 단축 주소(`t.co`)로 주고 원래 주소를 `entities`에 따로
+     * 싣는다 — 원래 주소가 없으면 `null`이다(단축 주소는 어느 사이트인지 말해 주지 않는다).
+     */
+    profileUrl: string | null;
 }
 
 interface XTimelinePost {
@@ -127,9 +141,25 @@ async function xGet(
     }
 }
 
+/** 프로필 링크의 원래 주소(`entities.url.urls[0].expanded_url`). 없거나 모양이 다르면 `null`. */
+function expandedProfileUrl(entities: unknown): string | null {
+    const url = isRecord(entities) ? entities.url : undefined;
+    const urls = isRecord(url) ? url.urls : undefined;
+    const first: unknown = Array.isArray(urls) ? urls[0] : undefined;
+    const expanded = isRecord(first) ? first.expanded_url : undefined;
+    return typeof expanded === 'string' && expanded !== '' ? expanded : null;
+}
+
 function toXUser(raw: unknown): XUser | null {
     if (!isRecord(raw)) return null;
-    const { id, username, name, public_metrics: metrics } = raw;
+    const {
+        id,
+        username,
+        name,
+        public_metrics: metrics,
+        verified_type: verifiedType,
+        entities,
+    } = raw;
     if (typeof id !== 'string' || !X_NUMERIC_ID.test(id)) return null;
     if (typeof username !== 'string' || !X_HANDLE.test(username)) return null;
     return {
@@ -139,11 +169,16 @@ function toXUser(raw: unknown): XUser | null {
         followers: nonNegativeInt(
             isRecord(metrics) ? metrics.followers_count : undefined
         ),
+        verifiedType:
+            typeof verifiedType === 'string' && verifiedType !== ''
+                ? verifiedType
+                : null,
+        profileUrl: expandedProfileUrl(entities),
     };
 }
 
 /**
- * 핸들로 사용자(ID·표시 이름·팔로워 수)를 조회한다. 모양이 틀린 핸들은 요청에 넣지 않고, X가 모르는 핸들은
+ * 핸들로 사용자(ID·표시 이름·팔로워 수·인증 종류·프로필 링크)를 조회한다. 모양이 틀린 핸들은 요청에 넣지 않고, X가 모르는 핸들은
  * 결과에서 빠진다(오류가 아니다). 한 요청에 최대 {@link X_USERNAMES_PER_REQUEST}개 — 넘는 입력은 호출부가 자른다.
  * X는 조회한 사용자 수만큼 과금한다.
  */
@@ -156,7 +191,7 @@ export async function fetchXUsersByUsernames(
     if (valid.length === 0) return { users: [], billedItems: 0 };
     const json = await xGet(
         '/users/by',
-        { usernames: valid.join(','), 'user.fields': 'name,public_metrics' },
+        { usernames: valid.join(','), 'user.fields': X_USER_FIELDS },
         X_USER_LOOKUP_TIMEOUT_MS
     );
     // 모르는 핸들은 `errors`에 오고 `data`에서 빠진다 — 오류가 아니다.

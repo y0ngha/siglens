@@ -119,9 +119,16 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     {
         requires: ['get_news'],
         // The analyst pairing is gated on the tool so the row never names a
-        // tool the model cannot call.
+        // tool the model cannot call. So is the X pointer. A plain news
+        // question (뉴스 알려줘, 요즘 소식) matches this row by its words, so
+        // the pairing is stated here, on the row the model matches: stated
+        // only on the X row far below, the question is answered from get_news
+        // alone. Every X call is billed, so the pointer names each exclusion a
+        // news-shaped question can hit ("why did it move", several stocks, an
+        // ETF, an index, a coin, the market); price, chart and outlook
+        // questions do not match this row, and the X row excludes them.
         text: available =>
-            `News, events, lawsuits, rulings, or "why did it move / what happened" about a symbol or market → get_news.${available.has('get_analyst_views') ? ' For "why did it move" about a US company stock — not an ETF, an index or a coin — (왜 떨어졌어, 왜 올랐어, 급락 이유, 급등 이유), also call get_analyst_views in the same step: rating and target changes published around the move belong in the answer, each with its date and firm.' : ''} Pass since as the start of the period the question names.${available.has('get_bars_indicators') ? ' For a move over a period (최근 한 달 흐름, 이번 주 왜 빠졌어) also call get_bars_indicators in the same step.' : ''}`,
+            `News, events, lawsuits, rulings, or "why did it move / what happened" about a symbol or market → get_news.${available.has('get_x_posts') ? ' For the latest news or what is new with one company (엔비디아 뉴스 알려줘, 요즘 소식 있어?, 무슨 일 있어?), also call get_x_posts in the same step — never for "why did it move", several stocks at once, an ETF, an index, a coin or the market.' : ''}${available.has('get_analyst_views') ? ' For "why did it move" about a US company stock — not an ETF, an index or a coin — (왜 떨어졌어, 왜 올랐어, 급락 이유, 급등 이유), also call get_analyst_views in the same step: rating and target changes published around the move belong in the answer, each with its date and firm.' : ''} Pass since as the start of the period the question names.${available.has('get_bars_indicators') ? ' For a move over a period (최근 한 달 흐름, 이번 주 왜 빠졌어) also call get_bars_indicators in the same step.' : ''}`,
     },
     {
         // A second call that waits for the first result (the earnings-timing
@@ -248,10 +255,12 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
         // outlook, "why did it move", multi-stock and market-wide questions stay
         // out — those are the high-volume questions that would drain the budget.
         // "Posted" rather than "said": what a company said in a filing or press
-        // release belongs to the filings row.
+        // release belongs to the filings row. The news row points here for the
+        // recent-news case and repeats the exclusions a news-shaped question
+        // can hit.
         requires: ['get_x_posts'],
         text: available =>
-            `What a company or its chief executive posted on X or Twitter (일론 머스크 최근 트윗, CEO가 X에 뭐라고 올렸어, 공식 X 계정에 뭐 올라왔어, 트위터에서 뭐래), or what is new with one specific company lately — its recent news, updates or what it has posted itself (테슬라 요즘 무슨 소식 있어?, 근황 알려줘, 최근에 별일 없어?, 회사가 직접 올린 거 있어?) → get_x_posts.${available.has('get_news') ? ' For the recent-news case call it in the same step as get_news; its posts are one source next to the news, never the only basis of the answer.' : ''} It is not called for a stock's price, chart, valuation, outlook or "why did it move" question, for several stocks at once or for the market as a whole, and what an executive said on an earnings call, in an interview or in a filing matches the other rows, not this one.`,
+            `What a company or its chief executive posted on X or Twitter (일론 머스크 최근 트윗, CEO가 X에 뭐라고 올렸어, 공식 X 계정에 뭐 올라왔어, 트위터에서 뭐래), or what is new with one specific company lately — its recent news, updates or what it has posted itself (테슬라 요즘 무슨 소식 있어?, 뉴스 알려줘, 근황 알려줘, 최근에 별일 없어?, 회사가 직접 올린 거 있어?) → get_x_posts.${available.has('get_news') ? ' For the recent-news case call it in the same step as get_news; its posts are one source next to the news, never the only basis of the answer.' : ''} It is not called for a stock's price, chart, valuation, outlook or "why did it move" question, for several stocks at once or for the market as a whole, and what an executive said on an earnings call, in an interview or in a filing matches the other rows, not this one.`,
     },
     {
         requires: ['get_macro_quotes'],

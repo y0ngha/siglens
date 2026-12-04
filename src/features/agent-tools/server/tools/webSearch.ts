@@ -91,7 +91,7 @@ function isHttpUrl(url: string): boolean {
     return url.startsWith('http://') || url.startsWith('https://');
 }
 
-type ProviderOutcome =
+export type BraveSearchOutcome =
     | { ok: true; hits: SearchHit[] }
     | { ok: false; error: 'timeout' | 'search_failed'; status?: number };
 
@@ -99,19 +99,21 @@ type ProviderOutcome =
  * Brave Web Search snippets only — no page-fetch tool (spec §8). The Brave
  * response is trimmed to `title`/`url`/`snippet`/`age`; nothing else in the
  * raw payload (nor the `X-Subscription-Token` header) ever leaves this
- * function.
+ * function. The request is billed: the caller claims its shared-budget unit
+ * first. `count` is how many results to ask for (and keep).
  */
-async function searchBrave(
+export async function searchBrave(
     key: string,
     query: string,
     locale: string,
     freshness: unknown,
     signal: AbortSignal,
-    timeoutMs: number
-): Promise<ProviderOutcome> {
+    timeoutMs: number,
+    count: number = COUNT
+): Promise<BraveSearchOutcome> {
     const url = new URL(BRAVE_ENDPOINT);
     url.searchParams.set('q', query);
-    url.searchParams.set('count', String(COUNT));
+    url.searchParams.set('count', String(count));
     url.searchParams.set('search_lang', locale === 'ko' ? 'ko' : 'en');
     const freshnessParam =
         typeof freshness === 'string' ? FRESHNESS[freshness] : undefined;
@@ -155,7 +157,7 @@ async function searchBrave(
         ok: true,
         hits: (payload.web?.results ?? [])
             .filter(r => isHttpUrl(r.url))
-            .slice(0, COUNT)
+            .slice(0, count)
             .map(r => ({
                 // Brave highlights matches with `<strong>` and encodes quotes as
                 // `&#x27;`; left in, the model quotes the markup back to the user.

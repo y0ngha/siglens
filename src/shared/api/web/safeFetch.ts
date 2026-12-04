@@ -81,6 +81,11 @@ export interface SafeFetchInit {
     headers?: Record<string, string>;
     /** 필수 — `pinnedGet`이 소켓 수명을 이 신호에 묶는다. */
     signal: AbortSignal;
+    /**
+     * 리다이렉트를 다 따라간 뒤 응답을 준 주소를 알려 준다(응답 객체의 `url`은 비어 있다). 요청한 호스트와 응답한
+     * 호스트가 같아야 하는 호출부가 쓴다.
+     */
+    onFinalUrl?: (url: URL) => void;
 }
 
 async function fetchFollowing(
@@ -101,7 +106,10 @@ async function fetchFollowing(
             ? new SafeFetchError('blocked')
             : error;
     });
-    if (!REDIRECT_STATUSES.has(response.status)) return response;
+    if (!REDIRECT_STATUSES.has(response.status)) {
+        init.onFinalUrl?.(url);
+        return response;
+    }
     // 따라가지 않는 응답의 본문은 소켓을 붙잡지 않게 바로 버린다.
     await response.body?.cancel().catch(() => undefined);
     const location = response.headers.get('location');

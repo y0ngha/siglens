@@ -22,8 +22,8 @@ scripts/agent-eval/dev-server.sh  # dev server on :4200 against that stack; leav
 - Masks every key that exists only in `.env.local`, then re-reads a small allowlist of provider keys without echoing them.
 - Turns **fixtures off** (`E2E_TEST` is forced empty, `AGENT_REAL_PROVIDER=1`). With fixtures on, every symbol returns the
   same bars and the results mean nothing.
-- Records whether `web_search` is offered (key presence only, never a value) in `scripts/agent-eval/.server-state.json`
-  (`AGENT_EVAL_STATE_FILE` overrides the path). `run.mjs` reads it.
+- Records whether `web_search` and `get_x_posts` are offered (key presence only, never a value) in
+  `scripts/agent-eval/.server-state.json` (`AGENT_EVAL_STATE_FILE` overrides the path). `run.mjs` reads it.
 
 ## Run
 
@@ -119,6 +119,28 @@ node scripts/agent-eval/run.mjs --compare <scratch>/old.json <scratch>/new.json
 
 15 cases x about 2.5 provider steps = about 38 calls per variant, about 76 for both (plus the warm-up turn each).
 The news cases need an ingested news window; the `holder` case checks only that `holder` is passed (no 13F rows locally).
+
+## X posts cases (`get_x_posts` routing)
+
+`x-news-1`, `x-news-2` and `x-news-kr` (one company's latest news) must call `get_x_posts` together with `get_news`;
+`x-explicit-1` must call `get_x_posts`; `x-neg-outlook`, `x-neg-chart`, `x-neg-why` and `x-neg-market` must not call it;
+`x-bound-multi` (two companies) leaves a review line if it is called. Only tool selection is judged, never the answer.
+
+The server offers `get_x_posts` only with an X key, and `dev-server.sh` masks the real key (X bills per post read). Start
+the server with a placeholder token to judge these cases:
+
+```bash
+AGENT_EVAL_X_POSTS=placeholder scripts/agent-eval/dev-server.sh
+node scripts/agent-eval/run.mjs --label x --only x-news-1,x-news-2,x-news-kr,x-explicit-1,x-neg-outlook,x-neg-chart,x-neg-why,x-neg-market,x-bound-multi --out <scratch>/x.json
+```
+
+The tool is then offered, X rejects the placeholder with 401 (nothing is billed; the request does reach api.x.com) and
+the tool result is `provider_failed`. A real X key never reaches this server: `dev-server.sh` overwrites `X_BEARER_TOKEN`
+(empty, or the placeholder) whatever the calling shell, `.env.e2e` or `.env.local` hold. Without the variable the state
+file records `"xPosts": false` and every `get_x_posts` condition of these cases (required or forbidden) is reported
+`notEvaluable`, never as a pass or a failure. When the state file is missing or carries no `xPosts`, a turn is judged only
+if it called `get_x_posts` (the call shows the tool was offered); otherwise it is `notEvaluable` too.
+9 cases x about 2.5 provider steps = about 23 provider calls.
 
 ## Saved-conversation replay (E1)
 

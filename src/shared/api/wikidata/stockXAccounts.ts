@@ -1,6 +1,6 @@
 import 'server-only';
 import { WIKIPEDIA_USER_AGENT } from '@/shared/api/wikipedia/indexConstituents';
-import { X_HANDLE_PATTERN } from '@/shared/api/x/xClient';
+import { X_HANDLE_PATTERN } from '@/shared/api/x/xHandle';
 import { isRecord } from '@/shared/lib/isRecord';
 
 const WIKIDATA_SPARQL_ENDPOINT = 'https://query.wikidata.org/sparql';
@@ -11,8 +11,11 @@ const WIKIDATA_REQUEST_TIMEOUT_MS = 3_000;
  * NYSE(Q13677), NASDAQ(Q82059), NYSE American(Q846626).
  */
 const US_EXCHANGE_QIDS = ['Q13677', 'Q82059', 'Q846626'] as const;
-/** SPARQL 문자열 리터럴에 그대로 넣으므로 이 모양만 받는다(따옴표·역슬래시·공백 불가). */
-const TICKER = /^[A-Z][A-Z0-9.-]{0,9}$/;
+/**
+ * 조회가 받는 티커 모양. SPARQL 문자열 리터럴에 그대로 넣으므로 이 모양만 받는다(따옴표·역슬래시·공백 불가) — 다른
+ * 모양은 요청 없이 빈 결과다. 내보내는 이유: 손으로 관리하는 심볼 표를 가진 호출부가 키가 이 모양인지 테스트로 본다.
+ */
+export const WIKIDATA_TICKER_PATTERN = /^[A-Z][A-Z0-9.-]{0,9}$/;
 /** 라벨이 없는 항목은 라벨 서비스가 QID를 그대로 돌려준다. */
 const BARE_QID = /^Q\d+$/;
 
@@ -141,7 +144,7 @@ function parseStockXAccounts(json: unknown): WikidataStockXAccounts {
 export async function fetchStockXAccounts(
     ticker: string
 ): Promise<WikidataStockXAccounts> {
-    if (!TICKER.test(ticker)) return EMPTY;
+    if (!WIKIDATA_TICKER_PATTERN.test(ticker)) return EMPTY;
     const url = new URL(WIKIDATA_SPARQL_ENDPOINT);
     url.searchParams.set('format', 'json');
     url.searchParams.set('query', buildQuery(ticker));

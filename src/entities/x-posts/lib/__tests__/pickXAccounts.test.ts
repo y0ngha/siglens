@@ -3,11 +3,11 @@ import {
     isFullyCurated,
     pickXAccounts,
     xAccountCandidates,
+    X_UNCURATED_MIN_FOLLOWERS,
 } from '../pickXAccounts';
 
-/** 모듈 내부 상한(역할당 후보 15개)과 위키데이터 후보의 팔로워 하한(1,000). */
+/** 모듈 내부 상한(역할당 후보 15개). */
 const X_CANDIDATES_PER_ROLE_MAX = 15;
-const X_WIKIDATA_MIN_FOLLOWERS = 1_000;
 
 const user = (username: string, followers: number, id = '1') => ({
     id,
@@ -58,19 +58,34 @@ describe('xAccountCandidates', () => {
             { length: X_CANDIDATES_PER_ROLE_MAX + 3 },
             (_, i) => `acct${i}`
         );
-        const candidates = xAccountCandidates('MSFT', {
+        const candidates = xAccountCandidates('ZZZZ', {
             companyHandles: many,
-            executives: [{ name: 'Satya Nadella', handles: ['satyanadella'] }],
+            executives: [{ name: 'Jane Doe', handles: ['janedoe'] }],
         });
         expect(candidates.filter(c => c.role === 'company')).toHaveLength(
             X_CANDIDATES_PER_ROLE_MAX
         );
         expect(candidates.at(-1)).toEqual({
-            handle: 'satyanadella',
+            handle: 'janedoe',
             role: 'ceo',
-            name: 'Satya Nadella',
+            name: 'Jane Doe',
             curated: false,
         });
+    });
+
+    it('CEO를 싣지 않기로 한 종목은 위키데이터의 CEO 후보를 버린다(PYPL)', () => {
+        // 위키데이터가 물러난 CEO를 현직으로 싣고 있는 종목 — 표가 `ceo: null`로 그 역할을 닫는다.
+        expect(isFullyCurated('PYPL')).toBe(true);
+        expect(
+            xAccountCandidates('PYPL', {
+                companyHandles: ['AskPayPal'],
+                executives: [
+                    { name: 'Dan Schulman', handles: ['Dan_Schulman'] },
+                ],
+            })
+        ).toEqual([
+            { handle: 'PayPal', role: 'company', name: null, curated: true },
+        ]);
     });
 
     it('같은 핸들(대소문자 무시)은 회사 계정으로 한 번만 싣는다', () => {
@@ -127,6 +142,7 @@ describe('pickXAccounts', () => {
                 name: 'Apple name',
                 role: 'company',
                 followers: 9_000_000,
+                source: 'wikidata',
             },
             {
                 userId: '13',
@@ -134,12 +150,13 @@ describe('pickXAccounts', () => {
                 name: 'John Ternus',
                 role: 'ceo',
                 followers: 50_000,
+                source: 'wikidata',
             },
         ]);
     });
 
     it('위키데이터 후보는 팔로워 하한 미만이면 버리고, 큐레이션 후보는 하한을 적용하지 않는다', () => {
-        const below = X_WIKIDATA_MIN_FOLLOWERS - 1;
+        const below = X_UNCURATED_MIN_FOLLOWERS - 1;
         expect(
             pickXAccounts(
                 [
@@ -176,7 +193,7 @@ describe('pickXAccounts', () => {
                         curated: false,
                     },
                 ],
-                [user('fresh', X_WIKIDATA_MIN_FOLLOWERS)]
+                [user('fresh', X_UNCURATED_MIN_FOLLOWERS)]
             )
         ).toHaveLength(1);
     });
@@ -202,6 +219,7 @@ describe('pickXAccounts', () => {
                 name: 'NVIDIA name',
                 role: 'company',
                 followers: 5_000,
+                source: 'curated',
             },
         ]);
     });

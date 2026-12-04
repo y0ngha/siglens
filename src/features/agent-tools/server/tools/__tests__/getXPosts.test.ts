@@ -30,11 +30,15 @@ const HANDLE = 'abcdefghijklmno'; // 15자 — X 핸들 최대 길이
 const CEO_HANDLE = 'onmlkjihgfedcba';
 const handleOf = (role: 'company' | 'ceo') =>
     role === 'company' ? HANDLE : CEO_HANDLE;
+/** 계정 행의 가장 긴 모양: 검색으로 찾은 회사 계정(근거 포함)과 위키데이터의 CEO 계정. */
 const account = (role: 'company' | 'ceo'): XPostsAccount => ({
     handle: handleOf(role),
     name: 'A very long display name for X',
     role,
     followers: 9_999_999,
+    ...(role === 'company'
+        ? { source: 'search', acceptedBy: 'business_verified' }
+        : { source: 'wikidata' }),
     loaded: true,
     postsInWindow: 10,
     moreInWindow: true,
@@ -61,6 +65,7 @@ const post = (i: number, text = heavyText): XPostItem => ({
 
 beforeEach(() => {
     load.mockReset();
+    vi.unstubAllEnvs();
 });
 
 const ok = (posts: XPostItem[]) => ({
@@ -85,6 +90,44 @@ describe('getXPostsTool', () => {
             posts: [post(0, 'hello')],
         });
         expect(load).toHaveBeenCalledWith('TSLA', { guest: false });
+    });
+
+    it('검색 키와 공용 검색 예산 차감 함수가 둘 다 있을 때만 회사 계정 검색 준비기를 넘긴다', async () => {
+        load.mockResolvedValue({ status: 'no_known_account' });
+        const claimWebSearchUnit = async () => ({ ok: true }) as const;
+        // 준비기가 없는 호출의 인자는 `{ guest }`와 같다(함수가 실려 있으면 같지 않다).
+        const withoutFinder = ['ZZZZ', { guest: false }] as const;
+
+        // 키도 차감 함수도 없다.
+        vi.stubEnv('BRAVE_SEARCH_API_KEY', '');
+        await run({ symbol: 'ZZZZ' });
+        expect(load).toHaveBeenLastCalledWith(...withoutFinder);
+
+        // 키만 있다 — 예산 밖에서는 검색하지 않는다.
+        vi.stubEnv('BRAVE_SEARCH_API_KEY', 'test-key');
+        await run({ symbol: 'ZZZZ' });
+        expect(load).toHaveBeenLastCalledWith(...withoutFinder);
+
+        // 차감 함수만 있다.
+        vi.stubEnv('BRAVE_SEARCH_API_KEY', '');
+        await getXPostsTool(
+            { symbol: 'ZZZZ' },
+            { ...ctx, claimWebSearchUnit },
+            rt
+        );
+        expect(load).toHaveBeenLastCalledWith(...withoutFinder);
+
+        vi.stubEnv('BRAVE_SEARCH_API_KEY', 'test-key');
+        await getXPostsTool(
+            { symbol: 'ZZZZ' },
+            { ...ctx, claimWebSearchUnit },
+            rt
+        );
+        expect(load).toHaveBeenLastCalledWith('ZZZZ', {
+            guest: false,
+            planCompanySearch: expect.any(Function),
+        });
+        expect(load).not.toHaveBeenLastCalledWith(...withoutFinder);
     });
 
     it('게스트 주체면 guest: true로 읽는다(게스트 몫 예산)', async () => {

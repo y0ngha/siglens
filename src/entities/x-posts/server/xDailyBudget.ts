@@ -12,6 +12,11 @@ const DEFAULT_X_READS_PER_DAY = 400;
  * 따로 센다 — 게스트 몫이 차도 회원은 남은 전체 예산을 쓴다.
  */
 const GUEST_SHARE = 0.25;
+/**
+ * 하루에 회사 X 계정을 웹 검색으로 찾아보는 횟수의 상한. 그 검색은 `web_search`와 같은 공용 검색 예산을 쓴다 —
+ * 계정 찾기가 그 예산을 비워 사용자의 웹 검색이 막히지 않게, 공용 예산을 차감하기 전에 여기서 먼저 센다.
+ */
+export const X_DISCOVERY_SEARCHES_PER_DAY = 8;
 /** 하루 카운터의 TTL. 날짜가 키에 들어 있으므로 하루를 넘겨 남아 있어도 다시 읽히지 않는다. */
 const COUNTER_TTL_SECONDS = 2 * SECONDS_PER_DAY;
 const LOG_TAG = '[xPosts]';
@@ -39,10 +44,20 @@ function xReadsPerDay(): number {
     return DEFAULT_X_READS_PER_DAY;
 }
 
+/** 카운터 키에 넣는 UTC 날짜. */
+function dayOf(now: Date): string {
+    return now.toISOString().slice(0, ISO_DATE_LENGTH);
+}
+
 /** 카운터 키(UTC 날짜). */
 function counterKeys(now: Date): { all: string; guest: string } {
-    const day = now.toISOString().slice(0, ISO_DATE_LENGTH);
+    const day = dayOf(now);
     return { all: `x:reads:v1:${day}`, guest: `x:reads:guest:v1:${day}` };
+}
+
+/** 계정 찾기 검색 횟수의 카운터 키(UTC 날짜). */
+function discoveryKey(now: Date): string {
+    return `x:discovery:v1:${dayOf(now)}`;
 }
 
 type XReadReservation = 'reserved' | 'exhausted' | 'unavailable';
@@ -143,6 +158,55 @@ export async function refundXReads(
             redis.decrby(keys.all, units),
             ...(guest ? [redis.decrby(keys.guest, units)] : []),
         ]);
+    } catch (error) {
+        console.error(`${LOG_TAG} budget refund failed`, {
+            errorName: error instanceof Error ? error.name : 'unknown',
+        });
+    }
+}
+
+/**
+ * 계정 찾기 검색 한 번을 **검색 직전에** 예약한다(하루 {@link X_DISCOVERY_SEARCHES_PER_DAY}번). 먼저 더하고 넘었으면
+ * 되돌리므로 동시 호출이 상한을 함께 넘기지 못한다(SERVER.md#CC-10). 예약한 뒤 검색을 하지 않게 됐으면(공용 검색
+ * 예산이 거절) 호출부가 {@link refundXDiscoverySearch}로 돌려준다.
+ *
+ * Redis가 없거나 실패하면 `unavailable`이다 — 세지 못하는 채로 과금되는 검색을 하지 않는다(fail-closed).
+ */
+export async function reserveXDiscoverySearch(
+    now: Date = new Date()
+): Promise<XReadReservation> {
+    const redis = getRedisClient();
+    if (redis === null) {
+        console.error(`${LOG_TAG} budget store unavailable — redis not set`);
+        return 'unavailable';
+    }
+    const key = discoveryKey(now);
+    try {
+        const total = await addUnits(redis, key, 1);
+        if (total > X_DISCOVERY_SEARCHES_PER_DAY) {
+            await redis.decrby(key, 1).catch(() => undefined);
+            console.warn(`${LOG_TAG} daily discovery search budget exhausted`, {
+                limit: X_DISCOVERY_SEARCHES_PER_DAY,
+            });
+            return 'exhausted';
+        }
+        return 'reserved';
+    } catch (error) {
+        console.error(`${LOG_TAG} budget store unavailable`, {
+            errorName: error instanceof Error ? error.name : 'unknown',
+        });
+        return 'unavailable';
+    }
+}
+
+/** 예약했지만 하지 않은 계정 찾기 검색 한 번을 돌려준다. 실패해도 던지지 않는다 — 덜 돌려주는 쪽이 안전한 방향이다. */
+export async function refundXDiscoverySearch(
+    now: Date = new Date()
+): Promise<void> {
+    const redis = getRedisClient();
+    if (redis === null) return;
+    try {
+        await redis.decrby(discoveryKey(now), 1);
     } catch (error) {
         console.error(`${LOG_TAG} budget refund failed`, {
             errorName: error instanceof Error ? error.name : 'unknown',

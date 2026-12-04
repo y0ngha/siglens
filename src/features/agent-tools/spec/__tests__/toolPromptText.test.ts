@@ -1062,6 +1062,7 @@ describe('buildAgentSystemPrompt X posts', () => {
             '트위터에서 뭐래',
             'what is new with one specific company lately',
             '테슬라 요즘 무슨 소식 있어?',
+            '뉴스 알려줘',
             '회사가 직접 올린 거 있어?',
             'call it in the same step as get_news',
             'never the only basis of the answer',
@@ -1080,7 +1081,12 @@ describe('buildAgentSystemPrompt X posts', () => {
         const description =
             AGENT_TOOL_SPECS.find(spec => spec.name === 'get_x_posts')
                 ?.description ?? '';
-        for (const example of ['무슨 소식 있어', '근황', '회사가 직접 올린 거'])
+        for (const example of [
+            '무슨 소식 있어',
+            '뉴스 알려줘',
+            '근황',
+            '회사가 직접 올린 거',
+        ])
             for (const text of [row, description])
                 expect(text).toContain(example);
         expect(row).toContain('in the same step as get_news');
@@ -1090,14 +1096,37 @@ describe('buildAgentSystemPrompt X posts', () => {
             expect(text).not.toContain('직접 밝힌');
     });
 
-    it('뉴스·등락 이유 행은 get_x_posts를 가리키지 않는다', () => {
-        const prompt = build(null);
-        const newsRows = prompt
-            .split('\n')
-            .filter(l => l.includes('→ get_news'));
-        // An empty match would make the negative assertion pass on nothing.
-        expect(newsRows.length).toBeGreaterThan(0);
-        for (const row of newsRows) expect(row).not.toContain('get_x_posts');
+    it('뉴스 행은 한 회사의 최신 소식 질문에만 get_x_posts를 함께 부르게 하고, 등락 이유·여러 종목·ETF·지수·코인·시장은 뺀다', () => {
+        // 뉴스 질문은 단어로 이 행에 걸리므로 동반 호출과 제외 조건을 이 행에 적는다(X 호출은 글마다 과금된다).
+        const row = rowOf(build(null), '→ get_news.');
+        expect(row).toContain(
+            'For the latest news or what is new with one company (엔비디아 뉴스 알려줘, 요즘 소식 있어?, 무슨 일 있어?), also call get_x_posts in the same step — never for "why did it move", several stocks at once, an ETF, an index, a coin or the market.'
+        );
+        // 뉴스 모양 질문이 걸릴 수 있는 X 행의 제외 조건은 뉴스 행에도 있다(한쪽만 바뀌지 않게).
+        const xRow = rowOf(build(null), '→ get_x_posts');
+        for (const [inNewsRow, inXRow] of [
+            ['"why did it move"', '"why did it move" question'],
+            ['several stocks at once', 'for several stocks at once'],
+            ['the market', 'for the market as a whole'],
+        ]) {
+            expect(row).toContain(inNewsRow);
+            expect(xRow).toContain(inXRow);
+        }
+        // 가리키는 곳은 그 한 문장뿐이다 — 등락 이유 문장(애널리스트 동반)과 기간 문장은 X를 말하지 않는다.
+        expect(row.split('get_x_posts')).toHaveLength(2);
+        // 등락 이유 질문의 동반 도구는 그대로 애널리스트 도구다.
+        expect(row).toContain('For "why did it move" about a US company stock');
+    });
+
+    it('뉴스 행의 X 문장은 도구가 없으면 빠지고, 나머지 문장은 그대로다', () => {
+        const withTool = rowOf(build(null), '→ get_news.');
+        const withoutTool = rowOf(build(['get_x_posts']), '→ get_news.');
+        expect(withoutTool).not.toContain('get_x_posts');
+        expect(withoutTool).not.toContain('엔비디아 뉴스 알려줘');
+        expect(withTool.length).toBeGreaterThan(withoutTool.length);
+        expect(withoutTool).toContain(
+            '→ get_news. For "why did it move" about a US company stock'
+        );
     });
 
     it('도구가 없으면 행과 게스트 문구가 모두 빠진다', () => {
