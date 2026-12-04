@@ -128,7 +128,7 @@ describe('Journey: Error Recovery', () => {
 
             expect(
                 screen.getByText(
-                    'AI 분석은 보통 5분 정도 걸려요. 길어지면 최대 15분까지 걸릴 수 있어요.'
+                    'AI 분석은 보통 1분 안에 끝나요. 고른 모델에 따라 몇 분 걸릴 수도 있어요.'
                 )
             ).toBeInTheDocument();
         });
