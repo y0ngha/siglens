@@ -2016,6 +2016,13 @@ describe('getBarsIndicatorsTool', () => {
                         lookbackDays: 60,
                     })
                 );
+                // 캐시 키가 없는 읽기라 분류 시각으로 자르지 않는다(늦게 분류된 기사도 본다).
+                expect(findEvents).toHaveBeenCalledWith(
+                    { tag: 'db' },
+                    expect.not.objectContaining({
+                        classifiedBy: expect.anything(),
+                    })
+                );
                 expect(resolveEarnings).toHaveBeenCalledWith('AAPL', {
                     tag: 'db',
                 });

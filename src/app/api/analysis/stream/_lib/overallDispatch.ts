@@ -2,7 +2,7 @@ import type { ModelId, Timeframe } from '@y0ngha/siglens-core';
 import { runOverallAnalysisAction } from '@/entities/analysis/actions/runOverallAnalysisAction';
 import { tryAcquireReanalyzeCooldown } from '@/entities/analysis/actions/tryAcquireReanalyzeCooldown';
 import { DrizzleAnalysisHistoryRepository } from '@/entities/analysis/analysisHistoryRepository';
-import { marketEventsLookback } from '@/entities/news-article/lib/marketEventsLookback';
+import { cacheKeyedMarketEventsInput } from '@/entities/news-article/lib/marketEventsLookback';
 import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
@@ -63,10 +63,10 @@ async function loadOverallPromptInputs(
                 axis: 'overall',
                 session,
             }),
-            findMarketEventsForPrompt(db, {
-                symbol,
-                ...marketEventsLookback(timeframe, session),
-            }),
+            findMarketEventsForPrompt(
+                db,
+                cacheKeyedMarketEventsInput(symbol, timeframe, session)
+            ),
         ]);
     return { technicalPriorAnalyses, overallPriorAnalyses, marketEvents };
 }

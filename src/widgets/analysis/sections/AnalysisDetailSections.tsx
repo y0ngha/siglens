@@ -15,6 +15,7 @@ import type { Ref } from 'react';
 import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
 import type { OverlayCardControls } from '../model/types';
 import type { LockedSections } from '../utils/lockedSections';
+import { showsLongPlanLevels } from '../utils/longPlanVisibility';
 import type { PanelSkillResults } from '../utils/panelSkillResults';
 import { ActionRecommendationSection } from './ActionRecommendationSection';
 import { IndicatorSignalsSection } from './IndicatorSignalsSection';
@@ -71,6 +72,7 @@ export function AnalysisDetailSections({
             {!locked.hasLockedActionDetail && analysis.actionRecommendation && (
                 <ActionRecommendationSection
                     rec={analysis.actionRecommendation}
+                    showsPlanLevels={showsLongPlanLevels(analysis.trend)}
                     isChartVisible={actionPricesVisible}
                     // 화살표 함수를 무조건 넘기면 섹션의 "핸들러가 없으면 버튼을
                     // 숨긴다" 게이트가 영원히 발동하지 않는다 — 소비자가 핸들러를

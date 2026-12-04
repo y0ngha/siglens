@@ -199,12 +199,27 @@ vi.mock('@/entities/earnings-report/api', () => ({
 vi.mock('@/entities/news-article/marketEventsRepository', () => ({
     findMarketEventsForPrompt: m.findMarketEventsForPrompt,
 }));
-vi.mock('@/entities/news-article/lib/marketEventsLookback', () => ({
-    marketEventsLookback: vi.fn(() => ({
+vi.mock('@/entities/news-article/lib/marketEventsLookback', () => {
+    const marketEventsLookback = vi.fn(() => ({
         from: new Date('2026-06-01T00:00:00Z'),
         to: new Date('2026-08-01T00:00:00Z'),
-    })),
-}));
+    }));
+    // 캐시 키 경로의 입력은 같은 창에 분류 시각 상한(`to`)을 더한 것이다 — 위 목을 거쳐 만든다.
+    const lookback = marketEventsLookback as unknown as (
+        ...args: unknown[]
+    ) => { to?: Date } | undefined;
+    return {
+        marketEventsLookback,
+        cacheKeyedMarketEventsInput: (
+            symbol: string,
+            timeframe: unknown,
+            session: unknown
+        ) => {
+            const window = lookback(timeframe, session);
+            return { symbol, ...window, classifiedBy: window?.to };
+        },
+    };
+});
 vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
     resolveHoldingPositionBucket: m.resolveHoldingPositionBucket,
 }));

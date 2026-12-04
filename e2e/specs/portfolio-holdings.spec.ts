@@ -71,6 +71,11 @@ function aaplRow(page: Page): Locator {
  * trim+uppercase(query) regardless of whether any listbox option matches it.
  */
 async function typeSymbolAndConfirm(page: Page, raw: string): Promise<void> {
+    // 보유종목이 없으면 추가 폼이 접혀 있고 빈 상자의 "종목 추가하기"가 연다(목록이 있으면 폼이 늘 열려 있다).
+    const openAddForm = portfolioRegion(page).getByRole('button', {
+        name: '종목 추가하기',
+    });
+    if (await openAddForm.isVisible()) await openAddForm.click();
     const combobox = portfolioRegion(page).getByRole('combobox', {
         name: TICKER_COMBOBOX_NAME,
     });
@@ -122,7 +127,7 @@ test.describe('portfolio holdings CRUD (authed storageState)', () => {
         // selected; this is the pre-submit proof the field captured "AAPL".
         await expect(region.getByText('AAPL', { exact: true })).toBeVisible();
 
-        // Only the always-present "add" form has these labels at this point
+        // Only the "add" form has these labels at this point
         // (the holdings list is empty post-reset, so no row-edit form exists
         // yet to collide with a plain region-scoped getByLabel).
         await region.getByLabel('수량').fill('10');

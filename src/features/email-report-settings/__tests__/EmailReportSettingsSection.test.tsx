@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEmailReportSettings } from '@/entities/email-report/hooks/useEmailReportSettings';
 import type {
@@ -253,11 +253,22 @@ describe('EmailReportSettingsSection', () => {
             });
             show();
 
+            // 고른 상태에서는 안내가 없다 — 늘 보이면 오류처럼 읽혔다.
+            const hintLine = within(
+                screen.getByRole('group', { name: '받을 요일' })
+            ).getByRole('status');
+            expect(hintLine).toBeEmptyDOMElement();
+
             const monday = screen.getByRole('checkbox', { name: '월' });
-            expect(monday).toBeDisabled();
             await userEvent.click(monday);
 
             expect(mutateAsync).not.toHaveBeenCalled();
+            expect(monday).toBeChecked();
+            expect(hintLine).toHaveTextContent('최소 하루는 골라야 해요.');
+
+            // 다른 요일을 고르면 안내는 사라진다.
+            await userEvent.click(screen.getByRole('checkbox', { name: '수' }));
+            expect(hintLine).toBeEmptyDOMElement();
         });
 
         it('저장이 실패하면 값을 되돌리고 서버가 준 이유를 알린다', async () => {

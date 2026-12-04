@@ -11,7 +11,7 @@
  *   직접 읽으면 core가 거부한 손절을 집어 오므로 이 함수만 거친다. 이 값은 분석의 방향과 무관한
  *   **매수 계획의 손절**이다(core 프롬프트는 매수 계획만 세우고, 관망·회피 판정에도 진입 구간 아래 손절을 둔다).
  *   그래서 추세가 약세면 행을 싣지 않는다(`null`) — 약세 판단 아래 멀리 있는 매수 손절을 "이 분석이 깨지는 가격"으로
- *   읽히게 두면 헤드라인과 모순된다. 방향을 가진 분석 무효화 값은 core에 없다.
+ *   읽히게 두면 헤드라인과 모순된다(`showsLongPlanLevels`, 차트 가격선도 같은 판정). 방향을 가진 분석 무효화 값은 core에 없다.
  * - 진입가·목표가·계획 상태·변동성 등급은 카드에 싣지 않는다.
  */
 import type {
@@ -21,6 +21,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { resolveEffectiveActionLevels } from '@/entities/analysis/lib/effectiveActionLevels';
 import type { LockedSections } from './lockedSections';
+import { showsLongPlanLevels } from './longPlanVisibility';
 import { TREND_LABEL_KEY } from './trendUtils';
 
 export type ConclusionValue =
@@ -79,8 +80,9 @@ export function buildConclusionModel({
         ? LOCKED
         : priceOrNone(keyLevels.support?.[0]?.price);
     const trend = isTrend(analysis.trend) ? analysis.trend : null;
-    const invalidation =
-        trend === 'bearish' ? null : stopLossValue(analysis, locked);
+    const invalidation = showsLongPlanLevels(trend)
+        ? stopLossValue(analysis, locked)
+        : null;
 
     return {
         trend,

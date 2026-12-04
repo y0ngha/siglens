@@ -148,6 +148,11 @@ export type SymbolMailAlertState =
           readonly maskedEmail: string;
           readonly signals: boolean;
           readonly fearGreed: boolean;
+          /**
+           * "보유종목과 관심종목 전체" 알림이 켜져 있는지(회원만, 비회원은 늘 `false`). 켜져 있으면 관심종목에 담은
+           * 이 종목도 그 알림이 덮는다.
+           */
+          readonly portfolio: boolean;
       };
 
 /**

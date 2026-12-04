@@ -93,10 +93,10 @@ describe('fear-greed generateMetadata — 색인 대상 (콘텐츠 게이트 통
         });
 
         expect(metadata.description).toMatch(
-            /^AAPL 공포 탐욕 지수는 \d+월 \d+일 종가 기준 \d+점\([^)]+\)입니다\. 1주 전 \d+점, 1개월 전 \d+점/
+            /^AAPL 공포 탐욕 지수는 \d+월 \d+일 종가 기준 \d+점\([^)]+\)이에요\. 1주 전 \d+점, 1개월 전 \d+점/
         );
         expect(metadata.description).toMatch(
-            /최근 1년 동안 \d+~\d+점 사이에서 움직였습니다\.$/
+            /최근 1년 동안 \d+~\d+점 사이에서 움직였어요\.$/
         );
         // 기존 템플릿 문구가 아니다.
         expect(metadata.description).not.toContain('매수세');

@@ -197,11 +197,11 @@ describe('FearGreedHistorySection', () => {
         renderSection();
 
         expect(
-            screen.getByText(/날마다 계산한 점수 400개를 모았습니다/)
+            screen.getByText(/날마다 계산한 점수 400개를 모았어요/)
         ).toBeInTheDocument();
         expect(
             screen.getByText(
-                '파일에는 날짜, 점수, 구간만 들어 있고 가격 자료는 없습니다.'
+                '파일에는 날짜, 점수, 구간만 들어 있고 가격 자료는 없어요.'
             )
         ).toBeInTheDocument();
     });

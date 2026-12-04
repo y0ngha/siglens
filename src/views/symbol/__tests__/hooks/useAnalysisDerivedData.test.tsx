@@ -110,4 +110,20 @@ describe('useAnalysisDerivedData', () => {
 
         expect(result.current.reconciledActionLines).toBeDefined();
     });
+
+    it('약세 추세면 매수 계획 가격선(진입·청산·손절과 보정선)을 싣지 않는다', () => {
+        // 요약 카드의 무효화 기준과 같은 판정이다. 비면 차트 가격선과 작도 메뉴 항목이 함께 빠진다.
+        const bearish = {
+            ...ANALYSIS,
+            trend: 'bearish',
+        } as unknown as AnalysisResponse;
+        const { result } = renderHook(() =>
+            useAnalysisDerivedData(bearish, makeBars(1))
+        );
+
+        expect(result.current.validatedActionPrices).toBeUndefined();
+        expect(result.current.reconciledActionLines).toBeUndefined();
+        // 키 레벨(지지·저항)은 추세와 무관하게 그대로 그린다.
+        expect(result.current.clusteredKeyLevels.support).toHaveLength(1);
+    });
 });

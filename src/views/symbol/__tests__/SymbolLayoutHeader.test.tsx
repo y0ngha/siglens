@@ -1,3 +1,9 @@
+// 담기 토스트의 "메일로 받기" 판정은 React Query를 쓴다 — 여기서는 헤더 배치만 보므로 고정한다(판정은
+// `useMailAlertStarOffer.test.tsx`가 본다).
+const mailStarOffer = vi.hoisted(() => vi.fn(async () => null));
+vi.mock('@/features/mail-alert/hooks/useMailAlertStarOffer', () => ({
+    useMailAlertStarOffer: () => mailStarOffer,
+}));
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { useState } from 'react';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';

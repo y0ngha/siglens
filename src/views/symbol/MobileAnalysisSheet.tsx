@@ -106,6 +106,8 @@ export function MobileAnalysisSheet({
                     data-sheet-expanded={
                         activeSnap !== SNAP_PEEK ? '' : undefined
                     }
+                    // PEEK 띠가 화면 아래를 차지하는 동안 토스트를 띠 위로 올리는 표식(globals.css).
+                    data-mobile-analysis-sheet=""
                 >
                     <Drawer.Handle
                         // 시트에 pan-y를 열어도 핸들은 vaul 포인터 드래그 전용으로 남긴다. vaul 기본값

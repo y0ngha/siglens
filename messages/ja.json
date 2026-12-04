@@ -1375,7 +1375,7 @@
                 "viewWatchlist": "ウォッチリストを見る"
             },
             "coach": {
-                "body": "☆を押すとウォッチリストに追加されます",
+                "body": "☆を押してウォッチリストに追加",
                 "dismiss": "ヒントを閉じる"
             },
             "section": {
@@ -1556,7 +1556,8 @@
             "cardSymbolFearGreed": "{name}の恐怖強欲指数が極端なゾーンに入ると、朝にメールでお知らせします",
             "sendTo": "{email}にお送りします。",
             "portfolioAll": "保有銘柄とウォッチリストのすべて",
-            "portfolioAllHint": "登録した銘柄のトレンドや主要なシグナルが変わったときも、あわせてお知らせします。"
+            "portfolioAllHint": "登録した銘柄のトレンドや主要なシグナルが変わったときも、あわせてお知らせします。",
+            "starToastAction": "メールで受け取る"
         }
     },
     "shared": {

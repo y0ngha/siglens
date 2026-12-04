@@ -1375,7 +1375,7 @@
                 "viewWatchlist": "View Watchlist"
             },
             "coach": {
-                "body": "Tap ☆ to add this to your watchlist",
+                "body": "Tap ☆ to add to your watchlist",
                 "dismiss": "Close tip"
             },
             "section": {
@@ -1556,7 +1556,8 @@
             "cardSymbolFearGreed": "When the {name} Fear & Greed Index enters an extreme zone, get an email in the morning",
             "sendTo": "We send alerts to {email}.",
             "portfolioAll": "All holdings and watchlist stocks",
-            "portfolioAllHint": "We also tell you when the trend or a key signal changes for any stock you saved."
+            "portfolioAllHint": "We also tell you when the trend or a key signal changes for any stock you saved.",
+            "starToastAction": "Get by email"
         }
     },
     "shared": {

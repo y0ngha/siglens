@@ -798,6 +798,28 @@ body:has([data-vaul-drawer][data-sheet-expanded]) [data-pwa-banner] {
 }
 
 /*
+ * 모바일 분석 시트가 PEEK 띠로 화면 아래를 차지하는 동안 토스트를 띠 위로 올린다.
+ *
+ * 토스트(z-70)는 시트(z-50)보다 위지만 같은 아래 끝에 붙어, ☆로 담은 직후의 "담았어요 | 관심종목 보기"가
+ * 띠의 "분석 전체 보기"를 덮고 그 버튼과 겹쳐 보였다. 띠 높이는 차트 예약과 같은 식(`PEEK_RESERVE_CSS`,
+ * `views/symbol/constants/mobileSheet.ts`)이다 — 바꾸면 `mobileSheetReserve.test.ts`가 잡는다. 펼친 시트
+ * (HALF/FULL) 위에서는 원래 자리(아래 끝)에 뜬다. 데스크톱은 시트가 `md:hidden`이라 미디어 쿼리로 뺀다.
+ */
+@media (width < 48rem) {
+    body:has(
+            [data-vaul-drawer][data-mobile-analysis-sheet]:not(
+                    [data-sheet-expanded]
+                )
+        )
+        [data-toast-viewport] {
+        bottom: calc(
+            max(0px, calc(97svh - 80dvh)) + 0.75rem +
+                env(safe-area-inset-bottom)
+        );
+    }
+}
+
+/*
  * 모달 바텀시트(`data-modal-sheet`, 예: 관심종목 시트)가 열려 있으면 PWA 설치 배너와
  * Ask-AI FAB을 숨긴다.
  *

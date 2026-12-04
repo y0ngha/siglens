@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { PAGE_HEADER_LINK } from '@/app/[locale]/_personal/pageHeaderLink';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { WatchlistPageContent } from '@/views/watchlist/WatchlistPageContent';
 
@@ -24,9 +24,10 @@ export async function WatchlistShell() {
                     <Link
                         href="/portfolio"
                         prefetch={false}
-                        className={PAGE_HEADER_LINK}
+                        className={LINK_ACTION}
                     >
-                        {t('page.toPortfolio')}
+                        {t('page.toPortfolio')}{' '}
+                        <span aria-hidden="true">→</span>
                     </Link>
                 </header>
                 <WatchlistPageContent />

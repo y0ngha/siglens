@@ -13,6 +13,7 @@ import {
     extractReconciledActionLines,
 } from '@y0ngha/siglens-core';
 import { useMemo } from 'react';
+import { showsLongPlanLevels } from '@/widgets/analysis/utils/longPlanVisibility';
 
 const EMPTY_CLUSTERED_KEY_LEVELS = {
     support: [] as ClusteredKeyLevel[],
@@ -45,14 +46,24 @@ export function useAnalysisDerivedData(
         return clusterKeyLevels(validatedKeyLevels, lastBar.close);
     }, [validatedKeyLevels, bars]);
 
+    // 약세면 매수 계획 가격선(진입·청산·손절과 그 보정선)을 싣지 않는다 — 요약 카드의 무효화 기준과
+    // 같은 판정(`showsLongPlanLevels`). 비면 차트 가격선과 작도 메뉴의 "매매 가격" 항목이 함께 빠진다.
+    const showsPlan = showsLongPlanLevels(analysis.trend);
+
     const validatedActionPrices = useMemo(
-        () => validateActionPrices(analysis.actionRecommendation),
-        [analysis.actionRecommendation]
+        () =>
+            showsPlan
+                ? validateActionPrices(analysis.actionRecommendation)
+                : undefined,
+        [showsPlan, analysis.actionRecommendation]
     );
 
     const reconciledActionLines = useMemo(
-        () => extractReconciledActionLines(analysis.actionRecommendation),
-        [analysis.actionRecommendation]
+        () =>
+            showsPlan
+                ? extractReconciledActionLines(analysis.actionRecommendation)
+                : undefined,
+        [showsPlan, analysis.actionRecommendation]
     );
 
     return {

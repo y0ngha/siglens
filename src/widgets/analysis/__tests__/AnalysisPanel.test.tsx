@@ -1660,6 +1660,43 @@ describe('AnalysisPanel', () => {
         expect(onVisibilityChange).toHaveBeenCalledWith(false);
     });
 
+    it('약세면 매수 계획의 상태 배지·보정 레벨·차트 가격선 토글을 그리지 않는다', () => {
+        // 요약 카드의 무효화 기준·차트 가격선과 같은 판정(`showsLongPlanLevels`)이다.
+        // 문단(포지션·진입·청산 설명)은 분석 본문이라 남는다.
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis({
+                    trend: 'bearish',
+                    actionRecommendation: makeActionRecommendation({
+                        reconciledLevels: {
+                            stopLoss: 199.4,
+                            takeProfitPrices: [212.5],
+                            exit: '보정된 청산 전략',
+                            riskReward: '1:2',
+                            reason: '손절가가 진입가 위에 있었습니다',
+                        },
+                    }),
+                })}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+                actionPricesVisible={true}
+                onActionPricesVisibilityChange={vi.fn()}
+            />
+        );
+
+        expect(screen.getByText('매매 전략')).toBeInTheDocument();
+        expect(screen.getByText('현재 위치 분석')).toBeInTheDocument();
+        expect(screen.queryByText('계획 상태')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('고친 손절가와 목표가')
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: '차트 가격선 표시' })
+        ).not.toBeInTheDocument();
+    });
+
     // 토글은 이름 하나를 유지하고 상태는 aria-pressed로만 낸다(REACT.md#AX-3) —
     // 이름을 "숨기기/표시"로 바꾸면 상태가 이름과 aria-pressed로 두 번 읽힌다.
     it('keeps one accessible name for the chart toggle and reports state via aria-pressed', () => {

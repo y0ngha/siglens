@@ -1556,7 +1556,8 @@
             "cardSymbolFearGreed": "{name}恐惧与贪婪指数进入极端区间时，我们会在早晨通过邮件通知您",
             "sendTo": "将发送到{email}。",
             "portfolioAll": "全部持仓和自选股",
-            "portfolioAllHint": "您保存的股票趋势或主要信号发生变化时，也会一并通知您。"
+            "portfolioAllHint": "您保存的股票趋势或主要信号发生变化时，也会一并通知您。",
+            "starToastAction": "通过邮件接收"
         }
     },
     "shared": {

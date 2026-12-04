@@ -1,11 +1,21 @@
+// 담기 토스트의 "메일로 받기" 판정은 React Query를 쓴다 — 여기서는 헤더 배치만 보므로 고정한다(판정은
+// `useMailAlertStarOffer.test.tsx`가 본다).
+const mailStarOffer = vi.hoisted(() => vi.fn(async () => null));
+vi.mock('@/features/mail-alert/hooks/useMailAlertStarOffer', () => ({
+    useMailAlertStarOffer: () => mailStarOffer,
+}));
 vi.mock('@/widgets/analysis/AnalysisSettingsMenu', () => ({
     AnalysisSettingsMenu: () => <div data-testid="settings" />,
 }));
 vi.mock('@/widgets/share/ui/ShareButton', () => ({
     ShareButton: () => <div data-testid="share" />,
 }));
+const starProps = vi.hoisted(() => vi.fn());
 vi.mock('@/features/watchlist/ui/WatchlistToggleButton', () => ({
-    WatchlistToggleButton: () => <div data-testid="star" />,
+    WatchlistToggleButton: (props: unknown) => {
+        starProps(props);
+        return <div data-testid="star" />;
+    },
 }));
 vi.mock('@/features/watchlist/ui/RecordRecentSymbol', () => ({
     RecordRecentSymbol: () => null,
@@ -73,6 +83,18 @@ describe('SymbolHeaderControls의 알림 버튼', () => {
             symbol: 'AAPL',
             name: '애플',
         });
+    });
+
+    it('알림 버튼이 있는 종목이면 ☆ 담기 토스트에 "메일로 받기" 판정을 넘기고, 없으면 넘기지 않는다', () => {
+        renderControls('button');
+        expect(starProps).toHaveBeenLastCalledWith(
+            expect.objectContaining({ resolveAddedAction: mailStarOffer })
+        );
+
+        renderControls('none');
+        expect(starProps).toHaveBeenLastCalledWith(
+            expect.objectContaining({ resolveAddedAction: undefined })
+        );
     });
 
     it('크립토·지수처럼 대상이 아니면 버튼도 자리도 그리지 않는다', () => {

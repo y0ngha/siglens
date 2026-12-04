@@ -22,6 +22,7 @@ import { currencyForSymbol } from '@/shared/config/marketProfile/registry';
 import { quotedPriceForSymbol } from '@/shared/lib/analysisPriceFormat';
 import type { EnumLabelTranslator } from '@/shared/lib/enumLabelTranslator';
 import { currencyFractionDigits } from '@/shared/lib/priceFormat';
+import { showsLongPlanLevels } from './longPlanVisibility';
 import { selectPanelSkillResults } from './panelSkillResults';
 import { NEAR_ZONE_ATR, isJustAboveZone } from './planZoneProximity';
 import {
@@ -30,6 +31,13 @@ import {
     type ReadingRenderContext,
 } from './renderIndicatorReading';
 import { TREND_LABEL_KEY } from './trendUtils';
+
+/** 매수 계획 가격을 싣지 않을 때(약세) 쓰는 빈 레벨. */
+const NO_PLAN_LEVELS: EffectiveActionLevels = {
+    entryPrices: undefined,
+    stopLoss: undefined,
+    takeProfitPrices: undefined,
+};
 
 interface BuildExpertAnalysisReportInput {
     symbol: string;
@@ -360,8 +368,12 @@ function buildResponseStance(
     const { actionRecommendation } = analysis;
 
     // 판정(`entryRecommendation`)이 아니라 계획 상태로 쓴다. `planState`가 없는 옛 결과는
-    // 아래 추세 기반 문장으로 내려가, 이전 판정 문구가 되살아나지 않는다.
-    if (actionRecommendation?.planState !== undefined) {
+    // 아래 추세 기반 문장으로 내려가, 이전 판정 문구가 되살아나지 않는다. 약세도 추세 문장으로 간다 —
+    // 계획 상태("현재가가 진입 구간 안에 있습니다")는 매수 계획의 말이라 화면과 같은 판정(`showsLongPlanLevels`)으로 뺀다.
+    if (
+        actionRecommendation?.planState !== undefined &&
+        showsLongPlanLevels(analysis.trend)
+    ) {
         // `v0`는 "바로 위" 문장만 쓴다(근거로 문턱을 밝힌다) — 다른 문장은 무시한다.
         const base = tReport(
             planStateStanceKey(actionRecommendation.planState),
@@ -454,9 +466,11 @@ export function buildExpertAnalysisReport({
     // 레벨을 원본 필드에 그대로 남겨두고 보정값을 따로 붙이기 때문(근거는 헬퍼
     // JSDoc). 입구에서 1회만 해석해 각 helper에 넘긴다 — 원본 필드를 다시 읽는
     // 소비자가 생기는 것이 이 파일에 있던 버그였다.
-    const effectiveLevels = resolveEffectiveActionLevels(
-        analysis.actionRecommendation
-    );
+    // 약세면 매수 계획의 진입·손절·목표 줄을 싣지 않는다 — 화면(요약 카드·차트 가격선)과 같은
+    // 판정(`showsLongPlanLevels`). 손익비·계획 상태 문장은 분석 본문이라 그대로 둔다.
+    const effectiveLevels = showsLongPlanLevels(analysis.trend)
+        ? resolveEffectiveActionLevels(analysis.actionRecommendation)
+        : NO_PLAN_LEVELS;
 
     const formatPrice = reportPriceFormatter(symbol, krxTickTable);
 

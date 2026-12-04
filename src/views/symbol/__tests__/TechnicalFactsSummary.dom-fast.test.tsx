@@ -218,7 +218,7 @@ describe('TechnicalFactsSummary', () => {
 
         expect(
             screen.getByText(
-                '애플(AAPL)의 최근 종가는 $110.00이고, 직전 봉 대비 10.00% 상승했습니다.'
+                '애플(AAPL)의 최근 종가는 $110.00이고, 직전 봉 대비 10.00% 상승했어요.'
             )
         ).toBeInTheDocument();
         expect(
@@ -312,7 +312,7 @@ describe('TechnicalFactsSummary', () => {
         ).toBeInTheDocument();
         expect(
             screen.getByText(
-                '위 지표는 화면에 표시된 차트 데이터로 자동 계산한 값입니다.'
+                '위 지표는 화면에 표시된 차트 데이터로 자동 계산한 값이에요.'
             )
         ).toBeInTheDocument();
     });

@@ -5,7 +5,7 @@ import type {
     NewsImpact,
     NewsSentiment,
 } from '@y0ngha/siglens-core';
-import { and, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { news } from '@/shared/db/schema';
@@ -62,8 +62,15 @@ export interface FindMarketEventsInput {
     symbol: string;
     /** 조회 하한(포함). */
     from: Date;
-    /** 조회 상한(포함). */
+    /** 조회 상한(포함). 발행 시각에 건다. */
     to: Date;
+    /**
+     * 분류 시각(`analyzedAt`) 상한(포함). **캐시 키에 이벤트를 접는 분석 경로만** 넘긴다
+     * (`cacheKeyedMarketEventsInput`). 생략하면 분류 시각과 무관하게 읽는다 — 키가 없는 경로(에이전트
+     * 도구의 눌림목 주석)는 늦게 분류된 기사까지 보는 편이 맞다. `analyzedAt`이 비어 있는 행은 늘
+     * 포함한다(오래전에 분류된 것으로 본다) — 이 조건으로 빠지는 기사가 없게 한다.
+     */
+    classifiedBy?: Date;
 }
 
 /**
@@ -76,6 +83,15 @@ export interface FindMarketEventsInput {
  * **best-effort다.** 뉴스를 못 읽는다고 분석이 실패하면 안 되므로 모든 에러를
  * 흡수하고 빈 배열을 돌려준다 — 이벤트가 없으면 core가 섹션을 생략하고 캐시
  * 키도 이 기능 도입 전과 같아진다(`findRecentForPrompt`와 같은 계약).
+ *
+ * **`classifiedBy`를 주면 분류 시각도 자른다.** 그 값은 지금 분석 캐시 창의 시작이고(`cacheKeyedMarketEventsInput`),
+ * core는 이 집합을 캐시 키에 접는다. 발행만 `to` 이전이면 창 안에서 늦게 적재·분류된 기사
+ * (뉴스 탭·종합 분석의 온디맨드 적재, 프리웜이 technical 뒤에 돌리는 news)가 들어올 때마다 키가
+ * 바뀌어 같은 창에서 차트 분석을 몇 번이고 다시 만든다(로컬 실측: 25분에 3번, 매번 바뀐 것은
+ * `## Market Events` 줄뿐). 창이 시작된 뒤 분류된 기사는 다음 창부터 실린다 — 발행 상한과 같은
+ * 지연이다. 카드 분석은 기사당 한 번만 찍히므로(`analyzedAt`이 있으면 다시 분석하지 않는다)
+ * 이 조건이 한 기사를 창 중간에 빼는 일은 없다. 영향도는 카드 분석이 `analyzedAt`과 함께 쓰므로
+ * (`attachAnalysis`) 영향도만 있고 분류 시각이 빈 행은 원래 없지만, 있더라도 포함한다.
  *
  * 인덱스: `news_symbol_published_at_idx`.
  */
@@ -99,6 +115,12 @@ export async function findMarketEventsForPrompt(
                             eq(news.symbol, input.symbol),
                             gte(news.publishedAt, input.from),
                             lte(news.publishedAt, input.to),
+                            input.classifiedBy === undefined
+                                ? undefined
+                                : or(
+                                      isNull(news.analyzedAt),
+                                      lte(news.analyzedAt, input.classifiedBy)
+                                  ),
                             inArray(news.priceImpact, QUALIFYING_IMPACTS)
                         )
                     )

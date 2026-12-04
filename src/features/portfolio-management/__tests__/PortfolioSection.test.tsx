@@ -6,7 +6,7 @@ import type {
     SavePortfolioResult,
 } from '@/entities/portfolio/model';
 import { PortfolioSection } from '@/features/portfolio-management/ui/PortfolioSection';
-import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import {
     HEADING_SECTION,
     HEADING_SUBSECTION,
@@ -105,7 +105,7 @@ describe('PortfolioSection', () => {
         ).toBeInTheDocument();
     });
 
-    it('puts an outline 종목 추가하기 inside the empty box that moves focus to the add form (the form submit stays the one filled button)', async () => {
+    it('보유종목이 없으면 폼을 접고 빈 상자의 채움 "종목 추가하기"를 주 버튼으로 둔다', async () => {
         const user = userEvent.setup();
         const scrollIntoView = vi.fn();
         Element.prototype.scrollIntoView = scrollIntoView;
@@ -113,11 +113,47 @@ describe('PortfolioSection', () => {
         render(<PortfolioSection />);
 
         const add = screen.getByRole('button', { name: '종목 추가하기' });
-        expect(add).toHaveClass(...BUTTON_OUTLINE.split(' '));
+        expect(add).toHaveClass(...BUTTON_PRIMARY.split(' '));
+        expect(screen.queryByLabelText('종목 티커 검색')).toBeNull();
+        expect(screen.queryByRole('button', { name: '추가' })).toBeNull();
+
         await user.click(add);
 
+        // 폼이 열리면 버튼은 사라지고 폼의 "추가"가 하나 남은 채움 버튼이 된다.
         expect(screen.getByLabelText('종목 티커 검색')).toHaveFocus();
         expect(scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(
+            screen.queryByRole('button', { name: '종목 추가하기' })
+        ).toBeNull();
+        expect(screen.getByRole('button', { name: '추가' })).toHaveClass(
+            ...BUTTON_PRIMARY.split(' ')
+        );
+    });
+
+    it('마지막 보유종목을 지워 빈 상태가 돼도 이미 보이던 추가 폼은 접지 않는다', () => {
+        setHoldings({ holdings: [HOLDING] });
+        const { rerender } = render(<PortfolioSection />);
+        expect(screen.getByLabelText('종목 티커 검색')).toBeInTheDocument();
+
+        setHoldings({ holdings: [] });
+        rerender(<PortfolioSection />);
+
+        expect(screen.getByLabelText('종목 티커 검색')).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: '종목 추가하기' })
+        ).toBeNull();
+    });
+
+    it('종목 화면에서 ?symbol=을 들고 왔으면 빈 상태에서도 폼을 처음부터 연다', () => {
+        setHoldings({ holdings: [] });
+        render(<PortfolioSection defaultSymbol="AAPL" />);
+
+        expect(
+            screen.getByRole('button', { name: '추가' })
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: '종목 추가하기' })
+        ).toBeNull();
     });
 
     it('does not show 종목 추가하기 once there are holdings', () => {
@@ -139,6 +175,7 @@ describe('PortfolioSection', () => {
         const user = userEvent.setup();
         const { save } = setHoldings({ holdings: [] });
         render(<PortfolioSection />);
+        await user.click(screen.getByRole('button', { name: '종목 추가하기' }));
 
         await user.type(screen.getByLabelText('종목 티커 검색'), 'AAPL');
         await user.type(screen.getByLabelText('수량'), '10');
@@ -162,6 +199,7 @@ describe('PortfolioSection', () => {
             holding: HOLDING,
         });
         render(<PortfolioSection />);
+        await user.click(screen.getByRole('button', { name: '종목 추가하기' }));
 
         await user.type(screen.getByLabelText('종목 티커 검색'), 'AAPL');
         await user.type(screen.getByLabelText('수량'), '10');
@@ -185,6 +223,7 @@ describe('PortfolioSection', () => {
             message: '올바른 종목 코드를 입력해 주세요.',
         });
         render(<PortfolioSection />);
+        await user.click(screen.getByRole('button', { name: '종목 추가하기' }));
 
         await user.type(screen.getByLabelText('종목 티커 검색'), 'ZZZZ');
         await user.type(screen.getByLabelText('수량'), '10');
@@ -729,7 +768,7 @@ describe('PortfolioSection', () => {
     });
 
     it('styles the add-form heading with the shared h3 token', () => {
-        setHoldings({ holdings: [] });
+        setHoldings({ holdings: [HOLDING] });
         render(<PortfolioSection />);
 
         const heading = screen.getByRole('heading', { level: 3 });

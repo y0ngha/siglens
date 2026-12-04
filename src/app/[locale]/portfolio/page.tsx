@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { resolveLocale } from '@/shared/i18n/locales';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { enterLocale } from '@/shared/lib/enterLocale';
 import { localeCanonical, localePageSocial } from '@/shared/lib/seoAlternates';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
-import { PAGE_HEADER_LINK } from '../_personal/pageHeaderLink';
 import { PortfolioMemberArea } from './_components/PortfolioMemberArea';
 import { PortfolioSkeleton } from './_components/PortfolioStates';
 
@@ -68,9 +68,10 @@ export default async function PortfolioPage({
                     <Link
                         href="/watchlist"
                         prefetch={false}
-                        className={PAGE_HEADER_LINK}
+                        className={LINK_ACTION}
                     >
-                        {t('page.toWatchlist')}
+                        {t('page.toWatchlist')}{' '}
+                        <span aria-hidden="true">→</span>
                     </Link>
                 </header>
                 <Suspense fallback={<PortfolioSkeleton />}>

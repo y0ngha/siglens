@@ -4,6 +4,7 @@ import {
     COACH_MARK_MAX_WIDTH_PX,
     COACH_MARK_SIDE_MIN_VIEWPORT_PX,
     COACH_MARK_START_BOUNDARY_ATTRIBUTE,
+    COACH_MARK_START_MIN_WIDTH_PX,
     COACH_MARK_VIEWPORT_MARGIN_PX,
     COACH_MARK_WIDE_MAX_LINES,
     COACH_MARK_WIDE_WIDTH_PX,
@@ -19,69 +20,84 @@ function star(left: number, top: number): CoachMarkAnchorRect {
 }
 
 /**
- * 휴대폰 실측 배치: ☆는 오른쪽 정렬 컨트롤 줄의 첫 칸이라 뒤에 공유·설정(비회원) 또는 평단 칩까지
- * 붙는다. 390px 운영 실측에서 ☆ 오른쪽 끝은 231px였다(옛 240px 말풍선의 왼쪽이 -9).
+ * 휴대폰 배치: ☆는 오른쪽 정렬 컨트롤 줄(☆·알림·더보기, 44px씩 8px 간격, 오른쪽 `px-4`)의 첫 칸이다.
+ * 390px 로컬 실측에서 ☆ 왼쪽 끝은 226, 헤더 줄 y 64~108이었다.
  */
-const PHONE_CASES = [
-    { viewport: 320, anchor: star(117, 64) },
-    { viewport: 360, anchor: star(157, 64) },
-    { viewport: 390, anchor: star(187, 64) },
-    // ☆가 거의 왼쪽 끝까지 밀린 경우(회원: 메일·평단 칩까지 있는 줄).
-    { viewport: 320, anchor: star(10, 64) },
-] as const;
+const PHONE_STAR = { 390: star(226, 64), 360: star(196, 64) } as const;
+/** 짧은 종목명(넷플릭스)과 공포 탐욕 칩 둘째 줄이 끝나는 자리. */
+const PHONE_TITLE_END = 106;
+
+/**
+ * 헤더 기하(`SymbolLayoutHeader`): ☆(44px, 컨트롤 줄 높이와 같다) 위로 헤더 `py-3`(12), 아래로 `mt-3`(12)
+ * 뒤에 탭 줄이 시작한다.
+ */
+const HEADER_PADDING_ABOVE_STAR_PX = 12;
+const TAB_GAP_BELOW_STAR_PX = 12;
+const twoLineHeight = coachMarkHeightPx(COACH_MARK_WIDE_MAX_LINES);
+
+/** ☆ 왼쪽에 세로 가운데로 놓인 말풍선이 헤더 줄 위아래 여백 안에 드는가(탭 줄을 덮지 않는가). */
+function expectWithinHeaderRow(
+    placement: ReturnType<typeof computeCoachMarkPlacement>,
+    anchor: CoachMarkAnchorRect
+): void {
+    expect(placement.side).toBe('start');
+    expect(placement.top - twoLineHeight / 2).toBeGreaterThanOrEqual(
+        anchor.top - HEADER_PADDING_ABOVE_STAR_PX
+    );
+    expect(placement.top + twoLineHeight / 2).toBeLessThanOrEqual(
+        anchor.bottom + TAB_GAP_BELOW_STAR_PX
+    );
+}
 
 describe('computeCoachMarkPlacement', () => {
-    describe('휴대폰 폭(320/360/390)', () => {
-        it.each(PHONE_CASES)(
-            '$viewport px, ☆ x=$anchor.left: 말풍선 전체가 양쪽 여백 안에 들어온다',
-            ({ viewport, anchor }) => {
-                const placement = computeCoachMarkPlacement(anchor, viewport);
+    describe('휴대폰 폭', () => {
+        it.each([390, 360] as const)(
+            '%ipx: ☆ 왼쪽 같은 줄에 놓아 아래 탭 줄을 덮지 않는다',
+            viewport => {
+                const anchor = PHONE_STAR[viewport];
+                const placement = computeCoachMarkPlacement(
+                    anchor,
+                    viewport,
+                    PHONE_TITLE_END
+                );
 
+                expectWithinHeaderRow(placement, anchor);
+                expect(placement.left + placement.width).toBe(
+                    anchor.left - COACH_MARK_GAP_PX
+                );
+                expect(placement.left).toBeGreaterThanOrEqual(
+                    COACH_MARK_VIEWPORT_MARGIN_PX
+                );
+                expect(placement.width).toBeGreaterThanOrEqual(
+                    COACH_MARK_START_MIN_WIDTH_PX
+                );
+            }
+        );
+
+        it('제목 옆 자리가 모자라면 뷰포트 여백까지 넓혀 제목 위에 겹친다', () => {
+            const placement = computeCoachMarkPlacement(
+                PHONE_STAR[390],
+                390,
+                PHONE_TITLE_END
+            );
+
+            expect(placement.left).toBe(COACH_MARK_VIEWPORT_MARGIN_PX);
+            expect(placement.left).toBeLessThan(PHONE_TITLE_END);
+        });
+
+        it('최소 폭도 안 나오면(320px, 컨트롤이 많은 회원 헤더) ☆ 아래에서 양쪽 여백 안에 둔다', () => {
+            for (const anchor of [star(156, 64), star(10, 64)]) {
+                const placement = computeCoachMarkPlacement(anchor, 320);
+
+                expect(placement.side).toBe('below');
+                expect(placement.top).toBe(anchor.bottom + COACH_MARK_GAP_PX);
                 expect(placement.left).toBeGreaterThanOrEqual(
                     COACH_MARK_VIEWPORT_MARGIN_PX
                 );
                 expect(placement.left + placement.width).toBeLessThanOrEqual(
-                    viewport - COACH_MARK_VIEWPORT_MARGIN_PX
+                    320 - COACH_MARK_VIEWPORT_MARGIN_PX
                 );
             }
-        );
-
-        it.each(PHONE_CASES)(
-            '$viewport px, ☆ x=$anchor.left: ☆ 바로 아래에 놓인다',
-            ({ viewport, anchor }) => {
-                const placement = computeCoachMarkPlacement(anchor, viewport);
-
-                expect(placement.side).toBe('below');
-                expect(placement.top).toBe(anchor.bottom + COACH_MARK_GAP_PX);
-            }
-        );
-
-        it('폭은 뷰포트에서 양쪽 여백만 뺀 만큼으로 넓혀 줄 수를 줄인다', () => {
-            const placement = computeCoachMarkPlacement(star(187, 64), 390);
-
-            expect(placement.width).toBe(
-                Math.min(
-                    COACH_MARK_MAX_WIDTH_PX,
-                    390 - COACH_MARK_VIEWPORT_MARGIN_PX * 2
-                )
-            );
-        });
-
-        it('오른쪽 끝이 ☆ 오른쪽 끝에 맞을 수 있으면 그 자리에 둔다', () => {
-            // 600px: ☆ 오른쪽 끝 560, 폭 320 → 왼쪽 240(여백 안).
-            const anchor = star(516, 64);
-            const placement = computeCoachMarkPlacement(anchor, 600);
-
-            expect(placement.left + placement.width).toBe(anchor.right);
-        });
-
-        it('☆ 오른쪽 끝에 맞추면 오른쪽 여백을 넘을 때 오른쪽 여백 안으로 당긴다', () => {
-            // ☆가 오른쪽 끝에 붙은 가상의 배치.
-            const placement = computeCoachMarkPlacement(star(380, 64), 390);
-
-            expect(placement.left + placement.width).toBe(
-                390 - COACH_MARK_VIEWPORT_MARGIN_PX
-            );
         });
     });
 
@@ -91,24 +107,14 @@ describe('computeCoachMarkPlacement', () => {
         // 짧은 종목명 + 공포 탐욕 칩이 끝나는 자리(☆ 왼쪽 그룹의 내용 오른쪽 끝).
         const SHORT_TITLE_END = 320;
 
-        /**
-         * 헤더 기하(`SymbolLayoutHeader`): ☆(44px, 컨트롤 줄 높이와 같다) 아래로 `mt-3`(12) + 탭 줄
-         * `h-11`(44) + `border-b`(1) + 헤더 `py-3` 아래(12)를 지나면 타임프레임 줄이 시작한다.
-         * 위로는 헤더 `py-3` 위(12)가 있다.
-         */
-        const TIMEFRAME_ROW_BELOW_STAR_PX = 12 + 44 + 1 + 12;
-        const HEADER_PADDING_ABOVE_STAR_PX = 12;
-        const TAB_GAP_BELOW_STAR_PX = 12;
-        const wideHeight = coachMarkHeightPx(COACH_MARK_WIDE_MAX_LINES);
-
-        it('1280px: 왼쪽 그룹 내용과 겹치지 않으면 ☆ 왼쪽에 세로 가운데로 놓는다', () => {
+        it('1280px: 왼쪽 그룹 내용과 겹치지 않는 최대 폭으로 ☆ 왼쪽에 세로 가운데로 놓는다', () => {
             const placement = computeCoachMarkPlacement(
                 desktopStar,
                 1280,
                 SHORT_TITLE_END
             );
 
-            expect(placement.side).toBe('start');
+            expectWithinHeaderRow(placement, desktopStar);
             expect(placement.width).toBe(COACH_MARK_WIDE_WIDTH_PX);
             expect(placement.left + placement.width).toBe(
                 desktopStar.left - COACH_MARK_GAP_PX
@@ -116,77 +122,24 @@ describe('computeCoachMarkPlacement', () => {
             expect(placement.left).toBeGreaterThanOrEqual(
                 SHORT_TITLE_END + COACH_MARK_GAP_PX
             );
-            expect(placement.top).toBe(
-                (desktopStar.top + desktopStar.bottom) / 2
-            );
         });
 
-        it('☆ 왼쪽에 놓인 두 줄 말풍선은 헤더 위 여백과 탭 줄 사이 간격 안에 든다', () => {
-            const placement = computeCoachMarkPlacement(
-                desktopStar,
-                1280,
-                SHORT_TITLE_END
-            );
-            const top = placement.top - wideHeight / 2;
-            const bottom = placement.top + wideHeight / 2;
-
-            expect(top).toBeGreaterThanOrEqual(
-                desktopStar.top - HEADER_PADDING_ABOVE_STAR_PX
-            );
-            expect(bottom).toBeLessThanOrEqual(
-                desktopStar.bottom + TAB_GAP_BELOW_STAR_PX
-            );
-        });
-
-        it('1024px 회원 헤더: 긴 종목명·칩이 말풍선 자리까지 오면 ☆ 아래로 간다', () => {
+        it('1024px 회원 헤더: 제목 옆 자리가 최대 폭보다 좁으면 그 폭으로 줄여 제목을 가리지 않는다', () => {
             // 컨트롤이 많은 회원 헤더: ☆가 1024 − 16 − (5칸×44 + 4×8) = 756.
             const memberStar = star(756, 64);
-            const longTitleEnd = 500;
-            const placement = computeCoachMarkPlacement(
-                memberStar,
-                1024,
-                longTitleEnd
-            );
+            const placement = computeCoachMarkPlacement(memberStar, 1024, 500);
 
-            expect(placement.side).toBe('below');
+            expectWithinHeaderRow(placement, memberStar);
+            expect(placement.left).toBe(500 + COACH_MARK_GAP_PX);
+            expect(placement.width).toBeLessThan(COACH_MARK_WIDE_WIDTH_PX);
         });
 
-        it('같은 1024px 회원 헤더라도 왼쪽 그룹 내용이 짧으면 ☆ 왼쪽에 놓는다', () => {
-            const memberStar = star(756, 64);
-            const placement = computeCoachMarkPlacement(memberStar, 1024, 300);
-
-            expect(placement.side).toBe('start');
-            expect(placement.left).toBeGreaterThanOrEqual(
-                300 + COACH_MARK_GAP_PX
-            );
-        });
-
-        it('☆ 아래로 간 두 줄 말풍선은 타임프레임 줄에 닿지 않고 뷰포트 여백 안에 든다', () => {
+        it('긴 종목명이 ☆ 바로 옆까지 오면 아래로 내려가지 않고 제목 위에 겹친다', () => {
             const memberStar = star(756, 64);
             const placement = computeCoachMarkPlacement(memberStar, 1024, 700);
 
-            expect(placement.side).toBe('below');
+            expectWithinHeaderRow(placement, memberStar);
             expect(placement.width).toBe(COACH_MARK_WIDE_WIDTH_PX);
-            expect(placement.top + wideHeight).toBeLessThanOrEqual(
-                memberStar.bottom + TIMEFRAME_ROW_BELOW_STAR_PX
-            );
-            expect(placement.left).toBeGreaterThanOrEqual(
-                COACH_MARK_VIEWPORT_MARGIN_PX
-            );
-            expect(placement.left + placement.width).toBeLessThanOrEqual(
-                1024 - COACH_MARK_VIEWPORT_MARGIN_PX
-            );
-        });
-
-        it('lg 경계 바로 아래 폭에서는 ☆ 왼쪽이 비어 있어도 아래에 놓는다(왼쪽은 종목 제목)', () => {
-            const viewport = COACH_MARK_SIDE_MIN_VIEWPORT_PX - 1;
-            const placement = computeCoachMarkPlacement(
-                star(viewport - 300, 64),
-                viewport,
-                0
-            );
-
-            expect(placement.side).toBe('below');
         });
 
         it('왼쪽 그룹을 모르면(표식 없음) 뷰포트 여백만 본다', () => {
@@ -197,18 +150,25 @@ describe('computeCoachMarkPlacement', () => {
                 64
             );
 
-            expect(computeCoachMarkPlacement(anchor, 1280).side).toBe('start');
-            expect(
-                computeCoachMarkPlacement(
-                    {
-                        ...anchor,
-                        left: anchor.left - 1,
-                        right: anchor.right - 1,
-                    },
-                    1280
-                ).side
-            ).toBe('below');
+            expect(computeCoachMarkPlacement(anchor, 1280)).toMatchObject({
+                side: 'start',
+                left: COACH_MARK_VIEWPORT_MARGIN_PX,
+            });
         });
+    });
+
+    it('lg 경계에서 최대 폭만 바뀐다(좁은 화면 320, 넓은 화면 400)', () => {
+        const below = COACH_MARK_SIDE_MIN_VIEWPORT_PX - 1;
+        expect(
+            computeCoachMarkPlacement(star(below - 500, 64), below, 0).width
+        ).toBe(COACH_MARK_MAX_WIDTH_PX);
+        expect(
+            computeCoachMarkPlacement(
+                star(COACH_MARK_SIDE_MIN_VIEWPORT_PX - 500, 64),
+                COACH_MARK_SIDE_MIN_VIEWPORT_PX,
+                0
+            ).width
+        ).toBe(COACH_MARK_WIDE_WIDTH_PX);
     });
 });
 
@@ -240,13 +200,13 @@ describe('attachCoachMarkPlacement', () => {
             'clientWidth',
             'get'
         ).mockReturnValue(390);
-        const anchorRect = star(187, 64);
+        const anchorRect = star(226, 64);
         const { bubble } = mountBubble(anchorRect);
 
         const detach = attachCoachMarkPlacement(bubble);
         const expected = computeCoachMarkPlacement(anchorRect, 390);
 
-        expect(bubble.dataset.side).toBe('below');
+        expect(bubble.dataset.side).toBe('start');
         expect(bubble.style.getPropertyValue('--coach-left')).toBe(
             `${expected.left - anchorRect.left}px`
         );
@@ -263,23 +223,24 @@ describe('attachCoachMarkPlacement', () => {
     it('뷰포트 크기가 바뀌면 다시 놓고, 해제 뒤에는 따라가지 않는다', () => {
         const width = vi
             .spyOn(document.documentElement, 'clientWidth', 'get')
-            .mockReturnValue(390);
-        const { bubble } = mountBubble(star(1064, 64));
+            .mockReturnValue(190);
+        // ☆ 왼쪽 폭 184: 190px 뷰포트에서는 최대 폭(174)이 최소 폭보다 작아 아래, 390px에서는 왼쪽.
+        const { bubble } = mountBubble(star(200, 64));
         const detach = attachCoachMarkPlacement(bubble);
         expect(bubble.dataset.side).toBe('below');
 
-        width.mockReturnValue(1280);
+        width.mockReturnValue(390);
         window.dispatchEvent(new Event('resize'));
         expect(bubble.dataset.side).toBe('start');
 
         detach?.();
-        width.mockReturnValue(390);
+        width.mockReturnValue(190);
         window.dispatchEvent(new Event('resize'));
         expect(bubble.dataset.side).toBe('start');
         vi.restoreAllMocks();
     });
 
-    it('☆ 왼쪽 그룹 표식의 내용 끝을 재서, 자리가 없으면 넓은 화면에서도 ☆ 아래에 놓는다', () => {
+    it('☆ 왼쪽 그룹 표식의 내용 끝을 재서, 자리가 있으면 그 내용과 겹치지 않게 놓는다', () => {
         vi.spyOn(
             document.documentElement,
             'clientWidth',
@@ -298,10 +259,15 @@ describe('attachCoachMarkPlacement', () => {
         const detach = attachCoachMarkPlacement(bubble);
 
         expect(contentEnd).toHaveBeenCalled();
-        expect(bubble.dataset.side).toBe('below');
+        // 제목 옆 자리(1056 − 908 = 148)가 최소 폭보다 좁다 → 최대 폭으로 제목 위에 겹친다.
+        expect(bubble.style.getPropertyValue('--coach-width')).toBe(
+            `${COACH_MARK_WIDE_WIDTH_PX}px`
+        );
 
-        contentEnd.mockReturnValue(300);
+        contentEnd.mockReturnValue(800);
         window.dispatchEvent(new Event('resize'));
+        // 1056 − 808 = 248: 제목 옆 폭으로 줄인다.
+        expect(bubble.style.getPropertyValue('--coach-width')).toBe('248px');
         expect(bubble.dataset.side).toBe('start');
         detach?.();
         vi.restoreAllMocks();

@@ -7,7 +7,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { DrizzleAnalysisHistoryRepository } from '@/entities/analysis/analysisHistoryRepository';
 import { listEarningsDates } from '@/entities/earnings-report/api';
-import { marketEventsLookback } from '@/entities/news-article/lib/marketEventsLookback';
+import { cacheKeyedMarketEventsInput } from '@/entities/news-article/lib/marketEventsLookback';
 import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
 import { resolveHoldingPositionBucket } from '@/entities/portfolio/server/resolveHoldingPositionBucket';
 import type { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
@@ -93,10 +93,10 @@ export async function loadTechnicalAnalysisInputs(input: {
                     session,
                 }
             ),
-            findMarketEventsForPrompt(historyDb, {
-                symbol,
-                ...marketEventsLookback(timeframe, session),
-            }),
+            findMarketEventsForPrompt(
+                historyDb,
+                cacheKeyedMarketEventsInput(symbol, timeframe, session)
+            ),
             // 사용자 대면 경로라 DB만 읽는다(FMP 갱신 없음) — 실적 테이블은 종합·프리웜 경로가 갱신한다.
             listEarningsDates(symbol, historyDb),
             freshRunPositionBucket(
@@ -154,10 +154,10 @@ export async function loadOverallHistoryInputs(input: {
                 axis: 'overall',
                 session,
             }),
-            findMarketEventsForPrompt(overallDb, {
-                symbol,
-                ...marketEventsLookback(timeframe, session),
-            }),
+            findMarketEventsForPrompt(
+                overallDb,
+                cacheKeyedMarketEventsInput(symbol, timeframe, session)
+            ),
         ]);
     return { technicalPriorAnalyses, overallPriorAnalyses, marketEvents };
 }

@@ -2,14 +2,16 @@
  * ☆ 코치 마크 말풍선의 자리 계산. 말풍선 문구 길이에 묶인 오프셋 없이 뷰포트, 앵커(☆) 사각형,
  * ☆ 왼쪽 헤더 그룹의 내용 오른쪽 끝만으로 정한다(DESIGN.md#DS-6, #DS-8).
  *
- * - **넓은 화면(`COACH_MARK_SIDE_MIN_VIEWPORT_PX` 이상)**: 폭 `COACH_MARK_WIDE_WIDTH_PX`. ☆ 왼쪽에 놓을
- *   자리(뷰포트 여백과 왼쪽 그룹의 내용 오른쪽 끝 사이)가 있으면 ☆ 왼쪽에 세로 가운데로 놓아 아래의
- *   탭 줄·타임프레임 선택기를 덮지 않는다. 자리가 없으면(긴 종목명, 칩이 많은 회원 헤더) ☆ 아래로
- *   간다. 이 폭이면 문구가 두 줄에 끝나므로(`COACH_MARK_WIDE_MAX_LINES`) 아래에 놓여도 탭 줄만 덮고
- *   그 아래 타임프레임 줄에는 닿지 않는다.
- * - **그 밖(휴대폰·좁은 태블릿)**: ☆ 바로 아래. ☆ 왼쪽은 종목 제목이다. 폭을 뷰포트에서 여백만 뺀
- *   만큼(최대 `COACH_MARK_MAX_WIDTH_PX`)으로 넓혀 줄 수를 줄인다 — 줄이 적을수록 탭 줄을 덜 덮는다.
- * 가로는 ☆ 오른쪽 끝에 맞추되 양쪽 `COACH_MARK_VIEWPORT_MARGIN_PX` 안으로 clamp한다.
+ * **아래의 탭 줄을 덮지 않는 것이 먼저다.** ☆ 바로 아래는 차트·종합·뉴스 탭 줄이라, 거기 놓으면
+ * 말풍선이 떠 있는 동안 탭을 누를 수 없었다(390px 실측). 그래서 폭이 되면 늘 ☆ 왼쪽, 같은 줄에
+ * 세로 가운데로 놓는다. 두 줄 말풍선은 헤더 줄 위아래 여백(`py-3`, `mt-3`) 안에 들어 탭 줄에 닿지 않는다.
+ * - 왼쪽 그룹(종목 제목·공포 탐욕 칩)의 내용과 겹치지 않는 폭이 `COACH_MARK_START_MIN_WIDTH_PX` 이상이면
+ *   그 폭(최대: 넓은 화면 `COACH_MARK_WIDE_WIDTH_PX`, 그 밖 `COACH_MARK_MAX_WIDTH_PX`)으로 놓는다.
+ * - 모자라면(휴대폰, 긴 종목명) 뷰포트 여백까지 넓혀 왼쪽 그룹 위에 겹친다. 그 그룹은 누르는 컨트롤이
+ *   아니고(차트 탭의 제목은 링크가 아니며 칩은 `role="img"`), 말풍선은 1회 안내라 닫으면 제목이 돌아온다.
+ * - 그래도 최소 폭이 안 나오면(320px 폰, 컨트롤이 많은 회원 헤더) ☆ 아래로 간다. 이때도 말풍선 본문은
+ *   누름을 통과시켜(`pointer-events-none`, `WatchlistCoachMark`) 아래 탭을 누를 수 있다.
+ * 아래 배치의 가로는 ☆ 오른쪽 끝에 맞추되 양쪽 `COACH_MARK_VIEWPORT_MARGIN_PX` 안으로 clamp한다.
  */
 
 /** 말풍선과 뷰포트 가장자리 사이 최소 여백. */
@@ -18,15 +20,18 @@ export const COACH_MARK_VIEWPORT_MARGIN_PX = 8;
 export const COACH_MARK_GAP_PX = 8;
 /** 좁은 화면의 말풍선 최대 폭. */
 export const COACH_MARK_MAX_WIDTH_PX = 320;
-/**
- * 넓은 화면의 말풍선 폭. 문구 영역은 폭에서 테두리·좌우 패딩·닫기 버튼·간격을 뺀 약 342px이라,
- * 가장 긴 en 문구(약 89자, 12px에서 약 560px)도 두 줄에 끝난다.
- */
+/** 넓은 화면의 말풍선 최대 폭. 문구 영역은 폭에서 테두리·좌우 패딩·닫기 버튼·간격을 뺀 약 342px이다. */
 export const COACH_MARK_WIDE_WIDTH_PX = 400;
-/** 넓은 화면 폭에서 문구가 차지하는 최대 줄 수. */
+/** ☆ 왼쪽 배치(최소 폭 이상)에서 문구가 차지하는 최대 줄 수. */
 export const COACH_MARK_WIDE_MAX_LINES = 2;
-/** ☆ 왼쪽에 놓는 배치를 쓰는 최소 뷰포트 폭(Tailwind `lg`). 이보다 좁으면 왼쪽은 종목 제목이다. */
+/** 넓은 화면 최대 폭(`COACH_MARK_WIDE_WIDTH_PX`)을 쓰는 최소 뷰포트 폭(Tailwind `lg`). */
 export const COACH_MARK_SIDE_MIN_VIEWPORT_PX = 1024;
+/**
+ * ☆ 왼쪽에 놓는 최소 폭. 360px 폰(☆ 왼쪽 끝 196)에서도 ☆ 왼쪽에 들어가는 값이다. 이 폭이면 문구 영역이
+ * 약 110px이라 네 로케일 문구(가장 긴 en 약 210px)가 두 줄에 끝난다 — 두 줄 높이(`coachMarkHeightPx(2)`,
+ * 57px)여야 44px 헤더 줄 위아래 12px 여백 안에 든다. 문구를 늘리면 이 기하가 깨진다.
+ */
+export const COACH_MARK_START_MIN_WIDTH_PX = 176;
 
 /**
  * 말풍선 세로 치수 — `WatchlistCoachMark`의 `text-xs leading-relaxed`(12px × 1.625), `py-2`, `border`와
@@ -46,8 +51,8 @@ export function coachMarkHeightPx(lines: number): number {
 }
 
 /**
- * ☆ 왼쪽 헤더 그룹(종목 제목·공포 탐욕 칩)에 붙는 표식. 말풍선은 이 그룹의 **내용** 오른쪽 끝보다
- * 오른쪽에만 ☆ 왼쪽 배치를 쓴다.
+ * ☆ 왼쪽 헤더 그룹(종목 제목·공포 탐욕 칩)에 붙는 표식. 말풍선은 폭이 되면 이 그룹의 **내용** 오른쪽
+ * 끝보다 오른쪽에 놓아 제목을 가리지 않는다.
  */
 export const COACH_MARK_START_BOUNDARY_ATTRIBUTE =
     'data-coach-mark-start-boundary';
@@ -87,39 +92,46 @@ export function computeCoachMarkPlacement(
     startBoundary?: number
 ): CoachMarkPlacement {
     const isWide = viewportWidth >= COACH_MARK_SIDE_MIN_VIEWPORT_PX;
-    const width = Math.min(
+    const maxWidth = Math.min(
         isWide ? COACH_MARK_WIDE_WIDTH_PX : COACH_MARK_MAX_WIDTH_PX,
         viewportWidth - COACH_MARK_VIEWPORT_MARGIN_PX * 2
     );
-    const sideLeft = anchor.left - COACH_MARK_GAP_PX - width;
-    const minSideLeft = Math.max(
+    const startRight = anchor.left - COACH_MARK_GAP_PX;
+    const clearLeft = Math.max(
         COACH_MARK_VIEWPORT_MARGIN_PX,
         startBoundary === undefined ? 0 : startBoundary + COACH_MARK_GAP_PX
     );
-    if (isWide && sideLeft >= minSideLeft) {
+    const clearWidth = startRight - clearLeft;
+    const startWidth = Math.min(
+        maxWidth,
+        clearWidth >= COACH_MARK_START_MIN_WIDTH_PX
+            ? clearWidth
+            : startRight - COACH_MARK_VIEWPORT_MARGIN_PX
+    );
+    if (startWidth >= COACH_MARK_START_MIN_WIDTH_PX) {
         return {
             side: 'start',
-            left: sideLeft,
+            left: startRight - startWidth,
             top: (anchor.top + anchor.bottom) / 2,
-            width,
+            width: startWidth,
         };
     }
     return {
         side: 'below',
         left: clamp(
-            anchor.right - width,
+            anchor.right - maxWidth,
             COACH_MARK_VIEWPORT_MARGIN_PX,
-            viewportWidth - COACH_MARK_VIEWPORT_MARGIN_PX - width
+            viewportWidth - COACH_MARK_VIEWPORT_MARGIN_PX - maxWidth
         ),
         top: anchor.bottom + COACH_MARK_GAP_PX,
-        width,
+        width: maxWidth,
     };
 }
 
 /**
  * 표식이 붙은 ☆ 왼쪽 그룹의 **내용** 오른쪽 끝. 그룹 상자는 `flex-1`이라 ☆까지 늘어나므로 상자가
  * 아니라 내용 범위(Range)를 잰다. 말줄임으로 잘린 제목은 잘리기 전 폭으로 잡혀 넉넉한 쪽으로
- * 틀린다(☆ 아래로 간다). 표식이 없으면 `undefined`.
+ * 틀린다(제목 옆 자리가 모자란 것으로 보고 제목 위에 겹쳐 놓는다). 표식이 없으면 `undefined`.
  */
 function measureStartBoundary(): number | undefined {
     const group = document.querySelector(

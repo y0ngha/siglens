@@ -168,6 +168,74 @@ describe('WatchlistToggleButton', () => {
         );
     });
 
+    it('동작을 넘기면(메일을 받지 않는 회원) 토스트의 동작은 그 하나뿐이다 — 관심종목 링크를 함께 두지 않는다', async () => {
+        setWatchlist({ toggle: vi.fn(async () => 'added' as const) });
+        const onAction = vi.fn();
+        const resolveAddedAction = vi.fn(async () => ({
+            label: '메일로 받기',
+            onAction,
+        }));
+        const user = userEvent.setup();
+        render(
+            <WatchlistToggleButton
+                symbol="AAPL"
+                label="애플"
+                source="symbol_header"
+                successToast
+                resolveAddedAction={resolveAddedAction}
+            />
+        );
+        await user.click(screen.getByRole('button'));
+        await waitFor(() =>
+            expect(toast.showToast).toHaveBeenCalledWith({
+                message: '관심종목에 담았어요',
+                action: { label: '메일로 받기', onAction },
+            })
+        );
+    });
+
+    it('동작 판정이 null이면(이미 메일을 받는 회원) 평소대로 "관심종목 보기" 링크를 둔다', async () => {
+        setWatchlist({ toggle: vi.fn(async () => 'added' as const) });
+        const user = userEvent.setup();
+        render(
+            <WatchlistToggleButton
+                symbol="AAPL"
+                label="애플"
+                source="symbol_header"
+                successToast
+                resolveAddedAction={vi.fn(async () => null)}
+            />
+        );
+        await user.click(screen.getByRole('button'));
+        await waitFor(() =>
+            expect(toast.showToast).toHaveBeenCalledWith({
+                message: '관심종목에 담았어요',
+                link: { href: '/watchlist', label: '관심종목 보기' },
+            })
+        );
+    });
+
+    it('뺄 때는 동작을 정하지 않는다(조회도 하지 않는다)', async () => {
+        setWatchlist({
+            has: vi.fn(() => true),
+            toggle: vi.fn(async () => 'removed' as const),
+        });
+        const resolveAddedAction = vi.fn(async () => null);
+        const user = userEvent.setup();
+        render(
+            <WatchlistToggleButton
+                symbol="AAPL"
+                label="애플"
+                source="symbol_header"
+                successToast
+                resolveAddedAction={resolveAddedAction}
+            />
+        );
+        await user.click(screen.getByRole('button'));
+        expect(resolveAddedAction).not.toHaveBeenCalled();
+        expect(toast.showToast).not.toHaveBeenCalled();
+    });
+
     it('successToast가 없으면 토스트를 띄우지 않는다', async () => {
         setWatchlist();
         const user = userEvent.setup();

@@ -25,7 +25,7 @@ import { getOverallInvestorFlowsScorecard } from '@/entities/investor-flows/serv
 import { withKrValuation } from '@/entities/kr-valuation/server/withKrValuation';
 import { DrizzleNewsRepository } from '@/entities/news-article/api';
 import { buildAnalysisNewsItems } from '@/entities/news-article/lib/buildAnalysisNewsItems';
-import { marketEventsLookback } from '@/entities/news-article/lib/marketEventsLookback';
+import { cacheKeyedMarketEventsInput } from '@/entities/news-article/lib/marketEventsLookback';
 import { NEWS_ANALYSIS_LOOKBACK_MS } from '@/entities/news-article/lib/newsLookback';
 import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
 import { newsInstrumentKindFor } from '@/entities/ticker/lib/assetClassification';
@@ -180,10 +180,10 @@ export async function prewarmTechnical(
             // core에 넘기는 것과 같은 세션 — 이력 경계가 core 캐시 키 경계와 맞는다.
             session,
         }),
-        findMarketEventsForPrompt(prewarmDb, {
-            symbol,
-            ...marketEventsLookback(timeframe, session),
-        }),
+        findMarketEventsForPrompt(
+            prewarmDb,
+            cacheKeyedMarketEventsInput(symbol, timeframe, session)
+        ),
         // 이 회사의 실적 발표일 — 뉴스 이벤트가 회사 본인 실적인지 가리는 데 쓴다.
         // 실패하면 `undefined`(캘린더 모름, 안전 쪽)이고 캐시 키에는 접히지 않는다.
         resolveEarningsDates(symbol, prewarmDb),
@@ -431,10 +431,10 @@ export async function prewarmOverall(
             axis: 'overall',
             session,
         }),
-        findMarketEventsForPrompt(db, {
-            symbol,
-            ...marketEventsLookback(timeframe, session),
-        }),
+        findMarketEventsForPrompt(
+            db,
+            cacheKeyedMarketEventsInput(symbol, timeframe, session)
+        ),
         loadNewsMacroCalendar(),
     ]);
 

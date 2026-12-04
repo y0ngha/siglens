@@ -171,12 +171,27 @@ vi.mock('@/entities/news-article/marketEventsRepository', () => ({
 // 조회 창 계산은 `marketEventsLookback.test.ts`가 실제 세션 스펙으로 검증한다. 여기서는
 // 이 파일의 세션 목(태그 객체)이 실제 스펙이 아니므로 스텁으로 두고, 호출부가 core에
 // 넘기는 것과 **같은 세션**을 창 계산에 넘기는지(캐시 키 일치의 전제)만 본다.
-vi.mock('@/entities/news-article/lib/marketEventsLookback', () => ({
-    marketEventsLookback: vi.fn(() => ({
+vi.mock('@/entities/news-article/lib/marketEventsLookback', () => {
+    const marketEventsLookback = vi.fn(() => ({
         from: new Date('2026-06-01T00:00:00Z'),
         to: new Date('2026-08-01T00:00:00Z'),
-    })),
-}));
+    }));
+    // 캐시 키 경로의 입력은 같은 창에 분류 시각 상한(`to`)을 더한 것이다 — 위 목을 거쳐 만든다.
+    const lookback = marketEventsLookback as unknown as (
+        ...args: unknown[]
+    ) => { to?: Date } | undefined;
+    return {
+        marketEventsLookback,
+        cacheKeyedMarketEventsInput: (
+            symbol: string,
+            timeframe: unknown,
+            session: unknown
+        ) => {
+            const window = lookback(timeframe, session);
+            return { symbol, ...window, classifiedBy: window?.to };
+        },
+    };
+});
 
 vi.mock('@/entities/analysis/analysisHistoryRepository', async () => {
     // `resolveGeneratedAt` now lives in this module (shared with the SEO
