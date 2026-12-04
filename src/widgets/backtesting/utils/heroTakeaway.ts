@@ -1,4 +1,5 @@
 import type { BacktestStats } from '@/entities/backtest-case/model';
+import { PERCENT_DIGITS } from './percentText';
 
 /**
  * 히어로 한 줄 요약의 갈래. 수익률이 계속 보유보다 높았나(`higher`/`lower`)와 가장 크게 떨어진 폭이 계속 보유보다
@@ -11,8 +12,9 @@ export type HeroTakeawayCase =
     | 'lowerSmaller'
     | 'lowerLarger';
 
-/** 화면에 찍히는 자릿수(소수 한 자리)로 반올림한 값. 히어로와 카드가 `toFixed(1)`로 찍는다. */
-const printed = (value: number): number => Number(value.toFixed(1));
+/** 화면에 찍히는 자릿수로 반올림한 값. 히어로와 카드가 찍을 때 쓰는 `PERCENT_DIGITS`와 같은 값이다. */
+const printed = (value: number): number =>
+    Number(value.toFixed(PERCENT_DIGITS));
 
 /**
  * 화면에 이미 있는 숫자(포트폴리오 수익률·매일 평가 최대 낙폭과 계속 보유한 값)로 갈래를 정한다. 생성기가 낸 값을

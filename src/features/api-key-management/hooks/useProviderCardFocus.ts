@@ -51,8 +51,16 @@ export function useProviderCardFocus({
     useEffect(() => {
         if (focusedModeRef.current === showSaveInput) return;
         focusedModeRef.current = showSaveInput;
-        const target = showSaveInput ? inputRef : openFormRef;
-        target.current?.focus();
+        if (showSaveInput) {
+            inputRef.current?.focus();
+            return;
+        }
+        // 닫힌 이유가 다른 줄을 연 것이면 포커스는 이미 그 줄의 입력칸에 있다. 누른 버튼이 사라져 포커스가
+        // `<body>`로 떨어졌을 때(취소·재등록 제출)만 이 줄의 여는 버튼으로 되돌린다.
+        const active = document.activeElement;
+        if (active === null || active === document.body) {
+            openFormRef.current?.focus();
+        }
     }, [showSaveInput]);
 
     useEffect(() => {

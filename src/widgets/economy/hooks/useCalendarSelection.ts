@@ -6,6 +6,7 @@ import type { CalendarImpact } from '@y0ngha/siglens-core';
  */
 import { startTransition, useEffect, useEffectEvent, useState } from 'react';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
+import { preferredScrollBehavior } from '@/shared/lib/scrollBehavior';
 import type { DayGroup } from '../model/calendarTypes';
 import { pickDefaultDateKey } from '../utils/calendarGrouping';
 
@@ -31,12 +32,9 @@ interface UseCalendarSelectionReturn {
 function scrollPanelIntoView(dateKey: string): void {
     const panel = document.getElementById(`panel-${dateKey}`);
     if (panel === null || typeof panel.scrollIntoView !== 'function') return;
-    const prefersReducedMotion =
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
-        false;
     panel.scrollIntoView({
         block: 'nearest',
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        behavior: preferredScrollBehavior(),
     });
 }
 

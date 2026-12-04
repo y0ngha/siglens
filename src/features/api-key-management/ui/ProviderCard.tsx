@@ -52,13 +52,20 @@ interface ProviderCardProps {
         provider: LlmProvider,
         isRegistered: boolean
     ) => void;
+    /** 이 줄의 입력 폼이 열려 있다. 한 번에 한 줄만 열리도록 부모(`ApiKeySection`)가 정한다. */
+    isOpen: boolean;
+    /** '등록하기'·'재등록'(열기), '취소'·재등록 제출(닫기)에서 부른다. */
+    onOpenChange: (open: boolean) => void;
 }
 
 /**
  * 프로바이더 하나의 BYOK 키 줄. 처음에는 접혀 있다. 등록 안 됨이면 '등록하기', 등록됨이면
  * '재등록'·'삭제'를 보이고, '등록하기'·'재등록'을 누르면 그 자리에서 입력 폼이 열린다.
  * 네 프로바이더의 입력칸과 '저장'이 한꺼번에 펼쳐져 있으면 무엇을 해야 하는지 보이지 않아서다.
+ * 한 번에 한 줄만 열린다(채움 '저장'이 화면에 하나다). 다른 줄을 열면 이 줄은 닫히고, 입력하던 키는 버린다.
  * 등록 여부가 바뀌면 부모가 `key`로 다시 마운트하므로 편집 상태는 그때 저절로 초기화된다.
+ *
+ * 루트가 `<li>`라 부모는 `<ul>`(또는 `<ol>`)이어야 한다.
  */
 export function ProviderCard({
     provider,
@@ -66,9 +73,9 @@ export function ProviderCard({
     restoreFocus,
     onFocusRestored,
     onRegistrationChange,
+    isOpen,
+    onOpenChange,
 }: ProviderCardProps) {
-    // '등록하기'·'재등록'으로 입력 폼을 연 동안만 true.
-    const [editMode, setEditMode] = useState(false);
     const [saveResultDismissed, setSaveResultDismissed] = useState(false);
     // 키는 분리 전 `ApiKeySection.*` 네임스페이스를 일부러 그대로 쓴다 — 옮기면 카탈로그만 의미 없이 갈아엎힌다.
     const t = useTranslations('features.api-key-management');
@@ -87,7 +94,7 @@ export function ProviderCard({
             }
         },
     });
-    const showSaveInput = editMode;
+    const showSaveInput = isOpen;
     // REACT.md#HK-1 예외: 파생값 `showSaveInput`을 입력으로 받는다.
     const { inputRef, openFormRef } = useProviderCardFocus({
         showSaveInput,
@@ -111,7 +118,7 @@ export function ProviderCard({
     // '재등록'을 다시 눌러 재시도한다.
     const handleSave = (formData: FormData): void => {
         setSaveResultDismissed(false);
-        if (isRegistered) setEditMode(false);
+        if (isRegistered) onOpenChange(false);
         saveFormAction(formData);
     };
 
@@ -140,7 +147,7 @@ export function ProviderCard({
                             <button
                                 ref={openFormRef}
                                 type="button"
-                                onClick={() => setEditMode(true)}
+                                onClick={() => onOpenChange(true)}
                                 className={cn(BUTTON_OUTLINE, ROW_BUTTON)}
                             >
                                 {t('ApiKeySection.fc669b')}
@@ -171,7 +178,7 @@ export function ProviderCard({
                         <button
                             ref={openFormRef}
                             type="button"
-                            onClick={() => setEditMode(true)}
+                            onClick={() => onOpenChange(true)}
                             aria-label={t('ApiKeySection.registerLabel', {
                                 v0: LLM_PROVIDER_LABELS[provider],
                             })}
@@ -210,7 +217,7 @@ export function ProviderCard({
                     <button
                         type="button"
                         onClick={() => {
-                            setEditMode(false);
+                            onOpenChange(false);
                             setSaveResultDismissed(true);
                         }}
                         className={cn(

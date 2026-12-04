@@ -95,6 +95,41 @@ describe('ApiKeySection', () => {
         expect(screen.getAllByRole('button', { name: '저장' })).toHaveLength(1);
     });
 
+    it('keeps only one provider form open: opening another closes the first and drops its draft', async () => {
+        const user = userEvent.setup();
+        render(<ApiKeySection registeredProviders={['google']} />);
+        const claude = screen.getByTestId('api-key-card-anthropic');
+        const gemini = screen.getByTestId('api-key-card-google');
+
+        await user.click(
+            within(claude).getByRole('button', { name: /등록하기/ })
+        );
+        await user.type(
+            screen.getByLabelText('Claude (Anthropic) API 키'),
+            'sk-ant-draft'
+        );
+        await user.click(
+            within(gemini).getByRole('button', { name: '재등록' })
+        );
+
+        expect(screen.getAllByRole('button', { name: '저장' })).toHaveLength(1);
+        expect(
+            within(gemini).getByRole('button', { name: '저장' })
+        ).toBeInTheDocument();
+        expect(within(claude).queryByRole('textbox')).toBeNull();
+        // 새로 연 줄의 입력칸이 포커스를 가진다(닫힌 줄이 가져가지 않는다).
+        expect(screen.getByLabelText('Gemini (Google) API 키')).toHaveFocus();
+
+        // 다시 열면 버린 초안 없이 빈 칸이다.
+        await user.click(
+            within(claude).getByRole('button', { name: /등록하기/ })
+        );
+        expect(screen.getByLabelText('Claude (Anthropic) API 키')).toHaveValue(
+            ''
+        );
+        expect(screen.getAllByRole('button', { name: '저장' })).toHaveLength(1);
+    });
+
     it('collapses again and returns focus to 등록하기 when 취소 is clicked', async () => {
         const user = userEvent.setup();
         render(<ApiKeySection registeredProviders={[]} />);

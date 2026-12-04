@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { preferredScrollBehavior } from '@/shared/lib/scrollBehavior';
 
 /**
  * 주소의 해시가 `#{sectionId}`이면 마운트 직후 한 번 그 구역으로 스크롤하고 포커스를 옮긴다.
@@ -15,12 +16,9 @@ export function useScrollToSectionHash(sectionId: string): void {
         if (window.location.hash !== `#${sectionId}`) return;
         const section = document.getElementById(sectionId);
         if (!section) return;
-        const reduceMotion =
-            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
-            false;
         section.scrollIntoView({
             block: 'start',
-            behavior: reduceMotion ? 'auto' : 'smooth',
+            behavior: preferredScrollBehavior(),
         });
         section.focus({ preventScroll: true });
     }, [sectionId]);

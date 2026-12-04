@@ -29,9 +29,6 @@ import { localePathToLogin } from '../../_personal/localePathToLogin';
 import { defaultModelLabel } from '../_lib/defaultModelLabel';
 import { ACCOUNT_PATH } from '../_lib/paths';
 
-/** "AI 모델 API 키" 섹션의 앵커 — API 기본 모델 영역의 "키 등록하러 가기"와 모델 게이트 모달이 가리킨다. */
-const BYOK_SECTION_ID = ACCOUNT_API_KEYS_SECTION_ID;
-
 interface ProfileSectionProps {
     readonly user: AuthUserRecord;
 }
@@ -135,7 +132,7 @@ export async function AccountContent({ locale }: AccountContentProps) {
             <EmailReportLinkCard />
 
             <section
-                id={BYOK_SECTION_ID}
+                id={ACCOUNT_API_KEYS_SECTION_ID}
                 aria-label={t('page.64f90b')}
                 // 시그렌즈 API 키 발급 안내 모달의 "키 등록하러 가기"가 포커스를 옮기는 대상이다.
                 // `scroll-mt-24`: 그 이동(`scrollIntoView`)과 `#byok-keys` 링크가 섹션 머리를 sticky
@@ -159,7 +156,7 @@ export async function AccountContent({ locale }: AccountContentProps) {
                         maxKeys={API_KEY_MAX_ACTIVE_PER_USER}
                         emailVerified={user.emailVerified}
                         hasByokKey={apiModelGroups.length > 0}
-                        byokSectionId={BYOK_SECTION_ID}
+                        byokSectionId={ACCOUNT_API_KEYS_SECTION_ID}
                         apiBaseUrl={`${SITE_URL}${PUBLIC_API_BASE_PATH}`}
                         skillHref={`${PUBLIC_API_BASE_PATH}/skill`}
                         defaultModelSlot={
@@ -169,7 +166,7 @@ export async function AccountContent({ locale }: AccountContentProps) {
                                 defaultModelLabel={defaultModelLabel(
                                     apiDefaultModel
                                 )}
-                                byokHref={`#${BYOK_SECTION_ID}`}
+                                byokHref={`#${ACCOUNT_API_KEYS_SECTION_ID}`}
                                 keyProviderLabels={listApiKeyProviderLabels()}
                             />
                         }

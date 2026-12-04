@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
+import { preferredScrollBehavior } from '@/shared/lib/scrollBehavior';
 import {
     HEADING_SECTION,
     HEADING_SUBSECTION,
@@ -64,12 +65,9 @@ export function PortfolioSection({
         section
             .querySelector<HTMLInputElement>('input:not([type="hidden"])')
             ?.focus({ preventScroll: true });
-        const reduceMotion =
-            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
-            false;
         section.scrollIntoView({
             block: 'center',
-            behavior: reduceMotion ? 'auto' : 'smooth',
+            behavior: preferredScrollBehavior(),
         });
     };
 

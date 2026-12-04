@@ -44,12 +44,19 @@ export function ApiKeySection({ registeredProviders }: ApiKeySectionProps) {
     const tBadge = useTranslations('shared.ui');
     useScrollToSectionHash(ACCOUNT_API_KEYS_SECTION_ID);
     const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
+    // 입력 폼이 열린 줄. 한 번에 하나만 연다 — 채움 '저장'이 화면에 하나여야 무엇을 누를지 분명하다
+    // (DESIGN.md#DS-20). 다른 줄을 열면 앞 줄은 닫히고 그 입력은 버린다(키는 비제어 입력이라 함께 사라진다).
+    const [openProvider, setOpenProvider] = useState<LlmProvider | null>(null);
     const registeredSet = new Set(registeredProviders);
 
     const handleRegistrationChange = (
         provider: LlmProvider,
         isRegistered: boolean
-    ): void => setFocusTarget({ provider, isRegistered });
+    ): void => {
+        // 등록·삭제가 끝나 줄이 다시 마운트되면 접힌 채로 시작한다.
+        setOpenProvider(current => (current === provider ? null : current));
+        setFocusTarget({ provider, isRegistered });
+    };
     // 넘겨받은 카드의 요청일 때만 지운다. 그사이 다른 카드가 새 요청을 남겼으면 둔다.
     const clearFocusTarget = (
         provider: LlmProvider,
@@ -91,6 +98,15 @@ export function ApiKeySection({ registeredProviders }: ApiKeySectionProps) {
                                 clearFocusTarget(provider, isRegistered)
                             }
                             onRegistrationChange={handleRegistrationChange}
+                            isOpen={openProvider === provider}
+                            onOpenChange={open =>
+                                setOpenProvider(current => {
+                                    if (open) return provider;
+                                    return current === provider
+                                        ? null
+                                        : current;
+                                })
+                            }
                         />
                     );
                 })}
