@@ -1,5 +1,6 @@
 import type { FearGreedLabel } from '@y0ngha/siglens-core';
 import type { TodaySignalRow } from '@/entities/sector-signal/lib/selectTodaySignals';
+import { MARKET_SECTION_IDS } from '@/widgets/dashboard/utils/marketSectionIds';
 import type { HomeTodayMarketData, TodayMarketId } from './loadHomeTodayMarket';
 
 export type FearGreedMarketLabelKey = 'marketUs' | 'marketKr' | 'marketCrypto';
@@ -45,8 +46,18 @@ const SIGNAL_MARKETS: readonly {
     readonly href: string;
     readonly labelKey: SignalMarketLabelKey;
 }[] = [
-    { id: 'us', href: '/market', labelKey: 'signalsUs' },
-    { id: 'kr', href: '/market/kr', labelKey: 'signalsKr' },
+    // "전체 보기"는 시장 페이지 맨 위가 아니라 신호 종목 구역으로 바로 내려간다 — 사용자가 누른 건
+    // 신호 종목 목록의 다음 장이다(지수·브리핑은 그 위에 있어 스크롤로 찾아야 했다).
+    {
+        id: 'us',
+        href: `/market#${MARKET_SECTION_IDS.signals}`,
+        labelKey: 'signalsUs',
+    },
+    {
+        id: 'kr',
+        href: `/market/kr#${MARKET_SECTION_IDS.signals}`,
+        labelKey: 'signalsKr',
+    },
 ];
 
 /**

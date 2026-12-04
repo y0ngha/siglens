@@ -15,6 +15,7 @@ import { ISO_DATE_HOUR_SLICE_END } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
 import { brandTitle } from '@/shared/lib/brandName';
+import { BUTTON_CHIP } from '@/shared/lib/buttonStyles';
 import {
     buildBreadcrumbJsonLd,
     buildWebPageJsonLd,
@@ -31,6 +32,7 @@ import { SectorFactsSummary } from '@/widgets/dashboard/SectorFactsSummary';
 import { SectorSignalPanel } from '@/widgets/dashboard/SectorSignalPanel';
 import { SectorSignalPanelSkeleton } from '@/widgets/dashboard/SectorSignalPanelSkeleton';
 import { SignalTypeGuide } from '@/widgets/dashboard/SignalTypeGuide';
+import { MARKET_SECTION_IDS } from '@/widgets/dashboard/utils/marketSectionIds';
 import { SignalHubLinks } from '@/widgets/signal-hubs/SignalHubLinks';
 import { buildMarketItemListJsonLd } from './_lib/marketItemListJsonLd';
 import { buildMarketDehydratedSeed } from './_lib/marketSeed';
@@ -188,6 +190,7 @@ export async function MarketRouteBody({
     // 디렉터리 링크 문구는 푸터와 **같은 키**를 쓴다 — `shared.seo`에 두면
     // 클라이언트 페이로드 금지 네임스페이스에 걸린다(clientKeyCoverage 가드).
     const tLayout = await getTranslations('widgets.layout');
+    const tMarket = await getTranslations('app.market');
     const copy = marketCopyFor(scope.id, t);
     const url = `${SITE_URL}${copy.path}`;
 
@@ -238,6 +241,41 @@ export async function MarketRouteBody({
                     <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
                         {copy.title}
                     </h1>
+                    {/* 구역 칩 — 이 페이지는 지수 카드, 브리핑, 신호 종목 순으로 길게 이어지고, 신호 종목을 보러 온
+                        사람은 첫 화면에서 그 구역이 있는지조차 알 수 없었다. 순서(DOM·SEO)는 그대로 두고 칩으로
+                        바로 내려가게 한다. 앵커 id는 패널의 모든 분기(스켈레톤·실패 포함)에 남아 있다. */}
+                    <nav
+                        aria-label={tMarket('sectionNav.label')}
+                        className="mt-4 flex flex-wrap gap-2"
+                    >
+                        {(
+                            [
+                                [
+                                    MARKET_SECTION_IDS.indices,
+                                    tMarket('sectionNav.indices'),
+                                ],
+                                [
+                                    MARKET_SECTION_IDS.briefing,
+                                    tMarket('sectionNav.briefing'),
+                                ],
+                                [
+                                    MARKET_SECTION_IDS.signals,
+                                    tMarket('sectionNav.signals'),
+                                ],
+                            ] as const
+                        ).map(([id, label]) => (
+                            // 앱 라우터 링크로 둔다. 네이티브 `#앵커`는 라우터 표식(`__NA`) 없는 히스토리 항목을
+                            // 만들어, 그 항목으로 뒤로 오면 Next가 페이지를 통째로 다시 읽는다.
+                            <Link
+                                key={id}
+                                href={`${copy.path}#${id}`}
+                                prefetch={false}
+                                className={BUTTON_CHIP}
+                            >
+                                {label}
+                            </Link>
+                        ))}
+                    </nav>
                 </div>
                 {/* 서버 데이터(`MarketContent`)는 Suspense로 감싸지 않는다 — 서버 데이터 경계는
                     raw HTML에 숨김 청크를 남겨 JS 없는 크롤러에게 본문을 가린다.

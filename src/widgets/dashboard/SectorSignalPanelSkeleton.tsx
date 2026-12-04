@@ -4,6 +4,7 @@
 import { useTranslations } from 'next-intl';
 import type { ClientDashboardScope } from '@/shared/config/dashboardScope';
 import { SubsectionPlaceholders } from './ui/sector-signal/SubsectionPlaceholders';
+import { MARKET_SECTION_IDS } from './utils/marketSectionIds';
 
 interface SectorSignalPanelSkeletonProps {
     /** 섹터 탭 자리 개수가 시장마다 다르다(미국 13 / 한국 6). */
@@ -17,9 +18,10 @@ export function SectorSignalPanelSkeleton({
     const t = useTranslations('widgets.dashboard');
     return (
         <section
+            id={MARKET_SECTION_IDS.signals}
             aria-label={t('SectorSignalPanelSkeleton.f65a95')}
             aria-busy="true"
-            className="page-container sector-panel-bg relative py-10"
+            className="page-container sector-panel-bg relative scroll-mt-20 py-10"
         >
             {/* 의미 없는 pulse 영역은 aria-hidden으로 스크린리더에서 숨기고, 상위 section의 aria-label만 안내한다. */}
             <div

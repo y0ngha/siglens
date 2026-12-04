@@ -133,12 +133,40 @@ describe('SignalBaseRateTable', () => {
         );
     });
 
-    it('판정 no_edge는 고정 문장을 쓴다', async () => {
+    it('네 기간 판정이 모두 no_edge면 고정 문장을 카드 위에서 한 번만 쓴다', async () => {
+        core.override = {
+            ...GOLDEN,
+            horizons: GOLDEN.horizons.map(horizon => ({
+                ...horizon,
+                verdict: 'no_edge',
+            })) as unknown as MeasuredSignalBaseRate['horizons'],
+        };
         await renderTable('golden_cross');
 
         expect(
-            screen.getAllByText('임의 날짜보다 높다고 확인되지 않았어요.')
-        ).toHaveLength(4);
+            screen.getAllByText(
+                '네 기간 모두 임의 날짜보다 높다고 확인되지 않았어요.'
+            )
+        ).toHaveLength(1);
+        expect(
+            screen.queryByText('임의 날짜보다 높다고 확인되지 않았어요.')
+        ).toBeNull();
+        expect(screen.queryByText('임의 날짜보다 높았어요.')).toBeNull();
+    });
+
+    it('네 기간 판정이 모두 beats_placebo면 그 문장을 한 번만 쓴다', async () => {
+        core.override = {
+            ...GOLDEN,
+            horizons: GOLDEN.horizons.map(horizon => ({
+                ...horizon,
+                verdict: 'beats_placebo',
+            })) as unknown as MeasuredSignalBaseRate['horizons'],
+        };
+        await renderTable('golden_cross');
+
+        expect(
+            screen.getAllByText('네 기간 모두 임의 날짜보다 높았어요.')
+        ).toHaveLength(1);
         expect(screen.queryByText('임의 날짜보다 높았어요.')).toBeNull();
     });
 
@@ -154,12 +182,16 @@ describe('SignalBaseRateTable', () => {
 
         await renderTable('new_52w_low');
 
+        // 판정이 네 기간 모두 같으면 카드 위 한 문장, 다르면 그 행의 문장이 이 행의 판정을 말한다.
         const items = within(screen.getByRole('list')).getAllByRole('listitem');
         const row = items[record.horizons.indexOf(below[0])];
-        expect(row).toHaveTextContent(
+        const verdictText =
+            document.querySelector('[data-record-verdict]')?.textContent ??
+            row.textContent;
+        expect(verdictText).toContain(
             '임의 날짜보다 높다고 확인되지 않았어요.'
         );
-        expect(row.textContent).not.toMatch(/차이가 없|같았|비슷/);
+        expect(verdictText).not.toMatch(/차이가 없|같았|비슷/);
     });
 
     it('영어는 하루와 여러 날을 복수형으로 가른다', async () => {

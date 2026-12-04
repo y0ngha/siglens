@@ -2,7 +2,7 @@ import { SymbolSearchPanel } from '@/features/ticker-search/ui/SymbolSearchPanel
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { localePath, type Locale } from '@/shared/i18n/locales';
 import { brandAiName } from '@/shared/lib/brandName';
-import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { LINK_ACTION, TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { brandIntroName } from '@/shared/lib/seo';
 import { BetaBadge } from '@/shared/ui/BetaBadge';
@@ -44,7 +44,10 @@ interface HomeHeroProps {
 }
 
 /**
- * 홈 히어로 — SIGLENS AI 안내 줄, H1, 소개 문단, 종목 검색, 빠른 이동 링크, 일러스트(이 순서).
+ * 홈 히어로 — 한 줄 소개, H1, 종목 검색, SIGLENS AI 안내 줄, 소개 문단, 빠른 이동 링크, 일러스트(이 순서).
+ *
+ * 홈에 온 사람이 기대하는 한 가지는 "내 종목 찾기"다. 그래서 검색이 제목 바로 아래에 오고 채움 모양의
+ * "검색"을 가진 유일한 컨트롤이다. 소개 문단은 검색 뒤로 내려도 서버 HTML에 그대로 있다(크롤러용 본문 유지).
  *
  * 서버 컴포넌트다. 문구는 이미 번역된 문자열로 받아 이 컴포넌트는 배치만 맡는다.
  */
@@ -52,19 +55,6 @@ export function HomeHero({ locale, copy, quickLinks }: HomeHeroProps) {
     return (
         <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
             <div className="text-center lg:text-left">
-                {/* 메인 홈에서 SIGLENS AI로 가는 유일한 입구 — 배너가 아니라 제목 위의 조용한 안내 줄이다.
-                    제품명은 로케일을 따른다(ko `시그렌즈 AI`). */}
-                <a
-                    href={aiAskUrl(localePath(locale, '/'))}
-                    className="mb-4 inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-border-control px-3 text-xs text-secondary-300 hover:border-primary-400 hover:text-secondary-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
-                >
-                    <span className="inline-flex items-center gap-1.5 font-mono font-semibold tracking-[0.12em] text-primary-400 uppercase">
-                        <span translate="no">{brandAiName(locale)}</span>
-                        <BetaBadge />
-                    </span>
-                    <span className="truncate">{copy.aiTeaser}</span>
-                    <span aria-hidden="true">→</span>
-                </a>
                 <p className="mb-5 text-xs font-semibold tracking-[0.01em] text-secondary-400">
                     {copy.eyebrow}
                 </p>
@@ -94,22 +84,45 @@ export function HomeHero({ locale, copy, quickLinks }: HomeHeroProps) {
                         </span>
                     </h1>
                 </div>
-                <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-secondary-400 sm:max-w-2xl sm:text-lg lg:mx-0">
-                    {copy.intro}
-                    {INTRO_SENTENCE_JOINER}
-                    <br className="hidden sm:block" />
-                    {copy.introTail}
-                </p>
                 {/* 홈 건너뛰기 링크(`page.tsx`의 `#search`)의 대상이다. `tabIndex={-1}`이 없으면 링크가 해시만 바꾸고 DOM 포커스는
                     body에 남는다. SC 2.4.1 자체는 랜드마크(main 1개 + 라벨된 nav)로 충족된다. `scroll-mt-24`는
                     점프한 검색창이 sticky 헤더 아래로 숨지 않게 한다(앵커 대상의 사이트 관례). */}
                 <div
                     id="search"
                     tabIndex={-1}
-                    className="mt-8 flex w-full scroll-mt-24 justify-center focus:outline-none lg:justify-start"
+                    className="mt-7 flex w-full scroll-mt-24 justify-center focus:outline-none lg:justify-start"
                 >
-                    <SymbolSearchPanel className="max-w-2xl lg:max-w-none" />
+                    <SymbolSearchPanel
+                        className="max-w-2xl lg:max-w-none"
+                        showSubmitHint
+                    />
                 </div>
+                <div>
+                    {/* 메인 홈에서 SIGLENS AI로 가는 유일한 입구 — 배너가 아니라 검색 아래의 조용한 안내 줄이다.
+                        홈에 온 사람이 먼저 하는 일은 종목 찾기라 검색보다 앞에 두지 않는다(채움은 검색만).
+                        제품명은 로케일을 따른다(ko `시그렌즈 AI`). */}
+                    <a
+                        href={aiAskUrl(localePath(locale, '/'))}
+                        className={cn(
+                            TOUCH_TARGET_44,
+                            'mt-5 inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-border-control px-3 text-xs text-secondary-300 hover:border-primary-400 hover:text-secondary-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
+                        )}
+                    >
+                        {/* 한글 제품명이라 모노·대문자·넓은 자간을 쓰지 않는다(DESIGN.md 문구 규약). */}
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-primary-300">
+                            <span translate="no">{brandAiName(locale)}</span>
+                            <BetaBadge />
+                        </span>
+                        <span className="truncate">{copy.aiTeaser}</span>
+                        <span aria-hidden="true">→</span>
+                    </a>
+                </div>
+                <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-secondary-400 sm:max-w-2xl sm:text-lg lg:mx-0">
+                    {copy.intro}
+                    {INTRO_SENTENCE_JOINER}
+                    <br className="hidden sm:block" />
+                    {copy.introTail}
+                </p>
                 {/* 링크마다 누를 높이가 44px라(`LINK_ACTION`) 줄 사이 간격을 따로 두지 않는다. */}
                 <div className="mt-6 flex flex-wrap justify-center gap-x-5 lg:justify-start">
                     {quickLinks.map(({ href, label }) => (

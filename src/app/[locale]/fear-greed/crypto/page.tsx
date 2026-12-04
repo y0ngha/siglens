@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getMarketFearGreedCryptoStatic } from '@/entities/market-fear-greed/api/marketFearGreedCryptoStaticCache';
 import { enterLocale } from '@/shared/lib/enterLocale';
+import { loadSymbolViewOrder } from '../_lib/symbolViewOrder';
 import {
     fearGreedMetadata,
     loadFearGreedSymbolLinks,
@@ -36,9 +37,10 @@ export default async function FearGreedCryptoRoutePage({
     params,
 }: LocaleParams) {
     const locale = enterLocale((await params).locale);
-    const [view, symbolLinks] = await Promise.all([
+    const [view, symbolLinks, symbolViews] = await Promise.all([
         loadFearGreedView(SOURCE),
         loadFearGreedSymbolLinks(SOURCE.market, locale),
+        loadSymbolViewOrder(),
     ]);
     return (
         <FearGreedRouteBody
@@ -46,6 +48,7 @@ export default async function FearGreedCryptoRoutePage({
             view={view}
             locale={locale}
             symbolLinks={symbolLinks}
+            symbolViews={symbolViews}
         />
     );
 }

@@ -1,14 +1,19 @@
 /**
- * 브리핑의 섹터 블록 — 강세·약세 섹터 줄과 서술 문장.
+ * 브리핑의 섹터 블록 — 강세·약세 섹터 줄과 서술 문장. 줄 라벨은 그날 실제 등락에 맞춘다.
  */
 import { useTranslations } from 'next-intl';
-import type { BriefingSector } from '../../utils/briefingSectors';
+import {
+    resolveBriefingSectorLine,
+    type BriefingSector,
+} from '../../utils/briefingSectors';
 import { BriefingSectorLine } from './BriefingSectorLine';
 
 interface BriefingSectorsProps {
     leadingSectors: readonly BriefingSector[];
     laggingSectors: readonly BriefingSector[];
     performanceDescription: string;
+    /** 섹터 ETF 심볼 → 오늘 등락률(%). 라벨을 실제 등락에 맞춘다(`resolveBriefingSectorLine`). */
+    sectorChanges?: ReadonlyMap<string, number>;
 }
 
 /**
@@ -20,8 +25,28 @@ export function BriefingSectors({
     leadingSectors,
     laggingSectors,
     performanceDescription,
+    sectorChanges,
 }: BriefingSectorsProps) {
     const t = useTranslations('widgets.dashboard');
+    const leading = resolveBriefingSectorLine(
+        leadingSectors,
+        'up',
+        sectorChanges
+    );
+    const lagging = resolveBriefingSectorLine(
+        laggingSectors,
+        'down',
+        sectorChanges
+    );
+    // 키는 리터럴로 부른다(I18N.md#I18-18).
+    const leadingLabel =
+        leading.label === 'moved'
+            ? t('BriefingCard.e1760c')
+            : t('BriefingCard.lessFallen');
+    const laggingLabel =
+        lagging.label === 'moved'
+            ? t('BriefingCard.7bd647')
+            : t('BriefingCard.lessRisen');
     const isEmpty =
         leadingSectors.length === 0 &&
         laggingSectors.length === 0 &&
@@ -29,15 +54,24 @@ export function BriefingSectors({
     if (isEmpty) return null;
     return (
         <div className="flex flex-col gap-1">
+            {/* "덜 내린·덜 오른" 줄은 방향 색을 쓰지 않는다 — 초록 "덜 내린 섹터"는 오른 것으로 읽힌다. */}
             <BriefingSectorLine
-                label={t('BriefingCard.e1760c')}
-                sectors={leadingSectors}
-                toneClass="text-ui-success-text"
+                label={leadingLabel}
+                sectors={leading.sectors}
+                toneClass={
+                    leading.label === 'moved'
+                        ? 'text-ui-success-text'
+                        : 'text-secondary-200'
+                }
             />
             <BriefingSectorLine
-                label={t('BriefingCard.7bd647')}
-                sectors={laggingSectors}
-                toneClass="text-ui-danger-text"
+                label={laggingLabel}
+                sectors={lagging.sectors}
+                toneClass={
+                    lagging.label === 'moved'
+                        ? 'text-ui-danger-text'
+                        : 'text-secondary-200'
+                }
             />
             {performanceDescription && (
                 <p className="text-xs text-secondary-500">

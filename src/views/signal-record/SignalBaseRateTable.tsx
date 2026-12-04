@@ -21,6 +21,7 @@ interface SignalBaseRateTableProps {
  *
  * 서버 전용, 클라이언트 JS 0. 표시 규칙:
  * - 네 기간을 모두 같이 그리거나 블록 자체를 그리지 않는다. 가장 좋은 기간을 띄우거나 비율로 정렬하지 않는다.
+ * - 네 기간의 판정이 같으면 판정 문장을 카드 위쪽에 한 번만 적고(`sharedVerdict`), 다르면 기간마다 적는다.
  * - 판정 문장은 고정이다(임의 날짜보다 높았어요 / 임의 날짜보다 높다고 확인되지 않았어요 — core `no_edge`는
  *   "높다고 확인되지 않음"이라 임의 날짜보다 뚜렷이 낮은 행도 포함한다). 표본이 적으면 비율을 싣지 않는다.
  * - 합산 범위(미국·한국 종목 수, 기간)와 "과거 기록" 고지를 같은 카드에 적는다. 수익률 수치는 어디에도 없다.
@@ -53,6 +54,17 @@ export async function SignalBaseRateTable({
                     signal: tLabel(`signalType.${signalType}`),
                 })}
             </h2>
+            {/* 판정이 네 기간 모두 같으면 결론을 맨 위에서 한 번만 말하고 줄마다 되풀이하지 않는다. */}
+            {view.sharedVerdict !== null && (
+                <p
+                    data-record-verdict
+                    className="mt-2 text-sm font-semibold text-secondary-100"
+                >
+                    {view.sharedVerdict === 'beats_placebo'
+                        ? t('verdictAllBeats')
+                        : t('verdictAllNoEdge')}
+                </p>
+            )}
             <p className="mt-2 text-sm leading-relaxed text-secondary-300">
                 {view.direction === 'bullish'
                     ? t('basisBullish')
@@ -79,11 +91,13 @@ export async function SignalBaseRateTable({
                             <p data-record-share className="tabular-nums">
                                 {t('placeboRow', { placebo: row.placebo })}
                             </p>
-                            <p className="sm:basis-full">
-                                {row.verdict === 'beats_placebo'
-                                    ? t('verdictBeats')
-                                    : t('verdictNoEdge')}
-                            </p>
+                            {view.sharedVerdict === null && (
+                                <p className="sm:basis-full">
+                                    {row.verdict === 'beats_placebo'
+                                        ? t('verdictBeats')
+                                        : t('verdictNoEdge')}
+                                </p>
+                            )}
                         </li>
                     ) : (
                         <li

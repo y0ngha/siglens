@@ -39,7 +39,7 @@ describe('TimeframeSelector', () => {
     it('renders radiogroup with label', () => {
         render(<TimeframeSelector timeframe="1Day" onChange={vi.fn()} />);
         expect(screen.getByRole('radiogroup')).toBeInTheDocument();
-        expect(screen.getByText('타임프레임')).toBeInTheDocument();
+        expect(screen.getByText('봉 주기')).toBeInTheDocument();
     });
 
     it('sets tabIndex 0 for active and -1 for inactive', () => {

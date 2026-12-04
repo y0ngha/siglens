@@ -27,6 +27,118 @@ import { readAuthHintCookie } from '@/shared/lib/auth/readAuthHintCookie';
  */
 const PENDING_TIMEOUT_MS = 10_000;
 
+/**
+ * 떠나온 화면의 스크롤 위치를 그 히스토리 항목에 적어 두는 키. 뒤로가기로 돌아오면 이 값으로 되돌린다.
+ *
+ * 클릭 순간 맨 위로 올리는데(골격을 보이려고) 브라우저는 다음 항목을 넣는 시점(도착 후 `pushState`)의 스크롤을
+ * 떠나온 항목에 저장한다. 그때는 이미 0이라, 목록 중간에서 종목을 눌렀다가 돌아오면 맨 위였다(2026-12 감사 X-2,
+ * `/market/signals/*`에서 1258px → 0). 그래서 올리기 직전 위치를 직접 적어 두고 popstate에서 되돌린다.
+ */
+const SCROLL_STATE_KEY = 'siglensScrollY';
+/** 돌아온 화면이 다 그려질 때까지 복원을 다시 시도하는 최대 프레임 수(약 1초). */
+const RESTORE_MAX_FRAMES = 60;
+
+/** 사용자가 직접 스크롤하려 한다는 신호. 이 중 하나가 오면 복원을 멈춘다. */
+const USER_SCROLL_EVENTS = [
+    'wheel',
+    'touchstart',
+    'keydown',
+    'pointerdown',
+] as const;
+
+/** Next 앱 라우터가 만든 히스토리 항목인가(`__NA`). */
+function isRouterEntry(state: unknown): state is Record<string, unknown> {
+    return (
+        typeof state === 'object' &&
+        state !== null &&
+        (state as Record<string, unknown>).__NA === true
+    );
+}
+
+/**
+ * 현재 히스토리 항목에 스크롤 위치를 적는다. Next가 패치한 `replaceState`가 라우터 내부 상태(`__NA`·트리)를
+ * 함께 옮긴다. 라우터가 만들지 않은 항목(네이티브 `#앵커` 이동으로 생긴 `state === null` 항목)에는 쓰지 않는다 —
+ * 거기에 쓰면 라우터 표식이 없는 상태가 남아 뒤로가기 때 Next가 페이지를 통째로 다시 읽는다.
+ */
+function rememberScrollForBack(scrollY: number): void {
+    try {
+        if (!isRouterEntry(window.history.state)) return;
+        window.history.replaceState({ [SCROLL_STATE_KEY]: scrollY }, '');
+    } catch {
+        // 히스토리 상태를 못 쓰는 환경이면 예전처럼 브라우저 복원에 맡긴다.
+    }
+}
+
+/**
+ * 현재 항목에서 적어 둔 위치를 지운다. 한 번 되돌렸거나(뒤로가기) 쓸 일이 없어진(타임아웃) 값이 남으면 나중의
+ * 앞으로·뒤로 이동이 그 낡은 위치로 튄다. 라우터 상태(`__NA` 포함)를 그대로 넘기므로 Next 패치를 거치지 않고
+ * 원래 `replaceState`로 간다.
+ */
+function forgetSavedScroll(): void {
+    try {
+        const state: unknown = window.history.state;
+        if (!isRouterEntry(state) || !(SCROLL_STATE_KEY in state)) return;
+        const rest = Object.fromEntries(
+            Object.entries(state).filter(([key]) => key !== SCROLL_STATE_KEY)
+        );
+        window.history.replaceState(rest, '');
+    } catch {
+        // 지우지 못해도 다음 복원이 한 번 더 일어날 뿐이다.
+    }
+}
+
+function savedScrollOf(state: unknown): number | null {
+    if (typeof state !== 'object' || state === null) return null;
+    const value = (state as Record<string, unknown>)[SCROLL_STATE_KEY];
+    return typeof value === 'number' && value > 0 ? value : null;
+}
+
+/**
+ * 돌아온 화면이 저장한 위치까지 스크롤할 만큼 길어지면 그 위치로 보낸다. 캐시된 화면이라도 첫 프레임에는
+ * 문서가 짧을 수 있어 몇 프레임 동안 다시 본다. 끝까지 짧으면 갈 수 있는 데까지 간다.
+ *
+ * 기다리는 동안 사용자가 스크롤을 시작하거나(휠·터치·키·포인터) 스크롤 위치가 브라우저가 복원한 자리에서
+ * 움직이면 멈춘다 — 이미 읽기 시작한 사람을 다른 자리로 끌어가지 않는다. 돌려준 함수로 멈출 수도 있다(새 이동이
+ * 시작되거나 프로바이더가 내려갈 때).
+ */
+function restoreScrollWhenReady(scrollY: number): () => void {
+    let frame = 0;
+    let rafId = 0;
+    let cancelled = false;
+    const baseline = window.scrollY;
+    const cancel = (): void => {
+        cancelled = true;
+    };
+    const stopListening = (): void => {
+        USER_SCROLL_EVENTS.forEach(event =>
+            window.removeEventListener(event, cancel)
+        );
+    };
+    USER_SCROLL_EVENTS.forEach(event =>
+        window.addEventListener(event, cancel, { once: true, passive: true })
+    );
+    const attempt = (): void => {
+        if (cancelled || window.scrollY !== baseline) {
+            stopListening();
+            return;
+        }
+        const maxY = document.documentElement.scrollHeight - window.innerHeight;
+        if (maxY >= scrollY || frame >= RESTORE_MAX_FRAMES) {
+            stopListening();
+            window.scrollTo(0, Math.min(scrollY, Math.max(maxY, 0)));
+            return;
+        }
+        frame += 1;
+        rafId = window.requestAnimationFrame(attempt);
+    };
+    rafId = window.requestAnimationFrame(attempt);
+    return () => {
+        cancelled = true;
+        window.cancelAnimationFrame(rafId);
+        stopListening();
+    };
+}
+
 interface PendingNavigation {
     /**
      * **예상 도착** 앱 경로(로케일 접두사·쿼리 없음). 보통은 클릭한 목적지 그대로지만,
@@ -110,10 +222,26 @@ export function NavigationPendingProvider({
         setPending(null);
     }
 
+    // 진행 중인 스크롤 복원을 멈추는 함수. 새 이동이 시작되면 그 이동의 스크롤(맨 위로)을 복원이 덮지 않게 멈춘다.
+    const cancelRestoreRef = useRef<(() => void) | null>(null);
+
     useEffect(() => {
-        const stop = () => setPending(null);
-        window.addEventListener('popstate', stop);
-        return () => window.removeEventListener('popstate', stop);
+        const onPopState = (event: PopStateEvent) => {
+            setPending(null);
+            cancelRestoreRef.current?.();
+            cancelRestoreRef.current = null;
+            const savedY = savedScrollOf(event.state);
+            if (savedY === null) return;
+            // 한 번 쓰고 지운다 — 남겨 두면 나중의 앞으로·뒤로 이동이 이 낡은 위치로 튄다.
+            forgetSavedScroll();
+            cancelRestoreRef.current = restoreScrollWhenReady(savedY);
+        };
+        window.addEventListener('popstate', onPopState);
+        return () => {
+            window.removeEventListener('popstate', onPopState);
+            cancelRestoreRef.current?.();
+            cancelRestoreRef.current = null;
+        };
     }, []);
 
     useEffect(() => {
@@ -122,6 +250,8 @@ export function NavigationPendingProvider({
             // 도착하지 못했다. 떠나온 화면이 다시 보이므로 읽던 자리로 되돌린다.
             if (pending.restoreScrollY !== null) {
                 window.scrollTo(0, pending.restoreScrollY);
+                // 이 항목에 적어 둔 위치는 이제 쓸 일이 없다(같은 항목에 그대로 남아 있다).
+                forgetSavedScroll();
             }
             setPending(null);
         }, PENDING_TIMEOUT_MS);
@@ -138,6 +268,9 @@ export function NavigationPendingProvider({
     }, [pathname]);
 
     const startNavigation = useCallback((href: string) => {
+        // 뒤로가기 직후의 복원이 아직 돌고 있으면 멈춘다 — 새 이동의 스크롤을 낡은 위치로 덮지 않는다.
+        cancelRestoreRef.current?.();
+        cancelRestoreRef.current = null;
         const from = pathnameRef.current;
         const target = predictGuardedLanding(
             toAppPath(href),
@@ -157,12 +290,16 @@ export function NavigationPendingProvider({
         // `[symbol]` 레이아웃 안쪽 슬롯만 바뀌므로 그대로 둔다.
         //
         // 올리는 것은 되돌릴 수 없는 부수효과라 원래 위치를 함께 적어 둔다.
-        // 뒤로가기로 취소하면 브라우저가 스크롤을 복원하고, 타임아웃으로 포기하면
-        // 위 effect가 복원한다. 지금 경로로 되돌아오는 클릭(위 분기)은 라우터가
+        // 도착한 뒤 뒤로가기로 돌아오면 popstate가 이 항목에 적어 둔 위치로 되돌리고,
+        // 타임아웃으로 포기하면 위 effect가 복원한다. 지금 경로로 되돌아오는 클릭(위 분기)은 라우터가
         // 같은 URL로 이동하며 스스로 맨 위로 올리므로 복원하지 않는다.
         const scrollsToTop = !isSameSymbol(target, from);
         const restoreScrollY = scrollsToTop ? window.scrollY : null;
-        if (scrollsToTop) window.scrollTo(0, 0);
+        if (scrollsToTop) {
+            // 뒤로가기로 돌아왔을 때 읽던 자리로 가도록 올리기 전 위치를 이 항목에 적는다(`SCROLL_STATE_KEY`).
+            rememberScrollForBack(window.scrollY);
+            window.scrollTo(0, 0);
+        }
         setPending({ href: target, from, restoreScrollY });
     }, []);
 

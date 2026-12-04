@@ -1,3 +1,17 @@
+// 게이지 아래 종목 검색은 앱 라우터·React Query가 필요한 클라이언트 아일랜드다. 이 파일은 본문 배치만 본다.
+vi.mock('@/features/ticker-search/ui/TickerAutocomplete', () => ({
+    TickerAutocomplete: () => null,
+}));
+// 종목 목록 정렬용 조회수(DB) — 이 파일의 관심사가 아니라 "집계 없음"으로 둔다.
+vi.mock(
+    '@/app/[locale]/fear-greed/_lib/symbolViewOrder',
+    async importOriginal => ({
+        ...(await importOriginal<
+            typeof import('@/app/[locale]/fear-greed/_lib/symbolViewOrder')
+        >()),
+        loadSymbolViewOrder: vi.fn(async () => null),
+    })
+);
 vi.mock('@/widgets/market-fear-greed/MarketFearGreedPage', () => ({
     MarketFearGreedPage: () => null,
 }));

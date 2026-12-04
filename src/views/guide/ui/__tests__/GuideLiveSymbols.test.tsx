@@ -77,14 +77,14 @@ describe('GuideLiveSymbols', () => {
             screen.getByRole('heading', { level: 3, name: g.liveMarketKr })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '엔비디아 차트 보기' })
+            screen.getByRole('link', { name: /^엔비디아 차트 보기/ })
         ).toHaveAttribute('href', '/NVDA');
         const down = screen.getByText('-2.3%');
         expect(down).toHaveClass('text-ui-danger-text');
         expect(screen.getByText('+0.5%')).toHaveClass('text-ui-success-text');
         // 이름을 모르는 스냅샷 행은 코드로 대신한다
         expect(
-            screen.getByRole('link', { name: 'TSLA 차트 보기' })
+            screen.getByRole('link', { name: /^TSLA 차트 보기/ })
         ).toHaveAttribute('href', '/TSLA');
         expect(screen.getByText(/탐지$/)).toBeInTheDocument();
         // 기준 시각 두 줄(스캐너·스냅샷)
@@ -110,7 +110,7 @@ describe('GuideLiveSymbols', () => {
             },
         ]);
 
-        const link = screen.getByRole('link', { name: '애플 차트 보기' });
+        const link = screen.getByRole('link', { name: /^애플 차트 보기/ });
         expect(link).toHaveAttribute('href', '/AAPL');
         expect(link).not.toHaveTextContent('AAPL');
     });
@@ -143,10 +143,10 @@ describe('GuideLiveSymbols', () => {
         ]);
 
         expect(
-            screen.getByRole('link', { name: '삼성전자 차트 보기' })
+            screen.getByRole('link', { name: /^삼성전자 차트 보기/ })
         ).toHaveAttribute('href', '/005930.KS');
         expect(
-            screen.getByRole('link', { name: '247540 차트 보기' })
+            screen.getByRole('link', { name: /^247540 차트 보기/ })
         ).toHaveAttribute('href', '/247540.KQ');
     });
 

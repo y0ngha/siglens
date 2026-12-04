@@ -732,6 +732,45 @@ describe('/market/kr 가시 브레드크럼', () => {
         }
     );
 
+    it.each([
+        ['us', US_DASHBOARD_SCOPE, '/market'],
+        ['kr', KR_DASHBOARD_SCOPE, '/market/kr'],
+    ])(
+        '%s 구역 칩은 앱 라우터 링크(LocaleLink)로 각 구역 앵커를 가리킨다',
+        async (_id, scope, path) => {
+            const { MarketRouteBody } = await import('../MarketRouteBody');
+            const { LocaleLink } = await import('@/shared/ui/LocaleLink');
+
+            const tree = await MarketRouteBody({ locale: 'ko', scope });
+            const hrefs: string[] = [];
+            const walk = (node: unknown): void => {
+                if (Array.isArray(node)) return node.forEach(walk);
+                if (typeof node !== 'object' || node === null) return;
+                const el = node as {
+                    type?: unknown;
+                    props?: { href?: unknown; children?: unknown };
+                };
+                if (
+                    el.type === LocaleLink &&
+                    typeof el.props?.href === 'string' &&
+                    el.props.href.includes('#')
+                ) {
+                    hrefs.push(el.props.href);
+                }
+                walk(el.props?.children);
+            };
+            walk(tree);
+
+            expect(hrefs).toEqual([
+                `${path}#market-indices`,
+                `${path}#market-briefing`,
+                `${path}#market-signals`,
+            ]);
+            // 네이티브 `<a href="#…">`는 라우터 표식 없는 히스토리 항목을 만든다.
+            expect(JSON.stringify(tree)).not.toMatch(/"href":"#market-/);
+        }
+    );
+
     it('BreadcrumbList와 같은 마디를 그린다', async () => {
         const { buildBreadcrumbJsonLd } = await import('@/shared/lib/seo');
         const { MarketRouteBody } = await import('../MarketRouteBody');

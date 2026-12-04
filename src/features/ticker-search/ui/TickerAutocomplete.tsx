@@ -53,6 +53,8 @@ interface TickerAutocompleteProps {
     onSelect?: UseAutocompleteOptions['onSelect'];
     /** `useAutocomplete`의 `navigateOnSelect`. 폼 안의 값 선택기로 쓸 때 false를 넘긴다. */
     navigateOnSelect?: boolean;
+    /** 고르면 갈 종목 탭(`useAutocomplete`의 `symbolTabPath`). 없으면 종목 페이지 첫 탭이다. */
+    symbolTabPath?: UseAutocompleteOptions['symbolTabPath'];
     /**
      * 입력의 겉모습(배경·높이·보더·포커스 링)을 호스트 폼에 맞춘다 — 예: `HoldingForm`의
      * 옆 칸(수량·가격) 입력. 크기별 기본값 위에 `cn`(`twMerge`)으로 합치므로 뒤의 유틸리티가
@@ -98,6 +100,7 @@ export function TickerAutocomplete({
     size = 'sm',
     onSelect,
     navigateOnSelect,
+    symbolTabPath,
     inputClassName,
     ariaInvalid,
     ariaDescribedby,
@@ -123,7 +126,7 @@ export function TickerAutocomplete({
         handleSearchClick,
         navigate,
         prefetch,
-    } = useAutocomplete({ onSelect, navigateOnSelect });
+    } = useAutocomplete({ onSelect, navigateOnSelect, symbolTabPath });
     const announcement = useSearchAnnouncement(status, results.length);
 
     const listboxId = `${baseId}-listbox`;

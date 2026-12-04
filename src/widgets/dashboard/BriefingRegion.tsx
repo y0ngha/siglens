@@ -11,6 +11,8 @@ interface BriefingRegionProps {
     /** `useMarketBriefing`의 입력 — `undefined`=미정, `'error'`=실패. */
     input: RunBriefingResult | 'error' | undefined;
     scope: ClientDashboardScope;
+    /** 섹터 ETF 심볼 → 오늘 등락률(%). 브리핑 섹터 줄의 라벨을 실제 등락에 맞춘다(`BriefingSectors`). */
+    sectorChanges?: ReadonlyMap<string, number>;
 }
 
 /**
@@ -19,7 +21,11 @@ interface BriefingRegionProps {
  * `cached`와 `done`은 둘 다 본문과 생성 시각을 가지며, 조회가 끝까지 막힌 채 돌아오므로
  * Suspense가 필요 없다.
  */
-export function BriefingRegion({ input, scope }: BriefingRegionProps) {
+export function BriefingRegion({
+    input,
+    scope,
+    sectorChanges,
+}: BriefingRegionProps) {
     if (input === undefined) return <BriefingLoadingCard />;
     if (input === 'error') return <BriefingErrorCard />;
     if (input.status === 'cached' || input.status === 'done') {
@@ -28,6 +34,7 @@ export function BriefingRegion({ input, scope }: BriefingRegionProps) {
                 briefing={input.briefing}
                 generatedAt={input.generatedAt}
                 scope={scope}
+                sectorChanges={sectorChanges}
             />
         );
     }

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { MarketIndexData } from '@y0ngha/siglens-core';
+import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { IndexGrid } from '@/widgets/dashboard/ui/market-summary/IndexGrid';
 import { INDEX_GRID_CLASS } from '@/widgets/dashboard/utils/marketGridClasses';
 import { TEST_SCOPE } from '../../helpers/testScope';
@@ -44,5 +45,18 @@ describe('IndexGrid', () => {
         );
         expect(screen.getByText('100')).toBeInTheDocument();
         expect(screen.getByText('$100')).toBeInTheDocument();
+    });
+
+    it('지수 이름을 공급자 코드보다 먼저, 링크가 아닌 카드로 그린다', () => {
+        const { container } = renderWithIntl(
+            <IndexGrid indices={[index('GSPC', '^GSPC')]} scope={TEST_SCOPE} />
+        );
+        const name = screen.getByText('S&P 500');
+        const code = screen.getByText('GSPC');
+        expect(
+            name.compareDocumentPosition(code) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(container.querySelector('a')).toBeNull();
     });
 });

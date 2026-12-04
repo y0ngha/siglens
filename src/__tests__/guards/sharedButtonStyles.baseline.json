@@ -22,7 +22,6 @@
     "src/features/ticker-search/ui/SearchOverlay.tsx",
     "src/features/ticker-search/ui/SearchResultRow.tsx",
     "src/features/ticker-search/ui/SearchTriggerButton.tsx",
-    "src/features/ticker-search/ui/SymbolSearchPanel.tsx",
     "src/features/ticker-search/ui/search-overlay/OverlayPopularPreview.tsx",
     "src/features/ticker-search/ui/search-overlay/OverlayRecentSearches.tsx",
     "src/features/watchlist/ui/SearchWatchlistStar.tsx",

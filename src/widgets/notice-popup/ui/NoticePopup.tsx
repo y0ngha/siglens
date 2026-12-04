@@ -10,6 +10,7 @@ import { cn } from '@/shared/lib/cn';
 import { SURFACE_FLOATING } from '@/shared/lib/surfaceStyles';
 import { useNoticeDialogFocus } from '../hooks/useNoticeDialogFocus';
 import { useNoticePopup } from '../hooks/useNoticePopup';
+import { useUserBusyElsewhere } from '../hooks/useUserBusyElsewhere';
 import { NoticeDialogBody } from './dialog/NoticeDialogBody';
 import { NoticeDialogFooter } from './dialog/NoticeDialogFooter';
 import { NoticeDialogHeader } from './dialog/NoticeDialogHeader';
@@ -31,13 +32,20 @@ export function NoticePopup() {
     // (전역 공지만 남는다).
     const pathname = useAppPathname();
     const { queue, advance, dontShowAgain } = useNoticePopup(pathname);
-    const otherSurfaceOpen = usePageScrollLocked();
+    const scrollLocked = usePageScrollLocked();
 
     const next = queue[0] ?? null;
+    // 아직 띄우지 않은 공지가 기다릴 때만 문서를 관찰한다.
+    const busyElsewhere = useUserBusyElsewhere(
+        next !== null && next.id !== shownId
+    );
+    const otherSurfaceOpen = scrollLocked || busyElsewhere;
     // 페이지 스크롤을 잠근 표면(전체화면 검색 오버레이·모바일 메뉴 드로어)이 열려 있으면 새
     // 공지를 띄우지 않고 그 표면이 닫힐 때까지 미룬다. 공지는 첫 입력 뒤에 뜨는데(`useDeferredReveal`)
     // 그 첫 입력이 검색 버튼 탭이기 쉽다 — 그대로 띄우면 검색 결과를 덮고, 다이얼로그 포커스가
     // 검색 입력의 포커스를 빼앗아 치던 글자가 입력에 들어가지 않았다.
+    // 글자 입력칸에 포커스가 있거나 다른 대화상자가 열려 있을 때도 같은 이유로 미룬다(`useUserBusyElsewhere`) —
+    // 입력을 끝내고 포커스가 빠지거나 대화상자가 닫히면 그때 뜬다.
     // 이미 떠 있는 공지는 그대로 둔다: 거뒀다 다시 띄우면 포커스 트랩이 풀리며 공지를 띄우기 전
     // 요소로 포커스를 되돌려, 방금 열린 표면의 포커스를 오히려 빼앗는다.
     const current =

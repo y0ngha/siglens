@@ -183,8 +183,19 @@ describe('AskAiFab', () => {
         });
     });
 
-    // 라이트 테마는 primary-500(링)과 primary-600(버튼 면)이 같은 값이라, 간격 없이
-    // 붙은 링은 버튼 면과 구분되지 않는다.
+    // 보조 출구라 채움(primary 면)이 아니다 — 채움은 그 화면의 주 행동 하나에만 쓴다(DESIGN.md#DS-20).
+    it('중립 면과 컨트롤 경계를 쓰고 AI 단서는 아이콘 색이 맡는다', async () => {
+        await renderFab('애플', '/');
+
+        const link = screen.getByRole('link');
+        expect(link).toHaveClass('bg-secondary-800', 'border-border-control');
+        expect(link.className).not.toContain('bg-primary-600');
+        expect(link.querySelector('svg')?.parentElement).toHaveClass(
+            'text-primary-400'
+        );
+    });
+
+    // 링이 버튼 경계에 붙어 보이지 않게 페이지 배경색 간격을 둔다.
     it('포커스 링을 버튼 면에서 띄우는 ring-offset을 단다', async () => {
         await renderFab('애플', '/');
 

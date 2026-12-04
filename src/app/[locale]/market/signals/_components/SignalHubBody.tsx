@@ -82,6 +82,9 @@ interface SignalHubBodyProps {
 /**
  * `/market/signals/[signal]` 본문 — 최근 30일 동안 이 신호가 처음 포착된 미국·한국 종목.
  *
+ * 이 페이지에 온 사람이 기대하는 건 "이 신호가 난 종목"이다. 그래서 H1과 한 줄 정의 바로 뒤에 종목 목록이 오고,
+ * 수집 범위 안내·메일 카드·가이드·과거 기록은 그 뒤에 둔다. 순서만 바꿨을 뿐 모든 문장은 서버 HTML에 있다.
+ *
  * 전부 서버 렌더다(Suspense 없음) — JS 없는 크롤러도 목록과 종목 링크를 읽는다. 구조화데이터는
  * 메타데이터가 색인을 허용할 때만 낸다(같은 함수 `isSignalHubDataIndexable`) — noindex 렌더에 "정식 목록"
  * 마크업을 붙이면 색인 지시와 어긋난다.
@@ -156,15 +159,8 @@ export async function SignalHubBody({
                     <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
                         {copy.title}
                     </h1>
-                    <p className="mt-3 max-w-3xl text-sm leading-relaxed text-secondary-300">
-                        {t('intro', {
-                            signal: copy.signalLabel,
-                            usCount: SIGNAL_SCAN_UNIVERSE_SIZE.us,
-                            krCount: SIGNAL_SCAN_UNIVERSE_SIZE.kr,
-                        })}
-                    </p>
                     {hub.definitionKey !== undefined && (
-                        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-secondary-300">
+                        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-secondary-300">
                             {/* 키를 리터럴로 적어야 추출기가 두 키를 모두 읽는다. 숫자는 core 상수라 판정과 문구가 어긋나지 않는다. */}
                             {hub.definitionKey === 'definitionGoldenCross'
                                 ? t('definitionGoldenCross', DEFINITION_VALUES)
@@ -172,61 +168,12 @@ export async function SignalHubBody({
                         </p>
                     )}
 
-                    {/* 소개 문단 뒤, 가이드 앞. 공개 전에는 그리지 않는다. */}
-                    {isMailAlertLaunched() && (
-                        <div className="mt-6">
-                            <MailAlertCard
-                                target={{
-                                    kind: 'signal',
-                                    signalType: hub.signalType,
-                                    hubName: copy.signalLabel,
-                                }}
-                            />
-                        </div>
-                    )}
-
-                    {guideEntry !== null && (
-                        <section
-                            aria-labelledby="signal-hub-guide-heading"
-                            className={cn(SURFACE_CARD, 'mt-6 p-5')}
-                        >
-                            <h2
-                                id="signal-hub-guide-heading"
-                                className={HEADING_SECTION}
-                            >
-                                {t('guideHeading', {
-                                    signal: copy.signalLabel,
-                                })}
-                            </h2>
-                            <p className="mt-2 text-sm leading-relaxed text-secondary-300">
-                                {guideEntry.summary}
-                            </p>
-                            <Link
-                                href={guideEntryPath(
-                                    guideEntry.category,
-                                    guideEntry.slug
-                                )}
-                                prefetch={false}
-                                className="mt-3 inline-block text-sm font-medium text-primary-400 hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
-                            >
-                                {t('guideLink', { title: guideEntry.title })} →
-                            </Link>
-                        </section>
-                    )}
-
-                    {/* 합산 기록이라 데이터 소스(신호 기록)가 비어도 그린다. 네 기간이 다 없으면 null이다. */}
-                    <SignalBaseRateTable
-                        signalType={hub.signalType}
-                        locale={locale}
-                        className="mt-6"
-                    />
-
                     {data.degraded ? (
-                        <p className="mt-8 text-sm text-secondary-400">
+                        <p className="mt-6 text-sm text-secondary-400">
                             {t('degraded')}
                         </p>
                     ) : (
-                        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-2">
+                        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2">
                             {SIGNAL_HUB_MARKET_ORDER.map(market => {
                                 const rows = data.rows.filter(
                                     row => row.market === market
@@ -300,6 +247,63 @@ export async function SignalHubBody({
                             })}
                         </div>
                     )}
+
+                    {/* 수집 범위·포착일 안내. 목록을 먼저 보여 주려고 목록 뒤로 옮겼다 — 문장은 서버 HTML에 그대로 있다. */}
+                    <p className="mt-8 max-w-3xl text-sm leading-relaxed text-secondary-300">
+                        {t('intro', {
+                            signal: copy.signalLabel,
+                            usCount: SIGNAL_SCAN_UNIVERSE_SIZE.us,
+                            krCount: SIGNAL_SCAN_UNIVERSE_SIZE.kr,
+                        })}
+                    </p>
+                    {/* 목록·범위 안내 뒤, 가이드 앞. 공개 전에는 그리지 않는다. */}
+                    {isMailAlertLaunched() && (
+                        <div className="mt-6">
+                            <MailAlertCard
+                                target={{
+                                    kind: 'signal',
+                                    signalType: hub.signalType,
+                                    hubName: copy.signalLabel,
+                                }}
+                            />
+                        </div>
+                    )}
+
+                    {guideEntry !== null && (
+                        <section
+                            aria-labelledby="signal-hub-guide-heading"
+                            className={cn(SURFACE_CARD, 'mt-6 p-5')}
+                        >
+                            <h2
+                                id="signal-hub-guide-heading"
+                                className={HEADING_SECTION}
+                            >
+                                {t('guideHeading', {
+                                    signal: copy.signalLabel,
+                                })}
+                            </h2>
+                            <p className="mt-2 text-sm leading-relaxed text-secondary-300">
+                                {guideEntry.summary}
+                            </p>
+                            <Link
+                                href={guideEntryPath(
+                                    guideEntry.category,
+                                    guideEntry.slug
+                                )}
+                                prefetch={false}
+                                className="mt-3 inline-block text-sm font-medium text-primary-400 hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                            >
+                                {t('guideLink', { title: guideEntry.title })} →
+                            </Link>
+                        </section>
+                    )}
+
+                    {/* 합산 기록이라 데이터 소스(신호 기록)가 비어도 그린다. 네 기간이 다 없으면 null이다. */}
+                    <SignalBaseRateTable
+                        signalType={hub.signalType}
+                        locale={locale}
+                        className="mt-6"
+                    />
 
                     <SignalHubLinks
                         heading={t('otherSignals')}

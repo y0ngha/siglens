@@ -758,6 +758,21 @@ body:has([data-ask-ai-fab]) [data-pwa-banner] {
 }
 
 /*
+ * 떠 있는 Ask-AI 버튼이 보이는 화면은 페이지 끝에 버튼 높이만큼 여백을 둔다. 끝까지 내려도 마지막 줄(푸터의
+ * 링크·고지)이 버튼 밑에 깔리지 않는다. 버튼 높이 44px + 아래 간격(모바일 0.75rem, md 1.5rem) + 여유 1rem이다.
+ * 버튼이 숨는 차트 탭(인라인 링크가 있는 화면)에는 두지 않는다.
+ */
+body:has([data-ask-ai-fab]):not(:has([data-ask-ai-inline])) {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 48rem) {
+    body:has([data-ask-ai-fab]):not(:has([data-ask-ai-inline])) {
+        padding-bottom: 5.25rem;
+    }
+}
+
+/*
  * 차트 헤더 팝오버(`ChartPopoverPanel`, `data-chart-popover`)가 열려 있는 동안 PWA 설치 배너와 Ask-AI FAB을
  * 숨긴다.
  *

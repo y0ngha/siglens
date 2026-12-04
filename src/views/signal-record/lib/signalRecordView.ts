@@ -31,6 +31,11 @@ interface SignalRecordView {
     readonly to: string;
     /** 항상 네 줄(1·5·10·20). */
     readonly rows: readonly SignalRecordRow[];
+    /**
+     * 네 기간 모두 비율이 있고 판정이 같으면 그 판정, 아니면 `null`. 같은 판정 문장을 네 번 반복하지 않고
+     * 카드에서 한 번만 말하는 데 쓴다. 한 기간이라도 표본이 모자라면 "네 기간 모두"라고 말할 수 없어 `null`이다.
+     */
+    readonly sharedVerdict: SignalRecordRatesRow['verdict'] | null;
 }
 
 const PERCENT = 100;
@@ -90,5 +95,17 @@ export function buildSignalRecordView(
         from: record.scope.from,
         to: record.scope.to,
         rows,
+        sharedVerdict: sharedVerdictOf(rows),
     };
+}
+
+function sharedVerdictOf(
+    rows: readonly SignalRecordRow[]
+): SignalRecordRatesRow['verdict'] | null {
+    const verdicts = new Set(
+        rows.map(row => (row.kind === 'rates' ? row.verdict : null))
+    );
+    if (verdicts.size !== 1) return null;
+    const [only] = verdicts;
+    return only ?? null;
 }

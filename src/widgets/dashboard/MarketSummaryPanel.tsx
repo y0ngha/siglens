@@ -19,7 +19,9 @@ import { MarketSummaryPanelSkeleton } from './MarketSummaryPanelSkeleton';
 import { IndexGrid } from './ui/market-summary/IndexGrid';
 import { MarketDataErrorNotice } from './ui/market-summary/MarketDataErrorNotice';
 import { SectorGroupSection } from './ui/market-summary/SectorGroupSection';
+import { sectorChangesOf } from './utils/briefingSectors';
 import { panelHeadingKey } from './utils/marketLabelKeys';
+import { MARKET_SECTION_IDS } from './utils/marketSectionIds';
 
 interface MarketSummaryPanelProps {
     /** 어느 시장인가. 시세·브리핑 조회와 섹터 묶음, 섹션 제목이 전부 여기서 갈린다. */
@@ -44,6 +46,9 @@ export function MarketSummaryPanel({
         useMarketSummary(scope.id);
     const { input: briefing } = useMarketBriefing(scope.id, peekSeed);
     const headingKey = panelHeadingKey(scope.id);
+    // 브리핑의 "상승 섹터·하락 섹터" 줄이 실제 등락과 어긋나지 않게 섹터 카드와 같은 시세를 넘긴다.
+    // 조회에 실패한 섹터(가격 0, 등락률 0)는 넣지 않는다 — 보합으로 읽히면 라벨이 "덜 오른·덜 내린"으로 바뀐다.
+    const sectorChanges = sectorChangesOf(sectorMap.values());
     const heading = headingKey ? t(headingKey) : scope.marketLabel;
 
     if (isPending) return <MarketSummaryPanelSkeleton scope={scope} />;
@@ -52,20 +57,43 @@ export function MarketSummaryPanel({
     const dismissNotice = () => setNoticeDismissed(true);
 
     if (isTotalFailure) {
-        if (!showNotice) return null;
+        // 페이지 위 구역 칩(지수·브리핑)이 가리키는 앵커는 어느 분기에서도 남긴다 — 빈 자리라도 칩이 죽은
+        // 링크가 되지 않게 한다.
+        if (!showNotice) {
+            return (
+                <div id={MARKET_SECTION_IDS.indices} className="scroll-mt-20">
+                    <span
+                        id={MARKET_SECTION_IDS.briefing}
+                        className="block scroll-mt-20"
+                    />
+                </div>
+            );
+        }
         return (
-            <section aria-label={heading} className="page-container py-10">
+            <section
+                id={MARKET_SECTION_IDS.indices}
+                aria-label={heading}
+                className="page-container scroll-mt-20 py-10"
+            >
                 <MarketDataErrorNotice
                     scopeId={scope.id}
                     variant="total"
                     onClose={dismissNotice}
+                />
+                <span
+                    id={MARKET_SECTION_IDS.briefing}
+                    className="block scroll-mt-20"
                 />
             </section>
         );
     }
 
     return (
-        <section aria-label={heading} className="page-container py-10">
+        <section
+            id={MARKET_SECTION_IDS.indices}
+            aria-label={heading}
+            className="page-container scroll-mt-20 py-10"
+        >
             <h2 className={cn('mb-6', HEADING_SECTION)}>{heading}</h2>
             {showNotice && (
                 <MarketDataErrorNotice
@@ -95,7 +123,13 @@ export function MarketSummaryPanel({
                         ))}
                     </div>
                 </div>
-                <BriefingRegion input={briefing} scope={scope} />
+                <div id={MARKET_SECTION_IDS.briefing} className="scroll-mt-20">
+                    <BriefingRegion
+                        input={briefing}
+                        scope={scope}
+                        sectorChanges={sectorChanges}
+                    />
+                </div>
             </div>
         </section>
     );

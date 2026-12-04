@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { SearchIcon } from '@/shared/ui/StrokeIcons';
 import { useRecentSearches } from '../hooks/useRecentSearches';
@@ -13,13 +14,21 @@ import { TickerAutocomplete } from './TickerAutocomplete';
 
 interface SymbolSearchPanelProps {
     className?: string;
+    /**
+     * 모바일 트리거 끝에 채움 모양의 "검색"을 붙인다. 검색이 그 화면의 주 행동인 홈 히어로만 켠다 — 404처럼
+     * 다른 채움 버튼("홈으로 돌아가기")이 이미 있는 화면에서는 채움이 둘이 된다(DESIGN.md#DS-20).
+     */
+    showSubmitHint?: boolean;
 }
 
 /**
  * 홈 히어로(와 404 화면)의 검색 패널. 브레이크포인트마다 검색 표면이 다르다 — 모바일은
  * 전체화면 오버레이를 여는 트리거, 데스크톱(`lg`)은 인라인 자동완성. 아래에 최근 검색 칩을 둔다.
  */
-export function SymbolSearchPanel({ className }: SymbolSearchPanelProps) {
+export function SymbolSearchPanel({
+    className,
+    showSubmitHint = false,
+}: SymbolSearchPanelProps) {
     const t = useTranslations('features.ticker-search');
     const triggerRef = useRef<HTMLButtonElement>(null);
     const desktopSearchRef = useRef<HTMLDivElement>(null);
@@ -56,10 +65,31 @@ export function SymbolSearchPanel({ className }: SymbolSearchPanelProps) {
                     onClick={overlay.open}
                     // aria-label을 두지 않는다. 버튼의 텍스트가 곧 접근 이름이 되고,
                     // 그게 화면에 보이는 문구와 일치해야 한다(WCAG 2.5.3 Label in Name).
-                    className="focus-glow flex h-12 w-full touch-manipulation items-center gap-2 rounded-lg border border-border-control bg-secondary-800 px-4 text-left text-base text-secondary-400 transition-colors hover:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none lg:hidden"
+                    className={cn(
+                        'focus-glow flex h-12 w-full touch-manipulation items-center gap-2 rounded-lg border border-border-control bg-secondary-800 pl-4',
+                        showSubmitHint ? 'pr-1.5' : 'pr-4',
+                        'text-left text-base text-secondary-400 transition-colors hover:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none lg:hidden'
+                    )}
                 >
                     <SearchIcon className="size-4 shrink-0" />
-                    {t(SEARCH_PLACEHOLDER_KEY)}
+                    <span className="min-w-0 flex-1 truncate">
+                        {t(SEARCH_PLACEHOLDER_KEY)}
+                    </span>
+                    {/* 이 화면의 주 행동이 검색이라는 걸 채움 모양으로 보여 준다(DESIGN.md#DS-20). 버튼 안의
+                        장식이라 따로 누를 수 없고 접근 이름에도 넣지 않는다. 보이는 "검색"은 위 문구에 이미
+                        들어 있어 이름과 보이는 라벨이 어긋나지 않는다(WCAG 2.5.3). 데스크톱 자동완성의
+                        "검색" 버튼과 같은 키다. */}
+                    {showSubmitHint && (
+                        <span
+                            aria-hidden="true"
+                            className={cn(
+                                BUTTON_PRIMARY,
+                                'h-9 shrink-0 px-4 text-sm'
+                            )}
+                        >
+                            {t('TickerAutocomplete.4f5a3f')}
+                        </span>
+                    )}
                 </button>
             )}
             <div ref={desktopSearchRef} className="hidden lg:block">

@@ -485,7 +485,7 @@ describe('GuideEntryPage', () => {
 
             const answered = screen.getByRole('heading', {
                 level: 2,
-                name: g.answeredByHeading,
+                name: g.answeredByIndicator,
             });
             const related = screen.getByRole('heading', {
                 level: 2,
@@ -511,11 +511,11 @@ describe('GuideEntryPage', () => {
             );
         });
 
-        it('용어 항목에 "이 항목으로 답하는 질문" 섹션이 howto 링크와 함께 나온다', async () => {
+        it('지표 항목에 "이 지표를 다루는 실전 가이드" 섹션이 howto 링크와 함께 나온다', async () => {
             await renderEntry(RSI, 'ko', HOWTO_CATALOG, null);
 
             const section = screen.getByRole('region', {
-                name: g.answeredByHeading,
+                name: g.answeredByIndicator,
             });
             expect(
                 within(section).getByRole('link', { name: /RSI 보는 법/ })
@@ -526,7 +526,7 @@ describe('GuideEntryPage', () => {
             await renderEntry(MACD, 'ko', HOWTO_CATALOG, null);
 
             expect(
-                screen.queryByRole('heading', { name: g.answeredByHeading })
+                screen.queryByRole('heading', { name: g.answeredByIndicator })
             ).toBeNull();
         });
 
