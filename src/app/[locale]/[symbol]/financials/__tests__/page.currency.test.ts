@@ -11,6 +11,8 @@ vi.mock('@/entities/ticker/api', () => ({
     isTabAllowedForSymbol: vi.fn().mockResolvedValue(true),
 }));
 vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+    // 탭 목록(`symbolTabKeys`)이 자산 종류를 묻는다. 이 테스트의 종목은 주식이다.
+    classifyAssetStrict: vi.fn(() => 'stock'),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
 }));
 vi.mock('@/entities/ticker/lib/ticker', () => ({

@@ -80,8 +80,8 @@ test.describe('@webkit mobile symbol header', () => {
         const menu = page.getByRole('dialog', { name: MORE_MENU_LABEL });
         await expect(menu).toBeVisible();
         await expect(menu.getByRole('button')).toHaveText([
-            '링크 복사',
-            'X에 공유',
+            '분석 링크 복사',
+            '분석을 X에 공유',
             '분석 설정',
         ]);
 

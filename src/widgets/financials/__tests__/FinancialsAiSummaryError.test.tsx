@@ -49,7 +49,7 @@ describe('FinancialsAiSummaryError', () => {
         renderError('just a string');
 
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '분석 중 오류가 발생했습니다.'
+            '분석하는 중에 문제가 생겼어요.'
         );
     });
 

@@ -42,6 +42,39 @@ describe('PlainAnalysisView', () => {
         ).toBeInTheDocument();
     });
 
+    it('잠긴 정보가 있으면 안내 옆에 가입 링크를 둔다', () => {
+        renderView({ hasLockedDetails: true });
+        expect(
+            screen.getByRole('link', {
+                name: messages.widgets.analysis.viewToggle.lockedCta,
+            })
+        ).toBeInTheDocument();
+    });
+
+    /**
+     * 종목 화면의 비회원은 위쪽 "한눈에 보기" 카드가 채움 가입 버튼을 이미 들고 있다. 여기서 또 가입을 권하면
+     * 한 화면에 가입 요청이 겹친다(DESIGN.md#DS-20). 잠긴 항목이 있다는 안내 문장은 남는다.
+     */
+    it('hideSignupCta면 가입 링크를 빼고 안내 문장만 남긴다', () => {
+        renderView({ hasLockedDetails: true, hideSignupCta: true });
+        expect(
+            screen.getByText(messages.widgets.analysis.viewToggle.lockedNotice)
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('link', {
+                name: messages.widgets.analysis.viewToggle.lockedCta,
+            })
+        ).not.toBeInTheDocument();
+    });
+
+    it('잠금 안내 상자는 누를 수 없으므로 경계선을 두지 않는다', () => {
+        renderView({ hasLockedDetails: true });
+        const box = screen.getByText(
+            messages.widgets.analysis.viewToggle.lockedNotice
+        ).parentElement;
+        expect(box?.className).not.toMatch(/\bborder\b/);
+    });
+
     it('잠긴 정보가 없으면 안내를 붙이지 않는다', () => {
         renderView({ hasLockedDetails: false });
         expect(

@@ -7,6 +7,7 @@ import {
     enterSymbolTabPage,
     type SymbolTabParams,
 } from '@/app/[locale]/[symbol]/_lib/symbolTabEntry';
+import { FinancialsNotApplicable } from '@/app/[locale]/[symbol]/financials/_components/FinancialsNotApplicable';
 import { getFinancialsPageData } from '@/app/[locale]/[symbol]/financials/financialData';
 import { FinancialsDegraded } from '@/app/[locale]/[symbol]/financials/FinancialsDegraded';
 import { startWhenResolvable } from '@/app/[locale]/[symbol]/startWhenResolvable';
@@ -35,7 +36,12 @@ import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { FinancialsSnapshotProse } from '@/views/symbol/snapshot/renderers/FinancialsSnapshotProse';
+import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import {
+    assetCategoryOf,
+    symbolTabKeys,
+} from '@/views/symbol/utils/symbolTabsConfig';
 import { FinancialsAiSummary } from '@/widgets/financials/FinancialsAiSummary';
 import { FinancialsScorecard } from '@/widgets/financials/FinancialsScorecard';
 import { FinancialsStatements } from '@/widgets/financials/FinancialsStatements';
@@ -120,9 +126,13 @@ export default async function FinancialsPage({ params }: Props) {
     // 실재(non-null, 비 degrade)로 확인하는 즉시 시작해 나머지 게이트와 겹친다(`startWhenResolvable`
     // JSDoc). 존재하지 않는 심볼에는 FMP를 쏘지 않는다.
     const assetPromise = getAssetInfoResilient(upper);
-    const pageDataPromise = startWhenResolvable(assetPromise, () =>
-        getFinancialsPageData(upper)
-    );
+    // ETF·지수는 재무제표가 없다 — FMP를 부르지 않는다(아래에서 안내 화면을 그린다).
+    const pageDataPromise = startWhenResolvable(assetPromise, async () => {
+        const { assetInfo: resolved } = await assetPromise;
+        return assetCategoryOf(resolved) === 'stock'
+            ? getFinancialsPageData(upper)
+            : null;
+    });
 
     // 프로필은 펀더멘털 탭과 같은 `fundamental:profile` 키라 FMP 왕복이 늘지 않는다. 스냅샷
     // revalidate는 이 페이지 선언과 같은 값이라 색인 게이트의 읽기와 캐시를 공유한다.
@@ -156,10 +166,31 @@ export default async function FinancialsPage({ params }: Props) {
         ? marketProfileOf(assetInfo)
         : profileIdForSymbol(upper);
 
+    // ETF·지수는 회사가 아니라 재무제표가 영영 없다. 탭 레일은 이 탭을 숨기고(`tabsFor`), 주소로 들어오면
+    // 일시 장애 안내 대신 없는 이유와 대신 볼 탭을 보인다.
+    const assetCategory = assetCategoryOf(assetInfo);
+    if (assetCategory !== 'stock') {
+        return (
+            <FinancialsNotApplicable
+                category={assetCategory}
+                displayName={displayName}
+                headingName={symbolHeadingName(
+                    displayName,
+                    upper,
+                    assetInfo?.koreanName
+                )}
+                symbol={upper}
+                marketProfile={marketProfile}
+                tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+            />
+        );
+    }
+
     // 스냅샷이 있으면 degrade 화면에도 산문을 남겨 크롤 가능한 본문을 유지한다.
     if (profileDegraded) {
         return (
             <FinancialsDegraded
+                tabKeys={symbolTabKeys(marketProfile, assetInfo)}
                 displayName={displayName}
                 symbol={upper}
                 marketProfile={marketProfile}
@@ -183,6 +214,7 @@ export default async function FinancialsPage({ params }: Props) {
         await shortenRevalidateForRuntimeDegrade();
         return (
             <FinancialsDegraded
+                tabKeys={symbolTabKeys(marketProfile, assetInfo)}
                 displayName={displayName}
                 symbol={upper}
                 marketProfile={marketProfile}
@@ -236,7 +268,13 @@ export default async function FinancialsPage({ params }: Props) {
             <JsonLd data={jsonLd} />
             <JsonLd data={breadcrumbJsonLd} />
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <SymbolPageHeading>
+                <SymbolPageHeading
+                    name={symbolHeadingName(
+                        displayName,
+                        upper,
+                        assetInfo?.koreanName
+                    )}
+                >
                     {t('page.465a63', { v0: displayName })}
                 </SymbolPageHeading>
                 <FinancialsScorecard
@@ -266,6 +304,7 @@ export default async function FinancialsPage({ params }: Props) {
                     annualSnapshot={snapshot}
                 />
                 <CrossLinkCards
+                    tabKeys={symbolTabKeys(marketProfile, assetInfo)}
                     symbol={upper}
                     current="financials"
                     marketProfile={marketProfile}

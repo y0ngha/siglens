@@ -97,17 +97,17 @@ describe('AiSummaryErrorSection', () => {
             renderSection('just a string');
 
             expect(screen.getByRole('alert')).toHaveTextContent(
-                '분석 중 오류가 발생했습니다.'
+                '분석하는 중에 문제가 생겼어요.'
             );
         });
 
         it('fallbackMessage prop을 주입하면 그것을 폴백으로 사용한다', () => {
             renderSection('just a string', vi.fn(), {
-                fallbackMessage: '동향 해석 중 오류가 발생했습니다.',
+                fallbackMessage: '동향을 해석하는 중에 문제가 생겼어요.',
             });
 
             expect(screen.getByRole('alert')).toHaveTextContent(
-                '동향 해석 중 오류가 발생했습니다.'
+                '동향을 해석하는 중에 문제가 생겼어요.'
             );
         });
     });

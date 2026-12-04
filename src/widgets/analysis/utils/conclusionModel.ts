@@ -94,3 +94,10 @@ export function buildConclusionModel({
             analysis.actionRecommendation?.planCheck?.belowStopLoss === true,
     };
 }
+
+/** 저항·지지·무효화 행 중 하나라도 "회원 전용"으로 잠겼는가 — 카드가 잠금 안내와 가입 버튼을 붙이는 조건. */
+export function hasLockedRow(model: ConclusionModel): boolean {
+    return [model.resistance, model.support, model.invalidation].some(
+        value => value?.kind === 'locked'
+    );
+}

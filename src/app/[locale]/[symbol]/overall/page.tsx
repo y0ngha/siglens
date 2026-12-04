@@ -28,7 +28,9 @@ import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { OverallSnapshotProse } from '@/views/symbol/snapshot/renderers/OverallSnapshotProse';
+import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import { symbolTabKeys } from '@/views/symbol/utils/symbolTabsConfig';
 import { OverallContent } from '@/widgets/overall/OverallContent';
 import { overallServerFallback } from './_components/overallServerFallback';
 import { buildOverallHeading } from './_lib/overallHeading';
@@ -171,7 +173,15 @@ export default async function OverallPage({ params }: Props) {
             <JsonLd data={jsonLd} />
             <JsonLd data={breadcrumbJsonLd} />
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <SymbolPageHeading>{heading}</SymbolPageHeading>
+                <SymbolPageHeading
+                    name={symbolHeadingName(
+                        displayName,
+                        upper,
+                        assetInfo?.koreanName
+                    )}
+                >
+                    {heading}
+                </SymbolPageHeading>
                 {/* 스냅샷 산문은 Suspense fallback이 아니라 영구 SSR sibling이다 — fallback 안이면
                     경계가 풀릴 때 React가 그 서브트리를 지워, JS를 실행하는 크롤러에게서 사라진다. */}
                 {showSnapshotProse && (
@@ -216,6 +226,7 @@ export default async function OverallPage({ params }: Props) {
                 {/* 결론을 읽은 다음 한 걸음 — 근거를 더 보는 차트·뉴스 두 곳만 화살표 링크로 낸다.
                     다른 탭은 상단 탭 바가 모두 링크한다. */}
                 <CrossLinkCards
+                    tabKeys={symbolTabKeys(marketProfile, assetInfo)}
                     symbol={upper}
                     current="overall"
                     marketProfile={marketProfile}

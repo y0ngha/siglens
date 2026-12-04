@@ -10,6 +10,7 @@ import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { AxisScoreCard } from './AxisScoreCard';
 import { CompositeGradeGauge } from './CompositeGradeGauge';
 import { SCORECARD_AXES, axisLabelKey } from './utils/axisLabels';
+import { compositeSummaryAxes } from './utils/compositeSummary';
 import {
     DEFAULT_STATEMENT_CURRENCY,
     type StatementCurrency,
@@ -35,7 +36,18 @@ export function FinancialsScorecard({
     // `axisLabelKey(...)`를 그대로 `tLabel(...)`에 넣어야 `shared.enumLabel`이 이 라우트의
     // 클라이언트 번들에 실린다.
     const tLabel = useTranslations('shared.enumLabel');
+    const tSummaryAxis = useTranslations(
+        'widgets.financials.compositeSummaryAxis'
+    );
     const { composite } = scorecard;
+    // core의 `composite.summaryKo`는 한국어 고정이라 같은 규칙으로 축을 골라 로케일 문장으로 그린다.
+    const summaryAxes = compositeSummaryAxes(scorecard);
+    const summaryAxisLabel = {
+        growth: tSummaryAxis('growth'),
+        quality: tSummaryAxis('quality'),
+        solvency: tSummaryAxis('solvency'),
+        cash: tSummaryAxis('cash'),
+    };
 
     return (
         <section
@@ -53,11 +65,18 @@ export function FinancialsScorecard({
                 <CompositeGradeGauge
                     score={composite.score}
                     grade={composite.grade}
-                    summaryKo={composite.summaryKo}
+                    summary={t('compositeSummary', {
+                        top: summaryAxisLabel[summaryAxes.top],
+                        topGrade: summaryAxes.topGrade,
+                        bottom: summaryAxisLabel[summaryAxes.bottom],
+                        bottomGrade: summaryAxes.bottomGrade,
+                    })}
                 />
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {/* 모바일은 한 열이다. 두 열이면 카드가 133~170px로 좁아져 "수익성과 / 질", "영업이익 / 성장률"처럼
+                제목과 지표 이름이 어절마다 꺾였다(360·390px 실측). */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
                 {SCORECARD_AXES.map(axis => (
                     <AxisScoreCard
                         key={axis}

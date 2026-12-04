@@ -1,10 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 
-const LINK_CLASS =
-    'text-primary-400 underline underline-offset-2 hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
+// 문장 안의 링크라 글자 크기는 그대로 두고 누르는 높이만 44px로 넓힌다(DESIGN.md#DS-23).
+const LINK_CLASS = cn(
+    TOUCH_TARGET_44,
+    'text-primary-400 underline underline-offset-2 hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
+);
 
 interface MailAlertNoticeProps {
     /**

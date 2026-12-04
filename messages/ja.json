@@ -438,7 +438,7 @@
             },
             "page": {
                 "8ba06b": "ソーシャルアカウントで登録",
-                "925d56": "会員になると、さらに多くの情報をご覧いただけます",
+                "925d56": "会員になるともっと見られます",
                 "9922a0": "すでにアカウントをお持ちですか？",
                 "e2d231": "ログイン →",
                 "f0c59b": "以下の情報でSIGLENSに登録されます",
@@ -455,6 +455,14 @@
                 "128c11": "財務諸表",
                 "4e578a": "外部データ提供元が一時的に応答していません。しばらくしてから再度\n                    アクセスすると、財務諸表をご覧いただけます。",
                 "595d2d": "財務データを一時的に読み込めません"
+            },
+            "FinancialsNotApplicable": {
+                "etfAction": "ファンダメンタルズを見る",
+                "etfBody": "ファンドの概要はファンダメンタルズで、値動きはチャートで確認できます。",
+                "etfTitle": "ETFには財務諸表がありません",
+                "indexAction": "チャートを見る",
+                "indexBody": "指数の動きはチャートタブで確認できます。",
+                "indexTitle": "指数には財務諸表がありません"
             },
             "FundamentalDegraded": {
                 "595d2d": "財務データを一時的に読み込めません",
@@ -1019,6 +1027,7 @@
                 "detail": "全銘柄の「{feature}」",
                 "emailReport": "希望すれば銘柄情報をメールで",
                 "heading": "会員特典",
+                "levels": "全銘柄のサポートラインとレジスタンスラインの価格",
                 "models": "AIモデルをさらに{count}個",
                 "timeframes": "{from}〜{to}のチャートとAI分析"
             }
@@ -2529,7 +2538,7 @@
         "ui": {
             "AiAnalysisAwaitingSection": {
                 "05d860": "AI分析を開始",
-                "3e7fd8": "この銘柄のAI分析はまだありません。ボタンを押すとすぐに分析を始めます。"
+                "3e7fd8": "この銘柄のAI分析はまだありません。"
             },
             "AiSummaryErrorSection": {
                 "0c767c": "再試行"
@@ -5188,9 +5197,33 @@
                 "99a09e": "財務諸表 (左右スクロール可能)",
                 "b488b1": "← 左右にスクロール →"
             },
+            "compositeSummary": "{top}が優秀（{topGrade}）、{bottom}に注意（{bottomGrade}）",
+            "compositeSummaryAxis": {
+                "growth": "成長性",
+                "quality": "収益性",
+                "solvency": "安全性",
+                "cash": "キャッシュ創出力"
+            },
             "gradeGauge": {
                 "aria": "財務総合スコア{v0}点、グレード{v1}",
                 "ariaNoScore": "財務総合スコアなし、グレード{v0}"
+            },
+            "metricLabel": {
+                "accrualRatio": "アクルーアル比率",
+                "capexIntensity": "設備投資比率",
+                "currentRatio": "流動比率",
+                "debtRatio": "負債比率",
+                "epsGrowth": "EPS成長率",
+                "fcfConversion": "FCF転換率",
+                "fcfGrowth": "FCF成長率",
+                "fcfMargin": "FCFマージン",
+                "netDebt": "純負債",
+                "netIncomeGrowth": "純利益成長率",
+                "netMargin": "純利益率",
+                "operatingCashFlowGrowth": "営業キャッシュフロー成長率",
+                "operatingIncomeGrowth": "営業利益成長率",
+                "operatingMargin": "営業利益率",
+                "revenueGrowth": "売上高成長率"
             },
             "periodToggle": {
                 "annual": "年次",
@@ -6626,8 +6659,8 @@
                 "cec483": "AIが分析結果を準備しています…"
             },
             "ShareSheet": {
-                "01660a": "リンクをコピー",
-                "4cb3cd": "Xで共有",
+                "01660a": "分析リンクをコピー",
+                "4cb3cd": "分析をXで共有",
                 "c040b8": "リンクをコピーしました",
                 "e4441b": "共有リンク (直接コピー)",
                 "e5c85b": "コピー済み"

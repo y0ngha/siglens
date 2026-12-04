@@ -22,7 +22,7 @@ export interface AiSummaryErrorSectionProps {
     /**
      * error instanceof Error도 아니고 getErrorMessage도 null을 반환할 때
      * 보여줄 마지막 폴백 메시지.
-     * 기본값: '분석 중 오류가 발생했습니다.'
+     * 기본값: '분석하는 중에 문제가 생겼어요.'
      */
     fallbackMessage?: string;
     /**

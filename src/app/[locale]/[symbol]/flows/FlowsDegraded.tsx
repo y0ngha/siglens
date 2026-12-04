@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { SymbolDegradedShell } from '@/app/[locale]/[symbol]/SymbolDegradedShell';
+import type { TabKey } from '@/shared/config/marketProfile/types';
 
 interface FlowsDegradedProps {
     /** Resolved display name (Korean+English+ticker, or bare-ticker fallback). */
@@ -7,6 +8,8 @@ interface FlowsDegradedProps {
     symbol: string;
     /** 한국 종목 — 제목·안내가 DART 지분공시 문구다. */
     krListing: boolean;
+    /** 이 종목의 탭 레일 탭 키(`symbolTabKeys`). 하단 링크가 레일에 없는 탭(ETF의 재무제표)을 가리키지 않게 한다. */
+    tabKeys?: readonly TabKey[];
 }
 
 /**
@@ -21,6 +24,7 @@ export function FlowsDegraded({
     displayName,
     symbol,
     krListing,
+    tabKeys,
 }: FlowsDegradedProps) {
     const t = useTranslations('app.symbol');
     return (
@@ -37,6 +41,7 @@ export function FlowsDegraded({
             symbol={symbol}
             current="flows"
             marketProfile={krListing ? 'kr-equity' : 'us-equity'}
+            tabKeys={tabKeys}
         >
             {null}
         </SymbolDegradedShell>

@@ -567,6 +567,7 @@ describe('공유 등록 plain 배선', () => {
             handleReanalyze: vi.fn(),
             reanalyzeCooldownUntil: 0,
             cooldownNotice: null,
+            lockedInfoDepth: [],
         };
 
         it('useAnalysis의 plain을 공유 등록에 싣는다', () => {

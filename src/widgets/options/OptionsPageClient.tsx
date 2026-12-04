@@ -11,6 +11,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import type { ClientOptionsSnapshot } from '@/entities/options-chain/lib/clientOptionsSnapshot';
 import { useAnalysisSettingsHydrated } from '@/features/symbol-model/hooks/useAnalysisSettingsHydrated';
 import { useSymbolModel } from '@/features/symbol-model/model/SymbolModelContext';
+import type { TabKey } from '@/shared/config/marketProfile/types';
 import { isOpenInterestSnapshotStale } from '@/shared/lib/options/openInterestStale';
 import type { OptionsExpirationSelector } from '@/shared/lib/types';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
@@ -27,6 +28,11 @@ import { StrikeVolumeChart } from './StrikeVolumeChart';
 
 interface OptionsPageClientProps {
     symbol: string;
+    /**
+     * 이 종목의 탭 레일 탭 키(`symbolTabKeys`). 하단 `CrossLinkCards`가 레일에 없는 탭(ETF의 재무제표)을
+     * 가리키지 않게 페이지가 넘긴다. 생략하면 미국 주식 프로필의 탭 전체다.
+     */
+    tabKeys?: readonly TabKey[];
     companyName: string;
     /** 클라이언트가 읽는 필드만 남긴 스냅샷(`toClientOptionsSnapshot`). */
     snapshot: ClientOptionsSnapshot;
@@ -64,6 +70,7 @@ export function OptionsPageClient({
     snapshot,
     slots,
     hasSnapshotProse = false,
+    tabKeys,
 }: OptionsPageClientProps) {
     // 훅 선언 순서(REACT.md#HK-1):
     //   useState/useRef → 사용자 정의 훅 → useMemo/useCallback → derived → handlers → useEffect.
@@ -193,7 +200,11 @@ export function OptionsPageClient({
                 nearestExpiry={nearestExpiry}
             />
 
-            <CrossLinkCards symbol={symbol} current="options" />
+            <CrossLinkCards
+                symbol={symbol}
+                current="options"
+                tabKeys={tabKeys}
+            />
         </div>
     );
 }

@@ -438,7 +438,7 @@
             },
             "page": {
                 "8ba06b": "소셜 계정으로 가입",
-                "925d56": "회원이 되면 더 많은 걸 볼 수 있어요",
+                "925d56": "가입하면 더 많이 볼 수 있어요",
                 "9922a0": "이미 계정이 있으신가요?",
                 "e2d231": "로그인 →",
                 "f0c59b": "아래 정보로 시그렌즈에 가입됩니다",
@@ -447,19 +447,27 @@
         },
         "symbol": {
             "CongressDegraded": {
-                "508fee": "외부 데이터 제공처가 잠시 응답하지 않고 있어요. 잠시 후 다시\n                    방문하시면 상하원 의원의 매매 내역을 보실 수 있습니다.",
+                "508fee": "외부 데이터 제공처가 잠시 응답하지 않고 있어요. 잠시 후 다시 들어오면 상하원 의원의 매매 내역을 볼 수 있어요.",
                 "7b06ac": "의회 거래",
                 "ea5528": "의회 거래 데이터를 일시적으로 불러올 수 없어요"
             },
             "FinancialsDegraded": {
                 "128c11": "재무제표",
-                "4e578a": "외부 데이터 제공처가 잠시 응답하지 않고 있어요. 잠시 후 다시\n                    방문하시면 재무제표를 보실 수 있습니다.",
+                "4e578a": "외부 데이터 제공처가 잠시 응답하지 않고 있어요. 잠시 후 다시 들어오면 재무제표를 볼 수 있어요.",
                 "595d2d": "재무 데이터를 일시적으로 불러올 수 없어요"
+            },
+            "FinancialsNotApplicable": {
+                "etfAction": "펀더멘털 보기",
+                "etfBody": "펀드 소개와 가격 흐름은 펀더멘털과 차트에서 볼 수 있어요.",
+                "etfTitle": "ETF는 재무제표가 없어요",
+                "indexAction": "차트 보기",
+                "indexBody": "지수의 흐름은 차트 탭에서 볼 수 있어요.",
+                "indexTitle": "지수는 재무제표가 없어요"
             },
             "FundamentalDegraded": {
                 "595d2d": "재무 데이터를 일시적으로 불러올 수 없어요",
                 "9e0659": "{v0} 재무지표와 애널리스트 의견",
-                "a37ac2": "외부 데이터 제공처가 잠시 응답하지 않고 있어요. 잠시 후 다시\n                    방문하시면 PER, ROE, 애널리스트 컨센서스를 보실 수 있습니다."
+                "a37ac2": "외부 데이터 제공처가 잠시 응답하지 않고 있어요. 잠시 후 다시 들어오면 PER, ROE, 애널리스트 컨센서스를 볼 수 있어요."
             },
             "error": {
                 "729779": "일시 오류",
@@ -501,7 +509,7 @@
                 "9e0659": "{v0} 재무지표와 애널리스트 의견",
                 "b2cd1a": "애널리스트 등급 변경",
                 "ba2808": "{v0} 옵션 시장 분석",
-                "ddc932": "{v2}의 공포 탐욕 지수는 거래량 흐름, 일봉으로 추정한 매수와 매도 압력, 가격 위치를 이 종목의 과거 값과 견줘 0~100점으로 나타낸 것입니다. {v0} 전체 흐름은 <link>{v1}</link>에서 볼 수 있습니다.",
+                "ddc932": "{v2}의 공포 탐욕 지수는 거래량 흐름, 일봉으로 추정한 매수와 매도 압력, 가격 위치를 이 종목의 과거 값과 견줘 0~100점으로 나타낸 값이에요. {v0} 전체 흐름은 <link>{v1}</link>에서 볼 수 있어요.",
                 "e607c1": "{v0} 의회 거래",
                 "marketFearGreedLinkAll": "시장 전체 공포 탐욕 지수",
                 "marketFearGreedLinkCrypto": "암호화폐 시장 공포탐욕지수",
@@ -514,18 +522,18 @@
                 "newsHeadingCrypto": "{v0} 최신 코인 뉴스",
                 "newsHeadingEquity": "{v0} 최신 뉴스와 어닝 일정",
                 "overallGuideCryptoP1": "{v0} 시세가 지금 어디쯤 와 있는지 한 페이지에서 정리해 봅니다. 차트의 추세와 주요 지지선과 저항선, 최근 뉴스에서 시장이 무엇에 반응하고 있는지, 매수 분위기(공포 탐욕 지수)를 세 축으로 묶어 살펴봅니다.",
-                "overallGuideCryptoP2": "세 축을 합쳐 강세와 약세 시나리오를 각각 정리하고, 어떤 가격대에서 진입을 고려해 볼 만한지, 어떤 신호가 나오면 시나리오가 깨지는지를 함께 짚습니다.",
-                "overallGuideCryptoP3": "매크로 이벤트, 규제 이슈, 대형 뉴스처럼 시나리오를 뒤집을 수 있는 위험 요인도 따로 표시해 두니, 매수 전에 한 번 훑어보면 도움이 됩니다.",
-                "overallGuideEquityP3": "실적 발표, 가이던스 변화, 매크로 이벤트처럼 시나리오를 뒤집을 수 있는 위험 요인도 따로 표시해 두니, 매수 전에 한 번 훑어보면 도움이 됩니다.",
+                "overallGuideCryptoP2": "세 축을 합쳐 강세와 약세 시나리오를 각각 정리하고, 어떤 가격대에서 진입을 고려해 볼 만한지, 어떤 신호가 나오면 시나리오가 깨지는지를 함께 짚어요.",
+                "overallGuideCryptoP3": "매크로 이벤트, 규제 이슈, 대형 뉴스처럼 시나리오를 뒤집을 수 있는 위험 요인도 따로 표시해 두니, 매수 전에 한 번 훑어보면 도움이 돼요.",
+                "overallGuideEquityP3": "실적 발표, 가이던스 변화, 매크로 이벤트처럼 시나리오를 뒤집을 수 있는 위험 요인도 따로 표시해 두니, 매수 전에 한 번 훑어보면 도움이 돼요.",
                 "overallGuideKrEquityP1": "{v0} 주가가 지금 어디쯤 와 있는지 한 페이지에서 정리해 봅니다. 차트의 추세와 주요 지지선과 저항선, 분기 실적 흐름, 최근 뉴스에서 시장이 무엇에 반응하고 있는지까지 세 가지 분석 축에 시장 분위기를 더해 살펴봅니다.",
-                "overallGuideKrEquityP2": "분기 실적이 시장 기대치를 웃돌았는지, 다음 분기 가이던스가 어떻게 나왔는지도 한 줄로 짚어 줍니다. 세 축을 합쳐 강세와 약세 시나리오를 각각 정리하고, 어떤 가격대에서 진입을 고려해 볼 만한지, 어떤 신호가 나오면 시나리오가 깨지는지를 함께 짚습니다.",
+                "overallGuideKrEquityP2": "분기 실적이 시장 기대치를 웃돌았는지, 다음 분기 가이던스가 어떻게 나왔는지도 한 줄로 짚어 줘요. 세 축을 합쳐 강세와 약세 시나리오를 각각 정리하고, 어떤 가격대에서 진입을 고려해 볼 만한지, 어떤 신호가 나오면 시나리오가 깨지는지를 함께 짚어요.",
                 "overallGuideUsEquityP1": "{v0} 주가가 지금 어디쯤 와 있는지 한 페이지에서 정리해 봅니다. 차트의 추세와 주요 지지선과 저항선, 옵션 시장이 평가하는 단기 방향성, 분기 실적 흐름, 최근 뉴스에서 시장이 무엇에 반응하고 있는지까지 네 가지 분석 축에 시장 분위기를 더해 살펴봅니다.",
-                "overallGuideUsEquityP2": "옵션 시장이 가까운 만기에서 콜과 풋 어느 쪽에 더 큰 베팅을 걸고 있는지도 한 줄로 짚어 줍니다. 네 축을 합쳐 강세와 약세 시나리오를 각각 정리하고, 어떤 가격대에서 진입을 고려해 볼 만한지, 어떤 신호가 나오면 시나리오가 깨지는지를 함께 짚습니다.",
+                "overallGuideUsEquityP2": "옵션 시장이 가까운 만기에서 콜과 풋 어느 쪽에 더 큰 베팅을 걸고 있는지도 한 줄로 짚어 줘요. 네 축을 합쳐 강세와 약세 시나리오를 각각 정리하고, 어떤 가격대에서 진입을 고려해 볼 만한지, 어떤 신호가 나오면 시나리오가 깨지는지를 함께 짚어요.",
                 "overallHeadingCrypto": "{v0} 차트와 뉴스, 매수 분위기 종합 분석",
                 "overallHeadingKrEquity": "{v0} 차트와 실적, 뉴스 종합 분석",
                 "overallHeadingUsEquity": "{v0} 차트와 옵션 시장, 실적, 뉴스 종합 분석",
                 "positionGuideHeading": "{v0} 지금 가격은 이 아파트 몇 층?",
-                "positionRangeSentence": "{v0}의 최근 52주 범위는 {v1} ~ {v2}이고, 현재가 {v3}는 이 범위의 {v4}% 지점으로, {v5}에 해당합니다.",
+                "positionRangeSentence": "{v0}의 최근 52주 범위는 {v1} ~ {v2}이고, 현재가 {v3}는 이 범위의 {v4}% 지점으로, {v5}에 해당해요.",
                 "positionRegisterHint": "아래에서 보유종목을 등록하면 같은 건물 안에서 내가 산 층까지 함께 확인할 수 있어요."
             },
             "position": {
@@ -1027,6 +1035,7 @@
                 "detail": "모든 종목 ''{feature}''",
                 "emailReport": "원할 때 메일로 종목 소식",
                 "heading": "회원 혜택",
+                "levels": "모든 종목의 지지선과 저항선 가격",
                 "models": "AI 모델 {count}개 더",
                 "timeframes": "{from}~{to} 차트와 AI 분석"
             },
@@ -2626,7 +2635,7 @@
         "ui": {
             "AiAnalysisAwaitingSection": {
                 "05d860": "AI 분석 시작",
-                "3e7fd8": "아직 이 종목의 AI 분석이 없어요. 버튼을 누르면 바로 분석을 시작해요."
+                "3e7fd8": "아직 이 종목의 AI 분석이 없어요."
             },
             "AiSummaryErrorSection": {
                 "0c767c": "다시 시도"
@@ -2686,12 +2695,12 @@
                 "hint": "옆으로 밀면 더 볼 수 있어요"
             },
             "analysisError": {
-                "analysisFailed": "분석 중 오류가 발생했습니다.",
-                "digestFailed": "AI 다이제스트 생성 중 오류가 발생했습니다.",
-                "trendFailed": "동향 해석 중 오류가 발생했습니다."
+                "analysisFailed": "분석하는 중에 문제가 생겼어요.",
+                "digestFailed": "AI 요약을 만드는 중에 문제가 생겼어요.",
+                "trendFailed": "동향을 해석하는 중에 문제가 생겼어요."
             },
             "misc": {
-                "analysisErrorDefault": "분석 중 오류가 발생했습니다.",
+                "analysisErrorDefault": "분석하는 중에 문제가 생겼어요.",
                 "backtestMonth": "{v0}년 {v1}월",
                 "bulletListAria": "{v0} {v1} 목록",
                 "byokUnlock": "{v0} API 키를 등록하면 이 모델을 사용할 수 있어요.",
@@ -3793,7 +3802,7 @@
                 "categoryListLabel": "{v0} 카테고리별 평가 목록"
             },
             "MobileAnalysisSheet": {
-                "1ce2db": "위로 드래그하여 분석 내용을 확인하세요",
+                "1ce2db": "위로 끌어올리면 분석 전체를 볼 수 있어요",
                 "2f1956": "AI 분석 패널",
                 "3298a7": "AI 분석 패널 크기 조절"
             },
@@ -3873,12 +3882,12 @@
             },
             "fearGreedFacts": {
                 "anchorPoint": "{v0} {v1}점({v2})",
-                "clauseDownFinal": "{v0} 대비 {v1}점 낮습니다",
+                "clauseDownFinal": "{v0} 대비 {v1}점 낮아요",
                 "clauseDownMid": "{v0} 대비 {v1}점 낮고",
                 "clauseJoin": ", ",
-                "clauseSameFinal": "{v0} 같습니다",
+                "clauseSameFinal": "{v0} 같아요",
                 "clauseSameMid": "{v0} 같고",
-                "clauseUpFinal": "{v0} 대비 {v1}점 높습니다",
+                "clauseUpFinal": "{v0} 대비 {v1}점 높아요",
                 "clauseUpMid": "{v0} 대비 {v1}점 높고",
                 "currentVsAnchors": "현재 {v0}점({v1})은 {v2}.",
                 "directionHigh": "높게",
@@ -3894,9 +3903,9 @@
                 "extremeZoneColStart": "진입일",
                 "extremeZoneMethodLink": "기록을 묶는 기준 보기",
                 "extremeZoneNoScore": "-",
-                "extremeZoneNone": "집계 기간 동안 극심한 공포나 극심한 탐욕 구간에 새로 들어온 적이 없습니다.",
-                "extremeZoneNotice": "과거 기록을 정리한 것입니다. 앞으로의 가격을 예측하거나 매수나 매도를 권하지 않습니다.",
-                "extremeZoneOmitted": "이전 기록 {v0}회는 생략했습니다.",
+                "extremeZoneNone": "집계 기간 동안 극심한 공포나 극심한 탐욕 구간에 새로 들어온 적이 없어요.",
+                "extremeZoneNotice": "과거 기록을 정리한 내용이에요. 앞으로의 가격을 예측하거나 매수나 매도를 권하지 않아요.",
+                "extremeZoneOmitted": "이전 기록 {v0}회는 생략했어요.",
                 "extremeZoneOngoing": "{v0} (진행 중)",
                 "extremeZonePeriod": "집계 기간: {v0} ~ {v1}(이 종목 점수가 계산된 거래일).",
                 "extremeZonePeriodDays": "집계 기간: {v0} ~ {v1}(이 종목 점수가 계산된 날).",
@@ -3905,18 +3914,18 @@
                 "extremeZoneSummary": "{v0}: {v1}회 진입, 머문 기간 중앙값 {v2}거래일",
                 "extremeZoneSummaryDays": "{v0}: {v1}회 진입, 머문 기간 중앙값 {v2}일",
                 "extremeZoneTitle": "극단 구간 기록",
-                "factorAllInRange": "모든 지표가 평소 범위(과거 값의 25~75% 지점) 안에 있습니다.",
+                "factorAllInRange": "모든 지표가 평소 범위(과거 값의 25~75% 지점) 안에 있어요.",
                 "factorColName": "지표",
                 "factorColPercentile": "과거 대비 위치",
                 "factorColValue": "현재 값",
                 "factorHighShort": "높은 편",
                 "factorLowShort": "낮은 편",
                 "factorOutlierItem": "{v0}({v1})",
-                "factorOutliers": "평소 범위(과거 값의 25~75% 지점)를 벗어난 지표는 {v0}입니다.",
+                "factorOutliers": "평소 범위(과거 값의 25~75% 지점)를 벗어난 지표: {v0}",
                 "factorTableCaption": "지표별 현재 값과, 이 종목의 과거 값(최대 약 5년)과 견준 위치(0~100)",
-                "groupBalanced": "{v0} 그룹과 {v1} 그룹이 모두 {v2}점으로 균형 잡힌 흐름을 보이고 있습니다.",
+                "groupBalanced": "{v0} 그룹과 {v1} 그룹이 모두 {v2}점으로 균형 잡힌 흐름이에요.",
                 "groupFlow": "수급",
-                "groupLead": "{v0} 그룹 점수({v1}점)가 {v2} 그룹({v3}점)보다 {v4}점 높습니다.",
+                "groupLead": "{v0} 그룹 점수({v1}점)가 {v2} 그룹({v3}점)보다 {v4}점 높아요.",
                 "groupTrend": "추세",
                 "interpretationExtremeHigh": "평소보다 크게 높은 수준",
                 "interpretationExtremeLow": "평소보다 크게 낮은 수준",
@@ -3925,20 +3934,20 @@
                 "interpretationNeutral": "평소와 비슷한 수준",
                 "isoDate": "{v0}년 {v1}월 {v2}일",
                 "labelDaysCount": "{v0} {v1}일{v2}",
-                "labelDistribution": "{v0} {v1}거래일 중 {v2}을 기록했습니다.",
+                "labelDistribution": "{v0} {v1}거래일 중 {v2}을 기록했어요.",
                 "lastYear": "최근 1년",
                 "periodMonth": "1개월 전",
                 "periodWeek": "1주 전",
                 "periodYear": "1년 전",
-                "rangeSummary": "{v0} 동안 이 종목의 점수는 최저 {v1}점({v2})에서 최고 {v3}점({v4}) 사이에서 움직였고, 가운데 값은 {v5}점입니다. 현재 {v6}점은 이 기간 점수 중 {v7}% 지점입니다.",
+                "rangeSummary": "{v0} 동안 이 종목의 점수는 최저 {v1}점({v2})에서 최고 {v3}점({v4}) 사이에서 움직였고, 가운데 값은 {v5}점이에요. 현재 {v6}점은 이 기간 점수 중 {v7}% 지점이에요.",
                 "recent": "최근",
                 "recentTradingDays": "최근 {v0}거래일",
-                "regimeMarketGapDown": "같은 날({v0}) {v1} 공포 탐욕 지수 {v2}점보다 {v3}점 낮습니다.",
-                "regimeMarketGapSame": "같은 날({v0}) {v1} 공포 탐욕 지수 {v2}점과 같습니다.",
-                "regimeMarketGapUp": "같은 날({v0}) {v1} 공포 탐욕 지수 {v2}점보다 {v3}점 높습니다.",
+                "regimeMarketGapDown": "같은 날({v0}) {v1} 공포 탐욕 지수 {v2}점보다 {v3}점 낮아요.",
+                "regimeMarketGapSame": "같은 날({v0}) {v1} 공포 탐욕 지수 {v2}점과 같아요.",
+                "regimeMarketGapUp": "같은 날({v0}) {v1} 공포 탐욕 지수 {v2}점보다 {v3}점 높아요.",
                 "regimeTransitionItem": "{v0} {v1} → {v2}",
-                "regimeTransitions": "최근 점수 구간이 바뀐 기록은 {v0}입니다.",
-                "topFactor": "{v0}개 지표 중 평소와 가장 다른 것은 {v1}입니다. 과거 값의 {v2}% 지점으로 평소보다 {v3} 나와 있습니다.",
+                "regimeTransitions": "최근 점수 구간이 바뀐 기록: {v0}",
+                "topFactor": "{v0}개 지표 중 {v1} 지표가 평소와 가장 달라요. 과거 값의 {v2}% 지점으로 평소보다 {v3} 나와 있어요.",
                 "vsAnchor": "{v0} 대비 {v1}점 "
             },
             "mobileSheet": {
@@ -4229,7 +4238,7 @@
                 "2c520f": "내 평단 기준으로 분석했어요",
                 "31f83c": "가격 목표",
                 "32f681": "리포트 복사",
-                "39c545": "분석이 완료된 뒤 복사할 수 있습니다",
+                "39c545": "분석이 끝나면 복사할 수 있어요",
                 "3dc47b": "상승",
                 "550fe5": "재분석은 5분에 한 번만 실행할 수 있어요.",
                 "5ec98c": "주요 가격대",
@@ -4244,7 +4253,7 @@
                 "b3df82": "고친 손절가와 목표가",
                 "bcc718": "차트에서 보기",
                 "bdeea2": "차트 패턴",
-                "c68843": "클립보드 복사에 실패했습니다. 브라우저 권한을 확인해 주세요.",
+                "c68843": "클립보드에 복사하지 못했어요. 브라우저 권한을 확인해 주세요.",
                 "c80f22": "신호가 나온 분석 기법 {v0}개, ",
                 "cfbeac": "차트 가격선 표시",
                 "currentTrend": "현재 추세 {v0}",
@@ -4655,7 +4664,7 @@
                 "cta": "지표와 패턴까지 자세히 보기",
                 "label": "분석 표시 방식",
                 "lockedCta": "회원가입하고 전체 보기",
-                "lockedNotice": "진입가, 손절가, 목표가 등 일부 내용은 회원에게만 표시됩니다.",
+                "lockedNotice": "진입가, 손절가, 목표가 같은 일부 내용은 회원에게만 보여요.",
                 "plain": "쉽게",
                 "raw": "원본",
                 "rawDisclosure": "전문가 분석 원문 펼쳐 보기"
@@ -4883,7 +4892,7 @@
         "chart": {
             "ChartErrorFallback": {
                 "0c767c": "다시 시도",
-                "c9a3b4": "알 수 없는 오류가 발생했습니다."
+                "c9a3b4": "알 수 없는 문제가 생겼어요."
             },
             "ChartOverlayMenu": {
                 "07d45b": "진입, 청산, 손절 가격선",
@@ -4974,12 +4983,12 @@
                 "triggerEmpty": "보조지표"
             },
             "ShareCandlestickChart": {
-                "1b2664": "차트 데이터가 없습니다",
+                "1b2664": "차트 데이터가 없어요",
                 "25e234": "스냅샷 가격 차트"
             },
             "StockChart": {
                 "545536": "눌림 {v0}",
-                "1b2664": "차트 데이터가 없습니다",
+                "1b2664": "차트 데이터가 없어요",
                 "216f1f": "임펄스",
                 "2751c7": "다이아고날",
                 "2fbea4": "목표",
@@ -5059,7 +5068,7 @@
             },
             "CongressTrendSummaryError": {
                 "bbb041": "AI 동향 해석",
-                "dafb12": "동향 해석 중 오류가 발생했습니다."
+                "dafb12": "동향을 해석하는 중에 문제가 생겼어요."
             },
             "CongressTrendSummarySkeleton": {
                 "bbb041": "AI 동향 해석",
@@ -5107,7 +5116,7 @@
                 ]
             },
             "tradesCaptionTruncated": "의회 거래 공시 목록 (최근 {v0}건만 표시, 전체 {v1}건)",
-            "tradesTruncated": "최근 {v0}건만 표시합니다(전체 {v1}건)"
+            "tradesTruncated": "최근 {v0}건만 보여요(전체 {v1}건)"
         },
         "dashboard": {
             "BriefingCard": {
@@ -5322,12 +5331,12 @@
                 "180c65": "공포 탐욕 지수 추이 (최근 1년)",
                 "29eed9": "현재 공포 탐욕 지수와 기간별 비교",
                 "7da634": "공포 탐욕 지수 로딩 중",
-                "d6e558": "공포 탐욕 지수 산출에 필요한 데이터가 부족합니다.",
-                "ef5b22": "상장한 지 얼마 되지 않았거나 거래량 데이터가 비어 있는\n                    종목일 수 있습니다. 며칠 뒤 다시 확인하거나, 같은 섹터의\n                    다른 종목을 살펴보세요.",
+                "d6e558": "공포 탐욕 지수를 계산할 데이터가 부족해요.",
+                "ef5b22": "상장한 지 얼마 되지 않았거나 거래량 데이터가 비어 있는 종목일 수 있어요. 며칠 뒤 다시 확인하거나, 같은 섹터의 다른 종목을 살펴보세요.",
                 "trendMonths": "공포 탐욕 지수 추이 (최근 {months}개월)"
             },
             "FearGreedPageError": {
-                "f929f0": "공포 탐욕 지수를 불러오는 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+                "f929f0": "공포 탐욕 지수를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
                 "f9482c": "공포 탐욕 지수"
             },
             "FearGreedShareView": {
@@ -5343,7 +5352,7 @@
                 "confidenceLimitedRecovery": "기록이 더 쌓이면 점수가 더 정확해져요.",
                 "confidenceNormal": "데이터 충분",
                 "confidenceNormalNote": "데이터가 충분해 믿을 만한 점수예요.",
-                "indicatorStable": "지표가 안정적으로 동작하고 있습니다."
+                "indicatorStable": "지표가 안정적으로 동작하고 있어요."
             }
         },
         "financials": {
@@ -5410,9 +5419,33 @@
                 "99a09e": "재무제표 표 (좌우 스크롤 가능)",
                 "b488b1": "← 좌우로 스크롤 →"
             },
+            "compositeSummary": "{top} 우수({topGrade}), {bottom} 주의({bottomGrade})",
+            "compositeSummaryAxis": {
+                "cash": "현금창출력",
+                "growth": "성장성",
+                "quality": "수익성",
+                "solvency": "안정성"
+            },
             "gradeGauge": {
                 "aria": "재무 종합 점수 {v0}점, 등급 {v1}",
                 "ariaNoScore": "재무 종합 점수 없음, 등급 {v0}"
+            },
+            "metricLabel": {
+                "accrualRatio": "발생액 비율",
+                "capexIntensity": "설비투자 강도",
+                "currentRatio": "유동비율",
+                "debtRatio": "부채비율",
+                "epsGrowth": "EPS 성장률",
+                "fcfConversion": "FCF 전환율",
+                "fcfGrowth": "FCF 성장률",
+                "fcfMargin": "FCF 마진",
+                "netDebt": "순부채",
+                "netIncomeGrowth": "순이익 성장률",
+                "netMargin": "순이익률",
+                "operatingCashFlowGrowth": "영업현금흐름 성장률",
+                "operatingIncomeGrowth": "영업이익 성장률",
+                "operatingMargin": "영업이익률",
+                "revenueGrowth": "매출 성장률"
             },
             "periodToggle": {
                 "annual": "연간",
@@ -5484,8 +5517,8 @@
                 "revisions30d": "최근 30일 상향 {up}명, 하향 {down}명",
                 "srDown": "하향",
                 "srUp": "상향",
-                "tooltipSource": "Yahoo Finance 집계 기준이며, 위 예상 EPS(다른 출처)와 값이 다를 수 있습니다.",
-                "tooltipWhat": "애널리스트들의 주당순이익(EPS) 추정치 평균이 30일 전, 90일 전보다 얼마나 바뀌었는지 보여 줍니다. 추정치가 오르면 실적 기대가 높아지고 있다는 뜻입니다.",
+                "tooltipSource": "Yahoo Finance 집계 기준이라 위 예상 EPS(다른 출처)와 값이 다를 수 있어요.",
+                "tooltipWhat": "애널리스트들의 주당순이익(EPS) 추정치 평균이 30일 전, 90일 전보다 얼마나 바뀌었는지 보여 줘요. 추정치가 오르면 실적 기대가 높아지고 있다는 뜻이에요.",
                 "vs30d": "30일 전보다",
                 "vs90d": "90일 전보다"
             },
@@ -5527,38 +5560,38 @@
                 "a68a30": "AI 펀더멘털 분석 진행 중…"
             },
             "FundamentalFactsCard": {
-                "cashRunway": "최근 회계연도 영업현금흐름은 {burn} 적자이고, 현금성 자산은 {cash}입니다. 같은 적자가 이어지면 약 {years}년치 규모입니다.",
+                "cashRunway": "최근 회계연도 영업현금흐름은 {burn} 적자이고, 현금성 자산은 {cash} 있어요. 같은 적자가 이어지면 약 {years}년치 규모예요.",
                 "cashRunwaySource": "{date} 연간 재무제표 기준",
-                "dilution": "최근 {days}일 동안 증자 관련 SEC 공시가 {count}건 있었습니다.",
-                "dilutionAtm": "그중 시장가 발행(ATM) 공시가 {atm}건입니다.",
+                "dilution": "최근 {days}일 동안 증자 관련 SEC 공시가 {count}건 있었어요.",
+                "dilutionAtm": "그중 시장가 발행(ATM) 공시가 {atm}건이에요.",
                 "dilutionSource": "SEC 공시",
                 "dilutionSourceDated": "SEC 공시, 마지막 {date}",
-                "epsBeat": "최근 {count}번 연속으로 EPS가 시장 예상치를 웃돌았습니다.",
-                "epsMiss": "최근 {count}번 연속으로 EPS가 시장 예상치를 밑돌았습니다.",
+                "epsBeat": "최근 {count}번 연속으로 EPS가 시장 예상치를 웃돌았어요.",
+                "epsMiss": "최근 {count}번 연속으로 EPS가 시장 예상치를 밑돌았어요.",
                 "epsSource": "마지막 실적 발표 {date}",
                 "footnote": "기준을 넘는 항목만 보여 줍니다. 공개 데이터를 정리한 것이며 투자 권유가 아닙니다.",
                 "heading": "{name} 재무와 수급 요약",
-                "insiderKr": "최근 임원과 주요주주의 지분 변동 보고는 {reports}건(보고자 {reporters}명)이고, 순변동은 {net}주입니다.",
+                "insiderKr": "최근 임원과 주요주주의 지분 변동 보고는 {reports}건(보고자 {reporters}명)이고, 순변동은 {net}주예요.",
                 "insiderKrSource": "DART 공시",
                 "insiderKrSourceDated": "DART 공시, 마지막 접수 {date}",
-                "insiderUs": "최근 {days}일 내부자 장내 거래는 매수 {buy}건({buyValue}), 매도 {sell}건({sellValue})입니다.",
+                "insiderUs": "최근 {days}일 내부자 장내 거래는 매수 {buy}건({buyValue}), 매도 {sell}건({sellValue})이에요.",
                 "insiderUsSource": "SEC Form 4 기준",
-                "lastSurprise": "직전 발표({date})의 EPS는 예상치 대비 {pct}였습니다.",
-                "nextEarnings": "다음 실적 발표 예정일은 {date}이고, {days}일 남았습니다.",
-                "nextEarningsConfirmed": "다음 실적 발표일은 {date}로 확정됐고, {days}일 남았습니다.",
-                "nextEarningsConfirmedSession": "다음 실적 발표일은 {date}({session, select, before_market {장 시작 전} during_market {장중} other {장 마감 후}})로 확정됐고, {days}일 남았습니다.",
-                "nextEarningsConfirmedSource": "회사가 확정한 일정입니다(Yahoo Finance 집계)",
-                "nextEarningsSource": "예상 일정이라 회사 공지에 따라 바뀔 수 있습니다",
-                "shortBoth": "공매도 잔고는 유통주식의 {pct}%이고, 하루 평균 거래량으로 다 갚는 데 {days}일이 걸리는 규모입니다.",
-                "shortDays": "공매도 잔고는 하루 평균 거래량으로 다 갚는 데 {days}일이 걸리는 규모입니다.",
-                "shortPct": "공매도 잔고는 유통주식의 {pct}%입니다.",
+                "lastSurprise": "직전 발표({date})의 EPS는 예상치 대비 {pct}였어요.",
+                "nextEarnings": "다음 실적 발표 예정일은 {date}이고, {days}일 남았어요.",
+                "nextEarningsConfirmed": "다음 실적 발표일은 {date}로 확정됐고, {days}일 남았어요.",
+                "nextEarningsConfirmedSession": "다음 실적 발표일은 {date}({session, select, before_market {장 시작 전} during_market {장중} other {장 마감 후}})로 확정됐고, {days}일 남았어요.",
+                "nextEarningsConfirmedSource": "회사가 확정한 일정이에요(Yahoo Finance 집계)",
+                "nextEarningsSource": "예상 일정이라 회사 공지에 따라 바뀔 수 있어요",
+                "shortBoth": "공매도 잔고는 유통주식의 {pct}%이고, 하루 평균 거래량으로 다 갚는 데 {days}일이 걸리는 규모예요.",
+                "shortDays": "공매도 잔고는 하루 평균 거래량으로 다 갚는 데 {days}일이 걸리는 규모예요.",
+                "shortPct": "공매도 잔고는 유통주식의 {pct}%예요.",
                 "shortSource": "FINRA 공매도 잔고",
                 "shortSourceDated": "FINRA, {date} 결제일 기준",
-                "target": "애널리스트 평균 목표가는 {consensus}입니다.",
-                "targetRange": "애널리스트 평균 목표가는 {consensus}이고, 범위는 {low}~{high}입니다.",
-                "targetRatings": "투자의견은 매수 {buy}건, 보유 {hold}건, 매도 {sell}건입니다.",
+                "target": "애널리스트 평균 목표가는 {consensus} 수준이에요.",
+                "targetRange": "애널리스트 평균 목표가는 {consensus}이고, 범위는 {low}부터 {high}까지예요.",
+                "targetRatings": "투자의견은 매수 {buy}건, 보유 {hold}건, 매도 {sell}건이에요.",
                 "targetSource": "애널리스트 컨센서스",
-                "targetStale": "최근 3개월 동안 새로 나온 목표가는 없습니다."
+                "targetStale": "최근 3개월 동안 새로 나온 목표가는 없어요."
             },
             "FutureDirectionCard": {
                 "00129a": "강력 매도",
@@ -5589,7 +5622,7 @@
                 "f23e65": "애널리스트들이 예측한 매출의\n                                        평균값이에요.",
                 "f7b7b3": "3개월",
                 "ratingsAnalystBasis": "현재 이 종목을 다루는 애널리스트 {count}명 기준",
-                "targetSourcesDisagree": "집계 기관에 따라 목표가가 {pct}% 넘게 다릅니다. 위 수치는 FMP 집계, 이 줄은 Yahoo Finance 집계입니다.",
+                "targetSourcesDisagree": "집계 기관에 따라 목표가가 {pct}% 넘게 달라요. 위 수치는 FMP 집계, 이 줄은 Yahoo Finance 집계예요.",
                 "yahooTargetMean": "Yahoo Finance 집계 평균 {amount}",
                 "yahooTargetMeanCount": "Yahoo Finance 집계 평균 {amount}(애널리스트 {count}명)"
             },
@@ -5753,7 +5786,7 @@
             "ai": {
                 "axes": "축별 해석",
                 "dataNotes": "데이터 참고",
-                "errorFallback": "수급 해석 중 오류가 발생했습니다.",
+                "errorFallback": "수급을 해석하는 중에 문제가 생겼어요.",
                 "keySignals": "핵심 신호",
                 "noData": "수급 데이터가 부족해 AI 해석을 만들지 않았어요.",
                 "progress": "AI 수급 해석 진행 중…",
@@ -6422,13 +6455,13 @@
             "AnalystActions": {
                 "81b8e2": "에서",
                 "8e5a3a": "더보기 ({v0}개 남음)",
-                "dc2ffb": "최근 애널리스트 등급 변경이 없습니다.",
+                "dc2ffb": "최근 애널리스트 등급 변경이 없어요.",
                 "heading": "애널리스트 등급과 목표가 변경",
                 "listLabel": "애널리스트 등급과 목표가 변경 목록",
                 "targetPrice": "목표가"
             },
             "CompanyFilings": {
-                "caption": "회사가 미국 증권거래위원회(SEC)에 낸 수시 보고서입니다. 제목은 회사가 낸 원문 그대로입니다.",
+                "caption": "회사가 미국 증권거래위원회(SEC)에 낸 수시 보고서예요. 제목은 회사가 낸 원문 그대로예요.",
                 "form6k": "해외 발행인 보고",
                 "item101": "중요 계약 체결",
                 "item102": "중요 계약 해지",
@@ -6550,7 +6583,7 @@
                 "4948b9": "행사가별 미결제약정 분포",
                 "497d1e": "현재가",
                 "a33e7f": "행사가별 미결제약정 데이터",
-                "c9d602": "콜과 풋의 만기별 미결제약정을 행사가별로 막대그래프로\n                    표시합니다. 맥스페인과 현재 주가는 세로선으로 강조됩니다.",
+                "c9d602": "콜과 풋의 만기별 미결제약정을 행사가별로 막대그래프로 보여 줘요. 맥스페인과 현재 주가는 세로선으로 표시해요.",
                 "e3558e": "{v0} 계약",
                 "f0220d": "미결제약정 분포 (행사가별)"
             },
@@ -6571,25 +6604,25 @@
                 "a88633": "AI 옵션 분석 생성 중"
             },
             "OptionsAiAnalysisStaleNotice": {
-                "048b74": "데이터가 갱신되면 분석이 자동으로 다시 실행됩니다.",
+                "048b74": "데이터가 갱신되면 분석을 자동으로 다시 해요.",
                 "1e523c": "지금은 AI 옵션 분석을 생성하기 어려워요.",
                 "40026a": "보통 한국 시간 저녁 8시(20:00) 이후에 데이터가 갱신돼요.",
                 "6e90d0": "미결제약정과 호가 데이터가 비어 있어서 맥스페인, 풋/콜 비율,\n                주요 행사가 같은 핵심 지표를 계산할 수 없어요.",
                 "eefb95": "AI 옵션 분석"
             },
             "OptionsChainTable": {
-                "0300a5": "전체 만기 합산: 가장 가까운 만기({v0}) 기준으로 표시합니다. 다른 만기를 보려면 위 만기 버튼에서 선택해 주세요.",
+                "0300a5": "전체 만기 합산: 가장 가까운 만기({v0}) 기준으로 보여 줘요. 다른 만기를 보려면 위 만기 버튼에서 골라 주세요.",
                 "1b9687": "▸ 전체 옵션 체인 표 보기 (계약 0건)",
                 "b2411c": "{v0} {v1} 옵션 체인 (행사가별 콜/풋 가격, 미결제약정, IV)"
             },
             "OptionsEmptyState": {
                 "68a411": "옵션 시장 정보 없음",
                 "840bca": "다른 분석 페이지",
-                "97e04b": "{v0}에는 현재 옵션 시장이 형성되어 있지 않습니다.",
+                "97e04b": "{v0}에는 지금 옵션 시장이 없어요.",
                 "9e8562": "다른 분석 페이지에서 종목을 살펴보세요."
             },
             "OptionsMetricsRow": {
-                "6db40b": "전체 만기 합산: 가장 가까운 만기({v0}) 기준으로 표시합니다.",
+                "6db40b": "전체 만기 합산: 가장 가까운 만기({v0}) 기준으로 보여 줘요.",
                 "atmIv": "ATM 내재변동성",
                 "impliedMove": "예상 변동폭",
                 "maxPain": "맥스 페인",
@@ -6604,7 +6637,7 @@
                 "baed2a": "미국 정규장 마감 후에는 Yahoo가 미결제약정, 호가, IV 같은\n                    수치를 갱신하지 않아 일시적으로 공백이에요."
             },
             "StrikeVolumeChart": {
-                "2156df": "콜과 풋의 오늘 거래량을 행사가별로 막대그래프로\n                    표시합니다. 현재 주가는 세로선으로 강조됩니다.",
+                "2156df": "콜과 풋의 오늘 거래량을 행사가별로 막대그래프로 보여 줘요. 현재 주가는 세로선으로 표시해요.",
                 "3dcb27": "합계",
                 "497d1e": "현재가",
                 "5ceb49": "거래량 분포 (행사가별)",
@@ -6710,11 +6743,11 @@
                 "sectionLabel": "{v0} 종합 분석 요약"
             },
             "OverallFactualFallback": {
-                "278a07": "현재 확인된 최근 뉴스는 {v0}건이며, 이 중 {v1}건은 AI가 분석을 마쳤습니다.",
-                "3a92a1": "최근 뉴스 데이터는 아직 준비되지 않았습니다. 뉴스 카드가\n                        분석되면 종합 분석의 뉴스 축 상태도 함께 반영됩니다.",
+                "278a07": "지금 확인된 최근 뉴스는 {v0}건이고, 이 중 {v1}건은 AI가 분석을 마쳤어요.",
+                "3a92a1": "최근 뉴스 데이터가 아직 준비되지 않았어요. 뉴스 카드가 분석되면 종합 분석의 뉴스 축 상태도 함께 반영돼요.",
                 "87d0df": "종합 분석 데이터 상태",
                 "ab960a": "{v0} 종합 분석은 {v1}를 함께 봅니다.",
-                "ea75f6": "종합 AI 결론이 아직 준비되지 않았습니다. 분석이 끝나면 강세, 중립, 약세 시나리오와 위험 요인이 이 영역에 표시됩니다."
+                "ea75f6": "종합 AI 결론이 아직 준비되지 않았어요. 분석이 끝나면 강세, 중립, 약세 시나리오와 위험 요인이 여기에 보여요."
             },
             "OverallSummary": {
                 "99a89d": "종합 요약"
@@ -6848,8 +6881,8 @@
                 "cec483": "AI가 분석 결과를 준비하고 있어요…"
             },
             "ShareSheet": {
-                "01660a": "링크 복사",
-                "4cb3cd": "X에 공유",
+                "01660a": "분석 링크 복사",
+                "4cb3cd": "분석을 X에 공유",
                 "c040b8": "링크를 복사했어요",
                 "e4441b": "공유 링크 (직접 복사)",
                 "e5c85b": "복사됨"

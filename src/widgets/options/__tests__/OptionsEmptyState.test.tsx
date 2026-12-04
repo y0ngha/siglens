@@ -25,9 +25,7 @@ describe('OptionsEmptyState', () => {
 
     it('renders description text', () => {
         render(<OptionsEmptyState symbol="TSLA" />);
-        expect(
-            screen.getByText(/옵션 시장이 형성되어 있지 않습니다/)
-        ).toBeInTheDocument();
+        expect(screen.getByText(/옵션 시장이 없어요/)).toBeInTheDocument();
     });
 
     it.each(['TSLA', '삼성전자', '셀트리온'])(
@@ -35,10 +33,9 @@ describe('OptionsEmptyState', () => {
         symbol => {
             render(<OptionsEmptyState symbol={symbol} />);
             expect(
-                screen.getByText(
-                    `${symbol}에는 현재 옵션 시장이 형성되어 있지 않습니다.`,
-                    { exact: false }
-                )
+                screen.getByText(`${symbol}에는 지금 옵션 시장이 없어요.`, {
+                    exact: false,
+                })
             ).toBeInTheDocument();
         }
     );

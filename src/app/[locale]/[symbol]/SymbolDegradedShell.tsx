@@ -7,12 +7,14 @@ import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
 
 interface SymbolDegradedShellProps extends Pick<
     ComponentProps<typeof CrossLinkCards>,
-    'symbol' | 'current' | 'marketProfile'
+    'symbol' | 'current' | 'marketProfile' | 'tabKeys'
 > {
     /** 페이지의 유일한 `<h1>` 내용(SEO). */
     heading: ReactNode;
     noticeTitle: string;
     noticeBody: string;
+    /** 안내 아래의 다음 행동(예: "펀더멘털 보기" 링크). 없으면 그리지 않는다. */
+    noticeAction?: ReactNode;
     /** 탭의 SEO 스냅샷 프로즈 — 내용이 없으면 렌더러가 스스로 `null`을 반환한다. */
     children: ReactNode;
 }
@@ -28,9 +30,11 @@ export function SymbolDegradedShell({
     heading,
     noticeTitle,
     noticeBody,
+    noticeAction,
     symbol,
     current,
     marketProfile,
+    tabKeys,
     children,
 }: SymbolDegradedShellProps) {
     return (
@@ -45,11 +49,17 @@ export function SymbolDegradedShell({
                 <p className="mt-2 text-sm leading-relaxed text-secondary-400">
                     {noticeBody}
                 </p>
+                {noticeAction !== undefined && (
+                    <div className="mt-4 flex justify-center">
+                        {noticeAction}
+                    </div>
+                )}
             </section>
             <CrossLinkCards
                 symbol={symbol}
                 current={current}
                 marketProfile={marketProfile}
+                tabKeys={tabKeys}
             />
         </main>
     );

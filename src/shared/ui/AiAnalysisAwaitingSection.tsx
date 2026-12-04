@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
@@ -35,24 +36,31 @@ export function AiAnalysisAwaitingSection({
     return (
         <section
             aria-labelledby={headingId}
-            className={cn(SURFACE_CARD, 'p-6', className)}
+            className={cn(SURFACE_CARD, 'p-4 sm:p-6', className)}
         >
-            <h2
-                id={headingId}
-                className={cn('mb-2 text-balance', HEADING_SECTION)}
-            >
-                {heading}
-            </h2>
-            <p className="text-sm text-secondary-400">
+            {/* 제목과 시작 버튼을 한 줄에 둔다. 모바일 분석 시트의 접힌 띠(화면 아래 약 17%)에서도 버튼이 보여야
+                한다 — 예전처럼 설명 문장 아래에 두면 버튼이 띠 밖으로 밀려, 버튼을 누르라는 문장만 보였다. */}
+            <div className="flex items-center justify-between gap-3">
+                <h2
+                    id={headingId}
+                    className={cn('min-w-0 text-balance', HEADING_SECTION)}
+                >
+                    {heading}
+                </h2>
+                <button
+                    type="button"
+                    onClick={onStart}
+                    className={cn(
+                        BUTTON_PRIMARY,
+                        'min-h-11 shrink-0 px-4 text-sm whitespace-nowrap'
+                    )}
+                >
+                    {t('AiAnalysisAwaitingSection.05d860')}
+                </button>
+            </div>
+            <p className="mt-2 text-sm text-secondary-400">
                 {t('AiAnalysisAwaitingSection.3e7fd8')}
             </p>
-            <button
-                type="button"
-                onClick={onStart}
-                className="mt-4 inline-flex min-h-11 touch-manipulation items-center rounded bg-primary-600 px-3 py-2 text-xs text-white transition-colors hover:bg-primary-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-800 focus-visible:outline-none"
-            >
-                {t('AiAnalysisAwaitingSection.05d860')}
-            </button>
         </section>
     );
 }

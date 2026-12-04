@@ -1805,7 +1805,7 @@ describe('AnalysisPanel', () => {
             expect(screen.getByText('복사 실패')).toBeInTheDocument();
             expect(
                 screen.getByText(
-                    '클립보드 복사에 실패했습니다. 브라우저 권한을 확인해 주세요.'
+                    '클립보드에 복사하지 못했어요. 브라우저 권한을 확인해 주세요.'
                 )
             ).toBeInTheDocument();
         } finally {

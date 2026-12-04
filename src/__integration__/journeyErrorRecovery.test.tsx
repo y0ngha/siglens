@@ -69,7 +69,7 @@ describe('Journey: Error Recovery', () => {
                 />
             );
             expect(
-                screen.getByText('분석 중 오류가 발생했습니다.')
+                screen.getByText('분석하는 중에 문제가 생겼어요.')
             ).toBeInTheDocument();
         });
 

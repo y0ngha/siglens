@@ -274,7 +274,7 @@ describe('buildFearGreedGroupComparisonLine', () => {
             tFacts
         );
         expect(line).toBe(
-            '수급 그룹 점수(70점)가 추세 그룹(40점)보다 30점 높습니다.'
+            '수급 그룹 점수(70점)가 추세 그룹(40점)보다 30점 높아요.'
         );
     });
 
@@ -284,7 +284,7 @@ describe('buildFearGreedGroupComparisonLine', () => {
             tFacts
         );
         expect(line).toBe(
-            '추세 그룹 점수(80점)가 수급 그룹(35점)보다 45점 높습니다.'
+            '추세 그룹 점수(80점)가 수급 그룹(35점)보다 45점 높아요.'
         );
     });
 
@@ -294,7 +294,7 @@ describe('buildFearGreedGroupComparisonLine', () => {
             tFacts
         );
         expect(line).toBe(
-            '수급 그룹과 추세 그룹이 모두 55점으로 균형 잡힌 흐름을 보이고 있습니다.'
+            '수급 그룹과 추세 그룹이 모두 55점으로 균형 잡힌 흐름이에요.'
         );
     });
 
@@ -324,7 +324,7 @@ describe('buildFearGreedFactorRankingLine', () => {
         const snapshot = buildFlowTrendSnapshot(52, 92);
         const line = buildFearGreedFactorRankingLine(snapshot, tFacts, tFactor);
         expect(line).toBe(
-            `2개 지표 중 평소와 가장 다른 것은 ${(koMessages.shared.lib.fearGreedFactor as unknown as { symbolLabel: Record<string, string> }).symbolLabel.ma200_distance}입니다. 과거 값의 92% 지점으로 평소보다 높게 나와 있습니다.`
+            `2개 지표 중 ${(koMessages.shared.lib.fearGreedFactor as unknown as { symbolLabel: Record<string, string> }).symbolLabel.ma200_distance} 지표가 평소와 가장 달라요. 과거 값의 92% 지점으로 평소보다 높게 나와 있어요.`
         );
     });
 
@@ -332,7 +332,7 @@ describe('buildFearGreedFactorRankingLine', () => {
         const snapshot = buildFlowTrendSnapshot(8, 48);
         const line = buildFearGreedFactorRankingLine(snapshot, tFacts, tFactor);
         expect(line).toBe(
-            `2개 지표 중 평소와 가장 다른 것은 ${(koMessages.shared.lib.fearGreedFactor as unknown as { symbolLabel: Record<string, string> }).symbolLabel.volume_z}입니다. 과거 값의 8% 지점으로 평소보다 낮게 나와 있습니다.`
+            `2개 지표 중 ${(koMessages.shared.lib.fearGreedFactor as unknown as { symbolLabel: Record<string, string> }).symbolLabel.volume_z} 지표가 평소와 가장 달라요. 과거 값의 8% 지점으로 평소보다 낮게 나와 있어요.`
         );
     });
 
@@ -366,10 +366,10 @@ describe('FIX 6 — 두 심볼의 서로 다른 입력이 실질적으로 다른
         );
         expect(flowComparison).not.toBe(trendComparison);
         expect(flowComparison).toBe(
-            '수급 그룹 점수(85점)가 추세 그룹(45점)보다 40점 높습니다.'
+            '수급 그룹 점수(85점)가 추세 그룹(45점)보다 40점 높아요.'
         );
         expect(trendComparison).toBe(
-            '추세 그룹 점수(85점)가 수급 그룹(45점)보다 40점 높습니다.'
+            '추세 그룹 점수(85점)가 수급 그룹(45점)보다 40점 높아요.'
         );
 
         const flowRanking = buildFearGreedFactorRankingLine(
@@ -450,7 +450,7 @@ describe('시계열 문장 (P1/P2/P5)', () => {
             // 1년 전이 현재와 같으면 크기 없이 '같습니다'만.
             // 마지막 절만 종결어미. 차이가 0이면 `대비`가 아니라 조사를 붙인다
             // (`대비 같고`는 비문). `공포`는 받침이 없어 `와`.
-            expect(line).toContain('1년 전 43점(공포)와 같습니다.');
+            expect(line).toContain('1년 전 43점(공포)와 같아요.');
         });
 
         it('절 구분자는 로케일 카탈로그(clauseJoin)를 따른다 — ja는 `、`', () => {
@@ -515,7 +515,7 @@ describe('시계열 문장 (P1/P2/P5)', () => {
             // scores = 40 + (i % 20), i=0..99, 단 [3]=12 [70]=88 [99]=43.
             expect(line).toContain('가운데 값은 49점');
             expect(line).toContain(
-                '현재 43점은 이 기간 점수 중 21% 지점입니다'
+                '현재 43점은 이 기간 점수 중 21% 지점이에요'
             );
         });
 
@@ -617,7 +617,7 @@ describe('buildFearGreedTransitionLine', () => {
         );
 
         expect(line).toBe(
-            '최근 점수 구간이 바뀐 기록은 2026년 1월 2일 공포 → 중립입니다.'
+            '최근 점수 구간이 바뀐 기록: 2026년 1월 2일 공포 → 중립'
         );
     });
 
@@ -640,7 +640,7 @@ describe('buildFearGreedMarketGapLine', () => {
         );
 
         expect(line).toBe(
-            '같은 날(2026년 1월 1일) 미국 증시 공포 탐욕 지수 50점보다 15점 높습니다.'
+            '같은 날(2026년 1월 1일) 미국 증시 공포 탐욕 지수 50점보다 15점 높아요.'
         );
     });
 
@@ -652,7 +652,7 @@ describe('buildFearGreedMarketGapLine', () => {
             tFacts
         );
 
-        expect(line).toContain('5점 낮습니다');
+        expect(line).toContain('5점 낮아요');
     });
 
     it('반올림한 점수가 같으면 "같습니다"로 쓴다', () => {
@@ -664,7 +664,7 @@ describe('buildFearGreedMarketGapLine', () => {
         );
 
         expect(line).toBe(
-            '같은 날(2026년 1월 1일) 미국 증시 공포 탐욕 지수 65점과 같습니다.'
+            '같은 날(2026년 1월 1일) 미국 증시 공포 탐욕 지수 65점과 같아요.'
         );
     });
 

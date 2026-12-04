@@ -328,4 +328,47 @@ describe('CrossLinkCards — crypto profile', () => {
             expect(container).toBeEmptyDOMElement();
         });
     });
+
+    /**
+     * 미국 ETF는 미국 주식 프로필을 쓰지만 탭 레일에 재무제표가 없다(`tabsFor`). 페이지가 넘긴 레일 탭 키로 걸러
+     * 레일에 없는 탭 카드를 내지 않는다.
+     */
+    it('tabKeys를 주면 그 탭만 카드로 낸다(ETF는 재무제표 없음)', () => {
+        const { container } = render(
+            <CrossLinkCards
+                symbol="SPY"
+                current="news"
+                tabKeys={[
+                    'chart',
+                    'overall',
+                    'news',
+                    'fundamental',
+                    'congress',
+                    'flows',
+                    'options',
+                    'fear-greed',
+                    'position',
+                ]}
+            />
+        );
+        expect(container.querySelector('a[href="/SPY/financials"]')).toBeNull();
+        expect(
+            container.querySelector('a[href="/SPY/fundamental"]')
+        ).not.toBeNull();
+    });
+
+    it('links 모드도 tabKeys를 따른다', () => {
+        const { container } = render(
+            <CrossLinkCards
+                symbol="SPY"
+                current="overall"
+                links={['financials', 'fundamental']}
+                tabKeys={['chart', 'overall', 'fundamental']}
+            />
+        );
+        expect(container.querySelector('a[href="/SPY/financials"]')).toBeNull();
+        expect(
+            container.querySelector('a[href="/SPY/fundamental"]')
+        ).not.toBeNull();
+    });
 });

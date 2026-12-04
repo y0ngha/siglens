@@ -25,7 +25,9 @@ import { isUnresolvableDegraded } from '@/shared/lib/symbolGuard';
 import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { OptionsSnapshotProse } from '@/views/symbol/snapshot/renderers/OptionsSnapshotProse';
+import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import { symbolTabKeys } from '@/views/symbol/utils/symbolTabsConfig';
 import { OptionsEmptyState } from '@/widgets/options/OptionsEmptyState';
 import { OptionsPageClient } from '@/widgets/options/OptionsPageClient';
 import { loadHasOptionsMarket, loadOptionsSnapshot } from './_lib/optionsData';
@@ -210,7 +212,13 @@ export default async function OptionsPage({ params }: Props) {
             {/* 빈 상태 화면(`OptionsEmptyState`)은 자체 <main>을 가진다 — 정상 경로도 같은 main
                 랜드마크와 폭으로 감싼다(`OptionsPageClient`는 폭을 다시 잡지 않는다). */}
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <SymbolPageHeading>
+                <SymbolPageHeading
+                    name={symbolHeadingName(
+                        displayName,
+                        upper,
+                        assetInfo?.koreanName
+                    )}
+                >
                     {t('page.ba2808', { v0: displayName })}
                 </SymbolPageHeading>
                 {/* AI 위젯은 클라 훅으로 데이터를 받아 ISR HTML에 골격만 남긴다 — 크롤러가 읽는 AI
@@ -218,6 +226,7 @@ export default async function OptionsPage({ params }: Props) {
                 {snapshotProse}
                 <OptionsPageClient
                     symbol={upper}
+                    tabKeys={symbolTabKeys('us-equity', assetInfo)}
                     companyName={displayName}
                     snapshot={clientSnapshot}
                     slots={slots}

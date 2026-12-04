@@ -12,7 +12,7 @@ import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useKeepActiveTabInRail } from './hooks/useKeepActiveTabInRail';
 import { useSymbolTabLabels } from './hooks/useSymbolTabLabels';
 import { usePendingSymbolTab } from './SymbolTabPendingContext';
-import { tabsFor } from './utils/symbolTabsConfig';
+import { assetCategoryOf, tabsFor } from './utils/symbolTabsConfig';
 
 interface SymbolTabsProps {
     /** Ticker symbol. Will be uppercased internally. */
@@ -60,7 +60,7 @@ export function SymbolTabs({ symbol }: SymbolTabsProps) {
         assetInfo !== null
             ? marketProfileOf(assetInfo)
             : DEFAULT_MARKET_PROFILE;
-    const tabs = tabsFor(profile);
+    const tabs = tabsFor(profile, assetCategoryOf(assetInfo));
 
     return (
         <nav

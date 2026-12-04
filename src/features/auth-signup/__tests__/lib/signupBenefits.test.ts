@@ -20,11 +20,14 @@ const IDENTICAL: TierConfig = {
         member: TIER_CONFIG.models.free,
         pro: TIER_CONFIG.models.free,
     },
+    // 비회원 하루 공개 한도(가격대 잠금)도 없앤다 — 있으면 무료와 회원이 다르다.
+    featureFlags: { ...TIER_CONFIG.featureFlags, enableMeteredReveal: false },
 };
 
 describe('signupBenefits', () => {
-    it('실제 등급 설정에서 네 항목을 화면 순서대로 돌려준다', () => {
+    it('실제 등급 설정에서 다섯 항목을 화면 순서대로 돌려준다(가격대가 맨 앞)', () => {
         expect(signupBenefits()).toEqual([
+            { kind: 'levels' },
             { kind: 'timeframes', from: '5Min', to: '1Week' },
             { kind: 'detail' },
             { kind: 'models', count: 5 },
@@ -33,9 +36,10 @@ describe('signupBenefits', () => {
     });
 
     it('어떤 항목도 하루 사용 한도를 약속하지 않는다(한도는 등급 간 차이가 없다)', () => {
-        // 항목 종류는 네 가지뿐이고, 그 어느 것도 사용량·한도 문구가 아니다.
+        // 항목 종류는 다섯 가지뿐이고, 그 어느 것도 사용량·한도 문구가 아니다.
         const kinds = signupBenefits().map(benefit => benefit.kind);
         expect(kinds).toEqual([
+            'levels',
             'timeframes',
             'detail',
             'models',
@@ -51,7 +55,7 @@ describe('signupBenefits', () => {
     });
 
     it('core가 회원 등급에 열어 둔 주기라도 siglens 화면 목록(TIMEFRAMES) 밖이면 범위에 넣지 않는다', () => {
-        const [first] = signupBenefits({
+        const [, first] = signupBenefits({
             ...TIER_CONFIG,
             timeframes: {
                 ...TIER_CONFIG.timeframes,
@@ -129,6 +133,18 @@ describe('signupBenefits', () => {
     it('가입 회원 등급이 메일 리포트 대상이 아니면 항목이 없다', () => {
         const kinds = signupBenefits(TIER_CONFIG, ['pro']).map(b => b.kind);
         expect(kinds).not.toContain('emailReport');
+    });
+
+    it('비회원 하루 공개 한도가 꺼져 있으면(가격대가 모두 열려) 가격대 항목이 없다', () => {
+        const kinds = signupBenefits({
+            ...TIER_CONFIG,
+            featureFlags: {
+                ...TIER_CONFIG.featureFlags,
+                enableMeteredReveal: false,
+            },
+        }).map(b => b.kind);
+        expect(kinds).not.toContain('levels');
+        expect(kinds).toContain('timeframes');
     });
 
     it('모든 항목이 같으면 빈 목록이다', () => {

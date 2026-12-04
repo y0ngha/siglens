@@ -158,13 +158,15 @@ describe('ShareSheet', () => {
     it('names the X link with exactly its visible text', () => {
         setup();
         expect(
-            screen.getByRole('link', { name: 'X에 공유' })
+            screen.getByRole('link', { name: '분석을 X에 공유' })
         ).toBeInTheDocument();
     });
 
     it('builds the X link from the tweet text and share URL', () => {
         setup();
-        expect(screen.getByRole('link', { name: 'X에 공유' })).toHaveAttribute(
+        expect(
+            screen.getByRole('link', { name: '분석을 X에 공유' })
+        ).toHaveAttribute(
             'href',
             buildTweetIntentUrl({
                 text: defaultProps.tweetText,

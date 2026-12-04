@@ -26,7 +26,9 @@ import { isUnresolvableDegraded } from '@/shared/lib/symbolGuard';
 import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { JsonLd } from '@/shared/ui/JsonLd';
+import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import { symbolTabKeys } from '@/views/symbol/utils/symbolTabsConfig';
 import { FlowsTabBody } from './_components/FlowsTabBody';
 
 /**
@@ -127,6 +129,10 @@ export default async function FlowsPage({ params }: Props) {
     if (profileDegraded) {
         return (
             <FlowsDegraded
+                tabKeys={symbolTabKeys(
+                    krListing ? 'kr-equity' : 'us-equity',
+                    assetInfo
+                )}
                 displayName={displayName}
                 symbol={upper}
                 krListing={krListing}
@@ -148,6 +154,10 @@ export default async function FlowsPage({ params }: Props) {
         await shortenRevalidateForRuntimeDegrade();
         return (
             <FlowsDegraded
+                tabKeys={symbolTabKeys(
+                    krListing ? 'kr-equity' : 'us-equity',
+                    assetInfo
+                )}
                 displayName={displayName}
                 symbol={upper}
                 krListing={krListing}
@@ -201,13 +211,25 @@ export default async function FlowsPage({ params }: Props) {
             <JsonLd data={jsonLd} />
             <JsonLd data={breadcrumbJsonLd} />
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <SymbolPageHeading>{heading}</SymbolPageHeading>
+                <SymbolPageHeading
+                    name={symbolHeadingName(
+                        displayName,
+                        upper,
+                        assetInfo?.koreanName
+                    )}
+                >
+                    {heading}
+                </SymbolPageHeading>
                 <FlowsTabBody
                     flows={flows}
                     symbol={upper}
                     krListing={krListing}
                 />
                 <CrossLinkCards
+                    tabKeys={symbolTabKeys(
+                        krListing ? 'kr-equity' : 'us-equity',
+                        assetInfo
+                    )}
                     symbol={upper}
                     current="flows"
                     marketProfile={krListing ? 'kr-equity' : 'us-equity'}

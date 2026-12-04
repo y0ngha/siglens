@@ -5,6 +5,7 @@ import {
     type MarketProfileId,
     type AssetClass,
     type MarketRegion,
+    type TabKey,
 } from '@/shared/config/marketProfile/types';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { CARD_LINK_CLASSES } from '@/shared/lib/cardStyles';
@@ -146,6 +147,13 @@ interface CrossLinkCardsProps {
      * 이미 링크하므로 사용자 내비게이션은 줄지 않는다. 링크와 설명 문장은 서버 HTML에 그대로 남는다.
      */
     links?: readonly PageKey[];
+    /**
+     * 이 종목의 탭 레일이 실제로 보이는 탭 키(`symbolTabKeys` = `tabsFor(profile, assetCategory)`). 주면 프로필
+     * 탭 목록 대신 이 목록으로 카드를 거른다 — 미국 ETF는 미국 주식 프로필을 쓰지만 재무제표 탭이 없어서, 프로필만
+     * 보면 레일에 없는 `/SPY/financials` 카드가 나간다. 레이어상 이 컴포넌트는 판정(`views`)을 직접 부르지 못해
+     * 페이지가 계산해 넘긴다. 생략하면 예전처럼 프로필의 탭 전체다.
+     */
+    tabKeys?: readonly TabKey[];
 }
 
 /** {@link CrossLinkCards}의 `links` 모드 — 카드 대신 화살표 링크 목록. */
@@ -201,13 +209,18 @@ export function CrossLinkCards({
     marketProfile = 'us-equity',
     indexableOnly = false,
     links,
+    tabKeys,
 }: CrossLinkCardsProps) {
     const t = useTranslations('shared.ui');
     const headingId = useId();
     // 전용 네임스페이스 — 카드 라벨·설명은 페이지 키로 조회한다.
     const tCard = useTranslations('shared.crossLink');
     const descriptor = getDescriptor(marketProfile);
-    const allowedTabKeys = new Set(descriptor.tabs);
+    const allowedTabKeys = new Set(
+        tabKeys === undefined
+            ? descriptor.tabs
+            : tabKeys.filter(key => descriptor.tabs.includes(key))
+    );
     const assetClass = descriptor.assetClass;
     if (links !== undefined) {
         return (

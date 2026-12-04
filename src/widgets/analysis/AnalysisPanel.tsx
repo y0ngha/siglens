@@ -147,6 +147,11 @@ interface AnalysisPanelProps {
      */
     hideTrendBadge?: boolean;
     /**
+     * 쉽게보기 잠금 안내에서 가입 링크를 뺀다. 종목 화면의 비회원은 패널 위 "한눈에 보기" 카드가 이미
+     * "가입하고 가격대 보기"를 들고 있어, 여기 하나 더 두면 같은 화면에 가입 요청이 겹친다. 안내 문장은 남는다.
+     */
+    hideLockedSignupCta?: boolean;
+    /**
      * 머리에 "리포트 복사" 버튼을 둘지. 공유 페이지는 `true`, 종목 페이지는 `false`다.
      * 기본값을 두지 않는다 — 한쪽 화면에 맞춘 기본값이 다른 화면의 동작을 조용히 바꾸지 않도록
      * 호출부가 항상 정한다. `false`면 복사 훅도 돌리지 않는다(`CopyableAnalysisPanelHeader`).
@@ -191,6 +196,7 @@ export function AnalysisPanel({
     onClearOverlayHighlight,
     feedbackSettings,
     hideTrendBadge = false,
+    hideLockedSignupCta = false,
     showCopyReport,
     endActions,
 }: AnalysisPanelProps) {
@@ -275,6 +281,7 @@ export function AnalysisPanel({
             <PlainAnalysisSwitch
                 plain={showProgress ? null : plain}
                 hasLockedDetails={locked.hasLockedDetails}
+                hideLockedSignupCta={hideLockedSignupCta}
                 renderToggle={toggle =>
                     toggle !== null && (
                         <div className="flex justify-end">{toggle}</div>

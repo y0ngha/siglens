@@ -88,44 +88,44 @@ describe('FundamentalFactsCard', () => {
             screen.getByRole('heading', { name: 'SEALSQ 재무와 수급 요약' })
         ).toBeInTheDocument();
         expect(screen.getAllByRole('listitem')).toHaveLength(ALL_FACTS.length);
-        expect(screen.getByText(/약 11\.2년치 규모입니다/)).toBeInTheDocument();
+        expect(screen.getByText(/약 11\.2년치 규모예요/)).toBeInTheDocument();
         expect(
             screen.getByText('2025년 12월 31일 연간 재무제표 기준')
         ).toBeInTheDocument();
         expect(
-            screen.getByText(/증자 관련 SEC 공시가 2건 있었습니다/)
+            screen.getByText(/증자 관련 SEC 공시가 2건 있었어요/)
         ).toBeInTheDocument();
         expect(
-            screen.getByText('그중 시장가 발행(ATM) 공시가 1건입니다.')
+            screen.getByText('그중 시장가 발행(ATM) 공시가 1건이에요.')
         ).toBeInTheDocument();
         expect(screen.getByText(/매도 3건/)).toBeInTheDocument();
         expect(
             screen.getByText(
-                '공매도 잔고는 유통주식의 12.4%이고, 하루 평균 거래량으로 다 갚는 데 2.0일이 걸리는 규모입니다.'
+                '공매도 잔고는 유통주식의 12.4%이고, 하루 평균 거래량으로 다 갚는 데 2.0일이 걸리는 규모예요.'
             )
         ).toBeInTheDocument();
         const usd = (v: number) => formatCurrencyForSymbol(v, 'LAES', 'ko');
         expect(
             screen.getByText(
-                `애널리스트 평균 목표가는 ${usd(5.875)}이고, 범위는 ${usd(3.75)}~${usd(8)}입니다.`
+                `애널리스트 평균 목표가는 ${usd(5.875)}이고, 범위는 ${usd(3.75)}부터 ${usd(8)}까지예요.`
             )
         ).toBeInTheDocument();
         expect(
-            screen.getByText('최근 3개월 동안 새로 나온 목표가는 없습니다.')
+            screen.getByText('최근 3개월 동안 새로 나온 목표가는 없어요.')
         ).toBeInTheDocument();
         expect(
             screen.getByText(
-                '최근 2번 연속으로 EPS가 시장 예상치를 밑돌았습니다.'
-            )
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText(
-                '다음 실적 발표 예정일은 2026년 11월 20일이고, 13일 남았습니다.'
+                '최근 2번 연속으로 EPS가 시장 예상치를 밑돌았어요.'
             )
         ).toBeInTheDocument();
         expect(
             screen.getByText(
-                `직전 발표(2026년 9월 11일)의 EPS는 예상치 대비 ${formatFactSignedPercent(-30, 'ko')}였습니다.`
+                '다음 실적 발표 예정일은 2026년 11월 20일이고, 13일 남았어요.'
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                `직전 발표(2026년 9월 11일)의 EPS는 예상치 대비 ${formatFactSignedPercent(-30, 'ko')}였어요.`
             )
         ).toBeInTheDocument();
     });
@@ -151,7 +151,7 @@ describe('FundamentalFactsCard', () => {
         );
         expect(
             screen.getByText(
-                `애널리스트 평균 목표가는 ${formatCurrencyForSymbol(10, 'AAPL', 'ko')}입니다.`
+                `애널리스트 평균 목표가는 ${formatCurrencyForSymbol(10, 'AAPL', 'ko')} 수준이에요.`
             )
         ).toBeInTheDocument();
         expect(screen.queryByText(/투자의견은/)).toBeNull();
@@ -174,7 +174,7 @@ describe('FundamentalFactsCard', () => {
         );
         expect(
             screen.getByText(
-                '공매도 잔고는 하루 평균 거래량으로 다 갚는 데 6.1일이 걸리는 규모입니다.'
+                '공매도 잔고는 하루 평균 거래량으로 다 갚는 데 6.1일이 걸리는 규모예요.'
             )
         ).toBeInTheDocument();
         expect(screen.getByText('FINRA 공매도 잔고')).toBeInTheDocument();
@@ -198,7 +198,7 @@ describe('FundamentalFactsCard', () => {
         );
         expect(
             screen.getByText(
-                '최근 임원과 주요주주의 지분 변동 보고는 4건(보고자 2명)이고, 순변동은 -1,200주입니다.'
+                '최근 임원과 주요주주의 지분 변동 보고는 4건(보고자 2명)이고, 순변동은 -1,200주예요.'
             )
         ).toBeInTheDocument();
         expect(
@@ -292,12 +292,12 @@ describe('FundamentalFactsCard', () => {
                 render(earnings(true, session));
                 expect(
                     screen.getByText(
-                        `다음 실적 발표일은 2026년 11월 20일(${label})로 확정됐고, 13일 남았습니다.`
+                        `다음 실적 발표일은 2026년 11월 20일(${label})로 확정됐고, 13일 남았어요.`
                     )
                 ).toBeInTheDocument();
                 expect(
                     screen.getByText(
-                        '회사가 확정한 일정입니다(Yahoo Finance 집계)'
+                        '회사가 확정한 일정이에요(Yahoo Finance 집계)'
                     )
                 ).toBeInTheDocument();
                 expect(
@@ -310,11 +310,11 @@ describe('FundamentalFactsCard', () => {
             render(earnings(true, null));
             expect(
                 screen.getByText(
-                    '다음 실적 발표일은 2026년 11월 20일로 확정됐고, 13일 남았습니다.'
+                    '다음 실적 발표일은 2026년 11월 20일로 확정됐고, 13일 남았어요.'
                 )
             ).toBeInTheDocument();
             expect(
-                screen.getByText('회사가 확정한 일정입니다(Yahoo Finance 집계)')
+                screen.getByText('회사가 확정한 일정이에요(Yahoo Finance 집계)')
             ).toBeInTheDocument();
         });
 
@@ -324,12 +324,12 @@ describe('FundamentalFactsCard', () => {
                 render(earnings(confirmed, null));
                 expect(
                     screen.getByText(
-                        '다음 실적 발표 예정일은 2026년 11월 20일이고, 13일 남았습니다.'
+                        '다음 실적 발표 예정일은 2026년 11월 20일이고, 13일 남았어요.'
                     )
                 ).toBeInTheDocument();
                 expect(
                     screen.getByText(
-                        '예상 일정이라 회사 공지에 따라 바뀔 수 있습니다'
+                        '예상 일정이라 회사 공지에 따라 바뀔 수 있어요'
                     )
                 ).toBeInTheDocument();
             }

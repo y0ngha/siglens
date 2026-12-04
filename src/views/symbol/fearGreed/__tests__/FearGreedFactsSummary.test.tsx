@@ -168,13 +168,11 @@ describe('FearGreedFactsSummary', () => {
         );
 
         expect(
-            getByText(
-                '추세 그룹 점수(66점)가 수급 그룹(58점)보다 8점 높습니다.'
-            )
+            getByText('추세 그룹 점수(66점)가 수급 그룹(58점)보다 8점 높아요.')
         ).toBeInTheDocument();
         expect(
             getByText(
-                /평소와 가장 다른 것은 최근 252봉 위치입니다\. 과거 값의 95% 지점/
+                /최근 252봉 위치 지표가 평소와 가장 달라요\. 과거 값의 95% 지점/
             )
         ).toBeInTheDocument();
     });
@@ -317,7 +315,7 @@ describe('FearGreedFactsSummary', () => {
             ).toBeInTheDocument();
             expect(getByText(/가운데 값은 55점/)).toBeInTheDocument();
             expect(
-                getByText(/현재 37점은 이 기간 점수 중 24% 지점입니다/)
+                getByText(/현재 37점은 이 기간 점수 중 24% 지점이에요/)
             ).toBeInTheDocument();
             // P5: 5단계 라벨 전부가 표본에 등장해 전부 언급된다(0일 구간 없음).
             expect(getByText(/최근 80거래일 중/)).toBeInTheDocument();
@@ -359,17 +357,17 @@ describe('FearGreedFactsSummary', () => {
             );
 
             expect(
-                getByText(/최근 점수 구간이 바뀐 기록은 .+ → .+입니다\./)
+                getByText(/최근 점수 구간이 바뀐 기록: .+ → .+/)
             ).toBeInTheDocument();
             expect(
-                getByText(/미국 증시 공포 탐욕 지수 \d+점보다 10점 높습니다/)
+                getByText(/미국 증시 공포 탐욕 지수 \d+점보다 10점 높아요/)
             ).toBeInTheDocument();
             const block = getByRole('group', {
                 name: '극단 구간 기록',
             });
             expect(block).toHaveTextContent('집계 기간:');
             expect(block).toHaveTextContent(
-                '앞으로의 가격을 예측하거나 매수나 매도를 권하지 않습니다'
+                '앞으로의 가격을 예측하거나 매수나 매도를 권하지 않아요'
             );
         });
 
@@ -448,7 +446,7 @@ describe('FearGreedFactsSummary — DOM 순서', () => {
         // FIXTURE: 80·90·95는 범위 밖(높은 편), 65·55는 범위 안.
         expect(
             getByText(
-                /평소 범위\(과거 값의 25~75% 지점\)를 벗어난 지표는 평소 대비 거래량 이탈\(등락 방향 반영\)\(높은 편\), 200일 이동평균과의 거리\(높은 편\), 최근 252봉 위치\(높은 편\)입니다\./
+                /평소 범위\(과거 값의 25~75% 지점\)를 벗어난 지표: 평소 대비 거래량 이탈\(등락 방향 반영\)\(높은 편\), 200일 이동평균과의 거리\(높은 편\), 최근 252봉 위치\(높은 편\)/
             )
         ).toBeInTheDocument();
     });
@@ -473,7 +471,7 @@ describe('FearGreedFactsSummary — DOM 순서', () => {
 
         expect(
             getByText(
-                '모든 지표가 평소 범위(과거 값의 25~75% 지점) 안에 있습니다.'
+                '모든 지표가 평소 범위(과거 값의 25~75% 지점) 안에 있어요.'
             )
         ).toBeInTheDocument();
     });

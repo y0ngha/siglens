@@ -202,7 +202,7 @@ describe('MobileAnalysisSheet', () => {
 
         expect(screen.getByText('AI 분석 패널')).toBeDefined();
         expect(
-            screen.getByText('위로 드래그하여 분석 내용을 확인하세요')
+            screen.getByText('위로 끌어올리면 분석 전체를 볼 수 있어요')
         ).toBeDefined();
     });
 

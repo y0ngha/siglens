@@ -12,6 +12,8 @@ vi.mock('@/entities/ticker/api', () => ({
     isTabAllowedForSymbol: vi.fn(),
 }));
 vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+    // 탭 목록(`symbolTabKeys`)이 자산 종류를 묻는다. 이 테스트의 종목은 주식이다.
+    classifyAssetStrict: vi.fn(() => 'stock'),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
 }));
 vi.mock('@/entities/ticker/lib/ticker', () => ({
@@ -93,6 +95,7 @@ vi.mock('@/shared/lib/seoSymbol', async importOriginal => ({
 }));
 
 import { notFound } from 'next/navigation';
+import type { ReactElement } from 'react';
 import {
     describe,
     expect,
@@ -101,12 +104,14 @@ import {
     vi,
     type MockedFunction,
 } from 'vitest';
+import { FinancialsNotApplicable } from '@/app/[locale]/[symbol]/financials/_components/FinancialsNotApplicable';
 import { getFinancialsPageData } from '@/app/[locale]/[symbol]/financials/financialData';
 import FinancialsPage, {
     generateMetadata,
     revalidate,
 } from '@/app/[locale]/[symbol]/financials/page';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
+import { classifyAssetStrict } from '@/entities/ticker/lib/assetClassification';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
 import { NOINDEX_SYMBOL_METADATA } from '@/shared/lib/seo';
@@ -171,6 +176,49 @@ describe('Financials page tab guard', () => {
         // Guard must not have triggered notFound.
         expect(mockNotFound).not.toHaveBeenCalled();
     });
+
+    /**
+     * ETF·지수는 재무제표가 없다. 탭 레일은 이 탭을 숨기지만 주소로 들어오면 예전에는 거짓 장애 안내("일시적으로
+     * 불러올 수 없어요")가 떴다. 없는 이유와 대신 볼 탭을 보이는 화면을 그리고, 재무 FMP fetch는 하지 않는다.
+     */
+    it.each(['etf', 'index'] as const)(
+        '%s는 재무 fetch 없이 "재무제표가 없어요" 화면을 그리고, 하단 링크에서 재무제표를 뺀다',
+        async category => {
+            vi.mocked(classifyAssetStrict).mockReturnValue(category);
+            try {
+                mockIsTabAllowed.mockResolvedValue(true);
+                mockGetAssetInfoResilient.mockResolvedValue({
+                    assetInfo: {
+                        symbol: 'SPY',
+                        name: 'SPDR S&P 500 ETF Trust',
+                        koreanName: 'S&P500 ETF',
+                    },
+                    degraded: false,
+                } as Awaited<ReturnType<typeof getAssetInfoResilient>>);
+                mockGetProfileResilient.mockResolvedValue({
+                    profile: { sector: 'Financial Services', description: '' },
+                    degraded: false,
+                } as Awaited<ReturnType<typeof getProfileResilient>>);
+
+                const tree = (await FinancialsPage({
+                    params: Promise.resolve({ locale: 'ko', symbol: 'SPY' }),
+                })) as ReactElement<{
+                    category: string;
+                    tabKeys: readonly string[];
+                }>;
+                await new Promise(resolve => setTimeout(resolve, 0));
+
+                expect(tree.type).toBe(FinancialsNotApplicable);
+                expect(tree.props.category).toBe(category);
+                expect(tree.props.tabKeys).not.toContain('financials');
+                expect(tree.props.tabKeys).toContain('fundamental');
+                expect(getFinancialsPageData).not.toHaveBeenCalled();
+                expect(mockNotFound).not.toHaveBeenCalled();
+            } finally {
+                vi.mocked(classifyAssetStrict).mockReturnValue('stock');
+            }
+        }
+    );
 
     it('guard runs BEFORE getProfileResilient (guard short-circuits first)', async () => {
         mockIsTabAllowed.mockResolvedValue(false);

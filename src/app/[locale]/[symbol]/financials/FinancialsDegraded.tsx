@@ -1,6 +1,9 @@
 import { useTranslations } from 'next-intl';
 import { SymbolDegradedShell } from '@/app/[locale]/[symbol]/SymbolDegradedShell';
-import type { MarketProfileId } from '@/shared/config/marketProfile/types';
+import type {
+    MarketProfileId,
+    TabKey,
+} from '@/shared/config/marketProfile/types';
 import { FinancialsSnapshotProse } from '@/views/symbol/snapshot/renderers/FinancialsSnapshotProse';
 
 interface FinancialsDegradedProps {
@@ -27,6 +30,8 @@ interface FinancialsDegradedProps {
     snapshotContent?: unknown;
     /** 스냅샷 행의 `generatedAt`. 프로즈 셸의 기준일 캡션에 쓴다. */
     snapshotGeneratedAt?: Date;
+    /** 이 종목의 탭 레일 탭 키(`symbolTabKeys`). 하단 링크가 레일에 없는 탭(ETF의 재무제표)을 가리키지 않게 한다. */
+    tabKeys?: readonly TabKey[];
 }
 
 /**
@@ -44,6 +49,7 @@ export function FinancialsDegraded({
     marketProfile,
     snapshotContent,
     snapshotGeneratedAt,
+    tabKeys,
 }: FinancialsDegradedProps) {
     const t = useTranslations('app.symbol');
     return (
@@ -54,6 +60,7 @@ export function FinancialsDegraded({
             symbol={symbol}
             current="financials"
             marketProfile={marketProfile}
+            tabKeys={tabKeys}
         >
             <FinancialsSnapshotProse
                 content={snapshotContent}

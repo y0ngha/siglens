@@ -27,7 +27,6 @@
     "src/features/watchlist/ui/WatchlistQuickButton.tsx",
     "src/features/watchlist/ui/WatchlistTabs.tsx",
     "src/features/watchlist/ui/home/HomeWatchlistAddCard.tsx",
-    "src/shared/ui/AiAnalysisAwaitingSection.tsx",
     "src/shared/ui/AiSummaryErrorSection.tsx",
     "src/shared/ui/AnalysisViewToggle.tsx",
     "src/shared/ui/InfoTooltip.tsx",
@@ -81,7 +80,6 @@
     "src/widgets/news/ui/ai-summary/NewsAiSummaryInlineError.tsx",
     "src/widgets/notice-popup/ui/dialog/NoticeDialogHeader.tsx",
     "src/widgets/options/OptionsChainTable.tsx",
-    "src/widgets/options/ui/expiration/ExpirationChip.tsx",
     "src/widgets/replay/ui/controls/ReplayPauseButton.tsx",
     "src/widgets/share/ui/modal/ShareModalHeader.tsx",
     "src/widgets/share/ui/sheet/ShareSheetCopyAction.tsx"

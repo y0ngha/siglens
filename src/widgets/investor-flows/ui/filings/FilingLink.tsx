@@ -1,10 +1,15 @@
 /**
  * 공시 원문 링크(새 탭) — 표·목록에서 여러 번 나오는 같은 글자의 링크를 스크린리더가 구분하게 이름을 따로 받는다.
  */
+import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
 import { toSafeHttpUrl } from '@/shared/lib/safeUrl';
 
-const LINK_CLASS =
-    'tap-target rounded text-xs text-primary-400 underline transition-colors hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
+// 표 행 안의 짧은 링크라 보이는 크기는 글자 그대로 두고 누르는 높이만 44px로 넓힌다(DESIGN.md#DS-23).
+const LINK_CLASS = cn(
+    TOUCH_TARGET_44,
+    'rounded text-xs text-primary-400 underline transition-colors hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
+);
 
 interface FilingLinkProps {
     readonly url: string;

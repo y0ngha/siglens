@@ -213,7 +213,7 @@ describe('StockChart resize hydration behavior', () => {
     it('does not crash with empty bars on mount', () => {
         const { container } = render(<StockChart bars={[]} timeframe="1Day" />);
         expect(container.querySelector('p')).toHaveTextContent(
-            '차트 데이터가 없습니다'
+            '차트 데이터가 없어요'
         );
     });
 });

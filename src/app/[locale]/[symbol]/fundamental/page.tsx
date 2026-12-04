@@ -37,7 +37,9 @@ import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { FundamentalSnapshotProse } from '@/views/symbol/snapshot/renderers/FundamentalSnapshotProse';
+import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import { symbolTabKeys } from '@/views/symbol/utils/symbolTabsConfig';
 import { FundamentalAiSummary } from '@/widgets/fundamental/FundamentalAiSummary';
 import { FundamentalAiSummaryError } from '@/widgets/fundamental/FundamentalAiSummaryError';
 import { FundamentalAiSummarySkeleton } from '@/widgets/fundamental/FundamentalAiSummarySkeleton';
@@ -177,6 +179,7 @@ export default async function FundamentalPage({ params }: Props) {
         await flagNoindexDegradedRender();
         return (
             <FundamentalDegraded
+                tabKeys={symbolTabKeys(marketProfile, assetInfo)}
                 displayName={displayName}
                 symbol={upper}
                 marketProfile={marketProfile}
@@ -246,7 +249,13 @@ export default async function FundamentalPage({ params }: Props) {
             <JsonLd data={jsonLd} />
             <JsonLd data={breadcrumbJsonLd} />
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <SymbolPageHeading>
+                <SymbolPageHeading
+                    name={symbolHeadingName(
+                        displayName,
+                        upper,
+                        assetInfo?.koreanName
+                    )}
+                >
                     {t('page.9e0659', { v0: displayName })}
                 </SymbolPageHeading>
                 {/* 종목 고유 문장이라 프로필(FMP 회사 소개 — 웹 전체에 같은 글)보다 앞에 둔다. */}
@@ -296,6 +305,7 @@ export default async function FundamentalPage({ params }: Props) {
                 <FinancialHealthSection symbol={upper} />
                 <FutureDirectionSection symbol={upper} />
                 <CrossLinkCards
+                    tabKeys={symbolTabKeys(marketProfile, assetInfo)}
                     symbol={upper}
                     current="fundamental"
                     marketProfile={marketProfile}

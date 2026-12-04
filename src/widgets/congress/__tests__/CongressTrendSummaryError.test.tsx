@@ -45,14 +45,14 @@ describe('CongressTrendSummaryError', () => {
 
     it('falls back to the generic congress message for non-Error values', () => {
         // Congress generic fallback differs from financials:
-        //   financials → '분석 중 오류가 발생했습니다.'
-        //   congress   → '동향 해석 중 오류가 발생했습니다.'
+        //   financials → '분석하는 중에 문제가 생겼어요.'
+        //   congress   → '동향을 해석하는 중에 문제가 생겼어요.'
         mockGetFmpMsg.mockReturnValue(null);
 
         renderError('just a string');
 
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '동향 해석 중 오류가 발생했습니다.'
+            '동향을 해석하는 중에 문제가 생겼어요.'
         );
     });
 

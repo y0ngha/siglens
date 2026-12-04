@@ -63,7 +63,7 @@ describe('ShareCandlestickChart', () => {
     it('renders empty state message when bars is empty', () => {
         render(<ShareCandlestickChart bars={[]} />);
 
-        expect(screen.getByText('차트 데이터가 없습니다')).toBeInTheDocument();
+        expect(screen.getByText('차트 데이터가 없어요')).toBeInTheDocument();
         expect(mockAddSeries).not.toHaveBeenCalled();
     });
 

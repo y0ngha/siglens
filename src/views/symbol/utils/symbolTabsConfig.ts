@@ -2,11 +2,16 @@
  * 탭 레일(`SymbolTabs`)·브레드크럼(`SymbolLayoutHeader`)·`[symbol]` 레이아웃이 함께 읽는 탭 정의 —
  * 각자 탭 목록을 들면 노출되는 탭과 링크가 갈린다.
  */
+import {
+    type AssetCategory,
+    classifyAssetStrict,
+} from '@/entities/ticker/lib/assetClassification';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import {
     type MarketProfileId,
     type TabKey,
 } from '@/shared/config/marketProfile/types';
+import type { AssetInfo } from '@/shared/lib/types';
 
 /**
  * Single source of truth for the symbol analysis tabs. Kept in a non-`'use client'`
@@ -62,10 +67,48 @@ export const TABS = [
     },
 ] as const;
 
-/** Tabs visible for a given market profile, in canonical order. */
-export function tabsFor(profile: MarketProfileId): (typeof TABS)[number][] {
+/**
+ * 탭 목록을 가르는 자산 종류. 확실한 신호(지수 접두사, ETF 목록)만 본다(`classifyAssetStrict`) — 이름만 닮은
+ * 회사의 재무제표 탭을 숨기지 않게 한다. 자산 정보를 아직 모르거나 없으면 주식으로 본다(전체 탭, 예전 동작).
+ */
+export function assetCategoryOf(
+    assetInfo: AssetInfo | null | undefined
+): AssetCategory {
+    if (!assetInfo) return 'stock';
+    return classifyAssetStrict(assetInfo.symbol, assetInfo.fmpSymbol);
+}
+
+/** 회사가 아닌 자산(ETF·지수)에서 빼는 탭. 재무제표는 회사의 손익·재무상태표라 ETF·지수에는 영영 없다. */
+const COMPANY_ONLY_TABS: ReadonlySet<TabKey> = new Set<TabKey>(['financials']);
+
+/**
+ * Tabs visible for a given market profile, in canonical order.
+ *
+ * `assetCategory`가 `stock`이 아니면(ETF·지수) 회사 전용 탭(재무제표)을 뺀다. 미국 ETF는 미국 주식 프로필을
+ * 그대로 쓰므로 프로필만으로는 갈리지 않는다 — 예전에는 SPY의 재무제표 탭이 "재무 데이터를 일시적으로 불러올 수
+ * 없어요"라는 거짓 장애 안내를 보였다. 판정은 확실한 신호만 보는 `classifyAssetStrict`다(`assetCategoryOf`).
+ */
+export function tabsFor(
+    profile: MarketProfileId,
+    assetCategory: AssetCategory
+): (typeof TABS)[number][] {
     const allowed = new Set(getDescriptor(profile).tabs);
-    return TABS.filter(t => allowed.has(t.key));
+    return TABS.filter(
+        t =>
+            allowed.has(t.key) &&
+            (assetCategory === 'stock' || !COMPANY_ONLY_TABS.has(t.key))
+    );
+}
+
+/**
+ * 이 종목의 탭 레일에 보이는 탭 키. 페이지가 `CrossLinkCards`(`tabKeys`)에 넘겨 레일과 하단 링크가 같은 탭을
+ * 말하게 한다. 자산 정보를 모르면 주식으로 본다(`assetCategoryOf`).
+ */
+export function symbolTabKeys(
+    profile: MarketProfileId,
+    assetInfo: AssetInfo | null | undefined
+): TabKey[] {
+    return tabsFor(profile, assetCategoryOf(assetInfo)).map(tab => tab.key);
 }
 
 /** 차트(종목 루트 `/{T}`)를 뺀 하위 탭 — 브레드크럼에서 종목명 다음 셋째 마디가 되는 탭들. */
