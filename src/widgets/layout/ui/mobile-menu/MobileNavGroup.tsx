@@ -49,25 +49,21 @@ export function MobileNavGroup({
                     onNavigate={onNavigate}
                 />
             )}
+            {/* 지역까지만 그린다. 뉴스의 미국 하위 분류는 지역 페이지(`/news/us`)의 링크에서 고르고, 데스크톱
+                내비 드롭다운은 그대로 펼친다. 하위 분류 페이지에 있으면 그 지역 줄을 현재 위치로 표시한다. */}
             {vertical.regions.map(region => (
-                <div key={region.href}>
-                    <MobileNavLink
-                        href={region.href}
-                        label={tNav(region.labelKey)}
-                        active={isHrefActive(region.href, pathname)}
-                        onNavigate={onNavigate}
-                    />
-                    {region.children.map(leaf => (
-                        <MobileNavLink
-                            key={leaf.href}
-                            href={leaf.href}
-                            label={tNav(leaf.labelKey)}
-                            active={isHrefActive(leaf.href, pathname)}
-                            onNavigate={onNavigate}
-                            indented
-                        />
-                    ))}
-                </div>
+                <MobileNavLink
+                    key={region.href}
+                    href={region.href}
+                    label={tNav(region.labelKey)}
+                    active={
+                        isHrefActive(region.href, pathname) ||
+                        region.children.some(leaf =>
+                            isHrefActive(leaf.href, pathname)
+                        )
+                    }
+                    onNavigate={onNavigate}
+                />
             ))}
         </div>
     );

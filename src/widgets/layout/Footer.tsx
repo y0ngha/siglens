@@ -67,7 +67,7 @@ export function Footer() {
                 <div className="flex flex-col-reverse gap-10 lg:flex-row lg:items-start lg:justify-between lg:gap-16">
                     {/* 왼쪽 — 저작권·저장소·약관·문의. 한 줄로 흐르되 좁아지면 감싼다.
                         `gap-x-6`은 소셜 링크 터치 상자가 서로 겹치지 않는 최소 간격이다. */}
-                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:min-w-0 lg:flex-1">
                         {/* `whitespace-nowrap`: 320px에서 `© 2026` / 브랜드가 두 줄로 쪼개지지 않게 한다. */}
                         <p className="text-sm whitespace-nowrap text-secondary-400">
                             © <CurrentYear /> {brand}
@@ -86,7 +86,7 @@ export function Footer() {
                         </FooterSocialLink>
                         <nav
                             aria-label={t('Footer.5f5d12')}
-                            className="flex flex-wrap items-center gap-x-4 gap-y-2"
+                            className="flex flex-wrap items-center gap-x-4"
                         >
                             {/* 소개가 약관보다 앞 — 크롤러·독자 모두 "누가 만들었나"를 먼저 본다.
                                 전 페이지에서 크롤 가능한 유일한 `/about` 링크다. */}
@@ -151,10 +151,11 @@ export function Footer() {
                         </nav>
                     </div>
 
-                    {/* 오른쪽 — 사이트맵. 좁은 화면에서는 2열, 넓어지면 버티컬 수만큼 편다. */}
+                    {/* 오른쪽 — 사이트맵. 좁은 화면에서는 2열, 넓어지면 버티컬 수만큼 편다. `lg`에서는 줄어들지 않고
+                        (`shrink-0`) 왼쪽 묶음이 남는 폭을 쓴다 — 거꾸로면 열이 눌려 링크마다 두 줄이 된다. */}
                     <nav
                         aria-label={t('Footer.40df0a')}
-                        className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-4 lg:gap-x-14"
+                        className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-4 lg:shrink-0 lg:gap-x-10"
                     >
                         {navColumns.map(column => (
                             <FooterNavColumn key={column.id} column={column} />

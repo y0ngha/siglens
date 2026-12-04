@@ -11,7 +11,10 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ClientDashboardScope } from '@/shared/config/dashboardScope';
 import { cn } from '@/shared/lib/cn';
-import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
+import {
+    HEADING_SECTION,
+    HEADING_SUBSECTION,
+} from '@/shared/lib/typographyStyles';
 import { BriefingRegion } from './BriefingRegion';
 import { useMarketBriefing } from './hooks/useMarketBriefing';
 import { useMarketSummary } from './hooks/useMarketSummary';
@@ -124,6 +127,10 @@ export function MarketSummaryPanel({
                     </div>
                 </div>
                 <div id={MARKET_SECTION_IDS.briefing} className="scroll-mt-20">
+                    {/* 구역 칩 "브리핑"이 닿는 자리라 제목을 둔다 — 칩으로 내려온 사람이 무엇에 닿았는지 알 수 있게. */}
+                    <h3 className={cn('mb-3', HEADING_SUBSECTION)}>
+                        {t('MarketSummaryPanel.briefingHeading')}
+                    </h3>
                     <BriefingRegion
                         input={briefing}
                         scope={scope}

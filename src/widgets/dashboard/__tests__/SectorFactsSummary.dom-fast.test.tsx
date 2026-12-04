@@ -65,7 +65,7 @@ describe('SectorFactsSummary', () => {
     it('(Happy) h2 heading이 있다', () => {
         renderSummary([makeStock('AAPL', 'XLK', 'bullish')]);
         expect(
-            screen.getByRole('heading', { name: /섹터별 신호 모아보기/ })
+            screen.getByRole('heading', { name: '섹터별 신호 요약' })
         ).toBeInTheDocument();
     });
 

@@ -23,11 +23,11 @@ describe('documentTitleOf', () => {
 });
 
 describe('buildSiteOverride', () => {
-    it('ko 메인 호스트 문구: 제목에 브랜드를 붙이고 안내 문구의 줄바꿈을 접는다', async () => {
+    it('ko 메인 호스트 문구: 제목에 브랜드를 붙이고 안내 문구를 한 줄로 쓴다', async () => {
         await expect(buildSiteOverride('ko')).resolves.toEqual({
-            documentTitle: '페이지를 찾을 수 없습니다 | 시그렌즈',
-            headline: '페이지를 찾을 수 없습니다',
-            body: '요청하신 페이지가 존재하지 않거나 이동되었을 수 있습니다. 아래에서 종목을 검색하거나, 인기 종목을 확인해 보세요.',
+            documentTitle: '페이지를 찾을 수 없어요 | 시그렌즈',
+            headline: '페이지를 찾을 수 없어요',
+            body: '주소가 바뀌었거나 없는 페이지예요.',
             homeLabel: '시그렌즈 홈으로 돌아가기',
         });
     });

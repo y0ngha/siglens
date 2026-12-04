@@ -60,7 +60,7 @@ describe('EconomyMacroFacts', () => {
     it('treasury가 null이어도 기준금리만 있으면 렌더 (부분 데이터)', () => {
         render(<EconomyMacroFacts snapshot={snap({ treasury: null })} />);
         expect(
-            screen.getByText(/현재 미국 기준금리는 5\.33%입니다/)
+            screen.getByText(/현재 미국 기준금리는 5\.33%예요/)
         ).toBeInTheDocument();
     });
 

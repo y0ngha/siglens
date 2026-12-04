@@ -76,7 +76,9 @@ describe('CategoryCard', () => {
     it('previewHeadlines가 비어 있으면 fallback 문구를 렌더한다', () => {
         render(<CategoryCard {...DEFAULTS} previewHeadlines={[]} />);
         expect(
-            screen.getByText('최신 뉴스를 불러오고 있어요.')
+            screen.getByText(
+                '아직 모은 기사가 없어요. 더보기에서 지난 기사를 볼 수 있어요.'
+            )
         ).toBeInTheDocument();
     });
 

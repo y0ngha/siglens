@@ -209,7 +209,10 @@ export function TickerAutocomplete({
                         onMouseDown={keepInputFocus}
                         className={cn(
                             SURFACE_FLOATING,
-                            'absolute top-full left-0 z-50 mt-1 w-full overflow-hidden shadow-lg'
+                            'absolute top-full z-50 mt-1 w-full overflow-hidden shadow-lg',
+                            // 헤더의 좁은 입력(약 270px)에 폭을 맞추면 이름·영문명이 잘려 비슷한 결과를
+                            // 가를 수 없다. 헤더에서는 오른쪽 끝을 입력에 맞춘 채 24rem(`min-w-96`)까지 왼쪽으로 넓힌다.
+                            compact ? 'right-0 min-w-96' : 'left-0'
                         )}
                     >
                         {statusText && (

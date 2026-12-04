@@ -40,7 +40,7 @@ describe('NotFound page', () => {
         render(<NotFound />);
 
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-            '페이지를 찾을 수 없습니다'
+            '페이지를 찾을 수 없어요'
         );
     });
 
@@ -96,7 +96,7 @@ describe('NotFound page', () => {
      * 정적 `metadata`(전 로케일 한국어)로 되돌려도 통과한다.
      */
     it.each([
-        ['ko', '페이지를 찾을 수 없습니다'],
+        ['ko', '페이지를 찾을 수 없어요'],
         ['ja', 'ページが見つかりません'],
     ])('%s: 제목이 로케일을 따르고 noindex다', async (locale, expected) => {
         const metadata = await generateMetadata({
@@ -115,7 +115,7 @@ describe('NotFound page', () => {
         const metadata = await generateMetadata({
             params: Promise.resolve({ locale: 'xx' }),
         });
-        expect(metadata.title).toBe('페이지를 찾을 수 없습니다');
+        expect(metadata.title).toBe('페이지를 찾을 수 없어요');
         expect(metadata.robots).toEqual({ index: false, follow: true });
     });
 
@@ -125,8 +125,8 @@ describe('NotFound page', () => {
      * `<meta name="description">`을 달고 나간다. 404 URL은 수에 상한이 없다.
      */
     it.each([
-        ['ko', '요청하신 페이지가 존재하지 않거나'],
-        ['ja', 'お探しのページは存在しないか'],
+        ['ko', '주소가 바뀌었거나 없는 페이지예요'],
+        ['ja', 'アドレスが変わったか、存在しないページです'],
     ])(
         '%s: 설명문이 로케일을 따르고 홈 설명을 상속하지 않는다',
         async (locale, expected) => {

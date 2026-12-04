@@ -23,12 +23,10 @@ import { MailAlertCard } from '@/features/mail-alert/ui/MailAlertCard';
 import { SIGNAL_SCAN_UNIVERSE_SIZE } from '@/shared/config/signalScanUniverse/signalScanUniverse';
 import type { Locale } from '@/shared/i18n/locales';
 import { brandTitle } from '@/shared/lib/brandName';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { guideEntryPath } from '@/shared/lib/guidePaths';
-import {
-    formatKoreanDate,
-    INVESTMENT_DISCLAIMER_KEY,
-} from '@/shared/lib/legal';
+import { formatKoreanDate } from '@/shared/lib/legal';
 import {
     buildBreadcrumbJsonLd,
     buildWebPageJsonLd,
@@ -93,10 +91,9 @@ export async function SignalHubBody({
     hub,
     locale,
 }: SignalHubBodyProps): Promise<ReactElement> {
-    const [t, tLabel, tLegal, copy, data, catalog] = await Promise.all([
+    const [t, tLabel, copy, data, catalog] = await Promise.all([
         getTranslations('app.market.signalHub'),
         getTranslations('shared.enumLabel'),
-        getTranslations('shared.lib.legal'),
         signalHubCopy(hub),
         loadSignalHub(hub.signalType),
         loadGuideCatalog(locale),
@@ -133,7 +130,7 @@ export async function SignalHubBody({
                                     name: t('breadcrumbMarket'),
                                     url: `${SITE_URL}${MARKET_PATH}`,
                                 },
-                                { name: copy.title, url },
+                                { name: copy.heading, url },
                             ],
                             locale
                         )}
@@ -153,12 +150,17 @@ export async function SignalHubBody({
                     <Breadcrumb
                         trail={[
                             { label: t('breadcrumbMarket'), href: MARKET_PATH },
-                            { label: copy.title },
+                            { label: copy.heading },
                         ]}
                     />
+                    {/* H1은 신호 이름("골든크로스 종목")만, 기간과 시장은 아래 한 줄. 검색 제목(`copy.title`)은
+                        `<title>`과 WebPage JSON-LD에만 쓴다 — 긴 제목을 H1에 쓰면 모바일에서 구절 중간에 꺾인다. */}
                     <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
-                        {copy.title}
+                        {copy.heading}
                     </h1>
+                    <p className="mt-1 text-sm text-secondary-400">
+                        {t('headingScope')}
+                    </p>
                     {hub.definitionKey !== undefined && (
                         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-secondary-300">
                             {/* 키를 리터럴로 적어야 추출기가 두 키를 모두 읽는다. 숫자는 core 상수라 판정과 문구가 어긋나지 않는다. */}
@@ -168,11 +170,29 @@ export async function SignalHubBody({
                         </p>
                     )}
 
-                    {data.degraded ? (
+                    {data.degraded && (
                         <p className="mt-6 text-sm text-secondary-400">
                             {t('degraded')}
                         </p>
-                    ) : (
+                    )}
+                    {/* 두 시장이 모두 비면 같은 빈 문장을 두 번 쌓지 않고 한 번만 말한 뒤, 지금 신호가 잡힌 종목이
+                        있는 시장 분석으로 보낸다. */}
+                    {!data.degraded && data.rows.length === 0 && (
+                        <div className="mt-6">
+                            <p className="text-sm text-secondary-400">
+                                {t('emptyAll')}
+                            </p>
+                            <Link
+                                href={MARKET_PATH}
+                                prefetch={false}
+                                className={LINK_ACTION}
+                            >
+                                {t('emptyAllLink')}
+                                <span aria-hidden="true">→</span>
+                            </Link>
+                        </div>
+                    )}
+                    {!data.degraded && data.rows.length > 0 && (
                         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2">
                             {SIGNAL_HUB_MARKET_ORDER.map(market => {
                                 const rows = data.rows.filter(
@@ -291,9 +311,11 @@ export async function SignalHubBody({
                                     guideEntry.slug
                                 )}
                                 prefetch={false}
-                                className="mt-3 inline-block text-sm font-medium text-primary-400 hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                                // 누를 높이 44px(DESIGN.md#DS-23).
+                                className={cn(LINK_ACTION, 'mt-1')}
                             >
-                                {t('guideLink', { title: guideEntry.title })} →
+                                {t('guideLink', { title: guideEntry.title })}
+                                <span aria-hidden="true">→</span>
                             </Link>
                         </section>
                     )}
@@ -321,9 +343,7 @@ export async function SignalHubBody({
                         }))}
                     />
 
-                    <p className="mt-10 text-xs leading-relaxed text-secondary-500">
-                        {tLegal(INVESTMENT_DISCLAIMER_KEY)}
-                    </p>
+                    {/* 투자 고지는 전 페이지 푸터(`FooterDisclaimer`)가 싣는다 — 본문에 또 두면 같은 문장이 두 번 보인다. */}
                 </div>
             </main>
         </>

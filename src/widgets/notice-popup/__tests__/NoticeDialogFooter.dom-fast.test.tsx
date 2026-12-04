@@ -30,6 +30,15 @@ describe('NoticeDialogFooter', () => {
         expect(onDontShowAgain).not.toHaveBeenCalled();
     });
 
+    it('두 버튼 모두 누를 높이가 44px다', () => {
+        render(
+            <NoticeDialogFooter onDontShowAgain={vi.fn()} onClose={vi.fn()} />
+        );
+        for (const button of screen.getAllByRole('button')) {
+            expect(button).toHaveClass('min-h-11');
+        }
+    });
+
     it('두 버튼을 "다시 보지 않기", "닫기" 순서로 그린다', () => {
         render(
             <NoticeDialogFooter onDontShowAgain={vi.fn()} onClose={vi.fn()} />

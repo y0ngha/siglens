@@ -55,7 +55,10 @@ export function HomeHero({ locale, copy, quickLinks }: HomeHeroProps) {
     return (
         <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
             <div className="text-center lg:text-left">
-                <p className="mb-5 text-xs font-semibold tracking-[0.01em] text-secondary-400">
+                <p
+                    data-home-hero-guest-only=""
+                    className="mb-5 text-xs font-semibold tracking-[0.01em] text-secondary-400"
+                >
                     {copy.eyebrow}
                 </p>
                 {/*
@@ -117,14 +120,21 @@ export function HomeHero({ locale, copy, quickLinks }: HomeHeroProps) {
                         <span aria-hidden="true">→</span>
                     </a>
                 </div>
-                <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-secondary-400 sm:max-w-2xl sm:text-lg lg:mx-0">
+                {/* `data-home-hero-guest-only`: 회원은 `lg` 미만에서 감춘다(`globals.css`) — 관심종목이 첫 화면에 들게. */}
+                <p
+                    data-home-hero-guest-only=""
+                    className="mx-auto mt-6 max-w-md text-base leading-relaxed text-secondary-400 sm:max-w-2xl sm:text-lg lg:mx-0"
+                >
                     {copy.intro}
                     {INTRO_SENTENCE_JOINER}
                     <br className="hidden sm:block" />
                     {copy.introTail}
                 </p>
                 {/* 링크마다 누를 높이가 44px라(`LINK_ACTION`) 줄 사이 간격을 따로 두지 않는다. */}
-                <div className="mt-6 flex flex-wrap justify-center gap-x-5 lg:justify-start">
+                <div
+                    data-home-hero-guest-only=""
+                    className="mt-6 flex flex-wrap justify-center gap-x-5 lg:justify-start"
+                >
                     {quickLinks.map(({ href, label }) => (
                         <Link
                             key={href}

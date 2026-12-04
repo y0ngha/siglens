@@ -52,8 +52,11 @@ describe('FearGreedHistorySection', () => {
         const bodyRows = within(recent).getAllByRole('row').slice(1);
         expect(bodyRows).toHaveLength(20);
         expect(within(bodyRows[0]).getByRole('rowheader')).toHaveTextContent(
-            '2026년 11월 20일'
+            /^11월 20일$/
         );
+        expect(
+            within(bodyRows[0]).getByRole('rowheader').querySelector('time')
+        ).toHaveAttribute('dateTime', '2026-11-20');
         expect(within(bodyRows[0]).getByRole('rowheader')).toHaveAttribute(
             'scope',
             'row'
@@ -63,6 +66,21 @@ describe('FearGreedHistorySection', () => {
                 .getAllByRole('columnheader')
                 .map(h => h.textContent)
         ).toEqual(['날짜', '점수', '구간', '전 거래일 대비']);
+    });
+
+    it('최근 표는 해가 바뀐 행에만 연도를 붙이고, 칸 안에서 줄을 바꾸지 않는다', () => {
+        renderSection({ history: scoredHistory(400, '2026-01-08') });
+
+        const recent = screen.getByRole('table', {
+            name: '미국 증시 최근 20거래일 공포 탐욕 지수',
+        });
+        const headers = within(recent)
+            .getAllByRole('rowheader')
+            .map(h => h.textContent);
+        expect(headers[0]).toBe('1월 8일');
+        expect(headers.some(h => h?.startsWith('2025년 12월'))).toBe(true);
+        expect(recent.className).toContain('[&_th]:whitespace-nowrap');
+        expect(recent.className).toContain('[&_td]:whitespace-nowrap');
     });
 
     it('암호화폐는 거래일이 아니라 일 단위 문구를 쓴다', () => {

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MODULE_LOAD_TIMEOUT_MS } from '@/shared/test-utils/testTimeouts';
 import type { NoticeDialogBodyProps } from '../ui/dialog/NoticeDialogBody';
 import { NoticeDialogBody } from '../ui/dialog/NoticeDialogBody';
@@ -48,6 +48,53 @@ describe('NoticeDialogBody', () => {
         expect(link).toHaveAttribute('href', 'https://siglens.io/guide');
         expect(link).toHaveAttribute('target', '_blank');
         expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+
+    it('같은 사이트 경로는 지금 탭에서 여는 링크로 그린다', async () => {
+        render(
+            <NoticeDialogBody
+                notice={bodyNotice({
+                    linkUrl: '/market',
+                    linkLabel: '시장 보기',
+                })}
+            />
+        );
+        const link = await screen.findByRole('link', { name: '시장 보기' });
+        expect(link).toHaveAttribute('href', '/market');
+        expect(link).not.toHaveAttribute('target');
+        expect(link).toHaveClass('min-h-11');
+    });
+
+    it('같은 사이트 링크를 누르면 onNavigate를 불러 공지를 본 것으로 처리한다', async () => {
+        const onNavigate = vi.fn();
+        render(
+            <NoticeDialogBody
+                notice={bodyNotice({
+                    linkUrl: '/market',
+                    linkLabel: '시장 보기',
+                })}
+                onNavigate={onNavigate}
+            />
+        );
+        fireEvent.click(await screen.findByRole('link', { name: '시장 보기' }));
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+    });
+
+    it('외부 링크는 새 탭으로 열고 공지를 닫지 않는다', async () => {
+        const onNavigate = vi.fn();
+        render(
+            <NoticeDialogBody
+                notice={bodyNotice({
+                    linkUrl: 'https://siglens.io/guide',
+                    linkLabel: '가이드 보기',
+                })}
+                onNavigate={onNavigate}
+            />
+        );
+        const link = await screen.findByRole('link', { name: '가이드 보기' });
+        link.addEventListener('click', e => e.preventDefault());
+        fireEvent.click(link);
+        expect(onNavigate).not.toHaveBeenCalled();
     });
 
     it('라벨이 빈 문자열이면 URL을 링크 이름으로 쓴다', async () => {

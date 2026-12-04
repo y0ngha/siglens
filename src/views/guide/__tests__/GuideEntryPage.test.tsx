@@ -583,12 +583,12 @@ describe('GuideEntryPage', () => {
         expect(within(cta).queryByRole('link')).toBeNull();
     });
 
-    it('투자 고지 문구를 싣는다', async () => {
+    it('투자 고지 문구는 본문에 두 번 싣지 않는다(전 페이지 푸터가 싣는다)', async () => {
         await renderEntry();
 
         expect(
-            screen.getByText(ko.shared.lib.legal.investmentDisclaimer)
-        ).toBeInTheDocument();
+            screen.queryByText(ko.shared.lib.legal.investmentDisclaimer)
+        ).toBeNull();
     });
 
     describe('AI 플로팅 버튼', () => {

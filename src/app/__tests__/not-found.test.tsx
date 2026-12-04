@@ -48,11 +48,11 @@ describe('RootNotFound', () => {
 
             expect(screen.getByText('404')).toBeInTheDocument();
             expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-                '페이지를 찾을 수 없습니다'
+                '페이지를 찾을 수 없어요'
             );
             expect(screen.queryByText('Page not found')).toBeNull();
             expect(
-                screen.getByText(/요청하신 페이지가 존재하지 않거나/)
+                screen.getByText(/주소가 바뀌었거나 없는 페이지예요/)
             ).toBeInTheDocument();
         });
 
@@ -84,7 +84,7 @@ describe('RootNotFound', () => {
         it('문서 제목은 한국어 · 메인 호스트 제목이고 <title>은 하나뿐이다', async () => {
             await renderRoot();
 
-            expect(document.title).toBe('페이지를 찾을 수 없습니다 | 시그렌즈');
+            expect(document.title).toBe('페이지를 찾을 수 없어요 | 시그렌즈');
             expect(document.querySelectorAll('title')).toHaveLength(1);
         });
 
@@ -106,7 +106,7 @@ describe('RootNotFound', () => {
             expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
                 'Page not found'
             );
-            expect(screen.queryByText('페이지를 찾을 수 없습니다')).toBeNull();
+            expect(screen.queryByText('페이지를 찾을 수 없어요')).toBeNull();
             expect(
                 within(screen.getByRole('banner')).getByRole('link', {
                     name: 'SIGLENS',
@@ -137,7 +137,7 @@ describe('RootNotFound', () => {
             await renderRoot();
 
             expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-                '페이지를 찾을 수 없습니다'
+                '페이지를 찾을 수 없어요'
             );
         });
     });
@@ -186,7 +186,7 @@ describe('NotFoundView 하이드레이션', () => {
         expect(out.recoverableErrors).toEqual([]);
         expect(out.consoleErrors).toEqual([]);
         expect(out.container.querySelector('h1')).toHaveTextContent(
-            '페이지를 찾을 수 없습니다'
+            '페이지를 찾을 수 없어요'
         );
     });
 

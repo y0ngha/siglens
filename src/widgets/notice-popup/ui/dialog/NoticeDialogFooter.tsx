@@ -28,14 +28,14 @@ export function NoticeDialogFooter({
             <button
                 type="button"
                 onClick={onDontShowAgain}
-                className={cn(BUTTON_GHOST, 'text-sm')}
+                className={cn(BUTTON_GHOST, 'min-h-11 px-2 text-sm')}
             >
                 {t('NoticePopup.e83def')}
             </button>
             <button
                 type="button"
                 onClick={onClose}
-                className={cn(BUTTON_OUTLINE, 'px-4 py-2 text-sm')}
+                className={cn(BUTTON_OUTLINE, 'min-h-11 px-4 text-sm')}
             >
                 {t('NoticePopup.94b7db')}
             </button>

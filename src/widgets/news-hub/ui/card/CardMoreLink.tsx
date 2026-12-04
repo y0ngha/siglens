@@ -22,7 +22,8 @@ export function CardMoreLink({ href }: CardMoreLinkProps) {
             prefetch={false}
             aria-hidden="true"
             tabIndex={-1}
-            className="mt-auto text-sm text-primary-400 transition-colors hover:text-primary-300"
+            // 누를 높이 44px(DESIGN.md#DS-23). `self-start`로 폭은 글자만큼만 — 카드 폭 전체가 링크로 늘어나지 않게.
+            className="mt-auto inline-flex min-h-11 items-center gap-1 self-start text-sm text-primary-400 transition-colors hover:text-primary-300"
         >
             {t('CategoryCard.0b6807')} <span aria-hidden="true">→</span>
         </Link>

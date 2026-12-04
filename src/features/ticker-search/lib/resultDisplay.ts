@@ -67,7 +67,12 @@ const US_EXCHANGE_LABELS: Record<string, { label: string; labelKey: string }> =
 export function marketBadgeSpec(
     result: TickerSearchResult
 ): MarketBadgeSpec | null {
-    if (result.marketProfile === 'crypto') {
+    // 거래소 코드 `CRYPTO`도 코인이다 — FMP 검색 행에는 `marketProfile`이 없고(`toTickerSearchResult`), 그대로면
+    // 영문 코드 "CRYPTO"가 배지에 찍힌다.
+    if (
+        result.marketProfile === 'crypto' ||
+        (result.exchange ?? '').trim().toUpperCase() === 'CRYPTO'
+    ) {
         return { label: 'Crypto', labelKey: 'coin', tone: 'crypto' };
     }
     if (isKrEquitySymbol(result.symbol)) {

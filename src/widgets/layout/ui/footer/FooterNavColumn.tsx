@@ -1,3 +1,4 @@
+import { cn } from '@/shared/lib/cn';
 import { LABEL_GROUP } from '@/shared/lib/typographyStyles';
 import type { FooterColumn } from '../../utils/footerColumns';
 import { FooterTextLink } from './FooterTextLink';
@@ -17,10 +18,16 @@ export function FooterNavColumn({ column }: FooterNavColumnProps) {
     const headingId = `footer-nav-${column.id}`;
     return (
         <div>
-            <p id={headingId} className={LABEL_GROUP}>
+            <p
+                id={headingId}
+                className={cn(LABEL_GROUP, 'lg:whitespace-nowrap')}
+            >
                 {column.label}
             </p>
-            <ul aria-labelledby={headingId} className="mt-3 space-y-2">
+            <ul
+                aria-labelledby={headingId}
+                className="mt-1 lg:whitespace-nowrap"
+            >
                 {column.links.map(link => (
                     <li key={link.href}>
                         <FooterTextLink href={link.href}>

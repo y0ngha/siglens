@@ -11,6 +11,8 @@ export interface SignalHubCopy {
     readonly path: string;
     /** 신호 이름(예: "골든크로스"). */
     readonly signalLabel: string;
+    /** 화면 H1·가시 브레드크럼("골든크로스 종목"). 검색 제목(`title`)보다 짧다. */
+    readonly heading: string;
     readonly title: string;
     readonly description: string;
     readonly keywords: readonly string[];
@@ -35,6 +37,7 @@ export async function signalHubCopy(hub: SignalHub): Promise<SignalHubCopy> {
     return {
         path: signalHubPath(hub.slug),
         signalLabel,
+        heading: t('signalStocks', { signal: signalLabel }),
         title: t('title', { signal: signalLabel }),
         description: clampSeoDescription(
             t('description', { signal: signalLabel })

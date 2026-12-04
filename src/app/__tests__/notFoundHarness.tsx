@@ -44,8 +44,8 @@ async function islandElement() {
             <NotFoundLayout
                 wordmark="SIGLENS"
                 homeHref="/"
-                documentTitle="페이지를 찾을 수 없습니다 | SIGLENS"
-                title="페이지를 찾을 수 없습니다"
+                documentTitle="페이지를 찾을 수 없어요 | SIGLENS"
+                title="페이지를 찾을 수 없어요"
                 homeLabel="홈"
             />
         </NotFoundView>

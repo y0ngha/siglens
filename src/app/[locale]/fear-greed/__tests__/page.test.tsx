@@ -204,14 +204,14 @@ describe('/fear-greed page', () => {
             );
         });
 
-        it('renders the 공포탐욕지수 읽는 법 guide with all five score bands', async () => {
+        it('renders the 공포 탐욕 지수 읽는 법 guide with all five score bands', async () => {
             render(
                 await FearGreedRoutePage({
                     params: Promise.resolve({ locale: 'ko' }),
                 })
             );
             expect(
-                screen.getByText('공포탐욕지수 읽는 법')
+                screen.getByText('공포 탐욕 지수 읽는 법')
             ).toBeInTheDocument();
             expect(screen.getByText(/0~24점/)).toBeInTheDocument();
             expect(screen.getByText(/25~44점/)).toBeInTheDocument();

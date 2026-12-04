@@ -91,7 +91,9 @@ export function DayCell({
                 aria-controls={`panel-${dateKey}`}
                 onClick={() => onSelect(dateKey)}
                 className={cn(
-                    'relative min-h-[4rem] w-full rounded-lg p-1 text-left text-xs transition-colors',
+                    // 위에서부터 쌓는다(`flex-col justify-start`). 버튼은 기본으로 내용을 세로 가운데 두므로, 그대로면
+                    // 점·건수가 적은 날의 날짜 숫자가 일정 없는 칸(`EmptyDayCell`, 위 정렬)보다 아래로 내려간다.
+                    'relative flex min-h-[4rem] w-full flex-col justify-start rounded-lg p-1 text-left text-xs transition-colors',
                     /* `ring-offset`이 있어야 **선택된 날**에서도 포커스가 보인다 — 선택 표시가
                        이미 `ring-primary-500 ring-2`라 같은 값이면 focus 전후가 같아진다. */
                     'focus-visible:ring-primary-500 focus-visible:ring-offset-secondary-900 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
@@ -131,9 +133,12 @@ export function DayCell({
                     ))}
                 </span>
 
-                <span className="mt-0.5 block text-xs text-secondary-300 tabular-nums">
-                    {t('EconomicCalendarGrid.703910', { v0: count })}
-                </span>
+                {/* 고른 중요도에 남는 일정이 없으면 "0건"을 쓰지 않는다 — 빈 날과 같은 모양이 맞다. */}
+                {count > 0 && (
+                    <span className="mt-0.5 block text-xs text-secondary-300 tabular-nums">
+                        {t('EconomicCalendarGrid.703910', { v0: count })}
+                    </span>
+                )}
 
                 <span className="mt-1 hidden space-y-0.5 sm:block">
                     {visibleEvents.slice(0, INLINE_EVENT_MAX).map(ev => (

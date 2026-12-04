@@ -142,6 +142,27 @@ describe('AskAiFab', () => {
         expect(screen.getByText('시그렌즈 AI에게 물어보기')).toBeVisible();
     });
 
+    it('iconOnlyOnMobile이면 sm 미만에서 원형 44px에 짧은 라벨은 sr-only로만 남는다', async () => {
+        render(
+            await AskAiFab({
+                question: '질문',
+                localePrefix: '/',
+                iconOnlyOnMobile: true,
+            })
+        );
+
+        const link = screen.getByRole('link');
+        expect(link).toHaveClass('max-sm:size-11', 'max-sm:px-0');
+        expect(screen.getByText('AI에게 묻기')).toHaveClass('max-sm:sr-only');
+        expect(link).toHaveAccessibleName(/AI에게 묻기/);
+    });
+
+    it('기본(종목 페이지)은 모바일에서도 글자 알약이다', async () => {
+        await renderFab('애플', '/');
+
+        expect(screen.getByRole('link')).not.toHaveClass('max-sm:size-11');
+    });
+
     // 실제 번역 카탈로그는 이 트리 위(RouteMessages)의 `setRequestLocale`이
     // 정하므로, 컴포넌트 단위 테스트에서는 앰비언트 로케일이 항상 ko다.
     // 여기서 검증할 것은 번역 문구가 아니라 이 컴포넌트가 `localePrefix` prop을

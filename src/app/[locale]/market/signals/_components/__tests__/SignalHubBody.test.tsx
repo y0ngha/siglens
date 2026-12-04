@@ -164,12 +164,44 @@ describe('SignalHubBody', () => {
         expect(
             screen.getByRole('heading', {
                 level: 1,
-                name: c.title.replace('{signal}', SIGNAL),
+                name: c.signalStocks.replace('{signal}', SIGNAL),
             })
         ).toBeInTheDocument();
+        expect(screen.getByText(c.headingScope)).toBeInTheDocument();
         expect(
             screen.getByRole('link', { name: c.breadcrumbMarket })
         ).toHaveAttribute('href', '/market');
+    });
+
+    it('H1은 검색 제목(긴 문구)이 아니라 짧은 신호 이름이다 — 검색 제목은 메타데이터에만 남는다', async () => {
+        await renderBody();
+
+        expect(
+            screen.queryByRole('heading', {
+                level: 1,
+                name: c.title.replace('{signal}', SIGNAL),
+            })
+        ).toBeNull();
+    });
+
+    it('두 시장이 모두 비면 빈 안내를 한 번만 보이고 시장 분석으로 보낸다', async () => {
+        hubData.value = { rows: [], counts: { us: 0, kr: 0 }, degraded: false };
+
+        await renderBody();
+
+        expect(screen.getByText(c.emptyAll)).toBeInTheDocument();
+        expect(screen.queryByText(c.empty)).toBeNull();
+        expect(
+            screen.getByRole('link', { name: new RegExp(c.emptyAllLink) })
+        ).toHaveAttribute('href', '/market');
+    });
+
+    it('투자 고지는 본문에 다시 싣지 않는다(푸터가 싣는다)', async () => {
+        await renderBody();
+
+        expect(
+            screen.queryByText(ko.shared.lib.legal.investmentDisclaimer)
+        ).toBeNull();
     });
 
     it('소개 문구의 종목 수는 스캔 대상 수에서 온다', async () => {

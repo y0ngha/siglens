@@ -114,7 +114,7 @@ describe('EconomyKrMacroFacts', () => {
         const paragraph = screen.getByRole('heading', {
             level: 2,
         }).nextElementSibling;
-        expect(paragraph).toHaveTextContent('직전 발표와 같습니다');
+        expect(paragraph).toHaveTextContent('직전 발표와 같아요');
         expect(paragraph?.textContent).not.toContain('+0.0');
     });
 });

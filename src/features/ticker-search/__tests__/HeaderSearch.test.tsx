@@ -76,7 +76,7 @@ describe('HeaderSearch', () => {
         renderWithProvider();
         expect(
             screen.getByRole('combobox', { name: '종목 티커 검색' })
-        ).toHaveAttribute('placeholder', '종목 입력 (예: AAPL)');
+        ).toHaveAttribute('placeholder', '종목명 또는 티커 검색');
         expect(
             screen.queryByRole('button', { name: '검색' })
         ).not.toBeInTheDocument();

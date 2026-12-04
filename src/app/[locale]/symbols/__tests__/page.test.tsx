@@ -16,6 +16,10 @@ vi.mock('@/entities/ticker/server/loadSymbolNames', () => ({
         ),
 }));
 
+// 검색 패널은 클라이언트 섬(앱 라우터 필요)이라 서버 렌더 테스트에서는 자리만 둔다.
+vi.mock('@/features/ticker-search/ui/SymbolSearchPanel', () => ({
+    SymbolSearchPanel: () => <div data-testid="symbol-search-panel" />,
+}));
 vi.mock('@/shared/ui/JsonLd', () => ({
     JsonLd: ({ data }: { data: Record<string, unknown> }) => {
         jsonLdSpy(data);
@@ -101,10 +105,10 @@ describe('/symbols 디렉터리 페이지', () => {
     });
 
     /**
-     * 모바일은 두 칸이라 긴 한글 이름이 말줄임으로 잘리면 어느 종목인지 알 수 없다.
-     * 줄바꿈(`break-keep wrap-break-word`)이 기본이고 `truncate`는 `sm` 이상에서만 건다.
+     * 긴 한글 이름이 말줄임으로 잘리면 어느 종목인지 알 수 없다(티커가 먼저 잘린다).
+     * 모든 폭에서 줄바꿈(`break-keep wrap-break-word`)하고 말줄임은 쓰지 않는다. 링크는 44px 높이(`py-3`)다.
      */
-    it('종목 링크는 모바일에서 줄바꿈하고 sm 이상에서만 말줄임한다', async () => {
+    it('종목 링크는 어느 폭에서도 말줄임 없이 줄바꿈하고 누를 높이가 44px다', async () => {
         const html = await renderPage('ko');
 
         const classOfLink = html.match(
@@ -113,8 +117,20 @@ describe('/symbols 디렉터리 페이지', () => {
         const className = classOfLink?.[1] ?? classOfLink?.[2] ?? '';
         expect(className).toContain('break-keep');
         expect(className).toContain('wrap-break-word');
-        expect(className).toContain('sm:truncate');
-        expect(className.split(/\s+/)).not.toContain('truncate');
+        expect(className).not.toContain('truncate');
+        expect(className.split(/\s+/)).toContain('py-3');
+    });
+
+    it('목록 위에 검색과 자산군 바로 가기 칩을 둔다(칩은 섹션 제목으로 내려간다)', async () => {
+        const html = await renderPage('ko');
+
+        expect(html.indexOf('symbol-search-panel')).toBeLessThan(
+            html.indexOf('<h2')
+        );
+        for (const id of ['us', 'kr', 'crypto']) {
+            expect(html).toContain(`href="/symbols#symbols-${id}"`);
+            expect(html).toContain(`id="symbols-${id}"`);
+        }
     });
 
     it('h1은 하나고 자산군 섹션마다 h2가 붙는다', async () => {

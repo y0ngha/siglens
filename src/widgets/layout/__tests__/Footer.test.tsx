@@ -371,12 +371,13 @@ describe('Footer', () => {
         ).toBe(row);
     });
 
-    it('사이트맵 링크는 터치 영역 확장 클래스를 쓴다', () => {
+    it('사이트맵 링크는 링크 자체가 44px 높이다(누를 자리가 서로 겹치지 않게 줄 간격 없이 쌓는다)', () => {
         render(<Footer />);
 
         const sitemap = screen.getAllByRole('list')[0]!;
         for (const link of within(sitemap).getAllByRole('link')) {
-            expect(link).toHaveClass('tap-target');
+            expect(link).toHaveClass('min-h-11');
+            expect(link).not.toHaveClass('tap-target');
         }
     });
 

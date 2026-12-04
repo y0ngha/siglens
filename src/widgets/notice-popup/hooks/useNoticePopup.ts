@@ -55,7 +55,7 @@ export function useNoticePopup(pathname: string): UseNoticePopupResult {
         setConsumedIds(prev => (prev.includes(id) ? prev : [...prev, id]));
     }, []);
 
-    // X / 배경 클릭 / Esc / "닫기": 세션 한정 소비(다음 방문 시 재노출).
+    // 배경 클릭 / Esc / "닫기" / 사이트 안 링크로 이동: 세션 한정 소비(다음 방문 시 재노출).
     const advance = useCallback(() => {
         const cur = queue[0];
         if (cur !== undefined) consume(cur.id);

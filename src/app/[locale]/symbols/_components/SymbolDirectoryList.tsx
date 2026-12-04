@@ -20,7 +20,8 @@ export function SymbolDirectoryList({
                 <section key={section.id} className="space-y-3">
                     <h2
                         id={`symbols-${section.id}`}
-                        className="text-lg font-semibold text-secondary-100"
+                        // 자산군 칩(`page.tsx`)의 앵커 대상 — sticky 헤더(56px) 아래로 숨지 않게.
+                        className="scroll-mt-20 text-lg font-semibold text-secondary-100"
                     >
                         {labelOf(section.labelKey)}
                         <span className="ml-2 text-sm font-normal text-secondary-500">
@@ -29,7 +30,7 @@ export function SymbolDirectoryList({
                     </h2>
                     <ul
                         aria-labelledby={`symbols-${section.id}`}
-                        className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-4"
+                        className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-4"
                     >
                         {section.items.map(item => (
                             <li key={item.symbol} className="min-w-0">
@@ -40,11 +41,12 @@ export function SymbolDirectoryList({
                                     // 다시 재려면 `prefetch`를 켠 채 `/symbols`를 열고 DevTools
                                     // Network를 `_rsc`로 걸러 요청 수를 센다.
                                     prefetch={false}
-                                    // 모바일은 두 칸이라 `삼성바이오로직스 (207940.KS)`가
-                                    // 말줄임으로 잘리면 어느 종목인지 알 수 없다 — 줄바꿈하고
-                                    // (한글은 어절 단위 `break-keep`, 긴 티커는 `wrap-break-word`),
-                                    // 칸이 넓은 `sm` 이상에서만 한 줄 말줄임을 쓴다.
-                                    className="block rounded text-sm wrap-break-word break-keep text-secondary-300 transition-colors hover:text-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none sm:truncate"
+                                    // `삼성바이오로직스 (207940.KS)`가 말줄임으로 잘리면 어느 종목인지 알 수
+                                    // 없다 — 모든 폭에서 줄바꿈한다(한글은 어절 단위 `break-keep`, 긴 티커는
+                                    // `wrap-break-word`). `sm` 세 칸에서도 말줄임은 긴 ETF 이름의 티커를 자른다.
+                                    // `py-3`으로 한 줄 링크도 44px 높이(DESIGN.md#DS-23)라 줄 간격을 두지 않는다.
+                                    // 공포 탐욕 허브의 종목 목록(`FearGreedRouteBody`)과 같은 규칙이다.
+                                    className="block rounded py-3 text-sm wrap-break-word break-keep text-secondary-300 transition-colors hover:text-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
                                 >
                                     {item.label}
                                 </Link>

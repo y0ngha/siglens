@@ -11,7 +11,7 @@ import { seedNotices } from '../support/noticeSeeder';
  *
  * NoticePopup 동작 요약:
  *   - 마운트 시 `GET /api/notices?locale=` 호출 → 경로 매칭 + dismiss 필터 후 큐
- *   - X 버튼(aria-label="팝업 닫기") / "닫기" 버튼 / Esc / 배경 클릭 = 임시 닫기
+ *   - "닫기" 버튼 / Esc / 배경 클릭 = 임시 닫기(머리의 X 버튼은 없앴다 — 닫는 버튼은 하나)
  *     (localStorage에 저장되지 않으므로 다음 방문 시 재노출)
  *   - "다시 보지 않기" = id를 localStorage(`siglens_dismissed_notices_v1`)에 영구 저장
  *     → 다음 방문에서도 표시 안 됨
@@ -233,8 +233,8 @@ test.describe('공지 팝업', () => {
             const modal = page.getByTestId('notice-modal-content');
             await expect(modal).toBeVisible();
 
-            // Playwright의 name은 기본 부분 일치라 X 버튼(aria-label="팝업 닫기")까지
-            // 잡힌다. 하단 "닫기" 버튼만 겨냥하도록 exact 매칭을 쓴다.
+            // Playwright의 name은 기본 부분 일치라 "닫기"를 품은 다른 이름까지 잡힐 수 있다.
+            // 하단 "닫기" 버튼만 겨냥하도록 exact 매칭을 쓴다.
             await page
                 .getByRole('button', { name: '닫기', exact: true })
                 .click();
@@ -434,7 +434,7 @@ test.describe('공지 팝업', () => {
             expect(canScrollBody).toBe(true);
 
             // 3) 핵심 회귀: 긴 본문이 푸터를 밀어내지 않아 "닫기" 버튼이 뷰포트 안에 보인다.
-            //    name 부분일치로 X 버튼(aria-label="팝업 닫기")까지 잡히므로 exact로 하단 버튼만 겨냥.
+            //    name 부분일치를 피하려고 exact로 하단 버튼만 겨냥.
             await expect(
                 page.getByRole('button', { name: '닫기', exact: true })
             ).toBeInViewport();

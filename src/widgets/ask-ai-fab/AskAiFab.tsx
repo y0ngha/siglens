@@ -19,6 +19,11 @@ import {
 type AskAiFabProps = AskAiFabSource & {
     /** `aiAskUrl`에 넘길 로케일 접두 경로(`localePath(locale, '/')`). */
     localePrefix: string;
+    /**
+     * `sm` 미만에서 아이콘만 그린다(44×44). 글을 읽는 화면(가이드)에서는 글자 알약(127px)이 본문 끝줄을
+     * 가린다. 이름은 `sr-only`로 남아 보조기술에는 그대로 읽힌다.
+     */
+    iconOnlyOnMobile?: boolean;
 };
 
 /*
@@ -46,6 +51,9 @@ const FAB_FOCUS =
     'focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-900 focus-visible:outline-none';
 
 const FAB_CLASS_NAME = cn(FAB_POSITION, FAB_SHAPE, FAB_COLOUR, FAB_FOCUS);
+/** `iconOnlyOnMobile`: `sm` 미만에서 원형 44px, 그 이상에서 기본 알약. */
+const FAB_ICON_ONLY_MOBILE = 'max-sm:size-11 max-sm:justify-center max-sm:px-0';
+const LABEL_ICON_ONLY_MOBILE = 'max-sm:sr-only';
 
 /**
  * `ai.siglens.io`로 질문을 미리 채워 새 탭에서 여는 플로팅 링크.
@@ -84,12 +92,22 @@ export async function AskAiFab(props: AskAiFabProps) {
         <AskAiFabLink
             href={ask(prefill)}
             hrefByTab={hrefByTab}
-            className={FAB_CLASS_NAME}
+            className={cn(
+                FAB_CLASS_NAME,
+                props.iconOnlyOnMobile && FAB_ICON_ONLY_MOBILE
+            )}
         >
             <span className="text-primary-400">
                 <AiSparkIcon />
             </span>
-            <span className="2xl:hidden">{t('shortLabel')}</span>
+            <span
+                className={cn(
+                    '2xl:hidden',
+                    props.iconOnlyOnMobile && LABEL_ICON_ONLY_MOBILE
+                )}
+            >
+                {t('shortLabel')}
+            </span>
             <span className="hidden 2xl:inline">{t('label')}</span>
             {/* 공백을 두어 이름이 "…물어보기 (새 탭)"으로 띄어 읽히게 한다(sr-only 조각은 붙어 이어진다). */}
             <span className="sr-only"> {t('newTab')}</span>

@@ -15,6 +15,16 @@ describe('MobileAuthCta', () => {
         );
     });
 
+    it('드로어의 일은 이동이라 가입을 채움 버튼으로 세우지 않고, 둘 다 44px 테두리 버튼이다', () => {
+        render(<MobileAuthCta authQuery="" onNavigate={vi.fn()} />);
+
+        for (const name of ['로그인', '회원가입']) {
+            const link = screen.getByRole('link', { name });
+            expect(link.className).not.toContain('bg-primary-600');
+            expect(link).toHaveClass('border', 'min-h-11');
+        }
+    });
+
     it('링크를 누르면 onNavigate를 부른다', () => {
         const onNavigate = vi.fn();
         render(<MobileAuthCta authQuery="" onNavigate={onNavigate} />);

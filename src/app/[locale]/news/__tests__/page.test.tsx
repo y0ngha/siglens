@@ -160,7 +160,7 @@ describe('/news hub page JSON-LD는', () => {
             await NewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
         );
         const h1 = container.querySelector('h1')?.textContent?.trim();
-        expect(h1).toBe('시장 뉴스 허브');
+        expect(h1).toBe('시장 뉴스');
 
         const breadcrumb = Array.from(
             container.querySelectorAll('script[type="application/ld+json"]')

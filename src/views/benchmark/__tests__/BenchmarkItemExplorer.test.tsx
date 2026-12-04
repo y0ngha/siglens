@@ -86,6 +86,106 @@ describe('BenchmarkItemExplorer', () => {
         });
     });
 
+    describe('paging', () => {
+        const MANY = Array.from({ length: 45 }, (_, i) => ({
+            ...defined(BENCHMARK_FIXTURE.items[0]),
+            qid: `paged-${String(i).padStart(2, '0')}`,
+            question: `페이지 질문 ${i}`,
+        }));
+
+        function renderMany(): void {
+            renderExplorer(MANY);
+        }
+
+        function restDetails(): HTMLDetailsElement {
+            const details = document.querySelector('details');
+            if (!(details instanceof HTMLDetailsElement)) {
+                throw new Error('rest-of-items <details> not rendered');
+            }
+            return details;
+        }
+
+        it('첫 20개는 펼쳐 두고 나머지 25개는 닫힌 details 안에 둔다(모두 DOM·서버 HTML에 있다)', () => {
+            const { wrapper: QueryWrapper } = createQueryClientWrapper();
+            const html = renderToString(
+                <IntlTestProvider>
+                    <QueryWrapper>
+                        <BenchmarkItemExplorer
+                            round={BENCHMARK_FIXTURE.round}
+                            targets={BENCHMARK_FIXTURE.targets}
+                            items={MANY}
+                            levelNames={LEVEL_NAMES}
+                        />
+                    </QueryWrapper>
+                </IntlTestProvider>
+            );
+            for (const item of MANY) expect(html).toContain(item.question);
+            expect(html).not.toMatch(/<li[^>]*\shidden/);
+
+            renderMany();
+            const details = restDetails();
+            expect(details.open).toBe(false);
+            expect(
+                within(details).getByText('나머지 문항 25개 보기')
+            ).toBeTruthy();
+            expect(details).not.toContainElement(
+                screen.getByText('페이지 질문 19')
+            );
+            expect(details).toContainElement(
+                screen.getByText('페이지 질문 20')
+            );
+        });
+
+        it('주소로 펼친 문항이 접힌 구간이면 그 문항까지 펼쳐 보이고, 접어도 사라지지 않는다', async () => {
+            window.history.replaceState(null, '', '/?open=paged-30');
+            const user = userEvent.setup();
+            fetchStub.mockImplementation(() =>
+                Promise.resolve(detailResponse())
+            );
+            renderMany();
+
+            const row = screen.getByText('페이지 질문 30');
+            expect(restDetails()).not.toContainElement(row);
+            expect(
+                within(restDetails()).getByText('나머지 문항 14개 보기')
+            ).toBeTruthy();
+
+            await user.click(
+                screen.getByRole('button', { name: /페이지 질문 30/ })
+            );
+            expect(restDetails()).not.toContainElement(
+                screen.getByText('페이지 질문 30')
+            );
+        });
+
+        it('필터를 바꾸면 펼친 개수가 처음(20개)으로 돌아간다', async () => {
+            window.history.replaceState(null, '', '/?open=paged-30');
+            fetchStub.mockImplementation(() =>
+                Promise.resolve(detailResponse())
+            );
+            const user = userEvent.setup();
+            renderMany();
+            expect(restDetails()).not.toContainElement(
+                screen.getByText('페이지 질문 30')
+            );
+
+            // 펼친 문항을 접어 주소의 open을 지운 뒤 필터를 걸었다 푼다.
+            await user.click(
+                screen.getByRole('button', { name: /페이지 질문 30/ })
+            );
+            await user.selectOptions(
+                screen.getByLabelText(e.filter.level),
+                'L1'
+            );
+            await user.click(
+                screen.getByRole('button', { name: e.filter.reset })
+            );
+            expect(restDetails()).toContainElement(
+                screen.getByText('페이지 질문 30')
+            );
+        });
+    });
+
     describe('list', () => {
         it('shows all items and the total count first', () => {
             renderExplorer();
@@ -117,8 +217,9 @@ describe('BenchmarkItemExplorer', () => {
             const button = screen.getByRole('button', {
                 name: new RegExp(item.question),
             });
+            // 내부 문항 id는 화면에 쓰지 않는다.
             expect(button.textContent).toBe(
-                `${item.qid} L1 미국 ${item.template} ${item.pool} ${item.question}`
+                `L1 미국 ${item.template} ${item.pool} ${item.question}`
             );
         });
 

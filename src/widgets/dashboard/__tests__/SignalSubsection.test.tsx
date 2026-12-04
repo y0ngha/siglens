@@ -91,7 +91,8 @@ describe('SignalSubsection', () => {
                 stocks={[STOCK]}
             />
         );
-        expect(screen.getByText('01')).toBeInTheDocument();
+        expect(screen.getByText('1개 종목')).toBeInTheDocument();
+        expect(screen.queryByText('01')).toBeNull();
     });
 
     it('renders empty message when no stocks', () => {

@@ -360,7 +360,7 @@ export function FearGreedRouteBody({
                                 })}
                             </p>
                         )}
-                        <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
+                        <ul className="mt-2 grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-4">
                             {orderedSymbolLinks.map(item => (
                                 <li key={item.symbol} className="min-w-0">
                                     <Link
@@ -368,7 +368,10 @@ export function FearGreedRouteBody({
                                         // 허브당 수백 개 링크 — prefetch가 붙으면 진입만으로
                                         // 수백 개 `_rsc` 요청이 나간다.
                                         prefetch={false}
-                                        className="block truncate rounded text-sm text-secondary-300 transition-colors hover:text-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                                        // `/symbols`와 같은 줄 규칙: 말줄임 대신 어절 단위로 줄을 바꾼다 — 말줄임은
+                                        // 종목을 가르는 끝의 티커부터 지운다. `py-3`으로
+                                        // 한 줄 링크도 44px 높이(DESIGN.md#DS-23)라 줄 간격(`gap-y`)을 두지 않는다.
+                                        className="block rounded py-3 text-sm wrap-break-word break-keep text-secondary-300 transition-colors hover:text-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
                                     >
                                         {item.label}
                                     </Link>

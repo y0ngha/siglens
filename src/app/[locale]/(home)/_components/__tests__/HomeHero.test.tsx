@@ -49,6 +49,29 @@ describe('HomeHero', () => {
         ).toBeTruthy();
     });
 
+    it('회원에게 감출 블록(눈썹 문구, 소개 문단, 빠른 이동)만 표시를 달고 제목과 검색은 그대로 둔다', () => {
+        renderHero();
+
+        const marked = document.querySelectorAll('[data-home-hero-guest-only]');
+        expect(marked).toHaveLength(3);
+        expect(
+            screen.getByText('언제 살지보다 어떤 가격을 지켜볼지')
+        ).toHaveAttribute('data-home-hero-guest-only');
+        expect(
+            screen.getByRole('link', { name: /미국 시장/ }).parentElement
+        ).toHaveAttribute('data-home-hero-guest-only');
+        expect(
+            screen
+                .getByRole('heading', { level: 1 })
+                .closest('[data-home-hero-guest-only]')
+        ).toBeNull();
+        expect(
+            screen
+                .getByRole('textbox', { name: '종목 검색' })
+                .closest('[data-home-hero-guest-only]')
+        ).toBeNull();
+    });
+
     it('일러스트 래퍼는 lg 이상에서만 보인다', () => {
         renderHero();
 

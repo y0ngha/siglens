@@ -25,7 +25,7 @@ describe('TopStockLinks', () => {
         ).toHaveAttribute('href', '/ZZZQ');
     });
 
-    it('목록을 괄호로 감싸고 쉼표로 구분한다', () => {
+    it('목록을 괄호로 감싸지 않고 쉼표로 구분한다', () => {
         const { container } = renderWithIntl(
             <TopStockLinks
                 stocks={[
@@ -34,7 +34,18 @@ describe('TopStockLinks', () => {
                 ]}
             />
         );
-        expect(container).toHaveTextContent('(애플 (AAPL), 미등록 (ZZZQ))');
+        expect(container.textContent).toBe('애플 (AAPL), 미등록 (ZZZQ)');
+    });
+
+    it('종목 이름이 줄 중간에서 쪼개지지 않게 앵커마다 줄바꿈을 막는다', () => {
+        renderWithIntl(
+            <TopStockLinks
+                stocks={[{ symbol: 'IONQ', koreanName: '아이온큐' }]}
+            />
+        );
+        expect(
+            screen.getByRole('link', { name: '아이온큐 (IONQ)' })
+        ).toHaveClass('whitespace-nowrap');
     });
 
     it('로케일에 맞는 이름으로 앵커를 만든다', () => {

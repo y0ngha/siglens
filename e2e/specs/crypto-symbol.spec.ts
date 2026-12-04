@@ -121,7 +121,7 @@ test.describe('crypto symbol page', () => {
 
         // The global not-found.tsx renders this heading.
         await expect(
-            page.getByRole('heading', { name: '페이지를 찾을 수 없습니다' })
+            page.getByRole('heading', { name: '페이지를 찾을 수 없어요' })
         ).toBeVisible({ timeout: NOT_FOUND_TIMEOUT_MS });
     });
 });

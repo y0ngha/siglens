@@ -28,7 +28,7 @@ describe('fetchCategoryPreviews', () => {
     });
 
     /**
-     * 빈 목록이 24h 굳으면 허브 카드가 하루 내내 "불러오고 있어요"로 남는다 —
+     * 빈 목록이 24h 굳으면 허브 카드가 하루 내내 "아직 모은 기사가 없어요"로 남는다 —
      * 그래서 `cacheNonEmpty`(빈 결과 비캐시)를 쓰고 인자가 계약대로여야 한다.
      */
     it('cacheNonEmpty에 키·sentinel·태그·SECONDS_PER_DAY를 넘긴다', async () => {
