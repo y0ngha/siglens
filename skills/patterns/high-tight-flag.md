@@ -1,6 +1,6 @@
 ---
 name: 하이 타이트 플래그
-description: 두 달 안팎에 90% 이상 급등한 뒤 얕게 쉬어가는 강세 지속 패턴 — 깃대 고점 상향 돌파로 확정
+description: 두 달 안팎에 90% 이상 급등한 뒤 얕게 쉬어가는 강세 지속 패턴. 깃대 고점 상향 돌파로 확정
 type: pattern
 category: continuation_bullish
 pattern: high_tight_flag

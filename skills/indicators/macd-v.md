@@ -1,6 +1,6 @@
 ---
 name: MACD-V Signal Guide
-description: MACD-V(변동성 정규화 모멘텀) 신호 해석 가이드 — ±150 OB/OS 밴드, 모멘텀 생애주기, 추세 필터 하의 컨플루언스
+description: MACD-V(변동성 정규화 모멘텀) 신호 해석 가이드. ±150 OB/OS 밴드, 모멘텀 생애주기, 추세 필터 하의 컨플루언스
 type: indicator_guide
 indicators: ['macdV']
 confidence_weight: 0.4

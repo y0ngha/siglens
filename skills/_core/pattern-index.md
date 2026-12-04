@@ -1,6 +1,6 @@
 ---
 name: Pattern Index Reference
-description: 계산되는 모든 차트 패턴의 1줄 형태·방향·geometry 요약 — 상시 주입되는 압축 인덱스(개별 판정 기준은 엔진이 자격을 인정해 후보 목록에 올린 패턴만 게이팅)
+description: 계산되는 모든 차트 패턴의 1줄 형태, 방향, geometry 요약. 상시 주입되는 압축 인덱스(개별 판정 기준은 엔진이 자격을 인정해 후보 목록에 올린 패턴만 게이팅)
 type: indicator_guide
 indicators: []
 confidence_weight: 1.0

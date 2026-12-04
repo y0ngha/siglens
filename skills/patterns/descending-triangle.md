@@ -1,6 +1,6 @@
 ---
 name: 하락삼각형
-description: 수평 지지선과 하락하는 저항 추세선이 수렴하는 패턴 — 측정상 방향 중립에 가깝고(상방 53%) 지지선 종가 이탈 시에만 약세 확정
+description: 수평 지지선과 하락하는 저항 추세선이 수렴하는 패턴. 측정상 방향 중립에 가깝고(상방 53%) 지지선 종가 이탈 시에만 약세 확정
 type: pattern
 category: neutral
 pattern: descending_triangle

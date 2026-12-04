@@ -1,6 +1,6 @@
 ---
 name: 52주 신고가 모멘텀
-description: 종가가 직전 52주 고가(저가)를 모두 넘어선 신고가·신저가를 모멘텀 지속 신호로 해석하는 전략 — George & Hwang(2004) 52주 고가 근접도 연구와 Minervini 추세 템플릿 기반
+description: 종가가 직전 52주 고가(저가)를 모두 넘어선 신고가와 신저가를 모멘텀 지속 신호로 해석하는 전략. George & Hwang(2004) 52주 고가 근접도 연구와 Minervini 추세 템플릿 기반
 type: strategy
 category: neutral
 indicators: ['ma', 'dmi']
@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [new_52w_high, new_52w_low]
-token_cost: 476
+token_cost: 478
 digest_hash: "15f53ec7"
-digest_text_hash: "b583c6e2"
+digest_text_hash: "f8ba9a5b"
 ---
 
 ## Overview
@@ -58,9 +58,9 @@ A new 52-week high is one of the most-watched momentum events. The intuitive rea
 
 ### Output (one **label**: value per line)
 **52주 신호**: [신고가 / 신저가]
-**추세 템플릿**: [이평 배열 60>120>200, MA(200) 방향 — 충족 / 부분 충족 / 미충족]
+**추세 템플릿**: [이평 배열 60>120>200, MA(200) 방향을 보고 충족 / 부분 충족 / 미충족 중 하나]
 **거래량 확인**: [계산된 거래량 라인 인용 / 확인 불가]
-**해석**: [신고가 = 모멘텀 지속 후보 / 신저가 = 약세 지속 — 반등 판단 아님]
-**상세 분석**: [근거(George & Hwang 2004), 과매수 지표와의 관계, 반대 신호·리스크]
+**해석**: [신고가 = 모멘텀 지속 후보 / 신저가 = 약세 지속(반등 판단 아님)]
+**상세 분석**: [근거(George & Hwang 2004), 과매수 지표와의 관계, 반대 신호와 리스크]
 - trend: bullish for a new high with the MA stack met and MA(200) rising; neutral for a new high when MA(200) is falling or the stack is not met; bearish for a new low.
 <!-- PROMPT_DIGEST:END -->

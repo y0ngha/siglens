@@ -11,7 +11,7 @@ gating:
   triggers: [bearish_engulfing]
 token_cost: 340
 digest_hash: "b3aca5c5"
-digest_text_hash: "475d5fe5"
+digest_text_hash: "e36ad1ed"
 ---
 
 ## Overview
@@ -50,7 +50,7 @@ Bearish Engulfing Guide
 - Interpret only if bearish_engulfing is listed in the detected-pattern section.
 - Shape: bullish candle, then a bearish candle whose BODY opens ≥ prior close and closes ≤ prior open (ignore wicks). The detector checks shape only — verify the preceding advance yourself (EMA20 slope, higher swing highs).
 - Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): it reversed down in a large majority of his cases, yet ranked among his weakest performers because failed (upward) breakouts perform worst of all candles. S&C V.29:11 ("Eight Best-Performing Candles"): after a downward breakout the average 10-day drop was larger in bear markets than in bull markets. Weight 0.75.
-- Stronger: clear prior uptrend; 2nd body taller than recent candles; above-average 2nd-candle volume; RSI overbought / upper Bollinger touch; near resistance. Weak: sideways range (ADX < 20) → say "sideways range — engulfing reliability is low".
+- Stronger: clear prior uptrend; 2nd body taller than recent candles; above-average 2nd-candle volume; RSI overbought / upper Bollinger touch; near resistance. Weak: sideways range (ADX < 20) → say "sideways range: engulfing reliability is low".
 - Confirmation = a later close below the pattern's low. A close above the pattern's high voids the bearish read.
 - Gapless markets (crypto) form it more easily — require extra confirmation.
 - Never derive a target from the candle; cite levels only from Market Reference / S/R.

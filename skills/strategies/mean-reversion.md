@@ -1,6 +1,6 @@
 ---
 name: 평균 회귀 전략
-description: 장기 상승 추세(종가 > MA200) 안에서 단기 과매도(Williams %R(14) ≤ -90)로 눌린 일봉을 되돌림 후보로 판별하는 전략 — 2000~2026 일봉 백테스트로 검증된 규칙만 사용
+description: 장기 상승 추세(종가 > MA200) 안에서 단기 과매도(Williams %R(14) ≤ -90)로 눌린 일봉을 되돌림 후보로 판별하는 전략. 2000~2026 일봉 백테스트로 검증된 규칙만 사용
 type: strategy
 category: neutral
 indicators: ['williamsR', 'ma', 'connorsRsi', 'rsi', 'dmi', 'bollinger', 'atr']
@@ -11,9 +11,9 @@ gating:
   state:
     feature: williamsR
     predicate: level
-token_cost: 863
-digest_hash: "034a134b"
-digest_text_hash: "8ae8f83a"
+token_cost: 862
+digest_hash: "72c58363"
+digest_text_hash: "85ec1190"
 ---
 
 ## Overview
@@ -103,11 +103,11 @@ Read the latest close against `MA(200)`, then `Williams %R(14)`, then `Connors R
 Return the summary in **this exact structured format** (one `**label**: value` pair per line):
 
 ```
-**추세 필터**: [종가 vs MA(200), 예: "종가 182.40 > MA200 165.10 — 장기 상승 추세 안" / "종가 < MA200 — 측정된 셋업 적용 범위 밖"]
-**단기 과매도**: [Williams %R(14) 값과 해석, Connors RSI 보조, 예: "Williams %R -94 — 14봉 저점 부근 마감(측정 기준 -90 이하 충족), Connors RSI 8 동조"]
+**추세 필터**: [종가 vs MA(200), 예: "종가 182.40이 MA200 165.10 위라 장기 상승 추세 안이에요" / "종가가 MA200 아래라 측정된 셋업 적용 범위 밖이에요"]
+**단기 과매도**: [Williams %R(14) 값과 해석, Connors RSI 보조, 예: "Williams %R -94로 14봉 저점 부근에서 마감했어요(측정 기준 -90 이하 충족). Connors RSI 8도 같은 방향이에요"]
 **셋업 판정**: [충족 / 근접(-80~-90) / 미충족 / 해당 없음(일봉 아님 또는 MA200 아래) 중 하나와 한 줄 근거]
 **되돌림 기준**: [MA(5) 값, 예: "종가가 MA5 176.20 위로 마감하면 되돌림 완료로 보는 기준, 또는 약 10거래일"]
-**지표 합의와의 관계**: [컨플루언스·신호가 약세여도 이 셋업에서는 정상 상태임을 설명하고, 컨플루언스 청산 규칙까지 충족이면 주의로 덧붙임, 예: "지표 합의는 약세 — 이 셋업이 나오는 날의 전형적 상태이며 셋업을 무효화하지 않음"]
+**지표 합의와의 관계**: [컨플루언스와 신호가 약세여도 이 셋업에서는 정상 상태임을 설명하고, 컨플루언스 청산 규칙까지 충족이면 주의로 덧붙임, 예: "지표 합의는 약세예요. 이 셋업이 나오는 날의 전형적인 상태라 셋업을 무효화하지 않아요"]
 **상세 분석**: [셋업의 측정된 성격(상대 우위, 수일 호흡), 뉴스성 급락 여부, 하방 리스크를 포함한 상세 분석 문단]
 ```
 
@@ -140,7 +140,7 @@ Not applicable: close at/below MA(200) (bounces on average but >10% 10-day losse
 **추세 필터**: [종가 vs MA(200)]
 **단기 과매도**: [Williams %R(14) + 해석, Connors RSI 보조]
 **셋업 판정**: [충족 / 근접(-80~-90) / 미충족 / 해당 없음(일봉 아님 또는 MA200 아래) + 한 줄 근거]
-**되돌림 기준**: [MA(5) 값 — 종가가 MA5 위로 마감 또는 약 10거래일]
+**되돌림 기준**: [MA(5) 값, 종가가 MA5 위로 마감 또는 약 10거래일]
 **지표 합의와의 관계**: [약세 합의는 이 셋업의 정상 상태이며 셋업을 무효화하지 않음; 컨플루언스 청산 규칙 충족이면 주의로 명시]
 **상세 분석**: [측정된 성격(상대 우위, 수일 호흡), 뉴스성 급락 여부, 하방 리스크]
 - Met setup = historically favourable short-term pullback reading, not a certainty or instruction; note the edge was relative in broad sell-offs.

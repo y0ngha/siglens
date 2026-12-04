@@ -1,6 +1,6 @@
 ---
 name: Supertrend Signal Guide
-description: Supertrend(10, 3.0) 신호 해석 가이드 — ATR 기반 추세 추종, 동적 지지/저항, 추세 전환
+description: Supertrend(10, 3.0) 신호 해석 가이드. ATR 기반 추세 추종, 동적 지지/저항, 추세 전환
 type: indicator_guide
 indicators: ['supertrend']
 confidence_weight: 0.8

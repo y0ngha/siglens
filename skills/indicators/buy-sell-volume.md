@@ -1,6 +1,6 @@
 ---
 name: Buy/Sell Volume Signal Guide
-description: Buy/Sell Volume 신호 해석 가이드 — 캔들 내 매수/매도 압력 분해, 추세 확인, 거래량 품질 평가
+description: Buy/Sell Volume 신호 해석 가이드. 캔들 내 매수/매도 압력 분해, 추세 확인, 거래량 품질 평가
 type: indicator_guide
 indicators: ['buySellVolume']
 confidence_weight: 0.75

@@ -1,6 +1,6 @@
 ---
 name: Candle Reading Primer
-description: 캔들 패턴 패밀리(반전·지속·관망) 압축 primer — 상시 주입되는 코어. 개별 패턴 풀 가이드는 해당 캔들이 실제 감지될 때만 게이팅
+description: 캔들 패턴 패밀리(반전, 지속, 관망) 압축 primer. 상시 주입되는 코어. 개별 패턴 풀 가이드는 해당 캔들이 실제 감지될 때만 게이팅
 type: candlestick
 category: neutral
 indicators: []

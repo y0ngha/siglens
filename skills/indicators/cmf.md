@@ -1,6 +1,6 @@
 ---
 name: CMF Signal Guide
-description: CMF(21) 신호 해석 가이드 — 자금 흐름 방향, 매수/매도 압력, 브레이크아웃 확인
+description: CMF(21) 신호 해석 가이드. 자금 흐름 방향, 매수/매도 압력, 브레이크아웃 확인
 type: indicator_guide
 indicators: ['cmf']
 confidence_weight: 0.75

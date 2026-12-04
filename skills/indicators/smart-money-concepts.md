@@ -1,6 +1,6 @@
 ---
 name: 스마트 머니 컨셉 (SMC)
-description: ICT/SMC 방법론에 기반하여 기관 자금의 행동 패턴을 분석 — BOS/CHoCH 구조 이탈, 오더 블록, 공정 가치 갭(FVG), 스윙 포인트, 프리미엄·디스카운트 존을 통해 기관이 축적·청산하는 가격대를 식별하는 보조지표
+description: ICT/SMC 방법론에 기반하여 기관 자금의 행동 패턴을 분석. BOS/CHoCH 구조 이탈, 오더 블록, 공정 가치 갭(FVG), 스윙 포인트, 프리미엄/디스카운트 존을 통해 기관이 축적하거나 청산하는 가격대를 식별하는 보조지표
 type: indicator_guide
 category: neutral
 indicators: ['atr', 'smc']
@@ -8,9 +8,9 @@ confidence_weight: 0.5
 usage_roles: [signal, confirmation, regime]
 gating:
   tier: always_on
-token_cost: 1645
-digest_hash: "4df882ef"
-digest_text_hash: "a04d5f71"
+token_cost: 1647
+digest_hash: "2ef662ea"
+digest_text_hash: "ff2e41b5"
 smc_full_guide: true
 ---
 
@@ -202,15 +202,15 @@ Use the pre-computed `smc` indicator values and the last 30 bars of OHLCV data.
 Return the analysis in **this exact structured format** (one `**label**: value` pair per line):
 
 ```
-**시장 구조**: [강세 / 약세 / 전환 중 — BOS/CHoCH 시퀀스 요약]
+**시장 구조**: [강세, 약세, 전환 중 가운데 하나와 BOS/CHoCH 시퀀스 요약]
 **현재 가격 영역**: [프리미엄 / 균형 / 디스카운트]
 **주요 활성 레벨**: [미완료 OB 및 FVG 레벨, 예: "불리시 OB $185.20–$186.50 (미완료), 불리시 FVG $183.00–$184.20"]
-**유동성 대상**: [근접한 EQH/EQL, 예: "EQH $190.50 — 청산 후 반전 가능"]
+**유동성 대상**: [근접한 EQH/EQL, 예: "EQH $190.50, 청산 후 반전할 수 있어요"]
 **방향 의견**: [강세 / 약세 / 중립]
 ```
 
 Additional output rules:
-- If the SMC section's marked nearest-unmitigated levels show none within roughly 3 × ATR of current price (read from the cited `(±x% / y ATR from price)` distances — do not compute this yourself), state "근처 미완료 레벨 없음" and focus analysis on zone + structure alone.
+- If the SMC section's marked nearest-unmitigated levels show none within roughly 3 × ATR of current price (read from the cited `(±x% / y ATR from price)` distances — do not compute this yourself), state "근처에 미완료 레벨이 없어요" and focus analysis on zone + structure alone.
 - If CHoCH occurred within the last 10 bars, flag it explicitly as a high-priority reversal watch.
 - If price swept EQH or EQL within the last 5 bars without follow-through, flag it as a potential liquidity grab reversal.
 - Set `trend` field: `bullish` if structure is bullish and price is in Discount near an OB/FVG, `bearish` if structure is bearish and price is in Premium near an OB/FVG, `neutral` otherwise.
@@ -259,11 +259,11 @@ Disconfirming (reduce confidence): OB/FVG already mitigated; mixed structure (no
 
 Return in this EXACT format (one `**label**: value` per line):
 ```
-**시장 구조**: [강세 / 약세 / 전환 중 — BOS/CHoCH 시퀀스 요약]
+**시장 구조**: [강세, 약세, 전환 중 가운데 하나와 BOS/CHoCH 시퀀스 요약]
 **현재 가격 영역**: [프리미엄 / 균형 / 디스카운트]
 **주요 활성 레벨**: [미완료 OB 및 FVG 레벨]
 **유동성 대상**: [근접한 EQH/EQL]
 **방향 의견**: [강세 / 약세 / 중립]
 ```
-Output rules: if the marked distances show no unmitigated OB/FVG within ~3×ATR of price, state "근처 미완료 레벨 없음" and use zone+structure alone. If CHoCH within last 10 bars, flag as high-priority reversal watch. If EQH/EQL swept within last 5 bars without follow-through, flag as potential liquidity grab reversal. Set `trend`: `bullish` if bullish structure + price in Discount near OB/FVG; `bearish` if bearish structure + price in Premium near OB/FVG; else `neutral`. Set `strength` as separate JSON field (NOT in description): confluence count → `weak`(1)/`moderate`(2)/`strong`(3+).
+Output rules: if the marked distances show no unmitigated OB/FVG within ~3×ATR of price, state "근처에 미완료 레벨이 없어요" and use zone+structure alone. If CHoCH within last 10 bars, flag as high-priority reversal watch. If EQH/EQL swept within last 5 bars without follow-through, flag as potential liquidity grab reversal. Set `trend`: `bullish` if bullish structure + price in Discount near OB/FVG; `bearish` if bearish structure + price in Premium near OB/FVG; else `neutral`. Set `strength` as separate JSON field (NOT in description): confluence count → `weak`(1)/`moderate`(2)/`strong`(3+).
 <!-- PROMPT_DIGEST:END -->

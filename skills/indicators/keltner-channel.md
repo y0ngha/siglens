@@ -1,6 +1,6 @@
 ---
 name: Keltner Channel Signal Guide
-description: Keltner Channel(20, 10, 2.0) 신호 해석 가이드 — ATR 기반 변동성 채널, 스퀴즈 전략, 추세 확인
+description: Keltner Channel(20, 10, 2.0) 신호 해석 가이드. ATR 기반 변동성 채널, 스퀴즈 전략, 추세 확인
 type: indicator_guide
 indicators: ['keltnerChannel']
 confidence_weight: 0.8

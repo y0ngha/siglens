@@ -1,6 +1,6 @@
 ---
 name: 스퀴즈 모멘텀 신호 가이드
-description: Squeeze Momentum Indicator(BB:20, KC:20, mult:1.5) 신호 해석 가이드 — 변동성 압축 감지, 모멘텀 방향, 돌파 시점 식별
+description: Squeeze Momentum Indicator(BB:20, KC:20, mult:1.5) 신호 해석 가이드. 변동성 압축 감지, 모멘텀 방향, 돌파 시점 식별
 type: indicator_guide
 indicators: ['squeezeMomentum']
 confidence_weight: 0.8

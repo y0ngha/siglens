@@ -1,6 +1,6 @@
 ---
 name: Williams %R Signal Guide
-description: Williams %R(14) 신호 해석 가이드 — 과매수/과매도, 모멘텀 전환, 다이버전스
+description: Williams %R(14) 신호 해석 가이드. 과매수/과매도, 모멘텀 전환, 다이버전스
 type: indicator_guide
 indicators: ['williamsR']
 confidence_weight: 0.8

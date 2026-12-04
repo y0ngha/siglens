@@ -11,7 +11,7 @@ gating:
   triggers: [bullish_harami, bearish_harami, bullish_harami_cross, bearish_harami_cross]
 token_cost: 308
 digest_hash: "c8d66b6d"
-digest_text_hash: "64363250"
+digest_text_hash: "e1989b7c"
 ---
 
 ## Overview
@@ -53,7 +53,7 @@ Harami Pattern Guide (Bullish/Bearish Harami, Harami Cross)
 - Interpret only if a harami or harami_cross label is listed in the detected-pattern section.
 - Shape: tall first candle, second body fully inside the first body (inside bar); cross = second candle is a doji. Detector checks shape only — not the prior trend.
 - Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): Bullish Harami, Bearish Harami and both Harami Crosses showed no reliable direction in his study (no usable edge either way); the bearish variant and the crosses leaned, if anything, to the prior trend continuing. All near random — needs confirmation. The cross is NOT stronger than the plain harami. Weight 0.4.
-- Read as a pause / volatility contraction, not a reversal. Direction = the next close beyond the first candle's high or low; until then say "harami — awaiting a breakout".
+- Read as a pause / volatility contraction, not a reversal. Direction = the next close beyond the first candle's high or low; until then say "harami, awaiting a breakout".
 - More relevant after an extended trend, at S/R, with RSI extreme or a shrinking MACD histogram; taller candles work better. Ignore in sideways ranges (ADX < 20).
 - Never derive a target; cite levels only from Market Reference / S/R.
 <!-- PROMPT_DIGEST:END -->

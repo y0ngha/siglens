@@ -1,6 +1,6 @@
 ---
 name: Variance Ratio Signal Guide
-description: 분산비율(Lo-MacKinlay) 신호 해석 가이드 — 통계적으로 가장 견고한 레짐 분류기(유의성 검정 내장)
+description: 분산비율(Lo-MacKinlay) 신호 해석 가이드. 통계적으로 가장 견고한 레짐 분류기(유의성 검정 내장)
 type: indicator_guide
 indicators: ['varianceRatio']
 confidence_weight: 0.5

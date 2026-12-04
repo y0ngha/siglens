@@ -1,6 +1,6 @@
 ---
 name: EWMA Volatility Signal Guide
-description: EWMA 변동성(RiskMetrics, λ=0.94) 신호 해석 가이드 — 반응형 위험 척도, VaR/사이징, 변동성 레짐 (방향 없음)
+description: EWMA 변동성(RiskMetrics, λ=0.94) 신호 해석 가이드. 반응형 위험 척도, VaR/사이징, 변동성 레짐 (방향 없음)
 type: indicator_guide
 indicators: ['ewmaVolatility']
 confidence_weight: 0.3
