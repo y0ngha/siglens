@@ -7,9 +7,9 @@ import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 const HEADING_ID = 'email-report-link-card-heading';
 
 /**
- * 계정 설정 화면의 메일 리포트 안내 카드.
+ * 계정 설정 화면의 메일 설정 안내 카드.
  *
- * 수신 설정 폼(`EmailReportSettingsSection`)은 `/email-report` 한 곳에만 둔다 — 같은 설정이
+ * 정기 리포트와 알림 설정(`EmailReportSettingsSection`, 알림 구역)은 `/email-report` 한 곳에만 둔다 — 같은 설정이
  * 두 화면에 있으면 어느 쪽이 원본인지 헷갈린다. 여기서는 설정 화면으로 안내만 한다.
  */
 export function EmailReportLinkCard() {

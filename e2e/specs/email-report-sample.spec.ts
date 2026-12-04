@@ -10,7 +10,7 @@ import { normalizeReactSsrText } from '../support/ssrText';
  * 제공자 없이 고정 샘플 봉으로 그려지는 정적 라우트다(E2E는 FMP 키가 없는 환경이다).
  */
 const SAMPLE_PATH = '/email-report/sample';
-const IFRAME_TITLE = '메일 리포트 샘플 미리보기';
+const IFRAME_TITLE = '정기 리포트 샘플 미리보기';
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
 
 test.describe('email report sample', () => {

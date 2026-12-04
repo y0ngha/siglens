@@ -1431,6 +1431,241 @@ describe('runMailAlertBatch', () => {
         });
     });
 
+    describe('종목 공포 탐욕', () => {
+        const symbolFgTopic = (key: string) => ({
+            kind: 'symbol_fear_greed' as const,
+            key,
+        });
+        /** 40세션 중립 뒤 `lastDate`에 `last`로 끝나는 종목 기록. */
+        function symbolHistory(
+            lastDate: string,
+            last: { score: number; label: 'EXTREME_GREED' | 'NEUTRAL' }
+        ) {
+            return [
+                ...Array.from({ length: 40 }, (_, i) => ({
+                    date: new Date(Date.UTC(2026, 9, 1 + i))
+                        .toISOString()
+                        .slice(0, 10),
+                    score: 50,
+                    label: 'NEUTRAL' as const,
+                })),
+                { date: lastDate, ...last },
+            ];
+        }
+        const ENTERING = { score: 83.6, label: 'EXTREME_GREED' } as const;
+
+        it('항목을 켠 종목이 기대 세션에 극단 구간에 들어서면 종목 이름으로 메일에 실린다', async () => {
+            const harness = makeHarness(
+                {
+                    getSymbolNames: vi.fn(async () => ({
+                        name: 'NVIDIA Corporation',
+                        koreanName: '엔비디아',
+                    })),
+                },
+                { targets: [target('s1', { topics: [symbolFgTopic('NVDA')] })] }
+            );
+            harness.sources.loadSymbolFearGreedHistory = vi.fn(async () =>
+                symbolHistory(US_SESSION, ENTERING)
+            );
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, FIRST)
+            );
+
+            expect(counts.sent).toBe(1);
+            expect(
+                harness.sources.loadSymbolFearGreedHistory
+            ).toHaveBeenCalledWith('NVDA');
+            const [mail] = sentTo(harness, 's1@example.com');
+            expect(mail?.text).toContain(
+                '엔비디아 (NVDA) 공포 탐욕 지수가 극단적 탐욕에 들어섰어요. 11월 24일 마감 기준 84점이에요.'
+            );
+            expect(mail?.html).toContain(`${SITE}/NVDA/fear-greed?`);
+            expect(harness.deliveries.finish).toHaveBeenCalledWith(
+                expect.any(String),
+                'sent',
+                ['sf:NVDA:EXTREME_GREED'],
+                null,
+                false
+            );
+        });
+
+        it('공포 탐욕 기록 읽기는 종목당 한 번씩 따로 센다(여러 구독자가 같은 종목을 켜도 한 번)', async () => {
+            const harness = makeHarness(
+                {},
+                {
+                    targets: [
+                        target('s1', { topics: [symbolFgTopic('NVDA')] }),
+                        target('s2', {
+                            topics: [
+                                symbolFgTopic('NVDA'),
+                                symbolFgTopic('AAPL'),
+                            ],
+                        }),
+                    ],
+                }
+            );
+            harness.sources.loadSymbolFearGreedHistory = vi.fn(async () =>
+                symbolHistory(US_SESSION, ENTERING)
+            );
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, FIRST)
+            );
+
+            expect(counts.symbolFearGreedLoads).toBe(2);
+            expect(
+                harness.sources.loadSymbolFearGreedHistory
+            ).toHaveBeenCalledTimes(2);
+            // 공포 탐욕 항목만 있는 종목은 표준 구간 일봉을 읽지 않는다.
+            expect(counts.barLoads).toBe(0);
+        });
+
+        it('공포 탐욕 항목만 켠 종목은 추세·신호 판정용 일봉을 읽지 않는다', async () => {
+            const harness = makeHarness(
+                {},
+                { targets: [target('s1', { topics: [symbolFgTopic('NVDA')] })] }
+            );
+            harness.sources.loadSymbolFearGreedHistory = vi.fn(async () =>
+                symbolHistory(US_SESSION, ENTERING)
+            );
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, FIRST)
+            );
+
+            expect(harness.sources.loadDailyBars).not.toHaveBeenCalled();
+            expect(counts.computedSymbols).toBe(0);
+        });
+
+        it('한국 종목은 한국장의 기대 세션으로 판정한다', async () => {
+            const harness = makeHarness(
+                {},
+                {
+                    targets: [
+                        target('s1', { topics: [symbolFgTopic('005930.KS')] }),
+                    ],
+                }
+            );
+            harness.sources.loadSymbolFearGreedHistory = vi.fn(async () =>
+                symbolHistory(KR_SESSION, ENTERING)
+            );
+
+            await runMailAlertBatch(harness.deps, FIRST);
+
+            expect(sentTo(harness, 's1@example.com')[0]?.text).toContain(
+                '005930 공포 탐욕 지수가 극단적 탐욕에 들어섰어요'
+            );
+        });
+
+        it('진입이 없는 날은 조용하다(선점도 발송도 없다)', async () => {
+            const harness = makeHarness(
+                {},
+                { targets: [target('s1', { topics: [symbolFgTopic('NVDA')] })] }
+            );
+            harness.sources.loadSymbolFearGreedHistory = vi.fn(async () =>
+                symbolHistory(US_SESSION, { score: 55, label: 'NEUTRAL' })
+            );
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, FIRST)
+            );
+
+            expect(counts).toMatchObject({ quiet: 1, sent: 0 });
+            expect(harness.deliveries.claim).not.toHaveBeenCalled();
+        });
+
+        it('최근에 같은 구간으로 알린 종목은 다시 보내지 않는다', async () => {
+            const harness = makeHarness(
+                {},
+                { targets: [target('s1', { topics: [symbolFgTopic('NVDA')] })] }
+            );
+            harness.sources.loadSymbolFearGreedHistory = vi.fn(async () =>
+                symbolHistory(US_SESSION, ENTERING)
+            );
+            harness.deliveries.recentItemKeys.mockResolvedValue(
+                new Map([['s1', new Set(['sf:NVDA:EXTREME_GREED'])]])
+            );
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, FIRST)
+            );
+
+            expect(counts).toMatchObject({
+                quiet: 1,
+                sent: 0,
+                suppressedItems: 1,
+            });
+        });
+
+        it('기록이 기대 세션까지 오지 않은 종목의 구독자는 첫 슬롯에서 미루고, 최종 슬롯은 그 줄 없이 판정한다', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const harness = makeHarness(
+                {},
+                {
+                    targets: [
+                        target('s1', { topics: [symbolFgTopic('NVDA')] }),
+                        target('s2', { topics: [symbolFgTopic('MSFT')] }),
+                    ],
+                }
+            );
+            harness.sources.loadSymbolFearGreedHistory = vi.fn(
+                async (symbol: string) =>
+                    symbol === 'NVDA'
+                        ? symbolHistory('2026-11-23', ENTERING)
+                        : symbolHistory(US_SESSION, ENTERING)
+            );
+
+            const first = countsOf(
+                await runMailAlertBatch(harness.deps, FIRST)
+            );
+            const final = countsOf(
+                await runMailAlertBatch(harness.deps, FINAL)
+            );
+
+            expect(first).toMatchObject({
+                deferredSymbolsNotReady: 1,
+                sent: 1,
+            });
+            expect(sentTo(harness, 's2@example.com')).toHaveLength(1);
+            // 최종 슬롯: 준비되지 않은 종목은 줄 없이 지나가고(조용한 날), 이미 받은 구독자는 다시 받지 않는다.
+            expect(final).toMatchObject({ quiet: 1, sent: 0 });
+            expect(sentTo(harness, 's1@example.com')).toHaveLength(0);
+            expect(warn).toHaveBeenCalledWith(
+                '[mail-alert] symbols not ready at final slot:',
+                JSON.stringify(['NVDA'])
+            );
+            warn.mockRestore();
+        });
+
+        it('같은 종목의 추세·신호 항목과 함께 켜면 두 섹션에 따로 실린다', async () => {
+            const harness = makeHarness(
+                {},
+                {
+                    targets: [
+                        target('s1', {
+                            topics: [
+                                symbolTopic('NVDA'),
+                                symbolFgTopic('NVDA'),
+                            ],
+                        }),
+                    ],
+                }
+            );
+            plantMineSignals(harness, { NVDA: ['golden_cross'] });
+            harness.sources.loadSymbolFearGreedHistory = vi.fn(async () =>
+                symbolHistory(US_SESSION, ENTERING)
+            );
+
+            await runMailAlertBatch(harness.deps, FIRST);
+
+            const text = sentTo(harness, 's1@example.com')[0]?.text ?? '';
+            expect(text).toContain('[공포 탐욕 지수]');
+            expect(text).toContain('[담은 종목에서 달라진 점]');
+            expect(harness.deps.resolveMarket).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('반복 방지와 정리', () => {
         it('최근에 보낸 항목은 빼고(조용한 날), 조회 창은 알림 날짜 7일 전부터다', async () => {
             const harness = makeHarness(

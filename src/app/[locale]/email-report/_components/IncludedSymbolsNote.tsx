@@ -2,19 +2,16 @@ import { useTranslations } from 'next-intl';
 import { Suspense } from 'react';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
 import {
-    EMAIL_REPORT_MAX_BRIEF_SYMBOLS,
     EMAIL_REPORT_MAX_EXCLUDED_SYMBOLS,
     EMAIL_REPORT_MAX_SYMBOLS,
 } from '@/entities/email-report/lib/emailReportConstants';
 import { REPORT_SYMBOLS_HEADING_ID } from '@/features/email-report-settings/lib/reportSymbolsPreviewIds';
 import { ReportSymbolsPreview } from '@/features/email-report-settings/ui/ReportSymbolsPreview';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
-import { PLACEHOLDER_ON_INSET, SURFACE_CARD } from '@/shared/lib/surfaceStyles';
+import { PLACEHOLDER_ON_INSET } from '@/shared/lib/surfaceStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { loadReportPreview } from '../_lib/loadReportPreview';
-
-const LINK =
-    'font-medium text-primary-400 underline-offset-4 hover:text-primary-300 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
 
 /**
  * 수신 대상 미리보기. 폼과 별개의 Suspense 안에서 읽어, DB가 느려도 폼이 먼저 뜬다.
@@ -26,6 +23,7 @@ export async function ReportPreviewLoader() {
     return (
         <ReportSymbolsPreview
             preview={user ? await loadReportPreview(user.id) : null}
+            detailLimit={EMAIL_REPORT_MAX_SYMBOLS}
             excludedLimit={EMAIL_REPORT_MAX_EXCLUDED_SYMBOLS}
         />
     );
@@ -35,45 +33,40 @@ function PreviewSkeleton() {
     return (
         <div aria-hidden="true" className="animate-pulse space-y-4">
             <div className={cn('h-5 w-3/4 rounded', PLACEHOLDER_ON_INSET)} />
-            <div className={cn('h-8 rounded-full', PLACEHOLDER_ON_INSET)} />
+            <div className={cn('h-11 rounded-lg', PLACEHOLDER_ON_INSET)} />
+            <div className={cn('h-11 rounded-lg', PLACEHOLDER_ON_INSET)} />
         </div>
     );
 }
 
 /**
- * "리포트에 담기는 종목" 카드 — 고르는 규칙 안내, 현재 대상 미리보기, 관리 화면 링크. 리포트
- * 종목은 관심종목과 보유종목의 합이라 관리 화면 링크도 둘이다.
+ * 정기 리포트 구역 안의 "리포트에 담기는 종목": 현재 대상 목록(상세 스위치, 빼기)과 관리 화면 링크. 리포트 종목은
+ * 관심종목과 보유종목의 합이라 관리 화면 링크도 둘이다. 고르는 규칙은 문장으로 설명하지 않는다 — 줄마다 있는
+ * "상세" 스위치가 결과를 보여 준다.
  */
 export function IncludedSymbolsNote() {
     const t = useTranslations('app.email-report');
     return (
-        <section
-            aria-labelledby={REPORT_SYMBOLS_HEADING_ID}
-            className={cn(SURFACE_CARD, 'space-y-4 p-6')}
-        >
-            <h2
+        <div className="space-y-3 border-t border-secondary-700 pt-5">
+            <h3
                 id={REPORT_SYMBOLS_HEADING_ID}
                 className="text-sm font-semibold text-secondary-100"
             >
                 {t('page.190fd1')}
-            </h2>
-            <p className="text-sm leading-relaxed text-secondary-400">
-                {t('page.a613ae', {
-                    v0: EMAIL_REPORT_MAX_SYMBOLS,
-                    v1: EMAIL_REPORT_MAX_BRIEF_SYMBOLS,
-                })}
-            </p>
+            </h3>
             <Suspense fallback={<PreviewSkeleton />}>
                 <ReportPreviewLoader />
             </Suspense>
-            <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                <Link href="/watchlist" className={LINK}>
-                    {t('page.manageWatchlist')}
+            <p className="flex flex-wrap gap-x-5">
+                <Link href="/watchlist" className={LINK_ACTION}>
+                    {t('page.manageWatchlist')}{' '}
+                    <span aria-hidden="true">→</span>
                 </Link>
-                <Link href="/portfolio" className={LINK}>
-                    {t('page.managePortfolio')}
+                <Link href="/portfolio" className={LINK_ACTION}>
+                    {t('page.managePortfolio')}{' '}
+                    <span aria-hidden="true">→</span>
                 </Link>
             </p>
-        </section>
+        </div>
     );
 }

@@ -8,19 +8,26 @@ vi.mock(
         isMailAlertLaunched: () => launched.value,
     })
 );
+vi.mock('@/entities/mail-alert/actions/getSymbolMailAlertStateAction', () => ({
+    getSymbolMailAlertStateAction: vi.fn(),
+}));
 /**
- * 지연 로드되는 대화상자는 여기서 가짜로 바꾼다 — `next/dynamic`이 첫 렌더 때 모듈을 내려받는 시간에 따라
- * 테스트가 갈리지(느린 CI에서 `findByRole` 타임아웃) 않게 한다. 대화상자 자체는 `MailAlertDialog.test.tsx`가 본다.
+ * 지연 로드되는 패널은 여기서 가짜로 바꾼다 — `next/dynamic`이 첫 렌더 때 모듈을 내려받는 시간에 따라
+ * 테스트가 갈리지(느린 CI에서 `findByRole` 타임아웃) 않게 한다. 패널 자체는 `SymbolAlertPanel.test.tsx`가 본다.
  */
-vi.mock('@/features/mail-alert/ui/MailAlertDialog', () => ({
-    MailAlertDialog: ({
-        title,
+vi.mock('@/features/mail-alert/ui/SymbolAlertPanel', () => ({
+    SymbolAlertPanel: ({
+        symbol,
+        name,
+        entry,
         onClose,
     }: {
-        title: string;
+        symbol: string;
+        name: string;
+        entry: string;
         onClose: () => void;
     }) => (
-        <div role="dialog" aria-label={title}>
+        <div role="dialog" aria-label={`${name}|${symbol}|${entry}`}>
             <button type="button" onClick={onClose}>
                 닫기
             </button>
@@ -28,58 +35,96 @@ vi.mock('@/features/mail-alert/ui/MailAlertDialog', () => ({
     ),
 }));
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getSymbolMailAlertStateAction } from '@/entities/mail-alert/actions/getSymbolMailAlertStateAction';
+import type { SymbolMailAlertState } from '@/entities/mail-alert/model';
+import { setGuestAlertKnown } from '@/features/mail-alert/lib/guestAlertIdentity';
 import { MailAlertButton } from '@/features/mail-alert/ui/MailAlertButton';
+import { AUTH_HINT_COOKIE_NAME } from '@/shared/config/cookieNames';
 import { LOCALES } from '@/shared/i18n/locales';
-import { BUTTON_ICON } from '@/shared/lib/buttonStyles';
+import { BUTTON_ICON, BUTTON_ICON_ON } from '@/shared/lib/buttonStyles';
+import { MESSAGE_CATALOGS } from '@/shared/test-utils/messageCatalogs';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
-import en from '../../../../messages/en.json';
-import ja from '../../../../messages/ja.json';
-import ko from '../../../../messages/ko.json';
-import zh from '../../../../messages/zh.json';
+import { createQueryWrapper } from './support';
 
-const TOPIC = { kind: 'symbol', symbol: 'AAPL' } as const;
-const LABELS = {
-    ko: ko.features['mail-alert'].button,
-    en: en.features['mail-alert'].button,
-    ja: ja.features['mail-alert'].button,
-    zh: zh.features['mail-alert'].button,
-} as const;
+/** 상태와 무관하게 하나로 고정된 이름(REACT.md#AX-3). */
+const OFF_NAME = '알림 받기';
+/** 받는 중일 때만 붙는 설명. */
+const ON_DESCRIPTION = '알림 받는 중';
+const ON_QUERY = { name: OFF_NAME, description: ON_DESCRIPTION } as const;
+
+function ready(
+    flags: { signals: boolean; fearGreed: boolean },
+    owner: 'member' | 'guest' = 'member'
+): SymbolMailAlertState {
+    return {
+        status: 'ready',
+        owner,
+        maskedEmail: 'm***@example.com',
+        ...flags,
+    };
+}
+
+function signIn(): void {
+    document.cookie = `${AUTH_HINT_COOKIE_NAME}=1; path=/`;
+}
+
+function renderButton(symbol = 'AAPL', name = '애플') {
+    return render(<MailAlertButton symbol={symbol} name={name} />, {
+        wrapper: createQueryWrapper(),
+    });
+}
 
 beforeEach(() => {
     launched.value = true;
+    setGuestAlertKnown(false);
+    vi.mocked(getSymbolMailAlertStateAction).mockReset();
+    vi.mocked(getSymbolMailAlertStateAction).mockResolvedValue({
+        status: 'new',
+        accountEmail: null,
+    });
+});
+
+afterEach(() => {
+    document.cookie = `${AUTH_HINT_COOKIE_NAME}=; max-age=0; path=/`;
 });
 
 describe('MailAlertButton', () => {
     it('공개 전에는 아무것도 그리지 않는다', () => {
         launched.value = false;
-        const { container } = render(
-            <MailAlertButton topic={TOPIC} name="애플" />
-        );
+        const { container } = renderButton();
 
         expect(container).toBeEmptyDOMElement();
     });
 
     it('아이콘만 있는 size-11 버튼이고 이름은 aria-label이다(보이는 글자가 없다)', () => {
-        render(<MailAlertButton topic={TOPIC} name="애플" />);
+        renderButton();
 
-        const button = screen.getByRole('button', { name: '메일로 받기' });
+        const button = screen.getByRole('button', { name: OFF_NAME });
         expect(button).toHaveAttribute('aria-haspopup', 'dialog');
         expect(button).toHaveAttribute('aria-expanded', 'false');
-        expect(button.className).toContain('size-11');
+        // 패널을 여는 버튼이지 토글이 아니다.
+        expect(button).not.toHaveAttribute('aria-pressed');
+        expect(button).not.toHaveAttribute('aria-describedby');
+        expect(button.className).toBe(BUTTON_ICON);
         expect(button).toHaveTextContent('');
     });
 
     it.each(LOCALES)(
         '%s에서도 폭이 같다: 같은 클래스, 글자 없음, 로케일별 접근 가능한 이름',
         locale => {
+            const Wrapper = createQueryWrapper();
             const { container } = renderWithIntl(
-                <MailAlertButton topic={TOPIC} name="Apple" />,
+                <Wrapper>
+                    <MailAlertButton symbol="AAPL" name="Apple" />
+                </Wrapper>,
                 { locale }
             );
 
-            const button = screen.getByRole('button', { name: LABELS[locale] });
+            const button = screen.getByRole('button', {
+                name: MESSAGE_CATALOGS[locale].features['mail-alert'].button,
+            });
             expect(button).toHaveTextContent('');
             // 로케일과 무관하게 공용 아이콘 버튼 그대로다(덧붙인 크기·글자 클래스가 없다).
             expect(container.querySelector('button')?.className).toBe(
@@ -88,17 +133,149 @@ describe('MailAlertButton', () => {
         }
     );
 
-    it('누르면 대화상자(종목 표시명이 든 제목)가 열리고 닫으면 사라진다', async () => {
-        const user = userEvent.setup();
-        render(<MailAlertButton topic={TOPIC} name="애플" />);
+    describe('상태를 읽는 조건', () => {
+        it('세션도 알아본 주소도 없으면 서버에 묻지 않고 꺼진 모양이다', async () => {
+            renderButton();
 
-        await user.click(screen.getByRole('button', { name: '메일로 받기' }));
+            // 하이드레이션 뒤에도 호출이 없어야 한다 — 다른 조건으로 켜지는 조회와 같은 시간을 기다린다.
+            await waitFor(() =>
+                expect(
+                    screen.getByRole('button', { name: OFF_NAME })
+                ).toBeInTheDocument()
+            );
+            expect(getSymbolMailAlertStateAction).not.toHaveBeenCalled();
+        });
+
+        it('로그인 힌트 쿠키가 있으면 이 종목의 상태를 읽는다', async () => {
+            signIn();
+            vi.mocked(getSymbolMailAlertStateAction).mockResolvedValue(
+                ready({ signals: false, fearGreed: false })
+            );
+
+            renderButton('NVDA', '엔비디아');
+
+            await waitFor(() =>
+                expect(getSymbolMailAlertStateAction).toHaveBeenCalledWith(
+                    'NVDA'
+                )
+            );
+        });
+
+        it('이 탭에서 같은 브라우저의 신청 주소를 알아본 뒤에는 비회원도 읽는다', async () => {
+            setGuestAlertKnown(true);
+            vi.mocked(getSymbolMailAlertStateAction).mockResolvedValue(
+                ready({ signals: true, fearGreed: false }, 'guest')
+            );
+
+            renderButton();
+
+            expect(
+                await screen.findByRole('button', ON_QUERY)
+            ).toBeInTheDocument();
+        });
+
+        it('패널을 열면 세션이 없어도 읽고, 비회원 주소를 알아보면 다른 종목 버튼도 읽기 시작한다', async () => {
+            const user = userEvent.setup();
+            vi.mocked(getSymbolMailAlertStateAction).mockImplementation(
+                async symbol =>
+                    ready(
+                        { signals: symbol === 'MSFT', fearGreed: false },
+                        'guest'
+                    )
+            );
+            const Wrapper = createQueryWrapper();
+            render(
+                <Wrapper>
+                    <MailAlertButton symbol="AAPL" name="애플" />
+                    <MailAlertButton symbol="MSFT" name="마이크로소프트" />
+                </Wrapper>
+            );
+            expect(getSymbolMailAlertStateAction).not.toHaveBeenCalled();
+
+            await user.click(
+                screen.getAllByRole('button', { name: OFF_NAME })[0]
+            );
+
+            await waitFor(() =>
+                expect(getSymbolMailAlertStateAction).toHaveBeenCalledWith(
+                    'MSFT'
+                )
+            );
+            expect(
+                await screen.findByRole('button', ON_QUERY)
+            ).toBeInTheDocument();
+        });
+    });
+
+    describe('받는 중 표시', () => {
+        it.each([
+            ['추세·신호만 켜짐', { signals: true, fearGreed: false }],
+            ['공포 탐욕만 켜짐', { signals: false, fearGreed: true }],
+            ['둘 다 켜짐', { signals: true, fearGreed: true }],
+        ])(
+            '%s: 받는 중 모양과 설명이 붙고 이름은 그대로다',
+            async (_, flags) => {
+                signIn();
+                vi.mocked(getSymbolMailAlertStateAction).mockResolvedValue(
+                    ready(flags)
+                );
+
+                renderButton();
+
+                const button = await screen.findByRole('button', ON_QUERY);
+                expect(button).toHaveAccessibleName(OFF_NAME);
+                expect(button).toHaveAccessibleDescription(ON_DESCRIPTION);
+                expect(button).not.toHaveAttribute('aria-pressed');
+                expect(button.className).toBe(BUTTON_ICON_ON);
+            }
+        );
+
+        it('둘 다 꺼져 있으면 꺼진 모양 그대로다', async () => {
+            signIn();
+            vi.mocked(getSymbolMailAlertStateAction).mockResolvedValue(
+                ready({ signals: false, fearGreed: false })
+            );
+
+            renderButton();
+
+            await waitFor(() =>
+                expect(getSymbolMailAlertStateAction).toHaveBeenCalled()
+            );
+            const button = screen.getByRole('button', { name: OFF_NAME });
+            expect(button).toHaveAccessibleDescription('');
+            expect(button.className).toBe(BUTTON_ICON);
+        });
+
+        it('주소 확인이 필요한 상태(new)와 읽기 실패는 꺼진 모양이다', async () => {
+            signIn();
+            vi.mocked(getSymbolMailAlertStateAction).mockResolvedValue({
+                status: 'unavailable',
+            });
+
+            renderButton();
+
+            await waitFor(() =>
+                expect(getSymbolMailAlertStateAction).toHaveBeenCalled()
+            );
+            expect(
+                screen.getByRole('button', { name: OFF_NAME })
+            ).toHaveAccessibleDescription('');
+        });
+    });
+
+    it('누르면 이 종목의 패널이 추세·신호 자리로 열리고, 닫으면 사라진다', async () => {
+        const user = userEvent.setup();
+        renderButton('AAPL', '애플');
+
+        await user.click(screen.getByRole('button', { name: OFF_NAME }));
 
         expect(
-            await screen.findByRole('dialog', {
-                name: '애플의 추세가 바뀌거나 주요 신호가 새로 잡히면 메일로 알려 드려요',
-            })
+            await screen.findByRole('dialog', { name: '애플|AAPL|signals' })
         ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: OFF_NAME })).toHaveAttribute(
+            'aria-expanded',
+            'true'
+        );
         await user.click(await screen.findByRole('button', { name: '닫기' }));
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });

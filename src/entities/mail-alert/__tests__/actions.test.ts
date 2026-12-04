@@ -23,6 +23,7 @@ vi.mock('@/entities/mail-alert/server/createMailAlertDeps', () => ({
 }));
 vi.mock('@/entities/mail-alert/server/mailAlertFlows', () => ({
     getMailAlertState: vi.fn(),
+    getSymbolMailAlertState: vi.fn(),
     requestMailAlertCodeFlow: vi.fn(),
     confirmMailAlertFlow: vi.fn(),
     addMailAlertTopicFlow: vi.fn(),
@@ -36,6 +37,7 @@ import { addMailAlertTopicAction } from '@/entities/mail-alert/actions/addMailAl
 import { cancelPriceAlertAction } from '@/entities/mail-alert/actions/cancelPriceAlertAction';
 import { confirmMailAlertAction } from '@/entities/mail-alert/actions/confirmMailAlertAction';
 import { getMailAlertStateAction } from '@/entities/mail-alert/actions/getMailAlertStateAction';
+import { getSymbolMailAlertStateAction } from '@/entities/mail-alert/actions/getSymbolMailAlertStateAction';
 import { removeMailAlertTopicAction } from '@/entities/mail-alert/actions/removeMailAlertTopicAction';
 import { requestMailAlertCodeAction } from '@/entities/mail-alert/actions/requestMailAlertCodeAction';
 import { setMailAlertIncludePortfolioAction } from '@/entities/mail-alert/actions/setMailAlertIncludePortfolioAction';
@@ -68,6 +70,12 @@ const ACTIONS = [
         fallback: { status: 'unavailable' },
     },
     {
+        name: 'getSymbolMailAlertStateAction',
+        run: () => getSymbolMailAlertStateAction('AAPL'),
+        flow: flows.getSymbolMailAlertState,
+        fallback: { status: 'unavailable' },
+    },
+    {
         name: 'requestMailAlertCodeAction',
         run: () =>
             requestMailAlertCodeAction(
@@ -89,7 +97,7 @@ const ACTIONS = [
     },
     {
         name: 'addMailAlertTopicAction',
-        run: () => addMailAlertTopicAction(TOPIC, false),
+        run: () => addMailAlertTopicAction(TOPIC),
         flow: flows.addMailAlertTopicFlow,
         fallback: { status: 'unavailable' },
     },
@@ -222,20 +230,31 @@ describe('입력 전달', () => {
         });
     });
 
-    it('addMailAlertTopicAction은 includePortfolio를 참/거짓으로만 받는다', async () => {
+    it('addMailAlertTopicAction은 항목 입력만 흐름에 넘긴다', async () => {
         vi.mocked(flows.addMailAlertTopicFlow).mockResolvedValue({
             status: 'needs_code',
         });
 
-        await addMailAlertTopicAction(TOPIC, true);
-        await addMailAlertTopicAction(TOPIC, 'yes' as unknown as boolean);
+        await addMailAlertTopicAction(TOPIC);
 
-        expect(flows.addMailAlertTopicFlow).toHaveBeenCalledWith(DEPS, TOPIC, {
-            includePortfolio: true,
+        expect(flows.addMailAlertTopicFlow).toHaveBeenCalledWith(DEPS, TOPIC);
+    });
+
+    it('getSymbolMailAlertStateAction은 받은 종목 입력을 그대로 흐름에 넘긴다', async () => {
+        vi.mocked(flows.getSymbolMailAlertState).mockResolvedValue({
+            status: 'new',
+            accountEmail: null,
         });
-        expect(flows.addMailAlertTopicFlow).toHaveBeenCalledWith(DEPS, TOPIC, {
-            includePortfolio: false,
+
+        await expect(getSymbolMailAlertStateAction('nvda')).resolves.toEqual({
+            status: 'new',
+            accountEmail: null,
         });
+
+        expect(flows.getSymbolMailAlertState).toHaveBeenCalledWith(
+            DEPS,
+            'nvda'
+        );
     });
 
     it('설정 링크는 두 문자열일 때만 넘기고 모양이 틀리면 버린다', async () => {

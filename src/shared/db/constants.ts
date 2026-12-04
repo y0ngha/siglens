@@ -46,11 +46,20 @@ export const MAIL_ALERT_CONSENT_SOURCE_VALUES = [
 export type MailAlertConsentSourceValue =
     (typeof MAIL_ALERT_CONSENT_SOURCE_VALUES)[number];
 
+/**
+ * 정기 리포트에서 회원이 종목마다 직접 고른 보기(`email_report_symbol_prefs.mode`)의 허용 값 — 마이그레이션 CHECK와
+ * 같다. `detail`은 상세 카드, `summary`는 요약 표다.
+ */
+export const EMAIL_REPORT_SYMBOL_MODE_VALUES = ['detail', 'summary'] as const;
+export type EmailReportSymbolMode =
+    (typeof EMAIL_REPORT_SYMBOL_MODE_VALUES)[number];
+
 /** `mail_alert_topics.kind`의 허용 값 — 마이그레이션 CHECK와 같다. */
 export const MAIL_ALERT_TOPIC_KIND_VALUES = [
     'symbol',
     'signal',
     'fear_greed',
+    'symbol_fear_greed',
 ] as const;
 export type MailAlertTopicKindValue =
     (typeof MAIL_ALERT_TOPIC_KIND_VALUES)[number];

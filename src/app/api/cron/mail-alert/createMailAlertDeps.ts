@@ -1,5 +1,6 @@
 import 'server-only';
 import { DrizzleAnalysisHistoryRepository } from '@/entities/analysis/analysisHistoryRepository';
+import { symbolFearGreedHistory } from '@/entities/bars/lib/symbolFearGreed';
 import { loadBarsData } from '@/entities/bars/server/loadBarsData';
 import { getReportSignalLabelResolver } from '@/entities/email-report/server';
 import {
@@ -60,8 +61,8 @@ async function loadFearGreedHistory(market: MailAlertFearGreedMarket) {
 
 /**
  * 운영 의존성. 신호는 `signal_events`와 같은 저장소를, 공포 탐욕은 허브 페이지가 읽는 같은 판독 캐시를,
- * 담은 모든 종목의 일봉(스캐너 대상 포함)은 종목 페이지·메일 리포트와 같은 `loadBarsData(symbol, '1Day')`(봉 캐시)를
- * 쓴다. 가격대·진입 구간 줄의 근거는 메일 리포트의 작도와 같은 읽기(`findLatestShareable`: 맞춤이 아닌 일봉
+ * 담은 모든 종목의 일봉(스캐너 대상 포함)과 종목 공포 탐욕의 일별 기록은 종목 페이지·메일 리포트와 같은
+ * `loadBarsData(symbol, '1Day')`(봉 캐시)를 쓴다. 가격대·진입 구간 줄의 근거는 메일 리포트의 작도와 같은 읽기(`findLatestShareable`: 맞춤이 아닌 일봉
  * 기술적 분석)이고, 구독자의 등급은 분석 화면과 같은 `resolveTierOnly`로 읽는다.
  * 발송기는 호출자가 넘긴다 — 메일 리포트 패스와 같은 인스턴스를 공유해 두 패스의 발송 속도를 함께 묶는다.
  */
@@ -85,6 +86,10 @@ export function createMailAlertBatchDeps(
             loadFearGreedHistory,
             loadDailyBars: async symbol =>
                 (await loadBarsData(symbol, '1Day')).bars,
+            // 종목 화면과 같은 입구(`symbolFearGreedHistory`)로 계산한다. 위와 같은 일봉 캐시를 다시 읽는다 — 발송기가
+            // 실행 내내 쥐는 것은 표준 구간 봉뿐이고, 5년 이력은 이 항목이 있는 종목에서만 잠깐 쓴다.
+            loadSymbolFearGreedHistory: async symbol =>
+                symbolFearGreedHistory(await loadBarsData(symbol, '1Day')),
             loadChangeReferences: async (symbols, notBefore) => {
                 const rows = await history.findLatestShareable({
                     symbols,

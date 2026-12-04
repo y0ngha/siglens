@@ -2,14 +2,14 @@ import { render, screen } from '@testing-library/react';
 import { EmailReportLinkCard } from '@/features/email-report-settings/ui/EmailReportLinkCard';
 
 describe('EmailReportLinkCard', () => {
-    it('제목으로 이름 붙은 영역에 메일 리포트 설정 화면 링크를 그린다', () => {
+    it('제목으로 이름 붙은 영역에 메일 설정 화면 링크를 그린다', () => {
         render(<EmailReportLinkCard />);
 
         expect(
-            screen.getByRole('region', { name: '메일 리포트' })
+            screen.getByRole('region', { name: '메일 설정' })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '메일 리포트 설정하기' })
+            screen.getByRole('link', { name: '메일 설정 열기' })
         ).toHaveAttribute('href', '/email-report');
     });
 

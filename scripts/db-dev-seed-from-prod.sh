@@ -67,6 +67,7 @@ EXCLUDED_TABLES=(
     email_report_subscriptions
     email_report_deliveries
     email_report_excluded_symbols
+    email_report_symbol_prefs
     email_report_welcomes
     mail_alert_subscribers
     mail_alert_topics

@@ -21,7 +21,9 @@ export type MailAlertTopic =
     | {
           readonly kind: 'fear_greed';
           readonly market: MailAlertFearGreedMarket;
-      };
+      }
+    /** 종목 하나의 공포 탐욕 지수가 극단 구간에 들어설 때. 대상은 `symbol`과 같다(미국·한국 주식과 ETF). */
+    | { readonly kind: 'symbol_fear_greed'; readonly symbol: string };
 
 /** 처음 신청한 화면. `mail_alert_subscribers.consent_source`의 허용 값과 같다. */
 export type MailAlertConsentSource =
@@ -48,6 +50,15 @@ export type MailAlertItem =
           readonly kind: 'fear_greed';
           readonly market: MailAlertFearGreedMarket;
           readonly zone: ExtremeFearGreedZone;
+          readonly date: string;
+          readonly score: number;
+      }
+    | {
+          readonly kind: 'symbol_fear_greed';
+          readonly market: SignalHistoryMarket;
+          readonly symbol: string;
+          readonly zone: ExtremeFearGreedZone;
+          /** 구간에 들어선 세션 날짜(`YYYY-MM-DD`). */
           readonly date: string;
           readonly score: number;
       }
@@ -112,22 +123,45 @@ export type MailAlertFearGreedItem = Extract<
     { kind: 'fear_greed' }
 >;
 
+/** 메일에 실리는 종목 공포·탐욕 극단 구간 진입 줄. */
+export type MailAlertSymbolFearGreedItem = Extract<
+    MailAlertItem,
+    { kind: 'symbol_fear_greed' }
+>;
+
+/** 종목 화면의 알림 패널이 켜고 끄는 두 가지. `signals`는 추세·주요 신호(`symbol` 항목), `fearGreed`는 종목 공포 탐욕(`symbol_fear_greed` 항목)이다. */
+export type SymbolMailAlertKind = 'signals' | 'fearGreed';
+
+/**
+ * 종목 화면의 알림 버튼과 패널이 읽는 이 종목의 상태. 주소는 가린 모양만 내려간다.
+ *
+ * - `new`: 코드로 주소를 확인해야 한다(처음인 비회원, 이메일 인증 전 회원은 `accountEmail`이 채워진다).
+ * - `ready`: 코드 없이 켜고 끌 수 있다(이메일이 인증된 회원이거나 같은 브라우저에서 신청한 주소). `owner`는 설정
+ *   화면이 어디인지 가른다 — 회원은 메일 설정, 비회원은 알림만 있는 설정 화면이다.
+ */
+export type SymbolMailAlertState =
+    | { readonly status: 'unavailable' }
+    | { readonly status: 'new'; readonly accountEmail: string | null }
+    | {
+          readonly status: 'ready';
+          readonly owner: 'member' | 'guest';
+          readonly maskedEmail: string;
+          readonly signals: boolean;
+          readonly fearGreed: boolean;
+      };
+
 /**
  * 대화상자가 열릴 때 서버가 알려 주는 이 화면 항목의 상태. 주소는 가린 모양(`maskEmail`)만 내려간다.
  *
  * - `new`: 코드로 주소를 확인해야 한다. 이메일 인증 전 회원이면 `accountEmail`이 채워져 그 주소를 고정해 보여 준다.
- * - `member`: 이메일이 인증된 회원 — 코드 없이 받을 수 있다. `includePortfolio`는 지금 켜져 있는지.
+ * - `member`: 이메일이 인증된 회원 — 코드 없이 받을 수 있다.
  * - `known`: 같은 브라우저에서 이미 신청한 주소(서명된 쿠키)로 이 항목만 더한다.
  * - `subscribed`: 이 항목은 이미 받고 있다.
  */
 export type MailAlertState =
     | { readonly status: 'unavailable' }
     | { readonly status: 'new'; readonly accountEmail: string | null }
-    | {
-          readonly status: 'member';
-          readonly maskedEmail: string;
-          readonly includePortfolio: boolean;
-      }
+    | { readonly status: 'member'; readonly maskedEmail: string }
     | { readonly status: 'known'; readonly maskedEmail: string }
     | { readonly status: 'subscribed'; readonly maskedEmail: string };
 
@@ -154,7 +188,7 @@ export type MailAlertConfirmState =
               | 'unavailable';
       };
 
-/** 항목 추가·보유 종목 함께 받기 같은 변경 결과. `needs_code`는 코드 확인부터 해야 한다는 뜻이다. */
+/** 코드 없이 항목을 더한 결과. `needs_code`는 코드 확인부터 해야 한다는 뜻이다. */
 export type MailAlertAddResult =
     | { readonly status: 'subscribed'; readonly maskedEmail: string }
     | {
@@ -192,6 +226,11 @@ export interface MailAlertManageView {
     readonly priceAlerts: readonly PriceAlertView[];
     /** 알린 지 얼마 안 된 가격대 알림(보존 기간 안, 최근 순). */
     readonly firedPriceAlerts: readonly PriceAlertView[];
+    /**
+     * 구독자 행이 있는지. 받는 항목이 없어도(알린 가격대 알림만 남은 비회원 등) 행이 있으면 "알림 모두 끄기"로 신청
+     * 정보를 지울 수 있어야 한다. 아직 행이 없는 회원만 `false`다.
+     */
+    readonly hasSubscriber: boolean;
 }
 
 /** 가격대 알림이 읽는 가격의 출처. DB `price_alerts.basis`의 허용 값과 같다. */

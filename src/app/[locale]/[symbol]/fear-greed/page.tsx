@@ -21,11 +21,14 @@ import {
     symbolFearGreedInputs,
 } from '@/entities/bars/lib/symbolFearGreed';
 import { getSessionBarsStatic } from '@/entities/bars/server/sessionBarsStaticCache';
+import { isMailAlertLaunched } from '@/entities/mail-alert/lib/mailAlertConstants';
 import { getMarketFearGreedReading } from '@/entities/market-fear-greed/api/marketFearGreedReading';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { SuppressSymbolBottomAd } from '@/features/ad-slot/model/SymbolBottomAdContext';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
+import { canReceiveSymbolAlerts } from '@/features/mail-alert/lib/canReceiveSymbolAlerts';
+import { MailAlertCard } from '@/features/mail-alert/ui/MailAlertCard';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { assetInfoSeedUpdatedAt } from '@/shared/config/assetInfoSeed';
 import { SymbolRouteParams } from '@/shared/config/market';
@@ -150,8 +153,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 종목별 공포·탐욕 탭 본문 — 시장 허브 안내 문단, 게이지(서버 계산 결과를 seed해 SSR), 서버 계산
- * 요인 요약(`FearGreedFactsSummary`, 점수가 없으면 생략).
+ * 종목별 공포·탐욕 탭 본문 — 시장 허브 안내 문단, 게이지(서버 계산 결과를 seed해 SSR), 이 종목의 공포 탐욕
+ * 알림 카드(주식·ETF), 서버 계산 요인 요약(`FearGreedFactsSummary`, 점수가 없으면 생략).
  */
 export default async function SymbolFearGreedPage({ params }: Props) {
     const { locale, ticker, segment } = await enterSymbolTabPage(params);
@@ -307,6 +310,17 @@ export default async function SymbolFearGreedPage({ params }: Props) {
                         />
                     </ErrorBoundary>
                 </HydrationBoundary>
+                {/* 이 종목의 공포 탐욕 알림. 점수를 본 직후, 광고와 요약 앞에 둔다. 주식·ETF만 대상이고(헤더의 알림
+                    버튼과 같은 판정) 공개 전에는 그리지 않는다. 카드는 렌더 중 쿠키를 읽지 않아 ISR을 깨지 않는다. */}
+                {isMailAlertLaunched() && canReceiveSymbolAlerts(assetInfo) && (
+                    <MailAlertCard
+                        target={{
+                            kind: 'symbol_fear_greed',
+                            symbol: ticker,
+                            name: pickAssetName(assetInfo, ticker, locale),
+                        }}
+                    />
+                )}
                 {/* 광고 — 점수를 다 본 뒤(게이지·차트 블록 다음)에 둔다. 진입이 가장 많은 탭이라 첫 화면 끝
                     근처의 보이는 자리를 쓰되, 점수 앞을 막지 않는다. 서버가 점수 입력을 확보한 화면에만
                     넣고, 봉 조회 실패·점수 없음 화면은 내용이 없어 레이아웃 공통 하단 광고도 끈다(AdSense 금지). */}

@@ -20,8 +20,8 @@ vi.mock('server-only', () => ({}));
  *   docker run -d --name <unique> -e POSTGRES_PASSWORD=x -e POSTGRES_USER=siglens -e POSTGRES_DB=siglens_test \
  *     -p 127.0.0.1:55432:5432 --pull never postgres:17-alpine
  *   TEST_DATABASE_URL=postgres://siglens:x@127.0.0.1:55432/siglens_test yarn test mailAlert.db.test.ts
- * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 실제 마이그레이션(`0063_mail_alerts.sql`, `0065_price_alerts.sql`)을
- * 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
+ * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 실제 마이그레이션(`0063_mail_alerts.sql`, `0065_price_alerts.sql`,
+ * `0070_mail_alert_symbol_fear_greed_topic.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
  */
 const URL = process.env.TEST_DATABASE_URL;
 const SCHEMA = `mail_alert_test_${process.pid}`;
@@ -160,6 +160,10 @@ describe.skipIf(!URL)(
             await runInOrder(migration('0063_mail_alerts.sql'));
             // 발송 대상 조회와 마지막 항목 제거가 price_alerts를 읽는다 — 0065가 그 테이블을 만든다.
             await runInOrder(migration('0065_price_alerts.sql'));
+            // 종목 공포 탐욕 항목(`symbol_fear_greed`)을 허용하도록 항목 종류 CHECK를 다시 만든다.
+            await runInOrder(
+                migration('0070_mail_alert_symbol_fear_greed_topic.sql')
+            );
         });
 
         afterAll(async () => {
@@ -837,6 +841,36 @@ describe.skipIf(!URL)(
                 await expect(
                     subscribers.linkVerifiedMember(member.id, second.id)
                 ).resolves.toBe(false);
+            });
+        });
+
+        describe('종목 공포 탐욕 항목', () => {
+            it('같은 종목의 추세·신호 항목과 따로 담기고 따로 지워진다', async () => {
+                const { id } = await subscribe();
+                const owner = asGuest(id);
+                const fearGreed = {
+                    kind: 'symbol_fear_greed' as const,
+                    key: 'NVDA',
+                };
+
+                await expect(
+                    subscribers.addTopic(owner, symbolTopic('NVDA'), 30)
+                ).resolves.toBe('added');
+                await expect(
+                    subscribers.addTopic(owner, fearGreed, 30)
+                ).resolves.toBe('added');
+                expect(
+                    (await subscribers.listTopics(owner)).map(
+                        topic => `${topic.kind}:${topic.key}`
+                    )
+                ).toEqual(['symbol:NVDA', 'symbol_fear_greed:NVDA']);
+
+                await expect(
+                    subscribers.removeTopic(owner, symbolTopic('NVDA'))
+                ).resolves.toEqual({ deleted: true, subscriberDeleted: false });
+                expect(await subscribers.listTopics(owner)).toEqual([
+                    fearGreed,
+                ]);
             });
         });
 

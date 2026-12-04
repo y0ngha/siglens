@@ -1,4 +1,5 @@
 const actions = vi.hoisted(() => ({
+    add: vi.fn(),
     cancelAlert: vi.fn(),
     remove: vi.fn(),
     unsubscribe: vi.fn(),
@@ -6,6 +7,9 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock('@/entities/mail-alert/actions/cancelPriceAlertAction', () => ({
     cancelPriceAlertAction: actions.cancelAlert,
+}));
+vi.mock('@/entities/mail-alert/actions/addMailAlertTopicAction', () => ({
+    addMailAlertTopicAction: actions.add,
 }));
 vi.mock('@/entities/mail-alert/actions/removeMailAlertTopicAction', () => ({
     removeMailAlertTopicAction: actions.remove,
@@ -25,6 +29,7 @@ import userEvent from '@testing-library/user-event';
 import type { MailAlertTopic } from '@/entities/mail-alert/model';
 import { MailAlertManage } from '@/features/mail-alert/ui/MailAlertManage';
 import type { MailAlertManagePriceAlert } from '@/features/mail-alert/ui/MailAlertPriceAlerts';
+import { ToastProvider } from '@/shared/ui/ToastProvider';
 import { createQueryWrapper } from './support';
 
 const AAPL: MailAlertTopic = { kind: 'symbol', symbol: 'AAPL' };
@@ -58,10 +63,15 @@ const FIRED_ALERTS = [
     },
 ];
 
+const AAPL_LABEL = '애플 (AAPL) 추세와 신호';
+const HUB_LABEL = '새로 잡힌 골든크로스 종목';
 const TOPICS = [
-    { topic: AAPL, label: 'AAPL 추세 변화와 주요 신호' },
-    { topic: HUB, label: '새로 잡힌 골든크로스 종목' },
+    { topic: AAPL, label: AAPL_LABEL },
+    { topic: HUB, label: HUB_LABEL },
 ];
+const PORTFOLIO_LABEL = '보유종목과 관심종목 전체';
+const STOP_ALL = '알림 모두 끄기';
+const ALL_STOPPED = /알림을 모두 껐어요/;
 
 function show(
     overrides: Partial<React.ComponentProps<typeof MailAlertManage>> = {}
@@ -73,223 +83,450 @@ function show(
             priceAlerts={[]}
             firedPriceAlerts={[]}
             includePortfolio={null}
+            hasSubscriber
             {...overrides}
         />,
-        { wrapper: createQueryWrapper() }
+        { wrapper: createWrapper() }
     );
 }
+
+/** 쿼리 클라이언트와 토스트(저장 결과를 알린다)를 함께 감싸는 래퍼를 만든다. 테스트마다 새 쿼리 클라이언트다. */
+function createWrapper() {
+    const Query = createQueryWrapper();
+    return function Wrapper({ children }: { children: React.ReactNode }) {
+        return (
+            <Query>
+                <ToastProvider>{children}</ToastProvider>
+            </Query>
+        );
+    };
+}
+
+const topicSwitch = (label: string) =>
+    screen.getByRole('switch', { name: label });
 
 beforeEach(() => {
     vi.clearAllMocks();
 });
 
 describe('MailAlertManage', () => {
-    it('받는 주소와 항목을 한 줄씩 보인다(회원 아니면 스위치가 없다)', () => {
+    it('받는 주소와 항목마다 켜진 스위치 한 줄을 보인다(회원 아니면 전체 받기 스위치가 없다)', () => {
         show();
 
         expect(
-            screen.getByText('g***@example.com로 받고 있어요.')
+            screen.getByText('g***@example.com로 보내 드려요.')
         ).toBeInTheDocument();
-        const rows = screen.getAllByRole('listitem');
-        expect(rows).toHaveLength(2);
+        expect(screen.getAllByRole('switch')).toHaveLength(2);
+        expect(topicSwitch(AAPL_LABEL)).toBeChecked();
+        expect(topicSwitch(HUB_LABEL)).toBeChecked();
         expect(
-            within(rows[0] as HTMLElement).getByText(
-                'AAPL 추세 변화와 주요 신호'
-            )
-        ).toBeInTheDocument();
-        expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-    });
-
-    it('항목의 그만 받기는 라벨이 든 이름이고, 누르면 그 항목만 빠진다(링크 값을 그대로 보낸다)', async () => {
-        const user = userEvent.setup();
-        actions.remove.mockResolvedValue({ status: 'ok' });
-        show({ link: LINK });
-
-        await user.click(
-            screen.getByRole('button', {
-                name: 'AAPL 추세 변화와 주요 신호 그만 받기',
-            })
-        );
-
-        expect(actions.remove).toHaveBeenCalledWith(AAPL, LINK);
-        await screen.findByText('새로 잡힌 골든크로스 종목');
-        expect(
-            screen.queryByText('AAPL 추세 변화와 주요 신호')
+            screen.queryByRole('switch', { name: PORTFOLIO_LABEL })
         ).not.toBeInTheDocument();
-        expect(screen.getAllByRole('listitem')).toHaveLength(1);
     });
 
-    it('이미 없는 항목(not_found)도 화면에서는 빼고 오류로 알리지 않는다', async () => {
-        const user = userEvent.setup();
-        actions.remove.mockResolvedValue({ status: 'not_found' });
-        show();
+    describe('항목 스위치', () => {
+        it('끄면 바로 그 항목을 지우는 요청을 보내고(저장 버튼 없음) 꺼진 스위치로 남기며 토스트로 알린다', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'ok' });
+            show();
 
-        await user.click(
-            screen.getByRole('button', {
-                name: 'AAPL 추세 변화와 주요 신호 그만 받기',
-            })
-        );
+            await user.click(topicSwitch(AAPL_LABEL));
 
-        await screen.findByText('새로 잡힌 골든크로스 종목');
+            expect(actions.remove).toHaveBeenCalledWith(AAPL, undefined);
+            expect(
+                await screen.findByText('알림을 껐어요')
+            ).toBeInTheDocument();
+            expect(topicSwitch(AAPL_LABEL)).not.toBeChecked();
+            expect(topicSwitch(HUB_LABEL)).toBeChecked();
+            expect(
+                screen.queryByRole('button', { name: /저장/ })
+            ).not.toBeInTheDocument();
+        });
+
+        it('꺼 둔 항목을 다시 켜면 코드 없이 더하는 요청을 보내고 켜진다', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'ok' });
+            actions.add.mockResolvedValue({
+                status: 'subscribed',
+                maskedEmail: 'g***@example.com',
+            });
+            show();
+            await user.click(topicSwitch(AAPL_LABEL));
+            await screen.findByText('알림을 껐어요');
+
+            await user.click(topicSwitch(AAPL_LABEL));
+
+            expect(actions.add).toHaveBeenCalledWith(AAPL);
+            expect(
+                await screen.findByText('알림을 켰어요')
+            ).toBeInTheDocument();
+            expect(topicSwitch(AAPL_LABEL)).toBeChecked();
+        });
+
+        it('끄기가 실패하면 스위치를 되돌리고 이유를 알린다', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'unavailable' });
+            show();
+
+            await user.click(topicSwitch(AAPL_LABEL));
+
+            expect(
+                await screen.findByText(/지금은 신청할 수 없어요/)
+            ).toBeInTheDocument();
+            expect(topicSwitch(AAPL_LABEL)).toBeChecked();
+        });
+
+        it('요청이 던져도 스위치를 되돌리고 알린다', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockRejectedValue(new Error('network'));
+            show();
+
+            await user.click(topicSwitch(AAPL_LABEL));
+
+            expect(
+                await screen.findByText(/지금은 신청할 수 없어요/)
+            ).toBeInTheDocument();
+            expect(topicSwitch(AAPL_LABEL)).toBeChecked();
+        });
+
+        it('다시 켜기가 거절되면(항목 상한) 꺼진 채로 두고 이유를 알린다', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'ok' });
+            actions.add.mockResolvedValue({ status: 'limit_reached' });
+            show();
+            await user.click(topicSwitch(AAPL_LABEL));
+            await screen.findByText('알림을 껐어요');
+
+            await user.click(topicSwitch(AAPL_LABEL));
+
+            expect(
+                await screen.findByText(/받을 항목은 \d+개까지예요/)
+            ).toBeInTheDocument();
+            expect(topicSwitch(AAPL_LABEL)).not.toBeChecked();
+        });
+
+        it('이미 없는 항목(not_found)도 꺼진 것으로 두고 오류로 알리지 않는다', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'not_found' });
+            show();
+
+            await user.click(topicSwitch(AAPL_LABEL));
+
+            expect(
+                await screen.findByText('알림을 껐어요')
+            ).toBeInTheDocument();
+            expect(topicSwitch(AAPL_LABEL)).not.toBeChecked();
+            expect(screen.queryByText(/요청을 처리하지 못했어요/)).toBeNull();
+        });
+
+        it('저장이 가는 동안 그 스위치만 진행 중이고 다시 눌러도 요청이 겹치지 않는다', async () => {
+            const user = userEvent.setup();
+            const pending = Promise.withResolvers<{ status: 'ok' }>();
+            actions.remove.mockReturnValue(pending.promise);
+            show();
+
+            await user.click(topicSwitch(AAPL_LABEL));
+            await user.click(topicSwitch(AAPL_LABEL));
+
+            expect(topicSwitch(AAPL_LABEL)).toHaveAttribute(
+                'aria-busy',
+                'true'
+            );
+            expect(topicSwitch(HUB_LABEL)).not.toHaveAttribute('aria-busy');
+            expect(actions.remove).toHaveBeenCalledTimes(1);
+            expect(actions.add).not.toHaveBeenCalled();
+            pending.resolve({ status: 'ok' });
+            await screen.findByText('알림을 껐어요');
+        });
+    });
+
+    describe('메일 속 서명 링크로 열었을 때', () => {
+        it('끄는 요청에 링크 값을 그대로 싣는다', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'ok' });
+            show({ link: LINK });
+
+            await user.click(topicSwitch(AAPL_LABEL));
+
+            expect(actions.remove).toHaveBeenCalledWith(AAPL, LINK);
+            await screen.findByText('알림을 껐어요');
+        });
+
+        it('끈 항목을 다시 켜려 하면 서버를 부르지 않고 이유를 알린다(링크로는 끌 수만 있다)', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'ok' });
+            show({ link: LINK });
+            await user.click(topicSwitch(AAPL_LABEL));
+            await screen.findByText('알림을 껐어요');
+
+            await user.click(topicSwitch(AAPL_LABEL));
+
+            expect(
+                await screen.findByText(/메일 속 링크로는 끌 수만 있어요/)
+            ).toBeInTheDocument();
+            expect(actions.add).not.toHaveBeenCalled();
+            expect(topicSwitch(AAPL_LABEL)).not.toBeChecked();
+        });
+    });
+
+    describe('마지막 받을 것을 껐을 때(서버가 구독자를 지움)', () => {
+        it('비회원은 다시 켤 수 없으므로 완료 문구만 남는다', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'subscriber_removed' });
+            show({ topics: [TOPICS[0] as (typeof TOPICS)[number]] });
+
+            await user.click(topicSwitch(AAPL_LABEL));
+
+            expect(await screen.findByText(ALL_STOPPED)).toHaveAttribute(
+                'role',
+                'status'
+            );
+            expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+        });
+
+        it('회원은 스위치가 꺼진 화면에 그대로 머물고 다시 켤 수 있다', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'subscriber_removed' });
+            actions.add.mockResolvedValue({
+                status: 'subscribed',
+                maskedEmail: 'm***@example.com',
+            });
+            show({
+                topics: [TOPICS[0] as (typeof TOPICS)[number]],
+                includePortfolio: false,
+            });
+
+            await user.click(topicSwitch(AAPL_LABEL));
+            await screen.findByText('알림을 껐어요');
+
+            expect(screen.queryByText(ALL_STOPPED)).not.toBeInTheDocument();
+            expect(topicSwitch(AAPL_LABEL)).not.toBeChecked();
+            await user.click(topicSwitch(AAPL_LABEL));
+            expect(
+                await screen.findByText('알림을 켰어요')
+            ).toBeInTheDocument();
+            expect(topicSwitch(AAPL_LABEL)).toBeChecked();
+        });
+    });
+
+    describe('보유종목과 관심종목 전체 스위치(회원)', () => {
+        it('현재 값으로 보이고, 바꾸면 바로 서버에 보내 토스트로 알린다', async () => {
+            const user = userEvent.setup();
+            actions.portfolio.mockResolvedValue({ status: 'ok' });
+            show({ includePortfolio: false });
+            const toggle = screen.getByRole('switch', {
+                name: PORTFOLIO_LABEL,
+            });
+            expect(toggle).not.toBeChecked();
+
+            await user.click(toggle);
+
+            expect(actions.portfolio).toHaveBeenCalledWith(true);
+            expect(
+                await screen.findByText('알림을 켰어요')
+            ).toBeInTheDocument();
+            expect(toggle).toBeChecked();
+        });
+
+        it('받는 항목이 하나도 없는 회원에게도 보인다(여기서 켤 수 있다)', () => {
+            show({ topics: [], includePortfolio: false });
+
+            expect(
+                screen.getByRole('switch', { name: PORTFOLIO_LABEL })
+            ).not.toBeChecked();
+            expect(screen.getByText(/켜 둔 알림이 없어요/)).toBeInTheDocument();
+        });
+
+        it('끄면서 받을 것이 없어져 구독자가 지워져도 회원은 꺼진 스위치로 남는다', async () => {
+            const user = userEvent.setup();
+            actions.portfolio.mockResolvedValue({
+                status: 'subscriber_removed',
+            });
+            show({ topics: [], includePortfolio: true });
+
+            await user.click(
+                screen.getByRole('switch', { name: PORTFOLIO_LABEL })
+            );
+
+            expect(
+                await screen.findByText('알림을 껐어요')
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('switch', { name: PORTFOLIO_LABEL })
+            ).not.toBeChecked();
+            expect(screen.queryByText(ALL_STOPPED)).not.toBeInTheDocument();
+        });
+
+        it('변경이 실패하면 값을 되돌리고 이유를 알린다', async () => {
+            const user = userEvent.setup();
+            actions.portfolio.mockResolvedValue({ status: 'unavailable' });
+            show({ includePortfolio: true });
+
+            await user.click(
+                screen.getByRole('switch', { name: PORTFOLIO_LABEL })
+            );
+
+            expect(
+                await screen.findByText(/지금은 신청할 수 없어요/)
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('switch', { name: PORTFOLIO_LABEL })
+            ).toBeChecked();
+        });
+    });
+
+    describe('알림 모두 끄기', () => {
+        it('한 번 더 묻고, 취소하면 아무것도 보내지 않는다', async () => {
+            const user = userEvent.setup();
+            show();
+
+            await user.click(screen.getByRole('button', { name: STOP_ALL }));
+            expect(screen.getByText(/정말 모두 끌까요/)).toBeInTheDocument();
+            await user.click(screen.getByRole('button', { name: '취소' }));
+
+            expect(actions.unsubscribe).not.toHaveBeenCalled();
+            expect(
+                screen.getByRole('button', { name: STOP_ALL })
+            ).toBeInTheDocument();
+        });
+
+        it('확인하면 전체 해지를 보내고(링크 값 포함) 완료 문구를 보인다', async () => {
+            const user = userEvent.setup();
+            actions.unsubscribe.mockResolvedValue({
+                status: 'subscriber_removed',
+            });
+            show({ link: LINK });
+
+            await user.click(screen.getByRole('button', { name: STOP_ALL }));
+            await user.click(
+                screen.getByRole('button', { name: '네, 모두 끄기' })
+            );
+
+            expect(actions.unsubscribe).toHaveBeenCalledWith(LINK);
+            expect(await screen.findByText(ALL_STOPPED)).toHaveAttribute(
+                'role',
+                'status'
+            );
+        });
+
+        it('회원도 모두 끄면 완료 문구다', async () => {
+            const user = userEvent.setup();
+            actions.unsubscribe.mockResolvedValue({
+                status: 'subscriber_removed',
+            });
+            show({ includePortfolio: true });
+
+            await user.click(screen.getByRole('button', { name: STOP_ALL }));
+            await user.click(
+                screen.getByRole('button', { name: '네, 모두 끄기' })
+            );
+
+            expect(await screen.findByText(ALL_STOPPED)).toHaveAttribute(
+                'role',
+                'status'
+            );
+        });
+
+        it('실패하면 문구를 알리고 목록은 남는다', async () => {
+            const user = userEvent.setup();
+            actions.unsubscribe.mockResolvedValue({ status: 'unavailable' });
+            show();
+
+            await user.click(screen.getByRole('button', { name: STOP_ALL }));
+            await user.click(
+                screen.getByRole('button', { name: '네, 모두 끄기' })
+            );
+
+            expect(
+                await screen.findByText(/지금은 신청할 수 없어요/)
+            ).toBeInTheDocument();
+            expect(screen.getAllByRole('switch')).toHaveLength(2);
+        });
+
+        it('버튼 자리는 메일 속 #unsubscribe 링크가 가리키는 id를 가진다', () => {
+            const { container } = show();
+
+            expect(
+                within(
+                    container.querySelector('#unsubscribe') as HTMLElement
+                ).getByRole('button', { name: STOP_ALL })
+            ).toBeInTheDocument();
+        });
+
+        it('켜진 항목이 없어도 구독자 행이 남아 있으면(서버가 행을 지우지 않음) 버튼과 #unsubscribe 자리가 남는다', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'ok' });
+            const { container } = show({
+                topics: [TOPICS[0] as (typeof TOPICS)[number]],
+                includePortfolio: false,
+            });
+
+            await user.click(topicSwitch(AAPL_LABEL));
+            await screen.findByText('알림을 껐어요');
+
+            expect(
+                screen.getByRole('button', { name: STOP_ALL })
+            ).toBeInTheDocument();
+            expect(container.querySelector('#unsubscribe')).not.toBeNull();
+        });
+
+        it('회원이 마지막 것을 꺼 서버가 구독자 행을 지우면 버튼을 거둔다(지울 신청 정보가 없다)', async () => {
+            const user = userEvent.setup();
+            actions.remove.mockResolvedValue({ status: 'subscriber_removed' });
+            show({
+                topics: [TOPICS[0] as (typeof TOPICS)[number]],
+                includePortfolio: false,
+            });
+            expect(
+                screen.getByRole('button', { name: STOP_ALL })
+            ).toBeInTheDocument();
+
+            await user.click(topicSwitch(AAPL_LABEL));
+            await screen.findByText('알림을 껐어요');
+
+            expect(
+                screen.queryByRole('button', { name: STOP_ALL })
+            ).not.toBeInTheDocument();
+        });
+
+        it('알린 가격대 알림만 남은 비회원(수신거부 링크로 옴)도 #unsubscribe 자리에서 모두 끌 수 있다', async () => {
+            const user = userEvent.setup();
+            actions.unsubscribe.mockResolvedValue({
+                status: 'subscriber_removed',
+            });
+            const { container } = show({
+                topics: [],
+                priceAlerts: [],
+                firedPriceAlerts: FIRED_ALERTS,
+                link: LINK,
+            });
+
+            const anchor = container.querySelector(
+                '#unsubscribe'
+            ) as HTMLElement | null;
+            expect(anchor).not.toBeNull();
+            await user.click(
+                within(anchor as HTMLElement).getByRole('button', {
+                    name: STOP_ALL,
+                })
+            );
+            await user.click(
+                screen.getByRole('button', { name: '네, 모두 끄기' })
+            );
+
+            expect(actions.unsubscribe).toHaveBeenCalledWith(LINK);
+            expect(await screen.findByText(ALL_STOPPED)).toBeInTheDocument();
+        });
+    });
+
+    it('구독자 행이 없는 회원 화면은 안내만 보이고 모두 끄기가 없다', () => {
+        show({ topics: [], hasSubscriber: false });
+
+        expect(screen.getByText(/켜 둔 알림이 없어요/)).toBeInTheDocument();
+        expect(screen.queryByRole('switch')).not.toBeInTheDocument();
         expect(
-            screen.queryByText('AAPL 추세 변화와 주요 신호')
+            screen.queryByRole('button', { name: STOP_ALL })
         ).not.toBeInTheDocument();
-        expect(screen.queryByText(/요청을 처리하지 못했어요/)).toBeNull();
-    });
-
-    it('제거가 실패하면 문구를 알리고 항목은 남는다', async () => {
-        const user = userEvent.setup();
-        actions.remove.mockResolvedValue({ status: 'unavailable' });
-        show();
-
-        await user.click(
-            screen.getByRole('button', {
-                name: 'AAPL 추세 변화와 주요 신호 그만 받기',
-            })
-        );
-
-        expect(
-            await screen.findByText(/지금은 신청할 수 없어요/)
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText('AAPL 추세 변화와 주요 신호')
-        ).toBeInTheDocument();
-    });
-
-    it('마지막 항목을 지우면 구독자도 지워졌다는 완료 문구만 남는다', async () => {
-        const user = userEvent.setup();
-        actions.remove.mockResolvedValue({ status: 'subscriber_removed' });
-        show({ topics: [TOPICS[0] as (typeof TOPICS)[number]] });
-
-        await user.click(
-            screen.getByRole('button', {
-                name: 'AAPL 추세 변화와 주요 신호 그만 받기',
-            })
-        );
-
-        expect(
-            await screen.findByText(
-                '알림 메일을 모두 그만 받아요. 신청 정보와 발송 기록을 지웠어요.'
-            )
-        ).toBeInTheDocument();
-        expect(screen.queryByRole('list')).not.toBeInTheDocument();
-    });
-
-    it('항목이 하나도 없으면 안내만 보인다', () => {
-        show({ topics: [] });
-
-        expect(
-            screen.getByText('받고 있는 항목이 없어요.')
-        ).toBeInTheDocument();
-    });
-
-    it('회원: 보유·관심종목 스위치가 현재 값으로 보이고 바꾸면 서버에 보낸다', async () => {
-        const user = userEvent.setup();
-        actions.portfolio.mockResolvedValue({ status: 'ok' });
-        show({ includePortfolio: false });
-
-        const toggle = screen.getByRole('checkbox', {
-            name: '담아 둔 보유 종목과 관심종목에서 달라진 점도 함께 받기',
-        });
-        expect(toggle).not.toBeChecked();
-        await user.click(toggle);
-
-        expect(actions.portfolio).toHaveBeenCalledWith(true);
-        expect(toggle).toBeChecked();
-    });
-
-    it('스위치를 끄면서 받을 것이 없어져 구독자가 지워지면 완료 문구다', async () => {
-        const user = userEvent.setup();
-        actions.portfolio.mockResolvedValue({ status: 'subscriber_removed' });
-        show({ topics: [], includePortfolio: true });
-
-        await user.click(screen.getByRole('checkbox'));
-
-        expect(
-            await screen.findByText(/알림 메일을 모두 그만 받아요/)
-        ).toBeInTheDocument();
-    });
-
-    it('스위치 변경이 실패하면 값은 그대로이고 문구를 알린다', async () => {
-        const user = userEvent.setup();
-        actions.portfolio.mockResolvedValue({ status: 'unavailable' });
-        show({ includePortfolio: true });
-
-        await user.click(screen.getByRole('checkbox'));
-
-        expect(
-            await screen.findByText(/지금은 신청할 수 없어요/)
-        ).toBeInTheDocument();
-        expect(screen.getByRole('checkbox')).toBeChecked();
-    });
-
-    it('모두 그만 받기는 한 번 더 묻고, 취소하면 아무것도 보내지 않는다', async () => {
-        const user = userEvent.setup();
-        show();
-
-        const section = screen.getByRole('region', {
-            name: '알림 메일 모두 그만 받기',
-        });
-        await user.click(
-            within(section).getByRole('button', {
-                name: '알림 메일 모두 그만 받기',
-            })
-        );
-        expect(
-            screen.getByText(
-                '정말 모두 그만 받을까요? 신청 정보와 발송 기록을 바로 지워요.'
-            )
-        ).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: '취소' }));
-
-        expect(actions.unsubscribe).not.toHaveBeenCalled();
-        expect(
-            screen.getByRole('button', { name: '알림 메일 모두 그만 받기' })
-        ).toBeInTheDocument();
-    });
-
-    it('확인하면 전체 해지를 보내고(링크 값 포함) 완료 문구를 보인다', async () => {
-        const user = userEvent.setup();
-        actions.unsubscribe.mockResolvedValue({ status: 'subscriber_removed' });
-        show({ link: LINK });
-
-        await user.click(
-            screen.getByRole('button', { name: '알림 메일 모두 그만 받기' })
-        );
-        await user.click(
-            screen.getByRole('button', { name: '네, 모두 그만 받기' })
-        );
-
-        expect(actions.unsubscribe).toHaveBeenCalledWith(LINK);
-        expect(
-            await screen.findByText(/알림 메일을 모두 그만 받아요/)
-        ).toBeInTheDocument();
-    });
-
-    it('전체 해지가 실패하면 문구를 알리고 목록은 남는다', async () => {
-        const user = userEvent.setup();
-        actions.unsubscribe.mockResolvedValue({ status: 'unavailable' });
-        show();
-
-        await user.click(
-            screen.getByRole('button', { name: '알림 메일 모두 그만 받기' })
-        );
-        await user.click(
-            screen.getByRole('button', { name: '네, 모두 그만 받기' })
-        );
-
-        expect(
-            await screen.findByText(/지금은 신청할 수 없어요/)
-        ).toBeInTheDocument();
-        expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    });
-
-    it('해지 구역은 메일 속 #unsubscribe 링크가 가리키는 id를 가진다', () => {
-        show();
-
-        expect(
-            screen.getByRole('region', { name: '알림 메일 모두 그만 받기' })
-        ).toHaveAttribute('id', 'unsubscribe');
     });
 
     describe('가격대 알림', () => {
@@ -334,12 +571,15 @@ describe('MailAlertManage', () => {
             ).not.toBeInTheDocument();
         });
 
-        it('항목이 없고 알림만 있어도 "받고 있는 항목이 없어요"라고 하지 않는다', () => {
+        it('항목이 없고 알림만 있으면 "켜 둔 알림이 없어요"라고 하지 않고, 모두 끄기는 남는다', () => {
             show({ topics: [], priceAlerts: PRICE_ALERTS });
 
             expect(
-                screen.queryByText('받고 있는 항목이 없어요.')
+                screen.queryByText(/켜 둔 알림이 없어요/)
             ).not.toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: STOP_ALL })
+            ).toBeInTheDocument();
         });
 
         it('지우기를 누르면 그 알림 id와 링크 값을 보내고, 그 알림만 목록에서 빠진다', async () => {
@@ -397,7 +637,7 @@ describe('MailAlertManage', () => {
             ).toBeInTheDocument();
         });
 
-        it('받을 것이 없어져 구독자가 지워지면 모두 그만 받았다는 완료 문구만 남는다', async () => {
+        it('받을 것이 없어져 구독자가 지워지면 비회원은 완료 문구만 남는다', async () => {
             const user = userEvent.setup();
             actions.cancelAlert.mockResolvedValue({
                 status: 'subscriber_removed',
@@ -413,9 +653,7 @@ describe('MailAlertManage', () => {
                 })
             );
 
-            expect(
-                await screen.findByText(/알림 메일을 모두 그만 받아요/)
-            ).toBeInTheDocument();
+            expect(await screen.findByText(ALL_STOPPED)).toBeInTheDocument();
             expect(
                 screen.queryByText(PRICE_ALERTS[0]?.label ?? '')
             ).not.toBeInTheDocument();

@@ -27,7 +27,7 @@ describe('EmailReportSamplePage', () => {
     it('실제 메일 템플릿으로 만든 샘플을 iframe에 담아 그린다', async () => {
         render(await EmailReportSamplePage({ params: params('ko') }));
 
-        const frame = screen.getByTitle('메일 리포트 샘플 미리보기');
+        const frame = screen.getByTitle('정기 리포트 샘플 미리보기');
         const srcDoc = frame.getAttribute('srcdoc') ?? '';
         expect(srcDoc).toContain('<head><base target="_blank">');
         expect(srcDoc).toMatch(
@@ -47,7 +47,7 @@ describe('EmailReportSamplePage', () => {
         const en = await generateMetadata({ params: params('en') });
 
         expect(ko.robots).toEqual({ index: false, follow: true });
-        expect(ko.title).toBe('메일 리포트 샘플 보기');
+        expect(ko.title).toBe('정기 리포트 샘플 보기');
         expect(ko.description).toBeTruthy();
         expect(ko.alternates?.canonical).toBe(
             'https://siglens.io/email-report/sample'
@@ -55,10 +55,10 @@ describe('EmailReportSamplePage', () => {
         expect(en.alternates?.canonical).toBe(
             'https://siglens.io/en/email-report/sample'
         );
-        expect(en.title).toBe('Email report sample');
+        expect(en.title).toBe('Scheduled report sample');
         expect(ko.openGraph?.url).toBe(
             'https://siglens.io/email-report/sample'
         );
-        expect(ko.twitter?.title).toBe('메일 리포트 샘플 보기');
+        expect(ko.twitter?.title).toBe('정기 리포트 샘플 보기');
     });
 });

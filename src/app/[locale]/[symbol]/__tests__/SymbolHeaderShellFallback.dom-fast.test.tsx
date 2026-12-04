@@ -61,7 +61,7 @@ describe('SymbolHeaderShellFallback', () => {
         expect(slotsAt(container)).toEqual({ mobile: 2, desktop: 3 });
     });
 
-    it('공개 후에는 메일로 받기 자리가 양쪽에 하나 더 있다(같은 size-11 — 로케일과 무관한 폭)', () => {
+    it('공개 후에는 알림 버튼 자리가 양쪽에 하나 더 있다(같은 size-11 — 로케일과 무관한 폭)', () => {
         launched.value = true;
         const { container } = render(<SymbolHeaderShellFallback />);
 

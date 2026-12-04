@@ -61,6 +61,7 @@ import {
     loadComputedSources,
     loadEpisodes,
     loadFearGreedSources,
+    loadSymbolFearGreedSources,
     type AlertSourceDeps,
     type ChangeReferenceInput,
     type ExpectedSessions,
@@ -191,6 +192,12 @@ export interface MailAlertBatchCounts {
     changeBarErrors: number;
     /** 이번 실행이 일봉 읽기를 시작한 종목 수(실행 안에서 종목당 한 번). 봉 캐시가 비면 외부 공급자 부하가 된다. */
     barLoads: number;
+    /**
+     * 종목 공포 탐욕을 판정하려고 5년 일봉 기록 읽기를 시작한 종목 수(실행 안에서 종목당 한 번). `barLoads`와 같은 봉
+     * 캐시를 읽지만 따로 센다 — 담은 종목이면서 공포 탐욕 항목도 있는 종목은 두 수에 모두 들어간다(5년 봉을 실행
+     * 내내 쥐지 않으려고 두 읽기를 합치지 않는다).
+     */
+    symbolFearGreedLoads: number;
     /** 가격대·진입 구간 줄을 읽는 데 쓴 (종목, 등급) 분석 수. */
     changeReferences: number;
 }
@@ -309,6 +316,15 @@ function watchedSymbolsOf(
     ];
 }
 
+/** 한 구독자의 종목 공포 탐욕 항목이 가리키는 종목. */
+function fearGreedSymbolsOf(subscriber: {
+    readonly topics: readonly MailAlertTopic[];
+}): string[] {
+    return subscriber.topics.flatMap(topic =>
+        topic.kind === 'symbol_fear_greed' ? [topic.symbol] : []
+    );
+}
+
 /** 종목 → 알림 시장. 조회가 던진 종목은 `failed`에 넣고 `null`(싣지 않음)로 둔다. */
 async function resolveMarkets(
     deps: MailAlertBatchDeps,
@@ -346,12 +362,13 @@ function watchedOf(subscriber: PreparedSubscriber): string[] {
     ];
 }
 
-/** 메일에 실릴 종목(가격대 알림, 담은 종목 섹션, 신호별 섹션). */
+/** 메일에 실릴 종목(가격대 알림, 종목 공포 탐욕, 담은 종목 섹션, 신호별 섹션). */
 function plannedSymbols(plan: MailAlertPlan): string[] {
     return [
         ...new Set([
             ...plan.sections.priceAlerts.map(item => item.symbol),
             ...plan.sections.voidedPriceAlerts.map(item => item.symbol),
+            ...plan.sections.symbolFearGreed.map(item => item.symbol),
             ...plan.sections.mine.map(item => item.symbol),
             ...plan.sections.hubs.flatMap(section =>
                 section.items.map(item => item.symbol)
@@ -427,6 +444,21 @@ function createDailyBarsCache(
         const pending = load(symbol);
         cache.set(symbol, pending);
         return pending;
+    };
+}
+
+/**
+ * 종목 공포 탐욕 기록 읽기를 센다. 대상 목록이 이미 종목마다 한 번이라(`fearGreedSymbols`는 중복이 없다) 캐시 없이
+ * 부를 때마다 센다. 읽기 함수가 없으면(공개 전 구성) 그대로 없다.
+ */
+function countLoads<T>(
+    load: ((symbol: string) => Promise<T>) | undefined,
+    onLoad: () => void
+): ((symbol: string) => Promise<T>) | undefined {
+    if (load === undefined) return undefined;
+    return symbol => {
+        onLoad();
+        return load(symbol);
     };
 }
 
@@ -583,6 +615,9 @@ function createLocaleCache<T>(
  * - **담은 종목은 봉으로 판정한다**: 구독자가 담은 종목(주제의 종목, 보유·관심종목)의 새 신호와 달라진 점은
  *   스캐너 대상 여부와 상관없이 그 종목의 일봉을 코어 `technicalChangesBetween`으로 읽는다. 신호 기록
  *   (`signal_events`)은 신호별 섹션만 읽는다. 마지막 봉이 기대 세션이 아니면 그 종목은 싣지 않는다(`noFreshBar`).
+ * - **종목 공포 탐욕**: 종목 공포 탐욕 항목이 있는 종목만 그 종목의 일별 점수 기록(종목 화면과 같은 5년 기준
+ *   계산)으로 기대 세션의 극단 구간 진입을 판정한다(`findExtremeZoneEntryOn`). 기록이 기대 세션까지 오지 않은 종목은
+ *   담은 종목과 같이 첫 슬롯에서 그 구독자를 미루고, 최종 슬롯은 그 줄 없이 보낸다.
  * - **가격대 알림**: 준비 게이트를 통과한 뒤 진행 중인 알림을 일봉 종가로 판정한다(상태 없이 매번 다시 — 놓친
  *   날은 발송이 늦을 뿐이다). 판정 구간의 끝 봉을 읽지 못한 알림의 종목은 담은 종목과 같이 첫 슬롯에서 그 구독자를
  *   미룬다. 충족한 알림은 메일의 맨 앞 섹션에 실리고, 선점과 같은 트랜잭션에서 `fired`가 돼
@@ -649,6 +684,7 @@ async function runInWindow(
         changeLines: 0,
         changeBarErrors: 0,
         barLoads: 0,
+        symbolFearGreedLoads: 0,
         changeReferences: 0,
     };
 
@@ -722,17 +758,40 @@ async function runInWindow(
     );
 
     const lookupFailed = new Set<string>();
+    const fearGreedSymbols = [
+        ...new Set(subscribers.flatMap(fearGreedSymbolsOf)),
+    ];
     const marketOf = await resolveMarkets(
         deps,
-        watchedSymbolsOf(subscribers),
+        [...new Set([...watchedSymbolsOf(subscribers), ...fearGreedSymbols])],
         counts,
         lookupFailed
     );
-    // 담은 종목은 스캐너 대상이어도 모두 일봉으로 판정한다 — 신호 기록은 신호별 섹션만 읽는다.
+    // 담은 종목은 스캐너 대상이어도 모두 일봉으로 판정한다 — 신호 기록은 신호별 섹션만 읽는다. 종목 공포 탐욕
+    // 항목만 있는 종목은 추세·신호를 싣지 않으므로 여기서 판정하지 않는다.
+    const watchedSymbols = new Set(watchedSymbolsOf(subscribers));
     const computedTargets = [...marketOf].flatMap(([symbol, market]) =>
-        market === null
+        market === null || !watchedSymbols.has(symbol)
             ? []
             : [{ symbol, market, sessionDate: expected.signals[market] }]
+    );
+    // 종목 공포 탐욕은 그 종목의 일봉에서 나오므로 신호와 같은 기대 세션(마감 + 정착 시간)을 쓴다. 아래의 담은 종목
+    // 판정과 나란히 돌리지 않는다 — 둘 다 일봉을 `COMPUTE_CONCURRENCY`개씩 받으므로 겹치면 동시 조회가 두 배가 된다(SERVER.md#CC-1).
+    const symbolFearGreed = await loadSymbolFearGreedSources(
+        {
+            loadSymbolFearGreedHistory: countLoads(
+                deps.sources.loadSymbolFearGreedHistory,
+                () => {
+                    counts.symbolFearGreedLoads += 1;
+                }
+            ),
+        },
+        fearGreedSymbols.flatMap(symbol => {
+            const market = marketOf.get(symbol) ?? null;
+            return market === null
+                ? []
+                : [{ symbol, sessionDate: expected.signals[market] }];
+        })
     );
     const tierOf = await resolveSubscriberTiers(deps, subscribers);
     const references = await loadChangeReferences(
@@ -753,9 +812,15 @@ async function runInWindow(
         ...computedSources.notReadySymbols,
         ...lookupFailed,
     ]);
+    // 종목 공포 탐욕 항목의 종목: 기록이 기대 세션까지 오지 않았거나 시장 조회가 실패했다.
+    const fearGreedSymbolsNotReady = new Set([
+        ...symbolFearGreed.notReadySymbols,
+        ...fearGreedSymbols.filter(symbol => lookupFailed.has(symbol)),
+    ]);
     // 가격대 알림의 종목은 구독자별로 미룬다(`processOne`). 로그에는 함께 남긴다.
     const allSymbolsNotReady = new Set([
         ...symbolsNotReady,
+        ...fearGreedSymbolsNotReady,
         ...[...priceAlertEvaluation.notReady.values()].flatMap(symbols => [
             ...symbols,
         ]),
@@ -794,6 +859,7 @@ async function runInWindow(
             computed: computedSources.computed,
             changes: changesFor(tierOf.get(subscriber.target.id) ?? 'free'),
             fearGreed: fearGreed.entries,
+            symbolFearGreed: symbolFearGreed.entries,
             suppressed: recent.get(subscriber.target.id) ?? new Set<string>(),
             priceAlerts:
                 priceAlertEvaluation.fires.get(subscriber.target.id) ?? [],
@@ -1008,6 +1074,9 @@ async function runInWindow(
             (watchedOf(subscriber).some(symbol =>
                 symbolsNotReady.has(symbol)
             ) ||
+                fearGreedSymbolsOf(subscriber).some(symbol =>
+                    fearGreedSymbolsNotReady.has(symbol)
+                ) ||
                 priceAlertEvaluation.notReady.has(subscriber.target.id))
         ) {
             counts.deferredSymbolsNotReady += 1;

@@ -432,9 +432,10 @@ describe('상태를 읽는 동안과 읽은 뒤', () => {
         ).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
         expect(actions.create).not.toHaveBeenCalled();
-        expect(
-            screen.getByRole('link', { name: '알림 메일 설정' })
-        ).toHaveAttribute('href', `${SITE}/email-report/alerts`);
+        expect(screen.getByRole('link', { name: '메일 설정' })).toHaveAttribute(
+            'href',
+            `${SITE}/email-report/alerts`
+        );
     });
 
     it('설정 링크는 로케일 접두사를 따른다', async () => {
@@ -450,7 +451,7 @@ describe('상태를 읽는 동안과 읽은 뒤', () => {
         );
 
         expect(
-            await screen.findByRole('link', { name: '알림 메일 설정' })
+            await screen.findByRole('link', { name: '메일 설정' })
         ).toHaveAttribute('href', `${SITE}/en/email-report/alerts`);
     });
 
@@ -458,7 +459,7 @@ describe('상태를 읽는 동안과 읽은 뒤', () => {
         [{ status: 'exists' }, '이미 같은 알림이 있어요.'],
         [
             { status: 'limit_reached' },
-            `가격대 알림은 ${PRICE_ALERT_MAX_ACTIVE}개까지 만들 수 있어요. 알림 메일 설정에서 정리해 주세요.`,
+            `가격대 알림은 ${PRICE_ALERT_MAX_ACTIVE}개까지 만들 수 있어요. 메일 설정에서 정리해 주세요.`,
         ],
         [
             { status: 'proposal_expired' },
@@ -536,7 +537,7 @@ describe('알림 만들기(회원: 코드 없이 한 번에)', () => {
         [{ status: 'exists' }, '이미 같은 알림이 있어요.'],
         [
             { status: 'limit_reached' },
-            `가격대 알림은 ${PRICE_ALERT_MAX_ACTIVE}개까지 만들 수 있어요. 알림 메일 설정에서 정리해 주세요.`,
+            `가격대 알림은 ${PRICE_ALERT_MAX_ACTIVE}개까지 만들 수 있어요. 메일 설정에서 정리해 주세요.`,
         ],
         [
             { status: 'proposal_expired' },
@@ -595,7 +596,7 @@ describe('알림 만들기(회원: 코드 없이 한 번에)', () => {
             )
         ).toBeInTheDocument();
         expect(
-            screen.queryByRole('link', { name: '알림 메일 설정' })
+            screen.queryByRole('link', { name: '메일 설정' })
         ).not.toBeInTheDocument();
     });
 

@@ -90,6 +90,7 @@ function plan(
             priceAlerts: [],
             voidedPriceAlerts: [],
             fearGreed: [],
+            symbolFearGreed: [],
             mine: [],
             hubs: [],
             ...sections,
@@ -377,6 +378,115 @@ describe('buildMailAlertEmail', () => {
             '크립토 공포 탐욕 지수가 극단적 공포에 들어섰어요. 11월 24일 마감 기준 12점이에요.'
         );
     });
+
+    it('종목 공포 탐욕 줄은 종목 이름·구간·날짜·점수와 그 종목의 공포 탐욕 탭 링크를 싣는다', () => {
+        const message = buildMailAlertEmail(
+            input({
+                plan: plan({
+                    symbolFearGreed: [
+                        {
+                            kind: 'symbol_fear_greed',
+                            market: 'us',
+                            symbol: 'NVDA',
+                            zone: 'EXTREME_FEAR',
+                            date: '2026-11-24',
+                            score: 18.6,
+                        },
+                    ],
+                }),
+                symbolNames: new Map([
+                    [
+                        'NVDA',
+                        { name: 'NVIDIA Corporation', koreanName: '엔비디아' },
+                    ],
+                ]),
+            })
+        );
+
+        expect(message.text).toContain('[공포 탐욕 지수]');
+        expect(message.text).toContain(
+            '엔비디아 (NVDA) 공포 탐욕 지수가 극단적 공포에 들어섰어요. 11월 24일 마감 기준 19점이에요.'
+        );
+        expect(message.html).toContain(
+            `${SITE}/NVDA/fear-greed?utm_source=email`
+        );
+    });
+
+    it('종목 공포 탐욕 줄은 시장 지수 줄 뒤에 같은 섹션으로 실린다', () => {
+        const message = buildMailAlertEmail(
+            input({
+                plan: plan({
+                    fearGreed: [
+                        {
+                            kind: 'fear_greed',
+                            market: 'us',
+                            zone: 'EXTREME_GREED',
+                            date: '2026-11-24',
+                            score: 81,
+                        },
+                    ],
+                    symbolFearGreed: [
+                        {
+                            kind: 'symbol_fear_greed',
+                            market: 'kr',
+                            symbol: '005930.KS',
+                            zone: 'EXTREME_GREED',
+                            date: '2026-11-25',
+                            score: 77,
+                        },
+                    ],
+                }),
+            })
+        );
+
+        expect(message.text.match(/\[공포 탐욕 지수\]/g)).toHaveLength(1);
+        expect(message.text.indexOf('미국 공포 탐욕 지수가')).toBeLessThan(
+            message.text.indexOf('005930 공포 탐욕 지수가')
+        );
+        expect(message.html).toContain(
+            `${SITE}/005930.KS/fear-greed?utm_source=email`
+        );
+    });
+
+    it('종목 공포 탐욕 줄의 종목 이름은 HTML에서 이스케이프된다', () => {
+        const message = buildMailAlertEmail(
+            input({
+                plan: plan({
+                    symbolFearGreed: [
+                        {
+                            kind: 'symbol_fear_greed',
+                            market: 'us',
+                            symbol: 'TSLA',
+                            zone: 'EXTREME_GREED',
+                            date: '2026-11-24',
+                            score: 90,
+                        },
+                    ],
+                }),
+                symbolNames: new Map([
+                    ['TSLA', { name: 'Tesla', koreanName: '<b>테슬라</b>' }],
+                ]),
+            })
+        );
+
+        expect(message.html).not.toContain('<b>테슬라</b>');
+        expect(message.html).toContain(escapeHtml('<b>테슬라</b>'));
+    });
+
+    it.each(LOCALES)(
+        '%s: 종목 공포 탐욕 줄 문구가 있고 시장 지수 줄과 같은 자리표시자를 쓴다',
+        locale => {
+            const t = catalogTranslator('entities.mail-alert.email', locale);
+            const probe = { v0: '[0]', v1: '[1]', v2: '[2]', v3: '[3]' };
+            const used = (key: string) =>
+                Object.values(probe).filter(marker =>
+                    t(key, probe).includes(marker)
+                );
+
+            expect(t.has('symbolFearGreedRow')).toBe(true);
+            expect(used('symbolFearGreedRow')).toEqual(used('fearGreedRow'));
+        }
+    );
 
     it('신호별 섹션 제목은 허브 페이지로 링크하고, 못 실은 종목 수를 알린다', () => {
         const message = buildMailAlertEmail(

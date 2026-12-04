@@ -185,6 +185,18 @@ vi.mock('@/views/symbol/ui/header/SymbolMoreMenu', () => ({
     ),
 }));
 
+// 알림 버튼은 React Query로 이 종목의 알림 상태를 읽는다 — 버튼 자체는 `MailAlertButton.test.tsx`가 보고,
+// 여기서는 헤더가 어느 종목·이름으로 그리는지만 본다.
+vi.mock('@/features/mail-alert/ui/MailAlertButton', () => ({
+    MailAlertButton: ({ symbol, name }: { symbol: string; name: string }) => (
+        <div
+            data-testid="mail-alert-button"
+            data-symbol={symbol}
+            data-name={name}
+        />
+    ),
+}));
+
 const mockToggleProps = vi.hoisted(() => ({
     last: null as Record<string, unknown> | null,
 }));
@@ -526,7 +538,7 @@ describe('SymbolLayoutHeader', () => {
         }
     });
 
-    // 모바일(sm 미만)은 [☆][메일][더보기] 셋, sm 이상은 [☆][메일][평단 칩][공유][분석 설정]. CSS(sm:hidden 등)는
+    // 모바일(sm 미만)은 [☆][알림][더보기] 셋, sm 이상은 [☆][알림][평단 칩][공유][분석 설정]. CSS(sm:hidden 등)는
     // jsdom에서 적용되지 않으므로 DOM 그룹핑과 반응형 클래스로 검증한다.
     it('sm 이상 클러스터[평단 칩][공유][분석 설정]는 모바일에서 숨고, 모바일은 그 자리에 더보기 메뉴 하나를 둔다', () => {
         render(
@@ -558,6 +570,15 @@ describe('SymbolLayoutHeader', () => {
         expect(
             within(controlRow as HTMLElement).getByTestId('watchlist-toggle')
         ).toBeInTheDocument();
+        // 알림 버튼도 같은 줄에, 대문자 심볼과 ☆와 같은 표시명으로 온다.
+        const alertButton = within(controlRow as HTMLElement).getByTestId(
+            'mail-alert-button'
+        );
+        expect(alertButton).toHaveAttribute('data-symbol', 'AAPL');
+        expect(alertButton).toHaveAttribute(
+            'data-name',
+            String(mockToggleProps.last?.label)
+        );
     });
 
     it('공포 탐욕 칩은 한 번만 그려지고 모바일에서는 이름 아래 둘째 줄(티커 옆)에 놓인다', () => {

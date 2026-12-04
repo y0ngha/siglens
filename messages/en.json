@@ -99,33 +99,28 @@
         "email-report": {
             "page": {
                 "190fd1": "Stocks in your report",
-                "411c76": "Email report",
-                "b7b3c8": "Delivery settings",
-                "a613ae": "Holdings (overseas first, by cost) and watchlist symbols (most recently added first) are combined: the first {v0} get a full card and the next {v1} a summary row.",
-                "b38abd": "Get your holdings and watchlist report by email on the days and time you choose.",
+                "411c76": "Email settings",
                 "managePortfolio": "Manage Holdings",
                 "manageWatchlist": "Manage Watchlist"
             },
             "sample": {
                 "page": {
-                    "description": "See what the regular holdings and watchlist email report looks like before you sign up.",
-                    "title": "Email report sample"
+                    "description": "See what the scheduled holdings and watchlist report looks like before you sign up.",
+                    "title": "Scheduled report sample"
                 }
             },
             "unsubscribe": {
                 "page": {
-                    "title": "Unsubscribe from email reports",
-                    "subtitle": "Press the button below to stop receiving scheduled email reports.",
-                    "description": "Stop receiving SIGLENS scheduled email reports."
+                    "title": "Unsubscribe from scheduled reports",
+                    "subtitle": "Press the button below to stop receiving scheduled reports.",
+                    "description": "Stop receiving SIGLENS scheduled reports."
                 }
             },
             "alerts": {
-                "empty": "You are not receiving any alert emails.",
                 "login": "Log in",
                 "page": {
-                    "description": "Settings to review the alert emails you receive and stop any of them.",
-                    "subtitle": "See the alert emails you receive and stop any of them.",
-                    "title": "Alert email settings"
+                    "description": "Settings to review the alerts you receive and turn them on or off.",
+                    "title": "Email settings"
                 },
                 "priceAlertAbove": "We will email you when the {symbol} close is at or above {level}.",
                 "priceAlertBasisEntry": "The level comes from the entry zone in the {date} AI analysis.",
@@ -136,16 +131,16 @@
                 "priceAlertEnterZone": "We will email you when the {symbol} close enters or passes through {low} to {high}.",
                 "priceAlertExpires": "We check closes through {date} and the alert ends after one notice.",
                 "priceAlertFired": "The {symbol} close met the condition on {closeDate}, so the alert has ended. (Closing price {close})",
-                "topicFearGreed": "{market} Fear & Greed Index entering an extreme zone",
+                "topicFearGreed": "{market} Fear & Greed Index",
                 "topicSignal": "Newly detected {hubName} stocks",
-                "topicSymbol": "Trend changes and key signals for {symbol}",
+                "topicSymbol": "{symbol} trend and signals",
                 "unavailable": "We cannot load your settings right now. Please try again shortly.",
-                "unidentifiedBody": "Use the settings link at the bottom of an alert email, or log in to manage your alert emails.",
-                "unidentifiedTitle": "Please open this from the link in your email"
-            },
-            "alertsLink": {
-                "description": "See which new signal and Fear & Greed Index alerts you receive, and change them.",
-                "title": "Alert email settings"
+                "unidentifiedBody": "Use the settings link at the bottom of an alert email, or log in to manage your alerts.",
+                "unidentifiedTitle": "Please open this from the link in your email",
+                "heading": "Alerts",
+                "intro": "On mornings when something changed, we send it all in one email.",
+                "unverifiedMember": "Confirm your email from the alert button on a stock page, then manage your alerts here.",
+                "topicSymbolFearGreed": "{symbol} Fear & Greed"
             }
         },
         "fear-greed": {
@@ -624,7 +619,10 @@
                 "excludeFailed": "Failed to exclude from the report. Please try again shortly.",
                 "excludeLimitReached": "You can exclude up to {v0} stocks from the report.",
                 "includeFailed": "Failed to re-include in the report. Please try again shortly.",
-                "invalidSymbol": "Invalid ticker symbol."
+                "invalidSymbol": "Invalid ticker symbol.",
+                "detailLimitReached": "Full detail is limited to {v0} stocks. Turn another one off first.",
+                "notInReport": "Only stocks in your holdings or watchlist can be chosen.",
+                "modeSaveFailed": "Saving failed. Please try again in a moment."
             },
             "email": {
                 "analysisBasis": "Based on the {v0} analysis.",
@@ -881,7 +879,8 @@
                 "unsubscribe": "Unsubscribe",
                 "viewFearGreed": "View the Fear & Greed Index",
                 "zoneExtremeFear": "Extreme Fear",
-                "zoneExtremeGreed": "Extreme Greed"
+                "zoneExtremeGreed": "Extreme Greed",
+                "symbolFearGreedRow": "{v0}'s Fear & Greed Index entered {v1}. It is {v3} points as of the {v2} close."
             }
         }
     },
@@ -1031,46 +1030,47 @@
                 "0fcd14": "Later",
                 "20cd3b": "Added. It will be in your next report",
                 "3dc0b0": "Get your holdings & watchlist report by email",
-                "5da22e": "Get this stock in your email report too?",
+                "5da22e": "Get this stock in your scheduled report too?",
                 "8495de": "We'll email the daily chart, plain-language analysis, news and signal summary for your {v0} holdings and watchlist symbols on the days and time you choose.",
-                "8be329": "Set up email reports",
+                "8be329": "Set up scheduled reports",
                 "ad01f2": "Add to watchlist & get it by email",
-                "ef5a22": "Add {v0} to your watchlist and it will be included in your scheduled email report."
+                "ef5a22": "Add {v0} to your watchlist and it will be included in your scheduled report."
             }
         },
         "email-report-settings": {
             "EmailReportLinkCard": {
-                "heading": "Email report",
-                "description": "Choose the days and time for your holdings and watchlist report on the email report page.",
-                "link": "Email report settings"
+                "heading": "Email settings",
+                "description": "Choose the days and time of your scheduled report, and your alerts, in email settings.",
+                "link": "Open email settings"
             },
             "EmailReportSettingsSection": {
-                "633367": "Get reports by email",
                 "0c767c": "Try again",
-                "1f1712": "Save",
-                "4ba4b5": "Couldn't load your email report settings.",
-                "9f6785": "Saving…",
-                "9f8a60": "Saved.",
-                "a4c309": "Times are in {v0}. Reports sent before the US market close use the previous close.",
+                "4ba4b5": "Couldn't load your scheduled report settings.",
                 "b081bb": "Days",
                 "dcc8a2": "Saving failed. Please try again in a moment.",
-                "e61b39": "Loading email report settings",
+                "e61b39": "Loading scheduled report settings",
                 "f0cf28": "Time",
                 "f1ce16": "Choose at least one day.",
-                "8d4110": "Up to {v0} holdings and watchlist symbols get the daily chart, plain-language analysis, news and options; the next {v1} get a close, trend and signal summary."
+                "heading": "Scheduled report",
+                "description": "We send news on your holdings and watchlist on the days and time you choose.",
+                "enableButton": "Get the scheduled report",
+                "enabledToast": "Scheduled report turned on",
+                "disabledToast": "Scheduled report turned off",
+                "savedToast": "Saved",
+                "timezoneSeoul": "Times are in Korea time.",
+                "timezoneOther": "Times are in {v0}."
             },
             "ReportSymbolsPreview": {
-                "715443": "Of {v0} symbols, {v1} get the full card and the other {v2} a summary row.",
                 "bb4464": "Full",
-                "3ea27a": "Summary",
-                "d406d7": "You have no holdings or watchlist symbols yet. Add some and they'll be in your next report.",
+                "d406d7": "No stocks added yet",
                 "emptyBriefing": "Until then, we'll send you a market signal briefing with representative US and Korean stocks that had signals that day.",
                 "2f3e5b": "We couldn't load your report symbols right now.",
                 "allExcluded": "All symbols have been excluded from the report. Re-including them will add them to future reports.",
                 "excludedGroup": "Excluded Symbols",
-                "removeHint": "Click the ✕ next to a symbol to exclude it from the report; the next symbol will take its place. Your Holdings and Watchlist remain unchanged.",
                 "staleExcludedGroup": "Exclusion history for deleted symbols",
-                "staleExcludedHint": "These stocks are no longer in your holdings or watchlist, so they don't affect the report. They only count toward the {v0}-stock exclusion limit, so clear them if you don't need them."
+                "staleExcludedHint": "These stocks are no longer in your holdings or watchlist, so they don't affect the report. They only count toward the {v0}-stock exclusion limit, so clear them if you don't need them.",
+                "detailHint": "Up to {v0} stocks come in full detail. The rest come as a summary.",
+                "searchLink": "Search stocks"
             },
             "ReportSymbolChip": {
                 "exclude": "Exclude {v0} from report",
@@ -1087,17 +1087,22 @@
                 "description": "Every {weekday} at {time}, we email you updates on your holdings and watchlist. If you have not added any symbols, we summarize the notable symbols that triggered signals that day. When you sign up, we'll send you a first report too. The time follows this device's time zone, and you can change it or turn it off anytime in the email report settings.",
                 "label": "Receive the email report",
                 "legend": "Optional items"
+            },
+            "ReportSymbolRow": {
+                "detailSwitch": "Full detail for {v0}",
+                "remove": "Exclude",
+                "savedToast": "Saved"
             }
         },
         "email-report-unsubscribe": {
             "UnsubscribeConfirm": {
-                "036dda": "You can turn them back on anytime in email report settings.",
+                "036dda": "You can turn them back on anytime in email settings.",
                 "0fcf72": "Unsubscribe",
                 "24cd06": "Processing…",
                 "24d0de": "Unsubscribing failed. Please try again in a moment.",
                 "5b4a51": "This unsubscribe link isn't valid. Please open the link in the email again.",
-                "83a2ba": "Go to email report settings",
-                "c13cc8": "You won't receive email reports anymore."
+                "83a2ba": "Go to email settings",
+                "c13cc8": "You won't receive scheduled reports anymore."
             }
         },
         "portfolio-holding": {
@@ -1401,9 +1406,9 @@
             }
         },
         "email-report-sample": {
-            "frameTitle": "Email report sample preview",
+            "frameTitle": "Scheduled report sample preview",
             "note": "The tickers, figures, and text shown here are all examples. Your actual email carries the latest analysis for the holdings and watchlist stocks you've added.",
-            "settings": "Already a member? Go to email report settings",
+            "settings": "Already a member? Go to email settings",
             "signup": "Sign up to get it",
             "subtitle": "Sign up and we'll send your holdings and watchlist updates in an email like this, on the days and time you choose.",
             "title": "Here's the email you'll get"
@@ -1466,8 +1471,8 @@
         },
         "mail-alert": {
             "addThis": "Add this too",
-            "allStopped": "You will no longer receive alert emails. We deleted your sign-up details and delivery history.",
-            "button": "Get by email",
+            "allStopped": "All alerts are off. We deleted your sign-up details and delivery history.",
+            "button": "Get alerts",
             "cancel": "Cancel",
             "cardFearGreed": "When the index enters Extreme Fear or Extreme Greed, get an email in the morning (Korea time) after the score is final",
             "cardFearGreedMarket": "When the {market} Fear & Greed Index enters Extreme Fear or Extreme Greed, get an email in the morning (Korea time) after the score is final",
@@ -1482,21 +1487,20 @@
             "errExpired": "The code has expired. Please request a new one.",
             "errInvalid": "We could not process the request. Refresh and try again.",
             "errInvalidEmail": "Please check the email address.",
-            "errLimit": "You can receive up to {max} items. Remove some in alert email settings.",
+            "errLimit": "You can receive up to {max} items. Remove some in email settings.",
             "errRateLimited": "Please try again in a moment.",
             "errTooMany": "Too many wrong attempts. Please request a new code.",
             "errUnavailable": "We cannot take requests right now. Please try again shortly.",
             "errWrongCode": "That code does not match.",
             "fearGreedRule": "We notify you when the score falls below {fear} and enters Extreme Fear, or rises to {greed} or above and enters Extreme Greed. If the index leaves the zone and re-enters within {gap} trading days, we do not notify you again.",
-            "includePortfolio": "Also get changes on my holdings and watchlist",
             "known": "You are receiving alerts at {email}.",
             "loading": "Loading",
-            "manage": "Alert email settings",
+            "manage": "Email settings",
             "marketCrypto": "Crypto",
             "marketKr": "Korea",
             "marketUs": "US",
             "member": "We will send alerts to {email}.",
-            "noTopics": "You have no items selected.",
+            "noTopics": "No alerts are on. Turn one on with the alert button on a stock page.",
             "notice": "We only use this address to send alert emails. If you unsubscribe, we delete it right away.",
             "otherEmail": "Use a different address",
             "priceAlertsFiredHeading": "Recently sent price alerts",
@@ -1504,23 +1508,36 @@
             "privacyLink": "View the privacy policy",
             "receive": "Subscribe",
             "removePriceAlert": "Delete price alert: {label}",
-            "removeTopic": "Stop receiving: {label}",
             "resend": "Send the code again",
             "resendWait": "Send the code again ({seconds}s)",
             "schedule": "After the market closes, we collect only what is new and send it as one email between {from}:00 and {to}:00 AM Korea time. We send nothing on days with no changes.",
             "sendCode": "Send verification code",
             "signupLink": "Sign up",
             "stop": "Stop receiving",
-            "stopAll": "Stop all alert emails",
-            "stopAllConfirm": "Stop everything? We will delete your sign-up details and delivery history right away.",
-            "stopAllYes": "Yes, stop all",
+            "stopAll": "Turn off all alerts",
+            "stopAllConfirm": "Turn everything off? We will delete your sign-up details and delivery history right away.",
+            "stopAllYes": "Yes, turn off all",
             "stopped": "You have stopped receiving this.",
             "subscribed": "You are already receiving this.",
             "successGuest": "You are subscribed. When there is something new, we will email {email} in the morning (Korea time).",
             "successSignup": "Members can receive alerts for their whole watchlist at once.",
             "titleFearGreed": "We'll email you when the {market} Fear & Greed Index enters an extreme zone",
             "titleSignalHub": "We'll email you the newly detected {hubName} stocks",
-            "titleSymbol": "We'll email you when the trend changes or a key signal appears for {name}"
+            "receiving": "Receiving alerts",
+            "panelTitle": "{name} alerts",
+            "switchSignals": "When the trend or a key signal changes",
+            "switchFearGreed": "When the Fear & Greed Index enters an extreme zone",
+            "panelSendTo": "We send one email in the morning to {email}.",
+            "panelIntroSignals": "When the trend or a key signal changes, we email you in the morning.",
+            "panelIntroFearGreed": "When the Fear & Greed Index enters an extreme zone, we email you in the morning.",
+            "settingsLink": "Email settings",
+            "turnedOn": "Alert turned on",
+            "turnedOff": "Alert turned off",
+            "linkOffOnly": "The link in the email can only turn alerts off. To turn one back on, use the alert button on the stock page.",
+            "cardSymbolFearGreed": "When the {name} Fear & Greed Index enters an extreme zone, get an email in the morning",
+            "sendTo": "We send alerts to {email}.",
+            "portfolioAll": "All holdings and watchlist stocks",
+            "portfolioAllHint": "We also tell you when the trend or a key signal changes for any stock you saved."
         }
     },
     "shared": {
@@ -2145,8 +2162,8 @@
                 }
             },
             "emailReport": {
-                "description": "Settings for receiving daily charts, analysis, news and options activity for your portfolio stocks by email on the days and time you choose",
-                "title": "Email report"
+                "description": "Settings for the days and time of your scheduled holdings and watchlist report, and for your stock alerts",
+                "title": "Email settings"
             },
             "faq": {
                 "newsArticleHeadlineCrypto": "AI summary of recent {v0} crypto news",
@@ -5902,7 +5919,7 @@
             },
             "HeaderUserMenu": {
                 "3a7424": "Avatar Image",
-                "411c76": "Email report",
+                "411c76": "Email settings",
                 "622fae": "Account Settings",
                 "b9a45e": "User Menu",
                 "ce5200": "Loading",
@@ -6532,7 +6549,7 @@
                 "exists": "You already have this alert.",
                 "expired": "This alert can't be created anymore. Please ask again.",
                 "lastClose": "Close on {date}: {price}",
-                "limit": "You can have up to {max} price alerts. Remove some in your alert email settings.",
+                "limit": "You can have up to {max} price alerts. Remove some in your email settings.",
                 "rule": "We check each day's close. If the close meets the condition, we email you the next morning between {from} and {to} AM Korea time. You get one email, and checks end after the {expiresOn} close.",
                 "ruleDays": "We check each day's close. If the close meets the condition, we email you the next morning between {from} and {to} AM Korea time. You get one email, and checks end {days} days after you create the alert.",
                 "title": "Price alert",

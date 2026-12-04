@@ -295,6 +295,30 @@ export const StarIcon = ({ filled = false, className }: StarIconProps) => (
     </svg>
 );
 
+interface BellIconProps extends IconProps {
+    readonly filled?: boolean;
+}
+
+/** 알림 종. `filled`면 몸통을 `currentColor`로 채운다(받는 중) — 테두리와 같은 색이라 테마와 함께 바뀐다. */
+export const BellIcon = ({ filled = false, className }: BellIconProps) => (
+    <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className={className ?? 'size-4'}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+    >
+        <path
+            d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"
+            fill={filled ? 'currentColor' : 'none'}
+        />
+        <path d="M10 21a2.2 2.2 0 0 0 4 0" />
+    </svg>
+);
+
 /** AI 응답 평가 👍. 선택 상태는 색과 `aria-pressed`로 나타내므로 윤곽선만 그린다. */
 export const ThumbsUpIcon = (p: IconProps) => (
     <Icon {...p}>

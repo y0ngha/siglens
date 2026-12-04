@@ -185,9 +185,10 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
         expect(
             screen.getByRole('link', { name: '회원가입 하기' })
         ).toHaveAttribute('href', expect.stringContaining('/signup'));
-        expect(
-            screen.getByRole('link', { name: '알림 메일 설정' })
-        ).toHaveAttribute('href', '/email-report/alerts');
+        expect(screen.getByRole('link', { name: '메일 설정' })).toHaveAttribute(
+            'href',
+            '/email-report/alerts'
+        );
     });
 
     it.each([
@@ -219,7 +220,7 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
         ['too_many', '여러 번 틀려서 코드를 다시 받아야 해요.'],
         [
             'limit_reached',
-            `받을 항목은 ${MAIL_ALERT_MAX_TOPICS}개까지예요. 알림 메일 설정에서 정리해 주세요.`,
+            `받을 항목은 ${MAIL_ALERT_MAX_TOPICS}개까지예요. 메일 설정에서 정리해 주세요.`,
         ],
         [
             'invalid',
@@ -356,47 +357,28 @@ describe('MailAlertDialog 다시 받기 실패', () => {
 });
 
 describe('MailAlertDialog 코드 없이 받는 경우', () => {
-    it('회원: 가린 주소와 보유·관심종목 체크박스를 보이고, 고른 값으로 받는다', async () => {
+    it('회원: 가린 주소를 보이고 이 항목만 받는다(보유·관심종목 전체 받기는 메일 설정에만 있다)', async () => {
         const user = userEvent.setup();
         actions.add.mockResolvedValue({
             status: 'subscribed',
             maskedEmail: 'm***@example.com',
         });
-        open({
-            status: 'member',
-            maskedEmail: 'm***@example.com',
-            includePortfolio: false,
-        });
+        open({ status: 'member', maskedEmail: 'm***@example.com' });
 
         expect(
             await screen.findByText('m***@example.com로 보내 드려요.')
         ).toBeInTheDocument();
-        await user.click(
-            screen.getByRole('checkbox', {
-                name: '담아 둔 보유 종목과 관심종목에서 달라진 점도 함께 받기',
-            })
-        );
+        expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: '받기' }));
 
         expect(await screen.findByRole('status')).toHaveTextContent(
             '신청했어요.'
         );
-        expect(actions.add).toHaveBeenCalledWith(SYMBOL, true);
+        expect(actions.add).toHaveBeenCalledWith(SYMBOL);
         // 회원에게는 가입 제안이 필요 없다.
         expect(
             screen.queryByRole('link', { name: '회원가입 하기' })
         ).toBeNull();
-    });
-
-    it('회원: 스위치가 이미 켜져 있으면 체크박스를 보이지 않는다', async () => {
-        open({
-            status: 'member',
-            maskedEmail: 'm***@example.com',
-            includePortfolio: true,
-        });
-
-        await screen.findByRole('button', { name: '받기' });
-        expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     });
 
     it('같은 브라우저: 이 항목만 더하거나 다른 주소로 코드를 받으러 간다', async () => {
@@ -416,7 +398,7 @@ describe('MailAlertDialog 코드 없이 받는 경우', () => {
         expect(await screen.findByRole('status')).toHaveTextContent(
             '신청했어요.'
         );
-        expect(actions.add).toHaveBeenCalledWith(SYMBOL, false);
+        expect(actions.add).toHaveBeenCalledWith(SYMBOL);
     });
 
     it('같은 브라우저: 다른 주소로 받기는 주소 입력 폼을 연다', async () => {

@@ -65,7 +65,7 @@ async function renderBody() {
     return renderWithIntl((await resolveAsyncServerTree(tree)) as ReactElement);
 }
 
-describe('신호별 종목 허브의 "메일로 받기" 카드', () => {
+describe('신호별 종목 허브의 "알림 받기" 카드', () => {
     it('공개 전에는 그리지 않는다', async () => {
         launched.value = false;
         await renderBody();

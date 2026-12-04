@@ -4,6 +4,7 @@ import {
     parseTopicInput,
     rowToTopic,
     suppressionKey,
+    topicKey,
     topicToRow,
 } from '../topics';
 
@@ -13,6 +14,8 @@ describe('topicToRow / rowToTopic', () => {
         { kind: 'symbol', symbol: '005930.KS' },
         { kind: 'signal', signalType: 'golden_cross' },
         { kind: 'fear_greed', market: 'crypto' },
+        { kind: 'symbol_fear_greed', symbol: 'NVDA' },
+        { kind: 'symbol_fear_greed', symbol: '005930.KS' },
     ];
 
     it.each(topics)('%o는 행으로 바꿨다 되돌려도 같다', topic => {
@@ -31,6 +34,18 @@ describe('topicToRow / rowToTopic', () => {
             kind: 'fear_greed',
             key: 'us',
         });
+        expect(
+            topicToRow({ kind: 'symbol_fear_greed', symbol: 'NVDA' })
+        ).toEqual({ kind: 'symbol_fear_greed', key: 'NVDA' });
+    });
+
+    it('같은 종목의 추세·신호 항목과 공포 탐욕 항목은 서로 다른 항목이다', () => {
+        expect(topicKey({ kind: 'symbol', symbol: 'NVDA' })).toBe(
+            'symbol:NVDA'
+        );
+        expect(topicKey({ kind: 'symbol_fear_greed', symbol: 'NVDA' })).toBe(
+            'symbol_fear_greed:NVDA'
+        );
     });
 
     it('모르는 종류와 값은 null이다', () => {
@@ -45,6 +60,10 @@ describe('topicToRow / rowToTopic', () => {
         expect(rowToTopic({ kind: 'symbol', key: 'aapl' })).toBeNull();
         expect(rowToTopic({ kind: 'symbol', key: ' AAPL' })).toBeNull();
         expect(rowToTopic({ kind: 'symbol', key: '' })).toBeNull();
+        expect(
+            rowToTopic({ kind: 'symbol_fear_greed', key: 'nvda' })
+        ).toBeNull();
+        expect(rowToTopic({ kind: 'symbol_fear_greed', key: '' })).toBeNull();
     });
 });
 
@@ -54,6 +73,20 @@ describe('parseTopicInput', () => {
             kind: 'symbol',
             symbol: 'AAPL',
         });
+    });
+
+    it('종목 공포 탐욕도 심볼을 같은 규칙으로 맞추고, 잘못된 심볼은 null이다', () => {
+        expect(
+            parseTopicInput({ kind: 'symbol_fear_greed', symbol: ' nvda ' })
+        ).toEqual({ kind: 'symbol_fear_greed', symbol: 'NVDA' });
+        expect(
+            parseTopicInput({ kind: 'symbol_fear_greed', symbol: '??' })
+        ).toBeNull();
+        expect(parseTopicInput({ kind: 'symbol_fear_greed' })).toBeNull();
+        // 시장 필드로는 읽지 않는다(시장 공포 탐욕과 필드가 다르다).
+        expect(
+            parseTopicInput({ kind: 'symbol_fear_greed', market: 'us' })
+        ).toBeNull();
     });
 
     it('잘못된 모양의 심볼은 null이다', () => {
@@ -147,6 +180,20 @@ describe('suppressionKey', () => {
             })
         ).toBe('f:kr:EXTREME_FEAR');
     });
+
+    it('종목 공포·탐욕 키는 종목과 구간이고 시장·날짜·점수는 넣지 않는다', () => {
+        expect(
+            suppressionKey({
+                kind: 'symbol_fear_greed',
+                market: 'us',
+                symbol: 'NVDA',
+                zone: 'EXTREME_GREED',
+                date: '2026-11-24',
+                score: 88,
+            })
+        ).toBe('sf:NVDA:EXTREME_GREED');
+    });
+
     describe('달라진 점 키', () => {
         const base = {
             kind: 'change' as const,
@@ -244,6 +291,14 @@ describe('suppressionKey', () => {
                 }),
                 'f:us:EXTREME_FEAR',
                 's:us:NVDA:golden_cross',
+                suppressionKey({
+                    kind: 'symbol_fear_greed',
+                    market: 'us',
+                    symbol: 'NVDA',
+                    zone: 'EXTREME_FEAR',
+                    date: '2026-11-24',
+                    score: 10,
+                }),
             ];
 
             expect(new Set(keys.map(key => key.split(':')[0])).size).toBe(

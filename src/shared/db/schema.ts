@@ -29,6 +29,7 @@ import { LOCALES } from '@/shared/i18n/locales';
 import type { FunnelEventContext } from '@/shared/lib/funnel/funnelEvents';
 import {
     EMAIL_REPORT_CONSENT_SOURCE_VALUES,
+    EMAIL_REPORT_SYMBOL_MODE_VALUES,
     MAIL_ALERT_CONSENT_SOURCE_VALUES,
     MAIL_ALERT_DELIVERY_STATUS_VALUES,
     MAIL_ALERT_TOPIC_KIND_VALUES,
@@ -574,6 +575,34 @@ export const emailReportExcludedSymbols = pgTable(
 );
 
 /**
+ * 정기 리포트에서 회원이 종목마다 직접 고른 보기 — 상세 카드(`detail`)로 받을지 요약 표(`summary`)로 받을지.
+ *
+ * 행이 없는 종목은 기본 순서(보유 → 관심)를 따른다. 리포트 선택(`selectReportSymbols`)만 이 표를 읽고,
+ * 보유·관심종목에서 사라졌거나 리포트에서 뺀 종목의 행은 선택에 영향을 주지 않는다. `created_at`은 그 보기를
+ * 고른 시각이라(보기를 바꾸면 다시 찍는다) 직접 고른 상세 종목의 순서가 된다. 심볼은 대문자 정규형이다.
+ */
+export const emailReportSymbolPrefs = pgTable(
+    'email_report_symbol_prefs',
+    {
+        userId: uuid('user_id')
+            .notNull()
+            .references(() => users.id, { onDelete: 'cascade' }),
+        symbol: varchar('symbol', { length: SYMBOL_MAX_LENGTH }).notNull(),
+        mode: text('mode', { enum: EMAIL_REPORT_SYMBOL_MODE_VALUES }).notNull(),
+        createdAt: timestamp('created_at', { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+    },
+    table => [
+        primaryKey({ columns: [table.userId, table.symbol] }),
+        check(
+            'email_report_symbol_prefs_mode_check',
+            sql`${table.mode} IN ('detail','summary')`
+        ),
+    ]
+);
+
+/**
  * 알림 메일 구독자 — 이메일 주소당 한 행. 회원이 아니어도 만들어진다.
  *
  * 행은 6자리 인증 코드로 주소를 확인한 **뒤에만** 생긴다(이중 동의). `user_id`는 같은 주소의 회원이
@@ -620,8 +649,8 @@ export const mailAlertSubscribers = pgTable(
 
 /**
  * 구독자가 고른 받을 항목. `(subscriber_id, kind, key)`가 기본키라 같은 항목은 한 번만 담긴다.
- * `key`는 종류별 정규형이다: `symbol`은 대문자 심볼, `signal`은 신호 유형, `fear_greed`는
- * 시장(`us` | `kr` | `crypto`). 항목 수 상한은 저장소가 구독자 행 잠금 아래에서 지킨다.
+ * `key`는 종류별 정규형이다: `symbol`과 `symbol_fear_greed`(종목 공포 탐욕)는 대문자 심볼, `signal`은 신호 유형,
+ * `fear_greed`는 시장(`us` | `kr` | `crypto`). 항목 수 상한은 저장소가 구독자 행 잠금 아래에서 지킨다.
  */
 export const mailAlertTopics = pgTable(
     'mail_alert_topics',
@@ -639,7 +668,7 @@ export const mailAlertTopics = pgTable(
         primaryKey({ columns: [table.subscriberId, table.kind, table.key] }),
         check(
             'mail_alert_topics_kind_check',
-            sql`${table.kind} IN ('symbol','signal','fear_greed')`
+            sql`${table.kind} IN ('symbol','signal','fear_greed','symbol_fear_greed')`
         ),
         index('mail_alert_topics_kind_key_idx').on(table.kind, table.key),
     ]

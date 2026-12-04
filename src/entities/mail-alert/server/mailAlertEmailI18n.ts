@@ -1,6 +1,7 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/shared/i18n/locales';
+import { INVESTMENT_DISCLAIMER_KEY } from '@/shared/lib/legal';
 import type { MailAlertEmailTranslator } from '../templates/mailAlertEmailTypes';
 
 /**
@@ -20,6 +21,6 @@ export async function getMailAlertEmailTranslator(
 
 /** 메일 끝에 싣는 투자 면책 고지. 사이트 전체가 쓰는 같은 문장이다. */
 export async function getMailAlertDisclaimer(locale: Locale): Promise<string> {
-    const t = await getTranslations({ locale, namespace: 'shared.legal' });
-    return t('investmentDisclaimer');
+    const t = await getTranslations({ locale, namespace: 'shared.lib.legal' });
+    return t(INVESTMENT_DISCLAIMER_KEY);
 }

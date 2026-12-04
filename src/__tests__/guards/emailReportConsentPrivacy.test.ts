@@ -8,6 +8,7 @@ import {
     DEFAULT_EMAIL_REPORT_DAYS,
     DEFAULT_EMAIL_REPORT_HOUR,
     DEFAULT_EMAIL_REPORT_TIMEZONE,
+    EMAIL_REPORT_MAX_SYMBOLS,
 } from '@/entities/email-report/lib/emailReportConstants';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { EMAIL_REPORT_CONSENT_SOURCE_VALUES } from '@/shared/db/constants';
@@ -81,7 +82,7 @@ const CONSENT_PHRASES: Record<
         schedule: '매주 월요일 오전 8시',
         unselected: '처음에는 선택되어 있지 않습니다',
         screens:
-            '회원가입 화면, 소셜 로그인 가입의 동의 화면, 메일 리포트 설정 화면 중 하나',
+            '회원가입 화면, 소셜 로그인 가입의 동의 화면, 메일 설정 화면 중 하나',
     },
     en: {
         timezone:
@@ -90,7 +91,7 @@ const CONSENT_PHRASES: Record<
         schedule: 'every Monday at 8 AM',
         unselected: 'not selected by default',
         screens:
-            'the signup screen, the consent screen of a social login signup, or the email report settings screen',
+            'the signup screen, the consent screen of a social login signup, or the Email settings screen',
     },
     ja: {
         timezone:
@@ -99,14 +100,14 @@ const CONSENT_PHRASES: Record<
         schedule: '毎週月曜日の午前8時',
         unselected: '初期状態では選択されていません',
         screens:
-            '会員登録画面、ソーシャルログイン登録の同意画面、メールレポート設定画面のいずれか',
+            '会員登録画面、ソーシャルログイン登録の同意画面、メール設定画面のいずれか',
     },
     zh: {
         timezone: '当时所用浏览器的时区(无法确定时为首尔)',
         language: '邮件语言为注册页面的语言',
         schedule: '每周一上午8点',
         unselected: '默认不勾选',
-        screens: '注册页面、社交登录注册的同意页面、邮件报告设置页面之一',
+        screens: '注册页面、社交登录注册的同意页面、邮件设置页面之一',
     },
 };
 
@@ -267,6 +268,73 @@ describe.each(LOCALES)(
         });
     }
 );
+
+/**
+ * 종목별 상세·요약 선택(`email_report_symbol_prefs`)의 고지 문구. §2는 저장하는 값과 직접 고른 상세의 상한(숫자는
+ * 코드 상수에서 온다), §4는 지우는 때를 적는다.
+ */
+const SYMBOL_MODE_PHRASES: Record<
+    Locale,
+    {
+        readonly collected: string;
+        readonly detailLimit: (max: number) => string;
+        readonly retentionOpening: string;
+        readonly retentionDeleted: string;
+    }
+> = {
+    ko: {
+        collected:
+            '종목마다 상세나 요약을 고르면 그 종목 코드와 고른 보기(상세 또는 요약), 고른 시각을 서버에 저장합니다',
+        detailLimit: max => `상세로 싣고(최대 ${max}개)`,
+        retentionOpening: '- 종목별 상세 또는 요약 선택',
+        retentionDeleted:
+            '보유 종목과 관심종목에서 모두 지우면 다음에 메일 설정을 열거나 리포트를 만들 때 삭제하며(둘 다 없으면 회원 탈퇴 때까지 보관)',
+    },
+    en: {
+        collected:
+            'its symbol, the chosen view (full detail or summary) and the time it was chosen are stored on the server',
+        detailLimit: max => `shown in full detail (up to ${max})`,
+        retentionOpening: '- Per-stock full detail or summary choices',
+        retentionDeleted:
+            'deleted the next time the Email settings screen is opened or a report is prepared once the stock is deleted from both the holdings and the watchlist (kept until membership withdrawal if neither happens)',
+    },
+    ja: {
+        collected:
+            'その銘柄コードと選んだ表示(詳細または要約)、選んだ日時をサーバーに保存します',
+        detailLimit: max => `先頭へ詳細で掲載し(最大${max}銘柄)`,
+        retentionOpening: '- 銘柄ごとの詳細または要約の選択',
+        retentionDeleted:
+            '保有銘柄とウォッチリストの両方から削除した場合は次にメール設定を開くかレポートを作成する際に削除し(どちらもなければ会員退会まで保管)',
+    },
+    zh: {
+        collected: '会在服务器上保存该股票代码、所选方式(详细或摘要)和选择时间',
+        detailLimit: max => `以详细内容收录(最多${max}只)`,
+        retentionOpening: '- 各股票的详细或摘要选择',
+        retentionDeleted:
+            '从持仓和自选股中都删除后,在下次打开邮件设置或生成报告时删除(两者均未发生则保存至会员注销)',
+    },
+};
+
+describe.each(LOCALES)('종목별 상세·요약 선택 고지 (%s)', locale => {
+    const policy = readPolicy(locale);
+    const phrases = SYMBOL_MODE_PHRASES[locale];
+
+    it('§2 메일 리포트 항목이 저장하는 값과 직접 고른 상세의 상한(코드 상수)을 적는다', () => {
+        const bullet = mailBullet(locale, sectionBetween(policy, 2, 3));
+
+        expect(bullet).toContain(phrases.collected);
+        expect(bullet).toContain(phrases.detailLimit(EMAIL_REPORT_MAX_SYMBOLS));
+    });
+
+    it('§4에 그 선택을 지우는 때가 적혀 있다', () => {
+        const bullet =
+            sectionBetween(policy, 4, 5)
+                .split('\n')
+                .find(line => line.startsWith(phrases.retentionOpening)) ?? '';
+
+        expect(bullet).toContain(phrases.retentionDeleted);
+    });
+});
 
 describe('탐지기 반증(공회전 방지)', () => {
     const policy = readPolicy('ko');

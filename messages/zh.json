@@ -99,33 +99,28 @@
         "email-report": {
             "page": {
                 "190fd1": "报告包含的股票",
-                "411c76": "邮件报告",
-                "b7b3c8": "接收设置",
-                "a613ae": "持仓（海外优先、按买入金额）与自选股（按最近添加）合并后，前 {v0} 只为详细卡片，其后 {v1} 只为摘要表。",
-                "b38abd": "在您选择的日期和时间通过邮件接收持仓与自选股报告。",
+                "411c76": "邮件设置",
                 "managePortfolio": "管理持仓",
                 "manageWatchlist": "管理自选股"
             },
             "sample": {
                 "page": {
-                    "description": "注册前先看看，持仓和自选股的定期邮件报告是什么样子。",
-                    "title": "邮件报告示例"
+                    "description": "注册前先看看，持仓和自选股的定期报告是什么样子。",
+                    "title": "定期报告示例"
                 }
             },
             "unsubscribe": {
                 "page": {
-                    "title": "退订邮件报告",
-                    "subtitle": "点击下方按钮后，将不再向您发送定期邮件报告。",
-                    "description": "退订 SIGLENS 定期邮件报告。"
+                    "title": "退订定期报告",
+                    "subtitle": "点击下方按钮后，将不再向您发送定期报告。",
+                    "description": "退订 SIGLENS 定期报告。"
                 }
             },
             "alerts": {
-                "empty": "目前没有正在接收的提醒邮件。",
                 "login": "登录",
                 "page": {
-                    "description": "用于查看并停止所接收提醒邮件的设置页面。",
-                    "subtitle": "查看正在接收的提醒邮件，并可随时停止。",
-                    "title": "提醒邮件设置"
+                    "description": "用于查看所接收的提醒并开启或关闭的设置页面。",
+                    "title": "邮件设置"
                 },
                 "priceAlertAbove": "{symbol}的收盘价达到或高于 {level} 时，我们会通过邮件通知您。",
                 "priceAlertBasisEntry": "价位来自 {date} AI 分析的进场区间。",
@@ -136,16 +131,16 @@
                 "priceAlertEnterZone": "{symbol}的收盘价进入或越过 {low}~{high} 区间时，我们会通过邮件通知您。",
                 "priceAlertExpires": "会检查到 {date} 的收盘价，通知一次后即结束。",
                 "priceAlertFired": "{symbol} 的收盘价在 {closeDate} 满足条件，提醒已结束。（收盘价 {close}）",
-                "topicFearGreed": "{market}恐惧与贪婪指数进入极端区间",
+                "topicFearGreed": "{market}恐惧与贪婪指数",
                 "topicSignal": "新出现的{hubName}个股",
-                "topicSymbol": "{symbol}的趋势变化和主要信号",
+                "topicSymbol": "{symbol}的趋势和信号",
                 "unavailable": "目前无法加载设置，请稍后再试。",
-                "unidentifiedBody": "通过提醒邮件底部的设置链接进入，或登录后即可管理提醒邮件。",
-                "unidentifiedTitle": "请通过邮件中的链接打开"
-            },
-            "alertsLink": {
-                "description": "查看并更改正在接收的新信号和恐惧与贪婪指数提醒项目。",
-                "title": "提醒邮件设置"
+                "unidentifiedBody": "通过邮件底部的设置链接进入，或登录后即可管理提醒。",
+                "unidentifiedTitle": "请通过邮件中的链接打开",
+                "heading": "提醒",
+                "intro": "有变化的当天早晨，我们会汇总成一封邮件发送给您。",
+                "unverifiedMember": "在股票页面的提醒按钮中确认邮箱后，即可在此管理提醒。",
+                "topicSymbolFearGreed": "{symbol}的恐惧与贪婪"
             }
         },
         "fear-greed": {
@@ -624,7 +619,10 @@
                 "excludeFailed": "未能从报告中排除。请稍后重试。",
                 "excludeLimitReached": "报告中最多可排除 {v0} 只股票。",
                 "includeFailed": "未能重新加入报告。请稍后重试。",
-                "invalidSymbol": "股票代码无效。"
+                "invalidSymbol": "股票代码无效。",
+                "detailLimitReached": "详细内容最多 {v0} 只。请先关闭其他股票。",
+                "notInReport": "只能选择持仓或自选股中的股票。",
+                "modeSaveFailed": "保存失败。请稍后重试。"
             },
             "email": {
                 "analysisBasis": "基于{v0}的分析。",
@@ -881,7 +879,8 @@
                 "unsubscribe": "退订",
                 "viewFearGreed": "查看恐惧与贪婪指数",
                 "zoneExtremeFear": "极度恐惧",
-                "zoneExtremeGreed": "极度贪婪"
+                "zoneExtremeGreed": "极度贪婪",
+                "symbolFearGreedRow": "{v0}的恐惧与贪婪指数进入了{v1}。截至{v2}收盘为{v3}分。"
             }
         }
     },
@@ -1031,46 +1030,47 @@
                 "0fcd14": "以后再说",
                 "20cd3b": "已添加，将从下一份报告开始包含",
                 "3dc0b0": "通过邮件接收持仓与自选股报告",
-                "5da22e": "也通过邮件报告接收这只股票吗？",
+                "5da22e": "也通过定期报告接收这只股票吗？",
                 "8495de": "我们会在您选择的日期和时间，将 {v0} 只持仓与自选股的日线图、简明解读、新闻和信号摘要发送到您的邮箱。",
-                "8be329": "设置邮件报告",
+                "8be329": "设置定期报告",
                 "ad01f2": "加入自选股并通过邮件接收",
-                "ef5a22": "将 {v0} 加入自选股后，它会一并出现在您的定期邮件报告中。"
+                "ef5a22": "将 {v0} 加入自选股后，它会一并出现在您的定期报告中。"
             }
         },
         "email-report-settings": {
             "EmailReportLinkCard": {
-                "heading": "邮件报告",
-                "description": "在邮件报告页面设置接收持仓与自选股报告的星期和时间。",
-                "link": "设置邮件报告"
+                "heading": "邮件设置",
+                "description": "定期报告的接收日期与时间以及提醒，都在邮件设置中调整。",
+                "link": "打开邮件设置"
             },
             "EmailReportSettingsSection": {
-                "633367": "通过邮件接收报告",
                 "0c767c": "重试",
-                "1f1712": "保存",
-                "4ba4b5": "无法加载邮件报告设置。",
-                "9f6785": "保存中…",
-                "9f8a60": "已保存。",
-                "a4c309": "以 {v0} 时间为准。若在美股收盘前收到，报告将基于前一交易日收盘价。",
+                "4ba4b5": "无法加载定期报告设置。",
                 "b081bb": "接收日",
                 "dcc8a2": "保存失败。请稍后重试。",
-                "e61b39": "正在加载邮件报告设置",
+                "e61b39": "正在加载定期报告设置",
                 "f0cf28": "接收时间",
                 "f1ce16": "请至少选择一天。",
-                "8d4110": "持仓与自选股中最多 {v0} 只提供日线图、简明解读、新闻和期权动向，其后最多 {v1} 只提供收盘、趋势和信号摘要。"
+                "heading": "定期报告",
+                "description": "我们会在您选择的日期和时间发送持仓和自选股的动态。",
+                "enableButton": "接收定期报告",
+                "enabledToast": "已开启定期报告",
+                "disabledToast": "已关闭定期报告",
+                "savedToast": "已保存",
+                "timezoneSeoul": "以韩国时间为准。",
+                "timezoneOther": "以{v0}为准。"
             },
             "ReportSymbolsPreview": {
-                "715443": "共 {v0} 只，其中 {v1} 只为详细卡片，其余 {v2} 只为摘要行。",
                 "bb4464": "详细",
-                "3ea27a": "摘要",
-                "d406d7": "您还没有持仓或自选股。添加后将从下一份报告开始包含。",
+                "d406d7": "还没有添加股票",
                 "emptyBriefing": "在此之前，我们会用当天出现信号的美股和韩股代表股票为您发送市场信号简报。",
                 "2f3e5b": "目前无法加载报告股票。",
                 "allExcluded": "您已将所有股票从报告中排除。重新加入后，它们将包含在下一份报告中。",
                 "excludedGroup": "已从报告中排除的股票",
-                "removeHint": "点击股票旁边的 ✕，该股票将从报告中排除，后续股票将填补其位置。持仓和自选股列表保持不变。",
                 "staleExcludedGroup": "已从列表中删除的股票的排除记录",
-                "staleExcludedHint": "这些股票已从持仓和自选股中删除，不会影响报告，只会占用报告排除上限（{v0}个）。如不需要，请清除。"
+                "staleExcludedHint": "这些股票已从持仓和自选股中删除，不会影响报告，只会占用报告排除上限（{v0}个）。如不需要，请清除。",
+                "detailHint": "最多可接收 {v0} 只股票的详细内容，其余以摘要形式发送。",
+                "searchLink": "搜索股票"
             },
             "ReportSymbolChip": {
                 "exclude": "将 {v0} 从报告中排除",
@@ -1087,17 +1087,22 @@
                 "description": "每{weekday}{time}，我们会通过邮件发送您的持仓和自选股动态。如果您还没有添加股票，我们会整理当天出现信号的代表性股票。注册后，我们会先发送第一份报告。时间按这台设备的时区计算，您可以随时在邮件报告设置中修改或关闭。",
                 "label": "接收邮件报告",
                 "legend": "可选项目"
+            },
+            "ReportSymbolRow": {
+                "detailSwitch": "以详细内容接收 {v0}",
+                "remove": "排除",
+                "savedToast": "已保存"
             }
         },
         "email-report-unsubscribe": {
             "UnsubscribeConfirm": {
-                "036dda": "您可以随时在邮件报告设置中重新开启。",
+                "036dda": "您可以随时在邮件设置中重新开启。",
                 "0fcf72": "退订",
                 "24cd06": "处理中…",
                 "24d0de": "退订失败。请稍后重试。",
                 "5b4a51": "退订链接无效。请重新点击邮件中的链接。",
-                "83a2ba": "前往邮件报告设置",
-                "c13cc8": "我们将不再向您发送邮件报告。"
+                "83a2ba": "前往邮件设置",
+                "c13cc8": "我们将不再向您发送定期报告。"
             }
         },
         "portfolio-holding": {
@@ -1401,9 +1406,9 @@
             }
         },
         "email-report-sample": {
-            "frameTitle": "邮件报告示例预览",
+            "frameTitle": "定期报告示例预览",
             "note": "画面中的股票、数字和文字均为示例。实际邮件会包含你添加的持仓和自选股的最新分析。",
-            "settings": "已是会员？前往邮件报告设置",
+            "settings": "已是会员？前往邮件设置",
             "signup": "注册并接收",
             "subtitle": "注册后，我们会在你选定的日期和时间，把持仓和自选股的动态以这样的邮件发给你。",
             "title": "你会收到这样的邮件"
@@ -1466,8 +1471,8 @@
         },
         "mail-alert": {
             "addThis": "也订阅此项",
-            "allStopped": "已停止接收所有提醒邮件，并已删除订阅信息和发送记录。",
-            "button": "通过邮件接收",
+            "allStopped": "已关闭所有提醒，并已删除订阅信息和发送记录。",
+            "button": "接收提醒",
             "cancel": "取消",
             "cardFearGreed": "指数进入极度恐惧或极度贪婪时，我们会在分数确定后的韩国时间早晨通过邮件通知您",
             "cardFearGreedMarket": "{market}恐惧与贪婪指数进入极度恐惧或极度贪婪时，我们会在分数确定后的韩国时间早晨通过邮件通知您",
@@ -1482,21 +1487,20 @@
             "errExpired": "验证码已过期，请重新获取。",
             "errInvalid": "无法处理请求，请刷新后重试。",
             "errInvalidEmail": "请检查邮箱地址。",
-            "errLimit": "最多可订阅{max}项，请在提醒邮件设置中整理。",
+            "errLimit": "最多可订阅{max}项，请在邮件设置中整理。",
             "errRateLimited": "请稍后再试。",
             "errTooMany": "错误次数过多，请重新获取验证码。",
             "errUnavailable": "目前无法订阅，请稍后再试。",
             "errWrongCode": "验证码不正确。",
             "fearGreedRule": "当分数跌破{fear}分进入极度恐惧，或升至{greed}分以上进入极度贪婪时通知您。离开该区间后{gap}个交易日内再次进入的，不会重复通知。",
-            "includePortfolio": "同时接收持仓和自选股的变化",
             "known": "正在向{email}发送。",
             "loading": "加载中",
-            "manage": "提醒邮件设置",
+            "manage": "邮件设置",
             "marketCrypto": "加密货币",
             "marketKr": "韩国",
             "marketUs": "美国",
             "member": "将发送到{email}。",
-            "noTopics": "目前没有订阅的项目。",
+            "noTopics": "目前没有开启的提醒。可通过股票页面的提醒按钮开启。",
             "notice": "此邮箱地址仅用于发送提醒邮件。取消订阅后会立即删除。",
             "otherEmail": "使用其他邮箱",
             "priceAlertsFiredHeading": "最近发送的价格提醒",
@@ -1504,23 +1508,36 @@
             "privacyLink": "查看隐私政策",
             "receive": "订阅",
             "removePriceAlert": "删除价格提醒：{label}",
-            "removeTopic": "停止接收：{label}",
             "resend": "重新获取验证码",
             "resendWait": "重新获取验证码（{seconds}秒）",
             "schedule": "收盘后，我们只汇总新出现的内容，在韩国时间上午{from}点至{to}点之间以一封邮件发送。没有变化的日子不会发送。",
             "sendCode": "获取验证码",
             "signupLink": "注册",
             "stop": "停止接收",
-            "stopAll": "停止接收所有提醒邮件",
-            "stopAllConfirm": "确定全部停止吗？订阅信息和发送记录将立即删除。",
-            "stopAllYes": "是，全部停止",
+            "stopAll": "关闭所有提醒",
+            "stopAllConfirm": "确定全部关闭吗？订阅信息和发送记录将立即删除。",
+            "stopAllYes": "是，全部关闭",
             "stopped": "已停止接收。",
             "subscribed": "已在订阅。",
             "successGuest": "已订阅。有新消息时，我们会在韩国时间早晨发送到{email}。",
             "successSignup": "成为会员后，可一次性接收自选股的全部提醒。",
             "titleFearGreed": "{market}恐惧与贪婪指数进入极端区间时，我们会通过邮件通知您",
             "titleSignalHub": "我们会通过邮件通知您新出现的{hubName}个股",
-            "titleSymbol": "{name}的趋势发生变化或出现新的主要信号时，我们会通过邮件通知您"
+            "receiving": "正在接收提醒",
+            "panelTitle": "{name}提醒",
+            "switchSignals": "趋势或主要信号发生变化时",
+            "switchFearGreed": "恐惧与贪婪指数进入极端区间时",
+            "panelSendTo": "每天早晨向{email}发送一封邮件。",
+            "panelIntroSignals": "趋势或主要信号发生变化时，我们会在早晨通过邮件通知您。",
+            "panelIntroFearGreed": "恐惧与贪婪指数进入极端区间时，我们会在早晨通过邮件通知您。",
+            "settingsLink": "邮件设置",
+            "turnedOn": "已开启提醒",
+            "turnedOff": "已关闭提醒",
+            "linkOffOnly": "邮件中的链接只能关闭提醒。如需重新开启，请在股票页面开启提醒。",
+            "cardSymbolFearGreed": "{name}恐惧与贪婪指数进入极端区间时，我们会在早晨通过邮件通知您",
+            "sendTo": "将发送到{email}。",
+            "portfolioAll": "全部持仓和自选股",
+            "portfolioAllHint": "您保存的股票趋势或主要信号发生变化时，也会一并通知您。"
         }
     },
     "shared": {
@@ -2145,8 +2162,8 @@
                 }
             },
             "emailReport": {
-                "description": "设置在您选择的日期和时间，通过邮件接收投资组合股票的日线图、分析、新闻和期权动向",
-                "title": "邮件报告"
+                "description": "设置接收持仓和自选股定期报告的日期与时间，以及股票提醒的页面",
+                "title": "邮件设置"
             },
             "faq": {
                 "newsArticleHeadlineCrypto": "{v0}最新加密货币新闻AI摘要",
@@ -5902,7 +5919,7 @@
             },
             "HeaderUserMenu": {
                 "3a7424": "头像图片",
-                "411c76": "邮件报告",
+                "411c76": "邮件设置",
                 "622fae": "账户设置",
                 "b9a45e": "用户菜单",
                 "ce5200": "加载中",
@@ -6532,7 +6549,7 @@
                 "exists": "已有相同的提醒。",
                 "expired": "此提醒已无法创建，请再问一次。",
                 "lastClose": "{date}收盘价 {price}",
-                "limit": "价格提醒最多可创建{max}个。请在提醒邮件设置中删除部分提醒。",
+                "limit": "价格提醒最多可创建{max}个。请在邮件设置中删除部分提醒。",
                 "rule": "我们每天查看收盘价，符合条件时会在次日韩国时间上午{from}点至{to}点之间发邮件。只提醒一次，查看到{expiresOn}的收盘价为止。",
                 "ruleDays": "我们每天查看收盘价，符合条件时会在次日韩国时间上午{from}点至{to}点之间发邮件。只提醒一次，从创建当天起查看{days}天内的收盘价。",
                 "title": "价格提醒",

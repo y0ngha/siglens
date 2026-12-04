@@ -10,11 +10,14 @@ import {
     or,
     sql,
 } from 'drizzle-orm';
+import type { EmailReportSymbolMode } from '@/shared/db/constants';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import {
     emailReportDeliveries,
     emailReportExcludedSymbols,
     emailReportSubscriptions,
+    emailReportSymbolPrefs,
     emailReportWelcomes,
     users,
 } from '@/shared/db/schema';
@@ -26,9 +29,12 @@ import type {
     EmailReportRecipient,
     EmailReportSubscriptionRecord,
     EmailReportSubscriptionRepository,
+    EmailReportSymbolPrefRecord,
+    EmailReportSymbolPrefRepository,
     EmailReportWelcomeOutcome,
     EmailReportWelcomeRecipient,
     EmailReportWelcomeRepository,
+    SetReportSymbolModeOutcome,
     SiglensDatabase,
     UpsertEmailReportSubscriptionInput,
 } from '@/shared/db/types';
@@ -541,6 +547,16 @@ export class DrizzleEmailReportExclusionRepository implements EmailReportExclusi
                                 emailReportExcludedSymbols.symbol,
                             ],
                         });
+                    // 뺀 종목의 보기 선택은 지운다 — 다시 넣을 때 옛 상세 선택이 되살아나 새로 고른 상세를 밀어내거나
+                    // 상세 상한을 넘기지 않게, 다시 넣은 종목은 고르지 않은 상태(기본 순서)에서 시작한다.
+                    await tx
+                        .delete(emailReportSymbolPrefs)
+                        .where(
+                            and(
+                                eq(emailReportSymbolPrefs.userId, userId),
+                                eq(emailReportSymbolPrefs.symbol, symbol)
+                            )
+                        );
                     return 'excluded' as const;
                 }),
             DB_TRANSIENT_RETRY
@@ -563,5 +579,178 @@ export class DrizzleEmailReportExclusionRepository implements EmailReportExclusi
             DB_TRANSIENT_RETRY
         );
         return deleted.length > 0;
+    }
+}
+
+/**
+ * 종목별 보기의 늦은 정리가 지울 수 있는 선택의 기준 시각에서 빼는 여유. `snapshotAt`은 앱 서버의 시계로 재고
+ * `created_at`은 DB의 `now()`로 찍히므로, 두 시계가 이만큼 어긋나도 호출자가 목록을 읽기 시작한 뒤에 고른 선택을
+ * 지우지 않는다. 앱 서버와 DB의 시계 차이가 이 값보다 작다고 가정한다(둘 다 NTP로 맞춘다). 여유 안에서 지워지지 않은
+ * 옛 선택은 다음 정리 때 지워진다.
+ */
+const PREF_CLEANUP_CLOCK_MARGIN_MS = 5_000;
+
+/** 늦은 정리가 지울 수 있는 선택의 기준 시각: 이보다 먼저 고른 선택만 지운다. */
+function prefCleanupCutoff(snapshotAt: Date): Date {
+    return new Date(snapshotAt.getTime() - PREF_CLEANUP_CLOCK_MARGIN_MS);
+}
+
+/**
+ * {@link EmailReportSymbolPrefRepository}의 Drizzle 구현. `(user_id, symbol)`이 기본키라 종목마다 보기는 하나다.
+ * 모든 쿼리는 일시적 DB 오류에 한해 재시도한다.
+ */
+export class DrizzleEmailReportSymbolPrefRepository implements EmailReportSymbolPrefRepository {
+    constructor(private readonly db: SiglensDatabase) {}
+
+    /** 회원이 종목마다 직접 고른 보기 전부. */
+    async findByUser(userId: string): Promise<EmailReportSymbolPrefRecord[]> {
+        return withRetry(
+            () =>
+                this.db
+                    .select({
+                        symbol: emailReportSymbolPrefs.symbol,
+                        mode: emailReportSymbolPrefs.mode,
+                        createdAt: emailReportSymbolPrefs.createdAt,
+                    })
+                    .from(emailReportSymbolPrefs)
+                    .where(eq(emailReportSymbolPrefs.userId, userId)),
+            DB_TRANSIENT_RETRY
+        );
+    }
+
+    /**
+     * 지금 리포트에 담길 수 있는 종목(`activeSymbols`)의 선택만 돌려주고, 나머지 선택은 지운다(늦은 정리). 메일 설정
+     * 화면을 열 때와 정기 리포트를 만들 때 부른다 — 관심종목·보유종목 삭제는 이 표를 건드리지 않으므로(두 엔티티가
+     * 정기 리포트를 모른다) 목록에서 사라진 종목의 선택은 여기서 지운다. 뺀 종목의 선택은 빼는 순간 지운다
+     * (`excludeSymbol`).
+     *
+     * `snapshotAt`(호출자가 보유·관심종목을 읽기 시작한 앱 서버 시각)에서 시계 여유(`PREF_CLEANUP_CLOCK_MARGIN_MS`)를
+     * 뺀 때 이후에 고른 선택은 지우지 않는다: 읽은 뒤에 새로 담고 바로 고른 종목은 호출자의 목록에 없어도 회원의 최신
+     * 선택이다. 지우기는 부가 작업이라 실패해도 기록만 하고 읽은 결과를 돌려준다.
+     *
+     * 남는 틈: 종목을 지웠다가 그 사이에 이 정리도 `setMode`도 거치지 않고 다시 담으면 옛 상세 선택이 되살아날 수
+     * 있다. 그래도 선택(`selectReportSymbols`)이 직접 고른 상세를 고른 시각 순으로 상한까지만 쓰므로 상세가 상한을
+     * 넘지는 않는다.
+     */
+    async findActiveByUser(
+        userId: string,
+        activeSymbols: readonly string[],
+        snapshotAt: Date
+    ): Promise<EmailReportSymbolPrefRecord[]> {
+        const rows = await this.findByUser(userId);
+        const active = new Set(activeSymbols);
+        const cutoff = prefCleanupCutoff(snapshotAt);
+        const stale = rows
+            .filter(
+                row =>
+                    !active.has(row.symbol) &&
+                    row.createdAt.getTime() < cutoff.getTime()
+            )
+            .map(row => row.symbol);
+        if (stale.length > 0) {
+            try {
+                await withRetry(
+                    () =>
+                        this.db
+                            .delete(emailReportSymbolPrefs)
+                            .where(
+                                and(
+                                    eq(emailReportSymbolPrefs.userId, userId),
+                                    inArray(
+                                        emailReportSymbolPrefs.symbol,
+                                        stale
+                                    ),
+                                    lt(emailReportSymbolPrefs.createdAt, cutoff)
+                                )
+                            ),
+                    DB_TRANSIENT_RETRY
+                );
+            } catch (error) {
+                console.warn(
+                    '[email-report] stale symbol pref cleanup failed',
+                    redactDbErrorForLog(error)
+                );
+            }
+        }
+        return rows.filter(row => active.has(row.symbol));
+    }
+
+    /**
+     * 회원 행을 `FOR NO KEY UPDATE`로 잠가 같은 회원의 동시 호출을 직렬화한다 — "개수 조회 → 저장"을 따로 하면
+     * 두 탭이 같은 개수를 보고 둘 다 통과해 상세 상한을 넘긴다(`excludeSymbol`과 같은 이유·같은 잠금 모드).
+     * 상한은 지금 리포트에 담길 수 있는 종목(`activeSymbols`) 가운데 직접 고른 상세만 센다 — 목록에서 지운 종목의
+     * 옛 선택이 자리를 차지하지 않는다 — 그런 선택은 같은 트랜잭션에서 먼저 지운다. 지우는 규칙은
+     * `findActiveByUser`와 같다: `limit.snapshotAt`(호출자가 목록을 읽기 시작한 시각)에서 시계 여유를 뺀 때보다 먼저
+     * 고른 선택만 지운다 — 목록을 읽은 뒤 다른 탭에서 새로 담고 고른 종목의 선택은 남는다(상한에는 세지 않는다).
+     * 보기를 바꾸면 `created_at`을 다시 찍어 고른 순서의 맨 뒤로 보낸다(같은 보기를 다시 저장하면 그대로
+     * 둔다).
+     */
+    async setMode(
+        userId: string,
+        symbol: string,
+        mode: EmailReportSymbolMode,
+        limit: {
+            maxDetail: number;
+            activeSymbols: readonly string[];
+            snapshotAt: Date;
+        }
+    ): Promise<SetReportSymbolModeOutcome> {
+        return withRetry(
+            () =>
+                this.db.transaction(async tx => {
+                    await tx
+                        .select({ id: users.id })
+                        .from(users)
+                        .where(eq(users.id, userId))
+                        .for('no key update');
+                    await tx
+                        .delete(emailReportSymbolPrefs)
+                        .where(
+                            and(
+                                eq(emailReportSymbolPrefs.userId, userId),
+                                notInArray(emailReportSymbolPrefs.symbol, [
+                                    ...limit.activeSymbols,
+                                    symbol,
+                                ]),
+                                lt(
+                                    emailReportSymbolPrefs.createdAt,
+                                    prefCleanupCutoff(limit.snapshotAt)
+                                )
+                            )
+                        );
+                    if (mode === 'detail') {
+                        const active = new Set(limit.activeSymbols);
+                        const chosen = await tx
+                            .select({ symbol: emailReportSymbolPrefs.symbol })
+                            .from(emailReportSymbolPrefs)
+                            .where(
+                                and(
+                                    eq(emailReportSymbolPrefs.userId, userId),
+                                    eq(emailReportSymbolPrefs.mode, 'detail')
+                                )
+                            );
+                        const others = chosen.filter(
+                            row =>
+                                row.symbol !== symbol && active.has(row.symbol)
+                        );
+                        if (others.length >= limit.maxDetail) {
+                            return 'detail_limit_reached' as const;
+                        }
+                    }
+                    await tx
+                        .insert(emailReportSymbolPrefs)
+                        .values({ userId, symbol, mode })
+                        .onConflictDoUpdate({
+                            target: [
+                                emailReportSymbolPrefs.userId,
+                                emailReportSymbolPrefs.symbol,
+                            ],
+                            set: { mode, createdAt: sql`now()` },
+                            setWhere: ne(emailReportSymbolPrefs.mode, mode),
+                        });
+                    return 'saved' as const;
+                }),
+            DB_TRANSIENT_RETRY
+        );
     }
 }

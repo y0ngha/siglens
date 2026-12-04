@@ -3,23 +3,32 @@
 import type { SignalType } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type {
     MailAlertFearGreedMarket,
     MailAlertTopic,
 } from '@/entities/mail-alert/model';
-import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
+import {
+    BUTTON_CHIP_SELECTED,
+    BUTTON_OUTLINE,
+    BUTTON_PRIMARY,
+} from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
-import { MailIcon } from '@/shared/ui/StrokeIcons';
+import { BellIcon } from '@/shared/ui/StrokeIcons';
+import { useSymbolAlertState } from '../hooks/useSymbolAlertState';
 
 const MailAlertDialog = dynamic(
     () => import('./MailAlertDialog').then(m => m.MailAlertDialog),
     { ssr: false }
 );
+const SymbolAlertPanel = dynamic(
+    () => import('./SymbolAlertPanel').then(m => m.SymbolAlertPanel),
+    { ssr: false }
+);
 
-/** 카드가 걸리는 화면: 공포 탐욕 지수 허브(시장 이름을 받는다) 또는 신호별 종목 허브(신호 이름을 받는다). */
-type MailAlertCardTarget =
+/** 화면 하나의 항목을 받는 카드: 공포 탐욕 지수 허브(시장 이름을 받는다) 또는 신호별 종목 허브(신호 이름을 받는다). */
+type TopicCardTarget =
     | {
           readonly kind: 'fear_greed';
           readonly market: MailAlertFearGreedMarket;
@@ -33,79 +42,170 @@ type MailAlertCardTarget =
           readonly hubName: string;
       };
 
+/** 종목 공포 탐욕 탭의 카드: 그 종목의 공포 탐욕 알림. 종목 알림 패널을 연다. */
+interface SymbolFearGreedCardTarget {
+    readonly kind: 'symbol_fear_greed';
+    /** 대문자 심볼. */
+    readonly symbol: string;
+    /** 문구와 패널 제목에 들어가는 종목 표시명. */
+    readonly name: string;
+}
+
+type MailAlertCardTarget = TopicCardTarget | SymbolFearGreedCardTarget;
+
 interface MailAlertCardProps {
     readonly target: MailAlertCardTarget;
     /**
      * 공포 탐욕 카드의 문구에 시장 이름을 넣는다. 시장별 허브(`/fear-greed*`)는 페이지가 이미 시장을 말하니
-     * 꺼 두고, 시장을 알리는 문맥이 없는 홈에서만 켠다. 신호 허브 카드에는 영향이 없다.
+     * 꺼 두고, 시장을 알리는 문맥이 없는 홈에서만 켠다. 다른 카드에는 영향이 없다.
      */
     readonly showMarketInLine?: boolean;
 }
 
-function topicOf(target: MailAlertCardTarget): MailAlertTopic {
+const ACTION_BUTTON = cn(
+    BUTTON_OUTLINE,
+    'h-11 shrink-0 px-4 text-sm whitespace-nowrap'
+);
+/**
+ * 종목 공포 탐욕 카드의 "알림 받기". 이 카드는 그 알림을 켜라고 있는 자리라 채움 버튼이다(공포 탐욕 탭의 유일한 주
+ * 버튼). 허브 카드는 그 화면의 주 내용이 따로 있어 테두리 버튼(`ACTION_BUTTON`)이다.
+ */
+const ACTION_BUTTON_PRIMARY = cn(
+    BUTTON_PRIMARY,
+    'h-11 shrink-0 px-5 text-sm whitespace-nowrap'
+);
+/** 받는 중인 버튼. 크기는 꺼진 버튼과 같게 덮는다(칩 상수는 36px 높이를 함께 담는다). */
+const ACTION_BUTTON_ON = cn(BUTTON_CHIP_SELECTED, 'h-11 shrink-0 px-5');
+
+function topicOf(target: TopicCardTarget): MailAlertTopic {
     return target.kind === 'fear_greed'
         ? { kind: 'fear_greed', market: target.market }
         : { kind: 'signal', signalType: target.signalType };
 }
 
+interface TopicCardActionProps {
+    readonly target: TopicCardTarget;
+}
+
+/** 허브 카드의 버튼: 누르면 그 항목의 신청 대화상자를 연다. */
+function TopicCardAction({ target }: TopicCardActionProps) {
+    const t = useTranslations('features.mail-alert');
+    const [isOpen, setIsOpen] = useState(false);
+    const title =
+        target.kind === 'fear_greed'
+            ? t('titleFearGreed', { market: target.marketLabel })
+            : t('titleSignalHub', { hubName: target.hubName });
+    return (
+        <>
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                onClick={() => setIsOpen(true)}
+                className={ACTION_BUTTON}
+            >
+                {t('button')}
+            </button>
+            {isOpen && (
+                <MailAlertDialog
+                    topic={topicOf(target)}
+                    title={title}
+                    onClose={() => setIsOpen(false)}
+                />
+            )}
+        </>
+    );
+}
+
+interface SymbolCardActionProps {
+    readonly target: SymbolFearGreedCardTarget;
+}
+
 /**
- * 공포 탐욕·신호별 종목 화면의 한 줄 카드: 문구 한 줄과 버튼. 서버 렌더되는 정적 텍스트라 크롤러가 읽지만
- * 링크는 담지 않는다(버튼은 대화상자를 여는 `<button>`). 대화상자는 누를 때 내려받는다. 데이터 읽기·쿠키
- * 접근이 없어 정적 페이지를 동적으로 만들지 않는다.
+ * 종목 공포 탐욕 카드의 버튼. 이 종목의 공포 탐욕 알림이 켜져 있으면 받는 중 모양(채운 종)이 되고(DESIGN.md#DS-22),
+ * 누르면 헤더의 알림 버튼과 같은 패널을 공포 탐욕 스위치 자리로 연다. 상태는 헤더 버튼과 같은 쿼리를 읽는다.
+ *
+ * 패널을 여는 버튼이라 `aria-pressed`가 없고, 보이는 글자(곧 접근성 이름)는 "알림 받기" 하나로 둔다(REACT.md#AX-3).
+ * 글자를 "알림 받는 중"으로 바꾸면 이름이 상태마다 바뀌고, 이름만 고정하면 보이는 글자와 이름이 어긋난다(WCAG 2.5.3).
+ * 받는 중이라는 사실은 모양과 화면 밖 설명(`aria-describedby`)으로 알린다.
+ */
+function SymbolCardAction({ target }: SymbolCardActionProps) {
+    const t = useTranslations('features.mail-alert');
+    const [isOpen, setIsOpen] = useState(false);
+    const statusId = useId();
+    const { query } = useSymbolAlertState(target.symbol, {
+        requested: isOpen,
+    });
+    const isOn = query.data?.status === 'ready' && query.data.fearGreed;
+    return (
+        <>
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                aria-describedby={isOn ? statusId : undefined}
+                onClick={() => setIsOpen(true)}
+                className={isOn ? ACTION_BUTTON_ON : ACTION_BUTTON_PRIMARY}
+            >
+                {isOn && <BellIcon filled className="size-4 shrink-0" />}
+                {t('button')}
+            </button>
+            {isOn && (
+                <span id={statusId} className="sr-only">
+                    {t('receiving')}
+                </span>
+            )}
+            {isOpen && (
+                <SymbolAlertPanel
+                    symbol={target.symbol}
+                    name={target.name}
+                    entry="fearGreed"
+                    onClose={() => setIsOpen(false)}
+                />
+            )}
+        </>
+    );
+}
+
+/**
+ * 공포 탐욕·신호별 종목·종목 공포 탐욕 화면의 한 줄 카드: 문구 한 줄과 버튼. 서버 렌더되는 정적 텍스트라 크롤러가
+ * 읽지만 링크는 담지 않는다(버튼은 대화상자를 여는 `<button>`). 대화상자는 누를 때 내려받는다. 렌더 중에는 데이터
+ * 읽기·쿠키 접근이 없어 정적 페이지를 동적으로 만들지 않는다(종목 카드의 받는 중 상태는 하이드레이션 뒤에 읽는다).
  */
 export function MailAlertCard({
     target,
     showMarketInLine = false,
 }: MailAlertCardProps) {
     const t = useTranslations('features.mail-alert');
-    const [isOpen, setIsOpen] = useState(false);
-    const topic = topicOf(target);
     const lineOf = (): string => {
-        if (target.kind !== 'fear_greed') {
-            return t('cardSignalHub', { hubName: target.hubName });
+        switch (target.kind) {
+            case 'signal':
+                return t('cardSignalHub', { hubName: target.hubName });
+            case 'symbol_fear_greed':
+                return t('cardSymbolFearGreed', { name: target.name });
+            case 'fear_greed':
+                return showMarketInLine
+                    ? t('cardFearGreedMarket', { market: target.marketLabel })
+                    : t('cardFearGreed');
         }
-        return showMarketInLine
-            ? t('cardFearGreedMarket', { market: target.marketLabel })
-            : t('cardFearGreed');
     };
-    const line = lineOf();
-    const title =
-        target.kind === 'fear_greed'
-            ? t('titleFearGreed', { market: target.marketLabel })
-            : t('titleSignalHub', { hubName: target.hubName });
 
     return (
-        <>
-            <div
-                className={cn(
-                    SURFACE_CARD,
-                    'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'
-                )}
-            >
-                <p className="flex items-start gap-2 text-sm leading-relaxed text-secondary-200">
-                    <MailIcon className="mt-0.5 size-4 shrink-0 text-secondary-400" />
-                    <span>{line}</span>
-                </p>
-                <button
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-expanded={isOpen}
-                    onClick={() => setIsOpen(true)}
-                    className={cn(
-                        BUTTON_OUTLINE,
-                        'h-11 shrink-0 px-4 text-sm whitespace-nowrap'
-                    )}
-                >
-                    {t('button')}
-                </button>
-            </div>
-            {isOpen && (
-                <MailAlertDialog
-                    topic={topic}
-                    title={title}
-                    onClose={() => setIsOpen(false)}
-                />
+        <div
+            className={cn(
+                SURFACE_CARD,
+                'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'
             )}
-        </>
+        >
+            <p className="flex items-start gap-2 text-sm leading-relaxed text-secondary-200">
+                <BellIcon className="mt-0.5 size-4 shrink-0 text-secondary-400" />
+                <span>{lineOf()}</span>
+            </p>
+            {target.kind === 'symbol_fear_greed' ? (
+                <SymbolCardAction target={target} />
+            ) : (
+                <TopicCardAction target={target} />
+            )}
+        </div>
     );
 }

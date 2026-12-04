@@ -1,24 +1,22 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/cn';
-import { CloseIcon } from '@/shared/ui/StrokeIcons';
 import {
     useReportSymbolToggle,
     type ReportSymbolToggleMode,
 } from '../hooks/useReportSymbolToggle';
+
+/** 칩이 다루는 두 가지. 담긴 종목을 빼는 것(`exclude`)은 목록의 줄(`ReportSymbolRow`)이 한다. */
+export type ReportSymbolChipMode = Exclude<ReportSymbolToggleMode, 'exclude'>;
 
 interface ReportSymbolChipProps {
     /** 액션에 넘기는 종목 심볼. 이름이 있으면 그 옆에 작게 보인다. */
     symbol: string;
     /** 보유·관심종목 행의 표시명. 없으면 심볼만 보인다. */
     name: string | null;
-    /**
-     * `exclude`: 리포트에 담긴 칩(✕로 빼기). `include`: 뺀 칩(다시 넣기). `clear`: 목록에서 이미
-     * 지운 종목의 제외 기록 칩(기록 지우기).
-     */
-    mode: ReportSymbolToggleMode;
+    /** `include`: 뺀 칩(다시 넣기). `clear`: 목록에서 이미 지운 종목의 제외 기록 칩(기록 지우기). */
+    mode: ReportSymbolChipMode;
 }
 
 const CHIP =
@@ -29,12 +27,11 @@ const BUTTON =
 
 interface ChipButtonContent {
     readonly ariaLabel: string;
-    readonly content: ReactNode;
-    readonly className: string;
+    readonly content: string;
 }
 
 /**
- * 미리보기 칩 한 개. 칩 자체는 서버가 계산한 값이고, 버튼만 상호작용이다 — 누르면 액션을 부르고
+ * 뺀 종목·지운 종목 기록의 칩 한 개. 칩 자체는 서버가 계산한 값이고, 버튼만 상호작용이다 — 누르면 액션을 부르고
  * 서버 컴포넌트를 새로고침한다(`useReportSymbolToggle`). 버튼은 28px 이상 히트 영역을 갖는다.
  */
 export function ReportSymbolChip({
@@ -45,27 +42,18 @@ export function ReportSymbolChip({
     const t = useTranslations('features.email-report-settings');
     const display = name ?? symbol;
     const { pending, toggle } = useReportSymbolToggle(symbol, mode, display);
-    // 담긴 칩은 ✕ 아이콘, 뺀 칩·지운 기록 칩은 글자 버튼이다. 접근 이름에는 종목을 넣는다.
-    const buttonByMode: Record<
-        ReportSymbolToggleMode,
-        () => ChipButtonContent
-    > = {
-        exclude: () => ({
-            ariaLabel: t('ReportSymbolChip.exclude', { v0: display }),
-            content: <CloseIcon className="size-4" />,
-            className: 'size-7',
-        }),
-        include: () => ({
-            ariaLabel: t('ReportSymbolChip.includeLabel', { v0: display }),
-            content: t('ReportSymbolChip.include'),
-            className: TEXT_BUTTON,
-        }),
-        clear: () => ({
-            ariaLabel: t('ReportSymbolChip.clearLabel', { v0: display }),
-            content: t('ReportSymbolChip.clear'),
-            className: TEXT_BUTTON,
-        }),
-    };
+    // 접근 이름에는 종목을 넣는다.
+    const buttonByMode: Record<ReportSymbolChipMode, () => ChipButtonContent> =
+        {
+            include: () => ({
+                ariaLabel: t('ReportSymbolChip.includeLabel', { v0: display }),
+                content: t('ReportSymbolChip.include'),
+            }),
+            clear: () => ({
+                ariaLabel: t('ReportSymbolChip.clearLabel', { v0: display }),
+                content: t('ReportSymbolChip.clear'),
+            }),
+        };
     const button = buttonByMode[mode]();
 
     return (
@@ -85,7 +73,7 @@ export function ReportSymbolChip({
                 onClick={toggle}
                 aria-disabled={pending || undefined}
                 aria-label={button.ariaLabel}
-                className={cn(BUTTON, button.className)}
+                className={cn(BUTTON, TEXT_BUTTON)}
             >
                 {button.content}
             </button>

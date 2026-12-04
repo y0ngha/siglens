@@ -1,6 +1,8 @@
 const mocks = vi.hoisted(() => ({
     db: { marker: 'db' },
     findExcluded: vi.fn(),
+    findSymbolPrefs: vi.fn(),
+    symbolPrefCtor: vi.fn(),
     findHoldings: vi.fn(),
     findWatchlist: vi.fn(),
     exclusionCtor: vi.fn(),
@@ -31,6 +33,12 @@ vi.mock('@/entities/email-report/api', () => ({
         mocks.exclusionCtor(db);
         return { findExcludedSymbols: mocks.findExcluded };
     }),
+    DrizzleEmailReportSymbolPrefRepository: vi
+        .fn()
+        .mockImplementation(function (db: unknown) {
+            mocks.symbolPrefCtor(db);
+            return { findActiveByUser: mocks.findSymbolPrefs };
+        }),
 }));
 vi.mock('@/entities/portfolio/api', () => ({
     DrizzlePortfolioRepository: vi.fn().mockImplementation(function (
@@ -83,6 +91,30 @@ describe('createEmailReportDeps', () => {
         ]);
         expect(mocks.findExcluded).toHaveBeenCalledWith('u-1');
         expect(mocks.exclusionCtor).toHaveBeenCalledWith(mocks.db);
+    });
+
+    it('종목별 상세·요약 조회를 종목 보기 저장소의 findActiveByUser(늦은 정리 포함)에 그대로 연결한다', async () => {
+        const prefs = [
+            {
+                symbol: 'NVDA',
+                mode: 'detail' as const,
+                createdAt: new Date('2026-11-02T00:00:00Z'),
+            },
+        ];
+        mocks.findSymbolPrefs.mockResolvedValue(prefs);
+        const deps = createEmailReportDeps('secret', new Date(), dispatcher);
+
+        const snapshotAt = new Date('2026-11-03T00:00:00Z');
+
+        await expect(
+            deps.findSymbolPrefs('u-7', ['NVDA'], snapshotAt)
+        ).resolves.toEqual(prefs);
+        expect(mocks.findSymbolPrefs).toHaveBeenCalledWith(
+            'u-7',
+            ['NVDA'],
+            snapshotAt
+        );
+        expect(mocks.symbolPrefCtor).toHaveBeenCalledWith(mocks.db);
     });
 
     it('보유·관심종목 조회도 각 저장소에 회원 id로 연결한다', async () => {

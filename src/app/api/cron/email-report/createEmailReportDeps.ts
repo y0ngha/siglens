@@ -5,6 +5,7 @@ import {
     DrizzleEmailReportDeliveryRepository,
     DrizzleEmailReportExclusionRepository,
     DrizzleEmailReportSubscriptionRepository,
+    DrizzleEmailReportSymbolPrefRepository,
     DrizzleEmailReportWelcomeRepository,
 } from '@/entities/email-report/api';
 import {
@@ -45,6 +46,7 @@ export function createEmailReportDeps(
     const portfolio = new DrizzlePortfolioRepository(db);
     const watchlist = new DrizzleWatchlistRepository(db);
     const exclusions = new DrizzleEmailReportExclusionRepository(db);
+    const symbolPrefs = new DrizzleEmailReportSymbolPrefRepository(db);
     const sources = createSymbolReportSources();
     // 일봉은 요약과 작도가 종목마다 한 번만 받는다. 이 맵은 `createEmailReportDeps` 호출(= cron 한 번)과 같이 살고,
     // 일봉(공포탐욕용 긴 이력 포함)이 커서 항목 수에 상한을 둔다 — 넘으면 가장 먼저 넣은 종목부터 뺀다. 빠진 종목을
@@ -76,6 +78,8 @@ export function createEmailReportDeps(
         findHoldings: userId => portfolio.findByUser(userId),
         findWatchlist: userId => watchlist.findByUser(userId),
         findExcludedSymbols: userId => exclusions.findExcludedSymbols(userId),
+        findSymbolPrefs: (userId, activeSymbols, snapshotAt) =>
+            symbolPrefs.findActiveByUser(userId, activeSymbols, snapshotAt),
         loadReport: (symbol, locale) =>
             loadSymbolReport(symbol, locale, now, sources),
         loadBrief: symbol => loadSymbolBrief(symbol, briefSources),

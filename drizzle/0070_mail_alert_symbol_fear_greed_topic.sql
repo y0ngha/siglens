@@ -1,0 +1,2 @@
+ALTER TABLE "mail_alert_topics" DROP CONSTRAINT "mail_alert_topics_kind_check";--> statement-breakpoint
+ALTER TABLE "mail_alert_topics" ADD CONSTRAINT "mail_alert_topics_kind_check" CHECK ("mail_alert_topics"."kind" IN ('symbol','signal','fear_greed','symbol_fear_greed'));

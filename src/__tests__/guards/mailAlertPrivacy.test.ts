@@ -52,6 +52,8 @@ interface LocalePhrases {
     readonly sec4Deliveries: string;
     readonly sec2Screens: string;
     readonly sec2Verified: string;
+    /** §2: 이메일 인증을 마친 회원은 코드 없이 계정 주소로 저장된다(`addMailAlertTopicFlow`의 회원 경로). */
+    readonly sec2Member: string;
     readonly resend: string;
     readonly upstash: string;
     /** §2 항목: 한도를 거는 네 가지(요청, 입력, 항목 추가, 가격대 알림 만들기). */
@@ -83,8 +85,9 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec4Subscription: '- 알림 메일 신청 정보',
         sec4Deliveries: '- 알림 메일 발송 기록',
         sec2Screens:
-            '종목 화면, 공포 탐욕 화면, 신호별 종목 화면, 알림 메일 설정 화면, 시그렌즈 AI 대화 중 하나',
+            '종목 화면, 공포 탐욕 화면, 신호별 종목 화면, 메일 설정 화면, 시그렌즈 AI 대화 중 하나',
         sec2Verified: '인증 코드를 입력해 주소를 확인한 뒤에만 저장됩니다',
+        sec2Member: '인증 코드 없이 계정의 이메일 주소로 저장됩니다',
         resend: '알림 메일의 경우 실린 종목명과 종목 코드, 신호 이름, 추세 판정의 변화, 종가, 시그렌즈 AI 분석의 지지선과 저항선, 진입 구간과 무효화 기준 가격, 공포 탐욕 점수와 구간, 구독자 식별자가 서명과 함께 담긴 설정 링크와 수신거부 링크',
         upstash:
             '알림 메일 신청의 인증 코드 보관과 인증 메일 요청, 코드 입력, 항목 추가 횟수 제한',
@@ -102,7 +105,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         upstashKeyed: '이메일 주소의 해시를 키로 보관하는 인증 코드',
         cookieIntro: '알림 메일을 신청한 브라우저에는 다음 쿠키도 사용합니다',
         cookieContents: '서명된 구독자 식별자와 발급 시각만 담으며',
-        sec8: '알림 메일은 메일 하단의 수신거부 링크, 메일 앱의 수신거부 버튼, 메일 속 설정 링크, 또는 로그인 후 [알림 메일 설정](/email-report/alerts) 화면에서 언제든 끌 수 있으며',
+        sec8: '알림 메일은 메일 하단의 수신거부 링크, 메일 앱의 수신거부 버튼, 메일 속 설정 링크, 또는 로그인 후 [메일 설정](/email-report) 화면의 알림에서 언제든 끌 수 있으며',
     },
     en: {
         sec2Opening:
@@ -111,9 +114,11 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec4Subscription: '- Alert email subscription information',
         sec4Deliveries: '- Alert email delivery records',
         sec2Screens:
-            'one of the stock screen, the Fear & Greed screen, the signal stocks screen, the alert email settings screen, or a SIGLENS AI conversation',
+            'one of the stock screen, the Fear & Greed screen, the signal stocks screen, the Email settings screen, or a SIGLENS AI conversation',
         sec2Verified:
             'stored only after the address is confirmed by entering a verification code',
+        sec2Member:
+            "stored with the account's email address without a verification code",
         resend: 'For alert emails, the names and symbol codes of the stocks included in the email, the signal names, changes in the trend reading, closing prices, the support and resistance levels, entry zone and invalidation level prices of the SIGLENS AI analysis, the Fear & Greed score and zone, and a settings link and an unsubscribe link containing the subscriber identifier with a signature',
         upstash:
             'the storage of the alert email sign-up verification code with request, entry and item addition rate limiting',
@@ -132,7 +137,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         cookieIntro:
             'For browsers that subscribed to alert emails, the following cookie is also used',
         cookieContents: 'a signed subscriber identifier and its issue time',
-        sec8: 'Alert emails can be turned off at any time using the unsubscribe link at the bottom of the email, the unsubscribe button of the email app, the settings link in the email, or the [alert email settings](/email-report/alerts) screen after logging in',
+        sec8: 'Alert emails can be turned off at any time using the unsubscribe link at the bottom of the email, the unsubscribe button of the email app, the settings link in the email, or the Alerts section of the [Email settings](/email-report) screen after logging in',
     },
     ja: {
         sec2Opening: '- アラートメールを申し込んだ場合(会員と非会員のどちらも)',
@@ -140,9 +145,10 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec4Subscription: '- アラートメールの申し込み情報',
         sec4Deliveries: '- アラートメールの送信記録',
         sec2Screens:
-            '銘柄画面、恐怖強欲指数の画面、シグナル別銘柄の画面、アラートメール設定画面、SIGLENS AIの会話のいずれか',
+            '銘柄画面、恐怖強欲指数の画面、シグナル別銘柄の画面、メール設定画面、SIGLENS AIの会話のいずれか',
         sec2Verified:
             '認証コードを入力してアドレスを確認した後にのみ保存されます',
+        sec2Member: '認証コードなしでアカウントのメールアドレスで保存されます',
         resend: 'アラートメールの場合は、メールに載せる銘柄名と銘柄コード、シグナル名、トレンド判定の変化、終値、SIGLENSのAI分析のサポートラインとレジスタンスライン、エントリー帯と無効化の基準の価格、恐怖強欲スコアとゾーン、および購読者識別子が署名とともに含まれる設定リンクと配信停止リンク',
         upstash:
             'アラートメール申し込みの認証コードの保管と、認証メールのリクエスト、コード入力、項目追加の回数制限',
@@ -161,7 +167,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         cookieIntro:
             'アラートメールを申し込んだブラウザでは、次のクッキーも使用します',
         cookieContents: '署名された購読者識別子と発行時刻のみを含み',
-        sec8: 'アラートメールは、メール下部の配信停止リンク、メールアプリの配信停止ボタン、メール内の設定リンク、またはログイン後の[アラートメール設定](/email-report/alerts)画面からいつでも停止でき',
+        sec8: 'アラートメールは、メール下部の配信停止リンク、メールアプリの配信停止ボタン、メール内の設定リンク、またはログイン後の[メール設定](/email-report)画面のアラートからいつでも停止でき',
     },
     zh: {
         sec2Opening: '- 申请提醒邮件的情况(会员与非会员均适用)',
@@ -169,8 +175,9 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec4Subscription: '- 提醒邮件订阅信息',
         sec4Deliveries: '- 提醒邮件发送记录',
         sec2Screens:
-            '股票页面、恐惧与贪婪页面、信号个股页面、提醒邮件设置页面、SIGLENS AI对话之一',
+            '股票页面、恐惧与贪婪页面、信号个股页面、邮件设置页面、SIGLENS AI对话之一',
         sec2Verified: '确认地址之后才会保存订阅',
+        sec2Member: '将以账户的邮箱地址保存,无需验证码',
         resend: '提醒邮件会传输邮件中所含的股票名称和股票代码、信号名称、趋势判断的变化、收盘价、SIGLENS AI 分析的支撑位与阻力位、进场区间与失效标准的价格、恐惧与贪婪分数及区间,以及附带签名并含订阅者标识符的设置链接和退订链接',
         upstash: '提醒邮件订阅验证码的保存及请求、输入、项目添加次数限制',
         sec2Limits:
@@ -186,7 +193,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         upstashKeyed: '以邮箱地址哈希为键保存的验证码',
         cookieIntro: '申请了提醒邮件的浏览器还会使用以下Cookie',
         cookieContents: '经签名的订阅者标识符和签发时间',
-        sec8: '提醒邮件可随时通过邮件底部的退订链接、邮件应用的退订按钮、邮件中的设置链接,或登录后的[提醒邮件设置](/email-report/alerts)页面关闭',
+        sec8: '提醒邮件可随时通过邮件底部的退订链接、邮件应用的退订按钮、邮件中的设置链接,或登录后在[邮件设置](/email-report)页面的提醒中关闭',
     },
 };
 
@@ -265,6 +272,7 @@ describe.each(LOCALES)('개인정보처리방침 알림 메일 문구 (%s)', loc
         expect(bullet).not.toBe('');
         expect(bullet).toContain(phrases.sec2Screens);
         expect(bullet).toContain(phrases.sec2Verified);
+        expect(bullet).toContain(phrases.sec2Member);
         expect(bullet).toContain(phrases.sec2Limits);
         expect(bullet).toContain(phrases.sec2PriceAlert);
     });

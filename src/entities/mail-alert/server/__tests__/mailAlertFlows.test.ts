@@ -9,6 +9,7 @@ import {
     cancelPriceAlertFlow,
     confirmMailAlertFlow,
     getMailAlertState,
+    getSymbolMailAlertState,
     loadMailAlertManage,
     removeMailAlertTopicFlow,
     requestMailAlertCodeFlow,
@@ -367,6 +368,10 @@ function setup(options: SetupOptions = {}): Setup {
 const SYMBOL = { kind: 'symbol', symbol: 'AAPL' } as const;
 const HUB = { kind: 'signal', signalType: 'golden_cross' } as const;
 const SYMBOL_ROW = { kind: 'symbol', key: 'AAPL' } as const;
+const SYMBOL_FEAR_GREED = {
+    kind: 'symbol_fear_greed',
+    symbol: 'AAPL',
+} as const;
 
 /** 코드 요청 단계를 거쳐 발급된 코드를 메일 본문에서 읽는다. */
 async function issueCode(context: Setup, email: string): Promise<string> {
@@ -406,9 +411,9 @@ describe('공개 전·준비 안 됨', () => {
                 topicInput: SYMBOL,
             })
         ).resolves.toEqual({ status: 'unavailable' });
-        await expect(
-            addMailAlertTopicFlow(deps, SYMBOL, { includePortfolio: false })
-        ).resolves.toEqual({ status: 'unavailable' });
+        await expect(addMailAlertTopicFlow(deps, SYMBOL)).resolves.toEqual({
+            status: 'unavailable',
+        });
         await expect(
             removeMailAlertTopicFlow(deps, SYMBOL, undefined)
         ).resolves.toEqual({ status: 'unavailable' });
@@ -457,21 +462,18 @@ describe('getMailAlertState', () => {
         });
     });
 
-    it('인증된 회원은 신청 전이면 member이고 가린 주소와 스위치 상태를 준다', async () => {
+    it('인증된 회원은 신청 전이면 member이고 가린 주소를 준다', async () => {
         const { deps } = setup({ account: user() });
 
         await expect(getMailAlertState(deps, SYMBOL)).resolves.toEqual({
             status: 'member',
             maskedEmail: 'm***@example.com',
-            includePortfolio: false,
         });
     });
 
     it('인증된 회원이 이미 담았으면 subscribed다', async () => {
         const context = setup({ account: user() });
-        await addMailAlertTopicFlow(context.deps, SYMBOL, {
-            includePortfolio: false,
-        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
 
         await expect(getMailAlertState(context.deps, SYMBOL)).resolves.toEqual({
             status: 'subscribed',
@@ -800,18 +802,152 @@ describe('confirmMailAlertFlow', () => {
     });
 });
 
+describe('getSymbolMailAlertState', () => {
+    /** 쿠키가 `id`를 가리키는 비회원 브라우저의 의존성. */
+    const withCookie = (seeded: Setup, id: string): MailAlertFlowDeps => ({
+        ...seeded.deps,
+        guestCookie: { ...seeded.deps.guestCookie, read: async () => id },
+    });
+
+    it('종목 코드가 아닌 입력은 unavailable이다', async () => {
+        const { deps } = setup({ account: user() });
+
+        await expect(getSymbolMailAlertState(deps, '!!')).resolves.toEqual({
+            status: 'unavailable',
+        });
+        await expect(
+            getSymbolMailAlertState(deps, { symbol: 'AAPL' })
+        ).resolves.toEqual({ status: 'unavailable' });
+    });
+
+    it('공개 전이면 unavailable이다', async () => {
+        const { deps } = setup({ account: user(), launched: false });
+
+        await expect(getSymbolMailAlertState(deps, 'AAPL')).resolves.toEqual({
+            status: 'unavailable',
+        });
+    });
+
+    it('아무도 알아보지 못하면 new이고, 이메일 인증 전 회원은 계정 주소를 고정해 준다', async () => {
+        await expect(
+            getSymbolMailAlertState(setup().deps, 'AAPL')
+        ).resolves.toEqual({ status: 'new', accountEmail: null });
+        await expect(
+            getSymbolMailAlertState(
+                setup({ account: user({ emailVerified: false }) }).deps,
+                'AAPL'
+            )
+        ).resolves.toEqual({
+            status: 'new',
+            accountEmail: 'member@example.com',
+        });
+    });
+
+    it('받는 항목이 없는 회원은 두 스위치가 모두 꺼진 ready다(행을 만들지 않는다)', async () => {
+        const context = setup({ account: user() });
+
+        await expect(
+            getSymbolMailAlertState(context.deps, 'AAPL')
+        ).resolves.toEqual({
+            status: 'ready',
+            owner: 'member',
+            maskedEmail: 'm***@example.com',
+            signals: false,
+            fearGreed: false,
+        });
+        expect(context.subscribers.rows.size).toBe(0);
+    });
+
+    it('회원은 이 종목의 두 항목을 따로 읽고, 다른 종목의 항목은 세지 않는다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, SYMBOL_FEAR_GREED);
+        await addMailAlertTopicFlow(context.deps, {
+            kind: 'symbol',
+            symbol: 'MSFT',
+        });
+
+        // 소문자 입력도 같은 종목으로 읽는다.
+        await expect(
+            getSymbolMailAlertState(context.deps, 'aapl')
+        ).resolves.toMatchObject({ signals: false, fearGreed: true });
+        await expect(
+            getSymbolMailAlertState(context.deps, 'MSFT')
+        ).resolves.toMatchObject({ signals: true, fearGreed: false });
+    });
+
+    it('쿠키의 비회원은 owner가 guest이고 그 주소의 항목을 읽는다', async () => {
+        const seeded = setup();
+        const { id } = await seeded.subscribers.upsertVerified({
+            email: 'guest@example.com',
+            locale: 'ko',
+            consentSource: 'symbol',
+        });
+        await seeded.subscribers.addTopic(
+            { kind: 'guest', subscriberId: id },
+            SYMBOL_ROW,
+            MAIL_ALERT_MAX_TOPICS
+        );
+
+        await expect(
+            getSymbolMailAlertState(withCookie(seeded, id), 'AAPL')
+        ).resolves.toEqual({
+            status: 'ready',
+            owner: 'guest',
+            maskedEmail: 'g***@example.com',
+            signals: true,
+            fearGreed: false,
+        });
+    });
+
+    it('회원 상태를 읽을 때는 아무것도 쓰지 않는다(비회원 때 만든 같은 주소의 행을 계정에 연결하지 않는다)', async () => {
+        const member = user();
+        const context = setup({ account: member });
+        const { id } = await context.subscribers.upsertVerified({
+            email: 'guest-era@example.com',
+            locale: 'ko',
+            consentSource: 'symbol',
+        });
+        // 회원 계정 주소와 같은 주소로 비회원 때 만든, 아직 계정에 연결되지 않은 행.
+        const guestRow = context.subscribers.rows.get(id);
+        if (guestRow === undefined) throw new Error('seed row missing');
+        context.subscribers.rows.set(id, {
+            ...guestRow,
+            email: member.email,
+            userId: null,
+        });
+        await context.subscribers.addTopic(
+            { kind: 'guest', subscriberId: id },
+            SYMBOL_ROW,
+            MAIL_ALERT_MAX_TOPICS
+        );
+        const adopt = vi.spyOn(context.subscribers, 'findForMember');
+        const before = structuredClone([...context.subscribers.rows.values()]);
+
+        await expect(
+            getSymbolMailAlertState(context.deps, 'AAPL')
+        ).resolves.toMatchObject({ status: 'ready', signals: false });
+
+        expect(adopt).not.toHaveBeenCalled();
+        expect([...context.subscribers.rows.values()]).toEqual(before);
+    });
+
+    it('쿠키가 가리키는 행이 없으면 쿠키를 지우고 new다', async () => {
+        const { deps, cookie } = setup({ cookieId: 'sub-gone' });
+
+        await expect(getSymbolMailAlertState(deps, 'AAPL')).resolves.toEqual({
+            status: 'new',
+            accountEmail: null,
+        });
+        expect(cookie.clear).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('addMailAlertTopicFlow', () => {
     it('모양이 틀린 항목은 invalid다', async () => {
         const { deps } = setup({ account: user() });
 
         await expect(
-            addMailAlertTopicFlow(
-                deps,
-                { kind: 'signal', signalType: 'x' },
-                {
-                    includePortfolio: false,
-                }
-            )
+            addMailAlertTopicFlow(deps, { kind: 'signal', signalType: 'x' })
         ).resolves.toEqual({ status: 'invalid' });
     });
 
@@ -822,18 +958,16 @@ describe('addMailAlertTopicFlow', () => {
                 !rule.key.startsWith('mail-alert:topic:ip:'),
         });
 
-        await expect(
-            addMailAlertTopicFlow(deps, SYMBOL, { includePortfolio: false })
-        ).resolves.toEqual({ status: 'rate_limited' });
+        await expect(addMailAlertTopicFlow(deps, SYMBOL)).resolves.toEqual({
+            status: 'rate_limited',
+        });
     });
 
     it('인증된 회원은 코드 없이 행을 만들고 담는다(행은 그 회원에게 연결된다)', async () => {
         const member = user();
         const context = setup({ account: member });
 
-        const result = await addMailAlertTopicFlow(context.deps, SYMBOL, {
-            includePortfolio: false,
-        });
+        const result = await addMailAlertTopicFlow(context.deps, SYMBOL);
 
         expect(result).toEqual({
             status: 'subscribed',
@@ -844,15 +978,30 @@ describe('addMailAlertTopicFlow', () => {
         expect(context.cookie.write).not.toHaveBeenCalled();
     });
 
-    it('보유·관심종목 함께 받기를 고르면 스위치를 켠다', async () => {
+    it('항목을 더해도 보유·관심종목 전체 받기는 켜지 않는다(메일 설정의 스위치로만 켠다)', async () => {
         const context = setup({ account: user() });
 
-        await addMailAlertTopicFlow(context.deps, SYMBOL, {
-            includePortfolio: true,
-        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
 
         const [row] = [...context.subscribers.rows.values()];
-        expect(row?.includePortfolio).toBe(true);
+        expect(row?.includePortfolio).toBe(false);
+    });
+
+    it('종목 공포 탐욕 항목은 추세·신호 항목과 따로 담기고 신청 화면은 종목 화면이다', async () => {
+        const context = setup({ account: user() });
+
+        await expect(
+            addMailAlertTopicFlow(context.deps, SYMBOL_FEAR_GREED)
+        ).resolves.toMatchObject({ status: 'subscribed' });
+
+        const [row] = [...context.subscribers.rows.values()];
+        expect(row?.consentSource).toBe('symbol');
+        await expect(
+            context.subscribers.listTopics({
+                kind: 'member',
+                userId: row?.userId ?? '',
+            })
+        ).resolves.toEqual([{ kind: 'symbol_fear_greed', key: 'AAPL' }]);
     });
 
     it('회원도 상한을 넘기면 limit_reached다', async () => {
@@ -872,9 +1021,7 @@ describe('addMailAlertTopicFlow', () => {
         );
 
         await expect(
-            addMailAlertTopicFlow(context.deps, SYMBOL, {
-                includePortfolio: false,
-            })
+            addMailAlertTopicFlow(context.deps, SYMBOL)
         ).resolves.toEqual({ status: 'limit_reached' });
     });
 
@@ -890,9 +1037,7 @@ describe('addMailAlertTopicFlow', () => {
             guestCookie: { ...context.deps.guestCookie, read: async () => id },
         };
 
-        await expect(
-            addMailAlertTopicFlow(deps, HUB, { includePortfolio: false })
-        ).resolves.toEqual({
+        await expect(addMailAlertTopicFlow(deps, HUB)).resolves.toEqual({
             status: 'subscribed',
             maskedEmail: 'g***@example.com',
         });
@@ -905,9 +1050,7 @@ describe('addMailAlertTopicFlow', () => {
         const context = setup({ cookieId: 'sub-gone' });
 
         await expect(
-            addMailAlertTopicFlow(context.deps, SYMBOL, {
-                includePortfolio: false,
-            })
+            addMailAlertTopicFlow(context.deps, SYMBOL)
         ).resolves.toEqual({ status: 'needs_code' });
         expect(context.cookie.clear).toHaveBeenCalledTimes(1);
     });
@@ -918,9 +1061,9 @@ describe('addMailAlertTopicFlow', () => {
     ])('%s needs_code다', async (_name, account) => {
         const { deps } = setup({ account });
 
-        await expect(
-            addMailAlertTopicFlow(deps, SYMBOL, { includePortfolio: false })
-        ).resolves.toEqual({ status: 'needs_code' });
+        await expect(addMailAlertTopicFlow(deps, SYMBOL)).resolves.toEqual({
+            status: 'needs_code',
+        });
     });
 });
 
@@ -1048,19 +1191,46 @@ describe('unsubscribeMailAlertFlow', () => {
 });
 
 describe('setMailAlertIncludePortfolioFlow', () => {
-    it('회원만 바꿀 수 있고 행이 없으면 not_found다', async () => {
+    it('받는 항목이 없던 회원이 켜면 계정 주소로 행을 만들고 켠다(신청 화면은 settings)', async () => {
         const member = user();
         const context = setup({ account: member });
 
         await expect(
             setMailAlertIncludePortfolioFlow(context.deps, true)
-        ).resolves.toEqual({ status: 'not_found' });
-        await addMailAlertTopicFlow(context.deps, SYMBOL, {
-            includePortfolio: false,
+        ).resolves.toEqual({ status: 'ok' });
+
+        const [row] = [...context.subscribers.rows.values()];
+        expect(row).toMatchObject({
+            email: member.email,
+            userId: member.id,
+            includePortfolio: true,
+            consentSource: 'settings',
         });
+    });
+
+    it('행이 없는 회원이 끄면 행을 만들지 않고 not_found다', async () => {
+        const context = setup({ account: user() });
+
+        await expect(
+            setMailAlertIncludePortfolioFlow(context.deps, false)
+        ).resolves.toEqual({ status: 'not_found' });
+        expect(context.subscribers.rows.size).toBe(0);
+    });
+
+    it('이미 항목을 받는 회원은 같은 행에서 켜고, 처음 신청한 화면은 그대로다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+
         await expect(
             setMailAlertIncludePortfolioFlow(context.deps, true)
         ).resolves.toEqual({ status: 'ok' });
+
+        expect(context.subscribers.rows.size).toBe(1);
+        const [row] = [...context.subscribers.rows.values()];
+        expect(row).toMatchObject({
+            includePortfolio: true,
+            consentSource: 'symbol',
+        });
     });
 
     it('비회원(쿠키)은 저장소를 부르지 않고 not_found다', async () => {
@@ -1088,9 +1258,7 @@ describe('서명 링크가 세션보다 앞선다', () => {
     async function twoSubscribers() {
         const member = user();
         const context = setup({ account: member });
-        await addMailAlertTopicFlow(context.deps, SYMBOL, {
-            includePortfolio: false,
-        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
         const guest = await context.subscribers.upsertVerified({
             email: 'guest@example.com',
             locale: 'ko',
@@ -1276,20 +1444,27 @@ describe('loadMailAlertManage', () => {
         ).resolves.toEqual({ status: 'unidentified' });
     });
 
-    it('항목 없는 회원은 empty다', async () => {
+    it('항목 없는 회원은 빈 목록과 꺼진 스위치를 본다(그 화면에서 전체 받기를 켤 수 있다)', async () => {
         await expect(
             loadMailAlertManage(setup({ account: user() }).deps, undefined)
-        ).resolves.toEqual({ status: 'empty' });
+        ).resolves.toEqual({
+            status: 'ready',
+            view: {
+                maskedEmail: 'm***@example.com',
+                topics: [],
+                includePortfolio: false,
+                priceAlerts: [],
+                firedPriceAlerts: [],
+                hasSubscriber: false,
+            },
+        });
     });
 
     it('회원은 항목과 스위치 값을 본다', async () => {
         const context = setup({ account: user() });
-        await addMailAlertTopicFlow(context.deps, SYMBOL, {
-            includePortfolio: true,
-        });
-        await addMailAlertTopicFlow(context.deps, HUB, {
-            includePortfolio: false,
-        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+        await setMailAlertIncludePortfolioFlow(context.deps, true);
+        await addMailAlertTopicFlow(context.deps, HUB);
 
         await expect(
             loadMailAlertManage(context.deps, undefined)
@@ -1301,6 +1476,7 @@ describe('loadMailAlertManage', () => {
                 includePortfolio: true,
                 priceAlerts: [],
                 firedPriceAlerts: [],
+                hasSubscriber: true,
             },
         });
     });
@@ -1336,15 +1512,14 @@ describe('loadMailAlertManage', () => {
                 includePortfolio: null,
                 priceAlerts: [],
                 firedPriceAlerts: [],
+                hasSubscriber: true,
             },
         });
     });
 
     it('틀린 서명은 알아보지 못한다(세션 회원이어도 그 회원의 구독으로 대신 보여 주지 않는다)', async () => {
         const context = setup({ account: user() });
-        await addMailAlertTopicFlow(context.deps, SYMBOL, {
-            includePortfolio: false,
-        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
 
         await expect(
             loadMailAlertManage(context.deps, { s: 'sub-1', sig: 'forged' })
@@ -1370,9 +1545,8 @@ describe('loadMailAlertManage', () => {
     it('회원에게 연결된 행도 서명 링크로 항목을 보되 스위치 값은 보이지 않는다(null)', async () => {
         const member = user();
         const context = setup({ account: member });
-        await addMailAlertTopicFlow(context.deps, SYMBOL, {
-            includePortfolio: true,
-        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+        await setMailAlertIncludePortfolioFlow(context.deps, true);
         const [row] = [...context.subscribers.rows.values()];
         const anonymous = { ...context.deps, currentUser: async () => null };
 
@@ -1389,6 +1563,7 @@ describe('loadMailAlertManage', () => {
                 includePortfolio: null,
                 priceAlerts: [],
                 firedPriceAlerts: [],
+                hasSubscriber: true,
             },
         });
     });
@@ -1409,9 +1584,7 @@ describe('loadMailAlertManage', () => {
             ...alerts: Array<(subscriberId: string) => PriceAlertRecord>
         ) {
             const context = setup({ account: user() });
-            await addMailAlertTopicFlow(context.deps, SYMBOL, {
-                includePortfolio: false,
-            });
+            await addMailAlertTopicFlow(context.deps, SYMBOL);
             const [row] = [...context.subscribers.rows.values()];
             alerts.forEach(make =>
                 context.priceAlerts.add(make(row?.id ?? ''))
@@ -1528,9 +1701,7 @@ describe('loadMailAlertManage', () => {
 describe('cancelPriceAlertFlow', () => {
     async function memberContext() {
         const context = setup({ account: user() });
-        await addMailAlertTopicFlow(context.deps, SYMBOL, {
-            includePortfolio: false,
-        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
         const [row] = [...context.subscribers.rows.values()];
         context.priceAlerts.add(priceAlert(row?.id ?? ''));
         return { context, subscriberId: row?.id ?? '' };

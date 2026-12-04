@@ -41,11 +41,13 @@ describe('loadMailAlertManageView', () => {
     });
 
     it('설정 링크를 그대로 흐름에 넘기고 결과를 돌려준다', async () => {
-        vi.mocked(loadMailAlertManage).mockResolvedValue({ status: 'empty' });
+        vi.mocked(loadMailAlertManage).mockResolvedValue({
+            status: 'unidentified',
+        });
 
         await expect(
             loadMailAlertManageView({ s: 'id', sig: 'x' })
-        ).resolves.toEqual({ status: 'empty' });
+        ).resolves.toEqual({ status: 'unidentified' });
         // 렌더 중에는 쿠키를 쓰지 않는다 — 흐름은 읽기만 가진 포트를 받는다.
         expect(loadMailAlertManage).toHaveBeenCalledWith(
             expect.objectContaining({

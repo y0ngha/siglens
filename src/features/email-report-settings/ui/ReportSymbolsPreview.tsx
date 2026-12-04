@@ -5,7 +5,8 @@
 
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import type { ReportSymbolToggleMode } from '../hooks/useReportSymbolToggle';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import {
     type ReportPreviewSummary,
     summarizeReportPreview,
@@ -14,9 +15,13 @@ import {
     REPORT_SYMBOLS_HEADING_ID,
     REPORT_SYMBOLS_PREVIEW_ID,
 } from '../lib/reportSymbolsPreviewIds';
-import { ReportSymbolChip } from './ReportSymbolChip';
+import {
+    ReportSymbolChip,
+    type ReportSymbolChipMode,
+} from './ReportSymbolChip';
+import { ReportSymbolRow } from './ReportSymbolRow';
 
-/** 미리보기 칩 하나의 데이터. 서버(`loadReportPreview`)가 만든다. */
+/** 미리보기 종목 하나의 데이터. 서버(`loadReportPreview`)가 만든다. */
 export interface ReportPreviewChip {
     symbol: string;
     /** 보유·관심종목 행의 표시명. 없으면 심볼만 보인다. */
@@ -39,6 +44,8 @@ export interface ReportSymbolsPreviewData {
 interface ReportSymbolsPreviewProps {
     /** `null`이면 조회 실패 — 안내만 그린다. */
     preview: ReportSymbolsPreviewData | null;
+    /** 상세로 받을 수 있는 종목 수 상한 — 안내 문장에 넣는다. 선택이 쓰는 상수를 호출 측(app)이 넘긴다. */
+    detailLimit: number;
     /**
      * 지운 종목의 제외 기록 안내에 보이는 한도 — 기록이 이 상한을 차지한다는 것을 알려 지우게
      * 한다. 액션이 막는 상수를 호출 측(app)이 넘긴다.
@@ -50,14 +57,14 @@ interface ChipGroupProps {
     /** 묶음 이름 — 보이는 라벨이자 `role="group"`의 이름. */
     label: string;
     chips: ReportPreviewChip[];
-    mode: ReportSymbolToggleMode;
+    mode: ReportSymbolChipMode;
     /** 묶음 아래 한 줄 설명(버튼을 누르면 어떻게 되는지). */
     hint?: string;
 }
 
-/** 미리보기가 그리는 묶음 하나 — `id`는 목록 key다. */
+/** 미리보기가 그리는 칩 묶음 하나 — `id`는 목록 key다. */
 interface ChipGroupEntry extends ChipGroupProps {
-    id: 'full' | 'brief' | 'excluded' | 'staleExcluded';
+    id: 'excluded' | 'staleExcluded';
 }
 
 function ChipGroup({ label, chips, mode, hint }: ChipGroupProps) {
@@ -89,7 +96,7 @@ interface PreviewContainerProps {
 }
 
 /**
- * 포커스 복귀 지점. 칩을 눌러 목록이 바뀌면 눌렀던 버튼이 사라지므로, 훅이 성공 후 이 컨테이너로
+ * 포커스 복귀 지점. 종목을 빼거나 다시 넣어 목록이 바뀌면 눌렀던 버튼이 사라지므로, 훅이 성공 후 이 컨테이너로
  * 포커스를 옮긴다(`tabIndex={-1}`은 프로그램 포커스만 허용). 섹션 제목을 이름으로 쓴다.
  */
 function PreviewContainer({ children }: PreviewContainerProps) {
@@ -108,26 +115,18 @@ function PreviewContainer({ children }: PreviewContainerProps) {
 
 interface PreviewSummaryTextProps {
     summary: ReportPreviewSummary;
+    detailLimit: number;
 }
 
-/** 미리보기 위 요약 문장 — 담기는 종목 수, 모두 뺀 상태, 빈 상태 중 하나. */
-function PreviewSummaryText({ summary }: PreviewSummaryTextProps) {
+/** 목록 위 한 줄 — 상세 상한 안내, 모두 뺀 상태, 빈 상태 중 하나. */
+function PreviewSummaryText({ summary, detailLimit }: PreviewSummaryTextProps) {
     const t = useTranslations('features.email-report-settings');
     switch (summary.kind) {
         case 'counts':
             return (
-                <>
-                    <p className="text-sm leading-relaxed text-secondary-300">
-                        {t('ReportSymbolsPreview.715443', {
-                            v0: summary.total,
-                            v1: summary.full,
-                            v2: summary.brief,
-                        })}
-                    </p>
-                    <p className="text-xs leading-relaxed text-secondary-400">
-                        {t('ReportSymbolsPreview.removeHint')}
-                    </p>
-                </>
+                <p className="text-sm leading-relaxed text-secondary-400">
+                    {t('ReportSymbolsPreview.detailHint', { v0: detailLimit })}
+                </p>
             );
         case 'allExcluded':
             return (
@@ -138,22 +137,32 @@ function PreviewSummaryText({ summary }: PreviewSummaryTextProps) {
         case 'empty':
             return (
                 // 두 문장을 코드에서 이어 붙이지 않고 문단을 나눈다 — 문장 간격·어순은 로케일마다 다르다.
-                <div className="space-y-1 text-sm text-secondary-400">
-                    <p>{t('ReportSymbolsPreview.d406d7')}</p>
-                    <p>{t('ReportSymbolsPreview.emptyBriefing')}</p>
+                <div className="text-sm text-secondary-400">
+                    <p className="text-secondary-300">
+                        {t('ReportSymbolsPreview.d406d7')}
+                    </p>
+                    <p className="mt-1">
+                        {t('ReportSymbolsPreview.emptyBriefing')}
+                    </p>
+                    {/* 홈의 검색 상자(`#search`)로 간다. */}
+                    <Link href="/#search" className={LINK_ACTION}>
+                        {t('ReportSymbolsPreview.searchLink')}{' '}
+                        <span aria-hidden="true">→</span>
+                    </Link>
                 </div>
             );
     }
 }
 
 /**
- * 설정 페이지의 "이번 리포트에 담기는 종목" 미리보기 — 배치가 쓰는 `selectReportSymbols`와 같은
- * 선택을 서버에서 한 번 계산해 받는다. 상세(전체 카드)·요약(표)·뺀 종목, 그리고 목록에서 지운 종목의 제외 기록 그룹.
- * 이 컴포넌트는 서버 컴포넌트로 렌더되고, 칩의 빼기·다시 넣기 버튼만 클라이언트 컴포넌트
- * (`ReportSymbolChip`)다.
+ * 설정 페이지의 "리포트에 담기는 종목" — 배치가 쓰는 `selectReportSymbols`와 같은 선택을 서버에서 한 번 계산해
+ * 받는다. 담기는 종목은 한 줄씩(상세 먼저, 그다음 요약) "상세" 스위치와 "빼기"를 달고, 그 아래에 뺀 종목과 목록에서
+ * 지운 종목의 제외 기록 묶음이 온다. 이 컴포넌트는 서버 컴포넌트로 렌더되고, 줄의 스위치·버튼(`ReportSymbolRow`)과
+ * 칩의 다시 넣기 버튼(`ReportSymbolChip`)만 클라이언트 컴포넌트다.
  */
 export function ReportSymbolsPreview({
     preview,
+    detailLimit,
     excludedLimit,
 }: ReportSymbolsPreviewProps) {
     const t = useTranslations('features.email-report-settings');
@@ -171,19 +180,11 @@ export function ReportSymbolsPreview({
         brief: preview.brief.length,
         excluded: preview.excluded.length,
     });
+    const rows = [
+        ...preview.full.map(chip => ({ ...chip, isDetail: true })),
+        ...preview.brief.map(chip => ({ ...chip, isDetail: false })),
+    ];
     const groups: readonly ChipGroupEntry[] = [
-        {
-            id: 'full',
-            label: t('ReportSymbolsPreview.bb4464'),
-            chips: preview.full,
-            mode: 'exclude',
-        },
-        {
-            id: 'brief',
-            label: t('ReportSymbolsPreview.3ea27a'),
-            chips: preview.brief,
-            mode: 'exclude',
-        },
         {
             id: 'excluded',
             label: t('ReportSymbolsPreview.excludedGroup'),
@@ -202,7 +203,19 @@ export function ReportSymbolsPreview({
     ];
     return (
         <PreviewContainer>
-            <PreviewSummaryText summary={summary} />
+            <PreviewSummaryText summary={summary} detailLimit={detailLimit} />
+            {rows.length > 0 && (
+                <ul className="divide-y divide-secondary-700">
+                    {rows.map(row => (
+                        <ReportSymbolRow
+                            key={row.symbol}
+                            symbol={row.symbol}
+                            name={row.name}
+                            isDetail={row.isDetail}
+                        />
+                    ))}
+                </ul>
+            )}
             {groups.map(({ id, ...group }) => (
                 <ChipGroup key={id} {...group} />
             ))}

@@ -3,6 +3,8 @@ const { getTranslations } = vi.hoisted(() => ({ getTranslations: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('next-intl/server', () => ({ getTranslations }));
 
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import {
     getMailAlertDisclaimer,
     getMailAlertEmailTranslator,
@@ -36,7 +38,36 @@ describe('알림 메일 번역자', () => {
 
         expect(getTranslations).toHaveBeenCalledWith({
             locale: 'ja',
-            namespace: 'shared.legal',
+            namespace: 'shared.lib.legal',
         });
     });
+
+    /**
+     * 번역자를 목으로 바꾸면 네임스페이스가 틀려도 통과한다(예전 `shared.legal`이 그랬다 — 실제
+     * 메일에는 키 문자열이 그대로 찍혔다). 읽는 경로가 모든 로케일 카탈로그에 실재하는지 따로 고정한다.
+     */
+    it.each(['ko', 'en', 'ja', 'zh'])(
+        '%s 카탈로그에 면책 고지 경로가 있다',
+        locale => {
+            const catalog: unknown = JSON.parse(
+                readFileSync(
+                    path.join(process.cwd(), 'messages', `${locale}.json`),
+                    'utf8'
+                )
+            );
+            const value = [
+                'shared',
+                'lib',
+                'legal',
+                'investmentDisclaimer',
+            ].reduce<unknown>(
+                (node, key) =>
+                    typeof node === 'object' && node !== null
+                        ? (node as Record<string, unknown>)[key]
+                        : undefined,
+                catalog
+            );
+            expect(typeof value).toBe('string');
+        }
+    );
 });

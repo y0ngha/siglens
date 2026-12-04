@@ -139,6 +139,15 @@ export const QUERY_KEYS = {
     mailAlertState: (kind: string, key: string) =>
         ['mail-alert-state', kind, key] as const,
     /**
+     * 종목 화면의 알림 버튼과 패널이 읽는 이 종목의 상태(추세·신호, 공포 탐욕이 켜져 있는지). 세션·쿠키마다 답이
+     * 달라 `identity`(회원 힌트 유무)를 키에 넣는다 — 로그인하면 다른 키라 비회원 때의 답이 남지 않는다. 로그아웃과
+     * 탈퇴는 `mailAlertSymbolStates()` 접두사로 모두 지운다.
+     */
+    mailAlertSymbolState: (symbol: string, identity: 'member' | 'guest') =>
+        ['mail-alert-symbol-state', upper(symbol), identity] as const,
+    /** `mailAlertSymbolState`의 모든 종목을 가리키는 접두사 키(이 접두사 아래에는 그 쿼리만 있다). */
+    mailAlertSymbolStates: () => ['mail-alert-symbol-state'] as const,
+    /**
      * 시그렌즈 AI 답변 아래 가격대 알림 카드가 마운트될 때 읽는 제안 하나의 상태(만들 수 있음·이미 만들었음 …). 세션·쿠키마다
      * 답이 다르므로 카드가 사라지면 버린다(`gcTime: 0`).
      */

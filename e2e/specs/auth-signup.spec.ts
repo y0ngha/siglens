@@ -203,7 +203,10 @@ test.describe('auth signup (3-phase)', () => {
         // The choice was stored as an enabled subscription with the default
         // Monday schedule, visible on the settings page.
         await page.goto('/email-report');
-        await expect(page.getByRole('switch')).toBeChecked({
+        // 메일 설정에는 스위치가 여럿이다(정기 리포트, 알림). 정기 리포트 구역 제목이 이름인 스위치를 본다.
+        await expect(
+            page.getByRole('switch', { name: '정기 리포트' })
+        ).toBeChecked({
             timeout: 15_000,
         });
         await expect(page.getByRole('checkbox', { name: '월' })).toBeChecked();
