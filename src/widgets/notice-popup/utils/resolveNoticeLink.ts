@@ -16,12 +16,13 @@ export interface NoticeLink {
 /** `/`로 시작하는 같은 사이트 경로. `//host`(프로토콜 상대 URL)와 `/\host`는 외부라 받지 않는다. */
 const SAME_SITE_PATH = /^\/(?![/\\])/;
 
-/**
- * 제어 문자·공백. 브라우저는 URL에서 탭·줄바꿈을 지우므로 `/\t/evil.example`이 `//evil.example`(다른 호스트)로
- * 풀린다. 경로 판정 **전에** 어디에든 있으면 거른다.
- */
 const DEL_CODE = 0x7f;
 const LAST_C0_CODE = 0x1f;
+
+/**
+ * 제어 문자(C0·DEL)나 공백이 어디든 있는가. 브라우저는 URL에서 탭·줄바꿈을 지우므로 `/\t/evil.example`이
+ * `//evil.example`(다른 호스트)로 풀린다. 그래서 경로 판정 **전에** 거른다.
+ */
 function hasControlOrSpace(value: string): boolean {
     return [...value].some(char => {
         const code = char.charCodeAt(0);

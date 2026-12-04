@@ -414,7 +414,7 @@ describe('TickerAutocomplete', () => {
         render(<TickerAutocomplete compact />);
         const dropdown = defined(screen.getByRole('listbox').parentElement);
 
-        expect(dropdown).toHaveClass('right-0', 'min-w-[24rem]');
+        expect(dropdown).toHaveClass('right-0', 'min-w-96');
         expect(dropdown).not.toHaveClass('left-0');
     });
 

@@ -98,9 +98,11 @@ describe('BenchmarkItemExplorer', () => {
         }
 
         function restDetails(): HTMLDetailsElement {
-            return defined(
-                document.querySelector('details') as HTMLDetailsElement | null
-            );
+            const details = document.querySelector('details');
+            if (!(details instanceof HTMLDetailsElement)) {
+                throw new Error('rest-of-items <details> not rendered');
+            }
+            return details;
         }
 
         it('첫 20개는 펼쳐 두고 나머지 25개는 닫힌 details 안에 둔다(모두 DOM·서버 HTML에 있다)', () => {

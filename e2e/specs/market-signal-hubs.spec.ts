@@ -58,7 +58,8 @@ test.describe('market signal hubs (crawler-facing)', () => {
         expect(response.status()).toBe(200);
         const html = await response.text();
 
-        expect(html).toContain('아직 없어요');
+        // 한 시장만 비면 그 시장의 빈 안내, 두 시장이 모두 비면 한 번만 쓰는 빈 안내가 나간다.
+        expect(html).toMatch(/아직 없어요|새로 잡힌 종목이 없어요/);
         expect(robotsMeta(html) ?? '').toContain('noindex');
         expect(robotsMeta(html) ?? '').toContain('follow');
         expect(jsonLdTypes(html)).not.toContain('ItemList');

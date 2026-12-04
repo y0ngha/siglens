@@ -76,7 +76,7 @@ describe('BenchmarkResultSummary', () => {
             name: w.title,
         }).nextElementSibling!;
         expect(intro.textContent).toBe(
-            '같은 질문으로 잰 객관 점수 차이입니다. 양수면 시그렌즈 AI 쪽이 높습니다.'
+            '같은 질문으로 잰 점수 차이예요. 양수면 시그렌즈 AI 쪽이 높아요.'
         );
         expect(container.textContent).not.toContain(
             `${BENCHMARK_FIXTURE.items.length}개`

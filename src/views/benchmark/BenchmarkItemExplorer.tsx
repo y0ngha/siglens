@@ -26,7 +26,7 @@ import { ExplorerItemRow } from './ui/explorer/ExplorerItemRow';
  * 처음 펼쳐 보이는 문항 수. 나머지는 네이티브 `<details>`("나머지 문항 n개 보기") 안에 둔다 — 접혀 있어도
  * 내용은 서버 HTML·DOM에 그대로 있어(색인되는 페이지) 크롤러가 모든 문항을 읽는다.
  */
-export const BENCHMARK_PAGE_SIZE = 20;
+const BENCHMARK_PAGE_SIZE = 20;
 
 /** 필터별 보이는 개수. 필터가 바뀌면(뒤로·앞으로 가기 포함) `key`가 달라져 처음 개수로 돌아간다. */
 interface PagingState {

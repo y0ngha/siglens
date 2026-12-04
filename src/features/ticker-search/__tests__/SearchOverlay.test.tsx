@@ -270,7 +270,7 @@ describe('SearchOverlay', () => {
 
     it('결과가 없음을 확인했으면 Enter가 입력한 티커로 직행한다', async () => {
         // FMP 검색이 색인하지 않는 종목에 도달할 유일한 경로다.
-        // 이게 없으면 "검색 결과가 없습니다"가 막다른 길이 된다.
+        // 이게 없으면 "검색 결과가 없어요"가 막다른 길이 된다.
         searchState.hasQuery = true;
         searchState.debouncedQuery = 'brk.b';
         searchState.results = [];
