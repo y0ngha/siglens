@@ -47,6 +47,7 @@ import {
     runChecks,
     selectCases,
     sideEffects,
+    unofferedToolsFor,
 } from './checks.mjs';
 import { isStrictLocalAddress } from './localGuard.mjs';
 
@@ -270,6 +271,7 @@ async function runCase(page, testCase) {
                         krSession: krEquitySession,
                     }),
                 webSearchAvailable: serverWebSearch,
+                unofferedTools: unofferedToolsFor(serverXPosts, frames),
             });
             const checked = runChecks(
                 { ...turn, id: `${testCase.id}-t${index + 1}` },
@@ -311,6 +313,21 @@ async function runCase(page, testCase) {
     };
 }
 
+/** dev-server.sh가 쓴 상태 파일(키 유무만, 값 없음). 없거나 읽을 수 없으면 null. */
+function readServerState() {
+    try {
+        return JSON.parse(
+            readFileSync(
+                process.env.AGENT_EVAL_STATE_FILE ??
+                    new URL('.server-state.json', import.meta.url),
+                'utf8'
+            )
+        );
+    } catch {
+        return null;
+    }
+}
+const serverState = readServerState();
 /**
  * 이 서버가 web_search를 내놓는지. dev-server.sh가 키 유무(값 아님)로 쓴 상태 파일을 읽는다 — 서버가 내놓는 도구
  * 목록은 HTTP로 보이지 않는다. `--no-web-search`는 강제로 끈다. 파일이 없거나 읽을 수 없으면 null(알 수 없음):
@@ -318,20 +335,18 @@ async function runCase(page, testCase) {
  */
 function readServerWebSearch() {
     if (flag('no-web-search')) return false;
-    try {
-        const state = JSON.parse(
-            readFileSync(
-                process.env.AGENT_EVAL_STATE_FILE ??
-                    new URL('.server-state.json', import.meta.url),
-                'utf8'
-            )
-        );
-        return typeof state.webSearch === 'boolean' ? state.webSearch : null;
-    } catch {
-        return null;
-    }
+    return typeof serverState?.webSearch === 'boolean'
+        ? serverState.webSearch
+        : null;
 }
 const serverWebSearch = readServerWebSearch();
+/**
+ * 이 서버가 get_x_posts를 내놓는지(true/false/null=알 수 없음). dev-server.sh는 X 키를 비우므로 기본은 false이고,
+ * `AGENT_EVAL_X_POSTS=placeholder`로 띄운 서버만 true다. false면 x-* 케이스의 그 도구 판정은 평가 불가로 나오고,
+ * null이면 그 턴에 도구가 불렸을 때만 판정한다(`unofferedToolsFor`).
+ */
+const serverXPosts =
+    typeof serverState?.xPosts === 'boolean' ? serverState.xPosts : null;
 
 // KRX 휴장일 목록은 앱이 쥐고 있다(core에는 없다). 서버와 같은 스펙을 앱 소스에서 그대로 읽는다.
 const { KR_EQUITY_SESSION: krEquitySession } = await tsImport(
@@ -375,8 +390,9 @@ try {
             {
                 label,
                 startedAt: new Date().toISOString(),
-                // 이 실행이 확인한 서버 사실. webSearch가 false면 holder 케이스는 평가 불가로 나온다.
-                server: { webSearch: serverWebSearch },
+                // 이 실행이 확인한 서버 사실. webSearch가 false면 holder 케이스는, xPosts가 false면 x-* 케이스의
+                // get_x_posts 판정은 평가 불가로 나온다.
+                server: { webSearch: serverWebSearch, xPosts: serverXPosts },
                 results,
             },
             null,

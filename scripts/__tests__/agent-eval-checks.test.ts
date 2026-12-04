@@ -30,6 +30,7 @@ import {
     selectCases,
     splitSentences,
     storedOscillatorZones,
+    unofferedToolsFor,
 } from '../agent-eval/checks.mjs';
 
 interface Transcript {
@@ -41,6 +42,7 @@ interface Transcript {
     turnAt: string | null;
     turnContext: string | null;
     webSearchAvailable?: boolean | null;
+    unofferedTools?: string[];
     steps: {
         promptTokens: number;
         cachedTokens: number;
@@ -1073,6 +1075,7 @@ describe('실행기 보조 함수', () => {
             turnAt: '2026-11-20T14:09:00.000Z',
             turnContext: `${NOTE}\n(2026-11-20T14:09:00.000Z)`,
             webSearchAvailable: null,
+            unofferedTools: [],
             steps: [
                 { promptTokens: 100, cachedTokens: 40, cacheWriteTokens: 0 },
                 { promptTokens: 50, cachedTokens: 140, cacheWriteTokens: 0 },
@@ -1926,6 +1929,143 @@ describe('runChecks: mustCallAny and reviewIfCalled', () => {
         expect(hit.fails).toEqual([]);
         expect(hit.reviews).toHaveLength(1);
         expect(runChecks(testCase, called('get_quote')).reviews).toEqual([]);
+    });
+});
+
+describe('runChecks: tools the server does not offer', () => {
+    const turn = (called: string[], unofferedTools: string[]) =>
+        transcript({
+            toolCalls: called.map((name, i) => ({
+                id: String(i),
+                name,
+                args: {},
+            })),
+            unofferedTools,
+        });
+
+    it('a required tool the server does not offer is not evaluable, not a failure', () => {
+        const testCase = { mustCall: ['get_x_posts', 'get_news'] };
+        const result = runChecks(testCase, turn([], ['get_x_posts']));
+        expect(result.fails).toEqual(['tool: get_news was not called']);
+        expect(result.notEvaluable).toEqual([
+            'tool: get_x_posts is not offered by this server (or the server state does not say), so its routing cannot be judged',
+        ]);
+    });
+
+    it('a forbidden tool the server does not offer is not evaluable, never a pass', () => {
+        const testCase = { mustNotCall: ['get_x_posts'] };
+        const result = runChecks(testCase, turn(['get_news'], ['get_x_posts']));
+        expect(result.fails).toEqual([]);
+        expect(result.notEvaluable).toHaveLength(1);
+    });
+
+    it('an offered tool is judged as usual', () => {
+        const required = { mustCall: ['get_x_posts'] };
+        expect(runChecks(required, turn([], [])).fails).toEqual([
+            'tool: get_x_posts was not called',
+        ]);
+        expect(runChecks(required, turn([], [])).notEvaluable).toEqual([]);
+        const forbidden = { mustNotCall: ['get_x_posts'] };
+        expect(runChecks(forbidden, turn(['get_x_posts'], [])).fails).toEqual([
+            'tool: get_x_posts must not be called',
+        ]);
+        // `unofferedTools`가 없는 transcript(저장된 실행 파일을 다시 읽는 경우)는 전부 판정한다.
+        expect(runChecks(required, transcript()).fails).toHaveLength(1);
+    });
+
+    it('buildTranscript carries the unoffered list (empty by default)', () => {
+        const base = { question: 'q', frames: [], rows: [] };
+        expect(buildTranscript(base).unofferedTools).toEqual([]);
+        expect(
+            buildTranscript({ ...base, unofferedTools: ['get_x_posts'] })
+                .unofferedTools
+        ).toEqual(['get_x_posts']);
+    });
+});
+
+describe('unofferedToolsFor', () => {
+    const start = (name: string) => ({ event: 'tool_start', data: { name } });
+
+    it('a server known to offer get_x_posts is judged, one known not to offer it is not', () => {
+        expect(unofferedToolsFor(true, [])).toEqual([]);
+        expect(unofferedToolsFor(false, [])).toEqual(['get_x_posts']);
+        // 내놓지 않는다고 적힌 서버에서는 호출 프레임이 있어도 상태 파일을 따른다.
+        expect(unofferedToolsFor(false, [start('get_x_posts')])).toEqual([
+            'get_x_posts',
+        ]);
+    });
+
+    it('with an unknown state a turn is judged only when it called the tool', () => {
+        expect(unofferedToolsFor(null, [start('get_x_posts')])).toEqual([]);
+        expect(unofferedToolsFor(null, [start('get_news')])).toEqual([
+            'get_x_posts',
+        ]);
+        expect(unofferedToolsFor(null, [])).toEqual(['get_x_posts']);
+    });
+
+    it('unknown state: a missing required call and a quiet forbidden tool are not evaluable, a forbidden call still fails', () => {
+        const frames = (names: string[]) => names.map(start);
+        const judge = (
+            testCase: { mustCall?: string[]; mustNotCall?: string[] },
+            names: string[]
+        ) =>
+            runChecks(
+                testCase,
+                transcript({
+                    toolCalls: names.map((name, i) => ({
+                        id: String(i),
+                        name,
+                        args: {},
+                    })),
+                    unofferedTools: unofferedToolsFor(null, frames(names)),
+                })
+            );
+        const missing = judge({ mustCall: ['get_x_posts'] }, ['get_news']);
+        expect(missing.fails).toEqual([]);
+        expect(missing.notEvaluable).toHaveLength(1);
+        const quiet = judge({ mustNotCall: ['get_x_posts'] }, ['get_news']);
+        expect(quiet.fails).toEqual([]);
+        expect(quiet.notEvaluable).toHaveLength(1);
+        const called = judge({ mustNotCall: ['get_x_posts'] }, ['get_x_posts']);
+        expect(called.fails).toEqual(['tool: get_x_posts must not be called']);
+        expect(called.notEvaluable).toEqual([]);
+    });
+});
+
+describe('X posts cases', () => {
+    interface EvalCase {
+        id: string;
+        question?: string;
+        mustCall?: string[];
+        mustCallAny?: string[];
+        mustNotCall?: string[];
+        reviewIfCalled?: string[];
+    }
+    const cases = CASES as EvalCase[];
+    const byId = (id: string) => cases.find(c => c.id === id);
+
+    it("one company's latest-news cases require get_x_posts together with get_news, a Korean company included", () => {
+        for (const id of ['x-news-1', 'x-news-2', 'x-news-kr'])
+            expect(byId(id)?.mustCall).toEqual(['get_x_posts', 'get_news']);
+        expect(byId('x-news-1')?.question).toBe('테슬라 요즘 소식 있어?');
+        expect(byId('x-news-kr')?.question).toContain('삼성전자');
+        expect(byId('x-explicit-1')?.mustCall).toEqual(['get_x_posts']);
+    });
+
+    it('outlook, chart, why-did-it-move and market-news cases forbid it; the two-company case only leaves a review line', () => {
+        for (const id of [
+            'x-neg-outlook',
+            'x-neg-chart',
+            'x-neg-why',
+            'x-neg-market',
+        ])
+            expect(byId(id)?.mustNotCall).toEqual(['get_x_posts']);
+        expect(byId('x-neg-outlook')?.mustCallAny).toEqual([
+            'get_cached_analysis',
+            'get_bars_indicators',
+        ]);
+        expect(byId('x-bound-multi')?.reviewIfCalled).toEqual(['get_x_posts']);
+        expect(byId('x-bound-multi')?.mustNotCall).toEqual([]);
     });
 });
 

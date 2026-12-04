@@ -42,8 +42,11 @@ vi.mock('@/shared/cache/redisClient', () => ({
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     __resetXDailyBudgetForTests,
+    refundXDiscoverySearch,
     refundXReads,
+    reserveXDiscoverySearch,
     reserveXReads,
+    X_DISCOVERY_SEARCHES_PER_DAY,
 } from '../xDailyBudget';
 
 const NOW = new Date('2026-11-16T23:59:00Z');
@@ -144,5 +147,75 @@ describe('refundXReads', () => {
         expect(redis.store.get(GUEST_KEY)).toBe(3);
         await refundXReads(0, guest);
         expect(redis.client.decrby).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('계정 찾기 검색의 하루 상한', () => {
+    const DISCOVERY_KEY = 'x:discovery:v1:2026-11-16';
+
+    it('하루 8번까지 예약되고, 넘는 예약은 되돌려 exhausted다(카운터는 상한에 머문다)', async () => {
+        expect(X_DISCOVERY_SEARCHES_PER_DAY).toBe(8);
+        for (const _ of Array.from({ length: X_DISCOVERY_SEARCHES_PER_DAY }))
+            expect(await reserveXDiscoverySearch(NOW)).toBe('reserved');
+        expect(redis.store.get(DISCOVERY_KEY)).toBe(8);
+        expect(await reserveXDiscoverySearch(NOW)).toBe('exhausted');
+        expect(await reserveXDiscoverySearch(NOW)).toBe('exhausted');
+        expect(redis.store.get(DISCOVERY_KEY)).toBe(8);
+    });
+
+    it('날짜(UTC)가 바뀌면 새 카운터다', async () => {
+        for (const _ of Array.from({ length: X_DISCOVERY_SEARCHES_PER_DAY }))
+            await reserveXDiscoverySearch(NOW);
+        expect(
+            await reserveXDiscoverySearch(new Date('2026-11-17T00:00:00Z'))
+        ).toBe('reserved');
+        expect(redis.store.get('x:discovery:v1:2026-11-17')).toBe(1);
+    });
+
+    it('돌려주면 그만큼 다시 예약할 수 있다', async () => {
+        for (const _ of Array.from({ length: X_DISCOVERY_SEARCHES_PER_DAY }))
+            await reserveXDiscoverySearch(NOW);
+        await refundXDiscoverySearch(NOW);
+        expect(redis.store.get(DISCOVERY_KEY)).toBe(7);
+        expect(await reserveXDiscoverySearch(NOW)).toBe('reserved');
+        expect(await reserveXDiscoverySearch(NOW)).toBe('exhausted');
+    });
+
+    it('X 읽기 예산과 따로 센다', async () => {
+        await reserveXDiscoverySearch(NOW);
+        expect(redis.store.get(KEY)).toBeUndefined();
+        await reserveXReads(5, member);
+        expect(redis.store.get(DISCOVERY_KEY)).toBe(1);
+        expect(redis.store.get(KEY)).toBe(5);
+    });
+
+    it('키에 TTL을 건다(없는 키에만)', async () => {
+        await reserveXDiscoverySearch(NOW);
+        expect(redis.client.expire).toHaveBeenCalledWith(
+            DISCOVERY_KEY,
+            172_800,
+            'NX'
+        );
+    });
+
+    it('Redis가 없거나 실패하면 unavailable이다(세지 못하는 채로 검색하지 않는다)', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        redis.available = false;
+        expect(await reserveXDiscoverySearch(NOW)).toBe('unavailable');
+        redis.available = true;
+        redis.failing = true;
+        expect(await reserveXDiscoverySearch(NOW)).toBe('unavailable');
+    });
+
+    it('TTL 걸기가 실패하면 더한 것을 되돌리고 unavailable이다', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        redis.expireFailingKey = 'discovery';
+        expect(await reserveXDiscoverySearch(NOW)).toBe('unavailable');
+        expect(redis.store.get(DISCOVERY_KEY)).toBe(0);
+    });
+
+    it('환불은 Redis가 없어도 던지지 않는다', async () => {
+        redis.available = false;
+        await expect(refundXDiscoverySearch(NOW)).resolves.toBeUndefined();
     });
 });

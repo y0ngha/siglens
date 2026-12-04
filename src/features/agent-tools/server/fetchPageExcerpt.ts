@@ -36,6 +36,15 @@ export type PageExcerptResult =
     | { ok: true; excerpt: string; publishedAt: string | null }
     | { ok: false; status: WebSearchExcerptStatus };
 
+export type HtmlPageResult =
+    | {
+          ok: true;
+          html: string;
+          /** 리다이렉트를 다 따라간 뒤 이 HTML을 준 주소. */
+          finalUrl: string;
+      }
+    | { ok: false; status: WebSearchExcerptStatus };
+
 type RobotsFetch =
     | { kind: 'rules'; rules: RobotsRule[] }
     | { kind: 'unavailable' };
@@ -161,17 +170,21 @@ async function robotsRules(origin: string): Promise<RobotsFetch> {
 }
 
 /**
- * @param url 검색 제공자가 돌려준 결과 URL.
- * @param queryTerms `extractQueryTerms(query)`.
+ * 외부 페이지의 HTML을 가져온다: robots.txt를 따르고, `safeFetch`를 거치고, 크기 상한까지만 읽어 charset에 맞게
+ * 디코딩한다. 어떤 실패도 던지지 않고 이유를 상태로 돌려준다. 분류하지 못한 실패만 `failureLog` 이름으로 남긴다
+ * (예외 메시지에는 URL·내부 사정이 실릴 수 있어 이름만 적는다).
+ *
+ * @param url 가져올 페이지. 서버가 정한 값(검색 제공자의 결과, 회사 프로필의 웹사이트)이지 모델이 정한 값이 아니다.
  * @param signal 턴 신호. 이 위에 `budgetMs`짜리 시간 상한을 더한다.
  * @param budgetMs robots.txt 확인과 본문 읽기를 합친 상한.
+ * @param failureLog 분류하지 못한 실패를 남길 때 쓰는 로그 머리말.
  */
-export async function fetchPageExcerpt(
+export async function fetchHtmlPage(
     url: string,
-    queryTerms: readonly string[],
     signal: AbortSignal,
-    budgetMs: number
-): Promise<PageExcerptResult> {
+    budgetMs: number,
+    failureLog: string
+): Promise<HtmlPageResult> {
     const budget = AbortSignal.any([signal, AbortSignal.timeout(budgetMs)]);
     try {
         const target = new URL(url);
@@ -181,12 +194,16 @@ export async function fetchPageExcerpt(
             !isAllowedByRobots(robots.rules, target.pathname + target.search)
         )
             return { ok: false, status: 'robots' };
+        const final = { url: target.href };
         const response = await safeFetch(url, {
             headers: {
                 'User-Agent': SIGLENS_AI_USER_AGENT,
                 Accept: 'text/html,application/xhtml+xml',
             },
             signal: budget,
+            onFinalUrl: reached => {
+                final.url = reached.href;
+            },
         });
         if (response.status !== 200) {
             await response.body?.cancel().catch(() => undefined);
@@ -199,19 +216,57 @@ export async function fetchPageExcerpt(
         }
         const bytes = await readCapped(response, MAX_BODY_BYTES);
         if (bytes === null) return { ok: false, status: 'too_large' };
-        const html = decodeHtml(bytes, contentType);
-        const excerpt = extractPageExcerpt(html, queryTerms);
-        if (excerpt === '') return { ok: false, status: 'error' };
-        return { ok: true, excerpt, publishedAt: findPublishedAt(html) };
+        return {
+            ok: true,
+            html: decodeHtml(bytes, contentType),
+            finalUrl: final.url,
+        };
     } catch (error) {
         const status = classify(error);
-        // 예외 메시지에는 URL·내부 사정이 실릴 수 있어 이름만 로그에 남긴다. 예상된 실패(시간 초과, 차단)는
-        // 텔레메트리의 `excerptFailures`가 세므로 여기서는 분류하지 못한 것만 남긴다.
+        // 예상된 실패(시간 초과, 차단)는 호출부의 텔레메트리가 세므로 여기서는 분류하지 못한 것만 남긴다.
         if (status === 'error')
             console.warn(
-                '[AgentTool] web_search excerpt failed',
+                failureLog,
                 error instanceof Error ? error.name : 'unknown'
             );
         return { ok: false, status };
+    }
+}
+
+const EXCERPT_FAILURE_LOG = '[AgentTool] web_search excerpt failed';
+
+/**
+ * @param url 검색 제공자가 돌려준 결과 URL.
+ * @param queryTerms `extractQueryTerms(query)`.
+ * @param signal 턴 신호. 이 위에 `budgetMs`짜리 시간 상한을 더한다.
+ * @param budgetMs robots.txt 확인과 본문 읽기를 합친 상한.
+ */
+export async function fetchPageExcerpt(
+    url: string,
+    queryTerms: readonly string[],
+    signal: AbortSignal,
+    budgetMs: number
+): Promise<PageExcerptResult> {
+    const page = await fetchHtmlPage(
+        url,
+        signal,
+        budgetMs,
+        EXCERPT_FAILURE_LOG
+    );
+    if (!page.ok) return page;
+    try {
+        const excerpt = extractPageExcerpt(page.html, queryTerms);
+        if (excerpt === '') return { ok: false, status: 'error' };
+        return {
+            ok: true,
+            excerpt,
+            publishedAt: findPublishedAt(page.html),
+        };
+    } catch (error) {
+        console.warn(
+            EXCERPT_FAILURE_LOG,
+            error instanceof Error ? error.name : 'unknown'
+        );
+        return { ok: false, status: 'error' };
     }
 }

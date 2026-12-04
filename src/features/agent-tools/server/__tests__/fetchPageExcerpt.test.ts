@@ -28,6 +28,7 @@ vi.mock('@/shared/cache/redisClient', () => ({
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+    fetchHtmlPage,
     fetchPageExcerpt,
     SIGLENS_AI_USER_AGENT,
 } from '@/features/agent-tools/server/fetchPageExcerpt';
@@ -634,5 +635,105 @@ describe('fetchPageExcerpt', () => {
                 )
             ).ok
         ).toBe(true);
+    });
+});
+
+describe('fetchHtmlPage', () => {
+    beforeEach(() => {
+        dns.lookup.mockReset();
+        dns.lookup.mockResolvedValue([{ address: PUBLIC_V4 }]);
+        fetchMock.mockReset();
+        fetchMock.mockRejectedValue(new Error('unrouted request'));
+        redis.client = null;
+        __resetInFlightForTests();
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('returns the decoded HTML as is (comments and links included), with the honest user agent', async () => {
+        const page =
+            '<html><body><!-- <a href="https://x.com/old">x</a> --><a href="https://x.com/acme">X</a></body></html>';
+        route(url => {
+            if (url === robotsAt('h.example.com'))
+                return new Response('', { status: 404 });
+            if (url === 'https://h.example.com/') return htmlResponse(page);
+        });
+        expect(
+            await fetchHtmlPage('https://h.example.com/', live(), 3_000, 'tag')
+        ).toEqual({
+            ok: true,
+            html: page,
+            finalUrl: 'https://h.example.com/',
+        });
+        const headers = callsTo('https://h.example.com/').at(0)?.[1]
+            .headers as Record<string, string>;
+        expect(headers['User-Agent']).toBe(SIGLENS_AI_USER_AGENT);
+    });
+
+    it('reports the address that answered after redirects, not the one asked for', async () => {
+        route(url => {
+            if (url === robotsAt('old.example.com'))
+                return new Response('', { status: 404 });
+            if (url === 'https://old.example.com/')
+                return new Response(null, {
+                    status: 301,
+                    headers: { location: 'https://parked.example.net/landing' },
+                });
+            if (url === 'https://parked.example.net/landing')
+                return htmlResponse('<html><body>parked</body></html>');
+        });
+        expect(
+            await fetchHtmlPage(
+                'https://old.example.com/',
+                live(),
+                3_000,
+                'tag'
+            )
+        ).toEqual({
+            ok: true,
+            html: '<html><body>parked</body></html>',
+            finalUrl: 'https://parked.example.net/landing',
+        });
+    });
+
+    it('follows robots.txt and reports the reason instead of throwing', async () => {
+        route(url => {
+            if (url === robotsAt('i.example.com'))
+                return new Response('User-agent: *\nDisallow: /', {
+                    status: 200,
+                });
+        });
+        expect(
+            await fetchHtmlPage('https://i.example.com/', live(), 3_000, 'tag')
+        ).toEqual({ ok: false, status: 'robots' });
+        expect(callsTo('https://i.example.com/')).toHaveLength(0);
+    });
+
+    it('logs an unclassified failure under the caller label, with the error name only', async () => {
+        const warn = vi.mocked(console.warn);
+        route(url => {
+            if (url === robotsAt('j.example.com'))
+                return new Response('', { status: 404 });
+            if (url === 'https://j.example.com/')
+                throw new Error('socket hang up at https://j.example.com/');
+        });
+        expect(
+            await fetchHtmlPage(
+                'https://j.example.com/',
+                live(),
+                3_000,
+                '[test] site read failed'
+            )
+        ).toEqual({ ok: false, status: 'error' });
+        expect(warn).toHaveBeenCalledWith('[test] site read failed', 'Error');
+    });
+
+    it('an unreadable URL is an error, not a throw', async () => {
+        expect(await fetchHtmlPage('not a url', live(), 3_000, 'tag')).toEqual({
+            ok: false,
+            status: 'error',
+        });
     });
 });

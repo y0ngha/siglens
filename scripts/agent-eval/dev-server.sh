@@ -55,8 +55,26 @@ web_search=false
 if [ -n "${BRAVE_SEARCH_API_KEY:-}" ] || { [ -n "${NAVER_AI_CLIENT_ID:-}" ] && [ -n "${NAVER_AI_CLIENT_SECRET:-}" ]; }; then
     web_search=true
 fi
-printf '{"webSearch": %s}\n' "$web_search" > "${AGENT_EVAL_STATE_FILE:-scripts/agent-eval/.server-state.json}"
-echo "agent-eval dev server: web_search offered -> $web_search"
+# get_x_posts는 X 키가 있어야 모델에 나간다. 실제 키는 읽은 글마다 과금되므로 이 서버에는 절대 닿지 않게 한다: 키가
+# 호출한 셸·.env.e2e·.env.local 어디에 있든 여기서 값을 덮어쓴다. 빈 값으로 "설정"하는 것이지 unset이 아니다 — 설정된
+# 변수는 dotenv-cli와 Next의 .env 로딩이 덮지 않지만, unset한 변수는 그 파일들에서 다시 채워진다.
+# 그 도구의 라우팅만 볼 때는 AGENT_EVAL_X_POSTS=placeholder로 띄운다: 자리표시 토큰이 들어가 도구가 모델에 나가고, X는
+# 그 토큰을 401로 거절하므로(과금 없음, 요청은 api.x.com까지 간다) 도구 결과는 provider_failed다.
+# 상태 파일의 값은 web_search처럼 서버가 실제로 받을 변수에서 읽는다(`availableToolNames`와 같은 규칙: 값이 있으면 제공).
+# 아래 표식 사이의 줄은 scripts/__tests__/agent-eval-dev-server.test.ts가 그대로 실행해 검사한다.
+# >>> x-posts-token
+if [ "${AGENT_EVAL_X_POSTS:-}" = "placeholder" ]; then
+    export X_BEARER_TOKEN=agent-eval-placeholder
+else
+    export X_BEARER_TOKEN=
+fi
+x_posts=false
+if [ -n "${X_BEARER_TOKEN:-}" ]; then
+    x_posts=true
+fi
+# <<< x-posts-token
+printf '{"webSearch": %s, "xPosts": %s}\n' "$web_search" "$x_posts" > "${AGENT_EVAL_STATE_FILE:-scripts/agent-eval/.server-state.json}"
+echo "agent-eval dev server: web_search offered -> $web_search, get_x_posts offered -> $x_posts"
 export NEXT_PUBLIC_SITE_URL=http://localhost:4200
 # 이 값이 없으면 페이지가 운영 챗으로 요청을 보낸다.
 export NEXT_PUBLIC_AI_SITE_URL=http://ai.localhost:4200

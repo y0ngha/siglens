@@ -19,6 +19,7 @@
                     "name": "Goldenrod Systems",
                     "role": "company",
                     "followers": 1284311,
+                    "source": "curated",
                     "loaded": true,
                     "postsInWindow": 9,
                     "moreInWindow": true
@@ -28,6 +29,7 @@
                     "name": "Ava Lindqvist",
                     "role": "ceo",
                     "followers": 402118,
+                    "source": "wikidata",
                     "loaded": true,
                     "postsInWindow": 5,
                     "moreInWindow": false
@@ -171,6 +173,7 @@
                     "name": "Goldenrod Systems",
                     "role": "company",
                     "followers": 1284311,
+                    "source": "curated",
                     "loaded": true,
                     "postsInWindow": 9,
                     "moreInWindow": true
@@ -180,6 +183,7 @@
                     "name": "Ava Lindqvist",
                     "role": "ceo",
                     "followers": 402118,
+                    "source": "wikidata",
                     "loaded": true,
                     "postsInWindow": 5,
                     "moreInWindow": false

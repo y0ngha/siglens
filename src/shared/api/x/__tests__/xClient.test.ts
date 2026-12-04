@@ -49,12 +49,44 @@ describe('fetchXUsersByUsernames', () => {
                         name: 'Elon Musk',
                         public_metrics: { followers_count: 200_000_000 },
                     },
+                    {
+                        id: '13298072',
+                        username: 'Tesla',
+                        name: 'Tesla',
+                        public_metrics: { followers_count: 30_000_000 },
+                        verified_type: 'business',
+                        // 프로필 링크는 단축 주소로 오고 원래 주소는 entities에 있다.
+                        url: 'https://t.co/abc',
+                        entities: {
+                            url: {
+                                urls: [
+                                    {
+                                        url: 'https://t.co/abc',
+                                        expanded_url: 'https://www.tesla.com',
+                                    },
+                                ],
+                            },
+                        },
+                    },
+                    {
+                        id: '99',
+                        username: 'short_only',
+                        name: 'Short',
+                        public_metrics: { followers_count: 5 },
+                        verified_type: '',
+                        url: 'https://t.co/zzz',
+                    },
                     { id: 'not-numeric', username: 'x' },
                 ],
             })
         );
         expect(
-            await fetchXUsersByUsernames(['elonmusk', 'bad handle!'])
+            await fetchXUsersByUsernames([
+                'elonmusk',
+                'Tesla',
+                'short_only',
+                'bad handle!',
+            ])
         ).toEqual({
             users: [
                 {
@@ -62,13 +94,37 @@ describe('fetchXUsersByUsernames', () => {
                     username: 'elonmusk',
                     name: 'Elon Musk',
                     followers: 200_000_000,
+                    verifiedType: null,
+                    profileUrl: null,
+                },
+                {
+                    id: '13298072',
+                    username: 'Tesla',
+                    name: 'Tesla',
+                    followers: 30_000_000,
+                    verifiedType: 'business',
+                    profileUrl: 'https://www.tesla.com',
+                },
+                // 원래 주소가 없으면 단축 주소를 쓰지 않는다 — 어느 사이트인지 알 수 없다.
+                {
+                    id: '99',
+                    username: 'short_only',
+                    name: 'Short',
+                    followers: 5,
+                    verifiedType: null,
+                    profileUrl: null,
                 },
             ],
             // 모양이 틀려 버린 항목도 X는 돌려줬으므로 과금 단위에 든다.
-            billedItems: 2,
+            billedItems: 4,
         });
         expect(lastUrl().pathname).toBe('/2/users/by');
-        expect(lastUrl().searchParams.get('usernames')).toBe('elonmusk');
+        expect(lastUrl().searchParams.get('usernames')).toBe(
+            'elonmusk,Tesla,short_only'
+        );
+        expect(lastUrl().searchParams.get('user.fields')).toBe(
+            'name,public_metrics,verified_type,url,entities'
+        );
         const init = fetchSpy.mock.calls.at(-1)![1];
         expect((init?.headers as Record<string, string>).Authorization).toBe(
             'Bearer test-token'

@@ -92,6 +92,17 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   both tools take the named timeframe. Measured ko guest 60,021 after
  *   tightening the row; tool specs unchanged. System prompt budget 60,000 ->
  *   60,500.
+ * - 2026-12-03 (toolset 2026-12-03.2): the news row points at `get_x_posts`
+ *   for one company's latest news (a plain news question matched the news row
+ *   and never reached the X row: one call in 16 days of production) and names
+ *   the exclusions such a question can hit, and the X description says to
+ *   leave X out of a news answer when no account is on record. Measured: ko
+ *   guest 60,021 -> 60,251, en guest 60,530 -> 60,760; tool specs 75,576 ->
+ *   75,648 chars of JSON (budgets unchanged).
+ * - 2026-12-04 (toolset 2026-12-03.3): the `get_x_posts` description names the
+ *   account `source` field and says how to present an account found by web
+ *   search (`acceptedBy`). System prompt unchanged (ko guest 60,251); tool
+ *   specs 75,648 -> 75,869 chars of JSON (budgets unchanged).
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 60_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 76_000;

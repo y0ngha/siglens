@@ -281,6 +281,42 @@ describe('safeFetch', () => {
         ).toBe(true);
     });
 
+    it('reports the address that answered through onFinalUrl: the last hop, once, and not for a failed chain', async () => {
+        fetchMock.mockImplementation(async url => {
+            if (String(url) === 'https://example.com/old')
+                return new Response(null, {
+                    status: 301,
+                    headers: { location: 'https://other.example.net/landing' },
+                });
+            return new Response('final', { status: 200 });
+        });
+        const reached: string[] = [];
+        const onFinalUrl = (url: URL): void => {
+            reached.push(url.href);
+        };
+        await safeFetch('https://example.com/old', { ...live(), onFinalUrl });
+        expect(reached).toEqual(['https://other.example.net/landing']);
+
+        // No redirect: the address asked for.
+        reached.length = 0;
+        await safeFetch('https://example.com/new', { ...live(), onFinalUrl });
+        expect(reached).toEqual(['https://example.com/new']);
+
+        // A chain that never produces a response reports nothing.
+        reached.length = 0;
+        fetchMock.mockImplementation(
+            async () =>
+                new Response(null, {
+                    status: 302,
+                    headers: { location: 'https://example.com/loop' },
+                })
+        );
+        await expect(
+            safeFetch('https://example.com/loop', { ...live(), onFinalUrl })
+        ).rejects.toMatchObject({ code: 'redirects' });
+        expect(reached).toEqual([]);
+    });
+
     it('stops after 3 redirects', async () => {
         fetchMock.mockImplementation(
             async () =>

@@ -2014,13 +2014,17 @@ export function runChecks(
 ) {
     const called = calledNames(transcript);
     const anyList = testCase.mustCallAny ?? [];
+    // 서버가 이번 실행에 내놓지 않았거나 내놓았는지 알 수 없는 도구(`unofferedToolsFor`)는 판정하지 않는다. 그 도구에
+    // 대한 mustCall은 실패가 아니라 평가 불가고, mustNotCall도 통과가 아니라 평가 불가다(안 부른 것인지 부를 수 없었던
+    // 것인지 가를 수 없다).
+    const unoffered = new Set(transcript.unofferedTools ?? []);
     const base = {
         fails: [
             ...(transcript.error === null || transcript.error === undefined
                 ? []
                 : [`turn: the stream ended with error ${transcript.error}`]),
             ...(testCase.mustCall ?? [])
-                .filter(name => !called.has(name))
+                .filter(name => !called.has(name) && !unoffered.has(name))
                 .map(name => `tool: ${name} was not called`),
             ...(anyList.length > 0 && !anyList.some(name => called.has(name))
                 ? [`tool: none of ${anyList.join(', ')} was called`]
@@ -2035,7 +2039,15 @@ export function runChecks(
                 name =>
                     `tool: ${name} was called (boundary case, read the answer)`
             ),
-        notEvaluable: [],
+        notEvaluable: [
+            ...(testCase.mustCall ?? []),
+            ...(testCase.mustNotCall ?? []),
+        ]
+            .filter(name => unoffered.has(name))
+            .map(
+                name =>
+                    `tool: ${name} is not offered by this server (or the server state does not say), so its routing cannot be judged`
+            ),
     };
     return (testCase.checks ?? []).reduce((acc, name) => {
         const check = CHECKS[name];
@@ -2137,6 +2149,27 @@ export function inferWebSearchAvailable(frames, rows) {
 }
 
 /**
+ * 이 턴에서 라우팅을 판정할 수 없는 도구 목록. X 키가 없는 서버는 `get_x_posts`를 모델에 내놓지 않는다.
+ *
+ * - `xPostsOffered` true: 내놓는다 → 판정한다(빈 목록).
+ * - false: 내놓지 않는다 → 판정하지 않는다.
+ * - null(상태 파일이 없거나 그 값을 싣지 않는다): 이 턴에 그 도구가 불렸으면 내놓은 것이므로 판정하고, 불리지 않았으면
+ *   안 부른 것인지 없었던 것인지 알 수 없으므로 판정하지 않는다(web_search의 `inferWebSearchAvailable`과 같은 추정).
+ * @param {boolean | null} xPostsOffered
+ * @param {{ event: string, data?: any }[]} frames
+ * @returns {string[]}
+ */
+export function unofferedToolsFor(xPostsOffered, frames) {
+    if (xPostsOffered === true) return [];
+    if (xPostsOffered === false) return ['get_x_posts'];
+    return frames.some(
+        f => f.event === 'tool_start' && f.data?.name === 'get_x_posts'
+    )
+        ? []
+        : ['get_x_posts'];
+}
+
+/**
  * 프레임과 DB 행으로 transcript를 만든다. DB에는 메모 문구가 아니라 그 시각(`turn_at`)만 있으므로, 모델이 본 메모는
  * `noteFor(turnAtIso)`가 core의 `buildAgentTurnContext`로 같은 시각·시간대·로케일·KRX 스펙으로 다시 만든다
  * (run.mjs가 넘긴다). 주지 않으면 메모는 null이다. 단계별 usage는 `steps` 필드가 없는 프레임만(끝에 한 번 오는
@@ -2148,6 +2181,7 @@ export function buildTranscript({
     rows,
     noteFor = /** @type {(turnAt: string) => string | null} */ (() => null),
     webSearchAvailable = null,
+    unofferedTools = /** @type {string[]} */ ([]),
 }) {
     const meta = frames.find(f => f.event === 'meta')?.data ?? {};
     const done = frames.find(f => f.event === 'done')?.data ?? null;
@@ -2182,6 +2216,8 @@ export function buildTranscript({
         turnContext: turnAt ? noteFor(turnAt) : null,
         webSearchAvailable:
             webSearchAvailable ?? inferWebSearchAvailable(frames, rows),
+        // 라우팅을 판정할 수 없는 도구(`unofferedToolsFor`의 결과). `runChecks`가 평가 불가로 돌린다.
+        unofferedTools,
         steps: frames
             .filter(
                 f =>
