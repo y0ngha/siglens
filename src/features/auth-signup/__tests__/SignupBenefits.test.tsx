@@ -24,10 +24,10 @@ describe('SignupBenefits', () => {
 
         // 종목 화면의 "가입하고 가격대 보기"를 누르고 온 사람이 찾는 혜택이 맨 앞이다.
         expect(items[0]).toBe('모든 종목의 지지선과 저항선 가격');
-        expect(items[1]).toBe('5분~1주 차트와 AI 분석');
+        expect(items[1]).toBe('5분~1주 AI 분석');
         expect(items[2]).toBe("모든 종목 '상세 분석'");
         expect(items[3]).toBe('AI 모델 5개 더');
-        expect(items[4]).toBe('원할 때 메일로 종목 소식');
+        expect(items[4]).toBe('메일로 종목 소식');
     });
 
     it('진입·손절·목표가·무제한 같은 단정적 표현을 쓰지 않는다', () => {
@@ -64,7 +64,7 @@ describe('SignupBenefits', () => {
             .getAllByRole('listitem')
             .map(item => item.textContent ?? '');
         expect(items[0]).toBe('Support and resistance prices for every stock');
-        expect(items[1]).toMatch(/5 min to 1 wk/);
+        expect(items[1]).toMatch(/5 min–1 wk/);
         expect(items[2]).toContain("'Detailed analysis'");
         expect(items[3]).toContain('5 more AI models');
     });

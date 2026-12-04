@@ -9,9 +9,12 @@ import { AiFeedbackButtons } from '@/features/ai-feedback/ui/AiFeedbackButtons';
 import { cn } from '@/shared/lib/cn';
 import { AI_HOVER_REVEAL } from '../aiSurfaceStyles';
 
-/** 32px 높이 — 조용한 줄이지만 패딩과 함께 손가락 최소 크기에 닿는다. */
+/**
+ * 상자 높이를 44px로 둔다(DESIGN.md#DS-23). 이 줄은 위(답 본문·이어서 물어보기)와 아래(다음 메시지) 사이에 붙어 있어
+ * `::after`로 누를 영역만 늘리면 이웃의 탭을 가로챈다. 테두리·면이 없는 글자 버튼이라 상자가 커도 보이는 모양은 같다.
+ */
 const ACTION =
-    'inline-flex min-h-8 items-center gap-1 rounded px-1.5 text-xs text-secondary-400 hover:bg-secondary-800 hover:text-secondary-200 active:bg-secondary-800 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
+    'inline-flex min-h-11 items-center gap-1 rounded px-1.5 text-xs text-secondary-400 hover:bg-secondary-800 hover:text-secondary-200 active:bg-secondary-800 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
 
 interface MessageActionsProps {
     readonly align: 'user' | 'assistant';
@@ -80,6 +83,7 @@ export function MessageActions({
                     target={feedback.target}
                     resetKey={feedback.resetKey}
                     popoverPlacement="above"
+                    size="touch"
                 />
             )}
         </div>

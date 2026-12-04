@@ -3,6 +3,23 @@ vi.mock('@/features/watchlist/ui/SearchWatchlistStar', () => ({
     SearchWatchlistStar: () => null,
 }));
 
+// 담기 모드는 `useWatchlist`로 넣고 뺀다. 모드 테스트가 상태와 호출을 직접 본다.
+const watchlistState = vi.hoisted(() => ({
+    symbols: new Set<string>(),
+    toggle: vi.fn(),
+    add: vi.fn(),
+    isHydrated: true,
+}));
+vi.mock('@/features/watchlist/hooks/useWatchlist', () => ({
+    useWatchlist: () => ({
+        has: (symbol: string) => watchlistState.symbols.has(symbol),
+        toggle: watchlistState.toggle,
+        add: watchlistState.add,
+        isHydrated: watchlistState.isHydrated,
+        limit: 50,
+    }),
+}));
+
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ replace: replaceMock, push: pushMock }),
     usePathname: () => routeState.pathname,
@@ -54,6 +71,7 @@ describe('SearchOverlay', () => {
                     isOpen
                     onClose={onClose}
                     onNavigate={onNavigateMock}
+                    mode="navigate"
                 />
             ),
         };
@@ -77,6 +95,7 @@ describe('SearchOverlay', () => {
                 isOpen={false}
                 onClose={vi.fn()}
                 onNavigate={onNavigateMock}
+                mode="navigate"
             />
         );
         expect(container).toBeEmptyDOMElement();
@@ -310,6 +329,7 @@ describe('SearchOverlay', () => {
                 isOpen
                 onClose={vi.fn()}
                 onNavigate={onNavigateMock}
+                mode="navigate"
             />
         );
 
@@ -341,6 +361,7 @@ describe('SearchOverlay', () => {
                 isOpen
                 onClose={vi.fn()}
                 onNavigate={onNavigateMock}
+                mode="navigate"
             />
         );
 
@@ -556,5 +577,178 @@ describe('SearchOverlay', () => {
 
         const scroller = dialog.querySelector('.overflow-y-auto');
         expect(scroller?.className).toContain('pb-[100dvh]');
+    });
+    describe('담기 모드', () => {
+        const AAPL_RESULT = {
+            symbol: 'AAPL',
+            name: 'Apple Inc.',
+            exchange: 'NASDAQ',
+            exchangeFullName: 'NASDAQ Global Select',
+            koreanName: '애플',
+        };
+        function renderAddMode(onClose = vi.fn()) {
+            return {
+                onClose,
+                ...render(
+                    <SearchOverlay
+                        isOpen
+                        onClose={onClose}
+                        onNavigate={onNavigateMock}
+                        mode="watchlistAdd"
+                    />
+                ),
+            };
+        }
+        beforeEach(() => {
+            watchlistState.symbols = new Set();
+            watchlistState.toggle.mockReset();
+            watchlistState.toggle.mockResolvedValue('added');
+            watchlistState.add.mockReset();
+            // 실제 `add`처럼 담은 뒤에는 목록에 있다고 보이게 한다(두 번째 Enter가 "이미 담겨 있어요"가 된다).
+            watchlistState.add.mockImplementation(
+                (entry: { symbol: string }) => {
+                    watchlistState.symbols.add(entry.symbol);
+                    return Promise.resolve('added');
+                }
+            );
+            watchlistState.isHydrated = true;
+        });
+
+        it('제목과 완료 버튼을 보이고 최근 검색은 숨긴다', () => {
+            recentState.recentSearches = [{ symbol: 'TSLA', label: '테슬라' }];
+            renderAddMode();
+            expect(
+                screen.getByRole('dialog', {
+                    name: '관심종목에 담을 종목을 골라요',
+                })
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: '완료' })
+            ).toBeInTheDocument();
+            expect(screen.queryByText('테슬라')).not.toBeInTheDocument();
+        });
+
+        it('행을 누르면 이동하지 않고 담고, 결과를 알리며 열린 채로 남는다', async () => {
+            searchState.hasQuery = true;
+            searchState.debouncedQuery = 'aapl';
+            searchState.results = [AAPL_RESULT];
+            const { onClose } = renderAddMode();
+            await userEvent.type(screen.getByRole('searchbox'), 'aapl');
+
+            const row = screen.getByRole('button', { name: /애플/ });
+            expect(row).toHaveAttribute('aria-pressed', 'false');
+            await userEvent.click(row);
+
+            expect(watchlistState.toggle).toHaveBeenCalledWith(
+                { symbol: 'AAPL', label: '애플' },
+                'search',
+                expect.any(Function)
+            );
+            expect(await screen.findByRole('status')).toHaveTextContent(
+                '애플 담았어요'
+            );
+            expect(onNavigateMock).not.toHaveBeenCalled();
+            expect(onClose).not.toHaveBeenCalled();
+            expect(addSearchMock).not.toHaveBeenCalled();
+        });
+
+        it('담긴 종목은 행이 눌린 상태와 "담김"으로 보인다', async () => {
+            watchlistState.symbols = new Set(['AAPL']);
+            searchState.hasQuery = true;
+            searchState.debouncedQuery = 'aapl';
+            searchState.results = [AAPL_RESULT];
+            renderAddMode();
+            await userEvent.type(screen.getByRole('searchbox'), 'aapl');
+            const row = screen.getByRole('button', { name: /애플/ });
+            expect(row).toHaveAttribute('aria-pressed', 'true');
+            expect(row).toHaveTextContent('담김');
+        });
+
+        it('Enter는 보이는 결과에 있는 종목을 담기만 한다(토글이 아니다)', async () => {
+            searchState.hasQuery = true;
+            searchState.debouncedQuery = 'aapl';
+            searchState.results = [AAPL_RESULT];
+            renderAddMode();
+            await userEvent.type(screen.getByRole('searchbox'), 'aapl{Enter}');
+            await waitFor(() =>
+                expect(watchlistState.add).toHaveBeenCalledTimes(1)
+            );
+            expect(watchlistState.toggle).not.toHaveBeenCalled();
+            expect(onNavigateMock).not.toHaveBeenCalled();
+        });
+
+        it('Enter를 두 번 눌러도 방금 담은 종목을 빼지 않고 이미 담겼다고 알린다', async () => {
+            searchState.hasQuery = true;
+            searchState.debouncedQuery = 'aapl';
+            searchState.results = [AAPL_RESULT];
+            renderAddMode();
+            const input = screen.getByRole('searchbox');
+            await userEvent.type(input, 'aapl{Enter}');
+            await waitFor(() =>
+                expect(watchlistState.add).toHaveBeenCalledTimes(1)
+            );
+            await userEvent.type(input, '{Enter}');
+            expect(
+                await screen.findByText('애플 이미 담겨 있어요')
+            ).toBeInTheDocument();
+            expect(watchlistState.add).toHaveBeenCalledTimes(1);
+            expect(watchlistState.toggle).not.toHaveBeenCalled();
+        });
+
+        it('이미 담긴 종목과 정확히 맞는 검색 키는 빼지 않는다', async () => {
+            watchlistState.symbols = new Set(['AAPL']);
+            searchState.hasQuery = true;
+            searchState.debouncedQuery = 'aapl';
+            searchState.results = [AAPL_RESULT];
+            renderAddMode();
+            await userEvent.type(screen.getByRole('searchbox'), 'aapl{Enter}');
+            expect(
+                await screen.findByText('애플 이미 담겨 있어요')
+            ).toBeInTheDocument();
+            expect(watchlistState.add).not.toHaveBeenCalled();
+            expect(watchlistState.toggle).not.toHaveBeenCalled();
+        });
+
+        it('목록을 아직 모르면 행이 비활성으로 보이고 눌러도 쓰지 않는다', async () => {
+            watchlistState.isHydrated = false;
+            renderAddMode();
+            const popular = screen.getByRole('button', { name: /AAPL/ });
+            expect(popular).toBeDisabled();
+            expect(popular).toHaveClass('disabled:**:text-secondary-500');
+            await userEvent.click(popular);
+            expect(watchlistState.toggle).not.toHaveBeenCalled();
+        });
+
+        it('입력 전 인기 종목도 담기 토글이다(aria-pressed)', async () => {
+            watchlistState.symbols = new Set(['AAPL']);
+            renderAddMode();
+            const apple = screen.getByRole('button', { name: /AAPL/ });
+            expect(apple).toHaveAttribute('aria-pressed', 'true');
+            expect(apple).toHaveTextContent('담김');
+            const msft = screen.getByRole('button', { name: /MSFT/ });
+            expect(msft).toHaveAttribute('aria-pressed', 'false');
+            await userEvent.click(msft);
+            expect(watchlistState.toggle).toHaveBeenCalledWith(
+                expect.objectContaining({ symbol: 'MSFT' }),
+                'search',
+                expect.any(Function)
+            );
+        });
+
+        it('결과에 없는 티커는 Enter로 담지 않는다', async () => {
+            searchState.hasQuery = true;
+            searchState.debouncedQuery = 'xyzq';
+            searchState.results = [];
+            renderAddMode();
+            await userEvent.type(screen.getByRole('searchbox'), 'xyzq{Enter}');
+            await waitFor(() => expect(searchState.isSearching).toBe(false));
+            expect(watchlistState.toggle).not.toHaveBeenCalled();
+        });
+
+        it('완료 버튼이 onClose를 호출한다', async () => {
+            const { onClose } = renderAddMode();
+            await userEvent.click(screen.getByRole('button', { name: '완료' }));
+            expect(onClose).toHaveBeenCalledTimes(1);
+        });
     });
 });

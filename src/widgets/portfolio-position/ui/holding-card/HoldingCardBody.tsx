@@ -61,7 +61,8 @@ export function HoldingCardBody({
                 high52w={facts.high52w}
                 current={facts.lastClose}
                 avg={avg}
-                className="max-w-[200px]"
+                variant="compact"
+                className="w-full max-w-[300px]"
             />
             <HoldingCardFigures
                 symbol={symbol}

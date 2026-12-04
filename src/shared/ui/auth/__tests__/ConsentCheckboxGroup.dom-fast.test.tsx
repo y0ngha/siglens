@@ -88,11 +88,11 @@ describe('ConsentCheckboxGroup', () => {
      */
     it('오류를 형제들과 같은 role=alert로 낸다', () => {
         render(
-            <Renderer error="개인정보처리방침과 이용약관에 동의해주세요." />
+            <Renderer error="개인정보처리방침과 이용약관에 동의해 주세요." />
         );
         const alert = screen.getByRole('alert');
         expect(alert).toHaveTextContent(
-            '개인정보처리방침과 이용약관에 동의해주세요.'
+            '개인정보처리방침과 이용약관에 동의해 주세요.'
         );
         // role=alert는 assertive가 암묵값이라 aria-live를 따로 적지 않는다.
         expect(alert).not.toHaveAttribute('aria-live');

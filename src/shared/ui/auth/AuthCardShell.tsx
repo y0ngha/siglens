@@ -74,8 +74,9 @@ export function AuthCardShell({
                     {/* items-start 열에서 제목 줄의 가장 긴 끊김 없는 구간이 래퍼 폭을 정하면 ja처럼
                         띄어쓰기 없는 제목·부제목이 열 밖으로 나간다. 래퍼를 열 폭에 고정한다. */}
                     <div className="w-full min-w-0">
-                        {/* wrap-break-word는 긴 영문 단어용이다. 넘침을 막는 건 위 래퍼의 `w-full min-w-0`다. */}
-                        <h1 className="text-2xl font-semibold wrap-break-word text-secondary-50">
+                        {/* wrap-break-word는 긴 영문 단어용이다. 넘침을 막는 건 위 래퍼의 `w-full min-w-0`다.
+                            text-balance는 두 줄 제목의 끝 어절이 혼자 다음 줄로 떨어지지 않게 한다("…볼 수 / 있어요"). */}
+                        <h1 className="text-2xl font-semibold text-balance wrap-break-word text-secondary-50">
                             {title}
                         </h1>
                         {subtitle ? (

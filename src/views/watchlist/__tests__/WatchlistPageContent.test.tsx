@@ -7,9 +7,9 @@ vi.mock('@/views/watchlist/WatchlistSection', () => ({
 vi.mock('@/features/watchlist/ui/RecentSymbolsList', () => ({
     RecentSymbolsList: () => <div data-testid="recent-list" />,
 }));
-const openSearch = vi.hoisted(() => vi.fn());
+const openWatchlistAdd = vi.hoisted(() => vi.fn());
 vi.mock('@/features/watchlist/hooks/useOpenTickerSearch', () => ({
-    useOpenTickerSearch: () => openSearch,
+    useOpenWatchlistAdd: () => openWatchlistAdd,
 }));
 
 import { render, screen } from '@testing-library/react';
@@ -61,6 +61,15 @@ describe('WatchlistPageContent', () => {
     });
 
     it('정렬을 바꾸면 목록에 전달한다', async () => {
+        setWatchlist({
+            items: [
+                {
+                    symbol: 'AAPL',
+                    companyName: 'Apple Inc.',
+                    addedAt: '2026-12-01T00:00:00.000Z',
+                },
+            ],
+        });
         const user = userEvent.setup();
         render(<WatchlistPageContent />);
         await user.selectOptions(screen.getByLabelText('정렬'), 'change');
@@ -84,10 +93,21 @@ describe('WatchlistPageContent', () => {
         );
     });
 
-    it('종목 담기는 검색을 연다', async () => {
+    it('종목 담기는 검색을 담기 모드로 연다', async () => {
         const user = userEvent.setup();
         render(<WatchlistPageContent />);
         await user.click(screen.getByRole('button', { name: '종목 담기' }));
-        expect(openSearch).toHaveBeenCalled();
+        expect(openWatchlistAdd).toHaveBeenCalled();
+    });
+
+    it('담은 종목이 없다고 확정되면 정렬을 숨긴다', () => {
+        render(<WatchlistPageContent />);
+        expect(screen.queryByLabelText('정렬')).toBeNull();
+    });
+
+    it('목록을 불러오는 동안은 정렬을 그대로 두어 뒤늦게 나타나며 줄이 밀리지 않게 한다', () => {
+        setWatchlist({ isHydrated: false });
+        render(<WatchlistPageContent />);
+        expect(screen.getByLabelText('정렬')).toBeInTheDocument();
     });
 });

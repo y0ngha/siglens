@@ -72,7 +72,8 @@ export function WatchlistTabs({
                         onKeyDown={handleKeyDown}
                         className={cn(
                             'inline-flex touch-manipulation items-center gap-1 rounded-lg px-3 transition-colors focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none',
-                            size === 'md' ? 'h-10 text-sm' : 'h-9 text-sm',
+                            // md는 `/watchlist` 본문의 탭이라 누를 높이 44px를 상자로 채운다(DESIGN.md#DS-23). sm은 카드 안의 좁은 줄이다.
+                            size === 'md' ? 'h-11 text-sm' : 'h-9 text-sm',
                             selected
                                 ? 'bg-secondary-700 font-semibold text-secondary-50'
                                 : 'text-secondary-400 hover:text-secondary-200'

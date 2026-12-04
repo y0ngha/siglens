@@ -104,7 +104,7 @@ describe('Password Reset Flow', () => {
                 screen.getByRole('button', { name: '비밀번호 변경' })
             );
             expect(
-                screen.getByText('비밀번호가 일치하지 않습니다.')
+                screen.getByText('비밀번호가 서로 달라요.')
             ).toBeInTheDocument();
         });
 
@@ -117,7 +117,7 @@ describe('Password Reset Flow', () => {
             );
             expect(
                 screen.getByText(
-                    '재설정 링크가 유효하지 않거나 이미 사용되었습니다. 다시 요청해 주세요.'
+                    '재설정 링크가 맞지 않거나 이미 썼어요. 다시 받아 주세요.'
                 )
             ).toBeInTheDocument();
         });

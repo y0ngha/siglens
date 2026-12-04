@@ -39,7 +39,12 @@ import { currentMarkerClass, returnTextClass } from '../utils/returnTone';
 import { BuildingFloor } from './building/BuildingFloor';
 import { BuildingFrame } from './building/BuildingFrame';
 import { FloorTooltip } from './building/FloorTooltip';
-import { AvgMarker, CurrentMarker } from './building/PriceMarkers';
+import {
+    AvgMarker,
+    type BuildingVariant,
+    CurrentMarker,
+    MARKER_LABEL_SIZE,
+} from './building/PriceMarkers';
 
 interface PositionBuildingProps {
     symbol: string;
@@ -67,10 +72,16 @@ interface PositionBuildingProps {
      * (scope fence, volumeByBand.ts와 동일 원칙).
      */
     volumeByBand?: readonly number[] | null;
+    /**
+     * `compact`는 `/portfolio`의 압축 카드다. 건물을 작게 그려 viewBox 10 단위 글자가 6px로 보였으므로 가격
+     * 라벨을 키우고, 층 비유 안내("4층, 고층", "지하 세대")는 그리지 않는다. 범위 안 위치는 아래 리드아웃
+     * ("최근 범위의 74% 지점")이 같은 사실을 평이하게 말한다.
+     */
+    variant?: BuildingVariant;
 }
 
 const RANGE_LABEL_CLASS =
-    'fill-current text-[10px] font-medium text-secondary-400 tabular-nums';
+    'fill-current font-medium text-secondary-400 tabular-nums';
 
 /**
  * PositionGauge의 idiom(viewBox + currentColor + role="img" + dodge + compact 라벨)을 잇는 순수
@@ -86,7 +97,9 @@ export function PositionBuilding({
     avg,
     className,
     volumeByBand,
+    variant = 'full',
 }: PositionBuildingProps) {
+    const isCompact = variant === 'compact';
     const t = useTranslations('widgets.portfolio-position');
     const tPos = useTranslations('widgets.portfolio-position.positionNote');
     // 층 hover/탭 — 거래량 분포가 없으면 핸들러를 붙이지 않아 상태가 늘 비어 있다.
@@ -150,9 +163,15 @@ export function PositionBuilding({
             <svg
                 viewBox={`0 0 ${VIEWBOX_W} ${VIEWBOX_H}`}
                 // 모바일 280px 상한, sm/lg는 PositionTabMemberContent의 래퍼 폭(340/440px)에 맞춘다 —
-                // svg 자체 상한이 병목이 되지 않게. `/portfolio` 압축 카드는 바깥 div에 더 작은
-                // `max-w-[200px]`를 넘겨 이 상한들의 영향을 받지 않는다.
-                className="h-full w-full max-w-[280px] sm:max-w-[340px] lg:max-w-[440px]"
+                // svg 자체 상한이 병목이 되지 않게. `/portfolio` 압축 카드(`compact`)는 300px이다. 그보다 작게
+                // 그리면 16 단위 라벨도 12px 밑으로 내려간다.
+                className={cn(
+                    'h-full w-full',
+                    // 압축 카드의 큰 라벨은 viewBox 가장자리를 조금 넘을 수 있어 카드 안쪽 여백까지 그리게 둔다.
+                    isCompact
+                        ? 'max-w-[300px] overflow-visible'
+                        : 'max-w-[280px] sm:max-w-[340px] lg:max-w-[440px]'
+                )}
                 role="img"
                 aria-label={ariaLabel}
             >
@@ -160,7 +179,10 @@ export function PositionBuilding({
                     x={CENTER_X}
                     y={HIGH_LABEL_Y}
                     textAnchor="middle"
-                    className={RANGE_LABEL_CLASS}
+                    className={cn(
+                        RANGE_LABEL_CLASS,
+                        MARKER_LABEL_SIZE[variant]
+                    )}
                 >
                     {formatCompactForSvgLabel(high52w, symbol)}
                 </text>
@@ -168,7 +190,10 @@ export function PositionBuilding({
                     x={CENTER_X}
                     y={LOW_LABEL_Y}
                     textAnchor="middle"
-                    className={RANGE_LABEL_CLASS}
+                    className={cn(
+                        RANGE_LABEL_CLASS,
+                        MARKER_LABEL_SIZE[variant]
+                    )}
                 >
                     {formatCompactForSvgLabel(low52w, symbol)}
                 </text>
@@ -197,13 +222,16 @@ export function PositionBuilding({
                         price={formatCompactForSvgLabel(avg, symbol)}
                         // 시각 노트는 폭 제약 때문에 범위 밖이면 메타포만, 전체 문구는 aria-label이 담는다.
                         floorNote={
-                            outOfRangeGlyph(model.avgClamped) +
-                            avgFloorVisualNote(
-                                model.avgClamped,
-                                avgFloorNote,
-                                tPos
-                            )
+                            isCompact
+                                ? null
+                                : outOfRangeGlyph(model.avgClamped) +
+                                  avgFloorVisualNote(
+                                      model.avgClamped,
+                                      avgFloorNote,
+                                      tPos
+                                  )
                         }
+                        variant={variant}
                     />
                 )}
                 <CurrentMarker
@@ -213,11 +241,12 @@ export function PositionBuilding({
                     price={formatCompactForSvgLabel(current, symbol)}
                     toneClass={currentMarkerClass(model.returnPct, hasAvg)}
                     outOfRangeNote={
-                        currentNote === null
+                        currentNote === null || isCompact
                             ? null
                             : outOfRangeGlyph(model.currentClamped) +
                               currentNote
                     }
+                    variant={variant}
                 />
             </svg>
 

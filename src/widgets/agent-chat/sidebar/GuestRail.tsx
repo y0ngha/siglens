@@ -33,7 +33,7 @@ export function GuestRail({
                 </p>
                 <a
                     href={loginHref}
-                    className="surface-accent mt-3 inline-flex min-h-9 items-center rounded-lg bg-primary-600 px-3 text-xs font-medium text-white focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                    className="surface-accent mt-3 inline-flex min-h-11 items-center rounded-lg bg-primary-600 px-4 text-sm font-medium text-white focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
                 >
                     {t('Sidebar.guestCta')}
                 </a>

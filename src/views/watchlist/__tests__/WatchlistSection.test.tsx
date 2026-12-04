@@ -13,10 +13,6 @@ vi.mock(
 );
 const bars = vi.hoisted(() => ({ getBarsAction: vi.fn() }));
 vi.mock('@/entities/bars/actions/getBarsAction', () => bars);
-const openSearch = vi.hoisted(() => vi.fn());
-vi.mock('@/features/watchlist/hooks/useOpenTickerSearch', () => ({
-    useOpenTickerSearch: () => openSearch,
-}));
 vi.mock('@/shared/hooks/useInViewOnce', () => ({
     useInViewOnce: () => [vi.fn(), true],
 }));
@@ -186,13 +182,14 @@ describe('WatchlistSection', () => {
         expect(screen.queryByText('아직 담은 종목이 없어요')).toBeNull();
     });
 
-    it('비어 있으면 안내와 종목 검색 버튼', async () => {
+    it('비어 있으면 안내만 보이고 담는 버튼은 도구 줄 하나다', () => {
         setWatchlist({ items: [] });
-        const user = userEvent.setup();
         render(<WatchlistSection />);
         expect(screen.getByText('아직 담은 종목이 없어요')).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: '종목 검색' }));
-        expect(openSearch).toHaveBeenCalledTimes(1);
+        expect(
+            screen.getByText(/위의 종목 담기를 누르거나/)
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: '종목 검색' })).toBeNull();
     });
 
     it('이름 순 정렬은 보이는 이름으로 줄을 세운다', () => {

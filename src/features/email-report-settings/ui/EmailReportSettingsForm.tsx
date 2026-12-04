@@ -74,6 +74,7 @@ export function EmailReportSettingsForm({
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <NativeSelect
                         wrapperClassName="w-full sm:w-40"
+                        className="h-11"
                         id={hourId}
                         value={form.sendHour}
                         disabled={!form.enabled}

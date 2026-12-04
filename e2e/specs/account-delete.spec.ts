@@ -77,9 +77,7 @@ test.describe('account delete (isolated throwaway user)', () => {
 
         // Wrong email → still disabled + mismatch hint.
         await emailInput.fill('not-my-email@test.com');
-        await expect(
-            page.getByText('입력한 이메일이 본인 이메일과 일치하지 않습니다.')
-        ).toBeVisible();
+        await expect(page.getByText('내 이메일과 달라요.')).toBeVisible();
         await expect(deleteButton).toBeDisabled();
 
         // Correct email → enabled.

@@ -49,13 +49,13 @@ export function SignupBenefits() {
             <h2 id={HEADING_ID} className="sr-only">
                 {t('heading')}
             </h2>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-secondary-300">
+            {/* 두 열 그리드라 체크 표시가 두 줄로 곧게 선다. 줄바꿈 흐름(flex-wrap)이면 폭에 따라 1/2/1개로 짝이
+                갈리고 체크가 어긋났다. 순서는 `signupBenefits()`가 정하므로 순서가 바뀌어도 모양은 그대로다. */}
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-secondary-300">
                 {benefits.map(benefit => (
-                    <li
-                        key={benefit.kind}
-                        className="flex items-center gap-1.5"
-                    >
-                        <CheckIcon className="size-4 shrink-0 text-primary-400" />
+                    <li key={benefit.kind} className="flex items-start gap-2">
+                        {/* 글자가 두 줄이 되어도 체크는 첫 줄에 맞춘다(text-sm 줄 높이 20px의 가운데). */}
+                        <CheckIcon className="mt-0.5 size-4 shrink-0 text-primary-400" />
                         <span className="min-w-0 wrap-anywhere">
                             {text(benefit)}
                         </span>

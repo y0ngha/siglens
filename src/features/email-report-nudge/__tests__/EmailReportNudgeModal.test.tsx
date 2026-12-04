@@ -66,12 +66,10 @@ describe('EmailReportNudgeModal', () => {
 
         expect(
             screen.getByRole('heading', {
-                name: '보유종목과 관심종목 리포트를 메일로 받아보세요',
+                name: '담아 둔 종목 소식을 메일로 받아 보세요',
             })
         ).toBeInTheDocument();
-        expect(
-            screen.getByText(/보유종목과 관심종목 4개의/)
-        ).toBeInTheDocument();
+        expect(screen.getByText(/담아 둔 4개 종목의/)).toBeInTheDocument();
         expect(
             screen.getByRole('link', { name: '정기 리포트 설정하기' })
         ).toHaveAttribute('href', '/email-report?from=nudge');
@@ -86,7 +84,7 @@ describe('EmailReportNudgeModal', () => {
         );
 
         expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-            '보유종목과 관심종목 4개의 일봉 차트, 쉽게 보기 분석, 뉴스, 신호 요약을 원하는 요일과 시각에 메일로 보내 드려요.'
+            '담아 둔 4개 종목의 차트와 분석, 뉴스, 신호를 원하는 요일과 시각에 보내 드려요.'
         );
     });
 

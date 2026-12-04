@@ -5,7 +5,6 @@
                 "109043": "Loading account information…",
                 "14fab1": "Profile",
                 "1987ac": "Danger Zone",
-                "1b62d0": "Return to Account Settings →",
                 "1b6c6d": "Loading AI Model API Key",
                 "3a0c2b": "Account Withdrawal",
                 "3c3776": "Email",
@@ -15,7 +14,6 @@
                 "752a1e": "This can't be undone",
                 "7be993": "Display Name",
                 "b8fd1b": "View your profile and manage your account.",
-                "bfc060": "Changed your mind?",
                 "c4079e": "Loading Profile",
                 "c6c674": "Not set",
                 "f5162c": "Membership Level",
@@ -115,12 +113,11 @@
             "unsubscribe": {
                 "page": {
                     "title": "Unsubscribe from scheduled reports",
-                    "subtitle": "Press the button below to stop receiving scheduled reports.",
                     "description": "Stop receiving SIGLENS scheduled reports."
                 }
             },
             "alerts": {
-                "login": "Log in",
+                "login": "Log in to manage alerts",
                 "page": {
                     "description": "Settings to review the alerts you receive and turn them on or off.",
                     "title": "Email settings"
@@ -414,7 +411,8 @@
             "page": {
                 "7ba818": "Resend Reset Link →",
                 "921c49": "Set New Password",
-                "e10323": "Please choose a password different from your previous one."
+                "e10323": "Set a new password from the link in your email.",
+                "requestNewLink": "Get a new reset link"
             }
         },
         "share": {
@@ -994,7 +992,7 @@
             "ForgotPasswordForm": {
                 "3c3776": "Email",
                 "3e3640": "If the email hasn't arrived, please check your spam folder.",
-                "4fd65c": "If that email belongs to a registered account, we have sent a password reset link.",
+                "4fd65c": "If that email is registered, we sent a reset link.",
                 "8321f5": "Sending...",
                 "f4d6d3": "Send Reset Link",
                 "fe04f2": "Check your email"
@@ -1024,17 +1022,17 @@
                 "ecb4cc": "Sign Up",
                 "f38cb1": "Edit Email",
                 "f4a9ff": "Get Verification Code",
-                "stepCode": "Step 2: Confirm the verification code",
-                "stepDetails": "Step 3: Set your password and display name",
-                "stepEmail": "Sign up with email"
+                "stepCode": "2/3 Enter the verification code",
+                "stepDetails": "3/3 Set your password",
+                "stepEmail": "1/3 Confirm your email"
             },
             "SignupBenefits": {
                 "detail": "''{feature}'' for every symbol",
-                "emailReport": "Stock updates by email, if you want",
+                "emailReport": "Stock updates by email",
                 "heading": "Member benefits",
                 "levels": "Support and resistance prices for every stock",
                 "models": "{count, plural, one {# more AI model} other {# more AI models}}",
-                "timeframes": "Charts and AI analysis, {from} to {to}"
+                "timeframes": "AI analysis, {from}–{to}"
             }
         },
         "contact-form": {
@@ -1060,9 +1058,9 @@
             "EmailReportNudgeModal": {
                 "0fcd14": "Later",
                 "20cd3b": "Added. It will be in your next report",
-                "3dc0b0": "Get your holdings & watchlist report by email",
+                "3dc0b0": "Get news on your saved symbols by email",
                 "5da22e": "Get this stock in your scheduled report too?",
-                "8495de": "We'll email the daily chart, plain-language analysis, news and signal summary for your {v0} holdings and watchlist symbols on the days and time you choose.",
+                "8495de": "We'll email the chart, analysis, news and signals for your {v0} saved symbols on the days and time you choose.",
                 "8be329": "Set up scheduled reports",
                 "ad01f2": "Add to watchlist & get it by email",
                 "ef5a22": "Add {v0} to your watchlist and it will be included in your scheduled report."
@@ -1132,8 +1130,9 @@
                 "24cd06": "Processing…",
                 "24d0de": "Unsubscribing failed. Please try again in a moment.",
                 "5b4a51": "This unsubscribe link isn't valid. Please open the link in the email again.",
-                "83a2ba": "Go to email settings",
-                "c13cc8": "You won't receive scheduled reports anymore."
+                "83a2ba": "Open email settings",
+                "c13cc8": "We'll stop sending scheduled reports",
+                "intro": "Press the button below to stop receiving scheduled reports."
             }
         },
         "portfolio-holding": {
@@ -1176,7 +1175,6 @@
                 "20b566": "You have no registered holdings yet. Add your first stock.",
                 "283e16": "Deleting…",
                 "4e29b2": "Failed to load holdings temporarily.",
-                "91d7d2": "{v0} shares, avg. price ${v1}",
                 "ac4dd7": "Delete?",
                 "cae421": "Holdings",
                 "deleteHolding": "Delete {v0} holding",
@@ -1185,7 +1183,9 @@
                 "eca4ac": "Confirm Deletion",
                 "editHolding": "Edit {v0} holding",
                 "fc81e2": "Delete",
-                "addFirst": "Add a stock"
+                "addFirst": "Add a stock",
+                "holdingQuantity": "Qty {quantity}",
+                "holdingAverage": "Avg. price {price}"
             },
             "toast": {
                 "holdingDeleted": "Removed the {v0} holding",
@@ -1365,6 +1365,15 @@
                 "searchingEllipsis": "Searching…",
                 "triggerLabel": "Open symbol search",
                 "typeToSearch": "Type to search"
+            },
+            "addMode": {
+                "title": "Pick symbols to add to your watchlist",
+                "done": "Done",
+                "markAdded": "Added",
+                "markAdd": "Add",
+                "added": "Added {name}",
+                "removed": "Removed {name}",
+                "alreadyAdded": "{name} is already on your watchlist"
             }
         },
         "analysis-rate-limit": {
@@ -1402,7 +1411,8 @@
                 "convertFor": "Move {v0} to holdings",
                 "remove": "Remove",
                 "removeFor": "Remove {v0} from watchlist",
-                "list": "Watchlist"
+                "list": "Watchlist",
+                "emptyBody": "Tap Add Stock above, or the star next to a symbol, to add it here."
             },
             "home": {
                 "heading": "My Watchlist",
@@ -1434,8 +1444,7 @@
             },
             "common": {
                 "add": "Add Stock",
-                "emptyBody": "Tap the star next to a stock to add it here and see its price immediately every time you visit.",
-                "search": "Search Stocks"
+                "emptyBody": "Tap the star next to a stock to add it here and see its price immediately every time you visit."
             }
         },
         "email-report-sample": {
@@ -6715,7 +6724,7 @@
                 "d2e7e7": "Stop",
                 "fdad68": "Message input",
                 "tooLong": "{len} / {max} characters (too long)",
-                "remainingTurns": "{n} left today | ",
+                "remainingTurns": "{n, plural, one {# question} other {# questions}} left today",
                 "charCount": "{len} / {max}",
                 "placeholder": "Ask SIGLENS AI…",
                 "keyHint": "Enter to send, Shift+Enter for a new line",

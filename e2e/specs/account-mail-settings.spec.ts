@@ -77,6 +77,12 @@ async function ensureAaplWatched(page: Page): Promise<void> {
     if ((await star.getAttribute('aria-pressed')) !== 'true') {
         await star.click();
         await expect(star).toHaveAttribute('aria-pressed', 'true');
+        // `aria-pressed`는 낙관적 갱신이라 저장 전에 켜진다. 담기 액션은 같은 클릭이 먼저 띄운 서버 액션(메일 알림
+        // 제안 조회) 뒤에 줄을 서므로, 여기서 바로 다른 화면으로 가면 담기 요청이 나가지 못하고 버려진다. 저장이
+        // 끝나야 뜨는 성공 토스트를 기다린다.
+        await expect(toast(page, '관심종목에 담았어요')).toBeVisible({
+            timeout: SETTLE_TIMEOUT_MS,
+        });
     }
 }
 

@@ -52,9 +52,20 @@ describe('UnsubscribeConfirm', () => {
         render(<UnsubscribeConfirm />);
 
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '수신거부 링크가 올바르지 않아요'
+            '수신 거부 링크가 맞지 않아요'
         );
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        // 버튼이 없으니 "아래 버튼을 누르면…" 안내도 없고, 출구는 메일 설정이다.
+        expect(screen.queryByText(/아래 버튼을 누르면/)).toBeNull();
+        expect(
+            screen.getByRole('link', { name: '메일 설정 열기' })
+        ).toHaveAttribute('href', '/email-report');
+    });
+
+    it('확인 전에만 "아래 버튼을 누르면…" 안내를 보인다', () => {
+        setup();
+        render(<UnsubscribeConfirm />);
+        expect(screen.getByText(/아래 버튼을 누르면/)).toBeInTheDocument();
     });
 
     it('성공하면 완료 안내와 계정 설정 링크를 보이고 버튼을 내린다', () => {
@@ -62,12 +73,13 @@ describe('UnsubscribeConfirm', () => {
         render(<UnsubscribeConfirm />);
 
         expect(
-            screen.getByText('정기 리포트를 더 이상 보내지 않아요.')
+            screen.getByText('정기 리포트를 그만 보낼게요')
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '메일 설정으로 가기' })
+            screen.getByRole('link', { name: '메일 설정 열기' })
         ).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.queryByText(/아래 버튼을 누르면/)).toBeNull();
     });
 
     it('서버 오류 결과의 문구를 보인다', () => {
@@ -88,7 +100,7 @@ describe('UnsubscribeConfirm', () => {
         render(<UnsubscribeConfirm />);
 
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '수신거부에 실패했어요'
+            '수신 거부를 하지 못했어요'
         );
     });
 

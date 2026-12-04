@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { use, useCallback, useMemo, type ReactNode } from 'react';
+import { use, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useHrefBase } from '@/shared/i18n/LocaleContext';
 import { useLocalePath } from '@/shared/i18n/useLocalePath';
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/shared/model/NavigationPendingContext';
 import {
     SearchOverlayTriggerContext,
+    type SearchOverlayMode,
     type SearchOverlayTrigger,
 } from '@/shared/model/SearchOverlayTriggerContext';
 import { useSearchOverlay } from '../hooks/useSearchOverlay';
@@ -48,6 +49,16 @@ import { SearchOverlay } from '../ui/SearchOverlay';
  */
 export function SearchOverlayProvider({ children }: { children: ReactNode }) {
     const { isOpen, open, close, dismissForNavigation } = useSearchOverlay();
+    // 연 쪽이 정한다. 헤더 검색은 이동, 관심종목 화면의 "종목 담기"는 담기다. 닫힌 동안의 값은 쓰이지 않는다.
+    const [mode, setMode] = useState<SearchOverlayMode>('navigate');
+    const openForNavigation = useCallback(() => {
+        setMode('navigate');
+        open();
+    }, [open]);
+    const openWatchlistAdd = useCallback(() => {
+        setMode('watchlistAdd');
+        open();
+    }, [open]);
     const router = useRouter();
     const toLocalePath = useLocalePath();
     const base = useHrefBase();
@@ -99,13 +110,17 @@ export function SearchOverlayProvider({ children }: { children: ReactNode }) {
     // 소비자는 `open`만 필요하다. `isOpen`을 값에 넣으면 오버레이가 열리고 닫힐 때마다
     // 전 소비자가 리렌더된다 — 헤더는 모든 라우트에 있으므로 그 비용이 전역이다.
     const t = useTranslations('features.ticker-search');
-    const value = useMemo(() => ({ open }), [open]);
+    const value = useMemo<SearchOverlayTrigger>(
+        () => ({ open: openForNavigation, openWatchlistAdd }),
+        [openForNavigation, openWatchlistAdd]
+    );
 
     return (
         <SearchOverlayTriggerContext value={value}>
             {children}
             <SearchOverlay
                 isOpen={isOpen}
+                mode={mode}
                 onClose={close}
                 onNavigate={navigateToSymbol}
             />

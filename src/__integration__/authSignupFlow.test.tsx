@@ -55,7 +55,7 @@ describe('Auth Signup Flow', () => {
     it('renders phase 1: email verification request', async () => {
         const SignupForm = await importSignupForm();
         render(<SignupForm />);
-        expect(screen.getByText('이메일로 가입하기')).toBeInTheDocument();
+        expect(screen.getByText('1/3 이메일 확인')).toBeInTheDocument();
         expect(screen.getByLabelText('이메일')).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: '인증 코드 받기' })

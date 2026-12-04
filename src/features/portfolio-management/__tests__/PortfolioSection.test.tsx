@@ -167,8 +167,11 @@ describe('PortfolioSection', () => {
     it('renders a holding row with symbol, quantity and price', () => {
         setHoldings({ holdings: [HOLDING] });
         render(<PortfolioSection />);
-        expect(screen.getByText('Apple Inc. (AAPL)')).toBeInTheDocument();
-        expect(screen.getByText(/10주, 평단 \$150\.5/)).toBeInTheDocument();
+        // 이름은 카탈로그 이름, 티커는 둘째 줄, 통화는 심볼에서(하드코딩한 `$`가 아니다).
+        expect(screen.getByText('애플')).toBeInTheDocument();
+        expect(screen.getByText('AAPL')).toBeInTheDocument();
+        expect(screen.getByText('수량 10')).toBeInTheDocument();
+        expect(screen.getByText('평단 US$150.50')).toBeInTheDocument();
     });
 
     it('submits the add form with the entered symbol/quantity/averagePrice', async () => {
@@ -207,10 +210,10 @@ describe('PortfolioSection', () => {
         await user.click(screen.getByRole('button', { name: '추가' }));
 
         expect(
-            await screen.findByText('AAPL 보유종목을 저장했어요')
+            await screen.findByText('애플 보유종목을 저장했어요')
         ).toBeInTheDocument();
         expect(screen.getByRole('status')).toHaveTextContent(
-            'AAPL 보유종목을 저장했어요'
+            '애플 보유종목을 저장했어요'
         );
     });
 
@@ -243,7 +246,7 @@ describe('PortfolioSection', () => {
         });
         render(<PortfolioSection />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -275,7 +278,7 @@ describe('PortfolioSection', () => {
         });
         render(<PortfolioSection onHoldingsChange={onHoldingsChange} />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
         await user.click(
             within(row).getByRole('button', { name: 'AAPL 보유종목 삭제' })
@@ -320,7 +323,7 @@ describe('PortfolioSection', () => {
             });
         render(<PortfolioSection onHoldingsChange={onHoldingsChange} />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -348,7 +351,7 @@ describe('PortfolioSection', () => {
         });
         render(<PortfolioSection />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -359,7 +362,7 @@ describe('PortfolioSection', () => {
         );
 
         expect(
-            await screen.findByText('AAPL 보유종목을 삭제했어요')
+            await screen.findByText('애플 보유종목을 삭제했어요')
         ).toBeInTheDocument();
     });
 
@@ -371,7 +374,7 @@ describe('PortfolioSection', () => {
         });
         render(<PortfolioSection />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -409,7 +412,7 @@ describe('PortfolioSection', () => {
         });
         render(<PortfolioSection />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -446,7 +449,7 @@ describe('PortfolioSection', () => {
 
         // Success is announced in the section's polite status region.
         expect(
-            screen.getByText('AAPL 보유종목을 저장했어요')
+            screen.getByText('애플 보유종목을 저장했어요')
         ).toBeInTheDocument();
     });
 
@@ -455,7 +458,7 @@ describe('PortfolioSection', () => {
         setHoldings({ holdings: [HOLDING] });
         render(<PortfolioSection />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -475,7 +478,7 @@ describe('PortfolioSection', () => {
         });
         render(<PortfolioSection />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -491,7 +494,7 @@ describe('PortfolioSection', () => {
             )
         ).toBeInTheDocument();
         // Row is not removed - the symbol is still on screen.
-        expect(screen.getByText('Apple Inc. (AAPL)')).toBeInTheDocument();
+        expect(screen.getByText('애플')).toBeInTheDocument();
     });
 
     it('shows a generic delete error and does not crash when remove.mutateAsync rejects outright', async () => {
@@ -502,7 +505,7 @@ describe('PortfolioSection', () => {
         );
         render(<PortfolioSection />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -518,7 +521,7 @@ describe('PortfolioSection', () => {
             )
         ).toBeInTheDocument();
         // Row is not removed - the symbol is still on screen.
-        expect(screen.getByText('Apple Inc. (AAPL)')).toBeInTheDocument();
+        expect(screen.getByText('애플')).toBeInTheDocument();
     });
 
     it('restores the normal row buttons without deleting when 취소 is clicked on the delete confirm', async () => {
@@ -526,7 +529,7 @@ describe('PortfolioSection', () => {
         const { remove } = setHoldings({ holdings: [HOLDING] });
         render(<PortfolioSection />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -552,7 +555,7 @@ describe('PortfolioSection', () => {
         setHoldings({ holdings: [HOLDING] });
         render(<PortfolioSection />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -569,7 +572,7 @@ describe('PortfolioSection', () => {
         setHoldings({ holdings: [HOLDING] });
         render(<PortfolioSection />);
 
-        const row = screen.getByText('Apple Inc. (AAPL)').closest('li');
+        const row = screen.getByText('애플').closest('li');
         if (!row) throw new Error('holding row not found');
 
         await user.click(
@@ -613,7 +616,7 @@ describe('PortfolioSection', () => {
         await user.type(screen.getAllByLabelText('평단')[0], '10');
         await user.click(screen.getByRole('button', { name: '추가' }));
         await user.click(
-            within(rowFor('Apple Inc. (AAPL)')).getByRole('button', {
+            within(rowFor('애플')).getByRole('button', {
                 name: 'AAPL 보유종목 수정',
             })
         );
@@ -635,7 +638,7 @@ describe('PortfolioSection', () => {
         await user.type(screen.getByLabelText('수량'), '1');
         await user.type(screen.getByLabelText('평단'), '10');
         await user.click(screen.getByRole('button', { name: '추가' }));
-        const row = rowFor('Apple Inc. (AAPL)');
+        const row = rowFor('애플');
         await user.click(
             within(row).getByRole('button', { name: 'AAPL 보유종목 수정' })
         );
@@ -649,7 +652,7 @@ describe('PortfolioSection', () => {
         const user = userEvent.setup();
         setHoldings({ holdings: [HOLDING] });
         render(<PortfolioSection />);
-        const row = rowFor('Apple Inc. (AAPL)');
+        const row = rowFor('애플');
 
         await user.click(
             within(row).getByRole('button', { name: 'AAPL 보유종목 수정' })
@@ -665,8 +668,8 @@ describe('PortfolioSection', () => {
         const user = userEvent.setup();
         setHoldings({ holdings: [HOLDING, SECOND_HOLDING] });
         render(<PortfolioSection />);
-        const first = rowFor('Apple Inc. (AAPL)');
-        const second = rowFor('Microsoft Corp. (MSFT)');
+        const first = rowFor('애플');
+        const second = rowFor('마이크로소프트');
 
         await user.click(
             within(second).getByRole('button', { name: 'MSFT 보유종목 삭제' })
@@ -691,7 +694,7 @@ describe('PortfolioSection', () => {
             } as unknown as Holdings['remove'],
         });
         render(<PortfolioSection />);
-        const second = rowFor('Microsoft Corp. (MSFT)');
+        const second = rowFor('마이크로소프트');
 
         await user.click(
             within(second).getByRole('button', { name: 'MSFT 보유종목 삭제' })
@@ -713,7 +716,7 @@ describe('PortfolioSection', () => {
             } as unknown as Holdings['remove'],
         });
         render(<PortfolioSection />);
-        const row = rowFor('Apple Inc. (AAPL)');
+        const row = rowFor('애플');
 
         await user.click(
             within(row).getByRole('button', { name: 'AAPL 보유종목 삭제' })
@@ -736,8 +739,8 @@ describe('PortfolioSection', () => {
             })
         );
         render(<PortfolioSection />);
-        const first = rowFor('Apple Inc. (AAPL)');
-        const second = rowFor('Microsoft Corp. (MSFT)');
+        const first = rowFor('애플');
+        const second = rowFor('마이크로소프트');
         await user.click(
             within(first).getByRole('button', { name: 'AAPL 보유종목 삭제' })
         );

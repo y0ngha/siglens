@@ -3,13 +3,21 @@
 import { cn } from '@/shared/lib/cn';
 import type { TickerSearchResult } from '@/shared/lib/types';
 import { marketBadgeSpec, resultDisplayNames } from '../lib/resultDisplay';
-import { SEARCH_ROW_CLASS } from '../lib/searchLabels';
+import { ADD_ROW_DISABLED, SEARCH_ROW_CLASS } from '../lib/searchLabels';
 import { MarketBadge } from './MarketBadge';
+import { AddStateMark } from './search-overlay/AddStateMark';
 
 interface SearchResultRowProps {
     result: TickerSearchResult;
     onSelect: (symbol: string, label: string) => void;
     className?: string;
+    /**
+     * 담기 모드에서만 준다. 주면 행이 관심종목 토글 버튼이 되어 `aria-pressed`와 끝의 "담김"/"담기" 표시로
+     * 상태를 알린다(DESIGN.md#DS-22). 주지 않으면 이동 행이다.
+     */
+    added?: boolean;
+    /** 담기 모드에서 목록을 아직 모를 때. 누를 수 없다. */
+    disabled?: boolean;
 }
 
 /**
@@ -40,6 +48,8 @@ export function SearchResultRow({
     result,
     onSelect,
     className,
+    added,
+    disabled,
 }: SearchResultRowProps) {
     // 표시 규칙은 데스크톱 자동완성과 공유한다 — `lib/resultDisplay.ts` 참고.
     const { primaryName, secondaryName } = resultDisplayNames(result);
@@ -49,7 +59,9 @@ export function SearchResultRow({
         <button
             type="button"
             onClick={() => onSelect(result.symbol, primaryName)}
-            className={cn(SEARCH_ROW_CLASS, className)}
+            aria-pressed={added}
+            disabled={disabled}
+            className={cn(SEARCH_ROW_CLASS, ADD_ROW_DISABLED, className)}
         >
             {/* `min-w-0`이 없으면 flex 자식이 축소되지 않아 `truncate`가 동작하지 않는다. */}
             <span className="min-w-0 flex-1">
@@ -79,6 +91,7 @@ export function SearchResultRow({
                     <MarketBadge {...badge} />
                 </>
             )}
+            {added !== undefined && <AddStateMark added={added} />}
         </button>
     );
 }

@@ -23,3 +23,19 @@ export function useOpenTickerSearch(): () => void {
         document.getElementById(HEADER_SEARCH_INPUT_ID)?.focus();
     }, [overlay]);
 }
+
+/**
+ * 관심종목 화면의 "종목 담기"가 부르는 함수. 검색 오버레이를 담기 모드로 연다 — 행을 누르면 이동하지 않고
+ * 관심종목에 넣고 빼며, 오버레이는 "완료"를 누를 때까지 남는다. 헤더 인라인 검색에는 담기 모드가 없으므로
+ * 데스크톱에서도 오버레이를 연다. 프로바이더가 없는 트리에서는 일반 검색처럼 헤더 입력에 포커스를 보낸다.
+ */
+export function useOpenWatchlistAdd(): () => void {
+    const overlay = use(SearchOverlayTriggerContext);
+    return useCallback(() => {
+        if (overlay) {
+            overlay.openWatchlistAdd();
+            return;
+        }
+        document.getElementById(HEADER_SEARCH_INPUT_ID)?.focus();
+    }, [overlay]);
+}

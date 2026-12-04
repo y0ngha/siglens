@@ -114,7 +114,7 @@ describe('MailAlertManage', () => {
         show();
 
         expect(
-            screen.getByText('g***@example.com로 보내 드려요.')
+            screen.getByText('받는 주소: g***@example.com')
         ).toBeInTheDocument();
         expect(screen.getAllByRole('switch')).toHaveLength(2);
         expect(topicSwitch(AAPL_LABEL)).toBeChecked();

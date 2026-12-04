@@ -7,6 +7,7 @@
 import { useTranslations } from 'next-intl';
 import type { RefObject } from 'react';
 import { useInertWhenHidden } from '@/shared/hooks/useInertWhenHidden';
+import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { MenuIcon } from '@/shared/ui/StrokeIcons';
 
@@ -58,7 +59,11 @@ export function MobileChatBar({
                 }
                 aria-expanded={drawerOpen}
                 // 긴 제목 옆에서 이 버튼까지 줄어 "대화 목록"이 두 줄로 꺾였다 — 줄어드는 쪽은 제목이다.
-                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded px-2 text-sm whitespace-nowrap text-secondary-200 hover:bg-secondary-800 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none active:bg-secondary-800"
+                // 바 높이를 지키려고 보이는 높이는 36px로 두고 누를 높이만 44px로 늘린다(DESIGN.md#DS-23).
+                className={cn(
+                    TOUCH_TARGET_44,
+                    'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded px-2 text-sm whitespace-nowrap text-secondary-200 hover:bg-secondary-800 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none active:bg-secondary-800'
+                )}
             >
                 <MenuIcon className="size-4" />
                 {t('ChatShell.openConversations')}

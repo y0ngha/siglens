@@ -49,7 +49,7 @@ describe('DeleteAccountConfirm', () => {
     it('shows default hint when input is empty', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         expect(
-            screen.getByText('이메일이 일치해야 탈퇴 버튼이 활성화됩니다.')
+            screen.getByText('이메일이 맞아야 탈퇴할 수 있어요.')
         ).toBeInTheDocument();
     });
 
@@ -62,9 +62,7 @@ describe('DeleteAccountConfirm', () => {
             ),
             'wrong@test.com'
         );
-        expect(
-            screen.getByText('입력한 이메일이 본인 이메일과 일치하지 않습니다.')
-        ).toBeInTheDocument();
+        expect(screen.getByText('내 이메일과 달라요.')).toBeInTheDocument();
     });
 
     it('shows match hint and enables submit when input matches email', async () => {
@@ -77,9 +75,7 @@ describe('DeleteAccountConfirm', () => {
             USER_EMAIL
         );
         expect(
-            screen.getByText(
-                '입력한 이메일이 일치합니다. 탈퇴 버튼이 활성화되었습니다.'
-            )
+            screen.getByText('이메일이 맞아요. 이제 탈퇴할 수 있어요.')
         ).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: '계정 영구 삭제' })
@@ -108,7 +104,7 @@ describe('DeleteAccountConfirm', () => {
         });
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '로그인이 필요합니다.'
+            '로그인이 필요해요.'
         );
     });
 
@@ -120,7 +116,7 @@ describe('DeleteAccountConfirm', () => {
         setFormState({
             error: {
                 code: 'user_not_found',
-                message: '사용자 계정을 찾을 수 없습니다.',
+                message: '계정을 찾지 못했어요.',
             },
         });
         renderWithIntl(<DeleteAccountConfirm userEmail={USER_EMAIL} />, {
@@ -130,7 +126,7 @@ describe('DeleteAccountConfirm', () => {
             'We could not find that account.'
         );
         expect(screen.getByRole('alert')).not.toHaveTextContent(
-            '사용자 계정을 찾을 수 없습니다.'
+            '계정을 찾지 못했어요.'
         );
     });
 

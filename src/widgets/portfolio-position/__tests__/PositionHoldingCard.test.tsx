@@ -75,6 +75,15 @@ describe('PositionHoldingCard', () => {
         );
     });
 
+    it('titles the card like the holding row: catalog name, ticker on its own line', () => {
+        const { wrapper } = createQueryClientWrapper();
+        render(<PositionHoldingCard holding={HOLDING_AAPL} />, { wrapper });
+
+        expect(screen.getByText('애플')).toHaveClass('line-clamp-2');
+        expect(screen.getByText('AAPL')).toHaveAttribute('translate', 'no');
+        expect(screen.queryByText('Apple Inc. (AAPL)')).toBeNull();
+    });
+
     it('does not fetch bars until the card scrolls into view (observer-gated)', async () => {
         mockGetBarsAction.mockResolvedValue(BARS_DATA as never);
         const { wrapper } = createQueryClientWrapper();

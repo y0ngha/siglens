@@ -363,6 +363,37 @@ describe('useWatchlist', () => {
             expect(result.current.has('MSFT')).toBe(false);
         });
 
+        it('notify를 주면 서버 문구를 토스트 대신 그쪽으로만 보낸다(검색 오버레이 담기 모드)', async () => {
+            mockAdd.mockResolvedValue({
+                status: 'error',
+                code: 'symbol_not_found',
+                message: '없는 종목이에요',
+            });
+            const notify = vi.fn();
+            const { wrapper } = createQueryClientWrapper();
+            const { result } = renderHook(() => useWatchlist(), { wrapper });
+            await waitFor(() => expect(result.current.isHydrated).toBe(true));
+            let toggled: string | undefined;
+            let added: string | undefined;
+            await act(async () => {
+                toggled = await result.current.toggle(
+                    { symbol: 'ZZZZ', label: 'ZZZZ' },
+                    'search',
+                    notify
+                );
+                added = await result.current.add(
+                    { symbol: 'ZZZZ', label: 'ZZZZ' },
+                    'search',
+                    notify
+                );
+            });
+            expect(toggled).toBe('failed');
+            expect(added).toBe('failed');
+            expect(notify).toHaveBeenCalledTimes(2);
+            expect(notify).toHaveBeenCalledWith('없는 종목이에요');
+            expect(toast.showToast).not.toHaveBeenCalled();
+        });
+
         it('액션이 던지면 failed와 일반 에러 토스트', async () => {
             mockAdd.mockRejectedValue(new Error('network'));
             const { wrapper } = createQueryClientWrapper();

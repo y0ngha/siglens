@@ -72,6 +72,36 @@ test.describe('watchlist (anonymous → signup merge)', () => {
         await expect(page.getByTestId('portfolio-signup-cta')).toBeVisible();
     });
 
+    test('"종목 담기" opens the search in add mode: rows toggle the watchlist without leaving the page', async ({
+        page,
+    }) => {
+        await page.goto('/watchlist');
+        await page.getByRole('button', { name: '종목 담기' }).click();
+
+        const dialog = page.getByRole('dialog', {
+            name: '관심종목에 담을 종목을 골라요',
+        });
+        await expect(dialog).toBeVisible();
+        // 입력 전에는 인기 종목이 담기 토글로 보인다(검색 서버 없이도 확인된다).
+        const appleRow = dialog.getByRole('button', { name: /AAPL/ });
+        await expect(appleRow).toHaveAttribute('aria-pressed', 'false', {
+            timeout: SETTLE_TIMEOUT_MS,
+        });
+        await appleRow.click();
+        await expect(appleRow).toHaveAttribute('aria-pressed', 'true');
+        await expect(appleRow).toContainText('담김');
+        // 이동하지 않고 오버레이가 열린 채로 남는다.
+        await expect(page).toHaveURL(/\/watchlist$/);
+        await expect(dialog).toBeVisible();
+
+        await dialog.getByRole('button', { name: '완료' }).click();
+        await expect(dialog).toBeHidden();
+        const list = page.getByRole('list', { name: '관심종목 목록' });
+        await expect(list.locator('a[href="/AAPL"]')).toBeVisible({
+            timeout: SETTLE_TIMEOUT_MS,
+        });
+    });
+
     test('signing up with local symbols merges them and shows the toast on the landing page', async ({
         page,
     }) => {

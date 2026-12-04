@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { SearchWatchlistStar } from '@/features/watchlist/ui/SearchWatchlistStar';
 import type { TickerSearchResult } from '@/shared/lib/types';
+import type { WatchlistAddMode } from '../../hooks/useWatchlistAddMode';
 import { resultDisplayNames } from '../../lib/resultDisplay';
 import type { SearchStatus } from '../../lib/searchStatus';
 import { SearchResultRow } from '../SearchResultRow';
@@ -19,6 +20,8 @@ interface OverlayResultsProps {
     results: readonly TickerSearchResult[];
     status: SearchStatus;
     onSelect: (symbol: string, label: string) => void;
+    /** 담기 모드면 행 자체가 관심종목 토글이라 옆의 ★를 그리지 않는다. */
+    addMode: WatchlistAddMode | null;
 }
 
 /**
@@ -34,6 +37,7 @@ export function OverlayResults({
     results,
     status,
     onSelect,
+    addMode,
 }: OverlayResultsProps) {
     const t = useTranslations('features.ticker-search');
     // 새 상태가 생기면 컴파일이 실패하도록 전부 적는다. 아무것도 보이지 않는 상태는 null이다.
@@ -66,23 +70,33 @@ export function OverlayResults({
 
     return (
         <section aria-label={t('search.resultsLabel')}>
-            {results.map(result => (
-                // 행(이동)과 ★(담기)는 형제 버튼이다 — 둘 다 Tab 정지점이고, ★를 눌러도
-                // 이동하지 않는다.
-                <div key={result.symbol} className="flex items-center pr-2">
+            {results.map(result =>
+                addMode ? (
                     <SearchResultRow
+                        key={result.symbol}
                         result={result}
                         onSelect={onSelect}
-                        className="min-w-0 flex-1"
+                        added={addMode.isAdded(result.symbol)}
+                        disabled={addMode.isPending}
                     />
-                    <SearchWatchlistStar
-                        symbol={result.symbol}
-                        label={resultDisplayNames(result).primaryName}
-                        focusable
-                        className="size-11"
-                    />
-                </div>
-            ))}
+                ) : (
+                    // 행(이동)과 ★(담기)는 형제 버튼이다 — 둘 다 Tab 정지점이고, ★를 눌러도
+                    // 이동하지 않는다.
+                    <div key={result.symbol} className="flex items-center pr-2">
+                        <SearchResultRow
+                            result={result}
+                            onSelect={onSelect}
+                            className="min-w-0 flex-1"
+                        />
+                        <SearchWatchlistStar
+                            symbol={result.symbol}
+                            label={resultDisplayNames(result).primaryName}
+                            focusable
+                            className="size-11"
+                        />
+                    </div>
+                )
+            )}
             {statusMessage && (
                 <p className={statusMessage.className}>{statusMessage.text}</p>
             )}

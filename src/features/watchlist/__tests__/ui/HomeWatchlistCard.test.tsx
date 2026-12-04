@@ -2,8 +2,10 @@ const quote = vi.hoisted(() => ({ useWatchlistQuote: vi.fn() }));
 const openSearch = vi.hoisted(() => vi.fn());
 vi.mock('@/features/watchlist/hooks/useWatchlist');
 vi.mock('@/features/watchlist/hooks/useWatchlistQuote', () => quote);
+const openWatchlistAdd = vi.hoisted(() => vi.fn());
 vi.mock('@/features/watchlist/hooks/useOpenTickerSearch', () => ({
     useOpenTickerSearch: () => openSearch,
+    useOpenWatchlistAdd: () => openWatchlistAdd,
 }));
 
 import { render, screen, within } from '@testing-library/react';

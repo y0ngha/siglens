@@ -34,6 +34,7 @@ export function WatchlistSortSelect({
             </label>
             <NativeSelect
                 wrapperClassName="w-32"
+                className="h-11"
                 id={id}
                 value={value}
                 onChange={event => {

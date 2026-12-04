@@ -6,12 +6,14 @@
 import { useTranslations } from 'next-intl';
 import type { MouseEvent, ReactNode, Ref } from 'react';
 import type { ConversationListItem } from '@/entities/chat-conversation/model';
+import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { CloseIcon, PencilIcon, TrashIcon } from '@/shared/ui/StrokeIcons';
 import { AI_HOVER_REVEAL } from '../aiSurfaceStyles';
 
 /** 아이콘 행 동작 — 언제나 닿지만, 마우스 기기의 넓은 화면에서는 hover/focus 때만 떠올라 목록이 목록으로 읽힌다(터치 기기는 항상 보인다). */
 const ROW_ACTION = cn(
+    TOUCH_TARGET_44,
     'inline-flex size-7 shrink-0 items-center justify-center rounded text-secondary-400 hover:bg-secondary-700 hover:text-secondary-100 active:bg-secondary-700 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none',
     AI_HOVER_REVEAL
 );
@@ -55,7 +57,9 @@ export function ConversationRow({
         <li
             ref={rowRef}
             className={cn(
-                'group relative flex min-h-9 items-center gap-0.5 rounded-lg pr-1 pl-2.5 text-sm',
+                // 줄 높이를 44px로 둔다. 동작 버튼의 누를 영역(`TOUCH_TARGET_44`, 44px)이 줄 안에 머물러 이웃 대화
+                // 줄의 탭을 가로채지 않는다(줄이 36px였을 때는 위아래로 4px씩 넘쳤다).
+                'group relative flex min-h-11 items-center gap-0.5 rounded-lg pr-1 pl-2.5 text-sm',
                 isActive
                     ? 'bg-secondary-800 text-secondary-100 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary-400'
                     : 'text-secondary-300 hover:bg-secondary-800 hover:text-secondary-100 active:bg-secondary-800'
@@ -80,14 +84,20 @@ export function ConversationRow({
                     <button
                         type="button"
                         onClick={onConfirmDelete}
-                        className="rounded px-1 font-medium underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                        className={cn(
+                            TOUCH_TARGET_44,
+                            'rounded px-2 py-1 font-medium underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
+                        )}
                     >
                         {t('Sidebar.fc81e2')}
                     </button>
                     <button
                         type="button"
                         onClick={onCancelDelete}
-                        className="rounded px-1 text-secondary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                        className={cn(
+                            TOUCH_TARGET_44,
+                            'rounded px-2 py-1 text-secondary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
+                        )}
                     >
                         {t('Sidebar.19b2d1')}
                     </button>

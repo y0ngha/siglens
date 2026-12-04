@@ -47,7 +47,7 @@ describe('EmailReportUnsubscribePage', () => {
         const en = await generateMetadata({ params: params('en') });
 
         expect(ko.title).toBe('정기 리포트 수신 거부');
-        expect(ko.description).toBe('시그렌즈 정기 리포트 수신을 거부합니다.');
+        expect(ko.description).toBe('시그렌즈 정기 리포트 수신을 거부해요.');
         expect(ko.robots).toEqual({ index: false, follow: false });
         expect(ko.alternates?.canonical).toBe(
             'https://siglens.io/email-report/unsubscribe'

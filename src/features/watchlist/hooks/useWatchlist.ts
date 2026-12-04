@@ -33,18 +33,23 @@ export interface UseWatchlistResult {
     /** 회원: 서버, 비회원: 로컬. 최근 담은 순. */
     items: WatchlistItemView[];
     has: (symbol: string) => boolean;
-    /** 있으면 빼고 없으면 담는다. 담기 성공에만 `watchlist_added {source}`를 보낸다. */
+    /**
+     * 있으면 빼고 없으면 담는다. 담기 성공에만 `watchlist_added {source}`를 보낸다. 상한·실패 문구는 기본으로
+     * 토스트에 띄우고, `notify`를 주면 토스트 대신 그쪽으로만 보낸다(토스트를 덮는 검색 오버레이의 담기 모드).
+     */
     toggle: (
         entry: RawWatchlistInput,
-        source: WatchlistSource
+        source: WatchlistSource,
+        notify?: (message: string) => void
     ) => Promise<WatchlistToggleOutcome>;
     /**
      * 담기 전용. 이미 담겨 있으면(다른 탭에서 먼저 담은 경우 포함) 아무것도 하지 않고 `added`를
-     * 돌려준다 — `toggle`과 달리 절대 빼지 않는다. 이벤트는 실제로 담았을 때만 보낸다.
+     * 돌려준다 — `toggle`과 달리 절대 빼지 않는다. 이벤트는 실제로 담았을 때만 보낸다. `notify`는 `toggle`과 같다.
      */
     add: (
         entry: RawWatchlistInput,
-        source: WatchlistSource
+        source: WatchlistSource,
+        notify?: (message: string) => void
     ) => Promise<WatchlistAddOutcome>;
     /** 명시적 삭제(`/watchlist` 목록·보유로 전환·검색 담기 되돌리기). 이벤트 없음. */
     remove: (symbol: string) => Promise<boolean>;
@@ -59,6 +64,14 @@ export interface UseWatchlistResult {
      * 목록이라 "비어 있음"이 "계정에 없음"을 뜻하지 않는다 — 빈 상태 CTA는 이 값이 false일 때만 그린다.
      */
     isIdentityPending: boolean;
+}
+
+/** 호출부가 문구를 직접 받겠다고 하면(`notify`) 토스트 대신 그쪽으로 보낸다. 한 곳에서만 알리게 한다. */
+function withNotify(
+    context: WatchlistWriteContext,
+    notify: ((message: string) => void) | undefined
+): WatchlistWriteContext {
+    return notify ? { ...context, showMessage: notify } : context;
 }
 
 function trackWatchlistAdded(source: WatchlistSource): void {
@@ -149,18 +162,28 @@ export function useWatchlist(): UseWatchlistResult {
     const add = useCallback(
         (
             entry: RawWatchlistInput,
-            source: WatchlistSource
+            source: WatchlistSource,
+            notify?: (message: string) => void
         ): Promise<WatchlistAddOutcome> =>
-            addToWatchlist(latestRef.current, entry, source),
+            addToWatchlist(
+                withNotify(latestRef.current, notify),
+                entry,
+                source
+            ),
         []
     );
     // HK-1 예외: 위 ref를 읽는 핸들러라 ref 뒤에 둔다.
     const toggle = useCallback(
         (
             entry: RawWatchlistInput,
-            source: WatchlistSource
+            source: WatchlistSource,
+            notify?: (message: string) => void
         ): Promise<WatchlistToggleOutcome> =>
-            toggleWatchlist(latestRef.current, entry, source),
+            toggleWatchlist(
+                withNotify(latestRef.current, notify),
+                entry,
+                source
+            ),
         []
     );
 

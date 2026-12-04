@@ -100,7 +100,7 @@ describe('usePortfolioSection', () => {
         await act(() => result.current.saveEdit('AAPL', INPUT));
 
         expect(result.current.editingSymbol).toBeNull();
-        expect(result.current.statusMessage).toBe('AAPL 보유종목을 저장했어요');
+        expect(result.current.statusMessage).toBe('애플 보유종목을 저장했어요');
         expect(onHoldingsChange).toHaveBeenCalledTimes(1);
     });
 
@@ -202,7 +202,7 @@ describe('usePortfolioSection', () => {
         await act(() => result.current.confirmDelete('AAPL'));
 
         expect(result.current.confirmingDeleteSymbol).toBeNull();
-        expect(result.current.statusMessage).toBe('AAPL 보유종목을 삭제했어요');
+        expect(result.current.statusMessage).toBe('애플 보유종목을 삭제했어요');
         expect(onHoldingsChange).toHaveBeenCalledTimes(1);
     });
 

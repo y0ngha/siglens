@@ -160,7 +160,7 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
         });
         expect(
             screen.getByText(
-                'guest@example.com로 보낸 6자리 코드를 입력해 주세요'
+                '6자리 코드를 입력해 주세요. 보낸 주소: guest@example.com'
             )
         ).toBeInTheDocument();
         expect(code).toHaveAttribute('inputmode', 'numeric');
@@ -173,7 +173,7 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
 
         expect(
             await screen.findByText(
-                '신청했어요. 새로 잡힌 소식이 있으면 한국 시간 아침에 g***@example.com로 보내 드려요.'
+                '신청했어요. 새로 잡힌 소식이 있으면 한국 시간 아침에 보내 드려요. 받는 주소: g***@example.com'
             )
         ).toBeInTheDocument();
         expect(formValues(actions.confirm)).toEqual({
@@ -366,7 +366,7 @@ describe('MailAlertDialog 코드 없이 받는 경우', () => {
         open({ status: 'member', maskedEmail: 'm***@example.com' });
 
         expect(
-            await screen.findByText('m***@example.com로 보내 드려요.')
+            await screen.findByText('받는 주소: m***@example.com')
         ).toBeInTheDocument();
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: '받기' }));
@@ -390,7 +390,7 @@ describe('MailAlertDialog 코드 없이 받는 경우', () => {
         open({ status: 'known', maskedEmail: 'g***@example.com' });
 
         expect(
-            await screen.findByText('g***@example.com로 받고 있어요.')
+            await screen.findByText('지금 받는 주소: g***@example.com')
         ).toBeInTheDocument();
         await user.click(
             screen.getByRole('button', { name: '이 항목도 받기' })

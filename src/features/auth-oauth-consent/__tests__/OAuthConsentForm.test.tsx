@@ -114,7 +114,7 @@ describe('OAuthConsentForm', () => {
         render(<OAuthConsentForm {...baseProps} />);
         // 액션의 한국어 폴백 `message`가 아니라 코드로 번역한 카탈로그 문구를 띄운다.
         expect(
-            screen.getByText('개인정보처리방침과 이용약관에 동의해주세요.')
+            screen.getByText('개인정보처리방침과 이용약관에 동의해 주세요.')
         ).toBeInTheDocument();
         expect(
             screen.queryByText('약관에 동의해 주세요.')
@@ -146,7 +146,7 @@ describe('OAuthConsentForm', () => {
         setupHook({
             error: {
                 code: 'consent_required',
-                message: '개인정보처리방침과 이용약관에 동의해주세요.',
+                message: '개인정보처리방침과 이용약관에 동의해 주세요.',
             },
         });
         renderWithIntl(<OAuthConsentForm {...baseProps} />, { locale: 'en' });
@@ -156,7 +156,7 @@ describe('OAuthConsentForm', () => {
             )
         ).toBeInTheDocument();
         expect(
-            screen.queryByText('개인정보처리방침과 이용약관에 동의해주세요.')
+            screen.queryByText('개인정보처리방침과 이용약관에 동의해 주세요.')
         ).not.toBeInTheDocument();
     });
 
