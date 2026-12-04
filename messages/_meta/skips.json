@@ -1218,30 +1218,6 @@
         "text": "이더리움"
     },
     {
-        "file": "src/entities/x-posts/lib/companyName.ts",
-        "line": 20,
-        "reason": "search-alias-data",
-        "text": "주식회사"
-    },
-    {
-        "file": "src/entities/x-posts/lib/companyName.ts",
-        "line": 21,
-        "reason": "search-alias-data",
-        "text": "주"
-    },
-    {
-        "file": "src/entities/x-posts/lib/companyName.ts",
-        "line": 28,
-        "reason": "search-alias-data",
-        "text": "공식"
-    },
-    {
-        "file": "src/entities/x-posts/lib/companyName.ts",
-        "line": 29,
-        "reason": "search-alias-data",
-        "text": "공식계정"
-    },
-    {
         "file": "src/features/pwa-install/lib/installPrompt.ts",
         "line": 51,
         "reason": "developer-diagnostic",
