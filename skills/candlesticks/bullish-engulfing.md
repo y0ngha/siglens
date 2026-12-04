@@ -11,7 +11,7 @@ gating:
   triggers: [bullish_engulfing]
 token_cost: 318
 digest_hash: "1eb76433"
-digest_text_hash: "9ae6e77b"
+digest_text_hash: "0597fb58"
 ---
 
 ## Overview
@@ -49,7 +49,7 @@ Bullish Engulfing Guide
 - Interpret only if bullish_engulfing is listed in the detected-pattern section.
 - Shape: bearish candle, then a bullish candle whose BODY opens ≤ prior close and closes ≥ prior open (ignore wicks). The detector checks shape only — verify the preceding decline yourself (EMA20 slope, lower swing lows).
 - Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): it reversed up in most of his cases but ranked among his weakest performers — it often turns price, but the follow-through is usually short. Weight 0.55.
-- Stronger: pullback inside a larger uptrend or at support; 2nd body taller than recent candles; above-average 2nd-candle volume; RSI oversold / lower Bollinger touch. Weak: sideways range (ADX < 20) → say "sideways range — engulfing reliability is low"; also weak inside a strong primary downtrend (Bulkowski: avoid).
+- Stronger: pullback inside a larger uptrend or at support; 2nd body taller than recent candles; above-average 2nd-candle volume; RSI oversold / lower Bollinger touch. Weak: sideways range (ADX < 20) → say "sideways range: engulfing reliability is low"; also weak inside a strong primary downtrend (Bulkowski: avoid).
 - Confirmation = a later close above the pattern's high; until then call it a reversal hint, not a trend change.
 - Gapless markets (crypto) form it more easily — require extra confirmation.
 - Never derive a target from the candle; cite levels only from Market Reference / S/R.

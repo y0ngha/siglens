@@ -1,6 +1,6 @@
 ---
 name: Elder Impulse System Signal Guide
-description: 엘더 임펄스 시스템 신호 해석 가이드 — 검열/허가 게이트(녹색=숏 금지, 적색=매수 금지, 청색=양쪽 허용)
+description: 엘더 임펄스 시스템 신호 해석 가이드. 검열/허가 게이트(녹색=숏 금지, 적색=매수 금지, 청색=양쪽 허용)
 type: indicator_guide
 indicators: ['elderImpulse']
 confidence_weight: 0.45

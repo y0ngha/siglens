@@ -7,9 +7,9 @@ indicators: ['ma', 'rsi', 'macd']
 confidence_weight: 0.8
 gating:
   tier: always_on
-token_cost: 556
-digest_hash: "ad8157bd"
-digest_text_hash: "3d6a8222"
+token_cost: 558
+digest_hash: "d98c114b"
+digest_text_hash: "3cebc168"
 ---
 
 ## Overview
@@ -53,10 +53,10 @@ confidence_weight: 0.8 — checking the larger trend before reading a chart is a
 Return the summary in **this exact structured format** (one `**label**: value` pair per line):
 
 ```
-**상위 시간대 추세**: [블록의 상위 시간대 추세와 근거, 예: "주봉 상승 — EMA20이 ATR 1.62배 상승, 종가가 EMA20 상방"]
-**시간대 정렬도**: [블록의 alignment 기준, 예: "강함 — 주봉·이 차트 모두 상승" / "부분 — 한쪽이 보합" / "충돌"]
-**방향성 판단**: [종합 방향, 예: "상승 우위 — 역추세 신호는 역추세임을 명시"]
-**상세 분석**: [상위 시간대 추세, 정렬, 장기 지지·저항, 역추세 경고를 포함한 상세 분석 문단]
+**상위 시간대 추세**: [블록의 상위 시간대 추세와 근거, 예: "주봉 상승이에요. EMA20이 ATR의 1.62배만큼 올랐고 종가가 EMA20 위에 있어요"]
+**시간대 정렬도**: [블록의 alignment 기준, 예: "강함(주봉과 이 차트 모두 상승)" / "부분(한쪽이 보합)" / "충돌"]
+**방향성 판단**: [종합 방향, 예: "상승 우위", 역추세 신호는 역추세임을 명시]
+**상세 분석**: [상위 시간대 추세, 정렬, 장기 지지와 저항, 역추세 경고를 포함한 상세 분석 문단]
 ```
 
 Additional output rules:
@@ -72,9 +72,9 @@ Only when the block reads `Not measurable` (absence of measurement, not a trend)
 Rules: say whether other skills' signals run with or against the higher-timeframe trend; label counter-trend ones. Long-horizon S/R outweighs a short-term signal into it. Neutral or not measurable → lower conviction both ways. Late-stage exhaustion → warn even if aligned. Alignment is context, never a reason to act. When the trend is computed, the block says the agreement showed no measured edge only for daily-vs-weekly on equity charts (pooled U.S./Korean stocks and ETFs, next 10 sessions); every other pairing and crypto is 'not measured'; `Not measurable` prints neither. Never claim a wider scope than the block states; it does not change the top-level trend, the plan or the entry zone. Lower-TF timing can't be judged here — leave it out rather than adding a stock sentence.
 Alignment wording: aligned = 강함, mixed = 부분, opposed = 충돌. No alignment line → compare long-MA trend, short/medium structure (MA5/MA20, swings), momentum (RSI vs 50, MACD vs zero): 3 agree = 강함, 2 = 부분, long trend contradicted = 충돌.
 Output (one **label**: value per line):
-**상위 시간대 추세**: [예: 주봉 상승 — EMA20 ATR 1.62배 상승, 종가가 EMA20 상방]
-**시간대 정렬도**: [강함 / 부분 / 충돌 — 블록의 alignment 기준]
-**방향성 판단**: [예: 상승 우위 — 역추세 신호는 역추세임을 명시]
+**상위 시간대 추세**: [예: 주봉 상승이에요. EMA20이 ATR의 1.62배만큼 올랐고 종가가 EMA20 위에 있어요]
+**시간대 정렬도**: [블록의 alignment 기준으로 강함 / 부분 / 충돌]
+**방향성 판단**: [예: 상승 우위. 역추세 신호는 역추세임을 명시]
 **상세 분석**: [상위 시간대 추세, 정렬, 장기 S/R, 역추세 경고]
 card trend: the block's higher-timeframe trend; neutral if not measurable and the estimate is weak or conflicting. The top-level trend is unchanged.
 <!-- PROMPT_DIGEST:END -->

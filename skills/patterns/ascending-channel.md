@@ -1,6 +1,6 @@
 ---
 name: 상승 채널
-description: 고점과 저점이 평행하게 함께 높아지는 우상향 추세 통로 — 어느 쪽 추세선을 종가로 이탈하느냐로 방향이 정해지는 패턴
+description: 고점과 저점이 평행하게 함께 높아지는 우상향 추세 통로. 어느 쪽 추세선을 종가로 이탈하느냐로 방향이 정해지는 패턴
 type: pattern
 category: neutral
 pattern: ascending_channel

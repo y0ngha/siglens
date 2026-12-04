@@ -1,6 +1,6 @@
 ---
 name: Donchian Channel Signal Guide
-description: Donchian Channel(20) 신호 해석 가이드 — 브레이크아웃, Turtle Trading, 추세 확인, 변동성 측정
+description: Donchian Channel(20) 신호 해석 가이드. 브레이크아웃, Turtle Trading, 추세 확인, 변동성 측정
 type: indicator_guide
 indicators: ['donchianChannel']
 confidence_weight: 0.8

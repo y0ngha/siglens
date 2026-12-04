@@ -1,6 +1,6 @@
 ---
 name: 갭 분석
-description: 직전 봉 범위를 완전히 벗어난 갭 상승·하락을 위치·추세·거래량 맥락으로 돌파(브레이크어웨이)·진행(런어웨이)·소멸(이그조스천) 갭으로 분류하는 전략 — "갭은 반드시 메워진다" 속설은 쓰지 않는다
+description: 직전 봉 범위를 완전히 벗어난 갭 상승과 하락을 위치, 추세, 거래량 맥락으로 돌파(브레이크어웨이), 진행(런어웨이), 소멸(이그조스천) 갭으로 분류하는 전략. "갭은 반드시 메워진다" 속설은 쓰지 않는다
 type: strategy
 category: neutral
 indicators: ['atr', 'dmi']
@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [gap_up, gap_down]
-token_cost: 462
+token_cost: 463
 digest_hash: "654754e0"
-digest_text_hash: "d94a4e2f"
+digest_text_hash: "aafbcd25"
 ---
 
 ## Overview
@@ -60,7 +60,7 @@ Classify by context, never by the gap alone:
 ### Output (one **label**: value per line)
 **갭 방향**: [갭 상승 / 갭 하락]
 **갭 유형**: [일반 / 돌파(브레이크어웨이) / 진행(런어웨이) / 소멸(이그조스천) 가능성 + 한 줄 근거]
-**맥락**: [레인지·패턴 경계 대비 위치, 추세(ADX·이평 배열)]
+**맥락**: [레인지나 패턴 경계 대비 위치, 추세(ADX와 이평 배열)]
 **거래량 확인**: [계산된 거래량 라인 인용 / 확인 불가]
 **상세 분석**: [유형 판단 근거, 갭 경계(직전 봉 고가/저가)를 지켜볼 레벨로, 반대 시나리오]
 - trend: gap direction for breakaway/runaway; neutral for common gaps and for a possible exhaustion gap.

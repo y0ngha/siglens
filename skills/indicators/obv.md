@@ -1,6 +1,6 @@
 ---
 name: OBV Signal Guide
-description: OBV 신호 해석 가이드 — 거래량 누적, 추세 확인, 다이버전스, 브레이크아웃 선행
+description: OBV 신호 해석 가이드. 거래량 누적, 추세 확인, 다이버전스, 브레이크아웃 선행
 type: indicator_guide
 indicators: ['obv']
 confidence_weight: 0.8

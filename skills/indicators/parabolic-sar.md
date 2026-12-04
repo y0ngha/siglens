@@ -1,6 +1,6 @@
 ---
 name: Parabolic SAR Signal Guide
-description: Parabolic SAR(0.02, 0.20) 신호 해석 가이드 — 추세 방향, 반전 감지, 트레일링 스톱
+description: Parabolic SAR(0.02, 0.20) 신호 해석 가이드. 추세 방향, 반전 감지, 트레일링 스톱
 type: indicator_guide
 indicators: ['parabolicSar']
 confidence_weight: 0.8

@@ -1,6 +1,6 @@
 ---
 name: Elder-Ray Signal Guide
-description: 엘더-레이(Bull Power/Bear Power) 신호 해석 가이드 — 추세 내 다이버전스, 베어파워 반등 매수 셋업
+description: 엘더-레이(Bull Power/Bear Power) 신호 해석 가이드. 추세 내 다이버전스, 베어파워 반등 매수 셋업
 type: indicator_guide
 indicators: ['elderRay']
 confidence_weight: 0.45

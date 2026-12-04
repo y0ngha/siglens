@@ -103,6 +103,11 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   account `source` field and says how to present an account found by web
  *   search (`acceptedBy`). System prompt unchanged (ko guest 60,251); tool
  *   specs 75,648 -> 75,869 chars of JSON (budgets unchanged).
+ * - 2026-12-05 (toolset 2026-12-05.1): core 3.5.0 adds the shared Korean
+ *   prose style block (해요체, no middle dot or em-dash) and changes theme
+ *   names. Measured: ko guest 60,251 -> 60,329, en guest 60,760 -> 60,838;
+ *   tool specs 75,869 -> 75,871 chars of JSON; longest description
+ *   `get_bars_indicators` 6,818 (unchanged). Budgets unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 60_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 76_000;

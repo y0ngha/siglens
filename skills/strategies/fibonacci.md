@@ -1,6 +1,6 @@
 ---
 name: 피보나치 전략
-description: 피보나치 되돌림/확장 비율을 활용하여 지지·저항 레벨과 목표가를 산출하고, 패턴·지표와 결합하여 매매 시점을 판별하는 전략
+description: 피보나치 되돌림/확장 비율을 활용하여 지지와 저항 레벨, 목표가를 산출하고, 패턴과 지표를 결합하여 매매 시점을 판별하는 전략
 type: strategy
 category: neutral
 indicators: []
@@ -9,7 +9,7 @@ overlay_kind: fibonacci
 gating:
   tier: always_on
 token_cost: 706
-digest_hash: "a7d1c27a"
+digest_hash: "72f43ae3"
 digest_text_hash: "807342bf"
 ---
 
@@ -88,8 +88,8 @@ Return the summary in **this exact structured format** (one `**label**: value` p
 **현재 가격 위치**: [가격이 어느 레벨 근처에 있는지, 예: "Fib 50%($156.50) 근처에서 지지 테스트 중"]
 **클러스터 존**: [감지된 피보나치 클러스터, 예: "$155-157 구간에 2개 호라이즌의 Fib 38.2%와 Fib 61.8%가 수렴" / "클러스터 미감지"]
 **확장 목표가**: [Point C가 있으면 ## Market Reference의 Fib ABC ext N% 행(및 Fib ABC anchor) 우선 인용, 없으면 Fib ext N% 행 인용, 예: "Fib ABC ext 127.2%=$185.10, Fib ABC ext 161.8%=$197.83" / "Fib ext 161.8%=$197.83"]
-**신호 상태**: [현재 신호, 예: "Fib 61.8%에서 망치형 캔들 확인 — 되돌림 지지 신호" / "명확한 피보나치 신호 없음"]
-**상세 분석**: [스윙 구조, 되돌림 깊이 해석, 지지·저항 수렴 여부, 엘리어트 파동과의 관계(해당 시), 주의사항을 포함한 상세 분석 문단]
+**신호 상태**: [현재 신호, 예: "Fib 61.8%에서 망치형 캔들이 나와 되돌림 지지 신호예요" / "명확한 피보나치 신호가 없어요"]
+**상세 분석**: [스윙 구조, 되돌림 깊이 해석, 지지와 저항 수렴 여부, 엘리어트 파동과의 관계(해당 시), 주의사항을 포함한 상세 분석 문단]
 ```
 
 Additional output rules:

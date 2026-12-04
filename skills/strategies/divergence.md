@@ -11,7 +11,7 @@ gating:
   signal_kind: event
   triggers: [rsi_bullish_divergence, rsi_bearish_divergence, macd_histogram_bullish_convergence, macd_histogram_bearish_convergence]
 token_cost: 1097
-digest_hash: "653e4643"
+digest_hash: "5b5c63fd"
 digest_text_hash: "60136ff2"
 ---
 
@@ -169,8 +169,8 @@ Return the summary in **this exact structured format** (one `**label**: value` p
 **감지된 다이버전스**: [Regular Bullish / Regular Bearish / Hidden Bullish / Hidden Bearish / 감지 없음]
 **관련 오실레이터**: [다이버전스를 보이는 오실레이터 목록, 예: "RSI + MACD 동시 다이버전스"]
 **가격 패턴**: [다이버전스 구성 설명, 예: "가격 Lower Low($142→$138) + RSI Higher Low(28→32)"]
-**확인 상태**: [확인 완료 / 확인 대기 중 / 미확인, 예: "RSI 30선 상향 돌파 확인 — 확인 조건 충족"]
-**신호 상태**: [다이버전스 신호의 방향과 확인 정도, 예: "Regular Bullish 확인 — RSI+MACD 동시 다이버전스로 상승 반전 신호의 신뢰도가 높음" / "명확한 다이버전스 신호 없음"]
+**확인 상태**: [확인 완료 / 확인 대기 중 / 미확인, 예: "RSI가 30선을 상향 돌파해 확인 조건을 충족했어요"]
+**신호 상태**: [다이버전스 신호의 방향과 확인 정도, 예: "Regular Bullish가 확인됐어요. RSI와 MACD에 동시에 다이버전스가 나와 상승 반전 신호의 신뢰도가 높아요" / "명확한 다이버전스 신호가 없어요"]
 **상세 분석**: [다이버전스 맥락, 지지/저항 수렴 여부, 멀티 오실레이터 일치 여부, 주의사항을 포함한 상세 분석 문단]
 ```
 

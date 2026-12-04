@@ -1,6 +1,6 @@
 ---
 name: 확장형 패턴(브로드닝)
-description: 고점은 높아지고 저점은 낮아지며 폭이 벌어지는 메가폰 형태 — 방향은 이탈하는 쪽으로 정해지는 변동성 확대 패턴
+description: 고점은 높아지고 저점은 낮아지며 폭이 벌어지는 메가폰 형태. 방향은 이탈하는 쪽으로 정해지는 변동성 확대 패턴
 type: pattern
 category: neutral
 pattern: broadening_formation

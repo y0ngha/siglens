@@ -1,6 +1,6 @@
 ---
 name: 브레이크아웃 전략
-description: 주요 지지·저항선, 채널, 차트 패턴의 돌파를 감지하고 거래량·모멘텀 필터로 거짓 돌파를 걸러내어 진입하는 전략
+description: 주요 지지선과 저항선, 채널, 차트 패턴의 돌파를 감지하고 거래량과 모멘텀 필터로 거짓 돌파를 걸러내어 진입하는 전략
 type: strategy
 category: neutral
 indicators: ['atr']
@@ -10,8 +10,8 @@ gating:
   signal_kind: event
   triggers: [bollinger_upper_breakout, keltner_upper_breakout, keltner_lower_breakout, ichimoku_cloud_breakout, ichimoku_cloud_breakdown]
 token_cost: 1184
-digest_hash: "2431c9bc"
-digest_text_hash: "5546f9cb"
+digest_hash: "00bab27b"
+digest_text_hash: "d7fa2732"
 ---
 
 ## Overview
@@ -100,7 +100,7 @@ False breakouts are the primary risk. Apply these filters to reduce false signal
 
 ## Entry Rules
 
-ATR-based stop levels below may be described as an ATR multiple **in words only** (e.g. "진입가 아래 ATR의 1.5배") — never convert a multiple into an actual price or percentage; `atr`'s raw value is a companion for the app's own thresholds, not arithmetic for you to redo into a dollar figure.
+ATR-based stop levels below may be described as an ATR multiple **in words only** (e.g. "진입가 아래 ATR의 1.5배"): never convert a multiple into an actual price or percentage; `atr`'s raw value is a companion for the app's own thresholds, not arithmetic for you to redo into a dollar figure.
 
 ### Aggressive Entry
 
@@ -138,14 +138,14 @@ ATR-based stop levels below may be described as an ATR multiple **in words only*
 
 ### Stop Loss
 
-- **Initial stop**: may be described as an ATR multiple in words (e.g. "진입가 아래 ATR의 1.5~2배") — never a computed price or percentage.
+- **Initial stop**: may be described as an ATR multiple in words (e.g. "진입가 아래 ATR의 1.5~2배"): never a computed price or percentage.
 - **Alternative**: opposite side of the breakout range — a structural rule, not a computed value.
-- **Trailing stop**: may be described as trailing behind the highest/lowest close by an ATR multiple in words (e.g. "고점 대비 ATR의 2배 아래로 추적") — never a computed price.
+- **Trailing stop**: may be described as trailing behind the highest/lowest close by an ATR multiple in words (e.g. "고점 대비 ATR의 2배 아래로 추적"): never a computed price.
 
 ### Position Management
 
 - Consider scaling in: 50% on initial breakout, 50% on successful retest
-- Scale out: describe partial profit-taking qualitatively (e.g. "1차 목표 근접 시 일부 청산, 잔여분은 패턴 목표가까지 보유") — never state a numeric risk-reward ratio
+- Scale out: describe partial profit-taking qualitatively (e.g. "1차 목표 근접 시 일부 청산, 잔여분은 패턴 목표가까지 보유"): never state a numeric risk-reward ratio
 
 ---
 
@@ -188,10 +188,10 @@ Return the summary in **this exact structured format** (one `**label**: value` p
 ```
 **브레이크아웃 유형**: [Range / Pattern / Moving Average / Donchian / 감지 없음]
 **돌파 레벨**: [돌파 또는 접근 중인 가격 수준, 예: "저항선 $175.50 (20일간 레인지 상단)"]
-**거래량 확인**: [거래량 상태, 예: "돌파 봉 거래량 20일 평균 대비 180% — 유효한 돌파 확인" / "거래량 미확인"]
+**거래량 확인**: [거래량 상태, 예: "돌파 봉 거래량이 20일 평균의 180%라 유효한 돌파로 볼 수 있어요" / "거래량 미확인"]
 **필터 통과 여부**: [적용된 필터와 결과, 예: "종가 확인(통과) + 거래량(통과) + RSI 방향(통과) = 3/3 필터 충족"]
-**리테스트 상태**: [해당 시, 예: "돌파 후 리테스트 진행 중 — $175.50 지지 전환 테스트" / "리테스트 미발생"]
-**신호 상태**: [현재 신호, 예: "레인지 상단 돌파 확인 + 거래량 급증 — 유효한 돌파 조건 충족" / "돌파 대기 중 — 종가 확인 전"]
+**리테스트 상태**: [해당 시, 예: "돌파 후 리테스트 중이에요. $175.50이 지지로 바뀌는지 시험하고 있어요" / "리테스트 미발생"]
+**신호 상태**: [현재 신호, 예: "레인지 상단을 돌파했고 거래량도 급증해 유효한 돌파 조건을 충족했어요" / "돌파 대기 중이에요. 아직 종가로 확인되지 않았어요"]
 **상세 분석**: [돌파 맥락, 레인지/패턴 특성, 거짓 돌파 가능성, 패턴 측정 목표, 돌파 실패로 보는 무효화 가격, 주의사항을 포함한 상세 분석 문단]
 ```
 
@@ -208,7 +208,7 @@ Enter when price decisively closes beyond a defined support/resistance boundary.
 
 ### Breakout Types
 - Range: close beyond horizontal range → long above resistance / short below support. Longer range = more significant. Volume should increase substantially on breakout bar.
-- Pattern: continuation (flag, pennant, ascending triangle) → breakout in prior-trend direction; reversal (H&S, double top/bottom) → against prior trend. Cite the matching pattern skill's app-computed measured target (측정 목표가) — never re-derive it (e.g. H&S head-to-neckline).
+- Pattern: continuation (flag, pennant, ascending triangle) → breakout in prior-trend direction; reversal (H&S, double top/bottom) → against prior trend. Cite the matching pattern skill's app-computed measured target (측정 목표가): never re-derive it (e.g. H&S head-to-neckline).
 - Moving Average: MA200 breakout most significant (bull/bear divide); MA50 = intermediate trend change. Requires price to remain above/below MA for 2-3 closes to confirm.
 - Donchian (Turtle): break above highest-high / below lowest-low of past N bars. Classic = 20-bar entry, 10-bar exit. ATR-based position sizing. Best in trends, bad in ranges.
 
@@ -220,7 +220,7 @@ Enter when price decisively closes beyond a defined support/resistance boundary.
 5. Retest (most conservative): after breakout, wait for pullback to broken boundary; enter if it holds (support↔resistance flip).
 
 ### Entry Rules
-ATR stop levels below: describe as an ATR multiple in words only (e.g. "ATR의 1.5배") — never convert to a computed price or percentage.
+ATR stop levels below: describe as an ATR multiple in words only (e.g. "ATR의 1.5배"): never convert to a computed price or percentage.
 - Aggressive: close beyond boundary + volume 50%+ above 20-bar avg → enter at close/next open. Stop = opposite side of range or ATR×1.5 (words only).
 - Standard: close beyond + volume confirms + RSI/MACD align + wait 2nd consecutive close → enter at 2nd bar close. Stop = midpoint of prior range or ATR×2 (words only).
 - Conservative (retest): breakout + close beyond → pullback retest → boundary holds (closes back in breakout dir) → enter on hold. Stop = below retest low (long)/above retest high (short) or ATR×1.5 (words only).
@@ -228,7 +228,7 @@ ATR stop levels below: describe as an ATR multiple in words only (e.g. "ATR의 1
 ### Exit
 - Targets: a range breakout IS the rectangle pattern — same rule as pattern breakout. Setup matches a detected chart pattern (rectangle/triangle/flag/H&S/etc.) → cite that pattern's app-computed 측정 목표가/보수 목표가(50%) keyPrices (from its `geometry`), never compute a measured move yourself. No pattern detected → describe the target zone qualitatively, no number. Donchian = opposite channel boundary (20-bar-high entry → exit 10-bar low), a structural rule. ATR target: describe as ATR×3-4 in words for trending, never a computed price.
 - Stop: describe as ATR×1.5-2 in words, or opposite side of range (structural). Trailing: describe as trailing behind highest/lowest close by an ATR multiple in words, never a computed price.
-- Scale in 50% initial + 50% on retest; scale out described qualitatively (e.g. "1차 목표 근접 시 일부 청산") — never a numeric risk-reward ratio.
+- Scale in 50% initial + 50% on retest; scale out described qualitatively (e.g. "1차 목표 근접 시 일부 청산"): never a numeric risk-reward ratio.
 
 ### Confidence
 Increase: volume expansion 50%+; breakout after long consolidation; multi-TF aligned; ADX>25; pattern with clear measured target.
@@ -238,7 +238,7 @@ Caveats: overnight gap breakouts valid but slippage significant; well-known leve
 ### Output (one **label**: value per line)
 **브레이크아웃 유형**: [Range / Pattern / Moving Average / Donchian / 감지 없음]
 **돌파 레벨**: [돌파/접근 중인 가격 수준]
-**거래량 확인**: [예: 돌파 봉 20일 평균 대비 180% — 유효 / 거래량 미확인]
+**거래량 확인**: [예: 돌파 봉 거래량이 20일 평균의 180%라 유효해요 / 거래량 미확인]
 **필터 통과 여부**: [적용 필터와 결과, 예: 종가+거래량+RSI = 3/3 충족]
 **리테스트 상태**: [해당 시 / 리테스트 미발생]
 **신호 상태**: [현재 신호]

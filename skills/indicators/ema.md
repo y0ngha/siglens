@@ -1,6 +1,6 @@
 ---
 name: EMA Signal Guide
-description: EMA 신호 해석 가이드 — 지지/저항, 기울기, 크로스오버, 다중 기간 정렬
+description: EMA 신호 해석 가이드. 지지/저항, 기울기, 크로스오버, 다중 기간 정렬
 type: indicator_guide
 indicators: ['ema']
 confidence_weight: 0.8

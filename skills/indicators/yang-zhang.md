@@ -1,6 +1,6 @@
 ---
 name: Yang-Zhang Volatility Signal Guide
-description: 양-장 변동성 신호 해석 가이드 — 효율적 실현 변동성 측정(드리프트 독립·점프 정합), 사이징·스톱 거리 (방향 없음)
+description: 양-장 변동성 신호 해석 가이드. 효율적 실현 변동성 측정(드리프트 독립, 점프 정합), 사이징과 스톱 거리 (방향 없음)
 type: indicator_guide
 indicators: ['yangZhang']
 confidence_weight: 0.3

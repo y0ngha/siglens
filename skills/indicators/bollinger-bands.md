@@ -1,6 +1,6 @@
 ---
 name: Bollinger Bands Signal Guide
-description: 볼린저 밴드(20,2) 신호 해석 가이드 — 스퀴즈, 밴드 워크, 브레이크아웃, 평균 회귀
+description: 볼린저 밴드(20,2) 신호 해석 가이드. 스퀴즈, 밴드 워크, 브레이크아웃, 평균 회귀
 type: indicator_guide
 indicators: ['bollinger']
 confidence_weight: 0.85

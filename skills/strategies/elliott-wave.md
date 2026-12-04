@@ -8,9 +8,9 @@ confidence_weight: 0.4
 overlay_kind: elliott
 gating:
   tier: always_on
-token_cost: 717
-digest_hash: "7b2c107b"
-digest_text_hash: "43b3c6d7"
+token_cost: 719
+digest_hash: "a7231d53"
+digest_text_hash: "4ea98748"
 ---
 
 ## Evidence and Reliability
@@ -76,13 +76,13 @@ Return the summary in **this exact structured format** (one `**label**: value` p
 
 ```
 **현재 파동 위치**: [현재 위치 설명, 예: "5파 진행 중 (임펄스 완성 직전)"]
-**파동 진행**: [번호 붙은 파동마다 봉 데이터의 스윙 가격을 적는다 — 카운트가 불확실해도 생략하지 않고 불확실한 파동에 표시한다, 예: "1파($120→$180) → 2파($180→$145) → 3파($145→$240) → 4파($240→$200) → 5파 진행 중"; 완료 시 "완료" 명시]
+**파동 진행**: [번호 붙은 파동마다 봉 데이터의 스윙 가격을 적는다. 카운트가 불확실해도 생략하지 않고 불확실한 파동에 표시한다, 예: "1파($120→$180) → 2파($180→$145) → 3파($145→$240) → 4파($240→$200) → 5파 진행 중"; 완료 시 "완료" 명시]
 **파동 유형**: [임펄스 / 다이아고날 / 지그재그 / 플랫 / 삼각형 / 복합 조정 중 하나]
-**목표가**: [인용한 후보의 thrust target·wave 5 cap·C 목표가, 또는 ## Market Reference의 Fib/Fib ext/Fib ABC ext 행이나 Fib table/Fib ABC table 행 인용, 예: "Fib ext 161.8%=$229 기준"; 둘 다 없으면 가장 가까운 지지·저항 또는 Fib 가격을 "다음으로 볼 가격"으로 적는다 — 목표가가 없는 이유와 출처 섹션 이름은 쓰지 않는다]
-**무효화 가격**: [주 카운트를 무효화하는 가격 — 인용한 후보의 invalidation 우선, 없으면 Market Reference나 봉 데이터에 있는 값만, 예: "1파 시작점 $120 하회 시 무효 (2파 100% 규칙)"]
+**목표가**: [인용한 후보의 thrust target이나 wave 5 cap, C 목표가, 또는 ## Market Reference의 Fib/Fib ext/Fib ABC ext 행이나 Fib table/Fib ABC table 행 인용, 예: "Fib ext 161.8%=$229 기준"; 둘 다 없으면 가장 가까운 지지나 저항 또는 Fib 가격을 "다음으로 볼 가격"으로 적는다. 목표가가 없는 이유와 출처 섹션 이름은 쓰지 않는다]
+**무효화 가격**: [주 카운트를 무효화하는 가격. 인용한 후보의 invalidation 우선, 없으면 Market Reference나 봉 데이터에 있는 값만, 예: "1파 시작점 $120 아래로 내려가면 무효예요(2파 100% 규칙)"]
 **대안 카운트**: [주 카운트가 틀릴 때의 두 번째 해석, 예: "5파가 아니라 ABC 조정의 C파일 가능성"]
-**절단 여부**: [절단 감지 없음 / 5파 절단 의심 — 4파 끝($xxx) 이탈 시 확정 등]
-**상세 분석**: [파동 구조, 2·3·4파 규칙을 어떻게 충족하는지, 주의사항을 포함한 상세 분석 문단]
+**절단 여부**: [절단 감지 없음 / 5파 절단 의심(4파 끝 $xxx 이탈 시 확정) 등]
+**상세 분석**: [파동 구조, 2파, 3파, 4파 규칙을 어떻게 충족하는지, 주의사항을 포함한 상세 분석 문단]
 ```
 
 Additional output rules:
@@ -102,12 +102,12 @@ Ratios are reference only: a numeric target/retracement must be a Market Referen
 Computed counts first: `### Elliott waves` candidates (impulse/diagonal/triangle) are measured against the rules. If one fits the latest structure, it is your primary count — its id first in candidateIds (optional second id = alternate count), use its structure as 파동 유형 (a triangle only in W4, B or a combination's last leg), quote its invalidation, ratios and thrust target / wave 5 cap / C targets verbatim (never derive them). Count yourself only if none fits, presented simply as your reading (never mention candidates, rule checks or a computed list). When no wave target applies, do not explain its absence; give the nearest listed support/resistance/Fib price as the next price to watch, without naming its source section; if none exists in that direction, say in plain price terms that there is no clear level that way.
 Count only the latest structure in the last 120 bars. Output (one **label**: value per line):
 **현재 파동 위치**: [예: 5파 진행 중]
-**파동 진행**: [번호 붙은 파동마다 스윙 가격을 적는다 — 카운트가 불확실해도 생략하지 않고 불확실한 파동에 표시, 예: 1파($120→$180)→2파($180→$145)→…; 완료 시 "완료"]
+**파동 진행**: [번호 붙은 파동마다 스윙 가격을 적는다. 카운트가 불확실해도 생략하지 않고 불확실한 파동에 표시, 예: 1파($120→$180)→2파($180→$145)→…; 완료 시 "완료"]
 **파동 유형**: [임펄스 / 다이아고날 / 지그재그 / 플랫 / 삼각형 / 복합 조정]
-**목표가**: [후보의 thrust target·wave 5 cap·C 목표 또는 Fib 행/테이블 인용, 예: Fib ext 161.8%=$229 / 없으면 가장 가까운 지지·저항·Fib 가격을 다음으로 볼 가격으로, 이유·섹션 이름 없이]
-**무효화 가격**: [후보의 invalidation 우선 — 없으면 Market Reference·봉 데이터 값만]
+**목표가**: [후보의 thrust target이나 wave 5 cap, C 목표 또는 Fib 행/테이블 인용, 예: Fib ext 161.8%=$229 / 없으면 가장 가까운 지지나 저항, Fib 가격을 다음으로 볼 가격으로. 이유와 섹션 이름 없이]
+**무효화 가격**: [후보의 invalidation 우선, 없으면 Market Reference나 봉 데이터 값만]
 **대안 카운트**: [주 카운트가 틀릴 때의 두 번째 해석]
-**절단 여부**: [감지 없음 / 5파 절단 의심 — 4파 끝($xxx) 이탈 시 확정]
-**상세 분석**: [구조, 2·3·4파 규칙 충족 방식, 주의]
+**절단 여부**: [감지 없음 / 5파 절단 의심(4파 끝 $xxx 이탈 시 확정)]
+**상세 분석**: [구조, 2파, 3파, 4파 규칙 충족 방식, 주의]
 trend: bullish in a motive wave, bearish in a corrective wave, neutral if unclear.
 <!-- PROMPT_DIGEST:END -->

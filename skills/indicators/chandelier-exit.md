@@ -1,6 +1,6 @@
 ---
 name: Chandelier Exit Signal Guide
-description: 샹들리에 출구 신호 해석 가이드 — 변동성 조정 트레일링 스톱 / 추세 레짐 플래그 (진입 신호 아님)
+description: 샹들리에 출구 신호 해석 가이드. 변동성 조정 트레일링 스톱 / 추세 레짐 플래그 (진입 신호 아님)
 type: indicator_guide
 indicators: ['chandelierExit']
 confidence_weight: 0.35

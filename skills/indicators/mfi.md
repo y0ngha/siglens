@@ -1,6 +1,6 @@
 ---
 name: MFI Signal Guide
-description: MFI(14) 신호 해석 가이드 — 거래량 가중 과매수/과매도, 자금 흐름 다이버전스, 매집/분배 감지
+description: MFI(14) 신호 해석 가이드. 거래량 가중 과매수/과매도, 자금 흐름 다이버전스, 매집/분배 감지
 type: indicator_guide
 indicators: ['mfi']
 confidence_weight: 0.8

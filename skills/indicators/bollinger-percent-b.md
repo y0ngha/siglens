@@ -1,6 +1,6 @@
 ---
 name: Bollinger %B & BandWidth Signal Guide
-description: 볼린저 %B·BandWidth 신호 해석 가이드 — 평균 회귀 이벤트(일봉에서 측정된 숏 엣지), 스퀴즈, "태그는 신호가 아니다" 원칙
+description: 볼린저 %B와 BandWidth 신호 해석 가이드. 평균 회귀 이벤트(일봉에서 측정된 숏 엣지), 스퀴즈, "태그는 신호가 아니다" 원칙
 type: indicator_guide
 indicators: ['bollingerDerived']
 confidence_weight: 0.55

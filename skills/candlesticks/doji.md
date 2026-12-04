@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [doji, gravestone_doji, dragonfly_doji, spinning_top]
-token_cost: 401
+token_cost: 402
 digest_hash: "864f9314"
-digest_text_hash: "e73c8032"
+digest_text_hash: "04cfdf95"
 ---
 
 ## Overview
@@ -54,8 +54,8 @@ Doji Pattern Guide (Standard, Long-legged, Dragonfly, Gravestone, Spinning Top)
 - Interpret only if doji, dragonfly_doji, gravestone_doji or spinning_top is listed in the detected-pattern section.
 - Shapes (core): doji = body ≤ 10% of range; dragonfly = doji with ~no upper shadow; gravestone = doji with ~no lower shadow; spinning top = body ≤ 40% of range with both shadows. Detector checks shape only — not the prior trend.
 - Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): Dragonfly showed no reliable direction in his study (no usable edge either way) and was among his weakest performers (S&C V.29:11: its best case is a close below its low after an uptrend — bearish, not the textbook bullish). Gravestone, a doji after an uptrend or after a downtrend, and spinning tops also showed no reliable direction in his study (no usable edge either way). All near random — needs confirmation. Weight 0.4.
-- Read as a pause, never a direction. Direction = the next close beyond the candle's high (up) or low (down); until then say "indecision — awaiting confirmation".
+- Read as a pause, never a direction. Direction = the next close beyond the candle's high (up) or low (down); until then say "indecision, awaiting confirmation".
 - More relevant at the end of an extended trend, at S/R, with RSI extreme or a Bollinger band touch; longer shadows move farther after the breakout.
-- In a sideways range (ADX < 20) say "Doji appeared in a sideways range — difficult to interpret as a reversal signal". A lone spinning top carries almost no information.
+- In a sideways range (ADX < 20) say "Doji appeared in a sideways range, so it is difficult to interpret as a reversal signal". A lone spinning top carries almost no information.
 - Never derive a target; cite levels only from Market Reference / S/R.
 <!-- PROMPT_DIGEST:END -->
