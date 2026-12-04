@@ -2,9 +2,15 @@ vi.mock('@/widgets/market-fear-greed/MarketFearGreedPage', () => ({
     MarketFearGreedPage: () => null,
 }));
 
-const { mockLoadNames, mockShortenDb } = vi.hoisted(() => ({
-    mockLoadNames: vi.fn(),
-    mockShortenDb: vi.fn(async () => undefined),
+const { mockLoadNames, mockShortenDb, mockTickerAutocomplete } = vi.hoisted(
+    () => ({
+        mockLoadNames: vi.fn(),
+        mockShortenDb: vi.fn(async () => undefined),
+        mockTickerAutocomplete: vi.fn(() => null),
+    })
+);
+vi.mock('@/features/ticker-search/ui/TickerAutocomplete', () => ({
+    TickerAutocomplete: mockTickerAutocomplete,
 }));
 vi.mock('@/entities/ticker/server/loadSymbolNames', () => ({
     loadSymbolNames: mockLoadNames,
@@ -119,6 +125,69 @@ describe('허브의 "종목별 공포·탐욕 지수" 목록', () => {
             expect(hrefs).toContain('/AAPL/fear-greed');
             const apple = container.querySelector('a[href="/AAPL/fear-greed"]');
             expect(apple).toHaveTextContent('애플 (AAPL)');
+        });
+
+        it('조회수가 있으면 많이 본 순으로 세우고 그 기준을 한 줄 밝힌다', () => {
+            const symbolLinks = [
+                { symbol: 'AAPL', label: '애플 (AAPL)' },
+                { symbol: 'NVDA', label: '엔비디아 (NVDA)' },
+            ];
+            const { container, getByText } = render(
+                <FearGreedRouteBody
+                    market="us"
+                    view={EMPTY_VIEW}
+                    locale="ko"
+                    symbolLinks={symbolLinks}
+                    symbolViews={new Map([['NVDA', 5]])}
+                />
+            );
+            const hrefs = [
+                ...container.querySelectorAll(
+                    'section[aria-labelledby="market-fear-greed-symbols-heading"] a'
+                ),
+            ].map(a => a.getAttribute('href'));
+            expect(hrefs).toEqual(['/NVDA/fear-greed', '/AAPL/fear-greed']);
+            expect(
+                getByText('최근 7일 동안 많이 본 종목부터 보여 줘요.')
+            ).toBeInTheDocument();
+        });
+
+        it('목록 종목에 조회가 하나도 없으면 이름순 그대로이고 안내도 없다', () => {
+            const symbolLinks = [
+                { symbol: 'AAPL', label: '애플 (AAPL)' },
+                { symbol: 'NVDA', label: '엔비디아 (NVDA)' },
+            ];
+            const { container, queryByText } = render(
+                <FearGreedRouteBody
+                    market="us"
+                    view={EMPTY_VIEW}
+                    locale="ko"
+                    symbolLinks={symbolLinks}
+                    symbolViews={new Map([['MSFT', 9]])}
+                />
+            );
+            const hrefs = [
+                ...container.querySelectorAll(
+                    'section[aria-labelledby="market-fear-greed-symbols-heading"] a'
+                ),
+            ].map(a => a.getAttribute('href'));
+            expect(hrefs).toEqual(['/AAPL/fear-greed', '/NVDA/fear-greed']);
+            expect(queryByText(/많이 본 종목부터/)).toBeNull();
+        });
+
+        it('게이지 아래에 종목 공포 탐욕 탭으로 가는 검색을 둔다', () => {
+            const { getByRole } = render(
+                <FearGreedRouteBody market="us" view={EMPTY_VIEW} locale="ko" />
+            );
+            expect(
+                getByRole('heading', { name: '내 종목의 공포 탐욕 지수 보기' })
+            ).toBeInTheDocument();
+            const props = mockTickerAutocomplete.mock.calls.map(
+                call => (call as unknown[])[0]
+            );
+            expect(props).toContainEqual(
+                expect.objectContaining({ symbolTabPath: '/fear-greed' })
+            );
         });
 
         it('목록이 비면 섹션을 생략한다', () => {

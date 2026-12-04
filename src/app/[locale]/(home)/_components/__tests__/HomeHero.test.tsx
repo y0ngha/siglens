@@ -94,6 +94,23 @@ describe('HomeHero', () => {
         expect(teaser).toHaveAttribute('href', 'https://ai.siglens.io/en');
     });
 
+    it('검색이 H1 바로 다음이고 AI 안내 줄과 소개 문단은 검색 뒤에 온다', () => {
+        renderHero();
+
+        const h1 = screen.getByRole('heading', { level: 1 });
+        const search = screen.getByRole('textbox', { name: '종목 검색' });
+        const teaser = screen.getByRole('link', { name: /AI에게 물어보세요/ });
+        const intro = screen.getByText(/지표 13개로 분석합니다/);
+        const follows = (a: Node, b: Node): boolean =>
+            Boolean(
+                a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+            );
+
+        expect(follows(h1, search)).toBe(true);
+        expect(follows(search, teaser)).toBe(true);
+        expect(follows(search, intro)).toBe(true);
+    });
+
     it('DOM 순서는 H1, 검색, 일러스트다(모바일에서 그림이 먼저 오지 않는다)', () => {
         renderHero();
 

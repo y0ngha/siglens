@@ -3,7 +3,9 @@ import type { SignalEpisodeRow } from '@/entities/signal-history/types';
 import type { Locale } from '@/shared/i18n/locales';
 import { cn } from '@/shared/lib/cn';
 import { formatSignedPercent, signColorClass } from '@/shared/lib/priceFormat';
+import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { isFollowedHubSymbol } from '../_lib/isFollowedHubSymbol';
 import { signalHubRowLabel } from '../_lib/signalHubRowLabel';
 
@@ -14,41 +16,47 @@ interface SignalHubRowItemProps {
     readonly lastSeenLabel: string | null;
 }
 
-/** 신호 페이지 목록의 종목 한 줄 — 종목 페이지 링크, 신호가 이어진 날, 첫 포착 세션 등락률. */
+/**
+ * 신호 페이지 목록의 종목 한 줄 — 종목 페이지 링크, 신호가 이어진 날, 첫 포착 세션 등락률.
+ *
+ * 행 전체가 링크이고(높이 44px 이상) 끝의 꺾쇠가 "들어간다"를 알린다. 이름 글자만 링크였을 때는 누를 자리가
+ * 좁고 행이 링크라는 표시가 없었다.
+ */
 export function SignalHubRowItem({
     row,
     locale,
     lastSeenLabel,
 }: SignalHubRowItemProps): ReactElement {
     return (
-        <li className="flex items-center justify-between gap-3 py-2">
-            <div className="min-w-0">
-                <Link
-                    href={`/${row.symbol}`}
-                    prefetch={false}
-                    // 색인하지 않는 종목 페이지(인기 목록·한국 대시보드 목록 밖)로는 크롤러를 보내지 않는다 —
-                    // 스캔 대상이 커지면 신호 페이지가 수백 개의 얇은 종목 페이지로 가는 링크를 달게 된다.
-                    rel={
-                        isFollowedHubSymbol(row.symbol) ? undefined : 'nofollow'
-                    }
-                    className="block truncate text-sm font-medium text-secondary-100 underline-offset-4 hover:text-primary-400 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
-                >
-                    {signalHubRowLabel(row, locale)}
-                </Link>
-                {lastSeenLabel !== null && (
-                    <p className="mt-0.5 text-xs text-secondary-400">
-                        {lastSeenLabel}
-                    </p>
-                )}
-            </div>
-            <span
-                className={cn(
-                    'shrink-0 font-mono text-xs',
-                    signColorClass(row.changePercent)
-                )}
+        <li>
+            <Link
+                href={`/${row.symbol}`}
+                prefetch={false}
+                // 색인하지 않는 종목 페이지(인기 목록·한국 대시보드 목록 밖)로는 크롤러를 보내지 않는다 —
+                // 스캔 대상이 커지면 신호 페이지가 수백 개의 얇은 종목 페이지로 가는 링크를 달게 된다.
+                rel={isFollowedHubSymbol(row.symbol) ? undefined : 'nofollow'}
+                className={ROW_LINK_CLASSES}
             >
-                {formatSignedPercent(row.changePercent)}
-            </span>
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-secondary-100">
+                        {signalHubRowLabel(row, locale)}
+                    </span>
+                    {lastSeenLabel !== null && (
+                        <span className="mt-0.5 block text-xs text-secondary-400">
+                            {lastSeenLabel}
+                        </span>
+                    )}
+                </span>
+                <span
+                    className={cn(
+                        'shrink-0 font-mono text-xs',
+                        signColorClass(row.changePercent)
+                    )}
+                >
+                    {formatSignedPercent(row.changePercent)}
+                </span>
+                <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
+            </Link>
         </li>
     );
 }

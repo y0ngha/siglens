@@ -93,6 +93,7 @@
         "shared.ui.period",
         "shared.ui.themeOption",
         "views.developers.tools.summaries",
+        "views.guide.demoLabel",
         "views.symbol.AnalysisProvenanceNote.dataSource",
         "views.symbol.AnalysisProvenanceNote.dataSourcePrices",
         "views.symbol.SnapshotSummarySection",

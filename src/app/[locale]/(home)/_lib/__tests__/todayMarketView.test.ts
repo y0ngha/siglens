@@ -77,7 +77,7 @@ describe('toTodayMarketView', () => {
         expect(view?.signalGroups).toEqual([
             {
                 id: 'kr',
-                href: '/market/kr',
+                href: '/market/kr#market-signals',
                 labelKey: 'signalsKr',
                 rows: [ROW],
                 computedAt: '2026-11-15T06:00:00.000Z',

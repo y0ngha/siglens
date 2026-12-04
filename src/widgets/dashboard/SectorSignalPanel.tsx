@@ -15,6 +15,7 @@ import { SectorSignalBody } from './SectorSignalBody';
 import { SectorSignalStatusLine } from './ui/sector-signal/SectorSignalStatusLine';
 import { SectorTabs } from './ui/sector-signal/SectorTabs';
 import { TimeframeSelector } from './ui/sector-signal/TimeframeSelector';
+import { MARKET_SECTION_IDS } from './utils/marketSectionIds';
 
 interface SectorSignalPanelProps {
     /** 어느 시장의 신호인가. 섹터 탭·조회·URL 복원이 전부 여기서 갈린다. */
@@ -57,8 +58,9 @@ export function SectorSignalPanel({
 
     return (
         <section
+            id={MARKET_SECTION_IDS.signals}
             aria-label={t('SectorSignalPanel.581217')}
-            className="page-container sector-panel-bg relative py-10"
+            className="page-container sector-panel-bg relative scroll-mt-20 py-10"
         >
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                 <h2 className={HEADING_SECTION}>

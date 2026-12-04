@@ -88,7 +88,7 @@ test.describe('guide (crawler-facing)', () => {
             await page.request.get('/guide/indicators/rsi')
         ).text();
 
-        expect(html).toContain('이 항목으로 답하는 질문');
+        expect(html).toContain('이 지표를 다루는 실전 가이드');
         expect(html).toContain('href="/guide/howto/rsi-how-to-read"');
     });
 

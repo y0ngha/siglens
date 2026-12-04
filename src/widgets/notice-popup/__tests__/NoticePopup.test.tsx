@@ -410,4 +410,48 @@ describe('NoticePopup — 페이지 스크롤을 잠근 표면이 열려 있을 
         surface.unmount();
         expect(await screen.findByText('두 번째')).toBeInTheDocument();
     });
+
+    it('글자 입력칸에 포커스가 있는 동안 미루고, 포커스가 빠지면 띄운다', async () => {
+        mockedAction.mockResolvedValue([notice()]);
+        const input = document.createElement('input');
+        document.body.appendChild(input);
+        input.focus();
+        render(<NoticePopup />);
+        await settleNoticesFetch();
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+        act(() => input.blur());
+
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        input.remove();
+    });
+
+    it('체크박스 같은 비입력 컨트롤의 포커스는 기다리지 않는다', async () => {
+        mockedAction.mockResolvedValue([notice()]);
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        document.body.appendChild(checkbox);
+        checkbox.focus();
+        render(<NoticePopup />);
+
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        checkbox.remove();
+    });
+
+    it('다른 모달 대화상자가 열려 있는 동안 미루고, 닫히면 띄운다', async () => {
+        mockedAction.mockResolvedValue([notice()]);
+        const other = document.createElement('div');
+        other.setAttribute('role', 'dialog');
+        other.setAttribute('aria-modal', 'true');
+        document.body.appendChild(other);
+        render(<NoticePopup />);
+        await settleNoticesFetch();
+
+        expect(screen.queryByText('긴급 점검 안내')).not.toBeInTheDocument();
+
+        act(() => other.remove());
+
+        expect(await screen.findByText('긴급 점검 안내')).toBeInTheDocument();
+    });
 });

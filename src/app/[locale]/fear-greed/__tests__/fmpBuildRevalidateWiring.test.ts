@@ -1,3 +1,13 @@
+// 종목 목록 정렬용 조회수(DB) — 이 파일은 FMP 빌드 degrade 배선만 본다.
+vi.mock(
+    '@/app/[locale]/fear-greed/_lib/symbolViewOrder',
+    async importOriginal => ({
+        ...(await importOriginal<
+            typeof import('@/app/[locale]/fear-greed/_lib/symbolViewOrder')
+        >()),
+        loadSymbolViewOrder: vi.fn(async () => null),
+    })
+);
 vi.mock('@/widgets/market-fear-greed/MarketFearGreedPage', () => ({
     MarketFearGreedPage: () => null,
 }));

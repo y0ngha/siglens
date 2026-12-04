@@ -41,4 +41,23 @@ describe('BriefingSectors', () => {
         );
         expect(container).toBeEmptyDOMElement();
     });
+
+    it('내린 섹터가 없는 날은 약세 줄을 "덜 오른 섹터"로 부른다', () => {
+        renderWithIntl(
+            <BriefingSectors
+                leadingSectors={LEADING}
+                laggingSectors={LAGGING}
+                performanceDescription=""
+                sectorChanges={
+                    new Map([
+                        ['XLK', 2.1],
+                        ['XLE', 0.3],
+                    ])
+                }
+            />
+        );
+        expect(screen.getByText('상승 섹터')).toBeInTheDocument();
+        expect(screen.getByText('덜 오른 섹터')).toBeInTheDocument();
+        expect(screen.queryByText('하락 섹터')).not.toBeInTheDocument();
+    });
 });

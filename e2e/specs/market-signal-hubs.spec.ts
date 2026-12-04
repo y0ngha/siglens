@@ -78,3 +78,49 @@ test.describe('market signal hubs (crawler-facing)', () => {
         expect(html).toContain('신호별 종목 모아보기');
     });
 });
+
+test.describe('market signal hubs (reader)', () => {
+    test.use({ viewport: { width: 390, height: 664 } });
+
+    test('종목 목록이 H1 바로 뒤에 오고, 행 전체가 44px 이상 링크다', async ({
+        page,
+    }) => {
+        await page.goto('/market/signals/golden-cross');
+        const row = page
+            .getByRole('region', { name: '미국 주식' })
+            .locator('a[href="/AAPL"]');
+        await expect(row).toBeVisible();
+        const box = await row.boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+        // 수집 범위 안내 문단은 목록 뒤에 있다(문장은 그대로 서버 HTML에 있다).
+        const listTop = box?.y ?? 0;
+        const introTop =
+            (await page.getByText(/매일 장 마감 뒤/).boundingBox())?.y ?? 0;
+        expect(introTop).toBeGreaterThan(listTop);
+    });
+
+    test('종목에 들어갔다 뒤로 오면 읽던 자리로 돌아온다', async ({ page }) => {
+        await page.goto('/market/signals/golden-cross');
+        const row = page.locator('main a[href="/005930.KS"]').first();
+        // 목록이 첫 화면에 올라와 행이 이미 보이므로 휠 한 번으로는 스크롤이
+        // 아직 0일 수 있다. 행이 화면 안에 남는 위치로 직접 내려 두고 기다린다.
+        await row.scrollIntoViewIfNeeded();
+        await row.evaluate(el => {
+            const top = el.getBoundingClientRect().top + window.scrollY;
+            window.scrollTo(0, Math.max(120, top - 160));
+        });
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .toBeGreaterThan(0);
+        const before = await page.evaluate(() => window.scrollY);
+
+        await row.click();
+        await page.waitForURL(/\/005930\.KS$/);
+        await page.goBack();
+        await page.waitForURL(/\/market\/signals\/golden-cross$/);
+
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .toBeGreaterThan(before - 80);
+    });
+});

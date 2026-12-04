@@ -161,14 +161,26 @@ describe('MarketSummaryPanel', () => {
         expect(screen.queryByText('오늘의 미국 시장')).not.toBeInTheDocument();
     });
 
-    it('완전 실패 안내를 닫으면 아무것도 렌더하지 않는다', () => {
+    it('완전 실패 안내를 닫으면 보이는 내용 없이 구역 칩의 빈 앵커만 남긴다', () => {
         mockUseMarketSummary.mockReturnValue({
             ...defaultSummaryReturn,
             isTotalFailure: true,
         });
         const { container } = render(<MarketSummaryPanel scope={TEST_SCOPE} />);
         fireEvent.click(screen.getByText('close-notice'));
-        expect(container.innerHTML).toBe('');
+        expect(container.textContent).toBe('');
+        expect(container.querySelector('#market-indices')).not.toBeNull();
+        expect(container.querySelector('#market-briefing')).not.toBeNull();
+    });
+
+    it('완전 실패 안내가 떠 있어도 두 앵커가 있다', () => {
+        mockUseMarketSummary.mockReturnValue({
+            ...defaultSummaryReturn,
+            isTotalFailure: true,
+        });
+        const { container } = render(<MarketSummaryPanel scope={TEST_SCOPE} />);
+        expect(container.querySelector('#market-indices')).not.toBeNull();
+        expect(container.querySelector('#market-briefing')).not.toBeNull();
     });
 
     it('부분 실패(hasMissingQuotes) 시 안내와 지수 카드를 함께 표시한다', () => {

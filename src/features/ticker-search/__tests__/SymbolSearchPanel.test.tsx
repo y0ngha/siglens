@@ -246,6 +246,31 @@ describe('SymbolSearchPanel', () => {
         ).toBeNull();
     });
 
+    it('모바일 트리거는 채움 모양의 "검색"을 보이되 접근 이름은 안내 문구 그대로다', async () => {
+        setRecentSearches([]);
+        render(<SymbolSearchPanel showSubmitHint />);
+
+        const trigger = screen.getByRole('button', {
+            name: SEARCH_PLACEHOLDER,
+        });
+        const pill = trigger.querySelector(
+            '[aria-hidden="true"].bg-primary-600'
+        );
+        expect(pill).toHaveTextContent('검색');
+        await userEvent.click(trigger);
+        expect(overlayState.value?.open).toHaveBeenCalledTimes(1);
+    });
+
+    it('기본(404 등)에는 채움 "검색"을 붙이지 않는다', () => {
+        setRecentSearches([]);
+        render(<SymbolSearchPanel />);
+
+        const trigger = screen.getByRole('button', {
+            name: SEARCH_PLACEHOLDER,
+        });
+        expect(trigger.querySelector('.bg-primary-600')).toBeNull();
+    });
+
     it('모두 지우기 뒤 포커스가 검색 트리거로 돌아온다', async () => {
         // 이 버튼은 자기 자신이 든 행을 통째로 언마운트시킨다. 두면 포커스가
         // <body>로 떨어져 다음 Tab이 문서 처음부터 시작한다(WCAG 2.4.3).

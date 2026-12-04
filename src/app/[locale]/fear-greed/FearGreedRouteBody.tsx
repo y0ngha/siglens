@@ -10,6 +10,7 @@ import type {
     MarketFearGreedViewSnapshot,
 } from '@/entities/market-fear-greed/model';
 import { MailAlertCard } from '@/features/mail-alert/ui/MailAlertCard';
+import { TickerAutocomplete } from '@/features/ticker-search/ui/TickerAutocomplete';
 import { useMarketFactorLabels } from '@/shared/hooks/useMarketFactorLabels';
 import type { Locale } from '@/shared/i18n/locales';
 import { brandTitle } from '@/shared/lib/brandName';
@@ -36,6 +37,11 @@ import {
     pickFactorExtremes,
 } from './_lib/marketFearGreedAnswer';
 import { buildMarketFearGreedDatasetJsonLd } from './_lib/marketFearGreedJsonLd';
+import {
+    hasViewedSymbol,
+    orderBySymbolViews,
+    SYMBOL_VIEW_ORDER_LOOKBACK_DAYS,
+} from './_lib/symbolViewOrder';
 import { FEAR_GREED_BANDS, fearGreedCopyFor } from './copy';
 import type { FearGreedSymbolLink } from './fearGreedRoute';
 
@@ -53,6 +59,11 @@ interface FearGreedRouteBodyProps {
      * 않는다. 비면 섹션을 생략한다.
      */
     readonly symbolLinks?: readonly FearGreedSymbolLink[];
+    /**
+     * 종목별 최근 조회수(`loadSymbolViewOrder`). 있으면 위 목록을 많이 본 순으로 세우고 그렇다고 한 줄 밝힌다.
+     * 없으면(`null`·생략) 이름순 그대로다.
+     */
+    readonly symbolViews?: ReadonlyMap<string, number> | null;
 }
 
 /**
@@ -79,6 +90,7 @@ export function FearGreedRouteBody({
     view,
     locale,
     symbolLinks = [],
+    symbolViews = null,
 }: FearGreedRouteBodyProps) {
     const t = useTranslations('app.fear-greed');
     const tSeo = useTranslations('shared.seo');
@@ -104,6 +116,13 @@ export function FearGreedRouteBody({
      * FAQ는 예외다 — 질문·답변이 판독값과 무관하게 화면에 그대로 있다.
      */
     const degraded = view.snapshot === null;
+    // 목록 중 한 종목이라도 조회가 있을 때만 많이 본 순으로 세우고 그렇다고 밝힌다(아니면 이름순 그대로).
+    const orderedByViews =
+        symbolViews !== null && hasViewedSymbol(symbolLinks, symbolViews);
+    const orderedSymbolLinks =
+        orderedByViews && symbolViews !== null
+            ? orderBySymbolViews(symbolLinks, symbolViews)
+            : symbolLinks;
     // 점수형 제목과 답 문장 — 메타데이터(`fearGreedMetadata`)와 같은 함수·같은 판독값이라
     // 첫 문단·meta 설명·`<title>`·JSON-LD가 같은 문장과 기준일을 말한다.
     const reading = composeMarketFearGreedReading(view, copy, tSeo, tLabel);
@@ -212,6 +231,29 @@ export function FearGreedRouteBody({
                 <div className="page-container">
                     <MarketFearGreedPage view={view} market={market} />
                 </div>
+                {/* 시장 점수를 본 다음 하는 일은 "내 종목은?"이다. 게이지 바로 아래에서 종목을 고르면 그 종목의
+                    공포 탐욕 탭(`/{symbol}/fear-greed`)으로 간다. 이 화면의 채움 버튼은 이 검색 버튼 하나다.
+                    아래 종목 목록(크롤 경로)은 그대로 페이지 끝에 남는다. */}
+                <section
+                    aria-labelledby="market-fear-greed-symbol-search-heading"
+                    className="page-container pt-6"
+                >
+                    <div className={cn(SURFACE_CARD, 'p-5')}>
+                        <h2
+                            id="market-fear-greed-symbol-search-heading"
+                            className={HEADING_SECTION}
+                        >
+                            {t('symbolSearchHeading')}
+                        </h2>
+                        <p className="mt-1 text-sm text-secondary-400">
+                            {t('symbolSearchHint')}
+                        </p>
+                        <TickerAutocomplete
+                            className="mt-3"
+                            symbolTabPath="/fear-greed"
+                        />
+                    </div>
+                </section>
                 {/* 페이지 앞부분(답 문장·게이지) 뒤, 이력 앞에 둔다. 공개 전에는 그리지 않는다. */}
                 {isMailAlertLaunched() && (
                     <div className="page-container pt-6">
@@ -311,8 +353,15 @@ export function FearGreedRouteBody({
                         >
                             {t('symbolListTitle')}
                         </h2>
+                        {orderedByViews && (
+                            <p className="mt-1 text-xs text-secondary-400">
+                                {t('symbolListByViews', {
+                                    days: SYMBOL_VIEW_ORDER_LOOKBACK_DAYS,
+                                })}
+                            </p>
+                        )}
                         <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
-                            {symbolLinks.map(item => (
+                            {orderedSymbolLinks.map(item => (
                                 <li key={item.symbol} className="min-w-0">
                                     <Link
                                         href={`/${item.symbol}/fear-greed`}

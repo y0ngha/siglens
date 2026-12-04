@@ -31,11 +31,16 @@ const FAB_POSITION =
     'fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-60 md:right-[max(1.5rem,env(safe-area-inset-right))] md:bottom-6';
 const FAB_SHAPE =
     'inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium shadow-lg';
-const FAB_COLOUR =
-    'bg-primary-600 text-white transition-colors hover:bg-primary-700';
 /*
- * 라이트 테마는 `primary-500`과 `primary-600`이 같은 값이라 버튼에 붙은 링이 버튼 면과
- * 구분되지 않는다 — 페이지 배경색 간격(`ring-offset`)을 두어 링이 보이게 한다.
+ * 채움(primary) 면이 아니라 중립 면 + 컨트롤 경계다. 이 버튼은 다른 서비스(ai.siglens.io)로 나가는 보조 출구인데,
+ * 채움이면 어느 화면에서든 가장 눈에 띄는 버튼이 되어 그 화면의 주 행동(분석 보기, 종목 등록)을 가렸다
+ * (DESIGN.md#DS-20 "채움은 한 화면에 하나"). AI라는 단서는 아이콘의 primary 색이 맡는다.
+ * 떠 있는 면이라 아래 글자와 겹쳐도 읽히게 불투명 `secondary-800`을 쓴다.
+ */
+const FAB_COLOUR =
+    'border border-border-control bg-secondary-800 text-secondary-100 transition-colors hover:bg-secondary-700';
+/*
+ * 링이 버튼 경계와 붙어 보이지 않게 페이지 배경색 간격(`ring-offset`)을 둔다.
  */
 const FAB_FOCUS =
     'focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-900 focus-visible:outline-none';
@@ -81,7 +86,9 @@ export async function AskAiFab(props: AskAiFabProps) {
             hrefByTab={hrefByTab}
             className={FAB_CLASS_NAME}
         >
-            <AiSparkIcon />
+            <span className="text-primary-400">
+                <AiSparkIcon />
+            </span>
             <span className="2xl:hidden">{t('shortLabel')}</span>
             <span className="hidden 2xl:inline">{t('label')}</span>
             {/* 공백을 두어 이름이 "…물어보기 (새 탭)"으로 띄어 읽히게 한다(sr-only 조각은 붙어 이어진다). */}

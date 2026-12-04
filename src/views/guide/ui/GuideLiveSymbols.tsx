@@ -4,14 +4,17 @@ import {
     signalHubPath,
 } from '@/entities/signal-history/lib/signalHubs';
 import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { displayTicker } from '@/shared/lib/displayTicker';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
 import { formatKoreanDate } from '@/shared/lib/legal';
 import { formatSignedPercent, signColorClass } from '@/shared/lib/priceFormat';
+import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION, LABEL_KO } from '@/shared/lib/typographyStyles';
 import { LocaleLink } from '@/shared/ui/LocaleLink';
+import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { SignalBadge } from '@/widgets/dashboard/ui/signal/SignalBadge';
 import type {
     LiveMatch,
@@ -45,16 +48,18 @@ function MatchLabel({ match, patternTitles, expectedTag }: MatchLabelProps) {
     if (match.kind === 'pattern') {
         const title = patternTitles[match.guidePath];
         return title === undefined ? null : (
-            <p className="mt-0.5 text-xs text-secondary-300">{title}</p>
+            <span className="mt-0.5 block text-xs text-secondary-300">
+                {title}
+            </span>
         );
     }
     return (
-        <p className="mt-0.5 text-xs text-secondary-300">
+        <span className="mt-0.5 block text-xs text-secondary-300">
             <SignalBadge type={match.signalType} />
             {match.expected ? (
                 <span className="ml-1 text-secondary-500">{expectedTag}</span>
             ) : null}
-        </p>
+        </span>
     );
 }
 
@@ -155,50 +160,62 @@ export async function GuideLiveSymbols({
                         </h3>
                         <ul className="mt-2 divide-y divide-secondary-700">
                             {group.rows.map(row => (
-                                <li
-                                    key={row.symbol}
-                                    className="flex items-start justify-between gap-3 py-2"
-                                >
-                                    <div className="min-w-0">
-                                        <LocaleLink
-                                            href={`/${row.symbol}`}
-                                            prefetch={false}
-                                            className="min-w-0 truncate text-sm font-medium text-secondary-100 underline-offset-4 hover:text-primary-400 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
-                                        >
-                                            {t('liveRowLink', {
-                                                label: rowLabel(row, locale),
-                                            })}
-                                        </LocaleLink>
-                                        <MatchLabel
-                                            match={row.match}
-                                            patternTitles={patternTitles}
-                                            expectedTag={t('liveExpectedTag')}
-                                        />
-                                    </div>
-                                    {row.changePercent === null ? (
-                                        <span className="shrink-0 text-xs text-secondary-500">
-                                            {row.basis === 'history'
-                                                ? t('liveFirstSeen', {
-                                                      date: detectedDate(row),
-                                                  })
-                                                : t('liveDetectedOn', {
-                                                      date: detectedDate(row),
-                                                  })}
+                                <li key={row.symbol}>
+                                    {/* 행 전체가 종목 링크다(44px 이상, 끝의 꺾쇠). 포착일은 오른쪽 칸이 아니라 이름
+                                        아래 줄에 둔다 — 390px에서 긴 이름과 "처음 잡힌 날 …"이 한 줄을 다투다 겹쳤다. */}
+                                    <LocaleLink
+                                        href={`/${row.symbol}`}
+                                        prefetch={false}
+                                        className={ROW_LINK_CLASSES}
+                                    >
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-sm font-medium text-secondary-100">
+                                                {t('liveRowLink', {
+                                                    label: rowLabel(
+                                                        row,
+                                                        locale
+                                                    ),
+                                                })}
+                                            </span>
+                                            <MatchLabel
+                                                match={row.match}
+                                                patternTitles={patternTitles}
+                                                expectedTag={t(
+                                                    'liveExpectedTag'
+                                                )}
+                                            />
+                                            {row.changePercent === null ? (
+                                                <span className="mt-0.5 block text-xs text-secondary-500">
+                                                    {row.basis === 'history'
+                                                        ? t('liveFirstSeen', {
+                                                              date: detectedDate(
+                                                                  row
+                                                              ),
+                                                          })
+                                                        : t('liveDetectedOn', {
+                                                              date: detectedDate(
+                                                                  row
+                                                              ),
+                                                          })}
+                                                </span>
+                                            ) : null}
                                         </span>
-                                    ) : (
-                                        <span
-                                            className={cn(
-                                                'shrink-0 text-xs tabular-nums',
-                                                signColorClass(
+                                        {row.changePercent === null ? null : (
+                                            <span
+                                                className={cn(
+                                                    'shrink-0 text-xs tabular-nums',
+                                                    signColorClass(
+                                                        row.changePercent
+                                                    )
+                                                )}
+                                            >
+                                                {formatSignedPercent(
                                                     row.changePercent
-                                                )
-                                            )}
-                                        >
-                                            {formatSignedPercent(
-                                                row.changePercent
-                                            )}
-                                        </span>
-                                    )}
+                                                )}
+                                            </span>
+                                        )}
+                                        <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
+                                    </LocaleLink>
                                 </li>
                             ))}
                         </ul>
@@ -206,15 +223,15 @@ export async function GuideLiveSymbols({
                 ))}
             </div>
             {hubLinks.length === 0 ? null : (
-                <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-secondary-700 pt-4">
+                <ul className="mt-5 flex flex-wrap gap-x-5 border-t border-secondary-700 pt-3">
                     {hubLinks.map(link => (
                         <li key={link.href}>
                             <LocaleLink
                                 href={link.href}
                                 prefetch={false}
-                                className="tap-target rounded-sm text-sm text-primary-400 transition-colors hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none motion-reduce:transition-none"
+                                className={LINK_ACTION}
                             >
-                                {link.label}
+                                {link.label} <span aria-hidden="true">→</span>
                             </LocaleLink>
                         </li>
                     ))}

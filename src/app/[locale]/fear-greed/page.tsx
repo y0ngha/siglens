@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getMarketFearGreedStatic } from '@/entities/market-fear-greed/api/marketFearGreedStaticCache';
 import { enterLocale } from '@/shared/lib/enterLocale';
+import { loadSymbolViewOrder } from './_lib/symbolViewOrder';
 import {
     fearGreedMetadata,
     loadFearGreedSymbolLinks,
@@ -34,9 +35,10 @@ export async function generateMetadata({
 /** 미국 공포·탐욕 허브 — 판독값과 종목 링크 목록은 서로 독립이라 병렬로 읽고 공유 본문에 넘긴다. */
 export default async function FearGreedRoutePage({ params }: LocaleParams) {
     const locale = enterLocale((await params).locale);
-    const [view, symbolLinks] = await Promise.all([
+    const [view, symbolLinks, symbolViews] = await Promise.all([
         loadFearGreedView(SOURCE),
         loadFearGreedSymbolLinks(SOURCE.market, locale),
+        loadSymbolViewOrder(),
     ]);
     return (
         <FearGreedRouteBody
@@ -44,6 +46,7 @@ export default async function FearGreedRoutePage({ params }: LocaleParams) {
             view={view}
             locale={locale}
             symbolLinks={symbolLinks}
+            symbolViews={symbolViews}
         />
     );
 }

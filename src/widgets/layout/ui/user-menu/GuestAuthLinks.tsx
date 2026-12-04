@@ -1,6 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 
 interface GuestAuthLinksProps {
@@ -31,11 +33,16 @@ export function GuestAuthLinks({ authQuery }: GuestAuthLinksProps) {
                 {t('HeaderUserMenu.e225a6')}
             </Link>
             {/* 모바일에서는 숨긴다 — 좁은 한 줄에 검색·관심·설정·햄버거가 이미 서 있다.
-                그 폭의 진입점은 드로어 바닥의 같은 CTA가 맡는다. */}
+                그 폭의 진입점은 드로어 바닥의 같은 CTA가 맡는다.
+                테두리 모양이다(채움 아님). 헤더는 모든 화면에 있어 여기를 채우면 그 화면의 주 행동(검색, 분석 보기)
+                대신 가입이 가장 눈에 띄는 버튼이 된다. 채움 가입 버튼은 회원 전용 기능을 막는 안내에서만 쓴다. */}
             <Link
                 href={`/signup${authQuery}`}
                 prefetch={false}
-                className="hidden min-h-11 items-center rounded bg-primary-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none sm:inline-flex"
+                className={cn(
+                    BUTTON_OUTLINE,
+                    'hidden min-h-11 px-3 text-sm sm:inline-flex'
+                )}
             >
                 {t('HeaderUserMenu.ecb4cc')}
             </Link>

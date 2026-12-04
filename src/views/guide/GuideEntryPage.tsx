@@ -13,6 +13,7 @@ import { extractToc } from '@/shared/lib/legal-toc';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { AskAiFab } from '@/widgets/ask-ai-fab/AskAiFab';
 import { getGuideDemo } from './demos/registry';
+import { DEMO_LABEL_KEYS, localizeDemoLabels } from './lib/demoLabels';
 import {
     guideNeighbors,
     resolveAnsweredBy,
@@ -64,15 +65,35 @@ export async function GuideEntryPage({
     liveSymbols,
     signalRecords = [],
 }: GuideEntryPageProps) {
-    const [t, tFab, tLegal, copy] = await Promise.all([
+    const [t, tDemo, tFab, tLegal, copy] = await Promise.all([
         getTranslations({ locale, namespace: 'views.guide' }),
+        getTranslations({ locale, namespace: 'views.guide.demoLabel' }),
         getTranslations({ locale, namespace: 'widgets.ask-ai-fab' }),
         getTranslations({ locale, namespace: 'shared.lib.legal' }),
         loadGuideCategoryCopy(locale),
     ]);
     const categoryLabel = copy.label[entry.category];
+    // "이 항목을 다루는 실전 가이드" 제목을 항목 종류에 맞춘다(지표·캔들 패턴·차트 패턴·전략). howto는
+    // 이 섹션이 비어(`resolveAnsweredBy`) 제목을 쓰지 않는다. 키는 리터럴로 부른다(I18N.md#I18-18).
+    const answeredByHeading: Record<GuideEntry['category'], string> = {
+        howto: t('answeredByIndicator'),
+        indicators: t('answeredByIndicator'),
+        candlesticks: t('answeredByCandlestick'),
+        'chart-patterns': t('answeredByChartPattern'),
+        strategies: t('answeredByStrategy'),
+    };
     const demoSource = resolveDemoSource(entry, catalog);
-    const demo = getGuideDemo(demoSource.category, demoSource.slug);
+    const rawDemo = getGuideDemo(demoSource.category, demoSource.slug);
+    // 시연 차트 라벨(영어 원문)을 로케일 문구로 바꾼다(ko "Open" → "시가"). 키를 변수로 읽어 보존 목록에 올렸다.
+    const demo =
+        rawDemo === null
+            ? null
+            : localizeDemoLabels(rawDemo, label => {
+                  const key = DEMO_LABEL_KEYS[label];
+                  return key !== undefined && tDemo.has(key)
+                      ? tDemo(key)
+                      : label;
+              });
     const body = splitMarkdownAtHeading(entry.bodyMd, LIVE_ANCHOR_HEADING);
     const { previous, next } = guideNeighbors(catalog, entry);
     // 이름과 달리 로케일을 따른다(`INTL_LOCALE[locale]`). 타임존만 KST로 고정해 `updatedAt`의
@@ -140,7 +161,7 @@ export async function GuideEntryPage({
 
                     <GuideEntryCardSection
                         headingId={ANSWERED_BY_HEADING_ID}
-                        heading={t('answeredByHeading')}
+                        heading={answeredByHeading[entry.category]}
                         entries={resolveAnsweredBy(catalog, entry)}
                         categoryLabels={copy.label}
                     />

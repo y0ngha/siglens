@@ -249,6 +249,168 @@ describe('NavigationPendingContext', () => {
         expect(pending()).toBe('none');
     });
 
+    describe('뒤로가기 스크롤 복원', () => {
+        let frames: Map<number, FrameRequestCallback>;
+        let nextFrame: number;
+        const runFrames = (): void => {
+            for (let i = 0; i < 70 && frames.size > 0; i += 1) {
+                const [id, cb] = [...frames.entries()][0];
+                frames.delete(id);
+                act(() => cb(0));
+            }
+        };
+        const setScrollHeight = (value: number): void => {
+            Object.defineProperty(document.documentElement, 'scrollHeight', {
+                configurable: true,
+                value,
+            });
+        };
+        const popTo = (state: unknown): void => {
+            window.history.replaceState(state, '');
+            act(() => {
+                window.dispatchEvent(new PopStateEvent('popstate', { state }));
+            });
+        };
+
+        beforeEach(() => {
+            frames = new Map();
+            nextFrame = 0;
+            vi.stubGlobal(
+                'requestAnimationFrame',
+                (cb: FrameRequestCallback) => {
+                    nextFrame += 1;
+                    frames.set(nextFrame, cb);
+                    return nextFrame;
+                }
+            );
+            vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+                frames.delete(id);
+            });
+            vi.stubGlobal('scrollY', 0);
+            setScrollHeight(5000);
+        });
+
+        afterEach(() => {
+            window.history.replaceState(null, '');
+        });
+
+        it('라우터 항목에는 올리기 전 위치를 적는다', () => {
+            window.history.replaceState({ __NA: true }, '');
+            vi.stubGlobal('scrollY', 1258);
+            const replaceState = vi.spyOn(window.history, 'replaceState');
+            render(<Tree />);
+
+            click('aapl');
+
+            expect(replaceState).toHaveBeenCalledWith(
+                { siglensScrollY: 1258 },
+                ''
+            );
+            expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+            replaceState.mockRestore();
+        });
+
+        it('라우터가 만들지 않은 항목(네이티브 #앵커, state null)에는 쓰지 않는다', () => {
+            window.history.replaceState(null, '');
+            vi.stubGlobal('scrollY', 900);
+            const replaceState = vi.spyOn(window.history, 'replaceState');
+            render(<Tree />);
+
+            click('aapl');
+
+            expect(replaceState).not.toHaveBeenCalled();
+            replaceState.mockRestore();
+        });
+
+        it('돌아오면 적어 둔 위치로 되돌리고 값을 지워 앞으로·뒤로 다시 와도 튀지 않는다', () => {
+            render(<Tree />);
+
+            popTo({ __NA: true, tree: 'x', siglensScrollY: 1258 });
+            runFrames();
+
+            expect(scrollTo).toHaveBeenLastCalledWith(0, 1258);
+            expect(window.history.state).toEqual({ __NA: true, tree: 'x' });
+
+            scrollTo.mockClear();
+            popTo(window.history.state);
+            runFrames();
+            expect(scrollTo).not.toHaveBeenCalled();
+        });
+
+        it('기다리는 동안 사용자가 스크롤하면 복원을 멈춘다', () => {
+            setScrollHeight(600);
+            render(<Tree />);
+
+            popTo({ __NA: true, siglensScrollY: 1258 });
+            act(() => {
+                window.dispatchEvent(new Event('wheel'));
+            });
+            setScrollHeight(5000);
+            runFrames();
+
+            expect(scrollTo).not.toHaveBeenCalled();
+        });
+
+        it('스크롤 위치가 브라우저가 둔 자리에서 움직이면 멈춘다', () => {
+            setScrollHeight(600);
+            render(<Tree />);
+
+            popTo({ __NA: true, siglensScrollY: 1258 });
+            vi.stubGlobal('scrollY', 300);
+            setScrollHeight(5000);
+            runFrames();
+
+            expect(scrollTo).not.toHaveBeenCalled();
+        });
+
+        it('복원을 기다리는 중에 링크를 누르면 새 이동의 맨 위를 덮지 않는다', () => {
+            setScrollHeight(600);
+            render(<Tree />);
+
+            popTo({ __NA: true, siglensScrollY: 1258 });
+            click('news');
+            setScrollHeight(5000);
+            runFrames();
+
+            expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+            expect(scrollTo).not.toHaveBeenCalledWith(0, 1258);
+        });
+
+        it('타임아웃으로 포기하면 적어 둔 값도 지운다', () => {
+            vi.useFakeTimers();
+            window.history.replaceState({ __NA: true }, '');
+            vi.stubGlobal('scrollY', 700);
+            // Next가 패치한 replaceState처럼 라우터 표식을 옮겨 적는다.
+            const original = window.history.replaceState.bind(window.history);
+            const replaceState = vi
+                .spyOn(window.history, 'replaceState')
+                .mockImplementation((data, unused, url) =>
+                    original(
+                        data !== null &&
+                            typeof data === 'object' &&
+                            '__NA' in data
+                            ? data
+                            : { ...(data as object), __NA: true },
+                        unused,
+                        url
+                    )
+                );
+            render(<Tree />);
+            click('news');
+            expect(window.history.state).toEqual({
+                __NA: true,
+                siglensScrollY: 700,
+            });
+
+            act(() => {
+                vi.advanceTimersByTime(10_000);
+            });
+
+            expect(window.history.state).toEqual({ __NA: true });
+            replaceState.mockRestore();
+        });
+    });
+
     it('restores the scroll position it took away when it gives up', () => {
         vi.useFakeTimers();
         vi.stubGlobal('scrollY', 1840);

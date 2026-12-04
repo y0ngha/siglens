@@ -1,3 +1,7 @@
+// 게이지 아래 종목 검색은 앱 라우터·React Query가 필요한 클라이언트 아일랜드다. 이 파일은 본문 배치만 본다.
+vi.mock('@/features/ticker-search/ui/TickerAutocomplete', () => ({
+    TickerAutocomplete: () => null,
+}));
 vi.mock('@/widgets/market-fear-greed/MarketFearGreedPage', () => ({
     MarketFearGreedPage: () => <div data-testid="gauge-page" />,
 }));

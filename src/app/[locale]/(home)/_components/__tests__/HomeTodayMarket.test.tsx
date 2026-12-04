@@ -79,11 +79,14 @@ describe('HomeTodayMarket', () => {
     it('신호 종목은 종목 페이지로, 전체 보기는 시장 신호 허브로 간다', () => {
         renderSection();
 
-        expect(screen.getByRole('link', { name: '엔비디아' })).toHaveAttribute(
-            'href',
-            '/NVDA'
-        );
-        expect(screen.getByRole('link', { name: '삼성전자' })).toHaveAttribute(
+        // 행 전체가 링크라 접근 이름에 신호 이름·등락률이 이어진다(이름이 맨 앞).
+        const nvdaRow = screen.getByRole('link', { name: /^엔비디아/ });
+        expect(nvdaRow).toHaveAttribute('href', '/NVDA');
+        expect(nvdaRow).toHaveClass('min-h-11');
+        expect(
+            within(nvdaRow).getByText(formatSignedPercent(2.5))
+        ).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /^삼성전자/ })).toHaveAttribute(
             'href',
             '/005930.KS'
         );
@@ -91,7 +94,7 @@ describe('HomeTodayMarket', () => {
             screen.getByRole('link', {
                 name: c.viewAll.replace('{market}', c.signalsKr),
             })
-        ).toHaveAttribute('href', '/market/kr');
+        ).toHaveAttribute('href', '/market/kr#market-signals');
         expect(screen.getByText(formatSignedPercent(2.5))).toBeInTheDocument();
     });
 
@@ -99,10 +102,10 @@ describe('HomeTodayMarket', () => {
         renderSection();
 
         const krRow = screen
-            .getByRole('link', { name: '삼성전자' })
+            .getByRole('link', { name: /^삼성전자/ })
             .closest('li');
         const usRow = screen
-            .getByRole('link', { name: '엔비디아' })
+            .getByRole('link', { name: /^엔비디아/ })
             .closest('li');
         expect(within(krRow!).getByText(c.expectedTag)).toBeInTheDocument();
         expect(within(usRow!).queryByText(c.expectedTag)).toBeNull();
@@ -195,12 +198,11 @@ describe('HomeTodayMarket', () => {
                 name: en.app.home.todayMarket.heading,
             })
         ).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'NVDA' })).toHaveAttribute(
-            'href',
-            '/en/NVDA'
-        );
         expect(
-            screen.getByRole('link', { name: '005930' })
+            screen.getByRole('link', { name: /^NVDA(?!\.)/ })
+        ).toHaveAttribute('href', '/en/NVDA');
+        expect(
+            screen.getByRole('link', { name: /^005930(?!\.)/ })
         ).toBeInTheDocument();
         expect(screen.queryByText('삼성전자')).toBeNull();
     });
@@ -276,7 +278,11 @@ describe('HomeTodayMarket', () => {
             });
 
             const rows = FOUR_ROWS.map(row =>
-                screen.getByRole('link', { name: row.symbol }).closest('li')
+                screen
+                    .getByRole('link', {
+                        name: new RegExp(`^${row.symbol}(?!\\d)`),
+                    })
+                    .closest('li')
             );
             expect(
                 rows.map(li => li?.className.includes('max-sm:hidden'))

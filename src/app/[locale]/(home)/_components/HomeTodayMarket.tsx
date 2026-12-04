@@ -12,6 +12,7 @@ import { SENTIMENT_LABEL_KEY } from '@/shared/lib/fearGreedLabels';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
 import { formatKoreanDate } from '@/shared/lib/legal';
 import { formatSignedPercent, signColorClass } from '@/shared/lib/priceFormat';
+import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
 import { SURFACE_CARD, SURFACE_NESTED } from '@/shared/lib/surfaceStyles';
 import {
     HEADING_SECTION,
@@ -20,6 +21,7 @@ import {
 } from '@/shared/lib/typographyStyles';
 import { FearGreedScoreBar } from '@/shared/ui/FearGreedScoreBar';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { SignalBadge } from '@/widgets/dashboard/ui/signal/SignalBadge';
 import { SignalHubLinks } from '@/widgets/signal-hubs/SignalHubLinks';
 import type {
@@ -191,47 +193,55 @@ export function HomeTodayMarket({ locale, view }: HomeTodayMarketProps) {
                                                 className={cn(
                                                     // 구분선은 위쪽 테두리로 둔다 — `divide-y`는 숨은 4번째 행 때문에
                                                     // 3번째 행 아래에 선만 남긴다.
-                                                    'flex items-center justify-between gap-3 border-t border-secondary-700 py-2 first:border-t-0',
+                                                    'border-t border-secondary-700 first:border-t-0',
                                                     index >=
                                                         MOBILE_VISIBLE_SIGNAL_ROWS &&
                                                         'max-sm:hidden'
                                                 )}
                                             >
-                                                <div className="min-w-0">
-                                                    <Link
-                                                        href={`/${row.symbol}`}
-                                                        prefetch={false}
-                                                        className="block truncate text-sm font-medium text-secondary-100 underline-offset-4 hover:text-primary-400 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
-                                                    >
-                                                        {rowLabel(row, locale)}
-                                                    </Link>
-                                                    <p className="mt-0.5 text-xs text-secondary-300">
-                                                        <SignalBadge
-                                                            type={
-                                                                row.signalType
-                                                            }
-                                                        />
-                                                        {row.expected && (
-                                                            <span className="ml-1 text-secondary-500">
-                                                                {t(
-                                                                    'expectedTag'
-                                                                )}
-                                                            </span>
-                                                        )}
-                                                    </p>
-                                                </div>
-                                                <span
-                                                    className={cn(
-                                                        'shrink-0 font-mono text-xs',
-                                                        signColorClass(
-                                                            row.changePercent
-                                                        )
-                                                    )}
+                                                {/* 행 전체가 종목 링크다. 이름 글자만 링크였을 때는 누를 자리가 20px 남짓이었고
+                                                    행이 링크라는 표시도 없었다. 오른쪽 꺾쇠가 "들어간다"를 알리고 높이는 44px 이상이다. */}
+                                                <Link
+                                                    href={`/${row.symbol}`}
+                                                    prefetch={false}
+                                                    className={ROW_LINK_CLASSES}
                                                 >
-                                                    {formatSignedPercent(
-                                                        row.changePercent
-                                                    )}
-                                                </span>
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="block truncate text-sm font-medium text-secondary-100">
+                                                            {rowLabel(
+                                                                row,
+                                                                locale
+                                                            )}
+                                                        </span>
+                                                        <span className="mt-0.5 block text-xs text-secondary-300">
+                                                            <SignalBadge
+                                                                type={
+                                                                    row.signalType
+                                                                }
+                                                            />
+                                                            {row.expected && (
+                                                                <span className="ml-1 text-secondary-500">
+                                                                    {t(
+                                                                        'expectedTag'
+                                                                    )}
+                                                                </span>
+                                                            )}
+                                                        </span>
+                                                    </span>
+                                                    <span
+                                                        className={cn(
+                                                            'shrink-0 font-mono text-xs',
+                                                            signColorClass(
+                                                                row.changePercent
+                                                            )
+                                                        )}
+                                                    >
+                                                        {formatSignedPercent(
+                                                            row.changePercent
+                                                        )}
+                                                    </span>
+                                                    <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
+                                                </Link>
                                             </li>
                                         ))}
                                     </ul>

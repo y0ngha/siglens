@@ -34,6 +34,46 @@ describe('buildSignalRecordView', () => {
         expect(buildSignalRecordView(null)).toBeNull();
     });
 
+    it('네 기간 판정이 모두 같을 때만 sharedVerdict를 낸다', () => {
+        const withVerdicts = (
+            verdicts: readonly MeasuredSignalBaseRate['horizons'][number]['verdict'][]
+        ) =>
+            viewOf({
+                ...REAL,
+                horizons: REAL.horizons.map((horizon, i) => ({
+                    ...horizon,
+                    eventShare: horizon.eventShare ?? 0.5,
+                    placeboShare: horizon.placeboShare ?? 0.5,
+                    verdict: verdicts[i],
+                })) as unknown as MeasuredSignalBaseRate['horizons'],
+            });
+
+        expect(
+            withVerdicts(['no_edge', 'no_edge', 'no_edge', 'no_edge'])
+                .sharedVerdict
+        ).toBe('no_edge');
+        expect(
+            withVerdicts([
+                'beats_placebo',
+                'beats_placebo',
+                'beats_placebo',
+                'beats_placebo',
+            ]).sharedVerdict
+        ).toBe('beats_placebo');
+        expect(
+            withVerdicts(['no_edge', 'beats_placebo', 'no_edge', 'no_edge'])
+                .sharedVerdict
+        ).toBeNull();
+        expect(
+            withVerdicts([
+                'no_edge',
+                'no_edge',
+                'insufficient_sample',
+                'no_edge',
+            ]).sharedVerdict
+        ).toBeNull();
+    });
+
     it('항상 1·5·10·20 순서의 네 줄을 낸다', () => {
         const view = viewOf(REAL);
 

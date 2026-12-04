@@ -6,6 +6,7 @@ import type { ClientDashboardScope } from '@/shared/config/dashboardScope';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { INDEX_GRID_CLASS, sectorGridClass } from './utils/marketGridClasses';
+import { MARKET_SECTION_IDS } from './utils/marketSectionIds';
 
 interface MarketSummaryPanelSkeletonProps {
     /** 실제 패널과 같은 개수·배치의 자리를 잡기 위해 필요하다 — 시장마다 지수·섹터 수가 다르다. */
@@ -19,8 +20,9 @@ export function MarketSummaryPanelSkeleton({
     const t = useTranslations('widgets.dashboard');
     return (
         <section
+            id={MARKET_SECTION_IDS.indices}
             aria-label={t('MarketSummaryPanelSkeleton.dc6348')}
-            className="page-container py-10"
+            className="page-container scroll-mt-20 py-10"
             aria-busy="true"
         >
             <div className="mb-6 h-3.5 w-16 animate-pulse rounded bg-secondary-700/50" />
@@ -58,7 +60,13 @@ export function MarketSummaryPanelSkeleton({
                         </div>
                     ))}
                 </div>
-                <div className={cn(SURFACE_CARD, 'h-[68px] animate-pulse')} />
+                <div
+                    id={MARKET_SECTION_IDS.briefing}
+                    className={cn(
+                        SURFACE_CARD,
+                        'h-[68px] scroll-mt-20 animate-pulse'
+                    )}
+                />
             </div>
         </section>
     );

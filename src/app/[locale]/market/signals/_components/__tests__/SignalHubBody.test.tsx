@@ -218,11 +218,11 @@ describe('SignalHubBody', () => {
             2
         ); // 11-13, 11-10
         expect(
-            within(us).getByRole('link', { name: 'NVDA이름' })
+            within(us).getByRole('link', { name: /^NVDA이름(?!\.)/ })
         ).toHaveAttribute('href', '/NVDA');
         const kr = screen.getByRole('region', { name: c.marketKr });
         expect(
-            within(kr).getByRole('link', { name: '005930.KS이름' })
+            within(kr).getByRole('link', { name: /^005930\.KS이름(?!\.)/ })
         ).toHaveAttribute('href', '/005930.KS');
     });
 
@@ -230,10 +230,10 @@ describe('SignalHubBody', () => {
         await renderBody();
 
         const nvda = screen
-            .getByRole('link', { name: 'NVDA이름' })
+            .getByRole('link', { name: /^NVDA이름(?!\.)/ })
             .closest('li')!;
         const aapl = screen
-            .getByRole('link', { name: 'AAPL이름' })
+            .getByRole('link', { name: /^AAPL이름(?!\.)/ })
             .closest('li')!;
         expect(within(nvda).getByText(/까지 이어짐/)).toBeInTheDocument();
         expect(within(aapl).queryByText(/까지 이어짐/)).toBeNull();
@@ -314,12 +314,11 @@ describe('SignalHubBody', () => {
     it('ko가 아닌 로케일은 한글 이름 대신 티커를 쓴다', async () => {
         await renderBody('en');
 
-        expect(screen.getByRole('link', { name: 'NVDA' })).toHaveAttribute(
-            'href',
-            '/en/NVDA'
-        );
         expect(
-            screen.getByRole('link', { name: '005930' })
+            screen.getByRole('link', { name: /^NVDA(?!\.)/ })
+        ).toHaveAttribute('href', '/en/NVDA');
+        expect(
+            screen.getByRole('link', { name: /^005930(?!\.)/ })
         ).toBeInTheDocument();
     });
     it('상한으로 잘렸으면 전체 수와 보여 주는 수를 알리고, 그 시장에만 붙인다', async () => {
@@ -358,12 +357,11 @@ describe('SignalHubBody', () => {
 
         await renderBody();
 
-        expect(screen.getByRole('link', { name: 'ZZZZ이름' })).toHaveAttribute(
-            'rel',
-            'nofollow'
-        );
         expect(
-            screen.getByRole('link', { name: 'NVDA이름' })
+            screen.getByRole('link', { name: /^ZZZZ이름(?!\.)/ })
+        ).toHaveAttribute('rel', 'nofollow');
+        expect(
+            screen.getByRole('link', { name: /^NVDA이름(?!\.)/ })
         ).not.toHaveAttribute('rel');
     });
 
@@ -378,10 +376,10 @@ describe('SignalHubBody', () => {
         await renderBody();
 
         expect(
-            screen.getByRole('link', { name: '999999.KQ이름' })
+            screen.getByRole('link', { name: /^999999\.KQ이름(?!\.)/ })
         ).toHaveAttribute('rel', 'nofollow');
         expect(
-            screen.getByRole('link', { name: '005930.KS이름' })
+            screen.getByRole('link', { name: /^005930\.KS이름(?!\.)/ })
         ).not.toHaveAttribute('rel');
     });
 

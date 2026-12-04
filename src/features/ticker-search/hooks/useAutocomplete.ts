@@ -26,7 +26,7 @@ import {
 } from '../lib/resolveSubmitTarget';
 import { resultDisplayNames } from '../lib/resultDisplay';
 import { deriveSearchState, type SearchStatus } from '../lib/searchStatus';
-import { useSymbolNavigation } from './useSymbolNavigation';
+import { useSymbolNavigation, type SymbolTabPath } from './useSymbolNavigation';
 import { useTickerSearch } from './useTickerSearch';
 
 /** 선택된 종목. 최근 검색이 티커가 아니라 회사명으로 남도록 표시 이름을 함께 싣는다. */
@@ -46,6 +46,11 @@ export interface UseAutocompleteOptions {
      * 넘겨야 한다 — 거기서 종목을 고르는 것은 칸을 채우는 일이지 페이지를 떠나는 일이 아니다.
      */
     navigateOnSelect?: boolean;
+    /**
+     * 종목 페이지 안의 탭 경로(`/fear-greed`). 주면 `/{symbol}` 대신 `/{symbol}{tab}`으로 이동한다.
+     * 공포 탐욕 허브의 "내 종목 찾기"처럼 특정 탭을 찾으러 온 자리에서 쓴다.
+     */
+    symbolTabPath?: SymbolTabPath;
 }
 
 /**
@@ -84,6 +89,7 @@ export interface UseAutocompleteReturn {
 export function useAutocomplete({
     onSelect,
     navigateOnSelect = true,
+    symbolTabPath,
 }: UseAutocompleteOptions = {}): UseAutocompleteReturn {
     const [query, setQuery] = useState('');
     const [isClosed, setIsClosed] = useState(false);
@@ -111,7 +117,7 @@ export function useAutocomplete({
     const inputRef = useRef<HTMLInputElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    const { goToSymbol, prefetchSymbol } = useSymbolNavigation();
+    const { goToSymbol, prefetchSymbol } = useSymbolNavigation(symbolTabPath);
     const search = useTickerSearch(query);
     const { results, isSearching, hasQuery, isError } = search;
 
