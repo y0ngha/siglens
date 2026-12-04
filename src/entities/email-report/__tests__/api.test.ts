@@ -10,6 +10,7 @@ import {
     DrizzleEmailReportDeliveryRepository,
     DrizzleEmailReportExclusionRepository,
     DrizzleEmailReportSubscriptionRepository,
+    DrizzleEmailReportSymbolPrefRepository,
     DrizzleEmailReportWelcomeRepository,
 } from '@/entities/email-report/api';
 import { WELCOME_WINDOW_MS } from '@/entities/email-report/lib/emailReportConstants';
@@ -426,7 +427,7 @@ describe('DrizzleEmailReportExclusionRepository', () => {
         ).excludeSymbol('user-1', 'AAPL', 200);
 
         expect(outcome).toBe('excluded');
-        expect(captured).toHaveLength(3);
+        expect(captured).toHaveLength(4);
         // 상한 판정용 개수 조회는 이 회원의 행만 읽는다.
         expect(captured[1]).toEqual({
             sql: 'select "symbol" from "email_report_excluded_symbols" where "email_report_excluded_symbols"."user_id" = $1',
@@ -440,6 +441,11 @@ describe('DrizzleEmailReportExclusionRepository', () => {
             'insert into "email_report_excluded_symbols" ("user_id", "symbol", "created_at") values ($1, $2, default) on conflict ("user_id","symbol") do nothing'
         );
         expect(captured[2].params).toEqual(['user-1', 'AAPL']);
+        // 뺀 종목의 보기 선택은 같은 트랜잭션에서 지운다(다시 넣으면 고르지 않은 상태에서 시작한다).
+        expect(captured[3]).toEqual({
+            sql: 'delete from "email_report_symbol_prefs" where ("email_report_symbol_prefs"."user_id" = $1 and "email_report_symbol_prefs"."symbol" = $2)',
+            params: ['user-1', 'AAPL'],
+        });
     });
 
     it('새 심볼이고 이미 상한이면 삽입하지 않고 limit_reached', async () => {
@@ -496,6 +502,201 @@ describe('DrizzleEmailReportExclusionRepository', () => {
                 'AAPL'
             )
         ).resolves.toBe(false);
+    });
+});
+
+describe('DrizzleEmailReportSymbolPrefRepository', () => {
+    /** 트랜잭션 콜백에 실제 Drizzle SQL 캡처 DB를 넘기고, 쿼리 순서대로 결과를 준다. */
+    function txDb(results: unknown[][]) {
+        const { db: tx, captured } = createSqlCaptureDb(
+            (_query, index) => results[index] ?? []
+        );
+        const db = {
+            transaction: (cb: (t: SiglensDatabase) => Promise<unknown>) =>
+                cb(tx),
+        } as unknown as SiglensDatabase;
+        return { db, captured };
+    }
+    /** 호출자가 목록을 읽기 시작한 시각과, 저장소가 시계 여유(5초)를 빼 정리 기준으로 쓰는 시각. */
+    const SNAPSHOT_AT = new Date('2026-11-25T00:00:10Z');
+    const CLEANUP_CUTOFF = '2026-11-25T00:00:05.000Z';
+    const PRUNE_INACTIVE = (count: number) =>
+        `delete from "email_report_symbol_prefs" where ("email_report_symbol_prefs"."user_id" = $1 and "email_report_symbol_prefs"."symbol" not in (${Array.from({ length: count }, (_, i) => `$${i + 2}`).join(', ')}) and "email_report_symbol_prefs"."created_at" < $${count + 2})`;
+    const UPSERT =
+        'insert into "email_report_symbol_prefs" ("user_id", "symbol", "mode", "created_at") values ($1, $2, $3, default) on conflict ("user_id","symbol") do update set "mode" = $4, "created_at" = now() where "email_report_symbol_prefs"."mode" <> $5';
+
+    it('findByUser는 회원의 행만 읽어 종목·보기·고른 시각을 돌려준다', async () => {
+        const rows = [
+            {
+                symbol: 'NVDA',
+                mode: 'detail',
+                createdAt: new Date('2026-11-21T00:00:00Z'),
+            },
+        ];
+        const { db, captured } = createSqlCaptureDb(() => rows);
+
+        await expect(
+            new DrizzleEmailReportSymbolPrefRepository(db).findByUser('user-3')
+        ).resolves.toEqual(rows);
+        expect(captured).toEqual([
+            {
+                sql: 'select "symbol", "mode", "created_at" from "email_report_symbol_prefs" where "email_report_symbol_prefs"."user_id" = $1',
+                params: ['user-3'],
+            },
+        ]);
+    });
+
+    describe('findActiveByUser', () => {
+        const SNAPSHOT = new Date('2026-11-25T00:00:00Z');
+        const row = (symbol: string, createdAt: string) => ({
+            symbol,
+            mode: 'detail',
+            createdAt: new Date(createdAt),
+        });
+
+        it('지금 담길 수 있는 종목의 선택만 돌려주고, 목록 밖의 옛 선택(읽기 시작 전에 고른 것)만 지운다', async () => {
+            const { db, captured } = createSqlCaptureDb((_query, index) =>
+                index === 0
+                    ? [
+                          row('AAPL', '2026-11-20T00:00:00Z'),
+                          row('GONE', '2026-11-20T00:00:00Z'),
+                          // 읽기 시작한 뒤에 고른 선택 — 목록에 없어도 지우지 않는다.
+                          row('NEW', '2026-11-26T00:00:00Z'),
+                          // 읽기 시작 2초 전 — 앱과 DB 시계 차이(여유 5초) 안이라 지우지 않는다.
+                          row('SKEW', '2026-11-24T23:59:58Z'),
+                      ]
+                    : []
+            );
+
+            const active = await new DrizzleEmailReportSymbolPrefRepository(
+                db
+            ).findActiveByUser('user-3', ['AAPL'], SNAPSHOT);
+
+            expect(active.map(pref => pref.symbol)).toEqual(['AAPL']);
+            expect(captured).toHaveLength(2);
+            expect(captured[1]).toEqual({
+                sql: 'delete from "email_report_symbol_prefs" where ("email_report_symbol_prefs"."user_id" = $1 and "email_report_symbol_prefs"."symbol" in ($2) and "email_report_symbol_prefs"."created_at" < $3)',
+                // 기준은 읽기 시작 시각에서 시계 여유 5초를 뺀 때다.
+                params: ['user-3', 'GONE', '2026-11-24T23:59:55.000Z'],
+            });
+        });
+
+        it('지울 것이 없으면 읽기만 한다', async () => {
+            const { db, captured } = createSqlCaptureDb(() => [
+                row('AAPL', '2026-11-20T00:00:00Z'),
+            ]);
+
+            await new DrizzleEmailReportSymbolPrefRepository(
+                db
+            ).findActiveByUser('user-3', ['AAPL'], SNAPSHOT);
+
+            expect(captured).toHaveLength(1);
+        });
+    });
+
+    it('상세 저장은 회원 행을 잠근 뒤 직접 고른 상세를 읽고, 보기가 바뀔 때만 고른 시각을 다시 찍는다', async () => {
+        const { db, captured } = txDb([
+            [{ id: 'user-3' }],
+            [],
+            [{ symbol: 'AAPL' }],
+            [],
+        ]);
+
+        await expect(
+            new DrizzleEmailReportSymbolPrefRepository(db).setMode(
+                'user-3',
+                'NVDA',
+                'detail',
+                {
+                    maxDetail: 5,
+                    activeSymbols: ['AAPL', 'NVDA'],
+                    snapshotAt: SNAPSHOT_AT,
+                }
+            )
+        ).resolves.toBe('saved');
+
+        expect(captured[0]).toEqual({
+            sql: 'select "id" from "users" where "users"."id" = $1 for no key update',
+            params: ['user-3'],
+        });
+        // 지금 담길 수 없는 종목의 옛 선택은 먼저 지운다 — 저장 뒤의 선택은 모두 담길 수 있는 종목의 것이다.
+        expect(captured[1]).toEqual({
+            sql: PRUNE_INACTIVE(3),
+            params: ['user-3', 'AAPL', 'NVDA', 'NVDA', CLEANUP_CUTOFF],
+        });
+        expect(captured[2]).toEqual({
+            sql: 'select "symbol" from "email_report_symbol_prefs" where ("email_report_symbol_prefs"."user_id" = $1 and "email_report_symbol_prefs"."mode" = $2)',
+            params: ['user-3', 'detail'],
+        });
+        expect(captured[3]).toEqual({
+            sql: UPSERT,
+            params: ['user-3', 'NVDA', 'detail', 'detail', 'detail'],
+        });
+    });
+
+    it('다른 종목 가운데 직접 고른 상세가 이미 상한이면 저장하지 않고 detail_limit_reached다', async () => {
+        const { db, captured } = txDb([
+            [{ id: 'user-3' }],
+            [],
+            [{ symbol: 'AAPL' }, { symbol: 'MSFT' }],
+        ]);
+
+        await expect(
+            new DrizzleEmailReportSymbolPrefRepository(db).setMode(
+                'user-3',
+                'NVDA',
+                'detail',
+                {
+                    maxDetail: 2,
+                    activeSymbols: ['AAPL', 'MSFT', 'NVDA'],
+                    snapshotAt: SNAPSHOT_AT,
+                }
+            )
+        ).resolves.toBe('detail_limit_reached');
+        expect(captured.some(q => q.sql.startsWith('insert'))).toBe(false);
+    });
+
+    it('목록에서 지운 종목의 옛 상세 선택과 자기 자신은 상한에 세지 않는다', async () => {
+        const { db, captured } = txDb([
+            [{ id: 'user-3' }],
+            [],
+            // GONE은 지금 담길 수 없는 종목, NVDA는 저장하려는 종목 자신이다.
+            [{ symbol: 'AAPL' }, { symbol: 'GONE' }, { symbol: 'NVDA' }],
+            [],
+        ]);
+
+        await expect(
+            new DrizzleEmailReportSymbolPrefRepository(db).setMode(
+                'user-3',
+                'NVDA',
+                'detail',
+                {
+                    maxDetail: 2,
+                    activeSymbols: ['AAPL', 'NVDA'],
+                    snapshotAt: SNAPSHOT_AT,
+                }
+            )
+        ).resolves.toBe('saved');
+        expect(captured[3]?.sql).toBe(UPSERT);
+    });
+
+    it('요약 저장은 상한을 읽지 않고 바로 저장한다', async () => {
+        const { db, captured } = txDb([[{ id: 'user-3' }], [], []]);
+
+        await expect(
+            new DrizzleEmailReportSymbolPrefRepository(db).setMode(
+                'user-3',
+                'NVDA',
+                'summary',
+                { maxDetail: 0, activeSymbols: [], snapshotAt: SNAPSHOT_AT }
+            )
+        ).resolves.toBe('saved');
+        expect(captured).toHaveLength(3);
+        expect(captured[1]?.sql).toBe(PRUNE_INACTIVE(1));
+        expect(captured[2]).toEqual({
+            sql: UPSERT,
+            params: ['user-3', 'NVDA', 'summary', 'summary', 'summary'],
+        });
     });
 });
 

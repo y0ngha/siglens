@@ -6,6 +6,7 @@ const TOPICS: readonly MailAlertTopic[] = [
     { kind: 'symbol', symbol: 'AAPL' },
     { kind: 'signal', signalType: 'golden_cross' },
     { kind: 'fear_greed', market: 'kr' },
+    { kind: 'symbol_fear_greed', symbol: '005930.KS' },
 ];
 
 describe('topicFormFields', () => {

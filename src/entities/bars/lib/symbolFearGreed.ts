@@ -6,6 +6,7 @@ import {
     type BarsData,
     type BuySellVolumeResult,
     type FearGreedInputs,
+    type FearGreedReading,
     type FearGreedSnapshot,
 } from '@y0ngha/siglens-core';
 import { cache } from 'react';
@@ -40,6 +41,16 @@ export const computeSymbolFearGreedSeries = cache(
         history: computeFearGreedHistory(bars, buySellVolume),
     })
 );
+
+/**
+ * `BarsData`에서 일별 점수 기록 전체(5년 기준, 봉마다 한 점) — 알림 발송기가 종목의 극단 구간 진입을 판정할 때
+ * 쓴다. 종목 화면과 같은 입력·같은 계산이라 메일이 말하는 점수가 화면과 같다.
+ */
+export function symbolFearGreedHistory(data: BarsData): FearGreedReading[] {
+    const input = symbolFearGreedInputs(data);
+    return computeSymbolFearGreedSeries(input.bars, input.buySellVolume)
+        .history;
+}
 
 /** `BarsData`에서 바로 스냅샷만 — 헤더 배지·색인 게이트용. */
 export function symbolFearGreedSnapshot(

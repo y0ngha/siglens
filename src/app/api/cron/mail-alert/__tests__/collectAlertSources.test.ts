@@ -20,6 +20,7 @@ import {
     loadComputedSources,
     loadEpisodes,
     loadFearGreedSources,
+    loadSymbolFearGreedSources,
     type AlertSourceDeps,
     type ExpectedSessions,
 } from '../collectAlertSources';
@@ -721,5 +722,147 @@ describe('loadComputedSources: 달라진 점', () => {
 
         expect(result.readings.size).toBe(0);
         expect(result.noFreshBar).toBe(1);
+    });
+});
+
+describe('loadSymbolFearGreedSources', () => {
+    const SESSION = '2026-11-24';
+    /** 40세션 중립 뒤 `lastDate`에 `last` 점수로 끝나는 종목 기록. */
+    function history(
+        lastDate: string,
+        last: Pick<FearGreedReading, 'score' | 'label'>
+    ): FearGreedReading[] {
+        return [
+            ...Array.from({ length: 40 }, (_, i): FearGreedReading => ({
+                date: isoOf(i),
+                score: 50,
+                label: 'NEUTRAL',
+            })),
+            { date: lastDate, ...last },
+        ];
+    }
+    const GREED_ENTRY = { score: 82.4, label: 'EXTREME_GREED' } as const;
+    const target = (symbol: string, sessionDate = SESSION) => ({
+        symbol,
+        sessionDate,
+    });
+
+    it('기대 세션에 극단 구간에 들어선 종목만 항목으로 돌려준다(코어 판정 그대로)', async () => {
+        const histories: Record<string, FearGreedReading[]> = {
+            NVDA: history(SESSION, GREED_ENTRY),
+            MSFT: history(SESSION, { score: 55, label: 'NEUTRAL' }),
+        };
+        const load = vi.fn(async (symbol: string) => histories[symbol] ?? []);
+
+        const result = await loadSymbolFearGreedSources(
+            { loadSymbolFearGreedHistory: load },
+            [target('NVDA'), target('MSFT')]
+        );
+
+        expect(load).toHaveBeenCalledWith('NVDA');
+        expect(load).toHaveBeenCalledWith('MSFT');
+        expect([...result.entries]).toEqual([
+            ['NVDA', { zone: 'EXTREME_GREED', date: SESSION, score: 82.4 }],
+        ]);
+        expect(result.notReadySymbols.size).toBe(0);
+    });
+
+    it('종목마다 자기 시장의 기대 세션으로 판정한다', async () => {
+        const load = vi.fn(async (symbol: string) =>
+            symbol === '005930.KS'
+                ? history('2026-11-25', GREED_ENTRY)
+                : history('2026-11-25', { score: 50, label: 'NEUTRAL' })
+        );
+
+        const result = await loadSymbolFearGreedSources(
+            { loadSymbolFearGreedHistory: load },
+            [target('005930.KS', '2026-11-25'), target('NVDA', SESSION)]
+        );
+
+        expect([...result.entries.keys()]).toEqual(['005930.KS']);
+    });
+
+    it('이미 극단 구간에 머물던 종목은 진입이 아니다', async () => {
+        const staying = [
+            ...history('2026-11-23', GREED_ENTRY),
+            { date: SESSION, score: 90, label: 'EXTREME_GREED' as const },
+        ];
+
+        const result = await loadSymbolFearGreedSources(
+            { loadSymbolFearGreedHistory: async () => staying },
+            [target('NVDA')]
+        );
+
+        expect(result.entries.size).toBe(0);
+        expect(result.notReadySymbols.size).toBe(0);
+    });
+
+    it('기록의 마지막 날짜가 기대 세션보다 앞서면 판정하지 않고 준비되지 않은 종목이다', async () => {
+        const result = await loadSymbolFearGreedSources(
+            {
+                loadSymbolFearGreedHistory: async () =>
+                    history('2026-11-23', GREED_ENTRY),
+            },
+            [target('NVDA')]
+        );
+
+        expect(result.entries.size).toBe(0);
+        expect([...result.notReadySymbols]).toEqual(['NVDA']);
+    });
+
+    it('기대 세션 뒤의 날짜(진행 중인 봉)까지 온 기록도 기대 세션으로 판정한다', async () => {
+        const withLaterBar = [
+            ...history(SESSION, GREED_ENTRY),
+            { date: '2026-11-25', score: 60, label: 'GREED' as const },
+        ];
+
+        const result = await loadSymbolFearGreedSources(
+            { loadSymbolFearGreedHistory: async () => withLaterBar },
+            [target('NVDA')]
+        );
+
+        expect(result.entries.get('NVDA')?.date).toBe(SESSION);
+    });
+
+    it('빈 기록과 읽다 던진 종목은 그 종목만 준비되지 않은 것으로 두고 나머지는 판정한다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const load = vi.fn(async (symbol: string) => {
+            if (symbol === 'BROKEN') throw new Error('bars unavailable');
+            return symbol === 'EMPTY' ? [] : history(SESSION, GREED_ENTRY);
+        });
+
+        const result = await loadSymbolFearGreedSources(
+            { loadSymbolFearGreedHistory: load },
+            [target('BROKEN'), target('EMPTY'), target('NVDA')]
+        );
+
+        expect([...result.notReadySymbols].toSorted()).toEqual([
+            'BROKEN',
+            'EMPTY',
+        ]);
+        expect([...result.entries.keys()]).toEqual(['NVDA']);
+        expect(error).toHaveBeenCalledWith(
+            expect.stringContaining('BROKEN'),
+            expect.anything()
+        );
+        error.mockRestore();
+    });
+
+    it('로더가 없거나 대상이 없으면 아무것도 읽지 않고 빈 결과다', async () => {
+        const load = vi.fn();
+
+        await expect(
+            loadSymbolFearGreedSources({}, [target('NVDA')])
+        ).resolves.toEqual({
+            entries: new Map(),
+            notReadySymbols: new Set(),
+        });
+        await expect(
+            loadSymbolFearGreedSources({ loadSymbolFearGreedHistory: load }, [])
+        ).resolves.toEqual({
+            entries: new Map(),
+            notReadySymbols: new Set(),
+        });
+        expect(load).not.toHaveBeenCalled();
     });
 });

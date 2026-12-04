@@ -73,7 +73,7 @@ describe('EmailReportNudgeModal', () => {
             screen.getByText(/보유종목과 관심종목 4개의/)
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '메일 리포트 설정하기' })
+            screen.getByRole('link', { name: '정기 리포트 설정하기' })
         ).toHaveAttribute('href', '/email-report?from=nudge');
     });
 
@@ -99,7 +99,7 @@ describe('EmailReportNudgeModal', () => {
         );
 
         expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-            'TSLA 종목을 관심종목에 담으면 정기 메일 리포트에 함께 넣어 보내 드려요.'
+            'TSLA 종목을 관심종목에 담으면 정기 리포트에 함께 넣어 보내 드려요.'
         );
     });
 
@@ -251,7 +251,7 @@ describe('EmailReportNudgeModal', () => {
 
         await user.click(screen.getByRole('button', { name: '나중에' }));
         await user.click(
-            screen.getByRole('link', { name: '메일 리포트 설정하기' })
+            screen.getByRole('link', { name: '정기 리포트 설정하기' })
         );
 
         expect(onClose).toHaveBeenCalledTimes(2);
@@ -271,7 +271,7 @@ describe('EmailReportNudgeModal', () => {
             await userEvent
                 .setup()
                 .click(
-                    screen.getByRole('link', { name: '메일 리포트 설정하기' })
+                    screen.getByRole('link', { name: '정기 리포트 설정하기' })
                 );
             expect(track).toHaveBeenCalledWith('nudge_clicked', {
                 kind: 'member_setup',

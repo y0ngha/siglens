@@ -69,6 +69,10 @@ describe('useDeleteAccountForm', () => {
         expect(mockRemoveQueries).toHaveBeenCalledWith({
             queryKey: QUERY_KEYS.emailReportSettings(),
         });
+        // 종목 알림 상태(종목마다 한 항목)는 접두사 키로 모두 지운다.
+        expect(mockRemoveQueries).toHaveBeenCalledWith({
+            queryKey: QUERY_KEYS.mailAlertSymbolStates(),
+        });
         expect(mockInvalidateQueries).not.toHaveBeenCalled();
     });
 

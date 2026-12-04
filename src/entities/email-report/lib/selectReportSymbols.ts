@@ -17,12 +17,22 @@ export interface ReportWatchlistItem {
     createdAt: Date;
 }
 
-/** `selectReportSymbols`의 입력 — 호출자가 읽어 온 보유·관심종목·제외 목록. */
+/** 회원이 종목 하나에 직접 고른 보기 — `email_report_symbol_prefs` 행에서 필요한 것만. */
+export interface ReportSymbolPref {
+    symbol: string;
+    mode: 'detail' | 'summary';
+    /** 그 보기를 고른 시각. 직접 고른 상세 종목의 순서다. */
+    createdAt: Date;
+}
+
+/** `selectReportSymbols`의 입력 — 호출자가 읽어 온 보유·관심종목·제외 목록·종목별 보기. */
 export interface ReportSymbolSources {
     holdings: readonly ReportHolding[];
     watchlist: readonly ReportWatchlistItem[];
     /** 회원이 리포트에서 뺀 심볼. 없으면 아무것도 빼지 않는다. */
     excluded?: readonly string[];
+    /** 회원이 직접 고른 상세·요약. 없으면 기본 순서만으로 고른다. */
+    prefs?: readonly ReportSymbolPref[];
 }
 
 /** 메일에 실을 종목 선정 결과와 설정 화면이 보여 줄 제외 칩 목록. */
@@ -78,32 +88,79 @@ function orderWatchlist(items: readonly ReportWatchlistItem[]): string[] {
         .map(w => w.symbol);
 }
 
-/**
- * 메일에 실을 종목을 고른다. 보유 종목(위 순서) 뒤에 관심종목(최근 담은 순)을 잇고,
- * 보유와 관심에 모두 있는 심볼은 보유 자리에서 한 번만 센다. 회원이 뺀 심볼은 자르기
- * **전에** 걸러내 뒤의 종목이 빈자리를 채운다. 앞의 {@link EMAIL_REPORT_MAX_SYMBOLS}개가
- * 전체 카드, 그다음 {@link EMAIL_REPORT_MAX_BRIEF_SYMBOLS}개가 요약 표, 나머지는 버린다.
- * 둘 다 비면 `full`·`brief`가 비어 — 호출자가 `skipped`로 기록한다.
- */
-export function selectReportSymbols(
-    sources: ReportSymbolSources
-): ReportSymbolSelection {
+/** 보유(위 순서) 뒤에 관심종목(최근 담은 순)을 이은 기본 순서. 둘 다에 있는 심볼은 보유 자리에서 한 번만 센다. */
+function orderCandidates(sources: ReportSymbolSources): string[] {
     // Set은 삽입 순서를 지키므로 먼저 나온 보유 자리가 남는다.
-    const candidates = [
+    return [
         ...new Set([
             ...orderHoldings(sources.holdings),
             ...orderWatchlist(sources.watchlist),
         ]),
     ];
+}
+
+/**
+ * 지금 리포트에 담길 수 있는 종목 — 보유·관심종목에서 회원이 뺀 것을 제외한 기본 순서. 종목별 보기 저장이
+ * "직접 고른 상세" 상한을 셀 때 이 목록 안의 선택만 센다(목록에서 지운 종목의 옛 선택은 세지 않는다).
+ */
+export function reportCandidateSymbols(sources: ReportSymbolSources): string[] {
+    const excludedSet = new Set(sources.excluded ?? []);
+    return orderCandidates(sources).filter(symbol => !excludedSet.has(symbol));
+}
+
+/**
+ * 메일에 실을 종목을 고른다. 회원이 뺀 심볼은 자르기 **전에** 걸러내 뒤의 종목이 빈자리를 채운다.
+ *
+ * 1. 회원이 상세(`detail`)로 고른 종목을 고른 순서대로 앞에 둔다(최대 {@link EMAIL_REPORT_MAX_SYMBOLS}개).
+ * 2. 남은 상세 자리는 기본 순서(보유 → 관심)로 채우되, 요약(`summary`)으로 고른 종목은 건너뛴다.
+ * 3. 나머지는 기본 순서로 요약 표에 싣는다(최대 {@link EMAIL_REPORT_MAX_BRIEF_SYMBOLS}개). 그 뒤는 버린다.
+ *
+ * 보유·관심종목에 없거나 회원이 뺀 종목의 선택은 무시한다(저장소가 늦게 지우므로 남아 있을 수 있다). 상세로 고른
+ * 종목이 상한을 넘으면(지웠다 다시 담은 종목의 옛 상세 선택이 정리되기 전에 되살아난 경우) 고른 시각이 이른
+ * 순으로 상한까지만 상세로 쓰고, 넘친 종목은 고르지 않은 것처럼 기본 순서를 따른다. 둘 다 비면 `full`·`brief`가 비어 호출자가
+ * `skipped`로 기록한다.
+ */
+export function selectReportSymbols(
+    sources: ReportSymbolSources
+): ReportSymbolSelection {
+    const candidates = orderCandidates(sources);
     const excludedSet = new Set(sources.excluded ?? []);
     const candidateSet = new Set(candidates);
     const ordered = candidates.filter(symbol => !excludedSet.has(symbol));
+    const orderedSet = new Set(ordered);
+    const prefs = sources.prefs ?? [];
+    const chosenDetail = prefs
+        .filter(pref => pref.mode === 'detail' && orderedSet.has(pref.symbol))
+        .toSorted(
+            (a, b) =>
+                a.createdAt.getTime() - b.createdAt.getTime() ||
+                a.symbol.localeCompare(b.symbol)
+        )
+        .map(pref => pref.symbol)
+        .slice(0, EMAIL_REPORT_MAX_SYMBOLS);
+    const chosenDetailSet = new Set(chosenDetail);
+    const chosenSummary = new Set(
+        prefs
+            .filter(
+                pref => pref.mode === 'summary' && orderedSet.has(pref.symbol)
+            )
+            .map(pref => pref.symbol)
+    );
+    const full = [
+        ...chosenDetail,
+        ...ordered
+            .filter(
+                symbol =>
+                    !chosenDetailSet.has(symbol) && !chosenSummary.has(symbol)
+            )
+            .slice(0, EMAIL_REPORT_MAX_SYMBOLS - chosenDetail.length),
+    ];
+    const fullSet = new Set(full);
     return {
-        full: ordered.slice(0, EMAIL_REPORT_MAX_SYMBOLS),
-        brief: ordered.slice(
-            EMAIL_REPORT_MAX_SYMBOLS,
-            EMAIL_REPORT_MAX_SYMBOLS + EMAIL_REPORT_MAX_BRIEF_SYMBOLS
-        ),
+        full,
+        brief: ordered
+            .filter(symbol => !fullSet.has(symbol))
+            .slice(0, EMAIL_REPORT_MAX_BRIEF_SYMBOLS),
         excluded: candidates.filter(symbol => excludedSet.has(symbol)),
         staleExcluded: [...excludedSet].filter(
             symbol => !candidateSet.has(symbol)

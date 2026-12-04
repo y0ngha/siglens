@@ -29,6 +29,7 @@ const MEMBER_SCOPED_QUERY_KEYS = [
     QUERY_KEYS.portfolioHoldings(),
     QUERY_KEYS.watchlist(),
     QUERY_KEYS.emailReportSettings(),
+    QUERY_KEYS.mailAlertSymbolStates(),
     QUERY_KEYS.registeredProviders(),
 ] as const;
 

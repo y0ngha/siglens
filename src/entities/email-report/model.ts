@@ -63,12 +63,28 @@ export type UnsubscribeEmailReportResult =
           message: string;
       };
 
-/** 리포트 종목 빼기·넣기 액션의 실패 코드. `limit_reached`는 빼기에만 나온다. */
+/**
+ * 리포트 종목 빼기·넣기·보기 바꾸기 액션의 실패 코드. `limit_reached`는 빼기에만, `detail_limit_reached`와
+ * `not_in_report`는 보기 바꾸기에만 나온다.
+ */
 export type ReportSymbolActionErrorCode =
     | 'unauthenticated'
     | 'invalid_symbol'
     | 'limit_reached'
+    /** 직접 고른 상세가 이미 상한이다. */
+    | 'detail_limit_reached'
+    /** 보유·관심종목에 없거나 리포트에서 뺀 종목이다(다른 탭에서 바뀐 목록). */
+    | 'not_in_report'
     | 'storage_unavailable';
+
+/** 종목 하나를 리포트에 어떻게 실을지: 상세 카드 또는 요약 표. */
+export type ReportSymbolMode = 'detail' | 'summary';
+
+/** 종목별 보기 바꾸기 액션의 입력. 경계에서 모양부터 다시 검증한다. */
+export interface RawReportSymbolModeInput {
+    symbol: string;
+    mode: ReportSymbolMode;
+}
 
 /** 리포트에서 빼거나 다시 넣는 액션의 입력. 경계에서 모양부터 다시 검증한다. */
 export interface RawReportSymbolInput {

@@ -53,13 +53,13 @@ function renderControls(mailAlertSlot: MailAlertSlot) {
     );
 }
 
-describe('SymbolHeaderControls의 메일로 받기', () => {
+describe('SymbolHeaderControls의 알림 버튼', () => {
     beforeEach(() => {
         mailButton.mockClear();
         launched.value = true;
     });
 
-    it('대상 종목이면 ☆ 바로 뒤에 종목 항목으로 둔다', () => {
+    it('대상 종목이면 ☆ 바로 뒤에 그 종목의 알림 버튼을 둔다', () => {
         renderControls('button');
 
         const star = screen.getByTestId('star');
@@ -70,7 +70,7 @@ describe('SymbolHeaderControls의 메일로 받기', () => {
         ).toBeTruthy();
         expect(star.nextElementSibling).toBe(mail);
         expect(mailButton).toHaveBeenCalledWith({
-            topic: { kind: 'symbol', symbol: 'AAPL' },
+            symbol: 'AAPL',
             name: '애플',
         });
     });

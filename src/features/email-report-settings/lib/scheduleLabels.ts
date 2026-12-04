@@ -18,6 +18,28 @@ export interface ScheduleLabelFormatters {
     readonly hourOnly: (hour: number) => string;
     /** 0~23시의 정각 시각(예: ko `오전 8:00`, en `8:00 AM`). */
     readonly hour: (hour: number) => string;
+    /**
+     * IANA 시간대의 읽는 이름(예: ko `미 동부 시간`, en `Eastern Time`). 계절(서머타임)과 무관한 이름을 쓴다.
+     * 엔진이 그 시간대를 모르면 IANA 이름 그대로 돌려준다.
+     */
+    readonly timeZoneName: (timeZone: string) => string;
+}
+
+/** 라벨을 만들 때 쓰는 고정 시각. 이름표는 날짜와 무관해서 어느 날이든 같다. */
+const LABEL_REFERENCE_DATE = new Date(Date.UTC(2024, 0, 1));
+
+function readTimeZoneName(intlLocale: string, timeZone: string): string {
+    try {
+        const part = new Intl.DateTimeFormat(intlLocale, {
+            timeZone,
+            timeZoneName: 'longGeneric',
+        })
+            .formatToParts(LABEL_REFERENCE_DATE)
+            .find(({ type }) => type === 'timeZoneName');
+        return part?.value ?? timeZone;
+    } catch {
+        return timeZone;
+    }
 }
 
 /**
@@ -57,5 +79,6 @@ export function createScheduleLabelFormatters(
                 .format(new Date(Date.UTC(2024, 0, 1, h)))
                 .replace(/(\d)时$/, '$1点'),
         hour: h => hour.format(new Date(Date.UTC(2024, 0, 1, h))),
+        timeZoneName: timeZone => readTimeZoneName(intlLocale, timeZone),
     };
 }

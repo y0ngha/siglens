@@ -103,7 +103,7 @@ describe('HeaderUserMenu', () => {
         expect(trigger).toHaveTextContent('Y');
     });
 
-    it('메뉴를 열면 내 포트폴리오·메일 리포트·계정 설정 항목이 차례로 보인다', () => {
+    it('메뉴를 열면 내 포트폴리오·메일 설정·계정 설정 항목이 차례로 보인다', () => {
         render(
             <HeaderUserMenu
                 currentUser={{
@@ -120,7 +120,7 @@ describe('HeaderUserMenu', () => {
         // 관심종목은 헤더 ★가 맡는다 — 메뉴에는 포트폴리오만 남고 관심종목 개수도 없다.
         expect(links[0]).toHaveTextContent(/^내 포트폴리오$/);
         expect(links[0]).toHaveAttribute('href', '/portfolio');
-        expect(links[1]).toHaveTextContent('메일 리포트');
+        expect(links[1]).toHaveTextContent('메일 설정');
         expect(links[1]).toHaveAttribute('href', '/email-report');
         expect(links[2]).toHaveAttribute('href', '/account');
         // 로그아웃은 목록 밖, 언어·테마 섹션 아래 패널 맨 끝에 따로 선다.

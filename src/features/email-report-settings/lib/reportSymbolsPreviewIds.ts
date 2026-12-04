@@ -1,5 +1,5 @@
 /**
- * @file 리포트 대상 미리보기의 DOM id — 서버 컴포넌트(미리보기·페이지)와 클라이언트 훅이 함께 쓴다.
+ * @file 메일 설정 화면의 정기 리포트 구역이 쓰는 DOM id — 서버 컴포넌트(미리보기·페이지)와 클라이언트 컴포넌트·훅이 함께 쓴다.
  */
 
 /**
@@ -12,3 +12,9 @@ export const REPORT_SYMBOLS_PREVIEW_ID = 'email-report-symbols-preview';
 
 /** 미리보기를 감싼 섹션 제목의 id — 컨테이너가 `aria-labelledby`로 가리킨다. */
 export const REPORT_SYMBOLS_HEADING_ID = 'email-report-symbols-heading';
+
+/**
+ * "정기 리포트" 구역 제목의 id. 페이지(서버)의 구역이 `aria-labelledby`로 가리키고, 수신 스위치도 이 제목을 이름으로
+ * 쓴다 — 조회 전 골격과 조회 뒤 폼이 같은 제목을 그린다.
+ */
+export const REPORT_SETTINGS_HEADING_ID = 'email-report-settings-heading';

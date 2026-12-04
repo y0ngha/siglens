@@ -47,4 +47,24 @@ describe('createScheduleLabelFormatters', () => {
     it('한국어 로케일은 한국어 요일을 쓴다', () => {
         expect(createScheduleLabelFormatters('ko-KR').weekday(1)).toBe('월');
     });
+
+    describe('시간대 이름', () => {
+        it('IANA 이름 대신 그 로케일의 읽는 이름을 준다(계절과 무관한 이름)', () => {
+            expect(en.timeZoneName('America/New_York')).toContain('Eastern');
+            expect(en.timeZoneName('America/New_York')).not.toContain(
+                'Daylight'
+            );
+            expect(
+                createScheduleLabelFormatters('ko-KR').timeZoneName(
+                    'America/New_York'
+                )
+            ).not.toBe('America/New_York');
+        });
+
+        it('엔진이 모르는 시간대는 받은 이름 그대로 돌려준다(던지지 않는다)', () => {
+            expect(en.timeZoneName('Mars/Olympus_Mons')).toBe(
+                'Mars/Olympus_Mons'
+            );
+        });
+    });
 });

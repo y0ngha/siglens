@@ -484,6 +484,20 @@
       "when": 1795751194231,
       "tag": "0068_chat_message_turn_at",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796340659113,
+      "tag": "0069_email_report_symbol_prefs",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1796340666437,
+      "tag": "0070_mail_alert_symbol_fear_greed_topic",
+      "breakpoints": true
     }
   ]
 }

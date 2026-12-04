@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 import type { MailAlertTopic } from '@/entities/mail-alert/model';
 import { BUTTON_OUTLINE, BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
@@ -9,13 +8,10 @@ import { useMailAlertErrorText } from '../hooks/useMailAlertErrorText';
 import { useMailAlertTopicChange } from '../hooks/useMailAlertTopicChange';
 import { MailAlertSuccess } from './MailAlertSuccess';
 
-type AddPanelState =
-    | {
-          readonly status: 'member';
-          readonly maskedEmail: string;
-          readonly includePortfolio: boolean;
-      }
-    | { readonly status: 'known'; readonly maskedEmail: string };
+interface AddPanelState {
+    readonly status: 'member' | 'known';
+    readonly maskedEmail: string;
+}
 
 interface MailAlertAddPanelProps {
     readonly topic: MailAlertTopic;
@@ -25,8 +21,8 @@ interface MailAlertAddPanelProps {
 }
 
 /**
- * 코드 없이 받는 두 경우. 회원(`member`)은 계정 주소로 한 번에 받고, 보유·관심종목 함께 받기가 아직 꺼져
- * 있으면 체크박스를 보인다. 같은 브라우저에서 신청한 적이 있으면(`known`) 그 주소로 이 항목만 더한다.
+ * 코드 없이 받는 두 경우. 회원(`member`)은 계정 주소로 한 번에 받고, 같은 브라우저에서 신청한 적이 있으면
+ * (`known`) 그 주소로 이 항목만 더한다. 보유종목과 관심종목 전체 받기는 메일 설정 화면의 스위치로만 켠다.
  */
 export function MailAlertAddPanel({
     topic,
@@ -36,7 +32,6 @@ export function MailAlertAddPanel({
     const t = useTranslations('features.mail-alert');
     const errorText = useMailAlertErrorText();
     const { add } = useMailAlertTopicChange(topic);
-    const [includePortfolio, setIncludePortfolio] = useState(false);
     const result = add.data;
 
     if (result?.status === 'subscribed') {
@@ -54,24 +49,11 @@ export function MailAlertAddPanel({
                     ? t('member', { email: state.maskedEmail })
                     : t('known', { email: state.maskedEmail })}
             </p>
-            {state.status === 'member' && !state.includePortfolio && (
-                <label className="flex items-start gap-2 text-sm text-secondary-300">
-                    <input
-                        type="checkbox"
-                        checked={includePortfolio}
-                        onChange={event =>
-                            setIncludePortfolio(event.target.checked)
-                        }
-                        className="mt-0.5 size-4 accent-primary-600"
-                    />
-                    <span>{t('includePortfolio')}</span>
-                </label>
-            )}
             <button
                 type="button"
                 aria-disabled={add.isPending}
                 onClick={() => {
-                    if (!add.isPending) add.mutate({ includePortfolio });
+                    if (!add.isPending) add.mutate();
                 }}
                 className={cn(BUTTON_PRIMARY, 'h-11 w-full px-4 text-sm')}
             >

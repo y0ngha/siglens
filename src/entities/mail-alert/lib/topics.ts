@@ -24,7 +24,15 @@ export function topicToRow(topic: MailAlertTopic): MailAlertTopicRow {
             return { kind: 'signal', key: topic.signalType };
         case 'fear_greed':
             return { kind: 'fear_greed', key: topic.market };
+        case 'symbol_fear_greed':
+            return { kind: 'symbol_fear_greed', key: topic.symbol };
     }
+}
+
+/** 항목 하나를 가리키는 문자열 키(`kind:key`). 목록의 React key와 "이 항목인가" 비교에 쓴다. */
+export function topicKey(topic: MailAlertTopic): string {
+    const { kind, key } = topicToRow(topic);
+    return `${kind}:${key}`;
 }
 
 function isSignalType(value: string): value is SignalType {
@@ -41,10 +49,11 @@ export function rowToTopic(row: {
     readonly key: string;
 }): MailAlertTopic | null {
     switch (row.kind) {
-        case 'symbol': {
+        case 'symbol':
+        case 'symbol_fear_greed': {
             const result = validateWatchlistSymbol(row.key);
             return result.ok && result.symbol === row.key
-                ? { kind: 'symbol', symbol: row.key }
+                ? { kind: row.kind, symbol: row.key }
                 : null;
         }
         case 'signal':
@@ -69,7 +78,7 @@ function readField(
 }
 
 /**
- * 화면·액션 입력 → 항목. `kind`에 맞는 필드(`symbol` | `signalType` | `market`)만 읽는다.
+ * 화면·액션 입력 → 항목. `kind`에 맞는 필드(`symbol` | `signalType` | `market`)만 읽는다(종목 공포 탐욕도 `symbol`).
  * 심볼은 관심종목과 같은 검증·대문자화를 거치고, 신호 유형·시장은 허용 목록에 있어야 한다.
  * 어느 하나라도 어긋나면 `null`.
  */
@@ -77,11 +86,11 @@ export function parseTopicInput(
     input: FormData | Readonly<Record<string, unknown>>
 ): MailAlertTopic | null {
     const kind = readField(input, 'kind');
-    if (kind === 'symbol') {
+    if (kind === 'symbol' || kind === 'symbol_fear_greed') {
         const raw = readField(input, 'symbol');
         if (raw === null) return null;
         const result = validateWatchlistSymbol(raw);
-        return result.ok ? { kind: 'symbol', symbol: result.symbol } : null;
+        return result.ok ? { kind, symbol: result.symbol } : null;
     }
     if (kind === 'signal') {
         const value = readField(input, 'signalType');
@@ -102,7 +111,7 @@ export function parseTopicInput(
  * 최근에 이미 보낸 항목인지 가르는 키. 날짜는 넣지 않는다 — 같은 항목이 며칠 뒤 다시 열려도 같은 키라서 7일 창
  * 안에서는 걸러진다.
  *
- * - 신호: (시장, 종목, 유형). 공포·탐욕: (시장, 구간).
+ * - 신호: (시장, 종목, 유형). 공포·탐욕: (시장, 구간). 종목 공포·탐욕: (종목, 구간).
  * - 추세: (시장, 종목) — 종목당 7일에 한 줄이다. 같은 종목의 추세 판정은 사흘 안에 옛 값으로 돌아오는 일이 잦아
  *   (2017~2026 65종목 재생 측정에서 41.8%) 바뀐 방향마다 따로 알리면 같은 종목이 거의 매주 올라온다.
  * - 가격대: (시장, 종목, 분석 시각, 선의 종류, 가격). 진입 구간과 무효화 기준: (시장, 종목, 분석 시각, 구간 위치) — 같은
@@ -114,6 +123,8 @@ export function suppressionKey(item: MailAlertItem): string {
             return `s:${item.market}:${item.symbol}:${item.signalType}`;
         case 'fear_greed':
             return `f:${item.market}:${item.zone}`;
+        case 'symbol_fear_greed':
+            return `sf:${item.symbol}:${item.zone}`;
         case 'change': {
             const { change } = item;
             const prefix = `${item.market}:${item.symbol}`;

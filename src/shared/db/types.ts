@@ -12,6 +12,7 @@ import type {
 import type { LlmProvider } from '../config/llmProviders';
 import type {
     EmailReportConsentSource,
+    EmailReportSymbolMode,
     MailAlertConsentSourceValue,
     MailAlertTopicKindValue,
     PriceAlertApproachValue,
@@ -376,7 +377,8 @@ export interface EmailReportExclusionRepository {
     findExcludedSymbols(userId: string): Promise<string[]>;
     /**
      * Idempotent insert under a per-member lock so concurrent calls cannot exceed `limit`.
-     * An already-excluded symbol succeeds regardless of the limit.
+     * An already-excluded symbol succeeds regardless of the limit. Also deletes the symbol's report
+     * mode choice, so a re-included symbol starts with no choice.
      */
     excludeSymbol(
         userId: string,
@@ -385,6 +387,51 @@ export interface EmailReportExclusionRepository {
     ): Promise<ExcludeReportSymbolOutcome>;
     /** Puts the symbol back; `false` when it was not excluded. */
     includeSymbol(userId: string, symbol: string): Promise<boolean>;
+}
+
+/** A member's own choice for one symbol of the email report: a detail card or a summary row. */
+export interface EmailReportSymbolPrefRecord {
+    /** Upper-case symbol. */
+    symbol: string;
+    mode: EmailReportSymbolMode;
+    /** When this mode was chosen (re-stamped on every change); orders hand-picked detail symbols. */
+    createdAt: Date;
+}
+
+/** Outcome of saving a symbol's report mode. */
+export type SetReportSymbolModeOutcome = 'saved' | 'detail_limit_reached';
+
+/** Persistence operations for the per-symbol detail/summary choices of a member's email report. */
+export interface EmailReportSymbolPrefRepository {
+    /** Every choice of the user, in no particular order. */
+    findByUser(userId: string): Promise<EmailReportSymbolPrefRecord[]>;
+    /**
+     * The user's choices for `activeSymbols` only (the symbols the report can currently carry).
+     * Choices for other symbols that were made before `snapshotAt` (the app-server time the caller
+     * started reading the holdings, watchlist and exclusions) minus a clock-skew margin are deleted
+     * as a best-effort lazy cleanup.
+     */
+    findActiveByUser(
+        userId: string,
+        activeSymbols: readonly string[],
+        snapshotAt: Date
+    ): Promise<EmailReportSymbolPrefRecord[]>;
+    /**
+     * Saves the choice under a per-member lock. Choosing `detail` is refused when `maxDetail` other
+     * symbols among `activeSymbols` (the symbols the report can currently carry) are already chosen
+     * as detail; choices for symbols outside `activeSymbols` do not count and, when made before
+     * `snapshotAt` (minus the same margin as `findActiveByUser`), are deleted in the same transaction.
+     */
+    setMode(
+        userId: string,
+        symbol: string,
+        mode: EmailReportSymbolMode,
+        limit: {
+            maxDetail: number;
+            activeSymbols: readonly string[];
+            snapshotAt: Date;
+        }
+    ): Promise<SetReportSymbolModeOutcome>;
 }
 
 /** A welcome-report recipient claimed by the cron: the usual recipient fields plus the consent time. */
@@ -467,7 +514,7 @@ export interface UpsertVerifiedMailAlertSubscriberInput {
     consentSource: MailAlertConsentSourceValue;
 }
 
-/** One stored topic of a subscriber: `symbol` → upper-case symbol, `signal` → signal type, `fear_greed` → market. */
+/** One stored topic of a subscriber: `symbol` and `symbol_fear_greed` → upper-case symbol, `signal` → signal type, `fear_greed` → market. */
 export interface MailAlertTopicRecord {
     kind: MailAlertTopicKindValue;
     key: string;

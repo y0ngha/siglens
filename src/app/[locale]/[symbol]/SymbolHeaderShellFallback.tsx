@@ -15,7 +15,7 @@ import { SymbolTabsSkeleton } from '@/views/symbol/SymbolTabsSkeleton';
  * - **행 구조가 같아야 한다.** 모바일(sm 미만)은 이름 블록이 두 줄(이름 / 티커·공포 탐욕 칩)이고, sm 이상은
  *   이름 옆에 칩이 붙는 한 줄이다. 두 줄 합(42px)도 컨트롤(44px)보다 낮아 헤더 높이는 어느 폭에서든 같다 —
  *   차트 라우트는 첫 뷰포트 세로 예산이 빠듯해 헤더가 커지면 그만큼 캔들이 줄어든다.
- * - **컨트롤 칸이 같아야 한다.** 모바일은 [☆][메일로 받기][더보기], sm 이상은 [☆][메일로 받기][공유][설정].
+ * - **컨트롤 칸이 같아야 한다.** 모바일은 [☆][알림][더보기], sm 이상은 [☆][알림][공유][설정].
  *   실제 헤더의 평단 칩은 회원 전용이라 게스트에겐 렌더되지 않아 자리를 두지 않는다(클러스터가 우측 정렬이라
  *   개수가 달라도 나머지 x는 안 밀린다). ☆는 회원·게스트 모두에게 하이드레이션 전부터 같은 크기로 그려진다.
  */
@@ -47,7 +47,7 @@ export function SymbolHeaderShellFallback() {
                 </div>
                 <div className="flex shrink-0 items-center justify-end gap-2">
                     <span className="inline-block size-11 animate-pulse rounded-lg bg-secondary-700" />
-                    {/* 공개 후의 "메일로 받기" 자리(아이콘형 size-11, 모든 로케일에서 같은 폭). 크립토·지수에서는
+                    {/* 공개 후의 "알림" 버튼 자리(아이콘형 size-11, 모든 로케일에서 같은 폭). 크립토·지수에서는
                         이 자리가 비어 한 칸 당겨지지만, 폴백은 자산 정보를 모르는 첫 페인트라 있는 쪽으로 잡는다. */}
                     {isMailAlertLaunched() && (
                         <span className="inline-block size-11 animate-pulse rounded-lg bg-secondary-700" />

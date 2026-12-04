@@ -172,7 +172,10 @@ test.describe('auth oauth (google, fake adapter)', () => {
         await page.waitForURL(/\/account$/, { timeout: 15_000 });
 
         await page.goto('/email-report');
-        await expect(page.getByRole('switch')).toBeChecked({
+        // 메일 설정에는 스위치가 여럿이다(정기 리포트, 알림). 정기 리포트 구역 제목이 이름인 스위치를 본다.
+        await expect(
+            page.getByRole('switch', { name: '정기 리포트' })
+        ).toBeChecked({
             timeout: 15_000,
         });
         await expect(page.getByRole('checkbox', { name: '월' })).toBeChecked();

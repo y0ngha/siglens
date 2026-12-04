@@ -23,5 +23,10 @@ export function topicFormFields(
                 ['kind', 'fear_greed'],
                 ['market', topic.market],
             ];
+        case 'symbol_fear_greed':
+            return [
+                ['kind', 'symbol_fear_greed'],
+                ['symbol', topic.symbol],
+            ];
     }
 }

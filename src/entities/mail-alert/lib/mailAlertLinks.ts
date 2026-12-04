@@ -54,7 +54,7 @@ export function buildMailAlertManageUrl(
     return `${siteUrl}${localePath(locale, MAIL_ALERT_MANAGE_PATH)}?${signedParams('alert-manage', secret, subscriberId)}`;
 }
 
-/** 본문의 수신거부 링크 — 같은 설정 페이지의 "모두 그만 받기" 구역으로 간다. 열기만 해서는 아무것도 지워지지 않는다. */
+/** 본문의 수신거부 링크 — 같은 설정 페이지의 "알림 모두 끄기" 자리로 간다. 열기만 해서는 아무것도 지워지지 않는다. */
 export function buildMailAlertUnsubscribePageUrl(
     siteUrl: string,
     secret: string,
@@ -124,4 +124,17 @@ export function buildMailAlertFearGreedUrl(
     market: MailAlertFearGreedMarket
 ): string {
     return contentUrl(siteUrl, locale, FEAR_GREED_PATH[market]);
+}
+
+/** 종목의 공포·탐욕 탭(유입 추적 UTM 포함). */
+export function buildMailAlertSymbolFearGreedUrl(
+    siteUrl: string,
+    locale: Locale,
+    symbol: string
+): string {
+    return contentUrl(
+        siteUrl,
+        locale,
+        `/${encodeURIComponent(symbol)}/fear-greed`
+    );
 }

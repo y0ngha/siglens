@@ -14,6 +14,7 @@ import { formatAlertPrice } from '../lib/formatAlertPrice';
 import {
     buildMailAlertFearGreedUrl,
     buildMailAlertHubUrl,
+    buildMailAlertSymbolFearGreedUrl,
     buildMailAlertSymbolUrl,
 } from '../lib/mailAlertLinks';
 import type {
@@ -23,6 +24,7 @@ import type {
     MailAlertMineItem,
     MailAlertPriceAlertItem,
     MailAlertSignalItem,
+    MailAlertSymbolFearGreedItem,
     MailAlertVoidedPriceAlertItem,
 } from '../model';
 import type {
@@ -259,13 +261,43 @@ function marketName(
     }
 }
 
+function zoneName(
+    zone: MailAlertFearGreedItem['zone'],
+    t: MailAlertEmailTranslator
+): string {
+    return zone === 'EXTREME_FEAR'
+        ? t('zoneExtremeFear')
+        : t('zoneExtremeGreed');
+}
+
+/**
+ * 종목 공포 탐욕 줄. 시장 지수 줄과 같은 문장 모양이고 주어만 종목 이름이다(이름 원천과 규칙은 종목 줄 제목과
+ * 같다). 링크는 그 종목의 공포 탐욕 탭으로 간다.
+ */
+function symbolFearGreedRow(
+    item: MailAlertSymbolFearGreedItem,
+    input: BuildMailAlertEmailInput
+): Row {
+    const { t, locale, siteUrl } = input;
+    return {
+        title: t('symbolFearGreedRow', {
+            v0: symbolText(item.symbol, input),
+            v1: zoneName(item.zone, t),
+            v2: formatDate(item.date, locale),
+            // 종목 화면이 보여 주는 정수 점수 그대로다(시장 지수 줄과 같은 이유로 경계는 붙이지 않는다).
+            v3: String(Math.round(item.score)),
+        }),
+        url: buildMailAlertSymbolFearGreedUrl(siteUrl, locale, item.symbol),
+        details: [t('viewFearGreed')],
+    };
+}
+
 function fearGreedRow(
     item: MailAlertFearGreedItem,
     input: BuildMailAlertEmailInput
 ): Row {
     const { t, locale, siteUrl } = input;
-    const isFear = item.zone === 'EXTREME_FEAR';
-    const zone = isFear ? t('zoneExtremeFear') : t('zoneExtremeGreed');
+    const zone = zoneName(item.zone, t);
     return {
         title: t('fearGreedRow', {
             v0: marketName(item.market, t),
@@ -368,8 +400,14 @@ function priceAlertRow(
 
 function blocksOf(input: BuildMailAlertEmailInput): Block[] {
     const { t, locale, siteUrl, signalLabel } = input;
-    const { priceAlerts, voidedPriceAlerts, fearGreed, mine, hubs } =
-        input.plan.sections;
+    const {
+        priceAlerts,
+        voidedPriceAlerts,
+        fearGreed,
+        symbolFearGreed,
+        mine,
+        hubs,
+    } = input.plan.sections;
     return [
         ...(priceAlerts.length === 0 && voidedPriceAlerts.length === 0
             ? []
@@ -388,13 +426,19 @@ function blocksOf(input: BuildMailAlertEmailInput): Block[] {
                       ),
                   },
               ]),
-        ...(fearGreed.length === 0
+        ...(fearGreed.length === 0 && symbolFearGreed.length === 0
             ? []
             : [
                   {
                       heading: t('sectionFearGreed'),
                       headingUrl: null,
-                      rows: fearGreed.map(item => fearGreedRow(item, input)),
+                      // 시장 지수 줄 뒤에 종목 줄을 싣는다.
+                      rows: [
+                          ...fearGreed.map(item => fearGreedRow(item, input)),
+                          ...symbolFearGreed.map(item =>
+                              symbolFearGreedRow(item, input)
+                          ),
+                      ],
                       footnote: null,
                   },
               ]),
@@ -472,7 +516,7 @@ function blockText(block: Block): string[] {
 /**
  * 알림 메일 한 통. 본문의 문자열은 전부 이스케이프한다(종목명은 외부에서 온 값이다).
  *
- * 순서는 가격대 알림(사용자가 직접 요청한 것) → 공포·탐욕 → 담은 종목에서 달라진 점 → 신호별 새 종목. 홍보 문구는 싣지 않는다 — 신청한 사람이 요청한
+ * 순서는 가격대 알림(사용자가 직접 요청한 것) → 공포·탐욕(시장 지수, 종목) → 담은 종목에서 달라진 점 → 신호별 새 종목. 홍보 문구는 싣지 않는다 — 신청한 사람이 요청한
  * 사실만 담는 메일이라야 광고성 정보로 보지 않는다(가입 권유는 신청 직후 화면에만 둔다). 투자 면책 고지와
  * 설정·수신거부 링크를 끝에 두고, `List-Unsubscribe`(+ `-Post`, RFC 8058)로 메일 앱의 원클릭 수신거부를 연다.
  */

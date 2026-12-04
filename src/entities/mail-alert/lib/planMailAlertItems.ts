@@ -7,6 +7,7 @@ import type {
     MailAlertMineItem,
     MailAlertPriceAlertItem,
     MailAlertSignalItem,
+    MailAlertSymbolFearGreedItem,
     MailAlertTopic,
     MailAlertVoidedPriceAlertItem,
 } from '../model';
@@ -71,6 +72,11 @@ export interface PlanMailAlertInput {
         MailAlertFearGreedMarket,
         MailAlertFearGreedEntry
     >;
+    /**
+     * 종목별 공포·탐욕 극단 구간 진입(종목 공포 탐욕 항목이 있는 종목만 판정한다). 판정하지 못했거나 진입이 없으면
+     * 키가 없다. 없으면 종목 공포 탐욕 줄은 싣지 않는다.
+     */
+    readonly symbolFearGreed?: ReadonlyMap<string, MailAlertFearGreedEntry>;
     /** 최근 `MAIL_ALERT_SUPPRESS_DAYS`일 안에 이미 보낸 항목 키(`suppressionKey`). */
     readonly suppressed: ReadonlySet<string>;
     /**
@@ -99,6 +105,8 @@ export interface MailAlertPlan {
         /** 끝낸 알림 안내. 가격대 알림 섹션 안에서 충족 줄 뒤에 싣는다. */
         readonly voidedPriceAlerts: readonly MailAlertVoidedPriceAlertItem[];
         readonly fearGreed: readonly MailAlertFearGreedItem[];
+        /** 종목 공포·탐욕 극단 구간 진입. 메일은 시장 지수 줄 뒤에 같은 섹션으로 싣는다. */
+        readonly symbolFearGreed: readonly MailAlertSymbolFearGreedItem[];
         readonly mine: readonly MailAlertMineItem[];
         readonly hubs: readonly MailAlertHubSection[];
     };
@@ -289,6 +297,48 @@ function fearGreedItemsOf(input: PlanMailAlertInput): FearGreedPick {
     };
 }
 
+interface SymbolFearGreedPick {
+    readonly items: readonly MailAlertSymbolFearGreedItem[];
+    readonly suppressedKeys: readonly string[];
+}
+
+/** 종목 공포 탐욕 항목 가운데 그 종목이 극단 구간에 들어선 것. 주식·ETF가 아닌 종목(시장 없음)은 싣지 않는다. */
+function symbolFearGreedItemsOf(
+    input: PlanMailAlertInput
+): SymbolFearGreedPick {
+    const symbols = unique(
+        input.topics.flatMap(topic =>
+            topic.kind === 'symbol_fear_greed' ? [topic.symbol] : []
+        )
+    );
+    const candidates = symbols.flatMap(
+        (symbol): MailAlertSymbolFearGreedItem[] => {
+            const market = input.marketOf.get(symbol) ?? null;
+            const entry = input.symbolFearGreed?.get(symbol);
+            return market === null || entry === undefined
+                ? []
+                : [
+                      {
+                          kind: 'symbol_fear_greed',
+                          market,
+                          symbol,
+                          zone: entry.zone,
+                          date: entry.date,
+                          score: entry.score,
+                      },
+                  ];
+        }
+    );
+    return {
+        items: candidates.filter(
+            item => !input.suppressed.has(suppressionKey(item))
+        ),
+        suppressedKeys: candidates
+            .map(suppressionKey)
+            .filter(key => input.suppressed.has(key)),
+    };
+}
+
 /** 가격대 알림 한 줄의 키. 알림 id마다 유일해서 반복 방지 키 집합과 겹칠 일이 없다. */
 export function priceAlertItemKey(item: MailAlertPriceAlertItem): string {
     return `p:${item.alertId}`;
@@ -339,7 +389,7 @@ export function keepFiredPriceAlerts(
  *   실행에서는 가격 판정·진입 구간·무효화 기준 줄을 싣지 않고 키만 `overflowKeys`에 남긴다.
  * - 신호별 새 종목: 신호 주제마다 두 시장의 새 에피소드. 담은 종목 섹션에 실린 신호 줄과 같은 키(시장, 종목, 유형)의
  *   후보는 다시 싣지 않고, 변동률 절댓값 순으로 `MAIL_ALERT_MAX_HUB_ROWS`개까지 싣는다.
- * - 공포·탐욕: 구독한 시장 중 극단 구간에 진입한 시장.
+ * - 공포·탐욕: 구독한 시장 중 극단 구간에 진입한 시장, 그리고 종목 공포 탐욕 항목 중 극단 구간에 진입한 종목.
  * - 가격대 알림: 발송기가 판정한 알림을 걸러내지 않고 맨 앞 섹션에 싣는다(키는 `p:<알림 id>`).
  * - 이미 최근에 보낸 항목은 모든 섹션에서 뺀다. 빈 결과면 호출자가 아무것도 보내지도 기록하지도 않는다.
  */
@@ -380,11 +430,13 @@ export function planMailAlertItems(input: PlanMailAlertInput): MailAlertPlan {
         .map(pick => pick.section)
         .filter(section => section.items.length > 0);
     const fearGreed = fearGreedItemsOf(input);
+    const symbolFearGreed = symbolFearGreedItemsOf(input);
     return {
         sections: {
             priceAlerts: input.priceAlerts,
             voidedPriceAlerts: input.voidedPriceAlerts,
             fearGreed: fearGreed.items,
+            symbolFearGreed: symbolFearGreed.items,
             mine,
             hubs,
         },
@@ -399,6 +451,7 @@ export function planMailAlertItems(input: PlanMailAlertInput): MailAlertPlan {
             ...input.voidedPriceAlerts.map(voidedPriceAlertItemKey),
             ...[
                 ...fearGreed.items,
+                ...symbolFearGreed.items,
                 ...mine,
                 ...hubs.flatMap(section => section.items),
             ].map(suppressionKey),
@@ -409,6 +462,7 @@ export function planMailAlertItems(input: PlanMailAlertInput): MailAlertPlan {
                 ...mineCandidates.map(suppressionKey),
                 ...hubPicks.flatMap(pick => pick.suppressedKeys),
                 ...fearGreed.suppressedKeys,
+                ...symbolFearGreed.suppressedKeys,
             ].filter(key => input.suppressed.has(key))
         ).size,
     };

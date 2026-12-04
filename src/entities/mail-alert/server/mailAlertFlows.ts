@@ -28,6 +28,7 @@ import type {
     MailAlertState,
     MailAlertTopic,
     PriceAlertView,
+    SymbolMailAlertState,
 } from '../model';
 import {
     confirmMailAlertCode,
@@ -171,7 +172,9 @@ export async function forgetStaleCookie(
 
 function consentSourceOf(topic: MailAlertTopic): MailAlertConsentSource {
     switch (topic.kind) {
+        // 종목 공포 탐욕도 종목 화면(헤더의 알림 패널, 공포 탐욕 탭)에서 신청한다.
         case 'symbol':
+        case 'symbol_fear_greed':
             return 'symbol';
         case 'fear_greed':
             return 'fear_greed';
@@ -251,11 +254,7 @@ export async function getMailAlertState(
         const maskedEmail = maskEmail(caller.user.email);
         return hasTopic(topics, topic)
             ? { status: 'subscribed', maskedEmail }
-            : {
-                  status: 'member',
-                  maskedEmail,
-                  includePortfolio: row?.includePortfolio ?? false,
-              };
+            : { status: 'member', maskedEmail };
     }
     const owner: MailAlertOwner = {
         kind: 'guest',
@@ -271,6 +270,77 @@ export async function getMailAlertState(
     return hasTopic(topics, topic)
         ? { status: 'subscribed', maskedEmail }
         : { status: 'known', maskedEmail };
+}
+
+/** 이 종목의 두 항목(추세·신호, 공포 탐욕)이 켜져 있는지로 `ready` 상태를 만든다. */
+function symbolStateOf(
+    owner: 'member' | 'guest',
+    maskedEmail: string,
+    rows: readonly { kind: string; key: string }[],
+    symbol: string
+): SymbolMailAlertState {
+    return {
+        status: 'ready',
+        owner,
+        maskedEmail,
+        signals: hasTopic(rows, { kind: 'symbol', symbol }),
+        fearGreed: hasTopic(rows, { kind: 'symbol_fear_greed', symbol }),
+    };
+}
+
+/**
+ * 종목 화면의 알림 버튼과 패널이 읽는 상태: 이 종목의 두 항목이 켜져 있는지와 받는 주소. 읽기 전용이라 한도도
+ * 쓰지 않는다. 소유자는 {@link getMailAlertState}와 같은 규칙(세션 회원 → 같은 브라우저의 쿠키)으로 정한다.
+ *
+ * 회원 종목 화면을 열 때마다 불리므로 아무것도 쓰지 않는다: 비회원 때 만든 같은 주소의 행을 계정에 연결하는
+ * `findForMember`(UPDATE)를 부르지 않고 `user_id`로 연결된 항목만 읽는다. 아직 연결되지 않은 행은 그 회원이
+ * 항목을 켜거나(`addMailAlertTopicFlow`) 메일 설정을 열 때(`loadMailAlertManage`) 연결된다 — 그 전까지 버튼은
+ * 꺼진 모양이다.
+ */
+export async function getSymbolMailAlertState(
+    deps: MailAlertFlowDeps,
+    symbolInput: unknown
+): Promise<SymbolMailAlertState> {
+    const topic = parseTopicInput({ kind: 'symbol', symbol: symbolInput });
+    if (!isEnabled(deps) || topic === null || topic.kind !== 'symbol') {
+        return { status: 'unavailable' };
+    }
+    const { symbol } = topic;
+    const caller = await resolveCaller(deps, undefined);
+    if (caller.kind === 'anonymous') {
+        return { status: 'new', accountEmail: null };
+    }
+    if (caller.kind === 'unverified') {
+        return { status: 'new', accountEmail: caller.user.email };
+    }
+    if (caller.kind === 'member') {
+        // 행이 없으면 빈 목록이다(소유자 조건이 `user_id`라 다른 행을 읽지 않는다).
+        const rows = await deps.subscribers.listTopics({
+            kind: 'member',
+            userId: caller.user.id,
+        });
+        return symbolStateOf(
+            'member',
+            maskEmail(caller.user.email),
+            rows,
+            symbol
+        );
+    }
+    const owner: MailAlertOwner = {
+        kind: 'guest',
+        subscriberId: caller.subscriberId,
+    };
+    const row = await deps.subscribers.findByOwner(owner);
+    if (row === null) {
+        await forgetStaleCookie(deps, caller);
+        return { status: 'new', accountEmail: null };
+    }
+    return symbolStateOf(
+        'guest',
+        maskEmail(row.email),
+        await deps.subscribers.listTopics(owner),
+        symbol
+    );
 }
 
 /**
@@ -371,8 +441,7 @@ export async function confirmMailAlertFlow(
  */
 export async function addMailAlertTopicFlow(
     deps: MailAlertFlowDeps,
-    topicInput: unknown,
-    options: { readonly includePortfolio: boolean }
+    topicInput: unknown
 ): Promise<MailAlertAddResult> {
     const topic = parseTopic(topicInput);
     if (!isEnabled(deps)) return { status: 'unavailable' };
@@ -406,9 +475,6 @@ export async function addMailAlertTopicFlow(
         );
         if (outcome === 'limit_reached') return { status: 'limit_reached' };
         if (outcome === 'subscriber_missing') return { status: 'needs_code' };
-        if (options.includePortfolio) {
-            await deps.subscribers.setIncludePortfolio(owner, true);
-        }
         return {
             status: 'subscribed',
             maskedEmail: maskEmail(caller.user.email),
@@ -475,7 +541,10 @@ export async function unsubscribeMailAlertFlow(
     return { status: 'subscriber_removed' };
 }
 
-/** 보유 종목·관심종목 함께 받기 스위치 — 회원 것이라 회원만 바꾼다. */
+/**
+ * 보유종목·관심종목 전체 받기 스위치 — 회원 것이라 회원만 바꾼다. 아직 받는 항목이 없어 구독자 행이 없는 회원이
+ * 켜면 그 자리에서 계정 주소로 행을 만든다(신청 화면은 `settings`). 끄는 쪽은 행을 만들지 않는다.
+ */
 export async function setMailAlertIncludePortfolioFlow(
     deps: MailAlertFlowDeps,
     value: boolean
@@ -483,6 +552,13 @@ export async function setMailAlertIncludePortfolioFlow(
     if (!isEnabled(deps)) return { status: 'unavailable' };
     const caller = await resolveCaller(deps, undefined);
     if (caller.kind !== 'member') return { status: 'not_found' };
+    if (
+        value &&
+        (await deps.subscribers.findForMember(caller.user.id)) === null
+    ) {
+        // 인증된 회원이 이 스위치를 직접 켜는 것이 수신 동의다(신청 화면 `settings`로 남긴다).
+        await upsertVerifiedOnce(deps, caller.user.email, 'settings');
+    }
     const owner = await ownerOf(deps, caller);
     if (owner === null) return { status: 'not_found' };
     const result = await deps.subscribers.setIncludePortfolio(owner, value);
@@ -541,14 +617,14 @@ export async function cancelPriceAlertFlow(
 
 export type MailAlertManageLoad =
     | { readonly status: 'ready'; readonly view: MailAlertManageView }
-    | { readonly status: 'empty' }
     | { readonly status: 'unidentified' }
     | { readonly status: 'unavailable' };
 
 /**
- * 설정 화면의 현재 상태. 호출자를 알아보지 못하면 `unidentified`(메일 속 링크로 열어 달라는 안내),
- * 알아봤지만 받는 항목이 없으면 `empty`. RSC 렌더가 부르므로 쿠키를 쓰지 않는다: 쿠키가 가리키는 행이
- * 없으면(낡은 쿠키) 그대로 `unidentified`이고, 쿠키 정리는 액션이 한다.
+ * 설정 화면의 현재 상태. 호출자를 알아보지 못하면 `unidentified`(메일 속 링크로 열어 달라는 안내)다. 받는 항목이
+ * 아직 없는 회원은 빈 목록의 `ready`다 — 보유종목·관심종목 전체 스위치를 그 화면에서 켤 수 있어야 한다. RSC 렌더가
+ * 부르므로 쿠키를 쓰지 않는다: 쿠키가 가리키는 행이 없으면(낡은 쿠키) 그대로 `unidentified`이고, 쿠키 정리는
+ * 액션이 한다.
  */
 export async function loadMailAlertManage(
     deps: MailAlertManageDeps,
@@ -567,7 +643,17 @@ export async function loadMailAlertManage(
             : await deps.subscribers.findByOwner(owner);
     if (row === null) {
         return caller.kind === 'member'
-            ? { status: 'empty' }
+            ? {
+                  status: 'ready',
+                  view: {
+                      maskedEmail: maskEmail(caller.user.email),
+                      topics: [],
+                      includePortfolio: false,
+                      priceAlerts: [],
+                      firedPriceAlerts: [],
+                      hasSubscriber: false,
+                  },
+              }
             : { status: 'unidentified' };
     }
     const rows = await deps.subscribers.listTopics(owner);
@@ -596,6 +682,7 @@ export async function loadMailAlertManage(
                         (b.firedAt?.getTime() ?? 0) -
                         (a.firedAt?.getTime() ?? 0)
                 ),
+            hasSubscriber: true,
         },
     };
 }

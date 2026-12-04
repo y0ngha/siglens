@@ -155,6 +155,22 @@ vi.mock('@/widgets/fear-greed/FearGreedPage', () => ({
 vi.mock('@/features/ad-slot/model/SymbolBottomAdContext', () => ({
     SuppressSymbolBottomAd: () => <div data-testid="suppress-bottom-ad" />,
 }));
+// 알림 카드는 클라이언트에서 React Query로 상태를 읽는다 — 카드 자체는 `MailAlertCard.test.tsx`가 보고, 여기서는
+// 페이지가 어느 종목에 어디에 두는지만 본다.
+vi.mock('@/features/mail-alert/ui/MailAlertCard', () => ({
+    MailAlertCard: ({
+        target,
+    }: {
+        target: { kind: string; symbol?: string; name?: string };
+    }) => (
+        <div
+            data-testid="mail-alert-card"
+            data-kind={target.kind}
+            data-symbol={target.symbol}
+            data-name={target.name}
+        />
+    ),
+}));
 vi.mock('@/features/ad-slot/ui/AdSlot', () => ({
     AdSlot: ({ placement }: { placement: string }) => (
         <div data-testid="ad-slot" data-placement={placement} />
@@ -539,6 +555,53 @@ describe('SymbolFearGreedPage — 시장 지수 링크', () => {
         });
         expect(link.getAttribute('href')).toMatch(/\/fear-greed\/crypto$/);
         expect(link.closest('p')).toHaveTextContent('암호화폐 시장 전체 흐름');
+    });
+
+    it('암호화폐 종목에는 종목 공포 탐욕 알림 카드를 두지 않는다(주식·ETF만 대상)', async () => {
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: {
+                symbol: 'BTCUSD',
+                name: 'Bitcoin USD',
+                fmpSymbol: 'BTCUSD',
+                marketProfile: 'crypto' as const,
+            },
+            degraded: false,
+        });
+
+        render(
+            await SymbolFearGreedPage({
+                params: Promise.resolve({ locale: 'ko', symbol: 'btcusd' }),
+            })
+        );
+
+        expect(screen.queryByTestId('mail-alert-card')).toBeNull();
+    });
+
+    it('주식 종목에는 그 종목의 공포 탐욕 알림 카드를 게이지 다음, 광고와 요약 앞에 둔다', async () => {
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: EQUITY_ASSET_INFO,
+            degraded: false,
+        });
+
+        render(
+            await SymbolFearGreedPage({
+                params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+            })
+        );
+
+        const card = screen.getByTestId('mail-alert-card');
+        expect(card).toHaveAttribute('data-kind', 'symbol_fear_greed');
+        expect(card).toHaveAttribute('data-symbol', 'AAPL');
+        expect(card).toHaveAttribute('data-name', 'Apple Inc.');
+        const gauge = screen.getByTestId('fear-greed-gauge');
+        const ad = screen.getByTestId('ad-slot');
+        expect(
+            gauge.compareDocumentPosition(card) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(
+            card.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
     });
 
     it('미국 종목은 여전히 /fear-greed로 링크한다', async () => {

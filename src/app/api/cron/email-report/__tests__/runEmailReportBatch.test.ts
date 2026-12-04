@@ -113,6 +113,7 @@ function makeDeps(overrides: Partial<EmailReportBatchDeps> = {}) {
         ]),
         findWatchlist: vi.fn().mockResolvedValue([]),
         findExcludedSymbols: vi.fn().mockResolvedValue([]),
+        findSymbolPrefs: vi.fn().mockResolvedValue([]),
         loadReport: vi.fn(async (symbol: string) => report(symbol)),
         loadBrief: vi.fn(async (symbol: string) => brief(symbol)),
         loadMarketPicks: vi.fn().mockResolvedValue([]),
@@ -343,6 +344,64 @@ describe('runEmailReportBatch', () => {
             'claim-1',
             'sent',
             ['AAPL'],
+            null
+        );
+    });
+
+    it('보기 정리 기준 시각(snapshotAt)은 회원의 목록을 읽기 시작하기 전에 잰다', async () => {
+        const start = NOW.getTime();
+        let readStartedAt = Number.NaN;
+        const { deps } = makeDeps({
+            findHoldings: vi.fn(async () => {
+                readStartedAt = Date.now();
+                // 목록 읽기가 시간이 걸린다 — 읽은 뒤에 잰 시각이면 읽기 시작보다 늦다.
+                vi.setSystemTime(start + 10_000);
+                return [{ symbol: 'AAPL', quantity: '1', averagePrice: '100' }];
+            }),
+        });
+        vi.useFakeTimers({ toFake: ['Date'], now: start });
+        try {
+            await runEmailReportBatch(deps, NOW);
+        } finally {
+            vi.useRealTimers();
+        }
+
+        const call = vi
+            .mocked(deps.findSymbolPrefs)
+            .mock.calls.find(([userId]) => userId === 'u-1');
+        const snapshotAt = call?.[2];
+        expect(snapshotAt).toBeInstanceOf(Date);
+        expect(snapshotAt?.getTime()).toBeLessThanOrEqual(readStartedAt);
+    });
+
+    it('회원이 요약으로 고른 종목은 상세 카드를 만들지 않고 요약 표로 싣는다', async () => {
+        const { deps, sent } = makeDeps({
+            findSymbolPrefs: vi.fn().mockResolvedValue([
+                {
+                    symbol: 'AAPL',
+                    mode: 'summary',
+                    createdAt: new Date('2026-11-01T00:00:00Z'),
+                },
+            ]),
+        });
+
+        await runEmailReportBatch(deps, NOW);
+
+        // 지금 담길 수 있는 종목(뺀 종목 제외)만 넘겨 보기를 읽는다 — 목록 밖 종목의 옛 선택은 운영 구현이 정리한다.
+        expect(deps.findSymbolPrefs).toHaveBeenCalledWith(
+            'u-1',
+            ['MSFT', 'AAPL'],
+            expect.any(Date)
+        );
+        expect(deps.loadReport).not.toHaveBeenCalledWith('AAPL', 'ko');
+        expect(deps.loadReport).toHaveBeenCalledWith('MSFT', 'ko');
+        // 요약으로 내려간 종목도 메일에는 실린다(상세 종목 뒤).
+        expect(deps.loadBrief).toHaveBeenCalledWith('AAPL');
+        expect(sent[0]?.html).toContain('AAPL');
+        expect(deps.deliveries.finish).toHaveBeenCalledWith(
+            'claim-1',
+            'sent',
+            ['MSFT', 'AAPL'],
             null
         );
     });

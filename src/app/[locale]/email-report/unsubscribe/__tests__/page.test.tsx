@@ -37,7 +37,7 @@ describe('EmailReportUnsubscribePage', () => {
         render(await EmailReportUnsubscribePage({ params: params('ko') }));
 
         expect(
-            screen.getByRole('heading', { name: '메일 리포트 수신 거부' })
+            screen.getByRole('heading', { name: '정기 리포트 수신 거부' })
         ).toBeInTheDocument();
         expect(screen.getByTestId('unsubscribe-confirm')).toBeInTheDocument();
     });
@@ -46,15 +46,13 @@ describe('EmailReportUnsubscribePage', () => {
         const ko = await generateMetadata({ params: params('ko') });
         const en = await generateMetadata({ params: params('en') });
 
-        expect(ko.title).toBe('메일 리포트 수신 거부');
-        expect(ko.description).toBe(
-            '시그렌즈 정기 메일 리포트 수신을 거부합니다.'
-        );
+        expect(ko.title).toBe('정기 리포트 수신 거부');
+        expect(ko.description).toBe('시그렌즈 정기 리포트 수신을 거부합니다.');
         expect(ko.robots).toEqual({ index: false, follow: false });
         expect(ko.alternates?.canonical).toBe(
             'https://siglens.io/email-report/unsubscribe'
         );
-        expect(en.title).toBe('Unsubscribe from email reports');
+        expect(en.title).toBe('Unsubscribe from scheduled reports');
         expect(en.alternates?.canonical).toBe(
             'https://siglens.io/en/email-report/unsubscribe'
         );
@@ -65,7 +63,7 @@ describe('EmailReportUnsubscribePage', () => {
 
         expect(en.openGraph).toEqual(
             expect.objectContaining({
-                title: 'Unsubscribe from email reports',
+                title: 'Unsubscribe from scheduled reports',
                 url: 'https://siglens.io/en/email-report/unsubscribe',
             })
         );
@@ -75,7 +73,7 @@ describe('EmailReportUnsubscribePage', () => {
         const ko = await generateMetadata({ params: params('ko') });
 
         expect(ko.twitter).toEqual(
-            expect.objectContaining({ title: '메일 리포트 수신 거부' })
+            expect.objectContaining({ title: '정기 리포트 수신 거부' })
         );
     });
 });

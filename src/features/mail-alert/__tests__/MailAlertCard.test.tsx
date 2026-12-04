@@ -18,11 +18,34 @@ vi.mock('@/features/mail-alert/ui/MailAlertDialog', () => ({
     ),
 }));
 
+vi.mock('@/entities/mail-alert/actions/getSymbolMailAlertStateAction', () => ({
+    getSymbolMailAlertStateAction: vi.fn(),
+}));
+vi.mock('@/features/mail-alert/ui/SymbolAlertPanel', () => ({
+    SymbolAlertPanel: ({
+        symbol,
+        name,
+        entry,
+    }: {
+        symbol: string;
+        name: string;
+        entry: string;
+    }) => <div role="dialog" aria-label={`${name}|${symbol}|${entry}`} />,
+}));
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+import { getSymbolMailAlertStateAction } from '@/entities/mail-alert/actions/getSymbolMailAlertStateAction';
+import { setGuestAlertKnown } from '@/features/mail-alert/lib/guestAlertIdentity';
 import { MailAlertCard } from '@/features/mail-alert/ui/MailAlertCard';
+import { AUTH_HINT_COOKIE_NAME } from '@/shared/config/cookieNames';
+import {
+    BUTTON_CHIP_SELECTED,
+    BUTTON_PRIMARY,
+} from '@/shared/lib/buttonStyles';
 import { withLocale } from '@/shared/test-utils/intlRenderWrapper';
+import { createQueryWrapper } from './support';
 
 const FEAR_GREED = {
     kind: 'fear_greed',
@@ -35,6 +58,109 @@ const HUB = {
     hubName: '골든크로스',
 } as const;
 
+const SYMBOL_FEAR_GREED = {
+    kind: 'symbol_fear_greed',
+    symbol: 'NVDA',
+    name: '엔비디아',
+} as const;
+
+/** 허브 카드는 쿼리를 쓰지 않지만 종목 카드는 쓴다 — 모든 렌더에 같은 래퍼를 준다. */
+function renderCard(ui: React.ReactElement) {
+    return render(ui, { wrapper: createQueryWrapper() });
+}
+
+beforeEach(() => {
+    setGuestAlertKnown(false);
+    vi.mocked(getSymbolMailAlertStateAction).mockReset();
+});
+
+afterEach(() => {
+    document.cookie = `${AUTH_HINT_COOKIE_NAME}=; max-age=0; path=/`;
+});
+
+describe('MailAlertCard 종목 공포 탐욕 화면', () => {
+    it('종목 이름이 든 문구와, 이 카드의 주 버튼인 채움 "알림 받기"를 그린다', () => {
+        renderCard(<MailAlertCard target={SYMBOL_FEAR_GREED} />);
+
+        expect(
+            screen.getByText(
+                '엔비디아 공포 탐욕 지수가 극단 구간에 들어서면 아침에 메일로 알려 드려요'
+            )
+        ).toBeInTheDocument();
+        const button = screen.getByRole('button', { name: '알림 받기' });
+        // 패널을 여는 버튼이지 토글이 아니다(REACT.md#AX-3).
+        expect(button).not.toHaveAttribute('aria-pressed');
+        expect(button).toHaveAccessibleDescription('');
+        BUTTON_PRIMARY.split(' ').forEach(token =>
+            expect(button).toHaveClass(token)
+        );
+        expect(getSymbolMailAlertStateAction).not.toHaveBeenCalled();
+    });
+
+    it('누르면 이 종목의 알림 패널이 공포 탐욕 자리로 열린다', async () => {
+        const user = userEvent.setup();
+        vi.mocked(getSymbolMailAlertStateAction).mockResolvedValue({
+            status: 'new',
+            accountEmail: null,
+        });
+        renderCard(<MailAlertCard target={SYMBOL_FEAR_GREED} />);
+
+        await user.click(screen.getByRole('button', { name: '알림 받기' }));
+
+        expect(
+            await screen.findByRole('dialog', {
+                name: '엔비디아|NVDA|fearGreed',
+            })
+        ).toBeInTheDocument();
+    });
+
+    it('이 종목의 공포 탐욕 알림이 켜져 있으면 받는 중 모양과 설명이 붙고, 이름(글자)은 그대로다', async () => {
+        document.cookie = `${AUTH_HINT_COOKIE_NAME}=1; path=/`;
+        vi.mocked(getSymbolMailAlertStateAction).mockResolvedValue({
+            status: 'ready',
+            owner: 'member',
+            maskedEmail: 'm***@example.com',
+            signals: false,
+            fearGreed: true,
+        });
+
+        renderCard(<MailAlertCard target={SYMBOL_FEAR_GREED} />);
+
+        const button = await screen.findByRole('button', {
+            name: '알림 받기',
+            description: '알림 받는 중',
+        });
+        expect(button).not.toHaveAttribute('aria-pressed');
+        BUTTON_CHIP_SELECTED.split(' ')
+            // 높이와 좌우 여백은 카드 버튼 크기로 덮는다.
+            .filter(token => token !== 'h-9' && token !== 'px-3')
+            .forEach(token => expect(button).toHaveClass(token));
+        expect(getSymbolMailAlertStateAction).toHaveBeenCalledWith('NVDA');
+    });
+
+    it('추세·신호 알림만 켜져 있으면 이 카드는 꺼진 모양이다(공포 탐욕 스위치만 본다)', async () => {
+        document.cookie = `${AUTH_HINT_COOKIE_NAME}=1; path=/`;
+        vi.mocked(getSymbolMailAlertStateAction).mockResolvedValue({
+            status: 'ready',
+            owner: 'member',
+            maskedEmail: 'm***@example.com',
+            signals: true,
+            fearGreed: false,
+        });
+
+        renderCard(<MailAlertCard target={SYMBOL_FEAR_GREED} />);
+
+        await vi.waitFor(() =>
+            expect(getSymbolMailAlertStateAction).toHaveBeenCalled()
+        );
+        const button = screen.getByRole('button', { name: '알림 받기' });
+        expect(button).toHaveAccessibleDescription('');
+        BUTTON_PRIMARY.split(' ').forEach(token =>
+            expect(button).toHaveClass(token)
+        );
+    });
+});
+
 describe('MailAlertCard', () => {
     it('공포 탐욕 화면: 한 줄 문구와 버튼', () => {
         render(<MailAlertCard target={FEAR_GREED} />);
@@ -45,7 +171,7 @@ describe('MailAlertCard', () => {
             )
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '메일로 받기' })
+            screen.getByRole('button', { name: '알림 받기' })
         ).toBeInTheDocument();
     });
 
@@ -85,7 +211,7 @@ describe('MailAlertCard', () => {
         );
 
         expect(html).toContain('극단적 공포나 극단적 탐욕에 들어서면');
-        expect(html).toContain('메일로 받기');
+        expect(html).toContain('알림 받기');
         expect(html).not.toContain('<a ');
         expect(html).not.toContain('role="dialog"');
     });
@@ -94,7 +220,7 @@ describe('MailAlertCard', () => {
         const user = userEvent.setup();
         render(<MailAlertCard target={FEAR_GREED} />);
 
-        await user.click(screen.getByRole('button', { name: '메일로 받기' }));
+        await user.click(screen.getByRole('button', { name: '알림 받기' }));
 
         expect(
             await screen.findByRole('dialog', {
@@ -107,7 +233,7 @@ describe('MailAlertCard', () => {
         const user = userEvent.setup();
         render(<MailAlertCard target={HUB} />);
 
-        await user.click(screen.getByRole('button', { name: '메일로 받기' }));
+        await user.click(screen.getByRole('button', { name: '알림 받기' }));
 
         expect(
             await screen.findByRole('dialog', {

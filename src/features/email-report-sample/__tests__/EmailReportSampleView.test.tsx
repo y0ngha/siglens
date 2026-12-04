@@ -21,7 +21,7 @@ describe('EmailReportSampleView', () => {
     it('샘플 메일을 스크립트 없는 샌드박스 iframe에 넣는다', () => {
         render(<EmailReportSampleView srcDoc="<p>sample</p>" />);
 
-        const frame = screen.getByTitle('메일 리포트 샘플 미리보기');
+        const frame = screen.getByTitle('정기 리포트 샘플 미리보기');
         expect(frame).toHaveAttribute('srcdoc', '<p>sample</p>');
         const tokens = (frame.getAttribute('sandbox') ?? '').split(' ');
         expect(tokens).toEqual([
@@ -43,7 +43,7 @@ describe('EmailReportSampleView', () => {
         ).toHaveAttribute('href', '/signup');
         expect(
             screen.getByRole('link', {
-                name: '이미 회원이라면 메일 리포트 설정으로',
+                name: '이미 회원이라면 메일 설정으로',
             })
         ).toHaveAttribute('href', '/email-report');
     });

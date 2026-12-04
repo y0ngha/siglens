@@ -8,7 +8,7 @@ import { setMailAlertIncludePortfolioFlow } from '../server/mailAlertFlows';
 
 const UNAVAILABLE: MailAlertChangeResult = { status: 'unavailable' };
 
-/** 담아 둔 보유 종목과 관심종목의 새 신호도 함께 받을지(회원 전용). */
+/** 보유종목과 관심종목 전체의 달라진 점을 받을지(회원 전용). 받는 항목이 없던 회원이 켜면 구독자 행을 만든다. */
 export async function setMailAlertIncludePortfolioAction(
     value: boolean
 ): Promise<MailAlertChangeResult> {

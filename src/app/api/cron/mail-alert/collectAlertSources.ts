@@ -88,6 +88,14 @@ export interface AlertSourceDeps {
     ) => Promise<readonly FearGreedReading[]>;
     readonly loadDailyBars: (symbol: string) => Promise<readonly Bar[]>;
     /**
+     * 종목 공포 탐욕의 일별 기록(종목 화면과 같은 5년 기준 계산, 오래된 날부터). 종목 공포 탐욕 항목이 있는 종목에서만
+     * 부른다. `loadDailyBars`가 넘기는 표준 구간 봉으로는 5년 기준 점수를 낼 수 없어 따로 받는다(운영 구현은 같은 봉
+     * 캐시를 읽는다). 없으면 그 항목은 판정하지 않는다. 던지면 그 종목만 준비되지 않은 것으로 둔다.
+     */
+    readonly loadSymbolFearGreedHistory?: (
+        symbol: string
+    ) => Promise<readonly FearGreedReading[]>;
+    /**
      * 종목별 가장 최근의 **개인화되지 않은** 일봉 기술적 분석(`notBefore` 이후)을 읽는다. 없으면 가격대·진입 구간
      * 줄은 만들지 않고 추세·신호 줄만 나간다. 던지면 호출자가 그 줄들 없이 진행한다.
      */
@@ -207,6 +215,74 @@ export async function loadFearGreedSources(
         notReady: results
             .filter(result => !result.ready)
             .map(result => `fg:${result.market}`),
+    };
+}
+
+export interface SymbolFearGreedSources {
+    /** 종목 → 기대 세션의 극단 구간 진입. 진입이 없으면 키가 없다. */
+    readonly entries: ReadonlyMap<string, MailAlertFearGreedEntry>;
+    /** 기록을 못 읽었거나 기록이 기대 세션까지 오지 않은 종목. 첫 슬롯에서 이 종목의 구독자를 미룬다. */
+    readonly notReadySymbols: ReadonlySet<string>;
+}
+
+/**
+ * 종목 공포 탐욕 항목이 있는 종목마다 일별 기록을 읽어 기대 세션(그 종목 시장의 마지막 마감 세션)의 극단 구간
+ * 진입을 판정한다. 판정은 시장 지수와 같은 코어 `findExtremeZoneEntryOn`(기본 옵션) 그대로다. 기록의 마지막 날짜가
+ * 기대 세션보다 앞이면 그 세션의 점수가 아직 없는 것이라 판정하지 않는다 — 낡은 기록으로 부르면 지난 세션의 진입을
+ * 놓친 채 "조용한 날"로 넘어간다. 종목마다 따로 잡아 한 종목의 실패가 나머지를 막지 않는다.
+ */
+export async function loadSymbolFearGreedSources(
+    deps: Pick<AlertSourceDeps, 'loadSymbolFearGreedHistory'>,
+    targets: ReadonlyArray<{
+        readonly symbol: string;
+        readonly sessionDate: string;
+    }>
+): Promise<SymbolFearGreedSources> {
+    const load = deps.loadSymbolFearGreedHistory;
+    if (load === undefined || targets.length === 0) {
+        return { entries: new Map(), notReadySymbols: new Set() };
+    }
+    const results = await mapChunked(
+        targets,
+        COMPUTE_CONCURRENCY,
+        async ({ symbol, sessionDate }) => {
+            try {
+                const history = await load(symbol);
+                const lastDate = history.at(-1)?.date ?? null;
+                if (lastDate === null || lastDate < sessionDate) {
+                    return { symbol, ready: false, entry: null };
+                }
+                const entry = findExtremeZoneEntryOn(history, sessionDate);
+                return {
+                    symbol,
+                    ready: true,
+                    entry:
+                        entry === null
+                            ? null
+                            : {
+                                  zone: entry.zone,
+                                  date: entry.date,
+                                  score: entry.score,
+                              },
+                };
+            } catch (error) {
+                console.error(
+                    `[mail-alert] symbol fear-greed read failed for ${symbol}`,
+                    redactDbErrorForLog(error)
+                );
+                return { symbol, ready: false, entry: null };
+            }
+        }
+    );
+    return {
+        entries: new Map(
+            results.flatMap((result): [string, MailAlertFearGreedEntry][] =>
+                result.entry === null ? [] : [[result.symbol, result.entry]]
+            )
+        ),
+        notReadySymbols: new Set(
+            results.filter(result => !result.ready).map(result => result.symbol)
+        ),
     };
 }
 

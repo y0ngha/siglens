@@ -12,8 +12,10 @@ import {
     buildUnsubscribePageUrl,
 } from '@/entities/email-report/lib/reportLinks';
 import {
+    reportCandidateSymbols,
     selectReportSymbols,
     type ReportHolding,
+    type ReportSymbolPref,
     type ReportWatchlistItem,
 } from '@/entities/email-report/lib/selectReportSymbols';
 import type {
@@ -75,6 +77,15 @@ export interface EmailReportBatchDeps {
     findWatchlist: (userId: string) => Promise<ReportWatchlistItem[]>;
     /** 회원이 리포트에서 뺀 심볼. */
     findExcludedSymbols: (userId: string) => Promise<string[]>;
+    /**
+     * 회원이 종목마다 직접 고른 상세·요약 가운데 지금 담길 수 있는 종목(`activeSymbols`)의 것. 설정 화면의 미리보기와
+     * 같은 값을 선택에 넘긴다. 운영 구현은 목록에서 사라진 종목의 옛 선택(`snapshotAt` 전에 고른 것)을 이때 지운다.
+     */
+    findSymbolPrefs: (
+        userId: string,
+        activeSymbols: readonly string[],
+        snapshotAt: Date
+    ) => Promise<ReportSymbolPref[]>;
     loadReport: (symbol: string, locale: Locale) => Promise<SymbolReport>;
     /** 로케일 무관 경량 경로 — `(symbol)`마다 배치 안에서 한 번. */
     loadBrief: (symbol: string) => Promise<SymbolBrief>;
@@ -335,15 +346,22 @@ export async function runEmailReportBatch(
         localDate: string,
         welcome?: ReportEmailWelcome
     ): Promise<ComposedEmail | null> {
+        const snapshotAt = new Date();
         const [holdings, watchlist, excluded] = await Promise.all([
             deps.findHoldings(recipient.userId),
             deps.findWatchlist(recipient.userId),
             deps.findExcludedSymbols(recipient.userId),
         ]);
+        const prefs = await deps.findSymbolPrefs(
+            recipient.userId,
+            reportCandidateSymbols({ holdings, watchlist, excluded }),
+            snapshotAt
+        );
         const selection = selectReportSymbols({
             holdings,
             watchlist,
             excluded,
+            prefs,
         });
         // 보유·관심종목이 아예 없으면 그날 신호가 잡힌 대표 종목으로 시장 브리핑을 보낸다. 요약 표만
         // 쓰고 전체 카드(AI 분석 로드)는 없다 — 회원이 고른 종목이 아니라서다. 담은 종목을 전부 리포트에서

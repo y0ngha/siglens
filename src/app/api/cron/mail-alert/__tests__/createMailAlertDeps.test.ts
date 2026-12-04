@@ -81,8 +81,16 @@ vi.mock(
     })
 );
 
+import {
+    calculateIndicators,
+    findExtremeZoneEntryOn,
+    type Bar,
+    type BarsData,
+} from '@y0ngha/siglens-core';
+import { loadSymbolFearGreedSources } from '@/app/api/cron/mail-alert/collectAlertSources';
 import { createMailAlertBatchDeps } from '@/app/api/cron/mail-alert/createMailAlertDeps';
 import { DrizzlePriceAlertRepository } from '@/entities/mail-alert/api';
+import { MS_PER_SECOND, SECONDS_PER_DAY } from '@/shared/config/time';
 import type { KeyedEmailDispatcher } from '@/shared/email/types';
 
 const dispatcher: KeyedEmailDispatcher = {
@@ -90,10 +98,131 @@ const dispatcher: KeyedEmailDispatcher = {
     sendKeyedEmail: async () => 'accepted',
 };
 
+const FIRST_BAR_TIME = Date.UTC(2025, 5, 2) / MS_PER_SECOND;
+const QUIET_BARS = 420;
+
+/**
+ * 일봉 캐시가 돌려주는 모양 그대로의 봉(`time`은 그 날 UTC 자정의 초, OHLCV)이다. 하루 ±0.6% 안팎으로 잔잔히
+ * 움직이는 `QUIET_BARS`개 뒤에, `crash`면 거래량이 아홉 배로 터지며 14% 내려 저가 근처에서 마감하는 봉을 하나 더 붙인다.
+ * 값은 결정적이다(난수 없음).
+ */
+function dailyBars(crash: boolean): Bar[] {
+    const quiet = Array.from({ length: QUIET_BARS }, (_, i) => i).reduce<Bar[]>(
+        (bars, i) => {
+            const open = bars.at(-1)?.close ?? 100;
+            const drift = Math.sin(i / 7) * 0.4 + Math.cos(i / 3) * 0.2;
+            const close = Number((open * (1 + drift / 100)).toFixed(2));
+            return [
+                ...bars,
+                {
+                    time: FIRST_BAR_TIME + i * SECONDS_PER_DAY,
+                    open,
+                    high: Number((Math.max(open, close) * 1.004).toFixed(2)),
+                    low: Number((Math.min(open, close) * 0.996).toFixed(2)),
+                    close,
+                    volume: 1_000_000 + (i % 5) * 50_000,
+                },
+            ];
+        },
+        []
+    );
+    if (!crash) return quiet;
+    const last = quiet[quiet.length - 1];
+    const close = Number((last.close * 0.86).toFixed(2));
+    return [
+        ...quiet,
+        {
+            time: last.time + SECONDS_PER_DAY,
+            open: last.close,
+            high: last.close,
+            low: Number((close * 0.995).toFixed(2)),
+            close,
+            volume: 9_000_000,
+        },
+    ];
+}
+
+/** 일봉 로더(`loadBarsData`)가 돌려주는 모양: 봉과 그 봉으로 계산한 지표. */
+function barsData(bars: Bar[]): BarsData {
+    return { bars, indicators: calculateIndicators(bars) };
+}
+
+const dateOf = (bar: Bar): string =>
+    new Date(bar.time * MS_PER_SECOND).toISOString().slice(0, 10);
+
 describe('createMailAlertBatchDeps', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.isMailAlertLaunched.mockReturnValue(false);
+    });
+
+    describe('종목 공포 탐욕 기록(loadSymbolFearGreedHistory)', () => {
+        it('종목의 일봉 캐시를 읽어 봉마다 한 점씩, 봉과 같은 날짜의 기록을 만든다', async () => {
+            const bars = dailyBars(true);
+            mocks.loadBarsData.mockResolvedValue(barsData(bars));
+            const { sources } = createMailAlertBatchDeps('s', dispatcher);
+
+            const history = await sources.loadSymbolFearGreedHistory?.('NVDA');
+
+            expect(mocks.loadBarsData).toHaveBeenCalledWith('NVDA', '1Day');
+            expect(history).toHaveLength(bars.length);
+            expect(history?.at(-1)?.date).toBe(dateOf(bars[bars.length - 1]));
+        });
+
+        it('거래량이 터지며 급락한 날은 그 종목의 극단적 공포 진입으로 판정된다', async () => {
+            const bars = dailyBars(true);
+            const sessionDate = dateOf(bars[bars.length - 1]);
+            mocks.loadBarsData.mockResolvedValue(barsData(bars));
+            const { sources } = createMailAlertBatchDeps('s', dispatcher);
+
+            const result = await loadSymbolFearGreedSources(sources, [
+                { symbol: 'NVDA', sessionDate },
+            ]);
+
+            expect(result.notReadySymbols.size).toBe(0);
+            expect(result.entries.get('NVDA')).toMatchObject({
+                zone: 'EXTREME_FEAR',
+                date: sessionDate,
+            });
+            expect(result.entries.get('NVDA')?.score).toBeLessThan(25);
+        });
+
+        it('급락이 없던 같은 종목은 마지막 세션에 진입이 없다', async () => {
+            const bars = dailyBars(false);
+            const sessionDate = dateOf(bars[bars.length - 1]);
+            mocks.loadBarsData.mockResolvedValue(barsData(bars));
+            const { sources } = createMailAlertBatchDeps('s', dispatcher);
+            const history = await sources.loadSymbolFearGreedHistory?.('NVDA');
+
+            const result = await loadSymbolFearGreedSources(sources, [
+                { symbol: 'NVDA', sessionDate },
+            ]);
+
+            // 기록은 그 세션까지 왔지만(준비됨) 코어가 그날을 진입으로 보지 않는다.
+            expect(result.notReadySymbols.size).toBe(0);
+            expect(result.entries.size).toBe(0);
+            expect(
+                findExtremeZoneEntryOn(history ?? [], sessionDate)
+            ).toBeNull();
+        });
+
+        it('일봉이 기대 세션보다 하루 늦으면 판정하지 않고 준비되지 않은 종목으로 둔다', async () => {
+            const bars = dailyBars(true);
+            const nextSession = new Date(
+                (bars[bars.length - 1].time + SECONDS_PER_DAY) * MS_PER_SECOND
+            )
+                .toISOString()
+                .slice(0, 10);
+            mocks.loadBarsData.mockResolvedValue(barsData(bars));
+            const { sources } = createMailAlertBatchDeps('s', dispatcher);
+
+            const result = await loadSymbolFearGreedSources(sources, [
+                { symbol: 'NVDA', sessionDate: nextSession },
+            ]);
+
+            expect([...result.notReadySymbols]).toEqual(['NVDA']);
+            expect(result.entries.size).toBe(0);
+        });
     });
 
     it('공개 스위치 값과 비밀·발송기를 그대로 싣는다', () => {

@@ -110,6 +110,7 @@ describe('planMailAlertItems', () => {
             priceAlerts: [],
             voidedPriceAlerts: [],
             fearGreed: [],
+            symbolFearGreed: [],
             mine: [],
             hubs: [],
         });
@@ -425,6 +426,116 @@ describe('planMailAlertItems', () => {
             },
         ]);
         expect(plan.itemKeys).toEqual(['f:us:EXTREME_FEAR']);
+    });
+
+    describe('종목 공포 탐욕 항목이 있을 때', () => {
+        const fgSymbolTopic = (symbol: string): MailAlertTopic => ({
+            kind: 'symbol_fear_greed',
+            symbol,
+        });
+        const NVDA_ENTRY: MailAlertFearGreedEntry = {
+            zone: 'EXTREME_FEAR',
+            date: '2026-11-24',
+            score: 18.6,
+        };
+
+        it('항목을 켠 종목 가운데 극단 구간에 들어선 종목만 싣고 키는 sf:종목:구간이다', () => {
+            const plan = planMailAlertItems(
+                input({
+                    topics: [fgSymbolTopic('NVDA'), fgSymbolTopic('MSFT')],
+                    marketOf: new Map([
+                        ['NVDA', 'us'],
+                        ['MSFT', 'us'],
+                        ['TSLA', 'us'],
+                    ]),
+                    symbolFearGreed: new Map([
+                        ['NVDA', NVDA_ENTRY],
+                        // 항목을 켜지 않은 종목의 진입은 싣지 않는다.
+                        [
+                            'TSLA',
+                            {
+                                zone: 'EXTREME_GREED',
+                                date: '2026-11-24',
+                                score: 91,
+                            },
+                        ],
+                    ]),
+                })
+            );
+
+            expect(plan.sections.symbolFearGreed).toEqual([
+                {
+                    kind: 'symbol_fear_greed',
+                    market: 'us',
+                    symbol: 'NVDA',
+                    ...NVDA_ENTRY,
+                },
+            ]);
+            expect(plan.itemKeys).toEqual(['sf:NVDA:EXTREME_FEAR']);
+        });
+
+        it('추세·신호 항목 없이 공포 탐욕 항목만 켠 종목은 담은 종목 섹션에 실리지 않는다', () => {
+            const plan = planMailAlertItems(
+                input({
+                    topics: [fgSymbolTopic('NVDA')],
+                    marketOf: new Map([['NVDA', 'us']]),
+                    computed: new Map([['NVDA', judged(['golden_cross'])]]),
+                    symbolFearGreed: new Map([['NVDA', NVDA_ENTRY]]),
+                })
+            );
+
+            expect(plan.sections.mine).toEqual([]);
+            expect(plan.sections.symbolFearGreed).toHaveLength(1);
+        });
+
+        it('시장을 알 수 없는 종목(주식·ETF가 아님)은 싣지 않는다', () => {
+            const plan = planMailAlertItems(
+                input({
+                    topics: [fgSymbolTopic('BTCUSD')],
+                    marketOf: new Map([['BTCUSD', null]]),
+                    symbolFearGreed: new Map([['BTCUSD', NVDA_ENTRY]]),
+                })
+            );
+
+            expect(plan.sections.symbolFearGreed).toEqual([]);
+            expect(plan.itemKeys).toEqual([]);
+        });
+
+        it('최근에 같은 구간으로 보낸 종목은 빼고 센다, 다른 구간은 새 항목이다', () => {
+            const plan = planMailAlertItems(
+                input({
+                    topics: [fgSymbolTopic('NVDA'), fgSymbolTopic('MSFT')],
+                    marketOf: new Map([
+                        ['NVDA', 'us'],
+                        ['MSFT', 'us'],
+                    ]),
+                    symbolFearGreed: new Map([
+                        ['NVDA', NVDA_ENTRY],
+                        ['MSFT', NVDA_ENTRY],
+                    ]),
+                    suppressed: new Set([
+                        'sf:NVDA:EXTREME_FEAR',
+                        'sf:MSFT:EXTREME_GREED',
+                    ]),
+                })
+            );
+
+            expect(
+                plan.sections.symbolFearGreed.map(item => item.symbol)
+            ).toEqual(['MSFT']);
+            expect(plan.suppressedCount).toBe(1);
+        });
+
+        it('판정 결과를 넘기지 않으면(발송기가 읽지 못함) 줄 없이 빈 섹션이다', () => {
+            const plan = planMailAlertItems(
+                input({
+                    topics: [fgSymbolTopic('NVDA')],
+                    marketOf: new Map([['NVDA', 'us']]),
+                })
+            );
+
+            expect(plan.sections.symbolFearGreed).toEqual([]);
+        });
     });
 
     it('최근에 보낸 신호·공포탐욕 항목은 모든 섹션에서 빼고 센다', () => {

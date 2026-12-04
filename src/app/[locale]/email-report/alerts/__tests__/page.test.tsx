@@ -53,7 +53,7 @@ beforeEach(() => {
     manageProps.value = null;
 });
 
-describe('알림 메일 설정 페이지', () => {
+describe('메일 설정의 알림 페이지', () => {
     it('요청마다 렌더한다(개인 화면이라 ISR 대상이 아니다)', () => {
         expect(dynamic).toBe('force-dynamic');
     });
@@ -62,7 +62,7 @@ describe('알림 메일 설정 페이지', () => {
         const ko = await generateMetadata({ params: params('ko') });
         const en = await generateMetadata({ params: params('en') });
 
-        expect(ko.title).toBe('알림 메일 설정');
+        expect(ko.title).toBe('메일 설정');
         expect(ko.description).toEqual(expect.any(String));
         expect(ko.robots).toEqual({ index: false, follow: false });
         expect(ko.alternates?.canonical).toBe(
@@ -71,11 +71,11 @@ describe('알림 메일 설정 페이지', () => {
         expect(en.alternates?.canonical).toBe(
             'https://siglens.io/en/email-report/alerts'
         );
-        expect(en.title).toBe('Alert email settings');
+        expect(en.title).toBe('Email settings');
     });
 
     it('설정 링크의 s·sig를 읽어 서버 로더에 넘긴다', async () => {
-        loadView.mockResolvedValue({ status: 'empty' });
+        loadView.mockResolvedValue({ status: 'unidentified' });
 
         await renderPage({ s: 'sub-1', sig: 'abc' });
 
@@ -83,7 +83,7 @@ describe('알림 메일 설정 페이지', () => {
     });
 
     it('링크가 없으면 undefined를 넘긴다', async () => {
-        loadView.mockResolvedValue({ status: 'empty' });
+        loadView.mockResolvedValue({ status: 'unidentified' });
 
         await renderPage();
 
@@ -97,12 +97,14 @@ describe('알림 메일 설정 페이지', () => {
                 maskedEmail: 'g***@example.com',
                 topics: [
                     { kind: 'symbol', symbol: 'AAPL' },
+                    { kind: 'symbol_fear_greed', symbol: 'AAPL' },
                     { kind: 'signal', signalType: 'golden_cross' },
                     { kind: 'fear_greed', market: 'kr' },
                 ],
                 includePortfolio: true,
                 priceAlerts: [],
                 firedPriceAlerts: [],
+                hasSubscriber: true,
             },
         });
 
@@ -112,11 +114,13 @@ describe('알림 메일 설정 페이지', () => {
         expect(manageProps.value).toMatchObject({
             maskedEmail: 'g***@example.com',
             includePortfolio: true,
+            hasSubscriber: true,
             link: { s: 'sub-1', sig: 'abc' },
             topics: [
-                { label: 'AAPL 추세 변화와 주요 신호' },
+                { label: 'AAPL 추세와 신호' },
+                { label: 'AAPL 공포 탐욕' },
                 { label: '새로 잡힌 골든크로스 종목' },
-                { label: '한국 공포 탐욕 지수 극단 구간 진입' },
+                { label: '한국 공포 탐욕 지수' },
             ],
         });
     });
@@ -150,6 +154,7 @@ describe('알림 메일 설정 페이지', () => {
                     includePortfolio: null,
                     priceAlerts,
                     firedPriceAlerts,
+                    hasSubscriber: true,
                 },
             });
         }
@@ -318,7 +323,7 @@ describe('알림 메일 설정 페이지', () => {
                 topics: { label: string }[];
                 firedPriceAlerts: { text: string }[];
             };
-            expect(props.topics[0]?.label).toBe('005930 추세 변화와 주요 신호');
+            expect(props.topics[0]?.label).toBe('005930 추세와 신호');
             expect(props.firedPriceAlerts[0]?.text).toContain('005930 종가가');
             expect(props.firedPriceAlerts[0]?.text).not.toContain('보냈');
             expect(props.firedPriceAlerts[0]?.text).not.toContain('.KS');
@@ -368,16 +373,6 @@ describe('알림 메일 설정 페이지', () => {
         expect(screen.queryByTestId('manage')).not.toBeInTheDocument();
     });
 
-    it('받는 항목이 없으면 빈 상태 문구다', async () => {
-        loadView.mockResolvedValue({ status: 'empty' });
-
-        await renderPage();
-
-        expect(
-            screen.getByText('받고 있는 알림 메일이 없어요.')
-        ).toBeInTheDocument();
-    });
-
     it('불러올 수 없으면(공개 전·테이블 없음) 안내 문구다', async () => {
         loadView.mockResolvedValue({ status: 'unavailable' });
 
@@ -388,16 +383,18 @@ describe('알림 메일 설정 페이지', () => {
         ).toBeInTheDocument();
     });
 
-    it('제목과 섹션 이름이 같다(AX-1)', async () => {
-        loadView.mockResolvedValue({ status: 'empty' });
+    it('화면 이름은 "메일 설정"이고, 회원 화면과 같은 "알림" 구역(제목과 한 줄 안내)을 그린다', async () => {
+        loadView.mockResolvedValue({ status: 'unidentified' });
 
-        await renderPage();
+        const { container } = await renderPage();
 
         expect(
-            screen.getByRole('heading', { level: 1, name: '알림 메일 설정' })
+            screen.getByRole('heading', { level: 1, name: '메일 설정' })
         ).toBeInTheDocument();
-        expect(
-            screen.getByRole('region', { name: '알림 메일 설정' })
-        ).toBeInTheDocument();
+        const section = screen.getByRole('region', { name: '알림' });
+        expect(section).toHaveTextContent(
+            '달라진 게 있는 날 아침에 한 통으로 보내 드려요.'
+        );
+        expect(container).not.toHaveTextContent('알림 메일');
     });
 });

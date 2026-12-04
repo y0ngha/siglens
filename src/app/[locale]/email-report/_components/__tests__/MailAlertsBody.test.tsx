@@ -66,6 +66,7 @@ const view: MailAlertManageView = {
     includePortfolio: null,
     priceAlerts: [alert('a1', 'NVDA')],
     firedPriceAlerts: [alert('f1', 'NVDA', true)],
+    hasSubscriber: true,
 };
 
 async function renderBody(locale: Locale, v = view) {
@@ -74,6 +75,7 @@ async function renderBody(locale: Locale, v = view) {
             load: { status: 'ready', view: v },
             link: undefined,
             locale,
+            surface: 'alerts',
         })
     );
 }
@@ -103,7 +105,7 @@ describe('MailAlertsBody 종목 표기', () => {
             await renderBody('ko');
 
             expect(
-                screen.getByText(/^엔비디아 \(NVDA\) 추세 변화/)
+                screen.getByText(/^엔비디아 \(NVDA\) 추세와 신호$/)
             ).toBeVisible();
             expect(
                 screen.getByText(/^엔비디아 \(NVDA\) 종가가 \$100/)
@@ -123,7 +125,7 @@ describe('MailAlertsBody 종목 표기', () => {
             await renderBody('en');
 
             expect(
-                screen.getByText(/^NVIDIA Corporation \(NVDA\) 추세 변화/)
+                screen.getByText(/^NVIDIA Corporation \(NVDA\) 추세와 신호$/)
             ).toBeVisible();
             expect(screen.queryByText(/엔비디아/)).toBeNull();
         });
@@ -135,7 +137,7 @@ describe('MailAlertsBody 종목 표기', () => {
 
             await renderBody('ko');
 
-            expect(screen.getByText(/^NVDA 추세 변화/)).toBeVisible();
+            expect(screen.getByText(/^NVDA 추세와 신호$/)).toBeVisible();
             expect(screen.getByText(/^NVDA 종가가 \$100/)).toBeVisible();
             expect(warn).not.toHaveBeenCalled();
         });
@@ -151,7 +153,7 @@ describe('MailAlertsBody 종목 표기', () => {
 
             await renderBody('ko');
 
-            expect(screen.getByText(/^NVDA 추세 변화/)).toBeVisible();
+            expect(screen.getByText(/^NVDA 추세와 신호$/)).toBeVisible();
             expect(screen.getByText(/^NVDA 종가가 \$100/)).toBeVisible();
             expect(warn).toHaveBeenCalledTimes(1);
             const [message, detail] = warn.mock.calls.flat();
@@ -180,7 +182,7 @@ describe('MailAlertsBody 종목 표기', () => {
             await vi.advanceTimersByTimeAsync(2000);
             await rendering;
 
-            expect(screen.getByText(/^NVDA 추세 변화/)).toBeVisible();
+            expect(screen.getByText(/^NVDA 추세와 신호$/)).toBeVisible();
             expect(screen.getByText(/^삼성전자 \(005930\) 추세/)).toBeVisible();
         });
     });
@@ -212,4 +214,92 @@ describe('MailAlertsBody 종목 표기', () => {
             expect(screen.getByText(/^엔비디아 \(NVDA\) 추세/)).toBeVisible();
         });
     });
+
+    describe('종목 공포 탐욕 항목', () => {
+        it('종목 이름으로 따로 한 줄을 만들고, 같은 종목의 추세·신호 항목과 조회를 나눠 쓴다', async () => {
+            vi.mocked(getAssetInfoStatic).mockResolvedValue(NVIDIA);
+
+            await renderBody('ko', {
+                ...view,
+                topics: [
+                    { kind: 'symbol', symbol: 'NVDA' },
+                    { kind: 'symbol_fear_greed', symbol: 'NVDA' },
+                ],
+                priceAlerts: [],
+                firedPriceAlerts: [],
+            });
+
+            expect(screen.getByText('엔비디아 (NVDA) 공포 탐욕')).toBeVisible();
+            expect(
+                screen.getByText('엔비디아 (NVDA) 추세와 신호')
+            ).toBeVisible();
+            expect(getAssetInfoStatic).toHaveBeenCalledTimes(1);
+        });
+
+        it('공포 탐욕 항목만 있는 종목도 이름을 조회한다', async () => {
+            vi.mocked(getAssetInfoStatic).mockResolvedValue(NVIDIA);
+
+            await renderBody('ko', {
+                ...view,
+                topics: [{ kind: 'symbol_fear_greed', symbol: 'NVDA' }],
+                priceAlerts: [],
+                firedPriceAlerts: [],
+            });
+
+            expect(getAssetInfoStatic).toHaveBeenCalledWith('NVDA');
+            expect(screen.getByText('엔비디아 (NVDA) 공포 탐욕')).toBeVisible();
+        });
+    });
+});
+
+describe('MailAlertsBody 목록이 아닌 상태', () => {
+    async function renderState(
+        status: 'unidentified' | 'unavailable',
+        surface: 'settings' | 'alerts'
+    ) {
+        render(
+            await MailAlertsBody({
+                load: { status },
+                link: undefined,
+                locale: 'ko',
+                surface,
+            })
+        );
+    }
+
+    it('메일 속 링크로 여는 화면에서 소유자를 모르면 링크로 열어 달라고 안내하고 로그인 링크를 둔다', async () => {
+        await renderState('unidentified', 'alerts');
+
+        expect(
+            screen.getByText('메일 속 링크로 열어 주세요')
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: '로그인하기' })
+        ).toHaveAttribute('href', '/login');
+    });
+
+    it('회원 메일 설정에서는 그 안내 대신 이메일을 확인하면 관리할 수 있다고 알린다(이미 로그인해 있다)', async () => {
+        await renderState('unidentified', 'settings');
+
+        expect(
+            screen.getByText(
+                '종목 화면의 알림 버튼에서 이메일을 확인하면 여기서 알림을 관리할 수 있어요.'
+            )
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('메일 속 링크로 열어 주세요')
+        ).not.toBeInTheDocument();
+    });
+
+    it.each(['settings', 'alerts'] as const)(
+        '%s: 불러오지 못하면 그 사실만 알린다',
+        async surface => {
+            await renderState('unavailable', surface);
+
+            expect(
+                screen.getByText(/지금은 설정을 불러올 수 없어요/)
+            ).toBeInTheDocument();
+        }
+    );
 });

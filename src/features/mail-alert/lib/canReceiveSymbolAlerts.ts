@@ -5,7 +5,7 @@ import type { AssetInfo } from '@/shared/lib/types';
 const INDEX_SYMBOL_PREFIX = '^';
 
 /**
- * 이 종목 화면에 "메일로 받기"를 둘 수 있는가. 미국·한국 주식과 ETF만이다 — 크립토와 지수는 v1에서
+ * 이 종목 화면에 알림(헤더의 알림 버튼, 공포 탐욕 탭의 카드)을 둘 수 있는가. 미국·한국 주식과 ETF만이다 — 크립토와 지수는 v1에서
  * 신호 알림을 보내지 않는다. 자산 정보가 아직 없으면(`null`) 프로필을 알 수 없어 두지 않는다.
  */
 export function canReceiveSymbolAlerts(

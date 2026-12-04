@@ -18,6 +18,11 @@ interface MailAlertGuestFormProps {
     readonly topic: MailAlertTopic;
     /** 이메일 인증 전 회원이면 계정 주소 — 입력 칸에 채워 고정한다. */
     readonly accountEmail: string | null;
+    /**
+     * 코드 확인이 끝나 이 항목을 받게 된 직후 한 번 불린다(가린 주소를 받는다). 주면 완료 문구 대신 호출자가 다음
+     * 화면을 그린다 — 종목 알림 패널은 스위치 화면으로 넘어간다.
+     */
+    readonly onSubscribed?: (maskedEmail: string) => void;
 }
 
 /**
@@ -28,11 +33,25 @@ interface MailAlertGuestFormProps {
 export function MailAlertGuestForm({
     topic,
     accountEmail,
+    onSubscribed,
 }: MailAlertGuestFormProps) {
-    const flow = useMailAlertCodeFlow(confirmMailAlertAction, IDLE_CONFIRM);
     const [isEditingEmail, setIsEditingEmail] = useState(false);
+    // 확인 액션의 결과가 돌아온 그 자리에서 알린다(effect로 한 박자 늦추지 않는다).
+    const confirm = async (
+        previous: MailAlertConfirmState,
+        formData: FormData
+    ): Promise<MailAlertConfirmState> => {
+        const next = await confirmMailAlertAction(previous, formData);
+        if (next.status === 'subscribed') onSubscribed?.(next.maskedEmail);
+        return next;
+    };
+    // `confirm`을 받는 훅이라 그 선언 바로 뒤에 둔다.
+    const flow = useMailAlertCodeFlow(confirm, IDLE_CONFIRM);
 
-    if (flow.confirmState.status === 'subscribed') {
+    if (
+        flow.confirmState.status === 'subscribed' &&
+        onSubscribed === undefined
+    ) {
         return (
             <MailAlertSuccess
                 maskedEmail={flow.confirmState.maskedEmail}
@@ -49,7 +68,9 @@ export function MailAlertGuestForm({
                 isConfirming={flow.isConfirming}
                 confirmState={flow.confirmState}
                 confirmError={
-                    flow.confirmState.status === 'idle'
+                    // 호출자가 완료 화면을 맡은 경우(`onSubscribed`) 넘어가기 전 한 번은 완료 상태로 이 단계를 그린다.
+                    flow.confirmState.status === 'idle' ||
+                    flow.confirmState.status === 'subscribed'
                         ? null
                         : flow.confirmState.status
                 }

@@ -33,6 +33,11 @@ interface MailAlertsBodyProps {
     readonly link: MailAlertLinkAuth | undefined;
     /** 날짜·가격을 쓰는 로케일(페이지가 경로에서 정한다). */
     readonly locale: Locale;
+    /**
+     * 본문이 놓인 화면. `alerts`는 메일 속 링크로 여는 `/email-report/alerts`라 소유자를 알아보지 못하면 링크로 열어
+     * 달라고 안내한다. `settings`는 회원의 `/email-report`라 그 안내 대신 켜는 곳만 알린다(이메일 인증 전 회원).
+     */
+    readonly surface: 'settings' | 'alerts';
 }
 
 /** 이름 조회를 한 번에 띄우는 최대 개수(종목 페이지와 같은 데이터 캐시를 읽는다). */
@@ -51,20 +56,28 @@ const LINK =
     'font-medium text-primary-400 underline-offset-4 hover:text-primary-300 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
 
 /**
- * 설정 화면 본문. 서버가 읽은 상태(`load`)에 맞춰 목록·빈 상태·"메일 속 링크로 열어 주세요"·불러오기 실패
- * 중 하나를 그린다. 항목 이름(종목 코드, 신호 이름, 시장 이름이 든 문장)은 여기서 번역해 클라이언트 목록에
+ * 알림 구역 본문. 서버가 읽은 상태(`load`)에 맞춰 목록·"메일 속 링크로 열어 주세요"·불러오기 실패
+ * 중 하나를 그린다. 받는 항목이 아직 없는 회원도 목록이다(보유종목과 관심종목 전체 스위치를 켤 수 있다). 항목 이름(종목 코드, 신호 이름, 시장 이름이 든 문장)은 여기서 번역해 클라이언트 목록에
  * 넘긴다 — 신호·시장 이름 카탈로그를 클라이언트 번들에 싣지 않는다.
  */
 export async function MailAlertsBody({
     load,
     link,
     locale,
+    surface,
 }: MailAlertsBodyProps) {
     const t = await getTranslations('app.email-report.alerts');
     if (load.status === 'unavailable') {
         return <p className="text-sm text-secondary-400">{t('unavailable')}</p>;
     }
     if (load.status === 'unidentified') {
+        if (surface === 'settings') {
+            return (
+                <p className="text-sm text-secondary-400">
+                    {t('unverifiedMember')}
+                </p>
+            );
+        }
         return (
             <div className="space-y-3 text-sm">
                 <p className="font-medium text-secondary-100">
@@ -76,9 +89,6 @@ export async function MailAlertsBody({
                 </Link>
             </div>
         );
-    }
-    if (load.status === 'empty') {
-        return <p className="text-sm text-secondary-400">{t('empty')}</p>;
     }
     const labelSymbol = await createSymbolLabeler(load.view, locale);
     const [topics, priceAlerts, firedPriceAlerts] = await Promise.all([
@@ -93,6 +103,7 @@ export async function MailAlertsBody({
             priceAlerts={priceAlerts}
             firedPriceAlerts={firedPriceAlerts}
             includePortfolio={load.view.includePortfolio}
+            hasSubscriber={load.view.hasSubscriber}
             link={link}
         />
     );
@@ -125,7 +136,9 @@ async function createSymbolLabeler(
     const symbols = [
         ...new Set([
             ...view.topics.flatMap(topic =>
-                topic.kind === 'symbol' ? [topic.symbol] : []
+                topic.kind === 'symbol' || topic.kind === 'symbol_fear_greed'
+                    ? [topic.symbol]
+                    : []
             ),
             ...view.priceAlerts.map(alert => alert.symbol),
             ...view.firedPriceAlerts.map(alert => alert.symbol),
@@ -179,6 +192,10 @@ async function labelTopics(
                 });
             case 'fear_greed':
                 return t('topicFearGreed', { market: market[topic.market] });
+            case 'symbol_fear_greed':
+                return t('topicSymbolFearGreed', {
+                    symbol: labelSymbol(topic.symbol),
+                });
         }
     };
     return topics.map(topic => ({ topic, label: labelOf(topic) }));

@@ -8,7 +8,7 @@ import {
 /**
  * 모바일 종목 헤더의 폭 예산(DESIGN.md#DS-18·DS-23).
  *
- * sm(640px) 미만 헤더는 `[이름 블록][☆][메일][더보기]`다. 컨트롤이 다섯 개였을 때는 390px 회원 헤더에서 이름 칸이
+ * sm(640px) 미만 헤더는 `[이름 블록][☆][알림][더보기]`다. 컨트롤이 다섯 개였을 때는 390px 회원 헤더에서 이름 칸이
  * 12px까지 줄어 종목명이 한 글자씩 꺾였다. 가장 좁은 지원 폭(320px)부터 iPhone 14(390px)까지 이름 블록이
  * 120px 이상이고, 가로로 넘치지 않으며, 세 컨트롤이 다른 요소에 덮이지 않고 눌리는지 잰다.
  *
@@ -32,7 +32,7 @@ test.describe('@webkit mobile symbol header', () => {
                 const header = await measureSymbolHeader(page);
                 expect(header.controls).toEqual([
                     '관심종목: 애플',
-                    '메일로 받기',
+                    '알림 받기',
                     MORE_MENU_LABEL,
                 ]);
                 expect(header.hits).toEqual([true, true, true]);

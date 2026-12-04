@@ -1,4 +1,5 @@
 import { validateWatchlistSymbol } from '@/entities/watchlist/lib/validateWatchlistSymbol';
+import type { ReportSymbolMode } from '../model';
 
 /** 입력이 유효하면 정규화된 심볼, 아니면 이유 없는 실패 — 호출자가 `invalid_symbol`로 옮긴다. */
 export type ParseReportSymbolInputResult =
@@ -24,4 +25,26 @@ export function parseReportSymbolInput(
     return validated.ok
         ? { ok: true, symbol: validated.symbol }
         : { ok: false };
+}
+
+/** 종목과 보기가 모두 유효하면 정규화된 값, 아니면 이유 없는 실패. */
+export type ParseReportSymbolModeInputResult =
+    | { ok: true; symbol: string; mode: ReportSymbolMode }
+    | { ok: false };
+
+/** 종목별 보기 바꾸기 입력. 심볼은 {@link parseReportSymbolInput}과 같은 검증을 거치고 보기는 두 값 중 하나여야 한다. */
+export function parseReportSymbolModeInput(
+    input: unknown
+): ParseReportSymbolModeInputResult {
+    const parsed = parseReportSymbolInput(input);
+    if (
+        !parsed.ok ||
+        typeof input !== 'object' ||
+        input === null ||
+        !('mode' in input) ||
+        (input.mode !== 'detail' && input.mode !== 'summary')
+    ) {
+        return { ok: false };
+    }
+    return { ok: true, symbol: parsed.symbol, mode: input.mode };
 }

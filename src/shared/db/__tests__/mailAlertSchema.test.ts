@@ -23,6 +23,20 @@ const PRICE_ALERTS_MIGRATION = readFileSync(
     join(process.cwd(), 'drizzle', '0065_price_alerts.sql'),
     'utf8'
 );
+/** 항목 종류 CHECK는 0070이 `symbol_fear_greed`를 더해 다시 만들었다 — 최신 정의는 그쪽이다. */
+const SYMBOL_FEAR_GREED_MIGRATION = readFileSync(
+    join(
+        process.cwd(),
+        'drizzle',
+        '0070_mail_alert_symbol_fear_greed_topic.sql'
+    ),
+    'utf8'
+);
+/** CHECK마다 최신 정의가 있는 마이그레이션. 여기 없는 CHECK는 테이블을 만든 0063에 있다. */
+const LATEST_CHECK_MIGRATION: Readonly<Record<string, string>> = {
+    mail_alert_subscribers_consent_source_check: PRICE_ALERTS_MIGRATION,
+    mail_alert_topics_kind_check: SYMBOL_FEAR_GREED_MIGRATION,
+};
 const dialect = new PgDialect();
 
 /** 컴파일 시점에 엔티티 유니온의 모든 값을 키로 강제한다 — 값이 빠지거나 늘면 타입 오류가 난다. */
@@ -37,6 +51,7 @@ const ENTITY_TOPIC_KINDS: Record<MailAlertTopic['kind'], true> = {
     symbol: true,
     signal: true,
     fear_greed: true,
+    symbol_fear_greed: true,
 };
 const ENTITY_DELIVERY_OUTCOMES: Record<MailAlertDeliveryOutcome, true> = {
     sent: true,
@@ -113,9 +128,7 @@ describe('알림 메일 스키마 상수', () => {
             expect(
                 migrationCheckLiterals(
                     name,
-                    name === 'mail_alert_subscribers_consent_source_check'
-                        ? PRICE_ALERTS_MIGRATION
-                        : MIGRATION
+                    LATEST_CHECK_MIGRATION[name] ?? MIGRATION
                 )
             ).toEqual([...values]);
         }
