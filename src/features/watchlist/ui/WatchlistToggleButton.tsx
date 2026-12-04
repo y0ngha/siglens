@@ -21,7 +21,8 @@ interface WatchlistToggleButtonProps {
     successToast?: boolean;
     /**
      * 담기 토스트의 동작을 바꿀지 정한다(종목 헤더가 "메일로 받기"를 넘긴다). `null`을 돌려주면 평소대로
-     * "관심종목 보기" 링크다. 토스트의 동작은 늘 하나다.
+     * "관심종목 보기" 링크다. 토스트의 동작은 늘 하나다. 실패를 던지지 말고 `null`로 돌려줘야 한다 — 그래도
+     * 던지면 이 버튼이 `null`로 받아 평소 링크를 둔다(담기 자체는 이미 끝났다).
      */
     resolveAddedAction?: () => Promise<ToastAction | null>;
     /** 관심종목 0개인 첫 방문자에게 1회 코치 마크(종목 헤더만). */
@@ -71,7 +72,7 @@ export function WatchlistToggleButton({
         // 담을 때만 동작을 미리 정하기 시작해 토글과 겹친다(뺄 때는 토스트가 없다).
         const actionPromise =
             successToast && !pressed && resolveAddedAction !== undefined
-                ? resolveAddedAction()
+                ? resolveAddedAction().catch(() => null)
                 : Promise.resolve(null);
         const outcome = await toggle({ symbol, label }, source);
         if (outcome !== 'added' || !successToast) return;

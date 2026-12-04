@@ -125,4 +125,28 @@ describe('useMailAlertStarOffer', () => {
         // 리포트 설정은 처음 한 번만 묻고 그다음은 캐시다.
         expect(getEmailReportSettingsAction).toHaveBeenCalledTimes(1);
     });
+
+    it('리포트 설정 캐시가 오래됐으면 다시 물어 그 사이 켠 리포트를 반영한다', async () => {
+        const client = new QueryClient({
+            defaultOptions: { queries: { retry: false } },
+        });
+        // 2분 전에 읽은 "꺼짐". 그 사이 다른 탭에서 켰다.
+        client.setQueryData(QUERY_KEYS.emailReportSettings(), REPORT, {
+            updatedAt: Date.now() - 2 * 60_000,
+        });
+        vi.mocked(getEmailReportSettingsAction).mockResolvedValue({
+            ...REPORT,
+            enabled: true,
+        });
+        const resolve = renderHook(() => useMailAlertStarOffer('NFLX'), {
+            wrapper: ({ children }: { children: ReactNode }) => (
+                <QueryClientProvider client={client}>
+                    {children}
+                </QueryClientProvider>
+            ),
+        }).result.current;
+
+        expect(await resolve()).toBeNull();
+        expect(getEmailReportSettingsAction).toHaveBeenCalledTimes(1);
+    });
 });

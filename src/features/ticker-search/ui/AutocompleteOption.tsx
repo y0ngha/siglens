@@ -55,11 +55,11 @@ export function AutocompleteOption({
             )}
         >
             {/* 회사명이 먼저, 티커가 뒤 — 사용자는 티커가 아니라 이름으로 종목을
-                떠올린다(`삼성전자`, `애플`). 이름은 첫 줄을 혼자 쓴다. 티커·영문명과 한 줄에
-                두면 드롭다운 폭(약 270px)에서 한글명이 2~4자로 잘렸다(`아질런…`). 둘째 줄은
-                티커가 줄지 않고 영문명이 먼저 줄어든다(DESIGN.md#DS-18). 시장 배지는 행 끝이다 —
-                이름 앞에 두면 배지 폭(`코인`·`KOSPI`·`NASDAQ`)과 유무에 따라 행마다 이름이
-                시작하는 x가 흔들렸다. 오버레이 행(`SearchResultRow`)과 같은 배치다. */}
+                떠올린다(`삼성전자`, `애플`). 이름은 첫 줄을 혼자 써서 드롭다운 폭 전부를 갖는다 —
+                티커·영문명과 한 줄을 나누면 이름이 가장 먼저 잘린다. 둘째 줄은 티커가 줄지 않고
+                영문명이 먼저 줄어든다(DESIGN.md#DS-18). 시장 배지는 행 끝이다 — 이름 앞에 두면
+                배지 폭(`코인`·`KOSPI`·`NASDAQ`)과 유무에 따라 행마다 이름이 시작하는 x가 달라진다.
+                오버레이 행(`SearchResultRow`)과 같은 배치다. */}
             <div className="flex items-center gap-2">
                 <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium text-secondary-100">

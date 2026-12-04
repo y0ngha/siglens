@@ -114,7 +114,7 @@ export function SymbolAlertPanel({
                 <button
                     type="button"
                     onClick={onClose}
-                    // 테두리가 있어야 누를 수 있는 버튼으로 읽힌다(DESIGN.md#DS-20). 글자만이면 설명문처럼 보였다.
+                    // 누를 수 있는 것은 채움·테두리·파란 글자+화살표 중 하나로 보인다(DESIGN.md#DS-20). 닫기는 보조 동작이라 테두리다.
                     className={cn(BUTTON_OUTLINE, 'h-11 px-4 text-sm')}
                 >
                     {t('close')}

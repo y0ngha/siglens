@@ -215,6 +215,34 @@ describe('WatchlistToggleButton', () => {
         );
     });
 
+    it('동작 판정이 던져도 평소대로 "관심종목 보기" 링크를 두고 처리되지 않은 거절을 남기지 않는다', async () => {
+        const unhandled = vi.fn();
+        process.on('unhandledRejection', unhandled);
+        setWatchlist({ toggle: vi.fn(async () => 'added' as const) });
+        const user = userEvent.setup();
+        render(
+            <WatchlistToggleButton
+                symbol="AAPL"
+                label="애플"
+                source="symbol_header"
+                successToast
+                resolveAddedAction={vi.fn(() =>
+                    Promise.reject(new Error('down'))
+                )}
+            />
+        );
+        await user.click(screen.getByRole('button'));
+        await waitFor(() =>
+            expect(toast.showToast).toHaveBeenCalledWith({
+                message: '관심종목에 담았어요',
+                link: { href: '/watchlist', label: '관심종목 보기' },
+            })
+        );
+        await new Promise(resolve => setTimeout(resolve, 0));
+        process.off('unhandledRejection', unhandled);
+        expect(unhandled).not.toHaveBeenCalled();
+    });
+
     it('뺄 때는 동작을 정하지 않는다(조회도 하지 않는다)', async () => {
         setWatchlist({
             has: vi.fn(() => true),
