@@ -4,11 +4,11 @@
  * 패널 맨 아래 "다시 분석하기" — 분석 중·쿨다운 동안 문구를 바꾸고 누를 수 없게 한다.
  *
  * 분석을 다 읽은 사람이 다음에 할 일은 종합 분석이나 시그렌즈 AI로 가는 것이라(호출부의 `endActions`)
- * 이 버튼은 채움이 아니라 글자 버튼(`BUTTON_GHOST`)이다. 쿨다운 중에는 버튼처럼 보이지 않는
- * 안내 문장("29초 뒤에 다시 분석할 수 있어요")으로 바뀐다.
+ * 이 버튼은 채움이 아니라 본문 흐름의 대안 액션인 테두리 버튼(`BUTTON_OUTLINE`, DESIGN.md#DS-20)이다. 분석 중·쿨다운
+ * 중에는 경계와 호버 면을 거두고 흐린 글자로 바꿔 버튼처럼 보이지 않는 안내 문장("29초 뒤에 다시 분석할 수 있어요")이 된다.
  */
 import { useTranslations } from 'next-intl';
-import { BUTTON_GHOST } from '@/shared/lib/buttonStyles';
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { RefreshIcon } from '@/shared/ui/StrokeIcons';
 import { useCountdownMs } from '../hooks/useCountdownMs';
@@ -64,10 +64,10 @@ export function ReanalyzeButton({
             aria-disabled={isDisabled}
             title={kind === 'cooldown' ? t('AnalysisPanel.550fe5') : undefined}
             className={cn(
-                BUTTON_GHOST,
+                BUTTON_OUTLINE,
                 'min-h-11 w-full px-4 text-sm tabular-nums',
                 isDisabled &&
-                    'cursor-not-allowed font-normal hover:text-secondary-400'
+                    'cursor-not-allowed border-transparent font-normal text-secondary-400 hover:bg-transparent'
             )}
         >
             {kind === 'idle' && <RefreshIcon className="size-4" />}

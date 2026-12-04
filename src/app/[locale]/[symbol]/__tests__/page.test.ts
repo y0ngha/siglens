@@ -56,6 +56,8 @@ vi.mock('@/entities/ticker/lib/ticker', () => ({
     pickAssetName: (info: { name: string; koreanName?: string }) =>
         info.koreanName ?? info.name,
     buildDisplayName: vi.fn().mockReturnValue('Apple Inc.'),
+    // 차트 h1의 이름 조각(`resolveHeaderDisplayName`)이 쓴다.
+    shouldShowEnglishName: () => true,
 }));
 vi.mock('@/entities/ticker/server/getAssetInfoResilient', () => ({
     getAssetInfoResilient: vi.fn(),

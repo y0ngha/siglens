@@ -932,8 +932,9 @@
                 "94b7db": "Close",
                 "91d660": "Sign up and add your holdings or watchlist, and we'll email daily charts, the Simple analysis, news and options activity on the days and time you choose.",
                 "d7bbf8": "View a sample email",
-                "timeframeBody": "Sign up to view charts and AI analysis on every timeframe, from 5-minute to 4-hour candles. Signing up is free.",
-                "timeframeTitle": "Want to see other timeframes?"
+                "timeframeBody": "Sign up to see charts and AI analysis on every timeframe, from 5-minute to weekly candles. Signing up is free.",
+                "timeframeTitle": "Want to see other timeframes?",
+                "timeframeCta": "Sign up free"
             }
         },
         "api-key-management": {
@@ -1235,7 +1236,8 @@
             "ReasoningToggle": {
                 "3592be": "The AI reasons through more steps before it answers.",
                 "c48ae3": "However, analysis may take a bit longer.",
-                "ddf353": "Turn it on and the AI weighs indicators, news and scenarios more carefully for a detailed analysis."
+                "ddf353": "Turn it on and the AI weighs indicators, news and scenarios more carefully for a detailed analysis.",
+                "membersOnly": "Members only"
             },
             "a11y": {
                 "featureLabel": "Detailed analysis",
@@ -1388,8 +1390,7 @@
                 "viewWatchlist": "View Watchlist"
             },
             "coach": {
-                "body": "Tap ☆ to add to your watchlist",
-                "dismiss": "Close tip"
+                "body": "Tap ☆ to add to your watchlist"
             },
             "section": {
                 "loading": "Loading your watchlist",
@@ -3153,7 +3154,6 @@
                 "disclosureSummary": "View previous AI analysis"
             },
             "SymbolPageClient": {
-                "ddb88e": "View AI Analysis",
                 "overallCta": "See overall analysis"
             },
             "SymbolTabs": {
@@ -3182,7 +3182,7 @@
                 "strategyListLabel": "{v0} technical signal list"
             },
             "chartPageHeading": {
-                "heading": "{v0} Chart Analysis"
+                "heading": "<name>{v0}</name> <nowrap>Chart Analysis</nowrap>"
             },
             "fearGreedFacts": {
                 "anchorPoint": "{v0} at {v1} ({v2})",
@@ -3307,7 +3307,8 @@
                 "closeSummaryFlat": "{v0}'s last close was {v1}, unchanged from the previous bar."
             },
             "SymbolMoreMenu": {
-                "more": "More"
+                "more": "More",
+                "close": "Close"
             }
         },
         "ai-about": {
@@ -4700,7 +4701,8 @@
             },
             "TimeframeSelector": {
                 "a4632e": "Member-exclusive timeframe.",
-                "fd0418": "Checking permissions."
+                "fd0418": "Checking permissions.",
+                "lockedLabel": "{v0}, members only"
             },
             "VolumeChart": {
                 "1ae051": "Volume Chart",

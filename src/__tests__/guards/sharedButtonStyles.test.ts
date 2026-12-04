@@ -129,7 +129,7 @@ describe('shared button styles: planted sources', () => {
         ],
         [
             'an icon constant combined with cn()',
-            'export const A = () => <button className={cn(BUTTON_ICON, "size-7")} />;',
+            'export const A = () => <button className={cn(BUTTON_ICON_GHOST, "size-7")} />;',
             false,
         ],
         [
@@ -154,7 +154,7 @@ describe('shared button styles: planted sources', () => {
         ],
         [
             'a constant name mentioned only in a comment',
-            '// see BUTTON_ICON\nexport const A = () => <button className="px-2">x</button>;',
+            '// see BUTTON_ICON_GHOST\nexport const A = () => <button className="px-2">x</button>;',
             true,
         ],
         [

@@ -28,7 +28,7 @@ export function NoticeDialogFooter({
             <button
                 type="button"
                 onClick={onDontShowAgain}
-                className={cn(BUTTON_GHOST, 'min-h-11 px-2 text-sm')}
+                className={cn(BUTTON_GHOST, 'min-h-11 px-3 text-sm')}
             >
                 {t('NoticePopup.e83def')}
             </button>

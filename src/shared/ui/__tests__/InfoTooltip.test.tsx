@@ -24,6 +24,19 @@ describe('InfoTooltip', () => {
         ).toBeInTheDocument();
     });
 
+    // 보이는 ⓘ는 24px라 손가락으로 맞히기 어렵다 — 누를 영역만 44×44로 넓힌다(DESIGN.md#DS-23).
+    it('widens the 24px trigger to a 44x44 hit area without growing the box', () => {
+        render(<InfoTooltip>Tooltip content</InfoTooltip>);
+        const trigger = screen.getByRole('button', { name: '추가 정보' });
+        expect(trigger).toHaveClass(
+            'min-h-6',
+            'min-w-6',
+            'relative',
+            'after:size-11',
+            'after:-translate-1/2'
+        );
+    });
+
     it('uses the label prop as the trigger name when given', () => {
         render(<InfoTooltip label="Score help">Tooltip content</InfoTooltip>);
         expect(

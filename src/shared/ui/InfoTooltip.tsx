@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
+import { TOUCH_TARGET_44_SQUARE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import {
     getTooltipPosition,
@@ -31,8 +32,11 @@ interface InfoTooltipProps {
  */
 export const TOOLTIP_CLOSE_DELAY_MS = 150;
 
-const DEFAULT_TRIGGER_CLASS =
-    'inline-flex items-center justify-center min-h-6 min-w-6 text-secondary-400 hover:text-secondary-200 focus-visible:ring-primary-400 ml-1 cursor-help rounded text-xs leading-none transition-colors focus:outline-none focus-visible:ring-2';
+/** 보이는 크기는 24px이고 누를 영역은 `TOUCH_TARGET_44_SQUARE`가 44×44로 넓힌다(DESIGN.md#DS-23). */
+const DEFAULT_TRIGGER_CLASS = cn(
+    TOUCH_TARGET_44_SQUARE,
+    'inline-flex items-center justify-center min-h-6 min-w-6 text-secondary-400 hover:text-secondary-200 focus-visible:ring-primary-400 ml-1 cursor-help rounded text-xs leading-none transition-colors focus:outline-none focus-visible:ring-2'
+);
 
 export function InfoTooltip({ children, className, label }: InfoTooltipProps) {
     const t = useTranslations('shared.ui');

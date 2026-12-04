@@ -74,10 +74,9 @@ describe('TimeframeSelector', () => {
                     timeframes={getDescriptor('us-equity').allowedTimeframes}
                 />
             );
-            expect(screen.getByRole('button', { name: '1주' })).toHaveAttribute(
-                'aria-disabled',
-                'true'
-            );
+            expect(
+                screen.getByRole('button', { name: '1주, 회원 전용' })
+            ).toHaveAttribute('aria-disabled', 'true');
         });
 
         it('timeframes를 생략하면 전체 TIMEFRAMES를 그린다', () => {
@@ -87,6 +86,22 @@ describe('TimeframeSelector', () => {
             );
             expect(TIMEFRAMES).toContain('1Week');
         });
+    });
+
+    // 차트 툴바 안의 칩이라 고스트 단계다(DESIGN.md#DS-20): 경계 없음, 고른 칩은 틴트 면 + 굵기 + aria-pressed.
+    it('봉 주기 칩은 경계 없는 고스트 칩이고 고른 칩은 틴트 면과 굵기로 구분한다', () => {
+        render(<TimeframeSelector value="1Day" onChange={vi.fn()} />);
+
+        const selected = screen.getByRole('button', { name: '1일' });
+        const idle = screen.getByRole('button', { name: '1시간' });
+        expect(selected).toHaveAttribute('aria-pressed', 'true');
+        expect(selected).toHaveClass('bg-primary-500/15', 'font-semibold');
+        expect(idle).toHaveAttribute('aria-pressed', 'false');
+        expect(idle).toHaveClass('hover:bg-secondary-700/50', 'font-medium');
+        for (const chip of [selected, idle]) {
+            expect(chip).not.toHaveClass('border');
+            expect(chip).not.toHaveClass('border-border-control');
+        }
     });
 
     it('renders Korean labels for timeframes', () => {
@@ -124,13 +139,26 @@ describe('TimeframeSelector', () => {
         render(
             <TimeframeSelector value="1Day" onChange={vi.fn()} isFreeTier />
         );
-        const locked = screen.getByRole('button', { name: '5분' });
+        const locked = screen.getByRole('button', { name: '5분, 회원 전용' });
         expect(locked).toHaveAttribute('aria-disabled', 'true');
         // 네이티브 disabled가 아니다 — 클릭을 받아야 게이트 클릭을 셀 수 있다.
         expect(locked).toBeEnabled();
         expect(screen.getByRole('button', { name: '1일' })).not.toHaveAttribute(
             'aria-disabled'
         );
+    });
+
+    // 흐린 글자만으로는 잠김이 "고를 수 있는 칩"과 구분되지 않는다 — 자물쇠와 이름으로도 알린다.
+    it('잠긴 칩은 자물쇠를 얹고 이름에 "회원 전용"을 붙이며, 열린 칩은 그대로다', () => {
+        render(
+            <TimeframeSelector value="1Day" onChange={vi.fn()} isFreeTier />
+        );
+        const locked = screen.getByRole('button', { name: '5분, 회원 전용' });
+        expect(locked).toHaveTextContent('5분');
+        expect(locked.querySelector('svg')).not.toBeNull();
+        const open = screen.getByRole('button', { name: '1일' });
+        expect(open).not.toHaveAttribute('aria-label');
+        expect(open.querySelector('svg')).toBeNull();
     });
 
     it('잠긴 프레임 클릭은 onChange 대신 gate_clicked{timeframe}를 보낸다', async () => {
@@ -140,7 +168,9 @@ describe('TimeframeSelector', () => {
         render(
             <TimeframeSelector value="1Day" onChange={onChange} isFreeTier />
         );
-        await user.click(screen.getByRole('button', { name: '4시간' }));
+        await user.click(
+            screen.getByRole('button', { name: '4시간, 회원 전용' })
+        );
         expect(onChange).not.toHaveBeenCalled();
         expect(track).toHaveBeenCalledWith('gate_clicked', {
             gate: 'timeframe',
@@ -159,7 +189,9 @@ describe('TimeframeSelector', () => {
                 onLockedClick={onLockedClick}
             />
         );
-        await user.click(screen.getByRole('button', { name: '4시간' }));
+        await user.click(
+            screen.getByRole('button', { name: '4시간, 회원 전용' })
+        );
         expect(onLockedClick).toHaveBeenCalledTimes(1);
         expect(onChange).not.toHaveBeenCalled();
     });

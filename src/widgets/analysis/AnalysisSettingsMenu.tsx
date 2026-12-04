@@ -8,7 +8,7 @@ import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
 import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
-import { BUTTON_ICON } from '@/shared/lib/buttonStyles';
+import { BUTTON_ICON_GHOST } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
 import { GearIcon } from '@/shared/ui/GearIcon';
@@ -120,7 +120,7 @@ export function AnalysisSettingsMenu({
                     aria-expanded={isOpen}
                     aria-label={accessibleLabel}
                     title={accessibleLabel}
-                    className={BUTTON_ICON}
+                    className={BUTTON_ICON_GHOST}
                 >
                     <GearIcon />
                     {isActive && (

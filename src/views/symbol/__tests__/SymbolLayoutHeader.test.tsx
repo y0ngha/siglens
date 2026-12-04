@@ -7,7 +7,6 @@ vi.mock('@/features/mail-alert/hooks/useMailAlertStarOffer', () => ({
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { useState } from 'react';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
-import { COACH_MARK_START_BOUNDARY_ATTRIBUTE } from '@/features/watchlist/lib/coachMarkPlacement';
 import { LOCAL_STORAGE_RECENT_SYMBOLS_KEY } from '@/shared/lib/storageKeys';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { SymbolLayoutHeader } from '@/views/symbol/SymbolLayoutHeader';
@@ -229,11 +228,8 @@ describe('SymbolLayoutHeader', () => {
         ));
     });
 
-    /**
-     * ☆ 코치 마크는 이 표식이 붙은 그룹의 내용 끝을 재서 ☆ 왼쪽에 둘지 정한다
-     * (`coachMarkPlacement.ts`). 표식이 빠지거나 ☆까지 감싸면 긴 종목명을 가리는 배치로 조용히 돌아간다.
-     */
-    it('코치 마크 경계 표식은 브레드크럼을 담고 ☆는 담지 않는 그룹 하나에 붙는다', () => {
+    /** E2E(`e2e/support/symbolHeader.ts`)가 이름 블록과 그 다음 형제(컨트롤 줄)를 이 표식으로 찾는다. */
+    it('이름 블록 표식은 브레드크럼을 담고 ☆는 담지 않는 그룹 하나에 붙는다', () => {
         const { container } = render(
             <SymbolLayoutHeader
                 symbol="aapl"
@@ -241,9 +237,7 @@ describe('SymbolLayoutHeader', () => {
                 {...CRUMB_PROPS}
             />
         );
-        const marked = container.querySelectorAll(
-            `[${COACH_MARK_START_BOUNDARY_ATTRIBUTE}]`
-        );
+        const marked = container.querySelectorAll('[data-symbol-title-group]');
         expect(marked).toHaveLength(1);
         const group = marked[0] as HTMLElement;
         expect(

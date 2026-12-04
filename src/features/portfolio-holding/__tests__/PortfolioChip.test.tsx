@@ -455,19 +455,20 @@ describe('PortfolioChipMounted / PortfolioChip', () => {
         });
     });
 
-    it('보유가 있으면 켜진 칩(BUTTON_CHIP_SELECTED), 없으면 꺼진 칩으로 상태를 칩 모양에 싣는다', () => {
+    it('보유가 있으면 고른 고스트 칩(틴트 면 + 굵게), 없으면 꺼진 고스트 칩으로 상태를 칩 모양에 싣는다', () => {
         setCurrentUser(USER);
         setHoldings({ holdings: [AAPL_HOLDING] });
         const { unmount } = render(<PortfolioChipMounted symbol="AAPL" />);
-        expect(screen.getByRole('button', { name: /^평단 \$/ })).toHaveClass(
-            'border-primary-500'
-        );
+        const on = screen.getByRole('button', { name: /^평단 \$/ });
+        expect(on).toHaveClass('bg-primary-500/15', 'font-semibold');
+        expect(on).not.toHaveClass('border');
         unmount();
 
         setHoldings({ holdings: [] });
         render(<PortfolioChipMounted symbol="AAPL" />);
-        expect(screen.getByRole('button', { name: '평단 설정' })).toHaveClass(
-            'border-border-control'
-        );
+        const idle = screen.getByRole('button', { name: '평단 설정' });
+        expect(idle).not.toHaveClass('border');
+        expect(idle).not.toHaveClass('bg-primary-500/15');
+        expect(idle).toHaveClass('hover:bg-secondary-700/50');
     });
 });

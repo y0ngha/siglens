@@ -119,6 +119,11 @@ export function SymbolBreadcrumb({
 interface SymbolNameContentProps {
     ticker: string;
     name: HeaderDisplayName;
+    /**
+     * `heading`이면 차트 탭 h1 안이다: 이름 조각이 h1 색을 그대로 물려받고(브레드크럼의 흐린 톤을 깔지 않는다),
+     * 이름을 모를 때는 `buildDisplayName`처럼 괄호 없는 티커만 그려 DOM 글자가 그 값과 같다.
+     */
+    variant?: 'breadcrumb' | 'heading';
 }
 
 /**
@@ -131,20 +136,33 @@ interface SymbolNameContentProps {
  * BreadcrumbList JSON-LD의 이름과 어긋나지 않는다. 이름을 아직 모르면(자산 정보 없음) 티커가 곧 이름이라
  * 어느 폭에서든 보인다.
  */
-function SymbolNameContent({ ticker, name }: SymbolNameContentProps) {
+export function SymbolNameContent({
+    ticker,
+    name,
+    variant = 'breadcrumb',
+}: SymbolNameContentProps) {
     const { koreanName, companyName, hasName } = name;
+    const isHeading = variant === 'heading';
+    if (!hasName && isHeading) return <>{ticker}</>;
     return (
         <>
             {koreanName !== null && (
-                <span className="text-secondary-300">{koreanName}</span>
+                <span className={cn(!isHeading && 'text-secondary-300')}>
+                    {koreanName}
+                </span>
             )}
             {companyName !== null && koreanName !== null && (
                 <span className="hidden sm:inline">
-                    , <span className="text-secondary-200">{companyName}</span>
+                    ,{' '}
+                    <span className={cn(!isHeading && 'text-secondary-200')}>
+                        {companyName}
+                    </span>
                 </span>
             )}
             {companyName !== null && koreanName === null && (
-                <span className="text-secondary-200">{companyName}</span>
+                <span className={cn(!isHeading && 'text-secondary-200')}>
+                    {companyName}
+                </span>
             )}
             <span className={cn(hasName && 'hidden sm:inline')}>
                 {hasName ? ' ' : ''}({ticker})

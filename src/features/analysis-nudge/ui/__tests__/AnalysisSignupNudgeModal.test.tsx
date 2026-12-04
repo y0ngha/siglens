@@ -98,10 +98,16 @@ describe('AnalysisSignupNudgeModal', () => {
                 ),
             })
         ).toBeInTheDocument();
-        expect(screen.getByText(/5분봉부터 4시간봉까지/)).toBeInTheDocument();
+        expect(screen.getByText(/5분봉부터 주봉까지/)).toBeInTheDocument();
         expect(
             screen.queryByRole('link', { name: '샘플 메일 보기' })
         ).not.toBeInTheDocument();
+        // 봉 주기 넛지는 "무료"를 CTA에도 싣는다. 두 버튼 모두 누를 높이 44px다.
+        const cta = screen.getByRole('link', { name: '무료로 가입하기' });
+        expect(cta).toHaveClass('min-h-11');
+        expect(screen.getByRole('button', { name: '닫기' })).toHaveClass(
+            'min-h-11'
+        );
     });
 
     it('timeframe 넛지의 가입 클릭은 variant 없이 kind만 기록한다', async () => {
@@ -115,7 +121,7 @@ describe('AnalysisSignupNudgeModal', () => {
         );
         await userEvent
             .setup()
-            .click(screen.getByRole('link', { name: '회원가입 하러 가기' }));
+            .click(screen.getByRole('link', { name: '무료로 가입하기' }));
         expect(track).toHaveBeenCalledWith('nudge_clicked', {
             kind: 'timeframe_nudge',
             cta: 'signup',

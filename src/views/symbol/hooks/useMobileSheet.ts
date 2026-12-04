@@ -34,10 +34,9 @@ export function useMobileSheet(): UseMobileSheetReturn {
     // 이 여유가 여전히 중요한 이유는 두 가지다: (1) "AI 분석 중" 상태 배너가 이 띠
     // 안에 들어오는데, 분석이 진행 중임을 한눈에 알 수 있는 유일한 신호이고,
     // (2) 드래그로 시트를 확장하는 것이 여전히 주된, 가장 발견하기 쉬운 조작이며
-    // — SymbolPageClient.tsx의 "AI 분석 보기" 버튼(setSheetSnap(SNAP_FULL))은
-    // 그 대안일 뿐이다. 띠가 0에 완전히 수렴해 드래그로도 잡을 것이 없어지는
-    // 파국적인 경우는 이제 그 버튼이 시트 밖(항상 보이는 타임프레임 바)에서
-    // 커버한다.
+    // — 띠의 "분석 전체 보기"(setSheetSnap(SNAP_FULL))는 그 대안이다. 띠가 44px보다
+    // 얇아져 드래그로도 누르기로도 잡기 어려운 경우는 `ChartTimeframeBar`가 시트 밖
+    // (항상 보이는 타임프레임 바)에 같은 버튼을 보여 커버한다(`usePeekBandTooThin`).
     //
     // "AI 분석 중" 배너(36px)는 이 띠 안에 들어온다.
     const [sheetSnap, setSheetSnap] = useState<SnapPoint>(SNAP_PEEK);

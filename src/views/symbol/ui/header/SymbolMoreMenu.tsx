@@ -12,7 +12,7 @@ import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
 import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
-import { BUTTON_GHOST, BUTTON_ICON } from '@/shared/lib/buttonStyles';
+import { BUTTON_GHOST, BUTTON_ICON_GHOST } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { GearIcon } from '@/shared/ui/GearIcon';
 import { PopoverSurface } from '@/shared/ui/PopoverSurface';
@@ -157,7 +157,7 @@ export function SymbolMoreMenu({ ticker, settings }: SymbolMoreMenuProps) {
                 onClick={handleMoreClick}
                 onPointerEnter={preloadShareDialogs}
                 onFocus={preloadShareDialogs}
-                className={BUTTON_ICON}
+                className={BUTTON_ICON_GHOST}
             >
                 {isMutating ? (
                     <Spinner size="lg" />
@@ -179,6 +179,8 @@ export function SymbolMoreMenu({ ticker, settings }: SymbolMoreMenuProps) {
                     titleId={titleId}
                     desktopClassName="mt-2"
                     onDismiss={closeMenu}
+                    // 모바일에서는 화면 아래의 액션 시트다 — 가운데 모달은 트리거에서 멀고 닫을 자리가 없었다.
+                    mobilePlacement="sheet"
                     className="overscroll-contain rounded-lg border border-secondary-700 bg-secondary-900 p-2 shadow-2xl outline-none"
                 >
                     <h2 id={titleId} className="sr-only">
@@ -208,6 +210,19 @@ export function SymbolMoreMenu({ ticker, settings }: SymbolMoreMenuProps) {
                             ariaLabel={settingsLabel.accessibleLabel}
                             onSelect={choose(() => setPanel('settings'))}
                         />
+                        {/* 시트의 3순위 닫기. 바깥 누름·Esc도 닫지만 눈에 보이는 출구가 있어야 한다. */}
+                        <li className="mt-1 border-t border-secondary-700 pt-1">
+                            <button
+                                type="button"
+                                onClick={closeMenu}
+                                className={cn(
+                                    MENU_ITEM,
+                                    'justify-center text-secondary-400'
+                                )}
+                            >
+                                {t('close')}
+                            </button>
+                        </li>
                     </ul>
                 </PopoverSurface>
             )}

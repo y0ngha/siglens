@@ -932,8 +932,9 @@
                 "94b7db": "閉じる",
                 "91d660": "会員登録して保有銘柄やウォッチリストを登録すると、選んだ曜日と時刻に日足チャート、かんたん分析、ニュース、オプション動向をメールでお届けします。",
                 "d7bbf8": "サンプルメールを見る",
-                "timeframeBody": "会員登録すると、5分足から4時間足まで、すべての時間足でチャートとAI分析を確認できます。登録は無料です。",
-                "timeframeTitle": "ほかの時間足も見てみませんか？"
+                "timeframeBody": "登録すると、5分足から週足まで、すべての時間足でチャートとAI分析を見られます。登録は無料です。",
+                "timeframeTitle": "ほかの時間足も見てみませんか？",
+                "timeframeCta": "無料で登録する"
             }
         },
         "api-key-management": {
@@ -1235,7 +1236,8 @@
             "ReasoningToggle": {
                 "3592be": "AIが回答を出す前に複数段階でより深く推論する機能です。",
                 "c48ae3": "ただし、分析には少し時間がかかる場合があります。",
-                "ddf353": "オンにすると、指標、ニュース、シナリオをより丁寧に検討した詳しい分析をお届けします。"
+                "ddf353": "オンにすると、指標、ニュース、シナリオをより丁寧に検討した詳しい分析をお届けします。",
+                "membersOnly": "会員限定"
             },
             "a11y": {
                 "featureLabel": "詳細分析",
@@ -1388,8 +1390,7 @@
                 "viewWatchlist": "ウォッチリストを見る"
             },
             "coach": {
-                "body": "☆を押してウォッチリストに追加",
-                "dismiss": "ヒントを閉じる"
+                "body": "☆でウォッチリストに追加"
             },
             "section": {
                 "loading": "ウォッチリストを読み込み中です",
@@ -3153,7 +3154,6 @@
                 "disclosureSummary": "前回のAI分析を見る"
             },
             "SymbolPageClient": {
-                "ddb88e": "AI分析を見る",
                 "overallCta": "総合分析を見る"
             },
             "SymbolTabs": {
@@ -3182,7 +3182,7 @@
                 "strategyListLabel": "{v0} テクニカルシグナル一覧"
             },
             "chartPageHeading": {
-                "heading": "{v0} チャート分析"
+                "heading": "<name>{v0}</name> <nowrap>チャート分析</nowrap>"
             },
             "fearGreedFacts": {
                 "anchorPoint": "{v0} {v1}点（{v2}）",
@@ -3307,7 +3307,8 @@
                 "closeSummaryFlat": "{v0}の直近終値は{v1}で、直前の足と同じ価格です。"
             },
             "SymbolMoreMenu": {
-                "more": "その他"
+                "more": "その他",
+                "close": "閉じる"
             }
         },
         "ai-about": {
@@ -4700,7 +4701,8 @@
             },
             "TimeframeSelector": {
                 "a4632e": "会員専用の時間枠です。",
-                "fd0418": "権限を確認中です。"
+                "fd0418": "権限を確認中です。",
+                "lockedLabel": "{v0}、会員限定"
             },
             "VolumeChart": {
                 "1ae051": "出来高チャート",

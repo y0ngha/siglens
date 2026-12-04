@@ -114,11 +114,12 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
         await page.goto('/AAPL?tf=1Hour');
 
         await page.waitForURL('**/AAPL?tf=1Day');
+        // 잠긴 칩은 이름에 "회원 전용"을 붙이고 `aria-disabled`로 잠긴다(눌러도 바뀌지 않고 가입 안내를 연다).
         await expect(
-            page.getByRole('button', { name: '5분', exact: true })
+            page.getByRole('button', { name: '5분, 회원 전용', exact: true })
         ).toBeDisabled();
         await expect(
-            page.getByRole('button', { name: '1시간', exact: true })
+            page.getByRole('button', { name: '1시간, 회원 전용', exact: true })
         ).toBeDisabled();
         // free 분석 패널에는 단일 업셀 카드의 회원가입 CTA 하나만 노출된다.
         await expect(
@@ -145,7 +146,7 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
         await page.waitForURL('**/AAPL?tf=5Min');
         await expect(
             page.getByRole('button', { name: '5분', exact: true })
-        ).toHaveClass(/primary/);
+        ).toHaveAttribute('aria-pressed', 'true');
 
         // A member's tier resolves to `member`, and core's `MEMBER_INFO_DEPTH`
         // equals `PRO_INFO_DEPTH` (see @y0ngha/siglens-core domain/tier.ts), so

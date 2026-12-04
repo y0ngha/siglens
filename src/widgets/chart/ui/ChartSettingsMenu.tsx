@@ -9,7 +9,7 @@ import { useId, useRef } from 'react';
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
-import { BUTTON_ICON } from '@/shared/lib/buttonStyles';
+import { BUTTON_ICON_GHOST } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { GearIcon } from '@/shared/ui/GearIcon';
 import type { ChartMenuControl } from '../hooks/useExclusiveChartMenu';
@@ -72,7 +72,7 @@ export function ChartSettingsMenu({
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 className={cn(
-                    BUTTON_ICON,
+                    BUTTON_ICON_GHOST,
                     CHART_TRIGGER_SIZE,
                     CHART_ICON_TRIGGER_SIZE
                 )}

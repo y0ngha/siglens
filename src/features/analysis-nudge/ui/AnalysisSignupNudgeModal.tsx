@@ -53,7 +53,8 @@ type AnalysisSignupNudgeModalProps = SignupNudgeState & {
 };
 
 const TITLE_ID = 'analysis-signup-nudge-title';
-const ACTION_SIZE = 'h-10 px-4 text-sm';
+/** 누를 높이 44px(DESIGN.md#DS-23). */
+const ACTION_SIZE = 'min-h-11 px-4 text-sm';
 
 /**
  * 비회원 가입 넛지 모달 — 상세 분석(추론 토글)이나 메일 리포트를 알리며 가입을 권한다.
@@ -86,17 +87,19 @@ export function AnalysisSignupNudgeModal({
     // 이분 분기였다면 새 종류가 조용히 한쪽 문구로 떨어진다.
     const content: Record<
         SignupNudgePitch,
-        { Icon: typeof MailIcon; title: string; body: string }
+        { Icon: typeof MailIcon; title: string; body: string; cta: string }
     > = {
         timeframe: {
             Icon: CandlesIcon,
             title: t('AnalysisSignupNudgeModal.timeframeTitle'),
             body: t('AnalysisSignupNudgeModal.timeframeBody'),
+            cta: t('AnalysisSignupNudgeModal.timeframeCta'),
         },
         emailReport: {
             Icon: MailIcon,
             title: t('AnalysisSignupNudgeModal.3dc0b0'),
             body: t('AnalysisSignupNudgeModal.91d660'),
+            cta: t('AnalysisSignupNudgeModal.2b8afd'),
         },
         reasoning: {
             Icon: LayersIcon,
@@ -107,9 +110,10 @@ export function AnalysisSignupNudgeModal({
             body: t('AnalysisSignupNudgeModal.486011', {
                 v0: tA11y(REASONING_FEATURE_LABEL_KEY),
             }),
+            cta: t('AnalysisSignupNudgeModal.2b8afd'),
         },
     };
-    const { Icon, title, body } = content[variant];
+    const { Icon, title, body, cta } = content[variant];
 
     return (
         <ModalShell
@@ -134,7 +138,7 @@ export function AnalysisSignupNudgeModal({
                     onClick={handleSignupClick}
                     className={cn(BUTTON_PRIMARY, ACTION_SIZE)}
                 >
-                    {t('AnalysisSignupNudgeModal.2b8afd')}
+                    {cta}
                 </Link>
                 {/* 메일 리포트 문구에서만 — 가입 전에 메일이 어떻게 오는지 보여 주는 보조 동선이다. */}
                 {variant === 'emailReport' && (
