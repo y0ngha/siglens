@@ -56,6 +56,19 @@ describe('모바일 시트 예약 높이', () => {
         expect(PEEK_RESERVE_CSS).toContain('dvh');
     });
 
+    it('토스트를 띠 위로 올리는 globals.css 규칙이 같은 띠 식을 쓴다', () => {
+        // 띠 위로 올리지 않으면 ☆ 토스트가 띠의 "분석 전체 보기"와 겹친다. 식이 갈리면 조용히 다시 겹친다.
+        const css = readFileSync(
+            path.resolve(VIEWS_DIR, '../../app/globals.css'),
+            'utf8'
+        );
+        const rule =
+            /\[data-toast-viewport\]\s*\{\s*bottom:\s*calc\(\s*([^;]+);/.exec(
+                css
+            );
+        expect(rule?.[1].replace(/\s+/g, ' ')).toContain(PEEK_RESERVE_CSS);
+    });
+
     it('시트 높이 상수가 실제 클래스와 일치한다', () => {
         // Tailwind는 정적 클래스만 스캔하므로 시트 쪽은 리터럴로 남는다.
         // 두 값이 갈리면 예약 식이 조용히 틀려진다.

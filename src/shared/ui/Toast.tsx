@@ -39,7 +39,9 @@ interface ToastProps {
  * 검색 오버레이·모바일 메뉴도 `z-70`이지만 둘은 `document.body`로 포털되어 앱 루트보다 뒤에
  * 붙으므로, 열려 있는 동안에는 토스트가 그 아래에 깔린다(의도: 전면 메뉴가 토스트를
  * 가린다). `ModalShell` 안에서 띄운 토스트는 모달 백드롭 아래에 깔리니, 모달이 열린 채로
- * 알려야 하는 결과는 모달을 닫은 뒤에 띄운다. 뜨는 것(토스트)이라 그림자를 쓴다 —
+ * 알려야 하는 결과는 모달을 닫은 뒤에 띄운다. 모바일 분석 시트(z-50)가 PEEK 띠로 화면 아래를 차지하는
+ * 동안에는 globals.css가 `data-toast-viewport`를 띠 위로 올린다 — 띠의 "분석 전체 보기"와 겹치지 않는다.
+ * 뜨는 것(토스트)이라 그림자를 쓴다 —
  * `surfaceStyles` JSDoc의 그림자 규칙. 등장 애니메이션은 `motion-safe:`로만 걸어
  * `prefers-reduced-motion`을 존중한다(globals.css의 전역 축소 규칙도 함께 적용된다).
  */
@@ -60,7 +62,12 @@ const CLOSE_BUTTON = cn(BUTTON_GHOST, '-my-1.5 size-8 shrink-0 rounded');
 export function Toast({ toast, onDismiss, onPauseChange }: ToastProps) {
     const t = useTranslations('shared.ui');
     return (
-        <div role="status" aria-live="polite" className={VIEWPORT}>
+        <div
+            role="status"
+            aria-live="polite"
+            className={VIEWPORT}
+            data-toast-viewport=""
+        >
             {toast !== null && (
                 <div
                     className={TOAST_CARD}

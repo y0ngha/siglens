@@ -93,7 +93,7 @@ describe('NewsFactsSummary', () => {
             within(section).queryByText('여섯 번째 기사는 표시하지 않음')
         ).not.toBeInTheDocument();
         expect(section).toHaveTextContent(
-            '뉴스 흐름과 함께 어닝 일정, 최근 실적, 애널리스트 등급 변경을 이어서 확인할 수 있습니다.'
+            '뉴스 흐름과 함께 어닝 일정, 최근 실적, 애널리스트 등급 변경을 이어서 볼 수 있어요.'
         );
     });
 
@@ -110,7 +110,7 @@ describe('NewsFactsSummary', () => {
             name: 'Apple Inc. (AAPL) 최근 뉴스 데이터 요약',
         });
         expect(section).toHaveTextContent(
-            'Apple Inc. (AAPL) 최신 뉴스 데이터가 아직 준비되지 않았습니다. 뉴스 카드가 분석되면 최근 기사와 분위기 요약이 이 영역에 표시됩니다.'
+            'Apple Inc. (AAPL) 최신 뉴스 데이터가 아직 준비되지 않았어요. 뉴스 카드가 분석되면 최근 기사와 분위기 요약이 여기에 나와요.'
         );
         expect(section).not.toHaveTextContent('AI가 읽었어요');
         expect(section).not.toHaveTextContent('긍정');
@@ -171,7 +171,7 @@ describe('NewsFactsSummary', () => {
             '최근 뉴스 2건이 있어요. 아직 AI가 읽은 기사는 없어요.'
         );
         expect(section).toHaveTextContent(
-            '뉴스 흐름과 함께 어닝 일정, 최근 실적, 애널리스트 등급 변경을 이어서 확인할 수 있습니다.'
+            '뉴스 흐름과 함께 어닝 일정, 최근 실적, 애널리스트 등급 변경을 이어서 볼 수 있어요.'
         );
         expect(section).not.toHaveTextContent('최신 기사는');
         expect(section).not.toHaveTextContent('긍정');
@@ -199,7 +199,7 @@ describe('NewsFactsSummary', () => {
             name: 'Bitcoin 최근 뉴스 데이터 요약',
         });
         expect(section).toHaveTextContent(
-            '코인 뉴스의 핵심 이슈와 분위기를 함께 확인할 수 있습니다.'
+            '코인 뉴스의 핵심 이슈와 분위기를 함께 볼 수 있어요.'
         );
         expect(section).not.toHaveTextContent('어닝 일정');
     });

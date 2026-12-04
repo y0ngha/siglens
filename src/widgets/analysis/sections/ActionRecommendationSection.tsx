@@ -41,21 +41,28 @@ interface ActionRecommendationSectionProps {
      * 눌러도 반응 없는 컨트롤을 남기지 않는다.
      */
     onToggleChart?: () => void;
+    /**
+     * 매수 계획의 상태 배지·가격(보정 레벨·계획 점검)과 차트 가격선 토글을 그릴지. 약세면 `false`다
+     * (`showsLongPlanLevels`) — 차트에도 가격선이 없어 토글이 눌러도 반응이 없다. 문단(포지션·진입·청산
+     * 설명)은 분석 본문이라 그대로 둔다.
+     */
+    showsPlanLevels: boolean;
 }
 
 export function ActionRecommendationSection({
     rec,
     isChartVisible,
     onToggleChart,
+    showsPlanLevels,
 }: ActionRecommendationSectionProps) {
     const t = useTranslations('widgets.analysis');
     const tSection = useTranslations('widgets.analysis.sectionLabel');
     return (
         <div className="flex flex-col gap-2 rounded-lg bg-secondary-700/30 p-3">
-            <PlanStateBadge planState={rec.planState} />
+            {showsPlanLevels && <PlanStateBadge planState={rec.planState} />}
             <div className="flex items-center justify-between">
                 <span className={LABEL_KO}>{t('AnalysisPanel.034be7')}</span>
-                {onToggleChart !== undefined && (
+                {showsPlanLevels && onToggleChart !== undefined && (
                     <button
                         type="button"
                         onClick={onToggleChart}
@@ -91,8 +98,12 @@ export function ActionRecommendationSection({
                     );
                 })}
             </div>
-            <ReconciledLevelsBlock reconciled={rec.reconciledLevels} />
-            <PlanCheckBlock planCheck={rec.planCheck} />
+            {showsPlanLevels && (
+                <>
+                    <ReconciledLevelsBlock reconciled={rec.reconciledLevels} />
+                    <PlanCheckBlock planCheck={rec.planCheck} />
+                </>
+            )}
         </div>
     );
 }

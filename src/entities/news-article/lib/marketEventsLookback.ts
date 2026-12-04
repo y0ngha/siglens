@@ -193,3 +193,29 @@ export function marketEventsLookback(
         to: windowStart,
     };
 }
+
+/** 캐시 키에 이벤트를 접는 분석 경로가 `findMarketEventsForPrompt`에 넘기는 입력. */
+export interface CacheKeyedMarketEventsInput extends MarketEventsLookbackWindow {
+    symbol: string;
+    /** 분류 시각 상한 — 조회 상한(`to`, 지금 캐시 창의 시작)과 같은 값이다. */
+    classifiedBy: Date;
+}
+
+/**
+ * core 분석(technical·overall)의 프롬프트에 실려 **캐시 키에 접히는** 이벤트 조회 입력. 발행 시각과 함께
+ * 분류 시각도 지금 캐시 창의 시작에서 자른다 — 창 안에서 늦게 분류된 기사(뉴스 탭의 온디맨드 적재,
+ * 프리웜이 technical 뒤에 돌리는 news)가 같은 창의 키를 바꿔 분석을 다시 만들지 않게 한다. 그 기사는
+ * 다음 창부터 실린다.
+ *
+ * 스트림·프리웜·에이전트의 새 분석 경로가 모두 이 함수를 거쳐야 같은 키를 낸다. 키가 없는 읽기
+ * (에이전트 `get_bars_indicators`의 눌림목 주석)는 `marketEventsLookback`만 쓴다.
+ */
+export function cacheKeyedMarketEventsInput(
+    symbol: string,
+    timeframe: Timeframe,
+    session: MarketSessionSpec,
+    now: Date = new Date()
+): CacheKeyedMarketEventsInput {
+    const window = marketEventsLookback(timeframe, session, now);
+    return { symbol, ...window, classifiedBy: window.to };
+}

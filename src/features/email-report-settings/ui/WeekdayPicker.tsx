@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { useId, useState, type FocusEvent } from 'react';
 import type { Weekday } from '@/entities/email-report/model';
 import { cn } from '@/shared/lib/cn';
 import type { WeekdayOption } from '../hooks/useEmailReportSettingsForm';
@@ -36,7 +36,15 @@ function chipTone(checked: boolean, disabled: boolean): ChipTone {
 
 /**
  * 받을 요일 칩 묶음(`EmailReportSettingsForm`). 체크박스는 시각적으로 숨기고 라벨 칩이 보인다.
- * 마지막 남은 요일은 끌 수 없어 그 칸만 비활성이며, 그 이유는 묶음에 연결된 안내가 읽힌다.
+ *
+ * 마지막 남은 요일은 끌 수 없다. 그 칸을 누르면 값은 그대로 두고 그때 한 번 안내("최소 하루는 골라야
+ * 해요.")를 보인다. 안내를 늘 띄우면 요일을 고른 상태에서도 오류처럼 읽혔다.
+ * - 안내는 그것을 띄운 선택 상태에만 붙는다(`hintFor`). 고른 요일이 바뀌거나(다른 요일 누름, 저장 실패로
+ *   되돌림) 수신이 꺼지면 저절로 사라지고, 포커스가 묶음을 떠나도 지운다.
+ * - 안내 줄은 높이를 늘 잡아 두어 나타나고 사라질 때 아래가 밀리지 않는다. 라이브 영역이라 늘 마운트하고
+ *   내용만 바꾼다(`Toast`와 같은 이유).
+ * - 마지막 남은 칸에는 같은 설명을 숨은 글로 늘 연결한다(`aria-describedby`) — 누르기 전에도 왜 꺼지지
+ *   않는지 읽힌다.
  */
 export function WeekdayPicker({
     options,
@@ -44,9 +52,31 @@ export function WeekdayPicker({
     onToggle,
 }: WeekdayPickerProps) {
     const t = useTranslations('features.email-report-settings');
-    const hintId = useId();
+    const onlyDayHintId = useId();
+    const selectionKey = options
+        .filter(option => option.checked)
+        .map(option => option.day)
+        .join(',');
+    const [hintFor, setHintFor] = useState<string | null>(null);
+    // 수신이 꺼지면 안내를 지운다 — 다시 켰을 때 누른 적 없는 안내가 되살아나지 않게(렌더 중 조정, REACT.md#EF-1).
+    if (disabled && hintFor !== null) setHintFor(null);
+    const showsLastDayHint = !disabled && hintFor === selectionKey;
+    const handleChange = (day: Weekday, isOnlyDay: boolean): void => {
+        if (isOnlyDay) {
+            setHintFor(selectionKey);
+            return;
+        }
+        setHintFor(null);
+        onToggle(day);
+    };
+    // 포커스가 칸 사이를 옮겨 다니는 동안은 남겨 두고, 묶음 밖으로 나가면 지운다.
+    const handleBlur = (event: FocusEvent<HTMLInputElement>): void => {
+        const group = event.currentTarget.closest('fieldset');
+        if (!group?.contains(event.relatedTarget)) setHintFor(null);
+    };
+    const hint = t('EmailReportSettingsSection.f1ce16');
     return (
-        <fieldset disabled={disabled} aria-describedby={hintId}>
+        <fieldset disabled={disabled}>
             <legend className={FIELD_LABEL}>
                 {t('EmailReportSettingsSection.b081bb')}
             </legend>
@@ -63,15 +93,25 @@ export function WeekdayPicker({
                             type="checkbox"
                             className="sr-only"
                             checked={checked}
-                            disabled={isOnlyDay}
-                            onChange={() => onToggle(day)}
+                            aria-describedby={
+                                isOnlyDay ? onlyDayHintId : undefined
+                            }
+                            onChange={() => handleChange(day, isOnlyDay)}
+                            onBlur={handleBlur}
                         />
                         {label}
                     </label>
                 ))}
             </div>
-            <p id={hintId} className="mt-2 text-xs text-secondary-400">
-                {t('EmailReportSettingsSection.f1ce16')}
+            <span id={onlyDayHintId} className="sr-only">
+                {hint}
+            </span>
+            {/* text-xs 한 줄 높이(16px)를 늘 잡아 둔다. */}
+            <p
+                role="status"
+                className="mt-2 min-h-4 text-xs text-secondary-400"
+            >
+                {showsLastDayHint ? hint : null}
             </p>
         </fieldset>
     );

@@ -30,6 +30,18 @@ describe('WatchlistCoachMark', () => {
         expect(close.className).not.toContain('size-6');
     });
 
+    // 어느 자리에 놓여도 밑의 컨트롤(탭 줄 등)을 막지 않는다 — 본문은 누름을 통과시키고 닫기만 받는다.
+    it('본문은 누름을 통과시키고 닫기 버튼만 누름을 받는다', () => {
+        renderInAnchor();
+
+        expect(screen.getByRole('tooltip').className).toContain(
+            'pointer-events-none'
+        );
+        expect(
+            screen.getByRole('button', { name: '안내 닫기' }).className
+        ).toContain('pointer-events-auto');
+    });
+
     it('닫기 버튼을 누르면 onDismiss를 부른다', () => {
         const { onDismiss } = renderInAnchor();
 

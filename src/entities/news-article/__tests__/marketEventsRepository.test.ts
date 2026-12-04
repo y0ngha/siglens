@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createSqlCaptureDb } from '@/__tests__/utils/drizzleSqlCapture';
 import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
 import type { SiglensDatabase } from '@/shared/db/types';
 
@@ -77,14 +78,49 @@ describe('findMarketEventsForPrompt', () => {
         ]);
     });
 
-    it('네 조건(symbol, from, to, impact)으로 좁힌다', async () => {
-        const { db, where } = makeDb([row()]);
+    it('classifiedBy를 주면 분류 시각도 자르고, 분류 시각이 빈 행은 포함한다', async () => {
+        // 캐시 키에 이벤트를 접는 분석 경로용. 자르지 않으면 창 안에서 늦게 분류된 과거 기사가
+        // 들어올 때마다 core 캐시 키가 바뀌어 같은 창에서 차트 분석을 다시 만든다. `analyzed_at IS NULL`
+        // 행은 오래전에 분류된 것으로 보고 넣는다 — 이 조건으로 빠지는 기사가 없다.
+        const { db, captured } = createSqlCaptureDb([]);
+
+        await findMarketEventsForPrompt(db, {
+            ...INPUT,
+            classifiedBy: INPUT.to,
+        });
+
+        expect(captured).toEqual([
+            {
+                sql: 'select "published_at", "category", "sentiment", "price_impact" from "news" where ("news"."symbol" = $1 and "news"."published_at" >= $2 and "news"."published_at" <= $3 and ("news"."analyzed_at" is null or "news"."analyzed_at" <= $4) and "news"."price_impact" in ($5, $6)) order by "news"."published_at" desc',
+                params: [
+                    'NVDA',
+                    INPUT.from.toISOString(),
+                    INPUT.to.toISOString(),
+                    INPUT.to.toISOString(),
+                    'high',
+                    'medium',
+                ],
+            },
+        ]);
+    });
+
+    it('classifiedBy가 없으면(에이전트 도구 경로) 분류 시각으로 자르지 않는다', async () => {
+        const { db, captured } = createSqlCaptureDb([]);
 
         await findMarketEventsForPrompt(db, INPUT);
 
-        expect(where).toHaveBeenCalledTimes(1);
-        // drizzle 조건 객체는 내부 구조라 값 비교 대신 호출 사실만 고정한다.
-        expect(where.mock.calls[0][0]).toBeDefined();
+        expect(captured).toEqual([
+            {
+                sql: 'select "published_at", "category", "sentiment", "price_impact" from "news" where ("news"."symbol" = $1 and "news"."published_at" >= $2 and "news"."published_at" <= $3 and "news"."price_impact" in ($4, $5)) order by "news"."published_at" desc',
+                params: [
+                    'NVDA',
+                    INPUT.from.toISOString(),
+                    INPUT.to.toISOString(),
+                    'high',
+                    'medium',
+                ],
+            },
+        ]);
     });
 
     it('core 유니온에 없는 분류값을 가진 행은 버린다', async () => {

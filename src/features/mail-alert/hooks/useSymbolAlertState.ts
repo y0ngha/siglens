@@ -18,8 +18,11 @@ import {
     subscribeGuestAlertKnown,
 } from '../lib/guestAlertIdentity';
 
-/** 이 탭이 알림을 신청한 비회원 브라우저임을 서버 응답으로 알게 되면 기억해, 다른 종목의 버튼도 상태를 읽게 한다. */
-async function fetchSymbolAlertState(
+/**
+ * 이 탭이 알림을 신청한 비회원 브라우저임을 서버 응답으로 알게 되면 기억해, 다른 종목의 버튼도 상태를 읽게 한다.
+ * ☆ 담기 토스트(`useMailAlertStarOffer`)도 같은 키·같은 함수로 캐시를 함께 쓴다.
+ */
+export async function fetchSymbolAlertState(
     symbol: string
 ): Promise<SymbolMailAlertState> {
     const state = await getSymbolMailAlertStateAction(symbol);

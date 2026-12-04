@@ -6,7 +6,7 @@ describe('MarketFearGreedEmptyState', () => {
     it('renders the insufficient-data message', () => {
         const { getByText } = render(<MarketFearGreedEmptyState />);
         expect(
-            getByText('시장 공포 탐욕 지수를 계산할 데이터가 부족합니다.')
+            getByText('시장 공포 탐욕 지수를 계산할 데이터가 부족해요.')
         ).toBeInTheDocument();
     });
 
@@ -23,7 +23,7 @@ describe('MarketFearGreedEmptyState', () => {
     it.each([
         [
             'ko',
-            '데이터가 아직 충분히 쌓이지 않았을 수 있습니다. 잠시 후 다시 확인해주세요.',
+            '데이터가 아직 충분히 쌓이지 않았을 수 있어요. 잠시 후 다시 확인해 주세요.',
         ],
         [
             'ja',

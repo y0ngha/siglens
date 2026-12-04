@@ -15,31 +15,45 @@ vi.mock('@/entities/mail-alert/actions/getSymbolMailAlertStateAction', () => ({
  * 지연 로드되는 패널은 여기서 가짜로 바꾼다 — `next/dynamic`이 첫 렌더 때 모듈을 내려받는 시간에 따라
  * 테스트가 갈리지(느린 CI에서 `findByRole` 타임아웃) 않게 한다. 패널 자체는 `SymbolAlertPanel.test.tsx`가 본다.
  */
-vi.mock('@/features/mail-alert/ui/SymbolAlertPanel', () => ({
-    SymbolAlertPanel: ({
-        symbol,
-        name,
-        entry,
-        onClose,
-    }: {
-        symbol: string;
-        name: string;
-        entry: string;
-        onClose: () => void;
-    }) => (
-        <div role="dialog" aria-label={`${name}|${symbol}|${entry}`}>
-            <button type="button" onClick={onClose}>
-                닫기
-            </button>
-        </div>
-    ),
-}));
+vi.mock('@/features/mail-alert/ui/SymbolAlertPanel', async () => {
+    const { useRef } = await import('react');
+    // 진짜 패널(`ModalShell`)과 같은 포커스 트랩을 건다 — 닫힌 뒤 포커스가 어디로 돌아가는지까지 본다.
+    const { useFocusTrap } = await import('@/shared/hooks/useFocusTrap');
+    return {
+        SymbolAlertPanel: function SymbolAlertPanel({
+            symbol,
+            name,
+            entry,
+            onClose,
+        }: {
+            symbol: string;
+            name: string;
+            entry: string;
+            onClose: () => void;
+        }) {
+            const ref = useRef<HTMLDivElement>(null);
+            useFocusTrap(ref, true);
+            return (
+                <div
+                    ref={ref}
+                    role="dialog"
+                    aria-label={`${name}|${symbol}|${entry}`}
+                >
+                    <button type="button" onClick={onClose}>
+                        닫기
+                    </button>
+                </div>
+            );
+        },
+    };
+});
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getSymbolMailAlertStateAction } from '@/entities/mail-alert/actions/getSymbolMailAlertStateAction';
 import type { SymbolMailAlertState } from '@/entities/mail-alert/model';
 import { setGuestAlertKnown } from '@/features/mail-alert/lib/guestAlertIdentity';
+import { requestSymbolAlertPanel } from '@/features/mail-alert/lib/symbolAlertPanelRequests';
 import { MailAlertButton } from '@/features/mail-alert/ui/MailAlertButton';
 import { AUTH_HINT_COOKIE_NAME } from '@/shared/config/cookieNames';
 import { LOCALES } from '@/shared/i18n/locales';
@@ -62,6 +76,7 @@ function ready(
         status: 'ready',
         owner,
         maskedEmail: 'm***@example.com',
+        portfolio: false,
         ...flags,
     };
 }
@@ -91,6 +106,54 @@ afterEach(() => {
 });
 
 describe('MailAlertButton', () => {
+    it('☆ 담기 토스트가 이 종목의 패널을 열어 달라고 하면 같은 패널을 연다(다른 종목 요청은 무시한다)', async () => {
+        renderButton('AAPL', '애플');
+
+        act(() => requestSymbolAlertPanel('MSFT'));
+        expect(screen.queryByRole('dialog')).toBeNull();
+
+        act(() => requestSymbolAlertPanel('AAPL'));
+        expect(
+            await screen.findByRole('dialog', { name: '애플|AAPL|signals' })
+        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: OFF_NAME })).toHaveAttribute(
+            'aria-expanded',
+            'true'
+        );
+    });
+
+    it('요청으로 연 패널을 닫으면 포커스가 알림 버튼으로 돌아간다(요청한 토스트 버튼은 이미 사라졌다)', async () => {
+        const user = userEvent.setup();
+        renderButton('AAPL', '애플');
+
+        // 요청한 쪽(토스트 버튼)은 요청 직후 사라진다 — 그 버튼에 포커스가 있었다고 본다.
+        const toastButton = document.createElement('button');
+        document.body.appendChild(toastButton);
+        toastButton.focus();
+        act(() => {
+            requestSymbolAlertPanel('AAPL');
+            toastButton.remove();
+        });
+        const bell = screen.getByRole('button', { name: OFF_NAME });
+
+        await user.click(
+            within(
+                await screen.findByRole('dialog', { name: '애플|AAPL|signals' })
+            ).getByRole('button', { name: '닫기' })
+        );
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(document.activeElement).toBe(bell);
+    });
+
+    it('언마운트한 뒤의 요청은 아무것도 열지 않는다', () => {
+        const { unmount } = renderButton('AAPL', '애플');
+        unmount();
+
+        act(() => requestSymbolAlertPanel('AAPL'));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
     it('공개 전에는 아무것도 그리지 않는다', () => {
         launched.value = false;
         const { container } = renderButton();

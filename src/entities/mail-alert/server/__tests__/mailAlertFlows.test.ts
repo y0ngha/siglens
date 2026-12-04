@@ -854,8 +854,23 @@ describe('getSymbolMailAlertState', () => {
             maskedEmail: 'm***@example.com',
             signals: false,
             fearGreed: false,
+            portfolio: false,
         });
         expect(context.subscribers.rows.size).toBe(0);
+    });
+
+    it('회원이 "보유종목과 관심종목 전체"를 켜 두었으면 portfolio가 참이다(☆ 담기 토스트가 메일을 권하지 않는 근거)', async () => {
+        const context = setup({ account: user() });
+        await setMailAlertIncludePortfolioFlow(context.deps, true);
+
+        await expect(
+            getSymbolMailAlertState(context.deps, 'AAPL')
+        ).resolves.toMatchObject({
+            status: 'ready',
+            signals: false,
+            fearGreed: false,
+            portfolio: true,
+        });
     });
 
     it('회원은 이 종목의 두 항목을 따로 읽고, 다른 종목의 항목은 세지 않는다', async () => {
@@ -896,6 +911,7 @@ describe('getSymbolMailAlertState', () => {
             maskedEmail: 'g***@example.com',
             signals: true,
             fearGreed: false,
+            portfolio: false,
         });
     });
 

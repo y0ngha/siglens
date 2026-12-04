@@ -106,6 +106,11 @@ function analysisAside(page: Page): Locator {
  * `portfolio-holdings.spec.ts`'s `typeSymbolAndConfirm`.
  */
 async function typeSymbolAndConfirm(page: Page, raw: string): Promise<void> {
+    // 보유종목이 없으면 추가 폼이 접혀 있고 빈 상자의 "종목 추가하기"가 연다(목록이 있으면 폼이 늘 열려 있다).
+    const openAddForm = portfolioRegion(page).getByRole('button', {
+        name: '종목 추가하기',
+    });
+    if (await openAddForm.isVisible()) await openAddForm.click();
     const combobox = portfolioRegion(page).getByRole('combobox', {
         name: TICKER_COMBOBOX_NAME,
     });
@@ -136,7 +141,7 @@ async function resetAaplHolding(page: Page): Promise<void> {
     await expect(row).toHaveCount(0, { timeout: SETTLE_TIMEOUT_MS });
 }
 
-/** Adds an AAPL holding via /portfolio's always-present add form. Assumes the list is empty (post-reset), so an unscoped region-level getByLabel is unambiguous — mirrors the sibling portfolio specs' step 1. */
+/** Adds an AAPL holding via /portfolio's add form. Assumes the list is empty (post-reset), so an unscoped region-level getByLabel is unambiguous — mirrors the sibling portfolio specs' step 1. */
 async function addAaplHolding(
     page: Page,
     quantity: string,

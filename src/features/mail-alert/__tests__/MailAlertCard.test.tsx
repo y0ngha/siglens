@@ -122,6 +122,7 @@ describe('MailAlertCard 종목 공포 탐욕 화면', () => {
             maskedEmail: 'm***@example.com',
             signals: false,
             fearGreed: true,
+            portfolio: false,
         });
 
         renderCard(<MailAlertCard target={SYMBOL_FEAR_GREED} />);
@@ -146,6 +147,7 @@ describe('MailAlertCard 종목 공포 탐욕 화면', () => {
             maskedEmail: 'm***@example.com',
             signals: true,
             fearGreed: false,
+            portfolio: false,
         });
 
         renderCard(<MailAlertCard target={SYMBOL_FEAR_GREED} />);

@@ -2,11 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { isMailAlertLaunched } from '@/entities/mail-alert/lib/mailAlertConstants';
 import { BUTTON_ICON, BUTTON_ICON_ON } from '@/shared/lib/buttonStyles';
 import { BellIcon } from '@/shared/ui/StrokeIcons';
 import { useSymbolAlertState } from '../hooks/useSymbolAlertState';
+import { subscribeSymbolAlertPanelRequests } from '../lib/symbolAlertPanelRequests';
 
 // 패널은 누른 사람만 내려받는다: 폼·서버 액션 호출 코드가 첫 화면 번들에 들어가지 않게 한다.
 const SymbolAlertPanel = dynamic(
@@ -31,12 +32,26 @@ interface MailAlertButtonProps {
  * 이 버튼은 토글이 아니라 패널을 여는 버튼이라 `aria-pressed`를 두지 않고 이름도 "알림 받기" 하나로 고정한다
  * (REACT.md#AX-3). 받는 중이라는 사실은 화면 밖 설명(`aria-describedby`)으로 알린다.
  * 공개 전(`isMailAlertLaunched`)에는 아무것도 그리지 않는다. 크립토·지수 같은 대상 판정은 호출자가 한다.
+ * ☆ 담기 토스트의 "메일로 받기"도 이 버튼의 패널을 연다(`requestSymbolAlertPanel`) — 패널을 따로 만들지 않는다.
  */
 export function MailAlertButton({ symbol, name }: MailAlertButtonProps) {
     const t = useTranslations('features.mail-alert');
     const [isOpen, setIsOpen] = useState(false);
     const statusId = useId();
     const { query } = useSymbolAlertState(symbol, { requested: isOpen });
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    // 다른 곳(☆ 담기 토스트)에서 열어 달라고 하면 먼저 이 버튼에 포커스를 둔다. 패널은 열릴 때 포커스가 있던 곳으로
+    // 닫힌 뒤 돌아가는데, 요청한 토스트 버튼은 그 사이 사라져 포커스가 `body`로 떨어졌다. 구독 콜백 안의
+    // setState는 EF-1이 허용하는 경로다.
+    useEffect(
+        () =>
+            subscribeSymbolAlertPanelRequests(requested => {
+                if (requested !== symbol) return;
+                buttonRef.current?.focus({ preventScroll: true });
+                setIsOpen(true);
+            }),
+        [symbol]
+    );
     if (!isMailAlertLaunched()) return null;
     const state = query.data;
     const isOn =
@@ -45,6 +60,7 @@ export function MailAlertButton({ symbol, name }: MailAlertButtonProps) {
     return (
         <>
             <button
+                ref={buttonRef}
                 type="button"
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}

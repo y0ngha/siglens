@@ -204,7 +204,7 @@ describe('/fear-greed/crypto page', () => {
                 /생존 편향/,
                 /주말/,
                 /00:00 UTC/,
-                /투자 조언이 아닙니다/,
+                /투자 조언이 아니에요/,
             ]) {
                 expect(within(faq).getAllByText(needle).length).toBeGreaterThan(
                     0

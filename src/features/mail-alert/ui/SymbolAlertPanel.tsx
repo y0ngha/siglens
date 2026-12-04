@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import type { SymbolMailAlertKind } from '@/entities/mail-alert/model';
-import { BUTTON_GHOST } from '@/shared/lib/buttonStyles';
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { ModalShell } from '@/shared/ui/ModalShell';
 import { useSymbolAlertPanel } from '../hooks/useSymbolAlertPanel';
@@ -114,7 +114,8 @@ export function SymbolAlertPanel({
                 <button
                     type="button"
                     onClick={onClose}
-                    className={cn(BUTTON_GHOST, 'min-h-11 px-3 text-sm')}
+                    // 누를 수 있는 것은 채움·테두리·파란 글자+화살표 중 하나로 보인다(DESIGN.md#DS-20). 닫기는 보조 동작이라 테두리다.
+                    className={cn(BUTTON_OUTLINE, 'h-11 px-4 text-sm')}
                 >
                     {t('close')}
                 </button>

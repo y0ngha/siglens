@@ -381,12 +381,30 @@ describe('TickerAutocomplete', () => {
         render(<TickerAutocomplete />);
         for (const badge of screen.getAllByTestId('market-badge')) {
             expect(badge.parentElement?.lastElementChild).toBe(badge);
-            expect(badge).toHaveClass('ml-auto');
+            // 앞의 이름 열이 남는 폭을 모두 가져 배지를 행 끝으로 민다.
+            expect(badge.parentElement?.firstElementChild).toHaveClass(
+                'flex-1'
+            );
         }
         // 글자 사이에 실제 공백이 있다(REACT.md#AX-4) — `gap`만으로는 복사·낭독에서 붙는다.
         expect(
             screen.getAllByRole('option')[0]?.textContent?.replace(/\s+/g, ' ')
         ).toBe('애플 AAPL Apple Inc. NASDAQ');
+    });
+
+    it('이름은 첫 줄을 혼자 쓰고 티커·영문명은 둘째 줄에 둔다', () => {
+        // 한 줄에 두면 드롭다운 폭(약 270px)에서 한글명이 2~4자로 잘렸다(`아질런…`).
+        setupAutocomplete({ query: 'A', isOpen: true, results: MOCK_RESULTS });
+        render(<TickerAutocomplete />);
+        const name = screen.getByText('애플');
+        const ticker = screen.getByText('AAPL');
+
+        expect(name).toHaveClass('block', 'truncate');
+        expect(name.parentElement).toBe(ticker.parentElement?.parentElement);
+        expect(name.contains(ticker)).toBe(false);
+        expect(screen.getByText('Apple Inc.').parentElement).toBe(
+            ticker.parentElement
+        );
     });
 
     it('renders exactly one badge per result row', () => {

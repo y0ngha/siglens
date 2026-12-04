@@ -657,6 +657,44 @@ describe('buildExpertAnalysisReport', () => {
         expect(result).not.toContain('1.00');
     });
 
+    it('약세면 매수 계획의 진입·손절·목표 줄을 싣지 않는다', () => {
+        // 화면(요약 카드·차트 가격선)과 같은 판정이다. 약세 판단 옆의 매수 계획 가격은
+        // "지금 사라"로 읽혀 헤드라인과 모순된다. 지지·저항은 그대로 싣는다.
+        const result = buildExpertAnalysisReport({
+            tReport,
+            symbol: 'nvda',
+            analysis: { ...baseAnalysis, trend: 'bearish' },
+            keyLevels: baseKeyLevels,
+            t,
+            contextLines: [],
+            skillLabel,
+            readingContext,
+        });
+
+        expect(result).not.toContain('진입 참고 구간');
+        expect(result).not.toContain('무효화 기준');
+        expect(result).not.toContain('목표 참고 구간');
+        expect(result).not.toContain('199.40');
+        expect(result).toContain('205.80');
+    });
+
+    it('약세면 대응 관점에 계획 상태 문장 대신 추세 기반 약세 문장을 쓴다', () => {
+        const result = buildExpertAnalysisReport({
+            tReport,
+            symbol: 'nvda',
+            analysis: { ...baseAnalysis, trend: 'bearish' },
+            keyLevels: baseKeyLevels,
+            t,
+            contextLines: [],
+            skillLabel,
+            readingContext,
+        });
+
+        // 같은 픽스처가 강세면 계획 상태 문장("현재가가 진입 구간보다 위에 있습니다.")을 쓴다.
+        expect(result).not.toContain('현재가가 진입 구간보다 위에 있습니다.');
+        expect(result).toContain(tReport('stanceBearish', { v0: '212.50' }));
+    });
+
     it('진입가에 섞인 0은 리포트에 실리지 않는다', () => {
         // AI가 `entryPrices: [0, 150]`으로 응답하면 "진입 구간: 0.00, 150.00"이
         // 그대로 노출된다 — 손절/익절과 같은 실패 모드다.

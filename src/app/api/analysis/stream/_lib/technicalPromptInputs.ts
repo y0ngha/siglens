@@ -1,7 +1,7 @@
 import type { Timeframe } from '@y0ngha/siglens-core';
 import { DrizzleAnalysisHistoryRepository } from '@/entities/analysis/analysisHistoryRepository';
 import { listEarningsDates } from '@/entities/earnings-report/api';
-import { marketEventsLookback } from '@/entities/news-article/lib/marketEventsLookback';
+import { cacheKeyedMarketEventsInput } from '@/entities/news-article/lib/marketEventsLookback';
 import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
 import type { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { getDatabaseClient } from '@/shared/db/client';
@@ -41,10 +41,10 @@ export async function loadTechnicalPromptInputs(input: {
             tab: 'technical',
             session,
         }),
-        findMarketEventsForPrompt(db, {
-            symbol,
-            ...marketEventsLookback(timeframe, session),
-        }),
+        findMarketEventsForPrompt(
+            db,
+            cacheKeyedMarketEventsInput(symbol, timeframe, session)
+        ),
         listEarningsDates(symbol, db),
     ]);
     return { priorAnalyses, marketEvents, earningsDates };

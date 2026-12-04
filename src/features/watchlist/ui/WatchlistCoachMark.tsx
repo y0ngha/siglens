@@ -14,19 +14,21 @@ interface WatchlistCoachMarkProps {
 
 /*
  * 자리는 `attachCoachMarkPlacement`가 ☆ 사각형·뷰포트·☆ 왼쪽 그룹의 내용 끝으로 계산해 CSS 변수로
- * 넘긴다: 넓은 화면은 자리가 있으면 ☆ 왼쪽, 그 밖은 ☆ 아래에서 뷰포트 여백 안으로 clamp한다.
+ * 넘긴다: 폭이 되면 ☆ 왼쪽 같은 줄(아래 탭 줄을 덮지 않는다), 안 되면 ☆ 아래에서 뷰포트 여백 안으로 clamp한다.
+ * 본문은 누름을 통과시킨다(`pointer-events-none`, 닫기 버튼만 받는다) — 어느 자리에 놓여도 밑의 컨트롤을
+ * 막지 않는다.
  * 세로 치수(`text-xs leading-relaxed`, `py-2`, `border`)는 `coachMarkPlacement.ts`의 높이 상수와 같다. 예전의
  * `right-0 w-60` 고정 배치는 390px에서 왼쪽이 화면 밖(x=-9)으로 나갔고, 1280px에서는 아래의
  * 타임프레임 선택기를 덮었다. 자리를 잡기 전(`data-side` 없음)에는 `invisible`이다(DS-6).
  * 포커스를 가져가지 않는다 — 안내지 조작이 아니다.
  */
 const BUBBLE = cn(
-    'invisible absolute top-(--coach-top) left-(--coach-left) z-50 w-(--coach-width) rounded-lg border border-secondary-700 bg-secondary-900 px-3 py-2 text-xs leading-relaxed text-secondary-200 shadow-lg',
+    'pointer-events-none invisible absolute top-(--coach-top) left-(--coach-left) z-50 w-(--coach-width) rounded-lg border border-secondary-700 bg-secondary-900 px-3 py-2 text-xs leading-relaxed text-secondary-200 shadow-lg',
     'data-side:visible data-[side=start]:-translate-y-1/2',
     'motion-safe:animate-[fade-in_150ms_ease-out]'
 );
 
-/** ☆ 옆(넓은 화면)이나 아래의 1회 안내 말풍선. 닫기 버튼만 조작 가능하고 포커스는 옮기지 않는다. */
+/** ☆ 왼쪽 같은 줄(폭이 되면)이나 ☆ 아래의 1회 안내 말풍선. 닫기 버튼만 누를 수 있고 포커스는 옮기지 않는다. */
 export function WatchlistCoachMark({ id, onDismiss }: WatchlistCoachMarkProps) {
     const t = useTranslations('features.watchlist');
     return (
@@ -46,7 +48,7 @@ export function WatchlistCoachMark({ id, onDismiss }: WatchlistCoachMarkProps) {
                     // 되돌려 말풍선 높이는 그대로다).
                     className={cn(
                         BUTTON_GHOST,
-                        '-my-2.5 -mr-2.5 size-11 shrink-0 rounded'
+                        'pointer-events-auto -my-2.5 -mr-2.5 size-11 shrink-0 rounded'
                     )}
                 >
                     <CloseIcon className="size-3.5" />

@@ -42,6 +42,8 @@ export function useSymbolAlertPanel(
                 maskedEmail,
                 signals: entry === 'signals',
                 fearGreed: entry === 'fearGreed',
+                // 코드 확인으로 막 신청한 경우라 전체 알림은 꺼져 있다. 곧 다시 읽어 맞춘다.
+                portfolio: false,
             };
             queryClient.setQueryData(queryKey, subscribed);
             void queryClient.invalidateQueries({ queryKey });

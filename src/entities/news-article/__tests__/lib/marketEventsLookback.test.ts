@@ -4,7 +4,10 @@ import {
     type Timeframe,
 } from '@y0ngha/siglens-core';
 import { describe, expect, it } from 'vitest';
-import { marketEventsLookback } from '@/entities/news-article/lib/marketEventsLookback';
+import {
+    cacheKeyedMarketEventsInput,
+    marketEventsLookback,
+} from '@/entities/news-article/lib/marketEventsLookback';
 import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
 import { MS_PER_DAY, MS_PER_MINUTE } from '@/shared/config/time';
 
@@ -269,5 +272,15 @@ describe('marketEventsLookback', () => {
         expect(marketEventsLookback('1Day', KR_EQUITY_SESSION, NOW)).toEqual(
             marketEventsLookback('1Day', KR_EQUITY_SESSION, NOW)
         );
+    });
+});
+
+describe('cacheKeyedMarketEventsInput', () => {
+    it('조회 창은 marketEventsLookback과 같고, 분류 시각 상한은 창 시작(to)이다', () => {
+        const window = marketEventsLookback('1Day', US_EQUITY_SESSION, NOW);
+
+        expect(
+            cacheKeyedMarketEventsInput('NFLX', '1Day', US_EQUITY_SESSION, NOW)
+        ).toEqual({ symbol: 'NFLX', ...window, classifiedBy: window.to });
     });
 });

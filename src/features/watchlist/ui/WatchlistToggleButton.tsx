@@ -6,6 +6,7 @@ import type { WatchlistSource } from '@/entities/watchlist/model';
 import { BUTTON_ICON, BUTTON_ICON_ON } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { StarIcon } from '@/shared/ui/StrokeIcons';
+import type { ToastAction } from '@/shared/ui/Toast';
 import { useToast } from '@/shared/ui/ToastProvider';
 import { useWatchlist } from '../hooks/useWatchlist';
 import { useWatchlistCoachMark } from '../hooks/useWatchlistCoachMark';
@@ -18,6 +19,12 @@ interface WatchlistToggleButtonProps {
     source: WatchlistSource;
     /** 담기 성공에 "관심종목에 담았어요 · 관심종목 보기" 토스트(종목 헤더만). */
     successToast?: boolean;
+    /**
+     * 담기 토스트의 동작을 바꿀지 정한다(종목 헤더가 "메일로 받기"를 넘긴다). `null`을 돌려주면 평소대로
+     * "관심종목 보기" 링크다. 토스트의 동작은 늘 하나다. 실패를 던지지 말고 `null`로 돌려줘야 한다 — 그래도
+     * 던지면 이 버튼이 `null`로 받아 평소 링크를 둔다(담기 자체는 이미 끝났다).
+     */
+    resolveAddedAction?: () => Promise<ToastAction | null>;
     /** 관심종목 0개인 첫 방문자에게 1회 코치 마크(종목 헤더만). */
     showCoachMark?: boolean;
     className?: string;
@@ -37,6 +44,7 @@ export function WatchlistToggleButton({
     label,
     source,
     successToast = false,
+    resolveAddedAction,
     showCoachMark = false,
     className,
 }: WatchlistToggleButtonProps) {
@@ -61,13 +69,25 @@ export function WatchlistToggleButton({
         // 상한은 aria-disabled라 포커스는 받는다 — 클릭만 막는다.
         if (blockedByLimit) return;
         if (coach.visible) coach.dismiss();
+        // 담을 때만 동작을 미리 정하기 시작해 토글과 겹친다(뺄 때는 토스트가 없다).
+        const actionPromise =
+            successToast && !pressed && resolveAddedAction !== undefined
+                ? resolveAddedAction().catch(() => null)
+                : Promise.resolve(null);
         const outcome = await toggle({ symbol, label }, source);
-        if (outcome === 'added' && successToast) {
-            showToast({
-                message: t('toast.added'),
-                link: { href: '/watchlist', label: t('toast.viewWatchlist') },
-            });
-        }
+        if (outcome !== 'added' || !successToast) return;
+        const action = await actionPromise;
+        showToast(
+            action === null
+                ? {
+                      message: t('toast.added'),
+                      link: {
+                          href: '/watchlist',
+                          label: t('toast.viewWatchlist'),
+                      },
+                  }
+                : { message: t('toast.added'), action }
+        );
     };
 
     return (

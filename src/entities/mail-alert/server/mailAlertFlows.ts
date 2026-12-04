@@ -277,7 +277,8 @@ function symbolStateOf(
     owner: 'member' | 'guest',
     maskedEmail: string,
     rows: readonly { kind: string; key: string }[],
-    symbol: string
+    symbol: string,
+    portfolio: boolean
 ): SymbolMailAlertState {
     return {
         status: 'ready',
@@ -285,6 +286,7 @@ function symbolStateOf(
         maskedEmail,
         signals: hasTopic(rows, { kind: 'symbol', symbol }),
         fearGreed: hasTopic(rows, { kind: 'symbol_fear_greed', symbol }),
+        portfolio,
     };
 }
 
@@ -314,16 +316,22 @@ export async function getSymbolMailAlertState(
         return { status: 'new', accountEmail: caller.user.email };
     }
     if (caller.kind === 'member') {
-        // 행이 없으면 빈 목록이다(소유자 조건이 `user_id`라 다른 행을 읽지 않는다).
-        const rows = await deps.subscribers.listTopics({
+        // 행이 없으면 빈 목록이다(소유자 조건이 `user_id`라 다른 행을 읽지 않는다). 구독자 행도 같은 조건의
+        // 읽기라(`findByOwner`, UPDATE 없음) 함께 읽어 "보유종목과 관심종목 전체"가 켜졌는지 싣는다.
+        const owner: MailAlertOwner = {
             kind: 'member',
             userId: caller.user.id,
-        });
+        };
+        const [rows, subscriber] = await Promise.all([
+            deps.subscribers.listTopics(owner),
+            deps.subscribers.findByOwner(owner),
+        ]);
         return symbolStateOf(
             'member',
             maskEmail(caller.user.email),
             rows,
-            symbol
+            symbol,
+            subscriber?.includePortfolio === true
         );
     }
     const owner: MailAlertOwner = {
@@ -339,7 +347,8 @@ export async function getSymbolMailAlertState(
         'guest',
         maskEmail(row.email),
         await deps.subscribers.listTopics(owner),
-        symbol
+        symbol,
+        false
     );
 }
 

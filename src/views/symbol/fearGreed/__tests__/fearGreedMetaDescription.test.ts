@@ -111,7 +111,7 @@ describe('composeFearGreedDescription', () => {
                 tLabel
             )
         ).toBe(
-            '애플(AAPL) 공포 탐욕 지수는 10월 2일 종가 기준 68점(탐욕)입니다. 1주 전 77점, 1개월 전 66점, 1년 전 40점이었고 최근 1년 동안 21~89점 사이에서 움직였습니다.'
+            '애플(AAPL) 공포 탐욕 지수는 10월 2일 종가 기준 68점(탐욕)이에요. 1주 전 77점, 1개월 전 66점, 1년 전 40점이었고 최근 1년 동안 21~89점 사이에서 움직였어요.'
         );
     });
 
@@ -122,7 +122,7 @@ describe('composeFearGreedDescription', () => {
             tSeo,
             tLabel
         );
-        expect(short).toContain('1주 전 50점이었습니다.');
+        expect(short).toContain('1주 전 50점이었어요.');
         expect(short).not.toContain('사이에서');
 
         const single = composeFearGreedDescription(
@@ -132,7 +132,7 @@ describe('composeFearGreedDescription', () => {
             tLabel
         );
         expect(single).toBe(
-            '애플(AAPL) 공포 탐욕 지수는 10월 2일 종가 기준 52점(중립)입니다.'
+            '애플(AAPL) 공포 탐욕 지수는 10월 2일 종가 기준 52점(중립)이에요.'
         );
     });
 
@@ -144,8 +144,8 @@ describe('composeFearGreedDescription', () => {
             tSeo,
             tLabel
         );
-        expect(description.endsWith('입니다.')).toBe(true);
-        expect(description).not.toContain('움직였습니다');
+        expect(description.endsWith('이에요.')).toBe(true);
+        expect(description).not.toContain('움직였어요');
     });
 
     it('매매 신호 어휘를 쓰지 않는다', () => {

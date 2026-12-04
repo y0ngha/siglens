@@ -1,6 +1,7 @@
 'use client';
 
 import { isMailAlertLaunched } from '@/entities/mail-alert/lib/mailAlertConstants';
+import { useMailAlertStarOffer } from '@/features/mail-alert/hooks/useMailAlertStarOffer';
 import { MailAlertButton } from '@/features/mail-alert/ui/MailAlertButton';
 import { PortfolioChipMounted } from '@/features/portfolio-holding/ui/PortfolioChipMounted';
 import { RecordRecentSymbol } from '@/features/watchlist/ui/RecordRecentSymbol';
@@ -45,6 +46,8 @@ export function SymbolHeaderControls({
     settings,
     mailAlertSlot,
 }: SymbolHeaderControlsProps) {
+    // 알림 버튼이 있는 종목만 "메일로 받기"를 권한다 — 토스트가 그 버튼의 패널을 연다.
+    const mailAlertStarOffer = useMailAlertStarOffer(ticker);
     return (
         <div className="flex items-center gap-2">
             <WatchlistToggleButton
@@ -52,6 +55,9 @@ export function SymbolHeaderControls({
                 label={watchlistLabel}
                 source="symbol_header"
                 successToast
+                resolveAddedAction={
+                    mailAlertSlot === 'button' ? mailAlertStarOffer : undefined
+                }
                 showCoachMark
             />
             {mailAlertSlot === 'button' && (

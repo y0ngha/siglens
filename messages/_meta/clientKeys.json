@@ -535,6 +535,7 @@
                 "features.mail-alert.sendCode",
                 "features.mail-alert.settingsLink",
                 "features.mail-alert.signupLink",
+                "features.mail-alert.starToastAction",
                 "features.mail-alert.successGuest",
                 "features.mail-alert.successSignup",
                 "features.mail-alert.switchFearGreed",

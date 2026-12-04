@@ -287,7 +287,7 @@ describe('BenchmarkPage', () => {
             expect(screen.getByText(/A 3 및 B 1/)).toBeTruthy();
             expect(
                 screen.getByText(
-                    '공식값으로 다시 확인한 미국 문항 중 잠정값과 달랐던 문항은 2개입니다.'
+                    '공식값으로 다시 확인한 미국 문항 중 잠정값과 달랐던 문항은 2개예요.'
                 )
             ).toBeTruthy();
         });
@@ -321,7 +321,7 @@ describe('BenchmarkPage', () => {
                 },
             });
             expect(
-                screen.getByText(/문항마다 대상별로 2번씩 물었습니다/)
+                screen.getByText(/문항마다 대상별로 2번씩 물었어요/)
             ).toBeTruthy();
         });
 
@@ -336,15 +336,15 @@ describe('BenchmarkPage', () => {
                 },
             });
             expect(
-                screen.getByText(/문항마다 대상별로 한 번씩 물었습니다/)
+                screen.getByText(/문항마다 대상별로 한 번씩 물었어요/)
             ).toBeTruthy();
             expect(
                 screen.getByText(
-                    /다른 모델은 2099-01-10에, 시그렌즈 AI는 v9\.9\.9 버전을 2099-01-11에 측정했습니다\./
+                    /다른 모델은 2099-01-10에, 시그렌즈 AI는 v9\.9\.9 버전을 2099-01-11에 측정했어요\./
                 )
             ).toBeTruthy();
             expect(
-                screen.getByText(/이전에 측정한 결과를 본 뒤 고친 버전입니다/)
+                screen.getByText(/이전에 측정한 결과를 본 뒤 고친 버전이에요/)
             ).toBeTruthy();
         });
 
@@ -358,7 +358,7 @@ describe('BenchmarkPage', () => {
                     },
                 },
             });
-            expect(screen.getByText(/오답 −2점을 줍니다/)).toBeTruthy();
+            expect(screen.getByText(/오답 −2점을 줘요/)).toBeTruthy();
         });
 
         it('builds main-site and ai-site links from the props', async () => {

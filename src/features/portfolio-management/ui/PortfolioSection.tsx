@@ -1,8 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useRef } from 'react';
-import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
+import { useCallback, useRef, useState } from 'react';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { preferredScrollBehavior } from '@/shared/lib/scrollBehavior';
 import {
@@ -55,13 +55,22 @@ export function PortfolioSection({
         confirmDelete,
         addHolding,
     } = usePortfolioSection({ onHoldingsChange });
+    // 보유종목이 없으면 추가 폼을 접어 두고 빈 상자의 "종목 추가하기"(채움)를 이 화면의 주 버튼으로 둔다.
+    // 누르면 폼이 열리고 버튼은 사라져, 폼의 "추가"가 하나 남은 채움 버튼이 된다(DESIGN.md#DS-20). 종목
+    // 화면의 CTA에서 `?symbol=`을 들고 왔으면 이미 추가하러 온 것이라 처음부터 연다.
+    // 한 번 열린 폼은 접지 않는다 — 목록이 있어 보이던 폼이 마지막 종목을 지운 순간 사라지면 쓰던 자리가
+    // 없어진다. 목록이 보이면 연 것으로 친다(렌더 중 조정, REACT.md#EF-1).
     const isListSettled = listView === 'empty' || listView === 'list';
-    const addSectionRef = useRef<HTMLDivElement>(null);
-    // 빈 상자의 "종목 추가하기"가 아래 추가 폼의 첫 입력칸으로 보낸다. 칸은 자동완성·칩으로 모양이 바뀌어
-    // 특정 ref 대신 영역 안의 첫 입력을 찾는다(종목이 이미 골라져 있으면 수량 칸이다).
-    const focusAddForm = (): void => {
-        const section = addSectionRef.current;
-        if (!section) return;
+    const [isAddFormOpen, setIsAddFormOpen] = useState(false);
+    if (listView === 'list' && !isAddFormOpen) setIsAddFormOpen(true);
+    const showsAddForm =
+        isListSettled && (isAddFormOpen || defaultSymbol !== undefined);
+    const focusOnMountRef = useRef(false);
+    // 폼이 버튼 누름으로 열렸을 때만 첫 입력칸으로 보낸다. 칸은 자동완성·칩으로 모양이 바뀌어 특정 ref 대신
+    // 영역 안의 첫 입력을 찾는다(종목이 이미 골라져 있으면 수량 칸이다).
+    const attachAddSection = useCallback((section: HTMLDivElement | null) => {
+        if (section === null || !focusOnMountRef.current) return;
+        focusOnMountRef.current = false;
         section
             .querySelector<HTMLInputElement>('input:not([type="hidden"])')
             ?.focus({ preventScroll: true });
@@ -69,6 +78,10 @@ export function PortfolioSection({
             block: 'center',
             behavior: preferredScrollBehavior(),
         });
+    }, []);
+    const openAddForm = (): void => {
+        focusOnMountRef.current = true;
+        setIsAddFormOpen(true);
     };
 
     return (
@@ -112,18 +125,23 @@ export function PortfolioSection({
                 </div>
             )}
 
-            {/* 처음 온 회원이 할 일은 첫 종목을 등록하는 것이라 빈 상자 안에 그 폼으로 보내는 버튼을 둔다. 채움은
-                폼의 "추가" 하나뿐이라(DESIGN.md#DS-20 한 화면에 하나) 이 버튼은 테두리다. */}
+            {/* 처음 온 회원이 할 일은 첫 종목을 등록하는 것이라 빈 상자 안의 "종목 추가하기"가 이 화면의 채움
+                주 버튼이다. 폼이 열리면 사라진다(위 `showsAddForm`). */}
             {listView === 'empty' && (
                 <div className={EMPTY_PANEL}>
                     <p>{t('PortfolioSection.20b566')}</p>
-                    <button
-                        type="button"
-                        onClick={focusAddForm}
-                        className={cn(BUTTON_OUTLINE, 'mt-3 h-11 px-5 text-sm')}
-                    >
-                        {t('PortfolioSection.addFirst')}
-                    </button>
+                    {!showsAddForm && (
+                        <button
+                            type="button"
+                            onClick={openAddForm}
+                            className={cn(
+                                BUTTON_PRIMARY,
+                                'mt-3 h-11 px-5 text-sm'
+                            )}
+                        >
+                            {t('PortfolioSection.addFirst')}
+                        </button>
+                    )}
                 </div>
             )}
 
@@ -154,9 +172,9 @@ export function PortfolioSection({
                 </ul>
             )}
 
-            {isListSettled && (
+            {showsAddForm && (
                 <div
-                    ref={addSectionRef}
+                    ref={attachAddSection}
                     className="space-y-2 border-t border-secondary-700 pt-4"
                 >
                     <h3 className={HEADING_SUBSECTION}>
