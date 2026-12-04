@@ -14,7 +14,7 @@ export function RecordEntryLink() {
         <Link
             href={BACKTEST_RECORD_PATH}
             prefetch={false}
-            className="inline-flex min-h-6 w-fit items-center gap-1 rounded text-xs text-secondary-400 transition-colors hover:text-primary-300 focus-visible:ring-1 focus-visible:ring-primary-500 focus-visible:outline-none"
+            className="inline-flex min-h-11 w-fit items-center gap-1 rounded text-xs text-secondary-400 transition-colors hover:text-primary-300 focus-visible:ring-1 focus-visible:ring-primary-500 focus-visible:outline-none"
         >
             {t('RecordEntryLink.entry')}
             <ArrowRightIcon className="size-3" />

@@ -71,7 +71,7 @@ describe('SignupPage render', () => {
         render(await SignupPage({ params: Promise.resolve({ locale: 'ko' }) }));
         expect(
             screen.getByRole('heading', {
-                name: '회원이 되면 더 많은 걸 볼 수 있어요',
+                name: '가입하면 더 많이 볼 수 있어요',
             })
         ).toBeInTheDocument();
         expect(

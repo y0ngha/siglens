@@ -187,7 +187,7 @@ import { StockChart } from '@/widgets/chart/StockChart';
 describe('StockChart with empty/zero data', () => {
     it('renders empty state message when bars array is empty', () => {
         render(<StockChart bars={[]} timeframe="1Day" />);
-        expect(screen.getByText('차트 데이터가 없습니다')).toBeInTheDocument();
+        expect(screen.getByText('차트 데이터가 없어요')).toBeInTheDocument();
     });
 
     it('renders chart when bars have data', () => {

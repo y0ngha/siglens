@@ -19,10 +19,10 @@ import { HoldingAmountField } from './HoldingAmountField';
 // specificity, so the pending tones also hold under hover, as `disabled:` did.
 const SAVE_BUTTON = cn(
     BUTTON_PRIMARY,
-    'h-9 flex-1 px-4 text-sm',
+    'h-11 flex-1 px-4 text-sm',
     'aria-disabled:cursor-not-allowed aria-disabled:bg-secondary-700 aria-disabled:text-secondary-500'
 );
-const CANCEL_BUTTON = cn(BUTTON_GHOST, 'h-9 px-3 text-sm');
+const CANCEL_BUTTON = cn(BUTTON_GHOST, 'h-11 px-3 text-sm');
 
 interface PortfolioChipPopoverProps {
     symbol: string;

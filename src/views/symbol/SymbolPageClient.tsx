@@ -37,7 +37,7 @@ import { SymbolPageProvider } from './SymbolPageContext';
 import { ChartAnalysisNextActions } from './ui/chart/ChartAnalysisNextActions';
 import { ChartTimeframeBar } from './ui/chart/ChartTimeframeBar';
 import { symbolFactsSubject } from './utils/factsSubject';
-import { tabsFor } from './utils/symbolTabsConfig';
+import { assetCategoryOf, tabsFor } from './utils/symbolTabsConfig';
 
 /**
  * `dynamic()`이 기대하는 default-export 모듈 형태. `MobileAnalysisSheet`는 named
@@ -205,7 +205,10 @@ export function SymbolPageClient({
     // 종합 탭이 없는 자산(탭 목록이 프로필로 갈린다)에는 채움 링크를 두지 않는다. 프로필을 아직 모르면
     // 미국 주식 프로필로 본다 — 탭 레일과 같은 판정이다.
     const overallHref =
-        tabsFor(resolvedProfile ?? DEFAULT_MARKET_PROFILE)
+        tabsFor(
+            resolvedProfile ?? DEFAULT_MARKET_PROFILE,
+            assetCategoryOf(assetInfo)
+        )
             .find(tab => tab.key === 'overall')
             ?.hrefBuilder(symbol.toUpperCase()) ?? null;
     const panelEndSlot = useMemo(

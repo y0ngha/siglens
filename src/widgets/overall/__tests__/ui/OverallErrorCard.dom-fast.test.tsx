@@ -10,14 +10,14 @@ describe('OverallErrorCard', () => {
         const onRetry = vi.fn();
         render(
             <OverallErrorCard
-                message="분석 중 오류가 발생했습니다."
+                message="분석하는 중에 문제가 생겼어요."
                 reason={{ kind: 'failed' }}
                 onRetry={onRetry}
             />
         );
 
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '분석 중 오류가 발생했습니다.'
+            '분석하는 중에 문제가 생겼어요.'
         );
         const retry = screen.getByRole('button', { name: '다시 시도' });
         expect(retry.className).toContain('bg-primary-600');

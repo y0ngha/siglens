@@ -34,6 +34,8 @@ interface PlainAnalysisSwitchProps {
     hideToggle?: boolean;
     /** 티어 게이트로 가려진 정보가 있는지. 쉽게보기 하단 잠금 안내를 켠다. */
     hasLockedDetails?: boolean;
+    /** 잠금 안내에서 가입 링크를 뺀다(같은 화면에 가입 주 버튼이 이미 있을 때). 안내 문장은 남는다. */
+    hideLockedSignupCta?: boolean;
     /**
      * 쉽게보기일 때 원본을 지우지 않고 **닫힌 `<details>` 안에 남긴다**(기본 false).
      *
@@ -97,6 +99,7 @@ export function PlainAnalysisSwitch({
     plain,
     hideToggle = false,
     hasLockedDetails = false,
+    hideLockedSignupCta = false,
     keepRawCollapsed = false,
     children,
     renderToggle,
@@ -164,6 +167,7 @@ export function PlainAnalysisSwitch({
         <PlainAnalysisView
             text={plainText}
             hasLockedDetails={hasLockedDetails}
+            hideSignupCta={hideLockedSignupCta}
             onShowRaw={() => setMode('raw')}
         />
     ) : null;

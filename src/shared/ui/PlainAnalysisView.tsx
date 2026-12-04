@@ -18,6 +18,11 @@ interface PlainAnalysisViewProps {
      * 있다는 사실 자체를 알 수 없다.
      */
     hasLockedDetails: boolean;
+    /**
+     * 잠금 안내에서 가입 링크를 뺀다. 같은 화면 위쪽에 가입 주 버튼이 이미 있을 때(종목 화면의 비회원) 켠다 —
+     * 가입 요청이 한 화면에 겹치지 않게 한다. 안내 문장은 그대로 남아 잠긴 항목이 있다는 사실은 알린다.
+     */
+    hideSignupCta?: boolean;
     /** 원본보기로 전환. pill과 같은 전역 상태를 바꾼다. */
     onShowRaw: () => void;
     className?: string;
@@ -33,6 +38,7 @@ interface PlainAnalysisViewProps {
 export function PlainAnalysisView({
     text,
     hasLockedDetails,
+    hideSignupCta = false,
     onShowRaw,
     className,
 }: PlainAnalysisViewProps) {
@@ -61,7 +67,8 @@ export function PlainAnalysisView({
             </div>
 
             {hasLockedDetails && (
-                <div className="flex flex-col gap-2 rounded-lg border border-border-control bg-secondary-900/50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+                // 누르는 것이 아닌 안내 상자라 경계선을 두지 않는다(DESIGN.md#DS-20). 경계는 안의 가입 링크(테두리)에만 있다.
+                <div className="flex flex-col gap-2 rounded-lg bg-secondary-900/50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-xs text-secondary-400">
                         {t('lockedNotice')}
                     </p>
@@ -77,23 +84,25 @@ export function PlainAnalysisView({
                      * 우측이 비는 어긋난 배치가 됐다(실증 스크린샷). 좁은 화면은
                      * 세로로 쌓고 넓어지면 한 줄로 돌아간다.
                      */}
-                    <LocaleLink
-                        href={signupHref}
-                        // 가입 페이지로 가는 잠긴 요소 클릭 — 가입 퍼널의 게이트다.
-                        onClick={() =>
-                            trackFunnelEvent('gate_clicked', {
-                                gate: 'locked_detail',
-                            })
-                        }
-                        // 테두리다. 같은 화면 위쪽 "한눈에 보기" 카드의 "가입하고 가격대 보기"가 채움 주 버튼이라
-                        // 이 링크까지 채우면 한 화면에 주 버튼이 둘이 된다(DESIGN.md#DS-20).
-                        className={cn(
-                            BUTTON_OUTLINE,
-                            'min-h-11 w-full px-3 text-xs whitespace-nowrap sm:w-auto'
-                        )}
-                    >
-                        {t('lockedCta')}
-                    </LocaleLink>
+                    {!hideSignupCta && (
+                        <LocaleLink
+                            href={signupHref}
+                            // 가입 페이지로 가는 잠긴 요소 클릭 — 가입 퍼널의 게이트다.
+                            onClick={() =>
+                                trackFunnelEvent('gate_clicked', {
+                                    gate: 'locked_detail',
+                                })
+                            }
+                            // 테두리다. 같은 화면 위쪽 "한눈에 보기" 카드의 "가입하고 가격대 보기"가 채움 주 버튼이라
+                            // 이 링크까지 채우면 한 화면에 주 버튼이 둘이 된다(DESIGN.md#DS-20).
+                            className={cn(
+                                BUTTON_OUTLINE,
+                                'min-h-11 w-full px-3 text-xs whitespace-nowrap sm:w-auto'
+                            )}
+                        >
+                            {t('lockedCta')}
+                        </LocaleLink>
+                    )}
                 </div>
             )}
 

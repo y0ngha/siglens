@@ -190,14 +190,16 @@ export function TechnicalFactsSummary({
                 howto는 ko 전용이라 넣지 않는다. 사본이 panel·page 두 개라 prefetch를 끈다. */}
             <nav
                 aria-label={t('TechnicalFactsSummary.guideLinksLabel')}
-                className="flex flex-wrap gap-x-4 gap-y-1 text-xs"
+                className="flex flex-wrap gap-x-4 text-xs"
             >
                 {guideLinks.map(({ href, label }) => (
                     <Link
                         key={href}
                         href={href}
                         prefetch={false}
-                        className="text-primary-400 hover:text-primary-300"
+                        // 상자 자체를 44px로 둔다. 링크가 두 줄로 감기면(en·ja) 보이지 않는 누름 영역(`TOUCH_TARGET_44`)은
+                        // 위아래 줄의 영역과 겹쳐 엉뚱한 링크가 눌린다(DESIGN.md#DS-23).
+                        className="inline-flex min-h-11 items-center rounded text-primary-400 hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
                     >
                         {label}
                     </Link>

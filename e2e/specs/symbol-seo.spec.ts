@@ -127,14 +127,14 @@ test.describe('symbol SEO + ISR (crawler-facing)', () => {
         // ensureNewsCardsAnalyzedAction, which upserts the deterministic
         // FakeNewsClient fixtures (2 AAPL rows) and revalidateTag('news:AAPL').
         // Once that has happened, getNewsList('AAPL') returns 2 and the fallback
-        // shows the "N건 확인" variant instead of the "아직 준비되지 않았습니다"
+        // shows the "N건 확인" variant instead of the "아직 준비되지 않았어요"
         // variant — both are equally valid crawlable SSR facts. Accept either,
         // mirroring the sibling /AAPL/news assertion above, so this probe stays
         // robust to news-ingestion ordering. (Comments are stripped first because
         // the count variant interpolates digits, which React SSR splits with
         // comment nodes.)
         expect(normalizedHtml).toMatch(
-            /최근 뉴스 데이터는 아직 준비되지 않았습니다|현재 확인된 최근 뉴스는 \d+건/
+            /최근 뉴스 데이터가 아직 준비되지 않았어요|지금 확인된 최근 뉴스는 \d+건/
         );
     });
 

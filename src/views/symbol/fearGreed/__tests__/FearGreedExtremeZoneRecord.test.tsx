@@ -5,7 +5,7 @@ import { defined } from '@/shared/test-utils/defined';
 import { FearGreedExtremeZoneRecord } from '../FearGreedExtremeZoneRecord';
 import type { ExtremeZoneRecord } from '../utils/fearGreedFacts';
 
-const NOTICE = '앞으로의 가격을 예측하거나 매수나 매도를 권하지 않습니다';
+const NOTICE = '앞으로의 가격을 예측하거나 매수나 매도를 권하지 않아요';
 const GROUP_NAME = '극단 구간 기록';
 
 const BASE: Omit<ExtremeZoneRecord, 'sections'> = {
@@ -108,10 +108,10 @@ describe('FearGreedExtremeZoneRecord', () => {
         render(<FearGreedExtremeZoneRecord record={RECORD} />);
 
         expect(
-            screen.getAllByText(/이전 기록 \d+회는 생략했습니다/)
+            screen.getAllByText(/이전 기록 \d+회는 생략했어요/)
         ).toHaveLength(1);
         expect(
-            screen.getByText('이전 기록 2회는 생략했습니다.')
+            screen.getByText('이전 기록 2회는 생략했어요.')
         ).toBeInTheDocument();
     });
 
@@ -201,7 +201,7 @@ describe('FearGreedExtremeZoneRecord', () => {
 
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
         const block = screen.getByRole('group', { name: GROUP_NAME });
-        expect(block).toHaveTextContent('새로 들어온 적이 없습니다');
+        expect(block).toHaveTextContent('새로 들어온 적이 없어요');
         expect(block).toHaveTextContent(NOTICE);
     });
 });

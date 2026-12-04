@@ -145,7 +145,11 @@ describe('SymbolMoreMenu', () => {
             menu.querySelectorAll('li button'),
             button => button.textContent
         );
-        expect(items).toEqual(['링크 복사', 'X에 공유', '분석 설정']);
+        expect(items).toEqual([
+            '분석 링크 복사',
+            '분석을 X에 공유',
+            '분석 설정',
+        ]);
     });
 
     it('회원이 보유 중이면 첫 항목이 "평단 $152.35, 10주"다', async () => {
@@ -228,8 +232,8 @@ describe('SymbolMoreMenu', () => {
     });
 
     it.each([
-        { label: '링크 복사', intent: 'copy' },
-        { label: 'X에 공유', intent: 'x' },
+        { label: '분석 링크 복사', intent: 'copy' },
+        { label: '분석을 X에 공유', intent: 'x' },
     ])(
         '$label은 메뉴를 닫고 공유 흐름을 $intent 방식으로 시작한다',
         async ({ label, intent }) => {
@@ -246,7 +250,7 @@ describe('SymbolMoreMenu', () => {
         renderMenu();
         await openMenu();
         // 포커스 트랩이 메뉴 첫 항목으로 포커스를 옮긴 뒤다.
-        expect(document.activeElement?.textContent).toBe('링크 복사');
+        expect(document.activeElement?.textContent).toBe('분석 링크 복사');
 
         await userEvent.keyboard('{Escape}');
 

@@ -22,14 +22,14 @@ function renderCopyAction(
 describe('ShareSheetCopyAction', () => {
     it('calls onCopy when the copy button is clicked', () => {
         const { onCopy } = renderCopyAction();
-        fireEvent.click(screen.getByRole('button', { name: '링크 복사' }));
+        fireEvent.click(screen.getByRole('button', { name: '분석 링크 복사' }));
         expect(onCopy).toHaveBeenCalledTimes(1);
     });
 
     it('attaches the forwarded ref to the copy button', () => {
         const { buttonRef } = renderCopyAction();
         expect(buttonRef.current).toBe(
-            screen.getByRole('button', { name: '링크 복사' })
+            screen.getByRole('button', { name: '분석 링크 복사' })
         );
     });
 
@@ -82,7 +82,9 @@ describe('ShareSheetCopyAction', () => {
 
         it('does not steal focus back on an unrelated re-render', () => {
             const props = renderCopyAction({ copyFailed: true });
-            const button = screen.getByRole('button', { name: '링크 복사' });
+            const button = screen.getByRole('button', {
+                name: '분석 링크 복사',
+            });
             button.focus();
 
             props.rerender(

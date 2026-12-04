@@ -456,6 +456,14 @@
                 "4e578a": "The external data provider is temporarily unresponsive. Please visit again later to view the Financial Statements.",
                 "595d2d": "Financial data is temporarily unavailable"
             },
+            "FinancialsNotApplicable": {
+                "etfAction": "View fundamentals",
+                "etfBody": "You can see the fund profile in Fundamentals and its price trend in Chart.",
+                "etfTitle": "ETFs don't have financial statements",
+                "indexAction": "View chart",
+                "indexBody": "You can follow the index's trend in the Chart tab.",
+                "indexTitle": "Indices don't have financial statements"
+            },
             "FundamentalDegraded": {
                 "595d2d": "Financial data is temporarily unavailable",
                 "9e0659": "{v0} Financial Metrics and Analyst Opinions",
@@ -1019,6 +1027,7 @@
                 "detail": "''{feature}'' for every symbol",
                 "emailReport": "Stock updates by email, if you want",
                 "heading": "Member benefits",
+                "levels": "Support and resistance prices for every stock",
                 "models": "{count, plural, one {# more AI model} other {# more AI models}}",
                 "timeframes": "Charts and AI analysis, {from} to {to}"
             }
@@ -2529,7 +2538,7 @@
         "ui": {
             "AiAnalysisAwaitingSection": {
                 "05d860": "Start AI analysis",
-                "3e7fd8": "There's no AI analysis for this stock yet. Press the button to start one right away."
+                "3e7fd8": "There's no AI analysis for this stock yet."
             },
             "AiSummaryErrorSection": {
                 "0c767c": "Try again"
@@ -5188,9 +5197,33 @@
                 "99a09e": "Financial Statements Table (Scroll horizontally)",
                 "b488b1": "← Scroll horizontally →"
             },
+            "compositeSummary": "Strong {top} ({topGrade}), weak {bottom} ({bottomGrade})",
+            "compositeSummaryAxis": {
+                "growth": "growth",
+                "quality": "profitability",
+                "solvency": "solvency",
+                "cash": "cash generation"
+            },
             "gradeGauge": {
                 "aria": "Composite financial score {v0}, grade {v1}",
                 "ariaNoScore": "No composite financial score, grade {v0}"
+            },
+            "metricLabel": {
+                "accrualRatio": "Accrual ratio",
+                "capexIntensity": "Capex intensity",
+                "currentRatio": "Current ratio",
+                "debtRatio": "Debt ratio",
+                "epsGrowth": "EPS growth",
+                "fcfConversion": "FCF conversion",
+                "fcfGrowth": "FCF growth",
+                "fcfMargin": "FCF margin",
+                "netDebt": "Net debt",
+                "netIncomeGrowth": "Net income growth",
+                "netMargin": "Net margin",
+                "operatingCashFlowGrowth": "Operating cash flow growth",
+                "operatingIncomeGrowth": "Operating income growth",
+                "operatingMargin": "Operating margin",
+                "revenueGrowth": "Revenue growth"
             },
             "periodToggle": {
                 "annual": "Annual",
@@ -6626,8 +6659,8 @@
                 "cec483": "AI is preparing analysis results…"
             },
             "ShareSheet": {
-                "01660a": "Copy Link",
-                "4cb3cd": "Share on X",
+                "01660a": "Copy analysis link",
+                "4cb3cd": "Share analysis on X",
                 "c040b8": "Link copied",
                 "e4441b": "Share Link (Copy Manually)",
                 "e5c85b": "Copied"

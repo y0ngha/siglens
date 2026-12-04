@@ -14,8 +14,8 @@ interface CompositeGradeGaugeProps {
     score: number | null;
     /** 점수에서 산출한 등급 글자. */
     grade: FinancialsGrade;
-    /** 가장 강한 축과 약한 축을 짚는 한국어 한 줄 요약. */
-    summaryKo: string;
+    /** 가장 강한 축과 약한 축을 짚는 한 줄 요약(로케일 문장, `compositeSummaryAxes`). */
+    summary: string;
 }
 
 /**
@@ -27,7 +27,7 @@ interface CompositeGradeGaugeProps {
 export function CompositeGradeGauge({
     score,
     grade,
-    summaryKo,
+    summary,
 }: CompositeGradeGaugeProps) {
     const tGauge = useTranslations('widgets.financials.gradeGauge');
     const ariaLabel =
@@ -47,7 +47,7 @@ export function CompositeGradeGauge({
                 <GaugeTicks />
                 <GaugeNeedle score={score} />
             </svg>
-            <GaugeReadout score={score} grade={grade} summaryKo={summaryKo} />
+            <GaugeReadout score={score} grade={grade} summary={summary} />
         </div>
     );
 }

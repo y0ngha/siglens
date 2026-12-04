@@ -45,7 +45,7 @@ import { useTranslations } from 'next-intl';
  * 패널 카드(`AnalysisPanel`) 안이 아니라 형제로 놓인다 — 카드 면 위에 카드 면을 겹치지 않는다
  * (`DESIGN.md#DS-17`).
  */
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useAuthReturnHref } from '@/shared/hooks/useAuthReturnHref';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { formatAnalysisPrice } from '@/shared/lib/analysisPriceFormat';
@@ -59,10 +59,12 @@ import { LABEL_GROUP } from '@/shared/lib/typographyStyles';
 import { InfoTooltip } from '@/shared/ui/InfoTooltip';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useAnalysisContextLines } from '../hooks/useAnalysisContextLines';
+import { useLastShown } from '../hooks/useLastShown';
 import {
     buildConclusionModel,
     type ConclusionModel,
     type ConclusionValue,
+    hasLockedRow,
 } from '../utils/conclusionModel';
 import { resolveLockedSections } from '../utils/lockedSections';
 import { resolveMeterDailySymbols } from '../utils/meterDailySymbols';
@@ -216,22 +218,6 @@ function useShowsInvalidationRow(model: ConclusionModel | null): boolean {
     return useLastShown(
         model === null ? null : model.invalidation !== null,
         true
-    );
-}
-
-/**
- * 로딩 중(`showsNow === null`)에는 마지막으로 그린 결과의 판단을 그대로 돌려준다 — 같은 카드가 다시
- * `pending`이 될 때 블록이 사라졌다 다시 생기지 않게 한다. 이전 값은 렌더 중 비교로 맞춘다(`REACT.md#EF-1`).
- */
-function useLastShown(showsNow: boolean | null, initial: boolean): boolean {
-    const [lastShows, setLastShows] = useState(initial);
-    if (showsNow !== null && showsNow !== lastShows) setLastShows(showsNow);
-    return showsNow ?? lastShows;
-}
-
-function hasLockedRow(model: ConclusionModel): boolean {
-    return [model.resistance, model.support, model.invalidation].some(
-        value => value?.kind === 'locked'
     );
 }
 

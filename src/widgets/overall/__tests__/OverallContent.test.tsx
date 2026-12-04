@@ -384,7 +384,7 @@ describe('OverallContent non-done branches', () => {
         mockUseOverallAnalysis.mockReturnValue({
             state: {
                 status: 'error',
-                error: '분석 중 오류가 발생했습니다.',
+                error: '분석하는 중에 문제가 생겼어요.',
                 reason: FAILED,
             },
             trigger: vi.fn(),
@@ -400,7 +400,7 @@ describe('OverallContent non-done branches', () => {
             />
         );
         expect(
-            screen.getByText(/분석 중 오류가 발생했습니다/)
+            screen.getByText(/분석하는 중에 문제가 생겼어요/)
         ).toBeInTheDocument();
     });
 

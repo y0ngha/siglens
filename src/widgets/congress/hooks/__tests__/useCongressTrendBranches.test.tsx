@@ -114,9 +114,7 @@ describe('useCongressTrend — branch coverage', () => {
                 throw new Error('expected error state');
             }
             expect(result.current.error).toBeInstanceOf(Error);
-            expect(result.current.error.message).toContain(
-                '오류가 발생했습니다'
-            );
+            expect(result.current.error.message).toContain('문제가 생겼어요');
         });
 
         it('miss_no_trigger(게이트가 막은 캐시 전용 조회의 미스)는 오류가 아니라 awaiting_interaction이다', async () => {

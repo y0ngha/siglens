@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { FinancialsScorecard } from '@y0ngha/siglens-core';
+import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { FinancialsScorecard as FinancialsScorecardWidget } from '@/widgets/financials/FinancialsScorecard';
 
 /**
@@ -117,11 +118,37 @@ describe('FinancialsScorecard widget (hand-built scorecard)', () => {
         expect(screen.getByText('72')).toBeInTheDocument();
     });
 
-    it('renders the composite summary text', () => {
+    /**
+     * core의 `composite.summaryKo`(한국어 고정)를 그대로 쓰지 않고, 같은 규칙(최고 축과 나머지 중 최저 축)으로
+     * 로케일 문장을 만든다. 이 픽스처는 수익성과 질(82, A)이 최고, 안정성(60, C)이 최저다.
+     */
+    it('renders the composite summary from the axis scores, not core summaryKo', () => {
         render(<FinancialsScorecardWidget scorecard={HAND_BUILT_SCORECARD} />);
         expect(
-            screen.getByText('수익성이 강점, 안정성이 약점')
+            screen.getByText('수익성 우수(A), 안정성 주의(C)')
         ).toBeInTheDocument();
+        expect(
+            screen.queryByText('수익성이 강점, 안정성이 약점')
+        ).not.toBeInTheDocument();
+    });
+
+    it('translates the summary and metric labels in other locales', () => {
+        renderWithIntl(
+            <FinancialsScorecardWidget scorecard={HAND_BUILT_SCORECARD} />,
+            { locale: 'en' }
+        );
+        expect(
+            screen.getByText('Strong profitability (A), weak solvency (C)')
+        ).toBeInTheDocument();
+        expect(screen.getByText('Revenue growth')).toBeInTheDocument();
+        expect(screen.getByText('Operating margin')).toBeInTheDocument();
+        expect(screen.queryByText('매출 성장률')).not.toBeInTheDocument();
+    });
+
+    it('keeps the Korean metric label in ko', () => {
+        render(<FinancialsScorecardWidget scorecard={HAND_BUILT_SCORECARD} />);
+        expect(screen.getByText('매출 성장률')).toBeInTheDocument();
+        expect(screen.getByText('부채비율')).toBeInTheDocument();
     });
 
     it('renders all four axis cards', () => {

@@ -33,6 +33,7 @@ vi.mock('@/views/symbol/utils/symbolTabsConfig', () => ({
             hrefBuilder: (s: string) => `/${s}/fundamental`,
         },
     ],
+    assetCategoryOf: () => 'stock',
     tabsFor: (profile: string) => {
         const all = [
             {

@@ -24,6 +24,8 @@ export function SignupBenefits() {
 
     function text(benefit: SignupBenefit): string {
         switch (benefit.kind) {
+            case 'levels':
+                return t('levels');
             case 'timeframes':
                 return t('timeframes', {
                     from: timeframeLabel(benefit.from, locale),

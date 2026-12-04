@@ -170,10 +170,12 @@ describe('CongressTradesTable', () => {
             expect(rel).toContain('noreferrer');
         });
 
-        it('disclosure link uses the tap-target class (12px text link needs a 24px hit area)', () => {
+        it('disclosure link keeps its 12px text but gets a 44px-tall hit area (DESIGN.md#DS-23)', () => {
             render(<CongressTradesTable trades={[BASE_TRADE]} />);
             expect(screen.getByRole('link', { name: /공시/ })).toHaveClass(
-                'tap-target'
+                'relative',
+                'after:absolute',
+                'after:h-11'
             );
         });
 
@@ -421,7 +423,7 @@ describe('CongressTradesTable', () => {
             );
             expect(container.querySelectorAll('tbody tr')).toHaveLength(50);
             expect(
-                screen.getByText('최근 50건만 표시합니다(전체 60건)')
+                screen.getByText('최근 50건만 보여요(전체 60건)')
             ).toBeInTheDocument();
             expect(container.querySelector('caption')?.textContent).toBe(
                 '의회 거래 공시 목록 (최근 50건만 표시, 전체 60건)'
@@ -432,7 +434,7 @@ describe('CongressTradesTable', () => {
             const { container } = render(
                 <CongressTradesTable trades={manyTrades(50)} />
             );
-            expect(screen.queryByText(/건만 표시합니다/)).toBeNull();
+            expect(screen.queryByText(/건만 보여요/)).toBeNull();
             expect(container.querySelector('caption')?.textContent).toBe(
                 '의회 거래 공시 목록'
             );

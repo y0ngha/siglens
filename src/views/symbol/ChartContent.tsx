@@ -56,6 +56,7 @@ import { AiAnalysisAwaitingSection } from '@/shared/ui/AiAnalysisAwaitingSection
 import { AnalysisPanel } from '@/widgets/analysis/AnalysisPanel';
 import { AnalysisProgress } from '@/widgets/analysis/AnalysisProgress';
 import { useAnalysisProgress } from '@/widgets/analysis/hooks/useAnalysisProgress';
+import { useConclusionLockedNotice } from '@/widgets/analysis/hooks/useConclusionLockedNotice';
 import { AnalysisConclusionCard } from '@/widgets/analysis/sections/AnalysisConclusionCard';
 import { AnalysisPeekBar } from '@/widgets/analysis/sections/AnalysisPeekBar';
 import { ChartSkeleton } from '@/widgets/chart/ChartSkeleton';
@@ -72,6 +73,7 @@ import { useOverlayItemVisibility } from './hooks/useOverlayItemVisibility';
 import { PANEL_MIN_WIDTH, usePanelResize } from './hooks/usePanelResize';
 import { useSymbolPageContext } from './SymbolPageContext';
 import { TechnicalFactsSummary } from './TechnicalFactsSummary';
+import { ChartSignupCtaProvider } from './ui/chart/chartSignupCtaContext';
 import type { AnalysisStatus } from './utils/analysisStatus';
 import { getAnalysisStatus } from './utils/analysisStatus';
 import { shouldRefetchBarsSeed } from './utils/shouldRefetchBarsSeed';
@@ -514,10 +516,30 @@ export function ChartContent({
         indicators,
     ]);
 
+    // "한눈에 보기" 카드가 잠금 안내와 채움 가입 버튼을 보이는가 — 카드와 같은 모델로 정한다. 그 버튼이 있으면
+    // 패널 끝 "종합 분석 보기"는 테두리, 쉽게보기의 가입 링크는 빠진다(한 화면의 채움 버튼은 하나, DS-20).
+    // 비회원이라도 오늘의 무료 공개로 가격이 열린 결과면 잠긴 행이 없어 둘 다 그대로다.
+    // 카드 상태 판정은 아래 `analysisContent`의 두 갈래와 같다.
+    const hasNarrativeForNotice = !isFallbackAnalysis(
+        analysis,
+        fallbackSummary
+    );
+    // 비회원(무료 tier)으로 확정됐을 때만 결론 카드가 로딩 중에도 잠금 안내 자리를 잡는다.
+    const isGuestTier = isTierHydrated && tier === 'free';
+    const signupCtaShown = useConclusionLockedNotice({
+        pending:
+            displayAnalyzing &&
+            (!hasNarrativeForNotice || analysisResult === null),
+        shown: hasNarrativeForNotice || displayAnalyzing,
+        analysis,
+        keyLevels: clusteredKeyLevels,
+        lockedInfoDepth,
+        assumeWhilePending: isGuestTier,
+    });
+
     const analysisContent = useMemo(() => {
-        const hasNarrative = !isFallbackAnalysis(analysis, fallbackSummary);
-        // 비회원(무료 tier)으로 확정됐을 때만 결론 카드가 로딩 중에도 잠금 안내 자리를 잡는다.
-        const isGuest = isTierHydrated && tier === 'free';
+        const hasNarrative = hasNarrativeForNotice;
+        const isGuest = isGuestTier;
         const awaitingOrBanner = (): ReactNode => {
             if (!isAwaitingInteraction) return statusBanner;
             return (
@@ -529,7 +551,7 @@ export function ChartContent({
             );
         };
 
-        return !hasNarrative ? (
+        const body = !hasNarrative ? (
             <div className="flex flex-col gap-3">
                 {/* 첫 분석이 도착하기 전에도 카드 자리를 먼저 잡는다(`pending`) — 결과가 오면 같은 높이
                     그대로 값만 채워져 아래 내용이 밀리지 않는다. 입력을 기다리는 중이거나 오류일 때는
@@ -591,6 +613,7 @@ export function ChartContent({
                 <AnalysisPanel
                     showCopyReport={false}
                     hideTrendBadge
+                    hideLockedSignupCta={signupCtaShown}
                     symbol={symbol}
                     krxTickTable={krxTickTable}
                     analysis={analysis}
@@ -636,11 +659,15 @@ export function ChartContent({
                 )}
             </div>
         );
+        return (
+            <ChartSignupCtaProvider value={signupCtaShown}>
+                {body}
+            </ChartSignupCtaProvider>
+        );
     }, [
         isAnalyzing,
         symbol,
         analysis,
-        fallbackSummary,
         clusteredKeyLevels,
         timeframe,
         displayAnalyzing,
@@ -674,8 +701,9 @@ export function ChartContent({
         statusBanner,
         factsSummary,
         panelEndSlot,
-        isTierHydrated,
-        tier,
+        hasNarrativeForNotice,
+        isGuestTier,
+        signupCtaShown,
         modelId,
         reasoning,
     ]);

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { MOBILE_VIEWPORT_MEDIA_QUERY } from '@/shared/config/viewport';
+import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { ThumbsDownIcon, ThumbsUpIcon } from '@/shared/ui/StrokeIcons';
 import { useAiFeedback } from '../hooks/useAiFeedback';
@@ -21,8 +22,11 @@ interface AiFeedbackButtonsProps {
     readonly className?: string;
 }
 
-const ICON_BUTTON =
-    'inline-flex size-8 touch-manipulation items-center justify-center rounded text-secondary-400 transition-colors hover:bg-secondary-800 hover:text-secondary-200 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none active:bg-secondary-800 motion-reduce:transition-none';
+// 보이는 크기는 32px로 두고 누르는 높이만 44px로 넓힌다(DESIGN.md#DS-23). 두 버튼이 나란해 가로로는 넓히지 않는다.
+const ICON_BUTTON = cn(
+    TOUCH_TARGET_44,
+    'inline-flex size-8 touch-manipulation items-center justify-center rounded text-secondary-400 transition-colors hover:bg-secondary-800 hover:text-secondary-200 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none active:bg-secondary-800 motion-reduce:transition-none'
+);
 const ICON_BUTTON_ON =
     'bg-primary-950 text-primary-300 hover:bg-primary-950 hover:text-primary-200';
 

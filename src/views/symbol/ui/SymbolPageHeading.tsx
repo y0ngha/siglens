@@ -1,8 +1,15 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/cn';
+import type { SymbolHeadingNameInput } from './SymbolHeadingName';
+import { withSymbolHeadingName } from './SymbolHeadingName';
 
 interface SymbolPageHeadingProps {
     children: ReactNode;
+    /**
+     * 제목 문장에 든 종목명(`symbolHeadingName`). 주면 문장 속 `name.text`를 `SymbolHeadingName`으로 바꿔
+     * 모바일에서 영문명·티커를 접는다. 문장이 문자열이 아니거나 이름을 담지 않으면 문장을 그대로 그린다.
+     */
+    name?: SymbolHeadingNameInput;
     className?: string;
 }
 
@@ -23,6 +30,7 @@ interface SymbolPageHeadingProps {
  */
 export function SymbolPageHeading({
     children,
+    name,
     className,
 }: SymbolPageHeadingProps) {
     return (
@@ -41,7 +49,7 @@ export function SymbolPageHeading({
                 className
             )}
         >
-            {children}
+            {withSymbolHeadingName(children, name)}
         </h1>
     );
 }

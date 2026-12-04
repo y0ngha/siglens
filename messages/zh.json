@@ -456,6 +456,14 @@
                 "4e578a": "外部数据提供商暂时无响应。请稍后再次访问，即可查看财务报表。\n                    ",
                 "595d2d": "暂时无法加载财务数据"
             },
+            "FinancialsNotApplicable": {
+                "etfAction": "查看基本面",
+                "etfBody": "基金简介可在基本面查看，价格走势可在图表查看。",
+                "etfTitle": "ETF没有财务报表",
+                "indexAction": "查看图表",
+                "indexBody": "可在图表标签页查看指数走势。",
+                "indexTitle": "指数没有财务报表"
+            },
             "FundamentalDegraded": {
                 "595d2d": "暂时无法加载财务数据",
                 "9e0659": "{v0} 财务指标和分析师意见",
@@ -1019,6 +1027,7 @@
                 "detail": "所有股票的“{feature}”",
                 "emailReport": "按需通过邮件接收股票动态",
                 "heading": "会员权益",
+                "levels": "所有股票的支撑位与阻力位价格",
                 "models": "多{count}个AI模型",
                 "timeframes": "{from}至{to}的图表和AI分析"
             }
@@ -2529,7 +2538,7 @@
         "ui": {
             "AiAnalysisAwaitingSection": {
                 "05d860": "开始AI分析",
-                "3e7fd8": "该股票暂无AI分析。点击按钮即可立即开始分析。"
+                "3e7fd8": "该股票暂无AI分析。"
             },
             "AiSummaryErrorSection": {
                 "0c767c": "重试"
@@ -5188,9 +5197,33 @@
                 "99a09e": "财务报表表格 (可左右滚动)",
                 "b488b1": "← 左右滚动 →"
             },
+            "compositeSummary": "{top}优秀（{topGrade}），{bottom}需注意（{bottomGrade}）",
+            "compositeSummaryAxis": {
+                "growth": "成长性",
+                "quality": "盈利能力",
+                "solvency": "偿债能力",
+                "cash": "现金创造能力"
+            },
             "gradeGauge": {
                 "aria": "财务综合评分 {v0} 分，等级 {v1}",
                 "ariaNoScore": "无财务综合评分，等级 {v0}"
+            },
+            "metricLabel": {
+                "accrualRatio": "应计比率",
+                "capexIntensity": "资本支出强度",
+                "currentRatio": "流动比率",
+                "debtRatio": "负债比率",
+                "epsGrowth": "EPS增长率",
+                "fcfConversion": "FCF转化率",
+                "fcfGrowth": "FCF增长率",
+                "fcfMargin": "FCF利润率",
+                "netDebt": "净负债",
+                "netIncomeGrowth": "净利润增长率",
+                "netMargin": "净利率",
+                "operatingCashFlowGrowth": "经营现金流增长率",
+                "operatingIncomeGrowth": "营业利润增长率",
+                "operatingMargin": "营业利润率",
+                "revenueGrowth": "营收增长率"
             },
             "periodToggle": {
                 "annual": "年度",
@@ -6626,8 +6659,8 @@
                 "cec483": "AI正在准备分析结果…"
             },
             "ShareSheet": {
-                "01660a": "复制链接",
-                "4cb3cd": "分享到X",
+                "01660a": "复制分析链接",
+                "4cb3cd": "在X上分享分析",
                 "c040b8": "链接已复制",
                 "e4441b": "分享链接 (手动复制)",
                 "e5c85b": "已复制"

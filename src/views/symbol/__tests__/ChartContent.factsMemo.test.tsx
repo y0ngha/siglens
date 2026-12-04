@@ -83,6 +83,7 @@ vi.mock('@/views/symbol/hooks/useAnalysis', () => ({
     useAnalysis: vi.fn(() => ({
         analysis: {} as AnalysisResponse,
         analysisResult: null,
+        lockedInfoDepth: [],
         isAnalyzing: false,
         analysisError: null,
         handleReanalyze: vi.fn(),

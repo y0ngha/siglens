@@ -303,7 +303,7 @@ test.describe('share: confirm → loading interactive flow', () => {
             page.getByRole('button', { name: SHARE_BUTTON_LABEL })
         ).toBeHidden();
 
-        await openFromMoreMenu(page, '링크 복사');
+        await openFromMoreMenu(page, '분석 링크 복사');
 
         const triggerDialog = page.getByRole('dialog', {
             name: TRIGGER_DIALOG_TITLE,

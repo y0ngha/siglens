@@ -268,6 +268,24 @@ function isFundShapedName(name: string | undefined): boolean {
     return FUND_NAME_SUFFIX_WORDS.has(lastToken);
 }
 
+/**
+ * 확실한 신호로만 자산 종류를 가른다: FMP 지수 접두사(`^`)면 `index`, 큐레이션 목록(`KNOWN_ETF_TICKERS`)에
+ * 있으면 `etf`, 그 밖은 `stock`.
+ *
+ * `classifyAsset`과 달리 이름 휴리스틱(`… ETF`/`Fund`/`Index`로 끝나는 영문명, 한국 ETF 브랜드 토큰)을 쓰지 않는다.
+ * 그 휴리스틱은 JSON-LD `about` 노드를 빼는 데 쓰여 틀려도 손해가 작지만, 탭을 숨기는 판정이 틀리면 회사의
+ * 재무제표 탭이 사라진다("ACE TECHNOLOGIES CORP"처럼 이름만 닮은 회사). 목록에 없는 ETF는 탭이 남는다 —
+ * 그 편이 덜 해롭다.
+ */
+export function classifyAssetStrict(
+    symbol: string,
+    fmpSymbol?: string
+): AssetCategory {
+    if (fmpSymbol?.startsWith('^')) return 'index';
+    if (KNOWN_ETF_TICKERS.has(symbol.toUpperCase())) return 'etf';
+    return 'stock';
+}
+
 export function classifyAsset(
     symbol: string,
     fmpSymbol?: string,

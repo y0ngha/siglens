@@ -25,6 +25,10 @@ import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { JsonLd } from '@/shared/ui/JsonLd';
+import {
+    symbolHeadingName,
+    withSymbolHeadingName,
+} from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
 import { PositionTabContent } from '@/widgets/portfolio-position/ui/PositionTabContent';
 import { formatAmountAligned } from '@/widgets/portfolio-position/utils/buildingPriceFormat';
@@ -157,8 +161,14 @@ export default async function PositionPage({ params }: Props) {
             <JsonLd data={webPageJsonLd} />
             <JsonLd data={breadcrumbJsonLd} />
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <SymbolPageHeading>
-                    {displayName} {t('page.69d338')}
+                <SymbolPageHeading
+                    name={symbolHeadingName(
+                        displayName,
+                        upper,
+                        assetInfo?.koreanName
+                    )}
+                >
+                    {`${displayName} ${t('page.69d338')}`}
                 </SymbolPageHeading>
                 {range && currentPricePosition && (
                     <section
@@ -169,9 +179,16 @@ export default async function PositionPage({ params }: Props) {
                             id="position-guide-heading"
                             className={HEADING_SECTION}
                         >
-                            {t('page.positionGuideHeading', {
-                                v0: displayName,
-                            })}
+                            {withSymbolHeadingName(
+                                t('page.positionGuideHeading', {
+                                    v0: displayName,
+                                }),
+                                symbolHeadingName(
+                                    displayName,
+                                    upper,
+                                    assetInfo?.koreanName
+                                )
+                            )}
                         </h2>
                         <p className="text-sm leading-relaxed text-secondary-400">
                             {/* 한 문장을 조각으로 쪼개면 한국어 어순에 고정된다 — 조사가 앞 조각에 붙어

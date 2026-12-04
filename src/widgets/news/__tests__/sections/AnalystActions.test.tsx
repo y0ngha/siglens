@@ -43,7 +43,7 @@ describe('AnalystActions', () => {
     it('renders empty state when no events', () => {
         render(<AnalystActions items={[]} />);
         expect(
-            screen.getByText(/최근 애널리스트 등급 변경이 없습니다/)
+            screen.getByText(/최근 애널리스트 등급 변경이 없어요/)
         ).toBeInTheDocument();
     });
 

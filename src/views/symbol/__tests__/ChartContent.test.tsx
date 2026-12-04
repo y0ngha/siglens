@@ -88,6 +88,7 @@ vi.mock('@/views/symbol/hooks/useAnalysis', () => ({
     useAnalysis: vi.fn(() => ({
         analysis: {} as AnalysisResponse,
         analysisResult: null,
+        lockedInfoDepth: [],
         isAnalyzing: false,
         analysisError: null,
         handleReanalyze: vi.fn(),
@@ -209,6 +210,7 @@ describe('ChartContent', () => {
         vi.mocked(useAnalysis).mockReturnValue({
             analysis: {} as AnalysisResponse,
             analysisResult: null,
+            lockedInfoDepth: [],
             isAnalyzing: false,
             analysisError: null,
             handleReanalyze: vi.fn(),
@@ -496,6 +498,7 @@ describe('ChartContent', () => {
             (useAnalysis as ReturnType<typeof vi.fn>).mockReturnValueOnce({
                 analysis: FALLBACK_ANALYSIS,
                 analysisResult: null,
+                lockedInfoDepth: [],
                 isAnalyzing: true,
                 analysisError: null,
                 handleReanalyze: vi.fn(),
@@ -534,6 +537,7 @@ describe('ChartContent', () => {
             (useAnalysis as ReturnType<typeof vi.fn>).mockReturnValue({
                 analysis: { paragraphCount } as unknown as AnalysisResponse,
                 analysisResult: null,
+                lockedInfoDepth: [],
                 isAnalyzing: false,
                 analysisError: null,
                 handleReanalyze: vi.fn(),

@@ -29,7 +29,9 @@ import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { CongressSnapshotProse } from '@/views/symbol/snapshot/renderers/CongressSnapshotProse';
+import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import { symbolTabKeys } from '@/views/symbol/utils/symbolTabsConfig';
 import { CongressTradesTable } from '@/widgets/congress/CongressTradesTable';
 import { CongressTrendSummary } from '@/widgets/congress/CongressTrendSummary';
 
@@ -147,6 +149,7 @@ export default async function CongressPage({ params }: Props) {
     if (profileDegraded) {
         return (
             <CongressDegraded
+                tabKeys={symbolTabKeys('us-equity', assetInfo)}
                 displayName={displayName}
                 symbol={upper}
                 snapshotContent={congressSnapshot?.content}
@@ -169,6 +172,7 @@ export default async function CongressPage({ params }: Props) {
         await shortenRevalidateForRuntimeDegrade();
         return (
             <CongressDegraded
+                tabKeys={symbolTabKeys('us-equity', assetInfo)}
                 displayName={displayName}
                 symbol={upper}
                 snapshotContent={congressSnapshot?.content}
@@ -219,7 +223,13 @@ export default async function CongressPage({ params }: Props) {
             <JsonLd data={jsonLd} />
             <JsonLd data={breadcrumbJsonLd} />
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <SymbolPageHeading>
+                <SymbolPageHeading
+                    name={symbolHeadingName(
+                        displayName,
+                        upper,
+                        assetInfo?.koreanName
+                    )}
+                >
                     {t('page.e607c1', { v0: displayName })}
                 </SymbolPageHeading>
                 {/* AI 위젯은 클라 훅으로 데이터를 받아 ISR HTML에 골격만 남긴다 — 크롤러가 읽는 AI
@@ -242,7 +252,11 @@ export default async function CongressPage({ params }: Props) {
                 />
 
                 <CongressTradesTable trades={trades} />
-                <CrossLinkCards symbol={upper} current="congress" />
+                <CrossLinkCards
+                    tabKeys={symbolTabKeys('us-equity', assetInfo)}
+                    symbol={upper}
+                    current="congress"
+                />
             </main>
         </>
     );

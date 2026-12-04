@@ -90,7 +90,8 @@ export function ProfileCard({ profile, descriptionSlot }: ProfileCardProps) {
                         <dt className="w-10 shrink-0 text-sm text-secondary-400">
                             {t('ProfileCard.9f451a')}
                         </dt>
-                        <dd className="text-sm">
+                        {/* 긴 주소(ETF 운용사의 상품 페이지 등)는 슬래시마다 끊을 곳이 없어 카드 밖으로 나갔다(390px 실측). */}
+                        <dd className="min-w-0 text-sm break-all">
                             <a
                                 href={website.href}
                                 target="_blank"

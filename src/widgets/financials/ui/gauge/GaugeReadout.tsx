@@ -12,11 +12,11 @@ const NO_SCORE_TEXT = '-';
 interface GaugeReadoutProps {
     score: number | null;
     grade: FinancialsGrade;
-    summaryKo: string;
+    summary: string;
 }
 
 /** 점수가 `null`이면 숫자 자리에 `-`를 쓰고 `/ 100`은 숨긴다. */
-export function GaugeReadout({ score, grade, summaryKo }: GaugeReadoutProps) {
+export function GaugeReadout({ score, grade, summary }: GaugeReadoutProps) {
     return (
         <div className="text-center">
             <div className="flex items-baseline justify-center gap-1.5">
@@ -37,7 +37,7 @@ export function GaugeReadout({ score, grade, summaryKo }: GaugeReadoutProps) {
             >
                 {grade}
             </div>
-            <div className="mt-1 text-sm text-secondary-300">{summaryKo}</div>
+            <div className="mt-1 text-sm text-secondary-300">{summary}</div>
         </div>
     );
 }

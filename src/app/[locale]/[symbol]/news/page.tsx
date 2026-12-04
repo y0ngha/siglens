@@ -34,6 +34,10 @@ import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { NewsSnapshotProse } from '@/views/symbol/snapshot/renderers/NewsSnapshotProse';
+import {
+    symbolHeadingName,
+    SymbolHeadingName,
+} from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
 import { NewsAiSummary } from '@/widgets/news/NewsAiSummary';
 import { NewsAiSummaryErrorBoundary } from '@/widgets/news/NewsAiSummaryErrorBoundary';
@@ -223,7 +227,13 @@ export default async function NewsPage({ params }: Props) {
             {showNewsProse ? <JsonLd data={aiArticleJsonLd} /> : null}
             {newsListJsonLd ? <JsonLd data={newsListJsonLd} /> : null}
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <SymbolPageHeading>
+                <SymbolPageHeading
+                    name={symbolHeadingName(
+                        displayName,
+                        upper,
+                        assetInfo?.koreanName
+                    )}
+                >
                     {t(
                         isEquity
                             ? 'page.newsHeadingEquity'
@@ -233,6 +243,15 @@ export default async function NewsPage({ params }: Props) {
                 </SymbolPageHeading>
                 <NewsFactsSummary
                     displayName={displayName}
+                    headingName={
+                        <SymbolHeadingName
+                            {...symbolHeadingName(
+                                displayName,
+                                upper,
+                                assetInfo?.koreanName
+                            )}
+                        />
+                    }
                     assetClass={assetClass}
                     items={newsItems}
                 />

@@ -420,7 +420,7 @@ describe('useMarketNewsDigest', () => {
                 if (result.current.status !== 'error')
                     throw new Error('expected error');
                 expect(result.current.error.message).toBe(
-                    'AI 다이제스트 생성 중 오류가 발생했습니다.'
+                    'AI 요약을 만드는 중에 문제가 생겼어요.'
                 );
                 expect(consoleError).toHaveBeenCalledWith(
                     '[useWaitForMarketNewsCards] poll failed:',

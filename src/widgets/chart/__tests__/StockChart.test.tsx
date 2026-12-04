@@ -576,7 +576,7 @@ describe('StockChart', () => {
     it('renders empty state message when bars is empty', () => {
         render(<StockChart bars={[]} timeframe="1Day" />);
 
-        expect(screen.getByText('차트 데이터가 없습니다')).toBeInTheDocument();
+        expect(screen.getByText('차트 데이터가 없어요')).toBeInTheDocument();
     });
 
     it('단일 선 패인 지표마다 자기 스펙·가시성·패인 인덱스로 useLinePaneChart를 부른다', () => {
@@ -622,7 +622,7 @@ describe('StockChart', () => {
     it('creates the chart even when the first render has no bars, and draws once bars arrive', () => {
         const { rerender } = render(<StockChart bars={[]} timeframe="1Day" />);
         expect(mockCreateChart).toHaveBeenCalledTimes(1);
-        expect(screen.getByText('차트 데이터가 없습니다')).toBeInTheDocument();
+        expect(screen.getByText('차트 데이터가 없어요')).toBeInTheDocument();
 
         mockSetData.mockClear();
         rerender(<StockChart bars={mockBars} timeframe="1Day" />);
@@ -630,7 +630,7 @@ describe('StockChart', () => {
         expect(mockCreateChart).toHaveBeenCalledTimes(1);
         expect(mockSetData).toHaveBeenCalled();
         expect(
-            screen.queryByText('차트 데이터가 없습니다')
+            screen.queryByText('차트 데이터가 없어요')
         ).not.toBeInTheDocument();
     });
 

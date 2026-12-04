@@ -52,6 +52,7 @@ import {
 } from '@/views/symbol/fearGreed/utils/fearGreedFromBars';
 import { composeFearGreedDescription } from '@/views/symbol/fearGreed/utils/fearGreedMetaDescription';
 import { hasFearGreedScore } from '@/views/symbol/fearGreed/utils/hasFearGreedScore';
+import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
 import { symbolFactsSubject } from '@/views/symbol/utils/factsSubject';
 import { FearGreedPage } from '@/widgets/fear-greed/FearGreedPage';
@@ -273,7 +274,13 @@ export default async function SymbolFearGreedPage({ params }: Props) {
             <JsonLd data={webPageJsonLd} />
             <JsonLd data={breadcrumbJsonLd} />
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <SymbolPageHeading>
+                <SymbolPageHeading
+                    name={symbolHeadingName(
+                        displayName,
+                        ticker,
+                        assetInfo?.koreanName
+                    )}
+                >
                     {t('page.6cd32e', { v0: displayName })}
                 </SymbolPageHeading>
                 {/* 지표 일반 설명은 사이트 단위 `/fear-greed` 허브가 맡고, 이 문단이 종목이 속한 시장의

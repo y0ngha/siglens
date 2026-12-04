@@ -21,7 +21,7 @@ describe('FearGreedPageError 컴포넌트는', () => {
             );
             expect(
                 screen.getByText(
-                    '공포 탐욕 지수를 불러오는 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+                    '공포 탐욕 지수를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
                 )
             ).toBeInTheDocument();
         });

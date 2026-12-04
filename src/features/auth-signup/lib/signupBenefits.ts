@@ -1,5 +1,6 @@
 import {
     getAllowedTimeframes,
+    getMeteredRevealPolicy,
     getModelAccess,
     isInfoDepthAllowed,
     isTimeframeAllowed,
@@ -17,6 +18,7 @@ import { isValidTimeframe } from '@/shared/config/market';
  * 하루 사용 한도는 등급 간 차이가 없어(`TIER_CONFIG.limits`) 일부러 항목이 없다.
  */
 export type SignupBenefit =
+    | { readonly kind: 'levels' }
     | {
           readonly kind: 'timeframes';
           readonly from: Timeframe;
@@ -25,6 +27,20 @@ export type SignupBenefit =
     | { readonly kind: 'detail' }
     | { readonly kind: 'models'; readonly count: number }
     | { readonly kind: 'emailReport' };
+
+/**
+ * 지지선·저항선 가격을 모든 종목에서 보는지. 비회원은 하루 몇 종목만 가격대가 열리고(`getMeteredRevealPolicy`)
+ * 나머지는 "회원 전용"으로 잠긴다. 종목 화면의 "가입하고 가격대 보기"를 누르고 온 사람이 찾는 혜택이라 맨 앞에 둔다.
+ */
+function levelsBenefit(
+    config: TierConfig,
+    signedUpTier: Tier
+): SignupBenefit | null {
+    const guestIsMetered = getMeteredRevealPolicy('free', config) !== null;
+    const memberIsMetered =
+        getMeteredRevealPolicy(signedUpTier, config) !== null;
+    return guestIsMetered && !memberIsMetered ? { kind: 'levels' } : null;
+}
 
 /** 회원 등급이 무료(비회원) 등급과 다른 시간 프레임의 범위. 같으면 `null`. */
 function timeframesBenefit(
@@ -86,7 +102,7 @@ function emailReportBenefit(
 /**
  * 가입하면 새로 열리는 것을 등급 설정에서 계산한다. 문구가 설정과 어긋나 부풀려지지 않도록
  * 손으로 적은 목록이 아니라 core `TIER_CONFIG`와 같은 판정 함수를 쓰고, 가입 회원 등급이 무료와
- * 실제로 다른 항목만 돌려준다. 순서는 화면 순서다: 시간 프레임, 상세 분석, 모델, 메일 리포트.
+ * 실제로 다른 항목만 돌려준다. 순서는 화면 순서다: 가격대, 시간 프레임, 상세 분석, 모델, 메일 리포트.
  */
 export function signupBenefits(
     config: TierConfig = TIER_CONFIG,
@@ -94,6 +110,7 @@ export function signupBenefits(
     signedUpTier: Tier = SIGNED_UP_USER_TIER
 ): SignupBenefit[] {
     return [
+        levelsBenefit(config, signedUpTier),
         timeframesBenefit(config, signedUpTier),
         detailBenefit(config, signedUpTier),
         modelsBenefit(config, signedUpTier),

@@ -314,7 +314,7 @@ describe('FutureDirectionCard', () => {
             });
             expect(
                 screen.getByText(
-                    `집계 기관에 따라 목표가가 ${TARGET_DISAGREE_THRESHOLD_PCT}% 넘게 다릅니다. 위 수치는 FMP 집계, 이 줄은 Yahoo Finance 집계입니다.`
+                    `집계 기관에 따라 목표가가 ${TARGET_DISAGREE_THRESHOLD_PCT}% 넘게 달라요. 위 수치는 FMP 집계, 이 줄은 Yahoo Finance 집계예요.`
                 )
             ).toBeInTheDocument();
         });

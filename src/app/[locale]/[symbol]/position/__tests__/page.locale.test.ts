@@ -27,6 +27,8 @@ vi.mock('next/navigation', () => ({
     }),
 }));
 
+import { createElement, Fragment, type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { findElementByType } from '@/__tests__/utils/findElementByType';
 import PositionPage from '@/app/[locale]/[symbol]/position/page';
@@ -93,10 +95,15 @@ describe('PositionPage — 로케일', () => {
             params: Promise.resolve({ locale: 'ko', symbol: 'AAPL' }),
         });
 
-        // 두 조각(`{displayName} {문구}`)으로 이으면 children이 배열이 되고 어순이 한국어에 고정된다.
+        // 두 조각(`{displayName} {문구}`)으로 이으면 어순이 한국어에 고정된다. 제목은 번역 메시지 하나를 그리고,
+        // 그 안의 종목명 자리만 모바일에서 영문명·티커를 접는 `SymbolHeadingName`으로 바뀐다(글자는 그대로다).
         const heading = findElementByType(tree, 'h2');
+        const children = (heading?.props as { children: ReactNode } | undefined)
+            ?.children;
         expect(
-            (heading?.props as { children: unknown } | undefined)?.children
+            renderToStaticMarkup(
+                createElement(Fragment, null, children)
+            ).replace(/<[^>]+>/g, '')
         ).toBe('애플, Apple Inc. (AAPL) 지금 가격은 이 아파트 몇 층?');
     });
 });
