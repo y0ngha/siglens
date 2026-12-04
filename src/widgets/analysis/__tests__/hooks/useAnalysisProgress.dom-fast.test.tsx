@@ -2,6 +2,7 @@ import { renderHook, act } from '@testing-library/react';
 import {
     useAnalysisProgress,
     ANALYSIS_PHASE_COUNT,
+    ANALYSIS_PHASE_INTERVAL_MS,
     ANALYSIS_TIP_COUNT,
 } from '@/widgets/analysis/hooks/useAnalysisProgress';
 
@@ -29,7 +30,7 @@ describe('useAnalysisProgress', () => {
         );
 
         act(() => {
-            vi.advanceTimersByTime(60_000);
+            vi.advanceTimersByTime(ANALYSIS_PHASE_INTERVAL_MS);
         });
 
         expect(result.current.phaseIndex).toBe(1);
@@ -65,7 +66,9 @@ describe('useAnalysisProgress', () => {
         );
 
         act(() => {
-            vi.advanceTimersByTime(60_000 * (ANALYSIS_PHASE_COUNT + 5));
+            vi.advanceTimersByTime(
+                ANALYSIS_PHASE_INTERVAL_MS * (ANALYSIS_PHASE_COUNT + 5)
+            );
         });
 
         expect(result.current.phaseIndex).toBe(ANALYSIS_PHASE_COUNT - 1);
@@ -112,7 +115,7 @@ describe('useAnalysisProgress', () => {
         );
 
         act(() => {
-            vi.advanceTimersByTime(60_000 * 3);
+            vi.advanceTimersByTime(ANALYSIS_PHASE_INTERVAL_MS * 3);
         });
 
         expect(result.current.phaseIndex).toBe(3);

@@ -3586,12 +3586,12 @@
                 "ruleBody": "AI 서술 없이 규칙으로만 계산한 점수예요. 데이터: {source}."
             },
             "ChartContent": {
-                "93c3a3": "차트는 프리마켓과 애프터마켓 주가를 반영하지 않습니다. | ",
+                "93c3a3": "차트에는 정규장 주가만 나와요. ",
                 "d1a23e": "패널 너비 조절",
-                "extendedHoursNotice": "음영 구간은 프리마켓과 애프터마켓(시간외) 거래이며, 지표와 AI 분석은 정규장 봉만 사용합니다. | ",
+                "extendedHoursNotice": "음영 구간은 프리마켓과 애프터마켓(시간외) 거래예요. 지표와 AI 분석은 정규장 봉만 써요. ",
                 "f69071": "AI 차트 분석",
-                "quoteAsOfLoad": "시세는 페이지를 불러온 시점 기준이에요.",
-                "quoteDelayed": "시세 데이터는 약 {v0}분 지연됩니다."
+                "quoteAsOfLoad": "시세는 페이지를 연 시점 기준이에요.",
+                "quoteDelayed": "시세는 약 {v0}분 늦게 나와요."
             },
             "CongressSnapshotProse": {
                 "739702": "{v0} 의회 거래 동향: {v1}",
@@ -3676,7 +3676,8 @@
                 "more": "더보기"
             },
             "SymbolPageClient": {
-                "ddb88e": "AI 분석 보기"
+                "ddb88e": "AI 분석 보기",
+                "overallCta": "종합 분석 보기"
             },
             "SymbolTabs": {
                 "765f05": "분석 종류"
@@ -4121,7 +4122,7 @@
                 "fc05d0": "지금 가격으로 다시 계산"
             },
             "RecordEntryLink": {
-                "entry": "분석 기록과 측정 방법"
+                "entry": "지난 분석이 얼마나 맞았는지 보기"
             },
             "baseRate": {
                 "levelLine": "가격대에 닿은 뒤 지켜진 비율은 {held}%였어요. 다른 날에 현재가에서 같은 만큼 떨어뜨려 그은 선은 {placebo}%였어요. ({symbols}종목의 {from}~{to}년 일봉에서 {n, number}번 닿은 기준)",
@@ -4149,6 +4150,8 @@
                 "kindMonthly": "월봉",
                 "kindWeekly": "주봉",
                 "locked": "회원 전용",
+                "lockedCta": "가입하고 가격대 보기",
+                "lockedReason": "비회원은 하루 {count, plural, =1 {한 종목} other {#종목}}까지 볼 수 있어요.",
                 "marketBasis": "비교 지수는 {v0} 기준이에요.",
                 "marketChange": "최근 {v0}거래일 변화는 {v1} {v2}, 지수 {v3}예요.",
                 "marketTrend": "비교 지수 {v0}의 추세는 {v1} 흐름이에요.",
@@ -4224,9 +4227,14 @@
                     "revealedCta": "가입하고 모든 종목에서 보기",
                     "revealedTitle": "오늘 무료로 전체 분석을 볼 수 있는 종목이에요"
                 },
-                "reanalyze": "재분석",
-                "reanalyzeCooldown": "재분석 가능까지 {v0}",
+                "reanalyze": "다시 분석하기",
+                "reanalyzeCooldown": "{minutes, plural, =0 {{seconds}초} other {{seconds, plural, =0 {{minutes}분} other {{minutes}분 {seconds}초}}}} 뒤에 다시 분석할 수 있어요",
                 "signupSkillUpsell": "회원가입하면 {v0}개 분석 기법을 모두 적용한 상세 분석을 받아볼 수 있어요."
+            },
+            "peekBar": {
+                "open": "분석 전체 보기",
+                "resistance": "저항",
+                "support": "지지"
             },
             "planCheck": {
                 "aboveEntryZone": "현재가가 권장 진입 구간보다 {v0}% 높아요. 이 계획은 눌림을 기다리는 것을 전제로 해요.",
@@ -4257,12 +4265,12 @@
                     "p5": "AI 종합 해석 작성 중"
                 },
                 "tip": {
-                    "t0": "{v0}종 보조지표와 {v1}개 분석 기법을 조합해 분석합니다.",
-                    "t1": "AI 분석은 보통 5분 정도 걸려요. 길어지면 최대 15분까지 걸릴 수 있어요.",
-                    "t2": "화면을 띄워 놓고 다른 작업을 하셔도 돼요. 분석이 완료되면 자동으로 결과가 표시돼요.",
-                    "t3": "RSI, MACD, 볼린저 밴드 등 보조지표의 시그널을 종합하여 추세를 판단하고 있어요.",
+                    "t0": "보조지표 {v0}종과 분석 기법 {v1}개를 함께 써서 분석해요.",
+                    "t1": "AI 분석은 보통 1분 안에 끝나요. 고른 모델에 따라 몇 분 걸릴 수도 있어요.",
+                    "t2": "다른 일을 하다 와도 돼요. 분석이 끝나면 결과가 바로 떠요.",
+                    "t3": "RSI, MACD, 볼린저 밴드 같은 보조지표 신호를 모아 추세를 판단하고 있어요.",
                     "t4": "엘리어트 파동, 피보나치 등 다양한 전략을 데이터에 적용하고 있어요.",
-                    "t5": "지표 기반 시나리오와 주요 가격대, 리스크 요인을 정리합니다.",
+                    "t5": "지표로 본 시나리오와 주요 가격대, 리스크 요인을 정리하고 있어요.",
                     "t6": "헤드앤숄더, 더블바텀 등 차트 패턴과 캔들 패턴을 동시에 탐지하고 있어요.",
                     "t7": "한 번 분석한 결과는 한동안 저장해 두어서, 다시 열면 바로 볼 수 있어요."
                 }
@@ -4487,11 +4495,21 @@
             }
         },
         "ask-ai-fab": {
+            "chartQuestion": "{name} {timeframe} 차트에서 지금 추세와 지지선, 저항선 알려줘",
             "guideQuestion": "가이드: {title}. 차트 예시와 함께 쉽게 설명해 줘",
             "label": "시그렌즈 AI에게 물어보기",
             "newTab": "(새 탭)",
             "question": "{name} 지금 어떤 상황인지 종합적으로 알려줘",
-            "shortLabel": "AI에게 묻기"
+            "shortLabel": "AI에게 묻기",
+            "tabQuestion": {
+                "congress": "{name} 최근 의회 거래 내역 정리해줘",
+                "fearGreed": "{name} 공포 탐욕 지수가 지금 어떤 상태인지 알려줘",
+                "financials": "{name} 재무제표에서 눈여겨볼 점 알려줘",
+                "flows": "{name} 최근 수급 흐름 알려줘",
+                "fundamental": "{name} 실적과 밸류에이션에서 눈여겨볼 점 알려줘",
+                "news": "{name} 최근 뉴스에서 중요한 것만 정리해줘",
+                "options": "{name} 옵션 시장 분위기 알려줘"
+            }
         },
         "backtesting": {
             "BacktestTabs": {

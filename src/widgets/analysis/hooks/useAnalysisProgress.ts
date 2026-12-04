@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MS_PER_MINUTE } from '@/shared/config/time';
+import { MS_PER_SECOND } from '@/shared/config/time';
 
 /**
  * 단계·팁 **개수**만 코드가 안다. 문구는 `widgets.analysis.progress`에 있다.
@@ -11,7 +11,14 @@ import { MS_PER_MINUTE } from '@/shared/config/time';
  */
 export const ANALYSIS_PHASE_COUNT = 6;
 
-const PHASE_INTERVAL_MS = MS_PER_MINUTE;
+/**
+ * 단계 하나를 보여 주는 시간. 기본 모델(flash) 차트 분석은 LLM 응답이 약 20초, 쉽게보기 재작성이 약 5초라
+ * (로컬 dev `[Usage]` 로그 `latencyMs` 20,328·19,972·21,086 / 5,022·5,341) 화면에서는 약 40초 만에 끝난다
+ * (2026-12-04 로컬 실측, AAPL 1시간 봉). 예전 1분 간격은 그 40초 내내 첫 단계에 머물러 멈춘 것처럼 보였다.
+ * 8초면 여섯 단계가 약 40초에 마지막 단계에 닿는다. 더 느린 모델(프리미엄 248.5초 사례, `withDeadline.ts`)은
+ * 마지막 단계에 머문다. 진행 문구의 "보통 1분 안에 끝나요"(`progress.tip.t1`)와 같은 근거다.
+ */
+export const ANALYSIS_PHASE_INTERVAL_MS = 8 * MS_PER_SECOND;
 
 export const ANALYSIS_TIP_COUNT = 8;
 
@@ -98,7 +105,7 @@ export function useAnalysisProgress({
             setPhaseIndex(prev =>
                 prev < ANALYSIS_PHASE_COUNT - 1 ? prev + 1 : prev
             );
-        }, PHASE_INTERVAL_MS);
+        }, ANALYSIS_PHASE_INTERVAL_MS);
         return () => {
             window.clearInterval(intervalId);
         };

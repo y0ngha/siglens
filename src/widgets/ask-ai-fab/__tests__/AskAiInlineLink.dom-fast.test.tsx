@@ -33,6 +33,24 @@ describe('AskAiInlineLink', () => {
         );
     });
 
+    it('봉 주기 라벨을 주면 그 차트의 추세와 지지선, 저항선을 묻는다', () => {
+        render(
+            <AskAiInlineLink
+                name="애플"
+                localePrefix="/"
+                timeframeLabel="1시간"
+            />
+        );
+
+        expect(screen.getByRole('link')).toHaveAttribute(
+            'href',
+            aiAskUrl(
+                '/',
+                '애플 1시간 차트에서 지금 추세와 지지선, 저항선 알려줘'
+            )
+        );
+    });
+
     it('새 탭으로 열리고 nofollow noopener이며 인라인 표식을 단다', () => {
         render(<AskAiInlineLink name="애플" localePrefix="/" />);
 

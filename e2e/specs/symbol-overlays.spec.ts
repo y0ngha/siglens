@@ -34,10 +34,10 @@ test.describe('symbol overlays: 데스크톱', () => {
             name: /시그렌즈 AI에게 물어보기/,
         });
         await expect(inline).toBeVisible();
-        // 떠 있는 버튼(`symbol-chat.spec.ts`)과 같은 목적지: ai 호스트, 접두사 없는 `/`, 종목 질문.
+        // 떠 있는 버튼(`symbol-chat.spec.ts`)과 같은 ai 호스트·접두사 없는 `/`. 질문은 보고 있는 봉 주기의 차트를 묻는다.
         await expectAskAiDestination(inline, {
             pathname: '/',
-            questionFragment: '지금 어떤 상황인지 종합적으로 알려줘',
+            questionFragment: '1일 차트에서 지금 추세와 지지선, 저항선 알려줘',
         });
         await expect(page.locator(FLOATING_LINK)).toBeHidden();
     });
@@ -57,7 +57,8 @@ test.describe('symbol overlays: 데스크톱', () => {
         await expect(inline).toBeVisible();
         await expectAskAiDestination(inline, {
             pathname: '/en',
-            questionFragment: 'Give me an overall read on how',
+            questionFragment:
+                'what are the current trend, support and resistance',
         });
         await expect(page.locator(FLOATING_LINK)).toBeHidden();
     });
@@ -97,8 +98,8 @@ test.describe('@webkit symbol overlays: 모바일', () => {
         ).toBeAttached();
         await expect(page.locator(FLOATING_LINK)).toBeHidden();
 
-        // 한눈에 보기 카드는 시트 콘텐츠 맨 위(인라인 링크 위)에 있고 세 행을 갖는다.
-        // 시트는 PEEK에서 아래가 잘려 있어 보임이 아니라 DOM 존재와 순서로 확인한다.
+        // 한눈에 보기 카드는 시트 콘텐츠에 있고 세 행을 갖는다. PEEK에서는 그 위의 요약 바에 가려
+        // 잘려 있으므로 보임이 아니라 DOM 존재로 확인한다.
         const sheetCard = page.locator(
             '[data-vaul-drawer] [data-analysis-conclusion]'
         );
@@ -106,26 +107,20 @@ test.describe('@webkit symbol overlays: 모바일', () => {
         // 세 행은 픽스처 추세가 약세가 아니라는 전제다 — 약세면 무효화 기준 행이 빠져 두 행이 된다.
         await expect(sheetCard.locator('dl > div')).toHaveCount(3);
         await expect(sheetCard.locator('h2')).toHaveText('한눈에 보기');
-        // 목적: PEEK에서도 카드 제목과 헤드라인(분석 중이면 진행 문구, 끝났으면 추세)이 뷰포트
-        // 안에 있다. 첫 가격 행은 툴바 높이에 달려 있어 단언하지 않는다.
+        // 목적: PEEK 띠에 요약 바(추세·저항·지지 + "분석 전체 보기")가 뷰포트 안에 보인다.
         // vaul의 열림 애니메이션이 끝나기 전(약 1초)에는 시트가 아직 움직이므로 한 번 읽지 않고
         // 값이 맞을 때까지 다시 읽는다.
+        const peekBar = page.locator('[data-vaul-drawer] [data-analysis-peek]');
+        await expect(peekBar).toContainText('분석 전체 보기');
         await expect(async () => {
             const viewportHeight = await page.evaluate(
                 () => window.innerHeight
             );
-            const headingBox = await sheetCard.locator('h2').boundingBox();
-            const headlineBox = await sheetCard
-                .locator('[data-conclusion-headline]')
-                .boundingBox();
-            expect(headingBox).not.toBeNull();
-            expect(headlineBox).not.toBeNull();
-            expect(headingBox?.y ?? Infinity).toBeGreaterThanOrEqual(0);
+            const barBox = await peekBar.boundingBox();
+            expect(barBox).not.toBeNull();
+            expect(barBox?.y ?? Infinity).toBeGreaterThanOrEqual(0);
             expect(
-                (headingBox?.y ?? Infinity) + (headingBox?.height ?? 0)
-            ).toBeLessThanOrEqual(viewportHeight);
-            expect(
-                (headlineBox?.y ?? Infinity) + (headlineBox?.height ?? 0)
+                (barBox?.y ?? Infinity) + (barBox?.height ?? 0)
             ).toBeLessThanOrEqual(viewportHeight);
         }).toPass({ timeout: 10_000 });
 

@@ -1,14 +1,20 @@
 'use client';
 
 /**
- * 패널 하단 재분석 버튼 — 분석 중·쿨다운 동안 문구를 바꾸고 누를 수 없게 한다.
+ * 패널 맨 아래 "다시 분석하기" — 분석 중·쿨다운 동안 문구를 바꾸고 누를 수 없게 한다.
+ *
+ * 분석을 다 읽은 사람이 다음에 할 일은 종합 분석이나 시그렌즈 AI로 가는 것이라(호출부의 `endActions`)
+ * 이 버튼은 채움이 아니라 글자 버튼(`BUTTON_GHOST`)이다. 쿨다운 중에는 버튼처럼 보이지 않는
+ * 안내 문장("29초 뒤에 다시 분석할 수 있어요")으로 바뀐다.
  */
 import { useTranslations } from 'next-intl';
+import { BUTTON_GHOST } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
+import { RefreshIcon } from '@/shared/ui/StrokeIcons';
 import { useCountdownMs } from '../hooks/useCountdownMs';
 import {
-    formatCooldown,
     selectReanalyzeLabelKind,
+    splitCooldown,
     type ReanalyzeLabelKind,
 } from '../utils/reanalyzeLabel';
 
@@ -25,7 +31,7 @@ interface ReanalyzeButtonProps {
  * 비활성은 `disabled`가 아니라 `aria-disabled`로 표현한다(REACT.md#AX-3) — 포커스를
  * 받는 순간(`onIntent`가 쿨다운을 읽어 옴) 또는 누른 직후(분석 시작) 비활성으로
  * 바뀌는데, `disabled`면 포커스가 `body`로 떨어져 키보드 사용자가 위치를 잃는다.
- * 클릭은 핸들러에서 막는다.
+ * 같은 이유로 쿨다운 안내도 요소를 바꾸지 않고 같은 `<button>`의 글자만 바꾼다. 클릭은 핸들러에서 막는다.
  */
 export function ReanalyzeButton({
     isAnalyzing,
@@ -41,10 +47,10 @@ export function ReanalyzeButton({
     // 키를 이 파일의 리터럴 호출로 둔다 — extract.mjs가 클라이언트 키로 정적 수집한다.
     const labelByKind: Record<ReanalyzeLabelKind, () => string> = {
         analyzing: () => tPanel('analyzing'),
-        cooldown: () =>
-            tPanel('reanalyzeCooldown', {
-                v0: formatCooldown(reanalyzeCooldownMs),
-            }),
+        cooldown: () => {
+            const { minutes, seconds } = splitCooldown(reanalyzeCooldownMs);
+            return tPanel('reanalyzeCooldown', { minutes, seconds });
+        },
         idle: () => tPanel('reanalyze'),
     };
     return (
@@ -58,12 +64,13 @@ export function ReanalyzeButton({
             aria-disabled={isDisabled}
             title={kind === 'cooldown' ? t('AnalysisPanel.550fe5') : undefined}
             className={cn(
-                'w-full rounded-lg px-4 py-2 text-sm font-semibold tabular-nums transition-colors focus-visible:ring-1 focus-visible:ring-primary-500 focus-visible:outline-none',
-                isDisabled
-                    ? 'cursor-not-allowed bg-primary-600/40 text-secondary-300'
-                    : 'bg-primary-600 text-white hover:bg-primary-700'
+                BUTTON_GHOST,
+                'min-h-11 w-full px-4 text-sm tabular-nums',
+                isDisabled &&
+                    'cursor-not-allowed font-normal hover:text-secondary-400'
             )}
         >
+            {kind === 'idle' && <RefreshIcon className="size-4" />}
             {labelByKind[kind]()}
         </button>
     );

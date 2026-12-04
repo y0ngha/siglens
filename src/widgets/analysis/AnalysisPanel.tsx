@@ -12,6 +12,7 @@ import type {
     TierInfoDepth,
     Timeframe,
 } from '@y0ngha/siglens-core';
+import type { ReactNode } from 'react';
 import type { AnalysisFeedbackContext } from '@/entities/feedback/types';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
@@ -152,6 +153,12 @@ interface AnalysisPanelProps {
      * 상세가 잠긴 분석은 `true`여도 버튼을 그리지 않는다.
      */
     showCopyReport: boolean;
+    /**
+     * 패널 맨 아래(평가 버튼 뒤, "다시 분석하기" 앞)에 놓는 다음 행동. 종목 화면은 "종합 분석 보기"(채움)와
+     * "시그렌즈 AI에게 물어보기"(테두리)를 넣는다. 분석을 다 읽은 사람이 갈 곳이 주 버튼이고, 재분석은
+     * 글자 버튼으로 물러난다. 공유 페이지처럼 넘기지 않으면 아무것도 그리지 않는다.
+     */
+    endActions?: ReactNode;
 }
 
 export function AnalysisPanel({
@@ -185,6 +192,7 @@ export function AnalysisPanel({
     feedbackSettings,
     hideTrendBadge = false,
     showCopyReport,
+    endActions,
 }: AnalysisPanelProps) {
     // showProgress·progressPhaseIndex·progressTipIndex는 ChartContent가 관리한다.
     // useAnalysisProgress 훅이 타이머/상태를 소유하므로 데스크톱·모바일 두 인스턴스가
@@ -217,6 +225,7 @@ export function AnalysisPanel({
         // 오해를 준다.
         showPersonalizedBadge: isPersonalized && !isFallback,
         showRiskLevel: !locked.hasLockedPartialDetail,
+        isBusy,
     };
     const overlayControls = toOverlayCardControls(
         hiddenOverlayKeys,
@@ -252,7 +261,8 @@ export function AnalysisPanel({
             )}
             <AnalysisStatsLine
                 detectedSkillCount={
-                    locked.hasLockedDetails
+                    // 분석 중에는 이전 결과의 개수라 숨긴다(머리의 분석 시각과 같은 이유).
+                    locked.hasLockedDetails || isBusy
                         ? null
                         : skillResults.detectedPatterns.length +
                           skillResults.strategies.length
@@ -328,8 +338,10 @@ export function AnalysisPanel({
                 isFallback={isFallback}
             />
 
+            {endActions}
+
             {onReanalyze !== undefined && (
-                <div className="mt-1">
+                <div className="-mt-2">
                     <ReanalyzeButton
                         isAnalyzing={isBusy}
                         reanalyzeCooldownUntil={reanalyzeCooldownUntil}

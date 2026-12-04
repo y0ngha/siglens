@@ -6,7 +6,7 @@ import type {
     TierInfoDepth,
 } from '@y0ngha/siglens-core';
 import dynamic from 'next/dynamic';
-import { Suspense, useMemo, type ReactNode } from 'react';
+import { Suspense, useCallback, useMemo, type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
 import { pickAssetName } from '@/entities/ticker/lib/ticker';
@@ -22,6 +22,7 @@ import { useHydrated } from '@/shared/hooks/useHydrated';
 import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
 import { localePath } from '@/shared/i18n/locales';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
+import { timeframeLabel } from '@/shared/lib/timeframeLabel';
 import { Spinner } from '@/shared/ui/Spinner';
 import { AskAiInlineLink } from '@/widgets/ask-ai-fab/ui/AskAiInlineLink';
 import { ChartErrorFallback } from '@/widgets/chart/ChartErrorFallback';
@@ -33,8 +34,10 @@ import { useMobileSheet } from './hooks/useMobileSheet';
 import { useTimeframeChange } from './hooks/useTimeframeChange';
 import type { MobileAnalysisSheet as MobileAnalysisSheetComponent } from './MobileAnalysisSheet';
 import { SymbolPageProvider } from './SymbolPageContext';
+import { ChartAnalysisNextActions } from './ui/chart/ChartAnalysisNextActions';
 import { ChartTimeframeBar } from './ui/chart/ChartTimeframeBar';
 import { symbolFactsSubject } from './utils/factsSubject';
+import { tabsFor } from './utils/symbolTabsConfig';
 
 /**
  * `dynamic()`이 기대하는 default-export 모듈 형태. `MobileAnalysisSheet`는 named
@@ -157,6 +160,10 @@ export function SymbolPageClient({
         setMobileSheetContent,
     } = useMobileSheet();
     const assetInfo = useAssetInfo(symbol);
+    const openMobileSheet = useCallback(
+        () => setSheetSnap(SNAP_FULL),
+        [setSheetSnap]
+    );
     // 서버가 넘긴 프로필이 우선이고, 없으면 자산 정보로 해석한다(미도착이면 undefined).
     // 프리·애프터마켓 한 줄은 미국 주식에만 붙는다 — 프로필을 확정할 수 없으면 붙이지
     // 않는다(서버 액션도 같은 판정을 다시 하지만 호출 자체를 아낀다).
@@ -188,21 +195,33 @@ export function SymbolPageClient({
     const isMobileViewport = useIsMobileViewport();
     // seed가 없으면 서버·하이드레이션 렌더에서 차트를 그리지 않는다(`hasBarsSeed` JSDoc).
     const canRenderChart = hasBarsSeed || isHydrated;
-    // 차트 탭의 "AI에게 물어보기" 링크는 떠 있는 버튼 대신 AI 패널 맨 위에 흐른다(`globals.css`가
+    // 차트 탭의 "AI에게 물어보기" 링크는 떠 있는 버튼 대신 AI 패널 맨 아래에 흐른다(`globals.css`가
     // 이 링크가 있으면 `AskAiFab`을 숨긴다). 질문의 종목명은 레이아웃의 `AskAiFab`과 같은 식
-    // (`pickAssetName`)이라 같은 `href`가 된다. `ChartContent`가 `analysisContent` 메모의 의존성으로
-    // 쓰므로 요소 정체성을 유지한다(`ChartContent.factsMemo.test.tsx`).
+    // (`pickAssetName`)이고, 질문은 보고 있는 봉 주기의 차트를 묻는다. `ChartContent`가 `analysisContent`
+    // 메모의 의존성으로 쓰므로 요소 정체성을 유지한다(`ChartContent.factsMemo.test.tsx`).
     const symbolAssetName = assetInfo
         ? pickAssetName(assetInfo, assetInfo.symbol, locale)
         : symbol.toUpperCase();
-    const askAiSlot = useMemo(
+    // 종합 탭이 없는 자산(탭 목록이 프로필로 갈린다)에는 채움 링크를 두지 않는다. 프로필을 아직 모르면
+    // 미국 주식 프로필로 본다 — 탭 레일과 같은 판정이다.
+    const overallHref =
+        tabsFor(resolvedProfile ?? DEFAULT_MARKET_PROFILE)
+            .find(tab => tab.key === 'overall')
+            ?.hrefBuilder(symbol.toUpperCase()) ?? null;
+    const panelEndSlot = useMemo(
         () => (
-            <AskAiInlineLink
-                name={symbolAssetName}
-                localePrefix={localePath(locale, '/')}
+            <ChartAnalysisNextActions
+                overallHref={overallHref}
+                askAiLink={
+                    <AskAiInlineLink
+                        name={symbolAssetName}
+                        localePrefix={localePath(locale, '/')}
+                        timeframeLabel={timeframeLabel(timeframe, locale)}
+                    />
+                }
             />
         ),
-        [symbolAssetName, locale]
+        [overallHref, symbolAssetName, locale, timeframe]
     );
 
     return (
@@ -228,7 +247,7 @@ export function SymbolPageClient({
                     isTierHydrated={isTierHydrated}
                     timeframes={allowedTimeframes}
                     onLockedTimeframeClick={openTimeframeNudge}
-                    onOpenAnalysisSheet={() => setSheetSnap(SNAP_FULL)}
+                    onOpenAnalysisSheet={openMobileSheet}
                 />
                 {/* md+: 높이를 놓는다(`md:flex-none`) — 높이는 ChartContent의 차트
                     컬럼과 AI 패널이 `--symbol-chart-h`로 직접 들고 있다. 대신
@@ -274,11 +293,12 @@ export function SymbolPageClient({
                                         seedHasFormingBarTrimmed
                                     }
                                     fmpSymbol={assetInfo?.fmpSymbol}
+                                    panelEndSlot={panelEndSlot}
+                                    onOpenMobileSheet={openMobileSheet}
                                     // 프리·애프터마켓 시세(표시 전용)는 `StockChart` 헤더 띠 안의
                                     // flex 칸(왼쪽, 메뉴 셋 앞)으로 렌더한다 — 제목 `h1` 행에 형제로
                                     // 두면 캡션이 나타날 때 h1 폭이 줄어 줄바꿈이 바뀐다. 호출은 사용자 입력이 있은 뒤에만 나간다
                                     // (`useExtendedHoursQuote`), 크롤러 렌더는 FMP를 건드리지 않는다.
-                                    panelTopSlot={askAiSlot}
                                     chartHeaderStartSlot={
                                         resolvedProfile === 'us-equity' ? (
                                             <ExtendedHoursQuoteLine

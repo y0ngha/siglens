@@ -7,6 +7,7 @@ import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { useHydrated } from '@/shared/hooks/useHydrated';
 import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
+import { timeframeLabel } from '@/shared/lib/timeframeLabel';
 import type { AssetInfo } from '@/shared/lib/types';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 import { IntlTestProvider } from '@/shared/test-utils/intlRenderWrapper';
@@ -83,8 +84,8 @@ vi.mock('@/views/symbol/ChartContent', () => ({
     ChartContent: (props: Record<string, unknown>) => (
         <div data-testid="chart-content">
             {props.symbol as string}
-            <div data-testid="panel-top-slot">
-                {props.panelTopSlot as React.ReactNode}
+            <div data-testid="panel-end-slot">
+                {props.panelEndSlot as React.ReactNode}
             </div>
         </div>
     ),
@@ -253,10 +254,15 @@ describe('SymbolPageClient', () => {
     });
 
     /*
-     * 차트 탭의 Ask-AI 링크는 AI 패널 맨 위 슬롯으로 들어간다. 종목 레이아웃의 떠 있는 버튼과
-     * 같은 href여야 한다 — 두 곳이 갈라지면 같은 종목이 화면에 따라 다른 질문을 채운다.
+     * 차트 탭의 Ask-AI 링크는 AI 패널 맨 아래 슬롯으로 들어가고, 보고 있는 봉 주기의 차트를 묻는다.
+     * 종목명은 종목 레이아웃의 떠 있는 버튼과 같은 식(`pickAssetName`)이다.
      */
-    describe('panelTopSlot의 Ask-AI 링크', () => {
+    describe('panelEndSlot의 다음 행동', () => {
+        const askLink = () =>
+            within(screen.getByTestId('panel-end-slot')).getByRole('link', {
+                name: /AI/,
+            });
+
         const APPLE_INFO = {
             symbol: 'AAPL',
             name: 'Apple Inc.',
@@ -273,12 +279,10 @@ describe('SymbolPageClient', () => {
             render(<SymbolPageClient {...defaultProps} />);
 
             const question = catalogTranslator('widgets.ask-ai-fab', 'ko')(
-                'question',
-                { name: '애플' }
+                'chartQuestion',
+                { name: '애플', timeframe: timeframeLabel('1Day', 'ko') }
             );
-            expect(
-                within(screen.getByTestId('panel-top-slot')).getByRole('link')
-            ).toHaveAttribute('href', aiAskUrl('/', question));
+            expect(askLink()).toHaveAttribute('href', aiAskUrl('/', question));
         });
 
         it('en: 영어 종목명 질문과 /en 접두 경로를 href에 싣는다', () => {
@@ -288,12 +292,13 @@ describe('SymbolPageClient', () => {
             });
 
             const question = catalogTranslator('widgets.ask-ai-fab', 'en')(
-                'question',
-                { name: 'Apple Inc.' }
+                'chartQuestion',
+                { name: 'Apple Inc.', timeframe: timeframeLabel('1Day', 'en') }
             );
-            expect(
-                within(screen.getByTestId('panel-top-slot')).getByRole('link')
-            ).toHaveAttribute('href', aiAskUrl('/en', question));
+            expect(askLink()).toHaveAttribute(
+                'href',
+                aiAskUrl('/en', question)
+            );
         });
 
         it('자산 정보가 아직 없으면 대문자 티커로 질문을 만든다', () => {
@@ -301,12 +306,22 @@ describe('SymbolPageClient', () => {
             render(<SymbolPageClient {...defaultProps} symbol="aapl" />);
 
             const question = catalogTranslator('widgets.ask-ai-fab', 'ko')(
-                'question',
-                { name: 'AAPL' }
+                'chartQuestion',
+                { name: 'AAPL', timeframe: timeframeLabel('1Day', 'ko') }
             );
+            expect(askLink()).toHaveAttribute('href', aiAskUrl('/', question));
+        });
+
+        it('채움 링크 "종합 분석 보기"가 AI 링크보다 먼저 오고 종합 탭으로 간다', () => {
+            render(<SymbolPageClient {...defaultProps} symbol="aapl" />);
+
+            const slot = within(screen.getByTestId('panel-end-slot'));
+            const overall = slot.getByRole('link', { name: '종합 분석 보기' });
+            expect(overall).toHaveAttribute('href', '/AAPL/overall');
             expect(
-                within(screen.getByTestId('panel-top-slot')).getByRole('link')
-            ).toHaveAttribute('href', aiAskUrl('/', question));
+                overall.compareDocumentPosition(askLink()) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
         });
     });
 

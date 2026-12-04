@@ -559,7 +559,7 @@ describe('AnalysisPanel', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: /재분석/ })
+            screen.getByRole('button', { name: /다시 분석하기/ })
         ).toBeInTheDocument();
     });
 
@@ -576,12 +576,54 @@ describe('AnalysisPanel', () => {
                 onReanalyzeIntent={onReanalyzeIntent}
             />
         );
-        const button = screen.getByRole('button', { name: /재분석/ });
+        const button = screen.getByRole('button', { name: /다시 분석하기/ });
 
         fireEvent.pointerEnter(button);
         fireEvent.focus(button);
 
         expect(onReanalyzeIntent).toHaveBeenCalledTimes(2);
+    });
+
+    it('endActions는 평가 버튼 뒤, "다시 분석하기" 앞에 놓인다', () => {
+        render(
+            <AnalysisPanel
+                showCopyReport={false}
+                symbol="AAPL"
+                analysis={makeAnalysis()}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+                onReanalyze={vi.fn()}
+                endActions={<span data-testid="next-actions">next</span>}
+            />
+        );
+
+        const next = screen.getByTestId('next-actions');
+        const reanalyze = screen.getByRole('button', { name: /다시 분석하기/ });
+        expect(
+            next.compareDocumentPosition(reanalyze) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
+
+    it('분석 중에는 이전 결과의 분석 시각과 변동성 대신 자리표시줄을 그린다', () => {
+        const { container } = render(
+            <AnalysisPanel
+                showCopyReport={false}
+                symbol="AAPL"
+                analysis={makeAnalysis()}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+                isAnalyzing
+                showProgress
+            />
+        );
+
+        expect(container.querySelector('time')).toBeNull();
+        expect(screen.queryByText('1시간 전')).toBeNull();
+        expect(screen.queryByText('변동성')).toBeNull();
+        expect(
+            container.querySelector('[data-analysis-header-pending]')
+        ).not.toBeNull();
     });
 
     it('does not render the reanalyze button when onReanalyze is not provided', () => {
@@ -596,7 +638,7 @@ describe('AnalysisPanel', () => {
         );
 
         expect(
-            screen.queryByRole('button', { name: /재분석/ })
+            screen.queryByRole('button', { name: /다시 분석하기/ })
         ).not.toBeInTheDocument();
     });
 
@@ -1505,7 +1547,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText(/재분석 가능까지/)).toBeInTheDocument();
+        expect(
+            screen.getByText('2분 뒤에 다시 분석할 수 있어요')
+        ).toBeInTheDocument();
     });
 
     it('counts the cooldown down on the button and re-enables it when the cooldown ends', () => {
@@ -1524,21 +1568,25 @@ describe('AnalysisPanel', () => {
             );
 
             expect(
-                screen.getByRole('button', { name: /재분석 가능까지 0:02/ })
+                screen.getByRole('button', {
+                    name: '2초 뒤에 다시 분석할 수 있어요',
+                })
             ).toHaveAttribute('aria-disabled', 'true');
 
             act(() => {
                 vi.advanceTimersByTime(1000);
             });
             expect(
-                screen.getByRole('button', { name: /재분석 가능까지 0:01/ })
+                screen.getByRole('button', {
+                    name: '1초 뒤에 다시 분석할 수 있어요',
+                })
             ).toHaveAttribute('aria-disabled', 'true');
 
             act(() => {
                 vi.advanceTimersByTime(1000);
             });
             expect(
-                screen.getByRole('button', { name: '재분석' })
+                screen.getByRole('button', { name: '다시 분석하기' })
             ).toHaveAttribute('aria-disabled', 'false');
         } finally {
             vi.useRealTimers();
@@ -1561,7 +1609,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        const button = screen.getByText(/재분석 가능까지/).closest('button')!;
+        const button = screen
+            .getByText(/뒤에 다시 분석할 수 있어요/)
+            .closest('button')!;
         expect(button).toHaveAttribute('aria-disabled', 'true');
         expect(button).not.toBeDisabled();
         button.focus();

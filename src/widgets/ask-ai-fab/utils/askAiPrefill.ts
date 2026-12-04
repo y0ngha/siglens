@@ -28,3 +28,31 @@ export function resolveAskAiPrefill(
     if (source.question !== undefined) return source.question;
     return formatNameQuestion(source.name);
 }
+
+/**
+ * 탭마다 질문을 따로 두는 종목 하위 탭. 여기 없는 탭(종합·내 위치 등)은 종목 전체를 묻는 기본 질문을 쓴다.
+ * 차트 탭은 떠 있는 버튼 대신 봉 주기를 담은 인라인 링크(`AskAiInlineLink`)가 따로 묻는다.
+ */
+export const ASK_AI_TABS = [
+    'news',
+    'fundamental',
+    'financials',
+    'congress',
+    'flows',
+    'options',
+    'fear-greed',
+] as const;
+export type AskAiTab = (typeof ASK_AI_TABS)[number];
+
+function isAskAiTab(segment: string): segment is AskAiTab {
+    return (ASK_AI_TABS as readonly string[]).includes(segment);
+}
+
+/**
+ * 로케일 접두사를 뗀 경로(`/AAPL/news`)에서 질문을 따로 두는 탭을 고른다. 종목 루트(`/AAPL`)나
+ * 목록에 없는 탭이면 `null`.
+ */
+export function askAiTabOf(appPathname: string): AskAiTab | null {
+    const [, , tab] = appPathname.split('/');
+    return tab !== undefined && isAskAiTab(tab) ? tab : null;
+}

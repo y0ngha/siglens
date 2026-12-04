@@ -377,11 +377,7 @@ describe('ChartContent', () => {
 
     it('renders the disclaimer text for equity (default)', () => {
         render(<ChartContent {...defaultProps} />);
-        expect(
-            screen.getByText(
-                /차트는 프리마켓과 애프터마켓 주가를 반영하지 않습니다/
-            )
-        ).toBeDefined();
+        expect(screen.getByText(/차트에는 정규장 주가만 나와요/)).toBeDefined();
     });
 
     describe('Pre-market/After-market 면책 문구 — 자산군 게이팅', () => {
@@ -390,9 +386,7 @@ describe('ChartContent', () => {
                 <ChartContent {...defaultProps} marketProfile="us-equity" />
             );
             expect(
-                screen.getByText(
-                    /차트는 프리마켓과 애프터마켓 주가를 반영하지 않습니다/
-                )
+                screen.getByText(/차트에는 정규장 주가만 나와요/)
             ).toBeDefined();
         });
 
@@ -400,9 +394,7 @@ describe('ChartContent', () => {
             // 암호화폐는 24/7 거래 — 장전/장후 세션이 없으므로 면책 문구가 사실과 다르다.
             render(<ChartContent {...defaultProps} marketProfile="crypto" />);
             expect(
-                screen.queryByText(
-                    /차트는 프리마켓과 애프터마켓 주가를 반영하지 않습니다/
-                )
+                screen.queryByText(/차트에는 정규장 주가만 나와요/)
             ).toBeNull();
         });
     });
@@ -413,7 +405,7 @@ describe('ChartContent', () => {
                 <ChartContent {...defaultProps} marketProfile="kr-equity" />
             );
             expect(
-                screen.getByText(/시세 데이터는 약 20분 지연됩니다/)
+                screen.getByText(/시세는 약 20분 늦게 나와요/)
             ).toBeDefined();
             expect(screen.queryByText(/최대 15분/)).toBeNull();
         });
@@ -428,9 +420,9 @@ describe('ChartContent', () => {
                     />
                 );
                 expect(
-                    screen.getByText(/시세는 페이지를 불러온 시점 기준이에요/)
+                    screen.getByText(/시세는 페이지를 연 시점 기준이에요/)
                 ).toBeDefined();
-                expect(screen.queryByText(/지연됩니다/)).toBeNull();
+                expect(screen.queryByText(/늦게 나와요/)).toBeNull();
             }
         );
     });

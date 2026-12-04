@@ -14,7 +14,7 @@ describe('RecordEntryLink', () => {
         expect(link).toHaveTextContent(
             ko.widgets.analysis.RecordEntryLink.entry
         );
-        expect(link).toHaveTextContent('분석 기록과 측정 방법');
+        expect(link).toHaveTextContent('지난 분석이 얼마나 맞았는지 보기');
     });
 
     it('기본 로케일이 아니면 경로에 로케일 접두사가 붙고 문구도 번역된다', () => {

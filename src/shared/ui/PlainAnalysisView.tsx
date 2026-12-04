@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useAuthReturnHref } from '@/shared/hooks/useAuthReturnHref';
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
 import { LocaleLink } from './LocaleLink';
@@ -84,7 +85,12 @@ export function PlainAnalysisView({
                                 gate: 'locked_detail',
                             })
                         }
-                        className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-3 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-700 focus-visible:ring-1 focus-visible:ring-primary-500 focus-visible:outline-none sm:w-auto"
+                        // 테두리다. 같은 화면 위쪽 "한눈에 보기" 카드의 "가입하고 가격대 보기"가 채움 주 버튼이라
+                        // 이 링크까지 채우면 한 화면에 주 버튼이 둘이 된다(DESIGN.md#DS-20).
+                        className={cn(
+                            BUTTON_OUTLINE,
+                            'min-h-11 w-full px-3 text-xs whitespace-nowrap sm:w-auto'
+                        )}
                     >
                         {t('lockedCta')}
                     </LocaleLink>
