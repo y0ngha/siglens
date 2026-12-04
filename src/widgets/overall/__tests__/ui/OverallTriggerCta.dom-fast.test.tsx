@@ -19,9 +19,7 @@ describe('OverallTriggerCta', () => {
             <OverallTriggerCta onTrigger={handleTrigger} hasOptions={true} />
         );
 
-        fireEvent.click(
-            screen.getByRole('button', { name: /AI 종합 분석 받기/ })
-        );
+        fireEvent.click(screen.getByRole('button', { name: /종합 분석 받기/ }));
 
         expect(handleTrigger).toHaveBeenCalledTimes(1);
     });
@@ -34,22 +32,22 @@ describe('OverallTriggerCta', () => {
         ).toBeInTheDocument();
     });
 
-    it('disabled=false (default): button is enabled with "AI 종합 분석 받기" label and no waiting hint', () => {
+    it('disabled=false (default): button is enabled with "종합 분석 받기" label and tells the wait time', () => {
         render(<OverallTriggerCta onTrigger={vi.fn()} hasOptions={true} />);
 
         const button = screen.getByRole('button', {
-            name: /AI 종합 분석 받기/,
+            name: /종합 분석 받기/,
         });
         expect(button).toBeEnabled();
         // section의 aria-busy는 비활성화 상태에서만 true (CTA가 대기 중임을 보조기기에 알림).
         expect(
             screen.getByRole('region', { name: /AI 종합 분석/ })
         ).toHaveAttribute('aria-busy', 'false');
-        // 대기 안내 문구는 disabled일 때만 노출된다.
-        expect(screen.queryByText(/30초~1분 소요/)).not.toBeInTheDocument();
+        // 누르기 전에 기다릴 시간을 알린다.
+        expect(screen.getByText('30초쯤 걸려요.')).toBeInTheDocument();
     });
 
-    it('disabled=true: button is disabled with "뉴스 카드 분석 중…" label, region marks aria-busy, waiting hint is shown', () => {
+    it('disabled=true: button is disabled with "뉴스 분석 중…" label, region marks aria-busy, reason is shown', () => {
         const handleTrigger = vi.fn();
         render(
             <OverallTriggerCta
@@ -60,7 +58,7 @@ describe('OverallTriggerCta', () => {
         );
 
         const button = screen.getByRole('button', {
-            name: /뉴스 카드 분석 중…/,
+            name: /뉴스 분석 중…/,
         });
         expect(button).toBeDisabled();
         // disabled 상태에서는 클릭이 onTrigger를 호출하지 않아야 한다(부분 결과 진입 차단).
@@ -70,7 +68,9 @@ describe('OverallTriggerCta', () => {
         expect(
             screen.getByRole('region', { name: /AI 종합 분석/ })
         ).toHaveAttribute('aria-busy', 'true');
-        expect(screen.getByText(/30초~1분 소요/)).toBeInTheDocument();
+        expect(
+            screen.getByText('뉴스 분석이 끝나면 받을 수 있어요.')
+        ).toBeInTheDocument();
     });
 
     it('assetClass="crypto": subtitle lists 차트, 뉴스, 시장 분위기 and omits equity-only words', () => {

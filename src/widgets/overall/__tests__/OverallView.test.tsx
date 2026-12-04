@@ -190,3 +190,28 @@ describe('OverallView — bullet sections', () => {
         ).not.toBeInTheDocument();
     });
 });
+
+describe('OverallView — 헤드라인 카드', () => {
+    it('기본으로 헤드라인 카드("종합 요약")를 그린다(공유 패널)', () => {
+        render(<OverallView result={makeResult()} hasOptions={true} />);
+        expect(
+            screen.getByRole('heading', { name: '종합 요약' })
+        ).toBeInTheDocument();
+    });
+
+    it('showHeadline={false}면 헤드라인 카드를 빼고 나머지 섹션은 그린다(종합 탭은 요약 카드가 대신한다)', () => {
+        render(
+            <OverallView
+                result={makeResult()}
+                hasOptions={true}
+                showHeadline={false}
+            />
+        );
+        expect(
+            screen.queryByRole('heading', { name: '종합 요약' })
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('heading', { name: '통합 결론' })
+        ).toBeInTheDocument();
+    });
+});

@@ -45,6 +45,20 @@ export class RateLimitedStreamError extends Error {
     }
 }
 
+/**
+ * 생성 한도에 걸려 결과 없이 끝났다. `message`는 화면용(배너) 문구이고,
+ * 비회원 가입 유도 모달은 `publishAnalysisRateLimited`가 따로 띄운다.
+ */
+export class AnalysisRateLimitedError extends Error {
+    readonly payload: AnalysisRateLimitPayload;
+
+    constructor(message: string, payload: AnalysisRateLimitPayload) {
+        super(message);
+        this.name = 'AnalysisRateLimitedError';
+        this.payload = payload;
+    }
+}
+
 /** `rate_limited` 프레임의 `data`가 계약 모양인지 검사한다(클라이언트 파서용). */
 export function isAnalysisRateLimitPayload(
     value: unknown

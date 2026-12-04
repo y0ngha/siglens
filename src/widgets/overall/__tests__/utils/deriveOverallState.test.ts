@@ -1,9 +1,11 @@
 import type { OverallAnalysisResponse } from '@y0ngha/siglens-core';
 import { AwaitingInteractionError } from '@/shared/lib/AwaitingInteractionError';
+import { AnalysisRateLimitedError } from '@/shared/lib/sse/analysisRateLimit';
 import { deriveOverallState } from '@/widgets/overall/utils/deriveOverallState';
 import {
     OverallAnalysisError,
     OverallCooldownError,
+    OverallLimitError,
 } from '@/widgets/overall/utils/overallErrors';
 
 const RESULT: OverallAnalysisResponse = {
@@ -25,19 +27,36 @@ const IDLE_INPUT = {
     data: undefined,
     error: null,
     isFetching: false,
-    isRequested: false,
+    isGenerationAuthorized: false,
+    isChecking: false,
     fallbackMessage: FALLBACK,
 };
 
+const RATE_LIMIT_PAYLOAD = {
+    audience: 'guest',
+    reason: 'quota',
+    retryAt: 0,
+} as const;
+
 describe('deriveOverallState', () => {
     describe('결과가 없을 때', () => {
-        it('요청한 적이 없으면 idle이다', () => {
+        it('생성 요청도 엿보기도 없으면 받기 버튼(idle)이다 — 서버 HTML도 이 상태다', () => {
             expect(deriveOverallState(IDLE_INPUT)).toEqual({ status: 'idle' });
         });
 
-        it('요청했으면 submitting이다', () => {
+        it('마운트 엿보기가 답을 기다리면 checking이다', () => {
             expect(
-                deriveOverallState({ ...IDLE_INPUT, isRequested: true })
+                deriveOverallState({ ...IDLE_INPUT, isChecking: true })
+            ).toEqual({ status: 'checking' });
+        });
+
+        it('생성을 요청했으면 엿보기 중이어도 submitting이다', () => {
+            expect(
+                deriveOverallState({
+                    ...IDLE_INPUT,
+                    isChecking: true,
+                    isGenerationAuthorized: true,
+                })
             ).toEqual({ status: 'submitting' });
         });
 
@@ -45,44 +64,98 @@ describe('deriveOverallState', () => {
             expect(
                 deriveOverallState({
                     ...IDLE_INPUT,
-                    isRequested: true,
                     error: new AwaitingInteractionError(),
                 })
             ).toEqual({ status: 'idle' });
         });
 
-        it('캐시 미스 대기 뒤 다시 요청이 도는 동안은 submitting이다', () => {
+        it('오류 뒤 생성 요청이 도는 동안은 submitting이다', () => {
             expect(
                 deriveOverallState({
                     ...IDLE_INPUT,
-                    isRequested: true,
+                    isGenerationAuthorized: true,
                     isFetching: true,
                     error: new AwaitingInteractionError(),
                 })
             ).toEqual({ status: 'submitting' });
         });
 
-        it('분류된 오류는 메시지와 axis를 담은 error다', () => {
+        it('분류된 오류는 메시지·axis와 failed 종류를 담은 error다', () => {
             expect(
                 deriveOverallState({
                     ...IDLE_INPUT,
-                    isRequested: true,
+                    isGenerationAuthorized: true,
                     error: new OverallAnalysisError('실패', 'news'),
                 })
-            ).toEqual({ status: 'error', error: '실패', axis: 'news' });
+            ).toEqual({
+                status: 'error',
+                error: '실패',
+                axis: 'news',
+                reason: { kind: 'failed' },
+            });
         });
 
         it('Error가 아닌 값은 폴백 문구를 쓴다', () => {
             expect(
                 deriveOverallState({
                     ...IDLE_INPUT,
-                    isRequested: true,
+                    isGenerationAuthorized: true,
                     error: 'boom',
                 })
             ).toEqual({
                 status: 'error',
                 error: FALLBACK,
                 axis: undefined,
+                reason: { kind: 'failed' },
+            });
+        });
+
+        it('비회원이 하루 몫을 쓴 한도 거절은 가입을 권하는 rateLimited다', () => {
+            expect(
+                deriveOverallState({
+                    ...IDLE_INPUT,
+                    isGenerationAuthorized: true,
+                    error: new AnalysisRateLimitedError(
+                        '한도',
+                        RATE_LIMIT_PAYLOAD
+                    ),
+                })
+            ).toMatchObject({
+                status: 'error',
+                error: '한도',
+                reason: { kind: 'rateLimited', offerSignup: true },
+            });
+        });
+
+        it('일일 사용량 초과(limit_error)는 다시 시도 없는 rateLimited다', () => {
+            expect(
+                deriveOverallState({
+                    ...IDLE_INPUT,
+                    isGenerationAuthorized: true,
+                    error: new OverallLimitError('오늘 한도'),
+                })
+            ).toMatchObject({
+                status: 'error',
+                error: '오늘 한도',
+                reason: { kind: 'rateLimited', offerSignup: false },
+            });
+        });
+
+        it.each([
+            ['회원 한도', { ...RATE_LIMIT_PAYLOAD, audience: 'member' }],
+            [
+                '한도 저장소 장애',
+                { ...RATE_LIMIT_PAYLOAD, reason: 'unavailable' },
+            ],
+        ] as const)('%s는 가입을 권하지 않는다', (_label, payload) => {
+            expect(
+                deriveOverallState({
+                    ...IDLE_INPUT,
+                    isGenerationAuthorized: true,
+                    error: new AnalysisRateLimitedError('한도', payload),
+                })
+            ).toMatchObject({
+                reason: { kind: 'rateLimited', offerSignup: false },
             });
         });
 
@@ -90,7 +163,7 @@ describe('deriveOverallState', () => {
             expect(
                 deriveOverallState({
                     ...IDLE_INPUT,
-                    isRequested: true,
+                    isGenerationAuthorized: true,
                     isFetching: true,
                     error: new OverallAnalysisError('실패'),
                 })
@@ -99,7 +172,11 @@ describe('deriveOverallState', () => {
     });
 
     describe('결과가 있을 때', () => {
-        const DONE_INPUT = { ...IDLE_INPUT, data: DATA, isRequested: true };
+        const DONE_INPUT = {
+            ...IDLE_INPUT,
+            data: DATA,
+            isGenerationAuthorized: true,
+        };
 
         it('안내 없이 done이다', () => {
             expect(deriveOverallState(DONE_INPUT)).toEqual({

@@ -3158,12 +3158,12 @@
                 "widgets.overall.OverallContent.0c767c",
                 "widgets.overall.OverallContent.1c85d8",
                 "widgets.overall.OverallContent.8b7ae7",
-                "widgets.overall.OverallContent.e69812",
                 "widgets.overall.OverallSummary.99a89d",
                 "widgets.overall.OverallTriggerCta.51480a",
                 "widgets.overall.OverallTriggerCta.5f4a34",
                 "widgets.overall.OverallTriggerCta.8b7ae7",
                 "widgets.overall.OverallTriggerCta.ff9889",
+                "widgets.overall.OverallTriggerCta.waitHint",
                 "widgets.overall.ReanalyzeButton.1d02c7",
                 "widgets.overall.ReanalyzeButton.pending",
                 "widgets.overall.RiskFactors.af0480",
@@ -3174,7 +3174,12 @@
                 "widgets.overall.ScenarioAnalysis.fcd702",
                 "widgets.overall.TechnicalSummary.6d957a",
                 "widgets.overall.TechnicalSummary.938737",
-                "widgets.overall.axisFailed"
+                "widgets.overall.axisFailed",
+                "widgets.overall.errorCard.signup",
+                "widgets.overall.loading.checking",
+                "widgets.overall.loading.generating",
+                "widgets.overall.summaryCard.analyzedAt",
+                "widgets.overall.summaryCard.title"
             ],
             "wideNamespaces": [
                 "app.api.stream",

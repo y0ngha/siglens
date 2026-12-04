@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { subscribeAnalysisModelFallback } from '@/shared/lib/sse/analysisModelFallback';
+import { AnalysisRateLimitedError } from '@/shared/lib/sse/analysisRateLimit';
 import { subscribeAnalysisRateLimited } from '@/shared/lib/sse/analysisRateLimitSignal';
-import {
-    AnalysisRateLimitedError,
-    runAnalysisStream,
-} from '@/shared/lib/sse/runAnalysisStream';
+import { runAnalysisStream } from '@/shared/lib/sse/runAnalysisStream';
 import { TEST_STREAM_MESSAGES } from '@/shared/test-utils/streamMessagesFixture';
 
 /**

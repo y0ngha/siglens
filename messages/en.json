@@ -1812,7 +1812,8 @@
                 "overall": "AI Overall Analysis"
             },
             "titleFlowsKr": "Ownership Filings",
-            "descriptionFlowsKr": "5% major-holder and insider ownership filings with an AI reading"
+            "descriptionFlowsKr": "5% major-holder and insider ownership filings with an AI reading",
+            "viewLink": "View {v0}"
         },
         "enumLabel": {
             "backtestExitReason": {
@@ -2536,7 +2537,8 @@
             },
             "CrossLinkCards": {
                 "7863c7": "Current Page",
-                "be1af0": "Other Analysis Tabs"
+                "be1af0": "Other Analysis Tabs",
+                "next": "Read next"
             },
             "InfoTooltip": {
                 "9b3193": "Additional Information"
@@ -6064,14 +6066,13 @@
             },
             "NewsFactsSummary": {
                 "438417": "Recent news data summary",
-                "630450": "AI news card analysis completed for {v0} {v0, plural, one {item} other {items}}.",
-                "0a451a": "Sentiment distribution: Positive {v0}, Neutral {v1}, Negative {v2}.",
-                "34b3fc": "The {v0} page displays the {v1} most recent news items.",
                 "3ed34b": "{v0} latest news data is not yet ready. Once news cards are analyzed, recent articles and sentiment summaries will appear in this area.",
                 "5a1c5f": "See the key issues and sentiment in crypto news.",
                 "c154a3": "Along with the news flow, you can check earnings schedules, recent earnings, and analyst rating changes.",
-                "d54f8a": "Latest articles are based on {v0}.",
-                "fc9900": "Recent Article Titles"
+                "d54f8a": "Latest article: {v0}.",
+                "fc9900": "Recent Article Titles",
+                "countWithSentiment": "AI has read {v1, number} of the {v0, plural, one {# recent news article} other {# recent news articles}}: {v2, number} positive, {v3, number} neutral, {v4, number} negative.",
+                "countOnly": "There {v0, plural, one {is # recent news article} other {are # recent news articles}}. AI has not read any yet."
             },
             "NewsList": {
                 "850458": "View Original →",
@@ -6286,8 +6287,7 @@
             "OverallContent": {
                 "0c767c": "Retry",
                 "1c85d8": "An error occurred while preparing news card analysis.",
-                "8b7ae7": "AI Overall Analysis",
-                "e69812": "Requesting AI Overall Analysis…"
+                "8b7ae7": "AI Overall Analysis"
             },
             "OverallFactsSummary": {
                 "9a8ae8": "{v0} AI Overall Analysis Summary",
@@ -6304,14 +6304,15 @@
                 "99a89d": "Overall Summary"
             },
             "OverallTriggerCta": {
-                "51480a": "Get AI Overall Analysis",
-                "5f4a34": "The overall analysis arrives automatically once the individual news analysis is done (usually 30 seconds to 1 minute).",
+                "51480a": "Get overall analysis",
+                "5f4a34": "Available once the news analysis finishes.",
                 "8b7ae7": "AI Overall Analysis",
-                "ff9889": "Analyzing news cards..."
+                "ff9889": "Analyzing news…",
+                "waitHint": "Takes about {v0} seconds."
             },
             "ReanalyzeButton": {
-                "1d02c7": "Reanalyze",
-                "pending": "Reanalyzing…"
+                "1d02c7": "Analyze again",
+                "pending": "Analyzing again…"
             },
             "RiskFactors": {
                 "af0480": "Risk Factors",
@@ -6332,6 +6333,17 @@
                 "crypto": "Get AI conclusions integrating charts, news, and market sentiment.",
                 "equity": "Get AI conclusions integrating charts, options, fundamentals, news, and market sentiment.",
                 "equityNoOptions": "Get AI conclusions integrating charts, fundamentals, news, and market sentiment."
+            },
+            "loading": {
+                "checking": "Looking for a saved overall analysis.",
+                "generating": "Building the overall analysis. It takes about {v0} seconds."
+            },
+            "summaryCard": {
+                "title": "At a glance",
+                "analyzedAt": "Analyzed at"
+            },
+            "errorCard": {
+                "signup": "Sign up to keep analyzing"
             }
         },
         "portfolio-position": {

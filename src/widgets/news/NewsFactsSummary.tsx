@@ -37,11 +37,7 @@ export function NewsFactsSummary({
                     {t('NewsFactsSummary.3ed34b', { v0: displayName })}
                 </p>
             ) : (
-                <NewsFactsBody
-                    displayName={displayName}
-                    assetClass={assetClass}
-                    items={items}
-                />
+                <NewsFactsBody assetClass={assetClass} items={items} />
             )}
         </section>
     );

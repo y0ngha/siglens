@@ -11,7 +11,11 @@ import {
     runAnalysisStream,
     type StreamErrorMessages,
 } from '@/shared/lib/sse/runAnalysisStream';
-import { OverallAnalysisError, OverallCooldownError } from './overallErrors';
+import {
+    OverallAnalysisError,
+    OverallCooldownError,
+    OverallLimitError,
+} from './overallErrors';
 
 /**
  * 재분석 의도로 보낸 요청인데 서버가 쿨다운을 획득하지 못한 경우의 응답.
@@ -95,7 +99,7 @@ export async function fetchOverallAnalysis(
 
     // core가 만든 한도·키 문구는 로케일 고정(영어·한국어)이라 코드만 믿는다.
     if (result.status === 'limit_error')
-        throw new OverallAnalysisError(messages.limitExceeded);
+        throw new OverallLimitError(messages.limitExceeded);
     if (result.status === 'key_error')
         throw new OverallAnalysisError(messages.keyRequired);
 

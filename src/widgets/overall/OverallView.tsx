@@ -21,6 +21,11 @@ interface OverallViewProps {
      * 있으므로, 새 호출부가 빼먹어도 조용히 "옵션 있음"으로 흡수되지 않게 필수로 둔다.
      */
     hasOptions: boolean;
+    /**
+     * 헤드라인 카드("종합 요약")를 그릴지. 기본 `true`. 종합 탭은 맨 위 요약 카드(`OverallSummaryCard`)가
+     * 헤드라인을 이미 보여 주므로 `false`로 넘겨 같은 문장이 두 번 나오지 않게 한다. 공유 패널은 기본값이다.
+     */
+    showHeadline?: boolean;
 }
 
 /**
@@ -31,6 +36,7 @@ export function OverallView({
     result,
     assetClass = 'equity',
     hasOptions,
+    showHeadline = true,
 }: OverallViewProps) {
     const t = useTranslations('widgets.overall');
     const r = result;
@@ -38,7 +44,7 @@ export function OverallView({
 
     return (
         <div className="space-y-6">
-            <OverallSummary headline={r.headlineKo} />
+            {showHeadline && <OverallSummary headline={r.headlineKo} />}
             <BulletSection
                 headingId="technical-summary-heading"
                 title={t('TechnicalSummary.938737')}

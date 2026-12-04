@@ -16,8 +16,12 @@ import type { Mock } from 'vitest';
 import { isGateBlockedResult } from '@/entities/analysis/lib/gate';
 import { runAnalysisStream } from '@/shared/lib/sse/runAnalysisStream';
 import { useOverallAnalysis } from '@/widgets/overall/hooks/useOverallAnalysis';
+import { fetchOverallPeek } from '@/widgets/overall/utils/fetchOverallPeek';
 import koMessages from '../../../../../messages/ko.json';
 
+vi.mock('@/widgets/overall/utils/fetchOverallPeek', () => ({
+    fetchOverallPeek: vi.fn(),
+}));
 vi.mock('@/shared/lib/sse/runAnalysisStream', () => ({
     runAnalysisStream: vi.fn(),
 }));
@@ -30,6 +34,7 @@ vi.mock('@/shared/lib/sleep', () => ({
 
 const mockSubmit = runAnalysisStream as Mock;
 const mockIsGateBlocked = isGateBlockedResult as unknown as Mock;
+const mockPeek = fetchOverallPeek as Mock;
 
 const queryClients: QueryClient[] = [];
 
@@ -54,6 +59,8 @@ function hookArgs() {
 describe('useOverallAnalysis — branch coverage', () => {
     beforeEach(() => {
         mockSubmit.mockReset();
+        mockPeek.mockReset();
+        mockPeek.mockResolvedValue(null);
         mockIsGateBlocked.mockReturnValue(false);
     });
 
@@ -61,15 +68,12 @@ describe('useOverallAnalysis — branch coverage', () => {
         queryClients.splice(0).forEach(client => client.clear());
     });
 
-    it('SSR seed는 마운트 key에만 적용된다 — tier 확정으로 modelId가 바뀌면 회원 모델 key의 캐시만 읽는다', async () => {
+    it('SSR seed는 마운트 key에만 적용된다 — tier 확정으로 modelId가 바뀌면 회원 모델 key를 엿보기만 한다', async () => {
         // 회귀 가드: React Query는 `initialData`를 활성 queryKey에 다시 적용한다.
         // 가드가 없으면 DEFAULT 모델로 만든 SSR seed가 회원 모델 key까지 채우고
         // staleTime: Infinity가 그걸 fresh로 취급해 fetch가 영영 일어나지 않는다.
         const SEED = { headlineKo: 'SSR seed' } as never;
-        mockSubmit.mockResolvedValue({
-            status: 'cached',
-            result: { headlineKo: '회원 모델 분석' },
-        });
+        mockPeek.mockResolvedValue({ headlineKo: '회원 모델 분석' });
 
         const wrapper = makeWrapper();
         const { result, rerender } = renderHook(
@@ -106,17 +110,14 @@ describe('useOverallAnalysis — branch coverage', () => {
         // tier 확정 — modelId가 회원의 저장 모델로 넓어지고 게이트가 열린다.
         rerender({ modelId: 'claude-sonnet-5-5', settingsHydrated: true });
 
-        // 회원 모델 key는 캐시만 읽는다. 생성은 사용자가 누를 때만 시작된다.
+        // 회원 모델 key는 엿보기만 한다. 생성은 사용자가 누를 때만 시작된다.
         await waitFor(() => {
-            expect(mockSubmit).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    params: expect.objectContaining({
-                        modelId: 'claude-sonnet-5-5',
-                        cacheOnly: true,
-                    }),
-                })
+            expect(mockPeek).toHaveBeenCalledWith(
+                expect.objectContaining({ modelId: 'claude-sonnet-5-5' }),
+                expect.any(AbortSignal)
             );
         });
+        expect(mockSubmit).not.toHaveBeenCalled();
         await waitFor(() => {
             if (result.current.state.status !== 'done')
                 throw new Error('expected done');

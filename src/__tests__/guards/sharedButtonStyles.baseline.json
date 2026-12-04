@@ -87,10 +87,6 @@
     "src/widgets/notice-popup/ui/dialog/NoticeDialogHeader.tsx",
     "src/widgets/options/OptionsChainTable.tsx",
     "src/widgets/options/ui/expiration/ExpirationChip.tsx",
-    "src/widgets/overall/ui/reanalyze/ReanalyzeButton.tsx",
-    "src/widgets/overall/ui/state-cards/OverallErrorCard.tsx",
-    "src/widgets/overall/ui/state-cards/OverallPollErrorCard.tsx",
-    "src/widgets/overall/ui/trigger-cta/OverallTriggerCta.tsx",
     "src/widgets/replay/ui/controls/ReplayPauseButton.tsx",
     "src/widgets/share/ui/modal/ShareModalHeader.tsx",
     "src/widgets/share/ui/sheet/ShareSheetCopyAction.tsx"

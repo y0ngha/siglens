@@ -2,9 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import type { AssetClass } from '@/shared/config/marketProfile/types';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
+import { OVERALL_TYPICAL_WAIT_SECONDS } from '../../utils/waitTime';
 
 type SubtitleKey = 'crypto' | 'equity' | 'equityNoOptions';
 
@@ -34,7 +36,10 @@ interface OverallTriggerCtaProps {
     hasOptions: boolean;
 }
 
-/** 종합 분석 시작 CTA. 개별 뉴스 카드 분석이 끝날 때까지 버튼을 잠근다. */
+/**
+ * 종합 분석 시작 CTA. 저장된 분석이 없을 때만 나온다(캐시 확인이 미스로 끝난 뒤). 화면의 유일한
+ * 채움 버튼이다. 개별 뉴스 카드 분석이 끝날 때까지 버튼을 잠근다.
+ */
 export function OverallTriggerCta({
     onTrigger,
     disabled = false,
@@ -69,24 +74,22 @@ export function OverallTriggerCta({
                 onClick={onTrigger}
                 disabled={disabled}
                 className={cn(
-                    'mt-6 inline-flex items-center rounded-lg px-6 py-3 text-sm font-medium text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
-                    disabled
-                        ? 'bg-secondary-600 text-secondary-50 focus-visible:ring-secondary-500 cursor-not-allowed opacity-60'
-                        : 'bg-primary-600 hover:bg-primary-700 focus-visible:ring-primary-500'
+                    BUTTON_PRIMARY,
+                    'mt-6 min-h-11 px-6 text-sm focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-800'
                 )}
             >
                 {disabled
                     ? t('OverallTriggerCta.ff9889')
                     : t('OverallTriggerCta.51480a')}
             </button>
-            {disabled && (
-                <p
-                    className="mt-3 text-xs text-secondary-500"
-                    aria-live="polite"
-                >
-                    {t('OverallTriggerCta.5f4a34')}
-                </p>
-            )}
+            {/* 누르기 전에 기다릴 시간을 알린다. 잠긴 동안에는 왜 잠겼는지가 먼저다. */}
+            <p className="mt-3 text-xs text-secondary-400" aria-live="polite">
+                {disabled
+                    ? t('OverallTriggerCta.5f4a34')
+                    : t('OverallTriggerCta.waitHint', {
+                          v0: OVERALL_TYPICAL_WAIT_SECONDS,
+                      })}
+            </p>
         </section>
     );
 }

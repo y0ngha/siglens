@@ -34,6 +34,9 @@ import { overallServerFallback } from './_components/overallServerFallback';
 import { buildOverallHeading } from './_lib/overallHeading';
 import { loadOverallPeek } from './_lib/overallPeek';
 
+/** 종합 결론 다음에 권하는 탭. 결론의 근거(가격 흐름·뉴스)를 더 보는 곳이다. */
+const OVERALL_NEXT_LINKS = ['chart', 'news'] as const;
+
 /** ISR 상한. AI 분석은 느리게 변하고 클라가 마운트 시 재요청한다. */
 export const revalidate = 43200; // 12h
 
@@ -210,10 +213,13 @@ export default async function OverallPage({ params }: Props) {
                         marketProfile={marketProfile}
                     />
                 </Suspense>
+                {/* 결론을 읽은 다음 한 걸음 — 근거를 더 보는 차트·뉴스 두 곳만 화살표 링크로 낸다.
+                    다른 탭은 상단 탭 바가 모두 링크한다. */}
                 <CrossLinkCards
                     symbol={upper}
                     current="overall"
                     marketProfile={marketProfile}
+                    links={OVERALL_NEXT_LINKS}
                 />
             </main>
         </>

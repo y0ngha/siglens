@@ -11,6 +11,10 @@
 vi.mock('@/shared/lib/sse/runAnalysisStream', () => ({
     runAnalysisStream: vi.fn(),
 }));
+// 마운트 엿보기(GET 라우트). 기본은 미스 — 실제 네트워크로 새지 않게 막는다.
+vi.mock('@/widgets/overall/utils/fetchOverallPeek', () => ({
+    fetchOverallPeek: vi.fn(() => Promise.resolve(null)),
+}));
 vi.mock('@/entities/news-article/actions/submitNewsAnalysisAction', () => ({
     submitNewsAnalysisAction: vi.fn(),
 }));
@@ -56,6 +60,7 @@ vi.mock(
 );
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ replace: vi.fn() }),
+    usePathname: () => '/AAPL/overall',
 }));
 // react-markdown은 ESM-only라 테스트 환경에서 직접 로드하면 실패한다. 본 테스트는
 // 서사 텍스트 노출 여부만 보므로 MarkdownText를 단순 wrapper로 대체한다.
@@ -74,6 +79,7 @@ import type { MockedFunction } from 'vitest';
 import { createQueryClientWrapper } from '@/__tests__/utils/createQueryClientWrapper';
 import { runAnalysisStream } from '@/shared/lib/sse/runAnalysisStream';
 import { OverallContent } from '@/widgets/overall/OverallContent';
+import { fetchOverallPeek } from '@/widgets/overall/utils/fetchOverallPeek';
 
 /**
  * `OverallContent`는 `tf`를 `useUrlSearchParam`(window.location)으로 읽는다 —
@@ -87,9 +93,16 @@ function setSearch(search: string): void {
     );
 }
 
-const mockSubmit = runAnalysisStream as MockedFunction<
+const mockStream = runAnalysisStream as MockedFunction<
     typeof runAnalysisStream
 >;
+/**
+ * 생성 요청(`cacheOnly` 없음)만 받는 목. 위젯은 마운트하면 저장된 분석을 캐시로 먼저 찾으므로
+ * 그 요청(`cacheOnly: true`)은 `mockCacheCheck`가 따로 받는다(기본은 미스).
+ */
+const mockSubmit = vi.fn();
+const mockCacheCheck = vi.fn();
+const mockPeek = fetchOverallPeek as MockedFunction<typeof fetchOverallPeek>;
 
 const DONE_RESULT: OverallAnalysisResponse = {
     headlineKo: 'AAPL 종합 분석 헤드라인',
@@ -124,7 +137,45 @@ function renderOverall() {
 describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
     beforeEach(() => {
         mockSubmit.mockReset();
+        mockCacheCheck.mockReset();
+        mockCacheCheck.mockResolvedValue({ status: 'miss_no_trigger' });
+        mockPeek.mockReset();
+        mockPeek.mockResolvedValue(null);
+        mockStream.mockReset();
+        mockStream.mockImplementation(options =>
+            options.params.cacheOnly === true
+                ? mockCacheCheck(options)
+                : mockSubmit(options)
+        );
         setSearch('');
+    });
+
+    it('저장된 분석이 있으면 받기 버튼 없이 요약 카드와 결과를 바로 보여 준다', async () => {
+        mockPeek.mockResolvedValue({
+            ...DONE_RESULT,
+            headlineKo: '약세가 이어지고 있어요. 다만 반등 신호도 보여요.',
+            analyzedAt: '2026-12-04T00:02:00.000Z',
+        });
+
+        renderOverall();
+
+        const glance = await screen.findByRole('region', {
+            name: '한눈에 보기',
+        });
+        expect(glance).toHaveTextContent('약세가 이어지고 있어요.');
+        expect(glance).toHaveTextContent('2026-12-04 09:02');
+        // 원본 보기의 헤드라인 카드는 요약 카드가 대신한다(같은 문장을 두 번 그리지 않는다).
+        expect(
+            screen.queryByRole('region', { name: '종합 요약' })
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: /종합 분석 받기/ })
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: '다시 분석하기' })
+        ).toBeInTheDocument();
+        // 마운트 확인은 엿보기 액션만 쓴다 — 무거운 SSE 경로는 타지 않는다.
+        expect(mockStream).not.toHaveBeenCalled();
     });
 
     afterEach(() => {
@@ -143,7 +194,7 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
 
         renderOverall();
         await user.click(
-            await screen.findByRole('button', { name: /AI 종합 분석 받기/ })
+            await screen.findByRole('button', { name: /종합 분석 받기/ })
         );
         await screen.findByText('AAPL 종합 분석 헤드라인');
 
@@ -169,7 +220,7 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
         renderOverall();
 
         const cta = await screen.findByRole('button', {
-            name: /AI 종합 분석 받기/,
+            name: /종합 분석 받기/,
         });
         await user.click(cta);
 
@@ -212,7 +263,7 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
         renderOverall();
 
         await user.click(
-            await screen.findByRole('button', { name: /AI 종합 분석 받기/ })
+            await screen.findByRole('button', { name: /종합 분석 받기/ })
         );
 
         expect(await screen.findByText(/차트 분석 실패/)).toBeInTheDocument();
@@ -243,11 +294,11 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
 
         renderOverall();
         await user.click(
-            await screen.findByRole('button', { name: /AI 종합 분석 받기/ })
+            await screen.findByRole('button', { name: /종합 분석 받기/ })
         );
         await screen.findByText('AAPL 종합 분석 헤드라인');
 
-        await user.click(screen.getByRole('button', { name: '재분석' }));
+        await user.click(screen.getByRole('button', { name: '다시 분석하기' }));
 
         expect(await screen.findByRole('status')).toHaveTextContent('120');
         expect(screen.getByText('AAPL 종합 분석 헤드라인')).toBeInTheDocument();

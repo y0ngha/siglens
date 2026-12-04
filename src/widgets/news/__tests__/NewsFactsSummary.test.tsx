@@ -69,17 +69,12 @@ describe('NewsFactsSummary', () => {
         const section = screen.getByRole('region', {
             name: 'Apple Inc. (AAPL) 최근 뉴스 데이터 요약',
         });
+        // 기사 수·AI가 읽은 수·분위기를 한 문장으로 말한다.
         expect(section).toHaveTextContent(
-            'Apple Inc. (AAPL) 페이지는 최근 뉴스 6건을 표시합니다.'
+            '최근 뉴스 6건 가운데 5건을 AI가 읽었어요. 긍정 2건, 중립 2건, 부정 1건이에요.'
         );
         expect(section).toHaveTextContent(
-            `최신 기사는 ${formatNewsPublishedAt(latestPublishedAt, 'ko')} 기준입니다.`
-        );
-        expect(section).toHaveTextContent(
-            'AI 뉴스 카드 분석은 5건 완료됐습니다.'
-        );
-        expect(section).toHaveTextContent(
-            '분위기 분포는 긍정 2건, 중립 2건, 부정 1건입니다.'
+            `최신 기사는 ${formatNewsPublishedAt(latestPublishedAt, 'ko')} 기준이에요.`
         );
         expect(
             within(section).getByText('Apple suppliers prepare for launch')
@@ -117,8 +112,32 @@ describe('NewsFactsSummary', () => {
         expect(section).toHaveTextContent(
             'Apple Inc. (AAPL) 최신 뉴스 데이터가 아직 준비되지 않았습니다. 뉴스 카드가 분석되면 최근 기사와 분위기 요약이 이 영역에 표시됩니다.'
         );
-        expect(section).not.toHaveTextContent('AI 뉴스 카드 분석은');
-        expect(section).not.toHaveTextContent('분위기 분포는');
+        expect(section).not.toHaveTextContent('AI가 읽었어요');
+        expect(section).not.toHaveTextContent('긍정');
+    });
+
+    it('formats large counts with thousands separators', () => {
+        const items: NewsDisplayItem[] = Array.from({ length: 1234 }, (_, i) =>
+            makeNewsItem(`bulk-${i}`, {
+                sentiment: i < 1001 ? 'neutral' : null,
+            })
+        );
+
+        render(
+            <NewsFactsSummary
+                displayName="Apple Inc. (AAPL)"
+                assetClass="equity"
+                items={items}
+            />
+        );
+
+        expect(
+            screen.getByRole('region', {
+                name: 'Apple Inc. (AAPL) 최근 뉴스 데이터 요약',
+            })
+        ).toHaveTextContent(
+            '최근 뉴스 1,234건 가운데 1,001건을 AI가 읽었어요. 긍정 0건, 중립 1,001건, 부정 0건이에요.'
+        );
     });
 
     it('hides optional factual sections for degraded non-empty news items', () => {
@@ -149,16 +168,13 @@ describe('NewsFactsSummary', () => {
             name: 'Apple Inc. (AAPL) 최근 뉴스 데이터 요약',
         });
         expect(section).toHaveTextContent(
-            'Apple Inc. (AAPL) 페이지는 최근 뉴스 2건을 표시합니다.'
-        );
-        expect(section).toHaveTextContent(
-            'AI 뉴스 카드 분석은 0건 완료됐습니다.'
+            '최근 뉴스 2건이 있어요. 아직 AI가 읽은 기사는 없어요.'
         );
         expect(section).toHaveTextContent(
             '뉴스 흐름과 함께 어닝 일정, 최근 실적, 애널리스트 등급 변경을 이어서 확인할 수 있습니다.'
         );
         expect(section).not.toHaveTextContent('최신 기사는');
-        expect(section).not.toHaveTextContent('분위기 분포는');
+        expect(section).not.toHaveTextContent('긍정');
         expect(
             within(section).queryByRole('heading', { name: '최근 기사 제목' })
         ).not.toBeInTheDocument();

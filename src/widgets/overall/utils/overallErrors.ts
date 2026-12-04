@@ -25,3 +25,14 @@ export class OverallAnalysisError extends Error {
         this.name = 'OverallAnalysisError';
     }
 }
+
+/**
+ * 일일 분석 사용량을 다 쓴 실패(core `limit_error`). 지금 다시 시도해도 같은 거절이라 화면이
+ * 다시 시도 버튼을 내지 않는다.
+ */
+export class OverallLimitError extends OverallAnalysisError {
+    constructor(message: string) {
+        super(message);
+        this.name = 'OverallLimitError';
+    }
+}

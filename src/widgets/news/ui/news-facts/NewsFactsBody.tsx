@@ -15,17 +15,12 @@ import {
 import { HeadlineList } from './HeadlineList';
 
 interface NewsFactsBodyProps {
-    displayName: string;
     assetClass: AssetClass;
     items: readonly NewsDisplayItem[];
 }
 
 /** `items`가 비어 있지 않을 때만 쓴다(빈 경우는 상위가 안내 문구를 낸다). */
-export function NewsFactsBody({
-    displayName,
-    assetClass,
-    items,
-}: NewsFactsBodyProps) {
+export function NewsFactsBody({ assetClass, items }: NewsFactsBodyProps) {
     const t = useTranslations('widgets.news');
     const locale = useResolvedLocale();
     const latestPublishedAt = getLatestPublishedAt(items);
@@ -34,29 +29,23 @@ export function NewsFactsBody({
 
     return (
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-secondary-300">
+            {/* 기사 수·AI가 읽은 수·분위기를 한 문장으로 말한다. 크롤러가 읽는 사실이라 서버 HTML에 그대로
+                남긴다. 종목 이름은 바로 위 제목이 이미 말한다. */}
             <p>
-                {/* 티커를 따로 넘기지 않는다 — `displayName`이 이미
-                    `Apple Inc. (AAPL)`처럼 티커를 품어서
-                    `(AAPL) (AAPL)`로 두 번 나갔다. */}
-                {t('NewsFactsSummary.34b3fc', {
-                    v0: displayName,
-                    v1: items.length,
-                })}
+                {analyzedCount > 0
+                    ? t('NewsFactsSummary.countWithSentiment', {
+                          v0: items.length,
+                          v1: analyzedCount,
+                          v2: sentimentCounts.bullish,
+                          v3: sentimentCounts.neutral,
+                          v4: sentimentCounts.bearish,
+                      })
+                    : t('NewsFactsSummary.countOnly', { v0: items.length })}
             </p>
             {latestPublishedAt ? (
                 <p>
                     {t('NewsFactsSummary.d54f8a', {
                         v0: formatNewsPublishedAt(latestPublishedAt, locale),
-                    })}
-                </p>
-            ) : null}
-            <p>{t('NewsFactsSummary.630450', { v0: analyzedCount })}</p>
-            {analyzedCount > 0 ? (
-                <p>
-                    {t('NewsFactsSummary.0a451a', {
-                        v0: sentimentCounts.bullish,
-                        v1: sentimentCounts.neutral,
-                        v2: sentimentCounts.bearish,
                     })}
                 </p>
             ) : null}

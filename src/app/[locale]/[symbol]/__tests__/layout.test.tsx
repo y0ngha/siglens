@@ -265,6 +265,21 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
     });
 
     /**
+     * 칩 값을 계산한 세션 날짜를 함께 넘긴다. 탭 HTML이 지난 세션에 구워졌으면 브라우저가 이 날짜와
+     * 자기 세션을 비교해 칩만 다시 받는다(`useFreshFearGreedChip`). 날짜가 빠지면 비교할 기준이 없다.
+     */
+    it('칩 세션 날짜와 시장 프로필을 헤더에 넘긴다', async () => {
+        const tree = await SymbolLayoutChrome({
+            assetInfo: ASSET_INFO,
+            params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+        });
+
+        const props = headerPropsOf(tree);
+        expect(props.marketProfile).toBe('us-equity');
+        expect(props.chipSessionDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    });
+
+    /**
      * **clamp 회귀 가드.** 레이아웃은 9개 탭 전부가 공유한다. 여기서 6h 봉 캐시
      * (`getQuantizedBarsStatic`/`getSeedBarsStatic` → `getBarsStatic`)를 읽으면 Next 16.3이
      * 12h·24h를 선언한 탭까지 6h로 clamp한다(2026-10 운영 실측: `/AAPL/fundamental`

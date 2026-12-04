@@ -9,6 +9,10 @@ describe('mapAnalysisStatus', () => {
         expect(mapAnalysisStatus('loading')).toBe('pending');
     });
 
+    it('maps "checking" (overall mount peek) to pending so share cannot start a generation', () => {
+        expect(mapAnalysisStatus('checking')).toBe('pending');
+    });
+
     it('maps "submitting" to pending', () => {
         expect(mapAnalysisStatus('submitting')).toBe('pending');
     });
