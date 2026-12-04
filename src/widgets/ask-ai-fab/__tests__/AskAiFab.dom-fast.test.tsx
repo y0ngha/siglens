@@ -2,9 +2,14 @@ import { render, screen } from '@testing-library/react';
 /**
  * `AskAiFab` 렌더 계약 — 링크 대상(href)·새 탭 속성·접근성 이름·고정 위치 클래스.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { aiAskUrl } from '@/shared/config/aiHost';
+import { useAppPathname } from '@/shared/i18n/useAppPathname';
 import { AskAiFab } from '../AskAiFab';
+
+vi.mock('@/shared/i18n/useAppPathname', () => ({
+    useAppPathname: vi.fn(() => '/AAPL/overall'),
+}));
 
 /** async 서버 컴포넌트라 element 트리를 await한 뒤 렌더한다. */
 async function renderFab(name: string, localePrefix: string) {
@@ -12,6 +17,43 @@ async function renderFab(name: string, localePrefix: string) {
 }
 
 describe('AskAiFab', () => {
+    afterEach(() => {
+        vi.mocked(useAppPathname).mockReturnValue('/AAPL/overall');
+    });
+
+    describe('탭별 질문', () => {
+        it.each([
+            ['/AAPL/news', '애플 최근 뉴스에서 중요한 것만 정리해줘'],
+            ['/AAPL/financials', '애플 재무제표에서 눈여겨볼 점 알려줘'],
+            [
+                '/AAPL/fear-greed',
+                '애플 공포 탐욕 지수가 지금 어떤 상태인지 알려줘',
+            ],
+            ['/AAPL/overall', '애플 지금 어떤 상황인지 종합적으로 알려줘'],
+            ['/AAPL/position', '애플 지금 어떤 상황인지 종합적으로 알려줘'],
+        ])('%s → %s', async (pathname, question) => {
+            vi.mocked(useAppPathname).mockReturnValue(pathname);
+            await renderFab('애플', '/');
+
+            expect(screen.getByRole('link')).toHaveAttribute(
+                'href',
+                aiAskUrl('/', question)
+            );
+        });
+
+        it('question(가이드)을 주면 탭과 무관하게 그 문장을 쓴다', async () => {
+            vi.mocked(useAppPathname).mockReturnValue('/AAPL/news');
+            render(
+                await AskAiFab({ question: '가이드 질문', localePrefix: '/' })
+            );
+
+            expect(screen.getByRole('link')).toHaveAttribute(
+                'href',
+                aiAskUrl('/', '가이드 질문')
+            );
+        });
+    });
+
     it('시그렌즈 AI에게 물어보기 라벨을 렌더한다', async () => {
         await renderFab('애플', '/');
 

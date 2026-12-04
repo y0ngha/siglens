@@ -7,6 +7,7 @@
 import { useTranslations } from 'next-intl';
 import type { Ref } from 'react';
 import { useAuthReturnHref } from '@/shared/hooks/useAuthReturnHref';
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
@@ -61,7 +62,8 @@ export function LockedDetailCard({
                             : { gate: 'locked_detail' }
                     )
                 }
-                className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus-visible:ring-1 focus-visible:ring-primary-500 focus-visible:outline-none"
+                // 테두리다. 잠긴 값을 여는 주 버튼은 위쪽 "한눈에 보기" 카드의 "가입하고 가격대 보기"(채움)다.
+                className={cn(BUTTON_OUTLINE, 'min-h-11 px-4 text-sm')}
             >
                 {t('AnalysisPanel.ecb4cc')}
             </Link>

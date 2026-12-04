@@ -9,6 +9,11 @@ interface AskAiInlineLinkProps {
     name: string;
     /** `aiAskUrl`에 넘길 로케일 접두 경로(`localePath(locale, '/')`). */
     localePrefix: string;
+    /**
+     * 보고 있는 봉 주기의 표시 라벨(`timeframeLabel`, 예: "1일"). 주면 질문이 그 차트를 묻는 문장
+     * ("애플 1일 차트에서 지금 추세와 지지선, 저항선 알려줘")이 되고, 없으면 종목 전체를 묻는 기본 문장이다.
+     */
+    timeframeLabel?: string;
 }
 
 /**
@@ -20,7 +25,7 @@ const INLINE_LINK_CLASS_NAME = cn(
 );
 
 /**
- * 차트 탭 AI 분석 패널 맨 위에 본문과 같이 흐르는 "시그렌즈 AI에게 물어보기" 링크.
+ * 차트 탭 AI 분석 패널 맨 아래("종합 분석 보기" 다음)에 본문과 같이 흐르는 "시그렌즈 AI에게 물어보기" 링크.
  *
  * 떠 있는 `AskAiFab`과 같은 문구·같은 `ai.siglens.io/?q=…` 대상이다. 차트 탭에서는 이 링크가
  * 있으면 `globals.css`가 떠 있는 버튼을 숨긴다(`[data-ask-ai-inline]`). 모바일 시트의 PEEK 띠와
@@ -29,12 +34,20 @@ const INLINE_LINK_CLASS_NAME = cn(
  * 상호작용 상태가 없는 순수 링크라 `'use client'` 지시어를 두지 않는다. 접근성 이름은 보이는
  * 라벨 + 숨긴 "(새 탭)" 안내로 만든다(`AskAiFab`과 같은 이유).
  */
-export function AskAiInlineLink({ name, localePrefix }: AskAiInlineLinkProps) {
+export function AskAiInlineLink({
+    name,
+    localePrefix,
+    timeframeLabel,
+}: AskAiInlineLinkProps) {
     const t = useTranslations('widgets.ask-ai-fab');
+    const question =
+        timeframeLabel === undefined
+            ? t('question', { name })
+            : t('chartQuestion', { name, timeframe: timeframeLabel });
 
     return (
         <a
-            href={aiAskUrl(localePrefix, t('question', { name }))}
+            href={aiAskUrl(localePrefix, question)}
             target="_blank"
             // nofollow: 종목마다 질문이 다른 `ai.siglens.io/?q=…` URL로 크롤 예산이 새지 않게 한다.
             rel="nofollow noopener"

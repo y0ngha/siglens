@@ -43,6 +43,7 @@ export function CopyableAnalysisPanelHeader({
     return (
         <AnalysisPanelHeader
             {...headerProps}
+            isBusy={isBusy}
             copy={{ state: copyState, isBusy, onCopy: copyReport }}
         />
     );

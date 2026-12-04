@@ -109,7 +109,11 @@ vi.mock('@/widgets/analysis/hooks/useAnalysisProgress', () => ({
     useAnalysisProgress: () => ({ phaseIndex: 0, tipIndex: 0 }),
 }));
 vi.mock('@/widgets/analysis/AnalysisPanel', () => ({
-    AnalysisPanel: () => <div data-testid="analysis-panel" />,
+    AnalysisPanel: (props: Record<string, unknown>) => (
+        <div data-testid="analysis-panel">
+            {props.endActions as React.ReactNode}
+        </div>
+    ),
 }));
 // "내 포지션" 요약(PositionStatusSummary)의 소스 — react-query 기반이라
 // QueryClientProvider 없는 이 트리에서 그대로 렌더하면 크래시한다. 이 파일의
@@ -185,11 +189,11 @@ describe('ChartContent 슬롯 규칙', () => {
         // 텍스트로 항상 유지하고, AnalysisPanel은 그 위에 서사를 additive로 얹는다.
         expect(screen.getAllByText(/기술적 지표 요약/).length).toBe(1);
     });
-    describe('panelTopSlot (AI 패널 맨 위 슬롯)', () => {
-        const SLOT = <span data-testid="top-slot">slot</span>;
+    describe('panelEndSlot (분석을 다 읽은 뒤의 다음 행동 슬롯)', () => {
+        const SLOT = <span data-testid="end-slot">slot</span>;
         const real = { ...FALLBACK_ANALYSIS, summary: 'AAPL 상승' };
 
-        const renderWithTopSlot = (
+        const renderWithEndSlot = (
             analysis: AnalysisResponse,
             onMobileSheetContent = vi.fn()
         ) => {
@@ -200,7 +204,7 @@ describe('ChartContent 슬롯 규칙', () => {
                     onMobileSheetContent={onMobileSheetContent}
                     initialAnalysis={analysis}
                     initialAnalysisFailed={analysis === FALLBACK_ANALYSIS}
-                    panelTopSlot={SLOT}
+                    panelEndSlot={SLOT}
                 />
             );
             return onMobileSheetContent;
@@ -216,34 +220,26 @@ describe('ChartContent 슬롯 규칙', () => {
                 />
             );
 
-            expect(screen.queryByTestId('top-slot')).toBeNull();
+            expect(screen.queryByTestId('end-slot')).toBeNull();
         });
 
-        it('서사가 없는 분기에서 사실 층보다 앞(패널 맨 위)에 렌더한다', () => {
-            renderWithTopSlot(FALLBACK_ANALYSIS);
+        it('서사가 없는 분기에서 사실 층 뒤(내용 맨 끝)에 렌더한다', () => {
+            renderWithEndSlot(FALLBACK_ANALYSIS);
 
-            const slot = screen.getByTestId('top-slot');
+            const slot = screen.getByTestId('end-slot');
             const facts = screen.getByText(/기술적 지표 요약/);
             expect(
-                slot.compareDocumentPosition(facts) &
+                facts.compareDocumentPosition(slot) &
                     Node.DOCUMENT_POSITION_FOLLOWING
             ).toBeTruthy();
         });
 
-        it('서사가 있는 분기에서 사실 층·AnalysisPanel보다 앞에 렌더한다', () => {
-            renderWithTopSlot(real);
+        it('서사가 있는 분기에서 AnalysisPanel의 맨 아래 자리(endActions)로 넘긴다', () => {
+            renderWithEndSlot(real);
 
-            const slot = screen.getByTestId('top-slot');
-            expect(
-                slot.compareDocumentPosition(
-                    screen.getByTestId('analysis-panel')
-                ) & Node.DOCUMENT_POSITION_FOLLOWING
-            ).toBeTruthy();
-            expect(
-                slot.compareDocumentPosition(
-                    screen.getByText(/기술적 지표 요약/)
-                ) & Node.DOCUMENT_POSITION_FOLLOWING
-            ).toBeTruthy();
+            expect(screen.getByTestId('analysis-panel')).toContainElement(
+                screen.getByTestId('end-slot')
+            );
         });
 
         it.each([
@@ -252,17 +248,17 @@ describe('ChartContent 슬롯 규칙', () => {
         ] as const)(
             '%s: 모바일 시트로 올라가는 콘텐츠에도 같은 슬롯이 들어 있다',
             (_label, analysis) => {
-                const onMobileSheetContent = renderWithTopSlot(analysis);
+                const onMobileSheetContent = renderWithEndSlot(analysis);
 
                 // 데스크톱 패널 사본 하나가 이미 화면에 있다.
-                expect(screen.getAllByTestId('top-slot')).toHaveLength(1);
+                expect(screen.getAllByTestId('end-slot')).toHaveLength(1);
 
                 const sheetContent =
                     onMobileSheetContent.mock.lastCall?.[0] ?? null;
                 expect(sheetContent).not.toBeNull();
                 render(<div data-testid="sheet">{sheetContent}</div>);
 
-                expect(screen.getAllByTestId('top-slot')).toHaveLength(2);
+                expect(screen.getAllByTestId('end-slot')).toHaveLength(2);
             }
         );
     });

@@ -3022,12 +3022,12 @@
                 "ruleBody": "This score is calculated solely by rules, without AI narration. Data: {source}."
             },
             "ChartContent": {
-                "93c3a3": "The chart does not include pre-market or after-hours prices. | ",
+                "93c3a3": "The chart shows regular-session prices only. ",
                 "d1a23e": "Adjust Panel Width",
-                "extendedHoursNotice": "Shaded areas are pre-/after-market (extended hours) trading; indicators and AI analysis use regular-session bars only. | ",
+                "extendedHoursNotice": "Shaded areas are pre-market and after-hours trading. Indicators and AI analysis use regular-session bars only. ",
                 "f69071": "AI Chart Analysis",
-                "quoteAsOfLoad": "Prices are as of page load time.",
-                "quoteDelayed": "Price data is delayed by approximately {v0} minutes."
+                "quoteAsOfLoad": "Prices are as of when you opened the page.",
+                "quoteDelayed": "Prices are delayed by about {v0} minutes."
             },
             "CongressSnapshotProse": {
                 "739702": "{v0} Congressional Trades Trend: {v1}",
@@ -3109,7 +3109,8 @@
                 "disclosureSummary": "View previous AI analysis"
             },
             "SymbolPageClient": {
-                "ddb88e": "View AI Analysis"
+                "ddb88e": "View AI Analysis",
+                "overallCta": "See overall analysis"
             },
             "SymbolTabs": {
                 "765f05": "Analysis Type"
@@ -3963,8 +3964,8 @@
                     "revealedCta": "Sign up to see every symbol",
                     "revealedTitle": "Today's free full analysis"
                 },
-                "reanalyze": "Re-analyze",
-                "reanalyzeCooldown": "{v0} until you can re-analyze",
+                "reanalyze": "Analyze again",
+                "reanalyzeCooldown": "You can run the analysis again in {minutes, plural, =0 {{seconds} sec} other {{seconds, plural, =0 {{minutes} min} other {{minutes} min {seconds} sec}}}}",
                 "signupSkillUpsell": "Sign up to get a detailed analysis with all {v0} analysis techniques applied."
             },
             "planCheck": {
@@ -3984,7 +3985,7 @@
                 },
                 "tip": {
                     "t0": "Analysis combines {v0} types of indicators and {v1} analysis techniques.",
-                    "t1": "AI analysis usually takes about five minutes, and up to fifteen when it runs long.",
+                    "t1": "AI analysis usually finishes within a minute. Depending on the model you chose, it can take a few minutes.",
                     "t2": "You can leave this open and do something else. The result appears on its own when the analysis finishes.",
                     "t3": "It reads the trend by combining signals from indicators such as RSI, MACD and Bollinger Bands.",
                     "t4": "It is applying strategies such as Elliott Wave and Fibonacci to the data.",
@@ -4248,7 +4249,9 @@
                 "marketBasis": "The benchmark figures are as of {v0}.",
                 "trendWordBullish": "bullish",
                 "trendWordBearish": "bearish",
-                "trendWordNeutral": "flat"
+                "trendWordNeutral": "flat",
+                "lockedReason": "Without an account you can see this for {count, plural, =1 {one stock} other {# stocks}} a day.",
+                "lockedCta": "Sign up to see price levels"
             },
             "planState": {
                 "aboveZone": "Above the entry zone",
@@ -4264,7 +4267,12 @@
                 "stopAtr": "The stop loss is set by average range (ATR), not by a support line"
             },
             "RecordEntryLink": {
-                "entry": "Analysis record and how we measure"
+                "entry": "See how past analyses turned out"
+            },
+            "peekBar": {
+                "open": "See full analysis",
+                "resistance": "Resistance",
+                "support": "Support"
             }
         },
         "backtesting": {
@@ -4613,7 +4621,17 @@
             "newTab": "(opens in a new tab)",
             "question": "Give me an overall read on how {name} is doing right now",
             "shortLabel": "Ask AI",
-            "guideQuestion": "Guide: {title}. Explain it simply with a chart example"
+            "guideQuestion": "Guide: {title}. Explain it simply with a chart example",
+            "chartQuestion": "On the {name} chart ({timeframe} candles), what are the current trend, support and resistance?",
+            "tabQuestion": {
+                "news": "Sum up only the important points from recent {name} news",
+                "fundamental": "What stands out in {name} earnings and valuation?",
+                "financials": "What stands out in the {name} financial statements?",
+                "congress": "Sum up recent congressional trades in {name}",
+                "flows": "How has money been flowing in {name} lately?",
+                "options": "What is the options market mood on {name}?",
+                "fearGreed": "Where does the {name} Fear & Greed Index stand right now?"
+            }
         },
         "congress": {
             "CongressTradesEmpty": {

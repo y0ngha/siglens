@@ -8,6 +8,7 @@ import type { RiskLevel, Trend } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/shared/lib/cn';
 import { formatAnalyzedAt } from '@/shared/lib/formatAnalyzedAt';
+import { PLACEHOLDER_ON_CARD } from '@/shared/lib/surfaceStyles';
 import { LABEL_GROUP } from '@/shared/lib/typographyStyles';
 import type { CopyReportState } from '../model/types';
 import { CopyReportButton } from '../ui/CopyReportButton';
@@ -50,6 +51,12 @@ interface AnalysisPanelHeaderProps {
     copy: AnalysisPanelHeaderCopy | null;
     /** false면 변동성 등급을 숨긴다(`partial_detail` 잠금). */
     showRiskLevel: boolean;
+    /**
+     * 새 분석이 도는 중(마무리 애니메이션 포함). 이때 `analyzedAt`·`riskLevel`은 곧 바뀔 이전 결과의
+     * 값이라, 분석 시각과 변동성 자리에 자리표시줄을 대신 그린다. 이전 시각이 남아 있으면 "이 결과가
+     * 방금 것"으로 읽힌다.
+     */
+    isBusy?: boolean;
 }
 
 export interface AnalysisPanelHeaderCopy {
@@ -73,6 +80,7 @@ export function AnalysisPanelHeader({
     showPersonalizedBadge,
     copy,
     showRiskLevel,
+    isBusy = false,
 }: AnalysisPanelHeaderProps) {
     const t = useTranslations('widgets.analysis');
     const tLabel = useTranslations('shared.enumLabel');
@@ -96,7 +104,17 @@ export function AnalysisPanelHeader({
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:justify-end">
                     {showPersonalizedBadge && <PersonalizedAnalysisBadge />}
-                    {analyzedAt && (
+                    {isBusy && (
+                        <span
+                            aria-hidden
+                            data-analysis-header-pending
+                            className={cn(
+                                PLACEHOLDER_ON_CARD,
+                                'h-4 w-24 animate-pulse rounded motion-reduce:animate-none'
+                            )}
+                        />
+                    )}
+                    {!isBusy && analyzedAt && (
                         <time
                             dateTime={analyzedAt}
                             className="text-xs whitespace-nowrap text-secondary-400"
@@ -111,7 +129,7 @@ export function AnalysisPanelHeader({
                             onCopy={copy.onCopy}
                         />
                     )}
-                    {showRiskLevel && (
+                    {!isBusy && showRiskLevel && (
                         <div className="flex items-center gap-1.5 text-xs whitespace-nowrap text-secondary-400">
                             <span>{t('AnalysisPanel.volatilityLabel')}</span>
                             <span

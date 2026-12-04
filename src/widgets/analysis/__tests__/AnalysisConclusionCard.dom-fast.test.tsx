@@ -655,6 +655,93 @@ describe('AnalysisConclusionCard', () => {
         });
     });
 
+    describe('잠긴 행 안내', () => {
+        const LOCKED = ['partial_detail', 'stoploss'] as const;
+        const notice = (c: HTMLElement) =>
+            c.querySelector('[data-conclusion-locked]');
+
+        it('잠긴 행이 있으면 이유 한 줄과 가입 링크를 행 바로 아래에 둔다', () => {
+            const { container } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    lockedInfoDepth={LOCKED}
+                    analysis={analysisOf('bullish')}
+                />
+            );
+            expect(
+                screen.getByText('비회원은 하루 한 종목까지 볼 수 있어요.')
+            ).toBeInTheDocument();
+            const link = screen.getByRole('link', {
+                name: '가입하고 가격대 보기',
+            });
+            expect(link.getAttribute('href')).toMatch(/^\/signup/);
+            const dl = defined(container.querySelector('dl'));
+            expect(dl.nextElementSibling).toBe(notice(container));
+        });
+
+        it('비회원으로 확정되면 pending 동안 안내 자리를 잡고, 아니면 잡지 않는다', () => {
+            const pending = analysisOf(undefined);
+            const { container, rerender } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    status="pending"
+                    analysis={pending}
+                    reserveLockedNotice
+                />
+            );
+            expect(
+                container.querySelector('[data-conclusion-locked-pending]')
+            ).not.toBeNull();
+            rerender(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    status="pending"
+                    analysis={pending}
+                />
+            );
+            expect(
+                container.querySelector('[data-conclusion-locked-pending]')
+            ).toBeNull();
+        });
+
+        it('잠긴 행이 없으면 안내도 링크도 없다', () => {
+            const { container } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    analysis={analysisOf('bullish')}
+                />
+            );
+            expect(notice(container)).toBeNull();
+            expect(screen.queryByRole('link')).toBeNull();
+        });
+
+        it('잠긴 결과 뒤 pending 동안 자리를 유지하고, 행이 채워진 결과에서 사라진다', () => {
+            const { container, rerender } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    lockedInfoDepth={LOCKED}
+                    analysis={analysisOf('bullish')}
+                />
+            );
+            expect(notice(container)).not.toBeNull();
+            rerender(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    status="pending"
+                    analysis={analysisOf(undefined)}
+                />
+            );
+            expect(notice(container)).not.toBeNull();
+            rerender(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    analysis={analysisOf('bullish')}
+                />
+            );
+            expect(notice(container)).toBeNull();
+        });
+    });
+
     describe('접근성과 구조', () => {
         it('제목 h2가 id로 영역 이름에 연결된다', () => {
             render(
@@ -716,7 +803,7 @@ describe('AnalysisConclusionCard', () => {
             ).toHaveAttribute('aria-busy', 'true');
         });
 
-        it('무효화 기준 설명 버튼 말고는 링크도 버튼도 없다', () => {
+        it('잠긴 행 아래 가입 링크와 무효화 기준 설명 버튼 말고는 링크도 버튼도 없다', () => {
             render(
                 <AnalysisConclusionCard
                     {...BASE}
@@ -724,7 +811,9 @@ describe('AnalysisConclusionCard', () => {
                     analysis={analysisOf('bullish')}
                 />
             );
-            expect(screen.queryAllByRole('link')).toHaveLength(0);
+            const links = screen.getAllByRole('link');
+            expect(links).toHaveLength(1);
+            expect(links[0]).toHaveAccessibleName('가입하고 가격대 보기');
             const buttons = screen.getAllByRole('button');
             expect(buttons).toHaveLength(1);
             expect(buttons[0]).toHaveAccessibleName('무효화 기준 설명');

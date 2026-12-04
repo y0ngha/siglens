@@ -3022,12 +3022,12 @@
                 "ruleBody": "这是仅通过规则计算的得分，没有AI叙述。数据来源：{source}。"
             },
             "ChartContent": {
-                "93c3a3": "图表不反映盘前、盘后股价。 | ",
+                "93c3a3": "图表仅显示常规时段股价。",
                 "d1a23e": "调整面板宽度",
-                "extendedHoursNotice": "阴影区间为盘前盘后（延长时段）交易，指标和AI分析仅使用常规时段K线。 | ",
+                "extendedHoursNotice": "阴影区间为盘前和盘后（延长时段）交易。指标和AI分析仅使用常规时段K线。",
                 "f69071": "AI图表分析",
-                "quoteAsOfLoad": "行情以页面加载时为准。",
-                "quoteDelayed": "行情数据大约延迟{v0}分钟。"
+                "quoteAsOfLoad": "行情以打开页面时为准。",
+                "quoteDelayed": "行情约延迟{v0}分钟。"
             },
             "CongressSnapshotProse": {
                 "739702": "{v0} 国会交易趋势: {v1}",
@@ -3109,7 +3109,8 @@
                 "disclosureSummary": "查看上次AI分析"
             },
             "SymbolPageClient": {
-                "ddb88e": "查看AI分析"
+                "ddb88e": "查看AI分析",
+                "overallCta": "查看综合分析"
             },
             "SymbolTabs": {
                 "765f05": "分析类型"
@@ -3964,7 +3965,7 @@
                     "revealedTitle": "今天可免费查看这个标的的完整分析"
                 },
                 "reanalyze": "重新分析",
-                "reanalyzeCooldown": "距离可重新分析还有 {v0}",
+                "reanalyzeCooldown": "{minutes, plural, =0 {{seconds}秒} other {{seconds, plural, =0 {{minutes}分钟} other {{minutes}分{seconds}秒}}}}后可以重新分析",
                 "signupSkillUpsell": "注册后即可获得应用全部 {v0} 种分析方法的详细分析。"
             },
             "planCheck": {
@@ -3984,7 +3985,7 @@
                 },
                 "tip": {
                     "t0": "结合{v0}种辅助指标和{v1}个分析方法进行分析。",
-                    "t1": "AI 分析通常约需 5 分钟，较慢时最多可能需要 15 分钟。",
+                    "t1": "AI 分析通常在 1 分钟内完成。视所选模型而定，也可能需要几分钟。",
                     "t2": "你可以让页面开着去做别的事，分析完成后会自动显示结果。",
                     "t3": "正在综合 RSI、MACD、布林带等技术指标的信号来判断趋势。",
                     "t4": "正在把艾略特波浪、斐波那契等多种策略应用到数据上。",
@@ -4248,7 +4249,9 @@
                 "marketBasis": "对比指数截至{v0}。",
                 "trendWordBullish": "看涨",
                 "trendWordBearish": "看跌",
-                "trendWordNeutral": "盘整"
+                "trendWordNeutral": "盘整",
+                "lockedReason": "未注册用户每天可查看{count, plural, other {#只股票}}。",
+                "lockedCta": "注册后查看价格区间"
             },
             "planState": {
                 "aboveZone": "高于入场区间",
@@ -4264,7 +4267,12 @@
                 "stopAtr": "止损价按平均波动幅度(ATR)而非支撑位设定"
             },
             "RecordEntryLink": {
-                "entry": "分析记录与测量方法"
+                "entry": "看看过往分析准不准"
+            },
+            "peekBar": {
+                "open": "查看完整分析",
+                "resistance": "阻力",
+                "support": "支撑"
             }
         },
         "backtesting": {
@@ -4613,7 +4621,17 @@
             "newTab": "（新标签页）",
             "question": "综合说说{name}现在的情况",
             "shortLabel": "问 AI",
-            "guideQuestion": "指南：{title}，请结合图表示例通俗讲解"
+            "guideQuestion": "指南：{title}，请结合图表示例通俗讲解",
+            "chartQuestion": "{name}图表（{timeframe}K线）上，现在的趋势、支撑位和阻力位分别是什么？",
+            "tabQuestion": {
+                "news": "只整理{name}近期新闻中的重点",
+                "fundamental": "说说{name}财报和估值中值得关注的地方",
+                "financials": "说说{name}财务报表中值得关注的地方",
+                "congress": "整理{name}近期的国会交易",
+                "flows": "说说{name}近期的资金流向",
+                "options": "说说{name}期权市场的氛围",
+                "fearGreed": "说说{name}恐惧与贪婪指数现在处于什么状态"
+            }
         },
         "congress": {
             "CongressTradesEmpty": {

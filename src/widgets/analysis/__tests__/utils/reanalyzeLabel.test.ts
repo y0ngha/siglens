@@ -1,16 +1,17 @@
 import {
-    formatCooldown,
     selectReanalyzeLabelKind,
+    splitCooldown,
 } from '@/widgets/analysis/utils/reanalyzeLabel';
 
-describe('formatCooldown', () => {
+describe('splitCooldown', () => {
     it.each([
-        [0, '0:00'],
-        [1, '0:01'],
-        [59_001, '1:00'],
-        [125_000, '2:05'],
-    ])('%dms → %s', (ms, expected) => {
-        expect(formatCooldown(ms)).toBe(expected);
+        [0, 0, 0],
+        [1, 0, 1],
+        [29_000, 0, 29],
+        [59_001, 1, 0],
+        [125_000, 2, 5],
+    ])('%dms → %d분 %d초', (ms, minutes, seconds) => {
+        expect(splitCooldown(ms)).toEqual({ minutes, seconds });
     });
 });
 

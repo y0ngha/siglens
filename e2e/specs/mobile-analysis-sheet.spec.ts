@@ -228,6 +228,20 @@ test.describe('mobile analysis sheet: first swipe at FULL scrolls (chromium touc
         await expectSheetSettledAtFull(page);
     });
 
+    test('PEEK 요약 바("분석 전체 보기")를 누르면 시트가 FULL로 열리고 바는 숨는다', async ({
+        page,
+    }) => {
+        const peekBar = page.locator('[data-vaul-drawer] [data-analysis-peek]');
+        await expect(peekBar).toContainText('분석 전체 보기');
+        await peekBar.click();
+
+        await expectSheetSettledAtFull(page);
+        // 펼친 시트에는 같은 내용의 "한눈에 보기" 카드가 맨 위에 있어 바는 숨는다.
+        await expect(peekBar).toBeHidden();
+        await swipeUpOn(page, SCROLLER);
+        await expect.poll(() => scrollTopOf(page)).toBeGreaterThan(0);
+    });
+
     test('드래그로 FULL에 도착한 뒤 첫 스와이프가 본문을 스크롤한다', async ({
         page,
     }) => {

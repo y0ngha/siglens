@@ -2,7 +2,7 @@
  * `resolveAskAiPrefill` — 프리필 질문 출처(`name`/`question`)별 분기.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { resolveAskAiPrefill } from '../utils/askAiPrefill';
+import { askAiTabOf, resolveAskAiPrefill } from '../utils/askAiPrefill';
 
 describe('resolveAskAiPrefill', () => {
     it('name을 주면 문구 생성 콜백에 종목명을 넘긴 결과를 쓴다', () => {
@@ -29,4 +29,21 @@ describe('resolveAskAiPrefill', () => {
         expect(resolveAskAiPrefill({ question: '' }, format)).toBe('');
         expect(format).not.toHaveBeenCalled();
     });
+});
+
+describe('askAiTabOf', () => {
+    it.each([
+        ['/AAPL/news', 'news'],
+        ['/005930/fear-greed', 'fear-greed'],
+        ['/AAPL/options', 'options'],
+    ] as const)('%s → %s', (pathname, tab) => {
+        expect(askAiTabOf(pathname)).toBe(tab);
+    });
+
+    it.each(['/AAPL', '/AAPL/overall', '/AAPL/position', '/', '/guide/rsi'])(
+        '질문을 따로 두지 않는 경로(%s)는 null',
+        pathname => {
+            expect(askAiTabOf(pathname)).toBeNull();
+        }
+    );
 });

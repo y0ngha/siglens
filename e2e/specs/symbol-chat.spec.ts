@@ -24,8 +24,9 @@ import { test, expect } from '../support/fixtures';
 const SYMBOL = 'AAPL';
 const WIDE_VIEWPORT = { width: 1600, height: 900 };
 
-const KO_QUESTION = '지금 어떤 상황인지 종합적으로 알려줘';
-const EN_QUESTION = 'Give me an overall read on how';
+// 뉴스 탭의 떠 있는 버튼은 뉴스를 묻는다(`AskAiFab`의 탭별 질문).
+const KO_QUESTION = '최근 뉴스에서 중요한 것만 정리해줘';
+const EN_QUESTION = 'Sum up only the important points from recent';
 
 test.describe('symbol page → SIGLENS AI floating link (default viewport, short label)', () => {
     test('기본 로케일(ko)에서 ai 호스트로 질문이 미리 채워진 링크를 낸다', async ({

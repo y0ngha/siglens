@@ -28,7 +28,7 @@ describe('AnalysisProgress', () => {
 
         expect(
             screen.getByText(
-                'AI 분석은 보통 5분 정도 걸려요. 길어지면 최대 15분까지 걸릴 수 있어요.'
+                'AI 분석은 보통 1분 안에 끝나요. 고른 모델에 따라 몇 분 걸릴 수도 있어요.'
             )
         ).toBeInTheDocument();
     });
@@ -52,7 +52,7 @@ describe('AnalysisProgress', () => {
 
         expect(
             screen.getByText(
-                '37종 보조지표와 89개 분석 기법을 조합해 분석합니다.'
+                '보조지표 37종과 분석 기법 89개를 함께 써서 분석해요.'
             )
         ).toBeInTheDocument();
     });

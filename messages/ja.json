@@ -3022,12 +3022,12 @@
                 "ruleBody": "AIによる記述なしに、ルールのみで計算されたスコアです。データ: {source}。"
             },
             "ChartContent": {
-                "93c3a3": "チャートにはプレマーケット、アフターマーケットの株価は反映されません。 | ",
+                "93c3a3": "チャートには通常取引時間の株価のみ表示されます。",
                 "d1a23e": "パネル幅調整",
-                "extendedHoursNotice": "網掛けの区間はプレマーケットとアフターマーケット(時間外)の取引で、指標とAI分析は通常取引時間の足のみを使用します。 | ",
+                "extendedHoursNotice": "網掛けの区間はプレマーケットとアフターマーケット(時間外)の取引です。指標とAI分析は通常取引時間の足のみを使います。",
                 "f69071": "AIチャート分析",
-                "quoteAsOfLoad": "相場はページ読み込み時点のものです。",
-                "quoteDelayed": "相場データは約{v0}分遅延しています。"
+                "quoteAsOfLoad": "相場はページを開いた時点のものです。",
+                "quoteDelayed": "相場は約{v0}分遅れて表示されます。"
             },
             "CongressSnapshotProse": {
                 "739702": "{v0} 議会取引動向: {v1}",
@@ -3109,7 +3109,8 @@
                 "disclosureSummary": "前回のAI分析を見る"
             },
             "SymbolPageClient": {
-                "ddb88e": "AI分析を見る"
+                "ddb88e": "AI分析を見る",
+                "overallCta": "総合分析を見る"
             },
             "SymbolTabs": {
                 "765f05": "分析種類"
@@ -3963,8 +3964,8 @@
                     "revealedCta": "登録してすべての銘柄で見る",
                     "revealedTitle": "今日は無料で詳細分析まで見られる銘柄です"
                 },
-                "reanalyze": "再分析",
-                "reanalyzeCooldown": "再分析まで {v0}",
+                "reanalyze": "もう一度分析する",
+                "reanalyzeCooldown": "{minutes, plural, =0 {{seconds}秒} other {{seconds, plural, =0 {{minutes}分} other {{minutes}分{seconds}秒}}}}後にもう一度分析できます",
                 "signupSkillUpsell": "会員登録すると、{v0}個の分析手法をすべて適用した詳細分析を受け取れます。"
             },
             "planCheck": {
@@ -3984,7 +3985,7 @@
                 },
                 "tip": {
                     "t0": "{v0}種類のテクニカル指標と{v1}個の分析手法を組み合わせて分析します。",
-                    "t1": "AI分析は通常5分ほどかかります。長いときは最大15分かかることがあります。",
+                    "t1": "AI分析はふつう1分以内に終わります。選んだモデルによっては数分かかることもあります。",
                     "t2": "この画面を開いたまま他の作業をしていて大丈夫です。分析が完了すると自動で結果が表示されます。",
                     "t3": "RSI、MACD、ボリンジャーバンドなどのインジケーターのシグナルを総合してトレンドを判断しています。",
                     "t4": "エリオット波動やフィボナッチなど、さまざまな戦略をデータに適用しています。",
@@ -4248,7 +4249,9 @@
                 "marketBasis": "比較指数は{v0}時点の値です。",
                 "trendWordBullish": "強気",
                 "trendWordBearish": "弱気",
-                "trendWordNeutral": "もみ合い"
+                "trendWordNeutral": "もみ合い",
+                "lockedReason": "会員登録なしでは1日{count, plural, other {#銘柄}}まで見られます。",
+                "lockedCta": "登録して価格帯を見る"
             },
             "planState": {
                 "aboveZone": "エントリー価格帯より上",
@@ -4264,7 +4267,12 @@
                 "stopAtr": "損切り価格はサポートラインではなく平均変動幅(ATR)で決めています"
             },
             "RecordEntryLink": {
-                "entry": "分析の記録と測定方法"
+                "entry": "過去の分析がどれだけ当たったか見る"
+            },
+            "peekBar": {
+                "open": "分析をすべて見る",
+                "resistance": "抵抗",
+                "support": "支持"
             }
         },
         "backtesting": {
@@ -4613,7 +4621,17 @@
             "newTab": "（新しいタブ）",
             "question": "{name}の今の状況を総合的に教えて",
             "shortLabel": "AIに質問",
-            "guideQuestion": "ガイド：{title}。チャートの例を交えて分かりやすく説明して"
+            "guideQuestion": "ガイド：{title}。チャートの例を交えて分かりやすく説明して",
+            "chartQuestion": "{name}のチャート（{timeframe}足）で、今のトレンドとサポートライン、レジスタンスラインを教えて",
+            "tabQuestion": {
+                "news": "{name}の最近のニュースから重要なものだけまとめて",
+                "fundamental": "{name}の決算とバリュエーションで注目すべき点を教えて",
+                "financials": "{name}の財務諸表で注目すべき点を教えて",
+                "congress": "{name}の最近の議会取引をまとめて",
+                "flows": "{name}の最近の需給の流れを教えて",
+                "options": "{name}のオプション市場の雰囲気を教えて",
+                "fearGreed": "{name}の恐怖強欲指数が今どんな状態か教えて"
+            }
         },
         "congress": {
             "CongressTradesEmpty": {

@@ -90,7 +90,8 @@ describe('globals.css — 펼친 모바일 시트의 Ask-AI FAB·PWA 배너 규�
             'utf-8'
         );
         const fab = readFileSync(
-            join(process.cwd(), 'src/widgets/ask-ai-fab/AskAiFab.tsx'),
+            // `<a>`는 탭별 질문을 고르는 클라이언트 조각이 그린다.
+            join(process.cwd(), 'src/widgets/ask-ai-fab/ui/AskAiFabLink.tsx'),
             'utf-8'
         );
 

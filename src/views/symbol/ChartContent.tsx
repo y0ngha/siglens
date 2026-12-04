@@ -57,6 +57,7 @@ import { AnalysisPanel } from '@/widgets/analysis/AnalysisPanel';
 import { AnalysisProgress } from '@/widgets/analysis/AnalysisProgress';
 import { useAnalysisProgress } from '@/widgets/analysis/hooks/useAnalysisProgress';
 import { AnalysisConclusionCard } from '@/widgets/analysis/sections/AnalysisConclusionCard';
+import { AnalysisPeekBar } from '@/widgets/analysis/sections/AnalysisPeekBar';
 import { ChartSkeleton } from '@/widgets/chart/ChartSkeleton';
 import { STORAGE_KEYS } from '@/widgets/chart/constants';
 import { useChartSync } from '@/widgets/chart/hooks/useChartSync';
@@ -157,10 +158,17 @@ interface ChartContentProps {
      */
     chartHeaderStartSlot?: ReactNode;
     /**
-     * AI 패널 맨 위에 흐르는 슬롯(서사가 있든 없든). 호출부가 "AI에게 물어보기" 링크를 넣는다.
-     * 데스크톱 패널과 모바일 시트가 같은 요소를 렌더하므로 고정 높이 요소여야 아래 내용이 밀리지 않는다.
+     * 분석을 다 읽은 뒤의 다음 행동 슬롯. 호출부가 "종합 분석 보기"(채움)와 "시그렌즈 AI에게 물어보기"
+     * (테두리)를 넣는다. 서사가 있으면 `AnalysisPanel`의 맨 아래(`endActions`, "다시 분석하기" 위)에,
+     * 서사가 없으면(첫 분석 중·입력 대기·오류) 내용 맨 끝에 흐른다. 데스크톱 패널과 모바일 시트가 같은
+     * 요소를 렌더한다.
      */
-    panelTopSlot?: ReactNode;
+    panelEndSlot?: ReactNode;
+    /**
+     * 모바일 시트를 끝까지 연다. 주면 시트 콘텐츠 맨 위에 PEEK 요약 바(`AnalysisPeekBar`)가 붙는다 —
+     * 데스크톱 패널에는 붙지 않는다.
+     */
+    onOpenMobileSheet?: () => void;
 }
 
 export function ChartContent({
@@ -178,7 +186,8 @@ export function ChartContent({
     krxTickTable,
     seedHasFormingBarTrimmed = true,
     chartHeaderStartSlot,
-    panelTopSlot,
+    panelEndSlot,
+    onOpenMobileSheet,
 }: ChartContentProps) {
     const t = useTranslations('views.symbol');
     const tFallback = useTranslations('entities.analysis.fallback');
@@ -507,6 +516,8 @@ export function ChartContent({
 
     const analysisContent = useMemo(() => {
         const hasNarrative = !isFallbackAnalysis(analysis, fallbackSummary);
+        // 비회원(무료 tier)으로 확정됐을 때만 결론 카드가 로딩 중에도 잠금 안내 자리를 잡는다.
+        const isGuest = isTierHydrated && tier === 'free';
         const awaitingOrBanner = (): ReactNode => {
             if (!isAwaitingInteraction) return statusBanner;
             return (
@@ -531,9 +542,10 @@ export function ChartContent({
                         lockedInfoDepth={lockedInfoDepth}
                         symbol={symbol}
                         krxTickTable={krxTickTable}
+                        meter={meter}
+                        reserveLockedNotice={isGuest}
                     />
                 )}
-                {panelTopSlot}
                 {/* 첫 분석(서사 없음) 중에는 작은 텍스트 배너 대신, 캐시된 분석
                     재분석 시 AnalysisPanel이 쓰는 것과 동일한 AnalysisProgress(스피너·
                     페이즈·스켈레톤)를 노출한다. 모바일 바텀시트의 좁은 Peek에서도 분석
@@ -550,6 +562,7 @@ export function ChartContent({
                     awaitingOrBanner()
                 )}
                 {factsSummary}
+                {panelEndSlot}
             </div>
         ) : (
             <div className="flex flex-col gap-3">
@@ -572,8 +585,9 @@ export function ChartContent({
                     lockedInfoDepth={lockedInfoDepth}
                     symbol={symbol}
                     krxTickTable={krxTickTable}
+                    meter={meter}
+                    reserveLockedNotice={isGuest}
                 />
-                {panelTopSlot}
                 <AnalysisPanel
                     showCopyReport={false}
                     hideTrendBadge
@@ -605,6 +619,7 @@ export function ChartContent({
                     onHighlightOverlay={setHighlightedOverlay}
                     onClearOverlayHighlight={clearHighlightedOverlay}
                     feedbackSettings={{ modelId, reasoning }}
+                    endActions={panelEndSlot}
                 />
                 {factsSummary}
                 {/* "내 포지션" 결정적 요약 — 홀딩이 있는 회원에게만, AI 분석
@@ -658,19 +673,56 @@ export function ChartContent({
         clearHighlightedOverlay,
         statusBanner,
         factsSummary,
-        panelTopSlot,
+        panelEndSlot,
+        isTierHydrated,
+        tier,
         modelId,
         reasoning,
     ]);
 
     // timeframe을 React.Fragment key로 전달 — Suspense 경계 밖에서 timeframe 변경 시 자식 트리를 강제 remount한다.
     // timeframe이 useMemo dep에 포함되어 있으므로 mobileContent는 timeframe 변경 시 어차피 재생성되지만, Suspense 재진입은 key 경유로만 트리거된다.
-    const mobileContent = useMemo(
-        () => (
-            <React.Fragment key={timeframe}>{analysisContent}</React.Fragment>
-        ),
-        [analysisContent, timeframe]
-    );
+    //
+    // PEEK 요약 바는 시트에만 붙는다(데스크톱 패널은 결론 카드가 이미 첫 줄이다). 서사가 없고 분석 중도 아니면
+    // (입력 대기·오류) 바가 보여 줄 값이 없으므로 붙이지 않는다 — 그때는 시작 버튼·오류 안내가 띠에 보인다.
+    const mobileContent = useMemo(() => {
+        const showsPeekBar =
+            onOpenMobileSheet !== undefined &&
+            (displayAnalyzing ||
+                !isFallbackAnalysis(analysis, fallbackSummary));
+        return (
+            <React.Fragment key={timeframe}>
+                {showsPeekBar && (
+                    <AnalysisPeekBar
+                        status={
+                            displayAnalyzing && analysisResult === null
+                                ? 'pending'
+                                : 'ready'
+                        }
+                        analysis={analysis}
+                        keyLevels={clusteredKeyLevels}
+                        lockedInfoDepth={lockedInfoDepth}
+                        symbol={symbol}
+                        krxTickTable={krxTickTable}
+                        onOpen={onOpenMobileSheet}
+                    />
+                )}
+                {analysisContent}
+            </React.Fragment>
+        );
+    }, [
+        analysisContent,
+        timeframe,
+        onOpenMobileSheet,
+        displayAnalyzing,
+        analysis,
+        fallbackSummary,
+        analysisResult,
+        clusteredKeyLevels,
+        lockedInfoDepth,
+        symbol,
+        krxTickTable,
+    ]);
 
     const notifyMobileContent = useEffectEvent(onMobileSheetContent);
 
@@ -922,7 +974,7 @@ export function ChartContent({
                 867px). 이 44px에 여유 12px을 더하면 56px이라 64px(pb-16)로 스크롤 끝에서
                 마지막 줄(재분석 버튼)이 뷰포트 안에 들어온다. 예전에는 차트 탭에서도
                 Ask-AI FAB(바닥에서 68px)이 패널 위에 떠 있어 pb-32(128px)였지만, 이제
-                링크가 패널 맨 위(`panelTopSlot`)로 들어가 FAB은 차트 탭에서 숨겨진다.
+                링크가 패널 안(`panelEndSlot`)으로 들어가 FAB은 차트 탭에서 숨겨진다.
 
                 `<aside>`가 아니라 이름 붙은 `<section>`이다 — AI 분석은 이 페이지의 주 콘텐츠라
                 complementary(보조) 랜드마크가 아니다. 패널 전체에 `aria-live`를 걸지 않는다:

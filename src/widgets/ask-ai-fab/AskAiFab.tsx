@@ -8,7 +8,12 @@ import { getTranslations } from 'next-intl/server';
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { cn } from '@/shared/lib/cn';
 import { AiSparkIcon } from './ui/AiSparkIcon';
-import { resolveAskAiPrefill, type AskAiFabSource } from './utils/askAiPrefill';
+import { AskAiFabLink } from './ui/AskAiFabLink';
+import {
+    resolveAskAiPrefill,
+    type AskAiFabSource,
+    type AskAiTab,
+} from './utils/askAiPrefill';
 
 /** 프리필 질문의 출처(`AskAiFabSource`)에 링크 대상 로케일을 더한 props. */
 type AskAiFabProps = AskAiFabSource & {
@@ -41,7 +46,7 @@ const FAB_CLASS_NAME = cn(FAB_POSITION, FAB_SHAPE, FAB_COLOUR, FAB_FOCUS);
  * `ai.siglens.io`로 질문을 미리 채워 새 탭에서 여는 플로팅 링크.
  *
  * 패널을 열지 않는다 — 질문은 입력창에 채워질 뿐 자동 전송되지 않는다(`aiAskUrl` 계약).
- * 상호작용 상태가 없는 순수 링크라 서버 컴포넌트다.
+ * 질문 문장은 서버에서 번역해 넘기고, 지금 탭에 맞는 대상을 고르는 일만 클라이언트 조각(`AskAiFabLink`)이 한다.
  *
  * 라벨은 1536px 미만에서 짧은 문구, 그 이상에서 긴 문구다. 가운데 열(`max-w-5xl`)이 좁은
  * 화면에서 긴 문구가 본문 오른쪽 끝과 겹치지 않게 하려는 것이다.
@@ -53,17 +58,27 @@ const FAB_CLASS_NAME = cn(FAB_POSITION, FAB_SHAPE, FAB_COLOUR, FAB_FOCUS);
 export async function AskAiFab(props: AskAiFabProps) {
     const t = await getTranslations('widgets.ask-ai-fab');
     const prefill = resolveAskAiPrefill(props, name => t('question', { name }));
+    // 종목 페이지(`name`)는 탭마다 묻는 것이 다르다 — 뉴스 탭이면 뉴스를, 재무제표 탭이면 재무를 묻는다.
+    // 키를 리터럴로 적는다(extract.mjs가 정적으로 수집한다).
+    const name = props.name;
+    const ask = (question: string) => aiAskUrl(props.localePrefix, question);
+    const hrefByTab: Partial<Record<AskAiTab, string>> | undefined =
+        name === undefined
+            ? undefined
+            : {
+                  news: ask(t('tabQuestion.news', { name })),
+                  fundamental: ask(t('tabQuestion.fundamental', { name })),
+                  financials: ask(t('tabQuestion.financials', { name })),
+                  congress: ask(t('tabQuestion.congress', { name })),
+                  flows: ask(t('tabQuestion.flows', { name })),
+                  options: ask(t('tabQuestion.options', { name })),
+                  'fear-greed': ask(t('tabQuestion.fearGreed', { name })),
+              };
 
     return (
-        <a
-            href={aiAskUrl(props.localePrefix, prefill)}
-            target="_blank"
-            // nofollow: 종목마다 질문 문구가 다른 `ai.siglens.io/?q=…` URL이 수천 개 생긴다.
-            // 크롤러가 따라가면 색인 가치 없는 쿼리 URL에 크롤 예산을 쓴다.
-            rel="nofollow noopener"
-            // 모바일 분석 시트가 HALF/FULL로 펼쳐지거나 차트 팝오버·모달 시트가 열리면
-            // globals.css가 이 속성으로 버튼을 숨긴다.
-            data-ask-ai-fab
+        <AskAiFabLink
+            href={ask(prefill)}
+            hrefByTab={hrefByTab}
             className={FAB_CLASS_NAME}
         >
             <AiSparkIcon />
@@ -71,6 +86,6 @@ export async function AskAiFab(props: AskAiFabProps) {
             <span className="hidden 2xl:inline">{t('label')}</span>
             {/* 공백을 두어 이름이 "…물어보기 (새 탭)"으로 띄어 읽히게 한다(sr-only 조각은 붙어 이어진다). */}
             <span className="sr-only"> {t('newTab')}</span>
-        </a>
+        </AskAiFabLink>
     );
 }

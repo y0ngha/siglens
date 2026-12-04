@@ -105,7 +105,9 @@ vi.mock('@/widgets/analysis/hooks/useAnalysisProgress', () => ({
     useAnalysisProgress: stable(() => ({ phaseIndex: 0, tipIndex: 0 })),
 }));
 vi.mock('@/widgets/analysis/AnalysisPanel', () => ({
-    AnalysisPanel: () => <div data-testid="analysis-panel" />,
+    AnalysisPanel: (props: { endActions?: ReactNode }) => (
+        <div data-testid="analysis-panel">{props.endActions}</div>
+    ),
 }));
 // "내 포지션" 요약의 소스 — react-query 기반이라 QueryClientProvider 없는 이
 // 트리에서 그대로 렌더하면 크래시한다. "홀딩 없음"으로 고정한다.
@@ -167,7 +169,7 @@ const ChartSlot = memo(function ChartSlot({
             fmpSymbol="AAPL"
             initialAnalysis={REAL}
             initialAnalysisFailed={false}
-            panelTopSlot={withLink ? LINK_SLOT : undefined}
+            panelEndSlot={withLink ? LINK_SLOT : undefined}
         />
     );
 });
@@ -251,7 +253,7 @@ describe('ChartContent 모바일 시트 정리', () => {
         expect(hasMarker()).toBe(true);
         setSheetSpy.mockClear();
 
-        // panelTopSlot이 바뀌면 mobileContent가 새로 만들어진다.
+        // panelEndSlot이 바뀌면 mobileContent가 새로 만들어진다.
         rerender(<Host withLink={false} />);
         expect(hasMarker()).toBe(false);
         expect(setSheetSpy).toHaveBeenCalled();

@@ -323,11 +323,11 @@ describe('ChartContent — 시간외 봉 배선', () => {
     );
 
     describe('하단 시간외 안내 문구는 그려지는 상태와 맞는다', () => {
-        const OLD = '차트는 프리마켓과 애프터마켓 주가를 반영하지 않습니다.';
+        const OLD = '차트에는 정규장 주가만 나와요.';
         const NEW =
-            '음영 구간은 프리마켓과 애프터마켓(시간외) 거래이며, 지표와 AI 분석은 정규장 봉만 사용합니다.';
+            '음영 구간은 프리마켓과 애프터마켓(시간외) 거래예요. 지표와 AI 분석은 정규장 봉만 써요.';
 
-        it('시간외 봉이 그려지면 새 문구만 보이고 "반영하지 않는다"는 말은 없다', () => {
+        it('시간외 봉이 그려지면 새 문구만 보이고 "정규장 주가만 나와요"는 말은 없다', () => {
             renderChart('5Min');
             expect(screen.getByText(NEW, { exact: false })).toBeInTheDocument();
             expect(screen.queryByText(OLD, { exact: false })).toBeNull();
