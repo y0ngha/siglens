@@ -14,7 +14,7 @@ interface CompositeGradeGaugeProps {
     score: number | null;
     /** 점수에서 산출한 등급 글자. */
     grade: FinancialsGrade;
-    /** 가장 강한 축과 약한 축을 짚는 한 줄 요약(로케일 문장, `compositeSummaryAxes`). */
+    /** 가장 강한 축과 약한 축을 짚는 한 줄 요약(로케일 문장, core의 `strongestAxis`·`weakestAxis`). */
     summary: string;
 }
 

@@ -22,7 +22,7 @@ export interface NudgeWatchlistAdd {
 /**
  * 종목 넛지의 "관심종목에 담아 메일로 받기" — 페이지 이동 없이 `useWatchlist().add`를
  * `nudge` 출처로 실행하고 클릭을 퍼널에 남긴다. 라벨은 심볼로 넘긴다: 회원 경로의
- * `addWatchlistItemAction`이 회사명을 채운다.
+ * 서버(`addWatchlistItem`)가 회사명을 채운다.
  */
 export function useNudgeWatchlistAdd(symbol: string): NudgeWatchlistAdd {
     const [isPending, setIsPending] = useState(false);

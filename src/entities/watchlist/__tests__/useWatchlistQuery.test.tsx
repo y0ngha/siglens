@@ -1,8 +1,8 @@
 vi.mock('@/entities/watchlist/actions/getWatchlistAction', () => ({
     getWatchlistAction: vi.fn(),
 }));
-vi.mock('@/entities/watchlist/actions/addWatchlistItemAction', () => ({
-    addWatchlistItemAction: vi.fn(),
+vi.mock('@/entities/watchlist/lib/postAddWatchlistItem', () => ({
+    postAddWatchlistItem: vi.fn(),
 }));
 vi.mock('@/entities/watchlist/actions/removeWatchlistItemAction', () => ({
     removeWatchlistItemAction: vi.fn(),
@@ -10,15 +10,15 @@ vi.mock('@/entities/watchlist/actions/removeWatchlistItemAction', () => ({
 
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { createQueryClientWrapper } from '@/__tests__/utils/createQueryClientWrapper';
-import { addWatchlistItemAction } from '@/entities/watchlist/actions/addWatchlistItemAction';
 import { getWatchlistAction } from '@/entities/watchlist/actions/getWatchlistAction';
 import { removeWatchlistItemAction } from '@/entities/watchlist/actions/removeWatchlistItemAction';
 import { useWatchlistQuery } from '@/entities/watchlist/hooks/useWatchlistQuery';
+import { postAddWatchlistItem } from '@/entities/watchlist/lib/postAddWatchlistItem';
 import type { WatchlistItemView } from '@/entities/watchlist/model';
 import { QUERY_KEYS } from '@/shared/config/queryConfig';
 
 const mockGet = vi.mocked(getWatchlistAction);
-const mockAdd = vi.mocked(addWatchlistItemAction);
+const mockAdd = vi.mocked(postAddWatchlistItem);
 const mockRemove = vi.mocked(removeWatchlistItemAction);
 
 const AAPL: WatchlistItemView = {
@@ -72,7 +72,7 @@ describe('useWatchlistQuery', () => {
         await waitFor(() => expect(result.current.items).toHaveLength(1));
 
         const pending =
-            deferred<Awaited<ReturnType<typeof addWatchlistItemAction>>>();
+            deferred<Awaited<ReturnType<typeof postAddWatchlistItem>>>();
         mockAdd.mockReturnValue(pending.promise);
         act(() => {
             void result.current.add.mutateAsync({
@@ -208,9 +208,9 @@ describe('useWatchlistQuery', () => {
         await waitFor(() => expect(result.current.items).toHaveLength(1));
 
         const msft =
-            deferred<Awaited<ReturnType<typeof addWatchlistItemAction>>>();
+            deferred<Awaited<ReturnType<typeof postAddWatchlistItem>>>();
         const nvda =
-            deferred<Awaited<ReturnType<typeof addWatchlistItemAction>>>();
+            deferred<Awaited<ReturnType<typeof postAddWatchlistItem>>>();
         mockAdd.mockImplementation(({ symbol }) =>
             symbol === 'MSFT' ? msft.promise : nvda.promise
         );

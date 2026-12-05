@@ -10,10 +10,10 @@ import {
     QUERY_KEYS,
     WATCHLIST_STALE_TIME_MS,
 } from '@/shared/config/queryConfig';
-import { addWatchlistItemAction } from '../actions/addWatchlistItemAction';
 import { getWatchlistAction } from '../actions/getWatchlistAction';
 import { removeWatchlistItemAction } from '../actions/removeWatchlistItemAction';
 import { normalizeWatchlistLabel } from '../lib/normalizeWatchlistLabel';
+import { postAddWatchlistItem } from '../lib/postAddWatchlistItem';
 import {
     rollbackAddedItem,
     rollbackRemovedItem,
@@ -124,7 +124,7 @@ export function useWatchlistQuery({
         WatchlistMutationContext
     >({
         mutationKey: MUTATION_KEY,
-        mutationFn: input => addWatchlistItemAction(input),
+        mutationFn: input => postAddWatchlistItem(input),
         onMutate: async input => {
             const symbol = input.symbol.trim().toUpperCase();
             const context = await capture(symbol);

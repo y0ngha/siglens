@@ -1,18 +1,18 @@
-'use server';
-
+import 'server-only';
 import { getTranslations } from 'next-intl/server';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
 import { getAssetInfo } from '@/entities/ticker/server/getAssetInfo';
 import { WATCHLIST_MAX_MEMBER } from '@/shared/config/watchlist';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import type { Locale } from '@/shared/i18n/locales';
 import { logActionError } from '@/shared/lib/logActionError';
 import { DrizzleWatchlistRepository } from '../api';
 import { isRawWatchlistInput } from '../lib/isRawWatchlistInput';
 import { normalizeWatchlistLabel } from '../lib/normalizeWatchlistLabel';
 import { toWatchlistView } from '../lib/toWatchlistView';
 import { validateWatchlistSymbol } from '../lib/validateWatchlistSymbol';
-import type { AddWatchlistResult, RawWatchlistInput } from '../model';
+import type { AddWatchlistResult } from '../model';
 
 type CompanyNameResolution =
     | { status: 'ok'; companyName: string | null }
@@ -35,7 +35,7 @@ async function resolveCompanyName(
         return { status: 'ok', companyName: fallback ?? info.name ?? null };
     } catch (error) {
         console.warn(
-            '[addWatchlistItemAction] symbol verification unavailable, proceeding',
+            '[addWatchlistItem] symbol verification unavailable, proceeding',
             redactDbErrorForLog(error)
         );
         return { status: 'ok', companyName: fallback };
@@ -43,14 +43,19 @@ async function resolveCompanyName(
 }
 
 /**
- * 회원 관심종목에 한 건 담는다. 비로그인은 `unauthenticated` 결과. 심볼 존재는
+ * 회원 관심종목에 한 건 담는다(`POST /api/watchlist/items`가 쓴다). 비로그인은 `unauthenticated` 결과. 심볼 존재는
  * `getAssetInfo`로 본다(보유 액션과 동일): `null`이면 `symbol_not_found`, **던지면**(FMP·DB
  * 장애) 호출부가 넘긴 표시명으로 저장을 진행한다 — 이름 하나 때문에 담기가 막히면 안 된다.
  */
-export async function addWatchlistItemAction(
-    input: RawWatchlistInput
+export async function addWatchlistItem(
+    input: unknown,
+    locale: Locale
 ): Promise<AddWatchlistResult> {
-    const t = await getTranslations('entities.watchlist.action');
+    // `/api/*`는 next-intl 미들웨어 밖이라 요청 로케일이 없다. 호출부가 헤더에서 읽은 로케일을 넘긴다.
+    const t = await getTranslations({
+        locale,
+        namespace: 'entities.watchlist.action',
+    });
     const user = await getCurrentUser();
     if (user === null) {
         return {
@@ -112,7 +117,7 @@ export async function addWatchlistItemAction(
         };
     } catch (error) {
         // Drizzle 오류 메시지는 바인딩 파라미터(user id·심볼)를 품는다 — 코드만 남긴다.
-        logActionError('[addWatchlistItemAction] add failed', error);
+        logActionError('[addWatchlistItem] add failed', error);
         return {
             status: 'error',
             code: 'storage_unavailable',

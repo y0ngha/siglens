@@ -58,6 +58,27 @@ describe('AiFeedbackButtons', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
+    describe('누를 영역 (DESIGN.md#DS-23)', () => {
+        it('기본(compact)은 32px 상자에 44px 높이의 누를 영역을 덧붙인다', () => {
+            render(<AiFeedbackButtons target={analysisTarget()} />);
+
+            for (const button of [up(), down()]) {
+                expect(button).toHaveClass('size-8', 'after:h-11');
+            }
+        });
+
+        it('touch는 상자 자체가 44px이라 덧붙인 영역이 없다', () => {
+            render(
+                <AiFeedbackButtons target={analysisTarget()} size="touch" />
+            );
+
+            for (const button of [up(), down()]) {
+                expect(button).toHaveClass('h-11');
+                expect(button).not.toHaveClass('after:h-11');
+            }
+        });
+    });
+
     it('결과 종류에 맞는 그룹 이름을 단다', () => {
         const { rerender } = render(
             <AiFeedbackButtons target={analysisTarget()} />
