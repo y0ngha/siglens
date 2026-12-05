@@ -28,10 +28,10 @@ vi.mock('@/entities/ticker/server/getAssetInfo', () => ({
 import type { MockedFunction } from 'vitest';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
 import { getAssetInfo } from '@/entities/ticker/server/getAssetInfo';
-import { addWatchlistItemAction } from '@/entities/watchlist/actions/addWatchlistItemAction';
 import { getWatchlistAction } from '@/entities/watchlist/actions/getWatchlistAction';
 import { mergeWatchlistAction } from '@/entities/watchlist/actions/mergeWatchlistAction';
 import { removeWatchlistItemAction } from '@/entities/watchlist/actions/removeWatchlistItemAction';
+import { addWatchlistItem } from '@/entities/watchlist/server/addWatchlistItem';
 import {
     WATCHLIST_MAX_LOCAL,
     WATCHLIST_LABEL_MAX_LENGTH,
@@ -78,17 +78,35 @@ describe('getWatchlistAction', () => {
     });
 });
 
-describe('addWatchlistItemAction', () => {
+describe('addWatchlistItem', () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });
 
+    it.each([
+        ['ko', '로그인이 필요합니다.'],
+        ['en', 'Please sign in.'],
+    ] as const)(
+        '결과 문구는 넘겨받은 로케일(%s)로 낸다',
+        async (locale, message) => {
+            mockGetCurrentUser.mockResolvedValue(null);
+            const result = await addWatchlistItem(
+                { symbol: 'AAPL', label: 'AAPL' },
+                locale
+            );
+            expect(result).toMatchObject({ code: 'unauthenticated', message });
+        }
+    );
+
     it('비로그인 → unauthenticated 결과(던지지 않음)', async () => {
         mockGetCurrentUser.mockResolvedValue(null);
-        const result = await addWatchlistItemAction({
-            symbol: 'AAPL',
-            label: '애플',
-        });
+        const result = await addWatchlistItem(
+            {
+                symbol: 'AAPL',
+                label: '애플',
+            },
+            'ko'
+        );
         expect(result).toMatchObject({
             status: 'error',
             code: 'unauthenticated',
@@ -98,10 +116,7 @@ describe('addWatchlistItemAction', () => {
 
     it('문자열이 아닌 입력은 invalid_symbol', async () => {
         mockGetCurrentUser.mockResolvedValue(AUTHED_USER);
-        const result = await addWatchlistItemAction({
-            symbol: 42,
-            label: 'x',
-        } as never);
+        const result = await addWatchlistItem({ symbol: 42, label: 'x' }, 'ko');
         expect(result).toMatchObject({
             status: 'error',
             code: 'invalid_symbol',
@@ -115,10 +130,13 @@ describe('addWatchlistItemAction', () => {
             name: 'Apple Inc.',
         } as never);
         mockAdd.mockResolvedValue({ status: 'limit_reached' });
-        const result = await addWatchlistItemAction({
-            symbol: 'AAPL',
-            label: '애플',
-        });
+        const result = await addWatchlistItem(
+            {
+                symbol: 'AAPL',
+                label: '애플',
+            },
+            'ko'
+        );
         expect(result).toMatchObject({
             status: 'error',
             code: 'limit_reached',
@@ -143,10 +161,13 @@ describe('addWatchlistItemAction', () => {
             item: record('AAPL', '2026-10-01T00:00:00.000Z'),
             created: false,
         });
-        const result = await addWatchlistItemAction({
-            symbol: 'AAPL',
-            label: '애플',
-        });
+        const result = await addWatchlistItem(
+            {
+                symbol: 'AAPL',
+                label: '애플',
+            },
+            'ko'
+        );
         expect(result).toEqual({
             status: 'ok',
             created: false,
@@ -161,10 +182,13 @@ describe('addWatchlistItemAction', () => {
     it('getAssetInfo가 null이면 symbol_not_found', async () => {
         mockGetCurrentUser.mockResolvedValue(AUTHED_USER);
         mockGetAssetInfo.mockResolvedValue(null);
-        const result = await addWatchlistItemAction({
-            symbol: 'zzzz',
-            label: 'zzzz',
-        });
+        const result = await addWatchlistItem(
+            {
+                symbol: 'zzzz',
+                label: 'zzzz',
+            },
+            'ko'
+        );
         expect(result).toMatchObject({
             status: 'error',
             code: 'symbol_not_found',
@@ -187,10 +211,13 @@ describe('addWatchlistItemAction', () => {
             },
             created: true,
         });
-        const result = await addWatchlistItemAction({
-            symbol: ' aapl ',
-            label: '애플',
-        });
+        const result = await addWatchlistItem(
+            {
+                symbol: ' aapl ',
+                label: '애플',
+            },
+            'ko'
+        );
         expect(mockAdd).toHaveBeenCalledWith(
             {
                 userId: 'user-1',
@@ -221,7 +248,7 @@ describe('addWatchlistItemAction', () => {
             item: record('AAPL', '2026-10-09T00:00:00.000Z'),
             created: true,
         });
-        await addWatchlistItemAction({ symbol: 'AAPL', label: 'AAPL' });
+        await addWatchlistItem({ symbol: 'AAPL', label: 'AAPL' }, 'ko');
         expect(mockAdd).toHaveBeenCalledWith(
             expect.objectContaining({ companyName: 'Apple Inc.' }),
             WATCHLIST_MAX_MEMBER
@@ -239,7 +266,7 @@ describe('addWatchlistItemAction', () => {
             item: record('ZZZQ', '2026-10-09T00:00:00.000Z'),
             created: true,
         });
-        await addWatchlistItemAction({ symbol: 'ZZZQ', label: 'ZZZQ' });
+        await addWatchlistItem({ symbol: 'ZZZQ', label: 'ZZZQ' }, 'ko');
         expect(mockAdd).toHaveBeenCalledWith(
             expect.objectContaining({ symbol: 'ZZZQ', companyName: null }),
             WATCHLIST_MAX_MEMBER
@@ -257,10 +284,13 @@ describe('addWatchlistItemAction', () => {
             },
             created: true,
         });
-        const result = await addWatchlistItemAction({
-            symbol: 'TSLA',
-            label: '테슬라',
-        });
+        const result = await addWatchlistItem(
+            {
+                symbol: 'TSLA',
+                label: '테슬라',
+            },
+            'ko'
+        );
         expect(mockAdd).toHaveBeenCalledWith(
             {
                 userId: 'user-1',
@@ -280,10 +310,13 @@ describe('addWatchlistItemAction', () => {
             item: record('TSLA', '2026-10-09T00:00:00.000Z'),
             created: true,
         });
-        await addWatchlistItemAction({
-            symbol: 'TSLA',
-            label: 'x'.repeat(150),
-        });
+        await addWatchlistItem(
+            {
+                symbol: 'TSLA',
+                label: 'x'.repeat(150),
+            },
+            'ko'
+        );
         expect(mockAdd).toHaveBeenCalledWith(
             {
                 userId: 'user-1',
@@ -302,7 +335,7 @@ describe('addWatchlistItemAction', () => {
             item: record('TSLA', '2026-10-09T00:00:00.000Z'),
             created: true,
         });
-        await addWatchlistItemAction({ symbol: 'TSLA', label: 'tsla' });
+        await addWatchlistItem({ symbol: 'TSLA', label: 'tsla' }, 'ko');
         expect(mockAdd).toHaveBeenCalledWith(
             expect.objectContaining({ companyName: null }),
             WATCHLIST_MAX_MEMBER
@@ -316,10 +349,13 @@ describe('addWatchlistItemAction', () => {
             name: 'Apple Inc.',
         } as never);
         mockAdd.mockRejectedValue(new Error('db'));
-        const result = await addWatchlistItemAction({
-            symbol: 'AAPL',
-            label: '애플',
-        });
+        const result = await addWatchlistItem(
+            {
+                symbol: 'AAPL',
+                label: '애플',
+            },
+            'ko'
+        );
         expect(result).toMatchObject({
             status: 'error',
             code: 'storage_unavailable',

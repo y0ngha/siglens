@@ -4,8 +4,8 @@ vi.mock('@/shared/lib/funnel/trackFunnelEvent', () => ({
 vi.mock('@/entities/watchlist/actions/getWatchlistAction', () => ({
     getWatchlistAction: vi.fn(),
 }));
-vi.mock('@/entities/watchlist/actions/addWatchlistItemAction', () => ({
-    addWatchlistItemAction: vi.fn(),
+vi.mock('@/entities/watchlist/lib/postAddWatchlistItem', () => ({
+    postAddWatchlistItem: vi.fn(),
 }));
 vi.mock('@/entities/watchlist/actions/removeWatchlistItemAction', () => ({
     removeWatchlistItemAction: vi.fn(),
@@ -28,9 +28,9 @@ vi.mock('@/shared/ui/ToastProvider', () => ({ useToast: () => toast }));
 
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { createQueryClientWrapper } from '@/__tests__/utils/createQueryClientWrapper';
-import { addWatchlistItemAction } from '@/entities/watchlist/actions/addWatchlistItemAction';
 import { getWatchlistAction } from '@/entities/watchlist/actions/getWatchlistAction';
 import { removeWatchlistItemAction } from '@/entities/watchlist/actions/removeWatchlistItemAction';
+import { postAddWatchlistItem } from '@/entities/watchlist/lib/postAddWatchlistItem';
 import { useWatchlist } from '@/features/watchlist/hooks/useWatchlist';
 import {
     WATCHLIST_MAX_LOCAL,
@@ -40,7 +40,7 @@ import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
 import { LOCAL_STORAGE_WATCHLIST_KEY } from '@/shared/lib/storageKeys';
 
 const mockGet = vi.mocked(getWatchlistAction);
-const mockAdd = vi.mocked(addWatchlistItemAction);
+const mockAdd = vi.mocked(postAddWatchlistItem);
 const mockRemove = vi.mocked(removeWatchlistItemAction);
 const mockTrack = vi.mocked(trackFunnelEvent);
 

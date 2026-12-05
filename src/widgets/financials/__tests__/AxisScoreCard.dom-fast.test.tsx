@@ -21,11 +21,36 @@ const SAMPLE_AXIS: AxisScore = {
     ],
     metrics: [
         // long floats (as core computes them) to guard against unrounded display
-        { labelKo: '매출 성장률', value: 12.527431, unit: 'pct' },
-        { labelKo: '매출총이익 배수', value: 2.13682, unit: 'ratio' },
-        { labelKo: '영업현금흐름', value: 5_000_000_000, unit: 'usd' },
-        { labelKo: '재무 점수', value: 85, unit: 'score' },
-        { labelKo: '데이터 없는 지표', value: null, unit: 'pct' },
+        {
+            id: 'revenueGrowth',
+            labelKo: '매출 성장률',
+            value: 12.527431,
+            unit: 'pct',
+        },
+        {
+            id: 'debtRatio',
+            labelKo: '부채비율',
+            value: 2.13682,
+            unit: 'ratio',
+        },
+        {
+            id: 'netDebt',
+            labelKo: '순부채',
+            value: 5_000_000_000,
+            unit: 'usd',
+        },
+        {
+            id: 'fcfConversion',
+            labelKo: 'FCF 전환율',
+            value: 85,
+            unit: 'score',
+        },
+        {
+            id: 'netMargin',
+            labelKo: '순이익률',
+            value: null,
+            unit: 'pct',
+        },
     ],
 };
 
@@ -93,9 +118,9 @@ describe('AxisScoreCard', () => {
             <AxisScoreCard title="성장성" axisKey="growth" axis={SAMPLE_AXIS} />
         );
         expect(screen.getByText('매출 성장률')).toBeInTheDocument();
-        expect(screen.getByText('매출총이익 배수')).toBeInTheDocument();
-        expect(screen.getByText('영업현금흐름')).toBeInTheDocument();
-        expect(screen.getByText('재무 점수')).toBeInTheDocument();
+        expect(screen.getByText('부채비율')).toBeInTheDocument();
+        expect(screen.getByText('순부채')).toBeInTheDocument();
+        expect(screen.getByText('FCF 전환율')).toBeInTheDocument();
     });
 
     it('formats pct values rounded to one decimal with percent sign', () => {
@@ -125,7 +150,7 @@ describe('AxisScoreCard', () => {
         render(
             <AxisScoreCard title="성장성" axisKey="growth" axis={SAMPLE_AXIS} />
         );
-        expect(screen.getByText('데이터 없는 지표')).toBeInTheDocument();
+        expect(screen.getByText('순이익률')).toBeInTheDocument();
         // SAMPLE_AXIS has exactly one metric with a null value → one dash placeholder
         expect(screen.getAllByText('-')).toHaveLength(1);
     });

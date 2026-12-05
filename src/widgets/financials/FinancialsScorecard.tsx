@@ -10,7 +10,6 @@ import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { AxisScoreCard } from './AxisScoreCard';
 import { CompositeGradeGauge } from './CompositeGradeGauge';
 import { SCORECARD_AXES, axisLabelKey } from './utils/axisLabels';
-import { compositeSummaryAxes } from './utils/compositeSummary';
 import {
     DEFAULT_STATEMENT_CURRENCY,
     type StatementCurrency,
@@ -40,8 +39,14 @@ export function FinancialsScorecard({
         'widgets.financials.compositeSummaryAxis'
     );
     const { composite } = scorecard;
-    // core의 `composite.summaryKo`는 한국어 고정이라 같은 규칙으로 축을 골라 로케일 문장으로 그린다.
-    const summaryAxes = compositeSummaryAxes(scorecard);
+    // core의 `composite.summaryKo`는 한국어 고정이라, core가 함께 주는 축 키(`strongestAxis`·`weakestAxis`)로
+    // 로케일 문장을 그린다.
+    const summaryAxes = {
+        top: composite.strongestAxis,
+        topGrade: scorecard[composite.strongestAxis].grade,
+        bottom: composite.weakestAxis,
+        bottomGrade: scorecard[composite.weakestAxis].grade,
+    };
     const summaryAxisLabel = {
         growth: tSummaryAxis('growth'),
         quality: tSummaryAxis('quality'),

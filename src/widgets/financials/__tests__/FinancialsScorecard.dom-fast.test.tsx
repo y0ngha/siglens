@@ -22,6 +22,8 @@ const EMPTY_SCORECARD: FinancialsScorecard = {
         score: 0,
         grade: 'F',
         summaryKo: '데이터가 충분하지 않습니다',
+        strongestAxis: 'growth',
+        weakestAxis: 'quality',
     },
 };
 
@@ -37,7 +39,14 @@ const HAND_BUILT_SCORECARD: FinancialsScorecard = {
                 labelKo: '매출 가속화',
             },
         ],
-        metrics: [{ labelKo: '매출 성장률', value: 15, unit: 'pct' }],
+        metrics: [
+            {
+                id: 'revenueGrowth',
+                labelKo: '매출 성장률',
+                value: 15,
+                unit: 'pct',
+            },
+        ],
     },
     quality: {
         score: 82,
@@ -49,7 +58,14 @@ const HAND_BUILT_SCORECARD: FinancialsScorecard = {
                 labelKo: '마진 확대',
             },
         ],
-        metrics: [{ labelKo: '영업이익률', value: 20, unit: 'pct' }],
+        metrics: [
+            {
+                id: 'operatingMargin',
+                labelKo: '영업이익률',
+                value: 20,
+                unit: 'pct',
+            },
+        ],
     },
     solvency: {
         score: 60,
@@ -61,7 +77,14 @@ const HAND_BUILT_SCORECARD: FinancialsScorecard = {
                 labelKo: '부채 증가',
             },
         ],
-        metrics: [{ labelKo: '부채비율', value: 0.45, unit: 'ratio' }],
+        metrics: [
+            {
+                id: 'debtRatio',
+                labelKo: '부채비율',
+                value: 0.45,
+                unit: 'ratio',
+            },
+        ],
     },
     cash: {
         score: 70,
@@ -69,12 +92,16 @@ const HAND_BUILT_SCORECARD: FinancialsScorecard = {
         signals: [
             { type: 'fcf_solid', direction: 'positive', labelKo: 'FCF 견조' },
         ],
-        metrics: [{ labelKo: 'FCF 마진', value: 12, unit: 'pct' }],
+        metrics: [
+            { id: 'fcfMargin', labelKo: 'FCF 마진', value: 12, unit: 'pct' },
+        ],
     },
     composite: {
         score: 72,
         grade: 'B',
         summaryKo: '수익성이 강점, 안정성이 약점',
+        strongestAxis: 'quality',
+        weakestAxis: 'solvency',
     },
 };
 
@@ -119,10 +146,10 @@ describe('FinancialsScorecard widget (hand-built scorecard)', () => {
     });
 
     /**
-     * core의 `composite.summaryKo`(한국어 고정)를 그대로 쓰지 않고, 같은 규칙(최고 축과 나머지 중 최저 축)으로
-     * 로케일 문장을 만든다. 이 픽스처는 수익성과 질(82, A)이 최고, 안정성(60, C)이 최저다.
+     * core의 `composite.summaryKo`(한국어 고정)를 그대로 쓰지 않고, core가 함께 주는 축 키(`strongestAxis`·
+     * `weakestAxis`)와 그 축의 등급으로 로케일 문장을 만든다. 이 픽스처는 수익성(A)이 최고, 안정성(C)이 최저다.
      */
-    it('renders the composite summary from the axis scores, not core summaryKo', () => {
+    it('renders the composite summary from core axis keys, not core summaryKo', () => {
         render(<FinancialsScorecardWidget scorecard={HAND_BUILT_SCORECARD} />);
         expect(
             screen.getByText('수익성 우수(A), 안정성 주의(C)')
@@ -130,6 +157,24 @@ describe('FinancialsScorecard widget (hand-built scorecard)', () => {
         expect(
             screen.queryByText('수익성이 강점, 안정성이 약점')
         ).not.toBeInTheDocument();
+    });
+
+    it('follows core axis keys even where axis scores would rank differently', () => {
+        render(
+            <FinancialsScorecardWidget
+                scorecard={{
+                    ...HAND_BUILT_SCORECARD,
+                    composite: {
+                        ...HAND_BUILT_SCORECARD.composite,
+                        strongestAxis: 'cash',
+                        weakestAxis: 'growth',
+                    },
+                }}
+            />
+        );
+        expect(
+            screen.getByText(/^현금창출력 우수\(.\), 성장성 주의\(.\)$/)
+        ).toBeInTheDocument();
     });
 
     it('translates the summary and metric labels in other locales', () => {

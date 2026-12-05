@@ -5,7 +5,6 @@ import type { ScoreMetric } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { formatMetricValue } from '../../utils/metricFormat';
-import { metricLabelKey } from '../../utils/metricLabel';
 import type { StatementCurrency } from '../../utils/statementCurrency';
 
 interface MetricRowProps {
@@ -14,15 +13,14 @@ interface MetricRowProps {
 }
 
 /**
- * 지표 라벨은 core의 한국어 `labelKo`를 키로 카탈로그를 찾는다(`metricLabelKey`) — core 지표에 안정 id가 없다.
- * 모르는 라벨이면 `labelKo`를 그대로 쓴다. `tMetric(...)`은 이 파일에서 직접 불러야 extract.mjs의 동적 키 탐지가
- * `widgets.financials.metricLabel`을 이 라우트의 클라이언트 번들에 싣는다.
+ * 지표 라벨은 core 지표의 고정 id(`ScoreMetric.id`)로 카탈로그를 찾는다 — core의 `labelKo`는 한국어 표시용이다.
+ * `tMetric(...)`은 이 파일에서 직접 불러야 extract.mjs의 동적 키 탐지가 `widgets.financials.metricLabel`을 이
+ * 라우트의 클라이언트 번들에 싣는다.
  */
 export function MetricRow({ metric, currency }: MetricRowProps) {
     const locale = useResolvedLocale();
     const tMetric = useTranslations('widgets.financials.metricLabel');
-    const key = metricLabelKey(metric.labelKo);
-    const label = key === null ? metric.labelKo : tMetric(key);
+    const label = tMetric(metric.id);
     return (
         <div className="flex items-baseline justify-between gap-2 border-b border-secondary-700 py-1.5 last:border-b-0">
             <span className="text-xs text-secondary-300">{label}</span>

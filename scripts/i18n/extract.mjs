@@ -395,6 +395,11 @@ function collectReferencedKeys(root) {
         const explicitNamespaces = [
             ...code.matchAll(/useTranslations\(\s*'([^']+)'/g),
             ...code.matchAll(/getTranslations\(\s*'([^']+)'/g),
+            // 로케일을 명시하는 객체 형태(`getTranslations({ locale, namespace: 'x' })`). `/api/*`처럼 로케일
+            // 미들웨어 밖에서 번역하는 서버 코드가 쓴다. 이걸 빼면 그 키가 "참조 없음"으로 지워진다.
+            ...code.matchAll(
+                /getTranslations\(\s*\{[^}]*namespace:\s*'([^']+)'/g
+            ),
         ].map(m => m[1]);
         for (const match of code.matchAll(pattern)) {
             // 네임스페이스 번역자(`useTranslations('widgets.legal')`)는 키를

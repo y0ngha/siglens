@@ -6,6 +6,8 @@ const SAMPLE_COMPOSITE: FinancialsCompositeScore = {
     score: 78,
     grade: 'B',
     summaryKo: '성장성이 강점, 안정성이 약점',
+    strongestAxis: 'growth',
+    weakestAxis: 'solvency',
 };
 
 describe('CompositeGradeGauge', () => {
