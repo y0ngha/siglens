@@ -1,5 +1,31 @@
 # Changelog
 
+# [0.130.0](https://github.com/y0ngha/siglens/compare/v0.129.1...v0.130.0) (2026-12-05)
+
+### Bug Fixes
+
+* 관심종목 담기를 페이지 이동에도 끝까지 보내고 재무 지표를 core 고정 id로 번역한다 ([#1542](https://github.com/y0ngha/siglens/issues/1542)) ([6178b49](https://github.com/y0ngha/siglens/commit/6178b49028cd47e47b42225156bb97573251f17e))
+* 메인 헤더 sticky 복구 및 모바일 스크롤 숨김 ([#1528](https://github.com/y0ngha/siglens/issues/1528)) ([fe0b45d](https://github.com/y0ngha/siglens/commit/fe0b45d05f1f2bb61df7712aa20b7e5cbe58af5e))
+* 모바일 분석 시트 스크롤과 팝오버 재열림 수정 ([#1527](https://github.com/y0ngha/siglens/issues/1527)) ([0a3f892](https://github.com/y0ngha/siglens/commit/0a3f892a7661b7ea1ee6cde1cfbd17074ed50434))
+* 모바일 헤더 탭 유실과 메뉴·검색 동작 수정 ([#1526](https://github.com/y0ngha/siglens/issues/1526)) ([71adb9a](https://github.com/y0ngha/siglens/commit/71adb9ac7d9e347da6c7b6295ef9e1d5535fe72f))
+* 에이전트 타임프레임 분석 오응답과 무효화 기준 표시 수정 ([#1524](https://github.com/y0ngha/siglens/issues/1524)) ([e7fb174](https://github.com/y0ngha/siglens/commit/e7fb174fb671be158a6986c632f41adb5c5f5b66))
+* 최종 QA에서 찾은 반복 분석, 약세 매매선, 가림, 문구 문제를 고친다 ([#1536](https://github.com/y0ngha/siglens/issues/1536)) ([7a3a062](https://github.com/y0ngha/siglens/commit/7a3a06214fd577f2da640f9ec0ed9f384a0583aa))
+* **symbol:** 종목 화면 점검 결과를 반영한다 ([#1541](https://github.com/y0ngha/siglens/issues/1541)) ([8b004e0](https://github.com/y0ngha/siglens/commit/8b004e0705d93b199284e25ebedd7ff41143c557))
+* **ux:** 계정·메일·관심종목·보유종목·시그렌즈 AI 화면 점검 결과를 반영한다 ([#1540](https://github.com/y0ngha/siglens/issues/1540)) ([46f94d7](https://github.com/y0ngha/siglens/commit/46f94d7e4fd0e76f31b0bf3fff6c6960b867be4c))
+* **ux:** 탐색·콘텐츠 화면 점검 결과를 반영한다 ([#1538](https://github.com/y0ngha/siglens/issues/1538)) ([c4e9548](https://github.com/y0ngha/siglens/commit/c4e954873cc2099006fe26e7287013554706946e))
+
+### Features
+
+* 심볼 헤더 모바일 정리와 공용 버튼 스타일 도입 ([#1529](https://github.com/y0ngha/siglens/issues/1529)) ([5fd6fac](https://github.com/y0ngha/siglens/commit/5fd6fac2f99c73fe906ca182a7f5aa23c67b0fbf))
+* 차트 탭 분석 요약 우선 노출과 다음 행동 정리 ([#1531](https://github.com/y0ngha/siglens/issues/1531)) ([581d248](https://github.com/y0ngha/siglens/commit/581d248f9466684a1e0f97ca0d7d0372abf7883e))
+* **mail:** 메일 리포트와 알림 설정을 한 화면으로 합치고 종목별 상세·요약과 공포 탐욕 알림을 추가한다 ([#1533](https://github.com/y0ngha/siglens/issues/1533)) ([f9ce06b](https://github.com/y0ngha/siglens/commit/f9ce06b7d5ed21e7fc8e3a971b1edb6c8d431296))
+* **overall:** 종합 탭에서 저장된 분석을 바로 보여 주고 결론을 먼저 보여 준다 ([#1534](https://github.com/y0ngha/siglens/issues/1534)) ([f4ed904](https://github.com/y0ngha/siglens/commit/f4ed904054c6367b19728896751f58f16fddba68))
+* siglens-core 3.5.0으로 올려 AI 한국어 출력을 해요체로 맞추고 스킬 템플릿의 가운데 점과 줄표를 뺀다 ([#1537](https://github.com/y0ngha/siglens/issues/1537)) ([9bd6921](https://github.com/y0ngha/siglens/commit/9bd692151e152274697a2b76982a5e33a65827e3))
+* SiglensAI X 계정 커버리지 11 → 476개 검증 기업 ([#1530](https://github.com/y0ngha/siglens/issues/1530)) ([e51edde](https://github.com/y0ngha/siglens/commit/e51edde6d48b792fa67fea3e8da0812939ddc38c))
+* **ux:** 계정·로그인·백테스트·벤치마크·시그렌즈 AI에서 화면마다 기대하는 행동을 주 버튼으로 둔다 ([#1535](https://github.com/y0ngha/siglens/issues/1535)) ([add6923](https://github.com/y0ngha/siglens/commit/add69239f633ffeee8eb6884f2bbaf15195ad768))
+* **ux:** 버튼을 프라이머리·세컨더리·고스트로 나누고 관심종목 안내를 툴팁으로 바꾼다 ([#1539](https://github.com/y0ngha/siglens/issues/1539)) ([d7d5986](https://github.com/y0ngha/siglens/commit/d7d5986c73e5391ad22c7e7618e6aed4ecdcdd84))
+* **ux:** 화면별 기대 행동을 주 버튼으로 부각 ([#1532](https://github.com/y0ngha/siglens/issues/1532)) ([461d100](https://github.com/y0ngha/siglens/commit/461d100217a992415e1e79ba9e50586a6a59a2b4))
+
 ## [0.129.1](https://github.com/y0ngha/siglens/compare/v0.129.0...v0.129.1) (2026-11-29)
 
 ### Features
