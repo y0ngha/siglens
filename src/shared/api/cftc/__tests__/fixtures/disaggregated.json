@@ -1,0 +1,42 @@
+[
+    {
+        "report_date_as_yyyy_mm_dd": "2026-12-01T00:00:00.000",
+        "cftc_contract_market_code": "067651",
+        "contract_market_name": "WTI-PHYSICAL",
+        "open_interest_all": "1850112",
+        "m_money_positions_long_all": "143915",
+        "m_money_positions_short_all": "131953",
+        "change_in_m_money_long_all": "-3228",
+        "change_in_m_money_short_all": "-3276"
+    },
+    {
+        "report_date_as_yyyy_mm_dd": "2026-12-01T00:00:00.000",
+        "cftc_contract_market_code": "088691",
+        "contract_market_name": "GOLD",
+        "open_interest_all": "349733",
+        "m_money_positions_long_all": "120824",
+        "m_money_positions_short_all": "28530",
+        "change_in_m_money_long_all": "-2058",
+        "change_in_m_money_short_all": "7059"
+    },
+    {
+        "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+        "cftc_contract_market_code": "067651",
+        "contract_market_name": "WTI-PHYSICAL",
+        "open_interest_all": "1823549",
+        "m_money_positions_long_all": "147143",
+        "m_money_positions_short_all": "135229",
+        "change_in_m_money_long_all": "-6468",
+        "change_in_m_money_short_all": "-2568"
+    },
+    {
+        "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+        "cftc_contract_market_code": "088691",
+        "contract_market_name": "GOLD",
+        "open_interest_all": "373563",
+        "m_money_positions_long_all": "122882",
+        "m_money_positions_short_all": "21471",
+        "change_in_m_money_long_all": "888",
+        "change_in_m_money_short_all": "2419"
+    }
+]

@@ -1,0 +1,89 @@
+{
+    "meta": {
+        "currency": "USD",
+        "symbol": "ZQF27.CBT",
+        "exchangeName": "CBT",
+        "fullExchangeName": "CBOT",
+        "instrumentType": "FUTURE",
+        "firstTradeDate": "2022-01-31T05:00:00.000Z",
+        "regularMarketTime": "2026-12-10T11:08:59.000Z",
+        "hasPrePostMarketData": false,
+        "gmtoffset": -18000,
+        "timezone": "EST",
+        "exchangeTimezoneName": "America/New_York",
+        "regularMarketPrice": 95.835,
+        "regularMarketChangePercent": 0,
+        "fulldayPrice": 95.835,
+        "fulldayChange": 0,
+        "fulldayChangePercent": 0,
+        "fiftyTwoWeekHigh": 97.02,
+        "fiftyTwoWeekLow": 95.71,
+        "regularMarketDayHigh": 95.84,
+        "regularMarketDayLow": 95.835,
+        "regularMarketVolume": 7184,
+        "longName": "30 Day Federal Funds Futures,Ja",
+        "shortName": "30 Day Federal Funds Futures,Ja",
+        "chartPreviousClose": 95.835,
+        "priceHint": 2,
+        "currentTradingPeriod": {
+            "pre": {
+                "timezone": "EST",
+                "end": "2026-12-10T05:00:00.000Z",
+                "start": "2026-12-10T05:00:00.000Z",
+                "gmtoffset": -18000
+            },
+            "regular": {
+                "timezone": "EST",
+                "end": "2026-12-11T04:59:00.000Z",
+                "start": "2026-12-10T05:00:00.000Z",
+                "gmtoffset": -18000
+            },
+            "post": {
+                "timezone": "EST",
+                "end": "2026-12-11T04:59:00.000Z",
+                "start": "2026-12-11T04:59:00.000Z",
+                "gmtoffset": -18000
+            }
+        },
+        "dataGranularity": "1d",
+        "range": ""
+    },
+    "quotes": [
+        {
+            "date": "2026-12-07T05:00:00.000Z",
+            "high": 95.83499908447266,
+            "volume": 40441,
+            "open": 95.83499908447266,
+            "low": 95.83000183105469,
+            "close": 95.83000183105469,
+            "adjclose": 95.83000183105469
+        },
+        {
+            "date": "2026-12-08T05:00:00.000Z",
+            "high": 95.83499908447266,
+            "volume": 57059,
+            "open": 95.83499908447266,
+            "low": 95.83000183105469,
+            "close": 95.83000183105469,
+            "adjclose": 95.83000183105469
+        },
+        {
+            "date": "2026-12-09T05:00:00.000Z",
+            "high": 95.83999633789062,
+            "volume": 57059,
+            "open": 95.83000183105469,
+            "low": 95.83000183105469,
+            "close": 95.83499908447266,
+            "adjclose": 95.83499908447266
+        },
+        {
+            "date": "2026-12-10T05:00:00.000Z",
+            "high": 95.83999633789062,
+            "volume": 7184,
+            "open": 95.83499908447266,
+            "low": 95.83499908447266,
+            "close": 95.83499908447266,
+            "adjclose": 95.83499908447266
+        }
+    ]
+}

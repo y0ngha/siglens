@@ -406,6 +406,13 @@ export const ENV_REGISTRY = [
         note: 'Turns cache tag synchronisation across replicas off.',
     },
     {
+        name: 'MARKET_EXPECTATIONS_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Market-expectations kill switch (prediction markets, rate futures, FRED, CFTC, crypto derivatives); unset = enabled, false/0/off/no turns collection and display off.',
+    },
+    {
         name: 'MARKET_REPORT_ENABLED',
         requirement: 'override',
         sources: ['ssm'],

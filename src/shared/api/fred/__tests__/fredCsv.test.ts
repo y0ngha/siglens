@@ -1,0 +1,124 @@
+vi.mock('server-only', () => ({}));
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchFredSeries, parseFredCsv } from '../fredCsv';
+import { EFFR_CSV, T10Y2Y_CSV } from './fixtures/fredgraph';
+
+/** Deny-by-default fetch: any request not stubbed by the test fails it. */
+const fetchSpy = vi.fn(
+    async (input: unknown, _init?: RequestInit): Promise<Response> => {
+        throw new Error(`unexpected fetch: ${String(input)}`);
+    }
+);
+
+beforeEach(() => {
+    fetchSpy.mockClear();
+    vi.stubGlobal('fetch', fetchSpy);
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+describe('parseFredCsv', () => {
+    it('실응답을 오래된 순 관측과 마지막 유효 값으로 바꾼다', () => {
+        const result = parseFredCsv('T10Y2Y', T10Y2Y_CSV);
+        if (!result.ok) throw new Error(`expected ok, got ${result.reason}`);
+
+        expect(result.data.id).toBe('T10Y2Y');
+        expect(result.data.observations[0]).toEqual({
+            date: '2026-11-20',
+            value: 0.29,
+        });
+        expect(result.data.latest).toEqual({ date: '2026-12-09', value: 0.14 });
+    });
+
+    it('추수감사절(2026-11-26)의 빈 칸은 0이 아니라 결측(null)이다', () => {
+        const result = parseFredCsv('T10Y2Y', T10Y2Y_CSV);
+        if (!result.ok) throw new Error(`expected ok, got ${result.reason}`);
+
+        const holiday = result.data.observations.find(
+            o => o.date === '2026-11-26'
+        );
+        expect(holiday).toEqual({ date: '2026-11-26', value: null });
+    });
+
+    it('옛 표기 `.`도 결측이다', () => {
+        const csv = 'observation_date,EFFR\n2026-12-01,3.88\n2026-12-02,.\n';
+        const result = parseFredCsv('EFFR', csv);
+        if (!result.ok) throw new Error(`expected ok, got ${result.reason}`);
+
+        expect(result.data.observations[1]).toEqual({
+            date: '2026-12-02',
+            value: null,
+        });
+        expect(result.data.latest).toEqual({ date: '2026-12-01', value: 3.88 });
+    });
+
+    it('헤더가 다르면(다른 시리즈·HTML) parse다', () => {
+        expect(parseFredCsv('EFFR', T10Y2Y_CSV)).toEqual({
+            ok: false,
+            reason: 'parse',
+        });
+        expect(parseFredCsv('EFFR', '<html>404</html>')).toEqual({
+            ok: false,
+            reason: 'parse',
+        });
+    });
+
+    it('날짜 형식이 아닌 행이 있으면 parse다', () => {
+        expect(
+            parseFredCsv('EFFR', 'observation_date,EFFR\nDec 1,3.88')
+        ).toEqual({ ok: false, reason: 'parse' });
+    });
+
+    it('값이 전부 결측이거나 행이 없으면 empty다', () => {
+        expect(
+            parseFredCsv('EFFR', 'observation_date,EFFR\n2026-12-01,.\n')
+        ).toEqual({ ok: false, reason: 'empty' });
+        expect(parseFredCsv('EFFR', 'observation_date,EFFR\n')).toEqual({
+            ok: false,
+            reason: 'empty',
+        });
+    });
+});
+
+describe('fetchFredSeries', () => {
+    it('시리즈 하나를 기준일 이후로 요청한다', async () => {
+        fetchSpy.mockResolvedValueOnce(new Response(EFFR_CSV, { status: 200 }));
+
+        const result = await fetchFredSeries('EFFR', '2026-11-20');
+
+        expect(result.ok && result.data.latest).toEqual({
+            date: '2026-12-08',
+            value: 3.89,
+        });
+        expect(fetchSpy).toHaveBeenCalledWith(
+            'https://fred.stlouisfed.org/graph/fredgraph.csv?id=EFFR&cosd=2026-11-20',
+            expect.objectContaining({ cache: 'no-store' })
+        );
+    });
+
+    it('없는 시리즈(404 HTML)는 http다', async () => {
+        fetchSpy.mockResolvedValueOnce(
+            new Response('<html>Not Found</html>', { status: 404 })
+        );
+
+        expect(await fetchFredSeries('BOGUS', '2026-11-20')).toEqual({
+            ok: false,
+            reason: 'http',
+        });
+    });
+
+    it('ID·날짜 형식이 틀리면 요청 없이 parse다', async () => {
+        expect(await fetchFredSeries('EFFR,T10YIE', '2026-11-20')).toEqual({
+            ok: false,
+            reason: 'parse',
+        });
+        expect(await fetchFredSeries('EFFR', '2026/11/20')).toEqual({
+            ok: false,
+            reason: 'parse',
+        });
+        expect(fetchSpy).not.toHaveBeenCalled();
+    });
+});
