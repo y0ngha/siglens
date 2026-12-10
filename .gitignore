@@ -150,6 +150,9 @@ next-env.d.ts
 # CI 증분 판정 스크립트(테스트 판정 캐시 등). 워크플로가 base 브랜치 사본을 `git archive`로 꺼내 실행한다.
 !/scripts/ci/
 !/scripts/ci/**
+# PR 뮤테이션 리뷰(.github/workflows/mutation-review.yml)가 남기는 임시 sandbox와 리포트.
+/.stryker-tmp*/
+/reports/mutation/
 # SiglensAI 에이전트 회귀 평가(로컬 전용, 실제 provider) — 순수 판정부는 checks.mjs, 단위 테스트는 scripts/__tests__.
 !/scripts/agent-eval/
 !/scripts/agent-eval/**

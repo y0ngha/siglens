@@ -83,7 +83,17 @@
         "scripts/lib/__tests__/moduleClosure.test.ts",
         "scripts/lib/__tests__/vitestFsCacheKey.test.ts",
         "scripts/ci/__tests__/test-verdicts.test.ts",
-        "scripts/ci/__tests__/ledger.test.ts"
+        "scripts/ci/__tests__/ledger.test.ts",
+        "scripts/ci/mutation/__tests__/diffRanges.test.ts",
+        "scripts/ci/mutation/__tests__/publish.test.ts",
+        "scripts/ci/mutation/__tests__/relatedTests.test.ts",
+        "scripts/ci/mutation/__tests__/reviewComments.test.ts",
+        "scripts/ci/mutation/__tests__/reviewScope.test.ts",
+        "scripts/ci/mutation/__tests__/run.test.ts",
+        "scripts/ci/mutation/__tests__/selectSurvivors.test.ts",
+        "scripts/ci/mutation/__tests__/strykerConfig.test.ts",
+        "scripts/ci/mutation/__tests__/strykerIgnorer.test.ts",
+        "scripts/ci/mutation/__tests__/targets.test.ts"
     ],
     "include": [],
     "exclude": []
