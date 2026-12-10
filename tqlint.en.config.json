@@ -1,0 +1,14 @@
+{
+    "exclude": [
+        "**/node_modules",
+        "**/.next",
+        "**/.claude",
+        "**/.git",
+        "**/coverage"
+    ],
+    "rules": ["i18n-literal-assertion"],
+    "i18n": {
+        "file": "messages/en.json"
+    },
+    "baseline": "tqlint-baseline.en.json"
+}

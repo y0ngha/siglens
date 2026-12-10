@@ -12,6 +12,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { BENCHMARK_FIXTURE } from '@/entities/benchmark/__tests__/fixtures/benchmarkFixture';
 import type { BenchmarkRelease } from '@/entities/benchmark/types';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 import ko from '../../../../messages/ko.json';
 import { AiAboutPage } from '../AiAboutPage';
@@ -54,7 +55,7 @@ describe('AiAboutPage', () => {
         expect(
             screen.getByRole('heading', {
                 level: 1,
-                name: '궁금한 종목, 지금 물어보세요',
+                name: koMessage('views.ai-about.hero.title'),
             })
         ).toBeInTheDocument();
         const h2s = screen
@@ -72,9 +73,9 @@ describe('AiAboutPage', () => {
     it('plays a whole example conversation in the server HTML (first scenario, complete)', async () => {
         await renderPage();
         const region = screen.getByRole('region', {
-            name: '시그렌즈 AI 예시 대화',
+            name: koMessage('views.ai-about.replay.region'),
         });
-        expect(region).toHaveTextContent('삼성전자 요즘 흐름 어때?');
+        expect(region).toHaveTextContent(koMessage('views.ai-about.samsung.q'));
         expect(region).toHaveTextContent('삼성전자의 가장 최근 종가');
         expect(region).toHaveTextContent('기준 최근 종가');
         expect(region).toHaveTextContent(
@@ -118,7 +119,9 @@ describe('AiAboutPage', () => {
     it('lists the eight data sources and the five complaints', async () => {
         await renderPage();
         expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(8);
-        expect(screen.getAllByText('불편했던 점')).toHaveLength(5);
+        expect(
+            screen.getAllByText(koMessage('views.ai-about.pain.wasLabel'))
+        ).toHaveLength(5);
     });
 
     it('renders the same FAQ the JSON-LD is built from', async () => {
@@ -149,7 +152,9 @@ describe('AiAboutPage', () => {
             name: '시그렌즈에서 더 보기',
         });
         expect(
-            within(more).getByRole('link', { name: '한국 주식 시장 분석' })
+            within(more).getByRole('link', {
+                name: koMessage('views.ai-about.more.marketKr'),
+            })
         ).toHaveAttribute('href', 'https://siglens.io/market/kr');
     });
 
@@ -168,7 +173,9 @@ describe('AiAboutPage', () => {
             name: '시그렌즈에서 더 보기',
         });
         expect(
-            within(more).getByRole('link', { name: '한국 주식 시장 분석' })
+            within(more).getByRole('link', {
+                name: koMessage('views.ai-about.more.marketKr'),
+            })
         ).toHaveAttribute('href', 'https://siglens.io/en/market/kr');
     });
 });

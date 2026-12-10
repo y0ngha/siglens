@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { getEmailDebug } from '../support/emailHelper';
 import { test, expect } from '../support/fixtures';
 import { srhCommand } from '../support/srhClient';
@@ -40,7 +41,11 @@ test.describe('auth password reset', () => {
         // --- Register a throwaway user via the real signup flow. ---
         await page.goto('/signup');
         await page.getByLabel('이메일').fill(email);
-        await page.getByRole('button', { name: '인증 코드 받기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.mail-alert.sendCode'),
+            })
+            .click();
 
         const signupCodeField = page.getByLabel('인증 코드');
         // Phase 1→2 waits on the request-verification server action; allow extra
@@ -60,7 +65,9 @@ test.describe('auth password reset', () => {
         await expect(signupPassword).toBeVisible({ timeout: 15_000 });
         await signupPassword.fill(initialPassword);
         await page.getByLabel('모두 동의').check();
-        await page.getByRole('button', { name: '회원가입' }).click();
+        await page
+            .getByRole('button', { name: koMessage('shared.seo.signup.title') })
+            .click();
         await page.waitForURL(url => !url.pathname.startsWith('/signup'));
 
         // Signup auto-authenticates, but /forgot-password is a GUEST_ONLY path
@@ -88,11 +95,23 @@ test.describe('auth password reset', () => {
         // --- Request a password reset for the throwaway user. ---
         await page.goto('/forgot-password');
         await page.getByLabel('이메일').fill(email);
-        await page.getByRole('button', { name: '재설정 링크 보내기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage(
+                    'features.auth-password-reset.ForgotPasswordForm.f4d6d3'
+                ),
+            })
+            .click();
 
         // ForgotPasswordForm renders a role=status success panel on submit
         // (the same generic message whether or not the account exists).
-        await expect(page.getByText('메일을 확인해 주세요')).toBeVisible({
+        await expect(
+            page.getByText(
+                koMessage(
+                    'features.auth-password-reset.ForgotPasswordForm.fe04f2'
+                )
+            )
+        ).toBeVisible({
             timeout: 15_000,
         });
 
@@ -111,7 +130,13 @@ test.describe('auth password reset', () => {
 
         await page.getByLabel('새 비밀번호', { exact: true }).fill(newPassword);
         await page.getByLabel('새 비밀번호 확인').fill(newPassword);
-        await page.getByRole('button', { name: '비밀번호 변경' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.4c7b96'
+                ),
+            })
+            .click();
 
         // confirmPasswordResetAction redirects here on success.
         await page.waitForURL(/\/login\?password_reset=1/);

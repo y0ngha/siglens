@@ -52,15 +52,18 @@ vi.mock('next/link', () => ({
 
 import { render, screen } from '@testing-library/react';
 import LoginPage from '@/app/[locale]/login/page';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('LoginPage render', () => {
     it('renders the page shell with title and subtitle', async () => {
         render(await LoginPage({ params: Promise.resolve({ locale: 'ko' }) }));
         expect(
-            screen.getByRole('heading', { name: '다시 만나서 반가워요' })
+            screen.getByRole('heading', {
+                name: koMessage('app.login.page.9d6e84'),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.getByText('이메일과 비밀번호로 로그인해요')
+            screen.getByText(koMessage('app.login.page.2241cc'))
         ).toBeInTheDocument();
     });
 

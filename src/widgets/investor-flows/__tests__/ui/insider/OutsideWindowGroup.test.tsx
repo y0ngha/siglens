@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { makeTransaction } from '@/entities/investor-flows/__tests__/fixtures/flowsFixtures';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OutsideWindowGroup } from '../../../ui/insider/OutsideWindowGroup';
 
 describe('OutsideWindowGroup', () => {
@@ -19,7 +20,7 @@ describe('OutsideWindowGroup', () => {
         ).toBeInTheDocument();
         expect(
             screen.getByText(
-                '위 요약의 건수와 금액에는 들어가지 않은 거래예요.'
+                koMessage('widgets.investor-flows.insider.outsideWindowNote')
             )
         ).toBeInTheDocument();
         expect(

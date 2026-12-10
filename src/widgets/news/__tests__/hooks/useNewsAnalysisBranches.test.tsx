@@ -9,7 +9,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { NewsAnalysisResponse } from '@y0ngha/siglens-core';
 import type { ReactNode } from 'react';
 import type { Mock } from 'vitest';
@@ -235,7 +235,7 @@ describe('useNewsAnalysis — branch coverage', () => {
             { wrapper: makeWrapper() }
         );
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
 
         expect(mockSubmit).not.toHaveBeenCalled();
         expect(result.current.status).toBe('loading');

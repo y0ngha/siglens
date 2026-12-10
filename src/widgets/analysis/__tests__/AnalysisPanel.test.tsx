@@ -108,6 +108,7 @@ import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
 import { LocaleProvider } from '@/shared/i18n/LocaleContext';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { MESSAGE_CATALOGS } from '@/shared/test-utils/messageCatalogs';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { renderWithoutAct } from '@/shared/test-utils/renderWithoutAct';
@@ -224,7 +225,11 @@ describe('AnalysisPanel', () => {
             { locale: 'en' }
         );
 
-        expect(screen.getByText('Ascending Triangle')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage('en', 'shared.skillName.상승삼각형')
+            )
+        ).toBeInTheDocument();
         expect(screen.getByText('RSI Signal Guide')).toBeInTheDocument();
         expect(screen.queryByText('상승삼각형')).not.toBeInTheDocument();
     });
@@ -256,7 +261,9 @@ describe('AnalysisPanel', () => {
         expect(screen.getByText(/보조지표 상세 분석/)).toBeInTheDocument();
         // The two former cards were consolidated into one, so a free user now
         // sees exactly ONE signup CTA (no duplicate call to action).
-        const signupLinks = screen.getAllByRole('link', { name: '회원가입' });
+        const signupLinks = screen.getAllByRole('link', {
+            name: koMessage('widgets.analysis.AnalysisPanel.ecb4cc'),
+        });
         expect(signupLinks).toHaveLength(1);
         expect(signupLinks[0]).toHaveAttribute('href', '/signup');
     });
@@ -300,7 +307,9 @@ describe('AnalysisPanel', () => {
             screen.queryByText(/더 깊은 분석이 궁금하신가요\?/)
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('link', { name: '회원가입' })
+            screen.queryByRole('link', {
+                name: koMessage('widgets.analysis.AnalysisPanel.ecb4cc'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -383,7 +392,9 @@ describe('AnalysisPanel', () => {
         expect(
             screen.getByText(/더 깊은 분석이 궁금하신가요\?/)
         ).toBeInTheDocument();
-        const signupLinks = screen.getAllByRole('link', { name: '회원가입' });
+        const signupLinks = screen.getAllByRole('link', {
+            name: koMessage('widgets.analysis.AnalysisPanel.ecb4cc'),
+        });
         expect(signupLinks).toHaveLength(1);
         expect(signupLinks[0]).toHaveAttribute('href', '/signup');
 
@@ -391,7 +402,11 @@ describe('AnalysisPanel', () => {
         // the upsell card: volatility badge (hasLockedPartialDetail) and the
         // action recommendation section (hasLockedActionDetail).
         expect(screen.queryByText('보통')).not.toBeInTheDocument();
-        expect(screen.queryByText('매매 전략')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.AnalysisPanel.034be7')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('renders "AI 분석" heading', () => {
@@ -405,7 +420,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('AI 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.f0cdeb'))
+        ).toBeInTheDocument();
     });
 
     it('renders the volatility grade', () => {
@@ -653,7 +670,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('감지된 패턴 없음')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.8d481f'))
+        ).toBeInTheDocument();
     });
 
     it('shows analyzed time', () => {
@@ -710,8 +729,16 @@ describe('AnalysisPanel', () => {
         );
 
         expect(screen.getByText('상승 삼각형')).toBeInTheDocument();
-        expect(screen.queryByText('비중 높은 기법')).not.toBeInTheDocument();
-        expect(screen.queryByText('비중 보통 기법')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.panel.confidenceHigh')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.panel.confidenceMedium')
+            )
+        ).not.toBeInTheDocument();
         unmount();
 
         render(
@@ -727,7 +754,11 @@ describe('AnalysisPanel', () => {
             />
         );
         expect(screen.getByText('상승 삼각형')).toBeInTheDocument();
-        expect(screen.queryByText('비중 보통 기법')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.panel.confidenceMedium')
+            )
+        ).not.toBeInTheDocument();
     });
 
     describe('pattern card base rate line', () => {
@@ -778,7 +809,9 @@ describe('AnalysisPanel', () => {
         it('says so when the row is the pooled one for a small family', () => {
             openPattern(makePattern({ baseRate: { ...ROW, key: 'pooled' } }));
             expect(
-                screen.getByText('사례가 적어 패턴 전체 기준이에요.')
+                screen.getByText(
+                    koMessage('widgets.analysis.baseRate.pooledNote')
+                )
             ).toBeInTheDocument();
         });
 
@@ -812,7 +845,7 @@ describe('AnalysisPanel', () => {
             expect(screen.queryByText(/표본이 적어/)).not.toBeInTheDocument();
             expect(
                 screen.getByText(
-                    '다른 날에 같은 폭으로 잡은 목표보다 더 잘 닿지는 않았어요.'
+                    koMessage('widgets.analysis.baseRate.verdictNoEdge')
                 )
             ).toBeInTheDocument();
         });
@@ -821,7 +854,7 @@ describe('AnalysisPanel', () => {
             openPattern(makePattern({ baseRate: ROW }));
             expect(
                 screen.getByText(
-                    '다른 날에 같은 폭으로 잡은 목표보다 더 잘 닿지는 않았어요.'
+                    koMessage('widgets.analysis.baseRate.verdictNoEdge')
                 )
             ).toBeInTheDocument();
         });
@@ -837,11 +870,13 @@ describe('AnalysisPanel', () => {
                 })
             );
             expect(
-                screen.getByText('사례가 적어 패턴 전체 기준이에요.')
+                screen.getByText(
+                    koMessage('widgets.analysis.baseRate.pooledNote')
+                )
             ).toBeInTheDocument();
             expect(
                 screen.getByText(
-                    '다른 날에 같은 폭으로 잡은 목표보다 더 잘 닿지는 않았어요.'
+                    koMessage('widgets.analysis.baseRate.verdictNoEdge')
                 )
             ).toBeInTheDocument();
         });
@@ -852,7 +887,7 @@ describe('AnalysisPanel', () => {
             );
             expect(
                 screen.getByText(
-                    '다른 날에 같은 폭으로 잡은 목표보다 더 자주 닿았지만, 앞으로를 보장하지는 않아요.'
+                    koMessage('widgets.analysis.baseRate.verdictBeats')
                 )
             ).toBeInTheDocument();
             expect(
@@ -864,7 +899,7 @@ describe('AnalysisPanel', () => {
             openPattern(makePattern({ baseRate: null }), '1Hour');
             expect(
                 screen.getByText(
-                    '일봉이 아닌 차트에서는 아직 측정하지 못했어요.'
+                    koMessage('widgets.analysis.baseRate.levelNotMeasured')
                 )
             ).toBeInTheDocument();
             expect(
@@ -914,8 +949,16 @@ describe('AnalysisPanel', () => {
         );
 
         expect(screen.getByText('Breakout')).toBeInTheDocument();
-        expect(screen.queryByText('비중 보통 기법')).not.toBeInTheDocument();
-        expect(screen.queryByText('비중 높은 기법')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.panel.confidenceMedium')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.panel.confidenceHigh')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('shows the confidence badge on strategy items for members (confidence unlocked)', () => {
@@ -933,7 +976,9 @@ describe('AnalysisPanel', () => {
         );
 
         expect(screen.getByText('Breakout')).toBeInTheDocument();
-        expect(screen.getByText('비중 높은 기법')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.panel.confidenceHigh'))
+        ).toBeInTheDocument();
     });
 
     it('expands pattern accordion to show summary and key prices', () => {
@@ -964,7 +1009,9 @@ describe('AnalysisPanel', () => {
 
         fireEvent.click(screen.getByText('상승 삼각형'));
         expect(screen.getByText('패턴 설명')).toBeInTheDocument();
-        expect(screen.getByText('주요 가격대')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.251228'))
+        ).toBeInTheDocument();
     });
 
     it('가이드가 있는 패턴·전략은 펼친 본문에 "뜻 보기" 링크를 보인다', () => {
@@ -1106,9 +1153,15 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('계획 상태')).toBeInTheDocument();
-        expect(screen.getByText('진입 구간 안')).toBeInTheDocument();
-        expect(screen.getByText('매매 전략')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.planState.label'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.planState.inZone'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.034be7'))
+        ).toBeInTheDocument();
     });
 
     it('labels the grade in the header as volatility, not risk', () => {
@@ -1189,7 +1242,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('고친 손절가와 목표가')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.b3df82'))
+        ).toBeInTheDocument();
         expect(screen.getByText('보정된 청산 전략')).toBeInTheDocument();
     });
 
@@ -1213,7 +1268,9 @@ describe('AnalysisPanel', () => {
         );
 
         expect(
-            screen.queryByText('고친 손절가와 목표가')
+            screen.queryByText(
+                koMessage('widgets.analysis.AnalysisPanel.b3df82')
+            )
         ).not.toBeInTheDocument();
     });
 
@@ -1248,7 +1305,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('주요 가격대')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.251228'))
+        ).toBeInTheDocument();
         expect(screen.getByText('저항')).toBeInTheDocument();
         expect(screen.getByText('지지')).toBeInTheDocument();
     });
@@ -1459,7 +1518,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('보조지표')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.2a1bed'))
+        ).toBeInTheDocument();
         expect(screen.getByText('RSI')).toBeInTheDocument();
         expect(screen.getByText('RSI 중립 영역')).toBeInTheDocument();
     });
@@ -1488,7 +1549,11 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.queryByText('보조지표')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.AnalysisPanel.2a1bed')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('filters indicator results that overlap with pattern skillNames', () => {
@@ -1516,7 +1581,11 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.queryByText('보조지표')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.AnalysisPanel.2a1bed')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('shows analyzing state with pulse indicator', () => {
@@ -1531,7 +1600,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('AI 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.f0cdeb'))
+        ).toBeInTheDocument();
     });
 
     it('shows cooldown label on reanalyze button', () => {
@@ -1586,7 +1657,9 @@ describe('AnalysisPanel', () => {
                 vi.advanceTimersByTime(1000);
             });
             expect(
-                screen.getByRole('button', { name: '다시 분석하기' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.analysis.panel.reanalyze'),
+                })
             ).toHaveAttribute('aria-disabled', 'false');
         } finally {
             vi.useRealTimers();
@@ -1633,7 +1706,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('분석 중…')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.panel.analyzing'))
+        ).toBeInTheDocument();
     });
 
     it('toggles chart visibility via ActionRecommendationSection button', () => {
@@ -1653,7 +1728,7 @@ describe('AnalysisPanel', () => {
         );
 
         const chartButton = screen.getByRole('button', {
-            name: '차트 가격선 표시',
+            name: koMessage('widgets.analysis.AnalysisPanel.cfbeac'),
         });
         expect(chartButton).toHaveAttribute('aria-pressed', 'true');
         fireEvent.click(chartButton);
@@ -1686,14 +1761,22 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('매매 전략')).toBeInTheDocument();
-        expect(screen.getByText('현재 위치 분석')).toBeInTheDocument();
-        expect(screen.queryByText('계획 상태')).not.toBeInTheDocument();
         expect(
-            screen.queryByText('고친 손절가와 목표가')
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.034be7'))
+        ).toBeInTheDocument();
+        expect(screen.getByText('현재 위치 분석')).toBeInTheDocument();
+        expect(
+            screen.queryByText(koMessage('widgets.analysis.planState.label'))
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: '차트 가격선 표시' })
+            screen.queryByText(
+                koMessage('widgets.analysis.AnalysisPanel.b3df82')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', {
+                name: koMessage('widgets.analysis.AnalysisPanel.cfbeac'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -1715,7 +1798,9 @@ describe('AnalysisPanel', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: '차트 가격선 표시' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.AnalysisPanel.cfbeac'),
+            })
         ).toHaveAttribute('aria-pressed', 'false');
     });
 
@@ -1742,7 +1827,9 @@ describe('AnalysisPanel', () => {
         );
 
         // 섹션 자체는 남아 있어야 한다 — 버튼만 사라진다.
-        expect(screen.getByText('매매 전략')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.034be7'))
+        ).toBeInTheDocument();
         expect(
             screen.queryByRole('button', { name: /차트 가격선/ })
         ).toBeNull();
@@ -1766,7 +1853,9 @@ describe('AnalysisPanel', () => {
                 />
             );
 
-            const copyButton = screen.getByText('리포트 복사');
+            const copyButton = screen.getByText(
+                koMessage('widgets.analysis.AnalysisPanel.32f681')
+            );
             await act(async () => {
                 fireEvent.click(copyButton);
             });
@@ -1797,15 +1886,21 @@ describe('AnalysisPanel', () => {
                 />
             );
 
-            const copyButton = screen.getByText('리포트 복사');
+            const copyButton = screen.getByText(
+                koMessage('widgets.analysis.AnalysisPanel.32f681')
+            );
             await act(async () => {
                 fireEvent.click(copyButton);
             });
 
-            expect(screen.getByText('복사 실패')).toBeInTheDocument();
             expect(
                 screen.getByText(
-                    '클립보드에 복사하지 못했어요. 브라우저 권한을 확인해 주세요.'
+                    koMessage('widgets.analysis.AnalysisPanel.e815ab')
+                )
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('widgets.analysis.AnalysisPanel.c68843')
                 )
             ).toBeInTheDocument();
         } finally {
@@ -1943,7 +2038,9 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.getByText('주요 가격대')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.251228'))
+        ).toBeInTheDocument();
     });
 
     it('shows no plan badge on an old result without planState', () => {
@@ -1962,9 +2059,13 @@ describe('AnalysisPanel', () => {
             />
         );
 
-        expect(screen.queryByText('계획 상태')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(koMessage('widgets.analysis.planState.label'))
+        ).not.toBeInTheDocument();
         expect(screen.queryByText('지금 진입')).not.toBeInTheDocument();
-        expect(screen.getByText('매매 전략')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.034be7'))
+        ).toBeInTheDocument();
     });
 
     it('does not render price targets section when both are null', () => {
@@ -2413,9 +2514,15 @@ describe('AnalysisPanel — missing/partial field resilience', () => {
 
         // 무방비 섹션은 비고 패턴 섹션은 빈 상태(감지된 패턴 없음)로 렌더된다.
         expect(screen.getByText('요약 텍스트')).toBeInTheDocument();
-        expect(screen.getByText('감지된 패턴 없음')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.8d481f'))
+        ).toBeInTheDocument();
         expect(screen.queryByText('추세선')).not.toBeInTheDocument();
-        expect(screen.queryByText('보조지표')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.AnalysisPanel.2a1bed')
+            )
+        ).not.toBeInTheDocument();
         expect(screen.queryByText('전략')).not.toBeInTheDocument();
         expect(screen.queryByText('가격 목표')).not.toBeInTheDocument();
     });
@@ -2438,7 +2545,9 @@ describe('AnalysisPanel — missing/partial field resilience', () => {
         ).not.toThrow();
 
         // support/resistance가 없어도 PoC만으로 주요 가격대 섹션이 렌더된다.
-        expect(screen.getByText('주요 가격대')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.251228'))
+        ).toBeInTheDocument();
         expect(screen.getByText('PoC')).toBeInTheDocument();
         expect(screen.queryByText('저항')).not.toBeInTheDocument();
         expect(screen.queryByText('지지')).not.toBeInTheDocument();
@@ -2460,7 +2569,11 @@ describe('AnalysisPanel — missing/partial field resilience', () => {
         ).not.toThrow();
 
         // 모든 레벨이 비어 주요 가격대 섹션 자체가 렌더되지 않는다.
-        expect(screen.queryByText('주요 가격대')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.AnalysisPanel.251228')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('handles an unknown TrendlineDirection value gracefully', () => {
@@ -2514,7 +2627,7 @@ describe('AnalysisPanel — "내 평단 기준으로 분석했어요" 투명성 
             screen.getByTestId('personalized-analysis-badge')
         ).toBeInTheDocument();
         expect(
-            screen.getByText('내 평단 기준으로 분석했어요')
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.2c520f'))
         ).toBeInTheDocument();
     });
 
@@ -2574,7 +2687,9 @@ describe('AnalysisPanel — "내 평단 기준으로 분석했어요" 투명성 
 describe('AnalysisPanel — 👍/👎 평가 버튼', () => {
     const SETTINGS = { modelId: 'deepseek-v4-flash', reasoning: false };
     const feedbackUp = () =>
-        screen.queryByRole('button', { name: '도움이 됐어요' });
+        screen.queryByRole('button', {
+            name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
+        });
     const panel = (
         props: Partial<React.ComponentProps<typeof AnalysisPanel>> = {}
     ) => (

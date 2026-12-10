@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { BalanceSheetRow } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { BalanceSheetSection } from '@/widgets/financials/sections/BalanceSheetSection';
 
 const SAMPLE_ROWS: BalanceSheetRow[] = [
@@ -37,14 +38,18 @@ describe('BalanceSheetSection', () => {
     it('renders empty card when no rows provided', () => {
         render(<BalanceSheetSection rows={[]} />);
         expect(
-            screen.getByText('데이터를 불러올 수 없어요')
+            screen.getByText(
+                koMessage('widgets.financials.section.emptySection')
+            )
         ).toBeInTheDocument();
     });
 
     it('renders section heading', () => {
         render(<BalanceSheetSection rows={SAMPLE_ROWS} />);
         expect(
-            screen.getByRole('heading', { name: '재무상태표' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.financials.section.balanceSheet'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -78,7 +83,11 @@ describe('BalanceSheetSection', () => {
 
     it('renders current ratio label', () => {
         render(<BalanceSheetSection rows={SAMPLE_ROWS} />);
-        expect(screen.getByText('유동비율')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.BalanceSheetSection.835374')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders trend chart SVG', () => {

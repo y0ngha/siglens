@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ShareUnavailableNotice } from '../../ui/button/ShareUnavailableNotice';
 
 describe('ShareUnavailableNotice', () => {
@@ -10,7 +11,7 @@ describe('ShareUnavailableNotice', () => {
     it('renders the notice text inside the status region when visible', () => {
         render(<ShareUnavailableNotice id="notice" visible />);
         expect(screen.getByRole('status')).toHaveTextContent(
-            '이 탭은 공유할 분석이 아직 없어요'
+            koMessage('widgets.share.ShareButton.30b27f')
         );
     });
 

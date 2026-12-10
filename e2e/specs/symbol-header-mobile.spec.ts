@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import {
     MORE_MENU_LABEL,
@@ -98,7 +99,9 @@ test.describe('@webkit mobile symbol header', () => {
         await page.goto('/AAPL');
 
         await expect(
-            page.getByRole('button', { name: '분석 결과 공유' })
+            page.getByRole('button', {
+                name: koMessage('widgets.share.ShareButton.281cf1'),
+            })
         ).toBeVisible();
         await expect(
             page.getByRole('button', { name: /^분석 설정/ })

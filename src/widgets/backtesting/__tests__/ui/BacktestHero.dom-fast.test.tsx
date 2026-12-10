@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { BacktestHero } from '../../BacktestHero';
 import { makeStats, tickerStats } from '../fixtures/statsFixture';
 
@@ -46,7 +47,7 @@ describe('BacktestHero', () => {
     it('headlines the mark-to-market drawdown and keeps the closed-trade and hold values as sub-label', () => {
         render(<BacktestHero stats={STATS} />);
         const card = screen
-            .getByText('최대 낙폭 (매일 평가 기준)')
+            .getByText(koMessage('widgets.backtesting.hero.maxDrawdownLabel'))
             .closest('div')?.parentElement;
         expect(card).toHaveTextContent('-12.4%');
         expect(card).toHaveTextContent('청산 기준 -9.3%, 계속 보유 -30.0%');

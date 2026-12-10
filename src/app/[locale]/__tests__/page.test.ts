@@ -54,13 +54,9 @@ vi.mock('@/shared/lib/seo', async importOriginal => ({
 }));
 vi.mock('next/link', () => ({ default: () => null }));
 
-import { revalidate } from '@/app/[locale]/(home)/page';
-
-describe('Home page', () => {
-    it('exports revalidate as 3600 for ISR — 오늘의 시장이 하루 안에 바뀐다', () => {
-        expect(revalidate).toBe(3600);
-    });
-});
+// 무거운 페이지 모듈을 파일 로드 때 한 번 불러온다 — 첫 테스트 안에서 동적으로 불러오면 그 import 비용이
+// 테스트 제한 시간(5초)에 들어가 느린 CI 러너에서 시간 초과가 난다.
+import { generateMetadata } from '@/app/[locale]/(home)/page';
 
 /**
  * 홈 메타데이터 회귀.
@@ -73,10 +69,8 @@ describe('Home page', () => {
  *     이미지가 안 나온다(Next는 최상위 키 단위로 교체하지 병합하지 않는다).
  */
 describe('홈 generateMetadata', () => {
-    const load = async (locale: string) => {
-        const { generateMetadata } = await import('../(home)/page');
-        return generateMetadata({ params: Promise.resolve({ locale }) });
-    };
+    const load = (locale: string) =>
+        generateMetadata({ params: Promise.resolve({ locale }) });
 
     it.each(['ko', 'en', 'ja', 'zh'])(
         '%s: 제목·설명이 그 로케일이다',

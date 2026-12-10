@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { EXTREME_ZONE_REENTRY_GAP } from '@y0ngha/siglens-core';
 import { describe, expect, it } from 'vitest';
 import { defined } from '@/shared/test-utils/defined';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FearGreedExtremeZoneRecord } from '../FearGreedExtremeZoneRecord';
 import type { ExtremeZoneRecord } from '../utils/fearGreedFacts';
 
@@ -145,7 +146,11 @@ describe('FearGreedExtremeZoneRecord', () => {
             `${EXTREME_ZONE_REENTRY_GAP}거래일 안에 다시 들어온 날`
         );
         expect(
-            within(block).getByRole('link', { name: '기록을 묶는 기준 보기' })
+            within(block).getByRole('link', {
+                name: koMessage(
+                    'views.symbol.fearGreedFacts.extremeZoneMethodLink'
+                ),
+            })
         ).toHaveAttribute('href', '/methodology#fear-greed');
         expect(block).not.toHaveTextContent('%');
         expect(block).toHaveTextContent('이 종목 점수가 계산된 거래일');

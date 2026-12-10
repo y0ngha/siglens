@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -29,9 +30,11 @@ test.describe('home page', () => {
         ).toBeVisible();
 
         await expect(
-            page
-                .getByRole('banner')
-                .getByRole('combobox', { name: '종목 티커 검색' })
+            page.getByRole('banner').getByRole('combobox', {
+                name: koMessage(
+                    'features.ticker-search.TickerAutocomplete.30cf1e'
+                ),
+            })
         ).toBeVisible();
     });
 
@@ -40,9 +43,9 @@ test.describe('home page', () => {
     }) => {
         await page.goto('/');
 
-        const search = page
-            .getByRole('banner')
-            .getByRole('combobox', { name: '종목 티커 검색' });
+        const search = page.getByRole('banner').getByRole('combobox', {
+            name: koMessage('features.ticker-search.TickerAutocomplete.30cf1e'),
+        });
         await search.fill('aapl');
         await search.press('Enter');
 
@@ -72,14 +75,18 @@ test.describe('home page', () => {
 
         // → is wrapped in <span aria-hidden="true">, so it is excluded from the
         // accessible name. The exact accessible name is '미국 시장 뉴스' / '미국 경제'.
-        await main.getByRole('link', { name: '미국 시장 뉴스' }).click();
+        await main
+            .getByRole('link', { name: koMessage('app.news.page.d311d2') })
+            .click();
         await page.waitForURL('**/news/us');
 
         // (b) 미국 경제 → /economy
         await page.goto('/');
         await page
             .getByRole('main')
-            .getByRole('link', { name: '미국 경제' })
+            .getByRole('link', {
+                name: koMessage('shared.config.nav.full.economy.us'),
+            })
             .click();
         await page.waitForURL('**/economy');
     });
@@ -95,7 +102,11 @@ test.describe('home page', () => {
         const popular = page.locator('#popular');
 
         await expect(popular.locator('a[href="/AAPL"]')).toBeVisible();
-        await popular.getByRole('tab', { name: '한국 주식' }).click();
+        await popular
+            .getByRole('tab', {
+                name: koMessage('app.home.todayMarket.marketKr'),
+            })
+            .click();
 
         await expect(popular.locator('a[href="/005930.KS"]')).toBeVisible();
         await expect(popular.locator('a[href="/AAPL"]')).toBeHidden();
@@ -112,7 +123,9 @@ test.describe('home page', () => {
         );
 
         await expect(titles).toHaveCount(3);
-        const button = popular.getByRole('button', { name: '모든 업종 보기' });
+        const button = popular.getByRole('button', {
+            name: koMessage('widgets.home.PopularTickers.expand'),
+        });
         await button.click();
 
         await expect(button).toHaveCount(0);

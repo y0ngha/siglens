@@ -51,8 +51,13 @@ describe('buildAggregateUpsertSql', () => {
         );
 
         it('does not restrict either side to a filer set (symmetric populations)', () => {
-            // 핀의 주목 절: `FROM ( SELECT … FROM positions WHERE period = $4 …) c FULL OUTER JOIN ( … period = $5 …) p` — 양쪽 모두 cik 제한이 없고,
-            // filings는 `pe` CTE의 이전 분기 첫 적재 시각 조회에만 나온다.
+            // 통짜 SQL 핀이 한 번에 붙드는 절들:
+            // - `FROM ( SELECT … FROM positions WHERE period = $4 …) c FULL OUTER JOIN ( … period = $5 …) p` — 양쪽 모두 cik 제한이 없고, filings는 `pe` CTE의 이전 분기 첫 적재 시각 조회에만 나온다.
+            // - `FULL OUTER JOIN` 뒤 `cur_shares IS NOT NULL AND prev_shares IS NULL`(신규), `>`(증가), `<`(감소), `IS NULL AND … IS NOT NULL`(이탈).
+            // - 다섯 변경 컬럼 모두 `CASE WHEN m.created_at <= (SELECT first_at FROM pe) THEN … END`로 감싸인다.
+            // - 기준은 `pe` CTE의 `min(universe_stamp)`(이전 분기, `processed_at IS NOT NULL` filings)이고 달력 컷오프가 아니다.
+            // - `(coalesce(sum(j.cur_value), 0) * 1000)::bigint` — 천 단위 합을 달러로 되돌린다.
+            // - `ON CONFLICT … DO UPDATE … WHERE (a.holders, …) IS DISTINCT FROM (excluded.holders, …)`.
             expect(text).toBe(COMPLETE_UPSERT_SQL);
         });
 
@@ -66,31 +71,6 @@ describe('buildAggregateUpsertSql', () => {
                 '2026-06-30', // the period column written
             ]);
             // 핀의 주목 절: `$1`~`$6` 자리표시자만 있고 날짜·CUSIP 리터럴이 없다(위 params가 값을 가진다).
-            expect(text).toBe(COMPLETE_UPSERT_SQL);
-        });
-
-        it('classifies new / increased / decreased / exited from the full outer join', () => {
-            // 핀의 주목 절: `FULL OUTER JOIN` 뒤 `cur_shares IS NOT NULL AND prev_shares IS NULL`(신규), `>`(증가), `<`(감소), `IS NULL AND … IS NOT NULL`(이탈).
-            expect(text).toBe(COMPLETE_UPSERT_SQL);
-        });
-
-        it('nulls every change column for a CUSIP mapped AFTER the prior period was first ingested (per-CUSIP baseline by ingestion time)', () => {
-            // 핀의 주목 절: 다섯 변경 컬럼 모두 `CASE WHEN m.created_at <= (SELECT first_at FROM pe) THEN … END`로 감싸인다.
-            expect(text).toBe(COMPLETE_UPSERT_SQL);
-        });
-
-        it('derives the baseline reference from the prior period’s earliest universe snapshot stamp, not from processed_at or a calendar cutoff', () => {
-            // 핀의 주목 절: 기준은 `pe` CTE의 `min(universe_stamp)`(이전 분기, `processed_at IS NOT NULL` filings)이고 달력 컷오프가 아니다.
-            expect(text).toBe(COMPLETE_UPSERT_SQL);
-        });
-
-        it('stores value in thousands and scales the sum back to dollars', () => {
-            // 핀의 주목 절: `(coalesce(sum(j.cur_value), 0) * 1000)::bigint` — 천 단위 합을 달러로 되돌린다.
-            expect(text).toBe(COMPLETE_UPSERT_SQL);
-        });
-
-        it('skips unchanged rows with an IS DISTINCT FROM guard on the conflict update', () => {
-            // 핀의 주목 절: `ON CONFLICT … DO UPDATE … WHERE (a.holders, …) IS DISTINCT FROM (excluded.holders, …)`.
             expect(text).toBe(COMPLETE_UPSERT_SQL);
         });
     });
@@ -123,10 +103,6 @@ describe('buildBaselinelessAggregateUpsertSql', () => {
         expect(update).toBe(
             'DO UPDATE SET holders = excluded.holders, shares = excluded.shares, value_usd = excluded.value_usd, computed_at = now() WHERE (a.holders, a.shares, a.value_usd) IS DISTINCT FROM (excluded.holders, excluded.shares, excluded.value_usd)'
         );
-    });
-
-    it('is not gated on the existing row having NULL change columns', () => {
-        expect(text).toBe(BASELINELESS_UPSERT_SQL);
     });
 });
 

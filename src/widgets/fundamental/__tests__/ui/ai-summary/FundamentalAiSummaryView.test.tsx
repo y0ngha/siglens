@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import type { FundamentalAnalysisResponse } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FundamentalAiSummaryView } from '@/widgets/fundamental/ui/ai-summary/FundamentalAiSummaryView';
 
 const BASE: FundamentalAnalysisResponse = {
@@ -60,7 +61,9 @@ describe('FundamentalAiSummaryView — 중복 항목 키', () => {
             />
         );
 
-        const list = screen.getByRole('list', { name: '카테고리별 평가' });
+        const list = screen.getByRole('list', {
+            name: koMessage('widgets.fundamental.FundamentalAiSummary.74f3b1'),
+        });
         expect(within(list).getAllByRole('listitem')).toHaveLength(2);
         expect(screen.getByText('첫 번째 근거')).toBeInTheDocument();
         expect(screen.getByText('두 번째 근거')).toBeInTheDocument();

@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     ANALYSIS_FIXTURE_SUMMARY_PREFIX,
     ANALYSIS_RENDER_TIMEOUT_MS,
@@ -113,7 +114,9 @@ test.describe('analysis jobs: bot parity + force re-analysis', () => {
             // 오프스크린 모바일 시트 사본과의 strict-mode 충돌을 피하려고 데스크톱
             // 분석 패널(이름 붙은 section — role="region", "AI 차트 분석")로 좁힌다.
             const fixtureSummary = page
-                .getByRole('region', { name: 'AI 차트 분석' })
+                .getByRole('region', {
+                    name: koMessage('views.symbol.ChartContent.f69071'),
+                })
                 .getByText(ANALYSIS_FIXTURE_SUMMARY_PREFIX, { exact: false });
             await expect(fixtureSummary).toBeVisible({
                 timeout: ANALYSIS_RENDER_TIMEOUT_MS,

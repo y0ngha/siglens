@@ -3,6 +3,7 @@ vi.mock('@/widgets/economy/hooks/useMacroBriefing');
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { MacroBriefingResponse } from '@y0ngha/siglens-core';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { useMacroBriefing } from '@/widgets/economy/hooks/useMacroBriefing';
 import { MacroBriefing } from '@/widgets/economy/sections/MacroBriefing';
 
@@ -25,7 +26,9 @@ describe('MacroBriefing', () => {
         mockUseBriefing.mockReturnValue({ input: undefined, refetch: noop });
         render(<MacroBriefing peekSeed={null} />);
         expect(
-            screen.getByLabelText('거시 경제 브리핑 로딩 중')
+            screen.getByLabelText(
+                koMessage('widgets.economy.MacroBriefing.a0f763')
+            )
         ).toBeInTheDocument();
     });
 
@@ -36,7 +39,9 @@ describe('MacroBriefing', () => {
                 refetch: noop,
             });
             render(<MacroBriefing peekSeed={null} />);
-            return screen.getByLabelText('거시 경제 브리핑 로딩 중');
+            return screen.getByLabelText(
+                koMessage('widgets.economy.MacroBriefing.a0f763')
+            );
         }
 
         it('추정 카드 높이(min-h-72)를 미리 잡는다', () => {
@@ -70,7 +75,11 @@ describe('MacroBriefing', () => {
         const refetch = vi.fn();
         mockUseBriefing.mockReturnValue({ input: 'error', refetch });
         render(<MacroBriefing peekSeed={null} />);
-        fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.economy.MacroBriefing.0c767c'),
+            })
+        );
         expect(refetch).toHaveBeenCalledTimes(1);
     });
 

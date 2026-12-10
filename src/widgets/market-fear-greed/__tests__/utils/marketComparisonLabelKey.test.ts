@@ -5,15 +5,6 @@ import zhMessages from '@/../messages/zh.json';
 import { MARKET_COMPARISON_LABEL_KEY } from '@/widgets/market-fear-greed/utils/marketComparisonLabelKey';
 
 describe('MARKET_COMPARISON_LABEL_KEY', () => {
-    it('maps each lookback to its period message key', () => {
-        expect(MARKET_COMPARISON_LABEL_KEY).toEqual({
-            now: 'now',
-            '1w': 'weekAgo',
-            '1m': 'monthAgo',
-            '1y': 'yearAgo',
-        });
-    });
-
     it.each([
         ['ko', koMessages],
         ['en', enMessages],

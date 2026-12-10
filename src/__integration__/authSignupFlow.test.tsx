@@ -55,10 +55,16 @@ describe('Auth Signup Flow', () => {
     it('renders phase 1: email verification request', async () => {
         const SignupForm = await importSignupForm();
         render(<SignupForm />);
-        expect(screen.getByText('1/3 이메일 확인')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('features.auth-signup.SignupForm.stepEmail')
+            )
+        ).toBeInTheDocument();
         expect(screen.getByLabelText('이메일')).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '인증 코드 받기' })
+            screen.getByRole('button', {
+                name: koMessage('features.auth-signup.SignupForm.f4a9ff'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -90,14 +96,32 @@ describe('Auth Signup Flow', () => {
         const SignupForm = await importSignupForm();
         render(<SignupForm />);
         expect(
-            screen.getByRole('button', { name: '인증 코드 받기' })
+            screen.getByRole('button', {
+                name: koMessage('features.auth-signup.SignupForm.f4a9ff'),
+            })
         ).toBeInTheDocument();
     });
 
     it('renders hidden next field when next prop is provided', async () => {
-        emailState = { submitted: false, error: null };
-        const SignupForm = await importSignupForm();
-        const { container } = render(<SignupForm next="/dashboard" />);
-        expect(container).toBeInTheDocument();
+        // next 입력은 마지막(details) 단계에서만 렌더된다. SignupForm은 인증 완료 상태로
+        // 진입하면 재시작 루프에 빠지므로(위 주석) 그 단계 폼을 직접 그린다.
+        const { DetailsStepForm } =
+            await import('@/features/auth-signup/ui/DetailsStepForm');
+        const { container } = render(
+            <DetailsStepForm
+                step={{
+                    action: mockSignupFormAction,
+                    bannerError: undefined,
+                    passwordError: undefined,
+                    consentError: undefined,
+                }}
+                email="user@example.com"
+                next="/dashboard"
+                onEditEmail={vi.fn()}
+            />
+        );
+        const hidden = container.querySelector('input[name="next"]');
+        expect(hidden).toHaveAttribute('type', 'hidden');
+        expect(hidden).toHaveValue('/dashboard');
     });
 });

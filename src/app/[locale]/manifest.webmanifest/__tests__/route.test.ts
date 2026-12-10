@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
     GET,
-    dynamic,
     generateStaticParams,
 } from '@/app/[locale]/manifest.webmanifest/route';
 import { LOCALES } from '@/shared/i18n/locales';
@@ -16,12 +15,6 @@ describe('generateStaticParams', () => {
         expect(generateStaticParams()).toEqual(
             LOCALES.map(locale => ({ locale }))
         );
-    });
-});
-
-describe('dynamic', () => {
-    it("빌드 시 정적으로 굽는다('force-static')", () => {
-        expect(dynamic).toBe('force-static');
     });
 });
 

@@ -17,6 +17,7 @@ vi.mock('next/link', () => ({
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { regionsOf } from '@/shared/config/assetClassNav';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { RegionTabs } from '../RegionTabs';
 
 describe('RegionTabs', () => {
@@ -25,7 +26,9 @@ describe('RegionTabs', () => {
             <RegionTabs vertical="news" active="us" currentPath="/news/us" />
         );
 
-        const nav = screen.getByRole('navigation', { name: '지역 선택' });
+        const nav = screen.getByRole('navigation', {
+            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+        });
         expect(nav.children).toHaveLength(regionsOf('news').length);
     });
 
@@ -81,10 +84,11 @@ describe('RegionTabs', () => {
             'href',
             '/news/us'
         );
-        expect(screen.getByRole('link', { name: '암호화폐' })).toHaveAttribute(
-            'href',
-            '/news/crypto'
-        );
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('shared.config.nav.region.crypto'),
+            })
+        ).toHaveAttribute('href', '/news/crypto');
     });
     /**
      * 지역에 속하지만 지역 허브는 **아닌** 페이지가 있다 — `/news/general`은

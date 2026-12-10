@@ -24,6 +24,7 @@ vi.mock('next/navigation', () => ({ usePathname: mockPathname }));
 
 import { render, screen } from '@testing-library/react';
 import NotFound, { generateMetadata } from '@/app/[locale]/not-found';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('NotFound page', () => {
     beforeEach(() => {
@@ -84,9 +85,11 @@ describe('NotFound page', () => {
         render(<NotFound />);
 
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-            '이 공유 링크는 만료됐어요'
+            koMessage('app.home.NotFoundMessage.365a70')
         );
-        expect(screen.getByText('공유 링크 만료')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('app.home.NotFoundMessage.0658dd'))
+        ).toBeInTheDocument();
         expect(screen.queryByText('404')).not.toBeInTheDocument();
     });
 

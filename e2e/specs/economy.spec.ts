@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { clickHeaderNavRegion } from '../support/headerNav';
 
@@ -25,7 +26,11 @@ async function ensureDayButtonVisible(
 ): Promise<void> {
     const dayBtn = page.locator(`#day-btn-${dateKey}`);
     if (await dayBtn.isVisible()) return;
-    await page.getByRole('button', { name: '지난 일정 보기' }).click();
+    await page
+        .getByRole('button', {
+            name: koMessage('widgets.economy.EconomicCalendarGrid.pastExpand'),
+        })
+        .click();
     await expect(dayBtn).toBeVisible();
 }
 
@@ -45,7 +50,7 @@ test.describe('economy overview', () => {
         await expect(
             page.getByRole('heading', {
                 level: 1,
-                name: '미국 경제: 지표와 캘린더 한눈에',
+                name: koMessage('shared.seo.economy.us.title'),
             })
         ).toBeVisible();
 
@@ -97,13 +102,22 @@ test.describe('economy overview', () => {
         // exact:true — 카드 라벨(<span>)을 정확히 매칭한다. AI 매크로 브리핑 문단이
         // "2년물·10년물 국채" 같은 문구를 포함해 substring 매칭 시 strict mode 위반이 난다.
         await expect(
-            page.getByText('2년물 국채', { exact: true })
+            page.getByText(
+                koMessage('widgets.economy.treasuryCard.year2Label'),
+                { exact: true }
+            )
         ).toBeVisible();
         await expect(
-            page.getByText('10년물 국채', { exact: true })
+            page.getByText(
+                koMessage('widgets.economy.treasuryCard.year10Label'),
+                { exact: true }
+            )
         ).toBeVisible();
         await expect(
-            page.getByText('2s10s 스프레드', { exact: true })
+            page.getByText(
+                koMessage('widgets.economy.EconomicIndicatorGrid.2388de'),
+                { exact: true }
+            )
         ).toBeVisible();
     });
 
@@ -194,7 +208,7 @@ test.describe('economy overview', () => {
         await expect(
             page.getByRole('heading', {
                 level: 1,
-                name: '미국 경제: 지표와 캘린더 한눈에',
+                name: koMessage('shared.seo.economy.us.title'),
             })
         ).toBeVisible();
     });
@@ -327,7 +341,9 @@ test.describe('economy calendar — SP-B/C/D feature coverage', () => {
     }) => {
         await page.goto('/economy');
 
-        const filterGroup = page.getByRole('group', { name: '중요도 필터' });
+        const filterGroup = page.getByRole('group', {
+            name: koMessage('widgets.economy.ImpactFilter.cc4968'),
+        });
         await expect(filterGroup).toBeVisible();
 
         const highBtn = filterGroup.getByRole('button', { name: '높음' });
@@ -450,7 +466,9 @@ test.describe('economy degrade fallback (E2E_ECONOMY_FORCE_EMPTY)', () => {
         // EconomyDegraded UI — h2 텍스트
         await page.goto('/economy');
         await expect(
-            page.getByRole('heading', { name: '잠시 후 다시 시도해 주세요' })
+            page.getByRole('heading', {
+                name: koMessage('app.economy.EconomyDegraded.82acf3'),
+            })
         ).toBeVisible();
 
         // EconomyDegraded body copy

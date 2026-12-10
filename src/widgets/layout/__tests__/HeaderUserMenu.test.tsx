@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { HeaderUserMenu } from '@/widgets/layout/HeaderUserMenu';
 
 vi.mock('@/shared/i18n/navigation', () => ({
@@ -24,7 +25,11 @@ describe('HeaderUserMenu', () => {
         path => {
             pathname.current = path;
             render(<HeaderUserMenu currentUser={null} />);
-            expect(screen.queryByRole('link', { name: '회원가입' })).toBeNull();
+            expect(
+                screen.queryByRole('link', {
+                    name: koMessage('widgets.layout.HeaderUserMenu.ecb4cc'),
+                })
+            ).toBeNull();
             expect(screen.queryByRole('link', { name: '로그인' })).toBeNull();
             // 언어·테마 설정은 그대로 둔다.
             expect(
@@ -39,7 +44,9 @@ describe('HeaderUserMenu', () => {
             screen.getByRole('link', { name: '로그인' })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '회원가입' })
+            screen.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderUserMenu.ecb4cc'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -84,10 +91,11 @@ describe('HeaderUserMenu', () => {
             'href',
             '/login'
         );
-        expect(screen.getByRole('link', { name: '회원가입' })).toHaveAttribute(
-            'href',
-            '/signup'
-        );
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderUserMenu.ecb4cc'),
+            })
+        ).toHaveAttribute('href', '/signup');
     });
 
     it('authNext가 있으면 로그인/회원가입 href에 인코딩된 ?next=가 붙는다', () => {
@@ -101,7 +109,11 @@ describe('HeaderUserMenu', () => {
             'href',
             '/login?next=%2Fapi%2Fauth%2Fhandoff%3Fto%3Dai%26next%3D%252F'
         );
-        expect(screen.getByRole('link', { name: '회원가입' })).toHaveAttribute(
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderUserMenu.ecb4cc'),
+            })
+        ).toHaveAttribute(
             'href',
             '/signup?next=%2Fapi%2Fauth%2Fhandoff%3Fto%3Dai%26next%3D%252F'
         );
@@ -143,7 +155,9 @@ describe('HeaderUserMenu', () => {
         // 관심종목은 헤더 ★가 맡는다 — 메뉴에는 포트폴리오만 남고 관심종목 개수도 없다.
         expect(links[0]).toHaveTextContent(/^내 포트폴리오$/);
         expect(links[0]).toHaveAttribute('href', '/portfolio');
-        expect(links[1]).toHaveTextContent('메일 설정');
+        expect(links[1]).toHaveTextContent(
+            koMessage('widgets.layout.HeaderUserMenu.411c76')
+        );
         expect(links[1]).toHaveAttribute('href', '/email-report');
         expect(links[2]).toHaveAttribute('href', '/account');
         // 로그아웃은 목록 밖, 언어·테마 섹션 아래 패널 맨 끝에 따로 선다.
@@ -242,7 +256,11 @@ describe('HeaderUserMenu', () => {
             render(<HeaderUserMenu currentUser={user} />);
             const trigger = screen.getByRole('button', { name: /사용자 메뉴/ });
             fireEvent.click(trigger);
-            screen.getByRole('link', { name: '계정 설정' }).focus();
+            screen
+                .getByRole('link', {
+                    name: koMessage('widgets.layout.HeaderUserMenu.622fae'),
+                })
+                .focus();
 
             fireEvent.keyDown(document, { key: 'Escape' });
 

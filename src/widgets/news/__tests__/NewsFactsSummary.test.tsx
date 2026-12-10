@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import { formatNewsPublishedAt } from '@/shared/lib/timeFormat';
 import type { NewsDisplayItem } from '@/shared/lib/types';
 import { withLocale } from '@/shared/test-utils/intlRenderWrapper';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { NewsFactsSummary } from '@/widgets/news/NewsFactsSummary';
 
 function makeNewsItem(
@@ -93,7 +94,7 @@ describe('NewsFactsSummary', () => {
             within(section).queryByText('여섯 번째 기사는 표시하지 않음')
         ).not.toBeInTheDocument();
         expect(section).toHaveTextContent(
-            '뉴스 흐름과 함께 어닝 일정, 최근 실적, 애널리스트 등급 변경을 이어서 볼 수 있어요.'
+            koMessage('widgets.news.NewsFactsSummary.c154a3')
         );
     });
 
@@ -171,12 +172,14 @@ describe('NewsFactsSummary', () => {
             '최근 뉴스 2건이 있어요. 아직 AI가 읽은 기사는 없어요.'
         );
         expect(section).toHaveTextContent(
-            '뉴스 흐름과 함께 어닝 일정, 최근 실적, 애널리스트 등급 변경을 이어서 볼 수 있어요.'
+            koMessage('widgets.news.NewsFactsSummary.c154a3')
         );
         expect(section).not.toHaveTextContent('최신 기사는');
         expect(section).not.toHaveTextContent('긍정');
         expect(
-            within(section).queryByRole('heading', { name: '최근 기사 제목' })
+            within(section).queryByRole('heading', {
+                name: koMessage('widgets.news.NewsFactsSummary.fc9900'),
+            })
         ).not.toBeInTheDocument();
         expect(within(section).queryByRole('list')).not.toBeInTheDocument();
     });
@@ -199,7 +202,7 @@ describe('NewsFactsSummary', () => {
             name: 'Bitcoin 최근 뉴스 데이터 요약',
         });
         expect(section).toHaveTextContent(
-            '코인 뉴스의 핵심 이슈와 분위기를 함께 볼 수 있어요.'
+            koMessage('widgets.news.NewsFactsSummary.5a1c5f')
         );
         expect(section).not.toHaveTextContent('어닝 일정');
     });

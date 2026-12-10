@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { FinancialGrowthRow } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { GrowthAnalysisSection } from '@/widgets/financials/sections/GrowthAnalysisSection';
 
 const SAMPLE_ROWS: FinancialGrowthRow[] = [
@@ -37,43 +38,75 @@ describe('GrowthAnalysisSection', () => {
     it('renders empty card when no rows provided', () => {
         render(<GrowthAnalysisSection rows={[]} />);
         expect(
-            screen.getByText('데이터를 불러올 수 없어요')
+            screen.getByText(
+                koMessage('widgets.financials.section.emptySection')
+            )
         ).toBeInTheDocument();
     });
 
     it('renders section heading', () => {
         render(<GrowthAnalysisSection rows={SAMPLE_ROWS} />);
         expect(
-            screen.getByRole('heading', { name: '성장 분석' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.financials.section.growthAnalysis'),
+            })
         ).toBeInTheDocument();
     });
 
     it('renders revenue growth label', () => {
         render(<GrowthAnalysisSection rows={SAMPLE_ROWS} />);
-        expect(screen.getByText('매출성장')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.GrowthAnalysisSection.8a595b')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders net income growth label', () => {
         render(<GrowthAnalysisSection rows={SAMPLE_ROWS} />);
-        expect(screen.getByText('순이익성장')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.GrowthAnalysisSection.5ee2d9')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders EPS growth label', () => {
         render(<GrowthAnalysisSection rows={SAMPLE_ROWS} />);
-        expect(screen.getByText('EPS성장')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.GrowthAnalysisSection.35f2dc')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders FCF growth label', () => {
         render(<GrowthAnalysisSection rows={SAMPLE_ROWS} />);
-        expect(screen.getByText('FCF성장')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.GrowthAnalysisSection.dd9f11')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders per-share growth labels for 3Y/5Y/10Y', () => {
         render(<GrowthAnalysisSection rows={SAMPLE_ROWS} />);
         // Latest row (index 0 = 2024) per-share growth
-        expect(screen.getByText('3Y 주당매출성장')).toBeInTheDocument();
-        expect(screen.getByText('5Y 주당매출성장')).toBeInTheDocument();
-        expect(screen.getByText('10Y 주당매출성장')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.GrowthAnalysisSection.c0a3ad')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.GrowthAnalysisSection.18de8f')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.GrowthAnalysisSection.960ca9')
+            )
+        ).toBeInTheDocument();
     });
 
     it('formats growth fractions as percentages', () => {

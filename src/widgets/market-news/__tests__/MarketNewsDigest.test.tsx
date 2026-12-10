@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import type { NewsAnalysisResponse } from '@y0ngha/siglens-core';
 import type { MockedFunction } from 'vitest';
 import { SENTIMENT_CLASS } from '@/shared/lib/sentimentDisplay';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { useMarketNewsDigest } from '@/widgets/market-news/hooks/useMarketNewsDigest';
 import { MarketNewsDigest } from '@/widgets/market-news/MarketNewsDigest';
 
@@ -98,7 +99,9 @@ describe('MarketNewsDigest', () => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
 
         // "다시 시도" button is present.
-        const retryButton = screen.getByRole('button', { name: '다시 시도' });
+        const retryButton = screen.getByRole('button', {
+            name: koMessage('widgets.market-news.MarketNewsDigest.0c767c'),
+        });
         expect(retryButton).toBeInTheDocument();
 
         await user.click(retryButton);
@@ -150,7 +153,11 @@ describe('MarketNewsDigest', () => {
 
         render(<MarketNewsDigest category="general" hasEnrichedNews={true} />);
 
-        expect(screen.queryByText('핵심 흐름')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.market-news.MarketNewsDigest.77f553')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('status: done, upcomingEventsKo 빈 배열이면 "주목 일정" 섹션을 렌더하지 않는다', () => {
@@ -164,7 +171,11 @@ describe('MarketNewsDigest', () => {
 
         render(<MarketNewsDigest category="crypto" hasEnrichedNews={true} />);
 
-        expect(screen.queryByText('주목 일정')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.market-news.MarketNewsDigest.29339e')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('status: done, 같은 문장이 반복돼도 모두 그리고 중복 key 경고가 없다', () => {

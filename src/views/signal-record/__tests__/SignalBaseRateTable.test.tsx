@@ -44,6 +44,7 @@ import { SIGNAL_HUBS } from '@/entities/signal-history/lib/signalHubs';
 import { LOCALES, type Locale } from '@/shared/i18n/locales';
 import { formatKoreanDate } from '@/shared/lib/legal';
 import { defined } from '@/shared/test-utils/defined';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MESSAGE_CATALOGS } from '@/shared/test-utils/messageCatalogs';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 import { SignalBaseRateTable } from '../SignalBaseRateTable';
@@ -149,13 +150,15 @@ describe('SignalBaseRateTable', () => {
 
         expect(
             screen.getAllByText(
-                '네 기간 모두 임의 날짜보다 낫다고 보기 어려웠어요.'
+                koMessage('views.signal-record.verdictAllNoEdge')
             )
         ).toHaveLength(1);
         expect(
             screen.queryByText('임의 날짜보다 낫다고 보기 어려웠어요.')
         ).toBeNull();
-        expect(screen.queryByText('임의 날짜보다 높았어요.')).toBeNull();
+        expect(
+            screen.queryByText(koMessage('views.signal-record.verdictBeats'))
+        ).toBeNull();
     });
 
     it('네 기간 판정이 모두 beats_placebo면 그 문장을 한 번만 쓴다', async () => {
@@ -169,9 +172,13 @@ describe('SignalBaseRateTable', () => {
         await renderTable('golden_cross');
 
         expect(
-            screen.getAllByText('네 기간 모두 임의 날짜보다 높았어요.')
+            screen.getAllByText(
+                koMessage('views.signal-record.verdictAllBeats')
+            )
         ).toHaveLength(1);
-        expect(screen.queryByText('임의 날짜보다 높았어요.')).toBeNull();
+        expect(
+            screen.queryByText(koMessage('views.signal-record.verdictBeats'))
+        ).toBeNull();
     });
 
     it('no_edge 문장은 임의 날짜보다 뚜렷이 낮은 행에도 거짓이 아니다(실제 52주 신저가 기록)', async () => {
@@ -232,7 +239,9 @@ describe('SignalBaseRateTable', () => {
         core.override = recordWith(1, { verdict: 'beats_placebo' });
         await renderTable('golden_cross');
 
-        expect(screen.getAllByText('임의 날짜보다 높았어요.')).toHaveLength(1);
+        expect(
+            screen.getAllByText(koMessage('views.signal-record.verdictBeats'))
+        ).toHaveLength(1);
         expect(
             screen.getAllByText('임의 날짜보다 낫다고 보기 어려웠어요.')
         ).toHaveLength(3);
@@ -250,7 +259,9 @@ describe('SignalBaseRateTable', () => {
         const items = within(screen.getByRole('list')).getAllByRole('listitem');
         expect(items).toHaveLength(4);
         expect(items[2]).toHaveTextContent('10일 뒤');
-        expect(items[2]).toHaveTextContent('사례가 적어 비율을 싣지 않아요.');
+        expect(items[2]).toHaveTextContent(
+            koMessage('views.signal-record.insufficient')
+        );
         expect(items[2].textContent).not.toMatch(/\d\d?%|사례 \d/);
         expect(items[1].textContent).toMatch(SHARE_PERCENT_RE);
     });
@@ -294,9 +305,7 @@ describe('SignalBaseRateTable', () => {
 
         const card = screen.getByRole('region');
         expect(
-            within(card).getByText(
-                '과거 기록이며 앞으로의 결과를 뜻하지 않아요.'
-            )
+            within(card).getByText(koMessage('views.signal-record.disclaimer'))
         ).toBeInTheDocument();
     });
 

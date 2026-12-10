@@ -1,10 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-    WEB_SEARCH_KEPT_FIELDS,
-    WEB_SEARCH_RETENTION_DAYS,
-} from '@/shared/api/web/webSearchResult';
+import { WEB_SEARCH_RETENTION_DAYS } from '@/shared/api/web/webSearchResult';
 
 /**
  * 저장된 웹 검색 결과를 N일 뒤 제목·링크만 남기고 지우는 규칙(`shared/api/web/webSearchResult.ts`)은 개인정보처리방침의
@@ -36,10 +33,6 @@ const CLAIMS: Record<string, RegExp> = {
 };
 
 describe('웹 검색 결과 보존 기간은 개인정보처리방침과 같다', () => {
-    it('남기는 필드는 제목과 URL뿐이다', () => {
-        expect([...WEB_SEARCH_KEPT_FIELDS]).toEqual(['title', 'url']);
-    });
-
     it.each([
         ['ko', ''],
         ['en', '.en'],

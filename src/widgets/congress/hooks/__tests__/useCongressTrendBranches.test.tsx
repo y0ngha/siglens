@@ -7,7 +7,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { CongressTrendResponse } from '@y0ngha/siglens-core';
 import type { ReactNode } from 'react';
 import type { Mock, MockedFunction } from 'vitest';
@@ -150,7 +150,7 @@ describe('useCongressTrend — branch coverage', () => {
                 { wrapper }
             );
 
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await act(async () => {});
 
             expect(mockSubmit).not.toHaveBeenCalled();
             expect(result.current.status).toBe('loading');

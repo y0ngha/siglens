@@ -31,14 +31,3 @@ describe('PHASE_FIRST_FIELD_ID', () => {
         });
     });
 });
-
-describe('SIGNUP_FIELD_ID', () => {
-    it('keeps the input ids the signup page has always rendered', () => {
-        expect(SIGNUP_FIELD_ID).toEqual({
-            email: 'signup-email',
-            code: 'signup-code',
-            name: 'signup-name',
-            password: 'signup-password',
-        });
-    });
-});

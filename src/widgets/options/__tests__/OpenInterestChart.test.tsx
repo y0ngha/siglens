@@ -4,6 +4,7 @@ import {
     type OptionsChain,
     type OptionsExpirationMetrics,
 } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OpenInterestChart } from '@/widgets/options/OpenInterestChart';
 
 vi.mock('@/shared/ui/InfoTooltip', () => ({
@@ -221,7 +222,9 @@ describe('OpenInterestChart', () => {
             />
         );
         expect(
-            screen.getByText('미결제약정 분포 (행사가별)')
+            screen.getByText(
+                koMessage('widgets.options.OpenInterestChart.f0220d')
+            )
         ).toBeInTheDocument();
     });
 

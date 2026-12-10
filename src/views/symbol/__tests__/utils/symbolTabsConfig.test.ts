@@ -2,10 +2,6 @@ import { MESSAGE_CATALOGS } from '@/shared/test-utils/messageCatalogs';
 import { TABS } from '@/views/symbol/utils/symbolTabsConfig';
 
 describe('TABS (symbolTabsConfig)', () => {
-    it('contains all 10 analysis tabs', () => {
-        expect(TABS).toHaveLength(10);
-    });
-
     it('has unique keys', () => {
         const keys = TABS.map(t => t.key);
         expect(new Set(keys).size).toBe(keys.length);

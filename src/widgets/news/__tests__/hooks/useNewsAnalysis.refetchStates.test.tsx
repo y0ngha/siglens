@@ -68,9 +68,7 @@ describe('useNewsAnalysis — 재조회 상태', () => {
         });
 
         // React Query의 알림은 한 틱 늦게 렌더에 닿는다 — 실패 상태가 반영될 시간을 준다.
-        await act(async () => {
-            await new Promise(resolve => setTimeout(resolve, 0));
-        });
+        await act(async () => {});
 
         expect(mockStream).toHaveBeenCalledTimes(2);
         // 전제: 재조회가 실제로 실패했고, 그래도 쿼리에는 이전 데이터가 남아 있다.
@@ -114,7 +112,7 @@ describe('useNewsAnalysis — 재조회 상태', () => {
             await client.invalidateQueries({
                 queryKey: QUERY_KEYS.newsAnalysisPrefix('AAPL'),
             });
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await act(async () => {});
         });
 
         let release: (v: unknown) => void = () => {};

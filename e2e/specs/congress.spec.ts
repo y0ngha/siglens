@@ -1,4 +1,5 @@
 import { E2E_FORCE_CONGRESS_ERROR_COOKIE } from '@/shared/api/e2eAnalysisStub';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -99,7 +100,9 @@ test.describe('congress: happy path', () => {
         ).toBeVisible();
 
         // Active tab has aria-current="page" on the "의회 거래" link.
-        const tabNav = page.getByRole('navigation', { name: '분석 종류' });
+        const tabNav = page.getByRole('navigation', {
+            name: koMessage('views.symbol.SymbolTabs.765f05'),
+        });
         await expect(
             tabNav.getByRole('link', { name: '의회 거래', exact: true })
         ).toHaveAttribute('aria-current', 'page');
@@ -128,7 +131,10 @@ test.describe('congress: happy path', () => {
         // AI summary section renders the cached fixture text. Under E2E the
         // stub returns synchronously — short timeout is sufficient.
         await expect(
-            page.getByRole('heading', { level: 2, name: 'AI 동향 해석' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.congress.CongressTrendSummary.bbb041'),
+            })
         ).toBeVisible({ timeout: 10_000 });
         await expect(
             page.getByText(CONGRESS_AI_SUMMARY_KO, { exact: false })
@@ -224,7 +230,10 @@ test.describe('congress: resilience', () => {
 
         // The AI section heading is still "AI 동향 해석" in the error view.
         await expect(
-            page.getByRole('heading', { level: 2, name: 'AI 동향 해석' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.congress.CongressTrendSummary.bbb041'),
+            })
         ).toBeVisible();
 
         // The trades table (SSR) is independent of the AI action — it must
@@ -239,7 +248,9 @@ test.describe('congress: resilience', () => {
 
         // Tab navigation is alive (error is isolated to the AI section).
         await expect(
-            page.getByRole('navigation', { name: '분석 종류' })
+            page.getByRole('navigation', {
+                name: koMessage('views.symbol.SymbolTabs.765f05'),
+            })
         ).toBeVisible();
 
         // 다시 시도 button is present in the error section.

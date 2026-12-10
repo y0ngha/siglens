@@ -40,17 +40,6 @@ describe('백필 URL 집합', () => {
         expect(new Set(REMOVED_C_SEGMENT_TICKERS).size).toBe(43);
     });
 
-    it('항상-noindex 탭은 여섯 개다', () => {
-        expect(ALWAYS_NOINDEX_TABS).toEqual([
-            'overall',
-            'fundamental',
-            'financials',
-            'congress',
-            'options',
-            'position',
-        ]);
-    });
-
     it('C 구간 종목은 차트·뉴스·공포탐욕 + 옛 noindex 탭 6종(총 9개 URL)을 낸다', () => {
         const urls = removedSegmentUrls();
 

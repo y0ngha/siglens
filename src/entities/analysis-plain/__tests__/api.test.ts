@@ -1196,8 +1196,13 @@ describe('생성 조율 (single-flight · 락 · 음성 캐시 · 호출 상한)
             GOOD.trim()
         );
         expect(callAiProviderRouter).toHaveBeenCalledOnce();
-        // 정리 콜백이 돌 틈을 준 뒤에도 풀기는 없다.
-        await new Promise(resolve => setTimeout(resolve, 0));
+        // 정리 콜백이 돌 틈을 준 뒤에도 풀기는 없다(fake timer 진행이 매크로태스크를 한 번 넘겨 준다).
+        vi.useFakeTimers();
+        try {
+            await vi.advanceTimersByTimeAsync(0);
+        } finally {
+            vi.useRealTimers();
+        }
         expect(releaseLock).not.toHaveBeenCalled();
     });
 

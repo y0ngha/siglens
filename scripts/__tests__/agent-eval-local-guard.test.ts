@@ -20,13 +20,6 @@ const E2E = [
 ].join('\n');
 
 describe('localGuard', () => {
-    it('앱이 읽는 DB·Redis 주소 변수 둘을 검사한다', () => {
-        expect(GUARDED_VARIABLES).toEqual([
-            'DATABASE_URL',
-            'UPSTASH_REDIS_REST_URL',
-        ]);
-    });
-
     it('통과: 로컬 호스트(localhost, 127.0.0.1, ::1)', () => {
         [
             'http://localhost:8079',

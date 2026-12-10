@@ -5,6 +5,7 @@ import { LABEL_PRIORITY } from '@/entities/analysis/lib/chartOverlays/levelLabel
 import type { OverlayMenuItem } from '@/entities/analysis/lib/chartOverlays/overlayItems';
 import { useThemeVersion } from '@/shared/hooks/useThemeVersion';
 import { THEME_CHANGE_EVENT } from '@/shared/lib/theme';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     INACTIVE_PANE_INDEX,
     TRANSPARENT_COLOR,
@@ -576,7 +577,9 @@ describe('StockChart', () => {
     it('renders empty state message when bars is empty', () => {
         render(<StockChart bars={[]} timeframe="1Day" />);
 
-        expect(screen.getByText('차트 데이터가 없어요')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.chart.StockChart.1b2664'))
+        ).toBeInTheDocument();
     });
 
     it('단일 선 패인 지표마다 자기 스펙·가시성·패인 인덱스로 useLinePaneChart를 부른다', () => {
@@ -622,7 +625,9 @@ describe('StockChart', () => {
     it('creates the chart even when the first render has no bars, and draws once bars arrive', () => {
         const { rerender } = render(<StockChart bars={[]} timeframe="1Day" />);
         expect(mockCreateChart).toHaveBeenCalledTimes(1);
-        expect(screen.getByText('차트 데이터가 없어요')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.chart.StockChart.1b2664'))
+        ).toBeInTheDocument();
 
         mockSetData.mockClear();
         rerender(<StockChart bars={mockBars} timeframe="1Day" />);
@@ -630,7 +635,7 @@ describe('StockChart', () => {
         expect(mockCreateChart).toHaveBeenCalledTimes(1);
         expect(mockSetData).toHaveBeenCalled();
         expect(
-            screen.queryByText('차트 데이터가 없어요')
+            screen.queryByText(koMessage('widgets.chart.StockChart.1b2664'))
         ).not.toBeInTheDocument();
     });
 
@@ -739,7 +744,9 @@ describe('StockChart', () => {
         const strip = cell.parentElement!;
         expect(strip.firstElementChild).toBe(cell);
         // 메뉴(톱니바퀴 "차트 설정")는 칸 뒤 형제다.
-        const gear = screen.getByRole('button', { name: '차트 설정' });
+        const gear = screen.getByRole('button', {
+            name: koMessage('widgets.chart.ChartSettingsMenu.label'),
+        });
         expect(strip.contains(gear)).toBe(true);
         expect(
             slot.compareDocumentPosition(gear) &
@@ -1533,7 +1540,9 @@ describe('StockChart', () => {
             render(<StockChart bars={regular} timeframe="5Min" />);
             expect(mockAttachPrimitive).not.toHaveBeenCalled();
             expect(
-                screen.queryByText('음영: 시간외(프리마켓, 애프터마켓)')
+                screen.queryByText(
+                    koMessage('widgets.chart.StockChart.extendedHoursLegend')
+                )
             ).toBeNull();
         });
 
@@ -1547,7 +1556,9 @@ describe('StockChart', () => {
                 />
             );
             expect(
-                screen.getByText('음영: 시간외(프리마켓, 애프터마켓)')
+                screen.getByText(
+                    koMessage('widgets.chart.StockChart.extendedHoursLegend')
+                )
             ).toBeInTheDocument();
         });
 
@@ -1873,10 +1884,16 @@ describe('StockChart', () => {
                     />
                 );
                 fireEvent.click(
-                    screen.getByRole('button', { name: '차트 설정' })
+                    screen.getByRole('button', {
+                        name: koMessage(
+                            'widgets.chart.ChartSettingsMenu.label'
+                        ),
+                    })
                 );
                 const row = screen.getByRole('button', {
-                    name: '시간외 거래(프리마켓, 애프터마켓) 표시',
+                    name: koMessage(
+                        'widgets.chart.ChartSettingsMenu.extendedHours'
+                    ),
                 });
                 expect(row).toHaveAttribute('aria-pressed', 'true');
                 fireEvent.click(row);
@@ -1899,7 +1916,9 @@ describe('StockChart', () => {
                 );
                 expect(
                     screen.queryByRole('button', {
-                        name: '시간외 거래(프리마켓, 애프터마켓) 표시',
+                        name: koMessage(
+                            'widgets.chart.ChartSettingsMenu.extendedHours'
+                        ),
                     })
                 ).toBeNull();
             });
@@ -1907,7 +1926,11 @@ describe('StockChart', () => {
             it('설정을 주지 않으면(일봉·크립토·한국 주식) 톱니바퀴는 남고 행은 사유와 함께 비활성이다', () => {
                 render(<StockChart bars={regular} timeframe="1Day" />);
                 fireEvent.click(
-                    screen.getByRole('button', { name: '차트 설정' })
+                    screen.getByRole('button', {
+                        name: koMessage(
+                            'widgets.chart.ChartSettingsMenu.label'
+                        ),
+                    })
                 );
                 expect(
                     screen.getByRole('button', {
@@ -1916,7 +1939,9 @@ describe('StockChart', () => {
                 ).toHaveAttribute('aria-disabled', 'true');
                 expect(
                     screen.getByText(
-                        '1일봉, 한국 종목, 코인에는 시간외 거래가 없어요'
+                        koMessage(
+                            'widgets.chart.ChartSettingsMenu.extendedHoursUnavailable'
+                        )
                     )
                 ).toBeInTheDocument();
             });
@@ -1933,16 +1958,28 @@ describe('StockChart', () => {
                     />
                 );
                 fireEvent.click(
-                    screen.getByRole('button', { name: '차트 설정' })
+                    screen.getByRole('button', {
+                        name: koMessage(
+                            'widgets.chart.ChartSettingsMenu.label'
+                        ),
+                    })
                 );
                 fireEvent.click(
                     screen.getByRole('button', { name: /^차트 작도/ })
                 );
                 expect(
-                    screen.queryByRole('group', { name: '차트 설정' })
+                    screen.queryByRole('group', {
+                        name: koMessage(
+                            'widgets.chart.ChartSettingsMenu.label'
+                        ),
+                    })
                 ).toBeNull();
                 expect(
-                    screen.getByRole('group', { name: '차트 작도' })
+                    screen.getByRole('group', {
+                        name: koMessage(
+                            'widgets.chart.ChartOverlayMenu.5d0ffc'
+                        ),
+                    })
                 ).toBeInTheDocument();
             });
         });

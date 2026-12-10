@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useDeleteAccountForm } from '@/features/account-delete/hooks/useDeleteAccountForm';
 import { DeleteAccountConfirm } from '@/features/account-delete/ui/DeleteAccountConfirm';
 import type { DeleteAccountFormState } from '@/shared/lib/auth/formTypes';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 
 vi.mock('@/shared/db/client', () => ({
@@ -42,14 +43,16 @@ describe('DeleteAccountConfirm', () => {
     it('renders email confirmation input', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         expect(
-            screen.getByLabelText('계속하려면 내 이메일을 정확히 입력해 주세요')
+            screen.getByLabelText(
+                koMessage('features.account-delete.DeleteAccountConfirm.56dd08')
+            )
         ).toBeInTheDocument();
     });
 
     it('shows default hint when input is empty', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         expect(
-            screen.getByText('이메일이 맞아야 탈퇴할 수 있어요.')
+            screen.getByText(koMessage('entities.auth.error.deleteHintDefault'))
         ).toBeInTheDocument();
     });
 
@@ -58,11 +61,15 @@ describe('DeleteAccountConfirm', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         await user.type(
             screen.getByLabelText(
-                '계속하려면 내 이메일을 정확히 입력해 주세요'
+                koMessage('features.account-delete.DeleteAccountConfirm.56dd08')
             ),
             'wrong@test.com'
         );
-        expect(screen.getByText('내 이메일과 달라요.')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('entities.auth.error.deleteHintMismatch')
+            )
+        ).toBeInTheDocument();
     });
 
     it('shows match hint and enables submit when input matches email', async () => {
@@ -70,22 +77,30 @@ describe('DeleteAccountConfirm', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         await user.type(
             screen.getByLabelText(
-                '계속하려면 내 이메일을 정확히 입력해 주세요'
+                koMessage('features.account-delete.DeleteAccountConfirm.56dd08')
             ),
             USER_EMAIL
         );
         expect(
-            screen.getByText('이메일이 맞아요. 이제 탈퇴할 수 있어요.')
+            screen.getByText(koMessage('entities.auth.error.deleteHintMatch'))
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '계정 영구 삭제' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.account-delete.DeleteAccountConfirm.009e27'
+                ),
+            })
         ).toBeEnabled();
     });
 
     it('disables submit button when email does not match', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         expect(
-            screen.getByRole('button', { name: '계정 영구 삭제' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.account-delete.DeleteAccountConfirm.009e27'
+                ),
+            })
         ).toBeDisabled();
     });
 
@@ -104,7 +119,7 @@ describe('DeleteAccountConfirm', () => {
         });
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '로그인이 필요해요.'
+            koMessage('entities.auth.error.notAuthenticated')
         );
     });
 
@@ -123,7 +138,7 @@ describe('DeleteAccountConfirm', () => {
             locale: 'en',
         });
         expect(screen.getByRole('alert')).toHaveTextContent(
-            'We could not find that account.'
+            catalogMessage('en', 'entities.auth.error.userNotFound')
         );
         expect(screen.getByRole('alert')).not.toHaveTextContent(
             '계정을 찾지 못했어요.'
@@ -138,7 +153,7 @@ describe('DeleteAccountConfirm', () => {
             locale: 'en',
         });
         expect(screen.getByRole('alert')).toHaveTextContent(
-            'An error occurred while deleting your account. Please try again in a moment.'
+            catalogMessage('en', 'entities.auth.error.accountDeleteFailed')
         );
     });
 
@@ -154,12 +169,16 @@ describe('DeleteAccountConfirm', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         await user.type(
             screen.getByLabelText(
-                '계속하려면 내 이메일을 정확히 입력해 주세요'
+                koMessage('features.account-delete.DeleteAccountConfirm.56dd08')
             ),
             USER_EMAIL.toUpperCase()
         );
         expect(
-            screen.getByRole('button', { name: '계정 영구 삭제' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.account-delete.DeleteAccountConfirm.009e27'
+                ),
+            })
         ).toBeEnabled();
     });
 });

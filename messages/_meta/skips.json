@@ -1273,25 +1273,25 @@
     },
     {
         "file": "src/shared/api/e2eAnalysisStub.ts",
-        "line": 136,
+        "line": 166,
         "reason": "e2e-stub",
         "text": "E2E 강제 분석 실패 (resilience 테스트용)"
     },
     {
         "file": "src/shared/api/e2eAnalysisStub.ts",
-        "line": 149,
+        "line": 179,
         "reason": "e2e-stub",
         "text": "E2E 강제 재무제표 분석 실패 (resilience 테스트용)"
     },
     {
         "file": "src/shared/api/e2eAnalysisStub.ts",
-        "line": 175,
+        "line": 205,
         "reason": "e2e-stub",
         "text": "E2E 강제 congress 동향 분석 실패 (resilience 테스트용)"
     },
     {
         "file": "src/shared/api/e2eAnalysisStub.ts",
-        "line": 201,
+        "line": 231,
         "reason": "e2e-stub",
         "text": "E2E 강제 수급 분석 실패 (resilience 테스트용)"
     },

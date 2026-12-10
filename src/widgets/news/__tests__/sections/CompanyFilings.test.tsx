@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CompanyFiling } from '@/entities/company-filings/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { CompanyFilings } from '@/widgets/news/sections/CompanyFilings';
 
 const mockLocale = vi.hoisted(() => ({
@@ -38,7 +39,9 @@ describe('CompanyFilings', () => {
     it('제목·안내·종류(번역 라벨)·영어 원문 제목·SEC 링크(새 탭, nofollow)를 그린다', () => {
         render(<CompanyFilings filings={[filing(1)]} />);
         expect(
-            screen.getByRole('heading', { name: '최근 공시' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.news.CompanyFilings.title'),
+            })
         ).toBeInTheDocument();
         expect(screen.getByText('실적 발표, 공정공시')).toBeInTheDocument();
         const headline = screen.getByText(/Third Quarter 2026/);
@@ -47,7 +50,9 @@ describe('CompanyFilings', () => {
         expect(link).toHaveAttribute('href', filing(1).url);
         expect(link).toHaveAttribute('target', '_blank');
         expect(link).toHaveAttribute('rel', 'noopener nofollow');
-        expect(link).toHaveTextContent('(새 탭)');
+        expect(link).toHaveTextContent(
+            koMessage('widgets.news.CompanyFilings.newTab')
+        );
         expect(screen.getByText('8-K')).toBeInTheDocument();
     });
 
@@ -60,7 +65,9 @@ describe('CompanyFilings', () => {
                 ]}
             />
         );
-        expect(screen.getByText('해외 발행인 보고')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.news.CompanyFilings.form6k'))
+        ).toBeInTheDocument();
         expect(screen.getByText('항목 9.99')).toBeInTheDocument();
         expect(screen.getAllByText(/Third Quarter/)).toHaveLength(1);
     });

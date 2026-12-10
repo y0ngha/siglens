@@ -15,10 +15,6 @@ function bindingFor(key: IndicatorKey, active = false): IndicatorBinding {
 }
 
 describe('indicatorRegistry', () => {
-    it('registers exactly the 34 modal-target indicators', () => {
-        expect(INDICATOR_REGISTRY).toHaveLength(34);
-    });
-
     it('registers elderImpulse as a candle-paint indicator', () => {
         const meta = INDICATOR_REGISTRY.find(m => m.key === 'elderImpulse');
         expect(meta).toBeDefined();

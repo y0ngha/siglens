@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SharePreparingModal } from '../ui/SharePreparingModal';
 
 describe('SharePreparingModal', () => {
@@ -66,7 +67,9 @@ describe('SharePreparingModal', () => {
                 />
             );
             expect(
-                screen.queryByRole('button', { name: '다시 시도' })
+                screen.queryByRole('button', {
+                    name: koMessage('widgets.share.SharePreparingModal.0c767c'),
+                })
             ).not.toBeInTheDocument();
         });
 
@@ -107,7 +110,9 @@ describe('SharePreparingModal', () => {
                 />
             );
             expect(
-                screen.getByRole('button', { name: '다시 시도' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.SharePreparingModal.0c767c'),
+                })
             ).toBeInTheDocument();
         });
 
@@ -119,7 +124,11 @@ describe('SharePreparingModal', () => {
                     onRetry={onRetry}
                 />
             );
-            fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.SharePreparingModal.0c767c'),
+                })
+            );
             expect(onRetry).toHaveBeenCalledTimes(1);
         });
 
@@ -205,7 +214,7 @@ describe('SharePreparingModal', () => {
                 screen.getByRole('dialog').querySelector('[aria-live="polite"]')
             ).toBe(liveRegion);
             expect(liveRegion).toHaveTextContent(
-                '분석을 끝내지 못했어요. 다시 시도할까요?'
+                koMessage('widgets.share.SharePreparingModal.98580d')
             );
         });
 

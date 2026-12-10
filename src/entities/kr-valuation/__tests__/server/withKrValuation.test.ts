@@ -399,10 +399,12 @@ describe('withKrValuation getStockPeers', () => {
     it('background 모드에서 한국 peer가 많아도 DART 동시 조회는 3건을 넘지 않는다', async () => {
         let active = 0;
         let maxActive = 0;
+        // 호출마다 수동으로 풀어 주는 deferred — 겹침이 시간이 아니라 순서로 정해진다.
+        const releases: Array<() => void> = [];
         mocks.getKrValuationInputs.mockImplementation(async () => {
             active += 1;
             maxActive = Math.max(maxActive, active);
-            await new Promise(resolve => setTimeout(resolve, 5));
+            await new Promise<void>(resolve => releases.push(resolve));
             active -= 1;
             return DART_OK;
         });
@@ -414,7 +416,18 @@ describe('withKrValuation getStockPeers', () => {
             ...deps,
             mode: 'background',
         });
-        const result = await wrapped.getStockPeers('AAPL');
+        let done = false;
+        const running = wrapped.getStockPeers('AAPL').finally(() => {
+            done = true;
+        });
+        await vi.waitFor(() => expect(releases.length).toBe(3));
+        while (!done) {
+            releases.splice(0).forEach(release => release());
+            await vi.waitFor(() =>
+                expect(done || releases.length > 0).toBe(true)
+            );
+        }
+        const result = await running;
         expect(result).toHaveLength(8);
         expect(maxActive).toBe(3);
     });

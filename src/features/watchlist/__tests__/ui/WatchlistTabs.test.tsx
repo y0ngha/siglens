@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { WatchlistTabs } from '@/features/watchlist/ui/WatchlistTabs';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('WatchlistTabs', () => {
     it('선택된 탭만 Tab 정지점이고 패널을 가리킨다', () => {
@@ -13,7 +14,9 @@ describe('WatchlistTabs', () => {
             />
         );
         const watch = screen.getByRole('tab', { name: '관심 3' });
-        const recent = screen.getByRole('tab', { name: '최근 본' });
+        const recent = screen.getByRole('tab', {
+            name: koMessage('features.watchlist.preview.tabRecent'),
+        });
         expect(watch).toHaveAttribute('tabindex', '-1');
         expect(recent).toHaveAttribute('tabindex', '0');
         expect(recent).toHaveAttribute('aria-controls', 't-panel');

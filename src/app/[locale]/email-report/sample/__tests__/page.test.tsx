@@ -18,8 +18,8 @@ vi.mock('next/link', () => ({
 import { render, screen } from '@testing-library/react';
 import EmailReportSamplePage, {
     generateMetadata,
-    revalidate,
 } from '@/app/[locale]/email-report/sample/page';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const params = (locale: string) => Promise.resolve({ locale });
 
@@ -27,7 +27,9 @@ describe('EmailReportSamplePage', () => {
     it('실제 메일 템플릿으로 만든 샘플을 iframe에 담아 그린다', async () => {
         render(await EmailReportSamplePage({ params: params('ko') }));
 
-        const frame = screen.getByTitle('정기 리포트 샘플 미리보기');
+        const frame = screen.getByTitle(
+            koMessage('features.email-report-sample.frameTitle')
+        );
         const srcDoc = frame.getAttribute('srcdoc') ?? '';
         expect(srcDoc).toContain('<head><base target="_blank">');
         expect(srcDoc).toMatch(
@@ -36,10 +38,6 @@ describe('EmailReportSamplePage', () => {
         expect(srcDoc).toMatch(/>Apple Inc. <span[^>]*>AAPL<\/span><\/h2>/);
         expect(srcDoc).toContain('/api/email-report/sample-chart/NVDA');
         expect(srcDoc).not.toContain('/api/email-report/unsubscribe');
-    });
-
-    it('ISR 재검증 주기는 리터럴 하루다', () => {
-        expect(revalidate).toBe(86400);
     });
 
     it('메타데이터는 색인하지 않되 링크는 따라가고 로케일별 canonical을 단다', async () => {

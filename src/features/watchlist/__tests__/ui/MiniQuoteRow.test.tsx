@@ -3,6 +3,7 @@ vi.mock('@/features/watchlist/hooks/useWatchlistQuote', () => quote);
 
 import { render, screen } from '@testing-library/react';
 import { MiniQuote, MiniQuoteRow } from '@/features/watchlist/ui/MiniQuoteRow';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('MiniQuote', () => {
     it('요청 전·중에는 자리표시자만 그린다', () => {
@@ -26,7 +27,11 @@ describe('MiniQuote', () => {
             isSettled: true,
         });
         render(<MiniQuote symbol="AAPL" enabled />);
-        expect(screen.getByText('시세 없음')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('features.watchlist.section.quoteUnavailable')
+            )
+        ).toBeInTheDocument();
     });
 
     it('시세가 있으면 가격과 부호 붙은 등락률', () => {

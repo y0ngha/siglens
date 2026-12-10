@@ -182,6 +182,7 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => ({
 }));
 
 import { render } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { INACTIVE_PANE_INDEX } from '@/widgets/chart/constants';
 import { StockChart } from '@/widgets/chart/StockChart';
 
@@ -213,7 +214,7 @@ describe('StockChart resize hydration behavior', () => {
     it('does not crash with empty bars on mount', () => {
         const { container } = render(<StockChart bars={[]} timeframe="1Day" />);
         expect(container.querySelector('p')).toHaveTextContent(
-            '차트 데이터가 없어요'
+            koMessage('widgets.chart.StockChart.1b2664')
         );
     });
 });

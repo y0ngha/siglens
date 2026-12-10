@@ -1,10 +1,6 @@
 import { US_EQUITY_SESSION } from '@y0ngha/siglens-core';
 import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
-import {
-    continuationFloor,
-    recordableSessionDate,
-    SIGNAL_SETTLE_MINUTES,
-} from '../signalEventRows';
+import { continuationFloor, recordableSessionDate } from '../signalEventRows';
 
 const SETTLE = 15;
 
@@ -111,11 +107,5 @@ describe('continuationFloor', () => {
         expect(continuationFloor(US_EQUITY_SESSION, '2026-11-16')).toBe(
             '2026-11-13'
         );
-    });
-});
-
-describe('SIGNAL_SETTLE_MINUTES', () => {
-    it('미국은 15분, 한국은 시세 지연을 더해 35분이다', () => {
-        expect(SIGNAL_SETTLE_MINUTES).toEqual({ us: 15, kr: 35 });
     });
 });

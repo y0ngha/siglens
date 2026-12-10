@@ -1,15 +1,24 @@
 import { render, screen } from '@testing-library/react';
 import { EmailReportLinkCard } from '@/features/email-report-settings/ui/EmailReportLinkCard';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('EmailReportLinkCard', () => {
     it('제목으로 이름 붙은 영역에 메일 설정 화면 링크를 그린다', () => {
         render(<EmailReportLinkCard />);
 
         expect(
-            screen.getByRole('region', { name: '메일 설정' })
+            screen.getByRole('region', {
+                name: koMessage(
+                    'features.email-report-settings.EmailReportLinkCard.heading'
+                ),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '메일 설정 열기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.email-report-settings.EmailReportLinkCard.link'
+                ),
+            })
         ).toHaveAttribute('href', '/email-report');
     });
 

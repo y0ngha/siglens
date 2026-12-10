@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DeleteAccountConfirm } from '@/features/account-delete/ui/DeleteAccountConfirm';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
@@ -47,14 +48,18 @@ describe('Account Delete Flow', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         expect(screen.getByText(USER_EMAIL)).toBeInTheDocument();
         expect(
-            screen.getByLabelText('계속하려면 내 이메일을 정확히 입력해 주세요')
+            screen.getByLabelText(
+                koMessage('features.account-delete.DeleteAccountConfirm.56dd08')
+            )
         ).toBeInTheDocument();
     });
 
     it('disables submit button when email does not match', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         const submitButton = screen.getByRole('button', {
-            name: '계정 영구 삭제',
+            name: koMessage(
+                'features.account-delete.DeleteAccountConfirm.009e27'
+            ),
         });
         expect(submitButton).toBeDisabled();
     });
@@ -64,7 +69,9 @@ describe('Account Delete Flow', () => {
         const user = userEvent.setup();
         await user.type(screen.getByLabelText(/내 이메일/), USER_EMAIL);
         const submitButton = screen.getByRole('button', {
-            name: '계정 영구 삭제',
+            name: koMessage(
+                'features.account-delete.DeleteAccountConfirm.009e27'
+            ),
         });
         expect(submitButton).toBeEnabled();
     });
@@ -73,7 +80,11 @@ describe('Account Delete Flow', () => {
         render(<DeleteAccountConfirm userEmail={USER_EMAIL} />);
         const user = userEvent.setup();
         await user.type(screen.getByLabelText(/내 이메일/), 'wrong');
-        expect(screen.getByText('내 이메일과 달라요.')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('entities.auth.error.deleteHintMismatch')
+            )
+        ).toBeInTheDocument();
     });
 
     it('shows match hint when email matches', async () => {
@@ -81,7 +92,7 @@ describe('Account Delete Flow', () => {
         const user = userEvent.setup();
         await user.type(screen.getByLabelText(/내 이메일/), USER_EMAIL);
         expect(
-            screen.getByText('이메일이 맞아요. 이제 탈퇴할 수 있어요.')
+            screen.getByText(koMessage('entities.auth.error.deleteHintMatch'))
         ).toBeInTheDocument();
     });
 
@@ -102,7 +113,7 @@ describe('Account Delete Flow', () => {
         // 표시는 코드로 번역한다 — 액션의 `message`는 그대로 나가지 않는다.
         expect(
             screen.getByText(
-                '계정을 지우지 못했어요. 잠시 후 다시 시도해 주세요.'
+                koMessage('entities.auth.error.accountDeleteFailed')
             )
         ).toBeInTheDocument();
     });

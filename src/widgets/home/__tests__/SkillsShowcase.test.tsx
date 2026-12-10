@@ -50,6 +50,7 @@ vi.mock('../hooks/useSkillsShowcase', () => ({
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import enMessages from '../../../../messages/en.json';
 import koMessages from '../../../../messages/ko.json';
@@ -112,7 +113,9 @@ describe('SkillsShowcase', () => {
         );
 
         expect(
-            screen.getAllByText('Divergence Strategy').length
+            screen.getAllByText(
+                catalogMessage('en', 'shared.skillName.다이버전스 전략')
+            ).length
         ).toBeGreaterThanOrEqual(1);
         expect(screen.queryByText('다이버전스 전략')).not.toBeInTheDocument();
     });
@@ -158,7 +161,9 @@ describe('SkillsShowcase', () => {
         renderWithIntl(<SkillsShowcase skills={[skill]} />, { locale: 'ko' });
 
         expect(
-            screen.getAllByText('하락 장악형').length
+            screen.getAllByText(
+                koMessage('views.guide.demoLabel.bearishEngulfing')
+            ).length
         ).toBeGreaterThanOrEqual(1);
         expect(
             screen.getAllByText(
@@ -282,7 +287,9 @@ describe('SkillsShowcase', () => {
         render(<SkillsShowcase skills={[]} />);
 
         expect(
-            screen.getByRole('link', { name: '전체 가이드 보기' })
+            screen.getByRole('link', {
+                name: koMessage('widgets.home.SkillsShowcase.allGuides'),
+            })
         ).toHaveAttribute('href', '/guide');
     });
 

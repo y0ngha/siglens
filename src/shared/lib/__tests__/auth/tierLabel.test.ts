@@ -15,16 +15,4 @@ describe('TIER_LABEL', () => {
     it('has exactly as many entries as ALL_TIERS', () => {
         expect(Object.keys(TIER_LABEL)).toHaveLength(ALL_TIERS.length);
     });
-
-    it('free tier is labeled "Free"', () => {
-        expect(TIER_LABEL.free).toBe('Free');
-    });
-
-    it('member tier is labeled "Member"', () => {
-        expect(TIER_LABEL.member).toBe('Member');
-    });
-
-    it('pro tier is labeled "Pro"', () => {
-        expect(TIER_LABEL.pro).toBe('Pro');
-    });
 });

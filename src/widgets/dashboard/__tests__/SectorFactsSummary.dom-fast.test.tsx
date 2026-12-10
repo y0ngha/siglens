@@ -5,6 +5,7 @@ import type {
     StockSignalResult,
 } from '@y0ngha/siglens-core';
 import { describe, it, expect } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { SectorFactsSummary } from '@/widgets/dashboard/SectorFactsSummary';
 import { TEST_SCOPE } from './helpers/testScope';
@@ -48,7 +49,9 @@ describe('SectorFactsSummary', () => {
     it('(Happy) 빈 stocks → 섹션 + 빈-신호 안내 텍스트를 렌더한다 (크롤 텍스트 보장)', () => {
         renderSummary([]);
         expect(
-            screen.getByRole('region', { name: '섹터별 신호 요약' })
+            screen.getByRole('region', {
+                name: koMessage('widgets.dashboard.SectorFactsSummary.581217'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByText(/현재 기술적 신호가 잡힌 종목이 없습니다/)
@@ -58,14 +61,18 @@ describe('SectorFactsSummary', () => {
     it('(Happy) 섹터별 신호 요약 섹션을 렌더한다', () => {
         renderSummary([makeStock('AAPL', 'XLK', 'bullish')]);
         expect(
-            screen.getByRole('region', { name: '섹터별 신호 요약' })
+            screen.getByRole('region', {
+                name: koMessage('widgets.dashboard.SectorFactsSummary.581217'),
+            })
         ).toBeInTheDocument();
     });
 
     it('(Happy) h2 heading이 있다', () => {
         renderSummary([makeStock('AAPL', 'XLK', 'bullish')]);
         expect(
-            screen.getByRole('heading', { name: '섹터별 신호 요약' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.dashboard.SectorFactsSummary.581217'),
+            })
         ).toBeInTheDocument();
     });
 

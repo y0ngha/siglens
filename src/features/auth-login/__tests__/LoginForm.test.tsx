@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useLoginForm } from '@/features/auth-login/hooks/useLoginForm';
 import { LoginForm } from '@/features/auth-login/ui/LoginForm';
 import type { LoginFormState } from '@/shared/lib/auth/formTypes';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: {}, sql: () => null })),
@@ -25,7 +26,11 @@ describe('LoginForm', () => {
     it('renders email and password fields', () => {
         render(<LoginForm />);
         expect(screen.getByLabelText('이메일')).toBeInTheDocument();
-        expect(screen.getByLabelText('비밀번호')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(
+                koMessage('features.auth-login.LoginForm.819738')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders submit button with login label', () => {
@@ -41,7 +46,7 @@ describe('LoginForm', () => {
         });
         render(<LoginForm />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '이메일이나 비밀번호가 맞지 않아요. 다시 확인해 주세요.'
+            koMessage('entities.auth.error.invalidCredentials')
         );
     });
 
@@ -93,7 +98,16 @@ describe('LoginForm', () => {
     it('allows typing in password field', async () => {
         const user = userEvent.setup();
         render(<LoginForm />);
-        await user.type(screen.getByLabelText('비밀번호'), 'secret123');
-        expect(screen.getByLabelText('비밀번호')).toHaveValue('secret123');
+        await user.type(
+            screen.getByLabelText(
+                koMessage('features.auth-login.LoginForm.819738')
+            ),
+            'secret123'
+        );
+        expect(
+            screen.getByLabelText(
+                koMessage('features.auth-login.LoginForm.819738')
+            )
+        ).toHaveValue('secret123');
     });
 });

@@ -35,7 +35,9 @@ describe('ProfileCard', () => {
             />
         );
         expect(
-            screen.getByRole('heading', { name: '회사 프로필' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.fundamental.ProfileCard.56679f'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByText(

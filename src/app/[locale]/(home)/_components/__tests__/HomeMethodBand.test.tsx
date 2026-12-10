@@ -3,6 +3,7 @@ import { HomeMethodBand } from '@/app/[locale]/(home)/_components/HomeMethodBand
 import { GUIDE_CATEGORIES } from '@/entities/guide/types';
 import { GUIDE_PATH, guideCategoryPath } from '@/shared/lib/guidePaths';
 import { withLocale } from '@/shared/test-utils/intlRenderWrapper';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { resolveMeterDailySymbols } from '@/widgets/analysis/utils/meterDailySymbols';
 
 const COUNTS = {
@@ -37,7 +38,9 @@ describe('HomeMethodBand', () => {
         renderBand();
 
         expect(
-            screen.getByRole('region', { name: '가격대는 이렇게 정해요' })
+            screen.getByRole('region', {
+                name: koMessage('app.home.methodBand.heading'),
+            })
         ).toBeInTheDocument();
         expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
         expect(
@@ -49,13 +52,19 @@ describe('HomeMethodBand', () => {
         renderBand();
 
         expect(
-            screen.getByRole('link', { name: '분석 방법 보기' })
+            screen.getByRole('link', {
+                name: koMessage('app.home.methodBand.levelsLink'),
+            })
         ).toHaveAttribute('href', '/methodology');
         expect(
-            screen.getByRole('link', { name: '차트 가이드 보기' })
+            screen.getByRole('link', {
+                name: koMessage('app.home.methodBand.invalidationLink'),
+            })
         ).toHaveAttribute('href', GUIDE_PATH);
         expect(
-            screen.getByRole('link', { name: '백테스트 결과 보기' })
+            screen.getByRole('link', {
+                name: koMessage('app.home.methodBand.historyLink'),
+            })
         ).toHaveAttribute('href', '/backtesting');
     });
 
@@ -63,7 +72,7 @@ describe('HomeMethodBand', () => {
         renderBand();
 
         const nav = screen.getByRole('navigation', {
-            name: '차트 가이드 분류',
+            name: koMessage('app.home.methodBand.guideCategoriesLabel'),
         });
         const chips = within(nav).getAllByRole('link');
         expect(chips.map(chip => chip.getAttribute('href'))).toEqual(

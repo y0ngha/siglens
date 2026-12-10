@@ -5,8 +5,6 @@ import {
     INDEXNOW_ENDPOINTS,
     INDEXNOW_KEY,
     INDEXNOW_KEY_LOCATION,
-    INDEXNOW_MAX_URLS_PER_REQUEST,
-    INDEXNOW_TIMEOUT_MS,
 } from '../indexNow';
 
 describe('indexNow config', () => {
@@ -34,10 +32,5 @@ describe('indexNow config', () => {
         expect(INDEXNOW_ENDPOINTS).toEqual([
             'https://api.indexnow.org/indexnow',
         ]);
-    });
-
-    it('타임아웃과 요청당 URL 상한은 설계 값이다', () => {
-        expect(INDEXNOW_TIMEOUT_MS).toBe(5_000);
-        expect(INDEXNOW_MAX_URLS_PER_REQUEST).toBe(10_000);
     });
 });

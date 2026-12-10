@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PreviewHeadlineList } from '../../ui/card/PreviewHeadlineList';
 
 describe('PreviewHeadlineList', () => {
@@ -20,9 +21,7 @@ describe('PreviewHeadlineList', () => {
         render(<PreviewHeadlineList label="미국 주식" headlines={[]} />);
         expect(screen.queryByRole('list')).not.toBeInTheDocument();
         expect(
-            screen.getByText(
-                '아직 모은 기사가 없어요. 더보기에서 지난 기사를 볼 수 있어요.'
-            )
+            screen.getByText(koMessage('widgets.news-hub.CategoryCard.2253f0'))
         ).toBeInTheDocument();
     });
 
@@ -46,9 +45,7 @@ describe('PreviewHeadlineList', () => {
         render(<PreviewHeadlineList label="미국 외환" headlines={['', ' ']} />);
         expect(screen.queryByRole('list')).not.toBeInTheDocument();
         expect(
-            screen.getByText(
-                '아직 모은 기사가 없어요. 더보기에서 지난 기사를 볼 수 있어요.'
-            )
+            screen.getByText(koMessage('widgets.news-hub.CategoryCard.2253f0'))
         ).toBeInTheDocument();
     });
 });

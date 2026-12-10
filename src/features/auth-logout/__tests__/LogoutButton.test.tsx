@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useLogout } from '@/features/auth-logout/hooks/useLogout';
 import { LogoutButton } from '@/features/auth-logout/ui/LogoutButton';
 import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: {}, sql: () => null })),
@@ -20,7 +21,9 @@ describe('LogoutButton', () => {
         mockUseLogout.mockReturnValue({ pending: false, logout: vi.fn() });
         render(<LogoutButton />);
         expect(
-            screen.getByRole('button', { name: '로그아웃' })
+            screen.getByRole('button', {
+                name: koMessage('features.auth-logout.LogoutButton.3879f0'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -28,7 +31,9 @@ describe('LogoutButton', () => {
         mockUseLogout.mockReturnValue({ pending: true, logout: vi.fn() });
         render(<LogoutButton />);
         expect(
-            screen.getByRole('button', { name: '로그아웃 중…' })
+            screen.getByRole('button', {
+                name: koMessage('features.auth-logout.LogoutButton.3bc873'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -65,9 +70,11 @@ describe('LogoutButton', () => {
     it('renders the shared outline button shape on the account page', () => {
         mockUseLogout.mockReturnValue({ pending: false, logout: vi.fn() });
         render(<LogoutButton variant="outline" />);
-        expect(screen.getByRole('button', { name: '로그아웃' })).toHaveClass(
-            ...BUTTON_OUTLINE.split(' ')
-        );
+        expect(
+            screen.getByRole('button', {
+                name: koMessage('features.auth-logout.LogoutButton.3879f0'),
+            })
+        ).toHaveClass(...BUTTON_OUTLINE.split(' '));
     });
 
     it('has button type="button"', () => {

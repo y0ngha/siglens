@@ -11,6 +11,7 @@ import {
     HEADING_SECTION,
     HEADING_SUBSECTION,
 } from '@/shared/lib/typographyStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/entities/portfolio/hooks/usePortfolioHoldings');
 
@@ -100,7 +101,9 @@ describe('PortfolioSection', () => {
         render(<PortfolioSection />);
         expect(
             screen.getByText(
-                '아직 등록한 보유종목이 없어요. 첫 종목을 추가해 보세요.'
+                koMessage(
+                    'features.portfolio-management.PortfolioSection.20b566'
+                )
             )
         ).toBeInTheDocument();
     });
@@ -112,7 +115,11 @@ describe('PortfolioSection', () => {
         setHoldings({ holdings: [] });
         render(<PortfolioSection />);
 
-        const add = screen.getByRole('button', { name: '종목 추가하기' });
+        const add = screen.getByRole('button', {
+            name: koMessage(
+                'features.portfolio-management.PortfolioSection.addFirst'
+            ),
+        });
         expect(add).toHaveClass(...BUTTON_PRIMARY.split(' '));
         expect(screen.queryByLabelText('종목 티커 검색')).toBeNull();
         expect(screen.queryByRole('button', { name: '추가' })).toBeNull();
@@ -123,7 +130,11 @@ describe('PortfolioSection', () => {
         expect(screen.getByLabelText('종목 티커 검색')).toHaveFocus();
         expect(scrollIntoView).toHaveBeenCalledTimes(1);
         expect(
-            screen.queryByRole('button', { name: '종목 추가하기' })
+            screen.queryByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.addFirst'
+                ),
+            })
         ).toBeNull();
         expect(screen.getByRole('button', { name: '추가' })).toHaveClass(
             ...BUTTON_PRIMARY.split(' ')
@@ -140,7 +151,11 @@ describe('PortfolioSection', () => {
 
         expect(screen.getByLabelText('종목 티커 검색')).toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: '종목 추가하기' })
+            screen.queryByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.addFirst'
+                ),
+            })
         ).toBeNull();
     });
 
@@ -152,7 +167,11 @@ describe('PortfolioSection', () => {
             screen.getByRole('button', { name: '추가' })
         ).toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: '종목 추가하기' })
+            screen.queryByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.addFirst'
+                ),
+            })
         ).toBeNull();
     });
 
@@ -160,7 +179,11 @@ describe('PortfolioSection', () => {
         setHoldings({ holdings: [HOLDING] });
         render(<PortfolioSection />);
         expect(
-            screen.queryByRole('button', { name: '종목 추가하기' })
+            screen.queryByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.addFirst'
+                ),
+            })
         ).toBeNull();
     });
 
@@ -178,7 +201,13 @@ describe('PortfolioSection', () => {
         const user = userEvent.setup();
         const { save } = setHoldings({ holdings: [] });
         render(<PortfolioSection />);
-        await user.click(screen.getByRole('button', { name: '종목 추가하기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.addFirst'
+                ),
+            })
+        );
 
         await user.type(screen.getByLabelText('종목 티커 검색'), 'AAPL');
         await user.type(screen.getByLabelText('수량'), '10');
@@ -202,7 +231,13 @@ describe('PortfolioSection', () => {
             holding: HOLDING,
         });
         render(<PortfolioSection />);
-        await user.click(screen.getByRole('button', { name: '종목 추가하기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.addFirst'
+                ),
+            })
+        );
 
         await user.type(screen.getByLabelText('종목 티커 검색'), 'AAPL');
         await user.type(screen.getByLabelText('수량'), '10');
@@ -226,7 +261,13 @@ describe('PortfolioSection', () => {
             message: '올바른 종목 코드를 입력해 주세요.',
         });
         render(<PortfolioSection />);
-        await user.click(screen.getByRole('button', { name: '종목 추가하기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.addFirst'
+                ),
+            })
+        );
 
         await user.type(screen.getByLabelText('종목 티커 검색'), 'ZZZZ');
         await user.type(screen.getByLabelText('수량'), '10');
@@ -253,7 +294,11 @@ describe('PortfolioSection', () => {
             within(row).getByRole('button', { name: 'AAPL 보유종목 삭제' })
         );
         await user.click(
-            within(row).getByRole('button', { name: '삭제 확정' })
+            within(row).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         );
 
         await waitFor(() => {
@@ -284,7 +329,11 @@ describe('PortfolioSection', () => {
             within(row).getByRole('button', { name: 'AAPL 보유종목 삭제' })
         );
         await user.click(
-            within(row).getByRole('button', { name: '삭제 확정' })
+            within(row).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         );
         await waitFor(() => {
             expect(remove.mutateAsync).toHaveBeenCalledTimes(1);
@@ -292,7 +341,11 @@ describe('PortfolioSection', () => {
         expect(onHoldingsChange).not.toHaveBeenCalled();
 
         await user.click(
-            within(row).getByRole('button', { name: '삭제 확정' })
+            within(row).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         );
         await waitFor(() => {
             expect(onHoldingsChange).toHaveBeenCalledTimes(1);
@@ -358,7 +411,11 @@ describe('PortfolioSection', () => {
             within(row).getByRole('button', { name: 'AAPL 보유종목 삭제' })
         );
         await user.click(
-            within(row).getByRole('button', { name: '삭제 확정' })
+            within(row).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         );
 
         expect(
@@ -381,7 +438,11 @@ describe('PortfolioSection', () => {
             within(row).getByRole('button', { name: 'AAPL 보유종목 삭제' })
         );
         await user.click(
-            within(row).getByRole('button', { name: '삭제 확정' })
+            within(row).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         );
 
         await waitFor(() => {
@@ -398,7 +459,9 @@ describe('PortfolioSection', () => {
         expect(container.querySelector('[aria-hidden="true"]')).toBeTruthy();
         expect(
             screen.queryByText(
-                '아직 등록한 보유종목이 없어요. 첫 종목을 추가해 보세요.'
+                koMessage(
+                    'features.portfolio-management.PortfolioSection.20b566'
+                )
             )
         ).not.toBeInTheDocument();
     });
@@ -485,7 +548,11 @@ describe('PortfolioSection', () => {
             within(row).getByRole('button', { name: 'AAPL 보유종목 삭제' })
         );
         await user.click(
-            within(row).getByRole('button', { name: '삭제 확정' })
+            within(row).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         );
 
         expect(
@@ -512,12 +579,18 @@ describe('PortfolioSection', () => {
             within(row).getByRole('button', { name: 'AAPL 보유종목 삭제' })
         );
         await user.click(
-            within(row).getByRole('button', { name: '삭제 확정' })
+            within(row).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         );
 
         expect(
             await within(row).findByText(
-                '삭제에 실패했어요. 잠시 후 다시 시도해 주세요.'
+                koMessage(
+                    'features.portfolio-management.PortfolioSection.19d04f'
+                )
             )
         ).toBeInTheDocument();
         // Row is not removed - the symbol is still on screen.
@@ -536,13 +609,21 @@ describe('PortfolioSection', () => {
             within(row).getByRole('button', { name: 'AAPL 보유종목 삭제' })
         );
         expect(
-            within(row).getByRole('button', { name: '삭제 확정' })
+            within(row).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         ).toBeInTheDocument();
 
         await user.click(within(row).getByRole('button', { name: '취소' }));
 
         expect(
-            within(row).queryByRole('button', { name: '삭제 확정' })
+            within(row).queryByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         ).not.toBeInTheDocument();
         expect(
             within(row).getByRole('button', { name: 'AAPL 보유종목 삭제' })
@@ -563,7 +644,11 @@ describe('PortfolioSection', () => {
         );
 
         expect(
-            within(row).getByRole('button', { name: '삭제 확정' })
+            within(row).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         ).toHaveFocus();
     });
 
@@ -591,11 +676,17 @@ describe('PortfolioSection', () => {
         render(<PortfolioSection />);
 
         expect(
-            screen.getByText('보유종목을 일시적으로 불러오지 못했어요.')
+            screen.getByText(
+                koMessage(
+                    'features.portfolio-management.PortfolioSection.4e29b2'
+                )
+            )
         ).toBeInTheDocument();
         expect(
             screen.queryByText(
-                '아직 등록한 보유종목이 없어요. 첫 종목을 추가해 보세요.'
+                koMessage(
+                    'features.portfolio-management.PortfolioSection.20b566'
+                )
             )
         ).not.toBeInTheDocument();
 
@@ -620,7 +711,9 @@ describe('PortfolioSection', () => {
                 name: 'AAPL 보유종목 수정',
             })
         );
-        const addButtons = screen.getAllByRole('button', { name: '저장 중…' });
+        const addButtons = screen.getAllByRole('button', {
+            name: koMessage('features.portfolio-management.HoldingForm.9f6785'),
+        });
         await user.click(addButtons[addButtons.length - 1]);
 
         expect(save.mutateAsync).toHaveBeenCalledTimes(1);
@@ -679,7 +772,11 @@ describe('PortfolioSection', () => {
         );
 
         expect(
-            within(first).getByRole('button', { name: '삭제 확정' })
+            within(first).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         ).toHaveFocus();
     });
 
@@ -701,7 +798,11 @@ describe('PortfolioSection', () => {
         );
 
         expect(
-            within(second).getByRole('button', { name: '삭제 확정' })
+            within(second).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         ).not.toHaveAttribute('aria-disabled');
     });
 
@@ -723,7 +824,9 @@ describe('PortfolioSection', () => {
         );
 
         const pendingButton = within(row).getByRole('button', {
-            name: '삭제 중…',
+            name: koMessage(
+                'features.portfolio-management.PortfolioSection.283e16'
+            ),
         });
         expect(pendingButton).toHaveAttribute('aria-disabled', 'true');
         expect(pendingButton).toBeEnabled();
@@ -745,7 +848,11 @@ describe('PortfolioSection', () => {
             within(first).getByRole('button', { name: 'AAPL 보유종목 삭제' })
         );
         await user.click(
-            within(first).getByRole('button', { name: '삭제 확정' })
+            within(first).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         );
         await user.click(
             within(second).getByRole('button', { name: 'MSFT 보유종목 삭제' })
@@ -756,7 +863,11 @@ describe('PortfolioSection', () => {
         });
 
         expect(
-            within(second).getByRole('button', { name: '삭제 확정' })
+            within(second).getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.eca4ac'
+                ),
+            })
         ).toHaveFocus();
     });
 

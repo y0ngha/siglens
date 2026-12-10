@@ -60,7 +60,9 @@ describe('HeaderNav', () => {
         render(<HeaderNav items={NAV_TREE} />);
 
         expect(linkByHref('/market/kr')).toHaveTextContent('한국');
-        expect(linkByHref('/news/crypto')).toHaveTextContent('암호화폐');
+        expect(linkByHref('/news/crypto')).toHaveTextContent(
+            koMessage('widgets.home.PopularTickers.crypto')
+        );
         expect(linkByHref('/economy/kr')).toHaveTextContent('한국');
     });
 
@@ -111,7 +113,9 @@ describe('HeaderNav', () => {
         // 이 메뉴의 존재 이유다.
         render(<HeaderNav items={NAV_TREE} />);
 
-        expect(linkByHref('/news/stock')).toHaveTextContent('미국 주식');
+        expect(linkByHref('/news/stock')).toHaveTextContent(
+            koMessage('widgets.home.PopularTickers.us')
+        );
     });
 
     it('has a navigation landmark', () => {

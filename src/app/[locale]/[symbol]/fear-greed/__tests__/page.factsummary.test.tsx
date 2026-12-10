@@ -217,6 +217,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { expectNoFaq } from '@/__tests__/utils/expectFaqSingleSource';
 import { expectSymbolBreadcrumbName } from '@/__tests__/utils/expectSymbolBreadcrumbName';
 import SymbolFearGreedPage from '@/app/[locale]/[symbol]/fear-greed/page';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 // 실제 코어는 봉이 없으면 null을 낸다("Returns null when bars is empty"). 모킹이 이를
 // 흉내 내야 `hasFearGreedScore` 게이트가 실제와 같은 입력에서 같은 답을 한다.
@@ -551,7 +552,7 @@ describe('SymbolFearGreedPage — 시장 지수 링크', () => {
         );
 
         const link = screen.getByRole('link', {
-            name: '암호화폐 시장 공포탐욕지수',
+            name: koMessage('app.symbol.page.marketFearGreedLinkCrypto'),
         });
         expect(link.getAttribute('href')).toMatch(/\/fear-greed\/crypto$/);
         expect(link.closest('p')).toHaveTextContent('암호화폐 시장 전체 흐름');
@@ -617,7 +618,7 @@ describe('SymbolFearGreedPage — 시장 지수 링크', () => {
         );
 
         const link = screen.getByRole('link', {
-            name: '시장 전체 공포 탐욕 지수',
+            name: koMessage('app.symbol.page.marketFearGreedLinkAll'),
         });
         expect(link.getAttribute('href')).toMatch(/\/fear-greed$/);
     });

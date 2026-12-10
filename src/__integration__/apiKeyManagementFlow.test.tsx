@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ApiKeySection } from '@/features/api-key-management/ui/ApiKeySection';
 import type { LlmProvider } from '@/shared/config/llmProviders';
 import type { ApiKeyActionState } from '@/shared/lib/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
@@ -55,7 +56,9 @@ describe('API Key Management Flow', () => {
 
     it('shows unregistered badge for providers without keys', () => {
         render(<ApiKeySection registeredProviders={[]} />);
-        const badges = screen.getAllByText('등록 안 됨');
+        const badges = screen.getAllByText(
+            koMessage('features.api-key-management.ApiKeySection.363c34')
+        );
         expect(badges).toHaveLength(3);
     });
 

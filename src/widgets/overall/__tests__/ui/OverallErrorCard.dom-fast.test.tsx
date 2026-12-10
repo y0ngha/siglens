@@ -3,6 +3,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { fireEvent, render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OverallErrorCard } from '@/widgets/overall/ui/state-cards/OverallErrorCard';
 
 describe('OverallErrorCard', () => {
@@ -36,7 +37,7 @@ describe('OverallErrorCard', () => {
         );
 
         const signup = screen.getByRole('link', {
-            name: '가입하고 계속 분석하기',
+            name: koMessage('widgets.overall.errorCard.signup'),
         });
         expect(signup.getAttribute('href')).toContain('/signup');
         expect(signup.className).toContain('bg-primary-600');

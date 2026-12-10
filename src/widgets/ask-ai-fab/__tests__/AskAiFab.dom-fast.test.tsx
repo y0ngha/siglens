@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { useAppPathname } from '@/shared/i18n/useAppPathname';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AskAiFab } from '../AskAiFab';
 
 vi.mock('@/shared/i18n/useAppPathname', () => ({
@@ -57,7 +58,9 @@ describe('AskAiFab', () => {
     it('시그렌즈 AI에게 물어보기 라벨을 렌더한다', async () => {
         await renderFab('애플', '/');
 
-        expect(screen.getByText('시그렌즈 AI에게 물어보기')).toBeVisible();
+        expect(
+            screen.getByText(koMessage('widgets.ask-ai-fab.label'))
+        ).toBeVisible();
     });
 
     it('href가 aiAskUrl(localePrefix, question)과 같다 — 질문에 종목명이 들어간다', async () => {
@@ -86,11 +89,15 @@ describe('AskAiFab', () => {
     it('1536px 미만은 짧은 라벨(2xl:hidden), 그 이상은 전체 라벨(hidden 2xl:inline)을 렌더한다', async () => {
         await renderFab('애플', '/');
 
-        const shortLabel = screen.getByText('AI에게 묻기');
+        const shortLabel = screen.getByText(
+            koMessage('widgets.ask-ai-fab.shortLabel')
+        );
         expect(shortLabel.className).toContain('2xl:hidden');
         expect(shortLabel.className).not.toContain('sm:hidden');
 
-        const fullLabel = screen.getByText('시그렌즈 AI에게 물어보기');
+        const fullLabel = screen.getByText(
+            koMessage('widgets.ask-ai-fab.label')
+        );
         expect(fullLabel.className).toContain('hidden');
         expect(fullLabel.className).toContain('2xl:inline');
         expect(fullLabel.className).not.toContain('sm:inline');
@@ -139,7 +146,9 @@ describe('AskAiFab', () => {
         expect(link).toHaveAttribute('target', '_blank');
         expect(link).toHaveAttribute('rel', 'nofollow noopener');
         expect(link).toHaveAttribute('data-ask-ai-fab');
-        expect(screen.getByText('시그렌즈 AI에게 물어보기')).toBeVisible();
+        expect(
+            screen.getByText(koMessage('widgets.ask-ai-fab.label'))
+        ).toBeVisible();
     });
 
     it('iconOnlyOnMobile이면 sm 미만에서 원형 44px에 짧은 라벨은 sr-only로만 남는다', async () => {
@@ -153,7 +162,9 @@ describe('AskAiFab', () => {
 
         const link = screen.getByRole('link');
         expect(link).toHaveClass('max-sm:size-11', 'max-sm:px-0');
-        expect(screen.getByText('AI에게 묻기')).toHaveClass('max-sm:sr-only');
+        expect(
+            screen.getByText(koMessage('widgets.ask-ai-fab.shortLabel'))
+        ).toHaveClass('max-sm:sr-only');
         expect(link).toHaveAccessibleName(/AI에게 묻기/);
     });
 

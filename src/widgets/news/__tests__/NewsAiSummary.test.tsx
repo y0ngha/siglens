@@ -4,6 +4,7 @@ import {
     ShareableAnalysisProvider,
     useShareable,
 } from '@/features/share/model/ShareableAnalysisContext';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { NewsAiSummary } from '@/widgets/news/NewsAiSummary';
 
 const ensureNewsCardsAnalyzedActionSpy = vi.hoisted(() =>
@@ -193,7 +194,11 @@ describe('NewsAiSummary', () => {
         expect(
             screen.queryByText(/뉴스 데이터를 수집하고 있어요/)
         ).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'AI 분석 시작' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
+        );
         expect(grant).toHaveBeenCalledTimes(1);
         mockUseAiAutoRunAllowed.mockReturnValue({
             allowed: true,

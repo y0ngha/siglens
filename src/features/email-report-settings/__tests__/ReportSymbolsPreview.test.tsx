@@ -19,6 +19,7 @@ import {
     type ReportSymbolsPreviewData,
 } from '@/features/email-report-settings/ui/ReportSymbolsPreview';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const DETAIL_LIMIT = 3;
 const EXCLUDED_LIMIT = 7;
@@ -93,14 +94,24 @@ describe('ReportSymbolsPreview', () => {
             screen.getByRole('button', { name: 'TSLA 리포트에서 빼기' })
         ).toBeInTheDocument();
         expect(
-            screen.queryByRole('group', { name: '리포트에서 뺀 종목' })
+            screen.queryByRole('group', {
+                name: koMessage(
+                    'features.email-report-settings.ReportSymbolsPreview.excludedGroup'
+                ),
+            })
         ).not.toBeInTheDocument();
     });
 
     it('종목이 하나도 없으면 빈 상태 문구와 종목 검색 링크를 보인다', () => {
         show({});
 
-        expect(screen.getByText('아직 담은 종목이 없어요')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage(
+                    'features.email-report-settings.ReportSymbolsPreview.d406d7'
+                )
+            )
+        ).toBeInTheDocument();
         const link = screen.getByRole('link', { name: /종목 검색하기/ });
         expect(link).toHaveAttribute('href', '/#search');
         LINK_ACTION.split(' ').forEach(token =>
@@ -113,7 +124,11 @@ describe('ReportSymbolsPreview', () => {
         show(null);
 
         expect(
-            screen.getByText('리포트 대상 종목을 지금은 불러오지 못했어요.')
+            screen.getByText(
+                koMessage(
+                    'features.email-report-settings.ReportSymbolsPreview.2f3e5b'
+                )
+            )
         ).toBeInTheDocument();
     });
 
@@ -123,7 +138,11 @@ describe('ReportSymbolsPreview', () => {
             excluded: [{ symbol: 'NVDA', name: 'NVIDIA' }],
         });
 
-        const group = screen.getByRole('group', { name: '리포트에서 뺀 종목' });
+        const group = screen.getByRole('group', {
+            name: koMessage(
+                'features.email-report-settings.ReportSymbolsPreview.excludedGroup'
+            ),
+        });
         expect(group).toHaveTextContent('NVIDIA');
         expect(
             screen.getByRole('button', { name: 'NVIDIA 리포트에 다시 넣기' })
@@ -142,7 +161,11 @@ describe('ReportSymbolsPreview', () => {
             screen.getByText(/리포트에 담을 종목을 모두 뺐어요/)
         ).toBeInTheDocument();
         expect(
-            screen.queryByText('아직 담은 종목이 없어요')
+            screen.queryByText(
+                koMessage(
+                    'features.email-report-settings.ReportSymbolsPreview.d406d7'
+                )
+            )
         ).not.toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: 'AAPL 리포트에 다시 넣기' })
@@ -152,12 +175,20 @@ describe('ReportSymbolsPreview', () => {
     it('목록에 남은 뺀 종목이 없으면 지운 종목 기록만 있어도 "모두 뺐어요"가 아니라 빈 상태 문구를 보인다', () => {
         show({ staleExcluded: [{ symbol: 'GONE', name: null }] });
 
-        expect(screen.getByText('아직 담은 종목이 없어요')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage(
+                    'features.email-report-settings.ReportSymbolsPreview.d406d7'
+                )
+            )
+        ).toBeInTheDocument();
         expect(
             screen.queryByText(/리포트에 담을 종목을 모두 뺐어요/)
         ).not.toBeInTheDocument();
         const group = screen.getByRole('group', {
-            name: '목록에서 지운 종목의 제외 기록',
+            name: koMessage(
+                'features.email-report-settings.ReportSymbolsPreview.staleExcludedGroup'
+            ),
         });
         expect(group).toHaveTextContent('GONE');
         // 지워도 리포트는 그대로라는 것과 한도를 차지한다는 것을 알린다(한도는 prop으로 주입).
@@ -177,7 +208,9 @@ describe('ReportSymbolsPreview', () => {
 
         expect(
             screen.getByRole('group', {
-                name: '목록에서 지운 종목의 제외 기록',
+                name: koMessage(
+                    'features.email-report-settings.ReportSymbolsPreview.staleExcludedGroup'
+                ),
             })
         ).toHaveTextContent('GONE');
         expect(
@@ -190,7 +223,9 @@ describe('ReportSymbolsPreview', () => {
 
         expect(
             screen.queryByRole('group', {
-                name: '목록에서 지운 종목의 제외 기록',
+                name: koMessage(
+                    'features.email-report-settings.ReportSymbolsPreview.staleExcludedGroup'
+                ),
             })
         ).not.toBeInTheDocument();
     });

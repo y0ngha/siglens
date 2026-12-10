@@ -2,6 +2,7 @@
 // @vitest-environment-options {"url": "https://ai.siglens.io/foo/bar"}
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import {
     hydrateServerMarkup,
     removeTitles,
@@ -38,7 +39,9 @@ describe('RootNotFound — ai 호스트', () => {
             })
         ).toHaveAttribute('href', '/');
         expect(
-            screen.getByRole('link', { name: '새 대화 시작' })
+            screen.getByRole('link', {
+                name: koMessage('app.ai.not-found.04598e'),
+            })
         ).toHaveAttribute('href', '/');
         expect(screen.queryByRole('navigation')).toBeNull();
         expect(screen.queryByText(/요청하신 페이지가/)).toBeNull();
@@ -50,7 +53,9 @@ describe('RootNotFound — ai 호스트', () => {
         await renderRoot();
 
         expect(
-            screen.getByRole('link', { name: 'Start a new chat' })
+            screen.getByRole('link', {
+                name: catalogMessage('en', 'app.ai.not-found.04598e'),
+            })
         ).toHaveAttribute('href', '/en');
         expect(document.title).toBe('Page not found | SIGLENS AI');
         expect(document.documentElement.lang).toBe('en');
@@ -62,7 +67,9 @@ describe('RootNotFound — ai 호스트', () => {
         expect(out.recoverableErrors).toEqual([]);
         expect(out.consoleErrors).toEqual([]);
         expect(
-            within(out.container).getByRole('link', { name: '새 대화 시작' })
+            within(out.container).getByRole('link', {
+                name: koMessage('app.ai.not-found.04598e'),
+            })
         ).toBeInTheDocument();
         expect(document.title).toBe('페이지를 찾을 수 없어요 | 시그렌즈 AI');
     });

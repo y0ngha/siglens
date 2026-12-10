@@ -30,6 +30,7 @@ describe('startWhenResolvable', () => {
     });
 
     it('아무도 await하지 않은 채 load가 reject해도 unhandledRejection이 나지 않는다', async () => {
+        vi.useFakeTimers();
         const onUnhandled = vi.fn();
         process.on('unhandledRejection', onUnhandled);
         try {
@@ -38,10 +39,12 @@ describe('startWhenResolvable', () => {
                 Promise.resolve({ assetInfo: ASSET, degraded: false }),
                 () => Promise.reject(new Error('fmp down'))
             );
-            await new Promise(resolve => setTimeout(resolve, 10));
+            // unhandledRejection은 매크로태스크 경계에서 보고된다 — fake timer 진행이 한 번 넘겨 준다.
+            await vi.advanceTimersByTimeAsync(10);
             expect(onUnhandled).not.toHaveBeenCalled();
         } finally {
             process.off('unhandledRejection', onUnhandled);
+            vi.useRealTimers();
         }
     });
 

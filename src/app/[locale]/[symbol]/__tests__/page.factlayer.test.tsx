@@ -298,11 +298,12 @@ describe('SymbolPage — FactLayer SSR integration', () => {
                         setTimeout(() => resolve(ONE_BAR), 20)
                     )
             );
+            vi.useFakeTimers();
             const unhandled: unknown[] = [];
             const onUnhandled = (reason: unknown) => unhandled.push(reason);
             process.on('unhandledRejection', onUnhandled);
             try {
-                await expect(
+                const rendered = expect(
                     SymbolPage({
                         params: Promise.resolve({
                             locale: 'ko',
@@ -310,11 +311,14 @@ describe('SymbolPage — FactLayer SSR integration', () => {
                         }),
                     })
                 ).rejects.toBe(dynamicError);
-                // unhandledRejection은 매크로태스크 경계에서 보고된다 — 한 번 넘겨 확인한다.
-                await new Promise(resolve => setTimeout(resolve, 0));
+                await vi.advanceTimersByTimeAsync(20);
+                await rendered;
+                // unhandledRejection은 매크로태스크 경계에서 보고된다 — fake timer 진행이 한 번 넘겨 준다.
+                await vi.advanceTimersByTimeAsync(0);
                 expect(unhandled).toEqual([]);
             } finally {
                 process.off('unhandledRejection', onUnhandled);
+                vi.useRealTimers();
             }
         });
 

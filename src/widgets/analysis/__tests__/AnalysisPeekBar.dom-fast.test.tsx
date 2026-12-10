@@ -6,6 +6,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { describe, expect, it, vi } from 'vitest';
 import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AnalysisPeekBar } from '@/widgets/analysis/sections/AnalysisPeekBar';
 
 function level(price: number): ClusteredKeyLevel {
@@ -40,7 +41,9 @@ describe('AnalysisPeekBar', () => {
         expect(bar).toHaveTextContent('현재 추세 약세');
         expect(bar).toHaveTextContent('저항105.00');
         expect(bar).toHaveTextContent('지지95.00');
-        const label = screen.getByText('분석 전체 보기');
+        const label = screen.getByText(
+            koMessage('widgets.analysis.peekBar.open')
+        );
         expect(label.className).toContain(BUTTON_PRIMARY.split(' ')[0]);
         expect(bar).toContainElement(label);
     });
@@ -83,7 +86,9 @@ describe('AnalysisPeekBar', () => {
 
     it('접근성 이름은 행동이고 요약은 설명이다', () => {
         const { bar } = renderBar();
-        expect(bar).toHaveAccessibleName('분석 전체 보기');
+        expect(bar).toHaveAccessibleName(
+            koMessage('widgets.analysis.peekBar.open')
+        );
         expect(bar).toHaveAccessibleDescription(/현재 추세 약세/);
     });
 
@@ -91,7 +96,9 @@ describe('AnalysisPeekBar', () => {
         const { bar } = renderBar({ status: 'pending' });
 
         expect(bar).toHaveAttribute('data-analysis-peek', 'pending');
-        expect(bar).toHaveTextContent('AI 분석 진행 중');
+        expect(bar).toHaveTextContent(
+            koMessage('widgets.analysis.AnalysisProgress.784c44')
+        );
         expect(bar).not.toHaveTextContent('105.00');
         expect(bar).not.toHaveTextContent('현재 추세');
     });

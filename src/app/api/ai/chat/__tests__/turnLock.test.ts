@@ -47,10 +47,11 @@ describe('acquireTurnLock', () => {
             redis.set.mockRejectedValue(new Error('down'));
             redis.eval.mockRejectedValue(new Error('still down'));
             expect(await acquireTurnLock('u1')).toBeNull();
-            await new Promise(resolve => setTimeout(resolve, 0));
-            expect(warnSpy).toHaveBeenCalledWith(
-                '[agent] turn lock cleanup failed',
-                expect.any(Error)
+            await vi.waitFor(() =>
+                expect(warnSpy).toHaveBeenCalledWith(
+                    '[agent] turn lock cleanup failed',
+                    expect.any(Error)
+                )
             );
         } finally {
             warnSpy.mockRestore();

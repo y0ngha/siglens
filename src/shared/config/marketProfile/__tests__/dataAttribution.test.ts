@@ -10,14 +10,6 @@ const PROFILES = [
 ] as const;
 
 describe('DATA_ATTRIBUTION', () => {
-    it('FMP만 출처 표기가 있고 Yahoo는 없다', () => {
-        expect(DATA_ATTRIBUTION.fmp).toEqual({
-            text: 'Data provided by Financial Modeling Prep',
-            url: 'https://financialmodelingprep.com',
-        });
-        expect(DATA_ATTRIBUTION.yahoo).toBeNull();
-    });
-
     it('링크에 제휴·ref 파라미터가 없다', () => {
         const url = new URL(DATA_ATTRIBUTION.fmp!.url);
         expect(url.search).toBe('');

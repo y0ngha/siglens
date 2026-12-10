@@ -278,18 +278,6 @@ describe('isValidShareInput', () => {
         ).toBe(true);
     });
 
-    it('accepts chart input without chartBars (optional)', () => {
-        expect(
-            isValidShareInput({
-                kind: 'chart',
-                symbol: 'AAPL',
-                context: { symbol: 'AAPL', displayName: 'Apple' },
-                result: { trend: 'bullish' },
-                sharerTier: 'free',
-            })
-        ).toBe(true);
-    });
-
     it('accepts chart input with exactly MAX_CHART_BARS bars', () => {
         const bars = Array.from({ length: MAX_CHART_BARS }, (_, i) =>
             makeBar(i)

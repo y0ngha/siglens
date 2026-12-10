@@ -4497,6 +4497,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@typescript/old@npm:typescript@^6":
+  version: 6.0.3
+  resolution: "typescript@npm:6.0.3"
+  bin:
+    tsc: bin/tsc
+    tsserver: bin/tsserver
+  checksum: 10c0/4a25ff5045b984370f48f196b3a0120779b1b343d40b9a68d114ea5e5fff099809b2bb777576991a63a5cd59cf7bffd96ff6fe10afcefbcb8bd6fb96ad4b6606
+  languageName: node
+  linkType: hard
+
 "@typescript/typescript-aix-ppc64@npm:7.0.2":
   version: 7.0.2
   resolution: "@typescript/typescript-aix-ppc64@npm:7.0.2"
@@ -4634,6 +4644,17 @@ __metadata:
   version: 7.0.2
   resolution: "@typescript/typescript-win32-x64@npm:7.0.2"
   conditions: os=win32 & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript6@npm:^6.0.2":
+  version: 6.0.2
+  resolution: "@typescript/typescript6@npm:6.0.2"
+  dependencies:
+    "@typescript/old": "npm:typescript@^6"
+  bin:
+    tsc6: bin/tsc6
+  checksum: 10c0/0c6e5c1c3a61b79f2bc61506feb82f8ce54275b2af1aebc3dd9310d7f57b1de2aca40256d018cf736c524152ae4a731f5810ff7cd028d565158d53368e681af2
   languageName: node
   linkType: hard
 
@@ -10921,6 +10942,7 @@ __metadata:
     stylelint-order: "npm:^8.1.2"
     tailwind-merge: "npm:^3.7.0"
     tailwindcss: "npm:^4.3.3"
+    test-quality-lint: "npm:0.1.0"
     tsx: "npm:^4.23.15"
     typescript: "npm:7.0.2"
     use-intl: "npm:4.14.9"
@@ -11384,6 +11406,18 @@ __metadata:
     minizlib: "npm:^3.1.0"
     yallist: "npm:^5.0.0"
   checksum: 10c0/1311f6be85a8157ac4c9147bae43e13923d2a1aae15e4aa1bd5239e4e03d2cf53cfe103dde7f35832fbb4c938b042856bc8e9a0afd29abd05e2d1608788c4fea
+  languageName: node
+  linkType: hard
+
+"test-quality-lint@npm:0.1.0":
+  version: 0.1.0
+  resolution: "test-quality-lint@npm:0.1.0"
+  dependencies:
+    "@typescript/typescript6": "npm:^6.0.2"
+  bin:
+    test-quality-lint: src/cli.mjs
+    tqlint: src/cli.mjs
+  checksum: 10c0/97deb286b20c4fdf17185a68b4bf3270cc55d0524ca19e224c1f174937ddf7d8f8b77a8d16378f483c7c24ee711fe9644b3f1c979d24b2715d352ae762c3c53b
   languageName: node
   linkType: hard
 

@@ -17,6 +17,7 @@ vi.mock('@/shared/i18n/locationSurface', async importOriginal => {
 import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildOverrides } from '@/app/_components/notFoundOverrides';
+import { catalogMessage } from '@/shared/test-utils/koMessage';
 import { generateMetadata } from '../not-found';
 import {
     hydrateServerMarkup,
@@ -127,7 +128,7 @@ describe('RootNotFound', () => {
             await renderRoot();
 
             expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-                'ページが見つかりません'
+                catalogMessage('ja', 'app.home.not-found.6cbd6d')
             );
             expect(document.documentElement.lang).toBe('ja');
         });

@@ -72,7 +72,9 @@ describe('OverallSnapshotProse', () => {
         );
         expect(text).toContain('180 지지선이 붕괴되는 경우');
         expect(
-            screen.getByRole('heading', { name: '종합 분석 요약' })
+            screen.getByRole('heading', {
+                name: koMessage('views.symbol.OverallSnapshotProse.de4a87'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -169,9 +171,21 @@ describe('OverallSnapshotProse', () => {
         );
 
         expect(screen.getByText(HEADLINE_TEXT)).toBeInTheDocument();
-        expect(screen.queryByText('강세 시나리오')).not.toBeInTheDocument();
-        expect(screen.queryByText('중립 시나리오')).not.toBeInTheDocument();
-        expect(screen.queryByText('약세 시나리오')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OverallSnapshotProse.b8f729')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OverallSnapshotProse.ac2e2f')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OverallSnapshotProse.288428')
+            )
+        ).not.toBeInTheDocument();
         expect(screen.queryByText(CONCLUSION_TEXT)).not.toBeInTheDocument();
     });
 
@@ -188,7 +202,11 @@ describe('OverallSnapshotProse', () => {
             />
         );
 
-        expect(screen.getByText('중립 시나리오')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.OverallSnapshotProse.ac2e2f')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText(
                 '박스권 등락이 지속되는 경우 (예상 가격대: 190 ~ 210 달러)'
@@ -207,7 +225,11 @@ describe('OverallSnapshotProse', () => {
             />
         );
 
-        expect(screen.getByText('위험 요인')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.OverallSnapshotProse.af0480')
+            )
+        ).toBeInTheDocument();
         expect(screen.getByText(RISK_TEXT)).toBeInTheDocument();
     });
 
@@ -231,8 +253,16 @@ describe('OverallSnapshotProse', () => {
             />
         );
 
-        expect(screen.queryByText('중립 시나리오')).not.toBeInTheDocument();
-        expect(screen.queryByText('위험 요인')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OverallSnapshotProse.ac2e2f')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OverallSnapshotProse.af0480')
+            )
+        ).not.toBeInTheDocument();
     });
 });
 
@@ -273,7 +303,11 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
             />
         );
 
-        expect(screen.getByText('펀더멘털')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.OverallSnapshotProse.854e15')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText('PER이 업종 평균 대비 낮습니다.')
         ).toBeInTheDocument();
@@ -327,7 +361,11 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
             />
         );
 
-        expect(screen.getByText('재무제표')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.OverallSnapshotProse.128c11')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText('영업이익이 5년 연속 증가했습니다.')
         ).toBeInTheDocument();
@@ -375,10 +413,18 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
         );
 
         expect(screen.queryByText('기술적 분석')).not.toBeInTheDocument();
-        expect(screen.queryByText('펀더멘털')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OverallSnapshotProse.854e15')
+            )
+        ).not.toBeInTheDocument();
         expect(screen.queryByText('뉴스')).not.toBeInTheDocument();
         expect(screen.queryByText('옵션')).not.toBeInTheDocument();
-        expect(screen.queryByText('재무제표')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OverallSnapshotProse.128c11')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('headline/conclusion/시나리오가 전부 비어도 bullet 배열 하나만 있으면 렌더한다 (hasOverallProse와 정합)', () => {
@@ -483,8 +529,16 @@ describe('OverallSnapshotProse — scenarios 방어적 좁히기', () => {
             screen.getByText('저항 돌파 시 (예상 가격대: 210~225)')
         ).toBeInTheDocument();
         expect(screen.queryByText('무시됨')).not.toBeInTheDocument();
-        expect(screen.queryByText('중립 시나리오')).not.toBeInTheDocument();
-        expect(screen.queryByText('약세 시나리오')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OverallSnapshotProse.ac2e2f')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OverallSnapshotProse.288428')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('trigger·priceRange 중 하나만 유효하면 그 하나로 bullet을 합성한다', () => {
@@ -536,7 +590,11 @@ describe('OverallSnapshotProse — scenarios 방어적 좁히기', () => {
         );
 
         expect(screen.getByText('헤드라인만 유효')).toBeInTheDocument();
-        expect(screen.queryByText('약세 시나리오')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OverallSnapshotProse.288428')
+            )
+        ).not.toBeInTheDocument();
     });
 });
 
@@ -552,7 +610,11 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
             />
         );
 
-        expect(screen.getByText('지난 AI 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.SnapshotSummarySection.220156')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText(/2026년 7월 31일 미국 장마감 기준/)
         ).toBeInTheDocument();
@@ -607,9 +669,7 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
 
         // 저장된 지난 분석이라는 사실만 쉬운 말로 알린다 — "캐시" 같은 구현 용어 금지.
         expect(
-            screen.getByText(
-                '미리 저장해 둔 지난 분석이라 지금 시세와 다를 수 있어요.'
-            )
+            screen.getByText(koMessage('shared.ui.misc.liveCrossRef'))
         ).toBeInTheDocument();
         expect(koMessage('shared.ui.misc.liveCrossRef')).not.toMatch(/캐시/);
     });
@@ -625,8 +685,14 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
         );
 
         expect(
-            screen.getByRole('heading', { name: '종합 분석 요약' })
+            screen.getByRole('heading', {
+                name: koMessage('views.symbol.OverallSnapshotProse.de4a87'),
+            })
         ).toBeInTheDocument();
-        expect(screen.queryByText('지난 AI 분석')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.SnapshotSummarySection.220156')
+            )
+        ).not.toBeInTheDocument();
     });
 });

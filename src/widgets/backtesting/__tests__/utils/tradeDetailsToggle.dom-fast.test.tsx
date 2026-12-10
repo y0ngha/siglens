@@ -3,8 +3,15 @@ import {
     subscribeTradeDetailsOpen,
 } from '../../utils/tradeDetailsToggle';
 
-/** `open`을 바꾸면 브라우저(jsdom 포함)가 `toggle`을 비동기로 한 번 낸다. 그 태스크를 기다린다. */
-const nextTask = () => new Promise(resolve => setTimeout(resolve, 0));
+/** `open`을 바꾸면 브라우저(jsdom 포함)가 `toggle`을 비동기로 한 번 낸다. 그 이벤트를 기다린다. */
+async function setOpen(id: string, open: boolean) {
+    const details = document.getElementById(id) as HTMLDetailsElement;
+    const toggled = new Promise(resolve =>
+        details.addEventListener('toggle', resolve, { once: true })
+    );
+    details.open = open;
+    await toggled;
+}
 
 function setup() {
     document.body.innerHTML = `
@@ -17,8 +24,7 @@ function setup() {
     const onOpen = vi.fn();
     const unsubscribe = subscribeTradeDetailsOpen(root, onOpen);
     const toggle = async (id: string, open: boolean) => {
-        (document.getElementById(id) as HTMLDetailsElement).open = open;
-        await nextTask();
+        await setOpen(id, open);
     };
     return { onOpen, unsubscribe, toggle };
 }
@@ -95,8 +101,7 @@ describe('subscribeLazyMonthOpen', () => {
 
     it('reports the month key and slot when a lazy month opens', async () => {
         const { onOpen } = setupMonth();
-        (document.getElementById('month') as HTMLDetailsElement).open = true;
-        await nextTask();
+        await setOpen('month', true);
         expect(onOpen).toHaveBeenCalledTimes(1);
         expect(onOpen).toHaveBeenCalledWith(
             '2025-03',
@@ -106,15 +111,13 @@ describe('subscribeLazyMonthOpen', () => {
 
     it('ignores details that are not month sections', async () => {
         const { onOpen } = setupMonth();
-        (document.getElementById('plain') as HTMLDetailsElement).open = true;
-        await nextTask();
+        await setOpen('plain', true);
         expect(onOpen).not.toHaveBeenCalled();
     });
 
     it('ignores trade rows', async () => {
         const { onOpen } = setupMonth();
-        (document.getElementById('row') as HTMLDetailsElement).open = true;
-        await nextTask();
+        await setOpen('row', true);
         expect(onOpen).not.toHaveBeenCalled();
     });
 
@@ -129,8 +132,7 @@ describe('subscribeLazyMonthOpen', () => {
     it('stops listening after unsubscribe', async () => {
         const { onOpen, unsubscribe } = setupMonth();
         unsubscribe();
-        (document.getElementById('month') as HTMLDetailsElement).open = true;
-        await nextTask();
+        await setOpen('month', true);
         expect(onOpen).not.toHaveBeenCalled();
     });
 });

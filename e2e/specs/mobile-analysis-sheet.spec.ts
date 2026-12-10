@@ -1,4 +1,5 @@
 import { devices, type Page } from '@playwright/test';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     SHEET_HEIGHT_SVH,
     SNAP_FULL,
@@ -105,10 +106,14 @@ test.describe('@webkit mobile analysis sheet', () => {
         // 모바일(`lg` 미만)에서 헤더의 검색 표면은 인라인 입력이 아니라 돋보기
         // 트리거다 — 탭하면 전체화면 오버레이가 열린다. 지켜야 할 불변식은 그대로다:
         // vaul 시트가 열려 있어도 **시트 밖 입력**이 포커스를 받고 타이핑돼야 한다.
-        await page.getByRole('button', { name: '종목 검색 열기' }).tap();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.ticker-search.search.triggerLabel'),
+            })
+            .tap();
 
         const search = page.getByRole('searchbox', {
-            name: '종목명 또는 티커 검색',
+            name: koMessage('features.ticker-search.search.placeholder'),
         });
         await expect(search).toBeFocused();
         await search.fill('TSLA');

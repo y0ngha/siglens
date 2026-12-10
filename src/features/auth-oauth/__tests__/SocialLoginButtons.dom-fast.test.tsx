@@ -1,22 +1,35 @@
 import { render, screen } from '@testing-library/react';
 import { SocialLoginButtons } from '@/features/auth-oauth/ui/SocialLoginButtons';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 
 describe('SocialLoginButtons', () => {
     it('renders Google login button', () => {
         render(<SocialLoginButtons />);
-        expect(screen.getByText('Google로 계속하기')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('features.auth-oauth.SocialLoginButtons.ffa5ee')
+            )
+        ).toBeInTheDocument();
     });
 
     it('links to Google OAuth start endpoint', () => {
         render(<SocialLoginButtons />);
-        const link = screen.getByText('Google로 계속하기').closest('a');
+        const link = screen
+            .getByText(
+                koMessage('features.auth-oauth.SocialLoginButtons.ffa5ee')
+            )
+            .closest('a');
         expect(link).toHaveAttribute('href', '/api/auth/google/start');
     });
 
     it('appends next query param when next prop is provided', () => {
         render(<SocialLoginButtons next="/premium" />);
-        const link = screen.getByText('Google로 계속하기').closest('a');
+        const link = screen
+            .getByText(
+                koMessage('features.auth-oauth.SocialLoginButtons.ffa5ee')
+            )
+            .closest('a');
         expect(link).toHaveAttribute(
             'href',
             '/api/auth/google/start?next=%2Fpremium'
@@ -25,7 +38,11 @@ describe('SocialLoginButtons', () => {
 
     it('sets rel="nofollow" on provider links', () => {
         render(<SocialLoginButtons />);
-        const link = screen.getByText('Google로 계속하기').closest('a');
+        const link = screen
+            .getByText(
+                koMessage('features.auth-oauth.SocialLoginButtons.ffa5ee')
+            )
+            .closest('a');
         expect(link).toHaveAttribute('rel', 'nofollow');
     });
 
@@ -50,7 +67,11 @@ describe('SocialLoginButtons', () => {
     it("divider='none'이면 위쪽 구분선을 그리지 않는다", () => {
         const { container } = render(<SocialLoginButtons divider="none" />);
         expect(container.querySelectorAll('div.border-t').length).toBe(0);
-        expect(screen.getByText('Google로 계속하기')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('features.auth-oauth.SocialLoginButtons.ffa5ee')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders Google icon SVG', () => {

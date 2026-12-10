@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ModelId } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ModelSelector } from '@/widgets/analysis/ModelSelector';
 
 const ALLOWED_MODELS: readonly ModelId[] = [
@@ -35,7 +36,9 @@ describe('ModelSelector', () => {
     it('renders trigger button with selected model label', () => {
         renderSelector({ selectedModel: 'gemini-3.5-flash-lite' });
         expect(
-            screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+            })
         ).toBeInTheDocument();
         expect(screen.getByText('Flash Lite 3.5')).toBeInTheDocument();
     });
@@ -45,7 +48,9 @@ describe('ModelSelector', () => {
         renderSelector();
 
         await user.click(
-            screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+            })
         );
 
         const listbox = screen.getByRole('listbox');
@@ -61,7 +66,9 @@ describe('ModelSelector', () => {
         });
 
         await user.click(
-            screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+            })
         );
 
         const flashOption = screen
@@ -82,7 +89,9 @@ describe('ModelSelector', () => {
         renderSelector({ disabled: true });
 
         await user.click(
-            screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+            })
         );
 
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
@@ -93,7 +102,9 @@ describe('ModelSelector', () => {
         renderSelector();
 
         await user.click(
-            screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+            })
         );
         expect(screen.getByRole('listbox')).toBeInTheDocument();
 
@@ -106,7 +117,9 @@ describe('ModelSelector', () => {
         renderSelector();
 
         await user.click(
-            screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+            })
         );
         expect(screen.getByRole('listbox')).toBeInTheDocument();
 
@@ -124,7 +137,9 @@ describe('ModelSelector', () => {
 
     it('renders the "AI 모델" label with AA-contrast-safe secondary-400 text, not secondary-500', () => {
         renderSelector();
-        const label = screen.getByText('AI 모델');
+        const label = screen.getByText(
+            koMessage('widgets.analysis.ModelSelector.label')
+        );
         expect(label.className).toContain('text-secondary-400');
         expect(label.className).not.toContain('text-secondary-500');
         // 한글 라벨이라 대문자·넓은 자간을 쓰지 않는다(DESIGN.md "문구 규약").
@@ -140,7 +155,9 @@ describe('ModelSelector', () => {
             });
 
             await user.click(
-                screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+                })
             );
             await user.keyboard('{ArrowDown}');
 
@@ -155,7 +172,9 @@ describe('ModelSelector', () => {
             });
 
             await user.click(
-                screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+                })
             );
             await user.keyboard('{ArrowUp}');
 
@@ -169,7 +188,9 @@ describe('ModelSelector', () => {
             });
 
             await user.click(
-                screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+                })
             );
             await user.keyboard('{Home}');
 
@@ -183,7 +204,9 @@ describe('ModelSelector', () => {
             });
 
             await user.click(
-                screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+                })
             );
             await user.keyboard('{End}');
 
@@ -198,7 +221,9 @@ describe('ModelSelector', () => {
         });
 
         await user.click(
-            screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+            })
         );
         const flashOption = screen
             .getAllByRole('option')
@@ -221,7 +246,9 @@ describe('ModelSelector', () => {
         });
 
         await user.click(
-            screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+            })
         );
         const flashOption = screen
             .getAllByRole('option')

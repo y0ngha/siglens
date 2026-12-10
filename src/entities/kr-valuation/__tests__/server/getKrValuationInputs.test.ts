@@ -1036,7 +1036,13 @@ describe('getKrValuationInputs 요청 경로 예산 (SERVER.md#SA-14, CC-1)', ()
             expect(mocks.fetchCompanyInfo).toHaveBeenCalledTimes(4)
         );
         // 다섯 번째는 아직 시작하지 않았다.
-        await new Promise(resolve => setTimeout(resolve, 20));
+        // (fake timer 진행이 매크로태스크를 한 번 넘겨 준다.)
+        vi.useFakeTimers();
+        try {
+            await vi.advanceTimersByTimeAsync(20);
+        } finally {
+            vi.useRealTimers();
+        }
         expect(mocks.fetchCompanyInfo).toHaveBeenCalledTimes(4);
         // 하나가 끝나면 다섯 번째가 들어온다.
         releases[0]?.();

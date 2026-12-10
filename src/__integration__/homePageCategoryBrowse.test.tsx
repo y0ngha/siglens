@@ -11,6 +11,7 @@ vi.mock('@/features/watchlist/ui/WatchlistPillScope', () => ({
 }));
 
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PopularTickers } from '@/widgets/home/PopularTickers';
 
 vi.mock('next/link', () => ({
@@ -72,14 +73,19 @@ describe('Home Page Category Browse', () => {
     it('renders accessible nav landmark named by the section heading', () => {
         render(<PopularTickers />);
         expect(
-            screen.getByRole('navigation', { name: '인기 종목' })
+            screen.getByRole('navigation', {
+                name: koMessage('widgets.home.PopularTickers.heading'),
+            })
         ).toBeInTheDocument();
     });
 
     it('renders section heading and market tabs without a KR tab when KR has no categories', () => {
         render(<PopularTickers />);
         expect(
-            screen.getByRole('heading', { level: 2, name: '인기 종목' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.home.PopularTickers.heading'),
+            })
         ).toBeInTheDocument();
         expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
             '미국 주식',

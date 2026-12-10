@@ -220,7 +220,9 @@ describe('getFmpCryptoListMap의 인스턴스 메모리(L1) 캐시는', () => {
             fmpCryptoMembership('ETH'),
             fmpCryptoMembership('AAPL'),
         ];
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await vi.waitFor(() =>
+            expect(getOrSetCacheMock).toHaveBeenCalledTimes(1)
+        );
         release({ BTC: { name: 'Bitcoin' }, ETH: { name: 'Ethereum' } });
 
         expect(await Promise.all(calls)).toEqual([

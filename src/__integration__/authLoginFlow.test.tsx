@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LoginForm } from '@/features/auth-login/ui/LoginForm';
 import type { LoginFormState } from '@/shared/lib/auth/formTypes';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
@@ -29,7 +30,11 @@ describe('Auth Login Flow', () => {
     it('renders email and password fields', () => {
         render(<LoginForm />);
         expect(screen.getByLabelText('이메일')).toBeInTheDocument();
-        expect(screen.getByLabelText('비밀번호')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(
+                koMessage('features.auth-login.LoginForm.819738')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: '로그인' })
         ).toBeInTheDocument();
@@ -39,7 +44,9 @@ describe('Auth Login Flow', () => {
         render(<LoginForm />);
         const user = userEvent.setup();
         const email = screen.getByLabelText('이메일');
-        const password = screen.getByLabelText('비밀번호');
+        const password = screen.getByLabelText(
+            koMessage('features.auth-login.LoginForm.819738')
+        );
         await user.type(email, 'user@test.com');
         await user.type(password, 'secret123');
         expect(email).toHaveValue('user@test.com');
@@ -53,7 +60,7 @@ describe('Auth Login Flow', () => {
         render(<LoginForm />);
         expect(
             screen.getByText(
-                '이메일이나 비밀번호가 맞지 않아요. 다시 확인해 주세요.'
+                koMessage('entities.auth.error.invalidCredentials')
             )
         ).toBeInTheDocument();
     });

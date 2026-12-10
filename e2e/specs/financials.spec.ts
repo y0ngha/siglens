@@ -1,4 +1,5 @@
 import { E2E_FORCE_FINANCIALS_ERROR_COOKIE } from '@/shared/api/e2eAnalysisStub';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -92,7 +93,9 @@ test.describe('financials: happy path', () => {
         ).toBeVisible();
 
         // Active tab has aria-current="page" on the "재무제표" link.
-        const tabNav = page.getByRole('navigation', { name: '분석 종류' });
+        const tabNav = page.getByRole('navigation', {
+            name: koMessage('views.symbol.SymbolTabs.765f05'),
+        });
         await expect(
             tabNav.getByRole('link', { name: '재무제표', exact: true })
         ).toHaveAttribute('aria-current', 'page');
@@ -105,17 +108,28 @@ test.describe('financials: happy path', () => {
 
         // Scorecard section heading
         await expect(
-            page.getByRole('heading', { level: 2, name: '재무 종합 점수' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'widgets.financials.FinancialsScorecard.b5f196'
+                ),
+            })
         ).toBeVisible();
 
         // All 4 axis titles from AxisScoreCard
         await expect(page.getByText('성장성', { exact: true })).toBeVisible();
         await expect(
-            page.getByText('수익성과 질', { exact: true })
+            page.getByText(
+                koMessage('shared.enumLabel.financialsAxis.quality'),
+                { exact: true }
+            )
         ).toBeVisible();
         await expect(page.getByText('안정성', { exact: true })).toBeVisible();
         await expect(
-            page.getByText('현금창출력', { exact: true })
+            page.getByText(
+                koMessage('widgets.financials.compositeSummaryAxis.cash'),
+                { exact: true }
+            )
         ).toBeVisible();
     });
 
@@ -128,7 +142,10 @@ test.describe('financials: happy path', () => {
         // FakeFinancialStatementsProvider returns 2 FY rows, so rows.length > 0
         // and no EmptySectionCard is rendered.
         await expect(
-            page.getByRole('heading', { level: 2, name: '손익계산서' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.financials.section.incomeStatement'),
+            })
         ).toBeVisible();
         await expect(
             page.getByRole('heading', {
@@ -155,7 +172,12 @@ test.describe('financials: happy path', () => {
         // Under E2E the cached fixture returns synchronously, so there is no
         // meaningful animation delay — a short timeout is sufficient.
         await expect(
-            page.getByRole('heading', { level: 2, name: 'AI 재무제표 분석' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'widgets.financials.FinancialsAiSummary.26f860'
+                ),
+            })
         ).toBeVisible({ timeout: 10_000 });
 
         // The overallConclusionKo from the fixture
@@ -170,7 +192,9 @@ test.describe('financials: happy path', () => {
         await page.goto('/AAPL/financials');
 
         // Annual is the default; the 연간 button is aria-pressed=true.
-        const toggleGroup = page.getByRole('group', { name: '조회 기간' });
+        const toggleGroup = page.getByRole('group', {
+            name: koMessage('widgets.financials.PeriodToggle.1e8c39'),
+        });
         const annualBtn = toggleGroup.getByRole('button', {
             name: '연간',
             exact: true,
@@ -195,7 +219,10 @@ test.describe('financials: happy path', () => {
 
         // Income section still renders (Fake data applies to both periods).
         await expect(
-            page.getByRole('heading', { level: 2, name: '손익계산서' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.financials.section.incomeStatement'),
+            })
         ).toBeVisible();
 
         // Switch back to annual — no fetch, immediate swap.
@@ -252,17 +279,27 @@ test.describe('financials: resilience', () => {
 
         // The scorecard (SSR) is independent of the AI — it must still render.
         await expect(
-            page.getByRole('heading', { level: 2, name: '재무 종합 점수' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'widgets.financials.FinancialsScorecard.b5f196'
+                ),
+            })
         ).toBeVisible();
 
         // Statement tables (SSR) must still render.
         await expect(
-            page.getByRole('heading', { level: 2, name: '손익계산서' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.financials.section.incomeStatement'),
+            })
         ).toBeVisible();
 
         // Tab navigation is alive (error is isolated to the AI section).
         await expect(
-            page.getByRole('navigation', { name: '분석 종류' })
+            page.getByRole('navigation', {
+                name: koMessage('views.symbol.SymbolTabs.765f05'),
+            })
         ).toBeVisible();
 
         // 다시 시도 button is present in the error section.
@@ -279,7 +316,12 @@ test.describe('financials: resilience', () => {
             page.getByText(FINANCIALS_FETCH_FAILED_KO, { exact: false })
         ).toHaveCount(0, { timeout: 10_000 });
         await expect(
-            page.getByRole('heading', { level: 2, name: 'AI 재무제표 분석' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'widgets.financials.FinancialsAiSummary.26f860'
+                ),
+            })
         ).toBeVisible({ timeout: 10_000 });
     });
 
@@ -300,15 +342,28 @@ test.describe('financials: resilience', () => {
 
         // Scorecard and tables are SSR — they must be present regardless of bot status.
         await expect(
-            page.getByRole('heading', { level: 2, name: '재무 종합 점수' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'widgets.financials.FinancialsScorecard.b5f196'
+                ),
+            })
         ).toBeVisible();
         await expect(
-            page.getByRole('heading', { level: 2, name: '손익계산서' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.financials.section.incomeStatement'),
+            })
         ).toBeVisible();
 
         // AI summary must render deterministically for the bot UA too.
         await expect(
-            page.getByRole('heading', { level: 2, name: 'AI 재무제표 분석' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'widgets.financials.FinancialsAiSummary.26f860'
+                ),
+            })
         ).toBeVisible({ timeout: 10_000 });
         await expect(
             page.getByText(FINANCIALS_AI_CONCLUSION, { exact: false })
@@ -331,7 +386,12 @@ test.describe('financials: resilience', () => {
         // submitFinancialsAnalysisAction POST has already completed and won't be
         // accidentally aborted by our route override.
         await expect(
-            page.getByRole('heading', { level: 2, name: 'AI 재무제표 분석' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'widgets.financials.FinancialsAiSummary.26f860'
+                ),
+            })
         ).toBeVisible({ timeout: 10_000 });
 
         // Block any subsequent POST (server action calls) to simulate network failure.
@@ -344,7 +404,9 @@ test.describe('financials: resilience', () => {
             return route.continue();
         });
 
-        const toggleGroup = page.getByRole('group', { name: '조회 기간' });
+        const toggleGroup = page.getByRole('group', {
+            name: koMessage('widgets.financials.PeriodToggle.1e8c39'),
+        });
         const annualBtn = toggleGroup.getByRole('button', {
             name: '연간',
             exact: true,
@@ -364,7 +426,10 @@ test.describe('financials: resilience', () => {
 
         // The annual income section is still visible (SSR data, not wiped by the error).
         await expect(
-            page.getByRole('heading', { level: 2, name: '손익계산서' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.financials.section.incomeStatement'),
+            })
         ).toBeVisible();
     });
 });
@@ -404,7 +469,9 @@ test.describe('financials: overall page integration', () => {
         // The financials tab link is part of the layout nav — always rendered.
         await expect(
             page
-                .getByRole('navigation', { name: '분석 종류' })
+                .getByRole('navigation', {
+                    name: koMessage('views.symbol.SymbolTabs.765f05'),
+                })
                 .getByRole('link', {
                     name: '재무제표',
                     exact: true,
@@ -421,7 +488,9 @@ test.describe('financials: overall page integration', () => {
 
         // Clicking the financials tab navigates to the financials page.
         await page
-            .getByRole('navigation', { name: '분석 종류' })
+            .getByRole('navigation', {
+                name: koMessage('views.symbol.SymbolTabs.765f05'),
+            })
             .getByRole('link', { name: '재무제표', exact: true })
             .click();
         await page.waitForURL(/\/AAPL\/financials$/);

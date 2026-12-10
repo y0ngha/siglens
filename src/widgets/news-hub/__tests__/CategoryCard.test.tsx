@@ -17,6 +17,7 @@ vi.mock('next/link', () => ({
 
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { CategoryCard } from '../CategoryCard';
 
 const DEFAULTS = {
@@ -76,9 +77,7 @@ describe('CategoryCard', () => {
     it('previewHeadlines가 비어 있으면 fallback 문구를 렌더한다', () => {
         render(<CategoryCard {...DEFAULTS} previewHeadlines={[]} />);
         expect(
-            screen.getByText(
-                '아직 모은 기사가 없어요. 더보기에서 지난 기사를 볼 수 있어요.'
-            )
+            screen.getByText(koMessage('widgets.news-hub.CategoryCard.2253f0'))
         ).toBeInTheDocument();
     });
 

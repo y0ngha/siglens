@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import {
     OAUTH_FIXTURE_EMAIL,
@@ -109,12 +110,21 @@ test.describe('auth oauth (google, fake adapter)', () => {
         // agreed_privacy / agreed_tos inputs; 가입 완료 runs
         // finalizeOAuthSignupAction → creates the user + session.
         await page.getByLabel('모두 동의').check();
-        await page.getByRole('button', { name: '가입 완료' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage(
+                    'features.auth-oauth-consent.OAuthConsentForm.6615ab'
+                ),
+            })
+            .click();
 
         // Success: redirected to the `next` target (/account), authenticated.
         await page.waitForURL(/\/account$/, { timeout: 15_000 });
         await expect(
-            page.getByRole('heading', { level: 1, name: '계정 설정' })
+            page.getByRole('heading', {
+                level: 1,
+                name: koMessage('app.account.page.622fae'),
+            })
         ).toBeVisible({ timeout: 15_000 });
         // The authenticated header user-menu trigger confirms the new session
         // resolves to a real user (HeaderUserMenu, aria-label "사용자 메뉴 (<tier>)").
@@ -141,7 +151,10 @@ test.describe('auth oauth (google, fake adapter)', () => {
         // No consent detour: straight to the authenticated `next` target.
         await page.waitForURL(/\/account$/, { timeout: 15_000 });
         await expect(
-            page.getByRole('heading', { level: 1, name: '계정 설정' })
+            page.getByRole('heading', {
+                level: 1,
+                name: koMessage('app.account.page.622fae'),
+            })
         ).toBeVisible({ timeout: 15_000 });
         await expect(
             page.getByRole('button', { name: /사용자 메뉴/ })
@@ -168,13 +181,23 @@ test.describe('auth oauth (google, fake adapter)', () => {
         await expect(optIn).not.toBeChecked();
 
         await optIn.check();
-        await page.getByRole('button', { name: '가입 완료' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage(
+                    'features.auth-oauth-consent.OAuthConsentForm.6615ab'
+                ),
+            })
+            .click();
         await page.waitForURL(/\/account$/, { timeout: 15_000 });
 
         await page.goto('/email-report');
         // 메일 설정에는 스위치가 여럿이다(정기 리포트, 알림). 정기 리포트 구역 제목이 이름인 스위치를 본다.
         await expect(
-            page.getByRole('switch', { name: '정기 리포트' })
+            page.getByRole('switch', {
+                name: koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.heading'
+                ),
+            })
         ).toBeChecked({
             timeout: 15_000,
         });

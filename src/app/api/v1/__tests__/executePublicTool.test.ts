@@ -257,14 +257,21 @@ describe('executePublicTool — 마감과 중단', () => {
     });
 
     it('마감 전에 끝나면 타임아웃으로 바뀌지 않는다', async () => {
-        mockExecute.mockResolvedValue({ ok: 1 });
-        const outcome = await run();
-        await new Promise(resolve => setTimeout(resolve, 40));
-        expect(outcome).toEqual({
-            ok: true,
-            data: { ok: 1 },
-            truncated: false,
-        });
+        vi.useFakeTimers();
+        try {
+            mockExecute.mockResolvedValue({ ok: 1 });
+            const pending = run();
+            // 마감(25ms)을 넘겨 시간을 흘려도 이미 끝난 결과는 바뀌지 않는다.
+            await vi.advanceTimersByTimeAsync(40);
+            const outcome = await pending;
+            expect(outcome).toEqual({
+                ok: true,
+                data: { ok: 1 },
+                truncated: false,
+            });
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 

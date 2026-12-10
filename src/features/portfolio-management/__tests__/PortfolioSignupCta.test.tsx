@@ -12,6 +12,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PortfolioSignupCta } from '@/features/portfolio-management/ui/PortfolioSignupCta';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('PortfolioSignupCta', () => {
     beforeEach(() => {
@@ -22,14 +23,20 @@ describe('PortfolioSignupCta', () => {
     it('가입 링크는 /portfolio로 돌아오는 next를 달고, 클릭 시 gate_clicked{portfolio_page}를 1회 보낸다', async () => {
         const user = userEvent.setup();
         render(<PortfolioSignupCta />);
-        const link = screen.getByRole('link', { name: '가입하기' });
+        const link = screen.getByRole('link', {
+            name: koMessage(
+                'features.portfolio-management.PortfolioSignupCta.cta'
+            ),
+        });
         expect(link).toHaveAttribute(
             'href',
             `/signup?next=${encodeURIComponent('/portfolio')}`
         );
         expect(
             screen.getByText(
-                '평단과 수량을 등록하면 종목마다 최근 가격 범위 안에서 내 평단이 어디쯤인지 보여 드려요.'
+                koMessage(
+                    'features.portfolio-management.PortfolioSignupCta.body'
+                )
             )
         ).toBeInTheDocument();
         await user.click(link);
@@ -43,12 +50,19 @@ describe('PortfolioSignupCta', () => {
     it('심볼이 없으면 가입·로그인 링크 모두 /portfolio만 next로 단다', () => {
         render(<PortfolioSignupCta />);
         const next = encodeURIComponent('/portfolio');
-        expect(screen.getByRole('link', { name: '가입하기' })).toHaveAttribute(
-            'href',
-            `/signup?next=${next}`
-        );
         expect(
-            screen.getByRole('link', { name: '이미 회원이신가요? 로그인' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSignupCta.cta'
+                ),
+            })
+        ).toHaveAttribute('href', `/signup?next=${next}`);
+        expect(
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSignupCta.login'
+                ),
+            })
         ).toHaveAttribute('href', `/login?next=${next}`);
     });
 
@@ -56,12 +70,19 @@ describe('PortfolioSignupCta', () => {
         urlParam.symbol = ' aapl ';
         render(<PortfolioSignupCta />);
         const next = encodeURIComponent('/portfolio?symbol=AAPL');
-        expect(screen.getByRole('link', { name: '가입하기' })).toHaveAttribute(
-            'href',
-            `/signup?next=${next}`
-        );
         expect(
-            screen.getByRole('link', { name: '이미 회원이신가요? 로그인' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSignupCta.cta'
+                ),
+            })
+        ).toHaveAttribute('href', `/signup?next=${next}`);
+        expect(
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSignupCta.login'
+                ),
+            })
         ).toHaveAttribute('href', `/login?next=${next}`);
     });
 
@@ -69,7 +90,11 @@ describe('PortfolioSignupCta', () => {
         const user = userEvent.setup();
         render(<PortfolioSignupCta />);
         await user.click(
-            screen.getByRole('link', { name: '이미 회원이신가요? 로그인' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSignupCta.login'
+                ),
+            })
         );
         expect(vi.mocked(trackFunnelEvent)).not.toHaveBeenCalled();
     });
@@ -79,11 +104,17 @@ describe('PortfolioSignupCta', () => {
         expect(
             screen.getByRole('heading', {
                 level: 2,
-                name: '가입하고 보유종목을 등록해 보세요',
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSignupCta.title'
+                ),
             })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '관심종목 보기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSignupCta.watchlistLink'
+                ),
+            })
         ).toHaveAttribute('href', '/watchlist');
     });
 });

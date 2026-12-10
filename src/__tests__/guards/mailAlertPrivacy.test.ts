@@ -251,12 +251,6 @@ describe.each(LOCALES)(
     }
 );
 
-describe('알림 메일: 코드의 이름이 방침의 고지와 같다', () => {
-    it('쿠키 이름은 방침이 적는 이름이다', () => {
-        expect(MAIL_ALERT_COOKIE_NAME).toBe('siglens_mail_alert');
-    });
-});
-
 describe.each(LOCALES)('개인정보처리방침 알림 메일 문구 (%s)', locale => {
     const policy = readPolicy(locale);
     const phrases = PHRASES[locale];

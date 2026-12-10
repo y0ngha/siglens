@@ -72,10 +72,6 @@ const renderContent = async (terms: TermsRecord, locale: 'ko' | 'en' = 'ko') =>
     render(await PrivacyContent({ locale, terms }));
 
 describe('PrivacyContent', () => {
-    it('eyebrow 상수는 화면에 노출되는 영문 라벨 그대로다', () => {
-        expect(PRIVACY_EYEBROW).toBe('PRIVACY POLICY');
-    });
-
     it('셸 eyebrow로 같은 상수를 넘긴다', async () => {
         await renderContent(record());
         expect(screen.getByTestId('eyebrow')).toHaveTextContent(

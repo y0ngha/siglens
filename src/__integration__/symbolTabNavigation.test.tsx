@@ -3,6 +3,7 @@ import enMessages from '@/../messages/en.json';
 import koMessages from '@/../messages/ko.json';
 import type { AssetInfo } from '@/shared/lib/types';
 import { withLocale } from '@/shared/test-utils/intlRenderWrapper';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SymbolTabs } from '@/views/symbol/SymbolTabs';
 import { TABS } from '@/views/symbol/utils/symbolTabsConfig';
 
@@ -86,10 +87,9 @@ describe('Symbol Tab Navigation', () => {
     it('marks the fundamental tab as current when on /{symbol}/fundamental', () => {
         mockPathname = '/AAPL/fundamental';
         render(<SymbolTabs symbol="AAPL" />);
-        expect(screen.getByText('펀더멘털')).toHaveAttribute(
-            'aria-current',
-            'page'
-        );
+        expect(
+            screen.getByText(koMessage('shared.symbolTab.fundamental'))
+        ).toHaveAttribute('aria-current', 'page');
     });
 
     it('marks the options tab as current when on /{symbol}/options', () => {
@@ -104,10 +104,9 @@ describe('Symbol Tab Navigation', () => {
     it('marks the fear-greed tab as current', () => {
         mockPathname = '/AAPL/fear-greed';
         render(<SymbolTabs symbol="AAPL" />);
-        expect(screen.getByText('공포 탐욕 지수')).toHaveAttribute(
-            'aria-current',
-            'page'
-        );
+        expect(
+            screen.getByText(koMessage('shared.symbolTab.fear-greed'))
+        ).toHaveAttribute('aria-current', 'page');
     });
 
     it('marks the overall tab as current', () => {
@@ -129,7 +128,9 @@ describe('Symbol Tab Navigation', () => {
 
     it('has an accessible nav landmark', () => {
         render(<SymbolTabs symbol="AAPL" />);
-        const nav = screen.getByRole('navigation', { name: '분석 종류' });
+        const nav = screen.getByRole('navigation', {
+            name: koMessage('views.symbol.SymbolTabs.765f05'),
+        });
         expect(nav).toBeInTheDocument();
     });
 });

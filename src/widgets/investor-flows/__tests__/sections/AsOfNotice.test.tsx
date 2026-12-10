@@ -6,6 +6,7 @@ import {
     makeKrSnapshot,
     makeSnapshot,
 } from '@/entities/investor-flows/__tests__/fixtures/flowsFixtures';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AsOfNotice } from '../../sections/AsOfNotice';
 import { KrAsOfNotice } from '../../sections/KrAsOfNotice';
 
@@ -32,7 +33,9 @@ function renderUs(snapshotAsOf: string) {
 }
 
 function snapshotRow() {
-    return screen.getByText('조회 기준일').nextElementSibling as HTMLElement;
+    return screen.getByText(
+        koMessage('widgets.investor-flows.asOf.termSnapshot')
+    ).nextElementSibling as HTMLElement;
 }
 
 describe('AsOfNotice 조회 기준일', () => {

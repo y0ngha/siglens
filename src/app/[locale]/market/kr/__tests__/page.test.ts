@@ -7,7 +7,7 @@ vi.mock('@/entities/sector-signal/api/sectorSignalsStaticCache', () => ({
     getSectorSignalsStatic: vi.fn(),
 }));
 
-import { generateMetadata, revalidate } from '@/app/[locale]/market/kr/page';
+import { generateMetadata } from '@/app/[locale]/market/kr/page';
 import { MarketRouteBody } from '@/app/[locale]/market/MarketRouteBody';
 import { getMarketSummaryStatic } from '@/entities/market-summary/api/marketSummaryStaticCache';
 import { getSectorSignalsStatic } from '@/entities/sector-signal/api/sectorSignalsStaticCache';
@@ -37,10 +37,6 @@ describe('/market/kr page', () => {
         vi.clearAllMocks();
         mockSummary.mockResolvedValue({ indices: [], sectors: [] });
         mockSignals.mockResolvedValue({ computedAt: '', stocks: [] });
-    });
-
-    it('caches for an hour, matching /market', () => {
-        expect(revalidate).toBe(3600);
     });
 
     it('loads with the KR scope, never the US one', async () => {

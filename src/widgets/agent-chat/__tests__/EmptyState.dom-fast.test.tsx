@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { EmptyState } from '@/widgets/agent-chat/EmptyState';
 import ko from '../../../../messages/ko.json';
 
@@ -29,7 +30,7 @@ describe('EmptyState', () => {
             );
         });
         const list = await screen.findByRole('list', {
-            name: '이렇게 물어볼 수 있어요',
+            name: koMessage('widgets.agent-chat.EmptyState.suggestionsLabel'),
         });
         expect(list.querySelectorAll('li')).toHaveLength(2);
         fireEvent.click(screen.getByRole('button', { name: /NVDA 뉴스 요약/ }));
@@ -112,7 +113,7 @@ describe('EmptyState', () => {
             '시그렌즈 AI'
         );
         const examples = screen.getByRole('list', {
-            name: '이런 질문에 답할 수 있어요',
+            name: koMessage('widgets.agent-chat.EmptyState.examplesLabel'),
         });
         const buttons = examples.querySelectorAll('button');
         expect(buttons).toHaveLength(6);
@@ -141,8 +142,14 @@ describe('EmptyState', () => {
         );
         expect(screen.getByText('Beta')).toHaveAttribute('translate', 'no');
         expect(
-            screen.getByRole('list', { name: '시그렌즈 AI가 분석하는 데이터' })
-        ).toHaveTextContent('최신 시세');
+            screen.getByRole('list', {
+                name: koMessage(
+                    'widgets.agent-chat.EmptyState.capabilitiesLabel'
+                ),
+            })
+        ).toHaveTextContent(
+            koMessage('widgets.agent-chat.EmptyState.capQuotes')
+        );
     });
 
     it('leaves how-it-works to /about: one link there, none of the old landing sections', () => {

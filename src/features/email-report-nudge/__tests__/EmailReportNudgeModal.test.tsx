@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EmailReportNudgeModal } from '@/features/email-report-nudge/ui/EmailReportNudgeModal';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('next/link', () => ({
     default: ({
@@ -66,12 +67,18 @@ describe('EmailReportNudgeModal', () => {
 
         expect(
             screen.getByRole('heading', {
-                name: '담아 둔 종목 소식을 메일로 받아 보세요',
+                name: koMessage(
+                    'features.email-report-nudge.EmailReportNudgeModal.3dc0b0'
+                ),
             })
         ).toBeInTheDocument();
         expect(screen.getByText(/담아 둔 4개 종목의/)).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '정기 리포트 설정하기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.email-report-nudge.EmailReportNudgeModal.8be329'
+                ),
+            })
         ).toHaveAttribute('href', '/email-report?from=nudge');
     });
 
@@ -133,7 +140,9 @@ describe('EmailReportNudgeModal', () => {
         );
 
         expect(screen.getByRole('status')).toHaveTextContent(
-            '담았어요. 다음 리포트부터 포함돼요'
+            koMessage(
+                'features.email-report-nudge.EmailReportNudgeModal.20cd3b'
+            )
         );
         expect(
             screen.queryByRole('button', { name: ADD_CTA })
@@ -249,7 +258,11 @@ describe('EmailReportNudgeModal', () => {
 
         await user.click(screen.getByRole('button', { name: '나중에' }));
         await user.click(
-            screen.getByRole('link', { name: '정기 리포트 설정하기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.email-report-nudge.EmailReportNudgeModal.8be329'
+                ),
+            })
         );
 
         expect(onClose).toHaveBeenCalledTimes(2);
@@ -266,11 +279,13 @@ describe('EmailReportNudgeModal', () => {
             expect(
                 track.mock.calls.filter(([event]) => event === 'nudge_shown')
             ).toEqual([['nudge_shown', { kind: 'member_setup' }]]);
-            await userEvent
-                .setup()
-                .click(
-                    screen.getByRole('link', { name: '정기 리포트 설정하기' })
-                );
+            await userEvent.setup().click(
+                screen.getByRole('link', {
+                    name: koMessage(
+                        'features.email-report-nudge.EmailReportNudgeModal.8be329'
+                    ),
+                })
+            );
             expect(track).toHaveBeenCalledWith('nudge_clicked', {
                 kind: 'member_setup',
                 cta: 'settings',

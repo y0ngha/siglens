@@ -9,6 +9,7 @@ import { REPORT_SETTINGS_HEADING_ID } from '@/features/email-report-settings/lib
 import { EmailReportSettingsSection } from '@/features/email-report-settings/ui/EmailReportSettingsSection';
 import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ToastProvider } from '@/shared/ui/ToastProvider';
 
 vi.mock('@/entities/email-report/hooks/useEmailReportSettings');
@@ -76,7 +77,11 @@ describe('EmailReportSettingsSection', () => {
                 screen.getByRole('heading', { name: '정기 리포트' })
             ).toHaveAttribute('id', REPORT_SETTINGS_HEADING_ID);
             expect(
-                screen.getByText('정기 리포트 설정을 불러오는 중')
+                screen.getByText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.e61b39'
+                    )
+                )
             ).toBeInTheDocument();
             expect(screen.queryByRole('switch')).not.toBeInTheDocument();
         });
@@ -86,7 +91,9 @@ describe('EmailReportSettingsSection', () => {
             show();
 
             expect(screen.getByRole('alert')).toHaveTextContent(
-                '정기 리포트 설정을 불러오지 못했어요.'
+                koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.4ba4b5'
+                )
             );
             await userEvent.click(
                 screen.getByRole('button', { name: '다시 시도' })
@@ -105,7 +112,13 @@ describe('EmailReportSettingsSection', () => {
             .getAllByRole('checkbox')
             .filter(box => (box as HTMLInputElement).checked);
         expect(checked).toHaveLength(2);
-        expect(screen.getByLabelText('받을 시각')).toHaveValue('21');
+        expect(
+            screen.getByLabelText(
+                koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.f0cf28'
+                )
+            )
+        ).toHaveValue('21');
         expect(
             screen.queryByRole('button', { name: /저장/ })
         ).not.toBeInTheDocument();
@@ -122,7 +135,13 @@ describe('EmailReportSettingsSection', () => {
         setup({ settings: { ...SAVED, timezone: 'Asia/Seoul' } });
         show();
 
-        expect(screen.getByText('한국 시간 기준이에요.')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.timezoneSeoul'
+                )
+            )
+        ).toBeInTheDocument();
     });
 
     describe('꺼져 있을 때', () => {
@@ -137,7 +156,9 @@ describe('EmailReportSettingsSection', () => {
             expect(screen.queryByRole('switch')).not.toBeInTheDocument();
             expect(
                 screen.getByText(
-                    '고른 요일과 시각에 보유종목과 관심종목 소식을 보내 드려요.'
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.description'
+                    )
                 )
             ).toBeInTheDocument();
         });
@@ -146,7 +167,13 @@ describe('EmailReportSettingsSection', () => {
             setup({ settings: OFF });
             show();
 
-            expect(screen.getByLabelText('받을 시각')).toBeDisabled();
+            expect(
+                screen.getByLabelText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.f0cf28'
+                    )
+                )
+            ).toBeDisabled();
             expect(screen.getAllByRole('checkbox')[0]).toBeDisabled();
         });
 
@@ -163,7 +190,11 @@ describe('EmailReportSettingsSection', () => {
                 timezone: 'Europe/Berlin',
             });
             expect(
-                await screen.findByText('정기 리포트를 켰어요')
+                await screen.findByText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.enabledToast'
+                    )
+                )
             ).toBeInTheDocument();
             expect(reportSwitch()).toBeChecked();
             expect(
@@ -172,7 +203,13 @@ describe('EmailReportSettingsSection', () => {
             expect(
                 screen.getByRole('heading', { name: '정기 리포트' })
             ).toHaveFocus();
-            expect(screen.getByLabelText('받을 시각')).toBeEnabled();
+            expect(
+                screen.getByLabelText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.f0cf28'
+                    )
+                )
+            ).toBeEnabled();
         });
 
         it('켜기가 실패하면 받기 버튼으로 되돌리고 이유를 알린다', async () => {
@@ -209,7 +246,11 @@ describe('EmailReportSettingsSection', () => {
                 expect.objectContaining({ enabled: false, daysOfWeek: [1, 3] })
             );
             expect(
-                await screen.findByText('정기 리포트를 껐어요')
+                await screen.findByText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.disabledToast'
+                    )
+                )
             ).toBeInTheDocument();
             expect(
                 screen.getByRole('button', { name: ENABLE })
@@ -221,7 +262,11 @@ describe('EmailReportSettingsSection', () => {
             show();
 
             await userEvent.selectOptions(
-                screen.getByLabelText('받을 시각'),
+                screen.getByLabelText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.f0cf28'
+                    )
+                ),
                 '6'
             );
 
@@ -231,8 +276,20 @@ describe('EmailReportSettingsSection', () => {
                 sendHour: 6,
                 timezone: 'Europe/Berlin',
             });
-            expect(await screen.findByText('저장했어요')).toBeInTheDocument();
-            expect(screen.getByLabelText('받을 시각')).toHaveValue('6');
+            expect(
+                await screen.findByText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.savedToast'
+                    )
+                )
+            ).toBeInTheDocument();
+            expect(
+                screen.getByLabelText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.f0cf28'
+                    )
+                )
+            ).toHaveValue('6');
         });
 
         it('요일을 고르면 바로 저장한다', async () => {
@@ -244,7 +301,13 @@ describe('EmailReportSettingsSection', () => {
             expect(mutateAsync).toHaveBeenCalledExactlyOnceWith(
                 expect.objectContaining({ daysOfWeek: [1, 3, 5] })
             );
-            expect(await screen.findByText('저장했어요')).toBeInTheDocument();
+            expect(
+                await screen.findByText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.savedToast'
+                    )
+                )
+            ).toBeInTheDocument();
         });
 
         it('마지막 남은 요일은 해제할 수 없다(저장도 가지 않는다)', async () => {
@@ -255,7 +318,11 @@ describe('EmailReportSettingsSection', () => {
 
             // 고른 상태에서는 안내가 없다 — 늘 보이면 오류처럼 읽혔다.
             const hintLine = within(
-                screen.getByRole('group', { name: '받을 요일' })
+                screen.getByRole('group', {
+                    name: koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.b081bb'
+                    ),
+                })
             ).getByRole('status');
             expect(hintLine).toBeEmptyDOMElement();
 
@@ -264,7 +331,11 @@ describe('EmailReportSettingsSection', () => {
 
             expect(mutateAsync).not.toHaveBeenCalled();
             expect(monday).toBeChecked();
-            expect(hintLine).toHaveTextContent('최소 하루는 골라야 해요.');
+            expect(hintLine).toHaveTextContent(
+                koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.f1ce16'
+                )
+            );
 
             // 다른 요일을 고르면 안내는 사라진다.
             await userEvent.click(screen.getByRole('checkbox', { name: '수' }));
@@ -281,14 +352,24 @@ describe('EmailReportSettingsSection', () => {
             show();
 
             await userEvent.selectOptions(
-                screen.getByLabelText('받을 시각'),
+                screen.getByLabelText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.f0cf28'
+                    )
+                ),
                 '6'
             );
 
             expect(
                 await screen.findByText('올바른 시각을 골라 주세요.')
             ).toBeInTheDocument();
-            expect(screen.getByLabelText('받을 시각')).toHaveValue('21');
+            expect(
+                screen.getByLabelText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.f0cf28'
+                    )
+                )
+            ).toHaveValue('21');
         });
 
         it('스위치를 끄면 포커스가 구역 제목으로 가고, 저장이 가는 동안 받기 버튼을 눌러도 요청이 겹치지 않는다', async () => {
@@ -314,7 +395,11 @@ describe('EmailReportSettingsSection', () => {
             show();
 
             await userEvent.selectOptions(
-                screen.getByLabelText('받을 시각'),
+                screen.getByLabelText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.f0cf28'
+                    )
+                ),
                 '6'
             );
 
@@ -371,7 +456,11 @@ describe('EmailReportSettingsSection', () => {
             show();
 
             await userEvent.click(screen.getByRole('button', { name: ENABLE }));
-            await screen.findByText('정기 리포트를 켰어요');
+            await screen.findByText(
+                koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.enabledToast'
+                )
+            );
 
             expect(trackFunnelEvent).toHaveBeenCalledExactlyOnceWith(
                 'report_enabled',
@@ -385,7 +474,11 @@ describe('EmailReportSettingsSection', () => {
             show();
 
             await userEvent.click(screen.getByRole('button', { name: ENABLE }));
-            await screen.findByText('정기 리포트를 켰어요');
+            await screen.findByText(
+                koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.enabledToast'
+                )
+            );
 
             expect(trackFunnelEvent).toHaveBeenCalledWith('report_enabled', {
                 source: 'nudge',
@@ -397,10 +490,18 @@ describe('EmailReportSettingsSection', () => {
             show();
 
             await userEvent.selectOptions(
-                screen.getByLabelText('받을 시각'),
+                screen.getByLabelText(
+                    koMessage(
+                        'features.email-report-settings.EmailReportSettingsSection.f0cf28'
+                    )
+                ),
                 '6'
             );
-            await screen.findByText('저장했어요');
+            await screen.findByText(
+                koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.savedToast'
+                )
+            );
 
             expect(trackFunnelEvent).not.toHaveBeenCalled();
         });

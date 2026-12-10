@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import MarketError from '../error';
 
 describe('MarketError (/market route error boundary)', () => {
@@ -17,7 +18,9 @@ describe('MarketError (/market route error boundary)', () => {
         const reset = vi.fn();
         render(<MarketError error={error} reset={reset} />);
 
-        screen.getByRole('button', { name: '다시 시도' }).click();
+        screen
+            .getByRole('button', { name: koMessage('app.market.error.0c767c') })
+            .click();
 
         expect(reset).toHaveBeenCalledTimes(1);
     });

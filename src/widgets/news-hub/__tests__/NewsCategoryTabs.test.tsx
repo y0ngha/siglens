@@ -17,6 +17,7 @@ vi.mock('next/link', () => ({
 
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { NewsCategoryTabs } from '../NewsCategoryTabs';
 
 describe('NewsCategoryTabs', () => {
@@ -37,10 +38,14 @@ describe('NewsCategoryTabs', () => {
             expect(link).toHaveAttribute('href', href);
         }
         expect(
-            screen.queryByRole('link', { name: '암호화폐' })
+            screen.queryByRole('link', {
+                name: koMessage('widgets.home.PopularTickers.crypto'),
+            })
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('link', { name: '국내 증시' })
+            screen.queryByRole('link', {
+                name: koMessage('entities.market-news.category.kr.shortLabel'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -49,7 +54,9 @@ describe('NewsCategoryTabs', () => {
 
         // 링크만 세면 현재 탭이 빠져 순서 검증이 무의미해진다 — nav의 자식을
         // 그대로 읽는다.
-        const nav = screen.getByRole('navigation', { name: '뉴스 카테고리' });
+        const nav = screen.getByRole('navigation', {
+            name: koMessage('widgets.news-hub.NewsCategoryTabs.ab8544'),
+        });
         const labelsInOrder = [...nav.children].map(el => el.textContent);
         expect(labelsInOrder).toEqual(['일반', '주식', '외환', '아티클']);
     });
@@ -97,7 +104,9 @@ describe('NewsCategoryTabs', () => {
     it('exposes a labelled navigation landmark that scrolls horizontally on narrow viewports', () => {
         render(<NewsCategoryTabs activeCategory="general" />);
 
-        const nav = screen.getByRole('navigation', { name: '뉴스 카테고리' });
+        const nav = screen.getByRole('navigation', {
+            name: koMessage('widgets.news-hub.NewsCategoryTabs.ab8544'),
+        });
         expect(nav).toBeInTheDocument();
         // overflow-x-auto is what prevents the 5 tabs from overflowing at 375px.
         expect(nav.className).toContain('overflow-x-auto');

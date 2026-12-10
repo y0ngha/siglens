@@ -7,6 +7,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { VocTrigger } from '@/entities/feedback/types';
 import { isVocPromptRetired } from '@/shared/lib/vocPromptStorage';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { VocPromptModal } from '../ui/VocPromptModal';
 
 const stars = () => screen.getAllByRole('radio');
@@ -32,11 +33,13 @@ describe('VocPromptModal', () => {
         renderModal();
 
         expect(
-            screen.getByRole('dialog', { name: '시그렌즈, 써 보니 어떠세요?' })
+            screen.getByRole('dialog', {
+                name: koMessage('features.voc-prompt.VocPromptModal.title'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByText(
-                '별점과 한 줄 의견을 남겨 주시면 서비스 개선에 반영할게요.'
+                koMessage('features.voc-prompt.VocPromptModal.body')
             )
         ).toBeInTheDocument();
         expect(
@@ -51,7 +54,7 @@ describe('VocPromptModal', () => {
         ]);
         expect(
             screen.getByPlaceholderText(
-                '좋았던 점이나 아쉬운 점을 자유롭게 적어 주세요 (선택)'
+                koMessage('features.voc-prompt.VocPromptModal.placeholder')
             )
         ).toBeInTheDocument();
     });
@@ -300,7 +303,7 @@ describe('VocPromptModal', () => {
             await user.click(submitButton());
 
             expect(await screen.findByRole('status')).toHaveTextContent(
-                '의견 고마워요'
+                koMessage('features.voc-prompt.VocPromptModal.thanks')
             );
             expect(onClose).not.toHaveBeenCalled();
 
@@ -323,7 +326,7 @@ describe('VocPromptModal', () => {
             await user.click(submitButton());
 
             expect(await screen.findByRole('alert')).toHaveTextContent(
-                '의견을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'
+                koMessage('features.voc-prompt.VocPromptModal.failed')
             );
             expect(onClose).not.toHaveBeenCalled();
             expect(screen.getByLabelText('의견')).toHaveValue('아쉬워요');
@@ -332,7 +335,7 @@ describe('VocPromptModal', () => {
 
             await waitFor(() =>
                 expect(screen.getByRole('status')).toHaveTextContent(
-                    '의견 고마워요'
+                    koMessage('features.voc-prompt.VocPromptModal.thanks')
                 )
             );
             expect(actions.submit).toHaveBeenCalledTimes(2);

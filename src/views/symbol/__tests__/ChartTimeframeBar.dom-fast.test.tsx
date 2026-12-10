@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ChartTimeframeBar } from '@/views/symbol/ui/chart/ChartTimeframeBar';
 
 const peekBand = vi.hoisted(() => ({ isThin: false }));
@@ -98,7 +99,9 @@ describe('ChartTimeframeBar', () => {
         render(<ChartTimeframeBar {...BASE} headingName={NAME} />);
 
         expect(
-            screen.queryByRole('button', { name: '분석 전체 보기' })
+            screen.queryByRole('button', {
+                name: koMessage('widgets.analysis.peekBar.open'),
+            })
         ).toBeNull();
     });
 
@@ -106,7 +109,9 @@ describe('ChartTimeframeBar', () => {
         peekBand.isThin = true;
         render(<ChartTimeframeBar {...BASE} headingName={NAME} />);
 
-        const open = screen.getByRole('button', { name: '분석 전체 보기' });
+        const open = screen.getByRole('button', {
+            name: koMessage('widgets.analysis.peekBar.open'),
+        });
         // md 이상에는 시트가 없어 탐침이 0을 재도(thin) 버튼은 CSS로 숨는다.
         expect(open).toHaveClass('md:hidden');
         open.click();

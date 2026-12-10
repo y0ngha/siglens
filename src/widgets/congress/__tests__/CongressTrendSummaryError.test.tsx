@@ -10,6 +10,7 @@ vi.mock('@/shared/api/fmp/fmpUserMessage', () => ({
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { FallbackProps } from 'react-error-boundary';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { CongressTrendSummaryError } from '../CongressTrendSummaryError';
 
 // FallbackProps.error is typed `any`; helper keeps the test call sites readable.
@@ -52,7 +53,7 @@ describe('CongressTrendSummaryError', () => {
         renderError('just a string');
 
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '동향을 해석하는 중에 문제가 생겼어요.'
+            koMessage('widgets.congress.CongressTrendSummaryError.dafb12')
         );
     });
 
@@ -61,7 +62,11 @@ describe('CongressTrendSummaryError', () => {
         const reset = vi.fn();
 
         renderError(new Error('x'), reset);
-        fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.news.NewsAiSummary.0c767c'),
+            })
+        );
 
         expect(reset).toHaveBeenCalledTimes(1);
     });

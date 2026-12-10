@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useForgotPasswordForm } from '@/features/auth-password-reset/hooks/useForgotPasswordForm';
 import { ForgotPasswordForm } from '@/features/auth-password-reset/ui/ForgotPasswordForm';
 import type { ForgotPasswordFormState } from '@/shared/lib/auth/formTypes';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: {}, sql: () => null })),
@@ -26,7 +27,11 @@ describe('ForgotPasswordForm', () => {
         render(<ForgotPasswordForm />);
         expect(screen.getByLabelText('이메일')).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '재설정 링크 보내기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.auth-password-reset.ForgotPasswordForm.f4d6d3'
+                ),
+            })
         ).toBeInTheDocument();
     });
 
@@ -41,7 +46,13 @@ describe('ForgotPasswordForm', () => {
         setFormState({ submitted: true });
         render(<ForgotPasswordForm />);
         expect(screen.getByRole('status')).toBeInTheDocument();
-        expect(screen.getByText('메일을 확인해 주세요')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage(
+                    'features.auth-password-reset.ForgotPasswordForm.fe04f2'
+                )
+            )
+        ).toBeInTheDocument();
     });
 
     it('hides form fields after submission', () => {
@@ -49,7 +60,11 @@ describe('ForgotPasswordForm', () => {
         render(<ForgotPasswordForm />);
         expect(screen.queryByLabelText('이메일')).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: '재설정 링크 보내기' })
+            screen.queryByRole('button', {
+                name: koMessage(
+                    'features.auth-password-reset.ForgotPasswordForm.f4d6d3'
+                ),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -57,7 +72,7 @@ describe('ForgotPasswordForm', () => {
         setFormState({ submitted: false, errorCode: 'invalid_email' });
         render(<ForgotPasswordForm />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '이메일 형식을 확인해 주세요.'
+            koMessage('entities.auth.error.emailInvalid')
         );
     });
 
@@ -68,7 +83,7 @@ describe('ForgotPasswordForm', () => {
         });
         render(<ForgotPasswordForm />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '이메일 형식을 확인해 주세요.'
+            koMessage('entities.auth.error.emailInvalid')
         );
     });
 

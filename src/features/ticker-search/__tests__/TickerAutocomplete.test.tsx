@@ -7,6 +7,7 @@ import {
 import { TickerAutocomplete } from '@/features/ticker-search/ui/TickerAutocomplete';
 import type { TickerSearchResult } from '@/shared/lib/types';
 import { defined } from '@/shared/test-utils/defined';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: {}, sql: () => null })),
@@ -102,7 +103,11 @@ describe('TickerAutocomplete', () => {
             status: 'searching',
         });
         render(<TickerAutocomplete />);
-        expect(screen.getByText('검색 중…')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('features.ticker-search.search.searchingEllipsis')
+            )
+        ).toBeInTheDocument();
     });
 
     it('shows no results message', () => {
@@ -113,7 +118,11 @@ describe('TickerAutocomplete', () => {
             results: [],
         });
         render(<TickerAutocomplete />);
-        expect(screen.getByText('검색 결과 없음')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('features.ticker-search.TickerAutocomplete.5dd6d9')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders result items with option role', () => {
@@ -303,7 +312,9 @@ describe('TickerAutocomplete', () => {
         });
         render(<TickerAutocomplete />);
         expect(
-            screen.getByText('검색 결과 없음. 티커(예: AAPL)로 검색해 보세요')
+            screen.getByText(
+                koMessage('features.ticker-search.TickerAutocomplete.e62852')
+            )
         ).toBeInTheDocument();
     });
 
@@ -553,7 +564,7 @@ describe('TickerAutocomplete', () => {
 
         expect(
             screen.getByText(
-                '검색을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+                koMessage('features.ticker-search.search.loadFailedRetry')
             )
         ).toBeInTheDocument();
         expect(screen.queryByText(/검색 결과 없음/)).toBeNull();
@@ -569,10 +580,11 @@ describe('TickerAutocomplete', () => {
         });
         render(<TickerAutocomplete />);
 
-        expect(screen.getByText('검색 결과 없음')).toHaveAttribute(
-            'aria-hidden',
-            'true'
-        );
+        expect(
+            screen.getByText(
+                koMessage('features.ticker-search.TickerAutocomplete.5dd6d9')
+            )
+        ).toHaveAttribute('aria-hidden', 'true');
         expect(screen.getByRole('status')).toHaveTextContent(/결과/);
     });
 
@@ -631,7 +643,13 @@ describe('TickerAutocomplete', () => {
                 results: [],
             });
             render(<TickerAutocomplete />);
-            expect(screen.getByText('검색 결과 없음')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage(
+                        'features.ticker-search.TickerAutocomplete.5dd6d9'
+                    )
+                )
+            ).toBeInTheDocument();
             expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
             expect(screen.getByRole('combobox')).toHaveAttribute(
                 'aria-expanded',

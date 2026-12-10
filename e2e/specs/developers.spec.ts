@@ -2,6 +2,7 @@ import {
     API_KEY_ENV_NAME,
     PUBLIC_API_RATE_LIMITS,
 } from '@/shared/config/publicApi';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { normalizeReactSsrText } from '../support/ssrText';
 
@@ -140,16 +141,24 @@ test.describe('developers page', () => {
             page.getByRole('heading', { level: 1, name: '시그렌즈 API 문서' })
         ).toBeVisible();
         await expect(
-            page.getByRole('link', { name: 'API 키 만들기' })
+            page.getByRole('link', {
+                name: koMessage('views.developers.hero.createKey'),
+            })
         ).toHaveAttribute('href', '/account');
 
         // 데스크톱에서 목차는 따라다닌다(sticky). 좁은 화면 배치는 아래 모바일 테스트가 본다.
-        const nav = page.getByRole('navigation', { name: '개발자 문서 목차' });
+        const nav = page.getByRole('navigation', {
+            name: koMessage('views.developers.toc.label'),
+        });
         await expect(nav).toBeVisible();
         await expect
             .poll(() => nav.evaluate(el => getComputedStyle(el).position))
             .toBe('sticky');
-        await nav.getByRole('link', { name: '도구 레퍼런스' }).click();
+        await nav
+            .getByRole('link', {
+                name: koMessage('views.developers.tools.title'),
+            })
+            .click();
         await expect(page).toHaveURL(/#tools$/);
         await expect(
             page.getByRole('heading', { level: 3, name: 'search_ticker' })
@@ -188,7 +197,10 @@ test.describe('developers page', () => {
     }) => {
         await page.goto(PATH);
         const downloads = page.locator('section', {
-            has: page.getByRole('heading', { level: 2, name: '내려받기' }),
+            has: page.getByRole('heading', {
+                level: 2,
+                name: koMessage('views.developers.downloads.title'),
+            }),
         });
         const hrefs = await downloads
             .getByRole('link')
@@ -212,8 +224,12 @@ test.describe('developers page', () => {
         await page.goto('/');
         await expect(
             page
-                .getByRole('navigation', { name: '사이트 정보' })
-                .getByRole('link', { name: '개발자 API' })
+                .getByRole('navigation', {
+                    name: koMessage('widgets.layout.Footer.5f5d12'),
+                })
+                .getByRole('link', {
+                    name: koMessage('shared.seo.developers.title'),
+                })
         ).toHaveAttribute('href', '/developers');
 
         await page.goto(PATH);

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // @vitest-environment jsdom
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { getNewsCardsAction } from '@/entities/news-article/actions/getNewsCardsAction';
 import { useWaitForNewsCards } from '@/entities/news-article/hooks/useWaitForNewsCards';
@@ -54,8 +54,15 @@ function makeQueryWrapper() {
     };
 }
 
+/** fake timer를 act 안에서 진행한다 — 폴링 effect·쿼리 업데이트가 함께 flush된다. */
+const advance = (ms: number) =>
+    act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+    });
+
 describe('useWaitForNewsCards', () => {
     afterEach(() => {
+        vi.useRealTimers();
         mockGetCards.mockReset();
         vi.restoreAllMocks();
     });
@@ -90,21 +97,21 @@ describe('useWaitForNewsCards', () => {
     });
 
     it('enabled=false면 폴링하지 않고, true가 되면 폴링을 시작해 준비 상태가 된다', async () => {
+        vi.useFakeTimers();
         mockGetCards.mockResolvedValue([ENRICHED_ITEM]);
         const { result, rerender } = renderHook(
             ({ enabled }) => useWaitForNewsCards('PCLOF', false, enabled),
             { wrapper: makeQueryWrapper(), initialProps: { enabled: false } }
         );
 
-        await new Promise(resolve => setTimeout(resolve, 120));
+        await advance(120);
         expect(mockGetCards).not.toHaveBeenCalled();
         expect(result.current.isReady).toBe(false);
 
         rerender({ enabled: true });
 
-        await waitFor(() => {
-            expect(result.current.isReady).toBe(true);
-        });
+        await advance(200);
+        expect(result.current.isReady).toBe(true);
     });
 
     it('does not call getNewsCardsAction when initiallyReady is true', () => {
@@ -121,6 +128,7 @@ describe('useWaitForNewsCards', () => {
      * 나갔다.
      */
     it('MAX_POLL_DURATION_MS를 넘기면 폴링을 멈춘다', async () => {
+        vi.useFakeTimers();
         mockGetCards.mockResolvedValue([PENDING_ITEM]);
         const nowSpy = vi.spyOn(Date, 'now');
         const t0 = 1_700_000_000_000;
@@ -130,15 +138,16 @@ describe('useWaitForNewsCards', () => {
             wrapper: makeQueryWrapper(),
         });
 
-        await waitFor(() => expect(mockGetCards).toHaveBeenCalled());
+        await advance(0);
+        expect(mockGetCards).toHaveBeenCalled();
         const callsBeforeDeadline = mockGetCards.mock.calls.length;
 
         // 시계를 상한 너머로 밀면 그 뒤 첫 결과에서 스스로 접는다 — 판정이 결과마다
         // 돌기 때문에 상한을 넘긴 뒤 요청이 최대 한 번 더 나갈 수 있다.
         nowSpy.mockReturnValue(t0 + MAX_POLL_DURATION_MS + 1);
-        await new Promise(resolve => setTimeout(resolve, 160)); // 3 tick 분량
+        await advance(160); // 3 tick 분량
         const callsAfterDeadline = mockGetCards.mock.calls.length;
-        await new Promise(resolve => setTimeout(resolve, 160));
+        await advance(160);
 
         expect(callsAfterDeadline).toBeLessThanOrEqual(callsBeforeDeadline + 1);
         expect(mockGetCards.mock.calls.length).toBe(callsAfterDeadline);
@@ -146,21 +155,17 @@ describe('useWaitForNewsCards', () => {
 
     it('기사가 아예 없으면 EMPTY_SNAPSHOT_MAX_POLLS에서 접는다', async () => {
         // 빈 목록은 보강될 것이 없다 — 5분을 다 기다릴 이유가 없다.
+        vi.useFakeTimers();
         mockGetCards.mockResolvedValue([]);
         renderHook(() => useWaitForNewsCards('AAPL', false), {
             wrapper: makeQueryWrapper(),
         });
 
-        await waitFor(
-            () =>
-                expect(mockGetCards.mock.calls.length).toBe(
-                    EMPTY_SNAPSHOT_MAX_POLLS
-                ),
-            { timeout: 3_000 }
-        );
+        await advance(3_000);
+        expect(mockGetCards.mock.calls.length).toBe(EMPTY_SNAPSHOT_MAX_POLLS);
 
         const settled = mockGetCards.mock.calls.length;
-        await new Promise(resolve => setTimeout(resolve, 160));
+        await advance(160);
         expect(mockGetCards.mock.calls.length).toBe(settled);
     });
 
@@ -168,17 +173,15 @@ describe('useWaitForNewsCards', () => {
         // 조기 종료는 "기사가 아예 없다"에만 걸려야 한다. 이 조건이 빠지면 무조건
         // 20회(60초)에서 접혀 5분 계약이 사라지고, 하필 LLM 보강을 기다리는
         // 꼬리 케이스가 그 대상이다.
+        vi.useFakeTimers();
         mockGetCards.mockResolvedValue([PENDING_ITEM]);
         renderHook(() => useWaitForNewsCards('AAPL', false), {
             wrapper: makeQueryWrapper(),
         });
 
-        await waitFor(
-            () =>
-                expect(mockGetCards.mock.calls.length).toBeGreaterThan(
-                    EMPTY_SNAPSHOT_MAX_POLLS
-                ),
-            { timeout: 3_000 }
+        await advance(3_000);
+        expect(mockGetCards.mock.calls.length).toBeGreaterThan(
+            EMPTY_SNAPSHOT_MAX_POLLS
         );
     });
 
@@ -187,6 +190,7 @@ describe('useWaitForNewsCards', () => {
         // (Next가 `[symbol]` 세그먼트를 param으로 keying). 여기서 prop을 갈아끼우는
         // 것은 **effect 재시작 + 늦은 응답**이라는 같은 형상을 최소 비용으로
         // 재현하기 위해서다 — 실제로 막는 대상은 언마운트 후 쓰기다.
+        vi.useFakeTimers();
         let resolveStale: ((items: NewsDisplayItem[]) => void) | undefined;
         mockGetCards.mockImplementationOnce(
             () =>
@@ -200,7 +204,8 @@ describe('useWaitForNewsCards', () => {
             { wrapper: makeQueryWrapper(), initialProps: { symbol: 'AAPL' } }
         );
 
-        await waitFor(() => expect(resolveStale).toBeDefined());
+        await advance(0);
+        expect(resolveStale).toBeDefined();
 
         // 새 종목은 보강된 카드가 없다.
         mockGetCards.mockResolvedValue([PENDING_ITEM]);
@@ -208,7 +213,7 @@ describe('useWaitForNewsCards', () => {
 
         // 옛 종목의 응답이 이제 도착한다.
         resolveStale?.([ENRICHED_ITEM]);
-        await new Promise(resolve => setTimeout(resolve, 120));
+        await advance(120);
 
         expect(result.current.isReady).toBe(false);
     });

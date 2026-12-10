@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -90,9 +91,11 @@ test.describe('not found', () => {
         await page.getByRole('link', { name: /홈으로 돌아가기/ }).click();
         await page.waitForURL('**/');
         await expect(
-            page
-                .getByRole('banner')
-                .getByRole('combobox', { name: '종목 티커 검색' })
+            page.getByRole('banner').getByRole('combobox', {
+                name: koMessage(
+                    'features.ticker-search.TickerAutocomplete.30cf1e'
+                ),
+            })
         ).toBeVisible();
     });
 
@@ -171,7 +174,9 @@ test.describe('not found', () => {
 
         await expect(page).toHaveTitle('페이지를 찾을 수 없어요 | 시그렌즈 AI');
         await expect(
-            page.getByRole('link', { name: '새 대화 시작' })
+            page.getByRole('link', {
+                name: koMessage('app.ai.not-found.04598e'),
+            })
         ).toBeVisible();
         // 메인 사이트의 시장 내비는 SIGLENS AI에 없다.
         await expect(page.getByRole('navigation')).toHaveCount(0);

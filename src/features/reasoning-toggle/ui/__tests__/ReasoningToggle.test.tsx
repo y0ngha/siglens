@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ReasoningToggle } from '@/features/reasoning-toggle/ui/ReasoningToggle';
-import { koMessage } from '@/shared/test-utils/koMessage';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 
 // 기능 이름은 이제 `features.reasoning-toggle.a11y.featureLabel` 키다 —
@@ -28,7 +28,11 @@ const TOOLTIP_LINES = [
 ];
 
 function openTooltip() {
-    fireEvent.click(screen.getByRole('button', { name: '추가 정보' }));
+    fireEvent.click(
+        screen.getByRole('button', {
+            name: koMessage('shared.ui.InfoTooltip.9b3193'),
+        })
+    );
 }
 
 describe('ReasoningToggle', () => {
@@ -72,10 +76,22 @@ describe('ReasoningToggle', () => {
                 canUse={false}
             />
         );
-        expect(screen.getByText('회원 전용')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage(
+                    'features.reasoning-toggle.ReasoningToggle.membersOnly'
+                )
+            )
+        ).toBeInTheDocument();
 
         rerender(<ReasoningToggle checked={false} onChange={vi.fn()} canUse />);
-        expect(screen.queryByText('회원 전용')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage(
+                    'features.reasoning-toggle.ReasoningToggle.membersOnly'
+                )
+            )
+        ).toBeNull();
     });
 
     it('uses the renamed aria-label for members', () => {
@@ -337,11 +353,18 @@ describe('ReasoningToggle', () => {
             />,
             { locale: 'ja' }
         );
-        fireEvent.click(screen.getByRole('button', { name: '追加情報' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: catalogMessage('ja', 'shared.ui.InfoTooltip.9b3193'),
+            })
+        );
 
         expect(
             screen.getByText(
-                'オンにすると、指標、ニュース、シナリオをより丁寧に検討した詳しい分析をお届けします。'
+                catalogMessage(
+                    'ja',
+                    'features.reasoning-toggle.ReasoningToggle.ddf353'
+                )
             )
         ).toBeInTheDocument();
     });

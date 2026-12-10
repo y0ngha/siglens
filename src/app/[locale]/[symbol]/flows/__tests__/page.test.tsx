@@ -119,7 +119,6 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 import FlowsPage, {
     generateMetadata,
     generateStaticParams,
-    revalidate,
 } from '@/app/[locale]/[symbol]/flows/page';
 import { requireResolvableAsset } from '@/app/[locale]/[symbol]/requireResolvableAsset';
 import { getInvestorFlowsScorecard } from '@/entities/investor-flows/server/getInvestorFlowsScorecard';
@@ -160,10 +159,6 @@ function arrange(flows: Record<string, unknown>) {
 }
 
 describe('flows page ISR config', () => {
-    it('revalidate는 리터럴 43200(12h) — 스냅샷 캐시 TTL과 같다', () => {
-        expect(revalidate).toBe(43200);
-    });
-
     it('generateStaticParams는 빈 배열(on-demand ISR)', async () => {
         expect(await generateStaticParams()).toEqual([]);
     });

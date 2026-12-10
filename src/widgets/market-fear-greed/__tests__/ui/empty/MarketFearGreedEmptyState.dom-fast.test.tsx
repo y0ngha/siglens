@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { MarketFearGreedEmptyState } from '@/widgets/market-fear-greed/ui/empty/MarketFearGreedEmptyState';
 
@@ -6,7 +7,11 @@ describe('MarketFearGreedEmptyState', () => {
     it('renders the insufficient-data message', () => {
         const { getByText } = render(<MarketFearGreedEmptyState />);
         expect(
-            getByText('시장 공포 탐욕 지수를 계산할 데이터가 부족해요.')
+            getByText(
+                koMessage(
+                    'widgets.market-fear-greed.MarketFearGreedPage.1d7b3e'
+                )
+            )
         ).toBeInTheDocument();
     });
 

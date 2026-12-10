@@ -12,6 +12,7 @@ import type {
     ChatSymbolChanges,
     ChatSymbolChangesResult,
 } from '@/entities/chat-conversation/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SinceEarlierCard } from '@/widgets/agent-chat/message/SinceEarlierCard';
 import en from '../../../../../messages/en.json';
 import ja from '../../../../../messages/ja.json';
@@ -89,7 +90,7 @@ describe('SinceEarlierCard', () => {
         const status = screen.getByRole('status');
         await waitFor(() =>
             expect(status).toHaveTextContent(
-                '분석 이후 달라진 점을 아래에 보여 드려요'
+                koMessage('widgets.agent-chat.sinceEarlier.announce')
             )
         );
         expect(screen.getByRole('status')).toBe(status);
@@ -338,7 +339,7 @@ describe('SinceEarlierCard', () => {
             renderCard([changes({ trendMeasured: false })]);
             expect(
                 await screen.findByText(
-                    '추세는 데이터가 부족해 비교하지 못했어요'
+                    koMessage('widgets.agent-chat.sinceEarlier.partialTrend')
                 )
             ).toBeInTheDocument();
             expect(screen.queryByText(/달라진 점은 없어요/)).toBeNull();
@@ -473,7 +474,7 @@ describe('SinceEarlierCard', () => {
         ]);
         expect(
             await screen.findByText(
-                '분석한 지 오래돼 비교할 수 없어요. 새로 분석해 보세요.'
+                koMessage('widgets.agent-chat.sinceEarlier.tooOld')
             )
         ).toBeInTheDocument();
         expect(

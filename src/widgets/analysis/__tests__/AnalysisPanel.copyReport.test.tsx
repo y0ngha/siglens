@@ -9,6 +9,7 @@ vi.mock('../StaleAnalysisBanner', () => ({ StaleAnalysisBanner: () => null }));
 import { render, screen } from '@testing-library/react';
 import type { AnalysisResponse } from '@y0ngha/siglens-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AnalysisPanel } from '../AnalysisPanel';
 
 const analysis = {
@@ -47,7 +48,9 @@ describe('AnalysisPanel 리포트 복사 (showCopyReport)', () => {
         renderPanel(false);
 
         expect(
-            screen.queryByRole('button', { name: '리포트 복사' })
+            screen.queryByRole('button', {
+                name: koMessage('widgets.analysis.AnalysisPanel.32f681'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -61,7 +64,9 @@ describe('AnalysisPanel 리포트 복사 (showCopyReport)', () => {
         renderPanel(true);
 
         expect(
-            screen.getByRole('button', { name: '리포트 복사' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.AnalysisPanel.32f681'),
+            })
         ).toBeInTheDocument();
         expect(useCopyAnalysisReport).toHaveBeenCalledWith(
             expect.objectContaining({

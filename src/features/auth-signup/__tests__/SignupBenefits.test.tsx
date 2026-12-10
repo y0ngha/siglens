@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { SignupBenefits } from '@/features/auth-signup/ui/SignupBenefits';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 
 describe('SignupBenefits', () => {
@@ -8,7 +9,7 @@ describe('SignupBenefits', () => {
 
         const heading = screen.getByRole('heading', {
             level: 2,
-            name: '회원 혜택',
+            name: koMessage('features.auth-signup.SignupBenefits.heading'),
         });
         expect(heading).toBeInTheDocument();
         // 첫 화면에 가입 버튼이 들어오도록 보이는 제목 줄은 두지 않는다.
@@ -50,7 +51,9 @@ describe('SignupBenefits', () => {
         render(<SignupBenefits />);
 
         expect(
-            screen.getByRole('region', { name: '회원 혜택' })
+            screen.getByRole('region', {
+                name: koMessage('features.auth-signup.SignupBenefits.heading'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -58,7 +61,12 @@ describe('SignupBenefits', () => {
         renderWithIntl(<SignupBenefits />, { locale: 'en' });
 
         expect(
-            screen.getByRole('heading', { name: 'Member benefits' })
+            screen.getByRole('heading', {
+                name: catalogMessage(
+                    'en',
+                    'features.auth-signup.SignupBenefits.heading'
+                ),
+            })
         ).toBeInTheDocument();
         const items = screen
             .getAllByRole('listitem')

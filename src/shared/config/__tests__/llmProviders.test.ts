@@ -4,10 +4,6 @@ import {
 } from '@/shared/config/llmProviders';
 
 describe('LLM_PROVIDER_VALUES', () => {
-    it('비어있지 않은 배열이다', () => {
-        expect(LLM_PROVIDER_VALUES.length).toBeGreaterThan(0);
-    });
-
     it('모든 항목이 비어있지 않은 문자열이다', () => {
         for (const provider of LLM_PROVIDER_VALUES) {
             expect(typeof provider).toBe('string');
@@ -30,10 +26,6 @@ describe('LLM_PROVIDER_VALUES', () => {
                 'deepseek',
             ])
         );
-    });
-
-    it('4개 프로바이더가 정의되어 있다', () => {
-        expect(LLM_PROVIDER_VALUES).toHaveLength(4);
     });
 });
 

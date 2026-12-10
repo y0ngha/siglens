@@ -17,7 +17,9 @@ describe('ValuationCard', () => {
     it('renders metric values when metrics provided', () => {
         render(<ValuationCard metrics={SAMPLE_METRICS} />);
         expect(
-            screen.getByRole('heading', { name: '밸류에이션' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.fundamental.ValuationCard.12a32f'),
+            })
         ).toBeInTheDocument();
         expect(screen.getByText('PER')).toBeInTheDocument();
     });
@@ -25,7 +27,9 @@ describe('ValuationCard', () => {
     it('renders empty state with heading when metrics is null', () => {
         render(<ValuationCard metrics={null} />);
         expect(
-            screen.getByRole('heading', { name: '밸류에이션' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.fundamental.ValuationCard.12a32f'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByText(
@@ -116,7 +120,11 @@ describe('ValuationCard', () => {
                 />
             );
             expect(
-                screen.getByText('PER과 PBR은 데이터 제공처 기준이에요.')
+                screen.getByText(
+                    koMessage(
+                        'widgets.fundamental.ValuationCard.krBasisProvider'
+                    )
+                )
             ).toBeInTheDocument();
             expect(screen.queryByText(/DART/)).not.toBeInTheDocument();
         });

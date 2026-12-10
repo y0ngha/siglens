@@ -6,10 +6,6 @@ import {
     trackFunnelEvent,
 } from '@/shared/lib/funnel/trackFunnelEvent';
 
-function flush(): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, 0));
-}
-
 describe('trackFunnelEvent', () => {
     beforeEach(() => {
         window.localStorage.clear();
@@ -18,10 +14,6 @@ describe('trackFunnelEvent', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals();
-    });
-
-    it('엔드포인트는 presence 하위다 — analytics·track 경로는 차단 목록이 막는다', () => {
-        expect(FUNNEL_EVENT_ENDPOINT).toBe('/api/presence/funnel');
     });
 
     it('이벤트 하나를 JSON 본문의 keepalive POST로 보낸다', () => {
@@ -93,8 +85,7 @@ describe('trackFunnelEvent', () => {
         expect(() =>
             trackFunnelEvent('gate_clicked', { gate: 'model' })
         ).not.toThrow();
-        await expect(flush()).resolves.toBeUndefined();
-        expect(fetch).toHaveBeenCalledTimes(1);
+        await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
     });
 
     it('fetch가 동기적으로 던져도 던지지 않는다', () => {

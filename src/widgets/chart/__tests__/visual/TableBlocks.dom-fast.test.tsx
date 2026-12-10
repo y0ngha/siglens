@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import type { ChatHeatmapBlock } from '@/entities/chat-conversation/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { HeatmapBlockView } from '@/widgets/chart/visual/HeatmapBlockView';
 import { PortfolioBlockView } from '@/widgets/chart/visual/PortfolioBlockView';
 import ko from '../../../../../messages/ko.json';
@@ -114,7 +115,11 @@ describe('PortfolioBlockView — 표', () => {
 
     it('제목과 기준 시각을 단다', () => {
         wrap(<PortfolioBlockView block={PORTFOLIO} />);
-        expect(screen.getByText('내 보유종목 비중과 손익')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.chart.ChatVisual.portfolioTitle')
+            )
+        ).toBeInTheDocument();
         expect(screen.getByText('기준 2026-11-19')).toBeInTheDocument();
     });
 });

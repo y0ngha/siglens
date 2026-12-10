@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { clickHeaderNavRegion } from '../support/headerNav';
 
@@ -42,7 +43,9 @@ import { clickHeaderNavRegion } from '../support/headerNav';
 async function clickRegionTab(page: Page, region: string) {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page
-        .getByRole('navigation', { name: '지역 선택' })
+        .getByRole('navigation', {
+            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+        })
         .getByRole('link', { name: region })
         .click();
 }
@@ -89,7 +92,9 @@ test.describe('지역 탭', () => {
     }) => {
         await page.goto('/market/kr');
 
-        const nav = page.getByRole('navigation', { name: '지역 선택' });
+        const nav = page.getByRole('navigation', {
+            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+        });
         await expect(nav).toBeVisible();
         // 현재 지역은 링크가 아니다.
         await expect(nav.getByRole('link', { name: '한국' })).toHaveCount(0);
@@ -116,22 +121,34 @@ test.describe('지역 탭', () => {
         await page.goto('/news/us');
         await expect(
             page
-                .getByRole('navigation', { name: '지역 선택' })
-                .getByRole('link', { name: '암호화폐' })
+                .getByRole('navigation', {
+                    name: koMessage('shared.ui.RegionTabs.1eafbd'),
+                })
+                .getByRole('link', {
+                    name: koMessage('shared.config.nav.region.crypto'),
+                })
         ).toHaveAttribute('href', '/news/crypto');
 
         await page.goto('/fear-greed');
         await expect(
             page
-                .getByRole('navigation', { name: '지역 선택' })
-                .getByRole('link', { name: '암호화폐' })
+                .getByRole('navigation', {
+                    name: koMessage('shared.ui.RegionTabs.1eafbd'),
+                })
+                .getByRole('link', {
+                    name: koMessage('shared.config.nav.region.crypto'),
+                })
         ).toHaveAttribute('href', '/fear-greed/crypto');
 
         await page.goto('/market');
         await expect(
             page
-                .getByRole('navigation', { name: '지역 선택' })
-                .getByRole('link', { name: '암호화폐' })
+                .getByRole('navigation', {
+                    name: koMessage('shared.ui.RegionTabs.1eafbd'),
+                })
+                .getByRole('link', {
+                    name: koMessage('shared.config.nav.region.crypto'),
+                })
         ).toHaveCount(0);
     });
 });
@@ -169,7 +186,9 @@ test.describe('헤더 지역 드롭다운', () => {
 
         const trigger = page
             .getByRole('banner')
-            .getByRole('navigation', { name: '주요 네비게이션' })
+            .getByRole('navigation', {
+                name: koMessage('widgets.layout.HeaderNav.5281d7'),
+            })
             .getByRole('button', { name: /시장 분석/ })
             .first();
         await expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -188,7 +207,9 @@ test.describe('헤더 지역 드롭다운', () => {
         await page.mouse.move(0, 0);
         const trigger = page
             .getByRole('banner')
-            .getByRole('navigation', { name: '주요 네비게이션' })
+            .getByRole('navigation', {
+                name: koMessage('widgets.layout.HeaderNav.5281d7'),
+            })
             .getByRole('button', { name: /뉴스/ })
             .first();
         // 키보드 사용자 동선: 포커스 후 Enter. 포인터가 관여하지 않으므로

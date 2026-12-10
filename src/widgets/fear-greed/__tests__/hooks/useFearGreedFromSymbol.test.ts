@@ -7,7 +7,7 @@ vi.mock('@/entities/bars/actions/getSymbolFearGreedAction', () => ({
 }));
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { QUERY_KEYS } from '@/shared/config/queryConfig';
 import { useFearGreedFromSymbol } from '../../hooks/useFearGreedFromSymbol';
@@ -117,7 +117,7 @@ describe('useFearGreedFromSymbol', () => {
                     }),
                 { wrapper: wrapperWith(seededClient()) }
             );
-            await new Promise(resolve => setTimeout(resolve, 20));
+            await act(async () => {});
             expect(result.current).toMatchObject(SERVER_RESULT);
             expect(mockAction).not.toHaveBeenCalled();
         });
@@ -135,14 +135,14 @@ describe('useFearGreedFromSymbol', () => {
                     initialProps: { enabled: false },
                 }
             );
-            await new Promise(resolve => setTimeout(resolve, 20));
+            await act(async () => {});
             expect(mockAction).not.toHaveBeenCalled();
 
             rerender({ enabled: true });
             await waitFor(() => expect(mockAction).toHaveBeenCalledTimes(1));
 
             rerender({ enabled: true });
-            await new Promise(resolve => setTimeout(resolve, 20));
+            await act(async () => {});
             expect(mockAction).toHaveBeenCalledTimes(1);
         });
     });

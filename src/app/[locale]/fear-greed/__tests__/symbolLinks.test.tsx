@@ -31,6 +31,7 @@ import type {
 import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
 import { POPULAR_CRYPTOS } from '@/shared/config/popular-cryptos';
 import { POPULAR_TICKERS } from '@/shared/config/popular-tickers';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const EMPTY_VIEW: MarketFearGreedHubView<MarketFearGreedViewSnapshot> = {
     snapshot: null,
@@ -180,7 +181,9 @@ describe('허브의 "종목별 공포·탐욕 지수" 목록', () => {
                 <FearGreedRouteBody market="us" view={EMPTY_VIEW} locale="ko" />
             );
             expect(
-                getByRole('heading', { name: '내 종목의 공포 탐욕 지수 보기' })
+                getByRole('heading', {
+                    name: koMessage('app.fear-greed.symbolSearchHeading'),
+                })
             ).toBeInTheDocument();
             const props = mockTickerAutocomplete.mock.calls.map(
                 call => (call as unknown[])[0]

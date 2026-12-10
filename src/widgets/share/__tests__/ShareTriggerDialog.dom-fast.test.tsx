@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ShareTriggerDialog } from '../ui/ShareTriggerDialog';
 
 describe('ShareTriggerDialog', () => {
@@ -15,7 +16,7 @@ describe('ShareTriggerDialog', () => {
         );
         expect(
             screen.getByRole('heading', {
-                name: '공유하기 전에 분석을 준비할게요',
+                name: koMessage('widgets.share.ShareTriggerDialog.5481d6'),
             })
         ).toBeInTheDocument();
     });
@@ -34,7 +35,9 @@ describe('ShareTriggerDialog', () => {
             <ShareTriggerDialog onConfirm={onConfirm} onCancel={onCancel} />
         );
         expect(
-            screen.getByRole('button', { name: '분석하고 공유하기' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.share.ShareTriggerDialog.cc6aae'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -52,7 +55,9 @@ describe('ShareTriggerDialog', () => {
             <ShareTriggerDialog onConfirm={onConfirm} onCancel={onCancel} />
         );
         fireEvent.click(
-            screen.getByRole('button', { name: '분석하고 공유하기' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.share.ShareTriggerDialog.cc6aae'),
+            })
         );
         expect(onConfirm).toHaveBeenCalledTimes(1);
     });

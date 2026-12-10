@@ -20,7 +20,9 @@ describe('PeersTable', () => {
     it('renders peer rows when peers provided', () => {
         render(<PeersTable peers={SAMPLE_PEERS} />);
         expect(
-            screen.getByRole('heading', { name: '동종업계 비교' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.fundamental.PeersTable.0f2e1e'),
+            })
         ).toBeInTheDocument();
         expect(screen.getByText('MSFT')).toBeInTheDocument();
         expect(screen.getByText('Microsoft Corp.')).toBeInTheDocument();
@@ -29,7 +31,9 @@ describe('PeersTable', () => {
     it('renders empty state heading when peers is empty array', () => {
         render(<PeersTable peers={[]} />);
         expect(
-            screen.getByRole('heading', { name: '동종업계 비교' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.fundamental.PeersTable.0f2e1e'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByText(

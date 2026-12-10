@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -142,7 +143,10 @@ test.describe('메일 설정과 종목 알림 (authed)', () => {
         await turnReportOff(page);
         const region = reportRegion(page);
         await expect(
-            page.getByRole('heading', { level: 1, name: '메일 설정' })
+            page.getByRole('heading', {
+                level: 1,
+                name: koMessage('features.mail-alert.manage'),
+            })
         ).toBeVisible();
         await expect(page.getByRole('button', { name: /저장/ })).toHaveCount(0);
 

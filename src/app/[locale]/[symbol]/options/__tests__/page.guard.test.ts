@@ -93,7 +93,6 @@ import {
 } from 'vitest';
 import OptionsPage, {
     generateMetadata,
-    revalidate,
 } from '@/app/[locale]/[symbol]/options/page';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { NOINDEX_SYMBOL_METADATA } from '@/shared/lib/seo';
@@ -102,13 +101,6 @@ const mockIsTabAllowed = isTabAllowedForSymbol as MockedFunction<
     typeof isTabAllowedForSymbol
 >;
 const mockNotFound = notFound as MockedFunction<typeof notFound>;
-
-describe('Options page ISR route config', () => {
-    it('exports revalidate = 43200 (literal — required for Next.js static analysis)', () => {
-        // app/CLAUDE.md ISR 4축 규약 §4: route segment config must stay a literal for Next.js static analysis (the magic-number-extraction rule does not apply here)
-        expect(revalidate).toBe(43200);
-    });
-});
 
 describe('Options page tab guard', () => {
     beforeEach(async () => {

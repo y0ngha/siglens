@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { TimeframeSelector } from '@/widgets/dashboard/ui/sector-signal/TimeframeSelector';
 
 vi.mock('@/shared/lib/cn', () => ({
@@ -39,7 +40,11 @@ describe('TimeframeSelector', () => {
     it('renders radiogroup with label', () => {
         render(<TimeframeSelector timeframe="1Day" onChange={vi.fn()} />);
         expect(screen.getByRole('radiogroup')).toBeInTheDocument();
-        expect(screen.getByText('봉 주기')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.dashboard.TimeframeSelector.756aa5')
+            )
+        ).toBeInTheDocument();
     });
 
     it('sets tabIndex 0 for active and -1 for inactive', () => {

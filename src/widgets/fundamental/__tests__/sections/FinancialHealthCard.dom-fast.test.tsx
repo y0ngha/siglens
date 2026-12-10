@@ -36,9 +36,17 @@ describe('FinancialHealthCard', () => {
             />
         );
         expect(
-            screen.getByRole('heading', { name: '재무 건전성' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.fundamental.FinancialHealthCard.ac568f'
+                ),
+            })
         ).toBeInTheDocument();
-        expect(screen.getByText('부채 비율')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.fundamental.FinancialHealthCard.c0a6fb')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders empty state when all data is null', () => {
@@ -51,7 +59,11 @@ describe('FinancialHealthCard', () => {
             />
         );
         expect(
-            screen.getByRole('heading', { name: '재무 건전성' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.fundamental.FinancialHealthCard.ac568f'
+                ),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByText(
@@ -70,9 +82,17 @@ describe('FinancialHealthCard', () => {
             />
         );
         expect(
-            screen.getByRole('heading', { name: '재무 건전성' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.fundamental.FinancialHealthCard.ac568f'
+                ),
+            })
         ).toBeInTheDocument();
-        expect(screen.getByText('부채 비율')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.fundamental.FinancialHealthCard.c0a6fb')
+            )
+        ).toBeInTheDocument();
     });
 
     it('threads symbol through to formatCompactCurrency and renders KRW, not USD, for a KR-equity operating cash flow', () => {

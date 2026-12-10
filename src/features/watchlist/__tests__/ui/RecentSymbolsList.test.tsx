@@ -19,6 +19,7 @@ import { render, screen, within } from '@testing-library/react';
 import { useWatchlist } from '@/features/watchlist/hooks/useWatchlist';
 import { RecentSymbolsList } from '@/features/watchlist/ui/RecentSymbolsList';
 import { LOCAL_STORAGE_RECENT_SYMBOLS_KEY } from '@/shared/lib/storageKeys';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('RecentSymbolsList', () => {
     beforeEach(() => {
@@ -54,7 +55,9 @@ describe('RecentSymbolsList', () => {
         );
         render(<RecentSymbolsList />);
         const rows = within(
-            screen.getByRole('list', { name: '최근 본' })
+            screen.getByRole('list', {
+                name: koMessage('features.watchlist.preview.tabRecent'),
+            })
         ).getAllByRole('listitem');
         expect(rows).toHaveLength(2);
         expect(

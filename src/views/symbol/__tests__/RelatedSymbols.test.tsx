@@ -22,6 +22,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockedFunction } from 'vitest';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { relatedSymbolsFor } from '@/shared/config/relatedSymbols';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { RelatedSymbols } from '../RelatedSymbols';
 
 const mockGetAssetInfoResilient = getAssetInfoResilient as MockedFunction<
@@ -278,20 +279,30 @@ describe('RelatedSymbols', () => {
 
             await renderRelated('NVDA');
 
-            expect(screen.getByText('다른 종목 둘러보기')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('views.symbol.relatedGroup.sameMarket')
+                )
+            ).toBeInTheDocument();
         });
 
         it('테마 피어 캡션은 그 테마 이름이다 (키 문자열이 아니라 번역된 텍스트)', async () => {
             await renderRelated('005930.KS');
 
-            expect(screen.getByText('AI 반도체 밸류체인')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('views.symbol.relatedGroup.aiSemiValueChain')
+                )
+            ).toBeInTheDocument();
         });
     });
 
     it('접근 가능한 이름을 가진 내비게이션 랜드마크다', async () => {
         await renderRelated('NVDA');
         expect(
-            screen.getByRole('navigation', { name: '관련 종목' })
+            screen.getByRole('navigation', {
+                name: koMessage('views.symbol.RelatedSymbols.c35191'),
+            })
         ).toBeInTheDocument();
     });
 });

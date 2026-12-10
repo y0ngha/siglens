@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { clickHeaderNavRegion } from '../support/headerNav';
 
@@ -86,10 +87,20 @@ test.describe('market fear & greed', () => {
         await page.goto('/fear-greed');
 
         await expect(
-            page.getByRole('heading', { level: 2, name: '기간별 비교' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'widgets.market-fear-greed.MarketFearGreedPage.41205a'
+                ),
+            })
         ).toBeVisible();
         await expect(
-            page.getByRole('heading', { level: 2, name: '요인별 기여도' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'widgets.market-fear-greed.MarketFearGreedPage.c099fa'
+                ),
+            })
         ).toBeVisible();
 
         for (const label of ['현재', '1주 전', '1개월 전', '1년 전']) {
@@ -183,7 +194,12 @@ test.describe('crypto market fear & greed', () => {
             page.getByRole('heading', { level: 1, name: CRYPTO_PAGE_TITLE })
         ).toBeVisible();
         await expect(
-            page.getByRole('heading', { level: 2, name: '기간별 비교' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'widgets.market-fear-greed.MarketFearGreedPage.41205a'
+                ),
+            })
         ).toBeVisible();
         for (const label of ['현재', '1주 전', '1개월 전', '1년 전']) {
             await expect(page.getByText(label, { exact: true })).toBeVisible();

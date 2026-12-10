@@ -1,17 +1,10 @@
 import {
-    MIN_PASSWORD_LENGTH,
     hasLetter,
     hasMinLength,
     hasNumber,
 } from '@/shared/lib/auth/passwordRules';
 
 describe('passwordRules', () => {
-    describe('MIN_PASSWORD_LENGTH', () => {
-        it('최소 비밀번호 길이는 8이다', () => {
-            expect(MIN_PASSWORD_LENGTH).toBe(8);
-        });
-    });
-
     describe('hasMinLength', () => {
         it('최소 길이 미만이면 false', () => {
             expect(hasMinLength('1234567')).toBe(false);

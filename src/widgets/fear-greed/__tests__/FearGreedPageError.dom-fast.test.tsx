@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import koMessages from '../../../../messages/ko.json';
 import { FearGreedPageError } from '../FearGreedPageError';
 
@@ -21,7 +22,7 @@ describe('FearGreedPageError 컴포넌트는', () => {
             );
             expect(
                 screen.getByText(
-                    '공포 탐욕 지수를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+                    koMessage('widgets.fear-greed.FearGreedPageError.f929f0')
                 )
             ).toBeInTheDocument();
         });
@@ -58,7 +59,11 @@ describe('FearGreedPageError 컴포넌트는', () => {
                 />
             );
             const user = userEvent.setup();
-            await user.click(screen.getByRole('button', { name: '다시 시도' }));
+            await user.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.news.NewsAiSummary.0c767c'),
+                })
+            );
             expect(resetFn).toHaveBeenCalledTimes(1);
         });
 
@@ -71,7 +76,9 @@ describe('FearGreedPageError 컴포넌트는', () => {
                 />
             );
             expect(
-                screen.getByRole('button', { name: '다시 시도' }).className
+                screen.getByRole('button', {
+                    name: koMessage('widgets.news.NewsAiSummary.0c767c'),
+                }).className
             ).toContain('min-h-11');
         });
     });

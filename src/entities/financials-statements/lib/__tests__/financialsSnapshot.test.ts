@@ -1,10 +1,6 @@
 import type { FinancialsSnapshot } from '@y0ngha/siglens-core';
 import { describe, it, expect } from 'vitest';
-import {
-    ANNUAL_LIMIT,
-    QUARTER_LIMIT,
-    isEmptyFinancialsSnapshot,
-} from '../financialsSnapshot';
+import { isEmptyFinancialsSnapshot } from '../financialsSnapshot';
 
 const make = (o: Partial<FinancialsSnapshot> = {}): FinancialsSnapshot => ({
     income: [],
@@ -22,16 +18,6 @@ const rowOf = <
     K extends keyof FinancialsSnapshot,
 >(): FinancialsSnapshot[K][number] =>
     ({}) as unknown as FinancialsSnapshot[K][number];
-
-describe('limit constants', () => {
-    it('ANNUAL_LIMIT는 5다', () => {
-        expect(ANNUAL_LIMIT).toBe(5);
-    });
-
-    it('QUARTER_LIMIT는 8이다', () => {
-        expect(QUARTER_LIMIT).toBe(8);
-    });
-});
 
 describe('isEmptyFinancialsSnapshot', () => {
     it('returns true when all three statement sections are empty', () => {

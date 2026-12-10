@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { MockInstance } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     SNAP_FULL,
     SNAP_HALF,
@@ -200,9 +201,15 @@ describe('MobileAnalysisSheet', () => {
             </MobileAnalysisSheet>
         );
 
-        expect(screen.getByText('AI 분석 패널')).toBeDefined();
         expect(
-            screen.getByText('위로 끌어올리면 분석 전체를 볼 수 있어요')
+            screen.getByText(
+                koMessage('views.symbol.MobileAnalysisSheet.2f1956')
+            )
+        ).toBeDefined();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.MobileAnalysisSheet.1ce2db')
+            )
         ).toBeDefined();
     });
 

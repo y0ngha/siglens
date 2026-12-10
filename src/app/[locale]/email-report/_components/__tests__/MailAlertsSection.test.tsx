@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MailAlertsSection } from '../MailAlertsSection';
 
 describe('MailAlertsSection', () => {
@@ -14,7 +15,7 @@ describe('MailAlertsSection', () => {
             screen.getByRole('heading', { level: 2, name: '알림' })
         ).toBeInTheDocument();
         expect(region).toHaveTextContent(
-            '달라진 게 있는 날 아침에 한 통으로 보내 드려요.'
+            koMessage('app.email-report.alerts.intro')
         );
         expect(region).toContainElement(screen.getByText('본문'));
     });

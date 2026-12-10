@@ -38,6 +38,7 @@ import type {
     MailAlertTopic,
 } from '@/entities/mail-alert/model';
 import { MailAlertDialog } from '@/features/mail-alert/ui/MailAlertDialog';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { createQueryWrapper } from './support';
 
 const SYMBOL: MailAlertTopic = { kind: 'symbol', symbol: 'AAPL' };
@@ -79,7 +80,7 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
         );
 
         expect(
-            await screen.findByText('불러오는 중이에요')
+            await screen.findByText(koMessage('features.mail-alert.loading'))
         ).toBeInTheDocument();
         expect(actions.state).toHaveBeenCalledWith(SYMBOL);
     });
@@ -104,7 +105,9 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
             screen.getByText(/알림 메일을 보내는 데만 이 주소를 써요/)
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '개인정보처리방침 보기' })
+            screen.getByRole('link', {
+                name: koMessage('features.mail-alert.privacyLink'),
+            })
         ).toHaveAttribute('href', '/privacy');
         // 별도 동의 체크박스는 없다(고지와 코드 확인으로 갈음한다).
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
@@ -169,7 +172,11 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
         await waitFor(() => expect(code).toHaveFocus());
 
         await user.type(code, '482917');
-        await user.click(screen.getByRole('button', { name: '확인하고 받기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.confirm'),
+            })
+        );
 
         expect(
             await screen.findByText(
@@ -183,7 +190,9 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
             symbol: 'AAPL',
         });
         expect(
-            screen.getByRole('link', { name: '회원가입 하기' })
+            screen.getByRole('link', {
+                name: koMessage('features.mail-alert.signupLink'),
+            })
         ).toHaveAttribute('href', expect.stringContaining('/signup'));
         expect(screen.getByRole('link', { name: '메일 설정' })).toHaveAttribute(
             'href',
@@ -243,7 +252,11 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
             screen.getByRole('button', { name: '인증 코드 받기' })
         );
         await user.type(await screen.findByLabelText('인증 코드'), '111111');
-        await user.click(screen.getByRole('button', { name: '확인하고 받기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.confirm'),
+            })
+        );
 
         expect(await screen.findByText(text)).toBeInTheDocument();
     });
@@ -264,7 +277,11 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
             screen.getByRole('button', { name: '인증 코드 받기' })
         );
         await screen.findByLabelText('인증 코드');
-        await user.click(screen.getByRole('button', { name: '이메일 바꾸기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.changeEmail'),
+            })
+        );
 
         expect(await screen.findByLabelText('이메일')).toHaveValue(
             'guest@example.com'
@@ -377,7 +394,9 @@ describe('MailAlertDialog 코드 없이 받는 경우', () => {
         expect(actions.add).toHaveBeenCalledWith(SYMBOL);
         // 회원에게는 가입 제안이 필요 없다.
         expect(
-            screen.queryByRole('link', { name: '회원가입 하기' })
+            screen.queryByRole('link', {
+                name: koMessage('features.mail-alert.signupLink'),
+            })
         ).toBeNull();
     });
 
@@ -393,7 +412,9 @@ describe('MailAlertDialog 코드 없이 받는 경우', () => {
             await screen.findByText('지금 받는 주소: g***@example.com')
         ).toBeInTheDocument();
         await user.click(
-            screen.getByRole('button', { name: '이 항목도 받기' })
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.addThis'),
+            })
         );
         expect(await screen.findByRole('status')).toHaveTextContent(
             '신청했어요.'
@@ -406,7 +427,9 @@ describe('MailAlertDialog 코드 없이 받는 경우', () => {
         open({ status: 'known', maskedEmail: 'g***@example.com' });
 
         await user.click(
-            await screen.findByRole('button', { name: '다른 주소로 받기' })
+            await screen.findByRole('button', {
+                name: koMessage('features.mail-alert.otherEmail'),
+            })
         );
 
         expect(await screen.findByLabelText('이메일')).toBeInTheDocument();
@@ -424,7 +447,9 @@ describe('MailAlertDialog 코드 없이 받는 경우', () => {
         open({ status: 'known', maskedEmail: 'g***@example.com' });
 
         await user.click(
-            await screen.findByRole('button', { name: '이 항목도 받기' })
+            await screen.findByRole('button', {
+                name: koMessage('features.mail-alert.addThis'),
+            })
         );
 
         expect(await screen.findByText(new RegExp(text))).toBeInTheDocument();
@@ -438,15 +463,23 @@ describe('MailAlertDialog 이미 받는 경우', () => {
         open({ status: 'subscribed', maskedEmail: 'g***@example.com' });
 
         expect(
-            await screen.findByText('이미 받고 있어요.')
+            await screen.findByText(koMessage('features.mail-alert.subscribed'))
         ).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: '그만 받기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.stop'),
+            })
+        );
 
         expect(
-            await screen.findByText('그만 받기로 했어요.')
+            await screen.findByText(koMessage('features.mail-alert.stopped'))
         ).toBeInTheDocument();
         expect(actions.remove).toHaveBeenCalledWith(SYMBOL);
-        expect(screen.queryByRole('button', { name: '그만 받기' })).toBeNull();
+        expect(
+            screen.queryByRole('button', {
+                name: koMessage('features.mail-alert.stop'),
+            })
+        ).toBeNull();
     });
 
     it('그만 받기가 실패하면 문구를 알리고 버튼은 남는다', async () => {
@@ -455,14 +488,18 @@ describe('MailAlertDialog 이미 받는 경우', () => {
         open({ status: 'subscribed', maskedEmail: 'g***@example.com' });
 
         await user.click(
-            await screen.findByRole('button', { name: '그만 받기' })
+            await screen.findByRole('button', {
+                name: koMessage('features.mail-alert.stop'),
+            })
         );
 
         expect(
             await screen.findByText(/지금은 신청할 수 없어요/)
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '그만 받기' })
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.stop'),
+            })
         ).toBeInTheDocument();
     });
 });

@@ -5,6 +5,7 @@ import {
     useSymbolBottomAdSuppressed,
 } from '@/features/ad-slot/model/SymbolBottomAdContext';
 import { useSymbolHolding } from '@/features/portfolio-holding/hooks/useSymbolHolding';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PositionTabMemberContent } from '../ui/PositionTabMemberContent';
 
 vi.mock('@/features/portfolio-holding/hooks/useSymbolHolding');
@@ -65,7 +66,11 @@ describe('PositionTabMemberContent', () => {
             screen.getByTestId('position-member-content')
         ).toBeInTheDocument();
         expect(screen.getByTestId('position-building')).toBeInTheDocument();
-        expect(screen.getByText('내 위치')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.portfolio-position.PositionCard.69d338')
+            )
+        ).toBeInTheDocument();
     });
 
     it('gives the building column an intrinsic width (not sm:w-1/2) so the readout card takes the remaining desktop space instead of leaving a dead gutter (audit finding #2)', () => {

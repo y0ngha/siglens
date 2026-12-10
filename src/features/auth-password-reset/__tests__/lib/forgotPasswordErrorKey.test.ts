@@ -30,8 +30,4 @@ describe('forgotPasswordErrorKey', () => {
             FORGOT_PASSWORD_FALLBACK_ERROR_KEY
         );
     });
-
-    it('keeps the fallback pointed at the invalid-email message', () => {
-        expect(FORGOT_PASSWORD_FALLBACK_ERROR_KEY).toBe('error.emailInvalid');
-    });
 });

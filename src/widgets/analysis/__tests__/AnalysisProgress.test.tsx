@@ -11,6 +11,7 @@ vi.mock('../hooks/useAnalysisProgress', () => ({
 }));
 
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AnalysisProgress } from '../AnalysisProgress';
 
 // 진행 문구의 수는 상수가 아니라 호출부(종목 페이지)가 `countSkillFiles`에서 계산해 넘긴다.
@@ -20,16 +21,16 @@ describe('AnalysisProgress', () => {
     it('renders the current phase message', () => {
         render(<AnalysisProgress phaseIndex={0} tipIndex={0} {...COUNTS} />);
 
-        expect(screen.getByText('시장 데이터 정렬 중')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.progress.phase.p0'))
+        ).toBeInTheDocument();
     });
 
     it('renders the current tip', () => {
         render(<AnalysisProgress phaseIndex={0} tipIndex={1} {...COUNTS} />);
 
         expect(
-            screen.getByText(
-                'AI 분석은 보통 1분 안에 끝나요. 고른 모델에 따라 몇 분 걸릴 수도 있어요.'
-            )
+            screen.getByText(koMessage('widgets.analysis.progress.tip.t1'))
         ).toBeInTheDocument();
     });
 

@@ -9,6 +9,7 @@ vi.mock('@/entities/feedback/actions/updateAiFeedbackAction', () => ({
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ANALYSIS_VIEW_STORAGE_KEY } from '@/shared/model/analysisView';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AnalysisFeedback } from '../ui/AnalysisFeedback';
 
 const CONTEXT = {
@@ -21,7 +22,11 @@ const RESULT = { summary: '현금흐름이 탄탄합니다.' };
 
 async function clickUpAndGetContext() {
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '도움이 됐어요' }));
+    await user.click(
+        screen.getByRole('button', {
+            name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
+        })
+    );
     await waitFor(() => expect(actions.submit).toHaveBeenCalledTimes(1));
     return actions.submit.mock.calls[0]![0];
 }
@@ -95,7 +100,11 @@ describe('AnalysisFeedback', () => {
                 plain="쉬운 설명입니다."
             />
         );
-        await user.click(screen.getByRole('button', { name: '도움이 됐어요' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
+            })
+        );
 
         localStorage.setItem(ANALYSIS_VIEW_STORAGE_KEY, JSON.stringify('raw'));
         rerender(
@@ -107,7 +116,9 @@ describe('AnalysisFeedback', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: '도움이 됐어요' })
+            screen.getByRole('button', {
+                name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
+            })
         ).toHaveAttribute('aria-pressed', 'true');
     });
 
@@ -116,7 +127,11 @@ describe('AnalysisFeedback', () => {
         const { rerender } = render(
             <AnalysisFeedback context={CONTEXT} snapshot={RESULT} />
         );
-        await user.click(screen.getByRole('button', { name: '도움이 됐어요' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
+            })
+        );
 
         rerender(
             <AnalysisFeedback
@@ -126,7 +141,9 @@ describe('AnalysisFeedback', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: '도움이 됐어요' })
+            screen.getByRole('button', {
+                name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
+            })
         ).toHaveAttribute('aria-pressed', 'false');
     });
 });

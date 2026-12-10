@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import type { Signal } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SignalBadgeList } from '@/widgets/dashboard/ui/signal/SignalBadgeList';
 
 function signal(type: Signal['type']): Signal {
@@ -18,7 +19,9 @@ describe('SignalBadgeList', () => {
                 signals={[signal('golden_cross'), signal('rsi_oversold')]}
             />
         );
-        expect(container).toHaveTextContent('골든크로스');
+        expect(container).toHaveTextContent(
+            koMessage('widgets.dashboard.signalGuide.goldenCross.term')
+        );
         expect(container).toHaveTextContent('RSI');
     });
 

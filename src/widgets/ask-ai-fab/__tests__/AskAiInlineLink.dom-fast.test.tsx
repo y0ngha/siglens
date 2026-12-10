@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { AskAiInlineLink } from '../ui/AskAiInlineLink';
 
@@ -69,7 +70,9 @@ describe('AskAiInlineLink', () => {
         expect(link).not.toHaveAttribute('aria-label');
         expect(link).toHaveAccessibleName(/시그렌즈 AI에게 물어보기/);
         expect(link).toHaveAccessibleName(/\(새 탭\)$/);
-        expect(screen.getByText('(새 탭)')).toHaveClass('sr-only');
+        expect(
+            screen.getByText(koMessage('widgets.ask-ai-fab.newTab'))
+        ).toHaveClass('sr-only');
     });
 
     it('고정 높이(min-h-11)와 포커스 링을 가진다', () => {

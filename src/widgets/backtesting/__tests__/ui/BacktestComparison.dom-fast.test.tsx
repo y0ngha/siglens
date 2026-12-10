@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { BacktestComparison } from '../../BacktestComparison';
 import { BENCHMARKS, makeStats, tickerStats } from '../fixtures/statsFixture';
 
@@ -45,10 +46,15 @@ describe('BacktestComparison', () => {
     it('renders a headed table named for the comparison with holding', () => {
         render(<BacktestComparison stats={STATS} />);
         expect(
-            screen.getByRole('heading', { level: 2, name: '보유 전략과 비교' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.backtesting.comparison.heading'),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('region', { name: '보유 전략과 비교 표' })
+            screen.getByRole('region', {
+                name: koMessage('widgets.backtesting.comparison.tableRegion'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -170,14 +176,18 @@ describe('BacktestComparison', () => {
     it('keeps the table scrollable by keyboard', () => {
         render(<BacktestComparison stats={STATS} />);
         expect(
-            screen.getByRole('region', { name: '보유 전략과 비교 표' })
+            screen.getByRole('region', {
+                name: koMessage('widgets.backtesting.comparison.tableRegion'),
+            })
         ).toHaveAttribute('tabindex', '0');
     });
 
     it('names the table by the section heading', () => {
         render(<BacktestComparison stats={STATS} />);
         expect(
-            screen.getByRole('table', { name: '보유 전략과 비교' })
+            screen.getByRole('table', {
+                name: koMessage('widgets.backtesting.comparison.heading'),
+            })
         ).toBeInTheDocument();
     });
 

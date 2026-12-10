@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { MarketSectorData } from '@y0ngha/siglens-core';
+import { catalogMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { SectorGroupSection } from '@/widgets/dashboard/ui/market-summary/SectorGroupSection';
 import { sectorGridClass } from '@/widgets/dashboard/utils/marketGridClasses';
@@ -25,7 +26,11 @@ describe('SectorGroupSection', () => {
             />,
             { locale: 'en' }
         );
-        expect(screen.getByText('Growth')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage('en', 'widgets.dashboard.sectorGroup.growth')
+            )
+        ).toBeInTheDocument();
         expect(screen.queryByText('성장')).not.toBeInTheDocument();
     });
 

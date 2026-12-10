@@ -21,6 +21,7 @@ import type {
     FeedbackActionResult,
     SubmitAiFeedbackResult,
 } from '@/entities/feedback/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { type AiFeedbackTarget, feedbackIdentityKey } from '../model/targets';
 import { AiFeedbackButtons } from '../ui/AiFeedbackButtons';
 
@@ -46,8 +47,14 @@ const OK: FeedbackActionResult = { ok: true };
 /** 확인 문구 영역. 역할 없이 `aria-live`만 가진다(화면의 다른 status와 겹치지 않게). */
 const liveRegion = () =>
     document.querySelector('[aria-live="polite"]') as HTMLElement;
-const up = () => screen.getByRole('button', { name: '도움이 됐어요' });
-const down = () => screen.getByRole('button', { name: '도움이 안 됐어요' });
+const up = () =>
+    screen.getByRole('button', {
+        name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
+    });
+const down = () =>
+    screen.getByRole('button', {
+        name: koMessage('features.ai-feedback.AiFeedbackButtons.down'),
+    });
 
 describe('AiFeedbackButtons', () => {
     beforeEach(() => {
@@ -84,7 +91,11 @@ describe('AiFeedbackButtons', () => {
             <AiFeedbackButtons target={analysisTarget()} />
         );
         expect(
-            screen.getByRole('group', { name: '이 분석이 도움이 됐나요?' })
+            screen.getByRole('group', {
+                name: koMessage(
+                    'features.ai-feedback.AiFeedbackButtons.groupAnalysis'
+                ),
+            })
         ).toBeInTheDocument();
 
         rerender(
@@ -97,7 +108,11 @@ describe('AiFeedbackButtons', () => {
             />
         );
         expect(
-            screen.getByRole('group', { name: '이 답변이 도움이 됐나요?' })
+            screen.getByRole('group', {
+                name: koMessage(
+                    'features.ai-feedback.AiFeedbackButtons.groupAnswer'
+                ),
+            })
         ).toBeInTheDocument();
     });
 
@@ -126,7 +141,9 @@ describe('AiFeedbackButtons', () => {
                 pagePath: window.location.pathname,
             });
             await waitFor(() =>
-                expect(liveRegion()).toHaveTextContent('의견 고마워요')
+                expect(liveRegion()).toHaveTextContent(
+                    koMessage('features.ai-feedback.AiFeedbackButtons.thanks')
+                )
             );
         });
 
@@ -204,7 +221,11 @@ describe('AiFeedbackButtons', () => {
             );
             expect(down()).toHaveAttribute('aria-pressed', 'true');
             expect(
-                screen.getByRole('dialog', { name: '어떤 점이 아쉬웠나요?' })
+                screen.getByRole('dialog', {
+                    name: koMessage(
+                        'features.ai-feedback.FeedbackDownPopover.title'
+                    ),
+                })
             ).toBeInTheDocument();
             // 아직 사유를 보내지 않았으므로 확인 문구는 없다.
             expect(liveRegion()).toBeEmptyDOMElement();
@@ -216,10 +237,14 @@ describe('AiFeedbackButtons', () => {
             await user.click(down());
 
             const inaccurate = screen.getByRole('button', {
-                name: '사실과 달라요',
+                name: koMessage(
+                    'features.ai-feedback.FeedbackDownPopover.reasonInaccurate'
+                ),
             });
             const unsupported = screen.getByRole('button', {
-                name: '근거가 부족해요',
+                name: koMessage(
+                    'features.ai-feedback.FeedbackDownPopover.reasonUnsupported'
+                ),
             });
             await user.click(inaccurate);
             await user.click(unsupported);
@@ -236,11 +261,19 @@ describe('AiFeedbackButtons', () => {
             render(<AiFeedbackButtons target={analysisTarget()} />);
             await user.click(down());
             await user.click(
-                screen.getByRole('button', { name: '사실과 달라요' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.ai-feedback.FeedbackDownPopover.reasonInaccurate'
+                    ),
+                })
             );
             await user.click(screen.getByRole('button', { name: '기타' }));
             await user.type(
-                screen.getByLabelText('한 줄 의견 (선택)'),
+                screen.getByLabelText(
+                    koMessage(
+                        'features.ai-feedback.FeedbackDownPopover.commentLabel'
+                    )
+                ),
                 '  수치가 틀렸어요  '
             );
 
@@ -256,7 +289,9 @@ describe('AiFeedbackButtons', () => {
             await waitFor(() =>
                 expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
             );
-            expect(liveRegion()).toHaveTextContent('의견 고마워요');
+            expect(liveRegion()).toHaveTextContent(
+                koMessage('features.ai-feedback.AiFeedbackButtons.thanks')
+            );
             expect(down()).toHaveAttribute('aria-pressed', 'true');
         });
 
@@ -265,7 +300,11 @@ describe('AiFeedbackButtons', () => {
             render(<AiFeedbackButtons target={analysisTarget()} />);
             await user.click(down());
             await user.click(
-                screen.getByRole('button', { name: '너무 길거나 어려워요' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.ai-feedback.FeedbackDownPopover.reasonTooLong'
+                    ),
+                })
             );
 
             await user.click(screen.getByRole('button', { name: '보내기' }));
@@ -283,10 +322,13 @@ describe('AiFeedbackButtons', () => {
             render(<AiFeedbackButtons target={analysisTarget()} />);
             await user.click(down());
 
-            expect(screen.getByLabelText('한 줄 의견 (선택)')).toHaveAttribute(
-                'maxlength',
-                '500'
-            );
+            expect(
+                screen.getByLabelText(
+                    koMessage(
+                        'features.ai-feedback.FeedbackDownPopover.commentLabel'
+                    )
+                )
+            ).toHaveAttribute('maxlength', '500');
         });
 
         it('사유를 보내지 못하면 입력창을 열어 둔 채 토스트로 알린다', async () => {
@@ -360,7 +402,9 @@ describe('AiFeedbackButtons', () => {
             render(<AiFeedbackButtons target={analysisTarget()} />);
             await user.click(up());
             await waitFor(() =>
-                expect(liveRegion()).toHaveTextContent('의견 고마워요')
+                expect(liveRegion()).toHaveTextContent(
+                    koMessage('features.ai-feedback.AiFeedbackButtons.thanks')
+                )
             );
 
             await user.click(down());
@@ -401,7 +445,9 @@ describe('AiFeedbackButtons', () => {
             render(<AiFeedbackButtons target={analysisTarget()} />);
             await user.click(up());
             await waitFor(() =>
-                expect(liveRegion()).toHaveTextContent('의견 고마워요')
+                expect(liveRegion()).toHaveTextContent(
+                    koMessage('features.ai-feedback.AiFeedbackButtons.thanks')
+                )
             );
             actions.update.mockResolvedValue({
                 ok: false,
@@ -479,7 +525,9 @@ describe('AiFeedbackButtons', () => {
 
             await user.click(up());
             await waitFor(() =>
-                expect(liveRegion()).toHaveTextContent('의견 고마워요')
+                expect(liveRegion()).toHaveTextContent(
+                    koMessage('features.ai-feedback.AiFeedbackButtons.thanks')
+                )
             );
             await user.click(down());
             await user.click(up());

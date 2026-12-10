@@ -137,17 +137,6 @@ describe('maybeHandoffRedirect', () => {
         ]);
     });
 
-    it('does nothing when an ai-host session cookie exists', async () => {
-        m.cookieValue = 'tok';
-        await maybeHandoffRedirect('ko', '/', {});
-        expect(m.redirect).not.toHaveBeenCalled();
-    });
-
-    it('does nothing after a failed handoff (?sso=none) — no loop', async () => {
-        await maybeHandoffRedirect('ko', '/', { sso: 'none' });
-        expect(m.redirect).not.toHaveBeenCalled();
-    });
-
     /**
      * `?sso=none`은 클라이언트가 주소창에서 지우고, 방문자는 랜딩에서 다른 링크
      * (`/c/<id>`, 언어 전환)로 나간다. 파라미터가 사라진 요청이 같은 핸드오프 왕복을

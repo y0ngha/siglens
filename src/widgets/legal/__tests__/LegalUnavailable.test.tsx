@@ -21,6 +21,7 @@ vi.mock('@/widgets/legal/LegalBreadcrumb', () => ({
 
 import { render, screen } from '@testing-library/react';
 import React from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { LegalUnavailable } from '@/widgets/legal/LegalUnavailable';
 import koMessages from '../../../../messages/ko.json';
 
@@ -63,9 +64,11 @@ describe('LegalUnavailable', () => {
         const status = screen.getByRole('status', {
             name: LEGAL_MESSAGES.unavailableNoticeLabel,
         });
-        expect(status).toHaveAccessibleName('문서 불러오기 안내');
+        expect(status).toHaveAccessibleName(
+            koMessage('widgets.legal.unavailableNoticeLabel')
+        );
         expect(status).toHaveTextContent(
-            '문서 전문을 불러오는 중이에요. 잠시 후 이 페이지를 다시 열어 주세요.'
+            koMessage('widgets.legal.unavailableNotice')
         );
     });
 

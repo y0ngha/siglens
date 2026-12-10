@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -24,9 +25,11 @@ test.describe('smoke: harness boots and renders', () => {
     test('home loads with the ticker search', async ({ page }) => {
         await page.goto('/');
         await expect(
-            page
-                .getByRole('banner')
-                .getByRole('combobox', { name: '종목 티커 검색' })
+            page.getByRole('banner').getByRole('combobox', {
+                name: koMessage(
+                    'features.ticker-search.TickerAutocomplete.30cf1e'
+                ),
+            })
         ).toBeVisible();
     });
 
@@ -34,9 +37,9 @@ test.describe('smoke: harness boots and renders', () => {
         page,
     }) => {
         await page.goto('/');
-        const search = page
-            .getByRole('banner')
-            .getByRole('combobox', { name: '종목 티커 검색' });
+        const search = page.getByRole('banner').getByRole('combobox', {
+            name: koMessage('features.ticker-search.TickerAutocomplete.30cf1e'),
+        });
         await search.fill('aapl');
         await search.press('Enter');
         await page.waitForURL('**/AAPL');

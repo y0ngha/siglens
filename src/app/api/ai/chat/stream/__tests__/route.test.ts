@@ -574,16 +574,15 @@ describe('POST /api/ai/chat/stream', () => {
         const stuck = Array.from({ length: 4 }, () =>
             POST(post({ conversationId: 'c1', message: 'x' }))
         );
-        // Flush microtasks so each POST reaches its stuck `findForUser` await.
-        await new Promise(r => setTimeout(r, 0));
+        // Wait until each POST reaches its stuck `findForUser` await (lock already taken).
+        await vi.waitFor(() => expect(m.lock.mock.calls.length).toBe(4));
         // The 4 stuck requests already passed the gate (and acquired the lock, since lock
         // acquisition happens before the stuck `findForUser` call) — a 5th waits in the
         // queue without ever calling `acquireTurnLock` until a slot frees up.
         const lockCallsBeforeFifth = m.lock.mock.calls.length;
         expect(lockCallsBeforeFifth).toBe(4);
         const fifth = POST(post({ conversationId: 'c1', message: 'x' }));
-        await new Promise(r => setTimeout(r, 0));
-        expect(getQueuedAgentTurns()).toBe(1);
+        await vi.waitFor(() => expect(getQueuedAgentTurns()).toBe(1));
         expect(m.lock.mock.calls.length).toBe(lockCallsBeforeFifth);
         m.repo.findForUser.mockResolvedValue({ id: 'c1', title: 't' });
         releaseStuck.forEach(r => r());
@@ -591,7 +590,7 @@ describe('POST /api/ai/chat/stream', () => {
         // 앞 턴이 끝나 슬롯이 나면 줄 서 있던 5번째가 들어와 503 없이 돈다.
         expect((await fifth).status).toBe(200);
         // Let each request's `work` settle so its slot is released before the next test.
-        await new Promise(r => setTimeout(r, 0));
+        await vi.waitFor(() => expect(getActiveAgentTurns()).toBe(0));
     });
 
     it('락 획득 실패로 409를 반환해도 슬롯은 반납된다', async () => {
@@ -608,7 +607,7 @@ describe('POST /api/ai/chat/stream', () => {
         m.lock.mockResolvedValue({ release });
         const after = await POST(post({ conversationId: 'c1', message: 'x' }));
         expect(after.status).not.toBe(503);
-        await new Promise(r => setTimeout(r, 0));
+        await vi.waitFor(() => expect(getActiveAgentTurns()).toBe(0));
     });
     it('대화 개수 상한 초과 → 409, lock 해제', async () => {
         const release = vi.fn();
@@ -1028,10 +1027,9 @@ describe('POST /api/ai/chat/stream', () => {
         const reader = res.body!.getReader();
         await reader.read(); // meta frame
         await reader.cancel();
-        // Flush the microtask queue so `work`'s finally (releaseAll) and the
-        // assistant-row append after the signal's `abort` listener fire.
-        await new Promise(r => setTimeout(r, 0));
-        expect(release).toHaveBeenCalledTimes(1);
+        // Wait for `work`'s finally (releaseAll) and the assistant-row append
+        // after the signal's `abort` listener fire.
+        await vi.waitFor(() => expect(release).toHaveBeenCalledTimes(1));
         const call = m.repo.appendMessages.mock.calls.find(
             c => Array.isArray(c[1]) && c[1][0]?.content === '중간 답변'
         );

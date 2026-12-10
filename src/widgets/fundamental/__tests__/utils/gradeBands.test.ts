@@ -1,22 +1,8 @@
-import {
-    GRADE_BAND_KEYS,
-    hasGrades,
-    totalGrades,
-} from '@/widgets/fundamental/utils/gradeBands';
+import { hasGrades, totalGrades } from '@/widgets/fundamental/utils/gradeBands';
 
 const ZERO = { strongBuy: 0, buy: 0, hold: 0, sell: 0, strongSell: 0 };
 
 describe('gradeBands', () => {
-    it('밴드는 강한 매수에서 강한 매도 순서다', () => {
-        expect(GRADE_BAND_KEYS).toEqual([
-            'strongBuy',
-            'buy',
-            'hold',
-            'sell',
-            'strongSell',
-        ]);
-    });
-
     it('totalGrades는 다섯 밴드를 모두 더한다', () => {
         expect(
             totalGrades({

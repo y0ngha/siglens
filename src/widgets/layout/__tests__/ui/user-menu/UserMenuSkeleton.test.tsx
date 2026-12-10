@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { UserMenuSkeleton } from '../../../ui/user-menu/UserMenuSkeleton';
 
 describe('UserMenuSkeleton', () => {
@@ -6,7 +7,9 @@ describe('UserMenuSkeleton', () => {
         render(<UserMenuSkeleton />);
 
         expect(
-            screen.getByRole('status', { name: '로딩 중' })
+            screen.getByRole('status', {
+                name: koMessage('widgets.layout.HeaderUserMenu.ce5200'),
+            })
         ).toBeInTheDocument();
     });
 });

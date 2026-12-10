@@ -5,6 +5,7 @@ import { useContactForm } from '@/features/contact-form/hooks/useContactForm';
 import { ContactForm } from '@/features/contact-form/ui/ContactForm';
 import type { AuthUserRecord } from '@/shared/lib/auth/types';
 import type { ContactFormState } from '@/shared/lib/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 // Block transitive imports that pull in the postgres-js client (which
 // requires node APIs not available in the jsdom test environment).
@@ -128,7 +129,11 @@ describe('ContactForm', () => {
         });
         render(<ContactForm />);
 
-        expect(screen.getByText('문의가 접수되었습니다')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('features.contact-form.ContactSubmittedNotice.820d69')
+            )
+        ).toBeInTheDocument();
     });
 
     /**
@@ -151,13 +156,19 @@ describe('ContactForm', () => {
         rerender(<ContactForm />);
 
         expect(screen.getByRole('status')).toBe(liveRegion);
-        expect(liveRegion).toHaveTextContent('문의가 접수되었습니다');
+        expect(liveRegion).toHaveTextContent(
+            koMessage('features.contact-form.ContactSubmittedNotice.820d69')
+        );
     });
 
     it('성공 시 포커스를 성공 안내로 옮긴다', () => {
         mockUseCurrentUser.mockReturnValue(resolvedCurrentUser(null));
         const { rerender } = render(<ContactForm />);
-        screen.getByRole('button', { name: '문의 보내기' }).focus();
+        screen
+            .getByRole('button', {
+                name: koMessage('features.contact-form.ContactForm.4de00c'),
+            })
+            .focus();
 
         setContactFormState({
             submitted: true,
@@ -167,7 +178,9 @@ describe('ContactForm', () => {
         rerender(<ContactForm />);
 
         const panel = screen
-            .getByText('문의가 접수되었습니다')
+            .getByText(
+                koMessage('features.contact-form.ContactSubmittedNotice.820d69')
+            )
             .closest('[tabindex="-1"]');
         expect(panel).not.toBeNull();
         expect(document.activeElement).toBe(panel);
@@ -180,7 +193,11 @@ describe('ContactForm', () => {
     it('필드 오류가 오면 해당 필드로 포커스를 옮긴다', () => {
         mockUseCurrentUser.mockReturnValue(resolvedCurrentUser(null));
         const { rerender } = render(<ContactForm />);
-        screen.getByRole('button', { name: '문의 보내기' }).focus();
+        screen
+            .getByRole('button', {
+                name: koMessage('features.contact-form.ContactForm.4de00c'),
+            })
+            .focus();
 
         setContactFormState({
             submitted: false,
@@ -203,7 +220,7 @@ describe('ContactForm', () => {
 
         const alert = screen.getByRole('alert');
         expect(alert).toHaveTextContent(
-            '문의 전송에 실패했습니다. 잠시 후 다시 시도해 주세요.'
+            koMessage('shared.lib.contactError.submissionFailed')
         );
     });
 
@@ -217,7 +234,7 @@ describe('ContactForm', () => {
         render(<ContactForm />);
 
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '문의를 너무 자주 보냈습니다. 잠시 후 다시 시도해 주세요.'
+            koMessage('shared.lib.contactError.rateLimited')
         );
     });
 

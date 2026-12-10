@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -57,9 +58,11 @@ test.describe('legacy browser without ES2022/ES2023 built-ins', () => {
                 page.getByRole('heading', { level: 1, name: heading })
             ).toBeVisible();
             // 하이드레이션까지 끝나야 클라이언트 모듈이 모두 평가된다 — 헤더 검색이 입력을 받는지로 본다.
-            const search = page
-                .getByRole('banner')
-                .getByRole('combobox', { name: '종목 티커 검색' });
+            const search = page.getByRole('banner').getByRole('combobox', {
+                name: koMessage(
+                    'features.ticker-search.TickerAutocomplete.30cf1e'
+                ),
+            });
             await search.fill('ms');
             await expect(search).toHaveValue('ms');
 

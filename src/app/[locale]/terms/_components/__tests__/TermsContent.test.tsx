@@ -64,10 +64,6 @@ const renderContent = async (terms: TermsRecord, locale: 'ko' | 'en' = 'ko') =>
     render(await TermsContent({ locale, terms }));
 
 describe('TermsContent', () => {
-    it('eyebrow 상수는 화면에 노출되는 영문 라벨 그대로다', () => {
-        expect(TERMS_EYEBROW).toBe('TERMS OF SERVICE');
-    });
-
     it('셸 eyebrow로 같은 상수를 넘긴다', async () => {
         await renderContent(record());
         expect(screen.getByTestId('eyebrow')).toHaveTextContent(TERMS_EYEBROW);

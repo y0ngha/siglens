@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SlotMapping } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ExpirationSelector } from '@/widgets/options/ExpirationSelector';
 
 vi.mock('next/navigation', () => ({
@@ -91,7 +92,9 @@ describe('Options Page Flow', () => {
             />
         );
         expect(
-            screen.getByRole('tablist', { name: '옵션 만기 선택' })
+            screen.getByRole('tablist', {
+                name: koMessage('widgets.options.ExpirationSelector.15dbc6'),
+            })
         ).toBeInTheDocument();
     });
 });

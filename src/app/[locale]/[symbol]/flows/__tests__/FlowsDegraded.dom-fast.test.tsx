@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FlowsDegraded } from '@/app/[locale]/[symbol]/flows/FlowsDegraded';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('FlowsDegraded', () => {
     it('h1은 하나이고 표시 이름을 담는다(SEO 계약)', () => {
@@ -17,9 +18,11 @@ describe('FlowsDegraded', () => {
             <FlowsDegraded displayName="애플" symbol="AAPL" krListing={false} />
         );
         expect(
-            screen.getByText('수급 데이터를 일시적으로 불러올 수 없어요')
+            screen.getByText(koMessage('app.symbol.flows.degradedTitle'))
         ).toBeInTheDocument();
-        expect(screen.getByText('지금 보는 페이지예요')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.ui.CrossLinkCards.7863c7'))
+        ).toBeInTheDocument();
     });
 
     it('한국 종목은 DART 지분공시 제목과 안내를 쓴다', () => {

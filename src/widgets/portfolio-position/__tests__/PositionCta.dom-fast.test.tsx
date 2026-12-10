@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PositionCta } from '../ui/PositionCta';
 
 describe('PositionCta', () => {
@@ -76,10 +77,11 @@ describe('PositionCta 퍼널 컨텍스트', () => {
                 lastClose={null}
             />
         );
-        expect(screen.getByText('보유종목 등록하기')).toHaveAttribute(
-            'href',
-            '/portfolio?symbol=AAPL'
-        );
+        expect(
+            screen.getByText(
+                koMessage('widgets.portfolio-position.PositionCta.5edaf2')
+            )
+        ).toHaveAttribute('href', '/portfolio?symbol=AAPL');
     });
 
     it('점이 든 한국 심볼도 안전하게 인코딩된다', () => {
@@ -91,10 +93,11 @@ describe('PositionCta 퍼널 컨텍스트', () => {
                 lastClose={null}
             />
         );
-        expect(screen.getByText('보유종목 등록하기')).toHaveAttribute(
-            'href',
-            '/portfolio?symbol=005930.KS'
-        );
+        expect(
+            screen.getByText(
+                koMessage('widgets.portfolio-position.PositionCta.5edaf2')
+            )
+        ).toHaveAttribute('href', '/portfolio?symbol=005930.KS');
     });
 });
 
@@ -119,7 +122,9 @@ describe('PositionCta 건물(현재가만)', () => {
         // 건물이 문구보다 먼저(위에) 온다.
         expect(
             building.compareDocumentPosition(
-                screen.getByText('보유종목을 등록하면 내 매수 층이 표시돼요')
+                screen.getByText(
+                    koMessage('widgets.portfolio-position.PositionCta.019ed7')
+                )
             ) & Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy();
         expect(screen.getByTestId('current-marker')).toBeInTheDocument();
@@ -158,7 +163,7 @@ describe('PositionCta 건물(현재가만)', () => {
 
         expect(
             screen.getByText(
-                '평단과 수량을 등록하면 이 건물에 내가 산 층(★)도 함께 표시돼요.'
+                koMessage('widgets.portfolio-position.PositionCta.8df3cf')
             )
         ).toBeInTheDocument();
     });

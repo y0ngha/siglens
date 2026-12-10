@@ -42,6 +42,7 @@ import {
     ShareableAnalysisProvider,
     useShareable,
 } from '@/features/share/model/ShareableAnalysisContext';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FundamentalAiSummary } from '../FundamentalAiSummary';
 import { useFundamentalAnalysis } from '../hooks/useFundamentalAnalysis';
 
@@ -116,7 +117,11 @@ describe('FundamentalAiSummary', () => {
 
         render(<FundamentalAiSummary symbol="PCLOF" />);
 
-        fireEvent.click(screen.getByRole('button', { name: 'AI 분석 시작' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
+        );
         expect(grant).toHaveBeenCalledTimes(1);
         // 게이트 값이 훅에 그대로 전달되는지 — 위젯이 값을 잃으면 미허용 종목도 생성한다.
         expect(vi.mocked(useFundamentalAnalysis)).toHaveBeenCalledWith(
@@ -190,7 +195,9 @@ describe('FundamentalAiSummary', () => {
 
         render(<FundamentalAiSummary symbol="AAPL" />);
 
-        const list = screen.getByRole('list', { name: '카테고리별 평가' });
+        const list = screen.getByRole('list', {
+            name: koMessage('widgets.fundamental.FundamentalAiSummary.74f3b1'),
+        });
         expect(list).toBeInTheDocument();
         expect(
             screen.getByText('영업이익률이 개선되고 있습니다')
@@ -219,7 +226,11 @@ describe('FundamentalAiSummary', () => {
         render(<FundamentalAiSummary symbol="AAPL" />);
 
         expect(
-            screen.queryByRole('list', { name: '카테고리별 평가' })
+            screen.queryByRole('list', {
+                name: koMessage(
+                    'widgets.fundamental.FundamentalAiSummary.74f3b1'
+                ),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -268,7 +279,9 @@ describe('FundamentalAiSummary', () => {
             riskFactorsKo: [],
         };
         const feedbackUp = () =>
-            screen.queryByRole('button', { name: '도움이 됐어요' });
+            screen.queryByRole('button', {
+                name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
+            });
 
         it('끝난 결과 아래에만 붙는다', () => {
             vi.mocked(useFundamentalAnalysis).mockReturnValue({

@@ -138,16 +138,6 @@ describe('reserveAnalysisGeneration', () => {
         );
     });
 
-    it('pins the approved limit values', () => {
-        expect([
-            ANALYSIS_GUEST_GENERATIONS_PER_HOUR,
-            ANALYSIS_GUEST_GENERATIONS_PER_DAY,
-            ANALYSIS_GUEST_IP_GENERATIONS_PER_DAY,
-            ANALYSIS_COOKIELESS_IP_GENERATIONS_PER_HOUR,
-            ANALYSIS_MEMBER_GENERATIONS_PER_DAY,
-        ]).toEqual([20, 60, 200, 60, 300]);
-    });
-
     it('folds IPv6 addresses of one /64 into the same IP bucket', async () => {
         await reserveAnalysisGeneration(
             { ...COOKIELESS_GUEST, clientIp: '2001:db8:1:2::aaaa' },

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MarketDataErrorNotice } from '@/widgets/dashboard/ui/market-summary/MarketDataErrorNotice';
 
 describe('MarketDataErrorNotice', () => {
@@ -16,7 +17,7 @@ describe('MarketDataErrorNotice', () => {
             '미국 증시 데이터를 불러오는 중 일부를 가져오지 못했어요.'
         );
         expect(alert).toHaveTextContent(
-            '잠시 후 새로고침해 다시 시도해 주세요.'
+            koMessage('widgets.dashboard.MarketDataErrorNotice.69afbd')
         );
     });
 
@@ -30,7 +31,13 @@ describe('MarketDataErrorNotice', () => {
             />
         );
 
-        fireEvent.click(screen.getByRole('button', { name: '안내 닫기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'widgets.dashboard.MarketDataErrorNotice.76bb07'
+                ),
+            })
+        );
 
         expect(onClose).toHaveBeenCalledTimes(1);
     });

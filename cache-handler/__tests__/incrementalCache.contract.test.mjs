@@ -40,7 +40,7 @@ vi.mock('../upstashRest.mjs', () => ({
 }));
 
 import { createRequire } from 'node:module';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import CacheHandler, { __resetForTests as resetHandler } from '../index.mjs';
 import { __resetForTests as resetPageMem } from '../pageMemStore.mjs';
 import { _resetForTest as resetTags } from '../tagStore.mjs';
@@ -87,9 +87,12 @@ function newIncrementalCache(prerenderRoutes = {}) {
     });
 }
 
-/** 같은 밀리초 안의 무효화는 `>` 판정에 걸리지 않는다 — 시각을 확실히 넘긴다. */
+/**
+ * 같은 밀리초 안의 무효화는 `>` 판정에 걸리지 않는다 — 시각을 확실히 넘긴다.
+ * 실제로 기다리지 않고 `beforeEach`가 가짜로 바꿔 둔 Date 시계만 5ms 앞당긴다.
+ */
 function tick() {
-    return new Promise(resolve => setTimeout(resolve, 5));
+    vi.setSystemTime(Date.now() + 5);
 }
 
 /** 프로세스 재시작: Next 메모리(공유 cacheControls)와 핸들러 메모리 계층이 비워진다. */
@@ -110,9 +113,15 @@ const PAGE_VALUE = {
 };
 
 beforeEach(() => {
+    // 타이머는 실제로 두고 Date만 가짜로 바꾼다 — `tick()`이 시계를 앞당길 수 있게.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
     s3Objects.clear();
     resetTags();
     simulateRestart();
+});
+
+afterEach(() => {
+    vi.useRealTimers();
 });
 
 describe('APP_PAGE × 실제 IncrementalCache', () => {
@@ -123,7 +132,7 @@ describe('APP_PAGE × 실제 IncrementalCache', () => {
             route: SYMBOL_OWNER,
         });
         expect(await drainUploads(1_000)).toBe(0);
-        await tick();
+        tick();
         return ic;
     }
 
@@ -276,7 +285,7 @@ describe('APP_PAGE 키 × 실제 IncrementalCache (16.3.8 라우트 스코프 �
             route: ROOT_OWNER,
         });
         expect(await drainUploads(1_000)).toBe(0);
-        await tick();
+        tick();
         simulateRestart();
 
         const entry = await newIncrementalCache().get('/', {
@@ -321,7 +330,7 @@ describe('FETCH × 실제 IncrementalCache', () => {
             { fetchCache: true, tags: TAGS }
         );
         expect(await drainUploads(1_000)).toBe(0);
-        await tick();
+        tick();
         return ic;
     }
 

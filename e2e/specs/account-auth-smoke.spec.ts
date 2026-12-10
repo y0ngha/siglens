@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AUTH_USER_EMAIL } from '../support/authUser';
 import { test, expect } from '../support/fixtures';
 
@@ -27,7 +28,10 @@ test.describe('account auth smoke (authed storageState)', () => {
         // Authenticated content: the page heading and the seeded user's email
         // (only rendered once getCurrentUser resolves the session to a user).
         await expect(
-            page.getByRole('heading', { level: 1, name: '계정 설정' })
+            page.getByRole('heading', {
+                level: 1,
+                name: koMessage('app.account.page.622fae'),
+            })
         ).toBeVisible();
         await expect(page.getByText(AUTH_USER_EMAIL)).toBeVisible();
     });

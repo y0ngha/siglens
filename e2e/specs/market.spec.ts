@@ -1,4 +1,5 @@
 import { E2E_FORCE_MARKET_PARTIAL_COOKIE } from '@/shared/api/e2eMarketStub';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -20,7 +21,7 @@ test.describe('market overview', () => {
         await expect(
             page.getByRole('heading', {
                 level: 1,
-                name: '오늘의 미국 주식, 섹터별 기술적 신호',
+                name: koMessage('shared.seo.market.us.title'),
             })
         ).toBeVisible();
 
@@ -69,7 +70,13 @@ test.describe('market overview', () => {
         });
         await expect(notice).toBeVisible();
 
-        await notice.getByRole('button', { name: '안내 닫기' }).click();
+        await notice
+            .getByRole('button', {
+                name: koMessage(
+                    'widgets.dashboard.MarketDataErrorNotice.76bb07'
+                ),
+            })
+            .click();
 
         await expect(notice).toHaveCount(0);
     });

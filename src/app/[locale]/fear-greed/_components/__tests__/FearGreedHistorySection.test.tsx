@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { FEAR_GREED_LOOKBACK_DAYS } from '@y0ngha/siglens-core';
 import { describe, expect, it, vi } from 'vitest';
 import { scoredHistory } from '@/__tests__/utils/marketFearGreedHubView';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FearGreedHistorySection } from '../FearGreedHistorySection';
 
 // 차트는 캔버스(lightweight-charts)라 jsdom에서 못 그린다. 서버 HTML의 숫자는 표가 맡는다.
@@ -36,7 +37,10 @@ describe('FearGreedHistorySection', () => {
         renderSection();
 
         expect(
-            screen.getByRole('heading', { level: 2, name: '지난 점수 기록' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)
@@ -183,8 +187,12 @@ describe('FearGreedHistorySection', () => {
     it('내려받기 링크는 시장 경로의 csv·json이고 download 속성이 있다', () => {
         renderSection({ market: 'kr' });
 
-        const csv = screen.getByRole('link', { name: 'CSV 파일' });
-        const json = screen.getByRole('link', { name: 'JSON 파일' });
+        const csv = screen.getByRole('link', {
+            name: koMessage('app.fear-greed.history.downloadCsv'),
+        });
+        const json = screen.getByRole('link', {
+            name: koMessage('app.fear-greed.history.downloadJson'),
+        });
         expect(csv).toHaveAttribute('href', '/fear-greed/kr/data.csv');
         expect(json).toHaveAttribute('href', '/fear-greed/kr/data.json');
         expect(csv).toHaveAttribute('download');
@@ -218,9 +226,7 @@ describe('FearGreedHistorySection', () => {
             screen.getByText(/날마다 계산한 점수 400개를 모았어요/)
         ).toBeInTheDocument();
         expect(
-            screen.getByText(
-                '파일에는 날짜, 점수, 구간만 들어 있고 가격 자료는 없어요.'
-            )
+            screen.getByText(koMessage('app.fear-greed.history.downloadNote'))
         ).toBeInTheDocument();
     });
 

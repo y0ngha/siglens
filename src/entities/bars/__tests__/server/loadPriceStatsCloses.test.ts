@@ -574,7 +574,13 @@ describe('loadPriceStatsCloses — full history path', () => {
             await vi.waitFor(() =>
                 expect(started.symbols).toHaveLength(FULL_HISTORY_CONCURRENCY)
             );
-            await new Promise(resolve => setTimeout(resolve, 20));
+            // 슬롯이 다 찬 채로 시간이 흘러도 더 시작하지 않는다(fake timer 진행이 매크로태스크를 넘겨 준다).
+            vi.useFakeTimers();
+            try {
+                await vi.advanceTimersByTimeAsync(20);
+            } finally {
+                vi.useRealTimers();
+            }
             expect(started.symbols).toHaveLength(FULL_HISTORY_CONCURRENCY);
             gates.forEach(gate => gate.resolve(full(['2010-01-04'])));
             const results = await Promise.all(loads);

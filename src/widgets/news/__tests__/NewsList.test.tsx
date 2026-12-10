@@ -5,6 +5,7 @@ import type { MockedFunction } from 'vitest';
 import { NEWS_LIST_PAGE_SIZE } from '@/shared/config/newsSerialization';
 import { formatNewsPublishedAt } from '@/shared/lib/timeFormat';
 import type { NewsDisplayItem } from '@/shared/lib/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { useNewsPollingWithInvalidation } from '@/widgets/news/hooks/useNewsPollingWithInvalidation';
 import { NewsList } from '@/widgets/news/sections/NewsList';
 
@@ -63,7 +64,9 @@ describe('NewsList', () => {
 
         renderWithClient(<NewsList items={[READY_ITEM]} symbol="AAPL" />);
 
-        expect(screen.getByText('최신 뉴스 확인 중…')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.news.NewsList.17ecc6'))
+        ).toBeInTheDocument();
         expect(screen.getByText('애플, 신제품 발표')).toBeInTheDocument();
     });
 
@@ -77,7 +80,7 @@ describe('NewsList', () => {
         renderWithClient(<NewsList items={[READY_ITEM]} symbol="AAPL" />);
 
         expect(
-            screen.queryByText('최신 뉴스 확인 중…')
+            screen.queryByText(koMessage('widgets.news.NewsList.17ecc6'))
         ).not.toBeInTheDocument();
         expect(screen.getByText('애플, 신제품 발표')).toBeInTheDocument();
     });
@@ -122,7 +125,11 @@ describe('NewsList', () => {
         expect(link).toHaveAttribute('rel', 'noopener noreferrer');
         expect(screen.getAllByRole('link')).toHaveLength(1);
         expect(
-            screen.getByText('원문 보기 →', { ignore: 'none' }).closest('a')
+            screen
+                .getByText(koMessage('widgets.news.NewsList.850458'), {
+                    ignore: 'none',
+                })
+                .closest('a')
         ).toBeNull();
         expect(container.querySelectorAll('a a')).toHaveLength(0);
     });
@@ -146,7 +153,11 @@ describe('NewsList', () => {
 
         it('m_and_a → "인수합병"', () => {
             const { container } = renderWithCategory('m_and_a');
-            expect(screen.getByText('인수합병')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('shared.enumLabel.newsCategory.m_and_a')
+                )
+            ).toBeInTheDocument();
             expect(container.textContent).not.toContain('m_and_a');
         });
 
@@ -228,7 +239,9 @@ describe('NewsList', () => {
         renderWithClient(<NewsList items={[READY_ITEM]} symbol="BTCUSD" />);
 
         // Must render "가격 영향 보통", not "주가 영향 보통".
-        expect(screen.getByText('가격 영향 보통')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.enumLabel.newsImpact.medium'))
+        ).toBeInTheDocument();
         expect(screen.queryByText('주가 영향 보통')).not.toBeInTheDocument();
     });
 
@@ -297,7 +310,9 @@ describe('NewsList', () => {
             renderWithClient(<NewsList items={[]} symbol="AAPL" />);
 
             const section = screen
-                .getByRole('heading', { name: '최근 뉴스' })
+                .getByRole('heading', {
+                    name: koMessage('widgets.news.NewsList.ac2367'),
+                })
                 .closest('section');
             expect(section).toHaveAttribute('aria-busy', 'true');
             // Skeleton cards are visual placeholders only.
@@ -365,7 +380,9 @@ describe('NewsList', () => {
 
         renderWithClient(<NewsList items={[pendingItem]} symbol="AAPL" />);
 
-        expect(screen.getByText('AI 분석 중…')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.news.NewsList.d12df8'))
+        ).toBeInTheDocument();
         // Ready-state badges/body must not render while pending.
         expect(screen.queryByText('본문')).not.toBeInTheDocument();
         // 본문 자리는 도착할 본문 섹션과 같은 골격으로 잡아 둔다(구분선 + 라벨 + 문단 3줄) —
@@ -376,7 +393,9 @@ describe('NewsList', () => {
         expect(bodySkeleton?.querySelectorAll('.h-5\\.5')).toHaveLength(3);
         // 하단 "원문 보기 →" 단서는 ready 카드에만 그린다. 하지만 제목은 분석 중에도
         // 원문으로 가는 링크다(예전에는 하단 링크가 통째로 없어 눌러도 반응이 없었다).
-        expect(screen.queryByText('원문 보기 →')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(koMessage('widgets.news.NewsList.850458'))
+        ).not.toBeInTheDocument();
         expect(
             screen.getByRole('link', { name: /애플, 신제품 발표/ })
         ).toHaveAttribute('href', 'https://example.com/news-1');

@@ -57,7 +57,7 @@ describe('useWatchlistMerge', () => {
         const { rerender } = renderHook(() => useWatchlistMerge(), { wrapper });
         identity.currentUser = null;
         rerender();
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
         expect(mockMerge).not.toHaveBeenCalled();
     });
 
@@ -66,7 +66,7 @@ describe('useWatchlistMerge', () => {
         identity.currentUser = { id: 'user-1' };
         const { wrapper } = createQueryClientWrapper();
         renderHook(() => useWatchlistMerge(), { wrapper });
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
         expect(mockMerge).not.toHaveBeenCalled();
     });
 
@@ -140,7 +140,7 @@ describe('useWatchlistMerge', () => {
 
         route.pathname = '/AAPL';
         rerender();
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
         expect(mockMerge).toHaveBeenCalledTimes(1);
     });
 
@@ -157,7 +157,7 @@ describe('useWatchlistMerge', () => {
         });
         await waitFor(() => expect(mockMerge).toHaveBeenCalledTimes(1));
         rerender();
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
         expect(mockMerge).toHaveBeenCalledTimes(1);
         expect(
             localStorage.getItem(LOCAL_STORAGE_WATCHLIST_KEY)
@@ -170,7 +170,7 @@ describe('useWatchlistMerge', () => {
         const { wrapper } = createQueryClientWrapper();
         renderHook(() => useWatchlistMerge(), { wrapper });
         await waitFor(() => expect(mockMerge).toHaveBeenCalledTimes(1));
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
         expect(
             localStorage.getItem(LOCAL_STORAGE_WATCHLIST_KEY)
         ).not.toBeNull();
@@ -282,7 +282,7 @@ describe('useWatchlistMerge', () => {
         const { rerender } = renderHook(() => useWatchlistMerge(), { wrapper });
         identity.currentUser = null;
         rerender();
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
         expect(
             sessionStorage.getItem(SESSION_STORAGE_WATCHLIST_MERGED_KEY)
         ).toBe('1');
@@ -414,7 +414,7 @@ describe('useWatchlistMerge', () => {
         identity.currentUser = { id: 'user-1' };
         const { wrapper } = createQueryClientWrapper();
         renderHook(() => useWatchlistMerge(), { wrapper });
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
         expect(mockMerge).not.toHaveBeenCalled();
     });
 });

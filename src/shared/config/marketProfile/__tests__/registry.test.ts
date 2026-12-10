@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    getDescriptor,
-    marketProfileOf,
-    currencyForSymbol,
-    DEFAULT_MARKET_PROFILE,
-} from '../registry';
+import { getDescriptor, marketProfileOf, currencyForSymbol } from '../registry';
 
 describe('market profile registry', () => {
     describe('getDescriptor', () => {
@@ -61,12 +56,6 @@ describe('market profile registry', () => {
             expect(d.priceFormat.precision).toEqual({
                 kind: 'dynamic-by-magnitude',
             });
-        });
-    });
-
-    describe('DEFAULT_MARKET_PROFILE', () => {
-        it('is us-equity', () => {
-            expect(DEFAULT_MARKET_PROFILE).toBe('us-equity');
         });
     });
 
