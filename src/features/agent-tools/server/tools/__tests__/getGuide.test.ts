@@ -70,6 +70,28 @@ describe('getGuideTool', () => {
         });
     });
 
+    it('크론이 만든 해설(macro 분류, 감사 통과)도 시드 항목과 같은 카탈로그에서 찾는다', async () => {
+        const generated = entry({
+            slug: 'cpi',
+            category: 'macro',
+            title: '소비자물가지수(CPI)',
+            aliases: ['CPI'],
+            summary: '소비자 물가의 평균 변화',
+        });
+        loadGuideCatalog.mockResolvedValue({ entries: [entry({}), generated] });
+
+        const result = await getGuideTool({ query: 'CPI' }, ctx(), rt);
+
+        expect(result).toMatchObject({
+            found: true,
+            best: {
+                title: '소비자물가지수(CPI)',
+                category: 'macro',
+                url: expect.stringContaining('/guide/macro/cpi'),
+            },
+        });
+    });
+
     it('일치가 없으면 found:false', async () => {
         loadGuideCatalog.mockResolvedValue({ entries: [entry({})] });
         const result = await getGuideTool({ query: '없는개념' }, ctx(), rt);

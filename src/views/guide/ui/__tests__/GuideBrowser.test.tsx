@@ -60,6 +60,7 @@ const LABELS = {
     'chart-patterns': g.categoryChartPatterns,
     indicators: g.categoryIndicators,
     strategies: g.categoryStrategies,
+    macro: g.categoryMacro,
 };
 
 function renderBrowser(fixedCategory?: GuideEntrySummary['category']) {

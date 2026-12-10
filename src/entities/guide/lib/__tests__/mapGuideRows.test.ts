@@ -9,6 +9,7 @@ function row(overrides: Partial<GuideRow> = {}): GuideRow {
         about: [],
         signals: [],
         demoFrom: null,
+        origin: 'seed',
         locale: 'ko',
         title: 'RSI',
         aliases: ['상대강도지수'],
@@ -136,5 +137,37 @@ describe('mapGuideRows', () => {
             'b-ind',
             'z-strategy',
         ]);
+    });
+
+    describe('출처 판정', () => {
+        it('모르는 origin 값은 버린다', () => {
+            const catalog = mapGuideRows(
+                [row({ slug: 'x', origin: 'imported' }), row()],
+                'ko'
+            );
+
+            expect(catalog.entries.map(e => e.slug)).toEqual(['rsi']);
+        });
+
+        it('macro 분류는 시드 분류들 뒤에 정렬된다', () => {
+            const catalog = mapGuideRows(
+                [
+                    row({
+                        slug: 'cpi',
+                        category: 'macro',
+                        origin: 'generated',
+                        sortOrder: 1,
+                    }),
+                    row({
+                        slug: 'rsi',
+                        category: 'strategies',
+                        sortOrder: 999,
+                    }),
+                ],
+                'ko'
+            );
+
+            expect(catalog.entries.map(e => e.slug)).toEqual(['rsi', 'cpi']);
+        });
     });
 });

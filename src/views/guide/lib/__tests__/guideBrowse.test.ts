@@ -157,6 +157,7 @@ describe('countByCategory', () => {
             'chart-patterns': 0,
             indicators: 2,
             strategies: 0,
+            macro: 0,
         });
     });
 });
@@ -286,6 +287,7 @@ describe('buildGuideFilterChips', () => {
         'chart-patterns': '패턴',
         indicators: '지표',
         strategies: '전략',
+        macro: '해설',
     };
 
     it('"전체" 칩 다음에 항목이 있는 분류만 분류 순서대로 싣는다', () => {

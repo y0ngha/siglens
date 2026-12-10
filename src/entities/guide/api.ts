@@ -1,5 +1,5 @@
 import 'server-only';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { isOfflineBuild } from '@/shared/api/offlineBuild';
@@ -17,8 +17,20 @@ import type { GuideCatalog } from './types';
 /** 가이드 데이터 캐시 태그·키 접두사. */
 export const GUIDE_CACHE_TAG = 'guide';
 
-/** 요청 로케일 + ko 행을 한 번의 조인으로 읽어 카탈로그로 만든다(캐시 안쪽 본체). */
-async function fetchGuideCatalog(locale: Locale): Promise<GuideCatalog> {
+/**
+ * 색인 대상 항목: 시드 글(사람이 감사함)과 다른 모델의 읽기 감사를 통과한 생성 글. 운영자가 내린 글은 제외한다
+ * (행은 남아 같은 주제가 다시 만들어지지 않는다).
+ */
+const INDEXABLE_ENTRY = and(
+    isNull(guideEntries.unpublishedAt),
+    or(eq(guideEntries.origin, 'seed'), isNotNull(guideEntries.auditPassedAt))
+);
+
+/** 요청 로케일 + ko 행을 한 번의 조인으로 읽어 카탈로그로 만든다(캐시 안쪽 본체). `entryFilter`가 항목 행을 거른다. */
+async function fetchGuideCatalog(
+    locale: Locale,
+    entryFilter: SQL | undefined = INDEXABLE_ENTRY
+): Promise<GuideCatalog> {
     const { db } = getDatabaseClient();
     const locales =
         locale === DEFAULT_LOCALE ? [locale] : [locale, DEFAULT_LOCALE];
@@ -33,6 +45,7 @@ async function fetchGuideCatalog(locale: Locale): Promise<GuideCatalog> {
                     about: guideEntries.about,
                     signals: guideEntries.signals,
                     demoFrom: guideEntries.demoFrom,
+                    origin: guideEntries.origin,
                     entryUpdatedAt: guideEntries.updatedAt,
                     locale: guideEntryContents.locale,
                     title: guideEntryContents.title,
@@ -50,7 +63,12 @@ async function fetchGuideCatalog(locale: Locale): Promise<GuideCatalog> {
                     guideEntries,
                     eq(guideEntryContents.slug, guideEntries.slug)
                 )
-                .where(inArray(guideEntryContents.locale, locales)),
+                .where(
+                    and(
+                        inArray(guideEntryContents.locale, locales),
+                        entryFilter
+                    )
+                ),
         DB_TRANSIENT_RETRY
     );
     // 매핑 결과(날짜가 ISO 문자열)를 캐시한다 — 데이터 캐시는 JSON이라 Date가 살아남지 않는다.

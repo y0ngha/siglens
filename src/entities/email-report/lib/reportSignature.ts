@@ -28,7 +28,9 @@ export type ReportSignaturePurpose =
     /** 알림 메일: 메일 속 수신거부 링크. */
     | 'alert-unsubscribe'
     /** 시그렌즈 AI 대화의 가격대 알림 제안 토큰. 만들기 버튼이 누르는 액션이 값과 서명을 함께 검증한다. */
-    | 'price-alert-proposal';
+    | 'price-alert-proposal'
+    /** 운영자 주간 메일의 "생성 해설 내리기" 링크. 값은 `slug`와 만료 시각이고, 운영자 메일에만 실린다. */
+    | 'explainer-unpublish';
 
 function digest(
     secret: string,

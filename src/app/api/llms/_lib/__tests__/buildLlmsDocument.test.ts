@@ -10,7 +10,7 @@ import type { LlmsDocument } from '@/app/api/llms/_lib/model';
 import { renderLlmsTxt } from '@/app/api/llms/_lib/renderLlmsTxt';
 import { backtestResultsFileUrl } from '@/entities/backtest-case/lib/resultsFileUrl';
 import { getPublishedBenchmarkRelease } from '@/entities/benchmark/release';
-import { GUIDE_CATEGORIES } from '@/entities/guide/types';
+import { GUIDE_SEED_CATEGORIES } from '@/entities/guide/types';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
 import {
     FEAR_GREED_DATA_FORMATS,
@@ -167,7 +167,7 @@ describe('buildLlmsDocument main', () => {
 
         expect(section(doc, '차트 가이드')?.links.map(l => l.url)).toEqual([
             `${SITE_URL}/guide`,
-            ...GUIDE_CATEGORIES.map(c => `${SITE_URL}/guide/${c}`),
+            ...GUIDE_SEED_CATEGORIES.map(c => `${SITE_URL}/guide/${c}`),
         ]);
     });
 

@@ -901,7 +901,7 @@
     },
     {
         "file": "src/entities/guide/api.ts",
-        "line": 89,
+        "line": 107,
         "reason": "developer-diagnostic",
         "text": "[guide] 카탈로그 조회 실패"
     },

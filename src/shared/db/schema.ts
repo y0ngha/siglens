@@ -1826,33 +1826,77 @@ export const chatMessageImages = pgTable(
  * 공개 콘텐츠라 개인정보가 없다. `skills`는 이 항목이 설명하는 스킬 파일 basename이다
  * (`guideLinks.generated.ts`의 매핑 정본은 시드 파일이며, 여기 값은 에이전트·운영 조회용 사본).
  */
-export const guideEntries = pgTable('guide_entries', {
-    slug: text('slug').primaryKey(),
-    category: text('category').notNull(),
-    sortOrder: integer('sort_order').notNull(),
-    related: text('related')
-        .array()
-        .notNull()
-        .default(sql`ARRAY[]::text[]`),
-    skills: text('skills')
-        .array()
-        .notNull()
-        .default(sql`ARRAY[]::text[]`),
-    /** howto 글이 다루는 용어 항목 slug. 용어 항목은 빈 배열. */
-    about: text('about')
-        .array()
-        .notNull()
-        .default(sql`ARRAY[]::text[]`),
-    /** 라이브 종목 모듈이 섹터 스캐너에서 고를 `SignalType`. */
-    signals: text('signals')
-        .array()
-        .notNull()
-        .default(sql`ARRAY[]::text[]`),
-    /** 데모 차트를 빌려 올 항목 slug. 없으면 null. */
-    demoFrom: text('demo_from'),
-    updatedAt: timestamp('updated_at', { withTimezone: true })
+export const guideEntries = pgTable(
+    'guide_entries',
+    {
+        slug: text('slug').primaryKey(),
+        category: text('category').notNull(),
+        sortOrder: integer('sort_order').notNull(),
+        related: text('related')
+            .array()
+            .notNull()
+            .default(sql`ARRAY[]::text[]`),
+        skills: text('skills')
+            .array()
+            .notNull()
+            .default(sql`ARRAY[]::text[]`),
+        /** howto 글이 다루는 용어 항목 slug. 용어 항목은 빈 배열. */
+        about: text('about')
+            .array()
+            .notNull()
+            .default(sql`ARRAY[]::text[]`),
+        /** 라이브 종목 모듈이 섹터 스캐너에서 고를 `SignalType`. */
+        signals: text('signals')
+            .array()
+            .notNull()
+            .default(sql`ARRAY[]::text[]`),
+        /** 데모 차트를 빌려 올 항목 slug. 없으면 null. */
+        demoFrom: text('demo_from'),
+        /**
+         * 항목의 출처. `seed`는 레포의 마크다운 시드(정본)이고 시드 스크립트가 이 값의 행만 건드린다.
+         * `generated`는 `explainer` 크론이 만든 해설이다(같은 표, 같은 읽기 경로).
+         */
+        origin: text('origin').notNull().default('seed'),
+        /** `generated` 행을 만든 시각. 주 1편 한도의 기준. `seed` 행은 null. */
+        generatedAt: timestamp('generated_at', { withTimezone: true }),
+        /**
+         * 다른 모델의 읽기 감사를 통과한 시각. `generated` 행은 이 값이 있어야 색인 대상이다(없으면 noindex,
+         * 사이트맵·llms에서 제외). `seed` 행은 사람이 감사한 글이라 이 값과 무관하게 색인 대상이다.
+         */
+        auditPassedAt: timestamp('audit_passed_at', { withTimezone: true }),
+        /** 운영자가 내린 시각. 값이 있으면 읽기 경로가 이 행을 건너뛴다(행은 남겨 같은 주제가 다시 만들어지지 않게 한다). */
+        unpublishedAt: timestamp('unpublished_at', { withTimezone: true }),
+        /** `generated` 행의 검증 기록(근거 문서·모델·프롬프트 버전·감사 결과). 모양은 `entities/macro-explainer`가 정한다. */
+        generation: jsonb('generation'),
+        updatedAt: timestamp('updated_at', { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+    },
+    table => [
+        check(
+            'guide_entries_origin_check',
+            sql`${table.origin} IN ('seed','generated')`
+        ),
+    ]
+);
+
+/**
+ * 용어 해설 생성 시도 기록 — 주제 하나당 한 행. 같은 주제가 계속 거절돼도 대기열을 막지 않도록
+ * 시도 횟수를 센다(`MAX_ATTEMPTS_PER_TOPIC`를 넘으면 건너뛴다). 글이 만들어지면 그 slug가 `guide_entries`에
+ * 생기므로 대기열은 거기서 중복을 거른다.
+ */
+export const explainerAttempts = pgTable('explainer_attempts', {
+    topicKey: text('topic_key').primaryKey(),
+    attempts: integer('attempts').notNull().default(0),
+    lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true })
         .notNull()
         .defaultNow(),
+    /** `verified` | `audit_failed` | `rejected` | `error` | `no_sources`. */
+    lastOutcome: text('last_outcome').notNull(),
+    /** 사람이 읽는 사유 몇 줄(비밀 없음). */
+    lastReasons: jsonb('last_reasons')
+        .notNull()
+        .default(sql`'[]'::jsonb`),
 });
 
 /**

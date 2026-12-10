@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { HomeMethodBand } from '@/app/[locale]/(home)/_components/HomeMethodBand';
-import { GUIDE_CATEGORIES } from '@/entities/guide/types';
+import { GUIDE_SEED_CATEGORIES } from '@/entities/guide/types';
 import { GUIDE_PATH, guideCategoryPath } from '@/shared/lib/guidePaths';
 import { withLocale } from '@/shared/test-utils/intlRenderWrapper';
 import { koMessage } from '@/shared/test-utils/koMessage';
@@ -68,7 +68,7 @@ describe('HomeMethodBand', () => {
         ).toHaveAttribute('href', '/backtesting');
     });
 
-    it('가이드 분류 칩이 GUIDE_CATEGORIES 순서로 5개 있다', () => {
+    it('가이드 분류 칩이 GUIDE_SEED_CATEGORIES 순서로 5개 있다', () => {
         renderBand();
 
         const nav = screen.getByRole('navigation', {
@@ -76,10 +76,10 @@ describe('HomeMethodBand', () => {
         });
         const chips = within(nav).getAllByRole('link');
         expect(chips.map(chip => chip.getAttribute('href'))).toEqual(
-            GUIDE_CATEGORIES.map(guideCategoryPath)
+            GUIDE_SEED_CATEGORIES.map(guideCategoryPath)
         );
         expect(chips.map(chip => chip.textContent)).toEqual(
-            GUIDE_CATEGORIES.map(category => LABELS[category])
+            GUIDE_SEED_CATEGORIES.map(category => LABELS[category])
         );
     });
 

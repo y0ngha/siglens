@@ -77,6 +77,8 @@ export async function GuideEntryPage({
         candlesticks: t('answeredByCandlestick'),
         'chart-patterns': t('answeredByChartPattern'),
         strategies: t('answeredByStrategy'),
+        // 해설 글은 `about`이 비어 이 섹션이 비므로 제목을 쓰지 않는다. 키만 채운다.
+        macro: t('answeredByIndicator'),
     };
     const demoSource = resolveDemoSource(entry, catalog);
     const rawDemo = getGuideDemo(demoSource.category, demoSource.slug);

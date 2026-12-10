@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { eq, ne, sql } from 'drizzle-orm';
 import path from 'path';
 import { endDatabaseClient, getDatabaseClient } from '@/shared/db/client';
 import { readDatabaseConfig } from '@/shared/db/config';
@@ -45,18 +45,53 @@ export async function seedGuide(
             signals: guideEntries.signals,
             demoFrom: guideEntries.demoFrom,
         })
-        .from(guideEntries);
+        .from(guideEntries)
+        // 시드 스크립트는 `origin='seed'` 행만 안다. 크론이 만든 해설(`generated`)을 DB에만 있는 행으로 경고하거나
+        // 건드리지 않는다. 같은 slug가 겹쳐도 항목 upsert의 `setWhere`가 생성 행을 덮어쓰지 못하게 막는다.
+        .where(eq(guideEntries.origin, 'seed'));
     const existingContents: ExistingGuideContent[] = await db
         .select({
             slug: guideEntryContents.slug,
             locale: guideEntryContents.locale,
             contentHash: guideEntryContents.contentHash,
         })
-        .from(guideEntryContents);
+        .from(guideEntryContents)
+        .innerJoin(guideEntries, eq(guideEntryContents.slug, guideEntries.slug))
+        .where(eq(guideEntries.origin, 'seed'));
 
-    const plan = planGuideUpsert(seed, existingEntries, existingContents);
+    // 크론이 만든 해설(`generated`)과 slug가 겹치는 시드는 적재하지 않는다. 위 조회가 `seed` 행만 읽으므로 계획은
+    // 겹치는 slug를 "아직 없는 새 행"으로 보고 본문 행 upsert로 생성 글의 본문을 덮어쓰기 때문이다.
+    const generatedSlugs = new Set(
+        (
+            await db
+                .select({ slug: guideEntries.slug })
+                .from(guideEntries)
+                .where(ne(guideEntries.origin, 'seed'))
+        ).map(row => row.slug)
+    );
+    const fullPlan = planGuideUpsert(seed, existingEntries, existingContents);
+    const plan = {
+        ...fullPlan,
+        entries: fullPlan.entries.filter(
+            entry => !generatedSlugs.has(entry.slug)
+        ),
+        contents: fullPlan.contents.filter(
+            content => !generatedSlugs.has(content.slug)
+        ),
+    };
+    const collisions = [
+        ...new Set(
+            seed.entries
+                .map(entry => entry.slug)
+                .filter(slug => generatedSlugs.has(slug))
+        ),
+    ];
     const warnings = [
         ...seed.warnings,
+        ...collisions.map(
+            slug =>
+                `시드 slug가 생성 해설과 겹쳐 적재하지 않음(생성 글 유지): ${slug}`
+        ),
         ...plan.orphans.map(
             orphan => `DB에만 있는 행(삭제하지 않음): ${orphan}`
         ),
@@ -79,6 +114,7 @@ export async function seedGuide(
             )
             .onConflictDoUpdate({
                 target: guideEntries.slug,
+                setWhere: eq(guideEntries.origin, 'seed'),
                 set: {
                     category: sql`excluded.category`,
                     sortOrder: sql`excluded.sort_order`,
@@ -112,6 +148,8 @@ export async function seedGuide(
             )
             .onConflictDoUpdate({
                 target: [guideEntryContents.slug, guideEntryContents.locale],
+                // 시드 항목에 딸린 본문만 갱신한다 — 위 충돌 사전 거르기가 놓친 경쟁 상황에서도 생성 글 본문을 지킨다.
+                setWhere: sql`exists (select 1 from ${guideEntries} where ${guideEntries.slug} = ${guideEntryContents.slug} and ${guideEntries.origin} = 'seed')`,
                 set: {
                     title: sql`excluded.title`,
                     aliases: sql`excluded.aliases`,
