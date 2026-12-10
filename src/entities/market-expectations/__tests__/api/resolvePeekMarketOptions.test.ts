@@ -77,7 +77,11 @@ describe('resolvePeekMarketOptions', () => {
     it('프로필을 못 읽어도 던지지 않고 생략한다', async () => {
         vi.stubEnv('ANALYSIS_MARKET_CONTEXT_ENABLED', 'true');
         profile.fn.mockRejectedValue(new Error('db down'));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         await expect(resolvePeekMarketOptions('AAPL')).resolves.toEqual({});
+        // peek 키가 계속 미스인 원인을 추적할 수 있게 한 줄은 남긴다.
+        expect(warn).toHaveBeenCalledTimes(1);
+        warn.mockRestore();
     });
 });

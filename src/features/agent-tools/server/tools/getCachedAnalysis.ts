@@ -922,6 +922,7 @@ async function resolveCachedAnalysis(
         }
     }
     if (tab === 'overall') {
+        const marketOptions = await resolvePeekMarketOptions(symbol);
         // 한계: core의 overall peek 키(`buildOverallPeekCacheKey`)에는 tier 세그먼트가 없어,
         // 회원의 peek이 free 호출자가 만든 overall을 돌려줄 수 있다. 그래서 overall에는 technical과
         // 달리 "회원 깊이 분석" 보장을 하지 않는다(reasoning on/off 양쪽 조회만 맞춘다).
@@ -930,7 +931,6 @@ async function resolveCachedAnalysis(
         // synthesized narrative doesn't echo it back, so passing `symbol`
         // costs nothing and avoids an extra `getAssetInfo` DB round-trip
         // whose only output (the company name) core ignores here.
-        const marketOptions = await resolvePeekMarketOptions(symbol);
         const peekOverall = (reasoning: boolean) =>
             peekOverallAnalysisCache(
                 symbol,

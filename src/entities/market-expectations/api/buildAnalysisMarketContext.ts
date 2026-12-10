@@ -79,7 +79,7 @@ export async function buildAnalysisMarketContext(
     return deriveAnalysisMarketContext({
         now: params.now,
         assetClass: params.assetClass,
-        ...(params.symbol !== undefined ? { symbol: params.symbol } : {}),
+        symbol: params.symbol,
         latest: inputs.latest,
         zqRaw: inputs.zqRaw,
     });

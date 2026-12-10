@@ -382,6 +382,16 @@ export async function prewarmOverall(
         db
     );
 
+    // 방문자 경로(`executeOverallAnalysis`)와 같은 입력·같은 좁힘 — 빠지면 캐시 키가 갈린다.
+    const analysisNow = new Date();
+    const marketContextPromise = marketProfilePromise.then(profile =>
+        resolveAnalysisMarketContext({
+            assetClass: getDescriptor(profile).assetClass,
+            symbol,
+            now: analysisNow,
+        })
+    );
+
     const [
         rows,
         next,
@@ -389,6 +399,7 @@ export async function prewarmOverall(
         financialsScorecard,
         investorFlowsScorecard,
         earningsDates,
+        marketContext,
     ] = await Promise.all([
         newsRepo.listBySymbol(symbol, NEWS_ANALYSIS_LOOKBACK_MS),
         nextEarningsPromise,
@@ -396,6 +407,7 @@ export async function prewarmOverall(
         financialsScorecardPromise,
         investorFlowsScorecardPromise,
         earningsDatesPromise,
+        marketContextPromise,
     ]);
 
     const enrichedNews: ReadonlyArray<EnrichedNewsItem> =
@@ -452,13 +464,6 @@ export async function prewarmOverall(
         loadNewsMacroCalendar(),
     ]);
 
-    // 방문자 경로(`executeOverallAnalysis`)와 같은 입력·같은 좁힘 — 빠지면 캐시 키가 갈린다.
-    const analysisNow = new Date();
-    const marketContext = await resolveAnalysisMarketContext({
-        assetClass,
-        symbol,
-        now: analysisNow,
-    });
     const newsMarketContext = narrowToNewsContext(marketContext, analysisNow);
 
     const result = await runOverallAnalysis({

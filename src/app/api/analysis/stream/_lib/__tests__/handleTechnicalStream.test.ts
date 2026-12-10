@@ -244,6 +244,11 @@ describe('handleTechnicalStream', () => {
                     marketContext: expect.anything(),
                 })
             );
+            // 값이 `undefined`인 키도 싣지 않는다(키 존재만으로 core 옵션이 달라지지 않게).
+            const options = vi
+                .mocked(runAnalysis)
+                .mock.calls.find(call => call[0] === 'AAPL')?.[5];
+            expect(options).not.toHaveProperty('marketContext');
         });
 
         it('시장 기대 맥락이 있으면 core에 넘기고, 자산 종류·심볼로 읽는다', async () => {

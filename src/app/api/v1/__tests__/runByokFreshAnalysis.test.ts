@@ -83,6 +83,7 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => {
                 earningsDates: options.earningsDates,
                 benchmark: options.benchmark,
                 marketContext: options.marketContext,
+                hasMarketContextKey: 'marketContext' in options,
             };
             core.calls.push(record);
             const keyMissing =
@@ -273,6 +274,8 @@ interface CoreCall {
     benchmark: { symbol: string } | undefined;
     /** core `runAnalysis`가 받은 시장 기대 맥락. */
     marketContext: unknown;
+    /** 옵션에 `marketContext` 키가 실렸는가(값이 `undefined`인 키와 구별한다). */
+    hasMarketContextKey: boolean;
 }
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
@@ -1461,6 +1464,9 @@ describe('BYOK 가드 — 생성 호출은 byokOnly 검사를 거친다', () => 
         const withContext = await prepareRunner({ ...base, kind: 'technical' });
         await withContext.run({ cacheOnly: true, signal, caller });
 
+        // 값이 `undefined`인 키도 싣지 않는다.
+        expect(core.calls[0]?.hasMarketContextKey).toBe(false);
+        expect(core.calls[1]?.hasMarketContextKey).toBe(true);
         expect(core.calls.map(call => call.marketContext)).toEqual([
             undefined,
             context,

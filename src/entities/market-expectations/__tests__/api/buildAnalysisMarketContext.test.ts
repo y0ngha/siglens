@@ -119,6 +119,17 @@ describe('buildAnalysisMarketContext', () => {
         expect(store.data.has(ANALYSIS_KEY)).toBe(false);
     });
 
+    it('금리 값이 없어도 지표 발표 값이 있으면 사본으로 굳힌다', async () => {
+        store.data.set('mx:latest:v1:macro_print', {
+            asOf: FIXTURE_AS_OF,
+            items: [],
+        });
+
+        await buildAnalysisMarketContext(params);
+
+        expect(store.data.has(ANALYSIS_KEY)).toBe(true);
+    });
+
     it('코인은 파생 지표 가족만 읽어도 맥락을 만든다', async () => {
         store.data.set('mx:latest:v1:crypto_derivs', {
             asOf: FIXTURE_AS_OF,

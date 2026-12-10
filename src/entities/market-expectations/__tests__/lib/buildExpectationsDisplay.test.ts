@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     buildExpectationsDisplay,
+    fedInputsFromLatest,
     INDEXABLE_MAX_AGE_HOURS,
     parseMeaning,
     weekAgoSubjects,
@@ -697,5 +698,43 @@ describe('weekAgoSubjects', () => {
             'fred:DFEDTARU',
             'fred:EFFR',
         ]);
+    });
+});
+
+describe('fedInputsFromLatest', () => {
+    it('목표 상단(DFEDTARU)의 관측 시각만 targetAsOf로 읽는다', () => {
+        const inputs = fedInputsFromLatest({
+            policy_rate: {
+                asOf: FIXTURE_AS_OF,
+                items: [
+                    // 먼저 오는 다른 항목의 시각을 집으면 안 된다.
+                    {
+                        ...expectation({ ...FOMC_PREDICTION }),
+                        asOf: '2026-12-01T00:00:00.000Z',
+                    },
+                    {
+                        ...fredScalar('DFEDTARL', 3.5),
+                        asOf: '2026-12-02T00:00:00.000Z',
+                    },
+                    {
+                        ...fredScalar('DFEDTARU', 3.75),
+                        asOf: '2026-12-10T00:00:00.000Z',
+                    },
+                ],
+            },
+        });
+
+        expect(inputs.targetAsOf).toBe('2026-12-10T00:00:00.000Z');
+    });
+
+    it('목표 상단이 없으면 targetAsOf는 null이다', () => {
+        const inputs = fedInputsFromLatest({
+            policy_rate: {
+                asOf: FIXTURE_AS_OF,
+                items: [fredScalar('DFEDTARL', 3.5)],
+            },
+        });
+
+        expect(inputs.targetAsOf).toBeNull();
     });
 });

@@ -13,7 +13,10 @@ import {
     fundingExpectation,
 } from '@/entities/market-expectations/lib/mapCryptoDerivs';
 import { mapKalshiEvent } from '@/entities/market-expectations/lib/mapKalshiEvent';
-import type { MarketExpectation } from '@/entities/market-expectations/model';
+import type {
+    ExpectationOutcome,
+    MarketExpectation,
+} from '@/entities/market-expectations/model';
 import dvolBtc from '@/shared/api/deribit/__tests__/fixtures/dvolBtc.json';
 import { mapDvol } from '@/shared/api/deribit/dvol';
 import cpiYoy from '@/shared/api/kalshi/__tests__/fixtures/kxcpiyoy.json';
@@ -23,6 +26,7 @@ import binanceBtc from '@/shared/api/perpFunding/__tests__/fixtures/binancePremi
 import { mapBinanceFunding } from '@/shared/api/perpFunding/fundingRates';
 import { KALSHI_SERIES } from '@/shared/config/marketExpectations';
 import {
+    expectation,
     FIXTURE_AS_OF,
     FIXTURE_NOW,
     FIXTURE_ZQ,
@@ -469,5 +473,264 @@ describe('cryptoDerivsAssetOf', () => {
         ['AAPL', null],
     ])('%s는 %s', (symbol, expected) => {
         expect(cryptoDerivsAssetOf(symbol)).toBe(expected);
+    });
+});
+
+/** 저장 항목을 직접 만들어 한 분기씩 겨냥한다(실응답 경로는 위 테스트가 이미 지난다). */
+describe('예측시장 항목 선택·이름 규칙', () => {
+    const MEETING = '2027-01-27';
+    const MEETING_AT = '2027-01-27T19:00:00.000Z';
+    const fomcOutcomes: ExpectationOutcome[] = [
+        { key: 'H25', label: 'Hike 25bps', prob: 0.2 },
+        { key: 'H0', label: 'Hold', prob: 0.5 },
+        { key: 'C25', label: 'Cut 25bps', prob: 0.3 },
+    ];
+    const fomc = (
+        overrides: Partial<MarketExpectation> = {}
+    ): MarketExpectation =>
+        expectation({
+            subject: `fomc:${MEETING}`,
+            outcomes: fomcOutcomes,
+            resolvesAt: MEETING_AT,
+            ...overrides,
+        });
+    const predictionFomc = (
+        items: MarketExpectation[],
+        now: Date = FIXTURE_NOW
+    ) =>
+        eventOf(
+            deriveAnalysisMarketContext({
+                now,
+                assetClass: 'equity',
+                latest: latestOf({ policy_rate: items }),
+                zqRaw: null,
+            }),
+            'FOMC 금리 결정'
+        );
+
+    describe('FOMC 예측시장', () => {
+        it('인하는 "인하", 인상은 "인상"으로 이름 붙이고 인하부터 인상 순으로 싣는다', () => {
+            expect(predictionFomc([fomc()])?.outcomes).toEqual([
+                { name: '25bp 인하', prob: 0.3 },
+                { name: '동결', prob: 0.5 },
+                { name: '25bp 인상', prob: 0.2 },
+            ]);
+        });
+
+        it('읽을 수 없는 결과 이름은 건너뛰고 읽을 수 있는 결과만 싣는다', () => {
+            const item = fomc({
+                outcomes: [
+                    { key: 'X1', label: 'Other', prob: 0.4 },
+                    { key: 'H0', label: 'Hold', prob: 0.6 },
+                ],
+            });
+
+            expect(predictionFomc([item])?.outcomes).toEqual([
+                { name: '동결', prob: 0.6 },
+            ]);
+        });
+
+        it('읽을 수 있는 결과가 하나도 없으면 일정을 싣지 않는다', () => {
+            const item = fomc({
+                outcomes: [{ key: 'X1', label: 'Other', prob: 1 }],
+            });
+
+            expect(predictionFomc([item])).toBeUndefined();
+        });
+
+        it('결정일을 읽을 수 없는 항목은 맥락 전체를 버리지 않고 그 항목만 건너뛴다', () => {
+            const broken = fomc({ subject: 'fomc:not-a-date' });
+
+            expect(() => predictionFomc([broken])).not.toThrow();
+            expect(predictionFomc([broken])).toBeUndefined();
+        });
+
+        it('결정 시각이 정확히 지금이면 이미 지난 일정이라 싣지 않는다', () => {
+            expect(
+                predictionFomc([fomc()], new Date(MEETING_AT))
+            ).toBeUndefined();
+            expect(
+                predictionFomc([fomc()], new Date('2027-01-27T18:59:59.000Z'))
+            ).toBeDefined();
+        });
+
+        it.each([
+            [
+                '예측시장이 아닌 출처 종류',
+                { sourceKind: 'bond_market' as const },
+            ],
+            ['결과가 없는 항목', { outcomes: null }],
+            ['연준 결정이 아닌 접두사', { subject: `other:${MEETING}` }],
+        ])(
+            '더 가까운 %s는 건너뛰고 다음 연준 결정 예측시장을 쓴다',
+            (_name, wrong) => {
+                const nearer = fomc({
+                    ...wrong,
+                    resolvesAt: '2027-01-20T19:00:00.000Z',
+                });
+                const actual = fomc({
+                    subject: 'fomc:2027-03-17',
+                    resolvesAt: '2027-03-17T18:00:00.000Z',
+                });
+
+                expect(predictionFomc([nearer, actual])?.at).toBe(
+                    '2027-03-17T18:00:00.000Z'
+                );
+            }
+        );
+
+        it('가까운 순서와 입력 순서가 달라도 가장 가까운 결정을 쓴다', () => {
+            const later = fomc({
+                subject: 'fomc:2027-03-17',
+                resolvesAt: '2027-03-17T18:00:00.000Z',
+            });
+            const sooner = fomc();
+
+            expect(predictionFomc([later, sooner])?.at).toBe(MEETING_AT);
+            expect(predictionFomc([sooner, later])?.at).toBe(MEETING_AT);
+        });
+    });
+
+    describe('지표 발표', () => {
+        const AT = '2026-12-18T13:30:00.000Z';
+        const bucket = (
+            lower: number | null,
+            upper: number | null,
+            prob: number
+        ): ExpectationOutcome => ({
+            key: `b:${lower}-${upper}`,
+            label: null,
+            bounds: { lower, upper, unit: '%' },
+            prob,
+        });
+        const cpi = (
+            overrides: Partial<MarketExpectation> = {}
+        ): MarketExpectation =>
+            expectation({
+                family: 'macro_print',
+                subject: 'cpi-yoy:2026-11',
+                outcomes: [bucket(3.0, 3.1, 0.5), bucket(3.1, 3.2, 0.5)],
+                resolvesAt: AT,
+                ...overrides,
+            });
+        const cpiEvent = (
+            items: MarketExpectation[],
+            now: Date = FIXTURE_NOW
+        ) =>
+            eventOf(
+                deriveAnalysisMarketContext({
+                    now,
+                    assetClass: 'equity',
+                    latest: latestOf({ macro_print: items }),
+                    zqRaw: null,
+                }),
+                'CPI 발표(전년 대비)'
+            );
+
+        it('경계가 열린 구간은 "이하"·"초과"로, 닫힌 구간은 "~"로 이름 붙이고 낮은 값부터 싣는다', () => {
+            const item = cpi({
+                outcomes: [
+                    bucket(3.2, null, 0.2),
+                    bucket(3.0, 3.2, 0.3),
+                    bucket(null, 3.0, 0.5),
+                ],
+            });
+
+            expect(cpiEvent([item])?.outcomes).toEqual([
+                { name: '3% 이하', prob: 0.5 },
+                { name: '3~3.2%', prob: 0.3 },
+                { name: '3.2% 초과', prob: 0.2 },
+            ]);
+        });
+
+        it('경계가 없는 결과는 출처가 준 이름을 쓰고 경계가 있는 결과보다 앞에 둔다', () => {
+            const item = cpi({
+                outcomes: [
+                    bucket(3.0, 3.1, 0.5),
+                    { key: 'k', label: 'Above', prob: 0.5 },
+                ],
+            });
+
+            expect(cpiEvent([item])?.outcomes).toEqual([
+                { name: 'Above', prob: 0.5 },
+                { name: '3~3.1%', prob: 0.5 },
+            ]);
+        });
+
+        it('확률이 5%인 결과는 남기고, 모두 5% 미만이면 가장 높은 하나만 남긴다', () => {
+            const edge = cpi({
+                outcomes: [
+                    bucket(3.0, 3.1, 0.05),
+                    bucket(3.1, 3.2, 0.04),
+                    bucket(3.2, 3.3, 0.91),
+                ],
+            });
+            const allLow = cpi({
+                outcomes: [
+                    bucket(3.0, 3.1, 0.03),
+                    bucket(3.1, 3.2, 0.04),
+                    bucket(3.2, 3.3, 0.02),
+                ],
+            });
+
+            expect(cpiEvent([edge])?.outcomes?.map(o => o.name)).toEqual([
+                '3~3.1%',
+                '3.2~3.3%',
+            ]);
+            expect(cpiEvent([allLow])?.outcomes).toEqual([
+                { name: '3.1~3.2%', prob: 0.04 },
+            ]);
+        });
+
+        it('발표 시각이 정확히 지금이면 이미 발표된 것이라 싣지 않는다', () => {
+            expect(cpiEvent([cpi()], new Date(AT))).toBeUndefined();
+        });
+
+        it.each([
+            [
+                '예측시장이 아닌 출처 종류',
+                { sourceKind: 'bond_market' as const },
+            ],
+            ['결과가 없는 항목', { outcomes: null }],
+            ['빈 결과 목록', { outcomes: [] }],
+        ])('더 가까운 %s는 건너뛰고 다음 발표를 쓴다', (_name, wrong) => {
+            const nearer = cpi({
+                ...wrong,
+                resolvesAt: '2026-12-12T13:30:00.000Z',
+            });
+
+            expect(cpiEvent([nearer, cpi()])?.at).toBe(AT);
+            expect(cpiEvent([nearer])).toBeUndefined();
+        });
+
+        it('같은 지표가 여럿이면 입력 순서와 상관없이 가장 가까운 발표를 쓴다', () => {
+            const later = cpi({ resolvesAt: '2026-12-30T13:30:00.000Z' });
+
+            expect(cpiEvent([later, cpi()])?.at).toBe(AT);
+            expect(cpiEvent([cpi(), later])?.at).toBe(AT);
+        });
+    });
+});
+
+describe('금리 선물 경로의 결과 순서', () => {
+    it('인하·동결 확률을 칸 수가 작은 쪽부터 싣는다', () => {
+        const context = deriveAnalysisMarketContext({
+            now: FIXTURE_NOW,
+            assetClass: 'equity',
+            latest: latestOf({ policy_rate: RATE_FRED }),
+            // 2월 이후 월물이 현재 금리(3.64%)보다 낮아 인하 쪽에 확률이 실린다.
+            zqRaw: {
+                ...FIXTURE_ZQ,
+                contracts: FIXTURE_ZQ.contracts.map(contract => ({
+                    ...contract,
+                    price: contract.month >= '2027-02' ? 96.45 : contract.price,
+                })),
+            },
+        });
+
+        expect(eventOf(context, 'FOMC 금리 결정')?.outcomes).toEqual([
+            { name: '25bp 인하', prob: expect.closeTo(0.36, 2) },
+            { name: '동결', prob: expect.closeTo(0.64, 2) },
+        ]);
     });
 });

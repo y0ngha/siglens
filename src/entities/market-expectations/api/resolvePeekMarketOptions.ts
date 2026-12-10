@@ -5,6 +5,7 @@ import { resolveMarketProfileStatic } from '@/entities/ticker/lib/resolveMarketP
 import { isAnalysisMarketContextEnabled } from '@/shared/api/analysisMarketContextEnabled';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 
 /** core `peekAnalysisCache`·`peekOverallAnalysisCache` 옵션 중 시장 기대 맥락에 관한 부분. */
 export interface PeekMarketOptions {
@@ -38,7 +39,11 @@ export async function resolvePeekMarketOptions(
             symbol,
         });
         return marketContext === undefined ? {} : { marketContext, assetClass };
-    } catch {
+    } catch (error) {
+        console.warn(
+            '[peek-market-options] omitted, resolve failed:',
+            redactDbErrorForLog(error)
+        );
         return {};
     }
 }

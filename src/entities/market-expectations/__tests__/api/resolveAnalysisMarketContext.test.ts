@@ -75,6 +75,28 @@ describe('resolveAnalysisMarketContext', () => {
         });
     });
 
+    it('시각을 안 주면 지금 시각을 정해 넘긴다', async () => {
+        vi.stubEnv('ANALYSIS_MARKET_CONTEXT_ENABLED', 'true');
+        vi.useFakeTimers();
+        vi.setSystemTime(NOW);
+        build.fn.mockResolvedValue(CONTEXT);
+
+        try {
+            await resolveAnalysisMarketContext({
+                assetClass: 'equity',
+                symbol: 'AAPL',
+            });
+        } finally {
+            vi.useRealTimers();
+        }
+
+        expect(build.fn).toHaveBeenCalledWith({
+            assetClass: 'equity',
+            symbol: 'AAPL',
+            now: NOW,
+        });
+    });
+
     it('읽기가 실패하면 던지지 않고 undefined로 맥락만 뺀다', async () => {
         vi.stubEnv('ANALYSIS_MARKET_CONTEXT_ENABLED', 'true');
         build.fn.mockRejectedValue(new Error('redis down'));

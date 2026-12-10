@@ -39,8 +39,9 @@ const CRYPTO_ASSET = /^(BTC|ETH)(?:USDT?)?$/;
 
 /** 코인 심볼(`BTCUSD`)에서 파생 지표가 있는 기초 자산(`BTC`)을 읽는다. 없으면 `null`. */
 export function cryptoDerivsAssetOf(symbol: string): 'BTC' | 'ETH' | null {
-    const matched = CRYPTO_ASSET.exec(symbol.toUpperCase());
-    return matched === null ? null : (matched[1] as 'BTC' | 'ETH');
+    const base = CRYPTO_ASSET.exec(symbol.toUpperCase())?.[1];
+    if (base === 'BTC' || base === 'ETH') return base;
+    return null;
 }
 
 const subjectPrefix = (subject: string): string =>
@@ -126,13 +127,16 @@ function fomcFromPrediction(
                 item.primary &&
                 item.outcomes !== null &&
                 subjectPrefix(item.subject) === 'fomc' &&
+                // Stryker disable next-line ConditionalExpression: 결과가 같음 — `Date.parse(null)`은 `NaN`이라 바로 아래 비교가 이미 거짓이다. 이 비교는 `resolvesAt`을 문자열로 좁히기 위한 것이다
                 item.resolvesAt !== null &&
                 Date.parse(item.resolvesAt) > now.getTime()
         )
         .toSorted((a, b) =>
             (a.resolvesAt ?? '').localeCompare(b.resolvesAt ?? '')
         )[0];
-    if (next?.outcomes == null || next.resolvesAt === null) return null;
+    if (next?.outcomes == null) return null;
+    const decisionDate = next.subject.split(':')[1] ?? '';
+    if (Number.isNaN(Date.parse(decisionDate))) return null;
     const named = next.outcomes.flatMap(outcome => {
         const step = readFedOutcomeStep(outcome);
         return step === null
@@ -148,7 +152,7 @@ function fomcFromPrediction(
     if (named.length === 0) return null;
     return {
         label: FOMC_LABEL,
-        at: fomcOnDate(next.subject.split(':')[1] ?? ''),
+        at: fomcOnDate(decisionDate),
         outcomes: keepLikely(named.toSorted((a, b) => a.steps - b.steps)).map(
             ({ name, prob }) => ({ name, prob })
         ),
@@ -168,6 +172,7 @@ function macroEvents(
             item.primary &&
             item.outcomes !== null &&
             item.outcomes.length > 0 &&
+            // Stryker disable next-line ConditionalExpression: 결과가 같음 — `Date.parse(null)`은 `NaN`이라 바로 아래 비교가 이미 거짓이다. 이 비교는 `resolvesAt`을 문자열로 좁히기 위한 것이다
             item.resolvesAt !== null &&
             Date.parse(item.resolvesAt) > now.getTime() &&
             subjectPrefix(item.subject) in MACRO_LABELS
