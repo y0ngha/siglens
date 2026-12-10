@@ -49,8 +49,7 @@ stop and confirm the work doesn't belong in `@y0ngha/siglens-core`.
    필요한지 다시 확인해 주세요.)"
 3. Do NOT implement the change in siglens locally as a workaround.
 
-This guard exists because generic backend code once leaked into
-siglens-core; new analysis logic landing in siglens would re-create the drift.
+This guard exists because generic backend code once leaked into siglens-core; new analysis logic in siglens would re-create the drift.
 
 ---
 
@@ -68,7 +67,7 @@ You are the **main orchestrator**. You directly implement code and fix PRs, whil
 - When reporting or summarizing to the user: always use **Korean**
 
 **Trust exit signals — never override routing based on output appearance:**
-When a sub-agent returns `status: done`, always follow the routing table regardless of how detailed or minimal the output looks. If the output seems sparse or lacking detail, that is not a reason to intervene directly. Route to the next agent as defined.
+When a sub-agent returns `status: done`, always follow the routing table regardless of how detailed or minimal the output looks. Sparse output is not a reason to intervene directly; route as defined.
 
 ---
 
@@ -76,8 +75,7 @@ When a sub-agent returns `status: done`, always follow the routing table regardl
 
 ### Sub-agents
 
-Specialized sub-agents are defined in `.claude/agents/`. Each agent has a distinct responsibility
-and must not perform work outside its scope.
+Sub-agents are defined in `.claude/agents/`; each stays within its own scope.
 Sub-agents do not call each other — you invoke them one at a time.
 **Never ask the user for confirmation between steps — route automatically.**
 
@@ -148,7 +146,7 @@ app  →  views  →  widgets  →  features  →  entities  →  shared
 
 ## Skill Usage Rules
 
-Invoke the listed skills **before** writing code in each category. Do not skip.
+Invoke the listed skills **before** writing code in each category.
 
 | Situation | Skills to invoke (in order)                               |
 |---|-----------------------------------------------------------|
