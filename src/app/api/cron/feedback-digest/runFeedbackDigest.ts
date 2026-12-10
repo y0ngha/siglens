@@ -19,6 +19,12 @@ import {
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { EmailMessage } from '@/shared/email/types';
 
+interface WeeklySection {
+    readonly subject: string;
+    readonly text: string;
+    readonly html: string;
+}
+
 export interface FeedbackDigestDeps {
     repository: Pick<
         FeedbackRepository,
@@ -26,7 +32,7 @@ export interface FeedbackDigestDeps {
     >;
     notifier: (message: Omit<EmailMessage, 'to'>) => Promise<boolean>;
     /**
-     * 주간 대화 품질 구역(§7-3). 없거나 `enabled`가 거짓이면 구역을 만들지 않는다. `random`은 표본 추출용(테스트가 고정한다).
+     * 주간 대화 품질 구역. 없거나 `enabled`가 거짓이면 구역을 만들지 않는다. `random`은 표본 추출용(테스트가 고정한다).
      */
     chatQuality?: {
         readonly enabled: boolean;
@@ -34,7 +40,7 @@ export interface FeedbackDigestDeps {
         readonly random: () => number;
     };
     /**
-     * 주간 "이번 주 발행 목록"(스펙 §5·§9). 해설 크론이 켜져 있거나(`enabled`) 이번 주에 발행된 글이 있으면 구역을 만든다.
+     * 주간 "이번 주 발행 목록"(운영자 주간 메일의 한 구역). 해설 크론이 켜져 있거나(`enabled`) 이번 주에 발행된 글이 있으면 구역을 만든다.
      * `secret`이 없으면 내리기 링크 없이 목록만 싣는다. 없거나 둘 다 해당 없으면 구역을 만들지 않는다.
      */
     explainers?: {
@@ -108,12 +114,6 @@ async function buildQualitySection(
         return null;
     }
 }
-
-type WeeklySection = {
-    readonly subject: string;
-    readonly text: string;
-    readonly html: string;
-};
 
 /** 주간 발행 목록 구역을 만든다. 실패해도 일일 요약을 막지 않도록 삼키고 `null`을 돌려준다. */
 async function buildExplainerSection(

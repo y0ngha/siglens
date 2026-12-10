@@ -56,7 +56,7 @@ function seoDescriptionOf(summary: string): string {
  * 검증을 통과한 초안을 가이드 항목 값으로 바꾼다. 순수 함수.
  *
  * 본문은 섹션 제목(`##`)과 해요체 단락이고, 끝에 "출처" 구역을 코드가 만들어 붙인다 — 글이 실제로 기댄
- * 문서(`sourcesUsed`, 코어가 섹션의 `sourceIds`에서 계산한 값)의 발행처·제목·주소다(스펙 §5: 출처를 글 끝에 적는다).
+ * 문서(`sourcesUsed`, 코어가 섹션의 `sourceIds`에서 계산한 값)의 발행처·제목·주소다(출처는 글 끝에 적는다).
  * 모델이 쓴 글에는 출처 문구를 맡기지 않는다. 제목·설명은 초안의 제목·요약이다.
  */
 export function buildGeneratedGuide(

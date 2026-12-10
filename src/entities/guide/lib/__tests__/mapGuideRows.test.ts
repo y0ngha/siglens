@@ -9,6 +9,7 @@ function row(overrides: Partial<GuideRow> = {}): GuideRow {
         about: [],
         signals: [],
         demoFrom: null,
+        origin: 'seed',
         locale: 'ko',
         title: 'RSI',
         aliases: ['상대강도지수'],

@@ -42,7 +42,7 @@ export function isCoveredByExistingGuide(
  * 주제는 다가오는 캘린더에서 이름이 보이는 것만 오른다(곧 사람들이 찾아볼 용어). 이미 있는 글과 겹치거나
  * 시도가 상한에 닿은 주제는 뺀다.
  *
- * 스펙 §5가 적은 다른 두 출처는 지금 읽을 수 있는 데이터가 없어 쓰지 않는다: 가이드 검색 실패어(`get_guide`는
+ * 주제 후보로 삼을 만한 다른 두 출처는 지금 읽을 수 있는 데이터가 없어 쓰지 않는다: 가이드 검색 실패어(`get_guide`는
  * 못 찾은 질의를 기록하지 않는다), SiglensAI 질문의 반복 주제(저장된 대화에 주제 분류가 없다).
  */
 export function buildTopicQueue(input: TopicQueueInput): ExplainerTopic[] {

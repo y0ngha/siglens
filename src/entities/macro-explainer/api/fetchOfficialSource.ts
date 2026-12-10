@@ -62,9 +62,80 @@ function isTimeout(error: unknown): boolean {
     );
 }
 
+/** `Content-Type`의 charset, 없으면 HTML 앞부분의 `<meta charset>`·`http-equiv` 선언. 모르면 utf-8. */
+function detectCharset(contentType: string | null, bytes: Uint8Array): string {
+    const fromHeader = /charset\s*=\s*["']?([\w-]+)/i.exec(contentType ?? '');
+    if (fromHeader?.[1] !== undefined) return fromHeader[1];
+    const head = new TextDecoder('latin1').decode(bytes.subarray(0, 2048));
+    return /<meta[^>]+charset\s*=\s*["']?([\w-]+)/i.exec(head)?.[1] ?? 'utf-8';
+}
+
+/** 선언된 charset으로 디코드한다. 런타임이 모르는 이름이면 utf-8로 읽는다. */
+function decodeBody(contentType: string | null, bytes: Uint8Array): string {
+    try {
+        return new TextDecoder(detectCharset(contentType, bytes)).decode(bytes);
+    } catch {
+        return new TextDecoder('utf-8').decode(bytes);
+    }
+}
+
 function isAcceptedType(contentType: string | null): boolean {
     const base = (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
     return ACCEPTED_TYPES.includes(base);
+}
+
+type HopResult =
+    | { readonly kind: 'redirect'; readonly next: string }
+    | { readonly kind: 'failure'; readonly reason: OfficialFetchFailure }
+    | {
+          readonly kind: 'page';
+          readonly contentType: string | null;
+          readonly bytes: Uint8Array;
+      };
+
+async function discardBody(response: Response): Promise<void> {
+    await response.body?.cancel().catch(() => undefined);
+}
+
+/** 한 홉: 요청을 보내고 리다이렉트·실패·본문 중 하나로 정리한다. 매 홉이 앞 응답에 이어지므로 호출부가 순차로 부른다. */
+async function fetchHop(
+    url: string,
+    doFetch: typeof fetch,
+    signal: AbortSignal
+): Promise<HopResult> {
+    const response = await doFetch(url, {
+        cache: 'no-store',
+        redirect: 'manual',
+        headers: {
+            accept: 'text/html,application/xhtml+xml,text/plain',
+            'user-agent': SIGLENS_EXPLAINER_USER_AGENT,
+        },
+        signal,
+    });
+    if (REDIRECT_STATUSES.includes(response.status)) {
+        const location = response.headers.get('location');
+        await discardBody(response);
+        if (location === null) return { kind: 'failure', reason: 'http' };
+        try {
+            return {
+                kind: 'redirect',
+                next: new URL(location, url).toString(),
+            };
+        } catch {
+            return { kind: 'failure', reason: 'http' };
+        }
+    }
+    if (!response.ok) {
+        await discardBody(response);
+        return { kind: 'failure', reason: 'http' };
+    }
+    const contentType = response.headers.get('content-type');
+    if (!isAcceptedType(contentType)) {
+        await discardBody(response);
+        return { kind: 'failure', reason: 'unsupported_type' };
+    }
+    const bytes = await readBoundedBody(response, OFFICIAL_FETCH_MAX_BYTES);
+    return { kind: 'page', contentType, bytes };
 }
 
 /**
@@ -89,44 +160,14 @@ export async function fetchOfficialSource(
             if (publisher === null) return failure('not_official');
             // 홉은 서로 이어져 있다(앞 응답의 `Location`이 다음 요청) — 병렬로 만들 수 없다.
             // react-doctor-disable-next-line react-doctor/async-await-in-loop
-            const response = await doFetch(current, {
-                cache: 'no-store',
-                redirect: 'manual',
-                headers: {
-                    accept: 'text/html,application/xhtml+xml,text/plain',
-                    'user-agent': SIGLENS_EXPLAINER_USER_AGENT,
-                },
-                signal,
-            });
-            if (REDIRECT_STATUSES.includes(response.status)) {
-                const location = response.headers.get('location');
-                // react-doctor-disable-next-line react-doctor/async-await-in-loop
-                await response.body?.cancel().catch(() => undefined);
-                if (location === null) return failure('http');
-                try {
-                    current = new URL(location, current).toString();
-                } catch {
-                    return failure('http');
-                }
+            const result = await fetchHop(current, doFetch, signal);
+            if (result.kind === 'redirect') {
+                current = result.next;
                 continue;
             }
-            if (!response.ok) {
-                // react-doctor-disable-next-line react-doctor/async-await-in-loop
-                await response.body?.cancel().catch(() => undefined);
-                return failure('http');
-            }
-            if (!isAcceptedType(response.headers.get('content-type'))) {
-                // react-doctor-disable-next-line react-doctor/async-await-in-loop
-                await response.body?.cancel().catch(() => undefined);
-                return failure('unsupported_type');
-            }
-            // react-doctor-disable-next-line react-doctor/async-await-in-loop
-            const bytes = await readBoundedBody(
-                response,
-                OFFICIAL_FETCH_MAX_BYTES
-            );
+            if (result.kind === 'failure') return failure(result.reason);
             const extracted = htmlToText(
-                new TextDecoder('utf-8').decode(bytes)
+                decodeBody(result.contentType, result.bytes)
             );
             if (extracted.text.length < OFFICIAL_MIN_TEXT_LENGTH)
                 return failure('empty');

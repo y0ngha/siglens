@@ -47,7 +47,7 @@ describe('resolveOfficialPublisher', () => {
             }
     });
 
-    it('스펙이 정한 아홉 발행처를 모두 담는다', () => {
+    it('허용 목록이 정한 아홉 발행처를 모두 담는다', () => {
         expect(OFFICIAL_PUBLISHERS.map(p => p.id).toSorted()).toEqual(
             [
                 'bea',

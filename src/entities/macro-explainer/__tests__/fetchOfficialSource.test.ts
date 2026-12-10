@@ -33,7 +33,55 @@ function fakeFetch(responses: (Response | Error)[]) {
     return { fetchImpl, calls };
 }
 
+/** "한국"의 EUC-KR 바이트. */
+const EUC_KR_HANGUK = [0xc7, 0xd1, 0xb1, 0xb9];
+
+/** EUC-KR로 인코딩된 본문(한국 발행처가 이렇게 응답한다). 본문 문자 수는 최소 길이를 넘는다. */
+function eucKrPage(metaCharset: boolean): Uint8Array {
+    const encoder = new TextEncoder();
+    const head = encoder.encode(
+        `<html><head>${metaCharset ? '<meta charset="euc-kr">' : ''}<title>T</title></head><body><main><p>`
+    );
+    const body = Uint8Array.from(
+        Array.from({ length: 300 }, () => EUC_KR_HANGUK).flat()
+    );
+    const tail = encoder.encode('</p></main></body></html>');
+    return Uint8Array.from([...head, ...body, ...tail]);
+}
+
 describe('fetchOfficialSource', () => {
+    it('Content-Type의 charset(euc-kr)대로 본문을 읽는다', async () => {
+        const { fetchImpl } = fakeFetch([
+            new Response(Buffer.from(eucKrPage(false)), {
+                status: 200,
+                headers: { 'content-type': 'text/html; charset=EUC-KR' },
+            }),
+        ]);
+
+        const result = await fetchOfficialSource('https://www.bok.or.kr/a', {
+            fetchImpl,
+        });
+
+        expect(result.ok).toBe(true);
+        if (result.ok) expect(result.document.text).toContain('한국한국');
+    });
+
+    it('헤더에 charset이 없으면 <meta charset>을 따른다', async () => {
+        const { fetchImpl } = fakeFetch([
+            new Response(Buffer.from(eucKrPage(true)), {
+                status: 200,
+                headers: { 'content-type': 'text/html' },
+            }),
+        ]);
+
+        const result = await fetchOfficialSource('https://www.bok.or.kr/a', {
+            fetchImpl,
+        });
+
+        expect(result.ok).toBe(true);
+        if (result.ok) expect(result.document.text).toContain('한국한국');
+    });
+
     it('허용 발행처의 문서를 평문으로 읽고 발행처 이름·제목·주소를 돌려준다', async () => {
         const { fetchImpl, calls } = fakeFetch([htmlResponse(LONG_PAGE)]);
 

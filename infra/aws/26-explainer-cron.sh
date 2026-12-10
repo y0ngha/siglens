@@ -13,7 +13,7 @@
 #
 # 앱 쪽 전제: 마이그레이션 `0078_guide_origin`(guide_entries.origin 등과 explainer_attempts)이 운영 DB에 적용돼 있어야 하고
 # (손으로 먼저), 앱이 배포돼 있어야 한다. 선택: SSM `/siglens/OPERATOR_EMAIL`(감사 실패·시도 상한 알림),
-# `/siglens/GEMINI_API_KEY`(읽기 감사 모델 키 — 없으면 글은 noindex로만 남는다), `/siglens/EMAIL_REPORT_SIGNING_SECRET`
+# `/siglens/GEMINI_API_KEY`(읽기 감사 모델 키 — 없으면 감사에 실패한 글로 처리돼 공개 주소가 없다(404)), `/siglens/EMAIL_REPORT_SIGNING_SECRET`
 # (주간 메일의 내리기 링크 서명).
 #
 # ⚠️ 이 스크립트는 수동 실행이다. deploy 파이프라인 어디서도 자동 호출하지 않는다. 켜기 전 순서:

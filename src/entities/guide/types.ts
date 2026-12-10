@@ -13,17 +13,17 @@ export const GUIDE_CATEGORIES = [
     'macro',
 ] as const;
 
+/** 가이드 항목의 분류. 허브·카탈로그·sitemap이 `GUIDE_CATEGORIES` 순서로 묶는다. */
+export type GuideCategory = (typeof GUIDE_CATEGORIES)[number];
+
 /**
  * 항목이 늘 있는 분류(레포 시드가 채운다). 허브가 고정 링크로 거는 곳(홈, llms.txt, IndexNow 정적 목록)은
  * 이 목록만 쓴다 — `macro`는 크론 해설이 감사를 통과해야 채워지므로 비어 있는 동안 그 분류 허브는 404다.
  */
-export const GUIDE_SEED_CATEGORIES = [
-    'howto',
-    'candlesticks',
-    'chart-patterns',
-    'indicators',
-    'strategies',
-] as const satisfies readonly (typeof GUIDE_CATEGORIES)[number][];
+export const GUIDE_SEED_CATEGORIES = GUIDE_CATEGORIES.filter(
+    (category): category is Exclude<GuideCategory, 'macro'> =>
+        category !== 'macro'
+);
 export type GuideSeedCategory = (typeof GUIDE_SEED_CATEGORIES)[number];
 
 /** 항목의 출처. DB `guide_entries.origin`과 같은 값이다. */
@@ -34,9 +34,6 @@ export type GuideOrigin = (typeof GUIDE_ORIGINS)[number];
 export function toGuideOrigin(value: unknown): GuideOrigin | null {
     return GUIDE_ORIGINS.find(origin => origin === value) ?? null;
 }
-
-/** 가이드 항목의 분류. 허브·카탈로그·sitemap이 `GUIDE_CATEGORIES` 순서로 묶는다. */
-export type GuideCategory = (typeof GUIDE_CATEGORIES)[number];
 
 /** DB 문자열 등 외부 값을 `GuideCategory`로 좁힌다. */
 export function isGuideCategory(value: unknown): value is GuideCategory {

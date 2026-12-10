@@ -17,6 +17,11 @@ describe('guide categories', () => {
         expect(GUIDE_CATEGORIES.at(-1)).toBe('macro');
     });
 
+    it('시드 분류에 macro가 없다', () => {
+        expect(GUIDE_SEED_CATEGORIES).not.toContain('macro');
+        expect(GUIDE_SEED_CATEGORIES).toHaveLength(GUIDE_CATEGORIES.length - 1);
+    });
+
     it('시드 분류(허브가 고정으로 거는 곳)는 macro를 뺀 분류 전부이고 순서가 같다', () => {
         expect(GUIDE_SEED_CATEGORIES).toEqual(
             GUIDE_CATEGORIES.filter(category => category !== 'macro')

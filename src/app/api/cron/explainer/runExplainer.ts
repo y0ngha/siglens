@@ -30,7 +30,7 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { EmailMessage } from '@/shared/email/types';
 import { escapeHtml } from '@/shared/lib/escapeHtml';
 
-/** 용어 해설은 이 기간(롤링 7일)에 한 편까지다(스펙 §5, §14-7). */
+/** 용어 해설은 이 기간(롤링 7일)에 한 편까지다(주 1편 상한). */
 export const EXPLAINER_WINDOW_MS = 7 * MS_PER_DAY;
 
 export interface ExplainerRepository {

@@ -52,6 +52,7 @@ function dbRow(locale: string) {
         about: [],
         signals: [],
         demoFrom: null,
+        origin: 'seed',
         locale,
         title: `RSI-${locale}`,
         aliases: [],

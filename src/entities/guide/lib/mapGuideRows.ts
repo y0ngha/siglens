@@ -18,8 +18,7 @@ export interface GuideRow {
     readonly about: readonly string[];
     readonly signals: readonly string[];
     readonly demoFrom: string | null;
-    /** 열이 없던 시절 행 모양과 호환되게 선택 항목으로 둔다. 비면 시드다. */
-    readonly origin?: string;
+    readonly origin: string;
     readonly locale: string;
     readonly title: string;
     readonly aliases: readonly string[];
@@ -61,7 +60,7 @@ export function mapGuideRows(
     locale: Locale
 ): GuideCatalog {
     const candidates = rows.flatMap(row => {
-        const origin = toGuideOrigin(row.origin ?? 'seed');
+        const origin = toGuideOrigin(row.origin);
         return isGuideCategory(row.category) &&
             origin !== null &&
             localePriority(row, locale) > 0

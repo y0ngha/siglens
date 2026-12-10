@@ -5,7 +5,7 @@ import type {
 } from '@y0ngha/siglens-core';
 
 /**
- * 읽기 감사 프롬프트. 쓰기·검증(DeepSeek)과 **다른 모델**이 글을 근거 문서와 대조한다(스펙 §5).
+ * 읽기 감사 프롬프트. 쓰기·검증(DeepSeek)과 **다른 모델**이 글을 근거 문서와 대조한다(쓴 모델이 자기 글을 검수하면 같은 오류를 놓친다).
  * 버전을 올리면 감사 기록(`generation.audit`)과 비교할 수 있다.
  */
 export const EXPLAINER_AUDIT_PROMPT_VERSION = '2026-12-11.1';
