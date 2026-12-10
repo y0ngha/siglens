@@ -1,5 +1,15 @@
 import 'server-only';
-import { and, asc, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    desc,
+    eq,
+    gte,
+    inArray,
+    isNull,
+    lte,
+    sql,
+} from 'drizzle-orm';
 import { groupOfSource } from '@/entities/market-expectations/lib/sourceGroup';
 import type {
     ExpectationLiquidity,
@@ -10,6 +20,7 @@ import type {
     ExpectationSourceGroup,
     MarketExpectation,
 } from '@/entities/market-expectations/model';
+import { MS_PER_DAY } from '@/shared/config/time';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
 import { expectationOutcomes, expectationSnapshots } from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
@@ -39,7 +50,28 @@ export interface ExpectationRepository {
     ): Promise<ExpectationSnapshotRow[]>;
     /** 결과를 기록한다. 이미 있으면 첫 기록을 두고 `false`. */
     recordOutcome(record: ExpectationOutcomeRecord): Promise<boolean>;
+    /**
+     * 대상마다 `now - 7일`(UTC 날짜)에 가장 가까운 스냅샷 날짜의 행들(출처마다 하나). 한 번의 조회로 읽는다. 그 날짜에서
+     * 앞뒤 `WEEK_AGO_TOLERANCE_DAYS`일 안에 행이 없는 대상은 빈 배열이다(키는 요청한 대상마다 있다). 같은 거리의 두
+     * 날짜가 있으면 더 이른 날짜를 쓴다.
+     */
+    weekAgoMany(
+        subjects: readonly string[],
+        now: Date
+    ): Promise<Readonly<Record<string, readonly ExpectationSnapshotRow[]>>>;
+    /** 기록된 결과를 정산 시각 최신순으로 `limit`건(같은 시각이면 대상 이름순). `limit`이 0 이하이면 빈 배열. */
+    listRecentOutcomes(
+        limit: number
+    ): Promise<readonly ExpectationOutcomeRecord[]>;
 }
+
+/** 1주 전 스냅샷을 찾는 허용 오차(일). 주말·크론 누락으로 정확히 7일 전 행이 없을 수 있다. */
+export const WEEK_AGO_TOLERANCE_DAYS = 2;
+const WEEK_DAYS = 7;
+
+const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
+const dayNumber = (isoDay: string): number =>
+    Math.round(new Date(`${isoDay}T00:00:00Z`).getTime() / MS_PER_DAY);
 
 type SnapshotDbRow = typeof expectationSnapshots.$inferSelect;
 
@@ -60,6 +92,21 @@ function toRow(row: SnapshotDbRow): ExpectationSnapshotRow {
         resolvesAt: row.resolvesAt,
         sourceRef: row.sourceRef,
         capturedAt: row.capturedAt,
+    };
+}
+
+function toOutcomeRecord(
+    row: typeof expectationOutcomes.$inferSelect
+): ExpectationOutcomeRecord {
+    return {
+        subject: row.subject,
+        resolvedAt: row.resolvedAt,
+        actual: row.actual,
+        unit: row.unit,
+        hitBucket: row.hitBucket,
+        expected: row.expected as ExpectationOutcomeRecord['expected'],
+        indexReaction:
+            row.indexReaction as ExpectationOutcomeRecord['indexReaction'],
     };
 }
 
@@ -219,5 +266,90 @@ export class DrizzleExpectationRepository implements ExpectationRepository {
             DB_TRANSIENT_RETRY
         );
         return written.length > 0;
+    }
+
+    async weekAgoMany(
+        subjects: readonly string[],
+        now: Date
+    ): Promise<Readonly<Record<string, readonly ExpectationSnapshotRow[]>>> {
+        const uniqueSubjects = [...new Set(subjects)];
+        if (uniqueSubjects.length === 0) return {};
+        const target = isoDate(
+            new Date(now.getTime() - WEEK_DAYS * MS_PER_DAY)
+        );
+        const targetDay = dayNumber(target);
+        const targetMs = new Date(`${target}T00:00:00Z`).getTime();
+        const toleranceMs = WEEK_AGO_TOLERANCE_DAYS * MS_PER_DAY;
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select()
+                    .from(expectationSnapshots)
+                    .where(
+                        and(
+                            inArray(
+                                expectationSnapshots.subject,
+                                uniqueSubjects
+                            ),
+                            gte(
+                                expectationSnapshots.asOfDate,
+                                isoDate(new Date(targetMs - toleranceMs))
+                            ),
+                            lte(
+                                expectationSnapshots.asOfDate,
+                                isoDate(new Date(targetMs + toleranceMs))
+                            )
+                        )
+                    )
+                    .orderBy(
+                        asc(expectationSnapshots.asOfDate),
+                        asc(expectationSnapshots.source)
+                    ),
+            DB_TRANSIENT_RETRY
+        );
+        // 대상마다 기준 날짜에 가장 가까운 날짜를 고른다. 날짜 오름차순이라 같은 거리면 앞선(이른) 날짜가 먼저 만나 남는다.
+        const closestDateBySubject = new Map<string, string>();
+        for (const row of rows) {
+            const best = closestDateBySubject.get(row.subject);
+            if (
+                best === undefined ||
+                Math.abs(dayNumber(row.asOfDate) - targetDay) <
+                    Math.abs(dayNumber(best) - targetDay)
+            ) {
+                closestDateBySubject.set(row.subject, row.asOfDate);
+            }
+        }
+        return Object.fromEntries(
+            uniqueSubjects.map(subject => [
+                subject,
+                rows
+                    .filter(
+                        row =>
+                            row.subject === subject &&
+                            row.asOfDate === closestDateBySubject.get(subject)
+                    )
+                    .map(toRow),
+            ])
+        );
+    }
+
+    async listRecentOutcomes(
+        limit: number
+    ): Promise<readonly ExpectationOutcomeRecord[]> {
+        const count = Math.max(0, Math.floor(limit));
+        if (count === 0) return [];
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select()
+                    .from(expectationOutcomes)
+                    .orderBy(
+                        desc(expectationOutcomes.resolvedAt),
+                        asc(expectationOutcomes.subject)
+                    )
+                    .limit(count),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.map(toOutcomeRecord);
     }
 }

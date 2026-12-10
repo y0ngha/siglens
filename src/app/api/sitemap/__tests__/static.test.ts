@@ -26,6 +26,12 @@ vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     loadIndexableArticleEntriesStatic: marketArticles.load,
 }));
 
+// 시장 기대(`/market/expectations`) 값은 저장소(Redis·DB)를 읽는다 — 이 파일은 정적 sitemap이 그 값을 어떻게 쓰는지만 본다.
+const marketExpectations = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock('@/app/_lib/marketExpectations/loadMarketExpectations', () => ({
+    loadMarketExpectationsStatic: marketExpectations.load,
+}));
+
 vi.mock('@/entities/sitemap-entry/lib/buildStaticEntries', () => ({
     buildStaticEntries: vi.fn().mockReturnValue([]),
 }));
@@ -57,6 +63,7 @@ describe('GET /api/sitemap/static', () => {
         vi.clearAllMocks();
         signalHubCounts.value = [];
         marketArticles.load.mockResolvedValue({ status: 'missing' });
+        marketExpectations.load.mockResolvedValue({ status: 'missing' });
     });
 
     it('returns XML with correct content-type header', async () => {
@@ -196,6 +203,63 @@ describe('GET /api/sitemap/static', () => {
             marketArticles.load.mockRejectedValueOnce(new Error('cache down'));
             const thrown = await GET(mainHostRequest());
             expect(thrown.status).toBe(200);
+            expect(xmlEntries()).toEqual([]);
+            vi.restoreAllMocks();
+        });
+    });
+
+    describe('시장 기대(/market/expectations)', () => {
+        const xmlEntries = () =>
+            mockToUrlSetXml.mock.calls.find(Boolean)?.[0] ?? [];
+        const display = (indexable: boolean, asOf: string | null) => ({
+            status: 'found',
+            value: { indexable, asOf, sections: [] },
+        });
+
+        it('색인 대상이면 lastmod가 값의 기준 시각인 항목을 싣는다', async () => {
+            mockBuildStaticEntries.mockReturnValue([]);
+            marketExpectations.load.mockResolvedValue(
+                display(true, '2026-12-10T11:00:00.000Z')
+            );
+
+            await GET(mainHostRequest());
+
+            expect(xmlEntries()).toMatchObject([
+                {
+                    url: 'https://siglens.io/market/expectations',
+                    lastModified: new Date('2026-12-10T11:00:00.000Z'),
+                },
+            ]);
+        });
+
+        it.each([
+            [
+                'noindex 화면(색인 판정 거짓)',
+                display(false, '2026-12-10T11:00:00.000Z'),
+            ],
+            ['기준 시각이 없다', display(true, null)],
+            ['기준 시각을 읽을 수 없다', display(true, 'not-a-date')],
+            ['값이 없다', { status: 'missing' }],
+            ['읽지 못했다', { status: 'degraded' }],
+        ])('%s: 싣지 않는다', async (_label, load) => {
+            mockBuildStaticEntries.mockReturnValue([]);
+            marketExpectations.load.mockResolvedValue(load);
+
+            await GET(mainHostRequest());
+
+            expect(xmlEntries()).toEqual([]);
+        });
+
+        it('로더가 던져도 sitemap은 나간다(이 항목만 빠진다)', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            mockBuildStaticEntries.mockReturnValue([]);
+            marketExpectations.load.mockRejectedValueOnce(
+                new Error('redis down')
+            );
+
+            const res = await GET(mainHostRequest());
+
+            expect(res.status).toBe(200);
             expect(xmlEntries()).toEqual([]);
             vi.restoreAllMocks();
         });

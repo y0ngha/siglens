@@ -1,0 +1,182 @@
+const mocks = vi.hoisted(() => ({
+    loadMarketExpectationsStatic: vi.fn(),
+    shortenRevalidateForRuntimeDegrade: vi.fn(),
+}));
+
+vi.mock('@/app/_lib/marketExpectations/loadMarketExpectations', () => ({
+    loadMarketExpectationsStatic: mocks.loadMarketExpectationsStatic,
+}));
+vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
+    shortenRevalidateForRuntimeDegrade:
+        mocks.shortenRevalidateForRuntimeDegrade,
+}));
+vi.mock('@/views/market-expectations/MarketExpectationsPage', () => ({
+    MarketExpectationsPage: () => null,
+}));
+
+import type { Metadata } from 'next';
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
+import { collectJsonLdData } from '@/__tests__/utils/collectJsonLdData';
+import {
+    fullInput,
+    FIXTURE_AS_OF,
+} from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
+import { buildExpectationsDisplay } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
+import { SITE_URL } from '@/shared/lib/seo';
+import { INDEXABLE_PAGE_ROBOTS } from '@/shared/test-utils/indexablePageRobots';
+import { MarketExpectationsPage } from '@/views/market-expectations/MarketExpectationsPage';
+import ko from '../../../../../../messages/ko.json';
+import MarketExpectationsRoute, { generateMetadata } from '../page';
+
+const URL = `${SITE_URL}/market/expectations`;
+const params = (locale = 'ko') => ({ params: Promise.resolve({ locale }) });
+const robotsOf = (metadata: Metadata) =>
+    metadata.robots as { index: boolean; follow: boolean };
+
+function find(node: ReactNode, type: unknown): ReactElement | undefined {
+    if (Array.isArray(node)) {
+        for (const child of node) {
+            const found = find(child, type);
+            if (found !== undefined) return found;
+        }
+        return undefined;
+    }
+    if (!isValidElement(node)) return undefined;
+    if (node.type === type) return node;
+    return find((node.props as { children?: ReactNode }).children, type);
+}
+
+const FULL = buildExpectationsDisplay(fullInput());
+const THIN_PAGE = buildExpectationsDisplay(
+    fullInput({
+        latest: {
+            ...fullInput().latest,
+            bond_implied: null,
+            positioning: null,
+        },
+    })
+);
+const copy = ko.app.market.expectations;
+
+function load(status: 'found' | 'missing' | 'degraded', value?: unknown) {
+    mocks.loadMarketExpectationsStatic.mockResolvedValue(
+        status === 'found' ? { status, value } : { status }
+    );
+}
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    load('found', FULL);
+});
+
+describe('시장 기대 라우트 - 메타데이터', () => {
+    it('색인 대상이면 index이고 제목에 가장 가까운 회의의 가장 높은 결과와 기준일이 든다', async () => {
+        const metadata = await generateMetadata(params());
+
+        expect(robotsOf(metadata)).toMatchObject(INDEXABLE_PAGE_ROBOTS);
+        expect(metadata.title).toEqual({
+            absolute: '시장 기대: 1월 FOMC 금리 인상 확률 75% (12월 10일 기준)',
+        });
+        expect(metadata.description).toBe(copy.description);
+        expect(metadata.alternates?.canonical).toBe(URL);
+        expect(metadata.alternates).not.toHaveProperty('languages');
+    });
+
+    it.each([
+        ['구역이 3개 미만', () => load('found', THIN_PAGE)],
+        ['값이 없다', () => load('missing')],
+        ['읽지 못했다', () => load('degraded')],
+    ])('%s: noindex이고 canonical은 그대로다', async (_label, arrange) => {
+        arrange();
+
+        const metadata = await generateMetadata(params());
+
+        expect(robotsOf(metadata)).toMatchObject({
+            index: false,
+            follow: true,
+        });
+        expect(metadata.alternates?.canonical).toBe(URL);
+    });
+
+    it('값이 없으면 제목은 이름만이고 설명은 그대로다(모든 필드를 명시한다)', async () => {
+        load('missing');
+
+        const metadata = await generateMetadata(params());
+
+        expect(metadata.title).toEqual({ absolute: copy.titleEmpty });
+        expect(metadata.description).toBe(copy.description);
+        expect(metadata.openGraph).toBeDefined();
+    });
+
+    it('다른 로케일은 noindex이고 canonical은 한국어 주소다', async () => {
+        const metadata = await generateMetadata(params('en'));
+
+        expect(robotsOf(metadata)).toMatchObject({ index: false });
+        expect(metadata.alternates?.canonical).toBe(URL);
+    });
+});
+
+describe('시장 기대 라우트 - 본문', () => {
+    it('색인 대상이면 WebPage와 BreadcrumbList를 낸다(dateModified는 값의 기준 시각)', async () => {
+        const tree = await MarketExpectationsRoute(params());
+
+        const data = collectJsonLdData(tree);
+        expect(data.map(entry => entry['@type'])).toEqual([
+            'WebPage',
+            'BreadcrumbList',
+        ]);
+        expect(data[0]).toMatchObject({
+            url: URL,
+            dateModified: FIXTURE_AS_OF,
+            name: '시장 기대: 1월 FOMC 금리 인상 확률 75% (12월 10일 기준)',
+        });
+        expect(JSON.stringify(data)).not.toContain('FAQPage');
+        expect(
+            (data[1]?.itemListElement as { name: string }[]).at(-1)?.name
+        ).toBe(ko.views['market-expectations'].title);
+    });
+
+    it.each([
+        ['noindex 화면(구역 부족)', () => load('found', THIN_PAGE), 'ko'],
+        ['값이 없다', () => load('missing'), 'ko'],
+        ['다른 로케일', () => load('found', FULL), 'en'],
+    ])('%s: 구조화 데이터를 내지 않는다', async (_label, arrange, locale) => {
+        arrange();
+
+        const tree = await MarketExpectationsRoute(params(locale));
+
+        expect(collectJsonLdData(tree)).toEqual([]);
+    });
+
+    it('값을 뷰에 넘기고 재생성 주기는 그대로 둔다', async () => {
+        const tree = await MarketExpectationsRoute(params());
+
+        expect(
+            find(tree, MarketExpectationsPage)?.props as {
+                display: unknown;
+                locale: string;
+            }
+        ).toMatchObject({ display: FULL, locale: 'ko' });
+        expect(mocks.shortenRevalidateForRuntimeDegrade).not.toHaveBeenCalled();
+    });
+
+    it.each(['missing', 'degraded'] as const)(
+        '%s이면 빈 화면(display=null)을 그리고 빈 화면이 1시간 굳지 않게 재생성 주기를 낮춘다',
+        async status => {
+            load(status);
+
+            const tree = await MarketExpectationsRoute(params());
+
+            expect(
+                (
+                    find(tree, MarketExpectationsPage)?.props as {
+                        display: unknown;
+                    }
+                ).display
+            ).toBeNull();
+            expect(
+                mocks.shortenRevalidateForRuntimeDegrade
+            ).toHaveBeenCalledTimes(1);
+        }
+    );
+});

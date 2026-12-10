@@ -80,6 +80,9 @@
             }
         },
         "economy": {
+            "EconomyContent": {
+                "592214": "시장 기대 보기"
+            },
             "EconomyDegraded": {
                 "2e0811": "현재 미국 거시 경제 데이터를 불러오지 못했어요. 지표 제공처에\n                일시적인 문제가 있을 수 있어요. 잠시 후 다시 방문해 주세요.",
                 "82acf3": "잠시 후 다시 시도해 주세요"
@@ -330,6 +333,14 @@
                 "a92ddb": "외부 시세 제공처가 일시적으로 응답하지 않을 수 있어요. 잠시 후\n                다시 시도해 주세요.",
                 "cccc8a": "시장 데이터를 불러오지 못했어요",
                 "eb2523": "{v0} 홈으로"
+            },
+            "expectations": {
+                "description": "연준 금리 결정 확률을 금리 선물 가격으로 정리하고, 가격에 반영된 정도를 1주 전 값과 비교합니다. CPI와 고용 발표는 예측시장 참가자들의 전망을 5%p 단위로 보여 줍니다.",
+                "titleCut": "시장 기대: {month}월 FOMC 금리 인하 확률 {pct}% ({asOfMonth}월 {asOfDay}일 기준)",
+                "titleEmpty": "시장 기대",
+                "titleHike": "시장 기대: {month}월 FOMC 금리 인상 확률 {pct}% ({asOfMonth}월 {asOfDay}일 기준)",
+                "titleHold": "시장 기대: {month}월 FOMC 금리 동결 확률 {pct}% ({asOfMonth}월 {asOfDay}일 기준)",
+                "titleNoFact": "시장 기대: 금리, 물가, 시장 전망 ({asOfMonth}월 {asOfDay}일 기준)"
             },
             "sectionNav": {
                 "briefing": "브리핑",
@@ -2690,6 +2701,10 @@
             "AiSummaryErrorSection": {
                 "0c767c": "다시 시도"
             },
+            "AskSiglensAiLink": {
+                "label": "시그렌즈 AI에게 물어보기",
+                "newTab": "(새 탭)"
+            },
             "Breadcrumb": {
                 "46c31f": "탐색 경로"
             },
@@ -3702,6 +3717,37 @@
             "upcomingCaption": "다음 거래일 경제지표 일정",
             "year10": "10년물",
             "year2": "2년물"
+        },
+        "market-expectations": {
+            "asOf": "{time} 기준",
+            "askQuestion": "지금 시장은 금리와 물가 지표를 어떻게 보고 있어?",
+            "cardsLabel": "핵심 시장 기대",
+            "currentTarget": "지금 기준금리 목표는 {lower}~{upper}%예요.",
+            "empty": "지금은 보여 드릴 시장 기대가 없어요.",
+            "emptyLink": "경제 일정 보기",
+            "faqChangeA": "새 지표나 연준 발언이 나오면 바뀌어요. 각 줄에 1주 전 값을 함께 보여 드려요.",
+            "faqChangeQ": "FOMC 금리 전망은 얼마나 자주 바뀌나요?",
+            "faqCpiA": "물가와 고용 발표 구역에서 예측시장 참가자들이 보는 구간별 확률을 볼 수 있어요. 전문가 평균 예상치와는 다를 수 있어요.",
+            "faqCpiQ": "CPI 예상치는 어디서 보나요?",
+            "faqHeading": "시장 기대 자주 묻는 질문",
+            "faqPredictionA": "예측시장 참가자들이 거래하는 가격에서 나온 전망이에요. 거래가 적은 항목은 흐리게 보여 드려요.",
+            "faqPredictionQ": "예측시장 확률은 어떤 값이에요?",
+            "faqPricedA": "금리 선물 가격에 연준의 결정 가능성이 이미 담겨 있다는 뜻이에요. 예측시장은 참가자들의 전망이라 선반영이라고 쓰지 않아요.",
+            "faqPricedQ": "선반영이 무슨 뜻이에요?",
+            "faqRateA": "연방기금금리 선물 가격에 FOMC 일정과 지금 기준금리를 넣어 계산하고, 한 시간마다 새로 받아요.",
+            "faqRateQ": "연준 금리 인상 확률은 어떻게 계산해요?",
+            "intro": "금리 선물, 예측시장, 채권, 선물 포지션이 지금 시장을 어떻게 보는지 한곳에 모았어요.",
+            "linkEconomy": "경제 지표와 일정 보기",
+            "linkMarketDaily": "미국 증시 마감 시황 보기",
+            "linksLabel": "함께 보면 좋은 화면",
+            "notice": "예측시장 항목은 참가자들의 전망이고, 가격에 반영됐다고 말할 수 있는 것은 금리 선물뿐이에요. 투자 참고용 정보예요. 투자 판단과 책임은 본인에게 있어요.",
+            "sectionBonds": "채권시장이 보는 물가와 금리",
+            "sectionEvents": "주요 이벤트",
+            "sectionMacro": "물가와 고용 발표",
+            "sectionPositioning": "선물 큰손 포지션",
+            "sectionPrices": "주요 가격",
+            "sectionRates": "연준 금리",
+            "title": "시장 기대"
         },
         "methodology": {
             "ai": {
@@ -6519,14 +6565,92 @@
             "untranslatedNoticeLabel": "번역 안내"
         },
         "market-article": {
-            "askAi": {
-                "label": "시그렌즈 AI에게 물어보기",
-                "newTab": "(새 탭)"
-            },
             "card": {
                 "eyebrow": "가장 최근 마감 시황",
                 "read": "마감 시황 읽기"
             }
+        },
+        "market-expectations": {
+            "meaning": {
+                "T10Y2Y": "10년과 2년 국채 금리 차이",
+                "T10Y3M": "10년과 3개월 국채 금리 차이",
+                "T10YIE": "10년 기대 인플레이션",
+                "T5YIFR": "5년 후 5년 기대 인플레이션",
+                "btcMonthMax": "{month}월 비트코인 월간 최고가",
+                "btcYear": "{year}년 말 비트코인 가격",
+                "cftcCrude": "WTI 원유 선물 큰손 포지션",
+                "cftcDollarIndex": "달러 지수 선물 큰손 포지션",
+                "cftcGold": "금 선물 큰손 포지션",
+                "cftcNasdaq100": "나스닥 100 선물 큰손 포지션",
+                "cftcOther": "선물 큰손 포지션 {code}",
+                "cftcSp500": "S&P 500 선물 큰손 포지션",
+                "cftcTenYear": "10년 국채 선물 큰손 포지션",
+                "coreCpiYoy": "{year}년 {month}월 근원 소비자물가 전년 대비",
+                "cpi": "{year}년 {month}월 소비자물가(CPI) 전월 대비",
+                "cpiYoy": "{year}년 {month}월 소비자물가(CPI) 전년 대비",
+                "fomc": "{month}월 {day}일 FOMC 금리 결정",
+                "fomcAfter": "{month}월 {day}일 FOMC 뒤 금리 범위",
+                "gdp": "{month}월 {day}일 발표 GDP 성장률",
+                "goldDay": "{month}월 {day}일 금 가격",
+                "goldYear": "{year}년 말 금 가격",
+                "ndxMonth": "{month}월 {day}일 월말 나스닥 100",
+                "payrolls": "{year}년 {month}월 비농업 고용 증가",
+                "spxMonth": "{month}월 {day}일 월말 S&P 500",
+                "spxWeek": "{month}월 {day}일 주간 마감 S&P 500",
+                "unemployment": "{year}년 {month}월 실업률",
+                "us10yMonth": "{month}월 {day}일 월말 미국 10년 국채 금리",
+                "us10yWeek": "{month}월 {day}일 주간 마감 미국 10년 국채 금리"
+            },
+            "outcome": {
+                "above": "{lower, number}{unit} 초과",
+                "between": "{lower, number}~{upper, number}{unit}",
+                "cut": "{bp}bp 인하",
+                "cutOver": "{bp}bp 이상 인하",
+                "hike": "{bp}bp 인상",
+                "hikeOver": "{bp}bp 이상 인상",
+                "hold": "동결",
+                "target": "{lower}~{upper}%",
+                "upTo": "{upper, number}{unit} 이하"
+            },
+            "position": {
+                "high": "최근 1년 중 높은 편",
+                "low": "최근 1년 중 낮은 편",
+                "mid": "최근 1년 중 중간"
+            },
+            "reflection": {
+                "largely": "상당 부분 가격에 반영됐어요",
+                "mixed": "시장 의견이 갈려요",
+                "mostly": "대부분 가격에 반영됐어요"
+            },
+            "source": {
+                "bond": "채권시장",
+                "cftc": "CFTC 공개 자료",
+                "derivatives": "파생상품 시장",
+                "futures": "금리 선물",
+                "prediction": "예측시장 참가자 전망"
+            },
+            "thin": "거래가 적어요",
+            "tip": {
+                "breakeven": "채권 가격에서 읽은 앞으로의 물가 상승률 기대예요. 최근 1년 중 어디쯤인지 함께 보여 줘요.",
+                "cftc": "미국 선물거래위원회(CFTC)가 매주 공개하는 큰손의 순매수와 순매도 계약 수예요. 화요일 기준이고 금요일에 공개돼요.",
+                "curveSpread": "긴 국채 금리에서 짧은 국채 금리를 뺀 값이에요. 마이너스면 짧은 금리가 더 높다는 뜻이에요.",
+                "fedFutures": "연방기금금리 선물 가격에서 계산한 값이에요. 실제 돈이 오가는 가격이라 시장이 이미 가격에 반영한 정도를 읽을 수 있어요.",
+                "prediction": "예측시장 참가자들이 거래하는 가격에서 나온 전망이에요. 가격에 반영됐다는 뜻은 아니에요."
+            },
+            "tipLabel": "{name} 설명 보기",
+            "track": {
+                "heading": "지난 예상은 얼마나 맞았나요?",
+                "note": "물가와 고용 발표 결과를 예측시장이 본 구간과 비교한 기록이에요.",
+                "outside": "구간 밖으로 발표된 것 중 시장 반응을 확인한 {measured}번을 보면, {big}번은 발표 뒤 한 시간 안에 지수나 금리가 크게 움직였어요.",
+                "within": "최근 {total}번 중 {within}번은 예측시장이 본 구간 안에서 발표됐어요."
+            },
+            "value": {
+                "netLong": "순매수 {value, number}계약",
+                "netShort": "순매도 {value, number}계약",
+                "percent": "{value}%",
+                "percentPoint": "{value}%p"
+            },
+            "weekAgo": "1주 전 {value}"
         },
         "market-fear-greed": {
             "MarketFearGreedFactorBar": {

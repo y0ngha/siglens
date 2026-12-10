@@ -92,6 +92,11 @@ function disabledExpectations(): ExpectationsDeps {
             claim: vi.fn(async () => true),
             release: vi.fn(async () => {}),
         },
+        bucketStore: {
+            read: vi.fn(async () => null),
+            write: vi.fn(async () => {}),
+        },
+        revalidateIfBucketChanged: vi.fn(() => false),
         announcedSince: vi.fn(async () => []),
         readMacroRange: vi.fn(async () => []),
     };

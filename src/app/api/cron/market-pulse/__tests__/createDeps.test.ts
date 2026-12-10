@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     readRange: vi.fn(),
     loadExpectations: vi.fn(),
     isMarketExpectationsEnabled: vi.fn(),
+    revalidateIfBucketChanged: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -35,6 +36,15 @@ vi.mock('@/entities/market-expectations/api/expectationCache', () => ({
 vi.mock('@/entities/market-expectations/api/expectationHealthStore', () => ({
     redisHealthStore: { marker: 'health-store' },
 }));
+vi.mock('@/entities/market-expectations/api/expectationBucketStore', () => ({
+    redisBucketStore: { marker: 'bucket-store' },
+}));
+vi.mock(
+    '@/entities/market-expectations/api/revalidateMarketExpectations',
+    () => ({
+        revalidateIfBucketChanged: mocks.revalidateIfBucketChanged,
+    })
+);
 vi.mock('@/entities/market-expectations/api/loadExpectations', () => ({
     liveAdapters: { marker: 'live-adapters' },
     loadExpectations: mocks.loadExpectations,
@@ -171,6 +181,21 @@ describe('createMarketPulseDeps', () => {
                 now,
                 signal
             );
+        });
+
+        it('구간 서명은 Redis 저장소에 두고 무효화는 태그 무효화 입구로 부른다', () => {
+            mocks.revalidateIfBucketChanged.mockReturnValue(true);
+            const { expectations } = createMarketPulseDeps();
+
+            expect(expectations.bucketStore).toEqual({
+                marker: 'bucket-store',
+            });
+            expect(expectations.revalidateIfBucketChanged(null, { a: 5 })).toBe(
+                true
+            );
+            expect(mocks.revalidateIfBucketChanged).toHaveBeenCalledWith(null, {
+                a: 5,
+            });
         });
 
         it('켜짐 판정은 킬 스위치를 그대로 따른다', () => {

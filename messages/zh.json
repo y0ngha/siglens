@@ -80,6 +80,9 @@
             }
         },
         "economy": {
+            "EconomyContent": {
+                "592214": "查看市场预期"
+            },
             "EconomyDegraded": {
                 "2e0811": "目前无法加载美国宏观经济数据。指标提供方可能存在临时问题。请稍后再次访问。",
                 "82acf3": "请稍后重试"
@@ -330,6 +333,14 @@
                 "a92ddb": "外部行情提供商可能暂时无响应。请稍后\n                重试。",
                 "cccc8a": "未能加载市场数据",
                 "eb2523": "{v0} 主页"
+            },
+            "expectations": {
+                "description": "根据联邦基金利率期货价格整理美联储利率决议的概率，并与一周前的数值对比已反映在价格中的程度。CPI 和就业数据则显示预测市场参与者的预期，以 5 个百分点为单位。",
+                "titleCut": "市场预期：{month}月 FOMC 降息概率 {pct}%（截至{asOfMonth}月{asOfDay}日）",
+                "titleEmpty": "市场预期",
+                "titleHike": "市场预期：{month}月 FOMC 加息概率 {pct}%（截至{asOfMonth}月{asOfDay}日）",
+                "titleHold": "市场预期：{month}月 FOMC 利率不变概率 {pct}%（截至{asOfMonth}月{asOfDay}日）",
+                "titleNoFact": "市场预期：利率、物价与市场展望（截至{asOfMonth}月{asOfDay}日）"
             },
             "signalHub": {
                 "breadcrumbMarket": "市场分析",
@@ -2593,6 +2604,10 @@
             "AiSummaryErrorSection": {
                 "0c767c": "重试"
             },
+            "AskSiglensAiLink": {
+                "label": "向 SIGLENS AI 提问",
+                "newTab": "（新标签页）"
+            },
             "Breadcrumb": {
                 "46c31f": "面包屑导航"
             },
@@ -3019,6 +3034,37 @@
             "upcomingCaption": "下一交易日的经济指标日程",
             "year10": "10年期",
             "year2": "2年期"
+        },
+        "market-expectations": {
+            "asOf": "截至 {time}",
+            "askQuestion": "目前市场如何看待利率和物价指标？",
+            "cardsLabel": "核心市场预期",
+            "currentTarget": "当前基准利率目标区间为 {lower}~{upper}%。",
+            "empty": "目前没有可显示的市场预期。",
+            "emptyLink": "查看经济日程",
+            "faqChangeA": "新数据或美联储官员讲话发布后会发生变化。每一行同时显示一周前的数值。",
+            "faqChangeQ": "FOMC 利率预期多久变化一次？",
+            "faqCpiA": "在“物价与就业数据”部分可以看到预测市场参与者给出的各区间概率。它可能与分析师一致预期不同。",
+            "faqCpiQ": "在哪里可以看到 CPI 预期？",
+            "faqHeading": "市场预期常见问题",
+            "faqPredictionA": "这是根据预测市场参与者的交易价格得出的预期。成交较少的项目会淡化显示。",
+            "faqPredictionQ": "预测市场概率是什么？",
+            "faqPricedA": "指利率期货价格中已经包含了美联储做出决定的可能性。预测市场只是参与者的预期，因此不称为已反映在价格中。",
+            "faqPricedQ": "“已反映在价格中”是什么意思？",
+            "faqRateA": "根据联邦基金利率期货价格，结合 FOMC 会议日程和当前基准利率计算，每小时更新一次。",
+            "faqRateQ": "美联储加息概率是如何计算的？",
+            "intro": "把利率期货、预测市场、债券和期货持仓对当前市场的看法汇总在一处。",
+            "linkEconomy": "查看经济指标与日程",
+            "linkMarketDaily": "查看美股收盘行情",
+            "linksLabel": "相关页面",
+            "notice": "预测市场项目只是参与者的预期，只有利率期货才能说已反映在价格中。仅供投资参考，投资决策和责任由您自行承担。",
+            "sectionBonds": "债券市场看到的物价与利率",
+            "sectionEvents": "重要事件",
+            "sectionMacro": "物价与就业数据",
+            "sectionPositioning": "期货大户持仓",
+            "sectionPrices": "主要价格",
+            "sectionRates": "美联储利率",
+            "title": "市场预期"
         },
         "methodology": {
             "ai": {
@@ -6295,14 +6341,92 @@
             "untranslatedNoticeLabel": "翻译说明"
         },
         "market-article": {
-            "askAi": {
-                "label": "向 SIGLENS AI 提问",
-                "newTab": "（新标签页）"
-            },
             "card": {
                 "eyebrow": "最新收盘综述",
                 "read": "阅读收盘综述"
             }
+        },
+        "market-expectations": {
+            "meaning": {
+                "T10Y2Y": "10 年期与 2 年期国债收益率差",
+                "T10Y3M": "10 年期与 3 个月期国债收益率差",
+                "T10YIE": "10 年期预期通胀",
+                "T5YIFR": "5 年后 5 年期预期通胀",
+                "btcMonthMax": "{month}月比特币月内最高价",
+                "btcYear": "{year}年末比特币价格",
+                "cftcCrude": "WTI 原油期货大户持仓",
+                "cftcDollarIndex": "美元指数期货大户持仓",
+                "cftcGold": "黄金期货大户持仓",
+                "cftcNasdaq100": "纳斯达克 100 期货大户持仓",
+                "cftcOther": "期货大户持仓 {code}",
+                "cftcSp500": "S&P 500 期货大户持仓",
+                "cftcTenYear": "10 年期国债期货大户持仓",
+                "coreCpiYoy": "{year}年{month}月核心 CPI 同比",
+                "cpi": "{year}年{month}月消费者物价(CPI) 环比",
+                "cpiYoy": "{year}年{month}月消费者物价(CPI) 同比",
+                "fomc": "{month}月{day}日 FOMC 利率决议",
+                "fomcAfter": "{month}月{day}日 FOMC 之后的利率区间",
+                "gdp": "{month}月{day}日公布的 GDP 增长率",
+                "goldDay": "{month}月{day}日黄金价格",
+                "goldYear": "{year}年末黄金价格",
+                "ndxMonth": "{month}月{day}日月末纳斯达克 100",
+                "payrolls": "{year}年{month}月非农就业人数增加",
+                "spxMonth": "{month}月{day}日月末 S&P 500",
+                "spxWeek": "{month}月{day}日周收盘 S&P 500",
+                "unemployment": "{year}年{month}月失业率",
+                "us10yMonth": "{month}月{day}日月末美国 10 年期国债收益率",
+                "us10yWeek": "{month}月{day}日周收盘美国 10 年期国债收益率"
+            },
+            "outcome": {
+                "above": "超过 {lower, number}{unit}",
+                "between": "{lower, number}~{upper, number}{unit}",
+                "cut": "降息 {bp}bp",
+                "cutOver": "降息 {bp}bp 以上",
+                "hike": "加息 {bp}bp",
+                "hikeOver": "加息 {bp}bp 以上",
+                "hold": "维持不变",
+                "target": "{lower}~{upper}%",
+                "upTo": "{upper, number}{unit} 及以下"
+            },
+            "position": {
+                "high": "处于近一年较高水平",
+                "low": "处于近一年较低水平",
+                "mid": "处于近一年中等水平"
+            },
+            "reflection": {
+                "largely": "大部分已反映在价格中",
+                "mixed": "市场看法存在分歧",
+                "mostly": "基本已反映在价格中"
+            },
+            "source": {
+                "bond": "债券市场",
+                "cftc": "CFTC 公开数据",
+                "derivatives": "衍生品市场",
+                "futures": "利率期货",
+                "prediction": "预测市场参与者预期"
+            },
+            "thin": "成交较少",
+            "tip": {
+                "breakeven": "从债券价格读出的未来通胀预期，同时显示它在最近一年中所处的位置。",
+                "cftc": "美国商品期货交易委员会(CFTC)每周公布的大户净多、净空手数。数据截至周二，周五公布。",
+                "curveSpread": "长期国债收益率减去短期国债收益率。为负数表示短期收益率更高。",
+                "fedFutures": "根据联邦基金利率期货价格计算得出。这是真金白银交易的价格，可以看出市场已经反映了多少。",
+                "prediction": "根据预测市场参与者交易价格得出的预期，并不代表已反映在价格中。"
+            },
+            "tipLabel": "查看{name}的说明",
+            "track": {
+                "heading": "过去的预期有多准？",
+                "note": "将物价和就业数据结果与预测市场预期区间进行对比的记录。",
+                "outside": "在区间之外发布且测得市场反应的 {measured} 次中，有 {big} 次在发布后一小时内指数或利率大幅波动。",
+                "within": "最近 {total} 次发布中，有 {within} 次落在预测市场预期的区间内。"
+            },
+            "value": {
+                "netLong": "净多 {value, number} 手",
+                "netShort": "净空 {value, number} 手",
+                "percent": "{value}%",
+                "percentPoint": "{value} 个百分点"
+            },
+            "weekAgo": "一周前 {value}"
         },
         "market-fear-greed": {
             "MarketFearGreedFactorBar": {

@@ -279,7 +279,7 @@ describe('MarketArticlePage - 내부 링크와 AI 버튼', () => {
         await renderPage(marketArticleRecord(), 'en');
 
         const link = screen.getByRole('link', {
-            name: new RegExp(en.widgets['market-article'].askAi.label),
+            name: new RegExp(en.shared.ui.AskSiglensAiLink.label),
         });
         expect(link.getAttribute('href')).toContain('/en?q=');
     });
