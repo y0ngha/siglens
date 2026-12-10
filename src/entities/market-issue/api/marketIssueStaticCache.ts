@@ -1,0 +1,223 @@
+import 'server-only';
+import { revalidateTag, unstable_cache } from 'next/cache';
+import { cache } from 'react';
+import { isOfflineBuild } from '@/shared/api/offlineBuild';
+import { RELEASE_ID } from '@/shared/config/release';
+import { SECONDS_PER_DAY, SECONDS_PER_QUARTER_DAY } from '@/shared/config/time';
+import { getDatabaseClient } from '@/shared/db/client';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import {
+    MARKET_ISSUES_CACHE_TAG,
+    marketIssueCacheTag,
+} from '../lib/issueCacheTags';
+import { isValidIssueSlug } from '../lib/issuePaths';
+import {
+    toActiveSummary,
+    toSitemapItems,
+    type ActiveIssueSummary,
+    type IssueSitemapItem,
+} from '../lib/issueSummaries';
+import { isIssuePublic } from '../lib/issueVisibility';
+import {
+    MARKET_ISSUE_ACTIVE_LIMIT,
+    type IssueTimelineArticle,
+    type MarketIssueRecord,
+} from '../model';
+import { DrizzleMarketIssueRepository } from './marketIssueRepository';
+
+/**
+ * 이슈 페이지의 데이터 캐시 수명(초). 페이지의 `revalidate`(1800)와 같아야 한다 — 다르면 더 짧은 쪽이 페이지 재생성
+ * 주기를 끌어내린다(`src/app/CLAUDE.md#AP-1`). 라우트 파일은 리터럴이어야 해서 이 값을 import하지 못하므로 테스트가 둘의
+ * 일치를 지킨다.
+ */
+export const MARKET_ISSUE_PAGE_CACHE_SECONDS = 1800;
+
+/**
+ * 활성 이슈 목록(띠)의 수명(24시간). 띠가 놓인 `/news`의 `revalidate`가 24시간이라, 이보다 짧으면 캐시 항목의 수명이 그
+ * 페이지의 재생성 주기를 끌어내린다(`src/app/CLAUDE.md#AP-1`). 이슈가 공개되거나 내려갈 때마다 크론이 목록 태그를
+ * 무효화하므로 이 값은 안전망일 뿐이고 목록을 새로 굽는 주체는 태그다. 홈·`/market`(1시간)은 이미 더 짧다.
+ */
+const ACTIVE_LIST_CACHE_SECONDS = SECONDS_PER_DAY;
+
+/**
+ * 사이트맵 목록의 수명(6시간). 사이트맵은 띠가 놓인 페이지가 아니라 자기 라우트가 있어 `/news`의 주기에 묶이지 않는다.
+ * 태그 무효화가 주 동력이고 이 값은 안전망이다.
+ */
+const SITEMAP_LIST_CACHE_SECONDS = SECONDS_PER_QUARTER_DAY;
+
+/** 사이트맵에 싣는 이슈를 읽는 상한. 90일에 주 2~5건이라 한참 위다. */
+const SITEMAP_ISSUE_LIMIT = 500;
+
+/** 이슈 한 건의 페이지 데이터. */
+export interface IssuePageData {
+    issue: MarketIssueRecord;
+    articles: IssueTimelineArticle[];
+}
+
+/**
+ * 정적 캐시 읽기 결과. `null` 하나로 "이슈가 없다"와 "읽지 못했다"를 합치면 일시적인 DB 오류가 ISR 페이지의 404로
+ * 굳는다. 호출부는 `missing`만 404로 보내고 `degraded`는 짧은 재생성으로 낮춘다(`marketArticleStaticCache`와 같다).
+ */
+export type MarketIssueLoad<T> =
+    | { status: 'found'; value: T }
+    | { status: 'missing' }
+    | { status: 'degraded' };
+
+/** 목록 캐시 항목의 모양. 빈 목록도 `{ items: [] }`라는 값이라 데이터 캐시에 저장된다(`null`이나 던짐은 저장되지 않는다). */
+interface CachedList<T> {
+    items: T[];
+}
+
+/** 캐시 **안쪽**에서 "없음"을 알리는 신호. 던지면 데이터 캐시가 아무것도 저장하지 않는다. */
+class NothingToCacheError extends Error {
+    constructor() {
+        super('nothing to cache');
+        this.name = 'NothingToCacheError';
+    }
+}
+
+/**
+ * 이슈를 새로 굽게 한다: 그 이슈의 페이지 태그와 목록 태그. 크론이 브리프를 저장한 **직후** 불러야 한다. 목록 태그는 띠가
+ * 놓인 페이지(`/news`·홈·`/market`)의 HTML도 함께 새로 굽는다.
+ */
+export function revalidateMarketIssue(slug: string): void {
+    revalidateTag(marketIssueCacheTag(slug), 'max');
+    revalidateTag(MARKET_ISSUES_CACHE_TAG, 'max');
+}
+
+/** 목록만 새로 굽게 한다(이슈가 내려갔을 때). */
+export function revalidateMarketIssueList(): void {
+    revalidateTag(MARKET_ISSUES_CACHE_TAG, 'max');
+}
+
+async function readThroughCache<T>(
+    keyParts: readonly string[],
+    revalidate: number,
+    tags: readonly string[],
+    read: () => Promise<T | null>,
+    logLabel: string
+): Promise<MarketIssueLoad<T>> {
+    if (isOfflineBuild()) return { status: 'degraded' };
+    try {
+        const value = await unstable_cache(
+            async () => {
+                const found = await read();
+                if (found === null) throw new NothingToCacheError();
+                return found;
+            },
+            [MARKET_ISSUES_CACHE_TAG, ...keyParts, RELEASE_ID],
+            { revalidate, tags: [...tags] }
+        )();
+        return { status: 'found', value };
+    } catch (error) {
+        if (error instanceof NothingToCacheError) return { status: 'missing' };
+        console.error(`[market-issue] ${logLabel}`, redactDbErrorForLog(error));
+        return { status: 'degraded' };
+    }
+}
+
+/**
+ * 목록 읽기. 빈 목록도 정상 결과로 캐시한다: 이슈가 없는 날에 요청마다 DB를 읽지 않게 한다(던지면 데이터 캐시가 아무것도
+ * 저장하지 않는다). 이슈가 공개되거나 내려가면 크론이 목록 태그를 무효화하므로 빈 결과가 낡은 채 남지 않는다. 그래서 목록
+ * 로더는 `missing`을 돌려주지 않는다: `found`(빈 배열 포함) 아니면 `degraded`다.
+ */
+async function readListThroughCache<T>(
+    keyParts: readonly string[],
+    revalidate: number,
+    read: () => Promise<T[]>,
+    logLabel: string
+): Promise<MarketIssueLoad<T[]>> {
+    const load = await readThroughCache<CachedList<T>>(
+        keyParts,
+        revalidate,
+        [MARKET_ISSUES_CACHE_TAG],
+        async () => ({ items: await read() }),
+        logLabel
+    );
+    return load.status === 'found'
+        ? { status: 'found', value: load.value.items }
+        : load;
+}
+
+function repository(): DrizzleMarketIssueRepository {
+    return new DrizzleMarketIssueRepository(getDatabaseClient().db);
+}
+
+/**
+ * 슬러그의 이슈 페이지 데이터. **공개 이슈만**(`isIssuePublic`) 찾는다: 후보, 브리프 미검증, 없는 슬러그는 모두
+ * `missing`이다(빈 화면 200 금지). 모양이 틀린 슬러그는 DB를 읽지 않는다.
+ *
+ * 한 요청 안의 `generateMetadata`와 페이지가 같은 결과를 보도록 `react.cache`로 감쌌다.
+ */
+export const loadIssuePageStatic = cache(
+    (slug: string): Promise<MarketIssueLoad<IssuePageData>> =>
+        isValidIssueSlug(slug)
+            ? readThroughCache(
+                  ['page', slug],
+                  MARKET_ISSUE_PAGE_CACHE_SECONDS,
+                  [marketIssueCacheTag(slug)],
+                  async () => {
+                      const repo = repository();
+                      const issue = await repo.findBySlug(slug);
+                      if (issue === null || !isIssuePublic(issue)) return null;
+                      const articles = await repo.listIssueArticles(issue.id);
+                      return { issue, articles };
+                  },
+                  `page fetch failed (${slug})`
+              )
+            : Promise.resolve({ status: 'missing' })
+);
+
+/**
+ * 띠가 보일 활성 이슈(검증된 브리프가 있는 발행 이슈, 최대 3건, 최근 순). 없으면 빈 배열로 `found`다(캐시에 저장된다).
+ * 읽지 못하면 `degraded`이고 호출부는 띠를 그리지 않는다.
+ */
+export const loadActiveIssuesStatic = cache(
+    (): Promise<MarketIssueLoad<ActiveIssueSummary[]>> =>
+        readListThroughCache(
+            ['active', String(MARKET_ISSUE_ACTIVE_LIMIT)],
+            ACTIVE_LIST_CACHE_SECONDS,
+            async () => {
+                const issues = await repository().listActivePublic(
+                    MARKET_ISSUE_ACTIVE_LIMIT,
+                    new Date()
+                );
+                return issues.flatMap(issue => {
+                    const summary = toActiveSummary(issue);
+                    return summary === null ? [] : [summary];
+                });
+            },
+            'active issues fetch failed'
+        )
+);
+
+/**
+ * 사이트맵에 싣는 색인 대상 이슈(`sinceDate`(YYYY-MM-DD) 이후 마지막 기사, 최근 순). 키에 날짜가 있어 날이 바뀌면 새
+ * 항목이다. 없으면 빈 배열로 `found`다.
+ */
+export const loadIssueSitemapItemsStatic = cache(
+    (sinceDate: string): Promise<MarketIssueLoad<IssueSitemapItem[]>> =>
+        readListThroughCache(
+            ['sitemap', sinceDate],
+            SITEMAP_LIST_CACHE_SECONDS,
+            async () =>
+                toSitemapItems(
+                    await repository().listPublicSince(
+                        new Date(`${sinceDate}T00:00:00Z`),
+                        SITEMAP_ISSUE_LIMIT
+                    )
+                ),
+            'sitemap issues fetch failed'
+        )
+);
+
+/**
+ * 띠를 그릴 활성 이슈. 없거나 읽지 못하면 빈 배열이라 띠가 그려지지 않는다. 띠는 핵심 콘텐츠가 아니라 보강이므로 읽기
+ * 실패가 호출 페이지의 재생성 주기를 낮추지 않는다(`src/app/CLAUDE.md#AP-1`: 선택적 보강은 revalidate를 낮추지 않는다).
+ */
+export async function loadActiveIssueSummaries(): Promise<
+    ActiveIssueSummary[]
+> {
+    const load = await loadActiveIssuesStatic();
+    return load.status === 'found' ? load.value : [];
+}

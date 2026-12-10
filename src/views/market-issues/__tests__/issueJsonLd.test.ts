@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import {
+    ISSUE_SLUG,
+    issueRecord,
+} from '@/__tests__/fixtures/marketIssueFixtures';
+import { SITE_URL } from '@/shared/lib/seo';
+import {
+    buildMarketIssueBreadcrumbJsonLd,
+    buildMarketIssueJsonLd,
+} from '../lib/issueJsonLd';
+
+const URL = `${SITE_URL}/market/issues/${ISSUE_SLUG}`;
+
+describe('buildMarketIssueJsonLd', () => {
+    it('Article 필수 필드를 채운다: 제목, 설명, 주소, 두 날짜, 글쓴이, 게시자', () => {
+        const data = buildMarketIssueJsonLd(issueRecord(), '설명이에요.');
+
+        expect(data).toMatchObject({
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            '@id': `${URL}#article`,
+            headline: '미국 도매물가 급등',
+            description: '설명이에요.',
+            url: URL,
+            mainEntityOfPage: { '@type': 'WebPage', '@id': URL },
+            inLanguage: 'ko',
+            author: { '@type': 'Organization' },
+            publisher: { '@id': expect.stringContaining('#organization') },
+        });
+        expect(data.image).toBe(`${SITE_URL}/og-image.png`);
+    });
+
+    it('datePublished는 이슈의 첫 보도(first_seen), dateModified는 마지막 기사(last_seen)이고 요청 시각이 아니다', () => {
+        const data = buildMarketIssueJsonLd(issueRecord(), '설명');
+
+        expect(data.datePublished).toBe('2026-12-10T13:20:00.000Z');
+        expect(data.dateModified).toBe('2026-12-10T15:40:00.000Z');
+    });
+
+    it('기사가 이어져 마지막 기사 시각이 바뀌면 dateModified만 바뀐다', () => {
+        const before = buildMarketIssueJsonLd(issueRecord(), '설명');
+        const after = buildMarketIssueJsonLd(
+            issueRecord({ lastSeen: new Date('2026-12-11T01:00:00Z') }),
+            '설명'
+        );
+
+        expect(after.datePublished).toBe(before.datePublished);
+        expect(after.dateModified).toBe('2026-12-11T01:00:00.000Z');
+    });
+});
+
+describe('buildMarketIssueBreadcrumbJsonLd', () => {
+    it('시장 분석과 이슈 제목의 두 칸이다(화면 Breadcrumb과 같은 글자)', () => {
+        const data = buildMarketIssueBreadcrumbJsonLd(
+            '시장 분석',
+            issueRecord()
+        );
+
+        const items = data.itemListElement as {
+            name: string;
+            item?: string;
+        }[];
+        const names = items.map(item => item.name);
+        expect(names.slice(-2)).toEqual(['시장 분석', '미국 도매물가 급등']);
+    });
+});

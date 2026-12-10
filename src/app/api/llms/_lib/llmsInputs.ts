@@ -1,5 +1,5 @@
 import 'server-only';
-import type { LlmsInputs } from '@/app/api/llms/_lib/model';
+import type { LlmsInputs, LlmsIssueEntry } from '@/app/api/llms/_lib/model';
 import backtestData from '@/entities/backtest-case/data/data.json';
 import { validateBacktestRunData } from '@/entities/backtest-case/lib/validate';
 import { getPublishedBenchmarkRelease } from '@/entities/benchmark/release';
@@ -11,13 +11,16 @@ import { SITE_URL } from '@/shared/lib/seo';
 const BACKTEST_RUN_ID = validateBacktestRunData(backtestData as unknown).run
     .runId;
 
-/** 본문 빌더의 입력. 게이트는 요청마다 읽는다(서버 env). */
-export function llmsInputs(): LlmsInputs {
+/** 본문 빌더의 입력. 게이트는 요청마다 읽는다(서버 env). 활성 이슈는 호출부가 읽어 넘긴다(기본은 없음). */
+export function llmsInputs(
+    activeIssues: readonly LlmsIssueEntry[] = []
+): LlmsInputs {
     return {
         siteUrl: SITE_URL,
         aiSiteUrl: AI_SITE_URL,
         benchmark: getPublishedBenchmarkRelease(),
         backtestRunId: BACKTEST_RUN_ID,
         publicApiEnabled: isPublicApiEnabled(),
+        activeIssues,
     };
 }

@@ -7,6 +7,11 @@ vi.mock('@/app/[locale]/news/_lib/categoryDigests', () => ({
     ),
 }));
 
+// 활성 이슈 띠의 데이터 — DB를 읽는 정적 캐시는 이 파일의 관심사가 아니다.
+vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
+    loadActiveIssueSummaries: vi.fn(async () => []),
+}));
+
 vi.mock('@/shared/cache/staticSymbolCache', () => ({
     staticSymbolCache: vi.fn().mockResolvedValue([
         {
@@ -39,8 +44,10 @@ vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
 
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import { loadActiveIssueSummaries } from '@/entities/market-issue/api/marketIssueStaticCache';
 import { shortenRevalidateIfDatabaseMissingAtBuild } from '@/shared/cache/buildDegradedRevalidate';
 import { staticSymbolCache } from '@/shared/cache/staticSymbolCache';
+import { defined } from '@/shared/test-utils/defined';
 import NewsHubPage, { generateMetadata } from '../page';
 
 describe('/news hub page는', () => {
@@ -90,6 +97,51 @@ describe('/news hub page는', () => {
 
         expect(sentinelsQueried).toContain('__NEWS_STOCK__');
         expect(sentinelsQueried).not.toContain('__NEWS_GENERAL__');
+    });
+});
+
+describe('/news hub page 활성 이슈 띠는', () => {
+    const issue = {
+        slug: 'us-ppi-2026-11-20261210',
+        titleKo: '미국 도매물가 급등',
+        summaryKo: '도매물가가 올랐어요. 선물은 내렸어요.',
+        lastSeen: '2026-12-10T15:40:00.000Z',
+        indexable: true,
+    };
+
+    it('이슈가 있으면 지역 카드 아래에 이슈 페이지 링크로 놓인다(주 행동이 먼저)', async () => {
+        vi.mocked(loadActiveIssueSummaries).mockResolvedValueOnce([issue]);
+
+        render(
+            await NewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
+        );
+
+        const link = screen.getByRole('link', { name: /미국 도매물가 급등/ });
+        expect(link).toHaveAttribute(
+            'href',
+            '/market/issues/us-ppi-2026-11-20261210'
+        );
+        const regionLink = screen
+            .getAllByRole('link')
+            .find(a => a.getAttribute('href')?.startsWith('/news/'));
+        // 지역 카드 링크가 띠 링크보다 앞이다: 띠가 지역 카드를 밀어내지 않는다.
+        expect(
+            Boolean(
+                defined(regionLink).compareDocumentPosition(link) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+            )
+        ).toBe(true);
+    });
+
+    it('이슈가 없으면 이슈 구역도 링크도 없다', async () => {
+        vi.mocked(loadActiveIssueSummaries).mockResolvedValueOnce([]);
+
+        const { container } = render(
+            await NewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
+        );
+
+        expect(container.innerHTML).not.toContain('/market/issues/');
+        expect(container.querySelector('#news-hub-active-issues')).toBeNull();
     });
 });
 

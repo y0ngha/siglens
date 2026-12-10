@@ -5,6 +5,7 @@ import {
     latestMarketArticleChange,
 } from '@/app/api/sitemap/_shared/buildMarketArticleSitemapEntries';
 import { buildMarketExpectationsEntries } from '@/app/api/sitemap/_shared/buildMarketExpectationsSitemapEntries';
+import { buildMarketIssueSitemapEntries } from '@/app/api/sitemap/_shared/buildMarketIssueSitemapEntries';
 import backtestData from '@/entities/backtest-case/data/data.json';
 import { validateBacktestRunData } from '@/entities/backtest-case/lib/validate';
 import { readFundamentalIndexableMap } from '@/entities/fundamental-facts/server/indexableStamp';
@@ -12,6 +13,8 @@ import { loadGuideCatalog } from '@/entities/guide/api';
 import { loadIndexableArticleEntriesStatic } from '@/entities/market-article/api/marketArticleStaticCache';
 import { marketArticleSitemapSinceDate } from '@/entities/market-article/lib/isArticleIndexable';
 import { loadMarketExpectationsStatic } from '@/entities/market-expectations/api/loadMarketExpectations';
+import { loadIssueSitemapItemsStatic } from '@/entities/market-issue/api/marketIssueStaticCache';
+import { issueSitemapSinceDate } from '@/entities/market-issue/lib/issueVisibility';
 import { loadSignalHubCounts } from '@/entities/signal-history/api';
 import { signalHubWindowStart } from '@/entities/signal-history/lib/signalHubRows';
 import { SIGNAL_HUBS } from '@/entities/signal-history/lib/signalHubs';
@@ -46,6 +49,27 @@ async function loadMarketArticleIndexEntries(now: Date) {
     } catch (error) {
         console.error(
             '[sitemap] market articles failed:',
+            redactDbErrorForLog(error)
+        );
+        return [];
+    }
+}
+
+/**
+ * 사이트맵에 싣는 주요 이슈(색인 대상, 마지막 기사가 최근 `ISSUE_SITEMAP_DAYS`일 안). 시장 글과 같은 이유로 못 읽어도
+ * 던지지 않고 `[]`다 — 이슈 목록 한 칸이 빠지는 쪽이 정적 사이트맵 전체가 503이 되는 것보다 낫다.
+ */
+async function loadMarketIssueEntries(now: Date) {
+    try {
+        const load = await loadIssueSitemapItemsStatic(
+            issueSitemapSinceDate(now)
+        );
+        return load.status === 'found'
+            ? buildMarketIssueSitemapEntries(load.value)
+            : [];
+    } catch (error) {
+        console.error(
+            '[sitemap] market issues failed:',
             redactDbErrorForLog(error)
         );
         return [];
@@ -95,6 +119,7 @@ export async function loadStaticChildEntries(
         signalHubCounts,
         marketArticles,
         expectationsLastModified,
+        marketIssueEntries,
     ] = await Promise.all([
         loadStaticSitemapInputs(),
         loadGuideCatalog(DEFAULT_LOCALE),
@@ -104,6 +129,7 @@ export async function loadStaticChildEntries(
         ),
         loadMarketArticleIndexEntries(now),
         loadMarketExpectationsLastModified(),
+        loadMarketIssueEntries(now),
     ]);
     const staticEntries = buildStaticEntries(now, {
         ...inputs,
@@ -126,6 +152,7 @@ export async function loadStaticChildEntries(
         ...buildGuideSitemapEntries(guideCatalog?.entries ?? [], now),
         ...buildSignalHubSitemapEntries(signalHubCounts),
         ...buildMarketArticleSitemapEntries(marketArticles),
+        ...marketIssueEntries,
     ];
 }
 

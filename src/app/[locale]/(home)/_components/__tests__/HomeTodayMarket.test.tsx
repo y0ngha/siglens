@@ -1,4 +1,6 @@
 import { screen, within } from '@testing-library/react';
+import { issueRecord } from '@/__tests__/fixtures/marketIssueFixtures';
+import { toActiveSummary } from '@/entities/market-issue/lib/issueSummaries';
 import {
     SIGNAL_HUBS,
     signalHubPath,
@@ -18,6 +20,7 @@ const US_SCANNED_AT = '2026-11-14T21:00:00.000Z';
 
 const FULL: HomeTodayMarketData = {
     latestArticle: null,
+    activeIssues: [],
     fearGreed: {
         us: { date: '2026-11-13', score: 45.6, label: 'NEUTRAL' },
         kr: { date: '2026-11-14', score: 20, label: 'EXTREME_FEAR' },
@@ -183,6 +186,7 @@ describe('HomeTodayMarket', () => {
         expect(
             renderSection({
                 latestArticle: null,
+                activeIssues: [],
                 fearGreed: { us: null, kr: null, crypto: null },
                 signals: {
                     us: { rows: [], computedAt: null },
@@ -329,5 +333,69 @@ describe('HomeTodayMarket', () => {
         expect(
             screen.queryByRole('link', { name: /미국 증시 마감/ })
         ).not.toBeInTheDocument();
+    });
+
+    describe('주요 이슈 띠', () => {
+        const issues = [
+            toActiveSummary(issueRecord()),
+            toActiveSummary(
+                issueRecord({
+                    slug: 'fomc-20261210',
+                    titleKo: '연준 금리 동결',
+                    summaryKo: '연준이 금리를 동결했어요.',
+                })
+            ),
+        ].flatMap(summary => (summary === null ? [] : [summary]));
+
+        it('이슈가 있으면 "오늘의 시장" 카드 안에 h3 구역으로 이슈 페이지에 잇는다', () => {
+            const view = toTodayMarketView(FULL);
+            if (view === null) throw new Error('fixture');
+
+            renderWithIntl(
+                <HomeTodayMarket
+                    locale="ko"
+                    view={view}
+                    activeIssues={issues}
+                />
+            );
+
+            expect(
+                screen.getByRole('heading', {
+                    level: 3,
+                    name: ko.widgets['market-issues'].strip.heading,
+                })
+            ).toBeInTheDocument();
+            expect(
+                screen
+                    .getAllByRole('link')
+                    .map(link => link.getAttribute('href'))
+            ).toEqual(
+                expect.arrayContaining([
+                    '/market/issues/us-ppi-2026-11-20261210',
+                    '/market/issues/fomc-20261210',
+                ])
+            );
+        });
+
+        it('이슈가 없으면(생략·빈 배열) 구역도 빈 자리도 만들지 않는다', () => {
+            const view = toTodayMarketView(FULL);
+            if (view === null) throw new Error('fixture');
+
+            const { container, rerender } = renderWithIntl(
+                <HomeTodayMarket locale="ko" view={view} />
+            );
+            const without = container.innerHTML;
+            rerender(
+                <HomeTodayMarket locale="ko" view={view} activeIssues={[]} />
+            );
+
+            expect(container.innerHTML).toBe(without);
+            expect(
+                screen.queryByRole('heading', {
+                    name: ko.widgets['market-issues'].strip.heading,
+                })
+            ).not.toBeInTheDocument();
+            expect(container.innerHTML).not.toContain('/market/issues/');
+        });
     });
 });

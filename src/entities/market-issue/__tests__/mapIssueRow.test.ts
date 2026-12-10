@@ -236,3 +236,87 @@ describe('toStageEvent', () => {
         );
     });
 });
+
+describe('toIssueRecord: 브리프 시도 기록(verification.brief)', () => {
+    const brief = {
+        rejections: 1,
+        lastAttemptAt: '2026-12-10T20:00:00.000Z',
+        promptVersions: '2026-12-10.1/2026-12-10.1',
+        problems: ['number: 3.2%'],
+    };
+
+    it('저장된 시도 기록을 그대로 읽는다', () => {
+        const record = toIssueRecord(
+            dbRow({
+                verification: roundTrip({
+                    verdict: 'pass',
+                    reasons: [],
+                    briefVerified: false,
+                    brief,
+                }),
+            })
+        );
+
+        expect(record.verification.brief).toEqual(brief);
+    });
+
+    it('공급자 오류 횟수(providerFailures)를 읽는다', () => {
+        const record = toIssueRecord(
+            dbRow({
+                verification: roundTrip({
+                    verdict: 'pass',
+                    reasons: [],
+                    briefVerified: false,
+                    brief: { ...brief, providerFailures: 3 },
+                }),
+            })
+        );
+
+        expect(record.verification.brief?.providerFailures).toBe(3);
+    });
+
+    it.each([-1, 1.5, 'x', 0])(
+        '모양이 틀리거나 0인 providerFailures(%s)는 생략하고 나머지 기록은 살린다',
+        providerFailures => {
+            const record = toIssueRecord(
+                dbRow({
+                    verification: roundTrip({
+                        verdict: 'pass',
+                        reasons: [],
+                        briefVerified: false,
+                        brief: { ...brief, providerFailures },
+                    }),
+                })
+            );
+
+            expect(record.verification.brief).toEqual(brief);
+        }
+    );
+
+    it('기록이 없는 옛 행은 brief 없이 읽는다', () => {
+        const record = toIssueRecord(dbRow());
+
+        expect(record.verification.brief).toBeUndefined();
+    });
+
+    it.each([
+        ['횟수가 음수', { ...brief, rejections: -1 }],
+        ['시각이 날짜가 아님', { ...brief, lastAttemptAt: 'yesterday' }],
+        ['problems가 문자열 배열이 아님', { ...brief, problems: [1] }],
+        ['객체가 아님', 'oops'],
+    ])('깨진 기록(%s)은 버리고 행 전체는 살린다', (_label, broken) => {
+        const record = toIssueRecord(
+            dbRow({
+                verification: roundTrip({
+                    verdict: 'pass',
+                    reasons: [],
+                    briefVerified: false,
+                    brief: broken,
+                }),
+            })
+        );
+
+        expect(record.verification.brief).toBeUndefined();
+        expect(record.verification.briefVerified).toBe(false);
+    });
+});

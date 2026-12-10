@@ -342,6 +342,11 @@
                 "titleHold": "시장 기대: {month}월 FOMC 금리 동결 확률 {pct}% ({asOfMonth}월 {asOfDay}일 기준)",
                 "titleNoFact": "시장 기대: 금리, 물가, 시장 전망 ({asOfMonth}월 {asOfDay}일 기준)"
             },
+            "issues": {
+                "degradedTitle": "주요 이슈",
+                "descriptionFallback": "시장에 영향을 준 이슈의 경과와 주요 시장 지표의 반응을 기사 흐름과 함께 정리합니다.",
+                "title": "{title}: 시장 반응과 경과 ({date} 기준)"
+            },
             "sectionNav": {
                 "briefing": "브리핑",
                 "indices": "지수",
@@ -865,6 +870,24 @@
                 "indexNdx": "나스닥",
                 "indexSpx": "S&P 500",
                 "up": "{pct}% 상승"
+            }
+        },
+        "market-issue": {
+            "labels": {
+                "firstSeenAm": "{month}월 {day}일 오전 {hour}시",
+                "firstSeenPm": "{month}월 {day}일 오후 {hour}시",
+                "metric": {
+                    "btc": "비트코인",
+                    "dxy": "달러 인덱스",
+                    "gold": "금",
+                    "index_futures": "S&P 500 선물",
+                    "us10y": "미국 10년물 금리",
+                    "usdkrw": "원/달러 환율",
+                    "vix": "VIX",
+                    "wti": "WTI 유가"
+                },
+                "monthDay": "{month}월 {day}일",
+                "reactionLine": "{label} {value} (보도 1시간 뒤)"
             }
         },
         "market-news": {
@@ -3763,6 +3786,25 @@
             "sectionPrices": "주요 가격",
             "sectionRates": "연준 금리",
             "title": "시장 기대"
+        },
+        "market-issues": {
+            "aiNote": "AI가 아래 기사들을 바탕으로 정리했어요. 투자 참고용 정보예요.",
+            "askQuestion": "{title} 이슈가 시장에 어떤 영향을 줬는지 알려줘",
+            "breadcrumbMarket": "시장 분석",
+            "colChange": "변화",
+            "colMetric": "지표",
+            "linkExpectations": "시장 기대 보기",
+            "linkMarketDaily": "미국 증시 마감 시황 보기",
+            "linkNews": "시장 뉴스 보기",
+            "linksLabel": "함께 보면 좋은 화면",
+            "reactionCaption": "첫 보도 뒤 1시간 동안 주요 시장 지표의 변화",
+            "reactionHeading": "시장 반응",
+            "reactionNote": "첫 보도 뒤 1시간 동안의 변화예요.",
+            "timelineHeading": "기사 흐름",
+            "unavailable": "이슈를 불러오지 못했어요. 잠시 후 다시 들어와 주세요.",
+            "unavailableLink": "시장 분석 보기",
+            "unavailableTitle": "주요 이슈",
+            "updatedAt": "{time} 기준"
         },
         "methodology": {
             "ai": {
@@ -6683,6 +6725,11 @@
                 "cnnDifference": "이 지수는 일별 종가만으로 독립적으로 산출해요. CNN Fear & Greed Index와는 구성이 달라요. 7개가 아닌 5개 요인을 쓰고, 풋/콜 비율과 뉴욕증권거래소 52주 신고가/신저가 폭은 쓸 수 있는 데이터 소스가 없어 뺐어요. 그래서 방향은 대체로 같지만 수치는 CNN과 다를 수 있어요.",
                 "cryptoDifference": "이 지수는 거래소 일봉의 가격과 거래대금만으로 독립적으로 산출해요. alternative.me 지수처럼 소셜미디어나 설문 데이터를 쓰지 않아 방향은 대체로 비슷해도 수치는 다를 수 있고, 미국과 한국 지수와도 요인 구성이 달라 점수를 직접 비교하지는 마세요.",
                 "krDifference": "이 지수는 국내 상장 ETF와 지수의 일별 종가만으로 독립적으로 산출해요. 변동성 요인은 무료로 받을 수 있는 VKOSPI 시세가 없어 코스피 종가에서 산출한 20일 실현변동성을 쓰고, 신용 요인은 국내에 유동성 있는 하이일드 채권이 없어 회사채와 만기가 비슷한 국고채 3년의 수익률 차이로 대신해요. 미국 지수와 같은 계산식이지만 입력 자산이 달라 두 점수를 직접 비교하지는 마세요."
+            }
+        },
+        "market-issues": {
+            "strip": {
+                "heading": "지금 시장을 움직이는 이슈"
             }
         },
         "market-news": {

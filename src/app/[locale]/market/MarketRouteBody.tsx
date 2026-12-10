@@ -2,6 +2,7 @@ import { HydrationBoundary } from '@tanstack/react-query';
 import { getTranslations } from 'next-intl/server';
 import { Suspense, type ReactElement, type ReactNode } from 'react';
 import { loadLatestIndexableArticleStatic } from '@/entities/market-article/api/marketArticleStaticCache';
+import { loadActiveIssueSummaries } from '@/entities/market-issue/api/marketIssueStaticCache';
 import { peekBriefingStatic } from '@/entities/market-summary/api/briefingStaticCache';
 import {
     SIGNAL_HUBS,
@@ -36,6 +37,7 @@ import { SectorSignalPanelSkeleton } from '@/widgets/dashboard/SectorSignalPanel
 import { SignalTypeGuide } from '@/widgets/dashboard/SignalTypeGuide';
 import { MARKET_SECTION_IDS } from '@/widgets/dashboard/utils/marketSectionIds';
 import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
+import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { SignalHubLinks } from '@/widgets/signal-hubs/SignalHubLinks';
 import { buildMarketItemListJsonLd } from './_lib/marketItemListJsonLd';
 import { buildMarketDehydratedSeed } from './_lib/marketSeed';
@@ -224,6 +226,9 @@ export async function MarketRouteBody({
     // 미국 장 마감 글(`/market/daily`)로 가는 입구. 한국 시장 글은 아직 없어 미국 화면에만 둔다. 못 읽어도 던지지 않고 `null`이다.
     const latestArticle =
         scope.id === 'us' ? await loadLatestIndexableArticleStatic() : null;
+    // 활성 이슈 띠도 미국 화면에만 둔다(이슈는 미국 일반 피드에서 묶는다). 읽지 못하면 빈 배열이라 띠만 빠진다.
+    const activeIssues =
+        scope.id === 'us' ? await loadActiveIssueSummaries() : [];
 
     const jsonLd = buildWebPageJsonLd({
         url,
@@ -333,6 +338,17 @@ export async function MarketRouteBody({
                               }
                     }
                 />
+                {/* 활성 이슈 띠 — 이 화면에 온 사람이 하려는 일은 오늘 시장(지수, 브리핑, 신호 종목)을 보는 것이라 그 본문
+                    아래에 둔다. 머리글 쪽에 두면 첫 화면의 지수 카드를 밀어낸다(`UX.md#UX-1`). 이슈가 없으면 자리도 없다. */}
+                {activeIssues.length > 0 && (
+                    <div className="page-container pb-8">
+                        <ActiveIssuesStrip
+                            issues={activeIssues}
+                            variant="card"
+                            headingId="market-active-issues-heading"
+                        />
+                    </div>
+                )}
                 <MarketSignalHubLinks />
                 {/*
                  * 디렉터리 진입 — 이 페이지는 섹터 신호가 잡힌 종목만 보여주므로

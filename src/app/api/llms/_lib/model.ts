@@ -31,6 +31,8 @@ export type LlmsLinkTarget =
     | { readonly kind: 'aiPage'; readonly path: AiIndexablePath }
     /** 레포 master의 raw 파일. */
     | { readonly kind: 'repoFile'; readonly repoPath: string }
+    /** 색인 대상인 주요 이슈 페이지(`/market/issues/{slug}`). */
+    | { readonly kind: 'marketIssue'; readonly slug: string }
     /** 번들 데이터에서 가져온 외부 URL. */
     | { readonly kind: 'external'; readonly url: string };
 
@@ -56,10 +58,19 @@ export interface LlmsDocument {
     readonly sections: readonly LlmsSection[];
 }
 
+/** llms.txt에 싣는 주요 이슈 한 건: 호출부가 색인 대상만 골라 넘긴다(noindex 페이지를 안내 파일에 올리지 않는다). */
+export interface LlmsIssueEntry {
+    readonly slug: string;
+    readonly title: string;
+    readonly note: string;
+}
+
 export interface LlmsInputs {
     readonly siteUrl: string;
     readonly aiSiteUrl: string;
     readonly benchmark: BenchmarkRelease | null;
     readonly backtestRunId: string;
     readonly publicApiEnabled: boolean;
+    /** 지금의 주요 이슈(최대 3건). 메인 호스트 본문에만 쓰인다. */
+    readonly activeIssues: readonly LlmsIssueEntry[];
 }

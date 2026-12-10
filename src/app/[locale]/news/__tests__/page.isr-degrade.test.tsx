@@ -20,6 +20,11 @@ vi.mock('@/app/[locale]/news/_lib/categoryDigests', () => ({
     ),
 }));
 
+// 활성 이슈 띠의 데이터 — DB를 읽는 정적 캐시는 이 파일의 관심사가 아니다.
+vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
+    loadActiveIssueSummaries: vi.fn(async () => []),
+}));
+
 vi.mock('@/shared/cache/staticSymbolCache', () => ({
     staticSymbolCache: vi.fn(
         (

@@ -1,3 +1,7 @@
+import {
+    timelineArticles,
+    unbriefedIssueRecord,
+} from '@/__tests__/fixtures/marketIssueFixtures';
 import type { ExpectationSourceGroup } from '@/entities/market-expectations/model';
 import {
     MACRO_FMP_INSTRUMENTS,
@@ -14,6 +18,7 @@ import type {
     PulseQuotes,
     SnapshotFailureTracker,
 } from '../types';
+import { idleBriefDeps, idleBriefRepo } from './issueBriefFakes';
 
 // 목요일 오후 — 피크 밖. 12:20은 슬롯 12:15에 속한다.
 const OFF_PEAK = new Date('2026-12-10T12:20:00Z');
@@ -112,10 +117,12 @@ function disabledIssues(): IssuesDeps {
             saveClusterDecision: vi.fn(),
             retireQuiet: vi.fn(async () => 0),
             listSlugsWithPrefix: vi.fn(async () => []),
+            ...idleBriefRepo(),
         },
         listWindowArticles: vi.fn(async () => []),
         listCalendar: vi.fn(async () => []),
         readMacroRange: vi.fn(async () => []),
+        brief: idleBriefDeps(),
     };
 }
 
@@ -811,6 +818,50 @@ describe('runMarketPulse', () => {
             expect(result.issues).toEqual({
                 status: 'skipped',
                 reason: 'deadline',
+            });
+        });
+
+        describe('락 만료 앞의 브리프 호출', () => {
+            const withNeeding = () => {
+                const issues = disabledIssues();
+                issues.isEnabled = () => true;
+                vi.mocked(issues.repo.listNeedingBrief).mockResolvedValue([
+                    unbriefedIssueRecord(),
+                ]);
+                vi.mocked(issues.repo.listIssueArticles).mockResolvedValue(
+                    timelineArticles(3)
+                );
+                return issues;
+            };
+            const startedAt = Date.now();
+            const safeUntil = startedAt + 810_000;
+
+            afterEach(() => vi.useRealTimers());
+
+            it('호출 상한(200초)이 락 안전 시각을 넘는 시각(진입 610초 초과)이면 모델을 부르지 않는다', async () => {
+                vi.useFakeTimers({ now: startedAt + 610_001 });
+                const issues = withNeeding();
+
+                await runMarketPulse(makeDeps({ issues }), {
+                    now: OFF_PEAK,
+                    isDeadlineReached: () => false,
+                    leaseSafeUntilMs: safeUntil,
+                });
+
+                expect(issues.brief.run).not.toHaveBeenCalled();
+            });
+
+            it('진입 610초 정각이면 호출을 시작한다', async () => {
+                vi.useFakeTimers({ now: startedAt + 610_000 });
+                const issues = withNeeding();
+
+                await runMarketPulse(makeDeps({ issues }), {
+                    now: OFF_PEAK,
+                    isDeadlineReached: () => false,
+                    leaseSafeUntilMs: safeUntil,
+                });
+
+                expect(issues.brief.run).toHaveBeenCalledTimes(1);
             });
         });
 

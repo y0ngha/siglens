@@ -342,6 +342,11 @@
                 "titleHold": "市場の期待：{month}月FOMCの据え置き確率{pct}%（{asOfMonth}月{asOfDay}日時点）",
                 "titleNoFact": "市場の期待：金利、物価、市場の見通し（{asOfMonth}月{asOfDay}日時点）"
             },
+            "issues": {
+                "title": "{title}：市場の反応と経過（{date}時点）",
+                "descriptionFallback": "市場に影響を与えたイシューの経過と主要な市場指標の反応を、記事の流れとともにまとめています。",
+                "degradedTitle": "主要イシュー"
+            },
             "signalHub": {
                 "breadcrumbMarket": "市場分析",
                 "definitionDeathCross": "直近{bars}営業日以内に{fast}日移動平均線が{slow}日移動平均線を上から下に抜けた銘柄です。{shortFast}日線と{shortSlow}日線のクロスは、短期移動平均線のクロスとして別に扱います。",
@@ -955,6 +960,24 @@
                 "indexNdx": "ナスダック",
                 "indexSpx": "S&P 500指数",
                 "up": "{pct}%上昇"
+            }
+        },
+        "market-issue": {
+            "labels": {
+                "metric": {
+                    "index_futures": "S&P 500先物",
+                    "vix": "VIX",
+                    "us10y": "米国10年債利回り",
+                    "dxy": "ドル指数",
+                    "wti": "WTI原油",
+                    "gold": "金",
+                    "btc": "ビットコイン",
+                    "usdkrw": "ウォン/ドル相場"
+                },
+                "reactionLine": "{label} {value}（報道の1時間後）",
+                "firstSeenAm": "{month}月{day}日 午前{hour}時",
+                "firstSeenPm": "{month}月{day}日 午後{hour}時",
+                "monthDay": "{month}月{day}日"
             }
         }
     },
@@ -3080,6 +3103,25 @@
             "sectionPrices": "主要な価格",
             "sectionRates": "FRB政策金利",
             "title": "市場の期待"
+        },
+        "market-issues": {
+            "breadcrumbMarket": "市場分析",
+            "updatedAt": "{time}時点",
+            "aiNote": "AIが下の記事をもとにまとめました。投資の参考情報です。",
+            "reactionHeading": "市場の反応",
+            "reactionNote": "最初の報道から1時間の変化です。",
+            "reactionCaption": "最初の報道から1時間の主要市場指標の変化",
+            "colMetric": "指標",
+            "colChange": "変化",
+            "timelineHeading": "記事の流れ",
+            "linksLabel": "あわせて見る画面",
+            "linkExpectations": "市場の期待を見る",
+            "linkMarketDaily": "米国市場の終値まとめを見る",
+            "linkNews": "市場ニュースを見る",
+            "askQuestion": "{title}は市場にどんな影響を与えたのか教えて",
+            "unavailableTitle": "主要イシュー",
+            "unavailable": "イシューを読み込めませんでした。しばらくしてからもう一度お試しください。",
+            "unavailableLink": "市場分析を見る"
         },
         "methodology": {
             "ai": {
@@ -6442,6 +6484,11 @@
                 "percentPoint": "{value}%ポイント"
             },
             "weekAgo": "1週間前 {value}"
+        },
+        "market-issues": {
+            "strip": {
+                "heading": "いま市場を動かしているイシュー"
+            }
         },
         "market-fear-greed": {
             "MarketFearGreedFactorBar": {

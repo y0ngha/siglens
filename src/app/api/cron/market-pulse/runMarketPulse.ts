@@ -5,9 +5,13 @@ import {
     MACRO_SNAPSHOT_RETENTION_MS,
     MACRO_YAHOO_INSTRUMENTS,
 } from '@/shared/config/macroPulse';
-import { MARKET_ISSUE_STEP_BUDGET_MS } from '@/shared/config/marketIssues';
+import {
+    MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS,
+    MARKET_ISSUE_STEP_BUDGET_MS,
+} from '@/shared/config/marketIssues';
 import { redactedErrorMessage } from '@/shared/db/redactDbErrorForLog';
 import { buildSnapshotRows } from './buildSnapshotRows';
+import { canStartCallBeforeLeaseEnds } from './leaseTiming';
 import {
     capByDailyBudget,
     newsAnalyzeLimit,
@@ -31,6 +35,11 @@ interface MarketPulseOptions {
      * 주지 않으면 마감이 없는 것으로 본다.
      */
     isHardDeadlineReached?: () => boolean;
+    /**
+     * 락이 풀리기 전(여유 포함)의 마지막 안전 시각(epoch ms, `leaseSafeUntilMs`). 브리프 단계가 모델 호출을 시작하기 전에
+     * `이 시각 - 지금 >= 호출 상한`인지 본다. 주지 않으면 락 기준 제한이 없는 것으로 본다.
+     */
+    leaseSafeUntilMs?: number;
 }
 
 export interface MarketPulseResult {
@@ -201,7 +210,7 @@ async function runExpectationsIsolated(
  */
 async function runIssuesIsolated(
     deps: MarketPulseDeps,
-    { now, isHardDeadlineReached }: MarketPulseOptions
+    { now, isHardDeadlineReached, leaseSafeUntilMs }: MarketPulseOptions
 ): Promise<IssuesResult> {
     if (isHardDeadlineReached?.() === true) {
         return { status: 'skipped', reason: 'deadline' };
@@ -211,7 +220,15 @@ async function runIssuesIsolated(
         return await runIssues(
             deps,
             now,
-            () => Date.now() - startedAt >= MARKET_ISSUE_STEP_BUDGET_MS
+            () => Date.now() - startedAt >= MARKET_ISSUE_STEP_BUDGET_MS,
+            () => isHardDeadlineReached?.() === true,
+            () =>
+                leaseSafeUntilMs === undefined ||
+                canStartCallBeforeLeaseEnds(
+                    leaseSafeUntilMs,
+                    Date.now(),
+                    MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS
+                )
         );
     } catch (error) {
         return failed('issues', error);

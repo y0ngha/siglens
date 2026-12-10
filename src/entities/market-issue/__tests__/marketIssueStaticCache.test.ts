@@ -1,0 +1,311 @@
+const {
+    getDatabaseClientMock,
+    isOfflineBuildMock,
+    findBySlug,
+    listIssueArticles,
+    listActivePublic,
+    listPublicSince,
+} = vi.hoisted(() => ({
+    getDatabaseClientMock: vi.fn(),
+    isOfflineBuildMock: vi.fn(),
+    findBySlug: vi.fn(),
+    listIssueArticles: vi.fn(),
+    listActivePublic: vi.fn(),
+    listPublicSince: vi.fn(),
+}));
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/shared/db/client', () => ({
+    getDatabaseClient: getDatabaseClientMock,
+}));
+vi.mock('@/shared/api/offlineBuild', () => ({
+    isOfflineBuild: isOfflineBuildMock,
+}));
+vi.mock('@/shared/config/release', () => ({ RELEASE_ID: 'rel-test-1' }));
+vi.mock('../api/marketIssueRepository', () => ({
+    DrizzleMarketIssueRepository: class {
+        findBySlug = findBySlug;
+        listIssueArticles = listIssueArticles;
+        listActivePublic = listActivePublic;
+        listPublicSince = listPublicSince;
+    },
+}));
+// `unstable_cache`는 Next 요청 스코프 밖에서 쓸 수 없다 — 데이터 캐시의 JSON 저장만 흉내 내 통과시키고 키·옵션을 단언용으로
+// 남긴다. 안쪽 함수가 던지면 아무것도 저장되지 않고 그대로 전파된다.
+const { unstableCacheCalls, revalidateTagMock } = vi.hoisted(() => ({
+    revalidateTagMock: vi.fn(),
+    unstableCacheCalls: [] as {
+        keyParts: readonly string[];
+        options: { revalidate: number; tags: string[] };
+    }[],
+}));
+vi.mock('next/cache', () => ({
+    revalidateTag: revalidateTagMock,
+    unstable_cache:
+        <T>(
+            fn: () => Promise<T>,
+            keyParts: readonly string[],
+            options: { revalidate: number; tags: string[] }
+        ) =>
+        async (): Promise<T> => {
+            unstableCacheCalls.push({ keyParts, options });
+            return JSON.parse(JSON.stringify(await fn())) as T;
+        },
+}));
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    ISSUE_SLUG,
+    issueRecord,
+    timelineArticles,
+    unbriefedIssueRecord,
+} from '@/__tests__/fixtures/marketIssueFixtures';
+import { SECONDS_PER_DAY, SECONDS_PER_QUARTER_DAY } from '@/shared/config/time';
+import {
+    MARKET_ISSUE_PAGE_CACHE_SECONDS,
+    loadActiveIssueSummaries,
+    loadActiveIssuesStatic,
+    loadIssuePageStatic,
+    loadIssueSitemapItemsStatic,
+    revalidateMarketIssue,
+    revalidateMarketIssueList,
+} from '../api/marketIssueStaticCache';
+import {
+    MARKET_ISSUES_CACHE_TAG,
+    marketIssueCacheTag,
+} from '../lib/issueCacheTags';
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    unstableCacheCalls.length = 0;
+    isOfflineBuildMock.mockReturnValue(false);
+    getDatabaseClientMock.mockReturnValue({ db: {} });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('revalidateMarketIssue', () => {
+    it('그 이슈의 페이지 태그와 목록 태그를 함께 무효화한다', () => {
+        revalidateMarketIssue(ISSUE_SLUG);
+
+        expect(revalidateTagMock).toHaveBeenCalledWith(
+            `market-issue:${ISSUE_SLUG}`,
+            'max'
+        );
+        expect(revalidateTagMock).toHaveBeenCalledWith('market-issues', 'max');
+        expect(revalidateTagMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('목록 무효화는 목록 태그만 건드린다(이슈 페이지는 그대로 둔다)', () => {
+        revalidateMarketIssueList();
+
+        expect(revalidateTagMock).toHaveBeenCalledTimes(1);
+        expect(revalidateTagMock).toHaveBeenCalledWith(
+            MARKET_ISSUES_CACHE_TAG,
+            'max'
+        );
+    });
+});
+
+describe('loadIssuePageStatic', () => {
+    it('공개 이슈는 기사와 함께 found이고 이슈 태그·30분 수명으로 캐시한다', async () => {
+        findBySlug.mockResolvedValue(issueRecord());
+        listIssueArticles.mockResolvedValue(timelineArticles(5));
+
+        const load = await loadIssuePageStatic(ISSUE_SLUG);
+
+        expect(load.status).toBe('found');
+        if (load.status !== 'found') return;
+        expect(load.value.issue.slug).toBe(ISSUE_SLUG);
+        expect(load.value.articles).toHaveLength(5);
+        expect(unstableCacheCalls).toHaveLength(1);
+        expect(unstableCacheCalls[0]).toMatchObject({
+            keyParts: ['market-issues', 'page', ISSUE_SLUG, 'rel-test-1'],
+            options: {
+                revalidate: MARKET_ISSUE_PAGE_CACHE_SECONDS,
+                tags: [marketIssueCacheTag(ISSUE_SLUG)],
+            },
+        });
+    });
+
+    it('이슈가 없으면 missing이다', async () => {
+        findBySlug.mockResolvedValue(null);
+
+        await expect(loadIssuePageStatic('ghost-20261210')).resolves.toEqual({
+            status: 'missing',
+        });
+        expect(listIssueArticles).not.toHaveBeenCalled();
+    });
+
+    it('판정만 통과하고 브리프가 없는 이슈는 missing이다(미검증은 숨긴다)', async () => {
+        findBySlug.mockResolvedValue(unbriefedIssueRecord());
+
+        await expect(
+            loadIssuePageStatic('unbriefed-20261210')
+        ).resolves.toEqual({ status: 'missing' });
+        expect(listIssueArticles).not.toHaveBeenCalled();
+    });
+
+    it('후보(candidate)는 브리프가 있어도 missing이다', async () => {
+        findBySlug.mockResolvedValue(issueRecord({ status: 'candidate' }));
+
+        await expect(loadIssuePageStatic('cand-20261210')).resolves.toEqual({
+            status: 'missing',
+        });
+    });
+
+    it('발행 뒤 내려간(retired) 검증 이슈는 계속 found다', async () => {
+        findBySlug.mockResolvedValue(issueRecord({ status: 'retired' }));
+        listIssueArticles.mockResolvedValue([]);
+
+        const load = await loadIssuePageStatic('retired-20261210');
+
+        expect(load.status).toBe('found');
+    });
+
+    it.each(['A', 'a_b', 'a/b', '', 'x'.repeat(100)])(
+        '모양이 틀린 슬러그(%j)는 DB를 읽지 않고 missing이다',
+        async slug => {
+            await expect(loadIssuePageStatic(slug)).resolves.toEqual({
+                status: 'missing',
+            });
+            expect(getDatabaseClientMock).not.toHaveBeenCalled();
+            expect(findBySlug).not.toHaveBeenCalled();
+        }
+    );
+
+    it('DB가 던지면 degraded이고 로그를 남긴다(404로 굳히지 않는다)', async () => {
+        findBySlug.mockRejectedValue(new Error('connection refused'));
+
+        await expect(loadIssuePageStatic('boom-20261210')).resolves.toEqual({
+            status: 'degraded',
+        });
+        expect(console.error).toHaveBeenCalled();
+    });
+
+    it('오프라인 빌드에서는 DB를 읽지 않고 degraded다', async () => {
+        isOfflineBuildMock.mockReturnValue(true);
+
+        await expect(loadIssuePageStatic('offline-20261210')).resolves.toEqual({
+            status: 'degraded',
+        });
+        expect(getDatabaseClientMock).not.toHaveBeenCalled();
+    });
+});
+
+describe('loadActiveIssuesStatic', () => {
+    it('검증된 활성 이슈의 작은 모양만 담고, 목록 태그·24시간 수명으로 캐시한다', async () => {
+        listActivePublic.mockResolvedValue([issueRecord()]);
+
+        const load = await loadActiveIssuesStatic();
+
+        expect(load).toEqual({
+            status: 'found',
+            value: [
+                {
+                    slug: ISSUE_SLUG,
+                    titleKo: '미국 도매물가 급등',
+                    summaryKo: issueRecord().summaryKo,
+                    lastSeen: '2026-12-10T15:40:00.000Z',
+                    indexable: true,
+                },
+            ],
+        });
+        // /news의 literal revalidate(24시간)보다 짧으면 그 페이지의 재생성 주기를 끌어내린다.
+        expect(unstableCacheCalls[0]?.options).toEqual({
+            revalidate: SECONDS_PER_DAY,
+            tags: [MARKET_ISSUES_CACHE_TAG],
+        });
+        expect(SECONDS_PER_DAY).toBe(86_400);
+        expect(listActivePublic).toHaveBeenCalledWith(3, expect.any(Date));
+    });
+
+    it('이슈가 없으면 빈 배열로 found이고, 캐시에는 { items: [] } 값이 저장된다(던지지 않는다)', async () => {
+        listActivePublic.mockResolvedValue([]);
+
+        await expect(loadActiveIssuesStatic()).resolves.toEqual({
+            status: 'found',
+            value: [],
+        });
+        expect(unstableCacheCalls).toHaveLength(1);
+        expect(unstableCacheCalls[0]?.options.tags).toEqual([
+            MARKET_ISSUES_CACHE_TAG,
+        ]);
+        expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('DB가 던지면 degraded이고 빈 배열(found)로 오인하지 않는다', async () => {
+        listActivePublic.mockRejectedValue(new Error('db down'));
+
+        await expect(loadActiveIssuesStatic()).resolves.toEqual({
+            status: 'degraded',
+        });
+    });
+
+    it('요약이 없는 행이 섞여 오면 그 행만 뺀다', async () => {
+        listActivePublic.mockResolvedValue([
+            unbriefedIssueRecord({ slug: 'no-brief-20261210' }),
+            issueRecord(),
+        ]);
+
+        const load = await loadActiveIssuesStatic();
+
+        expect(load.status === 'found' && load.value.map(i => i.slug)).toEqual([
+            ISSUE_SLUG,
+        ]);
+    });
+});
+
+describe('loadActiveIssueSummaries', () => {
+    it('읽으면 이슈 배열을 준다', async () => {
+        listActivePublic.mockResolvedValue([issueRecord()]);
+
+        await expect(loadActiveIssueSummaries()).resolves.toHaveLength(1);
+    });
+
+    it('없거나 읽지 못하면 빈 배열이다(띠만 빠진다)', async () => {
+        listActivePublic.mockResolvedValue([]);
+        await expect(loadActiveIssueSummaries()).resolves.toEqual([]);
+
+        listActivePublic.mockRejectedValue(new Error('db'));
+        await expect(loadActiveIssueSummaries()).resolves.toEqual([]);
+    });
+});
+
+describe('loadIssueSitemapItemsStatic', () => {
+    it('색인 대상만 담고 키에 기준 날짜를 넣는다', async () => {
+        listPublicSince.mockResolvedValue([
+            issueRecord({ slug: 'ok-20261210' }),
+            issueRecord({ slug: 'thin-20261210', outletCount: 2 }),
+            unbriefedIssueRecord({ slug: 'unbriefed-20261210' }),
+        ]);
+
+        const load = await loadIssueSitemapItemsStatic('2026-09-11');
+
+        expect(load).toEqual({
+            status: 'found',
+            value: [
+                { slug: 'ok-20261210', lastSeen: '2026-12-10T15:40:00.000Z' },
+            ],
+        });
+        expect(unstableCacheCalls[0]?.keyParts).toContain('2026-09-11');
+        // 사이트맵 목록은 자기 수명(6시간)을 유지한다.
+        expect(unstableCacheCalls[0]?.options.revalidate).toBe(
+            SECONDS_PER_QUARTER_DAY
+        );
+        expect(listPublicSince).toHaveBeenCalledWith(
+            new Date('2026-09-11T00:00:00Z'),
+            500
+        );
+    });
+
+    it('색인 대상이 하나도 없으면 빈 배열로 found이고 저장된다', async () => {
+        listPublicSince.mockResolvedValue([issueRecord({ outletCount: 1 })]);
+
+        await expect(
+            loadIssueSitemapItemsStatic('2026-09-12')
+        ).resolves.toEqual({ status: 'found', value: [] });
+        expect(unstableCacheCalls).toHaveLength(1);
+    });
+});

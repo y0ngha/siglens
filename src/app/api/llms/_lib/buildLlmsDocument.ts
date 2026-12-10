@@ -16,6 +16,7 @@ import {
 import { GUIDE_CATEGORIES } from '@/entities/guide/types';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
+import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
 import { BENCHMARK_PATH } from '@/shared/config/benchmark';
 import {
     FEAR_GREED_DATA_FORMATS,
@@ -58,6 +59,8 @@ export function llmsTargetUrl(
             return `${inputs.aiSiteUrl}${target.path}`;
         case 'repoFile':
             return `${REPO_RAW_MASTER_BASE}/${target.repoPath}`;
+        case 'marketIssue':
+            return `${inputs.siteUrl}${marketIssuePath(target.slug)}`;
         case 'external':
             return target.url;
         default: {
@@ -196,6 +199,15 @@ function buildMainDocument(inputs: LlmsInputs): LlmsDocument {
         }),
     ];
 
+    // 지금의 주요 이슈: 색인 대상만 호출부가 골라 넘긴다. 없으면 구역 자체가 빠진다(`section`이 빈 목록을 버린다).
+    const issues = inputs.activeIssues.map(issue =>
+        link(
+            inputs,
+            { title: issue.title, note: issue.note },
+            { kind: 'marketIssue', slug: issue.slug }
+        )
+    );
+
     const guide = [
         link(inputs, copy.guideHub, mainPage(GUIDE_PATH)),
         ...GUIDE_CATEGORIES.map(category =>
@@ -260,6 +272,7 @@ function buildMainDocument(inputs: LlmsInputs): LlmsDocument {
             ...section(copy.sections.fearGreed, fearGreedHubs),
             ...section(copy.sections.data, dataFiles),
             ...section(copy.sections.market, market),
+            ...section(copy.sections.issues, issues),
             ...section(copy.sections.guide, guide),
             ...section(copy.sections.subscribe, subscribe),
             ...section(copy.sections.ai, ai),

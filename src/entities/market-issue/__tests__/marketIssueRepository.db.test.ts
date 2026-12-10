@@ -1390,5 +1390,506 @@ describe.skipIf(!URL)(
                 expect(indexdef).toContain('WHERE (event_key IS NOT NULL)');
             });
         });
+        describe('브리프(제목·요약) 읽기와 쓰기', () => {
+            const verified = (extra: Record<string, unknown> = {}) => ({
+                verdict: 'pass' as const,
+                reasons: [],
+                briefVerified: true,
+                ...extra,
+            });
+            const unverified = (extra: Record<string, unknown> = {}) => ({
+                verdict: 'pass' as const,
+                reasons: [],
+                briefVerified: false,
+                ...extra,
+            });
+            /** 발행됐고 마지막 기사가 `lastSeenHoursAgo` 시간 전이다. */
+            const published = (
+                slug: string,
+                overrides: Partial<MarketIssueUpsertInput> = {}
+            ) =>
+                issueInput({
+                    slug,
+                    status: 'published',
+                    firstSeen: hoursAgo(6),
+                    lastSeen: hoursAgo(1),
+                    ...overrides,
+                });
+
+            describe('listActivePublic', () => {
+                it('브리프가 검증됐고 요약이 있는 발행 이슈만 읽는다', async () => {
+                    await repo.upsertIssue(
+                        published('ok-20261210', {
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('no-brief-20261210', {
+                            verification: unverified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('flag-only-20261210', {
+                            summaryKo: null,
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('summary-only-20261210', {
+                            summaryKo: '요약만 있어요.',
+                            verification: unverified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        issueInput({
+                            slug: 'candidate-20261210',
+                            status: 'candidate',
+                            summaryKo: '후보예요.',
+                            verification: verified(),
+                        })
+                    );
+
+                    const active = await repo.listActivePublic(3, NOW);
+
+                    expect(active.map(issue => issue.slug)).toEqual([
+                        'ok-20261210',
+                    ]);
+                });
+
+                it('거름이 자름보다 앞이다: 미검증 이슈가 최근이어도 검증된 이슈가 밀려나지 않는다', async () => {
+                    await repo.upsertIssue(
+                        published('verified-old-20261210', {
+                            lastSeen: hoursAgo(30),
+                            summaryKo: '오래됐지만 검증됐어요.',
+                            verification: verified(),
+                        })
+                    );
+                    for (const n of [1, 2, 3]) {
+                        await repo.upsertIssue(
+                            published(`fresh-${n}-20261210`, {
+                                lastSeen: hoursAgo(n),
+                                verification: unverified(),
+                            })
+                        );
+                    }
+
+                    const active = await repo.listActivePublic(1, NOW);
+
+                    expect(active.map(issue => issue.slug)).toEqual([
+                        'verified-old-20261210',
+                    ]);
+                });
+
+                it('48시간 창 경계: 47시간 59분 전은 읽고 48시간 1분 전은 읽지 않는다', async () => {
+                    const at = (minutesAgo: number) =>
+                        new Date(NOW.getTime() - minutesAgo * 60_000);
+                    await repo.upsertIssue(
+                        published('inside-20261210', {
+                            lastSeen: at(47 * 60 + 59),
+                            summaryKo: '창 안이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('outside-20261210', {
+                            lastSeen: at(48 * 60 + 1),
+                            summaryKo: '창 밖이에요.',
+                            verification: verified(),
+                        })
+                    );
+
+                    const active = await repo.listActivePublic(3, NOW);
+
+                    expect(active.map(issue => issue.slug)).toEqual([
+                        'inside-20261210',
+                    ]);
+                });
+
+                it('발행 뒤 내려간(retired) 이슈는 활성이 아니다', async () => {
+                    await repo.upsertIssue(
+                        published('done-20261210', {
+                            status: 'retired',
+                            summaryKo: '끝났어요.',
+                            verification: verified(),
+                        })
+                    );
+
+                    await expect(
+                        repo.listActivePublic(3, NOW)
+                    ).resolves.toEqual([]);
+                });
+            });
+
+            describe('listNeedingBrief', () => {
+                it('검증 표식이 없거나 거짓인 발행 이슈를 첫 보도가 빠른 순으로 읽는다', async () => {
+                    await repo.upsertIssue(
+                        published('late-20261210', {
+                            firstSeen: hoursAgo(3),
+                            verification: unverified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('early-20261210', {
+                            firstSeen: hoursAgo(9),
+                            verification: unverified(),
+                        })
+                    );
+                    // 키가 아예 없는 옛 행(기본값 `{}`)도 미검증이다.
+                    await repo.upsertIssue(
+                        published('legacy-20261210', {
+                            firstSeen: hoursAgo(5),
+                        })
+                    );
+                    await client.unsafe(
+                        `UPDATE "market_issues" SET verification = '{}'::jsonb WHERE slug = 'legacy-20261210'`
+                    );
+
+                    const due = await repo.listNeedingBrief(10, NOW);
+
+                    expect(due.map(issue => issue.slug)).toEqual([
+                        'early-20261210',
+                        'legacy-20261210',
+                        'late-20261210',
+                    ]);
+                });
+
+                it('검증된 이슈, 후보, 내려간 이슈, 48시간 지난 이슈는 읽지 않는다', async () => {
+                    await repo.upsertIssue(
+                        published('verified-20261210', {
+                            summaryKo: '검증됐어요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        issueInput({
+                            slug: 'candidate-20261210',
+                            status: 'candidate',
+                            verification: unverified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('retired-20261210', {
+                            status: 'retired',
+                            verification: unverified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('stale-20261210', {
+                            lastSeen: hoursAgo(49),
+                            verification: unverified(),
+                        })
+                    );
+
+                    await expect(
+                        repo.listNeedingBrief(10, NOW)
+                    ).resolves.toEqual([]);
+                });
+
+                it('limit를 지킨다', async () => {
+                    for (const n of [1, 2, 3]) {
+                        await repo.upsertIssue(
+                            published(`i-${n}-20261210`, {
+                                firstSeen: hoursAgo(10 - n),
+                                verification: unverified(),
+                            })
+                        );
+                    }
+
+                    const due = await repo.listNeedingBrief(2, NOW);
+
+                    expect(due.map(issue => issue.slug)).toEqual([
+                        'i-1-20261210',
+                        'i-2-20261210',
+                    ]);
+                });
+            });
+
+            describe('listIssueArticles', () => {
+                it('이어진 기사를 발행 시각 순으로, 한국어 제목이 없으면 영어 제목으로 읽는다', async () => {
+                    const issue = await repo.upsertIssue(
+                        published('with-news-20261210')
+                    );
+                    await client.unsafe(
+                        `INSERT INTO "market_news" (id, symbol, source, url, published_at, title_en, title_ko, summary_ko)
+                         VALUES ('late', '__NEWS_GENERAL__', 'CNBC', 'https://example.com/late', '2026-12-10T11:00:00Z', 'Late', '늦은 기사', '늦은 요약'),
+                                ('early', '__NEWS_GENERAL__', 'Reuters', 'https://example.com/early', '2026-12-10T10:00:00Z', 'Early headline', NULL, NULL)`
+                    );
+                    await repo.attachArticles(issue.id, ['late', 'early']);
+
+                    const articles = await repo.listIssueArticles(issue.id);
+
+                    expect(articles).toEqual([
+                        {
+                            id: 'early',
+                            outlet: 'Reuters',
+                            publishedAt: '2026-12-10T10:00:00.000Z',
+                            titleKo: 'Early headline',
+                            summaryKo: null,
+                        },
+                        {
+                            id: 'late',
+                            outlet: 'CNBC',
+                            publishedAt: '2026-12-10T11:00:00.000Z',
+                            titleKo: '늦은 기사',
+                            summaryKo: '늦은 요약',
+                        },
+                    ]);
+                });
+
+                it('다른 이슈의 기사는 섞지 않는다', async () => {
+                    const a = await repo.upsertIssue(published('a-20261210'));
+                    const b = await repo.upsertIssue(published('b-20261210'));
+                    await insertNews('n-a');
+                    await insertNews('n-b');
+                    await repo.attachArticles(a.id, ['n-a']);
+                    await repo.attachArticles(b.id, ['n-b']);
+
+                    const articles = await repo.listIssueArticles(a.id);
+
+                    expect(articles.map(article => article.id)).toEqual([
+                        'n-a',
+                    ]);
+                });
+            });
+
+            describe('saveBrief', () => {
+                it('제목·요약·검증 기록·색인 대상 여부를 쓰고 다른 열은 건드리지 않는다', async () => {
+                    const issue = await repo.upsertIssue(
+                        published('brief-20261210', {
+                            reaction: [
+                                { metric: 'index_futures', value: -0.9 },
+                            ],
+                            verification: unverified({ peak: 1.4 }),
+                        })
+                    );
+
+                    const written = await repo.saveBrief(issue.id, {
+                        titleKo: '미국 도매물가 급등',
+                        summaryKo: '도매물가가 올랐어요.',
+                        verification: verified({ peak: 1.4 }),
+                        indexable: true,
+                    });
+
+                    expect(written).toBe(true);
+                    const after = await repo.findBySlug('brief-20261210');
+                    expect(after).toMatchObject({
+                        titleKo: '미국 도매물가 급등',
+                        summaryKo: '도매물가가 올랐어요.',
+                        indexable: true,
+                        status: 'published',
+                        stage: 'start',
+                        articleCount: 4,
+                        reaction: [{ metric: 'index_futures', value: -0.9 }],
+                        verification: verified({ peak: 1.4 }),
+                    });
+                });
+
+                it('이미 검증된 이슈는 덮지 않는다(재실행·경합에서 한 번만 쓴다)', async () => {
+                    const issue = await repo.upsertIssue(
+                        published('twice-20261210', {
+                            titleKo: '처음 제목',
+                            summaryKo: '처음 요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+
+                    const written = await repo.saveBrief(issue.id, {
+                        titleKo: '다른 제목',
+                        summaryKo: '다른 요약이에요.',
+                        verification: verified(),
+                        indexable: true,
+                    });
+
+                    expect(written).toBe(false);
+                    await expect(
+                        repo.findBySlug('twice-20261210')
+                    ).resolves.toMatchObject({
+                        titleKo: '처음 제목',
+                        summaryKo: '처음 요약이에요.',
+                    });
+                });
+
+                it('없는 id면 false다', async () => {
+                    await expect(
+                        repo.saveBrief('00000000-0000-0000-0000-000000000000', {
+                            titleKo: '제목',
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                            indexable: false,
+                        })
+                    ).resolves.toBe(false);
+                });
+
+                it('브리프가 저장된 뒤 판정 단계가 같은 이슈를 다시 써도 제목과 요약이 남는다', async () => {
+                    const issue = await repo.upsertIssue(
+                        published('keeps-20261210', {
+                            titleKo: '첫 기사 제목',
+                            verification: unverified(),
+                        })
+                    );
+                    await repo.saveBrief(issue.id, {
+                        titleKo: '브리프 제목',
+                        summaryKo: '브리프 요약이에요.',
+                        verification: verified(),
+                        indexable: false,
+                    });
+
+                    // 판정 단계(`persistDecision`)는 읽어 둔 제목을 다시 넘기고 요약은 null로 보낸다.
+                    await repo.upsertIssue(
+                        published('keeps-20261210', {
+                            titleKo: '브리프 제목',
+                            summaryKo: null,
+                            lastSeen: hoursAgo(0.5),
+                            articleCount: 9,
+                            verification: verified(),
+                        })
+                    );
+
+                    await expect(
+                        repo.findBySlug('keeps-20261210')
+                    ).resolves.toMatchObject({
+                        titleKo: '브리프 제목',
+                        summaryKo: '브리프 요약이에요.',
+                        articleCount: 9,
+                    });
+                });
+            });
+
+            describe('saveBriefAttempt', () => {
+                it('검증 기록만 쓰고 제목·요약은 그대로 둔다', async () => {
+                    const issue = await repo.upsertIssue(
+                        published('attempt-20261210', {
+                            verification: unverified(),
+                        })
+                    );
+
+                    const written = await repo.saveBriefAttempt(
+                        issue.id,
+                        unverified({
+                            brief: {
+                                rejections: 1,
+                                lastAttemptAt: NOW.toISOString(),
+                                promptVersions: null,
+                                problems: ['number: 3.2%'],
+                            },
+                        })
+                    );
+
+                    expect(written).toBe(true);
+                    const after = await repo.findBySlug('attempt-20261210');
+                    expect(after?.verification.brief?.rejections).toBe(1);
+                    expect(after?.verification.briefVerified).toBe(false);
+                    expect(after?.summaryKo).toBeNull();
+                });
+
+                it('이미 검증된 이슈의 검증 기록은 덮지 않는다', async () => {
+                    const issue = await repo.upsertIssue(
+                        published('done-attempt-20261210', {
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+
+                    const written = await repo.saveBriefAttempt(
+                        issue.id,
+                        unverified()
+                    );
+
+                    expect(written).toBe(false);
+                    await expect(
+                        repo.findBySlug('done-attempt-20261210')
+                    ).resolves.toMatchObject({
+                        verification: verified(),
+                    });
+                });
+            });
+
+            describe('listPublicSince', () => {
+                it('발행됐거나 발행 뒤 내려간 검증 이슈를 마지막 기사 최근 순으로 읽는다', async () => {
+                    await repo.upsertIssue(
+                        published('recent-20261210', {
+                            lastSeen: hoursAgo(2),
+                            summaryKo: '최근이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('old-retired-20261210', {
+                            status: 'retired',
+                            lastSeen: hoursAgo(24 * 30),
+                            summaryKo: '한 달 전이에요.',
+                            verification: verified(),
+                        })
+                    );
+
+                    const items = await repo.listPublicSince(
+                        hoursAgo(24 * 90),
+                        10
+                    );
+
+                    expect(items.map(issue => issue.slug)).toEqual([
+                        'recent-20261210',
+                        'old-retired-20261210',
+                    ]);
+                });
+
+                it('기준 시각 이전, 후보, 미검증, 요약 없음은 읽지 않는다', async () => {
+                    await repo.upsertIssue(
+                        published('too-old-20261210', {
+                            status: 'retired',
+                            lastSeen: hoursAgo(24 * 91),
+                            summaryKo: '너무 오래됐어요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        issueInput({
+                            slug: 'candidate-20261210',
+                            status: 'candidate',
+                            summaryKo: '후보예요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('unverified-20261210', {
+                            summaryKo: '미검증이에요.',
+                            verification: unverified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('no-summary-20261210', {
+                            verification: verified(),
+                        })
+                    );
+
+                    await expect(
+                        repo.listPublicSince(hoursAgo(24 * 90), 10)
+                    ).resolves.toEqual([]);
+                });
+
+                it('limit를 지킨다', async () => {
+                    for (const n of [1, 2, 3]) {
+                        await repo.upsertIssue(
+                            published(`p-${n}-20261210`, {
+                                lastSeen: hoursAgo(n),
+                                summaryKo: '요약이에요.',
+                                verification: verified(),
+                            })
+                        );
+                    }
+
+                    const items = await repo.listPublicSince(
+                        hoursAgo(24 * 90),
+                        2
+                    );
+
+                    expect(items.map(issue => issue.slug)).toEqual([
+                        'p-1-20261210',
+                        'p-2-20261210',
+                    ]);
+                });
+            });
+        });
     }
 );

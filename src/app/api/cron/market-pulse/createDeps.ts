@@ -1,4 +1,6 @@
 import 'server-only';
+import { runMarketIssueBrief } from '@y0ngha/siglens-core';
+import { getTranslations } from 'next-intl/server';
 import { DrizzleEconomicCalendarRepository } from '@/entities/economy/api/economicCalendarRepository';
 import { DrizzleMacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
 import { redisBucketStore } from '@/entities/market-expectations/api/expectationBucketStore';
@@ -11,9 +13,16 @@ import {
 } from '@/entities/market-expectations/api/loadExpectations';
 import { revalidateIfBucketChanged } from '@/entities/market-expectations/api/revalidateMarketExpectations';
 import { DrizzleMarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
+import {
+    revalidateMarketIssue,
+    revalidateMarketIssueList,
+} from '@/entities/market-issue/api/marketIssueStaticCache';
+import type { IssueLabelTranslator } from '@/entities/market-issue/lib/issueReactionLabels';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { markCronIngested } from '@/entities/market-news/api/marketNewsRefreshFlags';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
+import { isIndexNowEnabled } from '@/shared/api/indexNow';
+import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
 import { isMarketExpectationsEnabled } from '@/shared/api/marketExpectationsEnabled';
 import { isMarketIssuesEnabled } from '@/shared/api/marketIssuesEnabled';
@@ -24,6 +33,7 @@ import { MS_PER_SECOND } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
+import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { withConcurrencyLimit } from '@/shared/lib/withConcurrencyLimit';
 import { createRedisNewsBudget } from './newsDailyBudget';
 import { redisExpectationsAlertSlot } from './redisExpectationsAlertSlot';
@@ -164,6 +174,21 @@ export function createMarketPulseDeps(): MarketPulseDeps {
             },
             readMacroRange: (instrument, from, to) =>
                 snapshots.readRange(instrument, from, to),
+            brief: {
+                loadLabels: async () =>
+                    (await getTranslations({
+                        locale: DEFAULT_LOCALE,
+                        namespace: 'entities.market-issue.labels',
+                    })) as IssueLabelTranslator,
+                run: (input, options) => runMarketIssueBrief(input, options),
+                revalidateIssue: revalidateMarketIssue,
+                revalidateList: revalidateMarketIssueList,
+                // 운영 호스트에서만 제출한다(`isIndexNowEnabled`). 로컬·프리뷰는 대기열도 건드리지 않는다.
+                enqueueIndexNow: (entries, now) =>
+                    isIndexNowEnabled()
+                        ? enqueueIndexNow(entries, now)
+                        : Promise.resolve(0),
+            },
         },
     };
 }

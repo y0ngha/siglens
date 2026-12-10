@@ -1,5 +1,6 @@
 import { isPlainRecord } from '@/shared/lib/isPlainRecord';
 import type {
+    MarketIssueBriefState,
     MarketIssueReactionEntry,
     MarketIssueVerdict,
     MarketIssueVerification,
@@ -74,6 +75,7 @@ export function parseVerification(
         throw new MarketIssueRowError(slug, 'verification');
     }
     const peak = value.peak;
+    const brief = parseBriefState(value.brief);
     return {
         verdict,
         reasons: value.reasons as string[],
@@ -83,5 +85,45 @@ export function parseVerification(
         ...(typeof peak === 'number' && Number.isFinite(peak) && peak >= 0
             ? { peak }
             : {}),
+        ...(brief === null ? {} : { brief }),
+    };
+}
+
+/**
+ * 브리프 시도 기록. 없거나 모양이 틀리면 `null`(= 기록 없음)이다. 이 기록은 재시도 간격과 횟수에만 쓰여서 깨진 값 하나로
+ * 이슈 행 전체를 버리지 않는다.
+ */
+function parseBriefState(value: unknown): MarketIssueBriefState | null {
+    if (!isPlainRecord(value)) return null;
+    const {
+        rejections,
+        providerFailures,
+        lastAttemptAt,
+        promptVersions,
+        problems,
+    } = value;
+    if (
+        typeof rejections !== 'number' ||
+        !Number.isInteger(rejections) ||
+        rejections < 0 ||
+        typeof lastAttemptAt !== 'string' ||
+        Number.isNaN(Date.parse(lastAttemptAt)) ||
+        !Array.isArray(problems) ||
+        !problems.every(problem => typeof problem === 'string')
+    ) {
+        return null;
+    }
+    return {
+        rejections,
+        // 없거나 모양이 틀리면 생략한다(= 0). 이 값 하나로 재시도 기록 전체를 버리지 않는다.
+        ...(typeof providerFailures === 'number' &&
+        Number.isInteger(providerFailures) &&
+        providerFailures > 0
+            ? { providerFailures }
+            : {}),
+        lastAttemptAt,
+        promptVersions:
+            typeof promptVersions === 'string' ? promptVersions : null,
+        problems: problems as string[],
     };
 }

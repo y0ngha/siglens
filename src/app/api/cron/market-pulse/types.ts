@@ -1,3 +1,7 @@
+import type {
+    MarketIssueBriefInput,
+    RunMarketIssueBriefResult,
+} from '@y0ngha/siglens-core';
 import type { MacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
 import type { ExpectationBucketStore } from '@/entities/market-expectations/api/expectationBucketStore';
 import type { ExpectationCache } from '@/entities/market-expectations/api/expectationCache';
@@ -7,8 +11,10 @@ import type { LoadedExpectations } from '@/entities/market-expectations/api/load
 import type { BucketSignature } from '@/entities/market-expectations/lib/bucketChange';
 import type { AnnouncedCalendarEvent } from '@/entities/market-expectations/lib/calendarEventMatch';
 import type { MarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
+import type { IssueLabelTranslator } from '@/entities/market-issue/lib/issueReactionLabels';
 import type { CalendarRow } from '@/entities/market-issue/lib/scheduledReleases';
 import type { IngestMarketNewsCategoryResult } from '@/entities/market-news/api/ingestMarketNewsCategory';
+import type { IndexNowQueueEntry } from '@/shared/api/indexNowQueue';
 import type { EmailMessage } from '@/shared/email/types';
 
 /** 한 지표의 시세 — FMP·Yahoo 어느 쪽에서 왔든 같은 모양으로 맞춘다. */
@@ -92,6 +98,10 @@ export interface IssuesDeps {
         | 'saveClusterDecision'
         | 'retireQuiet'
         | 'listSlugsWithPrefix'
+        | 'listNeedingBrief'
+        | 'listIssueArticles'
+        | 'saveBrief'
+        | 'saveBriefAttempt'
     >;
     /** 시장 전체 일반 피드의 후보 기사(`market_news`, 범위 `market`·주제 `other` 아님)를 `[since, until]`에서 읽는다. */
     listWindowArticles: (
@@ -101,6 +111,27 @@ export interface IssuesDeps {
     /** 미국·한국 경제 캘린더 행. `fromDate`·`toDate`는 `YYYY-MM-DD`(UTC)다. */
     listCalendar(fromDate: string, toDate: string): Promise<CalendarRow[]>;
     readMacroRange: MacroSnapshotRepository['readRange'];
+    brief: IssueBriefDeps;
+}
+
+/** 이슈 브리프(제목과 3문장 요약) 단계의 의존성: 모델 호출, 캐시 무효화, IndexNow. */
+export interface IssueBriefDeps {
+    /** core `runMarketIssueBrief`. 공급자 오류와 중단(`signal`)은 던진다. */
+    run(
+        input: MarketIssueBriefInput,
+        options: { signal: AbortSignal }
+    ): Promise<RunMarketIssueBriefResult>;
+    /** 브리프 입력의 라벨(지표 이름, 시각)을 한국어로 만드는 번역자. */
+    loadLabels(): Promise<IssueLabelTranslator>;
+    /** 그 이슈의 페이지 태그와 목록 태그를 무효화한다. */
+    revalidateIssue(slug: string): void;
+    /** 목록 태그만 무효화한다(이슈가 내려갔을 때). */
+    revalidateList(): void;
+    /** IndexNow 대기열에 넣는다(운영 호스트가 아니면 0). */
+    enqueueIndexNow(
+        entries: readonly IndexNowQueueEntry[],
+        now: Date
+    ): Promise<number>;
 }
 
 export interface MarketPulseDeps {

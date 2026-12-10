@@ -1,0 +1,208 @@
+import { getTranslations } from 'next-intl/server';
+import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
+import {
+    toReactionRows,
+    type IssueLabelTranslator,
+} from '@/entities/market-issue/lib/issueReactionLabels';
+import { hasRelatedExpectations } from '@/entities/market-issue/lib/issueRelated';
+import { isIssueIndexable } from '@/entities/market-issue/lib/issueVisibility';
+import type {
+    IssueTimelineArticle,
+    MarketIssueRecord,
+} from '@/entities/market-issue/model';
+import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
+import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard';
+import {
+    DEFAULT_LOCALE,
+    LOCALE_HREFLANG,
+    localePath,
+    type Locale,
+} from '@/shared/i18n/locales';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
+import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
+import { AskSiglensAiLink } from '@/shared/ui/AskSiglensAiLink';
+import { Breadcrumb } from '@/shared/ui/Breadcrumb';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { ReactionTable } from './ui/ReactionTable';
+
+interface MarketIssuePageProps {
+    readonly locale: Locale;
+    readonly issue: MarketIssueRecord;
+    /** 이슈에 이어진 기사(발행 시각 순). */
+    readonly articles: readonly IssueTimelineArticle[];
+}
+
+/** 시간순 목록에 싣는 기사 수 상한. 넘으면 가장 최근 쪽을 남긴다. */
+const MAX_TIMELINE_ARTICLES = 40;
+
+/**
+ * `/market/issues/[slug]` — 주요 이슈 한 건.
+ *
+ * 화면의 한 가지는 "무슨 일이고 시장이 어떻게 반응했는지 읽기"다(`UX.md#UX-1`). 구성: 제목, 요약(AI가 기사들로 정리한
+ * 세 문장), 시장 반응 표, 광고(색인 대상일 때), 한국 시각의 기사 흐름, 같이 볼 화면 링크, 아침 메일 카드, AI 질문.
+ *
+ * 채움 버튼은 아침 메일 카드(`MarketWrapMailCard`) 하나다. 읽은 사람에게 이슈를 놓치지 않는 길을 권하는 의도된 자리라
+ * 본문 끝(첫 화면 밖)에 둔다. AI로 이어지는 출구는 테두리다(`UX-2`).
+ *
+ * 본문은 항상 한국어(`lang="ko"`)이고 번역자도 기본 로케일로 고정한다. 영어·일본어·중국어 주소는 같은 한국어 본문을 보여
+ * 줄 뿐이며 색인은 막혀 있다(라우트의 robots·canonical). 크롬(머리글·푸터)만 화면 로케일을 따른다.
+ */
+export async function MarketIssuePage({
+    locale,
+    issue,
+    articles,
+}: MarketIssuePageProps) {
+    const [t, tLabels] = await Promise.all([
+        getTranslations({
+            locale: DEFAULT_LOCALE,
+            namespace: 'views.market-issues',
+        }),
+        getTranslations({
+            locale: DEFAULT_LOCALE,
+            namespace: 'entities.market-issue.labels',
+        }),
+    ]);
+    // 키 타입은 카탈로그에서 오고, 라벨 함수는 같은 키 집합을 좁은 시그니처로 받는다.
+    const reactionRows = toReactionRows(
+        issue.reaction,
+        tLabels as IssueLabelTranslator
+    );
+    const timeline = articles.slice(-MAX_TIMELINE_ARTICLES);
+    const withAd = isIssueIndexable(issue);
+
+    return (
+        <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
+            <Breadcrumb
+                trail={[
+                    { label: t('breadcrumbMarket'), href: '/market' },
+                    { label: issue.titleKo },
+                ]}
+            />
+            <article lang="ko" className="mx-auto w-full max-w-3xl">
+                <header>
+                    <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
+                        {issue.titleKo}
+                    </h1>
+                    <p className="mt-2 text-xs text-secondary-400">
+                        <time dateTime={issue.lastSeen}>
+                            {t('updatedAt', {
+                                time: formatKoreanDateTime(
+                                    issue.lastSeen,
+                                    DEFAULT_LOCALE
+                                ),
+                            })}
+                        </time>
+                    </p>
+                </header>
+
+                <p className="mt-6 text-base leading-7 font-medium text-pretty whitespace-pre-line text-secondary-100">
+                    {issue.summaryKo}
+                </p>
+                <p className="mt-3 text-xs text-secondary-400">{t('aiNote')}</p>
+
+                {reactionRows.length > 0 && (
+                    <section
+                        aria-labelledby="market-issue-reaction"
+                        className="mt-10"
+                    >
+                        <h2
+                            id="market-issue-reaction"
+                            className={HEADING_SECTION}
+                        >
+                            {t('reactionHeading')}
+                        </h2>
+                        <p className="mt-1 text-sm text-secondary-300">
+                            {t('reactionNote')}
+                        </p>
+                        <div className="mt-3">
+                            <ReactionTable rows={reactionRows} />
+                        </div>
+                    </section>
+                )}
+
+                {/* 광고: 본문(요약과 표) 뒤, 기사 흐름 앞. 색인 대상(기사가 충분한) 이슈에만 둔다. 광고 라벨은 화면 로케일이라 `lang="ko"` 안에서 자기 `lang`을 단다. */}
+                {withAd && (
+                    <div lang={LOCALE_HREFLANG[locale]}>
+                        <AdSlot placement="news" />
+                    </div>
+                )}
+
+                {timeline.length > 0 && (
+                    <section
+                        aria-labelledby="market-issue-timeline"
+                        className="mt-10"
+                    >
+                        <h2
+                            id="market-issue-timeline"
+                            className={HEADING_SECTION}
+                        >
+                            {t('timelineHeading')}
+                        </h2>
+                        <ol className="mt-3 divide-y divide-secondary-700">
+                            {timeline.map(article => (
+                                <li key={article.id} className="py-3">
+                                    <p className="text-xs text-secondary-400">
+                                        <time dateTime={article.publishedAt}>
+                                            {formatKoreanDateTime(
+                                                article.publishedAt,
+                                                DEFAULT_LOCALE
+                                            )}
+                                        </time>
+                                        <span className="ml-2">
+                                            {article.outlet}
+                                        </span>
+                                    </p>
+                                    <p className="mt-1 text-sm leading-6 text-secondary-200">
+                                        {article.titleKo}
+                                    </p>
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                )}
+
+                <nav
+                    aria-label={t('linksLabel')}
+                    className="mt-10 flex flex-col items-start gap-1"
+                >
+                    {hasRelatedExpectations(issue.topic) && (
+                        <Link
+                            href={MARKET_EXPECTATIONS_PATH}
+                            prefetch={false}
+                            className={LINK_ACTION}
+                        >
+                            {t('linkExpectations')}{' '}
+                            <span aria-hidden="true">→</span>
+                        </Link>
+                    )}
+                    <Link
+                        href={MARKET_DAILY_PATH}
+                        prefetch={false}
+                        className={LINK_ACTION}
+                    >
+                        {t('linkMarketDaily')} <span aria-hidden="true">→</span>
+                    </Link>
+                    <Link href="/news" prefetch={false} className={LINK_ACTION}>
+                        {t('linkNews')} <span aria-hidden="true">→</span>
+                    </Link>
+                </nav>
+
+                {locale === DEFAULT_LOCALE && (
+                    <div className="mt-10">
+                        <MarketWrapMailCard />
+                    </div>
+                )}
+            </article>
+
+            {/* 질문은 이슈 제목에 맞춰 채워진다. `<article>` 밖의 크롬 문구라 화면 로케일 라벨을 쓴다. */}
+            <div className="mx-auto mt-8 w-full max-w-3xl">
+                <AskSiglensAiLink
+                    question={t('askQuestion', { title: issue.titleKo })}
+                    localePrefix={localePath(locale, '/')}
+                />
+            </div>
+        </main>
+    );
+}
