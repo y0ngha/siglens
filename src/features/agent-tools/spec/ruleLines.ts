@@ -11,6 +11,11 @@ export function agentToolRuleLines(
     const newsGapRule = available.has('web_search')
         ? 'use web_search for the gap and mention the gap at most once, in one short clause'
         : 'say once, in one short clause, that SIGLENS news has nothing on it yet';
+    const moveCauseFollowUps = [
+        available.has('web_search') && 'web_search',
+        available.has('get_company_filings') &&
+            'get_company_filings (US and Korean stocks)',
+    ].filter((name): name is string => name !== false);
     return [
         available.has('get_bars_indicators') &&
             '- Horizon: every directional read names its horizon from the timeframe it came from — 1Month bars → months to years; 1Week → weeks to a few months; 1Day bars → days to a few weeks; 4Hour/1Hour → a few days; 30Min and shorter → intraday to a day or two.',
@@ -29,6 +34,9 @@ export function agentToolRuleLines(
             `- If get_news returns nothing useful for the period the user asks about, ${newsGapRule}.`,
         available.has('get_news') &&
             "- Explaining a move with news: tie a completed session's move only to headlines whose session is that date or an earlier date in the window (get_news priceMoves lists them for the window's largest moves). An item whose session is null was published after the last completed close: it can bear on today's move in progress, never on an earlier session's move. A listed move day with no headline is not explained by SIGLENS news: say so in one clause (or follow the gap rule above), and never guess a cause the tool results do not show.",
+        available.has('get_news') &&
+            moveCauseFollowUps.length > 0 &&
+            `- A "why did it move" question where get_news returned no item that explains the move on that session: before saying the cause is unconfirmed, also call ${moveCauseFollowUps.join(' and ')} in the next step, in the same turn — never end the turn after get_news alone and leave the user to ask again. Say the cause is unconfirmed only when those also show nothing.`,
         available.has('get_bars_indicators') &&
             '- When you called get_bars_indicators for a symbol question, reflect how many indicator groups agree: at the Detailed level say which signals lean bullish and which bearish and how far the indicator families agree, never printing its 0–100 score, and say once in the answer that it is a rule-based tally, not a forecast (it has no measured forward edge) — add no other qualifier about what it is; at the Plain level say in words how much the indicators agree, with no score or "/100" figure. If it is null, never guess an agreement: at both levels say briefly that the trading history is too short for this indicator tally (Plain: in one plain clause, no jargon).',
         available.has('get_bars_indicators') &&

@@ -37,6 +37,7 @@ import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarket
 import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import { isAdmissibleSymbolShape } from '@/shared/config/ticker';
+import { MS_PER_DAY } from '@/shared/config/time';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
 import { registerActiveStream } from '@/shared/lib/sse/activeStreams';
 import {
@@ -644,6 +645,24 @@ const PUBLIC_FALLBACK_CODES: ReadonlySet<string> = new Set([
     'unexpected_error',
 ]);
 
+/**
+ * 공개 폴백으로 받아 줄 분석의 최대 나이. 회원 분석이 실패했을 때 대신 내는 공개 분석이 두 달 전 스냅샷이라
+ * (2026-10-01 생성본을 11-30 질문에 냈다) 모델이 지난 시세 해석을 지금 분석처럼 말한 적이 있다 — 이 나이를
+ * 넘으면 폴백이 없는 것으로 보고 원래 실패를 그대로 돌려준다. 7일은 일봉 분석이 며칠 묵어도 "최근 분석"으로
+ * 읽히는 한계다.
+ */
+export const PUBLIC_FALLBACK_MAX_AGE_MS = 7 * MS_PER_DAY;
+
+/** 공개 분석의 `generatedAt`이 {@link PUBLIC_FALLBACK_MAX_AGE_MS} 안인가. 시각을 못 읽으면 받지 않는다. */
+function isFreshPublicFallback(hit: Record<string, unknown>): boolean {
+    const generatedAt =
+        typeof hit.generatedAt === 'string' ? Date.parse(hit.generatedAt) : NaN;
+    return (
+        Number.isFinite(generatedAt) &&
+        Date.now() - generatedAt <= PUBLIC_FALLBACK_MAX_AGE_MS
+    );
+}
+
 /** 폴백 후보인 실패 결과면 원래 오류 코드를, 아니면 `undefined`. `invalid_args`는 절대 해당하지 않는다. */
 function transientFailureCode(result: unknown): string | undefined {
     if (typeof result !== 'object' || result === null) return undefined;
@@ -721,7 +740,7 @@ export const runFreshAnalysisTool: ToolExecutor = async (
             error
         );
     }
-    if (publicHit === null) {
+    if (publicHit === null || !isFreshPublicFallback(publicHit)) {
         if (failureCode === 'thrown') throw thrown;
         return result;
     }

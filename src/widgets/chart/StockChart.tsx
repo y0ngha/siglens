@@ -142,6 +142,8 @@ interface StockChartProps {
     measureText?: TextMeasurer;
     /** 헤더의 보조지표 메뉴를 그릴지 — 지표 데이터를 넘기지 않는 차트는 끈다. 기본 `true`. */
     showIndicatorMenu?: boolean;
+    /** 헤더의 차트 설정(톱니) 메뉴를 그릴지 — 시간외 봉을 받지 않는 차트는 끈다. 기본 `true`. */
+    showSettingsMenu?: boolean;
 }
 
 // 모듈 단위로 하나 — 캔버스·컨텍스트를 인스턴스마다 만들지 않는다.
@@ -175,6 +177,7 @@ export function StockChart({
     onRightGutterChange,
     measureText = defaultMeasureText,
     showIndicatorMenu = true,
+    showSettingsMenu = true,
 }: StockChartProps) {
     const t = useTranslations('widgets.chart');
     const tMisc = useTranslations('shared.ui.misc');
@@ -337,6 +340,7 @@ export function StockChart({
                     startSlot={headerStartSlot}
                     indicatorBindings={indicatorBindings}
                     showIndicatorMenu={showIndicatorMenu}
+                    showSettingsMenu={showSettingsMenu}
                     overlayItems={overlayItems}
                     hiddenOverlayKeys={hiddenOverlayKeys}
                     onSetOverlayVisible={onSetOverlayVisible}

@@ -23,6 +23,8 @@ export interface VisualBuilt {
 export interface VisualRefusal {
     error: 'no_data' | 'invalid_args' | 'login_required';
     reason: string;
+    /** 모델이 다음에 부를 도구를 알려 주는 안내 — 인자 거절에만 쓴다. */
+    hint?: string;
 }
 
 export type VisualOutcome = VisualBuilt | VisualRefusal;

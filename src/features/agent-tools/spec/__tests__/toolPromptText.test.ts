@@ -1356,6 +1356,49 @@ describe('buildAgentSystemPrompt computed-fact rules (WP-08)', () => {
             'Explaining a move with news'
         );
     });
+
+    it('a move question with no explaining news also calls web_search and company filings, gated on each tool', () => {
+        const line = (prompt: string): string =>
+            rowOf(prompt, '"why did it move" question where get_news returned');
+        expect(line(build())).toContain(
+            'also call web_search and get_company_filings (US and Korean stocks) in the next step'
+        );
+        expect(line(build(['get_company_filings']))).toContain(
+            'also call web_search in the next step'
+        );
+        expect(line(build(['get_company_filings']))).not.toContain(
+            'get_company_filings'
+        );
+        expect(line(build(['web_search']))).toContain(
+            'also call get_company_filings (US and Korean stocks) in the next step'
+        );
+        const neither = build(['web_search', 'get_company_filings']);
+        expect(line(neither)).toBe('');
+        expect(line(build(['get_news']))).toBe('');
+    });
+
+    it('the chart row sends one symbol to the bars tool, and names it only when offered', () => {
+        const row = rowOf(build(), '→ show_chart with the matching kind');
+        expect(row).toContain(
+            "A single symbol's candlestick chart (애플 차트 보여줘) is not a show_chart request: get_bars_indicators or the analysis tools draw it"
+        );
+        expect(row).toContain('never a symbol added to reach two');
+        const noBars = rowOf(
+            build(['get_bars_indicators']),
+            '→ show_chart with the matching kind'
+        );
+        expect(noBars).toContain('the analysis tools draw it');
+        expect(noBars).not.toContain('get_bars_indicators');
+    });
+
+    it('the show_chart description keeps compare to two or more symbols and get_guide asks for a retry', () => {
+        expect(findToolSpec('show_chart')?.description).toContain(
+            'never add a symbol the user did not ask for to make it valid'
+        );
+        expect(findToolSpec('get_guide')?.description).toContain(
+            'retry once with the Korean term and once with the English term'
+        );
+    });
 });
 
 describe('buildAgentSystemPrompt price statistics routing (WP-09)', () => {

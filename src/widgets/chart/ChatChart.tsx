@@ -81,6 +81,7 @@ export function ChatChart({ block, caption }: ChatChartProps) {
                 onChartRemove={rightOffset.onChartRemove}
                 onRightGutterChange={rightOffset.onRightGutterChange}
                 showIndicatorMenu={false}
+                showSettingsMenu={false}
                 headerStartSlot={
                     caption === undefined ? undefined : (
                         <span
