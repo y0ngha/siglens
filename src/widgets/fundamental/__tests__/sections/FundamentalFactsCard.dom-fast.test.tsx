@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { FundamentalFact } from '@/entities/fundamental-facts/model';
 import { formatCurrencyForSymbol } from '@/shared/lib/priceFormat';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { formatFactSignedPercent } from '@/widgets/fundamental/utils/factsFormat';
 import { FundamentalFactsCard } from '../../sections/FundamentalFactsCard';
@@ -111,7 +112,11 @@ describe('FundamentalFactsCard', () => {
             )
         ).toBeInTheDocument();
         expect(
-            screen.getByText('최근 3개월 동안 새로 나온 목표가는 없어요.')
+            screen.getByText(
+                koMessage(
+                    'widgets.fundamental.FundamentalFactsCard.targetStale'
+                )
+            )
         ).toBeInTheDocument();
         expect(
             screen.getByText(
@@ -177,7 +182,13 @@ describe('FundamentalFactsCard', () => {
                 '공매도 잔고는 하루 평균 거래량으로 다 갚는 데 6.1일이 걸리는 규모예요.'
             )
         ).toBeInTheDocument();
-        expect(screen.getByText('FINRA 공매도 잔고')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage(
+                    'widgets.fundamental.FundamentalFactsCard.shortSource'
+                )
+            )
+        ).toBeInTheDocument();
     });
 
     it('한국 종목 DART 보고는 부호 있는 순변동을 쓴다', () => {
@@ -297,7 +308,9 @@ describe('FundamentalFactsCard', () => {
                 ).toBeInTheDocument();
                 expect(
                     screen.getByText(
-                        '회사가 확정한 일정이에요(Yahoo Finance 집계)'
+                        koMessage(
+                            'widgets.fundamental.FundamentalFactsCard.nextEarningsConfirmedSource'
+                        )
                     )
                 ).toBeInTheDocument();
                 expect(
@@ -314,7 +327,11 @@ describe('FundamentalFactsCard', () => {
                 )
             ).toBeInTheDocument();
             expect(
-                screen.getByText('회사가 확정한 일정이에요(Yahoo Finance 집계)')
+                screen.getByText(
+                    koMessage(
+                        'widgets.fundamental.FundamentalFactsCard.nextEarningsConfirmedSource'
+                    )
+                )
             ).toBeInTheDocument();
         });
 
@@ -329,7 +346,9 @@ describe('FundamentalFactsCard', () => {
                 ).toBeInTheDocument();
                 expect(
                     screen.getByText(
-                        '예상 일정이라 회사 공지에 따라 바뀔 수 있어요'
+                        koMessage(
+                            'widgets.fundamental.FundamentalFactsCard.nextEarningsSource'
+                        )
                     )
                 ).toBeInTheDocument();
             }

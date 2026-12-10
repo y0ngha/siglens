@@ -8,10 +8,6 @@ import { MESSAGE_CATALOGS } from '@/shared/test-utils/messageCatalogs';
  * 방향 enum이 확장됐을 때 쓰이므로 함께 검사한다.
  */
 describe('TRENDLINE_DIRECTION_LABEL_KEY', () => {
-    it('has exactly two entries', () => {
-        expect(Object.keys(TRENDLINE_DIRECTION_LABEL_KEY)).toHaveLength(2);
-    });
-
     it.each(['ko', 'en', 'ja', 'zh'] as const)(
         '%s: 두 방향 + fallback 키가 모두 카탈로그에 있다',
         locale => {

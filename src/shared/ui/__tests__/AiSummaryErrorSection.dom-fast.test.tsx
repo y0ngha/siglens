@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AiSummaryErrorSection } from '../AiSummaryErrorSection';
 
 const renderSection = (
@@ -97,7 +98,7 @@ describe('AiSummaryErrorSection', () => {
             renderSection('just a string');
 
             expect(screen.getByRole('alert')).toHaveTextContent(
-                '분석하는 중에 문제가 생겼어요.'
+                koMessage('shared.ui.misc.analysisErrorDefault')
             );
         });
 
@@ -127,7 +128,11 @@ describe('AiSummaryErrorSection', () => {
             const reset = vi.fn();
             renderSection(new Error('err'), reset);
 
-            fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('shared.ui.AiSummaryErrorSection.0c767c'),
+                })
+            );
 
             expect(reset).toHaveBeenCalledTimes(1);
         });

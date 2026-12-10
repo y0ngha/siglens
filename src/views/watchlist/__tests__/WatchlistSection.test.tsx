@@ -35,6 +35,7 @@ import { createQueryClientWrapper } from '@/__tests__/utils/createQueryClientWra
 import { usePortfolioHoldings } from '@/entities/portfolio/hooks/usePortfolioHoldings';
 import { useWatchlist } from '@/features/watchlist/hooks/useWatchlist';
 import { useWatchlistQuote } from '@/features/watchlist/hooks/useWatchlistQuote';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { WatchlistSection } from '@/views/watchlist/WatchlistSection';
 
 function render(ui: ReactElement) {
@@ -169,7 +170,7 @@ describe('WatchlistSection', () => {
         setWatchlist({ isHydrated: false, items: [] });
         render(<WatchlistSection />);
         expect(screen.getByRole('status')).toHaveTextContent(
-            '관심종목을 불러오는 중이에요'
+            koMessage('features.watchlist.section.loading')
         );
     });
 
@@ -177,15 +178,19 @@ describe('WatchlistSection', () => {
         setWatchlist({ items: [], isIdentityPending: true });
         render(<WatchlistSection />);
         expect(screen.getByRole('status')).toHaveTextContent(
-            '관심종목을 불러오는 중이에요'
+            koMessage('features.watchlist.section.loading')
         );
-        expect(screen.queryByText('아직 담은 종목이 없어요')).toBeNull();
+        expect(
+            screen.queryByText(koMessage('features.watchlist.section.empty'))
+        ).toBeNull();
     });
 
     it('비어 있으면 안내만 보이고 담는 버튼은 도구 줄 하나다', () => {
         setWatchlist({ items: [] });
         render(<WatchlistSection />);
-        expect(screen.getByText('아직 담은 종목이 없어요')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('features.watchlist.section.empty'))
+        ).toBeInTheDocument();
         expect(
             screen.getByText(/위의 종목 담기를 누르거나/)
         ).toBeInTheDocument();
@@ -196,7 +201,9 @@ describe('WatchlistSection', () => {
         setWatchlist();
         render(<WatchlistSection sort="name" />);
         const links = within(
-            screen.getByRole('list', { name: '관심종목 목록' })
+            screen.getByRole('list', {
+                name: koMessage('features.watchlist.section.list'),
+            })
         ).getAllByRole('link');
         // ko 정렬은 한글이 라틴 문자보다 앞이다(화면 로케일로 비교한다).
         expect(links.map(link => link.textContent)).toEqual([
@@ -220,7 +227,9 @@ describe('WatchlistSection', () => {
                     : [{ close: 100 }, { close: 101 }],
         }));
         render(<WatchlistSection sort="change" />);
-        const list = screen.getByRole('list', { name: '관심종목 목록' });
+        const list = screen.getByRole('list', {
+            name: koMessage('features.watchlist.section.list'),
+        });
         await vi.waitFor(() =>
             expect(
                 within(list)
@@ -234,7 +243,9 @@ describe('WatchlistSection', () => {
         setWatchlist();
         render(<WatchlistSection />);
         const rows = within(
-            screen.getByRole('list', { name: '관심종목 목록' })
+            screen.getByRole('list', {
+                name: koMessage('features.watchlist.section.list'),
+            })
         ).getAllByRole('listitem');
         expect(rows).toHaveLength(2);
         expect(
@@ -261,7 +272,11 @@ describe('WatchlistSection', () => {
         setWatchlist();
         mockUseQuote.mockReturnValue({ quote: null, isSettled: true });
         render(<WatchlistSection />);
-        expect(screen.getAllByText('시세 없음')).toHaveLength(2);
+        expect(
+            screen.getAllByText(
+                koMessage('features.watchlist.section.quoteUnavailable')
+            )
+        ).toHaveLength(2);
     });
 
     it('삭제 버튼은 remove(symbol)를 부른다', async () => {
@@ -388,7 +403,7 @@ describe('WatchlistSection', () => {
             render(<WatchlistSection />);
             await convertRow(user, 'AAPL');
             await expectFocus(() =>
-                screen.getByText('아직 담은 종목이 없어요')
+                screen.getByText(koMessage('features.watchlist.section.empty'))
             );
         });
     });

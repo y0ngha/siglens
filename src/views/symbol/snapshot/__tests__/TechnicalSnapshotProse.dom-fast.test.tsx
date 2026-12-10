@@ -47,7 +47,9 @@ describe('TechnicalSnapshotProse', () => {
         expect(text.length).toBeGreaterThan(40);
         expect(text).toContain(SUMMARY_TEXT);
         expect(
-            screen.getByRole('heading', { name: '기술적 분석 요약' })
+            screen.getByRole('heading', {
+                name: koMessage('views.symbol.TechnicalSnapshotProse.938737'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -153,7 +155,11 @@ describe('TechnicalSnapshotProse', () => {
             />
         );
 
-        expect(screen.getByText('차트 패턴')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.TechnicalSnapshotProse.bdeea2')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText(
                 '헤드앤숄더 패턴이 형성되며 하락 반전 가능성을 시사합니다.'
@@ -183,7 +189,11 @@ describe('TechnicalSnapshotProse', () => {
             />
         );
 
-        expect(screen.getByText('기술적 신호 요약')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.TechnicalSnapshotProse.aeeaee')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText('추세추종 전략이 매수 신호를 발생시켰습니다.')
         ).toBeInTheDocument();
@@ -327,7 +337,7 @@ describe('TechnicalSnapshotProse', () => {
         );
 
         const heading = screen.getByRole('heading', {
-            name: '기술적 신호 요약',
+            name: koMessage('views.symbol.TechnicalSnapshotProse.aeeaee'),
         });
         const list = screen.getByRole('list', {
             name: /기술적 신호/,
@@ -349,8 +359,16 @@ describe('TechnicalSnapshotProse', () => {
             />
         );
 
-        expect(screen.queryByText('차트 패턴')).not.toBeInTheDocument();
-        expect(screen.queryByText('기술적 신호 요약')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.TechnicalSnapshotProse.bdeea2')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.TechnicalSnapshotProse.aeeaee')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('patternSummaries 항목의 summary가 비어있으면 해당 항목은 건너뛴다 (FIX 3)', () => {
@@ -375,7 +393,11 @@ describe('TechnicalSnapshotProse', () => {
             />
         );
 
-        expect(screen.queryByText('차트 패턴')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.TechnicalSnapshotProse.bdeea2')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('patternSummaries의 trend가 __proto__여도 throw 없이 렌더한다 (FIX 3, 프로토타입 체인 가드)', () => {
@@ -484,7 +506,11 @@ describe('TechnicalSnapshotProse — 기준일 표기 + 라이브 분석 상호�
             />
         );
 
-        expect(screen.getByText('지난 AI 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.SnapshotSummarySection.220156')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText(/2026년 7월 31일 미국 장마감 기준/)
         ).toBeInTheDocument();
@@ -539,9 +565,7 @@ describe('TechnicalSnapshotProse — 기준일 표기 + 라이브 분석 상호�
 
         // 저장된 지난 분석이라는 사실만 쉬운 말로 알린다 — "캐시" 같은 구현 용어 금지.
         expect(
-            screen.getByText(
-                '미리 저장해 둔 지난 분석이라 지금 시세와 다를 수 있어요.'
-            )
+            screen.getByText(koMessage('shared.ui.misc.liveCrossRef'))
         ).toBeInTheDocument();
         expect(koMessage('shared.ui.misc.liveCrossRef')).not.toMatch(/캐시/);
     });
@@ -557,9 +581,15 @@ describe('TechnicalSnapshotProse — 기준일 표기 + 라이브 분석 상호�
         );
 
         expect(
-            screen.getByRole('heading', { name: '기술적 분석 요약' })
+            screen.getByRole('heading', {
+                name: koMessage('views.symbol.TechnicalSnapshotProse.938737'),
+            })
         ).toBeInTheDocument();
-        expect(screen.queryByText('지난 AI 분석')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.SnapshotSummarySection.220156')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('가이드가 있는 패턴·전략 이름은 가이드 페이지로 가는 링크가 되고, 없는 이름은 텍스트로 남는다', () => {

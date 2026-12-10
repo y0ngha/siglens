@@ -14,6 +14,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PremiumModelGateModal } from '@/features/premium-gate/ui/PremiumModelGateModal';
 import type { GateMode } from '@/shared/lib/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SymbolTabs } from '@/views/symbol/SymbolTabs';
 import { PopularTickers } from '@/widgets/home/PopularTickers';
 
@@ -101,9 +102,13 @@ describe('Journey: New User', () => {
             render(<SymbolTabs symbol="AAPL" />);
             expect(screen.getByText('차트')).toBeInTheDocument();
             expect(screen.getByText('뉴스')).toBeInTheDocument();
-            expect(screen.getByText('펀더멘털')).toBeInTheDocument();
+            expect(
+                screen.getByText(koMessage('shared.symbolTab.fundamental'))
+            ).toBeInTheDocument();
             expect(screen.getByText('옵션')).toBeInTheDocument();
-            expect(screen.getByText('공포 탐욕 지수')).toBeInTheDocument();
+            expect(
+                screen.getByText(koMessage('views.about.data.fearGreed'))
+            ).toBeInTheDocument();
             expect(screen.getByText('종합')).toBeInTheDocument();
         });
 
@@ -123,10 +128,16 @@ describe('Journey: New User', () => {
                 />
             );
             expect(
-                screen.getByText('프리미엄 모델 사용 안내')
+                screen.getByText(
+                    koMessage(
+                        'features.premium-gate.PremiumModelGateModal.2d4880'
+                    )
+                )
             ).toBeInTheDocument();
             const signupLink = screen.getByRole('link', {
-                name: '회원가입 하러 가기',
+                name: koMessage(
+                    'features.premium-gate.PremiumModelGateModal.2b8afd'
+                ),
             });
             // 가입을 마치면 보던 종목으로 돌아오도록 지금 경로를 `next`로 싣는다.
             expect(signupLink).toHaveAttribute('href', '/signup?next=%2FAAPL');

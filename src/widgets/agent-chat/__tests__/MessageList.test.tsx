@@ -44,6 +44,7 @@ import {
     vi,
 } from 'vitest';
 import type { AgentUiMessage } from '@/features/agent-chat/model/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MessageList } from '@/widgets/agent-chat/MessageList';
 import en from '../../../../messages/en.json';
 import ko from '../../../../messages/ko.json';
@@ -1259,7 +1260,11 @@ describe('MessageList', () => {
             ]);
 
             expect(screen.getByText(BODY)).toBeInTheDocument();
-            const group = screen.getByRole('list', { name: '이어서 물어보기' });
+            const group = screen.getByRole('list', {
+                name: koMessage(
+                    'widgets.agent-chat.MessageList.followUpsLabel'
+                ),
+            });
             const chips = within(group).getAllByRole('button');
             expect(chips.map(c => c.textContent)).toEqual(FOLLOW_UPS);
             for (const chip of chips) expect(chip).toHaveClass('min-h-11');
@@ -1299,7 +1304,11 @@ describe('MessageList', () => {
                 screen.getByRole('button', { name: '실적은 어때?' })
             ).toBeInTheDocument();
             expect(
-                screen.getAllByRole('list', { name: '이어서 물어보기' })
+                screen.getAllByRole('list', {
+                    name: koMessage(
+                        'widgets.agent-chat.MessageList.followUpsLabel'
+                    ),
+                })
             ).toHaveLength(1);
         });
 
@@ -1316,7 +1325,11 @@ describe('MessageList', () => {
             expect(
                 screen.queryByRole('button', { name: '실적은 어때?' })
             ).toBeNull();
-            expect(screen.queryByText('이어서 물어보기')).toBeNull();
+            expect(
+                screen.queryByText(
+                    koMessage('widgets.agent-chat.MessageList.followUpsLabel')
+                )
+            ).toBeNull();
         });
 
         it('답변이 끝났어도 스트림이 아직 진행 중이면(streaming prop) 칩을 그리지 않는다', () => {
@@ -1412,7 +1425,11 @@ describe('MessageList', () => {
                 assistantMsg('4', '또 평범한 답변.', 'complete', []),
             ]);
 
-            expect(screen.queryByText('이어서 물어보기')).toBeNull();
+            expect(
+                screen.queryByText(
+                    koMessage('widgets.agent-chat.MessageList.followUpsLabel')
+                )
+            ).toBeNull();
         });
     });
 

@@ -8,6 +8,7 @@ import {
     makeKrTradingPlanRecord,
 } from '@/entities/investor-flows/__tests__/fixtures/flowsFixtures';
 import type { InvestorFlowsPipelineReadiness } from '@/entities/investor-flows/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { InvestorFlowsEmpty } from '../InvestorFlowsEmpty';
 import { InvestorFlowsSummaryView } from '../InvestorFlowsSummaryView';
 import { KrInvestorFlowsContent } from '../KrInvestorFlowsContent';
@@ -80,11 +81,13 @@ describe('KrInvestorFlowsContent', () => {
         renderContent();
         const asOf = screen.getByTestId('flows-kr-asof');
         expect(
-            within(asOf).getByText('출처: 금융감독원 전자공시시스템(DART)')
+            within(asOf).getByText(
+                koMessage('widgets.investor-flows.kr.source')
+            )
         ).toBeInTheDocument();
         expect(
             within(asOf).getByText(
-                '기관과 외국인 매매 동향(순매수)은 이 화면에 없어요. 점수는 지분 공시로만 매겨요.'
+                koMessage('widgets.investor-flows.kr.notProvided')
             )
         ).toBeInTheDocument();
         expect(within(asOf).getByText('2026-10-14')).toBeInTheDocument();
@@ -190,7 +193,9 @@ describe('KrMajorHoldersSection', () => {
     it('says there were no reports when the list is empty', () => {
         render(<KrMajorHoldersSection reports={[]} collecting={false} />);
         expect(
-            screen.getByText('최근 2년 동안 접수된 대량보유 보고가 없어요.')
+            screen.getByText(
+                koMessage('widgets.investor-flows.kr.majorHolders.none')
+            )
         ).toBeInTheDocument();
     });
 
@@ -236,7 +241,11 @@ describe('KrInsiderSection', () => {
         const holder = within(table)
             .getByRole('rowheader', { name: /박주주/ })
             .closest('tr') as HTMLElement;
-        expect(within(holder).getByText('직위 없음')).toBeInTheDocument();
+        expect(
+            within(holder).getByText(
+                koMessage('widgets.investor-flows.kr.insiders.positionNone')
+            )
+        ).toBeInTheDocument();
         expect(within(holder).getByText('해당')).toBeInTheDocument();
         expect(within(holder).getByText('10.89%')).toBeInTheDocument();
         expect(within(holder).getByText('+0.30%p')).toBeInTheDocument();
@@ -246,7 +255,7 @@ describe('KrInsiderSection', () => {
         render(<KrInsiderSection reports={[]} collecting={false} />);
         expect(
             screen.getByText(
-                '최근 2년 동안 접수된 임원과 주요주주의 소유 보고가 없어요.'
+                koMessage('widgets.investor-flows.kr.insiders.none')
             )
         ).toBeInTheDocument();
     });
@@ -289,7 +298,9 @@ describe('KrTradingPlansSection', () => {
     it('says there were no reports when the list is empty', () => {
         render(<KrTradingPlansSection plans={[]} collecting={false} />);
         expect(
-            screen.getByText('최근 2년 동안 접수된 거래계획 보고서가 없어요.')
+            screen.getByText(
+                koMessage('widgets.investor-flows.kr.tradingPlans.none')
+            )
         ).toBeInTheDocument();
     });
 });
@@ -303,7 +314,7 @@ describe('InvestorFlowsEmpty — Korean listing', () => {
             )
         ).toBeInTheDocument();
         expect(
-            screen.getByText('출처: 금융감독원 전자공시시스템(DART)')
+            screen.getByText(koMessage('widgets.investor-flows.kr.source'))
         ).toBeInTheDocument();
         expect(screen.queryByText(/13F/)).toBeNull();
     });
@@ -311,7 +322,9 @@ describe('InvestorFlowsEmpty — Korean listing', () => {
     it('says DART filings are being collected (never the 13F wording)', () => {
         render(<InvestorFlowsEmpty market="kr" collecting />);
         expect(
-            screen.getByRole('heading', { name: '지분 공시를 모으는 중이에요' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.investor-flows.collecting.dart.title'),
+            })
         ).toBeInTheDocument();
         expect(screen.queryByText(/13F/)).toBeNull();
     });

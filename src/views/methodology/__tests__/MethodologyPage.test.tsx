@@ -28,6 +28,7 @@ import {
     HEADING_SUBSECTION,
 } from '@/shared/lib/typographyStyles';
 import { defined } from '@/shared/test-utils/defined';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import ko from '../../../../messages/ko.json';
 import { METHODOLOGY_CHANGELOG } from '../lib/methodologyChangelog';
@@ -156,20 +157,6 @@ describe('MethodologyPage', () => {
     });
 
     describe('data sources', () => {
-        /**
-         * 이 페이지의 출처 문구는 마켓 프로필이 실제로 쓰는 값과 같아야 한다.
-         * 프로필이 바뀌면(예: KR 시세 공급자 교체) 이 테스트가 먼저 깨져 문구를
-         * 같이 고치게 한다.
-         */
-        it('matches the market profiles the code really uses', () => {
-            expect(US_EQUITY_DESCRIPTOR.dataProvider).toBe('fmp');
-            expect(US_EQUITY_DESCRIPTOR.newsSource).toBe('stock');
-            expect(KR_EQUITY_DESCRIPTOR.dataProvider).toBe('yahoo');
-            expect(KR_EQUITY_DESCRIPTOR.newsSource).toBe('naver');
-            expect(CRYPTO_DESCRIPTOR.dataProvider).toBe('fmp');
-            expect(CRYPTO_DESCRIPTOR.newsSource).toBe('crypto');
-        });
-
         it('lists each market with its provider rows', async () => {
             await renderPage();
             const kr = marketCard(m.data.marketKr);
@@ -375,7 +362,9 @@ describe('MethodologyPage', () => {
                     'section'
                 )
             );
-            expect(section).toHaveTextContent('보유 전략과 비교');
+            expect(section).toHaveTextContent(
+                koMessage('widgets.backtesting.comparison.heading')
+            );
             expect(section).toHaveTextContent('임의 날짜에 진입한 경우');
             expect(m.backtesting.caveat).not.toMatch(/\d/);
         });

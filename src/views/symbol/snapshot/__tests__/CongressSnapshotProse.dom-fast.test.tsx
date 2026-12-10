@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { CongressTrendResponse } from '@y0ngha/siglens-core';
 import { describe, it, expect } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { CongressSnapshotProse } from '../renderers/CongressSnapshotProse';
 
 // 스냅샷 저장소 content는 harvest.ts가 core prewarmCongress(→submitCongressTrend)의
@@ -48,7 +49,9 @@ describe('CongressSnapshotProse', () => {
             '공시 지연으로 최신 거래는 반영되지 않았을 수 있습니다.'
         );
         expect(
-            screen.getByRole('heading', { name: '의회 거래 동향 요약' })
+            screen.getByRole('heading', {
+                name: koMessage('views.symbol.CongressSnapshotProse.f7e3fb'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -155,8 +158,16 @@ describe('CongressSnapshotProse', () => {
         );
 
         expect(screen.getByText(SUMMARY_TEXT)).toBeInTheDocument();
-        expect(screen.queryByText('주목할 인물')).not.toBeInTheDocument();
-        expect(screen.queryByText('참고 사항')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.CongressSnapshotProse.9a15c9')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.CongressSnapshotProse.b2e4d7')
+            )
+        ).not.toBeInTheDocument();
     });
 });
 
@@ -172,7 +183,11 @@ describe('CongressSnapshotProse — 기준일 표기 (C1 감사)', () => {
             />
         );
 
-        expect(screen.getByText('지난 AI 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.SnapshotSummarySection.220156')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText(/2026년 7월 31일 미국 장마감 기준/)
         ).toBeInTheDocument();

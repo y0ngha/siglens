@@ -33,6 +33,7 @@ import {
 } from '@/features/mail-alert/lib/guestAlertIdentity';
 import { SymbolAlertPanel } from '@/features/mail-alert/ui/SymbolAlertPanel';
 import { BUTTON_GHOST } from '@/shared/lib/buttonStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { createQueryWrapper } from './support';
 
 const SIGNALS = '추세나 주요 신호가 바뀌면';
@@ -126,7 +127,7 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
         );
 
         expect(
-            await screen.findByText('불러오는 중이에요')
+            await screen.findByText(koMessage('features.mail-alert.loading'))
         ).toBeInTheDocument();
         expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     });
@@ -151,7 +152,9 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
 
             expect(actions.add).toHaveBeenCalledWith(topic);
             await waitFor(() =>
-                expect(statusLine()).toHaveTextContent('알림을 켰어요')
+                expect(statusLine()).toHaveTextContent(
+                    koMessage('features.mail-alert.turnedOn')
+                )
             );
             expect(await switchOf(label)).toBeChecked();
         }
@@ -171,7 +174,9 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
             undefined
         );
         await waitFor(() =>
-            expect(statusLine()).toHaveTextContent('알림을 껐어요')
+            expect(statusLine()).toHaveTextContent(
+                koMessage('features.mail-alert.turnedOff')
+            )
         );
         expect(await switchOf(FEAR_GREED)).not.toBeChecked();
         expect(await switchOf(SIGNALS)).toBeChecked();
@@ -374,7 +379,9 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
         await user.click(await switchOf(SIGNALS));
 
         await waitFor(() =>
-            expect(statusLine()).toHaveTextContent('알림을 껐어요')
+            expect(statusLine()).toHaveTextContent(
+                koMessage('features.mail-alert.turnedOff')
+            )
         );
         expect(await switchOf(SIGNALS)).not.toBeChecked();
         expect(screen.queryByText(/알림을 모두 껐어요/)).toBeNull();
@@ -433,7 +440,9 @@ describe('SymbolAlertPanel 처음인 비회원(new)', () => {
             'guest@example.com'
         );
         await user.click(
-            screen.getByRole('button', { name: '인증 코드 받기' })
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.sendCode'),
+            })
         );
         // 코드 확인 뒤 다시 읽는 서버 상태: 이 주소는 방금 켠 공포 탐욕만 받는다.
         actions.state.mockResolvedValue(
@@ -444,8 +453,17 @@ describe('SymbolAlertPanel 처음인 비회원(new)', () => {
             })
         );
 
-        await user.type(await screen.findByLabelText('인증 코드'), '482917');
-        await user.click(screen.getByRole('button', { name: '확인하고 받기' }));
+        await user.type(
+            await screen.findByLabelText(
+                koMessage('features.mail-alert.codeLabel')
+            ),
+            '482917'
+        );
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.confirm'),
+            })
+        );
 
         expect(await switchOf(FEAR_GREED)).toBeChecked();
         expect(await switchOf(SIGNALS)).not.toBeChecked();

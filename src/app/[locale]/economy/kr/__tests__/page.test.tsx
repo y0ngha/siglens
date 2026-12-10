@@ -33,7 +33,6 @@ import {
 } from 'vitest';
 import EconomyKrPage, {
     generateMetadata,
-    revalidate,
 } from '@/app/[locale]/economy/kr/page';
 import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
 import { getKrIndicatorCards } from '@/entities/economy/api/getKrIndicatorCards';
@@ -42,6 +41,7 @@ import { shortenRevalidateIfDatabaseMissingAtBuild } from '@/shared/cache/buildD
 import { KR_ECONOMY_INDICATORS } from '@/shared/config/economyIndicatorsKr';
 import { SITE_URL } from '@/shared/lib/seo';
 import { INDEXABLE_PAGE_ROBOTS } from '@/shared/test-utils/indexablePageRobots';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 
 const mockCards = getKrIndicatorCards as MockedFunction<
@@ -68,10 +68,6 @@ describe('/economy/kr page', () => {
         mockCards.mockResolvedValue([]);
         mockCalendar.mockResolvedValue([]);
         mockLabels.mockResolvedValue({});
-    });
-
-    it('caches for a day — macro moves monthly and ingestion revalidates by tag', () => {
-        expect(revalidate).toBe(86400);
     });
 
     it('self-canonicals once indicators exist', async () => {
@@ -147,7 +143,9 @@ describe('/economy/kr page', () => {
             )
         );
         const h1 = screen.getByRole('heading', { level: 1 });
-        expect(h1).toHaveTextContent('한국 경제');
+        expect(h1).toHaveTextContent(
+            koMessage('shared.config.nav.full.economy.kr')
+        );
         expect(h1).not.toHaveTextContent('미국');
     });
 
@@ -159,7 +157,9 @@ describe('/economy/kr page', () => {
                 })
             )
         );
-        const nav = screen.getByRole('navigation', { name: '지역 선택' });
+        const nav = screen.getByRole('navigation', {
+            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+        });
         expect(nav).toHaveTextContent('미국');
         expect(nav).toHaveTextContent('한국');
     });

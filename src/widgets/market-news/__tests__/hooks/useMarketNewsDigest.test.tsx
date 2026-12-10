@@ -203,9 +203,7 @@ describe('useMarketNewsDigest', () => {
         );
 
         // At least one tick so isFetching becomes true.
-        await act(async () => {
-            await new Promise(resolve => setTimeout(resolve, 0));
-        });
+        await act(async () => {});
 
         expect(result.current.status).toBe('loading');
 
@@ -263,9 +261,7 @@ describe('useMarketNewsDigest', () => {
         });
 
         // 하이드레이션 게이트와 쿼리 활성화가 모두 지나가도록 한 틱 흘린다.
-        await act(async () => {
-            await new Promise(resolve => setTimeout(resolve, 0));
-        });
+        await act(async () => {});
 
         expect(mockFetchMarketNewsDigest).not.toHaveBeenCalled();
         expect(result.current).toMatchObject({
@@ -310,9 +306,7 @@ describe('useMarketNewsDigest', () => {
             { wrapper: makeWrapper() }
         );
 
-        await act(async () => {
-            await new Promise(resolve => setTimeout(resolve, 0));
-        });
+        await act(async () => {});
 
         expect(result.current.status).toBe('loading');
         expect(mockFetchMarketNewsDigest).toHaveBeenCalledTimes(1);
@@ -369,9 +363,7 @@ describe('useMarketNewsDigest', () => {
             );
 
             rerender({ category: 'general', seed: null });
-            await act(async () => {
-                await new Promise(resolve => setTimeout(resolve, 0));
-            });
+            await act(async () => {});
 
             expect(result.current.status).toBe('loading');
             expect(mockFetchMarketNewsDigest).toHaveBeenCalledWith(

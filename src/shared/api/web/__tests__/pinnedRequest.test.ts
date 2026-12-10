@@ -385,9 +385,10 @@ describe('pinnedGet abort during the body', () => {
             signal: controller.signal,
         });
         await response.text();
-        await new Promise(resolve => setImmediate(resolve));
-        expect(getEventListeners(controller.signal, 'abort').length).toBe(
-            baseline
+        await vi.waitFor(() =>
+            expect(getEventListeners(controller.signal, 'abort').length).toBe(
+                baseline
+            )
         );
     });
 });

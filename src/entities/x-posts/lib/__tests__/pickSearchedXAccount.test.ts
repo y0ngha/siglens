@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { XCompanyLead } from '../../model';
-import {
-    pickSearchedXAccount,
-    X_SEARCH_CANDIDATES_MAX,
-} from '../pickSearchedXAccount';
+import { pickSearchedXAccount } from '../pickSearchedXAccount';
 import { X_UNCURATED_MIN_FOLLOWERS } from '../pickXAccounts';
 
 const DOMAIN = 'acme.com';
@@ -154,9 +151,5 @@ describe('pickSearchedXAccount', () => {
         expect(
             pickSearchedXAccount(lead(['AcmeBig', 'AcmeMid'], linked), users)
         ).toMatchObject({ handle: 'AcmeBig', acceptedBy: 'site_linked' });
-    });
-
-    it('후보 상한은 X 조회 한 번에 싣는 검색 후보 수다', () => {
-        expect(X_SEARCH_CANDIDATES_MAX).toBe(5);
     });
 });

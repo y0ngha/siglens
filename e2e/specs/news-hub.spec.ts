@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -78,7 +79,9 @@ test.describe('/news 시장 뉴스 허브', () => {
         // MarketNewsDigest는 로딩/결과 어떤 상태든 "시장 AI 다이제스트" 제목을
         // 렌더해요 (DigestStatusCard / DigestResultView 모두 동일 텍스트 사용).
         await expect(
-            page.getByRole('heading', { name: '시장 AI 다이제스트' })
+            page.getByRole('heading', {
+                name: koMessage('widgets.market-news.MarketNewsDigest.69a497'),
+            })
         ).toBeVisible({ timeout: 10_000 });
 
         // FakeMarketNewsClient가 enriched fixture를 반환하므로 digest가 done 상태에
@@ -185,7 +188,7 @@ test.describe('/news 시장 뉴스 허브', () => {
 
         // 뉴스 카테고리 nav 랜드마크가 존재해야 해요.
         const categoryNav = page.getByRole('navigation', {
-            name: '뉴스 카테고리',
+            name: koMessage('widgets.news-hub.NewsCategoryTabs.ab8544'),
         });
         await expect(categoryNav).toBeVisible();
 
@@ -208,7 +211,7 @@ test.describe('/news 시장 뉴스 허브', () => {
 
         // URL 이동 후 '외환' 탭이 새 active 탭이 돼야 해요.
         const updatedNav = page.getByRole('navigation', {
-            name: '뉴스 카테고리',
+            name: koMessage('widgets.news-hub.NewsCategoryTabs.ab8544'),
         });
         await expect(
             updatedNav.getByText('외환', { exact: true })

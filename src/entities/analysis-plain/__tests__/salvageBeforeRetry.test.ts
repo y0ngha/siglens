@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-    SALVAGE_BEFORE_RETRY_MAX_LOSS,
     isSalvageableFailure,
     salvageBeforeRetry,
 } from '../lib/salvageBeforeRetry';
@@ -9,12 +8,6 @@ const unsupported = {
     kind: 'unsupported_numbers',
     tokens: ['999.99'],
 } as const;
-
-describe('SALVAGE_BEFORE_RETRY_MAX_LOSS', () => {
-    it('원문의 25%다', () => {
-        expect(SALVAGE_BEFORE_RETRY_MAX_LOSS).toBe(0.25);
-    });
-});
 
 describe('isSalvageableFailure', () => {
     it.each(['unsupported_numbers', 'advice'] as const)(

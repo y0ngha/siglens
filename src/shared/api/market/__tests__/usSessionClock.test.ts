@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-    AFTER_HOURS_END_MINUTE,
-    EARLY_CLOSE_AFTER_HOURS_END_MINUTE,
-    PRE_MARKET_OPEN_MINUTE,
     etDayNumber,
     etDayWallMs,
     etWallClock,
@@ -13,14 +10,6 @@ import {
 
 const day = (y: number, m: number, d: number) =>
     etDayNumber(Date.UTC(y, m - 1, d, 17));
-
-describe('세션 경계 상수', () => {
-    it('프리 04:00·애프터 20:00·반장일 애프터 17:00(ET 분)', () => {
-        expect(PRE_MARKET_OPEN_MINUTE).toBe(240);
-        expect(AFTER_HOURS_END_MINUTE).toBe(1200);
-        expect(EARLY_CLOSE_AFTER_HOURS_END_MINUTE).toBe(1020);
-    });
-});
 
 describe('etDayNumber', () => {
     it('ET 자정 직전·직후는 다른 날짜 번호다', () => {

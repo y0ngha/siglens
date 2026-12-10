@@ -16,6 +16,7 @@ import {
     makeThresholdList,
 } from '@/entities/investor-flows/__tests__/fixtures/flowsFixtures';
 import type { CollectingArms } from '@/entities/investor-flows/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { DilutionSection } from '../sections/DilutionSection';
 import { FailsToDeliverBlock } from '../sections/FailsToDeliverBlock';
 import { OptionsPositionsBlock } from '../sections/OptionsPositionsBlock';
@@ -198,7 +199,9 @@ describe('FailsToDeliverBlock', () => {
                 collecting={false}
             />
         );
-        expect(screen.getByText('최근 최대치')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.investor-flows.ftd.peakQty'))
+        ).toBeInTheDocument();
         expect(screen.getByText('결제일 2026-09-24')).toBeInTheDocument();
     });
 
@@ -286,7 +289,11 @@ describe('FailsToDeliverBlock', () => {
 describe('ThresholdListBadge', () => {
     it('shows a listed badge with the streak, markets and dated exchange source', () => {
         render(<ThresholdListBadge status={makeThresholdList()} />);
-        expect(screen.getByText('과열 목록 등재')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.investor-flows.threshold.listedBadge')
+            )
+        ).toBeInTheDocument();
         expect(screen.getByText('15거래일 연속, Nasdaq')).toBeInTheDocument();
         expect(
             screen.getByText('출처: Nasdaq, NYSE, Cboe (2026-10-15 목록 기준)')
@@ -304,15 +311,23 @@ describe('ThresholdListBadge', () => {
             />
         );
         expect(
-            screen.getByText('지금은 과열 목록에 없어요.')
+            screen.getByText(
+                koMessage('widgets.investor-flows.threshold.notListed')
+            )
         ).toBeInTheDocument();
-        expect(screen.queryByText('과열 목록 등재')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.investor-flows.threshold.listedBadge')
+            )
+        ).toBeNull();
     });
 
     it('says it is collecting before the first list (and claims no source yet)', () => {
         render(<ThresholdListBadge status={null} />);
         expect(
-            screen.getByText('과열 목록을 모으는 중이에요.')
+            screen.getByText(
+                koMessage('widgets.investor-flows.threshold.collecting')
+            )
         ).toBeInTheDocument();
         expect(screen.queryByText(/출처/)).toBeNull();
     });
@@ -338,7 +353,11 @@ describe('ProposedSalesBlock', () => {
             within(block).getAllByText('Fixture Officer F').length
         ).toBeGreaterThan(0);
         // 카드(좁은 화면)와 표(넓은 화면) 두 벌이라 배지는 계획 매도 1건 × 2다.
-        expect(within(block).getAllByText('10b5-1 계획')).toHaveLength(2);
+        expect(
+            within(block).getAllByText(
+                koMessage('widgets.investor-flows.form144.planBadge')
+            )
+        ).toHaveLength(2);
         expect(within(block).getAllByText('2026-10-13').length).toBeGreaterThan(
             0
         );
@@ -366,7 +385,7 @@ describe('ProposedSalesBlock', () => {
             <ProposedSalesBlock sales={[]} collecting={false} />
         );
         expect(
-            screen.getByText('접수된 매도 예정 신고가 없어요.')
+            screen.getByText(koMessage('widgets.investor-flows.form144.none'))
         ).toBeInTheDocument();
         rerender(<ProposedSalesBlock sales={undefined} collecting={false} />);
         expect(
@@ -449,7 +468,7 @@ describe('DilutionSection', () => {
             />
         );
         expect(
-            screen.getByText('접수된 증자 희석 공시가 없어요.')
+            screen.getByText(koMessage('widgets.investor-flows.dilution.none'))
         ).toBeInTheDocument();
         rerender(
             <DilutionSection

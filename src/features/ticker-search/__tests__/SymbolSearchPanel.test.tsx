@@ -45,6 +45,7 @@ import { useRecentSearches } from '@/features/ticker-search/hooks/useRecentSearc
 import { SEARCH_PLACEHOLDER_KEY } from '@/features/ticker-search/lib/searchLabels';
 import { SymbolSearchPanel } from '@/features/ticker-search/ui/SymbolSearchPanel';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 /**
  * 오버레이 트리거는 provider가 있을 때만 렌더된다. provider 유무를 케이스마다
@@ -137,7 +138,11 @@ describe('SymbolSearchPanel', () => {
         setRecentSearches(['AAPL']);
         render(<SymbolSearchPanel />);
         expect(
-            screen.getByRole('button', { name: '모두 지우기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.ticker-search.SymbolSearchPanel.9d0d41'
+                ),
+            })
         ).toBeInTheDocument();
     });
 
@@ -145,7 +150,13 @@ describe('SymbolSearchPanel', () => {
         setRecentSearches(['AAPL', 'MSFT']);
         const user = userEvent.setup();
         render(<SymbolSearchPanel />);
-        await user.click(screen.getByRole('button', { name: '모두 지우기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.ticker-search.SymbolSearchPanel.9d0d41'
+                ),
+            })
+        );
         expect(mockClearAll).toHaveBeenCalledTimes(1);
     });
 
@@ -278,7 +289,11 @@ describe('SymbolSearchPanel', () => {
         render(<SymbolSearchPanel />);
 
         await userEvent.click(
-            screen.getByRole('button', { name: '모두 지우기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.ticker-search.SymbolSearchPanel.9d0d41'
+                ),
+            })
         );
 
         expect(mockClearAll).toHaveBeenCalledTimes(1);
@@ -300,7 +315,11 @@ describe('SymbolSearchPanel', () => {
         trigger.style.display = 'none';
 
         await userEvent.click(
-            screen.getByRole('button', { name: '모두 지우기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.ticker-search.SymbolSearchPanel.9d0d41'
+                ),
+            })
         );
 
         expect(screen.getByTestId('ticker-autocomplete-input')).toHaveFocus();
@@ -339,7 +358,11 @@ describe('SymbolSearchPanel', () => {
         render(<SymbolSearchPanel />);
 
         expect(
-            screen.getByRole('button', { name: '모두 지우기' }).className
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.ticker-search.SymbolSearchPanel.9d0d41'
+                ),
+            }).className
         ).toContain('focus-visible:ring-1');
     });
 });

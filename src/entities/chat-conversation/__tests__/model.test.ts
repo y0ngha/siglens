@@ -322,10 +322,6 @@ describe('toConversationListItem', () => {
 });
 
 describe('CONVERSATION_TITLE_COLUMN_MAX', () => {
-    it('120으로 고정돼 있다', () => {
-        expect(CONVERSATION_TITLE_COLUMN_MAX).toBe(120);
-    });
-
     it('chat_conversations.title 컬럼 길이와 같다', () => {
         const title = getTableConfig(chatConversations).columns.find(
             column => column.name === 'title'

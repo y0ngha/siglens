@@ -1,0 +1,10 @@
+{
+    "exclude": [
+        "**/node_modules",
+        "**/.next",
+        "**/.claude",
+        "**/.git",
+        "**/coverage"
+    ],
+    "i18n": { "file": "messages/ko.json" }
+}

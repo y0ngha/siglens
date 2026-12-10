@@ -28,12 +28,6 @@ describe('optionsAnalysisBadges', () => {
         ).toBe(true);
     });
 
-    it('uses -text variants for badge text on every tone', () => {
-        expect(TONE_CLASS.bullish.text).toBe('text-ui-success-text');
-        expect(TONE_CLASS.bearish.text).toBe('text-ui-danger-text');
-        expect(TONE_CLASS.cautious.text).toBe('text-ui-warning-text');
-    });
-
     it('styles volatility signals like cautious tone', () => {
         expect(SIGNAL_KIND_CLASS.volatility).toBe(TONE_CLASS.cautious);
     });

@@ -18,6 +18,7 @@ import type {
     CollectingArms,
     InvestorFlowsPipelineReadiness,
 } from '@/entities/investor-flows/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { InvestorFlowsContent } from '../InvestorFlowsContent';
 import { InvestorFlowsEmpty } from '../InvestorFlowsEmpty';
 import { AsOfNotice } from '../sections/AsOfNotice';
@@ -124,7 +125,9 @@ describe('ScorecardCard', () => {
             .closest('li');
         expect(card).not.toBeNull();
         expect(
-            within(card as HTMLElement).getByText('데이터 부족')
+            within(card as HTMLElement).getByText(
+                koMessage('widgets.investor-flows.label.insufficient')
+            )
         ).toBeInTheDocument();
     });
 
@@ -139,11 +142,19 @@ describe('ScorecardCard', () => {
         const card = screen
             .getByRole('heading', { level: 3, name: /대량보유/ })
             .closest('li') as HTMLElement;
-        expect(within(card).getByText('일시 조회 불가')).toBeInTheDocument();
+        expect(
+            within(card).getByText(
+                koMessage('widgets.investor-flows.label.unavailable')
+            )
+        ).toBeInTheDocument();
         expect(
             within(card).getByText(/일시적으로 불러오지 못했어요/)
         ).toBeInTheDocument();
-        expect(within(card).queryByText('데이터 부족')).toBeNull();
+        expect(
+            within(card).queryByText(
+                koMessage('widgets.investor-flows.label.insufficient')
+            )
+        ).toBeNull();
     });
 
     it('수집 중 축 표시가 일시 조회 불가보다 먼저다', () => {
@@ -158,13 +169,25 @@ describe('ScorecardCard', () => {
         const card = screen
             .getByRole('heading', { level: 3, name: /공매도/ })
             .closest('li') as HTMLElement;
-        expect(within(card).getByText('수집 중')).toBeInTheDocument();
-        expect(within(card).queryByText('일시 조회 불가')).toBeNull();
+        expect(
+            within(card).getByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
+        ).toBeInTheDocument();
+        expect(
+            within(card).queryByText(
+                koMessage('widgets.investor-flows.label.unavailable')
+            )
+        ).toBeNull();
     });
 
     it('데이터가 없는 축은 "데이터 부족"을 말하고 점수 숫자를 내지 않는다', () => {
         render(<ScorecardCard scorecard={evaluate(makeEmptySnapshot())} />);
-        expect(screen.getAllByText('데이터 부족').length).toBeGreaterThan(0);
+        expect(
+            screen.getAllByText(
+                koMessage('widgets.investor-flows.label.insufficient')
+            ).length
+        ).toBeGreaterThan(0);
         expect(
             screen.getByText(/종합 점수를 계산하지 못했어요/)
         ).toBeInTheDocument();
@@ -190,10 +213,16 @@ describe('ScorecardCard', () => {
         const card = axisCard(/증자 희석/);
         expect(within(card).getByText('중립')).toBeInTheDocument();
         expect(
-            within(card).getByText('확인된 증자/등록 공시 없음')
+            within(card).getByText(
+                koMessage('widgets.investor-flows.ev.dilutionNoneOnRecord')
+            )
         ).toBeInTheDocument();
         expect(within(card).queryByText(/0건/)).toBeNull();
-        expect(within(card).queryByText('데이터 부족')).toBeNull();
+        expect(
+            within(card).queryByText(
+                koMessage('widgets.investor-flows.label.insufficient')
+            )
+        ).toBeNull();
     });
 });
 
@@ -218,7 +247,11 @@ describe('ScorecardCard — 한국(DART) 축', () => {
                 `최근 ${scorecard.freshness.largeHolderWindow.days}일 공시 없음 (최신 접수일 ${OUTSIDE_WINDOW})`
             )
         ).toBeInTheDocument();
-        expect(within(card).queryByText('데이터 부족')).toBeNull();
+        expect(
+            within(card).queryByText(
+                koMessage('widgets.investor-flows.label.insufficient')
+            )
+        ).toBeNull();
         expect(within(card).queryByText(/데이터가 부족해/)).toBeNull();
     });
 
@@ -230,7 +263,11 @@ describe('ScorecardCard — 한국(DART) 축', () => {
             />
         );
         const card = axisCard(/대량보유/);
-        expect(within(card).getByText('데이터 부족')).toBeInTheDocument();
+        expect(
+            within(card).getByText(
+                koMessage('widgets.investor-flows.label.insufficient')
+            )
+        ).toBeInTheDocument();
         expect(within(card).queryByText('최근 공시 없음')).toBeNull();
     });
 
@@ -251,7 +288,11 @@ describe('ScorecardCard — 한국(DART) 축', () => {
             />
         );
         const card = axisCard(/대량보유/);
-        expect(within(card).getByText('수집 중')).toBeInTheDocument();
+        expect(
+            within(card).getByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
+        ).toBeInTheDocument();
         expect(within(card).queryByText('최근 공시 없음')).toBeNull();
     });
 
@@ -286,7 +327,11 @@ describe('ScorecardCard — 한국(DART) 축', () => {
         expect(
             within(insiderCard).getByText('유의미한 보유 변동 없음')
         ).toBeInTheDocument();
-        expect(screen.queryByText('데이터 부족')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.investor-flows.label.insufficient')
+            )
+        ).toBeNull();
     });
 });
 
@@ -304,7 +349,11 @@ describe('InstitutionalSection', () => {
         const chart = screen.getByRole('list', { name: /분기별 기관 순매수/ });
         expect(within(chart).getAllByText('IN').length).toBe(3);
         expect(within(chart).getAllByText('OUT').length).toBe(1);
-        expect(within(chart).getByText('부분 집계')).toBeInTheDocument();
+        expect(
+            within(chart).getByText(
+                koMessage('widgets.investor-flows.flowChart.partial')
+            )
+        ).toBeInTheDocument();
         expect(within(chart).getByText(/^\+1\.4억$/)).toBeInTheDocument();
         expect(
             within(chart).getByText(/^-4\.8천만$|^-4800만$/)
@@ -378,14 +427,22 @@ describe('ShortSection', () => {
 
     it('잔고·유통주식 대비·상환일수와 증감 배지를 그린다', () => {
         render(<ShortSection {...props} />);
-        expect(screen.getByText('공매도 잔고(주)')).toBeInTheDocument();
-        expect(screen.getByText('직전 결제일 대비')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.investor-flows.short.qty'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.investor-flows.short.change'))
+        ).toBeInTheDocument();
         expect(screen.getByText('증가')).toBeInTheDocument();
     });
 
     it('장외 공매도 비중 급증 표식과 TRF 각주를 낸다', () => {
         render(<ShortSection {...props} />);
-        expect(screen.getByText('평소보다 급증')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.investor-flows.short.markerSurge')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText(/장외\(TRF\) 보고분 기준이에요/)
         ).toBeInTheDocument();
@@ -393,7 +450,11 @@ describe('ShortSection', () => {
 
     it('squeezeRisk가 아니면 숏스퀴즈 배지를 내지 않는다', () => {
         render(<ShortSection {...props} />);
-        expect(screen.queryByText('숏스퀴즈 위험')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.investor-flows.short.squeezeBadge')
+            )
+        ).toBeNull();
     });
 
     it('squeezeRisk면 숏스퀴즈 경고를 낸다', () => {
@@ -430,7 +491,11 @@ describe('ShortSection', () => {
         render(
             <ShortSection {...shortProps(makeSnapshot({ shortVolume: [] }))} />
         );
-        expect(screen.queryByText('일별 장외(TRF) 공매도 비중')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.investor-flows.short.volumeTitle')
+            )
+        ).toBeNull();
         expect(screen.queryByText(/장외\(TRF\) 보고분 기준이에요/)).toBeNull();
     });
 
@@ -440,9 +505,13 @@ describe('ShortSection', () => {
                 {...shortProps(makeSnapshot({ shortInterest: [] }))}
             />
         );
-        expect(screen.queryByText('공매도 잔고(주)')).toBeNull();
         expect(
-            screen.getByText('일별 장외(TRF) 공매도 비중')
+            screen.queryByText(koMessage('widgets.investor-flows.short.qty'))
+        ).toBeNull();
+        expect(
+            screen.getByText(
+                koMessage('widgets.investor-flows.short.volumeTitle')
+            )
         ).toBeInTheDocument();
     });
 });
@@ -558,8 +627,16 @@ describe('LargeHoldersSection', () => {
                 ]}
             />
         );
-        expect(screen.getByText('13D 행동주의')).toBeInTheDocument();
-        expect(screen.getByText('13G 단순 투자')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.investor-flows.largeHolders.kind13d')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.investor-flows.largeHolders.kind13g')
+            )
+        ).toBeInTheDocument();
     });
 
     it('FMP 일시 오류(temporarilyUnavailable)면 "일시적으로 불러오지 못했어요"라고 말한다', () => {
@@ -620,13 +697,21 @@ describe('AsOfNotice', () => {
         });
         render(<AsOfNotice {...asOfProps(snapshot, false)} />);
         expect(screen.queryByText(/FINRA/)).toBeNull();
-        expect(screen.queryByText('공매도 잔고')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.investor-flows.asOf.termShortInterest')
+            )
+        ).toBeNull();
     });
 
     it('기관 데이터가 없으면 "데이터 없음"이다', () => {
         const snapshot = makeEmptySnapshot();
         render(<AsOfNotice {...asOfProps(snapshot, false)} />);
-        expect(screen.getAllByText('데이터 없음').length).toBeGreaterThan(0);
+        expect(
+            screen.getAllByText(
+                koMessage('widgets.investor-flows.asOf.ftdNone')
+            ).length
+        ).toBeGreaterThan(0);
     });
 });
 
@@ -665,7 +750,9 @@ describe('InvestorFlowsContent', () => {
             screen.getByRole('heading', { level: 2, name: /^공매도/ })
         ).toBeInTheDocument();
         expect(screen.getByTestId('flows-ftd')).toBeInTheDocument();
-        expect(screen.queryByText('공매도 잔고(주)')).toBeNull();
+        expect(
+            screen.queryByText(koMessage('widgets.investor-flows.short.qty'))
+        ).toBeNull();
         expect(screen.queryByText(/FINRA/)).toBeNull();
     });
 
@@ -680,8 +767,14 @@ describe('InvestorFlowsContent', () => {
                 readiness={READY_READINESS}
             />
         );
-        expect(screen.queryByText('공매도 잔고(주)')).toBeNull();
-        expect(screen.queryByText('일별 장외(TRF) 공매도 비중')).toBeNull();
+        expect(
+            screen.queryByText(koMessage('widgets.investor-flows.short.qty'))
+        ).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.investor-flows.short.volumeTitle')
+            )
+        ).toBeNull();
         expect(screen.getByTestId('flows-ftd')).toBeInTheDocument();
     });
 
@@ -747,7 +840,9 @@ describe('분기별 문구 선택(레코드 맵)', () => {
             />
         );
         expect(
-            screen.getAllByText('직전 분기와 같아요').length
+            screen.getAllByText(
+                koMessage('widgets.investor-flows.split.deltaFlat')
+            ).length
         ).toBeGreaterThan(0);
         const single = [q[2]];
         render(
@@ -760,7 +855,9 @@ describe('분기별 문구 선택(레코드 맵)', () => {
             />
         );
         expect(
-            screen.getAllByText('비교할 직전 분기가 없어요').length
+            screen.getAllByText(
+                koMessage('widgets.investor-flows.split.noPrevious')
+            ).length
         ).toBeGreaterThan(0);
     });
 

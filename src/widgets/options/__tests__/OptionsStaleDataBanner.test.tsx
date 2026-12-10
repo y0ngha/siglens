@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { renderToString } from 'react-dom/server';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { OptionsStaleDataBanner } from '@/widgets/options/OptionsStaleDataBanner';
 import koMessages from '../../../../messages/ko.json';
@@ -32,7 +33,9 @@ describe('OptionsStaleDataBanner', () => {
     it('renders the stale data heading', () => {
         renderWithIntl(<OptionsStaleDataBanner />);
         expect(
-            screen.getByText('옵션 미결제약정 데이터가 비어 있어요')
+            screen.getByText(
+                koMessage('widgets.options.OptionsStaleDataBanner.6ac929')
+            )
         ).toBeInTheDocument();
     });
 

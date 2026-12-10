@@ -3,6 +3,7 @@ import type {
     IndicatorGuideResult,
     IndicatorReading,
 } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { IndicatorSignalsSection } from '@/widgets/analysis/sections/IndicatorSignalsSection';
 
@@ -65,7 +66,11 @@ describe('IndicatorSignalsSection', () => {
             />
         );
 
-        expect(screen.getAllByText('강한 시그널')).toHaveLength(1);
+        expect(
+            screen.getAllByText(
+                koMessage('widgets.analysis.signalStrength.strong')
+            )
+        ).toHaveLength(1);
     });
 
     it('읽기가 없는 카드(옛 캐시, 모델이 쓴 카드)는 description을 그대로 보여 준다', () => {

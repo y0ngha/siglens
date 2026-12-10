@@ -1,10 +1,7 @@
 import { globSync } from 'glob';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import {
-    buildPlainPrompt,
-    PLAIN_PROMPT_VERSION,
-} from '../lib/buildPlainPrompt';
+import { buildPlainPrompt } from '../lib/buildPlainPrompt';
 import { findUnsupportedNumbers } from '../lib/guardPlainText';
 
 const entries = [
@@ -46,10 +43,6 @@ describe('buildPlainPrompt', () => {
 
         expect(prompt).toContain('흐름이 깨지는 기준 가격');
         expect(prompt).not.toContain('손절 기준이나 목표 가격');
-    });
-
-    it('프롬프트 버전은 v16이다', () => {
-        expect(PLAIN_PROMPT_VERSION).toBe('v16');
     });
 
     /**

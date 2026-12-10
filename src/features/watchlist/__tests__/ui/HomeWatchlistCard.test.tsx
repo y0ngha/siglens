@@ -20,6 +20,7 @@ import {
 } from '@/shared/config/watchlist';
 import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { LOCAL_STORAGE_RECENT_SYMBOLS_KEY } from '@/shared/lib/storageKeys';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 type Watchlist = ReturnType<typeof useWatchlist>;
 
@@ -62,13 +63,21 @@ describe('HomeWatchlistCard', () => {
         setWatchlist([]);
         render(<HomeWatchlistCard />);
         expect(
-            screen.getByRole('heading', { name: '내 관심종목' })
+            screen.getByRole('heading', {
+                name: koMessage('features.watchlist.home.heading'),
+            })
         ).toBeInTheDocument();
         expect(screen.getByText(/종목 옆의 별을 누르면/)).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '인기 종목 보기' })
+            screen.getByRole('link', {
+                name: koMessage('features.watchlist.home.popular'),
+            })
         ).toHaveAttribute('href', `#${HOME_POPULAR_ANCHOR_ID}`);
-        expect(screen.queryByRole('button', { name: '종목 검색' })).toBeNull();
+        expect(
+            screen.queryByRole('button', {
+                name: koMessage('features.ticker-search.search.overlayLabel'),
+            })
+        ).toBeNull();
         expect(openSearch).not.toHaveBeenCalled();
     });
 
@@ -76,10 +85,14 @@ describe('HomeWatchlistCard', () => {
         const user = userEvent.setup();
         setWatchlist([]);
         render(<HomeWatchlistCard emptyAction="search" />);
-        const search = screen.getByRole('button', { name: '종목 검색하기' });
+        const search = screen.getByRole('button', {
+            name: koMessage('features.watchlist.home.searchCta'),
+        });
         expect(search).toHaveClass(...BUTTON_PRIMARY.split(' '));
         expect(
-            screen.queryByRole('link', { name: '인기 종목 보기' })
+            screen.queryByRole('link', {
+                name: koMessage('features.watchlist.home.popular'),
+            })
         ).toBeNull();
         await user.click(search);
         expect(openSearch).toHaveBeenCalledTimes(1);
@@ -97,7 +110,9 @@ describe('HomeWatchlistCard', () => {
 
         setWatchlist([]);
         render(<HomeWatchlistCard />);
-        const empty = screen.getByRole('region', { name: '내 관심종목' });
+        const empty = screen.getByRole('region', {
+            name: koMessage('features.watchlist.home.heading'),
+        });
         heightClasses.forEach(cls => expect(empty).toHaveClass(cls));
     });
 
@@ -108,14 +123,16 @@ describe('HomeWatchlistCard', () => {
             JSON.stringify([{ symbol: 'NVDA', label: '엔비디아', viewedAt: 1 }])
         );
         render(<HomeWatchlistCard />);
-        expect(screen.getByRole('tab', { name: '최근 본' })).toHaveAttribute(
-            'aria-selected',
-            'true'
-        );
-        expect(screen.getByRole('link', { name: '전체 보기' })).toHaveAttribute(
-            'href',
-            '/watchlist?tab=recent'
-        );
+        expect(
+            screen.getByRole('tab', {
+                name: koMessage('features.watchlist.preview.tabRecent'),
+            })
+        ).toHaveAttribute('aria-selected', 'true');
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('features.watchlist.home.viewAll'),
+            })
+        ).toHaveAttribute('href', '/watchlist?tab=recent');
     });
 
     it('담은 것이 있으면 관심 탭으로 열고 PC 카드는 상한까지만 그린다', () => {
@@ -144,7 +161,11 @@ describe('HomeWatchlistCard', () => {
         setWatchlist(['AAPL']);
         const user = userEvent.setup();
         render(<HomeWatchlistCard />);
-        await user.click(screen.getByRole('tab', { name: '최근 본' }));
+        await user.click(
+            screen.getByRole('tab', {
+                name: koMessage('features.watchlist.preview.tabRecent'),
+            })
+        );
         expect(
             screen.getByText(/아직 둘러본 종목이 없어요/)
         ).toBeInTheDocument();

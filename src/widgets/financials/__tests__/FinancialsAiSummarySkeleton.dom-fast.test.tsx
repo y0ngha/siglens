@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FinancialsAiSummarySkeleton } from '../FinancialsAiSummarySkeleton';
 
 describe('FinancialsAiSummarySkeleton', () => {
@@ -6,7 +7,11 @@ describe('FinancialsAiSummarySkeleton', () => {
         render(<FinancialsAiSummarySkeleton />);
 
         expect(
-            screen.getByRole('heading', { name: 'AI 재무제표 분석' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.financials.FinancialsAiSummarySkeleton.26f860'
+                ),
+            })
         ).toBeInTheDocument();
     });
 
@@ -14,7 +19,9 @@ describe('FinancialsAiSummarySkeleton', () => {
         render(<FinancialsAiSummarySkeleton />);
 
         const section = screen.getByRole('region', {
-            name: 'AI 재무제표 분석',
+            name: koMessage(
+                'widgets.financials.FinancialsAiSummarySkeleton.26f860'
+            ),
         });
         expect(section).toHaveAttribute('aria-busy', 'true');
     });
@@ -23,7 +30,11 @@ describe('FinancialsAiSummarySkeleton', () => {
         render(<FinancialsAiSummarySkeleton />);
 
         expect(
-            screen.getByText('AI 재무제표 분석 진행 중…')
+            screen.getByText(
+                koMessage(
+                    'widgets.financials.FinancialsAiSummarySkeleton.66140d'
+                )
+            )
         ).toBeInTheDocument();
     });
 

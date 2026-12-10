@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PremiumModelGateModal } from '@/features/premium-gate/ui/PremiumModelGateModal';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/shared/hooks/useFocusTrap', () => ({
     useFocusTrap: vi.fn(),
@@ -34,7 +35,11 @@ describe('PremiumModelGateModal', () => {
         it('renders auth title', () => {
             render(<PremiumModelGateModal mode="auth" onClose={onClose} />);
             expect(
-                screen.getByText('프리미엄 모델 사용 안내')
+                screen.getByText(
+                    koMessage(
+                        'features.premium-gate.PremiumModelGateModal.2d4880'
+                    )
+                )
             ).toBeInTheDocument();
         });
 
@@ -42,7 +47,9 @@ describe('PremiumModelGateModal', () => {
             render(<PremiumModelGateModal mode="auth" onClose={onClose} />);
             expect(
                 screen.getByText(
-                    '회원가입 후 API 키를 등록하면 이 모델을 사용할 수 있어요.'
+                    koMessage(
+                        'features.premium-gate.PremiumModelGateModal.671fa2'
+                    )
                 )
             ).toBeInTheDocument();
         });
@@ -58,12 +65,16 @@ describe('PremiumModelGateModal', () => {
             );
             expect(
                 screen.getByText(
-                    '회원가입하면 API 키 없이 이 모델을 사용할 수 있어요.'
+                    koMessage(
+                        'features.premium-gate.PremiumModelGateModal.41b8c4'
+                    )
                 )
             ).toBeInTheDocument();
             expect(
                 screen.queryByText(
-                    '회원가입 후 API 키를 등록하면 이 모델을 사용할 수 있어요.'
+                    koMessage(
+                        'features.premium-gate.PremiumModelGateModal.671fa2'
+                    )
                 )
             ).not.toBeInTheDocument();
         });
@@ -78,7 +89,9 @@ describe('PremiumModelGateModal', () => {
             );
             expect(
                 screen.getByText(
-                    '회원가입 후 API 키를 등록하면 이 모델을 사용할 수 있어요.'
+                    koMessage(
+                        'features.premium-gate.PremiumModelGateModal.671fa2'
+                    )
                 )
             ).toBeInTheDocument();
         });
@@ -86,7 +99,9 @@ describe('PremiumModelGateModal', () => {
         it('renders signup link', () => {
             render(<PremiumModelGateModal mode="auth" onClose={onClose} />);
             const link = screen.getByRole('link', {
-                name: '회원가입 하러 가기',
+                name: koMessage(
+                    'features.premium-gate.PremiumModelGateModal.2b8afd'
+                ),
             });
             expect(link).toHaveAttribute('href', '/signup');
         });
@@ -95,7 +110,13 @@ describe('PremiumModelGateModal', () => {
     describe('byok mode', () => {
         it('renders byok title', () => {
             render(<PremiumModelGateModal mode="byok" onClose={onClose} />);
-            expect(screen.getByText('API 키 등록 필요')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage(
+                        'features.premium-gate.PremiumModelGateModal.2f2f6d'
+                    )
+                )
+            ).toBeInTheDocument();
         });
 
         it('renders byok body text with provider label', () => {
@@ -116,7 +137,9 @@ describe('PremiumModelGateModal', () => {
         it('renders account link', () => {
             render(<PremiumModelGateModal mode="byok" onClose={onClose} />);
             const link = screen.getByRole('link', {
-                name: '등록하러 가기',
+                name: koMessage(
+                    'features.premium-gate.PremiumModelGateModal.e91c23'
+                ),
             });
             expect(link).toHaveAttribute('href', '/account#byok-keys');
         });
@@ -169,7 +192,11 @@ describe('PremiumModelGateModal', () => {
             const user = userEvent.setup();
             render(<PremiumModelGateModal mode="auth" onClose={onClose} />);
             await user.click(
-                screen.getByRole('link', { name: '회원가입 하러 가기' })
+                screen.getByRole('link', {
+                    name: koMessage(
+                        'features.premium-gate.PremiumModelGateModal.2b8afd'
+                    ),
+                })
             );
             expect(track).toHaveBeenCalledWith('nudge_clicked', {
                 kind: 'model_gate',
@@ -182,7 +209,11 @@ describe('PremiumModelGateModal', () => {
             const user = userEvent.setup();
             render(<PremiumModelGateModal mode="byok" onClose={onClose} />);
             await user.click(
-                screen.getByRole('link', { name: '등록하러 가기' })
+                screen.getByRole('link', {
+                    name: koMessage(
+                        'features.premium-gate.PremiumModelGateModal.e91c23'
+                    ),
+                })
             );
             expect(track).not.toHaveBeenCalled();
         });

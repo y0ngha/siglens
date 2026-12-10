@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -81,7 +82,7 @@ test.describe('chart overlays menu', () => {
 
         const panel = page.getByRole('group', { name: TRIGGER });
         const item = panel.getByRole('button', {
-            name: '피보나치',
+            name: koMessage('widgets.chart.ChartOverlayMenu.2bac73'),
             exact: true,
         });
         await expect(item).toBeVisible();

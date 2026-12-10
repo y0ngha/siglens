@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { BriefingSectors } from '@/widgets/dashboard/ui/briefing/BriefingSectors';
 
@@ -14,8 +15,12 @@ describe('BriefingSectors', () => {
                 performanceDescription="Tech led the way"
             />
         );
-        expect(screen.getByText('상승 섹터')).toBeInTheDocument();
-        expect(screen.getByText('하락 섹터')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.dashboard.BriefingCard.e1760c'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.dashboard.BriefingCard.7bd647'))
+        ).toBeInTheDocument();
         expect(screen.getByText('Tech led the way')).toBeInTheDocument();
     });
 
@@ -28,7 +33,11 @@ describe('BriefingSectors', () => {
             />
         );
         expect(screen.getByText('Tech led the way')).toBeInTheDocument();
-        expect(screen.queryByText('상승 섹터')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.dashboard.BriefingCard.e1760c')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('섹터명도 서술도 없으면 블록 전체를 그리지 않는다', () => {
@@ -56,8 +65,18 @@ describe('BriefingSectors', () => {
                 }
             />
         );
-        expect(screen.getByText('상승 섹터')).toBeInTheDocument();
-        expect(screen.getByText('덜 오른 섹터')).toBeInTheDocument();
-        expect(screen.queryByText('하락 섹터')).not.toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.dashboard.BriefingCard.e1760c'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.dashboard.BriefingCard.lessRisen')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.dashboard.BriefingCard.7bd647')
+            )
+        ).not.toBeInTheDocument();
     });
 });

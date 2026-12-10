@@ -23,6 +23,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { filterAnalysisResult } from '@y0ngha/siglens-core';
 import fixture from '@e2e/fixtures/analysis.json';
+import { e2eFixtureTimeOffsetSeconds } from './market/FakeMarketProvider';
 
 /**
  * The fixture is authored by hand to match each core `*AnalysisResponse` shape.
@@ -53,11 +54,39 @@ interface E2eAnalysisFixture {
 }
 const typedFixture = fixture as E2eAnalysisFixture;
 
+/** 봉 시각을 담는 오버레이 좌표 키 — 픽스처에서 봉 픽스처의 `time`에 맞춰 적어 둔 값들이다. */
+const BAR_TIME_KEYS: ReadonlySet<string> = new Set(['time', 'fromTime']);
+
+function shiftBarTimes(node: unknown, offset: number): unknown {
+    if (Array.isArray(node))
+        return node.map(item => shiftBarTimes(item, offset));
+    if (node === null || typeof node !== 'object') return node;
+    return Object.fromEntries(
+        Object.entries(node).map(([key, value]) => [
+            key,
+            BAR_TIME_KEYS.has(key) && typeof value === 'number'
+                ? value + offset
+                : shiftBarTimes(value, offset),
+        ])
+    );
+}
+
+/**
+ * 기술적 분석 픽스처 — 오버레이 좌표를 `FakeMarketProvider`가 옮긴 봉과 같은 만큼 옮긴다. 봉만 옮기고 좌표를 그대로
+ * 두면 패턴·추세선·피보나치가 차트 범위 밖이 되어 오버레이 메뉴("차트 작도")가 통째로 사라진다.
+ */
+function technicalFixture(): AnalysisResponse {
+    return shiftBarTimes(
+        typedFixture.technical,
+        e2eFixtureTimeOffsetSeconds(Date.now())
+    ) as AnalysisResponse;
+}
+
 /** Fixed `{ status: 'cached' }` technical analysis result for E2E runs. */
 export function e2eCachedTechnical(tier: Tier = 'free'): RunAnalysisResult {
     return {
         status: 'cached',
-        ...filterAnalysisResult(typedFixture.technical, tier),
+        ...filterAnalysisResult(technicalFixture(), tier),
     };
 }
 
@@ -72,10 +101,11 @@ export function e2eCachedTechnical(tier: Tier = 'free'): RunAnalysisResult {
  * 운영에서 일어나지 않는 흐름을 E2E만 타게 된다.
  */
 export function e2eGeneratedTechnical(tier: Tier = 'free'): RunAnalysisResult {
+    const technical = technicalFixture();
     return {
         status: 'done',
-        ...filterAnalysisResult(typedFixture.technical, tier),
-        unfilteredResult: typedFixture.technical,
+        ...filterAnalysisResult(technical, tier),
+        unfilteredResult: technical,
     };
 }
 

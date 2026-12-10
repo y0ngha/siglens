@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FundamentalDegraded } from '../FundamentalDegraded';
 
 vi.mock('@/views/symbol/ui/SymbolPageHeading', () => ({
@@ -119,7 +120,9 @@ describe('FundamentalDegraded', () => {
             />
         );
 
-        expect(screen.queryByText('최근 분석 요약')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(koMessage('shared.ui.misc.recentSummary'))
+        ).not.toBeInTheDocument();
     });
 
     // C2(감사): snapshotGeneratedAt이 프로즈 셸까지 실제로 전달되는지는 지금까지

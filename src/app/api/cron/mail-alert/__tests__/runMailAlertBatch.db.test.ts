@@ -1137,19 +1137,25 @@ describe.skipIf(!URL)(
                     holderPid: number,
                     count: number
                 ): Promise<void> {
-                    const deadline = Date.now() + 3_000;
-                    while (Date.now() <= deadline) {
-                        const [row] = await client<{ n: number }[]>`
-                            SELECT count(*)::int AS n FROM pg_stat_activity
-                            WHERE wait_event_type = 'Lock'
-                              AND datname = current_database()
-                              AND pid <> ${holderPid}`;
-                        if ((row?.n ?? 0) >= count) return;
-                        await new Promise(resolve => setTimeout(resolve, 20));
-                    }
-                    throw new Error(
-                        `expected ${count} backends waiting on a lock held by ${holderPid}`
-                    );
+                    await vi
+                        .waitFor(
+                            async () => {
+                                const [row] = await client<{ n: number }[]>`
+                                    SELECT count(*)::int AS n FROM pg_stat_activity
+                                    WHERE wait_event_type = 'Lock'
+                                      AND datname = current_database()
+                                      AND pid <> ${holderPid}`;
+                                expect(row?.n ?? 0).toBeGreaterThanOrEqual(
+                                    count
+                                );
+                            },
+                            { timeout: 3_000, interval: 20 }
+                        )
+                        .catch(() => {
+                            throw new Error(
+                                `expected ${count} backends waiting on a lock held by ${holderPid}`
+                            );
+                        });
                 }
 
                 async function twoAlerts() {

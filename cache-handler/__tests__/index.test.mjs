@@ -133,6 +133,7 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.unstubAllEnvs();
+    vi.useRealTimers();
 });
 
 describe('CacheHandler.get', () => {
@@ -1072,8 +1073,9 @@ describe('CacheHandler — 페이지 메모리 계층', () => {
             {}
         );
         await settleUploads();
-        // 같은 밀리초에 무효화하면 `>` 판정이 거짓이 된다 — 시각을 확실히 넘긴다.
-        await new Promise(resolve => setTimeout(resolve, 2));
+        // 같은 밀리초에 무효화하면 `>` 판정이 거짓이 된다 — Date 시계만 2ms 앞당긴다.
+        vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+        vi.setSystemTime(Date.now() + 2);
         await h.revalidateTag('news:AAPL');
         expect(await h.get('/AAPL', { kind: 'APP_PAGE' })).toBeNull();
     });

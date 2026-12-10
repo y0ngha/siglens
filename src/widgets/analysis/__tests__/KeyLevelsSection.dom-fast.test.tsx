@@ -4,6 +4,7 @@ import {
     type ClusteredKeyLevels,
     type Timeframe,
 } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { KeyLevelsSection } from '@/widgets/analysis/sections/KeyLevelsSection';
 
 const KEY_LEVELS: ClusteredKeyLevels = {
@@ -32,7 +33,11 @@ function renderSection(timeframe: Timeframe) {
         />
     );
     // 섹션 제목 옆 ⓘ 버튼(첫 번째)이 제목 설명 툴팁이다.
-    fireEvent.click(screen.getAllByRole('button', { name: '추가 정보' })[0]);
+    fireEvent.click(
+        screen.getAllByRole('button', {
+            name: koMessage('shared.ui.InfoTooltip.9b3193'),
+        })[0]
+    );
 }
 
 describe('KeyLevelsSection header tooltip', () => {
@@ -59,7 +64,7 @@ describe('KeyLevelsSection header tooltip', () => {
     it('keeps the convergence fact and makes no claim that more references hold better', () => {
         renderSection('1Day');
         expect(
-            screen.getByText('여러 지표가 가까운 가격에 함께 모인 자리예요.')
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.b321c3'))
         ).toBeInTheDocument();
         expect(screen.queryByText(/신뢰도가 높다고/)).not.toBeInTheDocument();
     });
@@ -67,7 +72,9 @@ describe('KeyLevelsSection header tooltip', () => {
     it('says it was not measured on a non-daily chart instead of reusing daily numbers', () => {
         renderSection('1Hour');
         expect(
-            screen.getByText('일봉이 아닌 차트에서는 아직 측정하지 못했어요.')
+            screen.getByText(
+                koMessage('widgets.analysis.baseRate.levelNotMeasured')
+            )
         ).toBeInTheDocument();
         expect(screen.queryByText(/지켜진 비율/)).not.toBeInTheDocument();
     });

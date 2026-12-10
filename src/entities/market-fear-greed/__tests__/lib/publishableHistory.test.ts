@@ -4,7 +4,6 @@ import {
     scoredHistory,
 } from '@/__tests__/utils/marketFearGreedHubView';
 import {
-    FEAR_GREED_HISTORY_MIN_POINTS,
     hasPublishableHistory,
     publishableHistory,
     scoredReadings,
@@ -32,10 +31,6 @@ describe('scoredReadings', () => {
 });
 
 describe('hasPublishableHistory', () => {
-    it('하한은 20점이다', () => {
-        expect(FEAR_GREED_HISTORY_MIN_POINTS).toBe(20);
-    });
-
     it('스냅샷이 없으면 거짓이다', () => {
         expect(
             hasPublishableHistory(

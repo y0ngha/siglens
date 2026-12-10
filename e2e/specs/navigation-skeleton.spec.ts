@@ -17,17 +17,24 @@ import { test, expect } from '../support/fixtures';
  *     없어야 한다 — 직접 접속·크롤러·상태 코드에 관여하지 않는다는 것이 이 설계의 전제다.
  */
 
-const RSC_DELAY_MS = 1_200;
-
-/** 목적지 RSC 응답만 늦춘다. 문서·정적 자산·서버 액션은 그대로 둔다. */
-async function delayRsc(page: Page) {
+/**
+ * 목적지 RSC 응답을 붙잡아 둔다. 문서·정적 자산·서버 액션은 그대로 둔다.
+ * 시간 대신 게이트로 막으므로 골격 단언이 부하와 무관하게 결정적이다 —
+ * 반환된 `release()`를 부르면 붙잡힌 응답이 풀린다.
+ */
+async function holdRsc(page: Page): Promise<() => void> {
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => {
+        release = resolve;
+    });
     await page.route(
         url => url.searchParams.has('_rsc'),
         async route => {
-            await new Promise(resolve => setTimeout(resolve, RSC_DELAY_MS));
+            await gate;
             await route.fallback();
         }
     );
+    return release;
 }
 
 const skeleton = (page: Page, kind: string) =>
@@ -39,13 +46,14 @@ test.describe('페이지 이동 골격', () => {
     }) => {
         await page.goto('/about');
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        await delayRsc(page);
+        const releaseRsc = await holdRsc(page);
 
         await page.locator('footer a[href="/methodology"]').click();
 
         await expect(skeleton(page, 'article')).toBeVisible();
         // 떠나온 페이지는 언마운트가 아니라 숨김이다 — 골격만 보인다.
         await expect(page.locator('main')).toBeHidden();
+        releaseRsc();
 
         await expect(page).toHaveURL(/\/methodology$/);
         await expect(page.locator('[data-route-skeleton]')).toHaveCount(0);
@@ -58,11 +66,12 @@ test.describe('페이지 이동 골격', () => {
     }) => {
         await page.goto('/about');
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        await delayRsc(page);
+        const releaseRsc = await holdRsc(page);
 
         await page.locator('footer a[href="/symbols"]').click();
 
         await expect(skeleton(page, 'symbols')).toBeVisible();
+        releaseRsc();
         await expect(page).toHaveURL(/\/symbols$/);
         await expect(page.locator('[data-route-skeleton]')).toHaveCount(0);
     });

@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
  */
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ShareButton } from '../ui/ShareButton';
 
 const { mockAction, mockUseShareable, mockCanShareNatively } = vi.hoisted(
@@ -116,7 +117,9 @@ describe('ShareButton', () => {
         mockUseShareable.mockReturnValue(null);
         renderButton();
         expect(
-            screen.getByRole('button', { name: '분석 결과 공유' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.share.ShareButton.281cf1'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -125,7 +128,9 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             await waitFor(() => expect(mockAction).toHaveBeenCalledTimes(1));
         });
@@ -141,7 +146,9 @@ describe('ShareButton', () => {
             });
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             await waitFor(() =>
                 expect(mockAction).toHaveBeenCalledWith(
@@ -159,7 +166,9 @@ describe('ShareButton', () => {
             });
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             await waitFor(() => expect(mockAction).toHaveBeenCalledTimes(1));
             const call = mockAction.mock.calls.find(
@@ -175,7 +184,9 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             // ShareSheet has a dialog role with the symbol name in its aria-label.
             await waitFor(() =>
@@ -196,12 +207,16 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             // aria-busy should be set before the promise resolves.
             await waitFor(() =>
                 expect(
-                    screen.getByRole('button', { name: '분석 결과 공유' })
+                    screen.getByRole('button', {
+                        name: koMessage('widgets.share.ShareButton.281cf1'),
+                    })
                 ).toHaveAttribute('aria-busy', 'true')
             );
             // Clean up: resolve so no unhandled promise warning.
@@ -214,11 +229,13 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('idle'));
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             expect(
                 await screen.findByRole('dialog', {
-                    name: '공유하기 전에 분석을 준비할게요',
+                    name: koMessage('widgets.share.ShareTriggerDialog.5481d6'),
                 })
             ).toBeInTheDocument();
         });
@@ -229,10 +246,14 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('pending'));
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             expect(
-                await screen.findByRole('dialog', { name: '분석 준비 중' })
+                await screen.findByRole('dialog', {
+                    name: koMessage('widgets.share.SharePreparingModal.797416'),
+                })
             ).toBeInTheDocument();
         });
     });
@@ -241,7 +262,9 @@ describe('ShareButton', () => {
         it('shows inline notice on click without disabling the button (C-4)', () => {
             mockUseShareable.mockReturnValue(makeReg('unavailable'));
             renderButton();
-            const btn = screen.getByRole('button', { name: '분석 결과 공유' });
+            const btn = screen.getByRole('button', {
+                name: koMessage('widgets.share.ShareButton.281cf1'),
+            });
 
             // Button must NOT be disabled while unavailable.
             expect(btn).not.toBeDisabled();
@@ -249,7 +272,7 @@ describe('ShareButton', () => {
             fireEvent.click(btn);
 
             expect(
-                screen.getByText('이 탭은 공유할 분석이 아직 없어요')
+                screen.getByText(koMessage('widgets.share.ShareButton.30b27f'))
             ).toBeInTheDocument();
         });
 
@@ -257,7 +280,9 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('unavailable'));
             renderButton();
             expect(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             ).not.toBeDisabled();
         });
 
@@ -265,17 +290,21 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('unavailable'));
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
 
-            const btn = screen.getByRole('button', { name: '분석 결과 공유' });
+            const btn = screen.getByRole('button', {
+                name: koMessage('widgets.share.ShareButton.281cf1'),
+            });
             const describedById = btn.getAttribute('aria-describedby');
             expect(describedById).toBeTruthy();
 
             const notice = document.getElementById(describedById!);
             expect(notice).toBeInTheDocument();
             expect(notice).toHaveTextContent(
-                '이 탭은 공유할 분석이 아직 없어요'
+                koMessage('widgets.share.ShareButton.30b27f')
             );
         });
     });
@@ -284,11 +313,13 @@ describe('ShareButton', () => {
         it('shows inline notice on click when reg is null', () => {
             mockUseShareable.mockReturnValue(null);
             renderButton();
-            const btn = screen.getByRole('button', { name: '분석 결과 공유' });
+            const btn = screen.getByRole('button', {
+                name: koMessage('widgets.share.ShareButton.281cf1'),
+            });
             expect(btn).not.toBeDisabled();
             fireEvent.click(btn);
             expect(
-                screen.getByText('이 탭은 공유할 분석이 아직 없어요')
+                screen.getByText(koMessage('widgets.share.ShareButton.30b27f'))
             ).toBeInTheDocument();
         });
 
@@ -296,7 +327,9 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(null);
             renderButton();
             expect(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             ).not.toBeDisabled();
         });
     });
@@ -310,10 +343,14 @@ describe('ShareButton', () => {
 
             // Click with pending → modal should open.
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             expect(
-                await screen.findByRole('dialog', { name: '분석 준비 중' })
+                await screen.findByRole('dialog', {
+                    name: koMessage('widgets.share.SharePreparingModal.797416'),
+                })
             ).toBeInTheDocument();
 
             // Simulate analysis completing: status transitions to 'success'.
@@ -336,10 +373,14 @@ describe('ShareButton', () => {
             const { rerender } = renderButton();
 
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             expect(
-                await screen.findByRole('dialog', { name: '분석 준비 중' })
+                await screen.findByRole('dialog', {
+                    name: koMessage('widgets.share.SharePreparingModal.797416'),
+                })
             ).toBeInTheDocument();
 
             // Simulate analysis error.
@@ -350,7 +391,11 @@ describe('ShareButton', () => {
             await waitFor(() => expect(mockAction).not.toHaveBeenCalled());
             await waitFor(() =>
                 expect(
-                    screen.getByRole('dialog', { name: '분석 실패' })
+                    screen.getByRole('dialog', {
+                        name: koMessage(
+                            'widgets.share.SharePreparingModal.15b661'
+                        ),
+                    })
                 ).toBeInTheDocument()
             );
         });
@@ -364,21 +409,27 @@ describe('ShareButton', () => {
 
             // Click idle → dialog opens.
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             expect(
                 await screen.findByRole('dialog', {
-                    name: '공유하기 전에 분석을 준비할게요',
+                    name: koMessage('widgets.share.ShareTriggerDialog.5481d6'),
                 })
             ).toBeInTheDocument();
 
             // Confirm → trigger called, preparing modal opens.
             fireEvent.click(
-                screen.getByRole('button', { name: '분석하고 공유하기' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareTriggerDialog.cc6aae'),
+                })
             );
             expect(idleReg.trigger).toHaveBeenCalledTimes(1);
             expect(
-                await screen.findByRole('dialog', { name: '분석 준비 중' })
+                await screen.findByRole('dialog', {
+                    name: koMessage('widgets.share.SharePreparingModal.797416'),
+                })
             ).toBeInTheDocument();
 
             // Simulate analysis completing.
@@ -410,10 +461,14 @@ describe('ShareButton', () => {
 
             // Click with pending → preparing modal opens.
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             expect(
-                await screen.findByRole('dialog', { name: '분석 준비 중' })
+                await screen.findByRole('dialog', {
+                    name: koMessage('widgets.share.SharePreparingModal.797416'),
+                })
             ).toBeInTheDocument();
 
             // Advance status to 'success' → auto-advance effect fires → mutation → native share.
@@ -425,7 +480,11 @@ describe('ShareButton', () => {
             // Preparing modal must be closed after native share completes.
             await waitFor(() =>
                 expect(
-                    screen.queryByRole('dialog', { name: '분석 준비 중' })
+                    screen.queryByRole('dialog', {
+                        name: koMessage(
+                            'widgets.share.SharePreparingModal.797416'
+                        ),
+                    })
                 ).not.toBeInTheDocument()
             );
 
@@ -448,10 +507,14 @@ describe('ShareButton', () => {
             const { rerender } = renderButton();
 
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             expect(
-                await screen.findByRole('dialog', { name: '분석 준비 중' })
+                await screen.findByRole('dialog', {
+                    name: koMessage('widgets.share.SharePreparingModal.797416'),
+                })
             ).toBeInTheDocument();
 
             mockUseShareable.mockReturnValue(makeReg('success'));
@@ -462,7 +525,11 @@ describe('ShareButton', () => {
             // Modal must close even on AbortError.
             await waitFor(() =>
                 expect(
-                    screen.queryByRole('dialog', { name: '분석 준비 중' })
+                    screen.queryByRole('dialog', {
+                        name: koMessage(
+                            'widgets.share.SharePreparingModal.797416'
+                        ),
+                    })
                 ).not.toBeInTheDocument()
             );
 
@@ -479,7 +546,9 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             await waitFor(() => expect(mockAction).toHaveBeenCalledTimes(1));
             // ShareSheet dialog must NOT appear.
@@ -495,7 +564,9 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             await waitFor(() => expect(shareFn).toHaveBeenCalledTimes(1));
             // ShareSheet must NOT be opened when native share succeeds.
@@ -512,7 +583,9 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             await waitFor(() => expect(shareFn).toHaveBeenCalledTimes(1));
             // No ShareSheet on abort.
@@ -529,7 +602,9 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
             // Should open ShareSheet after non-abort rejection.
             await waitFor(() =>
@@ -545,7 +620,7 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             const button = screen.getByRole('button', {
-                name: '분석 결과 공유',
+                name: koMessage('widgets.share.ShareButton.281cf1'),
             });
             fireEvent.click(button);
             await screen.findByRole('dialog', { name: /AAPL AI 분석 결과/ });
@@ -566,7 +641,7 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             const button = screen.getByRole('button', {
-                name: '분석 결과 공유',
+                name: koMessage('widgets.share.ShareButton.281cf1'),
             });
             fireEvent.click(button);
             await screen.findByRole('dialog', { name: /AAPL AI 분석 결과/ });
@@ -584,7 +659,7 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             const button = screen.getByRole('button', {
-                name: '분석 결과 공유',
+                name: koMessage('widgets.share.ShareButton.281cf1'),
             });
             fireEvent.click(button);
 
@@ -599,7 +674,7 @@ describe('ShareButton', () => {
             mockUseShareable.mockReturnValue(makeReg('success'));
             renderButton();
             const button = screen.getByRole('button', {
-                name: '분석 결과 공유',
+                name: koMessage('widgets.share.ShareButton.281cf1'),
             });
             fireEvent.click(button);
             await waitFor(() =>
@@ -626,12 +701,14 @@ describe('ShareButton', () => {
             const region = screen.getByRole('status');
 
             fireEvent.click(
-                screen.getByRole('button', { name: '분석 결과 공유' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.share.ShareButton.281cf1'),
+                })
             );
 
             expect(screen.getByRole('status')).toBe(region);
             expect(region).toHaveTextContent(
-                '이 탭은 공유할 분석이 아직 없어요'
+                koMessage('widgets.share.ShareButton.30b27f')
             );
         });
     });

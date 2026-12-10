@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { expect, test } from '../support/fixtures';
 
 /**
@@ -88,7 +89,9 @@ test.describe('market signal hubs (reader)', () => {
     }) => {
         await page.goto('/market/signals/golden-cross');
         const row = page
-            .getByRole('region', { name: '미국 주식' })
+            .getByRole('region', {
+                name: koMessage('app.market.signalHub.marketUs'),
+            })
             .locator('a[href="/AAPL"]');
         await expect(row).toBeVisible();
         const box = await row.boundingBox();

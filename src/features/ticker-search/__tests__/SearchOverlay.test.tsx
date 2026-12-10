@@ -42,6 +42,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SearchOverlay } from '@/features/ticker-search/ui/SearchOverlay';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const replaceMock = vi.fn();
 const pushMock = vi.fn();
@@ -106,7 +107,9 @@ describe('SearchOverlay', () => {
         renderOverlay();
         const dialog = screen.getByRole('dialog');
         expect(dialog).toHaveAttribute('aria-modal', 'true');
-        expect(dialog).toHaveAccessibleName('종목 검색');
+        expect(dialog).toHaveAccessibleName(
+            koMessage('features.ticker-search.search.overlayLabel')
+        );
     });
 
     it('document.body로 포털된다', () => {
@@ -159,7 +162,11 @@ describe('SearchOverlay', () => {
     it('최근 검색이 있으면 함께 보여준다', () => {
         recentState.recentSearches = [{ symbol: 'NVDA', label: '엔비디아' }];
         renderOverlay();
-        expect(screen.getByText('최근 검색')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('features.ticker-search.search.recentHeading')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: '엔비디아' })
         ).toBeInTheDocument();
@@ -263,7 +270,7 @@ describe('SearchOverlay', () => {
 
         expect(
             screen.getByText(
-                '검색을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+                koMessage('features.ticker-search.search.loadFailedRetry')
             )
         ).toBeInTheDocument();
         expect(screen.queryByText(/검색 결과가 없어요/)).toBeNull();
@@ -561,7 +568,9 @@ describe('SearchOverlay', () => {
         renderOverlay();
 
         await userEvent.click(
-            screen.getByRole('button', { name: '전체 삭제' })
+            screen.getByRole('button', {
+                name: koMessage('features.ticker-search.search.clearAll'),
+            })
         );
         expect(screen.getByRole('searchbox')).toHaveFocus();
     });
@@ -619,7 +628,7 @@ describe('SearchOverlay', () => {
             renderAddMode();
             expect(
                 screen.getByRole('dialog', {
-                    name: '관심종목에 담을 종목을 골라요',
+                    name: koMessage('features.ticker-search.addMode.title'),
                 })
             ).toBeInTheDocument();
             expect(

@@ -27,6 +27,7 @@ vi.mock('@/shared/ui/InfoTooltip', () => ({
 
 import { render, screen } from '@testing-library/react';
 import React from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FearGreedGauge } from '../FearGreedGauge';
 
 describe('FearGreedGauge', () => {
@@ -40,7 +41,11 @@ describe('FearGreedGauge', () => {
     it('renders the sentiment label for hero size', () => {
         render(<FearGreedGauge score={15} label="EXTREME_FEAR" size="hero" />);
 
-        expect(screen.getByText('극심한 공포')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('shared.enumLabel.fearGreed.extremeFear')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders the score for mini size without sentiment label', () => {
@@ -73,7 +78,11 @@ describe('FearGreedGauge', () => {
             />
         );
 
-        expect(screen.getByText('데이터 충분')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.fear-greed.gauge.confidenceNormal')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders limited confidence badge', () => {
@@ -86,7 +95,11 @@ describe('FearGreedGauge', () => {
             />
         );
 
-        expect(screen.getByText('데이터 부족')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('shared.lib.fearGreed.confidenceLimited')
+            )
+        ).toBeInTheDocument();
     });
 
     it('has an accessible SVG label', () => {

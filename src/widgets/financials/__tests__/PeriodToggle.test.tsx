@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PeriodToggle } from '../PeriodToggle';
 
 describe('PeriodToggle', () => {
@@ -55,7 +56,9 @@ describe('PeriodToggle', () => {
     it('is wrapped in a group role with accessible label', () => {
         render(<PeriodToggle value="annual" onChange={vi.fn()} />);
         expect(
-            screen.getByRole('group', { name: '조회 기간' })
+            screen.getByRole('group', {
+                name: koMessage('widgets.financials.PeriodToggle.1e8c39'),
+            })
         ).toBeInTheDocument();
     });
 });

@@ -190,6 +190,7 @@ import {
 import { staticSymbolCache } from '@/shared/cache/staticSymbolCache';
 import { NEWS_ROW_SERIALIZATION_LIMIT } from '@/shared/config/newsSerialization';
 import { SECONDS_PER_HALF_DAY } from '@/shared/config/time';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 
 const mockGetAssetInfoResilient = getAssetInfoResilient as MockedFunction<
@@ -297,7 +298,7 @@ describe('/[symbol]/news ISR empty-cache prevention', () => {
         );
 
         expect(
-            screen.getByText('실적 일정을 불러오지 못했어요.')
+            screen.getByText(koMessage('app.symbol.page.3c87a9'))
         ).toBeInTheDocument();
         expect(consoleSpy).toHaveBeenCalledWith(
             expect.stringContaining('[EventCalendarSection]'),
@@ -350,7 +351,7 @@ describe('/[symbol]/news ISR empty-cache prevention', () => {
         render(await AnalystActionsSection({ symbol: 'AAPL' }));
 
         expect(
-            screen.getByText('애널리스트 동향을 불러오지 못했어요.')
+            screen.getByText(koMessage('app.symbol.page.5c38df'))
         ).toBeInTheDocument();
         expect(consoleSpy).toHaveBeenCalledWith(
             expect.stringContaining('[AnalystActionsSection]'),
@@ -394,7 +395,7 @@ describe('/[symbol]/news ISR empty-cache prevention', () => {
         render(await NewsListSection({ symbol: 'AAPL', locale: 'ko' }));
         expect(screen.getByTestId('news-list')).toBeInTheDocument();
         expect(
-            screen.queryByText('실적 일정을 불러오지 못했어요.')
+            screen.queryByText(koMessage('app.symbol.page.3c87a9'))
         ).not.toBeInTheDocument();
 
         render(
@@ -406,13 +407,13 @@ describe('/[symbol]/news ISR empty-cache prevention', () => {
         );
         expect(screen.getByTestId('event-calendar')).toBeInTheDocument();
         expect(
-            screen.queryByText('실적 일정을 불러오지 못했어요.')
+            screen.queryByText(koMessage('app.symbol.page.3c87a9'))
         ).not.toBeInTheDocument();
 
         render(await AnalystActionsSection({ symbol: 'AAPL' }));
         expect(screen.getByTestId('analyst-actions')).toBeInTheDocument();
         expect(
-            screen.queryByText('애널리스트 동향을 불러오지 못했어요.')
+            screen.queryByText(koMessage('app.symbol.page.5c38df'))
         ).not.toBeInTheDocument();
     });
 });

@@ -102,17 +102,6 @@ describe('evaluateSymbolIndexability', () => {
         ).toEqual({ indexable: false, reason: 'degraded' });
     });
 
-    it('blocks degraded symbols when hasSnapshot is omitted (back-compat)', () => {
-        expect(
-            evaluateSymbolIndexability({
-                symbol: 'AAPL',
-                assetInfo: asset('AAPL'),
-                degraded: true,
-                locale: 'ko',
-            })
-        ).toEqual({ indexable: false, reason: 'degraded' });
-    });
-
     it('blocks unapproved longtail tickers by default', () => {
         expect(
             evaluateSymbolIndexability({

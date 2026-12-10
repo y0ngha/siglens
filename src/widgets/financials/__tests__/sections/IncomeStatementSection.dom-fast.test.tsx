@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { IncomeStatementRow } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { IncomeStatementSection } from '@/widgets/financials/sections/IncomeStatementSection';
 
 const SAMPLE_ROWS: IncomeStatementRow[] = [
@@ -54,14 +55,18 @@ describe('IncomeStatementSection', () => {
     it('renders empty card when no rows provided', () => {
         render(<IncomeStatementSection rows={[]} />);
         expect(
-            screen.getByText('데이터를 불러올 수 없어요')
+            screen.getByText(
+                koMessage('widgets.financials.section.emptySection')
+            )
         ).toBeInTheDocument();
     });
 
     it('renders section heading', () => {
         render(<IncomeStatementSection rows={SAMPLE_ROWS} />);
         expect(
-            screen.getByRole('heading', { name: '손익계산서' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.financials.section.incomeStatement'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -69,8 +74,16 @@ describe('IncomeStatementSection', () => {
         render(<IncomeStatementSection rows={SAMPLE_ROWS} />);
         // 매출 appears in chart legend (1) + table row (1)
         expect(screen.getAllByText('매출')).toHaveLength(2);
-        expect(screen.getByText('매출총이익')).toBeInTheDocument();
-        expect(screen.getByText('영업이익')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.IncomeStatementSection.c8e7f2')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.IncomeStatementSection.2d311b')
+            )
+        ).toBeInTheDocument();
         // 순이익 appears in chart legend (1) + table row (1)
         expect(screen.getAllByText('순이익')).toHaveLength(2);
         expect(screen.getByText('EPS')).toBeInTheDocument();
@@ -78,9 +91,21 @@ describe('IncomeStatementSection', () => {
 
     it('renders margin labels', () => {
         render(<IncomeStatementSection rows={SAMPLE_ROWS} />);
-        expect(screen.getByText('매출총이익률')).toBeInTheDocument();
-        expect(screen.getByText('영업이익률')).toBeInTheDocument();
-        expect(screen.getByText('순이익률')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.IncomeStatementSection.6ae05d')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.IncomeStatementSection.c62afe')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.IncomeStatementSection.d1ca4f')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders the "-" placeholder for null operating income', () => {

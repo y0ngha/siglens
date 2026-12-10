@@ -3,6 +3,7 @@ vi.mock('@/features/contact-form/ui/ContactForm', () => ({
 }));
 
 import { fireEvent, render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     CONTACT_DIALOG_TITLE_ID,
     ContactDialogContent,
@@ -13,7 +14,9 @@ describe('ContactDialogContent', () => {
         render(<ContactDialogContent onClose={vi.fn()} />);
 
         expect(
-            screen.getByRole('heading', { name: '문의하기' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.layout.ContactDialog.531f6a'),
+            })
         ).toHaveAttribute('id', CONTACT_DIALOG_TITLE_ID);
     });
 

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OptionalConsentCheckbox } from '@/shared/ui/auth/OptionalConsentCheckbox';
 
 function Harness({ onChange }: { onChange?: (checked: boolean) => void }) {
@@ -32,7 +33,11 @@ describe('OptionalConsentCheckbox', () => {
     it('"(선택)" 표시와 보이지 않는 묶음 이름을 둔다', () => {
         render(<Harness />);
 
-        expect(screen.getByText('(선택)')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('shared.ui.OptionalConsentCheckbox.optional')
+            )
+        ).toBeInTheDocument();
         expect(screen.getByText('선택 항목')).toHaveClass('sr-only');
         expect(
             screen.getByRole('group', { name: '선택 항목' })

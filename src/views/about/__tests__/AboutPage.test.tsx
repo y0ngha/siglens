@@ -12,6 +12,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { BENCHMARK_FIXTURE } from '@/entities/benchmark/__tests__/fixtures/benchmarkFixture';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
 import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 import ko from '../../../../messages/ko.json';
@@ -90,7 +91,9 @@ describe('AboutPage', () => {
             name: ko.views.about.replay.region,
         });
         expect(region).toHaveTextContent('siglens.io/AAPL');
-        expect(region).toHaveTextContent('이동평균선');
+        expect(region).toHaveTextContent(
+            koMessage('widgets.backtesting.record.levelFamily.ma')
+        );
         expect(region).toHaveTextContent(
             ko.views.about.replay.aapl.a1.replace(/<\/?b>/g, '')
         );

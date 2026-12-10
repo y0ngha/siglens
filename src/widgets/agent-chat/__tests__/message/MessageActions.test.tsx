@@ -9,6 +9,7 @@ vi.mock('@/entities/feedback/actions/updateAiFeedbackAction', () => ({
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AgentMessageFeedbackTarget } from '@/features/ai-feedback/model/targets';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MessageActions } from '@/widgets/agent-chat/message/MessageActions';
 
 const TRANSCRIPT = [
@@ -96,7 +97,11 @@ describe('MessageActions', () => {
         ).toBe(false);
         expect(
             screen
-                .getByRole('group', { name: '이 답변이 도움이 됐나요?' })
+                .getByRole('group', {
+                    name: koMessage(
+                        'features.ai-feedback.AiFeedbackButtons.groupAnswer'
+                    ),
+                })
                 .closest('[class*="pointer-fine:opacity-0"]')
         ).toBeNull();
     });

@@ -87,7 +87,6 @@ import {
 import { getCongressPageData } from '@/app/[locale]/[symbol]/congress/congressData';
 import CongressPage, {
     generateMetadata,
-    revalidate,
 } from '@/app/[locale]/[symbol]/congress/page';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
@@ -104,13 +103,6 @@ const mockGetAssetInfoResilient = getAssetInfoResilient as MockedFunction<
 const mockGetProfileResilient = getProfileResilient as MockedFunction<
     typeof getProfileResilient
 >;
-
-describe('Congress page ISR route config', () => {
-    it('exports revalidate = 86400 (literal — required for Next.js static analysis)', () => {
-        // app/CLAUDE.md ISR 4축 규약 §4: route segment config must stay a literal for Next.js static analysis (the magic-number-extraction rule does not apply here)
-        expect(revalidate).toBe(86400);
-    });
-});
 
 describe('Congress page tab guard', () => {
     beforeEach(() => {

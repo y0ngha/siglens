@@ -14,6 +14,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { createQueryClientWrapper } from '@/__tests__/utils/createQueryClientWrapper';
 import { getBarsAction } from '@/entities/bars/actions/getBarsAction';
 import type { PortfolioHoldingView } from '@/entities/portfolio/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PositionHoldingCard } from '@/widgets/portfolio-position/ui/PositionHoldingCard';
 
 const mockGetBarsAction = vi.mocked(getBarsAction);
@@ -132,7 +133,11 @@ describe('PositionHoldingCard', () => {
             ).toBeInTheDocument()
         );
         expect(
-            screen.getByText('범위 데이터를 불러오지 못했어요')
+            screen.getByText(
+                koMessage(
+                    'widgets.portfolio-position.PositionHoldingCard.fa94cf'
+                )
+            )
         ).toBeInTheDocument();
         expect(screen.getByText('평단 $90')).toBeInTheDocument();
         expect(
@@ -364,7 +369,11 @@ describe('PositionHoldingCard', () => {
             fireIntersecting(true);
 
             const degraded = await screen.findByTestId('holding-card-degraded');
-            expect(degraded).toHaveTextContent('평단을 확인해 주세요');
+            expect(degraded).toHaveTextContent(
+                koMessage(
+                    'widgets.portfolio-position.PositionHoldingCard.avgInvalid'
+                )
+            );
             // 보여 줄 평단이 없다 — "$NaN"/"$0" 같은 값을 찍지 않는다.
             expect(degraded.textContent).not.toMatch(/\$|NaN/);
             expect(mockGetBarsAction).not.toHaveBeenCalled();

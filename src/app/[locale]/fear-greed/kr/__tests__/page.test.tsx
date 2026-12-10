@@ -34,12 +34,12 @@ import {
 } from 'vitest';
 import FearGreedKrRoutePage, {
     generateMetadata,
-    revalidate,
 } from '@/app/[locale]/fear-greed/kr/page';
 import { getMarketFearGreedKrStatic } from '@/entities/market-fear-greed/api/marketFearGreedKrStaticCache';
 import type { MarketFearGreedHubView } from '@/entities/market-fear-greed/model';
 import { SITE_URL } from '@/shared/lib/seo';
 import { INDEXABLE_PAGE_ROBOTS } from '@/shared/test-utils/indexablePageRobots';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const mockLoader = getMarketFearGreedKrStatic as MockedFunction<
     typeof getMarketFearGreedKrStatic
@@ -67,10 +67,6 @@ const EMPTY: MarketFearGreedHubView = {
 describe('/fear-greed/kr page', () => {
     beforeEach(() => {
         mockLoader.mockResolvedValue(EMPTY);
-    });
-
-    it('caches for an hour, matching the reading cadence', () => {
-        expect(revalidate).toBe(3600);
     });
 
     it('self-canonicals when the reading is available', async () => {
@@ -128,7 +124,9 @@ describe('/fear-greed/kr page', () => {
                 params: Promise.resolve({ locale: 'ko' }),
             })
         );
-        const nav = screen.getByRole('navigation', { name: '지역 선택' });
+        const nav = screen.getByRole('navigation', {
+            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+        });
         expect(nav).toHaveTextContent('미국');
         expect(nav).toHaveTextContent('한국');
     });
@@ -210,10 +208,15 @@ describe('/fear-greed/kr 지난 점수 기록', () => {
         });
 
         expect(
-            screen.getByRole('heading', { level: 2, name: '지난 점수 기록' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('group', { name: '극단 구간 기록' })
+            screen.getByRole('group', {
+                name: koMessage('views.symbol.fearGreedFacts.extremeZoneTitle'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByText(/이 지수 점수가 계산된 날/)
@@ -230,10 +233,14 @@ describe('/fear-greed/kr 지난 점수 기록', () => {
         });
 
         expect(
-            screen.queryByRole('heading', { name: '지난 점수 기록' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('group', { name: '극단 구간 기록' })
+            screen.queryByRole('group', {
+                name: koMessage('views.symbol.fearGreedFacts.extremeZoneTitle'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -246,10 +253,14 @@ describe('/fear-greed/kr 지난 점수 기록', () => {
         });
 
         expect(
-            screen.queryByRole('heading', { name: '지난 점수 기록' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('group', { name: '극단 구간 기록' })
+            screen.queryByRole('group', {
+                name: koMessage('views.symbol.fearGreedFacts.extremeZoneTitle'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -262,7 +273,9 @@ describe('/fear-greed/kr 지난 점수 기록', () => {
         });
 
         expect(
-            screen.queryByRole('heading', { name: '지난 점수 기록' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).not.toBeInTheDocument();
     });
 });

@@ -370,9 +370,9 @@ describe('warmOptionsLastGood', () => {
             );
         }
 
-        /** 보류 중인 마이크로태스크를 모두 비운다(Date만 가짜라 setImmediate는 진짜다). */
-        function flushMicrotasks(): Promise<void> {
-            return new Promise(resolve => setImmediate(resolve));
+        /** 보류 중인 작업을 모두 비운다(fake timer 진행이 실제 매크로태스크를 한 번 넘겨 준다). */
+        async function flushMicrotasks(): Promise<void> {
+            await vi.advanceTimersByTimeAsync(0);
         }
 
         it('커서는 미룬 종목 중 가장 앞 걸음(레인 순서상 첫 번째가 아니라 최소) 직전까지만 전진한다', async () => {

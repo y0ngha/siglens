@@ -7,6 +7,7 @@ import {
     IntlTestProvider,
     withLocale,
 } from '@/shared/test-utils/intlRenderWrapper';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { EconomicCalendarGrid } from '@/widgets/economy/sections/EconomicCalendarGrid';
 
 vi.mock('@/entities/economy/actions/ensureEconomicCalendarAction', () => ({
@@ -84,9 +85,13 @@ describe('EconomicCalendarGrid — 빈 상태', () => {
     it('빈 상태에서 "(한국시간)" 부제가 있는 h2 렌더', () => {
         render(<EconomicCalendarGrid country="US" events={[]} />);
         expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
-            '경제 캘린더'
+            koMessage('widgets.economy.EconomicCalendarGrid.596fce')
         );
-        expect(screen.getByText('(한국시간)')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.economy.EconomicCalendarGrid.4ccace')
+            )
+        ).toBeInTheDocument();
     });
 });
 
@@ -156,7 +161,9 @@ describe('EconomicCalendarGrid — 날짜 선택', () => {
             <EconomicCalendarGrid country="US" events={[EVENT_A, EVENT_C]} />
         );
         // EVENT_C는 Low impact → 기본 필터 Low OFF이므로 먼저 Low 칩을 켠다.
-        const group = screen.getByRole('group', { name: '중요도 필터' });
+        const group = screen.getByRole('group', {
+            name: koMessage('widgets.economy.ImpactFilter.cc4968'),
+        });
         fireEvent.click(within(group).getByRole('button', { name: '낮음' }));
         const btn21 = screen.getByRole('button', { name: /6월 21일/ });
         fireEvent.click(btn21);
@@ -277,7 +284,11 @@ describe('EconomicCalendarGrid — 그리드 구조', () => {
 
     it('h2 제목에 "(한국시간)" 포함', () => {
         render(<EconomicCalendarGrid country="US" events={[EVENT_A]} />);
-        expect(screen.getByText('(한국시간)')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.economy.EconomicCalendarGrid.4ccace')
+            )
+        ).toBeInTheDocument();
     });
 
     it('월 스패닝 시 해당 월 레이블이 표시된다', () => {
@@ -363,7 +374,9 @@ describe('EconomicCalendarGrid — 중요도 필터 (기본 상태 · 셀 건수
             <EconomicCalendarGrid country="US" events={[EVENT_A, EVENT_C]} />
         );
         expect(
-            screen.getByRole('group', { name: '중요도 필터' })
+            screen.getByRole('group', {
+                name: koMessage('widgets.economy.ImpactFilter.cc4968'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -374,7 +387,9 @@ describe('EconomicCalendarGrid — 중요도 필터 (기본 상태 · 셀 건수
                 events={[EVENT_A, EVENT_B, EVENT_C]}
             />
         );
-        const group = screen.getByRole('group', { name: '중요도 필터' });
+        const group = screen.getByRole('group', {
+            name: koMessage('widgets.economy.ImpactFilter.cc4968'),
+        });
         expect(
             within(group).getByRole('button', { name: '높음' })
         ).toHaveAttribute('aria-pressed', 'true');
@@ -427,7 +442,9 @@ describe('EconomicCalendarGrid — 중요도 필터 (기본 상태 · 셀 건수
                 events={[EVENT_A, EVENT_B, EVENT_C]}
             />
         );
-        const group = screen.getByRole('group', { name: '중요도 필터' });
+        const group = screen.getByRole('group', {
+            name: koMessage('widgets.economy.ImpactFilter.cc4968'),
+        });
         fireEvent.click(within(group).getByRole('button', { name: '낮음' }));
         expect(
             screen.getByRole('button', { name: /6월 21일.*이벤트 1건/ })
@@ -441,7 +458,9 @@ describe('EconomicCalendarGrid — 중요도 필터 (기본 상태 · 셀 건수
                 events={[EVENT_A, EVENT_B, EVENT_C]}
             />
         );
-        const group = screen.getByRole('group', { name: '중요도 필터' });
+        const group = screen.getByRole('group', {
+            name: koMessage('widgets.economy.ImpactFilter.cc4968'),
+        });
         // 기본: 6/20 = High(A)+Medium(B) = 2건. High 끄면 Medium만 → 1건.
         fireEvent.click(within(group).getByRole('button', { name: '높음' }));
         expect(
@@ -488,7 +507,9 @@ describe('EconomicCalendarGrid — 중요도 필터 (상세 패널 · DOM 유지
                 events={[EVENT_A, EVENT_B, EVENT_C]}
             />
         );
-        const group = screen.getByRole('group', { name: '중요도 필터' });
+        const group = screen.getByRole('group', {
+            name: koMessage('widgets.economy.ImpactFilter.cc4968'),
+        });
         fireEvent.click(screen.getByRole('button', { name: /6월 21일/ }));
         // 켜기 전: hidden
         expect(
@@ -509,7 +530,9 @@ describe('EconomicCalendarGrid — 중요도 필터 (상세 패널 · DOM 유지
                 events={[EVENT_A, EVENT_B, EVENT_C]}
             />
         );
-        const group = screen.getByRole('group', { name: '중요도 필터' });
+        const group = screen.getByRole('group', {
+            name: koMessage('widgets.economy.ImpactFilter.cc4968'),
+        });
         // 기본: Medium ON → CPI Release li는 hidden 아님
         expect(
             screen.getByText('CPI Release').closest('li')
@@ -735,7 +758,11 @@ describe('EconomicCalendarGrid — 월 그리드 UX', () => {
                 screen.getByRole('button', { name: /6월 9일/ })
             ).toBeInTheDocument();
             expect(
-                screen.getByRole('button', { name: '지난 일정 접기' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'widgets.economy.EconomicCalendarGrid.pastCollapse'
+                    ),
+                })
             ).toHaveAttribute('aria-expanded', 'true');
         });
 
@@ -751,7 +778,11 @@ describe('EconomicCalendarGrid — 월 그리드 UX', () => {
                 screen.getByRole('button', { name: '지난 일정 보기' })
             );
             fireEvent.click(
-                screen.getByRole('button', { name: '지난 일정 접기' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'widgets.economy.EconomicCalendarGrid.pastCollapse'
+                    ),
+                })
             );
             expect(
                 screen.queryByRole('button', { name: /6월 9일/ })
@@ -786,7 +817,11 @@ describe('EconomicCalendarGrid — 월 그리드 UX', () => {
             await user.click(screen.getByRole('button', { name: /6월 9일/ }));
             // 선택된 주는 지난 주로 치지 않는다 — 남은 지난 주가 없어 접기 토글도 사라진다.
             expect(
-                screen.queryByRole('button', { name: '지난 일정 접기' })
+                screen.queryByRole('button', {
+                    name: koMessage(
+                        'widgets.economy.EconomicCalendarGrid.pastCollapse'
+                    ),
+                })
             ).not.toBeInTheDocument();
             expect(
                 container.querySelector('#day-btn-2026-06-09')
@@ -1047,7 +1082,11 @@ describe('EconomicCalendarGrid — 리뷰 회귀', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: '높음' }));
         expect(
-            screen.getByText('선택한 중요도의 일정이 없어요.')
+            screen.getByText(
+                koMessage(
+                    'widgets.economy.EconomicCalendarGrid.noVisibleEvents'
+                )
+            )
         ).toBeInTheDocument();
     });
 

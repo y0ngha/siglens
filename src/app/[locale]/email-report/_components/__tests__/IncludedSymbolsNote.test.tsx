@@ -34,6 +34,7 @@ import {
     EMAIL_REPORT_MAX_EXCLUDED_SYMBOLS,
     EMAIL_REPORT_MAX_SYMBOLS,
 } from '@/entities/email-report/lib/emailReportConstants';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ReportPreviewLoader } from '../IncludedSymbolsNote';
 
 describe('ReportPreviewLoader', () => {
@@ -87,7 +88,11 @@ describe('ReportPreviewLoader', () => {
         render(await ReportPreviewLoader());
 
         expect(
-            screen.getByText('리포트 대상 종목을 지금은 불러오지 못했어요.')
+            screen.getByText(
+                koMessage(
+                    'features.email-report-settings.ReportSymbolsPreview.2f3e5b'
+                )
+            )
         ).toBeInTheDocument();
     });
 });

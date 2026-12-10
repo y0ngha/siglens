@@ -139,8 +139,14 @@ function runCron() {
 
 /** `fireAndForget`로 도는 번역·저장이 끝나도록 마이크로태스크를 비운다. */
 async function flushBackground(): Promise<void> {
-    for (let i = 0; i < 5; i++) {
-        await new Promise(resolve => setImmediate(resolve));
+    vi.useFakeTimers();
+    try {
+        // fake timer 진행은 실제 매크로태스크를 한 번 넘겨 준다.
+        for (let i = 0; i < 5; i++) {
+            await vi.advanceTimersByTimeAsync(0);
+        }
+    } finally {
+        vi.useRealTimers();
     }
 }
 

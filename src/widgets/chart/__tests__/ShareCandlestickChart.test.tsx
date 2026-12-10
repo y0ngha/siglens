@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { Bar } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ShareCandlestickChart } from '@/widgets/chart/ShareCandlestickChart';
 
 // lightweight-charts uses canvas internally — jsdom can't run it, so we mock.
@@ -63,7 +64,11 @@ describe('ShareCandlestickChart', () => {
     it('renders empty state message when bars is empty', () => {
         render(<ShareCandlestickChart bars={[]} />);
 
-        expect(screen.getByText('차트 데이터가 없어요')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.chart.ShareCandlestickChart.1b2664')
+            )
+        ).toBeInTheDocument();
         expect(mockAddSeries).not.toHaveBeenCalled();
     });
 

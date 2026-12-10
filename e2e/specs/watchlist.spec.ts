@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { LOCAL_STORAGE_WATCHLIST_KEY } from '@/shared/lib/storageKeys';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { getEmailDebug } from '../support/emailHelper';
 import { test, expect } from '../support/fixtures';
 
@@ -48,7 +49,9 @@ test.describe('watchlist (anonymous → signup merge)', () => {
             page.getByRole('heading', { level: 1, name: '관심종목' })
         ).toBeVisible();
 
-        const list = page.getByRole('list', { name: '관심종목 목록' });
+        const list = page.getByRole('list', {
+            name: koMessage('features.watchlist.section.list'),
+        });
         await expect(list.getByRole('listitem')).toHaveCount(2, {
             timeout: SETTLE_TIMEOUT_MS,
         });
@@ -67,7 +70,10 @@ test.describe('watchlist (anonymous → signup merge)', () => {
         // 보유종목은 /portfolio가 따로 맡고, 비회원에게는 가입 카드를 보여 준다.
         await page.goto('/portfolio');
         await expect(
-            page.getByRole('heading', { level: 1, name: '내 포트폴리오' })
+            page.getByRole('heading', {
+                level: 1,
+                name: koMessage('app.portfolio.page.title'),
+            })
         ).toBeVisible();
         await expect(page.getByTestId('portfolio-signup-cta')).toBeVisible();
     });
@@ -76,10 +82,14 @@ test.describe('watchlist (anonymous → signup merge)', () => {
         page,
     }) => {
         await page.goto('/watchlist');
-        await page.getByRole('button', { name: '종목 담기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.watchlist.common.add'),
+            })
+            .click();
 
         const dialog = page.getByRole('dialog', {
-            name: '관심종목에 담을 종목을 골라요',
+            name: koMessage('features.ticker-search.addMode.title'),
         });
         await expect(dialog).toBeVisible();
         // 입력 전에는 인기 종목이 담기 토글로 보인다(검색 서버 없이도 확인된다).
@@ -96,7 +106,9 @@ test.describe('watchlist (anonymous → signup merge)', () => {
 
         await dialog.getByRole('button', { name: '완료' }).click();
         await expect(dialog).toBeHidden();
-        const list = page.getByRole('list', { name: '관심종목 목록' });
+        const list = page.getByRole('list', {
+            name: koMessage('features.watchlist.section.list'),
+        });
         await expect(list.locator('a[href="/AAPL"]')).toBeVisible({
             timeout: SETTLE_TIMEOUT_MS,
         });
@@ -110,18 +122,28 @@ test.describe('watchlist (anonymous → signup merge)', () => {
         const email = `e2e-watchlist-${Date.now()}@test.com`;
         await page.goto('/signup');
         await page.getByLabel('이메일').fill(email);
-        await page.getByRole('button', { name: '인증 코드 받기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.mail-alert.sendCode'),
+            })
+            .click();
         const codeField = page.getByLabel('인증 코드');
         await expect(codeField).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
         const debug = await getEmailDebug(email);
         expect(debug?.code).toMatch(/^\d{6}$/);
         await codeField.fill(debug!.code!);
-        await page.getByRole('button', { name: '코드 확인' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.auth-signup.SignupForm.7b5f5a'),
+            })
+            .click();
         const passwordField = page.getByLabel('비밀번호', { exact: true });
         await expect(passwordField).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
         await passwordField.fill('E2eWatchlist1!');
         await page.getByLabel('모두 동의').check();
-        await page.getByRole('button', { name: '회원가입' }).click();
+        await page
+            .getByRole('button', { name: koMessage('shared.seo.signup.title') })
+            .click();
 
         // 가입 기본 랜딩은 /portfolio(resolvePostSignupDestination). 병합 토스트는 여기서 뜬다.
         await page.waitForURL(/\/portfolio$/, { timeout: SETTLE_TIMEOUT_MS });
@@ -133,12 +155,16 @@ test.describe('watchlist (anonymous → signup merge)', () => {
             { timeout: SETTLE_TIMEOUT_MS }
         );
         await expect(
-            status.getByRole('link', { name: '관심종목 보기' })
+            status.getByRole('link', {
+                name: koMessage('features.watchlist.toast.viewWatchlist'),
+            })
         ).toHaveAttribute('href', '/watchlist');
 
         // 서버 목록으로 바뀌었고 로컬은 비었다.
         await page.goto('/watchlist');
-        const list = page.getByRole('list', { name: '관심종목 목록' });
+        const list = page.getByRole('list', {
+            name: koMessage('features.watchlist.section.list'),
+        });
         await expect(list.getByRole('listitem')).toHaveCount(2, {
             timeout: SETTLE_TIMEOUT_MS,
         });

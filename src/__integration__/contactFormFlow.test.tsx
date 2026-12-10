@@ -2,6 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ContactForm } from '@/features/contact-form/ui/ContactForm';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
@@ -53,9 +54,15 @@ describe('Contact Form Flow', () => {
         render(<ContactForm />);
         expect(screen.getByLabelText('제목')).toBeInTheDocument();
         expect(screen.getByLabelText('이메일')).toBeInTheDocument();
-        expect(screen.getByLabelText('문의 내용')).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '문의 보내기' })
+            screen.getByLabelText(
+                koMessage('features.contact-form.ContactForm.91c89b')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', {
+                name: koMessage('features.contact-form.ContactForm.4de00c'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -65,7 +72,9 @@ describe('Contact Form Flow', () => {
         await user.type(screen.getByLabelText('제목'), '버그 신고');
         await user.type(screen.getByLabelText('이메일'), 'test@test.com');
         await user.type(
-            screen.getByLabelText('문의 내용'),
+            screen.getByLabelText(
+                koMessage('features.contact-form.ContactForm.91c89b')
+            ),
             '차트가 로딩되지 않습니다'
         );
         expect(screen.getByLabelText('제목')).toHaveValue('버그 신고');

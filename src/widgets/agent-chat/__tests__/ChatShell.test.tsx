@@ -91,6 +91,7 @@ import {
 } from 'vitest';
 import { AGENT_ERROR_CODES } from '@/features/agent-chat/lib/errorCodes';
 import { BELOW_LG_MEDIA_QUERY } from '@/shared/config/viewport';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MODULE_LOAD_TIMEOUT_MS } from '@/shared/test-utils/testTimeouts';
 import { ChatShell } from '@/widgets/agent-chat/ChatShell';
 import ko from '../../../../messages/ko.json';
@@ -275,7 +276,9 @@ describe('ChatShell error banner', () => {
             )
         );
         expect(
-            screen.getByText('비회원 대화는 저장되지 않아요.')
+            screen.getByText(
+                koMessage('widgets.agent-chat.ChatShell.guestNotice')
+            )
         ).toBeInTheDocument();
     });
 
@@ -405,7 +408,9 @@ describe('ChatShell chrome', () => {
         // on any particular internal vaul DOM structure.
         await waitFor(() =>
             expect(
-                screen.getAllByText('대화 목록').length
+                screen.getAllByText(
+                    koMessage('widgets.agent-chat.ChatShell.9a7569')
+                ).length
             ).toBeGreaterThanOrEqual(2)
         ); // mobile-bar button label + drawer title
     });
@@ -413,22 +418,30 @@ describe('ChatShell chrome', () => {
     /** 서랍은 화면 전체 높이라 사이트 헤더를 가린다 — 맨 위에서 홈으로 가거나 닫을 수 있어야 한다. */
     it('서랍 맨 위에 시그렌즈 홈 링크와 닫기 버튼이 있다', async () => {
         renderShell();
-        const trigger = screen.getByRole('button', { name: '대화 목록' });
+        const trigger = screen.getByRole('button', {
+            name: koMessage('widgets.agent-chat.ChatShell.9a7569'),
+        });
         fireEvent.click(trigger);
         const drawer = await findDrawer();
         // 맨 아래 레일 푸터에도 같은 링크가 있다 — 서랍의 첫 링크가 머리 쪽이어야 한다.
         const [firstLink] = within(drawer).getAllByRole('link');
-        expect(firstLink).toHaveAccessibleName('시그렌즈 홈으로');
+        expect(firstLink).toHaveAccessibleName(
+            koMessage('widgets.agent-chat.Sidebar.backToSiglens')
+        );
         expect(firstLink).toHaveAttribute('href', 'https://siglens.io/');
         // 푸터 쪽 같은 링크는 `lg` 미만(서랍)에서 숨겨 한 번만 보인다. jsdom은 CSS를 적용하지 않아 클래스로 본다.
         const homeLinks = within(drawer).getAllByRole('link', {
-            name: '시그렌즈 홈으로',
+            name: koMessage('widgets.agent-chat.Sidebar.backToSiglens'),
         });
         expect(homeLinks).toHaveLength(2);
         expect(homeLinks[1]).toHaveClass('hidden', 'lg:inline-flex');
 
         fireEvent.click(
-            within(drawer).getByRole('button', { name: '대화 목록 닫기' })
+            within(drawer).getByRole('button', {
+                name: koMessage(
+                    'widgets.agent-chat.ChatShell.closeConversations'
+                ),
+            })
         );
         expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
@@ -438,9 +451,7 @@ describe('ChatShell chrome', () => {
         renderShell();
         fireEvent.click(screen.getByRole('button', { name: /대화 목록/ }));
         // 지연 청크가 붙을 틈을 준 뒤에도 서랍이 없어야 한다.
-        await act(async () => {
-            await new Promise(resolve => setTimeout(resolve, 0));
-        });
+        await act(async () => {});
         expect(document.getElementById('agent-chat-sidebar-drawer')).toBeNull();
     });
 
@@ -841,7 +852,11 @@ describe('ChatShell — MessageList key (spec §3.9)', () => {
         mockStream.status = 'idle';
         mockStream.regenerate.mockClear();
         renderShell();
-        fireEvent.click(screen.getByRole('button', { name: '다시 생성' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.agent-chat.MessageList.43da5e'),
+            })
+        );
         expect(mockStream.regenerate).toHaveBeenCalledTimes(1);
         expect(mockStream.edit).not.toHaveBeenCalled();
     });
@@ -1022,10 +1037,12 @@ describe('ChatShell sidebar rename/delete wiring', () => {
         );
         fireEvent.click(
             within(rowFor('Old title')).getByRole('button', {
-                name: '이름 변경',
+                name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
             })
         );
-        const input = screen.getByRole('textbox', { name: '대화 이름' });
+        const input = screen.getByRole('textbox', {
+            name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+        });
         fireEvent.change(input, { target: { value: 'New title' } });
         await act(async () => {
             fireEvent.submit(input);
@@ -1057,10 +1074,12 @@ describe('ChatShell sidebar rename/delete wiring', () => {
         );
         fireEvent.click(
             within(rowFor('Old title')).getByRole('button', {
-                name: '이름 변경',
+                name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
             })
         );
-        const input = screen.getByRole('textbox', { name: '대화 이름' });
+        const input = screen.getByRole('textbox', {
+            name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+        });
         fireEvent.change(input, { target: { value: 'New title' } });
         await act(async () => {
             fireEvent.submit(input);

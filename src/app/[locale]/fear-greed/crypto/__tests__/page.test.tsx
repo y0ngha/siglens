@@ -35,7 +35,6 @@ import {
 } from 'vitest';
 import FearGreedCryptoRoutePage, {
     generateMetadata,
-    revalidate,
 } from '@/app/[locale]/fear-greed/crypto/page';
 import { getMarketFearGreedCryptoStatic } from '@/entities/market-fear-greed/api/marketFearGreedCryptoStaticCache';
 import type { MarketFearGreedCryptoHubView } from '@/entities/market-fear-greed/model';
@@ -85,10 +84,6 @@ function jsonLdBlocks(container: HTMLElement): Record<string, unknown>[] {
 describe('/fear-greed/crypto page', () => {
     beforeEach(() => {
         mockLoader.mockResolvedValue(EMPTY);
-    });
-
-    it('caches for an hour (literal)', () => {
-        expect(revalidate).toBe(3600);
     });
 
     describe('generateMetadata', () => {
@@ -164,7 +159,9 @@ describe('/fear-greed/crypto page', () => {
             expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
                 '코인 공포탐욕지수'
             );
-            const nav = screen.getByRole('navigation', { name: '지역 선택' });
+            const nav = screen.getByRole('navigation', {
+                name: koMessage('shared.ui.RegionTabs.1eafbd'),
+            });
             expect(nav).toHaveTextContent('미국');
             expect(nav).toHaveTextContent('한국');
             expect(
@@ -197,7 +194,7 @@ describe('/fear-greed/crypto page', () => {
 
             const faq = screen.getByRole('heading', {
                 level: 2,
-                name: '자주 묻는 질문',
+                name: koMessage('app.economy.page.ae2ce9'),
             }).parentElement as HTMLElement;
             for (const needle of [
                 /alternative\.me/,
@@ -295,10 +292,15 @@ describe('/fear-greed/crypto 지난 점수 기록', () => {
         });
 
         expect(
-            screen.getByRole('heading', { level: 2, name: '지난 점수 기록' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('group', { name: '극단 구간 기록' })
+            screen.getByRole('group', {
+                name: koMessage('views.symbol.fearGreedFacts.extremeZoneTitle'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByText(/이 지수 점수가 계산된 날/)
@@ -315,10 +317,14 @@ describe('/fear-greed/crypto 지난 점수 기록', () => {
         });
 
         expect(
-            screen.queryByRole('heading', { name: '지난 점수 기록' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('group', { name: '극단 구간 기록' })
+            screen.queryByRole('group', {
+                name: koMessage('views.symbol.fearGreedFacts.extremeZoneTitle'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -331,10 +337,14 @@ describe('/fear-greed/crypto 지난 점수 기록', () => {
         });
 
         expect(
-            screen.queryByRole('heading', { name: '지난 점수 기록' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('group', { name: '극단 구간 기록' })
+            screen.queryByRole('group', {
+                name: koMessage('views.symbol.fearGreedFacts.extremeZoneTitle'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -347,7 +357,9 @@ describe('/fear-greed/crypto 지난 점수 기록', () => {
         });
 
         expect(
-            screen.queryByRole('heading', { name: '지난 점수 기록' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).not.toBeInTheDocument();
     });
 });

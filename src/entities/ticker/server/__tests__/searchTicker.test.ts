@@ -94,6 +94,19 @@ const microsoft: FmpSearchResult = {
     exchangeFullName: 'NASDAQ Global Select',
 };
 
+/**
+ * fire-and-forget으로 도는 번역·저장이 끝나도록 대기 중인 작업을 비운다.
+ * fake timer 진행은 실제 매크로태스크를 한 번 넘겨 주므로 실시간을 기다리지 않는다.
+ */
+async function flushBackground(): Promise<void> {
+    vi.useFakeTimers();
+    try {
+        await vi.advanceTimersByTimeAsync(0);
+    } finally {
+        vi.useRealTimers();
+    }
+}
+
 describe('searchTicker', () => {
     beforeEach(() => {
         _resetInFlightTranslationsForTest();
@@ -499,7 +512,7 @@ describe('searchTicker', () => {
         translateCompanyNamesMock.mockResolvedValue({ AAPL: '애플' });
 
         const result = await runWithoutServerLlm(() => searchTicker('AAPL'));
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
 
         expect(result.map(r => r.symbol)).toEqual(['AAPL']);
         expect(translateCompanyNamesMock).not.toHaveBeenCalled();
@@ -551,7 +564,7 @@ describe('searchTicker', () => {
 
         it('(a) 같은 질의를 API로 다시 부르면 캐시를 적중해 FMP를 다시 부르지 않는다', async () => {
             await runWithoutServerLlm(() => searchTicker('AAPL'));
-            await new Promise(resolve => setImmediate(resolve));
+            await flushBackground();
             const again = await runWithoutServerLlm(() => searchTicker('AAPL'));
 
             expect(again.map(r => r.symbol)).toEqual(['AAPL']);
@@ -561,10 +574,10 @@ describe('searchTicker', () => {
 
         it('(b) 그 뒤 웹 호출은 API 항목에 가려지지 않고 번역을 정확히 한 번 시도하며, 치유된 결과를 이어서 내준다', async () => {
             await runWithoutServerLlm(() => searchTicker('AAPL'));
-            await new Promise(resolve => setImmediate(resolve));
+            await flushBackground();
 
             await searchTicker('AAPL');
-            await new Promise(resolve => setImmediate(resolve));
+            await flushBackground();
             expect(searchBySymbolMock).toHaveBeenCalledTimes(2);
             expect(translateCompanyNamesMock).toHaveBeenCalledTimes(1);
             expect(store.has(buildTickerSearchCacheKey('AAPL'))).toBe(true);
@@ -577,7 +590,7 @@ describe('searchTicker', () => {
 
         it('(c) 웹은 API 전용 키를 읽지 않는다 — 웹 경로의 키·수명은 그대로다', async () => {
             await searchTicker('AAPL');
-            await new Promise(resolve => setImmediate(resolve));
+            await flushBackground();
             expect(mockCache.get).not.toHaveBeenCalledWith(
                 buildApiTickerSearchCacheKey('AAPL')
             );
@@ -597,7 +610,7 @@ describe('searchTicker', () => {
         getKoreanNamesMock.mockResolvedValue({ AAPL: '애플' });
 
         await runWithoutServerLlm(() => searchTicker('AAPL'));
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
 
         expect(translateCompanyNamesMock).not.toHaveBeenCalled();
         expect(mockCache.set).toHaveBeenCalledTimes(1);
@@ -729,7 +742,7 @@ describe('searchTicker', () => {
         expect(result).toHaveLength(1);
 
         // Wait for fire-and-forget to settle
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(warnSpy).toHaveBeenCalledWith(
             '[searchTicker] background translation failed',
             expect.any(Error)
@@ -749,7 +762,7 @@ describe('searchTicker', () => {
         expect(result).toHaveLength(1);
 
         // Wait for fire-and-forget to settle
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(warnSpy).toHaveBeenCalledWith(
             '[searchTicker] cache write failed',
             expect.any(Error)

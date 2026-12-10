@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    DEFAULT_STATEMENT_CURRENCY,
-    deriveStatementCurrency,
-} from '@/widgets/financials/utils/statementCurrency';
+import { deriveStatementCurrency } from '@/widgets/financials/utils/statementCurrency';
 
 type Rows = Parameters<typeof deriveStatementCurrency>[0];
 
@@ -20,12 +17,6 @@ function rowsWith(
         cashFlow: toRows(cashFlow),
     };
 }
-
-describe('DEFAULT_STATEMENT_CURRENCY', () => {
-    it('기본 통화는 USD다', () => {
-        expect(DEFAULT_STATEMENT_CURRENCY).toBe('USD');
-    });
-});
 
 describe('deriveStatementCurrency', () => {
     it('행에 보고 통화가 없으면 심볼의 상장 통화를 쓴다', () => {

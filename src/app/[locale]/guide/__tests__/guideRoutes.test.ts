@@ -32,16 +32,13 @@ import { collectJsonLdData } from '@/__tests__/utils/collectJsonLdData';
 import GuideEntryRoute, {
     generateMetadata as entryMetadata,
     generateStaticParams as entryStaticParams,
-    revalidate as entryRevalidate,
 } from '@/app/[locale]/guide/[category]/[slug]/page';
 import GuideCategoryRoute, {
     generateMetadata as categoryMetadata,
     generateStaticParams as categoryStaticParams,
-    revalidate as categoryRevalidate,
 } from '@/app/[locale]/guide/[category]/page';
 import GuideHubRoute, {
     generateMetadata as hubMetadata,
-    revalidate as hubRevalidate,
 } from '@/app/[locale]/guide/page';
 import { loadGuideCatalog } from '@/entities/guide/api';
 import type { GuideCatalog } from '@/entities/guide/types';
@@ -89,12 +86,6 @@ function findProps(
 }
 
 describe('ISR 설정', () => {
-    it('허브·분류는 하루(86400), 항목은 1시간(3600) 리터럴이다', () => {
-        expect([hubRevalidate, categoryRevalidate, entryRevalidate]).toEqual([
-            86400, 86400, 3600,
-        ]);
-    });
-
     it('동적 세그먼트 라우트는 generateStaticParams가 빈 배열이다(on-demand ISR)', async () => {
         expect(await categoryStaticParams()).toEqual([]);
         expect(await entryStaticParams()).toEqual([]);

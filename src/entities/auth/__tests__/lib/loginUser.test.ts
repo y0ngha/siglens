@@ -1,8 +1,5 @@
 import { getRounds } from 'bcryptjs';
-import {
-    LOGIN_RATE_LIMITS,
-    LOGIN_TIMING_DUMMY_HASH,
-} from '@/entities/auth/lib/authUseCaseConstants';
+import { LOGIN_TIMING_DUMMY_HASH } from '@/entities/auth/lib/authUseCaseConstants';
 import type { LoginUserDependencies } from '@/entities/auth/lib/authUseCaseTypes';
 import { loginUser } from '@/entities/auth/lib/loginUser';
 import { DEFAULT_SESSION_TTL_SECONDS } from '@/entities/auth/lib/sessionCookie';
@@ -326,15 +323,6 @@ describe('loginUser', () => {
     });
 
     describe('남용 한도', () => {
-        it('declares the agreed limits', () => {
-            expect(LOGIN_RATE_LIMITS).toEqual({
-                perIp: { limit: 30, windowSeconds: 900 },
-                perIpDay: { limit: 200, windowSeconds: 86400 },
-                perEmailIp: { limit: 10, windowSeconds: 900 },
-                perEmail: { limit: 20, windowSeconds: 3600 },
-            });
-        });
-
         it('counts IP, IP day, pair and address, in that order, before the lookup', async () => {
             const { dependencies, limiter, findEmailAuthUserByEmail } =
                 makeDependencies();

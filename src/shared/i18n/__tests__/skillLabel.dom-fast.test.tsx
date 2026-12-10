@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { useSkillLabel } from '@/shared/i18n/skillLabel';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import enMessages from '../../../../messages/en.json';
 import jaMessages from '../../../../messages/ja.json';
@@ -121,7 +122,9 @@ describe('useSkillLabel — 영문 이름 스킬의 한국어 표시명', () => 
             locale: 'ko',
         });
 
-        expect(screen.getByTestId('label')).toHaveTextContent('하락 장악형');
+        expect(screen.getByTestId('label')).toHaveTextContent(
+            koMessage('shared.skillName.Bearish Engulfing Guide')
+        );
     });
 
     it('en은 영문 원본 이름을 그대로 유지한다 — 번역으로 이름이 흔들리지 않는다', () => {

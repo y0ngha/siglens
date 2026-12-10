@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { OverallAnalysisResponse } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OverallSummaryCard } from '@/widgets/overall/ui/summary/OverallSummaryCard';
 
 const RESULT: OverallAnalysisResponse = {
@@ -21,7 +22,9 @@ describe('OverallSummaryCard', () => {
     it('헤드라인 첫 문장을 굵게, 나머지를 아래에, 분석 시각(KST)을 함께 보여 준다', () => {
         render(<OverallSummaryCard result={RESULT} />);
 
-        const card = screen.getByRole('region', { name: '한눈에 보기' });
+        const card = screen.getByRole('region', {
+            name: koMessage('widgets.overall.summaryCard.title'),
+        });
         const [first, rest] = card.querySelectorAll('p');
         expect(first).toHaveTextContent(
             'NVDA는 하락 추세 속 단기 반등을 시도하는 자리에 있어요.'
@@ -44,7 +47,9 @@ describe('OverallSummaryCard', () => {
         const { analyzedAt: _omit, ...legacy } = RESULT;
         render(<OverallSummaryCard result={legacy} />);
 
-        const card = screen.getByRole('region', { name: '한눈에 보기' });
+        const card = screen.getByRole('region', {
+            name: koMessage('widgets.overall.summaryCard.title'),
+        });
         expect(card.querySelector('time')).toBeNull();
         expect(card).toHaveTextContent('단기 반등을 시도하는 자리에 있어요.');
     });

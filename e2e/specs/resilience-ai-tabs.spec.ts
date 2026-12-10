@@ -2,6 +2,7 @@ import {
     E2E_FORCE_FINANCIALS_ERROR_COOKIE,
     E2E_FORCE_CONGRESS_ERROR_COOKIE,
 } from '@/shared/api/e2eAnalysisStub';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -51,7 +52,9 @@ test.describe('financials AI summary — error boundary recovery', () => {
 
         // 에러는 한 위젯에 격리된다 — 탭 네비게이션은 여전히 살아 있다.
         await expect(
-            page.getByRole('navigation', { name: '분석 종류' })
+            page.getByRole('navigation', {
+                name: koMessage('views.symbol.SymbolTabs.765f05'),
+            })
         ).toBeVisible();
 
         // 쿠키를 비워 재시도 시 캐시 픽스처로 복구되도록 준비한다.
@@ -94,7 +97,9 @@ test.describe('congress AI trend — error boundary recovery', () => {
 
         // 에러는 한 위젯에 격리된다 — 탭 네비게이션은 여전히 살아 있다.
         await expect(
-            page.getByRole('navigation', { name: '분석 종류' })
+            page.getByRole('navigation', {
+                name: koMessage('views.symbol.SymbolTabs.765f05'),
+            })
         ).toBeVisible();
 
         // 쿠키를 비워 재시도 시 캐시 픽스처로 복구되도록 준비한다.

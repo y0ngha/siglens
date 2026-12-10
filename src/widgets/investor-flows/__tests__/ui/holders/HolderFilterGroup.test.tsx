@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { HolderFilterGroup } from '../../../ui/holders/HolderFilterGroup';
 
 const COUNTS = { all: 10, new: 3, exited: 2 };
@@ -30,7 +31,9 @@ describe('HolderFilterGroup', () => {
             'false'
         );
         expect(
-            screen.getByRole('group', { name: '보기 필터' })
+            screen.getByRole('group', {
+                name: koMessage('widgets.investor-flows.holders.filterLabel'),
+            })
         ).toBeInTheDocument();
     });
 

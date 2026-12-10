@@ -1,13 +1,4 @@
-import {
-    missingAssetMentions,
-    SUPPORTED_ASSET_IDS,
-} from '@/shared/config/supportedAssets';
-
-describe('SUPPORTED_ASSET_IDS', () => {
-    it('자산군 세 개를 선언 순서대로 담는다', () => {
-        expect(SUPPORTED_ASSET_IDS).toEqual(['usEquity', 'krEquity', 'crypto']);
-    });
-});
+import { missingAssetMentions } from '@/shared/config/supportedAssets';
 
 describe('missingAssetMentions', () => {
     it('모든 자산군을 언급하면 빈 배열이다', () => {

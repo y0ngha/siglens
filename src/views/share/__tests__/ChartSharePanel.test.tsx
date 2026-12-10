@@ -7,6 +7,7 @@
 
 import { render, screen, waitFor } from '@testing-library/react';
 import type { Bar, KeyLevels } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { toShareKeyLevels } from '@/views/share/lib/shareKeyLevels';
 import { ChartSharePanel } from '@/views/share/ui/chart/ChartSharePanel';
 
@@ -87,7 +88,9 @@ describe('ChartSharePanel', () => {
         await waitFor(() => expect(mockAnalysisPanel).toHaveBeenCalled());
         const props = mockAnalysisPanel.mock.lastCall?.[0];
         expect(props).not.toHaveProperty('hideTrendBadge');
-        expect(screen.queryByText('한눈에 보기')).toBeNull();
+        expect(
+            screen.queryByText(koMessage('views.methodology.overview.title'))
+        ).toBeNull();
     });
 
     it('passes the empty clustered structure when the snapshot has no keyLevels', async () => {

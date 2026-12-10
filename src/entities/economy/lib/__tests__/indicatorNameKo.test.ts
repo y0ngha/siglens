@@ -3,7 +3,6 @@ import {
     normalizeIndicatorName,
     koreanizePeriodToken,
     indicatorLabelKoFromMaps,
-    INDICATOR_NAME_KO,
 } from '@/entities/economy/lib/indicatorNameKo';
 
 describe('normalizeIndicatorName', () => {
@@ -101,16 +100,6 @@ describe('indicatorLabelKoFromMaps', () => {
         expect(
             indicatorLabelKoFromMaps('Totally Unknown Thing (Apr)', {}, 'ko')
         ).toBe('Totally Unknown Thing (Apr)');
-    });
-
-    it('seeds the dictionary with confirmed common indicators', () => {
-        expect(INDICATOR_NAME_KO['Nonfarm Payrolls']).toBe('비농업 고용');
-        expect(INDICATOR_NAME_KO['ADP Employment Change']).toBe(
-            'ADP 고용 변화'
-        );
-        expect(INDICATOR_NAME_KO['10-Year Note Auction']).toBe(
-            '10년물 국채 입찰'
-        );
     });
 });
 

@@ -5,6 +5,7 @@ import type {
     ClusteredKeyLevels,
     ModelId,
 } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AnalysisPanel } from '@/widgets/analysis/AnalysisPanel';
 import { ModelSelector } from '@/widgets/analysis/ModelSelector';
 
@@ -166,7 +167,11 @@ describe('Analysis Flow', () => {
                 allowedModels={['gemini-3.5-flash-lite' as ModelId]}
             />
         );
-        expect(screen.getByLabelText('AI 분석 모델 선택')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(
+                koMessage('widgets.analysis.ModelSelector.1db1df')
+            )
+        ).toBeInTheDocument();
     });
 
     it('calls onModelChange when the model selector is used', async () => {
@@ -182,7 +187,11 @@ describe('Analysis Flow', () => {
             />
         );
         const user = userEvent.setup();
-        await user.click(screen.getByLabelText('AI 분석 모델 선택'));
+        await user.click(
+            screen.getByLabelText(
+                koMessage('widgets.analysis.ModelSelector.1db1df')
+            )
+        );
 
         const flashOption = screen
             .getAllByRole('option')
@@ -210,7 +219,9 @@ describe('Analysis Flow', () => {
             />
         );
 
-        expect(screen.getByText('AI 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.f0cdeb'))
+        ).toBeInTheDocument();
         expect(
             screen.getByText('중기 상승 추세가 유지되는 구간입니다.')
         ).toBeInTheDocument();
@@ -221,10 +232,14 @@ describe('Analysis Flow', () => {
         expect(screen.getByText('220.00')).toBeInTheDocument();
         expect(screen.getByText('200.00')).toBeInTheDocument();
         // 패턴 아코디언.
-        expect(screen.getByText('차트 패턴')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.bdeea2'))
+        ).toBeInTheDocument();
         expect(screen.getByText('상승 삼각형')).toBeInTheDocument();
         // 보조지표.
-        expect(screen.getByText('보조지표')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.2a1bed'))
+        ).toBeInTheDocument();
         expect(screen.getByText('RSI')).toBeInTheDocument();
     });
 
@@ -240,9 +255,13 @@ describe('Analysis Flow', () => {
             />
         );
 
-        expect(screen.getByText('AI 분석')).toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: '리포트 복사' })
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.f0cdeb'))
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', {
+                name: koMessage('widgets.analysis.AnalysisPanel.32f681'),
+            })
         ).not.toBeInTheDocument();
     });
 

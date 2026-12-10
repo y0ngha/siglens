@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SkillsShowcase } from '../SkillsShowcase';
 import type { HomeSkillItem } from '../utils/toSkillShowcaseItems';
 
@@ -58,7 +59,11 @@ describe('SkillsShowcase 탭 패널 마운트', () => {
         const user = userEvent.setup();
         render(<SkillsShowcase skills={SKILLS} />);
 
-        await user.click(screen.getByRole('tab', { name: '캔들 패턴' }));
+        await user.click(
+            screen.getByRole('tab', {
+                name: koMessage('widgets.home.skillFilter.candlestick'),
+            })
+        );
 
         expect(cardsIn(screen.getByRole('tabpanel'))).toBe(0);
     });

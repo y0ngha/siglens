@@ -1200,7 +1200,7 @@ describe('useAnalysis', () => {
             // 호출하므로, rerender 직후 동기 단언은 스푸리어스 restart를 놓친다
             // (react-query의 dispatch가 다음 tick으로 미뤄짐). 한 tick 플러시한
             // 뒤에 단언해야 버그가 있을 때 이 테스트가 실제로 실패한다.
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await act(async () => {});
 
             // symbol 변경으로 인한 avg 변경은 "홀딩 값이 실제로 바뀐 것"이 아니라
             // "보고 있는 심볼이 바뀐 것"이므로 재분석을 트리거하지 않아야 한다 —
@@ -1469,7 +1469,7 @@ describe('useAnalysis', () => {
             // holding-change effect의 setState는 마이크로태스크를 거치지 않고
             // effect 본문에서 동기 호출되지만, `restartAnalysis` 트리거 여부와
             // 대칭적으로 한 tick 플러시한 뒤 단언한다(sibling nav 테스트와 동일 패턴).
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await act(async () => {});
 
             expect(result.current.isPersonalized).toBe(false);
         });
@@ -1680,7 +1680,7 @@ describe('useAnalysis — AI 자동 실행 게이트', () => {
         rerender({ allowed: true });
 
         // 열린 뒤에도 같은 분석을 다시 받지 않는다(mountRetryPhaseRef = done).
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await act(async () => {});
         expect(mockSubmit).toHaveBeenCalledTimes(1);
     });
 });

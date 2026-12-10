@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ConsentCheckboxGroup } from '@/shared/ui/auth/ConsentCheckboxGroup';
 
 describe('ConsentCheckboxGroup', () => {
@@ -28,7 +29,9 @@ describe('ConsentCheckboxGroup', () => {
 
     it('renders fieldset with sr-only legend', () => {
         render(<Renderer />);
-        expect(screen.getByText('동의 항목')).toHaveClass('sr-only');
+        expect(
+            screen.getByText(koMessage('shared.ui.ConsentCheckboxGroup.1f835a'))
+        ).toHaveClass('sr-only');
     });
 
     it('renders three checkboxes (master + privacy + tos)', () => {
@@ -40,7 +43,9 @@ describe('ConsentCheckboxGroup', () => {
     it('checking master toggles both individual checkboxes', async () => {
         const user = userEvent.setup();
         render(<Renderer />);
-        const master = screen.getByLabelText('모두 동의');
+        const master = screen.getByLabelText(
+            koMessage('shared.ui.ConsentCheckboxGroup.847c16')
+        );
         await user.click(master);
         expect(
             screen.getByLabelText(/개인정보 수집 및 이용 동의/)
@@ -51,7 +56,9 @@ describe('ConsentCheckboxGroup', () => {
     it('unchecking master clears both individuals', async () => {
         const user = userEvent.setup();
         render(<Renderer initialPrivacy initialTos />);
-        const master = screen.getByLabelText('모두 동의');
+        const master = screen.getByLabelText(
+            koMessage('shared.ui.ConsentCheckboxGroup.847c16')
+        );
         await user.click(master);
         expect(
             screen.getByLabelText(/개인정보 수집 및 이용 동의/)
@@ -71,12 +78,18 @@ describe('ConsentCheckboxGroup', () => {
 
     it('master shows checked when both individuals checked', () => {
         render(<Renderer initialPrivacy initialTos />);
-        expect(screen.getByLabelText('모두 동의')).toBeChecked();
+        expect(
+            screen.getByLabelText(
+                koMessage('shared.ui.ConsentCheckboxGroup.847c16')
+            )
+        ).toBeChecked();
     });
 
     it('master shows indeterminate when only one individual checked', () => {
         render(<Renderer initialPrivacy initialTos={false} />);
-        const master = screen.getByLabelText('모두 동의') as HTMLInputElement;
+        const master = screen.getByLabelText(
+            koMessage('shared.ui.ConsentCheckboxGroup.847c16')
+        ) as HTMLInputElement;
         expect(master.indeterminate).toBe(true);
         expect(master.checked).toBe(false);
     });
@@ -111,7 +124,7 @@ describe('ConsentCheckboxGroup', () => {
     it('detail links open in new tab with rel=noopener and aria-label', () => {
         render(<Renderer />);
         const privacyLink = screen.getByLabelText(
-            '개인정보처리방침 자세히 보기'
+            koMessage('shared.ui.ConsentCheckboxGroup.4eafc4')
         );
         expect(privacyLink).toHaveAttribute('target', '_blank');
         expect(privacyLink.getAttribute('rel')).toContain('noopener');

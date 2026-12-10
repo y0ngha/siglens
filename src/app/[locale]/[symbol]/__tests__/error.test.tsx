@@ -5,6 +5,7 @@ import {
     SymbolBottomAdProvider,
     useSymbolBottomAdSuppressed,
 } from '@/features/ad-slot/model/SymbolBottomAdContext';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import SymbolError from '../error';
 
 describe('SymbolError ([symbol] subtree error boundary)', () => {
@@ -21,7 +22,9 @@ describe('SymbolError ([symbol] subtree error boundary)', () => {
         const reset = vi.fn();
         render(<SymbolError error={error} reset={reset} />);
 
-        screen.getByRole('button', { name: '다시 시도' }).click();
+        screen
+            .getByRole('button', { name: koMessage('app.symbol.error.0c767c') })
+            .click();
 
         expect(reset).toHaveBeenCalledTimes(1);
     });

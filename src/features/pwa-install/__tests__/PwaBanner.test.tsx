@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { usePwaInstall } from '@/features/pwa-install/hooks/usePwaInstall';
 import { PwaBanner } from '@/features/pwa-install/ui/PwaBanner';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/features/pwa-install/hooks/usePwaInstall');
 
@@ -26,14 +27,20 @@ describe('PwaBanner', () => {
         // globals.css의 FAB 들어올림·시트 펼침 숨김 규칙이 이 속성을 본다.
         expect(shell).toHaveAttribute('data-pwa-banner', 'bottom');
         // 고정 오버레이는 이름 있는 region 랜드마크로 노출된다.
-        expect(screen.getByRole('region', { name: '앱 설치 안내' })).toBe(
-            shell
-        );
         expect(
-            screen.getByRole('button', { name: '설치하기' })
+            screen.getByRole('region', {
+                name: koMessage('features.pwa-install.PwaBanner.31ff7b'),
+            })
+        ).toBe(shell);
+        expect(
+            screen.getByRole('button', {
+                name: koMessage('features.pwa-install.PwaBanner.15236a'),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '배너 닫기' })
+            screen.getByRole('button', {
+                name: koMessage('features.pwa-install.PwaBanner.9631f3'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -107,7 +114,11 @@ describe('PwaBanner', () => {
             handleModalClose: vi.fn(),
         });
         render(<PwaBanner />);
-        fireEvent.click(screen.getByRole('button', { name: '배너 닫기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('features.pwa-install.PwaBanner.9631f3'),
+            })
+        );
         expect(handleDismiss).toHaveBeenCalledTimes(1);
     });
 
@@ -122,7 +133,11 @@ describe('PwaBanner', () => {
             handleModalClose: vi.fn(),
         });
         render(<PwaBanner />);
-        fireEvent.click(screen.getByRole('button', { name: '설치하기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('features.pwa-install.PwaBanner.15236a'),
+            })
+        );
         expect(handleInstall).toHaveBeenCalledTimes(1);
     });
 

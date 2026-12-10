@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { FundamentalAnalysisResponse } from '@y0ngha/siglens-core';
 import { describe, it, expect } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FundamentalSnapshotProse } from '../renderers/FundamentalSnapshotProse';
 
 // 스냅샷 저장소 content는 harvest.ts가 core prewarmFundamental(→submitFundamentalAnalysis)의
@@ -173,8 +174,16 @@ describe('FundamentalSnapshotProse', () => {
         );
 
         expect(screen.getByText(CONCLUSION_TEXT)).toBeInTheDocument();
-        expect(screen.queryByText('카테고리별 평가')).not.toBeInTheDocument();
-        expect(screen.queryByText('위험 요인')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.FundamentalSnapshotProse.74f3b1')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.FundamentalSnapshotProse.af0480')
+            )
+        ).not.toBeInTheDocument();
     });
 });
 
@@ -190,7 +199,11 @@ describe('FundamentalSnapshotProse — 기준일 표기 (C1 감사)', () => {
             />
         );
 
-        expect(screen.getByText('지난 AI 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.SnapshotSummarySection.220156')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText(/2026년 7월 31일 미국 장마감 기준/)
         ).toBeInTheDocument();

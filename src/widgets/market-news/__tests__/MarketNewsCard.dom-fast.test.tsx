@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, type MockInstance } from 'vitest';
 import type { MarketNewsCardItem } from '@/entities/market-news/lib/toCardItem';
 import type { EnumLabelTranslator } from '@/shared/lib/enumLabelTranslator';
 import { sentimentLabel, SENTIMENT_CLASS } from '@/shared/lib/sentimentDisplay';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MarketNewsCard } from '@/widgets/market-news/MarketNewsCard';
 
 let t: EnumLabelTranslator;
@@ -192,7 +193,11 @@ describe('MarketNewsCard는', () => {
             />
         );
         // AnalysisSkeleton renders "AI 분석 중…" text
-        expect(screen.getByText('AI 분석 중…')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.market-news.MarketNewsCard.d12df8')
+            )
+        ).toBeInTheDocument();
         // Sentiment badge text (e.g. '긍정') must not be in the DOM
         expect(screen.queryByText(sentimentLabel('bullish', t))).toBeNull();
     });
@@ -333,7 +338,11 @@ describe('MarketNewsCard는', () => {
 
         it('보강 전 카드는 기본적으로 스켈레톤을 보인다', () => {
             render(<MarketNewsCard category="general" item={PENDING} />);
-            expect(screen.getByText('AI 분석 중…')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('widgets.market-news.MarketNewsCard.d12df8')
+                )
+            ).toBeInTheDocument();
         });
 
         it('true이면 보강 전 카드도 스켈레톤 없이 그리고 출처를 보인다', () => {
@@ -344,7 +353,11 @@ describe('MarketNewsCard는', () => {
                     enrichmentStopped
                 />
             );
-            expect(screen.queryByText('AI 분석 중…')).not.toBeInTheDocument();
+            expect(
+                screen.queryByText(
+                    koMessage('widgets.market-news.MarketNewsCard.d12df8')
+                )
+            ).not.toBeInTheDocument();
             expect(screen.getByText('CoinWire')).toBeInTheDocument();
         });
     });

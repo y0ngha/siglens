@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { InvestorFlowsSummary } from '../InvestorFlowsSummary';
 import { InvestorFlowsSummarySkeleton } from '../InvestorFlowsSummarySkeleton';
 import { InvestorFlowsSummaryView } from '../InvestorFlowsSummaryView';
@@ -43,10 +44,14 @@ describe('InvestorFlowsSummaryView', () => {
         expect(screen.getByText('IN이 우세해요.')).toBeInTheDocument();
         expect(screen.getByText('클러스터 매수')).toBeInTheDocument();
         expect(
-            screen.getByRole('heading', { name: '유의할 점' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.investor-flows.ai.risks'),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.queryByRole('heading', { name: '데이터 참고' })
+            screen.queryByRole('heading', {
+                name: koMessage('widgets.investor-flows.ai.dataNotes'),
+            })
         ).toBeNull();
     });
 
@@ -63,7 +68,9 @@ describe('InvestorFlowsSummaryView', () => {
             />
         );
         expect(
-            screen.getByRole('heading', { name: 'AI 수급 해석' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.investor-flows.ai.title'),
+            })
         ).toBeInTheDocument();
         expect(screen.queryByRole('list')).toBeNull();
     });
@@ -118,7 +125,9 @@ describe('InvestorFlowsSummary', () => {
 describe('InvestorFlowsSummarySkeleton', () => {
     it('제목과 진행 문구를 낸다', () => {
         render(<InvestorFlowsSummarySkeleton />);
-        expect(screen.getByText('AI 수급 해석 진행 중…')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.investor-flows.ai.progress'))
+        ).toBeInTheDocument();
     });
 
     describe('결과 전 높이 예약(점수 카드가 밀리지 않게)', () => {

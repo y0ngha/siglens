@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -19,7 +20,9 @@ test.describe('contact dialog', () => {
     }) => {
         await page.goto('/');
 
-        await page.getByRole('button', { name: '문의하기' }).click();
+        await page
+            .getByRole('button', { name: koMessage('shared.ui.misc.contact') })
+            .click();
 
         const dialog = page.getByRole('dialog');
         await expect(dialog).toBeVisible();
@@ -30,28 +33,50 @@ test.describe('contact dialog', () => {
             .getByLabel('문의 내용')
             .fill('E2E 자동화 문의 내용입니다.');
 
-        await dialog.getByRole('button', { name: '문의 보내기' }).click();
+        await dialog
+            .getByRole('button', {
+                name: koMessage('features.contact-form.ContactForm.4de00c'),
+            })
+            .click();
 
-        await expect(page.getByText('문의가 접수되었습니다')).toBeVisible();
+        await expect(
+            page.getByText(
+                koMessage('features.contact-form.ContactSubmittedNotice.820d69')
+            )
+        ).toBeVisible();
         // 성공 안내가 오버레이가 아니라 form을 실제로 대체했음을 보장.
         await expect(
-            dialog.getByRole('button', { name: '문의 보내기' })
+            dialog.getByRole('button', {
+                name: koMessage('features.contact-form.ContactForm.4de00c'),
+            })
         ).toHaveCount(0);
     });
 
     test('an empty submit does not succeed', async ({ page }) => {
         await page.goto('/');
 
-        await page.getByRole('button', { name: '문의하기' }).click();
+        await page
+            .getByRole('button', { name: koMessage('shared.ui.misc.contact') })
+            .click();
 
         const dialog = page.getByRole('dialog');
         await expect(dialog).toBeVisible();
 
-        await dialog.getByRole('button', { name: '문의 보내기' }).click();
+        await dialog
+            .getByRole('button', {
+                name: koMessage('features.contact-form.ContactForm.4de00c'),
+            })
+            .click();
 
-        await expect(page.getByText('문의가 접수되었습니다')).toHaveCount(0);
         await expect(
-            dialog.getByRole('button', { name: '문의 보내기' })
+            page.getByText(
+                koMessage('features.contact-form.ContactSubmittedNotice.820d69')
+            )
+        ).toHaveCount(0);
+        await expect(
+            dialog.getByRole('button', {
+                name: koMessage('features.contact-form.ContactForm.4de00c'),
+            })
         ).toBeVisible();
     });
 });

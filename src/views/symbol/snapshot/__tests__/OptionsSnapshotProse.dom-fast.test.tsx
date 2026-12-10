@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { OptionsAnalysisResponse } from '@y0ngha/siglens-core';
 import { describe, it, expect } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { OptionsSnapshotProse } from '../renderers/OptionsSnapshotProse';
 
@@ -53,7 +54,9 @@ describe('OptionsSnapshotProse', () => {
         expect(text).toContain('2026-08-15');
         expect(text).toContain('콜 옵션 거래량이 급증했습니다.');
         expect(
-            screen.getByRole('heading', { name: '옵션 시장 요약' })
+            screen.getByRole('heading', {
+                name: koMessage('views.symbol.OptionsSnapshotProse.daaf55'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -175,7 +178,11 @@ describe('OptionsSnapshotProse', () => {
         );
 
         expect(screen.getByText(SUMMARY_TEXT)).toBeInTheDocument();
-        expect(screen.queryByText('만기별 해석')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OptionsSnapshotProse.935f5d')
+            )
+        ).not.toBeInTheDocument();
         expect(screen.queryByText('시그널')).not.toBeInTheDocument();
     });
 
@@ -235,7 +242,11 @@ describe('OptionsSnapshotProse', () => {
 
         expect(screen.getByText('시그널')).toBeInTheDocument();
         expect(screen.getByText(/변동성 확대/)).toBeInTheDocument();
-        expect(screen.queryByText('만기별 해석')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.OptionsSnapshotProse.935f5d')
+            )
+        ).not.toBeInTheDocument();
     });
 });
 
@@ -251,7 +262,11 @@ describe('OptionsSnapshotProse — 기준일 표기 (C1 감사)', () => {
             />
         );
 
-        expect(screen.getByText('지난 AI 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.SnapshotSummarySection.220156')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText(/2026년 7월 31일 미국 장마감 기준/)
         ).toBeInTheDocument();

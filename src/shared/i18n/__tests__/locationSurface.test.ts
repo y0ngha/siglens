@@ -1,16 +1,6 @@
-import {
-    DEFAULT_LOCATION_SURFACE,
-    resolveLocationSurface,
-} from '@/shared/i18n/locationSurface';
+import { resolveLocationSurface } from '@/shared/i18n/locationSurface';
 
 describe('resolveLocationSurface', () => {
-    it('기본 표면은 한국어 · 메인 호스트다', () => {
-        expect(DEFAULT_LOCATION_SURFACE).toEqual({
-            locale: 'ko',
-            onAiHost: false,
-        });
-    });
-
     it('첫 경로 세그먼트가 지원 로케일이면 그 로케일이다', () => {
         expect(resolveLocationSurface('siglens.io', '/en/foo/bar')).toEqual({
             locale: 'en',

@@ -4,7 +4,7 @@ vi.mock('@/entities/sitemap-entry/server', () => ({
 
 import { constants } from 'node:http2';
 import { SITEMAP_CACHE_CONTROL } from '@/app/api/sitemap/_shared/constants';
-import { dynamic, GET } from '@/app/api/sitemap/removal/[kind]/route';
+import { GET } from '@/app/api/sitemap/removal/[kind]/route';
 import { REMOVAL_SITEMAP_KINDS } from '@/entities/sitemap-entry/model';
 import { loadRemovalSitemapEntries } from '@/entities/sitemap-entry/server';
 
@@ -19,10 +19,6 @@ function callGET(kind: string): Promise<Response> {
 describe('GET /api/sitemap/removal/[kind]', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-    });
-
-    it('forces dynamic rendering', () => {
-        expect(dynamic).toBe('force-dynamic');
     });
 
     // 2026-10-05: 제거 sitemap은 §8이 금지한 82K 롱테일 재발견을 계속 먹이는 표면이라 은퇴했다.

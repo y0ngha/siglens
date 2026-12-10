@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { MarketBriefingResponse } from '@y0ngha/siglens-core';
 import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { BriefingCard } from '@/widgets/dashboard/BriefingCard';
 import { TEST_SCOPE } from './helpers/testScope';
@@ -212,8 +213,16 @@ describe('BriefingCard — 근거 없는 값 차단', () => {
 
         expect(screen.queryByText(/기술/)).not.toBeInTheDocument();
         expect(screen.queryByText(/에너지/)).not.toBeInTheDocument();
-        expect(screen.queryByText('상승 섹터')).not.toBeInTheDocument();
-        expect(screen.queryByText('하락 섹터')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.dashboard.BriefingCard.e1760c')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.dashboard.BriefingCard.7bd647')
+            )
+        ).not.toBeInTheDocument();
         // 서술 문장은 남는다 — 요약 데이터에서 직접 나온 줄이라 근거가 있다.
         expect(screen.getByText('Tech led the way')).toBeInTheDocument();
     });

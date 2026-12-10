@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import FearGreedError from '../error';
 
 describe('FearGreedError (/fear-greed route error boundary)', () => {
@@ -17,7 +18,11 @@ describe('FearGreedError (/fear-greed route error boundary)', () => {
         const reset = vi.fn();
         render(<FearGreedError error={error} reset={reset} />);
 
-        screen.getByRole('button', { name: '다시 시도' }).click();
+        screen
+            .getByRole('button', {
+                name: koMessage('app.fear-greed.error.0c767c'),
+            })
+            .click();
 
         expect(reset).toHaveBeenCalledTimes(1);
     });

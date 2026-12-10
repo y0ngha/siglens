@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { requestPasswordResetAction } from '@/features/auth-password-reset/actions/requestPasswordResetAction';
 import { ForgotPasswordForm } from '@/features/auth-password-reset/ui/ForgotPasswordForm';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock(
     '@/features/auth-password-reset/actions/requestPasswordResetAction',
@@ -25,7 +26,11 @@ describe('ForgotPasswordForm with the real action state', () => {
 
         await user.type(screen.getByLabelText('이메일'), 'user@example');
         await user.click(
-            screen.getByRole('button', { name: '재설정 링크 보내기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.auth-password-reset.ForgotPasswordForm.f4d6d3'
+                ),
+            })
         );
         await screen.findByRole('alert');
 
@@ -39,9 +44,15 @@ describe('ForgotPasswordForm with the real action state', () => {
 
         await user.type(screen.getByLabelText('이메일'), 'user@example.com');
         await user.click(
-            screen.getByRole('button', { name: '재설정 링크 보내기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.auth-password-reset.ForgotPasswordForm.f4d6d3'
+                ),
+            })
         );
-        await screen.findByText('메일을 확인해 주세요');
+        await screen.findByText(
+            koMessage('features.auth-password-reset.ForgotPasswordForm.fe04f2')
+        );
 
         const formData = mockRequestAction.mock.calls.find(
             ([, data]) => data.get('email') === 'user@example.com'

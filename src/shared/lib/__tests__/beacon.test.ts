@@ -5,16 +5,18 @@ import { postBeacon, sendOnHumanInteraction } from '@/shared/lib/beacon';
 const onFirstInteraction = vi.hoisted(() => vi.fn(() => () => {}));
 vi.mock('@/shared/lib/onFirstInteraction', () => ({ onFirstInteraction }));
 
-function flush(): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, 0));
+async function flush(): Promise<void> {
+    await vi.advanceTimersByTimeAsync(0);
 }
 
 describe('postBeacon', () => {
     beforeEach(() => {
+        vi.useFakeTimers();
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
     });
 
     afterEach(() => {
+        vi.useRealTimers();
         vi.unstubAllGlobals();
     });
 

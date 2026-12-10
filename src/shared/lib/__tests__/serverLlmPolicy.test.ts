@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import {
     isServerLlmAllowed,
     runWithoutServerLlm,
@@ -14,12 +15,9 @@ describe('serverLlmPolicy', () => {
             seen.push(isServerLlmAllowed());
             await Promise.resolve();
             seen.push(isServerLlmAllowed());
-            await new Promise<void>(resolve =>
-                setTimeout(() => {
-                    seen.push(isServerLlmAllowed());
-                    resolve();
-                }, 0)
-            );
+            // 타이머 콜백을 건너서도 컨텍스트가 유지되는지가 검증 대상이다.
+            await delay(0);
+            seen.push(isServerLlmAllowed());
             void Promise.resolve().then(() => seen.push(isServerLlmAllowed()));
             await Promise.resolve();
         });
@@ -28,13 +26,18 @@ describe('serverLlmPolicy', () => {
 
     it('바깥 흐름과 동시에 도는 다른 흐름에는 번지지 않는다', async () => {
         const outside: boolean[] = [];
+        let open!: () => void;
+        const gate = new Promise<void>(resolve => {
+            open = resolve;
+        });
         const inside = runWithoutServerLlm(async () => {
-            await new Promise(resolve => setTimeout(resolve, 5));
+            await gate;
             return isServerLlmAllowed();
         });
         outside.push(isServerLlmAllowed());
         await Promise.resolve();
         outside.push(isServerLlmAllowed());
+        open();
         await expect(inside).resolves.toBe(false);
         expect(outside).toEqual([true, true]);
         expect(isServerLlmAllowed()).toBe(true);

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { HoldingCardBody } from '@/widgets/portfolio-position/ui/holding-card/HoldingCardBody';
 import { computePosition } from '@/widgets/portfolio-position/utils/positionGeometry';
 
@@ -25,7 +26,11 @@ describe('HoldingCardBody', () => {
     it('평단이 무효면 다른 상태보다 먼저 평단 확인 안내를 보이고 평단 값은 찍지 않는다', () => {
         renderBody({ avg: null, isPending: true, isError: true });
         const degraded = screen.getByTestId('holding-card-degraded');
-        expect(degraded).toHaveTextContent('평단을 확인해 주세요');
+        expect(degraded).toHaveTextContent(
+            koMessage(
+                'widgets.portfolio-position.PositionHoldingCard.avgInvalid'
+            )
+        );
         expect(degraded.textContent).not.toMatch(/\$/);
         expect(screen.queryByTestId('holding-card-loading')).toBeNull();
     });

@@ -8,6 +8,7 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatImageAttachment } from '@/features/agent-chat/model/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { removeMatchMedia } from '@/shared/test-utils/matchMedia';
 import { Composer } from '@/widgets/agent-chat/Composer';
 import ko from '../../../../messages/ko.json';
@@ -193,11 +194,13 @@ describe('Composer', () => {
         const box = screen.getByRole('textbox');
         expect(screen.queryByText(/\/ 4,000$/)).toBeNull();
         expect(
-            screen.getByText('Enter 전송, Shift+Enter 줄바꿈')
+            screen.getByText(koMessage('widgets.agent-chat.Composer.keyHint'))
         ).toBeInTheDocument();
         fireEvent.change(box, { target: { value: 'x'.repeat(3200) } });
         expect(screen.getByText('3,200 / 4,000')).toBeInTheDocument();
-        expect(screen.queryByText('Enter 전송, Shift+Enter 줄바꿈')).toBeNull();
+        expect(
+            screen.queryByText(koMessage('widgets.agent-chat.Composer.keyHint'))
+        ).toBeNull();
     });
 
     it('shows a stop button while streaming and no send button', () => {
@@ -282,7 +285,7 @@ describe('Composer', () => {
             await screen.findByAltText('첨부 이미지 1');
             expect(
                 screen.getByText(
-                    '계좌번호 등 개인정보가 보이지 않게 가려서 올려 주세요'
+                    koMessage('widgets.agent-chat.Composer.imagePrivacyHint')
                 )
             ).toBeInTheDocument();
             const send = screen.getByRole('button', { name: '전송' });
@@ -446,7 +449,7 @@ describe('Composer', () => {
             renderComposer();
             fireEvent.change(fileInput(), { target: { files: [png()] } });
             const list = await screen.findByRole('list', {
-                name: '첨부한 이미지',
+                name: koMessage('widgets.agent-chat.Composer.attachedImages'),
             });
             expect(within(list).getAllByRole('listitem')).toHaveLength(1);
         });

@@ -14,10 +14,6 @@ import {
 const AT = new Date('2026-10-03T02:00:00.000Z');
 
 describe('makeProseGate', () => {
-    it('게이트 대상 탭은 차트(technical)·뉴스(news)다 — overall·congress는 항상 noindex라 빠졌다', () => {
-        expect([...PROSE_GATED_SITEMAP_TABS]).toEqual(['technical', 'news']);
-    });
-
     it('집합이 없으면(로더 실패) 모든 조합을 통과시킨다 — sitemap이 통째로 비는 쪽이 더 나쁘다', () => {
         const hasProse = makeProseGate({});
 

@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { buildFallbackAnalysis } from '@/entities/analysis/lib/fallbackAnalysis';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 import { defined } from '@/shared/test-utils/defined';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ChartContent } from '../ChartContent';
 import type { UseAnalysisResult } from '../hooks/useAnalysis';
 
@@ -281,7 +282,9 @@ describe('ChartContent 결론 카드 배치', () => {
             expect(card).toHaveAttribute('data-analysis-conclusion', 'pending');
             expect(card).toHaveAttribute('aria-busy', 'true');
             expect(card).not.toHaveTextContent('없음');
-            expect(card).not.toHaveTextContent('회원 전용');
+            expect(card).not.toHaveTextContent(
+                koMessage('widgets.analysis.conclusion.locked')
+            );
             expect(card).not.toHaveTextContent('현재 추세');
         });
 
@@ -296,7 +299,9 @@ describe('ChartContent 결론 카드 배치', () => {
 
             const card = screen.getByRole('region', { name: CARD_NAME });
             expect(card).toHaveAttribute('data-analysis-conclusion', 'pending');
-            expect(card).not.toHaveTextContent('회원 전용');
+            expect(card).not.toHaveTextContent(
+                koMessage('widgets.analysis.conclusion.locked')
+            );
         });
 
         it('결과가 도착한 뒤 마무리 애니메이션이 도는 동안은 실제 값을 보인다', () => {

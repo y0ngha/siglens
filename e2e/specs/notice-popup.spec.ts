@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { seedNotices } from '../support/noticeSeeder';
 
@@ -85,25 +86,25 @@ async function gotoAndReveal(page: Page, path: string): Promise<void> {
 
 /** 새로고침 뒤처럼 이미 도착한 페이지에서 첫 상호작용을 만든다(`gotoAndReveal` JSDoc). */
 async function reveal(page: Page): Promise<void> {
-    await page.evaluate(
-        async ({ attempts, intervalMs }) => {
-            for (let i = 0; i < attempts; i += 1) {
+    // waitForFunction이 간격마다 predicate를 다시 돌리므로 이벤트가 반복해서 나간다.
+    // 모달이 안 뜨는 시나리오에서는 timeout이 정상 종료다.
+    await page
+        .waitForFunction(
+            () => {
                 window.dispatchEvent(new Event('pointerdown'));
-                if (
+                return (
                     document.querySelector(
                         '[data-testid="notice-modal-content"]'
                     ) !== null
-                ) {
-                    return;
-                }
-                await new Promise(resolve => setTimeout(resolve, intervalMs));
+                );
+            },
+            undefined,
+            {
+                polling: REVEAL_DISPATCH_INTERVAL_MS,
+                timeout: REVEAL_DISPATCH_ATTEMPTS * REVEAL_DISPATCH_INTERVAL_MS,
             }
-        },
-        {
-            attempts: REVEAL_DISPATCH_ATTEMPTS,
-            intervalMs: REVEAL_DISPATCH_INTERVAL_MS,
-        }
-    );
+        )
+        .catch(() => undefined);
 }
 
 test.describe('공지 팝업', () => {
@@ -181,7 +182,11 @@ test.describe('공지 팝업', () => {
             const modal = page.getByTestId('notice-modal-content');
             await expect(modal).toBeVisible();
 
-            await page.getByRole('button', { name: '다시 보지 않기' }).click();
+            await page
+                .getByRole('button', {
+                    name: koMessage('widgets.notice-popup.NoticePopup.e83def'),
+                })
+                .click();
 
             await expect(modal).not.toBeVisible();
 

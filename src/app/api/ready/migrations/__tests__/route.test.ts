@@ -4,15 +4,11 @@ vi.mock('@/app/api/ready/_lib/checkMigrations', () => ({
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { checkMigrations } from '@/app/api/ready/_lib/checkMigrations';
-import { GET, dynamic } from '../route';
+import { GET } from '../route';
 
 describe('GET /api/ready/migrations', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-    });
-
-    it('force-dynamic이다', () => {
-        expect(dynamic).toBe('force-dynamic');
     });
 
     it('판정의 HTTP 상태와 본문을 그대로 내고 no-store를 건다 (200)', async () => {

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { CongressTrendSummarySkeleton } from '../CongressTrendSummarySkeleton';
 
 describe('CongressTrendSummarySkeleton', () => {
@@ -6,21 +7,35 @@ describe('CongressTrendSummarySkeleton', () => {
         render(<CongressTrendSummarySkeleton />);
 
         expect(
-            screen.getByRole('heading', { name: 'AI 동향 해석' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.congress.CongressTrendSummarySkeleton.bbb041'
+                ),
+            })
         ).toBeInTheDocument();
     });
 
     it('sets aria-busy on the section', () => {
         render(<CongressTrendSummarySkeleton />);
 
-        const section = screen.getByRole('region', { name: 'AI 동향 해석' });
+        const section = screen.getByRole('region', {
+            name: koMessage(
+                'widgets.congress.CongressTrendSummarySkeleton.bbb041'
+            ),
+        });
         expect(section).toHaveAttribute('aria-busy', 'true');
     });
 
     it('renders a loading progress message', () => {
         render(<CongressTrendSummarySkeleton />);
 
-        expect(screen.getByText('AI 동향 해석 진행 중…')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage(
+                    'widgets.congress.CongressTrendSummarySkeleton.de5a93'
+                )
+            )
+        ).toBeInTheDocument();
     });
 
     it('reserves layout height with three pulsing placeholder lines (prevents CLS)', () => {

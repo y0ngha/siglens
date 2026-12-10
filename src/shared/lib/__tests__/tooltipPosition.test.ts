@@ -23,16 +23,6 @@ function makeDOMRect(
     };
 }
 
-describe('tooltipPosition constants', () => {
-    it('TOOLTIP_VIEWPORT_PADDING is 8', () => {
-        expect(TOOLTIP_VIEWPORT_PADDING).toBe(8);
-    });
-
-    it('TOOLTIP_GAP is 6', () => {
-        expect(TOOLTIP_GAP).toBe(6);
-    });
-});
-
 describe('getTooltipPosition', () => {
     const viewportWidth = 1024;
 

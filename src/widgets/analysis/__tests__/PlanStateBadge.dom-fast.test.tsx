@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { PlanState } from '@y0ngha/siglens-core';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { PlanStateBadge } from '@/widgets/analysis/ui/PlanStateBadge';
 
@@ -21,7 +22,9 @@ describe('PlanStateBadge', () => {
         ['below_zone', '진입 구간보다 아래'],
     ] as const)('writes the %s position as a fact', (position, label) => {
         render(<PlanStateBadge planState={placed(position)} />);
-        expect(screen.getByText('계획 상태')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.planState.label'))
+        ).toBeInTheDocument();
         expect(screen.getByText(label)).toBeInTheDocument();
     });
 
@@ -90,7 +93,11 @@ describe('PlanStateBadge', () => {
                     planState={{ ...BASE, position: 'no_setup', reason }}
                 />
             );
-            expect(screen.getByText('진입 계획 없음')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('widgets.analysis.planState.noSetup')
+                )
+            ).toBeInTheDocument();
             expect(screen.getByText(line)).toBeInTheDocument();
         }
     );
@@ -127,7 +134,15 @@ describe('PlanStateBadge', () => {
         renderWithIntl(<PlanStateBadge planState={placed('above_zone')} />, {
             locale: 'en',
         });
-        expect(screen.getByText('Plan status')).toBeInTheDocument();
-        expect(screen.getByText('Above the entry zone')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage('en', 'widgets.analysis.planState.label')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage('en', 'widgets.analysis.planState.aboveZone')
+            )
+        ).toBeInTheDocument();
     });
 });

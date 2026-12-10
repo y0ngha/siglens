@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DetailsStepForm } from '@/features/auth-signup/ui/DetailsStepForm';
 import { detectBrowserTimeZone } from '@/features/email-report-settings/lib/settingsForm';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/features/email-report-settings/lib/settingsForm', async () => ({
     ...(await vi.importActual(
@@ -47,7 +48,9 @@ describe('DetailsStepForm 메일 리포트 수신 선택', () => {
         const optIn = screen.getByRole('checkbox', {
             name: /메일 리포트 받기/,
         });
-        const consentGroup = screen.getByRole('group', { name: '동의 항목' });
+        const consentGroup = screen.getByRole('group', {
+            name: koMessage('shared.ui.ConsentCheckboxGroup.1f835a'),
+        });
 
         expect(optIn).not.toBeChecked();
         expect(optIn).not.toBeRequired();
@@ -63,7 +66,11 @@ describe('DetailsStepForm 메일 리포트 수신 선택', () => {
         const user = userEvent.setup();
         const container = renderForm();
 
-        await user.click(screen.getByLabelText('모두 동의'));
+        await user.click(
+            screen.getByLabelText(
+                koMessage('shared.ui.ConsentCheckboxGroup.847c16')
+            )
+        );
 
         expect(
             screen.getByLabelText(/개인정보 수집 및 이용 동의/)

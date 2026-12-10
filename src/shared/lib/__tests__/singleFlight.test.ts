@@ -7,16 +7,22 @@ describe('createSingleFlight', () => {
     it('shares a single promise across concurrent calls with the same key', async () => {
         const sf = createSingleFlight<number>();
         let invocations = 0;
+        let open!: () => void;
+        const gate = new Promise<void>(resolve => {
+            open = resolve;
+        });
         const work = async (): Promise<number> => {
             invocations += 1;
-            await new Promise(resolve => setTimeout(resolve, 5));
+            await gate;
             return 42;
         };
-        const [a, b, c] = await Promise.all([
+        const flights = Promise.all([
             sf.run('k', work),
             sf.run('k', work),
             sf.run('k', work),
         ]);
+        open();
+        const [a, b, c] = await flights;
         expect(a).toBe(42);
         expect(b).toBe(42);
         expect(c).toBe(42);
@@ -59,13 +65,15 @@ describe('createSingleFlight', () => {
     it('_resetForTest clears in-flight entries', async () => {
         const sf = createSingleFlight<number>();
         let invocations = 0;
+        const gates: Array<() => void> = [];
         const slow = (): Promise<number> => {
             invocations += 1;
-            return new Promise(resolve => setTimeout(() => resolve(1), 10));
+            return new Promise(resolve => gates.push(() => resolve(1)));
         };
         const first = sf.run('k', slow);
         __resetSingleFlightForTests(sf);
         const second = sf.run('k', slow);
+        gates.forEach(open => open());
         await Promise.all([first, second]);
         expect(invocations).toBe(2);
     });

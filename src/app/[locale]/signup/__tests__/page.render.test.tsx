@@ -61,6 +61,7 @@ vi.mock('next/link', () => ({
 
 import { render, screen } from '@testing-library/react';
 import SignupPage from '@/app/[locale]/signup/page';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('SignupPage render', () => {
     beforeEach(() => {
@@ -71,13 +72,11 @@ describe('SignupPage render', () => {
         render(await SignupPage({ params: Promise.resolve({ locale: 'ko' }) }));
         expect(
             screen.getByRole('heading', {
-                name: '가입하면 더 많이 볼 수 있어요',
+                name: koMessage('app.signup.page.925d56'),
             })
         ).toBeInTheDocument();
         expect(
-            screen.getByText(
-                '가입은 무료예요. 가입하지 않아도 지금처럼 차트와 AI 분석을 볼 수 있어요.'
-            )
+            screen.getByText(koMessage('app.signup.page.subtitleOptional'))
         ).toBeInTheDocument();
         expect(screen.queryByText('이메일로 시작하기')).not.toBeInTheDocument();
     });
@@ -86,7 +85,10 @@ describe('SignupPage render', () => {
         suspendRef.value = true;
         render(await SignupPage({ params: Promise.resolve({ locale: 'ko' }) }));
         expect(
-            screen.getByRole('heading', { level: 2, name: '회원 혜택' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage('features.auth-signup.SignupBenefits.heading'),
+            })
         ).toBeInTheDocument();
         expect(screen.queryByTestId('signup-content')).not.toBeInTheDocument();
         const skeleton = screen.getByTestId('skeleton');
@@ -101,7 +103,9 @@ describe('SignupPage render', () => {
 
     it('renders the login link in the footer', async () => {
         render(await SignupPage({ params: Promise.resolve({ locale: 'ko' }) }));
-        const link = screen.getByRole('link', { name: '로그인 →' });
+        const link = screen.getByRole('link', {
+            name: koMessage('app.signup.page.e2d231'),
+        });
         expect(link).toHaveAttribute('href', '/login');
     });
 });

@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -121,7 +122,9 @@ test.describe('crypto symbol page', () => {
 
         // The global not-found.tsx renders this heading.
         await expect(
-            page.getByRole('heading', { name: '페이지를 찾을 수 없어요' })
+            page.getByRole('heading', {
+                name: koMessage('app.home.not-found.6cbd6d'),
+            })
         ).toBeVisible({ timeout: NOT_FOUND_TIMEOUT_MS });
     });
 });

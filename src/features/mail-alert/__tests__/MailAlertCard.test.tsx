@@ -45,6 +45,7 @@ import {
     BUTTON_PRIMARY,
 } from '@/shared/lib/buttonStyles';
 import { withLocale } from '@/shared/test-utils/intlRenderWrapper';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { createQueryWrapper } from './support';
 
 const FEAR_GREED = {
@@ -129,7 +130,7 @@ describe('MailAlertCard 종목 공포 탐욕 화면', () => {
 
         const button = await screen.findByRole('button', {
             name: '알림 받기',
-            description: '알림 받는 중',
+            description: koMessage('features.mail-alert.receiving'),
         });
         expect(button).not.toHaveAttribute('aria-pressed');
         BUTTON_CHIP_SELECTED.split(' ')

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TOAST_AUTO_DISMISS_MS } from '@/shared/config/toast';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ToastProvider, useToast } from '@/shared/ui/ToastProvider';
 
 function Trigger({
@@ -103,7 +104,11 @@ describe('ToastProvider', () => {
             </ToastProvider>
         );
         await user.click(screen.getByRole('button', { name: 'show 닫을게' }));
-        await user.click(screen.getByRole('button', { name: '알림 닫기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.toast.close'),
+            })
+        );
         expect(screen.getByRole('status')).toBeEmptyDOMElement();
     });
 
@@ -163,7 +168,9 @@ describe('ToastProvider', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'show 링크' }));
         const link = screen.getByRole('link', { name: '내 종목 보기' });
-        const close = screen.getByRole('button', { name: '알림 닫기' });
+        const close = screen.getByRole('button', {
+            name: koMessage('shared.ui.toast.close'),
+        });
         fireEvent.focus(link);
         act(() => {
             vi.advanceTimersByTime(TOAST_AUTO_DISMISS_MS * 2);

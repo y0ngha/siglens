@@ -83,10 +83,6 @@ describe('clampSeoTitle', () => {
         expect(clampSeoTitle(short)).toBe(short);
     });
 
-    it('상한은 55다', () => {
-        expect(SEO_TITLE_MAX_WIDTH).toBe(55);
-    });
-
     it('초과 시 어절 경계에서 자르고 말줄임표를 붙인다', () => {
         const long =
             'ASE 테크놀로지 홀딩스(ASX) 옵션 분석 — Max Pain · OI · Put/Call · ATM IV';

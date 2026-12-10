@@ -2621,10 +2621,11 @@ describe('getCachedAnalysisTool — sinceEarlier', () => {
 
 describe('getCachedAnalysisTool — 일봉 스냅샷은 다른 타임프레임 분석이 아니다', () => {
     // 프리웜 스냅샷은 일봉으로만 만들어지고 timeframe 열이 없다.
+    const generatedAt = new Date('2026-11-30T00:00:00.000Z');
     const dailySnapshot = (tab: string) => ({
         tab,
         locale: 'ko',
-        generatedAt: new Date('2026-11-30T00:00:00.000Z'),
+        generatedAt,
         model: 'm',
         plain: 'p',
         content: { summary: 'daily' },
@@ -2633,6 +2634,10 @@ describe('getCachedAnalysisTool — 일봉 스냅샷은 다른 타임프레임 �
         getCachedBars.mock.calls.map(c => c[2]);
 
     beforeEach(() => {
+        // 스냅샷이 생성된 다음 날로 시계를 고정한다 — 실제 시계를 쓰면 생성 후 7일이 지나는 날부터
+        // stale 판정(`isStaleByBars`)이 바뀌어 같은 테스트가 날짜에 따라 갈린다.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(generatedAt.getTime() + MS_PER_DAY));
         vi.clearAllMocks();
         // 스냅샷 시각(2026-11-30)이 실제 시계로 오래돼 stale 판정이 바뀌지 않도록 시계를 고정한다.
         vi.useFakeTimers();

@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SectorSignalPanelSkeleton } from '@/widgets/dashboard/SectorSignalPanelSkeleton';
 import { TEST_SCOPE } from './helpers/testScope';
 
 describe('SectorSignalPanelSkeleton', () => {
     it('renders aria-busy section', () => {
         render(<SectorSignalPanelSkeleton scope={TEST_SCOPE} />);
-        const section = screen.getByLabelText('섹터 신호 로딩 중');
+        const section = screen.getByLabelText(
+            koMessage('widgets.dashboard.SectorSignalPanelSkeleton.f65a95')
+        );
         expect(section).toHaveAttribute('aria-busy', 'true');
     });
 

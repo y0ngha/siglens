@@ -4,6 +4,7 @@ import {
     SymbolBottomAdProvider,
     useSymbolBottomAdSuppressed,
 } from '@/features/ad-slot/model/SymbolBottomAdContext';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('SymbolDegradedShell', () => {
     beforeEach(() => {
@@ -39,7 +40,9 @@ describe('SymbolDegradedShell', () => {
     });
 
     it('marks the current tab in the cross links', () => {
-        expect(screen.getByText('지금 보는 페이지예요')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.ui.CrossLinkCards.7863c7'))
+        ).toBeInTheDocument();
     });
 });
 

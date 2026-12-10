@@ -9,12 +9,13 @@ vi.mock('@/features/watchlist/hooks/useWatchlistCoachMark', () => ({
 const toast = vi.hoisted(() => ({ showToast: vi.fn(), dismiss: vi.fn() }));
 vi.mock('@/shared/ui/ToastProvider', () => ({ useToast: () => toast }));
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useWatchlist } from '@/features/watchlist/hooks/useWatchlist';
 import { useWatchlistCoachMark } from '@/features/watchlist/hooks/useWatchlistCoachMark';
 import { WatchlistToggleButton } from '@/features/watchlist/ui/WatchlistToggleButton';
 import { WATCHLIST_MAX_LOCAL } from '@/shared/config/watchlist';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const mockUseWatchlist = vi.mocked(useWatchlist);
 const mockUseCoach = vi.mocked(useWatchlistCoachMark);
@@ -307,7 +308,7 @@ describe('WatchlistToggleButton', () => {
                 link: { href: '/watchlist', label: '관심종목 보기' },
             })
         );
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
         process.off('unhandledRejection', unhandled);
         expect(unhandled).not.toHaveBeenCalled();
     });
@@ -361,7 +362,9 @@ describe('WatchlistToggleButton', () => {
             />
         );
         const tooltip = screen.getByRole('tooltip');
-        expect(tooltip).toHaveTextContent('☆를 누르면 관심종목에 담겨요');
+        expect(tooltip).toHaveTextContent(
+            koMessage('features.watchlist.coach.body')
+        );
         expect(
             screen.getByRole('button', { name: '관심종목: 애플' })
         ).toHaveAttribute('aria-describedby', tooltip.id);
@@ -385,7 +388,13 @@ describe('WatchlistToggleButton', () => {
                 showCoachMark
             />
         );
-        expect(screen.queryByRole('button', { name: '안내 닫기' })).toBeNull();
+        expect(
+            screen.queryByRole('button', {
+                name: koMessage(
+                    'widgets.dashboard.MarketDataErrorNotice.76bb07'
+                ),
+            })
+        ).toBeNull();
         await user.click(screen.getByRole('tooltip'));
         expect(dismiss).toHaveBeenCalledTimes(1);
     });

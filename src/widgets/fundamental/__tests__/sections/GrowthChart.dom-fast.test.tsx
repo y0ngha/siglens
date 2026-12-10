@@ -14,7 +14,11 @@ describe('GrowthChart', () => {
         expect(
             screen.getByRole('heading', { name: '성장성' })
         ).toBeInTheDocument();
-        expect(screen.getByText('매출 성장률')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.fundamental.GrowthChart.06ae38')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders empty state with heading when growth is null', () => {

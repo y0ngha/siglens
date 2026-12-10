@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -27,21 +28,37 @@ test.describe('flows: 수집 중 안내', () => {
             'section[aria-labelledby="flows-institutional-heading"]'
         );
         await expect(
-            institutional.getByText('기관 보유 데이터를 모으는 중이에요')
+            institutional.getByText(
+                koMessage(
+                    'widgets.investor-flows.collecting.institutional.title'
+                )
+            )
         ).toBeVisible();
-        await expect(institutional.getByText('데이터 없음')).toHaveCount(0);
+        await expect(
+            institutional.getByText(
+                koMessage('widgets.investor-flows.asOf.ftdNone')
+            )
+        ).toHaveCount(0);
 
         const short = page.locator(
             'section[aria-labelledby="flows-short-heading"]'
         );
         await expect(
-            short.getByText('FINRA 공매도 데이터를 모으는 중이에요')
+            short.getByText(
+                koMessage('widgets.investor-flows.collecting.short.title')
+            )
         ).toBeVisible();
         await expect(
-            short.getByText('결제 불이행 데이터를 모으는 중이에요')
+            short.getByText(
+                koMessage(
+                    'widgets.investor-flows.collecting.failsToDeliver.title'
+                )
+            )
         ).toBeVisible();
         await expect(
-            short.getByText('과열 목록을 모으는 중이에요.')
+            short.getByText(
+                koMessage('widgets.investor-flows.threshold.collecting')
+            )
         ).toBeVisible();
     });
 
@@ -53,16 +70,22 @@ test.describe('flows: 수집 중 안내', () => {
         await expect(
             page
                 .getByTestId('flows-form144')
-                .getByText('SEC 공시를 모으는 중이에요')
+                .getByText(
+                    koMessage('widgets.investor-flows.collecting.filings.title')
+                )
         ).toBeVisible();
         const dilution = page.locator(
             'section[aria-labelledby="flows-dilution-heading"]'
         );
         await expect(
-            dilution.getByText('SEC 공시를 모으는 중이에요')
+            dilution.getByText(
+                koMessage('widgets.investor-flows.collecting.filings.title')
+            )
         ).toBeVisible();
         await expect(
-            dilution.getByText('접수된 증자 희석 공시가 없어요.')
+            dilution.getByText(
+                koMessage('widgets.investor-flows.dilution.none')
+            )
         ).toHaveCount(0);
     });
 
@@ -75,7 +98,11 @@ test.describe('flows: 수집 중 안내', () => {
             'section[aria-labelledby="flows-scorecard-heading"]'
         );
         await expect(scorecard.getByText('수집 중')).toHaveCount(3);
-        await expect(scorecard.getByText('데이터 부족')).toHaveCount(0);
+        await expect(
+            scorecard.getByText(
+                koMessage('shared.lib.fearGreed.confidenceLimited')
+            )
+        ).toHaveCount(0);
         const insider = scorecard
             .getByRole('heading', { level: 3, name: /^내부자/ })
             .locator('xpath=ancestor::li[1]');
@@ -89,10 +116,16 @@ test.describe('flows: 수집 중 안내', () => {
         const page = await context.newPage();
         await page.goto('/AAPL/flows');
         await expect(
-            page.getByText('기관 보유 데이터를 모으는 중이에요')
+            page.getByText(
+                koMessage(
+                    'widgets.investor-flows.collecting.institutional.title'
+                )
+            )
         ).toBeVisible();
         await expect(
-            page.getByText('FINRA 공매도 데이터를 모으는 중이에요')
+            page.getByText(
+                koMessage('widgets.investor-flows.collecting.short.title')
+            )
         ).toBeVisible();
         await context.close();
     });
@@ -112,7 +145,9 @@ test.describe('flows(한국): DART 수집 중 안내', () => {
     }) => {
         await page.goto('/005930.KS/flows');
         await expect(
-            page.getByText('지분 공시를 모으는 중이에요')
+            page.getByText(
+                koMessage('widgets.investor-flows.collecting.dart.title')
+            )
         ).toBeVisible();
         await expect(page.getByText(/13F|FINRA/)).toHaveCount(0);
     });

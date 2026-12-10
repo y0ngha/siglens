@@ -11,6 +11,7 @@ import {
     type MeasuredBaseRate,
 } from '@y0ngha/siglens-core';
 import { formatShareAsPercent } from '@/shared/lib/patternBaseRate';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { BacktestMeasuredRecord } from '../../BacktestMeasuredRecord';
 
 const INSUFFICIENT = '사례가 적어 비율을 싣지 않아요.';
@@ -54,7 +55,7 @@ describe('BacktestMeasuredRecord', () => {
         expect(
             screen.getByRole('heading', {
                 level: 2,
-                name: '분석 기록과 측정 방법',
+                name: koMessage('widgets.backtesting.record.heading'),
             })
         ).toBeInTheDocument();
         expect(
@@ -82,10 +83,16 @@ describe('BacktestMeasuredRecord', () => {
     it('labels the pooled row as the whole pattern set and lists the families it stands in for', () => {
         render(<BacktestMeasuredRecord />);
         const pooledRow = within(tables()[0]).getAllByRole('row').at(-1);
-        expect(pooledRow).toHaveTextContent('패턴 전체');
+        expect(pooledRow).toHaveTextContent(
+            koMessage('widgets.backtesting.record.pooledPatterns')
+        );
         expect(pooledRow).toHaveTextContent('사례가 적은 패턴(');
-        expect(pooledRow).toHaveTextContent('상승쐐기');
-        expect(pooledRow).toHaveTextContent('삼중천장');
+        expect(pooledRow).toHaveTextContent(
+            koMessage('shared.skillName.상승쐐기')
+        );
+        expect(pooledRow).toHaveTextContent(
+            koMessage('shared.skillName.삼중천장')
+        );
     });
 
     it('names patterns with the same spelling as the analysis cards', () => {
@@ -101,7 +108,9 @@ describe('BacktestMeasuredRecord', () => {
         render(<BacktestMeasuredRecord />);
         const rows = within(tables()[1]).getAllByRole('row').slice(1);
         expect(rows).toHaveLength(1);
-        expect(rows[0]).toHaveTextContent('방향이 있는 캔들 패턴 전체');
+        expect(rows[0]).toHaveTextContent(
+            koMessage('widgets.backtesting.record.candlesAll')
+        );
         expect(rows[0]).toHaveTextContent(rowText(POOLED_CANDLE, '종목'));
     });
 
@@ -122,7 +131,9 @@ describe('BacktestMeasuredRecord', () => {
                 expect(rows[index]).toHaveTextContent(rowText(rate, '선'));
             }
         });
-        expect(rows.at(-1)).toHaveTextContent('가격대 전체');
+        expect(rows.at(-1)).toHaveTextContent(
+            koMessage('widgets.backtesting.record.levelsAll')
+        );
         expect(rows.at(-1)).toHaveTextContent(
             rowText(PRICE_LEVEL_BASE_RATE, '선')
         );

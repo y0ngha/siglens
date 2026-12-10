@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import backtestData from '@/entities/backtest-case/data/data.json';
 import { deriveBacktestStats } from '@/entities/backtest-case/lib/deriveBacktestStats';
 import { validateBacktestRunData } from '@/entities/backtest-case/lib/validate';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { BacktestComparison } from '@/widgets/backtesting/BacktestComparison';
 import { BacktestHero } from '@/widgets/backtesting/BacktestHero';
 import { BacktestTabs } from '@/widgets/backtesting/BacktestTabs';
@@ -128,7 +129,7 @@ describe('Backtesting baseline flow', () => {
             </>
         );
         const hero = screen
-            .getByText('최대 낙폭 (매일 평가 기준)')
+            .getByText(koMessage('widgets.backtesting.hero.maxDrawdownLabel'))
             .closest('div')?.parentElement;
         expect(hero).toHaveTextContent(mdd);
         const portfolioRow = screen.getAllByRole('row')[1];

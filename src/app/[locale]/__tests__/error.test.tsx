@@ -18,6 +18,7 @@ import { render, screen } from '@testing-library/react';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import RootError from '@/app/[locale]/error';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('RootError (root /app error boundary)', () => {
     const error = Object.assign(new Error('boom'), { digest: 'deadbeef' });
@@ -32,7 +33,9 @@ describe('RootError (root /app error boundary)', () => {
     it('wires the retry button to reset()', () => {
         const reset = vi.fn();
         render(<RootError error={error} reset={reset} />);
-        screen.getByRole('button', { name: '다시 시도' }).click();
+        screen
+            .getByRole('button', { name: koMessage('app.home.error.0c767c') })
+            .click();
         expect(reset).toHaveBeenCalledTimes(1);
     });
 

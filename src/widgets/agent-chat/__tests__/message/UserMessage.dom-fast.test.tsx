@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import type { ChatImageAttachment } from '@/features/agent-chat/model/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { UserMessage } from '@/widgets/agent-chat/message/UserMessage';
 import ko from '../../../../../messages/ko.json';
 
@@ -59,7 +60,9 @@ describe('UserMessage — 이미지', () => {
 
     it('썸네일 상자 크기가 고정이고 목록에 접근성 이름이 있다', () => {
         renderMessage({ images: [live] });
-        const list = screen.getByRole('list', { name: '첨부한 이미지' });
+        const list = screen.getByRole('list', {
+            name: koMessage('widgets.agent-chat.UserMessage.imagesLabel'),
+        });
         const img = within(list).getByRole('img');
         expect(img.className).toMatch(/\bsize-24\b/);
         expect(within(list).getAllByRole('listitem')).toHaveLength(1);

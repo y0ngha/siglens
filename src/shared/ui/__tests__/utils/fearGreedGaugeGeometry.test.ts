@@ -79,12 +79,6 @@ describe('tickTextAnchor', () => {
 });
 
 describe('TICK_VALUES', () => {
-    it('양 끝과 중앙 눈금을 포함한다', () => {
-        expect(TICK_VALUES).toContain(0);
-        expect(TICK_VALUES).toContain(50);
-        expect(TICK_VALUES).toContain(100);
-    });
-
     it('core의 극단 공포·탐욕 경계를 눈금으로 포함한다', () => {
         expect(TICK_VALUES).toContain(
             FEAR_GREED_LABEL_CUTOFFS.EXTREME_FEAR_MAX

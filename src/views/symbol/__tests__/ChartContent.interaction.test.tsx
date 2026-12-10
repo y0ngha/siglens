@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { buildFallbackAnalysis } from '@/entities/analysis/lib/fallbackAnalysis';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ChartContent } from '../ChartContent';
 import type { UseAnalysisResult } from '../hooks/useAnalysis';
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from '../hooks/usePanelResize';
@@ -161,7 +162,9 @@ function renderChart() {
 }
 
 function getSeparator(): HTMLElement {
-    return screen.getByRole('separator', { name: '패널 너비 조절' });
+    return screen.getByRole('separator', {
+        name: koMessage('views.symbol.ChartContent.d1a23e'),
+    });
 }
 
 describe('ChartContent', () => {
@@ -364,7 +367,9 @@ describe('ChartContent', () => {
             expect(progress).toHaveAttribute('role', 'status');
             expect(progress).toHaveAttribute('aria-label', 'AI 분석 진행 중');
             // 구식 인라인 텍스트 배너는 더 이상 렌더되지 않는다.
-            expect(screen.queryByText('AI 분석 중…')).toBeNull();
+            expect(
+                screen.queryByText(koMessage('widgets.news.NewsList.d12df8'))
+            ).toBeNull();
         });
 
         it('분석 에러가 있으면 에러 메시지 배너를 렌더한다', () => {
@@ -389,7 +394,9 @@ describe('ChartContent', () => {
             });
             renderChart();
             // 진행 신호는 AnalysisPanel(펄스 점·진행 표시)이 맡는다.
-            expect(screen.queryByText('AI 분석 중…')).toBeNull();
+            expect(
+                screen.queryByText(koMessage('widgets.news.NewsList.d12df8'))
+            ).toBeNull();
         });
 
         it('완성된 분석이 있어도 에러면 에러 배너는 그대로 렌더한다', () => {
@@ -410,7 +417,9 @@ describe('ChartContent', () => {
             // 사실 층은 정확히 한 번 보이되 진행/에러 배너는 없어야 한다.
             // (mobileContent는 콜백으로만 전달되고 DOM에 렌더되지 않으므로 1회.)
             expect(screen.getAllByText(/기술적 지표 요약/)).toHaveLength(1);
-            expect(screen.queryByText('AI 분석 중…')).toBeNull();
+            expect(
+                screen.queryByText(koMessage('widgets.news.NewsList.d12df8'))
+            ).toBeNull();
         });
     });
 

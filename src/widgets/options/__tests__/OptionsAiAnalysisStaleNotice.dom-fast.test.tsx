@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { OptionsAiAnalysisStaleNotice } from '@/widgets/options/OptionsAiAnalysisStaleNotice';
 
@@ -6,14 +7,20 @@ describe('OptionsAiAnalysisStaleNotice', () => {
     it('renders the AI options analysis heading', () => {
         renderWithIntl(<OptionsAiAnalysisStaleNotice />);
         expect(
-            screen.getByRole('heading', { name: 'AI 옵션 분석' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.options.OptionsAiAnalysisStaleNotice.eefb95'
+                ),
+            })
         ).toBeInTheDocument();
     });
 
     it('explains that stale OI data blocks the analysis', () => {
         renderWithIntl(<OptionsAiAnalysisStaleNotice />);
         expect(
-            screen.getByText('지금은 AI 옵션 분석을 생성하기 어려워요.')
+            screen.getByText(
+                koMessage('widgets.options.OptionsAiAnalysisStaleNotice.1e523c')
+            )
         ).toBeInTheDocument();
         expect(screen.getByText(/맥스페인, 풋\/콜 비율/)).toBeInTheDocument();
         expect(
@@ -23,7 +30,11 @@ describe('OptionsAiAnalysisStaleNotice', () => {
 
     it('wraps the notice in a labelled <section> landmark matching the sibling stale/ready region', () => {
         renderWithIntl(<OptionsAiAnalysisStaleNotice />);
-        const heading = screen.getByRole('heading', { name: 'AI 옵션 분석' });
+        const heading = screen.getByRole('heading', {
+            name: koMessage(
+                'widgets.options.OptionsAiAnalysisStaleNotice.eefb95'
+            ),
+        });
         const section = heading.closest('section');
         expect(section).not.toBeNull();
         expect(section).toHaveAttribute(

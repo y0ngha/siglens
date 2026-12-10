@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { NewsAnalysisResponse } from '@y0ngha/siglens-core';
 import { describe, it, expect } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { NewsSnapshotProse } from '../renderers/NewsSnapshotProse';
 
 // 스냅샷 저장소 content는 harvest.ts가 prewarmNews(→core submitNewsAnalysis)의
@@ -155,9 +156,15 @@ describe('NewsSnapshotProse', () => {
         );
 
         expect(screen.getByText(DRIVER_TEXT)).toBeInTheDocument();
-        expect(screen.queryByText('핵심 이벤트')).not.toBeInTheDocument();
         expect(
-            screen.queryByText('다가오는 주요 일정')
+            screen.queryByText(
+                koMessage('views.symbol.NewsSnapshotProse.d65c2f')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('views.symbol.NewsSnapshotProse.1244e3')
+            )
         ).not.toBeInTheDocument();
     });
 });
@@ -174,7 +181,11 @@ describe('NewsSnapshotProse — 기준일 표기 (C1 감사)', () => {
             />
         );
 
-        expect(screen.getByText('지난 AI 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('views.symbol.SnapshotSummarySection.220156')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText(/2026년 7월 31일 미국 장마감 기준/)
         ).toBeInTheDocument();

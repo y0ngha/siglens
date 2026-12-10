@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ShareTriggerButton } from '../../ui/button/ShareTriggerButton';
 
 function renderTrigger(
@@ -20,7 +21,9 @@ function renderTrigger(
 describe('ShareTriggerButton', () => {
     it('is named "분석 결과 공유"', () => {
         const { button } = renderTrigger();
-        expect(button).toHaveAccessibleName('분석 결과 공유');
+        expect(button).toHaveAccessibleName(
+            koMessage('widgets.share.ShareButton.281cf1')
+        );
     });
 
     it('attaches the forwarded ref to the button', () => {

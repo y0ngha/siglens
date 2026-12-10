@@ -18,6 +18,7 @@ vi.mock('@/shared/lib/chartColors', () => ({
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { useExclusiveChartMenu } from '../../hooks/useExclusiveChartMenu';
 import {
     INDICATOR_META,
@@ -92,7 +93,9 @@ describe('IndicatorMenu', () => {
         const gear = screen.getByRole('button', { name: /^보조지표/ });
         expect(gear).toHaveAttribute('aria-expanded', 'false');
         expect(
-            screen.queryByRole('group', { name: '보조지표 설정' })
+            screen.queryByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            })
         ).not.toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -102,7 +105,9 @@ describe('IndicatorMenu', () => {
         openPanel();
         const gear = screen.getByRole('button', { name: /^보조지표/ });
         expect(gear).toHaveAttribute('aria-expanded', 'true');
-        const panel = screen.getByRole('group', { name: '보조지표 설정' });
+        const panel = screen.getByRole('group', {
+            name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+        });
         expect(gear).toHaveAttribute('aria-controls', panel.id);
         // 차트 열(overflow-hidden) 밖인 body로 포털하고 뷰포트 좌표(fixed)로 놓는다 — 잘리지 않고, 화면 중앙 모달도 아니다.
         expect(panel.parentElement).toBe(document.body);
@@ -117,7 +122,9 @@ describe('IndicatorMenu', () => {
     it('closes when the gear is clicked again, on Escape and on an outside click', () => {
         render(<IndicatorMenuHarness bindings={[rsiBinding()]} />);
         const panelQuery = () =>
-            screen.queryByRole('group', { name: '보조지표 설정' });
+            screen.queryByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            });
         openPanel();
         openPanel();
         expect(panelQuery()).toBeNull();
@@ -134,7 +141,9 @@ describe('IndicatorMenu', () => {
         render(<IndicatorMenuHarness bindings={[rsiBinding(), maBinding()]} />);
         openPanel();
         expect(
-            screen.getByRole('group', { name: '보조지표 설정' })
+            screen.getByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            })
         ).toBeInTheDocument();
         expect(screen.getByText('추세')).toBeInTheDocument();
         expect(screen.getByText('모멘텀')).toBeInTheDocument();
@@ -202,7 +211,9 @@ describe('IndicatorMenu', () => {
         render(<IndicatorMenuHarness bindings={[]} />);
         openPanel();
         expect(
-            screen.getByRole('group', { name: '보조지표 설정' })
+            screen.getByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            })
         ).toBeInTheDocument();
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     });

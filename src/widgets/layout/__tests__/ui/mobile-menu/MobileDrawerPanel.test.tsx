@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MobileDrawerPanel } from '../../../ui/mobile-menu/MobileDrawerPanel';
 
 function renderPanel(isOpen: boolean, onClose = vi.fn()) {
@@ -60,7 +61,11 @@ describe('MobileDrawerPanel', () => {
         const onClose = vi.fn();
         renderPanel(true, onClose);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 패널 닫기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.d28d27'),
+            })
+        );
 
         expect(onClose).toHaveBeenCalledTimes(1);
     });

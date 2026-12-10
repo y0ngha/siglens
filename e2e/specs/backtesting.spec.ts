@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -27,13 +28,17 @@ test.describe('backtesting showcase', () => {
         await page.goto('/backtesting');
 
         const next = page.getByRole('region', {
-            name: '내 종목도 확인해 보세요',
+            name: koMessage('widgets.backtesting.nextSteps.heading'),
         });
         await expect(
-            next.getByRole('button', { name: '종목 분석 보러 가기' })
+            next.getByRole('button', {
+                name: koMessage('widgets.backtesting.nextSteps.search'),
+            })
         ).toBeVisible();
         await expect(
-            next.getByRole('link', { name: '분석 방법 보기' })
+            next.getByRole('link', {
+                name: koMessage('widgets.backtesting.nextSteps.methodology'),
+            })
         ).toHaveAttribute('href', '/methodology');
     });
 
@@ -43,11 +48,18 @@ test.describe('backtesting showcase', () => {
         await page.goto('/backtesting');
 
         await expect(
-            page.getByRole('heading', { level: 2, name: '보유 전략과 비교' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.backtesting.comparison.heading'),
+            })
         ).toBeVisible();
         await expect(
             page
-                .getByRole('region', { name: '보유 전략과 비교 표' })
+                .getByRole('region', {
+                    name: koMessage(
+                        'widgets.backtesting.comparison.tableRegion'
+                    ),
+                })
                 .getByRole('columnheader')
         ).toHaveText([
             '종목',
@@ -69,7 +81,10 @@ test.describe('backtesting showcase', () => {
             )
         ).toBeVisible();
         await expect(
-            page.getByRole('heading', { level: 2, name: '진입 시점의 효과' })
+            page.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.backtesting.timing.heading'),
+            })
         ).toBeVisible();
     });
 });

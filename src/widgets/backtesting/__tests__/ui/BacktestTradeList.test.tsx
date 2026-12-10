@@ -10,6 +10,7 @@ vi.mock('../../BacktestTradeRow', () => ({
 import { render, screen } from '@testing-library/react';
 import type { BacktestTrade } from '@y0ngha/siglens-core';
 import { toTradeRows } from '@/entities/backtest-case/lib/tradeRows';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { BacktestTradeList } from '../../BacktestTradeList';
 
 /** 행 모델은 app 레이어가 만든다 — 테스트는 같은 변환(`toTradeRows`)을 거쳐 넘긴다. */
@@ -55,7 +56,11 @@ describe('BacktestTradeList', () => {
     it('renders empty message when no cases', () => {
         render(<TradeList trades={[]} />);
 
-        expect(screen.getByText('표시할 매매가 없습니다.')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.backtesting.tradeList.emptyDataset')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders case cards for each item', () => {
@@ -286,7 +291,9 @@ describe('BacktestTradeList — 필터 표기', () => {
     it('종목 탭이 비었을 때 드러낼 안내를 숨긴 채 서버에서 그린다', () => {
         render(<TradeList trades={[makeCase('AAPL', '2024-06-15')]} />);
 
-        const empty = screen.getByText('선택한 종목의 매매가 없습니다.');
+        const empty = screen.getByText(
+            koMessage('widgets.backtesting.tradeList.emptyFiltered')
+        );
         expect(empty).toHaveAttribute('data-backtest-empty');
         expect(empty).toHaveAttribute('hidden');
         expect(empty).toHaveAttribute('role', 'status');
@@ -296,7 +303,9 @@ describe('BacktestTradeList — 필터 표기', () => {
         render(<TradeList trades={[]} />);
 
         expect(
-            screen.queryByText('선택한 종목의 매매가 없습니다.')
+            screen.queryByText(
+                koMessage('widgets.backtesting.tradeList.emptyFiltered')
+            )
         ).not.toBeInTheDocument();
         expect(screen.queryByText(/이 종목|해당 종목/)).not.toBeInTheDocument();
     });

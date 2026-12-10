@@ -11,10 +11,6 @@ describe('withDeadline', () => {
         vi.useRealTimers();
     });
 
-    it('마감 상수는 10분이다', () => {
-        expect(STREAM_DEADLINE_MS).toBe(600_000);
-    });
-
     it('작업이 마감 전에 끝나면 그 결과를 돌려준다', async () => {
         await expect(withDeadline(async () => 'ok', 'timeout')).resolves.toBe(
             'ok'

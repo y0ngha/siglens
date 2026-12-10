@@ -70,7 +70,9 @@ describe('SignupForm', () => {
             ).toBeTruthy();
             expect(
                 social.compareDocumentPosition(
-                    screen.getByText('1/3 이메일 확인')
+                    screen.getByText(
+                        koMessage('features.auth-signup.SignupForm.stepEmail')
+                    )
                 ) & Node.DOCUMENT_POSITION_FOLLOWING
             ).toBeTruthy();
         });
@@ -82,14 +84,20 @@ describe('SignupForm', () => {
 
         it('renders step indicator for phase 1', () => {
             render(<SignupForm />);
-            expect(screen.getByText('1/3 이메일 확인')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('features.auth-signup.SignupForm.stepEmail')
+                )
+            ).toBeInTheDocument();
         });
 
         it('renders email input and submit button', () => {
             render(<SignupForm />);
             expect(screen.getByLabelText('이메일')).toBeInTheDocument();
             expect(
-                screen.getByRole('button', { name: '인증 코드 받기' })
+                screen.getByRole('button', {
+                    name: koMessage('features.auth-signup.SignupForm.f4a9ff'),
+                })
             ).toBeInTheDocument();
         });
 
@@ -180,7 +188,11 @@ describe('SignupForm', () => {
             setupPhase2WithGuardBypass();
             const { rerender } = render(<SignupForm />);
             rerender(<SignupForm />);
-            expect(screen.getByText('2/3 인증 코드 입력')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('features.auth-signup.SignupForm.stepCode')
+                )
+            ).toBeInTheDocument();
         });
 
         it('renders code input and submit button', () => {
@@ -189,7 +201,9 @@ describe('SignupForm', () => {
             rerender(<SignupForm />);
             expect(screen.getByLabelText('인증 코드')).toBeInTheDocument();
             expect(
-                screen.getByRole('button', { name: '코드 확인' })
+                screen.getByRole('button', {
+                    name: koMessage('features.auth-signup.SignupForm.7b5f5a'),
+                })
             ).toBeInTheDocument();
         });
 
@@ -209,7 +223,9 @@ describe('SignupForm', () => {
             const { rerender } = render(<SignupForm />);
             rerender(<SignupForm />);
             expect(
-                screen.getByRole('button', { name: '이메일 수정' })
+                screen.getByRole('button', {
+                    name: koMessage('features.auth-signup.SignupForm.f38cb1'),
+                })
             ).toBeInTheDocument();
         });
 
@@ -291,7 +307,11 @@ describe('SignupForm', () => {
             const { rerender } = render(<SignupForm />);
             // Force re-render so subsequent hook calls return phase-3 state
             rerender(<SignupForm />);
-            expect(screen.getByText('3/3 비밀번호 정하기')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('features.auth-signup.SignupForm.stepDetails')
+                )
+            ).toBeInTheDocument();
         });
 
         it('renders name, password fields, and submit button', () => {
@@ -299,11 +319,15 @@ describe('SignupForm', () => {
             const { rerender } = render(<SignupForm />);
             rerender(<SignupForm />);
             expect(
-                screen.getByLabelText('표시 이름 (선택)')
+                screen.getByLabelText(
+                    koMessage('features.auth-signup.SignupForm.e4d212')
+                )
             ).toBeInTheDocument();
             expect(screen.getByLabelText('비밀번호')).toBeInTheDocument();
             expect(
-                screen.getByRole('button', { name: '회원가입' })
+                screen.getByRole('button', {
+                    name: koMessage('features.auth-signup.SignupForm.ecb4cc'),
+                })
             ).toBeInTheDocument();
         });
 
@@ -429,7 +453,9 @@ describe('SignupForm', () => {
             const user = userEvent.setup();
             const { rerender } = render(<SignupForm />);
             rerender(<SignupForm />);
-            const nameInput = screen.getByLabelText('표시 이름 (선택)');
+            const nameInput = screen.getByLabelText(
+                koMessage('features.auth-signup.SignupForm.e4d212')
+            );
             await user.clear(nameInput);
             await user.type(nameInput, 'Test User');
             expect(nameInput).toHaveValue('Test User');
@@ -475,7 +501,11 @@ describe('SignupForm', () => {
             render(<SignupForm />);
             // After the layout effect fires and resets the key, the component
             // shows phase 1 (email step).
-            expect(screen.getByText('1/3 이메일 확인')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('features.auth-signup.SignupForm.stepEmail')
+                )
+            ).toBeInTheDocument();
         });
     });
 
@@ -570,7 +600,11 @@ describe('SignupForm', () => {
 
         it('moves focus to the code input when the code step opens', () => {
             const { rerender } = render(<SignupForm />);
-            screen.getByRole('button', { name: '인증 코드 받기' }).focus();
+            screen
+                .getByRole('button', {
+                    name: koMessage('features.auth-signup.SignupForm.f4a9ff'),
+                })
+                .focus();
 
             emailState = { submitted: true, error: null };
             rerender(<SignupForm />);
@@ -586,7 +620,11 @@ describe('SignupForm', () => {
             codeState = { verified: true, error: null };
             rerender(<SignupForm />);
 
-            expect(screen.getByLabelText('표시 이름 (선택)')).toHaveFocus();
+            expect(
+                screen.getByLabelText(
+                    koMessage('features.auth-signup.SignupForm.e4d212')
+                )
+            ).toHaveFocus();
         });
 
         it('moves focus to the email input after 이메일 수정', async () => {
@@ -597,7 +635,9 @@ describe('SignupForm', () => {
 
             emailState = { submitted: false, error: null };
             await user.click(
-                screen.getByRole('button', { name: '이메일 수정' })
+                screen.getByRole('button', {
+                    name: koMessage('features.auth-signup.SignupForm.f38cb1'),
+                })
             );
 
             expect(screen.getByLabelText('이메일')).toHaveFocus();
@@ -609,7 +649,9 @@ describe('SignupForm', () => {
             const emailInput = screen.getByLabelText('이메일');
             await user.type(emailInput, 'first@example.com');
             await user.click(
-                screen.getByRole('button', { name: '인증 코드 받기' })
+                screen.getByRole('button', {
+                    name: koMessage('features.auth-signup.SignupForm.f4a9ff'),
+                })
             );
             await user.type(emailInput, 'x');
 
@@ -651,7 +693,11 @@ describe('SignupForm', () => {
             const { rerender } = render(<SignupForm />);
             emailState = { submitted: true, error: null };
             rerender(<SignupForm />);
-            screen.getByRole('button', { name: '코드 확인' }).focus();
+            screen
+                .getByRole('button', {
+                    name: koMessage('features.auth-signup.SignupForm.7b5f5a'),
+                })
+                .focus();
 
             codeState = {
                 verified: false,

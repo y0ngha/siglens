@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { expect, test } from '../support/fixtures';
 
 /**
@@ -108,7 +109,9 @@ test.describe('guide (browser)', () => {
 
         await page
             .getByRole('banner')
-            .getByRole('navigation', { name: '주요 네비게이션' })
+            .getByRole('navigation', {
+                name: koMessage('widgets.layout.HeaderNav.5281d7'),
+            })
             .getByRole('link', { name: '가이드', exact: true })
             .click();
 

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { FinancialsAnalysisResponse } from '@y0ngha/siglens-core';
 import { withLocale } from '@/shared/test-utils/intlRenderWrapper';
+import { catalogMessage } from '@/shared/test-utils/koMessage';
 import { FinancialsAiSummaryView } from '@/widgets/financials/ui/ai-summary/FinancialsAiSummaryView';
 
 const RESULT: FinancialsAnalysisResponse = {
@@ -33,7 +34,11 @@ describe('FinancialsAiSummaryView', () => {
     it('축 이름과 감성을 현재 로케일로 보여 준다', () => {
         render(withLocale(<FinancialsAiSummaryView result={RESULT} />, 'en'));
         expect(screen.queryByText('성장성')).not.toBeInTheDocument();
-        expect(screen.getByText('Growth')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage('en', 'widgets.dashboard.sectorGroup.growth')
+            )
+        ).toBeInTheDocument();
     });
 
     it('중복된 위험 요인도 모두 그린다', () => {

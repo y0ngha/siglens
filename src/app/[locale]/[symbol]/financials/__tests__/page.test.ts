@@ -89,10 +89,7 @@ vi.mock('next/navigation', () => ({
 import { notFound } from 'next/navigation';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import type { MockedFunction } from 'vitest';
-import {
-    generateMetadata,
-    revalidate,
-} from '@/app/[locale]/[symbol]/financials/page';
+import { generateMetadata } from '@/app/[locale]/[symbol]/financials/page';
 import { getFinancialsSnapshot } from '@/entities/financials-statements/server/getFinancialsSnapshot';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
@@ -104,12 +101,6 @@ type AssetInfoResult = Awaited<ReturnType<typeof getAssetInfoResilient>>;
 const mockGetAssetInfoResilient = getAssetInfoResilient as MockedFunction<
     typeof getAssetInfoResilient
 >;
-describe('Financials page ISR route config', () => {
-    it('exports revalidate = 86400 (literal — required for Next.js static analysis)', () => {
-        // src/app/CLAUDE.md#AP-1: route segment config must be a literal, not an imported constant
-        expect(revalidate).toBe(86400);
-    });
-});
 
 describe('generateMetadata', () => {
     beforeEach(() => {

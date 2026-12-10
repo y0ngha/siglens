@@ -37,6 +37,7 @@ import {
 } from '@/shared/config/popular-tickers';
 import { HOME_POPULAR_ANCHOR_ID } from '@/shared/config/watchlist';
 import { defined } from '@/shared/test-utils/defined';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PopularTickers } from '../PopularTickers';
 
 const US_CATEGORIES = TICKER_CATEGORIES.filter(c => !KR_CATEGORY_IDS.has(c.id));
@@ -61,10 +62,15 @@ describe('PopularTickers 구조', () => {
         render(<PopularTickers />);
 
         expect(
-            screen.getByRole('heading', { level: 2, name: '인기 종목' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.home.PopularTickers.heading'),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('navigation', { name: '인기 종목' })
+            screen.getByRole('navigation', {
+                name: koMessage('widgets.home.PopularTickers.heading'),
+            })
         ).toHaveAttribute('id', HOME_POPULAR_ANCHOR_ID);
     });
 
@@ -83,7 +89,9 @@ describe('PopularTickers 구조', () => {
             'false',
         ]);
         expect(
-            screen.getByRole('tablist', { name: '시장 선택' })
+            screen.getByRole('tablist', {
+                name: koMessage('widgets.home.PopularTickers.tabsLabel'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -136,7 +144,7 @@ describe('PopularTickers 크롤 커버리지', () => {
 
         await user.click(
             within(panelOf('미국 주식')).getByRole('button', {
-                name: '모든 업종 보기',
+                name: koMessage('widgets.home.PopularTickers.expand'),
             })
         );
 
@@ -188,7 +196,7 @@ describe('PopularTickers 접기', () => {
         render(<PopularTickers />);
         const panel = panelOf('미국 주식');
         const button = within(panel).getByRole('button', {
-            name: '모든 업종 보기',
+            name: koMessage('widgets.home.PopularTickers.expand'),
         });
 
         expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -219,7 +227,9 @@ describe('PopularTickers 접기', () => {
         const panel = panelOf('미국 주식');
 
         await user.click(
-            within(panel).getByRole('button', { name: '모든 업종 보기' })
+            within(panel).getByRole('button', {
+                name: koMessage('widgets.home.PopularTickers.expand'),
+            })
         );
         expect(scrollIntoView).not.toHaveBeenCalled();
 
@@ -245,7 +255,7 @@ describe('PopularTickers 접기', () => {
 
         await user.click(
             within(panelOf('미국 주식')).getByRole('button', {
-                name: '모든 업종 보기',
+                name: koMessage('widgets.home.PopularTickers.expand'),
             })
         );
 

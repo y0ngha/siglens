@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FinancialsNotApplicable } from '@/app/[locale]/[symbol]/financials/_components/FinancialsNotApplicable';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { symbolTabKeys } from '@/views/symbol/utils/symbolTabsConfig';
@@ -27,16 +28,24 @@ describe('FinancialsNotApplicable', () => {
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
             `${NAME} 재무제표`
         );
-        expect(screen.getByText('ETF는 재무제표가 없어요')).toBeInTheDocument();
         expect(
             screen.getByText(
-                '펀드 소개와 가격 흐름은 펀더멘털과 차트에서 볼 수 있어요.'
+                koMessage('app.symbol.FinancialsNotApplicable.etfTitle')
             )
         ).toBeInTheDocument();
         expect(
-            screen.queryByText('재무 데이터를 일시적으로 불러올 수 없어요')
+            screen.getByText(
+                koMessage('app.symbol.FinancialsNotApplicable.etfBody')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('app.symbol.FinancialsDegraded.595d2d')
+            )
         ).not.toBeInTheDocument();
-        const action = screen.getByRole('link', { name: '펀더멘털 보기' });
+        const action = screen.getByRole('link', {
+            name: koMessage('app.symbol.FinancialsNotApplicable.etfAction'),
+        });
         expect(action).toHaveAttribute('href', '/SPY/fundamental');
         expect(action.className).toContain('bg-primary-600');
     });
@@ -52,12 +61,17 @@ describe('FinancialsNotApplicable', () => {
     it('지수: 차트 탭으로 보낸다', () => {
         render(view('index'));
         expect(
-            screen.getByText('지수는 재무제표가 없어요')
+            screen.getByText(
+                koMessage('app.symbol.FinancialsNotApplicable.indexTitle')
+            )
         ).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: '차트 보기' })).toHaveAttribute(
-            'href',
-            '/SPY'
-        );
+        expect(
+            screen.getByRole('link', {
+                name: koMessage(
+                    'app.symbol.FinancialsNotApplicable.indexAction'
+                ),
+            })
+        ).toHaveAttribute('href', '/SPY');
     });
 
     it.each([

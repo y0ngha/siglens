@@ -35,6 +35,7 @@ import {
     MARKET_NEWS_LIST_PAGE_SIZE as PAGE_SIZE,
     NEWS_ROW_SERIALIZATION_LIMIT as MARKET_NEWS_ROW_SERIALIZATION_LIMIT,
 } from '@/shared/config/newsSerialization';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { useMarketNewsCardPolling } from '@/widgets/market-news/hooks/useMarketNewsCardPolling';
 import { MarketNewsList } from '@/widgets/market-news/MarketNewsList';
 
@@ -102,7 +103,7 @@ describe('MarketNewsList', () => {
             render(<MarketNewsList category="general" initialItems={[]} />);
 
             expect(screen.getByRole('status')).toHaveTextContent(
-                '새 뉴스를 불러오지 못했어요. 잠시 후 페이지를 새로고침해 주세요.'
+                koMessage('widgets.market-news.MarketNewsList.pollFailed')
             );
         });
 
@@ -132,7 +133,9 @@ describe('MarketNewsList', () => {
 
             render(<MarketNewsList category="general" initialItems={[]} />);
 
-            expect(screen.queryByText('AI 분석 중…')).not.toBeInTheDocument();
+            expect(
+                screen.queryByText(koMessage('widgets.news.NewsList.d12df8'))
+            ).not.toBeInTheDocument();
             expect(screen.getByText('뉴스 헤드라인 99')).toBeInTheDocument();
         });
 
@@ -145,7 +148,9 @@ describe('MarketNewsList', () => {
 
             render(<MarketNewsList category="general" initialItems={[]} />);
 
-            expect(screen.getByText('AI 분석 중…')).toBeInTheDocument();
+            expect(
+                screen.getByText(koMessage('widgets.news.NewsList.d12df8'))
+            ).toBeInTheDocument();
             expect(screen.queryByRole('status')).not.toBeInTheDocument();
         });
 
@@ -158,7 +163,9 @@ describe('MarketNewsList', () => {
 
             render(<MarketNewsList category="general" initialItems={[]} />);
 
-            expect(screen.queryByText('AI 분석 중…')).not.toBeInTheDocument();
+            expect(
+                screen.queryByText(koMessage('widgets.news.NewsList.d12df8'))
+            ).not.toBeInTheDocument();
             expect(screen.getByText('뉴스 헤드라인 99')).toBeInTheDocument();
             expect(screen.queryByRole('status')).not.toBeInTheDocument();
         });
@@ -191,12 +198,20 @@ describe('MarketNewsList', () => {
         render(<MarketNewsList category="general" initialItems={[]} />);
 
         // The section heading is present inside the loading state.
-        expect(screen.getByText('최신 시장 뉴스')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.market-news.MarketNewsList.d107e1')
+            )
+        ).toBeInTheDocument();
         // aria-busy="true" on the section.
-        const section = screen.getByText('최신 시장 뉴스').closest('section');
+        const section = screen
+            .getByText(koMessage('widgets.market-news.MarketNewsList.d107e1'))
+            .closest('section');
         expect(section).toHaveAttribute('aria-busy', 'true');
         // Polling status label.
-        expect(screen.getByText('뉴스 수집 중…')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.news.NewsList.b514aa'))
+        ).toBeInTheDocument();
     });
 
     it('items.length === 0 && isPolling=false → renders empty-state copy', () => {

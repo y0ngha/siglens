@@ -48,13 +48,16 @@ import React from 'react';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
 import { CHROME_SLIDE_MS } from '@/shared/hooks/useInertWhenHidden';
 import { LocaleProvider } from '@/shared/i18n/LocaleContext';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { Header } from '../Header';
 
 describe('Header', () => {
     it('renders the site logo and name', () => {
         render(<Header currentUser={null} />);
 
-        expect(screen.getByLabelText('SIGLENS 로고')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(koMessage('widgets.layout.Header.1ebe53'))
+        ).toBeInTheDocument();
     });
 
     /**
@@ -64,7 +67,9 @@ describe('Header', () => {
     it('logo image is not preloaded at high priority but loads eagerly', () => {
         render(<Header currentUser={null} />);
 
-        const logo = screen.getByLabelText('SIGLENS 로고');
+        const logo = screen.getByLabelText(
+            koMessage('widgets.layout.Header.1ebe53')
+        );
         expect(logo).toHaveAttribute('data-priority', 'false');
         expect(logo).toHaveAttribute('data-preload', 'false');
         expect(logo).toHaveAttribute('data-loading', 'eager');

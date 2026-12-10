@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import type { OverlayMenuItem } from '@/entities/analysis/lib/chartOverlays/overlayItems';
 import { ACTION_PRICES_ITEM_KEY } from '@/entities/analysis/lib/chartOverlays/overlayItems';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { useExclusiveChartMenu } from '../../hooks/useExclusiveChartMenu';
 import { ChartOverlayMenu } from '../../ui/ChartOverlayMenu';
 
@@ -183,7 +184,7 @@ describe('ChartOverlayMenu', () => {
         const panel = getPanel();
 
         const actionButton = within(panel).getByRole('button', {
-            name: '진입, 청산, 손절 가격선',
+            name: koMessage('widgets.chart.ChartOverlayMenu.07d45b'),
         });
         expect(actionButton).toHaveAttribute('aria-pressed', 'true');
 
@@ -200,7 +201,9 @@ describe('ChartOverlayMenu', () => {
         await user.click(screen.getByRole('button', { name: /차트 작도/ }));
 
         const panel = getPanel();
-        expect(panel).toHaveAccessibleName('차트 작도');
+        expect(panel).toHaveAccessibleName(
+            koMessage('widgets.chart.ChartOverlayMenu.5d0ffc')
+        );
         expect(panel.getAttribute('aria-label')).not.toMatch(/\d/);
     });
 
@@ -212,7 +215,9 @@ describe('ChartOverlayMenu', () => {
 
         // 그룹 머리와 항목 행이 같은 이름 "피보나치"를 쓴다(머리는 개수가 붙는다).
         expect(
-            within(panel).getByRole('button', { name: '피보나치' })
+            within(panel).getByRole('button', {
+                name: koMessage('widgets.chart.ChartOverlayMenu.2bac73'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -362,7 +367,9 @@ describe('ChartOverlayMenu — 오른쪽 연장 행과 트리거 이름', () => 
     it('작도 항목 없이 오른쪽 연장만 있어도 트리거는 개수 없는 "차트 작도"다("차트 설정" 대체 이름은 없다)', async () => {
         const user = userEvent.setup();
         renderWithExtend([], { checked: true, onChange: vi.fn() });
-        const trigger = screen.getByRole('button', { name: '차트 작도' });
+        const trigger = screen.getByRole('button', {
+            name: koMessage('widgets.chart.ChartOverlayMenu.5d0ffc'),
+        });
         expect(screen.queryByRole('button', { name: /차트 설정/ })).toBeNull();
         await user.click(trigger);
         const row = within(getPanel()).getByRole('button', {

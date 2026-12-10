@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { settlePwaBanner } from '../support/pwaBanner';
 
@@ -45,7 +46,9 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await page.goto('/');
         await settlePwaBanner(page);
 
-        const trigger = page.getByRole('button', { name: '메뉴 열기' });
+        const trigger = page.getByRole('button', {
+            name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+        });
         await expect(trigger).toBeVisible();
         await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
@@ -55,7 +58,9 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await expect(drawer).toBeVisible();
         await expect(drawer).not.toHaveAttribute('inert');
 
-        const closeLabel = page.getByRole('button', { name: '메뉴 닫기' });
+        const closeLabel = page.getByRole('button', {
+            name: koMessage('widgets.layout.HeaderMobileMenu.923b26'),
+        });
         await expect(closeLabel).toBeVisible();
         await expect(closeLabel).toHaveAttribute('aria-expanded', 'true');
 
@@ -80,14 +85,20 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await page.goto('/');
         await settlePwaBanner(page);
 
-        await page.getByRole('button', { name: '메뉴 열기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+            .click();
         await expect(page.getByRole('dialog', { name: '메뉴' })).toBeVisible();
 
         // 열린 상태에서 트리거는 전체화면 백드롭(z-40)에 덮여 포인터 hit-test로는
         // 닿지 않는다(스크린리더 가상 커서·키보드 활성화 경로). dispatchEvent로
         // 실제 click 이벤트를 발생시켜 toggle 핸들러가 hydration 후 닫는지 검증한다.
         await page
-            .getByRole('button', { name: '메뉴 닫기' })
+            .getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.923b26'),
+            })
             .dispatchEvent('click');
 
         await expect(page.locator(drawerSelector)).toHaveAttribute('inert');
@@ -105,7 +116,11 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await page.goto('/');
         await settlePwaBanner(page);
 
-        await page.getByRole('button', { name: '메뉴 열기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+            .click();
         await expect(page.getByRole('dialog', { name: '메뉴' })).toBeVisible();
 
         await page.keyboard.press('Escape');
@@ -114,7 +129,9 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
 
         // `useMobileDrawer`의 close 콜백이 triggerRef.current?.focus()를 호출하므로
         // 포커스가 햄버거 트리거로 복귀한다.
-        const trigger = page.getByRole('button', { name: '메뉴 열기' });
+        const trigger = page.getByRole('button', {
+            name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+        });
         await expect(trigger).toBeFocused();
     });
 
@@ -130,7 +147,11 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await page.goto('/');
         await settlePwaBanner(page);
 
-        await page.getByRole('button', { name: '메뉴 열기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+            .click();
         const drawer = page.getByRole('dialog', { name: '메뉴' });
         await expect(drawer).toBeVisible();
 
@@ -159,7 +180,11 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await settlePwaBanner(page);
 
         // (a) 백드롭 클릭으로 닫기.
-        await page.getByRole('button', { name: '메뉴 열기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+            .click();
         await expect(page.getByRole('dialog', { name: '메뉴' })).toBeVisible();
 
         // 백드롭(z-40)은 전체화면이지만 webkit 스택킹 컨텍스트상 포인터 hit-test가
@@ -172,10 +197,18 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await expect(page.locator(drawerSelector)).toHaveAttribute('inert');
 
         // (b) X 버튼('메뉴 패널 닫기')으로 닫기.
-        await page.getByRole('button', { name: '메뉴 열기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+            .click();
         await expect(page.getByRole('dialog', { name: '메뉴' })).toBeVisible();
 
-        await page.getByRole('button', { name: '메뉴 패널 닫기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.d28d27'),
+            })
+            .click();
 
         await expect(page.locator(drawerSelector)).toHaveAttribute('inert');
     });
@@ -196,7 +229,11 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await page.goto('/');
         await settlePwaBanner(page);
 
-        await page.getByRole('button', { name: '메뉴 열기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+            .click();
         await expect(page.getByRole('dialog', { name: '메뉴' })).toBeVisible();
 
         // useEffect가 반영될 때까지 재시도한다.
@@ -233,7 +270,9 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
             await page.goto('/');
             await settlePwaBanner(page);
 
-            const trigger = page.getByRole('button', { name: '메뉴 열기' });
+            const trigger = page.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            });
             await expect(trigger).toBeVisible();
             const box = await trigger.boundingBox();
             expect(box).not.toBeNull();
@@ -284,7 +323,11 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         );
         await page.keyboard.press('Escape');
 
-        await page.getByRole('button', { name: '메뉴 열기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+            .click();
         const drawer = page.getByRole('dialog', { name: '메뉴' });
         await expect(drawer).toBeVisible();
         // 테마 줄은 접힌 채 시작한다(펼친 선택지가 내비 자리를 먹지 않게). 줄을 눌러 펼친다.

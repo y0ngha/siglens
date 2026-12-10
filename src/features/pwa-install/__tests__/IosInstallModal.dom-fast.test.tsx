@@ -1,17 +1,24 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { IosInstallModal } from '@/features/pwa-install/ui/IosInstallModal';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('IosInstallModal', () => {
     it('3단계 안내가 모두 렌더된다', () => {
         render(<IosInstallModal onClose={vi.fn()} />);
         expect(
-            screen.getByText('Safari 하단 공유 버튼을 탭하세요')
+            screen.getByText(
+                koMessage('features.pwa-install.iosStep.step1Title')
+            )
         ).toBeInTheDocument();
         expect(
-            screen.getByText("'홈 화면에 추가'를 선택하세요")
+            screen.getByText(
+                koMessage('features.pwa-install.iosStep.step2Title')
+            )
         ).toBeInTheDocument();
         expect(
-            screen.getByText("우측 상단 '추가'를 탭하면 완료")
+            screen.getByText(
+                koMessage('features.pwa-install.iosStep.step3Title')
+            )
         ).toBeInTheDocument();
     });
 

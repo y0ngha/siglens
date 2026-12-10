@@ -40,6 +40,7 @@ import type {
 import { getAssetInfoStatic } from '@/entities/ticker/server/getAssetInfoStatic';
 import type { Locale } from '@/shared/i18n/locales';
 import type { AssetInfo } from '@/shared/lib/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MailAlertsBody } from '../MailAlertsBody';
 
 function alert(id: string, symbol: string, fired = false): PriceAlertView {
@@ -271,10 +272,14 @@ describe('MailAlertsBody 목록이 아닌 상태', () => {
         await renderState('unidentified', 'alerts');
 
         expect(
-            screen.getByText('메일 속 링크로 열어 주세요')
+            screen.getByText(
+                koMessage('app.email-report.alerts.unidentifiedTitle')
+            )
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '로그인하고 알림 관리하기' })
+            screen.getByRole('link', {
+                name: koMessage('app.email-report.alerts.login'),
+            })
         ).toHaveAttribute('href', '/login?next=%2Femail-report%2Falerts');
     });
 
@@ -283,12 +288,14 @@ describe('MailAlertsBody 목록이 아닌 상태', () => {
 
         expect(
             screen.getByText(
-                '종목 화면의 알림 버튼에서 이메일을 확인하면 여기서 알림을 관리할 수 있어요.'
+                koMessage('app.email-report.alerts.unverifiedMember')
             )
         ).toBeInTheDocument();
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
         expect(
-            screen.queryByText('메일 속 링크로 열어 주세요')
+            screen.queryByText(
+                koMessage('app.email-report.alerts.unidentifiedTitle')
+            )
         ).not.toBeInTheDocument();
     });
 

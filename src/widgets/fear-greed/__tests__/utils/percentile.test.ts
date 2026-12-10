@@ -1,8 +1,4 @@
-import {
-    EXTREME_PERCENTILE_HIGH,
-    EXTREME_PERCENTILE_LOW,
-    isExtremePercentile,
-} from '../../utils/percentile';
+import { isExtremePercentile } from '../../utils/percentile';
 
 describe('isExtremePercentile', () => {
     it('하위 경계 10은 극단이다(포함)', () => {
@@ -25,12 +21,6 @@ describe('isExtremePercentile', () => {
         expect([isExtremePercentile(0), isExtremePercentile(100)]).toEqual([
             true,
             true,
-        ]);
-    });
-
-    it('경계 상수는 대칭이다(10과 90)', () => {
-        expect([EXTREME_PERCENTILE_LOW, EXTREME_PERCENTILE_HIGH]).toEqual([
-            10, 90,
         ]);
     });
 });

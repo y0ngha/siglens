@@ -122,7 +122,6 @@ import {
 } from '@/features/agent-tools/lib/truncate';
 import type { ToolRuntime } from '@/features/agent-tools/model';
 import {
-    AGENT_RESULT_CAPS,
     availableToolNames,
     createToolExecutor,
 } from '@/features/agent-tools/server/createToolExecutor';
@@ -1127,15 +1126,6 @@ describe('결과 상한 옵션(resultCaps)', () => {
             makeCtx()
         )) as { truncated?: boolean };
         expect(result.truncated).toBe(true);
-    });
-
-    it('에이전트 기본 상한의 news는 8,000자, fundamentals는 6,500자다', () => {
-        expect(AGENT_RESULT_CAPS.news).toBe(8_000);
-        expect(AGENT_RESULT_CAPS.fundamentals).toBe(6_500);
-    });
-
-    it('에이전트 기본 상한의 priceStats는 11,000자다', () => {
-        expect(AGENT_RESULT_CAPS.priceStats).toBe(11_000);
     });
 
     it('get_price_stats는 standard가 아니라 priceStats 상한을 쓴다', async () => {

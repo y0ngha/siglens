@@ -122,6 +122,19 @@ const dbRecord: AssetTranslationRecord = {
     fmpSymbol: 'AAPL',
 };
 
+/**
+ * fire-and-forget으로 도는 번역·저장이 끝나도록 대기 중인 작업을 비운다.
+ * fake timer 진행은 실제 매크로태스크를 한 번 넘겨 주므로 실시간을 기다리지 않는다.
+ */
+async function flushBackground(): Promise<void> {
+    vi.useFakeTimers();
+    try {
+        await vi.advanceTimersByTimeAsync(0);
+    } finally {
+        vi.useRealTimers();
+    }
+}
+
 describe('getAssetInfo', () => {
     beforeEach(() => {
         _resetInFlightTranslationsForTest();
@@ -370,7 +383,7 @@ describe('getAssetInfo', () => {
         translateCompanyNamesMock.mockResolvedValue({ AAPL: '애플' });
 
         const result = await runWithoutServerLlm(() => getAssetInfo('AAPL'));
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
 
         expect(result).toEqual({ symbol: 'AAPL', name: 'Apple Inc.' });
         expect(translateCompanyNamesMock).not.toHaveBeenCalled();
@@ -420,7 +433,7 @@ describe('getAssetInfo', () => {
             await runWithoutServerLlm(() => getAssetInfo('AAPL'));
 
             await getAssetInfo('AAPL');
-            await new Promise(resolve => setImmediate(resolve));
+            await flushBackground();
             expect(searchBySymbolMock).toHaveBeenCalledTimes(2);
             expect(translateCompanyNamesMock).toHaveBeenCalledTimes(1);
             expect(store.has('asset-info:provisional:AAPL')).toBe(true);
@@ -433,7 +446,7 @@ describe('getAssetInfo', () => {
 
         it('(c) 웹은 API 전용 키를 읽지 않는다 — 웹 임시 항목의 키·수명은 그대로다', async () => {
             await getAssetInfo('AAPL');
-            await new Promise(resolve => setImmediate(resolve));
+            await flushBackground();
             expect(mockCache.get).not.toHaveBeenCalledWith(
                 buildApiAssetInfoCacheKey('AAPL')
             );
@@ -453,7 +466,7 @@ describe('getAssetInfo', () => {
         getKoreanNamesMock.mockResolvedValue({});
 
         const result = await runWithoutServerLlm(() => getAssetInfo(symbol));
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
 
         expect(result).toEqual({
             symbol,
@@ -483,7 +496,7 @@ describe('getAssetInfo', () => {
             name: 'Apple Inc.',
             koreanName: '애플',
         });
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(mockRepository.upsert).toHaveBeenCalledWith({
             symbol: 'AAPL',
             name: 'Apple Inc.',
@@ -518,8 +531,8 @@ describe('getAssetInfo', () => {
         translateCompanyNamesMock.mockResolvedValue({ AAPL: '애플' });
 
         const result = await getAssetInfo('AAPL');
-        await new Promise(resolve => setImmediate(resolve));
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
+        await flushBackground();
 
         // 옛 한글명이 응답에 실리지 않고, 번역이 새 FMP 이름으로 돌며, 그 결과가 저장된다.
         expect(result).toEqual({ symbol: 'AAPL', name: 'Apple Inc.' });
@@ -540,8 +553,8 @@ describe('getAssetInfo', () => {
         getTickerDisplayNamesMock.mockResolvedValue(null);
 
         const result = await getAssetInfo('AAPL');
-        await new Promise(resolve => setImmediate(resolve));
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
+        await flushBackground();
 
         expect(result).toEqual({ symbol: 'AAPL', name: 'Apple Inc.' });
         expect(translateCompanyNamesMock).not.toHaveBeenCalled();
@@ -582,8 +595,8 @@ describe('getAssetInfo', () => {
         translateCompanyNamesMock.mockResolvedValue({ AAPL: '애플' });
 
         await getAssetInfo('AAPL');
-        await new Promise(resolve => setImmediate(resolve));
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
+        await flushBackground();
 
         expect(mockRepository.upsert).toHaveBeenCalledWith({
             symbol: 'AAPL',
@@ -652,7 +665,7 @@ describe('getAssetInfo', () => {
         translateCompanyNamesMock.mockResolvedValue({});
 
         await getAssetInfo('AAPL');
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(setKoreanTickersMock).not.toHaveBeenCalled();
         expect(mockRepository.upsert).not.toHaveBeenCalled();
     });
@@ -669,7 +682,7 @@ describe('getAssetInfo', () => {
 
         const result = await getAssetInfo('AAPL');
         expect(result?.koreanName).toBe('애플');
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(warnSpy).toHaveBeenCalledWith(
             '[getAssetInfo] DB upsert failed',
             expect.any(Error)
@@ -694,7 +707,7 @@ describe('getAssetInfo', () => {
 
         const result = await getAssetInfo('AAPL');
         expect(result?.koreanName).toBe('애플');
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(mockCache.set).toHaveBeenCalledTimes(1);
         expect(mockCache.set).toHaveBeenCalledWith(
             'asset-info:provisional:AAPL',
@@ -712,7 +725,7 @@ describe('getAssetInfo', () => {
         });
 
         await getAssetInfo('AAPL');
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         const written = mockCache.set.mock.calls.find(
             ([key]) => key === 'asset-info:provisional:AAPL'
         );
@@ -742,8 +755,8 @@ describe('getAssetInfo', () => {
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         await getAssetInfo('BRK.B');
-        await new Promise(resolve => setImmediate(resolve));
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
+        await flushBackground();
 
         // 미번역 응답 직후 쓴 영문 임시 항목에 이어 한글명 항목이 덮어쓴다.
         const koreanWrite = mockCache.set.mock.calls.find(
@@ -772,8 +785,8 @@ describe('getAssetInfo', () => {
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         await getAssetInfo(symbol);
-        await new Promise(resolve => setImmediate(resolve));
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
+        await flushBackground();
 
         // 미번역 응답 직후 쓴 영문 임시 항목에 이어 한글명 항목이 덮어쓴다.
         const koreanWrite = mockCache.set.mock.calls.find(
@@ -800,7 +813,7 @@ describe('getAssetInfo', () => {
 
         const result = await getAssetInfo('AAPL');
         expect(result?.koreanName).toBe('애플');
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(mockRepository.upsert).toHaveBeenCalledTimes(1);
         expect(mockCache.set).not.toHaveBeenCalled();
     });
@@ -838,7 +851,7 @@ describe('getAssetInfo', () => {
         });
 
         await expect(getAssetInfo('APPL')).resolves.toBeNull();
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(mockRepository.upsert).not.toHaveBeenCalled();
         expect(translateCompanyNamesMock).not.toHaveBeenCalled();
         expect(mockCache.set).not.toHaveBeenCalled();
@@ -869,7 +882,7 @@ describe('getAssetInfo', () => {
         expect(translateCompanyNamesMock).toHaveBeenCalledTimes(1);
 
         resolveTranslate({ AAPL: '애플' });
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
     });
 
     it('번역 저장 시 canonical symbol 과 FMP symbol 을 함께 보존한다 (클래스 주식 정규화)', async () => {
@@ -895,7 +908,7 @@ describe('getAssetInfo', () => {
             name: 'Berkshire Hathaway Inc.',
             fmpSymbol: 'BRK-B',
         });
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(mockRepository.upsert).toHaveBeenCalledWith(
             expect.objectContaining({
                 symbol: 'BRK.B',
@@ -955,7 +968,7 @@ describe('getAssetInfo', () => {
             ASSET_INFO_CACHE_TTL_WITHOUT_KOREAN
         );
 
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         // translateAndPersist가 실제로 발동했는지 확인한다 — 여기가 korean_tickers를
         // 채우는 유일한 경로다. 발동하지 않으면 해당 종목은 영원히 한글 검색에 안 잡힌다.
         expect(translateCompanyNamesMock).toHaveBeenCalledTimes(1);
@@ -1011,7 +1024,7 @@ describe('getAssetInfo', () => {
         expect(mockCache.set).not.toHaveBeenCalled();
         expect(translateCompanyNamesMock).not.toHaveBeenCalled();
 
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         // 카탈로그 값도 DB에 내려써야 다음 요청이 카탈로그 없이도 맞는다.
         expect(mockRepository.upsert).toHaveBeenCalledWith(
             expect.objectContaining({ symbol, koreanName: '삼성전자' })
@@ -1041,7 +1054,7 @@ describe('getAssetInfo', () => {
         const result = await getAssetInfo('AAPL');
         expect(result?.koreanName).toBe('애플');
 
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(warnSpy).toHaveBeenCalledWith(
             '[getAssetInfo] persist failed',
             expect.any(Error)
@@ -1070,7 +1083,7 @@ describe('getAssetInfo', () => {
         const result = await getAssetInfo('AAPL');
         expect(result).toEqual({ symbol: 'AAPL', name: 'Apple Inc.' });
 
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(warnSpy).toHaveBeenCalledWith(
             '[getAssetInfo] background translation failed',
             expect.any(Error)
@@ -1099,7 +1112,7 @@ describe('getAssetInfo', () => {
         const result = await getAssetInfo(symbol);
         expect(result?.koreanName).toBe('삼성전자');
 
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(warnSpy).toHaveBeenCalledWith(
             '[getAssetInfo] kr persist failed',
             expect.any(Error)
@@ -1133,7 +1146,7 @@ describe('getAssetInfo', () => {
             marketProfile: 'kr-equity',
         });
 
-        await new Promise(resolve => setImmediate(resolve));
+        await flushBackground();
         expect(warnSpy).toHaveBeenCalledWith(
             '[getAssetInfo] kr background translation failed',
             expect.any(Error)

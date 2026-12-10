@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { EconomySnapshot } from '@y0ngha/siglens-core';
 import { describe, it, expect } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { EconomicIndicatorGrid } from '@/widgets/economy/sections/EconomicIndicatorGrid';
 
@@ -36,14 +37,26 @@ describe('EconomicIndicatorGrid', () => {
         expect(screen.getByText('금리')).toBeInTheDocument();
         expect(screen.getByText('물가')).toBeInTheDocument();
         // 성장 섹션은 GDP만 등록돼있는데 latest=null이라 omit → 헤더도 안 렌더(빈 섹션 0 카드)
-        expect(screen.queryByText('성장과 경기')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('shared.config.economyCategory.growth')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('값 있는 지표는 카드로 렌더 (라벨 + 값 + 단위)', () => {
         render(<EconomicIndicatorGrid snapshot={snap()} />);
-        expect(screen.getByText('연방기금금리')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('shared.config.economyIndicator.Federalfundsrate')
+            )
+        ).toBeInTheDocument();
         expect(screen.getByText('3.63')).toBeInTheDocument();
-        expect(screen.getByText('소비자물가지수')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('shared.config.economyIndicator.Consumerpriceindex')
+            )
+        ).toBeInTheDocument();
     });
 
     it('latest=null인 지표는 omit (카드 미렌더)', () => {
@@ -109,7 +122,9 @@ describe('EconomicIndicatorGrid', () => {
             <EconomicIndicatorGrid snapshot={snap()} />
         );
         const spreadCard = screen
-            .getByText('2s10s 스프레드')
+            .getByText(
+                koMessage('widgets.economy.EconomicIndicatorGrid.2388de')
+            )
             .closest('article');
         expect(spreadCard).toHaveTextContent('+0.40%p');
         expect(container.textContent).not.toMatch(/\+0\.40%(?!p)/);
@@ -129,7 +144,9 @@ describe('EconomicIndicatorGrid', () => {
             />
         );
         const value = screen
-            .getByText('2s10s 스프레드')
+            .getByText(
+                koMessage('widgets.economy.EconomicIndicatorGrid.2388de')
+            )
             .closest('article')!
             .querySelector('div');
         expect(value).toHaveTextContent('0.00%p');
@@ -139,9 +156,21 @@ describe('EconomicIndicatorGrid', () => {
 
     it('금리 섹션은 treasury 카드 3종(2Y·10Y·2s10s) 렌더', () => {
         render(<EconomicIndicatorGrid snapshot={snap()} />);
-        expect(screen.getByText('2년물 국채')).toBeInTheDocument();
-        expect(screen.getByText('10년물 국채')).toBeInTheDocument();
-        expect(screen.getByText('2s10s 스프레드')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.economy.treasuryCard.year2Label')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.economy.treasuryCard.year10Label')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.economy.EconomicIndicatorGrid.2388de')
+            )
+        ).toBeInTheDocument();
     });
 
     it('2s10s 스프레드 값 표시 (10Y - 2Y)', () => {
@@ -152,8 +181,16 @@ describe('EconomicIndicatorGrid', () => {
 
     it('treasury가 null이면 금리 섹션의 treasury 카드들 미렌더', () => {
         render(<EconomicIndicatorGrid snapshot={snap({ treasury: null })} />);
-        expect(screen.queryByText('2년물 국채')).not.toBeInTheDocument();
-        expect(screen.queryByText('2s10s 스프레드')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.economy.treasuryCard.year2Label')
+            )
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.economy.EconomicIndicatorGrid.2388de')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('2s10s 스프레드가 음수일 때 - 부호 + ui-danger 색상', () => {

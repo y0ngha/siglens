@@ -125,6 +125,7 @@ import { useNewsAnalysisTrigger } from '@/entities/news-article/hooks/useNewsAna
 import { useWaitForNewsCards } from '@/entities/news-article/hooks/useWaitForNewsCards';
 import { useRegisterShareable } from '@/features/share/model/ShareableAnalysisContext';
 import { DEFAULT_TIMEFRAME } from '@/shared/config/market';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import {
     useOverallAnalysis,
@@ -695,7 +696,9 @@ describe('OverallContent done branch', () => {
             />
         );
 
-        const btn = screen.getByRole('button', { name: '다시 분석하는 중…' });
+        const btn = screen.getByRole('button', {
+            name: koMessage('widgets.overall.ReanalyzeButton.pending'),
+        });
         expect(btn).toHaveAttribute('aria-disabled', 'true');
         expect(
             within(screen.getByRole('region', { name: '통합 결론' })).getByText(
@@ -718,7 +721,9 @@ describe('OverallContent done branch', () => {
                 />
             );
         const feedbackUp = () =>
-            screen.queryByRole('button', { name: '도움이 됐어요' });
+            screen.queryByRole('button', {
+                name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
+            });
 
         it('끝난 결과 아래에 붙는다', () => {
             mockDoneState(makeDoneResult());
@@ -940,7 +945,7 @@ describe('OverallContent SSR seed', () => {
         );
 
         expect(
-            screen.getByText('저장된 종합 분석을 찾고 있어요.')
+            screen.getByText(koMessage('widgets.overall.loading.checking'))
         ).toBeInTheDocument();
         expect(
             screen.queryByRole('button', { name: /종합 분석 받기/ })
@@ -1027,7 +1032,9 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
         expect(btn).toBeDisabled();
         // 왜 잠겼는지를 알린다 (회귀 가드)
         expect(
-            screen.getByText('뉴스 분석이 끝나면 받을 수 있어요.')
+            screen.getByText(
+                koMessage('widgets.overall.OverallTriggerCta.5f4a34')
+            )
         ).toBeInTheDocument();
     });
 
@@ -1188,10 +1195,14 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
 
         expect(screen.getByText('시드 헤드라인')).toBeInTheDocument();
         expect(
-            screen.queryByText('뉴스 카드 분석 준비 중 오류가 발생했어요.')
+            screen.queryByText(
+                koMessage('widgets.overall.OverallContent.1c85d8')
+            )
         ).not.toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '다시 분석하기' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.overall.ReanalyzeButton.1d02c7'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -1207,7 +1218,9 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
             screen.getByText('종합 분석을 만들고 있어요. 30초쯤 걸려요.')
         ).toBeInTheDocument();
         expect(
-            screen.queryByText('뉴스 카드 분석 준비 중 오류가 발생했어요.')
+            screen.queryByText(
+                koMessage('widgets.overall.OverallContent.1c85d8')
+            )
         ).not.toBeInTheDocument();
     });
 
@@ -1221,7 +1234,9 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
 
         expect(screen.getByText('분석 오류')).toBeInTheDocument();
         expect(
-            screen.queryByText('뉴스 카드 분석 준비 중 오류가 발생했어요.')
+            screen.queryByText(
+                koMessage('widgets.overall.OverallContent.1c85d8')
+            )
         ).not.toBeInTheDocument();
     });
 });
@@ -1252,7 +1267,7 @@ describe('OverallContent — idle CTA 부제', () => {
 
         expect(
             screen.getByText(
-                '차트, 펀더멘털, 뉴스, 시장 분위기를 통합한 AI 결론을 받아보세요.'
+                koMessage('widgets.overall.ctaSubtitle.equityNoOptions')
             )
         ).toBeInTheDocument();
     });
@@ -1269,9 +1284,7 @@ describe('OverallContent — idle CTA 부제', () => {
         );
 
         expect(
-            screen.getByText(
-                '차트, 옵션, 펀더멘털, 뉴스, 시장 분위기를 통합한 AI 결론을 받아보세요.'
-            )
+            screen.getByText(koMessage('widgets.overall.ctaSubtitle.equity'))
         ).toBeInTheDocument();
     });
 });

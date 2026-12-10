@@ -1,0 +1,15 @@
+{
+  "baselineVersion": 1,
+  "fingerprints": [
+    "[\"e2e/specs/chart-indicators.spec.ts\",\"i18n-literal-assertion\",\"Supertrend\"]",
+    "[\"e2e/specs/symbol-tabs.spec.ts\",\"i18n-literal-assertion\",\"Max Pain\"]",
+    "[\"src/app/__tests__/global-error.test.tsx\",\"i18n-literal-assertion\",\"Retry\"]",
+    "[\"src/widgets/options/__tests__/OpenInterestChart.test.tsx\",\"i18n-literal-assertion\",\"Max Pain\"]",
+    "[\"src/widgets/options/__tests__/OpenInterestChart.test.tsx\",\"i18n-literal-assertion\",\"Max Pain\"]",
+    "[\"src/widgets/options/__tests__/OpenInterestChart.test.tsx\",\"i18n-literal-assertion\",\"Max Pain\"]",
+    "[\"src/widgets/options/__tests__/OptionsChainTable.test.tsx\",\"i18n-literal-assertion\",\"Max Pain\"]",
+    "[\"src/widgets/options/__tests__/ui/oi-chart/OpenInterestLegend.test.tsx\",\"i18n-literal-assertion\",\"Max Pain\"]",
+    "[\"src/widgets/options/__tests__/ui/oi-chart/OpenInterestLegend.test.tsx\",\"i18n-literal-assertion\",\"Max Pain\"]",
+    "[\"src/widgets/options/__tests__/ui/volume-chart/StrikeVolumeLegend.test.tsx\",\"i18n-literal-assertion\",\"Max Pain\"]"
+  ]
+}

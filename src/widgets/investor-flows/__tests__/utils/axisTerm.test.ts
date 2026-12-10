@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMPOSITE_TERM, axisTerm } from '../../utils/axisTerm';
+import { axisTerm } from '../../utils/axisTerm';
 
 describe('axisTerm', () => {
     it('미국 점수표는 모든 축에 시장 공통 풀이를 쓴다', () => {
@@ -16,11 +16,5 @@ describe('axisTerm', () => {
         expect(axisTerm('institutional', 'kr')).toBe('institutionalHolding');
         expect(axisTerm('short', 'kr')).toBe('shortInterest');
         expect(axisTerm('dilution', 'kr')).toBe('dilution');
-    });
-});
-
-describe('COMPOSITE_TERM', () => {
-    it('시장마다 종합 점수 풀이가 다르다', () => {
-        expect(COMPOSITE_TERM).toEqual({ us: 'flowScore', kr: 'krFlowScore' });
     });
 });

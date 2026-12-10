@@ -13,6 +13,7 @@ import { saveApiKeyAction } from '@/entities/api-key/actions/saveApiKeyAction';
 import { ApiKeySection } from '@/features/api-key-management/ui/ApiKeySection';
 import type { LlmProvider } from '@/shared/config/llmProviders';
 import type { ApiKeyActionState } from '@/shared/lib/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/entities/api-key/actions/saveApiKeyAction', () => ({
     saveApiKeyAction: vi.fn(),
@@ -344,7 +345,11 @@ describe('ApiKeySection with the real form hooks', () => {
 
             const pendingButton = await within(anthropicCard()).findByRole(
                 'button',
-                { name: '저장 중…' }
+                {
+                    name: koMessage(
+                        'features.api-key-management.ApiKeySection.9f6785'
+                    ),
+                }
             );
             expect(pendingButton).toHaveAttribute('aria-disabled', 'true');
             expect(pendingButton).not.toBeDisabled();
@@ -360,7 +365,11 @@ describe('ApiKeySection with the real form hooks', () => {
             );
             const pendingButton = await within(anthropicCard()).findByRole(
                 'button',
-                { name: '저장 중…' }
+                {
+                    name: koMessage(
+                        'features.api-key-management.ApiKeySection.9f6785'
+                    ),
+                }
             );
 
             await user.click(pendingButton);

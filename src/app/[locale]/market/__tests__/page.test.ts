@@ -141,11 +141,6 @@ describe('Market page', () => {
     });
 
     describe('ISR route config', () => {
-        it('exports revalidate = 3600 (literal — required for Next.js static analysis)', () => {
-            // src/app/CLAUDE.md#AP-1: route segment config must be a literal, not an imported constant
-            expect(pageModule.revalidate).toBe(3600);
-        });
-
         it('does NOT export generateStaticParams (static route, not dynamic segment)', () => {
             // /market is a static route — generateStaticParams is only for [param] routes
             expect(

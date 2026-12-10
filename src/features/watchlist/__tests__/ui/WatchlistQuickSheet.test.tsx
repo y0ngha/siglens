@@ -18,12 +18,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { WatchlistQuickSheet } from '@/features/watchlist/ui/WatchlistQuickSheet';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('WatchlistQuickSheet', () => {
     it('열리면 이름 붙은 대화상자 안에 시트 변형 패널을 시세 켠 채로 그린다', () => {
         render(<WatchlistQuickSheet open onOpenChange={vi.fn()} />);
         expect(
-            screen.getByRole('dialog', { name: '관심종목' })
+            screen.getByRole('dialog', {
+                name: koMessage('features.watchlist.preview.title'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: 'sheet:true' })
@@ -33,7 +36,9 @@ describe('WatchlistQuickSheet', () => {
     it('시트 콘텐츠에 모달 시트 표식을 단다 (열린 동안 PWA 배너·FAB 숨김 신호)', () => {
         render(<WatchlistQuickSheet open onOpenChange={vi.fn()} />);
         expect(
-            screen.getByRole('dialog', { name: '관심종목' })
+            screen.getByRole('dialog', {
+                name: koMessage('features.watchlist.preview.title'),
+            })
         ).toHaveAttribute('data-modal-sheet');
     });
 

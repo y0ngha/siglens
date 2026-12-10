@@ -148,24 +148,36 @@ describe('collectPopularOptionsTickers', () => {
     it('returns uppercase, deduplicated, sorted option tickers in chunks of 5', async () => {
         let activeProbes = 0;
         let maxActiveProbes = 0;
+        const releases: Array<() => void> = [];
         const probe = vi.fn(
             async (_symbol: string) =>
                 new Promise<boolean>(resolve => {
                     activeProbes += 1;
                     maxActiveProbes = Math.max(maxActiveProbes, activeProbes);
-                    setTimeout(() => {
+                    releases.push(() => {
                         activeProbes -= 1;
                         resolve(true);
-                    }, 0);
+                    });
                 })
         );
 
-        await expect(
-            collectPopularOptionsTickers(
-                ['msft', 'AAPL', 'googl', 'tsla', 'nvda', 'amzn', 'msft'],
-                probe
-            )
-        ).resolves.toEqual(['AAPL', 'AMZN', 'GOOGL', 'MSFT', 'NVDA', 'TSLA']);
+        const collected = collectPopularOptionsTickers(
+            ['msft', 'AAPL', 'googl', 'tsla', 'nvda', 'amzn', 'msft'],
+            probe
+        );
+        // 청크(5개)가 시작될 때마다 대기 중인 probe를 직접 풀어 준다.
+        await vi.waitFor(() => expect(probe).toHaveBeenCalledTimes(5));
+        releases.splice(0).forEach(release => release());
+        await vi.waitFor(() => expect(probe).toHaveBeenCalledTimes(6));
+        releases.splice(0).forEach(release => release());
+        await expect(collected).resolves.toEqual([
+            'AAPL',
+            'AMZN',
+            'GOOGL',
+            'MSFT',
+            'NVDA',
+            'TSLA',
+        ]);
 
         expect(maxActiveProbes).toBeLessThanOrEqual(5);
         expect(probe).toHaveBeenCalledTimes(6);

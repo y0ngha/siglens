@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { CashFlowRow } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { CashFlowSection } from '@/widgets/financials/sections/CashFlowSection';
 
 const SAMPLE_ROWS: CashFlowRow[] = [
@@ -39,20 +40,28 @@ describe('CashFlowSection', () => {
     it('renders empty card when no rows provided', () => {
         render(<CashFlowSection rows={[]} />);
         expect(
-            screen.getByText('데이터를 불러올 수 없어요')
+            screen.getByText(
+                koMessage('widgets.financials.section.emptySection')
+            )
         ).toBeInTheDocument();
     });
 
     it('renders section heading', () => {
         render(<CashFlowSection rows={SAMPLE_ROWS} />);
         expect(
-            screen.getByRole('heading', { name: '현금흐름표' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.financials.section.cashFlow'),
+            })
         ).toBeInTheDocument();
     });
 
     it('renders operating cash flow label', () => {
         render(<CashFlowSection rows={SAMPLE_ROWS} />);
-        expect(screen.getByText('영업현금흐름')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.CashFlowSection.16b9ae')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders capex label', () => {
@@ -69,7 +78,11 @@ describe('CashFlowSection', () => {
 
     it('renders FCF margin label', () => {
         render(<CashFlowSection rows={SAMPLE_ROWS} />);
-        expect(screen.getByText('FCF마진')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.CashFlowSection.3aa41a')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders dividends label', () => {

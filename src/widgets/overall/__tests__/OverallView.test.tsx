@@ -10,6 +10,7 @@ vi.mock('@/shared/ui/MarkdownText', () => ({
 import { render, screen } from '@testing-library/react';
 import type { OverallAnalysisResponse } from '@y0ngha/siglens-core';
 import type { ReactNode } from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OverallView } from '@/widgets/overall/OverallView';
 
 function makeResult(
@@ -41,7 +42,9 @@ describe('OverallView — 수급(investorFlowsBulletsKo) 섹션', () => {
             />
         );
         expect(
-            screen.getByRole('heading', { name: '수급 요약' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.overall.InvestorFlowsSummary.title'),
+            })
         ).toBeInTheDocument();
         expect(screen.getByText('기관은 순매수')).toBeInTheDocument();
     });
@@ -51,7 +54,9 @@ describe('OverallView — 수급(investorFlowsBulletsKo) 섹션', () => {
             <OverallView result={makeResult()} assetClass="equity" hasOptions />
         );
         expect(
-            screen.queryByRole('heading', { name: '수급 요약' })
+            screen.queryByRole('heading', {
+                name: koMessage('widgets.overall.InvestorFlowsSummary.title'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -64,7 +69,9 @@ describe('OverallView — 수급(investorFlowsBulletsKo) 섹션', () => {
             />
         );
         expect(
-            screen.queryByRole('heading', { name: '수급 요약' })
+            screen.queryByRole('heading', {
+                name: koMessage('widgets.overall.InvestorFlowsSummary.title'),
+            })
         ).not.toBeInTheDocument();
     });
 });
@@ -195,7 +202,9 @@ describe('OverallView — 헤드라인 카드', () => {
     it('기본으로 헤드라인 카드("종합 요약")를 그린다(공유 패널)', () => {
         render(<OverallView result={makeResult()} hasOptions={true} />);
         expect(
-            screen.getByRole('heading', { name: '종합 요약' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.overall.OverallSummary.99a89d'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -208,7 +217,9 @@ describe('OverallView — 헤드라인 카드', () => {
             />
         );
         expect(
-            screen.queryByRole('heading', { name: '종합 요약' })
+            screen.queryByRole('heading', {
+                name: koMessage('widgets.overall.OverallSummary.99a89d'),
+            })
         ).not.toBeInTheDocument();
         expect(
             screen.getByRole('heading', { name: '통합 결론' })

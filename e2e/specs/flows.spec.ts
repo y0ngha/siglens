@@ -1,4 +1,5 @@
 import { E2E_FORCE_INVESTOR_FLOWS_ERROR_COOKIE } from '@/shared/api/e2eAnalysisStub';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -36,7 +37,9 @@ test.describe('flows: happy path', () => {
         ).toBeVisible();
         await expect(
             page
-                .getByRole('navigation', { name: '분석 종류' })
+                .getByRole('navigation', {
+                    name: koMessage('views.symbol.SymbolTabs.765f05'),
+                })
                 .getByRole('link', { name: '수급', exact: true })
         ).toHaveAttribute('aria-current', 'page');
 
@@ -126,9 +129,21 @@ test.describe('flows: happy path', () => {
             'section[aria-labelledby="flows-short-heading"]'
         );
         await expect(short).toBeVisible();
-        await expect(short.getByText('공매도 잔고(주)')).toBeVisible();
-        await expect(short.getByText('상환일수').first()).toBeVisible();
-        await expect(short.getByText('평소보다 급증')).toBeVisible();
+        await expect(
+            short.getByText(koMessage('widgets.investor-flows.short.qty'))
+        ).toBeVisible();
+        await expect(
+            short
+                .getByText(
+                    koMessage('widgets.investor-flows.short.daysToCover')
+                )
+                .first()
+        ).toBeVisible();
+        await expect(
+            short.getByText(
+                koMessage('widgets.investor-flows.short.markerSurge')
+            )
+        ).toBeVisible();
         await expect(
             short.getByText(/장외\(TRF\) 보고분 기준이에요/)
         ).toBeVisible();
@@ -161,7 +176,9 @@ test.describe('flows: happy path', () => {
         await expect(
             short
                 .getByTestId('flows-threshold')
-                .getByText('지금은 과열 목록에 없어요.')
+                .getByText(
+                    koMessage('widgets.investor-flows.threshold.notListed')
+                )
         ).toBeVisible();
     });
 
@@ -173,7 +190,11 @@ test.describe('flows: happy path', () => {
         const threshold = page
             .locator('section[aria-labelledby="flows-short-heading"]')
             .getByTestId('flows-threshold');
-        await expect(threshold.getByText('과열 목록 등재')).toBeVisible();
+        await expect(
+            threshold.getByText(
+                koMessage('widgets.investor-flows.threshold.listedBadge')
+            )
+        ).toBeVisible();
         await expect(
             threshold.getByText('15거래일 연속, Nasdaq')
         ).toBeVisible();
@@ -210,7 +231,10 @@ test.describe('flows: happy path', () => {
         ).toBeVisible();
         await expect(
             form144
-                .getByText('10b5-1 계획', { exact: true })
+                .getByText(
+                    koMessage('widgets.investor-flows.form144.planBadge'),
+                    { exact: true }
+                )
                 .filter({ visible: true })
         ).toHaveCount(1);
         await expect(
@@ -237,7 +261,9 @@ test.describe('flows: happy path', () => {
             ).toBeVisible();
         }
         await expect(
-            dilution.getByRole('link', { name: 'SEC 원문' })
+            dilution.getByRole('link', {
+                name: koMessage('widgets.investor-flows.dilution.filing'),
+            })
         ).toHaveCount(3);
         await expect(dilution.getByText(/점수는 최근 \d+일\(/)).toBeVisible();
     });

@@ -36,14 +36,6 @@ import { sleep } from '@/shared/lib/sleep';
 const mockFetch = vi.fn();
 const sleepMock = sleep as MockedFunction<typeof sleep>;
 
-describe('FMP_STABLE_BASE 상수는', () => {
-    it('FMP stable 기본 URL이 정의되어 있다', () => {
-        expect(FMP_STABLE_BASE).toBe(
-            'https://financialmodelingprep.com/stable'
-        );
-    });
-});
-
 describe('fmpGet 함수는', () => {
     beforeEach(() => {
         vi.stubGlobal('fetch', mockFetch);

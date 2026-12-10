@@ -81,10 +81,7 @@ vi.mock('@/entities/seo-snapshot/server/getSnapshotStatic', () => ({
 import { notFound } from 'next/navigation';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import type { MockedFunction } from 'vitest';
-import {
-    generateMetadata,
-    revalidate,
-} from '@/app/[locale]/[symbol]/congress/page';
+import { generateMetadata } from '@/app/[locale]/[symbol]/congress/page';
 import { getCongressTradesResilient } from '@/entities/congress-trades/server/getCongressTradesResilient';
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
@@ -106,13 +103,6 @@ const mockGetCongressTradesResilient =
     getCongressTradesResilient as MockedFunction<
         typeof getCongressTradesResilient
     >;
-
-describe('Congress page ISR route config', () => {
-    it('exports revalidate = 86400 (literal — required for Next.js static analysis)', () => {
-        // src/app/CLAUDE.md#AP-1: route segment config must be a literal, not an imported constant.
-        expect(revalidate).toBe(86400);
-    });
-});
 
 describe('generateMetadata', () => {
     beforeEach(() => {

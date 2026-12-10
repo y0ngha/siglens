@@ -22,6 +22,7 @@ vi.mock(
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { Sidebar } from '@/widgets/agent-chat/Sidebar';
 import ko from '../../../../messages/ko.json';
 
@@ -58,14 +59,26 @@ describe('Sidebar', () => {
                 localePrefix=""
             />
         );
-        const renameButton = screen.getByRole('button', { name: '이름 변경' });
+        const renameButton = screen.getByRole('button', {
+            name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
+        });
         fireEvent.click(renameButton);
-        const input = screen.getByRole('textbox', { name: '대화 이름' });
+        const input = screen.getByRole('textbox', {
+            name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+        });
         expect(input).toHaveFocus();
 
         fireEvent.keyDown(input, { key: 'Escape' });
-        expect(screen.queryByRole('textbox', { name: '대화 이름' })).toBeNull();
-        expect(screen.getByRole('button', { name: '이름 변경' })).toHaveFocus();
+        expect(
+            screen.queryByRole('textbox', {
+                name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+            })
+        ).toBeNull();
+        expect(
+            screen.getByRole('button', {
+                name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
+            })
+        ).toHaveFocus();
     });
 
     it('renders a status live region for the navigating state (empty while idle)', () => {
@@ -95,14 +108,22 @@ describe('Sidebar', () => {
                 localePrefix=""
             />
         );
-        fireEvent.click(screen.getByRole('button', { name: '이름 변경' }));
-        const input = screen.getByRole('textbox', { name: '대화 이름' });
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
+            })
+        );
+        const input = screen.getByRole('textbox', {
+            name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+        });
         fireEvent.change(input, { target: { value: 'Renamed' } });
         fireEvent.blur(input);
         // The rename input is still there — a stray blur must not discard it.
-        expect(screen.getByRole('textbox', { name: '대화 이름' })).toHaveValue(
-            'Renamed'
-        );
+        expect(
+            screen.getByRole('textbox', {
+                name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+            })
+        ).toHaveValue('Renamed');
     });
 
     it('requires a confirmation click before deleting (does not delete on the first click)', () => {
@@ -185,8 +206,14 @@ describe('Sidebar', () => {
 
         it('saves on Enter: applies the title at once, then persists it', async () => {
             renderRail();
-            fireEvent.click(screen.getByRole('button', { name: '이름 변경' }));
-            const input = screen.getByRole('textbox', { name: '대화 이름' });
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
+                })
+            );
+            const input = screen.getByRole('textbox', {
+                name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+            });
             fireEvent.change(input, { target: { value: '  Renamed  ' } });
             await act(async () => {
                 fireEvent.submit(input);
@@ -202,14 +229,22 @@ describe('Sidebar', () => {
         it('rolls the title back when the server refuses the rename', async () => {
             renameConversationAction.mockResolvedValueOnce({ ok: false });
             renderRail();
-            fireEvent.click(screen.getByRole('button', { name: '이름 변경' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
+                })
+            );
             fireEvent.change(
-                screen.getByRole('textbox', { name: '대화 이름' }),
+                screen.getByRole('textbox', {
+                    name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+                }),
                 { target: { value: 'Renamed' } }
             );
             await act(async () => {
                 fireEvent.submit(
-                    screen.getByRole('textbox', { name: '대화 이름' })
+                    screen.getByRole('textbox', {
+                        name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+                    })
                 );
             });
             expect(handlers.onRenamed.mock.calls).toEqual([
@@ -220,14 +255,22 @@ describe('Sidebar', () => {
 
         it('does not call the server for an empty or unchanged title', async () => {
             renderRail();
-            fireEvent.click(screen.getByRole('button', { name: '이름 변경' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
+                })
+            );
             fireEvent.change(
-                screen.getByRole('textbox', { name: '대화 이름' }),
+                screen.getByRole('textbox', {
+                    name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+                }),
                 { target: { value: '   ' } }
             );
             await act(async () => {
                 fireEvent.submit(
-                    screen.getByRole('textbox', { name: '대화 이름' })
+                    screen.getByRole('textbox', {
+                        name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+                    })
                 );
             });
             expect(renameConversationAction).not.toHaveBeenCalled();
@@ -236,25 +279,39 @@ describe('Sidebar', () => {
 
         it('turns the ✎ button into a ✕ that cancels, and focus stays on it', () => {
             renderRail();
-            fireEvent.click(screen.getByRole('button', { name: '이름 변경' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
+                })
+            );
             const cancel = screen.getByRole('button', {
-                name: '이름 변경 취소',
+                name: koMessage('widgets.agent-chat.Sidebar.renameCancel'),
             });
             fireEvent.click(cancel);
             expect(screen.queryByRole('textbox')).toBeNull();
             expect(renameConversationAction).not.toHaveBeenCalled();
             expect(
-                screen.getByRole('button', { name: '이름 변경' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
+                })
             ).toHaveFocus();
         });
 
         it('cancels when the user presses outside the row, but not inside it', () => {
             renderRail();
-            fireEvent.click(screen.getByRole('button', { name: '이름 변경' }));
-            const input = screen.getByRole('textbox', { name: '대화 이름' });
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.agent-chat.Sidebar.73e5a8'),
+                })
+            );
+            const input = screen.getByRole('textbox', {
+                name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+            });
             fireEvent.pointerDown(input);
             expect(
-                screen.getByRole('textbox', { name: '대화 이름' })
+                screen.getByRole('textbox', {
+                    name: koMessage('widgets.agent-chat.Sidebar.586a5c'),
+                })
             ).toBeInTheDocument();
 
             fireEvent.pointerDown(document.body);
@@ -353,7 +410,7 @@ describe('Sidebar', () => {
             renderRail();
             fireEvent.click(screen.getByRole('link', { name: 'My chat' }));
             expect(screen.getByRole('status')).toHaveTextContent(
-                '불러오는 중…'
+                koMessage('widgets.agent-chat.Sidebar.navigating')
             );
             expect(onNavigate).not.toHaveBeenCalled();
 
@@ -364,7 +421,11 @@ describe('Sidebar', () => {
 
         it('starts a new chat the same way', () => {
             renderRail();
-            fireEvent.click(screen.getByRole('link', { name: '새 대화' }));
+            fireEvent.click(
+                screen.getByRole('link', {
+                    name: koMessage('widgets.agent-chat.Sidebar.newChat'),
+                })
+            );
             expect(router.push).toHaveBeenCalledWith('/en/');
         });
 
@@ -408,7 +469,11 @@ describe('Sidebar', () => {
                 expect(screen.getByText('오늘')).toBeInTheDocument();
                 expect(screen.getByText('어제')).toBeInTheDocument();
                 expect(screen.getByText('이전')).toBeInTheDocument();
-                expect(screen.queryByText('지난 7일')).toBeNull();
+                expect(
+                    screen.queryByText(
+                        koMessage('widgets.agent-chat.Sidebar.groupWeek')
+                    )
+                ).toBeNull();
                 const active = screen.getByRole('link', {
                     name: 'Yesterday chat',
                 });
@@ -418,7 +483,9 @@ describe('Sidebar', () => {
                     screen.getByRole('link', { name: 'Today chat' })
                 ).not.toHaveAttribute('aria-current');
                 expect(
-                    screen.getByRole('link', { name: '새 대화' })
+                    screen.getByRole('link', {
+                        name: koMessage('widgets.agent-chat.Sidebar.newChat'),
+                    })
                 ).toHaveAttribute('href', '/en/');
             } finally {
                 vi.useRealTimers();
@@ -437,7 +504,9 @@ describe('Sidebar', () => {
                     localePrefix=""
                 />
             );
-            expect(screen.getByText('아직 대화가 없어요.')).toBeInTheDocument();
+            expect(
+                screen.getByText(koMessage('widgets.agent-chat.Sidebar.empty'))
+            ).toBeInTheDocument();
             unmount();
             wrap(
                 <Sidebar
@@ -451,12 +520,18 @@ describe('Sidebar', () => {
                 />
             );
             fireEvent.change(
-                screen.getByRole('searchbox', { name: '대화 검색' }),
+                screen.getByRole('searchbox', {
+                    name: koMessage('widgets.agent-chat.Sidebar.4cbbe4'),
+                }),
                 {
                     target: { value: 'zzz' },
                 }
             );
-            expect(screen.getByText('찾는 대화가 없어요.')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('widgets.agent-chat.Sidebar.noMatch')
+                )
+            ).toBeInTheDocument();
             expect(screen.queryByRole('link', { name: 'My chat' })).toBeNull();
         });
     });
@@ -475,14 +550,19 @@ describe('Sidebar', () => {
         );
         expect(screen.queryByRole('searchbox')).toBeNull();
         expect(
-            screen.getByRole('link', { name: '로그인하기' })
+            screen.getByRole('link', {
+                name: koMessage('widgets.agent-chat.Sidebar.guestCta'),
+            })
         ).toHaveAttribute('href', 'https://siglens.io/login?next=x');
-        expect(screen.getByRole('link', { name: '이용약관' })).toHaveAttribute(
-            'href',
-            'https://siglens.io/en/terms'
-        );
         expect(
-            screen.getByRole('link', { name: '개인정보처리방침' })
+            screen.getByRole('link', {
+                name: koMessage('widgets.agent-chat.Sidebar.terms'),
+            })
+        ).toHaveAttribute('href', 'https://siglens.io/en/terms');
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('widgets.agent-chat.Sidebar.privacy'),
+            })
         ).toHaveAttribute('href', 'https://siglens.io/en/privacy');
     });
 });

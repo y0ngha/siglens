@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AiAnalysisAwaitingSection } from '../AiAnalysisAwaitingSection';
 
 describe('AiAnalysisAwaitingSection', () => {
@@ -14,7 +15,11 @@ describe('AiAnalysisAwaitingSection', () => {
         expect(
             screen.getByRole('region', { name: 'AI 펀더멘털 분석' })
         ).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'AI 분석 시작' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
+        );
         expect(onStart).toHaveBeenCalledTimes(1);
     });
 
@@ -31,8 +36,12 @@ describe('AiAnalysisAwaitingSection', () => {
             />
         );
         const heading = screen.getByRole('heading', { name: 'AI 차트 분석' });
-        const button = screen.getByRole('button', { name: 'AI 분석 시작' });
-        const note = screen.getByText('아직 이 종목의 AI 분석이 없어요.');
+        const button = screen.getByRole('button', {
+            name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+        });
+        const note = screen.getByText(
+            koMessage('shared.ui.AiAnalysisAwaitingSection.3e7fd8')
+        );
         expect(button.parentElement).toBe(heading.parentElement);
         expect(
             button.compareDocumentPosition(note) &

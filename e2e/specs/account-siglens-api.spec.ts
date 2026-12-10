@@ -1,4 +1,5 @@
 import { request as playwrightRequest, type Page } from '@playwright/test';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -35,7 +36,13 @@ async function revokeAllKeys(page: Page): Promise<void> {
             .locator('li[data-testid^="siglens-api-key-row-"]')
             .count();
         await revoke.click();
-        await section.getByRole('button', { name: '폐기하기' }).click();
+        await section
+            .getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.revokeConfirm'
+                ),
+            })
+            .click();
         await expect(
             section.locator('li[data-testid^="siglens-api-key-row-"]')
         ).toHaveCount(rowsBefore - 1, { timeout: SETTLE_TIMEOUT_MS });
@@ -54,7 +61,13 @@ test.describe('SigLens API keys', () => {
     }) => {
         const section = page.getByTestId('siglens-api-key-section');
         await section.getByLabel('키 이름').fill(KEY_NAME);
-        await section.getByRole('button', { name: '새 키 만들기' }).click();
+        await section
+            .getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.createButton'
+                ),
+            })
+            .click();
 
         // 시드 사용자는 BYOK 키가 없다 — 발급 전에 확인 모달이 먼저 뜨고, 아직 키는 만들어지지 않았다.
         const dialog = page.getByRole('dialog', { name: BYOK_REQUIRED_TITLE });
@@ -141,8 +154,20 @@ test.describe('SigLens API keys', () => {
             await section
                 .getByRole('button', { name: `${KEY_NAME} 키 폐기` })
                 .click();
-            await section.getByRole('button', { name: '폐기하기' }).click();
-            await expect(section.getByText('키를 폐기했어요.')).toBeVisible({
+            await section
+                .getByRole('button', {
+                    name: koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.revokeConfirm'
+                    ),
+                })
+                .click();
+            await expect(
+                section.getByText(
+                    koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.revoked'
+                    )
+                )
+            ).toBeVisible({
                 timeout: SETTLE_TIMEOUT_MS,
             });
 
@@ -162,12 +187,22 @@ test.describe('SigLens API keys', () => {
     }) => {
         const section = page.getByTestId('siglens-api-key-section');
         await section.getByLabel('키 이름').fill(KEY_NAME);
-        await section.getByRole('button', { name: '새 키 만들기' }).click();
+        await section
+            .getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.createButton'
+                ),
+            })
+            .click();
 
         const dialog = page.getByRole('dialog', { name: BYOK_REQUIRED_TITLE });
         await expect(dialog).toBeVisible();
         await dialog
-            .getByRole('button', { name: 'AI 모델 키 등록하러 가기' })
+            .getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.ByokRequiredModal.goToByok'
+                ),
+            })
             .click();
 
         await expect(dialog).toBeHidden();
@@ -195,7 +230,12 @@ test.describe('SigLens API keys', () => {
                 .getByRole('button', { name: '삭제', exact: true })
                 .click();
             await expect(
-                openai.getByText('등록 안 됨', { exact: true })
+                openai.getByText(
+                    koMessage(
+                        'features.api-key-management.ApiKeySection.363c34'
+                    ),
+                    { exact: true }
+                )
             ).toBeVisible({
                 timeout: SETTLE_TIMEOUT_MS,
             });
@@ -242,7 +282,13 @@ test.describe('SigLens API keys', () => {
         // 4) API에서 보인다.
         const section = page.getByTestId('siglens-api-key-section');
         await section.getByLabel('키 이름').fill(KEY_NAME);
-        await section.getByRole('button', { name: '새 키 만들기' }).click();
+        await section
+            .getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.createButton'
+                ),
+            })
+            .click();
         const raw = section.getByTestId('siglens-api-key-raw');
         await expect(raw).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
         const rawKey = (await raw.textContent())?.trim() ?? '';
@@ -273,7 +319,10 @@ test.describe('SigLens API keys', () => {
         });
         await openai.getByRole('button', { name: '삭제', exact: true }).click();
         await expect(
-            openai.getByText('등록 안 됨', { exact: true })
+            openai.getByText(
+                koMessage('features.api-key-management.ApiKeySection.363c34'),
+                { exact: true }
+            )
         ).toBeVisible({
             timeout: SETTLE_TIMEOUT_MS,
         });
@@ -292,7 +341,11 @@ test.describe('SigLens API keys', () => {
         expect(body).toContain('- `model` (');
         expect(body).toContain('(BYOK)');
         await expect(
-            page.getByRole('link', { name: 'Skill 내려받기' })
+            page.getByRole('link', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.downloadSkill'
+                ),
+            })
         ).toHaveAttribute('href', '/api/v1/skill');
     });
 });

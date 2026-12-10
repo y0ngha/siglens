@@ -3,6 +3,7 @@ import {
     SymbolBottomAdProvider,
     useSymbolBottomAdSuppressed,
 } from '@/features/ad-slot/model/SymbolBottomAdContext';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OptionsEmptyState } from '@/widgets/options/OptionsEmptyState';
 
 vi.mock('next/link', () => ({
@@ -58,10 +59,20 @@ describe('OptionsEmptyState', () => {
 
     it('renders all page labels', () => {
         render(<OptionsEmptyState symbol="AAPL" />);
-        expect(screen.getByText('차트 분석')).toBeInTheDocument();
-        expect(screen.getByText('펀더멘털 분석')).toBeInTheDocument();
-        expect(screen.getByText('뉴스 분석')).toBeInTheDocument();
-        expect(screen.getByText('공포 탐욕 지수')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.crossLink.title.chart'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.crossLink.title.fundamental'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.crossLink.title.news'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.fear-greed.FearGreedPageError.f9482c')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders snapshotSlot when provided (Task 7b — SEO snapshot prose composed by the caller)', () => {

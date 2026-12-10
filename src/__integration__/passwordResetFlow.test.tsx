@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ForgotPasswordForm } from '@/features/auth-password-reset/ui/ForgotPasswordForm';
 import { ResetPasswordForm } from '@/features/auth-password-reset/ui/ResetPasswordForm';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
@@ -39,7 +40,11 @@ describe('Password Reset Flow', () => {
             render(<ForgotPasswordForm />);
             expect(screen.getByLabelText('이메일')).toBeInTheDocument();
             expect(
-                screen.getByRole('button', { name: '재설정 링크 보내기' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.auth-password-reset.ForgotPasswordForm.f4d6d3'
+                    ),
+                })
             ).toBeInTheDocument();
         });
 
@@ -59,10 +64,18 @@ describe('Password Reset Flow', () => {
             forgotState = { submitted: true, error: null };
             render(<ForgotPasswordForm />);
             expect(
-                screen.getByText('메일을 확인해 주세요')
+                screen.getByText(
+                    koMessage(
+                        'features.auth-password-reset.ForgotPasswordForm.fe04f2'
+                    )
+                )
             ).toBeInTheDocument();
             expect(
-                screen.queryByRole('button', { name: '재설정 링크 보내기' })
+                screen.queryByRole('button', {
+                    name: koMessage(
+                        'features.auth-password-reset.ForgotPasswordForm.f4d6d3'
+                    ),
+                })
             ).not.toBeInTheDocument();
         });
     });
@@ -75,12 +88,26 @@ describe('Password Reset Flow', () => {
                     token="test-token"
                 />
             );
-            expect(screen.getByLabelText('새 비밀번호')).toBeInTheDocument();
             expect(
-                screen.getByLabelText('새 비밀번호 확인')
+                screen.getByLabelText(
+                    koMessage(
+                        'features.auth-password-reset.ResetPasswordForm.783ba8'
+                    )
+                )
             ).toBeInTheDocument();
             expect(
-                screen.getByRole('button', { name: '비밀번호 변경' })
+                screen.getByLabelText(
+                    koMessage(
+                        'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                    )
+                )
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.auth-password-reset.ResetPasswordForm.4c7b96'
+                    ),
+                })
             ).toBeInTheDocument();
         });
 
@@ -93,18 +120,34 @@ describe('Password Reset Flow', () => {
             );
             const user = userEvent.setup();
             await user.type(
-                screen.getByLabelText('새 비밀번호'),
+                screen.getByLabelText(
+                    koMessage(
+                        'features.auth-password-reset.ResetPasswordForm.783ba8'
+                    )
+                ),
                 'NewPassword1!'
             );
             await user.type(
-                screen.getByLabelText('새 비밀번호 확인'),
+                screen.getByLabelText(
+                    koMessage(
+                        'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                    )
+                ),
                 'DifferentPass1!'
             );
             await user.click(
-                screen.getByRole('button', { name: '비밀번호 변경' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.auth-password-reset.ResetPasswordForm.4c7b96'
+                    ),
+                })
             );
             expect(
-                screen.getByText('비밀번호가 서로 달라요.')
+                screen.getByText(
+                    koMessage(
+                        'features.auth-password-reset.ResetPasswordForm.c3b85c'
+                    )
+                )
             ).toBeInTheDocument();
         });
 
@@ -117,7 +160,7 @@ describe('Password Reset Flow', () => {
             );
             expect(
                 screen.getByText(
-                    '재설정 링크가 맞지 않거나 이미 썼어요. 다시 받아 주세요.'
+                    koMessage('entities.auth.error.invalidResetToken')
                 )
             ).toBeInTheDocument();
         });

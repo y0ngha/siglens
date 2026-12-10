@@ -78,6 +78,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { MockedFunction } from 'vitest';
 import { createQueryClientWrapper } from '@/__tests__/utils/createQueryClientWrapper';
 import { runAnalysisStream } from '@/shared/lib/sse/runAnalysisStream';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OverallContent } from '@/widgets/overall/OverallContent';
 import { fetchOverallPeek } from '@/widgets/overall/utils/fetchOverallPeek';
 
@@ -160,19 +161,23 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
         renderOverall();
 
         const glance = await screen.findByRole('region', {
-            name: '한눈에 보기',
+            name: koMessage('widgets.overall.summaryCard.title'),
         });
         expect(glance).toHaveTextContent('약세가 이어지고 있어요.');
         expect(glance).toHaveTextContent('2026-12-04 09:02');
         // 원본 보기의 헤드라인 카드는 요약 카드가 대신한다(같은 문장을 두 번 그리지 않는다).
         expect(
-            screen.queryByRole('region', { name: '종합 요약' })
+            screen.queryByRole('region', {
+                name: koMessage('widgets.overall.OverallSummary.99a89d'),
+            })
         ).not.toBeInTheDocument();
         expect(
             screen.queryByRole('button', { name: /종합 분석 받기/ })
         ).not.toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '다시 분석하기' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.overall.ReanalyzeButton.1d02c7'),
+            })
         ).toBeInTheDocument();
         // 마운트 확인은 엿보기 액션만 쓴다 — 무거운 SSE 경로는 타지 않는다.
         expect(mockStream).not.toHaveBeenCalled();
@@ -267,7 +272,9 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
         );
 
         expect(await screen.findByText(/차트 분석 실패/)).toBeInTheDocument();
-        const retry = screen.getByRole('button', { name: '다시 시도' });
+        const retry = screen.getByRole('button', {
+            name: koMessage('widgets.overall.OverallContent.0c767c'),
+        });
         await user.click(retry);
 
         expect(
@@ -298,7 +305,11 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
         );
         await screen.findByText('AAPL 종합 분석 헤드라인');
 
-        await user.click(screen.getByRole('button', { name: '다시 분석하기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.overall.ReanalyzeButton.1d02c7'),
+            })
+        );
 
         expect(await screen.findByRole('status')).toHaveTextContent('120');
         expect(screen.getByText('AAPL 종합 분석 헤드라인')).toBeInTheDocument();

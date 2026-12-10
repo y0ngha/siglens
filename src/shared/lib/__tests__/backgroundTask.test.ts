@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import {
     fireAndForget,
     drainBackgroundTasks,
@@ -23,8 +23,13 @@ function deferred<T = void>(): {
 }
 
 describe('fireAndForget', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
     afterEach(() => {
         vi.restoreAllMocks();
+        vi.useRealTimers();
         __resetBackgroundTasksForTests();
     });
 
@@ -39,7 +44,7 @@ describe('fireAndForget', () => {
     it('options가 없고 promise가 reject되면 console.error로 로깅하고 unhandledRejection을 막는다', async () => {
         const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         fireAndForget(Promise.reject(new Error('boom')));
-        await new Promise(r => setTimeout(r, 0));
+        await vi.advanceTimersByTimeAsync(0);
         expect(errSpy).toHaveBeenCalledWith(
             '[fireAndForget] background task error:',
             expect.any(Error)
@@ -49,12 +54,16 @@ describe('fireAndForget', () => {
     it('options가 없고 promise가 resolve되면 console.error를 호출하지 않는다', async () => {
         const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         fireAndForget(Promise.resolve());
-        await new Promise(r => setTimeout(r, 0));
+        await vi.advanceTimersByTimeAsync(0);
         expect(errSpy).not.toHaveBeenCalled();
     });
 });
 
 describe('background task registry', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
     afterEach(() => {
         vi.restoreAllMocks();
         vi.useRealTimers();
@@ -68,7 +77,7 @@ describe('background task registry', () => {
 
         d.resolve();
         // finally 콜백이 microtask 큐에서 실행되도록 양보.
-        await new Promise(r => setTimeout(r, 0));
+        await vi.advanceTimersByTimeAsync(0);
         expect(__pendingBackgroundTaskCount()).toBe(0);
     });
 
@@ -79,7 +88,7 @@ describe('background task registry', () => {
         expect(__pendingBackgroundTaskCount()).toBe(1);
 
         d.reject(new Error('boom'));
-        await new Promise(r => setTimeout(r, 0));
+        await vi.advanceTimersByTimeAsync(0);
         expect(__pendingBackgroundTaskCount()).toBe(0);
     });
 
@@ -95,7 +104,7 @@ describe('background task registry', () => {
             drained = true;
         });
 
-        await new Promise(r => setTimeout(r, 0));
+        await vi.advanceTimersByTimeAsync(0);
         expect(drained).toBe(false);
 
         a.resolve();
@@ -138,7 +147,7 @@ describe('background task registry', () => {
         const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         stopAcceptingBackgroundTasks();
         fireAndForget(Promise.reject(new Error('late')));
-        await new Promise(r => setTimeout(r, 0));
+        await vi.advanceTimersByTimeAsync(0);
         expect(errSpy).toHaveBeenCalledWith(
             '[fireAndForget] background task error:',
             expect.any(Error)
