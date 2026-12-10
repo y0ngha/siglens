@@ -12,6 +12,7 @@ import type {
 import { ARTICLE_INDEX_LABELS } from '@/shared/config/marketArticle';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import { articleAssetLabel } from './macroAssets';
+import { toWrapActiveIssues } from './toWrapActiveIssues';
 import { toWrapExpectations } from './toWrapExpectations';
 
 export function formatLevel(value: number): string {
@@ -158,6 +159,9 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
     const expectations = toWrapExpectations(
         snapshot.schemaVersion === 3 ? snapshot.expectations : null
     );
+    const activeIssues = toWrapActiveIssues(
+        snapshot.schemaVersion === 3 ? snapshot.activeIssues : undefined
+    );
     return {
         dateLabel: dateLabelOf(snapshot.sessionDate),
         earlyClose: snapshot.earlyClose,
@@ -211,6 +215,7 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
                       keyEvents: snapshot.newsDigest.keyEventsKo,
                   },
         ...(expectations === undefined ? {} : { expectations }),
+        ...(activeIssues === undefined ? {} : { activeIssues }),
         missing: snapshot.missing.map(name => MISSING_NAME[name] ?? name),
         articles: snapshot.news.map(item => ({
             id: item.id,

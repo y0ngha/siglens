@@ -1,3 +1,7 @@
+import {
+    issueRecord,
+    unbriefedIssueRecord,
+} from '@/__tests__/fixtures/marketIssueFixtures';
 import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
 import type { NextSessionCalendar } from '@/entities/market-calendar/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
@@ -135,6 +139,7 @@ function makeDeps(
             .fn()
             .mockResolvedValue(buildExpectationsDisplayFixture()),
         findPreviousClose: vi.fn().mockResolvedValue(PREVIOUS_CLOSE),
+        readActiveIssues: vi.fn().mockResolvedValue([]),
         ...overrides,
     };
 }
@@ -634,6 +639,70 @@ describe('collectUsPreopenSnapshot', () => {
             expect(none.previousClose).toBeNull();
             expect(thrown.previousClose).toBeNull();
             expect(thrown.missing).toEqual(['premarket']);
+        });
+    });
+
+    describe('주요 이슈(선택 필드)', () => {
+        it('활성 공개 이슈를 제목, 한 줄 요약, 주제, 첫 보도 시각으로 박제한다', async () => {
+            const readActiveIssues = vi.fn().mockResolvedValue([
+                issueRecord({
+                    slug: 'fomc-20261209',
+                    titleKo: '연준 결정을 앞두고 있어요',
+                    summaryKo: '시장이 동결을 점쳐요. 두 번째 문장이에요.',
+                    topic: 'monetary_policy',
+                    firstSeen: new Date('2026-12-08T13:00:00.000Z'),
+                }),
+            ]);
+
+            const snapshot = await collectUsPreopenSnapshot(
+                INPUT,
+                makeDeps({ readActiveIssues })
+            );
+
+            expect(readActiveIssues).toHaveBeenCalledWith(INPUT.now);
+            expect(snapshot.activeIssues).toEqual([
+                {
+                    slug: 'fomc-20261209',
+                    title: '연준 결정을 앞두고 있어요',
+                    summary: '시장이 동결을 점쳐요.',
+                    topic: 'monetary_policy',
+                    firstSeenAt: '2026-12-08T13:00:00.000Z',
+                },
+            ]);
+        });
+
+        it('이슈가 없으면 필드가 없다(빈 배열을 저장하지 않는다)', async () => {
+            const snapshot = await collectUsPreopenSnapshot(INPUT, makeDeps());
+
+            expect('activeIssues' in snapshot).toBe(false);
+            expect(snapshot.missing).toEqual(['premarket']);
+        });
+
+        it('읽기에 실패해도 글을 막지 않고 필드 없이, missing에도 적지 않고 나간다', async () => {
+            const snapshot = await collectUsPreopenSnapshot(
+                INPUT,
+                makeDeps({
+                    readActiveIssues: vi
+                        .fn()
+                        .mockRejectedValue(new Error('db down')),
+                })
+            );
+
+            expect('activeIssues' in snapshot).toBe(false);
+            expect(snapshot.missing).toEqual(['premarket']);
+        });
+
+        it('저장소가 미검증 이슈를 섞어 줘도 싣지 않는다', async () => {
+            const snapshot = await collectUsPreopenSnapshot(
+                INPUT,
+                makeDeps({
+                    readActiveIssues: vi
+                        .fn()
+                        .mockResolvedValue([unbriefedIssueRecord()]),
+                })
+            );
+
+            expect('activeIssues' in snapshot).toBe(false);
         });
     });
 });

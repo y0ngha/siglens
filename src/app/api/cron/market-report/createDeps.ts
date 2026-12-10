@@ -161,6 +161,12 @@ export function createMarketReportDeps(): MarketReportDeps {
                                   liveExpectationsSource,
                                   now
                               ),
+                          readActiveIssues: now =>
+                              isMarketIssuesEnabled()
+                                  ? new DrizzleMarketIssueRepository(
+                                        db
+                                    ).listActivePublic(undefined, now)
+                                  : Promise.resolve([]),
                           findPreviousClose: async sessionDate => {
                               const previous =
                                   await repository.findPreviousPublished(

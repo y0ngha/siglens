@@ -220,6 +220,8 @@ export interface UsPreopenSnapshotV1 {
     today: SnapshotNextSession;
     previousClose: SnapshotPreviousClose | null;
     expectations: SnapshotExpectations | null;
+    /** 글을 쓸 때 활성이던 공개 이슈(최대 3건). 마감 글의 `activeIssues`와 같은 규칙: 없거나 못 읽었으면 필드가 없다. */
+    activeIssues?: SnapshotActiveIssue[];
     /** 전 거래일 마감 뒤부터 지금까지의 일반 뉴스(최대 25건). */
     news: MarketArticleSource[];
     /** 못 모은 항목 이름(`premarket`은 프리마켓 시세 출처가 아직 없어 늘 들어 있다). */

@@ -5,6 +5,7 @@ import {
     dataOnlyPreopenRecord,
     preopenArticleRecord,
 } from '@/__tests__/fixtures/marketArticleFixtures';
+import { FIXTURE_ACTIVE_ISSUES } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import {
     FIXTURE_FUTURES,
     FIXTURE_PREOPEN_NARRATIVE,
@@ -437,5 +438,60 @@ describe('MarketPreopenArticlePage - 아침 메일 카드와 참고한 기사', 
         expect(
             screen.getByText(/미국 선물, 고용 지표 앞두고 소폭 상승/)
         ).toBeInTheDocument();
+    });
+});
+
+describe('MarketPreopenArticlePage - 주요 이슈', () => {
+    const issuesHeading = t.issuesHeading;
+
+    function renderWithIssues() {
+        return renderPage(
+            preopenArticleRecord(
+                {},
+                buildUsPreopenSnapshot({ activeIssues: FIXTURE_ACTIVE_ISSUES })
+            )
+        );
+    }
+
+    it('박제된 이슈를 제목과 한 줄 요약으로 이슈 페이지에 잇는다', async () => {
+        await renderWithIssues();
+
+        const section = screen
+            .getByRole('heading', { name: issuesHeading })
+            .closest('section');
+        if (section === null) throw new Error('issues section');
+        const links = within(section).getAllByRole('link');
+        expect(links.map(link => link.getAttribute('href'))).toEqual(
+            FIXTURE_ACTIVE_ISSUES.map(issue => `/market/issues/${issue.slug}`)
+        );
+        expect(links[0]).toHaveTextContent(FIXTURE_ACTIVE_ISSUES[0].title);
+        expect(links[0]).toHaveTextContent(FIXTURE_ACTIVE_ISSUES[0].summary);
+    });
+
+    it('시장 기대 구역 뒤, 오늘 일정 앞에 있다', async () => {
+        await renderWithIssues();
+
+        const expectations = screen.getByRole('heading', {
+            name: t.expectationsHeading,
+        });
+        const issues = screen.getByRole('heading', { name: issuesHeading });
+        const today = screen.getByRole('heading', { name: t.todayHeading });
+        expect(
+            expectations.compareDocumentPosition(issues) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(
+            issues.compareDocumentPosition(today) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
+
+    it('이슈가 없는 스냅샷이면 구역도 링크도 없다', async () => {
+        await renderPage();
+
+        expect(
+            screen.queryByRole('heading', { name: issuesHeading })
+        ).not.toBeInTheDocument();
+        expect(document.querySelector('a[href^="/market/issues/"]')).toBeNull();
     });
 });

@@ -9,6 +9,7 @@ import type {
 import { EARNINGS_TIMING_LOOKUP_LIMIT } from '@/entities/market-calendar/lib/selectNotable';
 import type { NextSessionCalendar } from '@/entities/market-calendar/model';
 import type { ExpectationsDisplay } from '@/entities/market-expectations/lib/displayModel';
+import type { MarketIssueRecord } from '@/entities/market-issue/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import {
     etDayWallMs,
@@ -18,6 +19,7 @@ import {
 import { MS_PER_DAY, MS_PER_HOUR } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
+import { buildSnapshotActiveIssues } from './buildSnapshotActiveIssues';
 import { buildSnapshotExpectations } from './buildSnapshotExpectations';
 import {
     NOTABLE_IMPACTS,
@@ -77,6 +79,8 @@ export interface PreopenCollectDeps {
     loadScheduleCalendar(date: string): Promise<NextSessionCalendar>;
     listGeneralNews(): Promise<MarketNewsRow[]>;
     readExpectations(now: Date): Promise<ExpectationsDisplay>;
+    /** 지금 활성인 공개 이슈. 꺼져 있으면 빈 배열이다(`MARKET_ISSUES_ENABLED`는 호출부가 본다). */
+    readActiveIssues(now: Date): Promise<MarketIssueRecord[]>;
     /**
      * `sessionDate` 이전 마지막 **발행된** 장 마감 글의 제목·경로. 없으면 `null`. 그 글이 곧바로 앞선 거래일의 글인지는
      * 수집이 확인한다(며칠 전 글을 "전 거래일"이라고 부르지 않는다).
@@ -173,6 +177,7 @@ export async function collectUsPreopenSnapshot(
         newsResult,
         expectationsResult,
         previousCloseResult,
+        activeIssuesResult,
     ] = await Promise.all([
         deps.getFuturesQuotes(
             PREOPEN_FUTURES.map(future => future.symbol),
@@ -201,7 +206,11 @@ export async function collectUsPreopenSnapshot(
         optional<SnapshotPreviousClose | null>('previousClose', null, () =>
             deps.findPreviousClose(input.sessionDate)
         ),
+        optional<MarketIssueRecord[]>('activeIssues', [], () =>
+            deps.readActiveIssues(input.now)
+        ),
     ]);
+    const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
     const etDay = etDayOf(input.sessionDate);
     const previousDay = previousTradingEtDay(etDay);
     // 마감 글이 전 거래일 것이 아니면(그날 글이 실패했다) 한 줄 요약을 싣지 않는다. 선택 재료라 `missing`에 적지 않는다.
@@ -280,6 +289,7 @@ export async function collectUsPreopenSnapshot(
         previousClose,
         expectations,
         news: sources,
+        ...(activeIssues.length === 0 ? {} : { activeIssues }),
         missing,
     };
 }
