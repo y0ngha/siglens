@@ -2,7 +2,7 @@
 
 Test conventions for Siglens (split out of CONVENTIONS.md). Cite rules as `TESTING.md#TE-N`.
 
-**Rule IDs** follow the root `CLAUDE.md` "Rule IDs and references". Sections group rules by topic, so numbers are not contiguous within a section.
+**Rule IDs** follow the `REVIEW.md` "Rule IDs and references". Sections group rules by topic, so numbers are not contiguous within a section.
 
 Retired IDs: TE-32, TE-35, TE-57
 
@@ -490,6 +490,12 @@ Playwright specs routed to the authed project inherit one shared seeded `storage
 
 - ❌ A logout spec on the shared state deletes the session row; a later sibling fails with a 302 to `/login`.
 - ✅ `test.use({ storageState: { cookies: [], origins: [] } })`, sign up, then log out only the throwaway user.
+
+<a id="TE-69"></a>
+
+#### TE-69 — An e2e settles ambient state instead of assuming it
+
+Focus left by a helper (`settlePwaBanner` presses Tab), a once-per-member overlay (nudge modal) or a banner that shifts layout depends on earlier steps and shard order. Copy the setup of the sibling test in the file, clear focus after such helpers, and handle overlays with `page.addLocatorHandler`.
 
 <a id="TE-47"></a>
 

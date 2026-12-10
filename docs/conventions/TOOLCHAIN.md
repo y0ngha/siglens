@@ -3,7 +3,7 @@
 이 저장소의 타입체크·린트·포맷·코드 건강 검사 도구와 그 제약을 기록한다.
 "왜 이렇게 되어 있는지"를 남기는 문서라, 도구를 바꾸기 전에 여기부터 읽는다.
 
-**Rule IDs.** ID 규칙은 root `CLAUDE.md` "Rule IDs and references"를 따른다. `TOOLCHAIN.md#TC-3`처럼 인용한다.
+**Rule IDs.** ID 규칙은 `REVIEW.md` "Rule IDs and references"를 따른다. `TOOLCHAIN.md#TC-3`처럼 인용한다.
 
 ## Node 런타임 버전 정책
 
@@ -93,7 +93,7 @@ oxlint는 자체 파서라 무관하고, 저장소 전체 린트가 1초대에 �
 
 JSON 설정(IAM 정책, 설정 파일 등)을 범용 직렬화기로 다시 쓰면 무관한 항목까지 재포맷돼 diff가 부풀고 `format:check`가 실패한다.
 의도한 줄만 텍스트로 수정하거나 수정 후 저장소 포맷터를 다시 돌려 diff에 의도한 변경만 남긴다.
-검사 결과는 종료 코드로 판단한다(`CLAUDE.md#RT-1`).
+검사 결과는 종료 코드로 판단한다(`REVIEW.md#RT-1`).
 
 ## React Doctor
 

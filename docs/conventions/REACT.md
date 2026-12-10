@@ -4,7 +4,7 @@ Client-side rules for hooks, components, effects, charts, styling, React Query a
 
 ## Rule IDs
 
-IDs follow the root `CLAUDE.md` "Rule IDs and references". Cite them as `REACT.md#HK-1`.
+IDs follow the `REVIEW.md` "Rule IDs and references". Cite them as `REACT.md#HK-1`.
 
 | Prefix | Topic |
 |---|---|

@@ -4,7 +4,7 @@ General coding rules. Client-side rules (hooks, components, effects, charts, Tai
 
 ## Rule IDs
 
-IDs follow the root `CLAUDE.md` "Rule IDs and references". Cite them as `CONVENTIONS.md#CP-2`.
+IDs follow the `REVIEW.md` "Rule IDs and references". Cite them as `CONVENTIONS.md#CP-2`.
 
 | Prefix | Topic |
 |---|---|

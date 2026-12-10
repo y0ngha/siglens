@@ -105,6 +105,8 @@ Additionally, based on changed file locations:
 | Diff touches `scripts/**`, `infra/**`, config files, or bumps dependencies | `docs/conventions/TOOLCHAIN.md` |
 | Diff touches indicator calculations, signal logic, candle patterns, or prompt builders | `docs/product/DOMAIN.md` |
 | Diff touches `.tsx` files (UI components) | `docs/conventions/DESIGN.md` |
+| Diff adds or changes user-visible text (`messages/*.json`, mail templates, `db/seeds/guide/**`, JSX text, metadata) | `docs/conventions/UX_WRITING.md` |
+| Diff adds or changes a screen, flow step, modal, banner, nudge or empty state | `docs/conventions/UX.md` |
 | Diff touches AI provider calls or market data fetches | `docs/reference/API.md` |
 | Diff touches authentication flows or session management | `docs/architecture/AUTH.md` |
 | Only test files changed, no source files | Skip all conditional docs |
@@ -166,7 +168,7 @@ Evaluate silently. Do not output reasoning — violations go into findings only.
 
 Check the changed code against the live rule documents loaded in Step 2: the relevant CONVENTIONS.md sections
 (Comments & Documentation, Change Synchronization and the section matching the code are always relevant),
-REACT.md for client code, SERVER.md for server code, TESTING.md for tests, FF.md, DESIGN.md for UI, and the CLAUDE.md of each touched layer.
+REACT.md for client code, SERVER.md for server code, TESTING.md for tests, FF.md, DESIGN.md for UI, UX_WRITING.md for user-visible text, UX.md for screens and flows (`REVIEW.md` "Copy and screens"), and the CLAUDE.md of each touched layer.
 Cite each violated rule in the finding's `reason` as `FILE#ID` (e.g. `CONVENTIONS.md#CS-5`, `TESTING.md#TE-1`).
 A rule listed in the "Enforced rules" table of `docs/conventions/CONVENTIONS.md` (an oxlint rule in `.oxlintrc.json` or a guard test in `src/__tests__/guards`) is reported by CI, not as a review finding. Do not spend a finding on it.
 Run `yarn rules:ratchet --against origin/master`. Any raised count or new key it lists that the PR body does not justify with the user's approval is a `required` finding (`TOOLCHAIN.md#TC-41`).

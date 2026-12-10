@@ -1,6 +1,6 @@
 # Design System
 
-**Rule IDs.** ID 규칙은 root `CLAUDE.md` "Rule IDs and references"를 따른다. `DESIGN.md#DS-3`처럼 인용한다.
+**Rule IDs.** ID 규칙은 `REVIEW.md` "Rule IDs and references"를 따른다. `DESIGN.md#DS-3`처럼 인용한다.
 
 ## 컬러 철학
 
