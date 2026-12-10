@@ -406,7 +406,7 @@ Test every trigger event (for example pointerup, wheel, dblclick), listener remo
 
 #### TE-41 — Follow every edge kind in import-graph guards
 
-A guard that walks imports follows `import … from`, `export … from` re-exports and dynamic imports, and handles directives preceded by comments.
+An import-walking guard follows `import … from`, `export … from` and dynamic imports, and handles directives preceded by comments.
 
 <a id="TE-42"></a>
 
@@ -430,7 +430,7 @@ Guard exceptions keyed on line numbers break on any edit above them. Key on stab
 
 #### TE-62 — Falsify a source guard against the real data, item by item
 
-A guard that matches loosely (any `[tag] text`, bare substrings of a large corpus) passes for items whose evidence is gone. Prove it by removing each guarded item's evidence from an in-memory copy of the real data and expecting that item to be reported; assert zero survivors. Mutating one hand-picked item does not show the other items are guarded.
+A guard that matches loosely (any `[tag] text`, bare substrings of a large corpus) passes for items whose evidence is gone. Prove it by removing each guarded item's evidence from an in-memory copy of the real data, expecting that item to be reported, and asserting zero survivors; mutating one hand-picked item proves nothing about the rest.
 
 A guard on a promise (a policy or notice sentence) asserts each clause that code behaviour depends on, per locale; a single short phrase lets the second half of the promise be dropped unnoticed.
 
@@ -449,7 +449,7 @@ A guard that parses call forms must count every candidate line and fail on any i
 
 #### TE-64 — A source guard reads real constants, pins allowlist counts, and scopes its matches
 
-A guard that checks a hard-coded copy of a constant drifts from the code it guards: import the constant. Resolve each call's arguments (bind numbers and names to constants) per call, not per file, and match only inside the section the guard is about, not anywhere in the document. An allowlist entry keyed on `file::tag` covers every later call that reuses the key, so pin an exact count per entry and check it in both directions (a stale entry fails too). A shape the scanner cannot read (a destructured handler parameter, a spread) is reported as unparsed, never skipped.
+A guard that checks a hard-coded copy of a constant drifts from the code it guards: import the constant. Resolve each call's arguments (bind numbers and names to constants) per call, not per file, and match only inside the section the guard is about, not anywhere in the document. An allowlist entry keyed on `file::tag` covers every later call that reuses the key, so pin an exact count per entry and check it in both directions (a stale entry fails too). A shape the scanner cannot read (a destructured handler parameter, a spread) is reported as unparsed, never skipped. A guard that walks the repo reads the file set CI sees (`git ls-files`), so a gitignored local file cannot change the result on one machine only.
 
 - ❌ Allowlist `src/a.ts::[tag]`; a second call with the same tag in that file passes unseen.
 - ✅ Allowlist `src/a.ts::[tag]` with count 1; a second call, or a removed one, fails the guard.

@@ -2,7 +2,7 @@ import {
     TICKER_CATEGORY_DESCRIPTION_KEY,
     TICKER_CATEGORY_LABEL_KEY,
 } from '@/shared/config/tickerCategoryLabel';
-import type { TickerItem } from '@/shared/lib/types';
+import type { TickerItem } from '@/shared/lib/tickerCategoryTypes';
 import type { CardStyle, CategoryCard } from '../ui/CategoryCardGrid';
 
 /** 설정 카테고리의 최소 모양 — 주식/암호화폐 설정이 모두 이 구조를 만족한다. */

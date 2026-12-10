@@ -1,0 +1,167 @@
+const mocks = vi.hoisted(() => ({
+    loadRecentMarketArticlesStatic: vi.fn(),
+    shortenRevalidateForRuntimeDegrade: vi.fn(),
+}));
+
+vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
+    MARKET_ARTICLE_LIST_LIMIT: 60,
+    loadRecentMarketArticlesStatic: mocks.loadRecentMarketArticlesStatic,
+}));
+vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
+    shortenRevalidateForRuntimeDegrade:
+        mocks.shortenRevalidateForRuntimeDegrade,
+}));
+vi.mock('@/views/market-daily/MarketDailyHubPage', () => ({
+    MarketDailyHubPage: () => null,
+}));
+
+import type { Metadata } from 'next';
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
+import { marketArticleListItem } from '@/__tests__/fixtures/marketArticleFixtures';
+import { collectJsonLdData } from '@/__tests__/utils/collectJsonLdData';
+import { RSS_FEED_URL } from '@/shared/config/rssFeed';
+import { SITE_URL } from '@/shared/lib/seo';
+import { MarketDailyHubPage } from '@/views/market-daily/MarketDailyHubPage';
+import MarketDailyHubRoute, { generateMetadata } from '../page';
+
+const HUB_URL = `${SITE_URL}/market/daily`;
+const params = (locale = 'ko') => ({ params: Promise.resolve({ locale }) });
+const robotsOf = (metadata: Metadata) =>
+    metadata.robots as { index: boolean; follow: boolean };
+
+function find(node: ReactNode, type: unknown): ReactElement | undefined {
+    if (Array.isArray(node)) {
+        for (const child of node) {
+            const found = find(child, type);
+            if (found !== undefined) return found;
+        }
+        return undefined;
+    }
+    if (!isValidElement(node)) return undefined;
+    if (node.type === type) return node;
+    return find((node.props as { children?: ReactNode }).children, type);
+}
+
+const PUBLISHED = marketArticleListItem();
+const TABLES_ONLY = marketArticleListItem({
+    slug: '2026-12-08',
+    sessionDate: '2026-12-08',
+    status: 'data_only',
+    narrative: null,
+    summary: null,
+    indexable: false,
+    publishedAt: null,
+});
+
+function load(status: 'found' | 'missing' | 'degraded', value?: unknown) {
+    mocks.loadRecentMarketArticlesStatic.mockResolvedValue(
+        status === 'found' ? { status, value } : { status }
+    );
+}
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    // 픽스처 세션 날짜(2026-12-09)가 사이트맵 창 안에 있도록 시계를 고정한다.
+    vi.useFakeTimers({
+        toFake: ['Date'],
+        now: new Date('2026-12-10T00:00:00Z'),
+    });
+    load('found', [PUBLISHED, TABLES_ONLY]);
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+describe('시장 글 허브 라우트', () => {
+    it('색인 대상 글이 있으면 index이고 canonical·RSS 발견 링크가 있다', async () => {
+        const metadata = await generateMetadata(params());
+
+        expect(robotsOf(metadata)).toMatchObject({ index: true, follow: true });
+        expect(metadata.alternates?.canonical).toBe(HUB_URL);
+        expect(metadata.alternates?.types).toMatchObject({
+            'application/rss+xml': RSS_FEED_URL,
+        });
+        expect(metadata.title).toEqual({ absolute: '미국 증시 마감 시황' });
+        expect(metadata.description).toBeTruthy();
+    });
+
+    it.each([
+        ['글이 하나도 없다', () => load('missing')],
+        ['읽지 못했다', () => load('degraded')],
+        ['표만 있는 글뿐이다', () => load('found', [TABLES_ONLY])],
+    ])('%s: noindex이고 RSS 링크도 없다', async (_label, arrange) => {
+        arrange();
+
+        const metadata = await generateMetadata(params());
+
+        expect(robotsOf(metadata)).toMatchObject({
+            index: false,
+            follow: true,
+        });
+        expect(metadata.alternates).not.toHaveProperty('types');
+        expect(metadata.alternates?.canonical).toBe(HUB_URL);
+    });
+
+    it('사이트맵 창(60일) 밖의 옛 글만 색인 대상이면 noindex다(사이트맵에 없는 허브를 색인하라고 하지 않는다)', async () => {
+        load('found', [
+            marketArticleListItem({
+                slug: '2026-10-10',
+                sessionDate: '2026-10-10',
+            }),
+        ]);
+
+        const metadata = await generateMetadata(params());
+        const tree = await MarketDailyHubRoute(params());
+
+        expect(robotsOf(metadata)).toMatchObject({ index: false });
+        expect(collectJsonLdData(tree)).toEqual([]);
+    });
+
+    it('다른 로케일은 noindex이고 canonical은 한국어 허브다', async () => {
+        const metadata = await generateMetadata(params('en'));
+
+        expect(robotsOf(metadata)).toMatchObject({ index: false });
+        expect(metadata.alternates?.canonical).toBe(HUB_URL);
+    });
+
+    it('본문과 구조화 데이터가 같은 술어를 본다: 색인 대상 글이 있으면 CollectionPage와 BreadcrumbList', async () => {
+        const tree = await MarketDailyHubRoute(params());
+
+        const data = collectJsonLdData(tree);
+        expect(data.map(d => d['@type'])).toEqual([
+            'CollectionPage',
+            'BreadcrumbList',
+        ]);
+        const list = data[0]?.mainEntity as { numberOfItems: number };
+        expect(list.numberOfItems).toBe(1);
+        expect(
+            (find(tree, MarketDailyHubPage)?.props as { items: unknown[] })
+                .items
+        ).toHaveLength(2);
+        expect(mocks.shortenRevalidateForRuntimeDegrade).not.toHaveBeenCalled();
+    });
+
+    it('색인 대상이 없으면 구조화 데이터 없이 빈 화면(items=[])을 그린다', async () => {
+        load('missing');
+
+        const tree = await MarketDailyHubRoute(params());
+
+        expect(collectJsonLdData(tree)).toEqual([]);
+        expect(
+            (find(tree, MarketDailyHubPage)?.props as { items: unknown[] })
+                .items
+        ).toEqual([]);
+        expect(mocks.shortenRevalidateForRuntimeDegrade).not.toHaveBeenCalled();
+    });
+
+    it('읽지 못했으면 빈 화면이 1시간 굳지 않게 재생성 주기를 낮춘다', async () => {
+        load('degraded');
+
+        await MarketDailyHubRoute(params());
+
+        expect(mocks.shortenRevalidateForRuntimeDegrade).toHaveBeenCalledTimes(
+            1
+        );
+    });
+});

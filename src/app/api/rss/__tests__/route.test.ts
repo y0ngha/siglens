@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
     peekMarketNewsDigestStatic: vi.fn(),
     readHubContentStamp: vi.fn(),
     loadStaticChildEntries: vi.fn(),
+    loadMarketArticleRssItems: vi.fn(),
 }));
 
 vi.mock('@/entities/market-summary/api/marketSummaryStaticCache', () => ({
@@ -33,6 +34,10 @@ vi.mock('@/shared/cache/hubContentStamp', async importOriginal => ({
 }));
 vi.mock('@/app/api/sitemap/_shared/childEntries', () => ({
     loadStaticChildEntries: mocks.loadStaticChildEntries,
+}));
+
+vi.mock('@/app/api/rss/_lib/loadMarketArticleRssItems', () => ({
+    loadMarketArticleRssItems: mocks.loadMarketArticleRssItems,
 }));
 
 import { RETRY_AFTER_SECONDS } from '@/app/api/_shared/constants';
@@ -136,11 +141,34 @@ describe('GET /api/rss', () => {
         mocks.loadStaticChildEntries.mockResolvedValue(
             buildStaticEntries(new Date('2026-10-04T12:00:00Z'))
         );
+        mocks.loadMarketArticleRssItems.mockResolvedValue([]);
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
     });
 
     afterEach(() => {
         vi.restoreAllMocks();
+    });
+
+    it('시장 글 항목을 허브 항목 뒤에 더하고, 그 항목 수는 "줄어든 피드" 판정에 들지 않는다', async () => {
+        mocks.loadMarketArticleRssItems.mockResolvedValue([
+            {
+                title: '12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
+                link: `${SITE_URL}/market/daily/us/2026-12-09`,
+                guid: `${SITE_URL}/market/daily/us/2026-12-09#abc123abc123`,
+                pubDate: new Date('2026-12-09T21:41:07.123Z'),
+                description: '요약이에요.',
+                paragraphs: ['요약이에요.'],
+            },
+        ]);
+
+        const res = await GET(request());
+        const xml = await res.text();
+
+        expect(itemGuids(xml)).toHaveLength(3 + NEWS_CATEGORIES.length + 1);
+        expect(xml).toContain(
+            `<guid isPermaLink="false">${SITE_URL}/market/daily/us/2026-12-09#abc123abc123</guid>`
+        );
+        expect(res.headers.get('Cache-Control')).toBe(SITEMAP_CACHE_CONTROL);
     });
 
     it('200과 RSS 콘텐츠 타입, sitemap과 같은 캐시 헤더를 낸다', async () => {

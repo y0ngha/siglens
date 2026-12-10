@@ -54,7 +54,8 @@ export interface ImportGraph {
     parseErrors: string[];
 }
 
-const isProductionSource = (rel: string): boolean =>
+/** 그래프에 넣는 프로덕션 소스인가(`src/` 기준 상대경로). 테스트·스토리·`.d.ts`는 뺀다. */
+export const isProductionSource = (rel: string): boolean =>
     /\.tsx?$/.test(rel) &&
     !rel.endsWith('.d.ts') &&
     !/(^|\/)__tests__\//.test(rel) &&

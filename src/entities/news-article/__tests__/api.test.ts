@@ -11,7 +11,7 @@ import type { Mock } from 'vitest';
 import { orderColumnName } from '@/__tests__/utils/orderColumnName';
 import { renderSql } from '@/__tests__/utils/renderSql';
 import { DrizzleNewsRepository } from '@/entities/news-article/api';
-import type { NewsRow } from '@/entities/news-article/api';
+import type { NewsRow } from '@/entities/news-article/model';
 import type { SiglensDatabase } from '@/shared/db/types';
 
 const baseItem: NewsItem = {

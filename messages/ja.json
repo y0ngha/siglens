@@ -319,6 +319,10 @@
             }
         },
         "market": {
+            "daily": {
+                "articleDescriptionDataOnly": "{date}の米国株終値の相場表です。ニューヨーク市場とナスダックがどう引けたかを、指数とセクターの騰落率、米国債利回りの表にまとめました。解説なしで数値のみを掲載し、次の取引日に発表される経済指標や決算の予定も確認できます。",
+                "hubDescription": "米国株の終値まとめを1日1本ずつ掲載しています。取引が終わると、ニューヨーク市場とナスダックがどう動いたか、セクターや米国債利回りはどうだったかをまとめ、過去の記録も一か所で確認できます。"
+            },
             "error": {
                 "729779": "一時エラー",
                 "0c767c": "再試行",
@@ -2936,6 +2940,64 @@
                 "heldOut": "設計時に見ていない問題(H)",
                 "noTool": "専用ツールなし(×)"
             }
+        },
+        "market-daily": {
+            "askQuestion": "{date}の米国株がなぜそう動いたのか教えて",
+            "assetsCaption": "金先物の価格と騰落率",
+            "assetsHeading": "金相場",
+            "colChange": "騰落率",
+            "colClose": "終値",
+            "colCompany": "銘柄",
+            "colDividend": "1株当たり配当",
+            "colEps": "予想EPS",
+            "colEvent": "指標",
+            "colImpact": "重要度",
+            "colName": "名称",
+            "colPreviousRate": "前日の利回り",
+            "colPrice": "価格",
+            "colRate": "利回り",
+            "colTenor": "年限",
+            "colTime": "時刻（韓国時間）",
+            "colTiming": "時点",
+            "colValues": "数値",
+            "dataOnlyNotice": "{date}の終値まとめは、解説なしで相場表のみを掲載しています。",
+            "earningsCaption": "次の取引日に決算を発表する銘柄",
+            "earningsHeading": "決算発表",
+            "exDividendsCaption": "次の取引日に配当落ちとなる銘柄",
+            "exDividendsHeading": "配当落ち",
+            "hubEmpty": "まだ公開された終値まとめがありません。",
+            "hubEmptyLink": "今日の米国市場を見る",
+            "hubIntro": "米国市場の取引が終わると、その日の指数とセクターの動きを1日1本まとめます。",
+            "hubItemDataOnly": "{date}、相場表のみ",
+            "hubListHeading": "過去の終値まとめ",
+            "hubTitle": "米国株の終値まとめ",
+            "indicesHeading": "指数",
+            "linkEconomy": "経済カレンダーを見る",
+            "linkMarket": "今日の米国市場を見る",
+            "linkNews": "市場ニュースを見る",
+            "linksLabel": "関連ページ",
+            "missingNote": "取得できなかったデータは表から除いています。",
+            "nextEconomicHeading": "経済指標の発表",
+            "nextHeading": "次の取引日の予定",
+            "nextIntro": "{date}の米国市場で予定されている内容です。",
+            "noSchedule": "{date} には目立った予定がありません。",
+            "publishedAt": "{time} 公開",
+            "releasedCaption": "発表された経済指標の予想値、前回値、実績値",
+            "releasedHeading": "本日発表された経済指標",
+            "sectorsCaption": "セクターETFの終値と騰落率",
+            "sectorsHeading": "セクター別の騰落",
+            "sourcesHeading": "参考にした記事",
+            "timingAmc": "引け後",
+            "timingBmo": "寄り付き前",
+            "timingUnknown": "時間未定",
+            "treasuryAsOf": "{date}時点",
+            "treasuryCaption": "米国債2年物と10年物の利回り",
+            "treasuryHeading": "米国債利回り",
+            "unavailable": "記事を読み込めませんでした。しばらくしてからもう一度ご確認ください。",
+            "unavailableLink": "過去の終値まとめを見る",
+            "upcomingCaption": "次の取引日の経済指標スケジュール",
+            "year10": "10年物",
+            "year2": "2年物"
         },
         "methodology": {
             "ai": {
@@ -6210,6 +6272,16 @@
             "unavailableNoticeLabel": "文書の読み込みに関するお知らせ",
             "untranslatedNotice": "この文書はまだ{v0}に翻訳されていません。原文（{v1}）を表示しています。",
             "untranslatedNoticeLabel": "翻訳に関するお知らせ"
+        },
+        "market-article": {
+            "askAi": {
+                "label": "SIGLENS AIに質問する",
+                "newTab": "（新しいタブ）"
+            },
+            "card": {
+                "eyebrow": "最新の終値まとめ",
+                "read": "終値まとめを読む"
+            }
         },
         "market-fear-greed": {
             "MarketFearGreedFactorBar": {

@@ -1,0 +1,91 @@
+name: Setup dependencies
+description: >-
+    Corepack + Node(.nvmrc) + node_modules. 같은 의존성 입력이면 GitHub Actions cache에서 node_modules를
+    통째로 복원해 `yarn install`을 건너뛴다. 못 찾으면 평소처럼 설치하고, 설치 **직후** 캐시에 저장한다.
+inputs:
+    mode:
+        description: >-
+            `skip-build`(정적 검사·단위 테스트: 네이티브 빌드 불필요, 패키지 lifecycle 코드를 돌리지 않음)
+            또는 `full`(e2e·빌드). 두 모드는 서로 다른 node_modules를 만들므로 캐시 키를 나눈다.
+        required: true
+    registry-token:
+        description: >-
+            `@y0ngha` 스코프(GitHub Packages)를 읽는 토큰. install 스텝에만 노출한다. 캐시가 적중하면
+            install을 하지 않으므로 토큰은 쓰이지 않는다.
+        required: true
+outputs:
+    cache-hit:
+        description: node_modules를 캐시에서 정확히 복원했으면 'true'.
+        value: ${{ steps.restore.outputs.cache-hit }}
+runs:
+    using: composite
+    steps:
+        # Yarn 4는 Corepack으로 배포된다. setup-node보다 먼저 켜야 packageManager 버전을 쓴다.
+        - shell: bash
+          run: corepack enable
+
+        - id: key
+          shell: bash
+          env:
+              MODE: ${{ inputs.mode }}
+          run: |
+              case "$MODE" in
+                  skip-build|full) ;;
+                  *) echo "::error::setup-deps mode must be skip-build or full (got '$MODE')"; exit 1 ;;
+              esac
+              # 키를 바꾸는 방식(저장하는 경로·설치 플래그)이 달라지면 SCHEMA를 올린다.
+              SCHEMA=v1
+              # package.json은 node_modules를 바꾸는 필드만 넣는다. 파일 전체를 해시하면 릴리스의 version
+              # 올림이나 scripts 수정마다 키가 바뀌어 다음 PR이 다시 설치하고, 같은 내용의 캐시가 쌓인다.
+              manifest="$(node -e 'const p = require("./package.json"); const pick = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "resolutions", "dependenciesMeta", "packageManager"]; process.stdout.write(JSON.stringify(pick.map(k => [k, p[k] ?? null])))' | sha256sum | cut -c1-16)"
+              # Node는 .nvmrc의 메이저만 키에 넣는다(.nvmrc가 메이저만 적는다, TOOLCHAIN.md). 같은 메이저 안에서는
+              # 네이티브 모듈 ABI가 같다. 아키텍처는 네이티브 바인딩(sharp·esbuild 등) 때문에 넣는다.
+              echo "key=deps-${SCHEMA}-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS:-unknown}-node$(tr -d '[:space:]' < .nvmrc)-${MODE}-${manifest}-${{ hashFiles('yarn.lock', '.yarnrc.yml', '.yarn/releases/**', '.yarn/patches/**') }}" >> "$GITHUB_OUTPUT"
+
+        # 접두사 복원(restore-keys)은 쓰지 않는다. 다른 의존성의 node_modules 위에 install하면 결과는
+        # 맞지만, 그 결과를 저장할 정확한 키가 없어 다음 실행도 계속 install한다.
+        #
+        # `actions/cache`(복원+잡 끝 자동 저장)가 아니라 restore/save를 나눠 쓴다. 잡이 끝날 때 저장하면
+        # 테스트가 node_modules 안에 만든 파일(vitest 모듈 캐시 `.experimental-vitest-cache`, `.vite`)까지
+        # 들어가, 다음 실행이 다른 커밋의 변환 결과를 재사용하게 된다.
+        - id: restore
+          uses: actions/cache/restore@v4
+          with:
+              path: |
+                  node_modules
+                  .yarn/install-state.gz
+              key: ${{ steps.key.outputs.key }}
+
+        # 캐시 적중이면 yarn 다운로드 캐시가 필요 없으므로 setup-node의 yarn 캐시도 건너뛴다.
+        - uses: actions/setup-node@v4
+          with:
+              node-version-file: .nvmrc
+              cache: ${{ steps.restore.outputs.cache-hit != 'true' && 'yarn' || '' }}
+
+        # `--mode=skip-build`: 네이티브 빌드가 필요 없는 잡에서 시크릿이 있는 동안 패키지 lifecycle
+        # 코드를 실행하지 않는다.
+        - if: steps.restore.outputs.cache-hit != 'true'
+          shell: bash
+          env:
+              SIGLENS_GITHUB_TOKEN: ${{ inputs.registry-token }}
+              MODE: ${{ inputs.mode }}
+          run: |
+              if [ "$MODE" = "skip-build" ]; then
+                  yarn install --immutable --mode=skip-build
+              else
+                  yarn install --immutable
+              fi
+
+        # 설치 직후, 다른 스텝이 node_modules를 건드리기 전에 저장한다. 같은 키를 다른 잡이 먼저
+        # 저장했으면 경고만 남고 실패하지 않는다.
+        #
+        # PR에서도 저장한다. 의존성을 바꾼 PR은 그 PR 스코프에만 남아 다른 PR은 못 읽지만, 같은 PR의
+        # 다음 push가 다시 설치하지 않는다. 의존성 PR은 드물고 7일 동안 안 쓰인 항목은 GitHub이 지우므로
+        # 10GB 저장소 캐시 예산에 주는 부담보다 이득이 크다고 본다.
+        - if: steps.restore.outputs.cache-hit != 'true'
+          uses: actions/cache/save@v4
+          with:
+              path: |
+                  node_modules
+                  .yarn/install-state.gz
+              key: ${{ steps.key.outputs.key }}

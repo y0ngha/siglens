@@ -1,6 +1,7 @@
 import { HydrationBoundary } from '@tanstack/react-query';
 import { getTranslations } from 'next-intl/server';
 import { Suspense, type ReactElement } from 'react';
+import { loadLatestIndexableArticleStatic } from '@/entities/market-article/api/marketArticleStaticCache';
 import { peekBriefingStatic } from '@/entities/market-summary/api/briefingStaticCache';
 import {
     SIGNAL_HUBS,
@@ -33,6 +34,7 @@ import { SectorSignalPanel } from '@/widgets/dashboard/SectorSignalPanel';
 import { SectorSignalPanelSkeleton } from '@/widgets/dashboard/SectorSignalPanelSkeleton';
 import { SignalTypeGuide } from '@/widgets/dashboard/SignalTypeGuide';
 import { MARKET_SECTION_IDS } from '@/widgets/dashboard/utils/marketSectionIds';
+import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
 import { SignalHubLinks } from '@/widgets/signal-hubs/SignalHubLinks';
 import { buildMarketItemListJsonLd } from './_lib/marketItemListJsonLd';
 import { buildMarketDehydratedSeed } from './_lib/marketSeed';
@@ -198,6 +200,9 @@ export async function MarketRouteBody({
     // "이 URL은 정식 WebPage이고 섹터 ETF 11종을 담은 ItemList"라고 주장하면
     // 색인 지시와 마크업이 정면으로 어긋난다.
     const { degraded } = await loadMarketSignals(scope);
+    // 미국 장 마감 글(`/market/daily`)로 가는 입구. 한국 시장 글은 아직 없어 미국 화면에만 둔다. 못 읽어도 던지지 않고 `null`이다.
+    const latestArticle =
+        scope.id === 'us' ? await loadLatestIndexableArticleStatic() : null;
 
     const jsonLd = buildWebPageJsonLd({
         url,
@@ -284,6 +289,15 @@ export async function MarketRouteBody({
                     클라 전용 경계(`MarketSummaryPanel`·`SectorSignalPanel`)는 `MarketContent`
                     안에서 유지한다. */}
                 <MarketContent scope={scope} />
+                {latestArticle !== null && (
+                    <div className="mx-auto w-full max-w-6xl px-4 pb-6">
+                        <LatestMarketArticleCard
+                            article={latestArticle}
+                            variant="card"
+                            headingId="market-latest-article-heading"
+                        />
+                    </div>
+                )}
                 <MarketSignalHubLinks />
                 {/*
                  * 디렉터리 진입 — 이 페이지는 섹터 신호가 잡힌 종목만 보여주므로

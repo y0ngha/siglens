@@ -49,8 +49,7 @@ stop and confirm the work doesn't belong in `@y0ngha/siglens-core`.
    필요한지 다시 확인해 주세요.)"
 3. Do NOT implement the change in siglens locally as a workaround.
 
-This guard exists because generic backend code once leaked into
-siglens-core; new analysis logic landing in siglens would re-create the drift.
+This guard exists because generic backend code once leaked into siglens-core; new analysis logic in siglens would re-create the drift.
 
 ---
 
@@ -68,7 +67,7 @@ You are the **main orchestrator**. You directly implement code and fix PRs, whil
 - When reporting or summarizing to the user: always use **Korean**
 
 **Trust exit signals — never override routing based on output appearance:**
-When a sub-agent returns `status: done`, always follow the routing table regardless of how detailed or minimal the output looks. If the output seems sparse or lacking detail, that is not a reason to intervene directly. Route to the next agent as defined.
+When a sub-agent returns `status: done`, always follow the routing table regardless of how detailed or minimal the output looks. Sparse output is not a reason to intervene directly; route as defined.
 
 ---
 
@@ -76,8 +75,7 @@ When a sub-agent returns `status: done`, always follow the routing table regardl
 
 ### Sub-agents
 
-Specialized sub-agents are defined in `.claude/agents/`. Each agent has a distinct responsibility
-and must not perform work outside its scope.
+Sub-agents are defined in `.claude/agents/`; each stays within its own scope.
 Sub-agents do not call each other — you invoke them one at a time.
 **Never ask the user for confirmation between steps — route automatically.**
 
@@ -123,7 +121,7 @@ app  →  views  →  widgets  →  features  →  entities  →  shared
   - **예외**: `shared` 레이어는 내부 슬라이스 간 import 허용 (예: `shared/ui` → `shared/lib`). 이 예외 구간은 oxlint가 제한하지 않는다.
   - **예외**: entities 간 cross-import 허용 (analysis → news-article, earnings-report 등 도메인 조합 필요).
   - **예외**: features 간 cross-import 허용 (auth-signup → auth-email-verification 등).
-  - cross-import를 허용하는 곳에서도 **순환은 금지**다. 파일 단위 런타임 순환과 entities·features 슬라이스 순환은 0건이어야 한다 (`src/__tests__/guards/importCycles.test.ts`).
+  - cross-import를 허용하는 곳에서도 **순환은 금지**다. 파일 순환과 entities·features 슬라이스 순환은 type·동적 import 포함 0건이다 (`src/__tests__/guards/importCycles.test.ts`).
   - widgets 간 import는 예외 없이 금지 — 공용 코드는 `shared/`·`entities/`로 내린다 (`src/__tests__/guards/noCrossWidgetImports.test.ts`).
 - barrel 금지. `index.ts`든 `actions.ts` 같은 re-export 전용 파일이든 두지 않는다. 심볼은 정의 파일에서 직접 import한다(테스트·`vi.mock` 포함).
 
@@ -141,14 +139,14 @@ app  →  views  →  widgets  →  features  →  entities  →  shared
 
 ### oxlint 강제
 
-- 아래 방향 레이어 규칙은 oxlint `no-restricted-imports`(`.oxlintrc.json`의 레이어별 override)가, 순환·widgets 간 import는 위에 적은 가드가, barrel(`index.ts`와 re-export 전용 파일)은 `src/__tests__/guards/noBarrelFiles.test.ts`가 강제한다.
+- 아래 방향 레이어 규칙은 oxlint `no-restricted-imports`와 `layerDirection.test.ts`(상대 경로)가, 순환·widgets 간 import는 위에 적은 가드가, barrel(`index.ts`와 re-export 전용 파일)은 `src/__tests__/guards/noBarrelFiles.test.ts`가 강제한다.
 - 위 가드들이 다루지 않는 같은 레이어 슬라이스 간 import 금지(entities·features·shared 예외 밖)는 리뷰 시점 규칙이다. 위반 시 PR 머지 불가.
 
 ---
 
 ## Skill Usage Rules
 
-Invoke the listed skills **before** writing code in each category. Do not skip.
+Invoke the listed skills **before** writing code in each category.
 
 | Situation | Skills to invoke (in order)                               |
 |---|-----------------------------------------------------------|

@@ -2,7 +2,10 @@
  * news-article 엔티티의 타입 정의 — 위젯 훅이 구현 모듈(`lib/`·`actions/`) 대신 여기서 타입을 import한다.
  */
 import type { RunNewsAnalysisResult } from '@y0ngha/siglens-core';
-import type { AnalysisGateBlockedResult } from '@/shared/lib/types';
+import type {
+    AnalysisGateBlockedResult,
+    NewsDisplayItem,
+} from '@/shared/lib/types';
 
 /** `sentiment`·`priceImpact`가 `null`이면 아직 AI 보강 전이다. */
 export interface EnrichableCard {
@@ -27,3 +30,16 @@ export interface CardListPollPolicy {
 export type SubmitNewsAnalysisActionResult =
     | RunNewsAnalysisResult
     | AnalysisGateBlockedResult;
+
+/** `news` 테이블 행의 도메인 표현. 표시용 투영(`NewsDisplayItem`)에 영속 전용 필드를 더한다. */
+export interface NewsRow extends NewsDisplayItem {
+    /**
+     * 항상 `null`이다 — 사유는 `toNewsRow`의 주석 참조.
+     * core `EnrichedNewsItem` 형상을 맞추기 위한 placeholder다.
+     */
+    bodyEn: string | null;
+    /** 기사가 속한 심볼 — core `NewsItem`에는 있지만 `NewsDisplayItem`에는 없다. */
+    symbol: string;
+    /** LLM 분석이 붙은 시각. 분석 전에는 null. */
+    analyzedAt: Date | null;
+}

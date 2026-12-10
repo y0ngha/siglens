@@ -527,6 +527,27 @@ describe('robots', () => {
             expect(isAllowedForGooglebot('/api/anything-else')).toBe(false);
         });
 
+        it('시장 글(/market/daily)은 허브와 글 모두 허용된다(한국어와 다른 로케일 주소 모두)', () => {
+            for (const path of [
+                '/market/daily',
+                '/market/daily/us/2026-12-09',
+                '/en/market/daily/us/2026-12-09',
+                '/ja/market/daily',
+            ])
+                expect(isAllowedForGooglebot(path)).toBe(true);
+        });
+
+        it('AI 검색·인용 그룹도 시장 글을 막지 않는다', () => {
+            const aiGroup = toRulesArray(robots().rules).find(rule =>
+                toUserAgents(rule).includes('OAI-SearchBot')
+            );
+            const disallow = [aiGroup?.disallow ?? []].flat();
+            for (const path of ['/market/daily', '/market/daily/us/2026-12-09'])
+                expect(disallow.filter(rule => path.startsWith(rule))).toEqual(
+                    []
+                );
+        });
+
         it('/developers 문서 페이지는 허용하고 공개 API 문서 파일(/api/v1/*)은 막는다', () => {
             expect(isAllowedForGooglebot('/developers')).toBe(true);
             expect(isAllowedForGooglebot('/en/developers')).toBe(true);

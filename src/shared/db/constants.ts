@@ -1,5 +1,4 @@
 import type { Tier } from '@y0ngha/siglens-core';
-import type { OAuthProvider } from '@/shared/lib/types';
 
 /** user `tier` 컬럼의 enum 값. `satisfies`로 core의 `Tier` 유니온과 어긋나면 컴파일이 실패하게 묶는다. */
 export const USER_TIER_VALUES = [
@@ -7,6 +6,17 @@ export const USER_TIER_VALUES = [
     'member',
     'pro',
 ] as const satisfies readonly Tier[];
+
+/**
+ * DB `oauth_provider` enum 값의 미러 — 로그인 가능한 provider 목록이 아니다(`SupportedOAuthProvider` 참고).
+ * `kakao`는 코드가 삭제된 레거시 값이다. 2026-04-30~05-03 master에서 활성화된 적이 있어
+ * `oauth_accounts`에 행이 남아 있을 수 있으므로 enum에서 빼지 않는다(enum 값 제거는 타입 재생성 필요).
+ *
+ * 왜 `shared/lib/types.ts`가 아니라 여기에 두나: `funnelEvents.ts`가 이 파일을 import하고
+ * `types.ts`가 다시 `funnelEvents.ts`를 import하므로, 여기서 `types.ts`를 import하면
+ * 타입 import 순환이 생긴다.
+ */
+export type OAuthProvider = 'google' | 'kakao' | 'apple';
 
 /** `oauth_provider` Postgres enum values. `kakao`는 레거시 값이다 — `OAuthProvider` 주석 참고. */
 export const OAUTH_PROVIDER_VALUES = [

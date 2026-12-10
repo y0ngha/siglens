@@ -1,4 +1,4 @@
-import type { OAuthProvider } from '@/shared/lib/types';
+import type { OAuthProvider } from '@/shared/db/constants';
 
 /** Parameters for revoking a provider OAuth token. */
 export interface RevokeTokenParams {

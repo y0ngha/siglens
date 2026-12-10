@@ -18,6 +18,14 @@ vi.mock('@/entities/signal-history/api', () => ({
     loadSignalHubCounts: vi.fn(async () => signalHubCounts.value),
 }));
 
+// 시장 글(`/market/daily`) 목록은 DB를 읽는다 — 이 파일은 정적 sitemap이 그 목록을 어떻게 쓰는지만 본다.
+const marketArticles = vi.hoisted(() => ({
+    load: vi.fn(),
+}));
+vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
+    loadIndexableArticleEntriesStatic: marketArticles.load,
+}));
+
 vi.mock('@/entities/sitemap-entry/lib/buildStaticEntries', () => ({
     buildStaticEntries: vi.fn().mockReturnValue([]),
 }));
@@ -48,6 +56,7 @@ describe('GET /api/sitemap/static', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         signalHubCounts.value = [];
+        marketArticles.load.mockResolvedValue({ status: 'missing' });
     });
 
     it('returns XML with correct content-type header', async () => {
@@ -117,6 +126,79 @@ describe('GET /api/sitemap/static', () => {
         expect(urls).not.toContain(
             'https://siglens.io/market/signals/death-cross'
         );
+    });
+
+    describe('시장 글(/market/daily)', () => {
+        const ENTRIES = [
+            {
+                slug: '2026-12-09',
+                sessionDate: '2026-12-09',
+                publishedAt: '2026-12-09T21:41:07.123Z',
+                updatedAt: '2026-12-09T21:41:07.500Z',
+            },
+            {
+                slug: '2026-12-08',
+                sessionDate: '2026-12-08',
+                publishedAt: '2026-12-08T21:40:00.000Z',
+                updatedAt: '2026-12-08T21:40:30.000Z',
+            },
+        ];
+
+        function xmlEntries() {
+            return mockToUrlSetXml.mock.calls.find(Boolean)?.[0] ?? [];
+        }
+
+        it('색인 대상 글을 정적 엔트리 뒤에 싣고, 허브가 글보다 먼저이며 lastmod는 가장 최근 글의 변경 시각이다', async () => {
+            mockBuildStaticEntries.mockReturnValue([]);
+            marketArticles.load.mockResolvedValue({
+                status: 'found',
+                value: ENTRIES,
+            });
+
+            await GET(mainHostRequest());
+
+            const entries = xmlEntries();
+            expect(entries.map(entry => entry.url)).toEqual([
+                'https://siglens.io/market/daily',
+                'https://siglens.io/market/daily/us/2026-12-09',
+                'https://siglens.io/market/daily/us/2026-12-08',
+            ]);
+            expect(entries[0]?.lastModified).toEqual(
+                new Date('2026-12-09T21:41:07.500Z')
+            );
+        });
+
+        it('최근 60일 창의 시작 날짜(UTC)로 목록을 읽는다', async () => {
+            vi.useFakeTimers({ now: new Date('2026-12-10T12:00:00.000Z') });
+            try {
+                await GET(mainHostRequest());
+            } finally {
+                vi.useRealTimers();
+            }
+
+            expect(marketArticles.load).toHaveBeenCalledWith('2026-10-11');
+        });
+
+        it('글이 없으면 허브도 글도 싣지 않는다(빈 허브는 noindex다)', async () => {
+            await GET(mainHostRequest());
+
+            expect(xmlEntries()).toEqual([]);
+        });
+
+        it('읽지 못하거나 로더가 던져도 sitemap은 나간다(글 목록만 빠진다)', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            marketArticles.load.mockResolvedValueOnce({ status: 'degraded' });
+            const degraded = await GET(mainHostRequest());
+            expect(degraded.status).toBe(200);
+            expect(xmlEntries()).toEqual([]);
+
+            mockToUrlSetXml.mockClear();
+            marketArticles.load.mockRejectedValueOnce(new Error('cache down'));
+            const thrown = await GET(mainHostRequest());
+            expect(thrown.status).toBe(200);
+            expect(xmlEntries()).toEqual([]);
+            vi.restoreAllMocks();
+        });
     });
 
     it('includes cache-control header', async () => {
