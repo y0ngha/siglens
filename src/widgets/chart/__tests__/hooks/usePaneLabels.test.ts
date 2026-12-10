@@ -315,7 +315,12 @@ describe('usePaneLabels', () => {
 
         const label = labelIn(container);
         expect(label.style.backgroundColor).toBe('');
-        expect(label.style.textShadow).toBe(labelHalo(CHART_COLORS.background));
+        // DOM은 대입한 text-shadow를 정규화해 돌려준다(jsdom 31은 색을 rgb()로 앞에 둔다). 같은 값을 다른 요소에
+        // 대입해 읽은 정규형과 비교해, 문자열 표기와 무관하게 같은 halo인지 본다.
+        const expected = document.createElement('span');
+        expected.style.textShadow = labelHalo(CHART_COLORS.background);
+        expect(expected.style.textShadow).not.toBe('');
+        expect(label.style.textShadow).toBe(expected.style.textShadow);
     });
 
     it('테마마다 그 테마의 차트 배경색으로 halo를 두른다', () => {

@@ -164,7 +164,7 @@ describe('IndexCard', () => {
             />
         );
 
-        const firstText = container.querySelector('div > *');
+        const firstText = container.querySelector(':scope > div > *');
         expect(firstText).toHaveTextContent('반도체');
         expect(firstText).not.toHaveTextContent('091160.KS');
         // 티커는 DOM에 남는다 — 시각적 우선순위만 바뀐다.
