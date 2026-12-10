@@ -1,6 +1,12 @@
+/** 카드 자체(열림 판정·버튼)는 `MarketWrapMailCard.test.tsx`가 본다. 여기서는 자리와 로케일 조건만 본다. */
+vi.mock('@/features/mail-alert/ui/MarketWrapMailCard', () => ({
+    MarketWrapMailCard: () => <div data-testid="market-wrap-mail-card" />,
+}));
+
 import { screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { marketArticleListItem } from '@/__tests__/fixtures/marketArticleFixtures';
+import type { Locale } from '@/shared/i18n/locales';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 import ko from '../../../../messages/ko.json';
@@ -8,9 +14,17 @@ import { MarketDailyHubPage } from '../MarketDailyHubPage';
 
 const t = ko.views['market-daily'];
 
-async function renderHub(items: ReturnType<typeof marketArticleListItem>[]) {
-    const tree = await MarketDailyHubPage({ items });
-    return renderWithIntl((await resolveAsyncServerTree(tree)) as ReactElement);
+async function renderHub(
+    items: ReturnType<typeof marketArticleListItem>[],
+    locale: Locale = 'ko'
+) {
+    const tree = await MarketDailyHubPage({ locale, items });
+    return renderWithIntl(
+        (await resolveAsyncServerTree(tree)) as ReactElement,
+        {
+            locale,
+        }
+    );
 }
 
 const LATEST = marketArticleListItem();
@@ -108,5 +122,50 @@ describe('MarketDailyHubPage', () => {
         expect(
             screen.queryByRole('complementary', { name: '광고' })
         ).not.toBeInTheDocument();
+    });
+
+    it('아침 메일 카드가 최신 글 카드 뒤, 지난 글 목록 앞에 있다(첫 화면 밖, 늦게 열려도 레이아웃이 밀리지 않는다)', async () => {
+        await renderHub([LATEST, EARLIER]);
+
+        const card = screen.getByTestId('market-wrap-mail-card');
+        expect(
+            screen
+                .getByRole('heading', { level: 2, name: LATEST.title })
+                .compareDocumentPosition(card) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(
+            card.compareDocumentPosition(
+                screen.getByRole('heading', {
+                    level: 2,
+                    name: t.hubListHeading,
+                })
+            ) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
+
+    it('글이 없는 화면에는 카드를 두지 않는다(그 화면의 한 가지는 /market 링크다)', async () => {
+        await renderHub([]);
+
+        expect(
+            screen.queryByTestId('market-wrap-mail-card')
+        ).not.toBeInTheDocument();
+    });
+
+    it.each(['en', 'ja', 'zh'] as const)(
+        '%s 화면에는 카드를 두지 않는다(메일 항목이 한국어다)',
+        async locale => {
+            await renderHub([LATEST, EARLIER], locale);
+
+            expect(
+                screen.queryByTestId('market-wrap-mail-card')
+            ).not.toBeInTheDocument();
+        }
+    );
+
+    it('화면에 채움 버튼이 없다(카드 안의 버튼이 유일한 주 버튼이 된다)', async () => {
+        await renderHub([LATEST, EARLIER]);
+
+        expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
 });

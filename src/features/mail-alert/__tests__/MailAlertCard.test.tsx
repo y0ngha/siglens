@@ -59,6 +59,8 @@ const HUB = {
     hubName: '골든크로스',
 } as const;
 
+const MARKET_WRAP = { kind: 'market_wrap', market: 'us' } as const;
+
 const SYMBOL_FEAR_GREED = {
     kind: 'symbol_fear_greed',
     symbol: 'NVDA',
@@ -241,6 +243,42 @@ describe('MailAlertCard', () => {
         expect(
             await screen.findByRole('dialog', {
                 name: '새로 잡힌 골든크로스 종목을 메일로 알려 드려요',
+            })
+        ).toBeInTheDocument();
+    });
+});
+
+describe('MailAlertCard 시장 글 화면(아침 메일)', () => {
+    it('문구와 채움 버튼 "매일 아침 메일로 받기"를 그린다(공통 "알림 받기"가 아니다)', () => {
+        renderCard(<MailAlertCard target={MARKET_WRAP} />);
+
+        expect(
+            screen.getByText(koMessage('features.mail-alert.cardMarketWrap'))
+        ).toBeInTheDocument();
+        const button = screen.getByRole('button', {
+            name: koMessage('features.mail-alert.buttonMarketWrap'),
+        });
+        BUTTON_PRIMARY.split(' ').forEach(token =>
+            expect(button).toHaveClass(token)
+        );
+        expect(
+            screen.queryByRole('button', { name: '알림 받기' })
+        ).not.toBeInTheDocument();
+    });
+
+    it('누르면 market_wrap 항목의 대화상자가 그 항목 제목으로 열린다', async () => {
+        const user = userEvent.setup();
+        renderCard(<MailAlertCard target={MARKET_WRAP} />);
+
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.buttonMarketWrap'),
+            })
+        );
+
+        expect(
+            await screen.findByRole('dialog', {
+                name: koMessage('features.mail-alert.titleMarketWrap'),
             })
         ).toBeInTheDocument();
     });

@@ -1,7 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
 import type { MarketArticleListItem } from '@/entities/market-article/model';
-import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
+import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard';
+import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { formatKoreanDate } from '@/shared/lib/legal';
 import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
@@ -12,6 +13,7 @@ import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
 
 interface MarketDailyHubPageProps {
+    readonly locale: Locale;
     /** 최신순. 비면 빈 화면이다. */
     readonly items: readonly MarketArticleListItem[];
 }
@@ -27,10 +29,15 @@ function itemDate(item: Pick<MarketArticleListItem, 'sessionDate'>): string {
  * 없다(목록 화면이고 첫 화면 위에 두지 않기로 했다). 글이 하나도 없으면 한 문장과 `/market` 링크로 끝난다(`UX.md#UX-4`) —
  * 이때 라우트가 noindex를 건다.
  *
+ * 최신 글 카드 아래, 지난 글 목록 위에 아침 메일 카드(`MarketWrapMailCard`)가 있다. 한국어 화면에서만 나오고 이 화면의 유일한 채움 버튼이다. 카드는 열릴 때 늦게 나타나므로 첫 화면 밖에 둬 레이아웃이 밀리지 않게 한다(`DS-5`). 글이 없는 화면에는 두지 않는다.
+ *
  * 글 제목과 목록 문구는 한국어 원문이라 `lang="ko"` 영역에 둔다(문구는 화면 로케일이 아니라 기본 로케일로 읽는다). 최신 글 카드의
  * 라벨만 화면 로케일을 따르므로 그 영역 밖에 둔다.
  */
-export async function MarketDailyHubPage({ items }: MarketDailyHubPageProps) {
+export async function MarketDailyHubPage({
+    locale,
+    items,
+}: MarketDailyHubPageProps) {
     const t = await getTranslations({
         locale: DEFAULT_LOCALE,
         namespace: 'views.market-daily',
@@ -73,6 +80,15 @@ export async function MarketDailyHubPage({ items }: MarketDailyHubPageProps) {
                                 variant="card"
                             />
                         </div>
+                        {/*
+                         * 이 화면의 유일한 채움 버튼. 카드는 하이드레이션 뒤에 열릴 때만 나타나므로 첫 화면 아래(최신 글 카드 뒤)에 둔다 —
+                         * 위에 두면 열릴 때 아래 내용이 밀린다(`DESIGN.md#DS-5`). 한국어 화면에서만 둔다.
+                         */}
+                        {locale === DEFAULT_LOCALE && (
+                            <div className="mt-8">
+                                <MarketWrapMailCard />
+                            </div>
+                        )}
                         {earlier.length > 0 && (
                             <section
                                 lang="ko"

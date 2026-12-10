@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
 import type {
     MailAlertFearGreedMarket,
+    MailAlertMarketWrapMarket,
     MailAlertTopic,
 } from '@/entities/mail-alert/model';
 import {
@@ -40,6 +41,11 @@ type TopicCardTarget =
           readonly signalType: SignalType;
           /** 서버가 번역한 신호 이름. */
           readonly hubName: string;
+      }
+    /** 시장 글 화면의 카드: 아침 미국 증시 마감 요약. 이 카드는 그 메일을 받으라고 있는 자리라 채움 버튼이다. */
+    | {
+          readonly kind: 'market_wrap';
+          readonly market: MailAlertMarketWrapMarket;
       };
 
 /** 종목 공포 탐욕 탭의 카드: 그 종목의 공포 탐욕 알림. 종목 알림 패널을 연다. */
@@ -67,8 +73,9 @@ const ACTION_BUTTON = cn(
     'h-11 shrink-0 px-4 text-sm whitespace-nowrap'
 );
 /**
- * 종목 공포 탐욕 카드의 "알림 받기". 이 카드는 그 알림을 켜라고 있는 자리라 채움 버튼이다(공포 탐욕 탭의 유일한 주
- * 버튼). 허브 카드는 그 화면의 주 내용이 따로 있어 테두리 버튼(`ACTION_BUTTON`)이다.
+ * 채움 버튼: 종목 공포 탐욕 카드의 "알림 받기"(공포 탐욕 탭의 유일한 주 버튼)와 시장 글 카드의 "매일 아침 메일로 받기"
+ * (그 화면의 유일한 주 버튼). 이 카드들은 그 알림을 켜라고 있는 자리다. 신호 허브·공포 탐욕 허브 카드는 화면의 주 내용이
+ * 따로 있어 테두리 버튼(`ACTION_BUTTON`)이다.
  */
 const ACTION_BUTTON_PRIMARY = cn(
     BUTTON_PRIMARY,
@@ -78,9 +85,14 @@ const ACTION_BUTTON_PRIMARY = cn(
 const ACTION_BUTTON_ON = cn(BUTTON_CHIP_SELECTED, 'h-11 shrink-0 px-5');
 
 function topicOf(target: TopicCardTarget): MailAlertTopic {
-    return target.kind === 'fear_greed'
-        ? { kind: 'fear_greed', market: target.market }
-        : { kind: 'signal', signalType: target.signalType };
+    switch (target.kind) {
+        case 'fear_greed':
+            return { kind: 'fear_greed', market: target.market };
+        case 'signal':
+            return { kind: 'signal', signalType: target.signalType };
+        case 'market_wrap':
+            return { kind: 'market_wrap', market: target.market };
+    }
 }
 
 interface TopicCardActionProps {
@@ -91,10 +103,17 @@ interface TopicCardActionProps {
 function TopicCardAction({ target }: TopicCardActionProps) {
     const t = useTranslations('features.mail-alert');
     const [isOpen, setIsOpen] = useState(false);
-    const title =
-        target.kind === 'fear_greed'
-            ? t('titleFearGreed', { market: target.marketLabel })
-            : t('titleSignalHub', { hubName: target.hubName });
+    const titleOf = (): string => {
+        switch (target.kind) {
+            case 'fear_greed':
+                return t('titleFearGreed', { market: target.marketLabel });
+            case 'signal':
+                return t('titleSignalHub', { hubName: target.hubName });
+            case 'market_wrap':
+                return t('titleMarketWrap');
+        }
+    };
+    const title = titleOf();
     return (
         <>
             <button
@@ -102,9 +121,15 @@ function TopicCardAction({ target }: TopicCardActionProps) {
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
                 onClick={() => setIsOpen(true)}
-                className={ACTION_BUTTON}
+                className={
+                    target.kind === 'market_wrap'
+                        ? ACTION_BUTTON_PRIMARY
+                        : ACTION_BUTTON
+                }
             >
-                {t('button')}
+                {target.kind === 'market_wrap'
+                    ? t('buttonMarketWrap')
+                    : t('button')}
             </button>
             {isOpen && (
                 <MailAlertDialog
@@ -183,6 +208,8 @@ export function MailAlertCard({
                 return t('cardSignalHub', { hubName: target.hubName });
             case 'symbol_fear_greed':
                 return t('cardSymbolFearGreed', { name: target.name });
+            case 'market_wrap':
+                return t('cardMarketWrap');
             case 'fear_greed':
                 return showMarketInLine
                     ? t('cardFearGreedMarket', { market: target.marketLabel })

@@ -5248,5 +5248,8 @@
     "entities.mail-alert.email.marketWrapScheduleDay": "a79fb214eaf6",
     "entities.mail-alert.email.marketWrapReadMore": "170369688912",
     "entities.mail-alert.email.subjectMarketWrap": "8b65882c0f90",
-    "app.email-report.alerts.topicMarketWrap": "e30a6ff0e0c5"
+    "app.email-report.alerts.topicMarketWrap": "e30a6ff0e0c5",
+    "features.mail-alert.buttonMarketWrap": "c4a026c43ac7",
+    "features.mail-alert.cardMarketWrap": "c596947f94bf",
+    "features.mail-alert.titleMarketWrap": "aff5cba5bcb6"
 }

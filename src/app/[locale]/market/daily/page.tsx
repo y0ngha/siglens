@@ -59,7 +59,7 @@ export async function generateMetadata({
 export default async function MarketDailyHubRoute({
     params,
 }: DailyHubRouteProps) {
-    enterLocale((await params).locale);
+    const locale = enterLocale((await params).locale);
     const load = await loadRecentMarketArticlesStatic(
         MARKET_ARTICLE_LIST_LIMIT
     );
@@ -93,7 +93,7 @@ export default async function MarketDailyHubRoute({
                     />
                 </>
             )}
-            <MarketDailyHubPage items={items} />
+            <MarketDailyHubPage locale={locale} items={items} />
         </>
     );
 }
