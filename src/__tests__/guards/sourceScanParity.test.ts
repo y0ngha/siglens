@@ -1,7 +1,7 @@
 import { parse } from '@babel/parser';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { SCAN_TIMEOUT_MS, sourceFiles } from './support/controlUsage';
 import { blankComments } from './support/sourceScan';
 
@@ -48,35 +48,40 @@ function babelCommentSpans(source: string, file: string): Span[] {
         .map(c => ({ start: c.start as number, end: c.end as number }));
 }
 
-/** 스캐너가 공백으로 바꾼 구간(줄바꿈 제외). */
-function blankedIndices(original: string, blanked: string): Set<number> {
-    const out = new Set<number>();
-    for (let i = 0; i < original.length; i += 1) {
-        if (original[i] !== blanked[i]) out.add(i);
-    }
-    return out;
+/** 정규식 `/\s/`와 같은 판정. 대부분의 글자는 코드 비교만으로 끝낸다. */
+function isWhitespace(ch: string): boolean {
+    const code = ch.charCodeAt(0);
+    if (code === 32 || (code >= 9 && code <= 13)) return true;
+    return code > 127 && /\s/.test(ch);
+}
+
+/** 실패 경로에서만 부른다 — 정상 경로에선 줄번호가 필요 없다. */
+function lineOf(source: string, index: number): number {
+    return source.slice(0, index).split('\n').length;
 }
 
 interface FileScan {
     file: string;
     source: string;
+    /** babel 주석 구간. 파서가 내놓은 순서(= 시작 오프셋 오름차순)를 그대로 쓴다. */
     spans: Span[];
-    /** 스캐너 출력 원문. 인덱스 집합은 메모리가 커서 케이스 안에서 파일별로 만든다. */
+    /** 스캐너 출력 원문. */
     blankedSource: string;
 }
 
-let scans: FileScan[] | null = null;
+let scans: FileScan[] = [];
 
 /**
  * 파일마다 babel 파스(정답지) + 스캐너 실행(대조 대상)을 **한 번만** 한다.
  *
- * 아래 두 케이스는 같은 쌍을 서로 반대 방향으로 대조할 뿐인데, 예전엔 각자
- * 트리 전체를 다시 파스했다 — 2,300개가 넘는 파일을 두 번씩. 병렬 실행
- * 부하에서 첫 케이스가 21초로 `SCAN_TIMEOUT_MS`(30초)에 근접했다(2026-10-06, 공유 전).
+ * 아래 두 케이스는 같은 쌍을 서로 반대 방향으로 대조할 뿐이다. 예전엔 각자
+ * 트리 전체를 다시 파스했고(2,300개가 넘는 파일을 두 번씩), 공유한 뒤에도
+ * 이 비용(파스 2회/파일)이 `beforeAll` 없이 첫 케이스에 통째로 청구돼, 병렬 CI
+ * 부하에서 그 케이스만 30초를 넘겼다(2026-12, 연속 두 PR 30.7초·32.2초).
+ * 그래서 비용을 `beforeAll`로 빼 한 번만 치르고, 케이스는 대조만 한다.
  * 파싱 불가 파일은 이 테스트의 대상이 아니므로 여기서 걸러 낸다.
  */
-function fileScans(): FileScan[] {
-    if (scans !== null) return scans;
+function scanTree(): FileScan[] {
     const out: FileScan[] = [];
     for (const file of sourceFiles(SRC_DIR)) {
         const source = readFileSync(file, 'utf8');
@@ -93,21 +98,29 @@ function fileScans(): FileScan[] {
             blankedSource: blankComments(source),
         });
     }
-    scans = out;
     return out;
 }
 
 describe('source scanner parity', { timeout: SCAN_TIMEOUT_MS }, () => {
+    // 공유 스캔(파스 + 스캐너)은 케이스 시간이 아니라 이 훅의 예산으로 센다.
+    // 케이스 타임아웃과 같은 상한을 쓰되, 어느 케이스가 첫 번째로 도는지에
+    // 비용이 달라붙지 않게 한다.
+    beforeAll(() => {
+        scans = scanTree();
+    }, SCAN_TIMEOUT_MS);
+
     it('babel이 주석이라고 본 구간을 빠짐없이 비운다', () => {
         const missed: string[] = [];
-        for (const { file, source, spans, blankedSource } of fileScans()) {
-            const blanked = blankedIndices(source, blankedSource);
+        for (const { file, source, spans, blankedSource } of scans) {
             for (const span of spans) {
+                // 공백이 아닌 글자가 스캐너 출력에서 그대로면 비우지 못한 것이다.
+                // 집합을 만들지 않고 같은 좌표를 직접 비교한다.
                 for (let i = span.start; i < span.end; i += 1) {
-                    if (source[i] === '\n' || /\s/.test(source[i])) continue;
-                    if (!blanked.has(i)) {
+                    const ch = source[i];
+                    if (isWhitespace(ch)) continue;
+                    if (blankedSource[i] === ch) {
                         missed.push(
-                            `${path.relative(SRC_DIR, file)}:${source.slice(0, span.start).split('\n').length}`
+                            `${path.relative(SRC_DIR, file)}:${lineOf(source, span.start)}`
                         );
                         break;
                     }
@@ -119,15 +132,18 @@ describe('source scanner parity', { timeout: SCAN_TIMEOUT_MS }, () => {
 
     it('주석이 아닌 코드는 비우지 않는다', () => {
         const overreach: string[] = [];
-        for (const { file, source, spans, blankedSource } of fileScans()) {
-            const inComment = new Set<number>();
-            for (const span of spans) {
-                for (let i = span.start; i < span.end; i += 1) inComment.add(i);
-            }
-            for (const i of blankedIndices(source, blankedSource)) {
-                if (!inComment.has(i)) {
+        for (const { file, source, spans, blankedSource } of scans) {
+            // 주석이 하나도 안 지워진 파일이 대부분이다. 같으면 순회할 것이 없다.
+            if (source === blankedSource) continue;
+            // 구간은 겹치지 않고 오름차순이라 한 번 훑으면 된다.
+            let next = 0;
+            for (let i = 0; i < source.length; i += 1) {
+                while (next < spans.length && spans[next].end <= i) next += 1;
+                if (source[i] === blankedSource[i]) continue;
+                const inComment = next < spans.length && spans[next].start <= i;
+                if (!inComment) {
                     overreach.push(
-                        `${path.relative(SRC_DIR, file)}:${source.slice(0, i).split('\n').length}`
+                        `${path.relative(SRC_DIR, file)}:${lineOf(source, i)}`
                     );
                     break;
                 }
