@@ -130,6 +130,8 @@ next-env.d.ts
 !/scripts/assert-standalone-skills.mjs
 # Infra: ICU locale regression guard (Dockerfile builder+runner stages).
 !/scripts/assert-icu-locale.mjs
+# `yarn build`가 이전 산출물을 지울 때 쓴다(e2e는 Turbopack 빌드 캐시를 남긴다).
+!/scripts/clear-next-build.mjs
 # Infra: 배포 직후 ISR·엣지 캐시 예열 (deploy.yml 마지막 단계).
 !/scripts/warm-isr.sh
 # Infra: 배포 직후 Cloudflare HTML 태그 퍼지 (deploy.yml, 실패 시 purge_everything 폴백).

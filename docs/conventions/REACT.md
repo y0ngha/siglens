@@ -180,7 +180,6 @@ object's entry, not re-seeded from props on every effect run while the object it
 entry on every exit path (success and failure), not only the failure branch; otherwise the cache and the object
 disagree on the next run.
 
-- ❌ `cacheRef.current = fromProps(...)` on each run while the series is reused; `delete` only in `catch`.
 - ✅ The cache is a field on the reused entry, and the same reset runs in both `then` and `catch` (or `finally`).
 
 ---
@@ -519,7 +518,6 @@ keyboard user would otherwise restart from the top of the page. Key the effect o
 mount: a form that renders with no error (or restores one from cache) must not take focus. Test the mount case by
 asserting right after render, without calling `focus()` yourself.
 
-- ❌ The error renders under the field while focus stays on `<body>`.
 - ✅ A small hook focuses the first `[aria-invalid="true"]` field when a new error object arrives.
 
 ## useEffect Side Effect Isolation
@@ -709,7 +707,6 @@ Related: compose classes with `cn()` only (never template literals or `+`, even 
 
 A row repeated hundreds of times multiplies every class on every cell, and the same markup is serialized again in the RSC payload. Put shared cell utilities on the table with descendant selectors (`[&_td]:px-3`) and keep per-cell classes only for what differs. Estimate page weight with production-sized data, counting the RSC payload, before review.
 
-- ❌ `<td className="px-3 py-2 text-right tabular-nums">` on every cell of a 1,000-row table.
 - ✅ `<table className="[&_td]:px-3 [&_td]:py-2 [&_td]:text-right [&_td]:tabular-nums">` with plain `<td>`.
 
 ---
@@ -792,7 +789,6 @@ key (a shared prefix such as `['llm']` also holds global queries), before the ac
 session. The logout action also expires the session and hint cookies on its error path; a failed account deletion
 keeps the account, so it keeps the session too.
 
-- ❌ One flow removes holdings and settings but not the watchlist or registered providers.
 - ✅ Each flow lists all member-scoped keys, and a test asserts the watchlist and registered-providers keys are removed
   before the action.
 

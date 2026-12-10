@@ -412,3 +412,12 @@ const bySector = Object.groupBy(stocks, s => s.sector);
 
 - ❌ `hero-dashboard.svg`를 덮어쓰거나, 참조를 없앤 같은 릴리스에서 지운다.
 - ✅ `hero-dashboard-v2.svg`를 추가하고 옛 파일은 한 릴리스 뒤에 지운다.
+
+<a id="TC-43"></a>
+
+#### TC-43 — CI 캐시는 빌드 시간만 줄이고 산출물과 데이터는 바꾸지 않는다
+
+키는 결과를 바꾸는 입력만 빠짐없이 해시한다(의존성 필드, 아키텍처, 설정 파일, 빌드 시점 env). 릴리스 버전 같은 무관한 필드는 넣지 않는다. 컴파일 캐시만 저장하고 다른 커밋의 빌드가 가져온 데이터(`.next/cache/fetch-cache`)는 지우고 빌드한다. 복원한 항목을 그대로 다시 저장하지 않고 쓰는 쪽에서 빈 상태로 다시 만든다.
+
+- ❌ `package.json` 전체를 해시하고 `.next/cache` 전체를 저장한다.
+- ✅ 의존성 필드만 해시하고 `.next/cache/turbopack`만 저장한다.

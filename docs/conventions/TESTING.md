@@ -233,7 +233,6 @@ Exception: persisted or wire-level strings (storage keys, persisted event names,
 
 - ❌ `const shouldShowAd = (x) => x.enabled; expect(shouldShowAd(mock)).toBe(true)`.
 - ✅ `import { shouldShowAd } from '@/shared/lib/ads'`.
-- ❌ A fixed-window test hard-codes `2021-06-25`, or a guard asserts `version === 6`; changing the constant or adding a version leaves the test silently checking the old value. ✅ Derive the date from the exported constant and the latest version from the data.
 
 <a id="TE-6"></a>
 
