@@ -16,6 +16,7 @@ export function testInputs(overrides: Partial<LlmsInputs> = {}): LlmsInputs {
         benchmark: getPublishedBenchmarkRelease(),
         backtestRunId: TEST_RUN_ID,
         publicApiEnabled: false,
+        activeIssues: [],
         ...overrides,
     };
 }

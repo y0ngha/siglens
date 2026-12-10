@@ -262,6 +262,45 @@ describe.each(HOSTS.flatMap(host => GATES.map(api => [host, api] as const)))(
     }
 );
 
+describe('llms.txt 링크 가드: 주요 이슈', () => {
+    const doc = buildLlmsDocument(
+        'main',
+        testInputs({
+            activeIssues: [
+                {
+                    slug: 'us-ppi-2026-11-20261210',
+                    title: '미국 도매물가 급등',
+                    note: '도매물가가 올랐어요.',
+                },
+            ],
+        })
+    );
+
+    it('marketIssue 링크는 슬러그를 받는 이슈 페이지 라우트로 이어진다', () => {
+        const targets = targetsOfKind(doc, 'marketIssue');
+
+        expect(targets).toHaveLength(1);
+        const pageFile = join(
+            ROOT,
+            'src/app/[locale]/market/issues/[slug]/page.tsx'
+        );
+        expect(existsSync(pageFile)).toBe(true);
+        // 주소의 경로가 그 라우트의 모양(`/market/issues/{slug}`)이다.
+        const paths = linksOf(doc)
+            .filter(l => l.target.kind === 'marketIssue')
+            .map(l => new URL(l.url).pathname);
+        expect(paths).toEqual(['/market/issues/us-ppi-2026-11-20261210']);
+    });
+
+    it('이슈 주소는 본문에 한 번만 나오고 모델의 링크와 같다', () => {
+        const text = renderLlmsTxt(doc);
+
+        const found = [...text.matchAll(/https?:\/\/[^\s)]+/g)].map(m => m[0]);
+        expect(found).toEqual(linksOf(doc).map(l => l.url));
+        expect(new Set(found).size).toBe(found.length);
+    });
+});
+
 describe('llms.txt 위치', () => {
     it('public/llms.txt를 만들지 않는다 — public 파일이 rewrite를 가리고 호스트별 본문을 못 낸다', () => {
         expect(existsSync(join(ROOT, 'public', 'llms.txt'))).toBe(false);

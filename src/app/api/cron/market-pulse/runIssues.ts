@@ -16,6 +16,7 @@ import {
     issueSlug,
     resolveIssueSlug,
 } from '@/entities/market-issue/lib/issueSlug';
+import { isIssueIndexable } from '@/entities/market-issue/lib/issueVisibility';
 import type { ReactionPoint } from '@/entities/market-issue/lib/measureIssueReactions';
 import { toScheduledReleases } from '@/entities/market-issue/lib/scheduledReleases';
 import type {
@@ -32,6 +33,7 @@ import {
 } from '@/shared/config/marketIssues';
 import { MS_PER_HOUR } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import { runIssueBriefs, type BriefsSummary } from './runIssueBriefs';
 import type { MarketPulseDeps, StepResult } from './types';
 
 /** 이 단계가 쓰는 의존성만. */
@@ -52,6 +54,8 @@ export interface IssuesSummary {
     failedClusters: number;
     /** 시간 상한에 걸려 판정하지 못한 묶음 수. 다음 tick이 이어 받는다. */
     skippedClusters: number;
+    /** 브리프(제목과 요약) 단계 결과. 단계가 던지면 `null`(다른 결과는 그대로 남는다). */
+    briefs: BriefsSummary | null;
 }
 
 export type IssuesResult = StepResult<IssuesSummary>;
@@ -195,9 +199,20 @@ async function persistDecision(
             reasons: [...evaluation.reasons],
             briefVerified: prior?.briefVerified ?? false,
             peak: Math.max(prior?.peak ?? 0, evaluation.strength),
+            // 브리프 시도 기록을 잃으면 거절 횟수가 0으로 돌아가 같은 이슈를 끝없이 다시 쓴다.
+            ...(prior?.brief === undefined ? {} : { brief: prior.brief }),
         },
-        indexable: issue?.indexable ?? false,
+        indexable: false,
     };
+    // 색인 대상 여부는 개수가 늘 때마다 다시 센다(브리프가 먼저 검증된 뒤 기사가 5건·매체가 3곳이 되는 경우). 요약은 저장된
+    // 값이 그대로 남는다(`summaryKo`는 null이 덮지 못한다).
+    input.indexable = isIssueIndexable({
+        status: input.status,
+        summaryKo: issue?.summaryKo ?? null,
+        verification: input.verification,
+        outletCount: input.outletCount,
+        articleCount: input.articleCount,
+    });
     // 이슈 행·기사 연결·국면 기록은 한 트랜잭션이다. 중간에 던지면 전부 되돌아가 다음 tick이 같은 입력으로 다시 한다.
     const { record, stageEventWritten } =
         await deps.issues.repo.saveClusterDecision({
@@ -224,7 +239,9 @@ async function persistDecision(
 export async function runIssues(
     deps: IssuesStepDeps,
     now: Date,
-    shouldStop: () => boolean
+    shouldStop: () => boolean,
+    isHardDeadlineReached: () => boolean = () => false,
+    canStartBriefCall: () => boolean = () => true
 ): Promise<IssuesResult> {
     if (!deps.issues.isEnabled())
         return { status: 'skipped', reason: 'disabled' };
@@ -271,6 +288,7 @@ export async function runIssues(
         retired: 0,
         failedClusters: 0,
         skippedClusters: 0,
+        briefs: null,
     };
 
     if (targets.length > 0) {
@@ -336,9 +354,27 @@ export async function runIssues(
         }
     }
 
+    // 브리프는 판정 결과 저장 뒤에 돈다: 이번 tick에 발행된 이슈도 곧바로 제목과 요약을 받는다. 자기 시간 예산이 있고
+    // (한 tick 1~2건), 던져도 퇴장과 판정 결과를 막지 않는다.
+    try {
+        summary.briefs = await runIssueBriefs(
+            deps,
+            now,
+            isHardDeadlineReached,
+            canStartBriefCall
+        );
+    } catch (error) {
+        console.error(
+            '[market-pulse] issues briefs failed:',
+            redactDbErrorForLog(error)
+        );
+    }
+
     // 퇴장은 판정 결과와 무관하게 돈다 — 새 기사가 없으니 판정할 묶음이 없는 날에도 오래된 이슈는 내려가야 한다.
     try {
         summary.retired = await repo.retireQuiet(now);
+        // 내려간 이슈가 띠에 남지 않게 목록을 새로 굽는다(띠는 페이지 HTML에 들어 있다).
+        if (summary.retired > 0) deps.issues.brief.revalidateList();
     } catch (error) {
         console.error(
             '[market-pulse] issues retire failed:',

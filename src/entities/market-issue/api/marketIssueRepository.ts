@@ -32,12 +32,15 @@ import {
     MARKET_ISSUE_ACTIVE_LIMIT,
     MARKET_ISSUE_QUIET_HOURS,
     type IssueClusterArticle,
+    type IssueTimelineArticle,
+    type MarketIssueBriefSave,
     type MarketIssueClusterSaveInput,
     type MarketIssueClusterSaveResult,
     type MarketIssueReactionEntry,
     type MarketIssueRecord,
     type MarketIssueStage,
     type MarketIssueUpsertInput,
+    type MarketIssueVerification,
 } from '../model';
 
 /** 이슈에 이어진 기사 한 건: 어느 이슈인지와 묶기가 읽는 기사 열. */
@@ -98,6 +101,33 @@ export interface MarketIssueRepository {
      * sitemap·메타)는 `briefVerified`가 참인 이슈만(또는 `summaryKo`가 `null`이 아닌 이슈만) 올려야 한다.
      */
     listActive(limit?: number, now?: Date): Promise<MarketIssueRecord[]>;
+    /**
+     * 독자에게 보일 활성 이슈: `listActive`와 같되 **브리프가 검증됐고 요약이 있는 것만** 거른 뒤 `limit`을 자른다(거름이
+     * 자름보다 앞이라 미검증 이슈가 자리를 차지해 검증된 이슈가 밀려나지 않는다). 화면 띠·llms.txt가 읽는다.
+     */
+    listActivePublic(limit?: number, now?: Date): Promise<MarketIssueRecord[]>;
+    /**
+     * 브리프가 아직 검증되지 않은 발행 이슈(마지막 기사가 48시간 안), 첫 보도가 빠른 순. 브리프 단계가 읽는다. 시도 간격·
+     * 횟수 판정은 호출부(`isBriefDue`)가 한다.
+     */
+    listNeedingBrief(limit: number, now?: Date): Promise<MarketIssueRecord[]>;
+    /** 이슈에 이어진 기사(발행 시각 순). 브리프 입력과 페이지의 시간순 목록이 읽는다. */
+    listIssueArticles(issueId: string): Promise<IssueTimelineArticle[]>;
+    /**
+     * 검증된 브리프를 저장한다: 제목, 요약, 검증 기록, 색인 대상 여부. 이미 검증된 이슈는 덮지 않는다(재실행·경합에서
+     * 한 번만 쓴다). 쓴 행이 있으면 `true`.
+     */
+    saveBrief(issueId: string, save: MarketIssueBriefSave): Promise<boolean>;
+    /** 거절·공급자 오류의 시도 기록만 저장한다(제목·요약은 그대로). 이미 검증된 이슈는 덮지 않는다. */
+    saveBriefAttempt(
+        issueId: string,
+        verification: MarketIssueVerification
+    ): Promise<boolean>;
+    /**
+     * 공개된 이슈(발행됐거나 발행 뒤 내려갔고 브리프가 검증됨) 중 마지막 기사가 `since` 이후인 것, 최근 순. 사이트맵이
+     * 읽는다. 색인 조건(매체·기사 수)은 호출부가 `isIssueIndexable`로 가른다.
+     */
+    listPublicSince(since: Date, limit: number): Promise<MarketIssueRecord[]>;
     /** 마지막 기사가 `quietHours`보다 오래된 `candidate`·`published`를 `retired`로 내린다. 내린 수를 돌려준다. */
     retireQuiet(now: Date, quietHours?: number): Promise<number>;
     /**
@@ -129,6 +159,9 @@ const OPEN_STATUSES = ['candidate', 'published'] as const;
  * (저장 retired AND 들어온 last_seen <= 저장 last_seen).
  */
 const KEEPS_STORED = sql`((${marketIssues.status} = 'published' and excluded.status = 'candidate') or excluded.last_seen < ${marketIssues.lastSeen} or (${marketIssues.status} = 'retired' and excluded.last_seen <= ${marketIssues.lastSeen}))`;
+
+/** 브리프가 검증됐고 요약이 있는 행. `verification.briefVerified`가 JSON `true`일 때만 참이다(키 없음·`false`는 거짓). */
+const BRIEF_VERIFIED = sql`(${marketIssues.verification} ->> 'briefVerified') = 'true' and ${marketIssues.summaryKo} is not null`;
 
 /** 저장된 값을 두어야 하면 두고, 아니면 새 값을 쓴다. */
 function keepStoredOr(column: SQL, excluded: SQL): SQL {
@@ -373,6 +406,163 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                                 marketIssues.lastSeen,
                                 cutoff(now, MARKET_ISSUE_QUIET_HOURS)
                             )
+                        )
+                    )
+                    .orderBy(desc(marketIssues.lastSeen))
+                    .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return toIssueRecords(rows, logSkippedRow);
+    }
+
+    async listActivePublic(
+        limit: number = MARKET_ISSUE_ACTIVE_LIMIT,
+        now: Date = new Date()
+    ): Promise<MarketIssueRecord[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select()
+                    .from(marketIssues)
+                    .where(
+                        and(
+                            eq(marketIssues.status, 'published'),
+                            gte(
+                                marketIssues.lastSeen,
+                                cutoff(now, MARKET_ISSUE_QUIET_HOURS)
+                            ),
+                            BRIEF_VERIFIED
+                        )
+                    )
+                    .orderBy(desc(marketIssues.lastSeen))
+                    .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return toIssueRecords(rows, logSkippedRow);
+    }
+
+    async listNeedingBrief(
+        limit: number,
+        now: Date = new Date()
+    ): Promise<MarketIssueRecord[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select()
+                    .from(marketIssues)
+                    .where(
+                        and(
+                            eq(marketIssues.status, 'published'),
+                            gte(
+                                marketIssues.lastSeen,
+                                cutoff(now, MARKET_ISSUE_QUIET_HOURS)
+                            ),
+                            sql`not coalesce((${marketIssues.verification} ->> 'briefVerified') = 'true', false)`
+                        )
+                    )
+                    .orderBy(asc(marketIssues.firstSeen), asc(marketIssues.id))
+                    .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return toIssueRecords(rows, logSkippedRow);
+    }
+
+    async listIssueArticles(issueId: string): Promise<IssueTimelineArticle[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select({
+                        id: marketNews.id,
+                        source: marketNews.source,
+                        publishedAt: marketNews.publishedAt,
+                        titleKo: marketNews.titleKo,
+                        titleEn: marketNews.titleEn,
+                        summaryKo: marketNews.summaryKo,
+                    })
+                    .from(marketIssueArticles)
+                    .innerJoin(
+                        marketNews,
+                        eq(marketNews.id, marketIssueArticles.newsId)
+                    )
+                    .where(eq(marketIssueArticles.issueId, issueId))
+                    .orderBy(asc(marketNews.publishedAt), asc(marketNews.id)),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.map(row => ({
+            id: row.id,
+            outlet: row.source,
+            publishedAt: row.publishedAt.toISOString(),
+            // 번역 열이 비게 된 행도 목록에서 빠지지 않게 영어 제목으로 받친다(`listArticlesOfIssues`와 같다).
+            titleKo: row.titleKo ?? row.titleEn,
+            summaryKo: row.summaryKo,
+        }));
+    }
+
+    async saveBrief(
+        issueId: string,
+        save: MarketIssueBriefSave
+    ): Promise<boolean> {
+        const written = await withRetry(
+            () =>
+                this.db
+                    .update(marketIssues)
+                    .set({
+                        titleKo: save.titleKo,
+                        summaryKo: save.summaryKo,
+                        verification: save.verification,
+                        indexable: save.indexable,
+                        updatedAt: new Date(),
+                    })
+                    .where(
+                        and(
+                            eq(marketIssues.id, issueId),
+                            sql`not coalesce((${marketIssues.verification} ->> 'briefVerified') = 'true', false)`
+                        )
+                    )
+                    .returning({ id: marketIssues.id }),
+            DB_TRANSIENT_RETRY
+        );
+        return written.length > 0;
+    }
+
+    async saveBriefAttempt(
+        issueId: string,
+        verification: MarketIssueVerification
+    ): Promise<boolean> {
+        const written = await withRetry(
+            () =>
+                this.db
+                    .update(marketIssues)
+                    .set({ verification, updatedAt: new Date() })
+                    .where(
+                        and(
+                            eq(marketIssues.id, issueId),
+                            sql`not coalesce((${marketIssues.verification} ->> 'briefVerified') = 'true', false)`
+                        )
+                    )
+                    .returning({ id: marketIssues.id }),
+            DB_TRANSIENT_RETRY
+        );
+        return written.length > 0;
+    }
+
+    async listPublicSince(
+        since: Date,
+        limit: number
+    ): Promise<MarketIssueRecord[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select()
+                    .from(marketIssues)
+                    .where(
+                        and(
+                            inArray(marketIssues.status, [
+                                'published',
+                                'retired',
+                            ]),
+                            gte(marketIssues.lastSeen, since),
+                            BRIEF_VERIFIED
                         )
                     )
                     .orderBy(desc(marketIssues.lastSeen))

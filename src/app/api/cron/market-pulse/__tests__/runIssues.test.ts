@@ -1,3 +1,7 @@
+import {
+    timelineArticles,
+    unbriefedIssueRecord,
+} from '@/__tests__/fixtures/marketIssueFixtures';
 import type { MacroSnapshotRow } from '@/entities/macro-snapshot/model';
 import type {
     IssueClusterArticle,
@@ -8,6 +12,7 @@ import type {
 import { MARKET_ISSUE_REACTION_INSTRUMENTS } from '@/shared/config/marketIssues';
 import { runIssues } from '../runIssues';
 import type { IssuesDeps } from '../types';
+import { idleBriefDeps, idleBriefRepo } from './issueBriefFakes';
 
 const MIN = 60_000;
 const NOW = new Date('2026-12-10T15:00:00Z');
@@ -158,12 +163,14 @@ function makeDeps(options: FakeOptions = {}) {
             ),
             retireQuiet: vi.fn(async () => options.retired ?? 0),
             listSlugsWithPrefix: vi.fn(async () => options.takenSlugs ?? []),
+            ...idleBriefRepo(),
         },
         listWindowArticles: vi.fn(async () => options.window ?? []),
         listCalendar: vi.fn(async () => []),
         readMacroRange: vi.fn(async (instrument: string) =>
             (options.macro ?? (() => []))(instrument)
         ),
+        brief: idleBriefDeps(),
     };
     return { deps, upserts, saves };
 }
@@ -806,6 +813,199 @@ describe('runIssues', () => {
         });
     });
 
+    describe('브리프 기록 이어받기와 색인 대상 재계산', () => {
+        const BRIEF_STATE = {
+            rejections: 2,
+            lastAttemptAt: '2026-12-10T14:10:00.000Z',
+            promptVersions: null,
+            problems: ['number: 3.2%'],
+        };
+
+        /** 기사 5건(매체 5곳)이 되는 입력: 이어진 4건과 새로 온 1건. */
+        function fiveArticles() {
+            const attached = [
+                ...ppiArticles(),
+                article({
+                    publishedAt: at('14:10:00'),
+                    outlet: 'Reuters',
+                    eventKey: 'us-ppi-2026-11',
+                }),
+            ];
+            const incoming = article({
+                publishedAt: at('14:30:00'),
+                outlet: 'WSJ',
+                eventKey: 'us-ppi-2026-11',
+            });
+            return { attached, window: [...attached, incoming] };
+        }
+
+        it('판정이 검증 기록을 다시 써도 브리프 시도 기록(거절 횟수)을 잃지 않는다', async () => {
+            const { attached, window } = fiveArticles();
+            const { deps, upserts } = makeDeps({
+                open: [
+                    issueRecord({
+                        verification: {
+                            verdict: 'pass',
+                            reasons: [],
+                            briefVerified: false,
+                            peak: 1,
+                            brief: BRIEF_STATE,
+                        },
+                    }),
+                ],
+                attached: { 'issue-ppi': attached },
+                window,
+                macro: esMoves('13:30:00', 98.5),
+            });
+
+            await run(deps);
+
+            expect(upserts[0]?.verification).toMatchObject({
+                briefVerified: false,
+                brief: BRIEF_STATE,
+            });
+        });
+
+        it('브리프가 검증된 이슈는 기사가 5건·매체가 3곳이 되는 판정에서 색인 대상이 된다', async () => {
+            const { attached, window } = fiveArticles();
+            const { deps, upserts } = makeDeps({
+                open: [
+                    issueRecord({
+                        summaryKo: '요약이에요.',
+                        articleCount: 4,
+                        outletCount: 4,
+                        verification: {
+                            verdict: 'pass',
+                            reasons: [],
+                            briefVerified: true,
+                            peak: 1,
+                        },
+                    }),
+                ],
+                attached: { 'issue-ppi': attached },
+                window,
+                macro: esMoves('13:30:00', 98.5),
+            });
+
+            await run(deps);
+
+            expect(upserts[0]).toMatchObject({
+                articleCount: 5,
+                indexable: true,
+            });
+        });
+
+        it('같은 이슈라도 기사가 4건이면 색인 대상이 아니다', async () => {
+            const attached = ppiArticles();
+            const incoming = article({
+                publishedAt: at('14:30:00'),
+                outlet: 'WSJ',
+                eventKey: 'us-ppi-2026-11',
+            });
+            const { deps, upserts } = makeDeps({
+                open: [
+                    issueRecord({
+                        summaryKo: '요약이에요.',
+                        verification: {
+                            verdict: 'pass',
+                            reasons: [],
+                            briefVerified: true,
+                            peak: 1,
+                        },
+                    }),
+                ],
+                attached: { 'issue-ppi': attached },
+                window: [...attached, incoming],
+                macro: esMoves('13:30:00', 98.5),
+            });
+
+            await run(deps);
+
+            expect(upserts[0]).toMatchObject({
+                articleCount: 4,
+                indexable: false,
+            });
+        });
+
+        it('브리프가 없는 이슈는 기사가 충분해도 색인 대상이 아니다', async () => {
+            const { attached, window } = fiveArticles();
+            const { deps, upserts } = makeDeps({
+                open: [issueRecord()],
+                attached: { 'issue-ppi': attached },
+                window,
+                macro: esMoves('13:30:00', 98.5),
+            });
+
+            await run(deps);
+
+            expect(upserts[0]).toMatchObject({
+                articleCount: 5,
+                indexable: false,
+            });
+        });
+    });
+
+    describe('브리프 단계', () => {
+        it('판정 저장 뒤에 돌고 결과를 응답에 싣는다', async () => {
+            const { deps } = makeDeps({
+                window: ppiArticles(),
+                macro: esMoves('13:30:00', 98.5),
+            });
+            vi.mocked(deps.repo.listNeedingBrief).mockResolvedValue([
+                unbriefedIssueRecord({ slug: 'a-1', id: 'a-1' }),
+            ]);
+            vi.mocked(deps.repo.listIssueArticles).mockResolvedValue(
+                timelineArticles(3)
+            );
+
+            const result = await run(deps);
+
+            expect(result).toMatchObject({
+                status: 'ok',
+                briefs: { attempted: 1, verified: 1 },
+            });
+            const saveOrder =
+                vi.mocked(deps.repo.saveClusterDecision).mock
+                    .invocationCallOrder[0] ?? 0;
+            const briefOrder =
+                vi.mocked(deps.repo.listNeedingBrief).mock
+                    .invocationCallOrder[0] ?? 0;
+            expect(saveOrder).toBeGreaterThan(0);
+            expect(briefOrder).toBeGreaterThan(saveOrder);
+        });
+
+        it('단계가 던져도 퇴장은 돌고 단계는 ok이며 briefs는 null이다', async () => {
+            const { deps } = makeDeps({ retired: 2 });
+            vi.mocked(deps.repo.listNeedingBrief).mockRejectedValue(
+                new Error('db')
+            );
+
+            const result = await run(deps);
+
+            expect(result).toMatchObject({
+                status: 'ok',
+                briefs: null,
+                retired: 2,
+            });
+        });
+
+        it('하드 마감이 지났으면 브리프를 시작하지 않는다', async () => {
+            const { deps } = makeDeps();
+            vi.mocked(deps.repo.listNeedingBrief).mockResolvedValue([
+                unbriefedIssueRecord({ slug: 'a-1', id: 'a-1' }),
+            ]);
+
+            await runIssues(
+                { issues: deps },
+                NOW,
+                () => false,
+                () => true
+            );
+
+            expect(deps.brief.run).not.toHaveBeenCalled();
+        });
+    });
+
     describe('퇴장', () => {
         it('48시간 새 기사가 없는 이슈를 내리고 내린 수를 돌려준다', async () => {
             const { deps } = makeDeps({ retired: 2 });
@@ -823,6 +1023,22 @@ describe('runIssues', () => {
 
             expect(deps.readMacroRange).not.toHaveBeenCalled();
             expect(result).toMatchObject({ retired: 1 });
+        });
+
+        it('이슈를 내렸으면 목록 태그를 무효화해 띠에서 내린다', async () => {
+            const { deps } = makeDeps({ retired: 2 });
+
+            await run(deps);
+
+            expect(deps.brief.revalidateList).toHaveBeenCalledTimes(1);
+        });
+
+        it('내린 이슈가 없으면 무효화하지 않는다', async () => {
+            const { deps } = makeDeps({ retired: 0 });
+
+            await run(deps);
+
+            expect(deps.brief.revalidateList).not.toHaveBeenCalled();
         });
 
         it('퇴장 쿼리가 던져도 단계는 ok이고 내린 수는 0이다', async () => {

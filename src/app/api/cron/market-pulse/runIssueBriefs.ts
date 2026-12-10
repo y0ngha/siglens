@@ -1,0 +1,200 @@
+import {
+    briefOutcome,
+    buildIssueBriefInput,
+    isBriefDue,
+    providerFailureVerification,
+} from '@/entities/market-issue/lib/issueBrief';
+import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
+import type { IssueLabelTranslator } from '@/entities/market-issue/lib/issueReactionLabels';
+import type { MarketIssueRecord } from '@/entities/market-issue/model';
+import {
+    MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS,
+    MARKET_ISSUE_BRIEF_CANDIDATE_LIMIT,
+    MARKET_ISSUE_BRIEF_PER_TICK,
+    MARKET_ISSUE_BRIEF_PER_TICK_PEAK,
+    MARKET_ISSUE_INDEXNOW_DELAY_MS,
+} from '@/shared/config/marketIssues';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import { isDeepSeekPeak } from '@/shared/lib/deepSeekPeak';
+import { SITE_URL } from '@/shared/lib/seo';
+import type { MarketPulseDeps } from './types';
+
+type BriefStepDeps = Pick<MarketPulseDeps, 'issues'>;
+
+export interface BriefsSummary {
+    /** 이번 tick에 쓸 수 있는 브리프 수(피크 1, 그 밖 2). */
+    budget: number;
+    /** 모델을 부른 이슈 수. 예산을 넘지 않는다. */
+    attempted: number;
+    /** 검사·검토를 통과해 화면에 올린 수. */
+    verified: number;
+    /** core가 거절해 숨은 채로 남긴 수. */
+    rejected: number;
+    /** 공급자 오류·시간 초과·저장 실패로 끝난 수. */
+    failed: number;
+    /** IndexNow 대기열에 넣은 수. */
+    indexNowQueued: number;
+}
+
+function emptySummary(budget: number): BriefsSummary {
+    return {
+        budget,
+        attempted: 0,
+        verified: 0,
+        rejected: 0,
+        failed: 0,
+        indexNowQueued: 0,
+    };
+}
+
+/** 저장 뒤의 부수 작업(태그 무효화, IndexNow)은 실패해도 던지지 않는다: 브리프는 이미 저장됐다. */
+async function afterVerified(
+    deps: BriefStepDeps,
+    issue: MarketIssueRecord,
+    indexable: boolean,
+    now: Date,
+    summary: BriefsSummary
+): Promise<void> {
+    try {
+        deps.issues.brief.revalidateIssue(issue.slug);
+    } catch (error) {
+        console.error(
+            '[market-pulse] issues brief revalidate failed:',
+            redactDbErrorForLog(error)
+        );
+    }
+    if (!indexable) return;
+    try {
+        const queued = await deps.issues.brief.enqueueIndexNow(
+            [
+                {
+                    url: `${SITE_URL}${marketIssuePath(issue.slug)}`,
+                    notBeforeMs: now.getTime() + MARKET_ISSUE_INDEXNOW_DELAY_MS,
+                },
+            ],
+            now
+        );
+        summary.indexNowQueued += queued;
+    } catch (error) {
+        console.error(
+            '[market-pulse] issues brief indexnow enqueue failed:',
+            redactDbErrorForLog(error)
+        );
+    }
+}
+
+/** 한 이슈의 브리프. 던지지 않는다(호출부가 이슈마다 격리한다). 모델을 불렀으면 `true`다. */
+async function briefOne(
+    deps: BriefStepDeps,
+    labels: IssueLabelTranslator,
+    issue: MarketIssueRecord,
+    now: Date,
+    summary: BriefsSummary
+): Promise<boolean> {
+    const { repo, brief } = deps.issues;
+    const articles = await repo.listIssueArticles(issue.id);
+    const input = buildIssueBriefInput(issue, articles, labels);
+    // 인용할 기사가 없으면 core가 거절한다(출처 한 건 이상 필수). 모델을 부르지 않고 다음 tick에 기사가 이어지길 기다린다.
+    if (input === null || input.articles.length === 0) return false;
+
+    // 던짐을 값으로 받는다: 공급자 오류와 시간 초과는 시도 기록만 남기고 이 이슈의 처리를 끝낸다.
+    const attempt = await Promise.resolve()
+        .then(() =>
+            brief.run(input, {
+                signal: AbortSignal.timeout(MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS),
+            })
+        )
+        .then(
+            result => ({ ok: true as const, result }),
+            (error: unknown) => ({ ok: false as const, error })
+        );
+    if (!attempt.ok) {
+        summary.attempted += 1;
+        summary.failed += 1;
+        console.error(
+            `[market-pulse] issues brief provider failed (${issue.slug}):`,
+            redactDbErrorForLog(attempt.error)
+        );
+        // 시도 기록이 저장되지 않아도 다음 tick이 다시 시도할 뿐이다. 그 실패가 이 이슈의 처리를 던지게 하지 않는다.
+        await repo
+            .saveBriefAttempt(issue.id, providerFailureVerification(issue, now))
+            .catch((saveError: unknown) => {
+                console.error(
+                    `[market-pulse] issues brief attempt save failed (${issue.slug}):`,
+                    redactDbErrorForLog(saveError)
+                );
+            });
+        return true;
+    }
+    const { result } = attempt;
+    summary.attempted += 1;
+
+    const outcome = briefOutcome(issue, result, now);
+    if (outcome.kind === 'rejected') {
+        summary.rejected += 1;
+        await repo.saveBriefAttempt(issue.id, outcome.verification);
+        return true;
+    }
+    const written = await repo.saveBrief(issue.id, outcome.save);
+    if (!written) return true;
+    summary.verified += 1;
+    await afterVerified(deps, issue, outcome.save.indexable, now, summary);
+    return true;
+}
+
+/**
+ * 주요 이슈의 브리프 단계. 발행됐지만 검증된 브리프가 없는 이슈에 제목과 요약을 쓴다(core `runMarketIssueBrief`: 쓰기,
+ * 결정 검사, 검토, 한 번의 고쳐쓰기).
+ *
+ * - **예산**: 한 tick에 최대 2건, DeepSeek 피크에는 1건(뉴스 보강과 같은 원칙). 시도할 차례(`isBriefDue`)인 이슈 중
+ *   첫 보도가 빠른 순이다.
+ * - **fail-closed**: 거절·공급자 오류는 이슈를 숨긴 채 두고 시도 기록만 남긴다(거절 3회면 포기, 간격 30분. 공급자 오류는
+ *   거절과 따로 세어 간격이 30분 · 2^n으로 늘고 상한 6시간, 6회면 포기). 화면·사이트맵·
+ *   메타는 `briefVerified`가 참인 이슈만 읽는다.
+ * - **검증됐을 때**: 제목·요약·검증 기록·색인 대상 여부를 저장하고, 그 이슈 페이지와 목록 태그를 무효화하고, 색인
+ *   대상이면 IndexNow 대기열에 넣는다.
+ * - 이슈마다 자기 try/catch가 있어 한 건의 실패가 다음 이슈를 막지 않는다. 하드 마감이 지나거나 `canStartCall`이 거짓이면
+ *   (이 호출이 상한 200초까지 가면 락 만료 전에 끝나지 못한다) 새 호출을 시작하지 않는다. 시각 계산은 `leaseTiming.ts`:
+ *   `run` 진입 + 840초(락 TTL) - 30초(여유) - 200초(호출 상한) = 610초가 마지막 시작 시각이다.
+ */
+export async function runIssueBriefs(
+    deps: BriefStepDeps,
+    now: Date,
+    isHardDeadlineReached: () => boolean,
+    canStartCall: () => boolean = () => true
+): Promise<BriefsSummary> {
+    const budget = isDeepSeekPeak(now)
+        ? MARKET_ISSUE_BRIEF_PER_TICK_PEAK
+        : MARKET_ISSUE_BRIEF_PER_TICK;
+    const summary = emptySummary(budget);
+    const candidates = (
+        await deps.issues.repo.listNeedingBrief(
+            MARKET_ISSUE_BRIEF_CANDIDATE_LIMIT,
+            now
+        )
+    ).filter(issue => isBriefDue(issue, now));
+
+    // 쓸 이슈가 없는 대부분의 tick은 번역자를 만들지 않는다.
+    if (candidates.length === 0) return summary;
+    const labels = await deps.issues.brief.loadLabels();
+
+    for (const issue of candidates) {
+        if (
+            summary.attempted >= budget ||
+            isHardDeadlineReached() ||
+            !canStartCall()
+        ) {
+            break;
+        }
+        try {
+            await briefOne(deps, labels, issue, now, summary);
+        } catch (error) {
+            summary.failed += 1;
+            console.error(
+                `[market-pulse] issues brief failed (${issue.slug}):`,
+                redactDbErrorForLog(error)
+            );
+        }
+    }
+    return summary;
+}

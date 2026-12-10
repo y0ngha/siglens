@@ -37,6 +37,28 @@ export interface MarketIssueVerification {
      * `previous.peak`가 되어 확대·완화를 가른다. 판정 기록이 없는 옛 행에는 없다(0으로 읽는다).
      */
     peak?: number;
+    /**
+     * 브리프 작성 기록. 브리프 단계가 시도할 때마다 갱신한다. 판정 단계가 `verification`을 다시 쓸 때 그대로 이어 받는다
+     * (잃으면 시도 횟수가 0으로 돌아가 같은 이슈를 끝없이 다시 쓴다).
+     */
+    brief?: MarketIssueBriefState;
+}
+
+/** 브리프 시도 기록(`verification.brief`). */
+export interface MarketIssueBriefState {
+    /** core 검사·검토가 거절한 횟수. 공급자 오류(던짐)는 세지 않는다. 상한에 닿으면 더 쓰지 않는다. */
+    rejections: number;
+    /**
+     * 연속 공급자 오류·시간 초과 횟수. 거절과 따로 센다. 없으면 0이다. 모델이 답하면(거절이든 통과든) 0으로 돌아간다(필드를
+     * 생략한다). 상한에 닿으면 더 쓰지 않고, 그 전에는 횟수가 늘수록 재시도 간격이 배로 늘어난다.
+     */
+    providerFailures?: number;
+    /** 마지막 시도 시각(ISO). 공급자 오류도 갱신해 다음 tick이 곧바로 다시 부르지 않게 한다. */
+    lastAttemptAt: string;
+    /** 마지막으로 통과한 브리프의 프롬프트 버전(`쓰기/검토`). 아직 통과 전이면 null. */
+    promptVersions: string | null;
+    /** 마지막 거절 사유(결함 종류와 이유 몇 건). 운영자가 로그 없이 볼 수 있게 남긴다. */
+    problems: string[];
 }
 
 /**
@@ -132,4 +154,22 @@ export interface IssueClusterArticle {
     titleKo: string;
     topic: MarketIssueTopic;
     eventKey: string | null;
+}
+
+/** 이슈에 이어진 기사 한 건: 시간순 목록과 브리프 입력이 읽는다. 날짜는 ISO 문자열이다(데이터 캐시가 JSON이라). */
+export interface IssueTimelineArticle {
+    id: string;
+    outlet: string;
+    publishedAt: string;
+    titleKo: string;
+    /** 한국어 요약. 분석 전 행은 null. 브리프 입력에만 쓰고 화면에는 싣지 않는다. */
+    summaryKo: string | null;
+}
+
+/** 브리프가 통과해 저장할 값. */
+export interface MarketIssueBriefSave {
+    titleKo: string;
+    summaryKo: string;
+    verification: MarketIssueVerification;
+    indexable: boolean;
 }

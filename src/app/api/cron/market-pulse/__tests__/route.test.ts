@@ -14,10 +14,13 @@ vi.mock('@/app/api/cron/market-pulse/runMarketPulse', () => ({
 }));
 
 import { createMarketPulseDeps } from '@/app/api/cron/market-pulse/createDeps';
+import { canStartCallBeforeLeaseEnds } from '@/app/api/cron/market-pulse/leaseTiming';
 import { PATCH } from '@/app/api/cron/market-pulse/route';
 import { runMarketPulse } from '@/app/api/cron/market-pulse/runMarketPulse';
 import { isMarketPulseEnabled } from '@/shared/api/marketPulseEnabled';
+import { MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS } from '@/shared/config/marketIssues';
 import { MS_PER_MINUTE } from '@/shared/config/time';
+import { defined } from '@/shared/test-utils/defined';
 
 const request = () =>
     new Request('https://siglens.io/api/cron/market-pulse', {
@@ -95,7 +98,44 @@ describe('PATCH /api/cron/market-pulse', () => {
             now: expect.any(Date),
             isDeadlineReached,
             isHardDeadlineReached: expect.any(Function),
+            leaseSafeUntilMs: expect.any(Number),
         });
+    });
+
+    it('락 안전 시각은 run 진입 + 락 TTL(840초) - 여유(30초)이고, 호출 상한 200초면 610초가 마지막 시작이다', async () => {
+        vi.useFakeTimers();
+        try {
+            vi.mocked(createMarketPulseDeps).mockReturnValue({} as never);
+            let safeUntil: number | undefined;
+            vi.mocked(runMarketPulse).mockImplementation(
+                async (_deps, options) => {
+                    safeUntil = options.leaseSafeUntilMs;
+                    return {} as never;
+                }
+            );
+            await PATCH(request());
+            const entered = Date.now();
+
+            await capturedOptions().run({ isDeadlineReached: () => false });
+
+            expect(safeUntil).toBe(entered + 810_000);
+            expect(
+                canStartCallBeforeLeaseEnds(
+                    defined(safeUntil),
+                    entered + 610_000,
+                    MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS
+                )
+            ).toBe(true);
+            expect(
+                canStartCallBeforeLeaseEnds(
+                    defined(safeUntil),
+                    entered + 610_001,
+                    MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS
+                )
+            ).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('하드 마감은 실행 시작 11분 뒤에 선다', async () => {

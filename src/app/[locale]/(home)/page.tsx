@@ -191,6 +191,7 @@ export default async function Home({ params }: HomeRouteProps) {
                                     locale={locale}
                                     view={todayMarketView}
                                     latestArticle={todayMarket.latestArticle}
+                                    activeIssues={todayMarket.activeIssues}
                                 />
                             </div>
                         )}

@@ -107,6 +107,12 @@ vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
         mockLoadLatestIndexableArticle(...args),
 }));
 
+// 활성 이슈 띠의 데이터 — DB를 읽는 정적 캐시는 이 파일의 관심사가 아니다.
+vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
+    loadActiveIssueSummaries: (...args: unknown[]) =>
+        mockLoadActiveIssueSummaries(...args),
+}));
+
 import { existsSync, readFileSync } from 'node:fs';
 import { blankComments } from '@/__tests__/guards/support/sourceScan';
 // `MarketContent`는 미국·한국 라우트가 공유하는 본문으로 옮겨졌다 — scope를 인자로 받는다.
@@ -120,6 +126,7 @@ import {
 import { INDEXABLE_PAGE_ROBOTS } from '@/shared/test-utils/indexablePageRobots';
 
 const mockLoadLatestIndexableArticle = vi.fn().mockResolvedValue(null);
+const mockLoadActiveIssueSummaries = vi.fn().mockResolvedValue([]);
 const mockSetQueryData = vi.fn();
 // QueryClient must remain a proper constructor (class/function) so `new QueryClient()` in
 // MarketContent does not throw "not a constructor". An arrow function in vi.mock would break this.
@@ -997,5 +1004,109 @@ describe('/market 마감 글 카드 전환 (브리핑 자리)', () => {
         );
         // 시계(`new Date()`)는 `MarketContent`의 dateHour처럼 ISR에서 허용된다. 요청 의존 API만 동적으로 뒤집는다.
         expect(source).not.toMatch(/\b(headers|cookies|connection)\(/);
+    });
+});
+
+/**
+ * 활성 이슈 띠(`ActiveIssuesStrip`)는 `/market`(미국)에만 놓인다. 서버가 HTML에 담는 보강이라 비면 아무것도 그리지 않는다.
+ * 트리를 문자열로 보지 않고 요소를 찾는다 — 컴포넌트 함수를 렌더하지 않고도 props를 그대로 볼 수 있다.
+ */
+describe('/market 활성 이슈 띠', () => {
+    const ISSUES = [
+        {
+            slug: 'us-ppi-2026-11-20261210',
+            titleKo: '미국 도매물가 급등',
+            summaryKo: '도매물가가 올랐어요.',
+            lastSeen: '2026-12-10T15:40:00.000Z',
+            indexable: true,
+        },
+    ];
+
+    function findStrip(node: unknown): { issues: unknown[] } | undefined {
+        if (Array.isArray(node)) {
+            for (const child of node) {
+                const found = findStrip(child);
+                if (found !== undefined) return found;
+            }
+            return undefined;
+        }
+        if (typeof node !== 'object' || node === null) return undefined;
+        const element = node as {
+            type?: unknown;
+            props?: { children?: unknown; issues?: unknown[] };
+        };
+        if (
+            typeof element.type === 'function' &&
+            element.type.name === 'ActiveIssuesStrip'
+        ) {
+            return { issues: element.props?.issues ?? [] };
+        }
+        return findStrip(element.props?.children);
+    }
+
+    async function body(scope: typeof US_DASHBOARD_SCOPE) {
+        const { MarketRouteBody } = await import('../MarketRouteBody');
+        return MarketRouteBody({ locale: 'ko', scope });
+    }
+
+    beforeEach(() => {
+        mockLoadActiveIssueSummaries.mockReset().mockResolvedValue([]);
+    });
+
+    it('미국 화면은 활성 이슈를 띠에 넘긴다', async () => {
+        mockLoadActiveIssueSummaries.mockResolvedValue(ISSUES);
+
+        const strip = findStrip(await body(US_DASHBOARD_SCOPE));
+
+        expect(strip?.issues).toEqual(ISSUES);
+    });
+
+    it('띠는 시장 본문(MarketContent) 아래에 놓인다: 첫 화면의 지수 카드를 밀어내지 않는다', async () => {
+        mockLoadActiveIssueSummaries.mockResolvedValue(ISSUES);
+        const tree = (await body(US_DASHBOARD_SCOPE)) as {
+            props: { children: unknown };
+        };
+
+        // `<> JsonLd… <main>…</main> </>` 안의 main 자식들을 순서대로 본다.
+        const find = (node: unknown): unknown[] | undefined => {
+            if (Array.isArray(node)) {
+                for (const child of node) {
+                    const found = find(child);
+                    if (found !== undefined) return found;
+                }
+                return undefined;
+            }
+            if (typeof node !== 'object' || node === null) return undefined;
+            const element = node as {
+                type?: unknown;
+                props?: { children?: unknown };
+            };
+            if (element.type === 'main') {
+                return [element.props?.children].flat();
+            }
+            return find(element.props?.children);
+        };
+        const kinds = (find(tree.props.children) ?? []).flatMap(child => {
+            if (findStrip(child) !== undefined) return ['strip'];
+            const type = (child as { type?: { name?: string } } | null)?.type;
+            return type?.name === 'MarketContent' ? ['content'] : [];
+        });
+
+        expect(kinds).toEqual(['content', 'strip']);
+    });
+
+    it('이슈가 없으면 띠를 아예 두지 않는다(빈 자리를 만들지 않는다)', async () => {
+        const strip = findStrip(await body(US_DASHBOARD_SCOPE));
+
+        expect(strip).toBeUndefined();
+    });
+
+    it('한국 화면은 이슈를 읽지도 띠를 두지도 않는다', async () => {
+        mockLoadActiveIssueSummaries.mockResolvedValue(ISSUES);
+
+        const strip = findStrip(await body(KR_DASHBOARD_SCOPE));
+
+        expect(strip).toBeUndefined();
+        expect(mockLoadActiveIssueSummaries).not.toHaveBeenCalled();
     });
 });

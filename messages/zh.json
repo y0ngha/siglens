@@ -342,6 +342,11 @@
                 "titleHold": "市场预期：{month}月 FOMC 利率不变概率 {pct}%（截至{asOfMonth}月{asOfDay}日）",
                 "titleNoFact": "市场预期：利率、物价与市场展望（截至{asOfMonth}月{asOfDay}日）"
             },
+            "issues": {
+                "title": "{title}：市场反应与进展（截至{date}）",
+                "descriptionFallback": "整理影响市场的事件进展、主要市场指标的反应以及报道时间线。",
+                "degradedTitle": "重点事件"
+            },
             "signalHub": {
                 "breadcrumbMarket": "市场分析",
                 "definitionDeathCross": "最近{bars}个交易日内，{fast}日移动平均线从上向下穿过{slow}日移动平均线的股票。{shortFast}日线与{shortSlow}日线的交叉，作为短期移动平均线交叉单独统计。",
@@ -955,6 +960,24 @@
                 "indexNdx": "纳斯达克",
                 "indexSpx": "标普500指数",
                 "up": "上涨{pct}%"
+            }
+        },
+        "market-issue": {
+            "labels": {
+                "metric": {
+                    "index_futures": "标普 500 期货",
+                    "vix": "VIX",
+                    "us10y": "美国 10 年期国债收益率",
+                    "dxy": "美元指数",
+                    "wti": "WTI 原油",
+                    "gold": "黄金",
+                    "btc": "比特币",
+                    "usdkrw": "韩元/美元汇率"
+                },
+                "reactionLine": "{label} {value}（报道后一小时）",
+                "firstSeenAm": "{month}月{day}日 上午{hour}点",
+                "firstSeenPm": "{month}月{day}日 下午{hour}点",
+                "monthDay": "{month}月{day}日"
             }
         }
     },
@@ -3080,6 +3103,25 @@
             "sectionPrices": "主要价格",
             "sectionRates": "美联储利率",
             "title": "市场预期"
+        },
+        "market-issues": {
+            "breadcrumbMarket": "市场分析",
+            "updatedAt": "截至 {time}",
+            "aiNote": "AI 根据下方文章整理而成，仅供投资参考。",
+            "reactionHeading": "市场反应",
+            "reactionNote": "首次报道后一小时内的变化。",
+            "reactionCaption": "首次报道后一小时内主要市场指标的变化",
+            "colMetric": "指标",
+            "colChange": "变化",
+            "timelineHeading": "报道时间线",
+            "linksLabel": "相关页面",
+            "linkExpectations": "查看市场预期",
+            "linkMarketDaily": "查看美股收盘综述",
+            "linkNews": "查看市场新闻",
+            "askQuestion": "告诉我 {title} 对市场有什么影响",
+            "unavailableTitle": "重点事件",
+            "unavailable": "无法加载该事件，请稍后再试。",
+            "unavailableLink": "查看市场分析"
         },
         "methodology": {
             "ai": {
@@ -6442,6 +6484,11 @@
                 "percentPoint": "{value} 个百分点"
             },
             "weekAgo": "一周前 {value}"
+        },
+        "market-issues": {
+            "strip": {
+                "heading": "当前影响市场的事件"
+            }
         },
         "market-fear-greed": {
             "MarketFearGreedFactorBar": {

@@ -15,6 +15,11 @@ vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     loadLatestIndexableArticleStatic: latestArticle,
 }));
 
+const activeIssues = vi.hoisted(() => vi.fn());
+vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
+    loadActiveIssueSummaries: activeIssues,
+}));
+
 const offline = vi.hoisted(() => ({ value: false }));
 vi.mock('@/shared/api/offlineBuild', () => ({
     isOfflineBuild: () => offline.value,
@@ -78,6 +83,7 @@ beforeEach(() => {
             scan(scope.id === 'kr' ? '005930.KS' : 'NVDA')
         );
     latestArticle.mockReset().mockResolvedValue(null);
+    activeIssues.mockReset().mockResolvedValue([]);
     pins.build.mockClear();
     pins.runtime.mockClear();
 });
@@ -145,6 +151,7 @@ describe('loadHomeTodayMarket', () => {
 
         expect(await loadHomeTodayMarket()).toEqual({
             latestArticle: null,
+            activeIssues: [],
             fearGreed: { us: null, kr: null, crypto: null },
             signals: {
                 us: { rows: [], computedAt: null },
@@ -154,6 +161,7 @@ describe('loadHomeTodayMarket', () => {
         expect(fearGreed).not.toHaveBeenCalled();
         expect(sectorSignals).not.toHaveBeenCalled();
         expect(latestArticle).not.toHaveBeenCalled();
+        expect(activeIssues).not.toHaveBeenCalled();
     });
 
     it('가장 최근 마감 글을 카드 입력으로 그대로 넘긴다', async () => {
@@ -171,6 +179,32 @@ describe('loadHomeTodayMarket', () => {
         const data = await loadHomeTodayMarket();
 
         expect(data.latestArticle).toBeNull();
+        expect(pins.runtime).not.toHaveBeenCalled();
+    });
+
+    it('활성 이슈를 띠 입력으로 그대로 넘긴다', async () => {
+        const issues = [
+            {
+                slug: 'us-ppi-2026-11-20261210',
+                titleKo: '미국 도매물가 급등',
+                summaryKo: '도매물가가 올랐어요.',
+                lastSeen: '2026-12-10T15:40:00.000Z',
+                indexable: true,
+            },
+        ];
+        activeIssues.mockResolvedValue(issues);
+
+        const data = await loadHomeTodayMarket();
+
+        expect(data.activeIssues).toBe(issues);
+    });
+
+    it('이슈가 없거나 못 읽어도(빈 배열) 홈 재생성 주기는 낮추지 않는다 — 띠는 보강이다', async () => {
+        activeIssues.mockResolvedValue([]);
+
+        const data = await loadHomeTodayMarket();
+
+        expect(data.activeIssues).toEqual([]);
         expect(pins.runtime).not.toHaveBeenCalled();
     });
 });

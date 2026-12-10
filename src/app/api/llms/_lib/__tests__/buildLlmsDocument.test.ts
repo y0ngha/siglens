@@ -231,6 +231,74 @@ describe('buildLlmsDocument main', () => {
     });
 });
 
+describe('buildLlmsDocument main: 지금의 주요 이슈', () => {
+    const issues = [
+        {
+            slug: 'us-ppi-2026-11-20261210',
+            title: '미국 도매물가 급등',
+            note: '10월 도매물가가 시장 예상보다 크게 올랐어요.',
+        },
+        {
+            slug: 'fomc-20261209',
+            title: '연준 금리 동결',
+            note: '연준이 금리를 동결했어요.',
+        },
+    ];
+
+    it('이슈가 있으면 시장과 경제 다음, 차트 가이드 앞에 구역을 만들고 이슈마다 절대 주소를 싣는다', () => {
+        const doc = buildLlmsDocument(
+            'main',
+            testInputs({ activeIssues: issues })
+        );
+
+        const headings = doc.sections.map(s => s.heading);
+        expect(headings.indexOf('지금의 주요 이슈')).toBe(
+            headings.indexOf('시장과 경제') + 1
+        );
+        expect(headings.indexOf('차트 가이드')).toBe(
+            headings.indexOf('지금의 주요 이슈') + 1
+        );
+        expect(
+            section(doc, '지금의 주요 이슈')?.links.map(l => ({
+                title: l.title,
+                url: l.url,
+                note: l.note,
+                kind: l.target.kind,
+            }))
+        ).toEqual([
+            {
+                title: '미국 도매물가 급등',
+                url: `${SITE_URL}/market/issues/us-ppi-2026-11-20261210`,
+                note: '10월 도매물가가 시장 예상보다 크게 올랐어요.',
+                kind: 'marketIssue',
+            },
+            {
+                title: '연준 금리 동결',
+                url: `${SITE_URL}/market/issues/fomc-20261209`,
+                note: '연준이 금리를 동결했어요.',
+                kind: 'marketIssue',
+            },
+        ]);
+    });
+
+    it('이슈가 없으면 구역 자체가 없다(빈 제목을 남기지 않는다)', () => {
+        const doc = buildLlmsDocument('main', testInputs());
+
+        expect(doc.sections.map(s => s.heading)).not.toContain(
+            '지금의 주요 이슈'
+        );
+    });
+
+    it('ai 호스트 본문에는 이슈가 실리지 않는다', () => {
+        const doc = buildLlmsDocument(
+            'ai',
+            testInputs({ activeIssues: issues })
+        );
+
+        expect(JSON.stringify(doc)).not.toContain('market/issues');
+    });
+});
+
 describe('buildLlmsDocument ai', () => {
     it('섹션은 시그렌즈 AI, 벤치마크, 시그렌즈 순이다', () => {
         const doc = buildLlmsDocument('ai', testInputs());

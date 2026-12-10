@@ -65,3 +65,23 @@ export const MARKET_ISSUE_WINDOW_ARTICLE_LIMIT = 1000;
 
 /** `issues` 단계의 시간 상한(밀리초). 넘으면 새 묶음을 시작하지 않고 끝낸다. 락 TTL(14분) 안에 들어가도록 짧게 둔다. */
 export const MARKET_ISSUE_STEP_BUDGET_MS = 90 * MS_PER_SECOND;
+
+/** 브리프를 한 tick에 쓰는 이슈 수 상한. 피크(`isDeepSeekPeak`)에는 한 건으로 줄여 호출 수를 낮춘다(뉴스 보강과 같은 원칙). */
+export const MARKET_ISSUE_BRIEF_PER_TICK = 2;
+export const MARKET_ISSUE_BRIEF_PER_TICK_PEAK = 1;
+
+/**
+ * 브리프 한 건(쓰기, 검사, 검토, 한 번의 고쳐쓰기 = 모델 호출 최대 4번)에 주는 시간. 넘으면 호출을 끊어 공급자 오류로
+ * 기록한다. 락(14분 = 840초) 안에 끝나도록 크론이 호출마다 `run 진입 + 840초 - 30초(여유) - 200초 = 610초`를 지나면 새 호출을
+ * 시작하지 않는다(`market-pulse/leaseTiming.ts`). 하드 마감(11분)만으로는 660 + 200 = 860초라 락을 넘길 수 있어서다.
+ */
+export const MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS = 200 * MS_PER_SECOND;
+
+/** 브리프가 필요한 이슈를 한 번에 읽는 수. 간격·상한에 걸려 이번에 못 쓰는 이슈가 앞을 막지 않게 예산보다 넉넉히 읽는다. */
+export const MARKET_ISSUE_BRIEF_CANDIDATE_LIMIT = 20;
+
+/**
+ * 브리프가 검증된 이슈의 IndexNow 제출을 미루는 시간. 태그 무효화는 다음 요청이 새로 굽는 방식이라 곧바로 알리면 검색
+ * 엔진이 옛 렌더를 볼 수 있다(처음 생기는 주소라 보통 그대로 굽히지만 여유를 둔다).
+ */
+export const MARKET_ISSUE_INDEXNOW_DELAY_MS = 15 * MS_PER_MINUTE;

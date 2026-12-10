@@ -22,6 +22,7 @@ export const MAIN_COPY = {
         fearGreed: '공포 탐욕 지수',
         data: '데이터 파일',
         market: '시장과 경제',
+        issues: '지금의 주요 이슈',
         guide: '차트 가이드',
         subscribe: '구독',
         ai: '시그렌즈 AI',

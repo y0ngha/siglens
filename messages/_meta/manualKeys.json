@@ -41,6 +41,7 @@
         "entities.mail-alert.codeEmail",
         "entities.mail-alert.email",
         "entities.market-article.title",
+        "entities.market-issue.labels",
         "entities.market-news.category",
         "entities.portfolio.action",
         "entities.shared-analysis.og",

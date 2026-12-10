@@ -1,0 +1,314 @@
+import { cleanup, screen, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import {
+    ISSUE_SUMMARY,
+    ISSUE_TITLE,
+    issueRecord,
+    timelineArticles,
+} from '@/__tests__/fixtures/marketIssueFixtures';
+import type { Locale } from '@/shared/i18n/locales';
+import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
+import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
+import en from '../../../../messages/en.json';
+import ko from '../../../../messages/ko.json';
+import { MarketIssuePage } from '../MarketIssuePage';
+
+/** 카드 자체(열림 판정·버튼)는 `MarketWrapMailCard.test.tsx`가 본다. 여기서는 자리와 로케일 조건만 본다. */
+vi.mock('@/features/mail-alert/ui/MarketWrapMailCard', () => ({
+    MarketWrapMailCard: () => <div data-testid="market-wrap-mail-card" />,
+}));
+
+/** 광고는 실물 `AdSlot`을 쓰고 환경(퍼블리셔·슬롯 ID)과 활성화 훅만 바꾼다. */
+vi.mock('@/shared/lib/adsense', () => ({
+    ADSENSE_ENABLED: true,
+    ADSENSE_PUBLISHER_ID: 'ca-pub-1234567890',
+    ADSENSE_SCRIPT_SRC:
+        'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890',
+    ADSENSE_SLOTS: {
+        SYMBOL_BOTTOM: 'slot-bottom',
+        FEAR_GREED: 'slot-fg',
+        NEWS: 'slot-news',
+        GUIDE: 'slot-guide',
+    },
+}));
+vi.mock('@/features/ad-slot/hooks/useAdActivation', () => ({
+    useAdActivation: () => ({ tier: 'pending', active: false }),
+}));
+vi.mock('@/features/ad-slot/hooks/useAdSensePush', () => ({
+    useAdSensePush: vi.fn(),
+}));
+vi.mock('next/script', () => ({
+    default: ({ id }: { id: string }) => <script data-testid={id} />,
+}));
+
+const t = ko.views['market-issues'];
+
+async function renderPage(
+    issue = issueRecord(),
+    locale: Locale = 'ko',
+    articles = timelineArticles(7)
+) {
+    const tree = await MarketIssuePage({ locale, issue, articles });
+    return renderWithIntl(
+        (await resolveAsyncServerTree(tree)) as ReactElement,
+        { locale }
+    );
+}
+
+beforeEach(() => {
+    vi.stubGlobal(
+        'matchMedia',
+        () =>
+            ({
+                matches: false,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+            }) as unknown as MediaQueryList
+    );
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+    cleanup();
+});
+
+function isBefore(first: Node, second: Node): boolean {
+    return Boolean(
+        first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
+    );
+}
+
+describe('MarketIssuePage - 본문', () => {
+    it('제목은 h1 하나이고 요약의 세 줄이 본문에 줄바꿈 그대로 있다', async () => {
+        const { container } = await renderPage();
+
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(
+            screen.getByRole('heading', { level: 1, name: ISSUE_TITLE })
+        ).toBeInTheDocument();
+        const summary = screen.getByText(
+            (_, node) =>
+                node?.tagName === 'P' && node.textContent === ISSUE_SUMMARY
+        );
+        expect(summary).toHaveClass('whitespace-pre-line');
+        expect(container.querySelector('article')).toHaveAttribute(
+            'lang',
+            'ko'
+        );
+    });
+
+    it('마지막 기사 시각을 한국 시각으로 밝힌다', async () => {
+        await renderPage();
+
+        // 2026-12-10T15:40Z = 한국 12월 11일 00시 40분
+        expect(
+            screen.getByText(
+                t.updatedAt.replace('{time}', '2026년 12월 11일 00시 40분')
+            )
+        ).toBeInTheDocument();
+    });
+
+    it('AI가 기사로 정리한 글이라는 한 줄과 투자 참고 문구를 밝힌다', async () => {
+        await renderPage();
+
+        expect(screen.getByText(t.aiNote)).toBeInTheDocument();
+    });
+
+    it('다른 로케일 주소에서도 같은 한국어 본문과 한국어 구역 제목을 보인다', async () => {
+        await renderPage(issueRecord(), 'en');
+
+        expect(
+            screen.getByRole('heading', { name: t.reactionHeading })
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('heading', {
+                name: en.views['market-issues'].reactionHeading,
+            })
+        ).not.toBeInTheDocument();
+    });
+});
+
+describe('MarketIssuePage - 시장 반응 표', () => {
+    it('지표 이름과 운영 형태 값(반올림 전 실수)을 읽기 좋게 그린다', async () => {
+        await renderPage();
+
+        const table = screen.getByRole('table', { name: t.reactionCaption });
+        // -0.8923417 → -0.9%, 8.299999bp → +8bp, 11.04 → +11.0%
+        const rows = within(table).getAllByRole('row').slice(1);
+        expect(rows.map(row => row.textContent)).toEqual([
+            'S&P 500 선물-0.9%',
+            'VIX+11.0%',
+            '미국 10년물 금리+8bp',
+        ]);
+    });
+
+    it('표 머리글은 지표와 변화다', async () => {
+        await renderPage();
+
+        const table = screen.getByRole('table', { name: t.reactionCaption });
+        expect(
+            within(table)
+                .getAllByRole('columnheader')
+                .map(th => th.textContent)
+        ).toEqual([t.colMetric, t.colChange]);
+    });
+
+    it('반응이 없는 이슈(예정 일정 통과)는 구역을 그리지 않는다', async () => {
+        await renderPage(issueRecord({ reaction: [] }));
+
+        expect(
+            screen.queryByRole('heading', { name: t.reactionHeading })
+        ).not.toBeInTheDocument();
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    it('모르는 지표(옛 행)만 있으면 표 없이 구역도 접는다', async () => {
+        await renderPage(
+            issueRecord({ reaction: [{ metric: 'legacy', value: 3 }] })
+        );
+
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+});
+
+describe('MarketIssuePage - 기사 흐름', () => {
+    it('기사를 발행 시각 순으로, 한국 시각과 매체와 제목으로 싣는다', async () => {
+        await renderPage();
+
+        const section = screen
+            .getByRole('heading', { name: t.timelineHeading })
+            .closest('section') as HTMLElement;
+        const items = within(section).getAllByRole('listitem');
+        expect(items).toHaveLength(7);
+        // 13:20Z = 한국 22시 20분
+        expect(items[0]?.textContent).toContain('22시 20분');
+        expect(items[0]?.textContent).toContain('CNBC Television');
+        expect(items[0]?.textContent).toContain('도매 물가 관련 기사 제목 1번');
+        expect(items[6]?.textContent).toContain('도매 물가 관련 기사 제목 7번');
+    });
+
+    it('기사가 40건을 넘으면 가장 최근 40건만 싣는다', async () => {
+        await renderPage(issueRecord(), 'ko', timelineArticles(45));
+
+        const section = screen
+            .getByRole('heading', { name: t.timelineHeading })
+            .closest('section') as HTMLElement;
+        const items = within(section).getAllByRole('listitem');
+        expect(items).toHaveLength(40);
+        expect(items[0]?.textContent).toContain('기사 제목 6번');
+        expect(items[39]?.textContent).toContain('기사 제목 45번');
+    });
+
+    it('이어진 기사가 없으면 구역을 그리지 않는다', async () => {
+        await renderPage(issueRecord(), 'ko', []);
+
+        expect(
+            screen.queryByRole('heading', { name: t.timelineHeading })
+        ).not.toBeInTheDocument();
+    });
+
+    it('기사 제목은 링크가 아니라 글자다(제3자 기사로 내보내지 않는다)', async () => {
+        await renderPage();
+
+        const section = screen
+            .getByRole('heading', { name: t.timelineHeading })
+            .closest('section') as HTMLElement;
+        expect(within(section).queryByRole('link')).not.toBeInTheDocument();
+    });
+});
+
+describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
+    function hrefs(container: HTMLElement): (string | null)[] {
+        return Array.from(container.querySelectorAll('a')).map(a =>
+            a.getAttribute('href')
+        );
+    }
+
+    it('통화정책·지표 서프라이즈 이슈는 시장 기대로도 잇는다', async () => {
+        const { container } = await renderPage(
+            issueRecord({ topic: 'monetary_policy' })
+        );
+
+        expect(hrefs(container)).toContain('/market/expectations');
+        expect(hrefs(container)).toEqual(
+            expect.arrayContaining(['/market/daily', '/news'])
+        );
+    });
+
+    it('전쟁·관세 같은 주제에는 시장 기대 링크를 붙이지 않는다(주제 표로만 잇는다)', async () => {
+        const { container } = await renderPage(
+            issueRecord({ topic: 'war_conflict' })
+        );
+
+        expect(hrefs(container)).not.toContain('/market/expectations');
+    });
+
+    it('"시그렌즈 AI에게 물어보기"는 테두리 링크이고 이슈 제목이 든 질문이 채워진다', async () => {
+        const { container } = await renderPage();
+
+        const link = screen.getByRole('link', {
+            name: /시그렌즈 AI에게 물어보기/,
+        });
+        const question = new URL(
+            link.getAttribute('href') ?? ''
+        ).searchParams.get('q');
+        expect(question).toContain(ISSUE_TITLE);
+        // 본문에는 버튼이 없다. 이 화면의 유일한 채움 버튼은 아침 메일 카드 안에 있다(카드는 목으로 바꿨다).
+        expect(container.querySelector('button')).toBeNull();
+    });
+
+    it('영어 주소에서는 AI 링크가 영어 홈(/en)으로 간다', async () => {
+        await renderPage(issueRecord(), 'en');
+
+        const link = screen.getByRole('link', {
+            name: new RegExp(en.shared.ui.AskSiglensAiLink.label),
+        });
+        expect(link.getAttribute('href')).toContain('/en?q=');
+    });
+
+    it('아침 메일 카드는 한국어 화면에만 있고, 기사 흐름 뒤(본문 끝)에 놓인다', async () => {
+        await renderPage();
+
+        const card = screen.getByTestId('market-wrap-mail-card');
+        expect(
+            isBefore(
+                screen.getByRole('heading', { name: t.timelineHeading }),
+                card
+            )
+        ).toBe(true);
+
+        cleanup();
+        await renderPage(issueRecord(), 'en');
+        expect(
+            screen.queryByTestId('market-wrap-mail-card')
+        ).not.toBeInTheDocument();
+    });
+});
+
+describe('MarketIssuePage - 광고', () => {
+    it('색인 대상(기사가 충분한) 이슈에는 반응 표 뒤 기사 흐름 앞에 한 칸을 둔다', async () => {
+        await renderPage();
+
+        const boxes = screen.getAllByRole('complementary', { name: '광고' });
+        expect(boxes).toHaveLength(1);
+        expect(
+            isBefore(
+                screen.getByRole('heading', { name: t.reactionHeading }),
+                boxes[0] as HTMLElement
+            )
+        ).toBe(true);
+        expect(
+            isBefore(
+                boxes[0] as HTMLElement,
+                screen.getByRole('heading', { name: t.timelineHeading })
+            )
+        ).toBe(true);
+    });
+
+    it('색인 대상이 아닌 얇은 이슈에는 광고를 얹지 않는다', async () => {
+        await renderPage(issueRecord({ outletCount: 2 }));
+
+        expect(
+            screen.queryByRole('complementary', { name: '광고' })
+        ).not.toBeInTheDocument();
+    });
+});

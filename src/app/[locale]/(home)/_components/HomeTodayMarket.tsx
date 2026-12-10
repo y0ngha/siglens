@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import type { ActiveIssueSummary } from '@/entities/market-issue/lib/issueSummaries';
 import type { TodaySignalRow } from '@/entities/sector-signal/lib/selectTodaySignals';
 import {
     SIGNAL_HUBS,
@@ -27,6 +28,7 @@ import {
     LatestMarketArticleCard,
     type LatestMarketArticle,
 } from '@/widgets/market-article/LatestMarketArticleCard';
+import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { SignalHubLinks } from '@/widgets/signal-hubs/SignalHubLinks';
 import type {
     FearGreedMarketLabelKey,
@@ -59,6 +61,11 @@ interface HomeTodayMarketProps {
      * 되므로 있을 때는 서버 HTML에 링크 한 줄을 둔다(`src/app/CLAUDE.md#AP-4`).
      */
     readonly latestArticle?: LatestMarketArticle | null;
+    /**
+     * 지금 시장을 움직이는 주요 이슈(검증된 브리프가 있는 것만, 최대 3건). 비면 구역을 그리지 않고 자리도 잡지 않는다.
+     * 서버가 HTML에 담아 오므로 나중에 나타나 아래를 밀지 않는다(`ActiveIssuesStrip`).
+     */
+    readonly activeIssues?: readonly ActiveIssueSummary[];
 }
 
 /**
@@ -74,6 +81,7 @@ export function HomeTodayMarket({
     locale,
     view,
     latestArticle = null,
+    activeIssues = [],
 }: HomeTodayMarketProps) {
     const t = useTranslations('app.home.todayMarket');
     const tLabel = useTranslations('shared.enumLabel');
@@ -175,6 +183,17 @@ export function HomeTodayMarket({
                     <LatestMarketArticleCard
                         article={latestArticle}
                         variant="row"
+                    />
+                </div>
+            )}
+
+            {activeIssues.length > 0 && (
+                <div className="mt-4">
+                    <ActiveIssuesStrip
+                        issues={activeIssues}
+                        variant="embedded"
+                        headingLevel="h3"
+                        headingId="home-active-issues-heading"
                     />
                 </div>
             )}
