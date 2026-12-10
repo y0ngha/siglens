@@ -73,6 +73,34 @@ describe('reportStaleSources', () => {
         );
     });
 
+    it('메일이 나가면 자리를 돌려주지 않는다(하루 한 통)', async () => {
+        const slot = makeSlot();
+
+        const sent = await reportStaleSources({
+            stale: STALE,
+            now: NOW,
+            slot,
+            notify: okNotifier(),
+        });
+
+        expect(sent).toBe(true);
+        expect(slot.release).not.toHaveBeenCalled();
+    });
+
+    it('메일이 거절되면 자리를 돌려주고 false를 돌려준다', async () => {
+        const slot = makeSlot();
+
+        const sent = await reportStaleSources({
+            stale: STALE,
+            now: NOW,
+            slot,
+            notify: vi.fn(async () => false),
+        });
+
+        expect(sent).toBe(false);
+        expect(slot.release).toHaveBeenCalledWith(NOW);
+    });
+
     it('오늘 자리가 이미 잡혀 있으면 보내지 않는다', async () => {
         const notify = okNotifier();
 

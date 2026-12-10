@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
     isDailySnapshotWindow,
-    isHourlyTick,
     planExpectationsTick,
-    SNAPSHOT_REQUIRED_GROUPS,
 } from '@/entities/market-expectations/lib/expectationTickPlan';
 import type { ExpectationSourceGroup } from '@/entities/market-expectations/model';
 
 const NONE: ReadonlySet<ExpectationSourceGroup> = new Set();
+const REQUIRED_GROUPS: readonly ExpectationSourceGroup[] = [
+    'kalshi',
+    'polymarket',
+    'fred',
+    'cftc',
+    'deribit',
+    'zq',
+];
 const ALL: ReadonlySet<ExpectationSourceGroup> = new Set([
-    ...SNAPSHOT_REQUIRED_GROUPS,
+    ...REQUIRED_GROUPS,
     'funding',
 ]);
 const plan = (
@@ -17,14 +23,17 @@ const plan = (
     groupsWrittenToday: ReadonlySet<ExpectationSourceGroup> = NONE
 ) => planExpectationsTick({ now: new Date(iso), groupsWrittenToday });
 
-describe('isHourlyTick', () => {
+describe('시간당 tick 경계(분 < 15)', () => {
     it.each([
         ['2026-12-10T12:00:00Z', true],
         ['2026-12-10T12:14:59Z', true],
         ['2026-12-10T12:15:00Z', false],
         ['2026-12-10T12:45:00Z', false],
-    ])('%s -> %s', (iso, expected) => {
-        expect(isHourlyTick(new Date(iso))).toBe(expected);
+    ])('%s -> 새로 받기·결과 기록 %s', (iso, expected) => {
+        expect(plan(iso)).toMatchObject({
+            refresh: expected,
+            outcomes: expected,
+        });
     });
 });
 
@@ -88,10 +97,20 @@ describe('planExpectationsTick', () => {
     });
 
     it('펀딩비만 빠진 날은 완료로 본다(거래소 대체 때문에 필수가 아니다)', () => {
-        const withoutFunding = new Set(SNAPSHOT_REQUIRED_GROUPS);
+        const withoutFunding = new Set(REQUIRED_GROUPS);
 
         expect(plan('2026-12-10T23:05:00Z', withoutFunding).daily).toBe(false);
     });
+
+    it.each(REQUIRED_GROUPS)(
+        '필수 수집 단위 %s만 빠져도 다음 시간당 tick에서 다시 쓴다',
+        missing => {
+            const without = new Set(ALL);
+            without.delete(missing);
+
+            expect(plan('2026-12-10T23:05:00Z', without).daily).toBe(true);
+        }
+    );
 
     it('22시 전에는 오늘 행이 없어도 일일 스냅샷이 아니다', () => {
         expect(plan('2026-12-10T21:05:00Z').daily).toBe(false);

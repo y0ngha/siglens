@@ -44,6 +44,40 @@ describe('redisHealthStore', () => {
         expect(await redisHealthStore.read('zq')).toEqual(EMPTY_HEALTH);
     });
 
+    it('lastOkAt이 null인 기록도 그대로 읽는다', async () => {
+        redis.get.mockResolvedValue({
+            lastOkAt: null,
+            failingSince: '2026-12-10T11:00:00.000Z',
+        });
+
+        expect(await redisHealthStore.read('fred')).toEqual({
+            lastOkAt: null,
+            failingSince: '2026-12-10T11:00:00.000Z',
+        });
+    });
+
+    it('failingSince가 null인 기록도 그대로 읽는다', async () => {
+        redis.get.mockResolvedValue({
+            lastOkAt: '2026-12-10T10:00:00.000Z',
+            failingSince: null,
+        });
+
+        expect(await redisHealthStore.read('fred')).toEqual({
+            lastOkAt: '2026-12-10T10:00:00.000Z',
+            failingSince: null,
+        });
+    });
+
+    it('쓰기가 성공하면 경고를 남기지 않는다', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        redis.set.mockResolvedValue('OK');
+
+        await redisHealthStore.write('kalshi', EMPTY_HEALTH);
+
+        expect(warn).not.toHaveBeenCalled();
+        vi.restoreAllMocks();
+    });
+
     it('상태를 7일 TTL로 쓴다', async () => {
         redis.set.mockResolvedValue('OK');
         const state = {

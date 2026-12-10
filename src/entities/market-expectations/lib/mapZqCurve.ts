@@ -4,7 +4,7 @@ import type {
 } from '@/entities/market-expectations/model';
 
 /** 월물 가격의 단위 표식. 내재 금리는 `100 − 가격`이라 가격 그대로 보관한다. */
-export const ZQ_PRICE_UNIT = 'price';
+const ZQ_PRICE_UNIT = 'price';
 
 /**
  * ZQ 월물 원본 → 월물마다 스칼라 하나(`zq:YYYY-MM`). 확률은 만들지 않는다 — 회의 일정과 현재 금리가 필요한

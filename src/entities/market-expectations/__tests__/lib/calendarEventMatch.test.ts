@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
     isRecordableSubject,
     matchCalendarEvent,
-    parseCalendarInstant,
     subjectPrefix,
     type AnnouncedCalendarEvent,
 } from '@/entities/market-expectations/lib/calendarEventMatch';
@@ -35,19 +34,15 @@ describe('subjectPrefix / isRecordableSubject', () => {
     );
 });
 
-describe('parseCalendarInstant', () => {
-    it('존 표시 없는 FMP 일시를 UTC로 읽는다', () => {
-        expect(parseCalendarInstant('2026-12-15 13:30:00')?.toISOString()).toBe(
-            '2026-12-15T13:30:00.000Z'
-        );
-    });
-
-    it('깨진 값은 null이다', () => {
-        expect(parseCalendarInstant('soon')).toBeNull();
-    });
-});
-
 describe('matchCalendarEvent', () => {
+    it('깨진 일시의 발표는 건너뛴다', () => {
+        expect(
+            matchCalendarEvent('cpi:2026-11', RESOLVES, [
+                event('soon', 'Inflation Rate MoM (Nov)'),
+            ])
+        ).toBeNull();
+    });
+
     it('이름이 맞는 발표를 찾는다', () => {
         const matched = matchCalendarEvent('cpi:2026-11', RESOLVES, [
             event('2026-12-15 13:30:00', 'Inflation Rate MoM (Nov)'),

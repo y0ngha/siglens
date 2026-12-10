@@ -5,17 +5,17 @@ import {
 import { MACRO_SLOT_MINUTES } from '@/shared/config/macroPulse';
 
 /** 일일 스냅샷이 열리는 UTC 시. 미국 정규장이 끝나고 연장 거래도 잦아든 뒤다. */
-export const DAILY_SNAPSHOT_HOUR_UTC = 22;
+const DAILY_SNAPSHOT_HOUR_UTC = 22;
 
 /**
  * 일일 스냅샷에 반드시 한 행 이상 있어야 하는 수집 단위. 펀딩비는 거래소 대체(binance→okx)라 소스 이름이 매일
  * 같지 않고, 없어도 하루 기록의 본질이 아니라 뺀다.
  */
-export const SNAPSHOT_REQUIRED_GROUPS: readonly ExpectationSourceGroup[] =
+const SNAPSHOT_REQUIRED_GROUPS: readonly ExpectationSourceGroup[] =
     EXPECTATION_SOURCE_GROUPS.filter(group => group !== 'funding');
 
 /** 15분 tick 중 시간당 한 번(분 < 15)만 true. */
-export function isHourlyTick(now: Date): boolean {
+function isHourlyTick(now: Date): boolean {
     return now.getUTCMinutes() < MACRO_SLOT_MINUTES;
 }
 

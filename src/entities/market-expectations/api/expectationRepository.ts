@@ -10,16 +10,10 @@ import type {
     ExpectationSourceGroup,
     MarketExpectation,
 } from '@/entities/market-expectations/model';
-import { MS_PER_DAY } from '@/shared/config/time';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
 import { expectationOutcomes, expectationSnapshots } from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
 import { withRetry } from '@/shared/lib/withRetry';
-
-/** 1주 전 값을 찾는 폭: 7~10일 전 중 가장 최근 날짜(주말·수집 공백으로 정확히 7일 전이 비어도 이어 가려는 여유). */
-const WEEK_AGO_MIN_DAYS = 7;
-const WEEK_AGO_MAX_DAYS = 10;
-const ISO_DATE_LENGTH = 10;
 
 export interface ExpectationRepository {
     /**
@@ -36,14 +30,6 @@ export interface ExpectationRepository {
     listGroupsWrittenOn(
         asOfDate: string
     ): Promise<ReadonlySet<ExpectationSourceGroup>>;
-    /** 한 대상의 최근 `days`일(오늘 포함) 스냅샷, 날짜 오름차순. 한 날짜에 출처가 여럿이면 모두 돌려준다. */
-    readSeries(
-        subject: string,
-        days: number,
-        now: Date
-    ): Promise<ExpectationSnapshotRow[]>;
-    /** 약 1주 전(7~10일 전 중 가장 최근 날짜)의 스냅샷. 없으면 빈 배열. */
-    weekAgo(subject: string, now: Date): Promise<ExpectationSnapshotRow[]>;
     /**
      * 결과 기록이 아직 없는 `macro_print` 대상의 가장 최근 스냅샷(대상마다 하나). `resolvesAt`이 `[from, to]`인 것만 본다.
      */
@@ -53,8 +39,6 @@ export interface ExpectationRepository {
     ): Promise<ExpectationSnapshotRow[]>;
     /** 결과를 기록한다. 이미 있으면 첫 기록을 두고 `false`. */
     recordOutcome(record: ExpectationOutcomeRecord): Promise<boolean>;
-    /** 기록된 결과. 없으면 `null`. */
-    readOutcome(subject: string): Promise<ExpectationOutcomeRecord | null>;
 }
 
 type SnapshotDbRow = typeof expectationSnapshots.$inferSelect;
@@ -101,11 +85,6 @@ function toValues(
         capturedAt,
     };
 }
-
-const utcDateOffset = (now: Date, days: number): string =>
-    new Date(now.getTime() - days * MS_PER_DAY)
-        .toISOString()
-        .slice(0, ISO_DATE_LENGTH);
 
 export class DrizzleExpectationRepository implements ExpectationRepository {
     constructor(private readonly db: SiglensDatabase) {}
@@ -173,67 +152,6 @@ export class DrizzleExpectationRepository implements ExpectationRepository {
         );
     }
 
-    async readSeries(
-        subject: string,
-        days: number,
-        now: Date
-    ): Promise<ExpectationSnapshotRow[]> {
-        const rows = await withRetry(
-            () =>
-                this.db
-                    .select()
-                    .from(expectationSnapshots)
-                    .where(
-                        and(
-                            eq(expectationSnapshots.subject, subject),
-                            gte(
-                                expectationSnapshots.asOfDate,
-                                utcDateOffset(now, days - 1)
-                            )
-                        )
-                    )
-                    .orderBy(
-                        asc(expectationSnapshots.asOfDate),
-                        asc(expectationSnapshots.source)
-                    ),
-            DB_TRANSIENT_RETRY
-        );
-        return rows.map(toRow);
-    }
-
-    async weekAgo(
-        subject: string,
-        now: Date
-    ): Promise<ExpectationSnapshotRow[]> {
-        const rows = await withRetry(
-            () =>
-                this.db
-                    .select()
-                    .from(expectationSnapshots)
-                    .where(
-                        and(
-                            eq(expectationSnapshots.subject, subject),
-                            gte(
-                                expectationSnapshots.asOfDate,
-                                utcDateOffset(now, WEEK_AGO_MAX_DAYS)
-                            ),
-                            lte(
-                                expectationSnapshots.asOfDate,
-                                utcDateOffset(now, WEEK_AGO_MIN_DAYS)
-                            )
-                        )
-                    )
-                    .orderBy(
-                        desc(expectationSnapshots.asOfDate),
-                        asc(expectationSnapshots.source)
-                    ),
-            DB_TRANSIENT_RETRY
-        );
-        const [latest] = rows;
-        if (latest === undefined) return [];
-        return rows.filter(row => row.asOfDate === latest.asOfDate).map(toRow);
-    }
-
     async listPendingOutcomeCandidates(
         from: Date,
         to: Date
@@ -264,39 +182,20 @@ export class DrizzleExpectationRepository implements ExpectationRepository {
                     ),
             DB_TRANSIENT_RETRY
         );
-        // 날짜 내림차순이라 대상마다 처음 만나는 행이 가장 최근 스냅샷이다.
-        const latestBySubject = new Map<string, SnapshotDbRow>();
-        for (const { snapshot } of rows) {
-            if (!latestBySubject.has(snapshot.subject)) {
-                latestBySubject.set(snapshot.subject, snapshot);
-            }
-        }
-        return [...latestBySubject.values()].map(toRow);
-    }
-
-    async readOutcome(
-        subject: string
-    ): Promise<ExpectationOutcomeRecord | null> {
-        const [row] = await withRetry(
-            () =>
-                this.db
-                    .select()
-                    .from(expectationOutcomes)
-                    .where(eq(expectationOutcomes.subject, subject))
-                    .limit(1),
-            DB_TRANSIENT_RETRY
+        // 날짜 내림차순이라 대상마다 처음 만나는 행이 가장 최근 스냅샷이다. `Map`은 같은 키를 덮어쓰므로 뒤집어 넣어 가장 앞
+        // (최근) 행이 남게 하고, 결과 순서는 원래 조회 순서(처음 만난 순)로 되돌린다.
+        const latestBySubject = new Map(
+            rows
+                .toReversed()
+                .map(({ snapshot }) => [snapshot.subject, snapshot])
         );
-        if (row === undefined) return null;
-        return {
-            subject: row.subject,
-            resolvedAt: row.resolvedAt,
-            actual: row.actual,
-            unit: row.unit,
-            hitBucket: row.hitBucket,
-            expected: row.expected as ExpectationOutcomeRecord['expected'],
-            indexReaction:
-                row.indexReaction as ExpectationOutcomeRecord['indexReaction'],
-        };
+        const subjectsInOrder = new Set(
+            rows.map(({ snapshot }) => snapshot.subject)
+        );
+        return [...subjectsInOrder].flatMap(subject => {
+            const snapshot = latestBySubject.get(subject);
+            return snapshot === undefined ? [] : [toRow(snapshot)];
+        });
     }
 
     async recordOutcome(record: ExpectationOutcomeRecord): Promise<boolean> {

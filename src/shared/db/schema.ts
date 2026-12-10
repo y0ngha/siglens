@@ -2968,7 +2968,7 @@ export const marketIssueEvents = pgTable(
  *
  * - `subject`가 PK라 한 대상은 한 번만 기록한다(첫 기록을 둔다).
  * - `hit_bucket`: 발표값이 직전 기대 분포의 가장 높은 구간에 들어갔는가. 구간 경계를 알 수 없으면 null.
- * - `expected`: 기록 당시 가장 가까운 스냅샷의 분포(`{source, asOf, outcomes}`), `index_reaction`: 지표별 발표 +60분 반응
+ * - `expected`: 기록 당시 가장 가까운 스냅샷의 분포(`{source, asOfDate, outcomes}`), `index_reaction`: 지표별 발표 +60분 반응
  *   (`{instrument: {change, unit}}`). 시세 공백이면 null.
  */
 export const expectationOutcomes = pgTable('expectation_outcomes', {

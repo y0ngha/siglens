@@ -76,9 +76,9 @@ export interface MarketExpectation {
     readonly question: string | null;
     /**
      * 출처 설정이 주는 영어 표시 이름(CFTC 계약: `S&P 500 E-mini`). `question`은 예측시장 질문 전용이라 따로 둔다.
-     * 영속성: Redis 최신값(JSON 항목)에만 실리고 `market_expectation_snapshots` 행에는 컬럼이 없어 저장되지 않는다 —
+     * 영속성: Redis 최신값(JSON 항목)에만 실리고 `expectation_snapshots` 행에는 컬럼이 없어 저장되지 않는다 —
      * 일일 스냅샷에서 읽은 항목은 `label`이 없으니 필요하면 `subject`의 코드로 설정(`CFTC_*_CONTRACTS`)에서 다시 찾는다.
-     * 현지화는 코드를 키로 한 카탈로그가 맡는다. 라벨이 없는 출처는 없다.
+     * 현지화는 코드를 키로 한 카탈로그가 맡는다. 라벨을 싣는 출처는 CFTC뿐이고 나머지 출처는 생략(또는 `null`)이다.
      */
     readonly label?: string | null;
     /** 출처 안의 식별자(Kalshi 이벤트 티커, Polymarket 슬러그, FRED 시리즈 ID). */

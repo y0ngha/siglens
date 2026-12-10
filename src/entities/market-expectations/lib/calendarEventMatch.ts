@@ -43,7 +43,7 @@ export function isRecordableSubject(subject: string): boolean {
 }
 
 /** FMP 캘린더 일시(UTC 벽시계) → Date. 모양이 다르면 `null`. */
-export function parseCalendarInstant(dateEt: string): Date | null {
+function parseCalendarInstant(dateEt: string): Date | null {
     const parsed = new Date(`${dateEt.replace(' ', 'T')}Z`);
     return Number.isFinite(parsed.getTime()) ? parsed : null;
 }

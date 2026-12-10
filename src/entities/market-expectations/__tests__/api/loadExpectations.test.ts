@@ -1,6 +1,6 @@
 vi.mock('server-only', () => ({}));
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ExpectationCache } from '@/entities/market-expectations/api/expectationCache';
 import {
     groupByFamily,
@@ -21,20 +21,29 @@ import { T10Y2Y_CSV } from '@/shared/api/fred/__tests__/fixtures/fredgraph';
 import { parseFredCsv } from '@/shared/api/fred/fredCsv';
 import cpiYoy from '@/shared/api/kalshi/__tests__/fixtures/kxcpiyoy.json';
 import fedDecision from '@/shared/api/kalshi/__tests__/fixtures/kxfeddecision.json';
+import type {
+    KalshiEvent,
+    KalshiMarket,
+} from '@/shared/api/kalshi/kalshi.types';
 import { mapKalshiEvents } from '@/shared/api/kalshi/kalshiClient';
 import binanceBtc from '@/shared/api/perpFunding/__tests__/fixtures/binancePremiumIndexBtc.json';
 import { mapBinanceFunding } from '@/shared/api/perpFunding/fundingRates';
 import fedDecisionJanuary from '@/shared/api/polymarket/__tests__/fixtures/fedDecisionJanuary.json';
 import fedEmergencyCut from '@/shared/api/polymarket/__tests__/fixtures/fedEmergencyCut.json';
 import { mapPolymarketEvents } from '@/shared/api/polymarket/gammaClient';
+import type { PolymarketEvent } from '@/shared/api/polymarket/polymarket.types';
 import {
     CFTC_CACHE_TTL_SECONDS,
+    CFTC_LOOKBACK_WEEKS,
     FRED_CACHE_TTL_SECONDS,
+    FRED_LOOKBACK_DAYS,
     FRED_SERIES,
     KALSHI_SERIES,
 } from '@/shared/config/marketExpectations';
 
 const NOW = new Date('2026-12-10T22:05:00Z');
+
+afterEach(() => vi.restoreAllMocks());
 
 const KALSHI_FIXTURES: Record<string, unknown> = {
     KXFEDDECISION: fedDecision,
@@ -279,6 +288,215 @@ describe('loadExpectations: 한 출처의 실패는 다른 출처를 막지 않�
     });
 });
 
+function kalshiMarket(
+    ticker: string,
+    overrides: Partial<KalshiMarket> = {}
+): KalshiMarket {
+    return {
+        ticker,
+        title: ticker,
+        yesSubTitle: ticker,
+        strikeType: 'custom',
+        floorStrike: null,
+        capStrike: null,
+        yesBid: null,
+        yesAsk: null,
+        lastPrice: null,
+        volume24h: 100,
+        openInterest: 100,
+        status: 'active',
+        closeTime: '2027-01-27T18:59:00Z',
+        ...overrides,
+    };
+}
+
+/** 연준 결정 모양(배타적)의 이벤트. 시장마다 마지막 체결가가 곧 확률이다. */
+function fedEvent(prices: readonly (number | null)[]): KalshiEvent {
+    return {
+        ticker: 'KXFEDDECISION-27JAN',
+        seriesTicker: 'KXFEDDECISION',
+        title: 'Fed decision',
+        subTitle: null,
+        mutuallyExclusive: true,
+        strikeDate: '2027-01-27T19:00:00Z',
+        markets: prices.map((price, index) =>
+            kalshiMarket(`KXFEDDECISION-27JAN-M${index}`, { lastPrice: price })
+        ),
+    };
+}
+
+/** `KXFEDDECISION`만 주어진 이벤트로, 나머지 시리즈는 열린 이벤트가 없다. */
+const fedOnly = (events: KalshiEvent[]): ExpectationAdapters['kalshiEvents'] =>
+    vi.fn(async (series: string) =>
+        series === 'KXFEDDECISION' ? externalOk(events) : externalFail('empty')
+    );
+
+const rawSumWarnings = () =>
+    vi
+        .mocked(console.warn)
+        .mock.calls.filter(call => String(call[0]).includes('raw prob sum'));
+
+describe('loadExpectations: Kalshi 매핑', () => {
+    it('시리즈 호출이 던지면 그 시리즈만 throw로 실패한다', async () => {
+        const adapters = makeAdapters({
+            kalshiEvents: vi.fn(async (series: string) => {
+                if (series === 'KXCPI') throw new Error('boom');
+                return externalFail('empty');
+            }),
+        });
+
+        const loaded = await loadExpectations(adapters, makeCache(), NOW);
+
+        expect(loaded.statuses.find(s => s.group === 'kalshi')).toEqual({
+            group: 'kalshi',
+            ok: false,
+            detail: 'KXCPI:throw',
+        });
+    });
+
+    it('가격이 있는 시장이 없는 이벤트는 실패가 아니라 건너뛴다', async () => {
+        const adapters = makeAdapters({
+            kalshiEvents: fedOnly([fedEvent([null, null])]),
+        });
+
+        const loaded = await loadExpectations(adapters, makeCache(), NOW);
+
+        expect(loaded.statuses.find(s => s.group === 'kalshi')).toEqual({
+            group: 'kalshi',
+            ok: true,
+            detail: null,
+        });
+        expect(loaded.items.some(item => item.source === 'kalshi')).toBe(false);
+    });
+
+    it('확률 합이 1에서 0.15 넘게 벗어나면 이벤트 이름과 합을 경고로 남긴다', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const adapters = makeAdapters({
+            kalshiEvents: fedOnly([fedEvent([0.6, 0.6])]),
+        });
+
+        await loadExpectations(adapters, makeCache(), NOW);
+
+        const warnings = rawSumWarnings();
+        expect(warnings).toHaveLength(1);
+        expect(String(warnings[0]?.[0])).toContain(
+            'KXFEDDECISION-27JAN raw prob sum 1.200'
+        );
+    });
+
+    it('합이 1에 모자라게 벗어나도 경고한다(편차는 절댓값이다)', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const adapters = makeAdapters({
+            kalshiEvents: fedOnly([fedEvent([0.4, 0.4])]),
+        });
+
+        await loadExpectations(adapters, makeCache(), NOW);
+
+        expect(rawSumWarnings()).toHaveLength(1);
+    });
+
+    it('합이 1에 가까우면 경고하지 않는다', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const adapters = makeAdapters({
+            kalshiEvents: fedOnly([
+                fedEvent([0.55, 0.5]),
+                fedEvent([0.45, 0.5]),
+            ]),
+        });
+
+        await loadExpectations(adapters, makeCache(), NOW);
+
+        expect(rawSumWarnings()).toHaveLength(0);
+    });
+
+    it('사다리 이벤트(합이 없다)는 경고도 실패도 없다', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const ladder: KalshiEvent = {
+            ...fedEvent([]),
+            mutuallyExclusive: false,
+            markets: [
+                kalshiMarket('KXFEDDECISION-27JAN-T1', {
+                    strikeType: 'greater',
+                    floorStrike: 1,
+                    lastPrice: 0.9,
+                }),
+                kalshiMarket('KXFEDDECISION-27JAN-T2', {
+                    strikeType: 'greater',
+                    floorStrike: 2,
+                    lastPrice: 0.4,
+                }),
+            ],
+        };
+        const adapters = makeAdapters({ kalshiEvents: fedOnly([ladder]) });
+
+        const loaded = await loadExpectations(adapters, makeCache(), NOW);
+
+        expect(loaded.statuses.find(s => s.group === 'kalshi')?.ok).toBe(true);
+        expect(loaded.items.some(item => item.source === 'kalshi')).toBe(true);
+        expect(rawSumWarnings()).toHaveLength(0);
+    });
+});
+
+describe('loadExpectations: Polymarket 매핑', () => {
+    it('연준 결정이어도 결과를 만들 수 없는 이벤트는 실패가 아니라 건너뛴다', async () => {
+        const empty: PolymarketEvent = {
+            id: '1',
+            slug: 'fed-decision-in-january-2027',
+            title: 'Fed decision',
+            endDate: '2027-01-28T04:59:00Z',
+            volume24hr: null,
+            liquidity: null,
+            openInterest: null,
+            negRisk: true,
+            markets: [],
+        };
+        const adapters = makeAdapters({
+            polymarketEvents: vi.fn(async () => externalOk([empty])),
+        });
+
+        const loaded = await loadExpectations(adapters, makeCache(), NOW);
+
+        expect(loaded.statuses.find(s => s.group === 'polymarket')).toEqual({
+            group: 'polymarket',
+            ok: true,
+            detail: null,
+        });
+        expect(loaded.items.some(item => item.source === 'polymarket')).toBe(
+            false
+        );
+    });
+});
+
+describe('loadExpectations: 조회 기간', () => {
+    it('FRED는 오늘로부터 조회 일수 전 날짜부터 받는다', async () => {
+        const adapters = makeAdapters();
+
+        await loadExpectations(adapters, makeCache(), NOW);
+
+        // 상수가 바뀌면 이 날짜도 함께 맞춘다(2026-12-10 − 400일).
+        expect(FRED_LOOKBACK_DAYS).toBe(400);
+        expect(adapters.fredSeries).toHaveBeenCalledWith(
+            expect.any(String),
+            '2025-11-05'
+        );
+    });
+
+    it('CFTC는 되돌아보는 주 수보다 한 주 더 전 날짜부터 받는다', async () => {
+        const adapters = makeAdapters();
+
+        await loadExpectations(adapters, makeCache(), NOW);
+
+        // (52 + 1)주 = 371일: 2026-12-10 − 371일.
+        expect(CFTC_LOOKBACK_WEEKS).toBe(52);
+        const since = '2025-12-04';
+        expect(adapters.cftcTff).toHaveBeenCalledWith(expect.any(Array), since);
+        expect(adapters.cftcDisaggregated).toHaveBeenCalledWith(
+            expect.any(Array),
+            since
+        );
+    });
+});
+
 describe('loadExpectations: ZQ 대체 원본', () => {
     const LAST_GOOD: ZqRaw = {
         asOf: '2026-12-10T08:00:00.000Z',
@@ -307,6 +525,11 @@ describe('loadExpectations: ZQ 대체 원본', () => {
         const loaded = await loadExpectations(failingZq, makeCache(), NOW);
 
         expect(loaded.items.some(item => item.source === 'zq')).toBe(false);
+        expect(loaded.statuses.find(s => s.group === 'zq')).toEqual({
+            group: 'zq',
+            ok: false,
+            detail: 'http',
+        });
     });
 
     it('마지막 정상 원본의 나이는 현재 시각 기준으로 캐시에 묻는다', async () => {
@@ -406,6 +629,62 @@ describe('loadExpectations: 느리게 바뀌는 출처의 사본', () => {
     });
 });
 
+describe('loadExpectations: 어댑터가 실패로 답할 때', () => {
+    it('Deribit 통화 하나가 실패하면 통화와 사유를 남긴다', async () => {
+        const adapters = makeAdapters({
+            dvol: vi.fn(async (currency: 'BTC' | 'ETH') =>
+                currency === 'ETH'
+                    ? externalFail('http')
+                    : mapDvol(currency, dvolBtc)
+            ),
+        });
+
+        const loaded = await loadExpectations(adapters, makeCache(), NOW);
+
+        expect(loaded.statuses.find(s => s.group === 'deribit')).toEqual({
+            group: 'deribit',
+            ok: false,
+            detail: 'ETH:http',
+        });
+        expect(loaded.items.some(item => item.source === 'deribit')).toBe(true);
+    });
+
+    it('펀딩비가 실패하면 사유를 남기고 항목은 없다', async () => {
+        const adapters = makeAdapters({
+            funding: vi.fn(async () => externalFail('http')),
+        });
+
+        const loaded = await loadExpectations(adapters, makeCache(), NOW);
+
+        expect(loaded.statuses.find(s => s.group === 'funding')).toEqual({
+            group: 'funding',
+            ok: false,
+            detail: 'http',
+        });
+        expect(loaded.items.some(item => item.source === 'binance')).toBe(
+            false
+        );
+    });
+
+    it('CFTC가 받았지만 계약 행이 하나도 없으면 정상이되 사본으로 두지 않는다', async () => {
+        const adapters = makeAdapters({
+            cftcTff: vi.fn(async () => externalOk([])),
+            cftcDisaggregated: vi.fn(async () => externalOk([])),
+        });
+        const cache = makeCache();
+
+        const loaded = await loadExpectations(adapters, cache, NOW);
+
+        expect(loaded.statuses.find(s => s.group === 'cftc')?.ok).toBe(true);
+        expect(loaded.items.some(item => item.source === 'cftc')).toBe(false);
+        expect(cache.writeSource).not.toHaveBeenCalledWith(
+            'cftc',
+            expect.anything(),
+            expect.anything()
+        );
+    });
+});
+
 describe('loadExpectations: 중단 신호', () => {
     it('신호가 중단되면 못 끝낸 단위만 timeout 실패로 닫고 끝낸 단위는 남긴다', async () => {
         const controller = new AbortController();
@@ -414,11 +693,20 @@ describe('loadExpectations: 중단 신호', () => {
             fredSeries: vi.fn(() => new Promise<never>(() => {})),
         });
 
+        const cache = makeCache();
         const pending = loadExpectations(
             adapters,
-            makeCache(),
+            cache,
             NOW,
             controller.signal
+        );
+        // 끝낼 수 있는 단위가 끝난 뒤에 중단한다(CFTC 사본 쓰기가 마지막 비동기 단계다).
+        await vi.waitFor(() =>
+            expect(cache.writeSource).toHaveBeenCalledWith(
+                'cftc',
+                expect.any(Array),
+                expect.any(Number)
+            )
         );
         controller.abort();
         const loaded = await pending;
@@ -426,9 +714,12 @@ describe('loadExpectations: 중단 신호', () => {
         const fred = loaded.statuses.find(status => status.group === 'fred');
         expect(fred).toEqual({ group: 'fred', ok: false, detail: 'timeout' });
         expect(groupsOf(loaded.items).has('fred')).toBe(false);
-        expect(
-            loaded.statuses.filter(status => status.group !== 'fred')
-        ).toHaveLength(6);
+        const others = loaded.statuses.filter(
+            status => status.group !== 'fred'
+        );
+        expect(others).toHaveLength(6);
+        expect(others.every(status => status.ok)).toBe(true);
+        expect(groupsOf(loaded.items).has('kalshi')).toBe(true);
     });
 
     it('이미 중단된 신호면 어떤 단위도 어댑터를 기다리지 않고 timeout이다', async () => {

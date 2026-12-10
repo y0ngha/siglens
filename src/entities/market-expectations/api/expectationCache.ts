@@ -9,9 +9,9 @@ import { MS_PER_HOUR, SECONDS_PER_HOUR } from '@/shared/config/time';
 import { readRedisRecord, writeRedisRecord } from './expectationRedis';
 
 /** 가족별 최신 값. 한 시간마다 새로 쓰므로 두 번 거르는 동안(3시간) 살아 있다. */
-export const LATEST_TTL_SECONDS = 3 * SECONDS_PER_HOUR;
+const LATEST_TTL_SECONDS = 3 * SECONDS_PER_HOUR;
 /** ZQ 마지막 정상 원본의 보관·유효 시간. 일일 스냅샷이 이 값으로 대신할 수 있는 한계다. */
-export const ZQ_RAW_MAX_AGE_HOURS = 26;
+const ZQ_RAW_MAX_AGE_HOURS = 26;
 
 const latestKey = (family: ExpectationFamily): string =>
     `mx:latest:v1:${family}`;
@@ -66,6 +66,7 @@ export const redisExpectationCache: ExpectationCache = {
         }
         const ageMs = now.getTime() - Date.parse(record.asOf);
         if (!(ageMs <= ZQ_RAW_MAX_AGE_HOURS * MS_PER_HOUR)) return null;
+        // 우리가 `writeZqRaw`로 쓴 모양이고 키 TTL이 26시간이라 계약 안쪽까지 다시 검증하지 않는다(위에서 `asOf`·`contracts`만 확인).
         return record as unknown as ZqRaw;
     },
     writeZqRaw(raw) {
@@ -77,6 +78,7 @@ export const redisExpectationCache: ExpectationCache = {
     },
     async readSource(name) {
         const record = await readRedisRecord(sourceKey(name));
+        // 우리가 `writeSource`로 쓴 `{ items }`이고 TTL이 짧아 항목 안쪽까지 다시 검증하지 않는다(`asLatest`와 같은 근거).
         return record !== null && Array.isArray(record.items)
             ? (record.items as MarketExpectation[])
             : null;

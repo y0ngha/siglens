@@ -10,11 +10,7 @@ vi.mock('@/shared/cache/redisClient', () => ({
 }));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-    LATEST_TTL_SECONDS,
-    redisExpectationCache,
-    ZQ_RAW_MAX_AGE_HOURS,
-} from '@/entities/market-expectations/api/expectationCache';
+import { redisExpectationCache } from '@/entities/market-expectations/api/expectationCache';
 import type { ZqRaw } from '@/entities/market-expectations/model';
 import { SECONDS_PER_HOUR } from '@/shared/config/time';
 
@@ -48,10 +44,9 @@ describe('가족별 최신값', () => {
             'mx:latest:v1:policy_rate',
             latest,
             {
-                ex: LATEST_TTL_SECONDS,
+                ex: 3 * SECONDS_PER_HOUR,
             }
         );
-        expect(LATEST_TTL_SECONDS).toBe(3 * SECONDS_PER_HOUR);
     });
 
     it('저장된 값을 그대로 읽는다', async () => {
@@ -103,6 +98,26 @@ describe('가족별 최신값', () => {
                 items: [],
             })
         ).toBe(false);
+        // 클라이언트가 없는 것은 장애가 아니다: 호출을 시도했다가 던져서 오류 로그를 남기면 안 된다.
+        expect(console.error).not.toHaveBeenCalled();
+        expect(redis.get).not.toHaveBeenCalled();
+        expect(redis.set).not.toHaveBeenCalled();
+    });
+
+    it('asOf가 없는 값은 없는 것으로 본다', async () => {
+        redis.get.mockResolvedValue({ items: [] });
+
+        expect(
+            await redisExpectationCache.readLatest('macro_print')
+        ).toBeNull();
+    });
+
+    it('키가 없으면 null이다', async () => {
+        redis.get.mockResolvedValue(null);
+
+        expect(
+            await redisExpectationCache.readLatest('macro_print')
+        ).toBeNull();
     });
 });
 
@@ -114,7 +129,7 @@ describe('ZQ 마지막 정상 원본', () => {
         await redisExpectationCache.writeZqRaw(value);
 
         expect(redis.set).toHaveBeenCalledWith('mx:zq:raw', value, {
-            ex: ZQ_RAW_MAX_AGE_HOURS * SECONDS_PER_HOUR,
+            ex: 26 * SECONDS_PER_HOUR,
         });
     });
 
@@ -127,6 +142,32 @@ describe('ZQ 마지막 정상 원본', () => {
 
     it('26시간을 넘으면 키가 남아 있어도 쓰지 않는다', async () => {
         redis.get.mockResolvedValue(raw(hoursAgo(26.1)));
+
+        expect(await redisExpectationCache.readZqRaw(NOW)).toBeNull();
+    });
+
+    it('정확히 26시간이면 아직 쓴다(경계 포함)', async () => {
+        const value = raw(hoursAgo(26));
+        redis.get.mockResolvedValue(value);
+
+        expect(await redisExpectationCache.readZqRaw(NOW)).toEqual(value);
+    });
+
+    it('키가 없으면 null이다', async () => {
+        redis.get.mockResolvedValue(null);
+
+        expect(await redisExpectationCache.readZqRaw(NOW)).toBeNull();
+    });
+
+    it('contracts가 배열이 아니면 쓰지 않는다', async () => {
+        redis.get.mockResolvedValue({ asOf: hoursAgo(1), contracts: 'x' });
+
+        expect(await redisExpectationCache.readZqRaw(NOW)).toBeNull();
+    });
+
+    it('asOf가 문자열이 아니면 날짜로 읽히더라도 쓰지 않는다', async () => {
+        // 배열은 문자열로 바뀌어 `Date.parse`가 읽는다 — 타입 검사가 없으면 새 값으로 통과한다.
+        redis.get.mockResolvedValue({ asOf: [hoursAgo(1)], contracts: [] });
 
         expect(await redisExpectationCache.readZqRaw(NOW)).toBeNull();
     });

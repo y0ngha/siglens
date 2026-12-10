@@ -48,7 +48,7 @@ import type { MarketPulseDeps, StepResult } from './types';
  * 수집 단계의 시간 상한. 느린 출처 하나가 크론 전체를 락 TTL(14분) 너머로 끌지 않도록, 이 시간이 지나면 못 끝낸 수집
  * 단위를 `timeout` 실패로 닫고 단계를 끝낸다. 정상 최악이 약 2분이라 그 위에 여유를 둔다.
  */
-export const EXPECTATIONS_STEP_TIMEOUT_MS = 150 * MS_PER_SECOND;
+const EXPECTATIONS_STEP_TIMEOUT_MS = 150 * MS_PER_SECOND;
 
 /** 이 단계가 쓰는 의존성만. */
 type ExpectationsStepDeps = Pick<MarketPulseDeps, 'expectations' | 'notify'>;
@@ -318,11 +318,14 @@ async function writeDaily(
     }
 }
 
-/** 발표 시각 전후의 지표 반응. 한 지표가 실패하거나 비어 있으면 그 지표만 뺀다. */
+/**
+ * 발표 시각 전후의 지표 반응. 한 지표가 실패하거나 비어 있으면 그 지표만 뺀다. 모두 비면 빈 객체이고,
+ * `buildOutcomeRecord`가 빈 반응을 `null`로 바꾼다.
+ */
 async function readReaction(
     deps: ExpectationsStepDeps,
     eventAt: Date
-): Promise<Record<string, IndexReactionEntry> | null> {
+): Promise<Record<string, IndexReactionEntry>> {
     const from = new Date(eventAt.getTime() - REACTION_READ_BEFORE_MS);
     const to = new Date(eventAt.getTime() + REACTION_READ_AFTER_MS);
     const entries = await Promise.all(
@@ -361,7 +364,7 @@ async function readReaction(
             }
         )
     );
-    return entries.length === 0 ? null : Object.fromEntries(entries.flat());
+    return Object.fromEntries(entries.flat());
 }
 
 const warnedUnmatched = new Set<string>();

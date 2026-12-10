@@ -164,35 +164,46 @@ async function loadKalshi(
         KALSHI_FETCH_CONCURRENCY,
         series => adapters.kalshiEvents(series.ticker)
     );
-    const items: MarketExpectation[] = [];
-    const failures: string[] = [];
-    KALSHI_SERIES.forEach((series, index) => {
-        const result = settled[index];
-        if (result?.status !== 'fulfilled') {
-            failures.push(`${series.ticker}:throw`);
-            return;
-        }
-        if (!result.value.ok) {
-            // 열린 이벤트가 없는 시리즈는 정상이다(주간·월간 시리즈).
-            if (result.value.reason !== 'empty') {
-                failures.push(`${series.ticker}:${result.value.reason}`);
+    const perSeries = KALSHI_SERIES.map(
+        (series, index): { items: MarketExpectation[]; failures: string[] } => {
+            const result = settled[index];
+            if (result?.status !== 'fulfilled') {
+                return { items: [], failures: [`${series.ticker}:throw`] };
             }
-            return;
-        }
-        for (const event of result.value.data) {
-            const mapping = mapKalshiEvent(event, series, asOf);
-            if (mapping === null) continue;
-            if (
-                mapping.rawSum !== null &&
-                Math.abs(mapping.rawSum - 1) > RAW_SUM_WARN_DEVIATION
-            ) {
-                console.warn(
-                    `[market-expectations] kalshi ${event.ticker} raw prob sum ${mapping.rawSum.toFixed(3)}`
-                );
+            if (!result.value.ok) {
+                // 열린 이벤트가 없는 시리즈는 정상이다(주간·월간 시리즈).
+                return {
+                    items: [],
+                    failures:
+                        result.value.reason === 'empty'
+                            ? []
+                            : [`${series.ticker}:${result.value.reason}`],
+                };
             }
-            items.push(mapping.expectation);
+            return {
+                items: result.value.data.flatMap(
+                    (event): MarketExpectation[] => {
+                        const mapping = mapKalshiEvent(event, series, asOf);
+                        if (mapping === null) return [];
+                        if (
+                            mapping.rawSum !== null &&
+                            // Stryker disable next-line EqualityOperator: 결과가 같음 — rawSum은 소수 호가의 합이라 부동소수점상 편차가 정확히 0.15가 되는 입력이 없어 `>`와 `>=`가 갈리지 않는다
+                            Math.abs(mapping.rawSum - 1) >
+                                RAW_SUM_WARN_DEVIATION
+                        ) {
+                            console.warn(
+                                `[market-expectations] kalshi ${event.ticker} raw prob sum ${mapping.rawSum.toFixed(3)}`
+                            );
+                        }
+                        return [mapping.expectation];
+                    }
+                ),
+                failures: [],
+            };
         }
-    });
+    );
+    const items = perSeries.flatMap(entry => entry.items);
+    const failures = perSeries.flatMap(entry => entry.failures);
     return {
         items,
         status:

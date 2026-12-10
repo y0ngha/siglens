@@ -15,9 +15,9 @@ export interface SourceHealthState {
 }
 
 /** 어느 소스든 이만큼(시간) 비어 있거나 실패하면 알린다. */
-export const SOURCE_ALERT_AFTER_HOURS = 24;
+const SOURCE_ALERT_AFTER_HOURS = 24;
 /** ZQ는 일일 스냅샷에 쓰는 마지막 정상 원본의 유효 기간이라 더 짧다. */
-export const ZQ_ALERT_AFTER_HOURS = 26;
+const ZQ_ALERT_AFTER_HOURS = 26;
 
 const ALERT_AFTER_HOURS: Readonly<Record<ExpectationSourceGroup, number>> = {
     zq: ZQ_ALERT_AFTER_HOURS,

@@ -10,10 +10,7 @@ import type {
     MarketExpectation,
     SourceStatus,
 } from '@/entities/market-expectations/model';
-import {
-    EXPECTATIONS_STEP_TIMEOUT_MS,
-    runExpectations,
-} from '../runExpectations';
+import { runExpectations } from '../runExpectations';
 import type { ExpectationsDeps, MarketPulseDeps } from '../types';
 
 const HOURLY = new Date('2026-12-10T12:05:00Z');
@@ -229,6 +226,11 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
+const warnMessages = (): string[] =>
+    vi.mocked(console.warn).mock.calls.map(call => String(call[0]));
+const errorMessages = (): string[] =>
+    vi.mocked(console.error).mock.calls.map(call => String(call[0]));
+
 describe('runExpectations: 켜짐·스케줄', () => {
     it('킬 스위치가 꺼지면 아무 요청도 하지 않는다', async () => {
         const { deps, expectations } = makeDeps({ isEnabled: () => false });
@@ -384,6 +386,98 @@ describe('runExpectations: 시간당 새로 받기', () => {
                 ],
             }
         );
+    });
+
+    it('실패한 단위의 직전 항목 중 이번에 다시 받은 것은 이어 붙이지 않는다', async () => {
+        const previousAsOf = '2026-12-10T11:05:00.000Z';
+        const fresh = item('cpi:2026-11', { family: 'macro_print' });
+        const { deps, expectations } = makeDeps({
+            load: vi.fn(async () =>
+                loaded({
+                    items: [fresh],
+                    statuses: [
+                        { group: 'kalshi', ok: false, detail: 'KXCPI:http' },
+                    ],
+                })
+            ),
+        });
+        vi.mocked(expectations.cache.readLatest).mockResolvedValue({
+            asOf: previousAsOf,
+            items: [{ ...fresh, asOf: previousAsOf }],
+        });
+
+        await runExpectations(deps, HOURLY);
+
+        expect(expectations.cache.writeLatest).toHaveBeenCalledWith(
+            'macro_print',
+            { asOf: HOURLY.toISOString(), items: [fresh] }
+        );
+    });
+
+    it('실패하지 않은 단위의 직전 항목은 이번에 빠졌어도 이어 붙이지 않는다', async () => {
+        const previousAsOf = '2026-12-10T11:05:00.000Z';
+        const { deps, expectations } = makeDeps({
+            load: vi.fn(async () =>
+                loaded({
+                    items: [item('cpi:2026-11', { family: 'macro_print' })],
+                    statuses: [
+                        statusOk('fred'),
+                        { group: 'polymarket', ok: false, detail: 'fed:http' },
+                    ],
+                })
+            ),
+        });
+        vi.mocked(expectations.cache.readLatest).mockResolvedValue({
+            asOf: previousAsOf,
+            items: [
+                item('fred:CPIAUCSL', {
+                    family: 'macro_print',
+                    source: 'fred',
+                    asOf: previousAsOf,
+                }),
+            ],
+        });
+
+        await runExpectations(deps, HOURLY);
+
+        expect(expectations.cache.writeLatest).toHaveBeenCalledWith(
+            'macro_print',
+            {
+                asOf: HOURLY.toISOString(),
+                items: [expect.objectContaining({ subject: 'cpi:2026-11' })],
+            }
+        );
+    });
+
+    it('실패한 소스가 있으면 이름과 사유를 경고로 남긴다', async () => {
+        const { deps } = makeDeps({
+            load: vi.fn(async () =>
+                loaded({
+                    statuses: [
+                        { group: 'kalshi', ok: false, detail: 'KXCPI:http' },
+                        { group: 'fred', ok: false, detail: null },
+                    ],
+                })
+            ),
+        });
+
+        await runExpectations(deps, HOURLY);
+
+        expect(warnMessages()).toContain(
+            '[market-pulse] expectations source failures: kalshi(KXCPI:http) fred()'
+        );
+    });
+
+    it('실패한 소스가 없으면 소스 실패 경고를 남기지 않는다', async () => {
+        const { deps } = makeDeps();
+
+        await runExpectations(deps, HOURLY);
+
+        expect(
+            warnMessages().filter(message =>
+                message.includes('source failures')
+            )
+        ).toEqual([]);
     });
 
     it('실패한 단위가 없으면 직전 값을 읽지 않는다', async () => {
@@ -743,37 +837,115 @@ describe('runExpectations: 결과 기록', () => {
         expect(result).toMatchObject({
             outcomes: { status: 'ok', recorded: 1 },
         });
+        // 시세가 없는 지표는 오류가 아니라 조용히 빠진다.
+        expect(errorMessages()).toEqual([]);
     });
 
-    it('반응은 발표 시각 앞 1시간부터 뒤 2시간까지 지표마다 읽는다', async () => {
+    it('반응을 하나도 못 읽어도 결과는 반응 없이 기록한다', async () => {
+        const { deps, expectations } = withCpiRelease({
+            readMacroRange: vi.fn(async () => []),
+        });
+
+        const result = await runExpectations(deps, AFTER_SETTLE);
+
+        expect(expectations.repo.recordOutcome).toHaveBeenCalledWith(
+            expect.objectContaining({ indexReaction: null })
+        );
+        expect(result).toMatchObject({ outcomes: { recorded: 1 } });
+        expect(errorMessages()).toEqual([]);
+    });
+
+    it('정산 시각이 없는 후보는 캘린더와 맞추지 않고 건너뛴다', async () => {
+        const { deps, expectations } = withCpiRelease({
+            repo: {
+                upsertDailySnapshot: vi.fn(async () => 0),
+                listGroupsWrittenOn: vi.fn(
+                    async () => new Set<ExpectationSourceGroup>()
+                ),
+                listPendingOutcomeCandidates: vi.fn(async () => [
+                    candidate({ resolvesAt: null }),
+                ]),
+                recordOutcome: vi.fn(async () => true),
+            },
+        });
+
+        const result = await runExpectations(deps, AFTER_SETTLE);
+
+        expect(expectations.repo.recordOutcome).not.toHaveBeenCalled();
+        expect(result).toMatchObject({ outcomes: { recorded: 0 } });
+        expect(errorMessages()).toEqual([]);
+    });
+
+    it('캘린더는 6일 전부터 읽는다', async () => {
         const { deps, expectations } = withCpiRelease();
 
         await runExpectations(deps, AFTER_SETTLE);
 
-        expect(expectations.readMacroRange).toHaveBeenCalledWith(
-            '^GSPC',
-            new Date('2026-12-15T12:30:00Z'),
-            new Date('2026-12-15T15:30:00Z')
+        expect(expectations.announcedSince).toHaveBeenCalledWith(
+            '2026-12-09 15:05:00'
         );
     });
 
-    it('정산 시각이 지났는데 캘린더에 맞는 발표가 없으면 한 번만 경고한다', async () => {
-        const { deps } = withCpiRelease({
+    // 발표 12:50 → 정산 +75분은 14:05. 시간당 tick(분 < 15)에 걸리도록 잡은 시각이다.
+    const EARLY_RELEASE_AT = new Date('2026-12-15T12:50:00Z');
+    const earlyRelease = () =>
+        withCpiRelease({
+            repo: {
+                upsertDailySnapshot: vi.fn(async () => 0),
+                listGroupsWrittenOn: vi.fn(
+                    async () => new Set<ExpectationSourceGroup>()
+                ),
+                listPendingOutcomeCandidates: vi.fn(async () => [
+                    candidate({ resolvesAt: EARLY_RELEASE_AT }),
+                ]),
+                recordOutcome: vi.fn(async () => true),
+            },
             announcedSince: vi.fn(async () => [
-                { ...CPI_RELEASE, event: 'CPI YoY' },
+                { ...CPI_RELEASE, dateEt: '2026-12-15 12:50:00' },
             ]),
         });
 
-        await runExpectations(deps, AFTER_SETTLE);
-        await runExpectations(deps, AFTER_SETTLE);
+    it('발표 +75분 정각부터 기록한다(1초 전에는 아직이다)', async () => {
+        const early = earlyRelease();
+        await runExpectations(early.deps, new Date('2026-12-15T14:04:59Z'));
+        expect(early.expectations.repo.recordOutcome).not.toHaveBeenCalled();
 
-        const warnings = vi
-            .mocked(console.warn)
-            .mock.calls.filter(call =>
-                String(call[0]).includes('no calendar match')
+        const exact = earlyRelease();
+        const result = await runExpectations(
+            exact.deps,
+            new Date('2026-12-15T14:05:00Z')
+        );
+        expect(exact.expectations.repo.recordOutcome).toHaveBeenCalledTimes(1);
+        expect(result).toMatchObject({ outcomes: { recorded: 1 } });
+    });
+
+    it('정산 +75분이 되기 전에는 맞는 발표가 없어도 경고하지 않고, 정각부터 경고한다', async () => {
+        const subject = 'payrolls:2026-11';
+        const { deps } = withCpiRelease({
+            repo: {
+                upsertDailySnapshot: vi.fn(async () => 0),
+                listGroupsWrittenOn: vi.fn(
+                    async () => new Set<ExpectationSourceGroup>()
+                ),
+                listPendingOutcomeCandidates: vi.fn(async () => [
+                    candidate({ subject, resolvesAt: EARLY_RELEASE_AT }),
+                ]),
+                recordOutcome: vi.fn(async () => true),
+            },
+            announcedSince: vi.fn(async () => []),
+        });
+        const unmatched = () =>
+            warnMessages().filter(
+                message =>
+                    message.includes('no calendar match') &&
+                    message.includes(subject)
             );
-        expect(warnings).toHaveLength(1);
-        expect(String(warnings[0]?.[0])).toContain('cpi-yoy:2026-11');
+
+        await runExpectations(deps, new Date('2026-12-15T14:04:59Z'));
+        expect(unmatched()).toHaveLength(0);
+
+        await runExpectations(deps, new Date('2026-12-15T14:05:00Z'));
+        expect(unmatched()).toHaveLength(1);
     });
 
     it('발표 +75분이 지나기 전에는 기록하지 않는다(반응 슬롯이 아직 없다)', async () => {
@@ -943,12 +1115,11 @@ describe('runExpectations: 시간 상한', () => {
         });
 
         const pending = runExpectations(deps, DAILY);
-        await vi.advanceTimersByTimeAsync(EXPECTATIONS_STEP_TIMEOUT_MS - 1);
+        await vi.advanceTimersByTimeAsync(149_999);
         expect(expectations.cache.writeLatest).not.toHaveBeenCalled();
         await vi.advanceTimersByTimeAsync(1);
         const result = await pending;
 
-        expect(EXPECTATIONS_STEP_TIMEOUT_MS).toBe(150_000);
         expect(result).toMatchObject({
             status: 'timeout',
             refresh: { status: 'ok', failedSources: ['kalshi'] },
@@ -974,7 +1145,7 @@ describe('runExpectations: 시간 상한', () => {
         });
 
         const pending = runExpectations(deps, HOURLY);
-        await vi.advanceTimersByTimeAsync(EXPECTATIONS_STEP_TIMEOUT_MS);
+        await vi.advanceTimersByTimeAsync(150_000);
         await pending;
 
         const messages = warn.mock.calls.map(call => String(call[0]));

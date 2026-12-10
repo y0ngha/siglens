@@ -1,3 +1,4 @@
+import { asc, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import {
@@ -88,9 +89,26 @@ describe.skipIf(!URL)(
             max: 2,
             connection: { search_path: SCHEMA },
         });
-        const repo = new DrizzleExpectationRepository(
-            drizzle(client, { schema })
-        );
+        const db = drizzle(client, { schema });
+        const repo = new DrizzleExpectationRepository(db);
+
+        /** 저장된 행을 저장소 메서드를 거치지 않고 그대로 읽는다(날짜·출처 오름차순). */
+        const readRows = (subject: string) =>
+            db
+                .select()
+                .from(schema.expectationSnapshots)
+                .where(eq(schema.expectationSnapshots.subject, subject))
+                .orderBy(
+                    asc(schema.expectationSnapshots.asOfDate),
+                    asc(schema.expectationSnapshots.source)
+                );
+        const readOutcomeRow = async (subject: string) => {
+            const [row] = await db
+                .select()
+                .from(schema.expectationOutcomes)
+                .where(eq(schema.expectationOutcomes.subject, subject));
+            return row ?? null;
+        };
 
         beforeAll(async () => {
             const target = describeTarget(URL as string);
@@ -144,10 +162,10 @@ describe.skipIf(!URL)(
                     NOW
                 );
 
-                const [cpi] = await repo.readSeries('cpi:2026-11', 1, NOW);
-                const [fred] = await repo.readSeries('fred:T10Y2Y', 1, NOW);
+                const [cpi] = await readRows('cpi:2026-11');
+                const [fred] = await readRows('fred:T10Y2Y');
                 expect(written).toBe(2);
-                expect(cpi).toEqual({
+                expect(cpi).toMatchObject({
                     asOfDate: '2026-12-20',
                     family: 'macro_print',
                     subject: 'cpi:2026-11',
@@ -194,7 +212,7 @@ describe.skipIf(!URL)(
                     later
                 );
 
-                const rows = await repo.readSeries('cpi:2026-11', 5, NOW);
+                const rows = await readRows('cpi:2026-11');
                 expect(rows).toHaveLength(1);
                 expect(rows[0]).toMatchObject({
                     quality: 'thin',
@@ -219,7 +237,7 @@ describe.skipIf(!URL)(
                     NOW
                 );
 
-                const rows = await repo.readSeries('cpi:2026-11', 5, NOW);
+                const rows = await readRows('cpi:2026-11');
                 expect(rows.map(row => row.asOfDate)).toEqual([
                     '2026-12-19',
                     '2026-12-20',
@@ -239,7 +257,7 @@ describe.skipIf(!URL)(
                     NOW
                 );
 
-                const rows = await repo.readSeries('fomc:2027-01-27', 1, NOW);
+                const rows = await readRows('fomc:2027-01-27');
                 expect(rows.map(row => row.source)).toEqual([
                     'kalshi',
                     'polymarket',
@@ -256,7 +274,7 @@ describe.skipIf(!URL)(
                     NOW
                 );
 
-                const rows = await repo.readSeries('cpi:2026-11', 1, NOW);
+                const rows = await readRows('cpi:2026-11');
                 expect(written).toBe(1);
                 expect(rows.map(row => row.question)).toEqual(['last']);
             });
@@ -305,99 +323,6 @@ describe.skipIf(!URL)(
             });
         });
 
-        describe('readSeries', () => {
-            it('오늘 포함 최근 N일만 날짜 오름차순으로 읽는다(창 밖 하루 앞은 제외)', async () => {
-                await Promise.all(
-                    [
-                        '2026-12-14',
-                        '2026-12-15',
-                        '2026-12-17',
-                        '2026-12-20',
-                    ].map(date =>
-                        repo.upsertDailySnapshot(
-                            date,
-                            [item('cpi:2026-11')],
-                            NOW
-                        )
-                    )
-                );
-
-                const rows = await repo.readSeries('cpi:2026-11', 6, NOW);
-
-                // 6일 창은 12-15 ~ 12-20이다. 12-14는 창 밖 하루 앞이다.
-                expect(rows.map(row => row.asOfDate)).toEqual([
-                    '2026-12-15',
-                    '2026-12-17',
-                    '2026-12-20',
-                ]);
-            });
-
-            it('다른 대상의 행은 섞이지 않는다', async () => {
-                await repo.upsertDailySnapshot(
-                    '2026-12-20',
-                    [item('cpi:2026-11'), item('payrolls:2026-11')],
-                    NOW
-                );
-
-                const rows = await repo.readSeries('cpi:2026-11', 3, NOW);
-
-                expect(rows.map(row => row.subject)).toEqual(['cpi:2026-11']);
-            });
-        });
-
-        describe('weekAgo', () => {
-            const seed = (dates: readonly string[]) =>
-                Promise.all(
-                    dates.map(date =>
-                        repo.upsertDailySnapshot(
-                            date,
-                            [item('cpi:2026-11')],
-                            NOW
-                        )
-                    )
-                );
-
-            it('정확히 7일 전 행을 돌려준다', async () => {
-                await seed(['2026-12-13', '2026-12-20']);
-
-                const rows = await repo.weekAgo('cpi:2026-11', NOW);
-
-                expect(rows.map(row => row.asOfDate)).toEqual(['2026-12-13']);
-            });
-
-            it('7일 전이 비면 8~10일 전 중 가장 최근 날짜를 쓴다', async () => {
-                await seed(['2026-12-10', '2026-12-12']);
-
-                const rows = await repo.weekAgo('cpi:2026-11', NOW);
-
-                expect(rows.map(row => row.asOfDate)).toEqual(['2026-12-12']);
-            });
-
-            it('6일 전(너무 가까움)과 11일 전(너무 멂)은 쓰지 않는다', async () => {
-                await seed(['2026-12-14', '2026-12-09']);
-
-                expect(await repo.weekAgo('cpi:2026-11', NOW)).toEqual([]);
-            });
-
-            it('그날의 모든 출처 행을 함께 돌려준다', async () => {
-                await repo.upsertDailySnapshot(
-                    '2026-12-13',
-                    [
-                        item('fomc:2027-01-27', { source: 'kalshi' }),
-                        item('fomc:2027-01-27', { source: 'polymarket' }),
-                    ],
-                    NOW
-                );
-
-                const rows = await repo.weekAgo('fomc:2027-01-27', NOW);
-
-                expect(rows.map(row => row.source)).toEqual([
-                    'kalshi',
-                    'polymarket',
-                ]);
-            });
-        });
-
         describe('listPendingOutcomeCandidates', () => {
             const FROM = new Date('2026-12-16T00:00:00Z');
             const TO = new Date('2026-12-23T00:00:00Z');
@@ -424,6 +349,26 @@ describe.skipIf(!URL)(
 
                 expect(rows.map(row => [row.subject, row.question])).toEqual([
                     ['cpi:2026-11', 'newer'],
+                ]);
+            });
+
+            it('여러 대상은 최근 스냅샷 날짜가 늦은 대상부터, 대상마다 한 행으로 돌려준다', async () => {
+                await repo.upsertDailySnapshot(
+                    '2026-12-17',
+                    [item('payrolls:2026-11'), item('cpi:2026-11')],
+                    NOW
+                );
+                await repo.upsertDailySnapshot(
+                    '2026-12-19',
+                    [item('cpi:2026-11')],
+                    NOW
+                );
+
+                const rows = await repo.listPendingOutcomeCandidates(FROM, TO);
+
+                expect(rows.map(row => [row.subject, row.asOfDate])).toEqual([
+                    ['cpi:2026-11', '2026-12-19'],
+                    ['payrolls:2026-11', '2026-12-17'],
                 ]);
             });
 
@@ -473,7 +418,7 @@ describe.skipIf(!URL)(
                 );
 
                 expect(written).toBe(true);
-                expect(await repo.readOutcome('cpi:2026-11')).toEqual(
+                expect(await readOutcomeRow('cpi:2026-11')).toMatchObject(
                     outcomeRecord('cpi:2026-11')
                 );
             });
@@ -488,13 +433,11 @@ describe.skipIf(!URL)(
                 );
 
                 expect(second).toBe(false);
-                expect((await repo.readOutcome('cpi:2026-11'))?.actual).toBe(
-                    3.1
-                );
+                expect((await readOutcomeRow('cpi:2026-11'))?.actual).toBe(3.1);
             });
 
             it('기록이 없는 대상은 null이다', async () => {
-                expect(await repo.readOutcome('cpi:2026-11')).toBeNull();
+                expect(await readOutcomeRow('cpi:2026-11')).toBeNull();
             });
 
             it('판정 불가(null)와 반응 없음(null)을 그대로 저장한다', async () => {
@@ -506,7 +449,7 @@ describe.skipIf(!URL)(
                     })
                 );
 
-                expect(await repo.readOutcome('gdp:2026-12-23')).toMatchObject({
+                expect(await readOutcomeRow('gdp:2026-12-23')).toMatchObject({
                     hitBucket: null,
                     expected: null,
                     indexReaction: null,
