@@ -618,6 +618,102 @@
         "text": "인증 코드를 여러 번 잘못 입력했습니다. 새 코드를 받아 주세요."
     },
     {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 6,
+        "reason": "non-component-module",
+        "text": "씨발"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 7,
+        "reason": "non-component-module",
+        "text": "시발"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 9,
+        "reason": "non-component-module",
+        "text": "병신"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 10,
+        "reason": "non-component-module",
+        "text": "좆"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 11,
+        "reason": "non-component-module",
+        "text": "개새"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 18,
+        "reason": "non-component-module",
+        "text": "틀렸"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 19,
+        "reason": "non-component-module",
+        "text": "틀려"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 20,
+        "reason": "non-component-module",
+        "text": "잘못"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 21,
+        "reason": "non-component-module",
+        "text": "엉터리"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 22,
+        "reason": "non-component-module",
+        "text": "쓸모없"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 23,
+        "reason": "non-component-module",
+        "text": "도움이 안"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 24,
+        "reason": "non-component-module",
+        "text": "거짓말"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 25,
+        "reason": "non-component-module",
+        "text": "말이 안"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 26,
+        "reason": "non-component-module",
+        "text": "이상해"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 27,
+        "reason": "non-component-module",
+        "text": "못 알아"
+    },
+    {
+        "file": "src/entities/chat-quality/lib/signals.ts",
+        "line": 28,
+        "reason": "non-component-module",
+        "text": "답답"
+    },
+    {
         "file": "src/entities/congress-trades/server/getCongressTradesResilient.ts",
         "line": 37,
         "reason": "developer-diagnostic",

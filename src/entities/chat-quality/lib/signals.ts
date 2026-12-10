@@ -2,7 +2,7 @@
  * 질문 본문에서 읽는 욕설·불만 신호. 일부러 작은 목록이다 — 정밀한 분류가 아니라 지난주와 견주는 거친 지표다.
  * 소문자로 바꾼 본문에 부분 문자열로 맞춘다.
  */
-const PROFANITY_KEYWORDS: readonly string[] = [
+const PROFANITY_TERMS: readonly string[] = [
     '씨발',
     '시발',
     'ㅅㅂ',
@@ -14,7 +14,7 @@ const PROFANITY_KEYWORDS: readonly string[] = [
     'bullshit',
 ];
 
-const COMPLAINT_KEYWORDS: readonly string[] = [
+const COMPLAINT_TERMS: readonly string[] = [
     '틀렸',
     '틀려',
     '잘못',
@@ -37,10 +37,10 @@ const includesAny = (text: string, keywords: readonly string[]): boolean =>
     keywords.some(keyword => text.includes(keyword));
 
 export const hasProfanity = (question: string): boolean =>
-    includesAny(question.toLowerCase(), PROFANITY_KEYWORDS);
+    includesAny(question.toLowerCase(), PROFANITY_TERMS);
 
 export const hasComplaint = (question: string): boolean =>
-    includesAny(question.toLowerCase(), COMPLAINT_KEYWORDS);
+    includesAny(question.toLowerCase(), COMPLAINT_TERMS);
 
 /** 같은 질문 비교용 정규화 — 공백·구두점·대소문자 차이를 접는다. */
 export function normalizeQuestion(question: string): string {
