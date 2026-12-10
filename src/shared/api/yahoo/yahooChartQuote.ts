@@ -24,7 +24,7 @@ export interface YahooChartQuote {
 const WINDOW_DAYS = 7;
 
 /** Yahoo 클라이언트 큐가 4개씩 돈다(`createYahooClient`). 그보다 작게 잡아 다른 호출이 굶지 않게 한다. */
-export const YAHOO_CHART_QUOTE_CONCURRENCY = 3;
+const YAHOO_CHART_QUOTE_CONCURRENCY = 3;
 
 const PERCENT = 100;
 
@@ -48,7 +48,7 @@ function utcDay(ms: number): string {
  * - FMP 행(`^GSPC`·`^VIX`·`GCUSD`·`BTCUSD` 등)의 `change_pct`는 FMP가 주는 전일 종가 기준 값이라 위 규칙과 의미가 조금 다르다.
  *   두 소스의 `change_pct`를 같은 기준이라고 가정하지 않는다.
  */
-export function mapChartQuote(raw: unknown): YahooChartQuote | null {
+function mapChartQuote(raw: unknown): YahooChartQuote | null {
     if (!isRecord(raw)) return null;
     const meta = isRecord(raw.meta) ? raw.meta : {};
     const quotes: unknown[] = Array.isArray(raw.quotes) ? raw.quotes : [];

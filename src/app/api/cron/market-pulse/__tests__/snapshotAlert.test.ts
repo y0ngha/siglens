@@ -104,6 +104,38 @@ describe('reportSnapshotOutcome', () => {
         expect(notify).not.toHaveBeenCalled();
     });
 
+    it('사유가 비어 있으면 메일 본문에 빈 줄을 넣지 않는다', async () => {
+        const tracker = memoryTracker();
+        const notify = vi.fn().mockResolvedValue(true);
+        const failEmpty = () =>
+            reportSnapshotOutcome({
+                ok: false,
+                now: NOW,
+                detail: '',
+                tracker,
+                notify,
+            });
+        for (let i = 0; i < 4; i += 1) await failEmpty();
+
+        expect(notify).toHaveBeenCalledTimes(1);
+        expect(notify).toHaveBeenCalledWith(
+            expect.objectContaining({
+                text: expect.stringMatching(/^[^\n]+\n[^\n]+$/),
+                html: expect.not.stringContaining('<p></p>'),
+            })
+        );
+    });
+
+    it('메일 전송이 던지면 자리를 돌려주고 false를 돌려준다', async () => {
+        const tracker = memoryTracker();
+        const release = vi.spyOn(tracker, 'releaseDailyAlert');
+        const notify = vi.fn().mockRejectedValue(new Error('smtp down'));
+        for (let i = 0; i < 3; i += 1) await fail(tracker, notify);
+
+        expect(await fail(tracker, notify)).toBe(false);
+        expect(release).toHaveBeenCalledTimes(1);
+    });
+
     it('수신 주소가 없어 메일이 수락되지 않으면 false를 돌려준다', async () => {
         const tracker = memoryTracker();
         const notify = vi.fn().mockResolvedValue(false);

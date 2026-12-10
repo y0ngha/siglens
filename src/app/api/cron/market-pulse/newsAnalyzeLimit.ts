@@ -1,3 +1,4 @@
+import { MACRO_SLOT_MINUTES } from '@/shared/config/macroPulse';
 import { isDeepSeekPeak } from '@/shared/lib/deepSeekPeak';
 import type { PulseNewsCategory } from './types';
 
@@ -10,19 +11,16 @@ export const PULSE_NEWS_CATEGORIES: readonly PulseNewsCategory[] = [
 ];
 
 /** `general`이 피크 밖에서 tick(15분)마다 보강하는 기사 수. */
-export const GENERAL_OFF_PEAK_ANALYZE_LIMIT = 4;
+const GENERAL_OFF_PEAK_ANALYZE_LIMIT = 4;
 
 /** `general`이 DeepSeek 피크에서 tick마다 보강하는 기사 수. */
-export const GENERAL_PEAK_ANALYZE_LIMIT = 2;
+const GENERAL_PEAK_ANALYZE_LIMIT = 2;
 
 /** `stock`·`crypto`·`forex`가 피크 밖의 매시 첫 tick에서 보강하는 기사 수. 피크에는 0이다. */
-export const HOURLY_OFF_PEAK_ANALYZE_LIMIT = 8;
-
-/** 매시 tick 판정: UTC 분이 이 값보다 작은 tick 하나(15분 간격이라 시간당 한 번). */
-const HOURLY_TICK_MINUTE_LIMIT = 15;
+const HOURLY_OFF_PEAK_ANALYZE_LIMIT = 8;
 
 /** 하루(UTC) 보강 상한. 이 수에 닿으면 적재는 계속하되 보강은 0건이다(`newsDailyBudget`). */
-export const DAILY_ANALYZE_CAP = 800;
+const DAILY_ANALYZE_CAP = 800;
 
 /**
  * 카테고리 하나에서 이번 tick에 보강(LLM 카드 분석)할 기사 수의 tick 한도. 0이면 적재만 하고 분석하지 않는다.
@@ -40,13 +38,14 @@ export function newsAnalyzeLimit(
     category: PulseNewsCategory,
     now: Date
 ): number {
+    // 매시 tick: UTC 분이 슬롯 크기(15분)보다 작은 tick 하나(시간당 한 번).
     const peak = isDeepSeekPeak(now);
     if (category === 'general') {
         return peak
             ? GENERAL_PEAK_ANALYZE_LIMIT
             : GENERAL_OFF_PEAK_ANALYZE_LIMIT;
     }
-    if (peak || now.getUTCMinutes() >= HOURLY_TICK_MINUTE_LIMIT) return 0;
+    if (peak || now.getUTCMinutes() >= MACRO_SLOT_MINUTES) return 0;
     return HOURLY_OFF_PEAK_ANALYZE_LIMIT;
 }
 

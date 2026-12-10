@@ -3,13 +3,16 @@ import { escapeHtml } from '@/shared/lib/escapeHtml';
 import type { OperatorNotifier, SnapshotFailureTracker } from './types';
 
 /** 이만큼 연속으로 스냅샷 tick이 실패하면(15분 × 4 = 1시간) 운영자에게 알린다. */
-export const SNAPSHOT_FAILURE_ALERT_THRESHOLD = 4;
+const SNAPSHOT_FAILURE_ALERT_THRESHOLD = 4;
 
 // 운영자 메일은 한국어 고정이다(`market-report/notifyFailure.ts`와 같다). 화면 문구가 아니라 카탈로그 대상이 아니다.
-function buildMail(consecutive: number, detail: string) {
+function buildMail(
+    consecutive: number,
+    detail: string
+): Parameters<OperatorNotifier>[0] {
     const lines = [
         `시장 시세 스냅샷에 ${consecutive}번 연속(15분 간격) 문제가 있었어요.`,
-        detail,
+        ...(detail === '' ? [] : [detail]),
         '로그에서 [market-pulse]를 찾아 보세요. 같은 문제로는 하루에 한 번만 알려요.',
     ];
     return {
@@ -50,12 +53,10 @@ export async function reportSnapshotOutcome({
         if (consecutive < SNAPSHOT_FAILURE_ALERT_THRESHOLD) return false;
         if (!(await tracker.claimDailyAlert(now))) return false;
         // 메일이 나가지 못하면(수신 주소 없음·전송 실패) 자리를 돌려줘 다음 tick이 다시 시도하게 한다.
-        let sent = false;
-        try {
-            sent = await notify(buildMail(consecutive, detail));
-        } finally {
-            if (!sent) await tracker.releaseDailyAlert(now);
-        }
+        const sent = await notify(buildMail(consecutive, detail)).catch(
+            () => false
+        );
+        if (!sent) await tracker.releaseDailyAlert(now);
         console.log(
             `[market-pulse] alert snapshot ${sent ? 'sent' : 'not sent'} (${consecutive} consecutive)`
         );

@@ -11,7 +11,7 @@ const FAILURE_COUNT_TTL_SECONDS = 2 * SECONDS_PER_HOUR;
 /** 하루 한 번 표식. UTC 날짜가 키라 다음 날 새로 열리고, TTL은 그 하루를 덮는다. */
 const DAILY_ALERT_TTL_SECONDS = 36 * SECONDS_PER_HOUR;
 
-const utcDay = (now: Date) => now.toISOString().slice(0, 10);
+const utcDay = (now: Date): string => now.toISOString().slice(0, 10);
 
 const dailyAlertSlot = createRedisSlot(
     (day: string) => `market-pulse:snapshot-alert:${day}`,

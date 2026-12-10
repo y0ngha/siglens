@@ -11,17 +11,28 @@ vi.mock('@/shared/api/yahoo/createYahooClient', () => ({
     getYahooClient: () => ({ chart: mocks.chart }),
 }));
 
-import {
-    getYahooChartQuotes,
-    mapChartQuote,
-    YAHOO_CHART_QUOTE_CONCURRENCY,
-} from '@/shared/api/yahoo/yahooChartQuote';
+import { getYahooChartQuotes } from '@/shared/api/yahoo/yahooChartQuote';
 
 const bar = (iso: string, close: number | null) => ({ date: iso, close });
 
+// 공개 진입점(`getYahooChartQuotes`)으로 응답 하나를 매핑한다.
+const mapChartQuote = async (raw: unknown) => {
+    mocks.chart.mockResolvedValueOnce(raw);
+    const result = await getYahooChartQuotes(
+        ['SYM'],
+        new Date('2026-12-10T12:00:00Z')
+    );
+    return result.get('SYM') ?? null;
+};
+
 describe('mapChartQuote', () => {
-    it('meta 가격을 쓰고 시세 시각보다 앞선 마지막 일봉 종가로 등락률을 낸다', () => {
-        const quote = mapChartQuote({
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.isE2EFakeMode.mockReturnValue(false);
+    });
+
+    it('meta 가격을 쓰고 시세 시각보다 앞선 마지막 일봉 종가로 등락률을 낸다', async () => {
+        const quote = await mapChartQuote({
             meta: {
                 regularMarketPrice: 110,
                 regularMarketTime: '2026-12-10T15:00:00.000Z',
@@ -40,10 +51,10 @@ describe('mapChartQuote', () => {
         });
     });
 
-    it('선물이 다음 거래일 봉을 연 22:30 UTC에는 방금 끝난 세션까지 두 세션 변화로 잡는다(문서화된 한계)', () => {
+    it('선물이 다음 거래일 봉을 연 22:30 UTC에는 방금 끝난 세션까지 두 세션 변화로 잡는다(문서화된 한계)', async () => {
         // CME Globex는 다음 거래일 봉을 전날 22:00~23:00 UTC에 연다. 시세 시각의 UTC 날짜가 아직 12-10이라
         // 기준은 12-09 종가(102)이고, 12-10 세션 종가(105)와 새로 연 12-11 봉은 기준이 되지 못한다.
-        const quote = mapChartQuote({
+        const quote = await mapChartQuote({
             meta: {
                 regularMarketPrice: 106,
                 regularMarketTime: '2026-12-10T22:30:00.000Z',
@@ -60,8 +71,8 @@ describe('mapChartQuote', () => {
         expect(quote?.changePct).not.toBeCloseTo(((106 - 105) / 105) * 100, 2);
     });
 
-    it('meta 가격이 없으면 마지막 종가를 가격으로 쓴다', () => {
-        const quote = mapChartQuote({
+    it('meta 가격이 없으면 마지막 종가를 가격으로 쓴다', async () => {
+        const quote = await mapChartQuote({
             quotes: [
                 bar('2026-12-09T00:00:00.000Z', 100),
                 bar('2026-12-10T00:00:00.000Z', 105),
@@ -71,8 +82,8 @@ describe('mapChartQuote', () => {
         expect(quote).toEqual({ price: 105, changePct: 5, timeIso: null });
     });
 
-    it('종가가 null인 봉은 건너뛴다', () => {
-        const quote = mapChartQuote({
+    it('종가가 null인 봉은 건너뛴다', async () => {
+        const quote = await mapChartQuote({
             meta: {
                 regularMarketPrice: 50,
                 regularMarketTime: '2026-12-10T15:00:00.000Z',
@@ -86,8 +97,8 @@ describe('mapChartQuote', () => {
         expect(quote?.changePct).toBe(25);
     });
 
-    it('직전 종가가 없으면 등락률은 null이다', () => {
-        const quote = mapChartQuote({
+    it('직전 종가가 없으면 등락률은 null이다', async () => {
+        const quote = await mapChartQuote({
             meta: {
                 regularMarketPrice: 50,
                 regularMarketTime: '2026-12-10T15:00:00.000Z',
@@ -102,8 +113,8 @@ describe('mapChartQuote', () => {
         });
     });
 
-    it('직전 종가가 0이면 0으로 나누지 않고 null이다', () => {
-        const quote = mapChartQuote({
+    it('직전 종가가 0이면 0으로 나누지 않고 null이다', async () => {
+        const quote = await mapChartQuote({
             meta: {
                 regularMarketPrice: 5,
                 regularMarketTime: '2026-12-10T15:00:00.000Z',
@@ -116,8 +127,8 @@ describe('mapChartQuote', () => {
 
     it.each([null, 'x', {}, { meta: {}, quotes: [] }])(
         '가격을 찾을 수 없는 응답(%j)은 null이다',
-        raw => {
-            expect(mapChartQuote(raw)).toBeNull();
+        async raw => {
+            expect(await mapChartQuote(raw)).toBeNull();
         }
     );
 });
@@ -163,7 +174,7 @@ describe('getYahooChartQuotes', () => {
             NOW
         );
 
-        expect(peak).toBe(YAHOO_CHART_QUOTE_CONCURRENCY);
+        expect(peak).toBe(3);
     });
 
     it('E2E 가짜 모드는 외부를 부르지 않는다', async () => {

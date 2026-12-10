@@ -6,7 +6,7 @@ import type { NewsAnalyzeBudget } from './types';
 /** UTC 날짜가 키라 다음 날 새로 열리고, TTL은 그 하루(와 시계 어긋남)를 덮는다. */
 const BUDGET_TTL_SECONDS = 36 * SECONDS_PER_HOUR;
 
-const keyFor = (now: Date) =>
+const keyFor = (now: Date): string =>
     `market-pulse:news-analyzed:${now.toISOString().slice(0, 10)}`;
 
 /**

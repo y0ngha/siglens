@@ -62,6 +62,23 @@ describe('buildSnapshotRows', () => {
         );
     });
 
+    it.each([0, -1, Number.POSITIVE_INFINITY])(
+        '가격이 %s이면 행 없이 missing에 남는다(이 지표들의 가격은 늘 양수다)',
+        price => {
+            const fmp = new Map(quotesFor(MACRO_FMP_INSTRUMENTS));
+            fmp.set('^GSPC', { ...quote(1), price });
+
+            const { rows, missing } = buildSnapshotRows({
+                slotAt: SLOT,
+                fmp,
+                yahoo: quotesFor(MACRO_YAHOO_INSTRUMENTS),
+            });
+
+            expect(missing).toEqual(['^GSPC']);
+            expect(rows.map(r => r.instrument)).not.toContain('^GSPC');
+        }
+    );
+
     it('행을 하나도 못 만든 소스만 emptySources에 남고, 일부만 빠진 소스는 남지 않는다', () => {
         const yahoo = new Map(quotesFor(MACRO_YAHOO_INSTRUMENTS));
         yahoo.set('NG=F', null);

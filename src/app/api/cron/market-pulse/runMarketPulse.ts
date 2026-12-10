@@ -1,6 +1,7 @@
 import { slotOf } from '@/entities/macro-snapshot/lib/slotOf';
 import {
     MACRO_FMP_INSTRUMENTS,
+    MACRO_SLOT_MINUTES,
     MACRO_SNAPSHOT_RETENTION_MS,
     MACRO_YAHOO_INSTRUMENTS,
 } from '@/shared/config/macroPulse';
@@ -15,9 +16,7 @@ import { reportSnapshotOutcome } from './snapshotAlert';
 import type { MarketPulseDeps, PulseNewsCategory, StepResult } from './types';
 
 /** 하루 한 번 보관 기간이 지난 슬롯을 지우는 시각(UTC 시). 이 시의 첫 tick(분 < 15)이 지운다. */
-export const PRUNE_HOUR_UTC = 18;
-
-const SLOT_MINUTES = 15;
+const PRUNE_HOUR_UTC = 18;
 
 interface MarketPulseOptions {
     now: Date;
@@ -40,10 +39,10 @@ export interface MarketPulseResult {
 }
 
 /** 18:00~18:14 UTC의 tick 하나만 true다(15분 간격이라 하루에 한 번). 지우는 쿼리가 멱등이라 놓쳐도 다음 날 따라잡는다. */
-export function isPruneTick(now: Date): boolean {
+function isPruneTick(now: Date): boolean {
     return (
         now.getUTCHours() === PRUNE_HOUR_UTC &&
-        now.getUTCMinutes() < SLOT_MINUTES
+        now.getUTCMinutes() < MACRO_SLOT_MINUTES
     );
 }
 
@@ -130,13 +129,12 @@ async function runNews(
 ): Promise<MarketPulseResult['news']> {
     if (!deps.isNewsEnabled()) return { status: 'skipped', reason: 'disabled' };
     const categories: Record<string, StepResult<{ analyzeLimit: number }>> = {};
-    // 분석(LLM)이 있어 한 카테고리씩 순서대로 돈다. 마감이 지났으면 새 카테고리를 시작하지 않는다.
+    // 분석(LLM)이 있어 한 카테고리씩 순서대로 돈다(앞 결과가 다음 시작 여부를 정하므로 병렬·reduce로 바꾸지 않는다).
+    // 마감이 지났으면 새 카테고리를 시작하지 않는다.
     for (const category of PULSE_NEWS_CATEGORIES) {
-        if (isDeadlineReached()) {
-            categories[category] = { status: 'skipped', reason: 'deadline' };
-            continue;
-        }
-        categories[category] = await ingestOne(deps, category, now);
+        categories[category] = isDeadlineReached()
+            ? { status: 'skipped', reason: 'deadline' }
+            : await ingestOne(deps, category, now);
     }
     return { status: 'ok', categories };
 }
@@ -189,9 +187,7 @@ async function runPrune(
  *
  * 1. snapshot: 24/7. 거시 지표 시세를 슬롯 한 개로 저장하고 연속 실패를 센다(`snapshotAlert`).
  * 2. news: FMP 뉴스 4종 적재. 보강 수는 tick 한도와 하루 상한 800건으로 제한한다(`newsAnalyzeLimit`).
- * 3. (스테이지 4) 시장 기대 수집 — 아직 없다. 이 자리에 단계를 더한다(자기 try/catch + `MARKET_EXPECTATIONS_ENABLED`).
- * 4. (스테이지 5) 주요 이슈 — 아직 없다. 같은 방식으로 `MARKET_ISSUES_ENABLED`가 지킨다.
- * 5. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
+ * 3. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
  */
 export async function runMarketPulse(
     deps: MarketPulseDeps,

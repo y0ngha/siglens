@@ -3,7 +3,7 @@ import {
     MACRO_SNAPSHOT_RETENTION_MS,
     MACRO_YAHOO_INSTRUMENTS,
 } from '@/shared/config/macroPulse';
-import { isPruneTick, runMarketPulse } from '../runMarketPulse';
+import { runMarketPulse } from '../runMarketPulse';
 import type {
     MarketPulseDeps,
     PulseQuote,
@@ -408,12 +408,20 @@ describe('runMarketPulse', () => {
             expect(result.prune).toEqual({ status: 'ok', deleted: 5 });
         });
 
-        it('18:14는 정리하고 17:59·18:15는 정리하지 않는다', () => {
-            expect(isPruneTick(new Date('2026-12-10T17:59:00Z'))).toBe(false);
-            expect(isPruneTick(new Date('2026-12-10T18:00:00Z'))).toBe(true);
-            expect(isPruneTick(new Date('2026-12-10T18:14:59Z'))).toBe(true);
-            expect(isPruneTick(new Date('2026-12-10T18:15:00Z'))).toBe(false);
-            expect(isPruneTick(new Date('2026-12-10T19:00:00Z'))).toBe(false);
+        it.each([
+            ['2026-12-10T17:59:00Z', false],
+            ['2026-12-10T18:00:00Z', true],
+            ['2026-12-10T18:14:59Z', true],
+            ['2026-12-10T18:15:00Z', false],
+            ['2026-12-10T19:00:00Z', false],
+        ])('%s에 정리하는지: %s', async (iso, pruned) => {
+            const deps = makeDeps();
+
+            await run(deps, new Date(iso));
+
+            expect(deps.snapshots.pruneBefore).toHaveBeenCalledTimes(
+                pruned ? 1 : 0
+            );
         });
 
         it('정리 시각이 아니면 지우지 않는다', async () => {
