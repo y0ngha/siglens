@@ -63,7 +63,7 @@ return result;
 const result = condition ? newValue : value;
 ```
 
-A `let` assigned in `try` and read after it is the same smell; both shapes are machine-checked (see "Enforced rules"). Loop state and effect-cleanup flags stay a judgment call.
+A `let` assigned in `try` and read after it is the same smell; both shapes are machine-checked ("Enforced rules"). Loop state and effect-cleanup flags stay a judgment call.
 
 In tests, do not reassign a `let` mock inside `act()`/callbacks; create a `const` mock and pass it into the helper.
 
@@ -152,7 +152,7 @@ is one-shot: materialize it, or wrap it in a factory, before a second read.
 
 #### CP-6 — No `push` accumulation in pure calculations or functional contexts
 
-Build results in pure calculations, `useMemo`, `reduce` and `map` with `map`, `filter`, `flatMap`, `reduce`, spread, `new Map(entries)` (the last entry per key wins; first-wins needs a reversed source or a loop) or `Array.from({ length }, …)` (also for request chunking), not with a loop that `push`es, `Map.set`s or `Set.add`s into an outer value, mutates an object you just created (`{ ...source, property }`), or reassigns a `let` min/max/sum (`Math.max`, `reduce`). The sliding-window / O(N) exception above is the only sanctioned local mutation, and only where the immutable form has a real cost; a short list stays immutable and a lint warning alone does not justify `push`. Where used, a comment names the cost (the exact form and scope are in "Enforced rules"). `push` inside a `map`/`filter`/`reduce`/`flatMap` callback or a `useMemo` factory is never allowed.
+Build results in pure calculations, `useMemo`, `reduce` and `map` with `map`, `filter`, `flatMap`, `reduce`, spread, `new Map(entries)` (the last entry per key wins; first-wins needs a reversed source or a loop) or `Array.from({ length }, …)` (also for request chunking), not with a loop that `push`es, `Map.set`s or `Set.add`s into an outer value, mutates an object you just created (`{ ...source, property }`), or reassigns a `let` min/max/sum (`Math.max`, `reduce`). The sliding-window / O(N) exception above is the only sanctioned local mutation, and only where the immutable form has a real cost; a short list stays immutable and a lint warning alone does not justify `push`. A comment names the cost (exact form and scope: "Enforced rules"). `push` inside a `map`/`filter`/`reduce`/`flatMap` callback or a `useMemo` factory is never allowed.
 
 ```typescript
 // ❌
@@ -308,7 +308,7 @@ Exempt (Next.js file conventions — the framework fixes the signature and the r
 
 #### TS-1 — `as` assertions: guards first, documented safe-casts only
 
-Prefer a type guard, a narrowing helper or `satisfies` over `as`. Never use the `!` operator instead: it silences the compiler without narrowing, so an impossible `null` fails later as a vague `TypeError` (production code is linted, see "Enforced rules"). A cast hiding a value that can really be `null`/`undefined`/another shape is the bug to avoid. Replacing a `!` or `as` means real narrowing (a closed key type or `switch`, a named error on the impossible branch, a restructure that makes the value known); a type predicate that claims more than it checks, a fail-open `?? fallback` or a silent `return` on an "impossible" branch only moves the bug.
+Prefer a type guard, a narrowing helper or `satisfies` over `as`. Never use the `!` operator instead: it silences the compiler without narrowing, so an impossible `null` fails later as a vague `TypeError` (linted in production code, "Enforced rules"). A cast hiding a value that can really be `null`/`undefined`/another shape is the bug. Replacing a `!` or `as` means real narrowing (a closed key type or `switch`, a named error on the impossible branch, a restructure that makes the value known); a type predicate that claims more than it checks, a fail-open `?? fallback` or a silent `return` on an "impossible" branch only moves the bug.
 
 A cast is acceptable only when TypeScript cannot express a constraint the runtime provably satisfies, and then it **must carry a comment stating the guarantee**:
 
@@ -432,7 +432,7 @@ Fix a warning's root cause in the code instead of suppressing the rule (restruct
 
 ### Enforced rules
 
-A rule listed here is enforced by the tool in the "Mechanism" column, in `yarn lint`, the pre-commit `oxlint --fix`, or `src/__tests__/guards`. CI reports it; review does not re-raise it. "rule `x`" is a `codeRules.test.ts` rule. The config or guard carries the reason in a comment. Enabling a lint rule adds its row here and a planted violation in `lintRulesEnabled.test.ts` in the same change.
+A rule listed here is enforced by the tool in the "Mechanism" column (`yarn lint`, pre-commit `oxlint --fix`, or `src/__tests__/guards`). CI reports it; review does not re-raise it. "rule `x`" is a `codeRules.test.ts` rule. The config or guard comments the reason. Enabling a lint rule adds its row here and a planted violation in `lintRulesEnabled.test.ts` in one change.
 
 | Rule | Mechanism | Scope | Fix |
 |---|---|---|---|
@@ -442,7 +442,7 @@ A rule listed here is enforced by the tool in the "Mechanism" column, in `yarn l
 | `import 'server-only'`/`'client-only'` is the first import | rule `boundary-marker-first`, zero tolerance | all code | Move it above every import. |
 | Imports before any other statement | oxlint `import/first` | production code; tests are exempt because `vi.mock` goes above the imports (`TESTING.md#TE-1`) | Move the import to the top of the file. |
 | No nested ternary (`FF.md` 1-E) | oxlint `no-nested-ternary` | all code | Record lookup, or a small early-return helper. |
-| No explicit `any` | oxlint `typescript/no-explicit-any` | all code | Use `unknown` and narrow, or a precise type. Do not evade it: no alias that resolves to `any` (`ReturnType<typeof JSON.parse>`), no self-referential index type (`{ [k: string]: Self }`); use the real type, `Mutable<T>`, or `unknown` plus a shared narrowing helper. |
+| No explicit `any` | oxlint `typescript/no-explicit-any` | all code | Use `unknown` and narrow, or a precise type. Do not evade it with an alias that resolves to `any` (`ReturnType<typeof JSON.parse>`) or a self-referential index type (`{ [k: string]: Self }`); use the real type, `Mutable<T>`, or `unknown` plus a narrowing helper. |
 | No lint-disable comments | `codeRules.test.ts` rule `lint-disable-directive`, zero tolerance | comments in code under `SCAN_ROOTS` and root configs; two allowlisted files with a `--` reason | Fix the cause; a rule that cannot apply to a file is turned off in `.oxlintrc.json` with a reason. |
 | No non-null assertion `x!` (TS-1) | oxlint `typescript/no-non-null-assertion` | production code (`src`, `scripts`, `db`, e2e support) | Early return, or a local `const` and a named error; for a Map or array lookup, destructure or use `entries()`. |
 | No new non-null assertion in tests (TS-1) | rule `non-null-assertion`, per-file baseline (`TOOLCHAIN.md#TC-41`) | test files and e2e | Bind the value and narrow it, or use `defined(value, 'what')` from `src/shared/test-utils/defined.ts`. |
@@ -452,11 +452,11 @@ A rule listed here is enforced by the tool in the "Mechanism" column, in `yarn l
 | No `push`/`Map.set`/`Set.add` accumulation in a loop (CP-6) | rule `accumulator-in-loop`, zero tolerance | production code in `src/shared/lib/**` and `src/entities/*/lib/**` | `map`/`flatMap`/`reduce`, or `// CONVENTIONS.md#CP-6 예외: <cost>` above the function, loop or accumulator. |
 | No `push` in a `map`/`filter`/`reduce`/`flatMap` callback or `useMemo` factory (CP-6) | rule `push-in-functional-callback`, zero tolerance | production code | Return the values from the callback. |
 | No `??=`, `||=`, `&&=` in components and hooks (EF-4) | rule `logical-assignment-in-react`, zero tolerance | production `.tsx` and `use*.ts` | Write the check and the assignment out. |
-| No citation of local-only docs (CM-9) | rule `local-doc-citation`, zero tolerance | comments and strings of code, and `.sh`/`.css`/`.yml` text, under the scan roots; strings in test files are fixtures and skipped | State the fact inline. |
-| No issue/PR number `#123`+ in a comment (CM-11) | rule `issue-ref-in-comment`, zero tolerance | comments in `src/**/*.ts(x)`; URLs, `#418` in a React/hydration comment, hex colours with a letter and one-digit-repeat numbers are skipped; `PR 123` without `#` is not seen | State the constraint and reason instead. |
-| No partial assertion on rendered SQL (TE-53) | rule `sql-substring-assertion`, zero tolerance | tests: any partial matcher, `.includes()` or `.length` on rendered SQL (`renderSql().sql`, `captured[n].sql`, aliases, joins, splits); absence checks need `// sql-absence: <reason>` (logged), snapshots are full pins; not seen: other-file helpers, `Array.from`/`reduce` lists, array destructuring | `toBe` the full rendered SQL. |
+| No citation of local-only docs (CM-9) | rule `local-doc-citation`, zero tolerance | comments and strings of code and `.sh`/`.css`/`.yml` text under the scan roots; test-file strings are fixtures, skipped | State the fact inline. |
+| No issue/PR number `#123`+ in a comment (CM-11) | rule `issue-ref-in-comment`, zero tolerance | comments in `src/**/*.ts(x)`; URLs, React `#418`, hex colours with a letter and one-digit-repeat numbers are skipped; `PR 123` without `#` is not seen | State the constraint and reason instead. |
+| No partial assertion on rendered SQL (TE-53) | rule `sql-substring-assertion`, zero tolerance | tests: any partial matcher, `.includes()` or `.length` on rendered SQL (`renderSql().sql`, `captured[n].sql`, aliases, joins, splits); absence checks need `// sql-absence: <reason>`, snapshots are full pins; not seen: other-file helpers, `Array.from`/`reduce` lists, array destructuring | `toBe` the full rendered SQL. |
 | Test imports stay contiguous (TE-1) | rule `imports-contiguous`, zero tolerance | test files and e2e | `vi.mock`/`vi.unmock`/`vi.hoisted` above all imports; `vi.doMock`, `vi.stubEnv`, `const x = vi.fn()` and other statements below the last import. |
-| No `//` or block comment between a JSDoc and its declaration (CM-4) | rule `jsdoc-detached-by-comment`, zero tolerance | all code; directive comments (`oxlint-disable`, `eslint-disable`, `@ts-expect-error`, `@ts-ignore`, `react-doctor-disable`) are skipped, a JSDoc followed by a non-declaration (file header before `vi.mock`/`import`) is skipped; not seen: a helper or blank line between, declarations without a leading keyword (`foo() {}`, properties) | Move the comment above the `/**` or into the JSDoc. |
+| No `//` or block comment between a JSDoc and its declaration (CM-4) | rule `jsdoc-detached-by-comment`, zero tolerance | all code; directive comments (`oxlint-disable`, `@ts-expect-error`, `@ts-ignore`, `react-doctor-disable`) and a JSDoc followed by a non-declaration (file header before `vi.mock`/`import`) are skipped; not seen: a helper or blank line between, declarations without a leading keyword (`foo() {}`, properties) | Move the comment above the `/**` or into the JSDoc. |
 | Time units come from `shared/config/time.ts` (NC-1) | rule `time-unit-literal`, zero tolerance | `.ts(x)` but `time.ts`: a re-declared unit, a `*` chain with two of 60/24/1000/3600/86400; not seen: one factor (`5 * 60`), `86_400_000`, `.mjs`; segment config (AP-1) is skipped | `10 * MS_PER_MINUTE`; add a missing unit to `time.ts`. |
 | No `server-only` in `entities/*/lib` (EN-1) | rule `server-only-in-entity-lib`, zero tolerance | production `entities/*/lib/**` but `SERVER_ONLY_LIB_EXCEPTIONS` (EN-1 pipelines, legacy `tokenUtils.ts`) | Drop it, or move the code to `server/`/`api.ts`. |
 | No import of a `@deprecated` core export | rule `deprecated-core-import`, zero tolerance | core imports and re-exports, per the installed `.d.ts` JSDoc; not seen: `import * as`, `import()`, `vi.importActual`, a local re-export | Use the replacement the JSDoc names. |
@@ -471,7 +471,7 @@ A rule listed here is enforced by the tool in the "Mechanism" column, in `yarn l
 #### CM-1 — Comments explain WHY, not WHAT
 
 A comment earns its place by recording a reason, constraint or tradeoff the code cannot show. Delete comments that
-label a section, narrate a state transition, restate a name or a type narrowing the compiler already proves,
+label a section, narrate a state transition, restate a name or a narrowing the compiler proves,
 `// ─── Title ───` separators and JSX `{/* Lock icon */}` labels, JSDoc that only repeats a component's or options
 interface's name (`/** [[useX]] options. */`: say what the options control instead) or only lists a props interface's
 field names, a file-header JSDoc that repeats the single export's JSDoc (keep one block, on the

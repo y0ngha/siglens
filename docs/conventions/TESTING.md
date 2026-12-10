@@ -609,6 +609,12 @@ A test whose cost is bounded but above the 5s default (full core computation ove
 - ❌ `it('detects signals over 500 bars', () => { ... })` running the full detector on the default timeout, or `{ timeout: 30000 }` with no explanation.
 - ✅ `it('detects signals over 500 bars', { timeout: HEAVY_COMPUTE_TIMEOUT_MS }, () => { ... })`.
 
+<a id="TE-70"></a>
+
+#### TE-70 — PR CI reruns a test only when its import closure changes
+
+Input outside it (env, clock) is rechecked only nightly; label `ci:full` reruns all (`scripts/ci/test-verdicts.mjs`).
+
 ## Real-database tests
 
 <a id="TE-55"></a>
