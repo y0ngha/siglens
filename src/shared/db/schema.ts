@@ -2699,3 +2699,33 @@ export const marketArticles = pgTable(
         ),
     ]
 );
+
+/**
+ * 거시 지표 15분 스냅샷(`market-pulse` 크론) — 지수·선물·금리·환율·원자재·비트코인의 슬롯별 가격.
+ *
+ * - 한 행 = (`slot_at`, `instrument`). `slot_at`은 15분 슬롯의 시작(UTC)이고 같은 슬롯을 두 번 쓰면 첫 값이 남는다
+ *   (크론 재시도·중복 실행에 멱등).
+ * - `price`는 그 슬롯에서 받은 시세 그대로의 단위다(`^TNX`는 %, 환율은 통화 단위). `change_pct`는 소스가 준 전일 대비
+ *   등락률이고 없으면 null이다. `quote_at`은 시세 자체의 시각(소스가 줄 때만)이라 낡은 시세를 가려낸다.
+ * - `source`는 `fmp`·`yahoo` 같은 수집 출처.
+ * - 30일이 지난 행은 크론이 지운다(`pruneBefore`). 개인 식별 정보가 없는 공개 시세다.
+ */
+export const macroSnapshots = pgTable(
+    'macro_snapshots',
+    {
+        slotAt: timestamp('slot_at', { withTimezone: true }).notNull(),
+        instrument: text('instrument').notNull(),
+        price: numeric('price', { precision: 20, scale: 6 }).notNull(),
+        changePct: numeric('change_pct', { precision: 10, scale: 4 }),
+        quoteAt: timestamp('quote_at', { withTimezone: true }),
+        source: text('source').notNull(),
+    },
+    table => [
+        primaryKey({ columns: [table.slotAt, table.instrument] }),
+        // 지표별 시간 역순 범위 스캔(같은 시각 전 세션 조회·반응 창).
+        index('macro_snapshots_instrument_slot_idx').on(
+            table.instrument,
+            table.slotAt.desc()
+        ),
+    ]
+);
