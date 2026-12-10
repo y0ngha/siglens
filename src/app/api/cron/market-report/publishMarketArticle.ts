@@ -1,0 +1,200 @@
+import type { MarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
+import {
+    MARKET_DAILY_PATH,
+    marketDailyArticlePath,
+} from '@/entities/market-article/lib/articlePaths';
+import {
+    maxSimilarityToRecent,
+    narrativeText,
+} from '@/entities/market-article/lib/narrativeSimilarity';
+import {
+    seoSelfCheck,
+    type SeoSelfCheckResult,
+} from '@/entities/market-article/lib/seoSelfCheck';
+import type {
+    MarketArticleListItem,
+    MarketArticleNarrative,
+    MarketArticleSource,
+    MarketArticleVerification,
+    UsCloseSnapshotV1,
+} from '@/entities/market-article/model';
+import type { IndexNowQueueEntry } from '@/shared/api/indexNowQueue';
+import { MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import { SITE_URL } from '@/shared/lib/seo';
+import type { ComposerResult } from './marketWrapComposer';
+
+/** 직전 몇 편과 서술이 닮았는지 본다(spec §14-5: 직전 7일). */
+export const SIMILARITY_WINDOW = 7;
+
+/**
+ * IndexNow 제출을 미루는 시간. 태그 무효화는 다음 요청이 재생성하는 방식이라 알림이 옛 렌더를 가리킬 수 있다.
+ * 허브(`/market/daily`)의 ISR 주기(1시간)에 여유 15분을 더한다 — 글 페이지는 처음 생기는 주소라 허브가 더 늦다.
+ */
+export const INDEXNOW_DELAY_MS = MS_PER_HOUR + 15 * MS_PER_MINUTE;
+
+/**
+ * 글 페이지가 내보내는 내부 링크 수(경제 캘린더 1 + 뉴스 1 + 섹터 ETF 종목 페이지 링크). `seoSelfCheck`가 3 이상을
+ * 요구한다. 섹터 표의 ETF 행이 종목 페이지로 링크되는 것이 전제다(미국 `linkSectorCards: true`) — S3의 글 페이지가
+ * 이 링크를 없애면 여기도 함께 바꾼다.
+ */
+export function countArticleInternalLinks(
+    snapshot: Pick<UsCloseSnapshotV1, 'sectors'>
+): number {
+    return 2 + snapshot.sectors.length;
+}
+
+export interface PublishDeps {
+    repository: Pick<MarketArticleRepository, 'upsert'>;
+    /** 글 읽기 캐시 태그(허브 + 그 날짜) 무효화. */
+    revalidate(sessionDate: string): void;
+    enqueueIndexNow(
+        entries: readonly IndexNowQueueEntry[],
+        now: Date
+    ): Promise<number>;
+}
+
+export interface PublishInput {
+    snapshot: UsCloseSnapshotV1;
+    title: string;
+    composed: ComposerResult;
+    /** 이 시도를 포함한 시도 수. */
+    attempts: number;
+    now: Date;
+    /** 직전 글들(세션 날짜 역순). 서술 유사도 비교와 같은 날 중복 판정에 쓴다. */
+    recent: readonly MarketArticleListItem[];
+    /** 이 세션에서 알림 메일을 이미 보냈는가(`verification.alerted`). */
+    alerted: boolean;
+}
+
+export interface PublishOutcome {
+    /** DB에 썼는가. 이미 발행된 행이 있어 건너뛰었으면 `false`. */
+    written: boolean;
+    status: 'published' | 'data_only';
+    indexable: boolean;
+    seo: SeoSelfCheckResult & { similarity: number | null };
+}
+
+function citedSources(
+    snapshot: UsCloseSnapshotV1,
+    narrative: MarketArticleNarrative | null
+): MarketArticleSource[] {
+    if (narrative === null) return [];
+    const cited = new Set(
+        narrative.paragraphs.flatMap(paragraph => paragraph.sourceIds)
+    );
+    return snapshot.news.filter(source => cited.has(source.id));
+}
+
+/**
+ * 글을 저장하고 캐시를 무효화하고, 색인 대상이면 IndexNow 대기열에 넣는다.
+ *
+ * 색인 대상(`indexable`)은 `published`이고 SEO 자가 점검(서술 길이 `MARKET_ARTICLE_MIN_NARRATIVE_CHARS`, 직전 글과의
+ * 유사도, 제목·설명 길이, 표, 링크, JSON-LD 필드)을 모두 통과한 글뿐이다. 그 밖은 noindex로 발행하고 이유를
+ * `verification.seo`에 남긴다. 작성기가 `published`라고 했는데 서술이 없으면 `data_only`로 낮춘다(방어).
+ *
+ * 저장 뒤의 부수 작업(태그 무효화, IndexNow)은 실패해도 던지지 않는다 — 글은 이미 저장됐고, 던지면 호출부가 그
+ * 성공한 행을 `failed`로 덮으려 한다.
+ */
+export async function publishMarketArticle(
+    deps: PublishDeps,
+    input: PublishInput
+): Promise<PublishOutcome> {
+    const { snapshot, title, composed, now } = input;
+    const narrative =
+        composed.status === 'published' ? composed.narrative : null;
+    const status = narrative === null ? 'data_only' : 'published';
+
+    const previousTexts = input.recent
+        .filter(item => item.sessionDate < snapshot.sessionDate)
+        .flatMap(item =>
+            item.narrative === null ? [] : [narrativeText(item.narrative)]
+        )
+        .slice(0, SIMILARITY_WINDOW);
+    const similarity =
+        narrative === null
+            ? null
+            : maxSimilarityToRecent(narrativeText(narrative), previousTexts);
+
+    const check = seoSelfCheck({
+        title,
+        description: narrative?.summary ?? null,
+        narrative,
+        snapshot,
+        internalLinkCount: countArticleInternalLinks(snapshot),
+        jsonLd: {
+            headline: title,
+            datePublished: now.toISOString(),
+            url: marketDailyArticlePath(snapshot.sessionDate),
+        },
+        // 글의 키가 세션 날짜(slug)라 같은 날의 다른 글은 만들어질 수 없다. 같은 키 재실행은 upsert가 한 행으로 합친다.
+        duplicateSession: false,
+        similarity,
+    });
+    const indexable = status === 'published' && check.indexable;
+    const seo = { ...check, indexable, similarity };
+
+    const verification: MarketArticleVerification = {
+        attempts: composed.verification.attempts,
+        seo: {
+            indexable,
+            reasons: check.reasons,
+            similarity,
+        },
+        ...(input.alerted ? { alerted: true } : {}),
+    };
+
+    const written = await deps.repository.upsert({
+        kind: 'close',
+        market: 'us',
+        slug: snapshot.sessionDate,
+        locale: 'ko',
+        sessionDate: snapshot.sessionDate,
+        title,
+        summary: narrative?.summary ?? null,
+        narrative,
+        data: snapshot,
+        sources: citedSources(snapshot, narrative),
+        status,
+        verification,
+        model: composed.model,
+        promptVersion: composed.promptVersion,
+        indexable,
+        attempts: input.attempts,
+        publishedAt: status === 'published' ? now : null,
+    });
+    if (!written) {
+        console.warn(
+            `[market-report] ${snapshot.sessionDate} not written: a published row already exists`
+        );
+        return { written: false, status, indexable, seo };
+    }
+
+    try {
+        deps.revalidate(snapshot.sessionDate);
+    } catch (error) {
+        console.error(
+            '[market-report] revalidate failed:',
+            redactDbErrorForLog(error)
+        );
+    }
+
+    if (indexable) {
+        const notBeforeMs = now.getTime() + INDEXNOW_DELAY_MS;
+        try {
+            await deps.enqueueIndexNow(
+                [
+                    `${SITE_URL}${marketDailyArticlePath(snapshot.sessionDate)}`,
+                    `${SITE_URL}${MARKET_DAILY_PATH}`,
+                ].map(url => ({ url, notBeforeMs })),
+                now
+            );
+        } catch (error) {
+            console.error(
+                '[market-report] indexnow enqueue failed:',
+                redactDbErrorForLog(error)
+            );
+        }
+    }
+    return { written: true, status, indexable, seo };
+}

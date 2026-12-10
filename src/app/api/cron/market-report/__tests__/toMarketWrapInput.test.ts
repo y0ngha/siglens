@@ -1,0 +1,297 @@
+import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import { dateLabelOf, toMarketWrapInput } from '../toMarketWrapInput';
+
+describe('dateLabelOf', () => {
+    it('0을 채우지 않는다', () => {
+        expect(dateLabelOf('2026-12-09')).toBe('12월 9일');
+    });
+});
+
+describe('toMarketWrapInput: 시세 표', () => {
+    const input = toMarketWrapInput(buildUsCloseSnapshot());
+
+    it('지수는 이름, 천 단위 구분 수준, 부호 있는 등락률로 옮긴다', () => {
+        expect(input.indices.slice(0, 3)).toEqual([
+            {
+                label: '미국 대형주 500',
+                value: '6,071.17',
+                changePct: '+0.03%',
+                note: null,
+            },
+            {
+                label: '다우 산업지수',
+                value: '44,123.40',
+                changePct: '-0.21%',
+                note: null,
+            },
+            {
+                label: '나스닥 종합',
+                value: '19,902.81',
+                changePct: '+0.16%',
+                note: null,
+            },
+        ]);
+    });
+
+    it('반올림하면 0인 음수 등락률은 부호 없는 0.00%다', () => {
+        const flat = toMarketWrapInput(
+            buildUsCloseSnapshot({
+                sectors: [
+                    {
+                        symbol: 'XLU',
+                        nameKo: '유틸리티',
+                        price: 71.4,
+                        changePct: -0.004,
+                        asOf: null,
+                    },
+                ],
+            })
+        );
+
+        expect(flat.sectors[0].changePct).toBe('0.00%');
+    });
+
+    it('섹터와 자산도 같은 모양으로 옮긴다', () => {
+        expect({
+            sector: input.sectors[1],
+            asset: input.assets[0],
+        }).toEqual({
+            sector: {
+                label: '금융',
+                value: '52.43',
+                changePct: '-0.34%',
+                note: null,
+            },
+            asset: {
+                label: '금',
+                value: '4,021.30',
+                changePct: '+0.62%',
+                note: null,
+            },
+        });
+    });
+
+    it('날짜 문구와 반장일 여부를 싣는다', () => {
+        expect({
+            dateLabel: input.dateLabel,
+            earlyClose: input.earlyClose,
+        }).toEqual({ dateLabel: '12월 9일', earlyClose: false });
+    });
+});
+
+describe('toMarketWrapInput: 국채', () => {
+    it('기준일과 전일 대비 변화(%p)를 코드가 계산해 싣는다', () => {
+        const { treasury } = toMarketWrapInput(buildUsCloseSnapshot());
+
+        expect(treasury).toEqual([
+            {
+                label: '미국 국채 2년물 금리',
+                value: '4.12%',
+                changePct: null,
+                note: '기준일 12월 9일, 전일 대비 -0.03%p',
+            },
+            {
+                label: '미국 국채 10년물 금리',
+                value: '4.38%',
+                changePct: null,
+                note: '기준일 12월 9일, 전일 대비 -0.02%p',
+            },
+        ]);
+    });
+
+    it('전일 값이 없으면 기준일만 싣는다', () => {
+        const { treasury } = toMarketWrapInput(
+            buildUsCloseSnapshot({
+                treasury: {
+                    asOf: '2026-12-08',
+                    year2: 4.12,
+                    year10: null,
+                    prevYear2: null,
+                    prevYear10: null,
+                    source: 'treasury.gov',
+                },
+            })
+        );
+
+        expect(treasury).toEqual([
+            {
+                label: '미국 국채 2년물 금리',
+                value: '4.12%',
+                changePct: null,
+                note: '기준일 12월 8일',
+            },
+        ]);
+    });
+
+    it('국채를 못 받았으면 행이 없다', () => {
+        expect(
+            toMarketWrapInput(buildUsCloseSnapshot({ treasury: null })).treasury
+        ).toEqual([]);
+    });
+});
+
+describe('toMarketWrapInput: 지표와 다음 세션', () => {
+    it('발표된 지표는 단위를 붙여 실제·예상·이전을 싣는다', () => {
+        const { releasedEvents } = toMarketWrapInput(buildUsCloseSnapshot());
+
+        expect(releasedEvents).toEqual([
+            {
+                name: '근원 소비자물가지수(전월 대비)',
+                actual: '0.3%',
+                estimate: '0.28%',
+                previous: '0.26%',
+                interpretation: '예상보다 조금 높게 나왔어요.',
+            },
+        ]);
+    });
+
+    it('실제값이 없는 지표 행은 발표된 것으로 싣지 않는다', () => {
+        const snapshot = buildUsCloseSnapshot();
+        const { releasedEvents } = toMarketWrapInput({
+            ...snapshot,
+            releasedToday: [{ ...snapshot.releasedToday[0], actual: null }],
+        });
+
+        expect(releasedEvents).toEqual([]);
+    });
+
+    it('% 아닌 단위는 띄워 쓴다', () => {
+        const snapshot = buildUsCloseSnapshot();
+        const { releasedEvents } = toMarketWrapInput({
+            ...snapshot,
+            releasedToday: [
+                {
+                    ...snapshot.releasedToday[0],
+                    actual: 215,
+                    estimate: null,
+                    previous: 210.5,
+                    unit: 'K',
+                },
+            ],
+        });
+
+        expect(releasedEvents[0]).toMatchObject({
+            actual: '215 K',
+            estimate: null,
+            previous: '210.5 K',
+        });
+    });
+
+    it('실적은 장전·장후와 예상 주당순이익을 싣고, 배당락은 주당 금액을 싣는다', () => {
+        const { nextSession } = toMarketWrapInput(buildUsCloseSnapshot());
+
+        expect(nextSession).toMatchObject({
+            dateLabel: '12월 10일',
+            earnings: [
+                {
+                    label: '코스트코(COST)',
+                    detail: '장 마감 후, 예상 주당순이익 4.95달러',
+                },
+            ],
+            exDividends: [{ label: '옥시덴탈(OXY)', detail: '주당 0.24달러' }],
+        });
+    });
+
+    it('시점도 예상치도 모르는 실적은 설명이 없다', () => {
+        const snapshot = buildUsCloseSnapshot();
+        const { nextSession } = toMarketWrapInput({
+            ...snapshot,
+            nextSession: {
+                ...snapshot.nextSession,
+                earnings: [
+                    {
+                        symbol: 'ADBE',
+                        nameKo: '어도비',
+                        timing: null,
+                        epsEstimated: null,
+                    },
+                ],
+            },
+        });
+
+        expect(nextSession.earnings).toEqual([
+            { label: '어도비(ADBE)', detail: null },
+        ]);
+    });
+
+    it('다음 세션 경제 일정은 예상·이전 값을 설명으로 싣는다', () => {
+        const snapshot = buildUsCloseSnapshot();
+        const row = snapshot.releasedToday[0];
+        const { nextSession } = toMarketWrapInput({
+            ...snapshot,
+            nextSession: {
+                ...snapshot.nextSession,
+                economic: [
+                    { ...row, actual: null },
+                    {
+                        ...row,
+                        nameKo: '생산자물가',
+                        estimate: null,
+                        previous: null,
+                    },
+                ],
+            },
+        });
+
+        expect(nextSession.economic).toEqual([
+            {
+                label: '근원 소비자물가지수(전월 대비)',
+                detail: '예상 0.28%, 이전 0.26%',
+            },
+            { label: '생산자물가', detail: null },
+        ]);
+    });
+});
+
+describe('toMarketWrapInput: 서술 재료', () => {
+    it('마감 뒤 브리핑만 입력에 싣는다', () => {
+        const snapshot = buildUsCloseSnapshot();
+        const briefing = snapshot.briefing;
+        if (briefing === null) throw new Error('fixture has a briefing');
+
+        expect([
+            toMarketWrapInput(snapshot).briefingSummary,
+            toMarketWrapInput({
+                ...snapshot,
+                briefing: { ...briefing, afterClose: false },
+            }).briefingSummary,
+            toMarketWrapInput({ ...snapshot, briefing: null }).briefingSummary,
+        ]).toEqual(['대형주는 보합, 소형주는 강세예요.', null, null]);
+    });
+
+    it('뉴스 요약과 기사를 id 그대로 옮긴다', () => {
+        const input = toMarketWrapInput(buildUsCloseSnapshot());
+
+        expect({
+            digest: input.newsDigest,
+            firstArticle: input.articles[0],
+        }).toEqual({
+            digest: {
+                currentDriver: '물가 지표와 금리 기대',
+                keyEvents: ['근원 CPI 발표'],
+            },
+            firstArticle: {
+                id: 'news-1',
+                publisher: 'Reuters',
+                title: '미국 증시, 물가 지표 이후 혼조',
+                summary:
+                    '근원 물가가 예상을 소폭 웃돌았지만 지수는 큰 변동이 없었다.',
+            },
+        });
+    });
+
+    it('다이제스트가 없으면 null이다', () => {
+        expect(
+            toMarketWrapInput(buildUsCloseSnapshot({ newsDigest: null }))
+                .newsDigest
+        ).toBeNull();
+    });
+
+    it('같은 스냅샷은 같은 입력이다', () => {
+        const snapshot = buildUsCloseSnapshot();
+
+        expect(toMarketWrapInput(snapshot)).toEqual(
+            toMarketWrapInput(structuredClone(snapshot))
+        );
+    });
+});

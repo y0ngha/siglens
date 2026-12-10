@@ -12,6 +12,7 @@ import {
     MS_PER_MINUTE,
 } from '@/shared/config/time';
 import { getEasternOffsetHours } from '@/shared/lib/eastern';
+import { toUtcIsoDate } from '@/shared/lib/isoDate';
 
 /**
  * 미국 주식 **확장 세션**(프리·애프터마켓)의 시계 — 세션 경계와 ET 날짜 산술의 **단일 출처**.
@@ -47,6 +48,11 @@ export const MAX_TRADING_DAY_SEARCH_DAYS = 10;
 export function etDayNumber(ms: number): number {
     const offset = getEasternOffsetHours(new Date(ms));
     return Math.floor((ms + offset * MS_PER_HOUR) / MS_PER_DAY);
+}
+
+/** ET 날 번호(`etDayNumber`)를 `YYYY-MM-DD`로. 날 번호가 UTC 자정 기준 일련번호라 UTC 날짜가 곧 ET 날짜다. */
+export function isoDateOfEtDay(etDay: number): string {
+    return toUtcIsoDate(new Date(etDay * MS_PER_DAY));
 }
 
 /** epoch ms의 ET 벽시계: 날 번호와 그날 자정으로부터 경과한 분(소수 없음). */

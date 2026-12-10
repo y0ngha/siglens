@@ -117,6 +117,7 @@ export const MARKET_ARTICLE_TOPICS = [
     'drivers',
     'sectors_stocks',
     'macro',
+    'expectations',
     'next_session',
 ] as const;
 export type MarketArticleTopic = (typeof MARKET_ARTICLE_TOPICS)[number];
