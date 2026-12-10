@@ -1,0 +1,848 @@
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+import {
+    afterAll,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
+import { DrizzleMarketNewsClassificationRepository } from '@/entities/market-news/api/marketNewsClassificationRepository';
+import * as schema from '@/shared/db/schema';
+import { describeTarget } from '../../../../db/scripts/lib/dbTarget';
+import migrationSql from '../../../../drizzle/0075_market_issues.sql?raw';
+import { DrizzleMarketIssueRepository } from '../api/marketIssueRepository';
+import type { MarketIssueRecord, MarketIssueUpsertInput } from '../model';
+
+vi.mock('server-only', () => ({}));
+
+/**
+ * 주요 이슈 저장소를 진짜 Postgres에서 본다(TESTING.md#TE-55). upsert의 GREATEST·LEAST·CASE 갱신 규칙, 복합 PK
+ * 충돌 무시, 48시간 창 경계, CHECK 제약은 모킹된 DB로는 보이지 않는다. `TEST_DATABASE_URL`이 없으면 건너뛴다. 로컬 실행:
+ *   yarn db:dev:up
+ *   TEST_DATABASE_URL=postgres://siglens:siglens@localhost:5435/siglens_dev yarn test marketIssueRepository.db.test.ts
+ * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 `market_news`의 이전 모양과 `0075_market_issues.sql`을 적용한 뒤
+ * 끝나면 스키마를 지운다.
+ */
+const URL = process.env.TEST_DATABASE_URL;
+const SCHEMA = `market_issues_test_${process.pid}`;
+
+/** 0073이 열을 더하기 전의 `market_news`(이 마이그레이션이 ALTER하는 대상)와 같은 필수 열. */
+const MARKET_NEWS_BEFORE = `CREATE TABLE "market_news" (
+    "id" text PRIMARY KEY NOT NULL,
+    "symbol" text NOT NULL,
+    "source" text NOT NULL,
+    "url" text NOT NULL UNIQUE,
+    "published_at" timestamp with time zone NOT NULL,
+    "title_en" text NOT NULL
+)`;
+
+/** FK가 `"public"."market_issues"`를 가리키므로 임시 스키마로 바꿔 적용한다(안 그러면 로컬 public 테이블을 본다). */
+const MIGRATION_STATEMENTS = migrationSql
+    .split('--> statement-breakpoint')
+    .map(statement => statement.replaceAll('"public".', `"${SCHEMA}".`));
+
+/** drizzle은 PG 에러를 `Failed query`로 감싸므로 제약 이름은 `cause`에 있다. */
+async function violatedConstraint(promise: Promise<unknown>): Promise<string> {
+    try {
+        await promise;
+    } catch (error) {
+        const cause = (error as { cause?: { constraint_name?: string } }).cause;
+        return cause?.constraint_name ?? 'none';
+    }
+    return 'resolved';
+}
+
+const NOW = new Date('2026-12-10T12:00:00Z');
+const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000);
+
+const issueInput = (
+    overrides: Partial<MarketIssueUpsertInput> = {}
+): MarketIssueUpsertInput => ({
+    slug: 'fomc-dec-rate-decision-20261210',
+    market: 'us',
+    topic: 'monetary_policy',
+    eventKey: 'fomc-dec-rate-decision',
+    titleKo: '연준, 기준금리 0.25%p 인하',
+    summaryKo: null,
+    stage: 'start',
+    status: 'candidate',
+    scheduled: false,
+    firstSeen: hoursAgo(5),
+    lastSeen: hoursAgo(1),
+    articleCount: 4,
+    outletCount: 3,
+    reaction: [{ metric: 'us10y_bp', value: -9 }],
+    verification: { verdict: 'candidate', reasons: [], briefVerified: false },
+    indexable: false,
+    ...overrides,
+});
+
+describe.skipIf(!URL)(
+    '주요 이슈 저장소가 진짜 Postgres에서 규칙대로 동작한다',
+    () => {
+        const admin = postgres(URL as string, { max: 1 });
+        const client = postgres(URL as string, {
+            max: 2,
+            connection: { search_path: SCHEMA },
+        });
+        const db = drizzle(client, { schema });
+        const repo = new DrizzleMarketIssueRepository(db);
+        const classification = new DrizzleMarketNewsClassificationRepository(
+            db
+        );
+
+        const insertNews = (id: string, publishedAt = '2026-12-10T10:00:00Z') =>
+            client.unsafe(
+                `INSERT INTO "market_news" (id, symbol, source, url, published_at, title_en)
+                 VALUES ('${id}', '__NEWS_GENERAL__', 'Reuters', 'https://example.com/${id}', '${publishedAt}', 'Fed cuts rates')`
+            );
+
+        beforeAll(async () => {
+            const target = describeTarget(URL as string);
+            if (!target.isLocal || target.viaTunnel) {
+                throw new Error(
+                    `refusing to run against a non-local database: ${target.host}`
+                );
+            }
+            await admin.unsafe(`CREATE SCHEMA "${SCHEMA}"`);
+            await client.unsafe(MARKET_NEWS_BEFORE);
+            await MIGRATION_STATEMENTS.reduce(
+                (previous, statement) =>
+                    previous.then(() =>
+                        client.unsafe(statement).then(() => {})
+                    ),
+                Promise.resolve()
+            );
+        });
+
+        beforeEach(async () => {
+            await client.unsafe(
+                'TRUNCATE "market_issue_articles", "market_issue_events", "market_issues", "market_news" CASCADE'
+            );
+        });
+
+        afterAll(async () => {
+            await admin?.unsafe(`DROP SCHEMA IF EXISTS "${SCHEMA}" CASCADE`);
+            await client?.end();
+            await admin?.end();
+        });
+
+        describe('upsertIssue', () => {
+            it('새 이슈를 쓰고 읽은 값과 같은 모양을 돌려준다', async () => {
+                const record = await repo.upsertIssue(issueInput());
+                expect(record).toMatchObject({
+                    slug: 'fomc-dec-rate-decision-20261210',
+                    topic: 'monetary_policy',
+                    status: 'candidate',
+                    indexable: false,
+                    articleCount: 4,
+                    reaction: [{ metric: 'us10y_bp', value: -9 }],
+                    firstSeen: hoursAgo(5).toISOString(),
+                });
+                await expect(
+                    repo.findBySlug('fomc-dec-rate-decision-20261210')
+                ).resolves.toEqual(record);
+            });
+
+            it('같은 slug를 다시 쓰면 한 행이고 first_seen은 이른 쪽, last_seen·개수는 큰 쪽을 둔다', async () => {
+                await repo.upsertIssue(issueInput());
+                const again = await repo.upsertIssue(
+                    issueInput({
+                        firstSeen: hoursAgo(3),
+                        lastSeen: hoursAgo(2),
+                        articleCount: 2,
+                        outletCount: 5,
+                    })
+                );
+                expect(again.firstSeen).toBe(hoursAgo(5).toISOString());
+                expect(again.lastSeen).toBe(hoursAgo(1).toISOString());
+                expect(again.articleCount).toBe(4);
+                expect(again.outletCount).toBe(5);
+                const [{ count }] = await client.unsafe(
+                    'SELECT count(*)::int AS count FROM "market_issues"'
+                );
+                expect(count).toBe(1);
+            });
+
+            it('새 값이 null이면 summary_ko·event_key를 지우지 않고, 값이 있으면 바꾼다', async () => {
+                await repo.upsertIssue(
+                    issueInput({ summaryKo: '요약이에요.' })
+                );
+                const kept = await repo.upsertIssue(
+                    issueInput({ summaryKo: null, eventKey: null })
+                );
+                expect(kept.summaryKo).toBe('요약이에요.');
+                expect(kept.eventKey).toBe('fomc-dec-rate-decision');
+                const replaced = await repo.upsertIssue(
+                    issueInput({ summaryKo: '새 요약이에요.' })
+                );
+                expect(replaced.summaryKo).toBe('새 요약이에요.');
+            });
+
+            it('발행된 이슈를 candidate로 되돌리지 않는다', async () => {
+                await repo.upsertIssue(issueInput({ status: 'published' }));
+                const late = await repo.upsertIssue(
+                    issueInput({ status: 'candidate' })
+                );
+                expect(late.status).toBe('published');
+            });
+
+            it('candidate는 published로 올라간다', async () => {
+                await repo.upsertIssue(issueInput());
+                expect(
+                    (
+                        await repo.upsertIssue(
+                            issueInput({ status: 'published' })
+                        )
+                    ).status
+                ).toBe('published');
+            });
+
+            it('retired는 들어온 last_seen이 더 최근일 때만 되살아난다', async () => {
+                await repo.upsertIssue(
+                    issueInput({ status: 'retired', lastSeen: hoursAgo(10) })
+                );
+                const stale = await repo.upsertIssue(
+                    issueInput({
+                        status: 'candidate',
+                        lastSeen: hoursAgo(11),
+                        stage: 'escalate',
+                    })
+                );
+                expect(stale.status).toBe('retired');
+                const equal = await repo.upsertIssue(
+                    issueInput({ status: 'published', lastSeen: hoursAgo(10) })
+                );
+                expect(equal.status).toBe('retired');
+                const revived = await repo.upsertIssue(
+                    issueInput({ status: 'candidate', lastSeen: hoursAgo(2) })
+                );
+                expect(revived.status).toBe('candidate');
+                const published = await repo.upsertIssue(
+                    issueInput({ status: 'retired', lastSeen: hoursAgo(1) })
+                );
+                expect(published.status).toBe('retired');
+                const again = await repo.upsertIssue(
+                    issueInput({ status: 'published', lastSeen: hoursAgo(0.5) })
+                );
+                expect(again.status).toBe('published');
+            });
+
+            it('지난 재시도는 stage를 되돌리지 않고, 같거나 최근이면 바꾼다', async () => {
+                await repo.upsertIssue(
+                    issueInput({ stage: 'escalate', lastSeen: hoursAgo(1) })
+                );
+                const stale = await repo.upsertIssue(
+                    issueInput({ stage: 'start', lastSeen: hoursAgo(3) })
+                );
+                expect(stale.stage).toBe('escalate');
+                expect(stale.lastSeen).toBe(hoursAgo(1).toISOString());
+                const same = await repo.upsertIssue(
+                    issueInput({ stage: 'ease', lastSeen: hoursAgo(1) })
+                );
+                expect(same.stage).toBe('ease');
+            });
+
+            it('발행된 이슈에 늦은 후보가 와도 stage·반응·검증·indexable은 발행된 쪽을 둔다', async () => {
+                const published = {
+                    status: 'published' as const,
+                    stage: 'escalate' as const,
+                    reaction: [{ metric: 'vix_pct', value: 14 }],
+                    verification: {
+                        verdict: 'pass' as const,
+                        reasons: ['reaction'],
+                        briefVerified: true,
+                    },
+                    indexable: true,
+                };
+                await repo.upsertIssue(issueInput(published));
+                const late = await repo.upsertIssue(
+                    issueInput({
+                        status: 'candidate',
+                        stage: 'start',
+                        reaction: [],
+                        verification: {
+                            verdict: 'candidate',
+                            reasons: [],
+                            briefVerified: false,
+                        },
+                        indexable: false,
+                        lastSeen: hoursAgo(0.5),
+                    })
+                );
+                expect(late).toMatchObject(published);
+                expect(late.lastSeen).toBe(hoursAgo(0.5).toISOString());
+            });
+
+            describe('상태 열은 KEEPS_STORED 하나를 따른다', () => {
+                const STORED = {
+                    stage: 'escalate' as const,
+                    reaction: [{ metric: 'vix_pct', value: 14 }],
+                    verification: {
+                        verdict: 'pass' as const,
+                        reasons: ['reaction'],
+                        briefVerified: true,
+                    },
+                    indexable: true,
+                    topic: 'fiscal' as const,
+                    titleKo: '저장된 제목이에요',
+                };
+                const INCOMING = {
+                    stage: 'ease' as const,
+                    reaction: [{ metric: 'us10y_bp', value: -9 }],
+                    verification: {
+                        verdict: 'candidate' as const,
+                        reasons: [],
+                        briefVerified: false,
+                    },
+                    indexable: false,
+                    topic: 'megacap' as const,
+                    titleKo: '들어온 제목이에요',
+                };
+                const pickState = (record: MarketIssueRecord) => ({
+                    status: record.status,
+                    stage: record.stage,
+                    reaction: record.reaction,
+                    verification: record.verification,
+                    indexable: record.indexable,
+                    topic: record.topic,
+                    titleKo: record.titleKo,
+                });
+
+                it('새로 넣으면 들어온 값 전부가 그대로 저장된다', async () => {
+                    const record = await repo.upsertIssue(
+                        issueInput({ ...INCOMING, status: 'candidate' })
+                    );
+                    expect(pickState(record)).toEqual({
+                        ...INCOMING,
+                        status: 'candidate',
+                    });
+                });
+
+                it('발행된 이슈에 더 최근의 늦은 후보가 와도 상태 열 전부 저장된 값을 둔다', async () => {
+                    await repo.upsertIssue(
+                        issueInput({
+                            ...STORED,
+                            status: 'published',
+                            lastSeen: hoursAgo(3),
+                        })
+                    );
+                    const late = await repo.upsertIssue(
+                        issueInput({
+                            ...INCOMING,
+                            status: 'candidate',
+                            lastSeen: hoursAgo(1),
+                        })
+                    );
+                    expect(pickState(late)).toEqual({
+                        ...STORED,
+                        status: 'published',
+                    });
+                });
+
+                it('내려간 이슈에 더 최근 기사가 오면 상태 열 전부 들어온 값으로 되살아난다', async () => {
+                    await repo.upsertIssue(
+                        issueInput({
+                            ...STORED,
+                            status: 'retired',
+                            lastSeen: hoursAgo(10),
+                        })
+                    );
+                    const revived = await repo.upsertIssue(
+                        issueInput({
+                            ...INCOMING,
+                            status: 'candidate',
+                            lastSeen: hoursAgo(2),
+                        })
+                    );
+                    expect(pickState(revived)).toEqual({
+                        ...INCOMING,
+                        status: 'candidate',
+                    });
+                });
+
+                it('내려간 이슈에 last_seen이 같은 재시도가 오면 상태 열 전부 저장된 값을 둔다', async () => {
+                    await repo.upsertIssue(
+                        issueInput({
+                            ...STORED,
+                            status: 'retired',
+                            lastSeen: hoursAgo(10),
+                        })
+                    );
+                    const equal = await repo.upsertIssue(
+                        issueInput({
+                            ...INCOMING,
+                            status: 'published',
+                            lastSeen: hoursAgo(10),
+                        })
+                    );
+                    expect(pickState(equal)).toEqual({
+                        ...STORED,
+                        status: 'retired',
+                    });
+                });
+
+                it('내려간 이슈에 더 오래된 재시도가 와도 상태 열 전부 저장된 값을 둔다', async () => {
+                    await repo.upsertIssue(
+                        issueInput({
+                            ...STORED,
+                            status: 'retired',
+                            lastSeen: hoursAgo(10),
+                        })
+                    );
+                    const older = await repo.upsertIssue(
+                        issueInput({
+                            ...INCOMING,
+                            status: 'published',
+                            lastSeen: hoursAgo(11),
+                        })
+                    );
+                    expect(pickState(older)).toEqual({
+                        ...STORED,
+                        status: 'retired',
+                    });
+                });
+
+                it('열린 이슈에 더 오래된 last_seen이 오면 상태 열 전부 저장된 값을 둔다', async () => {
+                    await repo.upsertIssue(
+                        issueInput({
+                            ...STORED,
+                            status: 'candidate',
+                            lastSeen: hoursAgo(1),
+                        })
+                    );
+                    const older = await repo.upsertIssue(
+                        issueInput({
+                            ...INCOMING,
+                            status: 'published',
+                            lastSeen: hoursAgo(3),
+                        })
+                    );
+                    expect(pickState(older)).toEqual({
+                        ...STORED,
+                        status: 'candidate',
+                    });
+                });
+            });
+
+            it('scheduled는 한 번 true면 유지한다', async () => {
+                await repo.upsertIssue(issueInput({ scheduled: true }));
+                const again = await repo.upsertIssue(
+                    issueInput({ scheduled: false })
+                );
+                expect(again.scheduled).toBe(true);
+            });
+
+            it('stage·반응·검증 기록·indexable은 새 값으로 바뀌고 updated_at이 전진한다', async () => {
+                const first = await repo.upsertIssue(issueInput());
+                const next = await repo.upsertIssue(
+                    issueInput({
+                        stage: 'escalate',
+                        reaction: [{ metric: 'vix_pct', value: 14 }],
+                        verification: {
+                            verdict: 'pass',
+                            reasons: ['reaction'],
+                            briefVerified: true,
+                        },
+                        indexable: true,
+                    })
+                );
+                expect(next).toMatchObject({
+                    stage: 'escalate',
+                    reaction: [{ metric: 'vix_pct', value: 14 }],
+                    verification: { verdict: 'pass', briefVerified: true },
+                    indexable: true,
+                });
+                expect(Date.parse(next.updatedAt)).toBeGreaterThan(
+                    Date.parse(first.updatedAt)
+                );
+            });
+
+            it('허용되지 않은 topic·stage·status는 CHECK로 거부한다', async () => {
+                const bad = (overrides: object) =>
+                    repo.upsertIssue(
+                        issueInput({
+                            slug: 'bad',
+                            ...overrides,
+                        } as Partial<MarketIssueUpsertInput>)
+                    );
+                expect(await violatedConstraint(bad({ topic: 'sports' }))).toBe(
+                    'market_issues_topic_check'
+                );
+                expect(
+                    await violatedConstraint(bad({ stage: 'peak' as never }))
+                ).toBe('market_issues_stage_check');
+                expect(await violatedConstraint(bad({ status: 'draft' }))).toBe(
+                    'market_issues_status_check'
+                );
+            });
+        });
+
+        describe('attachArticles', () => {
+            it('기사를 잇고 이미 이어진 기사는 건너뛴다(멱등)', async () => {
+                const issue = await repo.upsertIssue(issueInput());
+                await insertNews('n1');
+                await insertNews('n2');
+                await insertNews('n3');
+                expect(await repo.attachArticles(issue.id, ['n1', 'n2'])).toBe(
+                    2
+                );
+                expect(
+                    await repo.attachArticles(issue.id, ['n2', 'n3', 'n3'])
+                ).toBe(1);
+                const [{ count }] = await client.unsafe(
+                    'SELECT count(*)::int AS count FROM "market_issue_articles"'
+                );
+                expect(count).toBe(3);
+            });
+
+            it('빈 입력은 쿼리 없이 0이다', async () => {
+                const issue = await repo.upsertIssue(issueInput());
+                await expect(repo.attachArticles(issue.id, [])).resolves.toBe(
+                    0
+                );
+            });
+
+            it('없는 기사 id는 FK로 거부한다', async () => {
+                const issue = await repo.upsertIssue(issueInput());
+                expect(
+                    await violatedConstraint(
+                        repo.attachArticles(issue.id, ['ghost'])
+                    )
+                ).toBe('market_issue_articles_news_id_market_news_id_fk');
+            });
+
+            it('이슈를 지우면 연결도 함께 지워진다', async () => {
+                const issue = await repo.upsertIssue(issueInput());
+                await insertNews('n1');
+                await repo.attachArticles(issue.id, ['n1']);
+                await client.unsafe('DELETE FROM "market_issues"');
+                const [{ count }] = await client.unsafe(
+                    'SELECT count(*)::int AS count FROM "market_issue_articles"'
+                );
+                expect(count).toBe(0);
+            });
+        });
+
+        describe('recordStageEvent', () => {
+            it('국면 변경을 남기고 같은 (이슈, 국면, 시각)은 건너뛴다(멱등)', async () => {
+                const issue = await repo.upsertIssue(issueInput());
+                const at = hoursAgo(2);
+                await expect(
+                    repo.recordStageEvent(issue.id, 'escalate', at, [
+                        { metric: 'vix_pct', value: 12 },
+                    ])
+                ).resolves.toBe(true);
+                await expect(
+                    repo.recordStageEvent(issue.id, 'escalate', at, null)
+                ).resolves.toBe(false);
+                await expect(
+                    repo.recordStageEvent(
+                        issue.id,
+                        'escalate',
+                        hoursAgo(1),
+                        null
+                    )
+                ).resolves.toBe(true);
+                const rows = await client.unsafe(
+                    'SELECT stage, reaction FROM "market_issue_events" ORDER BY at'
+                );
+                expect(rows.map(r => [r.stage, r.reaction])).toEqual([
+                    ['escalate', [{ metric: 'vix_pct', value: 12 }]],
+                    ['escalate', null],
+                ]);
+            });
+
+            it('허용되지 않은 stage는 CHECK로 거부한다', async () => {
+                const issue = await repo.upsertIssue(issueInput());
+                expect(
+                    await violatedConstraint(
+                        repo.recordStageEvent(
+                            issue.id,
+                            'peak' as never,
+                            NOW,
+                            null
+                        )
+                    )
+                ).toBe('market_issue_events_stage_check');
+            });
+        });
+
+        describe('findOpen', () => {
+            it('같은 시장의 candidate·published 중 마지막 기사가 48시간 안인 것만 최근 순으로 돌려준다', async () => {
+                await repo.upsertIssue(
+                    issueInput({ slug: 'old-c', lastSeen: hoursAgo(10) })
+                );
+                await repo.upsertIssue(
+                    issueInput({
+                        slug: 'new-p',
+                        status: 'published',
+                        lastSeen: hoursAgo(1),
+                    })
+                );
+                await repo.upsertIssue(
+                    issueInput({ slug: 'edge', lastSeen: hoursAgo(48) })
+                );
+                await repo.upsertIssue(
+                    issueInput({ slug: 'past', lastSeen: hoursAgo(48.01) })
+                );
+                await repo.upsertIssue(
+                    issueInput({
+                        slug: 'gone',
+                        status: 'retired',
+                        lastSeen: hoursAgo(1),
+                    })
+                );
+                await repo.upsertIssue(
+                    issueInput({
+                        slug: 'kr-one',
+                        market: 'kr',
+                        lastSeen: hoursAgo(1),
+                    })
+                );
+                const open = await repo.findOpen('us', NOW);
+                expect(open.map(i => i.slug)).toEqual([
+                    'new-p',
+                    'old-c',
+                    'edge',
+                ]);
+            });
+        });
+
+        describe('listActive', () => {
+            it('published만 48시간 안에서 최근 순으로, 기본 3건까지 돌려준다', async () => {
+                await repo.upsertIssue(
+                    issueInput({ slug: 'cand', lastSeen: hoursAgo(1) })
+                );
+                await Promise.all(
+                    [1, 2, 3, 4].map(n =>
+                        repo.upsertIssue(
+                            issueInput({
+                                slug: `p${n}`,
+                                status: 'published',
+                                lastSeen: hoursAgo(n),
+                            })
+                        )
+                    )
+                );
+                await repo.upsertIssue(
+                    issueInput({
+                        slug: 'stale',
+                        status: 'published',
+                        lastSeen: hoursAgo(49),
+                    })
+                );
+                expect(
+                    (await repo.listActive(undefined, NOW)).map(i => i.slug)
+                ).toEqual(['p1', 'p2', 'p3']);
+                expect(
+                    (await repo.listActive(1, NOW)).map(i => i.slug)
+                ).toEqual(['p1']);
+            });
+        });
+
+        describe('깨진 행', () => {
+            const corrupt = (slug: string) =>
+                client.unsafe(
+                    `UPDATE "market_issues" SET reaction = '"x"'::jsonb WHERE slug = '${slug}'`
+                );
+            const errorSpy = () =>
+                vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            it('findOpen·listActive는 깨진 행을 건너뛰고 로그를 남기며 나머지를 돌려준다', async () => {
+                await repo.upsertIssue(
+                    issueInput({
+                        slug: 'ok',
+                        status: 'published',
+                        lastSeen: hoursAgo(2),
+                    })
+                );
+                await repo.upsertIssue(
+                    issueInput({
+                        slug: 'bad',
+                        status: 'published',
+                        lastSeen: hoursAgo(1),
+                    })
+                );
+                await corrupt('bad');
+                const spy = errorSpy();
+                const logged: string[] = [];
+                try {
+                    const open = await repo.findOpen('us', NOW);
+                    const active = await repo.listActive(undefined, NOW);
+                    logged.push(...spy.mock.calls.map(call => String(call[1])));
+                    expect(open.map(i => i.slug)).toEqual(['ok']);
+                    expect(active.map(i => i.slug)).toEqual(['ok']);
+                } finally {
+                    spy.mockRestore();
+                }
+                expect(logged).toHaveLength(2);
+                expect(logged[0]).toContain('slug=bad, column=reaction');
+            });
+
+            it('findBySlug는 깨진 행을 던진다', async () => {
+                await repo.upsertIssue(issueInput({ slug: 'bad' }));
+                await corrupt('bad');
+                await expect(repo.findBySlug('bad')).rejects.toThrow(
+                    'slug=bad, column=reaction'
+                );
+            });
+        });
+
+        describe('retireQuiet', () => {
+            it('마지막 기사가 기준보다 오래된 열린 이슈만 내리고 경계는 남긴다', async () => {
+                await repo.upsertIssue(
+                    issueInput({ slug: 'quiet-c', lastSeen: hoursAgo(49) })
+                );
+                await repo.upsertIssue(
+                    issueInput({
+                        slug: 'quiet-p',
+                        status: 'published',
+                        lastSeen: hoursAgo(72),
+                    })
+                );
+                await repo.upsertIssue(
+                    issueInput({ slug: 'edge', lastSeen: hoursAgo(48) })
+                );
+                await repo.upsertIssue(
+                    issueInput({ slug: 'fresh', lastSeen: hoursAgo(1) })
+                );
+                await repo.upsertIssue(
+                    issueInput({
+                        slug: 'already',
+                        status: 'retired',
+                        lastSeen: hoursAgo(100),
+                    })
+                );
+                await expect(repo.retireQuiet(NOW)).resolves.toBe(2);
+                const rows = await client.unsafe(
+                    'SELECT slug, status FROM "market_issues" ORDER BY slug'
+                );
+                expect(rows.map(r => [r.slug, r.status])).toEqual([
+                    ['already', 'retired'],
+                    ['edge', 'candidate'],
+                    ['fresh', 'candidate'],
+                    ['quiet-c', 'retired'],
+                    ['quiet-p', 'retired'],
+                ]);
+            });
+
+            it('quietHours를 받으면 그 기준을 쓴다', async () => {
+                await repo.upsertIssue(
+                    issueInput({ slug: 'a', lastSeen: hoursAgo(7) })
+                );
+                await expect(repo.retireQuiet(NOW, 6)).resolves.toBe(1);
+            });
+
+            it('내릴 것이 없으면 0이다', async () => {
+                await expect(repo.retireQuiet(NOW)).resolves.toBe(0);
+            });
+        });
+
+        describe('listSlugsWithPrefix', () => {
+            it('접두사로 시작하는 슬러그만 돌려주고 LIKE 문자는 글자 그대로 다룬다', async () => {
+                await Promise.all(
+                    [
+                        'fomc-20261210',
+                        'fomc-20261210-2',
+                        'fomcx-20261210',
+                        'tariff_a-20261210',
+                        'tariffxa-20261210',
+                    ].map(slug => repo.upsertIssue(issueInput({ slug })))
+                );
+                expect(
+                    (await repo.listSlugsWithPrefix('fomc-20261210')).sort()
+                ).toEqual(['fomc-20261210', 'fomc-20261210-2']);
+                expect(await repo.listSlugsWithPrefix('tariff_a')).toEqual([
+                    'tariff_a-20261210',
+                ]);
+            });
+        });
+
+        describe('updateNewsClassification', () => {
+            const readNews = async (id: string) => {
+                const [row] = await client.unsafe(
+                    `SELECT scope, topic, event_key FROM "market_news" WHERE id = '${id}'`
+                );
+                return row;
+            };
+
+            it('새 열은 NULL로 시작하고 분류를 쓴 뒤 읽으면 같은 값이다', async () => {
+                await insertNews('n1');
+                expect(await readNews('n1')).toEqual({
+                    scope: null,
+                    topic: null,
+                    event_key: null,
+                });
+                await expect(
+                    classification.updateNewsClassification('n1', {
+                        scope: 'market',
+                        topic: 'monetary_policy',
+                        eventKey: 'fomc-dec-rate-decision',
+                    })
+                ).resolves.toBe(true);
+                expect(await readNews('n1')).toEqual({
+                    scope: 'market',
+                    topic: 'monetary_policy',
+                    event_key: 'fomc-dec-rate-decision',
+                });
+            });
+
+            it('market이 아닌 scope의 사건 키는 저장하지 않는다', async () => {
+                await insertNews('n1');
+                await classification.updateNewsClassification('n1', {
+                    scope: 'single',
+                    topic: 'megacap',
+                    eventKey: 'aapl-earnings',
+                });
+                expect(await readNews('n1')).toEqual({
+                    scope: 'single',
+                    topic: 'megacap',
+                    event_key: null,
+                });
+            });
+
+            it('없는 기사는 false다', async () => {
+                await expect(
+                    classification.updateNewsClassification('ghost', {
+                        scope: null,
+                        topic: null,
+                        eventKey: null,
+                    })
+                ).resolves.toBe(false);
+            });
+
+            it('허용되지 않은 scope·topic은 CHECK로 거부한다', async () => {
+                await insertNews('n1');
+                expect(
+                    await violatedConstraint(
+                        classification.updateNewsClassification('n1', {
+                            scope: 'global' as never,
+                            topic: null,
+                            eventKey: null,
+                        })
+                    )
+                ).toBe('market_news_scope_check');
+                expect(
+                    await violatedConstraint(
+                        classification.updateNewsClassification('n1', {
+                            scope: null,
+                            topic: 'sports' as never,
+                            eventKey: null,
+                        })
+                    )
+                ).toBe('market_news_topic_check');
+            });
+
+            it('event_key 부분 인덱스가 정의돼 있다', async () => {
+                const [{ indexdef }] = await client.unsafe(
+                    `SELECT indexdef FROM pg_indexes WHERE schemaname = '${SCHEMA}' AND indexname = 'market_news_event_key_published_at_idx'`
+                );
+                expect(indexdef).toContain('WHERE (event_key IS NOT NULL)');
+            });
+        });
+    }
+);
