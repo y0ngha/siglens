@@ -19,12 +19,13 @@ on:
         - cron: '0 18 * * *'
     workflow_dispatch:
 
-# 호출되는 워크플로의 잡이 요청하는 권한의 상한이다(ci.yml·e2e.yml의 changes 잡이 pull-requests: read).
+# 호출되는 워크플로의 잡이 요청하는 권한의 상한이다(ci.yml·e2e.yml의 changes 잡이 pull-requests·actions read).
 # 그 잡들이 권한을 더 요청하게 바뀌면 여기도 함께 올린다. 아니면 PR CI는 통과하는데 야간 실행만
 # 시작 단계에서 실패한다(startup_failure).
 permissions:
     contents: read
     pull-requests: read
+    actions: read
 
 concurrency:
     group: nightly

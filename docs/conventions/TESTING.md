@@ -613,7 +613,7 @@ A test whose cost is bounded but above the 5s default (full core computation ove
 
 #### TE-70 — PR CI reruns a test only when its import closure changes
 
-Input outside it (env, clock) is rechecked only nightly; label `ci:full` reruns all (`scripts/ci/test-verdicts.mjs`).
+Env and clock inputs are rechecked nightly; `ci:full` reruns all. Any reuse failure falls back to running (`scripts/ci/test-verdicts.mjs`, `ledger.mjs`).
 
 ## Real-database tests
 

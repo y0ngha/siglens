@@ -82,7 +82,8 @@
         "scripts/lib/__tests__/staleEarningsSchedules.test.ts",
         "scripts/lib/__tests__/moduleClosure.test.ts",
         "scripts/lib/__tests__/vitestFsCacheKey.test.ts",
-        "scripts/ci/__tests__/test-verdicts.test.ts"
+        "scripts/ci/__tests__/test-verdicts.test.ts",
+        "scripts/ci/__tests__/ledger.test.ts"
     ],
     "include": [],
     "exclude": []

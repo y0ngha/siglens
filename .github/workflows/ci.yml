@@ -23,8 +23,11 @@ jobs:
         permissions:
             contents: read
             pull-requests: read
+            # 앞선 실행의 게이트 기록(artifact)을 찾아 내려받는다(.github/actions/gate-ledger).
+            actions: read
         outputs:
             run: ${{ steps.gate.outputs.run }}
+            static: ${{ steps.ledger.outputs.decision }}
         steps:
             - uses: actions/checkout@v4
             # PR이 아닐 때(야간 호출)는 바뀐 파일과 무관하게 전부 돈다.
@@ -46,11 +49,23 @@ jobs:
                       echo "run=false" >> "$GITHUB_OUTPUT"
                   fi
 
+            # 같은 PR에서 정적 검사가 앞서 통과했고 그 뒤 바뀐 파일이 정적 검사와 무관하면(문서) 그 통과를
+            # 재사용한다. 단위 테스트는 판정 캐시(test-plan)가 따로 다룬다. 규칙은 scripts/ci/ledger.mjs.
+            - name: Gate ledger
+              id: ledger
+              if: steps.gate.outputs.run == 'true'
+              uses: ./.github/actions/gate-ledger
+              with:
+                  step: decide
+                  gate: static
+                  workflow: ci.yml
+                  github-token: ${{ github.token }}
+
     # 정적 검사(typecheck/lint/format/i18n/skills). 다 합쳐 20초 안쪽이라 테스트
     # 샤드와 따로 돌려 값싼 실패를 1분 안에 보여 준다.
     static:
         needs: changes
-        if: needs.changes.outputs.run == 'true'
+        if: needs.changes.outputs.run == 'true' && needs.changes.outputs.static != 'carry'
         runs-on: ubuntu-latest
         permissions:
             contents: read
@@ -385,4 +400,18 @@ jobs:
                   if [ "${{ needs.test.result }}" = "failure" ] || [ "${{ needs.test.result }}" = "cancelled" ]; then
                       echo "tests failed"; exit 1
                   fi
-                  echo "ci ok (static=${{ needs.static.result }}, test=${{ needs.test.result }})"
+                  echo "ci ok (static=${{ needs.static.result }}, test=${{ needs.test.result }}, ledger=${{ needs.changes.outputs.static }})"
+
+            - uses: actions/checkout@v4
+              if: github.event_name == 'pull_request' && needs.changes.outputs.run == 'true'
+              with:
+                  sparse-checkout: .github
+            - name: Record gate ledger
+              if: github.event_name == 'pull_request' && needs.changes.outputs.run == 'true'
+              uses: ./.github/actions/gate-ledger
+              with:
+                  step: record
+                  gate: static
+                  workflow: ci.yml
+                  outcome: ${{ needs.static.result }}
+                  github-token: ${{ github.token }}
