@@ -1,5 +1,6 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
+// sitemap `lastmod`를 채우려 뉴스 최신 게시일(market-news)과 활성 약관 발효일(terms)을 조합한다.
 import { DrizzleMarketNewsRepository } from '@/entities/market-news/api/marketNewsRepository';
 import {
     CATEGORY_CONFIG,

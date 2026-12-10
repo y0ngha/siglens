@@ -8,6 +8,7 @@ import type {
     KrInsiderMetrics,
     ShortMetrics,
 } from '@y0ngha/siglens-core';
+// 다음 실적일의 확정 여부·세션 타입을 analyst-views 모델에서 가져와 표면들이 같은 판정 결과를 본다.
 import type { EarningsSession } from '@/entities/analyst-views/model';
 
 /**

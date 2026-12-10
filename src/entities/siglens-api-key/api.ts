@@ -1,5 +1,6 @@
 import 'server-only';
 import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+// 저장된 API 기본 모델과 브라우저에 저장된 모델 선택이 퇴역 ID를 같은 후속 모델로 옮겨야 하므로 매핑을 두 번 두지 않는다.
 import { resolveRetiredModelId } from '@/entities/llm-provider/lib/retiredModelSuccessors';
 import { API_KEY_LAST_USED_THROTTLE_SECONDS } from '@/shared/config/publicApi';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';

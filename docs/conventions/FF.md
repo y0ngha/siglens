@@ -102,14 +102,7 @@ if (hasEnoughDataForRSI && hasLatestClose) {
 
 ### 1-D. Name magic numbers
 
-```typescript
-// ❌ No way to know what 14 means
-const result = new Array(14).fill(null);
-
-// ✅ Meaning is clear
-const RSI_PERIOD = 14;
-const result = new Array(RSI_PERIOD).fill(null);
-```
+A magic number is a named constant: `CONVENTIONS.md#NC-1`.
 
 ### 1-E. Keep ternary operators simple
 
@@ -363,21 +356,7 @@ their relationship, and their semantics drift apart.
 
 ### 3-B. Centralize magic numbers as constants
 
-```typescript
-// ❌ Same value scattered across files — changing one means missing the others
-// rsi.ts
-const result = new Array(14).fill(null);
-
-// macd.ts
-if (closes.length < 14) return null;
-
-// ✅ Managed in one place
-// @y0ngha/siglens-core public constant
-export const RSI_DEFAULT_PERIOD = 14;
-
-// rsi.ts
-const result = new Array(RSI_DEFAULT_PERIOD).fill(null);
-```
+The same value used in several files has one source: `CONVENTIONS.md#NC-1`, `#CS-2`.
 
 <a id="FF-5"></a>
 

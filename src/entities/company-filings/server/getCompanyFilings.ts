@@ -3,7 +3,11 @@ import {
     AGENT_FILINGS_LIST_MAX,
     AGENT_FILING_TEXT_MAX_CHARS,
 } from '@/entities/company-filings/lib/companyFilingsConstants';
+// 심볼 → SEC CIK 맵은 investor-flows가 소유·갱신하고 여기서는 읽기만 한다. 같은 맵을 두 번 만들면
+// 티커 변경·상폐 처리가 갈라진다.
 import { DrizzleSecFilingsRepository } from '@/entities/investor-flows/api/investorFlowsFilingsRepository';
+// CIK 맵에 없다는 사실만으로는 "공시 없음"과 "조회 구멍"을 구분할 수 없어(한국 주식·크립토는 SEC 제출자가
+// 아님), 시장 프로필을 먼저 해석한다.
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { isE2EFakeMode } from '@/shared/api/e2eEnv';
 import {

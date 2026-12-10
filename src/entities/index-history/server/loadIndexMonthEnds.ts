@@ -1,5 +1,6 @@
 import 'server-only';
 import type { AgentHistoryIndex, MonthEndClose } from '@y0ngha/siglens-core';
+// FMP EOD에서 쓸 수 있는 일별 종가만 추리는 규칙(`typeof` 검사로 null 종가 차단)을 공포·탐욕 요인과 같은 파서로 공유한다.
 import { parseDailyCloseRows } from '@/entities/market-fear-greed/lib/parseFmpEodRows';
 import { isE2EFakeMode } from '@/shared/api/e2eEnv';
 import { fmpGet } from '@/shared/api/fmp/httpClient';

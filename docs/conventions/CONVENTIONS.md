@@ -47,27 +47,11 @@ const result = closes.filter(c => c > 0).map(c => c * 2);
 
 The goal is readable, maintainable code — not mechanical adherence to a style. When `map`/`reduce` produces convoluted code or unnecessary O(n²) complexity, prefer `for (let i = 0; ...)`. When the loop condition is a convergence predicate rather than a counter, prefer `while`.
 
-```typescript
-// ❌ Nested conditionals
-let label;
-if (trend === 'bullish') label = '상승';
-else if (trend === 'bearish') label = '하락';
-else label = '중립';
-
-// ✅ Object map
-const TREND_LABEL: Record<Trend, string> = {
-    bullish: '상승',
-    bearish: '하락',
-    neutral: '중립',
-};
-const label = TREND_LABEL[trend];
-```
-
 <a id="CP-4"></a>
 
 #### CP-4 — Prefer `const` expressions over `let` + `if`
 
-Conditional assignment is a ternary or a small named function feeding a `const`, not a `let` that is reassigned. A `let` that is reassigned invites partial updates and hides the value's single definition.
+Conditional assignment is a ternary, an object map (`TREND_LABEL[trend]`) or a small named function feeding a `const`, not a `let` that is reassigned. A `let` that is reassigned invites partial updates and hides the value's single definition.
 
 ```typescript
 // ❌
@@ -168,7 +152,7 @@ is one-shot: materialize it, or wrap it in a factory, before a second read.
 
 #### CP-6 — No `push` accumulation in pure calculations or functional contexts
 
-Build results in pure calculations, `useMemo`, `reduce` and `map` with `map`, `filter`, `flatMap`, `reduce`, spread, `new Map(entries)` (the last entry per key wins; first-wins needs a reversed source or a loop) or `Array.from({ length }, …)` (also for request chunking), not with a loop that `push`es, `Map.set`s or `Set.add`s into an outer value, mutates an object you just created (`{ ...source, property }`), or reassigns a `let` min/max/sum (`Math.max`, `reduce`). The sliding-window / O(N) exception above is the only sanctioned local mutation, and only where the immutable form has a real cost; a short list stays immutable and a lint warning alone does not justify `push`. Where used, a comment names the cost; in `src/shared/lib/**` and `src/entities/*/lib/**` it reads `// CONVENTIONS.md#CP-6 예외: <cost>` above the function, loop or accumulator (guard `accumulator-in-loop`). `push` inside a `map`/`filter`/`reduce`/`flatMap` callback or a `useMemo` factory is never allowed (guard `push-in-functional-callback`).
+Build results in pure calculations, `useMemo`, `reduce` and `map` with `map`, `filter`, `flatMap`, `reduce`, spread, `new Map(entries)` (the last entry per key wins; first-wins needs a reversed source or a loop) or `Array.from({ length }, …)` (also for request chunking), not with a loop that `push`es, `Map.set`s or `Set.add`s into an outer value, mutates an object you just created (`{ ...source, property }`), or reassigns a `let` min/max/sum (`Math.max`, `reduce`). The sliding-window / O(N) exception above is the only sanctioned local mutation, and only where the immutable form has a real cost; a short list stays immutable and a lint warning alone does not justify `push`. Where used, a comment names the cost (the exact form and scope are in "Enforced rules"). `push` inside a `map`/`filter`/`reduce`/`flatMap` callback or a `useMemo` factory is never allowed.
 
 ```typescript
 // ❌
@@ -341,15 +325,15 @@ const value = fetchData() as MyType;
 const x = someString as SpecificLiteral;
 
 // ✅ TS limitation, not runtime risk — comment says why
-// Object.keys widens to string[]; SKILL_STAT_CONFIG is Record<SkillType, …>, so every key is a SkillType.
-const SKILL_TYPES = Object.keys(SKILL_STAT_CONFIG) as SkillType[];
+// Object.keys widens to string[]; SKILL_TYPE_ORDER is `satisfies Record<SkillType, true>`, so every key is a SkillType.
+const SKILL_TYPES = Object.keys(SKILL_TYPE_ORDER) as SkillType[];
 ```
 
 <a id="TS-2"></a>
 
 #### TS-2 — A local mirror of an upstream union must contain every member
 
-When you keep a local `readonly T[]` to back a `value is T` guard (for example `isSkillCategory`), it must list every member of the upstream union, and a `@y0ngha/siglens-core` bump that adds union members is a sync trigger. TypeScript cannot detect a strict subset — the failure shows up at runtime as silently filtered data.
+When you keep a local `readonly T[]` to back a `value is T` guard (for example a `value is SkillType` guard), it must list every member of the upstream union, and a `@y0ngha/siglens-core` bump that adds union members is a sync trigger. TypeScript cannot detect a strict subset — the failure shows up at runtime as silently filtered data.
 
 Prefer deriving the list so it cannot drift: `Object.keys(map) as T[]` from an upstream `Record<T, …>`, a compile-time exhaustiveness check paired with `satisfies`, or exporting the list from core itself.
 
@@ -502,12 +486,6 @@ if (oauthRecord) return redirect('/dashboard');
 // ✅ WHY
 // Guard: a negative value breaks the log calculation downstream.
 if (value < 0) return null;
-
-// ❌ JSDoc that only restates the name
-/** 회원이 담은 건수. */
-export interface WatchlistCount { memberCount: number }
-
-// ✅ Delete it, or state what the name cannot (unit, source, edge case)
 ```
 
 <a id="CM-2"></a>
@@ -578,8 +556,6 @@ removed together with its pointer leaves the claim unsourced.
 #### CM-4 — A JSDoc block stays directly above its declaration
 
 Insert a helper, constant or export above the existing `/**`, never between the JSDoc and its declaration; if the line above your insertion point ends with `*/`, move up. JSX: put a wrapper above the element's preceding comment block. When removing or moving a declaration, remove or move its JSDoc with it so no orphaned block is left. No comment, not only JSDoc, is split from the code it describes: insert above the comment or give the new code its own comment.
-
-A `//` or `/* */` comment between a JSDoc and its declaration: rule `jsdoc-detached-by-comment`.
 
 <a id="CM-5"></a>
 
@@ -791,7 +767,7 @@ existing loaders for it.
 #### CS-7 — Register new items in every guard list in the same change
 
 A new route, agent, i18n surface, feature flag, external service or tool error code must be added to every allowlist
-or enumeration that covers its siblings (`RESERVED_FIRST_SEGMENTS`, `SURFACES`, `KNOWN_AGENTS`, the public API's
+or enumeration that covers its siblings (`RESERVED_FIRST_SEGMENTS`, `SURFACES`, `KNOWN_AGENTS` in `.claude/hooks/validate-exit-signal.js`, the public API's
 error-code mapping and catalog, ...) in the same commit, with a test
 that fails when it is removed. Allowlists stay explicit and fixed; do not widen one with a dynamically built union.
 
@@ -954,6 +930,16 @@ complete. Show it as in-progress or leave it out.
 
 - ❌ Labelling the net flow of a quarter that has only a few filings as "net selling".
 - ✅ Marking the in-progress quarter as collecting, and deriving that state from period completeness rather than from an empty result.
+
+<a id="CS-27"></a>
+
+#### CS-27 — A curated list matches its own header, and additions are checked against its twins
+
+A list's header or comment states its filter, so entries must obey it. Before adding symbols in bulk, check existing
+exclusion guards, same-company twins already listed, and any dependent allowlist (for example a classification list).
+
+- ❌ A header excluding covered-call ETFs above a list that includes one.
+- ✅ Grep the guards and twins first, then update the header with the filter.
 
 <a id="CS-26"></a>
 

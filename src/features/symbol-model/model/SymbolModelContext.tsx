@@ -2,7 +2,11 @@
 
 import type { ModelId, Tier } from '@y0ngha/siglens-core';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+// provider가 가입 넛지 모달을 단 하나만 호스팅한다. 추론 토글(잠금 클릭)과 익명 자동 넛지(재방문일에,
+// 그날 서로 다른 3개 종목을 분석한 뒤, 하루·세션 1회, '메일 리포트'와 '상세 분석' 두 문구를 한 번씩만)가
+// 이 단일 인스턴스를 함께 연다.
 import { AnalysisSignupNudgeModal } from '@/features/analysis-nudge/ui/AnalysisSignupNudgeModal';
+// 모델 선택 상태가 premium 모델 게이트(로그인·BYOK 안내 모달)를 함께 호스팅한다.
 import {
     useModelGate,
     type ModelGateState,

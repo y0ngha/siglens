@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+// 선택 항목인 메일 리포트 수신 행. 수신 일정·시간대 규칙의 소스가 email-report-settings라
+// 가입 쪽에서 다시 만들지 않는다.
 import { EmailReportSignupOptIn } from '@/features/email-report-settings/ui/EmailReportSignupOptIn';
 import { ConsentCheckboxGroup } from '@/shared/ui/auth/ConsentCheckboxGroup';
 import { PasswordField } from '@/shared/ui/auth/PasswordField';

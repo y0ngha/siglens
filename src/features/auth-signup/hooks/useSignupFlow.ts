@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+// 회원가입 3단계 흐름에서 이메일 인증 phase 전환이 필요하다. 공유 로직을 entities로 추출하면
+// useActionState 연결이 깨진다.
 import {
     useRequestEmailVerification,
     useVerifyEmail,

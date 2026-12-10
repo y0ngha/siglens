@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
+// 이메일 가입 폼과 같은 메일 리포트 수신 선택 행.
 import { EmailReportSignupOptIn } from '@/features/email-report-settings/ui/EmailReportSignupOptIn';
 import { useFocusInvalidFieldOnError } from '@/shared/hooks/useFocusInvalidFieldOnError';
 import { AUTH_ERROR_KEY } from '@/shared/lib/authErrorKey';

@@ -1,4 +1,5 @@
 import 'server-only';
+// DART 고유번호 매핑(우선주는 보통주 회사로)은 investor-flows가 소유·갱신하므로 두 번 만들지 않는다.
 import { getKrDartCorp } from '@/entities/investor-flows/server/getKrDartCorp';
 import {
     DART_MAX_RETRIES,

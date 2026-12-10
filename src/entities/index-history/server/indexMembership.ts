@@ -1,4 +1,5 @@
 import 'server-only';
+// 미국 동부 시간대 상수를 두 번 두지 않는다. 순수 import.
 import { ET_TIME_ZONE } from '@/entities/options-chain/lib/etTimeZone';
 import {
     fetchIndexConstituents,

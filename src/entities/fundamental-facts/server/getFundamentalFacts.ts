@@ -1,10 +1,14 @@
 import 'server-only';
 import { cache } from 'react';
+// 다음 실적일의 확정 여부·세션은 Yahoo 힌트와 DB 일정을 resolveNextEarnings로 대조해야 한다. 뉴스 탭·AI 분석이
+// 같은 순수 함수와 힌트 캐시를 쓰므로 표면들이 같은 판정을 본다(`staticSymbolCache` 스코프 안에서만 호출).
 import {
     earningsMarketToday,
     resolveNextEarnings,
 } from '@/entities/analyst-views/lib/resolveNextEarnings';
 import { loadEarningsHintBounded } from '@/entities/analyst-views/server/loadEarningsHint';
+// 펀더멘털 사실 블록이 실적·재무·수급을 조합하는 multi-entity orchestration이다. 페이지 본문·메타데이터·프리웜
+// 스탬프가 같은 함수를 불러야 색인 판정이 갈리지 않고, 각 탭과 같은 캐시 키를 읽는다.
 import { getNextEarningsSchedule } from '@/entities/earnings-report/api';
 import { DrizzleEarningsReportsRepository } from '@/entities/earnings-report/server/earningsReportsRepository';
 import { getFinancialsSnapshot } from '@/entities/financials-statements/server/getFinancialsSnapshot';

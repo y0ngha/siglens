@@ -8,30 +8,9 @@ Retired IDs: TE-32, TE-35, TE-57
 
 ## File Locations
 
-```
-# FSD 슬라이스 colocated
-src/entities/user/__tests__/lib/loginUser.test.ts
-src/features/auth-login/__tests__/actions/loginAction.test.ts
-src/shared/lib/__tests__/cn.test.ts
-
-# 공유 fixture/utility (여러 테스트에서 사용)
-src/__tests__/fixtures/jsonResponse.ts
-src/__tests__/utils/makeFormData.ts
-```
+Tests sit in the slice's `__tests__/` next to the code, mirroring its folders (`src/features/auth-login/__tests__/actions/`, `src/shared/lib/__tests__/cn.test.ts`). Helpers shared by many tests live in `src/shared/test-utils/` (`jsonResponse.ts`, `makeFormData.ts`) or `src/__tests__/utils/` and `src/__tests__/fixtures/`.
 
 ## Coverage Targets
-
-```
-entities/       90%
-features/       90%
-shared/         90%
-widgets/        90%
-views/          90%
-app/            90%
-src/proxy.ts    90%
-src/instrumentation*.ts 90%
-cache-handler/  90%
-```
 
 The project target is 90% coverage across all measured FSD layers.
 The measured file set is `coverage.include`/`exclude` in `vitest.config.ts` (every layer plus `cache-handler/**`).
@@ -565,7 +544,7 @@ An e2e stub returns only the statuses production sends for that mode. An invente
 
 #### TE-52 — Audit test doubles that parse vendor formats
 
-Fake LLMs and similar doubles that parse a vendor or core message format break silently when the format changes. After a dependency upgrade, re-check each double against the new format.
+See `TOOLCHAIN.md#TC-10`.
 
 <a id="TE-53"></a>
 

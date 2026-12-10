@@ -1,5 +1,7 @@
 import 'server-only';
 import type { MarketDailyClose, MarketSessionSpec } from '@y0ngha/siglens-core';
+// FMP EOD 응답에서 쓸 수 있는 일별 종가만 추리는 규칙(`typeof` 검사로 null 종가 차단)을 두 번 두지 않는다 —
+// 지수 장기 이력과 공포·탐욕 요인이 같은 파서를 쓴다.
 import { parseDailyCloseRows } from '@/entities/market-fear-greed/lib/parseFmpEodRows';
 import { isE2EFakeMode } from '@/shared/api/e2eEnv';
 import { fmpGet } from '@/shared/api/fmp/httpClient';

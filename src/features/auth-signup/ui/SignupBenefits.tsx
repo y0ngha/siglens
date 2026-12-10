@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
+// 기능 이름의 단일 소스는 reasoning-toggle이 소유한다.
 import { REASONING_FEATURE_LABEL_KEY } from '@/features/reasoning-toggle/model/reasoningFeature';
 import { resolveLocale } from '@/shared/i18n/locales';
 import { timeframeLabel } from '@/shared/lib/timeframeLabel';
