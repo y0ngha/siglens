@@ -1,7 +1,6 @@
 import 'server-only';
 import { getMarketSummary } from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
-import { liveExpectationsSource } from '@/app/_lib/marketExpectations/liveExpectationsSource';
 import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
 import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorLabels';
 import { getFreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
@@ -13,6 +12,8 @@ import {
     type ArticleTitleTranslator,
 } from '@/entities/market-article/lib/buildArticleTitle';
 import { loadNextSessionCalendar } from '@/entities/market-calendar/api/loadNextSessionCalendar';
+import { liveExpectationsSource } from '@/entities/market-expectations/api/liveExpectationsSource';
+import { assembleExpectationsDisplay } from '@/entities/market-expectations/lib/assembleExpectationsDisplay';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNewsDigestCooldown';
 import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
@@ -27,7 +28,6 @@ import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
 import { getDatabaseClient } from '@/shared/db/client';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
-import { assembleExpectationsDisplay } from '@/views/market-expectations/lib/assembleExpectationsDisplay';
 import { collectUsCloseSnapshot } from './collectUsCloseSnapshot';
 import { coreMarketWrapComposer } from './coreMarketWrapComposer';
 import { dataOnlyComposer } from './marketWrapComposer';

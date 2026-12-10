@@ -1,0 +1,31 @@
+{
+    "tool": "get_market_expectations",
+    "case": "subject-without-data-lands-in-missing",
+    "now": "2026-12-10T12:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "topic": "rates",
+        "subject": "boj"
+    },
+    "agent": {
+        "result": {
+            "asOf": null,
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [],
+            "missing": ["rates:boj"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": null,
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [],
+            "missing": ["rates:boj"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

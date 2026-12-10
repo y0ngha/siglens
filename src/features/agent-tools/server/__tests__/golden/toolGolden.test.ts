@@ -293,6 +293,14 @@ vi.mock('@/entities/economy/api/macroBriefingStaticCache', importOriginal =>
 vi.mock('@/entities/economy/api/treasuryRatesCache', importOriginal =>
     mockedModule('@/entities/economy/api/treasuryRatesCache', importOriginal)
 );
+vi.mock(
+    '@/entities/market-expectations/api/liveExpectationsSource',
+    importOriginal =>
+        mockedModule(
+            '@/entities/market-expectations/api/liveExpectationsSource',
+            importOriginal
+        )
+);
 vi.mock('@/entities/portfolio/api', importOriginal =>
     mockedModule('@/entities/portfolio/api', importOriginal)
 );

@@ -1550,3 +1550,52 @@ describe('buildAgentSystemPrompt — 종목 훑기(scan_symbols)', () => {
         );
     });
 });
+
+describe('buildAgentSystemPrompt — 시장 기대(get_market_expectations)', () => {
+    const build = (without: readonly string[] = []) =>
+        buildAgentSystemPrompt({
+            locale: 'ko',
+            tools: AGENT_TOOL_SPECS.filter(t => !without.includes(t.name)),
+            now: NOW,
+            guest: false,
+        });
+    const rowOf = (prompt: string): string =>
+        prompt.split('\n').find(l => l.includes('→ get_market_expectations')) ??
+        '';
+
+    it('금리 전망·인상 확률·선반영·지표 예상·사건 가능성·반응 없음 질문을 이 도구로 보낸다', () => {
+        const row = rowOf(build());
+        for (const term of [
+            '금리 전망',
+            '인상 확률',
+            '선반영됐어?',
+            'CPI 예상',
+            '셧다운 가능성',
+            '왜 안 움직여?',
+        ])
+            expect(row).toContain(term);
+    });
+
+    it('일정도 함께 묻는 질문은 get_economy를 더하게 하고, get_economy가 없으면 그 꼬리가 빠진다', () => {
+        expect(rowOf(build())).toContain('Add get_economy');
+        expect(rowOf(build(['get_economy']))).not.toContain('get_economy');
+    });
+
+    it('줄은 범위 밖 요청 줄 바로 앞에 온다(새 줄은 항상 그 앞)', () => {
+        const lines = build().split('\n');
+        const at = lines.findIndex(l =>
+            l.includes('→ get_market_expectations')
+        );
+        const outOfScope = lines.findIndex(l =>
+            l.includes('Out-of-scope requests')
+        );
+        expect(at).toBeGreaterThan(-1);
+        expect(outOfScope).toBeGreaterThan(at);
+    });
+
+    it('도구가 없으면 줄이 나오지 않는다', () => {
+        const prompt = build(['get_market_expectations']);
+        expect(rowOf(prompt)).toBe('');
+        expect(prompt).not.toContain('get_market_expectations');
+    });
+});

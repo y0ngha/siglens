@@ -1,7 +1,7 @@
 import { redisExpectationCache } from '@/entities/market-expectations/api/expectationCache';
 import { DrizzleExpectationRepository } from '@/entities/market-expectations/api/expectationRepository';
+import type { ExpectationsSource } from '@/entities/market-expectations/lib/expectationsSource';
 import { getDatabaseClient } from '@/shared/db/client';
-import type { ExpectationsSource } from '@/views/market-expectations/lib/expectationsSource';
 
 const repository = (): DrizzleExpectationRepository =>
     new DrizzleExpectationRepository(getDatabaseClient().db);

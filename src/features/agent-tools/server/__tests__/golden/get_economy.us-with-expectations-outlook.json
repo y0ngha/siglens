@@ -1,0 +1,450 @@
+{
+    "tool": "get_economy",
+    "case": "us-with-expectations-outlook",
+    "now": "2026-12-10T12:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {},
+    "agent": {
+        "result": {
+            "asOf": "2026-12-10T12:00:00.000Z",
+            "country": "us",
+            "source": "economy snapshot (indicators: day cache, up to ~48h); treasury: see treasury.cache; economic calendar: 3h cache",
+            "available": true,
+            "indicators": [
+                {
+                    "name": "federalFunds",
+                    "unit": "%",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 4.33
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 4.58
+                    },
+                    "change": -0.25,
+                    "changeUnit": "pp",
+                    "direction": "down"
+                },
+                {
+                    "name": "CPI",
+                    "unit": "%",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 3.04
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 2.91
+                    },
+                    "change": 0.13,
+                    "changeUnit": "pp",
+                    "direction": "up"
+                },
+                {
+                    "name": "unemploymentRate",
+                    "unit": "%",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 4.2
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 4.1
+                    },
+                    "change": 0.1,
+                    "changeUnit": "pp",
+                    "direction": "up"
+                },
+                {
+                    "name": "GDP",
+                    "unit": "%",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 2.71
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 3.02
+                    },
+                    "change": -0.31,
+                    "changeUnit": "pp",
+                    "direction": "down"
+                },
+                {
+                    "name": "retailSales",
+                    "unit": "M",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 712384
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 708119
+                    },
+                    "change": 4265,
+                    "changeUnit": "level",
+                    "direction": "up"
+                },
+                {
+                    "name": "consumerSentiment",
+                    "unit": "",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 71.8
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 70.5
+                    },
+                    "change": 1.3,
+                    "changeUnit": "level",
+                    "direction": "up"
+                }
+            ],
+            "treasury": {
+                "date": "2026-12-09",
+                "year2": 3.947,
+                "year10": 4.296,
+                "spread2s10s": 0.349,
+                "curveInverted": false,
+                "fetchedAt": "2026-12-10T11:00:00.000Z",
+                "provider": "US Treasury",
+                "cache": "treasury rates (3h cache)"
+            },
+            "calendar": {
+                "coverage": {
+                    "from": "2026-12-10",
+                    "to": "2027-02-18"
+                },
+                "events": [
+                    {
+                        "date": "2026-12-10T12:00:00Z",
+                        "event": "Retail Sales MoM",
+                        "impact": "Medium",
+                        "actual": null,
+                        "estimate": 3.1,
+                        "previous": 2.9,
+                        "unit": "%",
+                        "hoursUntil": 0
+                    },
+                    {
+                        "date": "2026-12-11T07:00:00Z",
+                        "event": "Baker Hughes Oil Rig Count",
+                        "impact": "Low",
+                        "actual": null,
+                        "estimate": 3,
+                        "previous": 2.9,
+                        "unit": "K",
+                        "hoursUntil": 19
+                    },
+                    {
+                        "date": "2026-12-12T02:00:00Z",
+                        "event": "ISM Manufacturing PMI",
+                        "impact": "High",
+                        "actual": null,
+                        "estimate": 3,
+                        "previous": 3,
+                        "unit": "%",
+                        "hoursUntil": 38
+                    },
+                    {
+                        "date": "2026-12-12T21:00:00Z",
+                        "event": "Nonfarm Payrolls",
+                        "impact": "High",
+                        "actual": null,
+                        "estimate": 3,
+                        "previous": 2.8,
+                        "unit": "%",
+                        "hoursUntil": 57
+                    },
+                    {
+                        "date": "2026-12-13T16:00:00Z",
+                        "event": "CPI YoY",
+                        "impact": "High",
+                        "actual": null,
+                        "estimate": 2.9,
+                        "previous": 2.8,
+                        "unit": "K",
+                        "hoursUntil": 76
+                    },
+                    {
+                        "date": "2026-12-14T11:00:00Z",
+                        "event": "Initial Jobless Claims",
+                        "impact": "Medium",
+                        "actual": null,
+                        "estimate": 2.9,
+                        "previous": 3,
+                        "unit": "%",
+                        "hoursUntil": 95
+                    },
+                    {
+                        "date": "2026-12-15T06:00:00Z",
+                        "event": "Fed Interest Rate Decision",
+                        "impact": "High",
+                        "actual": null,
+                        "estimate": 3,
+                        "previous": 3,
+                        "unit": "%",
+                        "hoursUntil": 114
+                    },
+                    {
+                        "date": "2026-12-16T01:00:00Z",
+                        "event": "Retail Sales MoM",
+                        "impact": "Medium",
+                        "actual": null,
+                        "estimate": 3,
+                        "previous": 3,
+                        "unit": "K",
+                        "hoursUntil": 133
+                    },
+                    {
+                        "date": "2026-12-16T20:00:00Z",
+                        "event": "Baker Hughes Oil Rig Count",
+                        "impact": "Low",
+                        "actual": null,
+                        "estimate": 3.1,
+                        "previous": 3,
+                        "unit": "%",
+                        "hoursUntil": 152
+                    }
+                ],
+                "omitted": {
+                    "High": 0,
+                    "Medium": 0,
+                    "Low": 0
+                }
+            },
+            "outlook": {
+                "event": "US CPI month-over-month for 2026-11",
+                "resolvesAt": "2026-12-15T13:30:00.000Z",
+                "topOutcome": "0.2-0.3%",
+                "prob": 60,
+                "sourceKind": "prediction_market",
+                "asOf": "2026-12-10T11:00:00.000Z",
+                "pageUrl": "https://siglens.io/market/expectations"
+            },
+            "briefing": null
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-10T12:00:00.000Z",
+            "country": "us",
+            "source": "economy snapshot (indicators: day cache, up to ~48h); treasury: see treasury.cache; economic calendar: 3h cache",
+            "available": true,
+            "indicators": [
+                {
+                    "name": "federalFunds",
+                    "unit": "%",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 4.33
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 4.58
+                    },
+                    "change": -0.25,
+                    "changeUnit": "pp",
+                    "direction": "down"
+                },
+                {
+                    "name": "CPI",
+                    "unit": "%",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 3.04
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 2.91
+                    },
+                    "change": 0.13,
+                    "changeUnit": "pp",
+                    "direction": "up"
+                },
+                {
+                    "name": "unemploymentRate",
+                    "unit": "%",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 4.2
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 4.1
+                    },
+                    "change": 0.1,
+                    "changeUnit": "pp",
+                    "direction": "up"
+                },
+                {
+                    "name": "GDP",
+                    "unit": "%",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 2.71
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 3.02
+                    },
+                    "change": -0.31,
+                    "changeUnit": "pp",
+                    "direction": "down"
+                },
+                {
+                    "name": "retailSales",
+                    "unit": "M",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 712384
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 708119
+                    },
+                    "change": 4265,
+                    "changeUnit": "level",
+                    "direction": "up"
+                },
+                {
+                    "name": "consumerSentiment",
+                    "unit": "",
+                    "latest": {
+                        "date": "2026-10-01",
+                        "value": 71.8
+                    },
+                    "previous": {
+                        "date": "2026-09-01",
+                        "value": 70.5
+                    },
+                    "change": 1.3,
+                    "changeUnit": "level",
+                    "direction": "up"
+                }
+            ],
+            "treasury": {
+                "date": "2026-12-09",
+                "year2": 3.947,
+                "year10": 4.296,
+                "spread2s10s": 0.349,
+                "curveInverted": false,
+                "fetchedAt": "2026-12-10T11:00:00.000Z",
+                "provider": "US Treasury",
+                "cache": "treasury rates (3h cache)"
+            },
+            "calendar": {
+                "coverage": {
+                    "from": "2026-12-10",
+                    "to": "2027-02-18"
+                },
+                "events": [
+                    {
+                        "date": "2026-12-10T12:00:00Z",
+                        "event": "Retail Sales MoM",
+                        "impact": "Medium",
+                        "actual": null,
+                        "estimate": 3.1,
+                        "previous": 2.9,
+                        "unit": "%",
+                        "hoursUntil": 0
+                    },
+                    {
+                        "date": "2026-12-11T07:00:00Z",
+                        "event": "Baker Hughes Oil Rig Count",
+                        "impact": "Low",
+                        "actual": null,
+                        "estimate": 3,
+                        "previous": 2.9,
+                        "unit": "K",
+                        "hoursUntil": 19
+                    },
+                    {
+                        "date": "2026-12-12T02:00:00Z",
+                        "event": "ISM Manufacturing PMI",
+                        "impact": "High",
+                        "actual": null,
+                        "estimate": 3,
+                        "previous": 3,
+                        "unit": "%",
+                        "hoursUntil": 38
+                    },
+                    {
+                        "date": "2026-12-12T21:00:00Z",
+                        "event": "Nonfarm Payrolls",
+                        "impact": "High",
+                        "actual": null,
+                        "estimate": 3,
+                        "previous": 2.8,
+                        "unit": "%",
+                        "hoursUntil": 57
+                    },
+                    {
+                        "date": "2026-12-13T16:00:00Z",
+                        "event": "CPI YoY",
+                        "impact": "High",
+                        "actual": null,
+                        "estimate": 2.9,
+                        "previous": 2.8,
+                        "unit": "K",
+                        "hoursUntil": 76
+                    },
+                    {
+                        "date": "2026-12-14T11:00:00Z",
+                        "event": "Initial Jobless Claims",
+                        "impact": "Medium",
+                        "actual": null,
+                        "estimate": 2.9,
+                        "previous": 3,
+                        "unit": "%",
+                        "hoursUntil": 95
+                    },
+                    {
+                        "date": "2026-12-15T06:00:00Z",
+                        "event": "Fed Interest Rate Decision",
+                        "impact": "High",
+                        "actual": null,
+                        "estimate": 3,
+                        "previous": 3,
+                        "unit": "%",
+                        "hoursUntil": 114
+                    },
+                    {
+                        "date": "2026-12-16T01:00:00Z",
+                        "event": "Retail Sales MoM",
+                        "impact": "Medium",
+                        "actual": null,
+                        "estimate": 3,
+                        "previous": 3,
+                        "unit": "K",
+                        "hoursUntil": 133
+                    },
+                    {
+                        "date": "2026-12-16T20:00:00Z",
+                        "event": "Baker Hughes Oil Rig Count",
+                        "impact": "Low",
+                        "actual": null,
+                        "estimate": 3.1,
+                        "previous": 3,
+                        "unit": "%",
+                        "hoursUntil": 152
+                    }
+                ],
+                "omitted": {
+                    "High": 0,
+                    "Medium": 0,
+                    "Low": 0
+                }
+            },
+            "outlook": null,
+            "briefing": null
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

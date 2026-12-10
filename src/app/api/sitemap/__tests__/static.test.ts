@@ -28,7 +28,7 @@ vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
 
 // 시장 기대(`/market/expectations`) 값은 저장소(Redis·DB)를 읽는다 — 이 파일은 정적 sitemap이 그 값을 어떻게 쓰는지만 본다.
 const marketExpectations = vi.hoisted(() => ({ load: vi.fn() }));
-vi.mock('@/app/_lib/marketExpectations/loadMarketExpectations', () => ({
+vi.mock('@/entities/market-expectations/api/loadMarketExpectations', () => ({
     loadMarketExpectationsStatic: marketExpectations.load,
 }));
 

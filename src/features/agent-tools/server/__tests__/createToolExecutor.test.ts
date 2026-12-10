@@ -154,7 +154,7 @@ describe('tool registry', () => {
         vi.unstubAllEnvs();
     });
 
-    it('가용 툴 25종(web_search·get_x_posts는 키 있을 때만, propose_price_alert는 공개돼 있을 때만)', () => {
+    it('가용 툴 26종(web_search·get_x_posts는 키 있을 때만, propose_price_alert는 공개돼 있을 때만)', () => {
         expect([...availableToolNames()].sort()).toEqual([
             'get_analyst_views',
             'get_bars_indicators',
@@ -167,6 +167,7 @@ describe('tool registry', () => {
             'get_index_history_stats',
             'get_investor_flows',
             'get_macro_quotes',
+            'get_market_expectations',
             'get_market_overview',
             'get_my_portfolio',
             'get_my_watchlist',

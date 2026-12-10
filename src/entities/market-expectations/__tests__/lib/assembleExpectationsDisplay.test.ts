@@ -8,9 +8,12 @@ import {
     FOMC_PREDICTION,
     fredScalar,
 } from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
+import {
+    assembleExpectationsDisplay,
+    readExpectationsInput,
+} from '@/entities/market-expectations/lib/assembleExpectationsDisplay';
+import type { ExpectationsSource } from '@/entities/market-expectations/lib/expectationsSource';
 import type { ExpectationFamily } from '@/entities/market-expectations/model';
-import { assembleExpectationsDisplay } from '../lib/assembleExpectationsDisplay';
-import type { ExpectationsSource } from '../lib/expectationsSource';
 
 function source(
     overrides: Partial<ExpectationsSource> = {}
@@ -191,5 +194,41 @@ describe('assembleExpectationsDisplay', () => {
             total: 1,
             withinExpected: 1,
         });
+    });
+});
+
+describe('readExpectationsInput', () => {
+    it('families를 주면 그 가족만 읽고, 추가 대상의 1주 전 값도 한 번에 묻는다', async () => {
+        const stub = source();
+
+        const input = await readExpectationsInput(stub, FIXTURE_NOW, {
+            families: ['policy_rate', 'crypto_derivs'],
+            extraWeekAgoSubjects: () => ['dvol:BTC'],
+        });
+
+        expect(
+            vi
+                .mocked(stub.readLatest)
+                .mock.calls.map(call => call[0])
+                .toSorted()
+        ).toEqual(['crypto_derivs', 'policy_rate']);
+        expect(Object.keys(input.latest).toSorted()).toEqual([
+            'crypto_derivs',
+            'policy_rate',
+        ]);
+        expect(vi.mocked(stub.weekAgoMany)).toHaveBeenCalledTimes(1);
+        expect(stub.weekAgoMany).toHaveBeenCalledWith(
+            expect.arrayContaining(['dvol:BTC']),
+            FIXTURE_NOW
+        );
+        expect(input.zqRaw).toEqual(FIXTURE_ZQ);
+    });
+
+    it('옵션이 없으면 화면과 같은 가족을 읽는다', async () => {
+        const stub = source();
+
+        await readExpectationsInput(stub, FIXTURE_NOW);
+
+        expect(vi.mocked(stub.readLatest)).toHaveBeenCalledTimes(6);
     });
 });

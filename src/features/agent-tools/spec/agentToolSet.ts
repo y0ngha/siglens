@@ -14,6 +14,7 @@ import { GET_GUIDE_SPEC } from './getGuide';
 import { GET_INDEX_HISTORY_STATS_SPEC } from './getIndexHistoryStats';
 import { GET_INVESTOR_FLOWS_SPEC } from './getInvestorFlows';
 import { GET_MACRO_QUOTES_SPEC } from './getMacroQuotes';
+import { GET_MARKET_EXPECTATIONS_SPEC } from './getMarketExpectations';
 import { GET_MARKET_OVERVIEW_SPEC } from './getMarketOverview';
 import { GET_MY_PORTFOLIO_SPEC } from './getMyPortfolio';
 import { GET_NEWS_SPEC } from './getNews';
@@ -37,7 +38,7 @@ import { WEB_SEARCH_SPEC } from './webSearch';
  * 그 문구를 하나라도 바꾸면 올린다. core는 도구와 무관한 프레임의 버전(`AGENT_PROMPT_VERSION`)만 기록하므로,
  * 어느 도구 문구로 답했는지는 `[Agent]` 로그의 이 값으로 가른다.
  */
-export const AGENT_TOOLSET_VERSION = '2026-12-11.1';
+export const AGENT_TOOLSET_VERSION = '2026-12-11.2';
 
 /**
  * 도구 목록. 공급자는 이 순서로 도구를 받는다(순서도 프롬프트 접두사 캐시의 바이트다). core 내장 모음의 순서에
@@ -69,6 +70,7 @@ const AGENT_TOOLS: readonly AgentToolDefinition[] = [
     SHOW_CHART_SPEC,
     WEB_SEARCH_SPEC,
     SCAN_SYMBOLS_SPEC,
+    GET_MARKET_EXPECTATIONS_SPEC,
     ...WATCHLIST_ALERT_TOOLS,
 ];
 

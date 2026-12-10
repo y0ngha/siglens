@@ -6,8 +6,10 @@ const {
     peekBriefing,
     getTranslationsMock,
     cachedBars,
+    outlook,
 } = vi.hoisted(() => ({
     cachedBars: vi.fn(),
+    outlook: vi.fn(),
     fgUs: vi.fn(),
     fgKr: vi.fn(),
     summary: vi.fn(),
@@ -22,6 +24,10 @@ vi.mock(
     '@/entities/market-fear-greed/api/marketFearGreedKrStaticCache',
     () => ({ getMarketFearGreedKrStatic: fgKr })
 );
+// 시장 기대 저장소(Redis·DB)는 이 파일의 관심사가 아니다 — `outlook` 필드가 그대로 실리는지만 본다.
+vi.mock('@/features/agent-tools/server/data/expectationsOutlook', () => ({
+    readOutlookField: outlook,
+}));
 vi.mock('@/entities/bars/server/barsDataCache', () => ({
     getCachedBarsWithIndicators: cachedBars,
 }));
@@ -64,6 +70,7 @@ describe('getMarketOverviewTool', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         peekBriefing.mockResolvedValue(null);
+        outlook.mockResolvedValue(null);
         cachedBars.mockResolvedValue({ bars: [] });
         getTranslationsMock.mockImplementation(
             async ({
@@ -666,5 +673,45 @@ describe('getMarketOverviewTool', () => {
             expect(r.bestWorstSpreadPp).toBeNull();
             expect(r.sectors).toEqual([]);
         });
+    });
+
+    it('다음 큰 일정의 시장 기대 요약(outlook)을 그대로 싣고, 없으면 null이다', async () => {
+        const field = {
+            event: 'FOMC rate decision on 2027-01-27',
+            resolvesAt: '2027-01-27',
+            topOutcome: 'Hike 25bp',
+            prob: 75,
+            sourceKind: 'futures',
+            asOf: '2026-12-10T11:00:00.000Z',
+            pageUrl: 'https://siglens.io/market/expectations',
+        };
+        outlook.mockResolvedValueOnce(field);
+
+        const withField = (await getMarketOverviewTool({}, ctx, rt)) as {
+            outlook: unknown;
+        };
+        const without = (await getMarketOverviewTool({}, ctx, rt)) as {
+            outlook: unknown;
+        };
+
+        expect(withField.outlook).toEqual(field);
+        expect(without.outlook).toBeNull();
+        expect(outlook).toHaveBeenCalledWith('get_market_overview', rt);
+    });
+
+    it('미국이 아닌 시장에는 outlook을 읽지 않고 null이다', async () => {
+        outlook.mockResolvedValue({
+            event: 'FOMC rate decision on 2027-01-27',
+        });
+
+        for (const market of ['kr', 'crypto']) {
+            const result = (await getMarketOverviewTool(
+                { market },
+                ctx,
+                rt
+            )) as { outlook: unknown };
+            expect(result.outlook).toBeNull();
+        }
+        expect(outlook).not.toHaveBeenCalled();
     });
 });

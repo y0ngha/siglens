@@ -1,0 +1,76 @@
+{
+    "tool": "get_market_expectations",
+    "case": "rates-futures-missing-prediction-only",
+    "now": "2026-12-10T12:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "topic": "rates"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-10T11:00:00.000Z",
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [
+                {
+                    "subject": "fomc:2027-01-27",
+                    "resolvesAt": "2027-01-27T19:00:00.000Z",
+                    "source": "kalshi",
+                    "label": "FOMC rate decision on 2027-01-27",
+                    "sourceKind": "prediction_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "Hold",
+                            "prob": 35
+                        },
+                        {
+                            "label": "Hike 25bp",
+                            "prob": 65
+                        }
+                    ],
+                    "weekAgo": null,
+                    "consensus": null
+                }
+            ],
+            "missing": ["fed_funds_futures"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-10T11:00:00.000Z",
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [
+                {
+                    "subject": "fomc:2027-01-27",
+                    "resolvesAt": "2027-01-27T19:00:00.000Z",
+                    "source": "kalshi",
+                    "label": "FOMC rate decision on 2027-01-27",
+                    "sourceKind": "prediction_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "Hold",
+                            "prob": 35
+                        },
+                        {
+                            "label": "Hike 25bp",
+                            "prob": 65
+                        }
+                    ],
+                    "weekAgo": null,
+                    "consensus": null
+                }
+            ],
+            "missing": ["fed_funds_futures"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

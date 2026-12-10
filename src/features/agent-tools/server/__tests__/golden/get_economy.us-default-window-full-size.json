@@ -926,6 +926,7 @@
                     "Low": 17
                 }
             },
+            "outlook": null,
             "briefing": {
                 "summary": "완만한 성장세가 이어지고 있습니다.",
                 "regime": "expansion"
@@ -1855,6 +1856,7 @@
                     "Low": 17
                 }
             },
+            "outlook": null,
             "briefing": {
                 "summary": "완만한 성장세가 이어지고 있습니다.",
                 "regime": "expansion"

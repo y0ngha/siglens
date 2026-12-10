@@ -8,6 +8,7 @@ import {
 import { cachedAnalysisCases, freshAnalysisCases } from './cases/analysisCases';
 import { barsCases } from './cases/barsCases';
 import { showChartCases } from './cases/chartCases';
+import { marketExpectationsCases } from './cases/expectationsCases';
 import { investorFlowsCases } from './cases/flowsCases';
 import { fundamentalsCases } from './cases/fundamentalsCases';
 import {
@@ -66,4 +67,5 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     ...webSearchCases,
     ...showChartCases,
     ...scanSymbolsCases,
+    ...marketExpectationsCases,
 ];

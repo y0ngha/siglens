@@ -14,6 +14,7 @@
             "source": "Korean indicators: rebuilt from calendar release history (DB, day cache); economic calendar: 3h cache",
             "available": true,
             "note": "indicators[].latest.date is the KST calendar date of the release; calendar event dates are UTC instants",
+            "outlook": null,
             "indicators": [
                 {
                     "name": "Interest Rate Decision",
@@ -191,6 +192,7 @@
             "source": "Korean indicators: rebuilt from calendar release history (DB, day cache); economic calendar: 3h cache",
             "available": true,
             "note": "indicators[].latest.date is the KST calendar date of the release; calendar event dates are UTC instants",
+            "outlook": null,
             "indicators": [
                 {
                     "name": "Interest Rate Decision",

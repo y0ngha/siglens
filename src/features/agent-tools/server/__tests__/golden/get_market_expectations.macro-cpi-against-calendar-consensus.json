@@ -1,0 +1,93 @@
+{
+    "tool": "get_market_expectations",
+    "case": "macro-cpi-against-calendar-consensus",
+    "now": "2026-12-10T12:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "topic": "macro",
+        "subject": "cpi"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-10T11:00:00.000Z",
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [
+                {
+                    "subject": "cpi:2026-11",
+                    "resolvesAt": "2026-12-15T13:30:00.000Z",
+                    "source": "kalshi",
+                    "label": "US CPI month-over-month for 2026-11",
+                    "sourceKind": "prediction_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "0.1-0.2%",
+                            "prob": 15
+                        },
+                        {
+                            "label": "0.2-0.3%",
+                            "prob": 60
+                        },
+                        {
+                            "label": "0.3-0.4%",
+                            "prob": 25
+                        }
+                    ],
+                    "weekAgo": null,
+                    "consensus": {
+                        "estimate": 0.1,
+                        "unit": "%",
+                        "marketVsConsensus": "above"
+                    }
+                }
+            ],
+            "missing": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-10T11:00:00.000Z",
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [
+                {
+                    "subject": "cpi:2026-11",
+                    "resolvesAt": "2026-12-15T13:30:00.000Z",
+                    "source": "kalshi",
+                    "label": "US CPI month-over-month for 2026-11",
+                    "sourceKind": "prediction_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "0.1-0.2%",
+                            "prob": 15
+                        },
+                        {
+                            "label": "0.2-0.3%",
+                            "prob": 60
+                        },
+                        {
+                            "label": "0.3-0.4%",
+                            "prob": 25
+                        }
+                    ],
+                    "weekAgo": null,
+                    "consensus": {
+                        "estimate": 0.1,
+                        "unit": "%",
+                        "marketVsConsensus": "above"
+                    }
+                }
+            ],
+            "missing": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

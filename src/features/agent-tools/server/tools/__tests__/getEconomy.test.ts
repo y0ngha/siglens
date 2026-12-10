@@ -1,12 +1,20 @@
-const { snapshot, briefing, freshTreasury, calendarRange, krCards, krDb } =
-    vi.hoisted(() => ({
-        snapshot: vi.fn(),
-        briefing: vi.fn(),
-        freshTreasury: vi.fn(),
-        calendarRange: vi.fn(),
-        krCards: vi.fn(),
-        krDb: vi.fn(),
-    }));
+const {
+    snapshot,
+    briefing,
+    freshTreasury,
+    calendarRange,
+    krCards,
+    krDb,
+    outlook,
+} = vi.hoisted(() => ({
+    outlook: vi.fn(),
+    snapshot: vi.fn(),
+    briefing: vi.fn(),
+    freshTreasury: vi.fn(),
+    calendarRange: vi.fn(),
+    krCards: vi.fn(),
+    krDb: vi.fn(),
+}));
 // 국채 단독 읽기는 Redis/FMP로 나간다 — 기본값 null(스냅샷 값 사용)로 막아 둔다.
 vi.mock('@/entities/economy/api/treasuryRatesCache', async importOriginal => ({
     ...(await importOriginal<
@@ -23,6 +31,10 @@ vi.mock('@/entities/economy/api/macroBriefingStaticCache', () => ({
 // 범위 캘린더도 Redis/FMP로 나간다 — 테스트마다 행을 정한다(기본 []).
 vi.mock('@/entities/economy/api/economicCalendarRangeCache', () => ({
     getEconomicCalendarRange: calendarRange,
+}));
+// 시장 기대 저장소(Redis·DB)는 이 파일의 관심사가 아니다 — `outlook` 필드가 US 기본 결과에만 그대로 실리는지만 본다.
+vi.mock('@/features/agent-tools/server/data/expectationsOutlook', () => ({
+    readOutlookField: outlook,
 }));
 vi.mock('@/entities/economy/api/getKrIndicatorCards', () => ({
     getKrIndicatorCards: krCards,
@@ -82,6 +94,7 @@ describe('getEconomyTool', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         freshTreasury.mockResolvedValue(null);
+        outlook.mockResolvedValue(null);
         calendarRange.mockResolvedValue([]);
         krCards.mockResolvedValue([]);
         krDb.mockResolvedValue([]);
@@ -527,6 +540,8 @@ describe('getEconomyTool', () => {
             expect(r.country).toBe('kr');
             expect(r).not.toHaveProperty('treasury');
             expect(r).not.toHaveProperty('briefing');
+            // US only: KR keeps the field's shape but never carries a US outlook.
+            expect(r.outlook).toBeNull();
             expect(r.indicators).toEqual([
                 {
                     name: 'Interest Rate Decision',
@@ -935,5 +950,38 @@ describe('getEconomyTool', () => {
             };
             expect(r.treasury).toBeNull();
         });
+    });
+
+    it('US 기본 결과는 다음 큰 일정의 시장 기대 요약(outlook)을 싣고, 한국·기간 지정 결과에는 싣지 않는다', async () => {
+        const field = {
+            event: 'FOMC rate decision on 2027-01-27',
+            topOutcome: 'Hike 25bp',
+            prob: 75,
+            sourceKind: 'futures',
+        };
+        snapshot.mockResolvedValue({
+            indicators: [],
+            treasury: null,
+            calendar: [],
+        });
+        briefing.mockResolvedValue(null);
+        outlook.mockResolvedValue(field);
+
+        const us = (await getEconomyTool({}, ctx, rt)) as {
+            outlook?: unknown;
+        };
+        const kr = (await getEconomyTool({ country: 'kr' }, ctx, rt)) as {
+            outlook?: unknown;
+        };
+        const ranged = (await getEconomyTool(
+            { from: '2026-09-14', to: '2026-09-20' },
+            ctx,
+            rt
+        )) as { outlook?: unknown };
+
+        expect(us.outlook).toEqual(field);
+        expect(kr).toHaveProperty('outlook', null);
+        expect(ranged).not.toHaveProperty('outlook');
+        expect(outlook).toHaveBeenCalledWith('get_economy', rt);
     });
 });

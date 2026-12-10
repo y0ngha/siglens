@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { buildExpectationsMetadata } from '@/app/[locale]/market/expectations/_lib/expectationsMetadata';
 import { buildExpectationsSeo } from '@/app/[locale]/market/expectations/_lib/expectationsSeo';
-import { loadMarketExpectationsStatic } from '@/app/_lib/marketExpectations/loadMarketExpectations';
+import { loadMarketExpectationsStatic } from '@/entities/market-expectations/api/loadMarketExpectations';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';

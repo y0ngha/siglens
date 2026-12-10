@@ -4,6 +4,12 @@ import type {
     MarketSessionSpec,
 } from '@y0ngha/siglens-core';
 import { vi } from 'vitest';
+import type {
+    LatestInput,
+    WeekAgoInput,
+    ZqRawInput,
+} from '@/entities/market-expectations/lib/displayModel';
+import type { ExpectationFamily } from '@/entities/market-expectations/model';
 import { lastClosedSessionDate } from '@/shared/lib/marketSessionDate';
 import type { AssetInfo } from '@/shared/lib/types';
 import {
@@ -36,6 +42,14 @@ export interface GoldenWorld extends SyntheticMarketWorld {
     xToken: boolean;
     naverAi: boolean;
     priceAlertLaunched: boolean;
+    /** 시장 기대 저장소(Redis 최신값·ZQ 원본, DB 1주 전 스냅샷)에 들어 있는 것. 기본은 비어 있음. */
+    expectations: {
+        latest: Partial<Record<ExpectationFamily, LatestInput>>;
+        zqRaw: ZqRawInput | null;
+        weekAgo: Record<string, readonly WeekAgoInput[]>;
+        /** 저장소 읽기가 던지는 가족(Redis 장애). */
+        failingFamilies: Set<ExpectationFamily>;
+    };
 }
 
 function freshWorld(): GoldenWorld {
@@ -50,6 +64,12 @@ function freshWorld(): GoldenWorld {
         xToken: true,
         naverAi: false,
         priceAlertLaunched: true,
+        expectations: {
+            latest: {},
+            zqRaw: null,
+            weekAgo: {},
+            failingFamilies: new Set(),
+        },
     };
 }
 
@@ -305,6 +325,17 @@ export const fakes = {
     peekAnalysisCache: vi.fn(async () => null as unknown),
     peekOverallAnalysisCache: vi.fn(async () => null as unknown),
     runAnalysis: vi.fn(async () => ({ status: 'error' }) as unknown),
+    /** `liveExpectationsSource` 자리에 끼우는 가짜 저장소 포트 — `world.expectations`를 그대로 돌려준다. */
+    expectationsSource: {
+        readLatest: vi.fn(async (family: ExpectationFamily) => {
+            if (world.expectations.failingFamilies.has(family))
+                throw new Error(`redis down (${family})`);
+            return world.expectations.latest[family] ?? null;
+        }),
+        readZqRaw: vi.fn(async () => world.expectations.zqRaw),
+        weekAgoMany: vi.fn(async () => world.expectations.weekAgo),
+        listRecentOutcomes: vi.fn(async () => []),
+    },
 };
 
 /**
@@ -522,6 +553,9 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         },
         '@/entities/analysis/actions/runOverallAnalysisAction': {
             runOverallAnalysisAction: fakes.runOverallAnalysisAction,
+        },
+        '@/entities/market-expectations/api/liveExpectationsSource': {
+            liveExpectationsSource: fakes.expectationsSource,
         },
         '@/entities/seo-snapshot/api': {
             DrizzleSeoSnapshotRepository: repos.seoSnapshot.ctor,

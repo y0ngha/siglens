@@ -1,5 +1,4 @@
 import 'server-only';
-import { loadMarketExpectationsStatic } from '@/app/_lib/marketExpectations/loadMarketExpectations';
 import {
     buildMarketArticleSitemapEntries,
     buildMarketDailyHubEntries,
@@ -12,6 +11,7 @@ import { readFundamentalIndexableMap } from '@/entities/fundamental-facts/server
 import { loadGuideCatalog } from '@/entities/guide/api';
 import { loadIndexableArticleEntriesStatic } from '@/entities/market-article/api/marketArticleStaticCache';
 import { marketArticleSitemapSinceDate } from '@/entities/market-article/lib/isArticleIndexable';
+import { loadMarketExpectationsStatic } from '@/entities/market-expectations/api/loadMarketExpectations';
 import { loadSignalHubCounts } from '@/entities/signal-history/api';
 import { signalHubWindowStart } from '@/entities/signal-history/lib/signalHubRows';
 import { SIGNAL_HUBS } from '@/entities/signal-history/lib/signalHubs';

@@ -15,6 +15,7 @@ import { peekBriefingStatic } from '@/entities/market-summary/api/briefingStatic
 import { getMarketSummaryStatic } from '@/entities/market-summary/api/marketSummaryStaticCache';
 import { getSectorSignalsStatic } from '@/entities/sector-signal/api/sectorSignalsStaticCache';
 import type { ToolExecutor } from '@/features/agent-tools/model';
+import { readOutlookField } from '@/features/agent-tools/server/data/expectationsOutlook';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecForDashboardScope } from '@/shared/api/market/sessionSpecFor';
 import { DEFAULT_DASHBOARD_TIMEFRAME } from '@/shared/config/dashboard-tickers';
@@ -256,7 +257,11 @@ function fearGreedFor(
  * from. `Promise.allSettled` so one failing section (e.g. the signal scan)
  * never blanks the fear & greed or index data.
  */
-export const getMarketOverviewTool: ToolExecutor = async (args, ctx) => {
+export const getMarketOverviewTool: ToolExecutor = async (
+    args,
+    ctx,
+    runtime
+) => {
     const market: DashboardScopeId = isDashboardScopeId(args.market)
         ? args.market
         : 'us';
@@ -290,7 +295,7 @@ export const getMarketOverviewTool: ToolExecutor = async (args, ctx) => {
     // 셋 모두 요약에만 의존하고 서로는 독립이라 한 번에 돌린다(직렬이면 지연이 합이 된다).
     // 지수 일봉은 요청당 지수 수만큼(미국 몇 개)만 읽고, 인스턴스 메모리 LRU
     // (`getCachedBarsWithIndicators`)가 같은 키를 다른 도구·요청과 공유해 재호출은 provider를 안 친다.
-    const [names, briefing, indexCloses] = await Promise.all([
+    const [names, briefing, indexCloses, outlook] = await Promise.all([
         sectorDisplayNames(ctx.locale, rawSectors),
         summary === null || !scope.hasHubPage
             ? Promise.resolve(null)
@@ -303,6 +308,11 @@ export const getMarketOverviewTool: ToolExecutor = async (args, ctx) => {
                   return null;
               }),
         Promise.all(rawIndices.map(i => loadIndexLastClose(i, market))),
+        // 다음 큰 일정의 시장 기대(저장소 읽기라 LLM·외부 호출 없음). 시장 질문에 답하다 자연히 보게 하는 요약이다.
+        // 다음 큰 US 일정이라 미국 요약에만 싣는다(kr·crypto는 읽지도 않는다).
+        market === 'us'
+            ? readOutlookField('get_market_overview', runtime)
+            : Promise.resolve(null),
     ]);
     const rankedSectors = rankSectors(rawSectors, names);
 
@@ -357,5 +367,6 @@ export const getMarketOverviewTool: ToolExecutor = async (args, ctx) => {
             dominantThemes: briefing.dominantThemes,
             riskSentiment: briefing.riskSentiment,
         },
+        outlook,
     };
 };

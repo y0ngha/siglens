@@ -1,0 +1,280 @@
+{
+    "tool": "get_market_expectations",
+    "case": "rates-futures-and-prediction-with-week-ago",
+    "now": "2026-12-10T12:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "topic": "rates"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-10T11:00:00.000Z",
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [
+                {
+                    "subject": "fomc:2027-01-27",
+                    "resolvesAt": "2027-01-27",
+                    "source": "zq",
+                    "label": "FOMC rate decision on 2027-01-27",
+                    "sourceKind": "futures",
+                    "reflection": "largely",
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "Hold",
+                            "prob": 25
+                        },
+                        {
+                            "label": "Hike 25bp",
+                            "prob": 75
+                        }
+                    ],
+                    "weekAgo": [
+                        {
+                            "label": "Hold",
+                            "prob": 35
+                        },
+                        {
+                            "label": "Hike 25bp",
+                            "prob": 60
+                        }
+                    ],
+                    "consensus": null
+                },
+                {
+                    "subject": "fomc:2027-01-27",
+                    "resolvesAt": "2027-01-27T19:00:00.000Z",
+                    "source": "kalshi",
+                    "label": "FOMC rate decision on 2027-01-27",
+                    "sourceKind": "prediction_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "Hold",
+                            "prob": 35
+                        },
+                        {
+                            "label": "Hike 25bp",
+                            "prob": 65
+                        }
+                    ],
+                    "weekAgo": [
+                        {
+                            "label": "Hold",
+                            "prob": 40
+                        },
+                        {
+                            "label": "Hike 25bp",
+                            "prob": 60
+                        }
+                    ],
+                    "consensus": null
+                },
+                {
+                    "subject": "fomc:2027-03-17",
+                    "resolvesAt": "2027-03-17",
+                    "source": "zq",
+                    "label": "Fed target range after the FOMC meeting on 2027-03-17",
+                    "sourceKind": "futures",
+                    "reflection": "largely",
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "3.50-3.75%",
+                            "prob": 25
+                        },
+                        {
+                            "label": "3.75-4.00%",
+                            "prob": 75
+                        }
+                    ],
+                    "weekAgo": [
+                        {
+                            "label": "3.50-3.75%",
+                            "prob": 35
+                        },
+                        {
+                            "label": "3.75-4.00%",
+                            "prob": 60
+                        }
+                    ],
+                    "consensus": null
+                },
+                {
+                    "subject": "fomc:2027-04-28",
+                    "resolvesAt": "2027-04-28",
+                    "source": "zq",
+                    "label": "Fed target range after the FOMC meeting on 2027-04-28",
+                    "sourceKind": "futures",
+                    "reflection": "largely",
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "3.50-3.75%",
+                            "prob": 25
+                        },
+                        {
+                            "label": "3.75-4.00%",
+                            "prob": 75
+                        }
+                    ],
+                    "weekAgo": [
+                        {
+                            "label": "3.50-3.75%",
+                            "prob": 35
+                        },
+                        {
+                            "label": "3.75-4.00%",
+                            "prob": 60
+                        }
+                    ],
+                    "consensus": null
+                }
+            ],
+            "missing": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-10T11:00:00.000Z",
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [
+                {
+                    "subject": "fomc:2027-01-27",
+                    "resolvesAt": "2027-01-27",
+                    "source": "zq",
+                    "label": "FOMC rate decision on 2027-01-27",
+                    "sourceKind": "futures",
+                    "reflection": "largely",
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "Hold",
+                            "prob": 25
+                        },
+                        {
+                            "label": "Hike 25bp",
+                            "prob": 75
+                        }
+                    ],
+                    "weekAgo": [
+                        {
+                            "label": "Hold",
+                            "prob": 35
+                        },
+                        {
+                            "label": "Hike 25bp",
+                            "prob": 60
+                        }
+                    ],
+                    "consensus": null
+                },
+                {
+                    "subject": "fomc:2027-01-27",
+                    "resolvesAt": "2027-01-27T19:00:00.000Z",
+                    "source": "kalshi",
+                    "label": "FOMC rate decision on 2027-01-27",
+                    "sourceKind": "prediction_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "Hold",
+                            "prob": 35
+                        },
+                        {
+                            "label": "Hike 25bp",
+                            "prob": 65
+                        }
+                    ],
+                    "weekAgo": [
+                        {
+                            "label": "Hold",
+                            "prob": 40
+                        },
+                        {
+                            "label": "Hike 25bp",
+                            "prob": 60
+                        }
+                    ],
+                    "consensus": null
+                },
+                {
+                    "subject": "fomc:2027-03-17",
+                    "resolvesAt": "2027-03-17",
+                    "source": "zq",
+                    "label": "Fed target range after the FOMC meeting on 2027-03-17",
+                    "sourceKind": "futures",
+                    "reflection": "largely",
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "3.50-3.75%",
+                            "prob": 25
+                        },
+                        {
+                            "label": "3.75-4.00%",
+                            "prob": 75
+                        }
+                    ],
+                    "weekAgo": [
+                        {
+                            "label": "3.50-3.75%",
+                            "prob": 35
+                        },
+                        {
+                            "label": "3.75-4.00%",
+                            "prob": 60
+                        }
+                    ],
+                    "consensus": null
+                },
+                {
+                    "subject": "fomc:2027-04-28",
+                    "resolvesAt": "2027-04-28",
+                    "source": "zq",
+                    "label": "Fed target range after the FOMC meeting on 2027-04-28",
+                    "sourceKind": "futures",
+                    "reflection": "largely",
+                    "quality": "ok",
+                    "question": null,
+                    "outcomes": [
+                        {
+                            "label": "3.50-3.75%",
+                            "prob": 25
+                        },
+                        {
+                            "label": "3.75-4.00%",
+                            "prob": 75
+                        }
+                    ],
+                    "weekAgo": [
+                        {
+                            "label": "3.50-3.75%",
+                            "prob": 35
+                        },
+                        {
+                            "label": "3.75-4.00%",
+                            "prob": 60
+                        }
+                    ],
+                    "consensus": null
+                }
+            ],
+            "missing": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}
