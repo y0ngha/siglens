@@ -7,6 +7,19 @@ import { isDefaultOnFlagEnabled } from '@/shared/lib/defaultOnEnvFlag';
  * `/market` 화면을 바꾸지 않는다.
  */
 
+/**
+ * 글 입력에서 지수를 부르는 이름(심볼 → 라벨). 제목과 본문이 같은 이름을 쓰고 독자가 검색하는 표기를 따른다.
+ * 대시보드의 `koreanName`('미국 대형주 500', '공포지수')은 화면용이라 글에는 쓰지 않는다. 여기에 없는 심볼은 저장된
+ * 이름을 그대로 쓴다.
+ */
+export const ARTICLE_INDEX_LABELS: Readonly<Record<string, string>> = {
+    GSPC: 'S&P 500',
+    IXIC: '나스닥',
+    DJI: '다우',
+    RUT: '러셀 2000',
+    VIX: 'VIX',
+};
+
 /** 금 선물 시세 심볼(FMP). 금은 장 마감 뒤 FMP 시세를 직접 읽는다(다른 자산은 `macro_snapshots`). */
 export const GOLD_SYMBOL = 'GCUSD';
 
@@ -49,4 +62,13 @@ export const MARKET_ARTICLE_MIN_NARRATIVE_CHARS = 400;
  */
 export function isMarketReportEnabled(): boolean {
     return isDefaultOnFlagEnabled(process.env.MARKET_REPORT_ENABLED);
+}
+
+/**
+ * 서술 작성 킬 스위치. **기본 켜짐** — `false`/`0`/`off`/`no`만 끈다. 꺼지면 크론은 LLM을 부르지 않고 표만 있는
+ * `data_only` 글을 낸다(`dataOnlyComposer`). 모델 공급자 장애나 비용 이상이 있을 때 글 발행은 그대로 두고 서술만
+ * 멈추려는 것이다.
+ */
+export function isMarketReportNarrativeEnabled(): boolean {
+    return isDefaultOnFlagEnabled(process.env.MARKET_REPORT_NARRATIVE_ENABLED);
 }

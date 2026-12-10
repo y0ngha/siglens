@@ -160,6 +160,8 @@ export const MARKET_ARTICLE_REVIEW_ISSUE_KINDS = [
     'number',
     'advice_or_prediction',
     'tone',
+    /** 문장 수·길이·접속어·줄바꿈 같은 글쓰기 결함. 마지막 시도에 이것만 남으면 글은 발행되고 기록으로 남는다. */
+    'writing',
     'other',
 ] as const;
 export type MarketArticleReviewIssueKind =
@@ -200,6 +202,8 @@ export interface MarketArticleVerification {
         review: MarketArticleReview | null;
     }[];
     seo?: MarketArticleSeoRecord;
+    /** 글을 쓴 프롬프트와 검토한 프롬프트의 버전. 서술을 시도하지 않았으면 없다. */
+    promptVersions?: { write: string; review: string };
     /** 실패 알림 메일을 이미 보냈는가. 세션당 한 번만 보낸다. */
     alerted?: boolean;
 }

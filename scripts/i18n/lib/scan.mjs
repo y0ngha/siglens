@@ -47,6 +47,7 @@ const HASH_LENGTH = 6;
  *   조회가 되는 **데이터**라 번역 대상이 아니고, 화면에 그대로 렌더되지도 않는다.
  * - `src/shared/config/guideLive.ts`: howto 본문을 나누는 앵커 제목(`## 시그렌즈에서 확인하는 법`).
  *   시드 마크다운의 제목과 글자까지 맞대는 **매칭용 데이터**라 번역하면 분할이 깨진다(howto는 ko 전용).
+ * - `src/shared/config/marketArticle.ts`: 시장 글 생성 모델에 넘기는 지수 이름(`나스닥`·`다우`). 화면 문구가 아니라 모델 입력이라 번역 대상이 아니다.
  * - `templates/operator-mail/` 디렉터리(엔티티마다, `email-report/templates/`와 같은 자리): 운영자 한 사람에게만 가는 알림 메일(문의, VOC, 피드백 일일 요약) 본문.
  *   이용자에게 렌더되지 않고 수신자가 운영자로 고정이라 한국어 고정 문구가 설계다.
  * - `src/app/lp/`, `src/views/lp/`: 한국어 Google Ads 전용 랜딩(noindex).
@@ -55,7 +56,7 @@ const HASH_LENGTH = 6;
  *   있다.
  */
 const EXCLUDE_RE =
-    /(__tests__|__integration__|\.test\.|\.spec\.|src\/app\/api\/|src\/features\/agent-tools\/|\/test-utils\/|global-error\.tsx|src\/app\/not-found\.tsx|src\/app\/lp\/|src\/views\/lp\/|src\/entities\/analysis-plain\/lib\/|src\/entities\/chat-conversation\/model\.ts|src\/entities\/llm-provider\/api\/agent\/fake\.ts|src\/shared\/api\/dart\/fakeDartClient\.ts|src\/entities\/investor-flows\/lib\/dartSourceTokens\.ts|src\/entities\/kr-valuation\/lib\/dartSourceTokens\.ts|src\/entities\/x-posts\/lib\/companyName\.ts|src\/entities\/chat-quality\/lib\/signals\.ts|src\/shared\/config\/guideLinks\.generated\.ts|src\/shared\/config\/guideLive\.ts|\/operator-mail\/)/;
+    /(__tests__|__integration__|\.test\.|\.spec\.|src\/app\/api\/|src\/features\/agent-tools\/|\/test-utils\/|global-error\.tsx|src\/app\/not-found\.tsx|src\/app\/lp\/|src\/views\/lp\/|src\/entities\/analysis-plain\/lib\/|src\/entities\/chat-conversation\/model\.ts|src\/entities\/llm-provider\/api\/agent\/fake\.ts|src\/shared\/api\/dart\/fakeDartClient\.ts|src\/entities\/investor-flows\/lib\/dartSourceTokens\.ts|src\/entities\/kr-valuation\/lib\/dartSourceTokens\.ts|src\/entities\/x-posts\/lib\/companyName\.ts|src\/entities\/chat-quality\/lib\/signals\.ts|src\/shared\/config\/guideLinks\.generated\.ts|src\/shared\/config\/guideLive\.ts|src\/shared\/config\/marketArticle\.ts|\/operator-mail\/)/;
 
 /** 파일 경로 → 메시지 네임스페이스. */
 export function namespaceFor(relPath) {

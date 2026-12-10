@@ -42,6 +42,11 @@ export interface MarketReportDeps extends PublishDeps {
 export interface RunMarketReportOptions {
     now: Date;
     isDeadlineReached: () => boolean;
+    /**
+     * 크론 데드라인에 맞춰 중단되는 신호. 작성기가 모델 호출 도중에도 데드라인에 끊기게 넘긴다. 없으면 호출을 끊지
+     * 않는다.
+     */
+    deadlineSignal?: AbortSignal;
 }
 
 type SkipGate = Extract<
@@ -142,7 +147,7 @@ async function recordFailure(
  */
 export async function runMarketReport(
     deps: MarketReportDeps,
-    { now, isDeadlineReached }: RunMarketReportOptions
+    { now, isDeadlineReached, deadlineSignal }: RunMarketReportOptions
 ): Promise<MarketReportResult> {
     const nowMs = now.getTime();
     const clock = sessionClockAt(nowMs);
@@ -195,7 +200,11 @@ export async function runMarketReport(
     try {
         if (isDeadlineReached())
             throw new Error('[market-report] deadline reached before compose');
-        const composed = await deps.composer(toMarketWrapInput(snapshot));
+        const wrapInput = toMarketWrapInput(snapshot);
+        const composed =
+            deadlineSignal === undefined
+                ? await deps.composer(wrapInput)
+                : await deps.composer(wrapInput, { signal: deadlineSignal });
         const recent: MarketArticleListItem[] =
             await deps.repository.listRecent(SIMILARITY_WINDOW + 1);
 

@@ -146,6 +146,30 @@ describe('toArticleRecord', () => {
         ).toEqual({ attempts: [] });
     });
 
+    it('프롬프트 버전은 쓰기·검토 두 문자열일 때만 싣는다', () => {
+        const valid = toArticleRecord(
+            dbRow({
+                verification: {
+                    attempts: [],
+                    promptVersions: { write: 'w', review: 'r' },
+                },
+            })
+        ).verification;
+        const broken = toArticleRecord(
+            dbRow({
+                verification: {
+                    attempts: [],
+                    promptVersions: { write: 'w' },
+                },
+            })
+        ).verification;
+
+        expect({
+            valid: valid.promptVersions,
+            broken: broken.promptVersions,
+        }).toEqual({ valid: { write: 'w', review: 'r' }, broken: undefined });
+    });
+
     it('모양이 틀린 verification의 seo·alerted는 싣지 않는다', () => {
         const record = toArticleRecord(
             dbRow({

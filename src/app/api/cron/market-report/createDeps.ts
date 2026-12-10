@@ -22,10 +22,12 @@ import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
 import { RUSSELL_2000 } from '@/shared/config/dashboard-tickers';
 import { US_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
+import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
 import { getDatabaseClient } from '@/shared/db/client';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { collectUsCloseSnapshot } from './collectUsCloseSnapshot';
+import { coreMarketWrapComposer } from './coreMarketWrapComposer';
 import { dataOnlyComposer } from './marketWrapComposer';
 import type { MarketReportDeps } from './runMarketReport';
 
@@ -35,7 +37,12 @@ const INGEST_ANALYZE_LIMIT = 8;
 /**
  * 실제 의존성을 엮는다. 호출될 때마다 새로 만든다(요청 사이에 상태를 공유하지 않는다).
  *
- * 작성기는 S4에서 표만 내는 `dataOnlyComposer`다. S5가 core `runMarketWrap`을 감싼 작성기로 이 한 줄을 바꾼다.
+ * 작성기는 core `runMarketWrap`을 감싼 `coreMarketWrapComposer`다. 킬 스위치(`MARKET_REPORT_NARRATIVE_ENABLED`)가
+ * 꺼져 있으면 LLM을 부르지 않는 `dataOnlyComposer`를 쓴다. 스위치는 만들 때(tick마다) 읽는다.
+ * 세션 도중에 끄면 그 세션은 표만 있는 글(`data_only`, model null)로 닫히고, 그 행이 있으면 "이미 있음"으로 세므로 다시
+ * 켜도 재시도하지 않는다.
+ *
+ * 크론은 20:20~22:20 UTC에 돈다. DeepSeek 피크(UTC 낮 시간대)를 벗어난 시간이라 별도 조정은 두지 않는다.
  */
 export function createMarketReportDeps(): MarketReportDeps {
     const { db } = getDatabaseClient();
@@ -84,7 +91,9 @@ export function createMarketReportDeps(): MarketReportDeps {
             // next-intl의 키 타입은 카탈로그에서 오고, 제목 함수는 같은 키 집합을 좁은 시그니처로 받는다.
             return buildArticleTitle(snapshot, t as ArticleTitleTranslator);
         },
-        composer: dataOnlyComposer,
+        composer: isMarketReportNarrativeEnabled()
+            ? coreMarketWrapComposer
+            : dataOnlyComposer,
         revalidate: revalidateMarketArticle,
         // 운영 호스트에서만 제출한다(`isIndexNowEnabled`). 로컬·프리뷰는 대기열도 건드리지 않는다.
         enqueueIndexNow: (entries, now) =>

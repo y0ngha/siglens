@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MARKET_INDICES, RUSSELL_2000 } from '../dashboard-tickers';
-import { isMarketReportEnabled } from '../marketArticle';
+import {
+    isMarketReportEnabled,
+    isMarketReportNarrativeEnabled,
+} from '../marketArticle';
 
 describe('RUSSELL_2000', () => {
     it('대시보드 지수 항목과 같은 모양이고 FMP 심볼은 ^RUT다', () => {
@@ -46,5 +49,27 @@ describe('isMarketReportEnabled', () => {
         expect(isMarketReportEnabled()).toBe(false);
         vi.stubEnv('MARKET_REPORT_ENABLED', 'true');
         expect(isMarketReportEnabled()).toBe(true);
+    });
+});
+
+describe('isMarketReportNarrativeEnabled', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('미설정이면 켜짐(기본 켜짐)', () => {
+        vi.stubEnv('MARKET_REPORT_NARRATIVE_ENABLED', undefined);
+        expect(isMarketReportNarrativeEnabled()).toBe(true);
+    });
+
+    it.each(['false', '0', 'off', 'No', ' false '])('%j는 꺼짐', value => {
+        vi.stubEnv('MARKET_REPORT_NARRATIVE_ENABLED', value);
+        expect(isMarketReportNarrativeEnabled()).toBe(false);
+    });
+
+    it('글 발행 킬 스위치와 따로 읽는다', () => {
+        vi.stubEnv('MARKET_REPORT_ENABLED', 'false');
+        vi.stubEnv('MARKET_REPORT_NARRATIVE_ENABLED', undefined);
+        expect(isMarketReportNarrativeEnabled()).toBe(true);
     });
 });

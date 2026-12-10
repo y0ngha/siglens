@@ -136,6 +136,9 @@ export async function publishMarketArticle(
 
     const verification: MarketArticleVerification = {
         attempts: composed.verification.attempts,
+        ...(composed.verification.promptVersions === undefined
+            ? {}
+            : { promptVersions: composed.verification.promptVersions }),
         seo: {
             indexable,
             reasons: check.reasons,

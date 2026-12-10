@@ -169,6 +169,9 @@ next-env.d.ts
 !/scripts/metrics.ts
 # 가입 퍼널 리포트 — `yarn funnel:report`가 이 파일을 실행한다. 순수 helper는 scripts/lib에 있다.
 !/scripts/funnel-report.ts
+# 시장 글 크론 로컬 실검증 하네스(`localRun.ts`는 로컬 DB에서만 돈다). 가드 단위 테스트는 scripts/__tests__에 있다.
+!/scripts/market-report/
+!/scripts/market-report/**
 # IndexNow 1회성 백필(색인에서 빠진 URL 재크롤 요청) — 순수 helper는 scripts/lib에 있다.
 !/scripts/indexnow-backfill.ts
 # 1회성 DB 정리(기본 dry-run, --apply만 삭제). package.json `db:cleanup:asset-translations`·
