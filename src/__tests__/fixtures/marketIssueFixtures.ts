@@ -100,6 +100,7 @@ export function timelineArticles(count = 7): IssueTimelineArticle[] {
             Date.parse('2026-12-10T13:20:00Z') + i * 20 * 60_000
         ).toISOString(),
         titleKo: `도매 물가 관련 기사 제목 ${i + 1}번`,
+        url: `https://example.com/news/${i + 1}`,
         summaryKo: `기사 ${i + 1}번의 요약이에요.`,
     }));
 }

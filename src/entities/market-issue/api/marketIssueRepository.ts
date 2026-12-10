@@ -478,6 +478,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                         titleKo: marketNews.titleKo,
                         titleEn: marketNews.titleEn,
                         summaryKo: marketNews.summaryKo,
+                        url: marketNews.url,
                     })
                     .from(marketIssueArticles)
                     .innerJoin(
@@ -494,6 +495,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
             publishedAt: row.publishedAt.toISOString(),
             // 번역 열이 비게 된 행도 목록에서 빠지지 않게 영어 제목으로 받친다(`listArticlesOfIssues`와 같다).
             titleKo: row.titleKo ?? row.titleEn,
+            url: row.url,
             summaryKo: row.summaryKo,
         }));
     }

@@ -1,6 +1,7 @@
 const mocks = vi.hoisted(() => ({
     loadIssuePageStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    resolveIssueRelated: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -14,6 +15,10 @@ vi.mock(
         loadIssuePageStatic: mocks.loadIssuePageStatic,
     })
 );
+/** 관련 시장 기대·용어 해설 읽기는 `resolveRelated.test.ts`가 본다. 여기서는 뷰로 넘기는 것만 본다. */
+vi.mock('@/app/[locale]/market/issues/[slug]/_lib/resolveRelated', () => ({
+    resolveIssueRelated: mocks.resolveIssueRelated,
+}));
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
         mocks.shortenRevalidateForRuntimeDegrade,
@@ -83,6 +88,10 @@ function found(issue = issueRecord()) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mocks.resolveIssueRelated.mockResolvedValue({
+        expectation: null,
+        guide: null,
+    });
     found();
 });
 
@@ -217,6 +226,18 @@ describe('이슈 라우트: 본문과 구조화 데이터', () => {
         };
         expect(props.issue.slug).toBe(ISSUE_SLUG);
         expect(props.articles).toHaveLength(7);
+    });
+
+    it('관련 시장 기대와 용어 해설을 뷰로 넘긴다', async () => {
+        const related = {
+            expectation: { id: 'row' },
+            guide: { slug: 'fomc', title: 'FOMC와 기준금리' },
+        };
+        mocks.resolveIssueRelated.mockResolvedValue(related);
+
+        const tree = await MarketIssueRoute(params());
+
+        expect(find(tree, MarketIssuePage)?.props).toMatchObject(related);
     });
 
     it('Article은 datePublished가 첫 보도, dateModified가 마지막 기사 시각이다', async () => {

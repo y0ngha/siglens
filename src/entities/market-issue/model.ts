@@ -162,6 +162,8 @@ export interface IssueTimelineArticle {
     outlet: string;
     publishedAt: string;
     titleKo: string;
+    /** 원문 주소(`market_news.url`). 화면의 기사 제목이 이 주소로 연결된다. */
+    url: string;
     /** 한국어 요약. 분석 전 행은 null. 브리프 입력에만 쓰고 화면에는 싣지 않는다. */
     summaryKo: string | null;
 }

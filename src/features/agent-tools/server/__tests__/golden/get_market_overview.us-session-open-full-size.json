@@ -270,7 +270,9 @@
                 ],
                 "riskSentiment": "risk-on"
             },
-            "outlook": null
+            "outlook": null,
+            "activeIssues": [],
+            "latestArticle": null
         },
         "charts": [],
         "refreshedSymbols": []
@@ -538,7 +540,9 @@
                 ],
                 "riskSentiment": "risk-on"
             },
-            "outlook": null
+            "outlook": null,
+            "activeIssues": [],
+            "latestArticle": null
         },
         "charts": [],
         "refreshedSymbols": []

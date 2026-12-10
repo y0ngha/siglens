@@ -244,6 +244,20 @@ vi.mock(
             importOriginal
         )
 );
+vi.mock('@/entities/market-issue/api/marketIssueStaticCache', importOriginal =>
+    mockedModule(
+        '@/entities/market-issue/api/marketIssueStaticCache',
+        importOriginal
+    )
+);
+vi.mock(
+    '@/entities/market-article/api/marketArticleStaticCache',
+    importOriginal =>
+        mockedModule(
+            '@/entities/market-article/api/marketArticleStaticCache',
+            importOriginal
+        )
+);
 vi.mock('@/entities/market-summary/api/briefingStaticCache', importOriginal =>
     mockedModule(
         '@/entities/market-summary/api/briefingStaticCache',

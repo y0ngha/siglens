@@ -133,8 +133,21 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   rule is one clause for `available: false` and a non-empty `missing`. The
  *   rest cannot be cut without removing other tools' text. Tool specs budget
  *   79,000 -> 80,700.
+ * - 2026-12-11 (toolset 2026-12-11.3): `get_market_overview` gains
+ *   `latestArticle` and `activeIssues` ('us' only) and one clause telling the
+ *   model to link the article, plus one "Market summaries" rule line (describe
+ *   what happened and what is scheduled, no next-open or next-move forecast).
+ *   The tool description additions were paid for by trimming redundant wording
+ *   in the description (tool specs stay inside the unchanged 80,700). The rule
+ *   lines keep their full meaning ("relay the analysis as the earlier view",
+ *   "say only that one point is missing", the fear & greed page label), so the
+ *   system prompt cannot absorb the new line by trimming without changing
+ *   behaviour. Measured: ko guest 61,992 -> 62,127 (the run_fresh_analysis
+ *   "UI shows progress" clause and the move-explanation "the tool results do
+ *   not show" ending are kept as on master); system prompt budget
+ *   62,000 -> 62,200.
  */
-const SYSTEM_PROMPT_CHAR_BUDGET = 62_000;
+const SYSTEM_PROMPT_CHAR_BUDGET = 62_200;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 80_700;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_000;
 const FLOOR_SLACK = 2_000;

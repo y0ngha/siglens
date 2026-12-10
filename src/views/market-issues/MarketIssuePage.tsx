@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import type { ExpectationRowModel } from '@/entities/market-expectations/lib/displayModel';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import {
     toReactionRows,
@@ -25,6 +26,7 @@ import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { AskSiglensAiLink } from '@/shared/ui/AskSiglensAiLink';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { ExpectationRow } from '@/widgets/market-expectations/ExpectationRow';
 import { ReactionTable } from './ui/ReactionTable';
 
 interface MarketIssuePageProps {
@@ -32,6 +34,15 @@ interface MarketIssuePageProps {
     readonly issue: MarketIssueRecord;
     /** 이슈에 이어진 기사(발행 시각 순). */
     readonly articles: readonly IssueTimelineArticle[];
+    /** 이슈 주제와 이어지는 시장 기대 한 줄. 없으면 그 구역을 그리지 않는다. */
+    readonly expectation: ExpectationRowModel | null;
+    /** 이슈 주제와 이어지는 거시 용어 해설. 없으면 링크를 두지 않는다. */
+    readonly guide: { readonly slug: string; readonly title: string } | null;
+}
+
+/** 원문 주소가 `http(s)`일 때만 링크로 건다(저장된 주소가 다른 스킴이면 글자만 보인다). */
+function isHttpUrl(url: string): boolean {
+    return /^https?:\/\//i.test(url);
 }
 
 /** 시간순 목록에 싣는 기사 수 상한. 넘으면 가장 최근 쪽을 남긴다. */
@@ -53,6 +64,8 @@ export async function MarketIssuePage({
     locale,
     issue,
     articles,
+    expectation,
+    guide,
 }: MarketIssuePageProps) {
     const [t, tLabels] = await Promise.all([
         getTranslations({
@@ -122,6 +135,33 @@ export async function MarketIssuePage({
                     </section>
                 )}
 
+                {expectation !== null && (
+                    <section
+                        aria-labelledby="market-issue-expectation"
+                        className="mt-10"
+                    >
+                        <h2
+                            id="market-issue-expectation"
+                            className={HEADING_SECTION}
+                        >
+                            {t('expectationHeading')}
+                        </h2>
+                        <p className="mt-1 text-xs text-secondary-400">
+                            <time dateTime={expectation.asOf}>
+                                {t('updatedAt', {
+                                    time: formatKoreanDateTime(
+                                        expectation.asOf,
+                                        DEFAULT_LOCALE
+                                    ),
+                                })}
+                            </time>
+                        </p>
+                        <ul className="mt-1">
+                            <ExpectationRow row={expectation} />
+                        </ul>
+                    </section>
+                )}
+
                 {/* 광고: 본문(요약과 표) 뒤, 기사 흐름 앞. 색인 대상(기사가 충분한) 이슈에만 둔다. 광고 라벨은 화면 로케일이라 `lang="ko"` 안에서 자기 `lang`을 단다. */}
                 {withAd && (
                     <div lang={LOCALE_HREFLANG[locale]}>
@@ -155,7 +195,22 @@ export async function MarketIssuePage({
                                         </span>
                                     </p>
                                     <p className="mt-1 text-sm leading-6 text-secondary-200">
-                                        {article.titleKo}
+                                        {isHttpUrl(article.url) ? (
+                                            <a
+                                                href={article.url}
+                                                target="_blank"
+                                                rel="nofollow noopener noreferrer"
+                                                className="rounded-sm underline decoration-secondary-600 underline-offset-2 hover:text-secondary-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                                            >
+                                                {article.titleKo}
+                                                <span className="sr-only">
+                                                    {' '}
+                                                    {t('opensNewWindow')}
+                                                </span>
+                                            </a>
+                                        ) : (
+                                            article.titleKo
+                                        )}
                                     </p>
                                 </li>
                             ))}
@@ -167,6 +222,16 @@ export async function MarketIssuePage({
                     aria-label={t('linksLabel')}
                     className="mt-10 flex flex-col items-start gap-1"
                 >
+                    {guide !== null && (
+                        <Link
+                            href={`/guide/macro/${guide.slug}`}
+                            prefetch={false}
+                            className={LINK_ACTION}
+                        >
+                            {t('linkGuide', { title: guide.title })}{' '}
+                            <span aria-hidden="true">→</span>
+                        </Link>
+                    )}
                     {hasRelatedExpectations(issue.topic) && (
                         <Link
                             href={MARKET_EXPECTATIONS_PATH}
