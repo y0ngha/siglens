@@ -14,6 +14,7 @@ import {
 import { loadNextSessionCalendar } from '@/entities/market-calendar/api/loadNextSessionCalendar';
 import { liveExpectationsSource } from '@/entities/market-expectations/api/liveExpectationsSource';
 import { assembleExpectationsDisplay } from '@/entities/market-expectations/lib/assembleExpectationsDisplay';
+import { DrizzleMarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNewsDigestCooldown';
 import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
@@ -22,6 +23,7 @@ import { readLatestMarketBriefing } from '@/entities/market-summary/api/latestMa
 import { isIndexNowEnabled } from '@/shared/api/indexNow';
 import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
+import { isMarketIssuesEnabled } from '@/shared/api/marketIssuesEnabled';
 import { RUSSELL_2000 } from '@/shared/config/dashboard-tickers';
 import { US_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
 import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
@@ -86,6 +88,13 @@ export function createMarketReportDeps(): MarketReportDeps {
                     macroRepository.readNearest(instrument, at, toleranceMin),
                 readExpectations: now =>
                     assembleExpectationsDisplay(liveExpectationsSource, now),
+                readActiveIssues: now =>
+                    isMarketIssuesEnabled()
+                        ? new DrizzleMarketIssueRepository(db).listActivePublic(
+                              undefined,
+                              now
+                          )
+                        : Promise.resolve([]),
             }),
         buildTitle: async snapshot => {
             const t = await getTranslations({

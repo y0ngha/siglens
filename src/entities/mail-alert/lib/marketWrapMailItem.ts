@@ -9,10 +9,14 @@ import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import type {
     MailAlertMarketWrapItem,
     MarketWrapMailExpectation,
+    MarketWrapMailIssue,
     MarketWrapMailRow,
     MarketWrapMailScheduleRow,
 } from '../model';
-import { MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE } from './mailAlertConstants';
+import {
+    MAIL_ALERT_MARKET_WRAP_MAX_ISSUES,
+    MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE,
+} from './mailAlertConstants';
 
 /** 표의 지수 줄이 스냅샷 `indices`에서 찾는 심볼(캐럿 없는 표기). */
 const INDEX_SYMBOL = {
@@ -139,6 +143,15 @@ function marketWrapExpectation(
     };
 }
 
+/** 글에 박제된 활성 이슈의 앞 두 건. 스냅샷 v1·v2와 이슈 없는 v3 글은 빈 배열이다(라이브로 다시 읽지 않는다). */
+function marketWrapIssues(article: MarketArticleRecord): MarketWrapMailIssue[] {
+    const { data } = article;
+    if (data.schemaVersion !== 3) return [];
+    return (data.activeIssues ?? [])
+        .slice(0, MAIL_ALERT_MARKET_WRAP_MAX_ISSUES)
+        .map(issue => ({ slug: issue.slug, title: issue.title }));
+}
+
 /**
  * 읽을 수 있는 마감 글(`published`·`data_only`) → 아침 요약 메일 항목. 숫자는 글의 표 스냅샷이 유일한 출처이고
  * 서술은 요약만 가져온다. 서술이 없는 글은 표만 싣는다.
@@ -155,6 +168,7 @@ export function buildMarketWrapMailItem(
         rows: marketWrapRows(article),
         nextSession: marketWrapSchedule(article),
         expectation: marketWrapExpectation(article),
+        issues: marketWrapIssues(article),
         url: marketDailyArticlePath(article.sessionDate),
     };
 }

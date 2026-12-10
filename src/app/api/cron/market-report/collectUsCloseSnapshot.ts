@@ -16,6 +16,7 @@ import type {
 } from '@/entities/market-article/model';
 import type { NextSessionCalendar } from '@/entities/market-calendar/model';
 import type { ExpectationsDisplay } from '@/entities/market-expectations/lib/displayModel';
+import type { MarketIssueRecord } from '@/entities/market-issue/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import type { LatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
 import {
@@ -28,6 +29,7 @@ import { GOLD_SYMBOL } from '@/shared/config/marketArticle';
 import { MS_PER_DAY, MS_PER_SECOND } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
+import { buildSnapshotActiveIssues } from './buildSnapshotActiveIssues';
 import { buildSnapshotExpectations } from './buildSnapshotExpectations';
 import { MARKET_ARTICLE_MACRO_ASSETS } from './macroAssets';
 import {
@@ -72,6 +74,11 @@ export interface CollectDeps {
      * 뽑는다. 읽기 실패는 던져도 된다 — 글을 막지 않고 `missing`에 적는다.
      */
     readExpectations(now: Date): Promise<ExpectationsDisplay>;
+    /**
+     * 지금 활성인 공개 이슈(최대 3건, 저장소의 `listActivePublic`). 이슈 기능이 꺼져 있으면 빈 배열이다. 읽기 실패는 던져도
+     * 된다 — 글을 막지 않고 이슈 단락만 빠진다(`missing`에는 적지 않는다: 이슈는 없는 날이 대부분인 덤이다).
+     */
+    readActiveIssues(now: Date): Promise<MarketIssueRecord[]>;
 }
 
 export interface CollectInput {
@@ -248,7 +255,7 @@ function toSources(
  * **같은 ET 시각** 대비 등락률(`vsPrevSameTimePct`)을 싣는다. `macro_snapshots`를 못 읽거나 슬롯이 없으면 던지지 않고
  * `missing`에 적는다(`macro`: DB 오류, 자산별 이름: 그 자산 슬롯 없음, `sameTime`: 비교값을 하나도 못 만듦). v3는 `expectations`(다음
  * FOMC와 CPI·고용의 시장 기대)를 더한다: 시장 기대 화면과 같은 모델에서 뽑고, 못 읽거나 싣을 줄이 없으면 `null`과
- * `missing`의 `expectations`다.
+ * `missing`의 `expectations`다. 활성 공개 이슈(`activeIssues`, 최대 3건)는 있을 때만 싣는 선택 필드다.
  *
  * 시세(지수·섹터)가 하나도 없으면 던진다(SERVER.md#SA-18: 빈 결과는 "자료 없음"이 아니라 실패). 나머지(금, 국채, 캘린더,
  * 뉴스, 브리핑 등)는 못 받아도 글을 막지 않는다 — 못 받은 항목 이름을 `missing`에 적어 글이 그 부분을 "없다"고
@@ -282,6 +289,7 @@ export async function collectUsCloseSnapshot(
         digestResult,
         newsResult,
         expectationsResult,
+        activeIssuesResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<MarketQuote | null>('gold', null, () =>
@@ -312,7 +320,11 @@ export async function collectUsCloseSnapshot(
         optional<ExpectationsDisplay | null>('expectations', null, () =>
             deps.readExpectations(input.now)
         ),
+        optional<MarketIssueRecord[]>('activeIssues', [], () =>
+            deps.readActiveIssues(input.now)
+        ),
     ]);
+    const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
     const goldQuote = goldResult.value;
     const freshTreasury = treasuryResult.value;
     const calendar = calendarResult.value;
@@ -490,6 +502,8 @@ export async function collectUsCloseSnapshot(
                   },
         news: sources,
         expectations,
+        // 이슈가 없으면 필드째 생략한다(빈 배열을 저장하지 않는다).
+        ...(activeIssues.length === 0 ? {} : { activeIssues }),
         missing,
     };
 }

@@ -1,4 +1,7 @@
-import { buildUsCloseSnapshotV3 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import {
+    FIXTURE_ACTIVE_ISSUES,
+    buildUsCloseSnapshotV3,
+} from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import { LOCALES } from '@/shared/i18n/locales';
 import { escapeHtml } from '@/shared/lib/escapeHtml';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
@@ -374,6 +377,7 @@ describe('아침 시장 요약 문구 카탈로그', () => {
         'marketWrapSchedule',
         'marketWrapScheduleLine',
         'marketWrapScheduleDay',
+        'marketWrapIssueLine',
         'marketWrapReadMore',
         'subjectMarketWrap',
     ] as const;
@@ -517,6 +521,75 @@ describe('아침 시장 요약: 시장 기대 한 줄', () => {
             );
 
             expect(message.text).toContain('80');
+            expect(message.text).not.toMatch(/\{v\d\}/);
+            expect(message.html).not.toMatch(/\{v\d\}/);
+        }
+    );
+});
+
+describe('아침 시장 요약: 주요 이슈 줄', () => {
+    const issueUrl = (slug: string) =>
+        `${SITE}/market/issues/${slug}?utm_source=email&utm_medium=email&utm_campaign=${MAIL_ALERT_UTM_CAMPAIGN}`;
+    const withIssues = () =>
+        buildMarketWrapMailItem(
+            publishedArticle(
+                {},
+                buildUsCloseSnapshotV3({ activeIssues: FIXTURE_ACTIVE_ISSUES })
+            )
+        );
+
+    it('이슈마다 "주요 이슈: 제목" 한 줄(최대 2줄)을 이슈 페이지 링크와 함께 싣는다', () => {
+        const message = buildMailAlertEmail(input(plan([withIssues()])));
+
+        const [first, second, third] = FIXTURE_ACTIVE_ISSUES;
+        expect(message.text).toContain(
+            `주요 이슈: ${first.title}: ${issueUrl(first.slug)}`
+        );
+        expect(message.text).toContain(
+            `주요 이슈: ${second.title}: ${issueUrl(second.slug)}`
+        );
+        expect(message.text).not.toContain(third.slug);
+        expect(message.html).toContain(
+            `<a href="${escapeHtml(issueUrl(first.slug))}" style="color:`
+        );
+        expect(message.html).toContain(`주요 이슈: ${first.title}`);
+        expect(message.html).not.toContain(third.slug);
+    });
+
+    it('시장 기대 줄 뒤, 글 링크 앞에 놓인다', () => {
+        const message = buildMailAlertEmail(input(plan([withIssues()])));
+
+        const lines = message.text.split('\n');
+        const at = (prefix: string) =>
+            lines.findIndex(line => line.startsWith(prefix));
+        expect(at('주요 이슈')).toBeGreaterThan(at('다음 FOMC'));
+        expect(at('주요 이슈')).toBeLessThan(at('글 전체 보기'));
+    });
+
+    it('이슈가 없으면 줄도 링크도 없다', () => {
+        const message = buildMailAlertEmail(
+            input(
+                plan([
+                    buildMarketWrapMailItem(
+                        publishedArticle({}, buildUsCloseSnapshotV3())
+                    ),
+                ])
+            )
+        );
+
+        expect(message.text).not.toContain('주요 이슈');
+        expect(message.html).not.toContain('/market/issues/');
+    });
+
+    it.each(LOCALES)(
+        '%s 카탈로그에서 줄을 만든다(자리표시자가 남지 않는다)',
+        locale => {
+            const t = catalogTranslator('entities.mail-alert.email', locale);
+            const message = buildMailAlertEmail(
+                input(plan([withIssues()]), { locale, t })
+            );
+
+            expect(message.text).toContain(FIXTURE_ACTIVE_ISSUES[0].title);
             expect(message.text).not.toMatch(/\{v\d\}/);
             expect(message.html).not.toMatch(/\{v\d\}/);
         }

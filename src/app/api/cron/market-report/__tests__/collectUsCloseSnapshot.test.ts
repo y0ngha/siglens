@@ -3,6 +3,10 @@ import type {
     MarketSummaryData,
     NewsAnalysisResponse,
 } from '@y0ngha/siglens-core';
+import {
+    issueRecord,
+    unbriefedIssueRecord,
+} from '@/__tests__/fixtures/marketIssueFixtures';
 import type { FreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
 import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
 import type { MacroSnapshotRow } from '@/entities/macro-snapshot/model';
@@ -269,6 +273,7 @@ function makeDeps(overrides: Partial<CollectDeps> = {}): CollectDeps {
         readExpectations: vi
             .fn()
             .mockResolvedValue(buildExpectationsDisplayFixture()),
+        readActiveIssues: vi.fn().mockResolvedValue([]),
         ...overrides,
     };
 }
@@ -1189,6 +1194,72 @@ describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
                         : 'not v3',
                 missing: snapshot.missing,
             }).toEqual({ expectations: null, missing: ['expectations'] });
+        });
+    });
+
+    describe('주요 이슈(v3 선택 필드)', () => {
+        it('활성 공개 이슈를 제목, 한 줄 요약, 주제, 첫 보도 시각으로 박제한다', async () => {
+            const readActiveIssues = vi.fn().mockResolvedValue([
+                issueRecord({
+                    slug: 'fomc-20261209',
+                    titleKo: '연준 결정을 앞두고 있어요',
+                    summaryKo: '시장이 동결을 점쳐요. 두 번째 문장이에요.',
+                    topic: 'monetary_policy',
+                    firstSeen: new Date('2026-12-08T13:00:00.000Z'),
+                }),
+            ]);
+
+            const snapshot = await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({ readActiveIssues })
+            );
+
+            expect(readActiveIssues).toHaveBeenCalledWith(INPUT.now);
+            expect(
+                snapshot.schemaVersion === 3 && snapshot.activeIssues
+            ).toEqual([
+                {
+                    slug: 'fomc-20261209',
+                    title: '연준 결정을 앞두고 있어요',
+                    summary: '시장이 동결을 점쳐요.',
+                    topic: 'monetary_policy',
+                    firstSeenAt: '2026-12-08T13:00:00.000Z',
+                },
+            ]);
+        });
+
+        it('이슈가 없으면 필드가 없다(빈 배열을 저장하지 않는다)', async () => {
+            const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
+
+            expect('activeIssues' in snapshot).toBe(false);
+            expect(snapshot.missing).not.toContain('activeIssues');
+        });
+
+        it('읽기에 실패해도 글을 막지 않고 필드 없이, missing에도 적지 않고 나간다', async () => {
+            const snapshot = await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    readActiveIssues: vi
+                        .fn()
+                        .mockRejectedValue(new Error('db down')),
+                })
+            );
+
+            expect('activeIssues' in snapshot).toBe(false);
+            expect(snapshot.missing).not.toContain('activeIssues');
+        });
+
+        it('저장소가 미검증 이슈를 섞어 줘도 싣지 않는다', async () => {
+            const snapshot = await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    readActiveIssues: vi
+                        .fn()
+                        .mockResolvedValue([unbriefedIssueRecord()]),
+                })
+            );
+
+            expect('activeIssues' in snapshot).toBe(false);
         });
     });
 });

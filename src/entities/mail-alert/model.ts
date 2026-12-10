@@ -115,6 +115,12 @@ export interface MarketWrapMailExpectation {
     readonly sourceKind: 'futures' | 'prediction_market';
 }
 
+/** 아침 메일에 싣는 주요 이슈 한 줄: 제목과 이슈 페이지 슬러그. 글에 박제된 이슈에서 옮긴다. */
+export interface MarketWrapMailIssue {
+    readonly slug: string;
+    readonly title: string;
+}
+
 /**
  * 아침 미국 증시 마감 요약(`market_wrap`) 한 건. 마감 글(`market_articles`)의 표 스냅샷이 숫자의 유일한 출처이고
  * `summary`는 글의 서술 요약이다 — 서술이 없는 글(`data_only`)은 `null`이라 표만 나간다.
@@ -133,6 +139,8 @@ export interface MailAlertMarketWrapItem {
     readonly nextSession: readonly MarketWrapMailScheduleRow[];
     /** 다음 FOMC의 시장 기대 한 줄. 글에 시장 기대가 없으면(v1·v2 글, 못 모은 글) `null`이고 줄을 싣지 않는다. */
     readonly expectation: MarketWrapMailExpectation | null;
+    /** 글을 쓸 때 활성이던 공개 이슈, 최대 `MAIL_ALERT_MARKET_WRAP_MAX_ISSUES`줄. 없으면 빈 배열이고 줄을 싣지 않는다. */
+    readonly issues: readonly MarketWrapMailIssue[];
     /** 글 주소(사이트 상대 경로). */
     readonly url: string;
 }
