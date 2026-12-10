@@ -413,6 +413,13 @@ export const ENV_REGISTRY = [
         note: 'Guest AI chat storage kill switch (guest_chat_turns, 90-day retention); unset = enabled once the privacy policy effective date has passed (GUEST_CHAT_LOG_EFFECTIVE_AT), false/0/off/no stops storing and hides the notice.',
     },
     {
+        name: 'CHAT_QUALITY_DIGEST_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Weekly AI chat quality section of the feedback digest mail (Monday, KST) kill switch; unset = enabled, false/0/off/no leaves the section out.',
+    },
+    {
         name: 'MARKET_EXPECTATIONS_ENABLED',
         requirement: 'override',
         sources: ['ssm'],

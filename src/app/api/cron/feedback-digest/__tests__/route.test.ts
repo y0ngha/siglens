@@ -19,6 +19,11 @@ vi.mock('@/entities/feedback/api', () => ({
         return { marker: 'repo', db };
     },
 }));
+vi.mock('@/entities/chat-quality/api', () => ({
+    DrizzleChatQualityRepository: function (db: unknown) {
+        return { marker: 'quality-repo', db };
+    },
+}));
 vi.mock('@/shared/email/operatorNotifier', () => ({
     notifyOperator: vi.fn(),
 }));
@@ -30,6 +35,7 @@ import { PATCH } from '@/app/api/cron/feedback-digest/route';
 import { runFeedbackDigest } from '@/app/api/cron/feedback-digest/runFeedbackDigest';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { isAuthorizedCronRequest } from '@/shared/lib/auth/isAuthorizedCronRequest';
+import { defined } from '@/shared/test-utils/defined';
 
 const request = () =>
     new Request('https://siglens.io/api/cron/feedback-digest', {
@@ -67,6 +73,43 @@ describe('PATCH /api/cron/feedback-digest', () => {
                 notifier: notifyOperator,
             })
         );
+    });
+
+    it('주간 품질 구역에 같은 db의 저장소와 스위치 값을 넘긴다', async () => {
+        vi.stubEnv('CHAT_QUALITY_DIGEST_ENABLED', 'off');
+
+        await PATCH(request());
+        await defined(afterTasks[0])();
+
+        expect(runFeedbackDigest).toHaveBeenCalledWith(
+            expect.any(Date),
+            expect.objectContaining({
+                chatQuality: expect.objectContaining({
+                    enabled: false,
+                    repository: {
+                        marker: 'quality-repo',
+                        db: { marker: 'db' },
+                    },
+                    random: Math.random,
+                }),
+            })
+        );
+        vi.unstubAllEnvs();
+    });
+
+    it('스위치가 비어 있으면 주간 구역이 켜진 채로 넘어간다', async () => {
+        vi.stubEnv('CHAT_QUALITY_DIGEST_ENABLED', undefined);
+
+        await PATCH(request());
+        await defined(afterTasks[0])();
+
+        expect(runFeedbackDigest).toHaveBeenCalledWith(
+            expect.any(Date),
+            expect.objectContaining({
+                chatQuality: expect.objectContaining({ enabled: true }),
+            })
+        );
+        vi.unstubAllEnvs();
     });
 
     it('요약이 던져도 after 작업은 삼키고 로그를 남긴다', async () => {
