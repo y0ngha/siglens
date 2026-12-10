@@ -15,6 +15,7 @@ import { isRecord } from '@/shared/lib/isRecord';
 
 /** CME 월물 코드. 1월부터 `F G H J K M N Q U V X Z`. */
 const MONTH_CODES = 'FGHJKMNQUVXZ';
+const MONTHS_PER_YEAR = 12;
 
 export const FED_FUNDS_FUTURES_MONTHS = 13;
 
@@ -61,9 +62,8 @@ export function fedFundsContractSpecs(
 ): ContractSpec[] {
     return Array.from({ length: months }, (_, offset): ContractSpec => {
         const index = now.getUTCMonth() + offset;
-        const year =
-            now.getUTCFullYear() + Math.floor(index / MONTH_CODES.length);
-        const monthIndex = index % MONTH_CODES.length;
+        const year = now.getUTCFullYear() + Math.floor(index / MONTHS_PER_YEAR);
+        const monthIndex = index % MONTHS_PER_YEAR;
         const code = MONTH_CODES[monthIndex];
         const mm = String(monthIndex + 1).padStart(2, '0');
         return {

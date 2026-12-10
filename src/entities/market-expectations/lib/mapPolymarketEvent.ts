@@ -74,11 +74,12 @@ function buildOutcomes(event: PolymarketEvent): {
     const [only] = event.markets;
     if (event.markets.length === 1 && only !== undefined) {
         return {
-            outcomes: only.outcomes.map((label, index) => ({
-                key: label.toLowerCase(),
-                label,
-                prob: only.outcomePrices[index] ?? 0,
-            })),
+            outcomes: only.outcomes.flatMap((label, index) => {
+                const prob = only.outcomePrices[index];
+                return prob === undefined
+                    ? []
+                    : [{ key: label.toLowerCase(), label, prob }];
+            }),
             rawSum: null,
         };
     }

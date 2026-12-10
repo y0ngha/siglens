@@ -29,6 +29,19 @@ export interface FredSeries {
     readonly latest: { readonly date: string; readonly value: number };
 }
 
+/** 한 줄을 관측으로 읽는다. 날짜가 깨졌거나 칸이 남으면 `null`. */
+function parseRow(line: string): FredObservation | null {
+    const [date, cell, ...extra] = line.split(',');
+    if (
+        date === undefined ||
+        !ISO_DATE_PATTERN.test(date) ||
+        extra.length > 0
+    ) {
+        return null;
+    }
+    return { date, value: parseNumeric(cell) };
+}
+
 /**
  * `fredgraph.csv` 본문 → 시리즈. 헤더는 `observation_date,<ID>`다. 한 요청에 한 시리즈만 받는다 —
  * 주기가 다른 시리즈를 한 번에 요청하면 CSV가 아니라 zip이 온다(2026-12-10 실측).
@@ -42,18 +55,11 @@ export function parseFredCsv(
     if (header === undefined || header !== `${DATE_COLUMN},${id}`) {
         return externalFail('parse');
     }
-    const observations: FredObservation[] = [];
-    for (const line of lines) {
-        const [date, cell, ...extra] = line.split(',');
-        if (
-            date === undefined ||
-            !ISO_DATE_PATTERN.test(date) ||
-            extra.length > 0
-        ) {
-            return externalFail('parse');
-        }
-        observations.push({ date, value: parseNumeric(cell) });
-    }
+    const parsed = lines.map(parseRow);
+    const observations = parsed.filter(
+        (row): row is FredObservation => row !== null
+    );
+    if (observations.length !== parsed.length) return externalFail('parse');
     const latest = observations
         .toReversed()
         .find(observation => observation.value !== null);
