@@ -9,6 +9,7 @@
  * "10.00000000" -> "10", "152.35000000" -> "152.35", "10" -> "10"
  */
 export function trimTrailingZeros(value: string): string {
+    if (value === '') return value;
     if (!value.includes('.')) return value;
     return value.replace(/0+$/, '').replace(/\.$/, '');
 }
