@@ -35,11 +35,15 @@ export function expectation(
     };
 }
 
+/** 12/9 결정(ET 14:00) 다음 날 관측까지 들어온 FRED 값. 이 관측이면 목표 범위가 결정을 반영한 것이다. */
+export const FRED_AFTER_DECISION = '2026-12-10T00:00:00.000Z';
+
 export function fredScalar(
     id: string,
     value: number,
     family: MarketExpectation['family'] = 'policy_rate',
-    pctile1y?: number
+    pctile1y?: number,
+    asOf = '2026-12-09T00:00:00.000Z'
 ): MarketExpectation {
     return expectation({
         family,
@@ -53,7 +57,7 @@ export function fredScalar(
         },
         primary: false,
         sourceRef: id,
-        asOf: '2026-12-09T00:00:00.000Z',
+        asOf,
     });
 }
 
@@ -136,9 +140,27 @@ export function fullInput(
         now: FIXTURE_NOW,
         latest: {
             policy_rate: latest([
-                fredScalar('DFEDTARL', 3.5),
-                fredScalar('DFEDTARU', 3.75),
-                fredScalar('EFFR', 3.64),
+                fredScalar(
+                    'DFEDTARL',
+                    3.5,
+                    'policy_rate',
+                    undefined,
+                    FRED_AFTER_DECISION
+                ),
+                fredScalar(
+                    'DFEDTARU',
+                    3.75,
+                    'policy_rate',
+                    undefined,
+                    FRED_AFTER_DECISION
+                ),
+                fredScalar(
+                    'EFFR',
+                    3.64,
+                    'policy_rate',
+                    undefined,
+                    FRED_AFTER_DECISION
+                ),
                 FOMC_PREDICTION,
             ]),
             macro_print: latest([CPI_PREDICTION]),

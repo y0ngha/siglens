@@ -22,6 +22,7 @@ import {
 } from '@/entities/analysis/analysisHistoryRepository';
 import { pctVs } from '@/entities/bars/lib/percent';
 import { getCachedBarsWithIndicators } from '@/entities/bars/server/barsDataCache';
+import { resolvePeekMarketOptions } from '@/entities/market-expectations/api/resolvePeekMarketOptions';
 import {
     resolveHoldingPositionBucket,
     type ResolveHoldingPositionBucketInput,
@@ -670,6 +671,8 @@ export async function peekTechnicalCacheHit(
     if (marketProfile === undefined) return null;
     // The writer (`runAnalysis`) folds `benchmark.symbol` into the cache key (`:bm=`): the peek must pass the same one.
     const benchmarkSymbol = benchmarkFor(marketProfile, symbol)?.symbol;
+    // The writer folds its market context into the key (`:mctx=`); flag off or build failure → `{}`.
+    const marketOptions = await resolvePeekMarketOptions(symbol, marketProfile);
     const peekTechnical = (reasoning: boolean) =>
         peekAnalysisCache(
             symbol,
@@ -681,7 +684,7 @@ export async function peekTechnicalCacheHit(
             TIER_CONFIG,
             positionBucket,
             ctx.locale,
-            { benchmarkSymbol }
+            { benchmarkSymbol, ...marketOptions }
         );
     const { hit: cached, reasoning } = memberCaller
         ? await peekMemberLatest(peekTechnical, c => c.result.analyzedAt)
@@ -919,6 +922,7 @@ async function resolveCachedAnalysis(
         }
     }
     if (tab === 'overall') {
+        const marketOptions = await resolvePeekMarketOptions(symbol);
         // 한계: core의 overall peek 키(`buildOverallPeekCacheKey`)에는 tier 세그먼트가 없어,
         // 회원의 peek이 free 호출자가 만든 overall을 돌려줄 수 있다. 그래서 overall에는 technical과
         // 달리 "회원 깊이 분석" 보장을 하지 않는다(reasoning on/off 양쪽 조회만 맞춘다).
@@ -936,7 +940,8 @@ async function resolveCachedAnalysis(
                 reasoning,
                 ctx.tier,
                 TIER_CONFIG,
-                ctx.locale
+                ctx.locale,
+                marketOptions
             );
         const { hit: cached, reasoning } = memberCaller
             ? await peekMemberLatest(peekOverall, c => c.analyzedAt)

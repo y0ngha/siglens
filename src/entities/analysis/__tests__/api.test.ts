@@ -33,6 +33,23 @@ vi.mock('@y0ngha/siglens-core', async () => {
     };
 });
 
+const { mockPeekOptions } = vi.hoisted(() => ({
+    mockPeekOptions: vi.fn(async (..._args: unknown[]) => ({})),
+}));
+vi.mock('@/entities/market-expectations/api/resolvePeekMarketOptions', () => ({
+    resolvePeekMarketOptions: mockPeekOptions,
+}));
+
+const { mockMarketContext } = vi.hoisted(() => ({
+    mockMarketContext: vi.fn(
+        async (..._args: unknown[]) => undefined as unknown
+    ),
+}));
+vi.mock(
+    '@/entities/market-expectations/api/resolveAnalysisMarketContext',
+    () => ({ resolveAnalysisMarketContext: mockMarketContext })
+);
+
 vi.mock('@/shared/api/market/sessionSpecFor', () => ({
     sessionSpecFor: vi.fn(
         (profile: string) =>
@@ -322,6 +339,53 @@ describe('prewarmTechnical', () => {
         // persistence. Individual tests below override these.
         mockFindRecentForPrompt.mockResolvedValue([]);
         mockSaveAnalysisHistory.mockResolvedValue(undefined);
+        mockMarketContext.mockResolvedValue(undefined);
+    });
+
+    describe('시장 기대 맥락(marketContext)', () => {
+        it('맥락이 없으면 옵션을 싣지 않는다', async () => {
+            await prewarmTechnical('AAPL', 'Apple Inc.', undefined, false);
+
+            expect(mockRunAnalysis).toHaveBeenCalledWith(
+                'AAPL',
+                'Apple Inc.',
+                '1Day',
+                false,
+                undefined,
+                expect.not.objectContaining({
+                    marketContext: expect.anything(),
+                })
+            );
+        });
+
+        it('방문자 경로와 같은 입력으로 읽은 맥락을 그대로 넘긴다', async () => {
+            const context = {
+                events: [
+                    {
+                        label: 'FOMC 금리 결정',
+                        at: '2026-12-11T19:00:00.000Z',
+                        outcomes: [{ name: '동결', prob: 0.9 }],
+                        sourceKind: 'futures',
+                    },
+                ],
+            };
+            mockMarketContext.mockResolvedValue(context);
+
+            await prewarmTechnical('AAPL', 'Apple Inc.', undefined, false);
+
+            expect(mockMarketContext).toHaveBeenCalledWith({
+                assetClass: 'equity',
+                symbol: 'AAPL',
+            });
+            expect(mockRunAnalysis).toHaveBeenCalledWith(
+                'AAPL',
+                'Apple Inc.',
+                '1Day',
+                false,
+                undefined,
+                expect.objectContaining({ marketContext: context })
+            );
+        });
     });
 
     it('calls runAnalysis with the anonymous-free branch shape (modelId default, skipEnqueueIfMiss:false, tier:free, reasoning:false, no bucket)', async () => {
@@ -844,6 +908,79 @@ describe('prewarmOverall', () => {
         // persistence. The dedicated describe block below overrides these.
         mockFindRecentForPrompt.mockResolvedValue([]);
         mockSaveAnalysisHistory.mockResolvedValue(undefined);
+        mockMarketContext.mockResolvedValue(undefined);
+    });
+
+    describe('시장 기대 맥락(marketContext)', () => {
+        const NOW_MS = Date.parse('2026-12-10T12:00:00.000Z');
+        const context = {
+            events: [
+                {
+                    label: 'FOMC 금리 결정',
+                    at: new Date(NOW_MS + 24 * 3_600_000).toISOString(),
+                    outcomes: [{ name: '동결', prob: 0.9 }],
+                    sourceKind: 'futures',
+                },
+                {
+                    label: 'CPI 발표(전월 대비)',
+                    at: new Date(NOW_MS + 20 * 24 * 3_600_000).toISOString(),
+                    outcomes: [{ name: '0.2~0.3%', prob: 0.6 }],
+                    sourceKind: 'prediction_market',
+                },
+            ],
+        };
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.setSystemTime(NOW_MS);
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('맥락이 없으면 어느 축에도 옵션을 싣지 않는다', async () => {
+            await prewarmOverall('AAPL', 'Apple', false);
+
+            expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
+                expect.not.objectContaining({
+                    marketContext: expect.anything(),
+                })
+            );
+            expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
+                expect.not.objectContaining({ news: expect.anything() })
+            );
+        });
+
+        it('방문자 경로(executeOverallAnalysis)와 같이 종합·technical·뉴스 축에 싣는다', async () => {
+            mockMarketContext.mockResolvedValue(context);
+
+            await prewarmOverall('AAPL', 'Apple', false);
+
+            expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    marketContext: context,
+                    technical: expect.objectContaining({
+                        marketContext: context,
+                    }),
+                    news: {
+                        marketContext: {
+                            events: [
+                                expect.objectContaining({
+                                    label: 'FOMC 금리 결정',
+                                }),
+                            ],
+                        },
+                    },
+                })
+            );
+            expect(mockMarketContext).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    assetClass: 'equity',
+                    symbol: 'AAPL',
+                    now: new Date(NOW_MS),
+                })
+            );
+        });
     });
 
     it('이 회사의 실적 발표일을 갱신 뒤 DB에서 읽어 technical 축 earningsDates로 넘긴다', async () => {
@@ -1316,6 +1453,20 @@ describe('prewarmOverall', () => {
     });
 });
 
+const PEEK_OPTIONS = {
+    marketContext: {
+        events: [
+            {
+                label: 'FOMC 금리 결정',
+                at: '2026-12-11T19:00:00.000Z',
+                outcomes: [{ name: '동결', prob: 0.9 }],
+                sourceKind: 'futures' as const,
+            },
+        ],
+    },
+    assetClass: 'equity' as const,
+};
+
 describe('hasPrewarmedOverall', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -1334,7 +1485,28 @@ describe('hasPrewarmedOverall', () => {
             false,
             undefined,
             undefined,
-            'ko'
+            'ko',
+            {}
+        );
+    });
+
+    it('맥락이 있으면 writer와 같은 맥락·자산 종류를 core에 넘긴다', async () => {
+        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(null);
+
+        await hasPrewarmedOverall('AAPL', 0);
+
+        expect(mockPeekOptions).toHaveBeenCalledWith('AAPL');
+        expect(peekOverallAnalysisCache).toHaveBeenCalledWith(
+            'AAPL',
+            'AAPL',
+            '1Day',
+            DEEPSEEK_V4_1_FLASH_MODEL,
+            false,
+            undefined,
+            undefined,
+            'ko',
+            PEEK_OPTIONS
         );
     });
 

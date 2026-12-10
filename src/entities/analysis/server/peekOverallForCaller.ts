@@ -4,6 +4,7 @@ import {
     type OverallAnalysisResponse,
 } from '@y0ngha/siglens-core';
 import { resolveCallerTier } from '@/entities/auth/server/resolveCallerTier';
+import { resolvePeekMarketOptions } from '@/entities/market-expectations/api/resolvePeekMarketOptions';
 import { isE2E } from '@/shared/api/e2eEnv';
 import { isValidTimeframe } from '@/shared/config/market';
 import { isAdmissibleSymbolShape } from '@/shared/config/ticker';
@@ -73,7 +74,8 @@ export async function peekOverallForCaller({
             resolveReasoning(tier, reasoning === true),
             tier,
             undefined,
-            locale
+            locale,
+            await resolvePeekMarketOptions(upper)
         );
     } catch (error) {
         logActionError('[peekOverallForCaller] degraded to null', error);

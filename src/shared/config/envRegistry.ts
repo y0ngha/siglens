@@ -420,6 +420,13 @@ export const ENV_REGISTRY = [
         note: 'Weekly AI chat quality section of the feedback digest mail (Monday, KST) kill switch; unset = enabled, false/0/off/no leaves the section out.',
     },
     {
+        name: 'ANALYSIS_MARKET_CONTEXT_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Adds the market-expectations block (next FOMC and macro-release odds, options implied move, crypto DVOL and funding) to chart, overall and news analysis prompts; unset = OFF, true/1/on/yes turns it on. Changes analysis cache keys on days with a scheduled event in the window.',
+    },
+    {
         name: 'MARKET_EXPECTATIONS_ENABLED',
         requirement: 'override',
         sources: ['ssm'],

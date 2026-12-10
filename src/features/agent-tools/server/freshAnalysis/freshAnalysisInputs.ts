@@ -1,5 +1,6 @@
 import 'server-only';
 import type {
+    AnalysisMarketContext,
     MarketEvent,
     PriorAnalysis,
     MarketSessionSpec,
@@ -7,12 +8,14 @@ import type {
 } from '@y0ngha/siglens-core';
 import { DrizzleAnalysisHistoryRepository } from '@/entities/analysis/analysisHistoryRepository';
 import { listEarningsDates } from '@/entities/earnings-report/api';
+import { resolveAnalysisMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
 import { cacheKeyedMarketEventsInput } from '@/entities/news-article/lib/marketEventsLookback';
 import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
 import { resolveHoldingPositionBucket } from '@/entities/portfolio/server/resolveHoldingPositionBucket';
 import type { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
+import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import { getDatabaseClient } from '@/shared/db/client';
 import { isGuestSubject } from '@/shared/lib/guestSubject';
 
@@ -59,6 +62,8 @@ export interface TechnicalAnalysisInputs {
     readonly positionBucket: Awaited<
         ReturnType<typeof resolveHoldingPositionBucket>
     >;
+    /** 시장 기대 블록의 입력. 스위치가 꺼져 있거나 읽지 못하면 `undefined`(옵션 생략). */
+    readonly marketContext: AnalysisMarketContext | undefined;
 }
 
 /**
@@ -83,37 +88,45 @@ export async function loadTechnicalAnalysisInputs(input: {
     const { symbol, timeframe, profile } = input;
     const historyDb = getDatabaseClient().db;
     const session = sessionSpecFor(profile);
-    const [priorAnalyses, marketEvents, earningsDates, positionBucket] =
-        await Promise.all([
-            new DrizzleAnalysisHistoryRepository(historyDb).findRecentForPrompt(
-                {
-                    symbol,
-                    timeframe,
-                    tab: 'technical',
-                    session,
-                }
-            ),
-            findMarketEventsForPrompt(
-                historyDb,
-                cacheKeyedMarketEventsInput(symbol, timeframe, session)
-            ),
-            // 사용자 대면 경로라 DB만 읽는다(FMP 갱신 없음) — 실적 테이블은 종합·프리웜 경로가 갱신한다.
-            listEarningsDates(symbol, historyDb),
-            freshRunPositionBucket(
-                input.userId,
-                input.tier,
-                symbol,
-                input.fmpSymbol,
-                profile,
-                input.positionBucketLogTag
-            ),
-        ]);
+    const [
+        priorAnalyses,
+        marketEvents,
+        earningsDates,
+        positionBucket,
+        marketContext,
+    ] = await Promise.all([
+        new DrizzleAnalysisHistoryRepository(historyDb).findRecentForPrompt({
+            symbol,
+            timeframe,
+            tab: 'technical',
+            session,
+        }),
+        findMarketEventsForPrompt(
+            historyDb,
+            cacheKeyedMarketEventsInput(symbol, timeframe, session)
+        ),
+        // 사용자 대면 경로라 DB만 읽는다(FMP 갱신 없음) — 실적 테이블은 종합·프리웜 경로가 갱신한다.
+        listEarningsDates(symbol, historyDb),
+        freshRunPositionBucket(
+            input.userId,
+            input.tier,
+            symbol,
+            input.fmpSymbol,
+            profile,
+            input.positionBucketLogTag
+        ),
+        resolveAnalysisMarketContext({
+            assetClass: getDescriptor(profile).assetClass,
+            symbol,
+        }),
+    ]);
     return {
         session,
         priorAnalyses,
         marketEvents,
         earningsDates,
         positionBucket,
+        marketContext,
     };
 }
 

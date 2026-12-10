@@ -1,5 +1,9 @@
 import { impliedFedPath, type FedPathMeeting } from '@y0ngha/siglens-core';
-import { futureMeetings } from '@/shared/config/fomcSchedule';
+import {
+    FOMC_MEETINGS,
+    fomcDecisionInstant,
+    futureMeetings,
+} from '@/shared/config/fomcSchedule';
 
 /** 목표 범위 한 칸의 폭(%p). 결과를 "몇 칸 올림/내림"으로 바꿀 때 쓴다. */
 const TARGET_STEP_PERCENT = 0.25;
@@ -22,7 +26,38 @@ export interface FedPathInput {
     readonly targetUpper: number | null;
     /** FRED `EFFR`(%). 없으면 core가 앞선 월물로 대신한다. */
     readonly effr: number | null;
+    /**
+     * `targetUpper`(FRED `DFEDTARU`)를 관측한 날짜(ISO 날짜 또는 시각). 주면 {@link isFedTargetStale}로 낡았는지 보고
+     * 낡았으면 경로를 계산하지 않는다(`null`). 생략하면 검사하지 않는다(1주 전 경로처럼 관측일을 모를 때).
+     */
+    readonly targetAsOf?: string | null;
     readonly now: Date;
+}
+
+const ISO_DATE_LENGTH = 10;
+
+/**
+ * FRED 목표 범위가 가장 최근 결정을 아직 반영하지 못했는가. 결정은 발표일 ET 14:00에 나고 효력은 다음 날부터이며 FRED는 하루
+ * 늦게 싣는다. 그래서 **결정 시각이 지났는데 관측일이 결정일 이하**이면 낡은 것이다(결정일 오후부터 관측이 결정일 다음 날로
+ * 넘어올 때까지, 보통 이틀). 이때 낡은 범위로 센 "몇 칸 움직이나"는 한 칸씩 어긋나, 방금 난 결정이 다음 회의의 변동폭에
+ * 한 번 더 들어간 값이 나온다. 결정 전(발표 시각 이전)이나 관측일을 모르면 낡았다고 보지 않는다.
+ *
+ * 동결 결정도 똑같이 숨긴다(범위가 그대로여도 관측일만으로 판정한다). 결정마다 보통 1~2일 선물 경로가 가려지고 예측시장 행으로
+ * 떨어지는 것은 설계다 — 가리는 쪽이 안전하다(틀린 칸 수를 보이는 것보다 낫다).
+ */
+export function isFedTargetStale(
+    targetAsOf: string | null | undefined,
+    now: Date
+): boolean {
+    if (targetAsOf === null || targetAsOf === undefined) return false;
+    const lastDecision = FOMC_MEETINGS.map(meeting => meeting.decisionDate)
+        .filter(date => fomcDecisionInstant(date).getTime() <= now.getTime())
+        .toSorted()
+        .at(-1);
+    return (
+        lastDecision !== undefined &&
+        targetAsOf.slice(0, ISO_DATE_LENGTH) <= lastDecision
+    );
 }
 
 export interface FedPathOutcomeView {
@@ -58,6 +93,7 @@ export interface FedPathView {
 export function computeFedPath(input: FedPathInput): FedPathView | null {
     const { targetLower, targetUpper } = input;
     if (targetLower === null || targetUpper === null) return null;
+    if (isFedTargetStale(input.targetAsOf, input.now)) return null;
     const upcoming = futureMeetings(input.now).slice(0, MAX_MEETINGS);
     for (let count = upcoming.length; count >= 1; count -= 1) {
         const meetings = upcoming.slice(0, count);

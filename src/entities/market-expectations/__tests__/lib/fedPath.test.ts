@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { computeFedPath } from '@/entities/market-expectations/lib/fedPath';
+import {
+    computeFedPath,
+    isFedTargetStale,
+} from '@/entities/market-expectations/lib/fedPath';
 import { FIXTURE_NOW, FIXTURE_ZQ } from '../fixtures/displayFixtures';
 
 const INPUT = {
@@ -69,5 +72,55 @@ describe('computeFedPath', () => {
 
         expect(onDecisionDay?.meetings[0]?.meeting).toBe('2027-01-27');
         expect(dayAfter?.meetings[0]?.meeting).not.toBe('2027-01-27');
+    });
+});
+
+describe('isFedTargetStale', () => {
+    // 2026-12-09 결정(ET 14:00 = 19:00Z), 효력은 12/10부터, FRED는 하루 늦게 싣는다.
+    const AT = (iso: string) => new Date(iso);
+
+    it('결정 발표 시각 전에는 낡지 않았다(그날 결정은 아직 안 났다)', () => {
+        expect(isFedTargetStale('2026-12-08', AT('2026-12-09T18:59:00Z'))).toBe(
+            false
+        );
+    });
+
+    it('결정 시각이 지났는데 관측일이 결정일 이하이면 낡았다', () => {
+        expect(isFedTargetStale('2026-12-09', AT('2026-12-09T19:00:00Z'))).toBe(
+            true
+        );
+        expect(
+            isFedTargetStale(
+                '2026-12-09T00:00:00.000Z',
+                AT('2026-12-11T12:00:00Z')
+            )
+        ).toBe(true);
+    });
+
+    it('관측일이 결정일 다음 날로 넘어오면 낡지 않았다', () => {
+        expect(isFedTargetStale('2026-12-10', AT('2026-12-11T12:00:00Z'))).toBe(
+            false
+        );
+    });
+
+    it('관측일을 모르면 검사하지 않는다', () => {
+        expect(isFedTargetStale(null, AT('2026-12-10T12:00:00Z'))).toBe(false);
+        expect(isFedTargetStale(undefined, AT('2026-12-10T12:00:00Z'))).toBe(
+            false
+        );
+    });
+});
+
+describe('computeFedPath: 낡은 목표 범위', () => {
+    it('결정 직후 관측일이 결정일 이하이면 칸 수가 어긋나므로 경로를 계산하지 않는다', () => {
+        expect(
+            computeFedPath({ ...INPUT, targetAsOf: '2026-12-09T00:00:00.000Z' })
+        ).toBeNull();
+    });
+
+    it('관측일이 결정 다음 날이면 계산한다', () => {
+        expect(
+            computeFedPath({ ...INPUT, targetAsOf: '2026-12-10T00:00:00.000Z' })
+        ).not.toBeNull();
     });
 });

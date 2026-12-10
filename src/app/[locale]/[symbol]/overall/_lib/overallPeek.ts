@@ -3,6 +3,7 @@ import {
     peekOverallAnalysisCache,
 } from '@y0ngha/siglens-core';
 import { overallPeekTag } from '@/entities/analysis/lib/overallPeekTag';
+import { getPeekMarketContextStatic } from '@/entities/market-expectations/api/getPeekMarketContextStatic';
 import { staticSymbolCache } from '@/shared/cache/staticSymbolCache';
 import { DEFAULT_TIMEFRAME } from '@/shared/config/market';
 import { SECONDS_PER_HALF_DAY } from '@/shared/config/time';
@@ -31,13 +32,27 @@ export type OverallPeekResult = Awaited<
  *
  * 실패는 로그 후 `null`로 흡수한다 — 종합 위젯은 idle CTA로 폴백하고 페이지는 깨지지 않는다.
  */
-export function loadOverallPeek(
+export async function loadOverallPeek(
     symbol: string,
     companyName: string,
     locale: Locale
 ): Promise<OverallPeekResult> {
+    // 맥락은 데이터 캐시 안에서 읽고(ISR 렌더 본문에서 Redis를 읽으면 동적이 된다) 지문을 키에 넣는다 — 바뀌면 writer 키가 바뀌므로 옛 null·옛 항목을 내주지 않는다.
+    // 읽기는 실패해도 던지지 않는다(`resolvePeekMarketOptions`).
+    const { marketOptions, digest: marketDigest } =
+        await getPeekMarketContextStatic({
+            symbol,
+            kind: 'overall',
+            timeframe: DEFAULT_TIMEFRAME,
+        });
     return staticSymbolCache(
-        ['peek:overall', symbol, DEEPSEEK_V4_1_FLASH_MODEL, locale],
+        [
+            'peek:overall',
+            symbol,
+            DEEPSEEK_V4_1_FLASH_MODEL,
+            locale,
+            marketDigest,
+        ],
         symbol,
         () =>
             peekOverallAnalysisCache(
@@ -48,7 +63,8 @@ export function loadOverallPeek(
                 false,
                 undefined,
                 undefined,
-                locale
+                locale,
+                marketOptions
             ),
         // 프리웜이 종합 분석을 데운 뒤 이 항목만 털 수 있게 한다(`overallPeekTag`).
         [overallPeekTag(symbol)],

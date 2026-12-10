@@ -111,6 +111,13 @@ vi.mock('@/entities/news-article/lib/marketEventsLookback', () => {
 vi.mock('@/features/agent-tools/server/tools/sinceEarlier', () => ({
     loadSinceEarlier: m.loadSinceEarlier,
 }));
+const marketContext = vi.hoisted(() => ({
+    resolve: vi.fn(async (..._args: unknown[]) => undefined as unknown),
+}));
+vi.mock(
+    '@/entities/market-expectations/api/resolveAnalysisMarketContext',
+    () => ({ resolveAnalysisMarketContext: marketContext.resolve })
+);
 vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
     resolveHoldingPositionBucket: m.resolveHoldingPositionBucket,
 }));
@@ -295,6 +302,7 @@ describe('runFreshAnalysisTool', () => {
         m.assetInfo.mockResolvedValue({ name: 'Apple', fmpSymbol: 'AAPL' });
         m.findBySymbol.mockResolvedValue([]);
         m.findRecentForPrompt.mockResolvedValue([]);
+        marketContext.resolve.mockResolvedValue(undefined);
         __resetFreshSemaphoreForTests();
         __resetActiveStreamsForTests();
     });
@@ -462,6 +470,43 @@ describe('runFreshAnalysisTool', () => {
             positionBucket: 'above_avg_10_25',
             // writer가 쓰는 비교 지수 — peek 쪽(`get_cached_analysis`)이 같은 심볼을 넘겨야 core 캐시 키가 맞는다.
             benchmark: { symbol: 'SPY', label: 'S&P 500 (SPY)' },
+        });
+    });
+
+    it('technical: 시장 기대 맥락이 있으면 runAnalysis 옵션으로 넘기고 없으면 싣지 않는다', async () => {
+        m.runAnalysis.mockResolvedValue({
+            status: 'done',
+            result: { summary: 's', trend: 'bullish' },
+        });
+        await runFreshAnalysisTool(
+            { symbol: 'AAPL', kind: 'technical' },
+            ctx,
+            rt
+        );
+        const context = {
+            events: [
+                {
+                    label: 'FOMC 금리 결정',
+                    at: '2026-12-11T19:00:00.000Z',
+                    outcomes: [{ name: '동결', prob: 0.9 }],
+                    sourceKind: 'futures',
+                },
+            ],
+        };
+        marketContext.resolve.mockResolvedValue(context);
+        await runFreshAnalysisTool(
+            { symbol: 'AAPL', kind: 'technical' },
+            ctx,
+            rt
+        );
+
+        const options = m.runAnalysis.mock.calls.map(call => call[5]);
+        expect(options).toHaveLength(2);
+        expect(options[0]).not.toHaveProperty('marketContext');
+        expect(options[1]).toMatchObject({ marketContext: context });
+        expect(marketContext.resolve).toHaveBeenCalledWith({
+            assetClass: 'equity',
+            symbol: 'AAPL',
         });
     });
 
@@ -1232,6 +1277,7 @@ describe('runFreshAnalysisTool — 회원 실패 시 공개 분석 폴백', () =
         m.assetInfo.mockResolvedValue({ name: 'Apple', fmpSymbol: 'AAPL' });
         m.findBySymbol.mockResolvedValue([snapshotRow]);
         m.findRecentForPrompt.mockResolvedValue([]);
+        marketContext.resolve.mockResolvedValue(undefined);
         __resetFreshSemaphoreForTests();
         __resetActiveStreamsForTests();
     });
@@ -1708,6 +1754,7 @@ describe('runFreshAnalysisTool — sinceEarlier', () => {
         m.assetInfo.mockResolvedValue({ name: 'Apple', fmpSymbol: 'AAPL' });
         m.findBySymbol.mockResolvedValue([]);
         m.findRecentForPrompt.mockResolvedValue([]);
+        marketContext.resolve.mockResolvedValue(undefined);
         m.loadSinceEarlier.mockResolvedValue(undefined);
         chart.load.mockReturnValue(Promise.resolve(null));
         __resetFreshSemaphoreForTests();

@@ -4,6 +4,13 @@ const { mockPeek, mockResolveTier, mockIsE2E } = vi.hoisted(() => ({
     mockIsE2E: vi.fn(() => false),
 }));
 vi.mock('server-only', () => ({}));
+const { mockPeekOptions } = vi.hoisted(() => ({
+    mockPeekOptions: vi.fn(async (..._args: unknown[]) => ({})),
+}));
+vi.mock('@/entities/market-expectations/api/resolvePeekMarketOptions', () => ({
+    resolvePeekMarketOptions: mockPeekOptions,
+}));
+
 vi.mock('@y0ngha/siglens-core', async importOriginal => ({
     ...(await importOriginal<typeof import('@y0ngha/siglens-core')>()),
     peekOverallAnalysisCache: mockPeek,
@@ -19,6 +26,19 @@ vi.mock('@/shared/api/e2eEnv', async importOriginal => ({
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { peekOverallForCaller } from '../server/peekOverallForCaller';
 
+const PEEK_OPTIONS = {
+    marketContext: {
+        events: [
+            {
+                label: 'FOMC 금리 결정',
+                at: '2026-12-11T19:00:00.000Z',
+                outcomes: [{ name: '동결', prob: 0.9 }],
+                sourceKind: 'futures' as const,
+            },
+        ],
+    },
+    assetClass: 'equity' as const,
+};
 const RESULT = { headlineKo: '저장된 종합' };
 const VALID = {
     symbol: 'aapl',
@@ -48,7 +68,29 @@ describe('peekOverallForCaller', () => {
             true,
             'member',
             undefined,
-            'ko'
+            'ko',
+            {}
+        );
+    });
+
+    it('맥락이 있으면 대문자 심볼로 만든 맥락·자산 종류를 core에 넘긴다', async () => {
+        mockResolveTier.mockResolvedValue('free');
+        mockPeek.mockResolvedValue(null);
+        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+
+        await peekOverallForCaller(VALID);
+
+        expect(mockPeekOptions).toHaveBeenCalledWith('AAPL');
+        expect(mockPeek).toHaveBeenCalledWith(
+            'AAPL',
+            'AAPL',
+            '1Day',
+            'deepseek-v4.1-flash',
+            false,
+            'free',
+            undefined,
+            'ko',
+            PEEK_OPTIONS
         );
     });
 
@@ -66,7 +108,8 @@ describe('peekOverallForCaller', () => {
             true,
             'member',
             undefined,
-            'ko'
+            'ko',
+            {}
         );
     });
 
@@ -84,7 +127,8 @@ describe('peekOverallForCaller', () => {
             false,
             'free',
             undefined,
-            'ko'
+            'ko',
+            {}
         );
     });
 

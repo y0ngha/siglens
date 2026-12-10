@@ -1,6 +1,7 @@
 import type { AssembledPromptRecord } from '@y0ngha/siglens-core';
 import { tryAcquireReanalyzeCooldown } from '@/entities/analysis/actions/tryAcquireReanalyzeCooldown';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
+import { resolveAnalysisMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
 import { resolveHoldingPositionBucket } from '@/entities/portfolio/server/resolveHoldingPositionBucket';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
@@ -277,15 +278,19 @@ async function streamTechnical(
         // 상한 검사 뒤, `runAnalysis` 앞에서 읽는다(`loadTechnicalPromptInputs` JSDoc). 이 클로저는
         // `withDeadline`이 `(async () => run(signal))()`로 부르므로 첫 `await`까지 동기 실행된다 —
         // `withDeadline` 호출 자체는 여전히 동기로 돌아와 검사와 스트림 등록 사이에 양보가 없다.
-        const inputs = await loadTechnicalPromptInputs({
-            symbol,
-            timeframe,
-            session,
-        });
+        const [inputs, marketContext] = await Promise.all([
+            loadTechnicalPromptInputs({ symbol, timeframe, session }),
+            // 스위치가 꺼져 있거나 읽기가 실패하면 `undefined` — 옵션을 생략해 프롬프트·캐시 키가 그대로다.
+            resolveAnalysisMarketContext({
+                assetClass: descriptor.assetClass,
+                symbol,
+            }),
+        ]);
 
         return runAnalysis(symbol, companyName, timeframe, force, fmpSymbol, {
             ...options,
             ...inputs,
+            ...(marketContext !== undefined ? { marketContext } : {}),
             // 로케일을 core에 그대로 넘긴다 — core가 대상 언어로 직접 쓰고(`outputLanguageContract`)
             // 로케일은 core 캐시 키에도 접힌다. 사후 번역에 기대면 core가 영어로 쓴 산출물이 "한국어를
             // 번역하라" 프롬프트로 들어가 망가진다.

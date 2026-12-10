@@ -241,7 +241,8 @@ describe('Overall page (narrative seed)', () => {
             false,
             undefined,
             undefined,
-            'ko'
+            'ko',
+            {}
         );
         expect(props.initialAnalysis).toEqual(cached);
     });
@@ -279,7 +280,8 @@ describe('Overall page (narrative seed)', () => {
             false,
             undefined,
             undefined,
-            'ko'
+            'ko',
+            {}
         );
     });
 
@@ -303,7 +305,8 @@ describe('Overall page (narrative seed)', () => {
             false,
             undefined,
             undefined,
-            'ja'
+            'ja',
+            {}
         );
     });
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { tryAcquireReanalyzeCooldown } from '@/entities/analysis/actions/tryAcquireReanalyzeCooldown';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
+import { resolveAnalysisMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
 import { resolveHoldingPositionBucket } from '@/entities/portfolio/server/resolveHoldingPositionBucket';
 import { isE2E } from '@/shared/api/e2eEnv';
 import {
@@ -29,6 +30,10 @@ vi.mock('@/entities/analysis/actions/tryAcquireReanalyzeCooldown', () => ({
 vi.mock('@/entities/auth/server/getCurrentUser', () => ({
     getCurrentUser: vi.fn(),
 }));
+vi.mock(
+    '@/entities/market-expectations/api/resolveAnalysisMarketContext',
+    () => ({ resolveAnalysisMarketContext: vi.fn() })
+);
 vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
     resolveHoldingPositionBucket: vi.fn(),
 }));
@@ -136,6 +141,7 @@ describe('handleTechnicalStream', () => {
         } as never);
         vi.mocked(resolveReasoning).mockReturnValue(false);
         vi.mocked(resolveHoldingPositionBucket).mockResolvedValue(undefined);
+        vi.mocked(resolveAnalysisMarketContext).mockResolvedValue(undefined);
         h.slotReserve.mockResolvedValue({ kind: 'allowed' });
         vi.mocked(resolveMeterGate).mockResolvedValue({ kind: 'off' });
         vi.mocked(canAcceptAnalysisStream).mockReturnValue(true);
@@ -223,6 +229,54 @@ describe('handleTechnicalStream', () => {
                     krxTickTable: 'krx-table',
                     tierContext: { userId: 'u1', tier: 'free' },
                 })
+            );
+        });
+
+        it('시장 기대 맥락이 없으면(스위치 꺼짐·읽기 실패) 옵션을 싣지 않는다', async () => {
+            await (await handleTechnicalStream(request(), params)).text();
+            expect(runAnalysis).toHaveBeenCalledWith(
+                'AAPL',
+                'Apple',
+                '1Day',
+                false,
+                undefined,
+                expect.not.objectContaining({
+                    marketContext: expect.anything(),
+                })
+            );
+            // 값이 `undefined`인 키도 싣지 않는다(키 존재만으로 core 옵션이 달라지지 않게).
+            const options = vi
+                .mocked(runAnalysis)
+                .mock.calls.find(call => call[0] === 'AAPL')?.[5];
+            expect(options).not.toHaveProperty('marketContext');
+        });
+
+        it('시장 기대 맥락이 있으면 core에 넘기고, 자산 종류·심볼로 읽는다', async () => {
+            const marketContext = {
+                events: [
+                    {
+                        label: 'FOMC 금리 결정',
+                        at: '2026-12-11T19:00:00.000Z',
+                        outcomes: [{ name: '동결', prob: 0.9 }],
+                        sourceKind: 'futures' as const,
+                    },
+                ],
+            };
+            vi.mocked(resolveAnalysisMarketContext).mockResolvedValue(
+                marketContext
+            );
+            await (await handleTechnicalStream(request(), params)).text();
+            expect(resolveAnalysisMarketContext).toHaveBeenCalledWith({
+                assetClass: 'equity',
+                symbol: 'AAPL',
+            });
+            expect(runAnalysis).toHaveBeenCalledWith(
+                'AAPL',
+                'Apple',
+                '1Day',
+                false,
+                undefined,
+                expect.objectContaining({ marketContext })
             );
         });
 

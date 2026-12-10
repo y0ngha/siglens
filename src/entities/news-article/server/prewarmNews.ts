@@ -8,6 +8,7 @@ import {
 import { revalidateTag } from 'next/cache';
 import { getNextEarningsReport } from '@/entities/earnings-report/api';
 import { loadNewsMacroCalendar } from '@/entities/economy/api/loadNewsMacroCalendar';
+import { resolveNewsMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
 import { newsInstrumentKindFor } from '@/entities/ticker/lib/assetClassification';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
@@ -161,11 +162,18 @@ export async function prewarmNews(
         revalidateTag(newsCacheTag(symbol), 'max');
     }
 
-    const [initialRows, next, macroCalendar] = await Promise.all([
-        repo.listBySymbol(symbol, NEWS_ANALYSIS_LOOKBACK_MS),
-        getNextEarningsReport(symbol, db),
-        loadNewsMacroCalendar(),
-    ]);
+    const [initialRows, next, macroCalendar, marketContext] = await Promise.all(
+        [
+            repo.listBySymbol(symbol, NEWS_ANALYSIS_LOOKBACK_MS),
+            getNextEarningsReport(symbol, db),
+            loadNewsMacroCalendar(),
+            // 방문자 경로(`executeNewsAnalysis`)와 같은 값 — 빠지면 프리웜이 채운 캐시를 방문자가 못 맞힌다.
+            resolveNewsMarketContext({
+                assetClass: descriptor.assetClass,
+                symbol,
+            }),
+        ]
+    );
 
     // 방금 채운 보강 결과를 반영해 다시 읽는다 — 이 재조회가 없으면 이번 tick은 보강 비용만
     // 쓰고 여전히 빈 입력으로 분석을 부른다.
@@ -200,6 +208,7 @@ export async function prewarmNews(
         // 방문자 경로(submitNewsAnalysisAction)와 같은 값을 넘겨야 prewarm이 채운
         // 캐시의 산출 텍스트가 갈리지 않는다.
         currency: descriptor.priceFormat.currency,
+        ...(marketContext !== undefined ? { marketContext } : {}),
         ...(force ? { force: true } : {}),
     });
     return ingested === null ? { ...result, newsFetchFailed: true } : result;

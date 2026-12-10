@@ -5,6 +5,7 @@ import {
     FIXTURE_NOW,
     FIXTURE_ZQ,
     FOMC_PREDICTION,
+    FRED_AFTER_DECISION,
     fredScalar,
 } from '../fixtures/displayFixtures';
 
@@ -20,9 +21,9 @@ const ZQ: ZqRaw = {
 };
 const POLICY = [
     FOMC_PREDICTION,
-    fredScalar('DFEDTARL', 3.5),
-    fredScalar('DFEDTARU', 3.75),
-    fredScalar('EFFR', 3.64),
+    fredScalar('DFEDTARL', 3.5, 'policy_rate', undefined, FRED_AFTER_DECISION),
+    fredScalar('DFEDTARU', 3.75, 'policy_rate', undefined, FRED_AFTER_DECISION),
+    fredScalar('EFFR', 3.64, 'policy_rate', undefined, FRED_AFTER_DECISION),
 ];
 const BY_FAMILY = new Map([['policy_rate' as const, POLICY]]);
 

@@ -60,6 +60,7 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => {
                 signal?: AbortSignal;
                 earningsDates?: readonly string[];
                 benchmark?: { symbol: string };
+                marketContext?: unknown;
             }
         ) => {
             if (options.signal !== undefined) core.signals.push(options.signal);
@@ -81,6 +82,8 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => {
                 keyUsedForLlm: null,
                 earningsDates: options.earningsDates,
                 benchmark: options.benchmark,
+                marketContext: options.marketContext,
+                hasMarketContextKey: 'marketContext' in options,
             };
             core.calls.push(record);
             const keyMissing =
@@ -220,6 +223,15 @@ vi.mock('@/entities/news-article/lib/marketEventsLookback', () => {
         },
     };
 });
+const { mockMarketContext } = vi.hoisted(() => ({
+    mockMarketContext: vi.fn(
+        async (..._args: unknown[]) => undefined as unknown
+    ),
+}));
+vi.mock(
+    '@/entities/market-expectations/api/resolveAnalysisMarketContext',
+    () => ({ resolveAnalysisMarketContext: mockMarketContext })
+);
 vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
     resolveHoldingPositionBucket: m.resolveHoldingPositionBucket,
 }));
@@ -260,6 +272,10 @@ interface CoreCall {
     earningsDates: readonly string[] | undefined;
     /** core `runAnalysis`가 받은 비교 지수. */
     benchmark: { symbol: string } | undefined;
+    /** core `runAnalysis`가 받은 시장 기대 맥락. */
+    marketContext: unknown;
+    /** 옵션에 `marketContext` 키가 실렸는가(값이 `undefined`인 키와 구별한다). */
+    hasMarketContextKey: boolean;
 }
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
@@ -331,6 +347,7 @@ function registerUserKey(provider = 'anthropic', apiKey = USER_ANTHROPIC_KEY) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mockMarketContext.mockResolvedValue(undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     for (const [name, value] of Object.entries(SERVER_ENV_KEYS))
@@ -1425,6 +1442,35 @@ describe('BYOK 가드 — 생성 호출은 byokOnly 검사를 거친다', () => 
             tier: 'member',
         });
         expect(core.calls[0].userApiKey).toBeUndefined();
+    });
+
+    it('technical: 시장 기대 맥락이 있으면 core에 넘기고 없으면 싣지 않는다', async () => {
+        const runner = await prepareRunner({ ...base, kind: 'technical' });
+        const caller = runner.callerFor(undefined);
+        core.cache = { summary: 'cached' };
+
+        await runner.run({ cacheOnly: true, signal, caller });
+        const context = {
+            events: [
+                {
+                    label: 'FOMC 금리 결정',
+                    at: '2026-12-11T19:00:00.000Z',
+                    outcomes: [{ name: '동결', prob: 0.9 }],
+                    sourceKind: 'futures',
+                },
+            ],
+        };
+        mockMarketContext.mockResolvedValue(context);
+        const withContext = await prepareRunner({ ...base, kind: 'technical' });
+        await withContext.run({ cacheOnly: true, signal, caller });
+
+        // 값이 `undefined`인 키도 싣지 않는다.
+        expect(core.calls[0]?.hasMarketContextKey).toBe(false);
+        expect(core.calls[1]?.hasMarketContextKey).toBe(true);
+        expect(core.calls.map(call => call.marketContext)).toEqual([
+            undefined,
+            context,
+        ]);
     });
 
     it('키 조회가 DB 에러로 실패해도 접두사는 그대로고 파라미터는 로그에 없다', async () => {

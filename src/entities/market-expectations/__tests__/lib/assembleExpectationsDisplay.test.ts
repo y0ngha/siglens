@@ -6,6 +6,7 @@ import {
     FIXTURE_NOW,
     FIXTURE_ZQ,
     FOMC_PREDICTION,
+    FRED_AFTER_DECISION,
     fredScalar,
 } from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
 import {
@@ -20,9 +21,27 @@ function source(
 ): ExpectationsSource {
     const latest: Partial<Record<ExpectationFamily, unknown[]>> = {
         policy_rate: [
-            fredScalar('DFEDTARL', 3.5),
-            fredScalar('DFEDTARU', 3.75),
-            fredScalar('EFFR', 3.64),
+            fredScalar(
+                'DFEDTARL',
+                3.5,
+                'policy_rate',
+                undefined,
+                FRED_AFTER_DECISION
+            ),
+            fredScalar(
+                'DFEDTARU',
+                3.75,
+                'policy_rate',
+                undefined,
+                FRED_AFTER_DECISION
+            ),
+            fredScalar(
+                'EFFR',
+                3.64,
+                'policy_rate',
+                undefined,
+                FRED_AFTER_DECISION
+            ),
             FOMC_PREDICTION,
         ],
         macro_print: [CPI_PREDICTION],
