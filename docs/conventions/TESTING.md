@@ -12,6 +12,18 @@ Tests sit in the slice's `__tests__/` next to the code, mirroring its folders (`
 
 ## Coverage Targets
 
+```
+entities/       90%
+features/       90%
+shared/         90%
+widgets/        90%
+views/          90%
+app/            90%
+src/proxy.ts    90%
+src/instrumentation*.ts 90%
+cache-handler/  90%
+```
+
 The project target is 90% coverage across all measured FSD layers.
 The measured file set is `coverage.include`/`exclude` in `vitest.config.ts` (every layer plus `cache-handler/**`).
 Measured weekly by the `coverage-weekly` workflow (per-layer table in the run summary); PR CI does not run coverage.
