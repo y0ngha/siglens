@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { createFsModuleCacheKeyPlugin } from './scripts/lib/vitestFsCacheKey.mjs';
 
 const sharedConfig = {
     resolve: {
@@ -42,21 +44,22 @@ const sharedTestConfig = {
     // 지워지고, "import 시점에 X를 부르지 않는다"류 단언은 조용히 공허해진다. 13k 테스트가
     // 전제로 삼아 온 vitest 4 의미를 유지한다 — 격리가 필요한 테스트는 지금처럼 직접 clear한다.
     clearMocks: false,
-    // forks(child_process) 풀을 쓴다. 도입 당시 Node 25 + jsdom에서는 worker_threads
-    // 기반 풀(vmThreads·threads)의 워커가 기동 즉시 크래시했다("Worker exited
-    // unexpectedly"). `.nvmrc`를 24로 내린 뒤(2026-09-24) Node 24.21에서는 worker 풀도
-    // 기동은 되지만, 프로세스 격리가 확실한 forks를 유지한다 — vmThreads는 파일 사이
-    // env 누수로 CI 간헐 실패를 낸 이력이 있다(PR #558). 시작 오버헤드는 감수한다.
+    // 기본 풀은 forks(child_process)다. 도입 당시 Node 25 + jsdom에서는 worker_threads
+    // 기반 풀(vmThreads·threads)의 워커가 기동 즉시 크래시했고, vmThreads는 파일 사이
+    // env 누수로 CI 간헐 실패를 낸 이력이 있다(PR #558). 격리 `dom` 프로젝트만 vmForks로
+    // 바꾼다(아래 DOM_POOL 주석) — 스레드가 아니라 프로세스이고, env는 셋업이 파일마다 되돌린다.
     pool: 'forks' as const,
     maxWorkers: 8,
     // vitest 5에서 `experimental.fsModuleCache`가 정식 top-level 옵션으로 옮겨졌다. 옛 위치에
     // 두면 타입 에러이고 런타임에도 조용히 무시된다.
     fsModuleCache: true,
+    // 기본 위치와 같지만 CI가 이 경로를 Actions cache로 복원·저장하므로 명시한다(ci.yml의 test 잡).
+    fsModuleCachePath: 'node_modules/.vitest-cache',
     // forks 풀도 워커(자식 프로세스) 하나가 여러 테스트 파일을 순차 재사용하므로
     // 한 파일에서 `vi.stubEnv`한 값이 자동 복원되지 않으면(기본 unstubEnvs=false)
     // 같은 워커의 다음 파일로 새어, isE2E()를 켜 factory들의
     // `require('./Fake*')` dead-branch를 활성화 → "Cannot find module" flake를 일으킨다.
-    // 매 테스트 후 자동 unstub해 누수를 차단한다(전역 afterEach의 raw E2E_TEST 복원과 함께).
+    // 매 테스트 후 자동 unstub해 누수를 차단한다(raw 할당은 vitest.setup.base.ts가 파일마다 process.env 전체를 되돌린다).
     unstubEnvs: true as const,
     // next-intl은 ESM 소스를 그대로 배포하고 그 안에서 `next/server`를 bare
     // specifier로 import한다. 외부 의존으로 두면 Vitest가 이를 파일 경로로 착각해
@@ -175,10 +178,62 @@ const DOM_ENVIRONMENT_OPTIONS = {
     happyDOM: { url: 'http://localhost:4200' },
 };
 
+/**
+ * vm 풀에서 돌릴 수 없는 dom 테스트. `dom`에서 빼고 `dom-forks` 프로젝트(forks 풀)로 돌린다.
+ *
+ * 실제 `next/og` `ImageResponse`로 PNG를 만들어 읽는 테스트가 여기 온다. `@vercel/og`가 번들 폰트와 wasm을
+ * `new URL('./…', import.meta.url)`로 찾는데, vm 풀이 불러온 외부 모듈의 `import.meta.url`은 파일 URL이
+ * 아니라 응답 본문을 읽을 때 "Invalid URL"로 깨진다. 목록은 파일 경로로 정확히 적고, 없는 경로가 있으면
+ * 설정 로딩에서 실패시켜 낡은 항목이 남지 않게 한다.
+ */
+const DOM_FORKS_TESTS = [
+    'src/entities/email-report/__tests__/buildReportChartImage.test.tsx',
+    'src/entities/email-report/__tests__/buildReportChartImage.pixels.test.tsx',
+];
+for (const file of DOM_FORKS_TESTS) {
+    if (!existsSync(path.resolve(__dirname, file)))
+        throw new Error(`DOM_FORKS_TESTS에 없는 파일이 있다: ${file}`);
+}
+
+const isCoverageRun =
+    process.env.COVERAGE_RUN === '1' ||
+    process.argv.some(
+        arg => arg === '--coverage' || arg.startsWith('--coverage.')
+    );
+/**
+ * 격리 `dom` 프로젝트의 풀. 파일마다 자식 프로세스를 새로 띄우는 대신(forks) 워커를 재사용하고 파일마다
+ * vm 컨텍스트만 새로 만든다(vmForks). happy-dom과 vitest 런타임을 워커당 한 번만 불러오게 된다.
+ *
+ * vm 풀에서 지키는 것:
+ * - 워커당 한 번 불러온 happy-dom의 DOM 프로토타입은 같은 워커의 파일끼리 공유된다. 셋업이 파일마다
+ *   기록하고 되돌린다(`src/__tests__/utils/domPrototypeGuard.ts`).
+ * - `process`는 워커의 실제 객체라 `process.env` 직접 쓰기가 다음 파일로 샌다. 공통 셋업이 파일마다
+ *   되돌린다(`src/__tests__/utils/processEnvGuard.ts`).
+ * - vm 컨텍스트는 메모리를 돌려주지 않는다. 워커가 `vmMemoryLimit`(루트에만 적용된다)을 넘으면 버리고
+ *   새로 띄운다. 스레드가 아니라 프로세스(vmForks)를 쓰는 것도 그래서다 — 프로세스는 끝내면 회수된다.
+ * - 파일마다 환경을 내릴 때 `happyDOM.abort()`를 기다리는데, 중단된 요청의 핸들러가 건 타이머(TanStack
+ *   Query `gcTime` 등)가 끝날 때까지 끝나지 않아 실행이 멈출 수 있다(vitest#12081). happy-dom#2631을
+ *   백포트한 `.yarn/patches/happy-dom-*.patch`가 막는다. 그 수정이 릴리스되면 happy-dom을 올리고 패치를 지운다.
+ *
+ * `SIGLENS_VITEST_DOM_POOL=forks`로 되돌린다(vm 풀에서만 깨지는 테스트를 가려낼 때). 커버리지 실행은
+ * vm 풀에서 검증하지 않았으므로 forks로 돈다(`--coverage` 인자 또는 `COVERAGE_RUN=1`).
+ */
+const DOM_POOL =
+    process.env.SIGLENS_VITEST_DOM_POOL === 'forks' || isCoverageRun
+        ? {}
+        : { pool: 'vmForks' as const };
+
 export default defineConfig({
     ...sharedConfig,
+    // 모듈 변환 캐시(fsModuleCache)의 키에 import 해석 결과와 설치 지문을 섞는다. CI가 이 캐시를 실행
+    // 사이에 이어 쓰므로, import되는 파일만 옮겨진 경우 낡은 해석 결과가 재사용되지 않게 한다
+    // (scripts/lib/vitestFsCacheKey.mjs 머리말). 인라인 프로젝트가 루트 플러그인을 물려받으므로 루트에만
+    // 둔다(`sharedConfig`에 두면 프로젝트마다 두 번 등록된다).
+    plugins: [createFsModuleCacheKeyPlugin({ root: __dirname })],
     test: {
         ...sharedTestConfig,
+        // 프로젝트 설정에 두면 무시되고 루트에서만 적용된다(vitest 동작). 워커가 이만큼 쓰면 새로 띄운다.
+        vmMemoryLimit: process.env.SIGLENS_VITEST_VM_MEMORY_LIMIT ?? '1500MB',
         coverage: coverageConfig,
         projects: [
             {
@@ -206,12 +261,25 @@ export default defineConfig({
                 test: {
                     ...sharedTestConfig,
                     name: 'dom',
+                    ...DOM_POOL,
                     setupFiles: ['./vitest.setup.dom.ts'],
                     include: DOM_TEST_PATTERNS,
                     exclude: [
                         ...sharedTestConfig.exclude,
                         ...DOM_FAST_TEST_PATTERNS,
+                        ...DOM_FORKS_TESTS,
                     ],
+                    environment: 'happy-dom',
+                    environmentOptions: DOM_ENVIRONMENT_OPTIONS,
+                },
+            },
+            {
+                ...sharedConfig,
+                test: {
+                    ...sharedTestConfig,
+                    name: 'dom-forks',
+                    setupFiles: ['./vitest.setup.dom.ts'],
+                    include: DOM_FORKS_TESTS,
                     environment: 'happy-dom',
                     environmentOptions: DOM_ENVIRONMENT_OPTIONS,
                 },

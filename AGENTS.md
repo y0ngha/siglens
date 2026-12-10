@@ -37,7 +37,7 @@ The CLAUDE.md file contains critical guidelines, constraints, and operational pr
 - **ISR revalidate 페이지별 차등화(PR #572)**: 홈/재무/공시 24h·overall/options/news 12h·차트 6h·market만 1h. cron 미도입(전수 재검증 시 Fast Origin 폭증).
 - **ISR 비용·SEO 최적화 R2(PR #591/#593)**: 롱테일 sitemap 라우트 통합, robots AI봇 하이브리드, 캐시키 pageSize 임베드.
 - **model-gate 빈 test.skip 2개는 의도된 placeholder**: 유료 티어 게이팅 미작동 상태라 둔 것. 감사 시 재플래그/제거 금지.
-- **CI E2E env 누수 → 해결(#558)**: `pool:vmThreads`가 워커 내 파일 간 `process.env` 공유 → `unstubEnvs:true`+전역 afterAll 복원으로 수정.
+- **CI E2E env 누수 → 해결(#558)**: `pool:vmThreads`가 워커 내 파일 간 `process.env` 공유 → `unstubEnvs:true`+전역 afterAll에서 `process.env` 전체 복원으로 수정.
 - **CI/E2E 경로 게이팅(PR #642)**: PR 변경이 전부 무관하면 무거운 잡 스킵(dorny 필터). `ci-required`·`e2e-required`가 master ruleset의 required status check.
 - **시간 의존 flaky 테스트 2곳**: `CachedMarketDataProvider`(ET 세션 TTL)와 `fmpMarketNewsClient`(7일 lookback 경계)가 실제 시각 미mock으로 간헐 실패. `vi.setSystemTime` 등으로 결정화 필요.
 - **pre-push e2e 단축은 회귀 없이는 불가**: 병렬화/incremental build/distDir 분리 전부 회귀 유발로 원복됨. 근본해결은 워커별 독립 서버+DB뿐.

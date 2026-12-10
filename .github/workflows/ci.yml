@@ -133,8 +133,61 @@ jobs:
                   mode: skip-build
                   registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
 
+            # vitest 모듈 변환 캐시(fsModuleCache)를 실행 사이에 이어 쓴다. 야간 전체 실행(master)이 저장한
+            # 것을 PR이 복원만 한다 — PR은 캐시를 쓰지 않아 저장소 캐시 예산(10GB)을 늘리지 않는다.
+            # 항목 키는 vitest가 모듈 소스·설정으로, 플러그인(scripts/lib/vitestFsCacheKey.mjs)이 import 해석
+            # 결과·설치 지문으로 정하므로, 다른 커밋에서 만든 캐시를 읽어도 바뀐 모듈은 그냥 미스가 된다.
+            # 야간 실행은 복원하지 않고 빈 캐시에서 다시 만든다. 이어 쌓으면 지워진·바뀐 모듈의 옛 항목이
+            # 남아 캐시가 매일 커진다.
+            - name: Restore vitest module cache
+              if: github.event_name == 'pull_request'
+              uses: actions/cache/restore@v4
+              with:
+                  path: node_modules/.vitest-cache
+                  key: vitest-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-${{ github.run_id }}
+                  restore-keys: vitest-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-
+
             - name: Test (shard ${{ matrix.shard }}/${{ strategy.job-total }})
               run: yarn test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+            # 야간 실행에서만: 샤드마다 만든 모듈 캐시를 모아 아래 잡이 하나로 저장한다.
+            - name: Upload vitest module cache
+              if: github.event_name != 'pull_request' && !cancelled()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: vitest-modules-${{ matrix.shard }}
+                  path: node_modules/.vitest-cache
+                  include-hidden-files: true
+                  retention-days: 1
+                  if-no-files-found: ignore
+
+    # 야간 실행(PR이 아닐 때)의 샤드별 모듈 캐시를 합쳐 하나의 Actions cache 항목으로 저장한다. 캐시 파일
+    # 이름이 내용 해시라 합치기는 그냥 같은 디렉터리에 풀면 된다. 저장 범위는 master라 모든 PR이 읽는다.
+    vitest-modules-save:
+        needs: test
+        if: github.event_name != 'pull_request' && !cancelled() && needs.test.result != 'skipped'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  sparse-checkout: |
+                      yarn.lock
+                      .nvmrc
+                  sparse-checkout-cone-mode: false
+
+            - uses: actions/download-artifact@v4
+              with:
+                  pattern: vitest-modules-*
+                  path: node_modules/.vitest-cache
+                  merge-multiple: true
+
+            - name: Save vitest module cache
+              uses: actions/cache/save@v4
+              with:
+                  path: node_modules/.vitest-cache
+                  key: vitest-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-${{ github.run_id }}
 
     # Required-check gate: always runs so path-skipped `static`/`test` never leave a
     # required check stuck "pending". Mark THIS job required (not `static`/`test`).
