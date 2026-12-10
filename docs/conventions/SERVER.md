@@ -4,7 +4,7 @@ Server-side rules for Server Actions, route handlers, I/O, concurrency, the serv
 
 ## Rule IDs
 
-IDs follow the root `CLAUDE.md` "Rule IDs and references". Cite them as `SERVER.md#SA-1`.
+IDs follow the `REVIEW.md` "Rule IDs and references". Cite them as `SERVER.md#SA-1`.
 
 | Prefix | Topic |
 |---|---|
@@ -806,7 +806,7 @@ A script writing to a database resolved from the environment calls `guardRemoteW
 `scripts/db-dev-seed-from-prod.sh` copies production data into a dev database and must not copy per-user rows. Add every
 new table with a foreign key to `users` to its `EXCLUDED_TABLES` in the same change; its test fails otherwise. A schema
 change reaches that script and `scripts/__tests__`, so derive the test scope from the file graph and include them
-(see `CLAUDE.md#RT-1`), not just `src` paths.
+(see `REVIEW.md#RT-1`), not just `src` paths.
 
 - ❌ New `users`-FK table, scoped test run over `src/` only, CI catches the missing exclusion.
 - ✅ Table added to `EXCLUDED_TABLES` and `scripts/__tests__` run locally.

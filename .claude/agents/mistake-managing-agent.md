@@ -91,10 +91,12 @@ For each recurring group, apply the root `CLAUDE.md` "Rule Homes" table (read it
 | Server Actions, route handlers, I/O, concurrency, server data cache, DB | `docs/conventions/SERVER.md` |
 | Tests, mocks, fixtures, e2e | `docs/conventions/TESTING.md` |
 | Frontend Fundamentals principle examples | `docs/conventions/FF.md` |
-| Colour, contrast, layout, overlays | `docs/conventions/DESIGN.md` |
+| User-visible copy (wording, tone, punctuation, labels, error and empty-state text) | `docs/conventions/UX_WRITING.md` |
+| Screens and flows (primary action, guidance surfaces, nudges, empty and terminal screens) | `docs/conventions/UX.md` |
+| Colour, contrast, control shapes, layout, overlays | `docs/conventions/DESIGN.md` |
 | Tooling, scripts, dependency upgrades, repo config | `docs/conventions/TOOLCHAIN.md` |
 | PR / branch / commit policy | `docs/conventions/GIT_CONVENTIONS.md` |
-| Agent workflow, verification gates | root `CLAUDE.md` |
+| Review loop, verification gates, agent working rules | `docs/conventions/REVIEW.md` |
 
 Apply the **public-doc filter**: if the rule only makes sense with infrastructure IDs, resource names, runbook steps,
 audit results, secrets, or production incident details, do NOT promote it. Leave its entries in fix-log and count it as `local_only`
@@ -118,7 +120,7 @@ For each routable group:
    (b) duplicates: merge into the older ID, update every reference, and list the other ID on the file's `Retired IDs:` line;
    (c) rules about APIs, files or flags that no longer exist (grep must prove it): retire them the same way;
    (d) extra ❌/✅ pairs beyond one per rule: trim.
-   Never delete a do/don't that no other doc, lint rule or guard states (root `CLAUDE.md` "Deleting guidance").
+   Never delete a do/don't that no other doc, lint rule or guard states (`docs/conventions/REVIEW.md` "Deleting guidance").
    If enough cannot be freed, promote nothing for that group, leave its fix-log entries, and report its key under `over_budget`.
 4. Otherwise add the rule under the most relevant section of the destination, in that file's language and style:
    - Durable guidance: what to do / not do, plus the one-line reason, with at most one ❌/✅ pair.
