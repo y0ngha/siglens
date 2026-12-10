@@ -1,0 +1,100 @@
+import 'server-only';
+import { DrizzleMacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
+import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
+import { markCronIngested } from '@/entities/market-news/api/marketNewsRefreshFlags';
+import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
+import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
+import { isMarketPulseNewsEnabled } from '@/shared/api/marketPulseEnabled';
+import { getYahooChartQuotes } from '@/shared/api/yahoo/yahooChartQuote';
+import { MS_PER_SECOND } from '@/shared/config/time';
+import { getDatabaseClient } from '@/shared/db/client';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import { notifyOperator } from '@/shared/email/operatorNotifier';
+import { withConcurrencyLimit } from '@/shared/lib/withConcurrencyLimit';
+import { createRedisNewsBudget } from './newsDailyBudget';
+import { createRedisFailureTracker } from './redisFailureTracker';
+import type { MarketPulseDeps, PulseQuote, PulseQuotes } from './types';
+
+/** FMP `/quote`를 심볼마다 부르는 동시 수. 배치 엔드포인트는 플랜에 없다. */
+const FMP_QUOTE_CONCURRENCY = 4;
+
+async function fetchFmpQuotes(
+    symbols: readonly string[]
+): Promise<PulseQuotes> {
+    const provider = marketDataProviderFor('us');
+    const settled = await withConcurrencyLimit(
+        symbols,
+        FMP_QUOTE_CONCURRENCY,
+        symbol => provider.getQuote(symbol)
+    );
+    return new Map(
+        symbols.map((symbol, index): [string, PulseQuote | null] => {
+            const result = settled[index];
+            if (result?.status !== 'fulfilled') {
+                console.warn(
+                    '[market-pulse] fmp quote failed',
+                    symbol,
+                    redactDbErrorForLog(result?.reason)
+                );
+                return [symbol, null];
+            }
+            const quote = result.value;
+            if (quote === null) return [symbol, null];
+            return [
+                symbol,
+                {
+                    price: quote.price,
+                    changePct: Number.isFinite(quote.changesPercentage)
+                        ? quote.changesPercentage
+                        : null,
+                    quoteAt:
+                        quote.timestamp === undefined
+                            ? null
+                            : new Date(quote.timestamp * MS_PER_SECOND),
+                },
+            ];
+        })
+    );
+}
+
+async function fetchYahooQuotes(
+    symbols: readonly string[]
+): Promise<PulseQuotes> {
+    const quotes = await getYahooChartQuotes(symbols);
+    return new Map(
+        symbols.map((symbol): [string, PulseQuote | null] => {
+            const quote = quotes.get(symbol);
+            if (quote === undefined || quote === null) return [symbol, null];
+            return [
+                symbol,
+                {
+                    price: quote.price,
+                    changePct: quote.changePct,
+                    quoteAt:
+                        quote.timeIso === null ? null : new Date(quote.timeIso),
+                },
+            ];
+        })
+    );
+}
+
+/** 실제 의존성을 엮는다. 호출될 때마다 새로 만든다. */
+export function createMarketPulseDeps(): MarketPulseDeps {
+    const { db } = getDatabaseClient();
+    return {
+        fetchFmpQuotes,
+        fetchYahooQuotes,
+        snapshots: new DrizzleMacroSnapshotRepository(db),
+        ingestNews: (category, analyzeLimit) =>
+            ingestMarketNewsCategory(category, {
+                analyzeLimit,
+                logLabel: 'market-pulse',
+            }),
+        isNewsEnabled: isMarketPulseNewsEnabled,
+        newsBudget: createRedisNewsBudget(),
+        markNewsIngested: category =>
+            markCronIngested(CATEGORY_CONFIG[category].sentinel),
+        failureTracker: createRedisFailureTracker(),
+        notify: notifyOperator,
+    };
+}

@@ -65,6 +65,10 @@ import {
     rssNewsSurface,
 } from '@/entities/rss-feed/model';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
+import {
+    isMarketPulseEnabled,
+    isMarketPulseNewsEnabled,
+} from '@/shared/api/marketPulseEnabled';
 import { recordHubContentStamp } from '@/shared/cache/hubContentStamp';
 import { writeHubSsrSeed } from '@/shared/cache/hubSsrSeed';
 import { consumeSsrMiss } from '@/shared/cache/ssrMissMarker';
@@ -505,6 +509,26 @@ function macroBriefingTarget(now: () => number): HubTarget {
  */
 const HUB_NEWS_CARD_LIMIT = 8;
 
+/** `market-pulse` 크론이 15분마다 적재하는 카테고리. `articles`·`kr`은 계속 여기서 적재한다. */
+const MARKET_PULSE_NEWS_CATEGORIES: ReadonlySet<NewsFeedCategoryId> = new Set([
+    'general',
+    'stock',
+    'crypto',
+    'forex',
+]);
+
+/**
+ * 뉴스 적재를 `market-pulse`가 맡고 있는가. 두 스위치가 모두 켜져 있을 때만 그렇다 — `MARKET_PULSE_ENABLED=false`면
+ * 펄스 크론이 아무것도 부르지 않으므로 여기서 계속 적재해야 뉴스가 멎지 않는다. 다이제스트는 어느 쪽이든 DB 기사로 굽는다.
+ */
+function isOwnedByMarketPulse(category: NewsFeedCategoryId): boolean {
+    return (
+        MARKET_PULSE_NEWS_CATEGORIES.has(category) &&
+        isMarketPulseEnabled() &&
+        isMarketPulseNewsEnabled()
+    );
+}
+
 /**
  * 다이제스트를 굽기 **전에** 그 카테고리 기사를 적재한다.
  *
@@ -525,6 +549,7 @@ async function ingestCategoryBeforeDigest(
     category: NewsFeedCategoryId,
     sentinel: string
 ): Promise<void> {
+    if (isOwnedByMarketPulse(category)) return;
     if (await isCronIngestedRecently(sentinel)) return;
     const result = await ingestMarketNewsCategory(category, {
         analyzeLimit: HUB_NEWS_CARD_LIMIT,

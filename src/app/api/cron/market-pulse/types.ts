@@ -1,0 +1,63 @@
+import type { MacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
+import type { IngestMarketNewsCategoryResult } from '@/entities/market-news/api/ingestMarketNewsCategory';
+import type { EmailMessage } from '@/shared/email/types';
+
+/** 한 지표의 시세 — FMP·Yahoo 어느 쪽에서 왔든 같은 모양으로 맞춘다. */
+export interface PulseQuote {
+    price: number;
+    /** 전일 대비 등락률(%). 소스가 못 주면 null. */
+    changePct: number | null;
+    quoteAt: Date | null;
+}
+
+/** 심볼 → 시세. 못 받은 심볼은 `null`이거나 키가 없다. */
+export type PulseQuotes = ReadonlyMap<string, PulseQuote | null>;
+
+/** 연속 실패 횟수와 하루 한 번 알림 표식. Redis가 없으면 알림은 나가지 않는다(카운터가 서지 않는다). */
+export interface SnapshotFailureTracker {
+    /** 성공한 tick — 연속 실패를 0으로 되돌린다. */
+    recordSuccess(): Promise<void>;
+    /** 실패한 tick — 지금까지의 연속 실패 횟수(이번 포함)를 돌려준다. */
+    recordFailure(): Promise<number>;
+    /** 그날(UTC) 알림 자리를 잡는다. 처음이면 true. */
+    claimDailyAlert(now: Date): Promise<boolean>;
+    /** 메일이 나가지 못했을 때 그날 알림 자리를 돌려줘 다음 tick이 다시 시도하게 한다. */
+    releaseDailyAlert(now: Date): Promise<void>;
+}
+
+/** 뉴스 보강(LLM) 하루 상한을 세는 카운터. Redis가 없으면 상한 없이 tick별 한도만 적용된다. */
+export interface NewsAnalyzeBudget {
+    /** 그날(UTC) 이미 보강한 기사 수. 모르면(Redis 없음·장애) 0. */
+    used(now: Date): Promise<number>;
+    /** 보강한 기사 수를 더한다. 실패는 삼킨다. */
+    record(now: Date, count: number): Promise<void>;
+}
+
+export type OperatorNotifier = (
+    message: Omit<EmailMessage, 'to'>
+) => Promise<boolean>;
+
+export interface MarketPulseDeps {
+    fetchFmpQuotes(symbols: readonly string[]): Promise<PulseQuotes>;
+    fetchYahooQuotes(symbols: readonly string[]): Promise<PulseQuotes>;
+    snapshots: Pick<MacroSnapshotRepository, 'insertSlot' | 'pruneBefore'>;
+    ingestNews(
+        category: PulseNewsCategory,
+        analyzeLimit: number
+    ): Promise<IngestMarketNewsCategoryResult>;
+    /** `MARKET_PULSE_NEWS_ENABLED` — 꺼지면 뉴스 단계를 건너뛰고 `seo-prewarm`이 수집을 맡는다. */
+    isNewsEnabled(): boolean;
+    newsBudget: NewsAnalyzeBudget;
+    /** 카테고리 적재가 끝났음을 `seo-prewarm`이 읽는 신선도 표식(`markCronIngested`)으로 남긴다. */
+    markNewsIngested(category: PulseNewsCategory): Promise<void>;
+    failureTracker: SnapshotFailureTracker;
+    notify: OperatorNotifier;
+}
+
+/** 이 크론이 맡는 FMP 뉴스 카테고리. `articles`·`kr`는 `seo-prewarm`에 남는다. */
+export type PulseNewsCategory = 'general' | 'stock' | 'crypto' | 'forex';
+
+export type StepResult<T extends object = object> =
+    | ({ status: 'ok' } & T)
+    | { status: 'skipped'; reason: string }
+    | { status: 'failed'; error: string };

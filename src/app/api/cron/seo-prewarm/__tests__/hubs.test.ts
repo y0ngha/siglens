@@ -226,6 +226,8 @@ function allSucceed(): void {
     mocks.selectAggregateNewsItems.mockReturnValue([NEWS_ROW]);
     mocks.isCronIngestedRecently.mockResolvedValue(false);
     mocks.markCronIngested.mockResolvedValue(undefined);
+    // 기본은 `market-pulse`가 뉴스를 맡지 않는 구성이다 — 이 파일의 기존 계약(전 카테고리 적재)이 그대로 서야 한다.
+    vi.stubEnv('MARKET_PULSE_NEWS_ENABLED', 'false');
     mocks.ingestMarketNewsCategory.mockResolvedValue({
         status: 'ok',
         fetched: 1,
@@ -656,6 +658,58 @@ describe('runHubPrewarm — 뉴스 카테고리 적재', () => {
         }
         // 카테고리마다 ingest → read 순서다.
         expect(order).toEqual(categories.flatMap(() => ['ingest', 'read']));
+    });
+
+    describe('market-pulse가 뉴스를 맡을 때', () => {
+        const PULSE_OWNED = ['general', 'stock', 'crypto', 'forex'];
+
+        beforeEach(() => {
+            vi.stubEnv('MARKET_PULSE_ENABLED', '');
+            vi.stubEnv('MARKET_PULSE_NEWS_ENABLED', '');
+        });
+
+        afterEach(() => vi.unstubAllEnvs());
+
+        it('general·stock·crypto·forex 적재는 건너뛰고 나머지 카테고리만 적재한다', async () => {
+            await runHubPrewarm();
+
+            const ingested = mocks.ingestMarketNewsCategory.mock.calls.map(
+                ([category]) => category
+            );
+            expect(ingested).toEqual(
+                categories.filter(c => !PULSE_OWNED.includes(c))
+            );
+            expect(ingested).not.toHaveLength(0);
+        });
+
+        it('건너뛴 카테고리도 DB 기사로 다이제스트는 굽는다', async () => {
+            const result = await runHubPrewarm();
+
+            expect(mocks.runMarketNewsDigest).toHaveBeenCalledTimes(
+                categories.length
+            );
+            expect(result.failed).toBe(0);
+        });
+
+        it('뉴스 스위치만 꺼지면 모든 카테고리를 여기서 적재한다', async () => {
+            vi.stubEnv('MARKET_PULSE_NEWS_ENABLED', 'false');
+
+            await runHubPrewarm();
+
+            expect(mocks.ingestMarketNewsCategory).toHaveBeenCalledTimes(
+                categories.length
+            );
+        });
+
+        it('펄스 전체 스위치가 꺼지면 펄스가 안 돌므로 모든 카테고리를 여기서 적재한다', async () => {
+            vi.stubEnv('MARKET_PULSE_ENABLED', 'false');
+
+            await runHubPrewarm();
+
+            expect(mocks.ingestMarketNewsCategory).toHaveBeenCalledTimes(
+                categories.length
+            );
+        });
     });
 
     it('적재가 끝나고 백로그가 없으면(ok, pending 0) 3시간 간격 플래그를 세운다', async () => {
