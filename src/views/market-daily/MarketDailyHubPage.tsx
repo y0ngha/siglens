@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
+import { marketDailyPathOf } from '@/entities/market-article/lib/articlePaths';
 import type { MarketArticleListItem } from '@/entities/market-article/model';
 import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard';
 import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
@@ -14,7 +14,7 @@ import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketAr
 
 interface MarketDailyHubPageProps {
     readonly locale: Locale;
-    /** 최신순. 비면 빈 화면이다. */
+    /** 장 마감 글과 장 시작 전 글, 최신순. 비면 빈 화면이다. */
     readonly items: readonly MarketArticleListItem[];
 }
 
@@ -22,10 +22,33 @@ function itemDate(item: Pick<MarketArticleListItem, 'sessionDate'>): string {
     return formatKoreanDate(new Date(item.sessionDate), DEFAULT_LOCALE);
 }
 
+type HubTranslator = Awaited<ReturnType<typeof getHubTranslator>>;
+
+function getHubTranslator() {
+    return getTranslations({
+        locale: DEFAULT_LOCALE,
+        namespace: 'views.market-daily',
+    });
+}
+
 /**
- * `/market/daily` — 최신 마감 글과 지난 글 목록.
+ * 목록 한 줄의 보조 문구. 장 마감 글은 날짜(표만 있으면 그 안내), 장 시작 전 글은 "개장 전"을 붙여 같은 날짜의 두 글을
+ * 가른다. 번역 키는 리터럴로 부른다(`i18n:extract`가 변수로 건넨 키를 못 본다, `I18N.md#I18-18`).
+ */
+function itemCaption(item: MarketArticleListItem, t: HubTranslator): string {
+    const date = itemDate(item);
+    const dataOnly = item.status === 'data_only';
+    if (item.kind === 'preopen')
+        return dataOnly
+            ? t('hubItemPreopenDataOnly', { date })
+            : t('hubItemPreopen', { date });
+    return dataOnly ? t('hubItemDataOnly', { date }) : date;
+}
+
+/**
+ * `/market/daily` — 최신 글(장 마감 또는 장 시작 전)과 지난 글 목록.
  *
- * 화면의 한 가지는 "가장 최근 마감 시황 읽기"라 최신 글을 카드로 앞에 두고 나머지는 날짜순 목록이다. 이 페이지에는 광고가
+ * 화면의 한 가지는 "가장 최근 시황 읽기"라 최신 글을 카드로 앞에 두고 나머지는 날짜순 목록이다. 이 페이지에는 광고가
  * 없다(목록 화면이고 첫 화면 위에 두지 않기로 했다). 글이 하나도 없으면 한 문장과 `/market` 링크로 끝난다(`UX.md#UX-4`) —
  * 이때 라우트가 noindex를 건다.
  *
@@ -38,10 +61,8 @@ export async function MarketDailyHubPage({
     locale,
     items,
 }: MarketDailyHubPageProps) {
-    const t = await getTranslations({
-        locale: DEFAULT_LOCALE,
-        namespace: 'views.market-daily',
-    });
+    const t = await getHubTranslator();
+    // 카드는 두 종류를 합친 가장 최신 글이다. 마감 글이 아직 없어도 장 시작 전 글이 있으면 그 글이 카드가 된다.
     const [latest, ...earlier] = items;
 
     return (
@@ -104,13 +125,11 @@ export async function MarketDailyHubPage({
                                 <ul className="mt-3">
                                     {earlier.map(item => (
                                         <li
-                                            key={item.slug}
+                                            key={`${item.kind}:${item.slug}`}
                                             className="border-t border-secondary-700 first:border-t-0"
                                         >
                                             <Link
-                                                href={marketDailyArticlePath(
-                                                    item.slug
-                                                )}
+                                                href={marketDailyPathOf(item)}
                                                 prefetch={false}
                                                 className={ROW_LINK_CLASSES}
                                             >
@@ -119,17 +138,7 @@ export async function MarketDailyHubPage({
                                                         {item.title}
                                                     </span>
                                                     <span className="mt-0.5 block text-xs text-secondary-400">
-                                                        {item.status ===
-                                                        'data_only'
-                                                            ? t(
-                                                                  'hubItemDataOnly',
-                                                                  {
-                                                                      date: itemDate(
-                                                                          item
-                                                                      ),
-                                                                  }
-                                                              )
-                                                            : itemDate(item)}
+                                                        {itemCaption(item, t)}
                                                     </span>
                                                 </span>
                                                 <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />

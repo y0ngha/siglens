@@ -13,6 +13,8 @@ export type FailureKind = 'no_row' | 'data_only_streak' | 'run_failed';
 
 export interface FailureNotice {
     kind: FailureKind;
+    /** 어느 글인가. 없으면 장 마감 글이다. */
+    article?: 'close' | 'preopen';
     sessionDate: string;
     /** 사람이 읽는 한 줄 사유. 비밀·원문을 싣지 않는다. */
     detail: string;
@@ -23,6 +25,11 @@ export type OperatorNotifier = (
 ) => Promise<boolean>;
 
 // 운영자 메일은 한국어 고정이다(`renderFeedbackDigest`·`buildVocNotification`의 운영자 메일과 같다). 화면 문구가 아니라 카탈로그 대상이 아니다.
+const ARTICLE_LABEL = {
+    close: '미국 장 마감 글',
+    preopen: '미국 장 시작 전 글',
+} as const;
+
 const HEADLINE: Record<FailureKind, string> = {
     no_row: '시장 글이 아직 없어요',
     data_only_streak: '표만 나간 날이 이틀 이어졌어요',
@@ -34,7 +41,7 @@ export function buildFailureMail(
 ): Omit<EmailMessage, 'to'> {
     const headline = HEADLINE[notice.kind];
     const lines = [
-        `${notice.sessionDate} 미국 장 마감 글: ${headline}.`,
+        `${notice.sessionDate} ${ARTICLE_LABEL[notice.article ?? 'close']}: ${headline}.`,
         notice.detail,
         '로그에서 [market-report]를 찾아 보세요.',
     ];

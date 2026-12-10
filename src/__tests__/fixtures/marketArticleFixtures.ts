@@ -4,14 +4,22 @@ import {
     buildUsCloseSnapshot,
 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import {
+    FIXTURE_PREOPEN_NARRATIVE,
+    FIXTURE_PREOPEN_SOURCES,
+    buildUsPreopenSnapshot,
+} from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
+import {
     toArticleListItem,
     toArticleRecord,
+    toPreopenArticleRecord,
     type MarketArticleDbRow,
 } from '@/entities/market-article/lib/mapArticleRow';
 import type {
     MarketArticleListItem,
     MarketArticleRecord,
+    PreopenArticleRecord,
     UsCloseSnapshot,
+    UsPreopenSnapshot,
 } from '@/entities/market-article/model';
 
 /**
@@ -87,4 +95,55 @@ export function marketArticleListItem(
     overrides: Partial<MarketArticleDbRow> = {}
 ): MarketArticleListItem {
     return toArticleListItem(articleDbRow(overrides));
+}
+
+export const PREOPEN_ARTICLE_TITLE =
+    '12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승';
+
+/** 장 시작 전 글의 DB 행. 같은 날짜의 마감 글과 `slug`가 같고 `kind`만 다르다. */
+export function preopenArticleDbRow(
+    overrides: Partial<MarketArticleDbRow> = {},
+    snapshot: UsPreopenSnapshot = buildUsPreopenSnapshot()
+): MarketArticleDbRow {
+    return articleDbRow(
+        {
+            id: '0b1d7c52-3b8f-4a4e-8c0e-2f6a1b9d4e11',
+            kind: 'preopen',
+            slug: '2026-12-10',
+            sessionDate: '2026-12-10',
+            title: PREOPEN_ARTICLE_TITLE,
+            summary: FIXTURE_PREOPEN_NARRATIVE.summary,
+            narrative: roundTrip(FIXTURE_PREOPEN_NARRATIVE),
+            data: roundTrip(snapshot),
+            sources: roundTrip(FIXTURE_PREOPEN_SOURCES),
+            publishedAt: new Date('2026-12-10T13:21:07.123Z'),
+            createdAt: new Date('2026-12-10T13:20:00.000Z'),
+            updatedAt: new Date('2026-12-10T13:21:07.500Z'),
+            ...overrides,
+        },
+        buildUsCloseSnapshot()
+    );
+}
+
+export function preopenArticleRecord(
+    overrides: Partial<MarketArticleDbRow> = {},
+    snapshot?: UsPreopenSnapshot
+): PreopenArticleRecord {
+    return toPreopenArticleRecord(preopenArticleDbRow(overrides, snapshot));
+}
+
+/** 표만 있는 장 시작 전 글(`data_only`): 서술이 없고 색인 대상이 아니다. */
+export function dataOnlyPreopenRecord(
+    overrides: Partial<MarketArticleDbRow> = {}
+): PreopenArticleRecord {
+    return preopenArticleRecord({
+        status: 'data_only',
+        narrative: null,
+        summary: null,
+        model: null,
+        promptVersion: null,
+        indexable: false,
+        publishedAt: null,
+        ...overrides,
+    });
 }

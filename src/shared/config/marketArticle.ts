@@ -57,6 +57,23 @@ export const MARKET_ARTICLE_SITEMAP_DAYS = 60;
 export const MARKET_ARTICLE_MIN_NARRATIVE_CHARS = 400;
 
 /**
+ * 장 시작 전 글의 색인 하한(공백 제외, 코드포인트). 장 시작 전 글은 요약과 2~4단락의 짧은 판이라(core
+ * `MARKET_PREOPEN_MIN_PARAGRAPHS`~`MAX`) 마감 글보다 낮게 둔다. 요약 두 문장과 2단락(문장 한두 개씩)이 닿는 선이다.
+ * 이보다 짧으면 표만 있는 글에 가까워 noindex로 둔다. 첫 2주 실측으로 조정한다.
+ */
+export const MARKET_PREOPEN_MIN_NARRATIVE_CHARS = 250;
+
+/**
+ * 장 시작 전 글(`kind: 'preopen'`) 크론 스위치. **기본 꺼짐** — `true`/`1`/`on`/`yes`만 켠다. 운영에서 실글을 확인한 뒤
+ * 켠다. 꺼져 있으면 `market-report`는 장 시작 전 시각에도 아무것도 만들지 않는다(마감 글 경로는 이 값과 무관하다).
+ */
+export function isMarketPreopenEnabled(): boolean {
+    const raw = process.env.MARKET_PREOPEN_ENABLED?.trim().toLowerCase();
+    if (raw === undefined) return false;
+    return ['true', '1', 'on', 'yes'].includes(raw);
+}
+
+/**
  * 시장 글 크론의 킬 스위치. **기본 켜짐** — `false`/`0`/`off`/`no`만 끈다(`isDefaultOnFlagEnabled`).
  * 꺼지면 크론은 아무것도 부르지 않고 끝나며, 페이지는 마지막 발행분을 그대로 보여 준다.
  */

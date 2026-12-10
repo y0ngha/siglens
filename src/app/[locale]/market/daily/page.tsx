@@ -3,10 +3,12 @@ import { getTranslations } from 'next-intl/server';
 import { buildDailyMetadata } from '@/app/[locale]/market/daily/_lib/dailyMetadata';
 import {
     loadRecentMarketArticlesStatic,
+    loadRecentPreopenArticlesStatic,
     MARKET_ARTICLE_LIST_LIMIT,
 } from '@/entities/market-article/api/marketArticleStaticCache';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
 import { hasIndexableArticle } from '@/entities/market-article/lib/isArticleIndexable';
+import { mergeHubItems } from '@/entities/market-article/lib/mergeHubItems';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
@@ -26,6 +28,22 @@ interface DailyHubRouteProps {
 }
 
 /**
+ * 허브 목록: 장 마감 글과 장 시작 전 글을 합친다. 장 시작 전 글 목록은 없어도(스위치가 꺼져 있거나 아직 글이 없다) 허브가
+ * 마감 글만으로 서므로, 그 쪽의 `missing`·`degraded`는 빈 목록으로 본다. 마감 글 쪽 상태가 허브의 상태다.
+ */
+async function loadHubItems() {
+    const [close, preopen] = await Promise.all([
+        loadRecentMarketArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
+        loadRecentPreopenArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
+    ]);
+    const items = mergeHubItems(
+        close.status === 'found' ? close.value : [],
+        preopen.status === 'found' ? preopen.value : []
+    );
+    return { status: close.status, items };
+}
+
+/**
  * 허브 메타데이터. 색인 대상 글이 하나도 없으면(빈 화면, 읽기 실패, 표만 있는 글뿐) noindex다 — 본문(`MarketDailyHubPage`)과
  * 구조화 데이터와 사이트맵이 같은 술어와 같은 창(`hasIndexableArticle`, 최근 `MARKET_ARTICLE_SITEMAP_DAYS`일)을 본다.
  */
@@ -42,14 +60,14 @@ export async function generateMetadata({
             locale: DEFAULT_LOCALE,
             namespace: 'app.market.daily',
         }),
-        loadRecentMarketArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
+        loadHubItems(),
     ]);
     return buildDailyMetadata({
         locale,
         path: MARKET_DAILY_PATH,
         title: t('hubTitle'),
         description: tSeo('hubDescription'),
-        index: load.status === 'found' && hasIndexableArticle(load.value),
+        index: hasIndexableArticle(load.items),
         type: 'website',
         withRssLink: true,
     });
@@ -60,11 +78,8 @@ export default async function MarketDailyHubRoute({
     params,
 }: DailyHubRouteProps) {
     const locale = enterLocale((await params).locale);
-    const load = await loadRecentMarketArticlesStatic(
-        MARKET_ARTICLE_LIST_LIMIT
-    );
-    if (load.status === 'degraded') await shortenRevalidateForRuntimeDegrade();
-    const items = load.status === 'found' ? load.value : [];
+    const { status, items } = await loadHubItems();
+    if (status === 'degraded') await shortenRevalidateForRuntimeDegrade();
 
     const [t, tSeo] = await Promise.all([
         getTranslations({

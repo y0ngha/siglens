@@ -21,9 +21,11 @@ vi.mock('@/entities/signal-history/api', () => ({
 // 시장 글(`/market/daily`) 목록은 DB를 읽는다 — 이 파일은 정적 sitemap이 그 목록을 어떻게 쓰는지만 본다.
 const marketArticles = vi.hoisted(() => ({
     load: vi.fn(),
+    loadPreopen: vi.fn(),
 }));
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     loadIndexableArticleEntriesStatic: marketArticles.load,
+    loadIndexablePreopenEntriesStatic: marketArticles.loadPreopen,
 }));
 
 // 주요 이슈(`/market/issues/*`) 목록은 DB를 읽는다 — 이 파일은 정적 sitemap이 그 목록을 어떻게 쓰는지만 본다.
@@ -69,6 +71,7 @@ describe('GET /api/sitemap/static', () => {
         vi.clearAllMocks();
         signalHubCounts.value = [];
         marketArticles.load.mockResolvedValue({ status: 'missing' });
+        marketArticles.loadPreopen.mockResolvedValue({ status: 'missing' });
         marketIssues.load.mockResolvedValue({ status: 'missing' });
         marketExpectations.load.mockResolvedValue({ status: 'missing' });
     });
@@ -145,12 +148,14 @@ describe('GET /api/sitemap/static', () => {
     describe('시장 글(/market/daily)', () => {
         const ENTRIES = [
             {
+                kind: 'close',
                 slug: '2026-12-09',
                 sessionDate: '2026-12-09',
                 publishedAt: '2026-12-09T21:41:07.123Z',
                 updatedAt: '2026-12-09T21:41:07.500Z',
             },
             {
+                kind: 'close',
                 slug: '2026-12-08',
                 sessionDate: '2026-12-08',
                 publishedAt: '2026-12-08T21:40:00.000Z',
@@ -182,6 +187,39 @@ describe('GET /api/sitemap/static', () => {
             );
         });
 
+        it('장 시작 전 글도 마감 글 뒤에 /preopen 주소로 싣고 허브 lastmod는 둘 중 늦은 쪽이다', async () => {
+            mockBuildStaticEntries.mockReturnValue([]);
+            marketArticles.load.mockResolvedValue({
+                status: 'found',
+                value: ENTRIES,
+            });
+            marketArticles.loadPreopen.mockResolvedValue({
+                status: 'found',
+                value: [
+                    {
+                        kind: 'preopen',
+                        slug: '2026-12-10',
+                        sessionDate: '2026-12-10',
+                        publishedAt: '2026-12-10T13:21:00.000Z',
+                        updatedAt: '2026-12-10T13:21:30.000Z',
+                    },
+                ],
+            });
+
+            await GET(mainHostRequest());
+
+            const entries = xmlEntries();
+            expect(entries.map(entry => entry.url)).toEqual([
+                'https://siglens.io/market/daily',
+                'https://siglens.io/market/daily/us/2026-12-09',
+                'https://siglens.io/market/daily/us/2026-12-08',
+                'https://siglens.io/market/daily/us/2026-12-10/preopen',
+            ]);
+            expect(entries[0]?.lastModified).toEqual(
+                new Date('2026-12-10T13:21:30.000Z')
+            );
+        });
+
         it('최근 60일 창의 시작 날짜(UTC)로 목록을 읽는다', async () => {
             vi.useFakeTimers({ now: new Date('2026-12-10T12:00:00.000Z') });
             try {
@@ -191,6 +229,9 @@ describe('GET /api/sitemap/static', () => {
             }
 
             expect(marketArticles.load).toHaveBeenCalledWith('2026-10-11');
+            expect(marketArticles.loadPreopen).toHaveBeenCalledWith(
+                '2026-10-11'
+            );
         });
 
         it('글이 없으면 허브도 글도 싣지 않는다(빈 허브는 noindex다)', async () => {

@@ -190,19 +190,61 @@ export interface SnapshotActiveIssue {
     firstSeenAt: string;
 }
 
+/**
+ * 장 시작 전 글에 싣는 "전 거래일 마감 글" 한 줄. 제목이 코드가 표에서 만든 문장이라 모델 입력의 요약으로 그대로 쓰고,
+ * 화면은 `path`로 그 글에 잇는다.
+ */
+export interface SnapshotPreviousClose {
+    /** 전 거래일 ET 날짜 `YYYY-MM-DD`(마감 글의 `slug`). */
+    sessionDate: string;
+    title: string;
+    /** 마감 글의 경로(로케일 접두사 없음). */
+    path: string;
+}
+
+/**
+ * 미국 장 시작 전 글의 표 스냅샷(`market_articles.data`, `kind: 'preopen'`). 정규장 개장 90분 전에 만든다.
+ * 장 마감 글(`UsCloseSnapshot`)과 숫자 출처의 규칙이 같다: 이 스냅샷이 글의 유일한 숫자 출처다.
+ */
+export interface UsPreopenSnapshotV1 {
+    schemaVersion: 1;
+    market: 'us';
+    kind: 'preopen';
+    /** 곧 열리는 세션의 ET 날짜 `YYYY-MM-DD`. 글의 `slug`다. */
+    sessionDate: string;
+    earlyClose: boolean;
+    collectedAt: string;
+    /** 지수 선물(`ES=F`, `NQ=F`, `YM=F`, `RTY=F`)과 전 거래일 정산가 대비 등락률. 시세가 없는 선물은 행이 없다. */
+    futures: QuoteRow[];
+    /** 오늘 일정. `date`는 `sessionDate`와 같고, 실적은 장 시작 전(`bmo`)만 싣는다. */
+    today: SnapshotNextSession;
+    previousClose: SnapshotPreviousClose | null;
+    expectations: SnapshotExpectations | null;
+    /** 전 거래일 마감 뒤부터 지금까지의 일반 뉴스(최대 25건). */
+    news: MarketArticleSource[];
+    /** 못 모은 항목 이름(`premarket`은 프리마켓 시세 출처가 아직 없어 늘 들어 있다). */
+    missing: string[];
+}
+
+export type UsPreopenSnapshot = UsPreopenSnapshotV1;
+
 /** 저장된 스냅샷 — 읽는 경로(화면·메일·제목·모델 입력)는 이 합집합을 받는다. */
 export type UsCloseSnapshot =
     | UsCloseSnapshotV1
     | UsCloseSnapshotV2
     | UsCloseSnapshotV3;
 
-/** 서술 단락의 주제. 순서는 글의 권장 순서다. */
+/** 서술 단락의 주제. 장 마감 글의 주제 다음에 장 시작 전 글의 주제가 온다. */
 export const MARKET_ARTICLE_TOPICS = [
     'drivers',
     'sectors_stocks',
     'macro',
     'expectations',
     'next_session',
+    // 장 시작 전 글의 단락 주제(`expectations`는 장 마감 글과 같다).
+    'overnight_futures',
+    'premarket',
+    'today_schedule',
 ] as const;
 export type MarketArticleTopic = (typeof MARKET_ARTICLE_TOPICS)[number];
 
@@ -275,9 +317,9 @@ export interface MarketArticleVerification {
 
 /**
  * 저장된 글 한 건. 날짜는 ISO 문자열이다 — 데이터 캐시(`unstable_cache`)는 JSON이라 `Date`가 살아남지 않는다.
- * `data`는 현재 미국 장 마감 스냅샷만 있다(`kind: 'close'`, `market: 'us'`).
+ * `data`는 종류마다 다르다: 장 마감 글은 `UsCloseSnapshot`, 장 시작 전 글은 `UsPreopenSnapshot`(`MarketArticleRecordOf`).
  */
-export interface MarketArticleRecord {
+export interface MarketArticleRecordOf<Data> {
     id: string;
     kind: MarketArticleKindValue;
     market: MarketArticleMarketValue;
@@ -287,7 +329,7 @@ export interface MarketArticleRecord {
     title: string;
     summary: string | null;
     narrative: MarketArticleNarrative | null;
-    data: UsCloseSnapshot;
+    data: Data;
     sources: MarketArticleSource[];
     status: MarketArticleStatusValue;
     verification: MarketArticleVerification;
@@ -300,6 +342,12 @@ export interface MarketArticleRecord {
     updatedAt: string;
 }
 
+/** 장 마감 글(`kind: 'close'`). 장 마감 글을 읽는 화면·메일·수집 코드가 쓰는 모양이다. */
+export type MarketArticleRecord = MarketArticleRecordOf<UsCloseSnapshot>;
+
+/** 장 시작 전 글(`kind: 'preopen'`). */
+export type PreopenArticleRecord = MarketArticleRecordOf<UsPreopenSnapshot>;
+
 /**
  * 목록·유사도 비교용 가벼운 행 — 표 스냅샷(`data`, 수십 KB)과 검증 기록을 뺀다. 60일치를 데이터 캐시
  * (항목당 2MB 한도)에 담아야 해서다.
@@ -311,6 +359,7 @@ export type MarketArticleListItem = Omit<
 
 /** 사이트맵 한 줄에 필요한 값만. */
 export interface MarketArticleIndexEntry {
+    kind: MarketArticleKindValue;
     slug: string;
     sessionDate: string;
     publishedAt: string | null;
@@ -332,9 +381,16 @@ export interface MarketArticleScope {
     locale: Locale;
 }
 
-/** stage 1의 유일한 범위: 한국어 미국 장 마감 글. */
+/** 한국어 미국 장 마감 글. 홈·`/market` 카드·메일·직전 글 유사도가 읽는 범위다. */
 export const US_CLOSE_KO_SCOPE: MarketArticleScope = {
     kind: 'close',
+    market: 'us',
+    locale: 'ko',
+};
+
+/** 한국어 미국 장 시작 전 글. */
+export const US_PREOPEN_KO_SCOPE: MarketArticleScope = {
+    kind: 'preopen',
     market: 'us',
     locale: 'ko',
 };
@@ -344,7 +400,7 @@ export interface MarketArticleUpsertInput extends MarketArticleKey {
     title: string;
     summary: string | null;
     narrative: MarketArticleNarrative | null;
-    data: UsCloseSnapshot;
+    data: UsCloseSnapshot | UsPreopenSnapshot;
     sources: MarketArticleSource[];
     status: MarketArticleStatusValue;
     verification: MarketArticleVerification;

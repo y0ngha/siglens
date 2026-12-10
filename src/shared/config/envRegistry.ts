@@ -441,6 +441,13 @@ export const ENV_REGISTRY = [
         note: 'market-pulse major-issues step switch; unset = OFF (default off until verified), only true/1/on/yes turns the clustering, judging and storing on. Card classification storage runs regardless.',
     },
     {
+        name: 'MARKET_PREOPEN_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'US pre-open article switch of the market-report cron (written 90 minutes before the regular open); unset = OFF (default off until verified in production), only true/1/on/yes turns it on. The market-close article is unaffected.',
+    },
+    {
         name: 'MARKET_PULSE_ENABLED',
         requirement: 'override',
         sources: ['ssm'],

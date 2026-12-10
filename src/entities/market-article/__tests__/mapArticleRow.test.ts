@@ -3,6 +3,7 @@ import {
     toArticleListItem,
     toArticleRecord,
     toIndexEntry,
+    toPreopenArticleRecord,
     type MarketArticleDbRow,
 } from '../lib/mapArticleRow';
 import { MarketArticleRowError } from '../lib/parseArticleJson';
@@ -16,6 +17,10 @@ import {
     FIXTURE_ACTIVE_ISSUES,
     buildUsCloseSnapshotV3,
 } from './fixtures/usCloseSnapshot';
+import {
+    FIXTURE_PREOPEN_NARRATIVE,
+    buildUsPreopenSnapshot,
+} from './fixtures/usPreopenSnapshot';
 
 /**
  * DB가 돌려주는 모양(타임스탬프는 `Date`, jsonb는 JSON 왕복을 거친 값)의 행. jsonb는 실제로 저장·조회를 거친 것처럼
@@ -654,6 +659,7 @@ describe('toArticleListItem', () => {
 describe('toIndexEntry', () => {
     it('사이트맵 한 줄에 필요한 값만 ISO 문자열로 돌려준다', () => {
         expect(toIndexEntry(dbRow())).toEqual({
+            kind: 'close',
             slug: '2026-12-09',
             sessionDate: '2026-12-09',
             publishedAt: '2026-12-09T21:41:07.123Z',
@@ -665,5 +671,88 @@ describe('toIndexEntry', () => {
         expect(
             toIndexEntry(dbRow({ publishedAt: null })).publishedAt
         ).toBeNull();
+    });
+});
+
+describe('toPreopenArticleRecord: 장 시작 전 스냅샷', () => {
+    const preopenRow = (data: unknown = buildUsPreopenSnapshot()) =>
+        dbRow({
+            kind: 'preopen',
+            slug: '2026-12-10',
+            sessionDate: '2026-12-10',
+            narrative: roundTrip(FIXTURE_PREOPEN_NARRATIVE),
+            data: roundTrip(data),
+        });
+
+    it('jsonb 왕복을 거친 스냅샷을 그대로 읽고 서술의 장 시작 전 주제도 받는다', () => {
+        const record = toPreopenArticleRecord(preopenRow());
+
+        expect(record.kind).toBe('preopen');
+        expect(record.data).toEqual(buildUsPreopenSnapshot());
+        expect(record.narrative?.paragraphs.map(p => p.topic)).toEqual([
+            'overnight_futures',
+            'today_schedule',
+        ]);
+    });
+
+    it('전 거래일 글과 시장 기대가 없는(null) 스냅샷도 읽는다', () => {
+        const record = toPreopenArticleRecord(
+            preopenRow(
+                buildUsPreopenSnapshot({
+                    previousClose: null,
+                    expectations: null,
+                })
+            )
+        );
+
+        expect(record.data.previousClose).toBeNull();
+        expect(record.data.expectations).toBeNull();
+    });
+
+    it.each([
+        ['마감 글 스냅샷', () => buildUsCloseSnapshot()],
+        [
+            '선물이 배열이 아니다',
+            () => ({ ...buildUsPreopenSnapshot(), futures: 1 }),
+        ],
+        [
+            '오늘 일정이 없다',
+            () => ({ ...buildUsPreopenSnapshot(), today: null }),
+        ],
+        [
+            '전 거래일 글의 경로가 문자열이 아니다',
+            () => ({
+                ...buildUsPreopenSnapshot(),
+                previousClose: {
+                    sessionDate: '2026-12-09',
+                    title: 't',
+                    path: 1,
+                },
+            }),
+        ],
+        [
+            '시장 기대 줄이 깨졌다',
+            () => ({
+                ...buildUsPreopenSnapshot(),
+                expectations: { asOf: 'x', rows: [{ sourceKind: 'oracle' }] },
+            }),
+        ],
+        [
+            '선물의 같은 시각 대비가 NaN이다',
+            () => ({
+                ...buildUsPreopenSnapshot(),
+                futures: [{ symbol: 'ES=F', vsPrevSameTimePct: 'x' }],
+            }),
+        ],
+    ])('모양이 틀린 data(%s)는 던진다', (_label, make) => {
+        expect(() => toPreopenArticleRecord(preopenRow(make()))).toThrow(
+            MarketArticleRowError
+        );
+    });
+
+    it('장 마감 글 읽기(toArticleRecord)는 장 시작 전 스냅샷을 받지 않는다', () => {
+        expect(() => toArticleRecord(preopenRow())).toThrow(
+            MarketArticleRowError
+        );
     });
 });

@@ -1,6 +1,11 @@
 import {
     MAX_ATTEMPTS,
+    PREOPEN_LEAD_MINUTES,
+    PREOPEN_WINDOW_MINUTES,
+    REPORT_DELAY_MINUTES,
+    existingRowGate,
     isFinalTick,
+    isPreopenWindow,
     sessionClockAt,
     sessionGate,
 } from '../sessionGate';
@@ -173,5 +178,100 @@ describe('isFinalTick', () => {
             isFinalTick(utc('2026-12-09T21:20:00Z')),
             isFinalTick(utc('2026-12-09T22:20:00Z')),
         ]).toEqual([false, true]);
+    });
+});
+
+describe('sessionClockAt: 개장 시각', () => {
+    it('정규장 개장은 9:30 ET(570분)다', () => {
+        expect(sessionClockAt(utc('2026-12-10T13:20:00Z')).openMinute).toBe(
+            9 * 60 + 30
+        );
+    });
+});
+
+describe('isPreopenWindow', () => {
+    const at = (iso: string) => isPreopenWindow(sessionClockAt(utc(iso)));
+
+    it('개장 90분 전(8:00 ET)부터 60분 동안만 창이다', () => {
+        expect(PREOPEN_LEAD_MINUTES).toBe(90);
+        expect(PREOPEN_WINDOW_MINUTES).toBe(60);
+        // 표준시(EST): 8:00 ET = 13:00 UTC.
+        expect(at('2026-12-10T12:59:00Z')).toBe(false);
+        expect(at('2026-12-10T13:00:00Z')).toBe(true);
+        expect(at('2026-12-10T13:59:00Z')).toBe(true);
+        expect(at('2026-12-10T14:00:00Z')).toBe(false);
+    });
+
+    it('서머타임(EDT)에는 같은 8:00 ET가 12:00 UTC다', () => {
+        expect(at('2026-07-15T11:59:00Z')).toBe(false);
+        expect(at('2026-07-15T12:00:00Z')).toBe(true);
+        expect(at('2026-07-15T12:59:00Z')).toBe(true);
+        expect(at('2026-07-15T13:00:00Z')).toBe(false);
+    });
+
+    it('EventBridge가 부르는 :20·:50 tick은 계절마다 창 안에 정확히 둘이다', () => {
+        const ticks = (day: string) =>
+            [12, 13].flatMap(hour =>
+                [20, 50].map(minute => `${day}T${hour}:${minute}:00Z`)
+            );
+
+        expect(ticks('2026-12-10').filter(at)).toEqual([
+            '2026-12-10T13:20:00Z',
+            '2026-12-10T13:50:00Z',
+        ]);
+        expect(ticks('2026-07-15').filter(at)).toEqual([
+            '2026-07-15T12:20:00Z',
+            '2026-07-15T12:50:00Z',
+        ]);
+    });
+
+    it('주말과 휴장일에는 창이 없다', () => {
+        // 토요일, 크리스마스(금요일, NYSE 휴장).
+        expect(at('2026-12-12T13:20:00Z')).toBe(false);
+        expect(at('2026-12-25T13:20:00Z')).toBe(false);
+    });
+
+    it('반장일에도 개장 기준이라 창은 같다(마감만 13:00이다)', () => {
+        // 2026-11-27(추수감사절 다음 날, 반장일): 8:20 ET = 13:20 UTC.
+        expect(at('2026-11-27T13:20:00Z')).toBe(true);
+        expect(sessionClockAt(utc('2026-11-27T13:20:00Z')).earlyClose).toBe(
+            true
+        );
+    });
+
+    it('하루의 어느 분에도 마감 글 창(마감 20분 뒤부터)과 겹치지 않는다', () => {
+        // 표준시·서머타임 평일 하루를 5분 간격으로 훑는다.
+        const overlaps = ['2026-12-10', '2026-07-15'].flatMap(day =>
+            Array.from({ length: 24 * 12 }, (_, step) => {
+                const clock = sessionClockAt(
+                    utc(`${day}T00:00:00Z`) + step * 5 * 60_000
+                );
+                const closeOpen =
+                    clock.minuteOfDay >=
+                    clock.closeMinute + REPORT_DELAY_MINUTES;
+                return isPreopenWindow(clock) && closeOpen ? [step] : [];
+            }).flat()
+        );
+
+        expect(overlaps).toEqual([]);
+    });
+});
+
+describe('existingRowGate', () => {
+    it('행이 없으면 첫 시도, 끝난 행은 exists, failed는 상한까지 재시도한다', () => {
+        expect(existingRowGate(null)).toEqual({ kind: 'go', attempts: 0 });
+        expect(existingRowGate({ status: 'published', attempts: 1 })).toEqual({
+            kind: 'exists',
+        });
+        expect(existingRowGate({ status: 'data_only', attempts: 2 })).toEqual({
+            kind: 'exists',
+        });
+        expect(existingRowGate({ status: 'failed', attempts: 1 })).toEqual({
+            kind: 'retry',
+            attempts: 1,
+        });
+        expect(
+            existingRowGate({ status: 'failed', attempts: MAX_ATTEMPTS })
+        ).toEqual({ kind: 'exhausted' });
     });
 });

@@ -1,4 +1,4 @@
-import type { UsCloseSnapshotV1 } from '../model';
+import type { UsCloseSnapshotV1, UsPreopenSnapshotV1 } from '../model';
 
 /** 이 값 미만의 등락(절댓값, %)은 "보합"이다. 소수 둘째 자리로 반올림하면 0.00~0.04가 되는 범위다. */
 export const FLAT_CHANGE_THRESHOLD_PCT = 0.05;
@@ -14,9 +14,14 @@ export type ArticleTitleKey =
     | 'date'
     | 'down'
     | 'flat'
+    | 'futuresNdx'
+    | 'futuresSpx'
     | 'indexChange'
     | 'indexNdx'
     | 'indexSpx'
+    | 'preopen'
+    | 'preopenWithOne'
+    | 'preopenWithTwo'
     | 'up';
 
 /** next-intl 번역자의 좁은 부분집합. 순수 함수로 두려고 번역 라이브러리를 직접 받지 않는다. */
@@ -81,4 +86,38 @@ export function buildArticleTitle(
     if (first === undefined) return t('close', { date });
     if (second === undefined) return t('closeWithOne', { date, index: first });
     return t('closeWithTwo', { date, first, second });
+}
+
+/**
+ * 장 시작 전 글 제목을 스냅샷에서 만든다. 장 마감 글과 같은 규칙이다(모델이 쓰지 않고, 날짜와 핵심 수치가 제목에 있다).
+ *
+ * `12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승, 나스닥 100 선물 0.45% 상승`
+ *
+ * S&P 500 선물(`ES=F`)과 나스닥 100 선물(`NQ=F`)만 제목에 올린다. 시세가 없는 선물은 빼고 둘 다 없으면 날짜만 남긴다.
+ */
+export function buildPreopenTitle(
+    snapshot: Pick<UsPreopenSnapshotV1, 'sessionDate' | 'futures'>,
+    t: ArticleTitleTranslator
+): string {
+    const date = dayLabel(snapshot.sessionDate, t);
+    const titleFutures = [
+        { symbol: 'ES=F', name: t('futuresSpx') },
+        { symbol: 'NQ=F', name: t('futuresNdx') },
+    ];
+    const parts = titleFutures.flatMap(({ symbol, name }) => {
+        const row = snapshot.futures.find(future => future.symbol === symbol);
+        return row === undefined
+            ? []
+            : [
+                  t('indexChange', {
+                      name,
+                      change: describeChange(row.changePct, t),
+                  }),
+              ];
+    });
+    const [first, second] = parts;
+    if (first === undefined) return t('preopen', { date });
+    if (second === undefined)
+        return t('preopenWithOne', { date, index: first });
+    return t('preopenWithTwo', { date, first, second });
 }

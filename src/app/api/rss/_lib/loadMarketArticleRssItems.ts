@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import {
     loadRecentMarketArticlesStatic,
+    loadRecentPreopenArticlesStatic,
     MARKET_ARTICLE_LIST_LIMIT,
 } from '@/entities/market-article/api/marketArticleStaticCache';
-import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
+import { marketDailyPathOf } from '@/entities/market-article/lib/articlePaths';
+import { mergeHubItems } from '@/entities/market-article/lib/mergeHubItems';
 import { narrativeText } from '@/entities/market-article/lib/narrativeSimilarity';
 import type { MarketArticleListItem } from '@/entities/market-article/model';
 import type { RssItem } from '@/entities/rss-feed/model';
@@ -27,7 +29,7 @@ function toRssItem(
         publishedAt === null
     )
         return null;
-    const link = `${SITE_URL}${marketDailyArticlePath(article.slug)}`;
+    const link = `${SITE_URL}${marketDailyPathOf(article)}`;
     if (!declaredUrls.has(link)) return null;
     const pubDate = new Date(publishedAt);
     if (Number.isNaN(pubDate.getTime())) return null;
@@ -50,7 +52,7 @@ function toRssItem(
 }
 
 /**
- * 시장 글의 RSS 항목(최대 30건, 글마다 한 항목). 허브 소스(`sources.ts`)와 달리 스탬프가 필요 없다 —
+ * 시장 글(장 마감·장 시작 전)의 RSS 항목(최대 30건, 글마다 한 항목). 허브 소스(`sources.ts`)와 달리 스탬프가 필요 없다 —
  * 글은 발행 뒤 바뀌지 않고 `publishedAt`이 처음 나타난 시각이다.
  *
  * **못 읽어도 던지지 않고 빈 배열이다.** 글 목록 한 칸이 빠지는 것이 피드 전체를 잃는 것보다 낫다.
@@ -59,11 +61,16 @@ function toRssItem(
 export async function loadMarketArticleRssItems(
     declaredUrls: ReadonlySet<string>
 ): Promise<RssItem[]> {
-    const load = await loadRecentMarketArticlesStatic(
-        MARKET_ARTICLE_LIST_LIMIT
+    const [close, preopen] = await Promise.all([
+        loadRecentMarketArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
+        loadRecentPreopenArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
+    ]);
+    // 장 시작 전 글이 없거나 못 읽어도 마감 글 피드는 나간다(그 반대도 같다).
+    const articles = mergeHubItems(
+        close.status === 'found' ? close.value : [],
+        preopen.status === 'found' ? preopen.value : []
     );
-    if (load.status !== 'found') return [];
-    return load.value
+    return articles
         .flatMap(article => {
             const item = toRssItem(article, declaredUrls);
             return item === null ? [] : [item];

@@ -3,9 +3,11 @@ import type {
     MarketArticleIndexEntry,
     MarketArticleListItem,
     MarketArticleRecord,
+    PreopenArticleRecord,
 } from '../model';
 import {
     parseNarrative,
+    parsePreopenSnapshot,
     parseSnapshot,
     parseSources,
     parseVerification,
@@ -18,8 +20,7 @@ function isoOrNull(value: Date | null): string | null {
     return value === null ? null : value.toISOString();
 }
 
-/** 전체 행 → 기록. 날짜는 ISO 문자열로 바꾼다(데이터 캐시가 JSON이라). 깨진 jsonb는 던진다. */
-export function toArticleRecord(row: MarketArticleDbRow): MarketArticleRecord {
+function toArticleRecordBase(row: MarketArticleDbRow) {
     return {
         id: row.id,
         kind: row.kind,
@@ -30,7 +31,6 @@ export function toArticleRecord(row: MarketArticleDbRow): MarketArticleRecord {
         title: row.title,
         summary: row.summary,
         narrative: parseNarrative(row.narrative, row.slug),
-        data: parseSnapshot(row.data, row.slug),
         sources: parseSources(row.sources, row.slug),
         status: row.status,
         verification: parseVerification(row.verification, row.slug),
@@ -41,6 +41,24 @@ export function toArticleRecord(row: MarketArticleDbRow): MarketArticleRecord {
         publishedAt: isoOrNull(row.publishedAt),
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
+    };
+}
+
+/** 전체 행 → 장 마감 글 기록. 날짜는 ISO 문자열로 바꾼다(데이터 캐시가 JSON이라). 깨진 jsonb는 던진다. */
+export function toArticleRecord(row: MarketArticleDbRow): MarketArticleRecord {
+    return {
+        ...toArticleRecordBase(row),
+        data: parseSnapshot(row.data, row.slug),
+    };
+}
+
+/** 장 시작 전 글 행 → 기록. `data`만 장 시작 전 스냅샷으로 읽고 나머지는 `toArticleRecord`와 같다. */
+export function toPreopenArticleRecord(
+    row: MarketArticleDbRow
+): PreopenArticleRecord {
+    return {
+        ...toArticleRecordBase(row),
+        data: parsePreopenSnapshot(row.data, row.slug),
     };
 }
 
@@ -91,10 +109,11 @@ export function toArticleListItem(
 export function toIndexEntry(
     row: Pick<
         MarketArticleDbRow,
-        'slug' | 'sessionDate' | 'publishedAt' | 'updatedAt'
+        'kind' | 'slug' | 'sessionDate' | 'publishedAt' | 'updatedAt'
     >
 ): MarketArticleIndexEntry {
     return {
+        kind: row.kind,
         slug: row.slug,
         sessionDate: row.sessionDate,
         publishedAt: isoOrNull(row.publishedAt),

@@ -10,6 +10,7 @@ import {
     type MarketArticleTopic,
     type MarketArticleVerification,
     type UsCloseSnapshot,
+    type UsPreopenSnapshot,
 } from '../model';
 
 /**
@@ -148,10 +149,8 @@ function isExpectationRow(value: unknown): boolean {
     );
 }
 
-/** v3의 시장 기대. 없음(`null`)이거나, 화면이 그대로 그리는 줄들이 모양을 갖춰야 한다(깨진 줄은 `NaN%`로 보인다). */
-function hasValidExpectations(value: Record<string, unknown>): boolean {
-    if (value.schemaVersion !== 3) return true;
-    const { expectations } = value;
+/** 시장 기대 값 자체의 검사(`null`이거나 화면이 그리는 줄들). 버전 판정은 호출부가 한다. */
+function isValidExpectations(expectations: unknown): boolean {
     if (expectations === null) return true;
     return (
         isPlainRecord(expectations) &&
@@ -191,6 +190,12 @@ function hasValidActiveIssues(value: Record<string, unknown>): boolean {
     );
 }
 
+/** v3의 시장 기대. 없음(`null`)이거나, 화면이 그대로 그리는 줄들이 모양을 갖춰야 한다(깨진 줄은 `NaN%`로 보인다). */
+function hasValidExpectations(value: Record<string, unknown>): boolean {
+    if (value.schemaVersion !== 3) return true;
+    return isValidExpectations(value.expectations);
+}
+
 /** v1·v2·v3를 모두 읽는다. v1에는 `vsPrevSameTimePct`가 없어 그 검사는 값이 있을 때만 의미가 있다. */
 function isSnapshot(value: unknown): value is UsCloseSnapshot {
     return (
@@ -218,6 +223,53 @@ function isSnapshot(value: unknown): value is UsCloseSnapshot {
 
 export function parseSnapshot(raw: unknown, slug: string): UsCloseSnapshot {
     if (!isSnapshot(raw)) throw new MarketArticleRowError(slug, 'data');
+    return raw;
+}
+
+/** 오늘 일정(`today`)은 표 세 줄이 배열이어야 화면이 그린다. 안쪽 필드는 쓰기 경로 하나가 같은 타입으로 만든다. */
+function isTodaySchedule(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        typeof value.date === 'string' &&
+        Array.isArray(value.economic) &&
+        Array.isArray(value.earnings) &&
+        Array.isArray(value.exDividends)
+    );
+}
+
+function isPreviousClose(value: unknown): boolean {
+    return (
+        value === null ||
+        (isPlainRecord(value) &&
+            typeof value.sessionDate === 'string' &&
+            typeof value.title === 'string' &&
+            typeof value.path === 'string')
+    );
+}
+
+function isPreopenSnapshot(value: unknown): value is UsPreopenSnapshot {
+    return (
+        isPlainRecord(value) &&
+        value.schemaVersion === 1 &&
+        value.market === 'us' &&
+        value.kind === 'preopen' &&
+        typeof value.sessionDate === 'string' &&
+        Array.isArray(value.futures) &&
+        hasValidSameTimeValues(value.futures) &&
+        isTodaySchedule(value.today) &&
+        isPreviousClose(value.previousClose) &&
+        isValidExpectations(value.expectations) &&
+        Array.isArray(value.news) &&
+        isStringArray(value.missing)
+    );
+}
+
+/** 장 시작 전 글(`kind: 'preopen'`)의 `data`. 모양이 틀리면 던진다(`parseSnapshot`과 같은 이유). */
+export function parsePreopenSnapshot(
+    raw: unknown,
+    slug: string
+): UsPreopenSnapshot {
+    if (!isPreopenSnapshot(raw)) throw new MarketArticleRowError(slug, 'data');
     return raw;
 }
 

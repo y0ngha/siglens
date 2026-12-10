@@ -11,6 +11,7 @@ function entry(
     overrides: Partial<MarketArticleIndexEntry> = {}
 ): MarketArticleIndexEntry {
     return {
+        kind: 'close',
         slug: '2026-12-09',
         sessionDate: '2026-12-09',
         publishedAt: '2026-12-09T21:41:07.123Z',
@@ -38,6 +39,17 @@ describe('buildMarketArticleSitemapEntries', () => {
         expect(second?.url).toBe(`${SITE_URL}/market/daily/us/2026-12-08`);
         expect(second?.lastModified).toEqual(
             new Date('2026-12-09T05:00:00.000Z')
+        );
+    });
+
+    it('장 시작 전 글은 같은 날짜의 마감 글과 다른 주소(/preopen)로 싣는다', () => {
+        const [close, preopen] = buildMarketArticleSitemapEntries([
+            entry(),
+            entry({ kind: 'preopen' }),
+        ]);
+        expect(close?.url).toBe(`${SITE_URL}/market/daily/us/2026-12-09`);
+        expect(preopen?.url).toBe(
+            `${SITE_URL}/market/daily/us/2026-12-09/preopen`
         );
     });
 

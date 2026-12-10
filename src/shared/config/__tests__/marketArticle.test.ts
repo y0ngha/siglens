@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MARKET_INDICES, RUSSELL_2000 } from '../dashboard-tickers';
 import {
+    MARKET_ARTICLE_MIN_NARRATIVE_CHARS,
+    MARKET_PREOPEN_MIN_NARRATIVE_CHARS,
+    isMarketPreopenEnabled,
     isMarketReportEnabled,
     isMarketReportNarrativeEnabled,
 } from '../marketArticle';
@@ -71,5 +74,40 @@ describe('isMarketReportNarrativeEnabled', () => {
         vi.stubEnv('MARKET_REPORT_ENABLED', 'false');
         vi.stubEnv('MARKET_REPORT_NARRATIVE_ENABLED', undefined);
         expect(isMarketReportNarrativeEnabled()).toBe(true);
+    });
+});
+
+describe('isMarketPreopenEnabled', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('미설정이면 꺼짐(기본 꺼짐)', () => {
+        vi.stubEnv('MARKET_PREOPEN_ENABLED', undefined);
+        expect(isMarketPreopenEnabled()).toBe(false);
+    });
+
+    it.each(['', 'false', '0', 'off', 'no', 'enabled', 'y'])(
+        '%j는 꺼짐(켜는 값이 아니다)',
+        value => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', value);
+            expect(isMarketPreopenEnabled()).toBe(false);
+        }
+    );
+
+    it.each(['true', '1', 'on', 'yes', ' TRUE ', 'Yes'])(
+        '%j는 켜짐(대소문자·공백 무관)',
+        value => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', value);
+            expect(isMarketPreopenEnabled()).toBe(true);
+        }
+    );
+});
+
+describe('MARKET_PREOPEN_MIN_NARRATIVE_CHARS', () => {
+    it('짧은 판이라 마감 글 하한보다 낮다', () => {
+        expect(MARKET_PREOPEN_MIN_NARRATIVE_CHARS).toBeLessThan(
+            MARKET_ARTICLE_MIN_NARRATIVE_CHARS
+        );
     });
 });

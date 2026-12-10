@@ -5,14 +5,17 @@ import { isOfflineBuild } from '@/shared/api/offlineBuild';
 import { RELEASE_ID } from '@/shared/config/release';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
+import type { MarketArticleKindValue } from '@/shared/db/constants';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { parseArticleDateParam } from '../lib/articlePaths';
 import { latestIndexableArticle } from '../lib/isArticleIndexable';
 import {
     US_CLOSE_KO_SCOPE,
+    US_PREOPEN_KO_SCOPE,
     type MarketArticleIndexEntry,
     type MarketArticleListItem,
     type MarketArticleRecord,
+    type PreopenArticleRecord,
 } from '../model';
 import { DrizzleMarketArticleRepository } from './marketArticleRepository';
 
@@ -24,14 +27,27 @@ export function marketArticleDateTag(sessionDate: string): string {
     return `${MARKET_ARTICLE_CACHE_TAG}:us:${sessionDate}`;
 }
 
+/** 장 시작 전 글 하나의 태그. 같은 날짜의 마감 글 태그와 갈라, 한쪽 발행이 다른 쪽 페이지를 다시 굽게 하지 않는다. */
+export function marketPreopenDateTag(sessionDate: string): string {
+    return `${MARKET_ARTICLE_CACHE_TAG}:us:${sessionDate}:preopen`;
+}
+
 /**
  * 발행 경로는 `market_articles`를 upsert한 **직후마다** 이 함수를 불러야 한다. 글 읽기는 상태와 무관하게(`found`면
  * `published`든 `failed`든) 24시간 캐시되므로, 무효화가 없으면 낡은 행이 그 시간만큼 남는다(SERVER.md#DC-9:
  * 허용하는 낡음의 창 = 이 TTL). 허브 목록 태그와 그 날짜 태그를 함께 만료시킨다.
  */
-export function revalidateMarketArticle(sessionDate: string): void {
+export function revalidateMarketArticle(
+    sessionDate: string,
+    kind: MarketArticleKindValue = 'close'
+): void {
     revalidateTag(MARKET_ARTICLE_CACHE_TAG, 'max');
-    revalidateTag(marketArticleDateTag(sessionDate), 'max');
+    revalidateTag(
+        kind === 'preopen'
+            ? marketPreopenDateTag(sessionDate)
+            : marketArticleDateTag(sessionDate),
+        'max'
+    );
 }
 
 /**
@@ -115,6 +131,30 @@ export const loadMarketArticleStatic = cache(
 );
 
 /**
+ * `sessionDate`(ET)의 한국어 미국 장 시작 전 글. 마감 글(`loadMarketArticleStatic`)과 같은 규칙(24시간 TTL, 발행 태그
+ * 무효화, 없음·오류 분리, 추측 주소는 DB 전에 거른다)을 따르고 캐시 키·태그만 종류로 갈린다.
+ */
+export const loadMarketPreopenArticleStatic = cache(
+    (sessionDate: string): Promise<MarketArticleLoad<PreopenArticleRecord>> =>
+        parseArticleDateParam(sessionDate, new Date()) === null
+            ? Promise.resolve({ status: 'missing' })
+            : readThroughCache(
+                  ['preopen', 'us', 'ko', sessionDate],
+                  SECONDS_PER_DAY,
+                  [MARKET_ARTICLE_CACHE_TAG, marketPreopenDateTag(sessionDate)],
+                  () =>
+                      new DrizzleMarketArticleRepository(
+                          getDatabaseClient().db
+                      ).findPreopenBySlug({
+                          market: US_PREOPEN_KO_SCOPE.market,
+                          locale: US_PREOPEN_KO_SCOPE.locale,
+                          slug: sessionDate,
+                      }),
+                  `preopen article fetch failed (${sessionDate})`
+              )
+);
+
+/**
  * 허브용 최근 글(최신순, 표 스냅샷 없음). 허브 페이지 revalidate(1시간)와 TTL을 맞췄다. 글이 하나도 없으면
  * `missing`(허브는 빈 화면으로 noindex)이고 캐시에 남지 않는다.
  */
@@ -154,6 +194,42 @@ export const loadIndexableArticleEntriesStatic = cache(
                 return rows.length === 0 ? null : rows;
             },
             'indexable articles fetch failed'
+        )
+);
+
+/** 허브용 최근 장 시작 전 글. `loadRecentMarketArticlesStatic`과 같은 규칙이고 캐시 키만 종류로 갈린다. */
+export const loadRecentPreopenArticlesStatic = cache(
+    (limit: number): Promise<MarketArticleLoad<MarketArticleListItem[]>> =>
+        readThroughCache(
+            ['recent', 'preopen', 'us', 'ko', String(limit)],
+            SECONDS_PER_HOUR,
+            [MARKET_ARTICLE_CACHE_TAG],
+            async () => {
+                const rows = await new DrizzleMarketArticleRepository(
+                    getDatabaseClient().db
+                ).listRecent(limit, US_PREOPEN_KO_SCOPE);
+                return rows.length === 0 ? null : rows;
+            },
+            'recent preopen articles fetch failed'
+        )
+);
+
+/** 사이트맵·RSS용 색인 대상 장 시작 전 글. `loadIndexableArticleEntriesStatic`과 같은 규칙이다. */
+export const loadIndexablePreopenEntriesStatic = cache(
+    (
+        sinceDate: string
+    ): Promise<MarketArticleLoad<MarketArticleIndexEntry[]>> =>
+        readThroughCache(
+            ['indexable', 'preopen', 'us', 'ko', sinceDate],
+            SECONDS_PER_HOUR,
+            [MARKET_ARTICLE_CACHE_TAG],
+            async () => {
+                const rows = await new DrizzleMarketArticleRepository(
+                    getDatabaseClient().db
+                ).listIndexableSince(sinceDate, US_PREOPEN_KO_SCOPE);
+                return rows.length === 0 ? null : rows;
+            },
+            'indexable preopen articles fetch failed'
         )
 );
 

@@ -168,4 +168,113 @@ describe('MarketDailyHubPage', () => {
 
         expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
+
+    describe('장 시작 전 글', () => {
+        const PREOPEN = marketArticleListItem({
+            kind: 'preopen',
+            slug: '2026-12-10',
+            sessionDate: '2026-12-10',
+            title: '12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승',
+        });
+        const PREOPEN_TABLES_ONLY = marketArticleListItem({
+            kind: 'preopen',
+            slug: '2026-12-11',
+            sessionDate: '2026-12-11',
+            title: '12월 11일 미국 증시 개장 전',
+            status: 'data_only',
+            narrative: null,
+            summary: null,
+            indexable: false,
+            publishedAt: null,
+        });
+
+        const NEWEST_CLOSE = marketArticleListItem({
+            slug: '2026-12-12',
+            sessionDate: '2026-12-12',
+            title: '12월 12일 미국 증시 마감: S&P 500 보합',
+        });
+
+        it('목록에 /preopen 주소로 함께 보이고 날짜 옆에 "개장 전"을 붙여 마감 글과 가른다', async () => {
+            await renderHub([NEWEST_CLOSE, PREOPEN, LATEST, EARLIER]);
+
+            const list = screen
+                .getByRole('heading', { name: t.hubListHeading })
+                .closest('section') as HTMLElement;
+            expect(
+                within(list).getByRole('link', {
+                    name: new RegExp(PREOPEN.title),
+                })
+            ).toHaveAttribute('href', '/market/daily/us/2026-12-10/preopen');
+            expect(
+                screen.getByText(
+                    t.hubItemPreopen.replace('{date}', '2026년 12월 10일')
+                )
+            ).toBeInTheDocument();
+        });
+
+        it('카드는 두 종류를 합친 가장 최신 글이다: 장 시작 전 글이 더 새로우면 그 글이 카드가 된다', async () => {
+            await renderHub([PREOPEN, LATEST, EARLIER]);
+
+            expect(
+                screen.getByRole('heading', { level: 2, name: PREOPEN.title })
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('link', {
+                    name: new RegExp(
+                        ko.widgets['market-article'].card.readPreopen
+                    ),
+                })
+            ).toHaveAttribute('href', '/market/daily/us/2026-12-10/preopen');
+            expect(
+                screen.queryByRole('heading', {
+                    level: 2,
+                    name: LATEST.title,
+                })
+            ).not.toBeInTheDocument();
+        });
+
+        it('마감 글이 하나도 없고 장 시작 전 글만 있어도 빈 화면이 아니라 그 글이 카드가 된다', async () => {
+            await renderHub([PREOPEN]);
+
+            expect(screen.queryByText(t.hubEmpty)).not.toBeInTheDocument();
+            expect(
+                screen.getByRole('heading', { level: 2, name: PREOPEN.title })
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    ko.widgets['market-article'].card.eyebrowPreopen
+                )
+            ).toBeInTheDocument();
+        });
+
+        it('표만 있는 장 시작 전 글은 그렇다고 밝힌다', async () => {
+            await renderHub([NEWEST_CLOSE, PREOPEN_TABLES_ONLY, LATEST]);
+
+            expect(
+                screen.getByText(
+                    t.hubItemPreopenDataOnly.replace(
+                        '{date}',
+                        '2026년 12월 11일'
+                    )
+                )
+            ).toBeInTheDocument();
+        });
+
+        it('같은 날짜의 두 글은 목록에서 키가 겹치지 않는다(경고 없이 그린다)', async () => {
+            const sameDayPreopen = marketArticleListItem({
+                kind: 'preopen',
+                slug: '2026-12-08',
+                sessionDate: '2026-12-08',
+                title: '12월 8일 미국 증시 개장 전',
+            });
+            const errors = vi
+                .spyOn(console, 'error')
+                .mockImplementation(() => {});
+
+            await renderHub([LATEST, EARLIER, sameDayPreopen]);
+
+            expect(errors).not.toHaveBeenCalled();
+            errors.mockRestore();
+        });
+    });
 });

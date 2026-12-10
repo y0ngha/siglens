@@ -7,8 +7,10 @@ import { getFreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache
 import { DrizzleMacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
 import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import { revalidateMarketArticle } from '@/entities/market-article/api/marketArticleStaticCache';
+import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
 import {
     buildArticleTitle,
+    buildPreopenTitle,
     type ArticleTitleTranslator,
 } from '@/entities/market-article/lib/buildArticleTitle';
 import { loadNextSessionCalendar } from '@/entities/market-calendar/api/loadNextSessionCalendar';
@@ -24,19 +26,33 @@ import { isIndexNowEnabled } from '@/shared/api/indexNow';
 import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
 import { isMarketIssuesEnabled } from '@/shared/api/marketIssuesEnabled';
+import { getYahooChartQuotes } from '@/shared/api/yahoo/yahooChartQuote';
 import { RUSSELL_2000 } from '@/shared/config/dashboard-tickers';
 import { US_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
-import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
+import {
+    isMarketPreopenEnabled,
+    isMarketReportNarrativeEnabled,
+} from '@/shared/config/marketArticle';
 import { getDatabaseClient } from '@/shared/db/client';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { collectUsCloseSnapshot } from './collectUsCloseSnapshot';
+import { collectUsPreopenSnapshot } from './collectUsPreopenSnapshot';
 import { coreMarketWrapComposer } from './coreMarketWrapComposer';
 import { dataOnlyComposer } from './marketWrapComposer';
 import type { MarketReportDeps } from './runMarketReport';
 
 /** 일반 뉴스 적재 때 한 번에 AI로 보강할 기사 수(plan §3: `analyzeLimit: 8`). */
 const INGEST_ANALYZE_LIMIT = 8;
+
+/** 제목 번역자. 카탈로그 키 타입은 next-intl이 정하고 제목 함수는 같은 키 집합을 좁은 시그니처로 받는다. */
+async function titleTranslator(): Promise<ArticleTitleTranslator> {
+    const t = await getTranslations({
+        locale: DEFAULT_LOCALE,
+        namespace: 'entities.market-article.title',
+    });
+    return t as ArticleTitleTranslator;
+}
 
 /**
  * 실제 의존성을 엮는다. 호출될 때마다 새로 만든다(요청 사이에 상태를 공유하지 않는다).
@@ -96,14 +112,8 @@ export function createMarketReportDeps(): MarketReportDeps {
                           )
                         : Promise.resolve([]),
             }),
-        buildTitle: async snapshot => {
-            const t = await getTranslations({
-                locale: DEFAULT_LOCALE,
-                namespace: 'entities.market-article.title',
-            });
-            // next-intl의 키 타입은 카탈로그에서 오고, 제목 함수는 같은 키 집합을 좁은 시그니처로 받는다.
-            return buildArticleTitle(snapshot, t as ArticleTitleTranslator);
-        },
+        buildTitle: async snapshot =>
+            buildArticleTitle(snapshot, await titleTranslator()),
         composer: isMarketReportNarrativeEnabled()
             ? coreMarketWrapComposer
             : dataOnlyComposer,
@@ -114,5 +124,64 @@ export function createMarketReportDeps(): MarketReportDeps {
                 ? enqueueIndexNow(entries, now)
                 : Promise.resolve(0),
         notify: notifyOperator,
+        // 장 시작 전 글은 스위치(`MARKET_PREOPEN_ENABLED`, 기본 꺼짐)가 켜졌을 때만 엮는다. 없으면 크론은 마감 글만 다룬다.
+        preopen: isMarketPreopenEnabled()
+            ? {
+                  repository,
+                  collect: input =>
+                      collectUsPreopenSnapshot(input, {
+                          ingestGeneralNews: () =>
+                              ingestMarketNewsCategory('general', {
+                                  analyzeLimit: INGEST_ANALYZE_LIMIT,
+                                  logLabel: 'market-report',
+                              }),
+                          getFuturesQuotes: async (symbols, now) => {
+                              const quotes = await getYahooChartQuotes(
+                                  symbols,
+                                  now
+                              );
+                              return new Map(
+                                  symbols.map(symbol => [
+                                      symbol,
+                                      quotes.get(symbol) ?? null,
+                                  ])
+                              );
+                          },
+                          getCalendar: anchorEt =>
+                              getCalendarFromDb(anchorEt, 'US', DEFAULT_LOCALE),
+                          resolveEventLabels: events =>
+                              resolveIndicatorLabels(events, DEFAULT_LOCALE),
+                          loadScheduleCalendar: loadNextSessionCalendar,
+                          listGeneralNews: () =>
+                              getMarketNewsList(
+                                  CATEGORY_CONFIG.general.sentinel
+                              ),
+                          readExpectations: now =>
+                              assembleExpectationsDisplay(
+                                  liveExpectationsSource,
+                                  now
+                              ),
+                          findPreviousClose: async sessionDate => {
+                              const previous =
+                                  await repository.findPreviousPublished(
+                                      sessionDate
+                                  );
+                              return previous === null
+                                  ? null
+                                  : {
+                                        sessionDate: previous.slug,
+                                        title: previous.title,
+                                        path: marketDailyArticlePath(
+                                            previous.slug
+                                        ),
+                                    };
+                          },
+                      }),
+                  buildTitle: async snapshot =>
+                      buildPreopenTitle(snapshot, await titleTranslator()),
+                  revalidate: sessionDate =>
+                      revalidateMarketArticle(sessionDate, 'preopen'),
+              }
+            : undefined,
     };
 }

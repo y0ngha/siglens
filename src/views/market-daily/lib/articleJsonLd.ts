@@ -1,11 +1,11 @@
 /** 시장 글 허브·글 페이지의 JSON-LD(CollectionPage·Article·BreadcrumbList) 빌더. 모양은 `views/guide/lib/guideJsonLd.ts`를 따른다. */
 import {
     MARKET_DAILY_PATH,
-    marketDailyArticlePath,
+    marketDailyPathOf,
 } from '@/entities/market-article/lib/articlePaths';
 import type {
     MarketArticleListItem,
-    MarketArticleRecord,
+    MarketArticleRecordOf,
 } from '@/entities/market-article/model';
 import { SITE_NAME } from '@/shared/config/brand';
 import { DEFAULT_LOCALE, LOCALE_HREFLANG } from '@/shared/i18n/locales';
@@ -33,13 +33,17 @@ const PUBLISHER_REF = {
     name: SITE_NAME,
 } as const;
 
-function articleUrl(slug: string): string {
-    return `${SITE_URL}${marketDailyArticlePath(slug)}`;
+function articleUrl(article: {
+    kind: MarketArticleListItem['kind'];
+    slug: string;
+}): string {
+    return `${SITE_URL}${marketDailyPathOf(article)}`;
 }
 
+/** 장 마감·장 시작 전 글 모두 이 필드만 읽는다(`data`의 모양과 무관). */
 type ArticleJsonLdSource = Pick<
-    MarketArticleRecord,
-    'title' | 'slug' | 'publishedAt' | 'updatedAt'
+    MarketArticleRecordOf<unknown>,
+    'kind' | 'title' | 'slug' | 'publishedAt' | 'updatedAt'
 >;
 
 /**
@@ -51,7 +55,7 @@ export function buildMarketArticleJsonLd(
     article: ArticleJsonLdSource,
     description: string
 ): Record<string, unknown> {
-    const url = articleUrl(article.slug);
+    const url = articleUrl(article);
     return {
         '@context': 'https://schema.org',
         '@type': 'Article',
@@ -76,7 +80,7 @@ export function buildMarketArticleJsonLd(
  */
 export function buildMarketDailyBreadcrumbJsonLd(
     hubTitle: string,
-    article?: Pick<MarketArticleRecord, 'title' | 'slug'>
+    article?: Pick<ArticleJsonLdSource, 'kind' | 'title' | 'slug'>
 ): Record<string, unknown> {
     const hub = { name: hubTitle, url: MARKET_DAILY_PATH };
     return buildBreadcrumbJsonLd(
@@ -86,7 +90,7 @@ export function buildMarketDailyBreadcrumbJsonLd(
                   hub,
                   {
                       name: article.title,
-                      url: marketDailyArticlePath(article.slug),
+                      url: marketDailyPathOf(article),
                   },
               ],
         DEFAULT_LOCALE
@@ -98,7 +102,7 @@ interface HubJsonLdInput {
     readonly description: string;
     readonly items: readonly Pick<
         MarketArticleListItem,
-        'slug' | 'title' | 'status' | 'indexable'
+        'kind' | 'slug' | 'title' | 'status' | 'indexable'
     >[];
 }
 
@@ -132,7 +136,7 @@ export function buildMarketDailyHubJsonLd({
                 '@type': 'ListItem',
                 position: index + 1,
                 name: item.title,
-                url: articleUrl(item.slug),
+                url: articleUrl(item),
             })),
         },
     };

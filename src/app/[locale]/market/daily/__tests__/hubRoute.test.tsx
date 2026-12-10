@@ -1,11 +1,13 @@
 const mocks = vi.hoisted(() => ({
     loadRecentMarketArticlesStatic: vi.fn(),
+    loadRecentPreopenArticlesStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
 }));
 
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     MARKET_ARTICLE_LIST_LIMIT: 60,
     loadRecentMarketArticlesStatic: mocks.loadRecentMarketArticlesStatic,
+    loadRecentPreopenArticlesStatic: mocks.loadRecentPreopenArticlesStatic,
 }));
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
@@ -67,6 +69,10 @@ beforeEach(() => {
         now: new Date('2026-12-10T00:00:00Z'),
     });
     load('found', [PUBLISHED, TABLES_ONLY]);
+    // 장 시작 전 글은 기본으로 없다(스위치가 꺼져 있는 운영 상태).
+    mocks.loadRecentPreopenArticlesStatic.mockResolvedValue({
+        status: 'missing',
+    });
 });
 
 afterEach(() => {
@@ -82,7 +88,7 @@ describe('시장 글 허브 라우트', () => {
         expect(metadata.alternates?.types).toMatchObject({
             'application/rss+xml': RSS_FEED_URL,
         });
-        expect(metadata.title).toEqual({ absolute: '미국 증시 마감 시황' });
+        expect(metadata.title).toEqual({ absolute: '미국 증시 시황' });
         expect(metadata.description).toBeTruthy();
     });
 
@@ -101,6 +107,22 @@ describe('시장 글 허브 라우트', () => {
         });
         expect(metadata.alternates).not.toHaveProperty('types');
         expect(metadata.alternates?.canonical).toBe(HUB_URL);
+    });
+
+    it('마감 글이 하나도 없고 색인 대상 장 시작 전 글만 있어도 index이고 canonical·RSS 발견 링크가 있다', async () => {
+        load('missing');
+        mocks.loadRecentPreopenArticlesStatic.mockResolvedValue({
+            status: 'found',
+            value: [marketArticleListItem({ kind: 'preopen' })],
+        });
+
+        const metadata = await generateMetadata(params());
+
+        expect(robotsOf(metadata)).toMatchObject({ index: true, follow: true });
+        expect(metadata.alternates?.canonical).toBe(HUB_URL);
+        expect(metadata.alternates?.types).toMatchObject({
+            'application/rss+xml': RSS_FEED_URL,
+        });
     });
 
     it('사이트맵 창(60일) 밖의 옛 글만 색인 대상이면 noindex다(사이트맵에 없는 허브를 색인하라고 하지 않는다)', async () => {
@@ -177,5 +199,43 @@ describe('시장 글 허브 라우트', () => {
         expect(mocks.shortenRevalidateForRuntimeDegrade).toHaveBeenCalledTimes(
             1
         );
+    });
+
+    it('장 시작 전 글을 마감 글과 합쳐 같은 날짜면 마감 글이 먼저 오게 넘긴다', async () => {
+        const preopen = marketArticleListItem({ kind: 'preopen' });
+        mocks.loadRecentPreopenArticlesStatic.mockResolvedValue({
+            status: 'found',
+            value: [preopen],
+        });
+
+        const tree = await MarketDailyHubRoute(params());
+
+        const items = (
+            find(tree, MarketDailyHubPage)?.props as {
+                items: { kind: string; sessionDate: string }[];
+            }
+        ).items;
+        expect(items.map(item => `${item.sessionDate}:${item.kind}`)).toEqual([
+            '2026-12-09:close',
+            '2026-12-09:preopen',
+            '2026-12-08:close',
+        ]);
+    });
+
+    it('구조화 데이터 목록은 장 시작 전 글을 /preopen 주소로 싣는다', async () => {
+        mocks.loadRecentPreopenArticlesStatic.mockResolvedValue({
+            status: 'found',
+            value: [marketArticleListItem({ kind: 'preopen' })],
+        });
+
+        const tree = await MarketDailyHubRoute(params());
+
+        const list = collectJsonLdData(tree)[0]?.mainEntity as {
+            itemListElement: { url: string }[];
+        };
+        expect(list.itemListElement.map(entry => entry.url)).toEqual([
+            `${SITE_URL}/market/daily/us/2026-12-09`,
+            `${SITE_URL}/market/daily/us/2026-12-09/preopen`,
+        ]);
     });
 });

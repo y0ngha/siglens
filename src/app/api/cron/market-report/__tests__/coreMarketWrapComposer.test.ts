@@ -8,7 +8,9 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => ({
 }));
 
 import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import { buildUsPreopenSnapshot } from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
 import { coreMarketWrapComposer } from '../coreMarketWrapComposer';
+import { toMarketPreopenInput } from '../toMarketPreopenInput';
 import { toMarketWrapInput } from '../toMarketWrapInput';
 
 const INPUT = toMarketWrapInput(buildUsCloseSnapshot());
@@ -233,5 +235,52 @@ describe('coreMarketWrapComposer', () => {
         mocks.runMarketWrap.mockRejectedValue(error);
 
         await expect(coreMarketWrapComposer(INPUT)).rejects.toBe(error);
+    });
+});
+
+describe('coreMarketWrapComposer: 장 시작 전 입력', () => {
+    const PREOPEN_RESULT = {
+        status: 'published',
+        narrative: {
+            summary: '선물은 전 거래일 종가보다 높아요.',
+            paragraphs: [
+                {
+                    topic: 'overnight_futures',
+                    body: 'S&P 500 선물은 0.30% 높아요.',
+                    sourceIds: ['news-1'],
+                },
+                {
+                    topic: 'today_schedule',
+                    body: '밤 10시 30분에 실업수당 청구 건수가 나와요.',
+                    sourceIds: [],
+                },
+            ],
+        },
+        verification: {
+            attempts: [
+                {
+                    narrative: null,
+                    check: { ok: true, issues: [] },
+                    review: { verdict: 'pass', issues: [] },
+                },
+            ],
+        },
+        model: 'deepseek-v4.1-pro',
+        promptVersions: { write: '2026-12-11.1', review: '2026-12-11.1' },
+    };
+
+    it('장 시작 전 입력을 core에 그대로 넘기고 장 시작 전 단락 주제를 글 모델로 옮긴다', async () => {
+        const input = toMarketPreopenInput(buildUsPreopenSnapshot());
+        mocks.runMarketWrap.mockResolvedValue(PREOPEN_RESULT);
+
+        const result = await coreMarketWrapComposer(input);
+
+        expect(mocks.runMarketWrap).toHaveBeenCalledWith(input, undefined);
+        expect(result.narrative?.paragraphs.map(p => p.topic)).toEqual([
+            'overnight_futures',
+            'today_schedule',
+        ]);
+        expect(result.promptVersion).toBe('2026-12-11.1/2026-12-11.1');
+        expect(result.status).toBe('published');
     });
 });

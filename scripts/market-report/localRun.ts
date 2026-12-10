@@ -10,7 +10,10 @@
  *   export UPSTASH_REDIS_REST_URL=http://localhost:8079 UPSTASH_REDIS_REST_TOKEN=e2e-token
  *   export MARKET_REPORT_FAKE_NOW=2026-12-09T21:30:00Z      # 이 시각을 "지금"으로 본다(운영 NODE_ENV에선 무시)
  *   # 서술 없이 표만 보려면: export MARKET_REPORT_NARRATIVE_ENABLED=false
- *   NODE_OPTIONS=--conditions=react-server yarn tsx scripts/market-report/localRun.ts
+ *   NODE_OPTIONS=--conditions=react-server yarn tsx scripts/market-report/localRun.ts [--kind preopen]
+ *
+ * `--kind preopen`은 장 시작 전 글을 만든다(기본은 마감 글). 이 하네스 안에서만 `MARKET_PREOPEN_ENABLED`를 켜고,
+ * 시계는 개장 90분 전 창 안이어야 한다(예: `MARKET_REPORT_FAKE_NOW=2026-12-10T13:00:00Z`, EST 8:00 ET).
  *
  * 하는 일: DB(localhost:5435/siglens_dev)나 Redis(비었거나 localhost)가 로컬이 아니면 거부 → `createMarketReportDeps()`로 의존성을 엮고, Next 요청 문맥이 필요한 세 곳(제목
  * 번역, 정적 캐시 무효화, 운영자 메일)만 하네스용으로 바꾼다 → `runMarketReport` 한 번 → 저장된 행을 JSON으로 출력.
@@ -26,14 +29,17 @@ import { runMarketReport } from '@/app/api/cron/market-report/runMarketReport';
 import { sessionClockAt } from '@/app/api/cron/market-report/sessionGate';
 import {
     buildArticleTitle,
+    buildPreopenTitle,
     type ArticleTitleKey,
 } from '@/entities/market-article/lib/buildArticleTitle';
+import { US_PREOPEN_KO_SCOPE } from '@/entities/market-article/model';
 import { MS_PER_MINUTE } from '@/shared/config/time';
 import { endDatabaseClient } from '@/shared/db/client';
 import {
     assertLocalDatabaseUrl,
     assertLocalRedisUrl,
     interpolate,
+    parseReportKind,
 } from './localGuard';
 
 const DEADLINE_MS = 12 * MS_PER_MINUTE;
@@ -52,16 +58,29 @@ function loadTitleMessages(): Record<ArticleTitleKey, string> {
 async function main(): Promise<void> {
     assertLocalDatabaseUrl(process.env.DATABASE_URL);
     assertLocalRedisUrl(process.env.UPSTASH_REDIS_REST_URL);
+    const kind = parseReportKind(process.argv.slice(2));
+    // 장 시작 전 글 스위치는 기본 꺼짐이다. 하네스가 이 프로세스에서만 켠다(운영 값은 건드리지 않는다).
+    if (kind === 'preopen') process.env.MARKET_PREOPEN_ENABLED = 'true';
     const messages = loadTitleMessages();
     const deps = createMarketReportDeps();
+    const translate = (
+        key: ArticleTitleKey,
+        values?: Record<string, string | number>
+    ): string => interpolate(messages[key], values);
     const harnessDeps: typeof deps = {
         ...deps,
+        preopen:
+            deps.preopen === undefined
+                ? undefined
+                : {
+                      ...deps.preopen,
+                      buildTitle: async snapshot =>
+                          buildPreopenTitle(snapshot, translate),
+                      revalidate: (): void => undefined,
+                  },
         buildTitle: async (
             snapshot: Parameters<typeof deps.buildTitle>[0]
-        ): Promise<string> =>
-            buildArticleTitle(snapshot, (key, values) =>
-                interpolate(messages[key], values)
-            ),
+        ): Promise<string> => buildArticleTitle(snapshot, translate),
         revalidate: (): void => undefined,
         enqueueIndexNow: (): Promise<number> => Promise.resolve(0),
         notify: message => {
@@ -86,12 +105,19 @@ async function main(): Promise<void> {
         console.error('[local-run] run failed:', error);
     }
 
-    const stored = await deps.repository.findBySlug({
-        kind: 'close',
-        market: 'us',
-        slug: sessionDate,
-        locale: 'ko',
-    });
+    const stored =
+        kind === 'preopen'
+            ? await deps.preopen?.repository.findPreopenBySlug({
+                  market: US_PREOPEN_KO_SCOPE.market,
+                  slug: sessionDate,
+                  locale: US_PREOPEN_KO_SCOPE.locale,
+              })
+            : await deps.repository.findBySlug({
+                  kind: 'close',
+                  market: 'us',
+                  slug: sessionDate,
+                  locale: 'ko',
+              });
     console.log(JSON.stringify(stored, null, 2));
     await endDatabaseClient();
     if (failed) process.exitCode = 1;

@@ -1,7 +1,7 @@
 import type { MarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import {
     MARKET_DAILY_PATH,
-    marketDailyArticlePath,
+    marketDailyPathOf,
 } from '@/entities/market-article/lib/articlePaths';
 import {
     maxSimilarityToRecent,
@@ -17,6 +17,7 @@ import type {
     MarketArticleSource,
     MarketArticleVerification,
     UsCloseSnapshot,
+    UsPreopenSnapshot,
 } from '@/entities/market-article/model';
 import type { IndexNowQueueEntry } from '@/shared/api/indexNowQueue';
 import { MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
@@ -44,9 +45,19 @@ export function countArticleInternalLinks(
     return 2 + snapshot.sectors.length;
 }
 
+/**
+ * 장 시작 전 글의 내부 링크 수. 본문 끝의 세 링크(`/market`, `/economy`, `/news`)는 늘 있고, 전 거래일 마감 글이 있으면
+ * 한 줄 더 있다. 장 시작 전 페이지가 이 링크들을 없애면 여기도 함께 바꾼다.
+ */
+export function countPreopenInternalLinks(
+    snapshot: Pick<UsPreopenSnapshot, 'previousClose'>
+): number {
+    return 3 + (snapshot.previousClose === null ? 0 : 1);
+}
+
 export interface PublishDeps {
     repository: Pick<MarketArticleRepository, 'upsert'>;
-    /** 글 읽기 캐시 태그(허브 + 그 날짜) 무효화. */
+    /** 글 읽기 캐시 태그(허브 + 그 날짜) 무효화. 장 마감 글 쪽이다. */
     revalidate(sessionDate: string): void;
     enqueueIndexNow(
         entries: readonly IndexNowQueueEntry[],
@@ -55,7 +66,8 @@ export interface PublishDeps {
 }
 
 export interface PublishInput {
-    snapshot: UsCloseSnapshot;
+    /** 모양이 글 종류를 정한다(`kind`가 `preopen`이면 장 시작 전 글). */
+    snapshot: UsCloseSnapshot | UsPreopenSnapshot;
     title: string;
     composed: ComposerResult;
     /** 이 시도를 포함한 시도 수. */
@@ -76,7 +88,7 @@ export interface PublishOutcome {
 }
 
 function citedSources(
-    snapshot: UsCloseSnapshot,
+    snapshot: Pick<UsCloseSnapshot | UsPreopenSnapshot, 'news'>,
     narrative: MarketArticleNarrative | null
 ): MarketArticleSource[] {
     if (narrative === null) return [];
@@ -101,6 +113,7 @@ export async function publishMarketArticle(
     input: PublishInput
 ): Promise<PublishOutcome> {
     const { snapshot, title, composed, now } = input;
+    const { kind } = snapshot;
     const narrative =
         composed.status === 'published' ? composed.narrative : null;
     const status = narrative === null ? 'data_only' : 'published';
@@ -121,11 +134,14 @@ export async function publishMarketArticle(
         description: narrative?.summary ?? null,
         narrative,
         snapshot,
-        internalLinkCount: countArticleInternalLinks(snapshot),
+        internalLinkCount:
+            snapshot.kind === 'preopen'
+                ? countPreopenInternalLinks(snapshot)
+                : countArticleInternalLinks(snapshot),
         jsonLd: {
             headline: title,
             datePublished: now.toISOString(),
-            url: marketDailyArticlePath(snapshot.sessionDate),
+            url: marketDailyPathOf({ kind, slug: snapshot.sessionDate }),
         },
         // 글의 키가 세션 날짜(slug)라 같은 날의 다른 글은 만들어질 수 없다. 같은 키 재실행은 upsert가 한 행으로 합친다.
         duplicateSession: false,
@@ -148,7 +164,7 @@ export async function publishMarketArticle(
     };
 
     const written = await deps.repository.upsert({
-        kind: 'close',
+        kind,
         market: 'us',
         slug: snapshot.sessionDate,
         locale: 'ko',
@@ -168,7 +184,7 @@ export async function publishMarketArticle(
     });
     if (!written) {
         console.warn(
-            `[market-report] ${snapshot.sessionDate} not written: a published row already exists`
+            `[market-report] ${kind} ${snapshot.sessionDate} not written: a published row already exists`
         );
         return { written: false, status, indexable, seo };
     }
@@ -187,7 +203,7 @@ export async function publishMarketArticle(
         try {
             await deps.enqueueIndexNow(
                 [
-                    `${SITE_URL}${marketDailyArticlePath(snapshot.sessionDate)}`,
+                    `${SITE_URL}${marketDailyPathOf({ kind, slug: snapshot.sessionDate })}`,
                     `${SITE_URL}${MARKET_DAILY_PATH}`,
                 ].map(url => ({ url, notBeforeMs })),
                 now

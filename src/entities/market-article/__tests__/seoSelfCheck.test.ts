@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { MARKET_ARTICLE_MIN_NARRATIVE_CHARS } from '@/shared/config/marketArticle';
+import {
+    MARKET_ARTICLE_MIN_NARRATIVE_CHARS,
+    MARKET_PREOPEN_MIN_NARRATIVE_CHARS,
+} from '@/shared/config/marketArticle';
 import { NARRATIVE_SIMILARITY_THRESHOLD } from '../lib/narrativeSimilarity';
 import {
     DESCRIPTION_MAX_CHARS,
     DESCRIPTION_MIN_CHARS,
     MIN_INTERNAL_LINKS,
     MIN_PARAGRAPHS,
+    MIN_PREOPEN_PARAGRAPHS,
     TITLE_MAX_CHARS,
     TITLE_MIN_CHARS,
     seoSelfCheck,
@@ -17,6 +21,7 @@ import {
     FIXTURE_NARRATIVE,
     FIXTURE_SECTORS,
 } from './fixtures/usCloseSnapshot';
+import { FIXTURE_FUTURES } from './fixtures/usPreopenSnapshot';
 
 /** 서술의 공백 뺀 글자 수가 정확히 `chars`인 서술(단락 수는 `paragraphs`). */
 function narrativeOfLength(
@@ -252,5 +257,74 @@ describe('seoSelfCheck', () => {
             'internal_links',
             'duplicate_session',
         ]);
+    });
+});
+
+describe('seoSelfCheck: 장 시작 전 글', () => {
+    const PREOPEN: SeoSelfCheckInput = {
+        ...PASSING,
+        title: '12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승',
+        snapshot: { futures: FIXTURE_FUTURES },
+        narrative: narrativeOfLength(
+            MARKET_PREOPEN_MIN_NARRATIVE_CHARS + 10,
+            2
+        ),
+        internalLinkCount: 4,
+    };
+
+    it('짧은 판(2단락, 마감 글보다 낮은 글자 수)도 모든 조건을 채우면 색인 대상이다', () => {
+        expect(MARKET_PREOPEN_MIN_NARRATIVE_CHARS).toBeLessThan(
+            MARKET_ARTICLE_MIN_NARRATIVE_CHARS
+        );
+        expect(seoSelfCheck(PREOPEN)).toEqual({ indexable: true, reasons: [] });
+    });
+
+    it('단락 하한은 2개다: 1개면 paragraph_count, 마감 글이라면 2개도 부족하다', () => {
+        expect(MIN_PREOPEN_PARAGRAPHS).toBe(2);
+        expect(
+            seoSelfCheck({
+                ...PREOPEN,
+                narrative: narrativeOfLength(
+                    MARKET_PREOPEN_MIN_NARRATIVE_CHARS + 10,
+                    1
+                ),
+            }).reasons
+        ).toEqual(['paragraph_count']);
+        expect(
+            seoSelfCheck({
+                ...PASSING,
+                narrative: narrativeOfLength(
+                    MARKET_ARTICLE_MIN_NARRATIVE_CHARS + 20,
+                    2
+                ),
+            }).reasons
+        ).toEqual(['paragraph_count']);
+    });
+
+    it('서술 글자 수 하한 직전은 narrative_too_short이고 하한은 통과한다', () => {
+        expect(
+            seoSelfCheck({
+                ...PREOPEN,
+                narrative: narrativeOfLength(
+                    MARKET_PREOPEN_MIN_NARRATIVE_CHARS - 1,
+                    2
+                ),
+            }).reasons
+        ).toEqual(['narrative_too_short']);
+        expect(
+            seoSelfCheck({
+                ...PREOPEN,
+                narrative: narrativeOfLength(
+                    MARKET_PREOPEN_MIN_NARRATIVE_CHARS,
+                    2
+                ),
+            }).indexable
+        ).toBe(true);
+    });
+
+    it('선물 표가 비면 no_tables다', () => {
+        expect(
+            seoSelfCheck({ ...PREOPEN, snapshot: { futures: [] } }).reasons
+        ).toEqual(['no_tables']);
     });
 });

@@ -3,6 +3,7 @@ import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 import {
     FLAT_CHANGE_THRESHOLD_PCT,
     buildArticleTitle,
+    buildPreopenTitle,
     describeChange,
 } from '../lib/buildArticleTitle';
 import type { QuoteRow } from '../model';
@@ -176,5 +177,73 @@ describe('buildArticleTitle', () => {
                 t
             )
         );
+    });
+});
+
+describe('buildPreopenTitle', () => {
+    const futuresSpx = (change: string) =>
+        t('indexChange', { name: t('futuresSpx'), change });
+    const futuresNdx = (change: string) =>
+        t('indexChange', { name: t('futuresNdx'), change });
+
+    it('날짜와 S&P 500·나스닥 100 선물의 등락을 제목에 넣는다(운영 형태 부동소수)', () => {
+        expect(
+            buildPreopenTitle(
+                {
+                    sessionDate: '2026-12-10',
+                    futures: [
+                        row('ES=F', 0.3012345),
+                        row('NQ=F', -0.4511111111),
+                        row('YM=F', 1),
+                    ],
+                },
+                t
+            )
+        ).toBe(
+            t('preopenWithTwo', {
+                date: date(12, 10),
+                first: futuresSpx(t('up', { pct: '0.30' })),
+                second: futuresNdx(t('down', { pct: '0.45' })),
+            })
+        );
+    });
+
+    it('한 선물만 있으면 그것만 싣는다', () => {
+        expect(
+            buildPreopenTitle(
+                { sessionDate: '2026-12-10', futures: [row('NQ=F', 0.02)] },
+                t
+            )
+        ).toBe(
+            t('preopenWithOne', {
+                date: date(12, 10),
+                index: futuresNdx(t('flat')),
+            })
+        );
+    });
+
+    it('제목에 올리지 않는 선물만 있거나 없으면 날짜만 남는다', () => {
+        const expected = t('preopen', { date: date(12, 10) });
+        expect(
+            buildPreopenTitle(
+                { sessionDate: '2026-12-10', futures: [row('YM=F', 1)] },
+                t
+            )
+        ).toBe(expected);
+        expect(
+            buildPreopenTitle({ sessionDate: '2026-12-10', futures: [] }, t)
+        ).toBe(expected);
+    });
+
+    it('카탈로그 문구로 읽으면 "12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승"이다', () => {
+        expect(
+            buildPreopenTitle(
+                {
+                    sessionDate: '2026-12-10',
+                    futures: [row('ES=F', 0.3012345)],
+                },
+                t
+            )
+        ).toBe('12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승');
     });
 });

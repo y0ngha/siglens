@@ -1,10 +1,12 @@
 const mocks = vi.hoisted(() => ({
     loadRecentMarketArticlesStatic: vi.fn(),
+    loadRecentPreopenArticlesStatic: vi.fn(),
 }));
 
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     MARKET_ARTICLE_LIST_LIMIT: 60,
     loadRecentMarketArticlesStatic: mocks.loadRecentMarketArticlesStatic,
+    loadRecentPreopenArticlesStatic: mocks.loadRecentPreopenArticlesStatic,
 }));
 
 import { describe, expect, it, beforeEach } from 'vitest';
@@ -19,6 +21,7 @@ import { SITE_URL } from '@/shared/lib/seo';
 
 const LINK_1209 = `${SITE_URL}/market/daily/us/2026-12-09`;
 const LINK_1208 = `${SITE_URL}/market/daily/us/2026-12-08`;
+const LINK_1209_PREOPEN = `${SITE_URL}/market/daily/us/2026-12-09/preopen`;
 
 function found(...items: ReturnType<typeof marketArticleListItem>[]) {
     mocks.loadRecentMarketArticlesStatic.mockResolvedValue({
@@ -30,6 +33,10 @@ function found(...items: ReturnType<typeof marketArticleListItem>[]) {
 describe('loadMarketArticleRssItems', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // 장 시작 전 글은 기본으로 없다(스위치가 꺼져 있는 운영 상태).
+        mocks.loadRecentPreopenArticlesStatic.mockResolvedValue({
+            status: 'missing',
+        });
     });
 
     it('색인 대상 글마다 한 항목: 제목, 링크, 발행 시각, 요약, 단락(요약 + 본문 단락)', async () => {
@@ -128,5 +135,33 @@ describe('loadMarketArticleRssItems', () => {
         await expect(
             loadMarketArticleRssItems(new Set([LINK_1208]))
         ).resolves.toEqual([]);
+    });
+
+    it('장 시작 전 글도 한 항목이고 /preopen 주소이며, 같은 날짜면 마감 글이 먼저다', async () => {
+        found(marketArticleListItem());
+        mocks.loadRecentPreopenArticlesStatic.mockResolvedValue({
+            status: 'found',
+            value: [marketArticleListItem({ kind: 'preopen' })],
+        });
+
+        const items = await loadMarketArticleRssItems(
+            new Set([LINK_1209, LINK_1209_PREOPEN])
+        );
+
+        expect(items.map(item => item.link)).toEqual([
+            LINK_1209,
+            LINK_1209_PREOPEN,
+        ]);
+    });
+
+    it('장 시작 전 글 목록을 못 읽어도 마감 글 피드는 나간다', async () => {
+        found(marketArticleListItem());
+        mocks.loadRecentPreopenArticlesStatic.mockResolvedValue({
+            status: 'degraded',
+        });
+
+        const items = await loadMarketArticleRssItems(new Set([LINK_1209]));
+
+        expect(items.map(item => item.link)).toEqual([LINK_1209]);
     });
 });

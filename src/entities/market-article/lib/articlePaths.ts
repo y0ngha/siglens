@@ -1,3 +1,5 @@
+import type { MarketArticleKindValue } from '@/shared/db/constants';
+
 /** 시장 글 허브(최신 글과 날짜 목록). */
 export const MARKET_DAILY_PATH = '/market/daily';
 
@@ -7,6 +9,23 @@ export const MARKET_DAILY_PATH = '/market/daily';
  */
 export function marketDailyArticlePath(sessionDate: string): string {
     return `${MARKET_DAILY_PATH}/us/${sessionDate}`;
+}
+
+/**
+ * 미국 장 시작 전 글의 경로. 같은 날짜의 마감 글(`marketDailyArticlePath`)과 `slug`가 같고 `/preopen`으로 갈린다.
+ */
+export function marketDailyPreopenPath(sessionDate: string): string {
+    return `${marketDailyArticlePath(sessionDate)}/preopen`;
+}
+
+/** 글 종류에 맞는 경로. 허브·사이트맵·RSS·JSON-LD가 한 함수로 주소를 만든다. */
+export function marketDailyPathOf(article: {
+    kind: MarketArticleKindValue;
+    slug: string;
+}): string {
+    return article.kind === 'preopen'
+        ? marketDailyPreopenPath(article.slug)
+        : marketDailyArticlePath(article.slug);
 }
 
 /** 글이 있을 수 있는 가장 이른 세션 날짜. 이보다 앞선 주소는 DB를 읽지 않고 없는 글로 본다. */

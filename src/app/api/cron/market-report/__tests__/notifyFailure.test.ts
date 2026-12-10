@@ -39,6 +39,15 @@ describe('buildFailureMail', () => {
         ]);
     });
 
+    it('장 시작 전 글이면 본문에 그 글이라고 밝힌다(제목은 같다)', () => {
+        const mail = buildFailureMail({ ...NOTICE, article: 'preopen' });
+
+        expect(mail.text.split('\n')[0]).toBe(
+            '2026-12-09 미국 장 시작 전 글: 시장 글을 만들다 실패했어요.'
+        );
+        expect(mail.subject).toBe(buildFailureMail(NOTICE).subject);
+    });
+
     it('HTML에서는 사유를 이스케이프한다', () => {
         const mail = buildFailureMail({ ...NOTICE, detail: '<b>x</b>' });
 
