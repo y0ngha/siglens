@@ -484,6 +484,7 @@
     "views.market-daily.colTime": "d8eac5f52f48",
     "views.market-daily.colTiming": "116538e28111",
     "views.market-daily.colValues": "3078aa4771e5",
+    "views.market-daily.colVsSameTime": "ecaa865dff3e",
     "views.market-daily.dataOnlyNotice": "b24e6793c0f7",
     "views.market-daily.earningsCaption": "c8a2acce6189",
     "views.market-daily.earningsHeading": "4732b09fc0d1",
@@ -5251,5 +5252,7 @@
     "app.email-report.alerts.topicMarketWrap": "e30a6ff0e0c5",
     "features.mail-alert.buttonMarketWrap": "c4a026c43ac7",
     "features.mail-alert.cardMarketWrap": "c596947f94bf",
-    "features.mail-alert.titleMarketWrap": "aff5cba5bcb6"
+    "features.mail-alert.titleMarketWrap": "aff5cba5bcb6",
+    "views.market-daily.assetsCaptionV2": "cf2d6e48ea8f",
+    "views.market-daily.assetsHeadingV2": "d7ef21a781c1"
 }

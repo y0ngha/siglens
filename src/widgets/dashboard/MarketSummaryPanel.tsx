@@ -8,8 +8,9 @@ import { useTranslations } from 'next-intl';
 /**
  * 시장 요약 패널 — 지수·섹터 그룹 카드와 AI 브리핑, 데이터 조회 실패 안내를 조립한다.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { ClientDashboardScope } from '@/shared/config/dashboardScope';
+import { useIsClosedSessionDate } from '@/shared/hooks/useIsClosedSessionDate';
 import { cn } from '@/shared/lib/cn';
 import {
     HEADING_SECTION,
@@ -30,6 +31,22 @@ interface MarketSummaryPanelProps {
     /** 어느 시장인가. 시세·브리핑 조회와 섹터 묶음, 섹션 제목이 전부 여기서 갈린다. */
     scope: ClientDashboardScope;
     peekSeed?: MarketBriefingResponse | null;
+    /**
+     * 마감 뒤 구간에 AI 브리핑 자리에 대신 놓을 그 세션의 마감 글 카드. 서버가 만든 노드를 받고, 놓을지는
+     * **클라이언트 시계**로 정한다 — 이 페이지는 ISR이라 서버 판정은 마감·개장 경계에 굳는다. 서버 렌더·하이드레이션은
+     * 브리핑을 그리고 마운트 뒤 맞춘다.
+     */
+    closeArticle?: {
+        /** 글 슬러그와 같은 세션 날짜(ET `YYYY-MM-DD`). */
+        sessionDate: string;
+        /** 서버가 한 번만 만든 카드 노드. 장중에는 브리핑 아래, 마감 구간에는 브리핑 자리에 놓인다. */
+        card: ReactNode;
+        /**
+         * 페이지가 재생성될 때(서버)의 "마감 구간인가". 서버 렌더·하이드레이션이 이 값으로 그려 하이드레이션이
+         * 일치하고, 캐시가 경계를 넘긴 경우에만 마운트 뒤 한 번 바뀐다.
+         */
+        initialClosed: boolean;
+    };
 }
 
 /**
@@ -42,12 +59,21 @@ interface MarketSummaryPanelProps {
 export function MarketSummaryPanel({
     scope,
     peekSeed,
+    closeArticle,
 }: MarketSummaryPanelProps) {
     const t = useTranslations('widgets.dashboard');
     const [noticeDismissed, setNoticeDismissed] = useState(false);
     const { isPending, isTotalFailure, sectorMap, indices, hasMissingQuotes } =
         useMarketSummary(scope.id);
-    const { input: briefing } = useMarketBriefing(scope.id, peekSeed);
+    const closedWithArticle = useIsClosedSessionDate(
+        closeArticle?.sessionDate ?? '',
+        closeArticle?.initialClosed
+    );
+    const showArticleInPlace = closeArticle !== undefined && closedWithArticle;
+    // 글 카드가 브리핑 자리에 올라와 있으면 결과를 볼 사람이 없다 — LLM 요청을 보내지 않는다.
+    const { input: briefing } = useMarketBriefing(scope.id, peekSeed, {
+        enabled: !showArticleInPlace,
+    });
     const headingKey = panelHeadingKey(scope.id);
     // 브리핑의 "상승 섹터·하락 섹터" 줄이 실제 등락과 어긋나지 않게 섹터 카드와 같은 시세를 넘긴다.
     // 조회에 실패한 섹터(가격 0, 등락률 0)는 넣지 않는다 — 보합으로 읽히면 라벨이 "덜 오른·덜 내린"으로 바뀐다.
@@ -61,14 +87,16 @@ export function MarketSummaryPanel({
 
     if (isTotalFailure) {
         // 페이지 위 구역 칩(지수·브리핑)이 가리키는 앵커는 어느 분기에서도 남긴다 — 빈 자리라도 칩이 죽은
-        // 링크가 되지 않게 한다.
+        // 링크가 되지 않게 한다. 장 마감 글 카드는 시세와 상관없으므로 시세가 전부 실패해도 브리핑 자리에 둔다.
         if (!showNotice) {
             return (
                 <div id={MARKET_SECTION_IDS.indices} className="scroll-mt-20">
-                    <span
+                    <div
                         id={MARKET_SECTION_IDS.briefing}
-                        className="block scroll-mt-20"
-                    />
+                        className="scroll-mt-20"
+                    >
+                        {closeArticle?.card}
+                    </div>
                 </div>
             );
         }
@@ -83,10 +111,11 @@ export function MarketSummaryPanel({
                     variant="total"
                     onClose={dismissNotice}
                 />
-                <span
-                    id={MARKET_SECTION_IDS.briefing}
-                    className="block scroll-mt-20"
-                />
+                <div id={MARKET_SECTION_IDS.briefing} className="scroll-mt-20">
+                    {closeArticle !== undefined && (
+                        <div className="mt-6">{closeArticle.card}</div>
+                    )}
+                </div>
             </section>
         );
     }
@@ -127,15 +156,25 @@ export function MarketSummaryPanel({
                     </div>
                 </div>
                 <div id={MARKET_SECTION_IDS.briefing} className="scroll-mt-20">
-                    {/* 구역 칩 "브리핑"이 닿는 자리라 제목을 둔다 — 칩으로 내려온 사람이 무엇에 닿았는지 알 수 있게. */}
-                    <h3 className={cn('mb-3', HEADING_SUBSECTION)}>
-                        {t('MarketSummaryPanel.briefingHeading')}
-                    </h3>
-                    <BriefingRegion
-                        input={briefing}
-                        scope={scope}
-                        sectorChanges={sectorChanges}
-                    />
+                    {showArticleInPlace ? (
+                        closeArticle.card
+                    ) : (
+                        <>
+                            {/* 구역 칩 "브리핑"이 닿는 자리라 제목을 둔다 — 칩으로 내려온 사람이 무엇에 닿았는지 알 수 있게. */}
+                            <h3 className={cn('mb-3', HEADING_SUBSECTION)}>
+                                {t('MarketSummaryPanel.briefingHeading')}
+                            </h3>
+                            <BriefingRegion
+                                input={briefing}
+                                scope={scope}
+                                sectorChanges={sectorChanges}
+                            />
+                            {/* 장중에도 글로 가는 입구는 둔다. 같은 노드를 한 곳에서만 그려 id가 겹치지 않는다. */}
+                            {closeArticle !== undefined && (
+                                <div className="mt-6">{closeArticle.card}</div>
+                            )}
+                        </>
+                    )}
                 </div>
             </div>
         </section>

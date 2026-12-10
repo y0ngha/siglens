@@ -3645,7 +3645,9 @@
         "market-daily": {
             "askQuestion": "{date} 미국 증시가 왜 그렇게 움직였는지 알려줘",
             "assetsCaption": "금 선물 가격과 등락률",
+            "assetsCaptionV2": "금과 주요 자산 가격과 등락률",
             "assetsHeading": "금 시세",
+            "assetsHeadingV2": "금과 주요 자산 시세",
             "colChange": "등락률",
             "colClose": "종가",
             "colCompany": "종목",
@@ -3661,6 +3663,7 @@
             "colTime": "시각(한국 시간)",
             "colTiming": "시점",
             "colValues": "수치",
+            "colVsSameTime": "전 거래일 같은 시각 대비",
             "dataOnlyNotice": "{date} 마감 글은 설명 없이 시세표만 올렸어요.",
             "earningsCaption": "다음 거래일 실적 발표 종목",
             "earningsHeading": "실적 발표",

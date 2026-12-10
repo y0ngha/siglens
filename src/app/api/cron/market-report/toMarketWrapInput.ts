@@ -2,9 +2,10 @@ import type {
     CalendarRow,
     QuoteRow,
     SnapshotTreasury,
-    UsCloseSnapshotV1,
+    UsCloseSnapshot,
 } from '@/entities/market-article/model';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
+import { articleAssetLabel } from './macroAssets';
 import type {
     MarketWrapInput,
     MarketWrapRow,
@@ -36,12 +37,20 @@ export function dateLabelOf(date: string): string {
     return `${Number(month)}월 ${Number(day)}일`;
 }
 
+/**
+ * 전 거래일 같은 시각 대비 값이 있으면 모델이 옮겨 쓸 문장으로 싣는다(v2 스냅샷). 모델은 계산하지 않고 이 문자열을 인용한다.
+ * 문구는 화면 열 제목(`views.market-daily.colVsSameTime`)과 같은 말로 맞춘다 — 한쪽만 바꾸면 글과 표가 어긋난다.
+ * 라벨은 새 자산이면 표와 같은 이름(`articleAssetLabel`), 아니면 저장된 이름이다.
+ */
 function quoteRow(row: QuoteRow): MarketWrapRow {
     return {
-        label: row.nameKo,
+        label: articleAssetLabel(row.symbol) ?? row.nameKo,
         value: formatLevel(row.price),
         changePct: formatSignedPct(row.changePct),
-        note: null,
+        note:
+            row.vsPrevSameTimePct === undefined
+                ? null
+                : `전 거래일 같은 시각 대비 ${formatSignedPct(row.vsPrevSameTimePct)}`,
     };
 }
 
@@ -108,9 +117,7 @@ const TIMING_LABEL = { bmo: '장 시작 전', amc: '장 마감 후' } as const;
  * - `snapshot.missing`을 실을 자리가 core 입력에 없다. 일정 목록을 못 받은 경우 빈 목록이 "일정 없음"으로 읽힐 수 있어
  *   core 쪽 입력에 결측 표식을 더하는 것이 후속 과제다(S5 PR 본문에 적는다).
  */
-export function toMarketWrapInput(
-    snapshot: UsCloseSnapshotV1
-): MarketWrapInput {
+export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
     const { nextSession } = snapshot;
     return {
         dateLabel: dateLabelOf(snapshot.sessionDate),

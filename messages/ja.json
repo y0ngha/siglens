@@ -2962,7 +2962,9 @@
         "market-daily": {
             "askQuestion": "{date}の米国株がなぜそう動いたのか教えて",
             "assetsCaption": "金先物の価格と騰落率",
+            "assetsCaptionV2": "金と主要資産の価格と騰落率",
             "assetsHeading": "金相場",
+            "assetsHeadingV2": "金と主要資産の相場",
             "colChange": "騰落率",
             "colClose": "終値",
             "colCompany": "銘柄",
@@ -2978,6 +2980,7 @@
             "colTime": "時刻（韓国時間）",
             "colTiming": "時点",
             "colValues": "数値",
+            "colVsSameTime": "前営業日の同時刻比",
             "dataOnlyNotice": "{date}の終値まとめは、解説なしで相場表のみを掲載しています。",
             "earningsCaption": "次の取引日に決算を発表する銘柄",
             "earningsHeading": "決算発表",

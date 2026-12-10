@@ -14,6 +14,11 @@ export interface QuoteTableLabels {
     readonly name: string;
     readonly price: string;
     readonly change: string;
+    /**
+     * "전 거래일 같은 시각 대비" 열의 머리글. 스냅샷 v2에서만 있다 — 값이 있는 행이 하나라도 있고 이 라벨이 있을 때만
+     * 열을 그린다(v1 글은 열이 없다).
+     */
+    readonly vsSameTime?: string;
 }
 
 interface QuoteTableProps {
@@ -23,6 +28,8 @@ interface QuoteTableProps {
     readonly currencySymbol: string;
     /** 이름을 종목 페이지(`/XLK`)로 잇는가. 금 선물처럼 종목 페이지가 없는 행은 `false`. */
     readonly linkSymbols: boolean;
+    /** 심볼별 가격 앞 기호. 없으면 모든 행에 `currencySymbol`을 쓴다(지수 포인트·원화 환율이 섞인 표는 호출부가 가른다). */
+    readonly currencyFor?: (symbol: string) => string;
 }
 
 /** 제목의 등락(`나스닥 0.16% 상승`)과 같은 소수 둘째 자리다. 표와 제목의 숫자가 갈리지 않게 한다. */
@@ -46,7 +53,12 @@ export function QuoteTable({
     rows,
     currencySymbol,
     linkSymbols,
+    currencyFor,
 }: QuoteTableProps) {
+    // 값이 하나도 없는 열은 그리지 않는다 — 전부 `-`인 열은 정보가 없다.
+    const showSameTime =
+        labels.vsSameTime !== undefined &&
+        rows.some(row => row.vsPrevSameTimePct !== undefined);
     return (
         <div className="overflow-x-auto">
             <table className="w-full min-w-72 text-sm">
@@ -71,6 +83,14 @@ export function QuoteTable({
                         >
                             {labels.change}
                         </th>
+                        {showSameTime && (
+                            <th
+                                scope="col"
+                                className={cn(CELL, 'text-right font-medium')}
+                            >
+                                {labels.vsSameTime}
+                            </th>
+                        )}
                     </tr>
                 </thead>
                 <tbody>
@@ -109,7 +129,7 @@ export function QuoteTable({
                                 >
                                     {missing
                                         ? '-'
-                                        : `${currencySymbol}${formatUsdPrice(row.price)}`}
+                                        : `${currencyFor?.(row.symbol) ?? currencySymbol}${formatUsdPrice(row.price)}`}
                                 </td>
                                 <td
                                     className={cn(
@@ -126,6 +146,25 @@ export function QuoteTable({
                                               CHANGE_FRACTION_DIGITS
                                           )}
                                 </td>
+                                {showSameTime && (
+                                    <td
+                                        className={cn(
+                                            NUMERIC_CELL,
+                                            row.vsPrevSameTimePct === undefined
+                                                ? 'text-secondary-400'
+                                                : signColorClass(
+                                                      row.vsPrevSameTimePct
+                                                  )
+                                        )}
+                                    >
+                                        {row.vsPrevSameTimePct === undefined
+                                            ? '-'
+                                            : formatSignedPercent(
+                                                  row.vsPrevSameTimePct,
+                                                  CHANGE_FRACTION_DIGITS
+                                              )}
+                                    </td>
+                                )}
                             </tr>
                         );
                     })}

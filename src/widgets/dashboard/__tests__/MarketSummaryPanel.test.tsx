@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { IntlTestProvider } from '@/shared/test-utils/intlRenderWrapper';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { MarketSummaryPanel } from '@/widgets/dashboard/MarketSummaryPanel';
 import { TEST_SCOPE } from './helpers/testScope';
@@ -10,7 +12,7 @@ vi.mock('@/widgets/dashboard/hooks/useMarketSummary', () => ({
 
 const mockUseMarketBriefing = vi.fn();
 vi.mock('@/widgets/dashboard/hooks/useMarketBriefing', () => ({
-    useMarketBriefing: () => mockUseMarketBriefing(),
+    useMarketBriefing: (...args: unknown[]) => mockUseMarketBriefing(...args),
 }));
 
 /*
@@ -659,5 +661,210 @@ describe('MarketSummaryPanel — KR scope', () => {
         expect(linked.length).toBeGreaterThan(0);
         expect(linked[0]).toHaveAttribute('data-currency', '$');
         expect(linked[0]).toHaveAttribute('data-ticker-readable', 'true');
+    });
+});
+
+/**
+ * 마감 뒤 구간에는 브리핑 자리에 그 세션의 마감 글 카드가 놓인다. 판정은 **클라이언트 시계**라(ISR HTML은 경계에 굳는다)
+ * 시스템 시각을 바꿔 가며 본다.
+ */
+describe('MarketSummaryPanel — 마감 글 카드 (브리핑 자리)', () => {
+    const CARD = <p data-testid="close-article-card">12월 10일 마감 글</p>;
+    const closeArticle = {
+        sessionDate: '2026-12-10',
+        card: CARD,
+        initialClosed: false,
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        mockUseMarketBriefing.mockReturnValue(defaultBriefingReturn);
+        mockUseMarketSummary.mockReturnValue(defaultSummaryReturn);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        mockUseMarketSummary.mockReset();
+        mockUseMarketBriefing.mockReset();
+    });
+
+    it('장중(마감 1분 전)에는 브리핑이고 카드는 그 아래에 한 번만 있다', () => {
+        vi.setSystemTime(new Date('2026-12-10T20:59:00Z'));
+        render(
+            <MarketSummaryPanel
+                scope={TEST_SCOPE}
+                closeArticle={closeArticle}
+            />
+        );
+
+        expect(screen.getByTestId('briefing-loading')).toBeInTheDocument();
+        expect(screen.getAllByTestId('close-article-card')).toHaveLength(1);
+        expect(
+            screen
+                .getByTestId('briefing-loading')
+                .compareDocumentPosition(
+                    screen.getByTestId('close-article-card')
+                ) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
+
+    it.each([
+        ['안내를 띄운 채', false],
+        ['안내를 닫은 뒤', true],
+    ])(
+        '시세가 전부 실패해도(%s) 글 카드는 브리핑 앵커 안에 남는다',
+        (_label, dismissed) => {
+            vi.setSystemTime(new Date('2026-12-10T21:00:00Z'));
+            mockUseMarketSummary.mockReturnValue({
+                ...defaultSummaryReturn,
+                isTotalFailure: true,
+            });
+            const { container } = render(
+                <MarketSummaryPanel
+                    scope={TEST_SCOPE}
+                    closeArticle={closeArticle}
+                />
+            );
+            if (dismissed) {
+                fireEvent.click(screen.getByText('close-notice'));
+            }
+
+            const anchor = container.querySelector('#market-briefing');
+            expect(anchor).not.toBeNull();
+            expect(
+                anchor?.querySelector('[data-testid="close-article-card"]')
+            ).not.toBeNull();
+        }
+    );
+
+    it('마감 시각부터는 브리핑 대신 카드이고, 구역 칩 앵커는 그대로다', () => {
+        vi.setSystemTime(new Date('2026-12-10T21:00:00Z'));
+        const { container } = render(
+            <MarketSummaryPanel
+                scope={TEST_SCOPE}
+                closeArticle={closeArticle}
+            />
+        );
+
+        expect(screen.getAllByTestId('close-article-card')).toHaveLength(1);
+        expect(
+            screen.queryByTestId('briefing-loading')
+        ).not.toBeInTheDocument();
+        expect(container.querySelector('#market-briefing')).not.toBeNull();
+    });
+
+    it('열어 둔 채 마감 경계를 넘으면 새로고침 없이 브리핑이 카드로 바뀐다', () => {
+        vi.setSystemTime(new Date('2026-12-10T20:59:30Z'));
+        render(
+            <MarketSummaryPanel
+                scope={TEST_SCOPE}
+                closeArticle={closeArticle}
+            />
+        );
+        expect(screen.getByTestId('briefing-loading')).toBeInTheDocument();
+
+        act(() => {
+            vi.setSystemTime(new Date('2026-12-10T21:00:10Z'));
+            vi.advanceTimersByTime(30_000);
+        });
+
+        expect(screen.getByTestId('close-article-card')).toBeInTheDocument();
+    });
+
+    it('다음 거래일 개장(09:30 ET)이 되면 다시 브리핑이다', () => {
+        vi.setSystemTime(new Date('2026-12-11T14:29:30Z'));
+        render(
+            <MarketSummaryPanel
+                scope={TEST_SCOPE}
+                closeArticle={closeArticle}
+            />
+        );
+        expect(screen.getByTestId('close-article-card')).toBeInTheDocument();
+
+        act(() => {
+            vi.setSystemTime(new Date('2026-12-11T14:30:10Z'));
+            vi.advanceTimersByTime(30_000);
+        });
+
+        expect(screen.getByTestId('briefing-loading')).toBeInTheDocument();
+        expect(screen.getAllByTestId('close-article-card')).toHaveLength(1);
+    });
+
+    it('아직 이 세션의 글이 안 나왔으면(가장 최근 글이 전 세션) 마감 뒤에도 브리핑이다', () => {
+        vi.setSystemTime(new Date('2026-12-10T21:30:00Z'));
+        render(
+            <MarketSummaryPanel
+                scope={TEST_SCOPE}
+                closeArticle={{
+                    sessionDate: '2026-12-09',
+                    card: CARD,
+                    initialClosed: false,
+                }}
+            />
+        );
+
+        expect(screen.getByTestId('briefing-loading')).toBeInTheDocument();
+        expect(screen.getAllByTestId('close-article-card')).toHaveLength(1);
+    });
+
+    it('글이 없는 화면(closeArticle 없음)은 마감 뒤에도 브리핑이다', () => {
+        vi.setSystemTime(new Date('2026-12-10T21:30:00Z'));
+        render(<MarketSummaryPanel scope={TEST_SCOPE} />);
+
+        expect(screen.getByTestId('briefing-loading')).toBeInTheDocument();
+    });
+
+    it('카드가 브리핑 자리에 올라와 있으면 브리핑 SSE 요청을 켜지 않는다', () => {
+        vi.setSystemTime(new Date('2026-12-10T21:30:00Z'));
+        render(
+            <MarketSummaryPanel
+                scope={TEST_SCOPE}
+                closeArticle={closeArticle}
+            />
+        );
+
+        expect(mockUseMarketBriefing).toHaveBeenLastCalledWith(
+            TEST_SCOPE.id,
+            undefined,
+            { enabled: false }
+        );
+    });
+
+    it('브리핑이 보이는 동안(장중·글 없음)에는 요청을 켠다', () => {
+        vi.setSystemTime(new Date('2026-12-10T18:00:00Z'));
+        render(
+            <MarketSummaryPanel
+                scope={TEST_SCOPE}
+                closeArticle={closeArticle}
+            />
+        );
+        expect(mockUseMarketBriefing).toHaveBeenLastCalledWith(
+            TEST_SCOPE.id,
+            undefined,
+            { enabled: true }
+        );
+        mockUseMarketBriefing.mockClear();
+        render(<MarketSummaryPanel scope={TEST_SCOPE} />);
+
+        expect(mockUseMarketBriefing).toHaveBeenLastCalledWith(
+            TEST_SCOPE.id,
+            undefined,
+            { enabled: true }
+        );
+    });
+
+    it('서버 렌더는 initialClosed를 따른다(하이드레이션 일치)', () => {
+        vi.setSystemTime(new Date('2026-12-10T18:00:00Z'));
+        const html = renderToString(
+            <IntlTestProvider>
+                <MarketSummaryPanel
+                    scope={TEST_SCOPE}
+                    closeArticle={{ ...closeArticle, initialClosed: true }}
+                />
+            </IntlTestProvider>
+        );
+
+        expect(html).toContain('close-article-card');
+        expect(html).not.toContain('briefing-loading');
     });
 });

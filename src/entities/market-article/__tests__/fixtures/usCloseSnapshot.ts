@@ -4,6 +4,7 @@ import type {
     MarketArticleSource,
     QuoteRow,
     UsCloseSnapshotV1,
+    UsCloseSnapshotV2,
 } from '../../model';
 
 /**
@@ -116,6 +117,40 @@ export function buildUsCloseSnapshot(
         },
         news: FIXTURE_SOURCES,
         missing: [],
+        ...overrides,
+    };
+}
+
+const withSameTime = (row: QuoteRow, pct: number): QuoteRow => ({
+    ...row,
+    vsPrevSameTimePct: pct,
+});
+
+/** v2 자산 표: 금(+같은 시각 대비)과 `macro_snapshots`에서 온 새 자산 여섯 개(운영 형태의 반올림 전 부동소수 포함). */
+export const FIXTURE_V2_ASSETS: QuoteRow[] = [
+    withSameTime(quote('GCUSD', '금', 4021.3, 0.62), 0.53),
+    withSameTime(quote('^NDX', '나스닥 100', 21500.5, 0.16), 0.4696),
+    withSameTime(quote('CL=F', 'WTI', 58.2, -1.4), -1.3559322033898304),
+    withSameTime(quote('NG=F', '천연가스', 3.45, 2.1), 4.55),
+    // 같은 시각 비교 값이 없는 행(전 거래일 슬롯 결측).
+    quote('DX-Y.NYB', '달러 인덱스', 104.25, 0.1),
+    withSameTime(quote('KRW=X', '원/달러', 1432.5, -0.2), -0.52),
+    withSameTime(quote('BTCUSD', '비트코인', 101250.75, 1.8), 1.25),
+];
+
+/** 스냅샷 v2 픽스처: v1과 같은 값에 지수·자산의 같은 시각 대비가 붙고 자산이 늘었다. */
+export function buildUsCloseSnapshotV2(
+    overrides: Partial<UsCloseSnapshotV2> = {}
+): UsCloseSnapshotV2 {
+    const v1 = buildUsCloseSnapshot();
+    return {
+        ...v1,
+        schemaVersion: 2,
+        indices: [
+            withSameTime(FIXTURE_INDICES[0], 0.35),
+            ...FIXTURE_INDICES.slice(1),
+        ],
+        assets: FIXTURE_V2_ASSETS,
         ...overrides,
     };
 }

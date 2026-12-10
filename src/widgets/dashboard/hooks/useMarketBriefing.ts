@@ -23,6 +23,14 @@ export interface UseMarketBriefingReturn {
     input: RunBriefingResult | 'error' | undefined;
 }
 
+export interface UseMarketBriefingOptions {
+    /**
+     * `false`면 SSE/LLM 요청을 보내지 않는다(seed는 그대로 쓴다). 브리핑 자리에 다른 것(마감 글 카드)이
+     * 놓여 결과를 아무도 보지 않을 때 방문자마다 LLM 왕복이 도는 것을 막는다. 기본 `true`.
+     */
+    enabled?: boolean;
+}
+
 /**
  * 마운트 후 briefing을 트리거한다. peekSeed가 있으면 초기 표시에 쓰고, 결과로 교체한다.
  *
@@ -32,8 +40,10 @@ export interface UseMarketBriefingReturn {
  */
 export function useMarketBriefing(
     scope: DashboardScopeId,
-    peekSeed?: MarketBriefingResponse | null
+    peekSeed?: MarketBriefingResponse | null,
+    options: UseMarketBriefingOptions = {}
 ): UseMarketBriefingReturn {
+    const { enabled = true } = options;
     const locale = useCurrentLocale();
     const streamMessages = useStreamErrorMessages();
     const isHydrated = useHydrated();
@@ -46,7 +56,7 @@ export function useMarketBriefing(
                 params: { scope },
                 signal,
             }),
-        enabled: isHydrated,
+        enabled: isHydrated && enabled,
         // 전역 기본값 retry:1을 끈다 — 실패한 분석을 자동 재시도하면 방문자마다
         // LLM 왕복이 두 번 돈다. 재시도는 사용자가 명시적으로 요청할 때만.
         retry: false,

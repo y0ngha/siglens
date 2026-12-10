@@ -1,4 +1,8 @@
-import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import {
+    buildUsCloseSnapshot,
+    buildUsCloseSnapshotV2,
+} from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import ko from '../../../../../../messages/ko.json';
 import { dateLabelOf, toMarketWrapInput } from '../toMarketWrapInput';
 
 describe('dateLabelOf', () => {
@@ -293,5 +297,74 @@ describe('toMarketWrapInput: 서술 재료', () => {
         expect(toMarketWrapInput(snapshot)).toEqual(
             toMarketWrapInput(structuredClone(snapshot))
         );
+    });
+});
+
+describe('toMarketWrapInput: 스냅샷 v2', () => {
+    const input = toMarketWrapInput(buildUsCloseSnapshotV2());
+
+    it('새 자산은 글 입력용 라벨과 표시 형식으로 옮긴다', () => {
+        expect(input.assets.map(row => row.label)).toEqual([
+            '금',
+            '나스닥 100',
+            'WTI',
+            '천연가스',
+            '달러 인덱스',
+            '원/달러',
+            '비트코인',
+        ]);
+        expect(input.assets[6]).toEqual({
+            label: '비트코인',
+            value: '101,250.75',
+            changePct: '+1.80%',
+            note: '전 거래일 같은 시각 대비 +1.25%',
+        });
+    });
+
+    it('같은 시각 대비 값은 코드가 만든 문장으로 싣고, 없으면 note가 없다', () => {
+        expect({
+            wti: input.assets[2].note,
+            dollar: input.assets[4].note,
+            index: input.indices[0].note,
+            otherIndex: input.indices[1].note,
+        }).toEqual({
+            wti: '전 거래일 같은 시각 대비 -1.36%',
+            dollar: null,
+            index: '전 거래일 같은 시각 대비 +0.35%',
+            otherIndex: null,
+        });
+    });
+
+    it('note 문구는 화면 열 제목(colVsSameTime)과 같은 말이다', () => {
+        const column = ko.views['market-daily'].colVsSameTime;
+
+        expect({
+            column,
+            notePrefix: input.assets[2].note?.replace(/ [+-][\d.]+%$/, ''),
+        }).toEqual({
+            column: '전 거래일 같은 시각 대비',
+            notePrefix: '전 거래일 같은 시각 대비',
+        });
+    });
+
+    it('v1 스냅샷은 note가 모두 null이라 입력이 예전과 같다', () => {
+        const v1 = toMarketWrapInput(buildUsCloseSnapshot());
+
+        expect(
+            [...v1.indices, ...v1.sectors, ...v1.assets].map(row => row.note)
+        ).toEqual(
+            Array(
+                v1.indices.length + v1.sectors.length + v1.assets.length
+            ).fill(null)
+        );
+    });
+
+    it('core가 읽는 구조적 입력 타입 그대로다(note는 기존 필드)', () => {
+        expect(Object.keys(input.assets[1]).toSorted()).toEqual([
+            'changePct',
+            'label',
+            'note',
+            'value',
+        ]);
     });
 });

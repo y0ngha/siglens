@@ -11,7 +11,7 @@ import {
 import type {
     MarketArticleListItem,
     MarketArticleRecord,
-    UsCloseSnapshotV1,
+    UsCloseSnapshot,
 } from '@/entities/market-article/model';
 
 /**
@@ -30,7 +30,7 @@ export const ARTICLE_TITLE =
 
 export function articleDbRow(
     overrides: Partial<MarketArticleDbRow> = {},
-    snapshot: UsCloseSnapshotV1 = buildUsCloseSnapshot()
+    snapshot: UsCloseSnapshot = buildUsCloseSnapshot()
 ): MarketArticleDbRow {
     return {
         id: '7d9f3c52-3b8f-4a4e-8c0e-2f6a1b9d4e10',
@@ -62,7 +62,7 @@ export function articleDbRow(
 
 export function marketArticleRecord(
     overrides: Partial<MarketArticleDbRow> = {},
-    snapshot?: UsCloseSnapshotV1
+    snapshot?: UsCloseSnapshot
 ): MarketArticleRecord {
     return toArticleRecord(articleDbRow(overrides, snapshot));
 }

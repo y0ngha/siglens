@@ -1,7 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FIXTURE_SECTORS } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import {
+    FIXTURE_SECTORS,
+    FIXTURE_V2_ASSETS,
+} from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import type { QuoteRow } from '@/entities/market-article/model';
+import { articleAssetPricePrefix } from '@/shared/config/marketArticle';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { QuoteTable } from '../ui/QuoteTable';
 
@@ -96,5 +100,118 @@ describe('QuoteTable', () => {
         expect(
             screen.getAllByRole('columnheader').map(h => h.textContent)
         ).toEqual([LABELS.name, LABELS.price, LABELS.change]);
+    });
+});
+
+describe('QuoteTable: 전 거래일 같은 시각 대비 열 (스냅샷 v2)', () => {
+    const V2_LABELS = { ...LABELS, vsSameTime: '전 거래일 같은 시각 대비' };
+
+    function renderAssets(labels: typeof V2_LABELS | typeof LABELS) {
+        return renderWithIntl(
+            <QuoteTable
+                labels={labels}
+                rows={FIXTURE_V2_ASSETS}
+                currencySymbol="$"
+                currencyFor={symbol => articleAssetPricePrefix(symbol, '$')}
+                linkSymbols={false}
+            />
+        );
+    }
+
+    it('값이 있는 행이 있고 라벨이 있으면 열을 더하고 값은 부호와 함께 소수 둘째 자리로 보인다', () => {
+        renderAssets(V2_LABELS);
+
+        expect(
+            screen.getAllByRole('columnheader').map(h => h.textContent)
+        ).toEqual([
+            V2_LABELS.name,
+            V2_LABELS.price,
+            V2_LABELS.change,
+            V2_LABELS.vsSameTime,
+        ]);
+        const wti = screen.getByRole('row', { name: /WTI/ });
+        expect(within(wti).getByText('-1.36%')).toHaveClass(
+            'text-ui-danger-text'
+        );
+        expect(
+            within(screen.getByRole('row', { name: /천연가스/ })).getByText(
+                '+4.55%'
+            )
+        ).toHaveClass('text-ui-success-text');
+    });
+
+    it('값이 없는 행은 이 열만 -로 두고 나머지 열은 그대로 그린다', () => {
+        renderAssets(V2_LABELS);
+
+        const dollar = screen.getByRole('row', { name: /달러 인덱스/ });
+        expect(within(dollar).getByText('+0.10%')).toBeInTheDocument();
+        expect(
+            within(dollar)
+                .getAllByRole('cell')
+                .map(c => c.textContent)
+        ).toEqual(['104.25', '+0.10%', '-']);
+    });
+
+    it('새 자산 행을 모두 보인다', () => {
+        renderAssets(V2_LABELS);
+
+        expect(
+            screen
+                .getAllByRole('row')
+                .slice(1)
+                .map(r => r.firstChild?.textContent)
+        ).toEqual([
+            '금 (GCUSD)',
+            '나스닥 100 (^NDX)',
+            'WTI (CL=F)',
+            '천연가스 (NG=F)',
+            '달러 인덱스 (DX-Y.NYB)',
+            '원/달러 (KRW=X)',
+            '비트코인 (BTCUSD)',
+        ]);
+    });
+
+    it('가격 앞 기호는 자산마다 다르다: 지수·달러 인덱스는 없음, 환율은 원, 나머지는 달러', () => {
+        renderAssets(V2_LABELS);
+
+        const priceOf = (name: RegExp) =>
+            within(screen.getByRole('row', { name })).getAllByRole('cell')[0]
+                .textContent;
+        expect({
+            gold: priceOf(/금 \(/),
+            ndx: priceOf(/나스닥 100/),
+            wti: priceOf(/WTI/),
+            dollar: priceOf(/달러 인덱스/),
+            krw: priceOf(/원\/달러/),
+            btc: priceOf(/비트코인/),
+        }).toEqual({
+            gold: '$4,021.3',
+            ndx: '21,500.5',
+            wti: '$58.2',
+            dollar: '104.25',
+            krw: '₩1,432.5',
+            btc: '$101,250.75',
+        });
+    });
+
+    it('v1 글(값이 있는 행이 없다)은 라벨을 넘겨도 열이 없다', () => {
+        renderWithIntl(
+            <QuoteTable
+                labels={V2_LABELS}
+                rows={FIXTURE_SECTORS}
+                currencySymbol="$"
+                linkSymbols
+            />
+        );
+
+        expect(
+            screen.getAllByRole('columnheader').map(h => h.textContent)
+        ).toEqual([LABELS.name, LABELS.price, LABELS.change]);
+    });
+
+    it('라벨을 안 넘기면 값이 있어도 열을 그리지 않는다', () => {
+        renderAssets(LABELS);
+
+        expect(screen.getAllByRole('columnheader')).toHaveLength(3);
     });
 });

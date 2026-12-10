@@ -2962,7 +2962,9 @@
         "market-daily": {
             "askQuestion": "Tell me why the US market moved the way it did on {date}",
             "assetsCaption": "Gold futures price and change",
+            "assetsCaptionV2": "Gold and key asset prices and changes",
             "assetsHeading": "Gold price",
+            "assetsHeadingV2": "Gold and key assets",
             "colChange": "Change",
             "colClose": "Close",
             "colCompany": "Stock",
@@ -2978,6 +2980,7 @@
             "colTime": "Time (KST)",
             "colTiming": "Timing",
             "colValues": "Values",
+            "colVsSameTime": "Vs. same time, prev. session",
             "dataOnlyNotice": "The recap for {date} has tables only, without a written summary.",
             "earningsCaption": "Companies reporting earnings next session",
             "earningsHeading": "Earnings releases",

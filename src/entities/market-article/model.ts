@@ -27,6 +27,11 @@ export interface QuoteRow {
     changePct: number;
     /** 시세 기준 시각(ISO). 모르면 `null`. */
     asOf: string | null;
+    /**
+     * 전 거래일 **같은 ET 시각** 대비 등락률(%). 스냅샷 v2부터, `macro_snapshots`에 두 시점 값이 다 있을 때만 싣는다.
+     * 없는 것(v1 행, 슬롯 결측)은 필드 자체가 없다 — 저장 JSON에서 `undefined`는 사라진다.
+     */
+    vsPrevSameTimePct?: number;
 }
 
 /** 경제 캘린더 한 줄. `date`는 UTC 기준이다. */
@@ -84,7 +89,7 @@ export interface MarketArticleSource {
 
 /**
  * 미국 장 마감 글의 표 스냅샷 — 글과 메일의 **유일한 숫자 출처**다(`market_articles.data`).
- * 스키마가 바뀌면 `schemaVersion`을 올리고 옛 행을 읽는 경로를 함께 둔다.
+ * 스키마가 바뀌면 `schemaVersion`을 올리고 옛 행을 읽는 경로를 함께 둔다. 읽는 쪽은 `UsCloseSnapshot`(v1|v2)을 받는다.
  */
 export interface UsCloseSnapshotV1 {
     schemaVersion: 1;
@@ -98,7 +103,7 @@ export interface UsCloseSnapshotV1 {
     indices: QuoteRow[];
     /** SPDR 섹터 ETF 11개. */
     sectors: QuoteRow[];
-    /** 금(`GCUSD`)만. 유가·천연가스·달러 인덱스는 FMP 402라 stage 3에서 야후로 더한다. */
+    /** 금(`GCUSD`)만. v2는 나스닥 100·WTI·천연가스·달러 인덱스·원/달러·비트코인을 더한다(`UsCloseSnapshotV2`). */
     assets: QuoteRow[];
     treasury: SnapshotTreasury | null;
     /** 그 세션에 발표된 지표(중요도 Medium·High, 실제값 있음). */
@@ -111,6 +116,20 @@ export interface UsCloseSnapshotV1 {
     /** 못 모은 항목 이름(예: `treasury`, `earnings`). 글이 "없다"고 거짓 서술하지 않게 한다. */
     missing: string[];
 }
+
+/**
+ * v2: 자산 표에 `macro_snapshots`(15분 슬롯)에서 읽은 지표가 늘고, 시세 행이 `vsPrevSameTimePct`를 가질 수 있다.
+ * 나머지 필드는 v1과 같다. 새로 만드는 스냅샷은 항상 v2이고, 저장된 v1 행도 그대로 읽는다.
+ */
+export interface UsCloseSnapshotV2 extends Omit<
+    UsCloseSnapshotV1,
+    'schemaVersion'
+> {
+    schemaVersion: 2;
+}
+
+/** 저장된 스냅샷 — 읽는 경로(화면·메일·제목·모델 입력)는 이 합집합을 받는다. */
+export type UsCloseSnapshot = UsCloseSnapshotV1 | UsCloseSnapshotV2;
 
 /** 서술 단락의 주제. 순서는 글의 권장 순서다. */
 export const MARKET_ARTICLE_TOPICS = [
@@ -199,7 +218,7 @@ export interface MarketArticleRecord {
     title: string;
     summary: string | null;
     narrative: MarketArticleNarrative | null;
-    data: UsCloseSnapshotV1;
+    data: UsCloseSnapshot;
     sources: MarketArticleSource[];
     status: MarketArticleStatusValue;
     verification: MarketArticleVerification;
@@ -256,7 +275,7 @@ export interface MarketArticleUpsertInput extends MarketArticleKey {
     title: string;
     summary: string | null;
     narrative: MarketArticleNarrative | null;
-    data: UsCloseSnapshotV1;
+    data: UsCloseSnapshot;
     sources: MarketArticleSource[];
     status: MarketArticleStatusValue;
     verification: MarketArticleVerification;

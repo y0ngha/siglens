@@ -2962,7 +2962,9 @@
         "market-daily": {
             "askQuestion": "告诉我 {date} 美股为什么那样走",
             "assetsCaption": "黄金期货价格和涨跌幅",
+            "assetsCaptionV2": "黄金与主要资产的价格和涨跌幅",
             "assetsHeading": "黄金价格",
+            "assetsHeadingV2": "黄金与主要资产行情",
             "colChange": "涨跌幅",
             "colClose": "收盘价",
             "colCompany": "个股",
@@ -2978,6 +2980,7 @@
             "colTime": "时间（韩国时间）",
             "colTiming": "时间",
             "colValues": "数值",
+            "colVsSameTime": "较前一交易日同一时刻",
             "dataOnlyNotice": "{date} 的收盘综述仅提供行情表，没有文字说明。",
             "earningsCaption": "下一交易日发布财报的个股",
             "earningsHeading": "财报发布",

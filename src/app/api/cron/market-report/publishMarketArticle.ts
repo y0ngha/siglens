@@ -16,7 +16,7 @@ import type {
     MarketArticleNarrative,
     MarketArticleSource,
     MarketArticleVerification,
-    UsCloseSnapshotV1,
+    UsCloseSnapshot,
 } from '@/entities/market-article/model';
 import type { IndexNowQueueEntry } from '@/shared/api/indexNowQueue';
 import { MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
@@ -39,7 +39,7 @@ export const INDEXNOW_DELAY_MS = MS_PER_HOUR + 15 * MS_PER_MINUTE;
  * 이 링크를 없애면 여기도 함께 바꾼다.
  */
 export function countArticleInternalLinks(
-    snapshot: Pick<UsCloseSnapshotV1, 'sectors'>
+    snapshot: Pick<UsCloseSnapshot, 'sectors'>
 ): number {
     return 2 + snapshot.sectors.length;
 }
@@ -55,7 +55,7 @@ export interface PublishDeps {
 }
 
 export interface PublishInput {
-    snapshot: UsCloseSnapshotV1;
+    snapshot: UsCloseSnapshot;
     title: string;
     composed: ComposerResult;
     /** 이 시도를 포함한 시도 수. */
@@ -76,7 +76,7 @@ export interface PublishOutcome {
 }
 
 function citedSources(
-    snapshot: UsCloseSnapshotV1,
+    snapshot: UsCloseSnapshot,
     narrative: MarketArticleNarrative | null
 ): MarketArticleSource[] {
     if (narrative === null) return [];

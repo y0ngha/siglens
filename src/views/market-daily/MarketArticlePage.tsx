@@ -4,6 +4,7 @@ import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
 import type { MarketArticleRecord } from '@/entities/market-article/model';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard';
+import { articleAssetPricePrefix } from '@/shared/config/marketArticle';
 import {
     DEFAULT_LOCALE,
     LOCALE_HREFLANG,
@@ -171,17 +172,29 @@ export async function MarketArticlePage({
                 {snapshot.assets.length > 0 && (
                     <Section
                         id="market-article-assets"
-                        heading={t('assetsHeading')}
+                        heading={
+                            // v1은 금만 담는다(저장된 옛 행). 표 내용과 제목이 어긋나지 않게 키를 갈라 둔다.
+                            snapshot.schemaVersion === 1
+                                ? t('assetsHeading')
+                                : t('assetsHeadingV2')
+                        }
                     >
                         <QuoteTable
                             labels={{
-                                caption: t('assetsCaption'),
+                                caption:
+                                    snapshot.schemaVersion === 1
+                                        ? t('assetsCaption')
+                                        : t('assetsCaptionV2'),
                                 name: t('colName'),
                                 price: t('colPrice'),
                                 change: t('colChange'),
+                                vsSameTime: t('colVsSameTime'),
                             }}
                             rows={snapshot.assets}
                             currencySymbol="$"
+                            currencyFor={symbol =>
+                                articleAssetPricePrefix(symbol, '$')
+                            }
                             linkSymbols={false}
                         />
                     </Section>
