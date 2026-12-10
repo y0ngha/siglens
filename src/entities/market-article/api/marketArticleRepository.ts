@@ -1,0 +1,228 @@
+import 'server-only';
+import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
+import { marketArticles } from '@/shared/db/schema';
+import type { SiglensDatabase } from '@/shared/db/types';
+import { withRetry } from '@/shared/lib/withRetry';
+import {
+    toArticleListItem,
+    toArticleRecord,
+    toIndexEntry,
+} from '../lib/mapArticleRow';
+import {
+    US_CLOSE_KO_SCOPE,
+    type MarketArticleIndexEntry,
+    type MarketArticleKey,
+    type MarketArticleListItem,
+    type MarketArticleRecord,
+    type MarketArticleScope,
+    type MarketArticleUpsertInput,
+} from '../model';
+
+export interface MarketArticleRepository {
+    /** 키가 가리키는 글 한 건. 없으면 `null`. 상태(`failed` 포함)와 무관하게 돌려준다. */
+    findBySlug(key: MarketArticleKey): Promise<MarketArticleRecord | null>;
+    /**
+     * `sessionDate`보다 **앞선** 세션의 가장 최근 `published` 글. 전일 국채 금리처럼 "직전 발행분의 값"이 필요한
+     * 수집 단계가 쓴다. 없으면 `null`.
+     */
+    findPreviousPublished(
+        sessionDate: string,
+        scope?: MarketArticleScope
+    ): Promise<MarketArticleRecord | null>;
+    /**
+     * 허브와 직전 글 유사도 비교용 최근 글(`published`·`data_only`, 세션 날짜 역순). 표 스냅샷을 뺀 가벼운 행이다.
+     * `failed`는 글이 아니므로 뺀다.
+     */
+    listRecent(
+        limit: number,
+        scope?: MarketArticleScope
+    ): Promise<MarketArticleListItem[]>;
+    /** 사이트맵 대상: `published`이고 `indexable`인 글 중 세션 날짜가 `sinceDate` 이상인 것(역순). */
+    listIndexableSince(
+        sinceDate: string,
+        scope?: MarketArticleScope
+    ): Promise<MarketArticleIndexEntry[]>;
+    /**
+     * 같은 키가 있으면 갱신한다(크론이 두 번 불려도 한 행). **발행된 글을 `data_only`·`failed`로 되돌리지 않는다**:
+     * 늦게 끝난 실패 경로가 성공을 덮으면 색인된 글이 사라진다. 쓰지 않았으면 `false`다.
+     */
+    upsert(input: MarketArticleUpsertInput): Promise<boolean>;
+}
+
+/** 허브·유사도 비교에 보이는 상태. */
+const LISTED_STATUSES = ['published', 'data_only'] as const;
+
+function scopeFilter(scope: MarketArticleScope) {
+    return and(
+        eq(marketArticles.kind, scope.kind),
+        eq(marketArticles.market, scope.market),
+        eq(marketArticles.locale, scope.locale)
+    );
+}
+
+export class DrizzleMarketArticleRepository implements MarketArticleRepository {
+    constructor(private readonly db: SiglensDatabase) {}
+
+    async findBySlug(
+        key: MarketArticleKey
+    ): Promise<MarketArticleRecord | null> {
+        const [row] = await withRetry(
+            () =>
+                this.db
+                    .select()
+                    .from(marketArticles)
+                    .where(
+                        and(
+                            eq(marketArticles.kind, key.kind),
+                            eq(marketArticles.market, key.market),
+                            eq(marketArticles.slug, key.slug),
+                            eq(marketArticles.locale, key.locale)
+                        )
+                    )
+                    .limit(1),
+            DB_TRANSIENT_RETRY
+        );
+        return row === undefined ? null : toArticleRecord(row);
+    }
+
+    async findPreviousPublished(
+        sessionDate: string,
+        scope: MarketArticleScope = US_CLOSE_KO_SCOPE
+    ): Promise<MarketArticleRecord | null> {
+        const [row] = await withRetry(
+            () =>
+                this.db
+                    .select()
+                    .from(marketArticles)
+                    .where(
+                        and(
+                            scopeFilter(scope),
+                            eq(marketArticles.status, 'published'),
+                            lt(marketArticles.sessionDate, sessionDate)
+                        )
+                    )
+                    .orderBy(desc(marketArticles.sessionDate))
+                    .limit(1),
+            DB_TRANSIENT_RETRY
+        );
+        return row === undefined ? null : toArticleRecord(row);
+    }
+
+    async listRecent(
+        limit: number,
+        scope: MarketArticleScope = US_CLOSE_KO_SCOPE
+    ): Promise<MarketArticleListItem[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select({
+                        id: marketArticles.id,
+                        kind: marketArticles.kind,
+                        market: marketArticles.market,
+                        slug: marketArticles.slug,
+                        sessionDate: marketArticles.sessionDate,
+                        locale: marketArticles.locale,
+                        title: marketArticles.title,
+                        summary: marketArticles.summary,
+                        narrative: marketArticles.narrative,
+                        status: marketArticles.status,
+                        model: marketArticles.model,
+                        promptVersion: marketArticles.promptVersion,
+                        indexable: marketArticles.indexable,
+                        attempts: marketArticles.attempts,
+                        publishedAt: marketArticles.publishedAt,
+                        updatedAt: marketArticles.updatedAt,
+                    })
+                    .from(marketArticles)
+                    .where(
+                        and(
+                            scopeFilter(scope),
+                            inArray(marketArticles.status, [...LISTED_STATUSES])
+                        )
+                    )
+                    .orderBy(desc(marketArticles.sessionDate))
+                    .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.map(toArticleListItem);
+    }
+
+    async listIndexableSince(
+        sinceDate: string,
+        scope: MarketArticleScope = US_CLOSE_KO_SCOPE
+    ): Promise<MarketArticleIndexEntry[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select({
+                        slug: marketArticles.slug,
+                        sessionDate: marketArticles.sessionDate,
+                        publishedAt: marketArticles.publishedAt,
+                        updatedAt: marketArticles.updatedAt,
+                    })
+                    .from(marketArticles)
+                    .where(
+                        and(
+                            scopeFilter(scope),
+                            eq(marketArticles.status, 'published'),
+                            eq(marketArticles.indexable, true),
+                            gte(marketArticles.sessionDate, sinceDate)
+                        )
+                    )
+                    .orderBy(desc(marketArticles.sessionDate)),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.map(toIndexEntry);
+    }
+
+    async upsert(input: MarketArticleUpsertInput): Promise<boolean> {
+        const key = {
+            kind: input.kind,
+            market: input.market,
+            slug: input.slug,
+            locale: input.locale,
+        };
+        const mutable = {
+            sessionDate: input.sessionDate,
+            title: input.title,
+            summary: input.summary,
+            narrative: input.narrative,
+            data: input.data,
+            sources: input.sources,
+            status: input.status,
+            verification: input.verification,
+            model: input.model,
+            promptVersion: input.promptVersion,
+            indexable: input.indexable,
+            attempts: input.attempts,
+            publishedAt: input.publishedAt,
+        };
+        const written = await withRetry(
+            () =>
+                this.db
+                    .insert(marketArticles)
+                    .values({ ...key, ...mutable })
+                    .onConflictDoUpdate({
+                        target: [
+                            marketArticles.kind,
+                            marketArticles.market,
+                            marketArticles.slug,
+                            marketArticles.locale,
+                        ],
+                        // 키 열과 id·created_at은 바꾸지 않는다.
+                        // attempts는 늘기만 한다: 순서가 뒤바뀐 쓰기가 재시도 횟수를 낮추지 못하게 한다.
+                        set: {
+                            ...mutable,
+                            attempts: sql`GREATEST(${marketArticles.attempts}, excluded.attempts)`,
+                            updatedAt: sql`now()`,
+                        },
+                        // 발행된 행은 발행으로만 덮는다(DB-11과 같은 이유: 늦은 실패가 성공을 지우지 않는다).
+                        setWhere: sql`${marketArticles.status} <> 'published' OR excluded.status = 'published'`,
+                    })
+                    .returning({ id: marketArticles.id }),
+            DB_TRANSIENT_RETRY
+        );
+        return written.length > 0;
+    }
+}

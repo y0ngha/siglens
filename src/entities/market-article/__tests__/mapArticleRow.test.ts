@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest';
+import {
+    toArticleListItem,
+    toArticleRecord,
+    toIndexEntry,
+    type MarketArticleDbRow,
+} from '../lib/mapArticleRow';
+import { MarketArticleRowError } from '../lib/parseArticleJson';
+import {
+    FIXTURE_NARRATIVE,
+    FIXTURE_SOURCES,
+    buildUsCloseSnapshot,
+} from './fixtures/usCloseSnapshot';
+
+/**
+ * DB가 돌려주는 모양(타임스탬프는 `Date`, jsonb는 JSON 왕복을 거친 값)의 행. jsonb는 실제로 저장·조회를 거친 것처럼
+ * `JSON.parse(JSON.stringify(...))`를 통과시킨다.
+ */
+const roundTrip = (value: unknown): unknown =>
+    JSON.parse(JSON.stringify(value));
+
+function dbRow(
+    overrides: Partial<MarketArticleDbRow> = {}
+): MarketArticleDbRow {
+    return {
+        id: '7d9f3c52-3b8f-4a4e-8c0e-2f6a1b9d4e10',
+        kind: 'close',
+        market: 'us',
+        slug: '2026-12-09',
+        sessionDate: '2026-12-09',
+        locale: 'ko',
+        title: '12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
+        summary: FIXTURE_NARRATIVE.summary,
+        narrative: roundTrip(FIXTURE_NARRATIVE),
+        data: roundTrip(buildUsCloseSnapshot()),
+        sources: roundTrip(FIXTURE_SOURCES),
+        status: 'published',
+        verification: roundTrip({
+            attempts: [{ check: { ok: true, problems: [] }, review: null }],
+            seo: { indexable: true, reasons: [], similarity: 0.18 },
+            alerted: false,
+        }),
+        model: 'deepseek-v4.1-pro',
+        promptVersion: 'market-wrap-1',
+        indexable: true,
+        attempts: 1,
+        publishedAt: new Date('2026-12-09T21:41:07.123Z'),
+        createdAt: new Date('2026-12-09T21:40:00.000Z'),
+        updatedAt: new Date('2026-12-09T21:41:07.500Z'),
+        ...overrides,
+    };
+}
+
+describe('toArticleRecord', () => {
+    it('타임스탬프는 ISO 문자열로, jsonb는 모델 타입으로 돌려준다', () => {
+        const record = toArticleRecord(dbRow());
+        expect(record.publishedAt).toBe('2026-12-09T21:41:07.123Z');
+        expect(record.createdAt).toBe('2026-12-09T21:40:00.000Z');
+        expect(record.updatedAt).toBe('2026-12-09T21:41:07.500Z');
+        expect(record.narrative).toEqual(FIXTURE_NARRATIVE);
+        expect(record.sources).toEqual(FIXTURE_SOURCES);
+        expect(record.data).toEqual(buildUsCloseSnapshot());
+        expect(record.verification.seo?.similarity).toBe(0.18);
+        expect(record.verification.alerted).toBe(false);
+    });
+
+    it('데이터 캐시처럼 JSON을 왕복해도 같다(Date가 남지 않는다)', () => {
+        const record = toArticleRecord(dbRow());
+        expect(JSON.parse(JSON.stringify(record))).toEqual(record);
+    });
+
+    it('서술이 없는 행(data_only)은 narrative·summary·publishedAt이 null이다', () => {
+        const record = toArticleRecord(
+            dbRow({
+                status: 'data_only',
+                narrative: null,
+                summary: null,
+                model: null,
+                promptVersion: null,
+                indexable: false,
+                publishedAt: null,
+            })
+        );
+        expect(record.narrative).toBeNull();
+        expect(record.summary).toBeNull();
+        expect(record.publishedAt).toBeNull();
+        expect(record.indexable).toBe(false);
+    });
+
+    it('빈 verification({})은 시도 없음으로 읽는다', () => {
+        expect(
+            toArticleRecord(dbRow({ verification: {} })).verification
+        ).toEqual({ attempts: [] });
+    });
+
+    it('모양이 틀린 verification의 seo·alerted는 싣지 않는다', () => {
+        const record = toArticleRecord(
+            dbRow({
+                verification: {
+                    attempts: [],
+                    seo: { indexable: 'yes' },
+                    alerted: 1,
+                },
+            })
+        );
+        expect(record.verification).toEqual({ attempts: [] });
+    });
+
+    describe('깨진 jsonb는 던진다(빈 글로 읽지 않는다)', () => {
+        const cases: [string, Partial<MarketArticleDbRow>][] = [
+            ['data', { data: { schemaVersion: 2 } }],
+            ['data', { data: null }],
+            ['narrative', { narrative: { summary: 1, paragraphs: [] } }],
+            [
+                'narrative',
+                {
+                    narrative: {
+                        summary: '요약',
+                        paragraphs: [
+                            { topic: 'nope', body: '본문', sourceIds: [] },
+                        ],
+                    },
+                },
+            ],
+            ['sources', { sources: [{ id: 'x' }] }],
+            ['sources', { sources: {} }],
+            ['verification', { verification: [] }],
+            ['verification', { verification: { attempts: 'x' } }],
+        ];
+
+        it.each(cases)('%s 열: %j', (column, override) => {
+            expect(() => toArticleRecord(dbRow(override))).toThrow(
+                MarketArticleRowError
+            );
+            expect(() => toArticleRecord(dbRow(override))).toThrow(
+                `column=${column}`
+            );
+        });
+
+        it('오류 메시지에 slug가 있어 어느 행인지 알 수 있다', () => {
+            expect(() =>
+                toArticleRecord(dbRow({ data: null, slug: '2026-12-08' }))
+            ).toThrow('slug=2026-12-08');
+        });
+    });
+});
+
+describe('toArticleListItem', () => {
+    it('표 스냅샷·출처·검증 기록 없이 목록에 필요한 열만 돌려준다', () => {
+        const {
+            data: _data,
+            sources: _sources,
+            verification: _verification,
+            createdAt: _createdAt,
+            ...listColumns
+        } = dbRow();
+        const item = toArticleListItem(listColumns);
+        expect(Object.keys(item).toSorted()).toEqual(
+            [
+                'id',
+                'kind',
+                'market',
+                'slug',
+                'sessionDate',
+                'locale',
+                'title',
+                'summary',
+                'narrative',
+                'status',
+                'model',
+                'promptVersion',
+                'indexable',
+                'attempts',
+                'publishedAt',
+                'updatedAt',
+            ].toSorted()
+        );
+        expect(item.narrative).toEqual(FIXTURE_NARRATIVE);
+        expect(item.publishedAt).toBe('2026-12-09T21:41:07.123Z');
+    });
+});
+
+describe('toIndexEntry', () => {
+    it('사이트맵 한 줄에 필요한 값만 ISO 문자열로 돌려준다', () => {
+        expect(toIndexEntry(dbRow())).toEqual({
+            slug: '2026-12-09',
+            sessionDate: '2026-12-09',
+            publishedAt: '2026-12-09T21:41:07.123Z',
+            updatedAt: '2026-12-09T21:41:07.500Z',
+        });
+    });
+
+    it('발행 시각이 없으면 null이다', () => {
+        expect(
+            toIndexEntry(dbRow({ publishedAt: null })).publishedAt
+        ).toBeNull();
+    });
+});

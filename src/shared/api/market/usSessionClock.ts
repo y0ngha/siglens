@@ -88,6 +88,18 @@ export function previousTradingEtDay(etDay: number): number | null {
     return null;
 }
 
+/**
+ * `etDay` **보다 뒤의** 가장 가까운 거래일의 ET 날 번호. 탐색 상한 안에 없으면 `null`.
+ * 다음 세션 일정(실적·배당락·경제 지표)이 어느 날을 가리킬지 정할 때 쓴다 — 금요일 마감 글의 "다음 거래일"은
+ * 토요일이 아니라 월요일(월요일이 휴장이면 화요일)이다.
+ */
+export function nextTradingEtDay(etDay: number): number | null {
+    for (let ahead = 1; ahead <= MAX_TRADING_DAY_SEARCH_DAYS; ahead += 1) {
+        if (isTradingEtDay(etDay + ahead)) return etDay + ahead;
+    }
+    return null;
+}
+
 export interface UsSessionDay {
     /** 그 ET 날짜가 거래일인가(주말·휴장일이면 `false`). */
     tradingDay: boolean;

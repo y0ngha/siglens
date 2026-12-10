@@ -1,0 +1,83 @@
+[
+    {
+        "symbol": "COST",
+        "date": "2026-12-10",
+        "epsActual": null,
+        "epsEstimated": 4.95,
+        "revenueActual": null,
+        "revenueEstimated": 74897050000,
+        "lastUpdated": "2026-12-08"
+    },
+    {
+        "symbol": "PL",
+        "date": "2026-12-10",
+        "epsActual": null,
+        "epsEstimated": -0.025,
+        "revenueActual": null,
+        "revenueEstimated": 104168400,
+        "lastUpdated": "2026-12-09"
+    },
+    {
+        "symbol": "CIEN",
+        "date": "2026-12-10",
+        "epsActual": null,
+        "epsEstimated": 2.08,
+        "revenueActual": null,
+        "revenueEstimated": 1758103000,
+        "lastUpdated": "2026-12-09"
+    },
+    {
+        "symbol": "ESOA",
+        "date": "2026-12-11",
+        "epsActual": null,
+        "epsEstimated": 0.1833,
+        "revenueActual": null,
+        "revenueEstimated": 136733300,
+        "lastUpdated": "2026-12-07"
+    },
+    {
+        "symbol": "SGMOQ",
+        "date": "2026-12-11",
+        "epsActual": null,
+        "epsEstimated": -0.08,
+        "revenueActual": null,
+        "revenueEstimated": 500000,
+        "lastUpdated": "2026-12-09"
+    },
+    {
+        "symbol": "SHVLF",
+        "date": "2026-12-11",
+        "epsActual": null,
+        "epsEstimated": -0.02227,
+        "revenueActual": null,
+        "revenueEstimated": 4623401,
+        "lastUpdated": "2026-12-06"
+    },
+    {
+        "symbol": "JOUT",
+        "date": "2026-12-11",
+        "epsActual": null,
+        "epsEstimated": -0.79,
+        "revenueActual": null,
+        "revenueEstimated": 125048000,
+        "lastUpdated": "2026-12-08"
+    },
+    {
+        "symbol": "DGNX",
+        "date": "2026-12-11",
+        "epsActual": null,
+        "epsEstimated": null,
+        "revenueActual": null,
+        "revenueEstimated": null,
+        "lastUpdated": "2026-12-08"
+    },
+    {
+        "symbol": "BUKS",
+        "date": "2026-12-11",
+        "epsActual": null,
+        "epsEstimated": null,
+        "revenueActual": null,
+        "revenueEstimated": null,
+        "lastUpdated": "2026-12-09"
+    }
+]

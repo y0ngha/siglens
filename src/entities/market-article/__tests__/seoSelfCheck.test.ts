@@ -1,0 +1,256 @@
+import { describe, expect, it } from 'vitest';
+import { MARKET_ARTICLE_MIN_NARRATIVE_CHARS } from '@/shared/config/marketArticle';
+import { NARRATIVE_SIMILARITY_THRESHOLD } from '../lib/narrativeSimilarity';
+import {
+    DESCRIPTION_MAX_CHARS,
+    DESCRIPTION_MIN_CHARS,
+    MIN_INTERNAL_LINKS,
+    MIN_PARAGRAPHS,
+    TITLE_MAX_CHARS,
+    TITLE_MIN_CHARS,
+    seoSelfCheck,
+    type SeoSelfCheckInput,
+} from '../lib/seoSelfCheck';
+import type { MarketArticleNarrative } from '../model';
+import {
+    FIXTURE_INDICES,
+    FIXTURE_NARRATIVE,
+    FIXTURE_SECTORS,
+} from './fixtures/usCloseSnapshot';
+
+/** 서술의 공백 뺀 글자 수가 정확히 `chars`인 서술(단락 수는 `paragraphs`). */
+function narrativeOfLength(
+    chars: number,
+    paragraphs = 3
+): MarketArticleNarrative {
+    const each = Math.floor(chars / paragraphs);
+    const remainder = chars - each * paragraphs;
+    return {
+        summary: '',
+        paragraphs: Array.from({ length: paragraphs }, (_, index) => ({
+            topic: 'drivers' as const,
+            body: '가'.repeat(each + (index === 0 ? remainder : 0)),
+            sourceIds: [],
+        })),
+    };
+}
+
+const LONG_NARRATIVE = narrativeOfLength(
+    MARKET_ARTICLE_MIN_NARRATIVE_CHARS + 20
+);
+
+const PASSING: SeoSelfCheckInput = {
+    title: '12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
+    description: FIXTURE_NARRATIVE.summary,
+    narrative: LONG_NARRATIVE,
+    snapshot: { indices: FIXTURE_INDICES, sectors: FIXTURE_SECTORS },
+    internalLinkCount: 5,
+    jsonLd: {
+        headline: '12월 9일 미국 증시 마감',
+        datePublished: '2026-12-09T21:40:00.000Z',
+        url: 'https://siglens.io/market/daily/us/2026-12-09',
+    },
+    duplicateSession: false,
+    similarity: 0.2,
+};
+
+describe('seoSelfCheck', () => {
+    it('모든 조건을 채우면 색인 대상이다', () => {
+        expect(seoSelfCheck(PASSING)).toEqual({ indexable: true, reasons: [] });
+    });
+
+    it('비교할 직전 글이 없어도(similarity null) 통과한다', () => {
+        expect(seoSelfCheck({ ...PASSING, similarity: null }).indexable).toBe(
+            true
+        );
+    });
+
+    describe('제목', () => {
+        it('하한 미만이면 title_length다', () => {
+            const title = '가'.repeat(TITLE_MIN_CHARS - 1);
+            expect(seoSelfCheck({ ...PASSING, title }).reasons).toEqual([
+                'title_length',
+            ]);
+        });
+
+        it('상한 초과면 title_length다', () => {
+            const title = '가'.repeat(TITLE_MAX_CHARS + 1);
+            expect(seoSelfCheck({ ...PASSING, title }).reasons).toEqual([
+                'title_length',
+            ]);
+        });
+
+        it('경계(하한·상한 정확히)는 통과한다', () => {
+            for (const length of [TITLE_MIN_CHARS, TITLE_MAX_CHARS])
+                expect(
+                    seoSelfCheck({ ...PASSING, title: '가'.repeat(length) })
+                        .reasons
+                ).toEqual([]);
+        });
+    });
+
+    describe('설명', () => {
+        it('없으면 description_length다', () => {
+            expect(
+                seoSelfCheck({ ...PASSING, description: null }).reasons
+            ).toEqual(['description_length']);
+        });
+
+        it('하한 미만·상한 초과면 description_length이고 경계는 통과한다', () => {
+            const under = '가'.repeat(DESCRIPTION_MIN_CHARS - 1);
+            const over = '가'.repeat(DESCRIPTION_MAX_CHARS + 1);
+            expect(
+                seoSelfCheck({ ...PASSING, description: under }).reasons
+            ).toEqual(['description_length']);
+            expect(
+                seoSelfCheck({ ...PASSING, description: over }).reasons
+            ).toEqual(['description_length']);
+            for (const length of [DESCRIPTION_MIN_CHARS, DESCRIPTION_MAX_CHARS])
+                expect(
+                    seoSelfCheck({
+                        ...PASSING,
+                        description: '가'.repeat(length),
+                    }).reasons
+                ).toEqual([]);
+        });
+    });
+
+    describe('서술', () => {
+        it('서술이 없으면(data_only) no_narrative다', () => {
+            expect(
+                seoSelfCheck({ ...PASSING, narrative: null }).reasons
+            ).toEqual(['no_narrative']);
+        });
+
+        it('최소 글자 수 직전은 narrative_too_short, 정확히 최소면 통과한다', () => {
+            const under = narrativeOfLength(
+                MARKET_ARTICLE_MIN_NARRATIVE_CHARS - 1
+            );
+            const exact = narrativeOfLength(MARKET_ARTICLE_MIN_NARRATIVE_CHARS);
+            expect(
+                seoSelfCheck({ ...PASSING, narrative: under }).reasons
+            ).toEqual(['narrative_too_short']);
+            expect(
+                seoSelfCheck({ ...PASSING, narrative: exact }).reasons
+            ).toEqual([]);
+        });
+
+        it('공백과 줄바꿈은 글자 수에 세지 않는다', () => {
+            const padded: MarketArticleNarrative = {
+                summary: '',
+                paragraphs: narrativeOfLength(
+                    MARKET_ARTICLE_MIN_NARRATIVE_CHARS - 1
+                ).paragraphs.map(paragraph => ({
+                    ...paragraph,
+                    body: `${paragraph.body}   \n  `,
+                })),
+            };
+            expect(
+                seoSelfCheck({ ...PASSING, narrative: padded }).reasons
+            ).toEqual(['narrative_too_short']);
+        });
+
+        it('단락이 최소보다 적으면 paragraph_count다', () => {
+            const two = narrativeOfLength(
+                MARKET_ARTICLE_MIN_NARRATIVE_CHARS + 50,
+                MIN_PARAGRAPHS - 1
+            );
+            expect(
+                seoSelfCheck({ ...PASSING, narrative: two }).reasons
+            ).toEqual(['paragraph_count']);
+        });
+    });
+
+    describe('표와 링크', () => {
+        it('지수나 섹터 표가 비면 no_tables다', () => {
+            expect(
+                seoSelfCheck({
+                    ...PASSING,
+                    snapshot: { indices: [], sectors: FIXTURE_SECTORS },
+                }).reasons
+            ).toEqual(['no_tables']);
+            expect(
+                seoSelfCheck({
+                    ...PASSING,
+                    snapshot: { indices: FIXTURE_INDICES, sectors: [] },
+                }).reasons
+            ).toEqual(['no_tables']);
+        });
+
+        it('내부 링크가 하한 미만이면 internal_links이고 하한은 통과한다', () => {
+            expect(
+                seoSelfCheck({
+                    ...PASSING,
+                    internalLinkCount: MIN_INTERNAL_LINKS - 1,
+                }).reasons
+            ).toEqual(['internal_links']);
+            expect(
+                seoSelfCheck({
+                    ...PASSING,
+                    internalLinkCount: MIN_INTERNAL_LINKS,
+                }).reasons
+            ).toEqual([]);
+        });
+    });
+
+    describe('JSON-LD 필수 필드', () => {
+        it.each(['headline', 'datePublished', 'url'] as const)(
+            '%s가 null이면 jsonld_missing_field다',
+            field => {
+                expect(
+                    seoSelfCheck({
+                        ...PASSING,
+                        jsonLd: { ...PASSING.jsonLd, [field]: null },
+                    }).reasons
+                ).toEqual(['jsonld_missing_field']);
+            }
+        );
+
+        it('공백뿐인 값도 비어 있는 것으로 본다', () => {
+            expect(
+                seoSelfCheck({
+                    ...PASSING,
+                    jsonLd: { ...PASSING.jsonLd, url: '   ' },
+                }).reasons
+            ).toEqual(['jsonld_missing_field']);
+        });
+    });
+
+    describe('중복과 유사도', () => {
+        it('같은 세션이 이미 발행됐으면 duplicate_session이다', () => {
+            expect(
+                seoSelfCheck({ ...PASSING, duplicateSession: true }).reasons
+            ).toEqual(['duplicate_session']);
+        });
+
+        it('유사도가 임계값 직전이면 통과, 임계값이면 too_similar다', () => {
+            expect(
+                seoSelfCheck({
+                    ...PASSING,
+                    similarity: NARRATIVE_SIMILARITY_THRESHOLD - 0.01,
+                }).reasons
+            ).toEqual([]);
+            expect(
+                seoSelfCheck({
+                    ...PASSING,
+                    similarity: NARRATIVE_SIMILARITY_THRESHOLD,
+                }).reasons
+            ).toEqual(['too_similar']);
+        });
+    });
+
+    it('여러 조건이 걸리면 이유를 모두 돌려준다', () => {
+        const result = seoSelfCheck({
+            ...PASSING,
+            narrative: null,
+            internalLinkCount: 0,
+            duplicateSession: true,
+        });
+        expect(result.indexable).toBe(false);
+        expect(result.reasons).toEqual([
+            'no_narrative',
+            'internal_links',
+            'duplicate_session',
+        ]);
+    });
+});

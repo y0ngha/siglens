@@ -112,6 +112,29 @@ export const SIGNAL_SCAN_OUTCOME_VALUES = [
 ] as const;
 export type SignalScanOutcome = (typeof SIGNAL_SCAN_OUTCOME_VALUES)[number];
 
+/** `market_articles.kind`의 허용 값 — 마이그레이션 CHECK와 같다. */
+export const MARKET_ARTICLE_KIND_VALUES = [
+    'close',
+    'preopen',
+    'issue',
+] as const;
+export type MarketArticleKindValue =
+    (typeof MARKET_ARTICLE_KIND_VALUES)[number];
+
+/** `market_articles.market`의 허용 값 — 마이그레이션 CHECK와 같다. */
+export const MARKET_ARTICLE_MARKET_VALUES = ['us', 'kr'] as const;
+export type MarketArticleMarketValue =
+    (typeof MARKET_ARTICLE_MARKET_VALUES)[number];
+
+/** `market_articles.status`의 허용 값 — 마이그레이션 CHECK와 같다. */
+export const MARKET_ARTICLE_STATUS_VALUES = [
+    'published',
+    'data_only',
+    'failed',
+] as const;
+export type MarketArticleStatusValue =
+    (typeof MARKET_ARTICLE_STATUS_VALUES)[number];
+
 /** 공유 가능한 분석 종류 — Postgres enum이자 UI 판별자로 함께 쓴다. */
 export const SHAREABLE_KIND_VALUES = [
     'chart',

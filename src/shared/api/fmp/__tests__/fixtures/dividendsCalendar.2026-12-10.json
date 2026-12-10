@@ -1,0 +1,134 @@
+[
+    {
+        "symbol": "ADP",
+        "date": "2026-12-11",
+        "recordDate": "2026-12-11",
+        "paymentDate": "2027-01-01",
+        "declarationDate": "2026-11-10",
+        "adjDividend": 1.9,
+        "dividend": 1.9,
+        "yield": 2.1746559383640376,
+        "frequency": "Quarterly"
+    },
+    {
+        "symbol": "BCAT",
+        "date": "2026-12-11",
+        "recordDate": "2026-12-11",
+        "paymentDate": "2026-12-22",
+        "declarationDate": "2026-09-10",
+        "adjDividend": 0.25012,
+        "dividend": 0.25012,
+        "yield": 24.376012708498816,
+        "frequency": "Monthly"
+    },
+    {
+        "symbol": "BKNG",
+        "date": "2026-12-11",
+        "recordDate": "2026-12-11",
+        "paymentDate": "2026-12-31",
+        "declarationDate": "2026-11-01",
+        "adjDividend": 0.42,
+        "dividend": 0.42,
+        "yield": 1.080941963711234,
+        "frequency": "Quarterly"
+    },
+    {
+        "symbol": "WMB",
+        "date": "2026-12-11",
+        "recordDate": "2026-12-11",
+        "paymentDate": "2026-12-28",
+        "declarationDate": "2026-10-27",
+        "adjDividend": 0.525,
+        "dividend": 0.525,
+        "yield": 2.863376056722116,
+        "frequency": "Quarterly"
+    },
+    {
+        "symbol": "WMT",
+        "date": "2026-12-11",
+        "recordDate": "2026-12-11",
+        "paymentDate": "2027-01-04",
+        "declarationDate": "2026-02-19",
+        "adjDividend": 0.2475,
+        "dividend": 0.2475,
+        "yield": 0.7843447948027253,
+        "frequency": "Quarterly"
+    },
+    {
+        "symbol": "OXY",
+        "date": "2026-12-10",
+        "recordDate": "2026-12-10",
+        "paymentDate": "2027-01-15",
+        "declarationDate": "2026-10-26",
+        "adjDividend": 0.28,
+        "dividend": 0.28,
+        "yield": 1.985294117647059,
+        "frequency": "Quarterly"
+    },
+    {
+        "symbol": "TSM",
+        "date": "2026-12-10",
+        "recordDate": "2026-12-10",
+        "paymentDate": "2027-01-07",
+        "declarationDate": "2026-08-11",
+        "adjDividend": 1.06012,
+        "dividend": 1.06012,
+        "yield": 1.1816975661189701,
+        "frequency": "Quarterly"
+    },
+    {
+        "symbol": "AKO-B",
+        "date": "2026-12-11",
+        "recordDate": "2026-12-11",
+        "paymentDate": "",
+        "declarationDate": "",
+        "adjDividend": 0.32484,
+        "dividend": 0.32484,
+        "yield": 6.176787030213707,
+        "frequency": "Irregular"
+    },
+    {
+        "symbol": "AKO-A",
+        "date": "2026-12-11",
+        "recordDate": "2026-12-11",
+        "paymentDate": "",
+        "declarationDate": "2026-11-27",
+        "adjDividend": 0.29383,
+        "dividend": 0.29383,
+        "yield": 6.660148731408574,
+        "frequency": "Irregular"
+    },
+    {
+        "symbol": "IVTJY",
+        "date": "2026-12-11",
+        "recordDate": "2026-12-11",
+        "paymentDate": "2027-01-15",
+        "declarationDate": "",
+        "adjDividend": 0.48459,
+        "dividend": 0.48459,
+        "yield": 7.072659932659932,
+        "frequency": "Semi-Annual"
+    },
+    {
+        "symbol": "LNVGF",
+        "date": "2026-12-11",
+        "recordDate": "2026-12-11",
+        "paymentDate": "2026-12-23",
+        "declarationDate": "",
+        "adjDividend": 0.0114831,
+        "dividend": 0.0114831,
+        "yield": 2.2237999999999993,
+        "frequency": "Semi-Annual"
+    },
+    {
+        "symbol": "CHAD",
+        "date": "2026-12-11",
+        "recordDate": "2026-12-11",
+        "paymentDate": "2026-12-14",
+        "declarationDate": "2026-11-16",
+        "adjDividend": 0.0053,
+        "dividend": 0.0053,
+        "yield": 3.6014329580348017,
+        "frequency": "Daily"
+    }
+]

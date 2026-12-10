@@ -406,6 +406,13 @@ export const ENV_REGISTRY = [
         note: 'Turns cache tag synchronisation across replicas off.',
     },
     {
+        name: 'MARKET_REPORT_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Market-close article cron kill switch; unset = enabled, false/0/off/no turns it off (pages keep the last published article).',
+    },
+    {
         // SSM 전용(운영 안전장치). report/off로 두면 check-env.sh가 배포마다 경고한다.
         name: 'MIGRATION_GATE',
         requirement: 'override',

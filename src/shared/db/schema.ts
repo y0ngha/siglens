@@ -33,6 +33,9 @@ import {
     MAIL_ALERT_CONSENT_SOURCE_VALUES,
     MAIL_ALERT_DELIVERY_STATUS_VALUES,
     MAIL_ALERT_TOPIC_KIND_VALUES,
+    MARKET_ARTICLE_KIND_VALUES,
+    MARKET_ARTICLE_MARKET_VALUES,
+    MARKET_ARTICLE_STATUS_VALUES,
     OAUTH_PROVIDER_VALUES,
     PRICE_ALERT_APPROACH_VALUES,
     PRICE_ALERT_BASIS_VALUES,
@@ -2609,4 +2612,90 @@ export const signalScanSessions = pgTable(
             .$onUpdateFn(nowFn),
     },
     table => [primaryKey({ columns: [table.market, table.sessionDate] })]
+);
+
+/**
+ * 시장 글(`/market/daily`) — 세션마다 코드가 만든 표 스냅샷(`data`)과 AI 서술(`narrative`)을 함께 보관한다.
+ *
+ * - 한 글 = (`kind`, `market`, `slug`, `locale`). 미국 장 마감 글의 `slug`는 세션 날짜(`YYYY-MM-DD`, ET)다.
+ *   크론이 두 번 불려도 같은 키로 upsert되므로 한 번만 만들어진다.
+ * - `status`: `published`(서술 검증 통과), `data_only`(검증 실패, 표만), `failed`(생성 실패, 다음 틱이 `attempts`
+ *   미만이면 다시 시도). 색인 여부는 `indexable`이 정한다 — `published`여도 SEO 자가 점검이 실패하면 false다.
+ * - `narrative`·`summary`·`model`·`prompt_version`은 서술이 없으면(`data_only`, `failed`) null이다. 제목은 코드가
+ *   스냅샷으로 만든다(모델이 쓰지 않는다).
+ * - `data`는 `UsCloseSnapshotV1`(`entities/market-article/model.ts`), `narrative`는 `{ summary, paragraphs }`,
+ *   `verification`은 시도별 검사·리뷰 기록이다. 모양의 정본은 entity 모델이고 DB는 jsonb로만 안다
+ *   (shared는 entities를 import하지 않는다).
+ *
+ * 공개 콘텐츠라 개인 식별 정보가 없다.
+ */
+export const marketArticles = pgTable(
+    'market_articles',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        kind: text('kind', { enum: MARKET_ARTICLE_KIND_VALUES }).notNull(),
+        market: text('market', {
+            enum: MARKET_ARTICLE_MARKET_VALUES,
+        }).notNull(),
+        slug: text('slug').notNull(),
+        /** 그 세션의 날짜(`YYYY-MM-DD`) — 미국은 ET 기준. */
+        sessionDate: date('session_date').notNull(),
+        locale: contentLocaleEnum('locale').notNull().default('ko'),
+        title: text('title').notNull(),
+        summary: text('summary'),
+        narrative: jsonb('narrative'),
+        data: jsonb('data').notNull(),
+        sources: jsonb('sources')
+            .notNull()
+            .default(sql`'[]'::jsonb`),
+        status: text('status', {
+            enum: MARKET_ARTICLE_STATUS_VALUES,
+        }).notNull(),
+        verification: jsonb('verification')
+            .notNull()
+            .default(sql`'{}'::jsonb`),
+        model: text('model'),
+        promptVersion: text('prompt_version'),
+        /** 색인 대상 여부. SEO 자가 점검(`seoSelfCheck`)을 통과한 `published`만 true. */
+        indexable: boolean('indexable').notNull().default(false),
+        /** 지금까지의 생성 시도 수. 세션 게이트가 `failed` 재시도 상한을 판정한다. */
+        attempts: integer('attempts').notNull().default(0),
+        /** 서술이 발행된 시각. 아직 발행 전이거나 실패면 null. */
+        publishedAt: timestamp('published_at', { withTimezone: true }),
+        createdAt: timestamp('created_at', { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+        updatedAt: timestamp('updated_at', { withTimezone: true })
+            .notNull()
+            .defaultNow()
+            .$onUpdateFn(nowFn),
+    },
+    table => [
+        check(
+            'market_articles_kind_check',
+            sql`${table.kind} IN ('close','preopen','issue')`
+        ),
+        check(
+            'market_articles_market_check',
+            sql`${table.market} IN ('us','kr')`
+        ),
+        check(
+            'market_articles_status_check',
+            sql`${table.status} IN ('published','data_only','failed')`
+        ),
+        // upsert의 충돌 대상이자 "같은 날 중복 발행 금지"의 근거.
+        uniqueIndex('market_articles_kind_market_slug_locale_uidx').on(
+            table.kind,
+            table.market,
+            table.slug,
+            table.locale
+        ),
+        // 허브·최신 글·사이트맵: 시장·종류·로케일별 세션 날짜 역순 범위 스캔.
+        index('market_articles_recent_idx').on(
+            table.market,
+            table.kind,
+            table.locale,
+            table.sessionDate.desc()
+        ),
+    ]
 );

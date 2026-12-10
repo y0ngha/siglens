@@ -1,0 +1,413 @@
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+import {
+    afterAll,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
+import * as schema from '@/shared/db/schema';
+import { LOCALES } from '@/shared/i18n/locales';
+import { describeTarget } from '../../../../db/scripts/lib/dbTarget';
+import migrationSql from '../../../../drizzle/0071_market_articles.sql?raw';
+import { DrizzleMarketArticleRepository } from '../api/marketArticleRepository';
+import type { MarketArticleUpsertInput } from '../model';
+import {
+    FIXTURE_NARRATIVE,
+    FIXTURE_SOURCES,
+    buildUsCloseSnapshot,
+} from './fixtures/usCloseSnapshot';
+
+vi.mock('server-only', () => ({}));
+
+/**
+ * 시장 글 저장소(`market_articles`)를 진짜 Postgres에서 본다(TESTING.md#TE-55). 충돌 갱신(`ON CONFLICT ... WHERE`),
+ * "발행된 글을 되돌리지 않는다", 세션 날짜 경계, CHECK는 모킹된 DB로는 보이지 않는다.
+ * `TEST_DATABASE_URL`이 없으면 건너뛴다. 로컬 실행:
+ *   yarn db:dev:up
+ *   TEST_DATABASE_URL=postgres://siglens:siglens@localhost:5435/siglens_dev yarn test marketArticleRepository.db.test.ts
+ * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 `0071_market_articles.sql`을 적용한 뒤 끝나면 스키마를 지운다.
+ * 마이그레이션이 쓰는 `content_locale` 타입은 임시 스키마에 같은 값으로 만든다(공용 스키마에 기대지 않는다).
+ */
+const URL = process.env.TEST_DATABASE_URL;
+const SCHEMA = `market_articles_test_${process.pid}`;
+
+const MIGRATION_STATEMENTS = migrationSql.split('--> statement-breakpoint');
+
+/** 세션 날짜 `date`의 발행된 글. 날짜 문자열이 slug·세션 날짜·스냅샷에 모두 들어간다. */
+function published(
+    date: string,
+    overrides: Partial<MarketArticleUpsertInput> = {}
+): MarketArticleUpsertInput {
+    return {
+        kind: 'close',
+        market: 'us',
+        slug: date,
+        locale: 'ko',
+        sessionDate: date,
+        title: `${date} 미국 증시 마감`,
+        summary: FIXTURE_NARRATIVE.summary,
+        narrative: FIXTURE_NARRATIVE,
+        data: buildUsCloseSnapshot({ sessionDate: date }),
+        sources: FIXTURE_SOURCES,
+        status: 'published',
+        verification: {
+            attempts: [{ check: { ok: true, problems: [] }, review: null }],
+        },
+        model: 'deepseek-v4.1-pro',
+        promptVersion: 'market-wrap-1',
+        indexable: true,
+        attempts: 1,
+        publishedAt: new Date('2026-12-09T21:41:07.123Z'),
+        ...overrides,
+    };
+}
+
+const failed = (
+    date: string,
+    overrides: Partial<MarketArticleUpsertInput> = {}
+): MarketArticleUpsertInput =>
+    published(date, {
+        status: 'failed',
+        summary: null,
+        narrative: null,
+        model: null,
+        promptVersion: null,
+        indexable: false,
+        publishedAt: null,
+        attempts: 1,
+        ...overrides,
+    });
+
+const dataOnly = (date: string): MarketArticleUpsertInput =>
+    failed(date, { status: 'data_only', attempts: 2 });
+
+describe.skipIf(!URL)(
+    '시장 글 저장소가 진짜 Postgres에서 규칙대로 동작한다',
+    () => {
+        const admin = postgres(URL as string, { max: 1 });
+        const client = postgres(URL as string, {
+            max: 2,
+            connection: { search_path: SCHEMA },
+        });
+        const repo = new DrizzleMarketArticleRepository(
+            drizzle(client, { schema })
+        );
+        const key = (slug: string) => ({
+            kind: 'close' as const,
+            market: 'us' as const,
+            slug,
+            locale: 'ko' as const,
+        });
+
+        beforeAll(async () => {
+            const target = describeTarget(URL as string);
+            if (!target.isLocal || target.viaTunnel) {
+                throw new Error(
+                    `refusing to run against a non-local database: ${target.host}`
+                );
+            }
+            await admin.unsafe(`CREATE SCHEMA "${SCHEMA}"`);
+            await client.unsafe(
+                `CREATE TYPE "content_locale" AS ENUM (${LOCALES.map(l => `'${l}'`).join(',')})`
+            );
+            await MIGRATION_STATEMENTS.reduce(
+                (previous, statement) =>
+                    previous.then(() =>
+                        client.unsafe(statement).then(() => {})
+                    ),
+                Promise.resolve()
+            );
+        });
+
+        beforeEach(async () => {
+            await client.unsafe('TRUNCATE "market_articles"');
+        });
+
+        afterAll(async () => {
+            await admin?.unsafe(`DROP SCHEMA IF EXISTS "${SCHEMA}" CASCADE`);
+            await client?.end();
+            await admin?.end();
+        });
+
+        describe('upsert와 findBySlug', () => {
+            it('새 글을 쓰고 같은 모양으로 읽는다(날짜는 ISO 문자열)', async () => {
+                await expect(
+                    repo.upsert(published('2026-12-09'))
+                ).resolves.toBe(true);
+                const record = await repo.findBySlug(key('2026-12-09'));
+                expect(record).toMatchObject({
+                    slug: '2026-12-09',
+                    sessionDate: '2026-12-09',
+                    status: 'published',
+                    indexable: true,
+                    attempts: 1,
+                    publishedAt: '2026-12-09T21:41:07.123Z',
+                    narrative: FIXTURE_NARRATIVE,
+                    sources: FIXTURE_SOURCES,
+                });
+                expect(record?.data).toEqual(
+                    buildUsCloseSnapshot({ sessionDate: '2026-12-09' })
+                );
+            });
+
+            it('없는 키는 null이다(다른 로케일·종류·slug 모두)', async () => {
+                await repo.upsert(published('2026-12-09'));
+                await expect(
+                    repo.findBySlug(key('2026-12-08'))
+                ).resolves.toBeNull();
+                await expect(
+                    repo.findBySlug({ ...key('2026-12-09'), locale: 'en' })
+                ).resolves.toBeNull();
+                await expect(
+                    repo.findBySlug({ ...key('2026-12-09'), kind: 'preopen' })
+                ).resolves.toBeNull();
+            });
+
+            it('같은 키로 다시 쓰면 한 행만 남고 실패 행은 재시도 결과로 갱신된다', async () => {
+                await repo.upsert(failed('2026-12-09'));
+                const snapshot = () =>
+                    client<
+                        {
+                            id: string;
+                            status: string;
+                            created: number;
+                            updated: number;
+                        }[]
+                    >`SELECT id, status,
+                    extract(epoch FROM created_at)::float8 AS created,
+                    extract(epoch FROM updated_at)::float8 AS updated
+                  FROM market_articles`;
+                // 실시간 대기 대신 기존 행의 시각을 과거로 돌려 updated_at이 갱신됐는지 구분한다.
+                await client`UPDATE market_articles
+                    SET created_at = created_at - interval '1 minute',
+                        updated_at = updated_at - interval '1 minute'`;
+                const [before] = await snapshot();
+
+                await expect(
+                    repo.upsert(published('2026-12-09', { attempts: 2 }))
+                ).resolves.toBe(true);
+
+                const rows = await snapshot();
+                expect(rows).toHaveLength(1);
+                expect(rows[0]?.status).toBe('published');
+                expect(rows[0]?.id).toBe(before?.id);
+                expect(rows[0]?.created).toBe(before?.created);
+                expect(rows[0]?.updated).toBeGreaterThan(
+                    before?.updated ?? Infinity
+                );
+                const record = await repo.findBySlug(key('2026-12-09'));
+                expect(record?.attempts).toBe(2);
+                expect(record?.narrative).toEqual(FIXTURE_NARRATIVE);
+            });
+
+            it('다른 로케일은 같은 slug여도 다른 행이다', async () => {
+                await repo.upsert(published('2026-12-09'));
+                await repo.upsert(published('2026-12-09', { locale: 'en' }));
+                const [count] = await client<
+                    { n: number }[]
+                >`SELECT count(*)::int AS n FROM market_articles`;
+                expect(count?.n).toBe(2);
+            });
+
+            it('발행된 글을 data_only나 failed로 되돌리지 않는다', async () => {
+                await repo.upsert(published('2026-12-09'));
+                await expect(repo.upsert(dataOnly('2026-12-09'))).resolves.toBe(
+                    false
+                );
+                await expect(repo.upsert(failed('2026-12-09'))).resolves.toBe(
+                    false
+                );
+                const record = await repo.findBySlug(key('2026-12-09'));
+                expect(record?.status).toBe('published');
+                expect(record?.narrative).toEqual(FIXTURE_NARRATIVE);
+                expect(record?.attempts).toBe(1);
+            });
+
+            it('attempts는 낮아지지 않는다(순서가 뒤바뀐 쓰기)', async () => {
+                await repo.upsert(dataOnly('2026-12-09'));
+                await repo.upsert(failed('2026-12-09', { attempts: 1 }));
+                expect(
+                    (await repo.findBySlug(key('2026-12-09')))?.attempts
+                ).toBe(2);
+                await repo.upsert(failed('2026-12-09', { attempts: 3 }));
+                expect(
+                    (await repo.findBySlug(key('2026-12-09')))?.attempts
+                ).toBe(3);
+            });
+
+            it('발행된 글을 다시 발행하는 것은 허용한다(제목·색인 갱신)', async () => {
+                await repo.upsert(published('2026-12-09'));
+                await expect(
+                    repo.upsert(
+                        published('2026-12-09', {
+                            title: '고친 제목',
+                            indexable: false,
+                        })
+                    )
+                ).resolves.toBe(true);
+                const record = await repo.findBySlug(key('2026-12-09'));
+                expect(record?.title).toBe('고친 제목');
+                expect(record?.indexable).toBe(false);
+            });
+
+            it('data_only 행은 failed로도, 발행으로도 갱신된다', async () => {
+                await repo.upsert(dataOnly('2026-12-09'));
+                await expect(repo.upsert(failed('2026-12-09'))).resolves.toBe(
+                    true
+                );
+                await expect(
+                    repo.upsert(published('2026-12-09'))
+                ).resolves.toBe(true);
+                expect((await repo.findBySlug(key('2026-12-09')))?.status).toBe(
+                    'published'
+                );
+            });
+
+            it('허용되지 않은 상태·종류·시장은 CHECK가 막는다', async () => {
+                const insert = (kind: string, market: string, status: string) =>
+                    client.unsafe(
+                        `INSERT INTO market_articles (kind, market, slug, session_date, title, data, status)
+                     VALUES ('${kind}', '${market}', 'x', '2026-12-09', 't', '{}', '${status}')`
+                    );
+                await expect(
+                    insert('close', 'us', 'draft')
+                ).rejects.toMatchObject({
+                    code: '23514',
+                });
+                await expect(
+                    insert('weekly', 'us', 'published')
+                ).rejects.toMatchObject({ code: '23514' });
+                await expect(
+                    insert('close', 'jp', 'published')
+                ).rejects.toMatchObject({ code: '23514' });
+            });
+        });
+
+        describe('findPreviousPublished', () => {
+            beforeEach(async () => {
+                await repo.upsert(published('2026-12-04'));
+                await repo.upsert(dataOnly('2026-12-07'));
+                await repo.upsert(failed('2026-12-08'));
+                await repo.upsert(published('2026-12-09'));
+                await repo.upsert(published('2026-12-09', { locale: 'en' }));
+                await repo.upsert(published('2026-12-10', { locale: 'en' }));
+            });
+
+            it('앞선 세션 중 가장 최근 발행 글을 돌려준다', async () => {
+                expect(
+                    (await repo.findPreviousPublished('2026-12-10'))?.slug
+                ).toBe('2026-12-09');
+            });
+
+            it('data_only·failed는 건너뛰고 자기 자신은 포함하지 않는다(경계는 미만)', async () => {
+                expect(
+                    (await repo.findPreviousPublished('2026-12-09'))?.slug
+                ).toBe('2026-12-04');
+            });
+
+            it('앞선 발행 글이 없으면 null이다', async () => {
+                await expect(
+                    repo.findPreviousPublished('2026-12-04')
+                ).resolves.toBeNull();
+            });
+
+            it('범위(로케일)를 지키고, 지정하면 그 범위를 읽는다', async () => {
+                const english = await repo.findPreviousPublished('2026-12-11', {
+                    kind: 'close',
+                    market: 'us',
+                    locale: 'en',
+                });
+                expect(english?.slug).toBe('2026-12-10');
+                expect(english?.locale).toBe('en');
+                expect(
+                    (await repo.findPreviousPublished('2026-12-11'))?.locale
+                ).toBe('ko');
+            });
+        });
+
+        describe('listRecent', () => {
+            beforeEach(async () => {
+                await repo.upsert(published('2026-12-03'));
+                await repo.upsert(dataOnly('2026-12-04'));
+                await repo.upsert(failed('2026-12-07'));
+                await repo.upsert(published('2026-12-09'));
+                await repo.upsert(published('2026-12-10', { locale: 'en' }));
+                await repo.upsert(published('2026-12-11', { kind: 'preopen' }));
+            });
+
+            it('published와 data_only를 세션 날짜 역순으로, failed·다른 범위는 빼고 돌려준다', async () => {
+                const items = await repo.listRecent(10);
+                expect(items.map(item => item.slug)).toEqual([
+                    '2026-12-09',
+                    '2026-12-04',
+                    '2026-12-03',
+                ]);
+            });
+
+            it('limit만큼만 최신부터 자른다', async () => {
+                expect(
+                    (await repo.listRecent(2)).map(item => item.slug)
+                ).toEqual(['2026-12-09', '2026-12-04']);
+            });
+
+            it('표 스냅샷·출처·검증 기록 없이 읽고 서술은 싣는다', async () => {
+                const [latest] = await repo.listRecent(1);
+                expect(latest).not.toHaveProperty('data');
+                expect(latest).not.toHaveProperty('sources');
+                expect(latest).not.toHaveProperty('verification');
+                expect(latest?.narrative).toEqual(FIXTURE_NARRATIVE);
+            });
+
+            it('data_only 행은 서술이 null이다', async () => {
+                const items = await repo.listRecent(10);
+                expect(
+                    items.find(item => item.slug === '2026-12-04')?.narrative
+                ).toBeNull();
+            });
+        });
+
+        describe('listIndexableSince', () => {
+            beforeEach(async () => {
+                await repo.upsert(published('2026-10-09'));
+                await repo.upsert(published('2026-10-10'));
+                await repo.upsert(
+                    published('2026-10-13', { indexable: false })
+                );
+                await repo.upsert(dataOnly('2026-10-14'));
+                await repo.upsert(published('2026-10-15', { locale: 'en' }));
+                await repo.upsert(published('2026-12-09'));
+            });
+
+            it('색인 대상 발행 글만 날짜 역순으로 돌려주고 기준일은 포함한다', async () => {
+                const entries = await repo.listIndexableSince('2026-10-10');
+                expect(entries.map(entry => entry.slug)).toEqual([
+                    '2026-12-09',
+                    '2026-10-10',
+                ]);
+            });
+
+            it('기준일 하루 전 글은 빠진다(경계 바로 바깥)', async () => {
+                const entries = await repo.listIndexableSince('2026-10-11');
+                expect(entries.map(entry => entry.slug)).toEqual([
+                    '2026-12-09',
+                ]);
+            });
+
+            it('사이트맵 한 줄에 필요한 값만 ISO 문자열로 돌려준다', async () => {
+                const [latest] = await repo.listIndexableSince('2026-12-01');
+                expect(Object.keys(latest ?? {}).toSorted()).toEqual([
+                    'publishedAt',
+                    'sessionDate',
+                    'slug',
+                    'updatedAt',
+                ]);
+                expect(latest?.publishedAt).toBe('2026-12-09T21:41:07.123Z');
+                expect(latest?.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+            });
+        });
+    }
+);

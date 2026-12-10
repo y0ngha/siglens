@@ -4,6 +4,7 @@ import {
     etDayWallMs,
     etWallClock,
     isTradingEtDay,
+    nextTradingEtDay,
     previousTradingEtDay,
     usSessionDayAt,
 } from '@/shared/api/market/usSessionClock';
@@ -89,6 +90,49 @@ describe('previousTradingEtDay', () => {
 
     it('추수감사절(목) 다음 금요일의 직전 거래일은 수요일이다', () => {
         expect(previousTradingEtDay(day(2026, 11, 27))).toBe(day(2026, 11, 25));
+    });
+});
+
+describe('nextTradingEtDay', () => {
+    it('평일의 다음 거래일은 다음 날이다', () => {
+        expect(nextTradingEtDay(day(2026, 12, 9))).toBe(day(2026, 12, 10));
+    });
+
+    it('금요일의 다음 거래일은 월요일이다', () => {
+        expect(nextTradingEtDay(day(2026, 10, 16))).toBe(day(2026, 10, 19));
+    });
+
+    it('일요일에서도 월요일을 가리킨다', () => {
+        expect(nextTradingEtDay(day(2026, 10, 18))).toBe(day(2026, 10, 19));
+    });
+
+    it('노동절(월) 앞 금요일의 다음 거래일은 화요일이다', () => {
+        expect(nextTradingEtDay(day(2026, 9, 4))).toBe(day(2026, 9, 8));
+    });
+
+    it('추수감사절(목) 전날의 다음 거래일은 금요일(반장일)이다', () => {
+        expect(nextTradingEtDay(day(2026, 11, 25))).toBe(day(2026, 11, 27));
+    });
+
+    it('크리스마스(금) 휴장이면 목요일의 다음 거래일은 월요일이다', () => {
+        expect(nextTradingEtDay(day(2026, 12, 24))).toBe(day(2026, 12, 28));
+    });
+
+    it('서머타임 시작(3월 둘째 일요일) 주말을 건너 월요일을 가리킨다', () => {
+        // 2026-03-08 02:00 ET에 EST → EDT로 바뀐다. 금요일(EST)의 다음 거래일은 월요일(EDT)이다.
+        expect(nextTradingEtDay(day(2026, 3, 6))).toBe(day(2026, 3, 9));
+    });
+
+    it('서머타임 종료(11월 첫째 일요일) 주말을 건너 월요일을 가리킨다', () => {
+        // 2026-11-01 02:00 ET에 EDT → EST로 바뀐다.
+        expect(nextTradingEtDay(day(2026, 10, 30))).toBe(day(2026, 11, 2));
+    });
+
+    it('previousTradingEtDay와 서로 역함수다', () => {
+        const friday = day(2026, 10, 16);
+        const monday = nextTradingEtDay(friday);
+        expect(monday).not.toBeNull();
+        expect(previousTradingEtDay(monday as number)).toBe(friday);
     });
 });
 

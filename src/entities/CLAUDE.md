@@ -30,6 +30,7 @@ FSD 정석으로는 같은 레이어 안의 다른 슬라이스끼리 import 금
 | `entities/index-history/server/loadIndexMonthEnds.ts`, `entities/bars/server/loadDailyCloseHistory.ts` | `entities/market-fear-greed/lib/parseFmpEodRows` | 일별 종가 파서 재사용 |
 | `entities/analysis` (`api.ts`, `server/overallAnalysisRunner.ts`, `actions/runFundamentalAnalysisAction.ts`) | `entities/kr-valuation/server/withKrValuation` | 한국 PER·PBR·EPS를 DART 기준으로 통일(inputHash) |
 | `entities/kr-valuation/server/getKrValuationInputs.ts`, `entities/kr-valuation/server/loadKrLastClose.ts` | `entities/investor-flows/server/getKrDartCorp`, `entities/bars/server/barsDataCache`, `entities/bars/lib/quantizeBars` | DART 매핑 소유권, 에이전트와 같은 일봉 종가 |
+| `entities/market-calendar/{api,lib}`, `entities/market-article/model.ts` | `analyst-views/{server/loadEarningsHint,model}`, `ticker/server/koreanNameStore`, `market-calendar/model` | 시각 |
 
 각 사유의 근거는 import 지점의 주석에 있다. entities 간 import는 루트 `CLAUDE.md`가 허용하고 oxlint는 막지 않는다. 이 표는 사유가 비자명한 조합을 적은 것이지 허용 목록이 아니다.
 
