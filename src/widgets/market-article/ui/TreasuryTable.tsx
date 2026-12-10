@@ -44,6 +44,9 @@ export function TreasuryTable({ labels, treasury }: TreasuryTableProps) {
             previous: treasury.prevYear10,
         },
     ] as const;
+    // 전일 값은 직전 글의 스냅샷에서 가져온다 — 직전 글이 없거나 기준일이 같으면 전부 비어 있다.
+    // 값이 하나도 없는 열은 그리지 않는다(전부 `-`인 열은 정보가 없다).
+    const showPrevious = rows.some(row => row.previous !== null);
     return (
         <div>
             <p className="mb-1 text-xs text-secondary-400">{labels.asOf}</p>
@@ -64,12 +67,17 @@ export function TreasuryTable({ labels, treasury }: TreasuryTableProps) {
                             >
                                 {labels.rate}
                             </th>
-                            <th
-                                scope="col"
-                                className={cn(CELL, 'text-right font-medium')}
-                            >
-                                {labels.previous}
-                            </th>
+                            {showPrevious && (
+                                <th
+                                    scope="col"
+                                    className={cn(
+                                        CELL,
+                                        'text-right font-medium'
+                                    )}
+                                >
+                                    {labels.previous}
+                                </th>
+                            )}
                         </tr>
                     </thead>
                     <tbody>
@@ -95,14 +103,16 @@ export function TreasuryTable({ labels, treasury }: TreasuryTableProps) {
                                 >
                                     {rateText(row.rate)}
                                 </td>
-                                <td
-                                    className={cn(
-                                        CELL,
-                                        'text-right font-mono tabular-nums text-secondary-300'
-                                    )}
-                                >
-                                    {rateText(row.previous)}
-                                </td>
+                                {showPrevious && (
+                                    <td
+                                        className={cn(
+                                            CELL,
+                                            'text-right font-mono tabular-nums text-secondary-300'
+                                        )}
+                                    >
+                                        {rateText(row.previous)}
+                                    </td>
+                                )}
                             </tr>
                         ))}
                     </tbody>

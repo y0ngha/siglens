@@ -81,6 +81,34 @@ function formatElapsed(ms: number): string {
     return `${h}h${m % 60}m`;
 }
 
+/**
+ * 프롬프트 형식 예시에 쓰는 가상의 코인. 실제 코인(예전에는 BTC)을 예시로 들면 모델이 모르는 코인에도 그 이름을 그대로
+ * 돌려줘 `VIDTUSD`가 "비트코인"으로 저장됐다(2026-06 시드). 예시는 어느 실제 코인과도 겹치지 않아야 한다.
+ */
+const EXAMPLE_SYMBOL = 'EXMPUSD';
+const EXAMPLE_KOREAN_NAME = '예시코인';
+
+/**
+ * 모델이 모르는 코인에 다른 코인의 이름(대표 사례: 비트코인)이나 프롬프트 예시를 베껴 돌려준 경우를 가려낸다.
+ *
+ * 이 거름은 앞으로 쓰는 값만 막는다. 이미 `crypto_assets.korean_name`에 잘못 저장된 행(예: `VIDTUSD` = "비트코인")은
+ * 이 스크립트가 `korean_name IS NULL`인 행만 고르므로 다시 번역되지 않는다. 기존 오염 행은 별도 정리(해당 행을 NULL로
+ * 되돌린 뒤 재시드)가 필요하다.
+ */
+const BORROWED_KOREAN_NAMES: Readonly<Record<string, string>> = {
+    BTCUSD: '비트코인',
+};
+
+/**
+ * 이름의 주인으로 인정하는 심볼 허용 목록. 비트코인에 1:1로 연동된 래핑 코인은 한국에서도 "비트코인"으로 통용되므로
+ * 그 이름을 그대로 저장해도 베낀 것이 아니다. 목록에 없는 심볼은 모두 건너뛴다. 새 래핑 BTC 심볼을 인정하려면 여기에
+ * 명시적으로 더한다(패턴 매칭은 하지 않는다: `WBTC` 계열 이름이 달라 오탐이 난다).
+ */
+const BITCOIN_NAME_ALLOWED_SYMBOLS: ReadonlySet<string> = new Set([
+    'BTCUSD',
+    'WBTCUSD',
+]);
+
 interface PendingRequest {
     /** Canonical crypto symbol (e.g. "BTCUSD"), used as metadata.id for id-based response matching. */
     id: string;
@@ -110,7 +138,8 @@ export function buildCryptoTranslationPrompt(
     return `Translate this cryptocurrency English name to Korean (한국에서 통용되는 한국어 이름 또는 음역).
 Return ONLY a JSON object with the symbol as key and the Korean name as value.
 The coin name has been pre-cleaned of any trailing "USD" quote suffix; if any "USD" remains, ignore it and return ONLY the coin's Korean name (음역 허용), never include "USD".
-Example for Bitcoin: {"BTCUSD":"비트코인"}
+Format example (a made-up coin, not a real one): {"${EXAMPLE_SYMBOL}":"${EXAMPLE_KOREAN_NAME}"}
+If you do not recognise the coin, transliterate its English name; never answer with another coin's name.
 
 Coin:
 - ${symbol}: ${coinName}`;
@@ -172,6 +201,20 @@ interface UpsertRow {
     koreanName: string;
 }
 
+/** 다른 코인의 이름(`BORROWED_KOREAN_NAMES`)이나 프롬프트 예시를 그대로 가져왔는가. 그 이름의 주인 코인 자신은 해당하지 않는다. */
+function isBorrowedName(symbol: string, koreanName: string): boolean {
+    if (koreanName === EXAMPLE_KOREAN_NAME) return true;
+    if (
+        BITCOIN_NAME_ALLOWED_SYMBOLS.has(symbol.toUpperCase()) &&
+        koreanName === BORROWED_KOREAN_NAMES.BTCUSD
+    ) {
+        return false;
+    }
+    return Object.entries(BORROWED_KOREAN_NAMES).some(
+        ([owner, name]) => owner !== symbol && name === koreanName
+    );
+}
+
 /**
  * Map a completed batch chunk's responses to upsert values, using id-based
  * matching (metadata.id = symbol) for re-run safety. No DB or external I/O —
@@ -229,6 +272,12 @@ export function buildUpsertValues(
             }
 
             const koreanName = extractKoreanName(symbol, text);
+            if (koreanName !== null && isBorrowedName(symbol, koreanName)) {
+                console.warn(
+                    `    [${symbol}] skipped — copied another coin's name or the prompt example (${koreanName})`
+                );
+                return [];
+            }
             if (!koreanName) {
                 console.warn(
                     `    [${symbol}] skipped — could not extract Korean name from response`

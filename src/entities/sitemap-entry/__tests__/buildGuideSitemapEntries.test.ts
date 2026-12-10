@@ -49,6 +49,23 @@ describe('buildGuideSitemapEntries', () => {
         ]);
     });
 
+    it('시장 용어 해설 허브는 항목이 3편 미만이면 싣지 않고 3편부터 싣는다(항목은 늘 싣는다)', () => {
+        const macro = (slug: string) =>
+            summary({ slug, category: 'macro' as const });
+        const two = buildGuideSitemapEntries(
+            [summary(), macro('fomc'), macro('cpi')],
+            NOW
+        ).map(entry => entry.url);
+        expect(two).not.toContain(`${SITE_URL}/guide/macro`);
+        expect(two).toContain(`${SITE_URL}/guide/macro/fomc`);
+
+        const three = buildGuideSitemapEntries(
+            [summary(), macro('fomc'), macro('cpi'), macro('pce')],
+            NOW
+        ).map(entry => entry.url);
+        expect(three).toContain(`${SITE_URL}/guide/macro`);
+    });
+
     it('카테고리와 허브 lastmod는 아래 항목의 최댓값이다', () => {
         const byUrl = new Map(
             buildGuideSitemapEntries(
@@ -85,7 +102,9 @@ describe('buildGuideSitemapEntries', () => {
 
     it('macro 항목(감사를 통과해 카탈로그에 든 생성 해설)이 있으면 그 분류 허브와 항목을 싣는다', () => {
         const urls = buildGuideSitemapEntries(
-            [summary({ slug: 'cpi', category: 'macro' })],
+            ['cpi', 'pce', 'fomc'].map(slug =>
+                summary({ slug, category: 'macro' })
+            ),
             NOW
         ).map(entry => entry.url);
 
@@ -93,6 +112,8 @@ describe('buildGuideSitemapEntries', () => {
             `${SITE_URL}/guide`,
             `${SITE_URL}/guide/macro`,
             `${SITE_URL}/guide/macro/cpi`,
+            `${SITE_URL}/guide/macro/pce`,
+            `${SITE_URL}/guide/macro/fomc`,
         ]);
     });
 

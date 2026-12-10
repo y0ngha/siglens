@@ -85,6 +85,7 @@ export async function MarketPreopenArticlePage({
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
             <Breadcrumb
+                className="mx-auto w-full max-w-3xl"
                 trail={[
                     { label: t('hubTitle'), href: MARKET_DAILY_PATH },
                     { label: article.title },

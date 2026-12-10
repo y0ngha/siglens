@@ -280,6 +280,51 @@ describe('/guide/[category]', () => {
         ]);
     });
 
+    describe('시장 용어 해설 허브(감사를 통과한 글이 3편 이상일 때만 색인)', () => {
+        const macroEntries = (count: number) =>
+            Array.from({ length: count }, (_, index) =>
+                guideEntry({ slug: `macro-${index}`, category: 'macro' })
+            );
+
+        it('2편이면 noindex이고 3편이면 색인한다', async () => {
+            setCatalog({ entries: [...CATALOG.entries, ...macroEntries(2)] });
+            expect(
+                (await categoryMetadata(categoryParams('macro'))).robots
+            ).toEqual({ index: false, follow: true });
+
+            setCatalog({ entries: [...CATALOG.entries, ...macroEntries(3)] });
+            expect(
+                (await categoryMetadata(categoryParams('macro'))).robots
+            ).toEqual(expect.objectContaining({ index: true }));
+        });
+
+        it('noindex인 허브(2편)는 CollectionPage를 내지 않고 색인 허브(3편)는 낸다', async () => {
+            const types = async () =>
+                collectJsonLdData(
+                    await GuideCategoryRoute(categoryParams('macro'))
+                ).map(n => n['@type']);
+
+            setCatalog({ entries: [...CATALOG.entries, ...macroEntries(2)] });
+            expect(await types()).not.toContain('CollectionPage');
+
+            setCatalog({ entries: [...CATALOG.entries, ...macroEntries(3)] });
+            expect(await types()).toContain('CollectionPage');
+        });
+
+        it('브레드크럼은 차트 가이드 마디 없이 홈 › 분류다', async () => {
+            setCatalog({ entries: [...CATALOG.entries, ...macroEntries(3)] });
+            const nodes = collectJsonLdData(
+                await GuideCategoryRoute(categoryParams('macro'))
+            );
+            const crumbs = nodes.find(n => n['@type'] === 'BreadcrumbList')
+                ?.itemListElement as { name: string }[];
+            expect(crumbs.map(c => c.name)).toEqual([
+                '시그렌즈',
+                ko.views.guide.categoryMacro,
+            ]);
+        });
+    });
+
     it('카탈로그를 못 읽으면 안내 화면 + noindex다', async () => {
         setCatalog(null);
         const tree = await GuideCategoryRoute(categoryParams('indicators'));

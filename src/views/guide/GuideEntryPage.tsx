@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import type { GuideEntry } from '@/entities/guide/types';
+import { isChartGuideCategory, type GuideEntry } from '@/entities/guide/types';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { LIVE_ANCHOR_HEADING } from '@/shared/config/guideLive';
 import { localePath, type Locale } from '@/shared/i18n/locales';
@@ -24,6 +24,7 @@ import { GuideEntryAside } from './ui/entry/GuideEntryAside';
 import { GuideEntryCardSection } from './ui/entry/GuideEntryCardSection';
 import { GuideEntryCta } from './ui/entry/GuideEntryCta';
 import { GuideEntryHeader } from './ui/entry/GuideEntryHeader';
+import { GuideEntryMacroCta } from './ui/entry/GuideEntryMacroCta';
 import { GuidePager } from './ui/entry/GuidePager';
 import { GuideDemoChart } from './ui/GuideDemoChart';
 import { GuideFaq } from './ui/GuideFaq';
@@ -102,7 +103,10 @@ export async function GuideEntryPage({
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
             <Breadcrumb
                 trail={[
-                    { label: t('hubTitle'), href: GUIDE_PATH },
+                    // 시장 용어 해설은 차트 가이드가 아니라 "차트 가이드" 마디를 건너뛴다.
+                    ...(isChartGuideCategory(entry.category)
+                        ? [{ label: t('hubTitle'), href: GUIDE_PATH }]
+                        : []),
                     {
                         label: categoryLabel,
                         href: guideCategoryPath(entry.category),
@@ -178,10 +182,19 @@ export async function GuideEntryPage({
                         next={next}
                     />
 
-                    <GuideEntryCta
-                        heading={t('ctaHeading')}
-                        body={t('ctaBody')}
-                    />
+                    {isChartGuideCategory(entry.category) ? (
+                        <GuideEntryCta
+                            heading={t('ctaHeading')}
+                            body={t('ctaBody')}
+                        />
+                    ) : (
+                        <GuideEntryMacroCta
+                            heading={t('ctaHeadingMacro')}
+                            body={t('ctaBodyMacro')}
+                            expectationsLabel={t('ctaLinkExpectationsMacro')}
+                            economyLabel={t('ctaLinkEconomyMacro')}
+                        />
+                    )}
 
                     {/* 투자 고지는 전 페이지 푸터(`FooterDisclaimer`)가 싣는다 — 본문에 또 두면 같은 문장이 두 번 보인다. */}
                 </article>

@@ -7,6 +7,7 @@ import {
 import { resolveArticle } from '@/app/[locale]/market/daily/_lib/resolveArticle';
 import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
 import { isArticleIndexable } from '@/entities/market-article/lib/isArticleIndexable';
+import { loadPublicIssueSlugSet } from '@/entities/market-issue/api/marketIssueStaticCache';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
@@ -59,6 +60,7 @@ export async function generateMetadata({
             description: tSeo('hubDescription'),
             index: false,
             type: 'article',
+            absoluteTitle: false,
         });
     }
     const { article } = resolved;
@@ -90,7 +92,7 @@ export default async function MarketDailyArticleRoute({
     }
     const { article } = resolved;
 
-    const [t, tSeo] = await Promise.all([
+    const [t, tSeo, publicIssueSlugs] = await Promise.all([
         getTranslations({
             locale: DEFAULT_LOCALE,
             namespace: 'views.market-daily',
@@ -99,7 +101,11 @@ export default async function MarketDailyArticleRoute({
             locale: DEFAULT_LOCALE,
             namespace: 'app.market.daily',
         }),
+        // 글에 박제된 이슈 링크가 아직 열리는지 가르는 현재 공개 목록(24시간 캐시, 요청마다 DB를 읽지 않는다).
+        loadPublicIssueSlugSet(),
     ]);
+    // 이슈 공개 목록을 못 읽은 렌더는 글의 이슈 링크를 전부 닫은 채 굳는다. 글 읽기 실패와 같이 재생성 주기를 낮춘다.
+    if (publicIssueSlugs === null) await shortenRevalidateForRuntimeDegrade();
     const emitJsonLd = locale === DEFAULT_LOCALE && isArticleIndexable(article);
     return (
         <>
@@ -121,7 +127,11 @@ export default async function MarketDailyArticleRoute({
                     />
                 </>
             )}
-            <MarketArticlePage locale={locale} article={article} />
+            <MarketArticlePage
+                locale={locale}
+                article={article}
+                publicIssueSlugs={publicIssueSlugs}
+            />
         </>
     );
 }

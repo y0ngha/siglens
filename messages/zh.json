@@ -892,7 +892,9 @@
                 "changeTrendToNeutral": "{v0}，趋势由{v1}转为{v2}。",
                 "fearGreedRow": "{v0}恐惧与贪婪指数进入了{v1}。截至{v2}收盘为{v3}分。",
                 "heading": "新出现的变化",
+                "headingMarketWrap": "隔夜美股",
                 "intro": "仅汇总收盘后新出现的变化。",
+                "introMarketWrap": "汇总已收盘美股的指数和接下来的日程。",
                 "manage": "提醒邮件设置",
                 "marketCrypto": "加密货币",
                 "marketKr": "韩国",
@@ -940,14 +942,14 @@
                 "sessionUs": "美国市场 截至{v0}收盘",
                 "subject": "[{v0}] {v1}新出现的变化 {v2}项",
                 "subjectMarketWrap": "[{v0}] {v1}美股收盘摘要",
+                "symbolFearGreedRow": "{v0}的恐惧与贪婪指数进入了{v1}。截至{v2}收盘为{v3}分。",
                 "trendBearish": "看跌",
                 "trendBullish": "看涨",
                 "trendNeutral": "盘整",
                 "unsubscribe": "退订",
                 "viewFearGreed": "查看恐惧与贪婪指数",
                 "zoneExtremeFear": "极度恐惧",
-                "zoneExtremeGreed": "极度贪婪",
-                "symbolFearGreedRow": "{v0}的恐惧与贪婪指数进入了{v1}。截至{v2}收盘为{v3}分。"
+                "zoneExtremeGreed": "极度贪婪"
             }
         },
         "market-article": {
@@ -3874,7 +3876,11 @@
             "categorySeoTitleStrategies": "图表交易策略与理论种类汇总",
             "categoryStrategies": "策略与理论",
             "ctaBody": "搜索感兴趣的股票，就能把图表和分析放在一起看。",
+            "ctaBodyMacro": "可以查看市场如何看待下一次利率决定以及物价、就业数据发布。",
             "ctaHeading": "在真实股票上查看",
+            "ctaHeadingMacro": "市场关注的下一个日程",
+            "ctaLinkEconomyMacro": "查看经济日历",
+            "ctaLinkExpectationsMacro": "查看市场预期",
             "demoFallbackDescription": "{count} 根K线的示例图表",
             "demoFallbackDescriptionWithPanes": "{count} 根K线的示例图表（副图：{panes}）",
             "emptyAiQuestion": "指南里没有的术语：{query}，请结合图表示例通俗讲解",

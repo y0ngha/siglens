@@ -112,7 +112,10 @@ export async function MarketExpectationsPage({
 
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
-            <Breadcrumb trail={[{ label: t('title') }]} />
+            <Breadcrumb
+                className="mx-auto w-full max-w-3xl"
+                trail={[{ label: t('title') }]}
+            />
             <div className="mx-auto w-full max-w-3xl">
                 <div lang="ko">
                     <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">

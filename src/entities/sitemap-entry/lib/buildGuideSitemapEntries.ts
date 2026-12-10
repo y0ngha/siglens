@@ -1,5 +1,6 @@
 import {
     GUIDE_CATEGORIES,
+    isGuideCategoryIndexable,
     type GuideEntrySummary,
 } from '@/entities/guide/types';
 import { STATIC_INDEXABLE_LOCALES } from '@/shared/i18n/indexableLocales';
@@ -58,6 +59,8 @@ export function buildGuideSitemapEntries(
         const inCategory = entryItems.filter(
             ({ entry }) => entry.category === category
         );
+        // 시장 용어 해설 허브는 감사를 통과한 글이 문턱 미만이면 noindex라 sitemap에도 싣지 않는다.
+        if (!isGuideCategoryIndexable(category, inCategory.length)) return [];
         if (inCategory.length === 0) return [];
         const lastModified = new Date(
             Math.max(...inCategory.map(item => item.lastModified.getTime()))

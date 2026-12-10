@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { brandName } from '@/shared/lib/brandName';
+import { cn } from '@/shared/lib/cn';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 
 export interface BreadcrumbCrumb {
@@ -18,6 +19,11 @@ export interface BreadcrumbCrumb {
 interface BreadcrumbProps {
     /** 홈(`brandName(locale)`) **다음** 마디들. 홈은 여기서 자동으로 앞에 붙는다. */
     readonly trail: readonly BreadcrumbCrumb[];
+    /**
+     * 본문이 `page-container`보다 좁은 열에 가운데 정렬된 화면은 이동 경로도 같은 열에 맞춘다
+     * (`mx-auto w-full max-w-3xl`). 없으면 컨테이너 왼쪽 끝에 붙는다.
+     */
+    readonly className?: string;
 }
 
 /**
@@ -34,11 +40,14 @@ interface BreadcrumbProps {
  * `brandName(locale)`(ko `시그렌즈`, 그 외 `SIGLENS`)을 자동으로 앞에 붙인다. 두 표면이 각자 홈을 받으면 한쪽만 빠뜨릴 수
  * 있고, 그 어긋남은 화면에 표시가 나지 않는다.
  */
-export function Breadcrumb({ trail }: BreadcrumbProps) {
+export function Breadcrumb({ trail, className }: BreadcrumbProps) {
     const t = useTranslations('shared.ui');
     const locale = useResolvedLocale();
     return (
-        <nav aria-label={t('Breadcrumb.46c31f')} className="mb-6 text-xs">
+        <nav
+            aria-label={t('Breadcrumb.46c31f')}
+            className={cn('mb-6 text-xs', className)}
+        >
             <ol className="flex flex-wrap items-center gap-2 text-secondary-500">
                 <li>
                     <Link

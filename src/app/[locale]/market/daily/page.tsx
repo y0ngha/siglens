@@ -70,6 +70,7 @@ export async function generateMetadata({
         index: hasIndexableArticle(load.items),
         type: 'website',
         withRssLink: true,
+        absoluteTitle: false,
     });
 }
 

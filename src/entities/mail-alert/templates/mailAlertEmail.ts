@@ -489,7 +489,7 @@ function marketWrapExpectationOutcome(
 }
 
 /**
- * 시장 기대 한 줄(`다음 FOMC 동결 확률 80%(금리 선물)`). 출처는 줄 안에 밝히고, 예측시장은 "참가자 전망"이라 선물처럼
+ * 시장 기대 한 줄(`다음 FOMC 동결 확률 80% (금리 선물)`). 출처는 줄 안에 밝히고, 예측시장은 "참가자 전망"이라 선물처럼
  * 가격에 반영됐다고 읽히지 않는다. 이 문장에는 "반영"이라는 말이 없다.
  */
 function marketWrapExpectationLine(
@@ -732,17 +732,31 @@ function blockText(block: Block): string[] {
     ];
 }
 
+/** 시장 요약만 실린 메일인가(제목과 머리말이 "새로 잡힌 변화"가 아니라 요약을 말한다). */
+function isMarketWrapOnly(input: BuildMailAlertEmailInput): boolean {
+    const { plan } = input;
+    return (
+        plan.sections.marketWrap.length > 0 &&
+        plan.itemKeys.length === plan.sections.marketWrap.length
+    );
+}
+
 /**
  * 제목. 시장 요약만 실린 메일은 "새로 잡힌 변화 N건"이 맞지 않으므로 요약 제목을 쓰고, 다른 항목이 함께 실리면 그
  * 항목들의 건수만 센다(시장 요약은 "새로 잡힌 변화"가 아니다).
  */
 function subjectOf(input: BuildMailAlertEmailInput, brand: string): string {
     const { t, locale, plan } = input;
-    const date = formatDate(input.alertDate, locale);
     const changes = plan.itemKeys.length - plan.sections.marketWrap.length;
-    if (changes === 0 && plan.sections.marketWrap.length > 0) {
-        return t('subjectMarketWrap', { v0: brand, v1: date });
+    const [wrap] = plan.sections.marketWrap;
+    if (changes === 0 && wrap !== undefined) {
+        // 마감한 세션의 날짜를 적는다. 보낸 날(KST)은 글의 마감일보다 하루 뒤다.
+        return t('subjectMarketWrap', {
+            v0: brand,
+            v1: formatDate(wrap.sessionDate, locale),
+        });
     }
+    const date = formatDate(input.alertDate, locale);
     return t('subject', {
         v0: brand,
         v1: date,
@@ -764,8 +778,9 @@ export function buildMailAlertEmail(
     const { t, locale } = input;
     const brand = brandName(locale);
     const blocks = blocksOf(input);
-    const heading = t('heading');
-    const intro = t('intro');
+    const marketWrapOnly = isMarketWrapOnly(input);
+    const heading = t(marketWrapOnly ? 'headingMarketWrap' : 'heading');
+    const intro = t(marketWrapOnly ? 'introMarketWrap' : 'intro');
     const reason = t('reason', { v0: brand });
 
     const html = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head><body style="font-family:${FONT};background:${COLORS.page};color:${COLORS.body};padding:24px 12px;margin:0;">

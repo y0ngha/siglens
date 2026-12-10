@@ -34,6 +34,23 @@ function renderCrumb(trail: readonly BreadcrumbCrumb[]) {
 }
 
 describe('Breadcrumb', () => {
+    it('className으로 본문 열에 맞춘다', () => {
+        render(
+            <NextIntlClientProvider locale="ko" messages={messages}>
+                <Breadcrumb
+                    trail={[{ label: '시황' }]}
+                    className="mx-auto w-full max-w-3xl"
+                />
+            </NextIntlClientProvider>
+        );
+
+        expect(screen.getByRole('navigation')).toHaveClass(
+            'mb-6',
+            'mx-auto',
+            'max-w-3xl'
+        );
+    });
+
     it('ko 홈 마디는 한글 브랜드(시그렌즈)다', () => {
         renderCrumb([{ label: '미국 시장 현황' }]);
 

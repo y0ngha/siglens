@@ -48,6 +48,9 @@ const SITEMAP_LIST_CACHE_SECONDS = SECONDS_PER_QUARTER_DAY;
 /** 사이트맵에 싣는 이슈를 읽는 상한. 90일에 주 2~5건이라 한참 위다. */
 const SITEMAP_ISSUE_LIMIT = 500;
 
+/** 공개 슬러그를 읽는 상한. 90일에 주 2~5건이라 한참 위다. */
+const PUBLIC_SLUGS_LIMIT = 2000;
+
 /** 이슈 한 건의 페이지 데이터. */
 export interface IssuePageData {
     issue: MarketIssueRecord;
@@ -192,6 +195,21 @@ export const loadActiveIssuesStatic = cache(
 );
 
 /**
+ * 지금 공개 중인 이슈의 슬러그 전부(`isIssuePublic`과 같은 조건: 발행됐거나 발행 뒤 내려갔고 브리프가 검증됨). 이미 나간
+ * 시장 글이 가리키는 이슈 링크가 아직 열리는지 가르는 데 쓴다. 활성 목록(`loadActiveIssuesStatic`)은 최근 3건뿐이라 이 용도로
+ * 쓰면 내려간 뒤에도 열리는 이슈의 링크까지 지운다. 수명은 활성 목록과 같은 24시간이고 태그가 새로 굽는다.
+ */
+export const loadPublicIssueSlugsStatic = cache(
+    (): Promise<MarketIssueLoad<string[]>> =>
+        readListThroughCache(
+            ['public-slugs'],
+            ACTIVE_LIST_CACHE_SECONDS,
+            () => repository().listPublicSlugs(PUBLIC_SLUGS_LIMIT),
+            'public issue slugs fetch failed'
+        )
+);
+
+/**
  * 사이트맵에 싣는 색인 대상 이슈(`sinceDate`(YYYY-MM-DD) 이후 마지막 기사, 최근 순). 키에 날짜가 있어 날이 바뀌면 새
  * 항목이다. 없으면 빈 배열로 `found`다.
  */
@@ -210,6 +228,15 @@ export const loadIssueSitemapItemsStatic = cache(
             'sitemap issues fetch failed'
         )
 );
+
+/**
+ * 공개 중인 이슈 슬러그의 집합. 읽지 못하면 `null`이다 — 호출부가 링크를 그리지 않는다(알 수 없는 이슈로 가는 링크는 404일
+ * 수 있어서). 읽기 실패가 호출 페이지의 재생성 주기를 낮추지 않는다(선택적 보강, `src/app/CLAUDE.md#AP-1`).
+ */
+export async function loadPublicIssueSlugSet(): Promise<ReadonlySet<string> | null> {
+    const load = await loadPublicIssueSlugsStatic();
+    return load.status === 'found' ? new Set(load.value) : null;
+}
 
 /**
  * 띠를 그릴 활성 이슈. 없거나 읽지 못하면 빈 배열이라 띠가 그려지지 않는다. 띠는 핵심 콘텐츠가 아니라 보강이므로 읽기

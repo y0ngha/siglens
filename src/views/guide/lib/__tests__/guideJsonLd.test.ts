@@ -115,6 +115,23 @@ describe('buildGuideBreadcrumbJsonLd', () => {
         ]);
     });
 
+    it('omitHub면 허브 마디 없이 홈 › 분류 › 항목이다', () => {
+        const ld = buildGuideBreadcrumbJsonLd({
+            locale: 'ko',
+            hubTitle: '차트 가이드',
+            omitHub: true,
+            category: { id: 'macro', label: '시장 용어 해설' },
+            entryTitle: 'PCE',
+            entrySlug: 'pce',
+        });
+
+        expect(trail(ld).map(item => item.name)).toEqual([
+            '시그렌즈',
+            '시장 용어 해설',
+            'PCE',
+        ]);
+    });
+
     it('분류와 항목이 모두 있으면 항목이 마지막 칸이다', () => {
         const ld = buildGuideBreadcrumbJsonLd({
             locale: 'ko',

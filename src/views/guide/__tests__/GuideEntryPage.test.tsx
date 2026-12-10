@@ -583,6 +583,53 @@ describe('GuideEntryPage', () => {
         expect(within(cta).queryByRole('link')).toBeNull();
     });
 
+    describe('시장 용어 해설(macro)', () => {
+        const PCE = guideEntry({
+            slug: 'pce',
+            category: 'macro',
+            title: 'PCE 물가지수',
+        });
+
+        it('브레드크럼에 차트 가이드 마디가 없다', async () => {
+            await renderEntry(PCE, 'ko', [PCE]);
+
+            const nav = screen.getByRole('navigation', {
+                name: /breadcrumb|경로|브레드/i,
+            });
+            const items = within(nav)
+                .getAllByRole('listitem')
+                .map(li => li.textContent)
+                .filter(text => text !== '/');
+            expect(items).toEqual([
+                '시그렌즈',
+                g.categoryMacro,
+                'PCE 물가지수',
+            ]);
+            expect(
+                within(nav).queryByRole('link', { name: g.hubTitle })
+            ).toBeNull();
+        });
+
+        it('출구는 종목 검색 패널이 아니라 시장 기대와 경제 캘린더로 가는 글자 링크다', async () => {
+            await renderEntry(PCE, 'ko', [PCE]);
+
+            expect(screen.queryByTestId('symbol-search-panel')).toBeNull();
+            const cta = screen.getByRole('region', {
+                name: g.ctaHeadingMacro,
+            });
+            expect(
+                within(cta).getByRole('link', {
+                    name: new RegExp(g.ctaLinkExpectationsMacro),
+                })
+            ).toHaveAttribute('href', '/market/expectations');
+            expect(
+                within(cta).getByRole('link', {
+                    name: new RegExp(g.ctaLinkEconomyMacro),
+                })
+            ).toHaveAttribute('href', '/economy');
+        });
+    });
+
     it('투자 고지 문구는 본문에 두 번 싣지 않는다(전 페이지 푸터가 싣는다)', async () => {
         await renderEntry();
 

@@ -235,6 +235,71 @@ describe('seed-crypto-korean-names — buildUpsertValues', () => {
     });
 });
 
+describe('seed-crypto-korean-names — 베낀 이름 거르기', () => {
+    const chunk = (symbol: string) => [{ id: symbol, prompt: 'x' }];
+    const respond = (symbol: string, name: string) => [
+        {
+            metadata: { id: symbol },
+            response: {
+                candidates: [
+                    {
+                        content: {
+                            parts: [{ text: jsonBody(symbol, name) }],
+                        },
+                    },
+                ],
+            },
+        } as unknown as InlinedResponse,
+    ];
+
+    it('다른 코인이 "비트코인"이라고 답하면 건너뛴다(VIDTUSD 사례)', () => {
+        const { values, skipped } = buildUpsertValues(
+            chunk('VIDTUSD'),
+            respond('VIDTUSD', '비트코인')
+        );
+
+        expect(values).toEqual([]);
+        expect(skipped).toBe(1);
+    });
+
+    it('프롬프트 예시 이름을 베껴도 건너뛴다', () => {
+        const { values } = buildUpsertValues(
+            chunk('VIDTUSD'),
+            respond('VIDTUSD', '예시코인')
+        );
+
+        expect(values).toEqual([]);
+    });
+
+    it('비트코인에 연동된 래핑 코인(WBTCUSD)은 허용 목록이라 "비트코인"을 저장한다', () => {
+        const { values } = buildUpsertValues(
+            chunk('WBTCUSD'),
+            respond('WBTCUSD', '비트코인')
+        );
+
+        expect(values).toEqual([{ symbol: 'WBTCUSD', koreanName: '비트코인' }]);
+    });
+
+    it('이름에 BTC가 들어도 허용 목록에 없으면 건너뛴다', () => {
+        const { values, skipped } = buildUpsertValues(
+            chunk('FAKEBTCUSD'),
+            respond('FAKEBTCUSD', '비트코인')
+        );
+
+        expect(values).toEqual([]);
+        expect(skipped).toBe(1);
+    });
+
+    it('비트코인 자신은 그대로 저장한다', () => {
+        const { values } = buildUpsertValues(
+            chunk('BTCUSD'),
+            respond('BTCUSD', '비트코인')
+        );
+
+        expect(values).toEqual([{ symbol: 'BTCUSD', koreanName: '비트코인' }]);
+    });
+});
+
 describe('seed-crypto-korean-names — toUpsertRow', () => {
     it('name 플레이스홀더로 symbol 을 사용한다 (UPDATE 경로에서 미사용)', () => {
         // The placeholder name must equal the symbol; it is never persisted because
@@ -261,10 +326,11 @@ describe('seed-crypto-korean-names — buildCryptoTranslationPrompt', () => {
         expect(prompt).toContain('Bitcoin');
     });
 
-    it('Bitcoin 예시 값은 "비트코인"이다 (USD 없음)', () => {
-        const prompt = buildCryptoTranslationPrompt('BTCUSD', 'Bitcoin USD');
-        // The hardcoded example in the prompt must show 비트코인, not 비트코인 USD.
-        expect(prompt).toContain('"BTCUSD":"비트코인"');
+    it('형식 예시는 실제 코인이 아니다(실제 코인 이름을 예시로 주면 모르는 코인에 그대로 돌려준다)', () => {
+        const prompt = buildCryptoTranslationPrompt('VIDTUSD', 'VIDT DAO USD');
+        expect(prompt).not.toContain('비트코인');
+        expect(prompt).not.toContain('BTCUSD');
+        expect(prompt).toContain('"EXMPUSD":"예시코인"');
     });
 
     it('대소문자 무관하게 " usd" 접미사를 제거한다', () => {

@@ -1,10 +1,14 @@
 const mocks = vi.hoisted(() => ({
     loadMarketArticleStatic: vi.fn(),
+    loadPublicIssueSlugSet: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
 }));
 
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     loadMarketArticleStatic: mocks.loadMarketArticleStatic,
+}));
+vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
+    loadPublicIssueSlugSet: mocks.loadPublicIssueSlugSet,
 }));
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
@@ -73,6 +77,7 @@ function found(article = marketArticleRecord()) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mocks.loadPublicIssueSlugSet.mockResolvedValue(new Set<string>());
     found();
 });
 
@@ -181,7 +186,7 @@ describe('시장 글 라우트: 메타데이터', () => {
         const metadata = await generateMetadata(params('2026-12-09'));
 
         expect(robotsOf(metadata)).toMatchObject({ index: false });
-        expect(metadata.title).toEqual({ absolute: '미국 증시 시황' });
+        expect(metadata.title).toBe('미국 증시 시황');
         expect(metadata.alternates?.canonical).toBe(KO_URL);
         expect(metadata.description).toBeTruthy();
     });
@@ -204,6 +209,16 @@ describe('시장 글 라우트: 본문과 구조화 데이터', () => {
         expect(
             (view?.props as { article: { slug: string } }).article.slug
         ).toBe('2026-12-09');
+    });
+
+    it('현재 공개 중인 이슈 슬러그(캐시된 목록)를 뷰에 넘긴다', async () => {
+        mocks.loadPublicIssueSlugSet.mockResolvedValue(new Set(['a-20261209']));
+
+        const tree = await MarketDailyArticleRoute(params('2026-12-09'));
+
+        expect(find(tree, MarketArticlePage)?.props).toMatchObject({
+            publicIssueSlugs: new Set(['a-20261209']),
+        });
     });
 
     it('구조화 데이터의 설명은 메타 설명과 같은 문장이다', async () => {
@@ -255,6 +270,19 @@ describe('시장 글 라우트: 본문과 구조화 데이터', () => {
             MarketArticleUnavailablePage
         );
         expect(collectJsonLdData(tree)).toEqual([]);
+    });
+
+    it('이슈 공개 목록을 못 읽으면(null) 글은 그리되 재생성 주기를 낮춘다', async () => {
+        mocks.loadPublicIssueSlugSet.mockResolvedValue(null);
+
+        const tree = await MarketDailyArticleRoute(params('2026-12-09'));
+
+        expect(mocks.shortenRevalidateForRuntimeDegrade).toHaveBeenCalledTimes(
+            1
+        );
+        expect(find(tree, MarketArticlePage)?.props).toMatchObject({
+            publicIssueSlugs: null,
+        });
     });
 
     it('정상 렌더는 재생성 주기를 낮추지 않는다', async () => {

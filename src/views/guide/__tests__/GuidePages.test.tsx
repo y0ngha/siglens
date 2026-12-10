@@ -118,6 +118,24 @@ describe('GuideCategoryPage', () => {
         ).toHaveAttribute('href', '/guide');
     });
 
+    it('시장 용어 해설 분류의 브레드크럼에는 차트 가이드 마디가 없다', async () => {
+        await renderServer(
+            GuideCategoryPage({
+                locale: 'ko',
+                category: 'macro',
+                entries: [guideEntry({ slug: 'pce', category: 'macro' })],
+            })
+        );
+
+        const nav = screen.getByRole('navigation', {
+            name: /경로|breadcrumb/i,
+        });
+        expect(
+            within(nav).queryByRole('link', { name: g.hubTitle })
+        ).toBeNull();
+        expect(within(nav).getByText(g.categoryMacro)).toBeInTheDocument();
+    });
+
     it('그 분류의 카드만 보여 준다', async () => {
         await renderCategory();
 

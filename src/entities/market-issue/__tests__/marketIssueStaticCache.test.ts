@@ -5,6 +5,7 @@ const {
     listIssueArticles,
     listActivePublic,
     listPublicSince,
+    listPublicSlugs,
 } = vi.hoisted(() => ({
     getDatabaseClientMock: vi.fn(),
     isOfflineBuildMock: vi.fn(),
@@ -12,6 +13,7 @@ const {
     listIssueArticles: vi.fn(),
     listActivePublic: vi.fn(),
     listPublicSince: vi.fn(),
+    listPublicSlugs: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -28,6 +30,7 @@ vi.mock('../api/marketIssueRepository', () => ({
         listIssueArticles = listIssueArticles;
         listActivePublic = listActivePublic;
         listPublicSince = listPublicSince;
+        listPublicSlugs = listPublicSlugs;
     },
 }));
 // `unstable_cache`는 Next 요청 스코프 밖에서 쓸 수 없다 — 데이터 캐시의 JSON 저장만 흉내 내 통과시키고 키·옵션을 단언용으로
@@ -67,6 +70,8 @@ import {
     loadActiveIssuesStatic,
     loadIssuePageStatic,
     loadIssueSitemapItemsStatic,
+    loadPublicIssueSlugSet,
+    loadPublicIssueSlugsStatic,
     revalidateMarketIssue,
     revalidateMarketIssueList,
 } from '../api/marketIssueStaticCache';
@@ -270,6 +275,37 @@ describe('loadActiveIssueSummaries', () => {
 
         listActivePublic.mockRejectedValue(new Error('db'));
         await expect(loadActiveIssueSummaries()).resolves.toEqual([]);
+    });
+});
+
+describe('loadPublicIssueSlugsStatic', () => {
+    it('공개 슬러그를 목록 태그·24시간 수명으로 캐시한다(띠가 놓인 페이지의 주기를 끌어내리지 않는다)', async () => {
+        listPublicSlugs.mockResolvedValue([ISSUE_SLUG, 'retired-20261201']);
+
+        await expect(loadPublicIssueSlugsStatic()).resolves.toEqual({
+            status: 'found',
+            value: [ISSUE_SLUG, 'retired-20261201'],
+        });
+        expect(unstableCacheCalls[0]?.options).toEqual({
+            revalidate: SECONDS_PER_DAY,
+            tags: [MARKET_ISSUES_CACHE_TAG],
+        });
+    });
+
+    it('읽으면 집합이고, 읽지 못하면 null이다(빈 집합으로 오인하지 않는다)', async () => {
+        listPublicSlugs.mockResolvedValue([ISSUE_SLUG]);
+        await expect(loadPublicIssueSlugSet()).resolves.toEqual(
+            new Set([ISSUE_SLUG])
+        );
+
+        listPublicSlugs.mockRejectedValue(new Error('db'));
+        await expect(loadPublicIssueSlugSet()).resolves.toBeNull();
+    });
+
+    it('공개 이슈가 하나도 없으면 빈 집합이다', async () => {
+        listPublicSlugs.mockResolvedValue([]);
+
+        await expect(loadPublicIssueSlugSet()).resolves.toEqual(new Set());
     });
 });
 

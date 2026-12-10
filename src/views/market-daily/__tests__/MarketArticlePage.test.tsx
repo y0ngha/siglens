@@ -62,9 +62,14 @@ const tx = ko.widgets['market-expectations'];
 
 async function renderPage(
     article = marketArticleRecord(),
-    locale: Locale = 'ko'
+    locale: Locale = 'ko',
+    publicIssueSlugs?: ReadonlySet<string> | null
 ) {
-    const tree = await MarketArticlePage({ locale, article });
+    const tree = await MarketArticlePage({
+        locale,
+        article,
+        publicIssueSlugs,
+    });
     return renderWithIntl(
         (await resolveAsyncServerTree(tree)) as ReactElement,
         { locale }
@@ -630,6 +635,40 @@ describe('MarketArticlePage - 주요 이슈 (스냅샷 v3)', () => {
         expect(section.querySelectorAll('[lang="ko"]').length).toBeGreaterThan(
             0
         );
+    });
+
+    describe('지금도 열리는 이슈만 잇는다', () => {
+        const article = () =>
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshotV3({ activeIssues: FIXTURE_ACTIVE_ISSUES })
+            );
+        const issueLinks = () =>
+            Array.from(
+                document.querySelectorAll('a[href^="/market/issues/"]')
+            ).map(link => link.getAttribute('href'));
+
+        it('내려간 이슈의 링크는 빼고 남은 것만 잇는다', async () => {
+            const [kept] = FIXTURE_ACTIVE_ISSUES;
+            await renderPage(article(), 'ko', new Set([kept.slug]));
+
+            expect(issueLinks()).toEqual([`/market/issues/${kept.slug}`]);
+        });
+
+        it('모두 내려갔으면 구역 제목도 그리지 않는다', async () => {
+            await renderPage(article(), 'ko', new Set());
+
+            expect(issueLinks()).toEqual([]);
+            expect(
+                screen.queryByRole('heading', { name: issuesHeading })
+            ).not.toBeInTheDocument();
+        });
+
+        it('공개 목록을 읽지 못했으면(null) 이슈 링크를 모두 뺀다', async () => {
+            await renderPage(article(), 'ko', null);
+
+            expect(issueLinks()).toEqual([]);
+        });
     });
 
     it('발행된 글이라 "지금" 문구가 아닌 "이날" 제목을 쓴다', async () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { PricePrecision } from '@/shared/config/marketProfile/types';
 import {
+    formatPrefixedMoney,
     formatUsdPrice,
     formatUsdCurrency,
     formatPriceChange,
@@ -253,5 +254,25 @@ describe('formatSignedPercent', () => {
 
     it('반올림 후에도 음수면 - 부호를 유지한다', () => {
         expect(formatSignedPercent(-0.006, 2)).toBe('-0.01%');
+    });
+});
+
+describe('formatPrefixedMoney', () => {
+    it('소수 둘째 자리로 맞춘다', () => {
+        expect(formatPrefixedMoney(154.2, '$')).toBe('$154.20');
+        expect(formatPrefixedMoney(3745.8, '$')).toBe('$3,745.80');
+    });
+
+    it('음수 부호는 기호 앞에 둔다', () => {
+        expect(formatPrefixedMoney(-0.03, '$')).toBe('-$0.03');
+    });
+
+    it('반올림해서 0이 되면 부호를 떼고 0을 그대로 쓴다', () => {
+        expect(formatPrefixedMoney(-0.001, '$')).toBe('$0.00');
+        expect(formatPrefixedMoney(0, '$')).toBe('$0.00');
+    });
+
+    it('기호가 비어 있으면 숫자만 최대 둘째 자리로 낸다', () => {
+        expect(formatPrefixedMoney(2650.3, '')).toBe('2,650.3');
     });
 });

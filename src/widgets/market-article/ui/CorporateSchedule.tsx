@@ -4,7 +4,7 @@ import type {
 } from '@/entities/market-calendar/model';
 import { formatSymbolLabel } from '@/entities/ticker/lib/ticker';
 import { cn } from '@/shared/lib/cn';
-import { formatUsdPrice } from '@/shared/lib/priceFormat';
+import { formatPrefixedMoney } from '@/shared/lib/priceFormat';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 
 export interface CorporateScheduleLabels {
@@ -140,7 +140,10 @@ export function CorporateSchedule({
                                         >
                                             {row.epsEstimated === null
                                                 ? '-'
-                                                : `$${formatUsdPrice(row.epsEstimated)}`}
+                                                : formatPrefixedMoney(
+                                                      row.epsEstimated,
+                                                      '$'
+                                                  )}
                                         </td>
                                     </tr>
                                 ))}
@@ -208,7 +211,10 @@ export function CorporateSchedule({
                                                 'text-right font-mono tabular-nums text-secondary-100'
                                             )}
                                         >
-                                            {`$${formatUsdPrice(row.amount)}`}
+                                            {formatPrefixedMoney(
+                                                row.amount,
+                                                '$'
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

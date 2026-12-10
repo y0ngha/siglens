@@ -298,14 +298,41 @@ describe('아침 시장 요약 섹션', () => {
     it('제목: 시장 요약만 실리면 요약 제목, 다른 항목이 함께 실리면 그 항목 수만 센다', () => {
         const item = buildMarketWrapMailItem(publishedArticle());
 
+        // 보낸 날(12월 10일)이 아니라 글이 마감한 세션 날짜(12월 9일)를 적는다.
         expect(buildMailAlertEmail(input(plan([item]))).subject).toBe(
-            '[시그렌즈] 12월 10일 미국 증시 마감 요약'
+            '[시그렌즈] 12월 9일 미국 증시 마감 요약'
         );
         expect(
             buildMailAlertEmail(
                 input(plan([item], {}, ['market_wrap:us:2026-12-09', 'a', 'b']))
             ).subject
         ).toBe('[시그렌즈] 12월 10일 새로 잡힌 변화 2건');
+    });
+
+    it('시장 요약만 실린 메일의 머리말은 "새로 잡힌 변화"가 아니다', () => {
+        const item = buildMarketWrapMailItem(publishedArticle());
+
+        const only = buildMailAlertEmail(input(plan([item])));
+        expect(only.text.split('\n')[0]).toBe('간밤 미국 증시');
+        expect(only.text).not.toContain('새로 잡힌 변화');
+
+        const mixed = buildMailAlertEmail(
+            input(plan([item], {}, ['market_wrap:us:2026-12-09', 'a']))
+        );
+        expect(mixed.text.split('\n')[0]).toBe('새로 잡힌 변화');
+    });
+
+    it('푸터 사유 문장은 "신청한 이메일로 보내는 메일"이고 이전의 이중 높임("신청하셔서")이 없다', () => {
+        const item = buildMarketWrapMailItem(publishedArticle());
+        const message = buildMailAlertEmail(input(plan([item])));
+
+        expect(message.text).toContain(
+            '알림 메일을 신청한 이메일로 보내는 메일이에요.'
+        );
+        expect(message.html).toContain(
+            '알림 메일을 신청한 이메일로 보내는 메일이에요.'
+        );
+        expect(message.text).not.toContain('신청하셔서');
     });
 
     it('요약이 없는 메일의 제목은 이전과 같다(항목 수 그대로)', () => {
@@ -380,6 +407,8 @@ describe('아침 시장 요약 문구 카탈로그', () => {
         'marketWrapIssueLine',
         'marketWrapReadMore',
         'subjectMarketWrap',
+        'headingMarketWrap',
+        'introMarketWrap',
     ] as const;
 
     it.each(LOCALES)(
@@ -425,12 +454,12 @@ describe('아침 시장 요약: 시장 기대 한 줄', () => {
         const message = buildMailAlertEmail(input(plan([withExpectation({})])));
 
         expect(message.text).toContain(
-            `다음 FOMC 동결 확률 80%(금리 선물): ${EXPECTATIONS_URL}`
+            `다음 FOMC 동결 확률 80% (금리 선물): ${EXPECTATIONS_URL}`
         );
         expect(message.html).toContain(
             `<a href="${escapeHtml(EXPECTATIONS_URL)}" style="color:`
         );
-        expect(message.html).toContain('다음 FOMC 동결 확률 80%(금리 선물)');
+        expect(message.html).toContain('다음 FOMC 동결 확률 80% (금리 선물)');
         const lines = message.text.split('\n');
         const tableEnd = lines.findIndex(line => line.startsWith('- 금 '));
         const expectationAt = lines.findIndex(line =>
@@ -456,7 +485,7 @@ describe('아침 시장 요약: 시장 기대 한 줄', () => {
         );
 
         expect(message.text).toContain(
-            '다음 FOMC 25bp 인하 확률 65%(예측시장 참가자 전망)'
+            '다음 FOMC 25bp 인하 확률 65% (예측시장 참가자 전망)'
         );
         expect(message.text).not.toContain('반영');
         expect(message.html).not.toContain('반영');
@@ -482,7 +511,7 @@ describe('아침 시장 요약: 시장 기대 한 줄', () => {
         );
 
         expect(message.text).toContain(
-            `다음 FOMC ${label} 확률 10%(금리 선물)`
+            `다음 FOMC ${label} 확률 10% (금리 선물)`
         );
     });
 

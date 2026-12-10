@@ -3019,7 +3019,7 @@ describe('runMailAlertBatch', () => {
             expect(harness.loadArticle).toHaveBeenCalledWith('2026-11-24');
             const mail = sentTo(harness, 's1@example.com')[0];
             expect(mail?.subject).toBe(
-                '[시그렌즈] 11월 25일 미국 증시 마감 요약'
+                '[시그렌즈] 11월 24일 미국 증시 마감 요약'
             );
             expect(mail?.text).toContain('[미국 증시 마감 요약]');
             expect(mail?.text).toContain('- S&P 500 6,071.17');

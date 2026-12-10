@@ -549,7 +549,7 @@ describe('buildMailAlertEmail', () => {
 
         expect(message.html).toContain('투자 참고용이에요.');
         expect(message.html).toContain(
-            '시그렌즈 알림 메일을 신청하셔서 보내 드리는 메일이에요. 새로 잡힌 소식이 있는 날에만 보내요.'
+            '시그렌즈 알림 메일을 신청한 이메일로 보내는 메일이에요. 새로 잡힌 소식이 있는 날에만 보내요.'
         );
         expect(message.html).toContain(
             `href="${escapeHtml(input().manageUrl)}"`

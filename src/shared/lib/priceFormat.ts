@@ -27,6 +27,21 @@ export function formatUsdPrice(price: number): string {
 }
 
 /**
+ * 기호를 붙인 금액(`$154.20`, `-$0.03`). 음수 부호는 기호 앞에 오고(`$-0.03`이 아니다) 소수는 둘째 자리로 맞춘다.
+ * 기호가 비어 있으면(지수 포인트) 숫자만 `formatUsdPrice`로 낸다.
+ */
+export function formatPrefixedMoney(value: number, prefix: string): string {
+    if (prefix === '') return formatUsdPrice(value);
+    const body = Math.abs(value).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+    // 반올림하면 0이 되는 음수(-0.001)는 `-$0.00`이 아니라 `$0.00`이다.
+    const negative = value < 0 && Number(body.replaceAll(',', '')) !== 0;
+    return `${negative ? '-' : ''}${prefix}${body}`;
+}
+
+/**
  * Fraction digits for a currency amount. KRW has no minor unit (원화는
  * 소수점을 쓰지 않는다); every other currency in this app is priced in USD
  * cents (2 decimals). Single source for the `currency === 'KRW' ? 0 : 2`

@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { loadGuideCatalog } from '@/entities/guide/api';
+import {
+    isChartGuideCategory,
+    isGuideCategoryIndexable,
+} from '@/entities/guide/types';
 import { resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
 import { guideCategoryPath } from '@/shared/lib/guidePaths';
@@ -62,11 +66,16 @@ export async function generateMetadata({
         title: copy.seoTitle[category],
         description: seo.categoryDescription(category, count),
         keywords: [copy.label[category], ...seo.hubSeoKeywords.slice(0, 1)],
-        degraded: catalog === null,
+        // 카탈로그를 못 읽었거나 시장 용어 해설 글이 문턱(3편)보다 적으면 noindex다.
+        degraded:
+            catalog === null || !isGuideCategoryIndexable(category, count),
     });
 }
 
-/** 분류 페이지 — 그 분류의 항목 목록과 CollectionPage·BreadcrumbList 구조화데이터. */
+/**
+ * 분류 페이지 — 그 분류의 항목 목록과 CollectionPage·BreadcrumbList 구조화데이터. CollectionPage는 색인 대상 허브에만 낸다
+ * (noindex인 허브에 구조화데이터를 내지 않는다: 메타데이터 robots와 같은 술어).
+ */
 export default async function GuideCategoryRoute({
     params,
 }: GuideCategoryRouteProps) {
@@ -86,22 +95,25 @@ export default async function GuideCategoryRoute({
     const path = guideCategoryPath(category);
     return (
         <>
-            <JsonLd
-                data={buildGuideCollectionJsonLd({
-                    locale,
-                    path,
-                    name: copy.label[category],
-                    description: seo.categoryDescription(
-                        category,
-                        inCategory.length
-                    ),
-                    entries: inCategory,
-                })}
-            />
+            {isGuideCategoryIndexable(category, inCategory.length) && (
+                <JsonLd
+                    data={buildGuideCollectionJsonLd({
+                        locale,
+                        path,
+                        name: copy.label[category],
+                        description: seo.categoryDescription(
+                            category,
+                            inCategory.length
+                        ),
+                        entries: inCategory,
+                    })}
+                />
+            )}
             <JsonLd
                 data={buildGuideBreadcrumbJsonLd({
                     locale,
                     hubTitle: seo.hubTitle,
+                    omitHub: !isChartGuideCategory(category),
                     category: { id: category, label: copy.label[category] },
                 })}
             />

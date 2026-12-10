@@ -22,6 +22,11 @@ interface DailyMetadataInput {
     /** 색인 대상인가. 한국어 화면에서만 의미가 있다 — 다른 로케일은 항상 noindex다. */
     readonly index: boolean;
     readonly type: 'website' | 'article';
+    /**
+     * 짧은 고정 제목(허브)은 `false`로 두어 레이아웃의 ` | 시그렌즈` 접미사를 받는다. 날짜와 수치가 든 글 제목은
+     * 기본값(`true`)대로 접미사 없는 절대 제목이다.
+     */
+    readonly absoluteTitle?: boolean;
     /** 허브만: RSS 발견 링크. 색인 대상일 때만 붙는다. */
     readonly withRssLink?: boolean;
 }
@@ -35,7 +40,7 @@ interface DailyMetadataInput {
  * - **hreflang은 싣지 않는다.** 다른 로케일이 번역본이 아니므로 대체 언어로 광고하면 thin content로 색인된다
  *   (`buildLanguageAlternates` 주석, 2026-07 노출 붕괴).
  * - **robots**: `index`는 호출부가 정한 색인 대상 여부이고, 로케일 게이트(`['ko']`)가 한 번 더 다른 로케일을 막는다.
- * - **`<title>`은 절대 제목이다.** 날짜와 지수 등락이 든 제목에 레이아웃의 ` | 시그렌즈` 접미사까지 붙으면 검색 결과 폭 예산을 넘는다.
+ * - **글의 `<title>`은 절대 제목이다**(허브는 `absoluteTitle: false`로 접미사를 받는다). 날짜와 지수 등락이 든 제목에 레이아웃의 ` | 시그렌즈` 접미사까지 붙으면 검색 결과 폭 예산을 넘는다.
  *   소셜 카드 제목에는 브랜드를 붙인다. 소셜 카드의 로케일도 기본 로케일이다(본문이 한국어다).
  */
 export function buildDailyMetadata({
@@ -46,12 +51,13 @@ export function buildDailyMetadata({
     index,
     type,
     withRssLink = false,
+    absoluteTitle = true,
 }: DailyMetadataInput): Metadata {
     // RSS는 한국어 피드다 — 다른 로케일 화면이 한국어 피드를 구독 대상으로 광고하지 않는다(`rssAlternateTypes`).
     const rssTypes =
         index && withRssLink ? rssAlternateTypes(locale) : undefined;
     return {
-        title: { absolute: title },
+        title: absoluteTitle ? { absolute: title } : title,
         description,
         alternates: localeAlternates(locale, path, {
             canonical: localeCanonical(DEFAULT_LOCALE, path),
