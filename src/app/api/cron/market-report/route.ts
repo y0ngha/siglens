@@ -13,11 +13,17 @@ import { runMarketReport } from './runMarketReport';
  * 락 TTL 15분은 데드라인 12분 + 마지막 작업 한 건의 최악 시간이다. 킬 스위치(`MARKET_REPORT_ENABLED=false`)가 꺼지면
  * 락만 잡았다 풀고 아무것도 부르지 않는다.
  */
+/** 락 TTL. 데드라인 + 마지막 작업 한 건의 최악 시간보다 커야 한다(작업 도중 락이 풀려 두 tick이 겹치지 않게). */
+const LEASE_TTL_SECONDS = 15 * SECONDS_PER_MINUTE;
+
+/** 이 시간이 지나면 새 작업을 시작하지 않는다. 진행 중인 한 건은 끝까지 간다. */
+const DEADLINE_MS = 12 * MS_PER_MINUTE;
+
 export function PATCH(request: Request): Promise<Response> {
     return handleLeasedCron(request, {
         name: 'market-report',
-        leaseTtlSeconds: 15 * SECONDS_PER_MINUTE,
-        deadlineMs: 12 * MS_PER_MINUTE,
+        leaseTtlSeconds: LEASE_TTL_SECONDS,
+        deadlineMs: DEADLINE_MS,
         run: async ({ isDeadlineReached }) => {
             if (!isMarketReportEnabled()) return { skipped: 'disabled' };
             return runMarketReport(createMarketReportDeps(), {

@@ -19,12 +19,14 @@ import type { MarketNewsRow } from '@/entities/market-news/model';
 import type { LatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
 import {
     etDayWallMs,
+    isoDateOfEtDay,
     nextTradingEtDay,
     previousTradingEtDay,
 } from '@/shared/api/market/usSessionClock';
 import { GOLD_SYMBOL } from '@/shared/config/marketArticle';
 import { MS_PER_DAY, MS_PER_SECOND } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 
 /** 스냅샷에 싣는 기사 수 상한(plan §1-1). */
 export const SNAPSHOT_NEWS_LIMIT = 25;
@@ -61,17 +63,8 @@ export interface CollectInput {
     now: Date;
 }
 
-function round2(value: number): number {
-    const rounded = Math.round(value * 100) / 100;
-    return rounded === 0 ? 0 : rounded;
-}
-
 function etDayOf(date: string): number {
     return Math.floor(Date.parse(`${date}T00:00:00Z`) / MS_PER_DAY);
-}
-
-function isoDateOfEtDay(etDay: number): string {
-    return new Date(etDay * MS_PER_DAY).toISOString().slice(0, 10);
 }
 
 /**
@@ -91,29 +84,37 @@ function toQuoteRows(
         .map(row => ({
             symbol: row.symbol,
             nameKo: row.koreanName,
-            price: round2(row.price),
-            changePct: round2(row.changesPercentage),
+            price: roundTo2Decimals(row.price),
+            changePct: roundTo2Decimals(row.changesPercentage),
             asOf: null,
         }));
+}
+
+/** 선택 단계의 결과: 읽은 값과, 못 읽었을 때 `missing`에 적을 항목 이름(읽었으면 빈 배열). */
+interface Optional<T> {
+    value: T;
+    missing: readonly string[];
 }
 
 /** 던지는 선택 단계를 흡수한다: 실패는 로그에 남기고 `missing`에 그 항목을 적는다(조용히 비우지 않는다). */
 async function optional<T>(
     label: string,
-    missing: string[],
     fallback: T,
     load: () => Promise<T>
-): Promise<T> {
+): Promise<Optional<T>> {
     try {
-        return await load();
+        return { value: await load(), missing: [] };
     } catch (error) {
         console.error(
             `[market-report] ${label} unavailable:`,
             redactDbErrorForLog(error)
         );
-        missing.push(label);
-        return fallback;
+        return { value: fallback, missing: [label] };
     }
+}
+
+function labelIf(condition: boolean, label: string): string[] {
+    return condition ? [label] : [];
 }
 
 function parseEventMs(date: string): number {
@@ -166,8 +167,6 @@ function toSources(
             const publishedMs = Date.parse(row.publishedAt);
             return (
                 row.analyzedAt !== null &&
-                row.titleKo !== null &&
-                row.summaryKo !== null &&
                 publishedMs >= sinceMs &&
                 publishedMs <= untilMs
             );
@@ -175,14 +174,19 @@ function toSources(
         .toSorted(
             (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
         )
+        .flatMap(row =>
+            row.titleKo === null || row.summaryKo === null
+                ? []
+                : [{ ...row, titleKo: row.titleKo, summaryKo: row.summaryKo }]
+        )
         .slice(0, SNAPSHOT_NEWS_LIMIT)
         .map((row, index) => ({
             id: `news-${index + 1}`,
             publisher: row.source,
             url: row.url,
             publishedAt: new Date(row.publishedAt).toISOString(),
-            titleKo: row.titleKo ?? '',
-            summaryKo: row.summaryKo ?? '',
+            titleKo: row.titleKo,
+            summaryKo: row.summaryKo,
         }));
 }
 
@@ -197,7 +201,6 @@ export async function collectUsCloseSnapshot(
     input: CollectInput,
     deps: CollectDeps
 ): Promise<UsCloseSnapshotV1> {
-    const missing: string[] = [];
     const etDay = etDayOf(input.sessionDate);
     const nextDay = nextTradingEtDay(etDay);
     if (nextDay === null)
@@ -214,26 +217,23 @@ export async function collectUsCloseSnapshot(
 
     const [
         summary,
-        goldQuote,
-        freshTreasury,
-        calendar,
+        goldResult,
+        treasuryResult,
+        calendarResult,
         next,
-        briefing,
-        digest,
-        news,
+        briefingResult,
+        digestResult,
+        newsResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
-        optional<MarketQuote | null>('gold', missing, null, () =>
+        optional<MarketQuote | null>('gold', null, () =>
             deps.getQuote(GOLD_SYMBOL)
         ),
-        optional<FreshTreasuryRates | null>('treasury', missing, null, () =>
+        optional<FreshTreasuryRates | null>('treasury', null, () =>
             deps.getTreasury()
         ),
-        optional<EconomicCalendarEventWithAnalysis[]>(
-            'economic',
-            missing,
-            [],
-            () => deps.getCalendar(input.sessionDate)
+        optional<EconomicCalendarEventWithAnalysis[]>('economic', [], () =>
+            deps.getCalendar(input.sessionDate)
         ),
         deps
             .loadNextSessionCalendar(nextDate)
@@ -244,27 +244,26 @@ export async function collectUsCloseSnapshot(
                 );
                 return { date: nextDate, earnings: null, exDividends: null };
             }),
-        optional<LatestMarketBriefing | null>(
-            'briefing',
-            // 브리핑·다이제스트는 선택 재료다 — 못 읽어도 "없다"고 서술할 일이 없어 missing에 싣지 않는다.
-            [],
-            null,
-            () => deps.readBriefing()
+        optional<LatestMarketBriefing | null>('briefing', null, () =>
+            deps.readBriefing()
         ),
-        optional<NewsAnalysisResponse | null>('digest', [], null, () =>
+        optional<NewsAnalysisResponse | null>('digest', null, () =>
             deps.readDigest()
         ),
-        optional<MarketNewsRow[]>('news', missing, [], () =>
-            deps.listGeneralNews()
-        ),
+        optional<MarketNewsRow[]>('news', [], () => deps.listGeneralNews()),
     ]);
+    const goldQuote = goldResult.value;
+    const freshTreasury = treasuryResult.value;
+    const calendar = calendarResult.value;
+    // 브리핑·다이제스트는 선택 재료다 — 못 읽어도 "없다"고 서술할 일이 없어 그 결과의 `missing`은 싣지 않는다.
+    const briefing = briefingResult.value;
+    const digest = digestResult.value;
+    const news = newsResult.value;
 
     const indices = toQuoteRows(summary.indices);
     const sectors = toQuoteRows(summary.sectors);
     if (indices.length === 0 || sectors.length === 0)
         throw new Error('[market-report] index or sector quotes unavailable');
-    if (indices.length < summary.indices.length) missing.push('indices');
-    if (sectors.length < summary.sectors.length) missing.push('sectors');
 
     const goldAsOfMs =
         goldQuote?.timestamp === undefined
@@ -275,14 +274,13 @@ export async function collectUsCloseSnapshot(
         goldQuote !== null &&
         goldQuote.price > 0 &&
         (goldAsOfMs === null || goldAsOfMs >= input.closeAtMs);
-    if (!goldUsable) missing.push('gold');
     const assets: QuoteRow[] = goldUsable
         ? [
               {
                   symbol: GOLD_SYMBOL,
                   nameKo: '금',
-                  price: round2(goldQuote.price),
-                  changePct: round2(goldQuote.changesPercentage),
+                  price: roundTo2Decimals(goldQuote.price),
+                  changePct: roundTo2Decimals(goldQuote.changesPercentage),
                   asOf:
                       goldAsOfMs === null
                           ? null
@@ -291,7 +289,6 @@ export async function collectUsCloseSnapshot(
           ]
         : [];
 
-    if (freshTreasury === null) missing.push('treasury');
     const previousTreasury =
         freshTreasury === null
             ? null
@@ -305,8 +302,6 @@ export async function collectUsCloseSnapshot(
                       return null;
                   });
 
-    if (calendar.length === 0 && !missing.includes('economic'))
-        missing.push('economic');
     const releasedRaw = calendar.filter(
         event =>
             event.actual !== null &&
@@ -328,9 +323,6 @@ export async function collectUsCloseSnapshot(
             return {};
         });
 
-    if (next.earnings === null) missing.push('earnings');
-    if (next.exDividends === null) missing.push('exDividends');
-
     // 마감 전 브리핑은 그날 장을 설명하지 못한다(plan 결정 #2): 마감 뒤에 만든 것만 쓴다.
     const afterCloseBriefing =
         briefing !== null && Date.parse(briefing.generatedAt) >= input.closeAtMs
@@ -347,7 +339,24 @@ export async function collectUsCloseSnapshot(
             ? input.closeAtMs - MS_PER_DAY
             : etDayWallMs(previousCloseDay, REGULAR_CLOSE_MINUTE);
     const sources = toSources(news, previousCloseMs, input.now.getTime());
-    if (sources.length === 0 && !missing.includes('news')) missing.push('news');
+
+    // 못 받은 항목 이름. 같은 항목이 여러 경로(던짐·빈 결과)로 오를 수 있어 집합으로 접는다.
+    const missing = [
+        ...new Set([
+            ...goldResult.missing,
+            ...treasuryResult.missing,
+            ...calendarResult.missing,
+            ...newsResult.missing,
+            ...labelIf(indices.length < summary.indices.length, 'indices'),
+            ...labelIf(sectors.length < summary.sectors.length, 'sectors'),
+            ...labelIf(!goldUsable, 'gold'),
+            ...labelIf(freshTreasury === null, 'treasury'),
+            ...labelIf(calendar.length === 0, 'economic'),
+            ...labelIf(next.earnings === null, 'earnings'),
+            ...labelIf(next.exDividends === null, 'exDividends'),
+            ...labelIf(sources.length === 0, 'news'),
+        ]),
+    ].toSorted();
 
     return {
         schemaVersion: 1,
@@ -376,6 +385,6 @@ export async function collectUsCloseSnapshot(
                       keyEventsKo: digest.keyEventsKo,
                   },
         news: sources,
-        missing: [...new Set(missing)].toSorted(),
+        missing,
     };
 }

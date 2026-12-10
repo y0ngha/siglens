@@ -22,6 +22,7 @@ export type OperatorNotifier = (
     message: Omit<EmailMessage, 'to'>
 ) => Promise<boolean>;
 
+// 운영자 메일은 한국어 고정이다(`renderFeedbackDigest`·`buildVocNotification`의 운영자 메일과 같다). 화면 문구가 아니라 카탈로그 대상이 아니다.
 const HEADLINE: Record<FailureKind, string> = {
     no_row: '시장 글이 아직 없어요',
     data_only_streak: '표만 나간 날이 이틀 이어졌어요',

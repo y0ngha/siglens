@@ -106,13 +106,11 @@ export async function publishMarketArticle(
     const status = narrative === null ? 'data_only' : 'published';
 
     const previousTexts = input.recent
-        .filter(
-            item =>
-                item.sessionDate < snapshot.sessionDate &&
-                item.narrative !== null
+        .filter(item => item.sessionDate < snapshot.sessionDate)
+        .flatMap(item =>
+            item.narrative === null ? [] : [narrativeText(item.narrative)]
         )
-        .slice(0, SIMILARITY_WINDOW)
-        .map(item => narrativeText(item.narrative as MarketArticleNarrative));
+        .slice(0, SIMILARITY_WINDOW);
     const similarity =
         narrative === null
             ? null

@@ -6,6 +6,7 @@
 # 호출한다. EventBridge는 UTC만 지원하고 미국 마감은 서머타임(EDT)에 20:00 UTC, 표준시(EST)에 21:00 UTC라서,
 # 규칙은 하나(`cron(20 20-22 ? * MON-FRI *)`)로 두 계절을 모두 덮는다. 어느 tick이 마감 + 20분 이후인지는 라우트의
 # `sessionGate`가 ET 벽시계로 판정하고, 끝난 세션·휴장일·너무 이른 tick은 아무것도 하지 않고 끝난다.
+# 마지막 시(22)는 `sessionGate.ts`의 `FINAL_TICK_UTC_HOUR`와 같아야 한다(하루 마지막 tick에서 `no_row` 알림이 나간다).
 # 20~22 UTC는 DeepSeek 피크 요금 구간 밖이다.
 #
 # 락(Redis, `handleLeasedCron`)이 겹침을 막고, 라우트는 202를 먼저 돌려준다. 끄는 스위치는 앱 환경 값

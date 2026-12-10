@@ -5,9 +5,10 @@ import {
 import {
     etDayWallMs,
     etWallClock,
+    isoDateOfEtDay,
     isTradingEtDay,
 } from '@/shared/api/market/usSessionClock';
-import { MINUTES_PER_HOUR, MS_PER_DAY } from '@/shared/config/time';
+import { MINUTES_PER_HOUR } from '@/shared/config/time';
 import type { MarketArticleStatusValue } from '@/shared/db/constants';
 
 /**
@@ -22,6 +23,9 @@ export const MAX_ATTEMPTS = 2;
 /**
  * 하루 중 마지막 EventBridge tick의 UTC 시(`cron(20 20-22 ? * MON-FRI *)`의 22:20). 서머타임(EDT)에서는
  * 마감 뒤 세 번, 표준시(EST)에서는 둘째 tick부터 `go`가 되므로 이 tick이 "더 기다릴 수 없는" 마지막 시도다.
+ *
+ * `infra/aws/24-market-report-cron.sh`의 EventBridge 식 마지막 시(`20-22`의 22)와 **같아야 한다**. 한쪽만 바꾸면
+ * `isFinalTick`이 실제 마지막 tick을 못 알아봐 `no_row` 알림이 나가지 않거나 일찍 나간다.
  */
 export const FINAL_TICK_UTC_HOUR = 22;
 
@@ -41,10 +45,6 @@ export interface SessionClock {
     minuteOfDay: number;
     /** 이 세션 마감 시각(epoch ms). */
     closeAtMs: number;
-}
-
-function isoDateOfEtDay(etDay: number): string {
-    return new Date(etDay * MS_PER_DAY).toISOString().slice(0, 10);
 }
 
 /**

@@ -4,17 +4,12 @@ import type {
     SnapshotTreasury,
     UsCloseSnapshotV1,
 } from '@/entities/market-article/model';
+import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import type {
     MarketWrapInput,
     MarketWrapRow,
     MarketWrapScheduleItem,
 } from './marketWrapComposer';
-
-/** 소수 둘째 자리로 반올림한 값(부동소수 잡음 제거). 음수 영은 0이다. */
-function round2(value: number): number {
-    const rounded = Math.round(value * 100) / 100;
-    return rounded === 0 ? 0 : rounded;
-}
 
 function formatLevel(value: number): string {
     return value.toLocaleString('en-US', {
@@ -25,10 +20,15 @@ function formatLevel(value: number): string {
 
 /** `+0.16%` / `-0.21%` / `0.00%`. 표에 보이는 모양 그대로 모델이 옮겨 쓴다. */
 function formatSignedPct(value: number): string {
-    const rounded = round2(value);
+    const rounded = roundTo2Decimals(value);
     const sign = rounded > 0 ? '+' : '';
     return `${sign}${rounded.toFixed(2)}%`;
 }
+
+/*
+ * 이 파일의 한국어(`dateLabelOf`·`TIMING_LABEL`·`예상 주당순이익` 등)는 화면 문구가 아니라 core 글 생성 모델이 읽는
+ * 입력이다. 모델에게 가는 텍스트라 i18n 카탈로그 대상이 아니다(I18N.md: AI 프롬프트·모델 입력).
+ */
 
 /** `2026-12-09` → `12월 9일`. */
 export function dateLabelOf(date: string): string {
@@ -58,7 +58,7 @@ function treasuryRows(treasury: SnapshotTreasury | null): MarketWrapRow[] {
         const note =
             previous === null
                 ? asOf
-                : `${asOf}, 전일 대비 ${round2(value - previous) > 0 ? '+' : ''}${round2(value - previous).toFixed(2)}%p`;
+                : `${asOf}, 전일 대비 ${roundTo2Decimals(value - previous) > 0 ? '+' : ''}${roundTo2Decimals(value - previous).toFixed(2)}%p`;
         return [
             { label, value: `${value.toFixed(2)}%`, changePct: null, note },
         ];

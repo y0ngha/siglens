@@ -3,6 +3,7 @@ import {
     etDayNumber,
     etDayWallMs,
     etWallClock,
+    isoDateOfEtDay,
     isTradingEtDay,
     nextTradingEtDay,
     previousTradingEtDay,
@@ -165,5 +166,16 @@ describe('usSessionDayAt', () => {
         expect(
             usSessionDayAt(new Date('2026-10-17T15:00:00Z')).tradingDay
         ).toBe(false);
+    });
+});
+
+describe('isoDateOfEtDay', () => {
+    it('ET 날 번호를 YYYY-MM-DD로 되돌린다', () => {
+        expect(isoDateOfEtDay(day(2026, 12, 9))).toBe('2026-12-09');
+    });
+
+    it('UTC로는 다음 날인 ET 저녁도 ET 날짜를 돌려준다', () => {
+        const etDay = etDayNumber(Date.UTC(2026, 11, 10, 1)); // 2026-12-09 20:00 ET
+        expect(isoDateOfEtDay(etDay)).toBe('2026-12-09');
     });
 });
