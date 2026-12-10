@@ -1,0 +1,131 @@
+import { getTranslations } from 'next-intl/server';
+import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
+import type { MarketArticleListItem } from '@/entities/market-article/model';
+import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { formatKoreanDate } from '@/shared/lib/legal';
+import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
+import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
+import { Breadcrumb } from '@/shared/ui/Breadcrumb';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
+import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
+
+interface MarketDailyHubPageProps {
+    /** 최신순. 비면 빈 화면이다. */
+    readonly items: readonly MarketArticleListItem[];
+}
+
+function itemDate(item: Pick<MarketArticleListItem, 'sessionDate'>): string {
+    return formatKoreanDate(new Date(item.sessionDate), DEFAULT_LOCALE);
+}
+
+/**
+ * `/market/daily` — 최신 마감 글과 지난 글 목록.
+ *
+ * 화면의 한 가지는 "가장 최근 마감 시황 읽기"라 최신 글을 카드로 앞에 두고 나머지는 날짜순 목록이다. 이 페이지에는 광고가
+ * 없다(목록 화면이고 첫 화면 위에 두지 않기로 했다). 글이 하나도 없으면 한 문장과 `/market` 링크로 끝난다(`UX.md#UX-4`) —
+ * 이때 라우트가 noindex를 건다.
+ *
+ * 글 제목과 목록 문구는 한국어 원문이라 `lang="ko"` 영역에 둔다(문구는 화면 로케일이 아니라 기본 로케일로 읽는다). 최신 글 카드의
+ * 라벨만 화면 로케일을 따르므로 그 영역 밖에 둔다.
+ */
+export async function MarketDailyHubPage({ items }: MarketDailyHubPageProps) {
+    const t = await getTranslations({
+        locale: DEFAULT_LOCALE,
+        namespace: 'views.market-daily',
+    });
+    const [latest, ...earlier] = items;
+
+    return (
+        <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
+            <Breadcrumb trail={[{ label: t('hubTitle') }]} />
+            <div className="mx-auto w-full max-w-3xl">
+                <div lang="ko">
+                    <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
+                        {t('hubTitle')}
+                    </h1>
+                    <p className="mt-2 text-sm text-secondary-300">
+                        {t('hubIntro')}
+                    </p>
+                </div>
+
+                {latest === undefined ? (
+                    <div lang="ko" className="mt-8">
+                        <p className="text-sm text-secondary-300">
+                            {t('hubEmpty')}
+                        </p>
+                        <Link
+                            href="/market"
+                            prefetch={false}
+                            className={LINK_ACTION}
+                        >
+                            {t('hubEmptyLink')}{' '}
+                            <span aria-hidden="true">→</span>
+                        </Link>
+                    </div>
+                ) : (
+                    <>
+                        {/* 카드 라벨은 화면 로케일을 따르므로 `lang="ko"` 영역 밖에 둔다(카드가 제목·요약에만 `lang="ko"`를 단다). */}
+                        <div className="mt-8">
+                            <LatestMarketArticleCard
+                                article={latest}
+                                variant="card"
+                            />
+                        </div>
+                        {earlier.length > 0 && (
+                            <section
+                                lang="ko"
+                                aria-labelledby="market-daily-list-heading"
+                                className="mt-10"
+                            >
+                                <h2
+                                    id="market-daily-list-heading"
+                                    className={HEADING_SECTION}
+                                >
+                                    {t('hubListHeading')}
+                                </h2>
+                                <ul className="mt-3">
+                                    {earlier.map(item => (
+                                        <li
+                                            key={item.slug}
+                                            className="border-t border-secondary-700 first:border-t-0"
+                                        >
+                                            <Link
+                                                href={marketDailyArticlePath(
+                                                    item.slug
+                                                )}
+                                                prefetch={false}
+                                                className={ROW_LINK_CLASSES}
+                                            >
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block text-sm font-medium text-secondary-100">
+                                                        {item.title}
+                                                    </span>
+                                                    <span className="mt-0.5 block text-xs text-secondary-400">
+                                                        {item.status ===
+                                                        'data_only'
+                                                            ? t(
+                                                                  'hubItemDataOnly',
+                                                                  {
+                                                                      date: itemDate(
+                                                                          item
+                                                                      ),
+                                                                  }
+                                                              )
+                                                            : itemDate(item)}
+                                                    </span>
+                                                </span>
+                                                <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                    </>
+                )}
+            </div>
+        </main>
+    );
+}

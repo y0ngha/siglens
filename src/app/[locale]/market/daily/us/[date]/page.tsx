@@ -1,0 +1,127 @@
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+import {
+    articleSeoDescription,
+    buildDailyMetadata,
+} from '@/app/[locale]/market/daily/_lib/dailyMetadata';
+import { resolveArticle } from '@/app/[locale]/market/daily/_lib/resolveArticle';
+import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
+import { isArticleIndexable } from '@/entities/market-article/lib/isArticleIndexable';
+import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
+import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
+import { enterLocale } from '@/shared/lib/enterLocale';
+import { JsonLd } from '@/shared/ui/JsonLd';
+import {
+    buildMarketArticleJsonLd,
+    buildMarketDailyBreadcrumbJsonLd,
+} from '@/views/market-daily/lib/articleJsonLd';
+import { MarketArticlePage } from '@/views/market-daily/MarketArticlePage';
+import { MarketArticleUnavailablePage } from '@/views/market-daily/MarketArticleUnavailablePage';
+
+// 24h — 발행된 글은 바뀌지 않고 발행·재검증이 날짜 태그로 바로 무효화한다. 글이 DB에 있어 리터럴이어야 ISR이 걸린다
+// (src/app/CLAUDE.md#AP-1).
+export const revalidate = 86400;
+
+// 빈 배열 = on-demand ISR. 글은 하루 한 편씩 늘어 빌드에서 미리 굽지 않는다(빌드에는 DB가 없을 수 있다).
+export async function generateStaticParams() {
+    return [];
+}
+
+interface DailyArticleRouteProps {
+    readonly params: Promise<{ locale: string; date: string }>;
+}
+
+/**
+ * 글 메타데이터. 날짜가 틀렸거나 글이 없으면 메타를 내지 않고 404다(페이지만 `notFound()`를 던지면 404 응답에 정상 글의
+ * title·og가 얹힌다). 읽기에 실패하면 허브 제목으로 noindex다.
+ */
+export async function generateMetadata({
+    params,
+}: DailyArticleRouteProps): Promise<Metadata> {
+    const { locale: rawLocale, date } = await params;
+    const locale = resolveLocale(rawLocale);
+    const resolved = await resolveArticle(date);
+    const [t, tSeo] = await Promise.all([
+        getTranslations({
+            locale: DEFAULT_LOCALE,
+            namespace: 'views.market-daily',
+        }),
+        getTranslations({
+            locale: DEFAULT_LOCALE,
+            namespace: 'app.market.daily',
+        }),
+    ]);
+    if (resolved.kind === 'degraded') {
+        return buildDailyMetadata({
+            locale,
+            path: marketDailyArticlePath(resolved.sessionDate),
+            title: t('hubTitle'),
+            description: tSeo('hubDescription'),
+            index: false,
+            type: 'article',
+        });
+    }
+    const { article } = resolved;
+    return buildDailyMetadata({
+        locale,
+        path: marketDailyArticlePath(article.slug),
+        title: article.title,
+        description: articleSeoDescription(article, date =>
+            tSeo('articleDescriptionDataOnly', { date })
+        ),
+        index: isArticleIndexable(article),
+        type: 'article',
+    });
+}
+
+/**
+ * 시장 글 — 글이 없으면 404, 읽지 못했으면 안내(이 렌더의 재생성 주기를 짧게), 있으면 본문.
+ * 구조화 데이터는 색인 대상 글에만, 한국어 화면에만 낸다(메타데이터 robots와 같은 술어).
+ */
+export default async function MarketDailyArticleRoute({
+    params,
+}: DailyArticleRouteProps) {
+    const { locale: rawLocale, date } = await params;
+    const locale = enterLocale(rawLocale);
+    const resolved = await resolveArticle(date);
+    if (resolved.kind === 'degraded') {
+        await shortenRevalidateForRuntimeDegrade();
+        return <MarketArticleUnavailablePage />;
+    }
+    const { article } = resolved;
+
+    const [t, tSeo] = await Promise.all([
+        getTranslations({
+            locale: DEFAULT_LOCALE,
+            namespace: 'views.market-daily',
+        }),
+        getTranslations({
+            locale: DEFAULT_LOCALE,
+            namespace: 'app.market.daily',
+        }),
+    ]);
+    const emitJsonLd = locale === DEFAULT_LOCALE && isArticleIndexable(article);
+    return (
+        <>
+            {emitJsonLd && (
+                <>
+                    <JsonLd
+                        data={buildMarketArticleJsonLd(
+                            article,
+                            articleSeoDescription(article, date =>
+                                tSeo('articleDescriptionDataOnly', { date })
+                            )
+                        )}
+                    />
+                    <JsonLd
+                        data={buildMarketDailyBreadcrumbJsonLd(
+                            t('hubTitle'),
+                            article
+                        )}
+                    />
+                </>
+            )}
+            <MarketArticlePage locale={locale} article={article} />
+        </>
+    );
+}

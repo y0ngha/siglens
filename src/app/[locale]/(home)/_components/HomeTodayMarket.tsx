@@ -23,6 +23,10 @@ import { FearGreedScoreBar } from '@/shared/ui/FearGreedScoreBar';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { SignalBadge } from '@/widgets/dashboard/ui/signal/SignalBadge';
+import {
+    LatestMarketArticleCard,
+    type LatestMarketArticle,
+} from '@/widgets/market-article/LatestMarketArticleCard';
 import { SignalHubLinks } from '@/widgets/signal-hubs/SignalHubLinks';
 import type {
     FearGreedMarketLabelKey,
@@ -50,6 +54,11 @@ interface HomeTodayMarketProps {
     readonly locale: Locale;
     /** `toTodayMarketView`의 결과. 그릴 것이 없으면(`null`) 페이지가 이 컴포넌트를 두지 않는다. */
     readonly view: TodayMarketView;
+    /**
+     * 가장 최근 미국 증시 마감 글. 없으면(`null`·생략) 줄을 그리지 않는다. 글로 가는 입구가 홈에 없으면 고아 페이지가
+     * 되므로 있을 때는 서버 HTML에 링크 한 줄을 둔다(`src/app/CLAUDE.md#AP-4`).
+     */
+    readonly latestArticle?: LatestMarketArticle | null;
 }
 
 /**
@@ -61,7 +70,11 @@ interface HomeTodayMarketProps {
  * 동기 컴포넌트다(`async` 아님) — 홈의 다른 섹션처럼 페이지 트리에 그대로 들어가고, 번역은
  * 서버 컴포넌트의 `useTranslations`로 읽는다.
  */
-export function HomeTodayMarket({ locale, view }: HomeTodayMarketProps) {
+export function HomeTodayMarket({
+    locale,
+    view,
+    latestArticle = null,
+}: HomeTodayMarketProps) {
     const t = useTranslations('app.home.todayMarket');
     const tLabel = useTranslations('shared.enumLabel');
     const tHub = useTranslations('app.market.signalHub');
@@ -155,6 +168,15 @@ export function HomeTodayMarket({ locale, view }: HomeTodayMarketProps) {
                         }
                     )}
                 </ul>
+            )}
+
+            {latestArticle !== null && (
+                <div className="mt-4">
+                    <LatestMarketArticleCard
+                        article={latestArticle}
+                        variant="row"
+                    />
+                </div>
             )}
 
             {signalGroups.length > 0 && (

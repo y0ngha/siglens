@@ -1,0 +1,327 @@
+import { getTranslations } from 'next-intl/server';
+import { Fragment, type ReactNode } from 'react';
+import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import type { MarketArticleRecord } from '@/entities/market-article/model';
+import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
+import {
+    DEFAULT_LOCALE,
+    LOCALE_HREFLANG,
+    localePath,
+    type Locale,
+} from '@/shared/i18n/locales';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
+import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
+import { formatKoreanDate } from '@/shared/lib/legal';
+import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
+import { Breadcrumb } from '@/shared/ui/Breadcrumb';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { ArticleNarrative } from '@/widgets/market-article/ArticleNarrative';
+import { AskAiArticleLink } from '@/widgets/market-article/AskAiArticleLink';
+import { ArticleSources } from '@/widgets/market-article/ui/ArticleSources';
+import { CorporateSchedule } from '@/widgets/market-article/ui/CorporateSchedule';
+import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
+import { TreasuryTable } from '@/widgets/market-article/ui/TreasuryTable';
+import { referencedSources } from './lib/referencedSources';
+import { CalendarRowsTable } from './ui/CalendarRowsTable';
+import { IndexCardGrid } from './ui/IndexCardGrid';
+
+interface MarketArticlePageProps {
+    readonly locale: Locale;
+    readonly article: MarketArticleRecord;
+}
+
+interface SectionProps {
+    readonly id: string;
+    readonly heading: string;
+    readonly children: ReactNode;
+}
+
+/** 본문 구역 하나. 제목 `id`는 구역마다 달라야 한다(`aria-labelledby`). */
+function Section({ id, heading, children }: SectionProps) {
+    return (
+        <section aria-labelledby={id} className="mt-10">
+            <h2 id={id} className={HEADING_SECTION}>
+                {heading}
+            </h2>
+            <div className="mt-3">{children}</div>
+        </section>
+    );
+}
+
+/**
+ * `/market/daily/us/[date]` — 미국 증시 마감 글 한 편.
+ *
+ * 화면의 한 가지는 "그날 미국 장이 어땠는지 읽기"다(`UX.md#UX-1`). 그래서 주 버튼은 없고, AI로 이어지는 출구만
+ * 테두리 버튼이다(`UX-2`). 구성: 제목 → 서술(요약과 단락) → 지수 카드 → 섹터, 금, 국채 → 오늘 발표 지표 → 광고 → 다음 거래일 일정 →
+ * 참고한 기사 → 다른 화면 링크.
+ *
+ * 본문은 항상 한국어(`lang="ko"`)이고 번역자도 기본 로케일로 고정한다. 영어·일본어·중국어 주소로 와도 같은 한국어 본문이
+ * 나가며, 색인은 막혀 있다(라우트의 robots·canonical). 크롬(머리글·푸터)만 화면 로케일을 따른다.
+ *
+ * `data_only` 글은 서술 없이 표만 보인다 — 서술이 없는 페이지에 광고를 얹지 않는다(AdSense는 내용 없는 화면의 광고를 금지한다).
+ * 광고는 서술이 있는 글에 한 칸, 본문 표 뒤와 다음 거래일 일정 앞에 둔다. Pro 회원에게는 `AdSlot`이 스스로 그리지 않는다.
+ */
+export async function MarketArticlePage({
+    locale,
+    article,
+}: MarketArticlePageProps) {
+    const t = await getTranslations({
+        locale: DEFAULT_LOCALE,
+        namespace: 'views.market-daily',
+    });
+    const snapshot = article.data;
+    // 표만 있는 글(`data_only`)은 서술이 저장돼 있어도 보이지 않는다.
+    const narrative = article.status === 'published' ? article.narrative : null;
+    const sessionLabel = formatKoreanDate(
+        new Date(article.sessionDate),
+        DEFAULT_LOCALE
+    );
+    const nextLabel = formatKoreanDate(
+        new Date(snapshot.nextSession.date),
+        DEFAULT_LOCALE
+    );
+    const { treasury, nextSession } = snapshot;
+    const hasTreasury =
+        treasury !== null &&
+        (treasury.year2 !== null || treasury.year10 !== null);
+    const hasCorporate =
+        nextSession.earnings.length > 0 || nextSession.exDividends.length > 0;
+    const hasNextSession = nextSession.economic.length > 0 || hasCorporate;
+    const sources = referencedSources(narrative, article.sources);
+
+    return (
+        <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
+            <Breadcrumb
+                trail={[
+                    { label: t('hubTitle'), href: MARKET_DAILY_PATH },
+                    { label: article.title },
+                ]}
+            />
+            <article lang="ko" className="mx-auto w-full max-w-3xl">
+                <header>
+                    <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
+                        {article.title}
+                    </h1>
+                    {article.publishedAt !== null && (
+                        <p className="mt-2 text-xs text-secondary-400">
+                            <time dateTime={article.publishedAt}>
+                                {t('publishedAt', {
+                                    time: formatKoreanDateTime(
+                                        article.publishedAt,
+                                        DEFAULT_LOCALE
+                                    ),
+                                })}
+                            </time>
+                        </p>
+                    )}
+                </header>
+
+                <div className="mt-6">
+                    {narrative === null ? (
+                        <p className="text-sm leading-6 text-secondary-300">
+                            {t('dataOnlyNotice', { date: sessionLabel })}
+                        </p>
+                    ) : (
+                        <ArticleNarrative narrative={narrative} />
+                    )}
+                </div>
+
+                {snapshot.missing.length > 0 && (
+                    <p className="mt-4 text-xs text-secondary-400">
+                        {t('missingNote')}
+                    </p>
+                )}
+
+                {snapshot.indices.length > 0 && (
+                    <Section
+                        id="market-article-indices"
+                        heading={t('indicesHeading')}
+                    >
+                        <IndexCardGrid
+                            rows={snapshot.indices}
+                            locale={locale}
+                        />
+                    </Section>
+                )}
+
+                {snapshot.sectors.length > 0 && (
+                    <Section
+                        id="market-article-sectors"
+                        heading={t('sectorsHeading')}
+                    >
+                        <QuoteTable
+                            labels={{
+                                caption: t('sectorsCaption'),
+                                name: t('colName'),
+                                price: t('colClose'),
+                                change: t('colChange'),
+                            }}
+                            rows={snapshot.sectors}
+                            currencySymbol="$"
+                            linkSymbols
+                        />
+                    </Section>
+                )}
+
+                {snapshot.assets.length > 0 && (
+                    <Section
+                        id="market-article-assets"
+                        heading={t('assetsHeading')}
+                    >
+                        <QuoteTable
+                            labels={{
+                                caption: t('assetsCaption'),
+                                name: t('colName'),
+                                price: t('colPrice'),
+                                change: t('colChange'),
+                            }}
+                            rows={snapshot.assets}
+                            currencySymbol="$"
+                            linkSymbols={false}
+                        />
+                    </Section>
+                )}
+
+                {hasTreasury && (
+                    <Section
+                        id="market-article-treasury"
+                        heading={t('treasuryHeading')}
+                    >
+                        <TreasuryTable
+                            labels={{
+                                caption: t('treasuryCaption'),
+                                tenor: t('colTenor'),
+                                rate: t('colRate'),
+                                previous: t('colPreviousRate'),
+                                year2: t('year2'),
+                                year10: t('year10'),
+                                asOf: t('treasuryAsOf', {
+                                    date: formatKoreanDate(
+                                        new Date(treasury.asOf),
+                                        DEFAULT_LOCALE
+                                    ),
+                                }),
+                            }}
+                            treasury={treasury}
+                        />
+                    </Section>
+                )}
+
+                {snapshot.releasedToday.length > 0 && (
+                    <Section
+                        id="market-article-released"
+                        heading={t('releasedHeading')}
+                    >
+                        <CalendarRowsTable
+                            rows={snapshot.releasedToday}
+                            variant="released"
+                        />
+                    </Section>
+                )}
+
+                {/* 광고: 본문(서술과 표) 뒤, 다음 거래일 일정 앞. 한 칸이고 서술이 있는 글에만 둔다. 예약 높이는 `AdSlot`이 서버 HTML에서 잡는다. 광고 라벨은 화면 로케일이라 `lang="ko"` 안에서 자기 `lang`을 단다. */}
+                {narrative !== null && (
+                    <div lang={LOCALE_HREFLANG[locale]}>
+                        <AdSlot placement="news" />
+                    </div>
+                )}
+
+                <Section id="market-article-next" heading={t('nextHeading')}>
+                    {hasNextSession ? (
+                        <>
+                            <p className="mb-4 text-sm text-secondary-300">
+                                {t('nextIntro', { date: nextLabel })}
+                            </p>
+                            {nextSession.economic.length > 0 && (
+                                <Fragment>
+                                    <h3 className="mb-1 text-sm font-medium text-secondary-200">
+                                        {t('nextEconomicHeading')}
+                                    </h3>
+                                    <CalendarRowsTable
+                                        rows={nextSession.economic}
+                                        variant="upcoming"
+                                    />
+                                </Fragment>
+                            )}
+                            {hasCorporate && (
+                                <div
+                                    className={cn(
+                                        nextSession.economic.length > 0 &&
+                                            'mt-6'
+                                    )}
+                                >
+                                    <CorporateSchedule
+                                        labels={{
+                                            earningsHeading:
+                                                t('earningsHeading'),
+                                            earningsCaption:
+                                                t('earningsCaption'),
+                                            company: t('colCompany'),
+                                            timing: t('colTiming'),
+                                            epsEstimate: t('colEps'),
+                                            timingBmo: t('timingBmo'),
+                                            timingAmc: t('timingAmc'),
+                                            timingUnknown: t('timingUnknown'),
+                                            exDividendsHeading:
+                                                t('exDividendsHeading'),
+                                            exDividendsCaption:
+                                                t('exDividendsCaption'),
+                                            dividendAmount: t('colDividend'),
+                                        }}
+                                        earnings={nextSession.earnings}
+                                        exDividends={nextSession.exDividends}
+                                    />
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <p className="text-sm text-secondary-300">
+                            {t('noSchedule', { date: nextLabel })}
+                        </p>
+                    )}
+                </Section>
+
+                {sources.length > 0 && (
+                    <div className="mt-10">
+                        <ArticleSources
+                            heading={t('sourcesHeading')}
+                            sources={sources}
+                        />
+                    </div>
+                )}
+
+                <nav
+                    aria-label={t('linksLabel')}
+                    className="mt-10 flex flex-col items-start gap-1"
+                >
+                    <Link
+                        href="/market"
+                        prefetch={false}
+                        className={LINK_ACTION}
+                    >
+                        {t('linkMarket')} <span aria-hidden="true">→</span>
+                    </Link>
+                    <Link
+                        href="/economy"
+                        prefetch={false}
+                        className={LINK_ACTION}
+                    >
+                        {t('linkEconomy')} <span aria-hidden="true">→</span>
+                    </Link>
+                    <Link href="/news" prefetch={false} className={LINK_ACTION}>
+                        {t('linkNews')} <span aria-hidden="true">→</span>
+                    </Link>
+                </nav>
+            </article>
+
+            {/* 질문은 그날 글에 맞춰 채워진다. `<article>` 밖의 크롬 문구라 화면 로케일 라벨을 쓴다. */}
+            <div className="mx-auto mt-8 w-full max-w-3xl">
+                <AskAiArticleLink
+                    question={t('askQuestion', { date: sessionLabel })}
+                    localePrefix={localePath(locale, '/')}
+                />
+            </div>
+        </main>
+    );
+}

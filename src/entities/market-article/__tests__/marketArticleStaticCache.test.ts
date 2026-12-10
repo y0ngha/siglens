@@ -1,10 +1,16 @@
-const { getDatabaseClientMock, isOfflineBuildMock, findBySlug, listRecent } =
-    vi.hoisted(() => ({
-        getDatabaseClientMock: vi.fn(),
-        isOfflineBuildMock: vi.fn(),
-        findBySlug: vi.fn(),
-        listRecent: vi.fn(),
-    }));
+const {
+    getDatabaseClientMock,
+    isOfflineBuildMock,
+    findBySlug,
+    listRecent,
+    listIndexableSince,
+} = vi.hoisted(() => ({
+    getDatabaseClientMock: vi.fn(),
+    isOfflineBuildMock: vi.fn(),
+    findBySlug: vi.fn(),
+    listRecent: vi.fn(),
+    listIndexableSince: vi.fn(),
+}));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/shared/db/client', () => ({
@@ -18,6 +24,7 @@ vi.mock('../api/marketArticleRepository', () => ({
     DrizzleMarketArticleRepository: class {
         findBySlug = findBySlug;
         listRecent = listRecent;
+        listIndexableSince = listIndexableSince;
     },
 }));
 // `unstable_cache`는 Next 요청 스코프 밖에서 쓸 수 없다 — 데이터 캐시의 JSON 저장만 흉내 내 통과시키고
@@ -44,9 +51,12 @@ vi.mock('next/cache', () => ({
 }));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MARKET_ARTICLE_SITEMAP_DAYS } from '@/shared/config/marketArticle';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR } from '@/shared/config/time';
 import {
     MARKET_ARTICLE_CACHE_TAG,
+    MARKET_ARTICLE_LIST_LIMIT,
+    loadIndexableArticleEntriesStatic,
     loadMarketArticleStatic,
     loadRecentMarketArticlesStatic,
     marketArticleDateTag,
@@ -213,6 +223,12 @@ describe('loadMarketArticleStatic', () => {
 });
 
 describe('loadRecentMarketArticlesStatic', () => {
+    it('허브 목록 개수는 사이트맵 창(일)보다 작지 않다(세션은 하루 한 편이라 창 안의 글이 모두 목록에 든다)', () => {
+        expect(MARKET_ARTICLE_LIST_LIMIT).toBeGreaterThanOrEqual(
+            MARKET_ARTICLE_SITEMAP_DAYS
+        );
+    });
+
     it('목록을 찾으면 found로 돌려주고 TTL은 1시간·태그는 전체 태그뿐이다', async () => {
         listRecent.mockResolvedValue([LIST_ITEM]);
         await expect(loadRecentMarketArticlesStatic(60)).resolves.toEqual({
@@ -263,5 +279,45 @@ describe('loadRecentMarketArticlesStatic', () => {
             status: 'degraded',
         });
         expect(listRecent).not.toHaveBeenCalled();
+    });
+});
+
+describe('loadIndexableArticleEntriesStatic', () => {
+    const ENTRY = {
+        slug: '2026-12-09',
+        sessionDate: '2026-12-09',
+        publishedAt: '2026-12-09T21:41:07.123Z',
+        updatedAt: '2026-12-09T21:41:07.500Z',
+    };
+
+    it('색인 대상 목록을 found로 돌려주고 TTL 1시간·전체 태그·날짜가 든 키를 쓴다', async () => {
+        listIndexableSince.mockResolvedValue([ENTRY]);
+        await expect(
+            loadIndexableArticleEntriesStatic('2026-10-11')
+        ).resolves.toEqual({ status: 'found', value: [ENTRY] });
+        expect(listIndexableSince).toHaveBeenCalledWith('2026-10-11');
+        const call = unstableCacheCalls[0];
+        expect(call?.options.revalidate).toBe(SECONDS_PER_HOUR);
+        expect(call?.options.tags).toEqual(['market-article']);
+        expect(call?.keyParts).toEqual([
+            'market-article',
+            'indexable',
+            'close',
+            'us',
+            'ko',
+            '2026-10-11',
+            'rel-test-1',
+        ]);
+    });
+
+    it('하나도 없으면 missing이고 DB 오류는 degraded다', async () => {
+        listIndexableSince.mockResolvedValueOnce([]);
+        await expect(
+            loadIndexableArticleEntriesStatic('2026-10-12')
+        ).resolves.toEqual({ status: 'missing' });
+        listIndexableSince.mockRejectedValueOnce(new Error('connection reset'));
+        await expect(
+            loadIndexableArticleEntriesStatic('2026-10-13')
+        ).resolves.toEqual({ status: 'degraded' });
     });
 });

@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+import {
+    ARTICLE_TITLE,
+    marketArticleListItem,
+    marketArticleRecord,
+} from '@/__tests__/fixtures/marketArticleFixtures';
+import { seoSelfCheck } from '@/entities/market-article/lib/seoSelfCheck';
+import { SITE_URL } from '@/shared/lib/seo';
+import {
+    buildMarketArticleJsonLd,
+    buildMarketDailyBreadcrumbJsonLd,
+    buildMarketDailyHubJsonLd,
+} from '../lib/articleJsonLd';
+
+const ARTICLE_URL = `${SITE_URL}/market/daily/us/2026-12-09`;
+
+describe('buildMarketArticleJsonLd', () => {
+    const article = marketArticleRecord();
+    const jsonLd = buildMarketArticleJsonLd(article, '설명이에요.');
+
+    it('Article이고 필수 필드(제목, 발행 시각, 주소)가 채워진다', () => {
+        expect(jsonLd).toMatchObject({
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: ARTICLE_TITLE,
+            description: '설명이에요.',
+            url: ARTICLE_URL,
+            datePublished: '2026-12-09T21:41:07.123Z',
+            dateModified: '2026-12-09T21:41:07.500Z',
+            inLanguage: 'ko',
+        });
+        expect(jsonLd.mainEntityOfPage).toEqual({
+            '@type': 'WebPage',
+            '@id': ARTICLE_URL,
+        });
+        expect(jsonLd.author).toMatchObject({ '@type': 'Organization' });
+        expect(jsonLd.publisher).toBeDefined();
+        expect(jsonLd.image).toBe(`${SITE_URL}/og-image.png`);
+    });
+
+    it('발행 전 SEO 자가 점검의 JSON-LD 필수 칸(headline, datePublished, url)을 모두 채운다', () => {
+        const result = seoSelfCheck({
+            title: ARTICLE_TITLE,
+            description: article.summary,
+            narrative: article.narrative,
+            snapshot: article.data,
+            internalLinkCount: 3,
+            jsonLd: {
+                headline: String(jsonLd.headline),
+                datePublished: String(jsonLd.datePublished),
+                url: String(jsonLd.url),
+            },
+            duplicateSession: false,
+            similarity: null,
+        });
+        expect(result.reasons).not.toContain('jsonld_missing_field');
+    });
+
+    it('발행 시각을 모르면 요청 시각으로 채우지 않고 빈 값이라 자가 점검이 잡는다', () => {
+        const noDate = buildMarketArticleJsonLd(
+            marketArticleRecord({ publishedAt: null }),
+            '설명이에요.'
+        );
+        expect(noDate.datePublished).toBe('');
+    });
+});
+
+describe('buildMarketDailyBreadcrumbJsonLd', () => {
+    it('허브만이면 홈, 허브 두 칸이다', () => {
+        const jsonLd = buildMarketDailyBreadcrumbJsonLd('미국 증시 마감 시황');
+        expect(jsonLd.itemListElement).toEqual([
+            expect.objectContaining({ position: 1, item: SITE_URL }),
+            expect.objectContaining({
+                position: 2,
+                name: '미국 증시 마감 시황',
+                item: `${SITE_URL}/market/daily`,
+            }),
+        ]);
+    });
+
+    it('글이면 홈, 허브, 글 세 칸이고 이름은 화면 브레드크럼과 같다(허브 제목, 글 제목)', () => {
+        const jsonLd = buildMarketDailyBreadcrumbJsonLd(
+            '미국 증시 마감 시황',
+            marketArticleRecord()
+        );
+        expect(jsonLd.itemListElement).toEqual([
+            expect.objectContaining({ position: 1 }),
+            expect.objectContaining({ position: 2 }),
+            expect.objectContaining({
+                position: 3,
+                name: ARTICLE_TITLE,
+                item: ARTICLE_URL,
+            }),
+        ]);
+    });
+});
+
+describe('buildMarketDailyHubJsonLd', () => {
+    it('색인 대상 글만 ItemList에 싣는다(표만 있는 글, 점검에 걸린 글은 뺀다)', () => {
+        const jsonLd = buildMarketDailyHubJsonLd({
+            name: '미국 증시 마감 시황',
+            description: '설명입니다.',
+            items: [
+                marketArticleListItem(),
+                marketArticleListItem({
+                    slug: '2026-12-08',
+                    sessionDate: '2026-12-08',
+                    indexable: false,
+                }),
+                marketArticleListItem({
+                    slug: '2026-12-07',
+                    sessionDate: '2026-12-07',
+                    status: 'data_only',
+                    indexable: false,
+                }),
+            ],
+        });
+        const list = jsonLd.mainEntity as {
+            numberOfItems: number;
+            itemListElement: { position: number; url: string }[];
+        };
+        expect(jsonLd['@type']).toBe('CollectionPage');
+        expect(list.numberOfItems).toBe(1);
+        expect(list.itemListElement).toEqual([
+            expect.objectContaining({ position: 1, url: ARTICLE_URL }),
+        ]);
+    });
+});

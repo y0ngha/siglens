@@ -7,6 +7,7 @@ import {
     isEligibleRssSource,
 } from '@/app/api/rss/_lib/buildRssItem';
 import { loadDeclaredUrls } from '@/app/api/rss/_lib/loadDeclaredUrls';
+import { loadMarketArticleRssItems } from '@/app/api/rss/_lib/loadMarketArticleRssItems';
 import { rssSources } from '@/app/api/rss/sources';
 import {
     SITEMAP_CACHE_CONTROL,
@@ -40,7 +41,7 @@ const CHANNEL = {
     language: 'ko',
 } as const;
 
-/** 시장 브리핑·뉴스 요약 RSS 2.0 피드. 스탬프가 확인된 허브만 항목으로 싣는다. */
+/** 시장 브리핑·뉴스 요약 RSS 2.0 피드. 스탬프가 확인된 허브와 색인 대상 시장 글(글마다 한 항목)을 싣는다. */
 export async function GET(request: Request): Promise<Response> {
     const aiHostRejection = rejectAiHost(request);
     if (aiHostRejection) return aiHostRejection;
@@ -81,7 +82,10 @@ export async function GET(request: Request): Promise<Response> {
                 })
         )
     );
-    const items = settled.filter((item): item is RssItem => item !== null);
+    const hubItems = settled.filter((item): item is RssItem => item !== null);
+    // 시장 글은 허브 소스와 별개다 — 읽지 못해도 빈 배열이라 "줄어든 피드" 판정(`eligible`)에 들지 않는다.
+    const articleItems = await loadMarketArticleRssItems(declaredUrls);
+    const items = [...hubItems, ...articleItems];
 
     const xml = buildRssXml({
         ...CHANNEL,
@@ -93,7 +97,7 @@ export async function GET(request: Request): Promise<Response> {
         headers: {
             'Content-Type': 'application/rss+xml; charset=utf-8',
             'Cache-Control':
-                items.length < eligible.length
+                hubItems.length < eligible.length
                     ? RSS_PARTIAL_CACHE_CONTROL
                     : SITEMAP_CACHE_CONTROL,
         },
