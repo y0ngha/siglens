@@ -102,6 +102,20 @@ export interface MarketWrapMailScheduleRow {
 }
 
 /**
+ * 아침 요약 메일의 시장 기대 한 줄: 다음 FOMC에서 가장 높은 결과의 확률. 글을 쓸 때 저장한 시장 기대(스냅샷 v3)에서 옮긴다.
+ * `steps`는 현재 상단에서 몇 칸(25bp) 움직이나(인상 양수, 동결 0)이고, `sourceKind`가 "금리 선물"인지 "예측시장 참가자 전망"인지
+ * 정한다. 문장은 템플릿이 카탈로그로 만든다.
+ */
+export interface MarketWrapMailExpectation {
+    readonly steps: number;
+    /** 25bp를 넘는 폭이라 `steps`가 최소값. */
+    readonly over: boolean;
+    /** 5%p 단위(0~100). */
+    readonly pct: number;
+    readonly sourceKind: 'futures' | 'prediction_market';
+}
+
+/**
  * 아침 미국 증시 마감 요약(`market_wrap`) 한 건. 마감 글(`market_articles`)의 표 스냅샷이 숫자의 유일한 출처이고
  * `summary`는 글의 서술 요약이다 — 서술이 없는 글(`data_only`)은 `null`이라 표만 나간다.
  */
@@ -117,6 +131,8 @@ export interface MailAlertMarketWrapItem {
     readonly rows: readonly MarketWrapMailRow[];
     /** 다음 거래일 지표 일정, 최대 `MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE`줄. */
     readonly nextSession: readonly MarketWrapMailScheduleRow[];
+    /** 다음 FOMC의 시장 기대 한 줄. 글에 시장 기대가 없으면(v1·v2 글, 못 모은 글) `null`이고 줄을 싣지 않는다. */
+    readonly expectation: MarketWrapMailExpectation | null;
     /** 글 주소(사이트 상대 경로). */
     readonly url: string;
 }

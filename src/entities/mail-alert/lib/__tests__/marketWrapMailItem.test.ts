@@ -1,4 +1,7 @@
-import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import {
+    buildUsCloseSnapshot,
+    buildUsCloseSnapshotV3,
+} from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import {
     dataOnlyArticle,
     nextSessionCalendarRow,
@@ -237,5 +240,86 @@ describe('다음 거래일 일정', () => {
         expect(buildMarketWrapMailItem(publishedArticle()).nextSession).toEqual(
             []
         );
+    });
+});
+
+describe('buildMarketWrapMailItem: 시장 기대 한 줄', () => {
+    it('v3 글은 다음 FOMC에서 가장 높은 결과를 금리 선물 줄에서 옮긴다', () => {
+        const item = buildMarketWrapMailItem(
+            publishedArticle({}, buildUsCloseSnapshotV3())
+        );
+
+        expect(item.expectation).toEqual({
+            steps: 0,
+            over: false,
+            pct: 80,
+            sourceKind: 'futures',
+        });
+    });
+
+    it('금리 선물 줄이 없으면 예측시장 줄을 쓰고 출처 종류를 그대로 남긴다', () => {
+        const base = buildUsCloseSnapshotV3();
+        const expectations = base.expectations;
+        if (expectations === null) throw new Error('fixture has expectations');
+        const item = buildMarketWrapMailItem(
+            publishedArticle(
+                {},
+                {
+                    ...base,
+                    expectations: {
+                        ...expectations,
+                        rows: expectations.rows.filter(
+                            row => row.sourceKind !== 'futures'
+                        ),
+                    },
+                }
+            )
+        );
+
+        expect(item.expectation).toEqual({
+            steps: 0,
+            over: false,
+            pct: 85,
+            sourceKind: 'prediction_market',
+        });
+    });
+
+    it('FOMC 줄이 없거나 시장 기대가 없으면 null이다(CPI 줄만 있는 글, 못 모은 v3, v1 글)', () => {
+        const base = buildUsCloseSnapshotV3();
+        const expectations = base.expectations;
+        if (expectations === null) throw new Error('fixture has expectations');
+        const onlyCpi = publishedArticle(
+            {},
+            {
+                ...base,
+                expectations: {
+                    ...expectations,
+                    rows: expectations.rows.filter(
+                        row => row.meaning.kind === 'macro'
+                    ),
+                },
+            }
+        );
+        const none = publishedArticle(
+            {},
+            buildUsCloseSnapshotV3({
+                expectations: null,
+                missing: ['expectations'],
+            })
+        );
+
+        expect(
+            [onlyCpi, none, publishedArticle()].map(
+                article => buildMarketWrapMailItem(article).expectation
+            )
+        ).toEqual([null, null, null]);
+    });
+
+    it('표만 있는 글(data_only)에도 시장 기대 한 줄은 남는다(숫자는 스냅샷에서 온다)', () => {
+        const item = buildMarketWrapMailItem(
+            dataOnlyArticle(buildUsCloseSnapshotV3())
+        );
+
+        expect(item.expectation?.pct).toBe(80);
     });
 });

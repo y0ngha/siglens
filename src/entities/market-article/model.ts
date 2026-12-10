@@ -1,7 +1,12 @@
+import type { ExpectationReflection } from '@y0ngha/siglens-core';
 import type {
     NotableEarning,
     NotableExDividend,
 } from '@/entities/market-calendar/model';
+import type {
+    MeaningSpec,
+    OutcomeLabelSpec,
+} from '@/entities/market-expectations/lib/displayModel';
 import type {
     MarketArticleKindValue,
     MarketArticleMarketValue,
@@ -89,7 +94,7 @@ export interface MarketArticleSource {
 
 /**
  * 미국 장 마감 글의 표 스냅샷 — 글과 메일의 **유일한 숫자 출처**다(`market_articles.data`).
- * 스키마가 바뀌면 `schemaVersion`을 올리고 옛 행을 읽는 경로를 함께 둔다. 읽는 쪽은 `UsCloseSnapshot`(v1|v2)을 받는다.
+ * 스키마가 바뀌면 `schemaVersion`을 올리고 옛 행을 읽는 경로를 함께 둔다. 읽는 쪽은 `UsCloseSnapshot`(v1|v2|v3)을 받는다.
  */
 export interface UsCloseSnapshotV1 {
     schemaVersion: 1;
@@ -128,8 +133,51 @@ export interface UsCloseSnapshotV2 extends Omit<
     schemaVersion: 2;
 }
 
+/** 글이 말할 수 있는 시장 기대의 출처 종류. 금리 선물만 "반영"을 말할 수 있고 예측시장은 참가자 전망이다. */
+export type SnapshotExpectationSourceKind = 'futures' | 'prediction_market';
+
+/** 결과 하나와 확률(5%p 단위, 0~100). 문구는 화면이 `label` 구조로 만든다. */
+export interface SnapshotExpectationOutcome {
+    label: OutcomeLabelSpec;
+    pct: number;
+}
+
+/**
+ * 글을 쓸 때 받은 시장 기대 한 줄(`/market/expectations`와 같은 화면 모델에서 옮긴다). `meaning`은 `fomc`(다음 FOMC) 또는
+ * `macro`(CPI·고용)다. `reflection`은 `futures`일 때만 값이 있다.
+ */
+export interface SnapshotExpectationRow {
+    meaning: MeaningSpec;
+    sourceKind: SnapshotExpectationSourceKind;
+    reflection: ExpectationReflection | null;
+    outcomes: SnapshotExpectationOutcome[];
+    /** 이 값을 받은 시각(ISO). */
+    asOf: string;
+}
+
+export interface SnapshotExpectations {
+    /** 줄들의 `asOf` 중 가장 오래된 것(어느 줄도 이보다 오래되지 않았다). */
+    asOf: string;
+    rows: SnapshotExpectationRow[];
+}
+
+/**
+ * v3: v2에 `expectations`(글 쓰는 시점의 시장 기대)를 더한다. 못 모았으면 `null`이고 `missing`에 `expectations`가 있다.
+ * 새로 만드는 스냅샷은 항상 v3이고, 저장된 v1·v2 행도 그대로 읽는다.
+ */
+export interface UsCloseSnapshotV3 extends Omit<
+    UsCloseSnapshotV1,
+    'schemaVersion'
+> {
+    schemaVersion: 3;
+    expectations: SnapshotExpectations | null;
+}
+
 /** 저장된 스냅샷 — 읽는 경로(화면·메일·제목·모델 입력)는 이 합집합을 받는다. */
-export type UsCloseSnapshot = UsCloseSnapshotV1 | UsCloseSnapshotV2;
+export type UsCloseSnapshot =
+    | UsCloseSnapshotV1
+    | UsCloseSnapshotV2
+    | UsCloseSnapshotV3;
 
 /** 서술 단락의 주제. 순서는 글의 권장 순서다. */
 export const MARKET_ARTICLE_TOPICS = [

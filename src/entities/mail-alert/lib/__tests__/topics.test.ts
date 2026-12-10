@@ -207,6 +207,7 @@ describe('suppressionKey', () => {
             summary: null,
             rows: [],
             nextSession: [],
+            expectation: null,
             url: '/market/daily/us/2026-12-09',
         };
 

@@ -1,4 +1,4 @@
-import { zonedDate } from '@/shared/lib/marketSessionDate';
+import { zonedWallClockToUtc } from '@/shared/lib/marketSessionDate';
 
 /**
  * FOMC 회의 일정(2026~2027). 출처: 연준 공식 일정
@@ -111,12 +111,23 @@ export const FOMC_MEETINGS: readonly FomcMeeting[] = [
 export const FOMC_SCHEDULE_VALID_THROUGH = '2027-11-17';
 
 const ET_TIME_ZONE = 'America/New_York';
+/** 성명 발표 시각: ET 14:00(분 단위). */
+const DECISION_MINUTES_ET = 14 * 60;
 
 /**
- * `now`(ET 달력 날짜) 이후의 회의. 결정일 당일은 아직 오지 않은 것으로 센다 — 당일에는 성명이 나오기 전까지
- * 그 회의가 "다음 회의"다.
+ * 회의 결정일(`YYYY-MM-DD`)의 성명 발표 순간(ET 14:00, 서머타임 반영). "다음/다가오는 FOMC"를 정하는 모든
+ * 곳이 이 값을 쓴다 — 결정일 당일 14:00 이후에는 이미 결정이 난 회의라 "다음"이 아니다.
+ */
+export function fomcDecisionInstant(decisionDate: string): Date {
+    return zonedWallClockToUtc(decisionDate, DECISION_MINUTES_ET, ET_TIME_ZONE);
+}
+
+/**
+ * 결정 발표 순간이 `now` 뒤인 회의. 결정일 당일에도 성명(ET 14:00) 전까지만 "다음 회의"이고 그 뒤에는 뺀다.
  */
 export function futureMeetings(now: Date): readonly FomcMeeting[] {
-    const today = zonedDate(now, ET_TIME_ZONE);
-    return FOMC_MEETINGS.filter(meeting => meeting.decisionDate >= today);
+    return FOMC_MEETINGS.filter(
+        meeting =>
+            fomcDecisionInstant(meeting.decisionDate).getTime() > now.getTime()
+    );
 }

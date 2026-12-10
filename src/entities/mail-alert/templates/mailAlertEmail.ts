@@ -6,6 +6,7 @@ import {
     formatSignedPercent,
 } from '@/entities/email-report/templates/emailFormat';
 import { COLORS, FONT } from '@/entities/email-report/templates/emailTheme';
+import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import type { EmailMessage } from '@/shared/email/types';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { brandName } from '@/shared/lib/brandName';
@@ -29,6 +30,7 @@ import type {
     MailAlertSignalItem,
     MailAlertSymbolFearGreedItem,
     MailAlertVoidedPriceAlertItem,
+    MarketWrapMailExpectation,
     MarketWrapMailRow,
     MarketWrapMailScheduleRow,
 } from '../model';
@@ -42,6 +44,9 @@ import type {
  * 20줄과 신호별 8개 섹션(줄 10개씩)이 이 안에 드는지 테스트가 고정한다.
  */
 export const MAIL_ALERT_EMAIL_MAX_HTML_BYTES = 100_000;
+
+/** 연준이 움직이는 한 칸(bp). */
+const BP_PER_STEP = 25;
 
 /** 한 줄의 링크 달린 제목과 설명 줄들 — HTML과 평문이 같은 조각에서 나온다. */
 interface Row {
@@ -465,6 +470,41 @@ function marketWrapScheduleText(
     return t('marketWrapScheduleLine', { v0: time, v1: row.label });
 }
 
+/** 다음 FOMC에서 가장 높은 결과 이름. 인상·인하는 폭(bp)을 붙이고 동결은 폭이 없다. */
+function marketWrapExpectationOutcome(
+    expectation: MarketWrapMailExpectation,
+    t: MailAlertEmailTranslator
+): string {
+    if (expectation.steps === 0) return t('marketWrapExpectationHold');
+    const bp = Math.abs(expectation.steps) * BP_PER_STEP;
+    if (expectation.steps > 0) {
+        return expectation.over
+            ? t('marketWrapExpectationHikeOver', { v0: bp })
+            : t('marketWrapExpectationHike', { v0: bp });
+    }
+    return expectation.over
+        ? t('marketWrapExpectationCutOver', { v0: bp })
+        : t('marketWrapExpectationCut', { v0: bp });
+}
+
+/**
+ * 시장 기대 한 줄(`다음 FOMC 동결 확률 80%(금리 선물)`). 출처는 줄 안에 밝히고, 예측시장은 "참가자 전망"이라 선물처럼
+ * 가격에 반영됐다고 읽히지 않는다. 이 문장에는 "반영"이라는 말이 없다.
+ */
+function marketWrapExpectationLine(
+    expectation: MarketWrapMailExpectation,
+    t: MailAlertEmailTranslator
+): string {
+    return t('marketWrapExpectationLine', {
+        v0: marketWrapExpectationOutcome(expectation, t),
+        v1: expectation.pct,
+        v2:
+            expectation.sourceKind === 'futures'
+                ? t('marketWrapExpectationFutures')
+                : t('marketWrapExpectationPrediction'),
+    });
+}
+
 /** 줄바꿈(`\n`)을 살려 한 문단으로 낸다. 줄마다 이스케이프하고 `<br />`로 잇는다. */
 function multilineHtml(text: string): string {
     return text.split('\n').map(escapeHtml).join('<br />');
@@ -495,6 +535,15 @@ function marketWrapBlock(
         marketWrapScheduleText(row, input)
     );
     const readMore = t('marketWrapReadMore');
+    // 시장 기대는 `/market/expectations`로 잇는다. 글 주소와 같은 UTM·한국어 경로 규칙을 쓴다.
+    const expectationLine =
+        item.expectation === null
+            ? null
+            : marketWrapExpectationLine(item.expectation, t);
+    const expectationUrl = buildMailAlertMarketWrapUrl(
+        siteUrl,
+        MARKET_EXPECTATIONS_PATH
+    );
     const cell = 'padding:4px 0;font-size:14px;line-height:1.5;';
     const tableHtml =
         tableRows.length === 0
@@ -511,11 +560,16 @@ ${tableRows
         schedule.length === 0
             ? ''
             : `<p style="font-size:13px;line-height:1.6;margin:0 0 12px;color:${COLORS.muted};"><span style="color:${COLORS.body};font-weight:600;">${escapeHtml(t('marketWrapSchedule'))}</span><br />${schedule.map(escapeHtml).join('<br />')}</p>`;
+    const expectationHtml =
+        expectationLine === null
+            ? ''
+            : `<p style="font-size:13px;line-height:1.6;margin:0 0 12px;">${linked(expectationLine, expectationUrl, `color:${COLORS.link};`)}</p>`;
     const html = [
         `<p style="font-size:13px;color:${COLORS.muted};margin:0 0 4px;">${escapeHtml(session)}</p>`,
         `<p style="font-size:15px;line-height:1.5;margin:0 0 8px;">${linked(item.title, url, `color:${COLORS.link};font-weight:600;text-decoration:none;`)}</p>`,
         `<p style="font-size:14px;line-height:1.7;margin:0 0 12px;color:${COLORS.body};">${multilineHtml(summary)}</p>`,
         tableHtml,
+        expectationHtml,
         scheduleHtml,
         `<p style="font-size:13px;margin:0;">${linked(readMore, url, `color:${COLORS.link};`)}</p>`,
     ]
@@ -529,6 +583,9 @@ ${tableRows
             row =>
                 `- ${row.label} ${row.value}${row.change === null ? '' : ` (${row.change})`}`
         ),
+        ...(expectationLine === null
+            ? []
+            : [`${expectationLine}: ${expectationUrl}`]),
         ...(schedule.length === 0
             ? []
             : [t('marketWrapSchedule'), ...schedule.map(line => `- ${line}`)]),

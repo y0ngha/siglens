@@ -285,6 +285,59 @@ describe('buildExpectationsDisplay', () => {
             });
         });
 
+        describe('결정일 당일: 성명(ET 14:00 = 19:00Z) 전후', () => {
+            const decisionDayInput = (now: Date) =>
+                fullInput({
+                    now,
+                    latest: {
+                        ...fullInput().latest,
+                        policy_rate: {
+                            asOf: FIXTURE_AS_OF,
+                            items: [
+                                ...(fullInput().latest.policy_rate?.items ??
+                                    []),
+                                expectation({
+                                    subject: 'fomc:2026-12-09',
+                                    outcomes: [
+                                        { key: 'H0', label: 'Hold', prob: 0.9 },
+                                        {
+                                            key: 'C25',
+                                            label: 'Cut 25bps',
+                                            prob: 0.1,
+                                        },
+                                    ],
+                                    resolvesAt: '2026-12-09T19:00:00.000Z',
+                                    sourceRef: 'KXFEDDECISION-26DEC',
+                                }),
+                            ],
+                        },
+                    },
+                });
+
+            const predictionMeetings = (now: Date) =>
+                rowsOf(buildExpectationsDisplay(decisionDayInput(now)), 'rates')
+                    .filter(row => row.sourceKind === 'prediction_market')
+                    .map(
+                        row => row.meaning.kind === 'fomc' && row.meaning.date
+                    );
+
+            it('성명 전에는 당일 회의가 다음 회의로 남는다', () => {
+                expect(
+                    predictionMeetings(new Date('2026-12-09T18:59:00.000Z'))
+                ).toContain('2026-12-09');
+            });
+
+            it('성명 뒤에는 당일 회의를 빼고 제목 사실도 다음 회의를 가리킨다', () => {
+                const now = new Date('2026-12-09T19:01:00.000Z');
+
+                expect(predictionMeetings(now)).not.toContain('2026-12-09');
+                expect(
+                    buildExpectationsDisplay(decisionDayInput(now)).titleFact
+                        ?.meeting
+                ).toBe('2027-01-27');
+            });
+        });
+
         it('제목 사실은 가장 가까운 회의의 가장 높은 결과다', () => {
             expect(buildExpectationsDisplay(fullInput()).titleFact).toEqual({
                 meeting: '2027-01-27',

@@ -12,6 +12,7 @@ import type {
 import { ARTICLE_INDEX_LABELS } from '@/shared/config/marketArticle';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import { articleAssetLabel } from './macroAssets';
+import { toWrapExpectations } from './toWrapExpectations';
 
 function formatLevel(value: number): string {
     return value.toLocaleString('en-US', {
@@ -153,6 +154,10 @@ const MISSING_NAME: Readonly<Record<string, string>> = {
  */
 export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
     const { nextSession } = snapshot;
+    // v1·v2에는 시장 기대가 없다(필드 자체가 없다). v3는 못 모았으면 `null`이고 `missing`에 `expectations`가 있다.
+    const expectations = toWrapExpectations(
+        snapshot.schemaVersion === 3 ? snapshot.expectations : null
+    );
     return {
         dateLabel: dateLabelOf(snapshot.sessionDate),
         earlyClose: snapshot.earlyClose,
@@ -205,6 +210,7 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
                       currentDriver: snapshot.newsDigest.currentDriverKo,
                       keyEvents: snapshot.newsDigest.keyEventsKo,
                   },
+        ...(expectations === undefined ? {} : { expectations }),
         missing: snapshot.missing.map(name => MISSING_NAME[name] ?? name),
         articles: snapshot.news.map(item => ({
             id: item.id,

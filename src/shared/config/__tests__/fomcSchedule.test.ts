@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     FOMC_MEETINGS,
     FOMC_SCHEDULE_VALID_THROUGH,
+    fomcDecisionInstant,
     futureMeetings,
 } from '../fomcSchedule';
 import { MS_PER_DAY } from '../time';
@@ -70,19 +71,16 @@ describe('갱신 가드', () => {
 });
 
 describe('futureMeetings', () => {
-    it('결정일 당일은 ET 달력 날짜 기준으로 아직 다가올 회의에 든다', () => {
-        // 2026-12-09 14:00 ET = 19:00Z. 그날 자정(ET)까지 12월 회의가 "다음 회의"다.
-        const result = futureMeetings(new Date('2026-12-09T19:00:00Z'));
-
-        expect(result[0]?.decisionDate).toBe('2026-12-09');
+    it('결정일 당일 성명(ET 14:00 = 19:00Z) 전까지는 그 회의가 다음 회의다', () => {
+        expect(
+            futureMeetings(new Date('2026-12-09T18:59:00Z'))[0]?.decisionDate
+        ).toBe('2026-12-09');
     });
 
-    it('ET로 다음 날이 되면 지난 회의를 뺀다(UTC로는 같은 날이어도)', () => {
-        // 2026-12-10 04:00Z는 ET로 12-09 23:00 — 아직 12-09다.
+    it('성명 시각이 지나면 그날 안에도 지난 회의를 뺀다', () => {
         expect(
-            futureMeetings(new Date('2026-12-10T04:00:00Z'))[0]?.decisionDate
-        ).toBe('2026-12-09');
-        // 2026-12-10 05:00Z는 ET로 12-10 00:00 — 12월 회의는 지났다.
+            futureMeetings(new Date('2026-12-09T19:00:00Z'))[0]?.decisionDate
+        ).toBe('2027-01-27');
         expect(
             futureMeetings(new Date('2026-12-10T05:00:00Z'))[0]?.decisionDate
         ).toBe('2027-01-27');
@@ -102,13 +100,43 @@ describe('futureMeetings', () => {
         expect(futureMeetings(new Date('2027-11-18T12:00:00Z'))).toEqual([]);
     });
 
-    it('겨울(EST)·여름(EDT) 모두 ET 날짜로 판정한다', () => {
-        // 2027-06-09 결정일 당일 ET 22:00 = 2027-06-10 02:00Z (EDT).
+    it('겨울(EST)·여름(EDT) 모두 ET 14:00으로 판정한다', () => {
+        // 2027-06-09 14:00 EDT = 18:00Z.
         expect(
-            futureMeetings(new Date('2027-06-10T02:00:00Z'))[0]?.decisionDate
+            futureMeetings(new Date('2027-06-09T17:59:00Z'))[0]?.decisionDate
         ).toBe('2027-06-09');
         expect(
-            futureMeetings(new Date('2027-06-10T04:00:00Z'))[0]?.decisionDate
+            futureMeetings(new Date('2027-06-09T18:00:00Z'))[0]?.decisionDate
         ).toBe('2027-07-28');
+    });
+});
+
+describe('fomcDecisionInstant', () => {
+    it('표준시(EST, UTC-5)에는 19:00Z다', () => {
+        expect(fomcDecisionInstant('2026-12-09').toISOString()).toBe(
+            '2026-12-09T19:00:00.000Z'
+        );
+        expect(fomcDecisionInstant('2027-01-27').toISOString()).toBe(
+            '2027-01-27T19:00:00.000Z'
+        );
+    });
+
+    it('서머타임(EDT, UTC-4)에는 18:00Z다: 3월 전환(3-14) 뒤 회의', () => {
+        expect(fomcDecisionInstant('2027-03-17').toISOString()).toBe(
+            '2027-03-17T18:00:00.000Z'
+        );
+        // 3월 18일 회의(2026, 전환은 3-8)도 EDT.
+        expect(fomcDecisionInstant('2026-03-18').toISOString()).toBe(
+            '2026-03-18T18:00:00.000Z'
+        );
+    });
+
+    it('11월 전환(2026-11-01) 뒤에는 다시 19:00Z다', () => {
+        expect(fomcDecisionInstant('2026-10-28').toISOString()).toBe(
+            '2026-10-28T18:00:00.000Z'
+        );
+        expect(fomcDecisionInstant('2027-11-17').toISOString()).toBe(
+            '2027-11-17T19:00:00.000Z'
+        );
     });
 });

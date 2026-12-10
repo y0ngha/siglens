@@ -34,9 +34,9 @@ import type {
     ExpectationOutcome,
     MarketExpectation,
 } from '@/entities/market-expectations/model';
+import { fomcDecisionInstant } from '@/shared/config/fomcSchedule';
 import { EXPECTATIONS_DISPLAY_SOURCES } from '@/shared/config/marketExpectations';
 import { MS_PER_HOUR } from '@/shared/config/time';
-import { zonedDate } from '@/shared/lib/marketSessionDate';
 
 /** 금리 구역의 `asOf`가 이보다 오래되면 한국어 화면도 색인하지 않는다(선물 값이 하루 넘게 멈춘 것). */
 export const INDEXABLE_MAX_AGE_HOURS = 26;
@@ -48,7 +48,6 @@ const MIN_BAR_PCT = 5;
 const SECTION_ROW_LIMIT = 8;
 const POSITION_HIGH_PCTILE = 80;
 const POSITION_LOW_PCTILE = 20;
-const ET_TIME_ZONE = 'America/New_York';
 
 const MACRO_SERIES: Readonly<
     Record<string, Extract<MeaningSpec, { kind: 'macro' }>['series']>
@@ -288,19 +287,25 @@ export function fedInputsFromLatest(latest: LatestByFamily): {
     };
 }
 
+function isUpcomingFomcDate(date: string, now: Date): boolean {
+    return (
+        /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+        fomcDecisionInstant(date).getTime() > now.getTime()
+    );
+}
+
 /** 화면에 오를 연준 결정 예측시장 항목(대표 하나, 아직 오지 않은 회의). */
 function fomcPredictions(
     latest: LatestByFamily,
     now: Date
 ): MarketExpectation[] {
-    const today = zonedDate(now, ET_TIME_ZONE);
     return itemsOf(latest, 'policy_rate').filter(
         item =>
             item.sourceKind === 'prediction_market' &&
             item.primary &&
             item.outcomes !== null &&
             splitSubject(item.subject).prefix === 'fomc' &&
-            splitSubject(item.subject).rest >= today
+            isUpcomingFomcDate(splitSubject(item.subject).rest, now)
     );
 }
 
