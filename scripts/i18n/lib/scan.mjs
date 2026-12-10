@@ -40,6 +40,7 @@ const HASH_LENGTH = 6;
  * - `entities/investor-flows/lib/dartSourceTokens.ts`: OpenDART 응답 값과 맞대는 한국어 토큰(`일반`·`약식`·`등기`).
  *   화면 문구가 아니라 매칭용 데이터라 번역하면 파싱이 깨진다.
  * - `entities/kr-valuation/lib/dartSourceTokens.ts`: OpenDART 주식의 총수 표의 행 구분(`보통주`·`우선주`·`합계`). 같은 이유의 매칭용 데이터다.
+ * - `entities/chat-quality/lib/signals.ts`: 비회원 질문에서 욕설·불만 신호를 찾는 한국어 단어 목록. 화면 문구가 아니라 질문 원문과 맞대는 매칭용 데이터다.
  * - `entities/x-posts/lib/companyName.ts`: 회사 이름과 X 계정 표시 이름을 견줄 때 떼는 법인 형태·표시 낱말(`주식회사`·`공식`). 화면 문구가 아니라 매칭용 데이터다.
  * - `src/shared/config/guideLinks.generated.ts`: 스킬 frontmatter의 한국어 `name`·탐지 id를
  *   가이드 경로로 잇는 생성 매핑(`yarn guide:links`). 키는 스킬 파일의 원문과 글자까지 같아야
@@ -54,7 +55,7 @@ const HASH_LENGTH = 6;
  *   있다.
  */
 const EXCLUDE_RE =
-    /(__tests__|__integration__|\.test\.|\.spec\.|src\/app\/api\/|src\/features\/agent-tools\/|\/test-utils\/|global-error\.tsx|src\/app\/not-found\.tsx|src\/app\/lp\/|src\/views\/lp\/|src\/entities\/analysis-plain\/lib\/|src\/entities\/chat-conversation\/model\.ts|src\/entities\/llm-provider\/api\/agent\/fake\.ts|src\/shared\/api\/dart\/fakeDartClient\.ts|src\/entities\/investor-flows\/lib\/dartSourceTokens\.ts|src\/entities\/kr-valuation\/lib\/dartSourceTokens\.ts|src\/entities\/x-posts\/lib\/companyName\.ts|src\/shared\/config\/guideLinks\.generated\.ts|src\/shared\/config\/guideLive\.ts|\/operator-mail\/)/;
+    /(__tests__|__integration__|\.test\.|\.spec\.|src\/app\/api\/|src\/features\/agent-tools\/|\/test-utils\/|global-error\.tsx|src\/app\/not-found\.tsx|src\/app\/lp\/|src\/views\/lp\/|src\/entities\/analysis-plain\/lib\/|src\/entities\/chat-conversation\/model\.ts|src\/entities\/llm-provider\/api\/agent\/fake\.ts|src\/shared\/api\/dart\/fakeDartClient\.ts|src\/entities\/investor-flows\/lib\/dartSourceTokens\.ts|src\/entities\/kr-valuation\/lib\/dartSourceTokens\.ts|src\/entities\/x-posts\/lib\/companyName\.ts|src\/entities\/chat-quality\/lib\/signals\.ts|src\/shared\/config\/guideLinks\.generated\.ts|src\/shared\/config\/guideLive\.ts|\/operator-mail\/)/;
 
 /** 파일 경로 → 메시지 네임스페이스. */
 export function namespaceFor(relPath) {
