@@ -2,6 +2,7 @@ import 'server-only';
 import { fmpGet } from '@/shared/api/fmp/httpClient';
 import { toFiniteNumber } from '@/shared/api/fmp/toFiniteNumber';
 import { fromFmpSymbol } from '@/shared/lib/fmpSymbol';
+import { isPlainRecord } from '@/shared/lib/isPlainRecord';
 
 /**
  * FMP 시장 전체 캘린더(`earnings-calendar`, `dividends-calendar`) 클라이언트.
@@ -54,46 +55,37 @@ function nonEmptyStringOrNull(value: unknown): string | null {
     return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
 
-function asRecord(item: unknown): Record<string, unknown> | null {
-    // 객체임을 확인한 뒤 모든 필드를 unknown으로 읽어 아래 검사기가 값을 직접 검증한다.
-    return typeof item === 'object' && item !== null && !Array.isArray(item)
-        ? (item as Record<string, unknown>)
-        : null;
-}
-
 function toEarningsRow(item: unknown): FmpEarningsCalendarRow | null {
-    const wire = asRecord(item);
-    if (wire === null) return null;
-    const symbol = nonEmptyStringOrNull(wire.symbol);
-    const date = isoDateOrNull(wire.date);
+    if (!isPlainRecord(item)) return null;
+    const symbol = nonEmptyStringOrNull(item.symbol);
+    const date = isoDateOrNull(item.date);
     if (symbol === null || date === null) return null;
     return {
         symbol: fromFmpSymbol(symbol),
         date,
-        epsActual: toFiniteNumber(wire.epsActual),
-        epsEstimated: toFiniteNumber(wire.epsEstimated),
-        revenueActual: toFiniteNumber(wire.revenueActual),
-        revenueEstimated: toFiniteNumber(wire.revenueEstimated),
+        epsActual: toFiniteNumber(item.epsActual),
+        epsEstimated: toFiniteNumber(item.epsEstimated),
+        revenueActual: toFiniteNumber(item.revenueActual),
+        revenueEstimated: toFiniteNumber(item.revenueEstimated),
     };
 }
 
 function toDividendsRow(item: unknown): FmpDividendsCalendarRow | null {
-    const wire = asRecord(item);
-    if (wire === null) return null;
-    const symbol = nonEmptyStringOrNull(wire.symbol);
-    const exDate = isoDateOrNull(wire.date);
-    const amount = toFiniteNumber(wire.dividend);
+    if (!isPlainRecord(item)) return null;
+    const symbol = nonEmptyStringOrNull(item.symbol);
+    const exDate = isoDateOrNull(item.date);
+    const amount = toFiniteNumber(item.dividend);
     if (symbol === null || exDate === null || amount === null) return null;
     return {
         symbol: fromFmpSymbol(symbol),
         exDate,
-        recordDate: isoDateOrNull(wire.recordDate),
-        paymentDate: isoDateOrNull(wire.paymentDate),
-        declarationDate: isoDateOrNull(wire.declarationDate),
+        recordDate: isoDateOrNull(item.recordDate),
+        paymentDate: isoDateOrNull(item.paymentDate),
+        declarationDate: isoDateOrNull(item.declarationDate),
         amount,
-        adjAmount: toFiniteNumber(wire.adjDividend),
-        yieldPct: toFiniteNumber(wire.yield),
-        frequency: nonEmptyStringOrNull(wire.frequency),
+        adjAmount: toFiniteNumber(item.adjDividend),
+        yieldPct: toFiniteNumber(item.yield),
+        frequency: nonEmptyStringOrNull(item.frequency),
     };
 }
 

@@ -106,6 +106,26 @@ describe('toArticleRecord', () => {
         expect(record.verification).toEqual({ attempts: [] });
     });
 
+    it('모양이 틀린 시도 항목은 버리고 맞는 항목만 싣는다', () => {
+        const good = { check: { ok: true, problems: [] }, review: null };
+        const record = toArticleRecord(
+            dbRow({
+                verification: {
+                    attempts: [
+                        good,
+                        'x',
+                        null,
+                        [],
+                        { check: 1, review: null },
+                        { check: null, review: 'no' },
+                        { check: null },
+                    ],
+                },
+            })
+        );
+        expect(record.verification.attempts).toEqual([good]);
+    });
+
     describe('깨진 jsonb는 던진다(빈 글로 읽지 않는다)', () => {
         const cases: [string, Partial<MarketArticleDbRow>][] = [
             ['data', { data: { schemaVersion: 2 } }],

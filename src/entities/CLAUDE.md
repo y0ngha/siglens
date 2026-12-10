@@ -30,7 +30,7 @@ FSD 정석으로는 같은 레이어 안의 다른 슬라이스끼리 import 금
 | `entities/index-history/server/loadIndexMonthEnds.ts`, `entities/bars/server/loadDailyCloseHistory.ts` | `entities/market-fear-greed/lib/parseFmpEodRows` | 일별 종가 파서 재사용 |
 | `entities/analysis` (`api.ts`, `server/overallAnalysisRunner.ts`, `actions/runFundamentalAnalysisAction.ts`) | `entities/kr-valuation/server/withKrValuation` | 한국 PER·PBR·EPS를 DART 기준으로 통일(inputHash) |
 | `entities/kr-valuation/server/getKrValuationInputs.ts`, `entities/kr-valuation/server/loadKrLastClose.ts` | `entities/investor-flows/server/getKrDartCorp`, `entities/bars/server/barsDataCache`, `entities/bars/lib/quantizeBars` | DART 매핑 소유권, 에이전트와 같은 일봉 종가 |
-| `entities/market-calendar/{api,lib}`, `entities/market-article/model.ts` | `analyst-views/{server/loadEarningsHint,model}`, `ticker/server/koreanNameStore`, `market-calendar/model` | 시각 |
+| `entities/market-calendar/{api,lib}`, `entities/market-article/model.ts` | `analyst-views/{server/loadEarningsHint,model}`, `ticker/server/koreanNameStore`, `market-calendar/model` | Yahoo 실적 힌트로 장전·장후 판정, 한글명, 일정 모델 재사용 |
 
 각 사유의 근거는 import 지점의 주석에 있다. entities 간 import는 루트 `CLAUDE.md`가 허용하고 oxlint는 막지 않는다. 이 표는 사유가 비자명한 조합을 적은 것이지 허용 목록이 아니다.
 
@@ -59,10 +59,9 @@ Server Action이 던지지 않고 결과를 반환하는 계약 등 오류 처�
 
 ### action은 개별 파일에서 직접 import
 
-`actions.ts` 같은 re-export 파일을 두지 않는다. 각 action은 `actions/<name>.ts`에서
-`'use server'`를 선언하고, 소비자는 그 파일에서 직접 import한다.
-Next.js 16 Turbopack은 `'use server'` 파일에서 async function 직접 export만 허용하며,
-re-export 문(type export 포함)은 빌드 오류를 유발한다.
+각 action은 `actions/<name>.ts`에서 `'use server'`를 선언하고, 소비자는 그 파일에서 직접 import한다.
+re-export 파일(`actions.ts` 등)은 `noBarrelFiles.test.ts`가 막는다. Turbopack은 `'use server'` 파일의
+re-export 문(type export 포함)을 빌드 오류로 처리한다.
 
 ### `'use server'` 파일에서 non-function export 금지
 
@@ -85,9 +84,7 @@ import { MyError } from './myTypes';
 export async function myAction() { ... }
 ```
 
-## import 규칙 (barrel 금지)
-
-barrel 금지는 루트 `CLAUDE.md`가 정한다.
+## import 규칙 (barrel 금지: 루트 `CLAUDE.md`)
 
 server-only 모듈(`import 'server-only'`, `next/headers`, drizzle/DB client, Node 전용 라이브러리 등)은
 서버 소비자(RSC, route handler, Server Action, 다른 server-only 모듈)만 import한다. client component의

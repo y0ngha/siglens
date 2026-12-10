@@ -105,6 +105,16 @@ export function parseSources(
     return raw;
 }
 
+function isAttempt(
+    value: unknown
+): value is MarketArticleVerification['attempts'][number] {
+    return (
+        isPlainRecord(value) &&
+        (value.check === null || isPlainRecord(value.check)) &&
+        (value.review === null || isPlainRecord(value.review))
+    );
+}
+
 function isSeoRecord(value: unknown): value is MarketArticleSeoRecord {
     return (
         isPlainRecord(value) &&
@@ -128,8 +138,7 @@ export function parseVerification(
     if (!Array.isArray(attempts))
         throw new MarketArticleRowError(slug, 'verification');
     return {
-        // 배열임을 위에서 확인했다. 항목은 이 저장소의 발행 경로가 같은 타입으로만 쓴다.
-        attempts: attempts as MarketArticleVerification['attempts'],
+        attempts: attempts.filter(isAttempt),
         ...(isSeoRecord(raw.seo) ? { seo: raw.seo } : {}),
         ...(typeof raw.alerted === 'boolean' ? { alerted: raw.alerted } : {}),
     };
