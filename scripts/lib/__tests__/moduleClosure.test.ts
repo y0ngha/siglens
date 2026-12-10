@@ -68,6 +68,14 @@ describe('extractSpecifiers — 놓치기 쉬운 형태', () => {
         ).toEqual(['./ab']);
     });
 
+    it('타입 인자가 붙은 vi.importActual도 뽑는다', () => {
+        expect(
+            extractSpecifiers(
+                "const m = await vi.importActual<Record<string, unknown>>('@/x/y');"
+            )
+        ).toEqual(['@/x/y']);
+    });
+
     it('import() 인자 앞 주석을 건너뛴다', () => {
         expect(
             extractSpecifiers(
@@ -136,6 +144,17 @@ describe('scanSource', () => {
         );
         expect(result.deps).toEqual(['messages/en.json', 'messages/ko.json']);
         expect(result.reasons).toEqual([]);
+    });
+
+    it('확장자 없는 템플릿 import는 정할 수 없는 것으로 본다', () => {
+        write('src/locales/ko/index.ts', '');
+        const result = scanSource(
+            'src/i18n.ts',
+            'const m = await import(`./locales/${locale}`);',
+            createResolver(root),
+            root
+        );
+        expect(result.reasons).toHaveLength(1);
     });
 
     it('경로를 정할 수 없는 동적 import와 파일시스템 사용은 사유로 남긴다', () => {
