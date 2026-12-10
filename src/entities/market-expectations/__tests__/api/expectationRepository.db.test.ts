@@ -456,5 +456,199 @@ describe.skipIf(!URL)(
                 });
             });
         });
+
+        describe('weekAgoMany', () => {
+            // NOW(2026-12-20) - 7일 = 2026-12-13이 기준 날짜다.
+            const seed = (asOfDate: string, source: 'kalshi' | 'polymarket') =>
+                repo.upsertDailySnapshot(
+                    asOfDate,
+                    [item('cpi:2026-11', { source, sourceRef: `${source}-r` })],
+                    NOW
+                );
+            const dates = async () =>
+                (
+                    (await repo.weekAgoMany(['cpi:2026-11'], NOW))[
+                        'cpi:2026-11'
+                    ] ?? []
+                ).map(row => row.asOfDate);
+
+            it('정확히 7일 전 날짜의 행을 출처마다 돌려주고 jsonb를 그대로 읽는다', async () => {
+                await seed('2026-12-13', 'kalshi');
+                await seed('2026-12-13', 'polymarket');
+                await seed('2026-12-12', 'kalshi');
+
+                const rows =
+                    (await repo.weekAgoMany(['cpi:2026-11'], NOW))[
+                        'cpi:2026-11'
+                    ] ?? [];
+
+                expect(rows.map(row => row.source)).toEqual([
+                    'kalshi',
+                    'polymarket',
+                ]);
+                expect(rows[0]).toMatchObject({
+                    asOfDate: '2026-12-13',
+                    outcomes: item('cpi:2026-11').outcomes,
+                });
+            });
+
+            it('정확한 날짜가 없으면 가장 가까운 날짜 하나만 쓴다', async () => {
+                await seed('2026-12-11', 'kalshi');
+                await seed('2026-12-14', 'kalshi');
+                await seed('2026-12-15', 'kalshi');
+
+                expect(await dates()).toEqual(['2026-12-14']);
+            });
+
+            it('같은 거리의 두 날짜는 이른 날짜를 쓴다', async () => {
+                await seed('2026-12-12', 'kalshi');
+                await seed('2026-12-14', 'kalshi');
+
+                expect(await dates()).toEqual(['2026-12-12']);
+            });
+
+            it('허용 오차 경계: 앞뒤 2일은 포함하고 3일은 제외한다', async () => {
+                await seed('2026-12-11', 'kalshi');
+                expect(await dates()).toEqual(['2026-12-11']);
+
+                await client.unsafe('TRUNCATE "expectation_snapshots"');
+                await seed('2026-12-15', 'kalshi');
+                expect(await dates()).toEqual(['2026-12-15']);
+
+                await client.unsafe('TRUNCATE "expectation_snapshots"');
+                await seed('2026-12-10', 'kalshi');
+                await seed('2026-12-16', 'kalshi');
+                expect(await dates()).toEqual([]);
+            });
+
+            it('다른 대상의 행은 섞이지 않는다', async () => {
+                await repo.upsertDailySnapshot(
+                    '2026-12-13',
+                    [item('ppi:2026-11')],
+                    NOW
+                );
+
+                expect(await dates()).toEqual([]);
+            });
+
+            it('UTC 자정 직전 시각도 UTC 날짜로 7일 전을 센다', async () => {
+                await seed('2026-12-13', 'kalshi');
+                await seed('2026-12-12', 'polymarket');
+
+                const rows =
+                    (
+                        await repo.weekAgoMany(
+                            ['cpi:2026-11'],
+                            new Date('2026-12-20T23:59:59Z')
+                        )
+                    )['cpi:2026-11'] ?? [];
+
+                expect(rows.map(row => row.asOfDate)).toEqual(['2026-12-13']);
+            });
+            it('대상마다 따로 가장 가까운 날짜를 고르고 한 번의 호출로 돌려준다', async () => {
+                await repo.upsertDailySnapshot(
+                    '2026-12-12',
+                    [item('cpi:2026-11'), item('ppi:2026-11')],
+                    NOW
+                );
+                await repo.upsertDailySnapshot(
+                    '2026-12-13',
+                    [item('ppi:2026-11')],
+                    NOW
+                );
+                await repo.upsertDailySnapshot(
+                    '2026-12-14',
+                    [item('cpi:2026-11'), item('gdp:2026-q4')],
+                    NOW
+                );
+
+                const result = await repo.weekAgoMany(
+                    ['cpi:2026-11', 'ppi:2026-11', 'gdp:2026-q4', 'none:x'],
+                    NOW
+                );
+
+                // cpi는 12-12와 12-14가 같은 거리라 이른 날짜, ppi는 정확히 12-13, gdp는 12-14, 행이 없는 대상은 빈 배열.
+                expect(result['cpi:2026-11']?.map(row => row.asOfDate)).toEqual(
+                    ['2026-12-12']
+                );
+                expect(result['ppi:2026-11']?.map(row => row.asOfDate)).toEqual(
+                    ['2026-12-13']
+                );
+                expect(result['gdp:2026-q4']?.map(row => row.asOfDate)).toEqual(
+                    ['2026-12-14']
+                );
+                expect(result['none:x']).toEqual([]);
+            });
+
+            it('대상이 없으면 조회하지 않고 빈 객체를 돌려준다', async () => {
+                expect(await repo.weekAgoMany([], NOW)).toEqual({});
+            });
+        });
+
+        describe('listRecentOutcomes', () => {
+            it('정산 시각 최신순으로 limit건만 돌려주고 필드를 그대로 읽는다', async () => {
+                await repo.recordOutcome(
+                    outcomeRecord('a', {
+                        resolvedAt: new Date('2026-12-01T13:30:00Z'),
+                    })
+                );
+                await repo.recordOutcome(
+                    outcomeRecord('c', {
+                        resolvedAt: new Date('2026-12-22T13:30:00Z'),
+                    })
+                );
+                await repo.recordOutcome(
+                    outcomeRecord('b', {
+                        resolvedAt: new Date('2026-12-10T13:30:00Z'),
+                    })
+                );
+
+                const recent = await repo.listRecentOutcomes(2);
+
+                expect(recent.map(record => record.subject)).toEqual([
+                    'c',
+                    'b',
+                ]);
+                expect(recent[0]).toEqual(
+                    outcomeRecord('c', {
+                        resolvedAt: new Date('2026-12-22T13:30:00Z'),
+                    })
+                );
+            });
+
+            it('같은 시각이면 대상 이름순이다', async () => {
+                await repo.recordOutcome(outcomeRecord('z'));
+                await repo.recordOutcome(outcomeRecord('m'));
+
+                expect(
+                    (await repo.listRecentOutcomes(5)).map(r => r.subject)
+                ).toEqual(['m', 'z']);
+            });
+
+            it('limit이 건수와 같거나 크면 전부, 0 이하이면 빈 배열이다', async () => {
+                await repo.recordOutcome(outcomeRecord('a'));
+
+                expect(await repo.listRecentOutcomes(1)).toHaveLength(1);
+                expect(await repo.listRecentOutcomes(100)).toHaveLength(1);
+                expect(await repo.listRecentOutcomes(0)).toEqual([]);
+                expect(await repo.listRecentOutcomes(-3)).toEqual([]);
+            });
+
+            it('판정 불가(null)와 반응 없음(null)을 null로 돌려준다', async () => {
+                await repo.recordOutcome(
+                    outcomeRecord('a', {
+                        hitBucket: null,
+                        expected: null,
+                        indexReaction: null,
+                    })
+                );
+
+                expect((await repo.listRecentOutcomes(1))[0]).toMatchObject({
+                    hitBucket: null,
+                    expected: null,
+                    indexReaction: null,
+                });
+            });
+        });
     }
 );

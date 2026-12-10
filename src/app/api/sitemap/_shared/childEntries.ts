@@ -1,9 +1,11 @@
 import 'server-only';
+import { loadMarketExpectationsStatic } from '@/app/_lib/marketExpectations/loadMarketExpectations';
 import {
     buildMarketArticleSitemapEntries,
     buildMarketDailyHubEntries,
     latestMarketArticleChange,
 } from '@/app/api/sitemap/_shared/buildMarketArticleSitemapEntries';
+import { buildMarketExpectationsEntries } from '@/app/api/sitemap/_shared/buildMarketExpectationsSitemapEntries';
 import backtestData from '@/entities/backtest-case/data/data.json';
 import { validateBacktestRunData } from '@/entities/backtest-case/lib/validate';
 import { readFundamentalIndexableMap } from '@/entities/fundamental-facts/server/indexableStamp';
@@ -51,6 +53,31 @@ async function loadMarketArticleIndexEntries(now: Date) {
 }
 
 /**
+ * 시장 기대 페이지의 lastmod. 페이지가 색인 대상(`indexable`)일 때만 날짜를 돌려준다 — 페이지의 robots와 같은 판정이다.
+ * 못 읽으면 던지지 않고 `undefined`(= 싣지 않음)다: 여기서 던지면 정적 sitemap 전체가 503이 된다.
+ */
+async function loadMarketExpectationsLastModified(): Promise<Date | undefined> {
+    try {
+        const load = await loadMarketExpectationsStatic();
+        if (
+            load.status !== 'found' ||
+            !load.value.indexable ||
+            load.value.asOf === null
+        ) {
+            return undefined;
+        }
+        const asOf = new Date(load.value.asOf);
+        return Number.isNaN(asOf.getTime()) ? undefined : asOf;
+    } catch (error) {
+        console.error(
+            '[sitemap] market expectations failed:',
+            redactDbErrorForLog(error)
+        );
+        return undefined;
+    }
+}
+
+/**
  * 자식 sitemap(static/popular/crypto)의 엔트리 목록을 만드는 **유일한** 경로.
  *
  * 자식 라우트는 이 결과를 XML로 내보내고, 인덱스(`/api/sitemap`)는 같은 결과의 최댓값을
@@ -62,16 +89,22 @@ async function loadMarketArticleIndexEntries(now: Date) {
 export async function loadStaticChildEntries(
     now: Date
 ): Promise<SitemapEntry[]> {
-    const [inputs, guideCatalog, signalHubCounts, marketArticles] =
-        await Promise.all([
-            loadStaticSitemapInputs(),
-            loadGuideCatalog(DEFAULT_LOCALE),
-            loadSignalHubCounts(
-                SIGNAL_HUBS.map(hub => hub.signalType),
-                signalHubWindowStart(now)
-            ),
-            loadMarketArticleIndexEntries(now),
-        ]);
+    const [
+        inputs,
+        guideCatalog,
+        signalHubCounts,
+        marketArticles,
+        expectationsLastModified,
+    ] = await Promise.all([
+        loadStaticSitemapInputs(),
+        loadGuideCatalog(DEFAULT_LOCALE),
+        loadSignalHubCounts(
+            SIGNAL_HUBS.map(hub => hub.signalType),
+            signalHubWindowStart(now)
+        ),
+        loadMarketArticleIndexEntries(now),
+        loadMarketExpectationsLastModified(),
+    ]);
     const staticEntries = buildStaticEntries(now, {
         ...inputs,
         // 화면이 쓰는 것과 같은 데이터 — `/backtesting` 본문은 이 정적 데이터가
@@ -88,6 +121,8 @@ export async function loadStaticChildEntries(
         ...buildMarketDailyHubEntries(
             latestMarketArticleChange(marketArticles)
         ),
+        // 시장 기대는 페이지가 색인 대상일 때만(금리 구역이 26시간 이내이고 구역 3개 이상) 싣는다.
+        ...buildMarketExpectationsEntries(expectationsLastModified),
         ...buildGuideSitemapEntries(guideCatalog?.entries ?? [], now),
         ...buildSignalHubSitemapEntries(signalHubCounts),
         ...buildMarketArticleSitemapEntries(marketArticles),

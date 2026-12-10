@@ -1,0 +1,195 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    BREAKEVEN,
+    CPI_PREDICTION,
+    FIXTURE_AS_OF,
+    FIXTURE_NOW,
+    FIXTURE_ZQ,
+    FOMC_PREDICTION,
+    fredScalar,
+} from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
+import type { ExpectationFamily } from '@/entities/market-expectations/model';
+import { assembleExpectationsDisplay } from '../lib/assembleExpectationsDisplay';
+import type { ExpectationsSource } from '../lib/expectationsSource';
+
+function source(
+    overrides: Partial<ExpectationsSource> = {}
+): ExpectationsSource {
+    const latest: Partial<Record<ExpectationFamily, unknown[]>> = {
+        policy_rate: [
+            fredScalar('DFEDTARL', 3.5),
+            fredScalar('DFEDTARU', 3.75),
+            fredScalar('EFFR', 3.64),
+            FOMC_PREDICTION,
+        ],
+        macro_print: [CPI_PREDICTION],
+        bond_implied: [BREAKEVEN],
+    };
+    return {
+        readLatest: vi.fn(async (family: ExpectationFamily) => ({
+            asOf: FIXTURE_AS_OF,
+            items: (latest[family] ?? []) as never,
+        })),
+        readZqRaw: vi.fn(async () => FIXTURE_ZQ),
+        weekAgoMany: vi.fn(async () => ({})),
+        listRecentOutcomes: vi.fn(async () => []),
+        ...overrides,
+    };
+}
+
+beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+describe('assembleExpectationsDisplay', () => {
+    it('표시하는 가족만 읽는다(코인 파생은 표시 출처가 아니다)', async () => {
+        const stub = source();
+
+        await assembleExpectationsDisplay(stub, FIXTURE_NOW);
+
+        expect(
+            vi.mocked(stub.readLatest).mock.calls.map(([family]) => family)
+        ).toEqual([
+            'policy_rate',
+            'macro_print',
+            'price_range',
+            'event_odds',
+            'bond_implied',
+            'positioning',
+        ]);
+    });
+
+    it('화면에 오를 대상의 1주 전만 묻는다', async () => {
+        const stub = source();
+
+        await assembleExpectationsDisplay(stub, FIXTURE_NOW);
+
+        expect(stub.weekAgoMany).toHaveBeenCalledTimes(1);
+        const asked = vi
+            .mocked(stub.weekAgoMany)
+            .mock.calls.flatMap(([subjects]) => [...subjects]);
+        expect(asked).toContain('fomc:2027-01-27');
+        expect(asked).toContain('zq:2027-03');
+        expect(asked).toContain('fred:EFFR');
+        expect(asked).not.toContain('cftc:13874A');
+        expect(new Set(asked).size).toBe(asked.length);
+    });
+
+    it('1주 전 월물과 FRED 값으로 그때의 금리 경로를 다시 계산해 막대에 싣는다', async () => {
+        const flat = 96.36;
+        const prior: Record<string, number> = {
+            'fred:DFEDTARL': 3.5,
+            'fred:DFEDTARU': 3.75,
+            'fred:EFFR': 3.64,
+            ...Object.fromEntries(
+                FIXTURE_ZQ.contracts.map(contract => [
+                    `zq:${contract.month}`,
+                    flat,
+                ])
+            ),
+        };
+        const stub = source({
+            weekAgoMany: vi.fn(async (subjects: readonly string[]) =>
+                Object.fromEntries(
+                    subjects.flatMap(subject =>
+                        prior[subject] === undefined
+                            ? []
+                            : [
+                                  [
+                                      subject,
+                                      [
+                                          {
+                                              source: subject.startsWith('zq')
+                                                  ? 'zq'
+                                                  : 'fred',
+                                              outcomes: null,
+                                              scalar: {
+                                                  value: prior[subject],
+                                                  unit: 'x',
+                                              },
+                                          },
+                                      ],
+                                  ],
+                              ]
+                    )
+                )
+            ) as ExpectationsSource['weekAgoMany'],
+        });
+
+        const display = await assembleExpectationsDisplay(stub, FIXTURE_NOW);
+
+        // 1주 전에는 인상 가능성이 없었다: 동결 100%, 인상 0%.
+        const futures = display.sections[0]?.rows[0];
+        expect(futures?.value).toMatchObject({
+            bars: [
+                { label: { steps: 0 }, pct: 25, weekAgoPct: 100 },
+                { label: { steps: 1 }, pct: 75, weekAgoPct: 0 },
+            ],
+        });
+    });
+
+    it('1주 전 읽기가 던지면 그 값만 비우고 화면은 만든다', async () => {
+        const stub = source({
+            weekAgoMany: vi.fn(async () => {
+                throw new Error('db down');
+            }),
+        });
+
+        const display = await assembleExpectationsDisplay(stub, FIXTURE_NOW);
+
+        expect(display.sections.length).toBeGreaterThan(0);
+        expect(console.error).toHaveBeenCalledWith(
+            '[market-expectations] week ago failed:',
+            expect.anything()
+        );
+    });
+
+    it('한 가족의 읽기가 던져도 나머지로 화면을 만들고 로그를 남긴다', async () => {
+        const stub = source({
+            readLatest: vi.fn(async family => {
+                if (family === 'macro_print') throw new Error('redis timeout');
+                return { asOf: FIXTURE_AS_OF, items: [BREAKEVEN] };
+            }),
+        });
+
+        const display = await assembleExpectationsDisplay(stub, FIXTURE_NOW);
+
+        expect(display.sections.some(section => section.id === 'macro')).toBe(
+            false
+        );
+        expect(display.sections.some(section => section.id === 'bonds')).toBe(
+            true
+        );
+        expect(console.error).toHaveBeenCalledWith(
+            '[market-expectations] latest macro_print failed:',
+            expect.anything()
+        );
+    });
+
+    it('모든 읽기가 비면 구역 없는 화면이다', async () => {
+        const stub = source({
+            readLatest: vi.fn(async () => null),
+            readZqRaw: vi.fn(async () => null),
+        });
+
+        const display = await assembleExpectationsDisplay(stub, FIXTURE_NOW);
+
+        expect(display.sections).toEqual([]);
+    });
+
+    it('결과 기록을 읽어 접힌 칸의 입력으로 쓴다', async () => {
+        const stub = source({
+            listRecentOutcomes: vi.fn(async () => [
+                { hitBucket: true, indexReaction: null },
+            ]),
+        });
+
+        const display = await assembleExpectationsDisplay(stub, FIXTURE_NOW);
+
+        expect(stub.listRecentOutcomes).toHaveBeenCalledWith(24);
+        expect(display.trackRecord).toMatchObject({
+            total: 1,
+            withinExpected: 1,
+        });
+    });
+});

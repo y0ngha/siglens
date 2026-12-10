@@ -73,6 +73,7 @@ SIGLENS (siglens.io) is a free, primarily Korean-language analysis service for U
 - [오늘의 미국 주식](https://siglens.io/market): 섹터별 기술적 신호와 시장 브리핑
 - [오늘의 한국 주식](https://siglens.io/market/kr): 코스피와 코스닥의 섹터별 기술적 신호와 시장 브리핑
 - [미국 증시 마감 시황](https://siglens.io/market/daily): 장이 끝난 뒤 하루 한 편, 지수와 섹터 등락, 국채 금리, 발표된 경제지표와 다음 거래일 일정
+- [시장 기대](https://siglens.io/market/expectations): 금리 선물과 예측시장으로 본 FOMC 금리 전망, 물가와 고용 발표 예상, 채권시장과 선물 포지션
 - [미국 경제](https://siglens.io/economy): 금리, 물가, 고용, 성장 지표와 경제 발표 일정, 거시 브리핑
 - [한국 경제](https://siglens.io/economy/kr): 기준금리, 물가, 고용, 성장률 같은 국내 지표와 발표 일정
 - [시장 뉴스](https://siglens.io/news): 시장별 뉴스와 카테고리별 AI 요약

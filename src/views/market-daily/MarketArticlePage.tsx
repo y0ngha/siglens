@@ -16,10 +16,10 @@ import { cn } from '@/shared/lib/cn';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
 import { formatKoreanDate } from '@/shared/lib/legal';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
+import { AskSiglensAiLink } from '@/shared/ui/AskSiglensAiLink';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ArticleNarrative } from '@/widgets/market-article/ArticleNarrative';
-import { AskAiArticleLink } from '@/widgets/market-article/AskAiArticleLink';
 import { ArticleSources } from '@/widgets/market-article/ui/ArticleSources';
 import { CorporateSchedule } from '@/widgets/market-article/ui/CorporateSchedule';
 import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
@@ -340,7 +340,7 @@ export async function MarketArticlePage({
 
             {/* 질문은 그날 글에 맞춰 채워진다. `<article>` 밖의 크롬 문구라 화면 로케일 라벨을 쓴다. */}
             <div className="mx-auto mt-8 w-full max-w-3xl">
-                <AskAiArticleLink
+                <AskSiglensAiLink
                     question={t('askQuestion', { date: sessionLabel })}
                     localePrefix={localePath(locale, '/')}
                 />

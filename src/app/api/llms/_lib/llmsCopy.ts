@@ -112,6 +112,10 @@ export const MAIN_COPY = {
             title: '미국 증시 마감 시황',
             note: '장이 끝난 뒤 하루 한 편, 지수와 섹터 등락, 국채 금리, 발표된 경제지표와 다음 거래일 일정',
         },
+        marketExpectations: {
+            title: '시장 기대',
+            note: '금리 선물과 예측시장으로 본 FOMC 금리 전망, 물가와 고용 발표 예상, 채권시장과 선물 포지션',
+        },
         economyUs: {
             title: '미국 경제',
             note: '금리, 물가, 고용, 성장 지표와 경제 발표 일정, 거시 브리핑',

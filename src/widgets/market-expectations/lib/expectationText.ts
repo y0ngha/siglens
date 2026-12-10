@@ -1,0 +1,246 @@
+import { getTranslations } from 'next-intl/server';
+import type {
+    MeaningSpec,
+    OutcomeLabelSpec,
+    ScalarKind,
+    ScalarPosition,
+    TipKind,
+} from '@/entities/market-expectations/lib/displayModel';
+import type { ExpectationSourceKind } from '@/entities/market-expectations/model';
+import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
+
+/** 연준이 움직이는 한 칸(bp). */
+const BP_PER_STEP = 25;
+const SCALAR_DIGITS = 2;
+
+/**
+ * 금리 목표 범위의 한쪽 값을 소수 둘째 자리로 쓴다(`3.50`). 결과 줄의 목표 범위와 "지금 기준금리 목표" 문장이
+ * 같은 모양이어야 해서 한 곳에서 만든다.
+ */
+export function formatRateBound(value: number): string {
+    return value.toFixed(SCALAR_DIGITS);
+}
+
+/** `YYYY-MM-DD`·`YYYY-MM`을 문장에 넣을 숫자 문자열로 쪼갠다. 숫자(number)로 넘기면 ICU가 `2,026`처럼 자릿점을 찍는다. */
+function dateParts(value: string): {
+    year: string;
+    month: string;
+    day: string;
+} {
+    const [year = '', month = '', day = ''] = value.split('-');
+    return {
+        year,
+        month: String(Number(month)),
+        day: day === '' ? '' : String(Number(day)),
+    };
+}
+
+/**
+ * 시장 기대 화면의 문구를 한 곳에서 만든다. 화면 본문이 한국어(`lang="ko"`)라 번역자를 기본 로케일로 고정한다.
+ *
+ * 번역 키는 전부 이 파일에서 리터럴로 부른다(`I18N.md#I18-18`) — 종류(`MeaningSpec` 등)를 키로 조립하면 추출기가 못 본다.
+ * 위젯들은 이 함수가 돌려주는 문장 만드는 함수만 쓴다.
+ */
+export async function createExpectationText() {
+    const t = await getTranslations({
+        locale: DEFAULT_LOCALE,
+        namespace: 'widgets.market-expectations',
+    });
+
+    function meaning(spec: MeaningSpec): string {
+        switch (spec.kind) {
+            case 'fomc':
+                return t('meaning.fomc', dateParts(spec.date));
+            case 'fomcAfter':
+                return t('meaning.fomcAfter', dateParts(spec.date));
+            case 'macro': {
+                const parts = dateParts(spec.period);
+                switch (spec.series) {
+                    case 'cpi':
+                        return t('meaning.cpi', parts);
+                    case 'cpiYoy':
+                        return t('meaning.cpiYoy', parts);
+                    case 'coreCpiYoy':
+                        return t('meaning.coreCpiYoy', parts);
+                    case 'payrolls':
+                        return t('meaning.payrolls', parts);
+                    case 'unemployment':
+                        return t('meaning.unemployment', parts);
+                }
+                break;
+            }
+            case 'gdp':
+                return t('meaning.gdp', dateParts(spec.date));
+            case 'price': {
+                const parts = dateParts(spec.date);
+                switch (spec.series) {
+                    case 'spxWeek':
+                        return t('meaning.spxWeek', parts);
+                    case 'spxMonth':
+                        return t('meaning.spxMonth', parts);
+                    case 'ndxMonth':
+                        return t('meaning.ndxMonth', parts);
+                    case 'us10yWeek':
+                        return t('meaning.us10yWeek', parts);
+                    case 'us10yMonth':
+                        return t('meaning.us10yMonth', parts);
+                    case 'goldDay':
+                        return t('meaning.goldDay', parts);
+                    case 'goldYear':
+                        return t('meaning.goldYear', parts);
+                    case 'btcYear':
+                        return t('meaning.btcYear', parts);
+                    case 'btcMonthMax':
+                        return t('meaning.btcMonthMax', parts);
+                }
+                break;
+            }
+            case 'bond':
+                switch (spec.series) {
+                    case 'T10YIE':
+                        return t('meaning.T10YIE');
+                    case 'T5YIFR':
+                        return t('meaning.T5YIFR');
+                    case 'T10Y2Y':
+                        return t('meaning.T10Y2Y');
+                    case 'T10Y3M':
+                        return t('meaning.T10Y3M');
+                }
+                break;
+            case 'cftc':
+                switch (spec.code) {
+                    case '13874A':
+                        return t('meaning.cftcSp500');
+                    case '209742':
+                        return t('meaning.cftcNasdaq100');
+                    case '043602':
+                        return t('meaning.cftcTenYear');
+                    case '098662':
+                        return t('meaning.cftcDollarIndex');
+                    case '088691':
+                        return t('meaning.cftcGold');
+                    case '067651':
+                        return t('meaning.cftcCrude');
+                    default:
+                        return t('meaning.cftcOther', { code: spec.code });
+                }
+            case 'raw':
+                return spec.text;
+        }
+        return '';
+    }
+
+    function outcomeLabel(spec: OutcomeLabelSpec): string {
+        switch (spec.kind) {
+            case 'fed': {
+                const bp = Math.abs(spec.steps) * BP_PER_STEP;
+                if (spec.steps === 0) return t('outcome.hold');
+                if (spec.steps > 0) {
+                    return spec.over
+                        ? t('outcome.hikeOver', { bp })
+                        : t('outcome.hike', { bp });
+                }
+                return spec.over
+                    ? t('outcome.cutOver', { bp })
+                    : t('outcome.cut', { bp });
+            }
+            case 'target':
+                return t('outcome.target', {
+                    lower: formatRateBound(spec.lower),
+                    upper: formatRateBound(spec.upper),
+                });
+            case 'bounds':
+                if (spec.lower === null && spec.upper !== null) {
+                    return t('outcome.upTo', {
+                        upper: spec.upper,
+                        unit: spec.unit,
+                    });
+                }
+                if (spec.upper === null && spec.lower !== null) {
+                    return t('outcome.above', {
+                        lower: spec.lower,
+                        unit: spec.unit,
+                    });
+                }
+                return t('outcome.between', {
+                    lower: spec.lower ?? 0,
+                    upper: spec.upper ?? 0,
+                    unit: spec.unit,
+                });
+            case 'raw':
+                return spec.text;
+        }
+    }
+
+    function scalarText(kind: ScalarKind, value: number): string {
+        switch (kind) {
+            case 'percent':
+                return t('value.percent', {
+                    value: value.toFixed(SCALAR_DIGITS),
+                });
+            case 'percentPoint':
+                return t('value.percentPoint', {
+                    value: value.toFixed(SCALAR_DIGITS),
+                });
+            case 'netContracts':
+                return value >= 0
+                    ? t('value.netLong', { value: Math.abs(value) })
+                    : t('value.netShort', { value: Math.abs(value) });
+        }
+    }
+
+    function tip(kind: TipKind): string {
+        switch (kind) {
+            case 'fedFutures':
+                return t('tip.fedFutures');
+            case 'prediction':
+                return t('tip.prediction');
+            case 'breakeven':
+                return t('tip.breakeven');
+            case 'curveSpread':
+                return t('tip.curveSpread');
+            case 'cftc':
+                return t('tip.cftc');
+        }
+    }
+
+    function sourceTag(kind: ExpectationSourceKind): string {
+        switch (kind) {
+            case 'futures':
+                return t('source.futures');
+            case 'prediction_market':
+                return t('source.prediction');
+            case 'bond_market':
+                return t('source.bond');
+            case 'cftc':
+                return t('source.cftc');
+            case 'derivatives':
+                return t('source.derivatives');
+        }
+    }
+
+    function position(value: ScalarPosition): string {
+        switch (value) {
+            case 'high':
+                return t('position.high');
+            case 'mid':
+                return t('position.mid');
+            case 'low':
+                return t('position.low');
+        }
+    }
+
+    return {
+        meaning,
+        outcomeLabel,
+        scalarText,
+        tip,
+        sourceTag,
+        position,
+        tipLabel: (name: string) => t('tipLabel', { name }),
+        thin: () => t('thin'),
+        weekAgo: (value: string) => t('weekAgo', { value }),
+    };
+}
+
+export type ExpectationText = Awaited<ReturnType<typeof createExpectationText>>;

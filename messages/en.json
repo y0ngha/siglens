@@ -80,6 +80,9 @@
             }
         },
         "economy": {
+            "EconomyContent": {
+                "592214": "View market expectations"
+            },
             "EconomyDegraded": {
                 "2e0811": "We couldn't load U.S. macroeconomic data right now. There may be a temporary issue with the data provider.\n                Please visit again shortly.",
                 "82acf3": "Please try again shortly"
@@ -330,6 +333,14 @@
                 "a92ddb": "The external quote provider may be temporarily unresponsive. Please try again shortly.",
                 "cccc8a": "Failed to load market data",
                 "eb2523": "{v0} Home"
+            },
+            "expectations": {
+                "description": "Fed rate decision probabilities from fed funds futures prices, with how much is priced in compared with a week ago. CPI and jobs releases show the forecasts of prediction market participants in 5-point steps.",
+                "titleCut": "Market expectations: {pct}% odds of a rate cut at the month {month} FOMC (as of {asOfMonth}/{asOfDay})",
+                "titleEmpty": "Market expectations",
+                "titleHike": "Market expectations: {pct}% odds of a rate hike at the month {month} FOMC (as of {asOfMonth}/{asOfDay})",
+                "titleHold": "Market expectations: {pct}% odds of a hold at the month {month} FOMC (as of {asOfMonth}/{asOfDay})",
+                "titleNoFact": "Market expectations: rates, inflation and outlook (as of {asOfMonth}/{asOfDay})"
             },
             "signalHub": {
                 "breadcrumbMarket": "Market analysis",
@@ -2593,6 +2604,10 @@
             "AiSummaryErrorSection": {
                 "0c767c": "Try again"
             },
+            "AskSiglensAiLink": {
+                "label": "Ask SIGLENS AI",
+                "newTab": "(new tab)"
+            },
             "Breadcrumb": {
                 "46c31f": "Breadcrumb"
             },
@@ -3019,6 +3034,37 @@
             "upcomingCaption": "Economic data scheduled for the next session",
             "year10": "10-year",
             "year2": "2-year"
+        },
+        "market-expectations": {
+            "asOf": "As of {time}",
+            "askQuestion": "How is the market viewing rates and inflation data right now?",
+            "cardsLabel": "Key market expectations",
+            "currentTarget": "The current target range is {lower}% to {upper}%.",
+            "empty": "There are no market expectations to show right now.",
+            "emptyLink": "View the economic calendar",
+            "faqChangeA": "It changes when new data or Fed remarks come out. Each line also shows the value from a week ago.",
+            "faqChangeQ": "How often does the FOMC rate outlook change?",
+            "faqCpiA": "The inflation and jobs releases section shows the range probabilities that prediction market participants see. They can differ from the analyst consensus.",
+            "faqCpiQ": "Where can I see CPI expectations?",
+            "faqHeading": "Market expectations FAQ",
+            "faqPredictionA": "They are forecasts taken from the prices prediction market participants trade at. Thinly traded items are dimmed.",
+            "faqPredictionQ": "What are prediction market probabilities?",
+            "faqPricedA": "It means the rate futures price already holds the chance of a Fed decision. Prediction markets show participants' forecasts, so they are not called priced in.",
+            "faqPricedQ": "What does priced in mean?",
+            "faqRateA": "It is calculated from fed funds futures prices, using the FOMC schedule and the current target rate. Prices are refreshed every hour.",
+            "faqRateQ": "How is the Fed rate hike probability calculated?",
+            "intro": "What rate futures, prediction markets, bonds and futures positioning say about the market right now, in one place.",
+            "linkEconomy": "View economic data and calendar",
+            "linkMarketDaily": "View the US market close report",
+            "linksLabel": "Related pages",
+            "notice": "Prediction market items are participants' forecasts, and only rate futures can be described as priced in. For reference only. Investment decisions and responsibility are your own.",
+            "sectionBonds": "Inflation and rates in the bond market",
+            "sectionEvents": "Key events",
+            "sectionMacro": "Inflation and jobs releases",
+            "sectionPositioning": "Large futures traders' positions",
+            "sectionPrices": "Key prices",
+            "sectionRates": "Fed rates",
+            "title": "Market expectations"
         },
         "methodology": {
             "ai": {
@@ -6295,14 +6341,92 @@
             "untranslatedNoticeLabel": "Translation notice"
         },
         "market-article": {
-            "askAi": {
-                "label": "Ask SIGLENS AI",
-                "newTab": "(new tab)"
-            },
             "card": {
                 "eyebrow": "Latest market close recap",
                 "read": "Read the recap"
             }
+        },
+        "market-expectations": {
+            "meaning": {
+                "T10Y2Y": "Gap between 10-year and 2-year yields",
+                "T10Y3M": "Gap between 10-year and 3-month yields",
+                "T10YIE": "10-year expected inflation",
+                "T5YIFR": "5-year, 5-year forward expected inflation",
+                "btcMonthMax": "Bitcoin monthly high for month {month}",
+                "btcYear": "Bitcoin price at the end of {year}",
+                "cftcCrude": "Large traders' WTI crude futures positions",
+                "cftcDollarIndex": "Large traders' US dollar index futures positions",
+                "cftcGold": "Large traders' gold futures positions",
+                "cftcNasdaq100": "Large traders' Nasdaq 100 futures positions",
+                "cftcOther": "Large traders' futures positions {code}",
+                "cftcSp500": "Large traders' S&P 500 futures positions",
+                "cftcTenYear": "Large traders' 10-year Treasury futures positions",
+                "coreCpiYoy": "Core CPI for {month}/{year}, year over year",
+                "cpi": "CPI for {month}/{year}, month over month",
+                "cpiYoy": "CPI for {month}/{year}, year over year",
+                "fomc": "FOMC rate decision on {month}/{day}",
+                "fomcAfter": "Rate range after the FOMC on {month}/{day}",
+                "gdp": "GDP growth released on {month}/{day}",
+                "goldDay": "Gold price on {month}/{day}",
+                "goldYear": "Gold price at the end of {year}",
+                "ndxMonth": "Nasdaq 100 at the month end on {month}/{day}",
+                "payrolls": "Nonfarm payroll gain for {month}/{year}",
+                "spxMonth": "S&P 500 at the month end on {month}/{day}",
+                "spxWeek": "S&P 500 at the weekly close on {month}/{day}",
+                "unemployment": "Unemployment rate for {month}/{year}",
+                "us10yMonth": "US 10-year yield at the month end on {month}/{day}",
+                "us10yWeek": "US 10-year yield at the weekly close on {month}/{day}"
+            },
+            "outcome": {
+                "above": "Above {lower, number}{unit}",
+                "between": "{lower, number} to {upper, number}{unit}",
+                "cut": "{bp}bp cut",
+                "cutOver": "Cut of {bp}bp or more",
+                "hike": "{bp}bp hike",
+                "hikeOver": "Hike of {bp}bp or more",
+                "hold": "Hold",
+                "target": "{lower}% to {upper}%",
+                "upTo": "{upper, number}{unit} or below"
+            },
+            "position": {
+                "high": "High within the past year",
+                "low": "Low within the past year",
+                "mid": "Mid-range within the past year"
+            },
+            "reflection": {
+                "largely": "Largely priced in",
+                "mixed": "The market is split",
+                "mostly": "Mostly priced in"
+            },
+            "source": {
+                "bond": "Bond market",
+                "cftc": "CFTC published data",
+                "derivatives": "Derivatives market",
+                "futures": "Rate futures",
+                "prediction": "Prediction market participants' forecast"
+            },
+            "thin": "Thinly traded",
+            "tip": {
+                "breakeven": "Expected inflation read from bond prices. It also shows where the value sits within the past year.",
+                "cftc": "Net long and short contracts of large traders, published weekly by the US CFTC. The data is as of Tuesday and released on Friday.",
+                "curveSpread": "The long Treasury yield minus the short one. A negative value means the short yield is higher.",
+                "fedFutures": "Calculated from fed funds futures prices. Because real money trades at these prices, they show how much the market has already priced in.",
+                "prediction": "A forecast derived from prices that prediction market participants trade at. It does not mean the outcome is priced in."
+            },
+            "tipLabel": "About: {name}",
+            "track": {
+                "heading": "How accurate were past expectations?",
+                "note": "A record comparing inflation and jobs results with the ranges prediction markets expected.",
+                "outside": "Of the {measured} releases outside the range with a measured market reaction, {big} saw indexes or yields move sharply within an hour.",
+                "within": "Of the last {total} releases, {within} came in within the range prediction markets expected."
+            },
+            "value": {
+                "netLong": "Net long {value, number} contracts",
+                "netShort": "Net short {value, number} contracts",
+                "percent": "{value}%",
+                "percentPoint": "{value} pts"
+            },
+            "weekAgo": "A week ago: {value}"
         },
         "market-fear-greed": {
             "MarketFearGreedFactorBar": {

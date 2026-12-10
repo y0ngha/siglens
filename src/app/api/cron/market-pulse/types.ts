@@ -1,8 +1,10 @@
 import type { MacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
+import type { ExpectationBucketStore } from '@/entities/market-expectations/api/expectationBucketStore';
 import type { ExpectationCache } from '@/entities/market-expectations/api/expectationCache';
 import type { ExpectationHealthStore } from '@/entities/market-expectations/api/expectationHealthStore';
 import type { ExpectationRepository } from '@/entities/market-expectations/api/expectationRepository';
 import type { LoadedExpectations } from '@/entities/market-expectations/api/loadExpectations';
+import type { BucketSignature } from '@/entities/market-expectations/lib/bucketChange';
 import type { AnnouncedCalendarEvent } from '@/entities/market-expectations/lib/calendarEventMatch';
 import type { IngestMarketNewsCategoryResult } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import type { EmailMessage } from '@/shared/email/types';
@@ -60,6 +62,13 @@ export interface ExpectationsDeps {
         | 'recordOutcome'
     >;
     health: ExpectationHealthStore;
+    /** 직전 tick의 화면 구간 서명(Redis, 2일). 5%p 구간이 바뀐 tick만 페이지를 새로 굽게 한다. */
+    bucketStore: ExpectationBucketStore;
+    /** 구간이 바뀌었으면 `/market/expectations`의 캐시를 무효화하고 `true`. */
+    revalidateIfBucketChanged(
+        previous: BucketSignature | null,
+        next: BucketSignature
+    ): boolean;
     /** 알림은 하루 한 통. 자리를 잡으면 true, 메일이 못 나가면 돌려준다. */
     alertSlot: {
         claim(now: Date): Promise<boolean>;

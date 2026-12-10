@@ -8,6 +8,7 @@ import {
     isRecordableSubject,
     matchCalendarEvent,
 } from '@/entities/market-expectations/lib/calendarEventMatch';
+import { currentBucketSignature } from '@/entities/market-expectations/lib/currentBucketSignature';
 import {
     isDailySnapshotWindow,
     planExpectationsTick,
@@ -72,7 +73,12 @@ const ISO_DATE_LENGTH = 10;
 const ISO_SECONDS_LENGTH = 19;
 
 type ExpectationsData = {
-    refresh: StepResult<{ families: string[]; failedSources: string[] }>;
+    refresh: StepResult<{
+        families: string[];
+        failedSources: string[];
+        /** 5%p 구간이 바뀌어 페이지 캐시를 무효화했는가. */
+        bucketChanged: boolean;
+    }>;
     daily: StepResult<{ written: number }>;
     outcomes: StepResult<{ recorded: number }>;
     alert: StepResult<{ staleSources: string[]; sent: boolean }>;
@@ -262,6 +268,40 @@ async function withCarriedOver(
     return [...items, ...carried];
 }
 
+/**
+ * 쓴 최신값으로 구간 서명을 만들어 직전 서명과 비교하고, 바뀌었으면 페이지 캐시를 무효화한다. 서명은 무효화가 끝난 뒤에만
+ * 저장한다 — 무효화가 던지면 다음 tick이 다시 "바뀜"으로 보고 재시도한다. 이 단계의 실패는 수집(`refresh`)을 실패로 만들지
+ * 않는다(페이지는 한 시간 TTL로 어차피 새로 구워진다).
+ */
+async function revalidateOnBucketChange(
+    deps: ExpectationsStepDeps,
+    written: ReadonlyMap<ExpectationFamily, readonly MarketExpectation[]>,
+    loaded: LoadedExpectations,
+    now: Date
+): Promise<boolean> {
+    try {
+        const previous = await deps.expectations.bucketStore.read();
+        const next = currentBucketSignature({
+            byFamily: written,
+            freshZqRaw: loaded.freshZqRaw,
+            previous,
+            now,
+        });
+        const changed = deps.expectations.revalidateIfBucketChanged(
+            previous,
+            next
+        );
+        await deps.expectations.bucketStore.write(next);
+        return changed;
+    } catch (error) {
+        console.error(
+            '[market-pulse] expectations bucket revalidate failed:',
+            redactDbErrorForLog(error)
+        );
+        return false;
+    }
+}
+
 async function refreshLatest(
     deps: ExpectationsStepDeps,
     loaded: LoadedExpectations,
@@ -271,26 +311,41 @@ async function refreshLatest(
     try {
         const asOf = now.toISOString();
         const byFamily = groupByFamily(loaded.items);
-        await Promise.all(
-            [...byFamily].map(async ([family, items]) =>
-                deps.expectations.cache.writeLatest(family, {
-                    asOf,
-                    items: await withCarriedOver(
-                        deps,
-                        family,
-                        items,
-                        failedSources
-                    ),
-                })
+        const written = new Map(
+            await Promise.all(
+                [...byFamily].map(
+                    async ([family, items]): Promise<
+                        [ExpectationFamily, readonly MarketExpectation[]]
+                    > => {
+                        const withCarried = await withCarriedOver(
+                            deps,
+                            family,
+                            items,
+                            failedSources
+                        );
+                        await deps.expectations.cache.writeLatest(family, {
+                            asOf,
+                            items: withCarried,
+                        });
+                        return [family, withCarried];
+                    }
+                )
             )
         );
         if (loaded.freshZqRaw !== null) {
             await deps.expectations.cache.writeZqRaw(loaded.freshZqRaw);
         }
+        const bucketChanged = await revalidateOnBucketChange(
+            deps,
+            written,
+            loaded,
+            now
+        );
         return {
             status: 'ok',
             families: [...byFamily.keys()],
             failedSources: [...failedSources],
+            bucketChanged,
         };
     } catch (error) {
         return failed('refresh', error);

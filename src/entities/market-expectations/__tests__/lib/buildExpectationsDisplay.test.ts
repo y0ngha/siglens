@@ -1,0 +1,590 @@
+import { describe, expect, it } from 'vitest';
+import {
+    buildExpectationsDisplay,
+    INDEXABLE_MAX_AGE_HOURS,
+    parseMeaning,
+    weekAgoSubjects,
+} from '@/entities/market-expectations/lib/buildExpectationsDisplay';
+import type { ExpectationRowModel } from '@/entities/market-expectations/lib/displayModel';
+import {
+    BREAKEVEN,
+    CFTC_SP500,
+    CPI_PREDICTION,
+    expectation,
+    FIXTURE_AS_OF,
+    FIXTURE_NOW,
+    FOMC_PREDICTION,
+    fredScalar,
+    fullInput,
+} from '../fixtures/displayFixtures';
+
+function rowsOf(
+    display: ReturnType<typeof buildExpectationsDisplay>,
+    section: string
+): readonly ExpectationRowModel[] {
+    return display.sections.find(entry => entry.id === section)?.rows ?? [];
+}
+
+describe('buildExpectationsDisplay', () => {
+    describe('금리 구역', () => {
+        it('가까운 회의부터 선물 행과 예측시장 행을 이어 붙이고 이후 회의는 누적 범위로 읽는다', () => {
+            const rows = rowsOf(buildExpectationsDisplay(fullInput()), 'rates');
+
+            expect(rows.map(row => [row.id, row.meaning.kind])).toEqual([
+                ['zq:2027-01-27', 'fomc'],
+                ['kalshi:fomc:2027-01-27', 'fomc'],
+                ['zq:2027-03-17', 'fomcAfter'],
+                ['zq:2027-04-28', 'fomcAfter'],
+            ]);
+            expect(rows[2]?.value).toMatchObject({
+                kind: 'outcomes',
+                bars: [
+                    { label: { kind: 'target', lower: 3.5, upper: 3.75 } },
+                    { label: { kind: 'target', lower: 3.75, upper: 4 } },
+                ],
+            });
+        });
+
+        it('선물 행은 5%p 구간과 "반영" 판정을 갖고 예측시장 행은 판정이 없다', () => {
+            const [futures, prediction] = rowsOf(
+                buildExpectationsDisplay(fullInput()),
+                'rates'
+            );
+
+            expect(futures).toMatchObject({
+                sourceKind: 'futures',
+                reflection: 'largely',
+                value: {
+                    bars: [
+                        { label: { kind: 'fed', steps: 0 }, pct: 25 },
+                        { label: { kind: 'fed', steps: 1 }, pct: 75 },
+                    ],
+                },
+            });
+            expect(prediction).toMatchObject({
+                sourceKind: 'prediction_market',
+                reflection: null,
+                tip: 'prediction',
+            });
+        });
+
+        it('예측시장 결과는 인하에서 인상 순으로 읽고 5% 미만 결과는 그리지 않는다', () => {
+            const [, prediction] = rowsOf(
+                buildExpectationsDisplay(fullInput()),
+                'rates'
+            );
+
+            expect(prediction?.value).toMatchObject({
+                bars: [
+                    { id: 'H0', label: { kind: 'fed', steps: 0 }, pct: 35 },
+                    { id: 'H25', label: { kind: 'fed', steps: 1 }, pct: 65 },
+                ],
+            });
+        });
+
+        it('현재 목표 범위를 구역에 싣는다', () => {
+            const rates = buildExpectationsDisplay(fullInput()).sections[0];
+
+            expect(rates?.currentTarget).toEqual({ lower: 3.5, upper: 3.75 });
+        });
+
+        it('1주 전 값은 같은 결과를 맞춰 싣고 1주 전에 없던 결과는 0%다', () => {
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    weekAgo: {
+                        'fomc:2027-01-27': [
+                            {
+                                source: 'kalshi',
+                                scalar: null,
+                                outcomes: [
+                                    { key: 'H25', label: null, prob: 0.5 },
+                                ],
+                            },
+                        ],
+                    },
+                })
+            );
+
+            const prediction = rowsOf(display, 'rates')[1];
+            expect(prediction?.value).toMatchObject({
+                bars: [
+                    { id: 'H0', weekAgoPct: 0 },
+                    { id: 'H25', weekAgoPct: 50 },
+                ],
+            });
+        });
+
+        it('1주 전 금리 경로는 목표 상단으로 맞춘다', () => {
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    weekAgoFedPath: {
+                        currentTarget: { lower: 3.5, upper: 3.75 },
+                        meetings: [
+                            {
+                                meeting: '2027-01-27',
+                                hasProjections: false,
+                                expectedRate: 3.7,
+                                outcomes: [
+                                    {
+                                        steps: 0,
+                                        lower: 3.5,
+                                        upper: 3.75,
+                                        prob: 0.9,
+                                    },
+                                    {
+                                        steps: 1,
+                                        lower: 3.75,
+                                        upper: 4,
+                                        prob: 0.1,
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                })
+            );
+
+            expect(rowsOf(display, 'rates')[0]?.value).toMatchObject({
+                bars: [{ weekAgoPct: 90 }, { weekAgoPct: 10 }],
+            });
+        });
+
+        it('선물을 못 읽으면(월물 없음) 예측시장 행만 남는다', () => {
+            const display = buildExpectationsDisplay(
+                fullInput({ zqRaw: null })
+            );
+
+            expect(rowsOf(display, 'rates').map(row => row.id)).toEqual([
+                'kalshi:fomc:2027-01-27',
+            ]);
+        });
+
+        it('이미 지난 회의의 예측시장 항목은 싣지 않는다', () => {
+            const past = expectation({
+                ...FOMC_PREDICTION,
+                subject: 'fomc:2026-12-09',
+            });
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    zqRaw: null,
+                    latest: {
+                        policy_rate: { asOf: FIXTURE_AS_OF, items: [past] },
+                    },
+                })
+            );
+
+            expect(display.sections).toEqual([]);
+        });
+    });
+
+    describe('정직함의 선', () => {
+        it('표시 출처가 아닌 항목은 구역에 오르지 않는다', () => {
+            // 종류(`prediction_market`)와 대표 여부는 통과하고 출처만 표시 대상이 아니다.
+            const hidden = expectation({
+                ...CPI_PREDICTION,
+                source: 'okx',
+            });
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    latest: {
+                        macro_print: { asOf: FIXTURE_AS_OF, items: [hidden] },
+                    },
+                    zqRaw: null,
+                })
+            );
+
+            expect(display.sections).toEqual([]);
+        });
+
+        it('같은 대상에서 대표가 아닌 예측시장 항목은 싣지 않는다', () => {
+            const secondary = expectation({
+                ...CPI_PREDICTION,
+                source: 'polymarket',
+                primary: false,
+            });
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    latest: {
+                        macro_print: {
+                            asOf: FIXTURE_AS_OF,
+                            items: [CPI_PREDICTION, secondary],
+                        },
+                    },
+                    zqRaw: null,
+                })
+            );
+
+            expect(rowsOf(display, 'macro').map(row => row.id)).toEqual([
+                'kalshi:cpi:2026-11',
+            ]);
+        });
+
+        it('"반영" 판정은 선물 행에만 있다', () => {
+            const display = buildExpectationsDisplay(fullInput());
+
+            const withReflection = display.sections
+                .flatMap(section => section.rows)
+                .filter(row => row.reflection !== null);
+            expect(withReflection.length).toBeGreaterThan(0);
+            expect(
+                withReflection.every(row => row.sourceKind === 'futures')
+            ).toBe(true);
+        });
+
+        it('이미 결과가 정해진 발표는 싣지 않는다', () => {
+            const resolved = expectation({
+                ...CPI_PREDICTION,
+                resolvesAt: '2026-12-09T13:30:00.000Z',
+            });
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    latest: {
+                        macro_print: { asOf: FIXTURE_AS_OF, items: [resolved] },
+                    },
+                    zqRaw: null,
+                })
+            );
+
+            expect(display.sections).toEqual([]);
+        });
+    });
+
+    describe('얇은 시장', () => {
+        const thin = expectation({ ...CPI_PREDICTION, quality: 'thin' });
+        const input = fullInput({
+            zqRaw: null,
+            latest: { macro_print: { asOf: FIXTURE_AS_OF, items: [thin] } },
+        });
+
+        it('행은 남기되 thin으로 표시한다', () => {
+            expect(
+                rowsOf(buildExpectationsDisplay(input), 'macro')[0]?.thin
+            ).toBe(true);
+        });
+
+        it('머리 카드에는 쓰지 않는다', () => {
+            expect(buildExpectationsDisplay(input).headline).toEqual([]);
+        });
+    });
+
+    describe('머리 카드와 제목', () => {
+        it('금리, 가장 가까운 발표, 기대 인플레이션 세 장이다', () => {
+            const { headline } = buildExpectationsDisplay(fullInput());
+
+            expect(headline.map(card => card.id)).toEqual([
+                'rate',
+                'macro',
+                'inflation',
+            ]);
+            expect(headline[0]).toMatchObject({
+                sourceKind: 'futures',
+                value: { kind: 'outcome', pct: 75 },
+            });
+            expect(headline[2]).toMatchObject({
+                value: { kind: 'scalar', value: 2.31, position: 'mid' },
+            });
+        });
+
+        it('제목 사실은 가장 가까운 회의의 가장 높은 결과다', () => {
+            expect(buildExpectationsDisplay(fullInput()).titleFact).toEqual({
+                meeting: '2027-01-27',
+                direction: 'hike',
+                pct: 75,
+                sourceKind: 'futures',
+            });
+        });
+
+        it.each([
+            [0.1, 0.8, 'hold'],
+            [0.05, 0.1, 'cut'],
+        ])(
+            '최상위 결과가 인하·동결이면 방향을 그대로 쓴다(%s, %s)',
+            (hike, hold, direction) => {
+                const prediction = expectation({
+                    ...FOMC_PREDICTION,
+                    outcomes: [
+                        { key: 'H25', label: null, prob: hike },
+                        { key: 'H0', label: null, prob: hold },
+                        { key: 'C25', label: null, prob: 1 - hike - hold },
+                    ],
+                });
+                const display = buildExpectationsDisplay(
+                    fullInput({
+                        zqRaw: null,
+                        latest: {
+                            policy_rate: {
+                                asOf: FIXTURE_AS_OF,
+                                items: [prediction],
+                            },
+                        },
+                    })
+                );
+
+                expect(display.titleFact?.direction).toBe(direction);
+            }
+        );
+
+        it('사실을 못 정하면(값이 없음) null이다', () => {
+            expect(
+                buildExpectationsDisplay(fullInput({ latest: {}, zqRaw: null }))
+                    .titleFact
+            ).toBeNull();
+        });
+    });
+
+    describe('색인 판정', () => {
+        it('금리 구역이 26시간 안이고 구역이 3개 이상이면 색인한다', () => {
+            expect(buildExpectationsDisplay(fullInput()).indexable).toBe(true);
+        });
+
+        it('구역이 2개뿐이면 색인하지 않는다', () => {
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    latest: {
+                        ...fullInput().latest,
+                        bond_implied: null,
+                        positioning: null,
+                    },
+                })
+            );
+
+            expect(display.sections.map(section => section.id)).toEqual([
+                'rates',
+                'macro',
+            ]);
+            expect(display.indexable).toBe(false);
+        });
+
+        it('금리 구역이 26시간을 넘으면 색인하지 않는다', () => {
+            const late = new Date(
+                Date.parse(FIXTURE_AS_OF) + INDEXABLE_MAX_AGE_HOURS * 3_600_000
+            );
+            const justBefore = new Date(late.getTime() - 1);
+
+            expect(
+                buildExpectationsDisplay(fullInput({ now: justBefore }))
+                    .indexable
+            ).toBe(true);
+            expect(
+                buildExpectationsDisplay(fullInput({ now: late })).indexable
+            ).toBe(false);
+        });
+
+        it('금리 구역이 없으면 색인하지 않는다', () => {
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    zqRaw: null,
+                    latest: {
+                        ...fullInput().latest,
+                        policy_rate: null,
+                    },
+                })
+            );
+
+            expect(display.indexable).toBe(false);
+        });
+    });
+
+    describe('구역별 값', () => {
+        it('채권 스칼라는 모양, 1주 전, 과거 대비 위치를 갖는다', () => {
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    weekAgo: {
+                        'fred:T10YIE': [
+                            {
+                                source: 'fred',
+                                outcomes: null,
+                                scalar: { value: 2.2, unit: 'percent' },
+                            },
+                        ],
+                    },
+                })
+            );
+
+            expect(rowsOf(display, 'bonds').map(row => row.value)).toEqual([
+                {
+                    kind: 'scalar',
+                    scalarKind: 'percent',
+                    value: 2.31,
+                    weekAgo: 2.2,
+                    position: 'mid',
+                },
+                {
+                    kind: 'scalar',
+                    scalarKind: 'percentPoint',
+                    value: 0.52,
+                    weekAgo: null,
+                    position: 'high',
+                },
+            ]);
+            expect(rowsOf(display, 'bonds').map(row => row.tip)).toEqual([
+                'breakeven',
+                'curveSpread',
+            ]);
+        });
+
+        it('CFTC 포지션은 순계약 수이고 낮은 위치다', () => {
+            const row = rowsOf(
+                buildExpectationsDisplay(fullInput()),
+                'positioning'
+            )[0];
+
+            expect(row).toMatchObject({
+                tip: 'cftc',
+                meaning: { kind: 'cftc', code: '13874A' },
+                value: {
+                    scalarKind: 'netContracts',
+                    value: -12_345,
+                    position: 'low',
+                },
+            });
+        });
+
+        it('구역의 asOf는 행 중 가장 늦은 시각이고 페이지의 asOf는 구역 중 가장 늦은 시각이다', () => {
+            const display = buildExpectationsDisplay(fullInput());
+
+            expect(
+                display.sections.find(section => section.id === 'positioning')
+                    ?.asOf
+            ).toBe(CFTC_SP500.asOf);
+            expect(display.asOf).toBe(FIXTURE_AS_OF);
+        });
+
+        it('값이 하나도 없으면 구역도 asOf도 없다', () => {
+            const display = buildExpectationsDisplay(
+                fullInput({ latest: {}, zqRaw: null })
+            );
+
+            expect(display).toMatchObject({
+                sections: [],
+                headline: [],
+                asOf: null,
+                indexable: false,
+                trackRecord: null,
+            });
+        });
+
+        it('지난 발표 기록을 세어 싣는다', () => {
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    outcomes: [
+                        { hitBucket: true, indexReaction: null },
+                        { hitBucket: false, indexReaction: null },
+                    ],
+                })
+            );
+
+            expect(display.trackRecord).toMatchObject({
+                total: 2,
+                withinExpected: 1,
+                outside: 1,
+            });
+        });
+    });
+});
+
+describe('parseMeaning', () => {
+    it.each([
+        ['cpi:2026-11', { kind: 'macro', series: 'cpi', period: '2026-11' }],
+        [
+            'cpi-yoy:2026-11',
+            { kind: 'macro', series: 'cpiYoy', period: '2026-11' },
+        ],
+        [
+            'core-cpi-yoy:2026-11',
+            { kind: 'macro', series: 'coreCpiYoy', period: '2026-11' },
+        ],
+        [
+            'payrolls:2026-11',
+            { kind: 'macro', series: 'payrolls', period: '2026-11' },
+        ],
+        [
+            'unemployment:2026-11',
+            { kind: 'macro', series: 'unemployment', period: '2026-11' },
+        ],
+        ['gdp:2027-01-29', { kind: 'gdp', date: '2027-01-29' }],
+        [
+            'spx-week:2026-12-18',
+            { kind: 'price', series: 'spxWeek', date: '2026-12-18' },
+        ],
+        [
+            'btc-month-max:2026-12-31',
+            { kind: 'price', series: 'btcMonthMax', date: '2026-12-31' },
+        ],
+        ['fred:T10Y3M', { kind: 'bond', series: 'T10Y3M' }],
+        ['cftc:098662', { kind: 'cftc', code: '098662' }],
+        ['fomc:2027-01-27', { kind: 'fomc', date: '2027-01-27' }],
+    ])('%s의 뜻을 알아본다', (subject, meaning) => {
+        expect(parseMeaning(expectation({ subject }))).toEqual(meaning);
+    });
+
+    it('모르는 대상은 출처의 질문, 없으면 대상 이름을 그대로 쓴다', () => {
+        expect(
+            parseMeaning(
+                expectation({ subject: 'x:1', question: 'Will X happen?' })
+            )
+        ).toEqual({ kind: 'raw', text: 'Will X happen?' });
+        expect(parseMeaning(expectation({ subject: 'x:1' }))).toEqual({
+            kind: 'raw',
+            text: 'x:1',
+        });
+        expect(parseMeaning(fredScalar('UNKNOWN', 1))).toEqual({
+            kind: 'raw',
+            text: 'fred:UNKNOWN',
+        });
+    });
+});
+
+describe('weekAgoSubjects', () => {
+    it('화면에 오를 대상과 금리 경로를 다시 계산할 월물·FRED 대상을 모은다', () => {
+        const input = fullInput();
+
+        expect(weekAgoSubjects(input)).toEqual([
+            'fomc:2027-01-27',
+            'cpi:2026-11',
+            'fred:T10YIE',
+            'fred:T10Y2Y',
+            'cftc:13874A',
+            'fred:DFEDTARL',
+            'fred:DFEDTARU',
+            'fred:EFFR',
+            'zq:2026-12',
+            'zq:2027-01',
+            'zq:2027-02',
+            'zq:2027-03',
+            'zq:2027-04',
+            'zq:2027-05',
+            'zq:2027-06',
+        ]);
+    });
+
+    it('월물이 없으면 금리 경로용 대상은 FRED 세 개뿐이다', () => {
+        expect(
+            weekAgoSubjects({ ...fullInput(), zqRaw: null, latest: {} })
+        ).toEqual(['fred:DFEDTARL', 'fred:DFEDTARU', 'fred:EFFR']);
+    });
+
+    it('표시하지 않는 항목(얇지 않아도 대표가 아님, 표시 출처 밖)은 묻지 않는다', () => {
+        const subjects = weekAgoSubjects({
+            now: FIXTURE_NOW,
+            zqRaw: null,
+            latest: {
+                macro_print: {
+                    asOf: FIXTURE_AS_OF,
+                    items: [
+                        expectation({ ...CPI_PREDICTION, primary: false }),
+                        expectation({ ...CPI_PREDICTION, source: 'okx' }),
+                    ],
+                },
+                bond_implied: { asOf: FIXTURE_AS_OF, items: [BREAKEVEN] },
+            },
+        });
+
+        expect(subjects).toEqual([
+            'fred:T10YIE',
+            'fred:DFEDTARL',
+            'fred:DFEDTARU',
+            'fred:EFFR',
+        ]);
+    });
+});

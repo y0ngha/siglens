@@ -80,6 +80,9 @@
             }
         },
         "economy": {
+            "EconomyContent": {
+                "592214": "市場の期待を見る"
+            },
             "EconomyDegraded": {
                 "2e0811": "現在、米国マクロ経済データを読み込めませんでした。指標提供元に\n                一時的な問題が発生している可能性があります。しばらくしてから再度アクセスしてください。",
                 "82acf3": "しばらくしてから再度お試しください"
@@ -330,6 +333,14 @@
                 "a92ddb": "外部の相場情報提供元が一時的に応答しない可能性があります。しばらくしてから\n                もう一度お試しください。",
                 "cccc8a": "市場データを読み込めませんでした",
                 "eb2523": "{v0} ホームへ"
+            },
+            "expectations": {
+                "description": "FRBの金利決定の確率を金利先物の価格でまとめ、織り込み度合いを1週間前の値と比べます。CPIと雇用の発表は、予測市場の参加者の見通しを5%ポイント刻みで示します。",
+                "titleCut": "市場の期待：{month}月FOMCの利下げ確率{pct}%（{asOfMonth}月{asOfDay}日時点）",
+                "titleEmpty": "市場の期待",
+                "titleHike": "市場の期待：{month}月FOMCの利上げ確率{pct}%（{asOfMonth}月{asOfDay}日時点）",
+                "titleHold": "市場の期待：{month}月FOMCの据え置き確率{pct}%（{asOfMonth}月{asOfDay}日時点）",
+                "titleNoFact": "市場の期待：金利、物価、市場の見通し（{asOfMonth}月{asOfDay}日時点）"
             },
             "signalHub": {
                 "breadcrumbMarket": "市場分析",
@@ -2593,6 +2604,10 @@
             "AiSummaryErrorSection": {
                 "0c767c": "再試行"
             },
+            "AskSiglensAiLink": {
+                "label": "SIGLENS AIに質問する",
+                "newTab": "（新しいタブ）"
+            },
             "Breadcrumb": {
                 "46c31f": "パンくずリスト"
             },
@@ -3019,6 +3034,37 @@
             "upcomingCaption": "次の取引日の経済指標スケジュール",
             "year10": "10年物",
             "year2": "2年物"
+        },
+        "market-expectations": {
+            "asOf": "{time}時点",
+            "askQuestion": "今、市場は金利と物価指標をどう見ていますか？",
+            "cardsLabel": "主な市場の期待",
+            "currentTarget": "現在の政策金利の目標は{lower}〜{upper}%です。",
+            "empty": "今は表示できる市場の期待がありません。",
+            "emptyLink": "経済カレンダーを見る",
+            "faqChangeA": "新しい指標やFRB関係者の発言が出ると変わります。各行に1週間前の値も併せて表示します。",
+            "faqChangeQ": "FOMCの金利見通しはどのくらいの頻度で変わりますか？",
+            "faqCpiA": "「物価と雇用の発表」の欄で、予測市場の参加者が見る範囲ごとの確率を確認できます。専門家の平均予想とは異なる場合があります。",
+            "faqCpiQ": "CPIの予想はどこで見られますか？",
+            "faqHeading": "市場の期待に関するよくある質問",
+            "faqPredictionA": "予測市場の参加者が取引する価格から得た見通しです。取引が少ない項目は薄く表示します。",
+            "faqPredictionQ": "予測市場の確率とは何ですか？",
+            "faqPricedA": "金利先物の価格に、FRBの決定の可能性がすでに含まれているという意味です。予測市場は参加者の見通しなので、織り込み済みとは書きません。",
+            "faqPricedQ": "織り込み済みとはどういう意味ですか？",
+            "faqRateA": "フェデラルファンド金利先物の価格に、FOMCの日程と現在の政策金利を当てはめて計算し、1時間ごとに更新します。",
+            "faqRateQ": "FRBの利上げ確率はどう計算しますか？",
+            "intro": "金利先物、予測市場、債券、先物ポジションが今の市場をどう見ているかを一か所にまとめました。",
+            "linkEconomy": "経済指標と日程を見る",
+            "linkMarketDaily": "米国株の終値レポートを見る",
+            "linksLabel": "あわせて見るページ",
+            "notice": "予測市場の項目は参加者の見通しであり、価格に織り込まれたと言えるのは金利先物だけです。投資の参考情報です。投資判断と責任はご自身にあります。",
+            "sectionBonds": "債券市場が見る物価と金利",
+            "sectionEvents": "主なイベント",
+            "sectionMacro": "物価と雇用の発表",
+            "sectionPositioning": "先物の大口ポジション",
+            "sectionPrices": "主要な価格",
+            "sectionRates": "FRB政策金利",
+            "title": "市場の期待"
         },
         "methodology": {
             "ai": {
@@ -6295,14 +6341,92 @@
             "untranslatedNoticeLabel": "翻訳に関するお知らせ"
         },
         "market-article": {
-            "askAi": {
-                "label": "SIGLENS AIに質問する",
-                "newTab": "（新しいタブ）"
-            },
             "card": {
                 "eyebrow": "最新の終値まとめ",
                 "read": "終値まとめを読む"
             }
+        },
+        "market-expectations": {
+            "meaning": {
+                "T10Y2Y": "10年債と2年債の利回り差",
+                "T10Y3M": "10年債と3か月債の利回り差",
+                "T10YIE": "10年の期待インフレ率",
+                "T5YIFR": "5年先5年の期待インフレ率",
+                "btcMonthMax": "{month}月のビットコイン月間最高値",
+                "btcYear": "{year}年末のビットコイン価格",
+                "cftcCrude": "WTI原油先物の大口ポジション",
+                "cftcDollarIndex": "ドル指数先物の大口ポジション",
+                "cftcGold": "金先物の大口ポジション",
+                "cftcNasdaq100": "ナスダック100先物の大口ポジション",
+                "cftcOther": "先物の大口ポジション {code}",
+                "cftcSp500": "S&P 500先物の大口ポジション",
+                "cftcTenYear": "10年債先物の大口ポジション",
+                "coreCpiYoy": "{year}年{month}月のコアCPI 前年比",
+                "cpi": "{year}年{month}月の消費者物価(CPI) 前月比",
+                "cpiYoy": "{year}年{month}月の消費者物価(CPI) 前年比",
+                "fomc": "{month}月{day}日のFOMC金利決定",
+                "fomcAfter": "{month}月{day}日のFOMC後の金利水準",
+                "gdp": "{month}月{day}日発表のGDP成長率",
+                "goldDay": "{month}月{day}日の金価格",
+                "goldYear": "{year}年末の金価格",
+                "ndxMonth": "{month}月{day}日 月末のナスダック100",
+                "payrolls": "{year}年{month}月の非農業部門雇用者数の増加",
+                "spxMonth": "{month}月{day}日 月末のS&P 500",
+                "spxWeek": "{month}月{day}日 週末終値のS&P 500",
+                "unemployment": "{year}年{month}月の失業率",
+                "us10yMonth": "{month}月{day}日 月末の米10年債利回り",
+                "us10yWeek": "{month}月{day}日 週末終値の米10年債利回り"
+            },
+            "outcome": {
+                "above": "{lower, number}{unit}超",
+                "between": "{lower, number}〜{upper, number}{unit}",
+                "cut": "{bp}bp利下げ",
+                "cutOver": "{bp}bp以上の利下げ",
+                "hike": "{bp}bp利上げ",
+                "hikeOver": "{bp}bp以上の利上げ",
+                "hold": "据え置き",
+                "target": "{lower}〜{upper}%",
+                "upTo": "{upper, number}{unit}以下"
+            },
+            "position": {
+                "high": "直近1年で高め",
+                "low": "直近1年で低め",
+                "mid": "直近1年で中程度"
+            },
+            "reflection": {
+                "largely": "かなり織り込み済み",
+                "mixed": "市場の見方が分かれています",
+                "mostly": "ほぼ織り込み済み"
+            },
+            "source": {
+                "bond": "債券市場",
+                "cftc": "CFTC公表資料",
+                "derivatives": "デリバティブ市場",
+                "futures": "金利先物",
+                "prediction": "予測市場参加者の見通し"
+            },
+            "thin": "取引が少ない",
+            "tip": {
+                "breakeven": "債券価格から読み取った今後の物価上昇率の期待です。直近1年の中でどのあたりかも併せて示します。",
+                "cftc": "米商品先物取引委員会(CFTC)が毎週公表する大口の買い越し枚数と売り越し枚数です。火曜日時点のデータで、金曜日に公表されます。",
+                "curveSpread": "長期国債の利回りから短期国債の利回りを引いた値です。マイナスなら短期の利回りの方が高いという意味です。",
+                "fedFutures": "フェデラルファンド金利先物の価格から計算した値です。実際に資金が動く価格なので、市場がどの程度織り込んでいるかを読み取れます。",
+                "prediction": "予測市場の参加者が取引する価格から得られる見通しです。価格に織り込まれているという意味ではありません。"
+            },
+            "tipLabel": "{name}の説明を見る",
+            "track": {
+                "heading": "過去の予想はどのくらい当たりましたか？",
+                "note": "物価と雇用の発表結果を、予測市場が見ていた範囲と比べた記録です。",
+                "outside": "範囲外で発表されたもののうち、市場の反応を確認できた{measured}回では、{big}回で発表後1時間以内に株価指数や金利が大きく動きました。",
+                "within": "直近{total}回のうち{within}回は、予測市場が見ていた範囲内で発表されました。"
+            },
+            "value": {
+                "netLong": "買い越し {value, number}枚",
+                "netShort": "売り越し {value, number}枚",
+                "percent": "{value}%",
+                "percentPoint": "{value}%ポイント"
+            },
+            "weekAgo": "1週間前 {value}"
         },
         "market-fear-greed": {
             "MarketFearGreedFactorBar": {

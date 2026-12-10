@@ -15,6 +15,7 @@ import {
 } from '@/entities/backtest-case/lib/resultsFileUrl';
 import { GUIDE_CATEGORIES } from '@/entities/guide/types';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import { BENCHMARK_PATH } from '@/shared/config/benchmark';
 import {
     FEAR_GREED_DATA_FORMATS,
@@ -179,6 +180,11 @@ function buildMainDocument(inputs: LlmsInputs): LlmsDocument {
         link(inputs, copy.market.us, mainPage('/market')),
         link(inputs, copy.market.kr, mainPage('/market/kr')),
         link(inputs, copy.market.marketDaily, mainPage(MARKET_DAILY_PATH)),
+        link(
+            inputs,
+            copy.market.marketExpectations,
+            mainPage(MARKET_EXPECTATIONS_PATH)
+        ),
         link(inputs, copy.market.economyUs, mainPage('/economy')),
         link(inputs, copy.market.economyKr, mainPage('/economy/kr')),
         link(inputs, copy.market.news, mainPage('/news')),

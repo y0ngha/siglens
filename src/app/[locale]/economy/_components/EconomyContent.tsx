@@ -8,14 +8,17 @@ import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorL
 import { etDateOf } from '@/entities/economy/lib/calendarWindow';
 import { CALENDAR_COUNTRY } from '@/entities/economy/lib/economyCalendarConstants';
 import { macroBriefingDayKey } from '@/entities/economy/lib/macroBriefingDayKey';
+import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import {
     shortenRevalidateIfDatabaseMissingAtBuild,
     shortenRevalidateIfFmpFailedAtBuild,
 } from '@/shared/cache/buildDegradedRevalidate';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { resolveLocale } from '@/shared/i18n/locales';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import { JsonLd } from '@/shared/ui/JsonLd';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { EconomicCalendarGrid as EconomicCalendar } from '@/widgets/economy/sections/EconomicCalendarGrid';
 import { EconomicIndicatorGrid } from '@/widgets/economy/sections/EconomicIndicatorGrid';
 import { EconomyMacroFacts } from '@/widgets/economy/sections/EconomyMacroFacts';
@@ -35,6 +38,7 @@ import { EconomyDegraded } from './EconomyDegraded';
  * 스냅샷이 비면(또는 실패하면) `generateMetadata`와 같은 판정으로 `EconomyDegraded`만 그린다.
  */
 export async function EconomyContent() {
+    const t = await getTranslations('app.economy');
     const tSeo = await getTranslations('shared.seo');
     const locale = resolveLocale(await getLocale());
     // 캘린더는 스냅샷·브리핑과 무관한 DB 조회라 먼저 출발시키고 아래에서 받는다 — 셋을 한 줄로
@@ -129,6 +133,17 @@ export async function EconomyContent() {
                 labels={indicatorLabels}
                 country={CALENDAR_COUNTRY}
             />
+            {/* 캘린더에서 발표 일정을 본 사람이 이어서 가는 곳: 발표 전에 시장이 값을 어떻게 보고 있는지. */}
+            <p>
+                <Link
+                    href={MARKET_EXPECTATIONS_PATH}
+                    prefetch={false}
+                    className={LINK_ACTION}
+                >
+                    {t('EconomyContent.592214')}{' '}
+                    <span aria-hidden="true">→</span>
+                </Link>
+            </p>
         </div>
     );
 }

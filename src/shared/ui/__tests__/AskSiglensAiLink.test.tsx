@@ -4,14 +4,14 @@ import { AI_SITE_URL } from '@/shared/config/aiHost';
 import { BUTTON_OUTLINE, BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import ko from '../../../../messages/ko.json';
-import { AskAiArticleLink } from '../AskAiArticleLink';
+import { AskSiglensAiLink } from '../AskSiglensAiLink';
 
-const copy = ko.widgets['market-article'].askAi;
+const copy = ko.shared.ui.AskSiglensAiLink;
 
-describe('AskAiArticleLink', () => {
+describe('AskSiglensAiLink', () => {
     it('질문을 미리 채워 ai.siglens.io로 새 탭에서 연다(자동 전송되지 않는다)', () => {
         renderWithIntl(
-            <AskAiArticleLink
+            <AskSiglensAiLink
                 question="2026년 12월 9일 미국 증시가 왜 그렇게 움직였는지 알려줘"
                 localePrefix="/"
             />
@@ -30,7 +30,7 @@ describe('AskAiArticleLink', () => {
     });
 
     it('테두리 버튼이다: 채움 버튼 클래스가 없다', () => {
-        renderWithIntl(<AskAiArticleLink question="질문" localePrefix="/" />);
+        renderWithIntl(<AskSiglensAiLink question="질문" localePrefix="/" />);
 
         const link = screen.getByRole('link');
         for (const token of BUTTON_OUTLINE.split(' ').slice(0, 3)) {

@@ -1,6 +1,7 @@
 import 'server-only';
 import { DrizzleEconomicCalendarRepository } from '@/entities/economy/api/economicCalendarRepository';
 import { DrizzleMacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
+import { redisBucketStore } from '@/entities/market-expectations/api/expectationBucketStore';
 import { redisExpectationCache } from '@/entities/market-expectations/api/expectationCache';
 import { redisHealthStore } from '@/entities/market-expectations/api/expectationHealthStore';
 import { DrizzleExpectationRepository } from '@/entities/market-expectations/api/expectationRepository';
@@ -8,6 +9,7 @@ import {
     liveAdapters,
     loadExpectations,
 } from '@/entities/market-expectations/api/loadExpectations';
+import { revalidateIfBucketChanged } from '@/entities/market-expectations/api/revalidateMarketExpectations';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { markCronIngested } from '@/entities/market-news/api/marketNewsRefreshFlags';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
@@ -120,6 +122,9 @@ export function createMarketPulseDeps(): MarketPulseDeps {
             cache: redisExpectationCache,
             repo: new DrizzleExpectationRepository(db),
             health: redisHealthStore,
+            bucketStore: redisBucketStore,
+            revalidateIfBucketChanged: (previous, next) =>
+                revalidateIfBucketChanged(previous, next),
             alertSlot: redisExpectationsAlertSlot,
             announcedSince: fromEt => calendar.listAnnouncedSince('US', fromEt),
             readMacroRange: (instrument, from, to) =>

@@ -211,6 +211,11 @@ function makeDeps(
             claim: vi.fn(async () => true),
             release: vi.fn(async () => {}),
         },
+        bucketStore: {
+            read: vi.fn(async () => null),
+            write: vi.fn(async () => {}),
+        },
+        revalidateIfBucketChanged: vi.fn(() => true),
         announcedSince: vi.fn(async () => []),
         readMacroRange: vi.fn(async () => []),
         ...overrides,
@@ -267,6 +272,105 @@ describe('runExpectations: 켜짐·스케줄', () => {
     });
 });
 
+const KALSHI_FOMC = item('fomc:2027-01-27', {
+    outcomes: [
+        { key: 'H0', label: null, prob: 0.62 },
+        { key: 'C25', label: null, prob: 0.38 },
+    ],
+    scalar: null,
+});
+
+describe('runExpectations: 구간 변화 재검증', () => {
+    it('저장된 서명과 이번 서명을 비교해 부르고, 부른 뒤에 이번 서명을 저장한다', async () => {
+        const stored = { 'kalshi:fomc:2027-01-27:H0': 60 };
+        const order: string[] = [];
+        const { deps, expectations } = makeDeps({
+            load: vi.fn(async () => loaded({ items: [KALSHI_FOMC] })),
+            bucketStore: {
+                read: vi.fn(async () => stored),
+                write: vi.fn(async () => {
+                    order.push('write');
+                }),
+            },
+            revalidateIfBucketChanged: vi.fn(() => {
+                order.push('revalidate');
+                return true;
+            }),
+        });
+
+        const result = await runExpectations(deps, HOURLY);
+
+        const next = {
+            'kalshi:fomc:2027-01-27:H0': 60,
+            'kalshi:fomc:2027-01-27:C25': 40,
+        };
+        expect(expectations.revalidateIfBucketChanged).toHaveBeenCalledWith(
+            stored,
+            next
+        );
+        expect(expectations.bucketStore.write).toHaveBeenCalledWith(next);
+        expect(order).toEqual(['revalidate', 'write']);
+        expect(result).toMatchObject({ refresh: { bucketChanged: true } });
+    });
+
+    it('구간이 그대로면 바뀌지 않았다고 보고한다', async () => {
+        const { deps } = makeDeps({
+            load: vi.fn(async () => loaded({ items: [KALSHI_FOMC] })),
+            revalidateIfBucketChanged: vi.fn(() => false),
+        });
+
+        const result = await runExpectations(deps, HOURLY);
+
+        expect(result).toMatchObject({
+            refresh: { status: 'ok', bucketChanged: false },
+        });
+    });
+
+    it('무효화가 던지면 서명을 저장하지 않아 다음 tick이 다시 시도하고, 수집은 성공으로 남는다', async () => {
+        const { deps, expectations } = makeDeps({
+            revalidateIfBucketChanged: vi.fn(() => {
+                throw new Error('revalidate boom');
+            }),
+        });
+
+        const result = await runExpectations(deps, HOURLY);
+
+        expect(expectations.bucketStore.write).not.toHaveBeenCalled();
+        expect(result).toMatchObject({
+            refresh: { status: 'ok', bucketChanged: false },
+        });
+        expect(errorMessages()).toContain(
+            '[market-pulse] expectations bucket revalidate failed:'
+        );
+    });
+
+    it('서명 저장소를 못 읽어 던져도 수집은 성공으로 남는다', async () => {
+        const { deps } = makeDeps({
+            bucketStore: {
+                read: vi.fn(async () => {
+                    throw new Error('redis down');
+                }),
+                write: vi.fn(async () => {}),
+            },
+        });
+
+        const result = await runExpectations(deps, HOURLY);
+
+        expect(result).toMatchObject({
+            refresh: { status: 'ok', bucketChanged: false },
+        });
+    });
+
+    it('시간당 tick이 아니면 서명을 읽지도 쓰지도 않는다', async () => {
+        const { deps, expectations } = makeDeps();
+
+        await runExpectations(deps, OFF_HOUR);
+
+        expect(expectations.bucketStore.read).not.toHaveBeenCalled();
+        expect(expectations.revalidateIfBucketChanged).not.toHaveBeenCalled();
+    });
+});
+
 describe('runExpectations: 시간당 새로 받기', () => {
     it('가족마다 최신값을 같은 asOf로 쓴다', async () => {
         const { deps, expectations } = makeDeps();
@@ -296,6 +400,7 @@ describe('runExpectations: 시간당 새로 받기', () => {
                 status: 'ok',
                 families: ['policy_rate', 'macro_print'],
                 failedSources: [],
+                bucketChanged: true,
             },
         });
     });
