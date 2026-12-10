@@ -2,6 +2,9 @@ name: E2E
 
 on:
     pull_request:
+    # 야간 전체 실행(nightly.yml)이 같은 잡을 master에서 그대로 부른다. 잡의 permissions를 늘리면
+    # nightly.yml의 permissions(호출 측 상한)도 함께 올린다.
+    workflow_call:
 
 # Least privilege: checkout + upload artifacts. @y0ngha/siglens-core installs
 # from npm.pkg.github.com (see .yarnrc.yml) using the SIGLENS_GITHUB_TOKEN
@@ -12,7 +15,8 @@ permissions:
 
 # Cancel superseded runs on the same ref to save CI minutes.
 concurrency:
-    group: e2e-${{ github.event.pull_request.number }}
+    # 호출될 때는 PR 번호가 없다. run_id로 묶어 호출 측의 다른 실행과 서로 취소하지 않게 한다.
+    group: e2e-${{ github.event.pull_request.number || github.run_id }}
     cancel-in-progress: true
 
 jobs:
@@ -27,7 +31,9 @@ jobs:
             run: ${{ steps.gate.outputs.run }}
         steps:
             - uses: actions/checkout@v4
+            # PR이 아닐 때(야간 호출)는 바뀐 파일과 무관하게 전부 돈다.
             - uses: dorny/paths-filter@v4
+              if: github.event_name == 'pull_request'
               id: f
               with:
                   filters: .github/path-filters.yml
@@ -35,7 +41,9 @@ jobs:
             - name: Compute gate
               id: gate
               run: |
-                  if [ "${{ steps.f.outputs.all_count }}" != "${{ steps.f.outputs.e2e_irrelevant_count }}" ]; then
+                  if [ "${{ github.event_name }}" != "pull_request" ]; then
+                      echo "run=true" >> "$GITHUB_OUTPUT"
+                  elif [ "${{ steps.f.outputs.all_count }}" != "${{ steps.f.outputs.e2e_irrelevant_count }}" ]; then
                       echo "run=true" >> "$GITHUB_OUTPUT"
                   else
                       echo "run=false" >> "$GITHUB_OUTPUT"
