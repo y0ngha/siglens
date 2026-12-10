@@ -201,6 +201,8 @@ async function labelTopics(
                 return t('topicSymbolFearGreed', {
                     symbol: labelSymbol(topic.symbol),
                 });
+            case 'market_wrap':
+                return t('topicMarketWrap');
         }
     };
     return topics.map(topic => ({ topic, label: labelOf(topic) }));

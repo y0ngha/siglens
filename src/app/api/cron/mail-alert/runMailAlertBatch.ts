@@ -61,10 +61,12 @@ import {
     loadComputedSources,
     loadEpisodes,
     loadFearGreedSources,
+    loadMarketWrapSource,
     loadSymbolFearGreedSources,
     type AlertSourceDeps,
     type ChangeReferenceInput,
     type ExpectedSessions,
+    type MarketWrapSource,
     type SymbolReading,
 } from './collectAlertSources';
 import {
@@ -109,6 +111,11 @@ export interface MailAlertBatchDeps {
         | 'removeSubscriberIfNothingToReceive'
     >;
     readonly sources: AlertSourceDeps;
+    /**
+     * 아침 시장 요약(`market_wrap`)이 지금 열려 있는가: 방침 시행일 문(`isMarketWrapMailOpen`)을 지났고 킬 스위치가
+     * 켜져 있다. 없거나 `false`면 마감 글을 읽지 않고 그 항목은 어느 구독자에게도 싣지 않는다.
+     */
+    readonly marketWrapOpen?: (now: Date) => boolean;
     /**
      * 메일에 싣는 종목의 표시 이름(영문 법인명과 한글명). 메일 리포트와 같은 원천(종목 페이지의 24시간 데이터
      * 캐시)이다. 없는 종목은 `null`, 조회가 던지면 그 종목만 이름 없이(코드로) 싣는다.
@@ -702,10 +709,20 @@ async function runInWindow(
         fearGreedMarketsOf(topicSubscribers),
         expected
     );
+    // 열려 있고 그 항목을 받는 구독자가 있을 때만 마감 글을 읽는다. 글이 아직 없으면 신호·공포 탐욕과 같이 첫 슬롯을
+    // 통째로 미루고, 최종 슬롯은 이 섹션 없이 보낸다.
+    const marketWrap: MarketWrapSource =
+        deps.marketWrapOpen?.(now) === true &&
+        topicSubscribers.some(({ topics }) =>
+            topics.some(topic => topic.kind === 'market_wrap')
+        )
+            ? await loadMarketWrapSource(deps.sources, now)
+            : { status: 'none' };
     const notReady = [
         ...(signalReady.us ? [] : ['signals:us']),
         ...(signalReady.kr ? [] : ['signals:kr']),
         ...fearGreed.notReady,
+        ...(marketWrap.status === 'not_ready' ? ['market_wrap:us'] : []),
     ];
     if (notReady.length > 0) {
         if (slot === 'first') {
@@ -860,6 +877,7 @@ async function runInWindow(
             changes: changesFor(tierOf.get(subscriber.target.id) ?? 'free'),
             fearGreed: fearGreed.entries,
             symbolFearGreed: symbolFearGreed.entries,
+            marketWrap: marketWrap.status === 'ready' ? marketWrap.item : null,
             suppressed: recent.get(subscriber.target.id) ?? new Set<string>(),
             priceAlerts:
                 priceAlertEvaluation.fires.get(subscriber.target.id) ?? [],

@@ -1,6 +1,7 @@
 import { TREND_EMA_PERIOD } from '@y0ngha/siglens-core';
 import { reportSymbolLabel } from '@/entities/email-report/lib/reportSymbolLabel';
 import {
+    formatClose,
     formatDate,
     formatSignedPercent,
 } from '@/entities/email-report/templates/emailFormat';
@@ -14,6 +15,7 @@ import { formatAlertPrice } from '../lib/formatAlertPrice';
 import {
     buildMailAlertFearGreedUrl,
     buildMailAlertHubUrl,
+    buildMailAlertMarketWrapUrl,
     buildMailAlertSymbolFearGreedUrl,
     buildMailAlertSymbolUrl,
 } from '../lib/mailAlertLinks';
@@ -21,11 +23,14 @@ import type {
     MailAlertChangeItem,
     MailAlertFearGreedItem,
     MailAlertFearGreedMarket,
+    MailAlertMarketWrapItem,
     MailAlertMineItem,
     MailAlertPriceAlertItem,
     MailAlertSignalItem,
     MailAlertSymbolFearGreedItem,
     MailAlertVoidedPriceAlertItem,
+    MarketWrapMailRow,
+    MarketWrapMailScheduleRow,
 } from '../model';
 import type {
     BuildMailAlertEmailInput,
@@ -54,6 +59,14 @@ interface Block {
     readonly footnote: string | null;
     /** 각주 뒤에 이어지는 줄. 가격대 알림 섹션에서 "한 번 알리면 끝나요" 바로 뒤에 끝낸 알림 안내를 싣는다. */
     readonly closingRows?: readonly Row[];
+    /**
+     * 제목 줄 목록으로 담기지 않는 섹션(아침 시장 요약: 요약 문단, 표, 일정)의 본문. 있으면 `rows`·`footnote` 대신
+     * 이 조각을 쓴다. `html`은 이미 이스케이프된 조각이다.
+     */
+    readonly body?: {
+        readonly html: string;
+        readonly text: readonly string[];
+    };
 }
 
 /**
@@ -398,9 +411,142 @@ function priceAlertRow(
     };
 }
 
+/** 등락 글자의 색. 오른 쪽은 초록, 내린 쪽은 빨강이고 없거나 0이면 보조 색이다(부호는 글자에 있다). */
+function changeColor(changePct: number | null): string {
+    if (changePct === null || changePct === 0) return COLORS.muted;
+    return changePct > 0 ? COLORS.bullish : COLORS.bearish;
+}
+
+function marketWrapRowLabel(
+    key: MarketWrapMailRow['key'],
+    t: MailAlertEmailTranslator
+): string {
+    switch (key) {
+        case 'spx':
+            return t('marketWrapRowSpx');
+        case 'nasdaq':
+            return t('marketWrapRowNasdaq');
+        case 'dow':
+            return t('marketWrapRowDow');
+        case 'russell':
+            return t('marketWrapRowRussell');
+        case 'vix':
+            return t('marketWrapRowVix');
+        case 'us10y':
+            return t('marketWrapRowUs10y');
+        case 'gold':
+            return t('marketWrapRowGold');
+    }
+}
+
+/** 10년물은 금리(%)이고 나머지는 시세다. */
+function marketWrapRowValue(
+    row: MarketWrapMailRow,
+    input: BuildMailAlertEmailInput
+): string {
+    return row.key === 'us10y'
+        ? `${row.value.toFixed(2)}%`
+        : formatClose(row.value, input.locale);
+}
+
+function marketWrapScheduleText(
+    row: MarketWrapMailScheduleRow,
+    input: BuildMailAlertEmailInput
+): string {
+    const { t, locale, alertDate } = input;
+    // 보내는 날(KST)과 다른 날의 일정(주말을 건너뛴 월요일 밤 등)은 날짜를 앞에 붙인다.
+    const time =
+        row.kstDate === alertDate
+            ? row.timeKst
+            : t('marketWrapScheduleDay', {
+                  v0: formatDate(row.kstDate, locale),
+                  v1: row.timeKst,
+              });
+    return t('marketWrapScheduleLine', { v0: time, v1: row.label });
+}
+
+/** 줄바꿈(`\n`)을 살려 한 문단으로 낸다. 줄마다 이스케이프하고 `<br />`로 잇는다. */
+function multilineHtml(text: string): string {
+    return text.split('\n').map(escapeHtml).join('<br />');
+}
+
+/**
+ * 아침 시장 요약 섹션. 제목 줄은 글 제목(링크), 요약 문단(없으면 "표만 실었어요"), 지수·금리·금 표, 다음 거래일
+ * 일정, 글 링크 순이다. 표의 등락률은 부호를 글자로 적고 색은 보조다.
+ */
+function marketWrapBlock(
+    item: MailAlertMarketWrapItem,
+    input: BuildMailAlertEmailInput
+): Block {
+    const { t, locale, siteUrl } = input;
+    const url = buildMailAlertMarketWrapUrl(siteUrl, item.url);
+    const session = t('sessionUs', {
+        v0: formatDate(item.sessionDate, locale),
+    });
+    const summary = item.summary ?? t('marketWrapTableOnly');
+    const tableRows = item.rows.map(row => ({
+        label: marketWrapRowLabel(row.key, t),
+        value: marketWrapRowValue(row, input),
+        change:
+            row.changePct === null ? null : formatSignedPercent(row.changePct),
+        color: changeColor(row.changePct),
+    }));
+    const schedule = item.nextSession.map(row =>
+        marketWrapScheduleText(row, input)
+    );
+    const readMore = t('marketWrapReadMore');
+    const cell = 'padding:4px 0;font-size:14px;line-height:1.5;';
+    const tableHtml =
+        tableRows.length === 0
+            ? ''
+            : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 12px;">
+${tableRows
+    .map(
+        row =>
+            `    <tr><td style="${cell}color:${COLORS.body};">${escapeHtml(row.label)}</td><td align="right" style="${cell}color:${COLORS.heading};font-weight:600;">${escapeHtml(row.value)}</td><td align="right" style="${cell}color:${row.color};width:72px;">${row.change === null ? '' : escapeHtml(row.change)}</td></tr>`
+    )
+    .join('\n')}
+  </table>`;
+    const scheduleHtml =
+        schedule.length === 0
+            ? ''
+            : `<p style="font-size:13px;line-height:1.6;margin:0 0 12px;color:${COLORS.muted};"><span style="color:${COLORS.body};font-weight:600;">${escapeHtml(t('marketWrapSchedule'))}</span><br />${schedule.map(escapeHtml).join('<br />')}</p>`;
+    const html = [
+        `<p style="font-size:13px;color:${COLORS.muted};margin:0 0 4px;">${escapeHtml(session)}</p>`,
+        `<p style="font-size:15px;line-height:1.5;margin:0 0 8px;">${linked(item.title, url, `color:${COLORS.link};font-weight:600;text-decoration:none;`)}</p>`,
+        `<p style="font-size:14px;line-height:1.7;margin:0 0 12px;color:${COLORS.body};">${multilineHtml(summary)}</p>`,
+        tableHtml,
+        scheduleHtml,
+        `<p style="font-size:13px;margin:0;">${linked(readMore, url, `color:${COLORS.link};`)}</p>`,
+    ]
+        .filter(part => part !== '')
+        .join('\n  ');
+    const text = [
+        session,
+        item.title,
+        ...summary.split('\n'),
+        ...tableRows.map(
+            row =>
+                `- ${row.label} ${row.value}${row.change === null ? '' : ` (${row.change})`}`
+        ),
+        ...(schedule.length === 0
+            ? []
+            : [t('marketWrapSchedule'), ...schedule.map(line => `- ${line}`)]),
+        `${readMore}: ${url}`,
+    ];
+    return {
+        heading: t('sectionMarketWrap'),
+        headingUrl: null,
+        rows: [],
+        footnote: null,
+        body: { html, text },
+    };
+}
+
 function blocksOf(input: BuildMailAlertEmailInput): Block[] {
     const { t, locale, siteUrl, signalLabel } = input;
     const {
+        marketWrap,
         priceAlerts,
         voidedPriceAlerts,
         fearGreed,
@@ -409,6 +555,7 @@ function blocksOf(input: BuildMailAlertEmailInput): Block[] {
         hubs,
     } = input.plan.sections;
     return [
+        ...marketWrap.map(item => marketWrapBlock(item, input)),
         ...(priceAlerts.length === 0 && voidedPriceAlerts.length === 0
             ? []
             : [
@@ -489,13 +636,16 @@ function blockHtml(block: Block): string {
     );
     return `<div style="background:${COLORS.card};border-radius:12px;padding:20px 24px;margin:0 0 16px;">
   <h2 style="font-size:16px;margin:0 0 12px;color:${COLORS.heading};">${heading}</h2>
-  ${block.rows.map(rowHtml).join('\n  ')}
+  ${block.body === undefined ? block.rows.map(rowHtml).join('\n  ') : block.body.html}
   ${block.footnote === null ? '' : `<p style="font-size:13px;color:${COLORS.muted};margin:${(block.closingRows ?? []).length > 0 ? '0 0 12px' : '0'};">${escapeHtml(block.footnote)}</p>`}
   ${(block.closingRows ?? []).map(rowHtml).join('\n  ')}
 </div>`;
 }
 
 function blockText(block: Block): string[] {
+    if (block.body !== undefined) {
+        return [`[${block.heading}]`, ...block.body.text, ''];
+    }
     return [
         `[${block.heading}]`,
         ...block.rows.flatMap(row => [
@@ -514,16 +664,35 @@ function blockText(block: Block): string[] {
 }
 
 /**
+ * 제목. 시장 요약만 실린 메일은 "새로 잡힌 변화 N건"이 맞지 않으므로 요약 제목을 쓰고, 다른 항목이 함께 실리면 그
+ * 항목들의 건수만 센다(시장 요약은 "새로 잡힌 변화"가 아니다).
+ */
+function subjectOf(input: BuildMailAlertEmailInput, brand: string): string {
+    const { t, locale, plan } = input;
+    const date = formatDate(input.alertDate, locale);
+    const changes = plan.itemKeys.length - plan.sections.marketWrap.length;
+    if (changes === 0 && plan.sections.marketWrap.length > 0) {
+        return t('subjectMarketWrap', { v0: brand, v1: date });
+    }
+    return t('subject', {
+        v0: brand,
+        v1: date,
+        // 숫자 그대로 넘긴다 — en은 ICU 복수형(`one`/`other`)으로 고른다.
+        v2: changes,
+    });
+}
+
+/**
  * 알림 메일 한 통. 본문의 문자열은 전부 이스케이프한다(종목명은 외부에서 온 값이다).
  *
- * 순서는 가격대 알림(사용자가 직접 요청한 것) → 공포·탐욕(시장 지수, 종목) → 담은 종목에서 달라진 점 → 신호별 새 종목. 홍보 문구는 싣지 않는다 — 신청한 사람이 요청한
+ * 순서는 아침 시장 요약 → 가격대 알림(사용자가 직접 요청한 것) → 공포·탐욕(시장 지수, 종목) → 담은 종목에서 달라진 점 → 신호별 새 종목. 홍보 문구는 싣지 않는다 — 신청한 사람이 요청한
  * 사실만 담는 메일이라야 광고성 정보로 보지 않는다(가입 권유는 신청 직후 화면에만 둔다). 투자 면책 고지와
  * 설정·수신거부 링크를 끝에 두고, `List-Unsubscribe`(+ `-Post`, RFC 8058)로 메일 앱의 원클릭 수신거부를 연다.
  */
 export function buildMailAlertEmail(
     input: BuildMailAlertEmailInput
 ): EmailMessage & { idempotencyKey: string } {
-    const { t, locale, plan } = input;
+    const { t, locale } = input;
     const brand = brandName(locale);
     const blocks = blocksOf(input);
     const heading = t('heading');
@@ -558,12 +727,7 @@ export function buildMailAlertEmail(
 
     return {
         to: input.to,
-        subject: t('subject', {
-            v0: brand,
-            v1: formatDate(input.alertDate, locale),
-            // 숫자 그대로 넘긴다 — en은 ICU 복수형(`one`/`other`)으로 고른다.
-            v2: plan.itemKeys.length,
-        }),
+        subject: subjectOf(input, brand),
         html,
         text,
         headers: {

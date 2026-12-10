@@ -53,6 +53,11 @@ export interface MailAlertFlowDeps {
     readonly launched: boolean;
     /** 서명 비밀이 설정돼 있는지. 없으면 수신거부 링크가 안 되는 메일이 나가므로 신청을 받지 않는다. */
     readonly signingReady: boolean;
+    /**
+     * 아침 시장 요약(`market_wrap`) 항목을 받을 수 있게 열렸는가(`isMarketWrapMailEnabled() && isMarketWrapMailOpen(now)`).
+     * 닫혀 있으면 이 종류의 신청·추가는 거절한다. 방침 개정 전에 공개 액션으로 저장되지 않게 하는 서버 쪽 문이다.
+     */
+    readonly marketWrapOpen: (now: Date) => boolean;
     readonly subscribers: Pick<
         MailAlertSubscriberRepository,
         | 'upsertVerified'
@@ -180,6 +185,9 @@ function consentSourceOf(topic: MailAlertTopic): MailAlertConsentSource {
             return 'fear_greed';
         case 'signal':
             return 'signal_hub';
+        // 매일 시장 글(`/market/daily`)의 신청 칸에서 담는다.
+        case 'market_wrap':
+            return 'market_daily';
     }
 }
 
@@ -233,7 +241,9 @@ export async function getMailAlertState(
     topicInput: unknown
 ): Promise<MailAlertState> {
     const topic = parseTopic(topicInput);
-    if (!isEnabled(deps) || topic === null) return { status: 'unavailable' };
+    if (!isEnabled(deps) || topic === null || !isTopicOpen(deps, topic)) {
+        return { status: 'unavailable' };
+    }
 
     const caller = await resolveCaller(deps, undefined);
     if (caller.kind === 'anonymous') {
@@ -352,6 +362,11 @@ export async function getSymbolMailAlertState(
     );
 }
 
+/** 아직 열리지 않은 주제(처리방침 시행 전의 `market_wrap`)는 구독·조회를 막는다. 해지는 막지 않는다. */
+function isTopicOpen(deps: MailAlertFlowDeps, topic: MailAlertTopic): boolean {
+    return topic.kind !== 'market_wrap' || deps.marketWrapOpen(new Date());
+}
+
 /**
  * 액션이 받는 입력은 믿을 수 없는 값이다. 폼은 `FormData` 그대로, 훅이 부른 호출은 평범한 객체로 오며
  * 둘 다 종류별 허용 목록 검증(`parseTopicInput`)을 거친다.
@@ -402,7 +417,9 @@ export async function confirmMailAlertFlow(
     if (!isEnabled(deps) || deps.emailTokens === null) {
         return { status: 'unavailable' };
     }
-    if (topic === null) return { status: 'invalid' };
+    if (topic === null || !isTopicOpen(deps, topic)) {
+        return { status: 'invalid' };
+    }
 
     const outcome = await confirmMailAlertCode(input.email, input.code, {
         emailTokens: deps.emailTokens,
@@ -454,7 +471,9 @@ export async function addMailAlertTopicFlow(
 ): Promise<MailAlertAddResult> {
     const topic = parseTopic(topicInput);
     if (!isEnabled(deps)) return { status: 'unavailable' };
-    if (topic === null) return { status: 'invalid' };
+    if (topic === null || !isTopicOpen(deps, topic)) {
+        return { status: 'invalid' };
+    }
 
     const allowed = await deps.rateLimit({
         key: `mail-alert:topic:ip:${await deps.ipHash()}`,

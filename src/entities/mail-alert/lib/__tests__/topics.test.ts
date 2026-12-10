@@ -16,6 +16,7 @@ describe('topicToRow / rowToTopic', () => {
         { kind: 'fear_greed', market: 'crypto' },
         { kind: 'symbol_fear_greed', symbol: 'NVDA' },
         { kind: 'symbol_fear_greed', symbol: '005930.KS' },
+        { kind: 'market_wrap', market: 'us' },
     ];
 
     it.each(topics)('%o는 행으로 바꿨다 되돌려도 같다', topic => {
@@ -37,6 +38,16 @@ describe('topicToRow / rowToTopic', () => {
         expect(
             topicToRow({ kind: 'symbol_fear_greed', symbol: 'NVDA' })
         ).toEqual({ kind: 'symbol_fear_greed', key: 'NVDA' });
+        expect(topicToRow({ kind: 'market_wrap', market: 'us' })).toEqual({
+            kind: 'market_wrap',
+            key: 'us',
+        });
+    });
+
+    it('아침 시장 요약 항목의 문자열 키는 market_wrap:us다', () => {
+        expect(topicKey({ kind: 'market_wrap', market: 'us' })).toBe(
+            'market_wrap:us'
+        );
     });
 
     it('같은 종목의 추세·신호 항목과 공포 탐욕 항목은 서로 다른 항목이다', () => {
@@ -54,6 +65,9 @@ describe('topicToRow / rowToTopic', () => {
             rowToTopic({ kind: 'signal', key: 'bollinger_squeeze' })
         ).toBeNull();
         expect(rowToTopic({ kind: 'fear_greed', key: 'eu' })).toBeNull();
+        // 아침 시장 요약은 미국만 있다. 한국·크립토 키로 저장된 행은 읽지 않는다.
+        expect(rowToTopic({ kind: 'market_wrap', key: 'kr' })).toBeNull();
+        expect(rowToTopic({ kind: 'market_wrap', key: 'US' })).toBeNull();
     });
 
     it('정규형이 아닌 심볼 행(소문자·공백·잘못된 모양)은 null이다', () => {
@@ -106,6 +120,21 @@ describe('parseTopicInput', () => {
             parseTopicInput({ kind: 'signal', signalType: 'cci_oversold' })
         ).toBeNull();
         expect(parseTopicInput({ kind: 'signal' })).toBeNull();
+    });
+
+    it('아침 시장 요약은 market 필드의 us만 받는다', () => {
+        expect(parseTopicInput({ kind: 'market_wrap', market: 'us' })).toEqual({
+            kind: 'market_wrap',
+            market: 'us',
+        });
+        expect(
+            parseTopicInput({ kind: 'market_wrap', market: 'kr' })
+        ).toBeNull();
+        expect(parseTopicInput({ kind: 'market_wrap' })).toBeNull();
+        // 심볼 필드로는 읽지 않는다.
+        expect(
+            parseTopicInput({ kind: 'market_wrap', symbol: 'AAPL' })
+        ).toBeNull();
     });
 
     it('공포·탐욕 시장은 us, kr, crypto만 받는다', () => {
@@ -167,6 +196,27 @@ describe('suppressionKey', () => {
                 sessionDate: '2026-11-26',
             })
         ).toBe('s:us:NVDA:golden_cross');
+    });
+
+    it('아침 시장 요약 키는 시장과 세션 날짜다(다른 항목과 달리 날짜를 넣는다)', () => {
+        const wrap: MailAlertItem = {
+            kind: 'market_wrap',
+            market: 'us',
+            sessionDate: '2026-12-09',
+            title: '12월 9일 미국 증시 마감',
+            summary: null,
+            rows: [],
+            nextSession: [],
+            url: '/market/daily/us/2026-12-09',
+        };
+
+        expect(suppressionKey(wrap)).toBe('market_wrap:us:2026-12-09');
+        expect(suppressionKey({ ...wrap, sessionDate: '2026-12-10' })).toBe(
+            'market_wrap:us:2026-12-10'
+        );
+        expect(
+            suppressionKey({ ...wrap, title: '다른 제목', summary: 'x' })
+        ).toBe('market_wrap:us:2026-12-09');
     });
 
     it('공포·탐욕 키는 시장과 구간이고 날짜와 점수는 넣지 않는다', () => {

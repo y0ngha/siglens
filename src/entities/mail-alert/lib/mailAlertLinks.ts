@@ -8,7 +8,7 @@ import {
     SIGNAL_HUBS,
     signalHubPath,
 } from '@/entities/signal-history/lib/signalHubs';
-import { localePath, type Locale } from '@/shared/i18n/locales';
+import { DEFAULT_LOCALE, localePath, type Locale } from '@/shared/i18n/locales';
 import type { MailAlertFearGreedMarket } from '../model';
 import { isSubscriberId } from './mailAlertCookie';
 
@@ -137,4 +137,15 @@ export function buildMailAlertSymbolFearGreedUrl(
         locale,
         `/${encodeURIComponent(symbol)}/fear-greed`
     );
+}
+
+/**
+ * 아침 시장 요약이 가리키는 마감 글(유입 추적 UTM 포함). 글은 한국어만 있어 받는 사람의 로케일과 상관없이 한국어
+ * 주소로 간다. `path`는 항목이 쥔 사이트 상대 경로다.
+ */
+export function buildMailAlertMarketWrapUrl(
+    siteUrl: string,
+    path: string
+): string {
+    return contentUrl(siteUrl, DEFAULT_LOCALE, path);
 }

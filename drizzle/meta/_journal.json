@@ -512,6 +512,13 @@
       "when": 1796906872687,
       "tag": "0072_macro_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796909651060,
+      "tag": "0073_mail_alert_market_wrap_topic",
+      "breakpoints": true
     }
   ]
 }

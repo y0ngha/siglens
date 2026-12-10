@@ -52,6 +52,8 @@ export const MAIL_ALERT_CONSENT_SOURCE_VALUES = [
     'signal_hub',
     'settings',
     'agent_chat',
+    /** 매일 시장 글 화면(`/market/daily`)에서 신청한 아침 시장 요약 메일. */
+    'market_daily',
 ] as const;
 export type MailAlertConsentSourceValue =
     (typeof MAIL_ALERT_CONSENT_SOURCE_VALUES)[number];
@@ -70,6 +72,8 @@ export const MAIL_ALERT_TOPIC_KIND_VALUES = [
     'signal',
     'fear_greed',
     'symbol_fear_greed',
+    /** 아침 미국 증시 마감 요약(키는 시장 `us`). */
+    'market_wrap',
 ] as const;
 export type MailAlertTopicKindValue =
     (typeof MAIL_ALERT_TOPIC_KIND_VALUES)[number];

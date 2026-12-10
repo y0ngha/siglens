@@ -32,10 +32,15 @@ const SYMBOL_FEAR_GREED_MIGRATION = readFileSync(
     ),
     'utf8'
 );
+/** 두 CHECK(신청 화면, 항목 종류)는 0073이 `market_daily`·`market_wrap`을 더해 다시 만들었다 — 최신 정의는 그쪽이다. */
+const MARKET_WRAP_MIGRATION = readFileSync(
+    join(process.cwd(), 'drizzle', '0073_mail_alert_market_wrap_topic.sql'),
+    'utf8'
+);
 /** CHECK마다 최신 정의가 있는 마이그레이션. 여기 없는 CHECK는 테이블을 만든 0063에 있다. */
 const LATEST_CHECK_MIGRATION: Readonly<Record<string, string>> = {
-    mail_alert_subscribers_consent_source_check: PRICE_ALERTS_MIGRATION,
-    mail_alert_topics_kind_check: SYMBOL_FEAR_GREED_MIGRATION,
+    mail_alert_subscribers_consent_source_check: MARKET_WRAP_MIGRATION,
+    mail_alert_topics_kind_check: MARKET_WRAP_MIGRATION,
 };
 const dialect = new PgDialect();
 
@@ -46,12 +51,14 @@ const ENTITY_CONSENT_SOURCES: Record<MailAlertConsentSource, true> = {
     signal_hub: true,
     settings: true,
     agent_chat: true,
+    market_daily: true,
 };
 const ENTITY_TOPIC_KINDS: Record<MailAlertTopic['kind'], true> = {
     symbol: true,
     signal: true,
     fear_greed: true,
     symbol_fear_greed: true,
+    market_wrap: true,
 };
 const ENTITY_DELIVERY_OUTCOMES: Record<MailAlertDeliveryOutcome, true> = {
     sent: true,
@@ -202,5 +209,55 @@ describe('0065_price_alerts 마이그레이션의 신청 화면 CHECK', () => {
                 PRICE_ALERTS_MIGRATION
             )
         ).toContain('agent_chat');
+    });
+});
+
+describe('0073_mail_alert_market_wrap_topic 마이그레이션', () => {
+    it('두 CHECK만 지우고 다시 만들며 데이터와 다른 테이블은 건드리지 않는다', () => {
+        expect(
+            MARKET_WRAP_MIGRATION.match(/DROP CONSTRAINT "([a-z_]+)"/g)
+        ).toEqual([
+            'DROP CONSTRAINT "mail_alert_subscribers_consent_source_check"',
+            'DROP CONSTRAINT "mail_alert_topics_kind_check"',
+        ]);
+        expect(
+            MARKET_WRAP_MIGRATION.match(/ADD CONSTRAINT "([a-z_]+)"/g)
+        ).toEqual([
+            'ADD CONSTRAINT "mail_alert_subscribers_consent_source_check"',
+            'ADD CONSTRAINT "mail_alert_topics_kind_check"',
+        ]);
+        expect(MARKET_WRAP_MIGRATION).not.toMatch(
+            /ALTER TABLE "(?!mail_alert_)/
+        );
+        expect(MARKET_WRAP_MIGRATION).not.toMatch(
+            /^(UPDATE|DELETE FROM|INSERT INTO|CREATE TABLE)\b/m
+        );
+    });
+
+    it('옛 값을 모두 남기고 새 값만 더한다(이미 저장된 행이 CHECK에 걸리지 않는다)', () => {
+        expect(
+            migrationCheckLiterals(
+                'mail_alert_subscribers_consent_source_check',
+                MARKET_WRAP_MIGRATION
+            )
+        ).toEqual([
+            ...migrationCheckLiterals(
+                'mail_alert_subscribers_consent_source_check',
+                PRICE_ALERTS_MIGRATION
+            ),
+            'market_daily',
+        ]);
+        expect(
+            migrationCheckLiterals(
+                'mail_alert_topics_kind_check',
+                MARKET_WRAP_MIGRATION
+            )
+        ).toEqual([
+            ...migrationCheckLiterals(
+                'mail_alert_topics_kind_check',
+                SYMBOL_FEAR_GREED_MIGRATION
+            ),
+            'market_wrap',
+        ]);
     });
 });

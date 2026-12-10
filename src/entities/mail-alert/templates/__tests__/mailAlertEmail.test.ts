@@ -87,6 +87,7 @@ function plan(
 ): MailAlertPlan {
     return {
         sections: {
+            marketWrap: [],
             priceAlerts: [],
             voidedPriceAlerts: [],
             fearGreed: [],

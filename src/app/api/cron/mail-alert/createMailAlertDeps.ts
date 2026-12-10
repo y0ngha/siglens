@@ -14,6 +14,7 @@ import {
     getMailAlertDisclaimer,
     getMailAlertEmailTranslator,
 } from '@/entities/mail-alert/server/mailAlertEmailI18n';
+import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import { getCachedMarketFearGreed } from '@/entities/market-fear-greed/api/marketFearGreedCache';
 import { getCachedMarketFearGreedCrypto } from '@/entities/market-fear-greed/api/marketFearGreedCryptoCache';
 import { getCachedMarketFearGreedKr } from '@/entities/market-fear-greed/api/marketFearGreedKrCache';
@@ -22,6 +23,10 @@ import { DrizzleSignalHistoryRepository } from '@/entities/signal-history/api';
 import type { SignalHistoryMarket } from '@/entities/signal-history/types';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { DrizzleWatchlistRepository } from '@/entities/watchlist/api';
+import {
+    isMarketWrapMailEnabled,
+    isMarketWrapMailOpen,
+} from '@/shared/api/marketWrapMailEnabled';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { getDatabaseClient } from '@/shared/db/client';
 import type { KeyedEmailDispatcher } from '@/shared/email/types';
@@ -74,6 +79,7 @@ export function createMailAlertBatchDeps(
     const portfolio = new DrizzlePortfolioRepository(db);
     const watchlist = new DrizzleWatchlistRepository(db);
     const history = new DrizzleAnalysisHistoryRepository(db);
+    const marketArticles = new DrizzleMarketArticleRepository(db);
     return {
         launched: isMailAlertLaunched(),
         secret,
@@ -90,6 +96,14 @@ export function createMailAlertBatchDeps(
             // 실행 내내 쥐는 것은 표준 구간 봉뿐이고, 5년 이력은 이 항목이 있는 종목에서만 잠깐 쓴다.
             loadSymbolFearGreedHistory: async symbol =>
                 symbolFearGreedHistory(await loadBarsData(symbol, '1Day')),
+            // 마감 글은 슬러그가 세션 날짜다(한국어 글만 보낸다).
+            loadMarketWrapArticle: sessionDate =>
+                marketArticles.findBySlug({
+                    kind: 'close',
+                    market: 'us',
+                    slug: sessionDate,
+                    locale: 'ko',
+                }),
             loadChangeReferences: async (symbols, notBefore) => {
                 const rows = await history.findLatestShareable({
                     symbols,
@@ -110,6 +124,8 @@ export function createMailAlertBatchDeps(
                 );
             },
         },
+        marketWrapOpen: now =>
+            isMarketWrapMailEnabled() && isMarketWrapMailOpen(now),
         resolveTier: resolveTierOnly,
         getSymbolNames,
         findHoldings: userId => portfolio.findByUser(userId),

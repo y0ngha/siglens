@@ -21,7 +21,7 @@ vi.mock('server-only', () => ({}));
  *     -p 127.0.0.1:55432:5432 --pull never postgres:17-alpine
  *   TEST_DATABASE_URL=postgres://siglens:x@127.0.0.1:55432/siglens_test yarn test mailAlert.db.test.ts
  * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 실제 마이그레이션(`0063_mail_alerts.sql`, `0065_price_alerts.sql`,
- * `0070_mail_alert_symbol_fear_greed_topic.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
+ * `0070_mail_alert_symbol_fear_greed_topic.sql`, `0073_mail_alert_market_wrap_topic.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
  */
 const URL = process.env.TEST_DATABASE_URL;
 const SCHEMA = `mail_alert_test_${process.pid}`;
@@ -163,6 +163,10 @@ describe.skipIf(!URL)(
             // 종목 공포 탐욕 항목(`symbol_fear_greed`)을 허용하도록 항목 종류 CHECK를 다시 만든다.
             await runInOrder(
                 migration('0070_mail_alert_symbol_fear_greed_topic.sql')
+            );
+            // 아침 시장 요약 항목(`market_wrap`)과 신청 화면(`market_daily`)을 허용하도록 두 CHECK를 다시 만든다.
+            await runInOrder(
+                migration('0073_mail_alert_market_wrap_topic.sql')
             );
         });
 
@@ -874,6 +878,31 @@ describe.skipIf(!URL)(
             });
         });
 
+        describe('아침 시장 요약 항목', () => {
+            it('market_daily 화면에서 신청한 구독자가 market_wrap 항목을 담고 발송 대상 조회에 나온다', async () => {
+                const email = nextEmail();
+                const { id } = await subscribers.upsertVerified({
+                    email,
+                    locale: 'ko',
+                    consentSource: 'market_daily',
+                });
+                const owner = asGuest(id);
+                const wrap = { kind: 'market_wrap' as const, key: 'us' };
+
+                await expect(
+                    subscribers.addTopic(owner, wrap, 30)
+                ).resolves.toBe('added');
+                await expect(
+                    subscribers.addTopic(owner, wrap, 30)
+                ).resolves.toBe('exists');
+
+                const targets = await subscribers.findAllForDelivery();
+                expect(
+                    targets.find(target => target.id === id)?.topics
+                ).toEqual([wrap]);
+            });
+        });
+
         describe('CHECK', () => {
             it('허용 값 밖의 동의 화면·항목 종류·발송 상태를 거부한다', async () => {
                 await expect(
@@ -883,7 +912,17 @@ describe.skipIf(!URL)(
                     /mail_alert_subscribers_consent_source_check/
                 );
 
+                // 새로 허용된 값은 통과한다(0073).
+                await expect(
+                    client`INSERT INTO mail_alert_subscribers (email, consent_source)
+                       VALUES (${nextEmail()}, 'market_daily')`
+                ).resolves.toBeDefined();
+
                 const { id } = await subscribe();
+                await expect(
+                    client`INSERT INTO mail_alert_topics (subscriber_id, kind, key)
+                       VALUES (${id}, 'market_wrap', 'us')`
+                ).resolves.toBeDefined();
                 await expect(
                     client`INSERT INTO mail_alert_topics (subscriber_id, kind, key)
                        VALUES (${id}, 'news', 'x')`

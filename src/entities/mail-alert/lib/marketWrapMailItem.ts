@@ -1,0 +1,130 @@
+import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
+import type {
+    CalendarRow,
+    MarketArticleRecord,
+    QuoteRow,
+} from '@/entities/market-article/model';
+import { KST_OFFSET_HOURS, MS_PER_HOUR } from '@/shared/config/time';
+import { kstDateKey } from '@/shared/lib/etTimeUtils';
+import type {
+    MailAlertMarketWrapItem,
+    MarketWrapMailRow,
+    MarketWrapMailScheduleRow,
+} from '../model';
+import { MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE } from './mailAlertConstants';
+
+/** 표의 지수 줄이 스냅샷 `indices`에서 찾는 심볼(캐럿 없는 표기). */
+const INDEX_SYMBOL = {
+    spx: 'GSPC',
+    nasdaq: 'IXIC',
+    dow: 'DJI',
+    russell: 'RUT',
+    vix: 'VIX',
+} as const;
+
+const GOLD_SYMBOL = 'GCUSD';
+
+function quoteRow(
+    key: MarketWrapMailRow['key'],
+    quote: QuoteRow | undefined
+): MarketWrapMailRow[] {
+    return quote === undefined
+        ? []
+        : [{ key, value: quote.price, changePct: quote.changePct }];
+}
+
+/** 표 줄: 지수 다섯, 10년물 금리, 금. 스냅샷에 없는 값은 줄을 만들지 않는다(없는 숫자를 채우지 않는다). */
+function marketWrapRows(article: MarketArticleRecord): MarketWrapMailRow[] {
+    const { indices, assets, treasury } = article.data;
+    const index = (symbol: string) =>
+        indices.find(row => row.symbol === symbol);
+    return [
+        ...quoteRow('spx', index(INDEX_SYMBOL.spx)),
+        ...quoteRow('nasdaq', index(INDEX_SYMBOL.nasdaq)),
+        ...quoteRow('dow', index(INDEX_SYMBOL.dow)),
+        ...quoteRow('russell', index(INDEX_SYMBOL.russell)),
+        ...quoteRow('vix', index(INDEX_SYMBOL.vix)),
+        ...(treasury === null || treasury.year10 === null
+            ? []
+            : [
+                  {
+                      key: 'us10y' as const,
+                      value: treasury.year10,
+                      changePct: null,
+                  },
+              ]),
+        ...quoteRow(
+            'gold',
+            assets.find(row => row.symbol === GOLD_SYMBOL)
+        ),
+    ];
+}
+
+function kstTime(at: Date): string {
+    const shifted = new Date(at.getTime() + KST_OFFSET_HOURS * MS_PER_HOUR);
+    return shifted.toISOString().slice(11, 16);
+}
+
+/** 중요도가 높은 지표가 먼저 자리를 얻는다. */
+function impactRank(impact: string): number {
+    return impact === 'High' ? 0 : 1;
+}
+
+function scheduleRow(row: CalendarRow): MarketWrapMailScheduleRow | null {
+    const at = new Date(row.date);
+    if (Number.isNaN(at.getTime())) return null;
+    return {
+        kstDate: kstDateKey(at),
+        timeKst: kstTime(at),
+        label: row.nameKo === '' ? row.event : row.nameKo,
+    };
+}
+
+/**
+ * 다음 거래일 지표 일정. 중요도 High를 먼저 담아 상한까지 채우고, 시각 순으로 돌려준다. 시각을 읽을 수 없는
+ * 줄은 뺀다. 기업 실적·배당락은 시각이 없어 싣지 않는다.
+ */
+function marketWrapSchedule(
+    article: MarketArticleRecord
+): MarketWrapMailScheduleRow[] {
+    return article.data.nextSession.economic
+        .toSorted(
+            (a, b) =>
+                impactRank(a.impact) - impactRank(b.impact) ||
+                a.date.localeCompare(b.date)
+        )
+        .flatMap(row => scheduleRow(row) ?? [])
+        .slice(0, MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE)
+        .toSorted(
+            (a, b) =>
+                a.kstDate.localeCompare(b.kstDate) ||
+                a.timeKst.localeCompare(b.timeKst)
+        );
+}
+
+/** 글의 요약 문단. 서술이 없거나(`data_only`) 비어 있으면 `null`이고 줄바꿈은 `\n`으로 통일한다. */
+function marketWrapSummary(article: MarketArticleRecord): string | null {
+    if (article.status !== 'published') return null;
+    const summary = article.narrative?.summary ?? article.summary;
+    const text = summary?.replace(/\r\n?/g, '\n').trim() ?? '';
+    return text === '' ? null : text;
+}
+
+/**
+ * 읽을 수 있는 마감 글(`published`·`data_only`) → 아침 요약 메일 항목. 숫자는 글의 표 스냅샷이 유일한 출처이고
+ * 서술은 요약만 가져온다. 서술이 없는 글은 표만 싣는다.
+ */
+export function buildMarketWrapMailItem(
+    article: MarketArticleRecord
+): MailAlertMarketWrapItem {
+    return {
+        kind: 'market_wrap',
+        market: 'us',
+        sessionDate: article.sessionDate,
+        title: article.title,
+        summary: marketWrapSummary(article),
+        rows: marketWrapRows(article),
+        nextSession: marketWrapSchedule(article),
+        url: marketDailyArticlePath(article.sessionDate),
+    };
+}

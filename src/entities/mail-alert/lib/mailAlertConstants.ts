@@ -1,7 +1,10 @@
 import type { ConfirmedSignalType, SignalType } from '@y0ngha/siglens-core';
 import { SIGNAL_HUBS } from '@/entities/signal-history/lib/signalHubs';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR } from '@/shared/config/time';
-import type { MailAlertFearGreedMarket } from '../model';
+import type {
+    MailAlertFearGreedMarket,
+    MailAlertMarketWrapMarket,
+} from '../model';
 
 /** 구독자당 받을 항목 상한. 저장 상한이지 등급 정책이 아니라서 모든 등급이 같다. */
 export const MAIL_ALERT_MAX_TOPICS = 30;
@@ -78,6 +81,13 @@ export const MAIL_ALERT_CHANGE_REFERENCE_MAX_AGE_DAYS = 30;
 /** 구독할 수 있는 공포·탐욕 시장. */
 export const MAIL_ALERT_FEAR_GREED_MARKETS: readonly MailAlertFearGreedMarket[] =
     ['us', 'kr', 'crypto'];
+
+/** 구독할 수 있는 아침 시장 요약의 시장. */
+export const MAIL_ALERT_MARKET_WRAP_MARKETS: readonly MailAlertMarketWrapMarket[] =
+    ['us'];
+
+/** 아침 시장 요약에 싣는 다음 거래일 일정 줄 수 상한. */
+export const MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE = 5;
 
 /**
  * 공개 스위치. 모든 진입점이 이 값을 먼저 본다. false로 되돌리면 화면 노출과 수집이 함께 멈춘다.

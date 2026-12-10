@@ -645,7 +645,7 @@ export const mailAlertSubscribers = pgTable(
     table => [
         check(
             'mail_alert_subscribers_consent_source_check',
-            sql`${table.consentSource} IN ('symbol','fear_greed','signal_hub','settings','agent_chat')`
+            sql`${table.consentSource} IN ('symbol','fear_greed','signal_hub','settings','agent_chat','market_daily')`
         ),
     ]
 );
@@ -653,7 +653,7 @@ export const mailAlertSubscribers = pgTable(
 /**
  * 구독자가 고른 받을 항목. `(subscriber_id, kind, key)`가 기본키라 같은 항목은 한 번만 담긴다.
  * `key`는 종류별 정규형이다: `symbol`과 `symbol_fear_greed`(종목 공포 탐욕)는 대문자 심볼, `signal`은 신호 유형,
- * `fear_greed`는 시장(`us` | `kr` | `crypto`). 항목 수 상한은 저장소가 구독자 행 잠금 아래에서 지킨다.
+ * `fear_greed`는 시장(`us` | `kr` | `crypto`), `market_wrap`은 시장(`us`). 항목 수 상한은 저장소가 구독자 행 잠금 아래에서 지킨다.
  */
 export const mailAlertTopics = pgTable(
     'mail_alert_topics',
@@ -671,7 +671,7 @@ export const mailAlertTopics = pgTable(
         primaryKey({ columns: [table.subscriberId, table.kind, table.key] }),
         check(
             'mail_alert_topics_kind_check',
-            sql`${table.kind} IN ('symbol','signal','fear_greed','symbol_fear_greed')`
+            sql`${table.kind} IN ('symbol','signal','fear_greed','symbol_fear_greed','market_wrap')`
         ),
         index('mail_alert_topics_kind_key_idx').on(table.kind, table.key),
     ]
