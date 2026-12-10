@@ -78,6 +78,8 @@ jobs:
                            Additionally read **only** the documents relevant to the changed files:
                            - If the diff touches indicator calculations, signal logic, candle patterns, or prompt builders → read /docs/product/DOMAIN.md
                            - If the diff touches UI components (.tsx files) → read /docs/conventions/DESIGN.md
+                           - If the diff adds or changes user-visible text (messages/*.json, mail templates, db/seeds/guide/**, JSX text, metadata) → read /docs/conventions/UX_WRITING.md
+                           - If the diff adds or changes a screen, flow step, modal, banner, nudge or empty state → read /docs/conventions/UX.md
                            - If the diff touches client code (.tsx, hooks, React Query, URL state) → read /docs/conventions/REACT.md
                            - If the diff touches server code ('use server' actions, route handlers, api.ts, caches, DB, background work) → read /docs/conventions/SERVER.md
                            - If the diff touches test files (__tests__, *.test.*, e2e/) → read /docs/conventions/TESTING.md
@@ -121,7 +123,10 @@ jobs:
                         - src/<layer>/CLAUDE.md and /skills/CLAUDE.md: Layer-specific rules for the touched paths.
                         - /docs/conventions/FF.md: Frontend principles (Readability, Predictability, Cohesion, Coupling).
                         - /docs/product/DOMAIN.md: Indicator specs, domain rules, IndicatorResult structure.
-                        - /docs/conventions/DESIGN.md: Color system, chart color constants.
+                        - /docs/conventions/DESIGN.md: Color system, chart color constants, control shapes.
+                        - /docs/conventions/UX_WRITING.md: User-visible copy (tone, plain words, punctuation, button/error/empty-state text).
+                        - /docs/conventions/UX.md: Screens and flows (the one expected action, guidance surfaces, nudges).
+                        - /docs/conventions/REVIEW.md: Review loop, verification gates (RT rules), rule-document upkeep and budget.
 
                         ## Documentation Policy (Override — DO NOT FLAG)
                         This project explicitly allows multi-line JSDoc and multi-line comment blocks.
