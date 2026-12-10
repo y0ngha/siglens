@@ -61,27 +61,18 @@ jobs:
             - name: Checkout repository
               uses: actions/checkout@v4
 
-            # Yarn 4 ships via Corepack; enable it before setup-node so the
-            # yarn cache resolves against the project's pinned packageManager.
-            - name: Enable Corepack
-              run: corepack enable
-
-            - name: Setup Node
-              uses: actions/setup-node@v4
-              with:
-                  node-version-file: '.nvmrc'
-                  cache: yarn
-
             # .yarnrc.yml authenticates the @y0ngha scope to GitHub Packages via
             # ${SIGLENS_GITHUB_TOKEN}. 내장 GITHUB_TOKEN은 이 user-scoped 패키지를
             # 읽을 수 없어(403) 저장소에 SIGLENS_GITHUB_TOKEN(read:packages PAT)이
             # 반드시 있어야 한다. 토큰은 install 스텝에만 노출한다(최소 권한) —
             # .yarnrc.yml의 `${SIGLENS_GITHUB_TOKEN:-}` 기본값 덕에 나머지 스텝은
-            # 토큰 없이도 yarn을 쓸 수 있다.
-            - name: Install dependencies
-              env:
-                  SIGLENS_GITHUB_TOKEN: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
-              run: yarn install --immutable
+            # 토큰 없이도 yarn을 쓸 수 있다. node_modules는 Actions cache에서 복원하고
+            # 없을 때만 설치한다(.github/actions/setup-deps). full: next build에 네이티브 빌드가 필요하다.
+            - name: Setup dependencies
+              uses: ./.github/actions/setup-deps
+              with:
+                  mode: full
+                  registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
 
             # 브라우저 설치를 **백그라운드로** 시작한다. 이 스텝의 약 60초 중 50초는
             # webkit용 apt 패키지 181개(125MB) 설치라 브라우저 바이너리를 캐시해도
