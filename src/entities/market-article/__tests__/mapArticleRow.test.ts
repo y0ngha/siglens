@@ -9,7 +9,9 @@ import { MarketArticleRowError } from '../lib/parseArticleJson';
 import {
     FIXTURE_NARRATIVE,
     FIXTURE_SOURCES,
+    FIXTURE_V2_ASSETS,
     buildUsCloseSnapshot,
+    buildUsCloseSnapshotV2,
 } from './fixtures/usCloseSnapshot';
 
 /**
@@ -50,6 +52,57 @@ function dbRow(
         ...overrides,
     };
 }
+
+describe('toArticleRecord: 스냅샷 v1·v2', () => {
+    it('v1 행은 그대로 읽고 같은 시각 대비 필드가 없다', () => {
+        const record = toArticleRecord(dbRow());
+
+        expect(record.data).toEqual(buildUsCloseSnapshot());
+        expect(record.data.schemaVersion).toBe(1);
+        expect(record.data.assets.some(row => 'vsPrevSameTimePct' in row)).toBe(
+            false
+        );
+    });
+
+    it('v2 행은 JSON 왕복(저장·조회)을 거쳐도 값이 같다', () => {
+        const v2 = buildUsCloseSnapshotV2();
+
+        const record = toArticleRecord(dbRow({ data: roundTrip(v2) }));
+
+        expect(record.data).toEqual(v2);
+        expect(record.data.schemaVersion).toBe(2);
+        expect(record.data.assets.map(row => row.symbol)).toEqual([
+            'GCUSD',
+            '^NDX',
+            'CL=F',
+            'NG=F',
+            'DX-Y.NYB',
+            'KRW=X',
+            'BTCUSD',
+        ]);
+    });
+
+    it('v2에서 같은 시각 대비 값이 없는 행은 필드가 없는 채로 읽힌다', () => {
+        const record = toArticleRecord(
+            dbRow({ data: roundTrip(buildUsCloseSnapshotV2()) })
+        );
+
+        const dollar = record.data.assets.find(
+            row => row.symbol === 'DX-Y.NYB'
+        );
+        expect(dollar !== undefined && 'vsPrevSameTimePct' in dollar).toBe(
+            false
+        );
+    });
+
+    it('v2 행도 목록 변환(toArticleListItem)에서 슬러그를 그대로 읽는다', () => {
+        expect(
+            toArticleListItem(
+                dbRow({ data: roundTrip(buildUsCloseSnapshotV2()) })
+            ).slug
+        ).toBe('2026-12-09');
+    });
+});
 
 describe('toArticleRecord', () => {
     it('타임스탬프는 ISO 문자열로, jsonb는 모델 타입으로 돌려준다', () => {
@@ -128,7 +181,32 @@ describe('toArticleRecord', () => {
 
     describe('깨진 jsonb는 던진다(빈 글로 읽지 않는다)', () => {
         const cases: [string, Partial<MarketArticleDbRow>][] = [
+            ['data', { data: { schemaVersion: 3 } }],
             ['data', { data: { schemaVersion: 2 } }],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV2({
+                            assets: [
+                                {
+                                    ...FIXTURE_V2_ASSETS[0],
+                                    vsPrevSameTimePct: '0.5' as never,
+                                },
+                            ],
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: {
+                        ...(roundTrip(buildUsCloseSnapshotV2()) as object),
+                        indices: [null],
+                    },
+                },
+            ],
             ['data', { data: null }],
             ['narrative', { narrative: { summary: 1, paragraphs: [] } }],
             [

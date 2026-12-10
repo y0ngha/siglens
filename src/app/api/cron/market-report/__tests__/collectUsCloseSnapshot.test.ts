@@ -5,6 +5,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import type { FreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
 import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
+import type { MacroSnapshotRow } from '@/entities/macro-snapshot/model';
 import type { SnapshotTreasury } from '@/entities/market-article/model';
 import type { NextSessionCalendar } from '@/entities/market-calendar/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
@@ -179,6 +180,73 @@ const DIGEST: NewsAnalysisResponse = {
     overallSentiment: 'neutral',
 };
 
+/**
+ * `macro_snapshots` 가짜. 마감(2026-12-09 21:00Z)과 전 거래일 같은 ET 시각(2026-12-08 21:00Z) 슬롯을 종목마다 둔다.
+ * `readNearest`처럼 허용 오차 안에서 가장 가까운 행을 돌려준다. 값은 종목마다 달라 서로 바뀌어도 단언이 잡는다.
+ */
+const SLOT_CLOSE = Date.parse('2026-12-09T21:00:00Z');
+const SLOT_PREV = Date.parse('2026-12-08T21:00:00Z');
+
+function macroRow(
+    instrument: string,
+    slotMs: number,
+    price: number,
+    changePct: number | null
+): MacroSnapshotRow {
+    return {
+        slotAt: new Date(slotMs),
+        instrument,
+        price,
+        changePct,
+        quoteAt: new Date(slotMs + 120_000),
+        source: 'yahoo',
+    };
+}
+
+/** 종목 → [마감 값(가격, 등락률), 전일 같은 시각 가격]. */
+const MACRO_CLOSE: Record<string, [number, number | null, number]> = {
+    '^GSPC': [6071.17, 0.03, 6050],
+    '^RUT': [2343.57, 0.78, 2300],
+    GCUSD: [4021.3, 0.62, 4000],
+    '^NDX': [21500.5, 0.16, 21400],
+    'CL=F': [58.2, -1.4, 59],
+    'NG=F': [3.45, 2.1, 3.3],
+    'DX-Y.NYB': [104.25, 0.1, 104.5],
+    'KRW=X': [1432.5, -0.2, 1440],
+    BTCUSD: [101250.75, 1.8, 100000],
+};
+
+function macroRows(
+    table: Record<string, [number, number | null, number]> = MACRO_CLOSE
+): MacroSnapshotRow[] {
+    return Object.entries(table).flatMap(([instrument, [price, pct, prev]]) => [
+        macroRow(instrument, SLOT_CLOSE, price, pct),
+        macroRow(instrument, SLOT_PREV, prev, null),
+    ]);
+}
+
+function fakeMacroReader(
+    rows: readonly MacroSnapshotRow[]
+): CollectDeps['readMacroNearest'] {
+    return vi.fn(async (instrument, at, toleranceMin) => {
+        const within = rows
+            .filter(
+                row =>
+                    row.instrument === instrument &&
+                    Math.abs(row.slotAt.getTime() - at.getTime()) <=
+                        toleranceMin * 60_000
+            )
+            .toSorted(
+                (a, b) =>
+                    Math.abs(a.slotAt.getTime() - at.getTime()) -
+                    Math.abs(b.slotAt.getTime() - at.getTime())
+            );
+        return within[0] ?? null;
+    });
+}
+
+const MACRO_SYMBOLS = ['^NDX', 'CL=F', 'NG=F', 'DX-Y.NYB', 'KRW=X', 'BTCUSD'];
+
 function makeDeps(overrides: Partial<CollectDeps> = {}): CollectDeps {
     return {
         ingestGeneralNews: vi.fn().mockResolvedValue({ status: 'done' }),
@@ -196,6 +264,7 @@ function makeDeps(overrides: Partial<CollectDeps> = {}): CollectDeps {
         listGeneralNews: vi
             .fn()
             .mockResolvedValue([newsRow(1), newsRow(2), newsRow(3)]),
+        readMacroNearest: fakeMacroReader(macroRows()),
         ...overrides,
     };
 }
@@ -211,7 +280,7 @@ describe('collectUsCloseSnapshot', () => {
         const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
 
         expect(snapshot).toMatchObject({
-            schemaVersion: 1,
+            schemaVersion: 2,
             market: 'us',
             kind: 'close',
             sessionDate: '2026-12-09',
@@ -235,6 +304,7 @@ describe('collectUsCloseSnapshot', () => {
                     price: 6071.17,
                     changePct: 0.03,
                     asOf: null,
+                    vsPrevSameTimePct: 0.35,
                 },
                 {
                     symbol: 'RUT',
@@ -242,6 +312,7 @@ describe('collectUsCloseSnapshot', () => {
                     price: 2343.57,
                     changePct: 0.78,
                     asOf: null,
+                    vsPrevSameTimePct: 1.89,
                 },
             ],
             sector: {
@@ -259,18 +330,17 @@ describe('collectUsCloseSnapshot', () => {
         const snapshot = await collectUsCloseSnapshot(INPUT, deps);
 
         expect({
-            assets: snapshot.assets,
+            gold: snapshot.assets[0],
             symbolAsked: vi.mocked(deps.getQuote).mock.calls.map(([s]) => s),
         }).toEqual({
-            assets: [
-                {
-                    symbol: 'GCUSD',
-                    nameKo: '금',
-                    price: 4021.3,
-                    changePct: 0.62,
-                    asOf: '2026-12-09T21:10:00.000Z',
-                },
-            ],
+            gold: {
+                symbol: 'GCUSD',
+                nameKo: '금',
+                price: 4021.3,
+                changePct: 0.62,
+                asOf: '2026-12-09T21:10:00.000Z',
+                vsPrevSameTimePct: 0.53,
+            },
             symbolAsked: ['GCUSD'],
         });
     });
@@ -286,8 +356,12 @@ describe('collectUsCloseSnapshot', () => {
             })
         );
 
-        expect({ assets: snapshot.assets, missing: snapshot.missing }).toEqual({
-            assets: [],
+        // 금만 빠지고 거시 자산은 그대로다.
+        expect({
+            symbols: snapshot.assets.map(row => row.symbol),
+            missing: snapshot.missing,
+        }).toEqual({
+            symbols: MACRO_SYMBOLS,
             missing: ['gold'],
         });
     });
@@ -705,6 +779,346 @@ describe('collectUsCloseSnapshot: 브리핑·다이제스트·뉴스', () => {
         expect({ order, news: snapshot.news.length }).toEqual({
             order: ['ingest', 'list'],
             news: 1,
+        });
+    });
+});
+
+describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('금 다음에 나스닥 100·WTI·천연가스·달러 인덱스·원/달러·비트코인을 마감 슬롯 값으로 싣는다', async () => {
+        const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
+
+        expect(snapshot.assets.slice(1)).toEqual([
+            {
+                symbol: '^NDX',
+                nameKo: '나스닥 100',
+                price: 21500.5,
+                changePct: 0.16,
+                asOf: '2026-12-09T21:02:00.000Z',
+                vsPrevSameTimePct: 0.47,
+            },
+            {
+                symbol: 'CL=F',
+                nameKo: 'WTI',
+                price: 58.2,
+                changePct: -1.4,
+                asOf: '2026-12-09T21:02:00.000Z',
+                vsPrevSameTimePct: -1.36,
+            },
+            {
+                symbol: 'NG=F',
+                nameKo: '천연가스',
+                price: 3.45,
+                changePct: 2.1,
+                asOf: '2026-12-09T21:02:00.000Z',
+                vsPrevSameTimePct: 4.55,
+            },
+            {
+                symbol: 'DX-Y.NYB',
+                nameKo: '달러 인덱스',
+                price: 104.25,
+                changePct: 0.1,
+                asOf: '2026-12-09T21:02:00.000Z',
+                vsPrevSameTimePct: -0.24,
+            },
+            {
+                symbol: 'KRW=X',
+                nameKo: '원/달러',
+                price: 1432.5,
+                changePct: -0.2,
+                asOf: '2026-12-09T21:02:00.000Z',
+                vsPrevSameTimePct: -0.52,
+            },
+            {
+                symbol: 'BTCUSD',
+                nameKo: '비트코인',
+                price: 101250.75,
+                changePct: 1.8,
+                asOf: '2026-12-09T21:02:00.000Z',
+                vsPrevSameTimePct: 1.25,
+            },
+        ]);
+    });
+
+    it('섹터 ETF는 macro_snapshots에 없어 같은 시각 대비 값이 없다(필드도 없다)', async () => {
+        const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
+
+        expect(snapshot.sectors.map(row => 'vsPrevSameTimePct' in row)).toEqual(
+            [false, false]
+        );
+    });
+
+    it('저장(JSON) 왕복 뒤에도 값이 같다 — undefined 필드를 만들지 않는다', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                readMacroNearest: fakeMacroReader(
+                    macroRows({ ...MACRO_CLOSE, 'CL=F': [58.2, -1.4, 0] })
+                ),
+            })
+        );
+
+        expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);
+    });
+
+    it('마감 슬롯은 마감 시각(±10분), 비교 슬롯은 같은 ET 시각의 전 거래일로 읽는다', async () => {
+        const deps = makeDeps();
+        await collectUsCloseSnapshot(INPUT, deps);
+
+        const calls = vi
+            .mocked(deps.readMacroNearest)
+            .mock.calls.map(([instrument, at, tolerance]) => ({
+                instrument,
+                at: at.toISOString(),
+                tolerance,
+            }));
+        expect({
+            close: calls.filter(c => c.at === '2026-12-09T21:00:00.000Z')
+                .length,
+            previous: calls.filter(c => c.at === '2026-12-08T21:00:00.000Z')
+                .length,
+            tolerances: [...new Set(calls.map(c => c.tolerance))],
+            gspc: calls.some(c => c.instrument === '^GSPC'),
+        }).toEqual({ close: 9, previous: 9, tolerances: [10], gspc: true });
+    });
+
+    it('월요일 마감은 금요일 같은 시각과 비교한다(주말을 건너뛴다)', async () => {
+        const monday = Date.parse('2026-12-14T21:00:00Z');
+        const friday = Date.parse('2026-12-11T21:00:00Z');
+        const rows = Object.entries(MACRO_CLOSE).flatMap(
+            ([instrument, [price, pct, prev]]) => [
+                macroRow(instrument, monday, price, pct),
+                macroRow(instrument, friday, prev, null),
+                // 일요일 같은 시각의 값은 있어도 쓰지 않는다.
+                macroRow(
+                    instrument,
+                    Date.parse('2026-12-13T21:00:00Z'),
+                    1,
+                    null
+                ),
+            ]
+        );
+        const snapshot = await collectUsCloseSnapshot(
+            {
+                ...INPUT,
+                sessionDate: '2026-12-14',
+                closeAtMs: monday,
+                now: new Date('2026-12-14T21:24:00Z'),
+            },
+            makeDeps({ readMacroNearest: fakeMacroReader(rows) })
+        );
+
+        expect(snapshot.indices[0].vsPrevSameTimePct).toBe(0.35);
+    });
+
+    it('서머타임 전환 주 월요일(EDT 20:00Z)은 금요일(EST) 21:00Z와 비교한다 — ET 시각이 같다', async () => {
+        const mondayEdt = Date.parse('2026-03-09T20:00:00Z');
+        const fridayEst = Date.parse('2026-03-06T21:00:00Z');
+        // UTC로 24시간 전(일요일 20:00Z)이나 3일 전 같은 UTC 시각(금요일 20:00Z)에 값을 두면 틀린 슬롯이다.
+        const rows = Object.entries(MACRO_CLOSE).flatMap(
+            ([instrument, [price, pct, prev]]) => [
+                macroRow(instrument, mondayEdt, price, pct),
+                macroRow(instrument, fridayEst, prev, null),
+                macroRow(
+                    instrument,
+                    Date.parse('2026-03-06T20:00:00Z'),
+                    1,
+                    null
+                ),
+            ]
+        );
+        const snapshot = await collectUsCloseSnapshot(
+            {
+                ...INPUT,
+                sessionDate: '2026-03-09',
+                closeAtMs: mondayEdt,
+                now: new Date('2026-03-09T20:24:00Z'),
+            },
+            makeDeps({ readMacroNearest: fakeMacroReader(rows) })
+        );
+
+        expect(snapshot.indices[0].vsPrevSameTimePct).toBe(0.35);
+    });
+
+    it('반장일(13:00 ET)은 마감 슬롯도 비교 슬롯도 13:00 ET다', async () => {
+        const earlyClose = Date.parse('2026-11-27T18:00:00Z');
+        const wednesday = Date.parse('2026-11-25T18:00:00Z');
+        const rows = Object.entries(MACRO_CLOSE).flatMap(
+            ([instrument, [price, pct, prev]]) => [
+                macroRow(instrument, earlyClose, price, pct),
+                macroRow(instrument, wednesday, prev, null),
+            ]
+        );
+        const snapshot = await collectUsCloseSnapshot(
+            {
+                ...INPUT,
+                sessionDate: '2026-11-27',
+                earlyClose: true,
+                closeAtMs: earlyClose,
+                now: new Date('2026-11-27T18:24:00Z'),
+            },
+            makeDeps({ readMacroNearest: fakeMacroReader(rows) })
+        );
+
+        expect(snapshot.indices[0].vsPrevSameTimePct).toBe(0.35);
+    });
+
+    it('마감 슬롯이 어긋난 자산은 행을 빼고 그 자산 이름을 missing에 적는다', async () => {
+        const { 'CL=F': _wti, BTCUSD: _btc, ...rest } = MACRO_CLOSE;
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ readMacroNearest: fakeMacroReader(macroRows(rest)) })
+        );
+
+        expect({
+            symbols: snapshot.assets.map(row => row.symbol),
+            missing: snapshot.missing,
+        }).toEqual({
+            symbols: ['GCUSD', '^NDX', 'NG=F', 'DX-Y.NYB', 'KRW=X'],
+            missing: ['bitcoin', 'wti'],
+        });
+    });
+
+    it('마감 슬롯이 허용 오차(10분) 밖이면 없는 것으로 본다', async () => {
+        const stale = macroRows().map(row =>
+            row.slotAt.getTime() === SLOT_CLOSE
+                ? { ...row, slotAt: new Date(SLOT_CLOSE - 15 * 60_000) }
+                : row
+        );
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ readMacroNearest: fakeMacroReader(stale) })
+        );
+
+        expect(snapshot.assets.map(row => row.symbol)).toEqual(['GCUSD']);
+        expect(snapshot.missing).toEqual(
+            expect.arrayContaining([
+                'bitcoin',
+                'dollarIndex',
+                'naturalGas',
+                'ndx',
+                'usdKrw',
+                'wti',
+            ])
+        );
+    });
+
+    it('소스가 등락률을 주지 않은 자산(null)은 0으로 채우지 않고 뺀다', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                readMacroNearest: fakeMacroReader(
+                    macroRows({ ...MACRO_CLOSE, 'NG=F': [3.45, null, 3.3] })
+                ),
+            })
+        );
+
+        expect({
+            hasNaturalGas: snapshot.assets.some(row => row.symbol === 'NG=F'),
+            missing: snapshot.missing,
+        }).toEqual({ hasNaturalGas: false, missing: ['naturalGas'] });
+    });
+
+    it('전 거래일 슬롯이 없는 종목은 자산 행은 싣고 같은 시각 대비 값만 뺀다', async () => {
+        const noPrevious = macroRows().filter(
+            row =>
+                !(
+                    row.slotAt.getTime() === SLOT_PREV &&
+                    row.instrument === 'KRW=X'
+                )
+        );
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ readMacroNearest: fakeMacroReader(noPrevious) })
+        );
+
+        const krw = snapshot.assets.find(row => row.symbol === 'KRW=X');
+        expect({
+            krw: krw?.price,
+            hasSameTime: krw !== undefined && 'vsPrevSameTimePct' in krw,
+            missing: snapshot.missing,
+        }).toEqual({ krw: 1432.5, hasSameTime: false, missing: [] });
+    });
+
+    it('전 거래일 가격이 0이면 같은 시각 대비를 계산하지 않는다(0으로 나누지 않는다)', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                readMacroNearest: fakeMacroReader(
+                    macroRows({ ...MACRO_CLOSE, 'CL=F': [58.2, -1.4, 0] })
+                ),
+            })
+        );
+
+        const wti = snapshot.assets.find(row => row.symbol === 'CL=F');
+        expect(wti !== undefined && 'vsPrevSameTimePct' in wti).toBe(false);
+    });
+
+    it('전 거래일 슬롯이 하나도 없으면 sameTime을 missing에 적는다', async () => {
+        const closeOnly = macroRows().filter(
+            row => row.slotAt.getTime() === SLOT_CLOSE
+        );
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ readMacroNearest: fakeMacroReader(closeOnly) })
+        );
+
+        expect({
+            missing: snapshot.missing,
+            withSameTime: [...snapshot.indices, ...snapshot.assets].filter(
+                row => 'vsPrevSameTimePct' in row
+            ).length,
+        }).toEqual({ missing: ['sameTime'], withSameTime: 0 });
+    });
+
+    it('macro_snapshots를 읽다 던져도 던지지 않고 macro 하나만 missing에 적는다', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                readMacroNearest: vi
+                    .fn()
+                    .mockRejectedValue(new Error('connection refused')),
+            })
+        );
+
+        expect({
+            schemaVersion: snapshot.schemaVersion,
+            symbols: snapshot.assets.map(row => row.symbol),
+            indexHasSameTime: 'vsPrevSameTimePct' in snapshot.indices[0],
+            missing: snapshot.missing,
+        }).toEqual({
+            schemaVersion: 2,
+            symbols: ['GCUSD'],
+            indexHasSameTime: false,
+            missing: ['macro'],
+        });
+    });
+
+    it('macro_snapshots가 완전히 비어 있어도(배포 직후) 글에 필요한 나머지는 모은다', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ readMacroNearest: vi.fn().mockResolvedValue(null) })
+        );
+
+        expect({
+            symbols: snapshot.assets.map(row => row.symbol),
+            missing: snapshot.missing,
+        }).toEqual({
+            symbols: ['GCUSD'],
+            missing: [
+                'bitcoin',
+                'dollarIndex',
+                'naturalGas',
+                'ndx',
+                'sameTime',
+                'usdKrw',
+                'wti',
+            ],
         });
     });
 });

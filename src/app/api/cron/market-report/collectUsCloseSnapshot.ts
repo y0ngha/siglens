@@ -12,7 +12,7 @@ import type {
     MarketArticleSource,
     QuoteRow,
     SnapshotTreasury,
-    UsCloseSnapshotV1,
+    UsCloseSnapshotV2,
 } from '@/entities/market-article/model';
 import type { NextSessionCalendar } from '@/entities/market-calendar/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
@@ -27,6 +27,14 @@ import { GOLD_SYMBOL } from '@/shared/config/marketArticle';
 import { MS_PER_DAY, MS_PER_SECOND } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
+import { MARKET_ARTICLE_MACRO_ASSETS } from './macroAssets';
+import {
+    macroInstrumentOf,
+    readMacroAtClose,
+    withSameTimeChange,
+    type MacroAtClose,
+    type ReadMacroNearest,
+} from './readMacroAtClose';
 
 /** 스냅샷에 싣는 기사 수 상한(plan §1-1). */
 export const SNAPSHOT_NEWS_LIMIT = 25;
@@ -52,6 +60,11 @@ export interface CollectDeps {
     readBriefing(): Promise<LatestMarketBriefing | null>;
     readDigest(): Promise<NewsAnalysisResponse | null>;
     listGeneralNews(): Promise<MarketNewsRow[]>;
+    /**
+     * `macro_snapshots`(15분 슬롯)에서 한 종목의 `at` 근처(±`toleranceMin`분) 가장 가까운 행. 마감 슬롯 값(나스닥 100·유가·
+     * 천연가스·달러 인덱스·원/달러·비트코인)과 "전 거래일 같은 시각 대비"의 두 점이 여기서 온다. DB 오류는 던진다.
+     */
+    readMacroNearest: ReadMacroNearest;
 }
 
 export interface CollectInput {
@@ -111,6 +124,37 @@ async function optional<T>(
         );
         return { value: fallback, missing: [label] };
     }
+}
+
+/**
+ * 마감 슬롯 값으로 새 자산 행을 만든다. 슬롯이 없거나, 소스가 등락률을 주지 않았거나(`null`), 가격이 0 이하이면 그 자산은
+ * 행을 만들지 않고 `missing` 이름을 낸다 — 등락률을 0으로 채우면 "보합"이라는 거짓이 된다. DB를 못 읽은 경우(`macro`가
+ * `null`)는 자산별 이름을 내지 않는다(`macro` 하나로 충분하다).
+ */
+function toMacroAssetRows(macro: MacroAtClose | null): {
+    rows: QuoteRow[];
+    missing: string[];
+} {
+    if (macro === null) return { rows: [], missing: [] };
+    const built = MARKET_ARTICLE_MACRO_ASSETS.map(asset => {
+        const row = macro.current.get(asset.symbol);
+        if (row === undefined || row.changePct === null || !(row.price > 0))
+            return { asset, quote: null };
+        const quote: QuoteRow = {
+            symbol: asset.symbol,
+            nameKo: asset.nameKo,
+            price: roundTo2Decimals(row.price),
+            changePct: roundTo2Decimals(row.changePct),
+            asOf: (row.quoteAt ?? row.slotAt).toISOString(),
+        };
+        return { asset, quote: withSameTimeChange(quote, macro) };
+    });
+    return {
+        rows: built.flatMap(({ quote }) => (quote === null ? [] : [quote])),
+        missing: built.flatMap(({ asset, quote }) =>
+            quote === null ? [asset.missingKey] : []
+        ),
+    };
 }
 
 function labelIf(condition: boolean, label: string): string[] {
@@ -193,6 +237,10 @@ function toSources(
 /**
  * 미국 장 마감 표 스냅샷을 모은다 — 글과 메일의 **유일한 숫자 출처**다(plan §1-1).
  *
+ * 스냅샷은 `schemaVersion: 2`다: 자산 표에 `macro_snapshots`의 마감 슬롯 값을 더하고, 지수·금·그 자산 행에 전 거래일
+ * **같은 ET 시각** 대비 등락률(`vsPrevSameTimePct`)을 싣는다. `macro_snapshots`를 못 읽거나 슬롯이 없으면 던지지 않고
+ * `missing`에 적는다(`macro`: DB 오류, 자산별 이름: 그 자산 슬롯 없음, `sameTime`: 비교값을 하나도 못 만듦).
+ *
  * 시세(지수·섹터)가 하나도 없으면 던진다(SERVER.md#SA-18: 빈 결과는 "자료 없음"이 아니라 실패). 나머지(금, 국채, 캘린더,
  * 뉴스, 브리핑 등)는 못 받아도 글을 막지 않는다 — 못 받은 항목 이름을 `missing`에 적어 글이 그 부분을 "없다"고
  * 거짓 서술하지 않게 한다. 던지면 호출부가 행을 남기지 않고 다음 tick이 다시 시도한다.
@@ -200,7 +248,7 @@ function toSources(
 export async function collectUsCloseSnapshot(
     input: CollectInput,
     deps: CollectDeps
-): Promise<UsCloseSnapshotV1> {
+): Promise<UsCloseSnapshotV2> {
     const etDay = etDayOf(input.sessionDate);
     const nextDay = nextTradingEtDay(etDay);
     if (nextDay === null)
@@ -265,6 +313,23 @@ export async function collectUsCloseSnapshot(
     if (indices.length === 0 || sectors.length === 0)
         throw new Error('[market-report] index or sector quotes unavailable');
 
+    // 마감 슬롯은 지수·금·새 자산 모두의 같은 시각 비교에 쓴다. 못 읽으면 값만 빠지고 글은 나간다.
+    const macroResult = await optional<MacroAtClose | null>('macro', null, () =>
+        readMacroAtClose(
+            deps.readMacroNearest,
+            [
+                ...MARKET_ARTICLE_MACRO_ASSETS.map(asset => asset.symbol),
+                GOLD_SYMBOL,
+                ...indices.flatMap(row => {
+                    const instrument = macroInstrumentOf(row.symbol);
+                    return instrument === null ? [] : [instrument];
+                }),
+            ],
+            input.closeAtMs
+        )
+    );
+    const macro = macroResult.value;
+
     const goldAsOfMs =
         goldQuote?.timestamp === undefined
             ? null
@@ -274,7 +339,7 @@ export async function collectUsCloseSnapshot(
         goldQuote !== null &&
         goldQuote.price > 0 &&
         (goldAsOfMs === null || goldAsOfMs >= input.closeAtMs);
-    const assets: QuoteRow[] = goldUsable
+    const goldRows: QuoteRow[] = goldUsable
         ? [
               {
                   symbol: GOLD_SYMBOL,
@@ -288,6 +353,18 @@ export async function collectUsCloseSnapshot(
               },
           ]
         : [];
+    const macroAssetRows = toMacroAssetRows(macro);
+    const assets: QuoteRow[] =
+        macro === null
+            ? goldRows
+            : [
+                  ...goldRows.map(row => withSameTimeChange(row, macro)),
+                  ...macroAssetRows.rows,
+              ];
+    const indexRows =
+        macro === null
+            ? indices
+            : indices.map(row => withSameTimeChange(row, macro));
 
     const previousTreasury =
         freshTreasury === null
@@ -349,6 +426,15 @@ export async function collectUsCloseSnapshot(
             ...newsResult.missing,
             ...labelIf(indices.length < summary.indices.length, 'indices'),
             ...labelIf(sectors.length < summary.sectors.length, 'sectors'),
+            ...macroResult.missing,
+            ...macroAssetRows.missing,
+            ...labelIf(
+                macro !== null &&
+                    ![...indexRows, ...assets].some(
+                        row => row.vsPrevSameTimePct !== undefined
+                    ),
+                'sameTime'
+            ),
             ...labelIf(!goldUsable, 'gold'),
             ...labelIf(freshTreasury === null, 'treasury'),
             ...labelIf(calendar.length === 0, 'economic'),
@@ -359,13 +445,13 @@ export async function collectUsCloseSnapshot(
     ].toSorted();
 
     return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         market: 'us',
         kind: 'close',
         sessionDate: input.sessionDate,
         earlyClose: input.earlyClose,
         collectedAt: input.now.toISOString(),
-        indices,
+        indices: indexRows,
         sectors,
         assets,
         treasury: treasuryOf(freshTreasury, previousTreasury),

@@ -2,7 +2,7 @@ import type { MarketArticleRepository } from '@/entities/market-article/api/mark
 import type {
     MarketArticleListItem,
     MarketArticleRecord,
-    UsCloseSnapshotV1,
+    UsCloseSnapshot,
 } from '@/entities/market-article/model';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { CollectInput } from './collectUsCloseSnapshot';
@@ -32,9 +32,9 @@ export interface MarketReportDeps extends PublishDeps {
         MarketArticleRepository,
         'findBySlug' | 'listRecent' | 'upsert'
     >;
-    collect(input: CollectInput): Promise<UsCloseSnapshotV1>;
+    collect(input: CollectInput): Promise<UsCloseSnapshot>;
     /** 글 제목(`buildArticleTitle` + 번역). 스냅샷에서만 만든다. */
-    buildTitle(snapshot: UsCloseSnapshotV1): Promise<string>;
+    buildTitle(snapshot: UsCloseSnapshot): Promise<string>;
     composer: MarketWrapComposer;
     notify: OperatorNotifier;
 }
@@ -85,7 +85,7 @@ function errorName(error: unknown): string {
  */
 async function recordFailure(
     deps: MarketReportDeps,
-    snapshot: UsCloseSnapshotV1,
+    snapshot: UsCloseSnapshot,
     attempts: number,
     existing: MarketArticleRecord | null,
     error: unknown,

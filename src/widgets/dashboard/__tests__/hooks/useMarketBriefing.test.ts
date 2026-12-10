@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // @vitest-environment jsdom
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { MarketBriefingResponse } from '@y0ngha/siglens-core';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
@@ -244,6 +244,41 @@ describe('useMarketBriefing', () => {
                     generatedAt: '2025-01-01T10:00:00Z',
                 });
             });
+            client.clear();
+        });
+    });
+
+    describe('enabled 옵션', () => {
+        it('enabled:false면 하이드레이션 뒤에도 SSE 요청을 보내지 않고 seed는 그대로 쓴다', async () => {
+            mockAction.mockResolvedValue(CACHED_BRIEFING_RESULT);
+            const { client, wrapper } = makeWrapper();
+            const { result } = renderHook(
+                () =>
+                    useMarketBriefing('us', PEEK_SEED, {
+                        enabled: false,
+                    }),
+                { wrapper }
+            );
+
+            // 하이드레이션 효과와 대기 중인 쿼리 마이크로태스크를 모두 비운다.
+            await act(async () => {});
+
+            expect({
+                calls: mockAction.mock.calls.length,
+                input: result.current.input,
+            }).toEqual({
+                calls: 0,
+                input: expect.objectContaining({ status: 'cached' }),
+            });
+            client.clear();
+        });
+
+        it('enabled를 생략하면 요청을 보낸다', async () => {
+            mockAction.mockResolvedValue(CACHED_BRIEFING_RESULT);
+            const { client, wrapper } = makeWrapper();
+            renderHook(() => useMarketBriefing('us'), { wrapper });
+
+            await waitFor(() => expect(mockAction).toHaveBeenCalledTimes(1));
             client.clear();
         });
     });

@@ -821,6 +821,11 @@ describe('/market 가장 최근 마감 시황 카드', () => {
             if (element.type === LatestMarketArticleCard && element.props)
                 found.push(element.props);
             walk(element.props?.children);
+            // 카드는 패널 안(브리핑 자리)에 놓이도록 `MarketContent`의 prop으로 넘어간다.
+            walk(
+                (element.props?.closeArticle as { card?: unknown } | undefined)
+                    ?.card
+            );
         };
         walk(tree);
         return found;
@@ -849,5 +854,148 @@ describe('/market 가장 최근 마감 시황 카드', () => {
 
         expect(await cardProps(KR_DASHBOARD_SCOPE)).toEqual([]);
         expect(mockLoadLatestIndexableArticle).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * 마감 뒤 구간(정규장 마감 ~ 다음 개장)에는 브리핑 자리에 마감 글 카드를 올린다. 이 라우트는 ISR(`revalidate = 3600`)이라
+ * **서버가 시각으로 가르면 경계가 캐시에 최대 한 시간 굳는다.** 그래서 서버는 재생성 시각의 판정을 초기값으로만 넘기고 카드 노드를 한 번만 만든다. 어느 쪽이 보일지는 클라이언트
+ * 시계가 정한다(`useIsClosedSessionDate`, 경계 동작은 `usCloseWindow`·`MarketSummaryPanel` 테스트가 본다).
+ */
+describe('/market 마감 글 카드 전환 (브리핑 자리)', () => {
+    const LATEST = {
+        slug: '2026-12-09',
+        title: '12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
+        summary: '9일 미국 증시는 대형주가 보합권에서 마감했어요.',
+    };
+
+    async function bodyTree(
+        scope: typeof US_DASHBOARD_SCOPE = US_DASHBOARD_SCOPE
+    ) {
+        const { MarketRouteBody } = await import('../MarketRouteBody');
+        return MarketRouteBody({ locale: 'ko', scope });
+    }
+
+    /** 트리에서 `type` 요소의 props를 모두 모은다(서버 컴포넌트는 호출되지 않은 요소로 남아 있다). */
+    function propsOf(tree: unknown, type: unknown): Record<string, unknown>[] {
+        const found: Record<string, unknown>[] = [];
+        const walk = (node: unknown): void => {
+            if (Array.isArray(node)) return node.forEach(walk);
+            if (typeof node !== 'object' || node === null) return;
+            const element = node as {
+                type?: unknown;
+                props?: { children?: unknown } & Record<string, unknown>;
+            };
+            if (element.type === type && element.props)
+                found.push(element.props);
+            walk(element.props?.children);
+        };
+        walk(tree);
+        return found;
+    }
+
+    beforeEach(() => {
+        mockLoadLatestIndexableArticle.mockReset();
+        mockLoadLatestIndexableArticle.mockResolvedValue(LATEST);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    interface CloseArticleProp {
+        sessionDate: string;
+        initialClosed: boolean;
+        card: { type: unknown; props: Record<string, unknown> };
+    }
+
+    async function closeArticleAt(at: string): Promise<CloseArticleProp> {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(at));
+        const [content] = propsOf(await bodyTree(), MarketContent);
+        return content.closeArticle as CloseArticleProp;
+    }
+
+    it('본문에 글 카드 노드를 한 번만 넘기고, 세션 날짜는 글 슬러그다', async () => {
+        const [content] = propsOf(await bodyTree(), MarketContent);
+        const { LatestMarketArticleCard } =
+            await import('@/widgets/market-article/LatestMarketArticleCard');
+
+        const closeArticle = content.closeArticle as CloseArticleProp;
+        expect({
+            sessionDate: closeArticle.sessionDate,
+            isCard: closeArticle.card.type === LatestMarketArticleCard,
+            props: closeArticle.card.props,
+        }).toEqual({
+            sessionDate: '2026-12-09',
+            isCard: true,
+            props: expect.objectContaining({
+                article: LATEST,
+                variant: 'card',
+                headingLevel: 'h3',
+                headingId: 'market-latest-article-heading',
+            }),
+        });
+    });
+
+    it('카드는 트리 전체에서 한 번만 나온다(RSC 페이로드·제목 id 중복 없음)', async () => {
+        const tree = await bodyTree();
+        const { LatestMarketArticleCard } =
+            await import('@/widgets/market-article/LatestMarketArticleCard');
+
+        // MarketContent의 prop 안 카드는 children 탐색에 잡히지 않으므로 트리 직계 카드가 0이어야 한다.
+        expect(propsOf(tree, LatestMarketArticleCard)).toEqual([]);
+    });
+
+    it('글이 없으면 카드를 넘기지 않고 브리핑이 그대로다', async () => {
+        mockLoadLatestIndexableArticle.mockResolvedValue(null);
+        const tree = await bodyTree();
+
+        expect(propsOf(tree, MarketContent)[0].closeArticle).toBeUndefined();
+    });
+
+    it('한국 화면은 글을 읽지도 넘기지도 않는다', async () => {
+        const tree = await bodyTree(KR_DASHBOARD_SCOPE);
+
+        expect(propsOf(tree, MarketContent)[0].closeArticle).toBeUndefined();
+        expect(mockLoadLatestIndexableArticle).not.toHaveBeenCalled();
+    });
+
+    /*
+     * 서버는 재생성 시각의 판정을 **초기값**으로만 넘긴다. 확정은 클라이언트 시계다(`useIsClosedSessionDate`). 그래서
+     * 경계가 캐시에 굳어도 마운트 뒤 한 번 맞춰진다. 카드 노드의 모양은 시각과 무관하다.
+     */
+    it.each([
+        ['장중', '2026-12-10T18:00:00Z', false],
+        ['마감 직전', '2026-12-10T20:59:59Z', false],
+        // 12-09 글의 구간은 12-09 마감 ~ 12-10 개장이라 12-10 마감 뒤에는 이 글의 구간이 아니다.
+        ['마감 직후(다음 세션 글이 아직 없음)', '2026-12-10T21:00:00Z', false],
+        ['글 세션의 마감 직후', '2026-12-09T21:00:00Z', true],
+        ['글 세션 다음 개장 직전', '2026-12-10T14:29:59Z', true],
+        ['글 세션 다음 개장 직후', '2026-12-10T14:30:00Z', false],
+    ])(
+        'initialClosed는 재생성 시각으로 정해진다(%s)',
+        async (_l, at, expected) => {
+            const closeArticle = await closeArticleAt(at);
+
+            expect({
+                sessionDate: closeArticle.sessionDate,
+                initialClosed: closeArticle.initialClosed,
+                card: closeArticle.card.props.article,
+            }).toEqual({
+                sessionDate: '2026-12-09',
+                initialClosed: expected,
+                card: LATEST,
+            });
+        }
+    );
+
+    it('페이지는 여전히 ISR 리터럴 revalidate이고 요청 데이터(headers·cookies)를 읽지 않는다', () => {
+        expect(pageModule.revalidate).toBe(3600);
+        const source = blankComments(
+            readFileSync('src/app/[locale]/market/MarketRouteBody.tsx', 'utf8')
+        );
+        // 시계(`new Date()`)는 `MarketContent`의 dateHour처럼 ISR에서 허용된다. 요청 의존 API만 동적으로 뒤집는다.
+        expect(source).not.toMatch(/\b(headers|cookies|connection)\(/);
     });
 });

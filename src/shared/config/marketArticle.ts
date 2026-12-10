@@ -7,8 +7,25 @@ import { isDefaultOnFlagEnabled } from '@/shared/lib/defaultOnEnvFlag';
  * `/market` 화면을 바꾸지 않는다.
  */
 
-/** 금 선물 시세 심볼(FMP). 유가·천연가스·달러 인덱스는 FMP가 402라 이 단계에서는 싣지 않는다. */
+/** 금 선물 시세 심볼(FMP). 금은 장 마감 뒤 FMP 시세를 직접 읽는다(다른 자산은 `macro_snapshots`). */
 export const GOLD_SYMBOL = 'GCUSD';
+
+/** 가격 앞에 `$`를 붙이지 않는 자산: 지수 포인트(`^NDX`, 달러 인덱스)와 원화 환율. */
+const NON_USD_PRICE_PREFIX: Readonly<Record<string, string>> = {
+    '^NDX': '',
+    'DX-Y.NYB': '',
+    'KRW=X': '₩',
+};
+
+/** 표에서 이 심볼의 가격 앞에 붙는 기호. 모르는 심볼은 `fallback`(달러)이다. */
+export function articleAssetPricePrefix(
+    symbol: string,
+    fallback: string
+): string {
+    return Object.hasOwn(NON_USD_PRICE_PREFIX, symbol)
+        ? NON_USD_PRICE_PREFIX[symbol]
+        : fallback;
+}
 
 /**
  * 사이트맵에 싣는 글의 범위(일). 좁게 시작해 색인이 따라오는 것을 보고 넓힌다(spec §14-7).

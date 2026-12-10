@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
 import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorLabels';
 import { getFreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
+import { DrizzleMacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
 import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import { revalidateMarketArticle } from '@/entities/market-article/api/marketArticleStaticCache';
 import {
@@ -39,6 +40,7 @@ const INGEST_ANALYZE_LIMIT = 8;
 export function createMarketReportDeps(): MarketReportDeps {
     const { db } = getDatabaseClient();
     const repository = new DrizzleMarketArticleRepository(db);
+    const macroRepository = new DrizzleMacroSnapshotRepository(db);
     const provider = marketDataProviderFor('us');
     return {
         repository,
@@ -71,6 +73,8 @@ export function createMarketReportDeps(): MarketReportDeps {
                     readLatestMarketNewsDigest('general', DEFAULT_LOCALE),
                 listGeneralNews: () =>
                     getMarketNewsList(CATEGORY_CONFIG.general.sentinel),
+                readMacroNearest: (instrument, at, toleranceMin) =>
+                    macroRepository.readNearest(instrument, at, toleranceMin),
             }),
         buildTitle: async snapshot => {
             const t = await getTranslations({

@@ -7,7 +7,7 @@ import {
     type MarketArticleSource,
     type MarketArticleTopic,
     type MarketArticleVerification,
-    type UsCloseSnapshotV1,
+    type UsCloseSnapshot,
 } from '../model';
 
 /**
@@ -58,10 +58,25 @@ function isSource(value: unknown): value is MarketArticleSource {
     );
 }
 
-function isSnapshot(value: unknown): value is UsCloseSnapshotV1 {
+/**
+ * 시세 행의 같은 시각 비교 값(v2)은 있으면 유한한 숫자여야 한다. 문자열이나 NaN이 들어오면 화면이 `NaN%`를
+ * 그리므로 읽을 때 거른다. 행의 나머지 필드는 쓰기 경로 하나가 같은 타입으로 만든다.
+ */
+function hasValidSameTimeValues(rows: readonly unknown[]): boolean {
+    return rows.every(
+        row =>
+            isPlainRecord(row) &&
+            (row.vsPrevSameTimePct === undefined ||
+                (typeof row.vsPrevSameTimePct === 'number' &&
+                    Number.isFinite(row.vsPrevSameTimePct)))
+    );
+}
+
+/** v1·v2를 모두 읽는다. v1에는 `vsPrevSameTimePct`가 없어 그 검사는 값이 있을 때만 의미가 있다. */
+function isSnapshot(value: unknown): value is UsCloseSnapshot {
     return (
         isPlainRecord(value) &&
-        value.schemaVersion === 1 &&
+        (value.schemaVersion === 1 || value.schemaVersion === 2) &&
         value.market === 'us' &&
         value.kind === 'close' &&
         typeof value.sessionDate === 'string' &&
@@ -71,11 +86,14 @@ function isSnapshot(value: unknown): value is UsCloseSnapshotV1 {
         Array.isArray(value.releasedToday) &&
         Array.isArray(value.news) &&
         isStringArray(value.missing) &&
-        isPlainRecord(value.nextSession)
+        isPlainRecord(value.nextSession) &&
+        hasValidSameTimeValues(value.indices) &&
+        hasValidSameTimeValues(value.sectors) &&
+        hasValidSameTimeValues(value.assets)
     );
 }
 
-export function parseSnapshot(raw: unknown, slug: string): UsCloseSnapshotV1 {
+export function parseSnapshot(raw: unknown, slug: string): UsCloseSnapshot {
     if (!isSnapshot(raw)) throw new MarketArticleRowError(slug, 'data');
     return raw;
 }

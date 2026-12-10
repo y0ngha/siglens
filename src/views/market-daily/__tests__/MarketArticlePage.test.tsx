@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import {
     ARTICLE_TITLE,
@@ -9,6 +9,7 @@ import {
     FIXTURE_ECONOMIC_ROW,
     FIXTURE_NARRATIVE,
     buildUsCloseSnapshot,
+    buildUsCloseSnapshotV2,
 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import type { Locale } from '@/shared/i18n/locales';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
@@ -413,4 +414,67 @@ describe('MarketArticlePage - 아침 메일 카드', () => {
             ).not.toBeInTheDocument();
         }
     );
+});
+
+describe('MarketArticlePage - 자산 표 (스냅샷 v1·v2)', () => {
+    it('v2 글은 새 자산 행과 "전 거래일 같은 시각 대비" 열을 그린다', async () => {
+        await renderPage(marketArticleRecord({}, buildUsCloseSnapshotV2()));
+
+        const table = screen.getByRole('table', { name: t.assetsCaptionV2 });
+        expect(
+            within(table)
+                .getAllByRole('columnheader')
+                .map(h => h.textContent)
+        ).toEqual([t.colName, t.colPrice, t.colChange, t.colVsSameTime]);
+        const wti = within(table).getByRole('row', { name: /WTI/ });
+        expect(within(wti).getByText('-1.36%')).toBeInTheDocument();
+        expect(
+            within(table).getByRole('row', { name: /원\/달러/ })
+        ).toHaveTextContent('₩1,432.5');
+        expect(
+            within(table).getByRole('row', { name: /비트코인/ })
+        ).toBeInTheDocument();
+    });
+
+    it('v1 글은 금 한 줄이고 같은 시각 대비 열이 없다', async () => {
+        await renderPage();
+
+        const table = screen.getByRole('table', { name: t.assetsCaption });
+        expect(
+            within(table)
+                .getAllByRole('columnheader')
+                .map(h => h.textContent)
+        ).toEqual([t.colName, t.colPrice, t.colChange]);
+        expect(within(table).getAllByRole('row')).toHaveLength(2);
+    });
+
+    it('제목과 표 이름은 스냅샷 버전에 맞는 키를 쓴다(v1은 금 문구, v2는 주요 자산 문구)', async () => {
+        await renderPage();
+        const v1 = {
+            heading: screen.queryByRole('heading', { name: t.assetsHeading }),
+            newHeading: screen.queryByRole('heading', {
+                name: t.assetsHeadingV2,
+            }),
+        };
+        cleanup();
+        await renderPage(marketArticleRecord({}, buildUsCloseSnapshotV2()));
+        const v2 = {
+            heading: screen.queryByRole('heading', { name: t.assetsHeading }),
+            newHeading: screen.queryByRole('heading', {
+                name: t.assetsHeadingV2,
+            }),
+        };
+
+        expect({
+            v1: [v1.heading !== null, v1.newHeading !== null],
+            v2: [v2.heading !== null, v2.newHeading !== null],
+        }).toEqual({ v1: [true, false], v2: [false, true] });
+    });
+
+    it('섹터 표에는 같은 시각 대비 열이 없다(섹터 ETF는 macro_snapshots에 없다)', async () => {
+        await renderPage(marketArticleRecord({}, buildUsCloseSnapshotV2()));
+
+        const sectors = screen.getByRole('table', { name: t.sectorsCaption });
+        expect(within(sectors).getAllByRole('columnheader')).toHaveLength(3);
+    });
 });

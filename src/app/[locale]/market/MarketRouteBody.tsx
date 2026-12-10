@@ -1,12 +1,13 @@
 import { HydrationBoundary } from '@tanstack/react-query';
 import { getTranslations } from 'next-intl/server';
-import { Suspense, type ReactElement } from 'react';
+import { Suspense, type ReactElement, type ReactNode } from 'react';
 import { loadLatestIndexableArticleStatic } from '@/entities/market-article/api/marketArticleStaticCache';
 import { peekBriefingStatic } from '@/entities/market-summary/api/briefingStaticCache';
 import {
     SIGNAL_HUBS,
     signalHubPath,
 } from '@/entities/signal-history/lib/signalHubs';
+import { closedSessionDateAt } from '@/shared/api/market/usCloseWindow';
 import { DEFAULT_DASHBOARD_TIMEFRAME } from '@/shared/config/dashboard-tickers';
 import {
     toClientScope,
@@ -70,11 +71,29 @@ interface MarketScopeProps {
     readonly scope: DashboardScope;
 }
 
+interface MarketContentProps extends MarketScopeProps {
+    /**
+     * 마감 글 카드(미국 화면만). 서버가 한 번만 만들고, 패널이 클라이언트 시계로 자리를 정한다(마감 뒤 구간은
+     * 브리핑 자리, 장중은 브리핑 아래) — 이 본문은 ISR이라 여기서 시각으로 가르면 경계가 캐시에 굳는다.
+     * `initialClosed`는 재생성 시각의 판정으로, 서버 렌더·하이드레이션의 초기값일 뿐 확정이 아니다.
+     */
+    readonly closeArticle?: {
+        readonly sessionDate: string;
+        readonly card: ReactNode;
+        readonly initialClosed: boolean;
+    };
+}
+
 /**
  * ISR-safe 시장 본문(패널 2개 + 전 섹터 크롤 텍스트). 서버 searchParams를 읽지 않는다 —
  * timeframe/sector는 `SectorSignalPanel`이 클라에서 `useUrlSearchParam`으로 읽는다. 그 훅의
  * 서버 스냅샷이 `null`이라 패널은 아래 seed의 기본 섹터/timeframe으로 서버 렌더되고(CSR
  * bailout 없음) 딥링크는 하이드레이션 직후 반영된다.
+ *
+ * 마감 글 카드(`closeArticle`)는 서버가 만들어 두고 **놓을지는 클라이언트가 시계로** 정한다: 정규장 마감부터 다음 개장
+ * 전까지, 그 세션의 글이 나왔으면 브리핑 대신 글 카드를 보인다. 이 페이지는 `revalidate = 3600`이라 서버가 시각으로
+ * 갈랐다면 마감·개장 뒤 최대 한 시간 동안 낡은 쪽이 굳는다(`useIsClosedSessionDate`). 서버는 재생성 시각의 판정을
+ * 초기값(`initialClosed`)으로만 넘겨 하이드레이션 뒤 자리 바뀜(DS-5)을 줄인다.
  *
  * 데이터 흐름:
  *   1. getMarketSummaryStatic / getSectorSignalsStatic — unstable_cache (1h)
@@ -84,7 +103,8 @@ interface MarketScopeProps {
  */
 export async function MarketContent({
     scope,
-}: MarketScopeProps): Promise<ReactElement> {
+    closeArticle,
+}: MarketContentProps): Promise<ReactElement> {
     // ISR date-hour 키: 같은 시간대면 같은 캐시 브리핑 peek를 읽는다 — 매 렌더 summary 전체를
     // 해싱하지 않는다.
     const dateHour = new Date().toISOString().slice(0, ISO_DATE_HOUR_SLICE_END);
@@ -143,6 +163,7 @@ export async function MarketContent({
                     <MarketSummaryPanel
                         scope={clientScope}
                         peekSeed={peekSeed}
+                        closeArticle={closeArticle}
                     />
                 </Suspense>
             </HydrationBoundary>
@@ -288,16 +309,30 @@ export async function MarketRouteBody({
                     raw HTML에 숨김 청크를 남겨 JS 없는 크롤러에게 본문을 가린다.
                     클라 전용 경계(`MarketSummaryPanel`·`SectorSignalPanel`)는 `MarketContent`
                     안에서 유지한다. */}
-                <MarketContent scope={scope} />
-                {latestArticle !== null && (
-                    <div className="mx-auto w-full max-w-6xl px-4 pb-6">
-                        <LatestMarketArticleCard
-                            article={latestArticle}
-                            variant="card"
-                            headingId="market-latest-article-heading"
-                        />
-                    </div>
-                )}
+                <MarketContent
+                    scope={scope}
+                    closeArticle={
+                        latestArticle === null
+                            ? undefined
+                            : {
+                                  sessionDate: latestArticle.slug,
+                                  // 재생성 시각의 판정. `revalidate` 페이지에서 시계를 읽어도 동적으로 뒤집히지 않는다
+                                  // (`MarketContent`의 `dateHour`가 이미 같은 일을 한다. cacheComponents 꺼짐).
+                                  initialClosed:
+                                      closedSessionDateAt(new Date()) ===
+                                      latestArticle.slug,
+                                  // 브리핑 구역(`h2` 제목 아래 `h3`)에 들어가는 자리라 제목 단계를 맞춘다. 한 노드를 한 곳에서만 그린다.
+                                  card: (
+                                      <LatestMarketArticleCard
+                                          article={latestArticle}
+                                          variant="card"
+                                          headingLevel="h3"
+                                          headingId="market-latest-article-heading"
+                                      />
+                                  ),
+                              }
+                    }
+                />
                 <MarketSignalHubLinks />
                 {/*
                  * 디렉터리 진입 — 이 페이지는 섹터 신호가 잡힌 종목만 보여주므로
