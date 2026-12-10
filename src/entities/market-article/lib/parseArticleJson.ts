@@ -178,9 +178,7 @@ function isActiveIssue(value: unknown): boolean {
  * v3의 박제된 활성 이슈. 없으면(`undefined`) 통과하고, 있으면 1~3건의 완전한 항목이어야 한다. 화면이 슬러그로 링크를 만들어
  * 그리므로 모양이 틀린 항목은 읽을 때 거른다(빈 배열도 "없음"은 필드 생략이라 틀린 값으로 본다).
  */
-function hasValidActiveIssues(value: Record<string, unknown>): boolean {
-    if (value.schemaVersion !== 3) return true;
-    const { activeIssues } = value;
+function isValidActiveIssues(activeIssues: unknown): boolean {
     if (activeIssues === undefined) return true;
     return (
         Array.isArray(activeIssues) &&
@@ -188,6 +186,11 @@ function hasValidActiveIssues(value: Record<string, unknown>): boolean {
         activeIssues.length <= MARKET_ISSUE_ACTIVE_LIMIT &&
         activeIssues.every(isActiveIssue)
     );
+}
+
+function hasValidActiveIssues(value: Record<string, unknown>): boolean {
+    if (value.schemaVersion !== 3) return true;
+    return isValidActiveIssues(value.activeIssues);
 }
 
 /** v3의 시장 기대. 없음(`null`)이거나, 화면이 그대로 그리는 줄들이 모양을 갖춰야 한다(깨진 줄은 `NaN%`로 보인다). */
@@ -259,6 +262,7 @@ function isPreopenSnapshot(value: unknown): value is UsPreopenSnapshot {
         isTodaySchedule(value.today) &&
         isPreviousClose(value.previousClose) &&
         isValidExpectations(value.expectations) &&
+        isValidActiveIssues(value.activeIssues) &&
         Array.isArray(value.news) &&
         isStringArray(value.missing)
     );

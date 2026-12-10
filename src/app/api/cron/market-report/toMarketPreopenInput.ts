@@ -16,6 +16,7 @@ import {
     formatMoney,
     formatSignedPct,
 } from './toMarketWrapInput';
+import { toWrapActiveIssues } from './toWrapActiveIssues';
 import { toWrapExpectations } from './toWrapExpectations';
 
 /*
@@ -87,6 +88,7 @@ export function toMarketPreopenInput(
 ): MarketWrapPreopenInput {
     const { today } = snapshot;
     const expectations = toWrapExpectations(snapshot.expectations);
+    const activeIssues = toWrapActiveIssues(snapshot.activeIssues);
     return {
         session: 'preopen',
         dateLabel: dateLabelOf(snapshot.sessionDate),
@@ -124,6 +126,7 @@ export function toMarketPreopenInput(
                   },
               }),
         ...(expectations === undefined ? {} : { expectations }),
+        ...(activeIssues === undefined ? {} : { activeIssues }),
         articles: snapshot.news.map(item => ({
             id: item.id,
             publisher: item.publisher,

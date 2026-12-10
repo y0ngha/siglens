@@ -25,6 +25,7 @@ import {
     type ExpectationsTableRow,
 } from '@/widgets/market-article/ui/ExpectationsTable';
 import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
+import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { buildExpectationRows } from './lib/buildExpectationRows';
 import { referencedSources } from './lib/referencedSources';
 import { ArticleSection as Section } from './ui/ArticleSection';
@@ -67,6 +68,8 @@ export async function MarketPreopenArticlePage({
         DEFAULT_LOCALE
     );
     const { today, previousClose, expectations } = snapshot;
+    // 글을 쓸 때 활성이던 이슈. 라이브로 다시 읽지 않아 글이 발행된 그대로 남는다(마감 글과 같다).
+    const activeIssues = snapshot.activeIssues ?? [];
     const hasCorporate =
         today.earnings.length > 0 || today.exDividends.length > 0;
     const hasSchedule = today.economic.length > 0 || hasCorporate;
@@ -172,6 +175,21 @@ export async function MarketPreopenArticlePage({
                             <span aria-hidden="true">→</span>
                         </Link>
                     </Section>
+                )}
+
+                {activeIssues.length > 0 && (
+                    <div className="mt-10">
+                        <ActiveIssuesStrip
+                            issues={activeIssues.map(issue => ({
+                                slug: issue.slug,
+                                titleKo: issue.title,
+                                summaryKo: issue.summary,
+                            }))}
+                            variant="embedded"
+                            headingId="market-preopen-issues"
+                            heading={t('issuesHeading')}
+                        />
+                    </div>
                 )}
 
                 {/* 광고: 본문(서술과 표) 뒤, 오늘 일정 앞. 한 칸이고 서술이 있는 글에만 둔다(마감 글과 같은 규칙). 광고 라벨은 화면 로케일이라 `lang="ko"` 안에서 자기 `lang`을 단다. */}

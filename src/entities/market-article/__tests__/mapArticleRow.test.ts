@@ -750,6 +750,39 @@ describe('toPreopenArticleRecord: 장 시작 전 스냅샷', () => {
         );
     });
 
+    it('활성 이슈는 JSON 왕복을 거쳐도 같고, 없는 스냅샷은 필드가 없는 채로 읽힌다', () => {
+        const withIssues = buildUsPreopenSnapshot({
+            activeIssues: FIXTURE_ACTIVE_ISSUES,
+        });
+
+        const read = toPreopenArticleRecord(preopenRow(withIssues));
+        const none = toPreopenArticleRecord(preopenRow());
+
+        expect(read.data).toEqual(withIssues);
+        expect('activeIssues' in none.data).toBe(false);
+    });
+
+    it.each([
+        ['빈 배열', []],
+        ['4건', [...FIXTURE_ACTIVE_ISSUES, FIXTURE_ACTIVE_ISSUES[0]]],
+        ['배열이 아님', 'fomc'],
+        ['슬러그 없음', [{ ...FIXTURE_ACTIVE_ISSUES[0], slug: undefined }]],
+        ['빈 제목', [{ ...FIXTURE_ACTIVE_ISSUES[0], title: '' }]],
+        ['빈 요약', [{ ...FIXTURE_ACTIVE_ISSUES[0], summary: '' }]],
+        ['모르는 주제', [{ ...FIXTURE_ACTIVE_ISSUES[0], topic: 'sports' }]],
+        [
+            '첫 보도 시각이 문자열이 아님',
+            [{ ...FIXTURE_ACTIVE_ISSUES[0], firstSeenAt: 1 }],
+        ],
+        ['null 항목', [null]],
+    ])('활성 이슈가 틀리면 던진다: %s', (_name, activeIssues) => {
+        const data = { ...buildUsPreopenSnapshot(), activeIssues };
+
+        expect(() => toPreopenArticleRecord(preopenRow(data))).toThrow(
+            MarketArticleRowError
+        );
+    });
+
     it('장 마감 글 읽기(toArticleRecord)는 장 시작 전 스냅샷을 받지 않는다', () => {
         expect(() => toArticleRecord(preopenRow())).toThrow(
             MarketArticleRowError
