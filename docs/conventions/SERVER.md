@@ -577,7 +577,6 @@ A cursor over a rotating or paged backlog moves by the number of units processed
 page size. A run cut short by a deadline, cap or overflow that advances the full size skips the unprocessed units for a
 whole rotation.
 
-- ❌ `cursor += TICK_SIZE;` after a loop that broke out at the deadline.
 - ✅ `cursor += attemptedCount;`
 
 ---

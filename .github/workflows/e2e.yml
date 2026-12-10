@@ -227,6 +227,21 @@ jobs:
               env:
                   TEST_DATABASE_URL: postgres://siglens:siglens@localhost:5433/siglens_e2e
 
+            # Turbopack 컴파일 캐시(`.next/cache/turbopack`)를 이어 쓴다. 야간 실행(master)이 저장한 것을 PR이 복원만
+            # 한다. 같은 `.next/cache`의 데이터 캐시(`fetch-cache`)는 이어 쓰지 않는다 — 이전 빌드가 받은 데이터가
+            # prerender 결과에 섞이면 안 된다. 아래 빌드는 `SIGLENS_KEEP_NEXT_CACHE=1`이라 이 디렉터리만 남기고
+            # 나머지를 지운다(scripts/clear-next-build.mjs).
+            # 키는 빌드 설정을 정하는 입력(lockfile·Node·next.config.ts·.env.e2e의 빌드 시점 값)으로
+            # 묶고(package.json은 릴리스마다 version이 바뀌어 넣지 않는다, TOOLCHAIN.md#TC-43), 소스 변경은 Turbopack이 파일 단위로 무효화한다. 키가 바뀐 첫 PR은 한 번 콜드로 빌드한다.
+            # 로컬 측정: 컴파일 35.5초 → 4.0초, 타입 검사 25.9초 → 3.3초.
+            - name: Restore Next build cache
+              if: github.event_name == 'pull_request'
+              uses: actions/cache/restore@v4
+              with:
+                  path: .next/cache/turbopack
+                  key: next-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc', 'next.config.ts', '.env.e2e') }}-${{ github.run_id }}
+                  restore-keys: next-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc', 'next.config.ts', '.env.e2e') }}-
+
             # 프로덕션 빌드를 Playwright webServer 밖에서 미리 한다. 위에서 백그라운드로
             # 시작한 브라우저 설치와 겹치게 하려는 것이다 — webServer 안에서 빌드하면
             # `playwright test`가 브라우저 설치를 기다린 **뒤에야** 빌드가 시작된다.
@@ -238,6 +253,18 @@ jobs:
               run: node_modules/.bin/dotenv -e .env.e2e -- yarn build
               env:
                   CI: '1'
+                  SIGLENS_KEEP_NEXT_CACHE: '1'
+
+            # 야간 실행에서만, 한 샤드만 저장한다(샤드마다 같은 빌드다). 야간은 복원 없이 빈 상태에서 빌드해
+            # 지워진 모듈의 옛 항목이 쌓이지 않게 한다. 압축 전 400MB 안팎이라 PR에서는 저장하지 않는다. 야간마다
+            # 새 항목이 생기고 PR은 가장 최근 것만 읽으므로 옛 항목은 7일 동안 안 쓰이면 GitHub이 지운다.
+            # 병합 뒤 첫 야간 실행 전과 키가 바뀐 직후의 PR은 콜드로 빌드한다.
+            - name: Save Next build cache
+              if: github.event_name != 'pull_request' && matrix.shard == 1
+              uses: actions/cache/save@v4
+              with:
+                  path: .next/cache/turbopack
+                  key: next-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc', 'next.config.ts', '.env.e2e') }}-${{ github.run_id }}
 
             # 정상이면 설치가 앞 스텝(백엔드 기동·build)과 겹쳐 끝나 있어 여기서는 거의 기다리지
             # 않는다. 840초는 설치 스텝의 최악(790초, 위 주석)보다 길다.
