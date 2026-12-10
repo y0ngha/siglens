@@ -1,4 +1,6 @@
-vi.mock('@/entities/guide/api', () => ({ loadGuideCatalog: vi.fn() }));
+vi.mock('@/entities/guide/api', () => ({
+    loadGuideCatalog: vi.fn(),
+}));
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForBuildDegrade: vi.fn().mockResolvedValue(undefined),
 }));
@@ -311,6 +313,28 @@ describe('/guide/[category]/[slug]', () => {
         expect(metadata.robots).toEqual(
             expect.objectContaining({ index: true })
         );
+    });
+
+    describe('생성 해설(감사를 통과해 카탈로그에 든 것만 공개)', () => {
+        it('감사를 통과한 생성 해설(카탈로그에 있음)은 ko에서 색인한다', async () => {
+            const audited = guideEntry({ slug: 'fomc', category: 'macro' });
+            setCatalog({ entries: [...CATALOG.entries, audited] });
+
+            const metadata = await entryMetadata(entryParams('macro', 'fomc'));
+
+            expect(metadata.robots).toEqual(
+                expect.objectContaining({ index: true })
+            );
+        });
+
+        it('카탈로그에 없는 해설(감사 전·감사 실패·내린 글)은 404다', async () => {
+            await expect(
+                entryMetadata(entryParams('macro', 'cpi'))
+            ).rejects.toThrow('NEXT_NOT_FOUND');
+            await expect(
+                GuideEntryRoute(entryParams('macro', 'cpi'))
+            ).rejects.toThrow('NEXT_NOT_FOUND');
+        });
     });
 
     it('비-ko 로케일은 noindex이고 canonical에 접두사가 붙는다', async () => {

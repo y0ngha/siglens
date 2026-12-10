@@ -1,4 +1,4 @@
-import type { GuideCategory } from '@/entities/guide/types';
+import type { GuideSeedCategory } from '@/entities/guide/types';
 import type { FearGreedDataMarket } from '@/shared/config/fearGreedData';
 
 /*
@@ -167,7 +167,7 @@ export const MAIN_COPY = {
             title: '전략과 이론',
             note: '차트 분석에 쓰는 전략과 이론 용어',
         },
-    } satisfies Record<GuideCategory, { title: string; note: string }>,
+    } satisfies Record<GuideSeedCategory, { title: string; note: string }>,
     rss: {
         title: '시장 브리핑 RSS',
         note: '미국과 한국 시장 브리핑, 거시 경제 브리핑, 뉴스 요약, 미국 증시 마감 시황의 최신 글',

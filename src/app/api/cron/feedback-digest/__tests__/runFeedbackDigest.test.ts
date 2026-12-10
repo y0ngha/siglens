@@ -271,3 +271,174 @@ describe('runFeedbackDigest', () => {
         });
     });
 });
+
+describe('runFeedbackDigest 주간 발행 목록 구역', () => {
+    const MONDAY_KST = NOW; // 2026-11-09 09:05 KST, 월요일
+    const TUESDAY_KST = new Date('2026-11-10T00:05:00Z');
+    const SECRET = 'digest-secret-digest-secret-digest-1';
+    const ITEM = {
+        slug: 'cpi',
+        title: '소비자물가지수(CPI)란',
+        generatedAt: new Date('2026-11-06T04:40:00Z'),
+    };
+
+    beforeEach(() => {
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    function withExplainers(
+        items = [ITEM],
+        overrides: { enabled?: boolean; secret?: string | null } = {}
+    ) {
+        const base = makeDeps();
+        const listPublishedSince = vi.fn().mockResolvedValue(items);
+        return {
+            ...base,
+            listPublishedSince,
+            deps: {
+                ...base.deps,
+                explainers: {
+                    enabled: overrides.enabled ?? true,
+                    repository: { listPublishedSince },
+                    secret:
+                        overrides.secret === undefined
+                            ? SECRET
+                            : overrides.secret,
+                    siteUrl: 'https://siglens.io',
+                },
+            },
+        };
+    }
+
+    it('KST 월요일이면 지난 7일의 발행 목록을 읽어 피드백 메일 아래에 붙인다', async () => {
+        const { deps, listPublishedSince, notifier } = withExplainers();
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        expect(listPublishedSince).toHaveBeenCalledWith(
+            new Date(MONDAY_KST.getTime() - 7 * DAY)
+        );
+        const mail = notifier.mock.lastCall?.[0];
+        expect(mail.subject).toContain('AI 응답 피드백 요약');
+        expect(mail.text).toContain('[이번 주 발행 목록 (생성 해설)]');
+        expect(mail.text).toContain('소비자물가지수(CPI)란');
+        expect(mail.text).toContain('/api/explainer/unpublish?slug=cpi');
+        expect(mail.html).toContain('<hr>');
+    });
+
+    it('UTC로는 일요일이어도 KST로 월요일이면 붙인다', async () => {
+        const { deps, listPublishedSince } = withExplainers();
+
+        await runFeedbackDigest(new Date('2026-11-08T23:30:00Z'), deps);
+
+        expect(listPublishedSince).toHaveBeenCalledTimes(1);
+    });
+
+    it('월요일이 아니면 읽지도 붙이지도 않는다', async () => {
+        const { deps, listPublishedSince, notifier } = withExplainers();
+
+        await runFeedbackDigest(TUESDAY_KST, deps);
+
+        expect(listPublishedSince).not.toHaveBeenCalled();
+        expect(notifier.mock.lastCall?.[0].text).not.toContain('발행 목록');
+    });
+
+    it('그날 피드백이 0건이어도 월요일에는 구역만 단독으로 보낸다(제목은 발행 목록)', async () => {
+        const base = withExplainers();
+        base.deps.repository.listAiFeedbackSince = vi
+            .fn()
+            .mockResolvedValue([]);
+
+        await runFeedbackDigest(MONDAY_KST, base.deps);
+
+        expect(base.notifier).toHaveBeenCalledTimes(1);
+        const mail = base.notifier.mock.lastCall?.[0];
+        expect(mail.subject).toBe('[SIGLENS] 이번 주 발행 목록 2026-11-09');
+        expect(mail.text).toContain('소비자물가지수(CPI)란');
+    });
+
+    it('해설 크론이 꺼져 있고 지난주에도 발행이 없으면 구역을 만들지 않는다', async () => {
+        const { deps, notifier } = withExplainers([], { enabled: false });
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        expect(notifier.mock.lastCall?.[0].text).not.toContain('발행 목록');
+    });
+
+    it('해설 크론이 꺼져 있어도 지난주에 발행한 글이 있으면 목록을 보낸다', async () => {
+        const { deps, notifier } = withExplainers([ITEM], { enabled: false });
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        expect(notifier.mock.lastCall?.[0].text).toContain(
+            '소비자물가지수(CPI)란'
+        );
+    });
+
+    it('켜져 있는데 이번 주 발행이 없으면 없다는 한 줄을 싣는다', async () => {
+        const { deps, notifier } = withExplainers([]);
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        expect(notifier.mock.lastCall?.[0].text).toContain(
+            '이번 주에 새로 발행한 해설이 없어요'
+        );
+    });
+
+    it('서명 비밀값이 없으면 내리기 링크 없이 목록만 싣는다', async () => {
+        const { deps, notifier } = withExplainers([ITEM], { secret: null });
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        const text = notifier.mock.lastCall?.[0].text as string;
+        expect(text).toContain('소비자물가지수(CPI)란');
+        expect(text).not.toContain('/api/explainer/unpublish');
+    });
+
+    it('목록 조회가 실패해도 일일 피드백 요약은 보낸다', async () => {
+        const { deps, listPublishedSince, notifier } = withExplainers();
+        listPublishedSince.mockRejectedValue(new Error('db down'));
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        expect(notifier).toHaveBeenCalledTimes(1);
+        expect(notifier.mock.lastCall?.[0].text).not.toContain('발행 목록');
+    });
+
+    it('explainers 의존성이 없으면(기존 호출) 아무것도 바뀌지 않는다', async () => {
+        const { deps, notifier } = makeDeps();
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        expect(notifier.mock.lastCall?.[0].text).not.toContain('발행 목록');
+    });
+
+    it('품질 구역과 발행 목록이 함께 붙을 때 순서는 품질, 발행 목록이다', async () => {
+        const { deps, notifier } = withExplainers();
+        const quality = {
+            enabled: true,
+            repository: {
+                loadWindow: vi.fn().mockResolvedValue({
+                    rows: [],
+                    truncated: false,
+                    dislikes: 2,
+                }),
+            },
+            random: () => 0.5,
+        };
+
+        await runFeedbackDigest(new Date('2026-12-21T00:05:00Z'), {
+            ...deps,
+            chatQuality: quality as never,
+        });
+
+        const text = notifier.mock.lastCall?.[0].text as string;
+        expect(text.indexOf('주간 대화 품질')).toBeGreaterThan(-1);
+        expect(text.indexOf('이번 주 발행 목록')).toBeGreaterThan(
+            text.indexOf('주간 대화 품질')
+        );
+    });
+});

@@ -31,11 +31,12 @@ vi.mock('next/cache', () => ({
         },
 }));
 
+import { renderSql } from '@/__tests__/utils/renderSql';
 import { loadGuideCatalog } from '@/entities/guide/api';
 
 /** `.select().from().innerJoin().where()` 체인의 끝에서 rows를 돌려준다. */
 function dbReturning(result: Promise<unknown>) {
-    const where = vi.fn(() => result);
+    const where = vi.fn((_filter?: unknown) => result);
     const innerJoin = vi.fn(() => ({ where }));
     const from = vi.fn(() => ({ innerJoin }));
     selectMock.mockReturnValue({ from });
@@ -136,5 +137,27 @@ describe('loadGuideCatalog', () => {
             expect.stringContaining('[guide]'),
             expect.any(Error)
         );
+    });
+});
+
+describe('loadGuideCatalog 항목 조건', () => {
+    beforeEach(() => {
+        selectMock.mockReset();
+        isOfflineBuildMock.mockReturnValue(false);
+        getDatabaseClientMock.mockReturnValue({
+            db: { select: selectMock },
+        });
+    });
+
+    it('운영자가 내린 글을 빼고, 시드이거나 감사를 통과한 항목만 읽는다', async () => {
+        const { where } = dbReturning(Promise.resolve([dbRow('ko')]));
+
+        await loadGuideCatalog('ko');
+
+        // 항목 조건은 `내리지 않음 AND (시드 OR 감사 통과)`로 묶여야 한다 — 괄호가 빠지면 내린 시드 글이 다시 보인다.
+        expect(renderSql(where.mock.lastCall?.[0])).toEqual({
+            sql: '("guide_entry_contents"."locale" in ($1) and ("guide_entries"."unpublished_at" is null and ("guide_entries"."origin" = $2 or "guide_entries"."audit_passed_at" is not null)))',
+            params: ['ko', 'seed'],
+        });
     });
 });

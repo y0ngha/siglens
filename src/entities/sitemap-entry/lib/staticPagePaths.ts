@@ -1,4 +1,7 @@
-import { GUIDE_CATEGORIES } from '@/entities/guide/types';
+import {
+    GUIDE_CATEGORIES,
+    GUIDE_SEED_CATEGORIES,
+} from '@/entities/guide/types';
 import { GUIDE_PATH, guideCategoryPath } from '@/shared/lib/guidePaths';
 import {
     ABOUT_PATH,
@@ -24,7 +27,7 @@ export const STATIC_PAGE_PATHS = [
     BACKTESTING_PATH,
     // 차트 가이드 허브·카테고리. 항목(90개)은 DB에서 오므로 여기 담지 않는다 — sitemap으로 충분하다.
     GUIDE_PATH,
-    ...GUIDE_CATEGORIES.map(guideCategoryPath),
+    ...GUIDE_SEED_CATEGORIES.map(guideCategoryPath),
 ] as const;
 
 /**

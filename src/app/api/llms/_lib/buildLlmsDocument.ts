@@ -13,7 +13,7 @@ import {
     backtestResultsRepoPath,
     type BacktestResultsFile,
 } from '@/entities/backtest-case/lib/resultsFileUrl';
-import { GUIDE_CATEGORIES } from '@/entities/guide/types';
+import { GUIDE_SEED_CATEGORIES } from '@/entities/guide/types';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
@@ -210,7 +210,7 @@ function buildMainDocument(inputs: LlmsInputs): LlmsDocument {
 
     const guide = [
         link(inputs, copy.guideHub, mainPage(GUIDE_PATH)),
-        ...GUIDE_CATEGORIES.map(category =>
+        ...GUIDE_SEED_CATEGORIES.map(category =>
             link(
                 inputs,
                 copy.guideCategories[category],

@@ -8,6 +8,8 @@ import { buildFeedbackDigest } from '@/entities/feedback/lib/buildFeedbackDigest
 import { FEEDBACK_RETENTION_MS } from '@/entities/feedback/lib/constants';
 import type { FeedbackRepository } from '@/entities/feedback/lib/types';
 import { renderFeedbackDigest } from '@/entities/feedback/templates/operator-mail/renderFeedbackDigest';
+import type { DrizzleGeneratedGuideRepository } from '@/entities/macro-explainer/api/generatedGuideRepository';
+import { renderPublishedList } from '@/entities/macro-explainer/templates/operator-mail/renderPublishedList';
 import { GUEST_CHAT_LOG_EFFECTIVE_AT } from '@/shared/config/guestChatLog';
 import {
     KST_OFFSET_HOURS,
@@ -31,12 +33,36 @@ export interface FeedbackDigestDeps {
         readonly repository: ChatQualityRepository;
         readonly random: () => number;
     };
+    /**
+     * 주간 "이번 주 발행 목록"(스펙 §5·§9). 해설 크론이 켜져 있거나(`enabled`) 이번 주에 발행된 글이 있으면 구역을 만든다.
+     * `secret`이 없으면 내리기 링크 없이 목록만 싣는다. 없거나 둘 다 해당 없으면 구역을 만들지 않는다.
+     */
+    explainers?: {
+        readonly enabled: boolean;
+        readonly repository: Pick<
+            DrizzleGeneratedGuideRepository,
+            'listPublishedSince'
+        >;
+        readonly secret: string | null;
+        readonly siteUrl: string;
+    };
 }
 
 type OperatorMail = Omit<EmailMessage, 'to'>;
 
 /** 주간 구역을 붙이는 요일(KST 월요일). 크론이 09:05 KST에 돌아 월요일 아침에 지난 7일을 본다. */
 const QUALITY_WEEKDAY_KST = 1;
+
+/** 지금이 KST 기준 주간 구역을 붙이는 요일(월요일)인가. */
+function isWeeklyDayKst(now: Date): boolean {
+    return (
+        new Date(now.getTime() + KST_OFFSET_HOURS * MS_PER_HOUR).getUTCDay() ===
+        QUALITY_WEEKDAY_KST
+    );
+}
+
+/** 주간 발행 목록이 보는 기간(지난 7일). 해설은 주 1편까지라 한 번 메일에 한 편이 실린다. */
+const PUBLISHED_WINDOW_MS = 7 * MS_PER_DAY;
 
 /**
  * 지금이 KST 기준 주간 점검 요일이고, 비회원 대화 저장이 시작된 뒤(처리방침 v17 시행일)인가. 시행 전에는 읽을 행도 없고
@@ -45,8 +71,7 @@ const QUALITY_WEEKDAY_KST = 1;
 export function isChatQualityDay(now: Date): boolean {
     return (
         now.getTime() >= Date.parse(GUEST_CHAT_LOG_EFFECTIVE_AT) &&
-        new Date(now.getTime() + KST_OFFSET_HOURS * MS_PER_HOUR).getUTCDay() ===
-            QUALITY_WEEKDAY_KST
+        isWeeklyDayKst(now)
     );
 }
 
@@ -84,24 +109,73 @@ async function buildQualitySection(
     }
 }
 
-/** 피드백 요약(없을 수 있다)과 주간 구역(없을 수 있다)을 한 통으로 합친다. 둘 다 없으면 `null`. */
+type WeeklySection = {
+    readonly subject: string;
+    readonly text: string;
+    readonly html: string;
+};
+
+/** 주간 발행 목록 구역을 만든다. 실패해도 일일 요약을 막지 않도록 삼키고 `null`을 돌려준다. */
+async function buildExplainerSection(
+    now: Date,
+    config: NonNullable<FeedbackDigestDeps['explainers']>
+): Promise<WeeklySection | null> {
+    try {
+        const items = await config.repository.listPublishedSince(
+            new Date(now.getTime() - PUBLISHED_WINDOW_MS)
+        );
+        // 크론이 꺼져 있고 지난주에도 발행이 없으면 메일에 군더더기를 더하지 않는다.
+        if (!config.enabled && items.length === 0) return null;
+        const rendered = renderPublishedList(items, {
+            siteUrl: config.siteUrl,
+            secret: config.secret,
+            now,
+        });
+        const kst = new Date(now.getTime() + KST_OFFSET_HOURS * MS_PER_HOUR)
+            .toISOString()
+            .slice(0, 10);
+        return {
+            subject: `[SIGLENS] 이번 주 발행 목록 ${kst}`,
+            text: rendered.text,
+            html: rendered.html,
+        };
+    } catch (error) {
+        console.error(
+            '[feedback-digest] explainer list failed:',
+            redactDbErrorForLog(error)
+        );
+        return null;
+    }
+}
+
+/**
+ * 피드백 요약(없을 수 있다)과 주간 구역들(없을 수 있다)을 한 통으로 합친다. 모두 없으면 `null`.
+ * 요약이 없으면 첫 구역의 제목을 메일 제목으로 쓴다.
+ */
 function composeMail(
     feedbackMail: OperatorMail | null,
-    quality: QualitySection | null
+    sections: readonly WeeklySection[]
 ): OperatorMail | null {
-    if (feedbackMail === null && quality === null) return null;
-    if (quality === null) return feedbackMail;
-    if (feedbackMail === null)
-        return {
-            subject: quality.subject,
-            text: quality.text,
-            html: quality.html,
-        };
-    return {
-        ...feedbackMail,
-        text: `${feedbackMail.text}\n\n${quality.text}`,
-        html: `${feedbackMail.html}<hr>${quality.html}`,
-    };
+    const [first, ...rest] = sections;
+    if (feedbackMail === null && first === undefined) return null;
+    const head: OperatorMail =
+        feedbackMail ??
+        (first === undefined
+            ? { subject: '', text: '', html: '' }
+            : {
+                  subject: first.subject,
+                  text: first.text,
+                  html: first.html,
+              });
+    const tail = feedbackMail === null ? rest : sections;
+    return tail.reduce<OperatorMail>(
+        (mail, section) => ({
+            ...mail,
+            text: `${mail.text}\n\n${section.text}`,
+            html: `${mail.html}<hr>${section.html}`,
+        }),
+        head
+    );
 }
 
 /**
@@ -128,13 +202,22 @@ export async function runFeedbackDigest(
             deps.chatQuality?.enabled === true && isChatQualityDay(now)
                 ? await buildQualitySection(now, deps.chatQuality)
                 : null;
-        const mail = composeMail(feedbackMail, quality);
+        const explainers =
+            deps.explainers !== undefined && isWeeklyDayKst(now)
+                ? await buildExplainerSection(now, deps.explainers)
+                : null;
+        const mail = composeMail(
+            feedbackMail,
+            [quality, explainers].filter(
+                (section): section is WeeklySection => section !== null
+            )
+        );
         if (mail === null) {
             console.log('[feedback-digest] nothing to send in the last 24h');
         } else {
             const sent = await deps.notifier(mail);
             console.log(
-                `[feedback-digest] digest ${sent ? 'sent' : 'not sent'}: ${rows.length} rows, quality section ${quality === null ? 'no' : 'yes'}`
+                `[feedback-digest] digest ${sent ? 'sent' : 'not sent'}: ${rows.length} rows, quality section ${quality === null ? 'no' : 'yes'}, explainer list ${explainers === null ? 'no' : 'yes'}`
             );
         }
     } catch (error) {

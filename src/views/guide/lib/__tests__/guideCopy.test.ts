@@ -23,6 +23,7 @@ const CATEGORY_KEYS = {
     'chart-patterns': 'ChartPatterns',
     indicators: 'Indicators',
     strategies: 'Strategies',
+    macro: 'Macro',
 } as const;
 
 describe('loadGuideCategoryCopy', () => {

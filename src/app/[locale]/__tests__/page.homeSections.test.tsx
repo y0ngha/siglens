@@ -75,7 +75,7 @@ vi.mock('next/link', () => ({
 import { render } from '@testing-library/react';
 import React from 'react';
 import Home from '@/app/[locale]/(home)/page';
-import { GUIDE_CATEGORIES } from '@/entities/guide/types';
+import { GUIDE_SEED_CATEGORIES } from '@/entities/guide/types';
 import {
     SIGNAL_HUBS,
     signalHubPath,
@@ -208,7 +208,7 @@ describe('홈 내부 링크는 접혀도 서버 HTML에 남는다', () => {
         const { container } = await renderHome('ko');
         const hrefs = mainHrefs(container);
 
-        GUIDE_CATEGORIES.forEach(category =>
+        GUIDE_SEED_CATEGORIES.forEach(category =>
             expect(hrefs).toContain(guideCategoryPath(category))
         );
         expect(hrefs).toContain('/methodology');

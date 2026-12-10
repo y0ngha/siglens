@@ -427,6 +427,13 @@ export const ENV_REGISTRY = [
         note: 'Adds the market-expectations block (next FOMC and macro-release odds, options implied move, crypto DVOL and funding) to chart, overall and news analysis prompts; unset = OFF, true/1/on/yes turns it on. Changes analysis cache keys on days with a scheduled event in the window.',
     },
     {
+        name: 'EXPLAINER_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'explainer cron switch (weekly term explainers written from official sources); unset = OFF (default off until source URLs and the audit key are checked), only true/1/on/yes turns generation on. The weekly publish list in the digest mail is unaffected.',
+    },
+    {
         name: 'MARKET_EXPECTATIONS_ENABLED',
         requirement: 'override',
         sources: ['ssm'],

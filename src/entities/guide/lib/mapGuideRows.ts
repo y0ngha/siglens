@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
 import {
     GUIDE_CATEGORIES,
     isGuideCategory,
+    toGuideOrigin,
     type GuideCatalog,
     type GuideEntry,
     type GuideFaqItem,
@@ -17,6 +18,8 @@ export interface GuideRow {
     readonly about: readonly string[];
     readonly signals: readonly string[];
     readonly demoFrom: string | null;
+    /** 열이 없던 시절 행 모양과 호환되게 선택 항목으로 둔다. 비면 시드다. */
+    readonly origin?: string;
     readonly locale: string;
     readonly title: string;
     readonly aliases: readonly string[];
@@ -57,11 +60,14 @@ export function mapGuideRows(
     rows: readonly GuideRow[],
     locale: Locale
 ): GuideCatalog {
-    const candidates = rows.flatMap(row =>
-        isGuideCategory(row.category) && localePriority(row, locale) > 0
+    const candidates = rows.flatMap(row => {
+        const origin = toGuideOrigin(row.origin ?? 'seed');
+        return isGuideCategory(row.category) &&
+            origin !== null &&
+            localePriority(row, locale) > 0
             ? [{ row, category: row.category }]
-            : []
-    );
+            : [];
+    });
     // reduce 안의 지역 Map 누적 — 복사하며 쌓으면 O(N²)라 CONVENTIONS의 지역 누적 예외를 쓴다.
     const chosen = candidates.reduce((bySlug, candidate) => {
         const current = bySlug.get(candidate.row.slug);

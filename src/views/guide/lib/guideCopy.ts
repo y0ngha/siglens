@@ -37,6 +37,7 @@ export async function loadGuideCategoryCopy(
             'chart-patterns': t('categoryChartPatterns'),
             indicators: t('categoryIndicators'),
             strategies: t('categoryStrategies'),
+            macro: t('categoryMacro'),
         },
         intro: {
             howto: t('categoryIntroHowto'),
@@ -44,6 +45,7 @@ export async function loadGuideCategoryCopy(
             'chart-patterns': t('categoryIntroChartPatterns'),
             indicators: t('categoryIntroIndicators'),
             strategies: t('categoryIntroStrategies'),
+            macro: t('categoryIntroMacro'),
         },
         seoTitle: {
             howto: t('categorySeoTitleHowto'),
@@ -51,6 +53,7 @@ export async function loadGuideCategoryCopy(
             'chart-patterns': t('categorySeoTitleChartPatterns'),
             indicators: t('categorySeoTitleIndicators'),
             strategies: t('categorySeoTitleStrategies'),
+            macro: t('categorySeoTitleMacro'),
         },
     };
 }
@@ -148,6 +151,8 @@ export async function loadGuideHubSeoCopy(
                     return t('categorySeoDescriptionIndicators', { count });
                 case 'strategies':
                     return t('categorySeoDescriptionStrategies', { count });
+                case 'macro':
+                    return t('categorySeoDescriptionMacro', { count });
                 default: {
                     // 분류가 추가되면 여기서 컴파일 에러가 난다 — 문구 키를 함께 추가해야 한다.
                     const exhaustive: never = category;

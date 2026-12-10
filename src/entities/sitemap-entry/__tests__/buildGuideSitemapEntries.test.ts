@@ -82,4 +82,25 @@ describe('buildGuideSitemapEntries', () => {
 
         expect(hub?.lastModified).toEqual(NOW);
     });
+
+    it('macro 항목(감사를 통과해 카탈로그에 든 생성 해설)이 있으면 그 분류 허브와 항목을 싣는다', () => {
+        const urls = buildGuideSitemapEntries(
+            [summary({ slug: 'cpi', category: 'macro' })],
+            NOW
+        ).map(entry => entry.url);
+
+        expect(urls).toEqual([
+            `${SITE_URL}/guide`,
+            `${SITE_URL}/guide/macro`,
+            `${SITE_URL}/guide/macro/cpi`,
+        ]);
+    });
+
+    it('macro 항목이 없으면 macro 분류 허브를 싣지 않는다(빈 분류는 404다)', () => {
+        const urls = buildGuideSitemapEntries([summary()], NOW).map(
+            entry => entry.url
+        );
+
+        expect(urls).not.toContain(`${SITE_URL}/guide/macro`);
+    });
 });

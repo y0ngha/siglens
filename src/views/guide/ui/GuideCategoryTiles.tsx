@@ -6,6 +6,7 @@ import { cn } from '@/shared/lib/cn';
 import { guideCategoryPath } from '@/shared/lib/guidePaths';
 import { LocaleLink } from '@/shared/ui/LocaleLink';
 import {
+    BankIcon,
     BookIcon,
     CandlesIcon,
     GaugeIcon,
@@ -21,6 +22,7 @@ const CATEGORY_ICON: Readonly<Record<GuideCategory, IconComponent>> = {
     'chart-patterns': QuoteIcon,
     indicators: GaugeIcon,
     strategies: LayersIcon,
+    macro: BankIcon,
 };
 
 /** 타일 하나. 표시명과 항목 수는 번역된 문구로 받는다 — 이 컴포넌트는 아이콘만 분류에서 고른다. */

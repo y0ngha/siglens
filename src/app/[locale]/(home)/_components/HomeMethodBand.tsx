@@ -1,6 +1,9 @@
 import type { SkillCounts } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
-import { GUIDE_CATEGORIES, type GuideCategory } from '@/entities/guide/types';
+import {
+    GUIDE_SEED_CATEGORIES,
+    type GuideSeedCategory,
+} from '@/entities/guide/types';
 import { cn } from '@/shared/lib/cn';
 import { guideCategoryPath, GUIDE_PATH } from '@/shared/lib/guidePaths';
 import { LINK_ACCENT } from '@/shared/lib/linkStyles';
@@ -20,7 +23,7 @@ interface HomeMethodBandProps {
     /** 비회원이 하루에 세부 가격(지지·저항·무효화)을 볼 수 있는 종목 수. 코어 정책에서 읽어 넘긴다. */
     readonly guestDailySymbols: number;
     /** 가이드 분류 표시명 — 가이드 허브와 같은 카탈로그 키에서 온 값이다(`loadGuideCategoryCopy`). */
-    readonly categoryLabels: Readonly<Record<GuideCategory, string>>;
+    readonly categoryLabels: Readonly<Record<GuideSeedCategory, string>>;
 }
 
 /**
@@ -95,7 +98,7 @@ export function HomeMethodBand({
                 className="mt-4 border-t border-secondary-700 pt-4"
             >
                 <ul className="flex flex-wrap gap-2">
-                    {GUIDE_CATEGORIES.map(category => (
+                    {GUIDE_SEED_CATEGORIES.map(category => (
                         <li key={category}>
                             <Link
                                 href={guideCategoryPath(category)}
