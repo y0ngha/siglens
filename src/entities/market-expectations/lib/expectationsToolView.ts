@@ -207,12 +207,14 @@ function weekAgoOutcomes(
 const MAX_OPEN_ENDED_PROB_SHARE = 0.1;
 const MAX_BUCKET_WIDTH_RATIO = 1.5;
 
+interface MarketCenter {
+    readonly center: number;
+    readonly tolerance: number;
+    readonly unit: string;
+}
+
 /** 결과 구간들의 확률 가중 중심. 경계를 모르는 결과가 있으면 `null`. */
-function marketCenter(item: MarketExpectation): {
-    center: number;
-    tolerance: number;
-    unit: string;
-} | null {
+function marketCenter(item: MarketExpectation): MarketCenter | null {
     const outcomes = item.outcomes ?? [];
     const parts = outcomes.map(outcome => {
         const bounds = outcome.bounds;
@@ -289,6 +291,30 @@ function allItems(
     );
 }
 
+/**
+ * 행 의미에서 결과가 정해지는 날(`YYYY-MM-DD`). 날짜를 갖는 종류만 값을 주고 나머지는 `undefined`다. `switch`가 모든
+ * 종류를 나열하므로 `MeaningSpec`에 새 종류가 생기면 여기서 컴파일이 깨진다(날짜가 있는지 정하도록).
+ */
+function meaningDate(spec: MeaningSpec): string | undefined {
+    switch (spec.kind) {
+        case 'fomc':
+        case 'fomcAfter':
+        case 'gdp':
+        case 'price':
+            return spec.date;
+        case 'macro':
+        case 'bond':
+        case 'cftc':
+        case 'raw':
+            return undefined;
+    }
+}
+
+const FOMC_SUBJECT_PREFIX = 'fomc:';
+
+/** 금리 선물 행은 원본 항목이 없어 대상 이름을 회의 날짜로 만든다. `isFomcDecided`가 같은 형식을 읽는다. */
+const fomcSubject = (date: string): string => `${FOMC_SUBJECT_PREFIX}${date}`;
+
 function matchesSubject(rowSubject: string, query: string): boolean {
     const subject = rowSubject.toLowerCase();
     const rest = subject.split(':')[1];
@@ -315,13 +341,13 @@ function itemOf(
     };
     if (row.value.kind === 'outcomes') {
         const futuresDate =
-            raw === undefined && row.meaning.kind !== 'raw'
-                ? (row.meaning as { date?: string }).date
-                : undefined;
+            raw === undefined ? meaningDate(row.meaning) : undefined;
+        // 원본이 없는 행은 금리 선물 행뿐이고 회의 날짜가 대상 이름이다. 날짜가 없으면 빈 이름을 만들지 않고 건너뛴다.
+        if (raw === undefined && futuresDate === undefined) return null;
         return {
             asOf: row.asOf,
             item: {
-                subject: raw?.subject ?? `fomc:${futuresDate ?? ''}`,
+                subject: raw?.subject ?? fomcSubject(futuresDate ?? ''),
                 resolvesAt: raw?.resolvesAt ?? futuresDate ?? null,
                 source: raw?.source ?? 'zq',
                 ...common,
@@ -425,8 +451,11 @@ export interface ExpectationsOutlook {
 
 /** FOMC 결정 순간(회의 마지막 날 14:00 ET, `fomcDecisionInstant`)이 지났는지. */
 function isFomcDecided(item: ToolExpectationItem, now: Date): boolean {
-    if (!item.subject.startsWith('fomc:')) return false;
-    const date = item.subject.slice('fomc:'.length, 'fomc:'.length + 10);
+    if (!item.subject.startsWith(FOMC_SUBJECT_PREFIX)) return false;
+    const date = item.subject.slice(
+        FOMC_SUBJECT_PREFIX.length,
+        FOMC_SUBJECT_PREFIX.length + 10
+    );
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
     return fomcDecisionInstant(date).getTime() <= now.getTime();
 }

@@ -446,6 +446,8 @@ async function koreanEconomy(
         source: `${KR_INDICATOR_SOURCE}; ${CALENDAR_SOURCE}`,
         available: true,
         note: KR_DATE_NOTE,
+        // The expectations outlook covers US events only; null keeps the field's shape the same as the US result.
+        outlook: null,
         indicators: cards.map(card => {
             // `changeFromPrevious` is a raw subtraction of two releases — round
             // it like the US deltas so float noise never reaches the answer.

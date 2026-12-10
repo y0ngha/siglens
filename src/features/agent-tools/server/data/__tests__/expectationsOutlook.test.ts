@@ -1,14 +1,14 @@
 vi.mock('server-only', () => ({}));
-vi.mock('@/entities/market-expectations/api/loadToolExpectations', () => ({
-    loadExpectationsOutlook: vi.fn(),
+vi.mock('@/entities/market-expectations/api/expectationsOutlookCache', () => ({
+    getExpectationsOutlookStatic: vi.fn(),
 }));
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadExpectationsOutlook } from '@/entities/market-expectations/api/loadToolExpectations';
+import { getExpectationsOutlookStatic } from '@/entities/market-expectations/api/expectationsOutlookCache';
 import type { ToolRuntime } from '@/features/agent-tools/model';
 import { readOutlookField } from '@/features/agent-tools/server/data/expectationsOutlook';
 
-const loadMock = vi.mocked(loadExpectationsOutlook);
+const loadMock = vi.mocked(getExpectationsOutlookStatic);
 const agentRuntime: ToolRuntime = {
     analysisModel: 'deepseek-v4.1-flash',
     ensureSymbolData: async () => {},

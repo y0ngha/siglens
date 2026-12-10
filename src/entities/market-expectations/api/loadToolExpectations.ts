@@ -1,5 +1,6 @@
 import 'server-only';
 import { getEconomicCalendarRange } from '@/entities/economy/api/economicCalendarRangeCache';
+import { etDateOf } from '@/entities/economy/lib/calendarWindow';
 import { CALENDAR_COUNTRY } from '@/entities/economy/lib/economyCalendarConstants';
 import { liveExpectationsSource } from '@/entities/market-expectations/api/liveExpectationsSource';
 import { readExpectationsInput } from '@/entities/market-expectations/lib/assembleExpectationsDisplay';
@@ -39,10 +40,11 @@ export interface ToolExpectationsDeps {
 }
 
 /** 경제 캘린더의 예정 발표(예상치 포함). 읽지 못하면 빈 배열이라 컨센서스만 빠지고 나머지는 그대로 나간다. */
-async function readCalendarEstimates(
+export async function readCalendarEstimates(
     now: Date
 ): Promise<readonly CalendarEstimateRow[]> {
-    const from = now.toISOString().slice(0, 10);
+    // 캘린더 날짜는 ET 기준이라 UTC 날짜를 쓰면 ET 저녁에 하루 앞선다(`get_economy`도 `etDateOf`).
+    const from = etDateOf(now);
     const to = addUtcIsoDays(from, CALENDAR_AHEAD_DAYS);
     const rows = await getEconomicCalendarRange(CALENDAR_COUNTRY, from, to);
     return rows.map(row => ({

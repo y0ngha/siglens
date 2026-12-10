@@ -1,5 +1,5 @@
 import 'server-only';
-import { loadExpectationsOutlook } from '@/entities/market-expectations/api/loadToolExpectations';
+import { getExpectationsOutlookStatic } from '@/entities/market-expectations/api/expectationsOutlookCache';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import type { ExpectationsOutlook } from '@/entities/market-expectations/lib/expectationsToolView';
 import type { ToolRuntime } from '@/features/agent-tools/model';
@@ -22,7 +22,7 @@ export async function readOutlookField(
     // 공개 API는 제3자 개발자에게 재배포하는 길이라 예측시장·선물 값을 싣지 않는다(`publicApiTools.ts`의 `get_market_expectations`).
     if (runtime.allowUnofficialSources === false) return null;
     try {
-        const outlook = await loadExpectationsOutlook();
+        const outlook = await getExpectationsOutlookStatic();
         return outlook === null
             ? null
             : { ...outlook, pageUrl: `${SITE_URL}${MARKET_EXPECTATIONS_PATH}` };

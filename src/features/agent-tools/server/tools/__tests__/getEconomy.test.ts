@@ -540,6 +540,8 @@ describe('getEconomyTool', () => {
             expect(r.country).toBe('kr');
             expect(r).not.toHaveProperty('treasury');
             expect(r).not.toHaveProperty('briefing');
+            // US only: KR keeps the field's shape but never carries a US outlook.
+            expect(r.outlook).toBeNull();
             expect(r.indicators).toEqual([
                 {
                     name: 'Interest Rate Decision',
@@ -978,7 +980,7 @@ describe('getEconomyTool', () => {
         )) as { outlook?: unknown };
 
         expect(us.outlook).toEqual(field);
-        expect(kr).not.toHaveProperty('outlook');
+        expect(kr).toHaveProperty('outlook', null);
         expect(ranged).not.toHaveProperty('outlook');
         expect(outlook).toHaveBeenCalledWith('get_economy', rt);
     });

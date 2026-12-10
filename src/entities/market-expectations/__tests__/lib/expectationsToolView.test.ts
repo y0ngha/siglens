@@ -87,6 +87,20 @@ describe('buildToolExpectationsView', () => {
         expect(view.asOf).toBe(FIXTURE_AS_OF);
     });
 
+    it('두 번째 이후 회의의 금리 선물 행도 회의 날짜를 대상 이름과 결정일로 쓴다', () => {
+        const view = buildToolExpectationsView(fullInput(), {
+            topic: 'rates',
+            subject: 'fomc:2027-03-17',
+        });
+
+        const futures = view.items.find(item => item.source === 'zq');
+        expect(futures).toMatchObject({
+            subject: 'fomc:2027-03-17',
+            resolvesAt: '2027-03-17',
+        });
+        expect(futures?.subject).not.toBe('fomc:');
+    });
+
     it('결과 확률은 5%p 단위 퍼센트이고 이름은 인상·동결·인하 폭이다', () => {
         const view = buildToolExpectationsView(fullInput(), {
             topic: 'rates',
