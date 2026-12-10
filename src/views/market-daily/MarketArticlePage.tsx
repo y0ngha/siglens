@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from 'react';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
 import type { MarketArticleRecord } from '@/entities/market-article/model';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
+import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard';
 import {
     DEFAULT_LOCALE,
     LOCALE_HREFLANG,
@@ -52,9 +53,12 @@ function Section({ id, heading, children }: SectionProps) {
 /**
  * `/market/daily/us/[date]` — 미국 증시 마감 글 한 편.
  *
- * 화면의 한 가지는 "그날 미국 장이 어땠는지 읽기"다(`UX.md#UX-1`). 그래서 주 버튼은 없고, AI로 이어지는 출구만
- * 테두리 버튼이다(`UX-2`). 구성: 제목 → 서술(요약과 단락) → 지수 카드 → 섹터, 금, 국채 → 오늘 발표 지표 → 광고 → 다음 거래일 일정 →
- * 참고한 기사 → 다른 화면 링크.
+ * 화면의 한 가지는 "그날 미국 장이 어땠는지 읽기"다(`UX.md#UX-1`). AI로 이어지는 출구는 테두리 버튼이다(`UX-2`). 구성: 제목 → 서술(요약과 단락) → 지수 카드 → 섹터, 금, 국채 → 오늘 발표 지표 → 광고 → 다음 거래일 일정 →
+ * 아침 메일 카드 → 참고한 기사 → 다른 화면 링크.
+ *
+ * 기대하는 행동은 읽기이고, 본문 끝의 아침 메일 카드(`MarketWrapMailCard`)가 이 화면의 유일한 채움 버튼이다. 읽기가
+ * 끝난 사람에게 "내일부터 메일로 받기"를 권하는 의도된 예외라 본문 끝(첫 화면 밖)에 둔다. 한국어 화면에서만 두고(메일 항목이 한국어다), 열려 있는지는 카드가 하이드레이션 뒤에 묻는다(정적
+ * 페이지에 시각이 굳지 않게).
  *
  * 본문은 항상 한국어(`lang="ko"`)이고 번역자도 기본 로케일로 고정한다. 영어·일본어·중국어 주소로 와도 같은 한국어 본문이
  * 나가며, 색인은 막혀 있다(라우트의 robots·canonical). 크롬(머리글·푸터)만 화면 로케일을 따른다.
@@ -281,6 +285,12 @@ export async function MarketArticlePage({
                         </p>
                     )}
                 </Section>
+
+                {locale === DEFAULT_LOCALE && (
+                    <div className="mt-10">
+                        <MarketWrapMailCard />
+                    </div>
+                )}
 
                 {sources.length > 0 && (
                     <div className="mt-10">

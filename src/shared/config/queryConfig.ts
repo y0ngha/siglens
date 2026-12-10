@@ -154,6 +154,8 @@ export const QUERY_KEYS = {
         ['mail-alert-symbol-state', upper(symbol), identity] as const,
     /** `mailAlertSymbolState`의 모든 종목을 가리키는 접두사 키(이 접두사 아래에는 그 쿼리만 있다). */
     mailAlertSymbolStates: () => ['mail-alert-symbol-state'] as const,
+    /** 아침 시장 요약 카드를 보여도 되는가(서버 시각 기준 열림 여부). 사람마다 같은 값이라 신원 키가 없다. */
+    marketWrapMailOpen: () => ['market-wrap-mail-open'] as const,
     /**
      * 시그렌즈 AI 답변 아래 가격대 알림 카드가 마운트될 때 읽는 제안 하나의 상태(만들 수 있음·이미 만들었음 …). 세션·쿠키마다
      * 답이 다르므로 카드가 사라지면 버린다(`gcTime: 0`).

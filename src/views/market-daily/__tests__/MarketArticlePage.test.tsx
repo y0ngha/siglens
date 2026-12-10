@@ -21,6 +21,11 @@ import { MarketArticlePage } from '../MarketArticlePage';
  * 광고는 실물 `AdSlot`을 쓰고 환경(퍼블리셔·슬롯 ID)과 활성화 훅만 바꾼다 — 자리, 한 칸, 예약 높이, Pro 숨김을
  * 화면 맥락에서 본다(`AdSlot` 자체의 동작은 `features/ad-slot` 테스트가 맡는다).
  */
+/** 카드 자체(열림 판정·버튼)는 `MarketWrapMailCard.test.tsx`가 본다. 여기서는 자리와 로케일 조건만 본다. */
+vi.mock('@/features/mail-alert/ui/MarketWrapMailCard', () => ({
+    MarketWrapMailCard: () => <div data-testid="market-wrap-mail-card" />,
+}));
+
 const adState = vi.hoisted(() => ({
     activation: { tier: 'pending', active: false } as {
         tier: 'pending' | 'show' | 'hide';
@@ -265,7 +270,7 @@ describe('MarketArticlePage - 내부 링크와 AI 버튼', () => {
             link.getAttribute('href') ?? ''
         ).searchParams.get('q');
         expect(question).toContain('2026년 12월 9일');
-        // 이 화면에는 채움(primary) 버튼이 없다.
+        // 본문에는 버튼이 없다. 이 화면의 유일한 채움 버튼은 아침 메일 카드 안에 있다(카드는 목으로 바꿨다).
         expect(document.querySelector('button')).toBeNull();
     });
 
@@ -374,4 +379,38 @@ describe('MarketArticlePage - 표만 있는 글(data_only)', () => {
         ).not.toBeInTheDocument();
         expect(screen.getByText(/시세표만 올렸어요/)).toBeInTheDocument();
     });
+});
+
+describe('MarketArticlePage - 아침 메일 카드', () => {
+    it('다음 거래일 일정 뒤, 참고한 기사 앞에 있다', async () => {
+        await renderPage();
+
+        const card = screen.getByTestId('market-wrap-mail-card');
+        expect(
+            isBefore(screen.getByRole('heading', { name: t.nextHeading }), card)
+        ).toBe(true);
+        expect(
+            isBefore(
+                card,
+                screen.getByRole('heading', { name: t.sourcesHeading })
+            )
+        ).toBe(true);
+    });
+
+    it('표만 있는 글에도 둔다', async () => {
+        await renderPage(dataOnlyArticleRecord());
+
+        expect(screen.getByTestId('market-wrap-mail-card')).toBeInTheDocument();
+    });
+
+    it.each(['en', 'ja', 'zh'] as const)(
+        '%s 화면에는 두지 않는다(메일 항목이 한국어다)',
+        async locale => {
+            await renderPage(marketArticleRecord(), locale);
+
+            expect(
+                screen.queryByTestId('market-wrap-mail-card')
+            ).not.toBeInTheDocument();
+        }
+    );
 });

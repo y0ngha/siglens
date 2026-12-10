@@ -142,6 +142,20 @@ describe('시장 글 허브 라우트', () => {
         expect(mocks.shortenRevalidateForRuntimeDegrade).not.toHaveBeenCalled();
     });
 
+    it.each(['ko', 'en'])(
+        '화면 로케일(%s)을 뷰에 넘긴다(아침 메일 카드는 ko에서만 둔다)',
+        async locale => {
+            load('found', []);
+
+            const tree = await MarketDailyHubRoute(params(locale));
+
+            expect(
+                (find(tree, MarketDailyHubPage)?.props as { locale: string })
+                    .locale
+            ).toBe(locale);
+        }
+    );
+
     it('색인 대상이 없으면 구조화 데이터 없이 빈 화면(items=[])을 그린다', async () => {
         load('missing');
 
