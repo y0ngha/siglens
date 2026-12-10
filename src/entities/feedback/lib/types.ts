@@ -58,6 +58,8 @@ export interface FeedbackRepository {
     ): Promise<boolean>;
     /** `since` 이후 생성된 👍/👎 행(최신순). */
     listAiFeedbackSince(since: Date): Promise<FeedbackDigestRow[]>;
+    /** 이 회원이 남긴 VOC 별점 행이 하나라도 있는가. */
+    hasMemberVoc(userId: string): Promise<boolean>;
     /** `before`보다 오래된 행을 모두 삭제하고 삭제한 수를 돌려준다. */
     deleteOlderThan(before: Date): Promise<number>;
 }

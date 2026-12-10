@@ -12,8 +12,10 @@ import {
     claimVocPrompt,
     isVocPromptRetired,
     markVocShown,
+    markVocSubmitted,
     recordVocUse,
 } from '@/shared/lib/vocPromptStorage';
+import { checkMemberVoc, type MemberVocCheck } from '../lib/checkMemberVoc';
 import { VocPromptModal } from './VocPromptModal';
 
 interface VocPromptHostProps {
@@ -133,6 +135,10 @@ function isTyping(): boolean {
  * 넛지와 코치 마크가 영영 못 뜬다. 조건이 채워지기 전에 이 호스트가 사라지면 그 번의 모달은
  * 건너뛴다. 그 방문은 간격을 다시 시작하고 그 세션의 슬롯을 쓰지만, 물은 횟수에는 들지 않는다 -
  * 횟수는 모달이 열릴 때(`markVocShown`) 센다.
+ * **이미 별점을 남긴 회원에게는 열지 않는다.** 브라우저 기록만으로는 시크릿 탭·다른 브라우저에서 같은
+ * 회원에게 또 묻는다. 모달을 열기 직전(위 조건을 모두 채운 뒤)에만, 로그인 힌트가 있는 방문자에 한해
+ * 서버에 물어본다(`checkMemberVoc`). 이미 남겼으면 이 브라우저에도 "보냈다"를 적고 열지 않는다.
+ * 비회원은 식별자를 저장하지 않으므로 브라우저 기록만 쓴다.
  * 모든 E2E 스펙이 세션 플래그를 미리 심으므로 이 호스트가 그것을 존중해야 기존 클릭이 모달에
  * 막히지 않는다.
  */
@@ -144,11 +150,33 @@ export function VocPromptHost({ trigger }: VocPromptHostProps) {
         let timer: ReturnType<typeof setTimeout> | undefined;
         let engaged = false;
         let delayElapsed = false;
+        let cancelled = false;
         let typingRetriesLeft = VOC_PROMPT_TYPING_RETRIES;
+        const showModal = () => {
+            markVocShown();
+            setOpen(true);
+        };
+        // 확인 결과를 반영한다. 확인이 끝나기 전에 호스트가 사라졌으면 아무것도 하지 않는다.
+        const handleCheck = (result: MemberVocCheck) => {
+            if (cancelled) return;
+            // 다른 브라우저·시크릿 탭에서 이미 남긴 회원이다. 이 브라우저도 이후 방문에서
+            // 확인 없이 건너뛰도록 "보냈다"로 적는다.
+            if (result === 'rated') markVocSubmitted();
+            // 조회 실패('unknown')는 열지 않는다 - 서버가 흔들린 틈에 이미 남긴 회원에게 다시
+            // 묻는 쪽이 한 번 덜 묻는 쪽보다 나쁘다. `claimVocPrompt`가 확인 전에 이미 "묻기로
+            // 했다"를 적었으므로 다음 모달은 쿨다운(`VOC_PROMPT_COOLDOWN_MS`)만큼 늦어진다. 이를 되돌리지 않고
+            // 감수한다 - 일시적 실패에 대한 드문 지연이고, 되돌리면 실패가 이어질 때 매 방문 다시 묻는다.
+            if (result === 'guest' || result === 'not_rated') showModal();
+        };
+        // 열기 직전, 모든 조건이 갖춰진 뒤에만 부른다. 비회원은 동기로 `guest`라 이전과 같다.
+        const openIfNotRated = () => {
+            const check = checkMemberVoc();
+            if (typeof check === 'string') handleCheck(check);
+            else void check.then(handleCheck);
+        };
         const openUnlessTyping = () => {
             if (!isTyping()) {
-                markVocShown();
-                setOpen(true);
+                openIfNotRated();
                 return;
             }
             // 미룰 횟수를 다 썼다 - 계속 입력 중인 방문자를 방해하지 않고 이 세션에는 열지 않는다.
@@ -186,6 +214,7 @@ export function VocPromptHost({ trigger }: VocPromptHostProps) {
             }, VOC_PROMPT_DELAY_MS[trigger]);
         });
         return () => {
+            cancelled = true;
             unsubscribe();
             stopListening();
             clearTimeout(timer);

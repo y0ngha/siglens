@@ -36,7 +36,7 @@ function makeDb(rows: unknown[] = [{ id: 'row-1' }]): {
     const returning = vi.fn().mockResolvedValue(rows);
     const limit = vi.fn().mockResolvedValue(rows);
     const orderBy = vi.fn(() => ({ limit }));
-    const where = vi.fn(() => ({ returning, orderBy }));
+    const where = vi.fn(() => ({ returning, orderBy, limit }));
     const values = vi.fn(() => ({ returning }));
     const set = vi.fn(() => ({ where }));
     const insert = vi.fn(() => ({ values }));
@@ -104,6 +104,38 @@ describe('DrizzleFeedbackRepository', () => {
             returning.mockRejectedValue(new Error('db lost'));
             await expect(
                 new DrizzleFeedbackRepository(db).create(record)
+            ).rejects.toThrow('db lost');
+        });
+    });
+
+    describe('hasMemberVoc', () => {
+        it('kind=voc 와 해당 user_id 로 한 행만 조회한다', async () => {
+            const { db, where, limit } = makeDb([{ id: 'v1' }]);
+
+            const has = await new DrizzleFeedbackRepository(db).hasMemberVoc(
+                'user-1'
+            );
+
+            expect(has).toBe(true);
+            const strings = collectStrings(where.mock.lastCall?.[0]);
+            expect(strings).toContain('voc');
+            expect(strings).toContain('user-1');
+            expect(strings).not.toContain('ai_response');
+            expect(limit).toHaveBeenCalledWith(1);
+        });
+
+        it('행이 없으면 false', async () => {
+            const { db } = makeDb([]);
+            expect(
+                await new DrizzleFeedbackRepository(db).hasMemberVoc('user-1')
+            ).toBe(false);
+        });
+
+        it('DB 오류를 호출자에게 전파한다', async () => {
+            const { db, limit } = makeDb();
+            limit.mockRejectedValue(new Error('db lost'));
+            await expect(
+                new DrizzleFeedbackRepository(db).hasMemberVoc('user-1')
             ).rejects.toThrow('db lost');
         });
     });
