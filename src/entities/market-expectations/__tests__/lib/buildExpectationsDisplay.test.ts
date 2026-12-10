@@ -27,6 +27,64 @@ function rowsOf(
 
 describe('buildExpectationsDisplay', () => {
     describe('금리 구역', () => {
+        it('결정 직후 이틀간(FRED 목표 범위가 낡음)은 선물 행을 숨기고 예측시장 행만 보인다', () => {
+            const base = fullInput();
+            const stale = fullInput({
+                latest: {
+                    ...base.latest,
+                    policy_rate: {
+                        asOf: FIXTURE_AS_OF,
+                        items: [
+                            fredScalar('DFEDTARL', 3.5),
+                            fredScalar('DFEDTARU', 3.75),
+                            fredScalar('EFFR', 3.64),
+                            FOMC_PREDICTION,
+                        ],
+                    },
+                },
+            });
+
+            const display = buildExpectationsDisplay(stale);
+            const rows = rowsOf(display, 'rates');
+
+            expect(rows.map(row => [row.id, row.sourceKind])).toEqual([
+                ['kalshi:fomc:2027-01-27', 'prediction_market'],
+            ]);
+            expect(rows[0]?.reflection).toBeNull();
+            expect(
+                display.sections.find(entry => entry.id === 'rates')
+                    ?.currentTarget
+            ).toBeNull();
+        });
+
+        it('동결 결정 직후에도(목표 범위가 그대로여도) 관측일이 결정일이면 같은 이유로 숨기고 예측시장 행만 보인다', () => {
+            const base = fullInput();
+            const heldDecisionDay = (id: string, value: number) => ({
+                ...fredScalar(id, value),
+                asOf: '2026-12-09T00:00:00.000Z',
+            });
+            const display = buildExpectationsDisplay(
+                fullInput({
+                    latest: {
+                        ...base.latest,
+                        policy_rate: {
+                            asOf: FIXTURE_AS_OF,
+                            items: [
+                                heldDecisionDay('DFEDTARL', 3.5),
+                                heldDecisionDay('DFEDTARU', 3.75),
+                                heldDecisionDay('EFFR', 3.64),
+                                FOMC_PREDICTION,
+                            ],
+                        },
+                    },
+                })
+            );
+
+            expect(rowsOf(display, 'rates').map(row => row.sourceKind)).toEqual(
+                ['prediction_market']
+            );
+        });
+
         it('가까운 회의부터 선물 행과 예측시장 행을 이어 붙이고 이후 회의는 누적 범위로 읽는다', () => {
             const rows = rowsOf(buildExpectationsDisplay(fullInput()), 'rates');
 

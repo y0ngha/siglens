@@ -77,6 +77,15 @@ vi.mock(
     '@/entities/investor-flows/server/getOverallInvestorFlowsScorecard',
     () => ({ getOverallInvestorFlowsScorecard: mockFlowsScorecard })
 );
+const { mockMarketContext } = vi.hoisted(() => ({
+    mockMarketContext: vi.fn(
+        async (..._args: unknown[]) => undefined as unknown
+    ),
+}));
+vi.mock(
+    '@/entities/market-expectations/api/resolveAnalysisMarketContext',
+    () => ({ resolveAnalysisMarketContext: mockMarketContext })
+);
 vi.mock('@/shared/lib/byokGate', () => ({
     resolveReasoning: vi.fn(
         (tier: string, clientReasoning?: boolean) =>
@@ -122,6 +131,7 @@ beforeEach(() => {
     mockRun.mockResolvedValue({ status: 'done', result: {} } as never);
     mockFlowsScorecard.mockResolvedValue(undefined);
     vi.mocked(listEarningsDates).mockResolvedValue(undefined);
+    mockMarketContext.mockResolvedValue(undefined);
 });
 
 describe('executeOverallAnalysis — 뉴스 축 instrumentKind', () => {
@@ -345,5 +355,83 @@ describe('executeOverallAnalysis', () => {
                 modelId: BYOK_MODEL,
             })
         ).rejects.toBe(failure);
+    });
+});
+
+describe('executeOverallAnalysis — 시장 기대 맥락(marketContext) 주입', () => {
+    const NOW_MS = Date.parse('2026-12-10T12:00:00.000Z');
+    const soon = new Date(NOW_MS + 24 * 3_600_000).toISOString();
+    const later = new Date(NOW_MS + 20 * 24 * 3_600_000).toISOString();
+    const CONTEXT = {
+        events: [
+            {
+                label: 'FOMC 금리 결정',
+                at: soon,
+                outcomes: [{ name: '동결', prob: 0.9 }],
+                sourceKind: 'futures',
+            },
+            {
+                label: 'CPI 발표(전월 대비)',
+                at: later,
+                outcomes: [{ name: '0.2~0.3%', prob: 0.6 }],
+                sourceKind: 'prediction_market',
+            },
+        ],
+        optionsImpliedMove: { impliedMovePct: 4.2, expiry: '2026-12-18' },
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.setSystemTime(NOW_MS);
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('맥락이 없으면(스위치 꺼짐·읽기 실패) 어느 축에도 옵션을 싣지 않는다', async () => {
+        await executeOverallAnalysis({
+            ...base,
+            caller: byokCaller,
+            modelId: BYOK_MODEL,
+        });
+
+        const call = callFor(BYOK_MODEL);
+        expect(call).not.toHaveProperty('marketContext');
+        expect(call).not.toHaveProperty('news');
+        expect(call?.technical).not.toHaveProperty('marketContext');
+    });
+
+    it('맥락이 있으면 종합 자신과 technical 축에는 그대로, 뉴스 축에는 가까운 일정만 싣는다', async () => {
+        mockMarketContext.mockResolvedValue(CONTEXT);
+
+        await executeOverallAnalysis({
+            ...base,
+            caller: byokCaller,
+            modelId: BYOK_MODEL,
+        });
+
+        const call = callFor(BYOK_MODEL);
+        expect(call?.marketContext).toBe(CONTEXT);
+        expect(call?.technical.marketContext).toBe(CONTEXT);
+        const news = call?.news as { marketContext?: typeof CONTEXT };
+        expect(news.marketContext?.events?.map(e => e.label)).toEqual([
+            'FOMC 금리 결정',
+        ]);
+        expect(news.marketContext).not.toHaveProperty('optionsImpliedMove');
+    });
+
+    it('종목의 자산 종류와 심볼로 읽고, 이 요청이 정한 시각을 넘긴다', async () => {
+        await executeOverallAnalysis({
+            ...base,
+            caller: byokCaller,
+            modelId: BYOK_MODEL,
+        });
+
+        // 옵션 스냅샷은 넘기지 않는다 — peek(`resolvePeekMarketOptions`)과 입력이 같아야 캐시 키가 맞는다.
+        expect(mockMarketContext).toHaveBeenCalledWith({
+            assetClass: 'equity',
+            symbol: 'AAPL',
+            now: new Date(NOW_MS),
+        });
     });
 });

@@ -11,6 +11,12 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => ({
     ...(await importOriginal<typeof import('@y0ngha/siglens-core')>()),
     peekOverallAnalysisCache: vi.fn(),
 }));
+const { mockPeekOptions } = vi.hoisted(() => ({
+    mockPeekOptions: vi.fn(async (..._args: unknown[]) => ({})),
+}));
+vi.mock('@/entities/market-expectations/api/resolvePeekMarketOptions', () => ({
+    resolvePeekMarketOptions: mockPeekOptions,
+}));
 vi.mock('@/widgets/overall/OverallFactsSummary', () => ({
     OverallFactsSummary: () => null,
 }));
@@ -24,7 +30,7 @@ import {
 } from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
 import { isValidElement } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { overallServerFallback } from '@/app/[locale]/[symbol]/overall/_components/overallServerFallback';
 import { buildOverallHeading } from '@/app/[locale]/[symbol]/overall/_lib/overallHeading';
 import {
@@ -37,12 +43,27 @@ import { SECONDS_PER_HALF_DAY } from '@/shared/config/time';
 import { OverallFactsSummary } from '@/widgets/overall/OverallFactsSummary';
 import { OverallFactualFallback } from '@/widgets/overall/OverallFactualFallback';
 
+const PEEK_OPTIONS = {
+    marketContext: {
+        events: [
+            {
+                label: 'FOMC 금리 결정',
+                at: '2026-12-11T19:00:00.000Z',
+                outcomes: [{ name: '동결', prob: 0.9 }],
+                sourceKind: 'futures' as const,
+            },
+        ],
+    },
+    assetClass: 'equity' as const,
+};
 const PEEK = { summary: 'cached' } as unknown as NonNullable<OverallPeekResult>;
 
 describe('loadOverallPeek', () => {
     beforeEach(() => {
+        vi.stubEnv('ANALYSIS_MARKET_CONTEXT_ENABLED', 'true');
         vi.clearAllMocks();
     });
+    afterEach(() => vi.unstubAllEnvs());
 
     it('익명 기본 방문자의 캐시 키(기본 모델·reasoning off·기본 타임프레임)로 엿본다', async () => {
         vi.mocked(peekOverallAnalysisCache).mockResolvedValue(PEEK as never);
@@ -51,7 +72,7 @@ describe('loadOverallPeek', () => {
             PEEK
         );
         expect(staticSymbolCache).toHaveBeenCalledWith(
-            ['peek:overall', 'AAPL', DEEPSEEK_V4_1_FLASH_MODEL, 'ko'],
+            ['peek:overall', 'AAPL', DEEPSEEK_V4_1_FLASH_MODEL, 'ko', ''],
             'AAPL',
             expect.any(Function),
             ['overall-peek:AAPL'],
@@ -65,8 +86,63 @@ describe('loadOverallPeek', () => {
             false,
             undefined,
             undefined,
-            'ko'
+            'ko',
+            {}
         );
+    });
+
+    it('맥락이 있으면 writer와 같은 맥락·자산 종류를 core에 넘긴다', async () => {
+        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(PEEK as never);
+
+        await loadOverallPeek('AAPL', 'Apple Inc.', 'ko');
+
+        expect(mockPeekOptions).toHaveBeenCalledWith('AAPL');
+        expect(peekOverallAnalysisCache).toHaveBeenCalledWith(
+            'AAPL',
+            'Apple Inc.',
+            DEFAULT_TIMEFRAME,
+            DEEPSEEK_V4_1_FLASH_MODEL,
+            false,
+            undefined,
+            undefined,
+            'ko',
+            PEEK_OPTIONS
+        );
+    });
+
+    it('캐시 키에 맥락 지문을 넣고 맥락이 바뀌면 지문이 바뀐다', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-10T12:00:00.000Z'));
+        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(PEEK as never);
+        const digestOf = async (): Promise<unknown> => {
+            vi.mocked(staticSymbolCache).mockClear();
+            await loadOverallPeek('AAPL', 'Apple Inc.', 'ko');
+            return vi.mocked(staticSymbolCache).mock.lastCall?.[0].at(-1);
+        };
+
+        try {
+            mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+            const first = await digestOf();
+            mockPeekOptions.mockResolvedValueOnce({
+                ...PEEK_OPTIONS,
+                marketContext: {
+                    events: [
+                        {
+                            ...PEEK_OPTIONS.marketContext.events[0],
+                            outcomes: [{ name: '인하', prob: 0.9 }],
+                        },
+                    ],
+                },
+            });
+            const second = await digestOf();
+
+            expect(first).toMatch(/^[0-9a-f]{12}$/);
+            expect(second).toMatch(/^[0-9a-f]{12}$/);
+            expect(second).not.toBe(first);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('엿보기가 실패하면 로그를 남기고 null이다', async () => {

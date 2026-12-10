@@ -130,6 +130,9 @@ export async function prepareRunner(input: RunnerInput): Promise<Runner> {
                     marketEvents: inputs.marketEvents,
                     earningsDates: inputs.earningsDates,
                     positionBucket: inputs.positionBucket,
+                    ...(inputs.marketContext !== undefined
+                        ? { marketContext: inputs.marketContext }
+                        : {}),
                     ...resolveCallerKeyOptions(caller, cacheOnly),
                 };
                 return (await runAnalysis(

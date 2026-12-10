@@ -279,11 +279,18 @@ export function fedInputsFromLatest(latest: LatestByFamily): {
     targetLower: number | null;
     targetUpper: number | null;
     effr: number | null;
+    /** 목표 상단의 관측 시각. `computeFedPath`가 낡은 범위를 가려낸다. 항목이 없으면 `null`. */
+    targetAsOf: string | null;
 } {
     return {
         targetLower: fredValue(latest, 'DFEDTARL'),
         targetUpper: fredValue(latest, 'DFEDTARU'),
         effr: fredValue(latest, 'EFFR'),
+        targetAsOf:
+            itemsOf(latest, 'policy_rate').find(
+                item =>
+                    item.source === 'fred' && item.subject === 'fred:DFEDTARU'
+            )?.asOf ?? null,
     };
 }
 

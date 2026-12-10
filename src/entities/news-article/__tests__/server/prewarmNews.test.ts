@@ -38,6 +38,14 @@ vi.mock('@/entities/economy/api/loadNewsMacroCalendar', () => ({
     ]),
 }));
 
+const { mockNewsContext } = vi.hoisted(() => ({
+    mockNewsContext: vi.fn(async (..._args: unknown[]) => undefined as unknown),
+}));
+vi.mock(
+    '@/entities/market-expectations/api/resolveAnalysisMarketContext',
+    () => ({ resolveNewsMarketContext: mockNewsContext })
+);
+
 vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
     resolveMarketProfile: vi.fn(),
 }));
@@ -181,6 +189,7 @@ describe('prewarmNews', () => {
         mockResolveMarketProfile.mockResolvedValue('us-equity');
         mockGetNextEarningsReport.mockResolvedValue(null);
         mockIngestNewsForSymbol.mockResolvedValue(null);
+        mockNewsContext.mockResolvedValue(undefined);
         const { db } = makeSelectDb([]);
         mockGetDatabaseClient.mockReturnValue({
             db,
@@ -283,6 +292,35 @@ describe('prewarmNews', () => {
                 ],
             })
         );
+    });
+
+    it('방문자 경로와 같은 시장 기대 맥락을 넘기고, 없으면 옵션을 싣지 않는다', async () => {
+        await prewarmNews('AAPL', 'Apple Inc.', false);
+        expect(mockRunNewsAnalysis).toHaveBeenCalledWith(
+            expect.not.objectContaining({ marketContext: expect.anything() })
+        );
+
+        const context = {
+            events: [
+                {
+                    label: 'FOMC 금리 결정',
+                    at: '2026-12-11T19:00:00.000Z',
+                    outcomes: [{ name: '동결', prob: 0.9 }],
+                    sourceKind: 'futures',
+                },
+            ],
+        };
+        mockNewsContext.mockResolvedValue(context);
+        mockRunNewsAnalysis.mockClear();
+        await prewarmNews('AAPL', 'Apple Inc.', false);
+
+        expect(mockRunNewsAnalysis).toHaveBeenCalledWith(
+            expect.objectContaining({ marketContext: context })
+        );
+        expect(mockNewsContext).toHaveBeenCalledWith({
+            assetClass: 'equity',
+            symbol: 'AAPL',
+        });
     });
 
     it('static guard: the seam source (server/prewarmNews.ts) contains no request-context calls', () => {

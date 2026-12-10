@@ -22,6 +22,7 @@ import {
 } from '@/entities/analysis/analysisHistoryRepository';
 import { pctVs } from '@/entities/bars/lib/percent';
 import { getCachedBarsWithIndicators } from '@/entities/bars/server/barsDataCache';
+import { resolvePeekMarketOptions } from '@/entities/market-expectations/api/resolvePeekMarketOptions';
 import {
     resolveHoldingPositionBucket,
     type ResolveHoldingPositionBucketInput,
@@ -670,6 +671,8 @@ export async function peekTechnicalCacheHit(
     if (marketProfile === undefined) return null;
     // The writer (`runAnalysis`) folds `benchmark.symbol` into the cache key (`:bm=`): the peek must pass the same one.
     const benchmarkSymbol = benchmarkFor(marketProfile, symbol)?.symbol;
+    // The writer folds its market context into the key (`:mctx=`); flag off or build failure → `{}`.
+    const marketOptions = await resolvePeekMarketOptions(symbol, marketProfile);
     const peekTechnical = (reasoning: boolean) =>
         peekAnalysisCache(
             symbol,
@@ -681,7 +684,7 @@ export async function peekTechnicalCacheHit(
             TIER_CONFIG,
             positionBucket,
             ctx.locale,
-            { benchmarkSymbol }
+            { benchmarkSymbol, ...marketOptions }
         );
     const { hit: cached, reasoning } = memberCaller
         ? await peekMemberLatest(peekTechnical, c => c.result.analyzedAt)
@@ -927,6 +930,7 @@ async function resolveCachedAnalysis(
         // synthesized narrative doesn't echo it back, so passing `symbol`
         // costs nothing and avoids an extra `getAssetInfo` DB round-trip
         // whose only output (the company name) core ignores here.
+        const marketOptions = await resolvePeekMarketOptions(symbol);
         const peekOverall = (reasoning: boolean) =>
             peekOverallAnalysisCache(
                 symbol,
@@ -936,7 +940,8 @@ async function resolveCachedAnalysis(
                 reasoning,
                 ctx.tier,
                 TIER_CONFIG,
-                ctx.locale
+                ctx.locale,
+                marketOptions
             );
         const { hit: cached, reasoning } = memberCaller
             ? await peekMemberLatest(peekOverall, c => c.analyzedAt)

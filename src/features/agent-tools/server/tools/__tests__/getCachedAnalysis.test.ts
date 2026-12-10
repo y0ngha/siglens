@@ -20,6 +20,13 @@ const {
     assetInfo: vi.fn(),
 }));
 
+const { mockPeekOptions } = vi.hoisted(() => ({
+    mockPeekOptions: vi.fn(async (..._args: unknown[]) => ({})),
+}));
+vi.mock('@/entities/market-expectations/api/resolvePeekMarketOptions', () => ({
+    resolvePeekMarketOptions: mockPeekOptions,
+}));
+
 vi.mock('@y0ngha/siglens-core', async importOriginal => {
     const actual =
         await importOriginal<typeof import('@y0ngha/siglens-core')>();
@@ -126,6 +133,20 @@ const technicalCachedResult = {
         priceTargets: {},
     },
     lockedInfoDepth: [],
+};
+
+const PEEK_OPTIONS = {
+    marketContext: {
+        events: [
+            {
+                label: 'FOMC 금리 결정',
+                at: '2026-12-11T19:00:00.000Z',
+                outcomes: [{ name: '동결', prob: 0.9 }],
+                sourceKind: 'futures' as const,
+            },
+        ],
+    },
+    assetClass: 'equity' as const,
 };
 
 describe('getCachedAnalysisTool', () => {
@@ -382,6 +403,57 @@ describe('getCachedAnalysisTool', () => {
             expect.any(String),
             ctx.locale,
             { benchmarkSymbol: 'SPY' }
+        );
+    });
+
+    it('technical: 맥락이 있으면 이미 푼 프로필로 만든 맥락·자산 종류를 peek 옵션에 싣는다', async () => {
+        findByUserAndSymbol.mockResolvedValue(null);
+        profile.mockResolvedValue('us-equity');
+        peekAnalysis.mockResolvedValue(technicalCachedResult);
+        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+
+        await getCachedAnalysisTool(
+            { symbol: 'AAPL', tab: 'technical' },
+            ctx,
+            rt
+        );
+
+        expect(mockPeekOptions).toHaveBeenCalledWith('AAPL', 'us-equity');
+        expect(peekAnalysis).toHaveBeenCalledWith(
+            'AAPL',
+            '1Day',
+            undefined,
+            rt.analysisModel,
+            false,
+            ctx.tier,
+            TIER_CONFIG,
+            undefined,
+            ctx.locale,
+            { benchmarkSymbol: 'SPY', ...PEEK_OPTIONS }
+        );
+    });
+
+    it('overall: 맥락이 있으면 writer와 같은 맥락·자산 종류를 peek 옵션에 싣는다', async () => {
+        peekOverall.mockResolvedValue(null);
+        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+
+        await getCachedAnalysisTool(
+            { symbol: 'AAPL', tab: 'overall' },
+            ctx,
+            rt
+        );
+
+        expect(mockPeekOptions).toHaveBeenCalledWith('AAPL');
+        expect(peekOverall).toHaveBeenCalledWith(
+            'AAPL',
+            'AAPL',
+            '1Day',
+            rt.analysisModel,
+            false,
+            ctx.tier,
+            TIER_CONFIG,
+            ctx.locale,
+            PEEK_OPTIONS
         );
     });
 
@@ -656,7 +728,8 @@ describe('getCachedAnalysisTool', () => {
             false,
             ctx.tier,
             TIER_CONFIG,
-            ctx.locale
+            ctx.locale,
+            {}
         );
     });
 

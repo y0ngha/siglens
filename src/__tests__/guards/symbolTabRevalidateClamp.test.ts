@@ -21,6 +21,7 @@ import { INVESTOR_FLOWS_READINESS_REVALIDATE_SECONDS } from '@/entities/investor
 import { INVESTOR_FLOWS_SNAPSHOT_REVALIDATE_SECONDS } from '@/entities/investor-flows/server/getInvestorFlowsSnapshot';
 import { DILUTION_BADGE_REVALIDATE_SECONDS } from '@/entities/investor-flows/server/getRecentDilutionEvent';
 import { KR_VALUATION_REVALIDATE_SECONDS } from '@/entities/kr-valuation/server/loadPageKrValuation';
+import { PEEK_MARKET_CONTEXT_REVALIDATE_SECONDS } from '@/entities/market-expectations/api/getPeekMarketContextStatic';
 import { ASSET_INFO_STATIC_REVALIDATE_SECONDS } from '@/entities/ticker/server/getAssetInfoStatic';
 import { PROFILE_REVALIDATE_SECONDS } from '@/entities/ticker/server/getProfileResilient';
 import { CRYPTO_MEMBERSHIP_REVALIDATE_SECONDS } from '@/entities/ticker/server/isCryptoSymbolStatic';
@@ -168,6 +169,9 @@ const SHORT_REVALIDATE_MODULES: Readonly<Record<string, number>> = {
     // peekAnalysisStatic
     '@/entities/analysis/server/peekAnalysisStaticCache':
         PEEK_ANALYSIS_STATIC_REVALIDATE_SECONDS,
+    // getPeekMarketContextStatic — 가장 긴 읽기 탭(overall 12h)과 같은 값
+    '@/entities/market-expectations/api/getPeekMarketContextStatic':
+        PEEK_MARKET_CONTEXT_REVALIDATE_SECONDS,
     // 시장 공포·탐욕 허브 캐시(1h). 종목 탭은 `marketFearGreedReading`(세션 키 24h)으로 읽는다.
     '@/entities/market-fear-greed/api/marketFearGreedStaticCache':
         time.SECONDS_PER_HOUR,
@@ -242,6 +246,11 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
             revalidate: PEEK_ANALYSIS_STATIC_REVALIDATE_SECONDS,
         },
         { token: 'getSeoSnapshotsStatic', revalidate: PAGE },
+        // peekAnalysisStatic 안에서 읽는 시장 기대 맥락
+        {
+            token: 'peekAnalysisStatic',
+            revalidate: PEEK_MARKET_CONTEXT_REVALIDATE_SECONDS,
+        },
         // 헤더 증자·희석 배지(미국 개별 주식만)
         {
             token: 'getRecentDilutionEvent',
@@ -273,6 +282,10 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
         {
             token: "'peek:overall'",
             revalidate: OVERALL_PEEK_REVALIDATE_SECONDS,
+        },
+        {
+            token: 'getPeekMarketContextStatic',
+            revalidate: PEEK_MARKET_CONTEXT_REVALIDATE_SECONDS,
         },
         { token: 'getSeoSnapshotsStatic', revalidate: PAGE },
     ],

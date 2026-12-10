@@ -6,6 +6,7 @@ import {
     type Timeframe,
 } from '@y0ngha/siglens-core';
 import { unstable_cache } from 'next/cache';
+import { getPeekMarketContextStatic } from '@/entities/market-expectations/api/getPeekMarketContextStatic';
 import { SECONDS_PER_QUARTER_DAY } from '@/shared/config/time';
 
 /**
@@ -51,7 +52,7 @@ export const PEEK_ANALYSIS_STATIC_REVALIDATE_SECONDS = SECONDS_PER_QUARTER_DAY;
  * 항목을 봇에게 노출하거나 항상 미스만 낸다. 로케일마다 다른 항목을 읽으므로
  * `unstable_cache` 키에도 포함한다.
  */
-export function peekAnalysisStatic(
+export async function peekAnalysisStatic(
     ticker: string,
     timeframe: Timeframe,
     fmpSymbol: string | undefined,
@@ -60,8 +61,21 @@ export function peekAnalysisStatic(
     benchmarkSymbol: string | undefined
 ): Promise<FilteredAnalysisResult | null> {
     const upper = ticker.toUpperCase();
+    /*
+     * TTL 관계: 바깥 peek 캐시(6h)의 키에는 맥락 지문이 들어 있어 맥락이 바뀌면 키가 바뀐다. 맥락 캐시
+     * (`getPeekMarketContextStatic`, 12h)는 `market-expectations` 태그(5pp 버킷 변화)와 키의 UTC 날짜로
+     * 갱신된다. 최악의 경우 태그 무효화가 늦으면 맥락은 최대 12h(같은 UTC 날짜 안) 묵은 값이고, 그 사이 peek은
+     * 옛 지문 키를 읽어 null이거나 옛 항목일 수 있다. 사용자 신선도는 클라 재요청이 맡는다.
+     */
+    // 맥락은 데이터 캐시 안에서 읽고(렌더 본문의 Redis 읽기는 ISR을 동적으로 뒤집는다) 지문을 키에 넣는다 — 맥락이 바뀌면 writer 키(`:mctx=`)가 바뀌므로 옛 null·옛 항목을 내주지 않는다.
+    const { marketOptions, digest: marketDigest } =
+        await getPeekMarketContextStatic({
+            symbol: upper,
+            kind: 'chart',
+            timeframe,
+        });
     return unstable_cache(
-        () =>
+        async () =>
             peekAnalysisCache(
                 upper,
                 timeframe,
@@ -72,7 +86,7 @@ export function peekAnalysisStatic(
                 undefined,
                 undefined,
                 locale,
-                { benchmarkSymbol }
+                { benchmarkSymbol, ...marketOptions }
             ),
         [
             'peek-analysis-static',
@@ -82,6 +96,7 @@ export function peekAnalysisStatic(
             'free',
             locale,
             benchmarkSymbol ?? 'none',
+            marketDigest,
         ],
         {
             revalidate: PEEK_ANALYSIS_STATIC_REVALIDATE_SECONDS,

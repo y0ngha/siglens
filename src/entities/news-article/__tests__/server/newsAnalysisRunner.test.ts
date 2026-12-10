@@ -17,6 +17,13 @@ vi.mock('@/entities/earnings-report/api', () => ({
 vi.mock('@/entities/economy/api/loadNewsMacroCalendar', () => ({
     loadNewsMacroCalendar: vi.fn(async () => []),
 }));
+const { mockNewsContext } = vi.hoisted(() => ({
+    mockNewsContext: vi.fn(async (..._args: unknown[]) => undefined as unknown),
+}));
+vi.mock(
+    '@/entities/market-expectations/api/resolveAnalysisMarketContext',
+    () => ({ resolveNewsMarketContext: mockNewsContext })
+);
 vi.mock('@/shared/lib/byokGate', () => ({
     resolveReasoning: vi.fn(
         (tier: string, clientReasoning?: boolean) =>
@@ -70,6 +77,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mockListBySymbol.mockResolvedValue([ROW]);
     mockRun.mockResolvedValue({ status: 'done', result: {} } as never);
+    mockNewsContext.mockResolvedValue(undefined);
 });
 
 describe('executeNewsAnalysis', () => {
@@ -200,5 +208,44 @@ describe('executeNewsAnalysis', () => {
                 modelId: BYOK_MODEL,
             })
         ).rejects.toBe(failure);
+    });
+});
+
+describe('executeNewsAnalysis — 시장 기대 맥락(marketContext) 주입', () => {
+    const CONTEXT = {
+        events: [
+            {
+                label: 'FOMC 금리 결정',
+                at: '2026-12-11T19:00:00.000Z',
+                outcomes: [{ name: '동결', prob: 0.9 }],
+                sourceKind: 'futures',
+            },
+        ],
+    };
+
+    it('맥락이 없으면(스위치 꺼짐·읽기 실패) 옵션을 싣지 않는다', async () => {
+        await executeNewsAnalysis({
+            ...base,
+            caller: { userId: null, tier: 'free' },
+            modelId: FREE_MODEL,
+        });
+
+        expect(callFor(FREE_MODEL)).not.toHaveProperty('marketContext');
+    });
+
+    it('맥락이 있으면 core에 그대로 넘기고 자산 종류·심볼로 읽는다', async () => {
+        mockNewsContext.mockResolvedValue(CONTEXT);
+
+        await executeNewsAnalysis({
+            ...base,
+            caller: { userId: null, tier: 'free' },
+            modelId: FREE_MODEL,
+        });
+
+        expect(callFor(FREE_MODEL)?.marketContext).toBe(CONTEXT);
+        expect(mockNewsContext).toHaveBeenCalledWith({
+            assetClass: 'equity',
+            symbol: 'AAPL',
+        });
     });
 });

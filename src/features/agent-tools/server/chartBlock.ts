@@ -7,6 +7,7 @@ import {
 } from '@y0ngha/siglens-core';
 import { getCachedBarsWithIndicators } from '@/entities/bars/server/barsDataCache';
 import type { ChatChartBlock } from '@/entities/chat-conversation/types';
+import { resolvePeekMarketOptions } from '@/entities/market-expectations/api/resolvePeekMarketOptions';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import {
     chartBlockFrom,
@@ -69,7 +70,10 @@ export async function peekChartDrawings(
         CHART_DRAWINGS_TIER_CONFIG,
         key.positionBucket,
         key.locale,
-        { benchmarkSymbol: key.benchmarkSymbol }
+        {
+            benchmarkSymbol: key.benchmarkSymbol,
+            ...(await resolvePeekMarketOptions(key.symbol)),
+        }
     );
     return hit !== null && hit.result.analyzedAt === received.analyzedAt
         ? hit.result

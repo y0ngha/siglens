@@ -1,5 +1,13 @@
+const { mockPeekOptions, mockCacheKeys } = vi.hoisted(() => ({
+    mockPeekOptions: vi.fn(async (..._args: unknown[]) => ({})),
+    mockCacheKeys: vi.fn(),
+}));
 vi.mock('next/cache', () => ({
-    unstable_cache: (fn: (...a: unknown[]) => unknown) => fn, // identity로 통과 검증
+    // identity로 통과 검증하되 키 조각은 기록한다.
+    unstable_cache: (fn: (...a: unknown[]) => unknown, keys: string[]) => {
+        mockCacheKeys(keys);
+        return fn;
+    },
 }));
 vi.mock('@y0ngha/siglens-core', () => ({
     isClaudeAdaptiveModelSpec: (s: { thinkingApi?: string }) =>
@@ -15,16 +23,40 @@ vi.mock('@y0ngha/siglens-core', () => ({
         r?: boolean
     ) => ((r ?? modes.default === 'on') ? modes.on : modes.off),
     peekAnalysisCache: vi.fn(),
+    renderAnalysisMarketContext: (context: unknown) =>
+        context === undefined ? '' : JSON.stringify(context),
+}));
+
+vi.mock('@/entities/market-expectations/api/resolvePeekMarketOptions', () => ({
+    resolvePeekMarketOptions: mockPeekOptions,
 }));
 
 import { peekAnalysisCache } from '@y0ngha/siglens-core';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { peekAnalysisStatic } from '@/entities/analysis/server/peekAnalysisStaticCache';
+
+const PEEK_OPTIONS = {
+    marketContext: {
+        events: [
+            {
+                label: 'FOMC 금리 결정',
+                at: '2026-12-11T19:00:00.000Z',
+                outcomes: [{ name: '동결', prob: 0.9 }],
+                sourceKind: 'futures' as const,
+            },
+        ],
+    },
+    assetClass: 'equity' as const,
+};
 
 const mockPeek = vi.mocked(peekAnalysisCache);
 
 describe('peekAnalysisStatic', () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.stubEnv('ANALYSIS_MARKET_CONTEXT_ENABLED', 'true');
+    });
+    afterEach(() => vi.unstubAllEnvs());
 
     it('uses the free-tier peek and returns its data', async () => {
         const cached = {
@@ -82,6 +114,71 @@ describe('peekAnalysisStatic', () => {
             'ko',
             { benchmarkSymbol: undefined }
         );
+    });
+
+    it('맥락이 있으면 benchmarkSymbol과 함께 writer와 같은 맥락·자산 종류를 peek 옵션에 싣는다', async () => {
+        mockPeek.mockResolvedValue(null);
+        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+
+        await peekAnalysisStatic(
+            'aapl',
+            '1Day',
+            undefined,
+            'deepseek-v4.1-flash',
+            'ko',
+            'SPY'
+        );
+
+        expect(mockPeekOptions).toHaveBeenCalledWith('AAPL');
+        expect(mockPeek).toHaveBeenCalledWith(
+            'AAPL',
+            '1Day',
+            undefined,
+            'deepseek-v4.1-flash',
+            false,
+            'free',
+            undefined,
+            undefined,
+            'ko',
+            { benchmarkSymbol: 'SPY', ...PEEK_OPTIONS }
+        );
+    });
+
+    it('캐시 키에 맥락 지문(12자리 hex)을 넣고, 맥락이 바뀌면 지문이 바뀌며, 없으면 빈 문자열이다', async () => {
+        mockPeek.mockResolvedValue(null);
+        const keyOf = async (): Promise<string[]> => {
+            mockCacheKeys.mockClear();
+            await peekAnalysisStatic(
+                'AAPL',
+                '1Day',
+                undefined,
+                'deepseek-v4.1-flash',
+                'ko',
+                'SPY'
+            );
+            return mockCacheKeys.mock.lastCall?.[0] as string[];
+        };
+
+        const none = await keyOf();
+        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+        const withContext = await keyOf();
+        mockPeekOptions.mockResolvedValueOnce({
+            ...PEEK_OPTIONS,
+            marketContext: {
+                events: [
+                    {
+                        ...PEEK_OPTIONS.marketContext.events[0],
+                        outcomes: [{ name: '인하', prob: 0.9 }],
+                    },
+                ],
+            },
+        });
+        const changed = await keyOf();
+
+        expect(none.at(-1)).toBe('');
+        expect(withContext.at(-1)).toMatch(/^[0-9a-f]{12}$/);
+        expect(changed.at(-1)).toMatch(/^[0-9a-f]{12}$/);
+        expect(changed.at(-1)).not.toBe(withContext.at(-1));
     });
 
     it('always peeks the reasoning-OFF key (member-reasoning-toggle spec Part A.4)', async () => {

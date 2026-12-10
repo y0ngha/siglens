@@ -19,6 +19,8 @@ import { loadNewsMacroCalendar } from '@/entities/economy/api/loadNewsMacroCalen
 // inputHash(캐시 키)가 일치한다.
 import { getOverallInvestorFlowsScorecard } from '@/entities/investor-flows/server/getOverallInvestorFlowsScorecard';
 import { withKrValuation } from '@/entities/kr-valuation/server/withKrValuation';
+import { resolveAnalysisMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
+import { narrowToNewsContext } from '@/entities/market-expectations/lib/deriveAnalysisMarketContext';
 import { DrizzleNewsRepository } from '@/entities/news-article/api';
 import { buildAnalysisNewsItems } from '@/entities/news-article/lib/buildAnalysisNewsItems';
 import { NEWS_ANALYSIS_LOOKBACK_MS } from '@/entities/news-article/lib/newsLookback';
@@ -230,7 +232,8 @@ export async function executeOverallAnalysis({
     const enrichedNews: ReadonlyArray<EnrichedNewsItem> =
         buildAnalysisNewsItems(rows);
 
-    const optionsOiStale = isOptionsOiStale(optionsSnapshot, new Date());
+    const analysisNow = new Date();
+    const optionsOiStale = isOptionsOiStale(optionsSnapshot, analysisNow);
 
     // 프로필을 한 번만 해석해 assetClass와 세션 스펙을 둘 다 거기서 도출한다 —
     // `sessionSpecFor` 호출 시 assetClass→profileId로 되돌리며 정보가 손실되는 왕복을
@@ -248,13 +251,23 @@ export async function executeOverallAnalysis({
     // 축에도 같은 버킷을 넘겨야 그 키를 그대로 맞힌다 — 빠지면 overall을 열
     // 때마다 technical을 한 번 더 생성했다(2026-09-29 감사). SSE 라우트의
     // technical 분기와 같은 헬퍼·같은 조건(free·비회원은 undefined)이다.
-    const positionBucket = await resolveHoldingPositionBucket({
-        userId,
-        tier: caller.tier,
-        symbol,
-        marketDataProvider,
-        logTag: '[runOverallAnalysisAction] position bucket resolution failed, degrading to no-bucket:',
-    });
+    const [positionBucket, marketContext] = await Promise.all([
+        resolveHoldingPositionBucket({
+            userId,
+            tier: caller.tier,
+            symbol,
+            marketDataProvider,
+            logTag: '[runOverallAnalysisAction] position bucket resolution failed, degrading to no-bucket:',
+        }),
+        // 시장 기대 블록의 입력. 스위치가 꺼져 있거나 읽기가 실패하면 `undefined`라 아래 옵션이 모두 생략된다.
+        resolveAnalysisMarketContext({
+            assetClass,
+            symbol,
+            now: analysisNow,
+        }),
+    ]);
+    // 뉴스 축은 단독 뉴스 분석(`executeNewsAnalysis`)과 같은 좁힘이어야 같은 캐시 키를 맞힌다.
+    const newsMarketContext = narrowToNewsContext(marketContext, analysisNow);
 
     return await runOverallAnalysis({
         symbol,
@@ -291,7 +304,14 @@ export async function executeOverallAnalysis({
             // `undefined`는 "캘린더 모름"(안전 쪽)이라 생략과 같다.
             ...(earningsDates !== undefined ? { earningsDates } : {}),
             ...(positionBucket !== undefined ? { positionBucket } : {}),
+            // 차트 탭과 같은 값을 넘겨야 이 축이 그 탭의 캐시 키를 맞힌다(차트 조각은 일정 위험 한 줄뿐이다).
+            ...(marketContext !== undefined ? { marketContext } : {}),
         },
+        ...(newsMarketContext !== undefined
+            ? { news: { marketContext: newsMarketContext } }
+            : {}),
+        // 종합 자신의 블록(옵션 내재 변동폭·창 안 일정 확률). 분석 점수는 바꾸지 않는다.
+        ...(marketContext !== undefined ? { marketContext } : {}),
         tier: caller.tier,
         reasoning: resolveReasoning(caller.tier, options.reasoning),
         // 2026-09-27: 더 이상 UA로 가르지 않는다 — 봇의 캐시 미스도 사람과

@@ -468,6 +468,7 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
                     marketEvents,
                     earningsDates,
                     positionBucket,
+                    marketContext,
                 } = await loadTechnicalAnalysisInputs({
                     symbol,
                     timeframe,
@@ -500,6 +501,7 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
                     marketEvents,
                     earningsDates,
                     positionBucket,
+                    ...(marketContext !== undefined ? { marketContext } : {}),
                 };
                 const outcome = (await runAnalysis(
                     symbol,

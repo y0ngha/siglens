@@ -28,6 +28,9 @@ import { getOverallInvestorFlowsScorecard } from '@/entities/investor-flows/serv
 // 한국 종목의 PER·PBR·EPS를 DART 기준 값으로 바꾼 provider를 분석 입력에 넘긴다. 탭·에이전트와 같은 기준을
 // 읽어야 core의 inputHash와 화면·에이전트 숫자가 갈라지지 않는다.
 import { withKrValuation } from '@/entities/kr-valuation/server/withKrValuation';
+import { resolveAnalysisMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
+import { resolvePeekMarketOptions } from '@/entities/market-expectations/api/resolvePeekMarketOptions';
+import { narrowToNewsContext } from '@/entities/market-expectations/lib/deriveAnalysisMarketContext';
 import { DrizzleNewsRepository } from '@/entities/news-article/api';
 import { buildAnalysisNewsItems } from '@/entities/news-article/lib/buildAnalysisNewsItems';
 import { cacheKeyedMarketEventsInput } from '@/entities/news-article/lib/marketEventsLookback';
@@ -177,22 +180,27 @@ export async function prewarmTechnical(
     // 서로 다른 이벤트 집합을 core에 넘기고, core가 그것을 캐시 키에 접으므로
     // pre-warm이 채운 캐시를 방문자가 맞히지 못한다.
     const prewarmDb = getDatabaseClient().db;
-    const [priorAnalyses, marketEvents, earningsDates] = await Promise.all([
-        new DrizzleAnalysisHistoryRepository(prewarmDb).findRecentForPrompt({
-            symbol,
-            timeframe,
-            tab: 'technical',
-            // core에 넘기는 것과 같은 세션 — 이력 경계가 core 캐시 키 경계와 맞는다.
-            session,
-        }),
-        findMarketEventsForPrompt(
-            prewarmDb,
-            cacheKeyedMarketEventsInput(symbol, timeframe, session)
-        ),
-        // 이 회사의 실적 발표일 — 뉴스 이벤트가 회사 본인 실적인지 가리는 데 쓴다.
-        // 실패하면 `undefined`(캘린더 모름, 안전 쪽)이고 캐시 키에는 접히지 않는다.
-        resolveEarningsDates(symbol, prewarmDb),
-    ]);
+    const [priorAnalyses, marketEvents, earningsDates, marketContext] =
+        await Promise.all([
+            new DrizzleAnalysisHistoryRepository(prewarmDb).findRecentForPrompt(
+                {
+                    symbol,
+                    timeframe,
+                    tab: 'technical',
+                    // core에 넘기는 것과 같은 세션 — 이력 경계가 core 캐시 키 경계와 맞는다.
+                    session,
+                }
+            ),
+            findMarketEventsForPrompt(
+                prewarmDb,
+                cacheKeyedMarketEventsInput(symbol, timeframe, session)
+            ),
+            // 이 회사의 실적 발표일 — 뉴스 이벤트가 회사 본인 실적인지 가리는 데 쓴다.
+            // 실패하면 `undefined`(캘린더 모름, 안전 쪽)이고 캐시 키에는 접히지 않는다.
+            resolveEarningsDates(symbol, prewarmDb),
+            // 방문자 경로(SSE)와 같은 값 — 빠지면 프리웜이 채운 캐시를 방문자가 못 맞힌다(스위치가 꺼지면 `undefined`).
+            resolveAnalysisMarketContext({ assetClass, symbol }),
+        ]);
 
     // core의 `onPromptAssembled`는 캐시 미스에서 정확히 한 번, 프로바이더
     // 호출 직전에 **동기로** 캡처만 한다(SSE 경로와 동일 계약 —
@@ -226,6 +234,7 @@ export async function prewarmTechnical(
             priorAnalyses,
             marketEvents,
             earningsDates,
+            ...(marketContext !== undefined ? { marketContext } : {}),
             onPromptAssembled: record => {
                 capturedPrompt = record;
             },
@@ -443,6 +452,15 @@ export async function prewarmOverall(
         loadNewsMacroCalendar(),
     ]);
 
+    // 방문자 경로(`executeOverallAnalysis`)와 같은 입력·같은 좁힘 — 빠지면 캐시 키가 갈린다.
+    const analysisNow = new Date();
+    const marketContext = await resolveAnalysisMarketContext({
+        assetClass,
+        symbol,
+        now: analysisNow,
+    });
+    const newsMarketContext = narrowToNewsContext(marketContext, analysisNow);
+
     const result = await runOverallAnalysis({
         symbol,
         companyName,
@@ -478,7 +496,12 @@ export async function prewarmOverall(
             earningsDates,
             // provider와 같은 세션 — technical 축 캐시 만료를 해당 시장의 다음 마감에 맞춘다.
             session,
+            ...(marketContext !== undefined ? { marketContext } : {}),
         },
+        ...(newsMarketContext !== undefined
+            ? { news: { marketContext: newsMarketContext } }
+            : {}),
+        ...(marketContext !== undefined ? { marketContext } : {}),
         tier: 'free',
         reasoning: false,
         providerFallback: PREWARM_PROVIDER_FALLBACK,
@@ -531,7 +554,8 @@ export async function hasPrewarmedOverall(
         false,
         undefined,
         undefined,
-        DEFAULT_LOCALE
+        DEFAULT_LOCALE,
+        await resolvePeekMarketOptions(symbol)
     );
     if (cached === null || cached.analyzedAt === undefined) return false;
     const analyzedAtMs = Date.parse(cached.analyzedAt);

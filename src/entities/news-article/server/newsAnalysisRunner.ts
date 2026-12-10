@@ -8,6 +8,7 @@ import {
 import { getNextEarningsReport } from '@/entities/earnings-report/api';
 // 뉴스 분석과 종합 분석의 뉴스 축이 같은 매크로 캘린더를 넘겨야 core의 뉴스 캐시 키가 두 경로에서 일치한다.
 import { loadNewsMacroCalendar } from '@/entities/economy/api/loadNewsMacroCalendar';
+import { resolveNewsMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
 import { newsInstrumentKindFor } from '@/entities/ticker/lib/assetClassification';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
@@ -62,10 +63,12 @@ export async function executeNewsAnalysis({
     const { db } = getDatabaseClient();
     const newsRepo = new DrizzleNewsRepository(db);
 
-    const [rows, next, macroCalendar] = await Promise.all([
+    const [rows, next, macroCalendar, marketContext] = await Promise.all([
         newsRepo.listBySymbol(symbol, NEWS_ANALYSIS_LOOKBACK_MS),
         getNextEarningsReport(symbol, db),
         loadNewsMacroCalendar(),
+        // 기사가 다룰 만한 가까운 일정의 확률. 스위치가 꺼져 있거나 읽기가 실패하면 `undefined`(옵션 생략).
+        resolveNewsMarketContext({ assetClass, symbol }),
     ]);
 
     // buildAnalysisNewsItems가 집계 프롬프트가 보는 기사를 제한한다(priceImpact 상위 25건).
@@ -97,6 +100,8 @@ export async function executeNewsAnalysis({
         instrumentKind: newsInstrumentKindFor(symbol, companyName),
         // core는 통화를 심볼에서 추론하지 않는다 — 한국 종목 프레이밍·실적 추정 통화.
         currency: descriptor.priceFormat.currency,
+        // 종합 분석의 뉴스 축과 같은 값 — 같은 캐시 키를 쓴다.
+        ...(marketContext !== undefined ? { marketContext } : {}),
         signal,
         ...keyOptions,
     });

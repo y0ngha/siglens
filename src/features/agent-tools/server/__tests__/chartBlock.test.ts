@@ -1,4 +1,10 @@
 vi.mock('server-only', () => ({}));
+const { mockPeekOptions } = vi.hoisted(() => ({
+    mockPeekOptions: vi.fn(async (..._args: unknown[]) => ({})),
+}));
+vi.mock('@/entities/market-expectations/api/resolvePeekMarketOptions', () => ({
+    resolvePeekMarketOptions: mockPeekOptions,
+}));
 
 const deps = vi.hoisted(() => ({
     peek: vi.fn(),
@@ -213,6 +219,20 @@ describe('chartBlockFrom — 봉 필드', () => {
     });
 });
 
+const PEEK_OPTIONS = {
+    marketContext: {
+        events: [
+            {
+                label: 'FOMC 금리 결정',
+                at: '2026-12-11T19:00:00.000Z',
+                outcomes: [{ name: '동결', prob: 0.9 }],
+                sourceKind: 'futures' as const,
+            },
+        ],
+    },
+    assetClass: 'equity' as const,
+};
+
 describe('peekChartDrawings', () => {
     afterEach(() => deps.peek.mockReset());
     const key = {
@@ -247,6 +267,27 @@ describe('peekChartDrawings', () => {
             'profit',
             'ko',
             { benchmarkSymbol: 'SPY' }
+        );
+    });
+
+    it('맥락이 있으면 writer와 같은 맥락·자산 종류를 peek 옵션에 싣는다', async () => {
+        deps.peek.mockResolvedValue(null);
+        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+
+        await peekChartDrawings(key, received);
+
+        expect(mockPeekOptions).toHaveBeenCalledWith('QQQ');
+        expect(deps.peek).toHaveBeenCalledWith(
+            'QQQ',
+            '1Day',
+            undefined,
+            'deepseek-v4.1-flash',
+            true,
+            'free',
+            expect.anything(),
+            'profit',
+            'ko',
+            { benchmarkSymbol: 'SPY', ...PEEK_OPTIONS }
         );
     });
 
