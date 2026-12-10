@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
     e2eCachedTechnical,
     e2eGeneratedTechnical,
@@ -10,6 +10,7 @@ import {
     e2eForcedOptionsError,
     e2eForcedFinancialsError,
 } from '@/shared/api/e2eAnalysisStub';
+import { FakeMarketProvider } from '@/shared/api/market/FakeMarketProvider';
 
 describe('e2eCached* fixture getters', () => {
     it('e2eCachedTechnical applies the free response filter by default', () => {
@@ -100,6 +101,47 @@ describe('e2eCached* fixture getters', () => {
         }
         expect(a).toEqual(b);
     });
+});
+
+// 회귀: 봉 픽스처만 실행 시점 기준으로 옮기고 오버레이 좌표를 2024-12 고정 시각에 두면, 패턴·추세선·피보나치가
+// 차트 범위 밖이 되어 "차트 작도" 메뉴가 통째로 사라졌다(e2e chart-overlays).
+describe('e2eCachedTechnical overlay coordinates', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it.each(['2026-12-10T06:50:00Z', '2030-06-01T00:00:00Z'])(
+        '%s: 모든 오버레이 좌표가 FakeMarketProvider 봉의 시각 범위 안에 있다',
+        async now => {
+            vi.useFakeTimers({ toFake: ['Date'] });
+            vi.setSystemTime(new Date(now));
+            const bars = await new FakeMarketProvider().getBars({
+                symbol: 'AAPL',
+                timeframe: '1Day',
+            });
+            const first = bars[0].time;
+            const last = bars[bars.length - 1].time;
+
+            const result = e2eCachedTechnical('member');
+            if (result.status !== 'cached') throw new Error('unreachable');
+            const overlays = result.result.chartOverlays ?? [];
+            const times = overlays.flatMap(overlay => [
+                ...overlay.segments.flatMap(segment => [
+                    segment.from.time,
+                    segment.to.time,
+                ]),
+                ...overlay.levels.flatMap(level =>
+                    level.fromTime === undefined ? [] : [level.fromTime]
+                ),
+            ]);
+
+            expect(times.length).toBeGreaterThan(0);
+            for (const time of times) {
+                expect(time).toBeGreaterThanOrEqual(first);
+                expect(time).toBeLessThanOrEqual(last);
+            }
+        }
+    );
 });
 
 describe('e2eForcedOptionsError (resilience seam)', () => {
