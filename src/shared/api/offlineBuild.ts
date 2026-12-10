@@ -44,6 +44,12 @@ export const OFFLINE_BUILD_SERVICE = {
     UPSTASH: 'Upstash',
     YAHOO: 'Yahoo',
     TREASURY: 'Treasury',
+    KALSHI: 'Kalshi',
+    POLYMARKET: 'Polymarket',
+    FRED: 'FRED',
+    CFTC: 'CFTC',
+    DERIBIT: 'Deribit',
+    PERP_FUNDING: 'PerpFunding',
 } as const;
 
 export type OfflineBuildService =

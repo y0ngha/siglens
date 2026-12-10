@@ -1,0 +1,98 @@
+[
+    {
+        "report_date_as_yyyy_mm_dd": "2026-12-01T00:00:00.000",
+        "cftc_contract_market_code": "043602",
+        "contract_market_name": "UST 10Y NOTE",
+        "open_interest_all": "6256437",
+        "lev_money_positions_long": "600018",
+        "lev_money_positions_short": "3068482",
+        "asset_mgr_positions_long": "4025954",
+        "asset_mgr_positions_short": "778979",
+        "change_in_lev_money_long": "56553",
+        "change_in_lev_money_short": "-41899"
+    },
+    {
+        "report_date_as_yyyy_mm_dd": "2026-12-01T00:00:00.000",
+        "cftc_contract_market_code": "098662",
+        "contract_market_name": "USD INDEX",
+        "open_interest_all": "52686",
+        "lev_money_positions_long": "18752",
+        "lev_money_positions_short": "20298",
+        "asset_mgr_positions_long": "21793",
+        "asset_mgr_positions_short": "2239",
+        "change_in_lev_money_long": "-1505",
+        "change_in_lev_money_short": "-524"
+    },
+    {
+        "report_date_as_yyyy_mm_dd": "2026-12-01T00:00:00.000",
+        "cftc_contract_market_code": "13874A",
+        "contract_market_name": "E-MINI S&P 500",
+        "open_interest_all": "2093279",
+        "lev_money_positions_long": "181845",
+        "lev_money_positions_short": "430205",
+        "asset_mgr_positions_long": "1151873",
+        "asset_mgr_positions_short": "220517",
+        "change_in_lev_money_long": "-27984",
+        "change_in_lev_money_short": "-12061"
+    },
+    {
+        "report_date_as_yyyy_mm_dd": "2026-12-01T00:00:00.000",
+        "cftc_contract_market_code": "209742",
+        "contract_market_name": "NASDAQ MINI",
+        "open_interest_all": "311327",
+        "lev_money_positions_long": "52709",
+        "lev_money_positions_short": "70770",
+        "asset_mgr_positions_long": "119316",
+        "asset_mgr_positions_short": "36902",
+        "change_in_lev_money_long": "-5327",
+        "change_in_lev_money_short": "3797"
+    },
+    {
+        "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+        "cftc_contract_market_code": "043602",
+        "contract_market_name": "UST 10Y NOTE",
+        "open_interest_all": "6595402",
+        "lev_money_positions_long": "543465",
+        "lev_money_positions_short": "3110381",
+        "asset_mgr_positions_long": "4111678",
+        "asset_mgr_positions_short": "778586",
+        "change_in_lev_money_long": "3740",
+        "change_in_lev_money_short": "88213"
+    },
+    {
+        "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+        "cftc_contract_market_code": "098662",
+        "contract_market_name": "USD INDEX",
+        "open_interest_all": "53875",
+        "lev_money_positions_long": "20257",
+        "lev_money_positions_short": "20822",
+        "asset_mgr_positions_long": "21753",
+        "asset_mgr_positions_short": "3372",
+        "change_in_lev_money_long": "-978",
+        "change_in_lev_money_short": "-1664"
+    },
+    {
+        "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+        "cftc_contract_market_code": "13874A",
+        "contract_market_name": "E-MINI S&P 500",
+        "open_interest_all": "2177354",
+        "lev_money_positions_long": "209829",
+        "lev_money_positions_short": "442266",
+        "asset_mgr_positions_long": "1150142",
+        "asset_mgr_positions_short": "233592",
+        "change_in_lev_money_long": "11996",
+        "change_in_lev_money_short": "9455"
+    },
+    {
+        "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+        "cftc_contract_market_code": "209742",
+        "contract_market_name": "NASDAQ MINI",
+        "open_interest_all": "316859",
+        "lev_money_positions_long": "58036",
+        "lev_money_positions_short": "66973",
+        "asset_mgr_positions_long": "119351",
+        "asset_mgr_positions_short": "32881",
+        "change_in_lev_money_long": "4642",
+        "change_in_lev_money_short": "2651"
+    }
+]

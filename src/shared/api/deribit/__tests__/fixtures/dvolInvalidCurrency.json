@@ -1,0 +1,15 @@
+{
+    "jsonrpc": "2.0",
+    "error": {
+        "code": -32602,
+        "data": {
+            "reason": "invalid currency",
+            "param": "currency"
+        },
+        "message": "Invalid params"
+    },
+    "testnet": false,
+    "usIn": 1796901650359189,
+    "usOut": 1796901650359441,
+    "usDiff": 252
+}
