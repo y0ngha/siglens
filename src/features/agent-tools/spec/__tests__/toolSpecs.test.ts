@@ -38,6 +38,7 @@ import {
     AGENT_MACRO_INSTRUMENTS,
     AGENT_MACRO_QUOTES_MAX,
 } from '@/features/agent-tools/lib/macroInstruments';
+import { SIGLENS_AGENT_TOOL_SET } from '@/features/agent-tools/spec/agentToolSet';
 import {
     SWING_THRESHOLD_GUIDE,
     SWING_TRIGGER_EXAMPLES,
@@ -54,15 +55,15 @@ import {
 } from './toolSetHarness';
 
 /*
- * core `tools.test.ts`를 옮긴 것이다. 본문은 그대로이고, 도구 목록이 siglens 모음(core 24개 + 관심종목·가격대
+ * core `tools.test.ts`를 옮긴 것이다. 본문은 그대로이고, 도구 목록이 siglens 모음(core 24개 + 스캔 1개 + 관심종목·가격대
  * 알림 2개)이라 개수와 예시 인자 두 개만 다르다. 이름(`AGENT_TOOL_SPECS`·`findToolSpec`·`selectTools`·
  * `buildAgentSystemPrompt`)은 `toolSetHarness.ts`가 siglens 모음으로 이어 준다.
  */
 
 describe('AGENT_TOOL_SPECS', () => {
-    it('26개 툴, 이름 유일, 스키마는 additionalProperties:false', () => {
-        expect(AGENT_TOOL_SPECS).toHaveLength(26);
-        expect(new Set(AGENT_TOOL_NAMES).size).toBe(26);
+    it('27개 툴, 이름 유일, 스키마는 additionalProperties:false', () => {
+        expect(AGENT_TOOL_SPECS).toHaveLength(27);
+        expect(new Set(AGENT_TOOL_NAMES).size).toBe(27);
         for (const spec of AGENT_TOOL_SPECS) {
             expect(spec.inputSchema.additionalProperties).toBe(false);
             expect(spec.description.length).toBeGreaterThan(20);
@@ -102,6 +103,12 @@ describe('AGENT_TOOL_SPECS', () => {
             web_search: { query: 'Apple earnings', freshness: 'week' },
             get_my_portfolio: {},
             get_my_watchlist: {},
+            scan_symbols: {
+                universe: 'custom',
+                symbols: ['AAPL', 'MSFT'],
+                timeframe: '1Day',
+                sortBy: 'rsi',
+            },
             propose_price_alert: {
                 symbol: 'AAPL',
                 basis: 'price_below',
@@ -1504,5 +1511,63 @@ describe('tool descriptions — null rules moved to result notes (WP-09 core-3)'
         expect(count(prompt, '- Result notes:')).toBe(1);
         expect(bars).toContain('`notes` (when present)');
         expect(fundamentals).toContain('`notes` (when present)');
+    });
+});
+
+describe('scan_symbols 명세', () => {
+    const spec = defined(findToolSpec('scan_symbols'));
+    const sample = {
+        universe: 'custom',
+        symbols: ['AAPL'],
+        timeframe: '1Day',
+    };
+
+    it('묶음 네 개와 정렬 기준 넷만 받고, universe·timeframe이 필수다', () => {
+        expect(spec.inputSchema.required).toEqual(['universe', 'timeframe']);
+        expect(spec.inputSchema.properties.universe).toMatchObject({
+            enum: ['crypto_tracked', 'popular', 'watchlist', 'custom'],
+        });
+        expect(spec.inputSchema.properties.sortBy).toMatchObject({
+            enum: ['rsi', 'volume_ratio', 'signals', 'change'],
+        });
+        expect(spec.inputSchema.properties.timeframe).toMatchObject({
+            enum: [...PROVIDER_TIMEFRAMES],
+        });
+    });
+
+    it('스키마 밖의 값은 거절한다', () => {
+        for (const bad of [
+            { ...sample, universe: 'sp500' },
+            { ...sample, sortBy: 'price' },
+            { ...sample, timeframe: '1Month' },
+            { universe: 'custom' },
+            { ...sample, extra: 1 },
+        ])
+            expect(validateArgs(spec.inputSchema, bad).ok).toBe(false);
+    });
+
+    it('설명이 순위 기준 표시·결과 키·직접 지정 30개·게스트 안내·추천 금지를 담는다', () => {
+        for (const term of [
+            'one line per symbol',
+            '`header` (the ranking basis',
+            '`lines`',
+            '`errors`',
+            'up to 30',
+            'up to 50',
+            'login_required',
+            'not for one to three named symbols',
+            'At most 2 per turn',
+        ])
+            expect(spec.description).toContain(term);
+        expect(spec.description).not.toContain('get_bars_indicators');
+    });
+
+    it('한 턴에 스캔은 두 번까지만 허용하고, 호출 한 번이 도구 호출 한 번이다', () => {
+        const definition = SIGLENS_AGENT_TOOL_SET.tools.find(
+            tool => tool.name === 'scan_symbols'
+        );
+        expect(definition?.perTurn?.max).toBe(2);
+        expect(definition?.perTurn?.counts).toBeUndefined();
+        expect(definition?.costClass).toBe('cached');
     });
 });

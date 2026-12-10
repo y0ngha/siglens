@@ -1,0 +1,47 @@
+{
+    "tool": "scan_symbols",
+    "case": "custom-kr-stale-and-failing-symbol-open-session",
+    "now": "2026-11-19T02:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "universe": "custom",
+        "symbols": ["900110.KS", "900220.KQ", "QRTZ", "VLMR"],
+        "timeframe": "1Day",
+        "sortBy": "volume_ratio"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-19T02:00:00.000Z",
+            "source": "SIGLENS bars and indicators (same cached series and core functions as get_bars_indicators)",
+            "universe": "custom",
+            "timeframe": "1Day",
+            "header": "Ranked by volume multiple vs the prior 20-bar average, highest first. 2 of 4 symbols read on 1Day bars. A list of symbols as measured, not a recommendation.",
+            "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "lines": [
+                "QRTZ Quartzline Hold… | sideways | RSI 37.9 | sig +0/-3 | vol 1.46x | chg -2.01%",
+                "900220.KQ 다온바이오 | downtrend | RSI 22.6 | sig +2/-1 | vol 1.06x | chg -1.85%"
+            ],
+            "errors": ["900110.KS:stale_listing", "VLMR:failed"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-19T02:00:00.000Z",
+            "source": "SIGLENS bars and indicators (same cached series and core functions as get_bars_indicators)",
+            "universe": "custom",
+            "timeframe": "1Day",
+            "header": "Ranked by volume multiple vs the prior 20-bar average, highest first. 2 of 4 symbols read on 1Day bars. A list of symbols as measured, not a recommendation.",
+            "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "lines": [
+                "QRTZ Quartzline Hold… | sideways | RSI 37.9 | sig +0/-3 | vol 1.46x | chg -2.01%",
+                "900220.KQ 다온바이오 | downtrend | RSI 22.6 | sig +2/-1 | vol 1.06x | chg -1.85%"
+            ],
+            "errors": ["900110.KS:stale_listing", "VLMR:failed"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

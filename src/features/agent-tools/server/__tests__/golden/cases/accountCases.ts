@@ -83,7 +83,7 @@ const watchRow = (symbol: string, companyName: string | null, day: number) => ({
     createdAt: new Date(Date.UTC(2026, 9, day, 3, 14)),
 });
 
-const WATCH_ROWS = [
+export const WATCH_ROWS = [
     watchRow(SYMBOLS.us, 'Goldenrod Systems Inc.', 2),
     watchRow(SYMBOLS.kr, '한빛정밀', 19),
     watchRow(SYMBOLS.crypto, 'Zeta Coin USD', 7),

@@ -34,6 +34,7 @@ import type {
     ToolResultCaps,
     ToolRuntime,
 } from '@/features/agent-tools/model';
+import { SCAN_SYMBOLS_TOOL } from '@/features/agent-tools/spec/scanSymbols';
 import {
     GET_MY_WATCHLIST_TOOL,
     PROPOSE_PRICE_ALERT_TOOL,
@@ -68,6 +69,7 @@ import { getSwingHistoryTool } from './tools/getSwingHistory';
 import { getThemeSnapshotTool } from './tools/getThemeSnapshot';
 import { getXPostsTool } from './tools/getXPosts';
 import { proposePriceAlertTool } from './tools/proposePriceAlert';
+import { scanSymbolsTool } from './tools/scanSymbols';
 import { searchTickerTool } from './tools/searchTicker';
 import { showChartTool } from './tools/showChart';
 import { webSearchTool } from './tools/webSearch';
@@ -161,6 +163,7 @@ const EXECUTORS: Record<string, ToolExecutor> = {
     get_swing_history: getSwingHistoryTool,
     get_price_stats: getPriceStatsTool,
     show_chart: showChartTool,
+    [SCAN_SYMBOLS_TOOL]: scanSymbolsTool,
 };
 
 /**
@@ -188,6 +191,8 @@ export function availableToolNames(): Set<string> {
     if (e2eFake) names.delete('get_swing_history');
     // 가격 통계도 같다 — 종가 이력을 같은 엔티티 경로로 읽고, fake 공급자의 봉은 3개뿐이다.
     if (e2eFake) names.delete('get_price_stats');
+    // 스캔은 종목마다 봉 이력을 읽는데 fake 공급자의 봉은 3개뿐이라 모든 줄이 빈 값이다 — 의미 없는 도구를 내놓지 않는다.
+    if (e2eFake) names.delete(SCAN_SYMBOLS_TOOL);
     // 가격대 알림 제안은 공개 전에는 모델에 내놓지 않는다 — 카드의 만들기 버튼이 전부 `unavailable`일 때 제안만 나가면 안 된다.
     if (!isPriceAlertLaunched()) names.delete(PROPOSE_PRICE_ALERT_TOOL);
     return names;
@@ -292,6 +297,8 @@ export function createToolExecutor(
         // collapse it into a front-cut preview blob.
         if (name === 'get_bars_indicators') return resultCaps.bars;
         if (name === 'get_market_overview') return resultCaps.aggregate;
+        // 스캔은 종목당 한 줄(최대 50줄 + 헤더)이라 종합 도구 상한(6,000자) 안에 든다 — 표준 상한(4,000)이면 줄이 잘린다.
+        if (name === SCAN_SYMBOLS_TOOL) return resultCaps.aggregate;
         if (name === 'get_economy') return resultCaps.economy;
         // `get_investor_flows`는 점수표 + 상위 보유 기관·내부자·Form 144·증자 공시 목록(`SUMMARY_MAX_*` 상한,
         // `entities/investor-flows/lib/summary/`)이라 종합 도구 상한(6,000자)도 넘는다 — 이미 상한 안으로 자른 결과를 더 작은 한도로

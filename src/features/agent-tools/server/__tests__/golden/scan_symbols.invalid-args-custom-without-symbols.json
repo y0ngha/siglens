@@ -1,0 +1,25 @@
+{
+    "tool": "scan_symbols",
+    "case": "invalid-args-custom-without-symbols",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "universe": "custom",
+        "timeframe": "1Day"
+    },
+    "agent": {
+        "result": {
+            "error": "invalid_args"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "error": "invalid_args"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

@@ -3,6 +3,7 @@ import { selectToolSetSpecs, type AgentToolSpec } from '@y0ngha/siglens-core';
 import { API_KNOWN_MODELS } from '@/entities/siglens-api-key/lib/apiModels';
 import { availableToolNames } from '@/features/agent-tools/server/createToolExecutor';
 import { SIGLENS_AGENT_TOOL_SET } from '@/features/agent-tools/spec/agentToolSet';
+import { SCAN_SYMBOLS_TOOL } from '@/features/agent-tools/spec/scanSymbols';
 import {
     GET_MY_WATCHLIST_TOOL,
     PROPOSE_PRICE_ALERT_TOOL,
@@ -76,6 +77,10 @@ import { CHART_DATA_TOOL_SPEC } from './chartDataToolSpec';
  *   에이전트 도구 모음에는 있으므로 제외하지 않으면 그대로 노출된다.
  *   SiglensAI 에이전트에서만 쓴다.
  *
+ * `scan_symbols`(2026-12): **공개 API에서 제외**한다. 한 번의 호출이 종목 수십 개의 봉을 읽어(추적 코인 목록, 직접 지정 30)
+ *   회원 단위 분당/일 한도가 "호출 1회 = 요청 1건"이라는 전제를 깨고, `watchlist` 묶음은 회원의 관심종목을 API 키로 읽는 별도 결정이
+ *   필요한 길이다. 종목마다 이미 있는 `get_bars_indicators`가 API의 계약이다. SiglensAI 에이전트에서만 쓴다.
+ *
  * 나머지 도구의 감사: LLM 호출이 없다.
  * - `get_cached_analysis`·`get_market_overview`·`get_economy`의 AI 산출물은 `peek*`(읽기 전용 캐시/DB)만
  *   읽고 생성하지 않는다.
@@ -103,6 +108,7 @@ export const PUBLIC_API_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
     'show_chart',
     GET_MY_WATCHLIST_TOOL,
     PROPOSE_PRICE_ALERT_TOOL,
+    SCAN_SYMBOLS_TOOL,
 ]);
 
 /** BYOK 분석 생성 도구. 에이전트 스펙에서 `model` 인자와 API 전용 설명을 덧붙여 내보낸다. */

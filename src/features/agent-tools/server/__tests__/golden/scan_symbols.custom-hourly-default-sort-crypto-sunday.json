@@ -1,0 +1,42 @@
+{
+    "tool": "scan_symbols",
+    "case": "custom-hourly-default-sort-crypto-sunday",
+    "now": "2026-11-22T03:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "universe": "custom",
+        "symbols": ["ZETAUSD", "zetausd"],
+        "timeframe": "1Hour"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-22T03:00:00.000Z",
+            "source": "SIGLENS bars and indicators (same cached series and core functions as get_bars_indicators)",
+            "universe": "custom",
+            "timeframe": "1Hour",
+            "header": "Ranked by change vs the previous bar, highest first. 1 of 1 symbols read on 1Hour bars. A list of symbols as measured, not a recommendation.",
+            "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "lines": [
+                "ZETAUSD 제타코인 | sideways | RSI 44.9 | sig +0/-2 | vol 1.31x | chg -0.17%"
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-22T03:00:00.000Z",
+            "source": "SIGLENS bars and indicators (same cached series and core functions as get_bars_indicators)",
+            "universe": "custom",
+            "timeframe": "1Hour",
+            "header": "Ranked by change vs the previous bar, highest first. 1 of 1 symbols read on 1Hour bars. A list of symbols as measured, not a recommendation.",
+            "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "lines": [
+                "ZETAUSD 제타코인 | sideways | RSI 44.9 | sig +0/-2 | vol 1.31x | chg -0.17%"
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

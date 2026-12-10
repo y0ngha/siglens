@@ -13,6 +13,7 @@ import {
     AGENT_TOOLSET_VERSION,
     SIGLENS_AGENT_TOOL_SET,
 } from '@/features/agent-tools/spec/agentToolSet';
+import { SCAN_SYMBOLS_SPEC } from '@/features/agent-tools/spec/scanSymbols';
 import { WATCHLIST_ALERT_TOOLS } from '@/features/agent-tools/spec/watchlistAlertTools';
 import golden from './golden/toolSetPromptHashes.json';
 
@@ -28,8 +29,8 @@ import golden from './golden/toolSetPromptHashes.json';
  * 로 현재 모음에서 해시 파일을 다시 쓴다(그 diff가 곧 프롬프트 변경이다). 변수가 없으면 쓰지 않는다.
  *
  * 칸: 4 로케일 × 게스트/회원 × 보유 종목 유/무 × 가용 목록. 가용 목록은 core 도구 24개 기준 27개
- * (전부, 하나씩 뺀 24개, E2E 목록, 공개 API 목록)와 siglens 목록 31개(siglens 도구 26개 전부, 하나씩 뺀 26개,
- * 실제 E2E fake 목록, 실제 공개 API 목록, 검색 키 없음, X 키 없음)를 더한 58개다. core 출신 24개는
+ * (전부, 하나씩 뺀 24개, E2E 목록, 공개 API 목록)와 siglens 목록 32개(siglens 도구 27개 전부, 하나씩 뺀 27개,
+ * 실제 E2E fake 목록, 실제 공개 API 목록, 검색 키 없음, X 키 없음)를 더한 59개다. core 출신 24개는
  * 관심종목·알림 도구를 뺀 모음 순서 그대로다.
  */
 
@@ -50,14 +51,16 @@ const SIGLENS_NAMES: readonly string[] = SIGLENS_AGENT_TOOL_SET.tools.map(
 const WATCHLIST_NAMES: readonly string[] = WATCHLIST_ALERT_TOOLS.map(
     tool => tool.name
 );
+/** 스캔 도구는 siglens가 처음부터 소유한 도구라 core 출신 목록에 넣지 않는다(core 쪽 칸의 키·바이트를 그대로 둔다). */
+const SCAN_NAMES: readonly string[] = [SCAN_SYMBOLS_SPEC.name];
 const CORE_NAMES: readonly string[] = SIGLENS_NAMES.filter(
-    name => !WATCHLIST_NAMES.includes(name)
+    name => !WATCHLIST_NAMES.includes(name) && !SCAN_NAMES.includes(name)
 );
 const without = (names: readonly string[], ...removed: string[]) =>
     names.filter(name => !removed.includes(name));
 
 /**
- * E2E fake 모드의 `availableToolNames()`: 검색·X 키가 없고, 긴 일봉 이력을 읽는 세 도구가 빠진다.
+ * E2E fake 모드의 `availableToolNames()`: 검색·X 키가 없고, 긴 일봉 이력을 읽는 세 도구와 스캔 도구가 빠진다.
  * 실행기 목록 자체는 `createToolExecutor.test.ts`가 고정한다.
  */
 const SIGLENS_E2E_NAMES = without(
@@ -66,7 +69,8 @@ const SIGLENS_E2E_NAMES = without(
     'get_x_posts',
     'get_index_history_stats',
     'get_swing_history',
-    'get_price_stats'
+    'get_price_stats',
+    'scan_symbols'
 );
 
 /** 공개 API가 내보내는 에이전트 도구(`PUBLIC_API_EXCLUDED_TOOLS`를 뺀 것, `publicApiTools.test.ts`가 고정). */
@@ -82,7 +86,8 @@ const SIGLENS_PUBLIC_API_NAMES = without(
     'get_price_stats',
     'show_chart',
     'get_my_watchlist',
-    'propose_price_alert'
+    'propose_price_alert',
+    'scan_symbols'
 );
 
 const AVAILABILITY_SETS: ReadonlyArray<readonly [string, readonly string[]]> = [
@@ -115,7 +120,7 @@ const AVAILABILITY_SETS: ReadonlyArray<readonly [string, readonly string[]]> = [
             'run_fresh_analysis'
         ),
     ],
-    // siglens 모음의 31개.
+    // siglens 모음의 32개.
     ['siglens:all', SIGLENS_NAMES],
     ...SIGLENS_NAMES.map((name): readonly [string, readonly string[]] => [
         `siglens:minus:${name}`,
@@ -216,9 +221,9 @@ describe('SIGLENS_AGENT_TOOL_SET 프롬프트·명세 바이트 게이트', () =
         }
     );
 
-    it('칸은 928개(core 24개 기준 432 + siglens 496)이고 고정 해시 파일과 키가 정확히 같다', () => {
-        expect(CELLS).toHaveLength(928);
-        expect(new Set(CELLS.map(cell => cell.key)).size).toBe(928);
+    it('칸은 944개(core 24개 기준 432 + siglens 512)이고 고정 해시 파일과 키가 정확히 같다', () => {
+        expect(CELLS).toHaveLength(944);
+        expect(new Set(CELLS.map(cell => cell.key)).size).toBe(944);
         expect(Object.keys(golden.prompts).toSorted()).toEqual(
             CELLS.map(cell => cell.key).toSorted()
         );
@@ -247,12 +252,16 @@ describe('SIGLENS_AGENT_TOOL_SET 프롬프트·명세 바이트 게이트', () =
 });
 
 describe('SIGLENS_AGENT_TOOL_SET 루프 필드', () => {
-    it('도구 순서는 core 출신 24개 뒤에 관심종목·가격대 알림 도구를 붙인 것이다', () => {
+    it('도구 순서는 core 출신 24개 뒤에 스캔, 관심종목·가격대 알림 도구를 붙인 것이다', () => {
         expect(CORE_NAMES).toHaveLength(24);
-        expect(SIGLENS_NAMES).toEqual([...CORE_NAMES, ...WATCHLIST_NAMES]);
+        expect(SIGLENS_NAMES).toEqual([
+            ...CORE_NAMES,
+            ...SCAN_NAMES,
+            ...WATCHLIST_NAMES,
+        ]);
     });
 
-    it('상한이 있는 도구는 core와 같은 다섯 개와 관심종목·알림 두 개다', () => {
+    it('상한이 있는 도구는 core와 같은 다섯 개와 스캔, 관심종목·알림 두 개다', () => {
         expect(
             SIGLENS_AGENT_TOOL_SET.tools
                 .filter(tool => tool.perTurn !== undefined)
@@ -263,6 +272,7 @@ describe('SIGLENS_AGENT_TOOL_SET 루프 필드', () => {
             ['get_x_posts', 3],
             ['show_chart', 3],
             ['web_search', 4],
+            ['scan_symbols', 2],
             ['get_my_watchlist', 1],
             ['propose_price_alert', 2],
         ]);

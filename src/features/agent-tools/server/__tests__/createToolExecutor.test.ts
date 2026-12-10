@@ -88,6 +88,10 @@ const getPriceStats = vi.hoisted(() => vi.fn());
 vi.mock('@/features/agent-tools/server/tools/getPriceStats', () => ({
     getPriceStatsTool: getPriceStats,
 }));
+const scanSymbols = vi.hoisted(() => vi.fn());
+vi.mock('@/features/agent-tools/server/tools/scanSymbols', () => ({
+    scanSymbolsTool: scanSymbols,
+}));
 const e2eState = vi.hoisted(() => ({ on: false }));
 const naverState = vi.hoisted(() => ({ creds: false }));
 vi.mock('@/shared/api/naver/naverSearch', () => ({
@@ -116,6 +120,7 @@ import {
     CACHED_ANALYSIS_MAX_CHARS,
     CACHED_ANALYSIS_TURN_BUDGET_CHARS,
     COMPANY_FILINGS_RESULT_MAX_CHARS,
+    AGGREGATE_RESULT_MAX_CHARS,
     GUIDE_RESULT_MAX_CHARS,
     MACRO_QUOTES_RESULT_MAX_CHARS,
     TOOL_RESULT_MAX_CHARS,
@@ -149,7 +154,7 @@ describe('tool registry', () => {
         vi.unstubAllEnvs();
     });
 
-    it('가용 툴 24종(web_search·get_x_posts는 키 있을 때만, propose_price_alert는 공개돼 있을 때만)', () => {
+    it('가용 툴 25종(web_search·get_x_posts는 키 있을 때만, propose_price_alert는 공개돼 있을 때만)', () => {
         expect([...availableToolNames()].sort()).toEqual([
             'get_analyst_views',
             'get_bars_indicators',
@@ -173,6 +178,7 @@ describe('tool registry', () => {
             'get_theme_snapshot',
             'propose_price_alert',
             'run_fresh_analysis',
+            'scan_symbols',
             'search_ticker',
             'show_chart',
         ]);
@@ -213,6 +219,16 @@ describe('tool registry', () => {
             );
             expect(availableToolNames().has('get_swing_history')).toBe(false);
             expect(availableToolNames().has('get_price_stats')).toBe(false);
+        } finally {
+            e2eState.on = false;
+        }
+    });
+
+    it('E2E fake 모드에서는 scan_symbols도 내놓지 않는다(fake 공급자의 봉은 3개라 줄이 전부 빈 값이다)', () => {
+        expect(availableToolNames().has('scan_symbols')).toBe(true);
+        e2eState.on = true;
+        try {
+            expect(availableToolNames().has('scan_symbols')).toBe(false);
         } finally {
             e2eState.on = false;
         }
@@ -736,6 +752,31 @@ describe('tool registry', () => {
         expect(JSON.stringify(mid).length).toBe(midSize);
 
         getGuide.mockResolvedValueOnce(sized(GUIDE_RESULT_MAX_CHARS + 500));
+        expect(await call()).toMatchObject({ truncated: true });
+    });
+
+    it('scan_symbols는 종합 도구 상한(aggregate) 한도 — 4,000자 초과·한도 이내는 온전히(50줄), 초과는 절단된다', async () => {
+        const sized = (n: number) => ({ a: 'x'.repeat(n - '{"a":""}'.length) });
+        const exec = createToolExecutor({
+            analysisModel: 'deepseek-v4.1-flash',
+        });
+        const call = () =>
+            exec(
+                'scan_symbols',
+                { universe: 'crypto_tracked', timeframe: '1Day' },
+                makeCtx()
+            );
+        const midSize = Math.floor(
+            (TOOL_RESULT_MAX_CHARS + AGGREGATE_RESULT_MAX_CHARS) / 2
+        );
+        scanSymbols.mockResolvedValueOnce(sized(midSize));
+        const mid = await call();
+        expect(mid).not.toHaveProperty('truncated');
+        expect(JSON.stringify(mid).length).toBe(midSize);
+
+        scanSymbols.mockResolvedValueOnce(
+            sized(AGGREGATE_RESULT_MAX_CHARS + 500)
+        );
         expect(await call()).toMatchObject({ truncated: true });
     });
 

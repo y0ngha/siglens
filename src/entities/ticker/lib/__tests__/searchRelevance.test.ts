@@ -10,6 +10,7 @@ import {
     SUBSTRING_MATCH_SCORE,
     FALLBACK_SCORE,
     POPULAR_BONUS,
+    ALIAS_PARTIAL_MATCH_SCORE,
 } from '../searchRelevance';
 
 function makeResult(
@@ -396,5 +397,48 @@ describe('검색 별칭(KOREAN_SEARCH_ALIASES) 순위', () => {
                 '006400.KS',
             ]);
         }
+    });
+
+    describe('별칭 부분 일치(두 글자 이상)', () => {
+        it('별칭의 앞부분(`엘지엔`)은 폴백보다 높고 이름 필드 부분 일치보다 낮은 점수를 받는다', () => {
+            const score = matchSearchRelevance(lgEnergy, '엘지엔', false).score;
+            expect(score).toBe(ALIAS_PARTIAL_MATCH_SCORE);
+            expect(score).toBeGreaterThan(FALLBACK_SCORE);
+            expect(score).toBeLessThan(SUBSTRING_MATCH_SCORE);
+        });
+
+        it('별칭의 중간 부분도 같은 점수다 (`지엔솔`)', () => {
+            expect(matchSearchRelevance(lgEnergy, '지엔솔', false).score).toBe(
+                ALIAS_PARTIAL_MATCH_SCORE
+            );
+        });
+
+        it('한 글자 질의는 별칭 부분 일치를 받지 않는다 (`엘`)', () => {
+            expect(matchSearchRelevance(lgEnergy, '엘', false).score).toBe(
+                FALLBACK_SCORE
+            );
+        });
+
+        it('정확 일치와 이름 필드 일치가 별칭 부분 일치보다 항상 앞선다', () => {
+            // `엘지엔`은 이 종목의 별칭 부분 일치(30)이고, 이름 속에 `엘지엔`을 품은 다른 종목은 부분 일치(40)다.
+            // 인기 가산(15)은 종목마다 달라 점수 비교에서는 빼고 본다.
+            const named = makeResult('999999.KS', 'Other', '신엘지엔터');
+            expect(matchSearchRelevance(named, '엘지엔', false).score).toBe(
+                SUBSTRING_MATCH_SCORE
+            );
+            expect(
+                matchSearchRelevance(named, '엘지엔', false).score
+            ).toBeGreaterThan(
+                matchSearchRelevance(lgEnergy, '엘지엔', false).score
+            );
+            for (const input of [
+                [lgEnergy, kEnsol],
+                [kEnsol, lgEnergy],
+            ]) {
+                expect(
+                    rankByRelevance(input, '엘지엔솔').map(r => r.symbol)
+                ).toEqual(['373220.KS', '053080.KQ']);
+            }
+        });
     });
 });

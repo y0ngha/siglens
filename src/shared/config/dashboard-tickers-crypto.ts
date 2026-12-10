@@ -1,5 +1,6 @@
 import type { IndexTicker, SectorEtf, SectorStock } from '@y0ngha/siglens-core';
 import { CRYPTO_CATEGORIES } from './crypto-categories';
+import { POPULAR_CRYPTOS } from './popular-cryptos';
 
 /**
  * 크립토 대시보드 scope의 티커 설정 — 미국(`dashboard-tickers.ts`)·한국
@@ -59,16 +60,51 @@ export const CRYPTO_SIGNAL_SECTORS: readonly SectorEtf[] =
     }));
 
 /**
- * 스캔 대상. `POPULAR_CRYPTOS`(수십 종, 스크립트가 누적 갱신) 전체가 아니라
- * `CRYPTO_CATEGORIES`의 큐레이션 10종만 본다 — 스캔 1회는 종목당 봉 1 + 시세 1이라
- * 목록 길이가 그대로 FMP 호출 수가 되고, 꼬리 쪽 저유동성 코인은 신호가 잡혀도
- * 답변에 쓸 만한 근거가 못 된다.
+ * 추적 코인 묶음의 크기 상한. `scan_symbols`의 `crypto_tracked`와 시장 개요의 크립토 신호 스캔이 같은 목록을 쓴다.
+ */
+export const CRYPTO_TRACKED_MAX = 50;
+
+/**
+ * SIGLENS가 추적하는 주요·인기 코인 목록(최대 {@link CRYPTO_TRACKED_MAX}개): 큐레이션 10종(`CRYPTO_CATEGORIES`)을 앞에 두고,
+ * 그 뒤에 `POPULAR_CRYPTOS`를 선언 순서대로 잇는다. **시가총액 실시간 순위가 아니라 고정된 큐레이션 목록이다.**
+ * `POPULAR_CRYPTOS`는 `scripts/update-popular-cryptos.ts`가 시가총액 상위를 누적해 간 결과일 뿐이고, FMP 플랜이
+ * 코인 일괄 시세(`batch-crypto-quotes`)를 402로 막아 호출 시점에 시총을 다시 매길 수 없다. 사용자·모델에게는
+ * "시총 상위"가 아니라 "SIGLENS가 추적하는 코인"으로 말한다. 목록이 상한에 못 미치면 있는 만큼이다.
+ */
+export const CRYPTO_TRACKED_SYMBOLS: readonly string[] = [
+    ...new Set([
+        ...CRYPTO_CATEGORIES.flatMap(category =>
+            category.items.map(item => item.symbol)
+        ),
+        ...POPULAR_CRYPTOS,
+    ]),
+].slice(0, CRYPTO_TRACKED_MAX);
+
+/**
+ * 모델에게 "약 N개"라고 말할 때 쓰는 수: 목록 길이를 10 단위로 반올림한다. 숫자를 문구에 손으로 적으면 목록이
+ * 바뀔 때 거짓이 되므로 길이에서 파생한다.
+ */
+export const CRYPTO_TRACKED_APPROX_COUNT =
+    Math.round(CRYPTO_TRACKED_SYMBOLS.length / 10) * 10;
+
+const CURATED_GROUP_BY_SYMBOL: ReadonlyMap<string, string> = new Map(
+    CRYPTO_CATEGORIES.flatMap(category =>
+        category.items.map(item => [item.symbol, category.id] as const)
+    )
+);
+
+/** 큐레이션 그룹에 없는 추적 코인이 들어가는 그룹. 시장 개요의 `countsBySector`에서 알트코인과 함께 센다. */
+const UNCURATED_GROUP_ID = 'altcoin';
+
+/**
+ * 스캔 대상 — {@link CRYPTO_TRACKED_SYMBOLS}(최대 50종). 예전에는 큐레이션 10종만 봤지만(꼬리 쪽 저유동성 코인은
+ * 신호가 잡혀도 근거가 약하다는 이유), 시장 개요가 "코인 시장"을 10종으로 말하는 것이 더 큰 결함이라 추적 목록으로
+ * 넓혔다. 스캔 1회는 종목당 봉 1 + 시세 1이라 호출 수가 목록 길이에 비례하지만 결과는 1시간 캐시를 거친다.
+ * 그룹은 큐레이션 항목이 자기 그룹을, 나머지는 `altcoin`을 쓴다 — `signalSectors`가 이 두 그룹을 이미 갖는다.
  */
 export const CRYPTO_SECTOR_STOCKS: readonly SectorStock[] =
-    CRYPTO_CATEGORIES.flatMap(category =>
-        category.items.map(item => ({
-            symbol: item.symbol,
-            koreanName: item.name,
-            sectorSymbol: category.id,
-        }))
-    );
+    CRYPTO_TRACKED_SYMBOLS.map(symbol => ({
+        symbol,
+        koreanName: koreanNameOf(symbol),
+        sectorSymbol: CURATED_GROUP_BY_SYMBOL.get(symbol) ?? UNCURATED_GROUP_ID,
+    }));
