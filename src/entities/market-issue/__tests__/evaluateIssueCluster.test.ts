@@ -177,6 +177,27 @@ describe('pickEvaluationAnchor', () => {
         ).toEqual(new Date(stored.firstSeen));
     });
 
+    it('발행 시각이 정확히 지금인 기사는 기준에 든다', () => {
+        const atNow = article({ minutesAgo: 0 });
+
+        expect(pickEvaluationAnchor(cluster([atNow]), null, NOW)).toEqual(NOW);
+    });
+
+    it('발행된 이슈는 정확히 2시간 전 기사까지 반응이 쌓이는 중으로 본다', () => {
+        const stored = issueRecord();
+
+        expect(
+            pickEvaluationAnchor(
+                cluster([article({ minutesAgo: 120 })], {
+                    issueId: 'issue-1',
+                    newArticles: [],
+                }),
+                stored,
+                NOW
+            )
+        ).toEqual(new Date(stored.firstSeen));
+    });
+
     it('발행 시각이 지금보다 뒤인 기사는 무시한다', () => {
         expect(
             pickEvaluationAnchor(

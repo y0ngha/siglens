@@ -123,7 +123,6 @@ export function clusterIssueArticles(
         articles: [...issue.articles].sort(byPublished),
         newArticles: [],
     }));
-    let created = 0;
     // CONVENTIONS.md#CP-6 예외: 앞 기사의 배정이 다음 기사의 매칭 입력이라 map/reduce로 펴면 단계마다 묶음 배열을 통째로 복사한다(O(N²)).
     for (const article of windowArticles
         .filter(candidate => !attachedIds.has(candidate.id))
@@ -139,9 +138,9 @@ export function clusterIssueArticles(
         );
         const target = workings.find(working => working.id === matchedId);
         if (target === undefined) {
-            created += 1;
             workings.push({
-                id: `new-${created}`,
+                // 새 묶음 id는 내부 식별용이라 배열 길이면 서로 겹치지 않는다(workings는 늘기만 한다).
+                id: `new-${workings.length}`,
                 issueId: null,
                 titleKo: article.titleKo,
                 storedEventKey: null,

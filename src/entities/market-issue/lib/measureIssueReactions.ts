@@ -71,14 +71,13 @@ function measureMetric(
         open.slotAt.getTime() - anchorMs > MARKET_ISSUE_CLOSED_GAP_MS
             ? open.slotAt.getTime()
             : anchorMs;
-    const end = points.findLast(
-        point =>
-            point.slotAt.getTime() <=
-            Math.min(startMs + MARKET_ISSUE_REACTION_AFTER_MS, nowMs)
-    );
-    if (end === undefined || end.slotAt.getTime() < open.slotAt.getTime()) {
-        return { metric, open: true, reaction: null };
-    }
+    // `open`은 `now` 이전이고 시작점(보도 시각, 또는 다시 열린 `open` 자신)에서 60분 안이라 끝 후보에 항상 든다.
+    const end =
+        points.findLast(
+            point =>
+                point.slotAt.getTime() <=
+                Math.min(startMs + MARKET_ISSUE_REACTION_AFTER_MS, nowMs)
+        ) ?? open;
     if (macroChangeUnit(MARKET_ISSUE_REACTION_INSTRUMENTS[metric]) === 'bp') {
         return {
             metric,

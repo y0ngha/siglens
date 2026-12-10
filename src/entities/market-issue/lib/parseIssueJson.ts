@@ -79,6 +79,7 @@ export function parseVerification(
         reasons: value.reasons as string[],
         briefVerified: value.briefVerified,
         // 없거나 모양이 틀리면 생략한다 — 읽는 쪽이 0으로 본다. 깨진 peak 하나로 행 전체를 버리지 않는다.
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — `Number.isFinite`가 숫자가 아닌 값(문자열 포함)을 이미 거른다. `typeof`는 `peak >= 0`을 위한 타입 좁히기다
         ...(typeof peak === 'number' && Number.isFinite(peak) && peak >= 0
             ? { peak }
             : {}),

@@ -30,8 +30,9 @@ import {
     type ScheduledRelease,
 } from './scheduledReleases';
 
-const isPublished = (issue: MarketIssueRecord | null): boolean =>
-    issue?.status === 'published';
+const isPublished = (
+    issue: MarketIssueRecord | null
+): issue is MarketIssueRecord => issue?.status === 'published';
 
 /**
  * 이 묶음을 판정할 기준 시각(첫 보도): 반응의 기준·창이 여기서 시작한다. 판정할 이유가 없으면 `null`.
@@ -67,7 +68,7 @@ export function pickEvaluationAnchor(
                       MARKET_ISSUE_THRESHOLDS.outletWindowHours * MS_PER_HOUR
           );
     if (candidates.length === 0) return null;
-    if (issue !== null && isPublished(issue)) return new Date(issue.firstSeen);
+    if (isPublished(issue)) return new Date(issue.firstSeen);
     return new Date(Math.min(...candidates));
 }
 
@@ -97,8 +98,8 @@ export interface EvaluateClusterInput {
  * 묶음 하나를 core `evaluateMarketIssue`로 판정한다.
  *
  * 입력을 만드는 규칙: 매체는 하위 브랜드를 합친 이름으로, 반응은 보도 60분 전~60분 뒤(`measureIssueReactions`), 예정된
- * 일정은 묶음의 사건 키가 발표를 이름으로 가리킬 때만, 공식 출처는 제도 변경(`market_structure`)의 거래소·감독기관
- * 발행처만. 이미 발행된 이슈는 `previous`(국면·강도 최고치)를 실어 확대·완화를 가른다. 후보(아직 통과한 적 없음)는
+ * 일정은 묶음의 사건 키가 발표를 이름으로 가리킬 때만, 공식 출처는 거래소·감독기관 발행처만(제도 변경
+ * `market_structure`만 core가 이 값을 읽는다). 이미 발행된 이슈는 `previous`(국면·강도 최고치)를 실어 확대·완화를 가른다. 후보(아직 통과한 적 없음)는
  * `previous` 없이 처음부터 판정한다.
  */
 export function evaluateIssueCluster({
@@ -130,19 +131,19 @@ export function evaluateIssueCluster({
     const evaluation = evaluateMarketIssue({
         topic,
         scheduled: scheduledRelease !== null,
-        officialSource:
-            topic === 'market_structure' &&
-            hasOfficialSource(cluster.articles.map(article => article.outlet)),
+        // 제도 변경(`market_structure`)만 공식 출처로 통과하는 규칙은 core 게이트가 쥔다(다른 주제는 이 값을 읽지 않는다).
+        officialSource: hasOfficialSource(
+            cluster.articles.map(article => article.outlet)
+        ),
         articles: cluster.articles.map((article, index) => ({
             outlet: outlets[index],
             publishedAt: article.publishedAt.toISOString(),
         })),
         reactions,
         marketsClosed,
-        previous:
-            issue !== null && isPublished(issue)
-                ? { stage: issue.stage, peak: issue.verification.peak ?? 0 }
-                : undefined,
+        previous: isPublished(issue)
+            ? { stage: issue.stage, peak: issue.verification.peak ?? 0 }
+            : undefined,
         now: now.toISOString(),
     });
     return {

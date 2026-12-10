@@ -201,6 +201,34 @@ describe('clusterIssueArticles', () => {
         expect(clusters[0]?.issueId).toBe('issue-ppi');
     });
 
+    it('제목이 같아 묶인 기사의 다른 사건 키도 묶음의 키로 남아, 그 키로 온 다음 기사가 같은 묶음에 붙는다', () => {
+        const title = '도매 물가 급등에 국채 금리 일제히 상승';
+        const wholesale = (minute: string) =>
+            article({
+                publishedAt: `2026-11-13T11:${minute}:00Z`,
+                eventKey: 'ppi-wholesale-2026-10',
+                titleKo: title,
+            });
+        const otherKey = article({
+            publishedAt: '2026-11-13T11:20:00Z',
+            eventKey: 'cpi-consumer-2026-10',
+            titleKo: title,
+        });
+        const sameOtherKey = article({
+            publishedAt: '2026-11-13T11:30:00Z',
+            eventKey: 'cpi-consumer-2026-10',
+            titleKo: '전혀 다른 문장으로 쓴 소비자물가 기사',
+        });
+
+        const clusters = clusterIssueArticles(
+            [],
+            [wholesale('00'), wholesale('10'), otherKey, sameOtherKey]
+        );
+
+        expect(clusters).toHaveLength(1);
+        expect(clusters[0]?.articles).toHaveLength(4);
+    });
+
     it('입력 순서가 달라도 결과가 같다', () => {
         const rows = [
             ppiNewYorkPost(),
@@ -286,6 +314,16 @@ describe('clusterEventKey', () => {
                 ppiCnbc(),
             ])
         ).toBe('us-ppi-2026-11');
+    });
+
+    it('키 없는 기사가 더 많아도 키가 있는 기사의 키를 고른다', () => {
+        const noKeys = [0, 1, 2].map(i =>
+            article({ publishedAt: `2026-11-13T11:0${i}:00Z` })
+        );
+
+        expect(clusterEventKey(null, [...noKeys, ppiSchwab()])).toBe(
+            'us-ppi-2026-11'
+        );
     });
 
     it('키가 하나도 없으면 null이다', () => {

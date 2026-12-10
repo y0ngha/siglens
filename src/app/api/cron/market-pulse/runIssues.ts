@@ -254,6 +254,7 @@ export async function runIssues(
     const issueById = new Map(open.map(issue => [issue.id, issue]));
 
     const targets = clusters.flatMap(cluster => {
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 새 묶음의 `issueId`(`null`)로 `issueById.get`을 불러도 `undefined`라 같은 `null`이 나온다(이 분기는 키 타입 좁히기용이다)
         const issue =
             cluster.issueId === null
                 ? null
