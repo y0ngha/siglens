@@ -159,6 +159,32 @@ describe('publishMarketArticle: 발행', () => {
         });
     });
 
+    it('프롬프트 버전이 있으면 verification에 따로 남긴다', async () => {
+        const { deps, upsert } = makeDeps();
+
+        await publishMarketArticle(
+            deps,
+            input({
+                composed: composed({
+                    verification: {
+                        attempts: [],
+                        promptVersions: { write: 'w1', review: 'r1' },
+                    },
+                    promptVersion: 'w1/r1',
+                }),
+            })
+        );
+
+        const stored = storedArticle(upsert);
+        expect({
+            versions: stored.verification.promptVersions,
+            column: stored.promptVersion,
+        }).toEqual({
+            versions: { write: 'w1', review: 'r1' },
+            column: 'w1/r1',
+        });
+    });
+
     it('알림을 이미 보냈다면 alerted 표식을 남긴다', async () => {
         const { deps, upsert } = makeDeps();
 

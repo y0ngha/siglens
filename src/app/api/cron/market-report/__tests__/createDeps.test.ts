@@ -73,6 +73,7 @@ vi.mock('@/shared/email/operatorNotifier', () => ({
     notifyOperator: vi.fn(),
 }));
 
+import { coreMarketWrapComposer } from '@/app/api/cron/market-report/coreMarketWrapComposer';
 import { createMarketReportDeps } from '@/app/api/cron/market-report/createDeps';
 import { dataOnlyComposer } from '@/app/api/cron/market-report/marketWrapComposer';
 import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
@@ -101,8 +102,35 @@ describe('createMarketReportDeps', () => {
         mocks.collectUsCloseSnapshot.mockResolvedValue(buildUsCloseSnapshot());
     });
 
-    it('S4의 작성기는 표만 내는 작성기다', () => {
-        expect(createMarketReportDeps().composer).toBe(dataOnlyComposer);
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('기본은 core 서술 작성기다', () => {
+        vi.stubEnv('MARKET_REPORT_NARRATIVE_ENABLED', undefined);
+
+        expect(createMarketReportDeps().composer).toBe(coreMarketWrapComposer);
+    });
+
+    it.each(['false', '0', 'off', 'no'])(
+        '서술 킬 스위치가 %j면 LLM을 부르지 않는 표 전용 작성기다',
+        value => {
+            vi.stubEnv('MARKET_REPORT_NARRATIVE_ENABLED', value);
+
+            expect(createMarketReportDeps().composer).toBe(dataOnlyComposer);
+        }
+    );
+
+    it('서술 킬 스위치는 만들 때마다 읽는다', () => {
+        vi.stubEnv('MARKET_REPORT_NARRATIVE_ENABLED', 'false');
+        const off = createMarketReportDeps().composer;
+        vi.stubEnv('MARKET_REPORT_NARRATIVE_ENABLED', 'true');
+        const on = createMarketReportDeps().composer;
+
+        expect({ off, on }).toEqual({
+            off: dataOnlyComposer,
+            on: coreMarketWrapComposer,
+        });
     });
 
     it('수집에는 입력을 그대로 넘긴다', () => {

@@ -1,16 +1,17 @@
 import type {
+    MarketWrapInput,
+    MarketWrapRow,
+    MarketWrapScheduleItem,
+} from '@y0ngha/siglens-core';
+import type {
     CalendarRow,
     QuoteRow,
     SnapshotTreasury,
     UsCloseSnapshot,
 } from '@/entities/market-article/model';
+import { ARTICLE_INDEX_LABELS } from '@/shared/config/marketArticle';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import { articleAssetLabel } from './macroAssets';
-import type {
-    MarketWrapInput,
-    MarketWrapRow,
-    MarketWrapScheduleItem,
-} from './marketWrapComposer';
 
 function formatLevel(value: number): string {
     return value.toLocaleString('en-US', {
@@ -52,6 +53,34 @@ function quoteRow(row: QuoteRow): MarketWrapRow {
                 ? null
                 : `전 거래일 같은 시각 대비 ${formatSignedPct(row.vsPrevSameTimePct)}`,
     };
+}
+
+function indexRow(row: QuoteRow): MarketWrapRow {
+    return {
+        ...quoteRow(row),
+        label: ARTICLE_INDEX_LABELS[row.symbol] ?? row.nameKo,
+    };
+}
+
+/**
+ * 섹터 행은 ETF 가격(43.72)을 싣지 않는다. 모델이 그 숫자를 지수 수준처럼 글에 옮겨 쓴다. core `MarketWrapRow.value`는
+ * 필수 문자열이라 비울 수 없어, 부호 있는 등락률을 값 자리에 두고 `changePct`는 null로 둔다(렌더는 `- 라벨: 값`).
+ */
+function sectorRow(row: QuoteRow): MarketWrapRow {
+    return {
+        label: row.nameKo,
+        value: formatSignedPct(row.changePct),
+        changePct: null,
+        note: null,
+    };
+}
+
+/** 소수 둘째 자리 문자열. 반올림하면 0이 되는 아주 작은 값은 넷째 자리까지 둔다. */
+function formatMoney(value: number): string {
+    const rounded = roundTo2Decimals(value);
+    return rounded === 0 && value !== 0
+        ? String(Number(value.toFixed(4)))
+        : rounded.toFixed(2);
 }
 
 function treasuryRows(treasury: SnapshotTreasury | null): MarketWrapRow[] {
@@ -109,21 +138,26 @@ function economicItem(row: CalendarRow): MarketWrapScheduleItem {
 
 const TIMING_LABEL = { bmo: '장 시작 전', amc: '장 마감 후' } as const;
 
+/** 스냅샷의 결측 이름 중 core 규칙 문구와 다른 것. */
+const MISSING_NAME: Readonly<Record<string, string>> = {
+    exDividends: 'ex_dividend',
+};
+
 /**
  * 스냅샷을 core `MarketWrapInput`(표시용 문자열)으로 옮긴다. 순수 함수다 — 같은 스냅샷은 같은 입력이다.
  *
  * - 마감 전에 만든 브리핑은 입력에서 뺀다(plan 결정 #2). 수집 단계도 거르지만 저장된 스냅샷을 다시 쓰는 경로
  *   (재시도·백필)에서도 같은 규칙이 지켜지게 여기서 한 번 더 본다.
- * - `snapshot.missing`을 실을 자리가 core 입력에 없다. 일정 목록을 못 받은 경우 빈 목록이 "일정 없음"으로 읽힐 수 있어
- *   core 쪽 입력에 결측 표식을 더하는 것이 후속 과제다(S5 PR 본문에 적는다).
+ * - `snapshot.missing`은 `input.missing`으로 옮긴다. 못 받은 항목의 빈 목록이 "없다"로 읽히지 않게 하려는 것이다.
+ *   이름은 core 규칙 문구와 맞춘다(`exDividends` → `ex_dividend`, 나머지는 그대로).
  */
 export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
     const { nextSession } = snapshot;
     return {
         dateLabel: dateLabelOf(snapshot.sessionDate),
         earlyClose: snapshot.earlyClose,
-        indices: snapshot.indices.map(quoteRow),
-        sectors: snapshot.sectors.map(quoteRow),
+        indices: snapshot.indices.map(indexRow),
+        sectors: snapshot.sectors.map(sectorRow),
         assets: snapshot.assets.map(quoteRow),
         treasury: treasuryRows(snapshot.treasury),
         // 수집이 `actual != null`만 남기지만 타입이 null을 허용한다. 실제값 없는 행은 "발표됐다"고 쓸 수 없어 뺀다.
@@ -148,7 +182,7 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
                     item.timing === null ? null : TIMING_LABEL[item.timing],
                     item.epsEstimated === null
                         ? null
-                        : `예상 주당순이익 ${item.epsEstimated}달러`,
+                        : `예상 주당순이익 ${formatMoney(item.epsEstimated)}달러`,
                 ].filter((part): part is string => part !== null);
                 return {
                     label: `${item.nameKo}(${item.symbol})`,
@@ -157,7 +191,7 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
             }),
             exDividends: nextSession.exDividends.map(item => ({
                 label: `${item.nameKo}(${item.symbol})`,
-                detail: `주당 ${item.amount}달러`,
+                detail: `주당 ${formatMoney(item.amount)}달러`,
             })),
         },
         briefingSummary:
@@ -171,6 +205,7 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
                       currentDriver: snapshot.newsDigest.currentDriverKo,
                       keyEvents: snapshot.newsDigest.keyEventsKo,
                   },
+        missing: snapshot.missing.map(name => MISSING_NAME[name] ?? name),
         articles: snapshot.news.map(item => ({
             id: item.id,
             publisher: item.publisher,

@@ -14,22 +14,59 @@ describe('dateLabelOf', () => {
 describe('toMarketWrapInput: 시세 표', () => {
     const input = toMarketWrapInput(buildUsCloseSnapshot());
 
+    it('지수 이름은 독자가 검색하는 표기(S&P 500·나스닥·다우·러셀 2000·VIX)다', () => {
+        const base = buildUsCloseSnapshot();
+        const row = (symbol: string, nameKo: string) => ({
+            ...base.indices[0],
+            symbol,
+            nameKo,
+        });
+        const { indices } = toMarketWrapInput({
+            ...base,
+            indices: [
+                row('GSPC', '미국 대형주 500'),
+                row('IXIC', '나스닥 종합'),
+                row('DJI', '다우 산업지수'),
+                row('RUT', '러셀 2000'),
+                row('VIX', '공포지수'),
+                row('XYZ', '새 지수'),
+            ],
+        });
+
+        expect(indices.map(item => item.label)).toEqual([
+            'S&P 500',
+            '나스닥',
+            '다우',
+            '러셀 2000',
+            'VIX',
+            '새 지수',
+        ]);
+    });
+
+    it('섹터 행은 ETF 가격을 싣지 않고 등락률만 값 자리에 둔다', () => {
+        for (const sector of input.sectors) {
+            expect(sector.value).toMatch(/^[+-]?\d+\.\d{2}%$/);
+            expect(sector.changePct).toBeNull();
+        }
+        expect(JSON.stringify(input.sectors)).not.toContain('52.43');
+    });
+
     it('지수는 이름, 천 단위 구분 수준, 부호 있는 등락률로 옮긴다', () => {
         expect(input.indices.slice(0, 3)).toEqual([
             {
-                label: '미국 대형주 500',
+                label: 'S&P 500',
                 value: '6,071.17',
                 changePct: '+0.03%',
                 note: null,
             },
             {
-                label: '다우 산업지수',
+                label: '다우',
                 value: '44,123.40',
                 changePct: '-0.21%',
                 note: null,
             },
             {
-                label: '나스닥 종합',
+                label: '나스닥',
                 value: '19,902.81',
                 changePct: '+0.16%',
                 note: null,
@@ -52,7 +89,7 @@ describe('toMarketWrapInput: 시세 표', () => {
             })
         );
 
-        expect(flat.sectors[0].changePct).toBe('0.00%');
+        expect(flat.sectors[0].value).toBe('0.00%');
     });
 
     it('섹터와 자산도 같은 모양으로 옮긴다', () => {
@@ -62,8 +99,8 @@ describe('toMarketWrapInput: 시세 표', () => {
         }).toEqual({
             sector: {
                 label: '금융',
-                value: '52.43',
-                changePct: '-0.34%',
+                value: '-0.34%',
+                changePct: null,
                 note: null,
             },
             asset: {
@@ -194,6 +231,36 @@ describe('toMarketWrapInput: 지표와 다음 세션', () => {
             ],
             exDividends: [{ label: '옥시덴탈(OXY)', detail: '주당 0.24달러' }],
         });
+    });
+
+    it('배당락 금액과 예상 주당순이익은 소수 둘째 자리로 줄인다', () => {
+        const snapshot = buildUsCloseSnapshot();
+        const { nextSession } = toMarketWrapInput({
+            ...snapshot,
+            nextSession: {
+                ...snapshot.nextSession,
+                earnings: [
+                    {
+                        symbol: 'COST',
+                        nameKo: '코스트코',
+                        timing: null,
+                        epsEstimated: 4.951234,
+                    },
+                ],
+                exDividends: [
+                    { symbol: 'AAA', nameKo: '가', amount: 1.06012 },
+                    { symbol: 'BBB', nameKo: '나', amount: 0.5 },
+                    { symbol: 'CCC', nameKo: '다', amount: 0.0032 },
+                ],
+            },
+        });
+
+        expect(nextSession.earnings[0].detail).toBe('예상 주당순이익 4.95달러');
+        expect(nextSession.exDividends.map(item => item.detail)).toEqual([
+            '주당 1.06달러',
+            '주당 0.50달러',
+            '주당 0.0032달러',
+        ]);
     });
 
     it('시점도 예상치도 모르는 실적은 설명이 없다', () => {
@@ -366,5 +433,41 @@ describe('toMarketWrapInput: 스냅샷 v2', () => {
             'note',
             'value',
         ]);
+    });
+});
+
+describe('toMarketWrapInput: 결측 항목', () => {
+    it('결측이 없으면 빈 목록이다', () => {
+        expect(toMarketWrapInput(buildUsCloseSnapshot()).missing).toEqual([]);
+    });
+
+    it('이름은 core 규칙 문구에 맞춰 옮긴다(exDividends는 ex_dividend)', () => {
+        const input = toMarketWrapInput(
+            buildUsCloseSnapshot({
+                missing: [
+                    'earnings',
+                    'exDividends',
+                    'gold',
+                    'news',
+                    'treasury',
+                ],
+            })
+        );
+
+        expect(input.missing).toEqual([
+            'earnings',
+            'ex_dividend',
+            'gold',
+            'news',
+            'treasury',
+        ]);
+    });
+
+    it('core 문구에 없는 이름(economic, indices)은 그대로 둔다', () => {
+        const input = toMarketWrapInput(
+            buildUsCloseSnapshot({ missing: ['economic', 'indices'] })
+        );
+
+        expect(input.missing).toEqual(['economic', 'indices']);
     });
 });

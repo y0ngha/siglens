@@ -448,6 +448,13 @@ export const ENV_REGISTRY = [
         note: 'Market-close article cron kill switch; unset = enabled, false/0/off/no turns it off (pages keep the last published article).',
     },
     {
+        name: 'MARKET_REPORT_NARRATIVE_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Market-close article narrative kill switch; unset = enabled, false/0/off/no skips the LLM and publishes the table-only (data_only) article. Turning it off mid-session closes that session as table-only (a data_only row with model null counts as existing), and turning it back on does not retry it.',
+    },
+    {
         name: 'MARKET_REPORT_FAKE_NOW',
         requirement: 'optional',
         sources: ['local'],

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { classifyAssetStrict } from '@/entities/ticker/lib/assetClassification';
 import {
+    type FmpDividendsCalendarRow,
     normalizeDividendsCalendar,
     normalizeEarningsCalendar,
 } from '@/shared/api/fmp/marketCalendarClient';
@@ -38,6 +40,34 @@ describe('isNotableSymbol', () => {
     it('넓은 지수 ETF와 섹터 ETF는 주요 종목이 아니다', () => {
         for (const symbol of ['SPY', 'QQQ', 'IWM', 'VTI', 'DIA', 'XLK'])
             expect(isNotableSymbol(symbol)).toBe(false);
+    });
+
+    it('앱이 ETF로 아는 심볼은 손 목록에 없어도 주요 종목이 아니다(SCHE 회귀)', () => {
+        expect(isNotableSymbol('SCHE')).toBe(false);
+        const leaked = POPULAR_TICKERS.filter(
+            symbol =>
+                classifyAssetStrict(symbol) === 'etf' && isNotableSymbol(symbol)
+        );
+        expect(leaked).toEqual([]);
+    });
+
+    it('ETF 배당락 행은 주요 배당락 목록에서 빠진다', () => {
+        const rows = [
+            { exDate: '2026-12-10', symbol: 'SCHE' },
+            { exDate: '2026-12-10', symbol: 'AAPL' },
+        ].map(row => ({
+            ...row,
+            recordDate: null,
+            paymentDate: null,
+            declarationDate: null,
+            amount: 1,
+            adjAmount: null,
+            yieldPct: null,
+            frequency: null,
+        })) satisfies FmpDividendsCalendarRow[];
+        expect(
+            selectNotableDividends(rows, '2026-12-10').map(row => row.symbol)
+        ).toEqual(['AAPL']);
     });
 
     it('목록에 없는 종목은 주요 종목이 아니다', () => {

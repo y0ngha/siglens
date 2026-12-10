@@ -77,7 +77,20 @@ describe('PATCH /api/cron/market-report', () => {
         expect(runMarketReport).toHaveBeenCalledWith(expect.anything(), {
             now: expect.any(Date),
             isDeadlineReached,
+            deadlineSignal: expect.any(AbortSignal),
         });
+    });
+
+    it('작성기에 넘기는 신호는 데드라인(12분) 뒤에 끊기게 만든다', async () => {
+        const timeout = vi.spyOn(AbortSignal, 'timeout');
+        try {
+            await PATCH(request());
+            await capturedOptions().run({ isDeadlineReached: () => false });
+
+            expect(timeout).toHaveBeenCalledWith(12 * MS_PER_MINUTE);
+        } finally {
+            timeout.mockRestore();
+        }
     });
 
     it('킬 스위치가 꺼져 있으면 아무것도 부르지 않고 disabled로 끝난다', async () => {

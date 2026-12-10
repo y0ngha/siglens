@@ -1,3 +1,4 @@
+import { classifyAssetStrict } from '@/entities/ticker/lib/assetClassification';
 import type {
     FmpDividendsCalendarRow,
     FmpEarningsCalendarRow,
@@ -55,8 +56,17 @@ const FUND_SYMBOLS: readonly string[] = [
     'BCAT',
 ];
 
+/**
+ * 손으로 적은 위 목록은 `POPULAR_TICKERS`가 늘 때마다 빠진다(`SCHE`가 배당락 주요 종목에 새어 나온 이유).
+ * 앱이 이미 ETF로 아는 심볼(`classifyAssetStrict`, 큐레이션 allowlist)을 인기 목록에서 모두 더해 빠진 것을 막는다.
+ */
+const CLASSIFIED_ETF_SYMBOLS: readonly string[] = POPULAR_TICKERS.filter(
+    symbol => classifyAssetStrict(symbol) === 'etf'
+);
+
 export const EXCLUDED_FUND_SYMBOLS: ReadonlySet<string> = new Set([
     ...FUND_SYMBOLS,
+    ...CLASSIFIED_ETF_SYMBOLS,
     ...SECTOR_ETFS.map(etf => etf.symbol),
 ]);
 

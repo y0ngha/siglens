@@ -1,0 +1,237 @@
+const mocks = vi.hoisted(() => ({
+    runMarketWrap: vi.fn(),
+}));
+
+vi.mock('@y0ngha/siglens-core', async importOriginal => ({
+    ...(await importOriginal<typeof import('@y0ngha/siglens-core')>()),
+    runMarketWrap: mocks.runMarketWrap,
+}));
+
+import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import { coreMarketWrapComposer } from '../coreMarketWrapComposer';
+import { toMarketWrapInput } from '../toMarketWrapInput';
+
+const INPUT = toMarketWrapInput(buildUsCloseSnapshot());
+
+const PUBLISHED_RESULT = {
+    status: 'published',
+    narrative: {
+        summary: '대형주는 보합이었어요.\n소형주는 강했어요.',
+        paragraphs: [
+            {
+                topic: 'drivers',
+                body: '근원 물가가 나왔어요.\n지수는 크게 움직이지 않았어요.',
+                sourceIds: ['a1', 'a2'],
+            },
+            {
+                topic: 'expectations',
+                body: '선물은 동결을 가리켜요.',
+                sourceIds: [],
+            },
+        ],
+    },
+    verification: {
+        attempts: [
+            {
+                narrative: null,
+                check: {
+                    ok: false,
+                    issues: [
+                        {
+                            where: 1,
+                            kind: 'writing',
+                            excerpt: '많이 올랐어요',
+                            reason: '문장이 너무 길어요',
+                        },
+                    ],
+                },
+                review: {
+                    verdict: 'fail',
+                    issues: [
+                        {
+                            where: 'summary',
+                            kind: 'writing',
+                            excerpt: '대형주는',
+                            reason: '줄바꿈이 없어요',
+                        },
+                    ],
+                },
+            },
+            {
+                narrative: null,
+                check: { ok: true, issues: [] },
+                review: { verdict: 'pass', issues: [] },
+            },
+        ],
+    },
+    model: 'deepseek-v4.1-pro',
+    promptVersions: { write: '2026-12-11.5', review: '2026-12-11.6' },
+};
+
+describe('coreMarketWrapComposer', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('published 결과를 글 모델로 옮기고 줄바꿈을 그대로 둔다', async () => {
+        mocks.runMarketWrap.mockResolvedValue(PUBLISHED_RESULT);
+
+        const result = await coreMarketWrapComposer(INPUT);
+
+        expect({
+            status: result.status,
+            narrative: result.narrative,
+            model: result.model,
+        }).toEqual({
+            status: 'published',
+            narrative: {
+                summary: '대형주는 보합이었어요.\n소형주는 강했어요.',
+                paragraphs: [
+                    {
+                        topic: 'drivers',
+                        body: '근원 물가가 나왔어요.\n지수는 크게 움직이지 않았어요.',
+                        sourceIds: ['a1', 'a2'],
+                    },
+                    {
+                        topic: 'expectations',
+                        body: '선물은 동결을 가리켜요.',
+                        sourceIds: [],
+                    },
+                ],
+            },
+            model: 'deepseek-v4.1-pro',
+        });
+    });
+
+    it('프롬프트 버전은 열에는 이어서, 검증 기록에는 따로 남긴다', async () => {
+        mocks.runMarketWrap.mockResolvedValue(PUBLISHED_RESULT);
+
+        const result = await coreMarketWrapComposer(INPUT);
+
+        expect({
+            promptVersion: result.promptVersion,
+            promptVersions: result.verification.promptVersions,
+        }).toEqual({
+            promptVersion: '2026-12-11.5/2026-12-11.6',
+            promptVersions: { write: '2026-12-11.5', review: '2026-12-11.6' },
+        });
+    });
+
+    it('시도마다 검사·검토 결과를 싣고 writing 결함도 지우지 않는다', async () => {
+        mocks.runMarketWrap.mockResolvedValue(PUBLISHED_RESULT);
+
+        const result = await coreMarketWrapComposer(INPUT);
+
+        expect(result.verification.attempts).toEqual([
+            {
+                check: {
+                    ok: false,
+                    problems: [
+                        {
+                            kind: 'writing',
+                            detail: '2번째 단락: 많이 올랐어요 (문장이 너무 길어요)',
+                        },
+                    ],
+                },
+                review: {
+                    verdict: 'fail',
+                    issues: [
+                        {
+                            where: 'summary',
+                            kind: 'writing',
+                            excerpt: '대형주는',
+                            reason: '줄바꿈이 없어요',
+                        },
+                    ],
+                },
+            },
+            {
+                check: { ok: true, problems: [] },
+                review: { verdict: 'pass', issues: [] },
+            },
+        ]);
+    });
+
+    it('요약 결함의 위치는 요약으로 적는다', async () => {
+        mocks.runMarketWrap.mockResolvedValue({
+            ...PUBLISHED_RESULT,
+            verification: {
+                attempts: [
+                    {
+                        narrative: null,
+                        check: {
+                            ok: false,
+                            issues: [
+                                {
+                                    where: 'summary',
+                                    kind: 'number',
+                                    excerpt: '1.2%',
+                                    reason: '입력에 없는 숫자예요',
+                                },
+                            ],
+                        },
+                        review: null,
+                    },
+                ],
+            },
+        });
+
+        const result = await coreMarketWrapComposer(INPUT);
+
+        expect(result.verification.attempts[0]?.check?.problems).toEqual([
+            {
+                kind: 'number',
+                detail: '요약: 1.2% (입력에 없는 숫자예요)',
+            },
+        ]);
+    });
+
+    it('data_only는 서술 없이 시도 기록과 모델을 남긴다', async () => {
+        mocks.runMarketWrap.mockResolvedValue({
+            status: 'data_only',
+            narrative: null,
+            verification: {
+                attempts: [{ narrative: null, check: null, review: null }],
+            },
+            model: 'deepseek-v4.1-pro',
+            promptVersions: { write: 'w', review: 'r' },
+        });
+
+        const result = await coreMarketWrapComposer(INPUT);
+
+        expect(result).toEqual({
+            status: 'data_only',
+            narrative: null,
+            verification: {
+                attempts: [{ check: null, review: null }],
+                promptVersions: { write: 'w', review: 'r' },
+            },
+            model: 'deepseek-v4.1-pro',
+            promptVersion: 'w/r',
+        });
+    });
+
+    it('입력과 중단 신호를 core에 그대로 넘긴다', async () => {
+        mocks.runMarketWrap.mockResolvedValue(PUBLISHED_RESULT);
+        const signal = new AbortController().signal;
+
+        await coreMarketWrapComposer(INPUT, { signal });
+
+        expect(mocks.runMarketWrap).toHaveBeenCalledWith(INPUT, { signal });
+    });
+
+    it('신호가 없으면 옵션 없이 부른다', async () => {
+        mocks.runMarketWrap.mockResolvedValue(PUBLISHED_RESULT);
+
+        await coreMarketWrapComposer(INPUT);
+
+        expect(mocks.runMarketWrap).toHaveBeenCalledWith(INPUT, undefined);
+    });
+
+    it('공급자 오류는 삼키지 않고 그대로 던진다', async () => {
+        const error = new Error('deepseek 503');
+        mocks.runMarketWrap.mockRejectedValue(error);
+
+        await expect(coreMarketWrapComposer(INPUT)).rejects.toBe(error);
+    });
+});

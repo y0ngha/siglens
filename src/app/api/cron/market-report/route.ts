@@ -25,10 +25,13 @@ export function PATCH(request: Request): Promise<Response> {
         leaseTtlSeconds: LEASE_TTL_SECONDS,
         deadlineMs: DEADLINE_MS,
         run: async ({ isDeadlineReached }) => {
+            // 모델 호출 도중에도 데드라인에서 끊는다. 락 TTL이 데드라인보다 3분 길어 끊긴 뒤 정리할 시간이 있다.
+            const deadlineSignal = AbortSignal.timeout(DEADLINE_MS);
             if (!isMarketReportEnabled()) return { skipped: 'disabled' };
             return runMarketReport(createMarketReportDeps(), {
                 now: resolveReportNow(new Date()),
                 isDeadlineReached,
+                deadlineSignal,
             });
         },
     });

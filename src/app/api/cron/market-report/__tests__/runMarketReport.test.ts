@@ -280,6 +280,47 @@ describe('runMarketReport: 표만 내는 작성기(S4)', () => {
         );
     });
 
+    it('데드라인 신호가 있으면 작성기에 그대로 넘긴다', async () => {
+        const s = setup();
+        const deadlineSignal = new AbortController().signal;
+
+        await runMarketReport(s.deps, {
+            now: GO_NOW,
+            isDeadlineReached: live,
+            deadlineSignal,
+        });
+
+        expect(s.composer).toHaveBeenCalledWith(expect.anything(), {
+            signal: deadlineSignal,
+        });
+    });
+
+    it('데드라인 신호로 작성이 끊기면 failed 행을 남기고 다시 던진다', async () => {
+        const controller = new AbortController();
+        const abortError = new DOMException('aborted', 'AbortError');
+        const s = setup({
+            composer: (_input, options) =>
+                new Promise((_resolve, reject) => {
+                    options?.signal?.addEventListener('abort', () =>
+                        reject(abortError)
+                    );
+                    controller.abort();
+                }),
+        });
+
+        await expect(
+            runMarketReport(s.deps, {
+                now: GO_NOW,
+                isDeadlineReached: live,
+                deadlineSignal: controller.signal,
+            })
+        ).rejects.toBe(abortError);
+
+        expect(failedRow(s.upsert)).toEqual(
+            expect.objectContaining({ status: 'failed', attempts: 1 })
+        );
+    });
+
     it('수집에는 세션 날짜와 마감 시각을 넘긴다', async () => {
         const s = setup();
 
