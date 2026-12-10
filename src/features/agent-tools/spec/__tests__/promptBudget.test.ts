@@ -120,9 +120,22 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   60,944 -> 61,704; tool specs 76,441 -> 78,842 chars of JSON; longest
  *   description unchanged. System prompt budget 61,000 -> 62,000, tool specs
  *   budget 76,500 -> 79,000.
+ * - 2026-12-11 (toolset 2026-12-11.2): the `get_market_expectations` tool (rate
+ *   outlook, priced-in and event odds read from the same store as the
+ *   /market/expectations page), its routing row, and one `outlook` clause on
+ *   `get_market_overview` (market 'us' only) and `get_economy`. Measured: ko
+ *   guest 61,704 -> 61,992 (inside the 62,000 budget, unchanged); tool specs
+ *   78,842 -> 80,638 chars of JSON (first draft 80,910). Trimmed after review:
+ *   the duplicated "never compute new ones or merge sources" clause, the
+ *   `consensus`/`value`/`reflection` sub-shapes and `question` in the result
+ *   outline, `asOf` from the two `outlook` clauses, the "weave it in" tail,
+ *   and wording in the topic enum text and the use-for line. The empty-result
+ *   rule is one clause for `available: false` and a non-empty `missing`. The
+ *   rest cannot be cut without removing other tools' text. Tool specs budget
+ *   79,000 -> 80,700.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 62_000;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 79_000;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 80_700;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_000;
 const FLOOR_SLACK = 2_000;
 

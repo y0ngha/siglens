@@ -362,7 +362,7 @@ export function weekAgoSubjects(
     return [...new Set([...subjects, ...fedSubjects])];
 }
 
-function predictionRow(
+export function predictionRow(
     item: MarketExpectation,
     weekAgo: ExpectationsDisplayInput['weekAgo']
 ): ExpectationRowModel {
@@ -381,7 +381,7 @@ function predictionRow(
     };
 }
 
-function scalarRow(
+export function scalarRow(
     item: MarketExpectation,
     weekAgo: ExpectationsDisplayInput['weekAgo']
 ): ExpectationRowModel[] {

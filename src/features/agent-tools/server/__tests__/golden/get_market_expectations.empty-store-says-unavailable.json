@@ -1,0 +1,30 @@
+{
+    "tool": "get_market_expectations",
+    "case": "empty-store-says-unavailable",
+    "now": "2026-12-10T12:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "topic": "macro"
+    },
+    "agent": {
+        "result": {
+            "asOf": null,
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [],
+            "missing": ["macro"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": null,
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [],
+            "missing": ["macro"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

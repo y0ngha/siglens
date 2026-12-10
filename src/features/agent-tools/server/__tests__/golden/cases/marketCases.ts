@@ -4,6 +4,7 @@ import {
     repos,
     world,
 } from '@/features/agent-tools/server/__tests__/golden/boundary';
+import { outlookArrange } from '@/features/agent-tools/server/__tests__/golden/cases/expectationsCases';
 import {
     CLOCKS,
     listCrypto,
@@ -124,6 +125,16 @@ export function usOverview(): void {
 export const marketOverviewCases: GoldenCase[] = [
     {
         tool: 'get_market_overview',
+        name: 'us-with-expectations-outlook',
+        now: CLOCKS.expectations,
+        args: { market: 'us' },
+        arrange: () => {
+            usOverview();
+            outlookArrange();
+        },
+    },
+    {
+        tool: 'get_market_overview',
         name: 'us-session-open-full-size',
         now: CLOCKS.usOpen,
         args: { market: 'us' },
@@ -136,6 +147,8 @@ export const marketOverviewCases: GoldenCase[] = [
         locale: 'en',
         args: { market: 'kr' },
         arrange: () => {
+            // 저장소에 다음 일정이 있어도 미국이 아닌 시장에는 싣지 않는다.
+            outlookArrange();
             listIndexSeries(KR_MARKET_INDICES.map(i => i.fmpSymbol));
             fakes.getMarketFearGreedKrStatic.mockResolvedValue({
                 snapshot: {
@@ -163,6 +176,8 @@ export const marketOverviewCases: GoldenCase[] = [
         now: CLOCKS.crypto,
         args: { market: 'crypto' },
         arrange: () => {
+            // 저장소에 다음 일정이 있어도 미국이 아닌 시장에는 싣지 않는다.
+            outlookArrange();
             listCrypto();
             fakes.getMarketSummaryStatic.mockResolvedValue({
                 indices: [
@@ -253,6 +268,27 @@ function usSnapshot(nowIso: string) {
 }
 
 export const economyCases: GoldenCase[] = [
+    {
+        tool: 'get_economy',
+        name: 'us-with-expectations-outlook',
+        now: CLOCKS.expectations,
+        args: {},
+        arrange: () => {
+            fakes.getEconomySnapshotStatic.mockResolvedValue(
+                usSnapshot(CLOCKS.expectations)
+            );
+            fakes.getFreshTreasuryRates.mockResolvedValue({
+                treasury: { date: '2026-12-09', year2: 3.947, year10: 4.296 },
+                fetchedAt: '2026-12-10T11:00:00.000Z',
+                source: 'us-treasury',
+                officialAvailable: true,
+            });
+            fakes.getEconomicCalendarRange.mockResolvedValue(
+                calendarRows(CLOCKS.expectations, 12)
+            );
+            outlookArrange();
+        },
+    },
     {
         tool: 'get_economy',
         name: 'us-default-window-full-size',

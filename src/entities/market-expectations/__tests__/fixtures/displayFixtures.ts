@@ -90,7 +90,7 @@ export const CPI_PREDICTION = expectation({
         {
             key: 'lt:0.2%',
             label: null,
-            bounds: { lower: null, upper: 0.2, unit: '%' },
+            bounds: { lower: 0.1, upper: 0.2, unit: '%' },
             prob: 0.15,
         },
         {
@@ -102,7 +102,7 @@ export const CPI_PREDICTION = expectation({
         {
             key: 'gt:0.3%',
             label: null,
-            bounds: { lower: 0.3, upper: null, unit: '%' },
+            bounds: { lower: 0.3, upper: 0.4, unit: '%' },
             prob: 0.25,
         },
     ],

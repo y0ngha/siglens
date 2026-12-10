@@ -269,7 +269,8 @@
                     "에너지 약세"
                 ],
                 "riskSentiment": "risk-on"
-            }
+            },
+            "outlook": null
         },
         "charts": [],
         "refreshedSymbols": []
@@ -536,7 +537,8 @@
                     "에너지 약세"
                 ],
                 "riskSentiment": "risk-on"
-            }
+            },
+            "outlook": null
         },
         "charts": [],
         "refreshedSymbols": []

@@ -48,8 +48,16 @@ function parseCalendarInstant(dateEt: string): Date | null {
     return Number.isFinite(parsed.getTime()) ? parsed : null;
 }
 
-export interface MatchedCalendarEvent {
-    readonly event: AnnouncedCalendarEvent;
+/** 이름·시각으로 맞출 수 있는 캘린더 행의 최소 모양. 발표된 행(`actual`)과 예정 행(`estimate`)이 같은 맞춤을 쓴다. */
+export interface CalendarRowKey {
+    readonly dateEt: string;
+    readonly event: string;
+}
+
+export interface MatchedCalendarEvent<
+    T extends CalendarRowKey = AnnouncedCalendarEvent,
+> {
+    readonly event: T;
     readonly at: Date;
 }
 
@@ -57,14 +65,16 @@ export interface MatchedCalendarEvent {
  * `subject`가 기다리는 발표를 캘린더에서 찾는다: 이름이 맞고 `resolvesAt`에서 이틀 안인 발표 중 가장 가까운 것.
  * 발표 전(`actual`이 비어 있어 목록에 없음)이거나 맞는 이름이 없으면 `null`.
  */
-export function matchCalendarEvent(
+export function matchCalendarEvent<
+    T extends CalendarRowKey = AnnouncedCalendarEvent,
+>(
     subject: string,
     resolvesAt: Date,
-    events: readonly AnnouncedCalendarEvent[]
-): MatchedCalendarEvent | null {
+    events: readonly T[]
+): MatchedCalendarEvent<T> | null {
     const pattern = CALENDAR_EVENT_PATTERNS[subjectPrefix(subject)];
     if (pattern === undefined) return null;
-    const candidates = events.flatMap((event): MatchedCalendarEvent[] => {
+    const candidates = events.flatMap((event): MatchedCalendarEvent<T>[] => {
         const at = parseCalendarInstant(event.dateEt);
         return at !== null &&
             pattern.test(event.event) &&

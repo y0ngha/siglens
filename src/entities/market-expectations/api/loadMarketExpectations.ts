@@ -1,11 +1,11 @@
 import 'server-only';
 import { cache } from 'react';
-import { liveExpectationsSource } from '@/app/_lib/marketExpectations/liveExpectationsSource';
 import {
     readExpectationsThroughCache,
     type ExpectationsLoad,
 } from '@/entities/market-expectations/api/expectationsStaticCache';
-import { assembleExpectationsDisplay } from '@/views/market-expectations/lib/assembleExpectationsDisplay';
+import { liveExpectationsSource } from '@/entities/market-expectations/api/liveExpectationsSource';
+import { assembleExpectationsDisplay } from '@/entities/market-expectations/lib/assembleExpectationsDisplay';
 
 /**
  * `/market/expectations`의 화면 값. 메타데이터·본문·사이트맵이 같은 요청 안에서 한 번만 읽는다(`cache`).

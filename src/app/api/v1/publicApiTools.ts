@@ -3,6 +3,7 @@ import { selectToolSetSpecs, type AgentToolSpec } from '@y0ngha/siglens-core';
 import { API_KNOWN_MODELS } from '@/entities/siglens-api-key/lib/apiModels';
 import { availableToolNames } from '@/features/agent-tools/server/createToolExecutor';
 import { SIGLENS_AGENT_TOOL_SET } from '@/features/agent-tools/spec/agentToolSet';
+import { GET_MARKET_EXPECTATIONS_TOOL } from '@/features/agent-tools/spec/getMarketExpectations';
 import { SCAN_SYMBOLS_TOOL } from '@/features/agent-tools/spec/scanSymbols';
 import {
     GET_MY_WATCHLIST_TOOL,
@@ -81,6 +82,12 @@ import { CHART_DATA_TOOL_SPEC } from './chartDataToolSpec';
  *   회원 단위 분당/일 한도가 "호출 1회 = 요청 1건"이라는 전제를 깨고, `watchlist` 묶음은 회원의 관심종목을 API 키로 읽는 별도 결정이
  *   필요한 길이다. 종목마다 이미 있는 `get_bars_indicators`가 API의 계약이다. SiglensAI 에이전트에서만 쓴다.
  *
+ * `get_market_expectations`(2026-12): **공개 API에서 제외**한다. 값이 예측시장(Kalshi·Polymarket)·연방기금 선물(Yahoo)·CFTC·
+ *   Deribit·펀딩비 같은 제3자 출처이고, 예측시장·Yahoo는 재배포 약관이 없거나 제한적이라 제3자 개발자에게 그대로 내보내면
+ *   라이선스 위험이 크다. 확률은 5%p로 묶은 표시용 값이고 "무엇을 선반영이라 말할 수 있나"가 출처 종류에 달린 문구 규칙이라
+ *   API 계약으로 고정하기도 이르다. 같은 이유로 `get_market_overview`·`get_economy`의 `outlook` 필드도 실행기를
+ *   `allowUnofficialSources: false`로 만든 공개 경로에서는 `null`이다(`readOutlookField`). SiglensAI 에이전트에서만 쓴다.
+ *
  * 나머지 도구의 감사: LLM 호출이 없다.
  * - `get_cached_analysis`·`get_market_overview`·`get_economy`의 AI 산출물은 `peek*`(읽기 전용 캐시/DB)만
  *   읽고 생성하지 않는다.
@@ -109,6 +116,7 @@ export const PUBLIC_API_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
     GET_MY_WATCHLIST_TOOL,
     PROPOSE_PRICE_ALERT_TOOL,
     SCAN_SYMBOLS_TOOL,
+    GET_MARKET_EXPECTATIONS_TOOL,
 ]);
 
 /** BYOK 분석 생성 도구. 에이전트 스펙에서 `model` 인자와 API 전용 설명을 덧붙여 내보낸다. */

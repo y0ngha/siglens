@@ -3,7 +3,7 @@ const mocks = vi.hoisted(() => ({
     shortenRevalidateForRuntimeDegrade: vi.fn(),
 }));
 
-vi.mock('@/app/_lib/marketExpectations/loadMarketExpectations', () => ({
+vi.mock('@/entities/market-expectations/api/loadMarketExpectations', () => ({
     loadMarketExpectationsStatic: mocks.loadMarketExpectationsStatic,
 }));
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({

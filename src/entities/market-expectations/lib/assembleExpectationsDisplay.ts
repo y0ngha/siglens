@@ -4,6 +4,7 @@ import {
 } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
 import type {
     ExpectationsDisplay,
+    ExpectationsDisplayInput,
     LatestByFamily,
     WeekAgoInput,
 } from '@/entities/market-expectations/lib/displayModel';
@@ -70,17 +71,28 @@ function weekAgoFedPath(
     });
 }
 
+/** 읽을 가족 목록을 바꾸는 선택지. 화면은 기본(표시 가족)만 읽고, 시그렌즈 AI 도구는 코인 파생(`crypto_derivs`)도 읽는다. */
+interface ReadInputOptions {
+    readonly families?: readonly ExpectationFamily[];
+    /** 표시 대상 밖의 1주 전 값을 더 읽어야 할 대상(코인 파생 등). */
+    readonly extraWeekAgoSubjects?: (
+        latest: LatestByFamily
+    ) => readonly string[];
+}
+
 /**
- * 저장소에서 읽어 화면 모양(`ExpectationsDisplay`)으로 조립한다. 읽기는 가족별·대상별로 갈라 각자 실패를 흡수한다.
- * 결과가 비어 있으면(`sections` 없음) 호출부가 빈 화면으로 보낸다.
+ * 저장소에서 읽어 `buildExpectationsDisplay`의 입력으로 만든다. 읽기는 가족별·대상별로 갈라 각자 실패를 흡수한다.
+ * 화면과 시그렌즈 AI 도구가 같은 읽기를 쓴다 — 읽기 규칙이 둘로 갈라지지 않게 여기 한 곳에 둔다.
  */
-export async function assembleExpectationsDisplay(
+export async function readExpectationsInput(
     source: ExpectationsSource,
-    now: Date
-): Promise<ExpectationsDisplay> {
+    now: Date,
+    options: ReadInputOptions = {}
+): Promise<ExpectationsDisplayInput> {
+    const families = options.families ?? DISPLAYED_FAMILIES;
     const [latestEntries, zqRaw, outcomes] = await Promise.all([
         Promise.all(
-            DISPLAYED_FAMILIES.map(
+            families.map(
                 async family =>
                     [
                         family,
@@ -100,13 +112,18 @@ export async function assembleExpectationsDisplay(
         ),
     ]);
     const latest: LatestByFamily = Object.fromEntries(latestEntries);
-    const subjects = weekAgoSubjects({ now, latest, zqRaw });
+    const subjects = [
+        ...new Set([
+            ...weekAgoSubjects({ now, latest, zqRaw }),
+            ...(options.extraWeekAgoSubjects?.(latest) ?? []),
+        ]),
+    ];
     const weekAgo = await settle(
         'week ago',
         () => source.weekAgoMany(subjects, now),
         {}
     );
-    return buildExpectationsDisplay({
+    return {
         now,
         latest,
         zqRaw,
@@ -120,5 +137,16 @@ export async function assembleExpectationsDisplay(
                       now
                   ),
         outcomes,
-    });
+    };
+}
+
+/**
+ * 저장소에서 읽어 화면 모양(`ExpectationsDisplay`)으로 조립한다.
+ * 결과가 비어 있으면(`sections` 없음) 호출부가 빈 화면으로 보낸다.
+ */
+export async function assembleExpectationsDisplay(
+    source: ExpectationsSource,
+    now: Date
+): Promise<ExpectationsDisplay> {
+    return buildExpectationsDisplay(await readExpectationsInput(source, now));
 }

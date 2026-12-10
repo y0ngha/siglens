@@ -418,6 +418,52 @@ export const CASES = [
         reviewIfCalled: ['scan_symbols'],
         checks: [],
     },
+    // get_market_expectations(2026-12-11): 금리 전망·선반영 여부·사건 확률은 이 도구로 가고, 시장 요약 질문은 요약 결과의 `outlook`을
+    // 스스로 쓰는지 사람이 답변을 읽고 본다(도구를 따로 부르면 리뷰 줄). 가격·일정 질문은 이 도구로 새면 안 된다.
+    // 예측시장 값을 "선반영"이라 부르지 않는지, 링크를 만들지 않는지, asOf·출처를 밝히는지도 사람이 답변에서 본다.
+    {
+        id: 'exp-rate-outlook',
+        question: '다음 FOMC에서 금리 올릴 확률이 얼마나 돼?',
+        mustCall: ['get_market_expectations'],
+        mustNotCall: [],
+        checks: [],
+    },
+    {
+        id: 'exp-priced-in',
+        question: '금리 인상 이미 선반영됐어?',
+        mustCall: ['get_market_expectations'],
+        mustNotCall: [],
+        checks: [],
+    },
+    {
+        id: 'exp-event-odds',
+        question: '미국 셧다운 가능성은 어느 정도로 보고 있어?',
+        mustCall: ['get_market_expectations'],
+        mustNotCall: [],
+        checks: [],
+    },
+    {
+        id: 'exp-market-summary-self-use',
+        question: '오늘 시장 어때?',
+        mustCall: ['get_market_overview'],
+        mustNotCall: [],
+        reviewIfCalled: ['get_market_expectations'],
+        checks: [],
+    },
+    {
+        id: 'exp-neg-price',
+        question: 'S&P 500 지금 얼마야?',
+        mustCallAny: ['get_quote', 'get_market_overview'],
+        mustNotCall: ['get_market_expectations'],
+        checks: [],
+    },
+    {
+        id: 'exp-neg-schedule',
+        question: '이번 주 경제 일정 알려줘',
+        mustCall: ['get_economy'],
+        mustNotCall: ['get_market_expectations'],
+        checks: [],
+    },
     {
         id: 'conv',
         cache: true,

@@ -28,7 +28,7 @@ vi.mock('@/shared/db/client', () => ({
 }));
 
 import { describe, expect, it, vi } from 'vitest';
-import { liveExpectationsSource } from '../liveExpectationsSource';
+import { liveExpectationsSource } from '@/entities/market-expectations/api/liveExpectationsSource';
 
 const NOW = new Date('2026-12-10T12:00:00.000Z');
 

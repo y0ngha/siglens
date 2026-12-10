@@ -34,6 +34,7 @@ import type {
     ToolResultCaps,
     ToolRuntime,
 } from '@/features/agent-tools/model';
+import { GET_MARKET_EXPECTATIONS_TOOL } from '@/features/agent-tools/spec/getMarketExpectations';
 import { SCAN_SYMBOLS_TOOL } from '@/features/agent-tools/spec/scanSymbols';
 import {
     GET_MY_WATCHLIST_TOOL,
@@ -58,6 +59,7 @@ import { getGuideTool } from './tools/getGuide';
 import { getIndexHistoryStatsTool } from './tools/getIndexHistoryStats';
 import { getInvestorFlowsTool } from './tools/getInvestorFlows';
 import { getMacroQuotesTool } from './tools/getMacroQuotes';
+import { getMarketExpectationsTool } from './tools/getMarketExpectations';
 import { getMarketOverviewTool } from './tools/getMarketOverview';
 import { getMyPortfolioTool } from './tools/getMyPortfolio';
 import { getMyWatchlistTool } from './tools/getMyWatchlist';
@@ -164,6 +166,7 @@ const EXECUTORS: Record<string, ToolExecutor> = {
     get_price_stats: getPriceStatsTool,
     show_chart: showChartTool,
     [SCAN_SYMBOLS_TOOL]: scanSymbolsTool,
+    [GET_MARKET_EXPECTATIONS_TOOL]: getMarketExpectationsTool,
 };
 
 /**
@@ -299,6 +302,8 @@ export function createToolExecutor(
         if (name === 'get_market_overview') return resultCaps.aggregate;
         // 스캔은 종목당 한 줄(최대 50줄 + 헤더)이라 종합 도구 상한(6,000자) 안에 든다 — 표준 상한(4,000)이면 줄이 잘린다.
         if (name === SCAN_SYMBOLS_TOOL) return resultCaps.aggregate;
+        // 시장 기대는 구역 하나에 행 여덟 개까지, 행마다 결과 막대가 여럿이라 표준 상한(4,000)을 넘길 수 있다.
+        if (name === GET_MARKET_EXPECTATIONS_TOOL) return resultCaps.aggregate;
         if (name === 'get_economy') return resultCaps.economy;
         // `get_investor_flows`는 점수표 + 상위 보유 기관·내부자·Form 144·증자 공시 목록(`SUMMARY_MAX_*` 상한,
         // `entities/investor-flows/lib/summary/`)이라 종합 도구 상한(6,000자)도 넘는다 — 이미 상한 안으로 자른 결과를 더 작은 한도로

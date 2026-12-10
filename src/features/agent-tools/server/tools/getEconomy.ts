@@ -32,6 +32,7 @@ import {
 import { macroBriefingDayKey } from '@/entities/economy/lib/macroBriefingDayKey';
 import type { CalendarCountry } from '@/entities/economy/model';
 import type { ToolExecutor } from '@/features/agent-tools/model';
+import { readOutlookField } from '@/features/agent-tools/server/data/expectationsOutlook';
 import {
     ECONOMY_CALENDAR_DEFAULT_DAYS,
     ECONOMY_CALENDAR_FETCH_PAD_DAYS,
@@ -495,7 +496,7 @@ async function koreanEconomy(
  * — the sections are sequentially dependent, not independent). Its own
  * failure still degrades gracefully via `.catch`.
  */
-export const getEconomyTool: ToolExecutor = async args => {
+export const getEconomyTool: ToolExecutor = async (args, _ctx, runtime) => {
     const now = Date.now();
     const today = etDateOf(new Date(now));
     const countryArg = parseCountryArg(args.country);
@@ -533,13 +534,14 @@ export const getEconomyTool: ToolExecutor = async args => {
     if (country === CALENDAR_COUNTRY_KR)
         return koreanEconomy(defaultRange, now, countryLabel);
     // `getFreshTreasuryRates` never rejects (degrades to `null`).
-    const [snapshot, freshTreasury, calendar] = await Promise.all([
+    const [snapshot, freshTreasury, calendar, outlook] = await Promise.all([
         getEconomySnapshotStatic().catch((error: unknown) => {
             logToolDegrade('get_economy', 'economy snapshot', error);
             return null;
         }),
         getFreshTreasuryRates(),
         readCalendar(CALENDAR_COUNTRY, defaultRange, now, new Date(now)),
+        readOutlookField('get_economy', runtime),
     ]);
     // The calendar no longer comes from the snapshot, so a snapshot outage
     // still answers "when is the next FOMC?".
@@ -591,6 +593,7 @@ export const getEconomyTool: ToolExecutor = async args => {
         }),
         treasury: treasuryView(pickTreasury(snapshot.treasury, freshTreasury)),
         calendar: calendar ?? snapshotCalendarBlock(snapshot, today, now),
+        outlook,
         briefing: briefing && {
             summary: briefing.summary,
             regime: briefing.regime,

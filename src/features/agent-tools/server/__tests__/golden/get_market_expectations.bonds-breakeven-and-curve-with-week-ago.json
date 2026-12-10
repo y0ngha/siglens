@@ -1,0 +1,100 @@
+{
+    "tool": "get_market_expectations",
+    "case": "bonds-breakeven-and-curve-with-week-ago",
+    "now": "2026-12-10T12:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "topic": "bonds"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-09T00:00:00.000Z",
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [
+                {
+                    "subject": "fred:T10YIE",
+                    "resolvesAt": null,
+                    "source": "fred",
+                    "label": "10-year breakeven inflation",
+                    "sourceKind": "bond_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": null,
+                    "value": {
+                        "value": 2.31,
+                        "unit": "percent",
+                        "pctile1y": 55
+                    },
+                    "weekAgo": 2.25,
+                    "consensus": null
+                },
+                {
+                    "subject": "fred:T10Y2Y",
+                    "resolvesAt": null,
+                    "source": "fred",
+                    "label": "10-year minus 2-year Treasury yield spread",
+                    "sourceKind": "bond_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": null,
+                    "value": {
+                        "value": 0.52,
+                        "unit": "percent",
+                        "pctile1y": 90
+                    },
+                    "weekAgo": null,
+                    "consensus": null
+                }
+            ],
+            "missing": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-09T00:00:00.000Z",
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [
+                {
+                    "subject": "fred:T10YIE",
+                    "resolvesAt": null,
+                    "source": "fred",
+                    "label": "10-year breakeven inflation",
+                    "sourceKind": "bond_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": null,
+                    "value": {
+                        "value": 2.31,
+                        "unit": "percent",
+                        "pctile1y": 55
+                    },
+                    "weekAgo": 2.25,
+                    "consensus": null
+                },
+                {
+                    "subject": "fred:T10Y2Y",
+                    "resolvesAt": null,
+                    "source": "fred",
+                    "label": "10-year minus 2-year Treasury yield spread",
+                    "sourceKind": "bond_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": null,
+                    "value": {
+                        "value": 0.52,
+                        "unit": "percent",
+                        "pctile1y": 90
+                    },
+                    "weekAgo": null,
+                    "consensus": null
+                }
+            ],
+            "missing": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

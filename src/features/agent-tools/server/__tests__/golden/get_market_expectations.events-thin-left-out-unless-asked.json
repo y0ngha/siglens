@@ -1,0 +1,76 @@
+{
+    "tool": "get_market_expectations",
+    "case": "events-thin-left-out-unless-asked",
+    "now": "2026-12-10T12:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "topic": "events"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-10T11:00:00.000Z",
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [
+                {
+                    "subject": "tariff:2027-03-01",
+                    "resolvesAt": "2027-03-01T05:00:00.000Z",
+                    "source": "polymarket",
+                    "label": "Will new tariffs take effect by March 1?",
+                    "sourceKind": "prediction_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": "Will new tariffs take effect by March 1?",
+                    "outcomes": [
+                        {
+                            "label": "Yes",
+                            "prob": 40
+                        },
+                        {
+                            "label": "No",
+                            "prob": 60
+                        }
+                    ],
+                    "weekAgo": null,
+                    "consensus": null
+                }
+            ],
+            "missing": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-10T11:00:00.000Z",
+            "pageUrl": "https://siglens.io/market/expectations",
+            "items": [
+                {
+                    "subject": "tariff:2027-03-01",
+                    "resolvesAt": "2027-03-01T05:00:00.000Z",
+                    "source": "polymarket",
+                    "label": "Will new tariffs take effect by March 1?",
+                    "sourceKind": "prediction_market",
+                    "reflection": null,
+                    "quality": "ok",
+                    "question": "Will new tariffs take effect by March 1?",
+                    "outcomes": [
+                        {
+                            "label": "Yes",
+                            "prob": 40
+                        },
+                        {
+                            "label": "No",
+                            "prob": 60
+                        }
+                    ],
+                    "weekAgo": null,
+                    "consensus": null
+                }
+            ],
+            "missing": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

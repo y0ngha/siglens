@@ -97,7 +97,8 @@
             },
             "bestWorstSpreadPp": 1.85,
             "sectorSignals": null,
-            "briefing": null
+            "briefing": null,
+            "outlook": null
         },
         "charts": [],
         "refreshedSymbols": []
@@ -192,7 +193,8 @@
             },
             "bestWorstSpreadPp": 1.85,
             "sectorSignals": null,
-            "briefing": null
+            "briefing": null,
+            "outlook": null
         },
         "charts": [],
         "refreshedSymbols": []

@@ -55,15 +55,15 @@ import {
 } from './toolSetHarness';
 
 /*
- * core `tools.test.ts`를 옮긴 것이다. 본문은 그대로이고, 도구 목록이 siglens 모음(core 24개 + 스캔 1개 + 관심종목·가격대
+ * core `tools.test.ts`를 옮긴 것이다. 본문은 그대로이고, 도구 목록이 siglens 모음(core 24개 + 스캔 1개 + 시장 기대 1개 + 관심종목·가격대
  * 알림 2개)이라 개수와 예시 인자 두 개만 다르다. 이름(`AGENT_TOOL_SPECS`·`findToolSpec`·`selectTools`·
  * `buildAgentSystemPrompt`)은 `toolSetHarness.ts`가 siglens 모음으로 이어 준다.
  */
 
 describe('AGENT_TOOL_SPECS', () => {
-    it('27개 툴, 이름 유일, 스키마는 additionalProperties:false', () => {
-        expect(AGENT_TOOL_SPECS).toHaveLength(27);
-        expect(new Set(AGENT_TOOL_NAMES).size).toBe(27);
+    it('28개 툴, 이름 유일, 스키마는 additionalProperties:false', () => {
+        expect(AGENT_TOOL_SPECS).toHaveLength(28);
+        expect(new Set(AGENT_TOOL_NAMES).size).toBe(28);
         for (const spec of AGENT_TOOL_SPECS) {
             expect(spec.inputSchema.additionalProperties).toBe(false);
             expect(spec.description.length).toBeGreaterThan(20);
@@ -109,6 +109,7 @@ describe('AGENT_TOOL_SPECS', () => {
                 timeframe: '1Day',
                 sortBy: 'rsi',
             },
+            get_market_expectations: { topic: 'rates', subject: 'fomc' },
             propose_price_alert: {
                 symbol: 'AAPL',
                 basis: 'price_below',
@@ -1569,5 +1570,70 @@ describe('scan_symbols 명세', () => {
         expect(definition?.perTurn?.max).toBe(2);
         expect(definition?.perTurn?.counts).toBeUndefined();
         expect(definition?.costClass).toBe('cached');
+    });
+});
+
+describe('get_market_expectations 명세', () => {
+    const spec = defined(findToolSpec('get_market_expectations'));
+
+    it('주제 일곱 개만 받고 topic이 필수이며 subject는 선택이다', () => {
+        expect(spec.inputSchema.required).toEqual(['topic']);
+        expect(spec.inputSchema.properties.topic).toMatchObject({
+            enum: [
+                'rates',
+                'macro',
+                'prices',
+                'events',
+                'bonds',
+                'positioning',
+                'crypto',
+            ],
+        });
+        expect(spec.inputSchema.properties.subject).toBeDefined();
+    });
+
+    it('스키마 밖의 값은 거절한다', () => {
+        for (const bad of [
+            { topic: 'weather' },
+            { subject: 'fomc' },
+            { topic: 'rates', extra: 1 },
+            {},
+        ])
+            expect(validateArgs(spec.inputSchema, bad).ok).toBe(false);
+        expect(
+            validateArgs(spec.inputSchema, { topic: 'rates', subject: 'fomc' })
+                .ok
+        ).toBe(true);
+    });
+
+    it('설명이 출처 종류별 말할 수 있는 범위·링크 금지·인용 방식·빈 결과 규칙을 담는다', () => {
+        for (const term of [
+            "Only sourceKind 'futures' may be called priced in",
+            'never priced in, and never link to the market',
+            'Quote probabilities with asOf and source',
+            'If `available` is false or `missing` is non-empty, that data is unavailable now',
+            'Thin items are left out unless `subject` asks',
+            'never fill it in from memory',
+            'Not for prices (get_quote, get_macro_quotes)',
+        ])
+            expect(spec.description).toContain(term);
+    });
+
+    it('호출 한 번이 도구 호출 한 번이고 캐시 읽기 등급이다(턴당 상한은 따로 없다)', () => {
+        const definition = SIGLENS_AGENT_TOOL_SET.tools.find(
+            tool => tool.name === 'get_market_expectations'
+        );
+        expect(definition?.costClass).toBe('cached');
+        expect(definition?.perTurn).toBeUndefined();
+    });
+
+    it('시장 요약·경제 도구 설명이 outlook 필드와 선반영 표현 한계를 말한다', () => {
+        for (const name of ['get_market_overview', 'get_economy']) {
+            const description = defined(findToolSpec(name)).description;
+            expect(description).toContain('`outlook`');
+            expect(description).toContain(
+                "only 'futures' may be called priced in"
+            );
+        }
     });
 });
