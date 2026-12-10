@@ -30,19 +30,11 @@ jobs:
         steps:
             - uses: actions/checkout@v4
 
-            - name: Enable Corepack
-              run: corepack enable
-
-            - uses: actions/setup-node@v4
+            - name: Setup dependencies
+              uses: ./.github/actions/setup-deps
               with:
-                  node-version-file: .nvmrc
-                  cache: yarn
-
-            # 토큰·skip-build 근거는 ci.yml `static` 잡의 같은 스텝 주석 참고.
-            - name: Install dependencies
-              env:
-                  SIGLENS_GITHUB_TOKEN: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
-              run: yarn install --immutable --mode=skip-build
+                  mode: skip-build
+                  registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
 
             # 계측으로 느려지는 스캔 가드의 제한 시간을 늘린다(`src/__tests__/guards/support/controlUsage.ts`).
             - name: Test with coverage

@@ -1,0 +1,41 @@
+name: Deps cache seed
+
+# PR 실행은 자기 브랜치와 base 브랜치(master)의 Actions cache만 읽는다. master에서 의존성 입력이
+# 바뀌면 여기서 node_modules 캐시를 미리 만들어, 그 뒤 PR들이 첫 실행부터 install을 건너뛰게 한다
+# (`.github/actions/setup-deps`). 키가 이미 있으면 setup-deps가 복원만 하고 끝난다.
+on:
+    push:
+        branches: [master]
+        paths:
+            - yarn.lock
+            - package.json
+            - .yarnrc.yml
+            - .yarn/**
+            - .nvmrc
+            - .github/actions/setup-deps/**
+            - .github/workflows/deps-cache.yml
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: deps-cache
+    cancel-in-progress: true
+
+jobs:
+    seed:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                mode: [skip-build, full]
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Setup dependencies (${{ matrix.mode }})
+              uses: ./.github/actions/setup-deps
+              with:
+                  mode: ${{ matrix.mode }}
+                  registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}

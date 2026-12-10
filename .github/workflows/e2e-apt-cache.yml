@@ -51,23 +51,14 @@ jobs:
                   key: ${{ steps.pre.outputs.key }}
                   lookup-only: true
 
-            # e2e.yml과 같은 설치 경로(Corepack → yarn install)로 같은 Playwright CLI를 쓴다.
-            - name: Enable Corepack
+            # e2e.yml과 같은 설치 경로(.github/actions/setup-deps, full 모드)로 같은 Playwright CLI를 쓴다.
+            # node_modules 캐시도 같이 쓰므로 e2e.yml이 채운 캐시를 여기서 복원하거나, 여기서 채운다.
+            - name: Setup dependencies
               if: steps.hit.outputs.cache-hit != 'true'
-              run: corepack enable
-
-            - name: Setup Node
-              if: steps.hit.outputs.cache-hit != 'true'
-              uses: actions/setup-node@v4
+              uses: ./.github/actions/setup-deps
               with:
-                  node-version-file: '.nvmrc'
-                  cache: yarn
-
-            - name: Install dependencies
-              if: steps.hit.outputs.cache-hit != 'true'
-              env:
-                  SIGLENS_GITHUB_TOKEN: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
-              run: yarn install --immutable
+                  mode: full
+                  registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
 
             # node_modules가 생긴 뒤 다시 읽어 CLI 경로까지 받는다(키는 같다).
             - name: Cache key
