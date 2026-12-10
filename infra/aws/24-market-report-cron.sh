@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+#
+# infra/aws/24-market-report-cron.sh — 미국 장 마감 글(`/market/daily`) 생성 스케줄 (멱등)
+#
+# `PATCH /api/cron/market-report`를 EventBridge classic Rule → API Destination으로 평일 20:20·21:20·22:20 UTC에
+# 호출한다. EventBridge는 UTC만 지원하고 미국 마감은 서머타임(EDT)에 20:00 UTC, 표준시(EST)에 21:00 UTC라서,
+# 규칙은 하나(`cron(20 20-22 ? * MON-FRI *)`)로 두 계절을 모두 덮는다. 어느 tick이 마감 + 20분 이후인지는 라우트의
+# `sessionGate`가 ET 벽시계로 판정하고, 끝난 세션·휴장일·너무 이른 tick은 아무것도 하지 않고 끝난다.
+# 20~22 UTC는 DeepSeek 피크 요금 구간 밖이다.
+#
+# 락(Redis, `handleLeasedCron`)이 겹침을 막고, 라우트는 202를 먼저 돌려준다. 끄는 스위치는 앱 환경 값
+# `MARKET_REPORT_ENABLED=false`(SSM `/siglens/MARKET_REPORT_ENABLED`) — 꺼지면 락만 잡았다 풀고 끝난다.
+#
+# 앱 쪽 전제: 마이그레이션 `market_articles`가 운영 DB에 적용돼 있어야 하고(손으로 먼저), 앱이 배포돼 있어야 한다.
+# 선택: SSM `/siglens/OPERATOR_EMAIL`(실패 알림 수신 주소, 없으면 메일만 건너뜀), IndexNow 키.
+#
+# ⚠️ 이 스크립트는 수동 실행이다. deploy 파이프라인 어디서도 자동 호출하지 않는다.
+#    순서: 마이그레이션 → 배포 → 이 스크립트 → 수동 invoke로 202 확인.
+#
+# 사용법:
+#     bash infra/aws/24-market-report-cron.sh
+#
+set -euo pipefail
+
+source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/lib-cron.sh"
+source "$(dirname "$0")/.env"
+
+REGION="${AWS_REGION:-ap-northeast-2}"
+
+ROLE_NAME=siglens-market-report-eventbridge
+DESTINATION_NAME=siglens-market-report
+RULE_NAME=siglens-market-report-us-close
+ENDPOINT="https://siglens.io/api/cron/market-report"
+LOG_GROUP=/siglens/app
+
+ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+
+### 1) CRON_SECRET — 04-params.sh가 이미 게시한 값을 읽기만 한다 ###
+CRON_SECRET="$(aws ssm get-parameter --name /siglens/CRON_SECRET --with-decryption \
+  --query 'Parameter.Value' --output text --region "$REGION")"
+[ -n "$CRON_SECRET" ] || { log "ERROR: /siglens/CRON_SECRET is empty — run 04-params.sh first"; exit 1; }
+
+### 2) IAM 역할 ###
+if aws iam get-role --role-name "$ROLE_NAME" >/dev/null 2>&1; then
+  log "role $ROLE_NAME exists"
+else
+  aws iam create-role --role-name "$ROLE_NAME" --assume-role-policy-document '{
+       "Version":"2012-10-17",
+       "Statement":[{"Effect":"Allow","Principal":{"Service":"events.amazonaws.com"},"Action":"sts:AssumeRole"}]
+     }' >/dev/null
+  log "role $ROLE_NAME created"
+fi
+aws iam put-role-policy --role-name "$ROLE_NAME" --policy-name siglens-market-report-invoke \
+  --policy-document "{
+    \"Version\":\"2012-10-17\",
+    \"Statement\":[{\"Effect\":\"Allow\",
+      \"Action\":\"events:InvokeApiDestination\",
+      \"Resource\":\"arn:aws:events:$REGION:$ACCOUNT_ID:api-destination/$DESTINATION_NAME/*\"}]
+  }"
+ROLE_ARN="$(aws iam get-role --role-name "$ROLE_NAME" --query 'Role.Arn' --output text)"
+log "role $ROLE_NAME ready ($ROLE_ARN)"
+
+### 3) Connection(공유) + API Destination ###
+ensure_cron_connection "$REGION" "$CRON_SECRET"
+ensure_api_destination "$REGION" "$DESTINATION_NAME" "$ENDPOINT" "$CONNECTION_ARN"
+
+### 4) Rule + target — 평일 20:20·21:20·22:20 UTC ###
+aws events put-rule --name "$RULE_NAME" \
+  --schedule-expression "cron(20 20-22 ? * MON-FRI *)" \
+  --state ENABLED --region "$REGION" >/dev/null
+log "rule $RULE_NAME ready (MON-FRI at :20 past 20, 21, 22 UTC)"
+
+aws events put-targets --rule "$RULE_NAME" --region "$REGION" \
+  --targets "[{\"Id\":\"market-report\",\"Arn\":\"$DEST_ARN\",\"RoleArn\":\"$ROLE_ARN\",\"HttpParameters\":{\"HeaderParameters\":{},\"QueryStringParameters\":{},\"PathParameterValues\":[]}}]" \
+  >/dev/null
+log "target wired: $RULE_NAME -> $DESTINATION_NAME"
+
+### 5) 로그 메트릭 필터 (알람은 07-alarms.sh의 `siglens-p2` 점수 알람이 합산 평가) ###
+# `[market-report] run failed`는 `handleLeasedCron`이 수집·작성·저장 단계의 던짐을 기록하는 문구다(고정). 하루 최대
+# 세 번 불리는 크론이라 한 번의 실패는 다음 tick이 재시도하므로 가중치를 낮게 두고, 운영자 메일(첫 실패 1회,
+# 마지막 tick까지 글 없음, 이틀 연속 표만 나감)이 사람을 부른다. ASCII 접두만 필터에 쓴다(14-kr-tickers-cron.sh와 같은 근거).
+put_filter() {
+  aws logs put-metric-filter --log-group-name "$LOG_GROUP" \
+    --filter-name "$1" --filter-pattern "$2" \
+    --metric-transformations "metricName=P2Score,metricNamespace=Siglens/Alerts,metricValue=$3" \
+    --region "$REGION" >/dev/null 2>&1 || log "WARNING: put-metric-filter $1 failed (log group $LOG_GROUP missing?) — re-run after 10-logs.sh"
+}
+put_filter siglens-market-report-run-failed '"[market-report] run failed"' 34
+log "metric filters ready (P2Score; alarm is siglens-p2 in 07-alarms.sh)"
+
+log "market-report cron ready — verify with a manual invoke before trusting the schedule:"
+log "  curl -i -X PATCH https://siglens.io/api/cron/market-report -H \"Authorization: Bearer \$CRON_SECRET\"  # expect 202"

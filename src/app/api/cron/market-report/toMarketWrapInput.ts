@@ -1,0 +1,174 @@
+import type {
+    CalendarRow,
+    QuoteRow,
+    SnapshotTreasury,
+    UsCloseSnapshotV1,
+} from '@/entities/market-article/model';
+import type {
+    MarketWrapInput,
+    MarketWrapRow,
+    MarketWrapScheduleItem,
+} from './marketWrapComposer';
+
+/** 소수 둘째 자리로 반올림한 값(부동소수 잡음 제거). 음수 영은 0이다. */
+function round2(value: number): number {
+    const rounded = Math.round(value * 100) / 100;
+    return rounded === 0 ? 0 : rounded;
+}
+
+function formatLevel(value: number): string {
+    return value.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+}
+
+/** `+0.16%` / `-0.21%` / `0.00%`. 표에 보이는 모양 그대로 모델이 옮겨 쓴다. */
+function formatSignedPct(value: number): string {
+    const rounded = round2(value);
+    const sign = rounded > 0 ? '+' : '';
+    return `${sign}${rounded.toFixed(2)}%`;
+}
+
+/** `2026-12-09` → `12월 9일`. */
+export function dateLabelOf(date: string): string {
+    const [, month, day] = date.split('-');
+    return `${Number(month)}월 ${Number(day)}일`;
+}
+
+function quoteRow(row: QuoteRow): MarketWrapRow {
+    return {
+        label: row.nameKo,
+        value: formatLevel(row.price),
+        changePct: formatSignedPct(row.changePct),
+        note: null,
+    };
+}
+
+function treasuryRows(treasury: SnapshotTreasury | null): MarketWrapRow[] {
+    if (treasury === null) return [];
+    const asOf = `기준일 ${dateLabelOf(treasury.asOf)}`;
+    const row = (
+        label: string,
+        value: number | null,
+        previous: number | null
+    ): MarketWrapRow[] => {
+        if (value === null) return [];
+        // 전일 대비 변화는 코드가 계산해 싣는다 — 모델은 숫자를 계산하지 않는다(plan 결정 #5).
+        const note =
+            previous === null
+                ? asOf
+                : `${asOf}, 전일 대비 ${round2(value - previous) > 0 ? '+' : ''}${round2(value - previous).toFixed(2)}%p`;
+        return [
+            { label, value: `${value.toFixed(2)}%`, changePct: null, note },
+        ];
+    };
+    return [
+        ...row('미국 국채 2년물 금리', treasury.year2, treasury.prevYear2),
+        ...row('미국 국채 10년물 금리', treasury.year10, treasury.prevYear10),
+    ];
+}
+
+/** 단위가 `%`면 붙이고, 다른 단위는 띄운다. 부동소수 잡음은 지운다. */
+function formatValue(value: number, unit: string | null): string {
+    const text = String(Number(value.toFixed(4)));
+    if (unit === null || unit === '') return text;
+    return unit === '%' ? `${text}%` : `${text} ${unit}`;
+}
+
+function nullableValue(
+    value: number | null,
+    unit: string | null
+): string | null {
+    return value === null ? null : formatValue(value, unit);
+}
+
+function economicItem(row: CalendarRow): MarketWrapScheduleItem {
+    const parts = [
+        row.estimate === null
+            ? null
+            : `예상 ${formatValue(row.estimate, row.unit)}`,
+        row.previous === null
+            ? null
+            : `이전 ${formatValue(row.previous, row.unit)}`,
+    ].filter((part): part is string => part !== null);
+    return {
+        label: row.nameKo,
+        detail: parts.length === 0 ? null : parts.join(', '),
+    };
+}
+
+const TIMING_LABEL = { bmo: '장 시작 전', amc: '장 마감 후' } as const;
+
+/**
+ * 스냅샷을 core `MarketWrapInput`(표시용 문자열)으로 옮긴다. 순수 함수다 — 같은 스냅샷은 같은 입력이다.
+ *
+ * - 마감 전에 만든 브리핑은 입력에서 뺀다(plan 결정 #2). 수집 단계도 거르지만 저장된 스냅샷을 다시 쓰는 경로
+ *   (재시도·백필)에서도 같은 규칙이 지켜지게 여기서 한 번 더 본다.
+ * - `snapshot.missing`을 실을 자리가 core 입력에 없다. 일정 목록을 못 받은 경우 빈 목록이 "일정 없음"으로 읽힐 수 있어
+ *   core 쪽 입력에 결측 표식을 더하는 것이 후속 과제다(S5 PR 본문에 적는다).
+ */
+export function toMarketWrapInput(
+    snapshot: UsCloseSnapshotV1
+): MarketWrapInput {
+    const { nextSession } = snapshot;
+    return {
+        dateLabel: dateLabelOf(snapshot.sessionDate),
+        earlyClose: snapshot.earlyClose,
+        indices: snapshot.indices.map(quoteRow),
+        sectors: snapshot.sectors.map(quoteRow),
+        assets: snapshot.assets.map(quoteRow),
+        treasury: treasuryRows(snapshot.treasury),
+        // 수집이 `actual != null`만 남기지만 타입이 null을 허용한다. 실제값 없는 행은 "발표됐다"고 쓸 수 없어 뺀다.
+        releasedEvents: snapshot.releasedToday.flatMap(row =>
+            row.actual === null
+                ? []
+                : [
+                      {
+                          name: row.nameKo,
+                          actual: formatValue(row.actual, row.unit),
+                          estimate: nullableValue(row.estimate, row.unit),
+                          previous: nullableValue(row.previous, row.unit),
+                          interpretation: row.interpretationKo,
+                      },
+                  ]
+        ),
+        nextSession: {
+            dateLabel: dateLabelOf(nextSession.date),
+            economic: nextSession.economic.map(economicItem),
+            earnings: nextSession.earnings.map(item => {
+                const parts = [
+                    item.timing === null ? null : TIMING_LABEL[item.timing],
+                    item.epsEstimated === null
+                        ? null
+                        : `예상 주당순이익 ${item.epsEstimated}달러`,
+                ].filter((part): part is string => part !== null);
+                return {
+                    label: `${item.nameKo}(${item.symbol})`,
+                    detail: parts.length === 0 ? null : parts.join(', '),
+                };
+            }),
+            exDividends: nextSession.exDividends.map(item => ({
+                label: `${item.nameKo}(${item.symbol})`,
+                detail: `주당 ${item.amount}달러`,
+            })),
+        },
+        briefingSummary:
+            snapshot.briefing?.afterClose === true
+                ? snapshot.briefing.summary
+                : null,
+        newsDigest:
+            snapshot.newsDigest === null
+                ? null
+                : {
+                      currentDriver: snapshot.newsDigest.currentDriverKo,
+                      keyEvents: snapshot.newsDigest.keyEventsKo,
+                  },
+        articles: snapshot.news.map(item => ({
+            id: item.id,
+            publisher: item.publisher,
+            title: item.titleKo,
+            summary: item.summaryKo,
+        })),
+    };
+}

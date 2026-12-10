@@ -1,0 +1,381 @@
+import {
+    REGULAR_CLOSE_MINUTE,
+    type MarketQuote,
+    type MarketSummaryData,
+    type NewsAnalysisResponse,
+} from '@y0ngha/siglens-core';
+import type { FreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
+import { etDateOf } from '@/entities/economy/lib/calendarWindow';
+import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
+import type {
+    CalendarRow,
+    MarketArticleSource,
+    QuoteRow,
+    SnapshotTreasury,
+    UsCloseSnapshotV1,
+} from '@/entities/market-article/model';
+import type { NextSessionCalendar } from '@/entities/market-calendar/model';
+import type { MarketNewsRow } from '@/entities/market-news/model';
+import type { LatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
+import {
+    etDayWallMs,
+    nextTradingEtDay,
+    previousTradingEtDay,
+} from '@/shared/api/market/usSessionClock';
+import { GOLD_SYMBOL } from '@/shared/config/marketArticle';
+import { MS_PER_DAY, MS_PER_SECOND } from '@/shared/config/time';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+
+/** 스냅샷에 싣는 기사 수 상한(plan §1-1). */
+export const SNAPSHOT_NEWS_LIMIT = 25;
+
+/** 표에 싣는 지표 중요도. 낮은 중요도는 글의 재료가 아니다. */
+const NOTABLE_IMPACTS: ReadonlySet<string> = new Set(['Medium', 'High']);
+
+/** 이 크론이 읽는 값의 출처. 실제 구현은 `createDeps.ts`, 테스트는 가짜를 넣는다. */
+export interface CollectDeps {
+    /** 일반 뉴스를 먼저 적재한다(프리웜·방문자만 적재하면 비어 있을 수 있다). 실패해도 수집은 이어진다. */
+    ingestGeneralNews(): Promise<unknown>;
+    /** 지수(대시보드 + 러셀 2000)와 섹터 ETF 시세. 캐시를 거치지 않고 공급자를 직접 부른다. */
+    getMarketSummary(): Promise<MarketSummaryData>;
+    getQuote(symbol: string): Promise<MarketQuote | null>;
+    getTreasury(): Promise<FreshTreasuryRates | null>;
+    /** `sessionDate`보다 앞선 마지막 발행 글의 국채 값(전일 대비 계산용). */
+    loadPreviousTreasury(sessionDate: string): Promise<SnapshotTreasury | null>;
+    getCalendar(anchorEt: string): Promise<EconomicCalendarEventWithAnalysis[]>;
+    resolveEventLabels(
+        events: readonly EconomicCalendarEventWithAnalysis[]
+    ): Promise<Record<string, string>>;
+    loadNextSessionCalendar(date: string): Promise<NextSessionCalendar>;
+    readBriefing(): Promise<LatestMarketBriefing | null>;
+    readDigest(): Promise<NewsAnalysisResponse | null>;
+    listGeneralNews(): Promise<MarketNewsRow[]>;
+}
+
+export interface CollectInput {
+    /** ET 세션 날짜 `YYYY-MM-DD`. */
+    sessionDate: string;
+    earlyClose: boolean;
+    /** 이 세션 마감 시각(epoch ms). 브리핑·금 시세의 신선도를 이 시각에 비춘다. */
+    closeAtMs: number;
+    now: Date;
+}
+
+function round2(value: number): number {
+    const rounded = Math.round(value * 100) / 100;
+    return rounded === 0 ? 0 : rounded;
+}
+
+function etDayOf(date: string): number {
+    return Math.floor(Date.parse(`${date}T00:00:00Z`) / MS_PER_DAY);
+}
+
+function isoDateOfEtDay(etDay: number): string {
+    return new Date(etDay * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+/**
+ * 시세가 0이면 공급자가 못 읽은 것이다(`getMarketSummary`는 실패를 0으로 채운다). 0을 그대로 표에 싣으면
+ * "지수가 0"이라는 거짓이 되므로 행을 뺀다.
+ */
+function toQuoteRows(
+    rows: readonly {
+        symbol: string;
+        koreanName: string;
+        price: number;
+        changesPercentage: number;
+    }[]
+): QuoteRow[] {
+    return rows
+        .filter(row => row.price > 0)
+        .map(row => ({
+            symbol: row.symbol,
+            nameKo: row.koreanName,
+            price: round2(row.price),
+            changePct: round2(row.changesPercentage),
+            asOf: null,
+        }));
+}
+
+/** 던지는 선택 단계를 흡수한다: 실패는 로그에 남기고 `missing`에 그 항목을 적는다(조용히 비우지 않는다). */
+async function optional<T>(
+    label: string,
+    missing: string[],
+    fallback: T,
+    load: () => Promise<T>
+): Promise<T> {
+    try {
+        return await load();
+    } catch (error) {
+        console.error(
+            `[market-report] ${label} unavailable:`,
+            redactDbErrorForLog(error)
+        );
+        missing.push(label);
+        return fallback;
+    }
+}
+
+function parseEventMs(date: string): number {
+    return Date.parse(`${date.replace(' ', 'T')}Z`);
+}
+
+function toCalendarRow(
+    event: EconomicCalendarEventWithAnalysis,
+    labels: Record<string, string>
+): CalendarRow {
+    return {
+        date: new Date(parseEventMs(event.date)).toISOString(),
+        event: event.event,
+        nameKo: Object.hasOwn(labels, event.event)
+            ? labels[event.event]
+            : event.event,
+        impact: event.impact,
+        actual: event.actual,
+        estimate: event.estimate,
+        previous: event.previous,
+        unit: event.unit === '' ? null : event.unit,
+        interpretationKo: event.interpretationKo,
+    };
+}
+
+function treasuryOf(
+    fresh: FreshTreasuryRates | null,
+    previous: SnapshotTreasury | null
+): SnapshotTreasury | null {
+    if (fresh === null) return null;
+    // 전일 값은 기준일이 더 앞설 때만 쓴다: 같은 날 값을 "전일"로 쓰면 변화가 0으로 거짓이 된다.
+    const usable = previous !== null && previous.asOf < fresh.treasury.date;
+    return {
+        asOf: fresh.treasury.date,
+        year2: fresh.treasury.year2,
+        year10: fresh.treasury.year10,
+        prevYear2: usable ? previous.year2 : null,
+        prevYear10: usable ? previous.year10 : null,
+        source: fresh.source,
+    };
+}
+
+function toSources(
+    rows: readonly MarketNewsRow[],
+    sinceMs: number,
+    untilMs: number
+): MarketArticleSource[] {
+    return rows
+        .filter(row => {
+            const publishedMs = Date.parse(row.publishedAt);
+            return (
+                row.analyzedAt !== null &&
+                row.titleKo !== null &&
+                row.summaryKo !== null &&
+                publishedMs >= sinceMs &&
+                publishedMs <= untilMs
+            );
+        })
+        .toSorted(
+            (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
+        )
+        .slice(0, SNAPSHOT_NEWS_LIMIT)
+        .map((row, index) => ({
+            id: `news-${index + 1}`,
+            publisher: row.source,
+            url: row.url,
+            publishedAt: new Date(row.publishedAt).toISOString(),
+            titleKo: row.titleKo ?? '',
+            summaryKo: row.summaryKo ?? '',
+        }));
+}
+
+/**
+ * 미국 장 마감 표 스냅샷을 모은다 — 글과 메일의 **유일한 숫자 출처**다(plan §1-1).
+ *
+ * 시세(지수·섹터)가 하나도 없으면 던진다(SERVER.md#SA-18: 빈 결과는 "자료 없음"이 아니라 실패). 나머지(금, 국채, 캘린더,
+ * 뉴스, 브리핑 등)는 못 받아도 글을 막지 않는다 — 못 받은 항목 이름을 `missing`에 적어 글이 그 부분을 "없다"고
+ * 거짓 서술하지 않게 한다. 던지면 호출부가 행을 남기지 않고 다음 tick이 다시 시도한다.
+ */
+export async function collectUsCloseSnapshot(
+    input: CollectInput,
+    deps: CollectDeps
+): Promise<UsCloseSnapshotV1> {
+    const missing: string[] = [];
+    const etDay = etDayOf(input.sessionDate);
+    const nextDay = nextTradingEtDay(etDay);
+    if (nextDay === null)
+        throw new Error('[market-report] no next trading day within range');
+    const nextDate = isoDateOfEtDay(nextDay);
+
+    // 적재는 실패해도 DB에 있는 기사로 계속한다. 빈 결과는 아래 `news`에서 `missing`으로 남는다.
+    await deps.ingestGeneralNews().catch((error: unknown) => {
+        console.error(
+            '[market-report] news ingest failed:',
+            redactDbErrorForLog(error)
+        );
+    });
+
+    const [
+        summary,
+        goldQuote,
+        freshTreasury,
+        calendar,
+        next,
+        briefing,
+        digest,
+        news,
+    ] = await Promise.all([
+        deps.getMarketSummary(),
+        optional<MarketQuote | null>('gold', missing, null, () =>
+            deps.getQuote(GOLD_SYMBOL)
+        ),
+        optional<FreshTreasuryRates | null>('treasury', missing, null, () =>
+            deps.getTreasury()
+        ),
+        optional<EconomicCalendarEventWithAnalysis[]>(
+            'economic',
+            missing,
+            [],
+            () => deps.getCalendar(input.sessionDate)
+        ),
+        deps
+            .loadNextSessionCalendar(nextDate)
+            .catch((error: unknown): NextSessionCalendar => {
+                console.error(
+                    '[market-report] next-session calendar unavailable:',
+                    redactDbErrorForLog(error)
+                );
+                return { date: nextDate, earnings: null, exDividends: null };
+            }),
+        optional<LatestMarketBriefing | null>(
+            'briefing',
+            // 브리핑·다이제스트는 선택 재료다 — 못 읽어도 "없다"고 서술할 일이 없어 missing에 싣지 않는다.
+            [],
+            null,
+            () => deps.readBriefing()
+        ),
+        optional<NewsAnalysisResponse | null>('digest', [], null, () =>
+            deps.readDigest()
+        ),
+        optional<MarketNewsRow[]>('news', missing, [], () =>
+            deps.listGeneralNews()
+        ),
+    ]);
+
+    const indices = toQuoteRows(summary.indices);
+    const sectors = toQuoteRows(summary.sectors);
+    if (indices.length === 0 || sectors.length === 0)
+        throw new Error('[market-report] index or sector quotes unavailable');
+    if (indices.length < summary.indices.length) missing.push('indices');
+    if (sectors.length < summary.sectors.length) missing.push('sectors');
+
+    const goldAsOfMs =
+        goldQuote?.timestamp === undefined
+            ? null
+            : goldQuote.timestamp * MS_PER_SECOND;
+    // 마감보다 앞선 금 시세는 그날 종가가 아니다. 시각을 모르면(null) 거르지 않는다.
+    const goldUsable =
+        goldQuote !== null &&
+        goldQuote.price > 0 &&
+        (goldAsOfMs === null || goldAsOfMs >= input.closeAtMs);
+    if (!goldUsable) missing.push('gold');
+    const assets: QuoteRow[] = goldUsable
+        ? [
+              {
+                  symbol: GOLD_SYMBOL,
+                  nameKo: '금',
+                  price: round2(goldQuote.price),
+                  changePct: round2(goldQuote.changesPercentage),
+                  asOf:
+                      goldAsOfMs === null
+                          ? null
+                          : new Date(goldAsOfMs).toISOString(),
+              },
+          ]
+        : [];
+
+    if (freshTreasury === null) missing.push('treasury');
+    const previousTreasury =
+        freshTreasury === null
+            ? null
+            : await deps
+                  .loadPreviousTreasury(input.sessionDate)
+                  .catch((error: unknown) => {
+                      console.error(
+                          '[market-report] previous treasury unavailable:',
+                          redactDbErrorForLog(error)
+                      );
+                      return null;
+                  });
+
+    if (calendar.length === 0 && !missing.includes('economic'))
+        missing.push('economic');
+    const releasedRaw = calendar.filter(
+        event =>
+            event.actual !== null &&
+            NOTABLE_IMPACTS.has(event.impact) &&
+            etDateOf(new Date(parseEventMs(event.date))) === input.sessionDate
+    );
+    const nextRaw = calendar.filter(
+        event =>
+            NOTABLE_IMPACTS.has(event.impact) &&
+            etDateOf(new Date(parseEventMs(event.date))) === nextDate
+    );
+    const labels = await deps
+        .resolveEventLabels([...releasedRaw, ...nextRaw])
+        .catch((error: unknown): Record<string, string> => {
+            console.error(
+                '[market-report] event labels unavailable:',
+                redactDbErrorForLog(error)
+            );
+            return {};
+        });
+
+    if (next.earnings === null) missing.push('earnings');
+    if (next.exDividends === null) missing.push('exDividends');
+
+    // 마감 전 브리핑은 그날 장을 설명하지 못한다(plan 결정 #2): 마감 뒤에 만든 것만 쓴다.
+    const afterCloseBriefing =
+        briefing !== null && Date.parse(briefing.generatedAt) >= input.closeAtMs
+            ? {
+                  summary: briefing.briefing.summary,
+                  generatedAt: briefing.generatedAt,
+                  afterClose: true,
+              }
+            : null;
+
+    const previousCloseDay = previousTradingEtDay(etDay);
+    const previousCloseMs =
+        previousCloseDay === null
+            ? input.closeAtMs - MS_PER_DAY
+            : etDayWallMs(previousCloseDay, REGULAR_CLOSE_MINUTE);
+    const sources = toSources(news, previousCloseMs, input.now.getTime());
+    if (sources.length === 0 && !missing.includes('news')) missing.push('news');
+
+    return {
+        schemaVersion: 1,
+        market: 'us',
+        kind: 'close',
+        sessionDate: input.sessionDate,
+        earlyClose: input.earlyClose,
+        collectedAt: input.now.toISOString(),
+        indices,
+        sectors,
+        assets,
+        treasury: treasuryOf(freshTreasury, previousTreasury),
+        releasedToday: releasedRaw.map(event => toCalendarRow(event, labels)),
+        nextSession: {
+            date: nextDate,
+            economic: nextRaw.map(event => toCalendarRow(event, labels)),
+            earnings: next.earnings ?? [],
+            exDividends: next.exDividends ?? [],
+        },
+        briefing: afterCloseBriefing,
+        newsDigest:
+            digest === null
+                ? null
+                : {
+                      currentDriverKo: digest.currentDriverKo,
+                      keyEventsKo: digest.keyEventsKo,
+                  },
+        news: sources,
+        missing: [...new Set(missing)].toSorted(),
+    };
+}

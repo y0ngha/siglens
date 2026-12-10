@@ -1,0 +1,72 @@
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import type { EmailMessage } from '@/shared/email/types';
+import { escapeHtml } from '@/shared/lib/escapeHtml';
+
+/**
+ * 운영자 알림의 종류(spec §9: 평소에는 메일이 없다).
+ *
+ * - `no_row`: 하루의 마지막 tick(22:20 UTC)까지 글 행이 하나도 없다.
+ * - `data_only_streak`: 서술을 시도하고도 `data_only`로 끝난 세션이 이틀 이어졌다.
+ * - `run_failed`: 서술 단계가 던졌다(공급자 장애 등). 다음 tick이 다시 시도한다.
+ */
+export type FailureKind = 'no_row' | 'data_only_streak' | 'run_failed';
+
+export interface FailureNotice {
+    kind: FailureKind;
+    sessionDate: string;
+    /** 사람이 읽는 한 줄 사유. 비밀·원문을 싣지 않는다. */
+    detail: string;
+}
+
+export type OperatorNotifier = (
+    message: Omit<EmailMessage, 'to'>
+) => Promise<boolean>;
+
+const HEADLINE: Record<FailureKind, string> = {
+    no_row: '시장 글이 아직 없어요',
+    data_only_streak: '표만 나간 날이 이틀 이어졌어요',
+    run_failed: '시장 글을 만들다 실패했어요',
+};
+
+export function buildFailureMail(
+    notice: FailureNotice
+): Omit<EmailMessage, 'to'> {
+    const headline = HEADLINE[notice.kind];
+    const lines = [
+        `${notice.sessionDate} 미국 장 마감 글: ${headline}.`,
+        notice.detail,
+        '로그에서 [market-report]를 찾아 보세요.',
+    ];
+    return {
+        subject: `[siglens] ${notice.sessionDate} ${headline}`,
+        text: lines.join('\n'),
+        html: lines.map(line => `<p>${escapeHtml(line)}</p>`).join(''),
+    };
+}
+
+/**
+ * 알림을 한 번 보낸다. `alreadyAlerted`면 보내지 않는다(세션당 한 번: `verification.alerted`).
+ * 던지지 않는다 — 알림 실패가 글 발행을 막으면 안 된다.
+ *
+ * @returns 메일이 수락됐으면 true. 이미 보냈거나, 수신 주소가 없거나, 전송이 실패하면 false.
+ */
+export async function notifyFailureOnce(
+    notifier: OperatorNotifier,
+    notice: FailureNotice,
+    alreadyAlerted: boolean
+): Promise<boolean> {
+    if (alreadyAlerted) return false;
+    try {
+        const sent = await notifier(buildFailureMail(notice));
+        console.log(
+            `[market-report] alert ${notice.kind} ${sent ? 'sent' : 'not sent'} (${notice.sessionDate})`
+        );
+        return sent;
+    } catch (error) {
+        console.error(
+            '[market-report] alert failed:',
+            redactDbErrorForLog(error)
+        );
+        return false;
+    }
+}

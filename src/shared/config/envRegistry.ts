@@ -413,6 +413,13 @@ export const ENV_REGISTRY = [
         note: 'Market-close article cron kill switch; unset = enabled, false/0/off/no turns it off (pages keep the last published article).',
     },
     {
+        name: 'MARKET_REPORT_FAKE_NOW',
+        requirement: 'optional',
+        sources: ['local'],
+        readBy: ['siglens'],
+        note: 'Local verification only: ISO time the market-report cron treats as now. Ignored when NODE_ENV is production, which includes a local `yarn start`; works only under `next dev` and tests.',
+    },
+    {
         // SSM 전용(운영 안전장치). report/off로 두면 check-env.sh가 배포마다 경고한다.
         name: 'MIGRATION_GATE',
         requirement: 'override',
