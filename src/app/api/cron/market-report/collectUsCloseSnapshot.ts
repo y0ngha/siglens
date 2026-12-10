@@ -12,9 +12,10 @@ import type {
     MarketArticleSource,
     QuoteRow,
     SnapshotTreasury,
-    UsCloseSnapshotV2,
+    UsCloseSnapshotV3,
 } from '@/entities/market-article/model';
 import type { NextSessionCalendar } from '@/entities/market-calendar/model';
+import type { ExpectationsDisplay } from '@/entities/market-expectations/lib/displayModel';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import type { LatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
 import {
@@ -27,6 +28,7 @@ import { GOLD_SYMBOL } from '@/shared/config/marketArticle';
 import { MS_PER_DAY, MS_PER_SECOND } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
+import { buildSnapshotExpectations } from './buildSnapshotExpectations';
 import { MARKET_ARTICLE_MACRO_ASSETS } from './macroAssets';
 import {
     macroInstrumentOf,
@@ -65,6 +67,11 @@ export interface CollectDeps {
      * 천연가스·달러 인덱스·원/달러·비트코인)과 "전 거래일 같은 시각 대비"의 두 점이 여기서 온다. DB 오류는 던진다.
      */
     readMacroNearest: ReadMacroNearest;
+    /**
+     * `/market/expectations`가 그리는 화면 모델과 같은 것(같은 저장소·같은 조립). 글은 여기서 다음 FOMC와 CPI·고용 줄만
+     * 뽑는다. 읽기 실패는 던져도 된다 — 글을 막지 않고 `missing`에 적는다.
+     */
+    readExpectations(now: Date): Promise<ExpectationsDisplay>;
 }
 
 export interface CollectInput {
@@ -237,9 +244,11 @@ function toSources(
 /**
  * 미국 장 마감 표 스냅샷을 모은다 — 글과 메일의 **유일한 숫자 출처**다(plan §1-1).
  *
- * 스냅샷은 `schemaVersion: 2`다: 자산 표에 `macro_snapshots`의 마감 슬롯 값을 더하고, 지수·금·그 자산 행에 전 거래일
+ * 스냅샷은 `schemaVersion: 3`이다: v2에서 자산 표에 `macro_snapshots`의 마감 슬롯 값을 더하고, 지수·금·그 자산 행에 전 거래일
  * **같은 ET 시각** 대비 등락률(`vsPrevSameTimePct`)을 싣는다. `macro_snapshots`를 못 읽거나 슬롯이 없으면 던지지 않고
- * `missing`에 적는다(`macro`: DB 오류, 자산별 이름: 그 자산 슬롯 없음, `sameTime`: 비교값을 하나도 못 만듦).
+ * `missing`에 적는다(`macro`: DB 오류, 자산별 이름: 그 자산 슬롯 없음, `sameTime`: 비교값을 하나도 못 만듦). v3는 `expectations`(다음
+ * FOMC와 CPI·고용의 시장 기대)를 더한다: 시장 기대 화면과 같은 모델에서 뽑고, 못 읽거나 싣을 줄이 없으면 `null`과
+ * `missing`의 `expectations`다.
  *
  * 시세(지수·섹터)가 하나도 없으면 던진다(SERVER.md#SA-18: 빈 결과는 "자료 없음"이 아니라 실패). 나머지(금, 국채, 캘린더,
  * 뉴스, 브리핑 등)는 못 받아도 글을 막지 않는다 — 못 받은 항목 이름을 `missing`에 적어 글이 그 부분을 "없다"고
@@ -248,7 +257,7 @@ function toSources(
 export async function collectUsCloseSnapshot(
     input: CollectInput,
     deps: CollectDeps
-): Promise<UsCloseSnapshotV2> {
+): Promise<UsCloseSnapshotV3> {
     const etDay = etDayOf(input.sessionDate);
     const nextDay = nextTradingEtDay(etDay);
     if (nextDay === null)
@@ -272,6 +281,7 @@ export async function collectUsCloseSnapshot(
         briefingResult,
         digestResult,
         newsResult,
+        expectationsResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<MarketQuote | null>('gold', null, () =>
@@ -299,6 +309,9 @@ export async function collectUsCloseSnapshot(
             deps.readDigest()
         ),
         optional<MarketNewsRow[]>('news', [], () => deps.listGeneralNews()),
+        optional<ExpectationsDisplay | null>('expectations', null, () =>
+            deps.readExpectations(input.now)
+        ),
     ]);
     const goldQuote = goldResult.value;
     const freshTreasury = treasuryResult.value;
@@ -307,6 +320,10 @@ export async function collectUsCloseSnapshot(
     const briefing = briefingResult.value;
     const digest = digestResult.value;
     const news = newsResult.value;
+    const expectations =
+        expectationsResult.value === null
+            ? null
+            : buildSnapshotExpectations(expectationsResult.value, input.now);
 
     const indices = toQuoteRows(summary.indices);
     const sectors = toQuoteRows(summary.sectors);
@@ -424,6 +441,7 @@ export async function collectUsCloseSnapshot(
             ...treasuryResult.missing,
             ...calendarResult.missing,
             ...newsResult.missing,
+            ...labelIf(expectations === null, 'expectations'),
             ...labelIf(indices.length < summary.indices.length, 'indices'),
             ...labelIf(sectors.length < summary.sectors.length, 'sectors'),
             ...macroResult.missing,
@@ -445,7 +463,7 @@ export async function collectUsCloseSnapshot(
     ].toSorted();
 
     return {
-        schemaVersion: 2,
+        schemaVersion: 3,
         market: 'us',
         kind: 'close',
         sessionDate: input.sessionDate,
@@ -471,6 +489,7 @@ export async function collectUsCloseSnapshot(
                       keyEventsKo: digest.keyEventsKo,
                   },
         news: sources,
+        expectations,
         missing,
     };
 }

@@ -15,6 +15,7 @@ import {
     type CollectDeps,
     type CollectInput,
 } from '../collectUsCloseSnapshot';
+import { buildExpectationsDisplayFixture } from './fixtures/expectationsDisplay';
 
 // 2026-12-09 (수) 장 마감은 21:00 UTC(EST). 글은 21:24 UTC에 쓴다. 다음 거래일은 12월 10일.
 const CLOSE_MS = Date.parse('2026-12-09T21:00:00Z');
@@ -265,6 +266,9 @@ function makeDeps(overrides: Partial<CollectDeps> = {}): CollectDeps {
             .fn()
             .mockResolvedValue([newsRow(1), newsRow(2), newsRow(3)]),
         readMacroNearest: fakeMacroReader(macroRows()),
+        readExpectations: vi
+            .fn()
+            .mockResolvedValue(buildExpectationsDisplayFixture()),
         ...overrides,
     };
 }
@@ -280,7 +284,7 @@ describe('collectUsCloseSnapshot', () => {
         const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
 
         expect(snapshot).toMatchObject({
-            schemaVersion: 2,
+            schemaVersion: 3,
             market: 'us',
             kind: 'close',
             sessionDate: '2026-12-09',
@@ -1092,7 +1096,7 @@ describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
             indexHasSameTime: 'vsPrevSameTimePct' in snapshot.indices[0],
             missing: snapshot.missing,
         }).toEqual({
-            schemaVersion: 2,
+            schemaVersion: 3,
             symbols: ['GCUSD'],
             indexHasSameTime: false,
             missing: ['macro'],
@@ -1119,6 +1123,72 @@ describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
                 'usdKrw',
                 'wti',
             ],
+        });
+    });
+
+    describe('시장 기대(v3)', () => {
+        it('시장 기대 화면과 같은 모델에서 다음 FOMC·CPI·고용 줄을 뽑는다', async () => {
+            const readExpectations = vi
+                .fn()
+                .mockResolvedValue(buildExpectationsDisplayFixture());
+
+            const snapshot = await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({ readExpectations })
+            );
+
+            expect(readExpectations).toHaveBeenCalledWith(INPUT.now);
+            expect(
+                snapshot.schemaVersion === 3 &&
+                    snapshot.expectations?.rows.map(row => row.sourceKind)
+            ).toEqual([
+                'futures',
+                'prediction_market',
+                'prediction_market',
+                'prediction_market',
+            ]);
+            expect(snapshot.missing).not.toContain('expectations');
+        });
+
+        it('읽다 던져도 던지지 않고 expectations를 null로 두고 missing에 적는다', async () => {
+            const snapshot = await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    readExpectations: vi
+                        .fn()
+                        .mockRejectedValue(new Error('redis down')),
+                })
+            );
+
+            expect({
+                expectations:
+                    snapshot.schemaVersion === 3
+                        ? snapshot.expectations
+                        : 'not v3',
+                missing: snapshot.missing,
+            }).toEqual({ expectations: null, missing: ['expectations'] });
+        });
+
+        it('싣을 줄이 없으면(빈 화면 모델) null과 missing이다', async () => {
+            const snapshot = await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    readExpectations: vi.fn().mockResolvedValue(
+                        buildExpectationsDisplayFixture({
+                            rates: [],
+                            macro: [],
+                        })
+                    ),
+                })
+            );
+
+            expect({
+                expectations:
+                    snapshot.schemaVersion === 3
+                        ? snapshot.expectations
+                        : 'not v3',
+                missing: snapshot.missing,
+            }).toEqual({ expectations: null, missing: ['expectations'] });
         });
     });
 });

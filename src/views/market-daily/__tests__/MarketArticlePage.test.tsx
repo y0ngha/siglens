@@ -10,6 +10,7 @@ import {
     FIXTURE_NARRATIVE,
     buildUsCloseSnapshot,
     buildUsCloseSnapshotV2,
+    buildUsCloseSnapshotV3,
 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import type { Locale } from '@/shared/i18n/locales';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
@@ -56,6 +57,7 @@ vi.mock('next/script', () => ({
 }));
 
 const t = ko.views['market-daily'];
+const tx = ko.widgets['market-expectations'];
 
 async function renderPage(
     article = marketArticleRecord(),
@@ -476,5 +478,129 @@ describe('MarketArticlePage - 자산 표 (스냅샷 v1·v2)', () => {
 
         const sectors = screen.getByRole('table', { name: t.sectorsCaption });
         expect(within(sectors).getAllByRole('columnheader')).toHaveLength(3);
+    });
+});
+
+describe('MarketArticlePage - 시장 기대 (스냅샷 v3)', () => {
+    it('v3 글은 시장 기대 구역에 대상, 출처, 결과별 확률을 표로 그리고 /market/expectations로 잇는다', async () => {
+        await renderPage(marketArticleRecord({}, buildUsCloseSnapshotV3()));
+
+        expect(
+            screen.getByRole('heading', { name: t.expectationsHeading })
+        ).toBeInTheDocument();
+        const table = screen.getByRole('table', {
+            name: t.expectationsCaption,
+        });
+        expect(
+            within(table)
+                .getAllByRole('columnheader')
+                .map(h => h.textContent)
+        ).toEqual([
+            t.colExpectationSubject,
+            t.colExpectationSource,
+            t.colExpectationOutlook,
+        ]);
+        const rows = within(table).getAllByRole('row').slice(1);
+        expect(rows).toHaveLength(3);
+        expect(rows[0]).toHaveTextContent('1월 27일 FOMC 금리 결정');
+        expect(rows[0]).toHaveTextContent(tx.source.futures);
+        expect(rows[0]).toHaveTextContent('동결 80%');
+        expect(rows[0]).toHaveTextContent('25bp 인하 20%');
+        expect(rows[2]).toHaveTextContent(
+            '2026년 11월 소비자물가(CPI) 전월 대비'
+        );
+        expect(rows[2]).toHaveTextContent('0.2~0.3% 55%');
+        expect(
+            screen.getByRole('link', { name: new RegExp(t.linkExpectations) })
+        ).toHaveAttribute('href', '/market/expectations');
+    });
+
+    it('"반영" 문구는 금리 선물 줄에만 있고 예측시장 줄은 "예측시장 참가자 전망"으로 부른다', async () => {
+        await renderPage(marketArticleRecord({}, buildUsCloseSnapshotV3()));
+
+        const table = screen.getByRole('table', {
+            name: t.expectationsCaption,
+        });
+        const [futures, prediction, cpi] = within(table)
+            .getAllByRole('row')
+            .slice(1);
+        expect(futures).toHaveTextContent(tx.reflection.largely);
+        for (const row of [prediction, cpi]) {
+            expect(row).toHaveTextContent(tx.source.prediction);
+            expect(row).not.toHaveTextContent('반영');
+        }
+    });
+
+    it('예측시장 줄에 반영 판정이 저장돼 있어도 그리지 않는다', async () => {
+        const v3 = buildUsCloseSnapshotV3();
+        const expectations = v3.expectations;
+        if (expectations === null) throw new Error('fixture has expectations');
+        await renderPage(
+            marketArticleRecord(
+                {},
+                {
+                    ...v3,
+                    expectations: {
+                        ...expectations,
+                        rows: expectations.rows.map(row => ({
+                            ...row,
+                            reflection: 'mostly' as const,
+                        })),
+                    },
+                }
+            )
+        );
+
+        const table = screen.getByRole('table', {
+            name: t.expectationsCaption,
+        });
+        expect(within(table).getAllByText(/가격에 반영됐어요/)).toHaveLength(1);
+    });
+
+    it('시장 기대를 못 모은 v3 글(null)은 구역이 없다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshotV3({
+                    expectations: null,
+                    missing: ['expectations'],
+                })
+            )
+        );
+
+        expect(
+            screen.queryByRole('heading', { name: t.expectationsHeading })
+        ).not.toBeInTheDocument();
+    });
+
+    it('v1·v2 글은 그대로다(시장 기대 구역과 링크가 없다)', async () => {
+        await renderPage();
+        const v1 = screen.queryByRole('heading', {
+            name: t.expectationsHeading,
+        });
+        cleanup();
+        await renderPage(marketArticleRecord({}, buildUsCloseSnapshotV2()));
+        const v2 = screen.queryByRole('heading', {
+            name: t.expectationsHeading,
+        });
+
+        expect([v1, v2]).toEqual([null, null]);
+        expect(
+            screen.queryByRole('link', { name: new RegExp(t.linkExpectations) })
+        ).not.toBeInTheDocument();
+    });
+
+    it('시장 기대 구역은 오늘 발표된 지표 뒤, 다음 거래일 일정 앞에 있다', async () => {
+        await renderPage(marketArticleRecord({}, buildUsCloseSnapshotV3()));
+
+        const released = screen.getByRole('heading', {
+            name: t.releasedHeading,
+        });
+        const expectations = screen.getByRole('heading', {
+            name: t.expectationsHeading,
+        });
+        const next = screen.getByRole('heading', { name: t.nextHeading });
+        expect(isBefore(released, expectations)).toBe(true);
+        expect(isBefore(expectations, next)).toBe(true);
     });
 });

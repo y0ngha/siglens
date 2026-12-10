@@ -8,6 +8,7 @@ import { KST_OFFSET_HOURS, MS_PER_HOUR } from '@/shared/config/time';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import type {
     MailAlertMarketWrapItem,
+    MarketWrapMailExpectation,
     MarketWrapMailRow,
     MarketWrapMailScheduleRow,
 } from '../model';
@@ -111,6 +112,34 @@ function marketWrapSummary(article: MarketArticleRecord): string | null {
 }
 
 /**
+ * 다음 FOMC에서 가장 높은 결과 하나. 금리 선물 줄이 있으면 그것을, 없으면 예측시장 줄을 쓴다(정본은 선물). 결과 이름이
+ * 연준 결정 모양(`fed`)이 아니면 한 문장으로 말할 수 없어 싣지 않는다. 스냅샷 v1·v2는 시장 기대가 없다.
+ */
+function marketWrapExpectation(
+    article: MarketArticleRecord
+): MarketWrapMailExpectation | null {
+    const { data } = article;
+    if (data.schemaVersion !== 3 || data.expectations === null) return null;
+    const fomcRows = data.expectations.rows.filter(
+        row => row.meaning.kind === 'fomc'
+    );
+    const row =
+        fomcRows.find(entry => entry.sourceKind === 'futures') ??
+        fomcRows.find(entry => entry.sourceKind === 'prediction_market');
+    if (row === undefined) return null;
+    const top = row.outcomes
+        .toSorted((a, b) => b.pct - a.pct)
+        .find(outcome => outcome.label.kind === 'fed');
+    if (top === undefined || top.label.kind !== 'fed') return null;
+    return {
+        steps: top.label.steps,
+        over: top.label.over,
+        pct: top.pct,
+        sourceKind: row.sourceKind,
+    };
+}
+
+/**
  * 읽을 수 있는 마감 글(`published`·`data_only`) → 아침 요약 메일 항목. 숫자는 글의 표 스냅샷이 유일한 출처이고
  * 서술은 요약만 가져온다. 서술이 없는 글은 표만 싣는다.
  */
@@ -125,6 +154,7 @@ export function buildMarketWrapMailItem(
         summary: marketWrapSummary(article),
         rows: marketWrapRows(article),
         nextSession: marketWrapSchedule(article),
+        expectation: marketWrapExpectation(article),
         url: marketDailyArticlePath(article.sessionDate),
     };
 }

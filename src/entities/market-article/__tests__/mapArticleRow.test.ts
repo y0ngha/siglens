@@ -7,11 +7,13 @@ import {
 } from '../lib/mapArticleRow';
 import { MarketArticleRowError } from '../lib/parseArticleJson';
 import {
+    FIXTURE_EXPECTATIONS,
     FIXTURE_NARRATIVE,
     FIXTURE_SOURCES,
     FIXTURE_V2_ASSETS,
     buildUsCloseSnapshot,
     buildUsCloseSnapshotV2,
+    buildUsCloseSnapshotV3,
 } from './fixtures/usCloseSnapshot';
 
 /**
@@ -62,6 +64,30 @@ describe('toArticleRecord: 스냅샷 v1·v2', () => {
         expect(record.data.assets.some(row => 'vsPrevSameTimePct' in row)).toBe(
             false
         );
+    });
+
+    it('v3 행은 JSON 왕복을 거쳐도 시장 기대가 같다', () => {
+        const v3 = buildUsCloseSnapshotV3();
+
+        const record = toArticleRecord(dbRow({ data: roundTrip(v3) }));
+
+        expect(record.data).toEqual(v3);
+        expect(record.data.schemaVersion).toBe(3);
+        expect(
+            record.data.schemaVersion === 3 &&
+                record.data.expectations?.rows.map(row => row.sourceKind)
+        ).toEqual(['futures', 'prediction_market', 'prediction_market']);
+    });
+
+    it('v3에서 시장 기대를 못 모은 행(null, missing)도 읽는다', () => {
+        const v3 = buildUsCloseSnapshotV3({
+            expectations: null,
+            missing: ['expectations'],
+        });
+
+        const record = toArticleRecord(dbRow({ data: roundTrip(v3) }));
+
+        expect(record.data).toEqual(v3);
     });
 
     it('v2 행은 JSON 왕복(저장·조회)을 거쳐도 값이 같다', () => {
@@ -205,6 +231,7 @@ describe('toArticleRecord', () => {
 
     describe('깨진 jsonb는 던진다(빈 글로 읽지 않는다)', () => {
         const cases: [string, Partial<MarketArticleDbRow>][] = [
+            ['data', { data: { schemaVersion: 4 } }],
             ['data', { data: { schemaVersion: 3 } }],
             ['data', { data: { schemaVersion: 2 } }],
             [
@@ -218,6 +245,292 @@ describe('toArticleRecord', () => {
                                     vsPrevSameTimePct: '0.5' as never,
                                 },
                             ],
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: { asOf: 'x', rows: [{}] } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        sourceKind: 'cftc',
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        outcomes: [
+                                            {
+                                                label: { kind: 'fed' },
+                                                pct: '80',
+                                            },
+                                        ],
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        meaning: { kind: 'fomc' },
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        meaning: {
+                                            kind: 'macro',
+                                            series: 'cpi',
+                                        },
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        meaning: {
+                                            kind: 'macro',
+                                            series: 'bogus',
+                                            period: '2026-11',
+                                        },
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        meaning: {
+                                            kind: 'gdp',
+                                            date: '2026-12-01',
+                                        },
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        outcomes: [
+                                            {
+                                                label: {
+                                                    kind: 'fed',
+                                                    steps: 1,
+                                                    over: 'no',
+                                                },
+                                                pct: 5,
+                                            },
+                                        ],
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        outcomes: [
+                                            {
+                                                label: {
+                                                    kind: 'fed',
+                                                    steps: '1',
+                                                    over: false,
+                                                },
+                                                pct: 5,
+                                            },
+                                        ],
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        outcomes: [
+                                            {
+                                                label: {
+                                                    kind: 'target',
+                                                    lower: 3.5,
+                                                },
+                                                pct: 5,
+                                            },
+                                        ],
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        outcomes: [
+                                            {
+                                                label: {
+                                                    kind: 'bounds',
+                                                    lower: 1,
+                                                    upper: null,
+                                                },
+                                                pct: 5,
+                                            },
+                                        ],
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        outcomes: [
+                                            {
+                                                label: { kind: 'raw', text: 1 },
+                                                pct: 5,
+                                            },
+                                        ],
+                                    },
+                                ],
+                            } as never,
+                        })
+                    ),
+                },
+            ],
+            [
+                'data',
+                {
+                    data: roundTrip(
+                        buildUsCloseSnapshotV3({
+                            expectations: {
+                                asOf: 'x',
+                                rows: [
+                                    {
+                                        ...FIXTURE_EXPECTATIONS.rows[0],
+                                        outcomes: [
+                                            {
+                                                label: { kind: 'mystery' },
+                                                pct: 5,
+                                            },
+                                        ],
+                                    },
+                                ],
+                            } as never,
                         })
                     ),
                 },

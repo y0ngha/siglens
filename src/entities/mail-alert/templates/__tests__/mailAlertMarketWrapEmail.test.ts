@@ -1,3 +1,4 @@
+import { buildUsCloseSnapshotV3 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import { LOCALES } from '@/shared/i18n/locales';
 import { escapeHtml } from '@/shared/lib/escapeHtml';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
@@ -403,6 +404,121 @@ describe('아침 시장 요약 문구 카탈로그', () => {
                     placeholders(entry(key, MESSAGE_CATALOGS.ko))
                 );
             });
+        }
+    );
+});
+
+describe('아침 시장 요약: 시장 기대 한 줄', () => {
+    const EXPECTATIONS_URL = `${SITE}/market/expectations?utm_source=email&utm_medium=email&utm_campaign=${MAIL_ALERT_UTM_CAMPAIGN}`;
+    const withExpectation = (item: Partial<MailAlertMarketWrapItem>) => ({
+        ...buildMarketWrapMailItem(
+            publishedArticle({}, buildUsCloseSnapshotV3())
+        ),
+        ...item,
+    });
+
+    it('데이터가 있으면 표 뒤에 한 줄과 링크를 싣는다(금리 선물은 출처만 밝힌다)', () => {
+        const message = buildMailAlertEmail(input(plan([withExpectation({})])));
+
+        expect(message.text).toContain(
+            `다음 FOMC 동결 확률 80%(금리 선물): ${EXPECTATIONS_URL}`
+        );
+        expect(message.html).toContain(
+            `<a href="${escapeHtml(EXPECTATIONS_URL)}" style="color:`
+        );
+        expect(message.html).toContain('다음 FOMC 동결 확률 80%(금리 선물)');
+        const lines = message.text.split('\n');
+        const tableEnd = lines.findIndex(line => line.startsWith('- 금 '));
+        const expectationAt = lines.findIndex(line =>
+            line.startsWith('다음 FOMC')
+        );
+        expect(expectationAt).toBe(tableEnd + 1);
+    });
+
+    it('예측시장 줄은 "예측시장 참가자 전망"으로 밝히고 반영이라 말하지 않는다', () => {
+        const message = buildMailAlertEmail(
+            input(
+                plan([
+                    withExpectation({
+                        expectation: {
+                            steps: -1,
+                            over: false,
+                            pct: 65,
+                            sourceKind: 'prediction_market',
+                        },
+                    }),
+                ])
+            )
+        );
+
+        expect(message.text).toContain(
+            '다음 FOMC 25bp 인하 확률 65%(예측시장 참가자 전망)'
+        );
+        expect(message.text).not.toContain('반영');
+        expect(message.html).not.toContain('반영');
+    });
+
+    it.each([
+        [{ steps: 2, over: true }, '50bp 이상 인상'],
+        [{ steps: 1, over: false }, '25bp 인상'],
+        [{ steps: -2, over: true }, '50bp 이상 인하'],
+    ])('결과 이름 %j → %s', (outcome, label) => {
+        const message = buildMailAlertEmail(
+            input(
+                plan([
+                    withExpectation({
+                        expectation: {
+                            ...outcome,
+                            pct: 10,
+                            sourceKind: 'futures',
+                        },
+                    }),
+                ])
+            )
+        );
+
+        expect(message.text).toContain(
+            `다음 FOMC ${label} 확률 10%(금리 선물)`
+        );
+    });
+
+    it('데이터가 없으면 줄도 링크도 없다(v1 글, 못 모은 글)', () => {
+        const none = buildMailAlertEmail(
+            input(
+                plan([
+                    buildMarketWrapMailItem(
+                        publishedArticle(
+                            {},
+                            buildUsCloseSnapshotV3({
+                                expectations: null,
+                                missing: ['expectations'],
+                            })
+                        )
+                    ),
+                ])
+            )
+        );
+        const v1 = buildMailAlertEmail(
+            input(plan([buildMarketWrapMailItem(publishedArticle())]))
+        );
+
+        for (const message of [none, v1]) {
+            expect(message.text).not.toContain('FOMC');
+            expect(message.html).not.toContain('/market/expectations');
+        }
+    });
+
+    it.each(LOCALES)(
+        '%s 카탈로그에서 줄을 만든다(자리표시자가 남지 않는다)',
+        locale => {
+            const t = catalogTranslator('entities.mail-alert.email', locale);
+            const message = buildMailAlertEmail(
+                input(plan([withExpectation({})]), { locale, t })
+            );
+
+            expect(message.text).toContain('80');
+            expect(message.text).not.toMatch(/\{v\d\}/);
+            expect(message.html).not.toMatch(/\{v\d\}/);
         }
     );
 });

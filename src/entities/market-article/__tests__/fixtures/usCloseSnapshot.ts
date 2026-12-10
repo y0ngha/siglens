@@ -5,6 +5,8 @@ import type {
     QuoteRow,
     UsCloseSnapshotV1,
     UsCloseSnapshotV2,
+    UsCloseSnapshotV3,
+    SnapshotExpectations,
 } from '../../model';
 
 /**
@@ -151,6 +153,72 @@ export function buildUsCloseSnapshotV2(
             ...FIXTURE_INDICES.slice(1),
         ],
         assets: FIXTURE_V2_ASSETS,
+        ...overrides,
+    };
+}
+
+/** 스냅샷 v3 픽스처에 싣는 시장 기대: 다음 FOMC 선물·예측시장 줄과 CPI 예측시장 줄. */
+export const FIXTURE_EXPECTATIONS: SnapshotExpectations = {
+    asOf: '2026-12-09T21:00:00.000Z',
+    rows: [
+        {
+            meaning: { kind: 'fomc', date: '2027-01-27' },
+            sourceKind: 'futures',
+            reflection: 'largely',
+            outcomes: [
+                { label: { kind: 'fed', steps: -1, over: false }, pct: 20 },
+                { label: { kind: 'fed', steps: 0, over: false }, pct: 80 },
+            ],
+            asOf: '2026-12-09T21:00:00.000Z',
+        },
+        {
+            meaning: { kind: 'fomc', date: '2027-01-27' },
+            sourceKind: 'prediction_market',
+            reflection: null,
+            outcomes: [
+                { label: { kind: 'fed', steps: -1, over: false }, pct: 15 },
+                { label: { kind: 'fed', steps: 0, over: false }, pct: 85 },
+            ],
+            asOf: '2026-12-09T21:00:00.000Z',
+        },
+        {
+            meaning: { kind: 'macro', series: 'cpi', period: '2026-11' },
+            sourceKind: 'prediction_market',
+            reflection: null,
+            outcomes: [
+                {
+                    label: {
+                        kind: 'bounds',
+                        lower: 0.2,
+                        upper: 0.3,
+                        unit: '%',
+                    },
+                    pct: 55,
+                },
+                {
+                    label: {
+                        kind: 'bounds',
+                        lower: 0.3,
+                        upper: null,
+                        unit: '%',
+                    },
+                    pct: 30,
+                },
+            ],
+            asOf: '2026-12-09T21:00:00.000Z',
+        },
+    ],
+};
+
+/** 스냅샷 v3 픽스처: v2와 같은 값에 글 쓰는 시점의 시장 기대가 붙는다. */
+export function buildUsCloseSnapshotV3(
+    overrides: Partial<UsCloseSnapshotV3> = {}
+): UsCloseSnapshotV3 {
+    const { schemaVersion: _version, ...v2 } = buildUsCloseSnapshotV2();
+    return {
+        ...v2,
+        schemaVersion: 3,
+        expectations: FIXTURE_EXPECTATIONS,
         ...overrides,
     };
 }

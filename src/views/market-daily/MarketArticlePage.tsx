@@ -1,7 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 import { Fragment, type ReactNode } from 'react';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
-import type { MarketArticleRecord } from '@/entities/market-article/model';
+import type {
+    MarketArticleRecord,
+    SnapshotExpectationRow,
+} from '@/entities/market-article/model';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard';
 import { articleAssetPricePrefix } from '@/shared/config/marketArticle';
@@ -22,8 +25,13 @@ import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ArticleNarrative } from '@/widgets/market-article/ArticleNarrative';
 import { ArticleSources } from '@/widgets/market-article/ui/ArticleSources';
 import { CorporateSchedule } from '@/widgets/market-article/ui/CorporateSchedule';
+import {
+    ExpectationsTable,
+    type ExpectationsTableRow,
+} from '@/widgets/market-article/ui/ExpectationsTable';
 import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
 import { TreasuryTable } from '@/widgets/market-article/ui/TreasuryTable';
+import { createExpectationText } from '@/widgets/market-expectations/lib/expectationText';
 import { referencedSources } from './lib/referencedSources';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
 import { IndexCardGrid } from './ui/IndexCardGrid';
@@ -52,9 +60,32 @@ function Section({ id, heading, children }: SectionProps) {
 }
 
 /**
+ * 저장된 시장 기대 줄 → 표의 문장. 이름·결과·출처 문구는 `/market/expectations`와 같은 함수(`createExpectationText`)라 두
+ * 화면이 같은 대상을 다른 말로 부르지 않는다. "반영" 판정은 금리 선물 줄에만 붙인다: 저장된 값이 있어도 예측시장 줄은
+ * 출처 종류로 한 번 더 거른다(예측시장은 참가자 전망이지 가격에 반영된 값이 아니다).
+ */
+async function buildExpectationRows(
+    rows: readonly SnapshotExpectationRow[]
+): Promise<ExpectationsTableRow[]> {
+    const text = await createExpectationText();
+    return rows.map((row, index) => ({
+        id: `${index}:${row.sourceKind}`,
+        subject: text.meaning(row.meaning),
+        source: text.sourceTag(row.sourceKind),
+        reflection:
+            row.sourceKind === 'futures' && row.reflection !== null
+                ? text.reflection(row.reflection)
+                : null,
+        outcomes: row.outcomes.map(
+            outcome => `${text.outcomeLabel(outcome.label)} ${outcome.pct}%`
+        ),
+    }));
+}
+
+/**
  * `/market/daily/us/[date]` — 미국 증시 마감 글 한 편.
  *
- * 화면의 한 가지는 "그날 미국 장이 어땠는지 읽기"다(`UX.md#UX-1`). AI로 이어지는 출구는 테두리 버튼이다(`UX-2`). 구성: 제목 → 서술(요약과 단락) → 지수 카드 → 섹터, 금, 국채 → 오늘 발표 지표 → 광고 → 다음 거래일 일정 →
+ * 화면의 한 가지는 "그날 미국 장이 어땠는지 읽기"다(`UX.md#UX-1`). AI로 이어지는 출구는 테두리 버튼이다(`UX-2`). 구성: 제목 → 서술(요약과 단락) → 지수 카드 → 섹터, 금, 국채 → 오늘 발표 지표 → 시장 기대(v3 글만) → 광고 → 다음 거래일 일정 →
  * 아침 메일 카드 → 참고한 기사 → 다른 화면 링크.
  *
  * 기대하는 행동은 읽기이고, 본문 끝의 아침 메일 카드(`MarketWrapMailCard`)가 이 화면의 유일한 채움 버튼이다. 읽기가
@@ -94,6 +125,15 @@ export async function MarketArticlePage({
         nextSession.earnings.length > 0 || nextSession.exDividends.length > 0;
     const hasNextSession = nextSession.economic.length > 0 || hasCorporate;
     const sources = referencedSources(narrative, article.sources);
+    // 시장 기대는 v3부터 있다. v1·v2 글과 못 모은 글(`null`)은 이 구역이 없다.
+    const expectations =
+        snapshot.schemaVersion === 3 && snapshot.expectations !== null
+            ? snapshot.expectations
+            : null;
+    const expectationRows: readonly ExpectationsTableRow[] =
+        expectations === null
+            ? []
+            : await buildExpectationRows(expectations.rows);
 
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
@@ -234,6 +274,39 @@ export async function MarketArticlePage({
                             rows={snapshot.releasedToday}
                             variant="released"
                         />
+                    </Section>
+                )}
+
+                {expectations !== null && expectationRows.length > 0 && (
+                    <Section
+                        id="market-article-expectations"
+                        heading={t('expectationsHeading')}
+                    >
+                        <p className="mb-3 text-sm text-secondary-300">
+                            {t('expectationsIntro', {
+                                time: formatKoreanDateTime(
+                                    expectations.asOf,
+                                    DEFAULT_LOCALE
+                                ),
+                            })}
+                        </p>
+                        <ExpectationsTable
+                            labels={{
+                                caption: t('expectationsCaption'),
+                                subject: t('colExpectationSubject'),
+                                source: t('colExpectationSource'),
+                                outlook: t('colExpectationOutlook'),
+                            }}
+                            rows={expectationRows}
+                        />
+                        <Link
+                            href="/market/expectations"
+                            prefetch={false}
+                            className={cn(LINK_ACTION, 'mt-3 inline-block')}
+                        >
+                            {t('linkExpectations')}{' '}
+                            <span aria-hidden="true">→</span>
+                        </Link>
                     </Section>
                 )}
 

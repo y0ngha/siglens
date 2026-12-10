@@ -10,6 +10,7 @@ import {
 import type {
     CalendarRow,
     MarketArticleRecord,
+    UsCloseSnapshot,
     UsCloseSnapshotV1,
 } from '@/entities/market-article/model';
 
@@ -41,7 +42,7 @@ export function nextSessionCalendarRow(
 
 export function marketWrapDbRow(
     overrides: Partial<MarketArticleDbRow> = {},
-    snapshot: UsCloseSnapshotV1 = buildUsCloseSnapshot()
+    snapshot: UsCloseSnapshot = buildUsCloseSnapshot()
 ): MarketArticleDbRow {
     return {
         id: '7d9f3c52-3b8f-4a4e-8c0e-2f6a1b9d4e10',
@@ -75,14 +76,14 @@ export function marketWrapDbRow(
 /** 발행된 글(서술 있음). */
 export function publishedArticle(
     overrides: Partial<MarketArticleDbRow> = {},
-    snapshot?: UsCloseSnapshotV1
+    snapshot?: UsCloseSnapshot
 ): MarketArticleRecord {
     return toArticleRecord(marketWrapDbRow(overrides, snapshot));
 }
 
 /** 표만 있는 글(`data_only`): 서술·요약·발행 시각이 없다. */
 export function dataOnlyArticle(
-    snapshot?: UsCloseSnapshotV1
+    snapshot?: UsCloseSnapshot
 ): MarketArticleRecord {
     return toArticleRecord(
         marketWrapDbRow(

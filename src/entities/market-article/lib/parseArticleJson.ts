@@ -72,11 +72,101 @@ function hasValidSameTimeValues(rows: readonly unknown[]): boolean {
     );
 }
 
-/** v1·v2를 모두 읽는다. v1에는 `vsPrevSameTimePct`가 없어 그 검사는 값이 있을 때만 의미가 있다. */
+const MACRO_SERIES: ReadonlySet<string> = new Set([
+    'cpi',
+    'cpiYoy',
+    'coreCpiYoy',
+    'payrolls',
+    'unemployment',
+]);
+
+const isFiniteNumber = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isFinite(value);
+
+const isNumberOrNull = (value: unknown): boolean =>
+    value === null || isFiniteNumber(value);
+
+/** 글이 싣는 줄의 의미는 다음 FOMC(`fomc`)와 CPI·고용(`macro`)뿐이다. 종류마다 화면이 읽는 필드를 확인한다. */
+function isExpectationMeaning(value: unknown): boolean {
+    if (!isPlainRecord(value)) return false;
+    if (value.kind === 'fomc') return typeof value.date === 'string';
+    if (value.kind === 'macro') {
+        return (
+            typeof value.series === 'string' &&
+            MACRO_SERIES.has(value.series) &&
+            typeof value.period === 'string'
+        );
+    }
+    return false;
+}
+
+function isExpectationLabel(value: unknown): boolean {
+    if (!isPlainRecord(value)) return false;
+    switch (value.kind) {
+        case 'fed':
+            return (
+                isFiniteNumber(value.steps) && typeof value.over === 'boolean'
+            );
+        case 'target':
+            return isFiniteNumber(value.lower) && isFiniteNumber(value.upper);
+        case 'bounds':
+            return (
+                isNumberOrNull(value.lower) &&
+                isNumberOrNull(value.upper) &&
+                typeof value.unit === 'string'
+            );
+        case 'raw':
+            return typeof value.text === 'string';
+        default:
+            return false;
+    }
+}
+
+function isExpectationOutcome(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        isExpectationLabel(value.label) &&
+        isFiniteNumber(value.pct)
+    );
+}
+
+function isExpectationRow(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        isExpectationMeaning(value.meaning) &&
+        (value.sourceKind === 'futures' ||
+            value.sourceKind === 'prediction_market') &&
+        (value.reflection === null ||
+            value.reflection === 'mostly' ||
+            value.reflection === 'largely' ||
+            value.reflection === 'mixed') &&
+        typeof value.asOf === 'string' &&
+        Array.isArray(value.outcomes) &&
+        value.outcomes.every(isExpectationOutcome)
+    );
+}
+
+/** v3의 시장 기대. 없음(`null`)이거나, 화면이 그대로 그리는 줄들이 모양을 갖춰야 한다(깨진 줄은 `NaN%`로 보인다). */
+function hasValidExpectations(value: Record<string, unknown>): boolean {
+    if (value.schemaVersion !== 3) return true;
+    const { expectations } = value;
+    if (expectations === null) return true;
+    return (
+        isPlainRecord(expectations) &&
+        typeof expectations.asOf === 'string' &&
+        Array.isArray(expectations.rows) &&
+        expectations.rows.every(isExpectationRow)
+    );
+}
+
+/** v1·v2·v3를 모두 읽는다. v1에는 `vsPrevSameTimePct`가 없어 그 검사는 값이 있을 때만 의미가 있다. */
 function isSnapshot(value: unknown): value is UsCloseSnapshot {
     return (
         isPlainRecord(value) &&
-        (value.schemaVersion === 1 || value.schemaVersion === 2) &&
+        (value.schemaVersion === 1 ||
+            value.schemaVersion === 2 ||
+            value.schemaVersion === 3) &&
+        hasValidExpectations(value) &&
         value.market === 'us' &&
         value.kind === 'close' &&
         typeof value.sessionDate === 'string' &&

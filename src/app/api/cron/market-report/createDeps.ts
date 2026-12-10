@@ -1,6 +1,7 @@
 import 'server-only';
 import { getMarketSummary } from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
+import { liveExpectationsSource } from '@/app/_lib/marketExpectations/liveExpectationsSource';
 import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
 import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorLabels';
 import { getFreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
@@ -26,6 +27,7 @@ import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
 import { getDatabaseClient } from '@/shared/db/client';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
+import { assembleExpectationsDisplay } from '@/views/market-expectations/lib/assembleExpectationsDisplay';
 import { collectUsCloseSnapshot } from './collectUsCloseSnapshot';
 import { coreMarketWrapComposer } from './coreMarketWrapComposer';
 import { dataOnlyComposer } from './marketWrapComposer';
@@ -82,6 +84,8 @@ export function createMarketReportDeps(): MarketReportDeps {
                     getMarketNewsList(CATEGORY_CONFIG.general.sentinel),
                 readMacroNearest: (instrument, at, toleranceMin) =>
                     macroRepository.readNearest(instrument, at, toleranceMin),
+                readExpectations: now =>
+                    assembleExpectationsDisplay(liveExpectationsSource, now),
             }),
         buildTitle: async snapshot => {
             const t = await getTranslations({

@@ -1,3 +1,4 @@
+import type { ExpectationReflection } from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
 import type {
     MeaningSpec,
@@ -219,6 +220,18 @@ export async function createExpectationText() {
         }
     }
 
+    /** 금리 선물 줄에만 쓴다. "반영"은 실제 거래 가격에서 읽은 값에만 말할 수 있다(`ReflectionBadge`와 같은 문구). */
+    function reflection(value: ExpectationReflection): string {
+        switch (value) {
+            case 'mostly':
+                return t('reflection.mostly');
+            case 'largely':
+                return t('reflection.largely');
+            case 'mixed':
+                return t('reflection.mixed');
+        }
+    }
+
     function position(value: ScalarPosition): string {
         switch (value) {
             case 'high':
@@ -237,6 +250,7 @@ export async function createExpectationText() {
         tip,
         sourceTag,
         position,
+        reflection,
         tipLabel: (name: string) => t('tipLabel', { name }),
         thin: () => t('thin'),
         weekAgo: (value: string) => t('weekAgo', { value }),

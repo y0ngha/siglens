@@ -1109,6 +1109,7 @@ describe('아침 시장 요약 섹션', () => {
         summary: '대형주는 보합이에요.',
         rows: [{ key: 'spx', value: 6071.17, changePct: 0.03 }],
         nextSession: [],
+        expectation: null,
         url: '/market/daily/us/2026-12-09',
     };
     const WRAP_KEY = 'market_wrap:us:2026-12-09';
