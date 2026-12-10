@@ -6,6 +6,7 @@ on:
 jobs:
     claude-review:
         runs-on: ubuntu-latest
+        timeout-minutes: 20
         concurrency:
             group: claude-review-${{ github.event.pull_request.number }}
             cancel-in-progress: true

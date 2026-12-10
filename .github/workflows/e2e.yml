@@ -24,6 +24,7 @@ jobs:
     # only to read .github/path-filters.yml; the PR diff comes from the REST API.
     changes:
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         permissions:
             contents: read
             pull-requests: read
@@ -68,6 +69,7 @@ jobs:
         needs: changes
         if: needs.changes.outputs.run == 'true' && needs.changes.outputs.e2e != 'carry'
         runs-on: ubuntu-latest
+        timeout-minutes: 45
         # 러너 4대로 샤딩한다. playwright.config.ts가 CI에서 `workers: 1`로 직렬
         # 실행하므로(단일 Next 서버에 워커를 여러 개 붙이면 DB 쓰기 액션이 flaky)
         # 한 잡에서는 247개 테스트가 5분 넘게 걸린다(2026-10-04 실측 5분 18초).
@@ -141,6 +143,8 @@ jobs:
                   CLI="${{ steps.aptkey.outputs.cli }}"
                   BROWSERS="${{ steps.aptkey.outputs.browsers }}"
                   export NODE CLI BROWSERS
+                  # 작은따옴표 안의 변수는 하위 셸(sh -c)이 펼친다. 위에서 export한 값을 그쪽에서 읽는 것이 의도다.
+                  # shellcheck disable=SC2016
                   nohup sh -c '
                       if ls "$HOME"/apt-debs/*.deb > /dev/null 2>&1; then
                           echo "seeded $(ls "$HOME"/apt-debs/*.deb | wc -l) cached .deb files"
@@ -270,7 +274,7 @@ jobs:
             # 않는다. 840초는 설치 스텝의 최악(790초, 위 주석)보다 길다.
             - name: Wait for Playwright browsers
               run: |
-                  for i in $(seq 1 420); do
+                  for _ in $(seq 1 420); do
                       if [ -f "$RUNNER_TEMP/playwright-install.exit" ]; then
                           code="$(cat "$RUNNER_TEMP/playwright-install.exit")"
                           cat "$RUNNER_TEMP/playwright-install.log"
@@ -319,6 +323,7 @@ jobs:
         needs: [changes, e2e]
         if: always()
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         steps:
             - name: Verify E2E did not fail
               run: |

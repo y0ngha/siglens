@@ -20,6 +20,7 @@ jobs:
     # checkout only to read .github/path-filters.yml; the PR diff comes from the REST API.
     changes:
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         permissions:
             contents: read
             pull-requests: read
@@ -67,53 +68,98 @@ jobs:
         needs: changes
         if: needs.changes.outputs.run == 'true' && needs.changes.outputs.static != 'carry'
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         permissions:
             contents: read
         steps:
+            # 바뀐 워크플로 파일을 고르려고 merge 커밋의 부모(base)까지 받는다.
             - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 2
 
             # node_modules를 Actions cache에서 복원하고, 없을 때만 설치한다(.github/actions/setup-deps).
             # 레지스트리 토큰은 install 스텝에만 노출한다(최소 권한). .yarnrc.yml이
             # `${SIGLENS_GITHUB_TOKEN:-}`로 기본값을 두므로 이후 스텝은 토큰 없이 돈다.
             # skip-build: 이 잡은 typecheck/lint/format만 돌려 네이티브 빌드가 필요 없다.
             - name: Setup dependencies
+              id: setup
               uses: ./.github/actions/setup-deps
               with:
                   mode: skip-build
                   registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
 
+            # 아래 검사들은 앞 검사가 실패해도 계속 돈다. 한 번 실행으로 실패를 모두 보여 주려는 것이다(typecheck가
+            # 깨졌다고 lint·format 결과를 다음 push까지 기다리지 않게). 설치가 실패하면 돌 수 없어 멈춘다.
             - name: Type check
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn typecheck
 
             - name: Validate skills
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn validate:skills
 
             - name: Verify skill digests
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn skills:digest-verify
 
             - name: Lint
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn lint
 
             - name: Format check
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn format:check
 
             # 회귀를 못 잡는 테스트(상수 재진술·중복·항상 참 단언·실시간 대기·카탈로그 문구 단언)를
             # 막는다. 기준선은 의도된 예외만 담는다: `tqlint-baseline.json`은 소스 스캔 가드·TE-10 리터럴 핀,
             # `tqlint-baseline.en.json`은 한국어 화면에 하드코딩된 영어 문구(카탈로그가 아니라 en 값과 우연히 같을 뿐)다.
             - name: Test quality (tqlint)
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn test:quality
 
             - name: i18n lint (미추출 한국어 기준선)
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn i18n:lint
 
             - name: i18n verify (번역 카탈로그 게이트)
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn i18n:verify
+
+            # 워크플로 문법·표현식·셸(shellcheck)을 검사한다. 이 PR이 바꾼 워크플로만 본다. 배포 워크플로처럼 아직
+            # 정리하지 않은 파일의 기존 지적이 상관없는 PR이나 야간 실행을 막지 않게 하려는 것이다(야간은 건너뛴다).
+            # 리뷰 봇은 워크플로를 고친 PR을 건너뛰므로 이 검사가 워크플로 변경의 자동 검사다.
+            - name: Lint changed workflows (actionlint)
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'pull_request' }}
+              env:
+                  ACTIONLINT_VERSION: 1.7.12
+                  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+              run: |
+                  # HEAD는 PR merge 커밋, HEAD^1은 base다(checkout의 fetch-depth 2가 두 부모를 받는다). 대입으로 받아
+                  # git이 실패하면 스텝이 실패하게 한다(프로세스 치환은 종료 코드를 버려 "바뀐 것 없음"으로 보인다).
+                  changed="$(git diff --name-only --diff-filter=d HEAD^1 HEAD -- '.github/workflows/*.yml' '.github/workflows/*.yaml')"
+                  files=()
+                  while IFS= read -r file; do
+                      [ -n "$file" ] && files+=("$file")
+                  done <<< "$changed"
+                  # 인자가 없으면 actionlint가 전체를 검사하므로 바뀐 파일이 없을 때는 여기서 끝낸다.
+                  if [ "${#files[@]}" -eq 0 ]; then
+                      echo "no workflow changes"
+                      exit 0
+                  fi
+                  archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+                  curl -fsSL -o "$RUNNER_TEMP/$archive" \
+                      "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
+                  echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+                  tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
+                  printf 'actionlint: %s\n' "${files[@]}"
+                  "$RUNNER_TEMP/actionlint" "${files[@]}"
 
             # 생성 산출물(`clientKeys.json`·`ko.json`·`skips.json`)이 소스와
             # 어긋나면 잡는다. stale 산출물은 **조용히** 틀린다 — 커버리지
             # 테스트는 리터럴 키만 보므로 동적 조회 네임스페이스가 빠져도
             # 통과하고, 화면에서만 원문이 노출된다(라운드 9 실측).
             - name: i18n extract drift (생성 산출물이 소스와 일치)
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: |
                   yarn i18n:extract --write
                   git diff --exit-code -- messages/
@@ -134,6 +180,7 @@ jobs:
         needs: changes
         if: needs.changes.outputs.run == 'true'
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         permissions:
             contents: read
             pull-requests: read
@@ -237,6 +284,7 @@ jobs:
         needs: [changes, test-plan]
         if: needs.changes.outputs.run == 'true' && needs.test-plan.outputs.run-count != '0'
         runs-on: ubuntu-latest
+        timeout-minutes: 30
         permissions:
             contents: read
         strategy:
@@ -314,6 +362,7 @@ jobs:
         needs: test
         if: github.event_name != 'pull_request' && !cancelled() && needs.test.result != 'skipped'
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         permissions:
             contents: read
         steps:
@@ -346,6 +395,7 @@ jobs:
         needs: [test-plan, test]
         if: ${{ !cancelled() && needs.test-plan.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'failure') }}
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         permissions:
             contents: read
         steps:
@@ -385,6 +435,7 @@ jobs:
         needs: [changes, static, test-plan, test]
         if: always()
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         steps:
             - name: Verify CI did not fail
               run: |
