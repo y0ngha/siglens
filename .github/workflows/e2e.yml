@@ -27,8 +27,11 @@ jobs:
         permissions:
             contents: read
             pull-requests: read
+            # 앞선 실행의 게이트 기록(artifact)을 찾아 내려받는다(.github/actions/gate-ledger).
+            actions: read
         outputs:
             run: ${{ steps.gate.outputs.run }}
+            e2e: ${{ steps.ledger.outputs.decision }}
         steps:
             - uses: actions/checkout@v4
             # PR이 아닐 때(야간 호출)는 바뀐 파일과 무관하게 전부 돈다.
@@ -49,9 +52,21 @@ jobs:
                       echo "run=false" >> "$GITHUB_OUTPUT"
                   fi
 
+            # 같은 PR에서 e2e가 앞서 통과했고 그 뒤 바뀐 파일이 e2e와 무관하면(문서, 단위 테스트 등) 그 통과를
+            # 재사용한다. 판정 규칙은 scripts/ci/ledger.mjs의 isIrrelevant다.
+            - name: Gate ledger
+              id: ledger
+              if: steps.gate.outputs.run == 'true'
+              uses: ./.github/actions/gate-ledger
+              with:
+                  step: decide
+                  gate: e2e
+                  workflow: e2e.yml
+                  github-token: ${{ github.token }}
+
     e2e:
         needs: changes
-        if: needs.changes.outputs.run == 'true'
+        if: needs.changes.outputs.run == 'true' && needs.changes.outputs.e2e != 'carry'
         runs-on: ubuntu-latest
         # 러너 4대로 샤딩한다. playwright.config.ts가 CI에서 `workers: 1`로 직렬
         # 실행하므로(단일 Next 서버에 워커를 여러 개 붙이면 DB 쓰기 액션이 flaky)
@@ -286,4 +301,18 @@ jobs:
                   if [ "${{ needs.e2e.result }}" = "failure" ] || [ "${{ needs.e2e.result }}" = "cancelled" ]; then
                       echo "e2e failed"; exit 1
                   fi
-                  echo "e2e ok (result=${{ needs.e2e.result }})"
+                  echo "e2e ok (result=${{ needs.e2e.result }}, ledger=${{ needs.changes.outputs.e2e }})"
+
+            - uses: actions/checkout@v4
+              if: github.event_name == 'pull_request' && needs.changes.outputs.run == 'true'
+              with:
+                  sparse-checkout: .github
+            - name: Record gate ledger
+              if: github.event_name == 'pull_request' && needs.changes.outputs.run == 'true'
+              uses: ./.github/actions/gate-ledger
+              with:
+                  step: record
+                  gate: e2e
+                  workflow: e2e.yml
+                  outcome: ${{ needs.e2e.result }}
+                  github-token: ${{ github.token }}

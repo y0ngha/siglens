@@ -1,0 +1,148 @@
+name: Gate ledger
+description: >-
+    PR CI의 게이트 통과 기록(scripts/ci/ledger.mjs). `decide`는 감지 잡에서 앞선 통과를 재사용할지 정하고,
+    `record`는 집계 잡에서 이번 결과를 기록한다. PR이 아니면 아무것도 하지 않는다(decide는 run). 어떤 단계가
+    실패해도 게이트를 다시 판정하는 쪽으로 간다.
+    로컬 action이라 호출하는 잡이 먼저 체크아웃해야 한다(record는 `.github`만 sparse로 충분하다 — 지문에
+    path-filters.yml과 워크플로 파일이 들어간다).
+inputs:
+    step:
+        description: decide 또는 record.
+        required: true
+    gate:
+        description: 게이트 이름(static, e2e). artifact 이름의 접두사가 된다.
+        required: true
+    workflow:
+        description: 이 게이트를 판정하는 워크플로 파일 이름(ci.yml, e2e.yml). 앞선 실행을 찾고 지문에 넣는다.
+        required: true
+    outcome:
+        description: record에서 게이트 잡의 결과(needs.<job>.result).
+        required: false
+        default: ''
+    github-token:
+        description: 앞선 실행 목록·artifact를 읽고 PR 라벨을 읽는 토큰(actions:read, pull-requests:read).
+        required: true
+outputs:
+    decision:
+        description: carry(앞선 통과를 재사용해 게이트를 건너뛴다) 또는 run.
+        value: ${{ steps.decide.outputs.decision || 'run' }}
+runs:
+    using: composite
+    steps:
+        # 판정 스크립트는 PR의 base 사본에서 꺼낸다(scripts/ci/ledger.mjs 머리말의 신뢰 경계). base에 스크립트가 없으면
+        # (도입 PR) 재사용하지 않는다. 라벨 `ci:full`이 붙어 있거나 라벨을 읽지 못해도 재사용하지 않는다.
+        # head·base는 이벤트 페이로드가 아니라 실제로 체크아웃한 merge 커밋의 부모다(재실행 때 base가 움직였을 수 있다).
+        - id: decide
+          if: inputs.step == 'decide' && github.event_name == 'pull_request'
+          shell: bash
+          env:
+              GH_TOKEN: ${{ inputs.github-token }}
+              GATE: ${{ inputs.gate }}
+              WORKFLOW: ${{ inputs.workflow }}
+              HEAD_REF: ${{ github.event.pull_request.head.ref }}
+              PR: ${{ github.event.pull_request.number }}
+          run: |
+              work=".ci/ledger-${GATE}"
+              mkdir -p "$work/tool"
+              echo '{}' > "$work/carried.json"
+              parents=$(git cat-file -p HEAD | sed -n 's/^parent //p')
+              base_sha=$(echo "$parents" | sed -n 1p)
+              head_sha=$(echo "$parents" | sed -n 2p)
+              if [ -z "$base_sha" ] || [ -z "$head_sha" ]; then
+                  echo "::notice::merge 커밋이 아니라 ${GATE} 게이트를 다시 판정한다."
+                  echo "decision=run" >> "$GITHUB_OUTPUT"
+                  exit 0
+              fi
+              printf 'BASE_SHA=%s\nHEAD_SHA=%s\n' "$base_sha" "$head_sha" > "$work/shas.env"
+              git fetch --no-tags --depth=1 origin "$base_sha" "$head_sha" > /dev/null 2>&1 || true
+              if ! git archive "$base_sha" scripts/ci scripts/lib 2>/dev/null | tar -x -C "$work/tool" \
+                  || [ ! -f "$work/tool/scripts/ci/ledger.mjs" ]; then
+                  echo "::notice::base에 게이트 기록 스크립트가 없어 ${GATE} 게이트를 다시 판정한다."
+                  echo "decision=run" >> "$GITHUB_OUTPUT"
+                  exit 0
+              fi
+              if ! labels=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR}/labels" --jq '.[].name'); then
+                  echo "::warning::PR 라벨을 읽지 못해 ${GATE} 게이트를 다시 판정한다."
+                  echo "decision=run" >> "$GITHUB_OUTPUT"
+                  exit 0
+              fi
+              if printf '%s\n' "$labels" | grep -qx 'ci:full'; then
+                  echo "decision=run" >> "$GITHUB_OUTPUT"
+                  exit 0
+              fi
+              node "$work/tool/scripts/ci/ledger.mjs" find --workflow "$WORKFLOW" --branch "$HEAD_REF" \
+                  --pr "$PR" --artifact "${GATE}-ledger" --out "$work/prev" || true
+              if ! GITHUB_OUTPUT=/dev/null node "$work/tool/scripts/ci/ledger.mjs" decide --gate "$GATE" \
+                  --ledger "$work/prev/ledger.json" --head "$head_sha" --base "$base_sha" \
+                  --tool "$work/tool/scripts" --workflow-file ".github/workflows/${WORKFLOW}" \
+                  --carried-out "$work/carried.json" > "$work/decide.log"; then
+                  echo "::warning::게이트 기록 판정이 실패해 ${GATE} 게이트를 다시 판정한다."
+                  echo '{}' > "$work/carried.json"
+                  echo "decision=run" >> "$GITHUB_OUTPUT"
+                  exit 0
+              fi
+              cat "$work/decide.log"
+              if grep -q "^ledger ${GATE}: carry" "$work/decide.log"; then
+                  echo "decision=carry" >> "$GITHUB_OUTPUT"
+                  {
+                      echo "### ${GATE}: 앞선 통과를 재사용했다"
+                      grep "^ledger ${GATE}" "$work/decide.log"
+                  } >> "$GITHUB_STEP_SUMMARY"
+              else
+                  echo "decision=run" >> "$GITHUB_OUTPUT"
+              fi
+
+        # 기록 잡이 같은 스크립트·재사용 기록을 쓰도록 넘긴다.
+        - if: inputs.step == 'decide' && github.event_name == 'pull_request'
+          uses: actions/upload-artifact@v4
+          with:
+              name: ${{ inputs.gate }}-ledger-work
+              path: .ci/ledger-${{ inputs.gate }}
+              include-hidden-files: true
+              retention-days: 3
+              if-no-files-found: ignore
+              # 같은 실행의 재시도(re-run)가 같은 이름으로 다시 올린다.
+              overwrite: true
+
+        - if: inputs.step == 'record' && github.event_name == 'pull_request'
+          id: work
+          continue-on-error: true
+          uses: actions/download-artifact@v4
+          with:
+              name: ${{ inputs.gate }}-ledger-work
+              path: .ci/ledger-${{ inputs.gate }}
+
+        # 통과는 이번 head·base로, 재사용으로 건너뛴 게이트는 원래 통과 기록으로 남긴다. 실패는 남기지 않는다.
+        - id: record
+          if: inputs.step == 'record' && github.event_name == 'pull_request' && steps.work.outcome == 'success'
+          shell: bash
+          env:
+              GATE: ${{ inputs.gate }}
+              WORKFLOW: ${{ inputs.workflow }}
+              OUTCOME: ${{ inputs.outcome }}
+          run: |
+              work=".ci/ledger-${GATE}"
+              if [ ! -f "$work/tool/scripts/ci/ledger.mjs" ] || [ ! -f "$work/shas.env" ]; then
+                  echo "no ledger tool (base without the script); nothing recorded"
+                  exit 0
+              fi
+              # 감지 단계가 판정에 쓴 head·base(merge 커밋의 부모)를 그대로 기록한다.
+              # shellcheck disable=SC1091
+              . "$work/shas.env"
+              mkdir -p "$work/out"
+              node "$work/tool/scripts/ci/ledger.mjs" record --outcome "${GATE}=${OUTCOME}" \
+                  --head "$HEAD_SHA" --base "$BASE_SHA" --tool "$work/tool/scripts" \
+                  --workflow-file ".github/workflows/${WORKFLOW}" --carried "$work/carried.json" \
+                  --out "$work/out/ledger.json"
+
+        - if: inputs.step == 'record' && steps.record.outcome == 'success'
+          uses: actions/upload-artifact@v4
+          with:
+              name: ${{ inputs.gate }}-ledger
+              path: .ci/ledger-${{ inputs.gate }}/out/ledger.json
+              # `.ci`는 숨김 디렉터리라 이것이 없으면 v4가 파일을 빼고 조용히 올린다.
+              include-hidden-files: true
+              retention-days: 14
+              # 기록 단계가 성공했는데 파일이 없으면 버그다. 잡은 실패시키지 않고 드러낸다.
+              if-no-files-found: warn
+              overwrite: true
