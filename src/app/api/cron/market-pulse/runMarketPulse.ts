@@ -12,6 +12,7 @@ import {
     newsAnalyzeLimit,
     PULSE_NEWS_CATEGORIES,
 } from './newsAnalyzeLimit';
+import { runExpectations, type ExpectationsResult } from './runExpectations';
 import { reportSnapshotOutcome } from './snapshotAlert';
 import type { MarketPulseDeps, PulseNewsCategory, StepResult } from './types';
 
@@ -20,7 +21,14 @@ const PRUNE_HOUR_UTC = 18;
 
 interface MarketPulseOptions {
     now: Date;
+    /** 새 뉴스 카테고리를 시작하지 않는 마감(소프트). */
     isDeadlineReached: () => boolean;
+    /**
+     * 시장 기대 수집을 시작하지 않는 마감(하드). 락 TTL 안에 수집이 끝날 시간이 남지 않았을 때만 true다.
+     * 소프트 마감(`isDeadlineReached`)과 달리 시간당 tick의 수집을 건너뛰게 하지 않는다 — 건너뛰면 데이터가 한 시간씩 비기 때문이다.
+     * 주지 않으면 마감이 없는 것으로 본다.
+     */
+    isHardDeadlineReached?: () => boolean;
 }
 
 export interface MarketPulseResult {
@@ -35,6 +43,7 @@ export interface MarketPulseResult {
     news: StepResult<{
         categories: Record<string, StepResult<{ analyzeLimit: number }>>;
     }>;
+    expectations: ExpectationsResult;
     prune: StepResult<{ deleted: number }>;
 }
 
@@ -166,6 +175,22 @@ async function ingestOne(
     }
 }
 
+/** `runExpectations`는 하위 작업을 스스로 격리하지만 예상 밖 던짐이 뒤 단계(prune)를 막지 않도록 한 번 더 감싼다. */
+async function runExpectationsIsolated(
+    deps: MarketPulseDeps,
+    { now, isHardDeadlineReached }: MarketPulseOptions
+): Promise<ExpectationsResult> {
+    // 스냅샷이 하드 마감을 넘길 만큼 늘어졌을 때만 건너뛴다. 뉴스보다 앞에서 돌아 소프트 마감에는 걸리지 않는다.
+    if (isHardDeadlineReached?.() === true) {
+        return { status: 'skipped', reason: 'deadline' };
+    }
+    try {
+        return await runExpectations(deps, now);
+    } catch (error) {
+        return failed('expectations', error);
+    }
+}
+
 async function runPrune(
     deps: MarketPulseDeps,
     now: Date
@@ -186,8 +211,10 @@ async function runPrune(
  * 15분 tick 한 번. 단계마다 자기 try/catch가 있어 한 단계가 던져도 나머지가 돈다 — 결과는 단계별로 응답에 실린다.
  *
  * 1. snapshot: 24/7. 거시 지표 시세를 슬롯 한 개로 저장하고 연속 실패를 센다(`snapshotAlert`).
- * 2. news: FMP 뉴스 4종 적재. 보강 수는 tick 한도와 하루 상한 800건으로 제한한다(`newsAnalyzeLimit`).
- * 3. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
+ * 2. expectations: 시장 기대(예측시장·금리 선물·채권·포지션·코인 파생) 수집·일일 스냅샷·결과 기록(`runExpectations`).
+ *    뉴스(LLM, 최대 마감까지)보다 앞서 돌아 시간당 수집이 뉴스 지연에 밀려 건너뛰지 않는다.
+ * 3. news: FMP 뉴스 4종 적재. 보강 수는 tick 한도와 하루 상한 800건으로 제한한다(`newsAnalyzeLimit`).
+ * 4. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
  */
 export async function runMarketPulse(
     deps: MarketPulseDeps,
@@ -195,7 +222,14 @@ export async function runMarketPulse(
 ): Promise<MarketPulseResult> {
     const { now } = options;
     const snapshot = await runSnapshot(deps, now);
+    const expectations = await runExpectationsIsolated(deps, options);
     const news = await runNews(deps, options);
     const prune = await runPrune(deps, now);
-    return { slotAt: slotOf(now).toISOString(), snapshot, news, prune };
+    return {
+        slotAt: slotOf(now).toISOString(),
+        snapshot,
+        news,
+        expectations,
+        prune,
+    };
 }

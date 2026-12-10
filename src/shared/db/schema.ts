@@ -2892,6 +2892,49 @@ export const marketIssueArticles = pgTable(
 );
 
 /**
+ * 시장 기대 일일 스냅샷(`market-pulse`의 `expectations` 단계) — 하루 한 번(UTC 22:00 이후 첫 tick) 출처별 기대를 그대로 남긴다.
+ *
+ * - 한 행 = (`as_of_date`, `source`, `subject`). 같은 날 다시 쓰면 값을 갱신한다(재시도·중복 실행에 멱등).
+ *   `as_of_date`는 수집한 UTC 날짜다(데이터 자체의 날짜인 FRED 관측일·CFTC 보고일이 아니다).
+ * - `outcomes`는 분포형(`[{key,label,prob,bounds?}]`), `scalar`는 값형(`{value,unit,pctile1y?}`)이다. 둘 중 하나는 null.
+ *   ZQ(연방기금 선물)는 확률이 아니라 월물 가격 원본을 `subject = zq:YYYY-MM`의 스칼라로 남긴다 — 내재 금리 경로는 core가
+ *   나중에 계산한다.
+ * - 1주 전 비교와 적중 기록의 근거라 오래 보관한다. 개인 식별 정보가 없는 공개 시세다.
+ */
+export const expectationSnapshots = pgTable(
+    'expectation_snapshots',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        asOfDate: date('as_of_date').notNull(),
+        family: text('family').notNull(),
+        subject: text('subject').notNull(),
+        market: text('market').notNull(),
+        source: text('source').notNull(),
+        sourceKind: text('source_kind').notNull(),
+        outcomes: jsonb('outcomes'),
+        scalar: jsonb('scalar'),
+        liquidity: jsonb('liquidity').notNull(),
+        quality: text('quality').notNull(),
+        question: text('question'),
+        resolvesAt: timestamp('resolves_at', { withTimezone: true }),
+        sourceRef: text('source_ref').notNull(),
+        capturedAt: timestamp('captured_at', { withTimezone: true }).notNull(),
+    },
+    table => [
+        uniqueIndex('expectation_snapshots_date_source_subject_uidx').on(
+            table.asOfDate,
+            table.source,
+            table.subject
+        ),
+        // 대상별 최근 N일 시리즈·1주 전 조회.
+        index('expectation_snapshots_subject_date_idx').on(
+            table.subject,
+            table.asOfDate.desc()
+        ),
+    ]
+);
+
+/**
  * 이슈 국면 변경 기록. 국면이 바뀔 때만 한 행을 남긴다(알림·메일 키 `issue:${id}:${stage}`의 근거).
  * (`issue_id`, `stage`, `at`)가 유일해 크론 재시도가 같은 행을 두 번 쓰지 않는다.
  */
@@ -2919,3 +2962,24 @@ export const marketIssueEvents = pgTable(
         ),
     ]
 );
+
+/**
+ * 시장 기대의 결과 기록 — 발표(경제 캘린더 `actual`)가 나오면 대상(`subject`)마다 한 번 남긴다.
+ *
+ * - `subject`가 PK라 한 대상은 한 번만 기록한다(첫 기록을 둔다).
+ * - `hit_bucket`: 발표값이 직전 기대 분포의 가장 높은 구간에 들어갔는가. 구간 경계를 알 수 없으면 null.
+ * - `expected`: 기록 당시 가장 가까운 스냅샷의 분포(`{source, asOf, outcomes}`), `index_reaction`: 지표별 발표 +60분 반응
+ *   (`{instrument: {change, unit}}`). 시세 공백이면 null.
+ */
+export const expectationOutcomes = pgTable('expectation_outcomes', {
+    subject: text('subject').primaryKey(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }).notNull(),
+    actual: doublePrecision('actual').notNull(),
+    unit: text('unit').notNull(),
+    hitBucket: boolean('hit_bucket'),
+    expected: jsonb('expected'),
+    indexReaction: jsonb('index_reaction'),
+    recordedAt: timestamp('recorded_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+});

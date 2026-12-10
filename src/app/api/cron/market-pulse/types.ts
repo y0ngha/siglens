@@ -1,4 +1,9 @@
 import type { MacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
+import type { ExpectationCache } from '@/entities/market-expectations/api/expectationCache';
+import type { ExpectationHealthStore } from '@/entities/market-expectations/api/expectationHealthStore';
+import type { ExpectationRepository } from '@/entities/market-expectations/api/expectationRepository';
+import type { LoadedExpectations } from '@/entities/market-expectations/api/loadExpectations';
+import type { AnnouncedCalendarEvent } from '@/entities/market-expectations/lib/calendarEventMatch';
 import type { IngestMarketNewsCategoryResult } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import type { EmailMessage } from '@/shared/email/types';
 
@@ -37,6 +42,34 @@ export type OperatorNotifier = (
     message: Omit<EmailMessage, 'to'>
 ) => Promise<boolean>;
 
+/** 시장 기대 단계(`expectations`)의 의존성. */
+export interface ExpectationsDeps {
+    /** `MARKET_EXPECTATIONS_ENABLED` — 꺼지면 단계 전체를 요청 없이 건너뛴다. */
+    isEnabled(): boolean;
+    /**
+     * 모든 출처를 한 번 모은다(수집 단위마다 격리돼 던지지 않는다). `signal`이 중단되면 아직 못 끝낸 단위는
+     * `timeout` 실패로 돌려주고 끝낸 단위의 결과는 남긴다.
+     */
+    load(now: Date, signal: AbortSignal): Promise<LoadedExpectations>;
+    cache: Pick<ExpectationCache, 'readLatest' | 'writeLatest' | 'writeZqRaw'>;
+    repo: Pick<
+        ExpectationRepository,
+        | 'upsertDailySnapshot'
+        | 'listGroupsWrittenOn'
+        | 'listPendingOutcomeCandidates'
+        | 'recordOutcome'
+    >;
+    health: ExpectationHealthStore;
+    /** 알림은 하루 한 통. 자리를 잡으면 true, 메일이 못 나가면 돌려준다. */
+    alertSlot: {
+        claim(now: Date): Promise<boolean>;
+        release(now: Date): Promise<void>;
+    };
+    /** 경제 캘린더(미국)에서 `actual`이 채워진 발표. `fromEt`는 FMP 형식 `YYYY-MM-DD HH:mm:ss`(UTC 벽시계). */
+    announcedSince(fromEt: string): Promise<AnnouncedCalendarEvent[]>;
+    readMacroRange: MacroSnapshotRepository['readRange'];
+}
+
 export interface MarketPulseDeps {
     fetchFmpQuotes(symbols: readonly string[]): Promise<PulseQuotes>;
     fetchYahooQuotes(symbols: readonly string[]): Promise<PulseQuotes>;
@@ -52,6 +85,7 @@ export interface MarketPulseDeps {
     markNewsIngested(category: PulseNewsCategory): Promise<void>;
     failureTracker: SnapshotFailureTracker;
     notify: OperatorNotifier;
+    expectations: ExpectationsDeps;
 }
 
 /** 이 크론이 맡는 FMP 뉴스 카테고리. `articles`·`kr`는 `seo-prewarm`에 남는다. */

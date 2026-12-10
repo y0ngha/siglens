@@ -1,3 +1,4 @@
+import type { ExpectationSourceGroup } from '@/entities/market-expectations/model';
 import {
     MACRO_FMP_INSTRUMENTS,
     MACRO_SNAPSHOT_RETENTION_MS,
@@ -5,6 +6,7 @@ import {
 } from '@/shared/config/macroPulse';
 import { runMarketPulse } from '../runMarketPulse';
 import type {
+    ExpectationsDeps,
     MarketPulseDeps,
     PulseQuote,
     NewsAnalyzeBudget,
@@ -60,6 +62,41 @@ function memoryBudget(
     };
 }
 
+function disabledExpectations(): ExpectationsDeps {
+    return {
+        isEnabled: () => false,
+        load: vi.fn(async () => ({
+            items: [],
+            statuses: [],
+            freshZqRaw: null,
+        })),
+        cache: {
+            readLatest: vi.fn(async () => null),
+            writeLatest: vi.fn(async () => true),
+            writeZqRaw: vi.fn(async () => true),
+        },
+        repo: {
+            upsertDailySnapshot: vi.fn(async () => 0),
+            listGroupsWrittenOn: vi.fn(
+                async (): Promise<ReadonlySet<ExpectationSourceGroup>> =>
+                    new Set()
+            ),
+            listPendingOutcomeCandidates: vi.fn(async () => []),
+            recordOutcome: vi.fn(async () => true),
+        },
+        health: {
+            read: vi.fn(async () => ({ lastOkAt: null, failingSince: null })),
+            write: vi.fn(async () => {}),
+        },
+        alertSlot: {
+            claim: vi.fn(async () => true),
+            release: vi.fn(async () => {}),
+        },
+        announcedSince: vi.fn(async () => []),
+        readMacroRange: vi.fn(async () => []),
+    };
+}
+
 function makeDeps(overrides: Partial<MarketPulseDeps> = {}): MarketPulseDeps {
     return {
         fetchFmpQuotes: vi.fn(async () => all(MACRO_FMP_INSTRUMENTS)),
@@ -74,6 +111,8 @@ function makeDeps(overrides: Partial<MarketPulseDeps> = {}): MarketPulseDeps {
         markNewsIngested: vi.fn(async () => {}),
         failureTracker: memoryTracker(),
         notify: vi.fn(async () => true),
+        // 기본은 꺼짐 — 시장 기대 단계는 `runExpectations.test.ts`가 자세히 본다.
+        expectations: disabledExpectations(),
         ...overrides,
     };
 }
@@ -553,6 +592,100 @@ describe('runMarketPulse', () => {
             for (let i = 0; i < 3; i += 1) await run(bad);
 
             expect(bad.notify).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('시장 기대 단계', () => {
+        it('꺼져 있으면 건너뛰고 나머지 단계는 그대로 돈다', async () => {
+            const deps = makeDeps();
+
+            const result = await run(deps, HOURLY_TICK);
+
+            expect(result.expectations).toEqual({
+                status: 'skipped',
+                reason: 'disabled',
+            });
+            expect(deps.expectations.load).not.toHaveBeenCalled();
+            expect(result.snapshot.status).toBe('ok');
+        });
+
+        it('켜져 있으면 시간당 tick에서 수집한다', async () => {
+            const expectations = disabledExpectations();
+            expectations.isEnabled = () => true;
+            const deps = makeDeps({ expectations });
+
+            const result = await run(deps, HOURLY_TICK);
+
+            expect(expectations.load).toHaveBeenCalledTimes(1);
+            expect(result.expectations.status).toBe('ok');
+        });
+
+        it('단계가 던져도 정리 단계는 돈다', async () => {
+            const expectations = disabledExpectations();
+            expectations.isEnabled = () => {
+                throw new Error('flag exploded');
+            };
+            const deps = makeDeps({ expectations });
+            const now = new Date('2026-12-10T18:00:00Z');
+
+            const result = await run(deps, now);
+
+            expect(result.expectations).toEqual({
+                status: 'failed',
+                error: 'flag exploded',
+            });
+            expect(result.prune).toEqual({ status: 'ok', deleted: 5 });
+        });
+
+        it('소프트 마감이 지나도 시간당 수집은 돈다', async () => {
+            const expectations = disabledExpectations();
+            expectations.isEnabled = () => true;
+            const deps = makeDeps({ expectations });
+
+            const result = await run(deps, HOURLY_TICK, true);
+
+            expect(expectations.load).toHaveBeenCalledTimes(1);
+            expect(result.expectations.status).toBe('ok');
+        });
+
+        it('하드 마감이 지났으면 새 수집을 시작하지 않는다', async () => {
+            const expectations = disabledExpectations();
+            expectations.isEnabled = () => true;
+            const deps = makeDeps({ expectations });
+
+            const result = await runMarketPulse(deps, {
+                now: HOURLY_TICK,
+                isDeadlineReached: () => true,
+                isHardDeadlineReached: () => true,
+            });
+
+            expect(expectations.load).not.toHaveBeenCalled();
+            expect(result.expectations).toEqual({
+                status: 'skipped',
+                reason: 'deadline',
+            });
+        });
+
+        it('뉴스보다 먼저 돈다', async () => {
+            const order: string[] = [];
+            const expectations = disabledExpectations();
+            expectations.isEnabled = () => true;
+            vi.mocked(expectations.load).mockImplementation(async () => {
+                order.push('expectations');
+                return { items: [], statuses: [], freshZqRaw: null };
+            });
+            const deps = makeDeps({
+                expectations,
+                ingestNews: vi.fn(async () => {
+                    order.push('news');
+                    return OK_INGEST;
+                }),
+            });
+
+            await run(deps, HOURLY_TICK);
+
+            expect(order[0]).toBe('expectations');
+            expect(order).toContain('news');
         });
     });
 });
