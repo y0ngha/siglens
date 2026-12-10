@@ -5,6 +5,8 @@
  * 모델이 타입을 여기서 파생한다 — 설정과 타입이 따로 변하지 않게 한 곳에 둔다.
  */
 
+import { SECONDS_PER_HOUR } from '@/shared/config/time';
+
 export const EXPECTATION_FAMILIES = [
     'policy_rate',
     'macro_print',
@@ -278,26 +280,25 @@ export const FRED_LOOKBACK_DAYS = 400;
 export interface CftcContractConfig {
     readonly code: string;
     readonly market: ExpectationMarket;
+    /**
+     * 영어 표시 이름. 영어만 둔다(설정에 한글을 두면 i18n:lint에 걸린다). 화면의 현지화는 `code`를 키로 한 카탈로그가
+     * 맡는다. 매핑이 `MarketExpectation.question` 대신 이 이름을 `MarketExpectation.label`로 싣는다.
+     */
+    readonly label: string;
 }
 
 /** 금융선물(TFF, 레버리지 펀드). */
 export const CFTC_TFF_CONTRACTS: readonly CftcContractConfig[] = [
-    // S&P 500 E-mini
-    { code: '13874A', market: 'us' },
-    // Nasdaq-100 Mini
-    { code: '209742', market: 'us' },
-    // US 10Y Treasury Note
-    { code: '043602', market: 'us' },
-    // US Dollar Index
-    { code: '098662', market: 'global' },
+    { code: '13874A', market: 'us', label: 'S&P 500 E-mini' },
+    { code: '209742', market: 'us', label: 'Nasdaq-100 E-mini' },
+    { code: '043602', market: 'us', label: '10-Year T-Note' },
+    { code: '098662', market: 'global', label: 'US Dollar Index' },
 ];
 
 /** 원자재(Disaggregated, 운용역). */
 export const CFTC_DISAGGREGATED_CONTRACTS: readonly CftcContractConfig[] = [
-    // Gold
-    { code: '088691', market: 'global' },
-    // WTI crude
-    { code: '067651', market: 'global' },
+    { code: '088691', market: 'global', label: 'Gold' },
+    { code: '067651', market: 'global', label: 'WTI Crude' },
 ];
 
 /** CFTC 되돌아보는 주 수. 1년 대비 위치(백분위)에 쓴다. */
@@ -321,3 +322,26 @@ export const THIN_MARKET_THRESHOLDS = {
 
 /** Kalshi 확률: 호가 차이가 이 값 이하면 중간값, 넘으면 마지막 체결가. */
 export const KALSHI_MID_MAX_SPREAD = 0.05;
+
+/** 발표 결과 기록의 시장 반응을 재는 지표(`macro_snapshots`의 이름). */
+export const OUTCOME_REACTION_INSTRUMENTS = [
+    '^GSPC',
+    '^IXIC',
+    '^TNX',
+    '2YY=F',
+    'DX-Y.NYB',
+    'GCUSD',
+    'BTCUSD',
+] as const;
+
+/** 발표 뒤 반응을 재는 창(분). */
+export const OUTCOME_REACTION_WINDOW_MINUTES = 60;
+
+/** FRED 매핑 결과 사본을 두는 시간(초). 일간 시리즈라 하루 한 번이면 되고, 다음 날 새 관측을 놓치지 않게 하루보다 조금 짧다. */
+export const FRED_CACHE_TTL_SECONDS = 20 * SECONDS_PER_HOUR;
+
+/** CFTC 매핑 결과 사본을 두는 시간(초). 주간 보고라 자주 받을 이유가 없고, 금요일 공개 직후를 6시간 안에 따라잡는다. */
+export const CFTC_CACHE_TTL_SECONDS = 6 * SECONDS_PER_HOUR;
+
+/** Kalshi 시리즈를 동시에 부르는 수. 시리즈가 열여섯이라 한꺼번에 보내지 않는다. */
+export const KALSHI_FETCH_CONCURRENCY = 4;

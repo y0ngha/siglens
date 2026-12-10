@@ -1,9 +1,18 @@
 import 'server-only';
+import { DrizzleEconomicCalendarRepository } from '@/entities/economy/api/economicCalendarRepository';
 import { DrizzleMacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
+import { redisExpectationCache } from '@/entities/market-expectations/api/expectationCache';
+import { redisHealthStore } from '@/entities/market-expectations/api/expectationHealthStore';
+import { DrizzleExpectationRepository } from '@/entities/market-expectations/api/expectationRepository';
+import {
+    liveAdapters,
+    loadExpectations,
+} from '@/entities/market-expectations/api/loadExpectations';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { markCronIngested } from '@/entities/market-news/api/marketNewsRefreshFlags';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
+import { isMarketExpectationsEnabled } from '@/shared/api/marketExpectationsEnabled';
 import { isMarketPulseNewsEnabled } from '@/shared/api/marketPulseEnabled';
 import { getYahooChartQuotes } from '@/shared/api/yahoo/yahooChartQuote';
 import { MS_PER_SECOND } from '@/shared/config/time';
@@ -12,6 +21,7 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { withConcurrencyLimit } from '@/shared/lib/withConcurrencyLimit';
 import { createRedisNewsBudget } from './newsDailyBudget';
+import { redisExpectationsAlertSlot } from './redisExpectationsAlertSlot';
 import { createRedisFailureTracker } from './redisFailureTracker';
 import type { MarketPulseDeps, PulseQuote, PulseQuotes } from './types';
 
@@ -81,10 +91,12 @@ async function fetchYahooQuotes(
 /** 실제 의존성을 엮는다. 호출될 때마다 새로 만든다. */
 export function createMarketPulseDeps(): MarketPulseDeps {
     const { db } = getDatabaseClient();
+    const snapshots = new DrizzleMacroSnapshotRepository(db);
+    const calendar = new DrizzleEconomicCalendarRepository(db);
     return {
         fetchFmpQuotes,
         fetchYahooQuotes,
-        snapshots: new DrizzleMacroSnapshotRepository(db),
+        snapshots,
         ingestNews: (category, analyzeLimit) =>
             ingestMarketNewsCategory(category, {
                 analyzeLimit,
@@ -96,5 +108,22 @@ export function createMarketPulseDeps(): MarketPulseDeps {
             markCronIngested(CATEGORY_CONFIG[category].sentinel),
         failureTracker: createRedisFailureTracker(),
         notify: notifyOperator,
+        expectations: {
+            isEnabled: isMarketExpectationsEnabled,
+            load: (now, signal) =>
+                loadExpectations(
+                    liveAdapters,
+                    redisExpectationCache,
+                    now,
+                    signal
+                ),
+            cache: redisExpectationCache,
+            repo: new DrizzleExpectationRepository(db),
+            health: redisHealthStore,
+            alertSlot: redisExpectationsAlertSlot,
+            announcedSince: fromEt => calendar.listAnnouncedSince('US', fromEt),
+            readMacroRange: (instrument, from, to) =>
+                snapshots.readRange(instrument, from, to),
+        },
     };
 }

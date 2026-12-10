@@ -4,6 +4,10 @@ const mocks = vi.hoisted(() => ({
     ingestMarketNewsCategory: vi.fn(),
     notifyOperator: vi.fn(),
     markCronIngested: vi.fn(),
+    listAnnouncedSince: vi.fn(),
+    readRange: vi.fn(),
+    loadExpectations: vi.fn(),
+    isMarketExpectationsEnabled: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -12,8 +16,34 @@ vi.mock('@/shared/db/client', () => ({
 }));
 vi.mock('@/entities/macro-snapshot/api/macroSnapshotRepository', () => ({
     DrizzleMacroSnapshotRepository: function () {
-        return { marker: 'repo' };
+        return { marker: 'repo', readRange: mocks.readRange };
     },
+}));
+vi.mock('@/entities/economy/api/economicCalendarRepository', () => ({
+    DrizzleEconomicCalendarRepository: function () {
+        return { listAnnouncedSince: mocks.listAnnouncedSince };
+    },
+}));
+vi.mock('@/entities/market-expectations/api/expectationRepository', () => ({
+    DrizzleExpectationRepository: function () {
+        return { marker: 'expectation-repo' };
+    },
+}));
+vi.mock('@/entities/market-expectations/api/expectationCache', () => ({
+    redisExpectationCache: { marker: 'expectation-cache' },
+}));
+vi.mock('@/entities/market-expectations/api/expectationHealthStore', () => ({
+    redisHealthStore: { marker: 'health-store' },
+}));
+vi.mock('@/entities/market-expectations/api/loadExpectations', () => ({
+    liveAdapters: { marker: 'live-adapters' },
+    loadExpectations: mocks.loadExpectations,
+}));
+vi.mock('@/shared/api/marketExpectationsEnabled', () => ({
+    isMarketExpectationsEnabled: mocks.isMarketExpectationsEnabled,
+}));
+vi.mock('@/app/api/cron/market-pulse/redisExpectationsAlertSlot', () => ({
+    redisExpectationsAlertSlot: { marker: 'alert-slot' },
 }));
 vi.mock('@/shared/api/market/getMarketDataProvider', () => ({
     marketDataProviderFor: () => ({ getQuote: mocks.getQuote }),
@@ -120,5 +150,66 @@ describe('createMarketPulseDeps', () => {
         await createMarketPulseDeps().markNewsIngested('crypto');
 
         expect(mocks.markCronIngested).toHaveBeenCalledWith('__NEWS_CRYPTO__');
+    });
+
+    describe('시장 기대 단계 배선', () => {
+        it('수집은 실제 어댑터와 Redis 캐시를 넘겨 부른다', async () => {
+            const now = new Date('2026-12-10T22:05:00Z');
+            mocks.loadExpectations.mockResolvedValue({ marker: 'loaded' });
+
+            const signal = new AbortController().signal;
+
+            const loaded = await createMarketPulseDeps().expectations.load(
+                now,
+                signal
+            );
+
+            expect(loaded).toEqual({ marker: 'loaded' });
+            expect(mocks.loadExpectations).toHaveBeenCalledWith(
+                { marker: 'live-adapters' },
+                { marker: 'expectation-cache' },
+                now,
+                signal
+            );
+        });
+
+        it('켜짐 판정은 킬 스위치를 그대로 따른다', () => {
+            mocks.isMarketExpectationsEnabled.mockReturnValue(false);
+
+            expect(createMarketPulseDeps().expectations.isEnabled()).toBe(
+                false
+            );
+        });
+
+        it('발표된 일정은 미국 캘린더에서 읽는다', async () => {
+            mocks.listAnnouncedSince.mockResolvedValue([{ event: 'CPI YoY' }]);
+
+            const events =
+                await createMarketPulseDeps().expectations.announcedSince(
+                    '2026-12-04 00:00:00'
+                );
+
+            expect(events).toEqual([{ event: 'CPI YoY' }]);
+            expect(mocks.listAnnouncedSince).toHaveBeenCalledWith(
+                'US',
+                '2026-12-04 00:00:00'
+            );
+        });
+
+        it('결과 기록의 시세 구간은 거시 스냅샷 저장소에서 읽는다', async () => {
+            const from = new Date('2026-12-10T13:00:00Z');
+            const to = new Date('2026-12-10T15:00:00Z');
+            mocks.readRange.mockResolvedValue([{ price: 1 }]);
+
+            const rows =
+                await createMarketPulseDeps().expectations.readMacroRange(
+                    '^GSPC',
+                    from,
+                    to
+                );
+
+            expect(rows).toEqual([{ price: 1 }]);
+            expect(mocks.readRange).toHaveBeenCalledWith('^GSPC', from, to);
+        });
     });
 });

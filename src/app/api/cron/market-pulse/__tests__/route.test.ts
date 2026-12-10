@@ -94,6 +94,31 @@ describe('PATCH /api/cron/market-pulse', () => {
         expect(runMarketPulse).toHaveBeenCalledWith(deps, {
             now: expect.any(Date),
             isDeadlineReached,
+            isHardDeadlineReached: expect.any(Function),
         });
+    });
+
+    it('하드 마감은 실행 시작 11분 뒤에 선다', async () => {
+        vi.useFakeTimers();
+        try {
+            vi.mocked(createMarketPulseDeps).mockReturnValue({} as never);
+            let hardDeadline: (() => boolean) | undefined;
+            vi.mocked(runMarketPulse).mockImplementation(
+                async (_deps, options) => {
+                    hardDeadline = options.isHardDeadlineReached;
+                    return {} as never;
+                }
+            );
+            await PATCH(request());
+
+            await capturedOptions().run({ isDeadlineReached: () => false });
+            expect(hardDeadline?.()).toBe(false);
+
+            vi.advanceTimersByTime(11 * 60_000);
+
+            expect(hardDeadline?.()).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

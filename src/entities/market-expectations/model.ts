@@ -1,3 +1,4 @@
+import type { FedFundsFuturesContract } from '@/shared/api/yahoo/yahooFedFundsFutures';
 import type {
     ExpectationFamily,
     ExpectationMarket,
@@ -73,10 +74,96 @@ export interface MarketExpectation {
     readonly quality: 'ok' | 'thin';
     /** 예측시장의 원래 질문 문장. 다른 출처는 `null`. */
     readonly question: string | null;
+    /**
+     * 출처 설정이 주는 영어 표시 이름(CFTC 계약: `S&P 500 E-mini`). `question`은 예측시장 질문 전용이라 따로 둔다.
+     * 영속성: Redis 최신값(JSON 항목)에만 실리고 `expectation_snapshots` 행에는 컬럼이 없어 저장되지 않는다 —
+     * 일일 스냅샷에서 읽은 항목은 `label`이 없으니 필요하면 `subject`의 코드로 설정(`CFTC_*_CONTRACTS`)에서 다시 찾는다.
+     * 현지화는 코드를 키로 한 카탈로그가 맡는다. 라벨을 싣는 출처는 CFTC뿐이고 나머지 출처는 생략(또는 `null`)이다.
+     */
+    readonly label?: string | null;
     /** 출처 안의 식별자(Kalshi 이벤트 티커, Polymarket 슬러그, FRED 시리즈 ID). */
     readonly sourceRef: string;
     /** 이 값을 받은 시각 ISO. */
     readonly asOf: string;
     /** 같은 `subject`·`sourceKind`에서 거래액이 가장 큰 쪽. */
     readonly primary: boolean;
+}
+
+/**
+ * 수집 단위(한 번의 호출 묶음). `ExpectationSource`와 다른 점: 펀딩비는 Binance→OKX 대체라 어느 거래소가 답하든 한
+ * 묶음(`funding`)으로 건강을 센다.
+ */
+export const EXPECTATION_SOURCE_GROUPS = [
+    'zq',
+    'kalshi',
+    'polymarket',
+    'fred',
+    'cftc',
+    'deribit',
+    'funding',
+] as const;
+export type ExpectationSourceGroup = (typeof EXPECTATION_SOURCE_GROUPS)[number];
+
+/** 한 수집 단위의 이번 결과. `detail`은 실패 사유 한 줄(성공이면 `null`). */
+export interface SourceStatus {
+    readonly group: ExpectationSourceGroup;
+    readonly ok: boolean;
+    readonly detail: string | null;
+}
+
+/** 연방기금 선물(ZQ) 월물 원본. 확률은 core가 나중에 계산하므로 가격 그대로 보관한다. */
+export interface ZqRaw {
+    /** 마지막으로 성공한 수집 시각 ISO. */
+    readonly asOf: string;
+    readonly contracts: readonly FedFundsFuturesContract[];
+    readonly missing: readonly string[];
+}
+
+/** Redis에 두는 가족별 최신 값(`mx:latest:v1:{family}`). */
+export interface LatestExpectations {
+    readonly asOf: string;
+    readonly items: readonly MarketExpectation[];
+}
+
+/** `expectation_snapshots` 한 행. */
+export interface ExpectationSnapshotRow {
+    /** 수집한 UTC 날짜 `YYYY-MM-DD`. */
+    readonly asOfDate: string;
+    readonly family: ExpectationFamily;
+    readonly subject: string;
+    readonly market: ExpectationMarket;
+    readonly source: ExpectationSource;
+    readonly sourceKind: ExpectationSourceKind;
+    readonly outcomes: readonly ExpectationOutcome[] | null;
+    readonly scalar: ExpectationScalar | null;
+    readonly liquidity: ExpectationLiquidity;
+    readonly quality: 'ok' | 'thin';
+    readonly question: string | null;
+    readonly resolvesAt: Date | null;
+    readonly sourceRef: string;
+    readonly capturedAt: Date;
+}
+
+/** 지표 하나의 발표 +60분 반응. `unit`은 `macroChangeUnit`. */
+export interface IndexReactionEntry {
+    readonly change: number;
+    readonly unit: 'pct' | 'bp';
+}
+
+/** 기록 당시 가장 가까운 스냅샷의 분포. */
+export interface ExpectedSnapshot {
+    readonly source: ExpectationSource;
+    readonly asOfDate: string;
+    readonly outcomes: readonly ExpectationOutcome[];
+}
+
+/** `expectation_outcomes` 한 행. */
+export interface ExpectationOutcomeRecord {
+    readonly subject: string;
+    readonly resolvedAt: Date;
+    readonly actual: number;
+    readonly unit: string;
+    readonly hitBucket: boolean | null;
+    readonly expected: ExpectedSnapshot | null;
+    readonly indexReaction: Readonly<Record<string, IndexReactionEntry>> | null;
 }
