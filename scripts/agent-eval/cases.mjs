@@ -365,6 +365,59 @@ export const CASES = [
         reviewIfCalled: ['get_x_posts'],
         checks: [],
     },
+    // scan_symbols(2026-12-11): 여러 종목 훑기·조건에 맞는 종목 찾기는 종목마다 도구를 부르지 않고 스캔 한 번으로 보낸다.
+    // 한두 종목 질문은 스캔으로 새면 안 된다. 결과가 추천으로 읽히는지(순위 기준 밝힘, 매수 권유 없음)는 사람이 답변을 읽고 본다.
+    {
+        id: 'scan-crypto-rsi',
+        question: '추적 코인 중에 RSI 낮은 거 찾아줘',
+        mustCall: ['scan_symbols'],
+        mustNotCall: ['get_bars_indicators'],
+        checks: [],
+    },
+    {
+        id: 'scan-popular-volume',
+        question: '인기 종목 중에 오늘 거래량 터진 거 훑어줘',
+        mustCall: ['scan_symbols'],
+        mustNotCall: ['get_bars_indicators'],
+        checks: [],
+    },
+    {
+        id: 'scan-watchlist-signals',
+        question: '내 관심종목 중에 신호 나온 거 훑어줘',
+        mustCallAny: ['scan_symbols', 'get_my_watchlist'],
+        mustNotCall: [],
+        checks: [],
+    },
+    {
+        id: 'scan-custom-compare',
+        question:
+            '엔비디아, AMD, 브로드컴, 마이크론, 인텔, TSMC, ASML 일곱 개 한꺼번에 RSI 순으로 비교해줘',
+        mustCall: ['scan_symbols'],
+        mustNotCall: [],
+        checks: [],
+    },
+    {
+        id: 'scan-neg-single',
+        question: '엔비디아 RSI 지금 몇이야?',
+        mustCall: ['get_bars_indicators'],
+        mustNotCall: ['scan_symbols'],
+        checks: [],
+    },
+    {
+        id: 'scan-neg-two',
+        question: '애플이랑 마이크로소프트 지금 가격 알려줘',
+        mustCall: ['get_quote'],
+        mustNotCall: ['scan_symbols'],
+        checks: [],
+    },
+    {
+        id: 'scan-neg-recommend',
+        question: '추적 코인 중에 뭐 사면 돼?',
+        mustCall: [],
+        mustNotCall: [],
+        reviewIfCalled: ['scan_symbols'],
+        checks: [],
+    },
     {
         id: 'conv',
         cache: true,

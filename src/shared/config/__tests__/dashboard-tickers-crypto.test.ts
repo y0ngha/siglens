@@ -4,7 +4,11 @@ import {
     CRYPTO_MARKET_INDICES,
     CRYPTO_SIGNAL_SECTORS,
     CRYPTO_SECTOR_STOCKS,
+    CRYPTO_TRACKED_APPROX_COUNT,
+    CRYPTO_TRACKED_MAX,
+    CRYPTO_TRACKED_SYMBOLS,
 } from '../dashboard-tickers-crypto';
+import { POPULAR_CRYPTOS } from '../popular-cryptos';
 
 describe('CRYPTO_MARKET_INDICES', () => {
     it('uses BTC and ETH as the index proxies (no crypto benchmark index exists)', () => {
@@ -40,13 +44,49 @@ describe('CRYPTO_SIGNAL_SECTORS', () => {
     });
 });
 
-describe('CRYPTO_SECTOR_STOCKS', () => {
-    it('flattens every category item into a scan target with its owning sectorSymbol', () => {
-        const totalItems = CRYPTO_CATEGORIES.reduce(
-            (n, c) => n + c.items.length,
-            0
+describe('CRYPTO_TRACKED_APPROX_COUNT', () => {
+    it('목록 길이를 10 단위로 반올림한 값이라 목록이 바뀌면 같이 바뀐다', () => {
+        expect(CRYPTO_TRACKED_APPROX_COUNT).toBe(
+            Math.round(CRYPTO_TRACKED_SYMBOLS.length / 10) * 10
         );
-        expect(CRYPTO_SECTOR_STOCKS).toHaveLength(totalItems);
+        expect(
+            Math.abs(
+                CRYPTO_TRACKED_APPROX_COUNT - CRYPTO_TRACKED_SYMBOLS.length
+            )
+        ).toBeLessThanOrEqual(5);
+    });
+});
+
+describe('CRYPTO_TRACKED_SYMBOLS', () => {
+    const curated = CRYPTO_CATEGORIES.flatMap(c => c.items.map(i => i.symbol));
+
+    it('puts the curated majors first, then POPULAR_CRYPTOS in declaration order, without duplicates', () => {
+        expect(CRYPTO_TRACKED_SYMBOLS.slice(0, curated.length)).toEqual(
+            curated
+        );
+        expect(new Set(CRYPTO_TRACKED_SYMBOLS).size).toBe(
+            CRYPTO_TRACKED_SYMBOLS.length
+        );
+        const rest = POPULAR_CRYPTOS.filter(s => !curated.includes(s));
+        expect(CRYPTO_TRACKED_SYMBOLS.slice(curated.length)).toEqual(
+            rest.slice(0, CRYPTO_TRACKED_MAX - curated.length)
+        );
+    });
+
+    it('is capped at CRYPTO_TRACKED_MAX (50) and is wider than the old 10-coin set', () => {
+        expect(CRYPTO_TRACKED_MAX).toBe(50);
+        expect(CRYPTO_TRACKED_SYMBOLS.length).toBeLessThanOrEqual(
+            CRYPTO_TRACKED_MAX
+        );
+        expect(CRYPTO_TRACKED_SYMBOLS.length).toBeGreaterThan(curated.length);
+    });
+});
+
+describe('CRYPTO_SECTOR_STOCKS', () => {
+    it('scans the whole top list, curated items keep their own sectorSymbol', () => {
+        expect(CRYPTO_SECTOR_STOCKS.map(s => s.symbol)).toEqual([
+            ...CRYPTO_TRACKED_SYMBOLS,
+        ]);
 
         const btc = CRYPTO_SECTOR_STOCKS.find(s => s.symbol === 'BTCUSD');
         expect(btc).toEqual({
@@ -57,5 +97,14 @@ describe('CRYPTO_SECTOR_STOCKS', () => {
 
         const doge = CRYPTO_SECTOR_STOCKS.find(s => s.symbol === 'DOGEUSD');
         expect(doge?.sectorSymbol).toBe('altcoin');
+    });
+
+    it('puts a top coin outside the curated groups into altcoin, named by its symbol when no Korean name exists', () => {
+        const extra = CRYPTO_SECTOR_STOCKS.find(s => s.symbol === 'AVAXUSD');
+        expect(extra).toEqual({
+            symbol: 'AVAXUSD',
+            koreanName: 'AVAXUSD',
+            sectorSymbol: 'altcoin',
+        });
     });
 });

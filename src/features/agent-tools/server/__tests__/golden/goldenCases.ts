@@ -22,6 +22,7 @@ import {
     marketOverviewCases,
     newsCases,
 } from './cases/marketCases';
+import { scanSymbolsCases } from './cases/scanCases';
 import { webSearchCases } from './cases/searchCases';
 import {
     analystViewsCases,
@@ -64,4 +65,5 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     ...investorFlowsCases,
     ...webSearchCases,
     ...showChartCases,
+    ...scanSymbolsCases,
 ];

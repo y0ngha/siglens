@@ -1502,3 +1502,51 @@ describe('buildAgentSystemPrompt price statistics routing (WP-09)', () => {
         );
     });
 });
+
+describe('buildAgentSystemPrompt — 종목 훑기(scan_symbols)', () => {
+    const build = (without: readonly string[] = []) =>
+        buildAgentSystemPrompt({
+            locale: 'ko',
+            tools: AGENT_TOOL_SPECS.filter(t => !without.includes(t.name)),
+            now: NOW,
+            guest: false,
+        });
+    const rowOf = (prompt: string): string =>
+        prompt.split('\n').find(l => l.includes('→ scan_symbols')) ?? '';
+
+    it('여러 종목 훑기·조건에 맞는 종목 찾기 질문을 scan_symbols로 보낸다(종목마다 한 번씩 부르지 않는다)', () => {
+        const row = rowOf(build());
+        for (const term of [
+            '코인 중에서 RSI 낮은 거',
+            '인기 종목 훑어줘',
+            '내 관심종목 중 신호 나온 거',
+            'more than 3 symbols',
+            'not one call per symbol',
+        ])
+            expect(row).toContain(term);
+    });
+
+    it('get_bars_indicators가 없으면 그 도구를 가리키는 꼬리가 빠진다', () => {
+        expect(rowOf(build())).toContain('Go deeper with get_bars_indicators');
+        expect(rowOf(build(['get_bars_indicators']))).not.toContain(
+            'get_bars_indicators'
+        );
+    });
+
+    it('도구가 없으면 줄도 규칙도 나오지 않는다', () => {
+        const prompt = build(['scan_symbols']);
+        expect(rowOf(prompt)).toBe('');
+        expect(prompt).not.toContain('scan_symbols');
+        expect(prompt).not.toContain('- Scan results:');
+    });
+
+    it('결과는 조건 목록이고 근거를 밝히며 개인 맞춤 추천이 아니라는 규칙을 싣는다', () => {
+        const prompt = build();
+        expect(prompt).toContain('- Scan results:');
+        expect(prompt).toContain('never a recommendation');
+        expect(prompt).toContain('State the basis you used');
+        expect(prompt).toContain(
+            'never use the user’s holdings or profit to choose among the lines'
+        );
+    });
+});

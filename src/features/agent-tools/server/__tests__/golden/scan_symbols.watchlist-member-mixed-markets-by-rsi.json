@@ -1,0 +1,52 @@
+{
+    "tool": "scan_symbols",
+    "case": "watchlist-member-mixed-markets-by-rsi",
+    "now": "2026-11-21T16:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "universe": "watchlist",
+        "timeframe": "1Day",
+        "sortBy": "rsi"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-21T16:00:00.000Z",
+            "source": "SIGLENS bars and indicators (same cached series and core functions as get_bars_indicators)",
+            "universe": "watchlist",
+            "timeframe": "1Day",
+            "header": "Ranked by RSI(14), highest first. 5 of 6 symbols read on 1Day bars. A list of symbols as measured, not a recommendation.",
+            "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "lines": [
+                "ZETAUSD 제타코인 | uptrend | RSI 66.5 | sig +0/-1 | vol 0.79x | chg -0.12%",
+                "900110.KS 한빛정밀 | sideways | RSI 47.4 | sig +1/-2 | vol 0.76x | chg -1.89%",
+                "GLDNX 골든로드 시스템즈 | sideways | RSI 47 | sig +0/-2 | vol 1.36x | chg -1.1%",
+                "VLMR 벨모라 테라퓨틱스 | downtrend | RSI 46.5 | sig +0/-2 | vol 1.39x | chg +0.19%",
+                "QRTZ Quartzline Hold… | sideways | RSI 40 | sig +2/-1 | vol 1.49x | chg +0.52%"
+            ],
+            "errors": ["NOPEQ:no_data"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-21T16:00:00.000Z",
+            "source": "SIGLENS bars and indicators (same cached series and core functions as get_bars_indicators)",
+            "universe": "watchlist",
+            "timeframe": "1Day",
+            "header": "Ranked by RSI(14), highest first. 5 of 6 symbols read on 1Day bars. A list of symbols as measured, not a recommendation.",
+            "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "lines": [
+                "ZETAUSD 제타코인 | uptrend | RSI 66.5 | sig +0/-1 | vol 0.79x | chg -0.12%",
+                "900110.KS 한빛정밀 | sideways | RSI 47.4 | sig +1/-2 | vol 0.76x | chg -1.89%",
+                "GLDNX 골든로드 시스템즈 | sideways | RSI 47 | sig +0/-2 | vol 1.36x | chg -1.1%",
+                "VLMR 벨모라 테라퓨틱스 | downtrend | RSI 46.5 | sig +0/-2 | vol 1.39x | chg +0.19%",
+                "QRTZ Quartzline Hold… | sideways | RSI 40 | sig +2/-1 | vol 1.49x | chg +0.52%"
+            ],
+            "errors": ["NOPEQ:no_data"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

@@ -114,9 +114,15 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   Measured: ko guest 60,329 -> 60,944; tool specs 75,871 -> 76,441 chars of
  *   JSON; longest description unchanged. System prompt budget 60,500 ->
  *   61,000, tool specs budget 76,000 -> 76,500.
+ * - 2026-12-11 (toolset 2026-12-11.1): the `scan_symbols` tool (a group scan of
+ *   tracked crypto, popular, watchlist or custom symbols, one line per symbol),
+ *   its routing row and its no-recommendation rule line. Measured: ko guest
+ *   60,944 -> 61,704; tool specs 76,441 -> 78,842 chars of JSON; longest
+ *   description unchanged. System prompt budget 61,000 -> 62,000, tool specs
+ *   budget 76,500 -> 79,000.
  */
-const SYSTEM_PROMPT_CHAR_BUDGET = 61_000;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 76_500;
+const SYSTEM_PROMPT_CHAR_BUDGET = 62_000;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 79_000;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_000;
 const FLOOR_SLACK = 2_000;
 

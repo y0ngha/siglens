@@ -123,11 +123,12 @@ describe('publicApiToolNames', () => {
             'show_chart',
             'get_my_watchlist',
             'propose_price_alert',
+            'scan_symbols',
         ]);
     });
 
-    it.each(['get_my_watchlist', 'propose_price_alert'])(
-        '%s는 siglens가 소유한 도구라 API 목록·스펙에 나가지 않는다(관심종목 읽기는 별도 결정, 제안 카드는 API에 의미가 없다)',
+    it.each(['get_my_watchlist', 'propose_price_alert', 'scan_symbols'])(
+        '%s는 siglens가 소유한 도구라 API 목록·스펙에 나가지 않는다(관심종목 읽기는 별도 결정, 제안 카드는 API에 의미가 없고, 스캔은 호출 1회가 종목 수십 개를 읽는다)',
         name => {
             expect(PUBLIC_API_EXCLUDED_TOOLS.has(name)).toBe(true);
             expect(publicApiToolNames().has(name)).toBe(false);

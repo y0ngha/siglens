@@ -3,6 +3,7 @@ import {
     SWING_THRESHOLD_GUIDE,
     SWING_TRIGGER_EXAMPLES,
 } from './getSwingHistory';
+import { SCAN_SYMBOLS_ROUTING_ROW } from './scanSymbols';
 import { WATCHLIST_ALERT_ROUTING_ROWS } from './watchlistAlertTools';
 
 /** 전망 줄이 가리키는 도구: 둘 다 있으면 함께, 하나만 있으면 그것, 없으면 빈 문자열(줄이 빠진다). */
@@ -307,6 +308,7 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
             return `Carve-out to the row above: dividends (yield, DPS, ex-date) that a SIGLENS tool returned as null or absent (a confirmed non-payer is not null: say it pays no dividend, and never derive a trailing yield from a single payment); index membership (S&P 500, Nasdaq-100, Dow) that a SIGLENS tool returned as null or absent; ${timing} → web_search, cite the publisher and date, never estimate; if the search finds nothing or web_search is refused (quota), say the figure could not be confirmed.${sequencing}`;
         },
     },
+    SCAN_SYMBOLS_ROUTING_ROW,
     {
         requires: [],
         text: 'Comparing several symbols → apply the matching rows to each symbol.',

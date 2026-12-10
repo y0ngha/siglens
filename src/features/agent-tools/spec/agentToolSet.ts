@@ -26,6 +26,7 @@ import { GET_X_POSTS_SPEC } from './getXPosts';
 import { AGENT_ROUTING_ROWS } from './routingRows';
 import { agentToolRuleLines } from './ruleLines';
 import { RUN_FRESH_ANALYSIS_SPEC } from './runFreshAnalysis';
+import { SCAN_SYMBOLS_SPEC } from './scanSymbols';
 import { SEARCH_TICKER_SPEC } from './searchTicker';
 import { SHOW_CHART_SPEC } from './showChart';
 import { WATCHLIST_ALERT_TOOLS } from './watchlistAlertTools';
@@ -36,7 +37,7 @@ import { WEB_SEARCH_SPEC } from './webSearch';
  * 그 문구를 하나라도 바꾸면 올린다. core는 도구와 무관한 프레임의 버전(`AGENT_PROMPT_VERSION`)만 기록하므로,
  * 어느 도구 문구로 답했는지는 `[Agent]` 로그의 이 값으로 가른다.
  */
-export const AGENT_TOOLSET_VERSION = '2026-12-10.1';
+export const AGENT_TOOLSET_VERSION = '2026-12-11.1';
 
 /**
  * 도구 목록. 공급자는 이 순서로 도구를 받는다(순서도 프롬프트 접두사 캐시의 바이트다). core 내장 모음의 순서에
@@ -67,6 +68,7 @@ const AGENT_TOOLS: readonly AgentToolDefinition[] = [
     GET_X_POSTS_SPEC,
     SHOW_CHART_SPEC,
     WEB_SEARCH_SPEC,
+    SCAN_SYMBOLS_SPEC,
     ...WATCHLIST_ALERT_TOOLS,
 ];
 

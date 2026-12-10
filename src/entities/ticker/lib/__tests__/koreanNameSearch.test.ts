@@ -90,6 +90,23 @@ describe('matchKoreanNameQuery', () => {
     it('영문 토막이 맞지 않으면 한글 토막이 맞아도 제외한다', () => {
         expect(matchKoreanNameQuery(entries, '실 ZZZ')).toEqual([]);
     });
+
+    it('별칭의 앞부분만 쳐도 찾는다 (`실에스` → 별칭 `실에스큐`)', () => {
+        expect(
+            matchKoreanNameQuery(entries, '실에스').map(r => r.symbol)
+        ).toEqual(['LAES']);
+    });
+
+    it('별칭의 중간 부분만 쳐도 찾고, 별칭에 없는 글자는 찾지 않는다', () => {
+        const withAliasOnly = [
+            ...entries,
+            toSearchableEntry(entry('373220.KS', 'LG에너지솔루션')),
+        ];
+        expect(
+            matchKoreanNameQuery(withAliasOnly, '지엔솔').map(r => r.symbol)
+        ).toEqual(['373220.KS']);
+        expect(matchKoreanNameQuery(withAliasOnly, '지엔큐')).toEqual([]);
+    });
 });
 
 describe('toTickerDisplayNames', () => {

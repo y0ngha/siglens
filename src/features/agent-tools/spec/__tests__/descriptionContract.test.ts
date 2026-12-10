@@ -93,6 +93,7 @@ const KNOWN_UNDESCRIBED: Readonly<Record<string, readonly string[]>> = {
     get_news: ['count', 'coverageLimited'],
     get_options_summary: ['currency', 'otherExpirations', 'underlyingPrice'],
     get_quote: ['quotes'],
+    scan_symbols: ['note', 'timeframe'],
     propose_price_alert: [
         'analysisAt',
         'condition',

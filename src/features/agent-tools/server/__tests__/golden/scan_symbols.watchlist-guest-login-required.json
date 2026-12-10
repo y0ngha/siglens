@@ -1,0 +1,31 @@
+{
+    "tool": "scan_symbols",
+    "case": "watchlist-guest-login-required",
+    "now": "2026-11-21T16:00:00.000Z",
+    "caller": "guest",
+    "locale": "ko",
+    "args": {
+        "universe": "watchlist",
+        "timeframe": "1Day"
+    },
+    "agent": {
+        "result": {
+            "universe": "watchlist",
+            "available": false,
+            "reason": "login_required",
+            "note": "A guest watchlist is saved only in the visitor’s own browser on siglens.io and is not visible here. Say the watchlist scan needs logging in, and offer a custom list of up to 30 symbols or the popular or crypto_tracked universes instead."
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "universe": "watchlist",
+            "available": false,
+            "reason": "login_required",
+            "note": "A guest watchlist is saved only in the visitor’s own browser on siglens.io and is not visible here. Say the watchlist scan needs logging in, and offer a custom list of up to 30 symbols or the popular or crypto_tracked universes instead."
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

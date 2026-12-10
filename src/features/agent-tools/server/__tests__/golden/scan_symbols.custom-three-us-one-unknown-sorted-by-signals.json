@@ -1,0 +1,49 @@
+{
+    "tool": "scan_symbols",
+    "case": "custom-three-us-one-unknown-sorted-by-signals",
+    "now": "2026-11-18T22:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "universe": "custom",
+        "symbols": ["GLDNX", "QRTZ", "VLMR", "NOPEQ"],
+        "timeframe": "1Day",
+        "sortBy": "signals"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-18T22:30:00.000Z",
+            "source": "SIGLENS bars and indicators (same cached series and core functions as get_bars_indicators)",
+            "universe": "custom",
+            "timeframe": "1Day",
+            "header": "Ranked by net signals (bullish minus bearish count), highest first. 3 of 4 symbols read on 1Day bars. A list of symbols as measured, not a recommendation.",
+            "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "lines": [
+                "GLDNX 골든로드 시스템즈 | sideways | RSI 52.1 | sig +4/-1 | vol 1.48x | chg -0.78%",
+                "VLMR 벨모라 테라퓨틱스 | sideways | RSI 47.5 | sig +0/-2 | vol 1.54x | chg +0.09%",
+                "QRTZ Quartzline Hold… | sideways | RSI 37.9 | sig +0/-3 | vol 1.46x | chg -2.01%"
+            ],
+            "errors": ["NOPEQ:no_data"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-18T22:30:00.000Z",
+            "source": "SIGLENS bars and indicators (same cached series and core functions as get_bars_indicators)",
+            "universe": "custom",
+            "timeframe": "1Day",
+            "header": "Ranked by net signals (bullish minus bearish count), highest first. 3 of 4 symbols read on 1Day bars. A list of symbols as measured, not a recommendation.",
+            "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "lines": [
+                "GLDNX 골든로드 시스템즈 | sideways | RSI 52.1 | sig +4/-1 | vol 1.48x | chg -0.78%",
+                "VLMR 벨모라 테라퓨틱스 | sideways | RSI 47.5 | sig +0/-2 | vol 1.54x | chg +0.09%",
+                "QRTZ Quartzline Hold… | sideways | RSI 37.9 | sig +0/-3 | vol 1.46x | chg -2.01%"
+            ],
+            "errors": ["NOPEQ:no_data"]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

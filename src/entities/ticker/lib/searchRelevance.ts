@@ -21,6 +21,17 @@ export const PREFIX_MATCH_SCORE = 70;
 export const SUBSTRING_MATCH_SCORE = 40;
 export const FALLBACK_SCORE = 10;
 export const POPULAR_BONUS = 15;
+/**
+ * 검색 별칭의 접두·부분 일치 점수. 정확 일치(100)와 이름 필드의 부분 일치(40)보다 낮고 폴백(10)보다 높다 —
+ * 별칭 줄임말(`엘지엔솔`)의 앞부분만 친 질의(`엘지엔`)로 찾은 종목이 순위에서 꼴찌로 밀리지 않게 하되, 이름 필드로
+ * 맞은 종목을 앞지르지는 않게 한다.
+ */
+export const ALIAS_PARTIAL_MATCH_SCORE = 30;
+/**
+ * 별칭을 부분 일치로 인정하는 최소 질의 길이(검색 키 기준 글자 수). 한 글자(`삼`)는 별칭(`삼전`·`삼바`)에 닿는 종목이
+ * 너무 많아 기존 순위를 흔든다.
+ */
+export const ALIAS_PARTIAL_MIN_QUERY_LENGTH = 2;
 
 /** 인기 종목 순위 — 주식 → 암호화폐 순으로 `POPULAR_*` 배열의 선언 순서를 따른다. */
 const POPULAR_RANK = new Map<string, number>(
@@ -45,6 +56,16 @@ function fieldScore(field: string, q: string): number {
     if (f.startsWith(q)) return PREFIX_MATCH_SCORE;
     if (f.includes(q)) return SUBSTRING_MATCH_SCORE;
     return 0;
+}
+
+/** 별칭 검색 키 하나가 질의 키에 얻는 점수. 정확 일치 > 접두·부분 일치(두 글자 이상) > 0. */
+function aliasScore(aliasKey: string, queryKey: string): number {
+    if (queryKey === '') return 0;
+    if (aliasKey === queryKey) return EXACT_MATCH_SCORE;
+    return queryKey.length >= ALIAS_PARTIAL_MIN_QUERY_LENGTH &&
+        aliasKey.includes(queryKey)
+        ? ALIAS_PARTIAL_MATCH_SCORE
+        : 0;
 }
 
 /** 점수와 함께 동률 처리에 쓰는 "가장 잘 맞은 필드의 길이". */
@@ -94,16 +115,14 @@ export function matchSearchRelevance(
 
     // 검색 별칭(`엔솔` → LG에너지솔루션)은 후보를 넓힐 뿐 아니라 순위에도 반영돼야 한다.
     // 안 그러면 별칭으로 정확히 찾은 종목이 이름 속에 그 글자를 품은 다른 종목(`케이엔솔`,
-    // 부분 일치 40점)에게 밀린다. **정확 일치만** 점수에 넣는다 — 별칭은 줄임말이라 접두·부분
-    // 일치를 인정하면 `삼`이 `삼전`에 걸려 기존 순위가 바뀐다. 매칭 규칙(`koreanSearchKey`)과 같은
+    // 부분 일치 40점)에게 밀린다. 정확 일치는 EXACT 점수다. 접두·부분 일치는 질의가 두 글자 이상일 때만
+    // 낮은 점수({@link ALIAS_PARTIAL_MATCH_SCORE})를 준다 — 한 글자 질의(`삼`)가 `삼전`에 걸리면 기존 순위가
+    // 바뀌고, 낮은 점수는 정확 일치와 이름 필드 일치가 항상 앞서게 한다. 매칭 규칙(`koreanSearchKey`)과 같은
     // 키로 비교하며, 질의 키는 `rankByRelevance`가 질의당 한 번만 만들어 넘긴다.
     const aliasScored = (KOREAN_SEARCH_ALIASES.get(result.symbol) ?? []).map(
         alias => ({
             length: alias.length,
-            score:
-                queryKey !== '' && koreanSearchKey(alias) === queryKey
-                    ? EXACT_MATCH_SCORE
-                    : 0,
+            score: aliasScore(koreanSearchKey(alias), queryKey),
         })
     );
     const scored = [
