@@ -1,8 +1,15 @@
 import 'server-only';
+import {
+    buildMarketArticleSitemapEntries,
+    buildMarketDailyHubEntries,
+    latestMarketArticleChange,
+} from '@/app/api/sitemap/_shared/buildMarketArticleSitemapEntries';
 import backtestData from '@/entities/backtest-case/data/data.json';
 import { validateBacktestRunData } from '@/entities/backtest-case/lib/validate';
 import { readFundamentalIndexableMap } from '@/entities/fundamental-facts/server/indexableStamp';
 import { loadGuideCatalog } from '@/entities/guide/api';
+import { loadIndexableArticleEntriesStatic } from '@/entities/market-article/api/marketArticleStaticCache';
+import { marketArticleSitemapSinceDate } from '@/entities/market-article/lib/isArticleIndexable';
 import { loadSignalHubCounts } from '@/entities/signal-history/api';
 import { signalHubWindowStart } from '@/entities/signal-history/lib/signalHubRows';
 import { SIGNAL_HUBS } from '@/entities/signal-history/lib/signalHubs';
@@ -18,7 +25,30 @@ import {
     loadStaticSitemapInputs,
 } from '@/entities/sitemap-entry/server';
 import { POPULAR_TICKERS } from '@/shared/config/popular-tickers';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
+
+/**
+ * 사이트맵에 싣는 시장 글(`published`이고 `indexable`, 최근 `MARKET_ARTICLE_SITEMAP_DAYS`일).
+ *
+ * **못 읽어도 던지지 않고 `[]`다.** 여기서 던지면 정적 사이트맵과 RSS(`loadDeclaredUrls`)가 통째로 503이 된다 —
+ * 글 목록 한 칸이 빠지는 쪽이 훨씬 낫다. 로더가 DB 오류를 이미 `degraded`로 삼키고 로그를 남기므로 여기서는
+ * 예상 밖의 예외(캐시 계층)만 한 번 더 막는다.
+ */
+async function loadMarketArticleIndexEntries(now: Date) {
+    try {
+        const load = await loadIndexableArticleEntriesStatic(
+            marketArticleSitemapSinceDate(now)
+        );
+        return load.status === 'found' ? load.value : [];
+    } catch (error) {
+        console.error(
+            '[sitemap] market articles failed:',
+            redactDbErrorForLog(error)
+        );
+        return [];
+    }
+}
 
 /**
  * 자식 sitemap(static/popular/crypto)의 엔트리 목록을 만드는 **유일한** 경로.
@@ -32,14 +62,16 @@ import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 export async function loadStaticChildEntries(
     now: Date
 ): Promise<SitemapEntry[]> {
-    const [inputs, guideCatalog, signalHubCounts] = await Promise.all([
-        loadStaticSitemapInputs(),
-        loadGuideCatalog(DEFAULT_LOCALE),
-        loadSignalHubCounts(
-            SIGNAL_HUBS.map(hub => hub.signalType),
-            signalHubWindowStart(now)
-        ),
-    ]);
+    const [inputs, guideCatalog, signalHubCounts, marketArticles] =
+        await Promise.all([
+            loadStaticSitemapInputs(),
+            loadGuideCatalog(DEFAULT_LOCALE),
+            loadSignalHubCounts(
+                SIGNAL_HUBS.map(hub => hub.signalType),
+                signalHubWindowStart(now)
+            ),
+            loadMarketArticleIndexEntries(now),
+        ]);
     const staticEntries = buildStaticEntries(now, {
         ...inputs,
         // 화면이 쓰는 것과 같은 데이터 — `/backtesting` 본문은 이 정적 데이터가
@@ -52,8 +84,13 @@ export async function loadStaticChildEntries(
     // 카탈로그가 없으면(오프라인 빌드·시드 전) 가이드 페이지가 noindex로 degrade하므로 싣지 않는다.
     return [
         ...staticEntries,
+        // 허브(`/market/daily`)는 색인 대상 글이 있을 때만 싣는다 — 빈 허브는 noindex다.
+        ...buildMarketDailyHubEntries(
+            latestMarketArticleChange(marketArticles)
+        ),
         ...buildGuideSitemapEntries(guideCatalog?.entries ?? [], now),
         ...buildSignalHubSitemapEntries(signalHubCounts),
+        ...buildMarketArticleSitemapEntries(marketArticles),
     ];
 }
 

@@ -319,6 +319,10 @@
             }
         },
         "market": {
+            "daily": {
+                "articleDescriptionDataOnly": "US stock market close for {date}, in tables. See how Wall Street and the Nasdaq finished through index and sector moves and Treasury yields. It has figures only, no commentary, plus the economic data and earnings due on the next trading day.",
+                "hubDescription": "A daily recap of the US stock market close. Once trading ends, it sums up how Wall Street and the Nasdaq moved and how sectors and Treasury yields finished, and past closing records are all in one place."
+            },
             "error": {
                 "729779": "Temporary Error",
                 "0c767c": "Try Again",
@@ -2936,6 +2940,64 @@
                 "heldOut": "Held-out questions (H)",
                 "noTool": "No dedicated tool (×)"
             }
+        },
+        "market-daily": {
+            "askQuestion": "Tell me why the US market moved the way it did on {date}",
+            "assetsCaption": "Gold futures price and change",
+            "assetsHeading": "Gold price",
+            "colChange": "Change",
+            "colClose": "Close",
+            "colCompany": "Stock",
+            "colDividend": "Dividend per share",
+            "colEps": "Expected EPS",
+            "colEvent": "Indicator",
+            "colImpact": "Importance",
+            "colName": "Name",
+            "colPreviousRate": "Previous yield",
+            "colPrice": "Price",
+            "colRate": "Yield",
+            "colTenor": "Maturity",
+            "colTime": "Time (KST)",
+            "colTiming": "Timing",
+            "colValues": "Values",
+            "dataOnlyNotice": "The recap for {date} has tables only, without a written summary.",
+            "earningsCaption": "Companies reporting earnings next session",
+            "earningsHeading": "Earnings releases",
+            "exDividendsCaption": "Stocks going ex-dividend next session",
+            "exDividendsHeading": "Ex-dividend dates",
+            "hubEmpty": "No recaps have been posted yet.",
+            "hubEmptyLink": "See today's US market",
+            "hubIntro": "Once the US market closes, we write one recap a day on how the indexes and sectors moved.",
+            "hubItemDataOnly": "{date}, tables only",
+            "hubListHeading": "Earlier recaps",
+            "hubTitle": "US stock market close recap",
+            "indicesHeading": "Indexes",
+            "linkEconomy": "See the economic calendar",
+            "linkMarket": "See today's US market",
+            "linkNews": "See market news",
+            "linksLabel": "Related pages",
+            "missingNote": "Data we could not get is left out of the tables.",
+            "nextEconomicHeading": "Economic data releases",
+            "nextHeading": "Next session schedule",
+            "nextIntro": "What is scheduled for the US session on {date}.",
+            "noSchedule": "Nothing notable is scheduled for {date}.",
+            "publishedAt": "Published {time}",
+            "releasedCaption": "Forecast, previous and actual values of released indicators",
+            "releasedHeading": "Economic data released today",
+            "sectorsCaption": "Sector ETF closing prices and changes",
+            "sectorsHeading": "Sector moves",
+            "sourcesHeading": "Articles referenced",
+            "timingAmc": "After the close",
+            "timingBmo": "Before the open",
+            "timingUnknown": "Time not set",
+            "treasuryAsOf": "As of {date}",
+            "treasuryCaption": "US 2-year and 10-year Treasury yields",
+            "treasuryHeading": "US Treasury yields",
+            "unavailable": "We could not load this recap. Please check again in a moment.",
+            "unavailableLink": "See earlier recaps",
+            "upcomingCaption": "Economic data scheduled for the next session",
+            "year10": "10-year",
+            "year2": "2-year"
         },
         "methodology": {
             "ai": {
@@ -6210,6 +6272,16 @@
             "unavailableNoticeLabel": "Document loading notice",
             "untranslatedNotice": "This document has not been translated into {v0} yet. Showing the original ({v1}).",
             "untranslatedNoticeLabel": "Translation notice"
+        },
+        "market-article": {
+            "askAi": {
+                "label": "Ask SIGLENS AI",
+                "newTab": "(new tab)"
+            },
+            "card": {
+                "eyebrow": "Latest market close recap",
+                "read": "Read the recap"
+            }
         },
         "market-fear-greed": {
             "MarketFearGreedFactorBar": {

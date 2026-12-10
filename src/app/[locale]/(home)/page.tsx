@@ -190,6 +190,7 @@ export default async function Home({ params }: HomeRouteProps) {
                                 <HomeTodayMarket
                                     locale={locale}
                                     view={todayMarketView}
+                                    latestArticle={todayMarket.latestArticle}
                                 />
                             </div>
                         )}

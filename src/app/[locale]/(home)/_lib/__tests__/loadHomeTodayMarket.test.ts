@@ -10,6 +10,11 @@ vi.mock('@/entities/sector-signal/api/sectorSignalsStaticCache', () => ({
     getSectorSignalsStatic: sectorSignals,
 }));
 
+const latestArticle = vi.hoisted(() => vi.fn());
+vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
+    loadLatestIndexableArticleStatic: latestArticle,
+}));
+
 const offline = vi.hoisted(() => ({ value: false }));
 vi.mock('@/shared/api/offlineBuild', () => ({
     isOfflineBuild: () => offline.value,
@@ -28,6 +33,7 @@ import type {
     FearGreedReading,
     SectorSignalsResult,
 } from '@y0ngha/siglens-core';
+import { marketArticleListItem } from '@/__tests__/fixtures/marketArticleFixtures';
 import { loadHomeTodayMarket } from '../loadHomeTodayMarket';
 
 const READING: FearGreedReading = {
@@ -71,6 +77,7 @@ beforeEach(() => {
         .mockImplementation(async (scope: { id: string }) =>
             scan(scope.id === 'kr' ? '005930.KS' : 'NVDA')
         );
+    latestArticle.mockReset().mockResolvedValue(null);
     pins.build.mockClear();
     pins.runtime.mockClear();
 });
@@ -137,6 +144,7 @@ describe('loadHomeTodayMarket', () => {
         offline.value = true;
 
         expect(await loadHomeTodayMarket()).toEqual({
+            latestArticle: null,
             fearGreed: { us: null, kr: null, crypto: null },
             signals: {
                 us: { rows: [], computedAt: null },
@@ -145,5 +153,24 @@ describe('loadHomeTodayMarket', () => {
         });
         expect(fearGreed).not.toHaveBeenCalled();
         expect(sectorSignals).not.toHaveBeenCalled();
+        expect(latestArticle).not.toHaveBeenCalled();
+    });
+
+    it('가장 최근 마감 글을 카드 입력으로 그대로 넘긴다', async () => {
+        const article = marketArticleListItem();
+        latestArticle.mockResolvedValue(article);
+
+        const data = await loadHomeTodayMarket();
+
+        expect(data.latestArticle).toBe(article);
+    });
+
+    it('글을 못 읽어도(null) 홈 재생성 주기는 낮추지 않는다 — 이 줄은 핵심 콘텐츠가 아니다', async () => {
+        latestArticle.mockResolvedValue(null);
+
+        const data = await loadHomeTodayMarket();
+
+        expect(data.latestArticle).toBeNull();
+        expect(pins.runtime).not.toHaveBeenCalled();
     });
 });

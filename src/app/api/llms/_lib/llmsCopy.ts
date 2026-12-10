@@ -108,6 +108,10 @@ export const MAIN_COPY = {
             title: '오늘의 한국 주식',
             note: '코스피와 코스닥의 섹터별 기술적 신호와 시장 브리핑',
         },
+        marketDaily: {
+            title: '미국 증시 마감 시황',
+            note: '장이 끝난 뒤 하루 한 편, 지수와 섹터 등락, 국채 금리, 발표된 경제지표와 다음 거래일 일정',
+        },
         economyUs: {
             title: '미국 경제',
             note: '금리, 물가, 고용, 성장 지표와 경제 발표 일정, 거시 브리핑',
@@ -161,7 +165,7 @@ export const MAIN_COPY = {
     } satisfies Record<GuideCategory, { title: string; note: string }>,
     rss: {
         title: '시장 브리핑 RSS',
-        note: '미국과 한국 시장 브리핑, 거시 경제 브리핑, 뉴스 요약의 최신 글',
+        note: '미국과 한국 시장 브리핑, 거시 경제 브리핑, 뉴스 요약, 미국 증시 마감 시황의 최신 글',
     },
     ai: {
         home: {

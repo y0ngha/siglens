@@ -319,6 +319,10 @@
             }
         },
         "market": {
+            "daily": {
+                "articleDescriptionDataOnly": "{date}美股收盘行情表。纽约股市和纳斯达克如何收盘，已用表格整理了指数和板块涨跌幅以及国债收益率。仅提供数据，没有文字解说，也可以查看下一交易日将公布的经济指标和财报日程。",
+                "hubDescription": "每天一篇的美股收盘综述。收盘后会整理纽约股市和纳斯达克的走势，以及板块和国债收益率的表现，往期收盘记录也可以在同一处查看。"
+            },
             "error": {
                 "729779": "临时错误",
                 "0c767c": "重试",
@@ -2936,6 +2940,64 @@
                 "heldOut": "设计时未使用的题目(H)",
                 "noTool": "无专用工具(×)"
             }
+        },
+        "market-daily": {
+            "askQuestion": "告诉我 {date} 美股为什么那样走",
+            "assetsCaption": "黄金期货价格和涨跌幅",
+            "assetsHeading": "黄金价格",
+            "colChange": "涨跌幅",
+            "colClose": "收盘价",
+            "colCompany": "个股",
+            "colDividend": "每股股息",
+            "colEps": "预期EPS",
+            "colEvent": "指标",
+            "colImpact": "重要性",
+            "colName": "名称",
+            "colPreviousRate": "前一日收益率",
+            "colPrice": "价格",
+            "colRate": "收益率",
+            "colTenor": "期限",
+            "colTime": "时间（韩国时间）",
+            "colTiming": "时间",
+            "colValues": "数值",
+            "dataOnlyNotice": "{date} 的收盘综述仅提供行情表，没有文字说明。",
+            "earningsCaption": "下一交易日发布财报的个股",
+            "earningsHeading": "财报发布",
+            "exDividendsCaption": "下一交易日股息除息的个股",
+            "exDividendsHeading": "股息除息日",
+            "hubEmpty": "还没有发布的收盘综述。",
+            "hubEmptyLink": "查看今日美国市场",
+            "hubIntro": "美国股市收盘后，每天整理一篇当日指数和板块走势的综述。",
+            "hubItemDataOnly": "{date}，仅有行情表",
+            "hubListHeading": "往期收盘综述",
+            "hubTitle": "美股收盘综述",
+            "indicesHeading": "指数",
+            "linkEconomy": "查看经济日历",
+            "linkMarket": "查看今日美国市场",
+            "linkNews": "查看市场新闻",
+            "linksLabel": "相关页面",
+            "missingNote": "未能获取的数据已从表中去除。",
+            "nextEconomicHeading": "经济指标公布",
+            "nextHeading": "下一交易日日程",
+            "nextIntro": "{date} 美国股市的预定日程。",
+            "noSchedule": "{date} 没有值得关注的日程。",
+            "publishedAt": "{time} 发布",
+            "releasedCaption": "已公布经济指标的预期值、前值和实际值",
+            "releasedHeading": "今日公布的经济指标",
+            "sectorsCaption": "板块ETF收盘价和涨跌幅",
+            "sectorsHeading": "板块涨跌",
+            "sourcesHeading": "参考文章",
+            "timingAmc": "收盘后",
+            "timingBmo": "开盘前",
+            "timingUnknown": "时间未定",
+            "treasuryAsOf": "截至 {date}",
+            "treasuryCaption": "美国2年期和10年期国债收益率",
+            "treasuryHeading": "美国国债收益率",
+            "unavailable": "未能加载这篇综述。请稍后再查看。",
+            "unavailableLink": "查看往期收盘综述",
+            "upcomingCaption": "下一交易日的经济指标日程",
+            "year10": "10年期",
+            "year2": "2年期"
         },
         "methodology": {
             "ai": {
@@ -6210,6 +6272,16 @@
             "unavailableNoticeLabel": "文档加载提示",
             "untranslatedNotice": "本文档尚未翻译为{v0}。正在显示原文（{v1}）。",
             "untranslatedNoticeLabel": "翻译说明"
+        },
+        "market-article": {
+            "askAi": {
+                "label": "向 SIGLENS AI 提问",
+                "newTab": "（新标签页）"
+            },
+            "card": {
+                "eyebrow": "最新收盘综述",
+                "read": "阅读收盘综述"
+            }
         },
         "market-fear-greed": {
             "MarketFearGreedFactorBar": {

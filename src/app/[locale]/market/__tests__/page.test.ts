@@ -101,6 +101,11 @@ vi.mock('@/shared/lib/og', () => ({
 }));
 
 vi.mock('@/shared/ui/JsonLd', () => ({ JsonLd: () => null }));
+// 가장 최근 마감 시황 카드의 데이터 — DB를 읽는 정적 캐시는 이 파일의 관심사가 아니다.
+vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
+    loadLatestIndexableArticleStatic: (...args: unknown[]) =>
+        mockLoadLatestIndexableArticle(...args),
+}));
 
 import { existsSync, readFileSync } from 'node:fs';
 import { blankComments } from '@/__tests__/guards/support/sourceScan';
@@ -114,6 +119,7 @@ import {
 } from '@/shared/config/dashboardScope';
 import { INDEXABLE_PAGE_ROBOTS } from '@/shared/test-utils/indexablePageRobots';
 
+const mockLoadLatestIndexableArticle = vi.fn().mockResolvedValue(null);
 const mockSetQueryData = vi.fn();
 // QueryClient must remain a proper constructor (class/function) so `new QueryClient()` in
 // MarketContent does not throw "not a constructor". An arrow function in vi.mock would break this.
@@ -785,5 +791,63 @@ describe('/market/kr 가시 브레드크럼', () => {
             'ko'
         );
         expectVisibleBreadcrumbLabels(tree, [expected]);
+    });
+});
+
+/**
+ * `/market`은 미국 장 마감 글(`/market/daily`)로 가는 입구다(고아 페이지 금지, `src/app/CLAUDE.md#AP-4`).
+ * 한국 시장 글은 아직 없어 한국 화면에는 카드를 두지 않고, 글을 읽지 못해도 화면은 그대로 그려진다.
+ */
+describe('/market 가장 최근 마감 시황 카드', () => {
+    const LATEST = {
+        slug: '2026-12-09',
+        title: '12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
+        summary: '9일 미국 증시는 대형주가 보합권에서 마감했어요.',
+    };
+
+    async function cardProps(scope: typeof US_DASHBOARD_SCOPE) {
+        const { MarketRouteBody } = await import('../MarketRouteBody');
+        const { LatestMarketArticleCard } =
+            await import('@/widgets/market-article/LatestMarketArticleCard');
+        const tree = await MarketRouteBody({ locale: 'ko', scope });
+        const found: Record<string, unknown>[] = [];
+        const walk = (node: unknown): void => {
+            if (Array.isArray(node)) return node.forEach(walk);
+            if (typeof node !== 'object' || node === null) return;
+            const element = node as {
+                type?: unknown;
+                props?: { children?: unknown } & Record<string, unknown>;
+            };
+            if (element.type === LatestMarketArticleCard && element.props)
+                found.push(element.props);
+            walk(element.props?.children);
+        };
+        walk(tree);
+        return found;
+    }
+
+    beforeEach(() => {
+        mockLoadLatestIndexableArticle.mockReset();
+        mockLoadLatestIndexableArticle.mockResolvedValue(null);
+    });
+
+    it('미국 화면: 가장 최근 색인 대상 글이 있으면 카드로 글 주소에 잇는다', async () => {
+        mockLoadLatestIndexableArticle.mockResolvedValue(LATEST);
+
+        const cards = await cardProps(US_DASHBOARD_SCOPE);
+
+        expect(cards).toHaveLength(1);
+        expect(cards[0]).toMatchObject({ article: LATEST, variant: 'card' });
+    });
+
+    it('글이 없거나 읽지 못했으면 카드를 그리지 않고 나머지 화면은 그대로다', async () => {
+        expect(await cardProps(US_DASHBOARD_SCOPE)).toEqual([]);
+    });
+
+    it('한국 화면에는 카드가 없고 글을 읽으러 가지도 않는다', async () => {
+        mockLoadLatestIndexableArticle.mockResolvedValue(LATEST);
+
+        expect(await cardProps(KR_DASHBOARD_SCOPE)).toEqual([]);
+        expect(mockLoadLatestIndexableArticle).not.toHaveBeenCalled();
     });
 });

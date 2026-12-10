@@ -11,6 +11,7 @@ import type {
     LlmsLinkTarget,
 } from '@/app/api/llms/_lib/model';
 import { renderLlmsTxt } from '@/app/api/llms/_lib/renderLlmsTxt';
+import { buildMarketDailyHubEntries } from '@/app/api/sitemap/_shared/buildMarketArticleSitemapEntries';
 import { BACKTEST_DATA_PUBLIC_PATH } from '@/entities/backtest-case/lib/fetchBacktestRunData';
 import { getPublishedBenchmarkRelease } from '@/entities/benchmark/release';
 import {
@@ -56,6 +57,8 @@ function guideSummary(
 function declaredPaths(): ReadonlySet<string> {
     const entries = [
         ...buildStaticEntries(FIXED_NOW),
+        // 허브(`/market/daily`)는 색인 대상 글이 있을 때만 싣는다 — llms.txt가 링크하는 경로를 선언 집합에 넣으려고 글이 있는 상태로 둔다.
+        ...buildMarketDailyHubEntries(FIXED_NOW),
         ...buildGuideSitemapEntries(
             GUIDE_CATEGORIES.map(guideSummary),
             FIXED_NOW

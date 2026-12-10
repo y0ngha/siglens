@@ -17,6 +17,7 @@ const c = ko.app.home.todayMarket;
 const US_SCANNED_AT = '2026-11-14T21:00:00.000Z';
 
 const FULL: HomeTodayMarketData = {
+    latestArticle: null,
     fearGreed: {
         us: { date: '2026-11-13', score: 45.6, label: 'NEUTRAL' },
         kr: { date: '2026-11-14', score: 20, label: 'EXTREME_FEAR' },
@@ -181,6 +182,7 @@ describe('HomeTodayMarket', () => {
     it('공포탐욕도 신호도 없으면 섹션 자체를 내지 않는다', () => {
         expect(
             renderSection({
+                latestArticle: null,
                 fearGreed: { us: null, kr: null, crypto: null },
                 signals: {
                     us: { rows: [], computedAt: null },
@@ -302,5 +304,30 @@ describe('HomeTodayMarket', () => {
                 us.querySelector('[aria-hidden="true"]')?.className
             ).toContain('max-sm:col-span-2');
         });
+    });
+    it('가장 최근 마감 시황이 있으면 한 줄 링크로 글 주소에 잇고, 없으면 줄을 그리지 않는다', () => {
+        const view = toTodayMarketView(FULL);
+        if (view === null) throw new Error('fixture');
+        const article = {
+            slug: '2026-12-09',
+            title: '12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
+            summary: '요약이에요.',
+        };
+
+        const { unmount } = renderWithIntl(
+            <HomeTodayMarket locale="ko" view={view} latestArticle={article} />
+        );
+        const row = screen.getByRole('link', {
+            name: new RegExp(article.title),
+        });
+        expect(row).toHaveAttribute('href', '/market/daily/us/2026-12-09');
+        // 카드 안의 카드가 아니라 한 줄이다: 요약은 홈에 싣지 않는다.
+        expect(screen.queryByText(article.summary)).not.toBeInTheDocument();
+        unmount();
+
+        renderWithIntl(<HomeTodayMarket locale="ko" view={view} />);
+        expect(
+            screen.queryByRole('link', { name: /미국 증시 마감/ })
+        ).not.toBeInTheDocument();
     });
 });

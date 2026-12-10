@@ -7,8 +7,10 @@ import { SECONDS_PER_DAY, SECONDS_PER_HOUR } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { parseArticleDateParam } from '../lib/articlePaths';
+import { latestIndexableArticle } from '../lib/isArticleIndexable';
 import {
     US_CLOSE_KO_SCOPE,
+    type MarketArticleIndexEntry,
     type MarketArticleListItem,
     type MarketArticleRecord,
 } from '../model';
@@ -48,6 +50,12 @@ class NothingToCacheError extends Error {
         this.name = 'NothingToCacheError';
     }
 }
+
+/**
+ * 허브가 보이는 글 수이자 허브·RSS·홈·`/market` 카드가 공유하는 목록 크기. 같은 `limit`이면 같은 데이터 캐시
+ * 항목(`loadRecentMarketArticlesStatic`)을 읽는다 — 크기를 따로 두면 항목이 갈라져 DB 읽기가 늘어난다.
+ */
+export const MARKET_ARTICLE_LIST_LIMIT = 60;
 
 /**
  * 읽기 본체는 `unstable_cache` 안에서 한다 — 글 페이지는 ISR 정적 렌더라 캐시 밖 DB 조회는 렌더를 동적으로 바꾼다
@@ -125,3 +133,37 @@ export const loadRecentMarketArticlesStatic = cache(
             'recent articles fetch failed'
         )
 );
+
+/**
+ * 사이트맵·RSS·허브 lastmod가 쓰는 색인 대상 글(`published`이고 `indexable`, 세션 날짜가 `sinceDate` 이상, 최신순).
+ * 정적 사이트맵 라우트가 1시간마다 읽으므로 그 주기에 TTL을 맞췄고, 발행이 `MARKET_ARTICLE_CACHE_TAG`로 바로 무효화한다.
+ * 키에 `sinceDate`가 들어 있어 날짜가 바뀌면 새 항목이다. 하나도 없으면 `missing`이고 캐시에 남지 않는다.
+ */
+export const loadIndexableArticleEntriesStatic = cache(
+    (
+        sinceDate: string
+    ): Promise<MarketArticleLoad<MarketArticleIndexEntry[]>> =>
+        readThroughCache(
+            ['indexable', 'close', 'us', 'ko', sinceDate],
+            SECONDS_PER_HOUR,
+            [MARKET_ARTICLE_CACHE_TAG],
+            async () => {
+                const rows = await new DrizzleMarketArticleRepository(
+                    getDatabaseClient().db
+                ).listIndexableSince(sinceDate);
+                return rows.length === 0 ? null : rows;
+            },
+            'indexable articles fetch failed'
+        )
+);
+
+/**
+ * 홈과 `/market`의 "가장 최근 마감 시황" 카드가 가리킬 글. 색인 대상 글만 고른다 — 표만 있는 글은 카드로 권하지 않는다.
+ * 허브와 같은 목록 캐시를 읽으므로 DB를 더 치지 않는다. 읽지 못하거나 글이 없으면 `null`이라 카드가 그려지지 않는다.
+ */
+export async function loadLatestIndexableArticleStatic(): Promise<MarketArticleListItem | null> {
+    const load = await loadRecentMarketArticlesStatic(
+        MARKET_ARTICLE_LIST_LIMIT
+    );
+    return load.status === 'found' ? latestIndexableArticle(load.value) : null;
+}

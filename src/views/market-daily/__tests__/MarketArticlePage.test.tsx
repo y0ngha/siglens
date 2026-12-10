@@ -1,0 +1,377 @@
+import { screen, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import {
+    ARTICLE_TITLE,
+    dataOnlyArticleRecord,
+    marketArticleRecord,
+} from '@/__tests__/fixtures/marketArticleFixtures';
+import {
+    FIXTURE_ECONOMIC_ROW,
+    FIXTURE_NARRATIVE,
+    buildUsCloseSnapshot,
+} from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import type { Locale } from '@/shared/i18n/locales';
+import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
+import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
+import en from '../../../../messages/en.json';
+import ko from '../../../../messages/ko.json';
+import { MarketArticlePage } from '../MarketArticlePage';
+
+/**
+ * 광고는 실물 `AdSlot`을 쓰고 환경(퍼블리셔·슬롯 ID)과 활성화 훅만 바꾼다 — 자리, 한 칸, 예약 높이, Pro 숨김을
+ * 화면 맥락에서 본다(`AdSlot` 자체의 동작은 `features/ad-slot` 테스트가 맡는다).
+ */
+const adState = vi.hoisted(() => ({
+    activation: { tier: 'pending', active: false } as {
+        tier: 'pending' | 'show' | 'hide';
+        active: boolean;
+    },
+}));
+vi.mock('@/shared/lib/adsense', () => ({
+    ADSENSE_ENABLED: true,
+    ADSENSE_PUBLISHER_ID: 'ca-pub-1234567890',
+    ADSENSE_SCRIPT_SRC:
+        'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890',
+    ADSENSE_SLOTS: {
+        SYMBOL_BOTTOM: 'slot-bottom',
+        FEAR_GREED: 'slot-fg',
+        NEWS: 'slot-news',
+        GUIDE: 'slot-guide',
+    },
+}));
+vi.mock('@/features/ad-slot/hooks/useAdActivation', () => ({
+    useAdActivation: () => adState.activation,
+}));
+vi.mock('@/features/ad-slot/hooks/useAdSensePush', () => ({
+    useAdSensePush: vi.fn(),
+}));
+vi.mock('next/script', () => ({
+    default: ({ id }: { id: string }) => <script data-testid={id} />,
+}));
+
+const t = ko.views['market-daily'];
+
+async function renderPage(
+    article = marketArticleRecord(),
+    locale: Locale = 'ko'
+) {
+    const tree = await MarketArticlePage({ locale, article });
+    return renderWithIntl(
+        (await resolveAsyncServerTree(tree)) as ReactElement,
+        { locale }
+    );
+}
+
+beforeEach(() => {
+    adState.activation = { tier: 'pending', active: false };
+    vi.stubGlobal(
+        'matchMedia',
+        () =>
+            ({
+                matches: false,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+            }) as unknown as MediaQueryList
+    );
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+function isBefore(first: Node, second: Node): boolean {
+    return Boolean(
+        first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
+    );
+}
+
+describe('MarketArticlePage - 본문', () => {
+    it('제목은 h1 하나이고 서술(요약과 단락)이 본문에 있다', async () => {
+        await renderPage();
+
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(
+            screen.getByRole('heading', { level: 1, name: ARTICLE_TITLE })
+        ).toBeInTheDocument();
+        expect(screen.getByText(FIXTURE_NARRATIVE.summary)).toBeInTheDocument();
+        for (const paragraph of FIXTURE_NARRATIVE.paragraphs) {
+            expect(screen.getByText(paragraph.body)).toBeInTheDocument();
+        }
+    });
+
+    it('본문 영역은 lang="ko"이고, 다른 로케일 주소에서도 같은 한국어 본문과 한국어 표 문구를 보인다', async () => {
+        const { container } = await renderPage(marketArticleRecord(), 'en');
+
+        expect(container.querySelector('article')).toHaveAttribute(
+            'lang',
+            'ko'
+        );
+        expect(screen.getByText(FIXTURE_NARRATIVE.summary)).toBeInTheDocument();
+        // 표 문구는 화면 로케일(en)이 아니라 글 언어(ko)다.
+        expect(
+            screen.getByRole('heading', { name: t.sectorsHeading })
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('heading', {
+                name: en.views['market-daily'].sectorsHeading,
+            })
+        ).not.toBeInTheDocument();
+    });
+
+    it('지수는 대시보드의 IndexCard로, 운영 형태 값(반올림 전 실수)을 읽기 좋게 그린다', async () => {
+        await renderPage();
+
+        const indices = screen.getByRole('heading', { name: t.indicesHeading })
+            .parentElement as HTMLElement;
+        // 6071.1700000000001 → 6,071.17, 0.159999 → +0.16%
+        expect(within(indices).getByText(/6,071\.17/)).toBeInTheDocument();
+        expect(within(indices).getByText(/0\.16%/)).toBeInTheDocument();
+        // 러셀 2000도 카드로 있다.
+        expect(within(indices).getByText(/2,343\.57/)).toBeInTheDocument();
+    });
+
+    it('섹터 표, 금 표, 국채 표(기준일 포함), 오늘 발표된 지표 표가 본문에 있다', async () => {
+        await renderPage();
+
+        expect(
+            screen.getByRole('table', { name: t.sectorsCaption })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('table', { name: t.assetsCaption })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('table', { name: t.treasuryCaption })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                t.treasuryAsOf.replace('{date}', '2026년 12월 9일')
+            )
+        ).toBeInTheDocument();
+        const released = screen.getByRole('table', { name: t.releasedCaption });
+        // 경제 캘린더와 같은 값 줄(예상, 이전, 실제)과 한국어 이름, 중요도.
+        expect(
+            within(released).getByText(FIXTURE_ECONOMIC_ROW.nameKo)
+        ).toBeInTheDocument();
+        expect(within(released).getByText(/예상 0\.28%/)).toBeInTheDocument();
+        expect(within(released).getByText(/실제 0\.3%/)).toBeInTheDocument();
+        expect(within(released).getByText('높음')).toBeInTheDocument();
+    });
+
+    it('받지 못한 항목이 있으면 표에서 뺐다고 밝히고, 국채를 못 받았으면 국채 구역을 그리지 않는다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshot({ treasury: null, missing: ['treasury'] })
+            )
+        );
+
+        expect(screen.getByText(t.missingNote)).toBeInTheDocument();
+        expect(
+            screen.queryByRole('heading', { name: t.treasuryHeading })
+        ).not.toBeInTheDocument();
+    });
+
+    it('다음 거래일 일정은 실적과 배당락 표를 종목 링크와 함께 그린다', async () => {
+        await renderPage();
+
+        const next = screen.getByRole('heading', { name: t.nextHeading });
+        expect(next).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: '코스트코 (COST)' })
+        ).toHaveAttribute('href', '/COST');
+        expect(
+            screen.getByRole('link', { name: '옥시덴탈 (OXY)' })
+        ).toHaveAttribute('href', '/OXY');
+    });
+
+    it('다음 거래일 경제지표는 한국 시간으로 보인다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshot({
+                    nextSession: {
+                        date: '2026-12-10',
+                        economic: [
+                            {
+                                ...FIXTURE_ECONOMIC_ROW,
+                                date: '2026-12-10T13:30:00.000Z',
+                                actual: null,
+                                interpretationKo: null,
+                            },
+                        ],
+                        earnings: [],
+                        exDividends: [],
+                    },
+                })
+            )
+        );
+
+        const upcoming = screen.getByRole('table', { name: t.upcomingCaption });
+        // 13:30 UTC = 22:30 KST
+        expect(within(upcoming).getByText(/22시 30분/)).toBeInTheDocument();
+        expect(within(upcoming).queryByText(/실제/)).not.toBeInTheDocument();
+    });
+
+    it('일정이 하나도 없으면 한 문장으로 말한다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshot({
+                    nextSession: {
+                        date: '2026-12-10',
+                        economic: [],
+                        earnings: [],
+                        exDividends: [],
+                    },
+                })
+            )
+        );
+
+        expect(
+            screen.getByText(t.noSchedule.replace('{date}', '2026년 12월 10일'))
+        ).toBeInTheDocument();
+    });
+
+    it('서술이 근거로 삼은 기사만 "참고한 기사"로 싣는다', async () => {
+        await renderPage();
+
+        const sources = screen
+            .getByRole('heading', { name: t.sourcesHeading })
+            .closest('section') as HTMLElement;
+        // 단락 0은 news-1, 단락 1은 news-2를 인용한다.
+        expect(within(sources).getAllByRole('link')).toHaveLength(2);
+    });
+});
+
+describe('MarketArticlePage - 내부 링크와 AI 버튼', () => {
+    it('경제 캘린더, 뉴스, 미국 시장, 섹터 종목 페이지로 나가는 링크가 있다(고아 방지, 자가 점검 기준 3종)', async () => {
+        const { container } = await renderPage();
+
+        const hrefs = Array.from(container.querySelectorAll('a')).map(a =>
+            a.getAttribute('href')
+        );
+        expect(hrefs).toEqual(
+            expect.arrayContaining(['/economy', '/news', '/market', '/XLK'])
+        );
+        expect(hrefs).toContain('/market/daily');
+    });
+
+    it('"시그렌즈 AI에게 물어보기"는 테두리 링크이고 그날 날짜가 든 질문이 채워진다', async () => {
+        await renderPage();
+
+        const link = screen.getByRole('link', {
+            name: /시그렌즈 AI에게 물어보기/,
+        });
+        const question = new URL(
+            link.getAttribute('href') ?? ''
+        ).searchParams.get('q');
+        expect(question).toContain('2026년 12월 9일');
+        // 이 화면에는 채움(primary) 버튼이 없다.
+        expect(document.querySelector('button')).toBeNull();
+    });
+
+    it('영어 주소에서는 AI 링크가 영어 홈(/en)으로 간다', async () => {
+        await renderPage(marketArticleRecord(), 'en');
+
+        const link = screen.getByRole('link', {
+            name: new RegExp(en.widgets['market-article'].askAi.label),
+        });
+        expect(link.getAttribute('href')).toContain('/en?q=');
+    });
+});
+
+describe('MarketArticlePage - 광고', () => {
+    function adBox(): HTMLElement | null {
+        return screen.queryByRole('complementary', { name: '광고' });
+    }
+
+    it('한 칸이고, 본문 표 뒤 다음 거래일 일정 앞에 있다', async () => {
+        await renderPage();
+
+        expect(
+            screen.getAllByRole('complementary', { name: '광고' })
+        ).toHaveLength(1);
+        const box = adBox() as HTMLElement;
+        expect(
+            isBefore(
+                screen.getByRole('heading', { name: t.releasedHeading }),
+                box
+            )
+        ).toBe(true);
+        expect(
+            isBefore(box, screen.getByRole('heading', { name: t.nextHeading }))
+        ).toBe(true);
+        // 서술(본문)보다는 뒤다.
+        expect(isBefore(screen.getByText(FIXTURE_NARRATIVE.summary), box)).toBe(
+            true
+        );
+    });
+
+    it('서버 HTML에 높이가 예약된 상자가 있어 광고가 늦어도 아래가 밀리지 않는다', async () => {
+        const { container } = await renderPage();
+
+        expect(container.querySelector('.h-\\[100px\\]')).not.toBeNull();
+        expect(container.querySelector('ins')).toBeNull();
+    });
+
+    it('활성화되면 news 자리의 슬롯 ID로 광고 단위가 들어간다', async () => {
+        adState.activation = { tier: 'show', active: true };
+        const { container } = await renderPage();
+
+        expect(container.querySelector('ins')).toHaveAttribute(
+            'data-ad-slot',
+            'slot-news'
+        );
+    });
+
+    it('Pro 회원에게는 광고 상자가 없다', async () => {
+        adState.activation = { tier: 'hide', active: false };
+        await renderPage();
+
+        expect(adBox()).toBeNull();
+    });
+
+    it('광고 상자는 화면 로케일 lang을 달아 lang="ko" 본문 안에서도 언어가 맞다', async () => {
+        await renderPage(marketArticleRecord(), 'en');
+
+        // 라벨이 화면 로케일(en)이라 이름이 '광고'가 아니다.
+        const box = screen.getByRole('complementary');
+        expect(box.closest('[lang]')).toHaveAttribute('lang', 'en');
+        expect(box.closest('article')).toHaveAttribute('lang', 'ko');
+    });
+
+    it('표만 있는 글(data_only)에는 광고를 두지 않는다', async () => {
+        await renderPage(dataOnlyArticleRecord());
+
+        expect(adBox()).toBeNull();
+    });
+});
+
+describe('MarketArticlePage - 표만 있는 글(data_only)', () => {
+    it('서술 없이 표만 그리고 한 문장으로 알린다(발행 시각도 없다)', async () => {
+        const { container } = await renderPage(dataOnlyArticleRecord());
+
+        expect(
+            screen.getByText(
+                t.dataOnlyNotice.replace('{date}', '2026년 12월 9일')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(FIXTURE_NARRATIVE.summary)
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('table', { name: t.sectorsCaption })
+        ).toBeInTheDocument();
+        expect(container.querySelector('time')).toBeNull();
+    });
+
+    it('서술이 저장돼 있어도 data_only면 보이지 않는다', async () => {
+        await renderPage(
+            marketArticleRecord({ status: 'data_only', indexable: false })
+        );
+
+        expect(
+            screen.queryByText(FIXTURE_NARRATIVE.summary)
+        ).not.toBeInTheDocument();
+        expect(screen.getByText(/시세표만 올렸어요/)).toBeInTheDocument();
+    });
+});
