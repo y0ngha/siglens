@@ -1,7 +1,7 @@
 vi.mock('@/shared/lib/sleep', () => ({ sleep: vi.fn() }));
 
 import type { NewsCardAnalysis } from '@y0ngha/siglens-core';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { orderColumnName } from '@/__tests__/utils/orderColumnName';
 import { renderSql } from '@/__tests__/utils/renderSql';
 import { DrizzleMarketNewsRepository } from '@/entities/market-news/api/marketNewsRepository';
@@ -163,6 +163,187 @@ describe('DrizzleMarketNewsRepository.attachAnalysis는', () => {
         expect(setArg['category']).toBe('macro');
         expect(setArg['priceImpact']).toBe('high');
         expect(setArg['analyzedAt']).toBe(analyzedAt);
+    });
+
+    it('카드의 범위·주제·사건 키를 같은 UPDATE로 쓴다(core 3.7.0 분류)', async () => {
+        const { db, set } = makeUpdateDb();
+        const repo = new DrizzleMarketNewsRepository(db);
+
+        await repo.attachAnalysis('m2', {
+            ...analysis,
+            scope: 'market',
+            topic: 'macro_surprise',
+            eventKey: 'us-cpi-2026-11',
+        });
+
+        expect(set).toHaveBeenCalledWith(
+            expect.objectContaining({
+                titleKo: 'BTC 급등',
+                scope: 'market',
+                topic: 'macro_surprise',
+                eventKey: 'us-cpi-2026-11',
+            })
+        );
+    });
+
+    it('시장 전체 암호화폐 사건의 crypto 주제도 그대로 쓴다', async () => {
+        const { db, set } = makeUpdateDb();
+        const repo = new DrizzleMarketNewsRepository(db);
+
+        await repo.attachAnalysis('m3', {
+            ...analysis,
+            scope: 'market',
+            topic: 'crypto',
+            eventKey: 'crypto-selloff-2026-12',
+        });
+
+        expect(set).toHaveBeenCalledWith(
+            expect.objectContaining({
+                topic: 'crypto',
+                eventKey: 'crypto-selloff-2026-12',
+            })
+        );
+    });
+
+    describe('topic CHECK(23514) 거부 — 마이그레이션 0077보다 코드가 먼저 나간 경우', () => {
+        const checkViolation = () =>
+            Object.assign(new Error('Failed query: update "market_news"'), {
+                cause: Object.assign(new Error('check_violation'), {
+                    code: '23514',
+                }),
+            });
+        const cryptoAnalysis: NewsCardAnalysis = {
+            ...analysis,
+            scope: 'market',
+            topic: 'crypto',
+            eventKey: 'crypto-selloff-2026-12',
+        };
+
+        beforeEach(() => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it('분석을 잃지 않도록 topic만 null로 비워 한 번 더 쓰고 경고를 남긴다', async () => {
+            const { db, set, where } = makeUpdateDb();
+            where.mockRejectedValueOnce(checkViolation());
+            const repo = new DrizzleMarketNewsRepository(db);
+
+            await repo.attachAnalysis('m7', cryptoAnalysis);
+
+            expect(set).toHaveBeenCalledTimes(2);
+            expect(set).toHaveBeenCalledWith(
+                expect.objectContaining({ topic: 'crypto' })
+            );
+            expect(set).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    titleKo: 'BTC 급등',
+                    scope: 'market',
+                    topic: null,
+                    eventKey: 'crypto-selloff-2026-12',
+                })
+            );
+            expect(console.warn).toHaveBeenCalledWith(
+                expect.stringContaining('retrying without topic')
+            );
+        });
+
+        it('재시도도 CHECK로 거부되면 던진다(무한 재시도하지 않는다)', async () => {
+            const { db, set, where } = makeUpdateDb();
+            where.mockRejectedValue(checkViolation());
+            const repo = new DrizzleMarketNewsRepository(db);
+
+            await expect(
+                repo.attachAnalysis('m8', cryptoAnalysis)
+            ).rejects.toThrow('Failed query');
+            expect(set).toHaveBeenCalledTimes(2);
+        });
+
+        it('CHECK가 아닌 에러는 재시도 없이 던진다', async () => {
+            const { db, set, where } = makeUpdateDb();
+            where.mockRejectedValue(
+                Object.assign(new Error('Failed query'), {
+                    cause: Object.assign(new Error('unique'), {
+                        code: '23505',
+                    }),
+                })
+            );
+            const repo = new DrizzleMarketNewsRepository(db);
+
+            await expect(
+                repo.attachAnalysis('m9', cryptoAnalysis)
+            ).rejects.toThrow('Failed query');
+            expect(set).toHaveBeenCalledTimes(1);
+        });
+
+        it('topic이 이미 null이면 CHECK 거부를 그대로 던진다', async () => {
+            const { db, set, where } = makeUpdateDb();
+            where.mockRejectedValue(checkViolation());
+            const repo = new DrizzleMarketNewsRepository(db);
+
+            await expect(repo.attachAnalysis('m10', analysis)).rejects.toThrow(
+                'Failed query'
+            );
+            expect(set).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    it('분류가 없는 옛 카드는 범위·주제·사건 키를 null로 쓴다', async () => {
+        const { db, set } = makeUpdateDb();
+        const repo = new DrizzleMarketNewsRepository(db);
+
+        await repo.attachAnalysis('m4', analysis);
+
+        expect(set).toHaveBeenCalledWith(
+            expect.objectContaining({
+                scope: null,
+                topic: null,
+                eventKey: null,
+            })
+        );
+    });
+
+    it('범위가 시장 전체가 아니면 사건 키를 버린다', async () => {
+        const { db, set } = makeUpdateDb();
+        const repo = new DrizzleMarketNewsRepository(db);
+
+        await repo.attachAnalysis('m5', {
+            ...analysis,
+            scope: 'single',
+            topic: 'other',
+            eventKey: 'us-cpi-2026-11',
+        });
+
+        expect(set).toHaveBeenCalledWith(
+            expect.objectContaining({
+                scope: 'single',
+                topic: 'other',
+                eventKey: null,
+            })
+        );
+    });
+
+    it('모양이 틀린 사건 키는 버리고 범위·주제는 그대로 쓴다', async () => {
+        const { db, set } = makeUpdateDb();
+        const repo = new DrizzleMarketNewsRepository(db);
+
+        await repo.attachAnalysis('m6', {
+            ...analysis,
+            scope: 'market',
+            topic: 'fiscal',
+            eventKey: 'Not Kebab Case',
+        });
+
+        expect(set).toHaveBeenCalledWith(
+            expect.objectContaining({
+                scope: 'market',
+                topic: 'fiscal',
+                eventKey: null,
+            })
+        );
     });
 
     it('attachAnalysis는 WHERE 절에 analyzedAt IS NULL 가드를 포함한다', async () => {

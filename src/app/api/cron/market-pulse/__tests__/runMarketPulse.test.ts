@@ -7,6 +7,7 @@ import {
 import { runMarketPulse } from '../runMarketPulse';
 import type {
     ExpectationsDeps,
+    IssuesDeps,
     MarketPulseDeps,
     PulseQuote,
     NewsAnalyzeBudget,
@@ -102,6 +103,22 @@ function disabledExpectations(): ExpectationsDeps {
     };
 }
 
+function disabledIssues(): IssuesDeps {
+    return {
+        isEnabled: vi.fn(() => false),
+        repo: {
+            findOpen: vi.fn(async () => []),
+            listArticlesOfIssues: vi.fn(async () => []),
+            saveClusterDecision: vi.fn(),
+            retireQuiet: vi.fn(async () => 0),
+            listSlugsWithPrefix: vi.fn(async () => []),
+        },
+        listWindowArticles: vi.fn(async () => []),
+        listCalendar: vi.fn(async () => []),
+        readMacroRange: vi.fn(async () => []),
+    };
+}
+
 function makeDeps(overrides: Partial<MarketPulseDeps> = {}): MarketPulseDeps {
     return {
         fetchFmpQuotes: vi.fn(async () => all(MACRO_FMP_INSTRUMENTS)),
@@ -118,6 +135,8 @@ function makeDeps(overrides: Partial<MarketPulseDeps> = {}): MarketPulseDeps {
         notify: vi.fn(async () => true),
         // 기본은 꺼짐 — 시장 기대 단계는 `runExpectations.test.ts`가 자세히 본다.
         expectations: disabledExpectations(),
+        // 기본은 꺼짐 — 주요 이슈 단계는 `runIssues.test.ts`가 자세히 본다.
+        issues: disabledIssues(),
         ...overrides,
     };
 }
@@ -691,6 +710,133 @@ describe('runMarketPulse', () => {
 
             expect(order[0]).toBe('expectations');
             expect(order).toContain('news');
+        });
+    });
+    describe('주요 이슈 단계', () => {
+        it('기본(꺼짐)이면 건너뛰고 DB도 읽지 않으며 나머지 단계는 그대로 돈다', async () => {
+            const deps = makeDeps();
+
+            const result = await run(deps);
+
+            expect(result.issues).toEqual({
+                status: 'skipped',
+                reason: 'disabled',
+            });
+            expect(deps.issues.repo.findOpen).not.toHaveBeenCalled();
+            expect(result.news.status).toBe('ok');
+        });
+
+        it('켜져 있으면 매 tick 돌고 결과를 응답에 싣는다', async () => {
+            const issues = disabledIssues();
+            issues.isEnabled = () => true;
+            vi.mocked(issues.repo.retireQuiet).mockResolvedValue(3);
+            const deps = makeDeps({ issues });
+
+            const result = await run(deps);
+
+            expect(issues.repo.findOpen).toHaveBeenCalledTimes(1);
+            expect(result.issues).toMatchObject({ status: 'ok', retired: 3 });
+        });
+
+        it('뉴스 적재 뒤에 돈다', async () => {
+            const order: string[] = [];
+            const issues = disabledIssues();
+            issues.isEnabled = () => true;
+            vi.mocked(issues.repo.findOpen).mockImplementation(async () => {
+                order.push('issues');
+                return [];
+            });
+            const deps = makeDeps({
+                issues,
+                ingestNews: vi.fn(async () => {
+                    order.push('news');
+                    return OK_INGEST;
+                }),
+            });
+
+            await run(deps);
+
+            expect(order.at(-1)).toBe('issues');
+            expect(order).toContain('news');
+        });
+
+        it('단계가 던져도 응답은 실패로 싣고 정리 단계는 돈다', async () => {
+            const issues = disabledIssues();
+            issues.isEnabled = () => {
+                throw new Error('issues flag exploded');
+            };
+            const deps = makeDeps({ issues });
+            const now = new Date('2026-12-10T18:00:00Z');
+
+            const result = await run(deps, now);
+
+            expect(result.issues).toEqual({
+                status: 'failed',
+                error: 'issues flag exploded',
+            });
+            expect(result.prune).toEqual({ status: 'ok', deleted: 5 });
+            expect(result.news.status).toBe('ok');
+        });
+
+        it('이슈 단계가 던져도 이미 끝난 스냅샷·뉴스 결과는 그대로다', async () => {
+            const issues = disabledIssues();
+            issues.isEnabled = () => true;
+            vi.mocked(issues.repo.findOpen).mockRejectedValue(
+                new Error('db down')
+            );
+            const deps = makeDeps({ issues });
+
+            const result = await run(deps);
+
+            expect(result.issues).toEqual({
+                status: 'failed',
+                error: 'db down',
+            });
+            expect(result.snapshot.status).toBe('ok');
+            expect(result.news.status).toBe('ok');
+        });
+
+        it('하드 마감이 지났으면 시작하지 않는다', async () => {
+            const issues = disabledIssues();
+            issues.isEnabled = () => true;
+            const deps = makeDeps({ issues });
+
+            const result = await runMarketPulse(deps, {
+                now: OFF_PEAK,
+                isDeadlineReached: () => false,
+                isHardDeadlineReached: () => true,
+            });
+
+            expect(issues.repo.findOpen).not.toHaveBeenCalled();
+            expect(result.issues).toEqual({
+                status: 'skipped',
+                reason: 'deadline',
+            });
+        });
+
+        it('소프트 마감이 지나도 돈다(마감은 새 뉴스 카테고리만 막는다)', async () => {
+            const issues = disabledIssues();
+            issues.isEnabled = () => true;
+            const deps = makeDeps({ issues });
+
+            const result = await run(deps, OFF_PEAK, true);
+
+            expect(issues.repo.findOpen).toHaveBeenCalledTimes(1);
+            expect(result.issues.status).toBe('ok');
+        });
+
+        it('MARKET_PULSE_NEWS_ENABLED가 꺼져 뉴스를 건너뛰어도 이슈 단계는 켜져 있으면 돈다', async () => {
+            const issues = disabledIssues();
+            issues.isEnabled = () => true;
+            const deps = makeDeps({ issues, isNewsEnabled: () => false });
+
+            const result = await run(deps);
+
+            expect(result.news).toEqual({
+                status: 'skipped',
+                reason: 'disabled',
+            });
+            expect(result.issues.status).toBe('ok');
         });
     });
 });

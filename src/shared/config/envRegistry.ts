@@ -427,6 +427,13 @@ export const ENV_REGISTRY = [
         note: 'Market-expectations kill switch (prediction markets, rate futures, FRED, CFTC, crypto derivatives); unset = enabled, false/0/off/no turns collection and display off.',
     },
     {
+        name: 'MARKET_ISSUES_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'market-pulse major-issues step switch; unset = OFF (default off until verified), only true/1/on/yes turns the clustering, judging and storing on. Card classification storage runs regardless.',
+    },
+    {
         name: 'MARKET_PULSE_ENABLED',
         requirement: 'override',
         sources: ['ssm'],

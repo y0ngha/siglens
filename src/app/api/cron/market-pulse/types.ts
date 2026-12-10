@@ -6,6 +6,8 @@ import type { ExpectationRepository } from '@/entities/market-expectations/api/e
 import type { LoadedExpectations } from '@/entities/market-expectations/api/loadExpectations';
 import type { BucketSignature } from '@/entities/market-expectations/lib/bucketChange';
 import type { AnnouncedCalendarEvent } from '@/entities/market-expectations/lib/calendarEventMatch';
+import type { MarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
+import type { CalendarRow } from '@/entities/market-issue/lib/scheduledReleases';
 import type { IngestMarketNewsCategoryResult } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import type { EmailMessage } from '@/shared/email/types';
 
@@ -79,6 +81,28 @@ export interface ExpectationsDeps {
     readMacroRange: MacroSnapshotRepository['readRange'];
 }
 
+/** 주요 이슈 단계(`issues`)의 의존성. */
+export interface IssuesDeps {
+    /** `MARKET_ISSUES_ENABLED` — 기본 꺼짐. 검증이 끝나 켜기 전에는 단계 전체를 요청 없이 건너뛴다. */
+    isEnabled(): boolean;
+    repo: Pick<
+        MarketIssueRepository,
+        | 'findOpen'
+        | 'listArticlesOfIssues'
+        | 'saveClusterDecision'
+        | 'retireQuiet'
+        | 'listSlugsWithPrefix'
+    >;
+    /** 시장 전체 일반 피드의 후보 기사(`market_news`, 범위 `market`·주제 `other` 아님)를 `[since, until]`에서 읽는다. */
+    listWindowArticles: (
+        since: Date,
+        until: Date
+    ) => ReturnType<MarketIssueRepository['listWindowArticles']>;
+    /** 미국·한국 경제 캘린더 행. `fromDate`·`toDate`는 `YYYY-MM-DD`(UTC)다. */
+    listCalendar(fromDate: string, toDate: string): Promise<CalendarRow[]>;
+    readMacroRange: MacroSnapshotRepository['readRange'];
+}
+
 export interface MarketPulseDeps {
     fetchFmpQuotes(symbols: readonly string[]): Promise<PulseQuotes>;
     fetchYahooQuotes(symbols: readonly string[]): Promise<PulseQuotes>;
@@ -95,6 +119,7 @@ export interface MarketPulseDeps {
     failureTracker: SnapshotFailureTracker;
     notify: OperatorNotifier;
     expectations: ExpectationsDeps;
+    issues: IssuesDeps;
 }
 
 /** 이 크론이 맡는 FMP 뉴스 카테고리. `articles`·`kr`는 `seo-prewarm`에 남는다. */

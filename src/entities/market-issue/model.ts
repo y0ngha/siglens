@@ -32,9 +32,20 @@ export interface MarketIssueVerification {
     reasons: string[];
     /** 브리프(제목+3문장) 검사·리뷰를 통과했는지. 브리프가 없으면 false. */
     briefVerified: boolean;
+    /**
+     * 지금까지 본 가장 강한 반응 강도(임계값의 배수, `evaluateMarketIssue`의 `strength`의 최댓값). 다음 판정의
+     * `previous.peak`가 되어 확대·완화를 가른다. 판정 기록이 없는 옛 행에는 없다(0으로 읽는다).
+     */
+    peak?: number;
 }
 
-/** 이슈 한 건. 날짜는 ISO 문자열이다(데이터 캐시가 JSON이라). */
+/**
+ * 이슈 한 건. 날짜는 ISO 문자열이다(데이터 캐시가 JSON이라).
+ *
+ * 불변식: `published`여도 `summaryKo`는 브리프 단계가 채우기 전까지 `null`이고 `verification.briefVerified`는 `false`다
+ * (판정과 브리프는 다른 단계). 그래서 독자에게 보이는 읽기(화면·sitemap·메타)는 `briefVerified`가 참인 이슈만(또는
+ * 최소한 `summaryKo`가 `null`이 아닌 이슈만) 올려야 한다. 이 저장소의 `listActive`는 그 거름을 하지 않는다.
+ */
 export interface MarketIssueRecord {
     id: string;
     slug: string;
@@ -77,6 +88,25 @@ export interface MarketIssueUpsertInput {
     indexable: boolean;
 }
 
+/** 한 묶음의 판정 저장 입력(`saveClusterDecision`): 이슈 한 행 + 이을 기사 + 선택적 국면 변경. */
+export interface MarketIssueClusterSaveInput {
+    issue: MarketIssueUpsertInput;
+    /** 이슈에 이을 기사 id. 이미 이어진 기사는 건너뛴다. */
+    newsIds: readonly string[];
+    /** 이번 판정이 만든 국면 변경. 국면이 안 바뀌었으면 `null`. */
+    stageEvent: {
+        stage: MarketIssueStage;
+        at: Date;
+        reaction: MarketIssueReactionEntry[] | null;
+    } | null;
+}
+
+export interface MarketIssueClusterSaveResult {
+    record: MarketIssueRecord;
+    /** 같은 (이슈, 국면, 시각) 기록이 이미 있었다면 `false`다. */
+    stageEventWritten: boolean;
+}
+
 /** 국면 변경 기록 한 줄. */
 export interface MarketIssueStageEvent {
     id: string;
@@ -90,3 +120,16 @@ export interface MarketIssueStageEvent {
 export const MARKET_ISSUE_QUIET_HOURS = 48;
 /** 화면에 올리는 활성 이슈 수 상한. */
 export const MARKET_ISSUE_ACTIVE_LIMIT = 3;
+
+/**
+ * 묶기·판정이 읽는 기사 한 건: `market_news`의 분석된 행(범위 `market`, 주제 `other` 아님)에서 필요한 열만이다.
+ * `outlet`은 FMP가 준 발행처 그대로이고, 하위 브랜드 합치기(`normalizeOutlet`)는 판정 직전에 한다.
+ */
+export interface IssueClusterArticle {
+    id: string;
+    outlet: string;
+    publishedAt: Date;
+    titleKo: string;
+    topic: MarketIssueTopic;
+    eventKey: string | null;
+}

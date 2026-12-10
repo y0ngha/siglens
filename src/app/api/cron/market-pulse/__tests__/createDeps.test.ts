@@ -5,6 +5,9 @@ const mocks = vi.hoisted(() => ({
     notifyOperator: vi.fn(),
     markCronIngested: vi.fn(),
     listAnnouncedSince: vi.fn(),
+    listInRange: vi.fn(),
+    listWindowArticles: vi.fn(),
+    isMarketIssuesEnabled: vi.fn(),
     readRange: vi.fn(),
     loadExpectations: vi.fn(),
     isMarketExpectationsEnabled: vi.fn(),
@@ -22,8 +25,22 @@ vi.mock('@/entities/macro-snapshot/api/macroSnapshotRepository', () => ({
 }));
 vi.mock('@/entities/economy/api/economicCalendarRepository', () => ({
     DrizzleEconomicCalendarRepository: function () {
-        return { listAnnouncedSince: mocks.listAnnouncedSince };
+        return {
+            listAnnouncedSince: mocks.listAnnouncedSince,
+            listInRange: mocks.listInRange,
+        };
     },
+}));
+vi.mock('@/entities/market-issue/api/marketIssueRepository', () => ({
+    DrizzleMarketIssueRepository: function () {
+        return {
+            marker: 'issue-repo',
+            listWindowArticles: mocks.listWindowArticles,
+        };
+    },
+}));
+vi.mock('@/shared/api/marketIssuesEnabled', () => ({
+    isMarketIssuesEnabled: mocks.isMarketIssuesEnabled,
 }));
 vi.mock('@/entities/market-expectations/api/expectationRepository', () => ({
     DrizzleExpectationRepository: function () {
@@ -78,6 +95,7 @@ vi.mock('@/app/api/cron/market-pulse/redisFailureTracker', () => ({
 }));
 
 import { createMarketPulseDeps } from '@/app/api/cron/market-pulse/createDeps';
+import { MARKET_ISSUE_WINDOW_ARTICLE_LIMIT } from '@/shared/config/marketIssues';
 
 describe('createMarketPulseDeps', () => {
     beforeEach(() => {
@@ -235,6 +253,101 @@ describe('createMarketPulseDeps', () => {
 
             expect(rows).toEqual([{ price: 1 }]);
             expect(mocks.readRange).toHaveBeenCalledWith('^GSPC', from, to);
+        });
+    });
+    describe('주요 이슈 단계 배선', () => {
+        it('켜짐 판정은 MARKET_ISSUES_ENABLED 스위치를 그대로 따른다', () => {
+            mocks.isMarketIssuesEnabled.mockReturnValue(true);
+
+            expect(createMarketPulseDeps().issues.isEnabled()).toBe(true);
+        });
+
+        it('저장소는 이슈 저장소를 그대로 넘긴다', () => {
+            expect(createMarketPulseDeps().issues.repo).toMatchObject({
+                marker: 'issue-repo',
+            });
+        });
+
+        it('후보 기사는 일반 피드 버킷에서 상한과 함께 읽는다', async () => {
+            const since = new Date('2026-12-10T09:00:00Z');
+            const until = new Date('2026-12-10T15:00:00Z');
+            mocks.listWindowArticles.mockResolvedValue([{ id: 'news-1' }]);
+
+            const rows =
+                await createMarketPulseDeps().issues.listWindowArticles(
+                    since,
+                    until
+                );
+
+            expect(rows).toEqual([{ id: 'news-1' }]);
+            expect(mocks.listWindowArticles).toHaveBeenCalledWith(
+                '__NEWS_GENERAL__',
+                since,
+                until,
+                MARKET_ISSUE_WINDOW_ARTICLE_LIMIT
+            );
+        });
+
+        it('일정은 미국·한국 캘린더를 합쳐 국가 표시와 함께 돌려준다', async () => {
+            mocks.listInRange.mockImplementation(
+                async (_from: string, _to: string, country: string) =>
+                    country === 'US'
+                        ? [
+                              {
+                                  date: '2026-12-10 13:30:00',
+                                  event: 'CPI s.a (Nov)',
+                              },
+                          ]
+                        : [
+                              {
+                                  date: '2026-11-26 01:00:00',
+                                  event: 'Interest Rate Decision',
+                              },
+                          ]
+            );
+
+            const rows = await createMarketPulseDeps().issues.listCalendar(
+                '2026-12-07',
+                '2026-12-10'
+            );
+
+            expect(rows).toEqual([
+                {
+                    country: 'US',
+                    dateEt: '2026-12-10 13:30:00',
+                    event: 'CPI s.a (Nov)',
+                },
+                {
+                    country: 'KR',
+                    dateEt: '2026-11-26 01:00:00',
+                    event: 'Interest Rate Decision',
+                },
+            ]);
+            expect(mocks.listInRange).toHaveBeenCalledWith(
+                '2026-12-07',
+                '2026-12-10',
+                'US'
+            );
+            expect(mocks.listInRange).toHaveBeenCalledWith(
+                '2026-12-07',
+                '2026-12-10',
+                'KR'
+            );
+        });
+
+        it('반응 시세는 거시 스냅샷 저장소에서 읽는다', async () => {
+            const from = new Date('2026-12-05T12:00:00Z');
+            const to = new Date('2026-12-10T15:00:00Z');
+            mocks.readRange.mockResolvedValue([{ price: 5 }]);
+
+            const rows = await createMarketPulseDeps().issues.readMacroRange(
+                'ES=F',
+                from,
+                to
+            );
+
+            expect(rows).toEqual([{ price: 5 }]);
+            expect(mocks.readRange).toHaveBeenCalledWith('ES=F', from, to);
         });
     });
 });

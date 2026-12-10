@@ -20,13 +20,18 @@ import { marketNews } from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
 import type { Locale } from '@/shared/i18n/locales';
 import { toLocalizedDisplayItems } from '@/shared/lib/news/toLocalizedDisplayItems';
+import { readErrorCode } from '@/shared/lib/readErrorCode';
 import { withRetry } from '@/shared/lib/withRetry';
 import { dropSolicitations } from '../lib/dropSolicitations';
 import type { MarketNewsItem } from '../lib/marketNewsClientPort';
 import { MARKET_NEWS_LOOKBACK_MS } from '../lib/marketNewsConstants';
+import { normalizeClassification } from '../lib/normalizeClassification';
 import type { MarketNewsCardItem } from '../lib/toCardItem';
 import { toMarketNewsRow } from '../lib/toMarketNewsRow';
-import type { MarketNewsRow } from '../model';
+import type { MarketNewsClassification, MarketNewsRow } from '../model';
+
+/** Postgres `check_violation` SQLSTATE. */
+const CHECK_VIOLATION_SQLSTATE = '23514';
 
 /** 센티널 버킷의 조회 창(`cutoff` 이후 발행) 조건. 목록·카드 읽기가 공유한다. */
 function inBucketWindow(sentinel: string, cutoff: Date): SQL | undefined {
@@ -113,11 +118,49 @@ export class DrizzleMarketNewsRepository {
     /**
      * 기존 행에 LLM 분석을 붙인다. DB 층에서 write-once다: UPDATE가
      * `analyzedAt IS NULL`로 거르므로 동시에 온 두 번째 쓰기는 덮어쓰지 않고 no-op이 된다.
+     *
+     * 카드의 `scope`·`topic`·`eventKey`(core 3.7.0)도 같은 UPDATE로 쓴다 — 분석과 분류가 따로 쓰이면 분석은 됐는데
+     * 분류가 비는 행이 생기고, write-once 가드 때문에 그 행은 다시 채울 길이 없다. 값이 없는 옛 카드는 `null`로
+     * 둔다(주요 이슈 묶기는 `scope = 'market'`만 읽는다). 사건 키는 `normalizeClassification`이 모양을 거른다.
+     *
+     * 배포 순서 안전장치: 코드가 마이그레이션 0077(`topic`에 `crypto` 허용)보다 먼저 운영에 나가면 `crypto` 주제 행의
+     * UPDATE가 CHECK(23514)로 거부된다. 그러면 분석 전체가 날아가고 write-once 때문에 다시 쓰이지도 않으므로,
+     * `topic`만 `null`로 비워 한 번 더 쓴다(분석은 남고 그 행만 이슈 묶기에서 빠진다). 로그를 남긴다.
      */
     async attachAnalysis(
         id: string,
         analysis: NewsCardAnalysis,
         analyzedAt: Date = new Date()
+    ): Promise<void> {
+        const classification = normalizeClassification({
+            scope: analysis.scope ?? null,
+            topic: analysis.topic ?? null,
+            eventKey: analysis.eventKey ?? null,
+        });
+        try {
+            await this.writeAnalysis(id, analysis, analyzedAt, classification);
+        } catch (error) {
+            if (
+                classification.topic === null ||
+                readErrorCode(error) !== CHECK_VIOLATION_SQLSTATE
+            ) {
+                throw error;
+            }
+            console.warn(
+                `[market-news] topic CHECK rejected the analysis; retrying without topic (migration pending?): id=${id} topic=${classification.topic}`
+            );
+            await this.writeAnalysis(id, analysis, analyzedAt, {
+                ...classification,
+                topic: null,
+            });
+        }
+    }
+
+    private async writeAnalysis(
+        id: string,
+        analysis: NewsCardAnalysis,
+        analyzedAt: Date,
+        { scope, topic, eventKey }: MarketNewsClassification
     ): Promise<void> {
         await withRetry(
             () =>
@@ -130,6 +173,9 @@ export class DrizzleMarketNewsRepository {
                         sentiment: analysis.sentiment,
                         category: analysis.category,
                         priceImpact: analysis.priceImpact,
+                        scope,
+                        topic,
+                        eventKey,
                         analyzedAt,
                     })
                     .where(

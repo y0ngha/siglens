@@ -8,6 +8,7 @@ import {
 } from '@/shared/db/constants';
 import * as schema from '@/shared/db/schema';
 import MIGRATION from '../../../../drizzle/0075_market_issues.sql?raw';
+import CRYPTO_MIGRATION from '../../../../drizzle/0077_market_issue_topic_crypto.sql?raw';
 
 const dialect = new PgDialect();
 
@@ -25,12 +26,22 @@ function schemaCheck(
     return dialect.sqlToQuery(check?.value as SQL).sql;
 }
 
+/**
+ * 제약의 **현재** 정의: 마이그레이션을 적용 순서의 반대로 훑어 그 제약을 ADD하거나 만든 마지막 문장이다.
+ * 주제 제약은 0077이 `crypto`를 더하며 다시 만들었으므로 0075의 옛 정의를 읽으면 안 된다.
+ */
 function migrationCheck(name: string): string {
-    return (
-        MIGRATION.split(/,\n|;--> statement-breakpoint\n/).find(chunk =>
-            chunk.includes(`CONSTRAINT "${name}" CHECK`)
-        ) ?? ''
-    );
+    for (const sql of [CRYPTO_MIGRATION, MIGRATION]) {
+        const chunk = sql
+            .split(/,\n|;--> statement-breakpoint\n/)
+            .find(
+                part =>
+                    part.includes(`CONSTRAINT "${name}" CHECK`) &&
+                    !part.includes('DROP CONSTRAINT')
+            );
+        if (chunk !== undefined) return chunk;
+    }
+    return '';
 }
 
 describe('주요 이슈 허용 값 상수', () => {

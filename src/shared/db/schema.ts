@@ -1058,7 +1058,7 @@ export const marketNews = pgTable(
         ),
         check(
             'market_news_topic_check',
-            sql`${table.topic} IN ('monetary_policy','macro_surprise','fiscal','trade_sanctions','war_conflict','financial_system','market_structure','megacap','other')`
+            sql`${table.topic} IN ('monetary_policy','macro_surprise','fiscal','trade_sanctions','war_conflict','financial_system','market_structure','megacap','crypto','other')`
         ),
         // 같은 사건 키의 기사를 최신순으로 찾는다(이슈 묶기). 키가 없는 대다수 행은 담지 않는다.
         index('market_news_event_key_published_at_idx')
@@ -2851,7 +2851,7 @@ export const marketIssues = pgTable(
     table => [
         check(
             'market_issues_topic_check',
-            sql`${table.topic} IN ('monetary_policy','macro_surprise','fiscal','trade_sanctions','war_conflict','financial_system','market_structure','megacap','other')`
+            sql`${table.topic} IN ('monetary_policy','macro_surprise','fiscal','trade_sanctions','war_conflict','financial_system','market_structure','megacap','crypto','other')`
         ),
         check(
             'market_issues_stage_check',

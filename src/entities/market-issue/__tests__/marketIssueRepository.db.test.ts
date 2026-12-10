@@ -2,6 +2,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import {
     afterAll,
+    afterEach,
     beforeAll,
     beforeEach,
     describe,
@@ -10,9 +11,12 @@ import {
     vi,
 } from 'vitest';
 import { DrizzleMarketNewsClassificationRepository } from '@/entities/market-news/api/marketNewsClassificationRepository';
+import { DrizzleMarketNewsRepository } from '@/entities/market-news/api/marketNewsRepository';
 import * as schema from '@/shared/db/schema';
 import { describeTarget } from '../../../../db/scripts/lib/dbTarget';
+import marketNewsSql from '../../../../drizzle/0017_perpetual_sentry.sql?raw';
 import migrationSql from '../../../../drizzle/0075_market_issues.sql?raw';
+import cryptoTopicSql from '../../../../drizzle/0077_market_issue_topic_crypto.sql?raw';
 import { DrizzleMarketIssueRepository } from '../api/marketIssueRepository';
 import type { MarketIssueRecord, MarketIssueUpsertInput } from '../model';
 
@@ -23,25 +27,16 @@ vi.mock('server-only', () => ({}));
  * 충돌 무시, 48시간 창 경계, CHECK 제약은 모킹된 DB로는 보이지 않는다. `TEST_DATABASE_URL`이 없으면 건너뛴다. 로컬 실행:
  *   yarn db:dev:up
  *   TEST_DATABASE_URL=postgres://siglens:siglens@localhost:5435/siglens_dev yarn test marketIssueRepository.db.test.ts
- * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 `market_news`의 이전 모양과 `0075_market_issues.sql`을 적용한 뒤
- * 끝나면 스키마를 지운다.
+ * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 실제 마이그레이션 `0017`(`market_news` 전체)·`0075_market_issues.sql`·
+ * `0077_market_issue_topic_crypto.sql`을 차례로 적용한 뒤 끝나면 스키마를 지운다. 그래서 분석 열(`analyzed_at` 등)이 있는
+ * 진짜 `market_news`에서 `attachAnalysis`의 write-once·`crypto` 수용·배포 순서 폴백까지 같이 본다.
  */
 const URL = process.env.TEST_DATABASE_URL;
 const SCHEMA = `market_issues_test_${process.pid}`;
 
-/** 0073이 열을 더하기 전의 `market_news`(이 마이그레이션이 ALTER하는 대상)와 같은 필수 열. */
-const MARKET_NEWS_BEFORE = `CREATE TABLE "market_news" (
-    "id" text PRIMARY KEY NOT NULL,
-    "symbol" text NOT NULL,
-    "source" text NOT NULL,
-    "url" text NOT NULL UNIQUE,
-    "published_at" timestamp with time zone NOT NULL,
-    "title_en" text NOT NULL
-)`;
-
 /** FK가 `"public"."market_issues"`를 가리키므로 임시 스키마로 바꿔 적용한다(안 그러면 로컬 public 테이블을 본다). */
-const MIGRATION_STATEMENTS = migrationSql
-    .split('--> statement-breakpoint')
+const MIGRATION_STATEMENTS = [marketNewsSql, migrationSql, cryptoTopicSql]
+    .flatMap(sql => sql.split('--> statement-breakpoint'))
     .map(statement => statement.replaceAll('"public".', `"${SCHEMA}".`));
 
 /** drizzle은 PG 에러를 `Failed query`로 감싸므로 제약 이름은 `cause`에 있다. */
@@ -93,6 +88,7 @@ describe.skipIf(!URL)(
         const classification = new DrizzleMarketNewsClassificationRepository(
             db
         );
+        const marketNewsRepo = new DrizzleMarketNewsRepository(db);
 
         const insertNews = (id: string, publishedAt = '2026-12-10T10:00:00Z') =>
             client.unsafe(
@@ -108,7 +104,6 @@ describe.skipIf(!URL)(
                 );
             }
             await admin.unsafe(`CREATE SCHEMA "${SCHEMA}"`);
-            await client.unsafe(MARKET_NEWS_BEFORE);
             await MIGRATION_STATEMENTS.reduce(
                 (previous, statement) =>
                     previous.then(() =>
@@ -472,6 +467,10 @@ describe.skipIf(!URL)(
                 expect(await violatedConstraint(bad({ topic: 'sports' }))).toBe(
                     'market_issues_topic_check'
                 );
+                // 0077이 허용한 암호화폐 시장 전체 사건은 거부하지 않는다.
+                expect(await violatedConstraint(bad({ topic: 'crypto' }))).toBe(
+                    'resolved'
+                );
                 expect(
                     await violatedConstraint(bad({ stage: 'peak' as never }))
                 ).toBe('market_issues_stage_check');
@@ -642,6 +641,142 @@ describe.skipIf(!URL)(
                     (await repo.listActive(1, NOW)).map(i => i.slug)
                 ).toEqual(['p1']);
             });
+
+            it('발행됐어도 브리프 전이면 summaryKo가 null이고 briefVerified가 false다 — 독자용 읽기는 이를 거른다', async () => {
+                await repo.upsertIssue(
+                    issueInput({
+                        slug: 'no-brief',
+                        status: 'published',
+                        lastSeen: hoursAgo(1),
+                    })
+                );
+                await repo.upsertIssue(
+                    issueInput({
+                        slug: 'with-brief',
+                        status: 'published',
+                        summaryKo: '브리프가 붙은 이슈예요.',
+                        verification: {
+                            verdict: 'pass',
+                            reasons: [],
+                            briefVerified: true,
+                        },
+                        lastSeen: hoursAgo(2),
+                    })
+                );
+                const active = await repo.listActive(undefined, NOW);
+                // 저장소 목록은 두 건을 다 돌려준다(거름은 독자용 읽기의 책임이다, MarketIssueRecord JSDoc 참고).
+                expect(active.map(i => i.slug)).toEqual([
+                    'no-brief',
+                    'with-brief',
+                ]);
+                expect(
+                    active.map(i => [
+                        i.slug,
+                        i.summaryKo,
+                        i.verification.briefVerified,
+                    ])
+                ).toEqual([
+                    ['no-brief', null, false],
+                    ['with-brief', '브리프가 붙은 이슈예요.', true],
+                ]);
+                expect(
+                    active.filter(i => i.verification.briefVerified)
+                ).toHaveLength(1);
+            });
+        });
+
+        describe('saveClusterDecision', () => {
+            const countOf = async (table: string): Promise<number> => {
+                const [{ count }] = await client.unsafe(
+                    `SELECT count(*)::int AS count FROM "${table}"`
+                );
+                return count;
+            };
+
+            it('이슈·기사 연결·국면 기록을 한 번에 쓰고, 다시 불러도 중복 없이 같은 결과다', async () => {
+                await insertNews('n1');
+                await insertNews('n2');
+                const input = {
+                    issue: issueInput({ status: 'published' }),
+                    newsIds: ['n1', 'n2'],
+                    stageEvent: {
+                        stage: 'start' as const,
+                        at: hoursAgo(1),
+                        reaction: [{ metric: 'vix_pct', value: 12 }],
+                    },
+                };
+                const first = await repo.saveClusterDecision(input);
+                expect(first.stageEventWritten).toBe(true);
+                expect(first.record.status).toBe('published');
+                const again = await repo.saveClusterDecision(input);
+                expect(again.stageEventWritten).toBe(false);
+                expect(again.record.id).toBe(first.record.id);
+                expect(await countOf('market_issues')).toBe(1);
+                expect(await countOf('market_issue_articles')).toBe(2);
+                expect(await countOf('market_issue_events')).toBe(1);
+            });
+
+            it('국면 기록이 없으면(null) 이슈와 기사 연결만 쓴다', async () => {
+                await insertNews('n1');
+                const result = await repo.saveClusterDecision({
+                    issue: issueInput(),
+                    newsIds: ['n1'],
+                    stageEvent: null,
+                });
+                expect(result.stageEventWritten).toBe(false);
+                expect(await countOf('market_issue_articles')).toBe(1);
+                expect(await countOf('market_issue_events')).toBe(0);
+            });
+
+            it('기사 연결이 FK로 실패하면 이슈 행도 되돌아간다', async () => {
+                await insertNews('n1');
+                expect(
+                    await violatedConstraint(
+                        repo.saveClusterDecision({
+                            issue: issueInput(),
+                            newsIds: ['n1', 'ghost'],
+                            stageEvent: null,
+                        })
+                    )
+                ).toBe('market_issue_articles_news_id_market_news_id_fk');
+                expect(await countOf('market_issues')).toBe(0);
+                expect(await countOf('market_issue_articles')).toBe(0);
+            });
+
+            it('국면 기록이 CHECK로 실패하면 앞서 쓴 이슈·기사 연결도 되돌아간다', async () => {
+                await insertNews('n1');
+                expect(
+                    await violatedConstraint(
+                        repo.saveClusterDecision({
+                            issue: issueInput(),
+                            newsIds: ['n1'],
+                            stageEvent: {
+                                stage: 'peak' as never,
+                                at: NOW,
+                                reaction: null,
+                            },
+                        })
+                    )
+                ).toBe('market_issue_events_stage_check');
+                expect(await countOf('market_issues')).toBe(0);
+                expect(await countOf('market_issue_articles')).toBe(0);
+                expect(await countOf('market_issue_events')).toBe(0);
+            });
+
+            it('저장돼 있던 이슈를 갱신하는 도중 실패하면 갱신 전 값이 남는다', async () => {
+                await repo.upsertIssue(issueInput({ articleCount: 4 }));
+                await expect(
+                    repo.saveClusterDecision({
+                        issue: issueInput({ articleCount: 9 }),
+                        newsIds: ['ghost'],
+                        stageEvent: null,
+                    })
+                ).rejects.toThrow();
+                const stored = await repo.findBySlug(
+                    'fomc-dec-rate-decision-20261210'
+                );
+                expect(stored?.articleCount).toBe(4);
+            });
         });
 
         describe('깨진 행', () => {
@@ -762,6 +897,403 @@ describe.skipIf(!URL)(
             });
         });
 
+        interface NewsSeed {
+            id: string;
+            symbol?: string;
+            source?: string;
+            publishedAt: string;
+            scope: string | null;
+            topic: string | null;
+            eventKey?: string | null;
+            titleKo?: string | null;
+        }
+
+        const seedNews = (row: NewsSeed) =>
+            client.unsafe(
+                `INSERT INTO "market_news" (id, symbol, source, url, published_at, title_en, title_ko, scope, topic, event_key)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+                [
+                    row.id,
+                    row.symbol ?? '__NEWS_GENERAL__',
+                    row.source ?? 'CNBC Television',
+                    `https://example.com/${row.id}`,
+                    row.publishedAt,
+                    `English ${row.id}`,
+                    row.titleKo === undefined
+                        ? `한국어 ${row.id}`
+                        : row.titleKo,
+                    row.scope,
+                    row.topic,
+                    row.eventKey ?? null,
+                ]
+            );
+
+        describe('listWindowArticles', () => {
+            const SINCE = new Date('2026-12-10T09:00:00Z');
+            const UNTIL = new Date('2026-12-10T15:00:00Z');
+            const read = () =>
+                repo.listWindowArticles('__NEWS_GENERAL__', SINCE, UNTIL, 100);
+
+            it('시장 전체 범위로 분류된 일반 피드 기사만 발행 시각 순으로 읽고 열을 모델 모양으로 돌려준다', async () => {
+                await seedNews({
+                    id: 'a-late',
+                    publishedAt: '2026-12-10T14:00:00Z',
+                    scope: 'market',
+                    topic: 'macro_surprise',
+                    eventKey: 'us-cpi-november-2026',
+                    source: 'Fox Business',
+                });
+                await seedNews({
+                    id: 'z-early',
+                    publishedAt: '2026-12-10T10:00:00Z',
+                    scope: 'market',
+                    topic: 'crypto',
+                });
+                const rows = await read();
+                expect(rows.map(r => r.id)).toEqual(['z-early', 'a-late']);
+                expect(rows[1]).toEqual({
+                    id: 'a-late',
+                    outlet: 'Fox Business',
+                    publishedAt: new Date('2026-12-10T14:00:00Z'),
+                    titleKo: '한국어 a-late',
+                    topic: 'macro_surprise',
+                    eventKey: 'us-cpi-november-2026',
+                });
+                expect(rows[0]?.topic).toBe('crypto');
+            });
+
+            it('섹터·개별 범위, other 주제, 미분류, 한국어 제목 없는 행, 다른 버킷은 읽지 않는다', async () => {
+                const base = { publishedAt: '2026-12-10T12:00:00Z' };
+                await seedNews({
+                    ...base,
+                    id: 'sector',
+                    scope: 'sector',
+                    topic: 'megacap',
+                });
+                await seedNews({
+                    ...base,
+                    id: 'single',
+                    scope: 'single',
+                    topic: 'megacap',
+                });
+                await seedNews({
+                    ...base,
+                    id: 'other',
+                    scope: 'market',
+                    topic: 'other',
+                });
+                await seedNews({
+                    ...base,
+                    id: 'null-topic',
+                    scope: 'market',
+                    topic: null,
+                });
+                await seedNews({
+                    ...base,
+                    id: 'null-scope',
+                    scope: null,
+                    topic: 'fiscal',
+                });
+                await seedNews({
+                    ...base,
+                    id: 'no-title',
+                    scope: 'market',
+                    topic: 'fiscal',
+                    titleKo: null,
+                });
+                await seedNews({
+                    ...base,
+                    id: 'forex',
+                    scope: 'market',
+                    topic: 'fiscal',
+                    symbol: '__NEWS_FOREX__',
+                });
+                await seedNews({
+                    ...base,
+                    id: 'ok',
+                    scope: 'market',
+                    topic: 'fiscal',
+                });
+                expect((await read()).map(r => r.id)).toEqual(['ok']);
+            });
+
+            it('창 경계는 포함하고 1초 밖은 뺀다', async () => {
+                const row = (id: string, publishedAt: string) =>
+                    seedNews({
+                        id,
+                        publishedAt,
+                        scope: 'market',
+                        topic: 'fiscal',
+                    });
+                await row('before', '2026-12-10T08:59:59Z');
+                await row('since', '2026-12-10T09:00:00Z');
+                await row('until', '2026-12-10T15:00:00Z');
+                await row('after', '2026-12-10T15:00:01Z');
+                expect((await read()).map(r => r.id)).toEqual([
+                    'since',
+                    'until',
+                ]);
+            });
+
+            it('상한을 넘으면 이른 기사부터 limit건만 읽는다', async () => {
+                await Promise.all(
+                    [10, 11, 12].map(hour =>
+                        seedNews({
+                            id: `h${hour}`,
+                            publishedAt: `2026-12-10T${hour}:00:00Z`,
+                            scope: 'market',
+                            topic: 'fiscal',
+                        })
+                    )
+                );
+                const rows = await repo.listWindowArticles(
+                    '__NEWS_GENERAL__',
+                    SINCE,
+                    UNTIL,
+                    2
+                );
+                expect(rows.map(r => r.id)).toEqual(['h10', 'h11']);
+            });
+
+            it('발행 시각이 같으면 id 순이라 읽을 때마다 같은 순서다', async () => {
+                const publishedAt = '2026-12-10T12:00:00Z';
+                await seedNews({
+                    id: 'b',
+                    publishedAt,
+                    scope: 'market',
+                    topic: 'fiscal',
+                });
+                await seedNews({
+                    id: 'a',
+                    publishedAt,
+                    scope: 'market',
+                    topic: 'fiscal',
+                });
+                expect((await read()).map(r => r.id)).toEqual(['a', 'b']);
+            });
+        });
+
+        describe('listArticlesOfIssues', () => {
+            it('이슈 id가 비면 빈 배열이다', async () => {
+                await expect(repo.listArticlesOfIssues([])).resolves.toEqual(
+                    []
+                );
+            });
+
+            it('요청한 이슈의 기사만 발행 시각 순으로, 창과 상관없이 전부 돌려준다', async () => {
+                const a = await repo.upsertIssue(
+                    issueInput({ slug: 'issue-a' })
+                );
+                const b = await repo.upsertIssue(
+                    issueInput({ slug: 'issue-b' })
+                );
+                await seedNews({
+                    id: 'old',
+                    publishedAt: '2026-12-08T03:00:00Z',
+                    scope: 'market',
+                    topic: 'fiscal',
+                    eventKey: 'us-government-shutdown-2026',
+                    source: 'Reuters',
+                });
+                await seedNews({
+                    id: 'new',
+                    publishedAt: '2026-12-10T11:00:00Z',
+                    scope: 'market',
+                    topic: 'fiscal',
+                });
+                await seedNews({
+                    id: 'elsewhere',
+                    publishedAt: '2026-12-10T12:00:00Z',
+                    scope: 'market',
+                    topic: 'fiscal',
+                });
+                await repo.attachArticles(a.id, ['new', 'old']);
+                await repo.attachArticles(b.id, ['elsewhere']);
+                const links = await repo.listArticlesOfIssues([a.id]);
+                expect(links.map(l => [l.issueId, l.article.id])).toEqual([
+                    [a.id, 'old'],
+                    [a.id, 'new'],
+                ]);
+                expect(links[0]?.article).toEqual({
+                    id: 'old',
+                    outlet: 'Reuters',
+                    publishedAt: new Date('2026-12-08T03:00:00Z'),
+                    titleKo: '한국어 old',
+                    topic: 'fiscal',
+                    eventKey: 'us-government-shutdown-2026',
+                });
+            });
+
+            it('여러 이슈를 한 번에 읽는다', async () => {
+                const a = await repo.upsertIssue(
+                    issueInput({ slug: 'issue-a' })
+                );
+                const b = await repo.upsertIssue(
+                    issueInput({ slug: 'issue-b' })
+                );
+                await seedNews({
+                    id: 'n1',
+                    publishedAt: '2026-12-10T11:00:00Z',
+                    scope: 'market',
+                    topic: 'fiscal',
+                });
+                await seedNews({
+                    id: 'n2',
+                    publishedAt: '2026-12-10T12:00:00Z',
+                    scope: 'market',
+                    topic: 'fiscal',
+                });
+                await repo.attachArticles(a.id, ['n1']);
+                await repo.attachArticles(b.id, ['n2']);
+                const links = await repo.listArticlesOfIssues([a.id, b.id]);
+                expect(links.map(l => [l.issueId, l.article.id])).toEqual([
+                    [a.id, 'n1'],
+                    [b.id, 'n2'],
+                ]);
+            });
+
+            it('한국어 제목이 없으면 영어 제목으로, 주제가 없으면 other로 받친다', async () => {
+                const a = await repo.upsertIssue(
+                    issueInput({ slug: 'issue-a' })
+                );
+                await seedNews({
+                    id: 'bare',
+                    publishedAt: '2026-12-10T11:00:00Z',
+                    scope: null,
+                    topic: null,
+                    titleKo: null,
+                });
+                await repo.attachArticles(a.id, ['bare']);
+                const [link] = await repo.listArticlesOfIssues([a.id]);
+                expect(link?.article.titleKo).toBe('English bare');
+                expect(link?.article.topic).toBe('other');
+            });
+        });
+
+        describe('attachAnalysis(진짜 market_news)', () => {
+            const analysis = {
+                titleKo: '연준, 금리 동결',
+                bodyKo: null,
+                summaryKo: '요약이에요.',
+                sentiment: 'neutral' as const,
+                category: 'macro' as const,
+                priceImpact: 'low' as const,
+            };
+            const readNews = async (id: string) => {
+                const [row] = await client.unsafe(
+                    `SELECT title_ko, scope, topic, event_key, analyzed_at FROM "market_news" WHERE id = '${id}'`
+                );
+                return row;
+            };
+
+            it('분석과 분류를 한 UPDATE로 쓰고 crypto 주제를 거부하지 않는다', async () => {
+                await insertNews('a1');
+                await marketNewsRepo.attachAnalysis('a1', {
+                    ...analysis,
+                    scope: 'market',
+                    topic: 'crypto',
+                    eventKey: 'crypto-selloff-2026-12',
+                });
+                const row = await readNews('a1');
+                expect(row).toMatchObject({
+                    title_ko: '연준, 금리 동결',
+                    scope: 'market',
+                    topic: 'crypto',
+                    event_key: 'crypto-selloff-2026-12',
+                });
+                expect(row.analyzed_at).not.toBeNull();
+            });
+
+            it('write-once: 두 번째 호출은 분석도 분류도 덮어쓰지 않는다', async () => {
+                await insertNews('a1');
+                await marketNewsRepo.attachAnalysis('a1', {
+                    ...analysis,
+                    scope: 'market',
+                    topic: 'monetary_policy',
+                    eventKey: 'fomc-dec-rate-decision',
+                });
+                await marketNewsRepo.attachAnalysis('a1', {
+                    ...analysis,
+                    titleKo: '다른 제목',
+                    scope: 'single',
+                    topic: 'megacap',
+                    eventKey: null,
+                });
+                expect(await readNews('a1')).toMatchObject({
+                    title_ko: '연준, 금리 동결',
+                    scope: 'market',
+                    topic: 'monetary_policy',
+                    event_key: 'fomc-dec-rate-decision',
+                });
+            });
+
+            it('분류 없는 옛 카드는 분류 열을 NULL로 둔다', async () => {
+                await insertNews('a1');
+                await marketNewsRepo.attachAnalysis('a1', analysis);
+                expect(await readNews('a1')).toMatchObject({
+                    scope: null,
+                    topic: null,
+                    event_key: null,
+                });
+            });
+
+            describe('0077이 아직 안 나간 DB(옛 topic CHECK)', () => {
+                const OLD_SET =
+                    "'monetary_policy','macro_surprise','fiscal','trade_sanctions','war_conflict','financial_system','market_structure','megacap','other'";
+                const swapCheck = (valuesSql: string) =>
+                    client.unsafe(
+                        `ALTER TABLE "market_news" DROP CONSTRAINT "market_news_topic_check";
+                         ALTER TABLE "market_news" ADD CONSTRAINT "market_news_topic_check" CHECK ("topic" IN (${valuesSql})) NOT VALID`
+                    );
+                const NEW_SET = OLD_SET.replace("'other'", "'crypto','other'");
+
+                beforeEach(async () => {
+                    await swapCheck(OLD_SET);
+                    vi.spyOn(console, 'warn').mockImplementation(() => {});
+                });
+
+                afterEach(async () => {
+                    vi.restoreAllMocks();
+                    await swapCheck(NEW_SET);
+                });
+
+                it('crypto 행은 분석을 잃지 않고 topic만 NULL로 저장된다', async () => {
+                    await insertNews('a1');
+                    await marketNewsRepo.attachAnalysis('a1', {
+                        ...analysis,
+                        scope: 'market',
+                        topic: 'crypto',
+                        eventKey: 'crypto-selloff-2026-12',
+                    });
+                    const row = await readNews('a1');
+                    expect(row).toMatchObject({
+                        title_ko: '연준, 금리 동결',
+                        scope: 'market',
+                        topic: null,
+                        event_key: 'crypto-selloff-2026-12',
+                    });
+                    expect(row.analyzed_at).not.toBeNull();
+                    expect(console.warn).toHaveBeenCalledWith(
+                        expect.stringContaining('retrying without topic')
+                    );
+                });
+
+                it('옛 집합 안의 주제는 폴백 없이 그대로 저장된다', async () => {
+                    await insertNews('a1');
+                    await marketNewsRepo.attachAnalysis('a1', {
+                        ...analysis,
+                        scope: 'market',
+                        topic: 'fiscal',
+                        eventKey: null,
+                    });
+                    expect(await readNews('a1')).toMatchObject({
+                        topic: 'fiscal',
+                    });
+                    expect(console.warn).not.toHaveBeenCalled();
+                });
+            });
+        });
+
         describe('updateNewsClassification', () => {
             const readNews = async (id: string) => {
                 const [row] = await client.unsafe(
@@ -802,6 +1334,20 @@ describe.skipIf(!URL)(
                     scope: 'single',
                     topic: 'megacap',
                     event_key: null,
+                });
+            });
+
+            it('0077 이후 crypto 주제를 저장한다', async () => {
+                await insertNews('n1');
+                await classification.updateNewsClassification('n1', {
+                    scope: 'market',
+                    topic: 'crypto',
+                    eventKey: 'crypto-selloff-2026-12',
+                });
+                expect(await readNews('n1')).toEqual({
+                    scope: 'market',
+                    topic: 'crypto',
+                    event_key: 'crypto-selloff-2026-12',
                 });
             });
 
