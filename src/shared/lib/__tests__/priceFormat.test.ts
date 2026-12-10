@@ -272,6 +272,12 @@ describe('formatPrefixedMoney', () => {
         expect(formatPrefixedMoney(0, '$')).toBe('$0.00');
     });
 
+    it('센트 경계는 위로 반올림한다(부동소수 오차로 1센트 어긋나지 않는다)', () => {
+        expect(formatPrefixedMoney(150.005, '$')).toBe('$150.01');
+        expect(formatPrefixedMoney(10.005, '$')).toBe('$10.01');
+        expect(formatPrefixedMoney(-150.005, '$')).toBe('-$150.01');
+    });
+
     it('기호가 비어 있으면 숫자만 최대 둘째 자리로 낸다', () => {
         expect(formatPrefixedMoney(2650.3, '')).toBe('2,650.3');
     });

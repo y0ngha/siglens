@@ -82,8 +82,8 @@ function formatElapsed(ms: number): string {
 }
 
 /**
- * 프롬프트 형식 예시에 쓰는 가상의 코인. 실제 코인(예전에는 BTC)을 예시로 들면 모델이 모르는 코인에도 그 이름을 그대로
- * 돌려줘 `VIDTUSD`가 "비트코인"으로 저장됐다(2026-06 시드). 예시는 어느 실제 코인과도 겹치지 않아야 한다.
+ * 프롬프트 형식 예시에 쓰는 가상의 코인. 예시는 어느 실제 코인과도 겹치지 않아야 한다. 실제 코인을 예시로 쓰면 모델이
+ * 모르는 코인에도 그 이름을 그대로 베껴 돌려준다.
  */
 const EXAMPLE_SYMBOL = 'EXMPUSD';
 const EXAMPLE_KOREAN_NAME = '예시코인';
@@ -91,23 +91,16 @@ const EXAMPLE_KOREAN_NAME = '예시코인';
 /**
  * 모델이 모르는 코인에 다른 코인의 이름(대표 사례: 비트코인)이나 프롬프트 예시를 베껴 돌려준 경우를 가려낸다.
  *
- * 이 거름은 앞으로 쓰는 값만 막는다. 이미 `crypto_assets.korean_name`에 잘못 저장된 행(예: `VIDTUSD` = "비트코인")은
- * 이 스크립트가 `korean_name IS NULL`인 행만 고르므로 다시 번역되지 않는다. 기존 오염 행은 별도 정리(해당 행을 NULL로
- * 되돌린 뒤 재시드)가 필요하다.
+ * 이 거름은 새로 쓰는 값만 막는다. 이 스크립트는 `korean_name IS NULL`인 행만 고르므로 이미 잘못 저장된 행은 다시
+ * 번역되지 않는다. 그런 행은 NULL로 되돌린 뒤 재시드해야 한다.
+ *
+ * 키는 보호할 이름, 값은 그 이름을 써도 되는 심볼 집합이다. 비트코인에 1:1로 연동된 래핑 코인은 한국에서도 "비트코인"으로
+ * 통용되므로 허용한다. 집합에 없는 심볼이 그 이름을 돌려주면 건너뛴다. 새 래핑 BTC 심볼은 여기에 명시적으로 더한다
+ * (패턴 매칭은 `WBTC` 계열 이름이 달라 오탐이 난다).
  */
-const BORROWED_KOREAN_NAMES: Readonly<Record<string, string>> = {
-    BTCUSD: '비트코인',
+const PROTECTED_KOREAN_NAMES: Readonly<Record<string, ReadonlySet<string>>> = {
+    비트코인: new Set(['BTCUSD', 'WBTCUSD']),
 };
-
-/**
- * 이름의 주인으로 인정하는 심볼 허용 목록. 비트코인에 1:1로 연동된 래핑 코인은 한국에서도 "비트코인"으로 통용되므로
- * 그 이름을 그대로 저장해도 베낀 것이 아니다. 목록에 없는 심볼은 모두 건너뛴다. 새 래핑 BTC 심볼을 인정하려면 여기에
- * 명시적으로 더한다(패턴 매칭은 하지 않는다: `WBTC` 계열 이름이 달라 오탐이 난다).
- */
-const BITCOIN_NAME_ALLOWED_SYMBOLS: ReadonlySet<string> = new Set([
-    'BTCUSD',
-    'WBTCUSD',
-]);
 
 interface PendingRequest {
     /** Canonical crypto symbol (e.g. "BTCUSD"), used as metadata.id for id-based response matching. */
@@ -201,18 +194,11 @@ interface UpsertRow {
     koreanName: string;
 }
 
-/** 다른 코인의 이름(`BORROWED_KOREAN_NAMES`)이나 프롬프트 예시를 그대로 가져왔는가. 그 이름의 주인 코인 자신은 해당하지 않는다. */
+/** 다른 코인의 이름(`PROTECTED_KOREAN_NAMES`)이나 프롬프트 예시를 그대로 가져왔는가. 그 이름을 써도 되는 심볼은 해당하지 않는다. */
 function isBorrowedName(symbol: string, koreanName: string): boolean {
     if (koreanName === EXAMPLE_KOREAN_NAME) return true;
-    if (
-        BITCOIN_NAME_ALLOWED_SYMBOLS.has(symbol.toUpperCase()) &&
-        koreanName === BORROWED_KOREAN_NAMES.BTCUSD
-    ) {
-        return false;
-    }
-    return Object.entries(BORROWED_KOREAN_NAMES).some(
-        ([owner, name]) => owner !== symbol && name === koreanName
-    );
+    if (!Object.hasOwn(PROTECTED_KOREAN_NAMES, koreanName)) return false;
+    return !PROTECTED_KOREAN_NAMES[koreanName].has(symbol.toUpperCase());
 }
 
 /**

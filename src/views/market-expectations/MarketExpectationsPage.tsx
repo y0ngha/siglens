@@ -14,6 +14,7 @@ import {
 } from '@/shared/i18n/locales';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
+import { READING_COLUMN_CLASSES } from '@/shared/lib/readingColumnStyles';
 import type { FaqItem } from '@/shared/lib/seo';
 import { AskSiglensAiLink } from '@/shared/ui/AskSiglensAiLink';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
@@ -113,10 +114,10 @@ export async function MarketExpectationsPage({
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
             <Breadcrumb
-                className="mx-auto w-full max-w-3xl"
+                className={READING_COLUMN_CLASSES}
                 trail={[{ label: t('title') }]}
             />
-            <div className="mx-auto w-full max-w-3xl">
+            <div className={READING_COLUMN_CLASSES}>
                 <div lang="ko">
                     <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
                         {t('title')}

@@ -21,7 +21,7 @@ interface BreadcrumbProps {
     readonly trail: readonly BreadcrumbCrumb[];
     /**
      * 본문이 `page-container`보다 좁은 열에 가운데 정렬된 화면은 이동 경로도 같은 열에 맞춘다
-     * (`mx-auto w-full max-w-3xl`). 없으면 컨테이너 왼쪽 끝에 붙는다.
+     * (`READING_COLUMN_CLASSES`). 없으면 컨테이너 왼쪽 끝에 붙는다.
      */
     readonly className?: string;
 }

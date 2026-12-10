@@ -15,6 +15,7 @@ import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
 import { formatKoreanDate } from '@/shared/lib/legal';
+import { READING_COLUMN_CLASSES } from '@/shared/lib/readingColumnStyles';
 import { AskSiglensAiLink } from '@/shared/ui/AskSiglensAiLink';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
@@ -112,13 +113,13 @@ export async function MarketArticlePage({
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
             <Breadcrumb
-                className="mx-auto w-full max-w-3xl"
+                className={READING_COLUMN_CLASSES}
                 trail={[
                     { label: t('hubTitle'), href: MARKET_DAILY_PATH },
                     { label: article.title },
                 ]}
             />
-            <article lang="ko" className="mx-auto w-full max-w-3xl">
+            <article lang="ko" className={READING_COLUMN_CLASSES}>
                 <header>
                     <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
                         {article.title}

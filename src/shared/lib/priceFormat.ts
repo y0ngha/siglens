@@ -32,7 +32,11 @@ export function formatUsdPrice(price: number): string {
  */
 export function formatPrefixedMoney(value: number, prefix: string): string {
     if (prefix === '') return formatUsdPrice(value);
-    const body = Math.abs(value).toLocaleString('en-US', {
+    // 센트 경계(150.005)에서 `toLocaleString` 자체 반올림은 이진 부동소수 때문에 1센트 어긋난다. 상대 epsilon만큼
+    // 밀어 올린 뒤 먼저 센트로 맞추고, 문자열 변환은 이미 맞춘 값에만 쓴다(`roundMoney`와 같은 규칙, NC-2).
+    const cents =
+        Math.round(Math.abs(value) * (1 + Number.EPSILON) * 100) / 100;
+    const body = cents.toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     });

@@ -104,7 +104,9 @@ export default async function MarketDailyArticleRoute({
         // 글에 박제된 이슈 링크가 아직 열리는지 가르는 현재 공개 목록(24시간 캐시, 요청마다 DB를 읽지 않는다).
         loadPublicIssueSlugSet(),
     ]);
-    // 이슈 공개 목록을 못 읽은 렌더는 글의 이슈 링크를 전부 닫은 채 굳는다. 글 읽기 실패와 같이 재생성 주기를 낮춘다.
+    // AP-1은 선택적 보강의 읽기 실패로 revalidate를 낮추지 않게 하지만 여기는 일부러 낮춘다. 이슈 공개 목록을 못 읽은 렌더는
+    // 글의 이슈 링크를 전부 닫은 채 굳는데, 링크가 사라지는 것은 사용자에게 보이는 손실이라 곧 복구되도록 재생성 주기를
+    // 줄인다(CM-6).
     if (publicIssueSlugs === null) await shortenRevalidateForRuntimeDegrade();
     const emitJsonLd = locale === DEFAULT_LOCALE && isArticleIndexable(article);
     return (

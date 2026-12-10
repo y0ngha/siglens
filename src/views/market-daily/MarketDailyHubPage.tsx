@@ -5,6 +5,7 @@ import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard'
 import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { formatKoreanDate } from '@/shared/lib/legal';
+import { READING_COLUMN_CLASSES } from '@/shared/lib/readingColumnStyles';
 import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
@@ -68,10 +69,10 @@ export async function MarketDailyHubPage({
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
             <Breadcrumb
-                className="mx-auto w-full max-w-3xl"
+                className={READING_COLUMN_CLASSES}
                 trail={[{ label: t('hubTitle') }]}
             />
-            <div className="mx-auto w-full max-w-3xl">
+            <div className={READING_COLUMN_CLASSES}>
                 <div lang="ko">
                     <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
                         {t('hubTitle')}

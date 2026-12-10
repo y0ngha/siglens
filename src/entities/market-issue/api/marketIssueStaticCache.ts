@@ -48,7 +48,10 @@ const SITEMAP_LIST_CACHE_SECONDS = SECONDS_PER_QUARTER_DAY;
 /** 사이트맵에 싣는 이슈를 읽는 상한. 90일에 주 2~5건이라 한참 위다. */
 const SITEMAP_ISSUE_LIMIT = 500;
 
-/** 공개 슬러그를 읽는 상한. 90일에 주 2~5건이라 한참 위다. */
+/**
+ * 공개 슬러그를 읽는 상한. 슬러그만 읽는 가벼운 쿼리라 넉넉히 잡았다. 기간 제한이 없어 공개 이슈가 이 수를 넘으면 가장
+ * 오래된 이슈부터 집합에서 빠지고, 그 이슈를 가리키는 옛 시장 글의 링크는 닫힌다(404로 가는 링크보다 낫다).
+ */
 const PUBLIC_SLUGS_LIMIT = 2000;
 
 /** 이슈 한 건의 페이지 데이터. */
@@ -231,7 +234,8 @@ export const loadIssueSitemapItemsStatic = cache(
 
 /**
  * 공개 중인 이슈 슬러그의 집합. 읽지 못하면 `null`이다 — 호출부가 링크를 그리지 않는다(알 수 없는 이슈로 가는 링크는 404일
- * 수 있어서). 읽기 실패가 호출 페이지의 재생성 주기를 낮추지 않는다(선택적 보강, `src/app/CLAUDE.md#AP-1`).
+ * 수 있어서). 이 함수 자체는 재생성 주기를 건드리지 않는다. 링크가 전부 닫힌 채 굳으면 눈에 보이는 손실이라, 호출 페이지는
+ * `null`일 때 재생성 주기를 짧게 낮춰 곧 복구되게 한다(선택적 보강을 revalidate에 반영하지 않는 AP-1의 예외).
  */
 export async function loadPublicIssueSlugSet(): Promise<ReadonlySet<string> | null> {
     const load = await loadPublicIssueSlugsStatic();
