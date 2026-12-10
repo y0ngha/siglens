@@ -540,6 +540,13 @@
       "when": 1796922375326,
       "tag": "0076_market_expectations",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796927917056,
+      "tag": "0077_market_issue_topic_crypto",
+      "breakpoints": true
     }
   ]
 }

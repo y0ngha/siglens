@@ -10,13 +10,16 @@ import {
     loadExpectations,
 } from '@/entities/market-expectations/api/loadExpectations';
 import { revalidateIfBucketChanged } from '@/entities/market-expectations/api/revalidateMarketExpectations';
+import { DrizzleMarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { markCronIngested } from '@/entities/market-news/api/marketNewsRefreshFlags';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
 import { isMarketExpectationsEnabled } from '@/shared/api/marketExpectationsEnabled';
+import { isMarketIssuesEnabled } from '@/shared/api/marketIssuesEnabled';
 import { isMarketPulseNewsEnabled } from '@/shared/api/marketPulseEnabled';
 import { getYahooChartQuotes } from '@/shared/api/yahoo/yahooChartQuote';
+import { MARKET_ISSUE_WINDOW_ARTICLE_LIMIT } from '@/shared/config/marketIssues';
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
@@ -95,6 +98,7 @@ export function createMarketPulseDeps(): MarketPulseDeps {
     const { db } = getDatabaseClient();
     const snapshots = new DrizzleMacroSnapshotRepository(db);
     const calendar = new DrizzleEconomicCalendarRepository(db);
+    const issueRepo = new DrizzleMarketIssueRepository(db);
     return {
         fetchFmpQuotes,
         fetchYahooQuotes,
@@ -127,6 +131,37 @@ export function createMarketPulseDeps(): MarketPulseDeps {
                 revalidateIfBucketChanged(previous, next),
             alertSlot: redisExpectationsAlertSlot,
             announcedSince: fromEt => calendar.listAnnouncedSince('US', fromEt),
+            readMacroRange: (instrument, from, to) =>
+                snapshots.readRange(instrument, from, to),
+        },
+        issues: {
+            isEnabled: isMarketIssuesEnabled,
+            repo: issueRepo,
+            listWindowArticles: (since, until) =>
+                issueRepo.listWindowArticles(
+                    CATEGORY_CONFIG.general.sentinel,
+                    since,
+                    until,
+                    MARKET_ISSUE_WINDOW_ARTICLE_LIMIT
+                ),
+            listCalendar: async (fromDate, toDate) => {
+                const [us, kr] = await Promise.all([
+                    calendar.listInRange(fromDate, toDate, 'US'),
+                    calendar.listInRange(fromDate, toDate, 'KR'),
+                ]);
+                return [
+                    ...us.map(row => ({
+                        country: 'US' as const,
+                        dateEt: row.date,
+                        event: row.event,
+                    })),
+                    ...kr.map(row => ({
+                        country: 'KR' as const,
+                        dateEt: row.date,
+                        event: row.event,
+                    })),
+                ];
+            },
             readMacroRange: (instrument, from, to) =>
                 snapshots.readRange(instrument, from, to),
         },

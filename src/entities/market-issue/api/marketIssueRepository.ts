@@ -1,12 +1,16 @@
 import 'server-only';
 import {
     and,
+    asc,
     desc,
     eq,
     gte,
     inArray,
+    isNotNull,
     like,
     lt,
+    lte,
+    ne,
     sql,
     type SQL,
 } from 'drizzle-orm';
@@ -18,6 +22,7 @@ import {
     marketIssueArticles,
     marketIssueEvents,
     marketIssues,
+    marketNews,
 } from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
 import { withRetry } from '@/shared/lib/withRetry';
@@ -26,11 +31,20 @@ import { MarketIssueRowError } from '../lib/parseIssueJson';
 import {
     MARKET_ISSUE_ACTIVE_LIMIT,
     MARKET_ISSUE_QUIET_HOURS,
+    type IssueClusterArticle,
+    type MarketIssueClusterSaveInput,
+    type MarketIssueClusterSaveResult,
     type MarketIssueReactionEntry,
     type MarketIssueRecord,
     type MarketIssueStage,
     type MarketIssueUpsertInput,
 } from '../model';
+
+/** 이슈에 이어진 기사 한 건: 어느 이슈인지와 묶기가 읽는 기사 열. */
+export interface IssueArticleLink {
+    issueId: string;
+    article: IssueClusterArticle;
+}
 
 export interface MarketIssueRepository {
     /**
@@ -63,14 +77,46 @@ export interface MarketIssueRepository {
         at: Date,
         reaction: MarketIssueReactionEntry[] | null
     ): Promise<boolean>;
+    /**
+     * 묶음 하나의 판정 결과를 **한 트랜잭션**으로 저장한다: 이슈 upsert + 기사 잇기 + 국면 변경 기록. 셋 중 하나가
+     * 던지면 전부 되돌아간다 — 이슈 행만 남고 기사 연결·국면 기록이 빠진 채로 다음 tick이 `stageChanged`를 다시
+     * 계산하지 못하는 반쯤 쓴 상태를 막는다. 트랜잭션 전체를 일시 오류 재시도로 감싼다(안쪽 쿼리는 재시도하지 않는다).
+     * 각 부분의 규칙은 `upsertIssue`·`attachArticles`·`recordStageEvent`와 같다.
+     */
+    saveClusterDecision(
+        input: MarketIssueClusterSaveInput
+    ): Promise<MarketIssueClusterSaveResult>;
     /** 같은 시장의 열린 이슈(`candidate`·`published`, 마지막 기사가 48시간 안). 최근 순. 묶기 후보다. 깨진 행은 건너뛰고 로그를 남긴다. */
     findOpen(market: string, now?: Date): Promise<MarketIssueRecord[]>;
     /** 단건 읽기: 행이 깨졌으면 `MarketIssueRowError`를 던진다(목록과 달리 건너뛰지 않는다). */
     findBySlug(slug: string): Promise<MarketIssueRecord | null>;
-    /** 화면에 올릴 활성 이슈: `published`이고 마지막 기사가 48시간 안, 최근 순, 기본 3건. 깨진 행은 건너뛰고 로그를 남긴다. */
+    /**
+     * 활성 이슈: `published`이고 마지막 기사가 48시간 안, 최근 순, 기본 3건. 깨진 행은 건너뛰고 로그를 남긴다.
+     *
+     * 주의: `published`는 **판정**을 통과했다는 뜻일 뿐이다. 요약은 브리프 단계가 나중에 채우므로 이 목록에는
+     * `summaryKo`가 `null`이고 `verification.briefVerified`가 `false`인 이슈가 들어 있다. 독자에게 보이는 읽기(화면·
+     * sitemap·메타)는 `briefVerified`가 참인 이슈만(또는 `summaryKo`가 `null`이 아닌 이슈만) 올려야 한다.
+     */
     listActive(limit?: number, now?: Date): Promise<MarketIssueRecord[]>;
     /** 마지막 기사가 `quietHours`보다 오래된 `candidate`·`published`를 `retired`로 내린다. 내린 수를 돌려준다. */
     retireQuiet(now: Date, quietHours?: number): Promise<number>;
+    /**
+     * 이슈들에 이어진 기사(창 밖의 옛 기사까지 전부, 발행 시각 순). 묶기가 열린 이슈의 사건 키 목록·다수 주제를 만드는 데 쓴다.
+     * 이슈 id 배열이 비면 DB를 부르지 않고 빈 배열이다.
+     */
+    listArticlesOfIssues(
+        issueIds: readonly string[]
+    ): Promise<IssueArticleLink[]>;
+    /**
+     * 새 이슈 후보 기사: `sentinel` 버킷에서 `[since, until]`에 발행됐고, 카드 분석이 `market` 범위·`other` 아닌 주제로
+     * 분류한 기사. 발행 시각 순, 최대 `limit`건. 분류가 안 된 행·한국어 제목이 없는 행은 읽지 않는다.
+     */
+    listWindowArticles(
+        sentinel: string,
+        since: Date,
+        until: Date,
+        limit: number
+    ): Promise<IssueClusterArticle[]>;
     /** `prefix`로 시작하는 슬러그 전부. 슬러그 충돌을 `uniqueIssueSlug`로 풀 때 쓴다. */
     listSlugsWithPrefix(prefix: string): Promise<string[]>;
 }
@@ -100,135 +146,177 @@ function cutoff(now: Date, hours: number): Date {
     return new Date(now.getTime() - hours * MS_PER_HOUR);
 }
 
+/** 최상위 DB와 트랜잭션 핸들이 같이 만족하는 최소 모양: 아래 쓰기 함수는 둘 다에서 돈다. */
+type IssueWriter = Pick<SiglensDatabase, 'insert'>;
+
+async function insertIssue(
+    db: IssueWriter,
+    input: MarketIssueUpsertInput
+): Promise<MarketIssueRecord> {
+    const [row] = await db
+        .insert(marketIssues)
+        .values({
+            slug: input.slug,
+            market: input.market,
+            topic: input.topic,
+            eventKey: input.eventKey,
+            titleKo: input.titleKo,
+            summaryKo: input.summaryKo,
+            stage: input.stage,
+            status: input.status,
+            scheduled: input.scheduled,
+            firstSeen: input.firstSeen,
+            lastSeen: input.lastSeen,
+            articleCount: input.articleCount,
+            outletCount: input.outletCount,
+            reaction: input.reaction,
+            verification: input.verification,
+            indexable: input.indexable,
+        })
+        .onConflictDoUpdate({
+            target: marketIssues.slug,
+            set: {
+                market: keepStoredOr(
+                    sql`${marketIssues.market}`,
+                    sql`excluded.market`
+                ),
+                topic: keepStoredOr(
+                    sql`${marketIssues.topic}`,
+                    sql`excluded.topic`
+                ),
+                eventKey: sql`coalesce(excluded.event_key, ${marketIssues.eventKey})`,
+                titleKo: keepStoredOr(
+                    sql`${marketIssues.titleKo}`,
+                    sql`excluded.title_ko`
+                ),
+                summaryKo: sql`coalesce(excluded.summary_ko, ${marketIssues.summaryKo})`,
+                stage: keepStoredOr(
+                    sql`${marketIssues.stage}`,
+                    sql`excluded.stage`
+                ),
+                status: keepStoredOr(
+                    sql`${marketIssues.status}`,
+                    sql`excluded.status`
+                ),
+                scheduled: sql`${marketIssues.scheduled} or excluded.scheduled`,
+                firstSeen: sql`least(${marketIssues.firstSeen}, excluded.first_seen)`,
+                lastSeen: sql`greatest(${marketIssues.lastSeen}, excluded.last_seen)`,
+                articleCount: sql`greatest(${marketIssues.articleCount}, excluded.article_count)`,
+                outletCount: sql`greatest(${marketIssues.outletCount}, excluded.outlet_count)`,
+                reaction: keepStoredOr(
+                    sql`${marketIssues.reaction}`,
+                    sql`excluded.reaction`
+                ),
+                verification: keepStoredOr(
+                    sql`${marketIssues.verification}`,
+                    sql`excluded.verification`
+                ),
+                indexable: keepStoredOr(
+                    sql`${marketIssues.indexable}`,
+                    sql`excluded.indexable`
+                ),
+                updatedAt: sql`now()`,
+            },
+        })
+        .returning();
+    if (row === undefined) {
+        throw new Error(
+            `[market-issue] upsert returned no row: slug=${input.slug}`
+        );
+    }
+    return toIssueRecord(row);
+}
+
+async function insertArticleLinks(
+    db: IssueWriter,
+    issueId: string,
+    newsIds: readonly string[]
+): Promise<number> {
+    const ids = [...new Set(newsIds)];
+    if (ids.length === 0) return 0;
+    const written = await db
+        .insert(marketIssueArticles)
+        .values(ids.map(newsId => ({ issueId, newsId })))
+        .onConflictDoNothing({
+            target: [marketIssueArticles.issueId, marketIssueArticles.newsId],
+        })
+        .returning({ newsId: marketIssueArticles.newsId });
+    return written.length;
+}
+
+async function insertStageEvent(
+    db: IssueWriter,
+    issueId: string,
+    stage: MarketIssueStage,
+    at: Date,
+    reaction: MarketIssueReactionEntry[] | null
+): Promise<boolean> {
+    const written = await db
+        .insert(marketIssueEvents)
+        .values({ issueId, stage, at, reaction })
+        .onConflictDoNothing({
+            target: [
+                marketIssueEvents.issueId,
+                marketIssueEvents.stage,
+                marketIssueEvents.at,
+            ],
+        })
+        .returning({ id: marketIssueEvents.id });
+    return written.length > 0;
+}
+
 export class DrizzleMarketIssueRepository implements MarketIssueRepository {
     constructor(private readonly db: SiglensDatabase) {}
 
-    async upsertIssue(
-        input: MarketIssueUpsertInput
-    ): Promise<MarketIssueRecord> {
-        const [row] = await withRetry(
-            () =>
-                this.db
-                    .insert(marketIssues)
-                    .values({
-                        slug: input.slug,
-                        market: input.market,
-                        topic: input.topic,
-                        eventKey: input.eventKey,
-                        titleKo: input.titleKo,
-                        summaryKo: input.summaryKo,
-                        stage: input.stage,
-                        status: input.status,
-                        scheduled: input.scheduled,
-                        firstSeen: input.firstSeen,
-                        lastSeen: input.lastSeen,
-                        articleCount: input.articleCount,
-                        outletCount: input.outletCount,
-                        reaction: input.reaction,
-                        verification: input.verification,
-                        indexable: input.indexable,
-                    })
-                    .onConflictDoUpdate({
-                        target: marketIssues.slug,
-                        set: {
-                            market: keepStoredOr(
-                                sql`${marketIssues.market}`,
-                                sql`excluded.market`
-                            ),
-                            topic: keepStoredOr(
-                                sql`${marketIssues.topic}`,
-                                sql`excluded.topic`
-                            ),
-                            eventKey: sql`coalesce(excluded.event_key, ${marketIssues.eventKey})`,
-                            titleKo: keepStoredOr(
-                                sql`${marketIssues.titleKo}`,
-                                sql`excluded.title_ko`
-                            ),
-                            summaryKo: sql`coalesce(excluded.summary_ko, ${marketIssues.summaryKo})`,
-                            stage: keepStoredOr(
-                                sql`${marketIssues.stage}`,
-                                sql`excluded.stage`
-                            ),
-                            status: keepStoredOr(
-                                sql`${marketIssues.status}`,
-                                sql`excluded.status`
-                            ),
-                            scheduled: sql`${marketIssues.scheduled} or excluded.scheduled`,
-                            firstSeen: sql`least(${marketIssues.firstSeen}, excluded.first_seen)`,
-                            lastSeen: sql`greatest(${marketIssues.lastSeen}, excluded.last_seen)`,
-                            articleCount: sql`greatest(${marketIssues.articleCount}, excluded.article_count)`,
-                            outletCount: sql`greatest(${marketIssues.outletCount}, excluded.outlet_count)`,
-                            reaction: keepStoredOr(
-                                sql`${marketIssues.reaction}`,
-                                sql`excluded.reaction`
-                            ),
-                            verification: keepStoredOr(
-                                sql`${marketIssues.verification}`,
-                                sql`excluded.verification`
-                            ),
-                            indexable: keepStoredOr(
-                                sql`${marketIssues.indexable}`,
-                                sql`excluded.indexable`
-                            ),
-                            updatedAt: sql`now()`,
-                        },
-                    })
-                    .returning(),
-            DB_TRANSIENT_RETRY
-        );
-        if (row === undefined) {
-            throw new Error(
-                `[market-issue] upsert returned no row: slug=${input.slug}`
-            );
-        }
-        return toIssueRecord(row);
+    upsertIssue(input: MarketIssueUpsertInput): Promise<MarketIssueRecord> {
+        return withRetry(() => insertIssue(this.db, input), DB_TRANSIENT_RETRY);
     }
 
-    async attachArticles(
+    attachArticles(
         issueId: string,
         newsIds: readonly string[]
     ): Promise<number> {
-        const ids = [...new Set(newsIds)];
-        if (ids.length === 0) return 0;
-        const written = await withRetry(
-            () =>
-                this.db
-                    .insert(marketIssueArticles)
-                    .values(ids.map(newsId => ({ issueId, newsId })))
-                    .onConflictDoNothing({
-                        target: [
-                            marketIssueArticles.issueId,
-                            marketIssueArticles.newsId,
-                        ],
-                    })
-                    .returning({ newsId: marketIssueArticles.newsId }),
+        return withRetry(
+            () => insertArticleLinks(this.db, issueId, newsIds),
             DB_TRANSIENT_RETRY
         );
-        return written.length;
     }
 
-    async recordStageEvent(
+    recordStageEvent(
         issueId: string,
         stage: MarketIssueStage,
         at: Date,
         reaction: MarketIssueReactionEntry[] | null
     ): Promise<boolean> {
-        const written = await withRetry(
-            () =>
-                this.db
-                    .insert(marketIssueEvents)
-                    .values({ issueId, stage, at, reaction })
-                    .onConflictDoNothing({
-                        target: [
-                            marketIssueEvents.issueId,
-                            marketIssueEvents.stage,
-                            marketIssueEvents.at,
-                        ],
-                    })
-                    .returning({ id: marketIssueEvents.id }),
+        return withRetry(
+            () => insertStageEvent(this.db, issueId, stage, at, reaction),
             DB_TRANSIENT_RETRY
         );
-        return written.length > 0;
+    }
+
+    saveClusterDecision(
+        input: MarketIssueClusterSaveInput
+    ): Promise<MarketIssueClusterSaveResult> {
+        return withRetry(
+            () =>
+                this.db.transaction(async tx => {
+                    const record = await insertIssue(tx, input.issue);
+                    await insertArticleLinks(tx, record.id, input.newsIds);
+                    const { stageEvent } = input;
+                    const stageEventWritten =
+                        stageEvent === null
+                            ? false
+                            : await insertStageEvent(
+                                  tx,
+                                  record.id,
+                                  stageEvent.stage,
+                                  stageEvent.at,
+                                  stageEvent.reaction
+                              );
+                    return { record, stageEventWritten };
+                }),
+            DB_TRANSIENT_RETRY
+        );
     }
 
     async findOpen(
@@ -313,6 +401,95 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
             DB_TRANSIENT_RETRY
         );
         return retired.length;
+    }
+
+    async listArticlesOfIssues(
+        issueIds: readonly string[]
+    ): Promise<IssueArticleLink[]> {
+        if (issueIds.length === 0) return [];
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select({
+                        issueId: marketIssueArticles.issueId,
+                        id: marketNews.id,
+                        source: marketNews.source,
+                        publishedAt: marketNews.publishedAt,
+                        titleKo: marketNews.titleKo,
+                        titleEn: marketNews.titleEn,
+                        topic: marketNews.topic,
+                        eventKey: marketNews.eventKey,
+                    })
+                    .from(marketIssueArticles)
+                    .innerJoin(
+                        marketNews,
+                        eq(marketNews.id, marketIssueArticles.newsId)
+                    )
+                    .where(inArray(marketIssueArticles.issueId, [...issueIds]))
+                    .orderBy(asc(marketNews.publishedAt), asc(marketNews.id)),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.map(row => ({
+            issueId: row.issueId,
+            article: {
+                id: row.id,
+                outlet: row.source,
+                publishedAt: row.publishedAt,
+                // 이어질 때는 한국어 제목이 있었지만, 번역 열이 비게 된 행도 묶기에서 빠지지 않게 영어 제목으로 받친다.
+                titleKo: row.titleKo ?? row.titleEn,
+                topic: row.topic ?? 'other',
+                eventKey: row.eventKey,
+            },
+        }));
+    }
+
+    async listWindowArticles(
+        sentinel: string,
+        since: Date,
+        until: Date,
+        limit: number
+    ): Promise<IssueClusterArticle[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select({
+                        id: marketNews.id,
+                        source: marketNews.source,
+                        publishedAt: marketNews.publishedAt,
+                        titleKo: marketNews.titleKo,
+                        topic: marketNews.topic,
+                        eventKey: marketNews.eventKey,
+                    })
+                    .from(marketNews)
+                    .where(
+                        and(
+                            eq(marketNews.symbol, sentinel),
+                            eq(marketNews.scope, 'market'),
+                            isNotNull(marketNews.topic),
+                            ne(marketNews.topic, 'other'),
+                            isNotNull(marketNews.titleKo),
+                            gte(marketNews.publishedAt, since),
+                            lte(marketNews.publishedAt, until)
+                        )
+                    )
+                    .orderBy(asc(marketNews.publishedAt), asc(marketNews.id))
+                    .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.flatMap(row =>
+            row.titleKo === null || row.topic === null
+                ? []
+                : [
+                      {
+                          id: row.id,
+                          outlet: row.source,
+                          publishedAt: row.publishedAt,
+                          titleKo: row.titleKo,
+                          topic: row.topic,
+                          eventKey: row.eventKey,
+                      },
+                  ]
+        );
     }
 
     async listSlugsWithPrefix(prefix: string): Promise<string[]> {

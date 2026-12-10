@@ -5,6 +5,7 @@ import {
     MACRO_SNAPSHOT_RETENTION_MS,
     MACRO_YAHOO_INSTRUMENTS,
 } from '@/shared/config/macroPulse';
+import { MARKET_ISSUE_STEP_BUDGET_MS } from '@/shared/config/marketIssues';
 import { redactedErrorMessage } from '@/shared/db/redactDbErrorForLog';
 import { buildSnapshotRows } from './buildSnapshotRows';
 import {
@@ -13,6 +14,7 @@ import {
     PULSE_NEWS_CATEGORIES,
 } from './newsAnalyzeLimit';
 import { runExpectations, type ExpectationsResult } from './runExpectations';
+import { runIssues, type IssuesResult } from './runIssues';
 import { reportSnapshotOutcome } from './snapshotAlert';
 import type { MarketPulseDeps, PulseNewsCategory, StepResult } from './types';
 
@@ -44,6 +46,7 @@ export interface MarketPulseResult {
         categories: Record<string, StepResult<{ analyzeLimit: number }>>;
     }>;
     expectations: ExpectationsResult;
+    issues: IssuesResult;
     prune: StepResult<{ deleted: number }>;
 }
 
@@ -191,6 +194,30 @@ async function runExpectationsIsolated(
     }
 }
 
+/**
+ * 주요 이슈 단계. 뉴스 적재 뒤에 돌아 이번 tick에 분류된 기사까지 본다. 자기 시간 상한(`MARKET_ISSUE_STEP_BUDGET_MS`)이 있어
+ * 넘으면 새 묶음을 시작하지 않는다. 하드 마감이 지났으면(스냅샷·뉴스가 늘어졌다는 뜻) 아예 시작하지 않는다 — 락 TTL을
+ * 넘기느니 다음 tick에 하는 편이 낫다(판정이 멱등이다). 던지면 prune을 막지 않도록 잡는다.
+ */
+async function runIssuesIsolated(
+    deps: MarketPulseDeps,
+    { now, isHardDeadlineReached }: MarketPulseOptions
+): Promise<IssuesResult> {
+    if (isHardDeadlineReached?.() === true) {
+        return { status: 'skipped', reason: 'deadline' };
+    }
+    const startedAt = Date.now();
+    try {
+        return await runIssues(
+            deps,
+            now,
+            () => Date.now() - startedAt >= MARKET_ISSUE_STEP_BUDGET_MS
+        );
+    } catch (error) {
+        return failed('issues', error);
+    }
+}
+
 async function runPrune(
     deps: MarketPulseDeps,
     now: Date
@@ -214,7 +241,8 @@ async function runPrune(
  * 2. expectations: 시장 기대(예측시장·금리 선물·채권·포지션·코인 파생) 수집·일일 스냅샷·결과 기록(`runExpectations`).
  *    뉴스(LLM, 최대 마감까지)보다 앞서 돌아 시간당 수집이 뉴스 지연에 밀려 건너뛰지 않는다.
  * 3. news: FMP 뉴스 4종 적재. 보강 수는 tick 한도와 하루 상한 800건으로 제한한다(`newsAnalyzeLimit`).
- * 4. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
+ * 4. issues: 주요 이슈 묶기·판정·저장과 48시간 퇴장(`runIssues`). `MARKET_ISSUES_ENABLED`가 켜졌을 때만 돈다(기본 꺼짐).
+ * 5. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
  */
 export async function runMarketPulse(
     deps: MarketPulseDeps,
@@ -224,12 +252,14 @@ export async function runMarketPulse(
     const snapshot = await runSnapshot(deps, now);
     const expectations = await runExpectationsIsolated(deps, options);
     const news = await runNews(deps, options);
+    const issues = await runIssuesIsolated(deps, options);
     const prune = await runPrune(deps, now);
     return {
         slotAt: slotOf(now).toISOString(),
         snapshot,
         news,
         expectations,
+        issues,
         prune,
     };
 }

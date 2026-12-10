@@ -90,6 +90,45 @@ describe('toIssueRecord', () => {
         });
     });
 
+    it('verification의 peak(강도 최고치)를 읽는다', () => {
+        const record = toIssueRecord(
+            dbRow({
+                verification: roundTrip({
+                    verdict: 'pass',
+                    reasons: [],
+                    briefVerified: false,
+                    peak: 2.4,
+                }),
+            })
+        );
+        expect(record.verification.peak).toBe(2.4);
+    });
+
+    it.each([
+        ['문자열', 'high'],
+        ['음수', -1],
+        ['null', null],
+    ])(
+        'verification의 peak가 %s이면 행을 버리지 않고 peak만 생략한다',
+        (_label, peak) => {
+            const record = toIssueRecord(
+                dbRow({
+                    verification: roundTrip({
+                        verdict: 'pass',
+                        reasons: [],
+                        briefVerified: false,
+                        peak,
+                    }),
+                })
+            );
+            expect(record.verification).toEqual({
+                verdict: 'pass',
+                reasons: [],
+                briefVerified: false,
+            });
+        }
+    );
+
     it.each([
         ['reaction이 배열이 아니다', { reaction: { metric: 'x' } }],
         [

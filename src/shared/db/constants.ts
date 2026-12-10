@@ -163,6 +163,7 @@ export const MARKET_ISSUE_TOPIC_VALUES = [
     'financial_system',
     'market_structure',
     'megacap',
+    'crypto',
     'other',
 ] as const;
 export type MarketIssueTopicValue = (typeof MARKET_ISSUE_TOPIC_VALUES)[number];

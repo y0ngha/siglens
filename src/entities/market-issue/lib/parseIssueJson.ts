@@ -73,9 +73,14 @@ export function parseVerification(
     ) {
         throw new MarketIssueRowError(slug, 'verification');
     }
+    const peak = value.peak;
     return {
         verdict,
         reasons: value.reasons as string[],
         briefVerified: value.briefVerified,
+        // 없거나 모양이 틀리면 생략한다 — 읽는 쪽이 0으로 본다. 깨진 peak 하나로 행 전체를 버리지 않는다.
+        ...(typeof peak === 'number' && Number.isFinite(peak) && peak >= 0
+            ? { peak }
+            : {}),
     };
 }

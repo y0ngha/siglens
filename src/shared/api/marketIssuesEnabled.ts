@@ -1,0 +1,16 @@
+/** 플래그를 켜는 값. 그 밖의 값(빈 문자열 포함)과 미설정은 꺼짐이다. */
+const TRUTHY_FLAG_VALUES: readonly string[] = ['true', '1', 'on', 'yes'];
+
+/**
+ * `MARKET_ISSUES_ENABLED` — `market-pulse`의 주요 이슈 단계(묶기·반응 측정·판정·저장)를 켜는 스위치. **기본 꺼짐**이다.
+ * 다른 단계(`MARKET_EXPECTATIONS_ENABLED` 등)와 반대로 `true`/`1`/`on`/`yes`(대소문자 무관)만 켠다.
+ *
+ * 꺼 두는 이유: 이슈 판정은 카드 분석의 분류(`scope`·`topic`·`eventKey`)가 운영 데이터에 쌓이고, 재생 보고서의 기대 빈도
+ * (주 2~5건)가 실제 뉴스로 맞는지 확인된 뒤에 켠다. 켜기 전에도 카드 분류 저장은 항상 돈다(분류는 이 스위치와 무관).
+ * 꺼지면 이 단계는 DB·시세를 읽지 않고 건너뛴다. 이미 저장된 이슈는 그대로 두고 퇴장(48시간)도 돌지 않는다.
+ */
+export function isMarketIssuesEnabled(): boolean {
+    const raw = process.env.MARKET_ISSUES_ENABLED?.trim().toLowerCase();
+    if (raw === undefined) return false;
+    return TRUTHY_FLAG_VALUES.includes(raw);
+}
