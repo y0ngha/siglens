@@ -1,6 +1,6 @@
 import {
     MARKET_DAILY_PATH,
-    marketDailyArticlePath,
+    marketDailyPathOf,
 } from '@/entities/market-article/lib/articlePaths';
 import type { MarketArticleIndexEntry } from '@/entities/market-article/model';
 import { sitemapAlternates } from '@/entities/sitemap-entry/lib/sitemapAlternates';
@@ -29,7 +29,7 @@ function lastChangedAt(entry: MarketArticleIndexEntry): Date | null {
 }
 
 /**
- * 미국 장 마감 글의 sitemap 엔트리. 순수 함수 — 입력은 `listIndexableSince`가 이미 `published`이고
+ * 미국 장 마감·장 시작 전 글의 sitemap 엔트리(주소는 `kind`가 정한다). 순수 함수 — 입력은 `listIndexableSince`가 이미 `published`이고
  * `indexable`인 글만 골라 준 목록이다(페이지 robots와 같은 술어, `row.indexable`).
  *
  * 시각을 읽을 수 없는 행은 싣지 않는다. `lastmod` 없이 싣거나 요청 시각으로 채우면 정직하지 않은 신호가 된다.
@@ -40,7 +40,7 @@ export function buildMarketArticleSitemapEntries(
     return entries.flatMap(entry => {
         const lastModified = lastChangedAt(entry);
         if (lastModified === null) return [];
-        const path = marketDailyArticlePath(entry.slug);
+        const path = marketDailyPathOf(entry);
         return [
             {
                 url: `${SITE_URL}${path}`,

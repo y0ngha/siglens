@@ -1,10 +1,7 @@
 import { getTranslations } from 'next-intl/server';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
-import type {
-    MarketArticleRecord,
-    SnapshotExpectationRow,
-} from '@/entities/market-article/model';
+import type { MarketArticleRecord } from '@/entities/market-article/model';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard';
 import { articleAssetPricePrefix } from '@/shared/config/marketArticle';
@@ -18,7 +15,6 @@ import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
 import { formatKoreanDate } from '@/shared/lib/legal';
-import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { AskSiglensAiLink } from '@/shared/ui/AskSiglensAiLink';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
@@ -31,56 +27,16 @@ import {
 } from '@/widgets/market-article/ui/ExpectationsTable';
 import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
 import { TreasuryTable } from '@/widgets/market-article/ui/TreasuryTable';
-import { createExpectationText } from '@/widgets/market-expectations/lib/expectationText';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
+import { buildExpectationRows } from './lib/buildExpectationRows';
 import { referencedSources } from './lib/referencedSources';
+import { ArticleSection as Section } from './ui/ArticleSection';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
 import { IndexCardGrid } from './ui/IndexCardGrid';
 
 interface MarketArticlePageProps {
     readonly locale: Locale;
     readonly article: MarketArticleRecord;
-}
-
-interface SectionProps {
-    readonly id: string;
-    readonly heading: string;
-    readonly children: ReactNode;
-}
-
-/** 본문 구역 하나. 제목 `id`는 구역마다 달라야 한다(`aria-labelledby`). */
-function Section({ id, heading, children }: SectionProps) {
-    return (
-        <section aria-labelledby={id} className="mt-10">
-            <h2 id={id} className={HEADING_SECTION}>
-                {heading}
-            </h2>
-            <div className="mt-3">{children}</div>
-        </section>
-    );
-}
-
-/**
- * 저장된 시장 기대 줄 → 표의 문장. 이름·결과·출처 문구는 `/market/expectations`와 같은 함수(`createExpectationText`)라 두
- * 화면이 같은 대상을 다른 말로 부르지 않는다. "반영" 판정은 금리 선물 줄에만 붙인다: 저장된 값이 있어도 예측시장 줄은
- * 출처 종류로 한 번 더 거른다(예측시장은 참가자 전망이지 가격에 반영된 값이 아니다).
- */
-async function buildExpectationRows(
-    rows: readonly SnapshotExpectationRow[]
-): Promise<ExpectationsTableRow[]> {
-    const text = await createExpectationText();
-    return rows.map((row, index) => ({
-        id: `${index}:${row.sourceKind}`,
-        subject: text.meaning(row.meaning),
-        source: text.sourceTag(row.sourceKind),
-        reflection:
-            row.sourceKind === 'futures' && row.reflection !== null
-                ? text.reflection(row.reflection)
-                : null,
-        outcomes: row.outcomes.map(
-            outcome => `${text.outcomeLabel(outcome.label)} ${outcome.pct}%`
-        ),
-    }));
 }
 
 /**

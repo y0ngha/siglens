@@ -9,6 +9,12 @@
 # 마지막 시(22)는 `sessionGate.ts`의 `FINAL_TICK_UTC_HOUR`와 같아야 한다(하루 마지막 tick에서 `no_row` 알림이 나간다).
 # 20~22 UTC는 DeepSeek 피크 요금 구간 밖이다.
 #
+# 장 시작 전 글(`MARKET_PREOPEN_ENABLED`, 기본 꺼짐)은 두 번째 규칙(`siglens-market-report-us-preopen`,
+# `cron(20,50 12-13 ? * MON-FRI *)`)이 같은 대상으로 부른다. 개장 90분 전(8:00 ET)부터 한 시간이 창이고
+# (`sessionGate.ts`의 `PREOPEN_LEAD_MINUTES`·`PREOPEN_WINDOW_MINUTES`) EDT에는 12:20·12:50 UTC, EST에는 13:20·13:50 UTC
+# tick이 창 안에 든다 — 첫 tick이 실패해도 한 번 더 시도한다. 창 밖 tick은 마감 글 게이트가 `too_early`로 끝낸다.
+# 스위치가 꺼져 있으면 이 tick들은 마감 글 게이트만 거쳐 아무것도 만들지 않는다. 시각 상수를 바꾸면 이 식도 함께 바꾼다.
+#
 # 락(Redis, `handleLeasedCron`)이 겹침을 막고, 라우트는 202를 먼저 돌려준다. 끄는 스위치는 앱 환경 값
 # `MARKET_REPORT_ENABLED=false`(SSM `/siglens/MARKET_REPORT_ENABLED`) — 꺼지면 락만 잡았다 풀고 끝난다.
 #
@@ -32,6 +38,7 @@ REGION="${AWS_REGION:-ap-northeast-2}"
 ROLE_NAME=siglens-market-report-eventbridge
 DESTINATION_NAME=siglens-market-report
 RULE_NAME=siglens-market-report-us-close
+PREOPEN_RULE_NAME=siglens-market-report-us-preopen
 ENDPOINT="https://siglens.io/api/cron/market-report"
 LOG_GROUP=/siglens/app
 
@@ -76,6 +83,17 @@ aws events put-targets --rule "$RULE_NAME" --region "$REGION" \
   --targets "[{\"Id\":\"market-report\",\"Arn\":\"$DEST_ARN\",\"RoleArn\":\"$ROLE_ARN\",\"HttpParameters\":{\"HeaderParameters\":{},\"QueryStringParameters\":{},\"PathParameterValues\":[]}}]" \
   >/dev/null
 log "target wired: $RULE_NAME -> $DESTINATION_NAME"
+
+### 4-2) 장 시작 전 글 Rule + target — 평일 12:20·12:50·13:20·13:50 UTC(창 안에 드는 것은 계절마다 둘) ###
+aws events put-rule --name "$PREOPEN_RULE_NAME" \
+  --schedule-expression "cron(20,50 12-13 ? * MON-FRI *)" \
+  --state ENABLED --region "$REGION" >/dev/null
+log "rule $PREOPEN_RULE_NAME ready (MON-FRI at :20 and :50 past 12, 13 UTC)"
+
+aws events put-targets --rule "$PREOPEN_RULE_NAME" --region "$REGION" \
+  --targets "[{\"Id\":\"market-report\",\"Arn\":\"$DEST_ARN\",\"RoleArn\":\"$ROLE_ARN\",\"HttpParameters\":{\"HeaderParameters\":{},\"QueryStringParameters\":{},\"PathParameterValues\":[]}}]" \
+  >/dev/null
+log "target wired: $PREOPEN_RULE_NAME -> $DESTINATION_NAME"
 
 ### 5) 로그 메트릭 필터 (알람은 07-alarms.sh의 `siglens-p2` 점수 알람이 합산 평가) ###
 # `[market-report] run failed`는 `handleLeasedCron`이 수집·작성·저장 단계의 던짐을 기록하는 문구다(고정). 하루 최대

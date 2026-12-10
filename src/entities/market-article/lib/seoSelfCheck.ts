@@ -1,5 +1,12 @@
-import { MARKET_ARTICLE_MIN_NARRATIVE_CHARS } from '@/shared/config/marketArticle';
-import type { MarketArticleNarrative, UsCloseSnapshotV1 } from '../model';
+import {
+    MARKET_ARTICLE_MIN_NARRATIVE_CHARS,
+    MARKET_PREOPEN_MIN_NARRATIVE_CHARS,
+} from '@/shared/config/marketArticle';
+import type {
+    MarketArticleNarrative,
+    UsCloseSnapshotV1,
+    UsPreopenSnapshotV1,
+} from '../model';
 import {
     NARRATIVE_SIMILARITY_THRESHOLD,
     narrativeText,
@@ -18,6 +25,9 @@ export const DESCRIPTION_MAX_CHARS = 500;
 
 /** 서술 단락 수 하한(plan §1-2의 3~6). 상한은 정규화가 이미 자른다. */
 export const MIN_PARAGRAPHS = 3;
+
+/** 장 시작 전 글의 단락 수 하한(core의 2~4단락). */
+export const MIN_PREOPEN_PARAGRAPHS = 2;
 
 /** 글이 나가는 내부 링크 하한: 경제 캘린더, 뉴스, 종목 페이지 하나씩은 있어야 한다. */
 export const MIN_INTERNAL_LINKS = 3;
@@ -39,7 +49,13 @@ export interface SeoSelfCheckInput {
     /** 서술 요약. 메타 설명의 재료다. */
     description: string | null;
     narrative: MarketArticleNarrative | null;
-    snapshot: Pick<UsCloseSnapshotV1, 'indices' | 'sectors'>;
+    /**
+     * 점검할 표 스냅샷. 모양이 글 종류를 정한다: `futures`가 있으면 장 시작 전 글(단락 2개, 짧은 서술 하한), 아니면 장 마감 글이다.
+     * 종류를 따로 받지 않아 표와 기준이 어긋날 수 없다.
+     */
+    snapshot:
+        | Pick<UsCloseSnapshotV1, 'indices' | 'sectors'>
+        | Pick<UsPreopenSnapshotV1, 'futures'>;
     /** 글 본문이 내보내는 내부 링크 수(경제·뉴스·종목). */
     internalLinkCount: number;
     /** `Article` JSON-LD의 필수 필드. 비어 있으면 구조화 데이터가 깨진다. */
@@ -81,6 +97,12 @@ function outOfRange(length: number, min: number, max: number): boolean {
  */
 export function seoSelfCheck(input: SeoSelfCheckInput): SeoSelfCheckResult {
     const reasons: SeoSelfCheckReason[] = [];
+    const { snapshot } = input;
+    const isPreopen = 'futures' in snapshot;
+    const minParagraphs = isPreopen ? MIN_PREOPEN_PARAGRAPHS : MIN_PARAGRAPHS;
+    const minNarrativeChars = isPreopen
+        ? MARKET_PREOPEN_MIN_NARRATIVE_CHARS
+        : MARKET_ARTICLE_MIN_NARRATIVE_CHARS;
     if (outOfRange(charCount(input.title), TITLE_MIN_CHARS, TITLE_MAX_CHARS))
         reasons.push('title_length');
 
@@ -97,20 +119,16 @@ export function seoSelfCheck(input: SeoSelfCheckInput): SeoSelfCheckResult {
     if (input.narrative === null) {
         reasons.push('no_narrative');
     } else {
-        if (input.narrative.paragraphs.length < MIN_PARAGRAPHS)
+        if (input.narrative.paragraphs.length < minParagraphs)
             reasons.push('paragraph_count');
-        if (
-            narrativeCharCount(input.narrative) <
-            MARKET_ARTICLE_MIN_NARRATIVE_CHARS
-        )
+        if (narrativeCharCount(input.narrative) < minNarrativeChars)
             reasons.push('narrative_too_short');
     }
 
-    if (
-        input.snapshot.indices.length === 0 ||
-        input.snapshot.sectors.length === 0
-    )
-        reasons.push('no_tables');
+    const hasTables = isPreopen
+        ? snapshot.futures.length > 0
+        : snapshot.indices.length > 0 && snapshot.sectors.length > 0;
+    if (!hasTables) reasons.push('no_tables');
     if (input.internalLinkCount < MIN_INTERNAL_LINKS)
         reasons.push('internal_links');
     if (!Object.values(input.jsonLd).every(isFilled))

@@ -10,7 +10,10 @@ import backtestData from '@/entities/backtest-case/data/data.json';
 import { validateBacktestRunData } from '@/entities/backtest-case/lib/validate';
 import { readFundamentalIndexableMap } from '@/entities/fundamental-facts/server/indexableStamp';
 import { loadGuideCatalog } from '@/entities/guide/api';
-import { loadIndexableArticleEntriesStatic } from '@/entities/market-article/api/marketArticleStaticCache';
+import {
+    loadIndexableArticleEntriesStatic,
+    loadIndexablePreopenEntriesStatic,
+} from '@/entities/market-article/api/marketArticleStaticCache';
 import { marketArticleSitemapSinceDate } from '@/entities/market-article/lib/isArticleIndexable';
 import { loadMarketExpectationsStatic } from '@/entities/market-expectations/api/loadMarketExpectations';
 import { loadIssueSitemapItemsStatic } from '@/entities/market-issue/api/marketIssueStaticCache';
@@ -34,7 +37,7 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 
 /**
- * 사이트맵에 싣는 시장 글(`published`이고 `indexable`, 최근 `MARKET_ARTICLE_SITEMAP_DAYS`일).
+ * 사이트맵에 싣는 시장 글(장 마감·장 시작 전, `published`이고 `indexable`, 최근 `MARKET_ARTICLE_SITEMAP_DAYS`일).
  *
  * **못 읽어도 던지지 않고 `[]`다.** 여기서 던지면 정적 사이트맵과 RSS(`loadDeclaredUrls`)가 통째로 503이 된다 —
  * 글 목록 한 칸이 빠지는 쪽이 훨씬 낫다. 로더가 DB 오류를 이미 `degraded`로 삼키고 로그를 남기므로 여기서는
@@ -42,10 +45,15 @@ import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
  */
 async function loadMarketArticleIndexEntries(now: Date) {
     try {
-        const load = await loadIndexableArticleEntriesStatic(
-            marketArticleSitemapSinceDate(now)
-        );
-        return load.status === 'found' ? load.value : [];
+        const sinceDate = marketArticleSitemapSinceDate(now);
+        const [close, preopen] = await Promise.all([
+            loadIndexableArticleEntriesStatic(sinceDate),
+            loadIndexablePreopenEntriesStatic(sinceDate),
+        ]);
+        return [
+            ...(close.status === 'found' ? close.value : []),
+            ...(preopen.status === 'found' ? preopen.value : []),
+        ];
     } catch (error) {
         console.error(
             '[sitemap] market articles failed:',

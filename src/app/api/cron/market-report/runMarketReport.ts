@@ -18,8 +18,14 @@ import {
 } from './publishMarketArticle';
 import type { PublishDeps } from './publishMarketArticle';
 import {
+    runPreopenReport,
+    type PreopenReportDeps,
+    type PreopenReportResult,
+} from './runPreopenReport';
+import {
     MAX_ATTEMPTS,
     isFinalTick,
+    isPreopenWindow,
     sessionClockAt,
     sessionGate,
     type SessionGate,
@@ -37,6 +43,11 @@ export interface MarketReportDeps extends PublishDeps {
     buildTitle(snapshot: UsCloseSnapshot): Promise<string>;
     composer: MarketWrapComposer;
     notify: OperatorNotifier;
+    /**
+     * 장 시작 전 글(`MARKET_PREOPEN_ENABLED`). 없으면 이 크론은 장 시작 전 글을 만들지 않고 장 마감 글만 다룬다 — 스위치가
+     * 꺼진 채로는 기존 동작이 한 줄도 바뀌지 않는다.
+     */
+    preopen?: PreopenReportDeps;
 }
 
 export interface RunMarketReportOptions {
@@ -55,6 +66,7 @@ type SkipGate = Extract<
 >;
 
 export type MarketReportResult =
+    | PreopenReportResult
     | { skipped: 'disabled' | SkipGate['kind'] }
     | {
           sessionDate: string;
@@ -139,7 +151,9 @@ async function recordFailure(
 }
 
 /**
- * 한 tick의 일: 게이트 → 수집 → 작성 → 발행 → 알림. 크론은 마감 뒤 매시 20분에 여러 번 불리고, 게이트가 "이미 끝난
+ * 한 tick의 일: 게이트 → 수집 → 작성 → 발행 → 알림. tick이 장 시작 전 창(개장 90분 전부터 한 시간) 안이고 장 시작 전 글이
+ * 켜져 있으면(`deps.preopen`) 장 시작 전 글(`runPreopenReport`)을, 아니면 장 마감 글을 다룬다. 두 창은 겹치지 않는다
+ * (장 마감 글은 마감 20분 뒤부터다). 크론은 마감 뒤 매시 20분에 여러 번 불리고, 게이트가 "이미 끝난
  * 세션"·"너무 이른 시각"·"휴장일"을 걸러 같은 세션을 두 번 쓰지 않는다.
  *
  * 던지는 경우(호출 틀이 `[market-report] run failed`로 기록한다): 수집 실패(행 없음, 다음 tick이 다시), 작성·저장
@@ -151,6 +165,12 @@ export async function runMarketReport(
 ): Promise<MarketReportResult> {
     const nowMs = now.getTime();
     const clock = sessionClockAt(nowMs);
+    if (deps.preopen !== undefined && isPreopenWindow(clock))
+        return runPreopenReport({ ...deps, preopen: deps.preopen }, clock, {
+            now,
+            isDeadlineReached,
+            deadlineSignal,
+        });
     // 휴장·이른 시각은 DB를 읽지 않고 끝낸다.
     const early = sessionGate(clock, null);
     if (early.kind === 'holiday' || early.kind === 'too_early') {

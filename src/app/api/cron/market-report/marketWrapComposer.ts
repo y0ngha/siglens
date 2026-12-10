@@ -1,10 +1,10 @@
-import type { MarketWrapInput } from '@y0ngha/siglens-core';
+import type { MarketWrapSessionInput } from '@y0ngha/siglens-core';
 import type {
     MarketArticleNarrative,
     MarketArticleVerification,
 } from '@/entities/market-article/model';
 
-/** 작성기가 돌려주는 결과. core `runMarketWrap` 결과를 이 모양으로 옮긴다(`coreMarketWrapComposer.ts`). */
+/** 작성기가 돌려주는 결과. core `runMarketWrap` 결과(장 마감·장 시작 전 모두)를 이 모양으로 옮긴다(`coreMarketWrapComposer.ts`). */
 export interface ComposerResult {
     status: 'published' | 'data_only';
     /** `published`일 때만 값이 있다. */
@@ -24,7 +24,7 @@ export interface ComposerResult {
  * 던지지 않고 돌려주는 `data_only`는 "검증을 통과하지 못해 표만 낸다"는 뜻이다.
  */
 export type MarketWrapComposer = (
-    input: MarketWrapInput,
+    input: MarketWrapSessionInput,
     options?: ComposerOptions
 ) => Promise<ComposerResult>;
 

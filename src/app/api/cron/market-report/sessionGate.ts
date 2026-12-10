@@ -7,6 +7,7 @@ import {
     etWallClock,
     isoDateOfEtDay,
     isTradingEtDay,
+    usSessionDayAt,
 } from '@/shared/api/market/usSessionClock';
 import { MINUTES_PER_HOUR } from '@/shared/config/time';
 import type { MarketArticleStatusValue } from '@/shared/db/constants';
@@ -29,6 +30,19 @@ export const MAX_ATTEMPTS = 2;
  */
 export const FINAL_TICK_UTC_HOUR = 22;
 
+/**
+ * 장 시작 전 글은 정규장 개장 90분 전부터 쓴다(spec §3-4). 이 시각에는 선물·일정·뉴스가 모여 있고, 개장 전에 독자가 읽을 시간이
+ * 남는다.
+ */
+export const PREOPEN_LEAD_MINUTES = 90;
+
+/**
+ * 개장 90분 전부터 이만큼(분) 안의 tick만 장 시작 전 글을 쓴다. EventBridge가 `:20`·`:50`에 부르므로(infra
+ * `24-market-report-cron.sh`) 창 하나에 tick이 둘 들어가 첫 시도가 실패해도 한 번 더 시도한다. 창이 끝난 뒤에는 개장이
+ * 가까워 "개장 전 글"의 의미가 없어 쓰지 않는다.
+ */
+export const PREOPEN_WINDOW_MINUTES = 60;
+
 /** ET 정오 — 그 날의 거래일 여부·마감 시각·서머타임 오프셋을 물을 때 쓰는 기준점. */
 const ET_NOON_MINUTE = 12 * MINUTES_PER_HOUR;
 
@@ -39,6 +53,8 @@ export interface SessionClock {
     tradingDay: boolean;
     /** 반장일(13:00 마감) 여부. 휴장일은 `false`. */
     earlyClose: boolean;
+    /** 정규장 개장(ET 분). */
+    openMinute: number;
     /** 정규장 마감(ET 분). 휴장일은 0. */
     closeMinute: number;
     /** 지금의 ET 벽시계(분). */
@@ -59,10 +75,24 @@ export function sessionClockAt(nowMs: number): SessionClock {
         sessionDate: isoDateOfEtDay(day),
         tradingDay: isTradingEtDay(day),
         earlyClose: isUsMarketEarlyClose(probe),
+        openMinute: usSessionDayAt(probe).openMinute,
         closeMinute,
         minuteOfDay,
         closeAtMs: etDayWallMs(day, closeMinute),
     };
+}
+
+/**
+ * 이 tick이 장 시작 전 글을 쓸 시각인가: 거래일이고, ET 벽시계가 개장 90분 전부터 `PREOPEN_WINDOW_MINUTES` 안이다.
+ * 서머타임 전환은 `sessionClockAt`의 ET 벽시계가 처리하므로 같은 08:20 ET가 EDT에는 12:20 UTC, EST에는 13:20 UTC다.
+ */
+export function isPreopenWindow(clock: SessionClock): boolean {
+    if (!clock.tradingDay) return false;
+    const start = clock.openMinute - PREOPEN_LEAD_MINUTES;
+    return (
+        clock.minuteOfDay >= start &&
+        clock.minuteOfDay < start + PREOPEN_WINDOW_MINUTES
+    );
 }
 
 /** 이 tick이 하루의 마지막인가(UTC 시 기준). */
@@ -92,6 +122,20 @@ export type SessionGate =
     | { kind: 'retry'; attempts: number }
     | { kind: 'go'; attempts: 0 };
 
+/**
+ * 시각과 무관하게 기존 행만 보는 판정. 장 마감 글(`sessionGate`)과 장 시작 전 글(창 안의 tick만 여기 온다)이 같은 규칙으로
+ * 같은 키를 한 번만 만들게 한다.
+ */
+export function existingRowGate(
+    existing: ExistingArticleState | null
+): Exclude<SessionGate, { kind: 'holiday' | 'too_early' }> {
+    if (existing === null) return { kind: 'go', attempts: 0 };
+    if (existing.status !== 'failed') return { kind: 'exists' };
+    return existing.attempts < MAX_ATTEMPTS
+        ? { kind: 'retry', attempts: existing.attempts }
+        : { kind: 'exhausted' };
+}
+
 export function sessionGate(
     clock: SessionClock,
     existing: ExistingArticleState | null
@@ -99,9 +143,5 @@ export function sessionGate(
     if (!clock.tradingDay) return { kind: 'holiday' };
     if (clock.minuteOfDay < clock.closeMinute + REPORT_DELAY_MINUTES)
         return { kind: 'too_early' };
-    if (existing === null) return { kind: 'go', attempts: 0 };
-    if (existing.status !== 'failed') return { kind: 'exists' };
-    return existing.attempts < MAX_ATTEMPTS
-        ? { kind: 'retry', attempts: existing.attempts }
-        : { kind: 'exhausted' };
+    return existingRowGate(existing);
 }

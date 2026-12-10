@@ -1,5 +1,9 @@
 import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import {
+    FIXTURE_PREOPEN_NARRATIVE,
+    buildUsPreopenSnapshot,
+} from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
+import {
     MARKET_DAILY_PATH,
     marketDailyArticlePath,
 } from '@/entities/market-article/lib/articlePaths';
@@ -15,6 +19,7 @@ import {
     INDEXNOW_DELAY_MS,
     SIMILARITY_WINDOW,
     countArticleInternalLinks,
+    countPreopenInternalLinks,
     publishMarketArticle,
     type PublishDeps,
     type PublishInput,
@@ -448,6 +453,185 @@ describe('countArticleInternalLinks', () => {
     it('경제·뉴스 링크 둘에 섹터 ETF 링크를 더한다', () => {
         expect(countArticleInternalLinks(buildUsCloseSnapshot())).toBe(
             2 + buildUsCloseSnapshot().sectors.length
+        );
+    });
+});
+
+describe('countPreopenInternalLinks', () => {
+    it('본문 끝 세 링크에 전 거래일 마감 글 링크가 있으면 하나 더한다', () => {
+        expect(countPreopenInternalLinks(buildUsPreopenSnapshot())).toBe(4);
+        expect(
+            countPreopenInternalLinks(
+                buildUsPreopenSnapshot({ previousClose: null })
+            )
+        ).toBe(3);
+    });
+});
+
+describe('publishMarketArticle: 장 시작 전 글', () => {
+    const PREOPEN_NOW = new Date('2026-12-10T13:21:07.123Z');
+    const PREOPEN_TITLE =
+        '12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승';
+
+    function preopenInput(overrides: Partial<PublishInput> = {}): PublishInput {
+        return {
+            snapshot: buildUsPreopenSnapshot(),
+            title: PREOPEN_TITLE,
+            composed: composed({ narrative: FIXTURE_PREOPEN_NARRATIVE }),
+            attempts: 1,
+            now: PREOPEN_NOW,
+            recent: [],
+            alerted: false,
+            ...overrides,
+        };
+    }
+
+    beforeEach(() => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('짧은 판(2단락)도 preopen 종류로 published·indexable 저장한다', async () => {
+        const { deps, upsert } = makeDeps();
+
+        const outcome = await publishMarketArticle(deps, preopenInput());
+
+        expect({
+            status: outcome.status,
+            indexable: outcome.indexable,
+            reasons: outcome.seo.reasons,
+        }).toEqual({ status: 'published', indexable: true, reasons: [] });
+        expect(upsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                kind: 'preopen',
+                market: 'us',
+                slug: '2026-12-10',
+                locale: 'ko',
+                sessionDate: '2026-12-10',
+                title: PREOPEN_TITLE,
+                narrative: FIXTURE_PREOPEN_NARRATIVE,
+                status: 'published',
+                indexable: true,
+                publishedAt: PREOPEN_NOW,
+            })
+        );
+    });
+
+    it('같은 서술이 마감 글이라면 단락이 모자라 색인하지 않는다(종류마다 기준이 다르다)', async () => {
+        const { deps } = makeDeps();
+
+        const outcome = await publishMarketArticle(
+            deps,
+            input({
+                composed: composed({ narrative: FIXTURE_PREOPEN_NARRATIVE }),
+            })
+        );
+
+        expect(outcome.indexable).toBe(false);
+        expect(outcome.seo.reasons).toContain('paragraph_count');
+    });
+
+    it('선물 표가 비면 색인하지 않는다', async () => {
+        const { deps } = makeDeps();
+
+        const outcome = await publishMarketArticle(
+            deps,
+            preopenInput({ snapshot: buildUsPreopenSnapshot({ futures: [] }) })
+        );
+
+        expect(outcome.indexable).toBe(false);
+        expect(outcome.seo.reasons).toContain('no_tables');
+    });
+
+    it('인용한 기사만 sources에 싣는다', async () => {
+        const { deps, upsert } = makeDeps();
+
+        await publishMarketArticle(deps, preopenInput());
+
+        expect(upsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                sources: [expect.objectContaining({ id: 'news-1' })],
+            })
+        );
+    });
+
+    it('직전 장 시작 전 글과 서술이 같으면 발행하되 색인하지 않는다', async () => {
+        const { deps } = makeDeps();
+
+        const outcome = await publishMarketArticle(
+            deps,
+            preopenInput({
+                recent: [
+                    {
+                        ...listItem('2026-12-09', FIXTURE_PREOPEN_NARRATIVE),
+                        kind: 'preopen',
+                    },
+                ],
+            })
+        );
+
+        expect(outcome.status).toBe('published');
+        expect(outcome.indexable).toBe(false);
+        expect(outcome.seo.reasons).toContain('too_similar');
+    });
+
+    it('발행 뒤 태그를 무효화하고 /preopen 주소와 허브를 IndexNow 대기열에 넣는다', async () => {
+        const { deps, revalidate, enqueueIndexNow } = makeDeps();
+
+        await publishMarketArticle(deps, preopenInput());
+
+        expect(revalidate).toHaveBeenCalledWith('2026-12-10');
+        expect(enqueueIndexNow).toHaveBeenCalledWith(
+            [
+                {
+                    url: `${SITE_URL}/market/daily/us/2026-12-10/preopen`,
+                    notBeforeMs: PREOPEN_NOW.getTime() + INDEXNOW_DELAY_MS,
+                },
+                {
+                    url: `${SITE_URL}${MARKET_DAILY_PATH}`,
+                    notBeforeMs: PREOPEN_NOW.getTime() + INDEXNOW_DELAY_MS,
+                },
+            ],
+            PREOPEN_NOW
+        );
+    });
+
+    it('이미 발행된 행이 있어 쓰지 못하면 무효화·제출을 하지 않는다', async () => {
+        const { deps, revalidate, enqueueIndexNow } = makeDeps(false);
+
+        const outcome = await publishMarketArticle(deps, preopenInput());
+
+        expect(outcome.written).toBe(false);
+        expect(revalidate).not.toHaveBeenCalled();
+        expect(enqueueIndexNow).not.toHaveBeenCalled();
+    });
+
+    it('서술이 없으면 data_only로 낮추고 색인하지 않는다', async () => {
+        const { deps, upsert } = makeDeps();
+
+        const outcome = await publishMarketArticle(
+            deps,
+            preopenInput({
+                composed: composed({
+                    status: 'data_only',
+                    narrative: null,
+                    model: null,
+                }),
+            })
+        );
+
+        expect(outcome).toMatchObject({
+            status: 'data_only',
+            indexable: false,
+        });
+        expect(upsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                kind: 'preopen',
+                status: 'data_only',
+                publishedAt: null,
+            })
         );
     });
 });

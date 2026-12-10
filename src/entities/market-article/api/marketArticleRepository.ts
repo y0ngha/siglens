@@ -8,6 +8,7 @@ import {
     toArticleListItem,
     toArticleRecord,
     toIndexEntry,
+    toPreopenArticleRecord,
 } from '../lib/mapArticleRow';
 import {
     US_CLOSE_KO_SCOPE,
@@ -17,11 +18,19 @@ import {
     type MarketArticleRecord,
     type MarketArticleScope,
     type MarketArticleUpsertInput,
+    type PreopenArticleRecord,
 } from '../model';
 
 export interface MarketArticleRepository {
-    /** 키가 가리키는 글 한 건. 없으면 `null`. 상태(`failed` 포함)와 무관하게 돌려준다. */
+    /**
+     * 키가 가리키는 **장 마감 글** 한 건. 없으면 `null`. 상태(`failed` 포함)와 무관하게 돌려준다. 장 시작 전 글은
+     * 표 스냅샷의 모양이 달라 `findPreopenBySlug`로 읽는다(`key.kind`가 `preopen`이면 던진다).
+     */
     findBySlug(key: MarketArticleKey): Promise<MarketArticleRecord | null>;
+    /** 장 시작 전 글 한 건(`kind: 'preopen'`). 없으면 `null`. 상태와 무관하게 돌려준다. */
+    findPreopenBySlug(
+        key: Pick<MarketArticleKey, 'market' | 'slug' | 'locale'>
+    ): Promise<PreopenArticleRecord | null>;
     /**
      * `sessionDate`보다 **앞선** 세션의 가장 최근 `published` 글. 전일 국채 금리처럼 "직전 발행분의 값"이 필요한
      * 수집 단계가 쓴다. 없으면 `null`.
@@ -64,9 +73,7 @@ function scopeFilter(scope: MarketArticleScope) {
 export class DrizzleMarketArticleRepository implements MarketArticleRepository {
     constructor(private readonly db: SiglensDatabase) {}
 
-    async findBySlug(
-        key: MarketArticleKey
-    ): Promise<MarketArticleRecord | null> {
+    private async selectByKey(key: MarketArticleKey) {
         const [row] = await withRetry(
             () =>
                 this.db
@@ -83,7 +90,21 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
                     .limit(1),
             DB_TRANSIENT_RETRY
         );
+        return row;
+    }
+
+    async findBySlug(
+        key: MarketArticleKey
+    ): Promise<MarketArticleRecord | null> {
+        const row = await this.selectByKey(key);
         return row === undefined ? null : toArticleRecord(row);
+    }
+
+    async findPreopenBySlug(
+        key: Pick<MarketArticleKey, 'market' | 'slug' | 'locale'>
+    ): Promise<PreopenArticleRecord | null> {
+        const row = await this.selectByKey({ ...key, kind: 'preopen' });
+        return row === undefined ? null : toPreopenArticleRecord(row);
     }
 
     async findPreviousPublished(
@@ -156,6 +177,7 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
             () =>
                 this.db
                     .select({
+                        kind: marketArticles.kind,
                         slug: marketArticles.slug,
                         sessionDate: marketArticles.sessionDate,
                         publishedAt: marketArticles.publishedAt,

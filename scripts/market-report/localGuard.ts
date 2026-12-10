@@ -59,3 +59,21 @@ export function interpolate(
         key in values ? String(values[key]) : match
     );
 }
+
+export type LocalReportKind = 'close' | 'preopen';
+
+/**
+ * `--kind <close|preopen>` 또는 `--kind=<...>`. 없으면 `close`다. 다른 값은 던진다 — 오타가 마감 글을 조용히 만들면 안 된다.
+ */
+export function parseReportKind(argv: readonly string[]): LocalReportKind {
+    const index = argv.findIndex(
+        arg => arg === '--kind' || arg.startsWith('--kind=')
+    );
+    if (index < 0) return 'close';
+    const arg = argv[index] ?? '';
+    const value = arg.startsWith('--kind=')
+        ? arg.slice('--kind='.length)
+        : argv[index + 1];
+    if (value === 'close' || value === 'preopen') return value;
+    throw new Error(`--kind must be close or preopen, got ${String(value)}`);
+}

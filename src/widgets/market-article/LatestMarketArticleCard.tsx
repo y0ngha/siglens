@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
-import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
+import { marketDailyPathOf } from '@/entities/market-article/lib/articlePaths';
+import type { MarketArticleKindValue } from '@/shared/db/constants';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
@@ -13,6 +14,8 @@ export interface LatestMarketArticle {
     readonly slug: string;
     readonly title: string;
     readonly summary: string | null;
+    /** 글 종류. 없으면 장 마감 글이다(`/market`과 홈은 마감 글만 넘긴다). 허브는 장 시작 전 글도 넘긴다. */
+    readonly kind?: MarketArticleKindValue;
 }
 
 interface LatestMarketArticleCardProps {
@@ -30,7 +33,7 @@ interface LatestMarketArticleCardProps {
 const DEFAULT_HEADING_ID = 'latest-market-article-heading';
 
 /**
- * 가장 최근 미국 증시 마감 글로 가는 입구. `/market`과 홈에서 쓴다 — 고아 페이지를 막는 내부 링크다.
+ * 가장 최근 미국 증시 글(기본은 마감 글, 허브는 장 시작 전 글도)로 가는 입구. `/market`과 홈에서 쓴다 — 고아 페이지를 막는 내부 링크다.
  *
  * 글의 제목·요약은 한국어 원문이라 `lang="ko"`를 달아 다른 로케일 화면 안에서도 언어가 맞게 읽힌다.
  * 카드 문구(라벨·링크)만 화면 로케일을 따른다. 동기 컴포넌트라 서버·테스트 어디서나 `useTranslations`로 읽는다.
@@ -42,14 +45,18 @@ export function LatestMarketArticleCard({
     headingId = DEFAULT_HEADING_ID,
 }: LatestMarketArticleCardProps) {
     const t = useTranslations('widgets.market-article');
-    const href = marketDailyArticlePath(article.slug);
+    const kind = article.kind ?? 'close';
+    const href = marketDailyPathOf({ kind, slug: article.slug });
+    const eyebrow =
+        kind === 'preopen' ? t('card.eyebrowPreopen') : t('card.eyebrow');
+    const read = kind === 'preopen' ? t('card.readPreopen') : t('card.read');
 
     if (variant === 'row') {
         return (
             <Link href={href} prefetch={false} className={ROW_LINK_CLASSES}>
                 <span className="min-w-0 flex-1">
                     <span className="block text-xs text-secondary-400">
-                        {t('card.eyebrow')}
+                        {eyebrow}
                     </span>
                     <span
                         lang="ko"
@@ -69,7 +76,7 @@ export function LatestMarketArticleCard({
             aria-labelledby={headingId}
             className={cn(SURFACE_CARD, 'p-5')}
         >
-            <p className={LABEL_KO}>{t('card.eyebrow')}</p>
+            <p className={LABEL_KO}>{eyebrow}</p>
             <Heading
                 id={headingId}
                 lang="ko"
@@ -90,7 +97,7 @@ export function LatestMarketArticleCard({
                 prefetch={false}
                 className={cn(LINK_ACTION, 'mt-3')}
             >
-                {t('card.read')} <span aria-hidden="true">→</span>
+                {read} <span aria-hidden="true">→</span>
             </Link>
         </section>
     );

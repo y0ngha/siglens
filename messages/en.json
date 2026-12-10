@@ -325,7 +325,8 @@
         "market": {
             "daily": {
                 "articleDescriptionDataOnly": "US stock market close for {date}, in tables. See how Wall Street and the Nasdaq finished through index and sector moves and Treasury yields. It has figures only, no commentary, plus the economic data and earnings due on the next trading day.",
-                "hubDescription": "A daily recap of the US stock market close. Once trading ends, it sums up how Wall Street and the Nasdaq moved and how sectors and Treasury yields finished, and past closing records are all in one place."
+                "hubDescription": "Pre-open and close notes on the US stock market. Before the open, see index futures and the day's schedule. After the close, see how Wall Street and the Nasdaq, sectors and Treasury yields finished. Earlier notes are all in one place.",
+                "preopenDescriptionDataOnly": "US stock market pre-open for {date}, in tables. See how index futures such as the S&P 500 and Nasdaq 100 are trading against the previous settlement. It has figures only, no commentary, plus the economic data and earnings due today."
             },
             "error": {
                 "729779": "Temporary Error",
@@ -957,9 +958,14 @@
                 "date": "{month}/{day}",
                 "down": "down {pct}%",
                 "flat": "flat",
+                "futuresNdx": "Nasdaq 100 futures",
+                "futuresSpx": "S&P 500 futures",
                 "indexChange": "{name} {change}",
                 "indexNdx": "Nasdaq",
                 "indexSpx": "S&P 500",
+                "preopen": "US stock market pre-open on {date}",
+                "preopenWithOne": "US stock market pre-open on {date}: {index}",
+                "preopenWithTwo": "US stock market pre-open on {date}: {first}, {second}",
                 "up": "up {pct}%"
             }
         },
@@ -3039,24 +3045,33 @@
             "expectationsCaption": "Market expectations for the next rate decision and the inflation and jobs releases",
             "expectationsHeading": "Market expectations",
             "expectationsIntro": "As of {time}, this is what the market expects from the next events.",
-            "hubEmpty": "No recaps have been posted yet.",
+            "futuresCaption": "Index futures prices and change from the previous settlement",
+            "futuresHeading": "Index futures",
+            "hubEmpty": "No market notes have been posted yet.",
             "hubEmptyLink": "See today's US market",
-            "hubIntro": "Once the US market closes, we write one recap a day on how the indexes and sectors moved.",
+            "hubIntro": "We post one note before the US market opens and one after it closes.",
             "hubItemDataOnly": "{date}, tables only",
-            "hubListHeading": "Earlier recaps",
-            "hubTitle": "US stock market close recap",
+            "hubItemPreopen": "{date}, pre-open",
+            "hubItemPreopenDataOnly": "{date}, pre-open, tables only",
+            "hubListHeading": "Earlier notes",
+            "hubTitle": "US stock market recaps",
             "indicesHeading": "Indexes",
             "issuesHeading": "Issues in focus that day",
             "linkEconomy": "See the economic calendar",
             "linkExpectations": "See all market expectations",
             "linkMarket": "See today's US market",
             "linkNews": "See market news",
+            "linkPreviousClose": "See the previous session's recap",
             "linksLabel": "Related pages",
             "missingNote": "Data we could not get is left out of the tables.",
             "nextEconomicHeading": "Economic data releases",
             "nextHeading": "Next session schedule",
             "nextIntro": "What is scheduled for the US session on {date}.",
             "noSchedule": "Nothing notable is scheduled for {date}.",
+            "preopenAskQuestion": "Tell me how the US market is set to open on {date}",
+            "preopenDataOnlyNotice": "The pre-open note for {date} has tables only, without a written summary.",
+            "preopenEarningsCaption": "Companies reporting earnings today",
+            "preopenExDividendsCaption": "Stocks going ex-dividend today",
             "publishedAt": "Published {time}",
             "releasedCaption": "Forecast, previous and actual values of released indicators",
             "releasedHeading": "Economic data released today",
@@ -3066,6 +3081,8 @@
             "timingAmc": "After the close",
             "timingBmo": "Before the open",
             "timingUnknown": "Time not set",
+            "todayHeading": "Today's schedule",
+            "todayIntro": "What is scheduled for the US session on {date}.",
             "treasuryAsOf": "As of {date}",
             "treasuryCaption": "US 2-year and 10-year Treasury yields",
             "treasuryHeading": "US Treasury yields",
@@ -6402,7 +6419,9 @@
         "market-article": {
             "card": {
                 "eyebrow": "Latest market close recap",
-                "read": "Read the recap"
+                "eyebrowPreopen": "Latest pre-open note",
+                "read": "Read the recap",
+                "readPreopen": "Read the pre-open note"
             }
         },
         "market-expectations": {

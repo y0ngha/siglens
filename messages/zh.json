@@ -325,7 +325,8 @@
         "market": {
             "daily": {
                 "articleDescriptionDataOnly": "{date}美股收盘行情表。纽约股市和纳斯达克如何收盘，已用表格整理了指数和板块涨跌幅以及国债收益率。仅提供数据，没有文字解说，也可以查看下一交易日将公布的经济指标和财报日程。",
-                "hubDescription": "每天一篇的美股收盘综述。收盘后会整理纽约股市和纳斯达克的走势，以及板块和国债收益率的表现，往期收盘记录也可以在同一处查看。"
+                "hubDescription": "整理美股开盘前和收盘后的市况。开盘前查看股指期货和当天日程，收盘后查看纽约股市和纳斯达克、板块与国债收益率的表现，往期市况也可以在同一处查看。",
+                "preopenDescriptionDataOnly": "{date}美股开盘前行情表。标普500和纳斯达克100等股指期货相对上一交易日结算价的涨跌，已用表格整理。仅提供数据，没有文字解说，也可以查看今天将公布的经济指标和财报日程。"
             },
             "error": {
                 "729779": "临时错误",
@@ -957,9 +958,14 @@
                 "date": "{month}月{day}日",
                 "down": "下跌{pct}%",
                 "flat": "持平",
+                "futuresNdx": "纳斯达克100期货",
+                "futuresSpx": "标普500期货",
                 "indexChange": "{name} {change}",
                 "indexNdx": "纳斯达克",
                 "indexSpx": "标普500指数",
+                "preopen": "{date}美股开盘前",
+                "preopenWithOne": "{date}美股开盘前：{index}",
+                "preopenWithTwo": "{date}美股开盘前：{first}，{second}",
                 "up": "上涨{pct}%"
             }
         },
@@ -3039,24 +3045,33 @@
             "expectationsCaption": "市场对下次利率决议以及通胀和就业数据发布的预期",
             "expectationsHeading": "市场预期",
             "expectationsIntro": "截至{time}，这是市场对接下来日程结果的预期。",
-            "hubEmpty": "还没有发布的收盘综述。",
+            "futuresCaption": "股指期货价格及相对上一交易日结算价的涨跌幅",
+            "futuresHeading": "股指期货",
+            "hubEmpty": "还没有发布的市况。",
             "hubEmptyLink": "查看今日美国市场",
-            "hubIntro": "美国股市收盘后，每天整理一篇当日指数和板块走势的综述。",
+            "hubIntro": "美国股市开盘前和收盘后，各发布一篇。",
             "hubItemDataOnly": "{date}，仅有行情表",
-            "hubListHeading": "往期收盘综述",
-            "hubTitle": "美股收盘综述",
+            "hubItemPreopen": "{date}，开盘前",
+            "hubItemPreopenDataOnly": "{date}，开盘前，仅有行情表",
+            "hubListHeading": "往期市况",
+            "hubTitle": "美股市况",
             "indicesHeading": "指数",
             "issuesHeading": "当天受关注的议题",
             "linkEconomy": "查看经济日历",
             "linkExpectations": "查看全部市场预期",
             "linkMarket": "查看今日美国市场",
             "linkNews": "查看市场新闻",
+            "linkPreviousClose": "查看上一交易日收盘综述",
             "linksLabel": "相关页面",
             "missingNote": "未能获取的数据已从表中去除。",
             "nextEconomicHeading": "经济指标公布",
             "nextHeading": "下一交易日日程",
             "nextIntro": "{date} 美国股市的预定日程。",
             "noSchedule": "{date} 没有值得关注的日程。",
+            "preopenAskQuestion": "告诉我 {date} 美股会怎样开盘",
+            "preopenDataOnlyNotice": "{date} 的开盘前文章仅提供行情表，没有文字说明。",
+            "preopenEarningsCaption": "今天发布财报的个股",
+            "preopenExDividendsCaption": "今天股息除息的个股",
             "publishedAt": "{time} 发布",
             "releasedCaption": "已公布经济指标的预期值、前值和实际值",
             "releasedHeading": "今日公布的经济指标",
@@ -3066,6 +3081,8 @@
             "timingAmc": "收盘后",
             "timingBmo": "开盘前",
             "timingUnknown": "时间未定",
+            "todayHeading": "今日日程",
+            "todayIntro": "{date} 美国股市的预定日程。",
             "treasuryAsOf": "截至 {date}",
             "treasuryCaption": "美国2年期和10年期国债收益率",
             "treasuryHeading": "美国国债收益率",
@@ -6402,7 +6419,9 @@
         "market-article": {
             "card": {
                 "eyebrow": "最新收盘综述",
-                "read": "阅读收盘综述"
+                "eyebrowPreopen": "最新开盘前综述",
+                "read": "阅读收盘综述",
+                "readPreopen": "阅读开盘前综述"
             }
         },
         "market-expectations": {

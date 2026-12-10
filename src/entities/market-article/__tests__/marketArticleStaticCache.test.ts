@@ -2,12 +2,14 @@ const {
     getDatabaseClientMock,
     isOfflineBuildMock,
     findBySlug,
+    findPreopenBySlug,
     listRecent,
     listIndexableSince,
 } = vi.hoisted(() => ({
     getDatabaseClientMock: vi.fn(),
     isOfflineBuildMock: vi.fn(),
     findBySlug: vi.fn(),
+    findPreopenBySlug: vi.fn(),
     listRecent: vi.fn(),
     listIndexableSince: vi.fn(),
 }));
@@ -23,6 +25,7 @@ vi.mock('@/shared/config/release', () => ({ RELEASE_ID: 'rel-test-1' }));
 vi.mock('../api/marketArticleRepository', () => ({
     DrizzleMarketArticleRepository: class {
         findBySlug = findBySlug;
+        findPreopenBySlug = findPreopenBySlug;
         listRecent = listRecent;
         listIndexableSince = listIndexableSince;
     },
@@ -57,17 +60,29 @@ import {
     MARKET_ARTICLE_CACHE_TAG,
     MARKET_ARTICLE_LIST_LIMIT,
     loadIndexableArticleEntriesStatic,
+    loadIndexablePreopenEntriesStatic,
     loadMarketArticleStatic,
+    loadMarketPreopenArticleStatic,
     loadRecentMarketArticlesStatic,
+    loadRecentPreopenArticlesStatic,
     marketArticleDateTag,
+    marketPreopenDateTag,
     revalidateMarketArticle,
 } from '../api/marketArticleStaticCache';
-import type { MarketArticleListItem, MarketArticleRecord } from '../model';
+import type {
+    MarketArticleListItem,
+    MarketArticleRecord,
+    PreopenArticleRecord,
+} from '../model';
 import {
     FIXTURE_NARRATIVE,
     FIXTURE_SOURCES,
     buildUsCloseSnapshot,
 } from './fixtures/usCloseSnapshot';
+import {
+    FIXTURE_PREOPEN_NARRATIVE,
+    buildUsPreopenSnapshot,
+} from './fixtures/usPreopenSnapshot';
 
 const RECORD: MarketArticleRecord = {
     id: '7d9f3c52-3b8f-4a4e-8c0e-2f6a1b9d4e10',
@@ -134,7 +149,26 @@ describe('marketArticleDateTag', () => {
     });
 });
 
+describe('marketPreopenDateTag', () => {
+    it('같은 날짜의 마감 글 태그와 갈린다', () => {
+        expect(marketPreopenDateTag('2026-12-10')).toBe(
+            'market-article:us:2026-12-10:preopen'
+        );
+        expect(marketPreopenDateTag('2026-12-10')).not.toBe(
+            marketArticleDateTag('2026-12-10')
+        );
+    });
+});
+
 describe('revalidateMarketArticle', () => {
+    it('장 시작 전 글은 전체 태그와 장 시작 전 날짜 태그를 만료시키고 마감 글 태그는 건드리지 않는다', () => {
+        revalidateMarketArticle('2026-12-10', 'preopen');
+        expect(revalidateTagMock.mock.calls).toEqual([
+            ['market-article', 'max'],
+            ['market-article:us:2026-12-10:preopen', 'max'],
+        ]);
+    });
+
     it('전체 태그와 그 날짜 태그를 함께 만료시킨다', () => {
         revalidateMarketArticle('2026-12-09');
         expect(revalidateTagMock.mock.calls).toEqual([
@@ -318,6 +352,169 @@ describe('loadIndexableArticleEntriesStatic', () => {
         listIndexableSince.mockRejectedValueOnce(new Error('connection reset'));
         await expect(
             loadIndexableArticleEntriesStatic('2026-10-13')
+        ).resolves.toEqual({ status: 'degraded' });
+    });
+});
+
+const PREOPEN_RECORD: PreopenArticleRecord = {
+    ...RECORD,
+    kind: 'preopen',
+    slug: '2026-12-10',
+    sessionDate: '2026-12-10',
+    title: '12월 10일 미국 증시 개장 전',
+    narrative: FIXTURE_PREOPEN_NARRATIVE,
+    data: buildUsPreopenSnapshot(),
+};
+
+describe('loadMarketPreopenArticleStatic', () => {
+    it('글을 찾으면 found로 돌려주고 한국어 미국 장 시작 전 키로 조회한다', async () => {
+        findPreopenBySlug.mockResolvedValue(PREOPEN_RECORD);
+
+        await expect(
+            loadMarketPreopenArticleStatic('2026-12-10')
+        ).resolves.toEqual({ status: 'found', value: PREOPEN_RECORD });
+        expect(findPreopenBySlug).toHaveBeenCalledWith({
+            market: 'us',
+            slug: '2026-12-10',
+            locale: 'ko',
+        });
+        // 마감 글을 읽는 경로는 건드리지 않는다.
+        expect(findBySlug).not.toHaveBeenCalled();
+    });
+
+    it('키는 preopen 종류를 담고 태그는 전체·장 시작 전 날짜 태그, TTL은 24시간이다', async () => {
+        findPreopenBySlug.mockResolvedValue(PREOPEN_RECORD);
+
+        await loadMarketPreopenArticleStatic('2026-12-08');
+
+        const call = unstableCacheCalls[0];
+        expect(call?.keyParts).toEqual([
+            'market-article',
+            'preopen',
+            'us',
+            'ko',
+            '2026-12-08',
+            'rel-test-1',
+        ]);
+        expect(call?.options.tags).toEqual([
+            'market-article',
+            'market-article:us:2026-12-08:preopen',
+        ]);
+        expect(call?.options.revalidate).toBe(SECONDS_PER_DAY);
+    });
+
+    it.each(['abc', '2026-02-30', '2026-11-30', '2999-01-01'])(
+        '잘못된 날짜 %j은 DB 없이 missing이다',
+        async value => {
+            await expect(
+                loadMarketPreopenArticleStatic(value)
+            ).resolves.toEqual({ status: 'missing' });
+            expect(getDatabaseClientMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it('글이 없으면 missing, DB 오류는 degraded, 오프라인 빌드는 DB 없이 degraded다', async () => {
+        findPreopenBySlug.mockResolvedValueOnce(null);
+        await expect(
+            loadMarketPreopenArticleStatic('2026-12-07')
+        ).resolves.toEqual({ status: 'missing' });
+        expect(errorLog).not.toHaveBeenCalled();
+
+        findPreopenBySlug.mockRejectedValueOnce(new Error('connection reset'));
+        await expect(
+            loadMarketPreopenArticleStatic('2026-12-06')
+        ).resolves.toEqual({ status: 'degraded' });
+
+        getDatabaseClientMock.mockClear();
+        isOfflineBuildMock.mockReturnValue(true);
+        await expect(
+            loadMarketPreopenArticleStatic('2026-12-05')
+        ).resolves.toEqual({ status: 'degraded' });
+        expect(getDatabaseClientMock).not.toHaveBeenCalled();
+    });
+});
+
+describe('loadRecentPreopenArticlesStatic', () => {
+    it('장 시작 전 범위로 목록을 읽고 키·TTL·태그가 마감 글 목록과 갈린다', async () => {
+        listRecent.mockResolvedValue([{ ...LIST_ITEM, kind: 'preopen' }]);
+
+        await expect(
+            loadRecentPreopenArticlesStatic(60)
+        ).resolves.toMatchObject({
+            status: 'found',
+        });
+
+        expect(listRecent).toHaveBeenCalledWith(60, {
+            kind: 'preopen',
+            market: 'us',
+            locale: 'ko',
+        });
+        const call = unstableCacheCalls[0];
+        expect(call?.keyParts).toEqual([
+            'market-article',
+            'recent',
+            'preopen',
+            'us',
+            'ko',
+            '60',
+            'rel-test-1',
+        ]);
+        expect(call?.options.revalidate).toBe(SECONDS_PER_HOUR);
+        expect(call?.options.tags).toEqual(['market-article']);
+    });
+
+    it('글이 하나도 없으면 missing, DB 오류는 degraded다', async () => {
+        listRecent.mockResolvedValueOnce([]);
+        await expect(loadRecentPreopenArticlesStatic(61)).resolves.toEqual({
+            status: 'missing',
+        });
+        listRecent.mockRejectedValueOnce(new Error('relation does not exist'));
+        await expect(loadRecentPreopenArticlesStatic(62)).resolves.toEqual({
+            status: 'degraded',
+        });
+    });
+});
+
+describe('loadIndexablePreopenEntriesStatic', () => {
+    const ENTRY = {
+        kind: 'preopen' as const,
+        slug: '2026-12-10',
+        sessionDate: '2026-12-10',
+        publishedAt: '2026-12-10T13:21:00.000Z',
+        updatedAt: '2026-12-10T13:21:30.000Z',
+    };
+
+    it('장 시작 전 범위로 색인 대상 목록을 읽고 키에 종류와 날짜가 든다', async () => {
+        listIndexableSince.mockResolvedValue([ENTRY]);
+
+        await expect(
+            loadIndexablePreopenEntriesStatic('2026-10-11')
+        ).resolves.toEqual({ status: 'found', value: [ENTRY] });
+
+        expect(listIndexableSince).toHaveBeenCalledWith('2026-10-11', {
+            kind: 'preopen',
+            market: 'us',
+            locale: 'ko',
+        });
+        expect(unstableCacheCalls[0]?.keyParts).toEqual([
+            'market-article',
+            'indexable',
+            'preopen',
+            'us',
+            'ko',
+            '2026-10-11',
+            'rel-test-1',
+        ]);
+    });
+
+    it('하나도 없으면 missing이고 DB 오류는 degraded다', async () => {
+        listIndexableSince.mockResolvedValueOnce([]);
+        await expect(
+            loadIndexablePreopenEntriesStatic('2026-10-12')
+        ).resolves.toEqual({ status: 'missing' });
+        listIndexableSince.mockRejectedValueOnce(new Error('connection reset'));
+        await expect(
+            loadIndexablePreopenEntriesStatic('2026-10-13')
         ).resolves.toEqual({ status: 'degraded' });
     });
 });

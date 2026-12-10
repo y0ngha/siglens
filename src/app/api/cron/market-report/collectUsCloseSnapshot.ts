@@ -44,7 +44,7 @@ import {
 export const SNAPSHOT_NEWS_LIMIT = 25;
 
 /** 표에 싣는 지표 중요도. 낮은 중요도는 글의 재료가 아니다. */
-const NOTABLE_IMPACTS: ReadonlySet<string> = new Set(['Medium', 'High']);
+export const NOTABLE_IMPACTS: ReadonlySet<string> = new Set(['Medium', 'High']);
 
 /** 이 크론이 읽는 값의 출처. 실제 구현은 `createDeps.ts`, 테스트는 가짜를 넣는다. */
 export interface CollectDeps {
@@ -90,7 +90,7 @@ export interface CollectInput {
     now: Date;
 }
 
-function etDayOf(date: string): number {
+export function etDayOf(date: string): number {
     return Math.floor(Date.parse(`${date}T00:00:00Z`) / MS_PER_DAY);
 }
 
@@ -118,13 +118,13 @@ function toQuoteRows(
 }
 
 /** 선택 단계의 결과: 읽은 값과, 못 읽었을 때 `missing`에 적을 항목 이름(읽었으면 빈 배열). */
-interface Optional<T> {
+export interface Optional<T> {
     value: T;
     missing: readonly string[];
 }
 
 /** 던지는 선택 단계를 흡수한다: 실패는 로그에 남기고 `missing`에 그 항목을 적는다(조용히 비우지 않는다). */
-async function optional<T>(
+export async function optional<T>(
     label: string,
     fallback: T,
     load: () => Promise<T>
@@ -171,15 +171,15 @@ function toMacroAssetRows(macro: MacroAtClose | null): {
     };
 }
 
-function labelIf(condition: boolean, label: string): string[] {
+export function labelIf(condition: boolean, label: string): string[] {
     return condition ? [label] : [];
 }
 
-function parseEventMs(date: string): number {
+export function parseEventMs(date: string): number {
     return Date.parse(`${date.replace(' ', 'T')}Z`);
 }
 
-function toCalendarRow(
+export function toCalendarRow(
     event: EconomicCalendarEventWithAnalysis,
     labels: Record<string, string>
 ): CalendarRow {
@@ -215,7 +215,7 @@ function treasuryOf(
     };
 }
 
-function toSources(
+export function toSources(
     rows: readonly MarketNewsRow[],
     sinceMs: number,
     untilMs: number

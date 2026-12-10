@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     MARKET_DAILY_PATH,
     marketDailyArticlePath,
+    marketDailyPathOf,
+    marketDailyPreopenPath,
     parseArticleDateParam,
 } from '../lib/articlePaths';
 
@@ -18,6 +20,23 @@ describe('articlePaths', () => {
                 `${MARKET_DAILY_PATH}/`
             )
         ).toBe(true);
+    });
+});
+
+describe('marketDailyPreopenPath', () => {
+    it('장 시작 전 글은 마감 글 주소 뒤에 /preopen이 붙는다', () => {
+        expect(marketDailyPreopenPath('2026-12-10')).toBe(
+            '/market/daily/us/2026-12-10/preopen'
+        );
+    });
+
+    it('종류가 주소를 정한다: 같은 slug라도 마감 글과 장 시작 전 글의 주소는 다르다', () => {
+        expect(marketDailyPathOf({ kind: 'close', slug: '2026-12-10' })).toBe(
+            '/market/daily/us/2026-12-10'
+        );
+        expect(marketDailyPathOf({ kind: 'preopen', slug: '2026-12-10' })).toBe(
+            '/market/daily/us/2026-12-10/preopen'
+        );
     });
 });
 

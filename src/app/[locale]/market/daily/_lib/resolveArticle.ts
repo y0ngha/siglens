@@ -1,12 +1,22 @@
 import { notFound } from 'next/navigation';
-import { loadMarketArticleStatic } from '@/entities/market-article/api/marketArticleStaticCache';
+import {
+    loadMarketArticleStatic,
+    loadMarketPreopenArticleStatic,
+    type MarketArticleLoad,
+} from '@/entities/market-article/api/marketArticleStaticCache';
 import { parseArticleDateParam } from '@/entities/market-article/lib/articlePaths';
-import type { MarketArticleRecord } from '@/entities/market-article/model';
+import type {
+    MarketArticleRecord,
+    PreopenArticleRecord,
+} from '@/entities/market-article/model';
 
-export type ResolvedArticle =
-    | { readonly kind: 'found'; readonly article: MarketArticleRecord }
+export type ResolvedArticleOf<Article> =
+    | { readonly kind: 'found'; readonly article: Article }
     /** 읽지 못했다(DB 오류·마이그레이션 전·오프라인 빌드). 404가 아니다 — 글이 있을 수 있다. */
     | { readonly kind: 'degraded'; readonly sessionDate: string };
+
+export type ResolvedArticle = ResolvedArticleOf<MarketArticleRecord>;
+export type ResolvedPreopenArticle = ResolvedArticleOf<PreopenArticleRecord>;
 
 /**
  * 경로의 날짜로 글을 찾는다. `generateMetadata`와 페이지가 **같은 판정**을 보도록 한 곳에 둔다.
@@ -21,11 +31,25 @@ export type ResolvedArticle =
 export async function resolveArticle(
     dateParam: string
 ): Promise<ResolvedArticle> {
+    return resolveWith(dateParam, loadMarketArticleStatic);
+}
+
+/** 장 시작 전 글(`/market/daily/us/[date]/preopen`)용 `resolveArticle`. 판정은 같다. */
+export async function resolvePreopenArticle(
+    dateParam: string
+): Promise<ResolvedPreopenArticle> {
+    return resolveWith(dateParam, loadMarketPreopenArticleStatic);
+}
+
+async function resolveWith<Article extends { status: string }>(
+    dateParam: string,
+    load: (sessionDate: string) => Promise<MarketArticleLoad<Article>>
+): Promise<ResolvedArticleOf<Article>> {
     const sessionDate = parseArticleDateParam(dateParam, new Date());
     if (sessionDate === null) notFound();
-    const load = await loadMarketArticleStatic(sessionDate);
-    if (load.status === 'missing') notFound();
-    if (load.status === 'degraded') return { kind: 'degraded', sessionDate };
-    if (load.value.status === 'failed') notFound();
-    return { kind: 'found', article: load.value };
+    const loaded = await load(sessionDate);
+    if (loaded.status === 'missing') notFound();
+    if (loaded.status === 'degraded') return { kind: 'degraded', sessionDate };
+    if (loaded.value.status === 'failed') notFound();
+    return { kind: 'found', article: loaded.value };
 }

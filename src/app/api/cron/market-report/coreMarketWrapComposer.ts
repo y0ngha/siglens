@@ -3,6 +3,9 @@ import {
     type MarketWrapAttempt,
     type MarketWrapIssue,
     type MarketWrapNarrative,
+    type MarketWrapPreopenTopic,
+    type MarketWrapSession,
+    type MarketWrapTopic,
 } from '@y0ngha/siglens-core';
 import type {
     MarketArticleNarrative,
@@ -11,7 +14,9 @@ import type {
 import type { ComposerResult, MarketWrapComposer } from './marketWrapComposer';
 
 /** 줄바꿈(`\n`)은 그대로 둔다: 화면이 `whitespace-pre-line`으로 줄을 나눈다(plan 결정 #12). */
-function toNarrative(narrative: MarketWrapNarrative): MarketArticleNarrative {
+function toNarrative(
+    narrative: MarketWrapNarrative<MarketWrapTopic | MarketWrapPreopenTopic>
+): MarketArticleNarrative {
     return {
         summary: narrative.summary,
         paragraphs: narrative.paragraphs.map(paragraph => ({
@@ -36,7 +41,7 @@ function toIssue(issue: MarketWrapIssue) {
  * 보여야 한다). 결정 검사의 결함은 `{ kind, detail }`로 접는다.
  */
 function toAttempt(
-    attempt: MarketWrapAttempt
+    attempt: MarketWrapAttempt<MarketWrapSession>
 ): MarketArticleVerification['attempts'][number] {
     return {
         check:

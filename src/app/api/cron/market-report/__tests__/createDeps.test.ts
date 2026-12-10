@@ -13,6 +13,10 @@ const mocks = vi.hoisted(() => ({
     readLatestMarketNewsDigest: vi.fn(),
     readLatestMarketBriefing: vi.fn(),
     getFreshTreasuryRates: vi.fn(),
+    collectUsPreopenSnapshot: vi.fn(),
+    getYahooChartQuotes: vi.fn(),
+    loadNextSessionCalendar: vi.fn(),
+    revalidateMarketArticle: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -33,11 +37,17 @@ vi.mock('@/entities/market-article/api/marketArticleRepository', () => ({
         return { findPreviousPublished: mocks.findPreviousPublished };
     },
 }));
+vi.mock('@/app/api/cron/market-report/collectUsPreopenSnapshot', () => ({
+    collectUsPreopenSnapshot: mocks.collectUsPreopenSnapshot,
+}));
+vi.mock('@/shared/api/yahoo/yahooChartQuote', () => ({
+    getYahooChartQuotes: mocks.getYahooChartQuotes,
+}));
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
-    revalidateMarketArticle: vi.fn(),
+    revalidateMarketArticle: mocks.revalidateMarketArticle,
 }));
 vi.mock('@/entities/market-calendar/api/loadNextSessionCalendar', () => ({
-    loadNextSessionCalendar: vi.fn(),
+    loadNextSessionCalendar: mocks.loadNextSessionCalendar,
 }));
 vi.mock('@/entities/market-news/api/ingestMarketNewsCategory', () => ({
     ingestMarketNewsCategory: mocks.ingestMarketNewsCategory,
@@ -77,6 +87,7 @@ import { coreMarketWrapComposer } from '@/app/api/cron/market-report/coreMarketW
 import { createMarketReportDeps } from '@/app/api/cron/market-report/createDeps';
 import { dataOnlyComposer } from '@/app/api/cron/market-report/marketWrapComposer';
 import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import { buildUsPreopenSnapshot } from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
 import { RUSSELL_2000 } from '@/shared/config/dashboard-tickers';
 import { US_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
 import { GOLD_SYMBOL } from '@/shared/config/marketArticle';
@@ -273,5 +284,214 @@ describe('createMarketReportDeps', () => {
             on,
             enqueued: mocks.enqueueIndexNow.mock.calls,
         }).toEqual({ off: 0, on: 1, enqueued: [[entries, NOW]] });
+    });
+
+    describe('장 시작 전 글(MARKET_PREOPEN_ENABLED)', () => {
+        const PREOPEN_INPUT = {
+            sessionDate: '2026-12-10',
+            earlyClose: false,
+            now: new Date('2026-12-10T13:20:00Z'),
+        };
+
+        function preopenDeps() {
+            const preopen = createMarketReportDeps().preopen;
+            if (preopen === undefined) throw new Error('preopen not wired');
+            return preopen;
+        }
+
+        function preopenCollectDeps() {
+            preopenDeps().collect(PREOPEN_INPUT);
+            return mocks.collectUsPreopenSnapshot.mock.calls.find(
+                ([input]) => input === PREOPEN_INPUT
+            )?.[1];
+        }
+
+        it.each([undefined, '', 'false', '0', 'off', 'no', 'enabled'])(
+            '스위치가 %j면 장 시작 전 deps를 엮지 않는다(기본 꺼짐)',
+            value => {
+                vi.stubEnv('MARKET_PREOPEN_ENABLED', value);
+
+                expect(createMarketReportDeps().preopen).toBeUndefined();
+            }
+        );
+
+        it.each(['true', '1', 'on', 'yes', ' TRUE '])(
+            '스위치가 %j면 장 시작 전 deps를 엮는다',
+            value => {
+                vi.stubEnv('MARKET_PREOPEN_ENABLED', value);
+
+                expect(createMarketReportDeps().preopen).toBeDefined();
+            }
+        );
+
+        it('스위치는 만들 때마다 읽는다', () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            const on = createMarketReportDeps().preopen;
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'false');
+            const off = createMarketReportDeps().preopen;
+
+            expect({ on: on !== undefined, off }).toEqual({
+                on: true,
+                off: undefined,
+            });
+        });
+
+        it('수집에는 입력을 그대로 넘긴다', () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            mocks.collectUsPreopenSnapshot.mockResolvedValue({});
+
+            preopenDeps().collect(PREOPEN_INPUT);
+
+            expect(mocks.collectUsPreopenSnapshot).toHaveBeenCalledWith(
+                PREOPEN_INPUT,
+                expect.any(Object)
+            );
+        });
+
+        it('선물 시세는 야후 차트 시세로 읽고 못 읽은 심볼은 null로 채운다', async () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            const quote = {
+                price: 6080.25,
+                changePct: 0.3,
+                timeIso: '2026-12-10T13:12:00.000Z',
+            };
+            mocks.getYahooChartQuotes.mockResolvedValue(
+                new Map([['ES=F', quote]])
+            );
+            const deps = preopenCollectDeps();
+
+            const quotes = await deps.getFuturesQuotes(
+                ['ES=F', 'YM=F'],
+                PREOPEN_INPUT.now
+            );
+
+            expect(mocks.getYahooChartQuotes).toHaveBeenCalledWith(
+                ['ES=F', 'YM=F'],
+                PREOPEN_INPUT.now
+            );
+            expect([...quotes]).toEqual([
+                ['ES=F', quote],
+                ['YM=F', null],
+            ]);
+        });
+
+        it('오늘 일정은 다음 거래일 일정과 같은 조회로, 캘린더는 미국·한국어로 읽는다', async () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            mocks.getCalendarFromDb.mockResolvedValue([]);
+            const deps = preopenCollectDeps();
+
+            await deps.getCalendar('2026-12-10');
+
+            expect(deps.loadScheduleCalendar).toBe(
+                mocks.loadNextSessionCalendar
+            );
+            expect(mocks.getCalendarFromDb).toHaveBeenCalledWith(
+                '2026-12-10',
+                'US',
+                'ko'
+            );
+        });
+
+        it('뉴스는 일반 뉴스 센티널 버킷에서 읽고 적재는 분석 상한 8건에 마감 글과 같은 로그 접두를 쓴다', async () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            mocks.ingestMarketNewsCategory.mockResolvedValue({});
+            mocks.getMarketNewsList.mockResolvedValue([]);
+            const deps = preopenCollectDeps();
+
+            await deps.ingestGeneralNews();
+            await deps.listGeneralNews();
+
+            expect(mocks.ingestMarketNewsCategory).toHaveBeenCalledWith(
+                'general',
+                { analyzeLimit: 8, logLabel: 'market-report' }
+            );
+            expect(mocks.getMarketNewsList).toHaveBeenCalledWith(
+                '__NEWS_GENERAL__'
+            );
+        });
+
+        it('전 거래일 마감 글은 직전 발행 마감 글의 날짜·제목·경로로 옮긴다', async () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            mocks.findPreviousPublished.mockResolvedValue({
+                slug: '2026-12-09',
+                title: '12월 9일 미국 증시 마감',
+                data: buildUsCloseSnapshot(),
+            });
+            const deps = preopenCollectDeps();
+
+            const previous = await deps.findPreviousClose('2026-12-10');
+
+            expect(previous).toEqual({
+                sessionDate: '2026-12-09',
+                title: '12월 9일 미국 증시 마감',
+                path: '/market/daily/us/2026-12-09',
+            });
+            expect(mocks.findPreviousPublished).toHaveBeenCalledWith(
+                '2026-12-10'
+            );
+        });
+
+        it('직전 마감 글이 없으면 null이다', async () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            mocks.findPreviousPublished.mockResolvedValue(null);
+            const deps = preopenCollectDeps();
+
+            expect(await deps.findPreviousClose('2026-12-10')).toBeNull();
+        });
+
+        it('제목은 같은 제목 네임스페이스의 번역으로 만든다', async () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            const messages: Record<string, string> = {
+                preopen: '{date} 개장 전',
+                preopenWithOne: '{date} 개장 전: {index}',
+                preopenWithTwo: '{date} 개장 전: {first}, {second}',
+                date: '{month}월 {day}일',
+                down: '{pct}% 하락',
+                flat: '보합',
+                up: '{pct}% 상승',
+                indexChange: '{name} {change}',
+                futuresSpx: 'S&P 500 선물',
+                futuresNdx: '나스닥 100 선물',
+            };
+            mocks.getTranslations.mockResolvedValue(
+                (key: string, values: Record<string, string | number> = {}) =>
+                    Object.entries(values).reduce(
+                        (text, [name, value]) =>
+                            text.replace(`{${name}}`, String(value)),
+                        messages[key]
+                    )
+            );
+
+            const title = await preopenDeps().buildTitle(
+                buildUsPreopenSnapshot({
+                    futures: [
+                        {
+                            symbol: 'ES=F',
+                            nameKo: 'S&P 500 선물',
+                            price: 6080,
+                            changePct: 0.3012345,
+                            asOf: null,
+                        },
+                    ],
+                })
+            );
+
+            expect(title).toBe('12월 10일 개장 전: S&P 500 선물 0.30% 상승');
+            expect(mocks.getTranslations).toHaveBeenCalledWith({
+                locale: 'ko',
+                namespace: 'entities.market-article.title',
+            });
+        });
+
+        it('발행 뒤 무효화는 장 시작 전 태그다', () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+
+            preopenDeps().revalidate('2026-12-10');
+
+            expect(mocks.revalidateMarketArticle).toHaveBeenCalledWith(
+                '2026-12-10',
+                'preopen'
+            );
+        });
     });
 });

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
     ARTICLE_TITLE,
+    PREOPEN_ARTICLE_TITLE,
     marketArticleListItem,
     marketArticleRecord,
+    preopenArticleRecord,
 } from '@/__tests__/fixtures/marketArticleFixtures';
 import { seoSelfCheck } from '@/entities/market-article/lib/seoSelfCheck';
 import { SITE_URL } from '@/shared/lib/seo';
@@ -123,6 +125,60 @@ describe('buildMarketDailyHubJsonLd', () => {
         expect(list.numberOfItems).toBe(1);
         expect(list.itemListElement).toEqual([
             expect.objectContaining({ position: 1, url: ARTICLE_URL }),
+        ]);
+    });
+});
+
+describe('장 시작 전 글의 구조화 데이터', () => {
+    const PREOPEN_URL = `${SITE_URL}/market/daily/us/2026-12-10/preopen`;
+
+    it('Article의 주소·id·mainEntityOfPage가 /preopen 주소다(같은 날짜 마감 글과 겹치지 않는다)', () => {
+        const jsonLd = buildMarketArticleJsonLd(
+            preopenArticleRecord(),
+            '설명이에요.'
+        );
+
+        expect(jsonLd).toMatchObject({
+            headline: PREOPEN_ARTICLE_TITLE,
+            url: PREOPEN_URL,
+            '@id': `${PREOPEN_URL}#article`,
+            datePublished: '2026-12-10T13:21:07.123Z',
+        });
+        expect(jsonLd.mainEntityOfPage).toEqual({
+            '@type': 'WebPage',
+            '@id': PREOPEN_URL,
+        });
+    });
+
+    it('브레드크럼의 마지막 항목이 /preopen 주소다', () => {
+        const breadcrumb = buildMarketDailyBreadcrumbJsonLd(
+            '미국 증시 마감 시황',
+            preopenArticleRecord()
+        );
+
+        const items = breadcrumb.itemListElement as { item: string }[];
+        expect(items.at(-1)?.item).toBe(PREOPEN_URL);
+    });
+
+    it('허브 목록은 종류에 맞는 주소로 싣는다', () => {
+        const hub = buildMarketDailyHubJsonLd({
+            name: '허브',
+            description: '설명',
+            items: [
+                marketArticleListItem(),
+                marketArticleListItem({
+                    kind: 'preopen',
+                    slug: '2026-12-10',
+                }),
+            ],
+        });
+
+        const list = hub.mainEntity as {
+            itemListElement: { url: string }[];
+        };
+        expect(list.itemListElement.map(item => item.url)).toEqual([
+            ARTICLE_URL,
+            PREOPEN_URL,
         ]);
     });
 });

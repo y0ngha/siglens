@@ -14,7 +14,7 @@ import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import { articleAssetLabel } from './macroAssets';
 import { toWrapExpectations } from './toWrapExpectations';
 
-function formatLevel(value: number): string {
+export function formatLevel(value: number): string {
     return value.toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
@@ -22,7 +22,7 @@ function formatLevel(value: number): string {
 }
 
 /** `+0.16%` / `-0.21%` / `0.00%`. 표에 보이는 모양 그대로 모델이 옮겨 쓴다. */
-function formatSignedPct(value: number): string {
+export function formatSignedPct(value: number): string {
     const rounded = roundTo2Decimals(value);
     const sign = rounded > 0 ? '+' : '';
     return `${sign}${rounded.toFixed(2)}%`;
@@ -77,7 +77,7 @@ function sectorRow(row: QuoteRow): MarketWrapRow {
 }
 
 /** 소수 둘째 자리 문자열. 반올림하면 0이 되는 아주 작은 값은 넷째 자리까지 둔다. */
-function formatMoney(value: number): string {
+export function formatMoney(value: number): string {
     const rounded = roundTo2Decimals(value);
     return rounded === 0 && value !== 0
         ? String(Number(value.toFixed(4)))
@@ -109,7 +109,7 @@ function treasuryRows(treasury: SnapshotTreasury | null): MarketWrapRow[] {
 }
 
 /** 단위가 `%`면 붙이고, 다른 단위는 띄운다. 부동소수 잡음은 지운다. */
-function formatValue(value: number, unit: string | null): string {
+export function formatValue(value: number, unit: string | null): string {
     const text = String(Number(value.toFixed(4)));
     if (unit === null || unit === '') return text;
     return unit === '%' ? `${text}%` : `${text} ${unit}`;
@@ -122,7 +122,7 @@ function nullableValue(
     return value === null ? null : formatValue(value, unit);
 }
 
-function economicItem(row: CalendarRow): MarketWrapScheduleItem {
+export function economicItem(row: CalendarRow): MarketWrapScheduleItem {
     const parts = [
         row.estimate === null
             ? null
@@ -140,7 +140,7 @@ function economicItem(row: CalendarRow): MarketWrapScheduleItem {
 const TIMING_LABEL = { bmo: '장 시작 전', amc: '장 마감 후' } as const;
 
 /** 스냅샷의 결측 이름 중 core 규칙 문구와 다른 것. */
-const MISSING_NAME: Readonly<Record<string, string>> = {
+export const MISSING_NAME: Readonly<Record<string, string>> = {
     exDividends: 'ex_dividend',
 };
 

@@ -20,6 +20,11 @@ import {
     FIXTURE_SOURCES,
     buildUsCloseSnapshot,
 } from './fixtures/usCloseSnapshot';
+import {
+    FIXTURE_PREOPEN_NARRATIVE,
+    FIXTURE_PREOPEN_SOURCES,
+    buildUsPreopenSnapshot,
+} from './fixtures/usPreopenSnapshot';
 
 vi.mock('server-only', () => ({}));
 
@@ -64,6 +69,22 @@ function published(
         publishedAt: new Date('2026-12-09T21:41:07.123Z'),
         ...overrides,
     };
+}
+
+/** 세션 날짜 `date`의 발행된 장 시작 전 글. 같은 날짜의 마감 글과 `slug`가 같다. */
+function preopenPublished(
+    date: string,
+    overrides: Partial<MarketArticleUpsertInput> = {}
+): MarketArticleUpsertInput {
+    return published(date, {
+        kind: 'preopen',
+        title: `${date} 미국 증시 개장 전`,
+        summary: FIXTURE_PREOPEN_NARRATIVE.summary,
+        narrative: FIXTURE_PREOPEN_NARRATIVE,
+        data: buildUsPreopenSnapshot({ sessionDate: date }),
+        sources: FIXTURE_PREOPEN_SOURCES,
+        ...overrides,
+    });
 }
 
 const failed = (
@@ -400,13 +421,125 @@ describe.skipIf(!URL)(
             it('사이트맵 한 줄에 필요한 값만 ISO 문자열로 돌려준다', async () => {
                 const [latest] = await repo.listIndexableSince('2026-12-01');
                 expect(Object.keys(latest ?? {}).toSorted()).toEqual([
+                    'kind',
                     'publishedAt',
                     'sessionDate',
                     'slug',
                     'updatedAt',
                 ]);
+                expect(latest?.kind).toBe('close');
                 expect(latest?.publishedAt).toBe('2026-12-09T21:41:07.123Z');
                 expect(latest?.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+            });
+        });
+
+        describe('장 시작 전 글(kind preopen)', () => {
+            const preopenKey = (slug: string) => ({
+                market: 'us' as const,
+                slug,
+                locale: 'ko' as const,
+            });
+
+            it('같은 날짜의 마감 글과 장 시작 전 글은 slug가 같아도 다른 행이고 서로를 덮지 않는다', async () => {
+                await repo.upsert(published('2026-12-10'));
+                await repo.upsert(preopenPublished('2026-12-10'));
+                await repo.upsert(
+                    preopenPublished('2026-12-10', { title: '고친 제목' })
+                );
+
+                const [count] = await client<
+                    { n: number }[]
+                >`SELECT count(*)::int AS n FROM market_articles`;
+                expect(count?.n).toBe(2);
+                expect((await repo.findBySlug(key('2026-12-10')))?.title).toBe(
+                    '2026-12-10 미국 증시 마감'
+                );
+                expect(
+                    (await repo.findPreopenBySlug(preopenKey('2026-12-10')))
+                        ?.title
+                ).toBe('고친 제목');
+            });
+
+            it('장 시작 전 글을 장 시작 전 스냅샷으로 읽는다', async () => {
+                await repo.upsert(preopenPublished('2026-12-10'));
+
+                const record = await repo.findPreopenBySlug(
+                    preopenKey('2026-12-10')
+                );
+
+                expect(record).toMatchObject({
+                    kind: 'preopen',
+                    slug: '2026-12-10',
+                    narrative: FIXTURE_PREOPEN_NARRATIVE,
+                    sources: FIXTURE_PREOPEN_SOURCES,
+                });
+                expect(record?.data).toEqual(
+                    buildUsPreopenSnapshot({ sessionDate: '2026-12-10' })
+                );
+            });
+
+            it('마감 글만 있는 날짜의 장 시작 전 글은 null이다', async () => {
+                await repo.upsert(published('2026-12-10'));
+
+                await expect(
+                    repo.findPreopenBySlug(preopenKey('2026-12-10'))
+                ).resolves.toBeNull();
+            });
+
+            it('발행된 장 시작 전 글도 data_only·failed로 되돌리지 않는다', async () => {
+                await repo.upsert(preopenPublished('2026-12-10'));
+
+                await expect(
+                    repo.upsert(
+                        preopenPublished('2026-12-10', {
+                            status: 'failed',
+                            narrative: null,
+                            summary: null,
+                            indexable: false,
+                            publishedAt: null,
+                        })
+                    )
+                ).resolves.toBe(false);
+                expect(
+                    (await repo.findPreopenBySlug(preopenKey('2026-12-10')))
+                        ?.status
+                ).toBe('published');
+            });
+
+            it('목록과 사이트맵 쿼리는 범위(종류)를 지킨다', async () => {
+                await repo.upsert(published('2026-12-09'));
+                await repo.upsert(preopenPublished('2026-12-10'));
+                await repo.upsert(preopenPublished('2026-12-09'));
+                const preopenScope = {
+                    kind: 'preopen' as const,
+                    market: 'us' as const,
+                    locale: 'ko' as const,
+                };
+
+                const recentPreopen = await repo.listRecent(10, preopenScope);
+                const recentClose = await repo.listRecent(10);
+                const indexable = await repo.listIndexableSince(
+                    '2026-12-01',
+                    preopenScope
+                );
+
+                expect(
+                    recentPreopen.map(item => `${item.kind}:${item.slug}`)
+                ).toEqual(['preopen:2026-12-10', 'preopen:2026-12-09']);
+                expect(
+                    recentClose.map(item => `${item.kind}:${item.slug}`)
+                ).toEqual(['close:2026-12-09']);
+                expect(
+                    indexable.map(entry => `${entry.kind}:${entry.slug}`)
+                ).toEqual(['preopen:2026-12-10', 'preopen:2026-12-09']);
+            });
+
+            it('findPreviousPublished(기본 범위)는 장 시작 전 글을 앞선 마감 글로 오인하지 않는다', async () => {
+                await repo.upsert(preopenPublished('2026-12-10'));
+
+                await expect(
+                    repo.findPreviousPublished('2026-12-11')
+                ).resolves.toBeNull();
             });
         });
     }

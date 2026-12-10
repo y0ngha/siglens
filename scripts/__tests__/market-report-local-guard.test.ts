@@ -3,6 +3,7 @@ import {
     assertLocalDatabaseUrl,
     assertLocalRedisUrl,
     interpolate,
+    parseReportKind,
 } from '../market-report/localGuard';
 
 describe('assertLocalDatabaseUrl', () => {
@@ -85,5 +86,32 @@ describe('interpolate', () => {
         expect(
             interpolate('{month}월 {day}일 {x}', { month: 12, day: 9 })
         ).toBe('12월 9일 {x}');
+    });
+});
+
+describe('parseReportKind', () => {
+    it('옵션이 없으면 마감 글이다', () => {
+        expect(parseReportKind([])).toBe('close');
+        expect(parseReportKind(['--other'])).toBe('close');
+    });
+
+    it.each([
+        [['--kind', 'preopen'], 'preopen'],
+        [['--kind=preopen'], 'preopen'],
+        [['--kind', 'close'], 'close'],
+        [['--kind=close'], 'close'],
+        [['x', '--kind', 'preopen', 'y'], 'preopen'],
+    ] as const)('%j는 %s다', (argv, expected) => {
+        expect(parseReportKind(argv)).toBe(expected);
+    });
+
+    it.each([
+        [['--kind']],
+        [['--kind', '--other']],
+        [['--kind=']],
+        [['--kind', 'Preopen']],
+        [['--kind=issue']],
+    ] as const)('잘못된 %j는 던진다(오타가 마감 글을 만들지 않게)', argv => {
+        expect(() => parseReportKind(argv)).toThrow(/--kind must be/);
     });
 });
