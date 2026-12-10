@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+// 기능 이름의 단일 소스는 reasoning-toggle이 소유한다.
 import { REASONING_FEATURE_LABEL_KEY } from '@/features/reasoning-toggle/model/reasoningFeature';
 import { useAuthReturnHref } from '@/shared/hooks/useAuthReturnHref';
 import { useFunnelNudgeShown } from '@/shared/hooks/useFunnelNudgeShown';

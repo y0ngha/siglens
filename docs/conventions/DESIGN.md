@@ -8,8 +8,7 @@
 - **신뢰** — 사용자가 데이터를 믿고 의사결정할 수 있다는 확신
 - **편안함** — 복잡한 분석을 쉽게 소화할 수 있다는 안도감
 
-다크 기본. 차트 가독성과 장시간 사용 피로도를 고려한다. **라이트 테마도 1급으로 지원한다**
-(2026-08 리디자인) — 두 테마 모두 같은 토큰 이름을 쓰고 값만 갈아끼운다.
+다크 기본. 차트 가독성과 장시간 사용 피로도를 고려한다. **라이트 테마도 1급으로 지원한다** — 두 테마 모두 같은 토큰 이름을 쓰고 값만 갈아끼운다.
 
 ### 대비 기준 — AAA 지향
 
@@ -106,9 +105,6 @@ E2E 로케이터와 SEO 텍스트 위치에 회귀 위험이 생긴다. 클래�
 --color-secondary-950: #050507      #eff0f3   ← 인셋 (입력·차트 우물)
 
 --color-border-control: #6a6a78     #7d838f   ← 컨트롤 경계 전용 (WCAG 1.4.11, 3.57 / 3.81)
-
-라이트에서 800(카드)이 900(페이지)보다 밝고, 텍스트 램프의 명암 방향이 뒤집힌다.
-프로미넌스 서열(400이 500보다 눈에 띈다)은 두 테마에서 동일하게 유지된다.
 ```
 
 **사용처**
@@ -131,36 +127,22 @@ E2E 로케이터와 SEO 텍스트 위치에 회귀 위험이 생긴다. 클래�
   접지 그림자만 쓰고, 톤 차이가 보이지 않는 사이드바·헤더·상단 띠·코드 우물은 옅은 빛 한 줄(흰색 5%)로 나눈다 — 거의 검은
   페이지에서는 큰 낙하 그림자가 보이지 않고 그라데이션이 탁하게 번졌다. **라이트**는 위가 밝은 세로 그라데이션 + 낙하 그림자, 사이드바·상단 띠는 가장자리 그림자로 나눈다.
   그림자는 `--tw-shadow`에 실어 포커스 링과 함께 남는다(그래서 `shadow-*` 유틸리티와 섞지 않는다). 1px 선으로
-  갈린 화면이 표처럼 딱딱하다는 사용자 피드백(2026-10)에서 나왔다. 라벨(텍스트·아이콘)이 있는 버튼은 WCAG
+  갈린 화면이 표처럼 딱딱해서다. 라벨(텍스트·아이콘)이 있는 버튼은 WCAG
   1.4.11상 경계가 필요 없으므로 선 없이 `surface-raised`만 쓴다. **경계가 유일한 식별 수단인 일반 입력(사이드바
   검색·이름 바꾸기·폼 입력)은 그대로 `border-control`이다.** 선이 정보를 나르는 자리도 남긴다 — 표의 행 구분선,
   탭 활성 밑줄, 빈 자리(`border-dashed`), 차트 프레임, 강조 카드의 색 경계(`border-ui-danger/30` 등, `SURFACE_CARD`의
   투명 경계 위에 색만 덮는다). 떠 있는 메뉴·팝오버·토스트는 큰 그림자와 함께 기존 경계를 유지한다.
 - SIGLENS AI 입력창(`widgets/agent-chat/Composer.tsx`)·메시지 편집 폼 — 선 없음(`surface-raised`), 포커스 시 `ring-primary-500`.
   화면 하단 고정 위치·플레이스홀더·채워진 전송 버튼·떠 있는 표면으로 식별되는 채팅 컴포저라서
-  컨트롤 경계(3.5:1)를 쓰지 않는다(3.5:1 경계가 밝은 상자처럼 떠 보인다는 2026-09-13 제보). 길이 초과 시에만
+  컨트롤 경계(3.5:1)를 쓰지 않는다(3.5:1 경계가 밝은 상자처럼 떠 보인다). 길이 초과 시에만
   `border-ui-danger`를 그리며, 평소에는 같은 두께의 투명 경계로 크기를 고정한다. 일반 폼 입력에는 적용하지 않는다.
 
 ---
 
 ## Semantic Color — 차트 전용
 
-차트에서 상승/하락/중립을 표현한다.
-주식 서비스의 관습적 색상을 따른다.
-
-```
-상승 (Bullish)   #26a69a   (틸 그린)
-하락 (Bearish)   #ef5350   (레드)
-중립 (Neutral)   #94a3b8   (슬레이트)
-```
-
-**사용처**
-```
-상승 캔들          #26a69a
-하락 캔들          #ef5350
-거래량 상승        #26a69a80  (50% 투명도)
-거래량 하락        #ef535080  (50% 투명도)
-```
+차트의 상승/하락/중립 색과 인디케이터 색은 주식 서비스의 관습(상승 틸 그린 / 하락 레드)을 따르고, 값의 정본은
+`src/shared/lib/chartColors.ts`다([DS-10](#DS-10), 방향 색은 [DS-2](#DS-2)).
 
 <a id="DS-9"></a>
 
@@ -181,116 +163,16 @@ E2E 로케이터와 SEO 텍스트 위치에 회귀 위험이 생긴다. 클래�
 
 <a id="DS-10"></a>
 
-#### DS-10 — 새 차트 색 상수는 이 문서에 행을 추가한다
+#### DS-10 — 차트·인디케이터 색은 `chartColors.ts`에 두 테마 값으로 추가한다
 
-`src/shared/lib/chartColors.ts`에 색 상수를 추가하면 같은 변경에서 이 문서에 다크/라이트 값을 적은 행(또는 절)을
-추가한다. 문서에 없는 팔레트는 다음 사람이 대비·구분 검증의 기준을 알 수 없다.
-
+`src/shared/lib/chartColors.ts`가 값의 정본이다(다크 `CHART_COLORS_RAW_DARK`, 라이트 `CHART_COLORS_LIGHT`). 새 색 상수는 같은 변경에서
+두 팔레트에 함께 넣고 `globals.css` `@theme`에 미러링하며, 이 문서에는 값을 복제하지 않는다. 대비는 `chartPaletteContrastGuard`가 잰다.
 인디케이터별로 구분 가능한 고대비 색상을 사용한다.
 
-### MA / EMA (기간별 컬러)
+### MA / EMA
 
-MA는 실선(solid), EMA는 점선(dashed)으로 렌더링한다.
-짧은 기간 → 긴 기간 순으로 레드 → 퍼플 스펙트럼을 따른다.
-
-```
-기간   MA 색상 (실선)   EMA 색상 (점선)
-5      #ef4444           #ef4444
-10     #f97316           #f97316
-20     #eab308           #eab308
-60     #22c55e           #22c55e
-120    #3b82f6           #3b82f6
-200    #a855f7           #a855f7
-```
-
-Lightweight Charts lineStyle 값:
-```
-MA  → lineStyle: 0  (실선, LineStyle.Solid)
-EMA → lineStyle: 1  (점선, LineStyle.Dotted)
-```
-
-### 볼린저 밴드
-
-```
-볼린저 상단       #818cf8   (인디고)
-볼린저 중단       #94a3b8   (슬레이트)
-볼린저 하단       #818cf8   (인디고)
-볼린저 배경       #818cf820 (인디고 12% 투명도)
-```
-
-### MACD
-
-```
-MACD 라인        #3b82f6   (블루)
-MACD 시그널      #f59e0b   (앰버)
-MACD 히스토그램  상승 #26a69a / 하락 #ef5350
-```
-
-### RSI
-
-```
-RSI 라인         #a78bfa   (바이올렛)
-RSI 과매수선(70) #ef535060 (레드 40% 투명도)
-RSI 과매도선(30) #26a69a60 (틸 40% 투명도)
-```
-
-### DMI
-
-```
-DMI +DI          #26a69a   (틸)
-DMI -DI          #ef5350   (레드)
-DMI ADX          #f59e0b   (앰버)
-```
-
-### Stochastic
-
-```
-Stochastic %K    #f472b6   (핑크)
-Stochastic %D    #38bdf8   (스카이블루)
-과매수선(80)     #ef535060 (레드 40% 투명도)
-과매도선(20)     #26a69a60 (틸 40% 투명도)
-```
-
-### CCI
-
-```
-CCI 라인         #fb923c   (오렌지)
-CCI 과매수선(+100) #ef535060 (레드 40% 투명도)
-CCI 과매도선(-100) #26a69a60 (틸 40% 투명도)
-CCI 중앙선(0)    #94a3b860 (슬레이트 40% 투명도)
-```
-
-### VWAP
-
-```
-VWAP             #e879f9   (퍼플)
-```
-
-### 추세선
-
-```
-상승 추세선 (Ascending)  #26a69a   (틸 그린)
-하락 추세선 (Descending) #ef5350   (레드)
-```
-
-### Support / Resistance Lines (지지/저항선)
-
-```
-지지선 (Support)     #26a69a   (틸 그린)
-저항선 (Resistance)  #ef5350   (레드)
-```
-
-### Ichimoku Cloud
-
-```
-전환선 (Tenkan)          #2962ff   (블루)
-기준선 (Kijun)           #e91e63   (핑크)
-선행스팬A (Senkou A)     #26a69a   (틸 그린)
-선행스팬B (Senkou B)     #ef5350   (레드)
-후행스팬 (Chikou)        #9c27b0   (퍼플)
-구름 강세 (Cloud Bullish) #26a69a20 (틸 그린 12% 투명도)
-구름 약세 (Cloud Bearish) #ef535020 (레드 12% 투명도)
-```
+MA는 실선(`LineStyle.Solid`, 0), EMA는 점선(`LineStyle.Dotted`, 1)으로 렌더링한다. 짧은 기간 → 긴 기간 순으로 레드 → 퍼플 스펙트럼을 따르고
+색은 `chartColors.ts`에 있다.
 
 ### 차트 패턴 팔레트 (overlayPattern1~6)
 
@@ -409,10 +291,7 @@ moderate strength     text-ui-warning
 
 ## Tailwind CSS 버전
 
-이 프로젝트는 **Tailwind CSS v4**를 사용한다.
-
-v4는 v3와 달리 `flex-3`, `grid-cols-7` 등 숫자 기반 유틸리티 클래스를 추가 설정 없이 지원한다.
-리뷰 시 v3 기준으로 "표준이 아니다"고 판단하지 않도록 주의한다(임의값 `flex-[3]`은 불필요, REACT.md "Tailwind CSS Rules").
+이 프로젝트는 **Tailwind CSS v4**다. 숫자 기반 유틸리티(`flex-3`)를 지원하므로 v3 기준으로 "표준이 아니다"라고 판단하지 않는다(REACT.md "Tailwind CSS Rules").
 
 ---
 
@@ -420,18 +299,6 @@ v4는 v3와 달리 `flex-3`, `grid-cols-7` 등 숫자 기반 유틸리티 클래
 
 Tailwind v4를 사용하므로 별도의 `tailwind.config.ts`(JS 설정) 파일은 **없다**. 모든 커스텀 토큰은
 `src/app/globals.css`의 `@theme { }` 블록에 CSS 커스텀 프로퍼티로 등록한다.
-
-```css
-/* src/app/globals.css */
-@theme {
-    --color-primary-500: #3b82f6;
-    --color-secondary-900: #09090b;
-    --color-chart-bullish: #26a69a;
-    --color-chart-bearish: #ef5350;
-    /* MA/EMA, 볼린저, MACD, RSI, DMI, Stochastic, Stochastic RSI, CCI, Ichimoku,
-       VWAP, trendline, support/resistance, UI(success/warning/danger) ... */
-}
-```
 
 - `--color-<name>`을 등록하면 `bg-<name>` / `text-<name>` 등 유틸리티가 자동 생성된다.
 - 차트·지표 색상 값의 **정본은 `src/shared/lib/chartColors.ts`**이며, `globals.css`의 `@theme`에 동일 값으로
@@ -452,14 +319,7 @@ Tailwind v4를 사용하므로 별도의 `tailwind.config.ts`(JS 설정) 파일�
 - 외부 브랜드색·고정 표면색처럼 특수한 색은 쓰기 전에 `@theme`에 토큰으로 등록한다.
   임의 hex(`bg-[#FEE500]`)는 금지한다.
 
-```
-❌ className="bg-blue-600 hover:bg-blue-700"      // 기본 Tailwind 색
-❌ className="bg-[#FEE500]"                       // 임의 hex
-✅ className="bg-primary-600 hover:bg-primary-700"
-✅ className="text-ui-danger"
-✅ className="text-on-fixed-light"                // globals.css @theme에 등록된 고정 표면 토큰
-❌ style={{ backgroundColor: '#0f172a' }}         // 인라인 hex도 같다
-```
+❌ `bg-blue-600`, `bg-[#FEE500]`, `style={{ backgroundColor: '#0f172a' }}`(인라인 hex도 같다) ✅ `bg-primary-600`, `text-ui-danger`, `text-on-fixed-light`(`@theme`에 등록된 고정 표면 토큰)
 
 ---
 
@@ -773,32 +633,8 @@ SVG의 장식 선·도형에 거는 `opacity`·`stroke-opacity`도 같고, 테�
 
 ## Dashboard Panel C — Signal Quadrants
 
-Five subsections per sector: `상승 신호 / 상승 조짐 / 혼재 / 하락 조짐 / 하락 신호`.
+섹터마다 `상승 신호 / 상승 조짐 / 혼재 / 하락 조짐 / 하락 신호` 다섯 소절이다. 혼재는 강세·약세 신호 수가 같은 종목이 나온다. 소절 구분은 감정 색이 아니라 세 단서(값은 `widgets/dashboard/utils/subsectionStyles.ts`)로 한다. 마커 모양(확정 채운 ▲▼, 조짐 빈 △▽, 혼재 `◈`), 윗선(확정 실선·혼재 굵은 중간색·조짐 점선), 제목 굵기·불투명도다.
 
-The center **혼재** section appears when a stock has equal bullish and bearish signal counts. It uses `border-t-2 border-secondary-500` and a `◈` unicode marker to remain visually distinct from directional sections without introducing emoji rendering inconsistencies.
-
-### Visual System — "Terminal Editorial"
-
-Distinction uses three orthogonal cues (not emotional color):
-- **Marker shape**: filled ▲▼ for confirmed signals, outlined △▽ for anticipation, ◈ for mixed
-- **Top rule**: `border-t-2 border-secondary-600` solid (confirmed), `border-t-2 border-secondary-500` (mixed), `border-t border-dashed border-secondary-700` (anticipation)
-- **Label typography**: `font-semibold tracking-[0.15em]` (confirmed / mixed), `font-medium tracking-[0.15em] opacity-70` (anticipation)
-
-`text-chart-*`는 쓰지 않는다. 그래픽용(3:1)이라 라이트 인셋에서는 민 배경에서도 4.23~4.30:1로 본문 기준(4.5)을 밑돈다. 글자에는 `text-ui-success-text` / `text-ui-danger-text`, 그래픽에는 `fill-`/`stroke-chart-*`를 쓴다. SVG `<text>`/`<tspan>`의 `fill`도 글자색이라 `-text` 짝을 쓰고(차트 안 범례 포함), 막대(`<rect>`)와 색칩만 `chart-*`다. `semanticTextTokenGuard`가 클래스와 `var()` 두 철자 모두 막는다. Subsection headers are neutral (`text-secondary-200`).
-
-### Cards
-
-`SignalStockCard` extends `IndexCard` language: mono ticker, tabular-nums price, signal badges as tracked uppercase labels with `·` bullet separator.
-
-**Title hierarchy is market-dependent**: follow "문구 규약" (`DashboardScope.tickerIsReadable`). The demoted line is muted grey. Both values stay in the DOM either way (only visual priority moves), and `translate="no"` follows the ticker.
-
-### Background
-
-`.sector-panel-bg` utility applies a subtle 32px grid with radial mask — terminal atmosphere at opacity 0.35.
-
-### Accessibility
-
-- Sector tabs: WAI-ARIA tablist, Left/Right/Home/End key nav
-- Timeframe selector: radiogroup, Left/Right keys
-- All ▲▼ markers `aria-hidden` with `sr-only` direction text
-- `prefers-reduced-motion`: global utility in `globals.css` disables all transitions/animations
+- 글자에는 `-text` 짝을 쓴다(SVG `<text>`/`<tspan>`의 `fill` 포함, `semanticTextTokenGuard`). 소절 제목은 중립색(`text-secondary-100`)이다.
+- 카드 제목 위계는 시장에 따라 갈린다("문구 규약", `DashboardScope.tickerIsReadable`). 밀려난 줄은 흐린 회색이고 두 값 모두 DOM에 남으며 `translate="no"`는 티커를 따라간다.
+- 접근성: ▲▼ 마커는 `aria-hidden`이고 방향은 글자(`sr-only` 또는 제목)로 전한다. 섹터 탭은 tablist(Left/Right/Home/End), 타임프레임은 radiogroup(Left/Right)이다. 애니메이션은 `prefers-reduced-motion`에서 `globals.css` 전역 유틸리티가 끈다.

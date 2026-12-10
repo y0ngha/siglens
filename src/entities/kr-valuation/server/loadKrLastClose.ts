@@ -1,4 +1,6 @@
 import 'server-only';
+// PER·PBR 분자는 에이전트 get_fundamentals가 시총에 쓰는 것과 같은 일봉 캐시의 마지막 완료 종가여야
+// 표면마다 종가가 갈리지 않는다.
 import { lastCompletedDailyClose } from '@/entities/bars/lib/quantizeBars';
 import { getCachedBarsWithIndicators } from '@/entities/bars/server/barsDataCache';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';

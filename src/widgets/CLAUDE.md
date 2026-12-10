@@ -8,16 +8,8 @@ widgets는 `features/`, `entities/`, `shared/`를 import 가능. **상위 레이
 
 ## widgets 간 import 금지
 
-다른 위젯의 파일을 import하지 않는다. 둘 이상의 위젯이 필요로 하는 훅·컴포넌트는 `shared/`(도메인 무관 UI·훅) 또는
-`entities/`(도메인 훅·로직)로 내리고, 위젯 조합은 `views/`·`app/`에서 한다.
-
-oxlint `no-restricted-imports`는 "자기 슬라이스가 아닌 `@/widgets/*`"를 표현하지 못해
-`src/__tests__/guards/noCrossWidgetImports.test.ts`가 대신 강제한다(테스트 파일은 제외).
+다른 위젯의 파일을 import하지 않는다(루트 `CLAUDE.md`; 프로덕션 파일은 `src/__tests__/guards/noCrossWidgetImports.test.ts`가 강제). 공용 훅·컴포넌트는 `shared/`·`entities/`로 내리고 위젯 조합은 `views/`·`app/`에서 한다.
 
 ## 데이터 접근과 `utils/`
 
-- `.tsx` UI 파일은 entity의 `lib/`·`api/`를 직접 부르지 않는다. 데이터·액션은 `hooks/`의 hook이 연결하고(React
-  Query 규칙은 `REACT.md`의 "React Query and Server State Rules"), 훅이 entity 타입을 쓸 때도 구현 모듈이 아니라
-  타입 정의 파일(`model.ts`/`types.ts`)에서 import한다.
-- 위젯 전용 순수 헬퍼는 그 위젯의 `utils/`에 두고, 세 번째 소비자가 생기면 `shared/lib`로 올린다(`src/shared/CLAUDE.md` 규칙 4).
-  훅은 `hooks/`, 헬퍼는 `utils/`에 두며 UI 파일과 같은 디렉터리 레벨에 섞지 않는다.
+UI 파일의 데이터 접근과 훅의 타입 import는 `REACT.md#RQ-1`·`#RQ-2`, `hooks/`·`utils/` 분리는 `REACT.md` "Widget / Feature / Entity Folder Structure", 위젯 전용 헬퍼의 승격은 `src/shared/CLAUDE.md` 규칙 4를 따른다.

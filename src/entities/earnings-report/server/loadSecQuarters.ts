@@ -9,6 +9,8 @@ import {
     SEC_REVENUE_UNIT,
     type SecQuarter,
 } from '@/entities/earnings-report/lib/secQuarters';
+// The symbol -> SEC CIK map (`sec_cik_symbol_map`) is owned and refreshed by investor-flows; this only reads it.
+// Building a second map would let ticker renames and delistings diverge.
 import { DrizzleSecFilingsRepository } from '@/entities/investor-flows/api/investorFlowsFilingsRepository';
 import { fetchCompanyConceptJson } from '@/shared/api/sec/secClient';
 import { createRedisFlag } from '@/shared/cache/createRedisFlag';

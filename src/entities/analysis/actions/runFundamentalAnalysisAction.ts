@@ -5,6 +5,8 @@ import {
     type SubmitFundamentalAnalysisOptions,
     type RunFundamentalAnalysisResult,
 } from '@y0ngha/siglens-core';
+// 한국 종목의 PER·PBR·EPS(미국 종목 분석은 한국 peer의 PER도)를 DART 기준 값으로 바꾼 provider를 분석 입력에
+// 넘긴다. 탭·에이전트가 같은 기준을 읽어야 core inputHash와 화면·에이전트 숫자가 갈라지지 않는다.
 import { withKrValuation } from '@/entities/kr-valuation/server/withKrValuation';
 import { getFundamentalDataProvider } from '@/shared/api/fmp/getFundamentalDataProvider';
 import { currencyForSymbol } from '@/shared/config/marketProfile/registry';

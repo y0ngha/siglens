@@ -171,8 +171,6 @@ exactly one of, appended once at the very end of the file, after the body:
   whose digest text did not change since the last update. Pass
   `--digest-unchanged-ok <file...>` (a path is required) only for a body edit
   the digest does not reflect, such as a typo.
-- `token_cost` is `Math.ceil(digestText.length / 4)` — recomputed the same way,
-  from the digest text alone.
 - Re-read the body section the digest summarizes and update both in the same
   change. The digest is the only skill text the prompt sees, so every case it
   covers (setup / near / below / non-daily) must steer the consumer correctly;

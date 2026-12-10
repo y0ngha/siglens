@@ -15,7 +15,8 @@ import {
 } from '@/entities/earnings-report/api';
 import { loadNewsMacroCalendar } from '@/entities/economy/api/loadNewsMacroCalendar';
 // Cross-entity(investor-flows): 종합 분석이 수급 점수표를 입력으로 받는다 — `src/entities/CLAUDE.md`
-// "의도적 예외" 표에 등재된 허용 경로.
+// "의도적 예외" 표에 등재된 허용 경로. 웹·공개 API·SEO 프리웜 세 경로가 같은 함수를 불러야 core의
+// inputHash(캐시 키)가 일치한다.
 import { getOverallInvestorFlowsScorecard } from '@/entities/investor-flows/server/getOverallInvestorFlowsScorecard';
 import { withKrValuation } from '@/entities/kr-valuation/server/withKrValuation';
 import { DrizzleNewsRepository } from '@/entities/news-article/api';

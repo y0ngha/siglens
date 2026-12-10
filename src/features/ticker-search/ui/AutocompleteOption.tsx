@@ -1,5 +1,8 @@
 'use client';
 
+// 검색 결과 행이 관심종목 ★를 재사용한다. 반대 방향("종목 검색" 버튼이 오버레이를 여는 것)은
+// shared/model/SearchOverlayTriggerContext로 풀어 두 슬라이스의 직접 순환을 두지 않는다.
+// /watchlist의 "보유로 전환" 폼은 features 밖인 views/watchlist에서 조합한다.
 import { SearchWatchlistStar } from '@/features/watchlist/ui/SearchWatchlistStar';
 import { cn } from '@/shared/lib/cn';
 import type { TickerSearchResult } from '@/shared/lib/types';

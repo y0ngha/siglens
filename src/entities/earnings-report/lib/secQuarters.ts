@@ -1,3 +1,5 @@
+// Shares the percent rounding (pctVs) instead of redeclaring it. The ET time zone
+// constant is likewise not duplicated: `etTimeZone` is the single source (pure import).
 import { pctVs, roundPct2 } from '@/entities/bars/lib/percent';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { isRecord } from '@/shared/lib/isRecord';

@@ -1,4 +1,6 @@
 import type { EarningsCalendarItem } from '@y0ngha/siglens-core';
+// AI 분석 네 경로가 부르는 함수에서 DB 일정을 Yahoo 힌트로 한 번에 대조한 결과 타입이다. 경로마다 대조하면
+// inputHash가 갈리므로 대조는 한 함수 안에서만 하고, 이 파일은 그 결과를 반영만 한다.
 import type { ResolvedNextEarnings } from '@/entities/analyst-views/lib/resolveNextEarnings';
 
 /**

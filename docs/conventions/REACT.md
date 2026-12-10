@@ -83,7 +83,7 @@ Every custom hook file starts with `'use client'`, unconditionally: custom hooks
 
 - **DOM event listeners go in a custom hook.** A `document`/`window` listener registered in a component's `useEffect` is extracted to a hook (`useOnClickOutside`, `useEscapeKey`, …).
 - **Sibling hooks share a parameter shape.** Hooks in the same family accept the same optional properties; when one gains an option, check the others.
-- **Hook messages describe the problem, not the UI layout.** Hooks are the logic layer and must not know where a control sits: `'Change the model and retry'`, not `'Pick another model from the dropdown above'`.
+- **Hook messages:** `FF.md#FF-8`.
 - **Side effects on a public entry point must not run on internal re-entry.** If `retry()` replays by calling `send()`, tracking placed inside `send()` fires twice per logical request. Split an untracked internal method from the public one that applies the side effect, then calls the internal method, and test the count across a retry.
 
 <a id="HK-2"></a>
@@ -141,6 +141,8 @@ before the first side effect. Test every way the owner can change (logout and ac
 // ✅ const merged = await mergeLocal(userId);
 //    if (currentUserIdRef.current !== userId) return;
 //    setItems(merged);
+```
+
 <a id="HK-6"></a>
 
 #### HK-6 — Functions returned from a custom hook have stable identity
@@ -299,6 +301,8 @@ A one-time secret (API key, token, password) is rendered in exactly one place. D
 <SecretPanel key={secret} secret={secret} />
 // ✅
 <SecretPanel key={secretVersion} secret={secret} />
+```
+
 <a id="CR-6"></a>
 
 #### CR-6 — List keys are unique, non-blank and independent of display text
@@ -311,6 +315,8 @@ items.map(item => <li key={item.title}>{item.title}</li>)
 
 // ✅ blanks and repeats dropped first, so the title is a unique key
 distinctTitles(items).map(title => <li key={title}>{title}</li>)
+```
+
 <a id="CR-5"></a>
 
 #### CR-5 — Swapping to a shared component keeps the constraints the old one encoded
@@ -435,6 +441,8 @@ A `role` attribute needs `aria-label`, `aria-labelledby`, or accessible text con
 <button onClick={() => setSecret(null)}>Dismiss</button>
 // ✅
 <button onClick={() => { setSecret(null); headingRef.current?.focus(); }}>Dismiss</button>
+```
+
 <a id="AX-7"></a>
 
 #### AX-7 — ARIA references point at rendered elements; a combobox follows the WAI-ARIA pattern
@@ -482,6 +490,8 @@ A hard-coded `id` (for `htmlFor`, `aria-describedby`, `aria-controls`) is duplic
 // ✅
 const inputId = useId();
 <label htmlFor={inputId}>…</label><input id={inputId} />
+```
+
 <a id="AX-4"></a>
 
 #### AX-4 — Adjacent text parts get a real space, not only `gap`/margin
@@ -626,7 +636,7 @@ Mirroring state into a ref from a `useEffect` leaves a window between commit and
 
 Official docs: https://tradingview.github.io/lightweight-charts/docs
 
-- Use only inside `widgets/chart/`; never import it from `app/` or `entities/api/`.
+- Import `lightweight-charts` only in the chart widgets (`widgets/chart/`, `widgets/fear-greed/`); never from `app/` or `entities/`.
 - The effect that creates the chart returns a `chart.remove()` cleanup (LW-1).
 - Volume, RSI and similar series go in their own pane: `chart.addSeries(HistogramSeries, opts, 1)`.
 - A null value becomes WhitespaceData: `{ time }`, never `{ time, value: null }`.
@@ -639,7 +649,6 @@ Official docs: https://tradingview.github.io/lightweight-charts/docs
 - Unsubscribe listeners (`unsubscribeVisibleLogicalRangeChange`, `unsubscribeCrosshairMove`) **before** `chart.remove()`; otherwise the library throws "Object is disposed".
 - Effect cleanup order is not deterministic (the chart may already be disposed). Wrap each cleanup call (unsubscribe, `detachCulling()`, series removal) in `try/catch` rather than re-reading `chartRef.current` inside cleanup, which trips `react-hooks/exhaustive-deps`.
 - Cancel any pending `requestAnimationFrame` on unmount and when a paired chart is removed.
-- When one chart of a synchronized pair is removed, reset derived state (for example a minimum-width floor) on the surviving chart.
 
 ```typescript
 // ❌ ref read in cleanup, unguarded
@@ -675,26 +684,8 @@ if (series.options().lineVisible) series.applyOptions({ crosshairMarkerBackgroun
 
 ## Tailwind CSS Rules
 
-```typescript
-// ✅ Use Tailwind classes
-<div className="flex items-center gap-4 p-4 bg-gray-900">
-
-// ❌ No inline styles
-<div style={{ display: 'flex', padding: '16px' }}>
-
-// ✅ Use cn utility for conditional classes
-<div className={cn('base-class', isActive && 'active-class')}>
-
-// ✅ Tailwind v4 supports numeric flex utilities directly — no arbitrary value needed
-<div className="flex-3">     // ✅ correct — Tailwind v4 generates flex: 3
-<div className="flex-[3]">   // ❌ unnecessary arbitrary syntax
-
-// ✅ Tailwind v4 utility for color scheme — use the built-in utility class
-<html className="scheme-dark">          // ✅ correct — Tailwind v4 utility
-<html className="[color-scheme:dark]">  // ❌ unnecessary arbitrary syntax in Tailwind v4
-<html style={{ colorScheme: 'dark' }}>  // ❌ inline style (prohibited)
-
-```
+- Style with Tailwind classes composed through `cn()`; no inline `style` (TW-1).
+- Tailwind v4 generates numeric and built-in utilities, so arbitrary syntax is unnecessary: `flex-3` not `flex-[3]`, `scheme-dark` not `[color-scheme:dark]`.
 
 <a id="TW-1"></a>
 

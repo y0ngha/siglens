@@ -6,6 +6,7 @@ import {
     type RunNewsAnalysisResult,
 } from '@y0ngha/siglens-core';
 import { getNextEarningsReport } from '@/entities/earnings-report/api';
+// 뉴스 분석과 종합 분석의 뉴스 축이 같은 매크로 캘린더를 넘겨야 core의 뉴스 캐시 키가 두 경로에서 일치한다.
 import { loadNewsMacroCalendar } from '@/entities/economy/api/loadNewsMacroCalendar';
 import { newsInstrumentKindFor } from '@/entities/ticker/lib/assetClassification';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';

@@ -5,6 +5,8 @@ import {
     type FinancialsScorecard,
     type OptionsSnapshot,
 } from '@y0ngha/siglens-core';
+// 종합 분석의 재무 축은 재무 탭과 같은 스냅샷(같은 캐시 키·태그)을 읽어야 한다. 그래야 core inputHash가
+// 웹·공개 API·SEO 프리웜 세 경로에서 일치한다.
 import { getFinancialsSnapshot } from '@/entities/financials-statements/server/getFinancialsSnapshot';
 // 교차 entity(options-chain): overall이 옵션 스냅샷을 조합한다 — `src/entities/CLAUDE.md`
 // "의도적 예외" 표에 등재된 허용 경로.

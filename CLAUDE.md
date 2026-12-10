@@ -119,7 +119,7 @@ app  →  views  →  widgets  →  features  →  entities  →  shared
 ```
 
 - 각 레이어는 자기 위 레이어를 import할 수 없다 (예: entities는 features를 import할 수 없음).
-- 같은 레이어 안의 다른 슬라이스끼리 import 금지 (예: `entities/analysis`는 `entities/ticker`를 직접 import할 수 없음 — 상위 레이어를 통해 라우팅).
+- 같은 레이어 안의 다른 슬라이스끼리 import 금지.
   - **예외**: `shared` 레이어는 내부 슬라이스 간 import 허용 (예: `shared/ui` → `shared/lib`). 이 예외 구간은 oxlint가 제한하지 않는다.
   - **예외**: entities 간 cross-import 허용 (analysis → news-article, earnings-report 등 도메인 조합 필요).
   - **예외**: features 간 cross-import 허용 (auth-signup → auth-email-verification 등).
@@ -198,7 +198,7 @@ This file routes; the rules live in the documents below, each in exactly one pla
 | Layer-specific rules | `src/app/CLAUDE.md` (AP), `src/entities/CLAUDE.md` (EN), `src/shared/CLAUDE.md` (SH), `src/widgets/CLAUDE.md` (WD), `src/features/CLAUDE.md` (FE) | as listed |
 | Skill authoring | `skills/CLAUDE.md` | SK |
 
-Rule-document budget: 408,000 bytes.
+Rule-document budget: 393,000 bytes.
 
 How rule IDs, promotion, this budget and deletions work: [`docs/conventions/REVIEW.md`](docs/conventions/REVIEW.md) "Rule documents".
 
@@ -208,7 +208,7 @@ How rule IDs, promotion, this budget and deletions work: [`docs/conventions/REVI
 
 This project **allows multi-line JSDoc and multi-line comment blocks** — preservation is recommended when the WHY is non-obvious (architectural invariants, core API constraints, caching strategy, PPR behavior, user policy decisions, etc.).
 
-The Claude Code built-in system-prompt directive (`Never write multi-paragraph docstrings or multi-line comment blocks — one short line max`) **does NOT apply to this repo**. This override reflects the user's explicit decision in PR #415 to retire the equivalent rule as "overly restrictive".
+The Claude Code built-in system-prompt directive (`Never write multi-paragraph docstrings or multi-line comment blocks — one short line max`) **does NOT apply to this repo**. This is the user's explicit decision.
 
 If a reviewer or review-agent raises multi-line comment compression as a Blocker, cite this policy and reject.
 

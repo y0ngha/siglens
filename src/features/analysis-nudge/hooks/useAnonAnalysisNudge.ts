@@ -2,6 +2,8 @@
 
 import { useCallback } from 'react';
 import { useCurrentUser } from '@/entities/auth/hooks/useCurrentUser';
+// Read-only: takes only the first-visit date visitor-ping already stores; no new storage key or
+// transmission (privacy policy v15 section 7). visitor-ping must not import this slice (cycle).
 import { readIsReturnVisitDay } from '@/features/visitor-ping/lib/visitHistoryStorage';
 import {
     ANON_DISTINCT_SYMBOL_NUDGE_THRESHOLD,

@@ -113,16 +113,14 @@ Cleanup code follows the same rule: do not call an unguarded cleanup step in fro
 #### SA-4 — Log before degrading
 
 An unexpected error that is turned into an error result, an empty value or a fallback must be logged first
-(`console.error('[moduleName] operation failed:', err)`), otherwise the root cause is invisible. The same applies
+(`console.error('[moduleName] operation failed:', redactDbErrorForLog(err))`, SA-26), otherwise the root cause is invisible. The same applies
 when an optional cost-saving store (DB-backed cache, memo layer) is unavailable: log once per process, so a
 misconfiguration that makes every request pay the full provider cost shows up in the logs. A bare `catch { return null }` or
 `catch { return [] }` in a tool executor or loader is the same violation: the model or caller sees "no data" and the
 cause is lost. Do not leave debug
 `console.log` calls in actions, API modules or adapters; logging belongs at the boundary that handles the failure.
 
-`logActionError` is for DB (Drizzle) failures only: it logs just the error `name` and driver `cause.code` so bound
-params never reach the logs. A catch that mostly receives LLM, core, Redis or provider errors keeps
-`console.error(tag, err)`, because those errors carry the message and status that explain the failure.
+Which helper to log through: SA-26 (default), SA-19.
 
 ```typescript
 // ❌ no trace of the cause
@@ -130,7 +128,7 @@ catch (err) { return { error: 'service_unavailable' }; }
 
 // ✅
 catch (err) {
-    console.error('[quoteAction] fetch failed:', err);
+    console.error('[quoteAction] fetch failed:', redactDbErrorForLog(err));
     return { error: 'service_unavailable' };
 }
 ```
@@ -401,14 +399,7 @@ tagged as degraded with a short TTL.
 
 #### SA-26 — Server code logs a caught error through `redactDbErrorForLog`
 
-drizzle puts a failed query's bound parameters into the error message, Node also prints a wrapped error's `cause`,
-and a catch cannot tell statically whether it holds a database error (code that receives a repository port never imports
-the database). So every `console.*` call in server code that passes a caught error (`catch (e)`, a `.catch(e => …)`
-callback, an `error` parameter) wraps it in `redactDbErrorForLog(e)` from `shared/db/redactDbErrorForLog`, and so
-does code that stores or returns an error's text (a delivery row's error column, a response body). The helper treats an
-error as a database error when it or any `cause` is one, detected by structure (drizzle's shape, `PostgresError`, a
-SQLSTATE code), never by the message, and returns other errors unchanged. Keep the fixed text before the error argument (`TOOLCHAIN.md#TC-38`).
-`src/__tests__/guards/dbErrorLogRedaction.test.ts` enforces this for logs; its header lists what it cannot see.
+drizzle puts a failed query's bound parameters into the error message, and a catch cannot tell statically whether it holds a database error. So every `console.*` call in server code that passes a caught error (`catch (e)`, a `.catch(e => …)` callback, an `error` parameter) wraps it in `redactDbErrorForLog(e)` from `shared/db/redactDbErrorForLog`, and so does code that stores or returns an error's text (a delivery row's error column, a response body). Keep the fixed text before the error argument (`TOOLCHAIN.md#TC-38`). `src/__tests__/guards/dbErrorLogRedaction.test.ts` enforces this for logs; its header gives the full reason and what it cannot see.
 
 - ❌ `catch (error) { console.error('[loginAction] failed:', error); }`
 - ✅ `catch (error) { console.error('[loginAction] failed:', redactDbErrorForLog(error)); }`
@@ -607,17 +598,9 @@ When you change the **shape or meaning** of a cached value, change its key in th
 |---|---|
 | One cache entry's return shape (fields added/removed/renamed, units, enum values) | Bump that call site's versioned keyPart: `['bars-static-v2', …]` → `'bars-static-v3'`. If the key has no version yet, add `-v1` now. |
 | A helper shared by many cached call sites changes shape, or the entry wrapper/serialization changes (`cache-handler/serialize.mjs`, `index.mjs` entry) | Bump `DATA_CACHE_VERSION` in `cache-handler/config.mjs` (the whole data cache restarts cold once). |
-| The data must be re-read on every deploy (e.g. legal terms published "effective on deploy") | Put the release id (`process.env.GIT_SHA`) in the keyParts — see `TERMS_RELEASE_ID` in `entities/terms/api.ts`. Use sparingly: that entry goes cold every deploy. |
+| The data must be re-read on every deploy (e.g. legal terms published "effective on deploy") | Put the release id (`process.env.GIT_SHA`) in the keyParts — see `RELEASE_ID` from `shared/config/release.ts`, used in `entities/terms/api.ts`. Use sparingly: that entry goes cold every deploy. |
 | A Next.js upgrade | Nothing — the Next version is part of the prefix. |
 | Only the request changes (`fetch()` URL, headers, body) or the TTL/tags | Nothing — the key or the read-time check already changes. |
-
-```typescript
-// ✅ shape changed (added `vwap`) → key version bumped in the same PR
-unstable_cache(load, ['bars-static-v3', ticker, timeframe], { revalidate, tags });
-
-// ❌ shape changed but key kept → old/new builds share incompatible entries
-unstable_cache(load, ['bars-static-v2', ticker, timeframe], { revalidate, tags });
-```
 
 **The rule covers every layer that stores the value, not just the one you edited.** A single payload is often
 cached in several places: the Redis snapshot or `getOrSetCache` key, the `unstable_cache` keyParts of each page or

@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+// useWatchlist가 회원/비회원 분기와 낙관적 업데이트를 이미 처리한다. 넛지가 다시 구현하지
+// 않도록 정의 파일에서 직접 import한다.
 import { useWatchlist } from '@/features/watchlist/hooks/useWatchlist';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
 

@@ -1,4 +1,6 @@
 import type { EarningsCalendarItem } from '@y0ngha/siglens-core';
+// AI 분석 네 경로가 부르는 getNextEarningsReport가 DB 일정(FMP 투영일)을 Yahoo 힌트로 대조한다. 경로마다
+// 대조하면 inputHash가 갈리므로 한 함수 안에서 한다. analyst-views는 earnings-report를 import하지 않는다.
 import {
     earningsMarketToday,
     resolveNextEarnings,

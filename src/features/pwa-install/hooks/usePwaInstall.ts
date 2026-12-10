@@ -5,6 +5,8 @@
  */
 
 import { useCallback, useState } from 'react';
+// 읽기 전용: visitor-ping이 이미 저장한 방문 이력에서 첫 방문 날짜만 읽는다. 새 저장 키·전송은
+// 없다(방침 v15 §7). visitor-ping은 이 슬라이스를 import하지 않는다(순환 방지).
 import { readIsReturnVisitDay } from '@/features/visitor-ping/lib/visitHistoryStorage';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import { type PwaEnvironment } from '@/shared/lib/types';

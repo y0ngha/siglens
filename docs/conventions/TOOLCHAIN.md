@@ -58,16 +58,8 @@ TypeScript 7 패키지는 **`tsserver`를 배포하지 않는다** — `bin/`에
 
 ## oxlint (eslint 대체)
 
-TypeScript 7 도입으로 typescript-eslint가 로드 단계에서 죽어(`typescript-estree`:
-`Cannot read properties of undefined (reading 'Cjs')`) eslint 스택을 쓸 수 없다.
-oxlint는 자체 파서라 무관하고, 저장소 전체 린트가 1초대에 끝난다.
+설정: `.oxlintrc.json`. 설정과 근거(TS 7에서 typescript-eslint가 로드되지 않는 이유, FSD 레이어 규칙을 레이어별 `no-restricted-imports` override 하나에 모으는 이유)는 `.oxlintrc.json` 머리 주석이 정본이다. override는 **마지막 매치가 이긴다** — 규칙을 추가할 때 이 성질을 잊으면 앞선 override가 통째로 사라진다.
 
-- 설정: `.oxlintrc.json`
-- **FSD 레이어 규칙**은 eslint-plugin-boundaries 대신 레이어별 override의
-  `no-restricted-imports` regex로 표현한다. oxlint는 override 간 같은 룰의 옵션을
-  머지하지 않고 **마지막 매치가 이긴다** — 그래서 "deep import 금지 + 레이어 방향
-  금지 + @e2e 금지"를 레이어별 override 하나에 함께 담는다. 규칙을 추가할 때 이
-  성질을 잊으면 앞선 override가 통째로 사라진다.
 - 인라인 억제 금지는 `CONVENTIONS.md` "Lint and guard rules"가 정한다. 맞지 않는 룰은 룰 옵션(예: `no-redundant-roles`의
   태그 예외)이나 파일 범위 override로 표현하고 근거를 주석으로 남긴다.
 

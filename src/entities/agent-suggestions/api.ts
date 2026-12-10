@@ -7,6 +7,8 @@ import {
 } from '@y0ngha/siglens-core';
 import { getAgentProvider } from '@/entities/llm-provider/api/agent/getAgentProvider';
 import { AGENT_MODEL } from '@/entities/llm-provider/api/agent/router';
+// 카테고리 헤드라인(market-news)과 agent LLM provider(llm-provider)를 조합하는 multi-entity orchestration이다.
+// market-news는 `lib/categoryConfig`와 `api/marketNewsRepository` 양쪽을 쓴다.
 import { DrizzleMarketNewsRepository } from '@/entities/market-news/api/marketNewsRepository';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
 import { getRedisClient } from '@/shared/cache/redisClient';

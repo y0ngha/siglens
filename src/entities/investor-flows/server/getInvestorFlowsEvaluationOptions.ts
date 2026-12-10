@@ -43,6 +43,8 @@ async function loadSqueezeContext(
     symbol: string
 ): Promise<SqueezeRiskContext | undefined> {
     try {
+        // 숏스퀴즈 점수는 완결 일봉을 입력으로 받는다. 화면 점수표·AI 해석·에이전트 도구·종합 분석 프리웜이 같은 세션 키
+        // 봉을 읽어야 core 캐시 키·inputHash가 맞고, 6h 봉 캐시를 읽으면 12h 수급 탭이 clamp된다(`symbolTabRevalidateClamp`).
         // 지연 import: 봉 캐시 모듈은 불러오는 순간 `unstable_cache` 래퍼를 만든다(`buildDegradedRevalidate`). 이 파일은
         // 에이전트 도구·종합 분석·공개 API 라우트처럼 넓게 import되는 그래프에 들어가므로, 숏스퀴즈 입력을 실제로 읽을 때만
         // 그 모듈을 불러 무관한 import 그래프(과 그 테스트의 `next/cache` 부분 목)에 부작용을 퍼뜨리지 않는다.

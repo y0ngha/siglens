@@ -20,8 +20,13 @@ import {
     listEarningsDatesAfterRefresh,
     resolveEarningsDates,
 } from '@/entities/earnings-report/api';
+// 뉴스 분석과 종합 분석의 뉴스 축이 같은 매크로 캘린더를 넘겨야 core의 뉴스 캐시 키가 두 경로에서 일치한다.
 import { loadNewsMacroCalendar } from '@/entities/economy/api/loadNewsMacroCalendar';
+// 종합 분석이 수급 점수표를 입력으로 받는다. 웹·공개 API·SEO 프리웜 세 경로가 같은 함수를 불러야
+// core의 inputHash(캐시 키)가 일치한다.
 import { getOverallInvestorFlowsScorecard } from '@/entities/investor-flows/server/getOverallInvestorFlowsScorecard';
+// 한국 종목의 PER·PBR·EPS를 DART 기준 값으로 바꾼 provider를 분석 입력에 넘긴다. 탭·에이전트와 같은 기준을
+// 읽어야 core의 inputHash와 화면·에이전트 숫자가 갈라지지 않는다.
 import { withKrValuation } from '@/entities/kr-valuation/server/withKrValuation';
 import { DrizzleNewsRepository } from '@/entities/news-article/api';
 import { buildAnalysisNewsItems } from '@/entities/news-article/lib/buildAnalysisNewsItems';
