@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessageView } from '@/entities/chat-conversation/model';
 import { useAgentStream } from '@/features/agent-chat/hooks/useAgentStream';
+import { defined } from '@/shared/test-utils/defined';
 
 const trackAdsConversion = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/lib/googleAds', () => ({ trackAdsConversion }));
@@ -740,6 +741,87 @@ describe('useAgentStream', () => {
             '둘째 질문',
             '답',
         ]);
+    });
+
+    describe('guest: 서버가 준 대화 키', () => {
+        const KEY = 'AAAAAAAAAAAAAAAAAAAAAA';
+        const frames = (withKey: boolean) => [
+            `event: meta\ndata: {"conversationId":null,"userMessageId":null,"userMessageSeq":null${
+                withKey ? `,"guestConversationKey":"${KEY}"` : ''
+            }}`,
+            'event: text\ndata: {"delta":"답"}',
+            'event: done\ndata: {"assistantMessageId":"","stopReason":"end"}',
+        ];
+
+        const sendTwice = async (
+            options: { guest: boolean },
+            withKey: boolean
+        ) => {
+            const bodies: Array<Record<string, unknown>> = [];
+            vi.spyOn(globalThis, 'fetch').mockImplementation(
+                async (_url, init) => {
+                    bodies.push(JSON.parse(String(init?.body)));
+                    return sse(frames(withKey));
+                }
+            );
+            const { result } = renderHook(() =>
+                useAgentStream({
+                    conversationId: null,
+                    initialMessages: [],
+                    ...options,
+                })
+            );
+            act(() => {
+                void result.current.send('첫 질문');
+            });
+            await waitFor(() => expect(result.current.status).toBe('idle'));
+            act(() => {
+                void result.current.send('둘째 질문');
+            });
+            await waitFor(() => expect(result.current.status).toBe('idle'));
+            return (i: number) => defined(bodies[i]);
+        };
+
+        it('첫 턴의 meta가 준 키를 이후 턴 본문에 되돌려 보낸다(첫 턴에는 없다)', async () => {
+            const bodyOf = await sendTwice({ guest: true }, true);
+            expect(bodyOf(0)).not.toHaveProperty('guestConversationKey');
+            expect(bodyOf(1).guestConversationKey).toBe(KEY);
+        });
+
+        it('저장이 꺼져 키가 오지 않으면 본문에 키를 싣지 않는다', async () => {
+            const bodyOf = await sendTwice({ guest: true }, false);
+            expect(bodyOf(1)).not.toHaveProperty('guestConversationKey');
+        });
+
+        it.each([
+            [true, true],
+            [false, false],
+        ])(
+            'meta 프레임에 키가 오면(%s) guestConversationStored가 %s가 된다',
+            async (withKey, expected) => {
+                vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+                    sse(frames(withKey))
+                );
+                const { result } = renderHook(() =>
+                    useAgentStream({
+                        conversationId: null,
+                        initialMessages: [],
+                        guest: true,
+                    })
+                );
+                expect(result.current.guestConversationStored).toBe(false);
+                act(() => {
+                    void result.current.send('첫 질문');
+                });
+                await waitFor(() => expect(result.current.status).toBe('idle'));
+                expect(result.current.guestConversationStored).toBe(expected);
+            }
+        );
+
+        it('회원에게는 키를 싣지 않는다', async () => {
+            const bodyOf = await sendTwice({ guest: false }, true);
+            expect(bodyOf(1)).not.toHaveProperty('guestConversationKey');
+        });
     });
 
     it('guest: retry after a failed regenerate replays the regenerate, not a second copy of the question', async () => {

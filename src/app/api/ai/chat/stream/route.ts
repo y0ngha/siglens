@@ -260,6 +260,7 @@ export async function POST(request: Request): Promise<Response> {
             turn: prepared,
             subject,
             guest: user === null,
+            guestConversationKey: body.guestConversationKey,
             tier,
             locale,
             timeZone: request.headers.get(AGENT_TIME_ZONE_HEADER) ?? undefined,

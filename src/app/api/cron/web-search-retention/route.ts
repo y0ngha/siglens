@@ -1,7 +1,9 @@
 import { constants } from 'node:http2';
 import { DrizzleChatConversationRepository } from '@/entities/chat-conversation/api';
 import { stripExpiredWebSearchBodies } from '@/entities/chat-conversation/server/stripExpiredWebSearchBodies';
-import { MS_PER_MINUTE } from '@/shared/config/time';
+import { DrizzleGuestChatLogRepository } from '@/entities/guest-chat-log/api';
+import { GUEST_CHAT_LOG_RETENTION_SECONDS } from '@/shared/config/guestChatLog';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { afterWithDrain } from '@/shared/lib/afterWithDrain';
@@ -23,6 +25,10 @@ const WEB_SEARCH_RETENTION_DEADLINE_MS = 3 * MS_PER_MINUTE;
  *
  * 202를 먼저 돌려주고 `afterWithDrain`으로 돈다(API Destination 타임아웃 ~5s). 락이 없는 이유: 다시 쓰기가 멱등이라
  * (줄인 행은 표식이 붙어 조회에서 빠진다) 겹쳐 돌아도 결과가 같다. 한 번 실행이 못 끝낸 몫은 다음 실행이 이어서 한다.
+ *
+ * 같은 실행이 비회원 대화 기록(`guest_chat_turns`)에서 `GUEST_CHAT_LOG_RETENTION_DAYS`(90일)가 지난 행도 지운다
+ * (`DELETE`는 멱등이라 겹쳐 돌아도 같다). 두 일은 서로 독립이다 — 한쪽이 실패해도 다른 쪽은 돈다. 저장 스위치
+ * (`GUEST_CHAT_LOG_ENABLED`)가 꺼져 있어도 이미 쌓인 행은 기한이 되면 지운다.
  * 첫 운영 실행은 기존 행을 건드리므로 배포 때 사용자 확인 뒤에 한 번 수동으로 부른다(스케줄 등록도 그 뒤).
  */
 export async function PATCH(request: Request): Promise<Response> {
@@ -48,6 +54,26 @@ export async function PATCH(request: Request): Promise<Response> {
             } catch (error) {
                 console.error(
                     '[web-search-retention] run failed:',
+                    redactDbErrorForLog(error)
+                );
+            }
+            try {
+                const { db } = getDatabaseClient();
+                const pruned = await new DrizzleGuestChatLogRepository(
+                    db
+                ).pruneBefore(
+                    new Date(
+                        Date.now() -
+                            GUEST_CHAT_LOG_RETENTION_SECONDS * MS_PER_SECOND
+                    )
+                );
+                console.log(
+                    '[guest-chat-log] prune done:',
+                    JSON.stringify({ pruned })
+                );
+            } catch (error) {
+                console.error(
+                    '[guest-chat-log] prune failed:',
                     redactDbErrorForLog(error)
                 );
             }

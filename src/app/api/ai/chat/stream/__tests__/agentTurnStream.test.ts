@@ -1,20 +1,33 @@
-const { runTurn, appendMessages, setTurnAt, executorOptions } = vi.hoisted(
-    () => ({
-        runTurn: vi.fn(),
-        appendMessages: vi.fn(),
-        setTurnAt: vi.fn(),
-        executorOptions: {
-            runtime: undefined as unknown,
-            onChart: undefined as
-                | ((
-                      call: { name: string; args: Record<string, unknown> },
-                      p: Promise<unknown>
-                  ) => void)
-                | undefined,
-        },
-    })
-);
+const {
+    runTurn,
+    appendMessages,
+    setTurnAt,
+    executorOptions,
+    recordGuestChatTurn,
+    guestLogActive,
+} = vi.hoisted(() => ({
+    recordGuestChatTurn: vi.fn(),
+    guestLogActive: vi.fn(() => false),
+    runTurn: vi.fn(),
+    appendMessages: vi.fn(),
+    setTurnAt: vi.fn(),
+    executorOptions: {
+        runtime: undefined as unknown,
+        onChart: undefined as
+            | ((
+                  call: { name: string; args: Record<string, unknown> },
+                  p: Promise<unknown>
+              ) => void)
+            | undefined,
+    },
+}));
 
+vi.mock('@/app/api/ai/chat/stream/_lib/recordGuestChatTurn', () => ({
+    recordGuestChatTurn,
+}));
+vi.mock('@/shared/api/guestChatLogEnabled', () => ({
+    isGuestChatLogActive: guestLogActive,
+}));
 vi.mock('@y0ngha/siglens-core', async importOriginal => ({
     ...(await importOriginal<object>()),
     runAgentTurn: runTurn,
@@ -839,5 +852,193 @@ describe('agentTurnStream', () => {
             promptVersion: OK_TURN.promptVersion,
             toolsetVersion: AGENT_TOOLSET_VERSION,
         });
+    });
+});
+
+describe('agentTurnStream 비회원 대화 저장', () => {
+    const KEY = 'AAAAAAAAAAAAAAAAAAAAAA';
+    const guestTurnParams = (
+        overrides: Partial<AgentTurnStreamParams> = {}
+    ): Partial<AgentTurnStreamParams> => ({
+        turn: {
+            ...memberTurn(),
+            repo: null,
+            conversationId: null,
+            userMessage: '삼성전자 어때?',
+            turnAtRowId: null,
+        },
+        subject: 'guest:cookie-uuid-1234',
+        guest: true,
+        tier: 'free',
+        ...overrides,
+    });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        guestLogActive.mockReturnValue(true);
+        runTurn.mockResolvedValue(OK_TURN);
+    });
+
+    it('꺼져 있으면(시행일 전이거나 스위치 꺼짐) 키를 만들지도, 저장하지도 않는다', async () => {
+        guestLogActive.mockReturnValue(false);
+        const text = await readAll(start(guestTurnParams()).stream);
+        expect(text).not.toContain('guestConversationKey');
+        expect(recordGuestChatTurn).not.toHaveBeenCalled();
+    });
+
+    it('켜져 있어도 회원 턴은 이 표에 쓰지 않는다', async () => {
+        await readAll(start().stream);
+        expect(recordGuestChatTurn).not.toHaveBeenCalled();
+    });
+
+    it('켜져 있으면 meta 프레임에 키를 싣고, 같은 키로 한 번 저장한다', async () => {
+        const text = await readAll(start(guestTurnParams()).stream);
+        const key = /"guestConversationKey":"([^"]+)"/.exec(text)?.[1];
+        expect(key).toMatch(/^[A-Za-z0-9_-]{22}$/);
+        expect(recordGuestChatTurn).toHaveBeenCalledTimes(1);
+        expect(recordGuestChatTurn).toHaveBeenCalledWith(
+            expect.objectContaining({
+                conversationKey: key,
+                question: '삼성전자 어때?',
+                locale: 'ko',
+                model: AGENT_MODEL,
+                outcome: expect.objectContaining({ kind: 'answered' }),
+            })
+        );
+    });
+
+    it('만든 키는 쿠키 주체나 IP에서 나오지 않는다(주체 문자열을 담지 않고 매번 다르다)', async () => {
+        const first = await readAll(start(guestTurnParams()).stream);
+        const second = await readAll(start(guestTurnParams()).stream);
+        const keyOf = (text: string): string | undefined =>
+            /"guestConversationKey":"([^"]+)"/.exec(text)?.[1];
+        expect(keyOf(first)).not.toBe(keyOf(second));
+        expect(first).not.toContain('cookie-uuid-1234');
+        expect(first).not.toContain(
+            Buffer.from('cookie-uuid-1234').toString('base64url')
+        );
+    });
+
+    it('클라이언트가 되돌려 준 키가 있으면 그 키를 이어 쓴다', async () => {
+        const text = await readAll(
+            start(guestTurnParams({ guestConversationKey: KEY })).stream
+        );
+        expect(text).toContain(`"guestConversationKey":"${KEY}"`);
+        expect(recordGuestChatTurn).toHaveBeenCalledWith(
+            expect.objectContaining({ conversationKey: KEY })
+        );
+    });
+
+    it('성공 턴은 질문 사이 오간 도구 메시지와 tool_end 요약, 사용량을 함께 넘긴다', async () => {
+        runTurn.mockImplementation(
+            async (
+                _input: unknown,
+                deps: { onEvent: (event: unknown) => void }
+            ) => {
+                deps.onEvent({
+                    type: 'tool_end',
+                    id: 't1',
+                    name: 'get_quote',
+                    status: 'ok',
+                    ms: 12,
+                    summary: 'AAPL 190.1',
+                });
+                return {
+                    ...OK_TURN,
+                    intermediate: [
+                        {
+                            role: 'assistant',
+                            content: '',
+                            toolCalls: [
+                                {
+                                    id: 't1',
+                                    name: 'get_quote',
+                                    args: { s: 'A' },
+                                },
+                            ],
+                        },
+                        {
+                            role: 'tool',
+                            content: '{"raw":"payload"}',
+                            toolCallId: 't1',
+                            toolName: 'get_quote',
+                        },
+                    ],
+                    toolsUsed: ['get_quote'],
+                };
+            }
+        );
+        await readAll(start(guestTurnParams()).stream);
+        expect(recordGuestChatTurn).toHaveBeenCalledWith(
+            expect.objectContaining({
+                outcome: expect.objectContaining({
+                    kind: 'answered',
+                    toolEnds: [
+                        {
+                            id: 't1',
+                            status: 'ok',
+                            ms: 12,
+                            summary: 'AAPL 190.1',
+                        },
+                    ],
+                    intermediate: [
+                        expect.objectContaining({ role: 'assistant' }),
+                        expect.objectContaining({
+                            role: 'tool',
+                            toolCallId: 't1',
+                        }),
+                    ],
+                    usage: expect.objectContaining({
+                        steps: 1,
+                        toolsUsed: ['get_quote'],
+                        promptVersion: 'v',
+                        stopReason: 'end',
+                    }),
+                }),
+            })
+        );
+    });
+
+    it('실패 턴도 부분 글과 사유를 넘기고, 답변 상태는 persistedStatusFor와 같다', async () => {
+        runTurn.mockResolvedValue({
+            ok: false,
+            error: 'deadline',
+            partialText: '  절반  ',
+        });
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await readAll(start(guestTurnParams()).stream);
+        expect(recordGuestChatTurn).toHaveBeenCalledWith(
+            expect.objectContaining({
+                outcome: {
+                    kind: 'failed',
+                    partialText: '절반',
+                    status: 'aborted',
+                    errorCode: 'deadline',
+                },
+            })
+        );
+    });
+
+    it('쿼터에 막힌 턴(부분 글 없음)도 사유와 함께 남긴다', async () => {
+        runTurn.mockResolvedValue({ ok: false, error: 'turn_limit' });
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await readAll(start(guestTurnParams()).stream);
+        expect(recordGuestChatTurn).toHaveBeenCalledWith(
+            expect.objectContaining({
+                outcome: expect.objectContaining({
+                    kind: 'failed',
+                    partialText: '',
+                    status: 'error',
+                    errorCode: 'turn_limit',
+                }),
+            })
+        );
+    });
+
+    it('턴이 던지면 저장하지 않는다(결과가 없다)', async () => {
+        runTurn.mockRejectedValue(new Error('provider exploded'));
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        await readAll(start(guestTurnParams()).stream);
+        expect(recordGuestChatTurn).not.toHaveBeenCalled();
     });
 });

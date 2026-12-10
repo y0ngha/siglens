@@ -88,6 +88,42 @@ afterEach(() => {
 });
 
 describe('runAgentTurn', () => {
+    it('meta 프레임의 guestConversationKey를 호출자에게 넘긴다', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            sse([
+                'event: meta\ndata: {"guestConversationKey":"AAAAAAAAAAAAAAAAAAAAAA"}',
+                'event: done\ndata: {"assistantMessageId":"m2"}',
+            ])
+        );
+        const keys: string[] = [];
+        const { ctx } = fakeTurn();
+
+        await runAgentTurn(
+            { ...ctx, onGuestConversationKey: key => keys.push(key) },
+            request()
+        );
+
+        expect(keys).toEqual(['AAAAAAAAAAAAAAAAAAAAAA']);
+    });
+
+    it('키가 문자열이 아니면 무시한다', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            sse([
+                'event: meta\ndata: {"guestConversationKey":42}',
+                'event: done\ndata: {"assistantMessageId":"m2"}',
+            ])
+        );
+        const keys: string[] = [];
+        const { ctx } = fakeTurn();
+
+        await runAgentTurn(
+            { ...ctx, onGuestConversationKey: key => keys.push(key) },
+            request()
+        );
+
+        expect(keys).toEqual([]);
+    });
+
     it('ends a normal stream with the assistant bubble complete and status idle', async () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(
             sse([

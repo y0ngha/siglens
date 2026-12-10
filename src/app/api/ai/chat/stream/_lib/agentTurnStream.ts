@@ -17,6 +17,7 @@ import type {
     ChatMessageRecord,
     NewChatMessage,
 } from '@/entities/chat-conversation/model';
+import { generateGuestConversationKey } from '@/entities/guest-chat-log/server/generateGuestConversationKey';
 import { getAgentProvider } from '@/entities/llm-provider/api/agent/getAgentProvider';
 import {
     AGENT_FALLBACK_MODEL,
@@ -31,11 +32,13 @@ import {
     AGENT_TOOLSET_VERSION,
     SIGLENS_AGENT_TOOL_SET,
 } from '@/features/agent-tools/spec/agentToolSet';
+import { isGuestChatLogActive } from '@/shared/api/guestChatLogEnabled';
 import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
 import { persistedStatusFor } from './persistedStatus';
 import { isConversationGone, type ReadyTurn } from './prepareTurn';
+import { recordGuestChatTurn } from './recordGuestChatTurn';
 import { createTurnCharts } from './turnCharts';
 import type { TurnSlot } from './turnSlots';
 
@@ -90,6 +93,11 @@ export interface AgentTurnStreamParams {
     /** 쿼터·락·도구 실행기가 보는 주체 — 회원 id 또는 `guest:<cookie id>`. */
     subject: string;
     guest: boolean;
+    /**
+     * 비회원이 이전 턴에서 받아 둔 대화 키(`parseBody`가 모양을 확인한 값). 없거나 저장이 꺼져 있으면 `null`.
+     * 저장이 켜져 있을 때만 쓰이고, 없으면 서버가 새로 만든다 — 쿠키·IP에서 만들지 않는다.
+     */
+    guestConversationKey?: string | null;
     tier: Tier;
     locale: Locale;
     /** 클라이언트가 보낸 시간대 헤더 값. 신뢰하지 않는다 — core가 검증한다. */
@@ -114,6 +122,7 @@ export function agentTurnStream({
     turn,
     subject,
     guest,
+    guestConversationKey = null,
     tier,
     locale,
     timeZone,
@@ -135,6 +144,12 @@ export function agentTurnStream({
         portfolioSymbols,
     } = turn;
 
+    // 비회원 대화 저장은 방침 시행일 이후, 스위치가 켜져 있을 때만이다. 켜져 있으면 키를 클라이언트에 돌려줘
+    // 같은 대화의 다음 턴이 같은 키로 이어지게 한다.
+    const guestLogKey =
+        guest && isGuestChatLogActive(new Date())
+            ? (guestConversationKey ?? generateGuestConversationKey())
+            : null;
     const controller = new AbortController();
     const charts = createTurnCharts();
     const executeTool = createToolExecutor(
@@ -149,6 +164,13 @@ export function agentTurnStream({
         unparkByCall.delete(id);
         unpark();
     };
+    // 비회원 대화 기록용 — 도구 결과는 원문이 아니라 core가 만든 `tool_end` 요약만 모은다.
+    const toolEnds: Array<{
+        id: string;
+        status: 'ok' | 'error';
+        ms: number;
+        summary: string;
+    }> = [];
     const toolTimings: Array<{
         name: string;
         ms: number;
@@ -169,6 +191,9 @@ export function agentTurnStream({
             // so the fallback state isn't known yet.
             model: AGENT_MODEL,
             ...(title !== undefined ? { title } : {}),
+            ...(guestLogKey !== null
+                ? { guestConversationKey: guestLogKey }
+                : {}),
         },
         onAbort: () => controller.abort(),
         work: async emit => {
@@ -219,6 +244,12 @@ export function agentTurnStream({
                             }
                             if (event.type === 'tool_end') {
                                 unparkCall(event.id);
+                                toolEnds.push({
+                                    id: event.id,
+                                    status: event.status,
+                                    ms: event.ms,
+                                    summary: event.summary,
+                                });
                                 toolTimings.push({
                                     name: event.name,
                                     ms: event.ms,
@@ -275,6 +306,19 @@ export function agentTurnStream({
                             },
                         ]);
                     }
+                    if (guestLogKey !== null)
+                        recordGuestChatTurn({
+                            conversationKey: guestLogKey,
+                            question: userMessage,
+                            locale,
+                            model: effectiveModel,
+                            outcome: {
+                                kind: 'failed',
+                                partialText: partial ?? '',
+                                status: persistedStatusFor(result.error),
+                                errorCode: result.error,
+                            },
+                        });
                     throw new AgentTurnError(result.error);
                 }
                 // Log-only grounding check: flags numbers in the final
@@ -350,6 +394,25 @@ export function agentTurnStream({
                     );
                     assistantMessageId = saved.at(-1)?.id ?? '';
                 }
+                if (guestLogKey !== null)
+                    recordGuestChatTurn({
+                        conversationKey: guestLogKey,
+                        question: userMessage,
+                        locale,
+                        model: effectiveModel,
+                        outcome: {
+                            kind: 'answered',
+                            answer: result.assistant.content,
+                            intermediate: result.intermediate,
+                            toolEnds,
+                            usage: {
+                                ...result.usage,
+                                toolsUsed: result.toolsUsed,
+                                promptVersion: result.promptVersion,
+                                stopReason: result.stopReason,
+                            },
+                        },
+                    });
                 console.info(
                     '[Agent]',
                     JSON.stringify({

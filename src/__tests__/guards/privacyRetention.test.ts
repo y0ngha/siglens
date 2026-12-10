@@ -43,6 +43,7 @@ import { OAUTH_STATE_TTL_SECONDS } from '@/features/auth-oauth/lib/state';
 import { WEB_SEARCH_RETENTION_DAYS } from '@/shared/api/web/webSearchResult';
 import { AI_SSO_PROBED_MAX_AGE_SECONDS } from '@/shared/config/cookieNames';
 import { SIGNUP_CONVERSION_COOKIE_MAX_AGE_SECONDS } from '@/shared/config/googleAds';
+import { GUEST_CHAT_LOG_RETENTION_SECONDS } from '@/shared/config/guestChatLog';
 import { GUEST_ID_MAX_AGE_SECONDS } from '@/shared/config/guestCookie';
 import {
     API_KEY_AUTH_CACHE_TTL_SECONDS,
@@ -377,6 +378,12 @@ const ENTRIES: readonly Entry[] = [
         seconds: WEB_SEARCH_RETENTION_DAYS * SECONDS_PER_DAY,
         unit: 'day',
         places: [{ section: 4, marker: '- 시그렌즈 AI 대화 내역' }],
+    },
+    {
+        id: '비회원 시그렌즈 AI 대화 기록 보관(GUEST_CHAT_LOG_RETENTION_SECONDS)',
+        seconds: GUEST_CHAT_LOG_RETENTION_SECONDS,
+        unit: 'day',
+        places: [{ section: 4, marker: '- 비회원 시그렌즈 AI 대화 기록' }],
     },
     {
         id: '메일 리포트·가입 첫 리포트 발송 기록 보관(DELIVERY_RETENTION_MS)',

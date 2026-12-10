@@ -25,6 +25,8 @@ interface Props {
     readonly suggestions?: PendingSuggestions | null;
     /** Question prefilled from an entry link (`?q=`); never sent automatically. */
     readonly initialDraft?: string;
+    /** 서버가 지금 비회원 대화를 저장하는가. 비회원 화면에서 저장 안내를 보일지 정한다. */
+    readonly guestChatLogActive?: boolean;
 }
 
 /**

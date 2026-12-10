@@ -519,6 +519,13 @@
       "when": 1796909651060,
       "tag": "0073_mail_alert_market_wrap_topic",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796918570502,
+      "tag": "0074_guest_chat_turns",
+      "breakpoints": true
     }
   ]
 }

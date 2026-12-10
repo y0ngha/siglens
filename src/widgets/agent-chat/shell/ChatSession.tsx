@@ -79,6 +79,8 @@ interface ChatSessionProps {
     readonly currentPath: string;
     readonly suggestions?: PendingSuggestions | null;
     readonly initialDraft?: string;
+    /** 서버가 지금 비회원 대화를 저장하는가(`isGuestChatLogActive`). 비회원 화면의 안내 문구를 정한다. */
+    readonly guestChatLogActive?: boolean;
 }
 
 /**
@@ -103,6 +105,7 @@ export function ChatSession({
     currentPath,
     suggestions,
     initialDraft,
+    guestChatLogActive = false,
 }: ChatSessionProps) {
     const t = useTranslations('widgets.agent-chat');
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -134,6 +137,9 @@ export function ChatSession({
             onConversationCreated(id, title);
         },
     });
+    // 렌더 시점 판정(`guestChatLogActive`)은 저장 시작 시각 전에 연 탭에서 낡는다 — 서버가 meta 프레임으로 키를 준 순간부터는
+    // 서버의 사실을 따른다.
+    const guestStored = guestChatLogActive || stream.guestConversationStored;
     const hasMessages = stream.messages.length > 0;
     // 저장된 대화를 열었을 때의 마지막 메시지 — "분석 이후 달라진 점" 카드가 붙는 자리다. 이 세션에서 만든 대화나
     // 새 턴에는 붙이지 않는다(열 때 한 번만 정한다). 첫 렌더로 충분한 이유: `useAgentStream`이 `initialMessages`를
@@ -280,7 +286,7 @@ export function ChatSession({
                     />
                 ) : null}
                 {!signedIn && hasMessages ? (
-                    <GuestNotice loginHref={login} />
+                    <GuestNotice loginHref={login} stored={guestStored} />
                 ) : null}
                 <Composer
                     disabled={false}
@@ -290,6 +296,11 @@ export function ChatSession({
                     onStop={stream.stop}
                     initialValue={initialDraft}
                     restoredDraft={stream.restoredDraft}
+                    guestLogNoticeHref={
+                        !signedIn && guestStored
+                            ? `${siteUrl}${localePrefix}/privacy`
+                            : null
+                    }
                 />
             </main>
         </div>

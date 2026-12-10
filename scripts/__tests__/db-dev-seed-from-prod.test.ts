@@ -49,6 +49,8 @@ const EXPECTED_PII_TABLES = [
     'shared_analyses',
     'chat_conversations',
     'chat_messages',
+    // 사용자가 쓴 질문 원문이 든다(회원과 달리 FK는 없다).
+    'guest_chat_turns',
 ] as const;
 
 function excludedTables(): string[] {

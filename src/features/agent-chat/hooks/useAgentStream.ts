@@ -58,6 +58,11 @@ export interface UseAgentStreamResult {
     readonly stop: () => void;
     /** 이미지가 거절돼 되돌려 줄 글(없으면 `null`) — Composer의 `restoredDraft`로 넘긴다. */
     readonly restoredDraft: RestoredDraft | null;
+    /**
+     * 서버가 `meta` 프레임에 비회원 대화 키를 실어 보냈으면 참 — 이 대화가 실제로 저장되고 있다는 서버의 확인이다.
+     * 저장 시작 시각이 지난 뒤에도 탭을 열어 둔 비회원의 안내를 렌더 시점 판정이 아니라 서버 사실로 바꾸는 데 쓴다.
+     */
+    readonly guestConversationStored: boolean;
 }
 
 /** 이미지가 거절된 질문의 글 — {@link useAgentStream}의 `restoredDraft`. */
@@ -124,6 +129,13 @@ export function useAgentStream(
     );
 
     const guest = options.guest === true;
+    /**
+     * 서버가 비회원 대화를 저장할 때 첫 턴의 `meta` 프레임이 준 대화 키. 비회원 기록(`messages`)과 같이 이 화면 안에만
+     * 있다(브라우저 저장소에 쓰지 않는다) — 새로 고치거나 새 대화를 열면 사라지고 서버가 새 키를 만든다.
+     */
+    const guestKeyRef = useRef<string | null>(null);
+    const [guestConversationStored, setGuestConversationStored] =
+        useState(false);
 
     const run = useCallback(
         (
@@ -153,6 +165,10 @@ export function useAgentStream(
                 setFailureKind: kind => {
                     lastErrorKindRef.current = kind;
                 },
+                onGuestConversationKey: key => {
+                    guestKeyRef.current = key;
+                    setGuestConversationStored(true);
+                },
                 onTurnComplete: () => {
                     onTurnCompleteRef.current?.();
                     // 보낸 이미지의 base64가 세션 내내 상태에 남지 않게 한다(게스트는 마지막 질문만 재생성용으로 남긴다).
@@ -161,8 +177,12 @@ export function useAgentStream(
                     lastImagesRef.current = [];
                 },
             };
+            const sentKey = guestKeyRef.current;
             return runAgentTurn(ctx, {
-                body,
+                body:
+                    guest && sentKey !== null
+                        ? { ...body, guestConversationKey: sentKey }
+                        : body,
                 addsUserBubble,
                 restoreSnapshot,
             });
@@ -355,5 +375,6 @@ export function useAgentStream(
         retry,
         stop,
         restoredDraft,
+        guestConversationStored,
     };
 }

@@ -59,6 +59,11 @@ export interface AgentTurnContext {
     readonly onConversationAssigned: (id: string, title: string) => void;
     readonly setFailureKind: (kind: AgentFailureKind) => void;
     /**
+     * 비회원 대화를 서버가 저장하는 동안 `meta` 프레임이 싣는 대화 키. 호출자가 들고 있다가 같은 대화의 다음 턴
+     * 본문에 되돌려 보낸다(서버가 한 대화의 턴을 묶는 데만 쓴다). 저장이 꺼져 있으면 오지 않는다.
+     */
+    readonly onGuestConversationKey?: (key: string) => void;
+    /**
      * The turn ended with a `done` frame (an answer was produced), and it is still the current
      * call. Not fired for an error, an abort or a replaced call.
      */
@@ -203,6 +208,8 @@ export async function runAgentTurn(
                             data.conversationId,
                             String(data.title ?? '')
                         );
+                    if (typeof data.guestConversationKey === 'string')
+                        ctx.onGuestConversationKey?.(data.guestConversationKey);
                     if (
                         request.addsUserBubble &&
                         typeof data.userMessageSeq === 'number'

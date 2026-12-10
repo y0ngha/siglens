@@ -21,6 +21,7 @@ import {
     CHAT_IMAGE_ACCEPT_TYPES,
     CHAT_IMAGES_PER_MESSAGE_MAX,
 } from '@/shared/config/chatImages';
+import { GUEST_CHAT_LOG_RETENTION_DAYS } from '@/shared/config/guestChatLog';
 import { COARSE_POINTER_MEDIA_QUERY } from '@/shared/config/viewport';
 import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
@@ -57,6 +58,11 @@ interface Props {
      * 보낸다(`useAgentStream`의 `restoredDraft`).
      */
     readonly restoredDraft?: RestoredDraft | null;
+    /**
+     * 비회원 대화를 서버가 저장하는 동안(방침 시행일 이후, 스위치 켜짐 — `isGuestChatLogActive`)만 개인정보처리방침
+     * 주소를 받는다. 받으면 입력창 아래에 저장 안내 한 줄을 그린다. `null`·없음이면 그리지 않는다.
+     */
+    readonly guestLogNoticeHref?: string | null;
 }
 
 /** 44px hit target that sits flush inside the surface; both actions share it so the box never jumps when a turn starts or stops. */
@@ -115,6 +121,7 @@ export function Composer({
     onStop,
     initialValue = '',
     restoredDraft = null,
+    guestLogNoticeHref = null,
 }: Props) {
     const t = useTranslations('widgets.agent-chat');
     const [text, setText] = useState(() =>
@@ -412,6 +419,20 @@ export function Composer({
                     <span>{t('Composer.betaNotice')}</span>
                 </span>
             </p>
+            {guestLogNoticeHref !== null && (
+                <p className="mx-auto mt-1.5 flex w-full max-w-3xl flex-wrap items-center gap-x-1 text-xs text-secondary-400">
+                    {t('Composer.guestLogNotice', {
+                        days: GUEST_CHAT_LOG_RETENTION_DAYS,
+                    })}
+                    <a
+                        href={guestLogNoticeHref}
+                        // 44px 높이 상자(DESIGN.md#DS-23) — 바로 위가 입력창이 아니라 안내 줄이라 상자째 키워도 이웃 탭을 가로채지 않는다.
+                        className="inline-flex min-h-11 items-center rounded px-1 font-medium text-primary-400 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                    >
+                        {t('Sidebar.privacy')}
+                    </a>
+                </p>
+            )}
         </div>
     );
 }

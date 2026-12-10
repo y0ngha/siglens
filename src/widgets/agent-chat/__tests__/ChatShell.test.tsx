@@ -48,6 +48,7 @@ const mockStream = vi.hoisted(() => ({
     edit: vi.fn(),
     retry: vi.fn(),
     stop: vi.fn(),
+    guestConversationStored: false,
 }));
 /** Captures what ChatShell passes in, so a test can fire `onConversationCreated` itself. */
 const captured = vi.hoisted(
@@ -90,6 +91,7 @@ import {
     vi,
 } from 'vitest';
 import { AGENT_ERROR_CODES } from '@/features/agent-chat/lib/errorCodes';
+import { GUEST_CHAT_LOG_RETENTION_DAYS } from '@/shared/config/guestChatLog';
 import { BELOW_LG_MEDIA_QUERY } from '@/shared/config/viewport';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { MODULE_LOAD_TIMEOUT_MS } from '@/shared/test-utils/testTimeouts';
@@ -280,6 +282,94 @@ describe('ChatShell error banner', () => {
                 koMessage('widgets.agent-chat.ChatShell.guestNotice')
             )
         ).toBeInTheDocument();
+    });
+
+    describe('비회원 대화 저장 안내', () => {
+        const storedLine = () =>
+            koMessage('widgets.agent-chat.Composer.guestLogNotice').replace(
+                '{days}',
+                String(GUEST_CHAT_LOG_RETENTION_DAYS)
+            );
+        const renderGuest = (guestChatLogActive: boolean | undefined) =>
+            wrap(
+                <ChatShell
+                    conversationId={null}
+                    initialMessages={[]}
+                    conversations={[]}
+                    signedIn={false}
+                    localePrefix=""
+                    siteUrl="https://siglens.io"
+                    currentPath="/"
+                    guestChatLogActive={guestChatLogActive}
+                />
+            );
+
+        it('저장 중이면 입력창 아래에 보관 일수와 방침 링크 한 줄이 나오고, "저장되지 않아요"는 사라진다', () => {
+            renderGuest(true);
+            const line = screen.getByText(storedLine());
+            expect(line).toBeInTheDocument();
+            expect(
+                within(line).getByRole('link', {
+                    name: koMessage('widgets.agent-chat.Sidebar.privacy'),
+                })
+            ).toHaveAttribute('href', 'https://siglens.io/privacy');
+            expect(
+                screen.queryByText(
+                    koMessage('widgets.agent-chat.ChatShell.guestNotice')
+                )
+            ).toBeNull();
+            expect(
+                screen.getByText(
+                    koMessage(
+                        'widgets.agent-chat.ChatShell.guestNoticeWhenStored'
+                    )
+                )
+            ).toBeInTheDocument();
+        });
+
+        it.each([false, undefined])(
+            '저장 중이 아니면(%s) 저장 안내를 그리지 않고 기존 문구가 그대로다',
+            active => {
+                renderGuest(active);
+                expect(screen.queryByText(storedLine())).toBeNull();
+                expect(
+                    screen.getByText(
+                        koMessage('widgets.agent-chat.ChatShell.guestNotice')
+                    )
+                ).toBeInTheDocument();
+            }
+        );
+
+        it('렌더 시점에는 저장 전이었어도 서버가 대화 키를 주면(저장 시작 시각을 넘긴 열린 탭) 저장 안내로 바뀐다', () => {
+            mockStream.guestConversationStored = true;
+            try {
+                renderGuest(false);
+                expect(screen.getByText(storedLine())).toBeInTheDocument();
+                expect(
+                    screen.queryByText(
+                        koMessage('widgets.agent-chat.ChatShell.guestNotice')
+                    )
+                ).toBeNull();
+            } finally {
+                mockStream.guestConversationStored = false;
+            }
+        });
+
+        it('회원 화면에는 저장 중이어도 그리지 않는다', () => {
+            wrap(
+                <ChatShell
+                    conversationId="c1"
+                    initialMessages={[]}
+                    conversations={[]}
+                    signedIn
+                    localePrefix=""
+                    siteUrl="https://siglens.io"
+                    currentPath="/c/c1"
+                    guestChatLogActive
+                />
+            );
+            expect(screen.queryByText(storedLine())).toBeNull();
+        });
     });
 
     it('the banner retry button calls stream.retry(), never stream.regenerate() directly', () => {

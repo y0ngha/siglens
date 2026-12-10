@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
 import { listConversationsAction } from '@/entities/chat-conversation/actions/listConversationsAction';
+import { isGuestChatLogActiveNow } from '@/shared/api/guestChatLogEnabled';
 import { resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
 import { SITE_URL } from '@/shared/lib/seo';
@@ -66,6 +67,8 @@ export default async function AiHomePage({
                 currentPath={`${localePrefix}/`}
                 suggestions={suggestions}
                 initialDraft={draftFrom(sp)}
+                // 비회원 화면의 저장 안내는 서버가 실제로 저장하는 때(시행일 이후, 스위치 켜짐)에만 나온다.
+                guestChatLogActive={user === null && isGuestChatLogActiveNow()}
             />
         </>
     );

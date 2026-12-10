@@ -4136,6 +4136,7 @@
                 "errorTurnLimitGuest": "비회원은 하루 {n}번까지 물어볼 수 있어요. 로그인하면 계속 이용할 수 있어요.",
                 "errorUnauthenticated": "로그인이 필요해요.",
                 "guestNotice": "비회원 대화는 저장되지 않아요.",
+                "guestNoticeWhenStored": "로그인하면 내 대화를 목록에서 다시 볼 수 있어요.",
                 "loginCta": "로그인",
                 "openConversations": "대화 목록"
             },
@@ -4147,6 +4148,7 @@
                 "charCount": "{len} / {max}",
                 "d2e7e7": "중단",
                 "fdad68": "메시지 입력",
+                "guestLogNotice": "비회원 대화는 {days}일 동안 저장해 답변을 더 낫게 만드는 데 써요.",
                 "imageAlt": "첨부 이미지 {n}",
                 "imageLimit": "이미지는 최대 {max}장까지 첨부할 수 있어요",
                 "imagePrivacyHint": "계좌번호 등 개인정보가 보이지 않게 가려서 올려 주세요",
