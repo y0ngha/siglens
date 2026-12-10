@@ -1,0 +1,216 @@
+name: Mutation Review
+run-name: Mutation Review PR ${{ github.event.pull_request.number }}
+
+# PR이 바꾼 줄에 임시 변경(뮤테이션)을 심고 관련 테스트가 잡는지 확인하는 **권고용** 리뷰.
+# 잡아내지 못한 변경은 해당 줄 코멘트로, 전체 결과는 요약 코멘트 하나로 남긴다. 병합을 막지 않는다:
+# 실행기가 실패를 잡아 요약에 적고 exit 0으로 끝내며, 이 잡은 required check가 아니다.
+# 동작과 한계는 scripts/ci/mutation/ 의 머리말 주석에 있다.
+on:
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
+        paths:
+            - 'src/**/*.ts'
+            - 'src/**/*.tsx'
+
+jobs:
+    mutation-review:
+        # PR 코드(테스트)를 실행하므로 같은 저장소의 PR만 돈다. 초안 PR은 ready_for_review에서 시작한다.
+        if: >-
+            github.event.pull_request.draft == false
+            && github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        concurrency:
+            group: mutation-review-${{ github.event.pull_request.number }}
+            cancel-in-progress: true
+        permissions:
+            contents: read
+            pull-requests: write
+            issues: write
+        steps:
+            # 재실행 사이 base가 앞서 나갈 수 있어 payload 대신 API로 확정한다. base 브랜치 최신이 아니라 분기점과
+            # 비교해야 PR 화면의 변경 줄과 같다.
+            #
+            # 이 잡은 어떤 단계가 실패해도 초록으로 끝나야 한다(권고용). 모든 단계에 continue-on-error를 두고,
+            # 뒤 단계는 앞 단계가 낸 값이 있을 때만 돈다.
+            - name: Resolve current PR metadata
+              id: resolve_pr
+              continue-on-error: true
+              uses: actions/github-script@v7
+              with:
+                  script: |
+                      const { owner, repo } = context.repo;
+                      const { data: pullRequest } = await github.rest.pulls.get({
+                        owner,
+                        repo,
+                        pull_number: context.payload.pull_request.number,
+                      });
+                      // head가 이미 움직였으면 새 실행이 다시 검사한다. 실패로 끝내지 않고 조용히 멈춘다.
+                      if (pullRequest.head.sha !== context.payload.pull_request.head.sha) {
+                        core.notice('PR head가 바뀌어 이 실행은 건너뜁니다. 새 실행에서 다시 검사합니다.');
+                        return;
+                      }
+                      const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
+                        owner,
+                        repo,
+                        basehead: `${pullRequest.base.sha}...${pullRequest.head.sha}`,
+                      });
+                      core.setOutput('merge_base_sha', comparison.merge_base_commit.sha);
+                      core.setOutput('head_sha', pullRequest.head.sha);
+
+            - name: Checkout PR head
+              id: checkout
+              if: steps.resolve_pr.outputs.head_sha != ''
+              continue-on-error: true
+              uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+                  fetch-depth: 1
+                  ref: ${{ steps.resolve_pr.outputs.head_sha }}
+
+            # persist-credentials: false라 git에 인증이 없다. 이 fetch 한 번에만 토큰을 헤더로 넘기고 설정에는
+            # 남기지 않는다. 이후 단계는 PR 코드(테스트)를 실행하므로 토큰이 .git/config에 남으면 안 된다.
+            - name: Fetch merge base commit for diff
+              if: steps.checkout.outcome == 'success'
+              continue-on-error: true
+              env:
+                  MERGE_BASE_SHA: ${{ steps.resolve_pr.outputs.merge_base_sha }}
+                  GITHUB_TOKEN: ${{ github.token }}
+              run: |
+                  AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
+                  git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
+                      fetch --no-tags --depth=1 origin "$MERGE_BASE_SHA"
+
+            # 토큰을 쓰는 단계(이전 상태 읽기·게시)가 불러올 스크립트를 PR 코드를 실행하기 **전에**(의존성 설치의 lifecycle 스크립트 포함) 따로 떼어 둔다. 분기점
+            # (base 쪽 커밋)에 있으면 그것을, 없으면(도입 PR) 지금 체크아웃의 사본을 쓴다. 테스트가 작업 트리의
+            # 파일을 바꿔도 게시 단계는 이 사본을 불러온다.
+            - name: Stage publish script
+              id: tool
+              if: steps.checkout.outcome == 'success'
+              continue-on-error: true
+              env:
+                  MERGE_BASE_SHA: ${{ steps.resolve_pr.outputs.merge_base_sha }}
+              run: |
+                  mkdir -p "$RUNNER_TEMP/mutation-tool"
+                  if git archive "$MERGE_BASE_SHA" scripts/ci/mutation 2>/dev/null | tar -x -C "$RUNNER_TEMP/mutation-tool" \
+                      && [ -f "$RUNNER_TEMP/mutation-tool/scripts/ci/mutation/publish.mjs" ]; then
+                      echo "publish script: merge base ${MERGE_BASE_SHA}"
+                  else
+                      mkdir -p "$RUNNER_TEMP/mutation-tool/scripts/ci"
+                      cp -R scripts/ci/mutation "$RUNNER_TEMP/mutation-tool/scripts/ci/"
+                      echo "publish script: PR checkout (merge base has none)"
+                  fi
+                  echo "dir=$RUNNER_TEMP/mutation-tool" >> "$GITHUB_OUTPUT"
+
+            # 이전 실행의 체크포인트(요약 코멘트)와 아직 열려 있는 줄 코멘트를 읽어 증분 실행의 입력을 만든다.
+            - name: Read prior review state
+              if: steps.checkout.outcome == 'success' && steps.tool.outputs.dir != ''
+              id: prior_review
+              continue-on-error: true
+              uses: actions/github-script@v7
+              env:
+                  TOOL_DIR: ${{ steps.tool.outputs.dir }}
+                  MERGE_BASE_SHA: ${{ steps.resolve_pr.outputs.merge_base_sha }}
+                  HEAD_SHA: ${{ steps.resolve_pr.outputs.head_sha }}
+              with:
+                  script: |
+                      const { pathToFileURL } = require('node:url');
+                      const fs = require('node:fs');
+                      const root = process.env.GITHUB_WORKSPACE;
+                      // 토큰이 있는 단계라 PR 작업 트리가 아니라 미리 떼어 둔 사본을 불러온다(Stage publish script).
+                      const { readPriorState } = await import(
+                        pathToFileURL(`${process.env.TOOL_DIR}/scripts/ci/mutation/publish.mjs`).href
+                      );
+                      const { owner, repo } = context.repo;
+                      const state = await readPriorState(github, {
+                        owner,
+                        repo,
+                        prNumber: context.payload.pull_request.number,
+                        mergeBaseSha: process.env.MERGE_BASE_SHA,
+                        headSha: process.env.HEAD_SHA,
+                      });
+                      fs.mkdirSync(`${root}/reports/mutation`, { recursive: true });
+                      fs.writeFileSync(`${root}/reports/mutation/pr-state.json`, JSON.stringify(state));
+                      core.setOutput('previous_sha', state.previous ?? '');
+
+            - name: Fetch prior reviewed commit
+              if: steps.checkout.outcome == 'success' && steps.prior_review.outputs.previous_sha != ''
+              continue-on-error: true
+              env:
+                  PREVIOUS_SHA: ${{ steps.prior_review.outputs.previous_sha }}
+                  GITHUB_TOKEN: ${{ github.token }}
+              run: |
+                  AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
+                  git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
+                      fetch --no-tags --depth=1 origin "$PREVIOUS_SHA"
+
+            # 테스트만 돌리므로 네이티브 빌드가 필요 없다(skip-build).
+            - name: Setup dependencies
+              if: steps.checkout.outcome == 'success'
+              id: setup
+              continue-on-error: true
+              uses: ./.github/actions/setup-deps
+              with:
+                  mode: skip-build
+                  registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
+
+            # 항상 exit 0이고 reports/mutation/review-payload.json을 쓴다. 이 스텝은 PR 코드를 실행하므로
+            # 토큰 계열 환경 변수를 주지 않는다.
+            # 잡 타임아웃(30분)에 걸리면 잡이 실패로 끝나고 게시 단계도 돌지 못한다. 실행 단계에 더 짧은 상한을
+            # 두어, 넘으면 이 단계만 끊고 게시 단계가 "결과 없음" 요약을 올리게 한다.
+            - name: Run mutation review
+              id: run
+              if: steps.checkout.outcome == 'success'
+              timeout-minutes: 20
+              continue-on-error: true
+              env:
+                  MERGE_BASE_SHA: ${{ steps.resolve_pr.outputs.merge_base_sha }}
+                  HEAD_SHA: ${{ steps.resolve_pr.outputs.head_sha }}
+              run: >-
+                  node scripts/ci/mutation/run.mjs
+                  --base "$MERGE_BASE_SHA"
+                  --head "$HEAD_SHA"
+                  --state-file reports/mutation/pr-state.json
+                  --out-dir reports/mutation
+
+            - name: Publish PR comments
+              if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.tool.outputs.dir != '' }}
+              continue-on-error: true
+              uses: actions/github-script@v7
+              env:
+                  PR_NUMBER: ${{ github.event.pull_request.number }}
+                  HEAD_SHA: ${{ steps.resolve_pr.outputs.head_sha }}
+                  MERGE_BASE_SHA: ${{ steps.resolve_pr.outputs.merge_base_sha }}
+                  TOOL_DIR: ${{ steps.tool.outputs.dir }}
+              with:
+                  script: |
+                      const { pathToFileURL } = require('node:url');
+                      const fs = require('node:fs');
+                      const root = process.env.GITHUB_WORKSPACE;
+                      // PR 코드가 돈 뒤라 작업 트리의 사본이 아니라 미리 떼어 둔 사본을 불러온다(Stage publish script).
+                      const { publishResults } = await import(
+                        pathToFileURL(`${process.env.TOOL_DIR}/scripts/ci/mutation/publish.mjs`).href
+                      );
+                      const payloadFile = `${root}/reports/mutation/review-payload.json`;
+                      // 설치 등 체크아웃 뒤 단계가 실패해 결과가 없으면 오류 요약을 올린다.
+                      const payload = fs.existsSync(payloadFile)
+                        ? JSON.parse(fs.readFileSync(payloadFile, 'utf8'))
+                        : {
+                            survivors: [],
+                            killedFingerprints: [],
+                            counts: null,
+                            extras: { error: '리뷰를 실행하기 전 단계가 실패했습니다', durationSec: 0 },
+                          };
+                      const { owner, repo } = context.repo;
+                      const result = await publishResults(
+                        github,
+                        {
+                          owner,
+                          repo,
+                          prNumber: Number(process.env.PR_NUMBER),
+                          headSha: process.env.HEAD_SHA,
+                          mergeBaseSha: process.env.MERGE_BASE_SHA,
+                        },
+                        payload,
+                      );
+                      core.info(`publishResults: ${JSON.stringify(result)}`);
