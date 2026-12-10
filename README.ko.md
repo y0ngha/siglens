@@ -6,6 +6,7 @@
 
 [![Release](https://img.shields.io/github/v/release/y0ngha/siglens?label=version)](https://github.com/y0ngha/siglens/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![Nightly](https://github.com/y0ngha/siglens/actions/workflows/nightly.yml/badge.svg?branch=master)](https://github.com/y0ngha/siglens/actions/workflows/nightly.yml)
 
 [![siglens.io](https://img.shields.io/badge/siglens.io-종목%20분석-2563eb?style=for-the-badge)](https://siglens.io)
 [![ai.siglens.io](https://img.shields.io/badge/ai.siglens.io-AI에게%20묻기-7c3aed?style=for-the-badge)](https://ai.siglens.io)
