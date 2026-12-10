@@ -102,7 +102,7 @@ export const loadMarketArticleStatic = cache(
                       new DrizzleMarketArticleRepository(
                           getDatabaseClient().db
                       ).findBySlug({ ...US_CLOSE_KO_SCOPE, slug: sessionDate }),
-                  `글 조회 실패(${sessionDate})`
+                  `article fetch failed (${sessionDate})`
               )
 );
 
@@ -122,6 +122,6 @@ export const loadRecentMarketArticlesStatic = cache(
                 ).listRecent(limit);
                 return rows.length === 0 ? null : rows;
             },
-            '최근 글 조회 실패'
+            'recent articles fetch failed'
         )
 );

@@ -20,7 +20,9 @@ import {
 
 export class MarketArticleRowError extends Error {
     constructor(slug: string, column: string) {
-        super(`market_articles 행이 깨졌다: slug=${slug}, column=${column}`);
+        super(
+            `[market-article] market_articles row is corrupt: slug=${slug}, column=${column}`
+        );
         this.name = 'MarketArticleRowError';
     }
 }

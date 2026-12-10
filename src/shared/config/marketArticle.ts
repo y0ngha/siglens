@@ -1,20 +1,11 @@
-import type { IndexTicker } from '@y0ngha/siglens-core';
 import { isDefaultOnFlagEnabled } from '@/shared/lib/defaultOnEnvFlag';
 
 /**
  * 미국 장 마감 글(`/market/daily`)이 쓰는 상수.
  *
- * 러셀 2000과 금은 대시보드 범위(`US_DASHBOARD_SCOPE`)에 없어서 글 쪽에서만 더한다 — 대시보드 캐시 지문과
+ * 러셀 2000(`dashboard-tickers`의 `RUSSELL_2000`)과 금은 대시보드 범위(`US_DASHBOARD_SCOPE`)에 없어서 글 쪽에서만 더한다 — 대시보드 캐시 지문과
  * `/market` 화면을 바꾸지 않는다.
  */
-
-/** 러셀 2000(소형주 지수). FMP `^RUT`가 200으로 응답한다(2026-12-10 실측). */
-export const RUSSELL_2000: IndexTicker = {
-    symbol: 'RUT',
-    fmpSymbol: '^RUT',
-    displayName: 'Russell 2000',
-    koreanName: '러셀 2000',
-};
 
 /** 금 선물 시세 심볼(FMP). 유가·천연가스·달러 인덱스는 FMP가 402라 이 단계에서는 싣지 않는다. */
 export const GOLD_SYMBOL = 'GCUSD';

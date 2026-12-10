@@ -33,6 +33,18 @@ export const MARKET_INDICES: IndexTicker[] = [
     },
 ];
 
+/**
+ * 러셀 2000(소형주 지수). FMP `^RUT`가 200으로 응답한다(2026-12-10 실측).
+ *
+ * `MARKET_INDICES`에 넣지 않는다: 대시보드 범위와 캐시 지문이 바뀐다. 시장 글(`/market/daily`)이 따로 더한다.
+ */
+export const RUSSELL_2000: IndexTicker = {
+    symbol: 'RUT',
+    fmpSymbol: '^RUT',
+    displayName: 'Russell 2000',
+    koreanName: '러셀 2000',
+};
+
 export const SECTOR_ETFS: SectorEtf[] = [
     { symbol: 'XLK', sectorName: 'Technology', koreanName: '기술' },
     { symbol: 'XLF', sectorName: 'Financials', koreanName: '금융' },

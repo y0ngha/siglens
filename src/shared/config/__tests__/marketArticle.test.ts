@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MARKET_INDICES } from '../dashboard-tickers';
-import { RUSSELL_2000, isMarketReportEnabled } from '../marketArticle';
+import { MARKET_INDICES, RUSSELL_2000 } from '../dashboard-tickers';
+import { isMarketReportEnabled } from '../marketArticle';
 
 describe('RUSSELL_2000', () => {
     it('대시보드 지수 항목과 같은 모양이고 FMP 심볼은 ^RUT다', () => {

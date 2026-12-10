@@ -63,7 +63,10 @@ function hasRows(rows: readonly unknown[]): boolean {
  * "행은 있는데 주요 종목이 없음"만 `[]`로 남는다.
  */
 function requireRawRows<T>(rows: readonly T[], label: string): readonly T[] {
-    if (rows.length === 0) throw new Error(`FMP ${label} 캘린더가 빈 응답이다`);
+    if (rows.length === 0)
+        throw new Error(
+            `[market-calendar] FMP ${label} calendar returned an empty response`
+        );
     return rows;
 }
 
@@ -72,7 +75,7 @@ async function fetchNotableEarnings(
     date: string
 ): Promise<EarningsWithoutTiming[]> {
     const rows = selectNotableEarnings(
-        requireRawRows(await fetchEarningsCalendar(date, date), '실적'),
+        requireRawRows(await fetchEarningsCalendar(date, date), 'earnings'),
         date
     );
     const names = await koreanNamesFor(rows.map(row => row.symbol));
@@ -87,7 +90,7 @@ async function fetchNotableExDividends(
     date: string
 ): Promise<NotableExDividend[]> {
     const rows = selectNotableDividends(
-        requireRawRows(await fetchDividendsCalendar(date, date), '배당락'),
+        requireRawRows(await fetchDividendsCalendar(date, date), 'ex-dividend'),
         date
     );
     const names = await koreanNamesFor(rows.map(row => row.symbol));
@@ -160,12 +163,12 @@ export async function loadNextSessionCalendar(
     ]);
     if (earnings.status === 'rejected')
         console.error(
-            '[market-calendar] 실적 일정 조회 실패',
+            '[market-calendar] earnings calendar fetch failed',
             redactDbErrorForLog(earnings.reason)
         );
     if (exDividends.status === 'rejected')
         console.error(
-            '[market-calendar] 배당락 일정 조회 실패',
+            '[market-calendar] ex-dividend calendar fetch failed',
             redactDbErrorForLog(exDividends.reason)
         );
     return {

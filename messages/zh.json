@@ -904,6 +904,20 @@
                 "zoneExtremeGreed": "极度贪婪",
                 "symbolFearGreedRow": "{v0}的恐惧与贪婪指数进入了{v1}。截至{v2}收盘为{v3}分。"
             }
+        },
+        "market-article": {
+            "title": {
+                "close": "{date}美股收盘",
+                "closeWithOne": "{date}美股收盘：{index}",
+                "closeWithTwo": "{date}美股收盘：{first}，{second}",
+                "date": "{month}月{day}日",
+                "down": "下跌{pct}%",
+                "flat": "持平",
+                "indexChange": "{name} {change}",
+                "indexNdx": "纳斯达克",
+                "indexSpx": "标普500指数",
+                "up": "上涨{pct}%"
+            }
         }
     },
     "features": {

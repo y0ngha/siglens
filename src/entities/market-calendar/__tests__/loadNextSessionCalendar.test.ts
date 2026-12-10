@@ -202,7 +202,7 @@ describe('loadNextSessionEarnings', () => {
     it('원본이 빈 목록이면 던지고(일정 없음이 아니라 실패), 행은 있는데 주요 종목이 없으면 []다', async () => {
         mocks.fetchEarningsCalendar.mockResolvedValue([]);
         await expect(loadNextSessionEarnings('2026-12-10')).rejects.toThrow(
-            '빈 응답'
+            'empty response'
         );
         mocks.fetchEarningsCalendar.mockResolvedValue(
             normalizeEarningsCalendar(earningsFixture)

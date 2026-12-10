@@ -904,6 +904,20 @@
                 "zoneExtremeGreed": "極度の強欲",
                 "symbolFearGreedRow": "{v0}の恐怖強欲指数が{v1}に入りました。{v2}の終値時点で{v3}点です。"
             }
+        },
+        "market-article": {
+            "title": {
+                "close": "{date}の米国株式市場の終値",
+                "closeWithOne": "{date}の米国株式市場の終値: {index}",
+                "closeWithTwo": "{date}の米国株式市場の終値: {first}、{second}",
+                "date": "{month}月{day}日",
+                "down": "{pct}%下落",
+                "flat": "横ばい",
+                "indexChange": "{name} {change}",
+                "indexNdx": "ナスダック",
+                "indexSpx": "S&P 500指数",
+                "up": "{pct}%上昇"
+            }
         }
     },
     "features": {
