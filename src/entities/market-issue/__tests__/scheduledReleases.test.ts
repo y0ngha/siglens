@@ -136,6 +136,13 @@ describe('findScheduledRelease', () => {
         ).toBeNull();
     });
 
+    it('지금이 정확히 발표 시각이면 이미 난 발표로 본다', () => {
+        expect(findScheduledRelease({ ...base, now: FOMC_AT })).toEqual({
+            at: FOMC_AT,
+            kind: 'fomc',
+        });
+    });
+
     it('발표 시각 정각의 기사는 창 안, 1초 앞선 기사는 창 밖이다', () => {
         expect(
             findScheduledRelease({ ...base, articleTimes: [FOMC_AT] })

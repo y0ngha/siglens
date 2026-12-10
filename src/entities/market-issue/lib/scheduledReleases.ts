@@ -91,6 +91,7 @@ export function findScheduledRelease({
     afterMs,
 }: FindScheduledReleaseInput): ScheduledRelease | null {
     const kinds = KINDS_BY_TOPIC[topic] ?? [];
+    // Stryker disable next-line ConditionalExpression: 결과가 같음 — `null`도 문자열 'null'로 정규식에 걸려 어느 키 단어에도 맞지 않아 같은 `null`이 나온다(이 분기는 타입 좁히기용이다)
     if (eventKey === null) return null;
     return (
         releases.find(

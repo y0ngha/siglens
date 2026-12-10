@@ -168,6 +168,40 @@ describe('measureIssueReactions', () => {
         expect(marketsClosed).toBe(true);
     });
 
+    it('시세 시각이 없는 슬롯은 신선한 것으로 읽는다', () => {
+        const noQuoteAt = (minutes: number, price: number): ReactionPoint => ({
+            slotAt: at(minutes),
+            price,
+            quoteAt: null,
+        });
+        const series = {
+            index_futures: [
+                noQuoteAt(-15, 100),
+                noQuoteAt(60, 100),
+                noQuoteAt(120, 103),
+            ],
+        };
+
+        const { reactions } = measureIssueReactions({ series, anchor, now });
+
+        expectOnly(reactions, 'index_futures', 3);
+    });
+
+    it('지금보다 뒤 슬롯만 있는 지표는 열려 있는 시장으로 세지 않는다', () => {
+        const series = {
+            index_futures: [point(-15, 100), point(160, 200)],
+        };
+
+        const { reactions, marketsClosed } = measureIssueReactions({
+            series,
+            anchor,
+            now,
+        });
+
+        expect(reactions).toEqual([]);
+        expect(marketsClosed).toBe(true);
+    });
+
     it('시세가 슬롯보다 정확히 30분 앞선 슬롯은 아직 신선하다', () => {
         const edge: ReactionPoint = {
             slotAt: at(120),

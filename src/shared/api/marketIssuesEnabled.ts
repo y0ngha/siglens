@@ -11,6 +11,7 @@ const TRUTHY_FLAG_VALUES: readonly string[] = ['true', '1', 'on', 'yes'];
  */
 export function isMarketIssuesEnabled(): boolean {
     const raw = process.env.MARKET_ISSUES_ENABLED?.trim().toLowerCase();
+    // Stryker disable next-line ConditionalExpression: 결과가 같음 — `includes(undefined)`도 거짓이다. 이 분기는 `raw`를 문자열로 좁히기 위한 것이다
     if (raw === undefined) return false;
     return TRUTHY_FLAG_VALUES.includes(raw);
 }

@@ -218,6 +218,7 @@ describe('runIssues', () => {
                 market: 'us',
                 topic: 'macro_surprise',
                 eventKey: 'us-ppi-2026-11',
+                titleKo: window[0]?.titleKo,
                 stage: 'start',
                 status: 'published',
                 scheduled: false,
@@ -323,6 +324,61 @@ describe('runIssues', () => {
             expect(upserts[0]?.slug).toBe('us-ppi-2026-11-20261210-2');
         });
 
+        it('같은 tick에서 만든 두 이슈의 슬러그가 겹치면 뒤의 것에 번호를 붙인다', async () => {
+            // 사건 키가 대소문자만 달라 같은 슬러그가 되지만, 주제가 달라 한 묶음으로 합쳐지지는 않는다.
+            const fiscal = [
+                'Reuters',
+                'Bloomberg Markets and Finance',
+                'WSJ',
+            ].map((outlet, i) =>
+                article({
+                    publishedAt: new Date(
+                        at('13:25:00').getTime() + i * 10 * MIN
+                    ),
+                    outlet,
+                    topic: 'fiscal',
+                    eventKey: 'US-PPI-2026-11',
+                    titleKo: `정부 재정 협상 관련 전혀 다른 기사 ${i}번째 보도 내용`,
+                })
+            );
+            const { deps, upserts } = makeDeps({
+                window: [...ppiArticles(), ...fiscal],
+                macro: esMoves('13:30:00', 98.5),
+            });
+
+            const result = await run(deps);
+
+            expect(result).toMatchObject({ evaluated: 2, created: 2 });
+            expect(upserts.map(upsert => upsert.slug).toSorted()).toEqual([
+                'us-ppi-2026-11-20261210',
+                'us-ppi-2026-11-20261210-2',
+            ]);
+        });
+
+        it('기사 창은 지금부터 6시간 전까지이고, 시세는 첫 보도 60분 전에서 5일을 더 거슬러 읽는다', async () => {
+            const { deps } = makeDeps({
+                window: ppiArticles(),
+                macro: esMoves('13:30:00', 98.5),
+            });
+
+            await run(deps);
+
+            expect(deps.listWindowArticles).toHaveBeenCalledWith(
+                new Date('2026-12-10T09:00:00Z'),
+                NOW
+            );
+            expect(deps.listCalendar).toHaveBeenCalledWith(
+                '2026-12-07',
+                '2026-12-10'
+            );
+            // 첫 보도 13:20 - 60분 - 5일
+            expect(deps.readMacroRange).toHaveBeenCalledWith(
+                MARKET_ISSUE_REACTION_INSTRUMENTS.index_futures,
+                new Date('2026-12-05T12:20:00Z'),
+                NOW
+            );
+        });
+
         it('예정된 CPI는 반응 없이도 통과하고 scheduled로 저장한다', async () => {
             const cpi = [
                 article({
@@ -414,6 +470,7 @@ describe('runIssues', () => {
             const result = await run(deps);
 
             expect(upserts[0]?.slug).toBe('us-ppi-2026-11-20261210');
+            expect(upserts[0]?.titleKo).toBe('도매 물가 급등');
             expect(upserts[0]?.firstSeen).toEqual(at('13:20:00'));
             expect(upserts[0]?.articleCount).toBe(3);
             expect(deps.repo.listSlugsWithPrefix).not.toHaveBeenCalled();
@@ -479,6 +536,129 @@ describe('runIssues', () => {
 
             expect(saves[0]?.stageEvent).toBeNull();
             expect(result).toMatchObject({ stageEvents: 0 });
+        });
+
+        it('열린 이슈의 첫 보도 시각은 이어진 기사가 아니라 저장된 값을 쓴다', async () => {
+            const attached = ppiArticles();
+            const incoming = article({
+                publishedAt: at('14:30:00'),
+                outlet: 'WSJ',
+                eventKey: 'us-ppi-2026-11',
+            });
+            const { deps, upserts } = makeDeps({
+                open: [
+                    issueRecord({ firstSeen: at('12:00:00').toISOString() }),
+                ],
+                attached: { 'issue-ppi': attached },
+                window: [...attached, incoming],
+                macro: esMoves('13:30:00', 98.5),
+            });
+
+            await run(deps);
+
+            expect(upserts[0]?.firstSeen).toEqual(at('12:00:00'));
+        });
+
+        it('저장된 peak와 정확히 같은 강도면 반응표를 새 값으로 갱신한다', async () => {
+            const attached = ppiArticles();
+            const incoming = article({
+                publishedAt: at('14:30:00'),
+                outlet: 'WSJ',
+                eventKey: 'us-ppi-2026-11',
+            });
+            const macro = esMoves('13:30:00', 98.5);
+            const first = makeDeps({ window: attached, macro });
+            await run(first.deps);
+            const peak = first.upserts[0]?.verification.peak ?? 0;
+            const { deps, upserts } = makeDeps({
+                open: [
+                    issueRecord({
+                        reaction: [{ metric: 'index_futures', value: -4 }],
+                        verification: {
+                            verdict: 'pass',
+                            reasons: [],
+                            briefVerified: false,
+                            peak,
+                        },
+                    }),
+                ],
+                attached: { 'issue-ppi': attached },
+                window: [...attached, incoming],
+                macro,
+            });
+
+            await run(deps);
+
+            expect(upserts[0]?.reaction).toEqual([
+                { metric: 'index_futures', value: expect.closeTo(-1.5, 6) },
+            ]);
+            expect(upserts[0]?.verification.peak).toBe(peak);
+        });
+
+        it('후보 이슈가 통과하면 저장된 peak가 더 커도 반응표는 새로 잰 값이고 peak만 유지한다', async () => {
+            const attached = ppiArticles();
+            const { deps, upserts } = makeDeps({
+                open: [
+                    issueRecord({
+                        status: 'candidate',
+                        reaction: [{ metric: 'index_futures', value: -4 }],
+                        verification: {
+                            verdict: 'candidate',
+                            reasons: [],
+                            briefVerified: false,
+                            peak: 8,
+                        },
+                    }),
+                ],
+                attached: { 'issue-ppi': attached },
+                window: attached,
+                macro: esMoves('13:30:00', 98.5),
+            });
+
+            await run(deps);
+
+            expect(upserts[0]).toMatchObject({ status: 'published' });
+            expect(upserts[0]?.reaction).toEqual([
+                { metric: 'index_futures', value: expect.closeTo(-1.5, 6) },
+            ]);
+            expect(upserts[0]?.verification.peak).toBe(8);
+        });
+
+        it('후보 이슈가 닫힌 시장에서 다시 후보로 판정되면 발행하지 않고 새 판정을 저장한다', async () => {
+            const attached = ppiArticles();
+            const btcOnly = (instrument: string): MacroSnapshotRow[] =>
+                instrument === MARKET_ISSUE_REACTION_INSTRUMENTS.btc
+                    ? slotRows(instrument, slot =>
+                          slot.getTime() >= at('13:30:00').getTime()
+                              ? 100.4
+                              : 100
+                      )
+                    : [];
+            const { deps, upserts, saves } = makeDeps({
+                open: [
+                    issueRecord({
+                        status: 'candidate',
+                        reaction: [],
+                        verification: {
+                            verdict: 'candidate',
+                            reasons: [],
+                            briefVerified: false,
+                            peak: 0,
+                        },
+                    }),
+                ],
+                attached: { 'issue-ppi': attached },
+                window: attached,
+                macro: btcOnly,
+            });
+
+            await run(deps);
+
+            expect(upserts[0]).toMatchObject({ status: 'candidate' });
+            expect(upserts[0]?.reaction).toEqual([
+                { metric: 'btc', value: expect.closeTo(0.4, 6) },
+            ]);
+            expect(saves[0]?.stageEvent).toBeNull();
         });
 
         it('기사가 2시간 넘게 뜸하다 다시 올라와도 기준은 첫 보도라 반응이 줄어든 것으로 읽어 완화하지 않는다', async () => {
@@ -652,6 +832,10 @@ describe('runIssues', () => {
             const result = await run(deps);
 
             expect(result).toMatchObject({ status: 'ok', retired: 0 });
+            expect(console.error).toHaveBeenCalledWith(
+                '[market-pulse] issues retire failed:',
+                expect.anything()
+            );
         });
     });
 
