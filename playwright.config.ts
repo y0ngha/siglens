@@ -69,6 +69,8 @@ export default defineConfig({
     testDir: './e2e/specs',
     globalSetup: './e2e/setup/global-setup.ts',
     fullyParallel: true,
+    // 남겨 둔 `test.only`가 CI에서 그 테스트만 돌리고 통과하지 않게 한다(e2e는 필수 게이트다).
+    forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
     // CI에서는 워커를 1로 직렬화한다. 제약된 러너에서 단일 Next 서버 1개를 여러
     // 워커가 공유하면, DB 쓰기 서버 액션(예: account-api-key 저장)이 Postgres/풀
