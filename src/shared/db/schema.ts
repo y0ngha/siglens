@@ -36,6 +36,10 @@ import {
     MARKET_ARTICLE_KIND_VALUES,
     MARKET_ARTICLE_MARKET_VALUES,
     MARKET_ARTICLE_STATUS_VALUES,
+    MARKET_ISSUE_STAGE_VALUES,
+    MARKET_ISSUE_STATUS_VALUES,
+    MARKET_ISSUE_TOPIC_VALUES,
+    MARKET_NEWS_SCOPE_VALUES,
     OAUTH_PROVIDER_VALUES,
     PRICE_ALERT_APPROACH_VALUES,
     PRICE_ALERT_BASIS_VALUES,
@@ -1032,6 +1036,15 @@ export const marketNews = pgTable(
             .notNull()
             .defaultNow(),
         analyzedAt: timestamp('analyzed_at', { withTimezone: true }),
+        /**
+         * 뉴스 카드 분석이 정한 범위(시장 전체·섹터·개별). 분석 전이거나 모델이 못 정하면 NULL이다.
+         * 주요 이슈 묶기는 `scope = 'market'`만 본다.
+         */
+        scope: text('scope', { enum: MARKET_NEWS_SCOPE_VALUES }),
+        /** 뉴스 카드 분석이 정한 주제 범주. 분석 전이면 NULL. */
+        topic: text('topic', { enum: MARKET_ISSUE_TOPIC_VALUES }),
+        /** 사건 이름(kebab-case 영문, scope가 market일 때만). 같은 사건의 기사를 이어 붙이는 키. */
+        eventKey: text('event_key'),
     },
     table => [
         index('market_news_symbol_published_at_idx').on(
@@ -1039,6 +1052,18 @@ export const marketNews = pgTable(
             table.publishedAt
         ),
         index('market_news_published_at_idx').on(table.publishedAt),
+        check(
+            'market_news_scope_check',
+            sql`${table.scope} IN ('market','sector','single')`
+        ),
+        check(
+            'market_news_topic_check',
+            sql`${table.topic} IN ('monetary_policy','macro_surprise','fiscal','trade_sanctions','war_conflict','financial_system','market_structure','megacap','other')`
+        ),
+        // 같은 사건 키의 기사를 최신순으로 찾는다(이슈 묶기). 키가 없는 대다수 행은 담지 않는다.
+        index('market_news_event_key_published_at_idx')
+            .on(table.eventKey, table.publishedAt.desc())
+            .where(sql`${table.eventKey} IS NOT NULL`),
     ]
 );
 
@@ -2776,6 +2801,121 @@ export const guestChatTurns = pgTable(
         index('guest_chat_turns_conversation_seq_idx').on(
             table.conversationKey,
             table.seq
+        ),
+    ]
+);
+
+/**
+ * 주요 이슈 — 같은 사건의 뉴스 묶음 하나(`/market/issues/[slug]`). 기사 한 건이 아니라 묶음을 본다.
+ *
+ * - `slug`는 이슈의 영구 주소다(`issueSlug`). 이슈가 이어지는 동안 같은 행이 갱신된다.
+ * - `status`: `candidate`는 판정이 덜 끝난 "확인 중"(화면에 안 올린다), `published`는 화면 대상, `retired`는 48시간
+ *   새 기사가 없어 내린 것. `stage`는 국면(시작 → 확대 → 완화 → 종료)이고 바뀔 때만 `market_issue_events`에 남긴다.
+ * - `reaction`은 시장 반응 표(`{ metric, value }[]`), `verification`은 판정·브리프 검증 기록이다. 모양의 정본은
+ *   entity 모델이고 DB는 jsonb로만 안다.
+ * - `indexable`은 발행·브리프 검증·매체 3곳 이상·기사 5건 이상일 때만 true(SEO). 개인 식별 정보가 없다.
+ */
+export const marketIssues = pgTable(
+    'market_issues',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        slug: text('slug').notNull().unique(),
+        market: text('market').notNull(),
+        topic: text('topic', { enum: MARKET_ISSUE_TOPIC_VALUES }).notNull(),
+        eventKey: text('event_key'),
+        titleKo: text('title_ko').notNull(),
+        summaryKo: text('summary_ko'),
+        stage: text('stage', { enum: MARKET_ISSUE_STAGE_VALUES }).notNull(),
+        status: text('status', { enum: MARKET_ISSUE_STATUS_VALUES }).notNull(),
+        /** 예정된 큰 일정(FOMC·CPI·고용·금통위)이라 반응 조건 없이 통과했는지. */
+        scheduled: boolean('scheduled').notNull().default(false),
+        firstSeen: timestamp('first_seen', { withTimezone: true }).notNull(),
+        lastSeen: timestamp('last_seen', { withTimezone: true }).notNull(),
+        articleCount: integer('article_count').notNull().default(0),
+        outletCount: integer('outlet_count').notNull().default(0),
+        reaction: jsonb('reaction')
+            .notNull()
+            .default(sql`'[]'::jsonb`),
+        verification: jsonb('verification')
+            .notNull()
+            .default(sql`'{}'::jsonb`),
+        indexable: boolean('indexable').notNull().default(false),
+        createdAt: timestamp('created_at', { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+        updatedAt: timestamp('updated_at', { withTimezone: true })
+            .notNull()
+            .defaultNow()
+            .$onUpdateFn(nowFn),
+    },
+    table => [
+        check(
+            'market_issues_topic_check',
+            sql`${table.topic} IN ('monetary_policy','macro_surprise','fiscal','trade_sanctions','war_conflict','financial_system','market_structure','megacap','other')`
+        ),
+        check(
+            'market_issues_stage_check',
+            sql`${table.stage} IN ('start','escalate','ease','end')`
+        ),
+        check(
+            'market_issues_status_check',
+            sql`${table.status} IN ('candidate','published','retired')`
+        ),
+        // 열린 이슈·활성 이슈 조회: 상태별 최근 갱신 역순.
+        index('market_issues_status_last_seen_idx').on(
+            table.status,
+            table.lastSeen.desc()
+        ),
+        index('market_issues_topic_idx').on(table.topic),
+    ]
+);
+
+/** 이슈와 기사의 연결. 같은 기사를 두 번 붙여도 한 행이다(복합 PK). 이슈나 기사가 지워지면 함께 지워진다. */
+export const marketIssueArticles = pgTable(
+    'market_issue_articles',
+    {
+        issueId: uuid('issue_id')
+            .notNull()
+            .references(() => marketIssues.id, { onDelete: 'cascade' }),
+        newsId: text('news_id')
+            .notNull()
+            .references(() => marketNews.id, { onDelete: 'cascade' }),
+        addedAt: timestamp('added_at', { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+    },
+    table => [
+        primaryKey({ columns: [table.issueId, table.newsId] }),
+        // 기사 → 이슈 역방향 조회(이미 붙은 기사 거르기).
+        index('market_issue_articles_news_idx').on(table.newsId),
+    ]
+);
+
+/**
+ * 이슈 국면 변경 기록. 국면이 바뀔 때만 한 행을 남긴다(알림·메일 키 `issue:${id}:${stage}`의 근거).
+ * (`issue_id`, `stage`, `at`)가 유일해 크론 재시도가 같은 행을 두 번 쓰지 않는다.
+ */
+export const marketIssueEvents = pgTable(
+    'market_issue_events',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        issueId: uuid('issue_id')
+            .notNull()
+            .references(() => marketIssues.id, { onDelete: 'cascade' }),
+        stage: text('stage', { enum: MARKET_ISSUE_STAGE_VALUES }).notNull(),
+        at: timestamp('at', { withTimezone: true }).notNull(),
+        /** 그 국면을 판정한 시점의 시장 반응. 없으면 null. */
+        reaction: jsonb('reaction'),
+    },
+    table => [
+        check(
+            'market_issue_events_stage_check',
+            sql`${table.stage} IN ('start','escalate','ease','end')`
+        ),
+        uniqueIndex('market_issue_events_issue_stage_at_uidx').on(
+            table.issueId,
+            table.stage,
+            table.at
         ),
     ]
 );

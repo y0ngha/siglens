@@ -1,0 +1,81 @@
+import { isPlainRecord } from '@/shared/lib/isPlainRecord';
+import type {
+    MarketIssueReactionEntry,
+    MarketIssueVerdict,
+    MarketIssueVerification,
+} from '../model';
+
+/**
+ * jsonb 열은 DB가 모양을 보장하지 않는다. 읽을 때 기대하는 모양인지 좁히고, 아니면 던진다 — 깨진 행을 빈 이슈로
+ * 읽으면 "반응이 없다"와 구분되지 않는다.
+ */
+export class MarketIssueRowError extends Error {
+    constructor(slug: string, column: string) {
+        super(
+            `[market-issue] market_issues row is corrupt: slug=${slug}, column=${column}`
+        );
+        this.name = 'MarketIssueRowError';
+    }
+}
+
+const VERDICTS: readonly MarketIssueVerdict[] = ['pass', 'candidate', 'reject'];
+
+function isReactionEntry(value: unknown): value is MarketIssueReactionEntry {
+    return (
+        isPlainRecord(value) &&
+        typeof value.metric === 'string' &&
+        typeof value.value === 'number' &&
+        Number.isFinite(value.value)
+    );
+}
+
+export function isReactionList(
+    value: unknown
+): value is MarketIssueReactionEntry[] {
+    return Array.isArray(value) && value.every(isReactionEntry);
+}
+
+export function parseReaction(
+    value: unknown,
+    slug: string
+): MarketIssueReactionEntry[] {
+    if (!isReactionList(value)) throw new MarketIssueRowError(slug, 'reaction');
+    return value;
+}
+
+/** 이벤트의 반응은 null이 정상이다. */
+export function parseEventReaction(
+    value: unknown,
+    slug: string
+): MarketIssueReactionEntry[] | null {
+    return value === null ? null : parseReaction(value, slug);
+}
+
+/**
+ * 기본값 `{}`는 "아직 판정 기록이 없다"는 뜻이라 후보·미검증으로 읽는다. 값이 있으면 모양이 맞아야 한다.
+ */
+export function parseVerification(
+    value: unknown,
+    slug: string
+): MarketIssueVerification {
+    if (isPlainRecord(value) && Object.keys(value).length === 0) {
+        return { verdict: 'candidate', reasons: [], briefVerified: false };
+    }
+    const verdict = VERDICTS.find(
+        v => isPlainRecord(value) && v === value.verdict
+    );
+    if (
+        !isPlainRecord(value) ||
+        verdict === undefined ||
+        !Array.isArray(value.reasons) ||
+        !value.reasons.every(reason => typeof reason === 'string') ||
+        typeof value.briefVerified !== 'boolean'
+    ) {
+        throw new MarketIssueRowError(slug, 'verification');
+    }
+    return {
+        verdict,
+        reasons: value.reasons as string[],
+        briefVerified: value.briefVerified,
+    };
+}

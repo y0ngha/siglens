@@ -1,3 +1,7 @@
+import type {
+    MarketIssueTopicValue,
+    MarketNewsScopeValue,
+} from '@/shared/db/constants';
 import type { NewsDisplayItem } from '@/shared/lib/types';
 
 /**
@@ -17,4 +21,14 @@ export interface MarketNewsRow extends NewsDisplayItem {
     tickers: string[];
     /** LLM 분석이 붙은 시각. 분석 전에는 `null`. */
     analyzedAt: Date | null;
+}
+
+/**
+ * 뉴스 카드 분석이 정한 분류(`market_news.scope`·`topic`·`event_key`). 값이 없으면 `null`(분석 전·모델이 못 정함).
+ * `market_news`를 쓰는 쪽이 소유하고, 주요 이슈(`market-issue`)는 이 열을 읽기만 한다.
+ */
+export interface MarketNewsClassification {
+    scope: MarketNewsScopeValue | null;
+    topic: MarketIssueTopicValue | null;
+    eventKey: string | null;
 }

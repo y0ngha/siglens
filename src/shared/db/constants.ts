@@ -149,6 +149,42 @@ export const MARKET_ARTICLE_STATUS_VALUES = [
 export type MarketArticleStatusValue =
     (typeof MARKET_ARTICLE_STATUS_VALUES)[number];
 
+/** `market_news.scope`의 허용 값 — 마이그레이션 CHECK와 같다. 뉴스 카드 분석이 정한다(없으면 NULL). */
+export const MARKET_NEWS_SCOPE_VALUES = ['market', 'sector', 'single'] as const;
+export type MarketNewsScopeValue = (typeof MARKET_NEWS_SCOPE_VALUES)[number];
+
+/** `market_news.topic`과 `market_issues.topic`의 허용 값 — 마이그레이션 CHECK와 같다. */
+export const MARKET_ISSUE_TOPIC_VALUES = [
+    'monetary_policy',
+    'macro_surprise',
+    'fiscal',
+    'trade_sanctions',
+    'war_conflict',
+    'financial_system',
+    'market_structure',
+    'megacap',
+    'other',
+] as const;
+export type MarketIssueTopicValue = (typeof MARKET_ISSUE_TOPIC_VALUES)[number];
+
+/** `market_issues.stage`·`market_issue_events.stage`의 허용 값 — 마이그레이션 CHECK와 같다. */
+export const MARKET_ISSUE_STAGE_VALUES = [
+    'start',
+    'escalate',
+    'ease',
+    'end',
+] as const;
+export type MarketIssueStageValue = (typeof MARKET_ISSUE_STAGE_VALUES)[number];
+
+/** `market_issues.status`의 허용 값 — 마이그레이션 CHECK와 같다. */
+export const MARKET_ISSUE_STATUS_VALUES = [
+    'candidate',
+    'published',
+    'retired',
+] as const;
+export type MarketIssueStatusValue =
+    (typeof MARKET_ISSUE_STATUS_VALUES)[number];
+
 /** 공유 가능한 분석 종류 — Postgres enum이자 UI 판별자로 함께 쓴다. */
 export const SHAREABLE_KIND_VALUES = [
     'chart',
