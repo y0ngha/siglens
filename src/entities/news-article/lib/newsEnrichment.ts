@@ -5,7 +5,7 @@ import type {
     NewsImpact,
     NewsSentiment,
 } from '@y0ngha/siglens-core';
-import type { NewsRow } from '../api';
+import type { NewsRow } from '../model';
 
 /** LLM 보강이 끝난 NewsRow — titleKo/summaryKo/sentiment/category/priceImpact가 non-null임이 보장되고, bodyKo만 null일 수 있다. */
 export interface EnrichedNewsRow extends NewsRow {

@@ -19,9 +19,9 @@
 
 | from | to | 사유 |
 |---|---|---|
-| `shared/lib/byokGate.ts` | `entities/api-key`, `entities/user-tier`, `entities/user` | Tier 확인 + BYOK 검증 cross-cutting utility. 7개 entity action에서 호출되므로 entities 레이어로 이동하면 역방향 의존 발생. DI로 해소 가능하나 과설계 |
+| `shared/lib/byokGate.ts` | `entities/api-key`, `entities/user-tier`, `entities/auth` | Tier 확인 + BYOK 검증 cross-cutting utility. 7개 entity action에서 호출되므로 entities 레이어로 이동하면 역방향 의존 발생. DI로 해소 가능하나 과설계 |
 
-oxlint의 shared override는 상위 레이어(features·widgets·views·app)만 막는다. shared → entities를 이 표로 한정하는 것은 리뷰 몫이다.
+oxlint는 shared의 상위 레이어(features·widgets·views·app) import만 막고, shared → entities는 `guards/layerDirection.test.ts`가 표로 한정한다.
 
 ## 규칙
 

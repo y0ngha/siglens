@@ -1,5 +1,5 @@
 import type { EnrichedNewsItem } from '@y0ngha/siglens-core';
-import type { NewsRow } from '../api';
+import type { NewsRow } from '../model';
 import { selectAggregateNewsItems } from './newsAnalysisSelection';
 import { isEnrichedRow, toEnrichedNewsItem } from './newsEnrichment';
 

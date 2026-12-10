@@ -14,7 +14,8 @@ import {
 } from '@/shared/config/popular-tickers';
 import { HOME_POPULAR_ANCHOR_ID } from '@/shared/config/watchlist';
 import { cn } from '@/shared/lib/cn';
-import type { CategoryId, CryptoCategoryId } from '@/shared/lib/types';
+import type { CryptoCategoryId } from '@/shared/lib/tickerCategoryTypes';
+import type { CategoryId } from '@/shared/lib/types';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import {
     CategoryCardGridBody,

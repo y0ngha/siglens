@@ -12,7 +12,9 @@ import type { LlmProvider } from '@/shared/config/llmProviders';
 // Import from marketProfile/types (not registry) to avoid a circular dependency:
 // shared/lib/types → marketProfile/registry → shared/lib/types
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
+import type { OAuthProvider } from '@/shared/db/constants';
 import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
+import type { TickerItem } from '@/shared/lib/tickerCategoryTypes';
 
 /**
  * `FearGreedSnapshot.confidence`의 narrowed 형태(`'normal' | 'limited'`).
@@ -21,13 +23,6 @@ import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
  * 와 하단 표본 안내(`SampleFooterText`)가 공통으로 사용.
  */
 export type SnapshotConfidence = Exclude<FearGreedConfidence, 'insufficient'>;
-
-/**
- * DB `oauth_provider` enum 값의 미러 — 로그인 가능한 provider 목록이 아니다(`SupportedOAuthProvider` 참고).
- * `kakao`는 코드가 삭제된 레거시 값이다. 2026-04-30~05-03 master에서 활성화된 적이 있어
- * `oauth_accounts`에 행이 남아 있을 수 있으므로 enum에서 빼지 않는다(enum 값 제거는 타입 재생성 필요).
- */
-export type OAuthProvider = 'google' | 'kakao' | 'apple';
 
 /** siglens 앱에서 현재 활성화된 OAuth provider. */
 export type SupportedOAuthProvider = Extract<OAuthProvider, 'google'>;
@@ -88,12 +83,6 @@ export interface AssetInfo {
     marketProfile?: MarketProfileId;
 }
 
-/** 카드 칩 하나 — 심볼 + 한글 표시명. */
-export interface TickerItem {
-    symbol: string;
-    name: string;
-}
-
 /** Curated category id used to group tickers in UI explorers. */
 export type CategoryId =
     | 'megacap'
@@ -121,16 +110,6 @@ export type CategoryId =
 /** Curated ticker category (id + label + member tickers with Korean names). */
 export interface TickerCategory {
     id: CategoryId;
-    label: string;
-    items: readonly TickerItem[];
-}
-
-/** 암호화폐 큐레이션 카테고리 id. */
-export type CryptoCategoryId = 'major' | 'altcoin';
-
-/** 암호화폐 큐레이션 카테고리(id + label + 멤버 심볼/한글명). */
-export interface CryptoCategory {
-    id: CryptoCategoryId;
     label: string;
     items: readonly TickerItem[];
 }

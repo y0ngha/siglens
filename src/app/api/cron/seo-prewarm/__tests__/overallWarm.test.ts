@@ -61,9 +61,9 @@ import {
     OVERALL_WARM_TAIL_RESERVE_MS,
     OVERALL_WARM_TIMEOUT_MS,
     runOverallWarmStep,
-    type OverallWarmCounts,
     type OverallWarmInput,
 } from '../overallWarm';
+import type { OverallWarmCounts } from '../types';
 
 // 2026-11-20(금) 22:00 UTC — EST 마감(21:00 UTC)+버퍼가 지나 경계는 그 날 21:00 UTC. 정규장은 닫혀 있다.
 const NOW_FRI = new Date('2026-11-20T22:00:00.000Z');

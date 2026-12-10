@@ -10,7 +10,7 @@ import { WatchlistPillToggle } from '@/features/watchlist/ui/WatchlistPillToggle
 import { useAssetLabel } from '@/shared/i18n/assetLabel';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
-import type { TickerItem } from '@/shared/lib/types';
+import type { TickerItem } from '@/shared/lib/tickerCategoryTypes';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { COLLAPSED_VISIBLE } from '../utils/popularCollapse';
 

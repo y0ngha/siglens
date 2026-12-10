@@ -23,6 +23,7 @@ import {
     removeOverallWarmPending,
     type OverallWarmPendingEntry,
 } from './lock';
+import type { OverallWarmCounts } from './types';
 
 /**
  * 종합(overall) 분석 사전 생성 한 번(자산 정보 조회 + core 호출)의 상한(ms).
@@ -77,23 +78,6 @@ export const OVERALL_WARM_PENDING_MAX_CHECKS = 12;
  * 를 만족해야 한다, 즉 락 획득 후 470초 안에만 시작한다. 모자라면 **claim을 잡지 않고** 건너뛰고
  * (`overallWarmSkippedByBudget`) 다음 tick이 다시 본다.
  */
-export interface OverallWarmCounts {
-    /** 종합을 만들어(`cached`/`done`) 태그를 턴 심볼 수. */
-    overallWarmed: number;
-    /** 시간 예산이 모자라 claim 없이 건너뛴 (심볼, tick) 수. 다음 tick이 다시 시도한다. */
-    overallWarmSkippedByBudget: number;
-    /** 이번 tick에 심볼 처리 대기열이 남아 단계 전체를 건너뛴 tick 수(0 또는 1). */
-    overallWarmSkippedByBacklog: number;
-    /** UTC 하루 시작 상한에 닿아 claim 없이 건너뛴 (심볼, tick) 수. */
-    overallWarmSkippedByDailyCap: number;
-    /** `OVERALL_WARM_TIMEOUT_MS`를 넘겨 기다리기를 포기한 수. 대기 목록에 올린다. */
-    overallWarmTimedOut: number;
-    /** `cached`/`done`이 아니거나 던진 수. */
-    overallWarmFailed: number;
-    /** 포기한 뒤 캐시 적중을 확인하고 이번 tick에 태그를 턴 수. */
-    overallWarmPendingRevalidated: number;
-}
-
 export interface OverallWarmClock {
     now: () => number;
     sleep: (ms: number) => Promise<void>;

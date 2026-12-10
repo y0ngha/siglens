@@ -1,4 +1,4 @@
-import type { CryptoCategory } from '@/shared/lib/types';
+import type { CryptoCategory } from '@/shared/lib/tickerCategoryTypes';
 
 // 큐레이션 암호화폐 카테고리 — 홈 '암호화폐 인기 종목' 카드 섹션 전용.
 // 심볼은 모두 검증된 POPULAR_CRYPTOS(자동생성) 내에서 선정해 라우트 해석을 보장한다.
