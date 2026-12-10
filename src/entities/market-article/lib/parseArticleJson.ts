@@ -1,3 +1,5 @@
+import { MARKET_ISSUE_ACTIVE_LIMIT } from '@/entities/market-issue/model';
+import { MARKET_ISSUE_TOPIC_VALUES } from '@/shared/db/constants';
 import { isPlainRecord } from '@/shared/lib/isPlainRecord';
 import {
     MARKET_ARTICLE_TOPICS,
@@ -159,6 +161,36 @@ function hasValidExpectations(value: Record<string, unknown>): boolean {
     );
 }
 
+function isActiveIssue(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        typeof value.slug === 'string' &&
+        value.slug !== '' &&
+        typeof value.title === 'string' &&
+        value.title !== '' &&
+        typeof value.summary === 'string' &&
+        value.summary !== '' &&
+        MARKET_ISSUE_TOPIC_VALUES.some(topic => topic === value.topic) &&
+        typeof value.firstSeenAt === 'string'
+    );
+}
+
+/**
+ * v3의 박제된 활성 이슈. 없으면(`undefined`) 통과하고, 있으면 1~3건의 완전한 항목이어야 한다. 화면이 슬러그로 링크를 만들어
+ * 그리므로 모양이 틀린 항목은 읽을 때 거른다(빈 배열도 "없음"은 필드 생략이라 틀린 값으로 본다).
+ */
+function hasValidActiveIssues(value: Record<string, unknown>): boolean {
+    if (value.schemaVersion !== 3) return true;
+    const { activeIssues } = value;
+    if (activeIssues === undefined) return true;
+    return (
+        Array.isArray(activeIssues) &&
+        activeIssues.length >= 1 &&
+        activeIssues.length <= MARKET_ISSUE_ACTIVE_LIMIT &&
+        activeIssues.every(isActiveIssue)
+    );
+}
+
 /** v1·v2·v3를 모두 읽는다. v1에는 `vsPrevSameTimePct`가 없어 그 검사는 값이 있을 때만 의미가 있다. */
 function isSnapshot(value: unknown): value is UsCloseSnapshot {
     return (
@@ -167,6 +199,7 @@ function isSnapshot(value: unknown): value is UsCloseSnapshot {
             value.schemaVersion === 2 ||
             value.schemaVersion === 3) &&
         hasValidExpectations(value) &&
+        hasValidActiveIssues(value) &&
         value.market === 'us' &&
         value.kind === 'close' &&
         typeof value.sessionDate === 'string' &&

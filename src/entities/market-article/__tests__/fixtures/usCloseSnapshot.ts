@@ -6,6 +6,7 @@ import type {
     UsCloseSnapshotV1,
     UsCloseSnapshotV2,
     UsCloseSnapshotV3,
+    SnapshotActiveIssue,
     SnapshotExpectations,
 } from '../../model';
 
@@ -209,6 +210,31 @@ export const FIXTURE_EXPECTATIONS: SnapshotExpectations = {
         },
     ],
 };
+
+/** 글에 박제된 활성 이슈 픽스처(3건). */
+export const FIXTURE_ACTIVE_ISSUES: SnapshotActiveIssue[] = [
+    {
+        slug: 'fomc-rate-decision-20261209',
+        title: '연준 금리 결정을 앞두고 시장이 숨을 죽이고 있어요',
+        summary: '연준이 이번 주 금리를 동결할지 시장이 지켜보고 있어요.',
+        topic: 'monetary_policy',
+        firstSeenAt: '2026-12-08T13:00:00.000Z',
+    },
+    {
+        slug: 'us-cpi-surprise-20261209',
+        title: '근원 물가가 예상을 웃돌았어요',
+        summary: '11월 근원 소비자물가가 시장 예상보다 높게 나왔어요.',
+        topic: 'macro_surprise',
+        firstSeenAt: '2026-12-09T13:30:00.000Z',
+    },
+    {
+        slug: 'megacap-earnings-20261208',
+        title: '대형 기술주 실적이 시장을 끌고 있어요',
+        summary: '대형 기술주의 실적 기대가 지수를 받치고 있어요.',
+        topic: 'megacap',
+        firstSeenAt: '2026-12-08T20:00:00.000Z',
+    },
+];
 
 /** 스냅샷 v3 픽스처: v2와 같은 값에 글 쓰는 시점의 시장 기대가 붙는다. */
 export function buildUsCloseSnapshotV3(

@@ -12,9 +12,15 @@ import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 
+/** 띠가 읽는 필드만. 글에 박제된 이슈(`SnapshotActiveIssue`)도 이 모양으로 옮겨 넘긴다. */
+export type StripIssue = Pick<
+    ActiveIssueSummary,
+    'slug' | 'titleKo' | 'summaryKo'
+>;
+
 interface ActiveIssuesStripProps {
     /** 검증된 브리프가 있는 활성 이슈. 호출부가 거른 뒤 넘긴다(미검증 이슈는 이 컴포넌트가 보지 못한다). */
-    readonly issues: readonly ActiveIssueSummary[];
+    readonly issues: readonly StripIssue[];
     /**
      * `card`: 제목이 있는 카드(`/news`, `/market`). `embedded`: 다른 카드 안의 한 구역(홈 "오늘의 시장" 카드 안, 카드 안의
      * 카드를 만들지 않는다).
@@ -24,6 +30,11 @@ interface ActiveIssuesStripProps {
     readonly headingLevel?: 'h2' | 'h3';
     /** 제목 `id`는 한 화면에서 겹치지 않게 호출부가 정한다. */
     readonly headingId?: string;
+    /**
+     * 제목 문구. 기본은 "지금 시장을 움직이는 이슈"라 지금 시점이 아닌 화면(발행된 글)은 맞는 문구를 넘긴다.
+     * 호출부가 번역한 문자열이다.
+     */
+    readonly heading?: string;
 }
 
 const DEFAULT_HEADING_ID = 'active-market-issues-heading';
@@ -44,6 +55,7 @@ export function ActiveIssuesStrip({
     variant,
     headingLevel = 'h2',
     headingId = DEFAULT_HEADING_ID,
+    heading,
 }: ActiveIssuesStripProps) {
     const t = useTranslations('widgets.market-issues');
     const shown = issues.slice(0, MARKET_ISSUE_ACTIVE_LIMIT);
@@ -56,7 +68,7 @@ export function ActiveIssuesStrip({
             className={cn(variant === 'card' && [SURFACE_CARD, 'p-5'])}
         >
             <Heading id={headingId} className={HEADING_SUBSECTION}>
-                {t('strip.heading')}
+                {heading ?? t('strip.heading')}
             </Heading>
             <ul className="mt-2">
                 {shown.map(issue => (

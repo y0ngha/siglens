@@ -13,6 +13,7 @@ import {
     FIXTURE_V2_ASSETS,
     buildUsCloseSnapshot,
     buildUsCloseSnapshotV2,
+    FIXTURE_ACTIVE_ISSUES,
     buildUsCloseSnapshotV3,
 } from './fixtures/usCloseSnapshot';
 
@@ -88,6 +89,41 @@ describe('toArticleRecord: 스냅샷 v1·v2', () => {
         const record = toArticleRecord(dbRow({ data: roundTrip(v3) }));
 
         expect(record.data).toEqual(v3);
+    });
+
+    it('v3 행의 활성 이슈는 JSON 왕복을 거쳐도 같고, 없는 행은 필드가 없는 채로 읽힌다', () => {
+        const withIssues = buildUsCloseSnapshotV3({
+            activeIssues: FIXTURE_ACTIVE_ISSUES,
+        });
+
+        const read = toArticleRecord(dbRow({ data: roundTrip(withIssues) }));
+        const none = toArticleRecord(
+            dbRow({ data: roundTrip(buildUsCloseSnapshotV3()) })
+        );
+
+        expect(read.data).toEqual(withIssues);
+        expect('activeIssues' in none.data).toBe(false);
+    });
+
+    it.each([
+        ['빈 배열', []],
+        ['4건', [...FIXTURE_ACTIVE_ISSUES, FIXTURE_ACTIVE_ISSUES[0]]],
+        ['배열이 아님', 'fomc'],
+        ['슬러그 없음', [{ ...FIXTURE_ACTIVE_ISSUES[0], slug: undefined }]],
+        ['빈 제목', [{ ...FIXTURE_ACTIVE_ISSUES[0], title: '' }]],
+        ['빈 요약', [{ ...FIXTURE_ACTIVE_ISSUES[0], summary: '' }]],
+        ['모르는 주제', [{ ...FIXTURE_ACTIVE_ISSUES[0], topic: 'sports' }]],
+        [
+            '첫 보도 시각이 문자열이 아님',
+            [{ ...FIXTURE_ACTIVE_ISSUES[0], firstSeenAt: 1 }],
+        ],
+        ['null 항목', [null]],
+    ])('v3 활성 이슈가 틀리면 던진다: %s', (_name, activeIssues) => {
+        const data = { ...buildUsCloseSnapshotV3(), activeIssues };
+
+        expect(() => toArticleRecord(dbRow({ data }))).toThrow(
+            MarketArticleRowError
+        );
     });
 
     it('v2 행은 JSON 왕복(저장·조회)을 거쳐도 값이 같다', () => {

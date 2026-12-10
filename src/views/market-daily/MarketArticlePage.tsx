@@ -32,6 +32,7 @@ import {
 import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
 import { TreasuryTable } from '@/widgets/market-article/ui/TreasuryTable';
 import { createExpectationText } from '@/widgets/market-expectations/lib/expectationText';
+import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { referencedSources } from './lib/referencedSources';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
 import { IndexCardGrid } from './ui/IndexCardGrid';
@@ -85,7 +86,7 @@ async function buildExpectationRows(
 /**
  * `/market/daily/us/[date]` — 미국 증시 마감 글 한 편.
  *
- * 화면의 한 가지는 "그날 미국 장이 어땠는지 읽기"다(`UX.md#UX-1`). AI로 이어지는 출구는 테두리 버튼이다(`UX-2`). 구성: 제목 → 서술(요약과 단락) → 지수 카드 → 섹터, 금, 국채 → 오늘 발표 지표 → 시장 기대(v3 글만) → 광고 → 다음 거래일 일정 →
+ * 화면의 한 가지는 "그날 미국 장이 어땠는지 읽기"다(`UX.md#UX-1`). AI로 이어지는 출구는 테두리 버튼이다(`UX-2`). 구성: 제목 → 서술(요약과 단락) → 지수 카드 → 섹터, 금, 국채 → 오늘 발표 지표 → 시장 기대(v3 글만) → 주요 이슈(글을 쓸 때 활성이던 공개 이슈, 있을 때만) → 광고 → 다음 거래일 일정 →
  * 아침 메일 카드 → 참고한 기사 → 다른 화면 링크.
  *
  * 기대하는 행동은 읽기이고, 본문 끝의 아침 메일 카드(`MarketWrapMailCard`)가 이 화면의 유일한 채움 버튼이다. 읽기가
@@ -134,6 +135,10 @@ export async function MarketArticlePage({
         expectations === null
             ? []
             : await buildExpectationRows(expectations.rows);
+
+    // 글을 쓸 때 활성이던 이슈(v3의 선택 필드). 라이브로 다시 읽지 않아 글이 발행된 그대로 남는다.
+    const activeIssues =
+        snapshot.schemaVersion === 3 ? (snapshot.activeIssues ?? []) : [];
 
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
@@ -308,6 +313,21 @@ export async function MarketArticlePage({
                             <span aria-hidden="true">→</span>
                         </Link>
                     </Section>
+                )}
+
+                {activeIssues.length > 0 && (
+                    <div className="mt-10">
+                        <ActiveIssuesStrip
+                            issues={activeIssues.map(issue => ({
+                                slug: issue.slug,
+                                titleKo: issue.title,
+                                summaryKo: issue.summary,
+                            }))}
+                            variant="embedded"
+                            headingId="market-article-issues"
+                            heading={t('issuesHeading')}
+                        />
+                    </div>
                 )}
 
                 {/* 광고: 본문(서술과 표) 뒤, 다음 거래일 일정 앞. 한 칸이고 서술이 있는 글에만 둔다. 예약 높이는 `AdSlot`이 서버 HTML에서 잡는다. 광고 라벨은 화면 로케일이라 `lang="ko"` 안에서 자기 `lang`을 단다. */}

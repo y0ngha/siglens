@@ -11,6 +11,7 @@ import type {
     MarketArticleKindValue,
     MarketArticleMarketValue,
     MarketArticleStatusValue,
+    MarketIssueTopicValue,
 } from '@/shared/db/constants';
 import type { Locale } from '@/shared/i18n/locales';
 
@@ -171,6 +172,22 @@ export interface UsCloseSnapshotV3 extends Omit<
 > {
     schemaVersion: 3;
     expectations: SnapshotExpectations | null;
+    /**
+     * 글을 쓸 때 활성이던 공개 이슈(최대 3건). 글은 발행된 그대로 남아야 해서 화면이 이슈를 다시 읽지 않고 이 값을 그린다.
+     * 이슈가 없거나 못 읽었으면 **필드가 없다**(`[]`로 저장하지 않는다). 새 버전 대신 v3의 선택 필드로 더한 것은 옛 v3
+     * 행이 모두 그대로 유효하고 읽는 쪽이 `undefined`를 없음으로 읽으면 되기 때문이다.
+     */
+    activeIssues?: SnapshotActiveIssue[];
+}
+
+/** 글에 박제한 활성 이슈 한 건. 제목·요약은 한국어 원문이고 `summary`는 한 줄(요약의 첫 문장)이다. */
+export interface SnapshotActiveIssue {
+    slug: string;
+    title: string;
+    summary: string;
+    topic: MarketIssueTopicValue;
+    /** 이슈를 처음 보도한 시각(ISO). */
+    firstSeenAt: string;
 }
 
 /** 저장된 스냅샷 — 읽는 경로(화면·메일·제목·모델 입력)는 이 합집합을 받는다. */

@@ -1,5 +1,7 @@
 import {
+    FIXTURE_ACTIVE_ISSUES,
     buildUsCloseSnapshot,
+    buildUsCloseSnapshotV2,
     buildUsCloseSnapshotV3,
 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import {
@@ -8,7 +10,10 @@ import {
     publishedArticle,
     snapshotWithSchedule,
 } from '../../__tests__/fixtures/marketWrapArticle';
-import { MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE } from '../mailAlertConstants';
+import {
+    MAIL_ALERT_MARKET_WRAP_MAX_ISSUES,
+    MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE,
+} from '../mailAlertConstants';
 import { buildMarketWrapMailItem } from '../marketWrapMailItem';
 
 describe('buildMarketWrapMailItem', () => {
@@ -321,5 +326,45 @@ describe('buildMarketWrapMailItem: 시장 기대 한 줄', () => {
         );
 
         expect(item.expectation?.pct).toBe(80);
+    });
+});
+
+describe('buildMarketWrapMailItem: 주요 이슈', () => {
+    it(`글에 박제된 이슈의 앞 ${MAIL_ALERT_MARKET_WRAP_MAX_ISSUES}건을 제목과 슬러그로 옮긴다`, () => {
+        const item = buildMarketWrapMailItem(
+            publishedArticle(
+                {},
+                buildUsCloseSnapshotV3({ activeIssues: FIXTURE_ACTIVE_ISSUES })
+            )
+        );
+
+        expect(item.issues).toEqual(
+            FIXTURE_ACTIVE_ISSUES.slice(
+                0,
+                MAIL_ALERT_MARKET_WRAP_MAX_ISSUES
+            ).map(issue => ({ slug: issue.slug, title: issue.title }))
+        );
+    });
+
+    it('이슈가 없는 v3 글과 v1·v2 글은 빈 배열이다', () => {
+        const articles = [
+            publishedArticle({}, buildUsCloseSnapshotV3()),
+            publishedArticle({}, buildUsCloseSnapshotV2()),
+            publishedArticle(),
+        ];
+
+        expect(
+            articles.map(article => buildMarketWrapMailItem(article).issues)
+        ).toEqual([[], [], []]);
+    });
+
+    it('표만 있는 글(data_only)에도 이슈 줄은 남는다', () => {
+        const item = buildMarketWrapMailItem(
+            dataOnlyArticle(
+                buildUsCloseSnapshotV3({ activeIssues: FIXTURE_ACTIVE_ISSUES })
+            )
+        );
+
+        expect(item.issues).toHaveLength(MAIL_ALERT_MARKET_WRAP_MAX_ISSUES);
     });
 });

@@ -79,6 +79,30 @@ describe('ActiveIssuesStrip', () => {
         );
     });
 
+    it('heading을 넘기면 그 문구를 쓰고, 안 넘기면 기본 머리말을 쓴다', () => {
+        const { unmount } = renderWithIntl(
+            <ActiveIssuesStrip
+                issues={summaries(1)}
+                variant="card"
+                heading="이날 주목받은 이슈"
+            />
+        );
+        expect(
+            screen.getByRole('heading', { name: '이날 주목받은 이슈' })
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('heading', { name: copy.heading })
+        ).not.toBeInTheDocument();
+        unmount();
+
+        renderWithIntl(
+            <ActiveIssuesStrip issues={summaries(1)} variant="card" />
+        );
+        expect(
+            screen.getByRole('heading', { name: copy.heading })
+        ).toBeInTheDocument();
+    });
+
     it('제목 단계와 id를 호출부가 정한다(홈은 h3, 한 화면에서 id가 겹치지 않는다)', () => {
         renderWithIntl(
             <ActiveIssuesStrip

@@ -7,6 +7,7 @@ import {
 } from '@/entities/email-report/templates/emailFormat';
 import { COLORS, FONT } from '@/entities/email-report/templates/emailTheme';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
+import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
 import type { EmailMessage } from '@/shared/email/types';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { brandName } from '@/shared/lib/brandName';
@@ -544,6 +545,11 @@ function marketWrapBlock(
         siteUrl,
         MARKET_EXPECTATIONS_PATH
     );
+    // 주요 이슈는 글에 박제된 공개 이슈의 페이지로 잇는다. 글 주소와 같은 UTM·한국어 경로 규칙을 쓴다.
+    const issueLines = item.issues.map(issue => ({
+        text: t('marketWrapIssueLine', { v0: issue.title }),
+        url: buildMailAlertMarketWrapUrl(siteUrl, marketIssuePath(issue.slug)),
+    }));
     const cell = 'padding:4px 0;font-size:14px;line-height:1.5;';
     const tableHtml =
         tableRows.length === 0
@@ -564,12 +570,17 @@ ${tableRows
         expectationLine === null
             ? ''
             : `<p style="font-size:13px;line-height:1.6;margin:0 0 12px;">${linked(expectationLine, expectationUrl, `color:${COLORS.link};`)}</p>`;
+    const issuesHtml =
+        issueLines.length === 0
+            ? ''
+            : `<p style="font-size:13px;line-height:1.6;margin:0 0 12px;">${issueLines.map(line => linked(line.text, line.url, `color:${COLORS.link};`)).join('<br />')}</p>`;
     const html = [
         `<p style="font-size:13px;color:${COLORS.muted};margin:0 0 4px;">${escapeHtml(session)}</p>`,
         `<p style="font-size:15px;line-height:1.5;margin:0 0 8px;">${linked(item.title, url, `color:${COLORS.link};font-weight:600;text-decoration:none;`)}</p>`,
         `<p style="font-size:14px;line-height:1.7;margin:0 0 12px;color:${COLORS.body};">${multilineHtml(summary)}</p>`,
         tableHtml,
         expectationHtml,
+        issuesHtml,
         scheduleHtml,
         `<p style="font-size:13px;margin:0;">${linked(readMore, url, `color:${COLORS.link};`)}</p>`,
     ]
@@ -586,6 +597,7 @@ ${tableRows
         ...(expectationLine === null
             ? []
             : [`${expectationLine}: ${expectationUrl}`]),
+        ...issueLines.map(line => `${line.text}: ${line.url}`),
         ...(schedule.length === 0
             ? []
             : [t('marketWrapSchedule'), ...schedule.map(line => `- ${line}`)]),

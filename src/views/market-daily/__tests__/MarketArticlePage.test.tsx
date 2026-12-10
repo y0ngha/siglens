@@ -6,6 +6,7 @@ import {
     marketArticleRecord,
 } from '@/__tests__/fixtures/marketArticleFixtures';
 import {
+    FIXTURE_ACTIVE_ISSUES,
     FIXTURE_ECONOMIC_ROW,
     FIXTURE_NARRATIVE,
     buildUsCloseSnapshot,
@@ -602,5 +603,85 @@ describe('MarketArticlePage - 시장 기대 (스냅샷 v3)', () => {
         const next = screen.getByRole('heading', { name: t.nextHeading });
         expect(isBefore(released, expectations)).toBe(true);
         expect(isBefore(expectations, next)).toBe(true);
+    });
+});
+
+describe('MarketArticlePage - 주요 이슈 (스냅샷 v3)', () => {
+    const issuesHeading = t.issuesHeading;
+
+    it('박제된 이슈를 제목과 한 줄 요약으로 이슈 페이지에 잇는다(최대 3건)', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshotV3({ activeIssues: FIXTURE_ACTIVE_ISSUES })
+            )
+        );
+
+        const section = screen
+            .getByRole('heading', { name: issuesHeading })
+            .closest('section');
+        if (section === null) throw new Error('issues section');
+        const links = within(section).getAllByRole('link');
+        expect(links.map(link => link.getAttribute('href'))).toEqual(
+            FIXTURE_ACTIVE_ISSUES.map(issue => `/market/issues/${issue.slug}`)
+        );
+        expect(links[0]).toHaveTextContent(FIXTURE_ACTIVE_ISSUES[0].title);
+        expect(links[0]).toHaveTextContent(FIXTURE_ACTIVE_ISSUES[0].summary);
+        expect(section.querySelectorAll('[lang="ko"]').length).toBeGreaterThan(
+            0
+        );
+    });
+
+    it('발행된 글이라 "지금" 문구가 아닌 "이날" 제목을 쓴다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshotV3({ activeIssues: FIXTURE_ACTIVE_ISSUES })
+            )
+        );
+
+        expect(
+            screen.getByRole('heading', { name: issuesHeading })
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('heading', {
+                name: ko.widgets['market-issues'].strip.heading,
+            })
+        ).not.toBeInTheDocument();
+    });
+
+    it('시장 기대 구역 뒤, 광고와 다음 거래일 일정 앞에 있다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshotV3({ activeIssues: FIXTURE_ACTIVE_ISSUES })
+            )
+        );
+
+        const expectations = screen.getByRole('heading', {
+            name: t.expectationsHeading,
+        });
+        const issues = screen.getByRole('heading', { name: issuesHeading });
+        const next = screen.getByRole('heading', { name: t.nextHeading });
+        expect(isBefore(expectations, issues)).toBe(true);
+        expect(isBefore(issues, next)).toBe(true);
+    });
+
+    it('이슈가 없거나(v3 필드 없음) 옛 글(v1·v2)이면 구역도 링크도 없다', async () => {
+        const articles = [
+            marketArticleRecord({}, buildUsCloseSnapshotV3()),
+            marketArticleRecord({}, buildUsCloseSnapshotV2()),
+            marketArticleRecord(),
+        ];
+        for (const article of articles) {
+            await renderPage(article);
+            expect(
+                screen.queryByRole('heading', { name: issuesHeading })
+            ).not.toBeInTheDocument();
+            expect(
+                document.querySelector('a[href^="/market/issues/"]')
+            ).toBeNull();
+            cleanup();
+        }
     });
 });
