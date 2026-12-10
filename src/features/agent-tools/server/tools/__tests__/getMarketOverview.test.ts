@@ -7,7 +7,11 @@ const {
     getTranslationsMock,
     cachedBars,
     outlook,
+    activeIssues,
+    latestArticle,
 } = vi.hoisted(() => ({
+    activeIssues: vi.fn(),
+    latestArticle: vi.fn(),
     cachedBars: vi.fn(),
     outlook: vi.fn(),
     fgUs: vi.fn(),
@@ -27,6 +31,10 @@ vi.mock(
 // 시장 기대 저장소(Redis·DB)는 이 파일의 관심사가 아니다 — `outlook` 필드가 그대로 실리는지만 본다.
 vi.mock('@/features/agent-tools/server/data/expectationsOutlook', () => ({
     readOutlookField: outlook,
+}));
+vi.mock('@/features/agent-tools/server/data/marketContentLinks', () => ({
+    readActiveIssuesField: activeIssues,
+    readLatestArticleField: latestArticle,
 }));
 vi.mock('@/entities/bars/server/barsDataCache', () => ({
     getCachedBarsWithIndicators: cachedBars,
@@ -71,6 +79,8 @@ describe('getMarketOverviewTool', () => {
         vi.clearAllMocks();
         peekBriefing.mockResolvedValue(null);
         outlook.mockResolvedValue(null);
+        activeIssues.mockResolvedValue([]);
+        latestArticle.mockResolvedValue(null);
         cachedBars.mockResolvedValue({ bars: [] });
         getTranslationsMock.mockImplementation(
             async ({
@@ -713,5 +723,56 @@ describe('getMarketOverviewTool', () => {
             expect(result.outlook).toBeNull();
         }
         expect(outlook).not.toHaveBeenCalled();
+    });
+
+    it('미국 요약에는 활성 이슈와 가장 최근 시장 글을 그대로 싣는다', async () => {
+        const issues = [
+            {
+                title: '미국 도매물가 급등',
+                summary: '도매물가가 올랐어요.',
+                url: 'https://siglens.io/market/issues/ppi-20261210',
+            },
+        ];
+        const article = {
+            title: '12월 9일 미국 증시 마감',
+            url: 'https://siglens.io/market/daily/us/2026-12-09',
+            publishedAt: '2026-12-10T00:30:00.000Z',
+        };
+        activeIssues.mockResolvedValue(issues);
+        latestArticle.mockResolvedValue(article);
+
+        const result = (await getMarketOverviewTool(
+            { market: 'us' },
+            ctx,
+            rt
+        )) as {
+            activeIssues: unknown;
+            latestArticle: unknown;
+        };
+
+        expect(result.activeIssues).toEqual(issues);
+        expect(result.latestArticle).toEqual(article);
+        expect(activeIssues).toHaveBeenCalledWith('get_market_overview');
+        expect(latestArticle).toHaveBeenCalledWith('get_market_overview');
+    });
+
+    it('미국이 아닌 시장에는 이슈·글을 읽지 않고 null이다', async () => {
+        activeIssues.mockResolvedValue([{ title: 'x' }]);
+        latestArticle.mockResolvedValue({ title: 'y' });
+
+        for (const market of ['kr', 'crypto']) {
+            const result = (await getMarketOverviewTool(
+                { market },
+                ctx,
+                rt
+            )) as {
+                activeIssues: unknown;
+                latestArticle: unknown;
+            };
+            expect(result.activeIssues).toBeNull();
+            expect(result.latestArticle).toBeNull();
+        }
+        expect(activeIssues).not.toHaveBeenCalled();
+        expect(latestArticle).not.toHaveBeenCalled();
     });
 });

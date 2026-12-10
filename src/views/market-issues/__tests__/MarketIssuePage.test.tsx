@@ -6,7 +6,11 @@ import {
     issueRecord,
     timelineArticles,
 } from '@/__tests__/fixtures/marketIssueFixtures';
+import { fullInput } from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
+import { buildExpectationsDisplay } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
+import { pickRelatedExpectationRow } from '@/entities/market-issue/lib/issueRelated';
 import type { Locale } from '@/shared/i18n/locales';
+import { defined } from '@/shared/test-utils/defined';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 import en from '../../../../messages/en.json';
@@ -43,12 +47,27 @@ vi.mock('next/script', () => ({
 
 const t = ko.views['market-issues'];
 
+const FOMC_ROW = pickRelatedExpectationRow(
+    'monetary_policy',
+    buildExpectationsDisplay(fullInput())
+);
+
 async function renderPage(
     issue = issueRecord(),
     locale: Locale = 'ko',
-    articles = timelineArticles(7)
+    articles = timelineArticles(7),
+    related: {
+        expectation?: typeof FOMC_ROW;
+        guide?: { slug: string; title: string } | null;
+    } = {}
 ) {
-    const tree = await MarketIssuePage({ locale, issue, articles });
+    const tree = await MarketIssuePage({
+        locale,
+        issue,
+        articles,
+        expectation: related.expectation ?? null,
+        guide: related.guide ?? null,
+    });
     return renderWithIntl(
         (await resolveAsyncServerTree(tree)) as ReactElement,
         { locale }
@@ -206,13 +225,84 @@ describe('MarketIssuePage - 기사 흐름', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('기사 제목은 링크가 아니라 글자다(제3자 기사로 내보내지 않는다)', async () => {
+    it('기사 제목은 원문 주소로 가는 새 창 링크다(nofollow noopener noreferrer)', async () => {
         await renderPage();
 
         const section = screen
             .getByRole('heading', { name: t.timelineHeading })
             .closest('section') as HTMLElement;
-        expect(within(section).queryByRole('link')).not.toBeInTheDocument();
+        const links = within(section).getAllByRole('link');
+        expect(links).toHaveLength(7);
+        expect(links[0]).toHaveAttribute('href', 'https://example.com/news/1');
+        expect(links[0]).toHaveAttribute('target', '_blank');
+        expect(links[0]).toHaveAttribute('rel', 'nofollow noopener noreferrer');
+        expect(links[0]?.textContent).toContain(t.opensNewWindow);
+    });
+
+    it('http(s)가 아닌 주소는 링크로 걸지 않고 글자로 둔다', async () => {
+        const [first, ...rest] = timelineArticles(2);
+        await renderPage(issueRecord(), 'ko', [
+            { ...defined(first), url: 'javascript:alert(1)' },
+            ...rest,
+        ]);
+
+        const section = screen
+            .getByRole('heading', { name: t.timelineHeading })
+            .closest('section') as HTMLElement;
+        expect(within(section).getAllByRole('link')).toHaveLength(1);
+        expect(
+            within(section).getByText('도매 물가 관련 기사 제목 1번')
+        ).toBeInTheDocument();
+    });
+});
+
+describe('MarketIssuePage - 관련 시장 기대와 용어 해설', () => {
+    it('시장 기대 행이 있으면 확률을 본문에 직접 그리고 출처 이름을 함께 보인다', async () => {
+        expect(FOMC_ROW).not.toBeNull();
+        await renderPage(
+            issueRecord({ topic: 'monetary_policy' }),
+            'ko',
+            timelineArticles(7),
+            { expectation: FOMC_ROW }
+        );
+
+        const section = screen
+            .getByRole('heading', { name: t.expectationHeading })
+            .closest('section') as HTMLElement;
+        expect(within(section).getAllByText(/%/).length).toBeGreaterThan(0);
+        expect(
+            within(section).getByText(
+                ko.widgets['market-expectations'].source.futures
+            )
+        ).toBeInTheDocument();
+    });
+
+    it('시장 기대 행이 없으면 구역을 그리지 않는다', async () => {
+        await renderPage(issueRecord({ topic: 'monetary_policy' }));
+
+        expect(
+            screen.queryByRole('heading', { name: t.expectationHeading })
+        ).not.toBeInTheDocument();
+    });
+
+    it('관련 용어 해설이 있으면 거시 가이드 글로 잇는다', async () => {
+        const { container } = await renderPage(
+            issueRecord({ topic: 'monetary_policy' }),
+            'ko',
+            timelineArticles(7),
+            { guide: { slug: 'fomc', title: 'FOMC와 기준금리' } }
+        );
+
+        const link = container.querySelector('a[href="/guide/macro/fomc"]');
+        expect(link?.textContent).toContain('FOMC와 기준금리 해설 보기');
+    });
+
+    it('해설이 없으면 가이드 링크를 두지 않는다', async () => {
+        const { container } = await renderPage(
+            issueRecord({ topic: 'monetary_policy' })
+        );
+
+        expect(container.querySelector('a[href^="/guide"]')).toBeNull();
     });
 });
 

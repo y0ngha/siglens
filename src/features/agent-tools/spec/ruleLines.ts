@@ -58,6 +58,8 @@ export function agentToolRuleLines(
             '- Analyst actions: cite a rating or target change with its date and firm, and take the number of upgrades, downgrades, target raises or cuts over the last 30 or 90 days from actions.tally, never by counting rows; for any other window list the dated rows inside it without giving a total. Beside a price move, a change is something published on that date: say it coincided with the move, never that it caused it.',
         available.has('get_macro_quotes') &&
             '- Commodity and futures quotes: a get_macro_quotes item whose contract is not null is the front-month futures price (근월물 in Korean, never 전월물) — say so once and never call it the spot price. When its quoteDelayMinutes is above zero say the quote is delayed by that many minutes; when it is 0 or null do not mention a delay. A null changes entry or a null range52w means that history is not available: leave it out, never fill it in.',
+        available.has('get_market_overview') &&
+            '- Market summaries: describe what happened and what is scheduled with its expected outcome; never predict the next open or price move.',
         available.has(SCAN_SYMBOLS_TOOL) && SCAN_SYMBOLS_RULE_LINE,
         ...watchlistAlertRuleLines(available),
     ];

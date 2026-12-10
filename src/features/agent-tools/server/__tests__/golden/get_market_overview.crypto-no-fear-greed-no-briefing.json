@@ -27,7 +27,9 @@
             "bestWorstSpreadPp": null,
             "sectorSignals": null,
             "briefing": null,
-            "outlook": null
+            "outlook": null,
+            "activeIssues": null,
+            "latestArticle": null
         },
         "charts": [],
         "refreshedSymbols": []
@@ -52,7 +54,9 @@
             "bestWorstSpreadPp": null,
             "sectorSignals": null,
             "briefing": null,
-            "outlook": null
+            "outlook": null,
+            "activeIssues": null,
+            "latestArticle": null
         },
         "charts": [],
         "refreshedSymbols": []

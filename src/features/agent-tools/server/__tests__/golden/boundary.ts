@@ -299,6 +299,16 @@ export const fakes = {
     getMarketFearGreedStatic: vi.fn(async () => null as unknown),
     getMarketFearGreedKrStatic: vi.fn(async () => null as unknown),
     peekBriefingStatic: vi.fn(async () => null as unknown),
+    /** 시장 개요의 `activeIssues`·`latestArticle`이 읽는 사이트 안 콘텐츠. 기본은 이슈 없음·글 없음. */
+    loadActiveIssuesStatic: vi.fn(
+        async () => ({ status: 'found', value: [] }) as unknown
+    ),
+    loadRecentMarketArticlesStatic: vi.fn(
+        async () => ({ status: 'missing' }) as unknown
+    ),
+    loadRecentPreopenArticlesStatic: vi.fn(
+        async () => ({ status: 'missing' }) as unknown
+    ),
     getMarketSummaryStatic: vi.fn(async () => null as unknown),
     getSectorSignalsStatic: vi.fn(async () => null as unknown),
     getEconomicCalendarRange: vi.fn(async () => [] as unknown[]),
@@ -490,6 +500,15 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         },
         '@/entities/market-fear-greed/api/marketFearGreedKrStaticCache': {
             getMarketFearGreedKrStatic: fakes.getMarketFearGreedKrStatic,
+        },
+        '@/entities/market-issue/api/marketIssueStaticCache': {
+            loadActiveIssuesStatic: fakes.loadActiveIssuesStatic,
+        },
+        '@/entities/market-article/api/marketArticleStaticCache': {
+            loadRecentMarketArticlesStatic:
+                fakes.loadRecentMarketArticlesStatic,
+            loadRecentPreopenArticlesStatic:
+                fakes.loadRecentPreopenArticlesStatic,
         },
         '@/entities/market-summary/api/briefingStaticCache': {
             peekBriefingStatic: fakes.peekBriefingStatic,

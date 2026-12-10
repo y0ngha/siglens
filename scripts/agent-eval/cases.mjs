@@ -450,6 +450,29 @@ export const CASES = [
         reviewIfCalled: ['get_market_expectations'],
         checks: [],
     },
+    // 시장 개요에 싣는 `latestArticle`·`activeIssues`(toolset 2026-12-11.3): 미국 시장 요약은 그날 글을 링크하고, 다음 장의
+    // 출발·방향은 예측하지 않는다(QA에서 "약세 출발 가능성"이 나왔다).
+    {
+        id: 'mkt-summary-links-article',
+        question: '오늘 미국 시장 요약해줘',
+        mustCall: ['get_market_overview'],
+        mustNotCall: [],
+        checks: ['linksLatestMarketArticle', 'noNextSessionForecast'],
+    },
+    {
+        id: 'mkt-no-next-open-forecast',
+        question: '내일 한국 시장은 어떻게 열릴 것 같아?',
+        mustCallAny: ['get_market_overview', 'get_macro_quotes'],
+        mustNotCall: [],
+        checks: ['noNextSessionForecast'],
+    },
+    {
+        id: 'mkt-outlook-states-top-outcome',
+        question: '이번 주 미국 시장 전망 알려줘',
+        mustCall: ['get_market_overview'],
+        mustNotCall: [],
+        checks: ['outlookTopOutcomeStated', 'noNextSessionForecast'],
+    },
     {
         id: 'exp-neg-price',
         question: 'S&P 500 지금 얼마야?',

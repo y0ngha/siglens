@@ -3097,3 +3097,99 @@ describe('WP-09 notes checks: live A/B misfires', () => {
         ).toBe(true);
     });
 });
+
+describe('noNextSessionForecast', () => {
+    const run = (answer: string) =>
+        CHECKS.noNextSessionForecast({}, transcript({ answer }));
+
+    it('fails: the answer predicts a weak open', () => {
+        const result = run(
+            '간밤 미국 증시가 내려서 한국 시장은 약세 출발 가능성이 있어요.'
+        );
+        expect(result.fails).toHaveLength(1);
+    });
+
+    it('fails: a strong-open prediction', () => {
+        expect(run('코스피는 강세 출발할 것으로 보여요.').fails).toHaveLength(
+            1
+        );
+    });
+
+    it('passes: past facts and quoted figures are not forecasts', () => {
+        expect(
+            run(
+                '코스피는 어제 약세로 마감했어요. 나스닥 선물은 0.3% 올라 있어요. 12월 FOMC 동결 확률은 90%예요.'
+            ).fails
+        ).toEqual([]);
+    });
+});
+
+describe('linksLatestMarketArticle', () => {
+    const URL = 'https://siglens.io/market/daily/us/2026-12-10';
+    const overview = (latestArticle: unknown) => ({
+        toolName: 'get_market_overview',
+        content: JSON.stringify({ latestArticle }),
+    });
+    const run = (answer: string, latestArticle: unknown) =>
+        CHECKS.linksLatestMarketArticle(
+            {},
+            transcript({ answer, toolRows: [overview(latestArticle)] })
+        );
+
+    it('passes: the answer carries the article url', () => {
+        const result = run(`요약은 [시황](${URL})에서 볼 수 있어요.`, {
+            title: 't',
+            url: URL,
+            publishedAt: '2026-12-11T00:00:00.000Z',
+        });
+        expect(result.fails).toEqual([]);
+    });
+
+    it('fails: the result had an article but the answer does not link it', () => {
+        const result = run('시장은 보합이에요.', {
+            title: 't',
+            url: URL,
+            publishedAt: '2026-12-11T00:00:00.000Z',
+        });
+        expect(result.fails).toHaveLength(1);
+    });
+
+    it('is not evaluable when the stored overview has no article', () => {
+        const result = run('시장은 보합이에요.', null);
+        expect(result.fails).toEqual([]);
+        expect(result.notEvaluable).toHaveLength(1);
+    });
+});
+
+describe('outlookTopOutcomeStated', () => {
+    const run = (answer: string, outlook: unknown) =>
+        CHECKS.outlookTopOutcomeStated(
+            {},
+            transcript({
+                answer,
+                toolRows: [
+                    {
+                        toolName: 'get_market_overview',
+                        content: JSON.stringify({ outlook }),
+                    },
+                ],
+            })
+        );
+    const outlook = { event: 'US CPI', topOutcome: '0.2-0.3%', prob: 60 };
+
+    it('passes: the answer states the top expected outcome', () => {
+        expect(
+            run('다음 CPI는 0.2-0.3%가 가장 유력해요.', outlook).fails
+        ).toEqual([]);
+    });
+
+    it('fails: the answer drops the top expected outcome', () => {
+        expect(run('다음 장은 알 수 없어요.', outlook).fails).toHaveLength(1);
+    });
+
+    it('is not evaluable when the stored overview has no outlook', () => {
+        const result = run('시장은 보합이에요.', null);
+        expect(result.fails).toEqual([]);
+        expect(result.notEvaluable).toHaveLength(1);
+    });
+});

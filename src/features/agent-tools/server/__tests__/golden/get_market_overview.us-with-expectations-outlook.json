@@ -278,6 +278,23 @@
                 "sourceKind": "prediction_market",
                 "asOf": "2026-12-10T11:00:00.000Z",
                 "pageUrl": "https://siglens.io/market/expectations"
+            },
+            "activeIssues": [
+                {
+                    "title": "미국 도매물가 급등",
+                    "summary": "미국 도매물가가 예상보다 크게 올랐어요.",
+                    "url": "https://siglens.io/market/issues/ppi-surge-20261210"
+                },
+                {
+                    "title": "관세 협상 재개",
+                    "summary": "관세 협상이 다시 시작됐어요.",
+                    "url": "https://siglens.io/market/issues/tariff-talks-20261209"
+                }
+            ],
+            "latestArticle": {
+                "title": "12월 10일 미국 장 시작 전",
+                "url": "https://siglens.io/market/daily/us/2026-12-10/preopen",
+                "publishedAt": "2026-12-10T12:30:00.000Z"
             }
         },
         "charts": [],
@@ -546,7 +563,24 @@
                 ],
                 "riskSentiment": "risk-on"
             },
-            "outlook": null
+            "outlook": null,
+            "activeIssues": [
+                {
+                    "title": "미국 도매물가 급등",
+                    "summary": "미국 도매물가가 예상보다 크게 올랐어요.",
+                    "url": "https://siglens.io/market/issues/ppi-surge-20261210"
+                },
+                {
+                    "title": "관세 협상 재개",
+                    "summary": "관세 협상이 다시 시작됐어요.",
+                    "url": "https://siglens.io/market/issues/tariff-talks-20261209"
+                }
+            ],
+            "latestArticle": {
+                "title": "12월 10일 미국 장 시작 전",
+                "url": "https://siglens.io/market/daily/us/2026-12-10/preopen",
+                "publishedAt": "2026-12-10T12:30:00.000Z"
+            }
         },
         "charts": [],
         "refreshedSymbols": []

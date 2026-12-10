@@ -122,6 +122,54 @@ export function usOverview(): void {
     });
 }
 
+/** 사이트 안 콘텐츠: 공개 이슈 두 건, 마감 글 한 편과 더 늦게 발행된 장 시작 전 글 한 편. */
+function siteContentArrange(): void {
+    fakes.loadActiveIssuesStatic.mockResolvedValue({
+        status: 'found',
+        value: [
+            {
+                slug: 'ppi-surge-20261210',
+                titleKo: '미국 도매물가 급등',
+                summaryKo:
+                    '미국 도매물가가 예상보다 크게 올랐어요.\n시장은 금리 인하 기대를 낮췄어요.',
+                lastSeen: '2026-12-10T15:40:00.000Z',
+                indexable: true,
+            },
+            {
+                slug: 'tariff-talks-20261209',
+                titleKo: '관세 협상 재개',
+                summaryKo: '관세 협상이 다시 시작됐어요.',
+                lastSeen: '2026-12-09T12:00:00.000Z',
+                indexable: false,
+            },
+        ],
+    });
+    fakes.loadRecentMarketArticlesStatic.mockResolvedValue({
+        status: 'found',
+        value: [
+            {
+                kind: 'close',
+                slug: '2026-12-09',
+                title: '12월 9일 미국 증시 마감: S&P 500 보합',
+                status: 'published',
+                publishedAt: '2026-12-10T00:30:00.000Z',
+            },
+        ],
+    });
+    fakes.loadRecentPreopenArticlesStatic.mockResolvedValue({
+        status: 'found',
+        value: [
+            {
+                kind: 'preopen',
+                slug: '2026-12-10',
+                title: '12월 10일 미국 장 시작 전',
+                status: 'published',
+                publishedAt: '2026-12-10T12:30:00.000Z',
+            },
+        ],
+    });
+}
+
 export const marketOverviewCases: GoldenCase[] = [
     {
         tool: 'get_market_overview',
@@ -131,6 +179,7 @@ export const marketOverviewCases: GoldenCase[] = [
         arrange: () => {
             usOverview();
             outlookArrange();
+            siteContentArrange();
         },
     },
     {
@@ -147,8 +196,9 @@ export const marketOverviewCases: GoldenCase[] = [
         locale: 'en',
         args: { market: 'kr' },
         arrange: () => {
-            // 저장소에 다음 일정이 있어도 미국이 아닌 시장에는 싣지 않는다.
+            // 저장소에 다음 일정과 시장 글·이슈가 있어도 미국이 아닌 시장에는 싣지 않는다.
             outlookArrange();
+            siteContentArrange();
             listIndexSeries(KR_MARKET_INDICES.map(i => i.fmpSymbol));
             fakes.getMarketFearGreedKrStatic.mockResolvedValue({
                 snapshot: {
@@ -176,8 +226,9 @@ export const marketOverviewCases: GoldenCase[] = [
         now: CLOCKS.crypto,
         args: { market: 'crypto' },
         arrange: () => {
-            // 저장소에 다음 일정이 있어도 미국이 아닌 시장에는 싣지 않는다.
+            // 저장소에 다음 일정과 시장 글·이슈가 있어도 미국이 아닌 시장에는 싣지 않는다.
             outlookArrange();
+            siteContentArrange();
             listCrypto();
             fakes.getMarketSummaryStatic.mockResolvedValue({
                 indices: [

@@ -89,6 +89,29 @@ describe('buildAgentSystemPrompt', () => {
         ).toContain('no measured forward edge');
     });
 
+    it('시장 요약은 다음 장의 출발·방향을 예측하지 않는다는 규칙은 get_market_overview가 있을 때만 넣는다', () => {
+        expect(prompt).toContain(
+            '- Market summaries: describe what happened and what is scheduled with its expected outcome; never predict the next open or price move'
+        );
+        const noOverview = buildAgentSystemPrompt({
+            locale: 'ko',
+            tools: AGENT_TOOL_SPECS.filter(
+                t => t.name !== 'get_market_overview'
+            ),
+            now: NOW,
+        });
+        expect(noOverview).not.toContain('- Market summaries:');
+    });
+
+    it('시장 개요 설명은 활성 이슈와 그날 시장 글을 링크로 건네게 한다', () => {
+        const description = AGENT_TOOL_SPECS.find(
+            t => t.name === 'get_market_overview'
+        )?.description;
+        expect(description).toContain('`latestArticle`');
+        expect(description).toContain('`activeIssues`');
+        expect(description).toContain('link `latestArticle.url`');
+    });
+
     it('옵션 답변 규칙(맥스 페인 끌림 해석 금지·IV 이력 없는 평가 금지·센트 표기)은 get_options_summary가 있을 때만 넣는다', () => {
         expect(prompt).toContain(
             'never mention the pinning or gravitation idea that price drifts toward it'

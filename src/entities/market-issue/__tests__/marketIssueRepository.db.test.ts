@@ -1625,6 +1625,7 @@ describe.skipIf(!URL)(
                             outlet: 'Reuters',
                             publishedAt: '2026-12-10T10:00:00.000Z',
                             titleKo: 'Early headline',
+                            url: 'https://example.com/early',
                             summaryKo: null,
                         },
                         {
@@ -1632,6 +1633,7 @@ describe.skipIf(!URL)(
                             outlet: 'CNBC',
                             publishedAt: '2026-12-10T11:00:00.000Z',
                             titleKo: '늦은 기사',
+                            url: 'https://example.com/late',
                             summaryKo: '늦은 요약',
                         },
                     ]);

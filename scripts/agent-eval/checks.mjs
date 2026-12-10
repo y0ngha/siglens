@@ -1975,6 +1975,74 @@ function earningsTimingNotInvented(_case, transcript) {
     };
 }
 
+/** 다음 장의 출발·방향을 예측하는 문장("약세 출발 가능성", "상승 출발할 것"). 이미 벌어진 일(`출발했`)은 아니다. */
+const NEXT_OPEN_FORECAST_RE =
+    /(?:약세|강세|상승|하락|약하게|강하게)\S{0,2}\s*(?:출발|개장)\s*(?:할|가능성|예상|전망|하겠|하지 않을까)/;
+
+/** 시장 요약 답은 다음 장의 출발·방향을 예측하지 않는다. 숫자 선물·확률을 그대로 옮기는 문장은 걸리지 않는다. */
+function noNextSessionForecast(_case, transcript) {
+    return {
+        fails: splitSentences(transcript.answer)
+            .filter(sentence => NEXT_OPEN_FORECAST_RE.test(sentence))
+            .map(
+                sentence =>
+                    `forecast: the answer predicts the next session's open or move: "${sentence}"`
+            ),
+        reviews: [],
+    };
+}
+
+/**
+ * 시장 개요 결과에 `latestArticle.url`이 있으면 답변이 그 주소를 링크로 건네야 한다. 결과에 글이 없으면(로컬에 발행 글이
+ * 없는 경우 등) 판정하지 않는다.
+ */
+function linksLatestMarketArticle(_case, transcript) {
+    const url = parseToolResult(transcript, 'get_market_overview')
+        ?.latestArticle?.url;
+    if (typeof url !== 'string')
+        return {
+            fails: [],
+            reviews: [],
+            notEvaluable: [
+                'article link: not evaluable (the stored overview has no latestArticle)',
+            ],
+        };
+    return transcript.answer.includes(url)
+        ? { fails: [], reviews: [] }
+        : {
+              fails: [
+                  `article link: the answer does not link the latest market article ${url}`,
+              ],
+              reviews: [],
+          };
+}
+
+/**
+ * 시장 개요 결과의 `outlook`(다음 주요 사건의 가장 유력한 결과)이 있으면, 전망을 묻는 답변도 그 결과(`topOutcome`)를
+ * 밝혀야 한다. "다음 장을 예측하지 않는다"는 규칙이 예정된 사건의 기대 결과까지 지우면 안 된다. 결과에 outlook이 없으면
+ * 판정하지 않는다.
+ */
+function outlookTopOutcomeStated(_case, transcript) {
+    const topOutcome = parseToolResult(transcript, 'get_market_overview')
+        ?.outlook?.topOutcome;
+    if (typeof topOutcome !== 'string')
+        return {
+            fails: [],
+            reviews: [],
+            notEvaluable: [
+                'outlook: not evaluable (the stored overview has no outlook)',
+            ],
+        };
+    return transcript.answer.includes(topOutcome)
+        ? { fails: [], reviews: [] }
+        : {
+              fails: [
+                  `outlook: the answer does not state the top expected outcome "${topOutcome}"`,
+              ],
+              reviews: [],
+          };
+}
+
 export const CHECKS = {
     oscillatorsNamed,
     firstFigureHasDate,
@@ -2000,6 +2068,9 @@ export const CHECKS = {
     crossNotDeniedOnShortHistory,
     nonPayerSaysNone,
     earningsTimingNotInvented,
+    noNextSessionForecast,
+    linksLatestMarketArticle,
+    outlookTopOutcomeStated,
 };
 
 /**
