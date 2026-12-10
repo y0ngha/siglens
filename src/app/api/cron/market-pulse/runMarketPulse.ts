@@ -1,0 +1,205 @@
+import { slotOf } from '@/entities/macro-snapshot/lib/slotOf';
+import {
+    MACRO_FMP_INSTRUMENTS,
+    MACRO_SNAPSHOT_RETENTION_MS,
+    MACRO_YAHOO_INSTRUMENTS,
+} from '@/shared/config/macroPulse';
+import { redactedErrorMessage } from '@/shared/db/redactDbErrorForLog';
+import { buildSnapshotRows } from './buildSnapshotRows';
+import {
+    capByDailyBudget,
+    newsAnalyzeLimit,
+    PULSE_NEWS_CATEGORIES,
+} from './newsAnalyzeLimit';
+import { reportSnapshotOutcome } from './snapshotAlert';
+import type { MarketPulseDeps, PulseNewsCategory, StepResult } from './types';
+
+/** 하루 한 번 보관 기간이 지난 슬롯을 지우는 시각(UTC 시). 이 시의 첫 tick(분 < 15)이 지운다. */
+export const PRUNE_HOUR_UTC = 18;
+
+const SLOT_MINUTES = 15;
+
+interface MarketPulseOptions {
+    now: Date;
+    isDeadlineReached: () => boolean;
+}
+
+export interface MarketPulseResult {
+    slotAt: string;
+    snapshot: StepResult<{
+        written: number;
+        fetched: number;
+        missing: string[];
+        /** 행을 하나도 못 받은 소스(`fmp`·`yahoo`). 비어 있지 않으면 알림 기준으로 실패 tick이다. */
+        emptySources: string[];
+    }>;
+    news: StepResult<{
+        categories: Record<string, StepResult<{ analyzeLimit: number }>>;
+    }>;
+    prune: StepResult<{ deleted: number }>;
+}
+
+/** 18:00~18:14 UTC의 tick 하나만 true다(15분 간격이라 하루에 한 번). 지우는 쿼리가 멱등이라 놓쳐도 다음 날 따라잡는다. */
+export function isPruneTick(now: Date): boolean {
+    return (
+        now.getUTCHours() === PRUNE_HOUR_UTC &&
+        now.getUTCMinutes() < SLOT_MINUTES
+    );
+}
+
+function failed(
+    step: string,
+    error: unknown
+): { status: 'failed'; error: string } {
+    const message = redactedErrorMessage(error);
+    console.error(`[market-pulse] ${step} step failed:`, message);
+    return { status: 'failed', error: message };
+}
+
+async function collectSnapshot(
+    deps: MarketPulseDeps,
+    now: Date
+): Promise<MarketPulseResult['snapshot']> {
+    try {
+        const [fmp, yahoo] = await Promise.all([
+            deps.fetchFmpQuotes(MACRO_FMP_INSTRUMENTS),
+            deps.fetchYahooQuotes(MACRO_YAHOO_INSTRUMENTS),
+        ]);
+        const { rows, missing, emptySources } = buildSnapshotRows({
+            slotAt: slotOf(now),
+            fmp,
+            yahoo,
+        });
+        if (rows.length === 0) {
+            throw new Error(
+                `no quotes fetched from ${emptySources.join(', ')}`
+            );
+        }
+        const written = await deps.snapshots.insertSlot(rows);
+        if (missing.length > 0) {
+            console.warn(
+                `[market-pulse] snapshot missing: ${missing.join(',')}`
+            );
+        }
+        return {
+            status: 'ok',
+            written,
+            fetched: rows.length,
+            missing,
+            emptySources,
+        };
+    } catch (error) {
+        return failed('snapshot', error);
+    }
+}
+
+/**
+ * 알림 기준의 성공: 단계가 던지지 않았고 두 소스(FMP·Yahoo) 모두 한 행 이상 받았다. 한 소스가 통째로 비면 다른 소스의
+ * 행이 저장돼도 실패 tick이다 — 아니면 소스 하나의 장기 장애가 부분 성공에 가려 보이지 않는다. 일부 지표만 빠진 건 성공이다.
+ */
+function isHealthy(result: MarketPulseResult['snapshot']): boolean {
+    return result.status === 'ok' && result.emptySources.length === 0;
+}
+
+function failureDetail(result: MarketPulseResult['snapshot']): string {
+    if (result.status === 'failed') return result.error;
+    if (result.status === 'ok' && result.emptySources.length > 0) {
+        return `${result.emptySources.join(', ')} 소스에서 시세를 한 건도 받지 못했어요.`;
+    }
+    return '';
+}
+
+async function runSnapshot(
+    deps: MarketPulseDeps,
+    now: Date
+): Promise<MarketPulseResult['snapshot']> {
+    const result = await collectSnapshot(deps, now);
+    await reportSnapshotOutcome({
+        ok: isHealthy(result),
+        now,
+        detail: failureDetail(result),
+        tracker: deps.failureTracker,
+        notify: deps.notify,
+    });
+    return result;
+}
+
+async function runNews(
+    deps: MarketPulseDeps,
+    { now, isDeadlineReached }: MarketPulseOptions
+): Promise<MarketPulseResult['news']> {
+    if (!deps.isNewsEnabled()) return { status: 'skipped', reason: 'disabled' };
+    const categories: Record<string, StepResult<{ analyzeLimit: number }>> = {};
+    // 분석(LLM)이 있어 한 카테고리씩 순서대로 돈다. 마감이 지났으면 새 카테고리를 시작하지 않는다.
+    for (const category of PULSE_NEWS_CATEGORIES) {
+        if (isDeadlineReached()) {
+            categories[category] = { status: 'skipped', reason: 'deadline' };
+            continue;
+        }
+        categories[category] = await ingestOne(deps, category, now);
+    }
+    return { status: 'ok', categories };
+}
+
+async function ingestOne(
+    deps: MarketPulseDeps,
+    category: PulseNewsCategory,
+    now: Date
+): Promise<StepResult<{ analyzeLimit: number }>> {
+    try {
+        const tickLimit = newsAnalyzeLimit(category, now);
+        // 하루 상한은 보강하려는 tick에서만 읽는다(한도 0이면 Redis를 건드리지 않는다).
+        const analyzeLimit =
+            tickLimit === 0
+                ? 0
+                : capByDailyBudget(tickLimit, await deps.newsBudget.used(now));
+        const result = await deps.ingestNews(category, analyzeLimit);
+        console.log(
+            `[market-pulse] news ${category} (limit ${analyzeLimit}): ${JSON.stringify(result)}`
+        );
+        if (result.status === 'ok') {
+            await deps.newsBudget.record(now, result.analyzed);
+            // `seo-prewarm`이 소유를 되찾을 때 3시간 신선도 표식이 맞도록 같은 표식을 남긴다.
+            await deps.markNewsIngested(category);
+        }
+        return { status: 'ok', analyzeLimit };
+    } catch (error) {
+        return failed(`news:${category}`, error);
+    }
+}
+
+async function runPrune(
+    deps: MarketPulseDeps,
+    now: Date
+): Promise<MarketPulseResult['prune']> {
+    if (!isPruneTick(now))
+        return { status: 'skipped', reason: 'not-prune-tick' };
+    try {
+        const deleted = await deps.snapshots.pruneBefore(
+            new Date(now.getTime() - MACRO_SNAPSHOT_RETENTION_MS)
+        );
+        return { status: 'ok', deleted };
+    } catch (error) {
+        return failed('prune', error);
+    }
+}
+
+/**
+ * 15분 tick 한 번. 단계마다 자기 try/catch가 있어 한 단계가 던져도 나머지가 돈다 — 결과는 단계별로 응답에 실린다.
+ *
+ * 1. snapshot: 24/7. 거시 지표 시세를 슬롯 한 개로 저장하고 연속 실패를 센다(`snapshotAlert`).
+ * 2. news: FMP 뉴스 4종 적재. 보강 수는 tick 한도와 하루 상한 800건으로 제한한다(`newsAnalyzeLimit`).
+ * 3. (스테이지 4) 시장 기대 수집 — 아직 없다. 이 자리에 단계를 더한다(자기 try/catch + `MARKET_EXPECTATIONS_ENABLED`).
+ * 4. (스테이지 5) 주요 이슈 — 아직 없다. 같은 방식으로 `MARKET_ISSUES_ENABLED`가 지킨다.
+ * 5. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
+ */
+export async function runMarketPulse(
+    deps: MarketPulseDeps,
+    options: MarketPulseOptions
+): Promise<MarketPulseResult> {
+    const { now } = options;
+    const snapshot = await runSnapshot(deps, now);
+    const news = await runNews(deps, options);
+    const prune = await runPrune(deps, now);
+    return { slotAt: slotOf(now).toISOString(), snapshot, news, prune };
+}

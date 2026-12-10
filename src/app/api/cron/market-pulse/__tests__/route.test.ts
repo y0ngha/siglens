@@ -1,0 +1,99 @@
+const { handleLeasedCron } = vi.hoisted(() => ({
+    handleLeasedCron: vi.fn(),
+}));
+
+vi.mock('@/app/api/cron/leasedCron', () => ({ handleLeasedCron }));
+vi.mock('@/shared/api/marketPulseEnabled', () => ({
+    isMarketPulseEnabled: vi.fn(),
+}));
+vi.mock('@/app/api/cron/market-pulse/createDeps', () => ({
+    createMarketPulseDeps: vi.fn(),
+}));
+vi.mock('@/app/api/cron/market-pulse/runMarketPulse', () => ({
+    runMarketPulse: vi.fn(),
+}));
+
+import { createMarketPulseDeps } from '@/app/api/cron/market-pulse/createDeps';
+import { PATCH } from '@/app/api/cron/market-pulse/route';
+import { runMarketPulse } from '@/app/api/cron/market-pulse/runMarketPulse';
+import { isMarketPulseEnabled } from '@/shared/api/marketPulseEnabled';
+import { MS_PER_MINUTE } from '@/shared/config/time';
+
+const request = () =>
+    new Request('https://siglens.io/api/cron/market-pulse', {
+        method: 'PATCH',
+    });
+
+interface CapturedOptions {
+    name: string;
+    leaseTtlSeconds: number;
+    deadlineMs: number;
+    run: (context: { isDeadlineReached: () => boolean }) => Promise<unknown>;
+}
+
+function capturedOptions(): CapturedOptions {
+    return handleLeasedCron.mock.calls.find(
+        ([, options]) => options.name === 'market-pulse'
+    )?.[1];
+}
+
+describe('PATCH /api/cron/market-pulse', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        handleLeasedCron.mockResolvedValue(new Response(null, { status: 202 }));
+        vi.mocked(isMarketPulseEnabled).mockReturnValue(true);
+        vi.mocked(createMarketPulseDeps).mockReturnValue({} as never);
+        vi.mocked(runMarketPulse).mockResolvedValue({} as never);
+    });
+
+    it('락 틀에 위임하고 틀의 응답을 그대로 돌려준다', async () => {
+        const response = await PATCH(request());
+
+        expect(response.status).toBe(202);
+        expect(handleLeasedCron).toHaveBeenCalledWith(
+            expect.any(Request),
+            expect.any(Object)
+        );
+    });
+
+    it('락 TTL은 14분(tick 간격보다 짧게), 데드라인은 10분이다', async () => {
+        await PATCH(request());
+
+        const options = capturedOptions();
+        expect(options.leaseTtlSeconds).toBe(14 * 60);
+        expect(options.deadlineMs).toBe(10 * MS_PER_MINUTE);
+        expect(options.leaseTtlSeconds * 1000).toBeGreaterThan(
+            options.deadlineMs
+        );
+        expect(options.leaseTtlSeconds).toBeLessThan(15 * 60);
+    });
+
+    it('킬 스위치가 꺼지면 의존성을 만들거나 부르지 않고 skipped를 돌려준다', async () => {
+        vi.mocked(isMarketPulseEnabled).mockReturnValue(false);
+        await PATCH(request());
+
+        const result = await capturedOptions().run({
+            isDeadlineReached: () => false,
+        });
+
+        expect(result).toEqual({ skipped: 'disabled' });
+        expect(createMarketPulseDeps).not.toHaveBeenCalled();
+        expect(runMarketPulse).not.toHaveBeenCalled();
+    });
+
+    it('켜져 있으면 현재 시각과 마감 판정을 실행기에 넘긴다', async () => {
+        const deps = { marker: 'deps' };
+        vi.mocked(createMarketPulseDeps).mockReturnValue(deps as never);
+        vi.mocked(runMarketPulse).mockResolvedValue({ slotAt: 'x' } as never);
+        await PATCH(request());
+        const isDeadlineReached = () => false;
+
+        const result = await capturedOptions().run({ isDeadlineReached });
+
+        expect(result).toEqual({ slotAt: 'x' });
+        expect(runMarketPulse).toHaveBeenCalledWith(deps, {
+            now: expect.any(Date),
+            isDeadlineReached,
+        });
+    });
+});
