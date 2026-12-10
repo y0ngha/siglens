@@ -1,11 +1,12 @@
 import type { ExpectationReflection } from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
-import type {
-    MeaningSpec,
-    OutcomeLabelSpec,
-    ScalarKind,
-    ScalarPosition,
-    TipKind,
+import {
+    MIN_BAR_PCT,
+    type MeaningSpec,
+    type OutcomeLabelSpec,
+    type ScalarKind,
+    type ScalarPosition,
+    type TipKind,
 } from '@/entities/market-expectations/lib/displayModel';
 import type { ExpectationSourceKind } from '@/entities/market-expectations/model';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
@@ -13,6 +14,8 @@ import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 /** 연준이 움직이는 한 칸(bp). */
 const BP_PER_STEP = 25;
 const SCALAR_DIGITS = 2;
+/** 펀딩비는 한 번에 0.01% 안팎이라 소수 넷째 자리까지 써야 값이 구별된다. */
+const FUNDING_DIGITS = 4;
 
 /**
  * 금리 목표 범위의 한쪽 값을 소수 둘째 자리로 쓴다(`3.50`). 결과 줄의 목표 범위와 "지금 기준금리 목표" 문장이
@@ -125,10 +128,28 @@ export async function createExpectationText() {
                     default:
                         return t('meaning.cftcOther', { code: spec.code });
                 }
+            case 'crypto': {
+                const asset = cryptoAssetName(spec.asset);
+                return spec.metric === 'dvol'
+                    ? t('meaning.cryptoDvol', { asset })
+                    : t('meaning.cryptoFunding', { asset });
+            }
             case 'raw':
                 return spec.text;
         }
         return '';
+    }
+
+    /** 코인 코드를 사람이 부르는 이름으로. 모르는 코드는 코드 그대로 쓴다. */
+    function cryptoAssetName(code: string): string {
+        switch (code) {
+            case 'BTC':
+                return t('asset.btc');
+            case 'ETH':
+                return t('asset.eth');
+            default:
+                return code;
+        }
     }
 
     function outcomeLabel(spec: OutcomeLabelSpec): string {
@@ -150,24 +171,20 @@ export async function createExpectationText() {
                     lower: formatRateBound(spec.lower),
                     upper: formatRateBound(spec.upper),
                 });
-            case 'bounds':
+            case 'bounds': {
+                const unit = spec.unit === '$' ? t('outcome.usd') : spec.unit;
                 if (spec.lower === null && spec.upper !== null) {
-                    return t('outcome.upTo', {
-                        upper: spec.upper,
-                        unit: spec.unit,
-                    });
+                    return t('outcome.upTo', { upper: spec.upper, unit });
                 }
                 if (spec.upper === null && spec.lower !== null) {
-                    return t('outcome.above', {
-                        lower: spec.lower,
-                        unit: spec.unit,
-                    });
+                    return t('outcome.above', { lower: spec.lower, unit });
                 }
                 return t('outcome.between', {
                     lower: spec.lower ?? 0,
                     upper: spec.upper ?? 0,
-                    unit: spec.unit,
+                    unit,
                 });
+            }
             case 'raw':
                 return spec.text;
         }
@@ -182,6 +199,10 @@ export async function createExpectationText() {
             case 'percentPoint':
                 return t('value.percentPoint', {
                     value: value.toFixed(SCALAR_DIGITS),
+                });
+            case 'fundingRate':
+                return t('value.fundingRate', {
+                    value: value.toFixed(FUNDING_DIGITS),
                 });
             case 'netContracts':
                 return value >= 0
@@ -202,6 +223,10 @@ export async function createExpectationText() {
                 return t('tip.curveSpread');
             case 'cftc':
                 return t('tip.cftc');
+            case 'dvol':
+                return t('tip.dvol');
+            case 'funding':
+                return t('tip.funding');
         }
     }
 
@@ -254,6 +279,8 @@ export async function createExpectationText() {
         tipLabel: (name: string) => t('tipLabel', { name }),
         thin: () => t('thin'),
         weekAgo: (value: string) => t('weekAgo', { value }),
+        /** 이어진 작은 구간을 묶은 줄의 확률 자리: "5% 미만". */
+        belowMin: () => t('belowMin', { min: MIN_BAR_PCT }),
     };
 }
 

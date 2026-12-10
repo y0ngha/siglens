@@ -1,23 +1,24 @@
 import { bucket5pp, classifyReflection } from '@y0ngha/siglens-core';
-import type {
-    BondSeries,
-    DisplaySection,
-    ExpectationRowModel,
-    ExpectationsDisplay,
-    ExpectationsDisplayInput,
-    HeadlineCardModel,
-    LatestByFamily,
-    MeaningSpec,
-    OutcomeBarModel,
-    OutcomeLabelSpec,
-    PriceSeries,
-    ScalarKind,
-    ScalarPosition,
-    SectionId,
-    TipKind,
-    TitleDirection,
-    TitleFact,
-    WeekAgoInput,
+import {
+    type BondSeries,
+    type DisplaySection,
+    type ExpectationRowModel,
+    type ExpectationsDisplay,
+    type ExpectationsDisplayInput,
+    type HeadlineCardModel,
+    type LatestByFamily,
+    type MeaningSpec,
+    type OutcomeBarModel,
+    type OutcomeLabelSpec,
+    type PriceSeries,
+    type ScalarKind,
+    type ScalarPosition,
+    type SectionId,
+    type TipKind,
+    type TitleDirection,
+    type TitleFact,
+    type WeekAgoInput,
+    MIN_BAR_PCT,
 } from '@/entities/market-expectations/lib/displayModel';
 import {
     fedOutcomeOrder,
@@ -29,21 +30,24 @@ import {
     type FedPathMeetingView,
     type FedPathView,
 } from '@/entities/market-expectations/lib/fedPath';
+import { parseRangeLabel } from '@/entities/market-expectations/lib/parseRangeLabel';
 import { buildTrackRecord } from '@/entities/market-expectations/lib/trackRecord';
 import type {
     ExpectationOutcome,
     MarketExpectation,
 } from '@/entities/market-expectations/model';
 import { fomcDecisionInstant } from '@/shared/config/fomcSchedule';
-import { EXPECTATIONS_DISPLAY_SOURCES } from '@/shared/config/marketExpectations';
+import {
+    CRYPTO_DERIVS_DISPLAY_SOURCES,
+    CRYPTO_DERIVS_PUBLIC_DISPLAY,
+    EXPECTATIONS_DISPLAY_SOURCES,
+} from '@/shared/config/marketExpectations';
 import { MS_PER_HOUR } from '@/shared/config/time';
 
 /** 금리 구역의 `asOf`가 이보다 오래되면 한국어 화면도 색인하지 않는다(선물 값이 하루 넘게 멈춘 것). */
 export const INDEXABLE_MAX_AGE_HOURS = 26;
 /** 색인하려면 있어야 하는 구역 수. 얇은 페이지를 색인에 올리지 않는다. */
 export const INDEXABLE_MIN_SECTIONS = 3;
-/** 한 결과를 막대로 그리는 최소 확률(%). 5%p 단위라 0은 줄을 만들지 않는다. */
-const MIN_BAR_PCT = 5;
 /** 구역별 행 수 상한. */
 const SECTION_ROW_LIMIT = 8;
 const POSITION_HIGH_PCTILE = 80;
@@ -108,6 +112,9 @@ export function parseMeaning(item: MarketExpectation): MeaningSpec {
         return bond === undefined ? fallback : { kind: 'bond', series: bond };
     }
     if (prefix === 'cftc') return { kind: 'cftc', code: rest };
+    if ((prefix === 'dvol' || prefix === 'funding') && rest !== '') {
+        return { kind: 'crypto', metric: prefix, asset: rest };
+    }
     return fallback;
 }
 
@@ -120,6 +127,7 @@ function positionOf(pctile: number | undefined): ScalarPosition | null {
 
 function scalarKindOf(item: MarketExpectation): ScalarKind {
     if (item.source === 'cftc') return 'netContracts';
+    if (splitSubject(item.subject).prefix === 'funding') return 'fundingRate';
     const { rest } = splitSubject(item.subject);
     return rest === 'T10Y2Y' || rest === 'T10Y3M' ? 'percentPoint' : 'percent';
 }
@@ -127,27 +135,152 @@ function scalarKindOf(item: MarketExpectation): ScalarKind {
 function tipOf(item: MarketExpectation): TipKind {
     if (item.sourceKind === 'prediction_market') return 'prediction';
     if (item.source === 'cftc') return 'cftc';
-    const { rest } = splitSubject(item.subject);
+    const { prefix, rest } = splitSubject(item.subject);
+    if (prefix === 'dvol') return 'dvol';
+    if (prefix === 'funding') return 'funding';
     return rest === 'T10Y2Y' || rest === 'T10Y3M' ? 'curveSpread' : 'breakeven';
 }
 
 const toPct = (prob: number): number => bucket5pp(prob);
 
-/** 막대로 그릴 결과만 남긴다: 5% 이상이고, 모두 5% 미만이면 가장 높은 하나. */
-function keepVisible(bars: readonly OutcomeBarModel[]): OutcomeBarModel[] {
-    const visible = bars.filter(bar => bar.pct >= MIN_BAR_PCT);
-    if (visible.length > 0) return visible;
-    const top = bars.toSorted((a, b) => b.pct - a.pct)[0];
-    return top === undefined ? [] : [top];
+/** 확률을 5%p로 묶기 전 값(0~1)과 함께 다니는 막대. 한 줄로 묶을 때 합을 반올림 전 값으로 구한다. */
+interface Candidate {
+    readonly bar: OutcomeBarModel;
+    readonly prob: number;
+    readonly weekAgoProb: number | null;
 }
 
-function labelOf(outcome: ExpectationOutcome): OutcomeLabelSpec {
-    if (outcome.bounds !== undefined) {
+type BoundsCandidate = Candidate & {
+    readonly bar: OutcomeBarModel & {
+        readonly label: Extract<OutcomeLabelSpec, { kind: 'bounds' }>;
+    };
+};
+
+const isBoundsCandidate = (
+    candidate: Candidate
+): candidate is BoundsCandidate => candidate.bar.label.kind === 'bounds';
+
+const isHidden = (candidate: Candidate): boolean =>
+    candidate.bar.pct < MIN_BAR_PCT;
+
+const PCT_PER_PROB = 100;
+
+const sumProb = (values: readonly number[]): number =>
+    values.reduce((total, value) => total + value, 0);
+
+/**
+ * 이웃한 작은 구간들을 한 줄로 합친다: 경계는 바깥 두 끝, 1주 전 값은 합이다. 합이 5% 미만일 때만 부른다 — 이때 합을
+ * 5%p로 묶으면 0%라 "구간이 없다"로 읽히므로 `belowMin`으로 표시해 화면이 "5% 미만"으로 적게 한다.
+ */
+function mergeBoundsRun(run: readonly BoundsCandidate[]): BoundsCandidate {
+    const first = run[0] as BoundsCandidate;
+    const last = run.at(-1) as BoundsCandidate;
+    const weekAgoProbs = run.map(item => item.weekAgoProb);
+    const weekAgoProb = weekAgoProbs.every(value => value !== null)
+        ? sumProb(weekAgoProbs)
+        : null;
+    const weekAgoPct = weekAgoProb === null ? null : toPct(weekAgoProb);
+    return {
+        prob: sumProb(run.map(item => item.prob)),
+        weekAgoProb,
+        bar: {
+            id: run.map(item => item.bar.id).join('+'),
+            label: {
+                kind: 'bounds',
+                lower: first.bar.label.lower,
+                upper: last.bar.label.upper,
+                unit: first.bar.label.unit,
+            },
+            pct: 0,
+            belowMin: true,
+            weekAgoPct,
+            ...(weekAgoProb !== null && weekAgoProb * PCT_PER_PROB < MIN_BAR_PCT
+                ? { weekAgoBelowMin: true }
+                : {}),
+        },
+    };
+}
+
+/** 합이 5% 미만이면 한 줄로, 5% 이상이면 한 줄로 묶으면 큰 덩어리가 0%로 보이므로 칸마다 따로 둔다. */
+function collapseRun(run: readonly BoundsCandidate[]): Candidate[] {
+    if (run.length < 2) return [...run];
+    const total = sumProb(run.map(item => item.prob)) * PCT_PER_PROB;
+    return total < MIN_BAR_PCT ? [mergeBoundsRun(run)] : [...run];
+}
+
+/**
+ * 구간 사다리에서 보이는 첫 구간과 마지막 구간 사이를 빈틈없이 잇는다. 5% 미만이라 가려진 구간이 한가운데 있으면 그
+ * 줄만 사라져 "4.82~4.86% 다음이 4.92~4.98%"처럼 범위가 건너뛰어 보이므로, 이어진 작은 구간은 남긴다. 이어진 작은 구간의
+ * 합(반올림 전)이 5% 미만이면 한 줄로 묶어 "5% 미만"으로 적고, 5% 이상이면 묶지 않고 칸마다 둔다. 양 끝의 작은 구간은
+ * 꼬리라 뺀다.
+ */
+function fillBoundsGaps(candidates: readonly BoundsCandidate[]): Candidate[] {
+    const first = candidates.findIndex(item => !isHidden(item));
+    const last = candidates.findLastIndex(item => !isHidden(item));
+    const inner = candidates.slice(first, last + 1);
+    // 숨길 구간이 이어진 묶음(run)과 보이는 구간을 차례대로 쌓는다. 묶음은 다음 보이는 구간이나 끝에서 접는다.
+    const groups = inner.reduce<readonly (readonly BoundsCandidate[])[]>(
+        (acc, item) => {
+            const tail = acc.at(-1);
+            if (isHidden(item) && tail !== undefined && tail.every(isHidden)) {
+                return [...acc.slice(0, -1), [...tail, item]];
+            }
+            return [...acc, [item]];
+        },
+        []
+    );
+    return groups.flatMap((group): Candidate[] =>
+        group.every(isHidden) ? collapseRun(group) : [...group]
+    );
+}
+
+/**
+ * 막대로 그릴 결과만 남긴다: 5% 이상이고, 모두 5% 미만이면 가장 높은 하나. 구간 사다리는 보이는 구간 사이의 빈틈을
+ * 메운다(`fillBoundsGaps`).
+ */
+function keepVisible(candidates: readonly Candidate[]): OutcomeBarModel[] {
+    const visible = candidates.filter(item => !isHidden(item));
+    if (visible.length === 0) {
+        const top = candidates.toSorted((a, b) => b.bar.pct - a.bar.pct)[0];
+        return top === undefined ? [] : [top.bar];
+    }
+    const kept = candidates.every(isBoundsCandidate)
+        ? fillBoundsGaps(candidates)
+        : visible;
+    return kept.map(item => item.bar);
+}
+
+const PRICE_DOLLAR_SERIES: ReadonlySet<PriceSeries> = new Set([
+    'btcYear',
+    'btcMonthMax',
+    'goldDay',
+    'goldYear',
+]);
+
+/** 영어 구간 이름(`30,000 to 34,999.99`)에 달러를 붙여도 되는 대상인가. 금리(%)·지수 점수에는 붙이지 않는다. */
+function isDollarLadder(item: MarketExpectation): boolean {
+    const meaning = parseMeaning(item);
+    return meaning.kind === 'price' && PRICE_DOLLAR_SERIES.has(meaning.series);
+}
+
+function labelOf(
+    outcome: ExpectationOutcome,
+    dollarLadder: boolean
+): OutcomeLabelSpec {
+    // 출처가 구간을 영어 문장으로 준 경우(비트코인 `30,000 to 34,999.99`)도 경계로 읽어 다른 구간과 같은 모양으로 그린다.
+    const parsed =
+        outcome.bounds === undefined && outcome.label !== null
+            ? parseRangeLabel(outcome.label)
+            : null;
+    const bounds =
+        outcome.bounds ??
+        (parsed === null ? null : { ...parsed, unit: dollarLadder ? '$' : '' });
+    if (bounds !== null) {
         return {
             kind: 'bounds',
-            lower: outcome.bounds.lower,
-            upper: outcome.bounds.upper,
-            unit: outcome.bounds.unit ?? '',
+            lower: bounds.lower,
+            upper: bounds.upper,
+            unit: bounds.unit ?? '',
         };
     }
     const step = readFedOutcomeStep(outcome);
@@ -162,9 +295,10 @@ function predictionBars(
     const outcomes = item.outcomes ?? [];
     const previous = (weekAgo.find(row => row.source === item.source) ?? null)
         ?.outcomes;
+    const dollarLadder = isDollarLadder(item);
     const specs = outcomes.map(outcome => ({
         outcome,
-        label: labelOf(outcome),
+        label: labelOf(outcome, dollarLadder),
     }));
     // 연준 결과는 인하에서 인상 순으로 늘어놓는다. 하나라도 못 읽으면 출처 순서를 둔다.
     const allFed = specs.every(spec => spec.label.kind === 'fed');
@@ -180,18 +314,24 @@ function predictionBars(
           )
         : specs;
     return keepVisible(
-        ordered.map(({ outcome, label }) => ({
-            id: outcome.key,
-            label,
-            pct: toPct(outcome.prob),
-            weekAgoPct:
+        ordered.map(({ outcome, label }) => {
+            const weekAgoProb =
                 previous === null || previous === undefined
                     ? null
-                    : toPct(
-                          previous.find(prior => prior.key === outcome.key)
-                              ?.prob ?? 0
-                      ),
-        }))
+                    : (previous.find(prior => prior.key === outcome.key)
+                          ?.prob ?? 0);
+            return {
+                prob: outcome.prob,
+                weekAgoProb,
+                bar: {
+                    id: outcome.key,
+                    label,
+                    pct: toPct(outcome.prob),
+                    weekAgoPct:
+                        weekAgoProb === null ? null : toPct(weekAgoProb),
+                },
+            };
+        })
     );
 }
 
@@ -203,26 +343,36 @@ function futuresBars(
     return keepVisible(
         meeting.outcomes
             .toSorted((a, b) => a.steps - b.steps)
-            .map(outcome => ({
-                id: `upper:${outcome.upper}`,
-                label: cumulative
-                    ? {
-                          kind: 'target',
-                          lower: outcome.lower,
-                          upper: outcome.upper,
-                      }
-                    : { kind: 'fed', steps: outcome.steps, over: false },
-                pct: toPct(outcome.prob),
+            .map(outcome => {
                 // 1주 전 경로와는 목표 상단으로 맞춘다: 그 사이 결정이 있었으면 칸 수는 기준이 달라진다.
-                weekAgoPct:
+                const weekAgoProb =
                     weekAgo === undefined
                         ? null
-                        : toPct(
-                              weekAgo.outcomes.find(
-                                  prior => prior.upper === outcome.upper
-                              )?.prob ?? 0
-                          ),
-            }))
+                        : (weekAgo.outcomes.find(
+                              prior => prior.upper === outcome.upper
+                          )?.prob ?? 0);
+                return {
+                    prob: outcome.prob,
+                    weekAgoProb,
+                    bar: {
+                        id: `upper:${outcome.upper}`,
+                        label: cumulative
+                            ? {
+                                  kind: 'target' as const,
+                                  lower: outcome.lower,
+                                  upper: outcome.upper,
+                              }
+                            : {
+                                  kind: 'fed' as const,
+                                  steps: outcome.steps,
+                                  over: false,
+                              },
+                        pct: toPct(outcome.prob),
+                        weekAgoPct:
+                            weekAgoProb === null ? null : toPct(weekAgoProb),
+                    },
+                };
+            })
     );
 }
 
@@ -317,7 +467,7 @@ function fomcPredictions(
 }
 
 /** 구역마다 화면에 오를 예측시장·FRED·CFTC 항목. */
-function sectionItems(latest: LatestByFamily, now: Date) {
+function sectionItems(latest: LatestByFamily, now: Date, showCrypto: boolean) {
     const predictions = (family: keyof LatestByFamily) =>
         itemsOf(latest, family)
             .filter(
@@ -338,6 +488,13 @@ function sectionItems(latest: LatestByFamily, now: Date) {
         positioning: itemsOf(latest, 'positioning').filter(
             item => item.source === 'cftc' && item.scalar !== null
         ),
+        crypto: showCrypto
+            ? (latest.crypto_derivs?.items ?? []).filter(
+                  item =>
+                      CRYPTO_DERIVS_DISPLAY_SOURCES.includes(item.source) &&
+                      item.scalar !== null
+              )
+            : [],
         fomc: fomcPredictions(latest, now),
     };
 }
@@ -347,9 +504,16 @@ function sectionItems(latest: LatestByFamily, now: Date) {
  * 읽지 않으려는 것이다. 금리 경로의 1주 전은 월물·FRED 값에서 다시 계산하므로 그 대상도 함께 돌려준다.
  */
 export function weekAgoSubjects(
-    input: Pick<ExpectationsDisplayInput, 'now' | 'latest' | 'zqRaw'>
+    input: Pick<
+        ExpectationsDisplayInput,
+        'now' | 'latest' | 'zqRaw' | 'showCryptoDerivs'
+    >
 ): string[] {
-    const chosen = sectionItems(input.latest, input.now);
+    const chosen = sectionItems(
+        input.latest,
+        input.now,
+        input.showCryptoDerivs ?? CRYPTO_DERIVS_PUBLIC_DISPLAY
+    );
     const subjects = [
         ...chosen.fomc,
         ...chosen.macro,
@@ -357,6 +521,7 @@ export function weekAgoSubjects(
         ...chosen.events,
         ...chosen.bonds,
         ...chosen.positioning,
+        ...chosen.crypto,
     ].map(item => item.subject);
     const fedSubjects = [
         'fred:DFEDTARL',
@@ -577,7 +742,11 @@ function isIndexable(sections: readonly DisplaySection[], now: Date): boolean {
 export function buildExpectationsDisplay(
     input: ExpectationsDisplayInput
 ): ExpectationsDisplay {
-    const chosen = sectionItems(input.latest, input.now);
+    const chosen = sectionItems(
+        input.latest,
+        input.now,
+        input.showCryptoDerivs ?? CRYPTO_DERIVS_PUBLIC_DISPLAY
+    );
     const fedInputs = fedInputsFromLatest(input.latest);
     const fedPath =
         input.zqRaw === null
@@ -613,6 +782,10 @@ export function buildExpectationsDisplay(
         ...sectionOf(
             'positioning',
             chosen.positioning.flatMap(item => scalarRow(item, input.weekAgo))
+        ),
+        ...sectionOf(
+            'crypto',
+            chosen.crypto.flatMap(item => scalarRow(item, input.weekAgo))
         ),
     ];
     const firstOutcomeRow = (rows: readonly ExpectationRowModel[]) =>

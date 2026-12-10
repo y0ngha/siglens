@@ -4,6 +4,10 @@ import {
     fullInput,
     FIXTURE_AS_OF,
 } from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
+import {
+    DVOL_BTC,
+    FUNDING_BTC,
+} from '@/entities/market-expectations/__tests__/fixtures/localRedisShapes';
 import { buildExpectationsDisplay } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
 import type { Locale } from '@/shared/i18n/locales';
 import { defined } from '@/shared/test-utils/defined';
@@ -93,21 +97,100 @@ describe('MarketExpectationsPage - 값이 있을 때', () => {
         ]);
     });
 
-    it('금리·물가 구역은 펼쳐 두고 나머지는 접되 본문은 HTML에 있다', async () => {
+    it('모든 구역은 머리 카드 아래에 접힌 채로 시작하되 본문은 HTML에 있다', async () => {
+        const { container } = await renderPage();
+
+        const sections = [...container.querySelectorAll('details')].filter(
+            details => details.id.startsWith('market-expectations-')
+        );
+        expect(sections.map(details => details.id)).toEqual([
+            'market-expectations-rates',
+            'market-expectations-macro',
+            'market-expectations-bonds',
+            'market-expectations-positioning',
+        ]);
+        expect(sections.some(details => details.hasAttribute('open'))).toBe(
+            false
+        );
+        const cards = screen.getByRole('list', { name: t.cardsLabel });
+        expect(isBefore(cards, defined(sections[0]))).toBe(true);
+        const bonds = container.querySelector('#market-expectations-bonds');
+        expect(
+            within(bonds as HTMLElement).getByText('2.31%')
+        ).toBeInTheDocument();
+    });
+
+    it('주소 해시가 구역을 가리키면 그 구역만 열린다', async () => {
+        window.location.hash = '#market-expectations-bonds';
+        Element.prototype.scrollIntoView = vi.fn();
         const { container } = await renderPage();
 
         const open = (id: string) =>
             container
                 .querySelector(`#market-expectations-${id}`)
                 ?.hasAttribute('open');
-        expect(open('rates')).toBe(true);
-        expect(open('macro')).toBe(true);
-        expect(open('bonds')).toBe(false);
-        expect(open('positioning')).toBe(false);
-        const bonds = container.querySelector('#market-expectations-bonds');
+        expect(open('bonds')).toBe(true);
+        expect(open('rates')).toBe(false);
+        expect(open('macro')).toBe(false);
+        window.location.hash = '';
+    });
+
+    it('코인 파생 값이 있으면 구역 제목과 자연스러운 이름으로 보인다', async () => {
+        const input = fullInput();
+        const { container } = await renderPage(
+            buildExpectationsDisplay({
+                ...input,
+                showCryptoDerivs: true,
+                latest: {
+                    ...input.latest,
+                    crypto_derivs: {
+                        asOf: FIXTURE_AS_OF,
+                        items: [DVOL_BTC, FUNDING_BTC],
+                    },
+                },
+            })
+        );
+
+        const section = within(
+            container.querySelector(
+                '#market-expectations-crypto'
+            ) as HTMLElement
+        );
         expect(
-            within(bonds as HTMLElement).getByText('2.31%')
+            section.getByRole('heading', { level: 2, name: t.sectionCrypto })
         ).toBeInTheDocument();
+        expect(
+            section.getByText('비트코인 내재 변동성(DVOL)')
+        ).toBeInTheDocument();
+        expect(section.getByText('73.11%')).toBeInTheDocument();
+        expect(
+            section.getByText('비트코인 무기한 선물 펀딩비')
+        ).toBeInTheDocument();
+        expect(section.getByText('8시간마다 0.0078%')).toBeInTheDocument();
+        expect(container.innerHTML).not.toMatch(/dvol:|funding:/);
+    });
+
+    it('코인 파생 공개 표시가 꺼져 있으면 값이 있어도 구역과 문구가 없다', async () => {
+        const input = fullInput();
+        const { container } = await renderPage(
+            buildExpectationsDisplay({
+                ...input,
+                showCryptoDerivs: false,
+                latest: {
+                    ...input.latest,
+                    crypto_derivs: {
+                        asOf: FIXTURE_AS_OF,
+                        items: [DVOL_BTC, FUNDING_BTC],
+                    },
+                },
+            })
+        );
+
+        expect(
+            container.querySelector('#market-expectations-crypto')
+        ).toBeNull();
+        expect(screen.queryByText(t.sectionCrypto)).not.toBeInTheDocument();
+        expect(container.textContent).not.toMatch(/DVOL|펀딩비|73\.11/);
     });
 
     it('현재 목표 범위를 금리 구역에 쓴다(결과 줄의 목표 범위처럼 소수 둘째 자리)', async () => {
@@ -191,6 +274,88 @@ describe('MarketExpectationsPage - 값이 있을 때', () => {
         expect(
             container.querySelector('script[type="application/ld+json"]')
         ).toBeNull();
+    });
+
+    it('1주 전 값이 없으면 FAQ가 1주 전 값을 보여 준다고 말하지 않는다', async () => {
+        await renderPage();
+
+        expect(screen.getByText(t.faqChangeNoWeekAgoA)).toBeInTheDocument();
+        expect(screen.queryByText(t.faqChangeA)).not.toBeInTheDocument();
+    });
+
+    it('1주 전 값이 있으면 FAQ가 그렇게 말한다', async () => {
+        await renderPage(
+            buildExpectationsDisplay(
+                fullInput({
+                    weekAgo: {
+                        'fomc:2027-01-27': [
+                            {
+                                source: 'kalshi',
+                                scalar: null,
+                                outcomes: [
+                                    { key: 'H0', label: 'Hold', prob: 0.5 },
+                                    {
+                                        key: 'H25',
+                                        label: 'Hike 25bps',
+                                        prob: 0.5,
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                })
+            )
+        );
+
+        expect(screen.getByText(t.faqChangeA)).toBeInTheDocument();
+        expect(
+            screen.queryByText(t.faqChangeNoWeekAgoA)
+        ).not.toBeInTheDocument();
+    });
+
+    it('금리 선물 줄이 없으면 FAQ가 선물 계산을 약속하지 않고 예측시장 전망으로 답한다', async () => {
+        await renderPage(buildExpectationsDisplay(fullInput({ zqRaw: null })));
+
+        expect(screen.getByText(t.faqRatePredictionA)).toBeInTheDocument();
+        expect(screen.queryByText(t.faqRateA)).not.toBeInTheDocument();
+    });
+
+    it('물가·고용 구역이 없으면 CPI 질문을 싣지 않는다', async () => {
+        const input = fullInput();
+        await renderPage(
+            buildExpectationsDisplay({
+                ...input,
+                latest: { ...input.latest, macro_print: null },
+            })
+        );
+
+        expect(screen.queryByText(t.faqCpiQ)).not.toBeInTheDocument();
+        expect(screen.getByText(t.faqRateQ)).toBeInTheDocument();
+    });
+
+    it('금리 줄과 예측시장 줄이 하나도 없으면 금리·예측시장 질문을 싣지 않는다', async () => {
+        const input = fullInput();
+        await renderPage(
+            buildExpectationsDisplay({
+                ...input,
+                zqRaw: null,
+                latest: {
+                    bond_implied: input.latest.bond_implied,
+                    positioning: input.latest.positioning,
+                },
+            })
+        );
+
+        for (const question of [
+            t.faqRateQ,
+            t.faqPricedQ,
+            t.faqPredictionQ,
+            t.faqCpiQ,
+            t.faqChangeQ,
+        ]) {
+            expect(screen.queryByText(question)).not.toBeInTheDocument();
+        }
+        expect(screen.queryByText(t.faqHeading)).not.toBeInTheDocument();
     });
 
     it('함께 볼 화면 링크는 경제 지표와 시장 마감 시황이다', async () => {

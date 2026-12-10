@@ -336,7 +336,10 @@
                 "eb2523": "{v0} 主页"
             },
             "expectations": {
-                "description": "根据联邦基金利率期货价格整理美联储利率决议的概率，并与一周前的数值对比已反映在价格中的程度。CPI 和就业数据则显示预测市场参与者的预期，以 5 个百分点为单位。",
+                "description": "把市场对美联储利率、通胀和主要价格的预期汇总在一处，并标明基准时间和来源。",
+                "descriptionFutures": "根据联邦基金利率期货价格整理美联储利率决议的概率，并说明已反映在价格中的程度。",
+                "descriptionFuturesWeekAgo": "根据联邦基金利率期货价格整理美联储利率决议的概率，并与一周前的数值对比已反映在价格中的程度。",
+                "descriptionPredictions": "根据预测市场参与者的预期整理美联储利率决议的概率，以 5 个百分点为单位。",
                 "titleCut": "市场预期：{month}月 FOMC 降息概率 {pct}%（截至{asOfMonth}月{asOfDay}日）",
                 "titleEmpty": "市场预期",
                 "titleHike": "市场预期：{month}月 FOMC 加息概率 {pct}%（截至{asOfMonth}月{asOfDay}日）",
@@ -3099,7 +3102,8 @@
             "currentTarget": "当前基准利率目标区间为 {lower}~{upper}%。",
             "empty": "目前没有可显示的市场预期。",
             "emptyLink": "查看经济日程",
-            "faqChangeA": "新数据或美联储官员讲话发布后会发生变化。每一行同时显示一周前的数值。",
+            "faqChangeA": "新数据或美联储官员讲话发布后会发生变化。有一周前数值的行会一并显示。",
+            "faqChangeNoWeekAgoA": "新数据或美联储官员讲话发布后会发生变化。",
             "faqChangeQ": "FOMC 利率预期多久变化一次？",
             "faqCpiA": "在“物价与就业数据”部分可以看到预测市场参与者给出的各区间概率。它可能与分析师一致预期不同。",
             "faqCpiQ": "在哪里可以看到 CPI 预期？",
@@ -3109,13 +3113,15 @@
             "faqPricedA": "指利率期货价格中已经包含了美联储做出决定的可能性。预测市场只是参与者的预期，因此不称为已反映在价格中。",
             "faqPricedQ": "“已反映在价格中”是什么意思？",
             "faqRateA": "根据联邦基金利率期货价格，结合 FOMC 会议日程和当前基准利率计算，每小时更新一次。",
+            "faqRatePredictionA": "数据来自预测市场参与者交易的价格。每小时更新一次。",
             "faqRateQ": "美联储加息概率是如何计算的？",
-            "intro": "把利率期货、预测市场、债券和期货持仓对当前市场的看法汇总在一处。",
+            "intro": "把当前市场对利率、通胀、价格和持仓的看法汇总在一处。",
             "linkEconomy": "查看经济指标与日程",
             "linkMarketDaily": "查看美股收盘行情",
             "linksLabel": "相关页面",
             "notice": "预测市场项目只是参与者的预期，只有利率期货才能说已反映在价格中。仅供投资参考，投资决策和责任由您自行承担。",
             "sectionBonds": "债券市场看到的物价与利率",
+            "sectionCrypto": "加密货币衍生品",
             "sectionEvents": "重要事件",
             "sectionMacro": "物价与就业数据",
             "sectionPositioning": "期货大户持仓",
@@ -6432,6 +6438,11 @@
             }
         },
         "market-expectations": {
+            "asset": {
+                "btc": "比特币",
+                "eth": "以太坊"
+            },
+            "belowMin": "低于{min}%",
             "meaning": {
                 "T10Y2Y": "10 年期与 2 年期国债收益率差",
                 "T10Y3M": "10 年期与 3 个月期国债收益率差",
@@ -6449,6 +6460,8 @@
                 "coreCpiYoy": "{year}年{month}月核心 CPI 同比",
                 "cpi": "{year}年{month}月消费者物价(CPI) 环比",
                 "cpiYoy": "{year}年{month}月消费者物价(CPI) 同比",
+                "cryptoDvol": "{asset}隐含波动率(DVOL)",
+                "cryptoFunding": "{asset}永续合约资金费率",
                 "fomc": "{month}月{day}日 FOMC 利率决议",
                 "fomcAfter": "{month}月{day}日 FOMC 之后的利率区间",
                 "gdp": "{month}月{day}日公布的 GDP 增长率",
@@ -6471,7 +6484,8 @@
                 "hikeOver": "加息 {bp}bp 以上",
                 "hold": "维持不变",
                 "target": "{lower}~{upper}%",
-                "upTo": "{upper, number}{unit} 及以下"
+                "upTo": "{upper, number}{unit} 及以下",
+                "usd": "美元"
             },
             "position": {
                 "high": "处于近一年较高水平",
@@ -6495,7 +6509,9 @@
                 "breakeven": "从债券价格读出的未来通胀预期，同时显示它在最近一年中所处的位置。",
                 "cftc": "美国商品期货交易委员会(CFTC)每周公布的大户净多、净空手数。数据截至周二，周五公布。",
                 "curveSpread": "长期国债收益率减去短期国债收益率。为负数表示短期收益率更高。",
+                "dvol": "根据 Deribit 期权价格计算的未来 30 天预期波动率(年化)。数值越高，表示预期价格波动越大。",
                 "fedFutures": "根据联邦基金利率期货价格计算得出。这是真金白银交易的价格，可以看出市场已经反映了多少。",
+                "funding": "永续合约中多头和空头每 8 小时互相支付的费用。为正时多头向空头支付，为负时相反。",
                 "prediction": "根据预测市场参与者交易价格得出的预期，并不代表已反映在价格中。"
             },
             "tipLabel": "查看{name}的说明",
@@ -6506,6 +6522,7 @@
                 "within": "最近 {total} 次发布中，有 {within} 次落在预测市场预期的区间内。"
             },
             "value": {
+                "fundingRate": "每 8 小时 {value}%",
                 "netLong": "净多 {value, number} 手",
                 "netShort": "净空 {value, number} 手",
                 "percent": "{value}%",

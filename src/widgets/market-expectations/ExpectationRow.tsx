@@ -48,10 +48,15 @@ export async function ExpectationRow({ row }: ExpectationRowProps) {
                         id: bar.id,
                         label: text.outcomeLabel(bar.label),
                         pct: bar.pct,
+                        pctText: bar.belowMin === true ? text.belowMin() : null,
                         weekAgo:
                             bar.weekAgoPct === null
                                 ? null
-                                : text.weekAgo(`${bar.weekAgoPct}%`),
+                                : text.weekAgo(
+                                      bar.weekAgoBelowMin === true
+                                          ? text.belowMin()
+                                          : `${bar.weekAgoPct}%`
+                                  ),
                     }))}
                 />
             ) : (

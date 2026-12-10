@@ -108,6 +108,19 @@ describe('buildExpectationsSeo', () => {
 
 describe('buildExpectationsSeo - 설명', () => {
     const DIRECTION_WORDS = ['인상', '인하', '동결'];
+    const copy = ko.app.market.expectations;
+    const WEEK_AGO = {
+        'fomc:2027-01-27': [
+            {
+                source: 'kalshi' as const,
+                scalar: null,
+                outcomes: [
+                    { key: 'H0', label: 'Hold', prob: 0.5 },
+                    { key: 'H25', label: 'Hike 25bps', prob: 0.5 },
+                ],
+            },
+        ],
+    };
 
     it.each([
         ['인상', () => buildExpectationsDisplay(fullInput()), '금리 인상 확률'],
@@ -135,23 +148,74 @@ describe('buildExpectationsSeo - 설명', () => {
             const seo = await buildExpectationsSeo(build());
 
             expect(seo.title).toContain(titleWord);
-            expect(seo.description).toBe(
-                ko.app.market.expectations.description
-            );
             for (const word of DIRECTION_WORDS) {
                 expect(seo.description).not.toContain(word);
             }
         }
     );
 
-    it('설명은 화면이 하는 일만 말한다: 금리 선물 확률과 예측시장 참가자 전망, CPI 선반영은 말하지 않는다', async () => {
+    it('1주 전 값이 예측시장 줄에만 있으면 선물 설명이고 1주 전 비교는 말하지 않는다', async () => {
         const seo = await buildExpectationsSeo(
-            buildExpectationsDisplay(fullInput())
+            buildExpectationsDisplay(fullInput({ weekAgo: WEEK_AGO }))
         );
 
-        expect(seo.description).toContain('금리 선물');
-        expect(seo.description).toContain('예측시장 참가자');
-        expect(seo.description).not.toMatch(/CPI[^.]*선반영/);
-        expect(seo.description).not.toContain('선반영');
+        expect(seo.description).toBe(copy.descriptionFutures);
+        expect(seo.description).not.toContain('1주 전');
+    });
+
+    it('선물 줄에 1주 전 값이 있을 때만 "1주 전 값과 비교"를 말한다', async () => {
+        const input = fullInput({
+            weekAgoFedPath: {
+                currentTarget: { lower: 3.5, upper: 3.75 },
+                meetings: [
+                    {
+                        meeting: '2027-01-27',
+                        hasProjections: true,
+                        expectedRate: 3.6,
+                        outcomes: [
+                            { lower: 3.5, upper: 3.75, steps: 0, prob: 0.5 },
+                            { lower: 3.75, upper: 4, steps: 1, prob: 0.5 },
+                        ],
+                    },
+                ],
+            },
+        });
+        const seo = await buildExpectationsSeo(buildExpectationsDisplay(input));
+
+        expect(seo.description).toBe(copy.descriptionFuturesWeekAgo);
+        expect(seo.description).toContain('1주 전 값과 비교');
+    });
+
+    it('선물 줄이 없으면 금리 선물 가격이나 반영 정도를 약속하지 않는다', async () => {
+        const seo = await buildExpectationsSeo(
+            predictionOnly([
+                { key: 'H0', prob: 0.9 },
+                { key: 'H25', prob: 0.1 },
+            ])
+        );
+
+        expect(seo.description).toBe(copy.descriptionPredictions);
+        expect(seo.description).not.toContain('선물');
+        expect(seo.description).not.toContain('반영');
+        expect(seo.description).not.toContain('1주 전');
+    });
+
+    it('금리 줄이 하나도 없으면 중립 설명이고 CPI, 선물, 1주 전을 말하지 않는다', async () => {
+        const input = fullInput();
+        const seo = await buildExpectationsSeo(
+            buildExpectationsDisplay({
+                ...input,
+                zqRaw: null,
+                latest: {
+                    bond_implied: input.latest.bond_implied,
+                    positioning: input.latest.positioning,
+                },
+            })
+        );
+
+        expect(seo.description).toBe(copy.description);
+        for (const word of ['선물', '반영', '1주 전', 'CPI', '고용']) {
+            expect(seo.description).not.toContain(word);
+        }
     });
 });

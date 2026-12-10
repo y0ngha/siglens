@@ -146,6 +146,15 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   "UI shows progress" clause and the move-explanation "the tool results do
  *   not show" ending are kept as on master); system prompt budget
  *   62,000 -> 62,200.
+ * - 2026-12-11 (toolset 2026-12-11.4): the `get_market_expectations` result
+ *   gains a per-item `meaning` and a code-built `summary` (QA saw the model
+ *   read a hike probability backwards and call the 10-year breakeven "CPI"),
+ *   and the description names both. Measured: ko guest 61,992 (unchanged);
+ *   tool specs 80,638 -> 80,686 chars of JSON. Trimmed in the same text to
+ *   stay inside the budget (unchanged): `(Fed decisions)`, `(shutdown, tariffs)`,
+ *   `by source`, `Optional,` and `payrolls` in the `subject` hint, plus
+ *   `payrolls`, `curve` and `funding` in the topic enum text after the market-overview change added
+ *   its own text (80,722 -> 80,695). Budgets unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 62_200;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 80_700;

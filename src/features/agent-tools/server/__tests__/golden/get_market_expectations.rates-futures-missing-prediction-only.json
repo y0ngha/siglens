@@ -11,23 +11,25 @@
         "result": {
             "asOf": "2026-12-10T11:00:00.000Z",
             "pageUrl": "https://siglens.io/market/expectations",
+            "summary": "다음 FOMC(1월 27일): 예측시장 참가자 전망 25bp 인상 65%가 가장 높음",
             "items": [
                 {
                     "subject": "fomc:2027-01-27",
                     "resolvesAt": "2027-01-27T19:00:00.000Z",
                     "source": "kalshi",
                     "label": "FOMC rate decision on 2027-01-27",
+                    "meaning": "1월 27일 FOMC에서 나올 금리 결정의 확률. 예측시장 참가자 전망(가격에 반영된 값이 아님)",
                     "sourceKind": "prediction_market",
                     "reflection": null,
                     "quality": "ok",
                     "question": null,
                     "outcomes": [
                         {
-                            "label": "Hold",
+                            "label": "동결 (hold)",
                             "prob": 35
                         },
                         {
-                            "label": "Hike 25bp",
+                            "label": "25bp 인상 (hike 25bp)",
                             "prob": 65
                         }
                     ],
@@ -44,23 +46,25 @@
         "result": {
             "asOf": "2026-12-10T11:00:00.000Z",
             "pageUrl": "https://siglens.io/market/expectations",
+            "summary": "다음 FOMC(1월 27일): 예측시장 참가자 전망 25bp 인상 65%가 가장 높음",
             "items": [
                 {
                     "subject": "fomc:2027-01-27",
                     "resolvesAt": "2027-01-27T19:00:00.000Z",
                     "source": "kalshi",
                     "label": "FOMC rate decision on 2027-01-27",
+                    "meaning": "1월 27일 FOMC에서 나올 금리 결정의 확률. 예측시장 참가자 전망(가격에 반영된 값이 아님)",
                     "sourceKind": "prediction_market",
                     "reflection": null,
                     "quality": "ok",
                     "question": null,
                     "outcomes": [
                         {
-                            "label": "Hold",
+                            "label": "동결 (hold)",
                             "prob": 35
                         },
                         {
-                            "label": "Hike 25bp",
+                            "label": "25bp 인상 (hike 25bp)",
                             "prob": 65
                         }
                     ],

@@ -8,6 +8,8 @@ import { fetchEventsByTag } from '@/shared/api/polymarket/gammaClient';
 import {
     CFTC_DISAGGREGATED_CONTRACTS,
     CFTC_TFF_CONTRACTS,
+    CRYPTO_DERIVS_DISPLAY_SOURCES,
+    CRYPTO_DERIVS_PUBLIC_DISPLAY,
     EXPECTATIONS_DISPLAY_SOURCES,
     EXPECTATION_SOURCES,
     FRED_SERIES,
@@ -152,6 +154,20 @@ describe('표시 출처', () => {
             'polymarket',
         ]);
         EXPECTATIONS_DISPLAY_SOURCES.forEach(source =>
+            expect(EXPECTATION_SOURCES).toContain(source)
+        );
+    });
+});
+
+describe('코인 파생 공개 표시', () => {
+    it('약관 검토가 끝나기 전에는 꺼져 있고 출처 목록은 수집 출처의 부분집합이다', () => {
+        expect(CRYPTO_DERIVS_PUBLIC_DISPLAY).toBe(false);
+        expect(CRYPTO_DERIVS_DISPLAY_SOURCES).toEqual([
+            'deribit',
+            'binance',
+            'okx',
+        ]);
+        CRYPTO_DERIVS_DISPLAY_SOURCES.forEach(source =>
             expect(EXPECTATION_SOURCES).toContain(source)
         );
     });

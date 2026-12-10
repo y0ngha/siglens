@@ -18,6 +18,28 @@ describe('ProbabilityBars', () => {
         expect(screen.getByText('동결')).toBeInTheDocument();
     });
 
+    it('pctText가 있으면 숫자 대신 적고 막대 폭은 pct를 따른다', () => {
+        render(
+            <ProbabilityBars
+                bars={[
+                    {
+                        id: 'z',
+                        label: '묶음',
+                        pct: 0,
+                        pctText: '5% 미만',
+                        weekAgo: null,
+                    },
+                ]}
+            />
+        );
+
+        expect(screen.getByText('5% 미만')).toBeInTheDocument();
+        expect(screen.queryByText('0%')).not.toBeInTheDocument();
+        expect(screen.getByTestId('probability-fill')).toHaveStyle({
+            width: '0%',
+        });
+    });
+
     it('1주 전 문구는 있는 줄에만 보인다', () => {
         render(<ProbabilityBars bars={BARS} />);
 

@@ -57,6 +57,24 @@ export const EXPECTATIONS_DISPLAY_SOURCES: readonly ExpectationSource[] = [
     'polymarket',
 ];
 
+/**
+ * 코인 파생 구역을 공개 화면에 낼지. Deribit·Binance·OKX의 데이터 재게시 약관 검토가 끝나기 전까지 `false`다 — 구역,
+ * 메타 설명, FAQ 어디에도 코인 파생 값이 나오지 않는다. 검토를 마치면 `true`로 바꾼다(코드와 테스트는 그대로 둔다).
+ * 시그렌즈 AI 도구의 `crypto` 주제와 분석 프롬프트의 출처는 이 값과 무관하다.
+ */
+export const CRYPTO_DERIVS_PUBLIC_DISPLAY = false;
+
+/**
+ * `/market/expectations`의 코인 파생 구역에 보여도 되는 출처(Deribit 내재 변동성, Binance·OKX 펀딩비). 위 목록과 따로
+ * 둔 이유: 분석 프롬프트와 구간 서명은 코인 파생을 쓰지 않으므로 화면 구역만 이 목록을 따른다. 약관이 막으면 이 목록에서만
+ * 뺀다(구역이 사라지고 수집·저장은 그대로).
+ */
+export const CRYPTO_DERIVS_DISPLAY_SOURCES: readonly ExpectationSource[] = [
+    'deribit',
+    'binance',
+    'okx',
+];
+
 export type KalshiSubjectFrom =
     /** 이벤트 `strike_date`의 날짜(연준 결정일). */
     | 'strike_date'

@@ -14,12 +14,13 @@ import {
     type ZqContractInput,
 } from '@/entities/market-expectations/lib/fedPath';
 import type { ExpectationFamily } from '@/entities/market-expectations/model';
+import { CRYPTO_DERIVS_PUBLIC_DISPLAY } from '@/shared/config/marketExpectations';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { ExpectationsSource } from './expectationsSource';
 
-/** 화면이 읽는 가족. `crypto_derivs`는 표시 출처가 아니라 읽지 않는다. */
-const DISPLAYED_FAMILIES: readonly ExpectationFamily[] = [
+/** 화면이 읽는 가족. */
+const BASE_FAMILIES: readonly ExpectationFamily[] = [
     'policy_rate',
     'macro_print',
     'price_range',
@@ -27,6 +28,12 @@ const DISPLAYED_FAMILIES: readonly ExpectationFamily[] = [
     'bond_implied',
     'positioning',
 ];
+
+/** 코인 파생은 공개 표시가 켜졌을 때만 읽는다(꺼져 있으면 값이 화면 근처에도 오지 않는다). */
+const displayedFamilies = (
+    showCrypto: boolean
+): readonly ExpectationFamily[] =>
+    showCrypto ? [...BASE_FAMILIES, 'crypto_derivs'] : BASE_FAMILIES;
 /** 결과 기록을 읽는 건수. 접힌 칸의 "최근 N번"이 이 안에서 센다. */
 export const TRACK_RECORD_LIMIT = 24;
 const WEEK_DAYS = 7;
@@ -71,9 +78,11 @@ function weekAgoFedPath(
     });
 }
 
-/** 읽을 가족 목록을 바꾸는 선택지. 화면은 기본(표시 가족)만 읽고, 시그렌즈 AI 도구는 코인 파생(`crypto_derivs`)도 읽는다. */
+/** 읽을 가족 목록을 바꾸는 선택지. 화면은 기본(표시 가족)을 읽고, 시그렌즈 AI 도구는 코인 파생(`crypto_derivs`)의 비표시 출처까지 읽는다. */
 interface ReadInputOptions {
     readonly families?: readonly ExpectationFamily[];
+    /** 코인 파생 구역을 낼지. 생략하면 `CRYPTO_DERIVS_PUBLIC_DISPLAY`. */
+    readonly showCryptoDerivs?: boolean;
     /** 표시 대상 밖의 1주 전 값을 더 읽어야 할 대상(코인 파생 등). */
     readonly extraWeekAgoSubjects?: (
         latest: LatestByFamily
@@ -89,7 +98,8 @@ export async function readExpectationsInput(
     now: Date,
     options: ReadInputOptions = {}
 ): Promise<ExpectationsDisplayInput> {
-    const families = options.families ?? DISPLAYED_FAMILIES;
+    const showCrypto = options.showCryptoDerivs ?? CRYPTO_DERIVS_PUBLIC_DISPLAY;
+    const families = options.families ?? displayedFamilies(showCrypto);
     const [latestEntries, zqRaw, outcomes] = await Promise.all([
         Promise.all(
             families.map(
@@ -114,7 +124,12 @@ export async function readExpectationsInput(
     const latest: LatestByFamily = Object.fromEntries(latestEntries);
     const subjects = [
         ...new Set([
-            ...weekAgoSubjects({ now, latest, zqRaw }),
+            ...weekAgoSubjects({
+                now,
+                latest,
+                zqRaw,
+                showCryptoDerivs: showCrypto,
+            }),
             ...(options.extraWeekAgoSubjects?.(latest) ?? []),
         ]),
     ];
@@ -125,6 +140,7 @@ export async function readExpectationsInput(
     );
     return {
         now,
+        showCryptoDerivs: showCrypto,
         latest,
         zqRaw,
         weekAgo,
