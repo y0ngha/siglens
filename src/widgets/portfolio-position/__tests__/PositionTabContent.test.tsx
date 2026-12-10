@@ -8,6 +8,7 @@ import {
 } from '@/features/ad-slot/model/SymbolBottomAdContext';
 import { useSymbolHolding } from '@/features/portfolio-holding/hooks/useSymbolHolding';
 import type { AuthUserRecord } from '@/shared/lib/auth/types';
+import { MODULE_LOAD_TIMEOUT_MS } from '@/shared/test-utils/testTimeouts';
 import { PositionTabContent } from '../ui/PositionTabContent';
 
 const { mockUseHydrated } = vi.hoisted(() => ({
@@ -53,6 +54,13 @@ function setCurrentUser(
 }
 
 describe('PositionTabContent', () => {
+    // `PositionCta`가 `PositionBuilding`을 `next/dynamic`으로 늦게 불러온다. 첫 적재를 본문의
+    // `findByTestId`(기본 1초)가 치르면 병렬 전체 실행의 부하에서 1초를 넘겨 실패한다. 적재는 여기서
+    // 한 번 끝내고, 본문은 이미 적재된 모듈의 렌더만 기다린다(testTimeouts.ts).
+    beforeAll(async () => {
+        await import('../ui/PositionBuilding');
+    }, MODULE_LOAD_TIMEOUT_MS);
+
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseSymbolHolding.mockReturnValue({

@@ -7081,7 +7081,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"happy-dom@npm:^21.0.4":
+"happy-dom@npm:21.0.4":
   version: 21.0.4
   resolution: "happy-dom@npm:21.0.4"
   dependencies:
@@ -7093,6 +7093,21 @@ __metadata:
     whatwg-mimetype: "npm:^3.0.0"
     ws: "npm:^8.21.0"
   checksum: 10c0/9368af9739a5ba07776a116368d13d6b2690de81a6525096a1fec36e4cd1270b569151d021e2a56fb314fba73674572de562f1364090b01df6c68e9843b002e8
+  languageName: node
+  linkType: hard
+
+"happy-dom@patch:happy-dom@npm%3A21.0.4#~/.yarn/patches/happy-dom-npm-21.0.4-28d0d1d9df.patch":
+  version: 21.0.4
+  resolution: "happy-dom@patch:happy-dom@npm%3A21.0.4#~/.yarn/patches/happy-dom-npm-21.0.4-28d0d1d9df.patch::version=21.0.4&hash=5e2e94"
+  dependencies:
+    "@types/node": "npm:>=20.0.0"
+    "@types/whatwg-mimetype": "npm:^3.0.2"
+    "@types/ws": "npm:^8.18.1"
+    buffer-image-size: "npm:^0.6.4"
+    entities: "npm:^7.0.1"
+    whatwg-mimetype: "npm:^3.0.0"
+    ws: "npm:^8.21.0"
+  checksum: 10c0/9f409d5b77a587b4b25788b02e90cff5902e2666818c6e08e6a6bb86545db6788b04290ffe0c8a76912d43efb300281714c28bbc6de393a8b5cb7496831ae5f7
   languageName: node
   linkType: hard
 
@@ -10912,7 +10927,7 @@ __metadata:
     github-slugger: "npm:^2.0.0"
     glob: "npm:^13.0.6"
     gray-matter: "npm:^4.0.3"
-    happy-dom: "npm:^21.0.4"
+    happy-dom: "patch:happy-dom@npm%3A21.0.4#~/.yarn/patches/happy-dom-npm-21.0.4-28d0d1d9df.patch"
     husky: "npm:^9.1.7"
     jsdom: "npm:^30.1.3"
     jsonrepair: "npm:^3.15.0"
