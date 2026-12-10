@@ -114,6 +114,31 @@ export class DrizzleFeedbackRepository implements FeedbackRepository {
         );
     }
 
+    /**
+     * 이 회원의 `kind='voc'` 행이 있는가(`LIMIT 1`로 첫 행에서 멈춘다).
+     *
+     * 인덱스를 더하지 않는다: 이 표는 365일이 지난 행을 지우는 작은 표이고(`deleteOlderThan`),
+     * 호출은 모달이 열리기 직전 회원 방문자에게 한 번뿐이라 `kind` 선두 인덱스로 후보를 좁힌 뒤
+     * `user_id`를 거르는 비용이면 충분하다.
+     */
+    async hasMemberVoc(userId: string): Promise<boolean> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select({ id: feedback.id })
+                    .from(feedback)
+                    .where(
+                        and(
+                            eq(feedback.kind, 'voc'),
+                            eq(feedback.userId, userId)
+                        )
+                    )
+                    .limit(1),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.length > 0;
+    }
+
     async deleteOlderThan(before: Date): Promise<number> {
         const rows = await withRetry(
             () =>

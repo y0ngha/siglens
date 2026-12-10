@@ -139,3 +139,11 @@ export type SubmitAiFeedbackResult =
 export type FeedbackActionResult =
     | { readonly ok: true }
     | { readonly ok: false; readonly code: FeedbackErrorCode };
+
+/**
+ * `hasMemberVocAction` 결과. 조회에 실패하면 `ok: false` — 호출부는 이번에는 모달을 열지 않되
+ * 이 브라우저의 기록(`retire`)은 건드리지 않는다.
+ */
+export type MemberVocStatusResult =
+    | { readonly ok: true; readonly alreadyRated: boolean }
+    | { readonly ok: false };

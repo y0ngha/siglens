@@ -1,6 +1,10 @@
 vi.mock('@/entities/feedback/actions/submitVocFeedbackAction', () => ({
     submitVocFeedbackAction: vi.fn(),
 }));
+const { mockHasMemberVoc } = vi.hoisted(() => ({ mockHasMemberVoc: vi.fn() }));
+vi.mock('@/entities/feedback/actions/hasMemberVocAction', () => ({
+    hasMemberVocAction: mockHasMemberVoc,
+}));
 
 import { act, render, screen } from '@testing-library/react';
 import type { VocTrigger } from '@/entities/feedback/types';
@@ -97,6 +101,7 @@ describe('VocPromptHost', () => {
     });
     afterEach(() => {
         vi.useRealTimers();
+        document.cookie = 'siglens_auth=; max-age=0';
         localStorage.clear();
         sessionStorage.clear();
         document.body.querySelectorAll('input').forEach(el => el.remove());
@@ -106,6 +111,111 @@ describe('VocPromptHost', () => {
     // 여기서 타입 검사가 실패한다.
     it('모달을 띄운 계기(VocTrigger)와 이용 기록의 사이트 구분(VocPromptSurface)은 같은 집합이다', () => {
         expectTypeOf<VocTrigger>().toEqualTypeOf<VocPromptSurface>();
+    });
+
+    describe('이미 별점을 남긴 회원', () => {
+        async function openWhenDue() {
+            render(<VocPromptHost trigger="analysis" />);
+            engage();
+            act(() => publishSymbolAnalyzed('NVDA'));
+            await act(async () => {
+                vi.advanceTimersByTime(ANALYSIS_DELAY_MS);
+            });
+        }
+
+        beforeEach(() => {
+            mockHasMemberVoc.mockReset();
+            document.cookie = 'siglens_auth=1';
+        });
+
+        it('이미 남겼으면 열지 않고 이 브라우저에도 보냈다고 적는다', async () => {
+            mockHasMemberVoc.mockResolvedValue({
+                ok: true,
+                alreadyRated: true,
+            });
+
+            await openWhenDue();
+
+            expect(mockHasMemberVoc).toHaveBeenCalledTimes(1);
+            expect(dialog()).not.toBeInTheDocument();
+            expect(storedState()).toMatchObject({
+                submitted: true,
+                promptCount: 0,
+            });
+        });
+
+        it('아직 안 남겼으면 이전처럼 열고 횟수를 센다', async () => {
+            mockHasMemberVoc.mockResolvedValue({
+                ok: true,
+                alreadyRated: false,
+            });
+
+            await openWhenDue();
+
+            expect(dialog()).toBeInTheDocument();
+            expect(storedState()).toMatchObject({
+                submitted: false,
+                promptCount: 1,
+            });
+        });
+
+        it('조회가 실패하면 열지 않는다 - 선점한 시각이 남아 다음 모달은 쿨다운만큼 늦어진다', async () => {
+            mockHasMemberVoc.mockResolvedValue({ ok: false });
+
+            await openWhenDue();
+
+            expect(dialog()).not.toBeInTheDocument();
+            const state = storedState();
+            expect(state).toMatchObject({
+                submitted: false,
+                promptCount: 0,
+            });
+            expect(state.lastPromptedAt).toBeGreaterThan(0);
+        });
+
+        it('액션이 던져도 열지 않는다', async () => {
+            mockHasMemberVoc.mockRejectedValue(new Error('network'));
+
+            await openWhenDue();
+
+            expect(dialog()).not.toBeInTheDocument();
+            expect(storedState().submitted).toBe(false);
+        });
+
+        it('확인이 끝나기 전에 사라지면 아무것도 하지 않는다', async () => {
+            let resolve!: (v: unknown) => void;
+            mockHasMemberVoc.mockReturnValue(
+                new Promise(r => {
+                    resolve = r;
+                })
+            );
+            const { unmount } = render(<VocPromptHost trigger="analysis" />);
+            engage();
+            act(() => publishSymbolAnalyzed('NVDA'));
+            advance(ANALYSIS_DELAY_MS);
+            unmount();
+
+            await act(async () => {
+                resolve({ ok: true, alreadyRated: false });
+            });
+
+            expect(dialog()).not.toBeInTheDocument();
+            expect(storedState().promptCount).toBe(0);
+        });
+    });
+
+    describe('비회원(로그인 힌트 없음)', () => {
+        it('서버 액션을 부르지 않고 이전과 같은 타이밍에 연다', () => {
+            mockHasMemberVoc.mockReset();
+            render(<VocPromptHost trigger="analysis" />);
+
+            engage();
+            act(() => publishSymbolAnalyzed('NVDA'));
+            advance(ANALYSIS_DELAY_MS);
+
+            expect(mockHasMemberVoc).not.toHaveBeenCalled();
+            expect(dialog()).toBeInTheDocument();
+        });
     });
 
     describe('siglens.io (analysis)', () => {
