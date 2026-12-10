@@ -406,6 +406,13 @@ export const ENV_REGISTRY = [
         note: 'Turns cache tag synchronisation across replicas off.',
     },
     {
+        name: 'GUEST_CHAT_LOG_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Guest AI chat storage kill switch (guest_chat_turns, 90-day retention); unset = enabled once the privacy policy effective date has passed (GUEST_CHAT_LOG_EFFECTIVE_AT), false/0/off/no stops storing and hides the notice.',
+    },
+    {
         name: 'MARKET_EXPECTATIONS_ENABLED',
         requirement: 'override',
         sources: ['ssm'],

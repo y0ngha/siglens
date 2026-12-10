@@ -4,6 +4,7 @@ import {
 } from '@y0ngha/siglens-core';
 import { followUpLine } from '@/app/api/ai/chat/followUps';
 import { withAttachedImagesMarker } from '@/entities/chat-conversation/lib/attachedImagesMarker';
+import { isGuestConversationKey } from '@/entities/guest-chat-log/lib/guestConversationKey';
 import {
     isSendableMessage,
     MESSAGE_MAX_CHARS,
@@ -34,6 +35,11 @@ interface BaseBody {
      * 디코드·정규화는 인증·한도·슬롯·락을 지난 뒤 라우트가 한다 — 여기서는 모양과 크기만 본다. 없으면 빈 배열.
      */
     images: string[];
+    /**
+     * 비회원만 — 이전 턴의 `meta` 프레임이 돌려준 대화 키. 모양(`isGuestConversationKey`)이 맞을 때만 받고, 아니면
+     * `null`(서버가 새로 만든다). 신뢰하지 않는다: 이 값으로 읽는 것은 없고, 저장 행을 같은 대화로 묶는 데만 쓴다.
+     */
+    guestConversationKey: string | null;
 }
 
 /**
@@ -157,6 +163,10 @@ function parseImages(raw: unknown): string[] | null {
     return accepted.every(data => data !== null) ? accepted : null;
 }
 
+function guestKeyOf(raw: unknown): string | null {
+    return isGuestConversationKey(raw) ? raw : null;
+}
+
 type Action = ParsedBody['action'];
 
 /**
@@ -207,6 +217,9 @@ export function parseBody(raw: unknown): ParsedBody | null {
         message,
         history,
         images,
+        guestConversationKey: guestKeyOf(
+            Reflect.get(raw, 'guestConversationKey')
+        ),
     };
     if (action !== 'edit') return { ...base, action };
     // editSeq must be a positive integer — 0/negative would delete the whole

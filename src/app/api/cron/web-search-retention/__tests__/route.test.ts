@@ -1,5 +1,6 @@
-const { afterTasks } = vi.hoisted(() => ({
+const { afterTasks, pruneBefore } = vi.hoisted(() => ({
     afterTasks: [] as Array<() => Promise<void>>,
+    pruneBefore: vi.fn(),
 }));
 
 vi.mock('@/shared/lib/auth/isAuthorizedCronRequest', () => ({
@@ -19,6 +20,11 @@ vi.mock('@/entities/chat-conversation/api', () => ({
         return { marker: 'repo', db };
     },
 }));
+vi.mock('@/entities/guest-chat-log/api', () => ({
+    DrizzleGuestChatLogRepository: function (db: unknown) {
+        return { pruneBefore, db };
+    },
+}));
 vi.mock(
     '@/entities/chat-conversation/server/stripExpiredWebSearchBodies',
     () => ({ stripExpiredWebSearchBodies: vi.fn() })
@@ -26,7 +32,8 @@ vi.mock(
 
 import { PATCH } from '@/app/api/cron/web-search-retention/route';
 import { stripExpiredWebSearchBodies } from '@/entities/chat-conversation/server/stripExpiredWebSearchBodies';
-import { MS_PER_MINUTE } from '@/shared/config/time';
+import { GUEST_CHAT_LOG_RETENTION_DAYS } from '@/shared/config/guestChatLog';
+import { MS_PER_DAY, MS_PER_MINUTE } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { isAuthorizedCronRequest } from '@/shared/lib/auth/isAuthorizedCronRequest';
 import { defined } from '@/shared/test-utils/defined';
@@ -49,6 +56,7 @@ describe('PATCH /api/cron/web-search-retention', () => {
             more: false,
             failed: false,
         });
+        pruneBefore.mockResolvedValue(0);
         vi.spyOn(console, 'log').mockImplementation(() => {});
         vi.spyOn(console, 'error').mockImplementation(() => {});
     });
@@ -106,6 +114,70 @@ describe('PATCH /api/cron/web-search-retention', () => {
             '[web-search-retention] run failed:',
             expect.anything()
         );
+    });
+
+    describe('guest chat log retention', () => {
+        it('deletes guest chat rows older than the policy retention (90 days)', async () => {
+            vi.useFakeTimers();
+            try {
+                const now = new Date('2026-12-20T03:10:00Z');
+                vi.setSystemTime(now);
+                pruneBefore.mockResolvedValue(4);
+
+                await PATCH(request());
+                await defined(afterTasks[0])();
+
+                expect(pruneBefore).toHaveBeenCalledTimes(1);
+                expect(pruneBefore).toHaveBeenCalledWith(
+                    new Date(
+                        now.getTime() -
+                            GUEST_CHAT_LOG_RETENTION_DAYS * MS_PER_DAY
+                    )
+                );
+                expect(console.log).toHaveBeenCalledWith(
+                    '[guest-chat-log] prune done:',
+                    JSON.stringify({ pruned: 4 })
+                );
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('still prunes when the web search pass failed', async () => {
+            vi.mocked(stripExpiredWebSearchBodies).mockRejectedValue(
+                new Error('boom')
+            );
+
+            await PATCH(request());
+            await defined(afterTasks[0])();
+
+            expect(pruneBefore).toHaveBeenCalledTimes(1);
+        });
+
+        it('logs a prune failure without rejecting, and the web search result is still logged', async () => {
+            pruneBefore.mockRejectedValue(new Error('db down'));
+
+            await PATCH(request());
+            await expect(defined(afterTasks[0])()).resolves.toBeUndefined();
+
+            expect(console.error).toHaveBeenCalledWith(
+                '[guest-chat-log] prune failed:',
+                expect.anything()
+            );
+            expect(console.log).toHaveBeenCalledWith(
+                '[web-search-retention] run done:',
+                expect.any(String)
+            );
+        });
+
+        it('does not prune when unauthorised', async () => {
+            vi.mocked(isAuthorizedCronRequest).mockReturnValue(false);
+
+            await PATCH(request());
+
+            expect(afterTasks).toHaveLength(0);
+            expect(pruneBefore).not.toHaveBeenCalled();
+        });
     });
 
     it('reports the deadline as reached only after the 3 minute budget', async () => {

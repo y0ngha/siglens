@@ -23,6 +23,33 @@ describe('parseBody', () => {
             action: 'send',
             history: [],
             images: [],
+            guestConversationKey: null,
+        });
+    });
+
+    describe('guestConversationKey', () => {
+        const KEY = 'AAAAAAAAAAAAAAAAAAAAAA';
+
+        it('모양이 맞는 대화 키(22자 base64url)는 받는다', () => {
+            expect(
+                parseBody({ message: 'hi', guestConversationKey: KEY })
+                    ?.guestConversationKey
+            ).toBe(KEY);
+        });
+
+        it.each([
+            ['짧은 값', 'abc'],
+            ['긴 값', `${KEY}A`],
+            ['허용 문자 밖', `${KEY.slice(0, 21)}!`],
+            ['문자열이 아닌 값', 42],
+            ['빈 문자열', ''],
+        ])('%s은 버리고 null로 둔다(서버가 새로 만든다)', (_label, value) => {
+            const parsed = parseBody({
+                message: 'hi',
+                guestConversationKey: value,
+            });
+            expect(parsed).not.toBeNull();
+            expect(parsed?.guestConversationKey).toBeNull();
         });
     });
 

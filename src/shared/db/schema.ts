@@ -2729,3 +2729,53 @@ export const macroSnapshots = pgTable(
         ),
     ]
 );
+
+/**
+ * 비회원 시그렌즈 AI 대화 기록(답변 품질 점검용). 회원 대화(`chat_messages`)와 섞지 않는다 — 회원 대화는 "삭제하면
+ * 즉시 파기" 약속이 걸려 있어 규칙이 다르다. 이 표는 어떤 사용자에게도 연결되지 않는다: `conversation_key`는 서버가
+ * 첫 비회원 턴에 새로 만든 무작위 값이라 `siglens_guest` 쿠키나 IP 주소에서 만들 수 없고, 같은 대화의 턴을 묶는 데만 쓴다.
+ * 이미지와 도구 결과 원문은 저장하지 않는다(`tool_result_summary`는 짧은 요약만). 보관 90일(`GUEST_CHAT_LOG_RETENTION_DAYS`),
+ * 보존 크론(`web-search-retention`)이 지운다. 개인정보처리방침 v17 §2·§3·§4.
+ */
+export const guestChatTurns = pgTable(
+    'guest_chat_turns',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        /** 서버가 만든 무작위 대화 키. 쿠키·IP에서 만들지 않는다. */
+        conversationKey: varchar('conversation_key', { length: 64 }).notNull(),
+        /** 대화 안의 순서(0부터). 같은 키 안에서 저장할 때 이어 붙인다. */
+        seq: integer('seq').notNull(),
+        /** 'user' | 'assistant' | 'tool' */
+        role: varchar('role', { length: 16 }).notNull(),
+        content: text('content').notNull(),
+        /** assistant 행에만: `[{ name, args }]`. 크기를 줄인 값. */
+        toolCalls: jsonb('tool_calls'),
+        /** tool 행에만: `{ name, status, ms, summary }`. 결과 원문이 아니라 짧은 요약. */
+        toolResultSummary: jsonb('tool_result_summary'),
+        model: varchar('model', { length: 64 }),
+        usage: jsonb('usage'),
+        /** 'complete' | 'aborted' | 'error' */
+        status: varchar('status', { length: 16 }).notNull(),
+        locale: contentLocaleEnum('locale').notNull(),
+        createdAt: timestamp('created_at', { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+    },
+    table => [
+        check(
+            'guest_chat_turns_role_check',
+            sql`${table.role} IN ('user','assistant','tool')`
+        ),
+        check(
+            'guest_chat_turns_status_check',
+            sql`${table.status} IN ('complete','aborted','error')`
+        ),
+        // 보존 크론의 `created_at < cutoff` 삭제와 주간 집계의 기간 스캔.
+        index('guest_chat_turns_created_at_idx').on(table.createdAt),
+        // 같은 대화의 턴을 순서대로 읽고, 저장할 때 다음 seq를 찾는다.
+        index('guest_chat_turns_conversation_seq_idx').on(
+            table.conversationKey,
+            table.seq
+        ),
+    ]
+);

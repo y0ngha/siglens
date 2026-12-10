@@ -77,6 +77,7 @@ EXCLUDED_TABLES=(
     inquiries
     chat_conversations
     chat_messages
+    guest_chat_turns
     feedback
     visitor_days
     funnel_events

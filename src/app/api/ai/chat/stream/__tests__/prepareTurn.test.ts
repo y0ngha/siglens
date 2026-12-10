@@ -59,6 +59,7 @@ const sendBody = (conversationId: string | null = 'c1'): ParsedBody => ({
     action: 'send',
     history: [],
     images: [],
+    guestConversationKey: null,
 });
 
 const IMG = (n: number) => ({

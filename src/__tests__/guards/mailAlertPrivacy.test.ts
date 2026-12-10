@@ -76,6 +76,12 @@ interface LocalePhrases {
     /** §7: 쿠키에 담기는 것(서명된 구독자 식별자와 발급 시각). */
     readonly cookieContents: string;
     readonly sec8: string;
+    /** §2 항목: 시장 일일 화면에서 신청하는 `market_wrap`(미국 시장 마감 요약) 주제. */
+    readonly sec2MarketWrapTopic: string;
+    /** §2 항목: `market_wrap`을 신청하는 화면(시행일 이후에 더해지는 시장 일일 화면). */
+    readonly sec2MarketWrapScreen: string;
+    /** §6 Resend: 시장 마감 요약이 담긴 알림 메일이 보내는 값이 시작하는 말. */
+    readonly resendMarketWrap: string;
 }
 
 const PHRASES: Record<Locale, LocalePhrases> = {
@@ -106,6 +112,10 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         cookieIntro: '알림 메일을 신청한 브라우저에는 다음 쿠키도 사용합니다',
         cookieContents: '서명된 구독자 식별자와 발급 시각만 담으며',
         sec8: '알림 메일은 메일 하단의 수신거부 링크, 메일 앱의 수신거부 버튼, 메일 속 설정 링크, 또는 로그인 후 [메일 설정](/email-report) 화면의 알림에서 언제든 끌 수 있으며',
+        sec2MarketWrapTopic: '매일 아침 받는 미국 시장 마감 요약',
+        sec2MarketWrapScreen:
+            '2026년 12월 17일부터는 시장 일일 화면도 있습니다',
+        resendMarketWrap: '시장 마감 요약이 담긴 알림 메일에는',
     },
     en: {
         sec2Opening:
@@ -138,6 +148,11 @@ const PHRASES: Record<Locale, LocalePhrases> = {
             'For browsers that subscribed to alert emails, the following cookie is also used',
         cookieContents: 'a signed subscriber identifier and its issue time',
         sec8: 'Alert emails can be turned off at any time using the unsubscribe link at the bottom of the email, the unsubscribe button of the email app, the settings link in the email, or the Alerts section of the [Email settings](/email-report) screen after logging in',
+        sec2MarketWrapTopic:
+            'the US market close summary received each morning',
+        sec2MarketWrapScreen:
+            'from December 17, 2026 also the market daily screen',
+        resendMarketWrap: 'When an alert email contains a market close summary',
     },
     ja: {
         sec2Opening: '- アラートメールを申し込んだ場合(会員と非会員のどちらも)',
@@ -168,6 +183,10 @@ const PHRASES: Record<Locale, LocalePhrases> = {
             'アラートメールを申し込んだブラウザでは、次のクッキーも使用します',
         cookieContents: '署名された購読者識別子と発行時刻のみを含み',
         sec8: 'アラートメールは、メール下部の配信停止リンク、メールアプリの配信停止ボタン、メール内の設定リンク、またはログイン後の[メール設定](/email-report)画面のアラートからいつでも停止でき',
+        sec2MarketWrapTopic: '毎朝受け取る米国市場のクローズ要約',
+        sec2MarketWrapScreen:
+            '2026年12月17日からは市場デイリー画面も加わります',
+        resendMarketWrap: '市場クローズ要約を載せたアラートメールには',
     },
     zh: {
         sec2Opening: '- 申请提醒邮件的情况(会员与非会员均适用)',
@@ -194,6 +213,9 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         cookieIntro: '申请了提醒邮件的浏览器还会使用以下Cookie',
         cookieContents: '经签名的订阅者标识符和签发时间',
         sec8: '提醒邮件可随时通过邮件底部的退订链接、邮件应用的退订按钮、邮件中的设置链接,或登录后在[邮件设置](/email-report)页面的提醒中关闭',
+        sec2MarketWrapTopic: '每天早晨接收的美国市场收盘摘要',
+        sec2MarketWrapScreen: '自2026年12月17日起还包括市场每日页面',
+        resendMarketWrap: '含有市场收盘摘要的提醒邮件',
     },
 };
 
@@ -302,6 +324,14 @@ describe.each(LOCALES)('개인정보처리방침 알림 메일 문구 (%s)', loc
         expect(cookie).toContain(phrases.cookieContents);
         expect(cookie).toContain('HttpOnly');
         expect(cookie).toContain('SameSite=Lax');
+    });
+
+    it('§2·§6 시장 마감 요약(market_wrap): 주제, 신청 화면, Resend 전송 항목', () => {
+        const bullet = lineStartingWith(sec2, phrases.sec2Opening);
+
+        expect(bullet).toContain(phrases.sec2MarketWrapTopic);
+        expect(bullet).toContain(phrases.sec2MarketWrapScreen);
+        expect(sec6).toContain(phrases.resendMarketWrap);
     });
 
     it('§8 권리: 어디서든 끌 수 있고 설정 화면 링크가 있다', () => {
