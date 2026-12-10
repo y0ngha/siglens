@@ -1,0 +1,84 @@
+import type { UsCloseSnapshotV1 } from '../model';
+
+/** 이 값 미만의 등락(절댓값, %)은 "보합"이다. 소수 둘째 자리로 반올림하면 0.00~0.04가 되는 범위다. */
+export const FLAT_CHANGE_THRESHOLD_PCT = 0.05;
+
+/**
+ * 제목 문구 키(`entities.market-article.title.*`). 호출부가 같은 네임스페이스의 번역자를 넘긴다
+ * (서버에서는 `getTranslations({ locale: DEFAULT_LOCALE, namespace })`).
+ */
+export type ArticleTitleKey =
+    | 'close'
+    | 'closeWithOne'
+    | 'closeWithTwo'
+    | 'date'
+    | 'down'
+    | 'flat'
+    | 'indexChange'
+    | 'indexNdx'
+    | 'indexSpx'
+    | 'up';
+
+/** next-intl 번역자의 좁은 부분집합. 순수 함수로 두려고 번역 라이브러리를 직접 받지 않는다. */
+export type ArticleTitleTranslator = (
+    key: ArticleTitleKey,
+    values?: Record<string, string | number>
+) => string;
+
+/** `^GSPC`와 `GSPC`를 같은 지수로 본다. */
+function indexKey(symbol: string): string {
+    return symbol.replace(/^\^/, '');
+}
+
+/** `0.159999` → `보합`이 아니면 `0.16% 상승`. 부호는 방향 낱말이 맡는다(제목에 `+`·`-`를 쓰지 않는다). */
+export function describeChange(
+    changePct: number,
+    t: ArticleTitleTranslator
+): string {
+    if (Math.abs(changePct) < FLAT_CHANGE_THRESHOLD_PCT) return t('flat');
+    const pct = Math.abs(changePct).toFixed(2);
+    return changePct > 0 ? t('up', { pct }) : t('down', { pct });
+}
+
+/** `2026-12-09` → `12월 9일`(0을 채우지 않는다). */
+function dayLabel(sessionDate: string, t: ArticleTitleTranslator): string {
+    const [, month, day] = sessionDate.split('-');
+    return t('date', { month: Number(month), day: Number(day) });
+}
+
+/**
+ * 글 제목을 스냅샷에서 만든다 — 모델이 쓰지 않는다(제목의 숫자는 표와 어긋날 수 없어야 한다).
+ *
+ * `12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승`
+ *
+ * 날짜와 핵심 수치가 제목에 있어야 검색 결과와 AI 답변이 그대로 인용한다. 지수 시세가 없으면 그 지수는 빼고,
+ * 둘 다 없으면 날짜만 남긴다. 구분은 콜론과 쉼표뿐이다(`UX_WRITING.md#UW-6`: 줄표·가운뎃점 금지).
+ * 지수 수에 따라 문장 전체가 다른 키라(`close`·`closeWithOne`·`closeWithTwo`) 로케일이 어순과 구분 기호를 정한다.
+ */
+export function buildArticleTitle(
+    snapshot: Pick<UsCloseSnapshotV1, 'sessionDate' | 'indices'>,
+    t: ArticleTitleTranslator
+): string {
+    const date = dayLabel(snapshot.sessionDate, t);
+    const titleIndices = [
+        { symbol: 'GSPC', name: t('indexSpx') },
+        { symbol: 'IXIC', name: t('indexNdx') },
+    ];
+    const parts = titleIndices.flatMap(({ symbol, name }) => {
+        const row = snapshot.indices.find(
+            index => indexKey(index.symbol) === symbol
+        );
+        return row === undefined
+            ? []
+            : [
+                  t('indexChange', {
+                      name,
+                      change: describeChange(row.changePct, t),
+                  }),
+              ];
+    });
+    const [first, second] = parts;
+    if (first === undefined) return t('close', { date });
+    if (second === undefined) return t('closeWithOne', { date, index: first });
+    return t('closeWithTwo', { date, first, second });
+}

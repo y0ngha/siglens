@@ -1,0 +1,267 @@
+import type {
+    NotableEarning,
+    NotableExDividend,
+} from '@/entities/market-calendar/model';
+import type {
+    MarketArticleKindValue,
+    MarketArticleMarketValue,
+    MarketArticleStatusValue,
+} from '@/shared/db/constants';
+import type { Locale } from '@/shared/i18n/locales';
+
+/**
+ * 시장 글(`/market/daily`)의 데이터 모양.
+ *
+ * 서술·검토 JSON(`MarketArticleNarrative`, `MarketArticleReview`)은 core의 `MarketWrapNarrative`·`MarketWrapReview`와
+ * **같은 모양을 siglens 쪽에서 따로 적은 것**이다. core가 그 타입을 내보내기 전(stage 1의 S1~S4)에도 저장소와
+ * 화면이 컴파일되게 하려는 것이며, core 릴리스 뒤에는 모양이 같은지 구조적 대입으로 확인한다. DB는 이 JSON을
+ * jsonb로만 안다(`shared/db/schema.ts`).
+ */
+
+/** 표의 시세 한 줄. 숫자는 수집 시점에 소수 둘째 자리로 반올림해 저장한다. */
+export interface QuoteRow {
+    /** 지수는 `GSPC`처럼 캐럿 없는 표기(대시보드 `IndexTicker.symbol`), 나머지는 거래 심볼. */
+    symbol: string;
+    nameKo: string;
+    price: number;
+    changePct: number;
+    /** 시세 기준 시각(ISO). 모르면 `null`. */
+    asOf: string | null;
+}
+
+/** 경제 캘린더 한 줄. `date`는 UTC 기준이다. */
+export interface CalendarRow {
+    date: string;
+    event: string;
+    nameKo: string;
+    impact: string;
+    actual: number | null;
+    estimate: number | null;
+    previous: number | null;
+    unit: string | null;
+    interpretationKo: string | null;
+}
+
+export interface SnapshotTreasury {
+    /** 값의 기준일. 세션 날짜와 다를 수 있다(재무부 당일 금리는 미국 저녁에 올라온다). */
+    asOf: string;
+    year2: number | null;
+    year10: number | null;
+    prevYear2: number | null;
+    prevYear10: number | null;
+    source: string;
+}
+
+export interface SnapshotNextSession {
+    /** 다음 거래일(ET `YYYY-MM-DD`). */
+    date: string;
+    economic: CalendarRow[];
+    earnings: NotableEarning[];
+    exDividends: NotableExDividend[];
+}
+
+export interface SnapshotBriefing {
+    summary: string;
+    generatedAt: string;
+    /** 그 세션 마감 이후에 만든 브리핑인가. 마감 전 브리핑은 입력에서 뺀다. */
+    afterClose: boolean;
+}
+
+export interface SnapshotNewsDigest {
+    currentDriverKo: string;
+    keyEventsKo: string[];
+}
+
+/** 서술이 근거로 삼을 수 있는 기사 한 건. `id`가 서술 단락의 `sourceIds`와 짝이다. */
+export interface MarketArticleSource {
+    id: string;
+    publisher: string;
+    url: string;
+    publishedAt: string;
+    titleKo: string;
+    summaryKo: string;
+}
+
+/**
+ * 미국 장 마감 글의 표 스냅샷 — 글과 메일의 **유일한 숫자 출처**다(`market_articles.data`).
+ * 스키마가 바뀌면 `schemaVersion`을 올리고 옛 행을 읽는 경로를 함께 둔다.
+ */
+export interface UsCloseSnapshotV1 {
+    schemaVersion: 1;
+    market: 'us';
+    kind: 'close';
+    /** ET 날짜 `YYYY-MM-DD`. */
+    sessionDate: string;
+    earlyClose: boolean;
+    collectedAt: string;
+    /** `^GSPC ^DJI ^IXIC ^VIX`(대시보드 범위) + `^RUT`. */
+    indices: QuoteRow[];
+    /** SPDR 섹터 ETF 11개. */
+    sectors: QuoteRow[];
+    /** 금(`GCUSD`)만. 유가·천연가스·달러 인덱스는 FMP 402라 stage 3에서 야후로 더한다. */
+    assets: QuoteRow[];
+    treasury: SnapshotTreasury | null;
+    /** 그 세션에 발표된 지표(중요도 Medium·High, 실제값 있음). */
+    releasedToday: CalendarRow[];
+    nextSession: SnapshotNextSession;
+    briefing: SnapshotBriefing | null;
+    newsDigest: SnapshotNewsDigest | null;
+    /** 최대 25건. */
+    news: MarketArticleSource[];
+    /** 못 모은 항목 이름(예: `treasury`, `earnings`). 글이 "없다"고 거짓 서술하지 않게 한다. */
+    missing: string[];
+}
+
+/** 서술 단락의 주제. 순서는 글의 권장 순서다. */
+export const MARKET_ARTICLE_TOPICS = [
+    'drivers',
+    'sectors_stocks',
+    'macro',
+    'next_session',
+] as const;
+export type MarketArticleTopic = (typeof MARKET_ARTICLE_TOPICS)[number];
+
+export interface MarketArticleParagraph {
+    topic: MarketArticleTopic;
+    body: string;
+    /** 이 단락이 근거로 삼은 기사 id(`MarketArticleSource.id`). */
+    sourceIds: string[];
+}
+
+/** AI가 쓴 서술. 요약 2~3문장(해요체)과 3~6개 단락이다. 제목은 여기 없다(코드가 스냅샷으로 만든다). */
+export interface MarketArticleNarrative {
+    summary: string;
+    paragraphs: MarketArticleParagraph[];
+}
+
+export const MARKET_ARTICLE_REVIEW_ISSUE_KINDS = [
+    'unsupported_fact',
+    'unsourced_cause',
+    'number',
+    'advice_or_prediction',
+    'tone',
+    'other',
+] as const;
+export type MarketArticleReviewIssueKind =
+    (typeof MARKET_ARTICLE_REVIEW_ISSUE_KINDS)[number];
+
+export interface MarketArticleReviewIssue {
+    /** `'summary'` 또는 단락 번호(0부터). */
+    where: 'summary' | number;
+    kind: MarketArticleReviewIssueKind;
+    excerpt: string;
+    reason: string;
+}
+
+/** 검토 호출의 결과. 읽을 수 없는 응답은 `fail`로 취급한다(fail closed). */
+export interface MarketArticleReview {
+    verdict: 'pass' | 'fail';
+    issues: MarketArticleReviewIssue[];
+}
+
+/** 서술을 결정적으로 검사한 결과(숫자 근거, 출처 id, 인용부호, 금지 표현, 말투). */
+export interface MarketArticleCheck {
+    ok: boolean;
+    problems: { kind: string; detail: string }[];
+}
+
+/** SEO 자가 점검 기록. 색인 대상이 아니면 이유가 운영자 메일에 간다. */
+export interface MarketArticleSeoRecord {
+    indexable: boolean;
+    reasons: string[];
+    /** 직전 글들과 서술의 최대 유사도(0~1). 비교할 글이 없으면 `null`. */
+    similarity: number | null;
+}
+
+/** `market_articles.verification` — 시도마다 검사·검토 결과와 운영 표식. */
+export interface MarketArticleVerification {
+    attempts: {
+        check: MarketArticleCheck | null;
+        review: MarketArticleReview | null;
+    }[];
+    seo?: MarketArticleSeoRecord;
+    /** 실패 알림 메일을 이미 보냈는가. 세션당 한 번만 보낸다. */
+    alerted?: boolean;
+}
+
+/**
+ * 저장된 글 한 건. 날짜는 ISO 문자열이다 — 데이터 캐시(`unstable_cache`)는 JSON이라 `Date`가 살아남지 않는다.
+ * `data`는 현재 미국 장 마감 스냅샷만 있다(`kind: 'close'`, `market: 'us'`).
+ */
+export interface MarketArticleRecord {
+    id: string;
+    kind: MarketArticleKindValue;
+    market: MarketArticleMarketValue;
+    slug: string;
+    sessionDate: string;
+    locale: Locale;
+    title: string;
+    summary: string | null;
+    narrative: MarketArticleNarrative | null;
+    data: UsCloseSnapshotV1;
+    sources: MarketArticleSource[];
+    status: MarketArticleStatusValue;
+    verification: MarketArticleVerification;
+    model: string | null;
+    promptVersion: string | null;
+    indexable: boolean;
+    attempts: number;
+    publishedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+
+/**
+ * 목록·유사도 비교용 가벼운 행 — 표 스냅샷(`data`, 수십 KB)과 검증 기록을 뺀다. 60일치를 데이터 캐시
+ * (항목당 2MB 한도)에 담아야 해서다.
+ */
+export type MarketArticleListItem = Omit<
+    MarketArticleRecord,
+    'data' | 'sources' | 'verification' | 'createdAt'
+>;
+
+/** 사이트맵 한 줄에 필요한 값만. */
+export interface MarketArticleIndexEntry {
+    slug: string;
+    sessionDate: string;
+    publishedAt: string | null;
+    updatedAt: string;
+}
+
+/** 한 글을 가리키는 키 — `market_articles`의 유니크 키와 같다. */
+export interface MarketArticleKey {
+    kind: MarketArticleKindValue;
+    market: MarketArticleMarketValue;
+    slug: string;
+    locale: Locale;
+}
+
+/** 글을 모아 보여 주는 범위(허브·이전 글 조회). */
+export interface MarketArticleScope {
+    kind: MarketArticleKindValue;
+    market: MarketArticleMarketValue;
+    locale: Locale;
+}
+
+/** stage 1의 유일한 범위: 한국어 미국 장 마감 글. */
+export const US_CLOSE_KO_SCOPE: MarketArticleScope = {
+    kind: 'close',
+    market: 'us',
+    locale: 'ko',
+};
+
+export interface MarketArticleUpsertInput extends MarketArticleKey {
+    sessionDate: string;
+    title: string;
+    summary: string | null;
+    narrative: MarketArticleNarrative | null;
+    data: UsCloseSnapshotV1;
+    sources: MarketArticleSource[];
+    status: MarketArticleStatusValue;
+    verification: MarketArticleVerification;
+    model: string | null;
+    promptVersion: string | null;
+    indexable: boolean;
+    attempts: number;
+    publishedAt: Date | null;
+}

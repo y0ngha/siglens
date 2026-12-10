@@ -815,6 +815,20 @@
                 "zoneExtremeGreed": "극단적 탐욕"
             }
         },
+        "market-article": {
+            "title": {
+                "close": "{date} 미국 증시 마감",
+                "closeWithOne": "{date} 미국 증시 마감: {index}",
+                "closeWithTwo": "{date} 미국 증시 마감: {first}, {second}",
+                "date": "{month}월 {day}일",
+                "down": "{pct}% 하락",
+                "flat": "보합",
+                "indexChange": "{name} {change}",
+                "indexNdx": "나스닥",
+                "indexSpx": "S&P 500",
+                "up": "{pct}% 상승"
+            }
+        },
         "market-news": {
             "category": {
                 "articles": {

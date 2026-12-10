@@ -40,6 +40,7 @@
         "entities.email-token.email",
         "entities.mail-alert.codeEmail",
         "entities.mail-alert.email",
+        "entities.market-article.title",
         "entities.market-news.category",
         "entities.portfolio.action",
         "entities.shared-analysis.og",

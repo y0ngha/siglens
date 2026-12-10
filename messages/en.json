@@ -904,6 +904,20 @@
                 "zoneExtremeGreed": "Extreme Greed",
                 "symbolFearGreedRow": "{v0}'s Fear & Greed Index entered {v1}. It is {v3} points as of the {v2} close."
             }
+        },
+        "market-article": {
+            "title": {
+                "close": "US stock market close on {date}",
+                "closeWithOne": "US stock market close on {date}: {index}",
+                "closeWithTwo": "US stock market close on {date}: {first}, {second}",
+                "date": "{month}/{day}",
+                "down": "down {pct}%",
+                "flat": "flat",
+                "indexChange": "{name} {change}",
+                "indexNdx": "Nasdaq",
+                "indexSpx": "S&P 500",
+                "up": "up {pct}%"
+            }
         }
     },
     "features": {
