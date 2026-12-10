@@ -1,4 +1,3 @@
-import { catalogMessage } from '@/shared/test-utils/koMessage';
 import { freezeClock } from '../support/clock';
 import { test, expect } from '../support/fixtures';
 import { settlePwaBanner } from '../support/pwaBanner';
@@ -194,10 +193,7 @@ test.describe('@webkit symbol tabs', () => {
         const staleBanner = page.getByRole('status').filter({
             hasText: '옵션 미결제약정 데이터가 비어 있어요',
         });
-        const maxPainCard = page.getByText(
-            catalogMessage('en', 'widgets.options.OptionsMetricsRow.maxPain'),
-            { exact: true }
-        );
+        const maxPainCard = page.getByText('Max Pain', { exact: true });
         const emptyState = page.getByRole('heading', {
             level: 1,
             name: /옵션 시장 정보 없음/,

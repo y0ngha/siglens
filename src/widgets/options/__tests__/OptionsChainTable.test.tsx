@@ -5,7 +5,6 @@ import {
     type OptionsChain,
     type OptionsExpirationMetrics,
 } from '@y0ngha/siglens-core';
-import { catalogMessage } from '@/shared/test-utils/koMessage';
 import { OptionsChainTable } from '@/widgets/options/OptionsChainTable';
 
 vi.mock('@/shared/ui/InfoTooltip', () => ({
@@ -390,14 +389,7 @@ describe('OptionsChainTable', () => {
         it('does not mark any row but keeps the rows when stale', async () => {
             await renderExpanded(true);
             expect(screen.queryByText('📍')).not.toBeInTheDocument();
-            expect(
-                screen.queryByText(
-                    catalogMessage(
-                        'en',
-                        'widgets.options.OptionsMetricsRow.maxPain'
-                    )
-                )
-            ).not.toBeInTheDocument();
+            expect(screen.queryByText('Max Pain')).not.toBeInTheDocument();
             expect(screen.getByText('$150')).toBeInTheDocument();
         });
     });

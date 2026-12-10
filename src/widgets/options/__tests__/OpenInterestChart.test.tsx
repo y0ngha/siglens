@@ -4,7 +4,7 @@ import {
     type OptionsChain,
     type OptionsExpirationMetrics,
 } from '@y0ngha/siglens-core';
-import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OpenInterestChart } from '@/widgets/options/OpenInterestChart';
 
 vi.mock('@/shared/ui/InfoTooltip', () => ({
@@ -265,14 +265,7 @@ describe('OpenInterestChart', () => {
                 oiStale={false}
             />
         );
-        expect(
-            screen.getByText(
-                catalogMessage(
-                    'en',
-                    'widgets.options.OptionsMetricsRow.maxPain'
-                )
-            )
-        ).toBeInTheDocument();
+        expect(screen.getByText('Max Pain')).toBeInTheDocument();
         expect(screen.getByText('현재가')).toBeInTheDocument();
     });
 
@@ -367,14 +360,7 @@ describe('OpenInterestChart', () => {
             expect(
                 container.querySelectorAll('line[stroke-dasharray]')
             ).toHaveLength(1);
-            expect(
-                screen.getByText(
-                    catalogMessage(
-                        'en',
-                        'widgets.options.OptionsMetricsRow.maxPain'
-                    )
-                )
-            ).toBeInTheDocument();
+            expect(screen.getByText('Max Pain')).toBeInTheDocument();
         });
 
         it('omits the Max Pain line and legend entry when stale', () => {
@@ -382,14 +368,7 @@ describe('OpenInterestChart', () => {
             expect(
                 container.querySelectorAll('line[stroke-dasharray]')
             ).toHaveLength(0);
-            expect(
-                screen.queryByText(
-                    catalogMessage(
-                        'en',
-                        'widgets.options.OptionsMetricsRow.maxPain'
-                    )
-                )
-            ).not.toBeInTheDocument();
+            expect(screen.queryByText('Max Pain')).not.toBeInTheDocument();
         });
 
         it('keeps the bars and the current-price line when stale', () => {

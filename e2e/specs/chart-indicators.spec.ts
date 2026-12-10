@@ -1,4 +1,4 @@
-import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -170,10 +170,7 @@ test.describe('chart indicator settings popover', () => {
         // 상태로 검증한다. 'Supertrend'는 추세 카테고리 체크박스이며 exact로
         // substring 충돌을 피한다.
         const supertrend = dialog.getByRole('checkbox', {
-            name: catalogMessage(
-                'en',
-                'widgets.backtesting.record.levelFamily.supertrend'
-            ),
+            name: 'Supertrend',
             exact: true,
         });
         await expect(supertrend).not.toBeChecked();

@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { catalogMessage } from '@/shared/test-utils/koMessage';
 import GlobalError from '../global-error';
 
 describe('GlobalError (root-layout error boundary)', () => {
@@ -28,9 +27,7 @@ describe('GlobalError (root-layout error boundary)', () => {
         render(<GlobalError error={error} reset={vi.fn()} />);
         const alert = screen.getByRole('alert');
         expect(alert).toHaveTextContent('서비스를 불러오지 못했어요');
-        expect(alert).not.toHaveTextContent(
-            catalogMessage('en', 'app.login.error.0c767c')
-        );
+        expect(alert).not.toHaveTextContent('Retry');
     });
 
     it('wires the retry button to reset()', () => {
