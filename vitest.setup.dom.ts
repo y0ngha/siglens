@@ -1,5 +1,17 @@
 import '@testing-library/jest-dom/vitest';
+import * as webStreams from 'node:stream/web';
+import { afterAll } from 'vitest';
+import { snapshotDomPrototypes } from './src/__tests__/utils/domPrototypeGuard';
+import { fillMissingGlobals } from './src/__tests__/utils/fillMissingGlobals';
 import './vitest.setup.base';
+
+// vmForks 풀에서 빠지는 Web Streams 전역(`TextDecoderStream` 등)을 Node 구현으로 채운다. 없으면
+// `response.body.pipeThrough(new TextDecoderStream())`가 ReferenceError로 깨진다(fillMissingGlobals.ts).
+fillMissingGlobals(globalThis, webStreams);
+
+// vmForks 풀에서는 happy-dom을 워커당 한 번만 불러와 전역 클래스(생성자·프로토타입)를 같은 워커의 파일끼리
+// 공유한다. 파일이 거기 붙이거나 바꾼 것을 파일 끝에 되돌린다(vitest.config.ts의 DOM_POOL 주석).
+afterAll(snapshotDomPrototypes());
 
 /**
  * 모든 `render`/`renderHook`을 i18n 프로바이더로 감싼다.
