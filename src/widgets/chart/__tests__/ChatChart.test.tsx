@@ -149,6 +149,11 @@ describe('ChatChart', () => {
         expect(latestProps().showIndicatorMenu).toBe(false);
     });
 
+    it('차트 설정(톱니) 메뉴는 그리지 않는다(시간외 봉이 없어 늘 비활성이다)', () => {
+        renderChart();
+        expect(latestProps().showSettingsMenu).toBe(false);
+    });
+
     it('레벨 제목 여백을 차트 시간축 오른쪽 여백으로 적용한다(차트가 준비되기 전에 와도)', () => {
         renderChart();
         const applyOptions = vi.fn();

@@ -62,15 +62,23 @@ const isChartKind = (value: unknown): value is AgentChartKind =>
 const isPeriod = (value: unknown): value is ChatCompareChartPeriod =>
     AGENT_CHART_PERIODS.some(period => period === value);
 
-const invalid = (reason: string): VisualOutcome => ({
+/**
+ * 한 종목만 담은 compare 요청에 붙는 안내. 모델이 "차트 보여줘"를 compare로 부르고 관계없는 둘째 종목을 채워
+ * 넣거나 캔들 차트가 없다고 답한 적이 있다 — 한 종목 캔들 차트는 `get_bars_indicators`가 직접 그린다.
+ */
+const COMPARE_SINGLE_SYMBOL_HINT =
+    "compare needs 2 or more symbols the user named. For one symbol's candlestick chart call get_bars_indicators instead (it draws the chart itself); never add an unrequested symbol";
+
+const invalid = (reason: string, hint?: string): VisualOutcome => ({
     error: 'invalid_args',
     reason,
+    ...(hint === undefined ? {} : { hint }),
 });
 
-/** 비교 종목 목록 — 대문자·중복 제거 후 2~5개여야 한다. */
-function compareSymbols(args: Record<string, unknown>): string[] | null {
+/** 비교 종목 후보 — 대문자·중복 제거. */
+function distinctCompareSymbols(args: Record<string, unknown>): string[] {
     const list = Array.isArray(args.symbols) ? args.symbols : [];
-    const symbols = [
+    return [
         ...new Set(
             list
                 .filter((s): s is string => typeof s === 'string')
@@ -78,10 +86,6 @@ function compareSymbols(args: Record<string, unknown>): string[] | null {
                 .filter(s => s !== '')
         ),
     ];
-    return symbols.length >= AGENT_COMPARE_SYMBOLS_MIN &&
-        symbols.length <= AGENT_COMPARE_SYMBOLS_MAX
-        ? symbols
-        : null;
 }
 
 function buildFor(
@@ -90,11 +94,17 @@ function buildFor(
     env: VisualBuildEnv
 ): Promise<VisualOutcome> {
     if (kind === 'compare') {
-        const symbols = compareSymbols(args);
-        if (symbols === null)
+        const symbols = distinctCompareSymbols(args);
+        if (
+            symbols.length < AGENT_COMPARE_SYMBOLS_MIN ||
+            symbols.length > AGENT_COMPARE_SYMBOLS_MAX
+        )
             return Promise.resolve(
                 invalid(
-                    `compare needs ${AGENT_COMPARE_SYMBOLS_MIN}-${AGENT_COMPARE_SYMBOLS_MAX} distinct symbols`
+                    `compare needs ${AGENT_COMPARE_SYMBOLS_MIN}-${AGENT_COMPARE_SYMBOLS_MAX} distinct symbols`,
+                    symbols.length === 1
+                        ? COMPARE_SINGLE_SYMBOL_HINT
+                        : undefined
                 )
             );
         return buildCompareBlock(

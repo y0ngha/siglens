@@ -2634,6 +2634,9 @@ describe('getCachedAnalysisTool — 일봉 스냅샷은 다른 타임프레임 �
 
     beforeEach(() => {
         vi.clearAllMocks();
+        // 스냅샷 시각(2026-11-30)이 실제 시계로 오래돼 stale 판정이 바뀌지 않도록 시계를 고정한다.
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-11-30T12:00:00.000Z'));
         findByUserAndSymbol.mockResolvedValue(null);
         findBySymbol.mockResolvedValue([]);
         findRecentForPrompt.mockResolvedValue([]);
@@ -2644,6 +2647,10 @@ describe('getCachedAnalysisTool — 일봉 스냅샷은 다른 타임프레임 �
         getQuote.mockResolvedValue(undefined);
         getCachedBars.mockResolvedValue({ bars: [], indicators: { ma: {} } });
         assetInfo.mockResolvedValue(null);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it.each([

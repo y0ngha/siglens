@@ -195,6 +195,30 @@ describe('showChartTool — 인자 검증', () => {
         }
     );
 
+    it.each([
+        ['한 종목', ['AAPL']],
+        ['중복으로 한 종목', ['AAPL', 'aapl']],
+    ])(
+        'compare %s는 get_bars_indicators를 쓰라는 hint를 단다',
+        async (_label, symbols) => {
+            const result = await run({ kind: 'compare', symbols });
+            expect(result).toMatchObject({ error: 'invalid_args' });
+            expect(result).toHaveProperty(
+                'hint',
+                expect.stringContaining('get_bars_indicators')
+            );
+        }
+    );
+
+    it.each([
+        ['6종목', ['A', 'B', 'C', 'D', 'E', 'F']],
+        ['빈 값', ['', ' ']],
+    ])('compare %s는 hint를 달지 않는다', async (_label, symbols) => {
+        expect(await run({ kind: 'compare', symbols })).not.toHaveProperty(
+            'hint'
+        );
+    });
+
     it.each(['financials', 'options', 'flows', 'dividends'])(
         '%s는 symbol이 필요하다',
         async kind => {

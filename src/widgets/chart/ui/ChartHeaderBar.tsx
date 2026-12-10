@@ -8,15 +8,15 @@
  */
 import type { ReactNode } from 'react';
 import type { OverlayMenuItem } from '@/entities/analysis/lib/chartOverlays/overlayItems';
-import { useExclusiveChartMenu } from '../hooks/useExclusiveChartMenu';
+import {
+    useExclusiveChartMenu,
+    type ChartMenuId,
+} from '../hooks/useExclusiveChartMenu';
 import type { IndicatorBinding } from '../model/indicatorRegistry';
 import type { ToggleSetting } from '../types';
 import { ChartOverlayMenu } from './ChartOverlayMenu';
 import { ChartSettingsMenu } from './ChartSettingsMenu';
 import { IndicatorMenu } from './IndicatorMenu';
-
-const OVERLAYS_UNAVAILABLE = new Set(['overlays'] as const);
-const ALL_AVAILABLE = new Set<never>();
 
 interface ChartHeaderBarProps {
     /** 메뉴 셋 앞의 `flex-1 min-w-0` 칸 — 폭이 모자라면 이 슬롯이 먼저 줄어든다. */
@@ -32,6 +32,11 @@ interface ChartHeaderBarProps {
     /** 수평 레벨 오른쪽 연장 설정 — 연장할 레벨이 없으면 생략한다. */
     levelRightExtend?: ToggleSetting;
     extendedHours?: ToggleSetting;
+    /**
+     * 차트 설정(톱니) 메뉴를 그릴지 — 설정 행이 시간외 거래 표시뿐이라, 시간외 봉을 받지 않는 차트
+     * (SIGLENS AI 답변 차트)에서는 늘 비활성인 메뉴가 되므로 끈다. 기본 `true`.
+     */
+    showSettingsMenu?: boolean;
 }
 
 /**
@@ -50,14 +55,18 @@ export function ChartHeaderBar({
     onHighlightOverlay,
     levelRightExtend,
     extendedHours,
+    showSettingsMenu = true,
 }: ChartHeaderBarProps) {
     // "차트 작도" 메뉴는 항목도 연장 설정도 없으면 렌더되지 않는다 — 열려 있던 상태를 닫아 둬야
     // 항목이 다시 생길 때 사용자가 누르지 않은 팝오버가 열리지 않는다(`useExclusiveChartMenu`).
     const hasOverlayMenu =
         overlayItems.length > 0 || levelRightExtend !== undefined;
-    const chartMenus = useExclusiveChartMenu(
-        hasOverlayMenu ? ALL_AVAILABLE : OVERLAYS_UNAVAILABLE
-    );
+    // 그려지지 않는 메뉴(보조지표·설정을 끈 경우 포함)는 열린 채로 남지 않게 함께 닫는다.
+    const unavailableMenus = new Set<ChartMenuId>();
+    if (!hasOverlayMenu) unavailableMenus.add('overlays');
+    if (!showIndicatorMenu) unavailableMenus.add('indicators');
+    if (!showSettingsMenu) unavailableMenus.add('settings');
+    const chartMenus = useExclusiveChartMenu(unavailableMenus);
 
     return (
         <div className="flex h-8 shrink-0 items-center gap-1 border-b border-secondary-700 px-1 sm:gap-1.5">
@@ -80,10 +89,12 @@ export function ChartHeaderBar({
                 onHighlight={onHighlightOverlay}
                 rightExtend={levelRightExtend}
             />
-            <ChartSettingsMenu
-                menu={chartMenus.bind('settings')}
-                extendedHours={extendedHours}
-            />
+            {showSettingsMenu ? (
+                <ChartSettingsMenu
+                    menu={chartMenus.bind('settings')}
+                    extendedHours={extendedHours}
+                />
+            ) : null}
         </div>
     );
 }

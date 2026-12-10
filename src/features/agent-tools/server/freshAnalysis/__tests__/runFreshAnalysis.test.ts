@@ -124,8 +124,10 @@ import {
 } from '@/features/agent-tools/lib/truncate';
 import {
     __resetFreshSemaphoreForTests,
+    PUBLIC_FALLBACK_MAX_AGE_MS,
     runFreshAnalysisTool,
 } from '@/features/agent-tools/server/freshAnalysis/runFreshAnalysis';
+import { MS_PER_DAY } from '@/shared/config/time';
 import {
     __activeStreamCount,
     __resetActiveStreamsForTests,
@@ -1210,9 +1212,12 @@ describe('cached generatedAt은 kind마다 신뢰도가 다르다', () => {
 
 describe('runFreshAnalysisTool — 회원 실패 시 공개 분석 폴백', () => {
     const freeCtx = { ...ctx, tier: 'free' as const };
+    // 공개 폴백은 7일 안의 분석만 받는다 — 시계를 고정하고 스냅샷은 하루 전 것으로 둔다.
+    const NOW = new Date('2026-11-30T12:00:00.000Z');
+    const DAY_MS = MS_PER_DAY;
     const snapshotRow = {
         tab: 'technical',
-        generatedAt: new Date('2026-10-19T00:00:00.000Z'),
+        generatedAt: new Date(NOW.getTime() - DAY_MS),
         model: 'm',
         locale: 'ko',
         plain: 'p',
@@ -1221,12 +1226,17 @@ describe('runFreshAnalysisTool — 회원 실패 시 공개 분석 폴백', () =
 
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
         m.profile.mockResolvedValue('us-equity');
         m.assetInfo.mockResolvedValue({ name: 'Apple', fmpSymbol: 'AAPL' });
         m.findBySymbol.mockResolvedValue([snapshotRow]);
         m.findRecentForPrompt.mockResolvedValue([]);
         __resetFreshSemaphoreForTests();
         __resetActiveStreamsForTests();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it('회원 + 슬롯 포화(busy) → 공개 스냅샷을 fallback:public으로 돌려준다', async () => {
@@ -1500,6 +1510,62 @@ describe('runFreshAnalysisTool — 회원 실패 시 공개 분석 폴백', () =
             source: 'history',
             timeframe: '4Hour',
             fallback: 'public',
+        });
+    });
+
+    describe('공개 폴백의 나이 상한(7일)', () => {
+        const limit = {
+            status: 'error',
+            error: { code: 'analysis_limit_exceeded', message: 'limit' },
+        };
+        const withAge = (ms: number) =>
+            m.findBySymbol.mockResolvedValue([
+                { ...snapshotRow, generatedAt: new Date(NOW.getTime() - ms) },
+            ]);
+        const call = () =>
+            runFreshAnalysisTool(
+                { symbol: 'AAPL', kind: 'technical' },
+                ctx,
+                rt
+            ) as Promise<Record<string, unknown>>;
+
+        it('1일 전 분석은 받는다', async () => {
+            m.runAnalysis.mockResolvedValue(limit);
+            withAge(DAY_MS);
+            expect(await call()).toMatchObject({ fallback: 'public' });
+        });
+
+        it('정확히 7일 전 분석은 받는다(경계 포함)', async () => {
+            m.runAnalysis.mockResolvedValue(limit);
+            withAge(PUBLIC_FALLBACK_MAX_AGE_MS);
+            expect(await call()).toMatchObject({ fallback: 'public' });
+        });
+
+        it('7일보다 1ms 오래된 분석은 받지 않고 원래 오류를 돌려준다', async () => {
+            m.runAnalysis.mockResolvedValue(limit);
+            withAge(PUBLIC_FALLBACK_MAX_AGE_MS + 1);
+            const r = await call();
+            expect(r.fallback).toBeUndefined();
+            expect(r).toMatchObject({ error: 'analysis_failed' });
+        });
+
+        it('8일 전 분석은 받지 않고 던져진 예외를 그대로 다시 던진다', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            m.runAnalysis.mockRejectedValue(new Error('provider down'));
+            withAge(8 * DAY_MS);
+            await expect(call()).rejects.toThrow('provider down');
+        });
+
+        it('두 달 전 이력 digest도 받지 않는다', async () => {
+            m.runAnalysis.mockResolvedValue(limit);
+            m.findBySymbol.mockResolvedValue([]);
+            m.findRecentForPrompt.mockResolvedValue([
+                { generatedAt: new Date('2026-10-01T00:00:00.000Z') },
+            ]);
+            const r = await call();
+            expect(r.fallback).toBeUndefined();
+            expect(r).toMatchObject({ error: 'analysis_failed' });
         });
     });
 });

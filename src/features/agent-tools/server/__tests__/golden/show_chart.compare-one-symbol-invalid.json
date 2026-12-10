@@ -11,7 +11,8 @@
     "agent": {
         "result": {
             "error": "invalid_args",
-            "reason": "compare needs 2-5 distinct symbols"
+            "reason": "compare needs 2-5 distinct symbols",
+            "hint": "compare needs 2 or more symbols the user named. For one symbol's candlestick chart call get_bars_indicators instead (it draws the chart itself); never add an unrequested symbol"
         },
         "charts": [],
         "refreshedSymbols": []

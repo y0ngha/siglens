@@ -108,9 +108,15 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   names. Measured: ko guest 60,251 -> 60,329, en guest 60,760 -> 60,838;
  *   tool specs 75,869 -> 75,871 chars of JSON; longest description
  *   `get_bars_indicators` 6,818 (unchanged). Budgets unchanged.
+ * - 2026-12-10 (toolset 2026-12-10.1): the SiglensAI audit fixes add the
+ *   single-symbol chart routing (`show_chart` description and routing row),
+ *   the "why did it move" follow-up rule and the `get_guide` retry sentence.
+ *   Measured: ko guest 60,329 -> 60,944; tool specs 75,871 -> 76,441 chars of
+ *   JSON; longest description unchanged. System prompt budget 60,500 ->
+ *   61,000, tool specs budget 76,000 -> 76,500.
  */
-const SYSTEM_PROMPT_CHAR_BUDGET = 60_500;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 76_000;
+const SYSTEM_PROMPT_CHAR_BUDGET = 61_000;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 76_500;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_000;
 const FLOOR_SLACK = 2_000;
 
