@@ -1,6 +1,7 @@
 import type { AgreementRepository } from '@/entities/agreement/api';
 import type { EmailTokenStore } from '@/entities/email-token/types';
 import type { OAuthRevoker } from '@/entities/oauth-account/lib/revokerTypes';
+import type { OAuthProvider } from '@/shared/db/constants';
 import type {
     AuthSessionRecord,
     EmailAuthUserRepository,
@@ -20,7 +21,6 @@ import type {
     RegisterUserError,
     VerifyEmailErrorCode,
 } from '@/shared/lib/auth/types';
-import type { OAuthProvider } from '@/shared/lib/types';
 
 /** OAuth 로그인·가입 입력. `accessToken`·`refreshToken`은 저장 시 암호화된다. */
 export interface SocialLoginUserInput {

@@ -1,4 +1,4 @@
-import type { OAuthProvider } from '@/shared/lib/types';
+import type { OAuthProvider } from '@/shared/db/constants';
 import type {
     OAuthRevoker,
     OAuthRevokerAdapter,

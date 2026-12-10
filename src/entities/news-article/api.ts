@@ -13,19 +13,7 @@ import type { NewsDisplayItem } from '@/shared/lib/types';
 import { withRetry } from '@/shared/lib/withRetry';
 import { NEWS_LOOKBACK_MS } from './lib/newsLookback';
 import { toNewsRow } from './lib/toNewsRow';
-
-/** `news` 테이블 행의 도메인 표현. 표시용 투영(`NewsDisplayItem`)에 영속 전용 필드를 더한다. */
-export interface NewsRow extends NewsDisplayItem {
-    /**
-     * 항상 `null`이다 — 사유는 `toNewsRow`의 주석 참조.
-     * core `EnrichedNewsItem` 형상을 맞추기 위한 placeholder다.
-     */
-    bodyEn: string | null;
-    /** 기사가 속한 심볼 — core `NewsItem`에는 있지만 `NewsDisplayItem`에는 없다. */
-    symbol: string;
-    /** LLM 분석이 붙은 시각. 분석 전에는 null. */
-    analyzedAt: Date | null;
-}
+import type { NewsRow } from './model';
 
 /**
  * 심볼의 `sinceMs` 이내 기사만 고르는 조건. 읽기 쿼리가 모두 같은 창 의미를 쓰도록

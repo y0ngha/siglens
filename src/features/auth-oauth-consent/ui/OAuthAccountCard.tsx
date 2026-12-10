@@ -1,8 +1,9 @@
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import type { OAuthProvider } from '@/shared/db/constants';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_NESTED } from '@/shared/lib/surfaceStyles';
-import type { OAuthProvider, SupportedOAuthProvider } from '@/shared/lib/types';
+import type { SupportedOAuthProvider } from '@/shared/lib/types';
 
 interface OAuthAccountCardProps {
     provider: SupportedOAuthProvider;

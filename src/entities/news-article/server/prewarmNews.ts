@@ -15,7 +15,7 @@ import { type MarketProfileId } from '@/shared/config/marketProfile/types';
 import { PREWARM_PROVIDER_FALLBACK } from '@/shared/config/prewarm';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
-import { DrizzleNewsRepository, type NewsRow } from '../api';
+import { DrizzleNewsRepository } from '../api';
 import { analyzeNewsCards } from '../lib/analyzeNewsCards';
 import { buildAnalysisNewsItems } from '../lib/buildAnalysisNewsItems';
 import {
@@ -28,6 +28,7 @@ import { PREWARM_NEWS_CARD_LIMIT } from '../lib/newsAnalysisConstants';
 import { newsCacheTag } from '../lib/newsCacheTag';
 import { NEWS_ANALYSIS_LOOKBACK_MS } from '../lib/newsLookback';
 import { selectUnanalyzed } from '../lib/selectUnanalyzed';
+import type { NewsRow } from '../model';
 import { withNewsCardAnalysisLock } from './newsCardAnalysisLock';
 
 /**

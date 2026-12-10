@@ -45,7 +45,7 @@ import {
     NO_RECENT_NEWS_SKIP_TTL_SECONDS,
     TRANSIENT_SKIP_TTL_SECONDS,
 } from './lock';
-import type { PrewarmBatchCounts } from './runPrewarmBatch';
+import type { PrewarmBatchCounts } from './types';
 
 /**
  * 프리웜 평이화 마감. 사용자 경로 기본값(15초)보다 넉넉한 30초. 이 호출은 여기 대신

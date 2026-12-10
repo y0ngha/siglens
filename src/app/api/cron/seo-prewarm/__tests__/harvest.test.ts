@@ -92,7 +92,7 @@ vi.mock('@/entities/analysis-plain/server/currentPrice', () => ({
 import { DEEPSEEK_V4_1_FLASH_MODEL } from '@y0ngha/siglens-core';
 import type { SeamOutcome } from '../harvest';
 import { TAB_SEAMS, resolveHarvest } from '../harvest';
-import type { PrewarmBatchCounts } from '../runPrewarmBatch';
+import type { PrewarmBatchCounts } from '../types';
 
 const CTX = {
     symbol: 'AAPL',

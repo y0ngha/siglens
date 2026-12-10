@@ -1,4 +1,4 @@
-import type { NewsRow } from '@/entities/news-article/api';
+import type { NewsRow } from '@/entities/news-article/model';
 import {
     isEnrichedRow,
     toEnrichedNewsItem,

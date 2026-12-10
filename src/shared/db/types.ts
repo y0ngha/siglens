@@ -5,13 +5,13 @@ import type { Sql } from 'postgres';
 import type { Locale } from '@/shared/i18n/locales';
 import type { AuthUserRecord } from '@/shared/lib/auth/types';
 import type {
-    OAuthProvider,
     KoreanTickerEntry,
     KoreanTickerUpsertEntry,
 } from '@/shared/lib/types';
 import type { LlmProvider } from '../config/llmProviders';
 import type {
     EmailReportConsentSource,
+    OAuthProvider,
     EmailReportSymbolMode,
     MailAlertConsentSourceValue,
     MailAlertTopicKindValue,

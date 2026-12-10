@@ -3,7 +3,7 @@ import {
     toNewsImpact,
     toNewsSentiment,
 } from '@/shared/lib/news/newsEnumCoercion';
-import type { NewsRow } from '../api';
+import type { NewsRow } from '../model';
 
 /** `news` 테이블에서 읽은 행 한 건의 형상. */
 export interface NewsDbRow {
