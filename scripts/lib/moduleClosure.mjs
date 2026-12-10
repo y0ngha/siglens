@@ -22,10 +22,14 @@ const RESOLVE_SUFFIXES = [
     '.tsx',
     '.mts',
     '.mjs',
+    '.cts',
+    '.cjs',
     '.js',
+    '.jsx',
     '.json',
     '/index.ts',
     '/index.tsx',
+    '/index.mts',
     '/index.mjs',
     '/index.js',
 ];
@@ -50,7 +54,8 @@ const SPECIFIER_PATTERNS = [
     /\bimport\s*\(\s*(?:\/\*[\s\S]*?\*\/\s*)*['"]([^'"]+)['"]\s*[,)]/g,
     /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
     // vi.mock('x') 등: 목 factory가 importOriginal로 원본을 읽는다.
-    /\bvi\s*\.\s*(?:mock|doMock|unmock|importActual|importMock)\s*\(\s*['"]([^'"]+)['"]/g,
+    // 타입 인자(`vi.importActual<typeof X>('…')`)도 허용한다.
+    /\bvi\s*\.\s*(?:mock|doMock|unmock|importActual|importMock)\s*(?:<[^()]*>)?\s*\(\s*['"]([^'"]+)['"]/g,
     // new URL('./x', import.meta.url)
     /\bnew\s+URL\s*\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g,
 ];
@@ -142,7 +147,13 @@ export function createResolver(root) {
 function expandTemplate(template, fromRel, root) {
     const prefix = template.slice(0, template.indexOf('${'));
     const suffix = template.slice(template.lastIndexOf('}') + 1);
-    if (!prefix.includes('/') || suffix.includes('/')) return null;
+    // 접미사에 확장자가 없으면(`./locales/${x}`) 디렉터리나 확장자 생략 파일을 가리킬 수 있어 정할 수 없다.
+    if (
+        !prefix.includes('/') ||
+        suffix.includes('/') ||
+        !/\.[A-Za-z0-9]+$/.test(suffix)
+    )
+        return null;
     const dirSpecifier = prefix.slice(0, prefix.lastIndexOf('/'));
     const namePrefix = prefix.slice(prefix.lastIndexOf('/') + 1);
     let dir;

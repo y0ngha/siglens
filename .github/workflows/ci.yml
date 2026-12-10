@@ -103,26 +103,131 @@ jobs:
                   yarn i18n:extract --write
                   git diff --exit-code -- messages/
 
-    # 단위 테스트는 러너 여러 대로 쪼갠다. 한 잡에서 1,410개 파일을 돌리면 4 vCPU
-    # 러너에서 약 8분(2026-10-04 실측 471초)인데, 그 시간은 거의 전부 파일별 환경
-    # 준비·import라 러너 수에 반비례해 줄어든다. GitHub 호스티드 러너는 병렬로 붙고
-    # (공개 레포라 분 과금도 없다) 잡당 셋업은 40초 남짓이다.
+    # 단위 테스트 계획: 이번 실행에서 돌릴 테스트 파일과 샤드 수를 정한다(scripts/ci/test-verdicts.mjs).
     #
-    # `--shard`는 파일 경로 해시로 나누므로 모든 샤드를 합치면 전체 스위트와 같다
-    # (로컬 실측: 4샤드 합계 1,410 파일 / 14,764 테스트 = 단일 실행과 동일).
-    # 샤드 수를 바꿀 때는 matrix.shard 배열만 고친다 — 분모는 strategy.job-total이다.
+    # 테스트 파일마다 "import closure(경로·내용) + 스냅샷 + 전역 입력" 해시를 키로 삼고, 같은 키로 통과한 적이
+    # 있으면 다시 돌리지 않는다(판정 캐시). 키가 담지 못하는 입력(파일시스템·하위 프로세스·경로를 정할 수 없는
+    # 동적 import, `src/__tests__/guards/**`, `*.db.test.ts`)이 있는 테스트는 항상 돈다. 캐시는 야간 전체
+    # 실행(nightly.yml)이 캐시 없이 다시 판정해 master 범위에 새로 만들고, PR은 첫 실행부터 그것을 읽는다.
+    # 같은 PR의 다음 push는 자기 앞선 실행이 남긴 캐시(PR 범위)를 읽는다.
     #
-    # fail-fast: false — 한 샤드가 깨져도 나머지를 끝까지 돌려 실패 목록을 한 번에 본다.
-    test:
+    # 계획 스크립트는 PR의 base 사본(`git archive`)에서 실행한다. PR이 자기 판정을 약하게 바꿔 테스트를 건너뛸
+    # 수 없게 하기 위해서다. base에 스크립트가 없으면(도입 PR) 캐시 없이 전체를 돈다.
+    #
+    # 끄는 법: PR에 `ci:full` 라벨을 붙이고 다시 실행하거나, 저장소 변수 SIGLENS_TEST_VERDICT_CACHE=0.
+    test-plan:
         needs: changes
         if: needs.changes.outputs.run == 'true'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pull-requests: read
+        outputs:
+            shards: ${{ steps.plan.outputs.shards }}
+            run-count: ${{ steps.plan.outputs.run-count }}
+            mode: ${{ steps.tool.outputs.mode }}
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Setup dependencies
+              uses: ./.github/actions/setup-deps
+              with:
+                  mode: skip-build
+                  registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
+
+            # mode: cached(판정 캐시 사용) | full(전부 돌리고 기록) | fresh(전부 돌리고 캐시를 새로 만든다, 야간).
+            - name: Choose planner and mode
+              id: tool
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  EVENT: ${{ github.event_name }}
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                  PR: ${{ github.event.pull_request.number }}
+                  # 저장소 변수가 없으면 null이고, 표현식의 타입 맞추기에서 null은 0이 되어 '0'과 같아진다.
+                  # 빈 문자열로 바꿔 비교한다.
+                  CACHE_SWITCH: ${{ vars.SIGLENS_TEST_VERDICT_CACHE || '' }}
+              run: |
+                  mkdir -p .ci/plan/tool/scripts
+                  if [ "$EVENT" != "pull_request" ]; then
+                      cp -R scripts/ci scripts/lib .ci/plan/tool/scripts/
+                      echo "mode=fresh" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  mode=cached
+                  git fetch --no-tags --depth=1 origin "$BASE_SHA"
+                  if git archive "$BASE_SHA" scripts/ci scripts/lib 2>/dev/null | tar -x -C .ci/plan/tool \
+                      && [ -f .ci/plan/tool/scripts/ci/test-verdicts.mjs ]; then
+                      echo "planner: base ${BASE_SHA}"
+                  else
+                      echo "::notice::base에 테스트 판정 캐시 스크립트가 없어 이번 실행은 전부 돌린다."
+                      rm -rf .ci/plan/tool/scripts && mkdir -p .ci/plan/tool/scripts
+                      cp -R scripts/ci scripts/lib .ci/plan/tool/scripts/
+                      mode=full
+                  fi
+                  if [ "$CACHE_SWITCH" = "0" ]; then mode=full; fi
+                  # 라벨은 이벤트 페이로드가 아니라 지금 값을 읽는다(재실행은 처음 이벤트의 라벨을 본다).
+                  # 읽지 못하면 안전한 쪽(전부 돌리기)으로 간다.
+                  if ! labels=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR}/labels" --jq '.[].name'); then
+                      echo "::warning::PR 라벨을 읽지 못해 이번 실행은 전부 돌린다."
+                      mode=full
+                  elif printf '%s\n' "$labels" | grep -qx 'ci:full'; then
+                      mode=full
+                  fi
+                  echo "mode=${mode}" >> "$GITHUB_OUTPUT"
+
+            - name: Restore test verdict cache
+              if: steps.tool.outputs.mode == 'cached'
+              uses: actions/cache/restore@v4
+              with:
+                  path: .ci/verdicts
+                  key: test-verdicts-v1-${{ github.run_id }}
+                  restore-keys: test-verdicts-v1-
+
+            - name: Plan
+              id: plan
+              env:
+                  MODE: ${{ steps.tool.outputs.mode }}
+              run: |
+                  NODE_OPTIONS=--no-experimental-webstorage yarn vitest list --filesOnly --json=.ci/list.json > /dev/null
+                  disabled=""
+                  [ "$MODE" != "cached" ] && disabled="--disabled"
+                  node .ci/plan/tool/scripts/ci/test-verdicts.mjs plan --tests .ci/list.json \
+                      --manifest .ci/verdicts/manifest.json --out .ci/plan $disabled
+                  # 기록 잡이 계획 때와 같은 manifest·스크립트로 판정을 반영하도록 함께 올린다.
+                  [ -f .ci/verdicts/manifest.json ] && cp .ci/verdicts/manifest.json .ci/plan/manifest.json
+                  echo "$MODE" > .ci/plan/mode.txt
+                  shards=$(node -p "require('./.ci/plan/summary.json').shards")
+                  echo "run-count=$(node -p "require('./.ci/plan/summary.json').run")" >> "$GITHUB_OUTPUT"
+                  # 돌릴 파일이 없으면 test 잡은 run-count 조건으로 건너뛴다. 빈 matrix는 잡 조건보다 먼저
+                  # 평가되면 오류가 나므로 그때도 [1]을 넘긴다.
+                  echo "shards=$(node -p "JSON.stringify(Array.from({length: Math.max(1, ${shards})}, (_, i) => i + 1))")" >> "$GITHUB_OUTPUT"
+                  {
+                      echo "### 단위 테스트 계획 (${MODE})"
+                      echo '```json'
+                      cat .ci/plan/summary.json
+                      echo '```'
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: test-plan
+                  path: .ci/plan
+                  include-hidden-files: true
+                  retention-days: 3
+
+    # 계획이 고른 파일만 샤드로 나눠 돌린다. 샤드 수는 돌릴 파일 수에 비례한다(1~4, FILES_PER_SHARD).
+    # `--shard`는 파일 경로 해시로 나누므로 모든 샤드를 합치면 계획의 파일 목록과 같다.
+    # fail-fast: false — 한 샤드가 깨져도 나머지를 끝까지 돌려 실패 목록을 한 번에 본다.
+    test:
+        needs: [changes, test-plan]
+        if: needs.changes.outputs.run == 'true' && needs.test-plan.outputs.run-count != '0'
         runs-on: ubuntu-latest
         permissions:
             contents: read
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3, 4]
+                shard: ${{ fromJSON(needs.test-plan.outputs.shards) }}
         steps:
             - uses: actions/checkout@v4
 
@@ -147,8 +252,35 @@ jobs:
                   key: vitest-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-${{ github.run_id }}
                   restore-keys: vitest-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-
 
+            - uses: actions/download-artifact@v4
+              with:
+                  name: test-plan
+                  path: .ci/plan
+
+            # 캐시를 쓰는 실행은 계획의 파일 목록만 넘긴다(vitest 필터는 경로 부분 일치라 더 넓게 잡힐 수는
+            # 있어도 빠지지는 않는다). 전부 도는 실행은 목록 없이 돌린다. 판정 기록용 JSON 보고서를 함께 쓴다.
             - name: Test (shard ${{ matrix.shard }}/${{ strategy.job-total }})
-              run: yarn test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+              run: |
+                  files=()
+                  if [ "$(cat .ci/plan/mode.txt)" = "cached" ]; then
+                      mapfile -t files < .ci/plan/run.txt
+                  fi
+                  yarn test --shard=${{ matrix.shard }}/${{ strategy.job-total }} \
+                      --reporter=default --reporter=json \
+                      --outputFile.json=.ci/reports/report-${{ matrix.shard }}.json \
+                      "${files[@]}"
+
+            # 샤드가 성공했을 때만 올린다. 실행 단위 오류(처리되지 않은 rejection, 워커 크래시, teardown 오류)는
+            # JSON 보고서의 파일별 결과에 안 보여서, 실패한 샤드의 보고서를 기록하면 실패가 통과 기록으로 남는다.
+            - name: Upload test report
+              if: success()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: test-report-${{ matrix.shard }}
+                  path: .ci/reports
+                  include-hidden-files: true
+                  retention-days: 3
+                  if-no-files-found: ignore
 
             # 야간 실행에서만: 샤드마다 만든 모듈 캐시를 모아 아래 잡이 하나로 저장한다.
             - name: Upload vitest module cache
@@ -192,8 +324,50 @@ jobs:
     # Required-check gate: always runs so path-skipped `static`/`test` never leave a
     # required check stuck "pending". Mark THIS job required (not `static`/`test`).
     # 매트릭스 잡의 `needs.test.result`는 샤드 전체의 합산 결과다(하나라도 실패면 failure).
+    # 샤드 보고서로 판정 캐시를 갱신해 저장한다. 통과한 파일(전부 건너뛴 파일 제외)의 키를 넣고, 실패한 파일의
+    # 키를 지운다. 테스트가 실패한 실행도 통과한 파일은 기록한다. 계획 때의 스크립트·manifest를 그대로 쓴다.
+    # PR 실행은 PR 범위에, 야간 실행은 master 범위에 저장된다(fresh: 이번 결과만으로 새로 만든다).
+    test-verdicts-save:
+        needs: [test-plan, test]
+        if: ${{ !cancelled() && needs.test-plan.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'failure') }}
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/download-artifact@v4
+              with:
+                  name: test-plan
+                  path: .ci/plan
+
+            - uses: actions/download-artifact@v4
+              with:
+                  pattern: test-report-*
+                  path: .ci/reports
+                  merge-multiple: true
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+
+            # 보고서의 파일 경로는 러너의 작업 디렉터리 기준 절대 경로다. 이 잡의 작업 디렉터리도 같다.
+            - name: Record verdicts
+              run: |
+                  fresh=""
+                  [ "$(cat .ci/plan/mode.txt)" = "fresh" ] && fresh="--fresh"
+                  mkdir -p .ci/verdicts
+                  node .ci/plan/tool/scripts/ci/test-verdicts.mjs record --keys .ci/plan/keys.json \
+                      --manifest .ci/plan/manifest.json --reports .ci/reports \
+                      --out .ci/verdicts/manifest.json $fresh
+
+            - name: Save test verdict cache
+              uses: actions/cache/save@v4
+              with:
+                  path: .ci/verdicts
+                  # 같은 실행의 재시도(re-run)도 새 항목으로 저장되게 시도 번호를 넣는다.
+                  key: test-verdicts-v1-${{ github.run_id }}-${{ github.run_attempt }}
+
     ci-required:
-        needs: [changes, static, test]
+        needs: [changes, static, test-plan, test]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -204,6 +378,9 @@ jobs:
                   fi
                   if [ "${{ needs.static.result }}" = "failure" ] || [ "${{ needs.static.result }}" = "cancelled" ]; then
                       echo "static checks failed"; exit 1
+                  fi
+                  if [ "${{ needs.test-plan.result }}" = "failure" ] || [ "${{ needs.test-plan.result }}" = "cancelled" ]; then
+                      echo "test plan failed"; exit 1
                   fi
                   if [ "${{ needs.test.result }}" = "failure" ] || [ "${{ needs.test.result }}" = "cancelled" ]; then
                       echo "tests failed"; exit 1
