@@ -4,6 +4,7 @@ import {
     buildMailAlertFearGreedUrl,
     buildMailAlertHubUrl,
     buildMailAlertManageUrl,
+    buildMailAlertMarketWrapUrl,
     buildMailAlertSymbolUrl,
     buildMailAlertUnsubscribeApiUrl,
     buildMailAlertUnsubscribePageUrl,
@@ -125,6 +126,7 @@ describe('본문 콘텐츠 링크', () => {
             buildMailAlertSymbolUrl(SITE, 'ko', 'AAPL'),
             buildMailAlertFearGreedUrl(SITE, 'ko', 'us'),
             buildMailAlertHubUrl(SITE, 'ko', 'golden_cross'),
+            buildMailAlertMarketWrapUrl(SITE, '/market/daily/us/2026-12-09'),
         ];
 
         urls.forEach(url => {
@@ -162,5 +164,15 @@ describe('본문 콘텐츠 링크', () => {
         expect(
             buildMailAlertHubUrl(SITE, 'ko', 'cci_bullish_cross')
         ).toBeNull();
+    });
+});
+
+describe('아침 시장 요약 링크', () => {
+    it('글 경로를 한국어 주소로 잇고 UTM을 싣는다(글은 한국어만 있다)', () => {
+        expect(
+            buildMailAlertMarketWrapUrl(SITE, '/market/daily/us/2026-12-09')
+        ).toBe(
+            `${SITE}/market/daily/us/2026-12-09?utm_source=email&utm_medium=email&utm_campaign=${MAIL_ALERT_UTM_CAMPAIGN}`
+        );
     });
 });

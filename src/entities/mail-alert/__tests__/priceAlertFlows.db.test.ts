@@ -88,6 +88,7 @@ describe.skipIf(!URL)(
             return {
                 launched: true,
                 signingReady: true,
+                marketWrapOpen: () => false,
                 subscribers,
                 users: {
                     findByEmail: async (email: string) =>

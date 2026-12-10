@@ -306,6 +306,7 @@ interface SetupOptions {
     readonly cookieId?: string | null;
     readonly launched?: boolean;
     readonly signingReady?: boolean;
+    readonly marketWrapOpen?: boolean;
     readonly priceAlertsEnabled?: boolean;
     readonly rateLimit?: MailAlertFlowDeps['rateLimit'];
 }
@@ -327,6 +328,7 @@ function setup(options: SetupOptions = {}): Setup {
     const deps: MailAlertFlowDeps = {
         launched: options.launched ?? true,
         signingReady: options.signingReady ?? true,
+        marketWrapOpen: () => options.marketWrapOpen ?? true,
         subscribers,
         priceAlerts,
         priceAlertsEnabled: options.priceAlertsEnabled ?? true,
@@ -955,6 +957,64 @@ describe('getSymbolMailAlertState', () => {
             accountEmail: null,
         });
         expect(cookie.clear).toHaveBeenCalledTimes(1);
+    });
+});
+
+const MARKET_WRAP = { kind: 'market_wrap', market: 'us' } as const;
+
+describe('아침 시장 요약 항목의 공개 문', () => {
+    it('닫혀 있으면 조작한 입력으로도 코드 확인 단계에서 거절하고 저장하지 않는다', async () => {
+        const context = setup({ marketWrapOpen: false });
+        const code = await issueCode(context, 'a@example.com');
+        const addTopic = vi.spyOn(context.subscribers, 'addTopic');
+
+        const result = await confirmMailAlertFlow(context.deps, {
+            email: 'a@example.com',
+            code,
+            topicInput: MARKET_WRAP,
+        });
+
+        expect(result).toEqual({ status: 'invalid' });
+        expect(addTopic).not.toHaveBeenCalled();
+        expect(context.subscribers.rows.size).toBe(0);
+    });
+
+    it('닫혀 있으면 항목 추가도 거절하고 저장하지 않는다', async () => {
+        const context = setup({ account: user(), marketWrapOpen: false });
+        const addTopic = vi.spyOn(context.subscribers, 'addTopic');
+
+        await expect(
+            addMailAlertTopicFlow(context.deps, MARKET_WRAP)
+        ).resolves.toEqual({ status: 'invalid' });
+        expect(addTopic).not.toHaveBeenCalled();
+    });
+
+    it('닫혀 있으면 상태 조회는 unavailable이다', async () => {
+        const { deps } = setup({ marketWrapOpen: false });
+
+        await expect(getMailAlertState(deps, MARKET_WRAP)).resolves.toEqual({
+            status: 'unavailable',
+        });
+    });
+
+    it('닫혀 있어도 다른 종류의 항목은 그대로 받는다', async () => {
+        const context = setup({ account: user(), marketWrapOpen: false });
+
+        await expect(
+            addMailAlertTopicFlow(context.deps, SYMBOL)
+        ).resolves.toMatchObject({ status: 'subscribed' });
+    });
+
+    it('열려 있으면 받는다', async () => {
+        const context = setup({ account: user(), marketWrapOpen: true });
+
+        await expect(
+            addMailAlertTopicFlow(context.deps, MARKET_WRAP)
+        ).resolves.toMatchObject({ status: 'subscribed' });
+        const [row] = [...context.subscribers.rows.values()];
+        expect(context.subscribers.topics.get(row?.id ?? '')).toEqual([
+            { kind: 'market_wrap', key: 'us' },
+        ]);
     });
 });
 

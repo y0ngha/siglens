@@ -3,10 +3,12 @@ import { validateWatchlistSymbol } from '@/entities/watchlist/lib/validateWatchl
 import type {
     MailAlertFearGreedMarket,
     MailAlertItem,
+    MailAlertMarketWrapMarket,
     MailAlertTopic,
 } from '../model';
 import {
     MAIL_ALERT_FEAR_GREED_MARKETS,
+    MAIL_ALERT_MARKET_WRAP_MARKETS,
     MAIL_ALERT_SIGNAL_TYPES,
 } from './mailAlertConstants';
 
@@ -26,6 +28,8 @@ export function topicToRow(topic: MailAlertTopic): MailAlertTopicRow {
             return { kind: 'fear_greed', key: topic.market };
         case 'symbol_fear_greed':
             return { kind: 'symbol_fear_greed', key: topic.symbol };
+        case 'market_wrap':
+            return { kind: 'market_wrap', key: topic.market };
     }
 }
 
@@ -41,6 +45,10 @@ function isSignalType(value: string): value is SignalType {
 
 function isFearGreedMarket(value: string): value is MailAlertFearGreedMarket {
     return MAIL_ALERT_FEAR_GREED_MARKETS.some(market => market === value);
+}
+
+function isMarketWrapMarket(value: string): value is MailAlertMarketWrapMarket {
+    return MAIL_ALERT_MARKET_WRAP_MARKETS.some(market => market === value);
 }
 
 /** 저장된 행 → 항목. 모르는 종류·값(허용 목록에서 빠진 옛 행 등)은 `null`이라 호출자가 건너뛴다. */
@@ -63,6 +71,10 @@ export function rowToTopic(row: {
         case 'fear_greed':
             return isFearGreedMarket(row.key)
                 ? { kind: 'fear_greed', market: row.key }
+                : null;
+        case 'market_wrap':
+            return isMarketWrapMarket(row.key)
+                ? { kind: 'market_wrap', market: row.key }
                 : null;
         default:
             return null;
@@ -104,7 +116,21 @@ export function parseTopicInput(
             ? { kind: 'fear_greed', market: value }
             : null;
     }
+    if (kind === 'market_wrap') {
+        const value = readField(input, 'market');
+        return value !== null && isMarketWrapMarket(value)
+            ? { kind: 'market_wrap', market: value }
+            : null;
+    }
     return null;
+}
+
+/** 아침 시장 요약의 반복 방지 키. 세션 날짜가 들어 있어 같은 세션만 막고 다음 세션은 새 키다. */
+export function marketWrapKey(
+    market: MailAlertMarketWrapMarket,
+    sessionDate: string
+): string {
+    return `market_wrap:${market}:${sessionDate}`;
 }
 
 /**
@@ -112,6 +138,7 @@ export function parseTopicInput(
  * 안에서는 걸러진다.
  *
  * - 신호: (시장, 종목, 유형). 공포·탐욕: (시장, 구간). 종목 공포·탐욕: (종목, 구간).
+ * - 아침 시장 요약: (시장, 세션 날짜) — 같은 세션의 글은 한 번만 보낸다.
  * - 추세: (시장, 종목) — 종목당 7일에 한 줄이다. 같은 종목의 추세 판정은 사흘 안에 옛 값으로 돌아오는 일이 잦아
  *   (2017~2026 65종목 재생 측정에서 41.8%) 바뀐 방향마다 따로 알리면 같은 종목이 거의 매주 올라온다.
  * - 가격대: (시장, 종목, 분석 시각, 선의 종류, 가격). 진입 구간과 무효화 기준: (시장, 종목, 분석 시각, 구간 위치) — 같은
@@ -125,6 +152,8 @@ export function suppressionKey(item: MailAlertItem): string {
             return `f:${item.market}:${item.zone}`;
         case 'symbol_fear_greed':
             return `sf:${item.symbol}:${item.zone}`;
+        case 'market_wrap':
+            return marketWrapKey(item.market, item.sessionDate);
         case 'change': {
             const { change } = item;
             const prefix = `${item.market}:${item.symbol}`;

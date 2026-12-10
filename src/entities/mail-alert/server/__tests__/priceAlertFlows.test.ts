@@ -347,6 +347,7 @@ function setup(options: SetupOptions = {}): Setup {
     const deps: PriceAlertFlowDeps = {
         launched: options.launched ?? true,
         signingReady: true,
+        marketWrapOpen: () => false,
         subscribers,
         users: {
             findByEmail: async email =>

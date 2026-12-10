@@ -4,6 +4,7 @@ import type {
     MailAlertChange,
     MailAlertFearGreedItem,
     MailAlertFearGreedMarket,
+    MailAlertMarketWrapItem,
     MailAlertMineItem,
     MailAlertPriceAlertItem,
     MailAlertSignalItem,
@@ -77,6 +78,11 @@ export interface PlanMailAlertInput {
      * 키가 없다. 없으면 종목 공포 탐욕 줄은 싣지 않는다.
      */
     readonly symbolFearGreed?: ReadonlyMap<string, MailAlertFearGreedEntry>;
+    /**
+     * 이번 알림 날짜에 보낼 아침 시장 요약(마감 글에서 만든 항목). 오늘 싣지 않는 날(일·월 아침, 휴장), 글이 아직
+     * 없는 최종 슬롯, 닫힌 스위치는 `null`이거나 없다. 받는 항목에 그 시장의 `market_wrap`이 있는 구독자만 싣는다.
+     */
+    readonly marketWrap?: MailAlertMarketWrapItem | null;
     /** 최근 `MAIL_ALERT_SUPPRESS_DAYS`일 안에 이미 보낸 항목 키(`suppressionKey`). */
     readonly suppressed: ReadonlySet<string>;
     /**
@@ -100,7 +106,9 @@ export interface MailAlertHubSection {
 
 export interface MailAlertPlan {
     readonly sections: {
-        /** 가장 먼저 싣는다 — 사용자가 직접 요청한 알림이다. */
+        /** 아침 시장 요약. 항목이 있으면 메일의 맨 앞 섹션이다(0 또는 1건). */
+        readonly marketWrap: readonly MailAlertMarketWrapItem[];
+        /** 사용자가 직접 요청한 알림이다. 시장 요약 다음에 싣는다. */
         readonly priceAlerts: readonly MailAlertPriceAlertItem[];
         /** 끝낸 알림 안내. 가격대 알림 섹션 안에서 충족 줄 뒤에 싣는다. */
         readonly voidedPriceAlerts: readonly MailAlertVoidedPriceAlertItem[];
@@ -297,6 +305,27 @@ function fearGreedItemsOf(input: PlanMailAlertInput): FearGreedPick {
     };
 }
 
+interface MarketWrapPick {
+    readonly items: readonly MailAlertMarketWrapItem[];
+    readonly suppressedKeys: readonly string[];
+}
+
+/** 이 구독자가 받는 시장의 아침 요약 한 건. 같은 세션을 최근에 보냈으면 싣지 않는다. */
+function marketWrapItemsOf(input: PlanMailAlertInput): MarketWrapPick {
+    const item = input.marketWrap ?? null;
+    const subscribed =
+        item !== null &&
+        input.topics.some(
+            topic =>
+                topic.kind === 'market_wrap' && topic.market === item.market
+        );
+    if (item === null || !subscribed) return { items: [], suppressedKeys: [] };
+    const key = suppressionKey(item);
+    return input.suppressed.has(key)
+        ? { items: [], suppressedKeys: [key] }
+        : { items: [item], suppressedKeys: [] };
+}
+
 interface SymbolFearGreedPick {
     readonly items: readonly MailAlertSymbolFearGreedItem[];
     readonly suppressedKeys: readonly string[];
@@ -390,7 +419,9 @@ export function keepFiredPriceAlerts(
  * - 신호별 새 종목: 신호 주제마다 두 시장의 새 에피소드. 담은 종목 섹션에 실린 신호 줄과 같은 키(시장, 종목, 유형)의
  *   후보는 다시 싣지 않고, 변동률 절댓값 순으로 `MAIL_ALERT_MAX_HUB_ROWS`개까지 싣는다.
  * - 공포·탐욕: 구독한 시장 중 극단 구간에 진입한 시장, 그리고 종목 공포 탐욕 항목 중 극단 구간에 진입한 종목.
- * - 가격대 알림: 발송기가 판정한 알림을 걸러내지 않고 맨 앞 섹션에 싣는다(키는 `p:<알림 id>`).
+ * - 아침 시장 요약: 그 시장의 `market_wrap` 항목이 있는 구독자에게 맨 앞 섹션으로 싣는다(키는
+ *   `market_wrap:<시장>:<세션 날짜>`). 같은 세션은 반복 방지 창 안에서 한 번만 나간다.
+ * - 가격대 알림: 발송기가 판정한 알림을 걸러내지 않고 시장 요약 다음 섹션에 싣는다(키는 `p:<알림 id>`).
  * - 이미 최근에 보낸 항목은 모든 섹션에서 뺀다. 빈 결과면 호출자가 아무것도 보내지도 기록하지도 않는다.
  */
 export function planMailAlertItems(input: PlanMailAlertInput): MailAlertPlan {
@@ -431,8 +462,10 @@ export function planMailAlertItems(input: PlanMailAlertInput): MailAlertPlan {
         .filter(section => section.items.length > 0);
     const fearGreed = fearGreedItemsOf(input);
     const symbolFearGreed = symbolFearGreedItemsOf(input);
+    const marketWrap = marketWrapItemsOf(input);
     return {
         sections: {
+            marketWrap: marketWrap.items,
             priceAlerts: input.priceAlerts,
             voidedPriceAlerts: input.voidedPriceAlerts,
             fearGreed: fearGreed.items,
@@ -447,6 +480,7 @@ export function planMailAlertItems(input: PlanMailAlertInput): MailAlertPlan {
             ...hubPicks.flatMap(pick => pick.overflowKeys),
         ],
         itemKeys: [
+            ...marketWrap.items.map(suppressionKey),
             ...input.priceAlerts.map(priceAlertItemKey),
             ...input.voidedPriceAlerts.map(voidedPriceAlertItemKey),
             ...[
@@ -463,6 +497,7 @@ export function planMailAlertItems(input: PlanMailAlertInput): MailAlertPlan {
                 ...hubPicks.flatMap(pick => pick.suppressedKeys),
                 ...fearGreed.suppressedKeys,
                 ...symbolFearGreed.suppressedKeys,
+                ...marketWrap.suppressedKeys,
             ].filter(key => input.suppressed.has(key))
         ).size,
     };

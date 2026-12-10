@@ -83,6 +83,23 @@ describe('createMailAlertDeps', () => {
         expect(deps.priceAlertsEnabled).toBe(true);
     });
 
+    it('marketWrapOpen은 시행일 문과 킬 스위치를 함께 본다', async () => {
+        const deps = await createMailAlertDeps();
+        const now = new Date('2026-12-10T00:00:00Z');
+        vi.stubEnv('MARKET_WRAP_MAIL_POLICY_EFFECTIVE_AT', '');
+        expect(deps.marketWrapOpen(now)).toBe(false);
+
+        vi.stubEnv('MARKET_WRAP_MAIL_POLICY_EFFECTIVE_AT', '2026-12-05');
+        expect(deps.marketWrapOpen(now)).toBe(true);
+        expect(deps.marketWrapOpen(new Date('2026-12-01T00:00:00Z'))).toBe(
+            false
+        );
+
+        vi.stubEnv('MARKET_WRAP_MAIL_ENABLED', 'false');
+        expect(deps.marketWrapOpen(now)).toBe(false);
+        vi.unstubAllEnvs();
+    });
+
     it('서명 비밀이 없으면 signingReady가 거짓이고 어떤 링크도 맞지 않는다', async () => {
         mocks.secret.value = null;
         const deps = await createMailAlertDeps();

@@ -23,7 +23,15 @@ export type MailAlertTopic =
           readonly market: MailAlertFearGreedMarket;
       }
     /** 종목 하나의 공포 탐욕 지수가 극단 구간에 들어설 때. 대상은 `symbol`과 같다(미국·한국 주식과 ETF). */
-    | { readonly kind: 'symbol_fear_greed'; readonly symbol: string };
+    | { readonly kind: 'symbol_fear_greed'; readonly symbol: string }
+    /** 아침 미국 증시 마감 요약. 지금은 미국 하나다(키 `us`). */
+    | {
+          readonly kind: 'market_wrap';
+          readonly market: MailAlertMarketWrapMarket;
+      };
+
+/** 아침 시장 요약 메일을 받을 수 있는 시장. */
+export type MailAlertMarketWrapMarket = 'us';
 
 /** 처음 신청한 화면. `mail_alert_subscribers.consent_source`의 허용 값과 같다. */
 export type MailAlertConsentSource =
@@ -32,7 +40,9 @@ export type MailAlertConsentSource =
     | 'signal_hub'
     | 'settings'
     /** 시그렌즈 AI 대화에서 만든 가격대 알림. */
-    | 'agent_chat';
+    | 'agent_chat'
+    /** 매일 시장 글 화면(`/market/daily`)에서 신청한 아침 시장 요약 메일. */
+    | 'market_daily';
 
 /** 메일 한 통에 실리는 항목. `section`은 "담은 종목"(mine)과 "신호별 새 종목"(hub)을 가른다. */
 export type MailAlertItem =
@@ -62,7 +72,54 @@ export type MailAlertItem =
           readonly date: string;
           readonly score: number;
       }
+    | MailAlertMarketWrapItem
     | MailAlertChangeItem;
+
+/** 아침 요약 메일 표의 한 줄이 가리키는 값. 이름은 템플릿이 카탈로그 키로 옮긴다. */
+export const MARKET_WRAP_ROW_KEYS = [
+    'spx',
+    'nasdaq',
+    'dow',
+    'russell',
+    'vix',
+    'us10y',
+    'gold',
+] as const;
+export type MarketWrapRowKey = (typeof MARKET_WRAP_ROW_KEYS)[number];
+
+/** 아침 요약 표의 한 줄. 값은 스냅샷 그대로이고(`us10y`만 %, 나머지는 시세), 등락률을 모르는 줄은 `null`이다. */
+export interface MarketWrapMailRow {
+    readonly key: MarketWrapRowKey;
+    readonly value: number;
+    readonly changePct: number | null;
+}
+
+/** 다음 거래일 일정 한 줄. 시각은 한국 시간이다(`kstDate`는 `YYYY-MM-DD`, `timeKst`는 `HH:mm`). 메일이 보내는 날과 다른 날이면 템플릿이 날짜를 붙인다. */
+export interface MarketWrapMailScheduleRow {
+    readonly kstDate: string;
+    readonly timeKst: string;
+    readonly label: string;
+}
+
+/**
+ * 아침 미국 증시 마감 요약(`market_wrap`) 한 건. 마감 글(`market_articles`)의 표 스냅샷이 숫자의 유일한 출처이고
+ * `summary`는 글의 서술 요약이다 — 서술이 없는 글(`data_only`)은 `null`이라 표만 나간다.
+ */
+export interface MailAlertMarketWrapItem {
+    readonly kind: 'market_wrap';
+    readonly market: MailAlertMarketWrapMarket;
+    /** 마감한 미국 세션의 ET 날짜(`YYYY-MM-DD`). */
+    readonly sessionDate: string;
+    readonly title: string;
+    /** 줄바꿈(`\n`)이 들어 있을 수 있다. */
+    readonly summary: string | null;
+    /** 스냅샷에 있는 줄만(없는 값은 줄을 만들지 않는다). */
+    readonly rows: readonly MarketWrapMailRow[];
+    /** 다음 거래일 지표 일정, 최대 `MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE`줄. */
+    readonly nextSession: readonly MarketWrapMailScheduleRow[];
+    /** 글 주소(사이트 상대 경로). */
+    readonly url: string;
+}
 
 /**
  * 종목의 달라진 점 하나(코어가 두 종가 사이를 읽은 결과를 메일이 말하는 모양으로 옮긴 것). 가격은 그 분석이 만든

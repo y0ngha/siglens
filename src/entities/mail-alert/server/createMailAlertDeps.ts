@@ -7,6 +7,10 @@ import { readEmailReportSecret } from '@/entities/email-report/emailReportSecret
 import { verifyReportValue } from '@/entities/email-report/lib/reportSignature';
 import { createEmailTokenStore } from '@/entities/email-token/api';
 import { getClientIp } from '@/shared/api/getClientIp';
+import {
+    isMarketWrapMailEnabled,
+    isMarketWrapMailOpen,
+} from '@/shared/api/marketWrapMailEnabled';
 import { checkFixedWindowRateLimit } from '@/shared/cache/fixedWindowRateLimit';
 import { getRedisReaderWriter } from '@/shared/cache/redisClient';
 import { getDatabaseClient } from '@/shared/db/client';
@@ -41,6 +45,8 @@ export async function createMailAlertDeps(): Promise<MailAlertFlowDeps> {
     return {
         launched: isMailAlertLaunched(),
         signingReady: secret !== null,
+        marketWrapOpen: now =>
+            isMarketWrapMailEnabled() && isMarketWrapMailOpen(now),
         subscribers: new DrizzleMailAlertSubscriberRepository(db),
         priceAlerts: new DrizzlePriceAlertRepository(db),
         priceAlertsEnabled: isPriceAlertLaunched(),

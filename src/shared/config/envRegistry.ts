@@ -441,6 +441,20 @@ export const ENV_REGISTRY = [
         note: 'Local verification only: ISO time the market-report cron treats as now. Ignored when NODE_ENV is production, which includes a local `yarn start`; works only under `next dev` and tests.',
     },
     {
+        name: 'MARKET_WRAP_MAIL_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Morning US market-wrap mail section kill switch; unset = enabled, false/0/off/no sends the other alert items without it.',
+    },
+    {
+        name: 'MARKET_WRAP_MAIL_POLICY_EFFECTIVE_AT',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'ISO date-time the privacy policy version listing the market_wrap mail topic takes effect; unset, unreadable or in the future = the topic cannot be subscribed to or sent.',
+    },
+    {
         // SSM 전용(운영 안전장치). report/off로 두면 check-env.sh가 배포마다 경고한다.
         name: 'MIGRATION_GATE',
         requirement: 'override',

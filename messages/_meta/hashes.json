@@ -5231,5 +5231,20 @@
     "features.watchlist.section.emptyBody": "9968dfbae832",
     "features.portfolio-management.PortfolioSection.holdingQuantity": "5826941ff60e",
     "features.portfolio-management.PortfolioSection.holdingAverage": "db3338895204",
-    "features.ticker-search.addMode.alreadyAdded": "233d6f628275"
+    "features.ticker-search.addMode.alreadyAdded": "233d6f628275",
+    "entities.mail-alert.email.sectionMarketWrap": "c97f589d4849",
+    "entities.mail-alert.email.marketWrapTableOnly": "bac055939a41",
+    "entities.mail-alert.email.marketWrapRowSpx": "793fc8e7be1a",
+    "entities.mail-alert.email.marketWrapRowNasdaq": "caae93d2b028",
+    "entities.mail-alert.email.marketWrapRowDow": "d73602174ce3",
+    "entities.mail-alert.email.marketWrapRowRussell": "832926d4c2dd",
+    "entities.mail-alert.email.marketWrapRowVix": "5fa3432b6cba",
+    "entities.mail-alert.email.marketWrapRowUs10y": "9fe117724daa",
+    "entities.mail-alert.email.marketWrapRowGold": "cf5632c7ab52",
+    "entities.mail-alert.email.marketWrapSchedule": "88b3163fe9d3",
+    "entities.mail-alert.email.marketWrapScheduleLine": "a79fb214eaf6",
+    "entities.mail-alert.email.marketWrapScheduleDay": "a79fb214eaf6",
+    "entities.mail-alert.email.marketWrapReadMore": "170369688912",
+    "entities.mail-alert.email.subjectMarketWrap": "8b65882c0f90",
+    "app.email-report.alerts.topicMarketWrap": "e30a6ff0e0c5"
 }

@@ -5,6 +5,10 @@ import {
     type Bar,
     type FearGreedReading,
 } from '@y0ngha/siglens-core';
+import {
+    dataOnlyArticle,
+    publishedArticle,
+} from '@/entities/mail-alert/__tests__/fixtures/marketWrapArticle';
 import { MAIL_ALERT_CHANGE_SIGNAL_TYPES } from '@/entities/mail-alert/lib/mailAlertConstants';
 import {
     MS_PER_DAY,
@@ -14,12 +18,18 @@ import {
     SECONDS_PER_DAY,
 } from '@/shared/config/time';
 import {
+    expectLogWithoutPlantedSecrets,
+    plantedDbError,
+} from '@/shared/test-utils/plantedDbError';
+import {
     checkSignalReadiness,
     COMPUTE_CONCURRENCY,
+    expectedMarketWrapSession,
     expectedSessions,
     loadComputedSources,
     loadEpisodes,
     loadFearGreedSources,
+    loadMarketWrapSource,
     loadSymbolFearGreedSources,
     type AlertSourceDeps,
     type ExpectedSessions,
@@ -882,5 +892,231 @@ describe('loadSymbolFearGreedSources', () => {
             notReadySymbols: new Set(),
         });
         expect(load).not.toHaveBeenCalled();
+    });
+});
+
+describe('expectedMarketWrapSession', () => {
+    /** 알림 패스가 도는 한국 시각(07:05, 08:05)을 UTC로 쓴 것. */
+    const kst = (date: string, hhmm: string): Date =>
+        new Date(`${date}T${hhmm}:00+09:00`);
+
+    it.each([
+        // 화~금 아침: 전날 ET 세션이 이미 끝나 있다.
+        ['화 아침 → 월 세션', '2026-12-08', '07:05', '2026-12-07'],
+        ['수 아침 → 화 세션', '2026-12-09', '07:05', '2026-12-08'],
+        ['목 아침 → 수 세션', '2026-12-10', '07:05', '2026-12-09'],
+        ['금 아침 → 목 세션', '2026-12-11', '07:05', '2026-12-10'],
+        // 토요일 아침은 금요일 ET 세션이다.
+        ['토 아침 → 금 세션', '2026-12-12', '07:05', '2026-12-11'],
+        ['최종 슬롯(08시)도 같은 세션', '2026-12-10', '08:05', '2026-12-09'],
+    ])('%s', (_label, date, time, expected) => {
+        expect(expectedMarketWrapSession(kst(date, time))).toBe(expected);
+    });
+
+    it('일요일·월요일 아침은 없다: 금요일 세션은 토요일 아침에 이미 보냈다', () => {
+        expect(
+            expectedMarketWrapSession(kst('2026-12-13', '07:05'))
+        ).toBeNull();
+        expect(
+            expectedMarketWrapSession(kst('2026-12-14', '07:05'))
+        ).toBeNull();
+        expect(
+            expectedMarketWrapSession(kst('2026-12-14', '08:05'))
+        ).toBeNull();
+    });
+
+    it('미국 휴장일 다음 아침은 없다(추수감사절 목요일 → 금요일 아침)', () => {
+        // 2026-11-26(목)은 NYSE 휴장. 한국 금요일 아침(11-27)은 세션이 없다.
+        expect(
+            expectedMarketWrapSession(kst('2026-11-27', '07:05'))
+        ).toBeNull();
+        // 그 전날 수요일 세션은 목요일 아침에 보낸다.
+        expect(expectedMarketWrapSession(kst('2026-11-26', '07:05'))).toBe(
+            '2026-11-25'
+        );
+    });
+
+    it('휴장일이 평일에 낀 크리스마스·신정 주간도 같은 규칙이다', () => {
+        // 2026-12-25(금) 휴장 → 토요일(12-26) 아침은 목요일 세션이 아니라 없다.
+        expect(
+            expectedMarketWrapSession(kst('2026-12-26', '07:05'))
+        ).toBeNull();
+        // 12-25 아침(금)에는 24일(목) 세션이 있다.
+        expect(expectedMarketWrapSession(kst('2026-12-25', '07:05'))).toBe(
+            '2026-12-24'
+        );
+    });
+
+    it('반장(추수감사절 다음 금요일 13:00 마감)도 그날 세션으로 센다', () => {
+        // 2026-11-27(금)은 13:00 ET 조기 마감. 토요일 아침에 보낸다.
+        expect(expectedMarketWrapSession(kst('2026-11-28', '07:05'))).toBe(
+            '2026-11-27'
+        );
+    });
+
+    it('서머타임에도 한국 07시가 ET 18시라 같은 날짜다(여름 20:00Z 마감)', () => {
+        // 2026-07-08(수) 22:05Z = 07-09(목) 07:05 KST = 07-08 18:05 EDT.
+        expect(
+            expectedMarketWrapSession(new Date('2026-07-08T22:05:00Z'))
+        ).toBe('2026-07-08');
+        // 여름의 월요일 세션(07-06)은 화요일 아침에, 일요일·월요일 아침은 없다.
+        expect(
+            expectedMarketWrapSession(new Date('2026-07-06T22:05:00Z'))
+        ).toBe('2026-07-06');
+        expect(
+            expectedMarketWrapSession(new Date('2026-07-12T22:05:00Z'))
+        ).toBeNull();
+    });
+
+    it('서머타임이 시작·끝나는 주(3월 8일, 11월 1일)에도 세션이 어긋나지 않는다', () => {
+        // 2026-03-09(월) 22:05Z = 03-10(화) 07:05 KST: 시작 직후 EDT.
+        expect(
+            expectedMarketWrapSession(new Date('2026-03-09T22:05:00Z'))
+        ).toBe('2026-03-09');
+        // 시작 전 금요일(03-06) 세션은 토요일 아침(03-07 07:05 KST)에 보낸다.
+        expect(
+            expectedMarketWrapSession(new Date('2026-03-06T22:05:00Z'))
+        ).toBe('2026-03-06');
+        // 2026-11-02(월) 22:05Z = 11-03(화) 07:05 KST: 종료 직후 EST.
+        expect(
+            expectedMarketWrapSession(new Date('2026-11-02T22:05:00Z'))
+        ).toBe('2026-11-02');
+    });
+});
+
+describe('loadMarketWrapSource', () => {
+    /** 2026-12-10(목) 07:05 KST. 기대 세션은 12-09(수)다. */
+    const FIRST = new Date('2026-12-09T22:05:00Z');
+    /** 같은 날 08:05 KST. */
+    const FINAL = new Date('2026-12-09T23:05:00Z');
+    /** 2026-12-14(월) 07:05 KST. */
+    const MONDAY = new Date('2026-12-13T22:05:00Z');
+
+    it('발행된 글이 있으면 그 글로 만든 항목을 돌려준다', async () => {
+        const load = vi.fn(async () => publishedArticle());
+
+        const source = await loadMarketWrapSource(
+            { loadMarketWrapArticle: load },
+            FIRST
+        );
+
+        expect(load).toHaveBeenCalledWith('2026-12-09');
+        expect(source).toMatchObject({
+            status: 'ready',
+            item: {
+                kind: 'market_wrap',
+                sessionDate: '2026-12-09',
+                url: '/market/daily/us/2026-12-09',
+            },
+        });
+    });
+
+    it('표만 있는 글(data_only)도 읽는다: 요약 없이 표만 나간다', async () => {
+        const source = await loadMarketWrapSource(
+            { loadMarketWrapArticle: async () => dataOnlyArticle() },
+            FIRST
+        );
+
+        expect(source).toMatchObject({
+            status: 'ready',
+            item: { summary: null },
+        });
+    });
+
+    it('표 줄도 요약도 없는 글은 빈 섹션 대신 not_ready다', async () => {
+        const base = dataOnlyArticle();
+        const empty = {
+            ...base,
+            data: {
+                ...base.data,
+                indices: [],
+                assets: [],
+                treasury: null,
+            },
+        };
+
+        expect(
+            await loadMarketWrapSource(
+                { loadMarketWrapArticle: async () => empty },
+                FIRST
+            )
+        ).toEqual({ status: 'not_ready' });
+    });
+
+    it('글이 아직 없으면 not_ready다(07시 슬롯은 미루고 08시 슬롯은 요약 없이 보낸다)', async () => {
+        const deps = { loadMarketWrapArticle: async () => null };
+
+        expect(await loadMarketWrapSource(deps, FIRST)).toEqual({
+            status: 'not_ready',
+        });
+        expect(await loadMarketWrapSource(deps, FINAL)).toEqual({
+            status: 'not_ready',
+        });
+    });
+
+    it('실패한 글(failed)은 없는 글과 같다', async () => {
+        const failed = {
+            ...publishedArticle(),
+            status: 'failed' as const,
+            narrative: null,
+            summary: null,
+        };
+
+        expect(
+            await loadMarketWrapSource(
+                { loadMarketWrapArticle: async () => failed },
+                FIRST
+            )
+        ).toEqual({ status: 'not_ready' });
+    });
+
+    it('다른 세션의 글을 돌려주면 쓰지 않는다', async () => {
+        expect(
+            await loadMarketWrapSource(
+                {
+                    loadMarketWrapArticle: async () =>
+                        publishedArticle({
+                            slug: '2026-12-08',
+                            sessionDate: '2026-12-08',
+                        }),
+                },
+                FIRST
+            )
+        ).toEqual({ status: 'not_ready' });
+    });
+
+    it('읽기가 던지면 not_ready이고 오류 내용은 가려서 남긴다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const source = await loadMarketWrapSource(
+            {
+                loadMarketWrapArticle: async () => {
+                    throw plantedDbError();
+                },
+            },
+            FIRST
+        );
+
+        expect(source).toEqual({ status: 'not_ready' });
+        expect(error).toHaveBeenCalledWith(
+            '[mail-alert] market wrap article read failed',
+            expect.anything()
+        );
+        expectLogWithoutPlantedSecrets(error);
+        error.mockRestore();
+    });
+
+    it('일·월 아침과 휴장일 아침은 글을 읽지 않고 none이다', async () => {
+        const load = vi.fn(async () => publishedArticle());
+
+        expect(
+            await loadMarketWrapSource({ loadMarketWrapArticle: load }, MONDAY)
+        ).toEqual({ status: 'none' });
+        expect(load).not.toHaveBeenCalled();
+    });
+
+    it('글을 읽는 수단이 없으면(공개 전 구성) none이다', async () => {
+        expect(await loadMarketWrapSource({}, FIRST)).toEqual({
+            status: 'none',
+        });
     });
 });

@@ -18,6 +18,7 @@ import {
     MAIL_ALERT_CHANGE_SIGNAL_TYPES,
     MAIL_ALERT_SIGNAL_TYPES,
 } from '@/entities/mail-alert/lib/mailAlertConstants';
+import { buildMarketWrapMailItem } from '@/entities/mail-alert/lib/marketWrapMailItem';
 import type {
     MailAlertComputedSymbol,
     MailAlertEpisodeRow,
@@ -31,14 +32,19 @@ import {
 import type {
     MailAlertChange,
     MailAlertFearGreedMarket,
+    MailAlertMarketWrapItem,
 } from '@/entities/mail-alert/model';
+import type { MarketArticleRecord } from '@/entities/market-article/model';
 import type { SignalHistoryRepository } from '@/entities/signal-history/api';
 import { SIGNAL_SETTLE_MINUTES } from '@/entities/signal-history/lib/signalEventRows';
 import type { SignalHistoryMarket } from '@/entities/signal-history/types';
 import { sessionSpecForDashboardScope } from '@/shared/api/market/sessionSpecFor';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { mapChunked } from '@/shared/lib/mapChunked';
-import { lastClosedSessionDate } from '@/shared/lib/marketSessionDate';
+import {
+    lastClosedSessionDate,
+    zonedDate,
+} from '@/shared/lib/marketSessionDate';
 
 /** 담은 모든 종목의 일봉을 동시에 받는 수(CC-1). 일봉은 대개 종목 페이지가 채운 캐시 적중이다. */
 export const COMPUTE_CONCURRENCY = 5;
@@ -103,6 +109,14 @@ export interface AlertSourceDeps {
         symbols: readonly string[],
         notBefore: Date
     ) => Promise<ReadonlyMap<string, StoredChangeReference>>;
+    /**
+     * 미국 장 마감 글(`close`·`us`·`ko`) 한 건. 키는 그 글의 세션 날짜(슬러그와 같다)이고 상태와 무관하게 읽은 그대로
+     * 돌려준다(`failed` 포함). 글이 없으면 `null`, 읽기가 던지면 그 실행에서는 "아직"으로 본다. 없으면(공개 전 구성)
+     * 아침 요약은 싣지 않는다.
+     */
+    readonly loadMarketWrapArticle?: (
+        sessionDate: string
+    ) => Promise<MarketArticleRecord | null>;
 }
 
 /** 저장된 분석 한 건: 만든 시각과 `analysis_history.result` 그대로의 본문(모양은 코어가 읽는다). */
@@ -152,6 +166,63 @@ export async function loadEpisodes(
                   },
               ];
     });
+}
+
+/**
+ * 오늘 아침 메일이 다뤄야 할 미국 세션. 한국 시간 아침(07·08시)에 이미 끝나 있는 가장 최근 세션이되, 그 세션의 ET
+ * 날짜가 지금의 ET 날짜와 같을 때만이다 — 같지 않으면 그 세션은 이미 지난 아침에 보냈다(일·월 아침은 금요일 세션,
+ * 휴장일 아침은 그 전 거래일 세션). 주말·휴장은 core 달력 규칙(`closeMinuteFor`)이 가르므로 서머타임과 반장도
+ * 같은 줄에서 처리된다. 없으면 `null`(오늘 아침엔 시장 요약이 없다).
+ */
+export function expectedMarketWrapSession(now: Date): string | null {
+    const spec = sessionSpecForDashboardScope('us');
+    // 미국 장은 정해진 시간표가 있는 시장이다(24시간 스펙이면 "마감"이 없어 요약할 세션도 없다).
+    if (spec.kind === 'always-open') return null;
+    const session = lastClosedSessionDate(spec, now, 0);
+    return session === zonedDate(now, spec.timeZone) ? session : null;
+}
+
+export type MarketWrapSource =
+    /** 오늘 아침엔 시장 요약이 없다(일·월 아침, 휴장). 기다릴 것도 없다. */
+    | { readonly status: 'none' }
+    /** 마감 글이 아직 없거나 읽지 못했다. 첫 슬롯은 미루고 최종 슬롯은 이 섹션 없이 보낸다. */
+    | { readonly status: 'not_ready' }
+    | { readonly status: 'ready'; readonly item: MailAlertMarketWrapItem };
+
+/**
+ * 오늘 아침 미국 증시 마감 요약을 읽는다(`published`·`data_only` 글만 — 실패한 글은 없는 글이다). 글이 없으면
+ * `not_ready`라 07시 슬롯은 통째로 미루고(마감 글 크론의 지연을 "조용한 날"로 착각해 보내지 않기 위해서다) 08시
+ * 최종 슬롯은 이 섹션 없이 보낸다.
+ */
+export async function loadMarketWrapSource(
+    deps: Pick<AlertSourceDeps, 'loadMarketWrapArticle'>,
+    now: Date
+): Promise<MarketWrapSource> {
+    const sessionDate = expectedMarketWrapSession(now);
+    if (sessionDate === null) return { status: 'none' };
+    const load = deps.loadMarketWrapArticle;
+    if (load === undefined) return { status: 'none' };
+    try {
+        const article = await load(sessionDate);
+        if (
+            article === null ||
+            article.status === 'failed' ||
+            article.sessionDate !== sessionDate
+        ) {
+            return { status: 'not_ready' };
+        }
+        const item = buildMarketWrapMailItem(article);
+        // 표 줄도 요약도 없으면 싣을 내용이 없다. 빈 섹션을 보내지 않고 글이 채워질 때까지 기다린다.
+        return item.rows.length === 0 && item.summary === null
+            ? { status: 'not_ready' }
+            : { status: 'ready', item };
+    } catch (error) {
+        console.error(
+            '[mail-alert] market wrap article read failed',
+            redactDbErrorForLog(error)
+        );
+        return { status: 'not_ready' };
+    }
 }
 
 export interface FearGreedSources {

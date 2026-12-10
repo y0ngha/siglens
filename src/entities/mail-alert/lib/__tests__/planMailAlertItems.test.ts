@@ -3,6 +3,7 @@ import type { SignalHistoryMarket } from '@/entities/signal-history/types';
 import type {
     MailAlertChange,
     MailAlertFearGreedMarket,
+    MailAlertMarketWrapItem,
     MailAlertPriceAlertItem,
     MailAlertTopic,
     MailAlertVoidedPriceAlertItem,
@@ -107,6 +108,7 @@ describe('planMailAlertItems', () => {
 
         expect(plan.itemKeys).toEqual([]);
         expect(plan.sections).toEqual({
+            marketWrap: [],
             priceAlerts: [],
             voidedPriceAlerts: [],
             fearGreed: [],
@@ -1094,5 +1096,119 @@ describe('planMailAlertItems', () => {
         it('달라진 점이 없고 신호도 없으면 비어 있다', () => {
             expect(planMailAlertItems(aapl([])).itemKeys).toEqual([]);
         });
+    });
+});
+
+describe('아침 시장 요약 섹션', () => {
+    const wrapTopic: MailAlertTopic = { kind: 'market_wrap', market: 'us' };
+    const wrap: MailAlertMarketWrapItem = {
+        kind: 'market_wrap',
+        market: 'us',
+        sessionDate: '2026-12-09',
+        title: '12월 9일 미국 증시 마감',
+        summary: '대형주는 보합이에요.',
+        rows: [{ key: 'spx', value: 6071.17, changePct: 0.03 }],
+        nextSession: [],
+        url: '/market/daily/us/2026-12-09',
+    };
+    const WRAP_KEY = 'market_wrap:us:2026-12-09';
+
+    it('항목을 담은 구독자에게 맨 앞 섹션으로 싣고 키는 market_wrap:us:세션 날짜다', () => {
+        const plan = planMailAlertItems(
+            input({ topics: [wrapTopic], marketWrap: wrap })
+        );
+
+        expect(plan.sections.marketWrap).toEqual([wrap]);
+        expect(plan.itemKeys).toEqual([WRAP_KEY]);
+    });
+
+    it('키 순서에서도 시장 요약이 가장 앞이다(가격대 알림보다 앞)', () => {
+        const plan = planMailAlertItems(
+            input({
+                topics: [wrapTopic, fgTopic('us')],
+                marketWrap: wrap,
+                priceAlerts: [priceAlert('a-1')],
+                fearGreed: new Map([
+                    [
+                        'us',
+                        { zone: 'EXTREME_FEAR', date: '2026-12-09', score: 20 },
+                    ],
+                ]),
+            })
+        );
+
+        expect(plan.itemKeys).toEqual([WRAP_KEY, 'p:a-1', 'f:us:EXTREME_FEAR']);
+    });
+
+    it('항목을 담지 않은 구독자에게는 요약이 있어도 싣지 않는다', () => {
+        const plan = planMailAlertItems(
+            input({ topics: [symbolTopic('AAPL')], marketWrap: wrap })
+        );
+
+        expect(plan.sections.marketWrap).toEqual([]);
+        expect(plan.itemKeys).toEqual([]);
+    });
+
+    it('오늘 싣지 않는 날(요약 없음)은 항목을 담았어도 비어 있다', () => {
+        expect(
+            planMailAlertItems(input({ topics: [wrapTopic], marketWrap: null }))
+                .itemKeys
+        ).toEqual([]);
+        expect(
+            planMailAlertItems(input({ topics: [wrapTopic] })).itemKeys
+        ).toEqual([]);
+    });
+
+    it('같은 세션을 최근에 보냈으면 빼고 센다, 다음 세션은 새 키다', () => {
+        const suppressed = planMailAlertItems(
+            input({
+                topics: [wrapTopic],
+                marketWrap: wrap,
+                suppressed: new Set([WRAP_KEY]),
+            })
+        );
+        const nextSession = planMailAlertItems(
+            input({
+                topics: [wrapTopic],
+                marketWrap: { ...wrap, sessionDate: '2026-12-10' },
+                suppressed: new Set([WRAP_KEY]),
+            })
+        );
+
+        expect(suppressed.sections.marketWrap).toEqual([]);
+        expect(suppressed.itemKeys).toEqual([]);
+        expect(suppressed.suppressedCount).toBe(1);
+        expect(nextSession.itemKeys).toEqual(['market_wrap:us:2026-12-10']);
+        expect(nextSession.suppressedCount).toBe(0);
+    });
+
+    it('시장 요약은 줄 수 상한이나 넘친 키에 영향을 주지 않는다', () => {
+        const plan = planMailAlertItems(
+            input({
+                topics: [wrapTopic, symbolTopic('AAPL')],
+                marketOf: new Map([['AAPL', 'us']]),
+                computed: new Map([['AAPL', judged(['golden_cross'])]]),
+                marketWrap: wrap,
+            })
+        );
+
+        expect(plan.itemKeys).toEqual([WRAP_KEY, 's:us:AAPL:golden_cross']);
+        expect(plan.overflowKeys).toEqual([]);
+    });
+
+    it('충족하지 못한 가격대 알림을 거르는 계획에서도 시장 요약은 남는다', () => {
+        const plan = keepFiredPriceAlerts(
+            planMailAlertItems(
+                input({
+                    topics: [wrapTopic],
+                    marketWrap: wrap,
+                    priceAlerts: [priceAlert('a-1')],
+                })
+            ),
+            []
+        );
+
+        expect(plan.sections.marketWrap).toEqual([wrap]);
+        expect(plan.itemKeys).toEqual([WRAP_KEY]);
     });
 });

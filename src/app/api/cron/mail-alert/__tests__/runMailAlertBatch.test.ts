@@ -57,7 +57,12 @@ import type {
     TechnicalChange,
     Tier,
 } from '@y0ngha/siglens-core';
+import {
+    dataOnlyArticle,
+    publishedArticle,
+} from '@/entities/mail-alert/__tests__/fixtures/marketWrapArticle';
 import { MAIL_ALERT_SIGNAL_TYPES } from '@/entities/mail-alert/lib/mailAlertConstants';
+import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import { MS_PER_SECOND, SECONDS_PER_DAY } from '@/shared/config/time';
 import type {
     FiredPriceAlert,
@@ -2969,6 +2974,228 @@ describe('runMailAlertBatch', () => {
                     harness.sources.loadChangeReferences
                 ).not.toHaveBeenCalled();
             });
+        });
+    });
+
+    describe('아침 시장 요약 (market_wrap)', () => {
+        const wrapTopic = { kind: 'market_wrap' as const, key: 'us' };
+        const WRAP_KEY = 'market_wrap:us:2026-11-24';
+        /** 2026-11-24(화) ET 세션의 마감 글. FIRST(11-25 07:05 KST)가 다루는 세션이다. */
+        const article = publishedArticle(
+            { slug: '2026-11-24', sessionDate: '2026-11-24' },
+            buildUsCloseSnapshot({ sessionDate: '2026-11-24' })
+        );
+
+        function wrapHarness(
+            options: {
+                article?: typeof article | null;
+                open?: boolean;
+                targets?: MailAlertDeliveryTarget[];
+            } = {}
+        ): Harness & { loadArticle: ReturnType<typeof vi.fn> } {
+            const loadArticle = vi.fn(async () =>
+                options.article === undefined ? article : options.article
+            );
+            const harness = makeHarness(
+                {
+                    marketWrapOpen: () => options.open ?? true,
+                },
+                {
+                    targets: options.targets ?? [
+                        target('s1', { topics: [wrapTopic] }),
+                    ],
+                }
+            );
+            harness.sources.loadMarketWrapArticle = loadArticle;
+            return { ...harness, loadArticle };
+        }
+
+        it('열려 있고 글이 있으면 요약이 맨 앞 섹션으로 나가고 키가 선점 기록에 남는다', async () => {
+            const harness = wrapHarness();
+
+            const result = await runMailAlertBatch(harness.deps, FIRST);
+
+            expect(countsOf(result)).toMatchObject({ sent: 1, quiet: 0 });
+            expect(harness.loadArticle).toHaveBeenCalledWith('2026-11-24');
+            const mail = sentTo(harness, 's1@example.com')[0];
+            expect(mail?.subject).toBe(
+                '[시그렌즈] 11월 25일 미국 증시 마감 요약'
+            );
+            expect(mail?.text).toContain('[미국 증시 마감 요약]');
+            expect(mail?.text).toContain('- S&P 500 6,071.17');
+            expect(harness.deliveries.claim).toHaveBeenCalledWith(
+                's1',
+                ALERT_DATE,
+                [WRAP_KEY],
+                []
+            );
+            expect(harness.deliveries.finish).toHaveBeenCalledWith(
+                `claim-s1|${ALERT_DATE}`,
+                'sent',
+                [WRAP_KEY],
+                null,
+                false
+            );
+        });
+
+        it('표만 있는 글(data_only)도 나간다', async () => {
+            const harness = wrapHarness({
+                article: dataOnlyArticle(
+                    buildUsCloseSnapshot({ sessionDate: '2026-11-24' })
+                ),
+            });
+
+            await runMailAlertBatch(harness.deps, FIRST);
+
+            expect(sentTo(harness, 's1@example.com')[0]?.text).toContain(
+                '오늘은 표만 실었어요.'
+            );
+        });
+
+        it('07시 슬롯에 글이 없으면 통째로 미룬다: 아무도 선점하지 않고 보내지 않는다', async () => {
+            const harness = wrapHarness({ article: null });
+
+            const result = await runMailAlertBatch(harness.deps, FIRST);
+
+            expect(result).toEqual({
+                status: 'deferred',
+                notReady: ['market_wrap:us'],
+            });
+            expect(harness.deliveries.claim).not.toHaveBeenCalled();
+            expect(harness.sent).toEqual([]);
+        });
+
+        it('08시 최종 슬롯에도 글이 없으면 요약 없이 보낸다: 다른 항목은 나가고 요약만 구독한 사람은 조용하다', async () => {
+            const harness = wrapHarness({
+                article: null,
+                targets: [
+                    target('both', {
+                        topics: [wrapTopic, signalTopic('golden_cross')],
+                    }),
+                    target('only-wrap', { topics: [wrapTopic] }),
+                ],
+            });
+            withEpisodes(harness, { us: [usEpisode('NVDA')] });
+
+            const result = await runMailAlertBatch(harness.deps, FINAL);
+
+            expect(countsOf(result)).toMatchObject({
+                sent: 1,
+                quiet: 1,
+                notReady: ['market_wrap:us'],
+            });
+            const mail = sentTo(harness, 'both@example.com')[0];
+            expect(mail?.text).not.toContain('미국 증시 마감 요약');
+            expect(mail?.text).toContain('NVDA');
+            expect(sentTo(harness, 'only-wrap@example.com')).toEqual([]);
+            expect(harness.deliveries.claim).toHaveBeenCalledTimes(1);
+        });
+
+        it('글을 읽다 던져도 같다: 07시는 미루고 08시는 요약 없이 보낸다', async () => {
+            const harness = wrapHarness();
+            harness.sources.loadMarketWrapArticle = vi.fn(async () => {
+                throw plantedDbError();
+            });
+
+            expect(await runMailAlertBatch(harness.deps, FIRST)).toEqual({
+                status: 'deferred',
+                notReady: ['market_wrap:us'],
+            });
+            expect(
+                countsOf(await runMailAlertBatch(harness.deps, FINAL))
+            ).toMatchObject({ sent: 0, quiet: 1 });
+        });
+
+        it('문이 닫혀 있으면(방침 시행 전, 킬 스위치) 글을 읽지 않고 그 항목은 아무에게도 나가지 않는다', async () => {
+            const harness = wrapHarness({ open: false });
+
+            const result = await runMailAlertBatch(harness.deps, FIRST);
+
+            expect(countsOf(result)).toMatchObject({ sent: 0, quiet: 1 });
+            expect(harness.loadArticle).not.toHaveBeenCalled();
+            expect(harness.sent).toEqual([]);
+        });
+
+        it('문을 여는 수단이 없는 구성(marketWrapOpen 없음)도 닫혀 있다', async () => {
+            const harness = wrapHarness();
+            harness.deps = { ...harness.deps, marketWrapOpen: undefined };
+
+            await runMailAlertBatch(harness.deps, FIRST);
+
+            expect(harness.loadArticle).not.toHaveBeenCalled();
+            expect(harness.sent).toEqual([]);
+        });
+
+        it('그 항목을 담은 구독자가 없으면 열려 있어도 글을 읽지 않는다', async () => {
+            const harness = wrapHarness({
+                targets: [
+                    target('s1', { topics: [signalTopic('golden_cross')] }),
+                ],
+            });
+
+            await runMailAlertBatch(harness.deps, FIRST);
+
+            expect(harness.loadArticle).not.toHaveBeenCalled();
+        });
+
+        it('구독자가 여럿이어도 글은 한 번만 읽고, 항목을 담은 사람만 받는다', async () => {
+            const harness = wrapHarness({
+                targets: [
+                    target('a', { topics: [wrapTopic] }),
+                    target('b', { topics: [wrapTopic] }),
+                    target('c', { topics: [signalTopic('golden_cross')] }),
+                ],
+            });
+
+            const result = await runMailAlertBatch(harness.deps, FIRST);
+
+            expect(harness.loadArticle).toHaveBeenCalledTimes(1);
+            expect(countsOf(result)).toMatchObject({ sent: 2, quiet: 1 });
+            expect(sentTo(harness, 'c@example.com')).toEqual([]);
+        });
+
+        it('일·월 아침은 글을 읽지 않고 조용하다(금요일 세션은 토요일 아침에 보냈다)', async () => {
+            const harness = wrapHarness();
+            harness.sources.signalHistory.latestRecordedSession = vi.fn(
+                async () => '2099-01-01'
+            );
+
+            // 2026-12-14(월) 07:05 KST.
+            const result = await runMailAlertBatch(
+                harness.deps,
+                new Date('2026-12-13T22:05:00Z')
+            );
+
+            expect(countsOf(result)).toMatchObject({ sent: 0, quiet: 1 });
+            expect(harness.loadArticle).not.toHaveBeenCalled();
+        });
+
+        it('같은 세션을 최근에 보냈으면 다시 보내지 않는다(키 market_wrap:us:세션 날짜)', async () => {
+            const harness = wrapHarness();
+            harness.deliveries.recentItemKeys.mockResolvedValue(
+                new Map([['s1', new Set([WRAP_KEY])]])
+            );
+
+            const result = await runMailAlertBatch(harness.deps, FIRST);
+
+            expect(countsOf(result)).toMatchObject({
+                sent: 0,
+                quiet: 1,
+                suppressedItems: 1,
+            });
+        });
+
+        it('07시에 보낸 구독자는 08시 슬롯에서 선점에 걸려 한 통만 나간다', async () => {
+            const harness = wrapHarness();
+
+            await runMailAlertBatch(harness.deps, FIRST);
+            const second = await runMailAlertBatch(harness.deps, FINAL);
+
+            expect(countsOf(second)).toMatchObject({
+                sent: 0,
+                alreadyClaimed: 1,
+            });
+            expect(harness.sent).toHaveLength(1);
         });
     });
 });
