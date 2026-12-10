@@ -505,6 +505,13 @@
       "when": 1796888108398,
       "tag": "0071_market_articles",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796906872687,
+      "tag": "0072_macro_snapshots",
+      "breakpoints": true
     }
   ]
 }

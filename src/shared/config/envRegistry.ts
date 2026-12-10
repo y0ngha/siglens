@@ -413,6 +413,20 @@ export const ENV_REGISTRY = [
         note: 'Market-expectations kill switch (prediction markets, rate futures, FRED, CFTC, crypto derivatives); unset = enabled, false/0/off/no turns collection and display off.',
     },
     {
+        name: 'MARKET_PULSE_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'market-pulse cron kill switch (15-minute macro snapshots and its steps); unset = enabled, false/0/off/no turns it off.',
+    },
+    {
+        name: 'MARKET_PULSE_NEWS_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'market-pulse news step kill switch; unset = enabled, false/0/off/no hands the market-news ingest back to seo-prewarm.',
+    },
+    {
         name: 'MARKET_REPORT_ENABLED',
         requirement: 'override',
         sources: ['ssm'],
