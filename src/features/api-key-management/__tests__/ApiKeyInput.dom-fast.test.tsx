@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { ApiKeyInput } from '@/features/api-key-management/ui/ApiKeyInput';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('ApiKeyInput', () => {
     it('renders password input by default', () => {
@@ -16,7 +17,11 @@ describe('ApiKeyInput', () => {
     it('renders visibility toggle button', () => {
         render(<ApiKeyInput name="apiKey" />);
         expect(
-            screen.getByRole('button', { name: 'API 키 보이기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.api-key-management.ApiKeyInput.b45630'
+                ),
+            })
         ).toBeInTheDocument();
     });
 
@@ -27,13 +32,29 @@ describe('ApiKeyInput', () => {
             'input[name="apiKey"]'
         ) as HTMLInputElement;
 
-        await user.click(screen.getByRole('button', { name: 'API 키 보이기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.api-key-management.ApiKeyInput.b45630'
+                ),
+            })
+        );
         expect(input.type).toBe('text');
         expect(
-            screen.getByRole('button', { name: 'API 키 숨기기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.api-key-management.ApiKeyInput.30ebd1'
+                ),
+            })
         ).toBeInTheDocument();
 
-        await user.click(screen.getByRole('button', { name: 'API 키 숨기기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.api-key-management.ApiKeyInput.30ebd1'
+                ),
+            })
+        );
         expect(input.type).toBe('password');
     });
 
@@ -69,7 +90,13 @@ describe('ApiKeyInput', () => {
     it('disables spellcheck so a revealed key is not sent to a spelling service', async () => {
         const user = userEvent.setup();
         render(<ApiKeyInput name="apiKey" />);
-        await user.click(screen.getByRole('button', { name: 'API 키 보이기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.api-key-management.ApiKeyInput.b45630'
+                ),
+            })
+        );
         const input = document.querySelector(
             'input[name="apiKey"]'
         ) as HTMLInputElement;
@@ -94,12 +121,18 @@ describe('ApiKeyInput', () => {
     it('updates aria-pressed on toggle button', async () => {
         const user = userEvent.setup();
         render(<ApiKeyInput name="apiKey" />);
-        const button = screen.getByRole('button', { name: 'API 키 보이기' });
+        const button = screen.getByRole('button', {
+            name: koMessage('features.api-key-management.ApiKeyInput.b45630'),
+        });
         expect(button).toHaveAttribute('aria-pressed', 'false');
 
         await user.click(button);
         expect(
-            screen.getByRole('button', { name: 'API 키 숨기기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.api-key-management.ApiKeyInput.30ebd1'
+                ),
+            })
         ).toHaveAttribute('aria-pressed', 'true');
     });
 });

@@ -9,6 +9,7 @@ import type {
 } from '@/entities/market-fear-greed/model';
 import type { EnumLabelTranslator } from '@/shared/lib/enumLabelTranslator';
 import { sentimentLabelText } from '@/shared/lib/fearGreedLabels';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MarketFearGreedPage } from '@/widgets/market-fear-greed/MarketFearGreedPage';
 
 /** ko 카탈로그의 팩터 라벨 — 소스 상수를 대체한다. */
@@ -68,9 +69,21 @@ describe('MarketFearGreedPage', () => {
                 <MarketFearGreedPage market="us" view={view} />
             );
             expect(getByText('현재')).toBeInTheDocument();
-            expect(getByText('1주 전')).toBeInTheDocument();
-            expect(getByText('1개월 전')).toBeInTheDocument();
-            expect(getByText('1년 전')).toBeInTheDocument();
+            expect(
+                getByText(
+                    koMessage('shared.seo.symbol.fearGreed.factsPeriodWeek')
+                )
+            ).toBeInTheDocument();
+            expect(
+                getByText(
+                    koMessage('shared.seo.symbol.fearGreed.factsPeriodMonth')
+                )
+            ).toBeInTheDocument();
+            expect(
+                getByText(
+                    koMessage('shared.seo.symbol.fearGreed.factsPeriodYear')
+                )
+            ).toBeInTheDocument();
         });
 
         it('renders all five factor names', () => {
@@ -138,7 +151,11 @@ describe('MarketFearGreedPage', () => {
                 <MarketFearGreedPage market="us" view={emptyView} />
             );
             expect(
-                getByText('시장 공포 탐욕 지수를 계산할 데이터가 부족해요.')
+                getByText(
+                    koMessage(
+                        'widgets.market-fear-greed.MarketFearGreedPage.1d7b3e'
+                    )
+                )
             ).toBeInTheDocument();
             expect(container.querySelector('svg[role="img"]')).toBeNull();
         });

@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FearGreedSnapshot } from '@y0ngha/siglens-core';
 import { ErrorBoundary } from 'react-error-boundary';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FearGreedPage } from '@/widgets/fear-greed/FearGreedPage';
 import { FearGreedPageError } from '@/widgets/fear-greed/FearGreedPageError';
 
@@ -70,9 +71,11 @@ describe('FearGreedPage 조회 실패 후 다시 시도', () => {
         renderWithBoundary();
         await screen.findByRole('alert');
 
-        await userEvent
-            .setup()
-            .click(screen.getByRole('button', { name: '다시 시도' }));
+        await userEvent.setup().click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.news.NewsAiSummary.0c767c'),
+            })
+        );
 
         await waitFor(() => expect(mockAction).toHaveBeenCalledTimes(2));
         expect(await screen.findByText('수급 그룹')).toBeInTheDocument();

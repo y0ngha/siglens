@@ -65,6 +65,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { buildFallbackAnalysis } from '@/entities/analysis/lib/fallbackAnalysis';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AnalysisPanel } from '../AnalysisPanel';
 
 // 폴백은 이제 로케일별 빌더다 — 예전 `FALLBACK_ANALYSIS` 상수는 한국어 요약을
@@ -247,10 +248,14 @@ describe('AnalysisPanel — core output contract', () => {
         // 추세선 섹션 + 실제 라벨 맵(@/shared/lib/trendline).
         expect(screen.getByText('추세선')).toBeInTheDocument();
         expect(screen.getByText('상승 추세선')).toBeInTheDocument();
-        expect(screen.getByText('하락 추세선')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.lib.trendline.descending'))
+        ).toBeInTheDocument();
 
         // 키레벨 — 섹션 헤더 + 가격(toLocaleString 포맷) + 지지/저항 라벨.
-        expect(screen.getByText('주요 가격대')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.251228'))
+        ).toBeInTheDocument();
         expect(screen.getByText('저항')).toBeInTheDocument();
         expect(screen.getByText('지지')).toBeInTheDocument();
         expect(screen.getByText('220.00')).toBeInTheDocument();
@@ -258,17 +263,23 @@ describe('AnalysisPanel — core output contract', () => {
         expect(screen.getByText('PoC')).toBeInTheDocument();
 
         // 가격 목표 — 상승/하락 시나리오.
-        expect(screen.getByText('가격 목표')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.31f83c'))
+        ).toBeInTheDocument();
         expect(screen.getByText('220 저항 돌파 시')).toBeInTheDocument();
         expect(screen.getByText('200 지지 이탈 시')).toBeInTheDocument();
 
         // 보조지표 — 실제 SignalItem 렌더.
-        expect(screen.getByText('보조지표')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.2a1bed'))
+        ).toBeInTheDocument();
         expect(screen.getByText('RSI')).toBeInTheDocument();
         expect(screen.getByText('MACD')).toBeInTheDocument();
 
         // 차트 패턴 — detected만 아코디언으로, 미감지는 숨김.
-        expect(screen.getByText('차트 패턴')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.bdeea2'))
+        ).toBeInTheDocument();
         expect(screen.getByText('상승 삼각형')).toBeInTheDocument();
         expect(screen.queryByText('이중 바닥')).not.toBeInTheDocument();
 
@@ -277,8 +288,12 @@ describe('AnalysisPanel — core output contract', () => {
         expect(screen.getByText('브레이크아웃 전략')).toBeInTheDocument();
 
         // 매매 전략(ActionRecommendation) + 계획 상태 배지.
-        expect(screen.getByText('매매 전략')).toBeInTheDocument();
-        expect(screen.getByText('진입 구간보다 위')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.034be7'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.planState.aboveZone'))
+        ).toBeInTheDocument();
     });
 
     it('expands a detected pattern accordion to reveal its key prices', () => {
@@ -300,7 +315,11 @@ describe('AnalysisPanel — core output contract', () => {
             )
         ).toBeInTheDocument();
         // 주요 가격대 섹션 제목과 펼친 패턴의 같은 이름 라벨, 둘 다 보인다.
-        expect(screen.getAllByText('주요 가격대')).toHaveLength(2);
+        expect(
+            screen.getAllByText(
+                koMessage('widgets.analysis.AnalysisPanel.251228')
+            )
+        ).toHaveLength(2);
     });
 
     it('does not fabricate a trend badge or summary for the no-narrative FALLBACK_ANALYSIS shell', () => {
@@ -340,7 +359,9 @@ describe('AnalysisPanel — core output contract', () => {
         // 헤더 영역으로 범위를 좁혀 단언한다. RSI 지표 신호도 trend: 'neutral'
         // 이라 동일한 '보합' 라벨을 별도로 렌더하므로(TrendBadge 재사용),
         // 페이지 전체 getByText는 두 요소를 모두 매치해 모호해진다.
-        const header = screen.getByText('AI 분석').closest('div');
+        const header = screen
+            .getByText(koMessage('widgets.analysis.AnalysisPanel.f0cdeb'))
+            .closest('div');
         if (header === null) throw new Error('header container not found');
         expect(within(header).getByText('현재 추세 보합')).toBeInTheDocument();
         expect(
@@ -363,7 +384,9 @@ describe('AnalysisPanel — core output contract', () => {
         );
 
         expect(screen.queryByText('현재 추세 보합')).not.toBeInTheDocument();
-        expect(screen.getByText('AI 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.analysis.AnalysisPanel.f0cdeb'))
+        ).toBeInTheDocument();
         expect(
             screen.getByText(/중기 상승 추세가 유지되는/)
         ).toBeInTheDocument();

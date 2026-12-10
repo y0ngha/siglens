@@ -7,11 +7,7 @@ vi.mock('@/entities/og-image/server/buildSymbolOgImage', () => ({
 }));
 
 import type { MockedFunction } from 'vitest';
-import OgImage, {
-    size,
-    contentType,
-    alt,
-} from '@/app/[locale]/[symbol]/opengraph-image';
+import OgImage from '@/app/[locale]/[symbol]/opengraph-image';
 import { buildSymbolOgImage } from '@/entities/og-image/server/buildSymbolOgImage';
 
 const mockBuildSymbolOgImage = buildSymbolOgImage as MockedFunction<
@@ -20,19 +16,6 @@ const mockBuildSymbolOgImage = buildSymbolOgImage as MockedFunction<
 
 describe('[symbol] OG images', () => {
     describe('opengraph-image', () => {
-        it('exports correct size', () => {
-            expect(size).toEqual({ width: 1200, height: 630 });
-        });
-
-        it('exports correct contentType', () => {
-            expect(contentType).toBe('image/png');
-        });
-
-        it('exports alt text', () => {
-            expect(alt).toBeDefined();
-            expect(typeof alt).toBe('string');
-        });
-
         it('calls buildSymbolOgImage with uppercased ticker and label', async () => {
             await OgImage({
                 params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),

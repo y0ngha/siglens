@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import type { MarketFearGreedComparisonPoint } from '@/entities/market-fear-greed/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MarketFearGreedComparison } from '@/widgets/market-fear-greed/ui/comparison/MarketFearGreedComparison';
 
 const comparisons: MarketFearGreedComparisonPoint[] = [
@@ -16,9 +17,15 @@ describe('MarketFearGreedComparison', () => {
                 <MarketFearGreedComparison comparisons={comparisons} />
             );
             expect(getByText('현재')).toBeInTheDocument();
-            expect(getByText('1주 전')).toBeInTheDocument();
-            expect(getByText('1개월 전')).toBeInTheDocument();
-            expect(getByText('1년 전')).toBeInTheDocument();
+            expect(
+                getByText(koMessage('shared.ui.period.weekAgo'))
+            ).toBeInTheDocument();
+            expect(
+                getByText(koMessage('shared.ui.period.monthAgo'))
+            ).toBeInTheDocument();
+            expect(
+                getByText(koMessage('shared.ui.period.yearAgo'))
+            ).toBeInTheDocument();
         });
 
         it('renders 4 accessible mini gauges', () => {
@@ -38,8 +45,12 @@ describe('MarketFearGreedComparison', () => {
                 />
             );
             expect(getByText('현재')).toBeInTheDocument();
-            expect(getByText('1주 전')).toBeInTheDocument();
-            expect(queryByText('1개월 전')).not.toBeInTheDocument();
+            expect(
+                getByText(koMessage('shared.ui.period.weekAgo'))
+            ).toBeInTheDocument();
+            expect(
+                queryByText(koMessage('shared.ui.period.monthAgo'))
+            ).not.toBeInTheDocument();
             expect(container.querySelectorAll('svg[role="img"]')).toHaveLength(
                 2
             );

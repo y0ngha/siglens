@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { CongressTrendSummaryEmpty } from '../CongressTrendSummaryEmpty';
 
 describe('CongressTrendSummaryEmpty', () => {
@@ -6,7 +7,11 @@ describe('CongressTrendSummaryEmpty', () => {
         render(<CongressTrendSummaryEmpty />);
 
         expect(
-            screen.getByRole('heading', { name: 'AI 동향 해석' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.congress.CongressTrendSummaryEmpty.bbb041'
+                ),
+            })
         ).toBeInTheDocument();
     });
 
@@ -15,7 +20,7 @@ describe('CongressTrendSummaryEmpty', () => {
 
         expect(
             screen.getByText(
-                '최근 의회 거래가 없어 동향 해석을 생성하지 않았어요.'
+                koMessage('widgets.congress.CongressTrendSummaryEmpty.34ec4b')
             )
         ).toBeInTheDocument();
     });
@@ -23,7 +28,11 @@ describe('CongressTrendSummaryEmpty', () => {
     it('labels the section via aria-labelledby pointing at its own heading id', () => {
         render(<CongressTrendSummaryEmpty />);
 
-        const section = screen.getByRole('region', { name: 'AI 동향 해석' });
+        const section = screen.getByRole('region', {
+            name: koMessage(
+                'widgets.congress.CongressTrendSummaryEmpty.bbb041'
+            ),
+        });
         expect(section).toHaveAttribute(
             'aria-labelledby',
             'congress-trend-summary-empty-heading'

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PwaBanner } from '@/features/pwa-install/ui/PwaBanner';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
@@ -58,14 +59,18 @@ describe('PWA Install Flow', () => {
         mockPwaState.showBanner = true;
         render(<PwaBanner />);
         expect(screen.getByTestId('pwa-banner-shell')).toBeInTheDocument();
-        expect(screen.getByText('설치하기')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('features.pwa-install.PwaBanner.15236a'))
+        ).toBeInTheDocument();
     });
 
     it('calls handleInstall when install button is clicked', async () => {
         mockPwaState.showBanner = true;
         render(<PwaBanner />);
         const user = userEvent.setup();
-        await user.click(screen.getByText('설치하기'));
+        await user.click(
+            screen.getByText(koMessage('features.pwa-install.PwaBanner.15236a'))
+        );
         expect(mockPwaState.handleInstall).toHaveBeenCalledTimes(1);
     });
 
@@ -73,7 +78,11 @@ describe('PWA Install Flow', () => {
         mockPwaState.showBanner = true;
         render(<PwaBanner />);
         const user = userEvent.setup();
-        await user.click(screen.getByLabelText('배너 닫기'));
+        await user.click(
+            screen.getByLabelText(
+                koMessage('features.pwa-install.PwaBanner.9631f3')
+            )
+        );
         expect(mockPwaState.handleDismiss).toHaveBeenCalledTimes(1);
     });
 

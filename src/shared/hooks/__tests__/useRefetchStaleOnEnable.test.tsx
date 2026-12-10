@@ -3,7 +3,7 @@ import {
     QueryClientProvider,
     useQuery,
 } from '@tanstack/react-query';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useRefetchStaleOnEnable } from '@/shared/hooks/useRefetchStaleOnEnable';
@@ -37,7 +37,7 @@ function setup(options: { updatedAt: number; staleTimeWhenEnabled: number }) {
     return { queryFn, wrapper, useGatedQuery };
 }
 
-const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+const settle = () => act(async () => {});
 
 describe('useRefetchStaleOnEnable', () => {
     afterEach(() => {

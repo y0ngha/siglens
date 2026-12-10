@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import type { OptionsChain } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { StrikeVolumeChart } from '@/widgets/options/StrikeVolumeChart';
 
 vi.mock('@/shared/ui/InfoTooltip', () => ({
@@ -150,7 +151,11 @@ describe('StrikeVolumeChart', () => {
 
     it('renders chart title', () => {
         render(<StrikeVolumeChart underlyingPrice={150} chain={CHAIN} />);
-        expect(screen.getByText('거래량 분포 (행사가별)')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.options.StrikeVolumeChart.5ceb49')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders legend items', () => {

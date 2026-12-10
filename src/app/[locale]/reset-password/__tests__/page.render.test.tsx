@@ -41,6 +41,7 @@ vi.mock('next/link', () => ({
 
 import { render, screen } from '@testing-library/react';
 import ResetPasswordPage from '@/app/[locale]/reset-password/page';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('ResetPasswordPage render', () => {
     it('renders the page shell with title and subtitle', async () => {
@@ -50,10 +51,12 @@ describe('ResetPasswordPage render', () => {
             })
         );
         expect(
-            screen.getByRole('heading', { name: '새 비밀번호 설정' })
+            screen.getByRole('heading', {
+                name: koMessage('app.reset-password.page.921c49'),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.getByText('메일로 받은 링크에서 새 비밀번호를 정해요.')
+            screen.getByText(koMessage('app.reset-password.page.e10323'))
         ).toBeInTheDocument();
     });
 

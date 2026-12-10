@@ -8,7 +8,7 @@ import {
     dehydrate,
     hydrate,
 } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { getAssetInfoAction } from '@/entities/ticker/actions/getAssetInfoAction';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
@@ -106,7 +106,7 @@ describe('useAssetInfo', () => {
         }
         const action = getAssetInfoAction as ReturnType<typeof vi.fn>;
         /** 하이드레이션 게이트(useHydrated)가 열리고 요청이 나갈 시간을 준다. */
-        const settle = () => new Promise(resolve => setTimeout(resolve, 30));
+        const settle = () => act(async () => {});
 
         beforeEach(() => {
             action.mockReset();

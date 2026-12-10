@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import {
     isBatchWork,
@@ -14,9 +15,9 @@ describe('renderBudget', () => {
     it('표식 안의 await 체인 끝까지 활성 상태가 전파된다', async () => {
         const seen = await runWithRenderBudget(async () => {
             await Promise.resolve();
-            const nested = await new Promise<boolean>(resolve =>
-                setTimeout(() => resolve(isRenderBudgetActive()), 0)
-            );
+            // 타이머 콜백을 건너서도 활성 상태가 유지되는지가 검증 대상이다.
+            await delay(0);
+            const nested = isRenderBudgetActive();
             return [isRenderBudgetActive(), nested];
         });
         expect(seen).toEqual([true, true]);

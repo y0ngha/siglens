@@ -22,6 +22,7 @@ vi.mock('@/shared/i18n/navigation', () => ({
 }));
 
 import { fireEvent, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { HeaderMobileMenu } from '../HeaderMobileMenu';
 import { NAV_TREE } from '../utils/headerNavTree';
@@ -40,7 +41,11 @@ function expectDrawerClosed() {
  */
 describe('HeaderMobileMenu Escape', () => {
     const openDrawer = () =>
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
 
     it('회원(인증 CTA 없음) 드로어에는 언어·테마 컨트롤이 없다 — 아바타 메뉴에 있다', () => {
         renderWithIntl(<HeaderMobileMenu items={NAV_TREE} />);

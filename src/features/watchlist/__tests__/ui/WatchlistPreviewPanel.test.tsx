@@ -18,6 +18,7 @@ const preview = vi.hoisted(() => ({
 import { render, screen, within } from '@testing-library/react';
 import { WatchlistPreviewPanel } from '@/features/watchlist/ui/WatchlistPreviewPanel';
 import { WATCHLIST_PREVIEW_COUNT } from '@/shared/config/watchlist';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const items = (n: number) =>
     Array.from({ length: n }, (_, i) => ({ symbol: `S${i}`, name: `S${i}` }));
@@ -65,7 +66,7 @@ describe('WatchlistPreviewPanel', () => {
             />
         );
         expect(screen.getByRole('status')).toHaveTextContent(
-            '관심종목을 불러오는 중이에요'
+            koMessage('features.watchlist.section.loading')
         );
     });
 });

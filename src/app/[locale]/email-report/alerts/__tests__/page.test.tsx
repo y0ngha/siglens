@@ -27,9 +27,9 @@ vi.mock('next-intl/server', async () => {
 import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import MailAlertsPage, {
-    dynamic,
     generateMetadata,
 } from '@/app/[locale]/email-report/alerts/page';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 
@@ -54,10 +54,6 @@ beforeEach(() => {
 });
 
 describe('메일 설정의 알림 페이지', () => {
-    it('요청마다 렌더한다(개인 화면이라 ISR 대상이 아니다)', () => {
-        expect(dynamic).toBe('force-dynamic');
-    });
-
     it('메타데이터는 색인하지 않고 로케일별 canonical과 설명을 명시한다(AP-3)', async () => {
         const ko = await generateMetadata({ params: params('ko') });
         const en = await generateMetadata({ params: params('en') });
@@ -365,10 +361,14 @@ describe('메일 설정의 알림 페이지', () => {
         await renderPage();
 
         expect(
-            screen.getByText('메일 속 링크로 열어 주세요')
+            screen.getByText(
+                koMessage('app.email-report.alerts.unidentifiedTitle')
+            )
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '로그인하고 알림 관리하기' })
+            screen.getByRole('link', {
+                name: koMessage('app.email-report.alerts.login'),
+            })
         ).toHaveAttribute('href', '/login?next=%2Femail-report%2Falerts');
         expect(screen.queryByTestId('manage')).not.toBeInTheDocument();
     });
@@ -393,7 +393,7 @@ describe('메일 설정의 알림 페이지', () => {
         ).toBeInTheDocument();
         const section = screen.getByRole('region', { name: '알림' });
         expect(section).toHaveTextContent(
-            '달라진 게 있는 날 아침에 한 통으로 보내 드려요.'
+            koMessage('app.email-report.alerts.intro')
         );
         expect(container).not.toHaveTextContent('알림 메일');
     });

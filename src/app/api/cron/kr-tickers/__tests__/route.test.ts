@@ -61,12 +61,19 @@ async function settlesPromptly(
     promise: Promise<void> | undefined
 ): Promise<DrainOutcome> {
     if (!promise) throw new Error('drain promise가 등록되지 않았다');
-    return Promise.race<DrainOutcome>([
-        promise.then(() => 'settled'),
-        new Promise<DrainOutcome>(resolve =>
-            setTimeout(() => resolve('still-pending'), DRAIN_SETTLE_GRACE_MS)
-        ),
-    ]);
+    // fake timer의 비동기 진행은 실제 매크로태스크를 한 번 넘기므로, 마이크로태스크로
+    // 끝나는 drain이 항상 먼저 settle된다. 실시간을 기다리지 않는다.
+    vi.useFakeTimers();
+    try {
+        return await Promise.race<DrainOutcome>([
+            promise.then(() => 'settled'),
+            vi
+                .advanceTimersByTimeAsync(DRAIN_SETTLE_GRACE_MS)
+                .then(() => 'still-pending'),
+        ]);
+    } finally {
+        vi.useRealTimers();
+    }
 }
 
 describe('PATCH /api/cron/kr-tickers', () => {

@@ -7,6 +7,7 @@ import {
     type FearGreedSnapshot,
 } from '@y0ngha/siglens-core';
 import type { Mock } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FearGreedFactsSummary } from '../FearGreedFactsSummary';
 
 // computeFearGreedIndex의 실제 walk-forward 로직은 90+ bar 픽스처가 필요해
@@ -110,10 +111,11 @@ describe('FearGreedFactsSummary', () => {
         expect(
             getAllByText(/AI 서술 없이 규칙으로만 계산한 점수예요/)
         ).toHaveLength(1);
-        expect(getByRole('link', { name: '계산 방법' })).toHaveAttribute(
-            'href',
-            '/methodology#fear-greed'
-        );
+        expect(
+            getByRole('link', {
+                name: koMessage('views.symbol.AnalysisProvenanceNote.calcLink'),
+            })
+        ).toHaveAttribute('href', '/methodology#fear-greed');
         expect(queryByText(/AI가 문장으로 정리한 글이에요/)).toBeNull();
         // 마지막 자식 — 신뢰도 문구(confidence footer) 다음에 온다.
         const section = container.querySelector('section')!;
@@ -237,21 +239,6 @@ describe('FearGreedFactsSummary', () => {
         expect(getByText(/오랫동안 강세 흐름/)).toBeInTheDocument();
     });
 
-    it('computeFearGreedIndex가 null이면(데이터 부족) 아무것도 렌더하지 않는다', () => {
-        (computeFearGreedIndex as Mock).mockReturnValue(null);
-
-        const { container } = render(
-            <FearGreedFactsSummary
-                symbol="AAPL"
-                marketProfile="us-equity"
-                bars={[]}
-                buySellVolume={[]}
-            />
-        );
-
-        expect(container).toBeEmptyDOMElement();
-    });
-
     /**
      * 위 테스트들은 `bars`가 1개뿐이라 `computeFearGreedHistory`(실제 구현,
      * mock 안 됨)가 워밍업 구간을 하나도 못 벗어나 `timeSeriesLines`가 항상
@@ -363,7 +350,7 @@ describe('FearGreedFactsSummary', () => {
                 getByText(/미국 증시 공포 탐욕 지수 \d+점보다 10점 높아요/)
             ).toBeInTheDocument();
             const block = getByRole('group', {
-                name: '극단 구간 기록',
+                name: koMessage('views.symbol.fearGreedFacts.extremeZoneTitle'),
             });
             expect(block).toHaveTextContent('집계 기간:');
             expect(block).toHaveTextContent(
@@ -470,9 +457,7 @@ describe('FearGreedFactsSummary — DOM 순서', () => {
         );
 
         expect(
-            getByText(
-                '모든 지표가 평소 범위(과거 값의 25~75% 지점) 안에 있어요.'
-            )
+            getByText(koMessage('views.symbol.fearGreedFacts.factorAllInRange'))
         ).toBeInTheDocument();
     });
 });

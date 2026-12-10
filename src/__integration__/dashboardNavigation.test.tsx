@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { StockWithConflict } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SignalStockCard } from '@/widgets/dashboard/SignalStockCard';
 import { SectorTabs } from '@/widgets/dashboard/ui/sector-signal/SectorTabs';
 
@@ -96,7 +97,9 @@ describe('Dashboard Navigation', () => {
                 />
             );
             expect(
-                screen.getByRole('tablist', { name: '섹터 선택' })
+                screen.getByRole('tablist', {
+                    name: koMessage('widgets.dashboard.SectorTabs.651e5e'),
+                })
             ).toBeInTheDocument();
         });
     });

@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { normalizeReactSsrText } from '../support/ssrText';
 
@@ -44,7 +45,9 @@ test.describe('email report sample', () => {
         ).toBeVisible();
         await expect(page.getByTitle(IFRAME_TITLE)).toBeVisible();
         await expect(
-            page.getByRole('link', { name: '회원가입하고 받아보기' })
+            page.getByRole('link', {
+                name: koMessage('features.email-report-sample.signup'),
+            })
         ).toHaveAttribute('href', '/signup');
     });
 

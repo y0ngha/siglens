@@ -38,7 +38,6 @@ import { collectJsonLdData } from '@/__tests__/utils/collectJsonLdData';
 import {
     generateMetadata,
     default as MethodologyRoute,
-    revalidate,
 } from '@/app/[locale]/methodology/page';
 import {
     METHODOLOGY_PATH,
@@ -76,10 +75,6 @@ const metadataFor = (locale = 'ko') =>
     generateMetadata({ params: Promise.resolve({ locale }) });
 
 describe('Methodology page', () => {
-    it('revalidate는 /about과 같은 하루(86400초) 리터럴이다', () => {
-        expect(revalidate).toBe(86400);
-    });
-
     it('메타 타이틀은 레이아웃 템플릿을 타지 않는다 — 이미 시그렌즈로 시작한다', async () => {
         const metadata = await metadataFor();
         expect(metadata.title).toEqual({

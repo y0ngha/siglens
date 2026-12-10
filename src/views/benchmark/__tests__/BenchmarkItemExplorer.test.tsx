@@ -9,6 +9,7 @@ import {
 } from '@/entities/benchmark/__tests__/fixtures/benchmarkFixture';
 import { defined } from '@/shared/test-utils/defined';
 import { IntlTestProvider } from '@/shared/test-utils/intlRenderWrapper';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import ko from '../../../../messages/ko.json';
 import { BenchmarkItemExplorer } from '../BenchmarkItemExplorer';
@@ -442,7 +443,9 @@ describe('BenchmarkItemExplorer', () => {
                 screen.getByText('근거를 밝히고 한계를 말했다')
             ).toBeTruthy();
             const judgements = within(
-                screen.getByRole('list', { name: '중립 심사' })
+                screen.getByRole('list', {
+                    name: koMessage('views.benchmark.explorer.detail.judges'),
+                })
             ).getAllByRole('listitem');
             expect(judgements).toHaveLength(2);
             expect(judgements[0]!.textContent).toContain('1회차');

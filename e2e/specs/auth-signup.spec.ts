@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { getEmailDebug } from '../support/emailHelper';
 import { test, expect } from '../support/fixtures';
 
@@ -36,7 +37,11 @@ test.describe('auth signup (3-phase)', () => {
 
         // --- Phase 1: request the verification code. ---
         await page.getByLabel('이메일').fill(email);
-        await page.getByRole('button', { name: '인증 코드 받기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.auth-signup.SignupForm.f4a9ff'),
+            })
+            .click();
 
         // Phase 2 form renders (code field) once the request action resolves;
         // allow extra time over the 5s assertion default under parallel load.
@@ -56,7 +61,11 @@ test.describe('auth signup (3-phase)', () => {
 
         // --- Phase 2: confirm the code → advances to phase 3. ---
         await codeField.fill(debug!.code!);
-        await page.getByRole('button', { name: '코드 확인' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.auth-signup.SignupForm.7b5f5a'),
+            })
+            .click();
 
         // Phase 3 form renders: the 인증 완료 confirmation and the password
         // field, once the verify-code server action resolves.
@@ -70,7 +79,9 @@ test.describe('auth signup (3-phase)', () => {
         // (개인정보 + 이용약관) in one click; the form serializes them into the
         // hidden agreed_privacy / agreed_tos inputs.
         await page.getByLabel('모두 동의').check();
-        await page.getByRole('button', { name: '회원가입' }).click();
+        await page
+            .getByRole('button', { name: koMessage('shared.seo.signup.title') })
+            .click();
 
         // Success outcome: registered + authenticated → redirected off /signup.
         await page.waitForURL(url => !url.pathname.startsWith('/signup'));
@@ -88,7 +99,10 @@ test.describe('auth signup (3-phase)', () => {
         await page.goto('/account');
         await expect(page).toHaveURL(/\/account$/);
         await expect(
-            page.getByRole('heading', { level: 1, name: '계정 설정' })
+            page.getByRole('heading', {
+                level: 1,
+                name: koMessage('app.account.page.622fae'),
+            })
         ).toBeVisible({ timeout: 15_000 });
     });
 
@@ -100,14 +114,22 @@ test.describe('auth signup (3-phase)', () => {
 
         await page.goto('/signup');
         await page.getByLabel('이메일').fill(email);
-        await page.getByRole('button', { name: '인증 코드 받기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.auth-signup.SignupForm.f4a9ff'),
+            })
+            .click();
 
         const codeField = page.getByLabel('인증 코드');
         await expect(codeField).toBeVisible({ timeout: 15_000 });
         const debug = await getEmailDebug(email);
         expect(debug?.code).toMatch(/^\d{6}$/);
         await codeField.fill(debug?.code ?? '');
-        await page.getByRole('button', { name: '코드 확인' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.auth-signup.SignupForm.7b5f5a'),
+            })
+            .click();
 
         const passwordField = page.getByLabel('비밀번호', { exact: true });
         await expect(passwordField).toBeVisible({ timeout: 15_000 });
@@ -125,7 +147,9 @@ test.describe('auth signup (3-phase)', () => {
 
         await passwordField.fill('E2eSignup1!');
         await page.getByLabel('모두 동의').check();
-        await page.getByRole('button', { name: '회원가입' }).click();
+        await page
+            .getByRole('button', { name: koMessage('shared.seo.signup.title') })
+            .click();
 
         // The page also renders Next's empty route announcer (role="alert"), so match the
         // banner by its text instead of the first alert on the page.
@@ -155,7 +179,9 @@ test.describe('auth signup (3-phase)', () => {
         );
 
         await page.goto('/signup');
-        const google = page.getByRole('link', { name: 'Google로 계속하기' });
+        const google = page.getByRole('link', {
+            name: koMessage('features.auth-oauth.SocialLoginButtons.ffa5ee'),
+        });
         const email = page.getByLabel('이메일');
         await expect(google).toBeVisible({ timeout: 15_000 });
         await expect(email).toBeVisible();
@@ -177,14 +203,22 @@ test.describe('auth signup (3-phase)', () => {
 
         await page.goto('/signup');
         await page.getByLabel('이메일').fill(email);
-        await page.getByRole('button', { name: '인증 코드 받기' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.auth-signup.SignupForm.f4a9ff'),
+            })
+            .click();
 
         const codeField = page.getByLabel('인증 코드');
         await expect(codeField).toBeVisible({ timeout: 15_000 });
         const debug = await getEmailDebug(email);
         expect(debug?.code).toMatch(/^\d{6}$/);
         await codeField.fill(debug?.code ?? '');
-        await page.getByRole('button', { name: '코드 확인' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('features.auth-signup.SignupForm.7b5f5a'),
+            })
+            .click();
 
         const passwordField = page.getByLabel('비밀번호', { exact: true });
         await expect(passwordField).toBeVisible({ timeout: 15_000 });
@@ -197,7 +231,9 @@ test.describe('auth signup (3-phase)', () => {
         await expect(optIn).not.toBeChecked();
 
         await optIn.check();
-        await page.getByRole('button', { name: '회원가입' }).click();
+        await page
+            .getByRole('button', { name: koMessage('shared.seo.signup.title') })
+            .click();
         await page.waitForURL(url => !url.pathname.startsWith('/signup'));
 
         // The choice was stored as an enabled subscription with the default
@@ -205,7 +241,11 @@ test.describe('auth signup (3-phase)', () => {
         await page.goto('/email-report');
         // 메일 설정에는 스위치가 여럿이다(정기 리포트, 알림). 정기 리포트 구역 제목이 이름인 스위치를 본다.
         await expect(
-            page.getByRole('switch', { name: '정기 리포트' })
+            page.getByRole('switch', {
+                name: koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.heading'
+                ),
+            })
         ).toBeChecked({
             timeout: 15_000,
         });

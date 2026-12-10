@@ -5,6 +5,7 @@ import {
     SEC_MAX_FILE_BYTES,
     SEC_MAX_INFO_TABLE_BYTES,
 } from '@/shared/config/investorFlows';
+import { sleep } from '@/shared/lib/sleep';
 import {
     __resetSecThrottleForTests,
     dailyFormIndexUrl,
@@ -29,7 +30,9 @@ import {
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/shared/lib/sleep', () => ({
-    sleep: (ms: number) => new Promise(resolve => setTimeout(resolve, ms)),
+    sleep: vi.fn(
+        (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+    ),
 }));
 
 /** Deny-by-default fetch: any URL not handled by the test throws instead of reaching the network. */
@@ -366,21 +369,18 @@ function slowStream(
 ): ReadableStream<Uint8Array> {
     let sent = 0;
     return new ReadableStream<Uint8Array>({
-        pull(controller) {
-            return new Promise<void>(resolve => {
-                setTimeout(() => {
-                    try {
-                        if (sent >= chunks) controller.close();
-                        else {
-                            controller.enqueue(new Uint8Array(size));
-                            sent += 1;
-                        }
-                    } catch {
-                        // the consumer already cancelled/closed the stream (a timeout test) — nothing to deliver
-                    }
-                    resolve();
-                }, everyMs);
-            });
+        async pull(controller) {
+            // fake timer가 시계를 넘기는 mock sleep으로 간격을 만든다.
+            await sleep(everyMs);
+            try {
+                if (sent >= chunks) controller.close();
+                else {
+                    controller.enqueue(new Uint8Array(size));
+                    sent += 1;
+                }
+            } catch {
+                // the consumer already cancelled/closed the stream (a timeout test) — nothing to deliver
+            }
         },
     });
 }

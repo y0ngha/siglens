@@ -68,6 +68,7 @@ import { usePathname } from 'next/navigation';
 import koMessages from '@/../messages/ko.json';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
 import type { AssetInfo } from '@/shared/lib/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { usePendingSymbolTab } from '@/views/symbol/SymbolTabPendingContext';
 import { SymbolTabs } from '@/views/symbol/SymbolTabs';
 
@@ -98,7 +99,9 @@ describe('SymbolTabs', () => {
 
     it('renders a nav with accessible label', () => {
         render(<SymbolTabs symbol="aapl" />);
-        const nav = screen.getByRole('navigation', { name: '분석 종류' });
+        const nav = screen.getByRole('navigation', {
+            name: koMessage('views.symbol.SymbolTabs.765f05'),
+        });
         expect(nav).toBeDefined();
     });
 
@@ -174,7 +177,9 @@ describe('SymbolTabs', () => {
         render(<SymbolTabs symbol="UNKNOWN" />);
         // The nav must be present (not the loading placeholder).
         expect(
-            screen.getByRole('navigation', { name: '분석 종류' })
+            screen.getByRole('navigation', {
+                name: koMessage('views.symbol.SymbolTabs.765f05'),
+            })
         ).toBeDefined();
         // Equity-only tabs must be present (they would be absent for crypto).
         expect(

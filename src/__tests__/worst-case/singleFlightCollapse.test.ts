@@ -8,9 +8,14 @@ describe('SingleFlight collapse and failure propagation', () => {
         const sf = createSingleFlight<string>();
         let callCount = 0;
 
+        let release!: () => void;
+        const gate = new Promise<void>(resolve => {
+            release = resolve;
+        });
+
         const work = async (): Promise<string> => {
             callCount++;
-            await new Promise(r => setTimeout(r, 10));
+            await gate;
             return 'result';
         };
 
@@ -18,6 +23,7 @@ describe('SingleFlight collapse and failure propagation', () => {
             sf.run('same-key', work)
         );
 
+        release();
         const results = await Promise.all(promises);
 
         expect(callCount).toBe(1);
@@ -80,9 +86,14 @@ describe('SingleFlight collapse and failure propagation', () => {
         const sf = createSingleFlight<string>();
         let callCount = 0;
 
+        let release!: () => void;
+        const gate = new Promise<void>(resolve => {
+            release = resolve;
+        });
+
         const longWork = async (): Promise<string> => {
             callCount++;
-            await new Promise(r => setTimeout(r, 50));
+            await gate;
             return 'done';
         };
 
@@ -91,6 +102,7 @@ describe('SingleFlight collapse and failure propagation', () => {
 
         const promise2 = sf.run('key', longWork);
 
+        release();
         await Promise.all([promise1, promise2]);
 
         expect(callCount).toBe(2);

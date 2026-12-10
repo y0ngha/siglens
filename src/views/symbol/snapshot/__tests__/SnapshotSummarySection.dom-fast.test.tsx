@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, afterEach } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SnapshotSummarySection } from '../SnapshotSummarySection';
 
 describe('SnapshotSummarySection', () => {
@@ -563,7 +564,7 @@ describe('평이화 연동', () => {
             const disclosures = container.querySelectorAll('details');
             expect(disclosures).toHaveLength(1);
             expect(disclosures[0]?.querySelector('summary')).toHaveTextContent(
-                '전문가 분석 원문 펼쳐 보기'
+                koMessage('widgets.analysis.viewToggle.rawDisclosure')
             );
         });
     });
@@ -597,7 +598,11 @@ describe('평이화 연동', () => {
                 )
             ).toBeInTheDocument();
             expect(
-                screen.getByRole('link', { name: '분석 방법' })
+                screen.getByRole('link', {
+                    name: koMessage(
+                        'views.symbol.AnalysisProvenanceNote.methodLink'
+                    ),
+                })
             ).toHaveAttribute('href', '/methodology#ai');
         });
 

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { GuestAuthLinks } from '../../../ui/user-menu/GuestAuthLinks';
 
 describe('GuestAuthLinks', () => {
@@ -9,9 +10,10 @@ describe('GuestAuthLinks', () => {
             'href',
             '/login?next=%2F'
         );
-        expect(screen.getByRole('link', { name: '회원가입' })).toHaveAttribute(
-            'href',
-            '/signup?next=%2F'
-        );
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderUserMenu.ecb4cc'),
+            })
+        ).toHaveAttribute('href', '/signup?next=%2F');
     });
 });

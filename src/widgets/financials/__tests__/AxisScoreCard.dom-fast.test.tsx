@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { AxisScore } from '@y0ngha/siglens-core';
 import { withLocale } from '@/shared/test-utils/intlRenderWrapper';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { AxisScoreCard } from '@/widgets/financials/AxisScoreCard';
 
 const SAMPLE_AXIS: AxisScore = {
@@ -76,7 +77,11 @@ describe('AxisScoreCard', () => {
             <AxisScoreCard title="성장성" axisKey="growth" axis={SAMPLE_AXIS} />
         );
         expect(screen.getByText('매출 성장 가속')).toBeInTheDocument();
-        expect(screen.getByText('매출 역성장')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.signalType.growthDecline')
+            )
+        ).toBeInTheDocument();
         expect(screen.getByText('영업 레버리지')).toBeInTheDocument();
         expect(screen.queryByText('매출 가속화')).not.toBeInTheDocument();
     });
@@ -93,10 +98,29 @@ describe('AxisScoreCard', () => {
             )
         );
         expect(
-            screen.getByText('Revenue growth accelerating')
+            screen.getByText(
+                catalogMessage(
+                    'en',
+                    'widgets.financials.signalType.revenueAccel'
+                )
+            )
         ).toBeInTheDocument();
-        expect(screen.getByText('Revenue decline')).toBeInTheDocument();
-        expect(screen.getByText('Operating leverage')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage(
+                    'en',
+                    'widgets.financials.signalType.growthDecline'
+                )
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage(
+                    'en',
+                    'widgets.financials.signalType.operatingLeverage'
+                )
+            )
+        ).toBeInTheDocument();
         expect(screen.queryByText('매출 가속화')).not.toBeInTheDocument();
     });
 
@@ -169,7 +193,11 @@ describe('AxisScoreCard', () => {
         );
         // None of the signal labels should be present
         expect(screen.queryByText('매출 성장 가속')).not.toBeInTheDocument();
-        expect(screen.queryByText('매출 역성장')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.financials.signalType.growthDecline')
+            )
+        ).not.toBeInTheDocument();
     });
 
     it('renders the axis score value', () => {

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { NewsAiSummaryError } from '@/widgets/news/NewsAiSummaryError';
 
 describe('NewsAiSummaryError', () => {
@@ -21,7 +22,7 @@ describe('NewsAiSummaryError', () => {
             />
         );
         expect(
-            screen.getByText('분석하는 중에 문제가 생겼어요.')
+            screen.getByText(koMessage('shared.ui.misc.analysisErrorDefault'))
         ).toBeInTheDocument();
     });
 

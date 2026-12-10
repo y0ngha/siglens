@@ -28,8 +28,11 @@ function Rows() {
 async function openRow(testId: string) {
     const details = screen.getByTestId(testId) as HTMLDetailsElement;
     await act(async () => {
+        const toggled = new Promise(resolve =>
+            details.addEventListener('toggle', resolve, { once: true })
+        );
         details.open = true;
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await toggled;
     });
 }
 
@@ -151,8 +154,13 @@ describe('TradeDetailsHost', () => {
         async function openMonth() {
             const details = screen.getByTestId('month') as HTMLDetailsElement;
             await act(async () => {
+                const toggled = new Promise(resolve =>
+                    details.addEventListener('toggle', resolve, {
+                        once: true,
+                    })
+                );
                 details.open = true;
-                await new Promise(resolve => setTimeout(resolve, 0));
+                await toggled;
             });
         }
 
@@ -211,8 +219,11 @@ describe('TradeDetailsHost', () => {
                 `[data-trade-row]:has([data-trade-detail="${KEY}"])`
             )!;
             await act(async () => {
+                const toggled = new Promise(resolve =>
+                    row.addEventListener('toggle', resolve, { once: true })
+                );
                 row.open = true;
-                await new Promise(resolve => setTimeout(resolve, 0));
+                await toggled;
             });
             await waitFor(() => expect(row).toHaveTextContent(FIRST.summary));
             expect(fetchSpy).toHaveBeenCalledTimes(1);

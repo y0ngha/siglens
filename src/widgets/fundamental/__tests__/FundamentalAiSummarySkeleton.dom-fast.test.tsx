@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { FundamentalAiSummarySkeleton } from '../FundamentalAiSummarySkeleton';
 
 describe('FundamentalAiSummarySkeleton', () => {
@@ -23,7 +24,11 @@ describe('FundamentalAiSummarySkeleton', () => {
         render(<FundamentalAiSummarySkeleton />);
 
         expect(
-            screen.getByText('AI 펀더멘털 분석 진행 중…')
+            screen.getByText(
+                koMessage(
+                    'widgets.fundamental.FundamentalAiSummarySkeleton.a68a30'
+                )
+            )
         ).toBeInTheDocument();
     });
 

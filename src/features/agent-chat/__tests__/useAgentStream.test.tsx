@@ -1278,12 +1278,12 @@ describe('useAgentStream', () => {
         const deltas = Array.from({ length: 20 }, (_, i) => `${i},`);
         const before = renders;
         for (const delta of deltas) {
-            // 조각마다 별도의 매크로태스크 — 예전 구현이면 조각마다 렌더가 돌았다.
+            // 조각마다 별도의 act — 예전 구현이면 조각마다 렌더가 돌았다.
             await act(async () => {
                 push(`event: text\ndata: ${JSON.stringify({ delta })}\n\n`);
-                await new Promise(resolve => setTimeout(resolve, 0));
             });
         }
+        await vi.waitFor(() => expect(raf).toHaveBeenCalledTimes(1));
         // 프레임이 오기 전에는 화면에 반영하지 않는다 — 프레임 예약은 한 번뿐.
         expect(result.current.messages.at(-1)!.content).toBe('');
         expect(raf).toHaveBeenCalledTimes(1);
@@ -1348,9 +1348,8 @@ describe('useAgentStream', () => {
         await waitFor(() => expect(push).toBeDefined());
         await act(async () => {
             push('event: text\ndata: {"delta":"부분 답변"}\n\n');
-            await new Promise(resolve => setTimeout(resolve, 0));
         });
-        expect(raf).toHaveBeenCalled();
+        await vi.waitFor(() => expect(raf).toHaveBeenCalled());
         act(() => result.current.stop());
         await waitFor(() =>
             expect(result.current.messages.at(-1)!.status).toBe('aborted')

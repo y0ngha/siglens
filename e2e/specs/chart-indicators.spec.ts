@@ -1,3 +1,4 @@
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -169,7 +170,10 @@ test.describe('chart indicator settings popover', () => {
         // 상태로 검증한다. 'Supertrend'는 추세 카테고리 체크박스이며 exact로
         // substring 충돌을 피한다.
         const supertrend = dialog.getByRole('checkbox', {
-            name: 'Supertrend',
+            name: catalogMessage(
+                'en',
+                'widgets.backtesting.record.levelFamily.supertrend'
+            ),
             exact: true,
         });
         await expect(supertrend).not.toBeChecked();
@@ -251,17 +255,27 @@ test.describe('chart indicator settings popover', () => {
         await trigger.click();
         await expect(page.getByRole('group', { name: PANEL })).toBeVisible();
 
-        await page.getByRole('button', { name: '차트 설정' }).click();
+        await page
+            .getByRole('button', {
+                name: koMessage('widgets.chart.ChartSettingsMenu.label'),
+            })
+            .click();
         await expect(
-            page.getByRole('group', { name: '차트 설정' })
+            page.getByRole('group', {
+                name: koMessage('widgets.chart.ChartSettingsMenu.label'),
+            })
         ).toBeVisible();
         // 하나를 열면 나머지는 닫힌다.
         await expect(page.getByRole('group', { name: PANEL })).toHaveCount(0);
         // 시간외 거래 행은 이 메뉴에 있다(적용 여부와 무관하게 항상 보인다).
         await expect(
-            page.getByRole('group', { name: '차트 설정' }).getByRole('button', {
-                name: /시간외 거래\(프리마켓, 애프터마켓\) 표시/,
-            })
+            page
+                .getByRole('group', {
+                    name: koMessage('widgets.chart.ChartSettingsMenu.label'),
+                })
+                .getByRole('button', {
+                    name: /시간외 거래\(프리마켓, 애프터마켓\) 표시/,
+                })
         ).toBeVisible();
     });
 });

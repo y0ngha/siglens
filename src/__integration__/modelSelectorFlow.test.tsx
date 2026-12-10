@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PremiumModelGateModal } from '@/features/premium-gate/ui/PremiumModelGateModal';
 import type { GateMode } from '@/shared/lib/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
@@ -47,10 +48,18 @@ describe('Model Selector Flow', () => {
                 />
             );
             expect(
-                screen.getByText('프리미엄 모델 사용 안내')
+                screen.getByText(
+                    koMessage(
+                        'features.premium-gate.PremiumModelGateModal.2d4880'
+                    )
+                )
             ).toBeInTheDocument();
             expect(
-                screen.getByRole('link', { name: '회원가입 하러 가기' })
+                screen.getByRole('link', {
+                    name: koMessage(
+                        'features.premium-gate.PremiumModelGateModal.2b8afd'
+                    ),
+                })
             ).toHaveAttribute('href', '/signup?next=%2FAAPL');
         });
 
@@ -90,14 +99,24 @@ describe('Model Selector Flow', () => {
                     onClose={vi.fn()}
                 />
             );
-            expect(screen.getByText('API 키 등록 필요')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage(
+                        'features.premium-gate.PremiumModelGateModal.2f2f6d'
+                    )
+                )
+            ).toBeInTheDocument();
             expect(
                 screen.getByText(
                     'Anthropic API 키를 등록하면 이 모델을 사용할 수 있어요.'
                 )
             ).toBeInTheDocument();
             expect(
-                screen.getByRole('link', { name: '등록하러 가기' })
+                screen.getByRole('link', {
+                    name: koMessage(
+                        'features.premium-gate.PremiumModelGateModal.e91c23'
+                    ),
+                })
             ).toHaveAttribute('href', '/account#byok-keys');
         });
     });

@@ -13,6 +13,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AgentUiMessage } from '@/features/agent-chat/model/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MessageList } from '@/widgets/agent-chat/MessageList';
 
 const UUID_1 = '7b1d6a52-0000-4000-8000-000000000001';
@@ -57,7 +58,9 @@ function renderList(
 }
 
 const upButtons = () =>
-    screen.queryAllByRole('button', { name: '도움이 됐어요' });
+    screen.queryAllByRole('button', {
+        name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
+    });
 
 describe('MessageList 👍/👎', () => {
     const originalScrollIntoView = Element.prototype.scrollIntoView;
@@ -82,7 +85,11 @@ describe('MessageList 👍/👎', () => {
             .filter(a => a.getAttribute('data-role') !== 'assistant');
         for (const turn of userTurns) {
             expect(
-                within(turn).queryByRole('button', { name: '도움이 됐어요' })
+                within(turn).queryByRole('button', {
+                    name: koMessage(
+                        'features.ai-feedback.AiFeedbackButtons.up'
+                    ),
+                })
             ).not.toBeInTheDocument();
         }
     });
@@ -108,7 +115,7 @@ describe('MessageList 👍/👎', () => {
             .at(-1)!;
         expect(
             within(streamingTurn).queryByRole('button', {
-                name: '도움이 됐어요',
+                name: koMessage('features.ai-feedback.AiFeedbackButtons.up'),
             })
         ).not.toBeInTheDocument();
     });

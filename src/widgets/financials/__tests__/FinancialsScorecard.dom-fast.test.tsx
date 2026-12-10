@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { FinancialsScorecard } from '@y0ngha/siglens-core';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { FinancialsScorecard as FinancialsScorecardWidget } from '@/widgets/financials/FinancialsScorecard';
 
@@ -128,13 +129,17 @@ describe('FinancialsScorecard widget (empty snapshot)', () => {
             screen.getByRole('heading', { name: '성장성' })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('heading', { name: '수익성과 질' })
+            screen.getByRole('heading', {
+                name: koMessage('shared.enumLabel.financialsAxis.quality'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByRole('heading', { name: '안정성' })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('heading', { name: '현금창출력' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.financials.compositeSummaryAxis.cash'),
+            })
         ).toBeInTheDocument();
     });
 });
@@ -185,8 +190,22 @@ describe('FinancialsScorecard widget (hand-built scorecard)', () => {
         expect(
             screen.getByText('Strong profitability (A), weak solvency (C)')
         ).toBeInTheDocument();
-        expect(screen.getByText('Revenue growth')).toBeInTheDocument();
-        expect(screen.getByText('Operating margin')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage(
+                    'en',
+                    'widgets.financials.metricLabel.revenueGrowth'
+                )
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage(
+                    'en',
+                    'widgets.financials.metricLabel.operatingMargin'
+                )
+            )
+        ).toBeInTheDocument();
         expect(screen.queryByText('매출 성장률')).not.toBeInTheDocument();
     });
 
@@ -202,21 +221,33 @@ describe('FinancialsScorecard widget (hand-built scorecard)', () => {
             screen.getByRole('heading', { name: '성장성' })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('heading', { name: '수익성과 질' })
+            screen.getByRole('heading', {
+                name: koMessage('shared.enumLabel.financialsAxis.quality'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByRole('heading', { name: '안정성' })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('heading', { name: '현금창출력' })
+            screen.getByRole('heading', {
+                name: koMessage('widgets.financials.compositeSummaryAxis.cash'),
+            })
         ).toBeInTheDocument();
     });
 
     it('renders signal chips from axis data', () => {
         render(<FinancialsScorecardWidget scorecard={HAND_BUILT_SCORECARD} />);
         expect(screen.getByText('매출 성장 가속')).toBeInTheDocument();
-        expect(screen.getByText('마진 개선')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.signalType.marginExpansion')
+            )
+        ).toBeInTheDocument();
         expect(screen.getByText('부채 증가')).toBeInTheDocument();
-        expect(screen.getByText('잉여현금흐름 견조')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.signalType.fcfSolid')
+            )
+        ).toBeInTheDocument();
     });
 });

@@ -7,6 +7,7 @@ import {
 } from '@y0ngha/siglens-core';
 import { describe, it, expect } from 'vitest';
 import { RECENT_BARS_WINDOW } from '@/entities/bars/lib/technicalFacts';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { TechnicalFactsSummary } from '../TechnicalFactsSummary';
 
@@ -258,7 +259,10 @@ describe('TechnicalFactsSummary', () => {
             { locale: 'en' }
         );
         const nav = screen.getByRole('navigation', {
-            name: 'Indicator guides',
+            name: catalogMessage(
+                'en',
+                'views.symbol.TechnicalFactsSummary.guideLinksLabel'
+            ),
         });
         expect(
             Array.from(nav.querySelectorAll('a')).map(a => a.textContent)
@@ -312,7 +316,7 @@ describe('TechnicalFactsSummary', () => {
         ).toBeInTheDocument();
         expect(
             screen.getByText(
-                '위 지표는 화면에 표시된 차트 데이터로 자동 계산한 값이에요.'
+                koMessage('views.symbol.TechnicalFactsSummary.beae1d')
             )
         ).toBeInTheDocument();
     });
@@ -342,7 +346,14 @@ describe('TechnicalFactsSummary — en 로케일 (audit item 1: enum 값 카탈�
         expect(rsiRow).not.toMatch(/[가-힣]/);
 
         const macdRow =
-            screen.getByText('MACD Momentum').closest('div')?.textContent ?? '';
+            screen
+                .getByText(
+                    catalogMessage(
+                        'en',
+                        'views.symbol.TechnicalFactsSummary.d8446c'
+                    )
+                )
+                .closest('div')?.textContent ?? '';
         expect(macdRow).toContain('Bullish');
         expect(macdRow).not.toMatch(/[가-힣]/);
     });
@@ -375,7 +386,14 @@ describe('TechnicalFactsSummary — en 로케일 (audit item 1: enum 값 카탈�
         );
 
         const macdRow =
-            screen.getByText('MACD Momentum').closest('div')?.textContent ?? '';
+            screen
+                .getByText(
+                    catalogMessage(
+                        'en',
+                        'views.symbol.TechnicalFactsSummary.d8446c'
+                    )
+                )
+                .closest('div')?.textContent ?? '';
         expect(macdRow).toContain('Bearish');
         expect(macdRow).not.toMatch(/[가-힣]/);
     });

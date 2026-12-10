@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { createRef, type RefObject } from 'react';
 import type { PortfolioHoldingView } from '@/entities/portfolio/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PortfolioChipPopover } from '../ui/PortfolioChipPopover';
 
 const HOLDING: PortfolioHoldingView = {
@@ -127,7 +128,11 @@ describe('PortfolioChipPopover', () => {
 
             setPending(true);
 
-            const saveButton = screen.getByRole('button', { name: '저장 중…' });
+            const saveButton = screen.getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-holding.PortfolioChipPopover.9f6785'
+                ),
+            });
             expect(saveButton).toHaveAttribute('aria-disabled', 'true');
             expect(saveButton).not.toBeDisabled();
         });
@@ -136,7 +141,11 @@ describe('PortfolioChipPopover', () => {
             const save = makeSave(true);
             render(popoverTree(false, save, createRef(), vi.fn()));
 
-            const saveButton = screen.getByRole('button', { name: '저장 중…' });
+            const saveButton = screen.getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-holding.PortfolioChipPopover.9f6785'
+                ),
+            });
             fireEvent.click(saveButton);
             fireEvent.submit(saveButton.closest('form') as HTMLFormElement);
 

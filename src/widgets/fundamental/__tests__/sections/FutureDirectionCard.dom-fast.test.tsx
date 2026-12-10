@@ -49,9 +49,17 @@ describe('FutureDirectionCard', () => {
             />
         );
         expect(
-            screen.getByRole('heading', { name: '전망과 목표가' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.fundamental.FutureDirectionCard.2e31de'
+                ),
+            })
         ).toBeInTheDocument();
-        expect(screen.getByText('애널리스트 추정')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.fundamental.FutureDirectionCard.dba802')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders empty state when estimates/grades/ptConsensus all null', () => {
@@ -69,7 +77,11 @@ describe('FutureDirectionCard', () => {
             />
         );
         expect(
-            screen.getByRole('heading', { name: '미래 방향' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.fundamental.FutureDirectionCard.c629ac'
+                ),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByText(
@@ -93,9 +105,17 @@ describe('FutureDirectionCard', () => {
             />
         );
         expect(
-            screen.getByRole('heading', { name: '전망과 목표가' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.fundamental.FutureDirectionCard.2e31de'
+                ),
+            })
         ).toBeInTheDocument();
-        expect(screen.getByText('애널리스트 추정')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.fundamental.FutureDirectionCard.dba802')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders KR-equity price targets in KRW, not USD (fmtMoney currency branch)', () => {
@@ -161,10 +181,18 @@ describe('FutureDirectionCard', () => {
                     targetSourcesDisagree={false}
                 />
             );
-            expect(screen.getByText('실적 추정치 변화')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('widgets.fundamental.EstimateTrend.heading')
+                )
+            ).toBeInTheDocument();
             const items = screen.getAllByRole('listitem');
-            expect(items[0]).toHaveTextContent('이번 분기');
-            expect(items[1]).toHaveTextContent('다음 회계연도');
+            expect(items[0]).toHaveTextContent(
+                koMessage('widgets.fundamental.EstimateTrend.periodThisQuarter')
+            );
+            expect(items[1]).toHaveTextContent(
+                koMessage('widgets.fundamental.EstimateTrend.periodNextYear')
+            );
             expect(items[0]).toHaveTextContent('30일 전보다 ▲ 상향 US$0.05');
             expect(items[0]).toHaveTextContent('90일 전보다 ▼ 하향 US$0.10');
             expect(items[0]).toHaveTextContent('최근 30일 상향 6명, 하향 2명');
@@ -232,7 +260,11 @@ describe('FutureDirectionCard', () => {
                     targetSourcesDisagree={false}
                 />
             );
-            expect(screen.queryByText('실적 추정치 변화')).toBeNull();
+            expect(
+                screen.queryByText(
+                    koMessage('widgets.fundamental.EstimateTrend.heading')
+                )
+            ).toBeNull();
             expect(screen.queryAllByRole('listitem')).toHaveLength(0);
         });
     });

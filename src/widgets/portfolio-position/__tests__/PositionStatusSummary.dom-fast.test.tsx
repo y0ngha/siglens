@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PositionStatusSummary } from '../ui/PositionStatusSummary';
 import { computePositionStatus } from '../utils/positionStatus';
 import type { PositionStatus } from '../utils/positionStatus';
@@ -159,7 +160,11 @@ describe('PositionStatusSummary', () => {
             />
         );
         // 접근명은 시각 헤딩과 동기화(REACT.md#AX-1, 형제 PositionCard와 동일 패턴).
-        const section = getByRole('region', { name: '내 포지션' });
+        const section = getByRole('region', {
+            name: koMessage(
+                'widgets.portfolio-position.PositionStatusSummary.bda91f'
+            ),
+        });
         expect(section).toBeInTheDocument();
         // 수치(평가손익 등)는 region의 내용으로 읽힌다 — 접근명이 아니라 dl 콘텐츠.
         expect(getByText('+$300.00')).toBeInTheDocument();

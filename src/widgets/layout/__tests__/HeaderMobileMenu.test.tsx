@@ -65,14 +65,18 @@ describe('HeaderMobileMenu', () => {
     it('renders the hamburger button with correct aria-label', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        const button = screen.getByRole('button', { name: '메뉴 열기' });
+        const button = screen.getByRole('button', {
+            name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+        });
         expect(button).toBeInTheDocument();
     });
 
     it('hamburger button has aria-expanded="false" when closed', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        const button = screen.getByRole('button', { name: '메뉴 열기' });
+        const button = screen.getByRole('button', {
+            name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+        });
         expect(button).toHaveAttribute('aria-expanded', 'false');
     });
 
@@ -101,7 +105,11 @@ describe('HeaderMobileMenu', () => {
     it('backdrop is portaled into document.body when open', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
 
         const backdrop = screen.getByTestId('mobile-nav-backdrop');
         expect(backdrop.parentElement).toBe(document.body);
@@ -149,7 +157,11 @@ describe('HeaderMobileMenu', () => {
     it('opens the drawer when hamburger is clicked', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
 
         expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
@@ -157,7 +169,11 @@ describe('HeaderMobileMenu', () => {
     it('hamburger button aria-expanded becomes true when drawer opens', () => {
         const { container } = render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
 
         const hamburger = container.querySelector(
             'button[aria-controls="mobile-nav-drawer"]'
@@ -170,7 +186,11 @@ describe('HeaderMobileMenu', () => {
         // 접힘 메뉴는 목적지 하나에 탭 두 번을 요구한다.
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
 
         for (const vertical of NAV_TREE) {
             expect(
@@ -185,7 +205,11 @@ describe('HeaderMobileMenu', () => {
     it('does not render the second-level news categories (the region page tabs own them)', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
 
         expect(
             screen
@@ -199,7 +223,11 @@ describe('HeaderMobileMenu', () => {
         vi.mocked(usePathname).mockReturnValue('/market');
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
 
         expect(linkByHref('/market')).toHaveAttribute('aria-current', 'page');
         // `/market`은 `/market/kr`의 접두사다 — 접두사 매칭이면 둘 다 활성이 된다.
@@ -210,7 +238,11 @@ describe('HeaderMobileMenu', () => {
         vi.mocked(usePathname).mockReturnValue('/news/crypto');
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
 
         expect(linkByHref('/news/crypto')).toHaveAttribute(
             'aria-current',
@@ -221,7 +253,9 @@ describe('HeaderMobileMenu', () => {
 
     it('Escape 키로 열린 드로어를 닫고 포커스를 햄버거로 돌려준다', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
-        const hamburger = screen.getByRole('button', { name: '메뉴 열기' });
+        const hamburger = screen.getByRole('button', {
+            name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+        });
         fireEvent.click(hamburger);
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
@@ -230,7 +264,11 @@ describe('HeaderMobileMenu', () => {
         });
 
         expectDrawerClosed();
-        expect(screen.getByRole('button', { name: '메뉴 열기' })).toHaveFocus();
+        expect(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        ).toHaveFocus();
     });
 
     describe('닫힌 드로어는', () => {
@@ -260,7 +298,11 @@ describe('HeaderMobileMenu', () => {
         it('열리면 inert가 풀린다', () => {
             render(<HeaderMobileMenu items={NAV_TREE} />);
 
-            fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+                })
+            );
 
             expect(
                 document.getElementById('mobile-nav-drawer')
@@ -300,7 +342,11 @@ describe('HeaderMobileMenu', () => {
 
         it('열린 드로어와 백드롭이 닫히고 스크롤 잠금이 풀린다', () => {
             render(<HeaderMobileMenu items={NAV_TREE} />);
-            fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+                })
+            );
             expect(document.documentElement.style.overflow).toBe('hidden');
 
             crossToDesktop();
@@ -314,18 +360,28 @@ describe('HeaderMobileMenu', () => {
 
         it('숨겨지는 햄버거로 포커스를 되돌리지 않는다', () => {
             render(<HeaderMobileMenu items={NAV_TREE} />);
-            fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+                })
+            );
 
             crossToDesktop();
 
             expect(
-                screen.getByRole('button', { name: '메뉴 열기' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+                })
             ).not.toHaveFocus();
         });
 
         it('여전히 lg 미만이면 열린 채 유지된다', () => {
             render(<HeaderMobileMenu items={NAV_TREE} />);
-            fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+                })
+            );
 
             act(() => {
                 for (const fn of listeners)
@@ -337,7 +393,11 @@ describe('HeaderMobileMenu', () => {
 
         it('백드롭과 드로어 자체에도 lg:hidden이 걸려 있다', () => {
             render(<HeaderMobileMenu items={NAV_TREE} />);
-            fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+                })
+            );
 
             expect(screen.getByTestId('mobile-nav-backdrop')).toHaveClass(
                 'lg:hidden'
@@ -349,10 +409,18 @@ describe('HeaderMobileMenu', () => {
     it('closes the drawer when the close button inside is clicked', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 패널 닫기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.d28d27'),
+            })
+        );
         expectDrawerClosed();
     });
 
@@ -362,18 +430,30 @@ describe('HeaderMobileMenu', () => {
         // Initially no overflow lock
         expect(document.documentElement.style.overflow).not.toBe('hidden');
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
         expect(document.documentElement.style.overflow).toBe('hidden');
 
         // Close via the internal close button
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 패널 닫기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.d28d27'),
+            })
+        );
         expect(document.documentElement.style.overflow).not.toBe('hidden');
     });
 
     it('closes the drawer when the backdrop is clicked', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
         fireEvent.click(screen.getByTestId('mobile-nav-backdrop'));
@@ -384,7 +464,11 @@ describe('HeaderMobileMenu', () => {
     it('drawer has aria-modal="true"', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
 
         expect(screen.getByRole('dialog')).toHaveAttribute(
             'aria-modal',
@@ -395,7 +479,9 @@ describe('HeaderMobileMenu', () => {
     it('hamburger button has aria-controls pointing to drawer id', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        const button = screen.getByRole('button', { name: '메뉴 열기' });
+        const button = screen.getByRole('button', {
+            name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+        });
         expect(button).toHaveAttribute('aria-controls', 'mobile-nav-drawer');
     });
 
@@ -403,18 +489,28 @@ describe('HeaderMobileMenu', () => {
         render(<HeaderMobileMenu items={NAV_TREE} />);
 
         // Open the drawer first
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
         // Click the hamburger again (now labelled 메뉴 닫기) — should close
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 닫기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.923b26'),
+            })
+        );
 
         // Drawer should be hidden again — and the SAME trigger reverts to the
         // "메뉴 열기" label with aria-expanded=false (resolves only when closed,
         // so the assertion genuinely depends on the toggle having closed it).
         expectDrawerClosed();
         expect(
-            screen.getByRole('button', { name: '메뉴 열기' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
         ).toHaveAttribute('aria-expanded', 'false');
     });
 
@@ -422,7 +518,11 @@ describe('HeaderMobileMenu', () => {
         vi.mocked(usePathname).mockReturnValue('/');
         const { rerender } = render(<HeaderMobileMenu items={NAV_TREE} />);
 
-        fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
         // Simulate navigation: usePathname returns a new value → rerender triggers
@@ -438,7 +538,11 @@ describe('HeaderMobileMenu', () => {
     describe('auth CTA + authNext', () => {
         it('without authNext the drawer login/signup hrefs are plain', () => {
             render(<HeaderMobileMenu items={NAV_TREE} showAuthCta />);
-            fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+                })
+            );
             expect(linkByHref('/login')).toBeInTheDocument();
             expect(linkByHref('/signup')).toBeInTheDocument();
         });
@@ -451,7 +555,11 @@ describe('HeaderMobileMenu', () => {
                     authNext="/api/auth/handoff?to=ai&next=%2F"
                 />
             );
-            fireEvent.click(screen.getByRole('button', { name: '메뉴 열기' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+                })
+            );
             const q = '?next=%2Fapi%2Fauth%2Fhandoff%3Fto%3Dai%26next%3D%252F';
             expect(linkByHref(`/login${q}`)).toBeInTheDocument();
             expect(linkByHref(`/signup${q}`)).toBeInTheDocument();

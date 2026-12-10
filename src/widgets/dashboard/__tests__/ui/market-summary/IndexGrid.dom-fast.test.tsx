@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { MarketIndexData } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { IndexGrid } from '@/widgets/dashboard/ui/market-summary/IndexGrid';
 import { INDEX_GRID_CLASS } from '@/widgets/dashboard/utils/marketGridClasses';
@@ -51,7 +52,7 @@ describe('IndexGrid', () => {
         const { container } = renderWithIntl(
             <IndexGrid indices={[index('GSPC', '^GSPC')]} scope={TEST_SCOPE} />
         );
-        const name = screen.getByText('S&P 500');
+        const name = screen.getByText(koMessage('shared.assetName.GSPC'));
         const code = screen.getByText('GSPC');
         expect(
             name.compareDocumentPosition(code) &

@@ -165,7 +165,6 @@ import { findElementByType } from '@/__tests__/utils/findElementByType';
 import {
     generateMetadata,
     default as SymbolPage,
-    revalidate,
 } from '@/app/[locale]/[symbol]/page';
 import { loadBarsData } from '@/entities/bars/server/loadBarsData';
 import { evaluateSymbolIndexability } from '@/entities/symbol-indexability/lib/evaluateSymbolIndexability';
@@ -211,13 +210,6 @@ interface ClientSeedProps {
 }
 
 describe('Symbol page', () => {
-    describe('ISR route config', () => {
-        it('exports revalidate = 21600 (literal — required for Next.js static analysis)', () => {
-            // src/app/CLAUDE.md#AP-1: route segment config must be a literal, not an imported constant
-            expect(revalidate).toBe(21600);
-        });
-    });
-
     describe('generateMetadata', () => {
         beforeEach(() => {
             vi.clearAllMocks();

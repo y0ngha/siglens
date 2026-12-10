@@ -52,6 +52,8 @@
         "playwright-report/**",
         "public/**",
         "worker/**",
-        "next-env.d.ts"
+        "next-env.d.ts",
+        // `yarn test:quality:write`가 생성한다 — 손으로도 포매터로도 고치지 않는다.
+        "tqlint-baseline*.json"
     ]
 }

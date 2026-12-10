@@ -47,14 +47,4 @@ describe('NoticeDialogFooter', () => {
             screen.getAllByRole('button').map(button => button.textContent)
         ).toEqual(['다시 보지 않기', '닫기']);
     });
-
-    // 모바일 터치 영역 44px(DESIGN.md#DS-23). 고스트 "다시 보지 않기"도 같다.
-    it('두 버튼 모두 누를 높이가 44px 이상이다', () => {
-        render(
-            <NoticeDialogFooter onDontShowAgain={vi.fn()} onClose={vi.fn()} />
-        );
-        for (const button of screen.getAllByRole('button')) {
-            expect(button).toHaveClass('min-h-11');
-        }
-    });
 });

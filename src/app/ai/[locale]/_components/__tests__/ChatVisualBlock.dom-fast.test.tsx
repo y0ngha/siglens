@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AI_CLIENT_PATHS } from '@/app/ai/[locale]/_lib/aiClientPaths';
 import type { ChatVisualBlock as ChatVisualBlockData } from '@/entities/chat-conversation/types';
 import { pickMessages } from '@/shared/i18n/loadMessages';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     COMPARE,
     DIVIDENDS,
@@ -151,7 +152,7 @@ describe('ChatVisualBlock — 시그렌즈 위젯 재사용', () => {
         const [figure] = figures();
         expect(
             within(figure).getByRole('img', {
-                name: '행사가별 미결제약정 분포',
+                name: koMessage('widgets.options.OpenInterestChart.4948b9'),
             })
         ).toBeInTheDocument();
         expect(
@@ -170,11 +171,15 @@ describe('ChatVisualBlock — 시그렌즈 위젯 재사용', () => {
     it('수급(미국): 기관 분기는 수급 탭의 QuarterFlowChart, 진행 중 분기는 부분 집계로 표시', () => {
         renderBlock(FLOWS_US);
         const list = screen.getByRole('list', {
-            name: '분기별 기관 순매수(IN)와 순매도(OUT)',
+            name: koMessage('widgets.investor-flows.flowChart.title'),
         });
         expect(within(list).getAllByRole('listitem')).toHaveLength(2);
         // fixture의 2026-06-30 분기만 complete: false다.
-        expect(within(list).getAllByText('부분 집계')).toHaveLength(1);
+        expect(
+            within(list).getAllByText(
+                koMessage('widgets.investor-flows.flowChart.partial')
+            )
+        ).toHaveLength(1);
         expect(within(list).getByText('IN')).toBeInTheDocument();
         expect(within(list).getByText('OUT')).toBeInTheDocument();
     });
@@ -188,7 +193,11 @@ describe('ChatVisualBlock — 시그렌즈 위젯 재사용', () => {
             ),
         };
         renderBlock(legacy);
-        expect(screen.queryByText('부분 집계')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.investor-flows.flowChart.partial')
+            )
+        ).toBeNull();
         expect(screen.getAllByText('IN').length).toBeGreaterThan(0);
     });
 

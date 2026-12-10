@@ -31,6 +31,7 @@ import {
     PRICE_ALERT_TTL_DAYS,
 } from '@/entities/mail-alert/lib/priceAlertConstants';
 import type { PriceAlertProposal } from '@/entities/mail-alert/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PriceAlertProposalCard } from '@/widgets/agent-chat/message/PriceAlertProposalCard';
 import ko from '../../../../../messages/ko.json';
 
@@ -106,7 +107,10 @@ const MEMBER_READY = {
 };
 const GUEST_READY = { status: 'ready', mode: 'new', accountEmail: null };
 
-const createButton = () => screen.findByRole('button', { name: '알림 만들기' });
+const createButton = () =>
+    screen.findByRole('button', {
+        name: koMessage('widgets.agent-chat.PriceAlertCard.create'),
+    });
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -377,15 +381,28 @@ describe('만든 뒤에는 저장된 값을 보인다', () => {
             'guest@example.com'
         );
         await user.click(
-            screen.getByRole('button', { name: '인증 코드 받기' })
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.sendCode'),
+            })
         );
-        await user.type(await screen.findByLabelText('인증 코드'), '482917');
-        await user.click(screen.getByRole('button', { name: '확인하고 받기' }));
+        await user.type(
+            await screen.findByLabelText(
+                koMessage('features.mail-alert.codeLabel')
+            ),
+            '482917'
+        );
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.confirm'),
+            })
+        );
 
         expect(
             await screen.findByText(/2026년 12월 28일 종가까지/)
         ).toBeInTheDocument();
-        expect(screen.queryByLabelText('인증 코드')).not.toBeInTheDocument();
+        expect(
+            screen.queryByLabelText(koMessage('features.mail-alert.codeLabel'))
+        ).not.toBeInTheDocument();
     });
 });
 
@@ -503,7 +520,9 @@ describe('알림 만들기(회원: 코드 없이 한 번에)', () => {
         expect(actions.create).toHaveBeenCalledTimes(1);
         expect(actions.create).toHaveBeenCalledWith(TOKEN);
         expect(
-            screen.queryByRole('button', { name: '알림 만들기' })
+            screen.queryByRole('button', {
+                name: koMessage('widgets.agent-chat.PriceAlertCard.create'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -562,7 +581,7 @@ describe('알림 만들기(회원: 코드 없이 한 번에)', () => {
 
         expect(
             await screen.findByText(
-                '그 사이 가격이 조건에 이미 닿아 알림을 만들지 않았어요.'
+                koMessage('widgets.agent-chat.PriceAlertCard.alreadyMet')
             )
         ).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -611,7 +630,9 @@ describe('알림 만들기(회원: 코드 없이 한 번에)', () => {
             await screen.findByText('잠시 뒤 다시 시도해 주세요.')
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '알림 만들기' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.agent-chat.PriceAlertCard.create'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -636,7 +657,9 @@ describe('알림 만들기(비회원: 이메일과 코드)', () => {
         expect(await screen.findByLabelText('이메일')).toBeInTheDocument();
         expect(actions.create).not.toHaveBeenCalled();
         expect(
-            screen.getByRole('link', { name: '개인정보처리방침 보기' })
+            screen.getByRole('link', {
+                name: koMessage('features.mail-alert.privacyLink'),
+            })
         ).toHaveAttribute('href', `${SITE}/privacy`);
     });
 
@@ -660,11 +683,19 @@ describe('알림 만들기(비회원: 이메일과 코드)', () => {
             'guest@example.com'
         );
         await user.click(
-            screen.getByRole('button', { name: '인증 코드 받기' })
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.sendCode'),
+            })
         );
-        const code = await screen.findByLabelText('인증 코드');
+        const code = await screen.findByLabelText(
+            koMessage('features.mail-alert.codeLabel')
+        );
         await user.type(code, '482917');
-        await user.click(screen.getByRole('button', { name: '확인하고 받기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.confirm'),
+            })
+        );
 
         expect(
             await screen.findByText(
@@ -697,15 +728,30 @@ describe('알림 만들기(비회원: 이메일과 코드)', () => {
             'guest@example.com'
         );
         await user.click(
-            screen.getByRole('button', { name: '인증 코드 받기' })
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.sendCode'),
+            })
         );
-        await user.type(await screen.findByLabelText('인증 코드'), '482917');
-        await user.click(screen.getByRole('button', { name: '확인하고 받기' }));
+        await user.type(
+            await screen.findByLabelText(
+                koMessage('features.mail-alert.codeLabel')
+            ),
+            '482917'
+        );
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.confirm'),
+            })
+        );
 
         expect(
-            await screen.findByText('이메일 주소를 확인해 주세요.')
+            await screen.findByText(
+                koMessage('features.mail-alert.errInvalidEmail')
+            )
         ).toBeInTheDocument();
-        expect(screen.getByLabelText('인증 코드')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(koMessage('features.mail-alert.codeLabel'))
+        ).toBeInTheDocument();
     });
 
     it('틀린 코드는 코드 칸 아래에 알리고 단계에 머문다', async () => {
@@ -723,15 +769,30 @@ describe('알림 만들기(비회원: 이메일과 코드)', () => {
             'guest@example.com'
         );
         await user.click(
-            screen.getByRole('button', { name: '인증 코드 받기' })
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.sendCode'),
+            })
         );
-        await user.type(await screen.findByLabelText('인증 코드'), '000000');
-        await user.click(screen.getByRole('button', { name: '확인하고 받기' }));
+        await user.type(
+            await screen.findByLabelText(
+                koMessage('features.mail-alert.codeLabel')
+            ),
+            '000000'
+        );
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.confirm'),
+            })
+        );
 
         expect(
-            await screen.findByText('인증 코드가 맞지 않아요.')
+            await screen.findByText(
+                koMessage('entities.auth.error.invalidCode')
+            )
         ).toBeInTheDocument();
-        expect(screen.getByLabelText('인증 코드')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(koMessage('features.mail-alert.codeLabel'))
+        ).toBeInTheDocument();
     });
 
     it.each([
@@ -757,19 +818,27 @@ describe('알림 만들기(비회원: 이메일과 코드)', () => {
                 'guest@example.com'
             );
             await user.click(
-                screen.getByRole('button', { name: '인증 코드 받기' })
+                screen.getByRole('button', {
+                    name: koMessage('features.mail-alert.sendCode'),
+                })
             );
             await user.type(
-                await screen.findByLabelText('인증 코드'),
+                await screen.findByLabelText(
+                    koMessage('features.mail-alert.codeLabel')
+                ),
                 '123456'
             );
             await user.click(
-                screen.getByRole('button', { name: '확인하고 받기' })
+                screen.getByRole('button', {
+                    name: koMessage('features.mail-alert.confirm'),
+                })
             );
 
             expect(await screen.findByText(sentence)).toBeInTheDocument();
             expect(
-                screen.queryByLabelText('인증 코드')
+                screen.queryByLabelText(
+                    koMessage('features.mail-alert.codeLabel')
+                )
             ).not.toBeInTheDocument();
         }
     );
@@ -792,10 +861,16 @@ describe('만들지 않기', () => {
         open(MEMBER_READY);
 
         await user.click(
-            await screen.findByRole('button', { name: '만들지 않기' })
+            await screen.findByRole('button', {
+                name: koMessage('widgets.agent-chat.PriceAlertCard.dismiss'),
+            })
         );
 
-        expect(screen.getByText('알림을 만들지 않았어요.')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.agent-chat.PriceAlertCard.dismissed')
+            )
+        ).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
         expect(screen.queryByText(/종가가/)).not.toBeInTheDocument();
         await waitFor(() =>
@@ -827,8 +902,10 @@ describe('접근성', () => {
         open(MEMBER_READY);
 
         expect(await createButton()).toHaveClass('h-11');
-        expect(screen.getByRole('button', { name: '만들지 않기' })).toHaveClass(
-            'min-h-11'
-        );
+        expect(
+            screen.getByRole('button', {
+                name: koMessage('widgets.agent-chat.PriceAlertCard.dismiss'),
+            })
+        ).toHaveClass('min-h-11');
     });
 });

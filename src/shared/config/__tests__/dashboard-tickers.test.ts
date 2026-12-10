@@ -10,10 +10,6 @@ import {
 } from '@/shared/config/dashboard-tickers';
 
 describe('MARKET_INDICES', () => {
-    it('비어있지 않은 배열이다', () => {
-        expect(MARKET_INDICES.length).toBeGreaterThan(0);
-    });
-
     it('각 항목이 symbol, fmpSymbol, displayName, koreanName을 가진다', () => {
         for (const idx of MARKET_INDICES) {
             expect(typeof idx.symbol).toBe('string');
@@ -42,10 +38,6 @@ describe('MARKET_INDICES', () => {
 });
 
 describe('SECTOR_ETFS', () => {
-    it('비어있지 않은 배열이다', () => {
-        expect(SECTOR_ETFS.length).toBeGreaterThan(0);
-    });
-
     it('각 항목이 symbol, sectorName, koreanName을 가진다', () => {
         for (const etf of SECTOR_ETFS) {
             expect(typeof etf.symbol).toBe('string');
@@ -61,17 +53,9 @@ describe('SECTOR_ETFS', () => {
         const symbols = SECTOR_ETFS.map(e => e.symbol);
         expect(new Set(symbols).size).toBe(symbols.length);
     });
-
-    it('11개 GICS 섹터를 포함한다', () => {
-        expect(SECTOR_ETFS).toHaveLength(11);
-    });
 });
 
 describe('SECTOR_GROUPS', () => {
-    it('비어있지 않은 배열이다', () => {
-        expect(SECTOR_GROUPS.length).toBeGreaterThan(0);
-    });
-
     it('각 그룹이 label과 비어있지 않은 symbols 배열을 가진다', () => {
         for (const group of SECTOR_GROUPS) {
             expect(typeof group.label).toBe('string');
@@ -96,10 +80,6 @@ describe('SECTOR_GROUPS', () => {
 });
 
 describe('SECTOR_STOCKS', () => {
-    it('비어있지 않은 배열이다', () => {
-        expect(SECTOR_STOCKS.length).toBeGreaterThan(0);
-    });
-
     it('각 항목이 symbol, koreanName, sectorSymbol을 가진다', () => {
         for (const stock of SECTOR_STOCKS) {
             expect(typeof stock.symbol).toBe('string');
@@ -140,21 +120,7 @@ describe('SECTOR_STOCKS', () => {
     });
 });
 
-describe('DASHBOARD_TIMEFRAMES', () => {
-    it('비어있지 않은 배열이다', () => {
-        expect(DASHBOARD_TIMEFRAMES.length).toBeGreaterThan(0);
-    });
-
-    it("'15Min', '1Hour', '1Day'를 포함한다", () => {
-        expect([...DASHBOARD_TIMEFRAMES]).toEqual(['15Min', '1Hour', '1Day']);
-    });
-});
-
 describe('DEFAULT_DASHBOARD_TIMEFRAME', () => {
-    it("'1Day'로 설정되어 있다", () => {
-        expect(DEFAULT_DASHBOARD_TIMEFRAME).toBe('1Day');
-    });
-
     it('DASHBOARD_TIMEFRAMES에 포함된 값이다', () => {
         expect(DASHBOARD_TIMEFRAMES).toContain(DEFAULT_DASHBOARD_TIMEFRAME);
     });

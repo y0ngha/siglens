@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { BacktestTimingCheck } from '../../BacktestTimingCheck';
 import { BENCHMARKS, makeStats } from '../fixtures/statsFixture';
 
@@ -24,7 +25,10 @@ describe('BacktestTimingCheck', () => {
     it('renders a headed section', () => {
         render(<BacktestTimingCheck stats={makeStats()} />);
         expect(
-            screen.getByRole('heading', { level: 2, name: '진입 시점의 효과' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.backtesting.timing.heading'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -58,9 +62,7 @@ describe('BacktestTimingCheck', () => {
     it('repeats the past-results disclaimer of the hero', () => {
         render(<BacktestTimingCheck stats={makeStats()} />);
         expect(
-            screen.getByText(
-                '과거 데이터 기준이라 앞으로의 성과를 보장하지는 않아요.'
-            )
+            screen.getByText(koMessage('widgets.backtesting.hero.disclaimer'))
         ).toBeInTheDocument();
     });
 

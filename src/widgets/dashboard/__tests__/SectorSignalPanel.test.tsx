@@ -3,6 +3,7 @@ import type {
     SectorSignalsResult,
     StockWithConflict,
 } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SectorSignalPanel } from '@/widgets/dashboard/SectorSignalPanel';
 import { TEST_SCOPE } from './helpers/testScope';
 
@@ -105,7 +106,11 @@ describe('SectorSignalPanel', () => {
                 initialTimeframe="1Day"
             />
         );
-        expect(screen.getByText('섹터별 신호 모아보기')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.dashboard.SectorSignalPanel.581217')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders SectorTabs and TimeframeSelector', () => {
@@ -213,7 +218,9 @@ describe('SectorSignalPanel', () => {
                 screen.getByRole('tabpanel').querySelector('[aria-busy="true"]')
             ).not.toBeNull();
             expect(
-                screen.getByText('섹터 신호를 불러오는 중이에요.')
+                screen.getByText(
+                    koMessage('widgets.dashboard.SectorSignalPanel.loading')
+                )
             ).toBeInTheDocument();
         });
 
@@ -240,7 +247,13 @@ describe('SectorSignalPanel', () => {
                 view: EMPTY_VIEW,
             });
             renderPanel();
-            fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'widgets.dashboard.SectorSignalPanel.retry'
+                    ),
+                })
+            );
             expect(mockRetry).toHaveBeenCalledTimes(1);
         });
     });
@@ -262,7 +275,11 @@ describe('SectorSignalPanel', () => {
         it('섹션 자체는 live region이 아니다', () => {
             renderPanel();
             expect(
-                screen.getByRole('region', { name: '섹터별 신호 모아보기' })
+                screen.getByRole('region', {
+                    name: koMessage(
+                        'widgets.dashboard.SectorSignalPanel.581217'
+                    ),
+                })
             ).not.toHaveAttribute('aria-live');
         });
 

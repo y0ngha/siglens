@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
 import type { StockWithConflict } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { SectorSignalStatusLine } from '@/widgets/dashboard/ui/sector-signal/SectorSignalStatusLine';
 import type { SectorSignalView } from '@/widgets/dashboard/utils/sectorSignalStocks';
@@ -54,7 +55,7 @@ describe('SectorSignalStatusLine', () => {
             <SectorSignalStatusLine status="ready" view={EMPTY_VIEW} />
         );
         expect(screen.getByRole('status')).toHaveTextContent(
-            '이 섹터에는 지금 잡힌 신호가 없어요. 다른 섹터를 살펴보세요.'
+            koMessage('widgets.dashboard.SectorSignalPanel.ab2e36')
         );
     });
 
@@ -63,7 +64,7 @@ describe('SectorSignalStatusLine', () => {
             <SectorSignalStatusLine status="loading" view={EMPTY_VIEW} />
         );
         expect(screen.getByRole('status')).toHaveTextContent(
-            '섹터 신호를 불러오는 중이에요.'
+            koMessage('widgets.dashboard.SectorSignalPanel.loading')
         );
     });
 

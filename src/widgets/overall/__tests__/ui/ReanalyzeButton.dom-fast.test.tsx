@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ReanalyzeButton } from '@/widgets/overall/ui/reanalyze/ReanalyzeButton';
 
 describe('ReanalyzeButton', () => {
@@ -11,7 +12,9 @@ describe('ReanalyzeButton', () => {
             />
         );
         expect(
-            screen.getByRole('button', { name: '다시 분석하기' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.overall.ReanalyzeButton.1d02c7'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -61,7 +64,7 @@ describe('ReanalyzeButton', () => {
                 />
             );
             const btn = screen.getByRole('button', {
-                name: '다시 분석하는 중…',
+                name: koMessage('widgets.overall.ReanalyzeButton.pending'),
             });
             expect(btn).toHaveAttribute('aria-busy', 'true');
             expect(btn).toHaveAttribute('aria-disabled', 'true');

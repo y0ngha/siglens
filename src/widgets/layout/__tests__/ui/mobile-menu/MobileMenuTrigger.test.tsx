@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MobileMenuTrigger } from '../../../ui/mobile-menu/MobileMenuTrigger';
 
 describe('MobileMenuTrigger', () => {
@@ -13,7 +14,9 @@ describe('MobileMenuTrigger', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: '메뉴 열기' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
         ).toHaveAttribute('aria-expanded', 'false');
     });
 
@@ -23,7 +26,9 @@ describe('MobileMenuTrigger', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: '메뉴 닫기' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.923b26'),
+            })
         ).toHaveAttribute('aria-expanded', 'true');
     });
 

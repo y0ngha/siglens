@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PortfolioHoldingView } from '@/entities/portfolio/model';
 import { HoldingForm } from '@/features/portfolio-management/ui/HoldingForm';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 // TickerAutocomplete pulls in useTickerSearch (react-query + a server action) which
 // is unrelated to what this suite verifies (symbol selection wiring). Stub it with a
@@ -240,7 +241,7 @@ describe('HoldingForm', () => {
 
         expect(
             await screen.findByText(
-                '요청 처리 중 문제가 발생했어요. 다시 시도해 주세요.'
+                koMessage('features.portfolio-management.HoldingForm.ea9c99')
             )
         ).toBeInTheDocument();
 
@@ -251,7 +252,9 @@ describe('HoldingForm', () => {
     it('keeps the submit button focusable with aria-disabled instead of disabled while submitting', () => {
         render(<HoldingForm onSubmit={vi.fn()} submitting />);
 
-        const button = screen.getByRole('button', { name: '저장 중…' });
+        const button = screen.getByRole('button', {
+            name: koMessage('features.portfolio-management.HoldingForm.9f6785'),
+        });
         expect(button).toHaveAttribute('aria-disabled', 'true');
         expect(button).toBeEnabled();
     });
@@ -265,7 +268,13 @@ describe('HoldingForm', () => {
         await user.type(screen.getByLabelText('수량'), '10');
         await user.type(screen.getByLabelText('평단'), '150.5');
         await user.click(screen.getByRole('button', { name: '추가' }));
-        await user.click(screen.getByRole('button', { name: '저장 중…' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.portfolio-management.HoldingForm.9f6785'
+                ),
+            })
+        );
 
         expect(onSubmit).toHaveBeenCalledTimes(1);
     });

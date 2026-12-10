@@ -11,6 +11,7 @@ import { timeframeLabel } from '@/shared/lib/timeframeLabel';
 import type { AssetInfo } from '@/shared/lib/types';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 import { IntlTestProvider } from '@/shared/test-utils/intlRenderWrapper';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { SNAP_FULL, SNAP_PEEK } from '@/views/symbol/constants/mobileSheet';
 import { useMobileSheet } from '@/views/symbol/hooks/useMobileSheet';
@@ -167,7 +168,7 @@ describe('SymbolPageClient', () => {
         expect(screen.getByTestId('mobile-sheet')).toBeInTheDocument();
 
         const openButton = screen.getByRole('button', {
-            name: '분석 전체 보기',
+            name: koMessage('widgets.analysis.peekBar.open'),
         });
         // 시트 밖이어야 한다 — 시트 안에 있으면 띠가 사라질 때 같이 사라진다.
         expect(openButton.closest('[data-testid="mobile-sheet"]')).toBeNull();
@@ -318,7 +319,9 @@ describe('SymbolPageClient', () => {
             render(<SymbolPageClient {...defaultProps} symbol="aapl" />);
 
             const slot = within(screen.getByTestId('panel-end-slot'));
-            const overall = slot.getByRole('link', { name: '종합 분석 보기' });
+            const overall = slot.getByRole('link', {
+                name: koMessage('views.symbol.SymbolPageClient.overallCta'),
+            });
             expect(overall).toHaveAttribute('href', '/AAPL/overall');
             expect(
                 overall.compareDocumentPosition(askLink()) &

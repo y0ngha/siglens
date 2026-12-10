@@ -33,6 +33,7 @@ import {
     replaceLocation,
 } from '@/shared/lib/crossHostNavigate';
 import { NavigationPendingProvider } from '@/shared/model/NavigationPendingContext';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const replaceMock = vi.fn();
 const pushMock = vi.fn();
@@ -107,12 +108,14 @@ describe('SearchOverlayProvider', () => {
         await openAndSelect();
 
         expect(
-            screen.getByRole('progressbar', { name: '종목 페이지 이동 중' })
+            screen.getByRole('progressbar', {
+                name: koMessage('features.ticker-search.search.navigatingBar'),
+            })
         ).toBeInTheDocument();
         // 진행 바 자체는 `children presentational`이라 안에 넣은 텍스트가 읽히지
         // 않는다. 고지는 형제 `role="status"`가 맡는다.
         expect(screen.getByRole('status')).toHaveTextContent(
-            '종목 페이지로 이동 중'
+            koMessage('features.ticker-search.search.navigating')
         );
     });
 
@@ -210,7 +213,9 @@ describe('SearchOverlayProvider', () => {
         await openAndSelect();
 
         expect(
-            screen.queryByRole('dialog', { name: '종목 검색' })
+            screen.queryByRole('dialog', {
+                name: koMessage('features.ticker-search.search.overlayLabel'),
+            })
         ).not.toBeInTheDocument();
     });
 });

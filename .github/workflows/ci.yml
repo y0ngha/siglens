@@ -81,6 +81,11 @@ jobs:
             - name: Format check
               run: yarn format:check
 
+            # 회귀를 못 잡는 테스트(상수 재진술·중복·항상 참 단언·실시간 대기·카탈로그 문구 단언)를
+            # 막는다. 기준선(`tqlint-baseline.json`)은 의도된 예외(소스 스캔 가드, TE-10 리터럴 핀)만 담는다.
+            - name: Test quality (tqlint)
+              run: yarn test:quality
+
             - name: i18n lint (미추출 한국어 기준선)
               run: yarn i18n:lint
 

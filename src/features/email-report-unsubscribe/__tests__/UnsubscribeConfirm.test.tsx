@@ -10,6 +10,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useUnsubscribeEmailReport } from '@/features/email-report-unsubscribe/hooks/useUnsubscribeEmailReport';
 import { UnsubscribeConfirm } from '@/features/email-report-unsubscribe/ui/UnsubscribeConfirm';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 type HookReturn = ReturnType<typeof useUnsubscribeEmailReport>;
 
@@ -37,7 +38,11 @@ describe('UnsubscribeConfirm', () => {
 
         expect(mutate).not.toHaveBeenCalled();
         await userEvent.click(
-            screen.getByRole('button', { name: '수신 거부하기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.email-report-unsubscribe.UnsubscribeConfirm.0fcf72'
+                ),
+            })
         );
 
         expect(mutate).toHaveBeenCalledWith({
@@ -58,7 +63,11 @@ describe('UnsubscribeConfirm', () => {
         // 버튼이 없으니 "아래 버튼을 누르면…" 안내도 없고, 출구는 메일 설정이다.
         expect(screen.queryByText(/아래 버튼을 누르면/)).toBeNull();
         expect(
-            screen.getByRole('link', { name: '메일 설정 열기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.email-report-unsubscribe.UnsubscribeConfirm.83a2ba'
+                ),
+            })
         ).toHaveAttribute('href', '/email-report');
     });
 
@@ -73,10 +82,18 @@ describe('UnsubscribeConfirm', () => {
         render(<UnsubscribeConfirm />);
 
         expect(
-            screen.getByText('정기 리포트를 그만 보낼게요')
+            screen.getByText(
+                koMessage(
+                    'features.email-report-unsubscribe.UnsubscribeConfirm.c13cc8'
+                )
+            )
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '메일 설정 열기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.email-report-unsubscribe.UnsubscribeConfirm.83a2ba'
+                ),
+            })
         ).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
         expect(screen.queryByText(/아래 버튼을 누르면/)).toBeNull();
@@ -108,12 +125,20 @@ describe('UnsubscribeConfirm', () => {
         setup();
         const { rerender } = render(<UnsubscribeConfirm />);
         await userEvent.click(
-            screen.getByRole('button', { name: '수신 거부하기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.email-report-unsubscribe.UnsubscribeConfirm.0fcf72'
+                ),
+            })
         );
 
         setup({ isPending: true });
         rerender(<UnsubscribeConfirm />);
-        const button = screen.getByRole('button', { name: '처리 중…' });
+        const button = screen.getByRole('button', {
+            name: koMessage(
+                'features.email-report-unsubscribe.UnsubscribeConfirm.24cd06'
+            ),
+        });
 
         expect(button).toHaveAttribute('aria-disabled', 'true');
         expect(button).not.toBeDisabled();
@@ -124,7 +149,13 @@ describe('UnsubscribeConfirm', () => {
         const { mutate } = setup({ isPending: true });
         render(<UnsubscribeConfirm />);
 
-        await userEvent.click(screen.getByRole('button', { name: '처리 중…' }));
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.email-report-unsubscribe.UnsubscribeConfirm.24cd06'
+                ),
+            })
+        );
 
         expect(mutate).not.toHaveBeenCalled();
     });

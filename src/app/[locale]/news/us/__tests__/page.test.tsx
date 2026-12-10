@@ -22,15 +22,13 @@ vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fetchCategoryPreviews } from '@/app/[locale]/news/_lib/categoryPreviews';
-import UsNewsHubPage, {
-    generateMetadata,
-    revalidate,
-} from '@/app/[locale]/news/us/page';
+import UsNewsHubPage, { generateMetadata } from '@/app/[locale]/news/us/page';
 import {
     categoriesInRegion,
     CATEGORY_CONFIG,
 } from '@/entities/market-news/lib/categoryConfig';
 import { shortenRevalidateIfDatabaseMissingAtBuild } from '@/shared/cache/buildDegradedRevalidate';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('/news/us hub', () => {
     beforeEach(() => {
@@ -45,10 +43,6 @@ describe('/news/us hub', () => {
         await UsNewsHubPage({ params: Promise.resolve({ locale: 'ko' }) });
 
         expect(shortenRevalidateIfDatabaseMissingAtBuild).toHaveBeenCalled();
-    });
-
-    it('caches for a day — the category structure rarely changes', () => {
-        expect(revalidate).toBe(86400);
     });
 
     it('self-canonicals to /news/us', async () => {
@@ -98,10 +92,14 @@ describe('/news/us hub', () => {
             ).toBeInTheDocument();
         }
         expect(
-            screen.queryByRole('heading', { name: '한국 증시' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.symbol.page.marketLabelKr'),
+            })
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('heading', { name: '암호화폐' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.home.todayMarket.marketCrypto'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -110,10 +108,11 @@ describe('/news/us hub', () => {
             await UsNewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
         );
 
-        expect(screen.getByRole('link', { name: '미국 주식' })).toHaveAttribute(
-            'href',
-            '/news/stock'
-        );
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('app.home.todayMarket.marketUs'),
+            })
+        ).toHaveAttribute('href', '/news/stock');
     });
 
     it('renders the region tab strip', async () => {
@@ -121,9 +120,13 @@ describe('/news/us hub', () => {
             await UsNewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
         );
 
-        const nav = screen.getByRole('navigation', { name: '지역 선택' });
+        const nav = screen.getByRole('navigation', {
+            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+        });
         expect(nav).toHaveTextContent('한국');
-        expect(nav).toHaveTextContent('암호화폐');
+        expect(nav).toHaveTextContent(
+            koMessage('app.home.todayMarket.marketCrypto')
+        );
     });
 
     it('places itself under the top hub in the breadcrumb', async () => {

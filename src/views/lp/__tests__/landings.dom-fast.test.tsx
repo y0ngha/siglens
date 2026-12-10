@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
 import { SITE_URL } from '@/shared/lib/seo';
 import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { StockAnalysisLanding } from '@/views/lp/StockAnalysisLanding';
 import { StockChatLanding } from '@/views/lp/StockChatLanding';
 import { lpCopyViolations } from '../lib/lpCopyRules';
@@ -65,10 +66,14 @@ describe.each([
         render(renderLanding());
         const footer = screen.getByRole('contentinfo');
         expect(
-            within(footer).getByRole('link', { name: '개인정보처리방침' })
+            within(footer).getByRole('link', {
+                name: koMessage('shared.seo.privacy.title'),
+            })
         ).toHaveAttribute('href', `${SITE_URL}/privacy`);
         expect(
-            within(footer).getByRole('link', { name: '이용약관' })
+            within(footer).getByRole('link', {
+                name: koMessage('shared.seo.terms.title'),
+            })
         ).toHaveAttribute('href', `${SITE_URL}/terms`);
         expect(footer).toHaveTextContent(
             '투자 권유가 아닌 참고용 정보입니다. 투자 판단은 본인 책임입니다.'
@@ -127,7 +132,9 @@ describe('StockAnalysisLanding', () => {
 
     it('lists popular stocks company name first, ticker second', () => {
         render(<StockAnalysisLanding analyses={[]} />);
-        const list = screen.getByRole('region', { name: '많이 찾는 종목' });
+        const list = screen.getByRole('region', {
+            name: koMessage('app.symbols.page.heading'),
+        });
         const names = within(list)
             .getAllByRole('link')
             .map(link => link.textContent);
@@ -176,7 +183,9 @@ describe('StockAnalysisLanding', () => {
         );
         expect(pageText(container)).not.toContain('예시 화면');
         expect(
-            screen.queryByRole('region', { name: '시그렌즈 분석 과정 예시' })
+            screen.queryByRole('region', {
+                name: koMessage('views.about.replay.region'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -199,7 +208,9 @@ describe('StockAnalysisLanding', () => {
             screen.getByRole('region', { name: '한 화면에서 보는 종목 분석' })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('region', { name: '많이 찾는 종목' })
+            screen.getByRole('region', {
+                name: koMessage('app.symbols.page.heading'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getAllByRole('link', { name: '종목 분석 시작' }).length
@@ -214,7 +225,9 @@ describe('StockChatLanding', () => {
         expect(
             within(header).getByRole('link', { name: 'SIGLENS' })
         ).toHaveAttribute('href', '/lp/stock-chat');
-        const ctas = screen.getAllByRole('link', { name: 'AI에게 물어보기' });
+        const ctas = screen.getAllByRole('link', {
+            name: koMessage('views.guide.emptyAskAi'),
+        });
         expect(ctas.length).toBeGreaterThan(1);
         for (const cta of ctas) {
             expect(cta).toHaveAttribute('href', `${AI_SITE_URL}/`);
@@ -230,7 +243,9 @@ describe('StockChatLanding', () => {
         expect(
             screen.getByText('답변마다 출처와 기준 시각')
         ).toBeInTheDocument();
-        const faq = screen.getByRole('region', { name: '자주 묻는 질문' });
+        const faq = screen.getByRole('region', {
+            name: koMessage('views.about.faq.title'),
+        });
         expect(within(faq).getAllByRole('group')).toHaveLength(3);
     });
 
@@ -246,7 +261,7 @@ describe('StockChatLanding', () => {
         const replay = screen.getByRole('region', {
             name: '시그렌즈 AI 예시 대화',
         });
-        expect(replay).toHaveTextContent('삼성전자 요즘 흐름 어때?');
+        expect(replay).toHaveTextContent(koMessage('views.ai-about.samsung.q'));
         expect(replay).toHaveTextContent('삼성전자의 가장 최근 종가');
     });
 

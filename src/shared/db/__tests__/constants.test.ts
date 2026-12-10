@@ -5,10 +5,6 @@ import {
 } from '@/shared/db/constants';
 
 describe('USER_TIER_VALUES', () => {
-    it('비어있지 않은 배열이다', () => {
-        expect(USER_TIER_VALUES.length).toBeGreaterThan(0);
-    });
-
     it('모든 항목이 비어있지 않은 문자열이다', () => {
         for (const tier of USER_TIER_VALUES) {
             expect(typeof tier).toBe('string');
@@ -26,10 +22,6 @@ describe('USER_TIER_VALUES', () => {
 });
 
 describe('OAUTH_PROVIDER_VALUES', () => {
-    it('비어있지 않은 배열이다', () => {
-        expect(OAUTH_PROVIDER_VALUES.length).toBeGreaterThan(0);
-    });
-
     it('모든 항목이 비어있지 않은 문자열이다', () => {
         for (const provider of OAUTH_PROVIDER_VALUES) {
             expect(typeof provider).toBe('string');
@@ -53,10 +45,6 @@ describe('OAUTH_PROVIDER_VALUES', () => {
 });
 
 describe('TERMS_KIND_VALUES', () => {
-    it('비어있지 않은 배열이다', () => {
-        expect(TERMS_KIND_VALUES.length).toBeGreaterThan(0);
-    });
-
     it('모든 항목이 비어있지 않은 문자열이다', () => {
         for (const kind of TERMS_KIND_VALUES) {
             expect(typeof kind).toBe('string');

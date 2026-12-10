@@ -75,9 +75,10 @@ describe('ThrottledEmailDispatcher', () => {
     });
 
     it('간격은 시작 시각만 잰다: 느린 발송이 다음 시작을 밀지 않는다', async () => {
-        const slow = new Promise<boolean>(resolve =>
-            setTimeout(() => resolve(true), 5_000)
-        );
+        let finishSlow!: () => void;
+        const slow = new Promise<boolean>(resolve => {
+            finishSlow = () => resolve(true);
+        });
         const { dispatcher, startedAt } = recorder(m =>
             m.to === 'a' ? slow : Promise.resolve(true)
         );
@@ -89,6 +90,7 @@ describe('ThrottledEmailDispatcher', () => {
             throttled.sendEmail(message('b')),
         ]);
         await vi.advanceTimersByTimeAsync(5_000);
+        finishSlow();
         await results;
 
         expect(startedAt.get('b')).toBe(begin + 500);

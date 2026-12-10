@@ -16,6 +16,7 @@ import {
     HEADING_SECTION,
     HEADING_SUBSECTION,
 } from '@/shared/lib/typographyStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const { formStatus } = vi.hoisted(() => ({
     formStatus: { pending: false },
@@ -108,14 +109,23 @@ describe('SiglensApiKeySection', () => {
     it('섹션 제목을 보여 준다', () => {
         renderSection();
         expect(
-            screen.getByRole('heading', { name: '시그렌즈 API', level: 2 })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.title'
+                ),
+                level: 2,
+            })
         ).toBeInTheDocument();
     });
 
     it('개발자 포털(/developers)로 가는 링크를 보여 준다', () => {
         renderSection();
         expect(
-            screen.getByRole('link', { name: 'API 문서 보기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.docsLink'
+                ),
+            })
         ).toHaveAttribute('href', '/developers');
     });
 
@@ -143,7 +153,11 @@ describe('SiglensApiKeySection', () => {
         it('키가 없으면 빈 상태 문구', () => {
             renderSection({ keys: [] });
             expect(
-                screen.getByText('아직 만든 키가 없어요.')
+                screen.getByText(
+                    koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.empty'
+                    )
+                )
             ).toBeInTheDocument();
         });
 
@@ -153,7 +167,11 @@ describe('SiglensApiKeySection', () => {
                 '키 목록을 불러오지 못했어요'
             );
             expect(
-                screen.queryByText('아직 만든 키가 없어요.')
+                screen.queryByText(
+                    koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.empty'
+                    )
+                )
             ).not.toBeInTheDocument();
         });
     });
@@ -163,14 +181,22 @@ describe('SiglensApiKeySection', () => {
             renderSection();
             expect(screen.getByLabelText('키 이름')).toBeInTheDocument();
             expect(
-                screen.getByRole('button', { name: '새 키 만들기' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.createButton'
+                    ),
+                })
             ).toBeEnabled();
         });
 
         it('활성 키가 상한이면 만들기 버튼을 막고 안내한다', () => {
             renderSection({ keys: [FIRST, SECOND], maxKeys: 2 });
             expect(
-                screen.getByRole('button', { name: '새 키 만들기' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.createButton'
+                    ),
+                })
             ).toBeDisabled();
             expect(
                 screen.getByText(/활성 키는 최대 2개까지 만들 수 있어요/)
@@ -223,7 +249,11 @@ describe('SiglensApiKeySection', () => {
             });
             renderSection();
             await user.click(
-                screen.getByRole('button', { name: '보관했어요' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.dismiss'
+                    ),
+                })
             );
             expect(screen.queryByText(RAW_KEY)).not.toBeInTheDocument();
         });
@@ -247,7 +277,11 @@ describe('SiglensApiKeySection', () => {
             await user.click(screen.getByRole('button', { name: '복사' }));
             expect(writeText).toHaveBeenCalledWith(RAW_KEY);
             expect(
-                await screen.findByRole('button', { name: '복사했어요' })
+                await screen.findByRole('button', {
+                    name: koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.copied'
+                    ),
+                })
             ).toBeInTheDocument();
             vi.unstubAllGlobals();
         });
@@ -299,7 +333,11 @@ describe('SiglensApiKeySection', () => {
             const hidden = row.querySelector('input[name="keyId"]');
             expect(hidden).toHaveValue(SECOND.id);
             expect(
-                screen.getByRole('button', { name: '폐기하기' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.revokeConfirm'
+                    ),
+                })
             ).toBeInTheDocument();
         });
 
@@ -318,7 +356,13 @@ describe('SiglensApiKeySection', () => {
         it('폐기 결과를 알린다', () => {
             setForms({ revokeState: { status: 'revoked' } });
             renderSection();
-            expect(screen.getByText('키를 폐기했어요.')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.revoked'
+                    )
+                )
+            ).toBeInTheDocument();
         });
 
         it('폐기 오류 문구를 보여 준다', () => {
@@ -339,7 +383,11 @@ describe('SiglensApiKeySection', () => {
     describe('30초 시작 가이드', () => {
         it('Skill 내려받기 링크가 파일 이름을 SKILL.md로 지정한다', () => {
             renderSection();
-            const link = screen.getByRole('link', { name: 'Skill 내려받기' });
+            const link = screen.getByRole('link', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.downloadSkill'
+                ),
+            });
             expect(link).toHaveAttribute('href', '/api/v1/skill');
             expect(link).toHaveAttribute('download', 'SKILL.md');
         });
@@ -364,7 +412,11 @@ describe('SiglensApiKeySection', () => {
             renderSection({ emailVerified: false });
             expect(screen.getByLabelText('키 이름')).toBeDisabled();
             expect(
-                screen.getByRole('button', { name: '새 키 만들기' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.createButton'
+                    ),
+                })
             ).toBeDisabled();
             expect(
                 screen.getByText(
@@ -390,7 +442,11 @@ describe('SiglensApiKeySection', () => {
                 screen.getByRole('button', { name: '내 에이전트 키 폐기' })
             );
             expect(
-                screen.getByRole('button', { name: '폐기하기' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.revokeConfirm'
+                    ),
+                })
             ).toHaveFocus();
         });
 
@@ -411,7 +467,11 @@ describe('SiglensApiKeySection', () => {
             setForms({ revokeState: { status: 'revoked' } });
             rerender(sectionTree());
             const region = screen
-                .getByText('키를 폐기했어요.')
+                .getByText(
+                    koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.revoked'
+                    )
+                )
                 .closest('[role="status"]');
             expect(region).toHaveFocus();
         });
@@ -423,9 +483,15 @@ describe('SiglensApiKeySection', () => {
                 screen.getByRole('button', { name: '내 에이전트 키 폐기' })
             );
             expect(
-                screen.getByRole('button', { name: '폐기하기' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'features.siglens-api-key-management.SiglensApiKeySection.revokeConfirm'
+                    ),
+                })
             ).toHaveAccessibleDescription(
-                '이 키를 폐기할까요? 이 키로 하던 호출은 바로 막히고 되돌릴 수 없어요.'
+                koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.revokePrompt'
+                )
             );
         });
 
@@ -437,7 +503,9 @@ describe('SiglensApiKeySection', () => {
                 screen.getByRole('button', { name: '내 에이전트 키 폐기' })
             );
             const confirm = screen.getByRole('button', {
-                name: '폐기 중…',
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.revoking'
+                ),
             });
             expect(confirm).toHaveAttribute('aria-disabled', 'true');
             expect(confirm).not.toBeDisabled();
@@ -451,7 +519,11 @@ describe('SiglensApiKeySection', () => {
             await user.click(
                 screen.getByRole('button', { name: '내 에이전트 키 폐기' })
             );
-            const confirm = screen.getByRole('button', { name: '폐기하기' });
+            const confirm = screen.getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.revokeConfirm'
+                ),
+            });
             expect(confirm).not.toHaveAttribute('aria-disabled');
             expect(fireEvent.click(confirm)).toBe(true);
         });
@@ -470,8 +542,16 @@ describe('SiglensApiKeySection — API 기본 모델 영역', () => {
             defaultModelSlot: <div data-testid="slot">기본 모델 영역</div>,
         });
         const slot = screen.getByTestId('slot');
-        const guide = screen.getByRole('heading', { name: '30초 시작 가이드' });
-        const list = screen.getByRole('list', { name: '발급한 API 키 목록' });
+        const guide = screen.getByRole('heading', {
+            name: koMessage(
+                'features.siglens-api-key-management.SiglensApiKeySection.quickStartTitle'
+            ),
+        });
+        const list = screen.getByRole('list', {
+            name: koMessage(
+                'features.siglens-api-key-management.SiglensApiKeySection.listLabel'
+            ),
+        });
         expect(
             list.compareDocumentPosition(slot) &
                 Node.DOCUMENT_POSITION_FOLLOWING
@@ -499,7 +579,13 @@ describe('SiglensApiKeySection — BYOK 키가 없을 때 발급 확인', () => 
 
     async function clickCreate(user: ReturnType<typeof userEvent.setup>) {
         await user.type(screen.getByLabelText('키 이름'), '내 키');
-        await user.click(screen.getByRole('button', { name: '새 키 만들기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.createButton'
+                ),
+            })
+        );
     }
 
     function createdNames(form: SiglensApiKeyFormsReturn): unknown[] {
@@ -537,7 +623,9 @@ describe('SiglensApiKeySection — BYOK 키가 없을 때 발급 확인', () => 
         await clickCreate(user);
 
         const dialog = screen.getByRole('dialog', {
-            name: 'AI 모델 키를 먼저 등록해 주세요',
+            name: koMessage(
+                'features.siglens-api-key-management.ByokRequiredModal.title'
+            ),
         });
         expect(dialog).toHaveAttribute('aria-modal', 'true');
         expect(dialog).toHaveAccessibleDescription(
@@ -553,7 +641,11 @@ describe('SiglensApiKeySection — BYOK 키가 없을 때 발급 확인', () => 
         renderSection({ hasByokKey: false });
         await clickCreate(user);
         await user.click(
-            screen.getByRole('button', { name: 'AI 모델 키 등록하러 가기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.ByokRequiredModal.goToByok'
+                ),
+            })
         );
 
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -569,7 +661,9 @@ describe('SiglensApiKeySection — BYOK 키가 없을 때 발급 확인', () => 
         await clickCreate(user);
         await user.click(
             screen.getByRole('button', {
-                name: '데이터 도구만 쓸게요, 키 만들기',
+                name: koMessage(
+                    'features.siglens-api-key-management.ByokRequiredModal.createAnyway'
+                ),
             })
         );
 
@@ -587,7 +681,11 @@ describe('SiglensApiKeySection — BYOK 키가 없을 때 발급 확인', () => 
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(form.createFormAction).not.toHaveBeenCalled();
         expect(
-            screen.getByRole('button', { name: '새 키 만들기' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.createButton'
+                ),
+            })
         ).toHaveFocus();
     });
 
@@ -609,10 +707,18 @@ describe('SiglensApiKeySection — BYOK 키가 없을 때 발급 확인', () => 
         await clickCreate(user);
         await user.click(
             screen.getByRole('button', {
-                name: '데이터 도구만 쓸게요, 키 만들기',
+                name: koMessage(
+                    'features.siglens-api-key-management.ByokRequiredModal.createAnyway'
+                ),
             })
         );
-        await user.click(screen.getByRole('button', { name: '새 키 만들기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.createButton'
+                ),
+            })
+        );
 
         expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
@@ -629,7 +735,9 @@ describe('SiglensApiKeySection — BYOK 키가 없을 때 발급 확인', () => 
         formEl.requestSubmit = requestSubmit;
         await user.click(
             screen.getByRole('button', {
-                name: '데이터 도구만 쓸게요, 키 만들기',
+                name: koMessage(
+                    'features.siglens-api-key-management.ByokRequiredModal.createAnyway'
+                ),
             })
         );
         await waitFor(() => expect(requestSubmit).toHaveBeenCalledTimes(1));
@@ -637,7 +745,13 @@ describe('SiglensApiKeySection — BYOK 키가 없을 때 발급 확인', () => 
         // jsdom은 제출 버튼 클릭도 이 메서드를 거치므로, 다음 클릭 전에 원래 동작으로 되돌린다.
         Reflect.deleteProperty(formEl, 'requestSubmit');
 
-        await user.click(screen.getByRole('button', { name: '새 키 만들기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.createButton'
+                ),
+            })
+        );
 
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(form.createFormAction).not.toHaveBeenCalled();
@@ -694,7 +808,13 @@ describe('SiglensApiKeySection — 새 키 원문 노출', () => {
         const user = userEvent.setup();
         setForms({ createState: CREATED });
         renderSection();
-        await user.click(screen.getByRole('button', { name: '보관했어요' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.dismiss'
+                ),
+            })
+        );
         expect(screen.getByLabelText('키 이름')).toHaveFocus();
     });
 });
@@ -744,14 +864,24 @@ describe('SiglensApiKeySection — 제목 위계(DS-4)', () => {
     it('섹션 제목은 h2 공유 토큰을 쓴다', () => {
         renderSection();
         expect(
-            screen.getByRole('heading', { name: '시그렌즈 API', level: 2 })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.title'
+                ),
+                level: 2,
+            })
         ).toHaveClass(...HEADING_SECTION.split(' '));
     });
 
     it('시작 가이드 제목은 h3 공유 토큰을 쓴다', () => {
         renderSection();
         expect(
-            screen.getByRole('heading', { name: '30초 시작 가이드', level: 3 })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.quickStartTitle'
+                ),
+                level: 3,
+            })
         ).toHaveClass(...HEADING_SUBSECTION.split(' '));
     });
 });

@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import koMessages from '../../../../messages/ko.json';
 import { FundamentalAiSummaryError } from '../FundamentalAiSummaryError';
 
@@ -32,7 +33,7 @@ describe('FundamentalAiSummaryError 컴포넌트는', () => {
             );
 
             expect(screen.getByRole('alert')).toHaveTextContent(
-                '분석하는 중에 문제가 생겼어요.'
+                koMessage('shared.ui.misc.analysisErrorDefault')
             );
         });
 

@@ -1,12 +1,17 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PasswordStrengthHint } from '@/shared/ui/auth/PasswordStrengthHint';
 
 describe('PasswordStrengthHint', () => {
     it('renders all three rules', () => {
         render(<PasswordStrengthHint password="" />);
         expect(screen.getByText(/자 이상/)).toBeInTheDocument();
-        expect(screen.getByText('영문 포함')).toBeInTheDocument();
-        expect(screen.getByText('숫자 포함')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.ui.passwordRule.hasLetter'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.ui.passwordRule.hasNumber'))
+        ).toBeInTheDocument();
     });
 
     it('marks length rule as passing when password is long enough', () => {

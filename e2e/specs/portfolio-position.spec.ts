@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -92,7 +93,9 @@ function readoutRow(page: Page, startPattern: RegExp): Locator {
 async function typeSymbolAndConfirm(page: Page, raw: string): Promise<void> {
     // 보유종목이 없으면 추가 폼이 접혀 있고 빈 상자의 "종목 추가하기"가 연다(목록이 있으면 폼이 늘 열려 있다).
     const openAddForm = portfolioRegion(page).getByRole('button', {
-        name: '종목 추가하기',
+        name: koMessage(
+            'features.portfolio-management.PortfolioSection.addFirst'
+        ),
     });
     if (await openAddForm.isVisible()) await openAddForm.click();
     const combobox = portfolioRegion(page).getByRole('combobox', {
@@ -106,7 +109,10 @@ async function typeSymbolAndConfirm(page: Page, raw: string): Promise<void> {
 async function resetAaplHolding(page: Page): Promise<void> {
     await page.goto('/portfolio');
     await expect(
-        page.getByRole('heading', { level: 1, name: '내 포트폴리오' })
+        page.getByRole('heading', {
+            level: 1,
+            name: koMessage('app.portfolio.page.title'),
+        })
     ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
 
     // Wait out the client-only holdings skeleton (usePortfolioHoldings fetches
@@ -121,7 +127,13 @@ async function resetAaplHolding(page: Page): Promise<void> {
     if (!(await row.isVisible())) return;
 
     await row.getByRole('button', { name: 'AAPL 보유종목 삭제' }).click();
-    await row.getByRole('button', { name: '삭제 확정' }).click();
+    await row
+        .getByRole('button', {
+            name: koMessage(
+                'features.portfolio-management.PortfolioSection.eca4ac'
+            ),
+        })
+        .click();
     await expect(row).toHaveCount(0, { timeout: SETTLE_TIMEOUT_MS });
 }
 
@@ -141,7 +153,10 @@ async function addAaplHolding(
 ): Promise<void> {
     await page.goto('/portfolio');
     await expect(
-        page.getByRole('heading', { level: 1, name: '내 포트폴리오' })
+        page.getByRole('heading', {
+            level: 1,
+            name: koMessage('app.portfolio.page.title'),
+        })
     ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     await expect(portfolioRegion(page).getByText(SKELETON_TEXT)).toHaveCount(
         0,
@@ -201,7 +216,11 @@ test.describe('position widget placement (authed storageState)', () => {
         // 클릭 의도가 첫 홉에서 사라졌고, 로그인을 거치면 한 번 더 사라져
         // 가입을 마친 사용자가 빈 보유종목 관리 화면에 도착했다.
         await expect(
-            cta.getByRole('link', { name: '보유종목 등록하기' })
+            cta.getByRole('link', {
+                name: koMessage(
+                    'widgets.portfolio-position.PositionCta.5edaf2'
+                ),
+            })
         ).toHaveAttribute('href', '/portfolio?symbol=AAPL');
         // 보유가 없어도 CTA 위에 현재가 층만 그린 건물을 보여 준다 — 평단(★)
         // 마커는 없고, 요약은 현재가 위치만 말한다.
@@ -256,7 +275,10 @@ test.describe('/portfolio page (authed storageState)', () => {
 
         await page.goto('/portfolio');
         await expect(
-            page.getByRole('heading', { level: 1, name: '내 포트폴리오' })
+            page.getByRole('heading', {
+                level: 1,
+                name: koMessage('app.portfolio.page.title'),
+            })
         ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
 
         const grid = page.getByTestId('portfolio-holding-grid');

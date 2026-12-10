@@ -4,7 +4,7 @@ import enMessages from '../../../../messages/en.json';
 import jaMessages from '../../../../messages/ja.json';
 import koMessages from '../../../../messages/ko.json';
 import zhMessages from '../../../../messages/zh.json';
-import { brandIntroName, ROOT_KEYWORDS } from '../seo';
+import { brandIntroName } from '../seo';
 import { seoTitleWidth, SEO_TITLE_MAX_WIDTH } from '../seoClamp';
 
 // 홈 카피는 `shared.seo.root` 카탈로그가 소유한다 — 예전엔 `seo.ts`의 한국어
@@ -34,15 +34,6 @@ describe('root SEO copy is multi-asset (US + KR stocks + crypto)', () => {
         expect(SITE_DESCRIPTION).toContain('미국');
         expect(SITE_DESCRIPTION).toContain('한국');
         expect(SITE_DESCRIPTION).toContain('암호화폐');
-    });
-    it('keywords include crypto search intents', () => {
-        expect(ROOT_KEYWORDS).toContain('암호화폐 분석');
-        expect(ROOT_KEYWORDS).toContain('비트코인 차트');
-    });
-    it('keywords include Korean-market search intents', () => {
-        expect(ROOT_KEYWORDS).toContain('한국 주식 AI 분석');
-        expect(ROOT_KEYWORDS).toContain('코스피 종목 분석');
-        expect(ROOT_KEYWORDS).toContain('코스닥 종목 분석');
     });
 
     /**

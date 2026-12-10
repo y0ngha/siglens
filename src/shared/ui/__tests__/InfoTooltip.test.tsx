@@ -1,4 +1,5 @@
 import { act, render, screen, fireEvent } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { InfoTooltip, TOOLTIP_CLOSE_DELAY_MS } from '@/shared/ui/InfoTooltip';
 
 // useEscapeKey/useOnClickOutside are left real (not mocked) so the tests below
@@ -20,14 +21,18 @@ describe('InfoTooltip', () => {
     it('renders the trigger button', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
         expect(
-            screen.getByRole('button', { name: '추가 정보' })
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.InfoTooltip.9b3193'),
+            })
         ).toBeInTheDocument();
     });
 
     // 보이는 ⓘ는 24px라 손가락으로 맞히기 어렵다 — 누를 영역만 44×44로 넓힌다(DESIGN.md#DS-23).
     it('widens the 24px trigger to a 44x44 hit area without growing the box', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        const trigger = screen.getByRole('button', { name: '추가 정보' });
+        const trigger = screen.getByRole('button', {
+            name: koMessage('shared.ui.InfoTooltip.9b3193'),
+        });
         expect(trigger).toHaveClass(
             'min-h-6',
             'min-w-6',
@@ -60,14 +65,20 @@ describe('InfoTooltip', () => {
 
     it('shows tooltip on click', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        fireEvent.click(screen.getByRole('button', { name: '추가 정보' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.InfoTooltip.9b3193'),
+            })
+        );
         expect(screen.getByRole('tooltip')).toBeInTheDocument();
         expect(screen.getByText('Tooltip content')).toBeInTheDocument();
     });
 
     it('hides tooltip on second click', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        const trigger = screen.getByRole('button', { name: '추가 정보' });
+        const trigger = screen.getByRole('button', {
+            name: koMessage('shared.ui.InfoTooltip.9b3193'),
+        });
         fireEvent.click(trigger);
         expect(screen.getByRole('tooltip')).toBeInTheDocument();
         fireEvent.click(trigger);
@@ -76,7 +87,9 @@ describe('InfoTooltip', () => {
 
     it('sets aria-expanded based on open state', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        const trigger = screen.getByRole('button', { name: '추가 정보' });
+        const trigger = screen.getByRole('button', {
+            name: koMessage('shared.ui.InfoTooltip.9b3193'),
+        });
         expect(trigger).toHaveAttribute('aria-expanded', 'false');
         fireEvent.click(trigger);
         expect(trigger).toHaveAttribute('aria-expanded', 'true');
@@ -84,7 +97,9 @@ describe('InfoTooltip', () => {
 
     it('sets aria-describedby when tooltip is open', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        const trigger = screen.getByRole('button', { name: '추가 정보' });
+        const trigger = screen.getByRole('button', {
+            name: koMessage('shared.ui.InfoTooltip.9b3193'),
+        });
         expect(trigger).not.toHaveAttribute('aria-describedby');
         fireEvent.click(trigger);
         const tooltipId = screen.getByRole('tooltip').getAttribute('id');
@@ -98,7 +113,9 @@ describe('InfoTooltip', () => {
 
     it('shows tooltip on pointer enter (mouse) and hides on pointer leave', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        const trigger = screen.getByRole('button', { name: '추가 정보' });
+        const trigger = screen.getByRole('button', {
+            name: koMessage('shared.ui.InfoTooltip.9b3193'),
+        });
 
         fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
         expect(screen.getByRole('tooltip')).toBeInTheDocument();
@@ -112,7 +129,9 @@ describe('InfoTooltip', () => {
 
     it('keeps the tooltip open when the pointer moves from the trigger onto the tooltip', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        const trigger = screen.getByRole('button', { name: '추가 정보' });
+        const trigger = screen.getByRole('button', {
+            name: koMessage('shared.ui.InfoTooltip.9b3193'),
+        });
 
         fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
         fireEvent.pointerLeave(trigger, { pointerType: 'mouse' });
@@ -128,7 +147,9 @@ describe('InfoTooltip', () => {
 
     it('closes once the pointer leaves the tooltip', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        const trigger = screen.getByRole('button', { name: '추가 정보' });
+        const trigger = screen.getByRole('button', {
+            name: koMessage('shared.ui.InfoTooltip.9b3193'),
+        });
 
         fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
         const tooltip = screen.getByRole('tooltip');
@@ -144,7 +165,9 @@ describe('InfoTooltip', () => {
 
     it('touch pointer enter/leave does not open the tooltip (touch already opens via tap/click)', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        const trigger = screen.getByRole('button', { name: '추가 정보' });
+        const trigger = screen.getByRole('button', {
+            name: koMessage('shared.ui.InfoTooltip.9b3193'),
+        });
 
         fireEvent.pointerEnter(trigger, { pointerType: 'touch' });
         expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
@@ -152,7 +175,11 @@ describe('InfoTooltip', () => {
 
     it('Escape closes an open tooltip', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        fireEvent.click(screen.getByRole('button', { name: '추가 정보' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.InfoTooltip.9b3193'),
+            })
+        );
         expect(screen.getByRole('tooltip')).toBeInTheDocument();
 
         fireEvent.keyDown(document, { key: 'Escape' });
@@ -161,7 +188,11 @@ describe('InfoTooltip', () => {
 
     it('does not close on Escape while composing (IME cancel key)', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        fireEvent.click(screen.getByRole('button', { name: '추가 정보' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.InfoTooltip.9b3193'),
+            })
+        );
         expect(screen.getByRole('tooltip')).toBeInTheDocument();
 
         fireEvent.keyDown(document, { key: 'Escape', isComposing: true });
@@ -175,7 +206,11 @@ describe('InfoTooltip', () => {
                 <button type="button">outside</button>
             </div>
         );
-        fireEvent.click(screen.getByRole('button', { name: '추가 정보' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.InfoTooltip.9b3193'),
+            })
+        );
         expect(screen.getByRole('tooltip')).toBeInTheDocument();
 
         fireEvent.pointerDown(screen.getByRole('button', { name: 'outside' }));
@@ -184,7 +219,11 @@ describe('InfoTooltip', () => {
 
     it('clicking inside the open tooltip does not close it', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        fireEvent.click(screen.getByRole('button', { name: '추가 정보' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.InfoTooltip.9b3193'),
+            })
+        );
         const tooltip = screen.getByRole('tooltip');
 
         fireEvent.pointerDown(tooltip);
@@ -193,7 +232,11 @@ describe('InfoTooltip', () => {
 
     it('positions the tooltip via CSS vars computed from the trigger rect and marks it visible once positioned', () => {
         render(<InfoTooltip>Tooltip content</InfoTooltip>);
-        fireEvent.click(screen.getByRole('button', { name: '추가 정보' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.InfoTooltip.9b3193'),
+            })
+        );
 
         const tooltip = screen.getByRole('tooltip');
         expect(tooltip.style.getPropertyValue('--tt')).toBe('100px');

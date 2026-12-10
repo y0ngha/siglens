@@ -8,6 +8,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { DEEPSEEK_V4_1_FLASH_MODEL, type ModelId } from '@y0ngha/siglens-core';
 import { mockViewport } from '@/__tests__/utils/mockViewport';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AnalysisSettingsMenu } from '@/widgets/analysis/AnalysisSettingsMenu';
 
 const ALLOWED_MODELS: readonly ModelId[] = [
@@ -155,7 +156,9 @@ describe('AnalysisSettingsMenu', () => {
 
         await waitFor(() => {
             expect(document.activeElement).toBe(
-                screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+                })
             );
         });
     });
@@ -231,7 +234,9 @@ describe('AnalysisSettingsMenu', () => {
 
         await user.click(gearButton());
         await user.click(
-            screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+            })
         );
 
         const flashOption = screen
@@ -252,7 +257,9 @@ describe('AnalysisSettingsMenu', () => {
 
         await user.click(gearButton());
         await user.click(
-            screen.getByRole('button', { name: 'AI 분석 모델 선택' })
+            screen.getByRole('button', {
+                name: koMessage('widgets.analysis.ModelSelector.1db1df'),
+            })
         );
         expect(screen.getByRole('listbox')).toBeInTheDocument();
 

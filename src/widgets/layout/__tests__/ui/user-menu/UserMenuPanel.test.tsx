@@ -9,6 +9,7 @@ vi.mock('@/features/auth-logout/ui/LogoutButton', () => ({
 }));
 
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { UserMenuPanel } from '../../../ui/user-menu/UserMenuPanel';
 
 const user = {
@@ -41,7 +42,9 @@ describe('UserMenuPanel', () => {
     it('이동 링크를 평범한 목록으로 그리고, 로그아웃은 목록 밖 맨 끝에 둔다', () => {
         render(<UserMenuPanel id="p" user={user} onNavigate={vi.fn()} />);
 
-        const list = screen.getByRole('list', { name: '사용자 메뉴' });
+        const list = screen.getByRole('list', {
+            name: koMessage('widgets.layout.HeaderUserMenu.b9a45e'),
+        });
         const items = within(list).getAllByRole('listitem');
         expect(items).toHaveLength(3);
         expect(
@@ -73,7 +76,9 @@ describe('UserMenuPanel', () => {
         const language = screen.getByRole('button', { name: /^언어/ });
         const theme = screen.getByRole('button', { name: /^테마/ });
         expect(language).toHaveTextContent('한국어');
-        expect(theme).toHaveTextContent('시스템 설정');
+        expect(theme).toHaveTextContent(
+            koMessage('shared.ui.themeOption.system')
+        );
         for (const row of [language, theme]) {
             expect(row).toHaveAttribute('aria-expanded', 'false');
             expect(row).not.toHaveAttribute('aria-controls');
@@ -135,7 +140,11 @@ describe('UserMenuPanel', () => {
         const onNavigate = vi.fn();
         render(<UserMenuPanel id="p" user={user} onNavigate={onNavigate} />);
 
-        fireEvent.click(screen.getByRole('link', { name: '계정 설정' }));
+        fireEvent.click(
+            screen.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderUserMenu.622fae'),
+            })
+        );
 
         expect(onNavigate).toHaveBeenCalledTimes(1);
     });

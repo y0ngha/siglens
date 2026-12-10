@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { EstimateTrendSection } from '@/widgets/fundamental/ui/future-direction/EstimateTrendSection';
 import type { VisibleEstimatePeriod } from '@/widgets/fundamental/utils/estimateTrend';
 
@@ -33,7 +34,9 @@ describe('EstimateTrendSection', () => {
             />
         );
         const [item] = screen.getAllByRole('listitem');
-        expect(item).toHaveTextContent('올해 회계연도');
+        expect(item).toHaveTextContent(
+            koMessage('widgets.fundamental.EstimateTrend.periodThisYear')
+        );
         expect(item).toHaveTextContent('12명');
         expect(item).toHaveTextContent('US$1.30');
     });
@@ -75,7 +78,11 @@ describe('EstimateTrendSection', () => {
                 locale="ko"
             />
         );
-        expect(screen.getByText('변동 없음')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.fundamental.EstimateTrend.noChange')
+            )
+        ).toBeInTheDocument();
         expect(screen.queryByText('상향')).toBeNull();
         unmount();
 

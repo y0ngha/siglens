@@ -7,6 +7,7 @@ import {
 import type { ApiModelOptionGroup } from '@/features/siglens-api-key-management/lib/buildApiModelOptions';
 import { DefaultModelForm } from '@/features/siglens-api-key-management/ui/DefaultModelForm';
 import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('react-dom', async importOriginal => ({
     ...(await importOriginal<typeof import('react-dom')>()),
@@ -83,7 +84,12 @@ describe('DefaultModelForm — 키가 있을 때', () => {
     it('제목은 섹션 h2 아래 단계인 h3 공유 토큰을 쓴다', () => {
         renderForm();
         expect(
-            screen.getByRole('heading', { name: 'API 기본 모델', level: 3 })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'features.siglens-api-key-management.DefaultModelForm.title'
+                ),
+                level: 3,
+            })
         ).toHaveClass(...HEADING_SUBSECTION.split(' '));
     });
 
@@ -91,7 +97,9 @@ describe('DefaultModelForm — 키가 있을 때', () => {
         setForm({ state: { status: 'saved', model: 'claude-opus-5-5' } });
         renderForm({ defaultModel: 'claude-opus-5-5' });
         expect(getTrigger()).toHaveAccessibleDescription(
-            '기본 모델을 저장했어요.'
+            koMessage(
+                'features.siglens-api-key-management.DefaultModelForm.saved'
+            )
         );
     });
 
@@ -231,7 +239,9 @@ describe('DefaultModelForm — 키가 있을 때', () => {
         setForm({ state: { status: 'saved', model: 'claude-opus-5-5' } });
         renderForm({ defaultModel: 'claude-opus-5-5' });
         expect(screen.getByRole('status')).toHaveTextContent(
-            '기본 모델을 저장했어요.'
+            koMessage(
+                'features.siglens-api-key-management.DefaultModelForm.saved'
+            )
         );
     });
 
@@ -239,7 +249,9 @@ describe('DefaultModelForm — 키가 있을 때', () => {
         setForm({ state: { status: 'saved', model: null } });
         renderForm();
         expect(screen.getByRole('status')).toHaveTextContent(
-            '기본 모델 설정을 해제했어요.'
+            koMessage(
+                'features.siglens-api-key-management.DefaultModelForm.cleared'
+            )
         );
     });
 
@@ -281,7 +293,11 @@ describe('DefaultModelForm — 키가 없을 때', () => {
         ).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: '저장' })).toBeNull();
         expect(
-            screen.getByRole('link', { name: 'AI 모델 API 키 등록하러 가기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.siglens-api-key-management.DefaultModelForm.goToByok'
+                ),
+            })
         ).toHaveAttribute('href', '#byok-keys');
     });
 

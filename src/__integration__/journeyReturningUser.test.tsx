@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Timeframe, ModelId } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SymbolTabs } from '@/views/symbol/SymbolTabs';
 import { ModelSelector } from '@/widgets/analysis/ModelSelector';
 import { TimeframeSelector } from '@/widgets/chart/TimeframeSelector';
@@ -165,7 +166,9 @@ describe('Journey: Returning User', () => {
                 />
             );
             expect(
-                screen.getByLabelText('AI 분석 모델 선택')
+                screen.getByLabelText(
+                    koMessage('widgets.analysis.ModelSelector.1db1df')
+                )
             ).toBeInTheDocument();
         });
 
@@ -178,10 +181,16 @@ describe('Journey: Returning User', () => {
                 />
             );
             const user = userEvent.setup();
-            await user.click(screen.getByLabelText('AI 분석 모델 선택'));
-            expect(screen.getByLabelText('AI 분석 모델 선택')).toHaveAttribute(
-                'aria-expanded'
+            await user.click(
+                screen.getByLabelText(
+                    koMessage('widgets.analysis.ModelSelector.1db1df')
+                )
             );
+            expect(
+                screen.getByLabelText(
+                    koMessage('widgets.analysis.ModelSelector.1db1df')
+                )
+            ).toHaveAttribute('aria-expanded');
         });
     });
 });

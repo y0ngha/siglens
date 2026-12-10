@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { FIRST_INPUT_FLAG } from '@/features/pwa-install/lib/firstInputProbe';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { seedReturnVisit } from '../support/pwaBanner';
 
@@ -26,13 +27,21 @@ import { seedReturnVisit } from '../support/pwaBanner';
  */
 async function openHomeAndSendFirstInput(page: Page): Promise<void> {
     await page.goto('/');
-    await page.getByRole('button', { name: '메뉴 열기' }).click();
+    await page
+        .getByRole('button', {
+            name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+        })
+        .click();
     await expect(
-        page.getByRole('button', { name: '메뉴 닫기' })
+        page.getByRole('button', {
+            name: koMessage('widgets.layout.HeaderMobileMenu.923b26'),
+        })
     ).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape');
     await expect(
-        page.getByRole('button', { name: '메뉴 열기' })
+        page.getByRole('button', {
+            name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+        })
     ).toHaveAttribute('aria-expanded', 'false');
     await page.waitForFunction(
         flag => (window as unknown as Record<string, unknown>)[flag] === true,
@@ -88,10 +97,12 @@ test.describe('@webkit pwa install', () => {
         // 첫 입력(햄버거 클릭)이 배너의 방아쇠다 — 입력 전에는 배너가 존재하지 않는다.
         await openHomeAndSendFirstInput(page);
 
-        const installButton = page.getByRole('button', { name: '설치하기' });
+        const installButton = page.getByRole('button', {
+            name: koMessage('features.pwa-install.PwaBanner.15236a'),
+        });
         await expect(installButton).toBeVisible();
         await expect(
-            page.getByText('앱으로 설치하면 더 빠르게 접속할 수 있어요')
+            page.getByText(koMessage('features.pwa-install.PwaBanner.ba5aad'))
         ).toBeVisible();
 
         await installButton.click();
@@ -99,7 +110,9 @@ test.describe('@webkit pwa install', () => {
         const iosModal = page.getByRole('dialog');
         await expect(iosModal).toBeVisible();
         await expect(
-            iosModal.getByRole('heading', { name: '홈 화면에 추가하기' })
+            iosModal.getByRole('heading', {
+                name: koMessage('features.pwa-install.IosInstallModal.2c8570'),
+            })
         ).toBeVisible();
 
         await iosModal.getByRole('button', { name: '닫기' }).click();
@@ -124,7 +137,9 @@ test.describe('@webkit pwa install', () => {
             page.locator('[data-testid="pwa-banner-shell"]')
         ).toHaveCount(0);
         await expect(
-            page.getByRole('button', { name: '설치하기' })
+            page.getByRole('button', {
+                name: koMessage('features.pwa-install.PwaBanner.15236a'),
+            })
         ).toHaveCount(0);
     });
 });

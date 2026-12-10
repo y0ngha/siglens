@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 
 vi.mock('next/link', () => ({
@@ -20,7 +21,9 @@ vi.mock('next/link', () => ({
 describe('CrossLinkCards', () => {
     it('renders a section with accessible label', () => {
         render(<CrossLinkCards symbol="AAPL" current="chart" />);
-        const section = screen.getByRole('region', { name: '다른 분석 탭' });
+        const section = screen.getByRole('region', {
+            name: koMessage('shared.ui.CrossLinkCards.be1af0'),
+        });
         expect(section).toBeInTheDocument();
     });
 
@@ -62,7 +65,9 @@ describe('CrossLinkCards', () => {
 
     it('renders the current page label text', () => {
         render(<CrossLinkCards symbol="AAPL" current="chart" />);
-        expect(screen.getByText('지금 보는 페이지예요')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.ui.CrossLinkCards.7863c7'))
+        ).toBeInTheDocument();
     });
 
     it('renders non-current pages as links', () => {
@@ -83,17 +88,19 @@ describe('CrossLinkCards', () => {
         const chartLink = screen.getByText('차트 분석').closest('a');
         expect(chartLink!.getAttribute('href')).toBe('/TSLA');
 
-        const fundamentalLink = screen.getByText('펀더멘털 분석').closest('a');
+        const fundamentalLink = screen
+            .getByText(koMessage('shared.crossLink.title.fundamental'))
+            .closest('a');
         expect(fundamentalLink!.getAttribute('href')).toBe('/TSLA/fundamental');
     });
 
     it('renders descriptions for all pages', () => {
         render(<CrossLinkCards symbol="AAPL" current="chart" />);
         expect(
-            screen.getByText('기술적 지표와 AI 종합 리포트')
+            screen.getByText(koMessage('shared.crossLink.description.chart'))
         ).toBeInTheDocument();
         expect(
-            screen.getByText('실시간 뉴스와 애널리스트 의견 분석')
+            screen.getByText(koMessage('shared.crossLink.description.news'))
         ).toBeInTheDocument();
     });
 });
@@ -119,10 +126,18 @@ describe('CrossLinkCards — crypto profile', () => {
                 marketProfile="crypto"
             />
         );
-        expect(screen.queryByText('펀더멘털 분석')).toBeNull();
-        expect(screen.queryByText('재무제표')).toBeNull();
-        expect(screen.queryByText('옵션 분석')).toBeNull();
-        expect(screen.queryByText('의회 거래')).toBeNull();
+        expect(
+            screen.queryByText(koMessage('shared.crossLink.title.fundamental'))
+        ).toBeNull();
+        expect(
+            screen.queryByText(koMessage('shared.crossLink.title.financials'))
+        ).toBeNull();
+        expect(
+            screen.queryByText(koMessage('shared.crossLink.title.options'))
+        ).toBeNull();
+        expect(
+            screen.queryByText(koMessage('shared.crossLink.title.congress'))
+        ).toBeNull();
     });
 
     it('renders crypto-specific overall description instead of 4축 copy', () => {
@@ -135,12 +150,12 @@ describe('CrossLinkCards — crypto profile', () => {
         );
         expect(
             screen.queryByText(
-                '차트, 실적, 뉴스, 매수 분위기를 묶은 AI 결론과 시나리오'
+                koMessage('shared.crossLink.description.overall')
             )
         ).toBeNull();
         expect(
             screen.getByText(
-                '차트, 뉴스, 시장 분위기를 묶은 AI 결론과 시나리오'
+                koMessage('shared.crossLink.descriptionOverallCrypto')
             )
         ).toBeInTheDocument();
     });
@@ -154,8 +169,12 @@ describe('CrossLinkCards — crypto profile', () => {
             />
         );
         expect(screen.getByText('뉴스 분석')).toBeInTheDocument();
-        expect(screen.getByText('공포 탐욕 지수')).toBeInTheDocument();
-        expect(screen.getByText('AI 종합 분석')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.crossLink.title.fear-greed'))
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.crossLink.title.overall'))
+        ).toBeInTheDocument();
     });
 
     describe('indexableOnly', () => {
@@ -249,7 +268,9 @@ describe('CrossLinkCards — crypto profile', () => {
             const card = container.querySelector(
                 'a[href="/005930.KS/flows"]'
             ) as HTMLElement;
-            expect(card).toHaveTextContent('지분 공시 수급');
+            expect(card).toHaveTextContent(
+                koMessage('shared.crossLink.titleFlowsKr')
+            );
             expect(card).toHaveTextContent('5% 대량보유, 임원 소유 공시');
             expect(card).not.toHaveTextContent('공매도');
         });
@@ -284,7 +305,7 @@ describe('CrossLinkCards — crypto profile', () => {
                 />
             );
             const nav = screen.getByRole('navigation', {
-                name: '이어서 볼 분석',
+                name: koMessage('shared.ui.CrossLinkCards.next'),
             });
             const links = nav.querySelectorAll('a');
             expect([...links].map(a => a.getAttribute('href'))).toEqual([
@@ -294,7 +315,9 @@ describe('CrossLinkCards — crypto profile', () => {
             expect(links[0]).toHaveTextContent('차트 분석 보기');
             expect(links[1]).toHaveTextContent('뉴스 분석 보기');
             // 설명 문장은 크롤러가 읽는 내부 링크 맥락이라 남긴다.
-            expect(nav).toHaveTextContent('기술적 지표와 AI 종합 리포트');
+            expect(nav).toHaveTextContent(
+                koMessage('shared.crossLink.description.chart')
+            );
             expect(container.querySelector('[aria-current]')).toBeNull();
             expect(container.querySelectorAll('h3')).toHaveLength(0);
         });
@@ -310,7 +333,9 @@ describe('CrossLinkCards — crypto profile', () => {
             );
             const hrefs = [
                 ...screen
-                    .getByRole('navigation', { name: '이어서 볼 분석' })
+                    .getByRole('navigation', {
+                        name: koMessage('shared.ui.CrossLinkCards.next'),
+                    })
                     .querySelectorAll('a'),
             ].map(a => a.getAttribute('href'));
             expect(hrefs).toEqual(['/BTCUSD']);

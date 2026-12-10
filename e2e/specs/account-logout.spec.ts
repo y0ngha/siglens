@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { signupThrowawayUser } from '../support/signupThrowawayUser';
 
@@ -42,12 +43,18 @@ test.describe('account logout (isolated throwaway user)', () => {
         await expect(userMenu).toBeVisible();
         await userMenu.click();
 
-        await banner.getByRole('button', { name: '로그아웃' }).click();
+        await banner
+            .getByRole('button', {
+                name: koMessage('features.auth-logout.LogoutButton.3879f0'),
+            })
+            .click();
 
         // 회원가입 belongs to the guest header nav, so its presence (and the
         // user-menu button's absence) is the post-logout guest-state proof.
         await expect(
-            banner.getByRole('link', { name: '회원가입' })
+            banner.getByRole('link', {
+                name: koMessage('shared.seo.signup.title'),
+            })
         ).toBeVisible();
         await expect(userMenu).toHaveCount(0);
     });

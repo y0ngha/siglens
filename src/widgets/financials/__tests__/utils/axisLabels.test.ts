@@ -7,15 +7,6 @@ import {
 import koMessages from '../../../../../messages/ko.json';
 
 describe('axisLabels', () => {
-    it('스코어카드는 네 축을 정해진 순서로 그린다', () => {
-        expect(SCORECARD_AXES).toEqual([
-            'growth',
-            'quality',
-            'solvency',
-            'cash',
-        ]);
-    });
-
     it('SSR 프로즈와 같은 축 키 정의를 쓴다', () => {
         SCORECARD_AXES.forEach(axis => {
             expect(axisLabelKey(axis)).toBe(AXIS_LABEL_KEY[axis]);

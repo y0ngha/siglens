@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import { catalogMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { SectorFactItem } from '@/widgets/dashboard/ui/sector-facts/SectorFactItem';
 import type { DisplayedSectorFact } from '@/widgets/dashboard/utils/displayedSectorFacts';
@@ -29,7 +30,9 @@ describe('SectorFactItem', () => {
 
     it('로케일에 맞는 섹터명을 쓴다', () => {
         renderItem(FACT, 'en');
-        expect(screen.getByRole('term')).toHaveTextContent('Technology');
+        expect(screen.getByRole('term')).toHaveTextContent(
+            catalogMessage('en', 'shared.assetName.XLK')
+        );
     });
 
     it('카탈로그에 없는 섹터는 폴백 이름을 쓴다', () => {

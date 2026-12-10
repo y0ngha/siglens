@@ -135,7 +135,7 @@ describe('usePortfolioHoldings', () => {
             { wrapper: makeWrapper() }
         );
 
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await act(async () => {});
         expect(mockGetPortfolioHoldingsAction).not.toHaveBeenCalled();
         expect(result.current.hasData).toBe(false);
         expect(result.current.isLoading).toBe(false);

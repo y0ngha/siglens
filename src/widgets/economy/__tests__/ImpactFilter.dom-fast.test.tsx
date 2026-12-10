@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { CalendarImpact } from '@y0ngha/siglens-core';
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ImpactFilter } from '@/widgets/economy/sections/ImpactFilter';
 
 const ALL_ON = new Set<CalendarImpact>(['High', 'Medium', 'Low']);
@@ -23,7 +24,9 @@ describe('ImpactFilter', () => {
     it('"중요도 필터" 레이블의 group role로 감싼다', () => {
         render(<ImpactFilter value={ALL_ON} onToggle={vi.fn()} />);
         expect(
-            screen.getByRole('group', { name: '중요도 필터' })
+            screen.getByRole('group', {
+                name: koMessage('widgets.economy.ImpactFilter.cc4968'),
+            })
         ).toBeInTheDocument();
     });
 

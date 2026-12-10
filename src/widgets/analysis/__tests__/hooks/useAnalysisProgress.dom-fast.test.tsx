@@ -152,10 +152,6 @@ describe('useAnalysisProgress', () => {
         );
     });
 
-    it('ANALYSIS_PHASES has expected count', () => {
-        expect(ANALYSIS_PHASE_COUNT).toBe(6);
-    });
-
     it('ANALYSIS_TIPS is non-empty', () => {
         expect(ANALYSIS_TIP_COUNT).toBeGreaterThan(0);
     });

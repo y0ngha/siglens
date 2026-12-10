@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     ANALYSIS_FIXTURE_SUMMARY_PREFIX,
     ANALYSIS_RENDER_TIMEOUT_MS,
@@ -56,7 +57,9 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
         // copy of the same text never triggers a strict-mode violation.
         await expect(
             page
-                .getByRole('region', { name: 'AI 차트 분석' })
+                .getByRole('region', {
+                    name: koMessage('views.symbol.ChartContent.f69071'),
+                })
                 .getByText(ANALYSIS_FIXTURE_SUMMARY_PREFIX, { exact: false })
         ).toBeVisible({ timeout: ANALYSIS_RENDER_TIMEOUT_MS });
     });
@@ -71,12 +74,19 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
 
         await page.goto('/AAPL');
 
-        const panel = page.getByRole('region', { name: 'AI 차트 분석' });
+        const panel = page.getByRole('region', {
+            name: koMessage('views.symbol.ChartContent.f69071'),
+        });
         // 카드는 첫 분석이 도착하기 전(자리만 잡는 로딩 상태)부터 있다.
-        const card = panel.getByRole('region', { name: '한눈에 보기' });
+        const card = panel.getByRole('region', {
+            name: koMessage('widgets.analysis.conclusion.title'),
+        });
         await expect(card).toBeVisible();
         await expect(
-            card.getByRole('heading', { level: 2, name: '한눈에 보기' })
+            card.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.analysis.conclusion.title'),
+            })
         ).toBeVisible();
 
         // 픽스처 분석이 렌더된 뒤: 헤드라인은 픽스처의 추세(neutral)를 읽고, 행 셋의 라벨이 있다.
@@ -89,7 +99,11 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
         await expect(card.getByText('저항선')).toBeVisible();
         await expect(card.getByText('지지선')).toBeVisible();
         // 픽스처 추세가 약세가 아니어서(보합) 무효화 기준 행이 있다 — 약세면 카드가 이 행을 그리지 않는다.
-        await expect(card.getByText('무효화 기준')).toBeVisible();
+        await expect(
+            card.getByText(
+                koMessage('widgets.analysis.conclusion.invalidation')
+            )
+        ).toBeVisible();
         await expect(card.locator('dl > div > dd')).toHaveText([
             /\S/,
             /\S/,
@@ -124,8 +138,12 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
         // free 분석 패널에는 단일 업셀 카드의 회원가입 CTA 하나만 노출된다.
         await expect(
             page
-                .getByRole('region', { name: 'AI 차트 분석' })
-                .getByRole('link', { name: '회원가입' })
+                .getByRole('region', {
+                    name: koMessage('views.symbol.ChartContent.f69071'),
+                })
+                .getByRole('link', {
+                    name: koMessage('widgets.analysis.AnalysisPanel.ecb4cc'),
+                })
         ).toBeVisible({ timeout: ANALYSIS_RENDER_TIMEOUT_MS });
     });
 
@@ -154,8 +172,12 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
         // `lockedInfoDepth` for this tier, so the signup nudge must not render.
         await expect(
             page
-                .getByRole('region', { name: 'AI 차트 분석' })
-                .getByRole('link', { name: '회원가입' })
+                .getByRole('region', {
+                    name: koMessage('views.symbol.ChartContent.f69071'),
+                })
+                .getByRole('link', {
+                    name: koMessage('widgets.analysis.AnalysisPanel.ecb4cc'),
+                })
         ).not.toBeVisible();
     });
 });

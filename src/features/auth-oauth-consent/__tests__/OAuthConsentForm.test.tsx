@@ -5,6 +5,7 @@ import { CONSENT_DECLINED_VALUE } from '@/features/auth-oauth-consent/lib/readCo
 import { OAuthConsentForm } from '@/features/auth-oauth-consent/ui/OAuthConsentForm';
 import { detectBrowserTimeZone } from '@/features/email-report-settings/lib/settingsForm';
 import type { FinalizeOAuthSignupState } from '@/shared/lib/auth/formTypes';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 
 vi.mock(
@@ -76,7 +77,11 @@ describe('OAuthConsentForm', () => {
 
     it('renders ConsentCheckboxGroup with master and individual checkboxes', () => {
         render(<OAuthConsentForm {...baseProps} />);
-        expect(screen.getByLabelText('모두 동의')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(
+                koMessage('shared.ui.ConsentCheckboxGroup.847c16')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByLabelText(/개인정보 수집 및 이용 동의/)
         ).toBeInTheDocument();
@@ -152,7 +157,7 @@ describe('OAuthConsentForm', () => {
         renderWithIntl(<OAuthConsentForm {...baseProps} />, { locale: 'en' });
         expect(
             screen.getByText(
-                'Please accept the privacy policy and the terms of service.'
+                catalogMessage('en', 'entities.auth.error.consentRequired')
             )
         ).toBeInTheDocument();
         expect(
@@ -230,7 +235,11 @@ describe('OAuthConsentForm', () => {
             const user = userEvent.setup();
             const { container } = render(<OAuthConsentForm {...baseProps} />);
 
-            await user.click(screen.getByLabelText('모두 동의'));
+            await user.click(
+                screen.getByLabelText(
+                    koMessage('shared.ui.ConsentCheckboxGroup.847c16')
+                )
+            );
 
             expect(
                 screen.getByLabelText(/개인정보 수집 및 이용 동의/)

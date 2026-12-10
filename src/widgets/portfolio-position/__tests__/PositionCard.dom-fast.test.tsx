@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { PositionCard } from '../ui/PositionCard';
 import { computePosition, type PositionModel } from '../utils/positionGeometry';
 
@@ -141,7 +142,9 @@ describe('PositionCard', () => {
             undefined,
             '005930.KS'
         );
-        const avgValue = getByText('내 평단').nextElementSibling;
+        const avgValue = getByText(
+            koMessage('widgets.portfolio-position.PositionCard.082179')
+        ).nextElementSibling;
         expect(avgValue?.textContent).toBe('₩1');
         expect(avgValue?.textContent).not.toContain('.');
     });

@@ -21,6 +21,7 @@ vi.mock('next/link', () => ({
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import NewsError from '../error';
 
 describe('NewsError', () => {
@@ -31,7 +32,9 @@ describe('NewsError', () => {
 
         expect(screen.getByRole('alert')).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '다시 시도' })
+            screen.getByRole('button', {
+                name: koMessage('app.news.error.0c767c'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -42,7 +45,11 @@ describe('NewsError', () => {
 
         render(<NewsError error={error} reset={reset} />);
 
-        await user.click(screen.getByRole('button', { name: '다시 시도' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('app.news.error.0c767c'),
+            })
+        );
         expect(reset).toHaveBeenCalledTimes(1);
     });
 

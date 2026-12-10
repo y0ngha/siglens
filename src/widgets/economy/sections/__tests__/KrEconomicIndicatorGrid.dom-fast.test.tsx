@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { KrIndicatorCard } from '@/entities/economy/lib/krIndicatorCards';
 import { KR_ECONOMY_INDICATORS } from '@/shared/config/economyIndicatorsKr';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { KrEconomicIndicatorGrid } from '../KrEconomicIndicatorGrid';
 
 function meta(event: string) {
@@ -118,7 +119,9 @@ describe('KrEconomicIndicatorGrid', () => {
             />
         );
         expect(
-            screen.getByText('직전 발표 대비 변화 없음')
+            screen.getByText(
+                koMessage('widgets.economy.DeltaBadge.releaseUnchanged')
+            )
         ).toBeInTheDocument();
     });
 
@@ -152,7 +155,11 @@ describe('KrEconomicIndicatorGrid', () => {
         );
 
         expect(
-            screen.getByRole('heading', { name: '경제지표' })
+            screen.getByRole('heading', {
+                name: koMessage(
+                    'widgets.economy.KrEconomicIndicatorGrid.c2a5bf'
+                ),
+            })
         ).toBeInTheDocument();
     });
 });

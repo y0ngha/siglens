@@ -1,4 +1,5 @@
 import { E2E_FORCE_ANALYSIS_ERROR_COOKIE } from '@/shared/api/e2eAnalysisStub';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { MORE_MENU_LABEL, openFromMoreMenu } from '../support/symbolHeader';
 
@@ -118,7 +119,7 @@ test.describe('share: /share/[id] not-found → real 404', () => {
         await expect(
             page.getByRole('heading', {
                 level: 1,
-                name: '이 공유 링크는 만료됐어요',
+                name: koMessage('app.home.NotFoundMessage.365a70'),
             })
         ).toBeVisible();
 
@@ -139,9 +140,11 @@ test.describe('share: /share/[id] not-found → real 404', () => {
 
         // Landing page renders the ticker search combobox
         await expect(
-            page
-                .getByRole('banner')
-                .getByRole('combobox', { name: '종목 티커 검색' })
+            page.getByRole('banner').getByRole('combobox', {
+                name: koMessage(
+                    'features.ticker-search.TickerAutocomplete.30cf1e'
+                ),
+            })
         ).toBeVisible();
     });
 });
@@ -248,7 +251,7 @@ test.describe('share: confirm → loading interactive flow', () => {
         // Deterministic error state — options registration status becomes 'error'.
         // 스텁의 `no_chains_error` → 오류 카드는 원인 문구(옵션 없음)를 보인다.
         await expect(
-            page.getByText('분석할 옵션 데이터가 없습니다.')
+            page.getByText(koMessage('app.api.stream.noOptionsChains'))
         ).toBeVisible();
 
         const shareButton = page.getByRole('button', {
@@ -265,7 +268,9 @@ test.describe('share: confirm → loading interactive flow', () => {
 
         // Primary + cancel CTAs prove the dialog rendered fully.
         await expect(
-            page.getByRole('button', { name: '분석하고 공유하기' })
+            page.getByRole('button', {
+                name: koMessage('widgets.share.ShareTriggerDialog.cc6aae'),
+            })
         ).toBeVisible();
         await expect(
             page.getByRole('button', { name: '다음에' })
@@ -296,7 +301,7 @@ test.describe('share: confirm → loading interactive flow', () => {
 
         await page.goto('/AAPL/options');
         await expect(
-            page.getByText('분석할 옵션 데이터가 없습니다.')
+            page.getByText(koMessage('app.api.stream.noOptionsChains'))
         ).toBeVisible();
         // 데스크톱 공유 버튼은 모바일 폭에서 숨는다(접근성 트리에서도 빠진다).
         await expect(

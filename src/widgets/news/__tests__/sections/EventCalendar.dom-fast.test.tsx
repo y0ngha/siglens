@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { EventCalendar } from '@/widgets/news/sections/EventCalendar';
 import type { EarningsCardItem } from '@/widgets/news/utils/withNextEarnings';
@@ -59,9 +60,14 @@ describe('EventCalendar', () => {
             <EventCalendar earningsReports={[SURPRISE_ITEM, FUTURE_ITEM]} />
         );
 
-        expect(screen.getAllByText('컨센서스').length).toBeGreaterThan(0);
         expect(
-            screen.getByRole('button', { name: '추가 정보' })
+            screen.getAllByText(koMessage('widgets.news.EventCalendar.a06069'))
+                .length
+        ).toBeGreaterThan(0);
+        expect(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.InfoTooltip.9b3193'),
+            })
         ).toBeInTheDocument();
         expect(screen.getByText('$2.01')).toBeInTheDocument();
         expect(screen.getByText('$1.95')).toBeInTheDocument();
@@ -94,7 +100,11 @@ describe('EventCalendar', () => {
             />
         );
         expect(screen.getByText('확정')).toBeInTheDocument();
-        expect(screen.getByText('장 마감 후')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.news.EventCalendar.sessionAfterClose')
+            )
+        ).toBeInTheDocument();
         // 날짜 위의 "예정"(다가오는 실적) 라벨만 남고, 배지는 "확정"으로 바뀐다.
         expect(screen.getAllByText('예정')).toHaveLength(1);
         unmount();
@@ -106,7 +116,11 @@ describe('EventCalendar', () => {
         );
         expect(screen.queryByText('확정')).toBeNull();
         expect(screen.getAllByText('예정')).toHaveLength(2);
-        expect(screen.queryByText('장 마감 후')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.news.EventCalendar.sessionAfterClose')
+            )
+        ).toBeNull();
     });
 
     it('음수 EPS 막대는 음수 색상으로 구분한다', () => {

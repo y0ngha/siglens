@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OverallTriggerCta } from '@/widgets/overall/ui/trigger-cta/OverallTriggerCta';
 
 describe('OverallTriggerCta', () => {
@@ -69,7 +70,9 @@ describe('OverallTriggerCta', () => {
             screen.getByRole('region', { name: /AI 종합 분석/ })
         ).toHaveAttribute('aria-busy', 'true');
         expect(
-            screen.getByText('뉴스 분석이 끝나면 받을 수 있어요.')
+            screen.getByText(
+                koMessage('widgets.overall.OverallTriggerCta.5f4a34')
+            )
         ).toBeInTheDocument();
     });
 

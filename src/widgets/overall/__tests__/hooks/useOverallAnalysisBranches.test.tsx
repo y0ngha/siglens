@@ -180,7 +180,7 @@ describe('useOverallAnalysis — branch coverage', () => {
 
         // Flush any (incorrectly) queued async work — if the gate leaked, the
         // trigger would have caused submit to fire within this tick.
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
 
         expect(mockSubmit).not.toHaveBeenCalled();
         expect(result.current.state.status).toBe('submitting');

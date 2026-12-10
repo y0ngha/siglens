@@ -29,6 +29,7 @@ import userEvent from '@testing-library/user-event';
 import type { MailAlertTopic } from '@/entities/mail-alert/model';
 import { MailAlertManage } from '@/features/mail-alert/ui/MailAlertManage';
 import type { MailAlertManagePriceAlert } from '@/features/mail-alert/ui/MailAlertPriceAlerts';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ToastProvider } from '@/shared/ui/ToastProvider';
 import { createQueryWrapper } from './support';
 
@@ -134,7 +135,9 @@ describe('MailAlertManage', () => {
 
             expect(actions.remove).toHaveBeenCalledWith(AAPL, undefined);
             expect(
-                await screen.findByText('알림을 껐어요')
+                await screen.findByText(
+                    koMessage('features.mail-alert.turnedOff')
+                )
             ).toBeInTheDocument();
             expect(topicSwitch(AAPL_LABEL)).not.toBeChecked();
             expect(topicSwitch(HUB_LABEL)).toBeChecked();
@@ -152,13 +155,15 @@ describe('MailAlertManage', () => {
             });
             show();
             await user.click(topicSwitch(AAPL_LABEL));
-            await screen.findByText('알림을 껐어요');
+            await screen.findByText(koMessage('features.mail-alert.turnedOff'));
 
             await user.click(topicSwitch(AAPL_LABEL));
 
             expect(actions.add).toHaveBeenCalledWith(AAPL);
             expect(
-                await screen.findByText('알림을 켰어요')
+                await screen.findByText(
+                    koMessage('features.mail-alert.turnedOn')
+                )
             ).toBeInTheDocument();
             expect(topicSwitch(AAPL_LABEL)).toBeChecked();
         });
@@ -195,7 +200,7 @@ describe('MailAlertManage', () => {
             actions.add.mockResolvedValue({ status: 'limit_reached' });
             show();
             await user.click(topicSwitch(AAPL_LABEL));
-            await screen.findByText('알림을 껐어요');
+            await screen.findByText(koMessage('features.mail-alert.turnedOff'));
 
             await user.click(topicSwitch(AAPL_LABEL));
 
@@ -213,7 +218,9 @@ describe('MailAlertManage', () => {
             await user.click(topicSwitch(AAPL_LABEL));
 
             expect(
-                await screen.findByText('알림을 껐어요')
+                await screen.findByText(
+                    koMessage('features.mail-alert.turnedOff')
+                )
             ).toBeInTheDocument();
             expect(topicSwitch(AAPL_LABEL)).not.toBeChecked();
             expect(screen.queryByText(/요청을 처리하지 못했어요/)).toBeNull();
@@ -236,7 +243,7 @@ describe('MailAlertManage', () => {
             expect(actions.remove).toHaveBeenCalledTimes(1);
             expect(actions.add).not.toHaveBeenCalled();
             pending.resolve({ status: 'ok' });
-            await screen.findByText('알림을 껐어요');
+            await screen.findByText(koMessage('features.mail-alert.turnedOff'));
         });
     });
 
@@ -249,7 +256,7 @@ describe('MailAlertManage', () => {
             await user.click(topicSwitch(AAPL_LABEL));
 
             expect(actions.remove).toHaveBeenCalledWith(AAPL, LINK);
-            await screen.findByText('알림을 껐어요');
+            await screen.findByText(koMessage('features.mail-alert.turnedOff'));
         });
 
         it('끈 항목을 다시 켜려 하면 서버를 부르지 않고 이유를 알린다(링크로는 끌 수만 있다)', async () => {
@@ -257,7 +264,7 @@ describe('MailAlertManage', () => {
             actions.remove.mockResolvedValue({ status: 'ok' });
             show({ link: LINK });
             await user.click(topicSwitch(AAPL_LABEL));
-            await screen.findByText('알림을 껐어요');
+            await screen.findByText(koMessage('features.mail-alert.turnedOff'));
 
             await user.click(topicSwitch(AAPL_LABEL));
 
@@ -297,13 +304,15 @@ describe('MailAlertManage', () => {
             });
 
             await user.click(topicSwitch(AAPL_LABEL));
-            await screen.findByText('알림을 껐어요');
+            await screen.findByText(koMessage('features.mail-alert.turnedOff'));
 
             expect(screen.queryByText(ALL_STOPPED)).not.toBeInTheDocument();
             expect(topicSwitch(AAPL_LABEL)).not.toBeChecked();
             await user.click(topicSwitch(AAPL_LABEL));
             expect(
-                await screen.findByText('알림을 켰어요')
+                await screen.findByText(
+                    koMessage('features.mail-alert.turnedOn')
+                )
             ).toBeInTheDocument();
             expect(topicSwitch(AAPL_LABEL)).toBeChecked();
         });
@@ -323,7 +332,9 @@ describe('MailAlertManage', () => {
 
             expect(actions.portfolio).toHaveBeenCalledWith(true);
             expect(
-                await screen.findByText('알림을 켰어요')
+                await screen.findByText(
+                    koMessage('features.mail-alert.turnedOn')
+                )
             ).toBeInTheDocument();
             expect(toggle).toBeChecked();
         });
@@ -349,7 +360,9 @@ describe('MailAlertManage', () => {
             );
 
             expect(
-                await screen.findByText('알림을 껐어요')
+                await screen.findByText(
+                    koMessage('features.mail-alert.turnedOff')
+                )
             ).toBeInTheDocument();
             expect(
                 screen.getByRole('switch', { name: PORTFOLIO_LABEL })
@@ -399,7 +412,9 @@ describe('MailAlertManage', () => {
 
             await user.click(screen.getByRole('button', { name: STOP_ALL }));
             await user.click(
-                screen.getByRole('button', { name: '네, 모두 끄기' })
+                screen.getByRole('button', {
+                    name: koMessage('features.mail-alert.stopAllYes'),
+                })
             );
 
             expect(actions.unsubscribe).toHaveBeenCalledWith(LINK);
@@ -418,7 +433,9 @@ describe('MailAlertManage', () => {
 
             await user.click(screen.getByRole('button', { name: STOP_ALL }));
             await user.click(
-                screen.getByRole('button', { name: '네, 모두 끄기' })
+                screen.getByRole('button', {
+                    name: koMessage('features.mail-alert.stopAllYes'),
+                })
             );
 
             expect(await screen.findByText(ALL_STOPPED)).toHaveAttribute(
@@ -434,7 +451,9 @@ describe('MailAlertManage', () => {
 
             await user.click(screen.getByRole('button', { name: STOP_ALL }));
             await user.click(
-                screen.getByRole('button', { name: '네, 모두 끄기' })
+                screen.getByRole('button', {
+                    name: koMessage('features.mail-alert.stopAllYes'),
+                })
             );
 
             expect(
@@ -462,7 +481,7 @@ describe('MailAlertManage', () => {
             });
 
             await user.click(topicSwitch(AAPL_LABEL));
-            await screen.findByText('알림을 껐어요');
+            await screen.findByText(koMessage('features.mail-alert.turnedOff'));
 
             expect(
                 screen.getByRole('button', { name: STOP_ALL })
@@ -482,7 +501,7 @@ describe('MailAlertManage', () => {
             ).toBeInTheDocument();
 
             await user.click(topicSwitch(AAPL_LABEL));
-            await screen.findByText('알림을 껐어요');
+            await screen.findByText(koMessage('features.mail-alert.turnedOff'));
 
             expect(
                 screen.queryByRole('button', { name: STOP_ALL })
@@ -511,7 +530,9 @@ describe('MailAlertManage', () => {
                 })
             );
             await user.click(
-                screen.getByRole('button', { name: '네, 모두 끄기' })
+                screen.getByRole('button', {
+                    name: koMessage('features.mail-alert.stopAllYes'),
+                })
             );
 
             expect(actions.unsubscribe).toHaveBeenCalledWith(LINK);
@@ -547,7 +568,9 @@ describe('MailAlertManage', () => {
             );
             expect(
                 screen.getByRole('heading', {
-                    name: '최근에 알린 가격대 알림',
+                    name: koMessage(
+                        'features.mail-alert.priceAlertsFiredHeading'
+                    ),
                 })
             ).toBeInTheDocument();
             expect(
@@ -566,7 +589,9 @@ describe('MailAlertManage', () => {
             ).not.toBeInTheDocument();
             expect(
                 screen.queryByRole('heading', {
-                    name: '최근에 알린 가격대 알림',
+                    name: koMessage(
+                        'features.mail-alert.priceAlertsFiredHeading'
+                    ),
                 })
             ).not.toBeInTheDocument();
         });

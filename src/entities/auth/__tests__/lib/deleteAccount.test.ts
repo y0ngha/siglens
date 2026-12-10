@@ -11,26 +11,6 @@ import {
     plantedDbError,
 } from '@/shared/test-utils/plantedDbError';
 
-async function waitFor(
-    assertion: () => void | Promise<void>,
-    options?: { timeout?: number; interval?: number }
-): Promise<void> {
-    const timeout = options?.timeout ?? 1000;
-    const interval = options?.interval ?? 10;
-    const deadline = Date.now() + timeout;
-    let lastError: unknown;
-    while (Date.now() < deadline) {
-        try {
-            await assertion();
-            return;
-        } catch (error) {
-            lastError = error;
-            await new Promise(resolve => setTimeout(resolve, interval));
-        }
-    }
-    throw lastError ?? new Error('waitFor: timeout');
-}
-
 /** 활성 키가 없는 회원 — apiKeys 의존성은 필수이므로 키와 무관한 테스트도 채워 넘긴다. */
 function noApiKeys(): DeleteAccountApiKeys {
     return {
@@ -180,7 +160,7 @@ describe('deleteAccount', () => {
             dependencies.users.deleteUser.mock.invocationCallOrder[0]!
         );
         expect(dependencies.users.deleteUser).toHaveBeenCalledWith('user-1');
-        await waitFor(() => {
+        await vi.waitFor(() => {
             expect(revokeToken).toHaveBeenCalledWith('google', {
                 accessToken: 'access-token',
                 refreshToken: 'refresh-token',
@@ -219,7 +199,7 @@ describe('deleteAccount', () => {
 
         await deleteAccount({ userId: 'user-1' }, dependencies);
 
-        await waitFor(() =>
+        await vi.waitFor(() =>
             expect(findByUserId).toHaveBeenCalledWith('user-1')
         );
         expect(revokeToken).not.toHaveBeenCalled();
@@ -295,7 +275,7 @@ describe('deleteAccount', () => {
         const result = await deleteAccount({ userId: 'user-1' }, dependencies);
 
         expect(result.ok).toBe(true);
-        await waitFor(() => {
+        await vi.waitFor(() => {
             expect(consoleWarn).toHaveBeenCalledWith(
                 '[deleteAccount] OAuth revokeToken failed',
                 revokeError

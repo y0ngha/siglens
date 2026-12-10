@@ -61,8 +61,4 @@ describe('window bounds', () => {
             addUtcIsoDays('2026-06-20', FUTURE_WINDOW_DAYS)
         );
     });
-    // spec: 과거 윈도는 최소 2주 — 현재 PAST_WINDOW_DAYS = 14
-    it('PAST_WINDOW_DAYS is 14', () => {
-        expect(PAST_WINDOW_DAYS).toBe(14);
-    });
 });

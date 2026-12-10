@@ -10,6 +10,7 @@ vi.mock('next/link', () => ({
 
 import { render, screen, fireEvent } from '@testing-library/react';
 import LoginError from '@/app/[locale]/login/error';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('LoginError page', () => {
     it('renders the error heading', () => {
@@ -21,7 +22,7 @@ describe('LoginError page', () => {
         );
 
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-            '로그인 페이지를 표시할 수 없어요'
+            koMessage('app.login.error.ff2e32')
         );
     });
 
@@ -34,7 +35,7 @@ describe('LoginError page', () => {
         );
 
         expect(screen.getByRole('alert')).toHaveTextContent(
-            '로그인 페이지를 표시할 수 없어요'
+            koMessage('app.login.error.ff2e32')
         );
     });
 
@@ -47,7 +48,9 @@ describe('LoginError page', () => {
             />
         );
 
-        const retryButton = screen.getByRole('button', { name: '다시 시도' });
+        const retryButton = screen.getByRole('button', {
+            name: koMessage('app.login.error.0c767c'),
+        });
         fireEvent.click(retryButton);
 
         expect(mockReset).toHaveBeenCalledTimes(1);

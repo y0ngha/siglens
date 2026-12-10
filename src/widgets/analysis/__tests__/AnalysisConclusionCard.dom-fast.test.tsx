@@ -7,6 +7,7 @@ import type {
     PlanCheck,
 } from '@y0ngha/siglens-core';
 import { defined } from '@/shared/test-utils/defined';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { AnalysisConclusionCard } from '@/widgets/analysis/sections/AnalysisConclusionCard';
 
@@ -158,9 +159,11 @@ describe('AnalysisConclusionCard', () => {
                     analysis={analysisOf('sideways')}
                 />
             );
-            expect(screen.getByText('추세 정보 없음')).toHaveClass(
-                'text-secondary-300'
-            );
+            expect(
+                screen.getByText(
+                    koMessage('widgets.analysis.conclusion.trendUnknown')
+                )
+            ).toHaveClass('text-secondary-300');
             expect(screen.queryByText(/현재 추세/)).toBeNull();
         });
 
@@ -198,10 +201,29 @@ describe('AnalysisConclusionCard', () => {
                 { locale: 'en' }
             );
             expect(
-                screen.getByRole('heading', { name: 'At a glance' })
+                screen.getByRole('heading', {
+                    name: catalogMessage(
+                        'en',
+                        'widgets.analysis.conclusion.title'
+                    ),
+                })
             ).toBeInTheDocument();
-            expect(screen.getByText('Resistance')).toBeInTheDocument();
-            expect(screen.getByText('Invalidation level')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    catalogMessage(
+                        'en',
+                        'widgets.analysis.conclusion.resistance'
+                    )
+                )
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    catalogMessage(
+                        'en',
+                        'widgets.analysis.conclusion.invalidation'
+                    )
+                )
+            ).toBeInTheDocument();
         });
     });
 
@@ -326,7 +348,11 @@ describe('AnalysisConclusionCard', () => {
             expect(screen.queryByText('88.00')).toBeNull();
             expect(screen.queryByText('이탈')).toBeNull();
             expect(
-                screen.queryByRole('button', { name: '무효화 기준 설명' })
+                screen.queryByRole('button', {
+                    name: koMessage(
+                        'widgets.analysis.conclusion.invalidationHelpLabel'
+                    ),
+                })
             ).toBeNull();
             expect(
                 within(row('저항선')).getByText('105.00')
@@ -358,12 +384,16 @@ describe('AnalysisConclusionCard', () => {
                     within(row('무효화 기준')).getByText(price)
                 ).toBeInTheDocument();
                 fireEvent.click(
-                    screen.getByRole('button', { name: '무효화 기준 설명' })
+                    screen.getByRole('button', {
+                        name: koMessage(
+                            'widgets.analysis.conclusion.invalidationHelpLabel'
+                        ),
+                    })
                 );
                 expect(
                     screen.getByRole('tooltip', { hidden: true })
                 ).toHaveTextContent(
-                    'AI 매수 계획의 손절 기준이에요. 이 가격 아래로 내려가면 계획이 깨졌다고 봐요.'
+                    koMessage('widgets.analysis.conclusion.invalidationHelp')
                 );
             }
         );
@@ -376,7 +406,11 @@ describe('AnalysisConclusionCard', () => {
                     analysis={analysisOf('bullish', { stopLoss: 88 })}
                 />
             );
-            expect(screen.getAllByText('회원 전용')).toHaveLength(3);
+            expect(
+                screen.getAllByText(
+                    koMessage('widgets.analysis.conclusion.locked')
+                )
+            ).toHaveLength(3);
             expect(screen.getByText('강세')).toBeInTheDocument();
             expect(screen.queryByText('105.00')).toBeNull();
             expect(screen.queryByText('88.00')).toBeNull();
@@ -391,7 +425,9 @@ describe('AnalysisConclusionCard', () => {
                 />
             );
             expect(
-                within(row('무효화 기준')).getByText('회원 전용')
+                within(row('무효화 기준')).getByText(
+                    koMessage('widgets.analysis.conclusion.locked')
+                )
             ).toBeInTheDocument();
             expect(
                 within(row('저항선')).getByText('105.00')
@@ -408,7 +444,11 @@ describe('AnalysisConclusionCard', () => {
                 />
             );
             const before = row('저항선');
-            expect(within(before).getByText('회원 전용')).toBeInTheDocument();
+            expect(
+                within(before).getByText(
+                    koMessage('widgets.analysis.conclusion.locked')
+                )
+            ).toBeInTheDocument();
 
             rerender(
                 <AnalysisConclusionCard
@@ -443,7 +483,7 @@ describe('AnalysisConclusionCard', () => {
             );
             expect(
                 within(invalidation).getByText(
-                    '분석 시점의 종가가 이미 이 가격 아래였어요.'
+                    koMessage('widgets.analysis.conclusion.planVoidDescription')
                 )
             ).toHaveClass('sr-only');
         });
@@ -459,14 +499,18 @@ describe('AnalysisConclusionCard', () => {
                 />
             );
             fireEvent.click(
-                screen.getByRole('button', { name: '무효화 기준 설명' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'widgets.analysis.conclusion.invalidationHelpLabel'
+                    ),
+                })
             );
             const tooltip = screen.getByRole('tooltip', { hidden: true });
             expect(tooltip).toHaveTextContent(
-                'AI 매수 계획의 손절 기준이에요. 이 가격 아래로 내려가면 계획이 깨졌다고 봐요.'
+                koMessage('widgets.analysis.conclusion.invalidationHelp')
             );
             expect(tooltip).toHaveTextContent(
-                '분석 시점의 종가가 이미 이 가격 아래였어요.'
+                koMessage('widgets.analysis.conclusion.planVoidDescription')
             );
         });
 
@@ -478,7 +522,11 @@ describe('AnalysisConclusionCard', () => {
                 />
             );
             fireEvent.click(
-                screen.getByRole('button', { name: '무효화 기준 설명' })
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'widgets.analysis.conclusion.invalidationHelpLabel'
+                    ),
+                })
             );
             expect(
                 screen.getByRole('tooltip', { hidden: true })
@@ -542,7 +590,9 @@ describe('AnalysisConclusionCard', () => {
             const invalidation = row('무효화 기준');
             expect(
                 within(invalidation).getByRole('button', {
-                    name: '무효화 기준 설명',
+                    name: koMessage(
+                        'widgets.analysis.conclusion.invalidationHelpLabel'
+                    ),
                 })
             ).toHaveClass('shrink-0');
             const label = within(invalidation).getByText('무효화 기준');
@@ -580,8 +630,16 @@ describe('AnalysisConclusionCard', () => {
             expect(screen.getByText('지지선')).toBeInTheDocument();
             expect(screen.getByText('무효화 기준')).toBeInTheDocument();
             expect(screen.getByText(/예측이 아니에요/)).toBeInTheDocument();
-            expect(screen.getByText('AI 분석 진행 중')).toBeInTheDocument();
-            expect(screen.queryByText('회원 전용')).toBeNull();
+            expect(
+                screen.getByText(
+                    koMessage('widgets.analysis.AnalysisProgress.784c44')
+                )
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByText(
+                    koMessage('widgets.analysis.conclusion.locked')
+                )
+            ).toBeNull();
             expect(screen.queryByText('없음')).toBeNull();
             expect(screen.queryByText(/현재 추세/)).toBeNull();
             expect(
@@ -672,7 +730,7 @@ describe('AnalysisConclusionCard', () => {
                 screen.getByText('비회원은 하루 한 종목까지 볼 수 있어요.')
             ).toBeInTheDocument();
             const link = screen.getByRole('link', {
-                name: '가입하고 가격대 보기',
+                name: koMessage('widgets.analysis.conclusion.lockedCta'),
             });
             expect(link.getAttribute('href')).toMatch(/^\/signup/);
             const dl = defined(container.querySelector('dl'));
@@ -752,9 +810,11 @@ describe('AnalysisConclusionCard', () => {
             );
             const heading = screen.getByRole('heading', {
                 level: 2,
-                name: '한눈에 보기',
+                name: koMessage('widgets.analysis.conclusion.title'),
             });
-            const region = screen.getByRole('region', { name: '한눈에 보기' });
+            const region = screen.getByRole('region', {
+                name: koMessage('widgets.analysis.conclusion.title'),
+            });
             expect(region).toHaveAttribute('aria-labelledby', heading.id);
             expect(heading.id).not.toBe('');
         });
@@ -786,7 +846,9 @@ describe('AnalysisConclusionCard', () => {
                 />
             );
             expect(
-                screen.getByRole('region', { name: '한눈에 보기' })
+                screen.getByRole('region', {
+                    name: koMessage('widgets.analysis.conclusion.title'),
+                })
             ).toHaveAttribute('aria-busy', 'false');
         });
 
@@ -799,7 +861,9 @@ describe('AnalysisConclusionCard', () => {
                 />
             );
             expect(
-                screen.getByRole('region', { name: '한눈에 보기' })
+                screen.getByRole('region', {
+                    name: koMessage('widgets.analysis.conclusion.title'),
+                })
             ).toHaveAttribute('aria-busy', 'true');
         });
 
@@ -813,10 +877,14 @@ describe('AnalysisConclusionCard', () => {
             );
             const links = screen.getAllByRole('link');
             expect(links).toHaveLength(1);
-            expect(links[0]).toHaveAccessibleName('가입하고 가격대 보기');
+            expect(links[0]).toHaveAccessibleName(
+                koMessage('widgets.analysis.conclusion.lockedCta')
+            );
             const buttons = screen.getAllByRole('button');
             expect(buttons).toHaveLength(1);
-            expect(buttons[0]).toHaveAccessibleName('무효화 기준 설명');
+            expect(buttons[0]).toHaveAccessibleName(
+                koMessage('widgets.analysis.conclusion.invalidationHelpLabel')
+            );
         });
 
         it('행은 정의 목록이고 면책 문장은 어떤 상태에서도 있다', () => {
@@ -830,7 +898,7 @@ describe('AnalysisConclusionCard', () => {
             expect(container.querySelectorAll('dl > div > dd')).toHaveLength(3);
             expect(
                 screen.getByText(
-                    '분석 시점까지의 흐름을 정리한 내용이며, 예측이 아니에요.'
+                    koMessage('widgets.analysis.conclusion.caveat')
                 )
             ).toBeInTheDocument();
         });
@@ -923,7 +991,7 @@ describe('AnalysisConclusionCard 상위 시간대·시장 배경 줄', () => {
         ).toBeInTheDocument();
         expect(
             within(defined(block, 'context block')).getByText(
-                '분석 시점에 마지막 주봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.'
+                koMessage('widgets.analysis.conclusion.progressWeekly')
             )
         ).toBeInTheDocument();
         expect(

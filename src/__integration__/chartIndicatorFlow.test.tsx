@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { useExclusiveChartMenu } from '@/widgets/chart/hooks/useExclusiveChartMenu';
 import {
     INDICATOR_META,
@@ -66,7 +67,9 @@ describe('Chart Indicator Flow (settings popover, real popover hooks)', () => {
             screen.getByRole('button', { name: /^보조지표/ })
         ).toBeInTheDocument();
         expect(
-            screen.queryByRole('group', { name: '보조지표 설정' })
+            screen.queryByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -77,7 +80,9 @@ describe('Chart Indicator Flow (settings popover, real popover hooks)', () => {
         );
         await user.click(screen.getByRole('button', { name: /^보조지표/ }));
         expect(
-            screen.getByRole('group', { name: '보조지표 설정' })
+            screen.getByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            })
         ).toBeInTheDocument();
         expect(screen.getByText('추세')).toBeInTheDocument();
         expect(screen.getByText('모멘텀')).toBeInTheDocument();
@@ -112,11 +117,15 @@ describe('Chart Indicator Flow (settings popover, real popover hooks)', () => {
         const gear = screen.getByRole('button', { name: /^보조지표/ });
         await user.click(gear);
         expect(
-            screen.getByRole('group', { name: '보조지표 설정' })
+            screen.getByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            })
         ).toBeInTheDocument();
         await user.click(gear);
         expect(
-            screen.queryByRole('group', { name: '보조지표 설정' })
+            screen.queryByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -132,7 +141,9 @@ describe('Chart Indicator Flow (settings popover, real popover hooks)', () => {
         );
         const gear = screen.getByRole('button', { name: /^보조지표/ });
         const group = () =>
-            screen.queryByRole('group', { name: '보조지표 설정' });
+            screen.queryByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            });
         await user.click(gear);
         expect(group()).toBeInTheDocument();
         await user.keyboard('{Escape}');
@@ -152,7 +163,9 @@ describe('Chart Indicator Flow (settings popover, real popover hooks)', () => {
                 />
             );
             await user.click(screen.getByRole('button', { name: /^보조지표/ }));
-            const panel = screen.getByRole('group', { name: '보조지표 설정' });
+            const panel = screen.getByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            });
             expect(panel.contains(document.activeElement)).toBe(true);
             expect(document.activeElement).not.toBe(document.body);
         });
@@ -168,7 +181,9 @@ describe('Chart Indicator Flow (settings popover, real popover hooks)', () => {
             await user.click(gear);
             await user.keyboard('{Escape}');
             expect(
-                screen.queryByRole('group', { name: '보조지표 설정' })
+                screen.queryByRole('group', {
+                    name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+                })
             ).not.toBeInTheDocument();
             expect(gear).toHaveFocus();
         });
@@ -188,7 +203,9 @@ describe('Chart Indicator Flow (settings popover, real popover hooks)', () => {
             await user.click(gear);
             await user.click(outside);
             expect(
-                screen.queryByRole('group', { name: '보조지표 설정' })
+                screen.queryByRole('group', {
+                    name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+                })
             ).not.toBeInTheDocument();
             expect(outside).toHaveFocus();
             expect(gear).not.toHaveFocus();
@@ -202,7 +219,9 @@ describe('Chart Indicator Flow (settings popover, real popover hooks)', () => {
                 />
             );
             await user.click(screen.getByRole('button', { name: /^보조지표/ }));
-            const panel = screen.getByRole('group', { name: '보조지표 설정' });
+            const panel = screen.getByRole('group', {
+                name: koMessage('widgets.chart.IndicatorMenu.panelLabel'),
+            });
             const controls = panel.querySelectorAll<HTMLElement>(
                 'button, input:not([disabled])'
             );

@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 import { signupThrowawayUser } from '../support/signupThrowawayUser';
 
@@ -69,7 +70,9 @@ test.describe('account delete (isolated throwaway user)', () => {
         await expect(emailInput).toBeVisible({ timeout: 15_000 });
 
         const deleteButton = page.getByRole('button', {
-            name: '계정 영구 삭제',
+            name: koMessage(
+                'features.account-delete.DeleteAccountConfirm.009e27'
+            ),
         });
 
         // Empty input → disabled (default hint).
@@ -77,7 +80,9 @@ test.describe('account delete (isolated throwaway user)', () => {
 
         // Wrong email → still disabled + mismatch hint.
         await emailInput.fill('not-my-email@test.com');
-        await expect(page.getByText('내 이메일과 달라요.')).toBeVisible();
+        await expect(
+            page.getByText(koMessage('entities.auth.error.deleteHintMismatch'))
+        ).toBeVisible();
         await expect(deleteButton).toBeDisabled();
 
         // Correct email → enabled.

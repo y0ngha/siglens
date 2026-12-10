@@ -1,11 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { beforeAll } from 'vitest';
 import type { EnumLabelTranslator } from '@/shared/lib/enumLabelTranslator';
-import {
-    isNewsSentiment,
-    sentimentLabel,
-    SENTIMENT_CLASS,
-} from '@/shared/lib/sentimentDisplay';
+import { isNewsSentiment, sentimentLabel } from '@/shared/lib/sentimentDisplay';
 
 // t는 필수 인자다(§design EnumLabelTranslator required-param). ko로 고정한
 // 실제 번역자를 한 번 만들어 모든 호출에 재사용한다.
@@ -68,25 +64,5 @@ describe('sentimentLabel', () => {
 
     it('bearish maps to 부정', () => {
         expect(sentimentLabel('bearish', t)).toBe('부정');
-    });
-});
-
-describe('SENTIMENT_CLASS', () => {
-    it('bullish maps to success class', () => {
-        expect(SENTIMENT_CLASS.bullish).toBe(
-            'bg-ui-success/10 text-ui-success-text'
-        );
-    });
-
-    it('neutral maps to secondary class', () => {
-        expect(SENTIMENT_CLASS.neutral).toBe(
-            'bg-secondary-700 text-secondary-300'
-        );
-    });
-
-    it('bearish maps to danger class', () => {
-        expect(SENTIMENT_CLASS.bearish).toBe(
-            'bg-ui-danger/10 text-ui-danger-text'
-        );
     });
 });

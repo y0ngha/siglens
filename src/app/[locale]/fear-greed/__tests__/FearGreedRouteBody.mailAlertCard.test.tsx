@@ -26,6 +26,7 @@ import type {
     MarketFearGreedHubView,
     MarketFearGreedViewSnapshot,
 } from '@/entities/market-fear-greed/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const VIEW: MarketFearGreedHubView<MarketFearGreedViewSnapshot> = {
     snapshot: null,
@@ -58,7 +59,9 @@ describe('공포 탐욕 허브의 "알림 받기" 카드', () => {
         ).toBeTruthy();
         expect(container.querySelector('main')).toContainElement(card);
         expect(
-            screen.getByRole('button', { name: '알림 받기' })
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.button'),
+            })
         ).toBeInTheDocument();
     });
 });

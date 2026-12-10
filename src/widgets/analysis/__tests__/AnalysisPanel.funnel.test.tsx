@@ -13,6 +13,7 @@ vi.mock('../StaleAnalysisBanner', () => ({ StaleAnalysisBanner: () => null }));
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { AnalysisResponse } from '@y0ngha/siglens-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AnalysisPanel } from '../AnalysisPanel';
 
 const analysis = {
@@ -47,7 +48,11 @@ describe('AnalysisPanel 퍼널 이벤트', () => {
                 lockedInfoDepth={['partial_detail']}
             />
         );
-        fireEvent.click(screen.getByRole('link', { name: '회원가입' }));
+        fireEvent.click(
+            screen.getByRole('link', {
+                name: koMessage('widgets.analysis.AnalysisPanel.ecb4cc'),
+            })
+        );
         expect(track).toHaveBeenCalledWith('gate_clicked', {
             gate: 'locked_detail',
         });
@@ -67,9 +72,15 @@ describe('AnalysisPanel 퍼널 이벤트', () => {
             />
         );
         expect(
-            screen.getByText('오늘 무료 공개는 끝났어요')
+            screen.getByText(
+                koMessage('widgets.analysis.panel.meter.exhaustedTitle')
+            )
         ).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('link', { name: '회원가입' }));
+        fireEvent.click(
+            screen.getByRole('link', {
+                name: koMessage('widgets.analysis.AnalysisPanel.ecb4cc'),
+            })
+        );
         expect(track).toHaveBeenCalledWith('gate_clicked', {
             gate: 'locked_detail',
             meter: 'exhausted',
@@ -88,7 +99,9 @@ describe('AnalysisPanel 퍼널 이벤트', () => {
             />
         );
         fireEvent.click(
-            screen.getByRole('link', { name: '가입하고 모든 종목에서 보기' })
+            screen.getByRole('link', {
+                name: koMessage('widgets.analysis.panel.meter.revealedCta'),
+            })
         );
         expect(track).toHaveBeenCalledWith('meter_clicked', {
             state: 'revealed',

@@ -54,14 +54,6 @@ vi.mock('@/shared/lib/seo', async importOriginal => ({
 }));
 vi.mock('next/link', () => ({ default: () => null }));
 
-import { revalidate } from '@/app/[locale]/(home)/page';
-
-describe('Home page', () => {
-    it('exports revalidate as 3600 for ISR — 오늘의 시장이 하루 안에 바뀐다', () => {
-        expect(revalidate).toBe(3600);
-    });
-});
-
 /**
  * 홈 메타데이터 회귀.
  *

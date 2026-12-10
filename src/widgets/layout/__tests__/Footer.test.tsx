@@ -109,7 +109,9 @@ describe('Footer', () => {
     it('renders the methodology link right after the about link', () => {
         render(<Footer />);
 
-        const info = screen.getByRole('navigation', { name: '사이트 정보' });
+        const info = screen.getByRole('navigation', {
+            name: koMessage('widgets.layout.Footer.5f5d12'),
+        });
         const links = within(info).getAllByRole('link');
         const about = links.findIndex(a => a.getAttribute('href') === '/about');
         expect(about).toBeGreaterThanOrEqual(0);
@@ -121,14 +123,18 @@ describe('Footer', () => {
     it('renders the chart guide link right after the methodology link', () => {
         render(<Footer />);
 
-        const info = screen.getByRole('navigation', { name: '사이트 정보' });
+        const info = screen.getByRole('navigation', {
+            name: koMessage('widgets.layout.Footer.5f5d12'),
+        });
         const links = within(info).getAllByRole('link');
         const methodology = links.findIndex(
             a => a.getAttribute('href') === '/methodology'
         );
         const link = links[methodology + 1]!;
         expect(link).toHaveAttribute('href', '/guide');
-        expect(link).toHaveAccessibleName('차트 가이드');
+        expect(link).toHaveAccessibleName(
+            koMessage('widgets.layout.Footer.guideLink')
+        );
     });
 
     /**
@@ -138,24 +144,34 @@ describe('Footer', () => {
     it('renders the developer API link right after the chart guide link', () => {
         render(<Footer />);
 
-        const info = screen.getByRole('navigation', { name: '사이트 정보' });
+        const info = screen.getByRole('navigation', {
+            name: koMessage('widgets.layout.Footer.5f5d12'),
+        });
         const links = within(info).getAllByRole('link');
         const guide = links.findIndex(a => a.getAttribute('href') === '/guide');
         const link = links[guide + 1]!;
         expect(link).toHaveAttribute('href', '/developers');
-        expect(link).toHaveAccessibleName('개발자 API');
+        expect(link).toHaveAccessibleName(
+            koMessage('widgets.layout.Footer.developersLink')
+        );
     });
 
     it('공개 API 출시 플래그가 꺼져 있으면 개발자 API 링크를 내지 않는다', () => {
         vi.stubEnv('PUBLIC_API_ENABLED', '');
         render(<Footer />);
 
-        const info = screen.getByRole('navigation', { name: '사이트 정보' });
+        const info = screen.getByRole('navigation', {
+            name: koMessage('widgets.layout.Footer.5f5d12'),
+        });
         const hrefs = within(info)
             .getAllByRole('link')
             .map(a => a.getAttribute('href'));
         expect(hrefs).not.toContain('/developers');
-        expect(screen.queryByText('개발자 API')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.layout.Footer.developersLink')
+            )
+        ).toBeNull();
         expect(hrefs).toContain('/guide');
     });
 
@@ -279,8 +295,12 @@ describe('Footer', () => {
     it('두 랜드마크로 갈라진다 — 사이트 정보 · 사이트맵', () => {
         render(<Footer />);
 
-        const info = screen.getByRole('navigation', { name: '사이트 정보' });
-        const sitemap = screen.getByRole('navigation', { name: '사이트맵' });
+        const info = screen.getByRole('navigation', {
+            name: koMessage('widgets.layout.Footer.5f5d12'),
+        });
+        const sitemap = screen.getByRole('navigation', {
+            name: koMessage('widgets.layout.Footer.40df0a'),
+        });
 
         expect(
             within(info).getByRole('link', { name: '개인정보처리방침' })
@@ -381,10 +401,6 @@ describe('Footer', () => {
         }
     });
 
-    it('X_URL은 https x.com 프로필 주소다', () => {
-        expect(X_URL).toBe('https://x.com/siglens_io');
-    });
-
     /**
      * 위 테스트는 상수를 import하므로 **배선만** 본다 — 상수 자체가 엉뚱한 값으로
      * 바뀌면 그대로 통과한다. 값의 정확한 저장소 경로는 단위 테스트가 판단할 수
@@ -435,7 +451,9 @@ describe('Footer', () => {
     it('링크에 aria-label도 숨김 텍스트도 없다 — 보이는 글자가 이름이다', () => {
         const { container } = render(<Footer />);
 
-        const sitemap = screen.getByRole('navigation', { name: '사이트맵' });
+        const sitemap = screen.getByRole('navigation', {
+            name: koMessage('widgets.layout.Footer.40df0a'),
+        });
         expect(sitemap.querySelectorAll('.sr-only')).toHaveLength(0);
         expect(container.querySelectorAll('a .sr-only')).toHaveLength(0);
         for (const link of within(sitemap).getAllByRole('link')) {

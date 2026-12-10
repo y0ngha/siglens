@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ToolActivity } from '@/widgets/agent-chat/ToolActivity';
 import ko from '../../../../messages/ko.json';
 
@@ -40,9 +41,15 @@ describe('ToolActivity', () => {
         );
         const summary = screen.getByRole('button', { expanded: false });
         fireEvent.click(summary);
-        const list = screen.getByRole('list', { name: '사용한 도구' });
-        expect(list).toHaveTextContent('기간별 수익률과 낙폭');
-        expect(list).not.toHaveTextContent('데이터 조회');
+        const list = screen.getByRole('list', {
+            name: koMessage('widgets.agent-chat.ToolActivity.b4c619'),
+        });
+        expect(list).toHaveTextContent(
+            koMessage('widgets.agent-chat.ToolActivity.toolPriceStats')
+        );
+        expect(list).not.toHaveTextContent(
+            koMessage('widgets.agent-chat.ToolActivity.toolOther')
+        );
     });
 
     it('renders nothing without tools', () => {
@@ -58,7 +65,9 @@ describe('ToolActivity', () => {
         expect(screen.queryByText(/get_quote|get_news/)).toBeNull();
         fireEvent.click(summary);
         expect(summary).toHaveAttribute('aria-expanded', 'true');
-        const list = screen.getByRole('list', { name: '사용한 도구' });
+        const list = screen.getByRole('list', {
+            name: koMessage('widgets.agent-chat.ToolActivity.b4c619'),
+        });
         expect(list).toHaveTextContent('시세');
         expect(list).toHaveTextContent('AAPL');
         expect(list).toHaveTextContent('1.2초');
@@ -77,8 +86,9 @@ describe('ToolActivity', () => {
         const stepsText = (): string => {
             fireEvent.click(screen.getByRole('button'));
             return (
-                screen.getByRole('list', { name: '사용한 도구' }).textContent ??
-                ''
+                screen.getByRole('list', {
+                    name: koMessage('widgets.agent-chat.ToolActivity.b4c619'),
+                }).textContent ?? ''
             );
         };
         const daily = wrap(
@@ -131,7 +141,9 @@ describe('ToolActivity', () => {
         const summary = screen.getByRole('button');
         expect(summary).toHaveTextContent('데이터 1가지를 확인했어요 (3.0초)');
         fireEvent.click(summary);
-        const list = screen.getByRole('list', { name: '사용한 도구' });
+        const list = screen.getByRole('list', {
+            name: koMessage('widgets.agent-chat.ToolActivity.b4c619'),
+        });
         expect(list.querySelectorAll('li')).toHaveLength(3);
     });
 
@@ -194,9 +206,13 @@ describe('ToolActivity', () => {
             />
         );
         fireEvent.click(screen.getByRole('button'));
-        const list = screen.getByRole('list', { name: '사용한 도구' });
+        const list = screen.getByRole('list', {
+            name: koMessage('widgets.agent-chat.ToolActivity.b4c619'),
+        });
         expect(list).toHaveTextContent('웹 검색“한국은행 기준금리”');
-        expect(list).toHaveTextContent('데이터 조회');
+        expect(list).toHaveTextContent(
+            koMessage('widgets.agent-chat.ToolActivity.toolOther')
+        );
     });
 
     it('counts only lookups that returned data, and marks the rest as a partial failure', () => {
@@ -234,7 +250,9 @@ describe('ToolActivity', () => {
             />
         );
         const summary = screen.getByRole('button');
-        expect(summary).toHaveTextContent('데이터를 확인하지 못했어요');
+        expect(summary).toHaveTextContent(
+            koMessage('widgets.agent-chat.ToolActivity.checkedNone')
+        );
         expect(summary).not.toHaveTextContent('가지를 확인했어요');
         expect(summary).not.toHaveTextContent('일부 실패');
         fireEvent.click(summary);
@@ -257,7 +275,9 @@ describe('ToolActivity', () => {
             />
         );
         const summary = screen.getByRole('button');
-        expect(summary).toHaveTextContent('로그인 필요');
+        expect(summary).toHaveTextContent(
+            koMessage('widgets.agent-chat.ToolActivity.loginRequired')
+        );
         expect(summary).not.toHaveTextContent('일부 실패');
         fireEvent.click(summary);
         expect(screen.queryByText('실패')).toBeNull();
@@ -282,6 +302,8 @@ describe('ToolActivity', () => {
         );
         const summary = screen.getByRole('button');
         expect(summary).toHaveTextContent('일부 실패');
-        expect(summary).not.toHaveTextContent('로그인 필요');
+        expect(summary).not.toHaveTextContent(
+            koMessage('widgets.agent-chat.ToolActivity.loginRequired')
+        );
     });
 });

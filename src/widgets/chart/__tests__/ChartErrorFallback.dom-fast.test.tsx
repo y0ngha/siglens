@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ChartErrorFallback } from '@/widgets/chart/ChartErrorFallback';
 import koMessages from '../../../../messages/ko.json';
 
@@ -32,7 +33,9 @@ describe('ChartErrorFallback 컴포넌트는', () => {
             );
 
             expect(
-                screen.getByText('알 수 없는 문제가 생겼어요.')
+                screen.getByText(
+                    koMessage('widgets.chart.ChartErrorFallback.c9a3b4')
+                )
             ).toBeInTheDocument();
         });
 
@@ -58,7 +61,9 @@ describe('ChartErrorFallback 컴포넌트는', () => {
             );
 
             expect(
-                screen.getByRole('button', { name: '다시 시도' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.chart.ChartErrorFallback.0c767c'),
+                })
             ).toBeInTheDocument();
         });
 
@@ -72,7 +77,11 @@ describe('ChartErrorFallback 컴포넌트는', () => {
                 />
             );
 
-            await user.click(screen.getByRole('button', { name: '다시 시도' }));
+            await user.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.chart.ChartErrorFallback.0c767c'),
+                })
+            );
 
             expect(resetErrorBoundary).toHaveBeenCalledTimes(1);
         });

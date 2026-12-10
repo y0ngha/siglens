@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AUTH_USER_EMAIL, AUTH_USER_PASSWORD } from '../support/authUser';
 import { test, expect } from '../support/fixtures';
 
@@ -53,7 +54,10 @@ test.describe('auth login', () => {
         await page.goto('/account');
         await expect(page).toHaveURL(/\/account$/);
         await expect(
-            page.getByRole('heading', { level: 1, name: '계정 설정' })
+            page.getByRole('heading', {
+                level: 1,
+                name: koMessage('app.account.page.622fae'),
+            })
         ).toBeVisible({ timeout: 15_000 });
     });
 
@@ -72,9 +76,7 @@ test.describe('auth login', () => {
         // Extra timeout: the action round-trips through bcrypt verify, which is
         // slow under parallel load before the error state renders.
         await expect(
-            page.getByText(
-                '이메일이나 비밀번호가 맞지 않아요. 다시 확인해 주세요.'
-            )
+            page.getByText(koMessage('entities.auth.error.invalidCredentials'))
         ).toBeVisible({ timeout: 15_000 });
         await expect(page).toHaveURL(/\/login/);
     });

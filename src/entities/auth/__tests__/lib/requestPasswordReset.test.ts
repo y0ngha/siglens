@@ -1,7 +1,4 @@
-import {
-    PASSWORD_RESET_RATE_LIMITS,
-    PASSWORD_RESET_TTL_SECONDS,
-} from '@/entities/auth/lib/authUseCaseConstants';
+import { PASSWORD_RESET_TTL_SECONDS } from '@/entities/auth/lib/authUseCaseConstants';
 import type { RequestPasswordResetDependencies } from '@/entities/auth/lib/authUseCaseTypes';
 import { requestPasswordReset } from '@/entities/auth/lib/requestPasswordReset';
 import { hashEmailToken } from '@/entities/auth/lib/tokenUtils';
@@ -315,17 +312,6 @@ describe('requestPasswordReset', () => {
     });
 
     describe('남용 한도', () => {
-        it('declares the agreed limits', () => {
-            expect(PASSWORD_RESET_RATE_LIMITS).toEqual({
-                requestPerIpHour: { limit: 20, windowSeconds: 3600 },
-                requestPerIpDay: { limit: 50, windowSeconds: 86400 },
-                requestCooldownPerEmail: { limit: 1, windowSeconds: 60 },
-                requestPerEmailHour: { limit: 5, windowSeconds: 3600 },
-                requestPerEmailDay: { limit: 10, windowSeconds: 86400 },
-                confirmPerIp: { limit: 20, windowSeconds: 1800 },
-            });
-        });
-
         it.each(Object.entries(KEYS))(
             'returns rate_limited without a lookup, token or mail when the %s rule blocks',
             async (_name, key) => {

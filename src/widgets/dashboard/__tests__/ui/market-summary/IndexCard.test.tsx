@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import type { MarketIndexData, MarketSectorData } from '@y0ngha/siglens-core';
+import { catalogMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { IndexCard } from '@/widgets/dashboard/ui/market-summary/IndexCard';
 
@@ -97,7 +98,9 @@ describe('IndexCard', () => {
             />,
             { locale: 'en' }
         );
-        expect(screen.getByText('NASDAQ Composite')).toBeInTheDocument();
+        expect(
+            screen.getByText(catalogMessage('en', 'shared.assetName.IXIC'))
+        ).toBeInTheDocument();
     });
 
     it('카탈로그에 없는 심볼은 koreanName으로 떨어진다', () => {

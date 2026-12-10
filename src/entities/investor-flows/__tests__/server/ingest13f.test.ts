@@ -1225,16 +1225,19 @@ describe('run13fIngest', () => {
             );
             const order: string[] = [];
             const originalFail = deps.repo.recordFailure;
+            // 형제는 실패 기록이 끝날 때까지 게이트에서 기다린다 — 시간이 아니라 순서로 겹친다.
+            const failureRecorded = Promise.withResolvers<void>();
             deps.sec.fetchFilingIndexJson = async (_cik, accession) => {
                 if (accession === '0002085853-26-001185')
                     throw new Error('boom'); // → recordFailure
-                await new Promise(resolve => setTimeout(resolve, 20));
+                await failureRecorded.promise;
                 order.push('sibling-finished');
                 return FILING_INDEX_JSON;
             };
             deps.repo.recordFailure = async (filing, error) => {
                 await originalFail(filing, error);
                 order.push('rethrow');
+                failureRecorded.resolve();
                 throw new Error('db down');
             };
             await expect(run13fIngest(deps)).rejects.toThrow('db down');

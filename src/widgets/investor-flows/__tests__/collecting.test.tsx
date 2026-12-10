@@ -11,6 +11,7 @@ import type {
     InvestorFlowsPipelineReadiness,
     CollectingArms,
 } from '@/entities/investor-flows/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { InvestorFlowsContent } from '../InvestorFlowsContent';
 import { InvestorFlowsEmpty } from '../InvestorFlowsEmpty';
 import { AsOfNotice } from '../sections/AsOfNotice';
@@ -131,7 +132,11 @@ describe('InvestorFlowsContent with a snapshot degraded by a transient FMP error
         const card = screen
             .getByRole('heading', { level: 3, name: /대량보유/ })
             .closest('li') as HTMLElement;
-        expect(within(card).getByText('일시 조회 불가')).toBeInTheDocument();
+        expect(
+            within(card).getByText(
+                koMessage('widgets.investor-flows.label.unavailable')
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText(/대량보유 공시를 일시적으로 불러오지 못했어요/)
         ).toBeInTheDocument();
@@ -191,7 +196,9 @@ describe('InvestorFlowsContent — 수집 중 안내', () => {
         ).toBeInTheDocument();
         expect(within(section).getByText(FTD_TITLE)).toBeInTheDocument();
         expect(
-            within(section).getByText('과열 목록을 모으는 중이에요.')
+            within(section).getByText(
+                koMessage('widgets.investor-flows.threshold.collecting')
+            )
         ).toBeInTheDocument();
     });
 
@@ -221,7 +228,9 @@ describe('InvestorFlowsContent — 수집 중 안내', () => {
             within(shortSection()).getByText(/결제 불이행 기록이 없어요/)
         ).toBeInTheDocument();
         expect(
-            within(shortSection()).queryByText('공매도 잔고(주)')
+            within(shortSection()).queryByText(
+                koMessage('widgets.investor-flows.short.qty')
+            )
         ).toBeNull();
     });
 
@@ -311,19 +320,27 @@ describe('ScorecardCard — 수집 중 라벨', () => {
                 .closest('li') as HTMLElement;
         for (const axis of [/^기관/, /^공매도/]) {
             expect(
-                within(axisCard(axis)).getByText('수집 중')
+                within(axisCard(axis)).getByText(
+                    koMessage('widgets.investor-flows.asOf.collecting')
+                )
             ).toBeInTheDocument();
             expect(
-                within(axisCard(axis)).queryByText('데이터 부족')
+                within(axisCard(axis)).queryByText(
+                    koMessage('widgets.investor-flows.label.insufficient')
+                )
             ).toBeNull();
             expect(
                 within(axisCard(axis)).getByText(
-                    '데이터를 모으는 중이라 아직 점수에 반영하지 않았어요.'
+                    koMessage('widgets.investor-flows.scorecard.axisCollecting')
                 )
             ).toBeInTheDocument();
         }
         // 내부자는 라이브 데이터가 있어 점수가 있고, 수집 중 표시도 없다.
-        expect(within(axisCard(/^내부자/)).queryByText('수집 중')).toBeNull();
+        expect(
+            within(axisCard(/^내부자/)).queryByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
+        ).toBeNull();
     });
 
     it('수집 중 표시는 데이터가 있어 점수가 매겨진 축에는 영향이 없다', () => {
@@ -333,13 +350,25 @@ describe('ScorecardCard — 수집 중 라벨', () => {
                 collectingAxes={['institutional']}
             />
         );
-        expect(screen.queryByText('수집 중')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
+        ).toBeNull();
     });
 
     it('collectingAxes를 안 주면 "데이터 부족" 라벨 그대로다', () => {
         render(<ScorecardCard scorecard={evaluate(makeEmptySnapshot())} />);
-        expect(screen.queryByText('수집 중')).toBeNull();
-        expect(screen.getAllByText('데이터 부족').length).toBeGreaterThan(0);
+        expect(
+            screen.queryByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
+        ).toBeNull();
+        expect(
+            screen.getAllByText(
+                koMessage('widgets.investor-flows.label.insufficient')
+            ).length
+        ).toBeGreaterThan(0);
     });
 });
 
@@ -349,7 +378,11 @@ describe('InvestorFlowsContent — 점수 카드 연동', () => {
         const card = screen
             .getByRole('heading', { level: 3, name: /^공매도/ })
             .closest('li') as HTMLElement;
-        expect(within(card).getByText('수집 중')).toBeInTheDocument();
+        expect(
+            within(card).getByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
+        ).toBeInTheDocument();
     });
 
     it('준비 후 빈 공매도 축은 "수집 중"이 아니라 "데이터 부족"이다', () => {
@@ -357,8 +390,16 @@ describe('InvestorFlowsContent — 점수 카드 연동', () => {
         const card = screen
             .getByRole('heading', { level: 3, name: /^공매도/ })
             .closest('li') as HTMLElement;
-        expect(within(card).queryByText('수집 중')).toBeNull();
-        expect(within(card).getByText('데이터 부족')).toBeInTheDocument();
+        expect(
+            within(card).queryByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
+        ).toBeNull();
+        expect(
+            within(card).getByText(
+                koMessage('widgets.investor-flows.label.insufficient')
+            )
+        ).toBeInTheDocument();
     });
 });
 
@@ -411,7 +452,9 @@ describe('InvestorFlowsEmpty — 수집 중', () => {
         render(<InvestorFlowsEmpty collecting />);
         expect(
             screen.getByRole('heading', {
-                name: '수급 데이터를 모으는 중이에요',
+                name: koMessage(
+                    'widgets.investor-flows.collecting.empty.title'
+                ),
             })
         ).toBeInTheDocument();
         expect(screen.queryByText(/데이터 없음/)).toBeNull();
@@ -479,20 +522,32 @@ describe('AsOfNotice — 수집 중 행', () => {
             '결제 불이행(FTD)',
             'Form 144와 증자 공시',
         ]) {
-            expect(within(row(term)).getByText('수집 중')).toBeVisible();
+            expect(
+                within(row(term)).getByText(
+                    koMessage('widgets.investor-flows.asOf.collecting')
+                )
+            ).toBeVisible();
         }
     });
 
     it('ready/empty(플래그 없음): 빈 13F·FINRA·FTD 행은 "데이터 없음"이다', () => {
         renderAsOf({});
-        expect(screen.queryByText('수집 중')).toBeNull();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
+        ).toBeNull();
         for (const term of [
             '기관 보유(13F)',
             '공매도 잔고',
             '일별 공매도 비중',
             '결제 불이행(FTD)',
         ]) {
-            expect(within(row(term)).getByText('데이터 없음')).toBeVisible();
+            expect(
+                within(row(term)).getByText(
+                    koMessage('widgets.investor-flows.asOf.ftdNone')
+                )
+            ).toBeVisible();
         }
     });
 
@@ -510,22 +565,30 @@ describe('AsOfNotice — 수집 중 행', () => {
             );
         const { unmount } = renderThreshold(true);
         expect(
-            within(row('Reg SHO 과열 목록')).getByText('수집 중')
+            within(row('Reg SHO 과열 목록')).getByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
         ).toBeVisible();
         unmount();
         renderThreshold(false);
         expect(
-            within(row('Reg SHO 과열 목록')).getByText('데이터 없음')
+            within(row('Reg SHO 과열 목록')).getByText(
+                koMessage('widgets.investor-flows.asOf.ftdNone')
+            )
         ).toBeVisible();
     });
 
     it('13F만 수집 중이면 다른 행은 "데이터 없음"을 유지한다', () => {
         renderAsOf({ institutional: true });
         expect(
-            within(row('기관 보유(13F)')).getByText('수집 중')
+            within(row('기관 보유(13F)')).getByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
         ).toBeVisible();
         expect(
-            within(row('결제 불이행(FTD)')).getByText('데이터 없음')
+            within(row('결제 불이행(FTD)')).getByText(
+                koMessage('widgets.investor-flows.asOf.ftdNone')
+            )
         ).toBeVisible();
     });
 });
@@ -548,7 +611,11 @@ describe('AsOfNotice — 13F 부분 집계', () => {
         const row = screen
             .getByText('기관 보유(13F)')
             .closest('div') as HTMLElement;
-        expect(within(row).getByText('수집 중')).toBeVisible();
+        expect(
+            within(row).getByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            )
+        ).toBeVisible();
     });
 });
 
@@ -560,15 +627,25 @@ describe('InvestorFlowsContent — 기준 시점 카드 연동', () => {
 
     it('수집 중이면 기준 시점 카드의 비어 있는 원천 행이 모두 "수집 중"이다', () => {
         renderContent(COLLECTING);
-        expect(within(asOfCard()).queryByText('데이터 없음')).toBeNull();
         expect(
-            within(asOfCard()).getAllByText('수집 중').length
+            within(asOfCard()).queryByText(
+                koMessage('widgets.investor-flows.asOf.ftdNone')
+            )
+        ).toBeNull();
+        expect(
+            within(asOfCard()).getAllByText(
+                koMessage('widgets.investor-flows.asOf.collecting')
+            ).length
         ).toBeGreaterThanOrEqual(6);
     });
 
     it('ready이면 FINRA 행이 없고 13F·FTD·과열 목록 행은 "데이터 없음"이다', () => {
         renderContent(READY);
         expect(within(asOfCard()).queryByText('공매도 잔고')).toBeNull();
-        expect(within(asOfCard()).getAllByText('데이터 없음')).toHaveLength(3);
+        expect(
+            within(asOfCard()).getAllByText(
+                koMessage('widgets.investor-flows.asOf.ftdNone')
+            )
+        ).toHaveLength(3);
     });
 });

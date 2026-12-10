@@ -5,6 +5,7 @@ import {
     COACH_MARK_SCROLL_GRACE_MS,
     WatchlistCoachMark,
 } from '@/features/watchlist/ui/WatchlistCoachMark';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 function renderInAnchor() {
     const onDismiss = vi.fn();
@@ -90,7 +91,9 @@ describe('WatchlistCoachMark', () => {
 
         const bubble = screen.getByRole('tooltip');
         expect(bubble).not.toHaveClass('pointer-events-none');
-        fireEvent.click(screen.getByText('☆를 누르면 관심종목에 담겨요'));
+        fireEvent.click(
+            screen.getByText(koMessage('features.watchlist.coach.body'))
+        );
 
         expect(onDismiss).toHaveBeenCalledTimes(1);
         expect(navigate).not.toHaveBeenCalled();

@@ -40,6 +40,7 @@ import {
     ShareableAnalysisProvider,
     useShareable,
 } from '@/features/share/model/ShareableAnalysisContext';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { CongressTrendSummary } from '../CongressTrendSummary';
 import { useCongressTrend } from '../hooks/useCongressTrend';
 
@@ -146,6 +147,10 @@ describe('CongressTrendSummary', () => {
         expect(
             screen.getByText('의회 매수 동향이 강하게 나타납니다.')
         ).toBeInTheDocument();
-        expect(screen.getByText('매수 우위')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('shared.enumLabel.congressSentiment.bullish')
+            )
+        ).toBeInTheDocument();
     });
 });

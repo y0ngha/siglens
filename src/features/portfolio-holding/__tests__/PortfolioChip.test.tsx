@@ -13,6 +13,7 @@ import { usePortfolioHoldings } from '@/entities/portfolio/hooks/usePortfolioHol
 import type { PortfolioHoldingView } from '@/entities/portfolio/model';
 import { PortfolioChipMounted } from '@/features/portfolio-holding/ui/PortfolioChipMounted';
 import type { AuthUserRecord } from '@/shared/lib/auth/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/entities/auth/hooks/useCurrentUser');
 vi.mock('@/entities/portfolio/hooks/usePortfolioHoldings');
@@ -271,7 +272,9 @@ describe('PortfolioChipMounted / PortfolioChip', () => {
 
         expect(
             await screen.findByText(
-                '요청 처리 중 문제가 발생했어요. 다시 시도해 주세요.'
+                koMessage(
+                    'features.portfolio-holding.PortfolioChipPopover.ea9c99'
+                )
             )
         ).toBeInTheDocument();
         // Dialog stays open and the save button resets (not stuck submitting).

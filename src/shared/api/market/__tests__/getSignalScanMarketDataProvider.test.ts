@@ -64,10 +64,6 @@ describe('getSignalScanMarketDataProvider', () => {
         mockIsE2E.mockReturnValue(false);
     });
 
-    it('FMP는 분당 200건(300ms), yahoo는 분당 240건(250ms) 간격이다', () => {
-        expect(SIGNAL_SCAN_PACING_MS).toEqual({ us: 300, kr: 250 });
-    });
-
     it('시장마다 캐시 provider를 만들고, 같은 시장은 같은 인스턴스를 돌려준다', () => {
         const us = getSignalScanMarketDataProvider('us');
         const kr = getSignalScanMarketDataProvider('kr');

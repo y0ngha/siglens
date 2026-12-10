@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import type { CongressTrade } from '@y0ngha/siglens-core';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { CongressTradesTable } from '../CongressTradesTable';
 import {
     SENATE_EFD_SEARCH_URL,
@@ -262,7 +263,11 @@ describe('CongressTradesTable', () => {
     describe('empty state', () => {
         it('renders "거래 내역 없음" text when trades is empty', () => {
             render(<CongressTradesTable trades={[]} />);
-            expect(screen.getByText('거래 내역 없음')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('widgets.congress.CongressTradesEmpty.cb8eae')
+                )
+            ).toBeInTheDocument();
         });
 
         it('does NOT render a table element when trades is empty', () => {

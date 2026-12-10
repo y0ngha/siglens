@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { buildTweetIntentUrl } from '@/shared/lib/share';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ShareSheet } from '@/widgets/share/ui/ShareSheet';
 
 const defaultProps = {
@@ -62,7 +63,9 @@ describe('ShareSheet', () => {
 
         // After copy the live region should announce the success message.
         await waitFor(() => {
-            expect(liveRegion).toHaveTextContent('링크를 복사했어요');
+            expect(liveRegion).toHaveTextContent(
+                koMessage('widgets.share.ShareSheet.c040b8')
+            );
         });
         // The visible button label also switches to copied state.
         expect(
@@ -158,14 +161,18 @@ describe('ShareSheet', () => {
     it('names the X link with exactly its visible text', () => {
         setup();
         expect(
-            screen.getByRole('link', { name: '분석을 X에 공유' })
+            screen.getByRole('link', {
+                name: koMessage('widgets.share.ShareSheet.4cb3cd'),
+            })
         ).toBeInTheDocument();
     });
 
     it('builds the X link from the tweet text and share URL', () => {
         setup();
         expect(
-            screen.getByRole('link', { name: '분석을 X에 공유' })
+            screen.getByRole('link', {
+                name: koMessage('widgets.share.ShareSheet.4cb3cd'),
+            })
         ).toHaveAttribute(
             'href',
             buildTweetIntentUrl({
@@ -185,7 +192,7 @@ describe('ShareSheet', () => {
         fireEvent.click(screen.getByRole('button', { name: /링크 복사/ }));
 
         const input = await screen.findByRole('textbox', {
-            name: '공유 링크 (직접 복사)',
+            name: koMessage('widgets.share.ShareSheet.e4441b'),
         });
         expect(input).toHaveFocus();
     });

@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { RETENTION_WINDOWS } from '@/entities/funnel/retentionWindows';
-import {
-    FIRST_VISIT_BUCKETS,
-    LAST_VISIT_BUCKETS,
-    RETURN_WINDOWS,
-    VISIT_DAYS_BUCKETS,
-} from '../../types';
 import type { VisitSignals } from '../../types';
 import {
     GUEST_RETURN_WINDOWS,
@@ -340,23 +334,12 @@ describe('parseVisitSignals', () => {
             parseVisitSignals({ ...ok, first: 'd30_89', window: 'd30' })
         ).not.toBeNull();
     });
-
-    it('목록 상수는 6개씩이다', () => {
-        expect(FIRST_VISIT_BUCKETS).toHaveLength(6);
-        expect(LAST_VISIT_BUCKETS).toHaveLength(6);
-        expect(VISIT_DAYS_BUCKETS).toHaveLength(6);
-        expect(RETURN_WINDOWS).toHaveLength(3);
-    });
 });
 
 describe('GUEST_RETURN_WINDOWS', () => {
     it('d7·d30은 회원 재방문 창과 같다', () => {
         expect(GUEST_RETURN_WINDOWS.d7).toEqual(RETENTION_WINDOWS.d7);
         expect(GUEST_RETURN_WINDOWS.d30).toEqual(RETENTION_WINDOWS.d30);
-    });
-
-    it('d1은 첫 방문 다음 날 하루다', () => {
-        expect(GUEST_RETURN_WINDOWS.d1).toEqual({ startDay: 1, endDay: 1 });
     });
 });
 

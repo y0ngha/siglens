@@ -108,7 +108,6 @@ import { FinancialsNotApplicable } from '@/app/[locale]/[symbol]/financials/_com
 import { getFinancialsPageData } from '@/app/[locale]/[symbol]/financials/financialData';
 import FinancialsPage, {
     generateMetadata,
-    revalidate,
 } from '@/app/[locale]/[symbol]/financials/page';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { classifyAssetStrict } from '@/entities/ticker/lib/assetClassification';
@@ -126,13 +125,6 @@ const mockGetAssetInfoResilient = getAssetInfoResilient as MockedFunction<
 const mockGetProfileResilient = getProfileResilient as MockedFunction<
     typeof getProfileResilient
 >;
-
-describe('Financials page ISR route config', () => {
-    it('exports revalidate = 86400 (literal — required for Next.js static analysis)', () => {
-        // app/CLAUDE.md ISR 4축 규약 §4: route segment config must stay a literal for Next.js static analysis (the magic-number-extraction rule does not apply here)
-        expect(revalidate).toBe(86400);
-    });
-});
 
 describe('Financials page tab guard', () => {
     beforeEach(() => {
@@ -206,7 +198,7 @@ describe('Financials page tab guard', () => {
                     category: string;
                     tabKeys: readonly string[];
                 }>;
-                await new Promise(resolve => setTimeout(resolve, 0));
+                await Promise.resolve();
 
                 expect(tree.type).toBe(FinancialsNotApplicable);
                 expect(tree.props.category).toBe(category);
@@ -236,6 +228,7 @@ describe('Financials page tab guard', () => {
     });
 
     it('게이트가 notFound()로 끝나는 동안 병렬로 시작한 재무 fetch가 reject해도 unhandledRejection이 없다', async () => {
+        vi.useFakeTimers();
         const onUnhandled = vi.fn();
         process.on('unhandledRejection', onUnhandled);
         try {
@@ -258,12 +251,14 @@ describe('Financials page tab guard', () => {
                     params: Promise.resolve({ locale: 'ko', symbol: 'AAPL' }),
                 })
             ).rejects.toThrow('NEXT_NOT_FOUND');
-            await new Promise(resolve => setTimeout(resolve, 10));
+            // unhandledRejection은 매크로태스크 경계에서 보고된다 — fake timer 진행이 한 번 넘겨 준다.
+            await vi.advanceTimersByTimeAsync(10);
 
             expect(getFinancialsPageData).toHaveBeenCalledWith('AAPL');
             expect(onUnhandled).not.toHaveBeenCalled();
         } finally {
             process.off('unhandledRejection', onUnhandled);
+            vi.useRealTimers();
         }
     });
 

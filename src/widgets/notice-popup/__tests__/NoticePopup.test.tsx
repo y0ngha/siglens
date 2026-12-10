@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import type { NoticeRecord } from '@/entities/notice/model/types';
 import { useBodyScrollLock } from '@/shared/hooks/useBodyScrollLock';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MODULE_LOAD_TIMEOUT_MS } from '@/shared/test-utils/testTimeouts';
 import { NoticePopup } from '@/widgets/notice-popup/ui/NoticePopup';
 import { DISMISSED_NOTICES_STORAGE_KEY } from '../utils/noticeStorage';
@@ -98,7 +99,9 @@ describe('NoticePopup', () => {
         //  실제 동작은 e2e/specs/notice-popup.spec.ts "긴 본문 오버플로우" 케이스에서 검증한다.)
         expect(
             scroller.contains(
-                screen.getByRole('button', { name: '다시 보지 않기' })
+                screen.getByRole('button', {
+                    name: koMessage('widgets.notice-popup.NoticePopup.e83def'),
+                })
             )
         ).toBe(false);
         expect(
@@ -118,7 +121,9 @@ describe('NoticePopup', () => {
         // 방향키/PageUp·Down으로 스크롤할 수 있어야 한다.
         expect(scroller).toHaveAttribute('tabindex', '0');
         expect(scroller).toHaveAttribute('role', 'region');
-        expect(scroller).toHaveAccessibleName('공지 본문');
+        expect(scroller).toHaveAccessibleName(
+            koMessage('widgets.notice-popup.NoticePopup.ca2829')
+        );
     });
 
     it('linkUrl이 있으면 링크를 렌더하고, label이 없으면 url을 표시한다', async () => {
@@ -200,7 +205,11 @@ describe('NoticePopup', () => {
         ]);
         render(<NoticePopup />);
         expect(await screen.findByText('첫 번째')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: '다시 보지 않기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.notice-popup.NoticePopup.e83def'),
+            })
+        );
         expect(await screen.findByText('두 번째')).toBeInTheDocument();
         expect(
             JSON.parse(
@@ -286,7 +295,7 @@ describe('NoticePopup', () => {
         const { rerender } = render(<NoticePopup />);
         await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus());
         const keepButton = screen.getByRole('button', {
-            name: '다시 보지 않기',
+            name: koMessage('widgets.notice-popup.NoticePopup.e83def'),
         });
         keepButton.focus();
         mockPathname.mockReturnValue('/market');
@@ -311,7 +320,11 @@ describe('NoticePopup', () => {
         mockedAction.mockResolvedValue([notice({ id: 'dismiss-guard' })]);
         render(<NoticePopup />);
         await screen.findByRole('dialog');
-        fireEvent.click(screen.getByRole('button', { name: '다시 보지 않기' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.notice-popup.NoticePopup.e83def'),
+            })
+        );
         await waitFor(() =>
             expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
         );
@@ -385,7 +398,6 @@ describe('NoticePopup — 페이지 스크롤을 잠근 표면이 열려 있을 
         await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
         await act(async () => {
             await vi.mocked(fetch).mock.results[0]?.value;
-            await new Promise(resolve => setTimeout(resolve, 0));
         });
     }
 

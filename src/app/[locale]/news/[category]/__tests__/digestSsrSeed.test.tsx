@@ -80,6 +80,7 @@ import { render, screen } from '@testing-library/react';
 import type { NewsAnalysisResponse } from '@y0ngha/siglens-core';
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import CategoryNewsPage from '../page';
 
 const DIGEST_FIXTURE: NewsAnalysisResponse = {
@@ -124,7 +125,9 @@ describe('/news/[category] 페이지의 다이제스트 SSR 시드는', () => {
         expect(screen.getByText('시드 이벤트 하나')).toBeInTheDocument();
         // 스켈레톤(로딩) 문구가 없어야 한다 — seed가 스켈레톤을 대체했다.
         expect(
-            screen.queryByText('AI 다이제스트 생성 중이에요…')
+            screen.queryByText(
+                koMessage('widgets.market-news.MarketNewsDigest.676ec8')
+            )
         ).not.toBeInTheDocument();
     });
 
@@ -143,7 +146,9 @@ describe('/news/[category] 페이지의 다이제스트 SSR 시드는', () => {
         ).not.toBeInTheDocument();
         // DigestStatusCard(로딩 스켈레톤)의 상태 문구가 대신 뜬다.
         expect(
-            screen.getByText('AI 다이제스트 생성 중이에요…')
+            screen.getByText(
+                koMessage('widgets.market-news.MarketNewsDigest.676ec8')
+            )
         ).toBeInTheDocument();
     });
 

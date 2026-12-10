@@ -22,6 +22,7 @@ import { BENCHMARK_FIXTURE } from '@/entities/benchmark/__tests__/fixtures/bench
 import type { BenchmarkRelease } from '@/entities/benchmark/types';
 import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { defined } from '@/shared/test-utils/defined';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import en from '../../../../messages/en.json';
 import ko from '../../../../messages/ko.json';
@@ -75,7 +76,7 @@ describe('BenchmarkPage', () => {
                 /^정답이 있는 문항에서 시그렌즈 AI를/
             );
             const ask = screen.getByRole('link', {
-                name: '시그렌즈 AI에게 물어보기',
+                name: koMessage('views.ai-about.hero.button'),
             });
             const lede = screen.getByText(/^미국과 한국 주식 질문/);
             expect(ask).toHaveAttribute('href', 'https://ai.test/');

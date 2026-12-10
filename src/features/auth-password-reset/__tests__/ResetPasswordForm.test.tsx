@@ -25,14 +25,30 @@ describe('ResetPasswordForm', () => {
 
     it('renders new password and confirm password fields', () => {
         render(<ResetPasswordForm email="user@test.com" token="abc123" />);
-        expect(screen.getByLabelText('새 비밀번호')).toBeInTheDocument();
-        expect(screen.getByLabelText('새 비밀번호 확인')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.783ba8'
+                )
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                )
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders submit button', () => {
         render(<ResetPasswordForm email="user@test.com" token="abc123" />);
         expect(
-            screen.getByRole('button', { name: '비밀번호 변경' })
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.4c7b96'
+                ),
+            })
         ).toBeInTheDocument();
     });
 
@@ -85,15 +101,36 @@ describe('ResetPasswordForm', () => {
     it('allows typing in password fields', async () => {
         const user = userEvent.setup();
         render(<ResetPasswordForm email="user@test.com" token="abc123" />);
-        await user.type(screen.getByLabelText('새 비밀번호'), 'newpass123');
         await user.type(
-            screen.getByLabelText('새 비밀번호 확인'),
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.783ba8'
+                )
+            ),
             'newpass123'
         );
-        expect(screen.getByLabelText('새 비밀번호')).toHaveValue('newpass123');
-        expect(screen.getByLabelText('새 비밀번호 확인')).toHaveValue(
+        await user.type(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                )
+            ),
             'newpass123'
         );
+        expect(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.783ba8'
+                )
+            )
+        ).toHaveValue('newpass123');
+        expect(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                )
+            )
+        ).toHaveValue('newpass123');
     });
 
     it('does not show error when state has no error', () => {
@@ -137,55 +174,125 @@ describe('ResetPasswordForm', () => {
     it('blocks submission and shows a confirm-mismatch error when passwords differ, without calling the form action', async () => {
         const user = userEvent.setup();
         render(<ResetPasswordForm email="user@test.com" token="abc123" />);
-        await user.type(screen.getByLabelText('새 비밀번호'), 'newpass123');
         await user.type(
-            screen.getByLabelText('새 비밀번호 확인'),
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.783ba8'
+                )
+            ),
+            'newpass123'
+        );
+        await user.type(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                )
+            ),
             'different123'
         );
-        await user.click(screen.getByRole('button', { name: '비밀번호 변경' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.4c7b96'
+                ),
+            })
+        );
 
         expect(mockFormAction).not.toHaveBeenCalled();
-        expect(screen.getByLabelText('새 비밀번호 확인')).toHaveAttribute(
-            'aria-invalid',
-            'true'
-        );
+        expect(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                )
+            )
+        ).toHaveAttribute('aria-invalid', 'true');
     });
 
     it('submits via the form action when both password fields match', async () => {
         const user = userEvent.setup();
         render(<ResetPasswordForm email="user@test.com" token="abc123" />);
-        await user.type(screen.getByLabelText('새 비밀번호'), 'newpass123');
         await user.type(
-            screen.getByLabelText('새 비밀번호 확인'),
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.783ba8'
+                )
+            ),
             'newpass123'
         );
-        await user.click(screen.getByRole('button', { name: '비밀번호 변경' }));
+        await user.type(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                )
+            ),
+            'newpass123'
+        );
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.4c7b96'
+                ),
+            })
+        );
 
         expect(mockFormAction).toHaveBeenCalledTimes(1);
-        expect(screen.getByLabelText('새 비밀번호 확인')).not.toHaveAttribute(
-            'aria-invalid',
-            'true'
-        );
+        expect(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                )
+            )
+        ).not.toHaveAttribute('aria-invalid', 'true');
     });
 
     it('clears the confirm-mismatch error as soon as either password field changes again', async () => {
         const user = userEvent.setup();
         render(<ResetPasswordForm email="user@test.com" token="abc123" />);
-        await user.type(screen.getByLabelText('새 비밀번호'), 'newpass123');
         await user.type(
-            screen.getByLabelText('새 비밀번호 확인'),
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.783ba8'
+                )
+            ),
+            'newpass123'
+        );
+        await user.type(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                )
+            ),
             'different123'
         );
-        await user.click(screen.getByRole('button', { name: '비밀번호 변경' }));
-        expect(screen.getByLabelText('새 비밀번호 확인')).toHaveAttribute(
-            'aria-invalid',
-            'true'
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.4c7b96'
+                ),
+            })
         );
+        expect(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                )
+            )
+        ).toHaveAttribute('aria-invalid', 'true');
 
-        await user.type(screen.getByLabelText('새 비밀번호'), '4');
-        expect(screen.getByLabelText('새 비밀번호 확인')).not.toHaveAttribute(
-            'aria-invalid',
-            'true'
+        await user.type(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.783ba8'
+                )
+            ),
+            '4'
         );
+        expect(
+            screen.getByLabelText(
+                koMessage(
+                    'features.auth-password-reset.ResetPasswordForm.2fe1f8'
+                )
+            )
+        ).not.toHaveAttribute('aria-invalid', 'true');
     });
 });

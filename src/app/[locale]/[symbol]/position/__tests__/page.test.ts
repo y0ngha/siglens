@@ -57,7 +57,6 @@ import { findElementByType } from '@/__tests__/utils/findElementByType';
 import {
     generateMetadata,
     default as PositionPage,
-    revalidate,
 } from '@/app/[locale]/[symbol]/position/page';
 import { getSessionBarsStatic } from '@/entities/bars/server/sessionBarsStaticCache';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
@@ -90,13 +89,6 @@ const RAW_BARS = {
     ],
     indicators: { rsi: [null, null], macd: [{ histogram: null }] },
 };
-
-describe('Position page ISR route config', () => {
-    it('exports revalidate = 43200 (literal — required for Next.js static analysis)', () => {
-        // src/app/CLAUDE.md#AP-1: route segment config must be a literal, not an imported constant
-        expect(revalidate).toBe(43200);
-    });
-});
 
 describe('generateMetadata', () => {
     beforeEach(() => {

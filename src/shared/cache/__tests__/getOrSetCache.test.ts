@@ -55,6 +55,7 @@ describe('getOrSetCache 함수는', () => {
         expect(fetcher).toHaveBeenCalledTimes(1);
     });
 
+    // isFresh 미전달 시에도 같다(기본값 항상 fresh).
     it('캐시 히트 시 fetcher를 호출하지 않고 envelope 안의 값을 반환한다', async () => {
         const redis = createRedisStub();
         redis.store.set('k', { data: 'cached' });
@@ -209,18 +210,6 @@ describe('getOrSetCache 함수는', () => {
         expect(fetcher).toHaveBeenCalledTimes(1);
         expect(redis.store.get('k')).toEqual({ data: 'fresh' });
     });
-
-    it('isFresh 미전달 시 캐시 히트를 그대로 반환한다(기본값 항상 fresh)', async () => {
-        const redis = createRedisStub();
-        redis.store.set('k', { data: 'cached' });
-        mockedGetRedisClient.mockReturnValue(redis as never);
-        const fetcher = vi.fn().mockResolvedValue('fresh');
-
-        const result = await getOrSetCache('k', 60, fetcher);
-
-        expect(result).toBe('cached');
-        expect(fetcher).not.toHaveBeenCalled();
-    });
 });
 
 describe('getOrSetCache의 값 압축은', () => {
@@ -343,8 +332,7 @@ describe('getOrSetCache의 in-flight 중복 제거는', () => {
             getOrSetCache('k', 60, fetcher),
         ];
         // 세 호출이 모두 miss를 통과해 in-flight 맵에 도달한 뒤 fetcher를 완료시킨다.
-        // 마이크로태스크 개수(get→decode 체인 길이)에 묶이지 않도록 매크로태스크까지 비운다.
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
         release('fresh');
         const results = await Promise.all(calls);
 

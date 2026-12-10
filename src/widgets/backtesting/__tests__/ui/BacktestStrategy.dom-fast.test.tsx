@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { BacktestRunInfo } from '@y0ngha/siglens-core';
 import type { BacktestStats } from '@/entities/backtest-case/model';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { BacktestStrategy } from '../../BacktestStrategy';
 
 const RUN: BacktestRunInfo = {
@@ -30,7 +31,10 @@ describe('BacktestStrategy', () => {
     it('lists the seven strategy steps in order', () => {
         render(<BacktestStrategy run={RUN} stats={STATS} />);
         expect(
-            screen.getByRole('heading', { level: 2, name: '사용한 전략' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage('widgets.backtesting.strategy.heading'),
+            })
         ).toBeInTheDocument();
         const items = screen.getAllByRole('listitem');
         expect(
@@ -77,12 +81,16 @@ describe('BacktestStrategy', () => {
     it('renders the exit path table with signed means', () => {
         render(<BacktestStrategy run={RUN} stats={STATS} />);
         const win = screen
-            .getByRole('rowheader', { name: '1차 익절 + 최종 익절' })
+            .getByRole('rowheader', {
+                name: koMessage('widgets.backtesting.exitPath.tp1_tpFinal'),
+            })
             .closest('tr');
         expect(win).toHaveTextContent('94');
         expect(win).toHaveTextContent('+5.59%');
         const loss = screen
-            .getByRole('rowheader', { name: '1차 손절선 + 2차 손절선' })
+            .getByRole('rowheader', {
+                name: koMessage('widgets.backtesting.exitPath.sl1_sl2'),
+            })
             .closest('tr');
         expect(loss).toHaveTextContent('-2.57%');
     });
@@ -90,12 +98,14 @@ describe('BacktestStrategy', () => {
     it('links to the public results and the release archive in a new tab', () => {
         render(<BacktestStrategy run={RUN} stats={STATS} />);
         const results = screen.getByRole('link', {
-            name: '채점 기록(CSV)과 상세 결과',
+            name: koMessage('widgets.backtesting.strategy.dataResults'),
         });
         expect(results).toHaveAttribute('href', RUN.resultsUrl);
         expect(results).toHaveAttribute('rel', 'noopener noreferrer');
         expect(
-            screen.getByRole('link', { name: '호출별 프롬프트와 AI 응답 전문' })
+            screen.getByRole('link', {
+                name: koMessage('widgets.backtesting.strategy.dataRelease'),
+            })
         ).toHaveAttribute('href', RUN.releaseUrl);
     });
 });

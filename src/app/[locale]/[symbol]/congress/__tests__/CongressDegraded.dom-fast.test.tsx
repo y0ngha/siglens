@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { CongressDegraded } from '@/app/[locale]/[symbol]/congress/CongressDegraded';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('CongressDegraded', () => {
     // 단일 렌더를 공유하되 facet별로 it()을 나눠 실패 지점을 명확히 한다
@@ -17,12 +18,14 @@ describe('CongressDegraded', () => {
 
     it('renders the degrade notice', () => {
         expect(
-            screen.getByText('의회 거래 데이터를 일시적으로 불러올 수 없어요')
+            screen.getByText(koMessage('app.symbol.CongressDegraded.ea5528'))
         ).toBeInTheDocument();
     });
 
     it('renders the cross links with congress marked current', () => {
-        expect(screen.getByText('지금 보는 페이지예요')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('shared.ui.CrossLinkCards.7863c7'))
+        ).toBeInTheDocument();
     });
 
     it('renders the SEO snapshot prose when snapshotContent is present (spec §7)', () => {
@@ -47,7 +50,9 @@ describe('CongressDegraded', () => {
     it('omits the snapshot prose section when snapshotContent is absent', () => {
         render(<CongressDegraded displayName="애플" symbol="AAPL" />);
 
-        expect(screen.queryByText('최근 분석 요약')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(koMessage('shared.ui.misc.recentSummary'))
+        ).not.toBeInTheDocument();
     });
 
     // C2(감사): snapshotGeneratedAt이 프로즈 셸까지 실제로 전달되는지는 지금까지

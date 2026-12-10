@@ -15,6 +15,7 @@ vi.mock('@/features/watchlist/hooks/useOpenTickerSearch', () => ({
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useWatchlist } from '@/features/watchlist/hooks/useWatchlist';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { WatchlistPageContent } from '@/views/watchlist/WatchlistPageContent';
 
 describe('WatchlistPageContent', () => {
@@ -53,7 +54,11 @@ describe('WatchlistPageContent', () => {
         expect(screen.getByTestId('watchlist-section')).toHaveTextContent(
             'added'
         );
-        await user.click(screen.getByRole('tab', { name: '최근 본' }));
+        await user.click(
+            screen.getByRole('tab', {
+                name: koMessage('features.watchlist.preview.tabRecent'),
+            })
+        );
         expect(window.location.search).toBe('?tab=recent');
         expect(screen.getByTestId('recent-list')).toBeInTheDocument();
         await user.click(screen.getByRole('tab', { name: /관심/ }));
@@ -96,7 +101,11 @@ describe('WatchlistPageContent', () => {
     it('종목 담기는 검색을 담기 모드로 연다', async () => {
         const user = userEvent.setup();
         render(<WatchlistPageContent />);
-        await user.click(screen.getByRole('button', { name: '종목 담기' }));
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.watchlist.common.add'),
+            })
+        );
         expect(openWatchlistAdd).toHaveBeenCalled();
     });
 

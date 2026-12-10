@@ -769,10 +769,12 @@ describe('runOutcomeLabeller', () => {
 
         it('keeps at most BARS_CONCURRENCY loads in flight and does use that many', async () => {
             const inFlight = { now: 0, max: 0 };
+            // 호출마다 수동으로 풀어 주는 deferred — 겹침이 시간이 아니라 순서로 정해진다.
+            const releases: Array<() => void> = [];
             const { repo, deps } = harness(async () => {
                 inFlight.now += 1;
                 inFlight.max = Math.max(inFlight.max, inFlight.now);
-                await new Promise(resolve => setTimeout(resolve, 5));
+                await new Promise<void>(resolve => releases.push(resolve));
                 inFlight.now -= 1;
                 return { bars: BARS, session: US_EQUITY_SESSION };
             });
@@ -785,7 +787,20 @@ describe('runOutcomeLabeller', () => {
                 })
             );
 
-            const summary = await runOutcomeLabeller(deps);
+            let done = false;
+            const running = runOutcomeLabeller(deps).finally(() => {
+                done = true;
+            });
+            await vi.waitFor(() =>
+                expect(releases.length).toBe(BARS_CONCURRENCY)
+            );
+            while (!done) {
+                releases.splice(0).forEach(release => release());
+                await vi.waitFor(() =>
+                    expect(done || releases.length > 0).toBe(true)
+                );
+            }
+            const summary = await running;
 
             expect(summary.groupsProcessed).toBe(7);
             expect(inFlight.max).toBe(BARS_CONCURRENCY);

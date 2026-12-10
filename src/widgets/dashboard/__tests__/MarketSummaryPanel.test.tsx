@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MarketSummaryPanel } from '@/widgets/dashboard/MarketSummaryPanel';
 import { TEST_SCOPE } from './helpers/testScope';
 
@@ -144,7 +145,9 @@ describe('MarketSummaryPanel', () => {
             />
         );
         expect(screen.getByText('Crypto market')).toBeInTheDocument();
-        expect(screen.queryByText('오늘의 미국 시장')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(koMessage('widgets.dashboard.panelHeading.us'))
+        ).not.toBeInTheDocument();
     });
 
     it('완전 실패(isTotalFailure) 시 데이터 로드 실패 안내만 표시한다', () => {
@@ -158,7 +161,9 @@ describe('MarketSummaryPanel', () => {
         // 카드도 제목도 없는 화면이므로 "일부"가 아니라 전체 실패 문구여야 한다.
         expect(notice).toHaveAttribute('data-variant', 'total');
         expect(notice).toHaveAttribute('data-scope-id', 'us');
-        expect(screen.queryByText('오늘의 미국 시장')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(koMessage('widgets.dashboard.panelHeading.us'))
+        ).not.toBeInTheDocument();
     });
 
     it('완전 실패 안내를 닫으면 보이는 내용 없이 구역 칩의 빈 앵커만 남긴다', () => {
@@ -202,7 +207,9 @@ describe('MarketSummaryPanel', () => {
         const notice = screen.getByTestId('data-error-notice');
         expect(notice).toBeInTheDocument();
         expect(notice).toHaveAttribute('data-variant', 'partial');
-        expect(screen.getByText('오늘의 미국 시장')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.dashboard.panelHeading.us'))
+        ).toBeInTheDocument();
         expect(screen.getByTestId('index-SPY')).toBeInTheDocument();
     });
 
@@ -265,7 +272,9 @@ describe('MarketSummaryPanel', () => {
             ],
         });
         render(<MarketSummaryPanel scope={TEST_SCOPE} />);
-        expect(screen.getByText('오늘의 미국 시장')).toBeInTheDocument();
+        expect(
+            screen.getByText(koMessage('widgets.dashboard.panelHeading.us'))
+        ).toBeInTheDocument();
         expect(screen.getByTestId('index-SPY')).toBeInTheDocument();
     });
 

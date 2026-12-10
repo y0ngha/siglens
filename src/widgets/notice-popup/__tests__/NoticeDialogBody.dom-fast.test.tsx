@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MODULE_LOAD_TIMEOUT_MS } from '@/shared/test-utils/testTimeouts';
 import type { NoticeDialogBodyProps } from '../ui/dialog/NoticeDialogBody';
 import { NoticeDialogBody } from '../ui/dialog/NoticeDialogBody';
@@ -23,7 +24,9 @@ describe('NoticeDialogBody', () => {
 
     it('작성일과 마크다운 본문을 키보드로 스크롤 가능한 영역에 그린다', async () => {
         render(<NoticeDialogBody notice={bodyNotice()} />);
-        const region = screen.getByRole('region', { name: '공지 본문' });
+        const region = screen.getByRole('region', {
+            name: koMessage('widgets.notice-popup.NoticePopup.ca2829'),
+        });
         expect(region).toHaveAttribute('tabindex', '0');
         expect(screen.getByText('2026.03.09 작성')).toBeInTheDocument();
         expect(await screen.findByText('굵은 안내')).toBeInTheDocument();

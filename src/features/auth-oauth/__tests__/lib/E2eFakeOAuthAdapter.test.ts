@@ -4,10 +4,6 @@ import { e2eFakeOAuthAdapter } from '@/features/auth-oauth/lib/E2eFakeOAuthAdapt
 describe('e2eFakeOAuthAdapter', () => {
     const REDIRECT_URI = 'http://localhost:3000/api/auth/callback/google';
 
-    it('id는 google이다', () => {
-        expect(e2eFakeOAuthAdapter.id).toBe('google');
-    });
-
     it('authorizeUrl은 secret 없이 localhost URL을 만들고 state/redirect_uri를 포함한다', () => {
         // No GOOGLE_CLIENT_ID required — proves the fake needs no real secret.
         delete process.env.GOOGLE_CLIENT_ID;

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SubmitButton } from '@/shared/ui/auth/SubmitButton';
 
 const mockUseFormStatus = vi.fn(() => ({ pending: false }));
@@ -87,7 +88,9 @@ describe('SubmitButton', () => {
     it('uses default pending label when not specified', () => {
         mockUseFormStatus.mockReturnValue({ pending: true });
         render(<SubmitButton label="Sign In" />);
-        expect(screen.getByRole('button')).toHaveTextContent('처리 중…');
+        expect(screen.getByRole('button')).toHaveTextContent(
+            koMessage('shared.ui.misc.submitting')
+        );
     });
 
     it('stays disabled while the caller withholds submission', () => {

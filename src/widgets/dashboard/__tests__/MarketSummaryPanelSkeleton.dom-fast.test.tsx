@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { MarketSummaryPanelSkeleton } from '@/widgets/dashboard/MarketSummaryPanelSkeleton';
 import { TEST_SCOPE } from './helpers/testScope';
 
 describe('MarketSummaryPanelSkeleton', () => {
     it('renders an aria-busy section', () => {
         render(<MarketSummaryPanelSkeleton scope={TEST_SCOPE} />);
-        const section = screen.getByLabelText('시장 현황 로딩 중');
+        const section = screen.getByLabelText(
+            koMessage('widgets.dashboard.MarketSummaryPanelSkeleton.dc6348')
+        );
         expect(section).toHaveAttribute('aria-busy', 'true');
     });
 

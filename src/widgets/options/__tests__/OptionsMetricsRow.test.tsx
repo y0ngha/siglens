@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { OptionsExpirationMetrics } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OptionsMetricsRow } from '@/widgets/options/OptionsMetricsRow';
 
 vi.mock('@/shared/ui/InfoTooltip', () => ({
@@ -54,10 +55,26 @@ describe('OptionsMetricsRow', () => {
                 showCapturedCaption={false}
             />
         );
-        expect(screen.getByText('맥스 페인')).toBeInTheDocument();
-        expect(screen.getByText('풋/콜 비율')).toBeInTheDocument();
-        expect(screen.getByText('ATM 내재변동성')).toBeInTheDocument();
-        expect(screen.getByText('예상 변동폭')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.options.OptionsMetricsRow.maxPain')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.options.OptionsMetricsRow.putCallRatio')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.options.OptionsMetricsRow.atmIv')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.options.OptionsMetricsRow.impliedMove')
+            )
+        ).toBeInTheDocument();
     });
 
     it('카드 라벨을 대문자·넓은 자간으로 강제하지 않는다', () => {
@@ -71,7 +88,9 @@ describe('OptionsMetricsRow', () => {
                 showCapturedCaption={false}
             />
         );
-        const label = screen.getByText('맥스 페인');
+        const label = screen.getByText(
+            koMessage('widgets.options.OptionsMetricsRow.maxPain')
+        );
         expect(label.className).not.toMatch(/uppercase|tracking-widest/);
     });
 

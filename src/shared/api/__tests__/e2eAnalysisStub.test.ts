@@ -9,7 +9,6 @@ import {
     e2eCachedFinancials,
     e2eForcedOptionsError,
     e2eForcedFinancialsError,
-    E2E_FORCE_FINANCIALS_ERROR_COOKIE,
 } from '@/shared/api/e2eAnalysisStub';
 
 describe('e2eCached* fixture getters', () => {
@@ -119,10 +118,5 @@ describe('e2eForcedFinancialsError (resilience seam)', () => {
         expect(result.status).toBe('error');
         expect(result.code).toBe('fetch_failed');
         expect(result.error).toContain('E2E 강제');
-    });
-
-    it('E2E_FORCE_FINANCIALS_ERROR_COOKIE is a non-empty string constant', () => {
-        expect(typeof E2E_FORCE_FINANCIALS_ERROR_COOKIE).toBe('string');
-        expect(E2E_FORCE_FINANCIALS_ERROR_COOKIE.length).toBeGreaterThan(0);
     });
 });

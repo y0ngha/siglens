@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -34,7 +35,9 @@ test.describe('flows(한국): DART 지분공시', () => {
         ).toBeVisible();
         await expect(
             page
-                .getByRole('navigation', { name: '분석 종류' })
+                .getByRole('navigation', {
+                    name: koMessage('views.symbol.SymbolTabs.765f05'),
+                })
                 .getByRole('link', { name: '수급', exact: true })
         ).toHaveAttribute('aria-current', 'page');
 
@@ -52,12 +55,10 @@ test.describe('flows(한국): DART 지분공시', () => {
 
         const asOf = page.getByTestId('flows-kr-asof');
         await expect(
-            asOf.getByText('출처: 금융감독원 전자공시시스템(DART)')
+            asOf.getByText(koMessage('widgets.investor-flows.kr.source'))
         ).toBeVisible();
         await expect(
-            asOf.getByText(
-                '기관과 외국인 매매 동향(순매수)은 이 화면에 없어요. 점수는 지분 공시로만 매겨요.'
-            )
+            asOf.getByText(koMessage('widgets.investor-flows.kr.notProvided'))
         ).toBeVisible();
         await expect(page.getByTestId('flows-kr-preferred-note')).toHaveCount(
             0
@@ -153,7 +154,9 @@ test.describe('flows(한국): DART 지분공시', () => {
         await page.goto(`/${KR_SYMBOL}`);
         await expect(
             page
-                .getByRole('navigation', { name: '분석 종류' })
+                .getByRole('navigation', {
+                    name: koMessage('views.symbol.SymbolTabs.765f05'),
+                })
                 .getByRole('link', { name: '수급', exact: true })
         ).toHaveAttribute('href', /\/005930\.KS\/flows$/);
     });
@@ -164,7 +167,9 @@ test.describe('flows(한국): DART 지분공시', () => {
         await page.goto(`/${KR_SYMBOL}`);
         await expect(
             page
-                .getByRole('navigation', { name: '분석 종류' })
+                .getByRole('navigation', {
+                    name: koMessage('views.symbol.SymbolTabs.765f05'),
+                })
                 .getByRole('link')
         ).toHaveText([
             '차트',

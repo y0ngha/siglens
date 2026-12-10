@@ -141,7 +141,6 @@ import {
 } from 'vitest';
 import FundamentalPage, {
     generateMetadata,
-    revalidate,
 } from '@/app/[locale]/[symbol]/fundamental/page';
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
@@ -162,13 +161,6 @@ const mockGetProfileResilient = getProfileResilient as MockedFunction<
 const mockGetSeoSnapshotsStatic = getSeoSnapshotsStatic as MockedFunction<
     typeof getSeoSnapshotsStatic
 >;
-
-describe('Fundamental page ISR route config', () => {
-    it('exports revalidate = 43200 (literal — required for Next.js static analysis)', () => {
-        // app/CLAUDE.md ISR 4축 규약 §4: route segment config must stay a literal for Next.js static analysis (the magic-number-extraction rule does not apply here)
-        expect(revalidate).toBe(43200);
-    });
-});
 
 describe('Fundamental page tab guard', () => {
     beforeEach(() => {

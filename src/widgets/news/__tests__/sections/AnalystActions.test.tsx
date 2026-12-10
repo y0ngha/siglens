@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { GradesEvent } from '@y0ngha/siglens-core';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { AnalystActions } from '@/widgets/news/sections/AnalystActions';
 import {
@@ -51,7 +52,7 @@ describe('AnalystActions', () => {
         render(<AnalystActions items={EVENTS.map(fromGradesEvent)} />);
         expect(
             screen.getByRole('heading', {
-                name: '애널리스트 등급과 목표가 변경',
+                name: koMessage('widgets.news.AnalystActions.heading'),
             })
         ).toBeInTheDocument();
     });
@@ -67,7 +68,11 @@ describe('AnalystActions', () => {
         render(<AnalystActions items={EVENTS.map(fromGradesEvent)} />);
         expect(screen.getByText('상향')).toBeInTheDocument();
         expect(screen.getByText('하향')).toBeInTheDocument();
-        expect(screen.getByText('신규 분석 시작')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('shared.enumLabel.gradesAction.initiated')
+            )
+        ).toBeInTheDocument();
     });
 
     it('renders grade transition for upgrade/downgrade', () => {
@@ -120,9 +125,21 @@ describe('AnalystActions', () => {
             <AnalystActions items={EVENTS.map(fromGradesEvent)} />,
             { locale: 'en' }
         );
-        expect(screen.getByText('Upgrade')).toBeInTheDocument();
-        expect(screen.getByText('Downgrade')).toBeInTheDocument();
-        expect(screen.getByText('Analysis started')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage('en', 'shared.enumLabel.gradesAction.upgrade')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage('en', 'shared.enumLabel.gradesAction.downgrade')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                catalogMessage('en', 'shared.enumLabel.gradesAction.initiated')
+            )
+        ).toBeInTheDocument();
         expect(container.textContent ?? '').not.toMatch(/[가-힣]/);
     });
 
@@ -152,7 +169,9 @@ describe('AnalystActions', () => {
             />
         );
         const badges = [
-            screen.getByText('등급 유지'),
+            screen.getByText(
+                koMessage('shared.enumLabel.gradesAction.maintained')
+            ),
             screen.getByText('기타'),
         ];
         badges.forEach(badge => {

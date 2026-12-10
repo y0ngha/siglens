@@ -1,5 +1,4 @@
 import {
-    PTR_ID_PREFIX_LENGTH,
     SENATE_EFD_SEARCH_URL,
     extractSenatePtrId,
     getDisclosureHref,
@@ -38,11 +37,5 @@ describe('extractSenatePtrId', () => {
         expect(
             extractSenatePtrId('https://efdsearch.senate.gov/oddshape/')
         ).toBeNull();
-    });
-});
-
-describe('PTR_ID_PREFIX_LENGTH', () => {
-    it('is 8', () => {
-        expect(PTR_ID_PREFIX_LENGTH).toBe(8);
     });
 });

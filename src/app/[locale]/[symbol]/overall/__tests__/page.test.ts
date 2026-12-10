@@ -97,7 +97,6 @@ import { findElementByType } from '@/__tests__/utils/findElementByType';
 import {
     generateMetadata,
     default as OverallPage,
-    revalidate,
 } from '@/app/[locale]/[symbol]/overall/page';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { OverallSnapshotProse } from '@/views/symbol/snapshot/renderers/OverallSnapshotProse';
@@ -111,13 +110,6 @@ const mockGetAssetInfoResilient = getAssetInfoResilient as MockedFunction<
 const mockPeekOverall = peekOverallAnalysisCache as MockedFunction<
     typeof peekOverallAnalysisCache
 >;
-
-describe('Overall page ISR route config', () => {
-    it('exports revalidate = 43200 (literal — required for Next.js static analysis)', () => {
-        // src/app/CLAUDE.md#AP-1: route segment config must be a literal, not an imported constant
-        expect(revalidate).toBe(43200);
-    });
-});
 
 describe('generateMetadata', () => {
     beforeEach(() => {

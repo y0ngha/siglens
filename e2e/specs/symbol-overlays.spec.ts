@@ -1,3 +1,4 @@
+import { catalogMessage } from '@/shared/test-utils/koMessage';
 import { expectAskAiDestination } from '../support/askAi';
 import { test, expect } from '../support/fixtures';
 import { seedReturnVisit } from '../support/pwaBanner';
@@ -52,7 +53,9 @@ test.describe('symbol overlays: 데스크톱', () => {
 
         await page.goto(`/en/${SYMBOL}`);
 
-        const panel = page.getByRole('region', { name: 'AI Chart Analysis' });
+        const panel = page.getByRole('region', {
+            name: catalogMessage('en', 'views.symbol.ChartContent.f69071'),
+        });
         const inline = panel.getByRole('link', { name: /Ask SIGLENS AI/ });
         await expect(inline).toBeVisible();
         await expectAskAiDestination(inline, {

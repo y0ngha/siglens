@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AnalysisProgress } from '@/widgets/analysis/AnalysisProgress';
 import { NewsAiSummaryError } from '@/widgets/news/NewsAiSummaryError';
 
@@ -43,7 +44,9 @@ describe('Journey: Error Recovery', () => {
                 />
             );
             expect(
-                screen.getByRole('button', { name: '다시 시도' })
+                screen.getByRole('button', {
+                    name: koMessage('app.home.error.0c767c'),
+                })
             ).toBeInTheDocument();
         });
 
@@ -57,7 +60,11 @@ describe('Journey: Error Recovery', () => {
                 />
             );
             const user = userEvent.setup();
-            await user.click(screen.getByRole('button', { name: '다시 시도' }));
+            await user.click(
+                screen.getByRole('button', {
+                    name: koMessage('app.home.error.0c767c'),
+                })
+            );
             expect(resetFn).toHaveBeenCalledTimes(1);
         });
 
@@ -69,7 +76,9 @@ describe('Journey: Error Recovery', () => {
                 />
             );
             expect(
-                screen.getByText('분석하는 중에 문제가 생겼어요.')
+                screen.getByText(
+                    koMessage('shared.ui.misc.analysisErrorDefault')
+                )
             ).toBeInTheDocument();
         });
 
@@ -96,7 +105,9 @@ describe('Journey: Error Recovery', () => {
                 />
             );
             expect(
-                screen.getByRole('status', { name: 'AI 분석 진행 중' })
+                screen.getByRole('status', {
+                    name: koMessage('widgets.analysis.AnalysisProgress.784c44'),
+                })
             ).toBeInTheDocument();
         });
 
@@ -127,9 +138,7 @@ describe('Journey: Error Recovery', () => {
             );
 
             expect(
-                screen.getByText(
-                    'AI 분석은 보통 1분 안에 끝나요. 고른 모델에 따라 몇 분 걸릴 수도 있어요.'
-                )
+                screen.getByText(koMessage('widgets.analysis.progress.tip.t1'))
             ).toBeInTheDocument();
         });
     });

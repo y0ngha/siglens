@@ -5,6 +5,7 @@ import { ApiKeySection } from '@/features/api-key-management/ui/ApiKeySection';
 import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import type { ApiKeyActionState } from '@/shared/lib/types';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: {}, sql: () => null })),
@@ -52,14 +53,20 @@ describe('ApiKeySection', () => {
 
     it('shows "등록 안 됨" badge for unregistered providers', () => {
         render(<ApiKeySection registeredProviders={[]} />);
-        const badges = screen.getAllByText('등록 안 됨');
+        const badges = screen.getAllByText(
+            koMessage('features.api-key-management.ApiKeySection.363c34')
+        );
         expect(badges).toHaveLength(4);
     });
 
     it('shows "등록됨" badge for registered providers', () => {
         render(<ApiKeySection registeredProviders={['anthropic']} />);
         expect(screen.getByText('등록됨')).toBeInTheDocument();
-        expect(screen.getAllByText('등록 안 됨')).toHaveLength(3);
+        expect(
+            screen.getAllByText(
+                koMessage('features.api-key-management.ApiKeySection.363c34')
+            )
+        ).toHaveLength(3);
     });
 
     it('starts every unregistered provider collapsed, with one 등록하기 each', () => {
@@ -455,7 +462,9 @@ describe('ApiKeySection', () => {
             )
         ).toBeInTheDocument();
         expect(
-            screen.getByText('키는 암호화해서 내 계정에만 저장해요.')
+            screen.getByText(
+                koMessage('features.api-key-management.ApiKeySection.017638')
+            )
         ).toBeInTheDocument();
     });
 });

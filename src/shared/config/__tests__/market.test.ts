@@ -1,17 +1,5 @@
 import type { Timeframe } from '@y0ngha/siglens-core';
-import {
-    DEFAULT_TIMEFRAME,
-    isValidTimeframe,
-    TIMEFRAMES,
-} from '@/shared/config/market';
-
-describe('DEFAULT_TIMEFRAME', () => {
-    describe('기본값 확인', () => {
-        it("'1Day'를 반환한다", () => {
-            expect(DEFAULT_TIMEFRAME).toBe('1Day');
-        });
-    });
-});
+import { isValidTimeframe, TIMEFRAMES } from '@/shared/config/market';
 
 describe('TIMEFRAMES', () => {
     const ALL_TIMEFRAME_VALUES: Timeframe[] = [

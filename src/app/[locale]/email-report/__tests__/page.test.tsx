@@ -64,6 +64,7 @@ import { render, screen } from '@testing-library/react';
 import EmailReportPage, {
     generateMetadata,
 } from '@/app/[locale]/email-report/page';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const params = (locale: string) => Promise.resolve({ locale });
 
@@ -95,19 +96,28 @@ describe('EmailReportPage', () => {
             screen.getByRole('heading', { level: 1, name: '메일 설정' })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('region', { name: '정기 리포트' })
+            screen.getByRole('region', {
+                name: koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.heading'
+                ),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('heading', { level: 2, name: '정기 리포트' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage(
+                    'features.email-report-settings.EmailReportSettingsSection.heading'
+                ),
+            })
         ).toBeInTheDocument();
         const alerts = screen.getByRole('region', { name: '알림' });
         expect(alerts).toHaveTextContent(
-            '달라진 게 있는 날 아침에 한 통으로 보내 드려요.'
+            koMessage('app.email-report.alerts.intro')
         );
         expect(
             screen.getByRole('heading', {
                 level: 3,
-                name: '리포트에 담기는 종목',
+                name: koMessage('app.email-report.page.190fd1'),
             })
         ).toBeInTheDocument();
     });

@@ -1,7 +1,4 @@
-import {
-    EMAIL_VERIFICATION_PENDING_TTL_SECONDS,
-    EMAIL_VERIFICATION_RATE_LIMITS,
-} from '@/entities/auth/lib/authUseCaseConstants';
+import { EMAIL_VERIFICATION_PENDING_TTL_SECONDS } from '@/entities/auth/lib/authUseCaseConstants';
 import type { RequestEmailVerificationDependencies } from '@/entities/auth/lib/authUseCaseTypes';
 import { requestEmailVerification } from '@/entities/auth/lib/requestEmailVerification';
 import { hashEmailToken } from '@/entities/auth/lib/tokenUtils';
@@ -244,18 +241,6 @@ describe('requestEmailVerification', () => {
     });
 
     describe('남용 한도', () => {
-        it('declares the agreed limits', () => {
-            expect(EMAIL_VERIFICATION_RATE_LIMITS).toEqual({
-                codePerIpHour: { limit: 20, windowSeconds: 3600 },
-                codePerIpDay: { limit: 50, windowSeconds: 86400 },
-                codeCooldownPerEmail: { limit: 1, windowSeconds: 60 },
-                codePerEmailHour: { limit: 5, windowSeconds: 3600 },
-                codePerEmailDay: { limit: 10, windowSeconds: 86400 },
-                confirmPerIp: { limit: 30, windowSeconds: 1800 },
-                attemptsPerEmail: { limit: 5, windowSeconds: 1800 },
-            });
-        });
-
         it.each(Object.entries(KEYS))(
             'returns rate_limited without storing or sending when the %s rule blocks',
             async (_name, key) => {

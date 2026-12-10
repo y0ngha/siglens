@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import path from 'node:path';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AUTH_STORAGE_STATE } from '../support/authUser';
 import { test, expect } from '../support/fixtures';
 
@@ -75,7 +76,9 @@ test.describe('SIGLENS AI agent chat', () => {
         const conversationId = new URL(page.url()).pathname.split('/c/')[1]!;
         await expect(
             page
-                .getByRole('navigation', { name: '대화 목록' })
+                .getByRole('navigation', {
+                    name: koMessage('widgets.agent-chat.Sidebar.9a7569'),
+                })
                 .locator(`a[href$="/c/${conversationId}"]`)
         ).toBeVisible();
         await page.getByRole('button', { name: /다시 생성/ }).click();
@@ -141,7 +144,9 @@ test.describe('SIGLENS AI agent chat', () => {
         ).toBeVisible();
         await expect(block.locator('canvas').first()).toBeVisible();
         // 접힌 데이터 표는 정확한 값을 준다.
-        await block.getByText('데이터 표 보기').click();
+        await block
+            .getByText(koMessage('widgets.chart.ChatVisual.dataTable'))
+            .click();
         await expect(block.getByRole('cell', { name: 'AAPL' })).toBeVisible();
         await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/);
         await page.reload();
@@ -168,7 +173,7 @@ test.describe('SIGLENS AI agent chat', () => {
         await expect.poll(() => loadedWidth(preview)).toBeGreaterThan(0);
         await expect(
             page.getByText(
-                '계좌번호 등 개인정보가 보이지 않게 가려서 올려 주세요'
+                koMessage('widgets.agent-chat.Composer.imagePrivacyHint')
             )
         ).toBeVisible();
         // 글 없이 이미지만으로도 보낼 수 있다.
@@ -217,7 +222,9 @@ test.describe('SIGLENS AI agent chat', () => {
         // Nothing is stored for a guest: no conversation URL, and the notice says so.
         await expect(page).not.toHaveURL(/\/c\//);
         await expect(
-            page.getByText('비회원 대화는 저장되지 않아요.')
+            page.getByText(
+                koMessage('widgets.agent-chat.ChatShell.guestNotice')
+            )
         ).toBeVisible();
         const res = await context.request.post(`${AI}/api/ai/chat/stream`, {
             headers: { Origin: AI },
@@ -266,7 +273,7 @@ test.describe('SIGLENS AI agent chat', () => {
             const openMenu = async () => {
                 await expect(banner).not.toHaveAttribute('inert');
                 const hamburger = banner.getByRole('button', {
-                    name: '메뉴 열기',
+                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
                 });
                 await expect(hamburger).toBeVisible();
                 await hamburger.tap();
@@ -279,7 +286,11 @@ test.describe('SIGLENS AI agent chat', () => {
                     .poll(async () => (await drawer.boundingBox())?.x ?? -1)
                     .toBeLessThan(390);
                 await page
-                    .getByRole('button', { name: '메뉴 패널 닫기' })
+                    .getByRole('button', {
+                        name: koMessage(
+                            'widgets.layout.HeaderMobileMenu.d28d27'
+                        ),
+                    })
                     .tap();
                 await expect(drawer).toHaveAttribute('inert');
             };
@@ -287,13 +298,19 @@ test.describe('SIGLENS AI agent chat', () => {
             await openMenu();
 
             const conversations = page.getByRole('button', {
-                name: '대화 목록',
+                name: koMessage('widgets.agent-chat.Sidebar.9a7569'),
                 exact: true,
             });
             await conversations.tap();
             const list = page.locator('#agent-chat-sidebar-drawer');
             await expect(list).toBeVisible();
-            await page.getByRole('button', { name: '대화 목록 닫기' }).tap();
+            await page
+                .getByRole('button', {
+                    name: koMessage(
+                        'widgets.agent-chat.ChatShell.closeConversations'
+                    ),
+                })
+                .tap();
             // vaul은 닫힌 서랍의 내용을 언마운트한다.
             await expect(list).toHaveCount(0);
             await expect(conversations).toHaveAttribute(
@@ -359,7 +376,9 @@ test.describe('SIGLENS AI agent chat', () => {
         const other = await context.newPage();
         await other.goto(`${AI}/`);
         await other
-            .getByRole('navigation', { name: '대화 목록' })
+            .getByRole('navigation', {
+                name: koMessage('widgets.agent-chat.Sidebar.9a7569'),
+            })
             .locator(`a[href$="/c/${conversationId}"]`)
             .click();
         await expect(other).toHaveURL(new RegExp(`/c/${conversationId}$`));
@@ -382,7 +401,9 @@ test.describe('SIGLENS AI agent chat', () => {
         ).toBeVisible();
 
         const row = other
-            .getByRole('navigation', { name: '대화 목록' })
+            .getByRole('navigation', {
+                name: koMessage('widgets.agent-chat.Sidebar.9a7569'),
+            })
             .locator('li')
             .filter({ has: other.locator(`a[href$="/c/${conversationId}"]`) });
         await row.hover();
@@ -395,7 +416,9 @@ test.describe('SIGLENS AI agent chat', () => {
         // Hard-deleted: the old URL is not found even for its own owner.
         await other.goto(`${AI}/c/${conversationId}`);
         await expect(
-            other.getByRole('heading', { name: '대화를 찾을 수 없어요' })
+            other.getByRole('heading', {
+                name: koMessage('app.ai.not-found.047c35'),
+            })
         ).toBeVisible();
         await other.close();
     });

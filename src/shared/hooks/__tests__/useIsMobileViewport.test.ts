@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { MOBILE_VIEWPORT_MEDIA_QUERY } from '@/shared/config/viewport';
 import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
 
 describe('useIsMobileViewport', () => {
@@ -40,10 +39,6 @@ describe('useIsMobileViewport', () => {
                 dispatchEvent: vi.fn(),
             })),
         });
-    });
-
-    it('uses the Tailwind md breakpoint boundary', () => {
-        expect(MOBILE_VIEWPORT_MEDIA_QUERY).toBe('(max-width: 767px)');
     });
 
     it('returns false on desktop viewport', () => {

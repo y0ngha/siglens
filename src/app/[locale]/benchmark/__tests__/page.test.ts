@@ -23,7 +23,6 @@ import { collectJsonLdData } from '@/__tests__/utils/collectJsonLdData';
 import {
     generateMetadata,
     default as BenchmarkRoute,
-    revalidate,
 } from '@/app/[locale]/benchmark/page';
 import { default as AiBenchmarkRoute } from '@/app/ai/[locale]/benchmark/page';
 import { BENCHMARK_FIXTURE } from '@/entities/benchmark/__tests__/fixtures/benchmarkFixture';
@@ -58,10 +57,6 @@ describe('siglens.io/benchmark route', () => {
     beforeEach(() => {
         state.release = null;
         vi.mocked(notFound).mockClear();
-    });
-
-    it('revalidates daily with a literal', () => {
-        expect(revalidate).toBe(86400);
     });
 
     describe('while the gate is shut', () => {

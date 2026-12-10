@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { NewsListErrorBoundary } from '../NewsListErrorBoundary';
 
 /**
@@ -24,7 +25,11 @@ describe('NewsListErrorBoundary', () => {
                 <Boom />
             </NewsListErrorBoundary>
         );
-        expect(screen.getByText('최근 뉴스')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                koMessage('widgets.news.NewsListErrorBoundary.ac2367')
+            )
+        ).toBeInTheDocument();
         spy.mockRestore();
     });
 

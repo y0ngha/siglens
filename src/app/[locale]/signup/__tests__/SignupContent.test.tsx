@@ -22,6 +22,7 @@ vi.mock('@/features/auth-oauth/ui/SocialLoginButtons', () => ({
 
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SignupContent } from '../SignupContent';
 
 describe('SignupContent', () => {
@@ -55,7 +56,7 @@ describe('SignupContent', () => {
         render(<SignupContent />);
         const slot = screen.getByTestId('signup-form');
         const note = screen.getByText(
-            'Google로 시작하면 다음 화면에서 약관에 동의해요.'
+            koMessage('app.signup.SignupContent.50f3e4')
         );
         const divider = screen.getByText('또는');
 

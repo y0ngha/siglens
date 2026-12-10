@@ -1,3 +1,4 @@
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
 /**
@@ -46,15 +47,20 @@ test('/about renders the intro page with its example report and FAQ', async ({
     await expect(
         page.getByRole('heading', {
             level: 1,
-            name: '종목 하나를 입력하면, 지켜볼 가격대를 정리해 드려요',
+            name: koMessage('views.about.hero.title'),
         })
     ).toBeVisible();
     await expect(page).toHaveTitle(/^시그렌즈\(SIGLENS\) 소개: /);
     await expect(
-        page.getByRole('region', { name: '시그렌즈 분석 과정 예시' })
+        page.getByRole('region', {
+            name: koMessage('views.about.replay.region'),
+        })
     ).toBeVisible();
     await expect(
-        page.getByRole('heading', { level: 2, name: '자주 묻는 질문' })
+        page.getByRole('heading', {
+            level: 2,
+            name: koMessage('views.about.faq.title'),
+        })
     ).toBeVisible();
 
     // JSON-LD is checked in the SSR HTML, like the other hub specs: a
@@ -76,7 +82,7 @@ test('/methodology renders the methodology page: one h1, anchors, indexable', as
     await expect(
         page.getByRole('heading', {
             level: 1,
-            name: '분석이 어떻게 만들어지는지 밝혀요',
+            name: koMessage('views.methodology.hero.title'),
         })
     ).toBeVisible();
     await expect(page).toHaveTitle(/^시그렌즈 분석 방법: /);
@@ -108,7 +114,11 @@ test('footer links to /methodology from the home page', async ({ page }) => {
     await page.goto('/');
     await expect(
         page
-            .getByRole('navigation', { name: '사이트 정보' })
-            .getByRole('link', { name: '분석 방법' })
+            .getByRole('navigation', {
+                name: koMessage('widgets.layout.Footer.5f5d12'),
+            })
+            .getByRole('link', {
+                name: koMessage('shared.seo.methodology.title'),
+            })
     ).toHaveAttribute('href', '/methodology');
 });

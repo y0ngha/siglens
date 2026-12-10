@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SHAREABLE_KIND_VALUES } from '@/shared/db/constants';
 import {
-    FUNNEL_BODY_MAX_BYTES,
     FUNNEL_EVENTS,
     FUNNEL_GATES,
     FUNNEL_LAST_GATES,
@@ -39,10 +38,6 @@ describe('카탈로그 상수', () => {
             ...FUNNEL_NUDGE_KINDS,
             'meter_revealed',
         ]);
-    });
-
-    it('본문 상한은 1KB다', () => {
-        expect(FUNNEL_BODY_MAX_BYTES).toBe(1024);
     });
 });
 

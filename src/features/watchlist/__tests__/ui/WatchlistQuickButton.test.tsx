@@ -14,6 +14,7 @@ import { useWatchlist } from '@/features/watchlist/hooks/useWatchlist';
 import { WatchlistQuickButton } from '@/features/watchlist/ui/WatchlistQuickButton';
 import { WATCHLIST_PREVIEW_COUNT } from '@/shared/config/watchlist';
 import { LOCAL_STORAGE_RECENT_SYMBOLS_KEY } from '@/shared/lib/storageKeys';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 type Watchlist = ReturnType<typeof useWatchlist>;
 
@@ -89,7 +90,9 @@ describe('WatchlistQuickButton', () => {
             '/S0'
         );
         expect(
-            within(dialog).getByRole('link', { name: '관심종목 전체 보기' })
+            within(dialog).getByRole('link', {
+                name: koMessage('features.watchlist.preview.viewAll'),
+            })
         ).toHaveAttribute('href', '/watchlist');
     });
 
@@ -131,16 +134,19 @@ describe('WatchlistQuickButton', () => {
         const user = userEvent.setup();
         render(<WatchlistQuickButton />);
         await user.click(screen.getByRole('button', { name: '관심종목 열기' }));
-        expect(screen.getByRole('tab', { name: '최근 본' })).toHaveAttribute(
-            'aria-selected',
-            'true'
-        );
+        expect(
+            screen.getByRole('tab', {
+                name: koMessage('features.watchlist.preview.tabRecent'),
+            })
+        ).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByRole('link', { name: /테슬라/ })).toHaveAttribute(
             'href',
             '/TSLA'
         );
         expect(
-            screen.getByRole('link', { name: '관심종목 전체 보기' })
+            screen.getByRole('link', {
+                name: koMessage('features.watchlist.preview.viewAll'),
+            })
         ).toHaveAttribute('href', '/watchlist?tab=recent');
     });
 
@@ -151,7 +157,9 @@ describe('WatchlistQuickButton', () => {
         await user.click(screen.getByRole('button', { name: /관심종목 열기/ }));
         screen.getByRole('tab', { name: /관심/ }).focus();
         await user.keyboard('{ArrowRight}');
-        const recent = screen.getByRole('tab', { name: '최근 본' });
+        const recent = screen.getByRole('tab', {
+            name: koMessage('features.watchlist.preview.tabRecent'),
+        });
         expect(recent).toHaveAttribute('aria-selected', 'true');
         expect(recent).toHaveFocus();
         expect(

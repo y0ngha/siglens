@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { StockWithConflict } from '@y0ngha/siglens-core';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { SectorSignalBody } from '@/widgets/dashboard/SectorSignalBody';
 import type { SectorSignalView } from '@/widgets/dashboard/utils/sectorSignalStocks';
 import { TEST_SCOPE } from './helpers/testScope';
@@ -106,7 +107,11 @@ describe('SectorSignalBody', () => {
     it('오류 알림의 다시 시도가 onRetry를 부른다', () => {
         const onRetry = vi.fn();
         renderBody('error', EMPTY_VIEW, onRetry);
-        fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.dashboard.SectorSignalPanel.retry'),
+            })
+        );
         expect(onRetry).toHaveBeenCalledTimes(1);
     });
 

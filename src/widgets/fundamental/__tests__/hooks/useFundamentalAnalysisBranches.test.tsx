@@ -8,7 +8,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { FundamentalAnalysisResponse } from '@y0ngha/siglens-core';
 import type { ReactNode } from 'react';
 import type { Mock } from 'vitest';
@@ -240,7 +240,7 @@ describe('useFundamentalAnalysis — branch coverage', () => {
 
         // Flush any (incorrectly) queued async work — if the gate leaked, the
         // auto-trigger effect would have called submit within this tick.
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await act(async () => {});
 
         expect(mockSubmit).not.toHaveBeenCalled();
         expect(result.current.status).toBe('loading');

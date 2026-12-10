@@ -8,6 +8,7 @@ import type {
     ChatChartTimeframe,
 } from '@/entities/chat-conversation/types';
 import type { AgentUiMessage } from '@/features/agent-chat/model/types';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { AssistantMessage } from '@/widgets/agent-chat/message/AssistantMessage';
 import { ChatChartSlot } from '@/widgets/agent-chat/model/chatChartSlot';
 import ko from '../../../../../messages/ko.json';
@@ -110,11 +111,17 @@ describe('AssistantMessage — 차트 캡션', () => {
 
 /** 후속 질문 목록의 칩 — 도구 활동 칩 같은 다른 버튼과 섞이지 않게 목록 안에서만 찾는다. */
 const chips = () =>
-    within(screen.getByRole('list', { name: '이어서 물어보기' })).getAllByRole(
-        'button'
-    );
+    within(
+        screen.getByRole('list', {
+            name: koMessage('widgets.agent-chat.MessageList.followUpsLabel'),
+        })
+    ).getAllByRole('button');
 const noChips = () =>
-    expect(screen.queryByRole('list', { name: '이어서 물어보기' })).toBeNull();
+    expect(
+        screen.queryByRole('list', {
+            name: koMessage('widgets.agent-chat.MessageList.followUpsLabel'),
+        })
+    ).toBeNull();
 
 describe('AssistantMessage — 분석해 줘 칩', () => {
     it('봉만 있는 차트는 모델 후속 질문 앞에 칩을 두고, 누르면 그 문장을 보낸다', async () => {

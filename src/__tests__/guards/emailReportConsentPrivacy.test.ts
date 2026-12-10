@@ -4,12 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { DELIVERY_RETENTION_MS } from '@/app/api/cron/email-report/runEmailReportBatch';
-import {
-    DEFAULT_EMAIL_REPORT_DAYS,
-    DEFAULT_EMAIL_REPORT_HOUR,
-    DEFAULT_EMAIL_REPORT_TIMEZONE,
-    EMAIL_REPORT_MAX_SYMBOLS,
-} from '@/entities/email-report/lib/emailReportConstants';
+import { EMAIL_REPORT_MAX_SYMBOLS } from '@/entities/email-report/lib/emailReportConstants';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { EMAIL_REPORT_CONSENT_SOURCE_VALUES } from '@/shared/db/constants';
 import { LOCALES, type Locale } from '@/shared/i18n/locales';
@@ -195,12 +190,6 @@ function hasConsentClauses(locale: Locale, bullet: string): boolean {
 }
 
 describe('메일 리포트 수신 동의: 코드 기본값이 방침의 고지와 같다', () => {
-    it('기본 일정과 시간대는 방침 문구(월요일 오전 8시, 서울)와 같다', () => {
-        expect(DEFAULT_EMAIL_REPORT_DAYS).toEqual([1]);
-        expect(DEFAULT_EMAIL_REPORT_HOUR).toBe(8);
-        expect(DEFAULT_EMAIL_REPORT_TIMEZONE).toBe('Asia/Seoul');
-    });
-
     it('동의를 받는 화면은 방침이 적은 세 곳이다', () => {
         expect([...EMAIL_REPORT_CONSENT_SOURCE_VALUES]).toEqual([
             'settings',

@@ -1,12 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NavigationProgressBar } from '@/features/ticker-search/ui/NavigationProgressBar';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('NavigationProgressBar', () => {
     it('접근 이름을 가진 progressbar로 렌더된다', () => {
         render(<NavigationProgressBar />);
         expect(
-            screen.getByRole('progressbar', { name: '종목 페이지 이동 중' })
+            screen.getByRole('progressbar', {
+                name: koMessage('features.ticker-search.search.navigatingBar'),
+            })
         ).toBeInTheDocument();
     });
 

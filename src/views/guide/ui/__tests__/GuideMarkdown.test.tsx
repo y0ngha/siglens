@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { GuideMarkdown } from '../GuideMarkdown';
 
 describe('GuideMarkdown', () => {
@@ -46,7 +47,7 @@ describe('GuideMarkdown', () => {
 
         const table = screen.getByRole('table');
         const scroller = screen.getByRole('region', {
-            name: '스크롤할 수 있는 표',
+            name: koMessage('views.guide.tableLabel'),
         });
         expect(scroller).toContainElement(table);
         expect(scroller).toHaveAttribute('tabindex', '0');

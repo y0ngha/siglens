@@ -93,13 +93,14 @@ describe.skipIf(!URL)(
             condition: () => Promise<boolean>,
             timeoutMs = 5_000
         ): Promise<void> {
-            const deadline = Date.now() + timeoutMs;
-            while (!(await condition())) {
-                if (Date.now() > deadline) {
+            await vi
+                .waitFor(async () => expect(await condition()).toBe(true), {
+                    timeout: timeoutMs,
+                    interval: 20,
+                })
+                .catch(() => {
                     throw new Error(`condition not met within ${timeoutMs}ms`);
-                }
-                await new Promise(resolve => setTimeout(resolve, 20));
-            }
+                });
         }
 
         async function subscribe(): Promise<string> {

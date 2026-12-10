@@ -48,7 +48,11 @@ describe('AnalysisSignupNudgeModal', () => {
             />
         );
         expect(
-            screen.getByText('더 깊은 분석을 원하세요?')
+            screen.getByText(
+                koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.84ff73'
+                )
+            )
         ).toBeInTheDocument();
         expect(
             screen.getByText(
@@ -69,17 +73,27 @@ describe('AnalysisSignupNudgeModal', () => {
         );
         expect(
             screen.getByRole('heading', {
-                name: '보유종목과 관심종목 리포트를 메일로 받아보세요',
+                name: koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.3dc0b0'
+                ),
             })
         ).toBeInTheDocument();
         expect(
             screen.getByText(/고른 요일과 시각에 일봉 차트/)
         ).toBeInTheDocument();
         expect(
-            screen.queryByText('더 깊은 분석을 원하세요?')
+            screen.queryByText(
+                koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.84ff73'
+                )
+            )
         ).not.toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: '회원가입 하러 가기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.2b8afd'
+                ),
+            })
         ).toHaveAttribute('href', '/signup');
     });
 
@@ -100,10 +114,18 @@ describe('AnalysisSignupNudgeModal', () => {
         ).toBeInTheDocument();
         expect(screen.getByText(/5분봉부터 주봉까지/)).toBeInTheDocument();
         expect(
-            screen.queryByRole('link', { name: '샘플 메일 보기' })
+            screen.queryByRole('link', {
+                name: koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.d7bbf8'
+                ),
+            })
         ).not.toBeInTheDocument();
         // 봉 주기 넛지는 "무료"를 CTA에도 싣는다. 두 버튼 모두 누를 높이 44px다.
-        const cta = screen.getByRole('link', { name: '무료로 가입하기' });
+        const cta = screen.getByRole('link', {
+            name: koMessage(
+                'features.analysis-nudge.AnalysisSignupNudgeModal.timeframeCta'
+            ),
+        });
         expect(cta).toHaveClass('min-h-11');
         expect(screen.getByRole('button', { name: '닫기' })).toHaveClass(
             'min-h-11'
@@ -119,9 +141,13 @@ describe('AnalysisSignupNudgeModal', () => {
                 onClose={vi.fn()}
             />
         );
-        await userEvent
-            .setup()
-            .click(screen.getByRole('link', { name: '무료로 가입하기' }));
+        await userEvent.setup().click(
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.timeframeCta'
+                ),
+            })
+        );
         expect(track).toHaveBeenCalledWith('nudge_clicked', {
             kind: 'timeframe_nudge',
             cta: 'signup',
@@ -142,7 +168,11 @@ describe('AnalysisSignupNudgeModal', () => {
             '/email-report/sample',
         ]);
         expect(
-            screen.getByRole('link', { name: '샘플 메일 보기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.d7bbf8'
+                ),
+            })
         ).toHaveAttribute('href', '/email-report/sample');
     });
 
@@ -156,9 +186,13 @@ describe('AnalysisSignupNudgeModal', () => {
                 onClose={onClose}
             />
         );
-        await userEvent
-            .setup()
-            .click(screen.getByRole('link', { name: '샘플 메일 보기' }));
+        await userEvent.setup().click(
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.d7bbf8'
+                ),
+            })
+        );
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(track).not.toHaveBeenCalledWith(
             'nudge_clicked',
@@ -175,7 +209,11 @@ describe('AnalysisSignupNudgeModal', () => {
             />
         );
         expect(
-            screen.queryByRole('link', { name: '샘플 메일 보기' })
+            screen.queryByRole('link', {
+                name: koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.d7bbf8'
+                ),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -188,7 +226,11 @@ describe('AnalysisSignupNudgeModal', () => {
             />
         );
         expect(
-            screen.getByRole('link', { name: '회원가입 하러 가기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.2b8afd'
+                ),
+            })
         ).toHaveAttribute('href', '/signup');
     });
 
@@ -232,7 +274,11 @@ describe('AnalysisSignupNudgeModal', () => {
         );
         const user = userEvent.setup();
         await user.click(
-            screen.getByRole('link', { name: '회원가입 하러 가기' })
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.analysis-nudge.AnalysisSignupNudgeModal.2b8afd'
+                ),
+            })
         );
         expect(onClose).toHaveBeenCalledTimes(1);
     });
@@ -292,11 +338,13 @@ describe('AnalysisSignupNudgeModal', () => {
                     onClose={vi.fn()}
                 />
             );
-            await userEvent
-                .setup()
-                .click(
-                    screen.getByRole('link', { name: '회원가입 하러 가기' })
-                );
+            await userEvent.setup().click(
+                screen.getByRole('link', {
+                    name: koMessage(
+                        'features.analysis-nudge.AnalysisSignupNudgeModal.2b8afd'
+                    ),
+                })
+            );
             expect(track).toHaveBeenCalledWith('nudge_clicked', {
                 kind: 'anon_auto',
                 variant: 'reasoning',

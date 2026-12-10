@@ -3,7 +3,7 @@ vi.mock('@/entities/bars/actions/getBarsAction', () => ({
 }));
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { BarsData, Timeframe } from '@y0ngha/siglens-core';
 import type { ReactNode } from 'react';
 import { getBarsAction } from '@/entities/bars/actions/getBarsAction';
@@ -131,8 +131,8 @@ describe('useBars', () => {
 
         it('false인 동안은 seed가 있어도 마운트 재조회를 하지 않는다', async () => {
             const { result } = renderSeeded({ enabled: false });
-            // RQ의 마운트 재조회는 마이크로태스크 안에서 시작된다 — 한 틱 기다린 뒤 확인한다.
-            await new Promise(resolve => setTimeout(resolve, 20));
+            // RQ의 마운트 재조회는 마이크로태스크 안에서 시작된다 — 마이크로태스크를 비운 뒤 확인한다.
+            await act(async () => {});
             expect(result.current.bars).toEqual(MOCK_BARS_DATA.bars);
             expect(getBarsAction).not.toHaveBeenCalled();
         });
@@ -140,7 +140,7 @@ describe('useBars', () => {
         it('true로 바뀌면 stale seed를 정확히 한 번 재조회한다', async () => {
             vi.mocked(getBarsAction).mockResolvedValue(MOCK_BARS_DATA);
             const { rerender } = renderSeeded({ enabled: false });
-            await new Promise(resolve => setTimeout(resolve, 20));
+            await act(async () => {});
             expect(getBarsAction).not.toHaveBeenCalled();
 
             rerender({ enabled: true });
@@ -148,7 +148,7 @@ describe('useBars', () => {
 
             // 이후 렌더가 더 있어도 추가 요청은 없다.
             rerender({ enabled: true });
-            await new Promise(resolve => setTimeout(resolve, 20));
+            await act(async () => {});
             expect(getBarsAction).toHaveBeenCalledTimes(1);
         });
 
@@ -156,7 +156,7 @@ describe('useBars', () => {
             vi.mocked(getBarsAction).mockResolvedValue(MOCK_BARS_DATA);
             renderSeeded({ enabled: true });
             await waitFor(() => expect(getBarsAction).toHaveBeenCalledTimes(1));
-            await new Promise(resolve => setTimeout(resolve, 20));
+            await act(async () => {});
             expect(getBarsAction).toHaveBeenCalledTimes(1);
         });
 

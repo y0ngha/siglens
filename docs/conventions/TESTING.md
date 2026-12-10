@@ -238,7 +238,7 @@ Use exact matchers when the value is deterministic, avoid compound boolean asser
 
 Import and exercise the real function; a local redefinition makes the test tautological. Expected values that the module exports (labels, thresholds) are imported too, not retyped.
 
-Exception: persisted or wire-level strings (storage keys, persisted event names, cookie names) are a contract with data already stored elsewhere. Pin them as literals in at least one test, especially when they are built by a factory or composed from a prefix; asserting against the same constant lets a rename pass while silently orphaning stored data.
+Exception: persisted or wire-level strings (storage keys, persisted event names, cookie names) are a contract with data already stored elsewhere. Pin them as literals in at least one test, especially when they are built by a factory or composed from a prefix; asserting against the same constant lets a rename pass while silently orphaning stored data. `yarn test:quality` accepts such pins only via `tqlint-baseline.json`.
 
 - ❌ `const shouldShowAd = (x) => x.enabled; expect(shouldShowAd(mock)).toBe(true)`.
 - ✅ `import { shouldShowAd } from '@/shared/lib/ads'`.
@@ -369,7 +369,7 @@ Pin the fix with inputs that almost match its guard, not only the one the review
 
 Code using `Date.now()` or `new Date()` runs under a mocked clock (`vi.useFakeTimers` / `vi.setSystemTime`). Hardcoded expected TTLs or dates without a fixed clock make flaky tests.
 
-This includes a clock passed as an argument: if a dependency (an LRU, a cache) also reads the real clock, freeze it too so only the injected value decides. Do not sleep real time to let callers interleave; wait on an observable event (a concurrency DB test polls `pg_blocking_pids` of the lock holder, never `setTimeout(500)`).
+This includes a clock passed as an argument: if a dependency (an LRU, a cache) also reads the real clock, freeze it too so only the injected value decides. Never sleep real time (`yarn test:quality`); wait on an observable event (a concurrency DB test polls `pg_blocking_pids` of the lock holder).
 
 - ❌ A synthetic `now` of `999` passed to a limiter whose cache expires on `Date.now()`; the TTL elapses in real CI time.
 - ✅ Freeze the clock (`vi.useFakeTimers()` + `vi.setSystemTime`) so the injected `now` is the only time source.
@@ -507,7 +507,7 @@ Typecheck, lint and Vitest never execute Playwright specs. When a source trigger
 
 #### TE-49 — Keep unit, integration and e2e layers in sync
 
-When behavior or a constant changes, update every layer in the same change; scoped `yarn test` runs skip e2e, so a mismatch only surfaces in CI. Import constants into e2e specs instead of restating the literal, and assert current catalog strings rather than old copy. When user-visible catalog text (ko or any locale) changes, grep `e2e/` and the unit tests for the old literal in the same change (`getByText`, `getByRole` names, `findIndex` regexes) and update every hit; an e2e matcher on the old copy fails CI, and an index lookup that returns -1 can keep passing silently. The same applies to what is rendered at the default e2e viewport: a class change that hides or shows a label by breakpoint (`hidden sm:inline` to `hidden 2xl:inline`) changes the accessible name there, so grep `e2e/specs` for the old label and run the affected specs; unit gates do not cover accessible names by viewport.
+When behavior or a constant changes, update every layer in the same change; scoped `yarn test` runs skip e2e, so a mismatch only surfaces in CI. Import constants into e2e specs instead of restating the literal, and assert catalog text by message ID (`koMessage(key)`, `catalogMessage(locale, key)`), never a copied string (`yarn test:quality` catches whole literals). When catalog text changes, grep `e2e/` and unit tests for fragments of the old copy (regexes, `findIndex` matchers) and update every hit; an index lookup that returns -1 can keep passing silently. The same applies to what is rendered at the default e2e viewport: a class change that hides or shows a label by breakpoint (`hidden sm:inline` to `hidden 2xl:inline`) changes the accessible name there, so grep `e2e/specs` for the old label and run the affected specs; unit gates do not cover accessible names by viewport.
 
 <a id="TE-65"></a>
 

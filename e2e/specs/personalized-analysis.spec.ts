@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     ANALYSIS_FIXTURE_SUMMARY_PREFIX,
     ANALYSIS_RENDER_TIMEOUT_MS,
@@ -98,7 +99,9 @@ function aaplRow(page: Page): Locator {
 
 /** Scopes to the desktop analysis `<aside>` — see the file-level comment on why. */
 function analysisAside(page: Page): Locator {
-    return page.getByRole('region', { name: 'AI 차트 분석' });
+    return page.getByRole('region', {
+        name: koMessage('views.symbol.ChartContent.f69071'),
+    });
 }
 
 /**
@@ -108,7 +111,9 @@ function analysisAside(page: Page): Locator {
 async function typeSymbolAndConfirm(page: Page, raw: string): Promise<void> {
     // 보유종목이 없으면 추가 폼이 접혀 있고 빈 상자의 "종목 추가하기"가 연다(목록이 있으면 폼이 늘 열려 있다).
     const openAddForm = portfolioRegion(page).getByRole('button', {
-        name: '종목 추가하기',
+        name: koMessage(
+            'features.portfolio-management.PortfolioSection.addFirst'
+        ),
     });
     if (await openAddForm.isVisible()) await openAddForm.click();
     const combobox = portfolioRegion(page).getByRole('combobox', {
@@ -122,7 +127,10 @@ async function typeSymbolAndConfirm(page: Page, raw: string): Promise<void> {
 async function resetAaplHolding(page: Page): Promise<void> {
     await page.goto('/portfolio');
     await expect(
-        page.getByRole('heading', { level: 1, name: '내 포트폴리오' })
+        page.getByRole('heading', {
+            level: 1,
+            name: koMessage('app.portfolio.page.title'),
+        })
     ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
 
     // Wait out the client-only holdings skeleton (usePortfolioHoldings fetches
@@ -137,7 +145,13 @@ async function resetAaplHolding(page: Page): Promise<void> {
     if (!(await row.isVisible())) return;
 
     await row.getByRole('button', { name: 'AAPL 보유종목 삭제' }).click();
-    await row.getByRole('button', { name: '삭제 확정' }).click();
+    await row
+        .getByRole('button', {
+            name: koMessage(
+                'features.portfolio-management.PortfolioSection.eca4ac'
+            ),
+        })
+        .click();
     await expect(row).toHaveCount(0, { timeout: SETTLE_TIMEOUT_MS });
 }
 

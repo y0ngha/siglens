@@ -31,13 +31,13 @@ import {
 } from 'vitest';
 import FearGreedRoutePage, {
     generateMetadata,
-    revalidate,
 } from '@/app/[locale]/fear-greed/page';
 import { getMarketFearGreedStatic } from '@/entities/market-fear-greed/api/marketFearGreedStaticCache';
 import type { MarketFearGreedHubView } from '@/entities/market-fear-greed/model';
 import { SITE_URL } from '@/shared/lib/seo';
 import { clampSeoDescription } from '@/shared/lib/seoClamp';
 import { INDEXABLE_PAGE_ROBOTS } from '@/shared/test-utils/indexablePageRobots';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 const mockGetMarketFearGreedStatic = getMarketFearGreedStatic as MockedFunction<
     typeof getMarketFearGreedStatic
@@ -62,13 +62,6 @@ describe('/fear-greed page', () => {
             snapshot: null,
             comparisons: [],
             history: [],
-        });
-    });
-
-    describe('ISR route config', () => {
-        it('exports revalidate = 3600 (literal — required for Next.js static analysis)', () => {
-            // src/app/CLAUDE.md#AP-1: route segment config must be a literal, not an imported constant
-            expect(revalidate).toBe(3600);
         });
     });
 
@@ -211,7 +204,9 @@ describe('/fear-greed page', () => {
                 })
             );
             expect(
-                screen.getByText('공포 탐욕 지수 읽는 법')
+                screen.getByText(
+                    koMessage('app.fear-greed.FearGreedRouteBody.350c3b')
+                )
             ).toBeInTheDocument();
             expect(screen.getByText(/0~24점/)).toBeInTheDocument();
             expect(screen.getByText(/25~44점/)).toBeInTheDocument();
@@ -226,15 +221,23 @@ describe('/fear-greed page', () => {
                     params: Promise.resolve({ locale: 'ko' }),
                 })
             );
-            expect(screen.getByText('자주 묻는 질문')).toBeInTheDocument();
             expect(
-                screen.getByText('시장 공포 탐욕 지수는 무엇을 측정하나요?')
+                screen.getByText(koMessage('app.economy.page.ae2ce9'))
             ).toBeInTheDocument();
             expect(
-                screen.getByText('CNN의 Fear & Greed Index와 같은 지수인가요?')
+                screen.getByText(
+                    koMessage('shared.seo.fearGreedPage.us.copy_faq0q')
+                )
             ).toBeInTheDocument();
             expect(
-                screen.getByText('점수는 얼마나 자주 갱신되나요?')
+                screen.getByText(
+                    koMessage('shared.seo.fearGreedPage.us.copy_faq1q')
+                )
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    koMessage('shared.seo.fearGreedPage.kr.copy_faq3q')
+                )
             ).toBeInTheDocument();
         });
     });
@@ -612,10 +615,15 @@ describe('/fear-greed 지난 점수 기록', () => {
         });
 
         expect(
-            screen.getByRole('heading', { level: 2, name: '지난 점수 기록' })
+            screen.getByRole('heading', {
+                level: 2,
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('group', { name: '극단 구간 기록' })
+            screen.getByRole('group', {
+                name: koMessage('views.symbol.fearGreedFacts.extremeZoneTitle'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByText(/이 지수 점수가 계산된 날/)
@@ -632,10 +640,14 @@ describe('/fear-greed 지난 점수 기록', () => {
         });
 
         expect(
-            screen.queryByRole('heading', { name: '지난 점수 기록' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('group', { name: '극단 구간 기록' })
+            screen.queryByRole('group', {
+                name: koMessage('views.symbol.fearGreedFacts.extremeZoneTitle'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -648,10 +660,14 @@ describe('/fear-greed 지난 점수 기록', () => {
         });
 
         expect(
-            screen.queryByRole('heading', { name: '지난 점수 기록' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('group', { name: '극단 구간 기록' })
+            screen.queryByRole('group', {
+                name: koMessage('views.symbol.fearGreedFacts.extremeZoneTitle'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -664,7 +680,9 @@ describe('/fear-greed 지난 점수 기록', () => {
         });
 
         expect(
-            screen.queryByRole('heading', { name: '지난 점수 기록' })
+            screen.queryByRole('heading', {
+                name: koMessage('app.fear-greed.history.title'),
+            })
         ).not.toBeInTheDocument();
     });
 });

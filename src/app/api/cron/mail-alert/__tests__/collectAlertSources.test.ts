@@ -465,10 +465,12 @@ describe('loadComputedSources', () => {
 
     it('일봉을 동시에 받는 수는 상한을 넘지 않는다', async () => {
         const state = { running: 0, peak: 0 };
+        // 호출마다 수동으로 풀어 주는 deferred — 겹침이 시간이 아니라 순서로 정해진다.
+        const releases: Array<() => void> = [];
         const loadDailyBars = async (): Promise<Bar[]> => {
             state.running += 1;
             state.peak = Math.max(state.peak, state.running);
-            await new Promise<void>(resolve => setTimeout(resolve, 1));
+            await new Promise<void>(resolve => releases.push(resolve));
             state.running -= 1;
             return [];
         };
@@ -481,7 +483,23 @@ describe('loadComputedSources', () => {
             })
         );
 
-        await loadComputedSources(deps({ loadDailyBars }), targets);
+        let done = false;
+        const run = loadComputedSources(deps({ loadDailyBars }), targets).then(
+            () => {
+                done = true;
+            }
+        );
+        // 상한만큼 채워질 때까지 기다린 뒤, 끝날 때까지 한 묶음씩 풀어 준다.
+        await vi.waitFor(() =>
+            expect(releases.length).toBe(COMPUTE_CONCURRENCY)
+        );
+        while (!done) {
+            releases.splice(0).forEach(release => release());
+            await vi.waitFor(() =>
+                expect(done || releases.length > 0).toBe(true)
+            );
+        }
+        await run;
 
         expect(state.peak).toBe(COMPUTE_CONCURRENCY);
     });
