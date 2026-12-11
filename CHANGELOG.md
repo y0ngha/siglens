@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.131.1](https://github.com/y0ngha/siglens/compare/v0.131.0...v0.131.1) (2026-12-11)
+
+### Bug Fixes
+
+* **deploy:** 배포 이미지 빌드가 테스트 설정 파일을 타입 검사하다 멈추지 않게 한다 ([#1621](https://github.com/y0ngha/siglens/issues/1621)) ([358105a](https://github.com/y0ngha/siglens/commit/358105a40aec522456a56752d85b0f72e3619677)), closes [#1555](https://github.com/y0ngha/siglens/issues/1555)
+
 # [0.131.0](https://github.com/y0ngha/siglens/compare/v0.130.0...v0.131.0) (2026-12-11)
 
 ### Bug Fixes
