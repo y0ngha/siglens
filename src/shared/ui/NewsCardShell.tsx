@@ -61,7 +61,7 @@ export interface NewsCardShellProps {
      * 링크가 아니다. 카드 전체가 제목 링크의 stretched-link로 눌리므로 이 문구는
      * "눌러 볼 수 있다"는 힌트일 뿐이고, 스크린리더에는 제목 링크가 이미 이름을
      * 주므로 `aria-hidden`으로 감춘다(같은 목적지를 가리키는 링크를 두 번 읽지 않게).
-     * pending(분석 중) 카드에는 그리지 않는다.
+     * pending(분석 중) 카드에는 같은 높이의 빈 줄만 둔다(교체 때 레이아웃이 밀리지 않게).
      */
     linkChildren: ReactNode;
 
@@ -166,7 +166,16 @@ export function NewsCardShell({
 
             {pending ? summarySkeletonLine : bodySection}
 
-            {!pending && (
+            {pending ? (
+                // 분석이 끝나면 이 자리에 "원문 보기 →"가 생긴다. 같은 타이포의 빈 줄로 높이를 미리 잡아 교체 때 카드가 커지지 않게 한다.
+                <span
+                    aria-hidden="true"
+                    className="mt-2 inline-block text-xs"
+                    data-testid="news-card-link-placeholder"
+                >
+                    &nbsp;
+                </span>
+            ) : (
                 <span
                     aria-hidden="true"
                     className="mt-2 inline-block text-xs text-primary-400"

@@ -146,6 +146,7 @@ async function readSeries(
                 slotAt: row.slotAt,
                 price: row.price,
                 quoteAt: row.quoteAt,
+                changePct: row.changePct,
             }));
             return;
         }

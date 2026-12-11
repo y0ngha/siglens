@@ -20,6 +20,8 @@ export interface ReactionPoint {
     price: number;
     /** 시세 자체의 시각. 소스가 안 주면 `null`(신선하다고 본다). */
     quoteAt: Date | null;
+    /** 소스가 준 전일 대비 등락률(%). 없으면 `null`·생략. 한국 시장의 기준 폴백(전일 종가 역산)에만 쓴다. */
+    changePct?: number | null;
 }
 
 export interface MeasuredReactions {
@@ -52,22 +54,45 @@ interface MetricMeasure {
     reaction: MarketIssueReaction | null;
 }
 
+/**
+ * 보도 60분 전 이전 슬롯이 하나도 없을 때 쓰는 전일 종가. 가장 이른 신선한 슬롯의 `changePct`(전일 대비)로 거꾸로 구한다.
+ * 그 슬롯의 등락률이 없으면 더 늦은 슬롯으로 넘어가지 않고 기준 없음이다(늦은 슬롯의 전일 대비는 같은 전일 종가라도 가장
+ * 이른 시세와 한 쌍으로 읽히지 않는다).
+ * 한국 장은 09시에 열리는데 첫 보도가 그 전·직후(갭 시초)라 기준이 될 이전 슬롯이 없어도, 그 슬롯의 시세는 이미 전일 종가
+ * 대비라서 "전일 종가 → 보도 60분 뒤"를 잴 수 있다. 값이 없거나 -100% 이하면 쓰지 않는다.
+ */
+function previousCloseFallback(
+    points: readonly ReactionPoint[]
+): ReactionPoint | undefined {
+    const ref = points[0];
+    if (ref?.changePct == null || ref.changePct <= -100) {
+        return undefined;
+    }
+    return { ...ref, price: ref.price / (1 + ref.changePct / 100) };
+}
+
 /** 지표 하나의 반응. 기준 슬롯이나 보도 뒤 슬롯이 없으면 `open: false`, 반응 없음이다. */
 function measureMetric(
     metric: MarketIssueReactionMetric,
     raw: readonly ReactionPoint[],
     anchor: Date,
-    now: Date
+    now: Date,
+    allowPreviousCloseBaseline: boolean
 ): MetricMeasure {
     const anchorMs = anchor.getTime();
     const nowMs = now.getTime();
     const points = raw
         .filter(point => isFresh(point) && point.slotAt.getTime() <= nowMs)
         .toSorted((a, b) => a.slotAt.getTime() - b.slotAt.getTime());
-    const baseline = points.findLast(
-        point =>
-            point.slotAt.getTime() < anchorMs - MARKET_ISSUE_BASELINE_BEFORE_MS
-    );
+    const baseline =
+        points.findLast(
+            point =>
+                point.slotAt.getTime() <
+                anchorMs - MARKET_ISSUE_BASELINE_BEFORE_MS
+        ) ??
+        (allowPreviousCloseBaseline
+            ? previousCloseFallback(points)
+            : undefined);
     const open = points.find(point => point.slotAt.getTime() >= anchorMs);
     if (baseline === undefined || open === undefined) {
         return { metric, open: false, reaction: null };
@@ -83,6 +108,7 @@ function measureMetric(
                 point.slotAt.getTime() <=
                 Math.min(startMs + MARKET_ISSUE_REACTION_AFTER_MS, nowMs)
         ) ?? open;
+    // 폴백 기준은 % 지표만 쓴다(금리 bp는 등락률로 역산할 수 없다).
     if (macroChangeUnit(MARKET_ISSUE_REACTION_INSTRUMENTS[metric]) === 'bp') {
         return {
             metric,
@@ -108,6 +134,8 @@ function measureMetric(
  *   늦으면 그 지표는 보도 시각에 닫혀 있었던 것이라, 다시 열린 슬롯부터 60분을 잰다(주말 사건은 월요일 개장 반응).
  * - 단위: 금리(`us10y`)는 bp(가격 차이 × 100), 나머지는 기준 대비 %(`macroChangeUnit`이 정한다). core가 받는 단위와 같다.
  * - 열려 있는 시장이 없으면(시장별 판정 지표 `MARKET_ISSUE_OPEN_GATE_METRICS`에 보도 뒤 데이터가 없으면) `marketsClosed`다.
+ * - 한국: 보도 60분 전 이전 슬롯이 없으면(장 시작 갭) 가장 이른 슬롯의 전일 대비 등락률로 전일 종가를 역산해 기준으로 쓴다.
+ *   미국은 선물이 거의 24시간 열려 이 상황이 생기지 않아 그대로 기준 없음(반응 없음)이다.
  * - 기준이 0이라 %가 정의되지 않는 지표는 뺀다.
  *
  * 순수하다 — 슬롯은 호출자가 읽어 넘기고, 시각은 `now`로 받는다.
@@ -119,7 +147,13 @@ export function measureIssueReactions({
     market,
 }: MeasureReactionsInput): MeasuredReactions {
     const measured = MARKET_ISSUE_REACTION_METRICS[market].map(metric =>
-        measureMetric(metric, series[metric] ?? [], anchor, now)
+        measureMetric(
+            metric,
+            series[metric] ?? [],
+            anchor,
+            now,
+            market === 'kr'
+        )
     );
     const gate = MARKET_ISSUE_OPEN_GATE_METRICS[market];
     return {
