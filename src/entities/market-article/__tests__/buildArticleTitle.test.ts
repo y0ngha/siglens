@@ -678,6 +678,126 @@ describe('buildKrPreopenTitle', () => {
             ).toContain(t('futuresKospi200Previous'));
         });
 
+        it('환율이 정확히 1%면 간밤 미국 지수 앞에 싣는다', () => {
+            expect(
+                buildKrPreopenTitle({ ...withUs, fx: [kr('USDKRW', 1)] }, t)
+            ).toBe(
+                t('krPreopenLead', {
+                    date: date(12, 11),
+                    kr: t('indexChange', {
+                        name: t('fxUsdKrw'),
+                        change: t('up', { pct: '1.00' }),
+                    }),
+                    us: spx(t('up', { pct: '0.30' })),
+                })
+            );
+        });
+
+        it('멈춘 선물과 환율이 같은 크기로 움직이면 환율을 앞세운다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        ...withUs,
+                        futures: [
+                            {
+                                ...row('KS200FUT', -1.2),
+                                asOf: PREVIOUS_CLOSE_TRADE,
+                            },
+                        ],
+                        fx: [kr('USDKRW', 1.2)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLead', {
+                    date: date(12, 11),
+                    kr: t('indexChange', {
+                        name: t('fxUsdKrw'),
+                        change: t('up', { pct: '1.20' }),
+                    }),
+                    us: spx(t('up', { pct: '0.30' })),
+                })
+            );
+        });
+
+        it('환율이 1%를 넘어도 멈춘 선물이 더 크게 움직였으면 간밤 미국 지수가 앞선다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        ...withUs,
+                        futures: [
+                            {
+                                ...row('KS200FUT', -5.55),
+                                asOf: PREVIOUS_CLOSE_TRADE,
+                            },
+                        ],
+                        fx: [kr('USDKRW', 1.2)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenWithTwo', {
+                    date: date(12, 11),
+                    first: spx(t('up', { pct: '0.30' })),
+                    second: ndx(t('down', { pct: '0.45' })),
+                })
+            );
+        });
+
+        it('간밤 미국이 없고 작은 환율이 멈춘 선물보다 크면 환율을 앞세운다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        sessionDate: '2026-12-14',
+                        usOvernight: null,
+                        futures: [
+                            {
+                                ...row('KS200FUT', 0.1),
+                                asOf: PREVIOUS_CLOSE_TRADE,
+                            },
+                        ],
+                        fx: [kr('USDKRW', 0.5)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLeadOnly', {
+                    date: date(12, 14),
+                    kr: t('indexChange', {
+                        name: t('fxUsdKrw'),
+                        change: t('up', { pct: '0.50' }),
+                    }),
+                })
+            );
+        });
+
+        it('간밤 미국이 없고 멈춘 선물과 환율이 같은 크기면 전 거래일 선물을 앞세운다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        sessionDate: '2026-12-14',
+                        usOvernight: null,
+                        futures: [
+                            {
+                                ...row('KS200FUT', 0.5),
+                                asOf: PREVIOUS_CLOSE_TRADE,
+                            },
+                        ],
+                        fx: [kr('USDKRW', -0.5)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLeadOnly', {
+                    date: date(12, 14),
+                    kr: t('indexChange', {
+                        name: t('futuresKospi200Previous'),
+                        change: t('up', { pct: '0.50' }),
+                    }),
+                })
+            );
+        });
+
         it('한국 지표가 모두 없으면 예전처럼 간밤 두 지수를 싣는다', () => {
             expect(
                 buildKrPreopenTitle({ ...withUs, futures: [], fx: [] }, t)

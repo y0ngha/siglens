@@ -118,6 +118,28 @@ describe('buildHubMetadata', () => {
         expect(actual.robots).toEqual({ index: false, follow: true });
     });
 
+    it('image를 넘기면 og와 twitter 카드가 그 주소를 쓰고, 안 넘기면 공용 이미지다', async () => {
+        const base = {
+            params: Promise.resolve({ locale: 'ko' }),
+            locale: 'ko',
+            path: '/guide/macro',
+            title: 't',
+            description: 'd',
+            keywords: [],
+            degraded: false,
+        } as const;
+        const image = 'https://siglens.io/ko/guide/macro/opengraph-image';
+
+        const withImage = await buildHubMetadata({ ...base, image });
+        const without = await buildHubMetadata(base);
+
+        expect(withImage.openGraph?.images).toEqual([
+            expect.objectContaining({ url: image }),
+        ]);
+        expect(withImage.twitter?.images).toEqual([image]);
+        expect(without.twitter?.images).toEqual(['/og-image.png']);
+    });
+
     it('alternateTypes를 넘기면 발견 링크로 싣고, 안 넘기면 키 자체가 없다', async () => {
         const base = {
             params: Promise.resolve({ locale: 'ko' }),

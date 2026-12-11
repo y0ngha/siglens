@@ -280,6 +280,23 @@ describe('/guide/[category]', () => {
         expect(new Set(descriptions).size).toBe(4);
     });
 
+    it('시장 용어 해설 허브만 자기 공유 이미지를 가리키고 다른 분류는 공용 이미지다', async () => {
+        setCatalog({
+            entries: [
+                ...CATALOG.entries,
+                guideEntry({ slug: 'macro-0', category: 'macro' }),
+            ],
+        });
+
+        expect(
+            (await categoryMetadata(categoryParams('macro'))).twitter?.images
+        ).toEqual([`${SITE_URL}/ko/guide/macro/opengraph-image`]);
+        expect(
+            (await categoryMetadata(categoryParams('indicators'))).twitter
+                ?.images
+        ).toEqual(['/og-image.png']);
+    });
+
     it('분류 제목·설명과 canonical을 낸다', async () => {
         const metadata = await categoryMetadata(categoryParams('indicators'));
         expect(metadata.title).toBe(ko.views.guide.categorySeoTitleIndicators);

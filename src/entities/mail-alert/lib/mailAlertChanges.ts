@@ -55,6 +55,7 @@ function mergeSameDirectionLevels(
     changes: readonly MailAlertChange[]
 ): MailAlertChange[] {
     const groups = changes.reduce((acc, change, index) => {
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 다른 종류의 줄은 `side`·`direction`이 없어 `undefined:undefined` 모둠이 되고, 선 줄의 모둠 키와 겹치지 않아 아래 합치기에서 쓰이지 않는다. 이 검사는 타입을 좁히려는 것이다
         if (change.kind !== 'level') return acc;
         const key = levelGroupKey(change);
         const group = acc.get(key);
@@ -68,6 +69,7 @@ function mergeSameDirectionLevels(
         if (change.kind !== 'level') return [change];
         const group = groups.get(levelGroupKey(change));
         // 첫 줄이 아니면 첫 줄이 이미 말한다.
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 모둠은 위에서 모든 선 줄로 만들어 이 줄의 모둠은 항상 있다. `group === undefined`는 타입을 좁히려는 검사다
         if (group === undefined || group.first !== index) return [];
         const [price, ...rest] = [...new Set(group.prices)];
         return [

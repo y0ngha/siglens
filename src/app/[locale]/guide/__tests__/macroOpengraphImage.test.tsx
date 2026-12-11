@@ -21,8 +21,12 @@ vi.mock('@/entities/guide/api', () => ({
     loadGuideCatalog: mockLoadGuideCatalog,
 }));
 
-import EntryImage from '@/app/[locale]/guide/[category]/[slug]/opengraph-image';
-import CategoryImage from '@/app/[locale]/guide/[category]/opengraph-image';
+import EntryImage, {
+    generateStaticParams as entryStaticParams,
+} from '@/app/[locale]/guide/[category]/[slug]/opengraph-image';
+import CategoryImage, {
+    generateStaticParams as categoryStaticParams,
+} from '@/app/[locale]/guide/[category]/opengraph-image';
 import { guideEntryMetadata } from '@/app/[locale]/guide/_lib/guideRoute';
 import type { GuideEntry } from '@/entities/guide/types';
 import { SITE_URL } from '@/shared/lib/seo';
@@ -78,14 +82,17 @@ describe('시장 용어 해설 opengraph-image', () => {
     });
 
     it('항목: macro가 아닌 분류나 없는 항목은 404다', async () => {
-        mockLoadGuideCatalog.mockResolvedValue({ entries: [entry({})] });
+        mockLoadGuideCatalog.mockResolvedValue({
+            entries: [
+                entry({}),
+                entry({ category: 'indicators', slug: 'rsi' }),
+            ],
+        });
         const params = (category: string, slug: string) => ({
             params: Promise.resolve({ locale: 'ko', category, slug }),
         });
 
-        await expect(
-            EntryImage(params('indicators', 'fomc'))
-        ).rejects.toThrow();
+        await expect(EntryImage(params('indicators', 'rsi'))).rejects.toThrow();
         await expect(EntryImage(params('macro', 'nope'))).rejects.toThrow();
     });
 
@@ -103,6 +110,13 @@ describe('시장 용어 해설 opengraph-image', () => {
                 }),
             })
         ).rejects.toThrow();
+    });
+});
+
+describe('opengraph-image generateStaticParams', () => {
+    it('빈 배열이라 on-demand ISR로 남는다', async () => {
+        expect(await entryStaticParams()).toEqual([]);
+        expect(await categoryStaticParams()).toEqual([]);
     });
 });
 

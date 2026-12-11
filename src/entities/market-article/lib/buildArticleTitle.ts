@@ -231,6 +231,7 @@ export function buildKrPreopenTitle(
     const krFigure = ((): string | null => {
         if (futuresRow !== undefined)
             return change(t('futuresKospi200'), futuresRow);
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — `fxIsClearStory`가 참이면 `fxRow`는 이미 있다. `fxRow !== undefined`는 타입을 좁히려는 검사다
         if (fxRow !== undefined && fxIsClearStory)
             return change(t('fxUsdKrw'), fxRow);
         return null;
