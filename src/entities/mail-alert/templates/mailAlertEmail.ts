@@ -179,7 +179,9 @@ function changeLines(
             return [
                 t(key, {
                     v0: date,
-                    v1: price(change.price),
+                    v1: [change.price, ...(change.alsoPrices ?? [])]
+                        .map(price)
+                        .join(', '),
                     v2: price(change.close),
                 }),
                 t(
@@ -258,11 +260,16 @@ function mineRows(
                 input.locale,
                 first.symbol
             ),
-            details: group.flatMap(item =>
-                item.kind === 'signal'
-                    ? [signalDetail(item, input)]
-                    : changeLines(item, input)
-            ),
+            // 같은 근거 줄(`기준: 12월 11일 AI 분석의 …`)이 한 종목에 되풀이되지 않게 첫 줄만 남긴다.
+            details: [
+                ...new Set(
+                    group.flatMap(item =>
+                        item.kind === 'signal'
+                            ? [signalDetail(item, input)]
+                            : changeLines(item, input)
+                    )
+                ),
+            ],
         };
     });
 }

@@ -27,6 +27,8 @@ export function toMailAlertChanges(
  * 세 줄로 나가던 문제, 2026-12 QA).
  *
  * - 지지선 이하 줄은 진입 구간 아래 줄의 아래 경계와 같은 가격이면 뺀다. 같은 사실이다.
+ * - 같은 변(지지선·저항선)을 같은 방향으로 넘은 줄이 둘 이상이면 한 줄로 합친다. 가격만 이어 말한다(저항선 $345.34, $346.78 아래로
+ *   내려와 마감했어요). 먼저 나온 줄 자리에 남고 나머지는 뺀다.
  * - 저항선 아래로 내려온 줄은 진입 구간 아래 줄이나 지지선 이하 줄이 남아 있을 때만 뺀다. 가격이 내려왔다는 것은 그 줄이
  *   이미 말한다. 추세 변화 같은 다른 줄만 있으면 남긴다.
  */
@@ -40,11 +42,42 @@ export function mergeOverlappingChanges(
     const priceFellIsSaid = changes.some(
         change => isBelowZone(change) || isSupportDown(change)
     );
-    return changes.filter(
+    const kept = changes.filter(
         change =>
             !(isSupportDown(change) && belowZoneLows.has(change.price)) &&
             !(isResistanceDown(change) && priceFellIsSaid)
     );
+    return mergeSameDirectionLevels(kept);
+}
+
+/** 같은 변·같은 방향의 선 줄을 첫 줄에 모은다. 같은 가격이 둘이면 한 번만 말한다. */
+function mergeSameDirectionLevels(
+    changes: readonly MailAlertChange[]
+): MailAlertChange[] {
+    const groups = changes.reduce((acc, change, index) => {
+        if (change.kind !== 'level') return acc;
+        const key = levelGroupKey(change);
+        const group = acc.get(key);
+        acc.set(key, {
+            first: group?.first ?? index,
+            prices: [...(group?.prices ?? []), change.price],
+        });
+        return acc;
+    }, new Map<string, { first: number; prices: number[] }>());
+    return changes.flatMap((change, index): MailAlertChange[] => {
+        if (change.kind !== 'level') return [change];
+        const group = groups.get(levelGroupKey(change));
+        // 첫 줄이 아니면 첫 줄이 이미 말한다.
+        if (group === undefined || group.first !== index) return [];
+        const [price, ...rest] = [...new Set(group.prices)];
+        return [
+            rest.length === 0 ? change : { ...change, price, alsoPrices: rest },
+        ];
+    });
+}
+
+function levelGroupKey(change: LevelChange): string {
+    return `${change.side}:${change.direction}`;
 }
 
 type ZoneChange = Extract<MailAlertChange, { kind: 'plan_zone' }>;

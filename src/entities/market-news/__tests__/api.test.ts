@@ -444,6 +444,26 @@ describe('DrizzleMarketNewsRepository.listCardsByCategory는', () => {
         });
     });
 
+    it('한국어 화면은 Naver News 대신 실제 매체 이름을, 다른 로케일은 원본 출처를 보인다', async () => {
+        const row = {
+            ...cardDbRow,
+            source: 'Naver News',
+            url: 'https://www.mk.co.kr/news/1',
+        };
+
+        const ko = await new DrizzleMarketNewsRepository(
+            makeSelectDb([row]).db
+        ).listCardsByCategory('__NEWS_CRYPTO__', 1000, 'ko');
+        const en = await new DrizzleMarketNewsRepository(
+            makeSelectDb([row]).db
+        ).listCardsByCategory('__NEWS_CRYPTO__', 1000, 'en');
+
+        expect([ko[0]?.source, en[0]?.source]).toEqual([
+            '매일경제',
+            'Naver News',
+        ]);
+    });
+
     it('알 수 없는/비문자열 enum 값은 null로 정규화한다', async () => {
         // `hasPendingAnalysis`가 `sentiment === null`로 판정하므로, 깨진 값이
         // 그대로 흘러가면 미보강 카드가 "보강됨"으로 읽힌다.

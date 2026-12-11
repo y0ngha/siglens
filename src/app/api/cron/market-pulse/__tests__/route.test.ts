@@ -14,7 +14,11 @@ vi.mock('@/app/api/cron/market-pulse/runMarketPulse', () => ({
 }));
 
 import { createMarketPulseDeps } from '@/app/api/cron/market-pulse/createDeps';
-import { canStartCallBeforeLeaseEnds } from '@/app/api/cron/market-pulse/leaseTiming';
+import {
+    LEASE_SAFETY_MARGIN_MS,
+    LEASE_TTL_SECONDS,
+    canStartCallBeforeLeaseEnds,
+} from '@/app/api/cron/market-pulse/leaseTiming';
 import { PATCH } from '@/app/api/cron/market-pulse/route';
 import { runMarketPulse } from '@/app/api/cron/market-pulse/runMarketPulse';
 import { isMarketPulseEnabled } from '@/shared/api/marketPulseEnabled';
@@ -102,7 +106,7 @@ describe('PATCH /api/cron/market-pulse', () => {
         });
     });
 
-    it('락 안전 시각은 run 진입 + 락 TTL(840초) - 여유(30초)이고, 호출 상한 200초면 610초가 마지막 시작이다', async () => {
+    it('락 안전 시각은 run 진입 + 락 TTL(840초) - 여유(30초)이고, 브리프 상한 360초면 450초가 마지막 시작이다', async () => {
         vi.useFakeTimers();
         try {
             vi.mocked(createMarketPulseDeps).mockReturnValue({} as never);
@@ -122,20 +126,34 @@ describe('PATCH /api/cron/market-pulse', () => {
             expect(
                 canStartCallBeforeLeaseEnds(
                     defined(safeUntil),
-                    entered + 610_000,
+                    entered + 450_000,
                     MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS
                 )
             ).toBe(true);
             expect(
                 canStartCallBeforeLeaseEnds(
                     defined(safeUntil),
-                    entered + 610_001,
+                    entered + 450_001,
                     MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS
                 )
             ).toBe(false);
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    it('브리프 상한은 실호출 90초 x 4번 사슬을 담고, 그 사슬이 락 TTL 안에 끝나는 시작 시각이 남는다', () => {
+        const REAL_CALL_MS = 90_000;
+        const lastStartMs =
+            LEASE_TTL_SECONDS * 1000 -
+            LEASE_SAFETY_MARGIN_MS -
+            MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS;
+
+        expect(MARKET_ISSUE_BRIEF_CALL_TIMEOUT_MS).toBeGreaterThanOrEqual(
+            4 * REAL_CALL_MS
+        );
+        // 마지막 시작 시각이 뉴스 단계의 보통 소요(1분 안팎)보다 한참 뒤라 브리프가 밀리지 않는다.
+        expect(lastStartMs).toBeGreaterThanOrEqual(5 * 60_000);
     });
 
     it('하드 마감은 실행 시작 11분 뒤에 선다', async () => {

@@ -8,7 +8,7 @@ import {
 import { resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
 import { guideCategoryPath } from '@/shared/lib/guidePaths';
-import { buildHubMetadata } from '@/shared/lib/seoAlternates';
+import { buildHubMetadata, routeOgImageUrl } from '@/shared/lib/seoAlternates';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { GuideCategoryPage } from '@/views/guide/GuideCategoryPage';
 import {
@@ -67,6 +67,11 @@ export async function generateMetadata({
         title: copy.seoTitle[category],
         description: seo.categoryDescription(category, count),
         keywords: [copy.label[category], ...seo.hubSeoKeywords.slice(0, 1)],
+        // 시장 용어 해설 허브만 자기 공유 카드가 있다(`opengraph-image`). 다른 분류는 공용 이미지다.
+        image:
+            category === 'macro'
+                ? routeOgImageUrl(guideCategoryPath(category))
+                : undefined,
         // 카탈로그를 못 읽었거나 시장 용어 해설 글이 문턱(3편)보다 적으면 noindex다.
         degraded:
             catalog === null ||

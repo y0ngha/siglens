@@ -95,6 +95,14 @@ describe('시장 기대 라우트 - 메타데이터', () => {
         expect(metadata.alternates).not.toHaveProperty('languages');
     });
 
+    it('공유 카드는 공용 이미지가 아니라 자기 opengraph-image다', async () => {
+        const metadata = await generateMetadata(params());
+
+        expect(metadata.twitter?.images).toEqual([
+            `${SITE_URL}/ko/market/expectations/opengraph-image`,
+        ]);
+    });
+
     it.each([
         ['구역이 3개 미만', () => load('found', THIN_PAGE)],
         ['값이 없다', () => load('missing')],

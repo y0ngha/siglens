@@ -352,6 +352,66 @@ describe('seoSelfCheck: 장 시작 전 글', () => {
         ).toBe(true);
     });
 
+    describe('한국 장 시작 전 글: 발표 일정이 없는 날', () => {
+        const KR_PREOPEN: SeoSelfCheckInput = {
+            ...PREOPEN,
+            title: '12월 14일 코스피 개장 전: 코스피 200 선물 전 거래일 5.55% 하락',
+            snapshot: {
+                fx: [
+                    {
+                        symbol: 'USDKRW',
+                        nameKo: '원/달러',
+                        price: 1325.36,
+                        changePct: -0.37,
+                        asOf: null,
+                    },
+                ],
+                usOvernight: null,
+            },
+        };
+        const narrativeOf = (
+            summaryChars: number,
+            bodyChars: number,
+            scheduleChars: number
+        ): MarketArticleNarrative => ({
+            summary: '가'.repeat(summaryChars),
+            paragraphs: [
+                {
+                    topic: 'overnight_futures',
+                    body: '나'.repeat(bodyChars),
+                    sourceIds: [],
+                },
+                {
+                    topic: 'today_schedule',
+                    body: '다'.repeat(scheduleChars),
+                    sourceIds: [],
+                },
+            ],
+        });
+
+        it('하한은 200이다', () => {
+            expect(MARKET_PREOPEN_MIN_NARRATIVE_CHARS).toBe(200);
+        });
+
+        it('본문 단락이 충실하고 일정이 한 문장뿐인 글(실측 50 + 162 + 28 = 240자)은 색인 대상이다', () => {
+            expect(
+                seoSelfCheck({
+                    ...KR_PREOPEN,
+                    narrative: narrativeOf(50, 162, 28),
+                })
+            ).toEqual({ indexable: true, reasons: [] });
+        });
+
+        it('본문이 한두 문장뿐이라 일정 한 줄을 더해도 하한에 못 닿는 얇은 글은 noindex다', () => {
+            expect(
+                seoSelfCheck({
+                    ...KR_PREOPEN,
+                    narrative: narrativeOf(50, 100, 28),
+                }).reasons
+            ).toEqual(['narrative_too_short']);
+        });
+    });
+
     it('선물 표가 비면 no_tables다', () => {
         expect(
             seoSelfCheck({ ...PREOPEN, snapshot: { futures: [] } }).reasons

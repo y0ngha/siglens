@@ -72,6 +72,30 @@ describe('QuoteTable', () => {
         );
 
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        // 종목 페이지로 잇지 않는 행의 코드(`GCUSD`)는 내부 표기라 독자에게 뜻이 없어 이름만 보인다.
+        expect(screen.getByText('금')).toBeInTheDocument();
+        expect(screen.queryByText(/GCUSD/)).not.toBeInTheDocument();
+    });
+
+    it('linkSymbols=false여도 showSymbolCode=true로 코드를 보일 수 있다', () => {
+        renderWithIntl(
+            <QuoteTable
+                labels={LABELS}
+                rows={[
+                    {
+                        symbol: 'GCUSD',
+                        nameKo: '금',
+                        price: 4021.3,
+                        changePct: 0.62,
+                        asOf: null,
+                    },
+                ]}
+                currencySymbol="$"
+                linkSymbols={false}
+                showSymbolCode
+            />
+        );
+
         expect(screen.getByText('금 (GCUSD)')).toBeInTheDocument();
     });
 
@@ -161,13 +185,13 @@ describe('QuoteTable: 전 거래일 같은 시각 대비 열 (스냅샷 v2)', ()
                 .slice(1)
                 .map(r => r.firstChild?.textContent)
         ).toEqual([
-            '금 (GCUSD)',
-            '나스닥 100 (^NDX)',
-            'WTI (CL=F)',
-            '천연가스 (NG=F)',
-            '달러 인덱스 (DX-Y.NYB)',
-            '원/달러 (KRW=X)',
-            '비트코인 (BTCUSD)',
+            '금',
+            '나스닥 100',
+            'WTI',
+            '천연가스',
+            '달러 인덱스',
+            '원/달러',
+            '비트코인',
         ]);
     });
 
@@ -178,7 +202,7 @@ describe('QuoteTable: 전 거래일 같은 시각 대비 열 (스냅샷 v2)', ()
             within(screen.getByRole('row', { name })).getAllByRole('cell')[0]
                 .textContent;
         expect({
-            gold: priceOf(/금 \(/),
+            gold: priceOf(/^금/),
             ndx: priceOf(/나스닥 100/),
             wti: priceOf(/WTI/),
             dollar: priceOf(/달러 인덱스/),
@@ -250,11 +274,12 @@ describe('QuoteTable: 전 거래일 같은 시각 대비 열 (스냅샷 v2)', ()
             expect(screen.queryByText(/091160/)).not.toBeInTheDocument();
         });
 
-        it('옵션이 없으면 예전처럼 소수 둘째 자리와 코드를 보인다', () => {
+        it('옵션이 없으면 소수 둘째 자리로 보이고, 종목 페이지로 잇지 않는 행은 코드를 숨긴다', () => {
             renderKrw({});
 
             expect(screen.getByText('₩85,340.00')).toBeInTheDocument();
-            expect(screen.getByText('반도체 (091160.KS)')).toBeInTheDocument();
+            expect(screen.getByText('반도체')).toBeInTheDocument();
+            expect(screen.queryByText(/091160/)).not.toBeInTheDocument();
         });
     });
 });

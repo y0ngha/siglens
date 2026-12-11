@@ -162,6 +162,11 @@ export type MailAlertChange =
           /** `down`: 종가가 선의 아래쪽(지지선은 이하)으로, `up`: 위쪽(저항선은 이상)으로 옮겨 갔다. */
           readonly direction: 'down' | 'up';
           readonly price: number;
+          /**
+           * 같은 종목·같은 변 `side`·같은 `direction`으로 같은 날 함께 넘은 다른 선들(`mergeOverlappingChanges`가 한 줄로 합친다).
+           * 없으면 `price` 하나만 넘은 것이다. 줄은 `price`와 이 값을 쉼표로 이어 말한다.
+           */
+          readonly alsoPrices?: readonly number[];
           readonly close: number;
           readonly analyzedAt: string;
       }

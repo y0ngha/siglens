@@ -1,4 +1,8 @@
-import { normalizeOutlet, outletOfArticle } from '../lib/normalizeOutlet';
+import {
+    displayOutletOfArticle,
+    normalizeOutlet,
+    outletOfArticle,
+} from '../lib/normalizeOutlet';
 
 describe('normalizeOutlet', () => {
     it.each([
@@ -131,6 +135,29 @@ describe('outletOfArticle', () => {
         expect(outletOfArticle('Naver News', 'not a url')).toBe('Naver News');
         expect(outletOfArticle('Naver News', 'http://localhost/a')).toBe(
             'Naver News'
+        );
+    });
+});
+
+describe('displayOutletOfArticle', () => {
+    it('네이버 시장 뉴스는 원문 도메인의 한국어 매체 이름을 보인다', () => {
+        expect(
+            displayOutletOfArticle('Naver News', 'https://www.mk.co.kr/news/1')
+        ).toBe('매일경제');
+    });
+
+    it('도메인으로도 매체를 못 찾으면 영어 브랜드 대신 네이버 뉴스다', () => {
+        expect(displayOutletOfArticle('Naver News', 'not a url')).toBe(
+            '네이버 뉴스'
+        );
+        expect(
+            displayOutletOfArticle('Naver News', 'https://news.naver.com/a/1')
+        ).toBe('네이버 뉴스');
+    });
+
+    it('FMP 기사의 출처 이름은 그대로 둔다', () => {
+        expect(displayOutletOfArticle('CNBC', 'https://cnbc.com/a')).toBe(
+            'CNBC'
         );
     });
 });

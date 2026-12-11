@@ -11,7 +11,7 @@ import {
 } from '@/shared/config/rssFeed';
 import type { Locale } from '@/shared/i18n/locales';
 import { resolveLocale } from '@/shared/i18n/locales';
-import { buildHubMetadata } from '@/shared/lib/seoAlternates';
+import { buildHubMetadata, localeCanonical } from '@/shared/lib/seoAlternates';
 import { marketCopyFor } from './copy';
 import { loadMarketSignals } from './loadMarketSignals';
 
@@ -53,5 +53,7 @@ export async function marketMetadata(
         keywords: copy.keywords,
         degraded,
         alternateTypes: rssTypesFor(scope.id, locale),
+        // 허브 옆 `opengraph-image`는 로케일별 제목을 그린다 — 접두사도 그 로케일의 주소다.
+        image: localeCanonical(locale, `${copy.path}/opengraph-image`),
     });
 }

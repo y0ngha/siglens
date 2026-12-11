@@ -41,6 +41,12 @@ interface QuoteHeaderProps {
     tickerIsReadable: boolean;
     /** 가격의 소수 자릿수 고정(`QuotePrice`). 생략하면 끝자리 0을 접는다. */
     priceFractionDigits?: number;
+    /**
+     * 보조 자리의 티커를 그리지 않는다(`tickerIsReadable`이 `false`라 보조 제목이 티커일 때만 뜻이 있다). 시장 글의 지수·선물·환율
+     * 코드(`KS11`, `KS200FUT`, `ES=F`)처럼 독자에게 뜻이 없고 종목 페이지도 없는 코드를 숨긴다. 자리는 비워 두어 카드 높이와
+     * 등락률 위치가 그대로다.
+     */
+    hideTicker?: boolean;
 }
 
 /**
@@ -55,6 +61,7 @@ export function QuoteHeader({
     currencySymbol,
     tickerIsReadable,
     priceFractionDigits,
+    hideTicker = false,
 }: QuoteHeaderProps) {
     const titleProps = {
         symbol: data.symbol,
@@ -74,6 +81,15 @@ export function QuoteHeader({
         />
     );
 
+    const secondary =
+        hideTicker && !tickerIsReadable ? (
+            <span aria-hidden="true" className="min-w-0 text-xs">
+                {'\u00A0'}
+            </span>
+        ) : (
+            <QuoteSecondaryTitle {...titleProps} />
+        );
+
     if (layout === 'signal') {
         return (
             <>
@@ -81,7 +97,7 @@ export function QuoteHeader({
                     <QuotePrimaryTitle {...titleProps} />
                     {change}
                 </div>
-                <QuoteSecondaryTitle {...titleProps} />
+                {secondary}
                 {price}
             </>
         );
@@ -91,7 +107,7 @@ export function QuoteHeader({
         <>
             <QuotePrimaryTitle {...titleProps} />
             <div className="flex items-center justify-between gap-1">
-                <QuoteSecondaryTitle {...titleProps} />
+                {secondary}
                 {change}
             </div>
             {price}

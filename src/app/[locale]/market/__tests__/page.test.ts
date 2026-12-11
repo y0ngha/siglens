@@ -211,6 +211,18 @@ describe('Market page', () => {
             });
         });
 
+        it('공유 카드는 공용 이미지가 아니라 로케일별 opengraph-image다', async () => {
+            const [ko, en] = await Promise.all(
+                ['ko', 'en'].map(locale =>
+                    generateMetadata({ params: Promise.resolve({ locale }) })
+                )
+            );
+            expect([ko.twitter?.images, en.twitter?.images]).toEqual([
+                [expect.stringMatching(/\/market\/opengraph-image$/)],
+                [expect.stringMatching(/\/en\/market\/opengraph-image$/)],
+            ]);
+        });
+
         it('returns metadata with market title', async () => {
             const metadata = await generateMetadata({
                 params: Promise.resolve({ locale: 'ko' }),

@@ -58,10 +58,15 @@ export const MARKET_ARTICLE_MIN_NARRATIVE_CHARS = 400;
 
 /**
  * 장 시작 전 글의 색인 하한(공백 제외, 코드포인트). 장 시작 전 글은 요약과 2~4단락의 짧은 판이라(core
- * `MARKET_PREOPEN_MIN_PARAGRAPHS`~`MAX`) 마감 글보다 낮게 둔다. 요약 두 문장과 2단락(문장 한두 개씩)이 닿는 선이다.
- * 이보다 짧으면 표만 있는 글에 가까워 noindex로 둔다. 첫 2주 실측으로 조정한다.
+ * `MARKET_PREOPEN_MIN_PARAGRAPHS`~`MAX`) 마감 글보다 낮게 둔다.
+ *
+ * 200인 이유: 발표할 지표가 없는 날의 오늘 일정 단락은 "눈에 띄는 일정이 없어요" 한 문장(약 30자)이 정상이다. 한국 장 시작 전
+ * 글(12월 14일 세션)을 2026-12-11에 로컬 실 LLM으로 생성해 잰 값은 요약 50자 + 간밤·선물 단락 162자 + 일정 28자 = 240자였는데 하한 250에 걸려 정상 글이 noindex가 됐다.
+ * 200은 요약(약 50자) + 본문 단락 하나(약 120자) + 한 문장짜리 일정(약 30자)이 닿는 선이다. 일정 단락 하나만 있고 본문이
+ * 비었거나(요약 + 일정 = 약 80자) 본문이 한두 문장뿐인 글(약 150자대)은 여전히 걸린다. 단락 수 하한(2)은 그대로다.
+ * 첫 2주 실측으로 조정한다.
  */
-export const MARKET_PREOPEN_MIN_NARRATIVE_CHARS = 250;
+export const MARKET_PREOPEN_MIN_NARRATIVE_CHARS = 200;
 
 /**
  * 장 시작 전 글(`kind: 'preopen'`) 크론 스위치. **기본 꺼짐** — `true`/`1`/`on`/`yes`만 켠다. 운영에서 실글을 확인한 뒤
@@ -100,3 +105,9 @@ export function isMarketReportKrEnabled(): boolean {
         process.env.MARKET_REPORT_KR_ENABLED?.trim().toLowerCase() ?? '';
     return ['true', '1', 'on', 'yes'].includes(raw);
 }
+
+/**
+ * 금액 지표(재정수지·무역수지)의 값 뒤에 붙이는 통화 이름(`-1,830억 달러`). FMP 단위 칸에는 배수(`B`)만 있고 통화가 비어 있어
+ * 수치만으로는 무슨 돈인지 모른다. 글 표(경제지표)와 모델 입력이 같은 낱말을 쓰도록 한 곳에 둔다.
+ */
+export const MARKET_ARTICLE_USD_LABEL = '달러';

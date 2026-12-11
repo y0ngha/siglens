@@ -81,6 +81,7 @@ export async function marketHubMetadata(
             index,
             type: 'website',
             absoluteTitle: false,
+            ownImage: true,
         }),
         locale,
         index

@@ -161,6 +161,8 @@ describe('MarketKrArticlePage - 표', () => {
             .closest('section') as HTMLElement;
         expect(section).toHaveTextContent('코스피');
         expect(section).toHaveTextContent('코스닥');
+        // 내부 코드(`KS11`)는 독자에게 뜻이 없어 카드에 보이지 않는다.
+        expect(section).not.toHaveTextContent(/KS11|KQ11/);
     });
 
     it('환율 표는 원화 가격과 부호 있는 등락률을 보인다', async () => {
@@ -169,6 +171,7 @@ describe('MarketKrArticlePage - 표', () => {
         const table = screen.getByRole('table', { name: t.fxCaption });
         const row = within(table).getAllByRole('row')[1];
         expect(row).toHaveTextContent('원/달러');
+        expect(row).not.toHaveTextContent('USDKRW');
         expect(row).toHaveTextContent('₩1,452.3');
         expect(row).toHaveTextContent('+0.31%');
     });
@@ -390,6 +393,7 @@ describe('MarketKrArticlePage - 표', () => {
                 .closest('section');
             expect(section).toHaveTextContent('코스피 200 선물');
             expect(section).toHaveTextContent('773.80');
+            expect(section).not.toHaveTextContent('KS200FUT');
             expect(section).toHaveTextContent(
                 `${t.krFuturesIntro.replace('{time}', '2026년 12월 11일 15시 45분')} ${t.sourceNaverFinance}`
             );

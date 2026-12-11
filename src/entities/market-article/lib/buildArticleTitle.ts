@@ -21,6 +21,7 @@ export type ArticleTitleKey =
     | 'down'
     | 'flat'
     | 'futuresKospi200'
+    | 'futuresKospi200Previous'
     | 'futuresNdx'
     | 'futuresSpx'
     | 'fxUsdKrw'
@@ -122,18 +123,20 @@ export function buildPreopenTitle(
         { symbol: 'ES=F', name: t('futuresSpx') },
         { symbol: 'NQ=F', name: t('futuresNdx') },
     ];
-    const parts = titleFutures.flatMap(({ symbol, name }) => {
-        const row = snapshot.futures.find(future => future.symbol === symbol);
-        return row === undefined
-            ? []
-            : [
-                  t('indexChange', {
-                      name,
-                      change: describeChange(row.changePct, t),
-                  }),
-              ];
-    });
-    const [first, second] = parts;
+    // 더 크게 움직인 선물을 앞에 둔다(같으면 S&P 500 선물이 먼저). 제목은 그날 가장 큰 움직임으로 시작해야 한다.
+    const moved = titleFutures
+        .flatMap(({ symbol, name }) => {
+            const row = snapshot.futures.find(
+                future => future.symbol === symbol
+            );
+            return row === undefined ? [] : [{ name, row }];
+        })
+        .toSorted(
+            (a, b) => Math.abs(b.row.changePct) - Math.abs(a.row.changePct)
+        );
+    const [first, second] = moved.map(({ name, row }) =>
+        t('indexChange', { name, change: describeChange(row.changePct, t) })
+    );
     if (first === undefined) return t('preopen', { date });
     if (second === undefined)
         return t('preopenWithOne', { date, index: first });
@@ -176,9 +179,15 @@ export function buildKrCloseTitle(
     return t('krCloseWithTwo', { date, first, second });
 }
 
-/** 한국 개장 전 글이 제목 맨 앞에 올리는 한국 지표: 야간 체결이 있는 코스피 200 선물(`KS200FUT`)이 있으면 그것, 없으면 원/달러 환율이다. */
+/** 한국 개장 전 글이 제목 맨 앞에 올리는 한국 지표: 야간 체결이 있는 코스피 200 선물(`KS200FUT`)이 있으면 그것이다. 환율(`USDKRW`)은 뚜렷한 소식일 때만 앞선다(아래). */
 const KR_KOSPI200_FUTURES_SYMBOL = 'KS200FUT';
 const KR_USDKRW_SYMBOL = 'USDKRW';
+
+/**
+ * 환율이 제목을 이끌려면 이 값(절댓값, %) 이상 움직여야 한다. 원/달러는 하루 0.5% 안팎이 흔한 등락이라 그 정도로는 "오늘의 소식"이
+ * 아니다. 전 거래일 종가에 멈춘 코스피 200 선물이 -5.55%인 날 환율 0.44% 하락이 제목을 차지한 일이 있었다.
+ */
+const KR_FX_LEAD_MIN_PCT = 1;
 
 /**
  * 한국 장 시작 전 글 제목. **한국 지표를 앞세운다**: 야간 체결이 있는 코스피 200 선물이면 그 등락을, 아니면(전 거래일 종가에 멈춘 선물 포함) 원/달러 환율을 먼저 올리고 뒤에
@@ -207,11 +216,23 @@ export function buildKrPreopenTitle(
             row.symbol === KR_KOSPI200_FUTURES_SYMBOL &&
             !isPreviousCloseFutures(row)
     );
+    // 멈춘 선물이 환율보다 크게 움직였으면 환율을 앞세우지 않는다(제목 맨 앞은 가장 큰 움직임이어야 한다).
+    const staleFuturesRow = snapshot.futures?.find(
+        row =>
+            row.symbol === KR_KOSPI200_FUTURES_SYMBOL &&
+            isPreviousCloseFutures(row)
+    );
+    const staleFuturesMove = Math.abs(staleFuturesRow?.changePct ?? 0);
     const fxRow = snapshot.fx?.find(row => row.symbol === KR_USDKRW_SYMBOL);
+    const fxIsClearStory =
+        fxRow !== undefined &&
+        Math.abs(fxRow.changePct) >= KR_FX_LEAD_MIN_PCT &&
+        Math.abs(fxRow.changePct) >= staleFuturesMove;
     const krFigure = ((): string | null => {
         if (futuresRow !== undefined)
             return change(t('futuresKospi200'), futuresRow);
-        if (fxRow !== undefined) return change(t('fxUsdKrw'), fxRow);
+        if (fxRow !== undefined && fxIsClearStory)
+            return change(t('fxUsdKrw'), fxRow);
         return null;
     })();
 
@@ -235,6 +256,23 @@ export function buildKrPreopenTitle(
         return row === undefined ? [] : [change(name, row)];
     });
     const [first, second] = parts;
+    // 간밤 미국 지수도 없으면 한국 지표라도 앞세운다(날짜만 남기는 것보다 낫다). 전 거래일 종가에 멈춘 선물이 환율 이상으로 움직였으면
+    // 그 움직임이 그날의 이야기다. "전 거래일"을 이름에 붙여 지금 거래 중인 값처럼 읽히지 않게 한다. 환율이 더 크게 움직였으면 환율이다.
+    if (
+        first === undefined &&
+        staleFuturesRow !== undefined &&
+        (fxRow === undefined ||
+            Math.abs(staleFuturesRow.changePct) >= Math.abs(fxRow.changePct))
+    )
+        return t('krPreopenLeadOnly', {
+            date,
+            kr: change(t('futuresKospi200Previous'), staleFuturesRow),
+        });
+    if (first === undefined && fxRow !== undefined)
+        return t('krPreopenLeadOnly', {
+            date,
+            kr: change(t('fxUsdKrw'), fxRow),
+        });
     if (first === undefined) return t('krPreopen', { date });
     if (second === undefined)
         return t('krPreopenWithOne', { date, index: first });

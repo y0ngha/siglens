@@ -204,8 +204,27 @@ describe('buildPreopenTitle', () => {
         ).toBe(
             t('preopenWithTwo', {
                 date: date(12, 10),
-                first: futuresSpx(t('up', { pct: '0.30' })),
-                second: futuresNdx(t('down', { pct: '0.45' })),
+                // 더 크게 움직인 나스닥 100 선물(0.45%)이 먼저다.
+                first: futuresNdx(t('down', { pct: '0.45' })),
+                second: futuresSpx(t('up', { pct: '0.30' })),
+            })
+        );
+    });
+
+    it('등락 폭이 같으면 S&P 500 선물이 먼저다', () => {
+        expect(
+            buildPreopenTitle(
+                {
+                    sessionDate: '2026-12-10',
+                    futures: [row('NQ=F', 0.4), row('ES=F', -0.4)],
+                },
+                t
+            )
+        ).toBe(
+            t('preopenWithTwo', {
+                date: date(12, 10),
+                first: futuresSpx(t('down', { pct: '0.40' })),
+                second: futuresNdx(t('up', { pct: '0.40' })),
             })
         );
     });
@@ -374,7 +393,7 @@ describe('buildKrPreopenTitle', () => {
                     {
                         ...withUs,
                         futures: [kr('KS200FUT', 0.8)],
-                        fx: [kr('USDKRW', -0.2)],
+                        fx: [kr('USDKRW', -1.2)],
                     },
                     t
                 )
@@ -390,18 +409,18 @@ describe('buildKrPreopenTitle', () => {
             );
         });
 
-        it('전 거래일 종가에 멈춘 선물은 앞세우지 않고 원/달러 환율을 앞세운다', () => {
+        it('전 거래일 종가에 멈춘 선물이 환율보다 작게 움직였으면 환율을 앞세운다', () => {
             expect(
                 buildKrPreopenTitle(
                     {
                         ...withUs,
                         futures: [
                             {
-                                ...row('KS200FUT', 5.77),
+                                ...row('KS200FUT', 0.5),
                                 asOf: PREVIOUS_CLOSE_TRADE,
                             },
                         ],
-                        fx: [kr('USDKRW', -0.2)],
+                        fx: [kr('USDKRW', -1.2)],
                     },
                     t
                 )
@@ -410,22 +429,79 @@ describe('buildKrPreopenTitle', () => {
                     date: date(12, 11),
                     kr: t('indexChange', {
                         name: t('fxUsdKrw'),
-                        change: t('down', { pct: '0.20' }),
+                        change: t('down', { pct: '1.20' }),
                     }),
                     us: spx(t('up', { pct: '0.30' })),
                 })
             );
         });
 
+        it('멈춘 선물이 -5.55%인 날 환율 0.44%가 제목을 차지하지 않는다(간밤 미국 지수가 앞선다)', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        ...withUs,
+                        futures: [
+                            {
+                                ...row('KS200FUT', -5.55),
+                                asOf: PREVIOUS_CLOSE_TRADE,
+                            },
+                        ],
+                        fx: [kr('USDKRW', -0.44)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenWithTwo', {
+                    date: date(12, 11),
+                    first: spx(t('up', { pct: '0.30' })),
+                    second: ndx(t('down', { pct: '0.45' })),
+                })
+            );
+        });
+
+        it('환율이 1% 미만으로 움직이면 선물이 없어도 간밤 미국 지수를 앞세운다', () => {
+            expect(
+                buildKrPreopenTitle({ ...withUs, fx: [kr('USDKRW', -0.44)] }, t)
+            ).toBe(
+                t('krPreopenWithTwo', {
+                    date: date(12, 11),
+                    first: spx(t('up', { pct: '0.30' })),
+                    second: ndx(t('down', { pct: '0.45' })),
+                })
+            );
+        });
+
+        it('간밤 미국 지수가 없으면 작은 환율 등락이라도 날짜만 남기지 않고 환율을 싣는다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        sessionDate: '2026-12-11',
+                        usOvernight: null,
+                        fx: [kr('USDKRW', -0.44)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLeadOnly', {
+                    date: date(12, 11),
+                    kr: t('indexChange', {
+                        name: t('fxUsdKrw'),
+                        change: t('down', { pct: '0.44' }),
+                    }),
+                })
+            );
+        });
+
         it('선물이 없으면 원/달러 환율을 앞세운다', () => {
             expect(
-                buildKrPreopenTitle({ ...withUs, fx: [kr('USDKRW', -0.2)] }, t)
+                buildKrPreopenTitle({ ...withUs, fx: [kr('USDKRW', -1.2)] }, t)
             ).toBe(
                 t('krPreopenLead', {
                     date: date(12, 11),
                     kr: t('indexChange', {
                         name: t('fxUsdKrw'),
-                        change: t('down', { pct: '0.20' }),
+                        change: t('down', { pct: '1.20' }),
                     }),
                     us: spx(t('up', { pct: '0.30' })),
                 })
@@ -459,7 +535,7 @@ describe('buildKrPreopenTitle', () => {
                     {
                         ...withUs,
                         futures: [kr('NQ=F', 2.5)],
-                        fx: [kr('USDKRW', -0.2)],
+                        fx: [kr('USDKRW', -1.2)],
                     },
                     t
                 )
@@ -468,7 +544,7 @@ describe('buildKrPreopenTitle', () => {
                     date: date(12, 11),
                     kr: t('indexChange', {
                         name: t('fxUsdKrw'),
-                        change: t('down', { pct: '0.20' }),
+                        change: t('down', { pct: '1.20' }),
                     }),
                     us: spx(t('up', { pct: '0.30' })),
                 })
@@ -480,7 +556,7 @@ describe('buildKrPreopenTitle', () => {
                 buildKrPreopenTitle(
                     {
                         ...withUs,
-                        fx: [kr('JPYKRW', 3.1), kr('USDKRW', -0.2)],
+                        fx: [kr('JPYKRW', 3.1), kr('USDKRW', -1.2)],
                     },
                     t
                 )
@@ -489,7 +565,7 @@ describe('buildKrPreopenTitle', () => {
                     date: date(12, 11),
                     kr: t('indexChange', {
                         name: t('fxUsdKrw'),
-                        change: t('down', { pct: '0.20' }),
+                        change: t('down', { pct: '1.20' }),
                     }),
                     us: spx(t('up', { pct: '0.30' })),
                 })
@@ -529,6 +605,79 @@ describe('buildKrPreopenTitle', () => {
             );
         });
 
+        it('간밤 미국이 없고 멈춘 선물이 환율보다 크게 움직였으면 전 거래일 선물을 앞세운다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        sessionDate: '2026-12-14',
+                        usOvernight: null,
+                        futures: [
+                            {
+                                ...row('KS200FUT', -5.55),
+                                asOf: PREVIOUS_CLOSE_TRADE,
+                            },
+                        ],
+                        fx: [kr('USDKRW', -0.37)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLeadOnly', {
+                    date: date(12, 14),
+                    kr: t('indexChange', {
+                        name: t('futuresKospi200Previous'),
+                        change: t('down', { pct: '5.55' }),
+                    }),
+                })
+            );
+        });
+
+        it('간밤 미국이 없고 환율이 멈춘 선물보다 크게 움직였으면 환율을 앞세운다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        sessionDate: '2026-12-14',
+                        usOvernight: null,
+                        futures: [
+                            {
+                                ...row('KS200FUT', 0.2),
+                                asOf: PREVIOUS_CLOSE_TRADE,
+                            },
+                        ],
+                        fx: [kr('USDKRW', 1.2)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLeadOnly', {
+                    date: date(12, 14),
+                    kr: t('indexChange', {
+                        name: t('fxUsdKrw'),
+                        change: t('up', { pct: '1.20' }),
+                    }),
+                })
+            );
+        });
+
+        it('간밤 미국이 없고 환율 행도 없으면 멈춘 선물만 전 거래일로 밝혀 싣는다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        sessionDate: '2026-12-14',
+                        usOvernight: null,
+                        futures: [
+                            {
+                                ...row('KS200FUT', 0.2),
+                                asOf: PREVIOUS_CLOSE_TRADE,
+                            },
+                        ],
+                        fx: [],
+                    },
+                    t
+                )
+            ).toContain(t('futuresKospi200Previous'));
+        });
+
         it('한국 지표가 모두 없으면 예전처럼 간밤 두 지수를 싣는다', () => {
             expect(
                 buildKrPreopenTitle({ ...withUs, futures: [], fx: [] }, t)
@@ -543,7 +692,7 @@ describe('buildKrPreopenTitle', () => {
 
         it('제목이 한국 지표로 시작해 미국 마감 글 제목과 달라진다', () => {
             const krTitle = buildKrPreopenTitle(
-                { ...withUs, fx: [kr('USDKRW', -0.2)] },
+                { ...withUs, fx: [kr('USDKRW', -1.2)] },
                 t
             );
             const usTitle = buildArticleTitle(

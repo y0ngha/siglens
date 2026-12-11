@@ -353,3 +353,48 @@ describe('QuoteHeader 가격 0', () => {
         });
     });
 });
+
+describe('QuoteHeader — hideTicker', () => {
+    const KOSPI: QuoteHeaderData = {
+        symbol: 'KS11',
+        displayName: '코스피',
+        price: 5064.32,
+        changePercent: -5.36,
+    };
+
+    it('티커가 보조 제목인 카드에서 hideTicker면 티커를 그리지 않고 이름은 남긴다', () => {
+        render(
+            <QuoteHeader
+                tickerIsReadable={false}
+                currencySymbol=""
+                data={KOSPI}
+                hideTicker
+            />
+        );
+        expect(screen.queryByText('KS11')).not.toBeInTheDocument();
+        expect(screen.getByText('코스피')).toBeInTheDocument();
+    });
+
+    it('hideTicker를 넘기지 않으면 보조 자리에 티커가 그대로 뜬다', () => {
+        render(
+            <QuoteHeader
+                tickerIsReadable={false}
+                currencySymbol=""
+                data={KOSPI}
+            />
+        );
+        expect(screen.getByText('KS11')).toBeInTheDocument();
+    });
+
+    it('티커가 주 제목인 카드(tickerIsReadable)는 hideTicker여도 티커를 지우지 않는다', () => {
+        render(
+            <QuoteHeader
+                tickerIsReadable
+                currencySymbol="$"
+                data={BASE}
+                hideTicker
+            />
+        );
+        expect(screen.getByText('AAPL')).toBeInTheDocument();
+    });
+});

@@ -233,6 +233,52 @@ describe('mergeOverlappingChanges', () => {
         ]);
     });
 
+    it('같은 변을 같은 방향으로 넘은 선은 한 줄로 합쳐 가격을 이어 말한다(저항선 둘)', () => {
+        const second = { ...resistanceDown, price: 352.5 };
+        const trendLine: MailAlertChange = {
+            kind: 'trend',
+            from: 'bullish',
+            to: 'neutral',
+        };
+
+        expect(
+            mergeOverlappingChanges([resistanceDown, trendLine, second])
+        ).toEqual([
+            { ...resistanceDown, price: 351.17, alsoPrices: [352.5] },
+            trendLine,
+        ]);
+    });
+
+    it('같은 가격이 둘이면 한 번만 말하고 방향이나 변이 다르면 합치지 않는다', () => {
+        const trendLine: MailAlertChange = {
+            kind: 'trend',
+            from: 'bullish',
+            to: 'neutral',
+        };
+        const resistanceUp = { ...resistanceDown, direction: 'up' as const };
+
+        expect(
+            mergeOverlappingChanges([
+                trendLine,
+                resistanceDown,
+                { ...resistanceDown },
+            ])
+        ).toEqual([trendLine, resistanceDown]);
+        expect(
+            mergeOverlappingChanges([
+                trendLine,
+                resistanceDown,
+                resistanceUp,
+                { ...resistanceUp, side: 'support' as const },
+            ])
+        ).toEqual([
+            trendLine,
+            resistanceDown,
+            resistanceUp,
+            { ...resistanceUp, side: 'support' },
+        ]);
+    });
+
     describe('경계', () => {
         const supportUp: MailAlertChange = { ...supportDown, direction: 'up' };
         const resistanceUp: MailAlertChange = {
@@ -308,9 +354,10 @@ describe('mergeOverlappingChanges', () => {
             expect(
                 mergeOverlappingChanges([supportUp, resistanceDown])
             ).toEqual([supportUp, resistanceDown]);
+            // 같은 줄 둘은 저항선 아래 줄끼리 서로 지우지 않고, 같은 가격이라 한 줄로 합친다.
             expect(
                 mergeOverlappingChanges([resistanceDown, resistanceDown])
-            ).toEqual([resistanceDown, resistanceDown]);
+            ).toEqual([resistanceDown]);
         });
 
         it('저항선 위 줄(up)은 지우지 않는다', () => {

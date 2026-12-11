@@ -14,6 +14,7 @@ import {
     localeAlternatesFrom,
     localePageRobots,
     localePageSocial,
+    routeOgImageUrl,
 } from '@/shared/lib/seoAlternates';
 import { GuideUnavailablePage } from '@/views/guide/GuideUnavailablePage';
 
@@ -94,6 +95,10 @@ export async function guideEntryMetadata({
             title: brandTitle(entry.seoTitle, locale),
             description: entry.seoDescription,
             type: 'article',
+            // 시장 용어 해설만 자기 공유 카드가 있다(`[slug]/opengraph-image`). 다른 분류는 공용 이미지다.
+            ...(entry.category === 'macro'
+                ? { image: routeOgImageUrl(path) }
+                : {}),
         }),
     };
 }

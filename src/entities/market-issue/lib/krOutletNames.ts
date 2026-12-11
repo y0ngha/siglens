@@ -55,3 +55,6 @@ export const KR_OUTLET_NAMES: Readonly<Record<string, string>> = {
     'metroseoul.co.kr': '메트로신문',
     'moneys.co.kr': '머니S',
 };
+
+/** 원문 도메인으로 매체를 못 찾은 네이버 시장 뉴스를 화면(한국어)에서 부르는 이름. 영어 브랜드 `Naver News`를 한국어 화면에 그대로 보이지 않는다. */
+export const NAVER_NEWS_DISPLAY_NAME = '네이버 뉴스';

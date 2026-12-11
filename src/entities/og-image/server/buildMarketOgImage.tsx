@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { SITE_NAME } from '@/shared/config/brand';
-import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
+import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
 import {
     OG_ACCENT,
     OG_BG,
@@ -21,7 +21,7 @@ export interface MarketOgMove {
 }
 
 export interface MarketOgImageOptions {
-    /** 날짜 줄(`2026년 12월 9일`). 카드 맨 위에 보인다. */
+    /** 날짜 줄(`2026년 12월 9일`). 카드 맨 위에 보인다. 날짜가 없는 허브 카드는 빈 문자열이다. */
     readonly dateLabel: string;
     /** 글·이슈 제목. 길면 글자 크기를 줄인다. */
     readonly title: string;
@@ -29,6 +29,10 @@ export interface MarketOgImageOptions {
     readonly moves: readonly MarketOgMove[];
     /** 기본값은 CDN 장기 캐시다(`OG_IMAGE_CACHE_CONTROL`). */
     readonly cacheControl?: string;
+    /**
+     * 제목을 그릴 폰트의 로케일. 글·이슈는 본문이 한국어 전용이라 기본값(한국어)이고, 로케일별 제목을 가진 허브(`/market`)만 넘긴다.
+     */
+    readonly locale?: Locale;
 }
 
 /**
@@ -57,8 +61,9 @@ export async function buildMarketOgImage({
     title,
     moves,
     cacheControl = OG_IMAGE_CACHE_CONTROL,
+    locale = DEFAULT_LOCALE,
 }: MarketOgImageOptions): Promise<ImageResponse> {
-    const font = await loadOgFont(DEFAULT_LOCALE);
+    const font = await loadOgFont(locale);
     const titleSize =
         [...title].length > LONG_TITLE_CHARS
             ? LONG_TITLE_FONT_SIZE

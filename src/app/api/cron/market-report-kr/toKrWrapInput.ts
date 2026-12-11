@@ -23,6 +23,7 @@ import {
     formatLevel,
     formatSignedPct,
     formatValue,
+    recapWithSessionDate,
 } from '../market-report/toMarketWrapInput';
 import { toWrapActiveIssues } from '../market-report/toWrapActiveIssues';
 
@@ -126,7 +127,11 @@ function usOvernightInput(
 ): MarketWrapUsOvernight | undefined {
     if (overnight === null) return undefined;
     return {
-        summary: overnight.title,
+        summary: recapWithSessionDate(
+            overnight.sessionDate,
+            overnight.title,
+            '(미국 현지)'
+        ),
         rows: overnight.rows.map(row => ({
             label: row.nameKo,
             value: formatLevel(row.price),
@@ -138,9 +143,10 @@ function usOvernightInput(
 
 function nullableValue(
     value: number | null,
-    unit: string | null
+    unit: string | null,
+    event: string
 ): string | null {
-    return value === null ? null : formatValue(value, unit);
+    return value === null ? null : formatValue(value, unit, event);
 }
 
 function missingNames(missing: readonly string[]): string[] {
@@ -181,9 +187,17 @@ export function toKrMarketWrapInput(
                 : [
                       {
                           name: row.nameKo,
-                          actual: formatValue(row.actual, row.unit),
-                          estimate: nullableValue(row.estimate, row.unit),
-                          previous: nullableValue(row.previous, row.unit),
+                          actual: formatValue(row.actual, row.unit, row.event),
+                          estimate: nullableValue(
+                              row.estimate,
+                              row.unit,
+                              row.event
+                          ),
+                          previous: nullableValue(
+                              row.previous,
+                              row.unit,
+                              row.event
+                          ),
                           interpretation: row.interpretationKo,
                       },
                   ]
@@ -265,7 +279,10 @@ export function toKrMarketPreopenInput(
             ? {}
             : {
                   previousClose: {
-                      summary: snapshot.previousClose.title,
+                      summary: recapWithSessionDate(
+                          snapshot.previousClose.sessionDate,
+                          snapshot.previousClose.title
+                      ),
                       url: snapshot.previousClose.path,
                   },
               }),
