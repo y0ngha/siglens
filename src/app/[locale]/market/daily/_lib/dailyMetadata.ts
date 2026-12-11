@@ -29,6 +29,14 @@ interface DailyMetadataInput {
     readonly absoluteTitle?: boolean;
     /** 허브만: RSS 발견 링크. 색인 대상일 때만 붙는다. */
     readonly withRssLink?: boolean;
+    /**
+     * 글만: `article:published_time`·`article:modified_time`. JSON-LD(`buildMarketArticleJsonLd`)의 `datePublished`·
+     * `dateModified`와 같은 값(`publishedAt`·`updatedAt`)을 넘긴다. `type`이 `article`일 때만 실린다.
+     */
+    readonly articleTimes?: {
+        readonly publishedAt: string | null;
+        readonly updatedAt: string;
+    };
 }
 
 /**
@@ -52,6 +60,7 @@ export function buildDailyMetadata({
     type,
     withRssLink = false,
     absoluteTitle = true,
+    articleTimes,
 }: DailyMetadataInput): Metadata {
     // RSS는 한국어 피드다 — 다른 로케일 화면이 한국어 피드를 구독 대상으로 광고하지 않는다(`rssAlternateTypes`).
     const rssTypes =
@@ -71,6 +80,15 @@ export function buildDailyMetadata({
             title: brandTitle(title, DEFAULT_LOCALE),
             description,
             type,
+            articleTimes:
+                articleTimes === undefined
+                    ? undefined
+                    : {
+                          ...(articleTimes.publishedAt === null
+                              ? {}
+                              : { publishedTime: articleTimes.publishedAt }),
+                          modifiedTime: articleTimes.updatedAt,
+                      },
         }),
     };
 }

@@ -10,6 +10,7 @@ import type {
 import { SITE_NAME } from '@/shared/config/brand';
 import { DEFAULT_LOCALE, LOCALE_HREFLANG } from '@/shared/i18n/locales';
 import {
+    buildArticlePublisherJsonLd,
     buildBreadcrumbJsonLd,
     ORGANIZATION_JSON_LD_ID,
     SITE_URL,
@@ -20,7 +21,6 @@ import {
  * 않는다(색인 대상이 아닌 페이지가 정식 `Article`이라고 주장하지 않는다). 그래서 주소와 언어는 기본 로케일로 고정한다.
  */
 const WEBSITE_REF = { '@type': 'WebSite', '@id': `${SITE_URL}#website` };
-const ARTICLE_IMAGE_URL = `${SITE_URL}/og-image.png`;
 const ARTICLE_LANGUAGE = LOCALE_HREFLANG[DEFAULT_LOCALE];
 
 /**
@@ -48,7 +48,8 @@ type ArticleJsonLdSource = Pick<
 >;
 
 /**
- * 글의 `Article`. `datePublished`는 **최초 발행 시각**이고 `dateModified`는 마지막 변경(표 스냅샷 갱신 포함)이다.
+ * 글의 `NewsArticle`(장 마감·장 시작 전, 미국·한국 공통). 그날 시세와 뉴스를 날짜 단위로 전하는 글이라 `Article`보다 구체적인
+ * 유형이다. `datePublished`는 **최초 발행 시각**이고 `dateModified`는 마지막 변경(표 스냅샷 갱신 포함)이다.
  * 발행 시각을 모르는 행은 `datePublished`를 빈 문자열로 둔다 — 요청 시각으로 채우면 거짓이 되고, 빈 값은 발행 직전
  * SEO 자가 점검(`seoSelfCheck`의 `jsonld_missing_field`)이 잡아 색인 대상에서 뺀다.
  */
@@ -59,7 +60,7 @@ export function buildMarketArticleJsonLd(
     const url = articleUrl(article);
     return {
         '@context': 'https://schema.org',
-        '@type': 'Article',
+        '@type': 'NewsArticle',
         '@id': `${url}#article`,
         headline: article.title,
         description,
@@ -69,9 +70,10 @@ export function buildMarketArticleJsonLd(
         datePublished: article.publishedAt ?? '',
         dateModified: article.updatedAt,
         isPartOf: WEBSITE_REF,
-        image: ARTICLE_IMAGE_URL,
+        // og:image와 같은 글별 공유 카드(`opengraph-image` 라우트)다. 사이트 공통 이미지가 아니다.
+        image: `${url}/opengraph-image`,
         author: PUBLISHER_REF,
-        publisher: { '@id': ORGANIZATION_JSON_LD_ID },
+        publisher: buildArticlePublisherJsonLd(),
     };
 }
 

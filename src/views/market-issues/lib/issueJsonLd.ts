@@ -1,8 +1,16 @@
-import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
+import {
+    MARKET_ISSUES_PATH,
+    marketIssuePath,
+} from '@/entities/market-issue/lib/issuePaths';
+import {
+    issueModifiedAt,
+    issuePublishedAt,
+} from '@/entities/market-issue/lib/issuePublishedAt';
 import type { MarketIssueRecord } from '@/entities/market-issue/model';
 import { SITE_NAME } from '@/shared/config/brand';
 import { DEFAULT_LOCALE, LOCALE_HREFLANG } from '@/shared/i18n/locales';
 import {
+    buildArticlePublisherJsonLd,
     buildBreadcrumbJsonLd,
     ORGANIZATION_JSON_LD_ID,
     SITE_URL,
@@ -13,7 +21,6 @@ import {
  * 기본 로케일로 고정한다(`views/market-daily/lib/articleJsonLd.ts`와 같은 이유).
  */
 const WEBSITE_REF = { '@type': 'WebSite', '@id': `${SITE_URL}#website` };
-const ARTICLE_IMAGE_URL = `${SITE_URL}/og-image.png`;
 
 /** 글쓴이는 사람이 아니라 사이트다: 기사 묶음을 규칙으로 고르고 AI가 문장으로 정리한 글이다. */
 const PUBLISHER_REF = {
@@ -24,12 +31,13 @@ const PUBLISHER_REF = {
 
 type IssueJsonLdSource = Pick<
     MarketIssueRecord,
-    'slug' | 'titleKo' | 'firstSeen' | 'lastSeen'
+    'slug' | 'titleKo' | 'firstSeen' | 'lastSeen' | 'verification'
 >;
 
 /**
- * 이슈의 `Article`. `datePublished`는 이슈가 처음 보도된 시각(`first_seen`)이고 `dateModified`는 마지막 기사 시각
- * (`last_seen`)이다. 요청 시각을 쓰지 않는다: 이슈가 이어지는 동안 같은 주소가 갱신되고, 그 갱신이 마지막 기사 시각이다.
+ * 이슈의 `Article`. `datePublished`는 페이지가 공개된 시각(브리프가 검증을 통과한 시각, `issuePublishedAt`)이고 `dateModified`는
+ * 페이지가 마지막으로 바뀐 시각(`issueModifiedAt`: 마지막 기사, 브리프 검증, 해설 중 가장 늦은 것)이다. 첫 기사 시각(`first_seen`)은 페이지가 생기기 전이라 쓰지 않는다(통과 기록이 없는 옛 행만
+ * 그 값으로 대신한다). 요청 시각을 쓰지 않는다: 이슈가 이어지는 동안 같은 주소가 갱신되고, 그 갱신이 마지막 기사 시각이다.
  */
 export function buildMarketIssueJsonLd(
     issue: IssueJsonLdSource,
@@ -45,23 +53,29 @@ export function buildMarketIssueJsonLd(
         url,
         mainEntityOfPage: { '@type': 'WebPage', '@id': url },
         inLanguage: LOCALE_HREFLANG[DEFAULT_LOCALE],
-        datePublished: issue.firstSeen,
-        dateModified: issue.lastSeen,
+        datePublished: issuePublishedAt(issue),
+        dateModified: issueModifiedAt(issue),
         isPartOf: WEBSITE_REF,
-        image: ARTICLE_IMAGE_URL,
+        // og:image와 같은 이슈별 공유 카드(`opengraph-image` 라우트)다. 사이트 공통 이미지가 아니다.
+        image: `${url}/opengraph-image`,
         author: PUBLISHER_REF,
-        publisher: { '@id': ORGANIZATION_JSON_LD_ID },
+        publisher: buildArticlePublisherJsonLd(),
     };
 }
 
-/** 화면의 `Breadcrumb`에 보이는 글자와 같은 이름을 쓴다(`buildBreadcrumbJsonLd` JSDoc). */
+/**
+ * 화면의 `Breadcrumb`에 보이는 글자와 같은 이름을 쓴다(`buildBreadcrumbJsonLd` JSDoc): 시장 분석 > 주요 이슈 > 이슈 제목.
+ * 홈은 `buildBreadcrumbJsonLd`가 앞에 붙인다.
+ */
 export function buildMarketIssueBreadcrumbJsonLd(
     marketName: string,
+    issuesName: string,
     issue: Pick<MarketIssueRecord, 'slug' | 'titleKo'>
 ): Record<string, unknown> {
     return buildBreadcrumbJsonLd(
         [
             { name: marketName, url: '/market' },
+            { name: issuesName, url: MARKET_ISSUES_PATH },
             { name: issue.titleKo, url: marketIssuePath(issue.slug) },
         ],
         DEFAULT_LOCALE

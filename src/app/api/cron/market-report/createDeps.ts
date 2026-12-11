@@ -41,6 +41,7 @@ import { collectUsCloseSnapshot } from './collectUsCloseSnapshot';
 import { collectUsPreopenSnapshot } from './collectUsPreopenSnapshot';
 import { coreMarketWrapComposer } from './coreMarketWrapComposer';
 import { dataOnlyComposer } from './marketWrapComposer';
+import { CROSS_KIND_LIMIT } from './publishMarketArticle';
 import type { MarketReportDeps } from './runMarketReport';
 
 /** 일반 뉴스 적재 때 한 번에 AI로 보강할 기사 수(plan §3: `analyzeLimit: 8`). */
@@ -125,6 +126,8 @@ export function createMarketReportDeps(): MarketReportDeps {
             isIndexNowEnabled()
                 ? enqueueIndexNow(entries, now)
                 : Promise.resolve(0),
+        listRecentAcrossKinds: since =>
+            repository.listRecentPublishedAcrossKinds(since, CROSS_KIND_LIMIT),
         notify: notifyOperator,
         // 장 시작 전 글은 스위치(`MARKET_PREOPEN_ENABLED`, 기본 꺼짐)가 켜졌을 때만 엮는다. 없으면 크론은 마감 글만 다룬다.
         preopen: isMarketPreopenEnabled()

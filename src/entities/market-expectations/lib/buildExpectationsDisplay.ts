@@ -42,6 +42,7 @@ import {
 import { parseRangeLabel } from '@/entities/market-expectations/lib/parseRangeLabel';
 import { isSensitiveQuestion } from '@/entities/market-expectations/lib/sensitiveQuestion';
 import { buildTrackRecord } from '@/entities/market-expectations/lib/trackRecord';
+import { tradingAdjustedAgeMs } from '@/entities/market-expectations/lib/tradingAdjustedAge';
 import type {
     ExpectationOutcome,
     MarketExpectation,
@@ -54,7 +55,11 @@ import {
 } from '@/shared/config/marketExpectations';
 import { ISO_DATE_LENGTH, MS_PER_HOUR } from '@/shared/config/time';
 
-/** 금리 구역의 `asOf`가 이보다 오래되면 한국어 화면도 색인하지 않는다(선물 값이 하루 넘게 멈춘 것). */
+/**
+ * 금리 구역의 `asOf`가 이보다 오래되면 한국어 화면도 색인하지 않는다(선물 값이 하루 넘게 멈춘 것). `asOf`는 시세 시각이 아니라
+ * **수집 시각**이다(`loadZq`·소스별 로더가 `now`를 박는다). 나이는 미국 정규장이 쉬는 날(주말·NYSE 휴장일)의 시간을 뺀 값으로
+ * 잰다(`tradingAdjustedAgeMs`) — 마지막 개장일 수집값이 주말 동안 낡았다고 noindex가 되지 않게 한다.
+ */
 export const INDEXABLE_MAX_AGE_HOURS = 26;
 /** 색인하려면 있어야 하는 구역 수. 얇은 페이지를 색인에 올리지 않는다. */
 export const INDEXABLE_MIN_SECTIONS = 3;
@@ -976,7 +981,7 @@ function titleFactOf(rows: readonly ExpectationRowModel[]): TitleFact | null {
 function isIndexable(sections: readonly DisplaySection[], now: Date): boolean {
     const rates = sections.find(section => section.id === 'rates');
     if (rates === undefined) return false;
-    const ageMs = now.getTime() - Date.parse(rates.asOf);
+    const ageMs = tradingAdjustedAgeMs(Date.parse(rates.asOf), now.getTime());
     return (
         Number.isFinite(ageMs) &&
         ageMs < INDEXABLE_MAX_AGE_HOURS * MS_PER_HOUR &&

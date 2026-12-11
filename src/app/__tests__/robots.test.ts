@@ -459,6 +459,12 @@ describe('robots', () => {
                 // 뉴스 허브(기존 규칙 유지)
                 '/ko/news/opengraph-image',
                 '/ko/news/stock/opengraph-image',
+                // 시장 글·주요 이슈(MARKET_SOCIAL_IMAGE_ALLOW)
+                '/ko/market/daily/us/2026-12-09/opengraph-image',
+                '/ko/market/daily/us/2026-12-09/preopen/opengraph-image',
+                '/ko/market/daily/kr/2026-12-11/opengraph-image',
+                '/ko/market/daily/kr/2026-12-11/preopen/opengraph-image',
+                '/ko/market/issues/us-ppi-2026-11-20261210/opengraph-image',
             ];
             const BLOCKED = [
                 // 항상 noindex인 탭 7종 — 더 긴 Disallow가 이긴다
@@ -475,6 +481,10 @@ describe('robots', () => {
                 '/ko/AAPL/twitter-image',
                 '/ko/AAPL/news/twitter-image',
                 '/ko/AAPL/options/twitter-image',
+                // 시장 글·이슈 이미지도 비-ko 로케일과 twitter-image는 계속 막는다
+                '/en/market/daily/us/2026-12-09/opengraph-image',
+                '/en/market/issues/us-ppi-2026-11-20261210/opengraph-image',
+                '/ko/market/daily/us/2026-12-09/twitter-image',
                 // 비-ko 로케일, 접두사 없는 형태
                 '/en/AAPL/opengraph-image',
                 '/en/AAPL/news/opengraph-image',
@@ -490,6 +500,13 @@ describe('robots', () => {
 
             it.each(BLOCKED)('차단: %s', path => {
                 expect(isAllowedForGooglebot(path)).toBe(false);
+            });
+
+            it('시장 글·이슈 OG는 종목 규칙(`/ko/*/opengraph-image`)과 별개로 더 긴 Allow로 적혀 있다', () => {
+                const group = findGroupByUserAgent(robots().rules, 'Googlebot');
+                const allow = [group?.allow ?? []].flat();
+                expect(allow).toContain('/ko/market/daily/*/opengraph-image');
+                expect(allow).toContain('/ko/market/issues/*/opengraph-image');
             });
 
             it('Allow가 `/ko/*/opengraph-image`로 시작하고 noindex 탭 7종 + 공유 카드의 더 긴 Disallow가 짝으로 있다', () => {

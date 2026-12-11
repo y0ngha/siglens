@@ -244,6 +244,34 @@ describe('seoSelfCheck', () => {
                 }).reasons
             ).toEqual(['too_similar']);
         });
+
+        it('다른 종류 글과의 유사도는 같은 임계값에서 too_similar_cross_kind다(직전 글 점검과 별개 이유)', () => {
+            expect(
+                seoSelfCheck({
+                    ...PASSING,
+                    crossKindSimilarity: NARRATIVE_SIMILARITY_THRESHOLD - 0.01,
+                }).reasons
+            ).toEqual([]);
+            expect(
+                seoSelfCheck({
+                    ...PASSING,
+                    crossKindSimilarity: NARRATIVE_SIMILARITY_THRESHOLD,
+                }).reasons
+            ).toEqual(['too_similar_cross_kind']);
+            expect(
+                seoSelfCheck({
+                    ...PASSING,
+                    similarity: 0.9,
+                    crossKindSimilarity: 0.9,
+                }).reasons
+            ).toEqual(['too_similar', 'too_similar_cross_kind']);
+        });
+
+        it('다른 종류 글을 비교하지 않았으면(null·생략) 걸리지 않는다', () => {
+            expect(
+                seoSelfCheck({ ...PASSING, crossKindSimilarity: null }).reasons
+            ).toEqual([]);
+        });
     });
 
     it('여러 조건이 걸리면 이유를 모두 돌려준다', () => {

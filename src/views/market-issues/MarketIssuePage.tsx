@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
 import type { ExpectationRowModel } from '@/entities/market-expectations/lib/displayModel';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
+import { MARKET_ISSUES_PATH } from '@/entities/market-issue/lib/issuePaths';
 import {
     toReactionRows,
     type IssueLabelTranslator,
@@ -124,6 +125,10 @@ export async function MarketIssuePage({
                 className={READING_COLUMN_CLASSES}
                 trail={[
                     { label: t('breadcrumbMarket'), href: '/market' },
+                    {
+                        label: t('breadcrumbIssues'),
+                        href: MARKET_ISSUES_PATH,
+                    },
                     { label: issue.titleKo },
                 ]}
             />

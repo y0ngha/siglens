@@ -10,6 +10,7 @@ import {
     BASELINE_DISALLOW,
     GOOGLE_NON_SEARCH_USER_AGENTS,
     HUB_SOCIAL_IMAGE_ALLOW,
+    MARKET_SOCIAL_IMAGE_ALLOW,
     NOINDEX_TAB_OG_DISALLOW,
     PARASITE_BOT_USER_AGENTS,
     SHARE_OG_DISALLOW,
@@ -45,6 +46,7 @@ export default function robots(): MetadataRoute.Robots {
                 allow: [
                     ...BASELINE_ALLOW,
                     ...HUB_SOCIAL_IMAGE_ALLOW,
+                    ...MARKET_SOCIAL_IMAGE_ALLOW,
                     ...SYMBOL_OG_ALLOW,
                 ],
                 disallow: [

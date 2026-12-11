@@ -15,6 +15,7 @@ export const SEO_REASON_LABELS: Record<SeoSelfCheckReason, string> = {
     jsonld_missing_field: '구조화 데이터 필드 누락',
     duplicate_session: '같은 날 글이 이미 있음',
     too_similar: '직전 글과 너무 비슷함',
+    too_similar_cross_kind: '같은 날 다른 종류 글과 너무 비슷함',
 };
 
 /** 이유 코드를 이름으로. 모르는 코드(옛 기록이나 새 점검)는 코드 그대로 둔다. */

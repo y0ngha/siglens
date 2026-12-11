@@ -182,6 +182,19 @@ export const HUB_SOCIAL_IMAGE_ALLOW = LOCALES.flatMap(locale =>
 );
 
 /**
+ * 시장 글(`/market/daily/{us|kr}/{date}`·`…/preopen`)과 주요 이슈(`/market/issues/{slug}`)의 한국어 OG 이미지를 Googlebot에 명시적으로
+ * 허용한다. 글·이슈마다 한 장씩이라 하루 4장 + 이슈 몇 건이고(연간 약 1.5천 장), Discover·이미지 검색 카드가 이 이미지를 쓴다.
+ *
+ * `SYMBOL_OG_ALLOW`(`/ko/*​/opengraph-image`)가 이미 같은 경로를 열지만 그 패턴은 종목 이미지의 물량 때문에 좁혀질 수 있는 규칙이다.
+ * 시장 글 이미지가 그 변경에 딸려 닫히지 않도록 뉴스 허브(`HUB_SOCIAL_IMAGE_ALLOW`)처럼 경로를 따로 적는다. 비-ko 로케일은 한국어
+ * 본문을 noindex로 보여 줄 뿐이라 열지 않는다.
+ */
+export const MARKET_SOCIAL_IMAGE_ALLOW = [
+    `/${DEFAULT_LOCALE}/market/daily/*/opengraph-image`,
+    `/${DEFAULT_LOCALE}/market/issues/*/opengraph-image`,
+];
+
+/**
  * 종목 **색인 탭**(차트·뉴스·공포탐욕)의 한국어 OG 이미지만 Googlebot에 되돌려 준다.
  *
  * Googlebot 그룹이 `/*​/opengraph-image`를 막은 근거(크롤 예산 61GB)는 색인되지 않는 탭과

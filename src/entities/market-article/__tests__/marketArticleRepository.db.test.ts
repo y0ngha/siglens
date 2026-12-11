@@ -469,6 +469,80 @@ describe.skipIf(!URL)(
             });
         });
 
+        describe('listRecentPublishedAcrossKinds', () => {
+            const NOW = new Date('2026-12-11T00:00:00Z');
+            const hoursAgo = (hours: number) =>
+                new Date(NOW.getTime() - hours * 3_600_000);
+
+            it('발행 시각이 창 안인 발행 글을 종류·시장 무관하게 최근 발행 순으로 돌려준다', async () => {
+                await repo.upsert(
+                    published('2026-12-10', { publishedAt: hoursAgo(20) })
+                );
+                await repo.upsert(
+                    preopenPublished('2026-12-10', {
+                        publishedAt: hoursAgo(2),
+                    })
+                );
+                await repo.upsert(
+                    krPublished('2026-12-10', { publishedAt: hoursAgo(10) })
+                );
+
+                const rows = await repo.listRecentPublishedAcrossKinds(
+                    hoursAgo(36),
+                    10
+                );
+
+                expect(rows.map(row => [row.market, row.kind])).toEqual([
+                    ['us', 'preopen'],
+                    ['kr', 'close'],
+                    ['us', 'close'],
+                ]);
+                expect(rows[0]?.narrative).not.toBeNull();
+            });
+
+            it('창 밖의 글, 발행하지 않은 글(data_only·failed), 다른 로케일은 뺀다', async () => {
+                await repo.upsert(
+                    published('2026-12-08', { publishedAt: hoursAgo(40) })
+                );
+                await repo.upsert({
+                    ...dataOnly('2026-12-10'),
+                    publishedAt: hoursAgo(1),
+                });
+                await repo.upsert(failed('2026-12-09'));
+                await repo.upsert(
+                    published('2026-12-10', {
+                        locale: 'en',
+                        publishedAt: hoursAgo(1),
+                    })
+                );
+
+                await expect(
+                    repo.listRecentPublishedAcrossKinds(hoursAgo(36), 10)
+                ).resolves.toEqual([]);
+            });
+
+            it('창 경계는 포함이고 limit만큼만 읽는다', async () => {
+                await repo.upsert(
+                    published('2026-12-09', { publishedAt: hoursAgo(36) })
+                );
+                await repo.upsert(
+                    krPublished('2026-12-10', { publishedAt: hoursAgo(1) })
+                );
+
+                const all = await repo.listRecentPublishedAcrossKinds(
+                    hoursAgo(36),
+                    10
+                );
+                const one = await repo.listRecentPublishedAcrossKinds(
+                    hoursAgo(36),
+                    1
+                );
+
+                expect(all).toHaveLength(2);
+                expect(one.map(row => row.market)).toEqual(['kr']);
+            });
+        });
+
         describe('listWeeklyRows', () => {
             beforeEach(async () => {
                 await repo.upsert(published('2026-12-01'));
@@ -907,12 +981,20 @@ describe.skipIf(!URL)(
                 });
             });
 
-            it('주간 점검 행은 미국 글만 센다(한국 글은 따로 점검하지 않는다)', async () => {
+            it('주간 점검 행에 한국 글도 시장 값과 함께 싣는다(시장·종류별로 따로 센다)', async () => {
                 await repo.upsert(krPublished('2026-12-11'));
+                await repo.upsert(krPreopenPublished('2026-12-11'));
+                await repo.upsert(published('2026-12-10'));
 
-                await expect(
-                    repo.listWeeklyRows('2026-12-01')
-                ).resolves.toEqual([]);
+                const rows = await repo.listWeeklyRows('2026-12-01');
+
+                expect(
+                    rows.map(row => [row.market, row.kind, row.sessionDate])
+                ).toEqual([
+                    ['kr', 'close', '2026-12-11'],
+                    ['kr', 'preopen', '2026-12-11'],
+                    ['us', 'close', '2026-12-10'],
+                ]);
             });
 
             it('국채 표 갱신은 한국 글을 건드리지 않는다', async () => {

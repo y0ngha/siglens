@@ -18,6 +18,8 @@ import { DrizzleGeneratedGuideRepository } from '@/entities/macro-explainer/api/
 import { EXPLAINER_TOPICS } from '@/entities/macro-explainer/lib/explainerTopics';
 import { DrizzleMarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
 import { marketIssueCacheTag } from '@/entities/market-issue/lib/issueCacheTags';
+import { isIndexNowEnabled } from '@/shared/api/indexNow';
+import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { GUIDE_TOPIC_DEMAND_WINDOW_MS } from '@/shared/config/guideTopicDemand';
 import { getDatabaseClient } from '@/shared/db/client';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
@@ -61,6 +63,11 @@ export function createExplainerDeps(): ExplainerDeps {
         createAudit: sources => createExplainerAudit(sources),
         auditModel: hasAuditKey ? EXPLAINER_AUDIT_MODEL : null,
         revalidate: () => revalidateTag(GUIDE_CACHE_TAG, 'max'),
+        // 운영 호스트에서만 제출한다(`isIndexNowEnabled`). 로컬·프리뷰는 대기열도 건드리지 않는다.
+        enqueueIndexNow: (entries, now) =>
+            isIndexNowEnabled()
+                ? enqueueIndexNow(entries, now)
+                : Promise.resolve(0),
         notify: notifyOperator,
     };
 }
@@ -78,6 +85,10 @@ export function createIssueExplainerDeps(): IssueExplainerDeps {
         createAudit: sources => createExplainerAudit(sources),
         revalidateIssue: slug =>
             revalidateTag(marketIssueCacheTag(slug), 'max'),
+        enqueueIndexNow: (entries, now) =>
+            isIndexNowEnabled()
+                ? enqueueIndexNow(entries, now)
+                : Promise.resolve(0),
         notify: notifyOperator,
     };
 }

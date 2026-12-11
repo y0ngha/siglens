@@ -459,9 +459,13 @@ describe('createKrMarketReportDeps', () => {
         });
     });
 
-    it('개장 전 제목은 간밤 미국 지수의 등락으로 만든다', async () => {
+    it('개장 전 제목은 한국 지표(환율)를 앞세우고 간밤 S&P 500을 뒤에 둔다', async () => {
         const messages: Record<string, string> = {
             krPreopen: '{date} 코스피 개장 전',
+            krPreopenLead: '{date} 코스피 개장 전: {kr}, 간밤 {us}',
+            krPreopenLeadOnly: '{date} 코스피 개장 전: {kr}',
+            futuresKospi200: '코스피 200 선물',
+            fxUsdKrw: '원/달러 환율',
             krPreopenWithOne: '{date} 코스피 개장 전: 간밤 {index}',
             krPreopenWithTwo: '{date} 코스피 개장 전: 간밤 {first}, {second}',
             date: '{month}월 {day}일',
@@ -486,7 +490,7 @@ describe('createKrMarketReportDeps', () => {
         );
 
         expect(title).toBe(
-            '12월 11일 코스피 개장 전: 간밤 S&P 500 보합, 나스닥 0.16% 상승'
+            '12월 11일 코스피 개장 전: 원/달러 환율 0.31% 상승, 간밤 S&P 500 보합'
         );
     });
 

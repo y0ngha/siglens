@@ -78,6 +78,7 @@ interface Harness {
     run: ReturnType<typeof vi.fn>;
     createAudit: ReturnType<typeof vi.fn>;
     revalidate: ReturnType<typeof vi.fn>;
+    enqueueIndexNow: ReturnType<typeof vi.fn>;
     notify: ReturnType<typeof vi.fn>;
 }
 
@@ -98,6 +99,7 @@ function harness(overrides: Partial<ExplainerDeps> = {}): Harness {
     const audit = vi.fn();
     const createAudit = vi.fn().mockReturnValue(audit);
     const revalidate = vi.fn();
+    const enqueueIndexNow = vi.fn().mockResolvedValue(1);
     const notify = vi.fn().mockResolvedValue(true);
     const deps: ExplainerDeps = {
         repository,
@@ -109,6 +111,7 @@ function harness(overrides: Partial<ExplainerDeps> = {}): Harness {
         createAudit,
         auditModel: 'deepseek-v4.1-flash',
         revalidate,
+        enqueueIndexNow,
         notify,
         ...overrides,
     };
@@ -119,6 +122,7 @@ function harness(overrides: Partial<ExplainerDeps> = {}): Harness {
         run,
         createAudit,
         revalidate,
+        enqueueIndexNow,
         notify,
     };
 }
@@ -383,6 +387,35 @@ describe('runExplainer', () => {
             expect(h.notify).not.toHaveBeenCalled();
         });
 
+        it('색인 대상인 새 해설 주소를 IndexNow 대기열에 넣는다(가이드 항목 주기 + 여유)', async () => {
+            const h = harness();
+
+            await runExplainer(h.deps, options());
+
+            expect(h.enqueueIndexNow).toHaveBeenCalledTimes(1);
+            expect(h.enqueueIndexNow).toHaveBeenCalledWith(
+                [
+                    {
+                        url: 'https://siglens.io/guide/macro/cpi',
+                        notBeforeMs:
+                            NOW.getTime() + 24 * 3_600_000 + 15 * 60_000,
+                    },
+                ],
+                NOW
+            );
+        });
+
+        it('대기열 적재가 던져도 발행은 성공이다', async () => {
+            const h = harness();
+            h.enqueueIndexNow.mockRejectedValue(new Error('redis down'));
+            const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            const out = await runExplainer(h.deps, options());
+
+            expect(out).toMatchObject({ status: 'published', indexable: true });
+            spy.mockRestore();
+        });
+
         it('검증 기록에 모델·프롬프트 버전·근거·감사 결과(감사 모델 포함)를 남긴다', async () => {
             const h = harness();
             h.run.mockResolvedValue(
@@ -482,6 +515,7 @@ describe('runExplainer', () => {
 
             expect(out).toEqual({ status: 'exists', topic: 'cpi' });
             expect(h.revalidate).not.toHaveBeenCalled();
+            expect(h.enqueueIndexNow).not.toHaveBeenCalled();
             expect(h.repository.recordAttempt).not.toHaveBeenCalled();
         });
     });

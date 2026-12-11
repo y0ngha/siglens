@@ -17,6 +17,14 @@ interface IssueMetadataInput {
     readonly description: string;
     /** 색인 대상인가(`isIssueIndexable`). 한국어 화면에서만 의미가 있다. */
     readonly index: boolean;
+    /**
+     * `article:published_time`(브리프가 검증을 통과한 시각)과 `article:modified_time`(마지막 기사 시각). JSON-LD
+     * (`buildMarketIssueJsonLd`)의 `datePublished`·`dateModified`와 같은 값이다. 이슈를 읽지 못한 안내 메타는 넘기지 않는다.
+     */
+    readonly articleTimes?: {
+        readonly publishedTime: string;
+        readonly modifiedTime: string;
+    };
 }
 
 /**
@@ -34,6 +42,7 @@ export function buildIssueMetadata({
     title,
     description,
     index,
+    articleTimes,
 }: IssueMetadataInput): Metadata {
     const path = marketIssuePath(slug);
     return {
@@ -50,6 +59,7 @@ export function buildIssueMetadata({
             title: brandTitle(title, DEFAULT_LOCALE),
             description,
             type: 'article',
+            articleTimes,
         }),
     };
 }

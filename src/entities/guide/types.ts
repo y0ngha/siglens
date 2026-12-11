@@ -104,6 +104,13 @@ export interface GuideEntry extends GuideEntrySummary {
      * 없을 때만 `true`다. `false`인 글은 공개 주소는 열려 있되 `noindex`이고 sitemap에 싣지 않는다.
      */
     readonly indexable: boolean;
+    /** 항목의 출처. 생성 해설(`generated`)은 글쓴이가 운영자 개인이 아니라 사이트다. */
+    readonly origin: GuideOrigin;
+    /**
+     * 공개된 시각(ISO 8601). 생성 해설은 읽기 감사를 통과한 시각(없으면 만든 시각)이고, 시드 글은 첫 발행 시각을 몰라 `null`이다
+     * (`updatedAt`은 마지막 수정이라 발행 시각이 아니다).
+     */
+    readonly publishedAt: string | null;
 }
 
 /** `loadGuideCatalog`가 돌려주는 카탈로그. 카테고리 순서 → `order` 순으로 정렬돼 있다. */

@@ -197,7 +197,7 @@ describe('시장 글 라우트: 본문과 구조화 데이터', () => {
         const tree = await MarketDailyArticleRoute(params('2026-12-09'));
 
         const types = collectJsonLdData(tree).map(data => data['@type']);
-        expect(types).toEqual(['Article', 'BreadcrumbList']);
+        expect(types).toEqual(['NewsArticle', 'BreadcrumbList']);
         const article = collectJsonLdData(tree)[0];
         expect(article).toMatchObject({
             headline: ARTICLE_TITLE,

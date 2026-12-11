@@ -32,6 +32,10 @@ export interface GuideRow {
     readonly faq: unknown;
     /** `generated` 행의 검증 기록(jsonb라 모양을 믿지 않는다). 시드 행은 null. */
     readonly generation: unknown;
+    /** `generated` 행을 만든 시각. 시드 행은 null. */
+    readonly generatedAt: Date | null;
+    /** 읽기 감사를 통과한 시각. 시드 행은 null. */
+    readonly auditPassedAt: Date | null;
     readonly entryUpdatedAt: Date;
     readonly contentUpdatedAt: Date;
 }
@@ -100,6 +104,8 @@ export function mapGuideRows(
 
     const entries = [...chosen.values()]
         .map(({ row, category }): GuideEntry => {
+            const origin = toGuideOrigin(row.origin) ?? 'seed';
+            const published = row.auditPassedAt ?? row.generatedAt;
             const updatedAt =
                 row.contentUpdatedAt > row.entryUpdatedAt
                     ? row.contentUpdatedAt
@@ -123,6 +129,11 @@ export function mapGuideRows(
                 demoFrom: row.demoFrom,
                 isFallback: row.locale !== locale,
                 indexable: isGuideRowIndexable(row.origin, row.generation),
+                origin,
+                publishedAt:
+                    origin === 'generated' && published !== null
+                        ? published.toISOString()
+                        : null,
             };
         })
         .toSorted(

@@ -33,6 +33,7 @@ import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { coreMarketWrapComposer } from '../market-report/coreMarketWrapComposer';
 import { dataOnlyComposer } from '../market-report/marketWrapComposer';
+import { CROSS_KIND_LIMIT } from '../market-report/publishMarketArticle';
 import {
     collectKrCloseSnapshot,
     KR_FX_SYMBOL,
@@ -198,6 +199,8 @@ export function createKrMarketReportDeps(
             isIndexNowEnabled()
                 ? enqueueIndexNow(entries, now)
                 : Promise.resolve(0),
+        listRecentAcrossKinds: since =>
+            repository.listRecentPublishedAcrossKinds(since, CROSS_KIND_LIMIT),
         notify: notifyOperator,
     };
 }

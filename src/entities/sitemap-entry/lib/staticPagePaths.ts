@@ -2,6 +2,8 @@ import {
     GUIDE_CATEGORIES,
     GUIDE_SEED_CATEGORIES,
 } from '@/entities/guide/types';
+import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import { GUIDE_PATH, guideCategoryPath } from '@/shared/lib/guidePaths';
 import {
     ABOUT_PATH,
@@ -28,6 +30,12 @@ export const STATIC_PAGE_PATHS = [
     // 차트 가이드 허브·카테고리. 항목(90개)은 DB에서 오므로 여기 담지 않는다 — sitemap으로 충분하다.
     GUIDE_PATH,
     ...GUIDE_SEED_CATEGORIES.map(guideCategoryPath),
+    // 생성 해설 허브. 항목이 3개 이상일 때만 sitemap에 오르므로(`isGuideCategoryIndexable`) 이 허브는 sitemap에 실리는 순간부터
+    // lastmod 변화로 한 번 알린다(sitemap에 없는 동안은 감시 대상 엔트리가 없어 아무것도 제출하지 않는다).
+    guideCategoryPath('macro'),
+    // 시장 글 허브·시장 기대. 발행 크론이 글마다 허브를 직접 대기열에 넣지만, 처음 공개되는 순간과 이후 lastmod 변화는 이 목록이 알린다.
+    MARKET_DAILY_PATH,
+    MARKET_EXPECTATIONS_PATH,
 ] as const;
 
 /**

@@ -20,6 +20,8 @@ function row(overrides: Partial<GuideRow> = {}): GuideRow {
         bodyMd: '## 본문',
         faq: [{ q: '질문', a: '답' }],
         generation: null,
+        generatedAt: null,
+        auditPassedAt: null,
         entryUpdatedAt: new Date('2026-10-01T00:00:00Z'),
         contentUpdatedAt: new Date('2026-10-02T00:00:00Z'),
         ...overrides,
@@ -57,6 +59,38 @@ describe('mapGuideRows: indexable', () => {
                 generation: { seo: { reasons: ['title_length'] } },
             })
         ).toBe(false);
+    });
+});
+
+describe('mapGuideRows: origin·publishedAt', () => {
+    const entryOf = (overrides: Partial<GuideRow>) =>
+        mapGuideRows([row(overrides)], 'ko').entries[0];
+
+    it('생성 해설의 발행 시각은 감사 통과 시각이고, 없으면 만든 시각이다', () => {
+        const passed = entryOf({
+            origin: 'generated',
+            generatedAt: new Date('2026-12-01T00:00:00Z'),
+            auditPassedAt: new Date('2026-12-02T03:00:00Z'),
+        });
+        const unaudited = entryOf({
+            origin: 'generated',
+            generatedAt: new Date('2026-12-01T00:00:00Z'),
+        });
+
+        expect([passed?.origin, passed?.publishedAt]).toEqual([
+            'generated',
+            '2026-12-02T03:00:00.000Z',
+        ]);
+        expect(unaudited?.publishedAt).toBe('2026-12-01T00:00:00.000Z');
+    });
+
+    it('시드 글은 발행 시각을 모른다', () => {
+        const seed = entryOf({
+            origin: 'seed',
+            generatedAt: new Date('2026-12-01T00:00:00Z'),
+        });
+
+        expect([seed?.origin, seed?.publishedAt]).toEqual(['seed', null]);
     });
 });
 

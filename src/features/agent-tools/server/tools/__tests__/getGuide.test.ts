@@ -52,6 +52,8 @@ function entry(overrides: Partial<GuideEntry>): GuideEntry {
         related: [],
         isFallback: false,
         indexable: true,
+        origin: 'seed',
+        publishedAt: null,
         ...overrides,
     };
 }

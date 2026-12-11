@@ -428,6 +428,8 @@ export interface MarketArticleSeoRecord {
     reasons: string[];
     /** 직전 글들과 서술의 최대 유사도(0~1). 비교할 글이 없으면 `null`. */
     similarity: number | null;
+    /** 최근 36시간의 다른 종류·다른 시장 글과의 최대 유사도(0~1). 비교하지 않았거나 비교할 글이 없으면 `null`이거나 필드가 없다(옛 행). */
+    crossKindSimilarity?: number | null;
 }
 
 /** `market_articles.verification` — 시도마다 검사·검토 결과와 운영 표식. */

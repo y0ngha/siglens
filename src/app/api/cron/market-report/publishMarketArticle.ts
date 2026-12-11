@@ -34,6 +34,15 @@ const LOG_TAG = { us: 'market-report', kr: 'market-report-kr' } as const;
 export const SIMILARITY_WINDOW = 7;
 
 /**
+ * 다른 종류·다른 시장 글과의 근접 중복을 보는 창. 미국 마감(07시 KST) → 한국 개장 전(08시) → 미국 개장 전(22시대)처럼 같은 사건을
+ * 이어서 쓰는 글이 이 안에 있다. 한 주기 반(36시간)이면 전날 저녁 글부터 다음 날 아침 글까지 닿는다.
+ */
+export const CROSS_KIND_WINDOW_MS = 36 * MS_PER_HOUR;
+
+/** 창 안의 다른 종류 글을 읽는 상한. 창 안에는 하루 네 종류가 많아야 열 편 안팎이라 넉넉한 안전 상한이다. */
+export const CROSS_KIND_LIMIT = 12;
+
+/**
  * IndexNow 제출을 미루는 시간. 태그 무효화는 다음 요청이 재생성하는 방식이라 알림이 옛 렌더를 가리킬 수 있다.
  * 허브(`/market/daily`)의 ISR 주기(1시간)에 여유 15분을 더한다 — 글 페이지는 처음 생기는 주소라 허브가 더 늦다.
  */
@@ -100,6 +109,11 @@ export interface PublishDeps {
         entries: readonly IndexNowQueueEntry[],
         now: Date
     ): Promise<number>;
+    /**
+     * 다른 종류·다른 시장 글과의 근접 중복 점검의 재료: 발행 시각이 `since` 이후인 발행 글(종류·시장 무관). 생략하면 그 점검은
+     * 건너뛴다. 읽기에 실패해도 던지지 않고 건너뛴다(점검의 재료가 없다고 글을 못 올리면 안 된다).
+     */
+    listRecentAcrossKinds?(since: Date): Promise<MarketArticleListItem[]>;
     /** 운영자 알림. 발행했지만 색인하지 않는 글(`seo_noindex`)을 한 번 알린다. */
     notify: OperatorNotifier;
 }
@@ -127,7 +141,48 @@ export interface PublishOutcome {
     written: boolean;
     status: 'published' | 'data_only';
     indexable: boolean;
-    seo: SeoSelfCheckResult & { similarity: number | null };
+    seo: SeoSelfCheckResult & {
+        similarity: number | null;
+        crossKindSimilarity: number | null;
+    };
+}
+
+/**
+ * 이 글과 **종류나 시장이 다른** 최근 글(창 안에 발행된 것)의 서술과 견준 최대 유사도. 같은 종류 직전 글과의 비교
+ * (`similarity`)는 이 글이 다른 종류의 복제본인지 못 잡는다. 읽기 실패·재료 없음은 `null`이다.
+ */
+async function crossKindSimilarityOf(
+    deps: PublishDeps,
+    snapshot: PublishInput['snapshot'],
+    narrative: MarketArticleNarrative | null,
+    now: Date
+): Promise<number | null> {
+    if (narrative === null || deps.listRecentAcrossKinds === undefined)
+        return null;
+    const since = new Date(now.getTime() - CROSS_KIND_WINDOW_MS);
+    try {
+        const recent = await deps.listRecentAcrossKinds(since);
+        const texts = recent
+            .filter(
+                item =>
+                    (item.kind !== snapshot.kind ||
+                        item.market !== snapshot.market) &&
+                    item.narrative !== null &&
+                    item.publishedAt !== null &&
+                    Date.parse(item.publishedAt) >= since.getTime() &&
+                    Date.parse(item.publishedAt) <= now.getTime()
+            )
+            .flatMap(item =>
+                item.narrative === null ? [] : [narrativeText(item.narrative)]
+            );
+        return maxSimilarityToRecent(narrativeText(narrative), texts);
+    } catch (error) {
+        console.error(
+            `[${LOG_TAG[snapshot.market]}] cross-kind similarity read failed:`,
+            redactDbErrorForLog(error)
+        );
+        return null;
+    }
 }
 
 function citedSources(
@@ -172,6 +227,13 @@ export async function publishMarketArticle(
             ? null
             : maxSimilarityToRecent(narrativeText(narrative), previousTexts);
 
+    const crossKindSimilarity = await crossKindSimilarityOf(
+        deps,
+        snapshot,
+        narrative,
+        now
+    );
+
     const check = seoSelfCheck({
         title,
         description: narrative?.summary ?? null,
@@ -190,9 +252,10 @@ export async function publishMarketArticle(
         // 글의 키가 세션 날짜(slug)라 같은 날의 다른 글은 만들어질 수 없다. 같은 키 재실행은 upsert가 한 행으로 합친다.
         duplicateSession: false,
         similarity,
+        crossKindSimilarity,
     });
     const indexable = status === 'published' && check.indexable;
-    const seo = { ...check, indexable, similarity };
+    const seo = { ...check, indexable, similarity, crossKindSimilarity };
 
     const verification: MarketArticleVerification = {
         attempts: composed.verification.attempts,
@@ -203,6 +266,7 @@ export async function publishMarketArticle(
             indexable,
             reasons: check.reasons,
             similarity,
+            crossKindSimilarity,
         },
         ...(input.alerted ? { alerted: true } : {}),
     };
@@ -270,7 +334,11 @@ export async function publishMarketArticle(
                 market,
                 article: kind,
                 sessionDate: snapshot.sessionDate,
-                detail: seoNoindexDetail(check.reasons, similarity),
+                detail: seoNoindexDetail(
+                    check.reasons,
+                    similarity,
+                    crossKindSimilarity
+                ),
             },
             false
         );
@@ -281,11 +349,16 @@ export async function publishMarketArticle(
 /** 운영자 메일 한 줄: 걸린 이유와 직전 글과의 유사도. */
 function seoNoindexDetail(
     reasons: readonly string[],
-    similarity: number | null
+    similarity: number | null,
+    crossKindSimilarity: number | null
 ): string {
     const similarityText =
         similarity === null
             ? '비교할 직전 글이 없어요'
             : `직전 글과 서술이 ${Math.round(similarity * 100)}% 닮았어요`;
-    return `걸린 점검: ${reasons.map(seoReasonLabel).join(', ')}. ${similarityText}.`;
+    const crossKindText =
+        crossKindSimilarity === null
+            ? ''
+            : ` 같은 시기 다른 종류 글과는 ${Math.round(crossKindSimilarity * 100)}% 닮았어요.`;
+    return `걸린 점검: ${reasons.map(seoReasonLabel).join(', ')}. ${similarityText}.${crossKindText}`;
 }

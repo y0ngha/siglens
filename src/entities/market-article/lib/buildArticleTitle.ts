@@ -19,8 +19,10 @@ export type ArticleTitleKey =
     | 'date'
     | 'down'
     | 'flat'
+    | 'futuresKospi200'
     | 'futuresNdx'
     | 'futuresSpx'
+    | 'fxUsdKrw'
     | 'indexChange'
     | 'indexKosdaq'
     | 'indexKospi'
@@ -30,6 +32,8 @@ export type ArticleTitleKey =
     | 'krCloseWithOne'
     | 'krCloseWithTwo'
     | 'krPreopen'
+    | 'krPreopenLead'
+    | 'krPreopenLeadOnly'
     | 'krPreopenWithOne'
     | 'krPreopenWithTwo'
     | 'preopen'
@@ -171,32 +175,60 @@ export function buildKrCloseTitle(
     return t('krCloseWithTwo', { date, first, second });
 }
 
+/** 한국 개장 전 글이 제목 맨 앞에 올리는 한국 지표: 코스피 200 선물(`KS200FUT`)이 있으면 그것, 없으면 원/달러 환율이다. */
+const KR_KOSPI200_FUTURES_SYMBOL = 'KS200FUT';
+const KR_USDKRW_SYMBOL = 'USDKRW';
+
 /**
- * 한국 장 시작 전 글 제목. 개장 전에는 한국 지수 시세가 없어 간밤 미국 지수(S&P 500, 나스닥)의 등락을 올린다. 미국 지수가 없으면
- * 날짜만 남긴다.
+ * 한국 장 시작 전 글 제목. **한국 지표를 앞세운다**: 코스피 200 선물이 있으면 그 등락을, 없으면 원/달러 환율을 먼저 올리고 뒤에
+ * 간밤 S&P 500을 붙인다. 간밤 미국 지수만 담은 제목은 미국 마감 글 제목과 거의 같아 서로 근접 중복으로 보였다(검색 결과에서 같은
+ * 날 같은 숫자의 두 제목).
  *
- * `12월 11일 코스피 개장 전: S&P 500 0.30% 상승, 나스닥 0.45% 상승`
+ * `12월 11일 코스피 개장 전: 코스피 200 선물 0.30% 상승, 간밤 S&P 500 0.45% 상승`
+ *
+ * 한국 지표가 하나도 없으면(선물·환율 시세 모두 없음) 예전처럼 간밤 S&P 500과 나스닥을 올리고, 미국 지수도 없으면 날짜만 남긴다.
  */
 export function buildKrPreopenTitle(
-    snapshot: Pick<KrPreopenSnapshotV1, 'sessionDate' | 'usOvernight'>,
+    snapshot: Pick<KrPreopenSnapshotV1, 'sessionDate' | 'usOvernight'> &
+        Partial<Pick<KrPreopenSnapshotV1, 'futures' | 'fx'>>,
     t: ArticleTitleTranslator
 ): string {
     const date = dayLabel(snapshot.sessionDate, t);
     const rows = snapshot.usOvernight?.rows ?? [];
+    const findUs = (symbol: string) =>
+        rows.find(index => indexKey(index.symbol) === symbol);
+    const change = (name: string, row: { changePct: number }) =>
+        t('indexChange', { name, change: describeChange(row.changePct, t) });
+
+    const futuresRow = snapshot.futures?.find(
+        row => row.symbol === KR_KOSPI200_FUTURES_SYMBOL
+    );
+    const fxRow = snapshot.fx?.find(row => row.symbol === KR_USDKRW_SYMBOL);
+    const krFigure = ((): string | null => {
+        if (futuresRow !== undefined)
+            return change(t('futuresKospi200'), futuresRow);
+        if (fxRow !== undefined) return change(t('fxUsdKrw'), fxRow);
+        return null;
+    })();
+
+    if (krFigure !== null) {
+        const spx = findUs('GSPC');
+        return spx === undefined
+            ? t('krPreopenLeadOnly', { date, kr: krFigure })
+            : t('krPreopenLead', {
+                  date,
+                  kr: krFigure,
+                  us: change(t('indexSpx'), spx),
+              });
+    }
+
     const titleIndices = [
         { symbol: 'GSPC', name: t('indexSpx') },
         { symbol: 'IXIC', name: t('indexNdx') },
     ];
     const parts = titleIndices.flatMap(({ symbol, name }) => {
-        const row = rows.find(index => indexKey(index.symbol) === symbol);
-        return row === undefined
-            ? []
-            : [
-                  t('indexChange', {
-                      name,
-                      change: describeChange(row.changePct, t),
-                  }),
-              ];
+        const row = findUs(symbol);
+        return row === undefined ? [] : [change(name, row)];
     });
     const [first, second] = parts;
     if (first === undefined) return t('krPreopen', { date });
