@@ -29,6 +29,7 @@ import type {
     MarketIssueUpsertInput,
 } from '@/entities/market-issue/model';
 import {
+    CORE_CLUSTER_RULES_MARKETS,
     MARKET_ISSUE_BASELINE_BEFORE_MS,
     MARKET_ISSUE_BASELINE_LOOKBACK_MS,
     MARKET_ISSUE_CALENDAR_LOOKBACK_MS,
@@ -341,10 +342,20 @@ async function runMarketPass(
         new Date(now.getTime() - windowMs),
         now
     );
+    const wouldMerge: (readonly string[])[] = [];
     const clusters = clusterIssueArticles(
         toOpenIssues(open, articlesByIssue),
-        windowArticles
+        windowArticles,
+        {
+            market: CORE_CLUSTER_RULES_MARKETS.has(market) ? market : undefined,
+            onStoredMerge: issueIds => wouldMerge.push(issueIds),
+        }
     );
+    // 저장된 이슈끼리 합칠 그룹은 합치지 않고 tick당 한 줄로만 알린다(같은 쌍이 열린 동안 매 tick 나오므로 쌍마다 찍지 않는다).
+    if (wouldMerge.length > 0)
+        console.info(
+            `[market-pulse] issues would-merge stored issues (${market}): ${wouldMerge.length} group(s): ${wouldMerge.map(group => group.join('+')).join(' ')}`
+        );
     const issueById = new Map(open.map(issue => [issue.id, issue]));
 
     const targets = clusters.flatMap(cluster => {
