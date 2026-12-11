@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { loadGuideCatalog } from '@/entities/guide/api';
+import { isChartGuideCategory } from '@/entities/guide/types';
 import { resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
 import { guideEntryPath } from '@/shared/lib/guidePaths';
@@ -97,6 +98,7 @@ export default async function GuideEntryRoute({
                 data={buildGuideBreadcrumbJsonLd({
                     locale,
                     hubTitle: seo.hubTitle,
+                    omitHub: !isChartGuideCategory(category),
                     category: { id: category, label: copy.label[category] },
                     entryTitle: entry.title,
                     entrySlug: entry.slug,

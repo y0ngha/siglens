@@ -51,4 +51,33 @@ describe('TreasuryTable', () => {
         expect(within(ten).getAllByText('-')).toHaveLength(2);
         expect(within(ten).queryByText('0.00%')).not.toBeInTheDocument();
     });
+
+    it('전일 값이 하나도 없으면 전일 금리 열을 그리지 않는다', () => {
+        render(
+            <TreasuryTable
+                labels={LABELS}
+                treasury={{ ...TREASURY, prevYear2: null, prevYear10: null }}
+            />
+        );
+
+        expect(
+            screen.queryByRole('columnheader', { name: '전일 금리' })
+        ).not.toBeInTheDocument();
+        const two = screen.getByRole('row', { name: /2년물/ });
+        expect(within(two).queryByText('-')).not.toBeInTheDocument();
+        expect(within(two).getByText('4.12%')).toBeInTheDocument();
+    });
+
+    it('전일 값이 하나라도 있으면 열을 그린다', () => {
+        render(
+            <TreasuryTable
+                labels={LABELS}
+                treasury={{ ...TREASURY, prevYear2: null }}
+            />
+        );
+
+        expect(
+            screen.getByRole('columnheader', { name: '전일 금리' })
+        ).toBeInTheDocument();
+    });
 });

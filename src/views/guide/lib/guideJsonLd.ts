@@ -138,6 +138,8 @@ export function buildGuideArticleJsonLd({
 interface BreadcrumbInput {
     readonly locale: Locale;
     readonly hubTitle: string;
+    /** `true`면 가이드 허브 마디를 뺀다(시장 용어 해설은 화면의 이동 경로도 같다). */
+    readonly omitHub?: boolean;
     /** 분류 허브면 그 분류, 항목이면 항목이 속한 분류. 허브 자체면 없다. */
     readonly category?: { id: GuideCategory; label: string };
     readonly entryTitle?: string;
@@ -151,6 +153,7 @@ interface BreadcrumbInput {
 export function buildGuideBreadcrumbJsonLd({
     locale,
     hubTitle,
+    omitHub = false,
     category,
     entryTitle,
     entrySlug,
@@ -172,7 +175,10 @@ export function buildGuideBreadcrumbJsonLd({
                         ]
                       : []),
               ];
-    const trail = [{ name: hubTitle, url: GUIDE_PATH }, ...categoryTrail];
+    const trail = [
+        ...(omitHub ? [] : [{ name: hubTitle, url: GUIDE_PATH }]),
+        ...categoryTrail,
+    ];
     return buildBreadcrumbJsonLd(trail, locale);
 }
 

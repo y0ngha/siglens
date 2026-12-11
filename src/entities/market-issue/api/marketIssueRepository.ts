@@ -128,6 +128,11 @@ export interface MarketIssueRepository {
      * 읽는다. 색인 조건(매체·기사 수)은 호출부가 `isIssueIndexable`로 가른다.
      */
     listPublicSince(since: Date, limit: number): Promise<MarketIssueRecord[]>;
+    /**
+     * 지금 공개 상태인 이슈의 슬러그 전부(발행됐거나 발행 뒤 내려갔고 브리프가 검증됨), 최근 순 최대 `limit`건. 이미 나간
+     * 글이 가리키는 이슈 링크가 아직 열리는지 가르는 데 쓴다. 기간 제한이 없어서 오래된 글의 링크도 판정할 수 있다.
+     */
+    listPublicSlugs(limit: number): Promise<string[]>;
     /** 마지막 기사가 `quietHours`보다 오래된 `candidate`·`published`를 `retired`로 내린다. 내린 수를 돌려준다. */
     retireQuiet(now: Date, quietHours?: number): Promise<number>;
     /**
@@ -572,6 +577,28 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
             DB_TRANSIENT_RETRY
         );
         return toIssueRecords(rows, logSkippedRow);
+    }
+
+    async listPublicSlugs(limit: number): Promise<string[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select({ slug: marketIssues.slug })
+                    .from(marketIssues)
+                    .where(
+                        and(
+                            inArray(marketIssues.status, [
+                                'published',
+                                'retired',
+                            ]),
+                            BRIEF_VERIFIED
+                        )
+                    )
+                    .orderBy(desc(marketIssues.lastSeen))
+                    .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.map(row => row.slug);
     }
 
     async retireQuiet(

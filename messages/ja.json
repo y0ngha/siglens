@@ -892,7 +892,9 @@
                 "changeTrendToNeutral": "{v0}に、トレンドが{v1}から{v2}に変わりました。",
                 "fearGreedRow": "{v0}の恐怖強欲指数が{v1}に入りました。{v2}の終値時点で{v3}点です。",
                 "heading": "新しく検出された変化",
+                "headingMarketWrap": "昨夜の米国株式市場",
                 "intro": "取引終了後に新しく検出された変化だけをまとめました。",
+                "introMarketWrap": "取引を終えた米国株式市場の指数と次の予定をまとめました。",
                 "manage": "アラートメールの設定",
                 "marketCrypto": "暗号資産",
                 "marketKr": "韓国",
@@ -940,14 +942,14 @@
                 "sessionUs": "米国市場 {v0}の終値時点",
                 "subject": "[{v0}] {v1} 新しく検出された変化 {v2}件",
                 "subjectMarketWrap": "[{v0}] {v1} 米国株式市場の終値まとめ",
+                "symbolFearGreedRow": "{v0}の恐怖強欲指数が{v1}に入りました。{v2}の終値時点で{v3}点です。",
                 "trendBearish": "弱気",
                 "trendBullish": "強気",
                 "trendNeutral": "もみ合い",
                 "unsubscribe": "配信停止",
                 "viewFearGreed": "恐怖強欲指数を見る",
                 "zoneExtremeFear": "極度の恐怖",
-                "zoneExtremeGreed": "極度の強欲",
-                "symbolFearGreedRow": "{v0}の恐怖強欲指数が{v1}に入りました。{v2}の終値時点で{v3}点です。"
+                "zoneExtremeGreed": "極度の強欲"
             }
         },
         "market-article": {
@@ -3877,7 +3879,11 @@
             "categorySeoTitleStrategies": "チャート売買の戦略と理論の種類まとめ",
             "categoryStrategies": "戦略と理論",
             "ctaBody": "気になる銘柄を検索すると、チャートと分析をあわせて見られます。",
+            "ctaBodyMacro": "次の金利決定や物価、雇用の発表を市場がどう見ているか確認できます。",
             "ctaHeading": "実際の銘柄で確認する",
+            "ctaHeadingMacro": "市場が見ている次の予定",
+            "ctaLinkEconomyMacro": "経済カレンダーを見る",
+            "ctaLinkExpectationsMacro": "市場の予想を見る",
             "demoFallbackDescription": "{count}本のローソク足の例示チャート",
             "demoFallbackDescriptionWithPanes": "{count}本のローソク足の例示チャート（サブパネル：{panes}）",
             "emptyAiQuestion": "ガイドにない用語：{query}。チャートの例を交えて分かりやすく説明して",

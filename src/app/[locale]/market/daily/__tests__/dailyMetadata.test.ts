@@ -95,6 +95,12 @@ describe('buildDailyMetadata', () => {
         });
     });
 
+    it('absoluteTitle: false면 제목을 문자열로 넘겨 레이아웃 접미사를 받는다', () => {
+        const metadata = build({ absoluteTitle: false });
+
+        expect(metadata.title).toBe(ARTICLE_TITLE);
+    });
+
     it('다른 로케일 주소의 소셜 카드도 한국어 주소와 한국어 로케일을 가리킨다(본문이 한국어다)', () => {
         const metadata = build({ locale: 'en' });
 

@@ -22,6 +22,7 @@ import {
 } from '@/shared/i18n/locales';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
+import { READING_COLUMN_CLASSES } from '@/shared/lib/readingColumnStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { AskSiglensAiLink } from '@/shared/ui/AskSiglensAiLink';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
@@ -88,12 +89,13 @@ export async function MarketIssuePage({
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
             <Breadcrumb
+                className={READING_COLUMN_CLASSES}
                 trail={[
                     { label: t('breadcrumbMarket'), href: '/market' },
                     { label: issue.titleKo },
                 ]}
             />
-            <article lang="ko" className="mx-auto w-full max-w-3xl">
+            <article lang="ko" className={READING_COLUMN_CLASSES}>
                 <header>
                     <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
                         {issue.titleKo}

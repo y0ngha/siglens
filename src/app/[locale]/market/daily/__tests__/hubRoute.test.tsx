@@ -88,7 +88,7 @@ describe('시장 글 허브 라우트', () => {
         expect(metadata.alternates?.types).toMatchObject({
             'application/rss+xml': RSS_FEED_URL,
         });
-        expect(metadata.title).toEqual({ absolute: '미국 증시 시황' });
+        expect(metadata.title).toBe('미국 증시 시황');
         expect(metadata.description).toBeTruthy();
     });
 

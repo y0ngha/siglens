@@ -26,6 +26,25 @@ export const GUIDE_SEED_CATEGORIES = GUIDE_CATEGORIES.filter(
 );
 export type GuideSeedCategory = (typeof GUIDE_SEED_CATEGORIES)[number];
 
+/** 차트를 읽는 법을 다루는 분류인가. `macro`(시장 용어 해설)는 차트 가이드의 한 갈래가 아니라서 이동 경로와 출구가 다르다. */
+export function isChartGuideCategory(category: GuideCategory): boolean {
+    return category !== 'macro';
+}
+
+/**
+ * 시장 용어 해설 허브를 색인하는 최소 항목 수. 감사를 통과한 글이 이보다 적으면 얇은 목록 한 장이라 noindex이고
+ * sitemap에도 싣지 않는다(항목 페이지는 통과한 글마다 따로 색인된다).
+ */
+export const GUIDE_MACRO_HUB_INDEX_MIN_ENTRIES = 3;
+
+/** 분류 허브를 색인해도 되는가. `macro`만 항목 수 문턱이 있고 나머지는 항상 `true`다(항목이 없으면 허브가 404다). */
+export function isGuideCategoryIndexable(
+    category: GuideCategory,
+    count: number
+): boolean {
+    return category !== 'macro' || count >= GUIDE_MACRO_HUB_INDEX_MIN_ENTRIES;
+}
+
 /** 항목의 출처. DB `guide_entries.origin`과 같은 값이다. */
 export const GUIDE_ORIGINS = ['seed', 'generated'] as const;
 export type GuideOrigin = (typeof GUIDE_ORIGINS)[number];

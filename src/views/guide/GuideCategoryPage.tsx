@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import {
     GUIDE_CATEGORIES,
+    isChartGuideCategory,
     type GuideCategory,
     type GuideEntrySummary,
 } from '@/entities/guide/types';
@@ -50,7 +51,9 @@ export async function GuideCategoryPage({
         <main className="page-container flex flex-1 flex-col py-8 sm:py-12">
             <Breadcrumb
                 trail={[
-                    { label: t('hubTitle'), href: GUIDE_PATH },
+                    ...(isChartGuideCategory(category)
+                        ? [{ label: t('hubTitle'), href: GUIDE_PATH }]
+                        : []),
                     { label: copy.label[category] },
                 ]}
             />

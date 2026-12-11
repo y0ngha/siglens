@@ -15,6 +15,7 @@ import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
 import { formatKoreanDate } from '@/shared/lib/legal';
+import { READING_COLUMN_CLASSES } from '@/shared/lib/readingColumnStyles';
 import { AskSiglensAiLink } from '@/shared/ui/AskSiglensAiLink';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
@@ -37,6 +38,12 @@ import { IndexCardGrid } from './ui/IndexCardGrid';
 interface MarketArticlePageProps {
     readonly locale: Locale;
     readonly article: MarketArticleRecord;
+    /**
+     * 지금 공개 중인 이슈 슬러그(라우트가 캐시된 목록에서 읽어 넘긴다). 글은 발행 당시 활성 이슈를 박제하므로, 그 뒤 비공개가
+     * 됐거나 지워진 이슈의 링크는 여기서 뺀다. `null`이면 알 수 없어서 이슈 링크를 모두 뺀다(404로 가는 링크가 낫지 않다).
+     * 생략하면 거르지 않는다.
+     */
+    readonly publicIssueSlugs?: ReadonlySet<string> | null;
 }
 
 /**
@@ -58,6 +65,7 @@ interface MarketArticlePageProps {
 export async function MarketArticlePage({
     locale,
     article,
+    publicIssueSlugs,
 }: MarketArticlePageProps) {
     const t = await getTranslations({
         locale: DEFAULT_LOCALE,
@@ -93,18 +101,25 @@ export async function MarketArticlePage({
             : await buildExpectationRows(expectations.rows);
 
     // 글을 쓸 때 활성이던 이슈(v3의 선택 필드). 라이브로 다시 읽지 않아 글이 발행된 그대로 남는다.
-    const activeIssues =
-        snapshot.schemaVersion === 3 ? (snapshot.activeIssues ?? []) : [];
+    // 그 뒤 비공개가 됐거나 지워진 이슈의 링크는 뺀다(메일은 한 번 나가면 그대로지만 글 화면은 지금 상태를 따른다).
+    const activeIssues = (
+        snapshot.schemaVersion === 3 ? (snapshot.activeIssues ?? []) : []
+    ).filter(
+        issue =>
+            publicIssueSlugs === undefined ||
+            (publicIssueSlugs !== null && publicIssueSlugs.has(issue.slug))
+    );
 
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
             <Breadcrumb
+                className={READING_COLUMN_CLASSES}
                 trail={[
                     { label: t('hubTitle'), href: MARKET_DAILY_PATH },
                     { label: article.title },
                 ]}
             />
-            <article lang="ko" className="mx-auto w-full max-w-3xl">
+            <article lang="ko" className={READING_COLUMN_CLASSES}>
                 <header>
                     <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
                         {article.title}

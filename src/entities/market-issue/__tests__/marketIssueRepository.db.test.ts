@@ -1807,6 +1807,56 @@ describe.skipIf(!URL)(
                 });
             });
 
+            describe('listPublicSlugs', () => {
+                it('발행됐거나 내려간 검증 이슈의 슬러그만, 기간 제한 없이 최근 순으로 읽는다', async () => {
+                    await repo.upsertIssue(
+                        published('recent-20261210', {
+                            lastSeen: hoursAgo(2),
+                            summaryKo: '최근이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('ancient-retired-20260101', {
+                            status: 'retired',
+                            lastSeen: hoursAgo(24 * 300),
+                            summaryKo: '아주 오래됐어요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        issueInput({
+                            slug: 'candidate-20261210',
+                            status: 'candidate',
+                            summaryKo: '후보예요.',
+                            verification: verified(),
+                        })
+                    );
+
+                    await expect(repo.listPublicSlugs(10)).resolves.toEqual([
+                        'recent-20261210',
+                        'ancient-retired-20260101',
+                    ]);
+                });
+
+                it('limit를 지킨다', async () => {
+                    for (const n of [1, 2, 3]) {
+                        await repo.upsertIssue(
+                            published(`s-${n}-20261210`, {
+                                lastSeen: hoursAgo(n),
+                                summaryKo: '요약이에요.',
+                                verification: verified(),
+                            })
+                        );
+                    }
+
+                    await expect(repo.listPublicSlugs(2)).resolves.toEqual([
+                        's-1-20261210',
+                        's-2-20261210',
+                    ]);
+                });
+            });
+
             describe('listPublicSince', () => {
                 it('발행됐거나 발행 뒤 내려간 검증 이슈를 마지막 기사 최근 순으로 읽는다', async () => {
                     await repo.upsertIssue(

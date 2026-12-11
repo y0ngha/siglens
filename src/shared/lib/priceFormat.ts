@@ -27,6 +27,25 @@ export function formatUsdPrice(price: number): string {
 }
 
 /**
+ * 기호를 붙인 금액(`$154.20`, `-$0.03`). 음수 부호는 기호 앞에 오고(`$-0.03`이 아니다) 소수는 둘째 자리로 맞춘다.
+ * 기호가 비어 있으면(지수 포인트) 숫자만 `formatUsdPrice`로 낸다.
+ */
+export function formatPrefixedMoney(value: number, prefix: string): string {
+    if (prefix === '') return formatUsdPrice(value);
+    // 센트 경계(150.005)에서 `toLocaleString` 자체 반올림은 이진 부동소수 때문에 1센트 어긋난다. 상대 epsilon만큼
+    // 밀어 올린 뒤 먼저 센트로 맞추고, 문자열 변환은 이미 맞춘 값에만 쓴다(`roundMoney`와 같은 규칙, NC-2).
+    const cents =
+        Math.round(Math.abs(value) * (1 + Number.EPSILON) * 100) / 100;
+    const body = cents.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+    // 반올림하면 0이 되는 음수(-0.001)는 `-$0.00`이 아니라 `$0.00`이다.
+    const negative = value < 0 && Number(body.replaceAll(',', '')) !== 0;
+    return `${negative ? '-' : ''}${prefix}${body}`;
+}
+
+/**
  * Fraction digits for a currency amount. KRW has no minor unit (원화는
  * 소수점을 쓰지 않는다); every other currency in this app is priced in USD
  * cents (2 decimals). Single source for the `currency === 'KRW' ? 0 : 2`

@@ -18,6 +18,26 @@ const LABELS = {
 };
 
 describe('CorporateSchedule', () => {
+    it('적자 예상은 기호 앞에 마이너스를 둔다(`-$0.03`)', () => {
+        renderWithIntl(
+            <CorporateSchedule
+                labels={LABELS}
+                earnings={[
+                    {
+                        symbol: 'PL',
+                        nameKo: '플래닛 랩스',
+                        timing: null,
+                        epsEstimated: -0.03,
+                    },
+                ]}
+                exDividends={[]}
+            />
+        );
+
+        expect(screen.getByText('-$0.03')).toBeInTheDocument();
+        expect(screen.queryByText('$-0.03')).not.toBeInTheDocument();
+    });
+
     it('실적 발표 시점 세 가지(장 시작 전, 장 마감 후, 미정)를 각각 말한다', () => {
         renderWithIntl(
             <CorporateSchedule

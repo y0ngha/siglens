@@ -2,8 +2,8 @@ import type { QuoteRow } from '@/entities/market-article/model';
 import { formatSymbolLabel } from '@/entities/ticker/lib/ticker';
 import { cn } from '@/shared/lib/cn';
 import {
+    formatPrefixedMoney,
     formatSignedPercent,
-    formatUsdPrice,
     signColorClass,
 } from '@/shared/lib/priceFormat';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
@@ -129,7 +129,11 @@ export function QuoteTable({
                                 >
                                     {missing
                                         ? '-'
-                                        : `${currencyFor?.(row.symbol) ?? currencySymbol}${formatUsdPrice(row.price)}`}
+                                        : formatPrefixedMoney(
+                                              row.price,
+                                              currencyFor?.(row.symbol) ??
+                                                  currencySymbol
+                                          )}
                                 </td>
                                 <td
                                     className={cn(

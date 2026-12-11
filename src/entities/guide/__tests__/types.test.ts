@@ -1,7 +1,10 @@
 import {
     GUIDE_CATEGORIES,
     GUIDE_SEED_CATEGORIES,
+    GUIDE_MACRO_HUB_INDEX_MIN_ENTRIES,
+    isChartGuideCategory,
     isGuideCategory,
+    isGuideCategoryIndexable,
     toGuideOrigin,
 } from '@/entities/guide/types';
 
@@ -26,6 +29,22 @@ describe('guide categories', () => {
         expect(GUIDE_SEED_CATEGORIES).toEqual(
             GUIDE_CATEGORIES.filter(category => category !== 'macro')
         );
+    });
+});
+
+describe('분류 구분', () => {
+    it('macro만 차트 가이드가 아니다', () => {
+        expect(isChartGuideCategory('macro')).toBe(false);
+        expect(
+            GUIDE_CATEGORIES.filter(category => !isChartGuideCategory(category))
+        ).toEqual(['macro']);
+    });
+
+    it('macro 허브는 문턱 편수부터 색인하고 다른 분류는 항상 색인한다', () => {
+        expect(GUIDE_MACRO_HUB_INDEX_MIN_ENTRIES).toBe(3);
+        expect(isGuideCategoryIndexable('macro', 2)).toBe(false);
+        expect(isGuideCategoryIndexable('macro', 3)).toBe(true);
+        expect(isGuideCategoryIndexable('indicators', 1)).toBe(true);
     });
 });
 

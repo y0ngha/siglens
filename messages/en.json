@@ -892,7 +892,9 @@
                 "changeTrendToNeutral": "On {v0}, the trend changed from {v1} to {v2}.",
                 "fearGreedRow": "The {v0} Fear & Greed Index entered {v1}. It is {v3} points as of the {v2} close.",
                 "heading": "New changes",
+                "headingMarketWrap": "US market overnight",
                 "intro": "Only the changes newly detected after the market closes.",
+                "introMarketWrap": "Index moves from the US close and what is next on the calendar.",
                 "manage": "Alert email settings",
                 "marketCrypto": "Crypto",
                 "marketKr": "Korean",
@@ -940,14 +942,14 @@
                 "sessionUs": "US market, as of the {v0} close",
                 "subject": "[{v0}] {v1}: {v2, plural, one {# new change} other {# new changes}}",
                 "subjectMarketWrap": "[{v0}] {v1}: US market close summary",
+                "symbolFearGreedRow": "{v0}'s Fear & Greed Index entered {v1}. It is {v3} points as of the {v2} close.",
                 "trendBearish": "bearish",
                 "trendBullish": "bullish",
                 "trendNeutral": "flat",
                 "unsubscribe": "Unsubscribe",
                 "viewFearGreed": "View the Fear & Greed Index",
                 "zoneExtremeFear": "Extreme Fear",
-                "zoneExtremeGreed": "Extreme Greed",
-                "symbolFearGreedRow": "{v0}'s Fear & Greed Index entered {v1}. It is {v3} points as of the {v2} close."
+                "zoneExtremeGreed": "Extreme Greed"
             }
         },
         "market-article": {
@@ -3877,7 +3879,11 @@
             "categorySeoTitleStrategies": "Chart Trading Strategies and Theories Explained",
             "categoryStrategies": "Strategies & theory",
             "ctaBody": "Search a stock you follow to read its chart and analysis side by side.",
+            "ctaBodyMacro": "See how the market views the next rate decision and the coming inflation and jobs reports.",
             "ctaHeading": "See it on a real stock",
+            "ctaHeadingMacro": "What the market expects next",
+            "ctaLinkEconomyMacro": "View economic calendar",
+            "ctaLinkExpectationsMacro": "View market expectations",
             "demoFallbackDescription": "Example chart of {count, plural, one {# candlestick} other {# candlesticks}}",
             "demoFallbackDescriptionWithPanes": "Example chart of {count, plural, one {# candlestick} other {# candlesticks}} (indicator panes: {panes})",
             "emptyAiQuestion": "A term missing from the guide: {query}. Explain it simply with a chart example",

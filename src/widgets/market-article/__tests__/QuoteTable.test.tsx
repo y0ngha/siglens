@@ -32,9 +32,9 @@ describe('QuoteTable', () => {
         renderTable(FIXTURE_SECTORS);
 
         const row = screen.getByRole('row', { name: /기술/ });
-        // 0.4511111… → +0.45%, 241.8 → $241.8 (가격은 최대 소수 둘째 자리).
+        // 0.4511111… → +0.45%, 241.8 → $241.80 (가격은 소수 둘째 자리로 맞춘다).
         expect(within(row).getByText('+0.45%')).toBeInTheDocument();
-        expect(within(row).getByText('$241.8')).toBeInTheDocument();
+        expect(within(row).getByText('$241.80')).toBeInTheDocument();
         expect(
             within(screen.getByRole('row', { name: /에너지/ })).getByText(
                 '-0.91%'
@@ -185,11 +185,11 @@ describe('QuoteTable: 전 거래일 같은 시각 대비 열 (스냅샷 v2)', ()
             krw: priceOf(/원\/달러/),
             btc: priceOf(/비트코인/),
         }).toEqual({
-            gold: '$4,021.3',
+            gold: '$4,021.30',
             ndx: '21,500.5',
-            wti: '$58.2',
+            wti: '$58.20',
             dollar: '104.25',
-            krw: '₩1,432.5',
+            krw: '₩1,432.50',
             btc: '$101,250.75',
         });
     });

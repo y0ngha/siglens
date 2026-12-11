@@ -81,6 +81,27 @@ function formatElapsed(ms: number): string {
     return `${h}h${m % 60}m`;
 }
 
+/**
+ * 프롬프트 형식 예시에 쓰는 가상의 코인. 예시는 어느 실제 코인과도 겹치지 않아야 한다. 실제 코인을 예시로 쓰면 모델이
+ * 모르는 코인에도 그 이름을 그대로 베껴 돌려준다.
+ */
+const EXAMPLE_SYMBOL = 'EXMPUSD';
+const EXAMPLE_KOREAN_NAME = '예시코인';
+
+/**
+ * 모델이 모르는 코인에 다른 코인의 이름(대표 사례: 비트코인)이나 프롬프트 예시를 베껴 돌려준 경우를 가려낸다.
+ *
+ * 이 거름은 새로 쓰는 값만 막는다. 이 스크립트는 `korean_name IS NULL`인 행만 고르므로 이미 잘못 저장된 행은 다시
+ * 번역되지 않는다. 그런 행은 NULL로 되돌린 뒤 재시드해야 한다.
+ *
+ * 키는 보호할 이름, 값은 그 이름을 써도 되는 심볼 집합이다. 비트코인에 1:1로 연동된 래핑 코인은 한국에서도 "비트코인"으로
+ * 통용되므로 허용한다. 집합에 없는 심볼이 그 이름을 돌려주면 건너뛴다. 새 래핑 BTC 심볼은 여기에 명시적으로 더한다
+ * (패턴 매칭은 `WBTC` 계열 이름이 달라 오탐이 난다).
+ */
+const PROTECTED_KOREAN_NAMES: Readonly<Record<string, ReadonlySet<string>>> = {
+    비트코인: new Set(['BTCUSD', 'WBTCUSD']),
+};
+
 interface PendingRequest {
     /** Canonical crypto symbol (e.g. "BTCUSD"), used as metadata.id for id-based response matching. */
     id: string;
@@ -110,7 +131,8 @@ export function buildCryptoTranslationPrompt(
     return `Translate this cryptocurrency English name to Korean (한국에서 통용되는 한국어 이름 또는 음역).
 Return ONLY a JSON object with the symbol as key and the Korean name as value.
 The coin name has been pre-cleaned of any trailing "USD" quote suffix; if any "USD" remains, ignore it and return ONLY the coin's Korean name (음역 허용), never include "USD".
-Example for Bitcoin: {"BTCUSD":"비트코인"}
+Format example (a made-up coin, not a real one): {"${EXAMPLE_SYMBOL}":"${EXAMPLE_KOREAN_NAME}"}
+If you do not recognise the coin, transliterate its English name; never answer with another coin's name.
 
 Coin:
 - ${symbol}: ${coinName}`;
@@ -172,6 +194,13 @@ interface UpsertRow {
     koreanName: string;
 }
 
+/** 다른 코인의 이름(`PROTECTED_KOREAN_NAMES`)이나 프롬프트 예시를 그대로 가져왔는가. 그 이름을 써도 되는 심볼은 해당하지 않는다. */
+function isBorrowedName(symbol: string, koreanName: string): boolean {
+    if (koreanName === EXAMPLE_KOREAN_NAME) return true;
+    if (!Object.hasOwn(PROTECTED_KOREAN_NAMES, koreanName)) return false;
+    return !PROTECTED_KOREAN_NAMES[koreanName].has(symbol.toUpperCase());
+}
+
 /**
  * Map a completed batch chunk's responses to upsert values, using id-based
  * matching (metadata.id = symbol) for re-run safety. No DB or external I/O —
@@ -229,6 +258,12 @@ export function buildUpsertValues(
             }
 
             const koreanName = extractKoreanName(symbol, text);
+            if (koreanName !== null && isBorrowedName(symbol, koreanName)) {
+                console.warn(
+                    `    [${symbol}] skipped — copied another coin's name or the prompt example (${koreanName})`
+                );
+                return [];
+            }
             if (!koreanName) {
                 console.warn(
                     `    [${symbol}] skipped — could not extract Korean name from response`
