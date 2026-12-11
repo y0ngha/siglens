@@ -141,15 +141,24 @@ function MacroBriefingView({ briefing, generatedAt }: MacroBriefingViewProps) {
 /** 요약 문단 자리의 줄 폭 — 마지막 줄이 짧아 실제 문단처럼 보인다. */
 const SUMMARY_LINE_WIDTHS = ['w-full', 'w-full', 'w-11/12', 'w-3/5'] as const;
 /** 하이라이트 목록 자리의 항목 폭. */
-const HIGHLIGHT_LINE_WIDTHS = ['w-4/5', 'w-2/3', 'w-3/4'] as const;
+const HIGHLIGHT_LINE_WIDTHS = [
+    'w-4/5',
+    'w-2/3',
+    'w-3/4',
+    'w-4/5',
+    'w-2/3',
+    'w-3/5',
+    'w-3/4',
+] as const;
 
 /**
  * 브리핑 로딩 자리. **최종 카드와 같은 골격**(헤더 행 + 요약 문단 + 하이라이트 목록 +
- * 생성 시각 줄)으로 그리고, 줄 높이도 실제 글자의 line-height에 맞춘다 — 예전 세 줄짜리
- * 스켈레톤은 브리핑이 도착하는 순간 카드가 두 배 넘게 자라 아래 지표 그리드를 밀었다.
+ * 생성 시각 줄 + 피드백 버튼 줄)으로 그리고, 줄 높이도 실제 글자의 line-height에 맞춘다 — 예전
+ * 스켈레톤은 브리핑이 도착하는 순간 카드가 140px 넘게 자라 아래 지표 그리드와 캘린더를 밀었다(CLS).
  *
- * `min-h-72`는 **추정치**다. 요약 길이·하이라이트 수는 응답마다 다르므로 정확히 맞출 수
- * 없고, 데스크톱 폭의 전형적인 카드(요약 4줄 + 하이라이트 3개)에 가깝게 잡았다.
+ * `min-h-112`(448px)는 **바닥값**이다. 요약 길이·하이라이트 수는 응답마다 다르므로 정확히 맞출 수
+ * 없고, 꽉 찬 브리핑(요약 4줄 + 하이라이트 7개 + 피드백 줄)의 실측 높이로 잡았다. 실제 카드가 이보다
+ * 짧으면 그만큼 아래 내용이 위로 당겨지므로 이동이 완전히 없어지지는 않는다.
  */
 function MacroBriefingSkeleton() {
     const t = useTranslations('widgets.economy');
@@ -157,7 +166,7 @@ function MacroBriefingSkeleton() {
         <section
             className={cn(
                 SURFACE_CARD,
-                'min-h-72 animate-pulse p-6 motion-reduce:animate-none'
+                'min-h-112 animate-pulse p-6 motion-reduce:animate-none'
             )}
             aria-busy="true"
             aria-label={t('MacroBriefing.a0f763')}
@@ -198,6 +207,8 @@ function MacroBriefingSkeleton() {
             <div className="mt-3 flex h-4 items-center">
                 <div className="h-3 w-28 rounded bg-secondary-700" />
             </div>
+            {/* 피드백 버튼 줄(`AnalysisFeedback`) 자리 */}
+            <div className="mt-3 h-8" />
         </section>
     );
 }

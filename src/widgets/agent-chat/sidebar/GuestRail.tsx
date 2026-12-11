@@ -4,6 +4,8 @@
  * 비회원 레일 — 목록이 없으므로 빈 검색창 대신 로그인하면 무엇을 얻는지 안내한다.
  */
 import { useTranslations } from 'next-intl';
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
 import { RailFooter } from './RailFooter';
 
 interface GuestRailProps {
@@ -33,7 +35,10 @@ export function GuestRail({
                 </p>
                 <a
                     href={loginHref}
-                    className="surface-accent mt-3 inline-flex min-h-11 items-center rounded-lg bg-primary-600 px-4 text-sm font-medium text-white focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                    className={cn(
+                        BUTTON_OUTLINE,
+                        'mt-3 min-h-11 rounded-lg px-4 text-sm'
+                    )}
                 >
                     {t('Sidebar.guestCta')}
                 </a>

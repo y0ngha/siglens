@@ -46,6 +46,11 @@ import {
 import type { AgentUiMessage } from '@/features/agent-chat/model/types';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { MessageList } from '@/widgets/agent-chat/MessageList';
+import {
+    SCROLL_BUTTON_STRIP_ATTR,
+    SCROLL_BUTTON_ZONE_CLASS,
+    SCROLL_BUTTON_ZONE_PX,
+} from '@/widgets/agent-chat/scrollButtonLayout';
 import en from '../../../../messages/en.json';
 import ko from '../../../../messages/ko.json';
 
@@ -587,6 +592,40 @@ describe('MessageList', () => {
             expect(minHeightAtCallTime[0]).toBe('900px');
         });
 
+        it('스크롤 버튼 띠가 켜진 채 전송해도 최소 높이는 띠를 되돌린 전체 프레임 높이다', () => {
+            const { rerender } = wrap(
+                <MessageList
+                    siteUrl="https://siglens.io"
+                    localePrefix=""
+                    messages={[userMsg('1', 'q1', 1), assistantMsg('2', 'a1')]}
+                    streaming={false}
+                    onRegenerate={vi.fn()}
+                    onEdit={vi.fn()}
+                    onSend={vi.fn()}
+                />
+            );
+            const log = screen.getByRole('log');
+            Object.defineProperty(log, 'clientHeight', {
+                value: 900 - SCROLL_BUTTON_ZONE_PX,
+                configurable: true,
+            });
+            log.setAttribute(SCROLL_BUTTON_STRIP_ATTR, '');
+            const minHeightAtCallTime: string[] = [];
+            scrollIntoViewSpy.mockImplementation(function (this: HTMLElement) {
+                minHeightAtCallTime.push(this.style.minHeight);
+            });
+            rerenderWith(rerender, {
+                messages: [
+                    userMsg('1', 'q1', 1),
+                    assistantMsg('2', 'a1'),
+                    userMsg('3', 'q2 new question', 2),
+                ],
+                streaming: true,
+            });
+            expect(minHeightAtCallTime).toHaveLength(1);
+            expect(minHeightAtCallTime[0]).toBe('900px');
+        });
+
         it('같은 뷰포트 높이로 연속 전송해도(clientHeight 불변) 두 번째 전송도 새 앵커로 스크롤한다', () => {
             const { rerender } = wrap(
                 <MessageList
@@ -778,6 +817,10 @@ describe('MessageList', () => {
                 name: /최신 메시지로 이동/,
             });
             expect(button).toBeInTheDocument();
+            // 버튼이 글 위에 얹히지 않도록 스크롤 영역이 버튼 띠만큼 줄어든다.
+            expect(log).toHaveClass(SCROLL_BUTTON_ZONE_CLASS);
+            expect(log).not.toHaveClass('bottom-0');
+            expect(log).toHaveAttribute(SCROLL_BUTTON_STRIP_ATTR);
             button.click();
             expect(log.scrollTo).toHaveBeenCalledWith(
                 expect.objectContaining({ top: 1000, behavior: 'smooth' })

@@ -14,7 +14,10 @@ import {
     type UIEvent,
 } from 'react';
 import type { AgentUiMessage } from '@/features/agent-chat/model/types';
-import { SCROLL_BUTTON_ZONE_PX } from '../scrollButtonLayout';
+import {
+    SCROLL_BUTTON_STRIP_ATTR,
+    SCROLL_BUTTON_ZONE_PX,
+} from '../scrollButtonLayout';
 
 /**
  * "맨 아래 근처" 기준(px) — "맨 아래로" 버튼(spec §3.9). 스트리밍 중 자동 따라가기는 기본이
@@ -35,10 +38,22 @@ const USER_SCROLL_UP_TOLERANCE_PX = 4;
  */
 const PIN_DRIFT_TOLERANCE_PX = 1;
 
+/**
+ * 버튼이 떠 있는 동안 `MessageList`는 스크롤 영역을 버튼 띠만큼 줄인다(`SCROLL_BUTTON_STRIP_ATTR`). 그 상태에서
+ * `clientHeight`를 그대로 쓰면 맨 아래 판정이 띠만큼 달라져 버튼이 깜박이므로, 띠를 되돌려 버튼이 없을 때의
+ * 높이로 재서 두 상태의 판정이 같게 한다. 속성은 실제 DOM에서 읽어 크기 변화와 어긋나지 않는다.
+ */
+function frameHeight(el: HTMLElement): number {
+    return (
+        el.clientHeight +
+        (el.hasAttribute(SCROLL_BUTTON_STRIP_ATTR) ? SCROLL_BUTTON_ZONE_PX : 0)
+    );
+}
+
 /** 스크롤 핸들러와 내용 증가 관찰자가 같이 쓰는 판정 — 두 벌로 갈라지지 않게 한 곳에 둔다. */
 function isAwayFromBottom(el: HTMLElement): boolean {
     return (
-        el.scrollHeight - el.scrollTop - el.clientHeight >
+        el.scrollHeight - el.scrollTop - frameHeight(el) >
         SCROLL_BOTTOM_THRESHOLD_PX
     );
 }
@@ -55,10 +70,14 @@ function followUpsReachScrollButtonZone(el: HTMLElement): boolean {
     const followUps = el.querySelector(FOLLOW_UPS_SELECTOR);
     if (followUps === null) return false;
     const view = el.getBoundingClientRect();
+    // 띠를 비운 상태의 바닥 기준으로 잰다 — 버튼이 떠 있는 동안 영역이 줄어도 칩 판정이 달라지지 않는다.
+    const frameBottom =
+        view.bottom +
+        (el.hasAttribute(SCROLL_BUTTON_STRIP_ATTR) ? SCROLL_BUTTON_ZONE_PX : 0);
     const chips = followUps.getBoundingClientRect();
     return (
-        chips.bottom > view.bottom - SCROLL_BUTTON_ZONE_PX &&
-        chips.top < view.bottom
+        chips.bottom > frameBottom - SCROLL_BUTTON_ZONE_PX &&
+        chips.top < frameBottom
     );
 }
 
@@ -141,14 +160,14 @@ export function useTranscriptScroll(
         tolerance: number
     ): boolean =>
         followPeakTopRef.current - el.scrollTop > tolerance &&
-        el.scrollHeight - el.scrollTop - el.clientHeight >
+        el.scrollHeight - el.scrollTop - frameHeight(el) >
             USER_SCROLL_UP_TOLERANCE_PX;
 
     const handleScroll = (e: UIEvent<HTMLDivElement>): void => {
         const el = e.currentTarget;
         if (followingRef.current) {
             const nearBottom =
-                el.scrollHeight - el.scrollTop - el.clientHeight <=
+                el.scrollHeight - el.scrollTop - frameHeight(el) <=
                 USER_SCROLL_UP_TOLERANCE_PX;
             // 맨 아래 띠 안에서는 최고점이 `scrollTop`을 그대로 따른다 — 클램프·고무줄 복귀 뒤의
             // 진짜 위 스크롤을 실제 맨 아래에서부터 잰다.
@@ -238,7 +257,7 @@ export function useTranscriptScroll(
         // 새 턴은 화면 위에 고정된다 — 이전 답의 따라가기를 넘겨 받지 않는다.
         followingRef.current = false;
         if (containerRef.current)
-            setActiveMinHeight({ px: containerRef.current.clientHeight });
+            setActiveMinHeight({ px: frameHeight(containerRef.current) });
         pendingAnchorIdRef.current = lastUser.id;
     }, [messages]);
 

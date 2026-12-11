@@ -22,7 +22,11 @@ import { EditMessageForm } from './message/EditMessageForm';
 import { MessageActions } from './message/MessageActions';
 import { SinceEarlierCard } from './message/SinceEarlierCard';
 import { UserMessage } from './message/UserMessage';
-import { SCROLL_BUTTON_CLASS } from './scrollButtonLayout';
+import {
+    SCROLL_BUTTON_CLASS,
+    SCROLL_BUTTON_STRIP_ATTR,
+    SCROLL_BUTTON_ZONE_CLASS,
+} from './scrollButtonLayout';
 
 interface Props {
     readonly messages: AgentUiMessage[];
@@ -204,7 +208,15 @@ export function MessageList({
                 aria-label={t('MessageList.logLabel')}
                 // `overscroll-contain`: 끝에서 더 당겨도 바깥 페이지가 출렁이거나 Android의
                 // 당겨서 새로고침이 걸리지 않는다 — 스크롤이 이 목록 안에서 끝난다.
-                className="absolute inset-0 overflow-y-auto overscroll-contain focus:outline-hidden"
+                // 버튼이 떠 있는 동안은 영역을 버튼 띠(`SCROLL_BUTTON_ZONE_CLASS`)만큼 줄여, 버튼이 글을 가리지 않고
+                // 띠 안에 놓인다. 줄었다는 표시(`SCROLL_BUTTON_STRIP_ATTR`)는 맨 아래 판정이 크기를 되돌려 재는 데 쓴다.
+                className={cn(
+                    'absolute inset-x-0 top-0 overflow-y-auto overscroll-contain focus:outline-hidden',
+                    showScrollButton ? SCROLL_BUTTON_ZONE_CLASS : 'bottom-0'
+                )}
+                {...{
+                    [SCROLL_BUTTON_STRIP_ATTR]: showScrollButton || undefined,
+                }}
                 onScroll={handleScroll}
             >
                 <div

@@ -554,6 +554,12 @@ describe('Sidebar', () => {
                 name: koMessage('widgets.agent-chat.Sidebar.guestCta'),
             })
         ).toHaveAttribute('href', 'https://siglens.io/login?next=x');
+        // 이 화면의 주 행동은 질문하기다. 로그인은 보조라 채움(primary)이 아닌 테두리 버튼이다.
+        const loginLink = screen.getByRole('link', {
+            name: koMessage('widgets.agent-chat.Sidebar.guestCta'),
+        });
+        expect(loginLink).toHaveClass('border');
+        expect(loginLink).not.toHaveClass('bg-primary-600');
         expect(
             screen.getByRole('link', {
                 name: koMessage('widgets.agent-chat.Sidebar.terms'),

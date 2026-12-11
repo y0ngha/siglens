@@ -9,7 +9,11 @@ function fakeBox(init: {
     scrollTop: number;
     clientHeight: number;
 }) {
-    return { ...init, querySelector: () => null } as unknown as {
+    return {
+        ...init,
+        querySelector: () => null,
+        hasAttribute: () => false,
+    } as unknown as {
         scrollHeight: number;
         scrollTop: number;
         clientHeight: number;
@@ -96,13 +100,18 @@ describe('useTranscriptScroll — keepAtBottomIfWasThere', () => {
 });
 
 /** 후속 질문 칩이 있는 스크롤 상자: 뷰포트 아래쪽 끝(`bottom`)과 칩의 위·아래를 정한다. */
-function boxWithChips(chips: { top: number; bottom: number }) {
+function boxWithChips(
+    chips: { top: number; bottom: number },
+    stripped = false
+) {
     const box = {
         scrollHeight: 2000,
         scrollTop: 1500,
-        clientHeight: 400,
+        // 버튼 띠를 비운 상태면 영역이 띠(68px)만큼 줄어 있다.
+        clientHeight: stripped ? 332 : 400,
+        hasAttribute: () => stripped,
         // 맨 아래에서 100px 떨어져 있다(80px 문턱 밖).
-        getBoundingClientRect: () => ({ top: 0, bottom: 400 }),
+        getBoundingClientRect: () => ({ top: 0, bottom: stripped ? 332 : 400 }),
         querySelector: () => ({ getBoundingClientRect: () => chips }),
     };
     return box as unknown as HTMLDivElement;
@@ -145,6 +154,20 @@ describe('useTranscriptScroll — 후속 질문 칩 위의 맨 아래로 버튼'
             clientHeight: 400,
         });
         const { result } = setup(box);
+        act(() => result.current.handleScroll(scrollEvent(box)));
+        expect(result.current.showScrollButton).toBe(true);
+    });
+
+    it('버튼 띠로 영역이 줄어 있어도 판정은 줄기 전과 같다(칩이 띠에 걸치면 감춘다)', () => {
+        const box = boxWithChips({ top: 330, bottom: 374 }, true);
+        const { result } = setup(box as never);
+        act(() => result.current.handleScroll(scrollEvent(box)));
+        expect(result.current.showScrollButton).toBe(false);
+    });
+
+    it('버튼 띠로 영역이 줄어 있어도 칩이 띠 위쪽에 모두 있으면 보인다', () => {
+        const box = boxWithChips({ top: 200, bottom: 300 }, true);
+        const { result } = setup(box as never);
         act(() => result.current.handleScroll(scrollEvent(box)));
         expect(result.current.showScrollButton).toBe(true);
     });
