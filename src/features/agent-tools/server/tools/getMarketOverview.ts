@@ -20,6 +20,7 @@ import {
     readActiveIssuesField,
     readLatestArticleField,
 } from '@/features/agent-tools/server/data/marketContentLinks';
+import { buildMarketLinksBlock } from '@/features/agent-tools/server/data/marketLinksBlock';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecForDashboardScope } from '@/shared/api/market/sessionSpecFor';
 import { DEFAULT_DASHBOARD_TIMEFRAME } from '@/shared/config/dashboard-tickers';
@@ -345,6 +346,9 @@ export const getMarketOverviewTool: ToolExecutor = async (
                 : Promise.resolve(null),
         ]);
     const rankedSectors = rankSectors(rawSectors, names);
+    // 모델이 글·이슈 링크를 답에 붙이지 않는 일이 있어(DeepSeek 3/3) 화면이 같은 값을 답 아래에 덧붙이게 한다.
+    const linksBlock = buildMarketLinksBlock(latestArticle, activeIssues);
+    if (linksBlock !== null) runtime.emitChart?.(Promise.resolve(linksBlock));
 
     return {
         asOf: new Date().toISOString(),

@@ -81,6 +81,22 @@ describe('messageProposals', () => {
         ).toEqual([]);
     });
 
+    it('시장 링크 칩은 제안 카드로 고르지 않는다', () => {
+        expect(
+            messageProposals([
+                tool('a', {
+                    version: 1,
+                    kind: 'market_links',
+                    article: {
+                        title: '글',
+                        url: 'https://siglens.io/market/daily/us/2026-12-09',
+                    },
+                    issues: [],
+                }),
+            ])
+        ).toEqual([]);
+    });
+
     it('같은 제안은 한 장이다', () => {
         expect(
             messageProposals([tool('a', proposal(A)), tool('b', proposal(A))])
