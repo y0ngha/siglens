@@ -8,11 +8,11 @@ import {
 } from '@/entities/economy/lib/calendarWindow';
 import { normalizeIndicatorName } from '@/entities/economy/lib/indicatorNameKo';
 import { GUIDE_CACHE_TAG } from '@/entities/guide/api';
-import { fetchOfficialSource } from '@/entities/macro-explainer/api/fetchOfficialSource';
 import {
     createExplainerAudit,
     EXPLAINER_AUDIT_MODEL,
-} from '@/entities/macro-explainer/api/geminiExplainerAudit';
+} from '@/entities/macro-explainer/api/deepseekExplainerAudit';
+import { fetchOfficialSource } from '@/entities/macro-explainer/api/fetchOfficialSource';
 import { DrizzleGeneratedGuideRepository } from '@/entities/macro-explainer/api/generatedGuideRepository';
 import { EXPLAINER_TOPICS } from '@/entities/macro-explainer/lib/explainerTopics';
 import { getDatabaseClient } from '@/shared/db/client';
@@ -22,13 +22,13 @@ import type { ExplainerDeps } from './runExplainer';
 /**
  * 실제 의존성을 엮는다. 호출될 때마다 새로 만든다(요청 사이에 상태를 공유하지 않는다).
  *
- * 다른 모델의 읽기 감사는 Gemini(`GEMINI_API_KEY`)다. 키가 없으면 감사는 늘 실패하고(fail closed) 글은 공개되지 않고
+ * 다른 모델의 읽기 감사는 DeepSeek 다른 모델(`deepseek-v4.1-flash`, `DEEPSEEK_API_KEY`)이다. 키가 없으면 감사는 늘 실패하고(fail closed) 글은 공개되지 않고
  * 남는다 — `auditModel`이 `null`이라 생성 기록에도 감사 모델이 없다고 적힌다.
  */
 export function createExplainerDeps(): ExplainerDeps {
     const { db } = getDatabaseClient();
     const calendar = new DrizzleEconomicCalendarRepository(db);
-    const hasAuditKey = (process.env.GEMINI_API_KEY ?? '') !== '';
+    const hasAuditKey = (process.env.DEEPSEEK_API_KEY ?? '') !== '';
     return {
         repository: new DrizzleGeneratedGuideRepository(db),
         topics: EXPLAINER_TOPICS,

@@ -1,9 +1,9 @@
 vi.mock('server-only', () => ({}));
-const { callGeminiChatMock } = vi.hoisted(() => ({
-    callGeminiChatMock: vi.fn(),
+const { callDeepseekChatMock } = vi.hoisted(() => ({
+    callDeepseekChatMock: vi.fn(),
 }));
-vi.mock('@/entities/llm-provider/api/gemini', () => ({
-    callGeminiChat: callGeminiChatMock,
+vi.mock('@/entities/llm-provider/api/deepseek', () => ({
+    callDeepseekChat: callDeepseekChatMock,
 }));
 
 import type {
@@ -14,7 +14,7 @@ import { MODEL_SPECS } from '@y0ngha/siglens-core';
 import {
     createExplainerAudit,
     EXPLAINER_AUDIT_MODEL,
-} from '../api/geminiExplainerAudit';
+} from '../api/deepseekExplainerAudit';
 import { AUDIT_SYSTEM_INSTRUCTION } from '../lib/auditPrompt';
 
 const DRAFT: MacroExplainerDraft = {
@@ -35,7 +35,7 @@ const SOURCES: MacroExplainerSource[] = [
 
 describe('createExplainerAudit', () => {
     beforeEach(() => {
-        callGeminiChatMock.mockReset();
+        callDeepseekChatMock.mockReset();
     });
 
     it('키가 없으면 모델을 부르지 않고 실패로 답한다(fail closed)', async () => {
@@ -47,9 +47,9 @@ describe('createExplainerAudit', () => {
         })(DRAFT);
 
         expect(result.ok).toBe(false);
-        expect(result.notes).toContain('GEMINI_API_KEY');
+        expect(result.notes).toContain('DEEPSEEK_API_KEY');
         expect(callModel).not.toHaveBeenCalled();
-        expect(callGeminiChatMock).not.toHaveBeenCalled();
+        expect(callDeepseekChatMock).not.toHaveBeenCalled();
     });
 
     it('빈 문자열 키도 없는 것으로 본다', async () => {
@@ -58,7 +58,7 @@ describe('createExplainerAudit', () => {
         );
 
         expect(result.ok).toBe(false);
-        expect(callGeminiChatMock).not.toHaveBeenCalled();
+        expect(callDeepseekChatMock).not.toHaveBeenCalled();
     });
 
     it('모델에는 시스템 지시와 글·문서 프롬프트를 보내고, 답을 닫힌 쪽으로 읽는다', async () => {
@@ -93,6 +93,17 @@ describe('createExplainerAudit', () => {
         expect(result).toEqual({ ok: false, notes: '가짜 문장 (문서에 없음)' });
     });
 
+    it('답이 JSON이 아니면(잘린 답 포함) 통과시키지 않고 실패로 답한다', async () => {
+        const callModel = vi.fn().mockResolvedValue('{"verdict":"pa');
+
+        const result = await createExplainerAudit(SOURCES, {
+            apiKey: 'k',
+            callModel,
+        })(DRAFT);
+
+        expect(result.ok).toBe(false);
+    });
+
     it('모델 호출이 던지면 그대로 던진다(호출부가 재시도로 센다)', async () => {
         const callModel = vi.fn().mockRejectedValue(new Error('network'));
 
@@ -101,15 +112,16 @@ describe('createExplainerAudit', () => {
         ).rejects.toThrow('network');
     });
 
-    it('기본 호출은 쓰기 모델(deepseek)이 아닌 Gemini 모델·서버 키·시간 상한으로 간다', async () => {
-        callGeminiChatMock.mockResolvedValue(
+    it('기본 호출은 쓰기 모델(v4.1-pro)과 다른 DeepSeek 모델·서버 키·시간 상한으로 간다', async () => {
+        callDeepseekChatMock.mockResolvedValue(
             '{"verdict":"pass","unsupported":[]}'
         );
 
         await createExplainerAudit(SOURCES, { apiKey: 'server-key' })(DRAFT);
 
-        expect(MODEL_SPECS[EXPLAINER_AUDIT_MODEL].provider).toBe('gemini');
-        expect(callGeminiChatMock).toHaveBeenCalledWith(
+        expect(MODEL_SPECS[EXPLAINER_AUDIT_MODEL].provider).toBe('deepseek');
+        expect(EXPLAINER_AUDIT_MODEL).not.toBe('deepseek-v4.1-pro');
+        expect(callDeepseekChatMock).toHaveBeenCalledWith(
             expect.objectContaining({
                 apiKey: 'server-key',
                 model: MODEL_SPECS[EXPLAINER_AUDIT_MODEL].apiModelId,
@@ -120,15 +132,15 @@ describe('createExplainerAudit', () => {
         );
     });
 
-    it('apiKey를 넘기지 않으면 환경의 GEMINI_API_KEY를 쓴다', async () => {
-        vi.stubEnv('GEMINI_API_KEY', 'from-env');
-        callGeminiChatMock.mockResolvedValue(
+    it('apiKey를 넘기지 않으면 환경의 DEEPSEEK_API_KEY를 쓴다', async () => {
+        vi.stubEnv('DEEPSEEK_API_KEY', 'from-env');
+        callDeepseekChatMock.mockResolvedValue(
             '{"verdict":"pass","unsupported":[]}'
         );
 
         await createExplainerAudit(SOURCES)(DRAFT);
 
-        expect(callGeminiChatMock).toHaveBeenCalledWith(
+        expect(callDeepseekChatMock).toHaveBeenCalledWith(
             expect.objectContaining({ apiKey: 'from-env' })
         );
         vi.unstubAllEnvs();
