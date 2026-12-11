@@ -25,7 +25,8 @@ const TOPIC: ExplainerTopic = {
 
 const DRAFT: MacroExplainerDraft = {
     titleKo: '소비자물가지수(CPI)란',
-    summaryKo: 'CPI는 소비자 물가의 평균 변화예요.',
+    summaryKo:
+        'CPI는 소비자가 사는 상품과 서비스 가격의 평균 변화를 재는 지표예요. 매달 발표돼요.',
     sections: [
         { heading: '무엇인가요', body: '물가 변화를 재요.', sourceIds: ['s1'] },
     ],
@@ -68,6 +69,7 @@ interface Harness {
         loadAttempts: ReturnType<typeof vi.fn>;
         recordAttempt: ReturnType<typeof vi.fn>;
         countGeneratedSince: ReturnType<typeof vi.fn>;
+        listRecentGeneratedBodies: ReturnType<typeof vi.fn>;
         insertGenerated: ReturnType<typeof vi.fn>;
     };
     fetchSource: ReturnType<typeof vi.fn>;
@@ -86,6 +88,7 @@ function harness(overrides: Partial<ExplainerDeps> = {}): Harness {
         loadAttempts: vi.fn().mockResolvedValue(new Map<string, number>()),
         recordAttempt: vi.fn().mockResolvedValue(undefined),
         countGeneratedSince: vi.fn().mockResolvedValue(0),
+        listRecentGeneratedBodies: vi.fn().mockResolvedValue([]),
         insertGenerated: vi.fn().mockResolvedValue(true),
     };
     const fetchSource = vi.fn(async (url: string) => document(url));
@@ -354,6 +357,7 @@ describe('runExplainer', () => {
                 truncatedSourceIds: ['s2'],
                 audit: { model: 'deepseek-v4.1-flash', ok: true, notes: '' },
                 softIssues: ['writing/section: 문장 (길어요)'],
+                seo: { reasons: [], similarity: null },
             });
         });
 
@@ -381,6 +385,104 @@ describe('runExplainer', () => {
             expect(out).toEqual({ status: 'exists', topic: 'cpi' });
             expect(h.revalidate).not.toHaveBeenCalled();
             expect(h.repository.recordAttempt).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('SEO 자가 점검(spec §14-5)', () => {
+        const longDraft = (summaryKo: string): MacroExplainerDraft => ({
+            ...DRAFT,
+            summaryKo,
+        });
+
+        it('설명이 너무 짧으면 감사를 통과한 글은 공개하되(noindex 기록) 캐시를 비우고 SEO 사유로 알린다', async () => {
+            const h = harness();
+            h.run.mockResolvedValue(
+                result({ draft: longDraft('물가 지표예요.') })
+            );
+
+            const out = await runExplainer(h.deps, options());
+
+            const saved = h.repository.insertGenerated.mock.lastCall?.[0];
+            expect({
+                out,
+                auditPassedAt: saved.auditPassedAt,
+                seo: saved.guide.generation.seo,
+                revalidated: h.revalidate.mock.calls.length,
+            }).toEqual({
+                out: { status: 'published', topic: 'cpi', indexable: false },
+                auditPassedAt: NOW,
+                seo: { reasons: ['description_length'], similarity: null },
+                revalidated: 1,
+            });
+            expect(h.repository.recordAttempt).toHaveBeenCalledWith(
+                'cpi',
+                'verified',
+                [],
+                NOW
+            );
+            const mail = h.notify.mock.lastCall?.[0];
+            expect(mail.subject).toBe(
+                '[siglens] 소비자물가지수(CPI) 해설이 검색 점검을 통과하지 못했어요'
+            );
+        });
+
+        it('직전 생성 해설과 본문이 거의 같으면 공개하되 이유와 유사도를 남긴다(색인 제외)', async () => {
+            const h = harness();
+            const first = await (async () => {
+                await runExplainer(h.deps, options());
+                return h.repository.insertGenerated.mock.lastCall?.[0].guide
+                    .bodyMd as string;
+            })();
+            const second = harness();
+            second.repository.listRecentGeneratedBodies.mockResolvedValue([
+                first,
+            ]);
+
+            await runExplainer(second.deps, options());
+
+            const saved = second.repository.insertGenerated.mock.lastCall?.[0];
+            expect({
+                auditPassedAt: saved.auditPassedAt,
+                reasons: saved.guide.generation.seo.reasons,
+                similarity: saved.guide.generation.seo.similarity,
+            }).toEqual({
+                auditPassedAt: NOW,
+                reasons: ['too_similar'],
+                similarity: 1,
+            });
+        });
+
+        it('감사 실패와 SEO 실패가 겹치면 감사 실패 메일 하나만 보낸다', async () => {
+            const h = harness();
+            h.run.mockResolvedValue(
+                result({
+                    status: 'audit_failed',
+                    draft: longDraft('짧아요.'),
+                    audit: { ok: false, notes: '감사 실패' },
+                })
+            );
+
+            await runExplainer(h.deps, options());
+
+            expect(h.notify).toHaveBeenCalledTimes(1);
+            expect(h.notify.mock.lastCall?.[0].subject).toContain(
+                '감사를 통과하지 못했어요'
+            );
+        });
+
+        it('직전 해설을 읽지 못해도 점검 없이 발행한다(던지지 않는다)', async () => {
+            const h = harness();
+            h.repository.listRecentGeneratedBodies.mockRejectedValue(
+                new Error('db down')
+            );
+
+            const out = await runExplainer(h.deps, options());
+
+            expect(out).toEqual({
+                status: 'published',
+                topic: 'cpi',
+                indexable: true,
+            });
         });
     });
 

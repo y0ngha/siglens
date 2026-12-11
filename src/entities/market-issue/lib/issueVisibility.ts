@@ -32,14 +32,16 @@ export function isIssuePublic(issue: VisibilitySource): boolean {
 }
 
 /**
- * 색인 대상인가: 공개 이슈이면서 서로 다른 매체 3곳 이상, 기사 5건 이상. 페이지의 robots, 사이트맵, JSON-LD가 모두 이
- * 한 판정을 쓴다. 못 채우면 페이지는 열려 있되 noindex이고 사이트맵에 없다.
+ * 색인 대상인가: 공개 이슈이면서 서로 다른 매체 3곳 이상, 기사 5건 이상이고, 브리프 검증 때의 SEO 자가 점검
+ * (`verification.seo`: 제목·설명 길이, 근접 중복)에 걸린 이유가 없다. 페이지의 robots, 사이트맵, JSON-LD가 모두 이 한
+ * 판정을 쓴다. 못 채우면 페이지는 열려 있되 noindex이고 사이트맵에 없다.
  */
 export function isIssueIndexable(issue: IndexabilitySource): boolean {
     return (
         isIssuePublic(issue) &&
         issue.outletCount >= MARKET_ISSUE_THRESHOLDS.minOutlets &&
-        issue.articleCount >= ISSUE_INDEX_MIN_ARTICLES
+        issue.articleCount >= ISSUE_INDEX_MIN_ARTICLES &&
+        (issue.verification.seo?.reasons.length ?? 0) === 0
     );
 }
 

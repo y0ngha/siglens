@@ -40,7 +40,7 @@ const GATES = [false, true] as const;
 
 function guideSummary(
     category: GuideEntrySummary['category']
-): GuideEntrySummary {
+): GuideEntrySummary & { indexable: boolean } {
     return {
         slug: `${category}-sample`,
         category,
@@ -52,6 +52,7 @@ function guideSummary(
         about: [],
         signals: [],
         demoFrom: null,
+        indexable: true,
     };
 }
 

@@ -7,13 +7,13 @@ import {
     MARKET_DAILY_PATH,
     marketDailyArticlePath,
 } from '@/entities/market-article/lib/articlePaths';
-import { NARRATIVE_SIMILARITY_THRESHOLD } from '@/entities/market-article/lib/narrativeSimilarity';
 import type {
     MarketArticleListItem,
     MarketArticleNarrative,
 } from '@/entities/market-article/model';
 import { MARKET_ARTICLE_MIN_NARRATIVE_CHARS } from '@/shared/config/marketArticle';
 import { SITE_URL } from '@/shared/lib/seo';
+import { NARRATIVE_SIMILARITY_THRESHOLD } from '@/shared/lib/textSimilarity';
 import type { ComposerResult } from '../marketWrapComposer';
 import {
     INDEXNOW_DELAY_MS,
@@ -75,12 +75,14 @@ function makeDeps(upsertResult = true) {
     const upsert = vi.fn().mockResolvedValue(upsertResult);
     const revalidate = vi.fn();
     const enqueueIndexNow = vi.fn().mockResolvedValue(2);
+    const notify = vi.fn().mockResolvedValue(true);
     const deps: PublishDeps = {
         repository: { upsert },
         revalidate,
         enqueueIndexNow,
+        notify,
     };
-    return { deps, upsert, revalidate, enqueueIndexNow };
+    return { deps, upsert, revalidate, enqueueIndexNow, notify };
 }
 
 function input(overrides: Partial<PublishInput> = {}): PublishInput {
@@ -631,6 +633,121 @@ describe('publishMarketArticle: 장 시작 전 글', () => {
                 kind: 'preopen',
                 status: 'data_only',
                 publishedAt: null,
+            })
+        );
+    });
+});
+
+describe('publishMarketArticle: seo_noindex 알림', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('발행했지만 색인하지 않는 글은 이유와 유사도를 담아 한 번 알린다', async () => {
+        const { deps, notify } = makeDeps();
+
+        await publishMarketArticle(
+            deps,
+            input({ recent: [listItem('2026-12-08', LONG_NARRATIVE)] })
+        );
+
+        expect(notify).toHaveBeenCalledTimes(1);
+        const mail = notify.mock.calls.find(([message]) =>
+            message.subject.includes('검색에 노출하지 않고')
+        )?.[0];
+        expect(mail.text).toContain('걸린 점검: 직전 글과 너무 비슷함');
+        expect(mail.text).toMatch(/직전 글과 서술이 \d+% 닮았어요/);
+        expect(mail.text).toContain('미국 장 마감 글');
+    });
+
+    it('비교할 직전 글이 없으면 그 사실을 적는다', async () => {
+        const { deps, notify } = makeDeps();
+        const narrative: MarketArticleNarrative = {
+            summary: LONG_NARRATIVE.summary,
+            paragraphs: LONG_NARRATIVE.paragraphs.slice(0, 2),
+        };
+
+        await publishMarketArticle(
+            deps,
+            input({ composed: composed({ narrative }) })
+        );
+
+        expect(notify).toHaveBeenCalledWith(
+            expect.objectContaining({
+                text: expect.stringContaining('비교할 직전 글이 없어요'),
+            })
+        );
+    });
+
+    it('색인 대상 글에는 알리지 않는다', async () => {
+        const { deps, notify } = makeDeps();
+
+        await publishMarketArticle(deps, input());
+
+        expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('표만 낸 글(data_only)은 seo_noindex로 알리지 않는다', async () => {
+        const { deps, notify } = makeDeps();
+
+        await publishMarketArticle(
+            deps,
+            input({
+                composed: composed({
+                    status: 'data_only',
+                    narrative: null,
+                    model: null,
+                }),
+            })
+        );
+
+        expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('쓰지 못했으면(이미 발행된 행) 알리지 않는다', async () => {
+        const { deps, notify } = makeDeps(false);
+
+        await publishMarketArticle(
+            deps,
+            input({ recent: [listItem('2026-12-08', LONG_NARRATIVE)] })
+        );
+
+        expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('알림이 던져도 발행 결과는 그대로다', async () => {
+        const { deps, notify } = makeDeps();
+        notify.mockRejectedValue(new Error('smtp down'));
+
+        const outcome = await publishMarketArticle(
+            deps,
+            input({ recent: [listItem('2026-12-08', LONG_NARRATIVE)] })
+        );
+
+        expect(outcome).toMatchObject({ written: true, indexable: false });
+    });
+
+    it('장 시작 전 글이면 그 글이라고 밝힌다', async () => {
+        const { deps, notify } = makeDeps();
+        const base = buildUsPreopenSnapshot();
+
+        await publishMarketArticle(deps, {
+            snapshot: { ...base, futures: [] },
+            title: '12월 10일 미국 증시 장 시작 전: 선물 보합 출발',
+            composed: composed({ narrative: FIXTURE_PREOPEN_NARRATIVE }),
+            attempts: 1,
+            now: NOW,
+            recent: [],
+            alerted: false,
+        });
+
+        expect(notify).toHaveBeenCalledWith(
+            expect.objectContaining({
+                text: expect.stringMatching(/미국 장 시작 전 글[\s\S]*표 없음/),
             })
         );
     });

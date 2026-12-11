@@ -3,6 +3,7 @@ import { runMarketIssueBrief } from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
 import { DrizzleEconomicCalendarRepository } from '@/entities/economy/api/economicCalendarRepository';
 import { DrizzleMacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
+import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import { redisBucketStore } from '@/entities/market-expectations/api/expectationBucketStore';
 import { redisExpectationCache } from '@/entities/market-expectations/api/expectationCache';
 import { redisHealthStore } from '@/entities/market-expectations/api/expectationHealthStore';
@@ -28,6 +29,7 @@ import { isMarketExpectationsEnabled } from '@/shared/api/marketExpectationsEnab
 import { isMarketIssuesEnabled } from '@/shared/api/marketIssuesEnabled';
 import { isMarketPulseNewsEnabled } from '@/shared/api/marketPulseEnabled';
 import { getYahooChartQuotes } from '@/shared/api/yahoo/yahooChartQuote';
+import { isMarketReportEnabled } from '@/shared/config/marketArticle';
 import { MARKET_ISSUE_WINDOW_ARTICLE_LIMIT } from '@/shared/config/marketIssues';
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
@@ -36,6 +38,7 @@ import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { withConcurrencyLimit } from '@/shared/lib/withConcurrencyLimit';
 import { createRedisNewsBudget } from './newsDailyBudget';
+import { redisCloseWatchdogSlot } from './redisCloseWatchdogSlot';
 import { redisExpectationsAlertSlot } from './redisExpectationsAlertSlot';
 import { createRedisFailureTracker } from './redisFailureTracker';
 import type { MarketPulseDeps, PulseQuote, PulseQuotes } from './types';
@@ -109,6 +112,7 @@ export function createMarketPulseDeps(): MarketPulseDeps {
     const snapshots = new DrizzleMacroSnapshotRepository(db);
     const calendar = new DrizzleEconomicCalendarRepository(db);
     const issueRepo = new DrizzleMarketIssueRepository(db);
+    const articleRepo = new DrizzleMarketArticleRepository(db);
     return {
         fetchFmpQuotes,
         fetchYahooQuotes,
@@ -124,6 +128,17 @@ export function createMarketPulseDeps(): MarketPulseDeps {
             markCronIngested(CATEGORY_CONFIG[category].sentinel),
         failureTracker: createRedisFailureTracker(),
         notify: notifyOperator,
+        closeWatchdog: {
+            isEnabled: isMarketReportEnabled,
+            hasCloseRow: async sessionDate =>
+                (await articleRepo.findBySlug({
+                    kind: 'close',
+                    market: 'us',
+                    slug: sessionDate,
+                    locale: 'ko',
+                })) !== null,
+            ...redisCloseWatchdogSlot,
+        },
         expectations: {
             isEnabled: isMarketExpectationsEnabled,
             load: (now, signal) =>

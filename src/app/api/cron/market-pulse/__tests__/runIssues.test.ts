@@ -895,6 +895,39 @@ describe('runIssues', () => {
             });
         });
 
+        it('SEO 점검에 걸린 이슈는 기사가 5건·매체가 3곳이 돼도 색인 대상이 되지 않는다', async () => {
+            const { attached, window } = fiveArticles();
+            const { deps, upserts } = makeDeps({
+                open: [
+                    issueRecord({
+                        summaryKo: '요약이에요.',
+                        articleCount: 4,
+                        outletCount: 4,
+                        verification: {
+                            verdict: 'pass',
+                            reasons: [],
+                            briefVerified: true,
+                            peak: 1,
+                            seo: { reasons: ['too_similar'], similarity: 0.8 },
+                        },
+                    }),
+                ],
+                attached: { 'issue-ppi': attached },
+                window,
+                macro: esMoves('13:30:00', 98.5),
+            });
+
+            await run(deps);
+
+            expect(upserts[0]).toMatchObject({
+                articleCount: 5,
+                indexable: false,
+                verification: {
+                    seo: { reasons: ['too_similar'], similarity: 0.8 },
+                },
+            });
+        });
+
         it('같은 이슈라도 기사가 4건이면 색인 대상이 아니다', async () => {
             const attached = ppiArticles();
             const incoming = article({

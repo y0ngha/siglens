@@ -9,6 +9,7 @@ import {
     assetTranslations,
     cryptoAssets,
     economicCalendar,
+    marketArticles,
     marketNews,
     sharedAnalyses,
     signalEvents,
@@ -22,6 +23,7 @@ import {
     AUTH_USER_NAME,
     AUTH_USER_PASSWORD,
 } from '../support/authUser';
+import { buildMarketDailySeedRow } from '../support/marketDailySeed';
 
 /**
  * Minimal E2E seed: inserts a single AAPL row into `asset_translations`, plus
@@ -76,6 +78,11 @@ import {
  * (`makeFakeItems`, shared with `FakeMarketNewsClient`) for all categories so the
  * pages render cards in SSR deterministically. Timestamps are `Date.now()`-relative
  * so the rows stay inside the `MARKET_NEWS_LOOKBACK_DAYS` window.
+ *
+ * market_articles (발행된 장 마감 글 한 건)
+ * -------------------------------------------
+ * `/market/daily/us/[date]`는 글이 없으면 404다. 크롤러 e2e가 색인 대상 글의 서버 HTML(robots, canonical, JSON-LD, 본문)을
+ * 볼 수 있도록 `support/marketDailySeed.ts`의 글 한 건을 적재한다.
  *
  * Idempotency
  * -----------
@@ -486,6 +493,14 @@ async function seed(): Promise<void> {
     });
     await db.insert(signalEvents).values(goldenCrossRows).onConflictDoNothing();
     console.log('e2e seed: signal_events ok');
+
+    // 발행된 장 마감 글 한 건(`/market/daily/us/2026-12-09`) — 크롤러 e2e(`market-daily.spec.ts`)가 본다. 같은 키가
+    // 있으면 건드리지 않아 재실행에 안전하다. 글 행은 날짜가 고정이라 시간이 지나도 썩지 않는다.
+    await db
+        .insert(marketArticles)
+        .values(buildMarketDailySeedRow())
+        .onConflictDoNothing();
+    console.log('e2e seed: market_articles ok');
     console.log('e2e seed: ok');
 }
 

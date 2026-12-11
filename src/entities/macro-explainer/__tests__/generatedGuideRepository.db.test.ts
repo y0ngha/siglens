@@ -232,6 +232,45 @@ describe.skipIf(!URL)(
             });
         });
 
+        describe('listRecentGeneratedBodies', () => {
+            it('생성 해설의 본문만 최신 먼저, 상한까지 돌려준다(시드 행 제외, 내린 글·감사 미통과 글 포함)', async () => {
+                await seedSeedRow('rsi');
+                await repo.insertGenerated({
+                    guide: guide({
+                        slug: 'oldest',
+                        bodyMd: '가장 오래된 본문',
+                    }),
+                    auditPassedAt: NOW,
+                    now: daysAgo(30),
+                });
+                await repo.insertGenerated({
+                    guide: guide({ slug: 'gone', bodyMd: '내린 글 본문' }),
+                    auditPassedAt: NOW,
+                    now: daysAgo(20),
+                });
+                await repo.unpublish('gone', NOW);
+                await repo.insertGenerated({
+                    guide: guide({
+                        slug: 'failed',
+                        bodyMd: '감사 미통과 본문',
+                    }),
+                    auditPassedAt: null,
+                    now: daysAgo(10),
+                });
+
+                await expect(
+                    repo.listRecentGeneratedBodies(10)
+                ).resolves.toEqual([
+                    '감사 미통과 본문',
+                    '내린 글 본문',
+                    '가장 오래된 본문',
+                ]);
+                await expect(
+                    repo.listRecentGeneratedBodies(2)
+                ).resolves.toEqual(['감사 미통과 본문', '내린 글 본문']);
+            });
+        });
+
         describe('unpublish', () => {
             it('생성 해설을 내리고 행은 남긴다', async () => {
                 await repo.insertGenerated({
@@ -323,6 +362,61 @@ describe.skipIf(!URL)(
                 expect(items[0]?.generatedAt.toISOString()).toBe(
                     daysAgo(1).toISOString()
                 );
+            });
+        });
+
+        describe('listNoindexSince', () => {
+            const seoGuide = (
+                slug: string,
+                reasons: string[]
+            ): GeneratedGuideInput => {
+                const base = guide({ slug });
+                return {
+                    ...base,
+                    generation: {
+                        ...base.generation,
+                        seo: { reasons, similarity: null },
+                    },
+                };
+            };
+
+            it('감사를 통과했고 내리지 않았으며 SEO 이유가 있는 글만 돌려준다', async () => {
+                await seedSeedRow('rsi');
+                await repo.insertGenerated({
+                    guide: seoGuide('thin', ['description_length']),
+                    auditPassedAt: NOW,
+                    now: daysAgo(1),
+                });
+                await repo.insertGenerated({
+                    guide: seoGuide('clean', []),
+                    auditPassedAt: NOW,
+                    now: daysAgo(1),
+                });
+                await repo.insertGenerated({
+                    guide: guide({ slug: 'unchecked' }),
+                    auditPassedAt: NOW,
+                    now: daysAgo(1),
+                });
+                await repo.insertGenerated({
+                    guide: seoGuide('private', ['too_similar']),
+                    auditPassedAt: null,
+                    now: daysAgo(1),
+                });
+                await repo.insertGenerated({
+                    guide: seoGuide('removed', ['too_similar']),
+                    auditPassedAt: NOW,
+                    now: daysAgo(1),
+                });
+                await repo.unpublish('removed', NOW);
+                await repo.insertGenerated({
+                    guide: seoGuide('ancient', ['too_similar']),
+                    auditPassedAt: NOW,
+                    now: daysAgo(30),
+                });
+
+                const items = await repo.listNoindexSince(daysAgo(7));
+
+                expect(items.map(item => item.slug)).toEqual(['thin']);
             });
         });
 

@@ -5,6 +5,7 @@ import {
     DrizzleMailAlertSubscriberRepository,
     DrizzlePriceAlertRepository,
 } from '@/entities/mail-alert/api';
+import { MAIL_UNSUBSCRIBE_RETENTION_DAYS } from '@/shared/db/constants';
 import type { SiglensDatabase } from '@/shared/db/types';
 
 vi.mock('server-only', () => ({}));
@@ -525,9 +526,37 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
         await expect(
             new DrizzleMailAlertDeliveryRepository(db).pruneBefore('2026-08-25')
         ).resolves.toBe(2);
-        const { sql, params } = render(onlyCallArg(where));
-        expect(sql).toBe('"mail_alert_deliveries"."alert_date" < $1');
-        expect(params).toEqual(['2026-08-25']);
+        const [deliveries, unsubscribeEvents] = where.mock.calls.map(call =>
+            render(call[0])
+        );
+        expect(deliveries?.sql).toBe(
+            '"mail_alert_deliveries"."alert_date" < $1'
+        );
+        expect(deliveries?.params).toEqual(['2026-08-25']);
+        // 같은 정리가 400일 지난 수신 거부 집계 행도 지운다(보관 기간은 상수 하나).
+        expect(unsubscribeEvents?.sql).toBe(
+            '"mail_unsubscribe_events"."created_at" < now() - make_interval(days => $1)'
+        );
+        expect(unsubscribeEvents?.params).toEqual([
+            MAIL_UNSUBSCRIBE_RETENTION_DAYS,
+        ]);
+    });
+
+    it('pruneBefore: 집계 행 삭제가 실패해도 발송 기록 정리의 결과는 그대로다', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const where = vi
+            .fn()
+            .mockReturnValueOnce({
+                returning: vi.fn().mockResolvedValue([{ id: '1' }]),
+            })
+            .mockRejectedValueOnce(new Error('db down'));
+        const db = {
+            delete: () => ({ where }),
+        } as unknown as SiglensDatabase;
+
+        await expect(
+            new DrizzleMailAlertDeliveryRepository(db).pruneBefore('2026-08-25')
+        ).resolves.toBe(1);
     });
 });
 

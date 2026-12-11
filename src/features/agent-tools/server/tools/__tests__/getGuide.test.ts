@@ -43,6 +43,7 @@ function entry(overrides: Partial<GuideEntry>): GuideEntry {
         faq: [],
         related: [],
         isFallback: false,
+        indexable: true,
         ...overrides,
     };
 }

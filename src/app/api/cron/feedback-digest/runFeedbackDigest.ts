@@ -10,6 +10,9 @@ import type { FeedbackRepository } from '@/entities/feedback/lib/types';
 import { renderFeedbackDigest } from '@/entities/feedback/templates/operator-mail/renderFeedbackDigest';
 import type { DrizzleGeneratedGuideRepository } from '@/entities/macro-explainer/api/generatedGuideRepository';
 import { renderPublishedList } from '@/entities/macro-explainer/templates/operator-mail/renderPublishedList';
+import type { DrizzleMarketWrapStatsRepository } from '@/entities/mail-alert/server/marketWrapStats';
+import type { MarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
+import type { MarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
 import { GUEST_CHAT_LOG_EFFECTIVE_AT } from '@/shared/config/guestChatLog';
 import {
     KST_OFFSET_HOURS,
@@ -18,6 +21,7 @@ import {
 } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { EmailMessage } from '@/shared/email/types';
+import { renderSeoWeekly, summarizeSeoWeek } from './seoWeekly';
 
 interface WeeklySection {
     readonly subject: string;
@@ -51,6 +55,22 @@ export interface FeedbackDigestDeps {
         >;
         readonly secret: string | null;
         readonly siteUrl: string;
+    };
+    /**
+     * 주간 "SEO 발행 현황"(spec §14-6, §11): 종류별 발행·색인·사이트맵 수, 자가 점검에 걸린 글, 검증 통과율과 `data_only`
+     * 비율, 이슈 건수, 아침 요약 메일 구독 현황. 없으면 구역을 만들지 않는다. 대화 문장은 읽지 않는다.
+     */
+    seo?: {
+        readonly articles: Pick<MarketArticleRepository, 'listWeeklyRows'>;
+        readonly issues: Pick<MarketIssueRepository, 'listWeeklyActivity'>;
+        readonly guides: Pick<
+            DrizzleGeneratedGuideRepository,
+            'listPublishedSince' | 'listHeldBackSince' | 'listNoindexSince'
+        >;
+        readonly marketWrap: Pick<
+            DrizzleMarketWrapStatsRepository,
+            'subscriptionStats'
+        >;
     };
 }
 
@@ -148,6 +168,50 @@ async function buildExplainerSection(
     }
 }
 
+/** 주간 SEO·발행 현황 구역. 실패해도 일일 요약을 막지 않도록 삼키고 `null`을 돌려준다. */
+async function buildSeoSection(
+    now: Date,
+    config: NonNullable<FeedbackDigestDeps['seo']>
+): Promise<WeeklySection | null> {
+    try {
+        const since = new Date(now.getTime() - PUBLISHED_WINDOW_MS);
+        const [articles, issues, published, noindex, heldBack, marketWrap] =
+            await Promise.all([
+                config.articles.listWeeklyRows(
+                    since.toISOString().slice(0, 10)
+                ),
+                config.issues.listWeeklyActivity(since),
+                config.guides.listPublishedSince(since),
+                config.guides.listNoindexSince(since),
+                config.guides.listHeldBackSince(since),
+                config.marketWrap.subscriptionStats(since),
+            ]);
+        const rendered = renderSeoWeekly(
+            summarizeSeoWeek({
+                now,
+                articles,
+                issues,
+                guides: { publishedCount: published.length, noindex, heldBack },
+                marketWrap,
+            })
+        );
+        const kst = new Date(now.getTime() + KST_OFFSET_HOURS * MS_PER_HOUR)
+            .toISOString()
+            .slice(0, 10);
+        return {
+            subject: `[SIGLENS] 이번 주 SEO 발행 현황 ${kst}`,
+            text: rendered.text,
+            html: rendered.html,
+        };
+    } catch (error) {
+        console.error(
+            '[feedback-digest] seo section failed:',
+            redactDbErrorForLog(error)
+        );
+        return null;
+    }
+}
+
 /**
  * 피드백 요약(없을 수 있다)과 주간 구역들(없을 수 있다)을 한 통으로 합친다. 모두 없으면 `null`.
  * 요약이 없으면 첫 구역의 제목을 메일 제목으로 쓴다.
@@ -206,9 +270,13 @@ export async function runFeedbackDigest(
             deps.explainers !== undefined && isWeeklyDayKst(now)
                 ? await buildExplainerSection(now, deps.explainers)
                 : null;
+        const seoSection =
+            deps.seo !== undefined && isWeeklyDayKst(now)
+                ? await buildSeoSection(now, deps.seo)
+                : null;
         const mail = composeMail(
             feedbackMail,
-            [quality, explainers].filter(
+            [quality, explainers, seoSection].filter(
                 (section): section is WeeklySection => section !== null
             )
         );
@@ -217,7 +285,7 @@ export async function runFeedbackDigest(
         } else {
             const sent = await deps.notifier(mail);
             console.log(
-                `[feedback-digest] digest ${sent ? 'sent' : 'not sent'}: ${rows.length} rows, quality section ${quality === null ? 'no' : 'yes'}, explainer list ${explainers === null ? 'no' : 'yes'}`
+                `[feedback-digest] digest ${sent ? 'sent' : 'not sent'}: ${rows.length} rows, quality section ${quality === null ? 'no' : 'yes'}, explainer list ${explainers === null ? 'no' : 'yes'}, seo section ${seoSection === null ? 'no' : 'yes'}`
             );
         }
     } catch (error) {

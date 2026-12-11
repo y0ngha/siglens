@@ -61,6 +61,14 @@ export interface GenerationRecord {
         readonly notes: string;
     } | null;
     readonly softIssues: readonly string[];
+    /**
+     * 발행 직전 SEO 자가 점검 결과(spec §14-5: 제목·설명 길이, 직전 생성 해설과의 근접 중복). 이유가 있으면 글은 공개하되
+     * 색인하지 않는다(`noindex`, sitemap 제외. `audit_passed_at`은 감사 결과대로 채운다). 점검 전의 옛 행에는 없다.
+     */
+    readonly seo?: {
+        readonly reasons: readonly string[];
+        readonly similarity: number | null;
+    };
 }
 
 /** 이번 주 발행 목록 한 줄. */

@@ -1,5 +1,9 @@
 import 'server-only';
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import type {
+    MarketArticleKindValue,
+    MarketArticleStatusValue,
+} from '@/shared/db/constants';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
 import { marketArticles } from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
@@ -20,6 +24,20 @@ import {
     type MarketArticleUpsertInput,
     type PreopenArticleRecord,
 } from '../model';
+
+/**
+ * 주간 운영 메일(spec §14-6)이 읽는 글 한 건의 최소 열. 서술·표 스냅샷은 빼고 검증 기록(`verification`)만 가져와 SEO 점검
+ * 이유와 시도 횟수를 센다. jsonb라 모양을 믿지 않고 읽는 쪽(`summarizeArticleWeek`)이 좁힌다.
+ */
+export interface MarketArticleWeeklyRow {
+    kind: MarketArticleKindValue;
+    sessionDate: string;
+    status: MarketArticleStatusValue;
+    indexable: boolean;
+    /** 서술을 시도했으면 모델 이름, 표만 낸 글이면 `null`. */
+    model: string | null;
+    verification: unknown;
+}
 
 export interface MarketArticleRepository {
     /**
@@ -47,6 +65,11 @@ export interface MarketArticleRepository {
         limit: number,
         scope?: MarketArticleScope
     ): Promise<MarketArticleListItem[]>;
+    /**
+     * 세션 날짜가 `sinceDate` 이상인 `published`·`data_only` 글의 주간 점검용 행(미국·한국어, 종류 무관). `failed`는 글이
+     * 아니라 뺀다.
+     */
+    listWeeklyRows(sinceDate: string): Promise<MarketArticleWeeklyRow[]>;
     /** 사이트맵 대상: `published`이고 `indexable`인 글 중 세션 날짜가 `sinceDate` 이상인 것(역순). */
     listIndexableSince(
         sinceDate: string,
@@ -167,6 +190,34 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
             DB_TRANSIENT_RETRY
         );
         return rows.map(toArticleListItem);
+    }
+
+    async listWeeklyRows(sinceDate: string): Promise<MarketArticleWeeklyRow[]> {
+        return withRetry(
+            () =>
+                this.db
+                    .select({
+                        kind: marketArticles.kind,
+                        sessionDate: marketArticles.sessionDate,
+                        status: marketArticles.status,
+                        indexable: marketArticles.indexable,
+                        model: marketArticles.model,
+                        verification: marketArticles.verification,
+                    })
+                    .from(marketArticles)
+                    .where(
+                        and(
+                            eq(marketArticles.market, 'us'),
+                            eq(marketArticles.locale, 'ko'),
+                            inArray(marketArticles.status, [
+                                ...LISTED_STATUSES,
+                            ]),
+                            gte(marketArticles.sessionDate, sinceDate)
+                        )
+                    )
+                    .orderBy(desc(marketArticles.sessionDate)),
+            DB_TRANSIENT_RETRY
+        );
     }
 
     async listIndexableSince(

@@ -126,6 +126,15 @@ function disabledIssues(): IssuesDeps {
     };
 }
 
+function disabledWatchdog(): MarketPulseDeps['closeWatchdog'] {
+    return {
+        isEnabled: () => false,
+        hasCloseRow: vi.fn(async () => true),
+        claimAlert: vi.fn(async () => true),
+        releaseAlert: vi.fn(async () => {}),
+    };
+}
+
 function makeDeps(overrides: Partial<MarketPulseDeps> = {}): MarketPulseDeps {
     return {
         fetchFmpQuotes: vi.fn(async () => all(MACRO_FMP_INSTRUMENTS)),
@@ -144,12 +153,109 @@ function makeDeps(overrides: Partial<MarketPulseDeps> = {}): MarketPulseDeps {
         expectations: disabledExpectations(),
         // 기본은 꺼짐 — 주요 이슈 단계는 `runIssues.test.ts`가 자세히 본다.
         issues: disabledIssues(),
+        // 기본은 꺼짐 — 장 마감 감시는 `runCloseWatchdog.test.ts`가 자세히 본다.
+        closeWatchdog: disabledWatchdog(),
         ...overrides,
     };
 }
 
 const run = (deps: MarketPulseDeps, now = OFF_PEAK, deadline = false) =>
     runMarketPulse(deps, { now, isDeadlineReached: () => deadline });
+
+describe('runMarketPulse: 장 마감 감시 단계', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('마감 60분 뒤 tick에 글 행이 없으면 감시가 알리고 결과에 싣는다', async () => {
+        const deps = makeDeps({
+            closeWatchdog: {
+                isEnabled: () => true,
+                hasCloseRow: vi.fn(async () => false),
+                claimAlert: vi.fn(async () => true),
+                releaseAlert: vi.fn(async () => {}),
+            },
+        });
+
+        const result = await run(deps, new Date('2026-12-10T22:05:00Z'));
+
+        expect(result.watchdog).toEqual({
+            status: 'ok',
+            sessionDate: '2026-12-10',
+            alerted: true,
+        });
+    });
+
+    it('거시 스냅샷 바로 뒤, 시장 기대·뉴스·이슈보다 앞에서 돈다', async () => {
+        const order: string[] = [];
+        const expectations = disabledExpectations();
+        expectations.isEnabled = () => true;
+        vi.mocked(expectations.load).mockImplementation(async () => {
+            order.push('expectations');
+            return { items: [], statuses: [], freshZqRaw: null };
+        });
+        const issues = disabledIssues();
+        issues.isEnabled = () => true;
+        vi.mocked(issues.repo.findOpen).mockImplementation(async () => {
+            order.push('issues');
+            return [];
+        });
+        const base = makeDeps();
+        const deps = makeDeps({
+            expectations,
+            issues,
+            snapshots: {
+                ...base.snapshots,
+                insertSlot: vi.fn(async rows => {
+                    order.push('snapshot');
+                    return rows.length;
+                }),
+            },
+            ingestNews: vi.fn(async () => {
+                order.push('news');
+                return OK_INGEST;
+            }),
+            closeWatchdog: {
+                isEnabled: () => true,
+                hasCloseRow: vi.fn(async () => {
+                    order.push('watchdog');
+                    return true;
+                }),
+                claimAlert: vi.fn(async () => true),
+                releaseAlert: vi.fn(async () => {}),
+            },
+        });
+
+        await run(deps, new Date('2026-12-10T22:05:00Z'));
+
+        expect(order.slice(0, 2)).toEqual(['snapshot', 'watchdog']);
+        expect(order).toEqual(
+            expect.arrayContaining(['expectations', 'news', 'issues'])
+        );
+    });
+
+    it('감시가 던져도 prune 같은 뒤 단계는 돈다', async () => {
+        const deps = makeDeps({
+            closeWatchdog: {
+                isEnabled: () => true,
+                hasCloseRow: vi.fn(async () => {
+                    throw new Error('db');
+                }),
+                claimAlert: vi.fn(async () => true),
+                releaseAlert: vi.fn(async () => {}),
+            },
+        });
+
+        const result = await run(deps, new Date('2026-12-10T22:05:00Z'));
+
+        expect(result.watchdog.status).toBe('failed');
+        expect(result.prune.status).toBe('skipped');
+    });
+});
 
 describe('runMarketPulse', () => {
     beforeEach(() => {

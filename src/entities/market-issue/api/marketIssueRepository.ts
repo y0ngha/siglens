@@ -129,6 +129,14 @@ export interface MarketIssueRepository {
      */
     listPublicSince(since: Date, limit: number): Promise<MarketIssueRecord[]>;
     /**
+     * `since` 이후에 만들어진 이슈 중 공개된 것(발행됐거나 발행 뒤 내려갔고 브리프가 검증됨)과, 그 기간에 내려간(`retired`
+     * 로 바뀐) 이슈의 수. 주간 운영 메일이 읽는다.
+     */
+    listWeeklyActivity(since: Date): Promise<{
+        published: MarketIssueRecord[];
+        retiredCount: number;
+    }>;
+    /**
      * 지금 공개 상태인 이슈의 슬러그 전부(발행됐거나 발행 뒤 내려갔고 브리프가 검증됨), 최근 순 최대 `limit`건. 이미 나간
      * 글이 가리키는 이슈 링크가 아직 열리는지 가르는 데 쓴다. 기간 제한이 없어서 오래된 글의 링크도 판정할 수 있다.
      */
@@ -577,6 +585,49 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
             DB_TRANSIENT_RETRY
         );
         return toIssueRecords(rows, logSkippedRow);
+    }
+
+    async listWeeklyActivity(since: Date): Promise<{
+        published: MarketIssueRecord[];
+        retiredCount: number;
+    }> {
+        const [rows, [retired]] = await Promise.all([
+            withRetry(
+                () =>
+                    this.db
+                        .select()
+                        .from(marketIssues)
+                        .where(
+                            and(
+                                inArray(marketIssues.status, [
+                                    'published',
+                                    'retired',
+                                ]),
+                                gte(marketIssues.createdAt, since),
+                                BRIEF_VERIFIED
+                            )
+                        )
+                        .orderBy(desc(marketIssues.createdAt)),
+                DB_TRANSIENT_RETRY
+            ),
+            withRetry(
+                () =>
+                    this.db
+                        .select({ count: sql<number>`count(*)::int` })
+                        .from(marketIssues)
+                        .where(
+                            and(
+                                eq(marketIssues.status, 'retired'),
+                                gte(marketIssues.updatedAt, since)
+                            )
+                        ),
+                DB_TRANSIENT_RETRY
+            ),
+        ]);
+        return {
+            published: toIssueRecords(rows, logSkippedRow),
+            retiredCount: retired?.count ?? 0,
+        };
     }
 
     async listPublicSlugs(limit: number): Promise<string[]> {

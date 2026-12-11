@@ -433,6 +433,57 @@ describe.skipIf(!URL)(
             });
         });
 
+        describe('listWeeklyRows', () => {
+            beforeEach(async () => {
+                await repo.upsert(published('2026-12-01'));
+                await repo.upsert(published('2026-12-08'));
+                await repo.upsert(preopenPublished('2026-12-08'));
+                await repo.upsert(
+                    published('2026-12-09', { indexable: false })
+                );
+                await repo.upsert(dataOnly('2026-12-10'));
+                await repo.upsert(failed('2026-12-11'));
+                await repo.upsert(published('2026-12-09', { locale: 'en' }));
+            });
+
+            it('기준일 이후의 published·data_only를 두 종류 모두, failed와 다른 로케일은 빼고 돌려준다', async () => {
+                const rows = await repo.listWeeklyRows('2026-12-08');
+
+                expect(
+                    rows.map(row => [row.kind, row.sessionDate, row.status])
+                ).toEqual([
+                    ['close', '2026-12-10', 'data_only'],
+                    ['close', '2026-12-09', 'published'],
+                    ['close', '2026-12-08', 'published'],
+                    ['preopen', '2026-12-08', 'published'],
+                ]);
+            });
+
+            it('기준일은 포함하고 하루 전은 빠진다', async () => {
+                const rows = await repo.listWeeklyRows('2026-12-09');
+
+                expect(rows.map(row => row.sessionDate)).toEqual([
+                    '2026-12-10',
+                    '2026-12-09',
+                ]);
+            });
+
+            it('색인 여부·모델·검증 기록을 그대로 싣는다', async () => {
+                const rows = await repo.listWeeklyRows('2026-12-09');
+
+                const notIndexed = rows.find(
+                    row => row.sessionDate === '2026-12-09'
+                );
+                expect(notIndexed).toMatchObject({
+                    indexable: false,
+                    model: 'deepseek-v4.1-pro',
+                    verification: {
+                        attempts: [{ check: { ok: true, problems: [] } }],
+                    },
+                });
+            });
+        });
+
         describe('장 시작 전 글(kind preopen)', () => {
             const preopenKey = (slug: string) => ({
                 market: 'us' as const,

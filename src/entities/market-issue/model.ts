@@ -42,6 +42,17 @@ export interface MarketIssueVerification {
      * (잃으면 시도 횟수가 0으로 돌아가 같은 이슈를 끝없이 다시 쓴다).
      */
     brief?: MarketIssueBriefState;
+    /**
+     * 브리프가 검증된 시점의 SEO 자가 점검 결과(spec §14-5: 제목·설명 길이, 같은 종류 직전 글과의 근접 중복). 이유가 하나라도
+     * 있으면 색인하지 않는다(`isIssueIndexable`). 점검 전의 옛 행에는 없다(통과로 읽는다).
+     */
+    seo?: MarketIssueSeoState;
+}
+
+/** `verification.seo`: 걸린 이유(`SeoCopyReason`)와 같은 종류 직전 이슈 요약과의 최대 유사도. */
+export interface MarketIssueSeoState {
+    reasons: string[];
+    similarity: number | null;
 }
 
 /** 브리프 시도 기록(`verification.brief`). */

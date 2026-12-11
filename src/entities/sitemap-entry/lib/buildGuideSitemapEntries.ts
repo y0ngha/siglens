@@ -1,6 +1,7 @@
 import {
     GUIDE_CATEGORIES,
     isGuideCategoryIndexable,
+    type GuideEntry,
     type GuideEntrySummary,
 } from '@/entities/guide/types';
 import { STATIC_INDEXABLE_LOCALES } from '@/shared/i18n/indexableLocales';
@@ -37,11 +38,14 @@ function toEntry(
  *
  * lastmod는 항목의 `updatedAt`, 카테고리·허브는 그 아래 항목들의 최댓값이다. `now`는 항목의
  * `updatedAt`이 파싱되지 않을 때의 폴백으로만 쓴다(Invalid Date를 XML에 내보내지 않으려고).
+ * `indexable`이 거짓인 항목(SEO 점검에 걸린 생성 해설)은 건너뛴다.
  */
 export function buildGuideSitemapEntries(
-    entries: readonly GuideEntrySummary[],
+    allEntries: readonly (GuideEntrySummary & Pick<GuideEntry, 'indexable'>)[],
     now: Date
 ): SitemapEntry[] {
+    // SEO 점검에 걸려 noindex인 생성 해설은 싣지 않는다(허브·카테고리 항목 수에도 세지 않는다).
+    const entries = allEntries.filter(entry => entry.indexable);
     if (entries.length === 0) return [];
 
     const entryItems = entries.map(entry => {

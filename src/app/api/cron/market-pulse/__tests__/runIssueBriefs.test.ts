@@ -48,6 +48,8 @@ const REJECTED: RunMarketIssueBriefResult = {
 
 interface Options {
     needing?: MarketIssueRecord[];
+    recent?: MarketIssueRecord[];
+    recentFails?: boolean;
     articles?: ReturnType<typeof timelineArticles>;
     run?: IssuesDeps['brief']['run'];
 }
@@ -61,6 +63,10 @@ function makeDeps(options: Options = {}) {
         listIssueArticles: vi.fn(
             async () => options.articles ?? timelineArticles(5)
         ),
+        listPublicSince: vi.fn(async () => {
+            if (options.recentFails === true) throw new Error('db down');
+            return options.recent ?? [];
+        }),
     };
     const issues = { brief, repo } as unknown as IssuesDeps;
     return { deps: { issues }, brief, repo };
@@ -273,6 +279,148 @@ describe('runIssueBriefs', () => {
                 OFF_PEAK
             );
             expect(summary.indexNowQueued).toBe(1);
+        });
+
+        describe('SEO 근접 중복 점검', () => {
+            beforeEach(() => {
+                vi.spyOn(console, 'warn').mockImplementation(() => {});
+            });
+
+            const needing = () => [
+                unbriefedIssueRecord({
+                    slug: ISSUE_SLUG,
+                    outletCount: 4,
+                    articleCount: 7,
+                }),
+            ];
+            const summaryOf = PUBLISHED_BRIEF.brief?.summary ?? '';
+            /** 대상 이슈(첫 보도 2026-12-10 13:20Z)보다 먼저 열린 다른 슬러그의 공개 이슈. */
+            const earlier = (overrides: Partial<MarketIssueRecord> = {}) => ({
+                ...issueRecord({ id: 'other', slug: 'other-1' }),
+                firstSeen: '2026-12-08T13:20:00.000Z',
+                ...overrides,
+            });
+            const savedIndexable = (repo: { saveBrief: unknown }) =>
+                vi
+                    .mocked(repo.saveBrief as IssuesDeps['repo']['saveBrief'])
+                    .mock.calls.map(call => call[1].indexable);
+
+            it('먼저 열린 다른 이슈의 요약과 같은 틀이면 저장은 하되 noindex이고 IndexNow를 보내지 않는다', async () => {
+                const { deps, brief, repo } = makeDeps({
+                    needing: needing(),
+                    recent: [earlier({ summaryKo: summaryOf })],
+                });
+
+                await run(deps);
+
+                expect(repo.saveBrief).toHaveBeenCalledWith(
+                    expect.any(String),
+                    expect.objectContaining({
+                        indexable: false,
+                        verification: expect.objectContaining({
+                            seo: expect.objectContaining({
+                                reasons: ['too_similar'],
+                            }),
+                        }),
+                    })
+                );
+                expect(brief.revalidateIssue).toHaveBeenCalledTimes(1);
+                expect(brief.enqueueIndexNow).not.toHaveBeenCalled();
+            });
+
+            it('비교 대상에서 같은 슬러그(자기 자신)는 뺀다', async () => {
+                const { deps, repo } = makeDeps({
+                    needing: needing(),
+                    recent: [
+                        earlier({
+                            id: 'renamed-id',
+                            slug: ISSUE_SLUG,
+                            summaryKo: summaryOf,
+                        }),
+                    ],
+                });
+
+                await run(deps);
+
+                expect(savedIndexable(repo)).toEqual([true]);
+            });
+
+            it('나중에 열린 이슈는 비교하지 않는다: 연속한 같은 주제 중 먼저 나온 쪽이 유사도만으로 noindex가 되지 않는다', async () => {
+                const { deps, repo } = makeDeps({
+                    needing: needing(),
+                    recent: [
+                        earlier({
+                            summaryKo: summaryOf,
+                            firstSeen: '2026-12-11T13:20:00.000Z',
+                        }),
+                    ],
+                });
+
+                await run(deps);
+
+                expect(savedIndexable(repo)).toEqual([true]);
+            });
+
+            it('14일 창은 listPublicSince에 넘기고, 기록된 유사도가 같은 틀인 연속 이슈만 noindex다', async () => {
+                const fomcJan =
+                    '연준이 기준금리를 동결했어요.\n점도표에서 연내 인하 횟수가 줄었어요.\n파월 의장은 데이터를 더 보겠다고 말했어요.';
+                const fomcMar =
+                    '연준이 기준금리를 동결했어요.\n점도표에서 연내 인하 횟수가 줄었어요.\n파월 의장은 물가를 더 보겠다고 말했어요.';
+                const fomcClone = fomcJan.replace('말했어요.', '말했어요 .');
+                const fomcResult = (summary: string) => ({
+                    ...PUBLISHED_BRIEF,
+                    brief: {
+                        ...(PUBLISHED_BRIEF.brief ?? {
+                            title: '',
+                            sourceIds: [],
+                        }),
+                        title: '연준 기준금리 동결',
+                        summary,
+                    },
+                });
+                const first = earlier({ summaryKo: fomcJan });
+
+                // 두 번째 FOMC: 같은 주제라도 일부 문구가 다르면(유사도 0.6 이상 0.8 미만) 둘 다 색인한다.
+                const similarButDistinct = makeDeps({
+                    needing: needing(),
+                    recent: [first],
+                    run: vi.fn(async () => fomcResult(fomcMar)),
+                });
+                await run(similarButDistinct.deps);
+                // 같은 문구를 되풀이한 이슈만 noindex이고, 앞선 이슈는 건드리지 않는다.
+                const clone = makeDeps({
+                    needing: needing(),
+                    recent: [first],
+                    run: vi.fn(async () => fomcResult(fomcClone)),
+                });
+                await run(clone.deps);
+
+                expect({
+                    distinct: savedIndexable(similarButDistinct.repo),
+                    clone: savedIndexable(clone.repo),
+                }).toEqual({ distinct: [true], clone: [false] });
+                expect(
+                    similarButDistinct.repo.listPublicSince
+                ).toHaveBeenCalledWith(
+                    new Date(OFF_PEAK.getTime() - 14 * 86_400_000),
+                    expect.any(Number)
+                );
+            });
+
+            it('직전 이슈를 읽지 못해도 점검 없이 올린다(던지지 않는다)', async () => {
+                const { deps, repo } = makeDeps({
+                    needing: needing(),
+                    recentFails: true,
+                });
+
+                const summary = await run(deps);
+
+                expect(repo.saveBrief).toHaveBeenCalledWith(
+                    expect.any(String),
+                    expect.objectContaining({ indexable: true })
+                );
+                expect(summary.verified).toBe(1);
+            });
         });
 
         it('색인 조건에 못 미치면(기사 4건) 태그는 무효화하지만 IndexNow는 보내지 않는다', async () => {

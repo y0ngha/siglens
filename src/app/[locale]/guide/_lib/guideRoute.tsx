@@ -85,7 +85,11 @@ export async function guideEntryMetadata({
         title: entry.seoTitle,
         description: entry.seoDescription,
         alternates: await localeAlternatesFrom(params, path),
-        robots: localePageRobots(locale),
+        // SEO 점검에 걸린 생성 해설은 열어 두되 색인하지 않는다(sitemap도 같은 `indexable`을 본다).
+        robots: localePageRobots(
+            locale,
+            entry.indexable ? undefined : { index: false, follow: true }
+        ),
         ...localePageSocial(locale, path, {
             title: brandTitle(entry.seoTitle, locale),
             description: entry.seoDescription,

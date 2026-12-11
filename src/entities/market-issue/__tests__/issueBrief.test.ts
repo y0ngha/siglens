@@ -6,6 +6,7 @@ import {
     unbriefedIssueRecord,
 } from '@/__tests__/fixtures/marketIssueFixtures';
 import { MS_PER_DAY } from '@/shared/config/time';
+import { ISSUE_SIMILARITY_THRESHOLD } from '@/shared/lib/textSimilarity';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 import { defined } from '@/shared/test-utils/defined';
 import {
@@ -45,7 +46,7 @@ const PUBLISHED: RunMarketIssueBriefResult = {
     brief: {
         title: '미국 도매물가 급등',
         summary:
-            '10월 도매물가가 크게 올랐어요.\n지수 선물은 -0.9% 움직였어요.',
+            '10월 도매물가가 시장 예상보다 크게 올랐어요.\n발표 뒤 지수 선물은 -0.9% 움직였어요.',
         sourceIds: ['news-1'],
     },
     verification: { attempts: [] },
@@ -284,6 +285,130 @@ describe('briefOutcome', () => {
                 promptVersions: '2026-12-10.1/2026-12-10.2',
                 problems: [],
             },
+        });
+    });
+
+    describe('SEO 자가 점검(spec §14-5)', () => {
+        const verify = (
+            result: RunMarketIssueBriefResult,
+            recentSummaries: readonly string[] = []
+        ) => {
+            const outcome = briefOutcome(
+                unbriefedIssueRecord({ outletCount: 4, articleCount: 7 }),
+                result,
+                NOW,
+                recentSummaries
+            );
+            if (outcome.kind !== 'verified') throw new Error('not verified');
+            return outcome.save;
+        };
+
+        it('통과하면 이유 없이 기록하고 색인 대상이다', () => {
+            const save = verify(PUBLISHED);
+
+            expect({
+                indexable: save.indexable,
+                seo: save.verification.seo,
+            }).toEqual({
+                indexable: true,
+                seo: { reasons: [], similarity: null },
+            });
+        });
+
+        it('요약이 너무 짧으면 noindex이고 이유를 남긴다', () => {
+            const save = verify({
+                ...PUBLISHED,
+                brief: {
+                    title: '미국 도매물가 급등',
+                    summary: '물가가 올랐어요.',
+                    sourceIds: ['news-1'],
+                },
+            });
+
+            expect({
+                indexable: save.indexable,
+                reasons: save.verification.seo?.reasons,
+            }).toEqual({
+                indexable: false,
+                reasons: ['description_length'],
+            });
+        });
+
+        it('제목이 이슈 범위를 벗어나면 noindex다', () => {
+            const save = verify({
+                ...PUBLISHED,
+                brief: {
+                    title: '급등',
+                    summary: PUBLISHED.brief?.summary ?? '',
+                    sourceIds: ['news-1'],
+                },
+            });
+
+            expect(save.verification.seo?.reasons).toEqual(['title_length']);
+        });
+
+        it('직전 이슈 요약과 같은 틀이면(유사도 0.8 이상) noindex이고 유사도를 기록한다', () => {
+            const summary = PUBLISHED.brief?.summary ?? '';
+
+            const save = verify(PUBLISHED, [summary]);
+
+            expect({
+                indexable: save.indexable,
+                reasons: save.verification.seo?.reasons,
+                similarity: save.verification.seo?.similarity,
+            }).toEqual({
+                indexable: false,
+                reasons: ['too_similar'],
+                similarity: 1,
+            });
+        });
+
+        it('이슈 기준은 시장 글 기준(0.6)보다 높다: 0.6 이상 0.8 미만은 통과한다', () => {
+            const summary = PUBLISHED.brief?.summary ?? '';
+
+            const save = verify(PUBLISHED, [`${summary} 추가 문장이에요.`]);
+
+            const similarity = save.verification.seo?.similarity ?? 0;
+            expect({
+                band:
+                    similarity >= 0.6 &&
+                    similarity < ISSUE_SIMILARITY_THRESHOLD,
+                indexable: save.indexable,
+                reasons: save.verification.seo?.reasons,
+            }).toEqual({ band: true, indexable: true, reasons: [] });
+        });
+
+        it('다시 쓸 때마다 SEO 점검을 새로 계산한다: 앞서 기록된 too_similar가 남지 않는다', () => {
+            const issue = unbriefedIssueRecord({
+                outletCount: 4,
+                articleCount: 7,
+            });
+            const stale = {
+                ...issue,
+                verification: {
+                    ...issue.verification,
+                    seo: { reasons: ['too_similar'], similarity: 1 },
+                },
+            };
+
+            const outcome = briefOutcome(stale, PUBLISHED, NOW, [
+                '연준이 기준금리를 동결했고 점도표에서 연내 인하 횟수가 줄었어요.',
+            ]);
+
+            if (outcome.kind !== 'verified') throw new Error('not verified');
+            expect({
+                indexable: outcome.save.indexable,
+                reasons: outcome.save.verification.seo?.reasons,
+            }).toEqual({ indexable: true, reasons: [] });
+        });
+
+        it('전혀 다른 직전 요약이면 통과하고 유사도를 남긴다', () => {
+            const save = verify(PUBLISHED, [
+                '연준이 기준금리를 동결했고 점도표에서 연내 인하 횟수가 줄었어요.',
+            ]);
+
+            expect(save.indexable).toBe(true);
+            expect(save.verification.seo?.similarity).toBeLessThan(0.6);
         });
     });
 

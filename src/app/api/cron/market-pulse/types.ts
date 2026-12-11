@@ -102,6 +102,7 @@ export interface IssuesDeps {
         | 'listIssueArticles'
         | 'saveBrief'
         | 'saveBriefAttempt'
+        | 'listPublicSince'
     >;
     /** 시장 전체 일반 피드의 후보 기사(`market_news`, 범위 `market`·주제 `other` 아님)를 `[since, until]`에서 읽는다. */
     listWindowArticles: (
@@ -134,6 +135,17 @@ export interface IssueBriefDeps {
     ): Promise<number>;
 }
 
+/** 장 마감 글 독립 감시(`runCloseWatchdog`)의 의존성. */
+export interface CloseWatchdogDeps {
+    /** 장 마감 글 스위치(`MARKET_REPORT_ENABLED`). 꺼져 있으면 글이 없는 것이 정상이라 감시하지 않는다. */
+    isEnabled(): boolean;
+    /** 그 세션 날짜(ET `YYYY-MM-DD`)의 장 마감 글 행이 있는가(상태 무관). */
+    hasCloseRow(sessionDate: string): Promise<boolean>;
+    /** 세션당 알림 자리. 처음이면 true. */
+    claimAlert(sessionDate: string): Promise<boolean>;
+    releaseAlert(sessionDate: string): Promise<void>;
+}
+
 export interface MarketPulseDeps {
     fetchFmpQuotes(symbols: readonly string[]): Promise<PulseQuotes>;
     fetchYahooQuotes(symbols: readonly string[]): Promise<PulseQuotes>;
@@ -151,6 +163,7 @@ export interface MarketPulseDeps {
     notify: OperatorNotifier;
     expectations: ExpectationsDeps;
     issues: IssuesDeps;
+    closeWatchdog: CloseWatchdogDeps;
 }
 
 /** 이 크론이 맡는 FMP 뉴스 카테고리. `articles`·`kr`는 `seo-prewarm`에 남는다. */

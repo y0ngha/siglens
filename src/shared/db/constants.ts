@@ -79,6 +79,13 @@ export type MailAlertTopicKindValue =
     (typeof MAIL_ALERT_TOPIC_KIND_VALUES)[number];
 
 /** `mail_alert_deliveries.status`의 허용 값 — 마이그레이션 CHECK와 같다. */
+/** `mail_unsubscribe_events.kind`: 항목 하나만 뺐는가(`topic`), 구독자 전체를 지웠는가(`all`). */
+export const MAIL_UNSUBSCRIBE_KIND_VALUES = ['topic', 'all'] as const;
+export type MailUnsubscribeKind = (typeof MAIL_UNSUBSCRIBE_KIND_VALUES)[number];
+
+/** 수신 거부 집계 행을 남기는 기간(일). 지난 행은 메일 알림 정리 크론이 지운다. */
+export const MAIL_UNSUBSCRIBE_RETENTION_DAYS = 400;
+
 export const MAIL_ALERT_DELIVERY_STATUS_VALUES = [
     'pending',
     'sent',

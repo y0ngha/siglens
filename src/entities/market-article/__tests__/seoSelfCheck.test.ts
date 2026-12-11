@@ -3,15 +3,17 @@ import {
     MARKET_ARTICLE_MIN_NARRATIVE_CHARS,
     MARKET_PREOPEN_MIN_NARRATIVE_CHARS,
 } from '@/shared/config/marketArticle';
-import { NARRATIVE_SIMILARITY_THRESHOLD } from '../lib/narrativeSimilarity';
 import {
     DESCRIPTION_MAX_CHARS,
     DESCRIPTION_MIN_CHARS,
+    TITLE_MAX_CHARS,
+    TITLE_MIN_CHARS,
+} from '@/shared/lib/seoCopyCheck';
+import { NARRATIVE_SIMILARITY_THRESHOLD } from '@/shared/lib/textSimilarity';
+import {
     MIN_INTERNAL_LINKS,
     MIN_PARAGRAPHS,
     MIN_PREOPEN_PARAGRAPHS,
-    TITLE_MAX_CHARS,
-    TITLE_MIN_CHARS,
     seoSelfCheck,
     type SeoSelfCheckInput,
 } from '../lib/seoSelfCheck';

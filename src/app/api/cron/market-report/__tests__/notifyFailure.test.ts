@@ -39,6 +39,16 @@ describe('buildFailureMail', () => {
         ]);
     });
 
+    it('색인 제외와 마감 지연 알림도 제목을 따로 가진다', () => {
+        expect([
+            buildFailureMail({ ...NOTICE, kind: 'seo_noindex' }).subject,
+            buildFailureMail({ ...NOTICE, kind: 'late_close' }).subject,
+        ]).toEqual([
+            '[siglens] 2026-12-09 검색에 노출하지 않고 발행했어요',
+            '[siglens] 2026-12-09 장이 끝난 지 한 시간이 넘었는데 글이 없어요',
+        ]);
+    });
+
     it('장 시작 전 글이면 본문에 그 글이라고 밝힌다(제목은 같다)', () => {
         const mail = buildFailureMail({ ...NOTICE, article: 'preopen' });
 

@@ -6,13 +6,18 @@ import type { IssuesDeps } from '../types';
 /** 브리프 단계를 쓰지 않는 테스트용: 읽기는 비어 있고 쓰기는 호출되면 안 되는 자리다. */
 export function idleBriefRepo(): Pick<
     IssuesDeps['repo'],
-    'listNeedingBrief' | 'listIssueArticles' | 'saveBrief' | 'saveBriefAttempt'
+    | 'listNeedingBrief'
+    | 'listIssueArticles'
+    | 'saveBrief'
+    | 'saveBriefAttempt'
+    | 'listPublicSince'
 > {
     return {
         listNeedingBrief: vi.fn(async () => []),
         listIssueArticles: vi.fn(async () => []),
         saveBrief: vi.fn(async () => true),
         saveBriefAttempt: vi.fn(async () => true),
+        listPublicSince: vi.fn(async () => []),
     };
 }
 

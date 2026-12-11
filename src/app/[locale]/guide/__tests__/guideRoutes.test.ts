@@ -148,6 +148,29 @@ describe('/guide', () => {
         );
     });
 
+    it('색인 대상이 아닌 항목은 허브 설명의 수와 ItemList에서 뺀다', async () => {
+        const baseline = await hubMetadata(hubParams());
+        setCatalog({
+            entries: [
+                ...CATALOG.entries,
+                guideEntry({ slug: 'thin', indexable: false }),
+            ],
+        });
+        expect((await hubMetadata(hubParams())).description).toBe(
+            baseline.description
+        );
+        const nodes = collectJsonLdData(await GuideHubRoute(hubParams()));
+        const collection = nodes.find(n => n['@type'] === 'CollectionPage');
+        const list = collection?.mainEntity as {
+            numberOfItems: number;
+            itemListElement: { url: string }[];
+        };
+        expect(list.numberOfItems).toBe(CATALOG.entries.length);
+        expect(
+            list.itemListElement.some(item => item.url.endsWith('/thin'))
+        ).toBe(false);
+    });
+
     it('canonical은 자기 자신이다', async () => {
         const metadata = await hubMetadata(hubParams());
         expect(metadata.alternates?.canonical).toBe(`${SITE_URL}/guide`);
@@ -286,6 +309,24 @@ describe('/guide/[category]', () => {
                 guideEntry({ slug: `macro-${index}`, category: 'macro' })
             );
 
+        it('SEO 점검에 걸려 noindex인 글은 허브 문턱에 세지 않는다', async () => {
+            setCatalog({
+                entries: [
+                    ...CATALOG.entries,
+                    ...macroEntries(2),
+                    guideEntry({
+                        slug: 'macro-thin',
+                        category: 'macro',
+                        indexable: false,
+                    }),
+                ],
+            });
+
+            expect(
+                (await categoryMetadata(categoryParams('macro'))).robots
+            ).toEqual({ index: false, follow: true });
+        });
+
         it('2편이면 noindex이고 3편이면 색인한다', async () => {
             setCatalog({ entries: [...CATALOG.entries, ...macroEntries(2)] });
             expect(
@@ -370,6 +411,25 @@ describe('/guide/[category]/[slug]', () => {
             expect(metadata.robots).toEqual(
                 expect.objectContaining({ index: true })
             );
+        });
+
+        it('감사는 통과했지만 SEO 점검에 걸린 해설은 열려 있되 noindex이고 JSON-LD는 그대로다', async () => {
+            const thin = guideEntry({
+                slug: 'thin',
+                category: 'macro',
+                indexable: false,
+            });
+            setCatalog({ entries: [...CATALOG.entries, thin] });
+
+            const metadata = await entryMetadata(entryParams('macro', 'thin'));
+            const nodes = collectJsonLdData(
+                await GuideEntryRoute(entryParams('macro', 'thin'))
+            );
+
+            expect(metadata.robots).toEqual(
+                expect.objectContaining({ index: false, follow: true })
+            );
+            expect(nodes.some(n => n['@type'] === 'TechArticle')).toBe(true);
         });
 
         it('카탈로그에 없는 해설(감사 전·감사 실패·내린 글)은 404다', async () => {

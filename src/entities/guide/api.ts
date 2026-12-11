@@ -46,6 +46,7 @@ async function fetchGuideCatalog(
                     signals: guideEntries.signals,
                     demoFrom: guideEntries.demoFrom,
                     origin: guideEntries.origin,
+                    generation: guideEntries.generation,
                     entryUpdatedAt: guideEntries.updatedAt,
                     locale: guideEntryContents.locale,
                     title: guideEntryContents.title,

@@ -104,6 +104,65 @@ describe('toIssueRecord', () => {
         expect(record.verification.peak).toBe(2.4);
     });
 
+    it('verification의 seo(자가 점검 기록)를 읽는다', () => {
+        const record = toIssueRecord(
+            dbRow({
+                verification: roundTrip({
+                    verdict: 'pass',
+                    reasons: [],
+                    briefVerified: true,
+                    seo: { reasons: ['too_similar'], similarity: 0.72 },
+                }),
+            })
+        );
+        expect(record.verification.seo).toEqual({
+            reasons: ['too_similar'],
+            similarity: 0.72,
+        });
+    });
+
+    it.each([
+        ['객체가 아니다', 'bad'],
+        ['reasons가 배열이 아니다', { reasons: 'x', similarity: 0.1 }],
+        ['reasons에 문자열이 아닌 값이 있다', { reasons: [1], similarity: 0 }],
+    ])(
+        'verification의 seo가 %s이면 행을 버리지 않고 seo만 생략한다',
+        (_label, seo) => {
+            const record = toIssueRecord(
+                dbRow({
+                    verification: roundTrip({
+                        verdict: 'pass',
+                        reasons: [],
+                        briefVerified: true,
+                        seo,
+                    }),
+                })
+            );
+            expect(record.verification).toEqual({
+                verdict: 'pass',
+                reasons: [],
+                briefVerified: true,
+            });
+        }
+    );
+
+    it('seo의 similarity가 숫자가 아니면 null로 읽는다', () => {
+        const record = toIssueRecord(
+            dbRow({
+                verification: roundTrip({
+                    verdict: 'pass',
+                    reasons: [],
+                    briefVerified: true,
+                    seo: { reasons: [], similarity: 'x' },
+                }),
+            })
+        );
+        expect(record.verification.seo).toEqual({
+            reasons: [],
+            similarity: null,
+        });
+    });
+
     it.each([
         ['문자열', 'high'],
         ['음수', -1],

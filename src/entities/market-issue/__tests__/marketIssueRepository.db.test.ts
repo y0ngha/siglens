@@ -1942,6 +1942,80 @@ describe.skipIf(!URL)(
                     ]);
                 });
             });
+
+            describe('listWeeklyActivity', () => {
+                const statusOf = (
+                    slug: string
+                ): 'published' | 'retired' | 'candidate' => {
+                    if (slug.includes('retired')) return 'retired';
+                    if (slug.includes('candidate')) return 'candidate';
+                    return 'published';
+                };
+                const setTimes = (
+                    slug: string,
+                    createdHoursAgo: number,
+                    updatedHoursAgo: number
+                ) =>
+                    client.unsafe(
+                        `UPDATE "market_issues" SET created_at = now() - interval '${createdHoursAgo} hours', updated_at = now() - interval '${updatedHoursAgo} hours' WHERE slug = '${slug}'`
+                    );
+
+                it('기간 안에 만들어진 공개 이슈만 읽고, 기간 안에 내려간 이슈를 센다', async () => {
+                    for (const slug of [
+                        'new-pub-20261210',
+                        'new-retired-20261210',
+                        'old-pub-20261210',
+                        'new-unverified-20261210',
+                        'new-candidate-20261210',
+                    ]) {
+                        await repo.upsertIssue(
+                            published(slug, {
+                                status: statusOf(slug),
+                                summaryKo: '요약이에요.',
+                                verification: slug.includes('unverified')
+                                    ? unverified()
+                                    : verified(),
+                            })
+                        );
+                    }
+                    await setTimes('new-pub-20261210', 24, 24);
+                    await setTimes('new-retired-20261210', 48, 2);
+                    await setTimes('old-pub-20261210', 24 * 10, 24 * 10);
+                    await setTimes('new-unverified-20261210', 24, 24);
+                    await setTimes('new-candidate-20261210', 24, 24);
+                    const since = new Date(Date.now() - 24 * 7 * 3_600_000);
+
+                    const result = await repo.listWeeklyActivity(since);
+
+                    expect({
+                        published: result.published.map(issue => issue.slug),
+                        retiredCount: result.retiredCount,
+                    }).toEqual({
+                        published: ['new-pub-20261210', 'new-retired-20261210'],
+                        retiredCount: 1,
+                    });
+                });
+
+                it('오래전에 내려간 이슈는 내려간 수에 세지 않는다', async () => {
+                    await repo.upsertIssue(
+                        published('long-retired-20261210', {
+                            status: 'retired',
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await setTimes('long-retired-20261210', 24 * 20, 24 * 15);
+
+                    const result = await repo.listWeeklyActivity(
+                        new Date(Date.now() - 24 * 7 * 3_600_000)
+                    );
+
+                    expect(result).toEqual({
+                        published: [],
+                        retiredCount: 0,
+                    });
+                });
+            });
         });
     }
 );

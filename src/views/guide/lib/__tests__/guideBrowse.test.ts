@@ -34,6 +34,7 @@ function entry(overrides: Partial<GuideEntry> & { slug: string }): GuideEntry {
         faq: [],
         related: [],
         isFallback: false,
+        indexable: true,
         ...overrides,
     };
 }

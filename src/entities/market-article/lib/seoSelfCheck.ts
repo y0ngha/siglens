@@ -2,26 +2,13 @@ import {
     MARKET_ARTICLE_MIN_NARRATIVE_CHARS,
     MARKET_PREOPEN_MIN_NARRATIVE_CHARS,
 } from '@/shared/config/marketArticle';
+import { copyLengthReasons, isTooSimilar } from '@/shared/lib/seoCopyCheck';
 import type {
     MarketArticleNarrative,
     UsCloseSnapshotV1,
     UsPreopenSnapshotV1,
 } from '../model';
-import {
-    NARRATIVE_SIMILARITY_THRESHOLD,
-    narrativeText,
-} from './narrativeSimilarity';
-
-/** 제목 길이(코드포인트). 예시 제목이 37자이고, 지수 등락이 모두 두 자리여도 50자를 넘지 않는다. */
-export const TITLE_MIN_CHARS = 15;
-export const TITLE_MAX_CHARS = 60;
-
-/**
- * 요약(= 메타 설명의 재료) 길이(코드포인트). 하한은 평이화 설명이 내용 없는 문장으로 보는 선(40자,
- * `seoSnapshotDescription`)과 같다. 메타 설명은 호출부가 150~160자로 자르므로 상한은 폭주한 출력만 막는다.
- */
-export const DESCRIPTION_MIN_CHARS = 40;
-export const DESCRIPTION_MAX_CHARS = 500;
+import { narrativeText } from './narrativeSimilarity';
 
 /** 서술 단락 수 하한(plan §1-2의 3~6). 상한은 정규화가 이미 자른다. */
 export const MIN_PARAGRAPHS = 3;
@@ -75,20 +62,12 @@ export interface SeoSelfCheckResult {
     reasons: SeoSelfCheckReason[];
 }
 
-function charCount(text: string): number {
-    return [...text.trim()].length;
-}
-
 function narrativeCharCount(narrative: MarketArticleNarrative): number {
     return [...narrativeText(narrative).replace(/\s/g, '')].length;
 }
 
 function isFilled(value: string | null): boolean {
     return value !== null && value.trim() !== '';
-}
-
-function outOfRange(length: number, min: number, max: number): boolean {
-    return length < min || length > max;
 }
 
 /**
@@ -103,18 +82,7 @@ export function seoSelfCheck(input: SeoSelfCheckInput): SeoSelfCheckResult {
     const minNarrativeChars = isPreopen
         ? MARKET_PREOPEN_MIN_NARRATIVE_CHARS
         : MARKET_ARTICLE_MIN_NARRATIVE_CHARS;
-    if (outOfRange(charCount(input.title), TITLE_MIN_CHARS, TITLE_MAX_CHARS))
-        reasons.push('title_length');
-
-    if (
-        input.description === null ||
-        outOfRange(
-            charCount(input.description),
-            DESCRIPTION_MIN_CHARS,
-            DESCRIPTION_MAX_CHARS
-        )
-    )
-        reasons.push('description_length');
+    reasons.push(...copyLengthReasons(input.title, input.description));
 
     if (input.narrative === null) {
         reasons.push('no_narrative');
@@ -134,11 +102,7 @@ export function seoSelfCheck(input: SeoSelfCheckInput): SeoSelfCheckResult {
     if (!Object.values(input.jsonLd).every(isFilled))
         reasons.push('jsonld_missing_field');
     if (input.duplicateSession) reasons.push('duplicate_session');
-    if (
-        input.similarity !== null &&
-        input.similarity >= NARRATIVE_SIMILARITY_THRESHOLD
-    )
-        reasons.push('too_similar');
+    if (isTooSimilar(input.similarity)) reasons.push('too_similar');
 
     return { indexable: reasons.length === 0, reasons };
 }

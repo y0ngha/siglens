@@ -1,4 +1,6 @@
 import {
+    ISSUE_SIMILARITY_RECENT_DAYS,
+    ISSUE_SIMILARITY_RECENT_LIMIT,
     briefOutcome,
     buildIssueBriefInput,
     isBriefDue,
@@ -14,6 +16,7 @@ import {
     MARKET_ISSUE_BRIEF_PER_TICK_PEAK,
     MARKET_ISSUE_INDEXNOW_DELAY_MS,
 } from '@/shared/config/marketIssues';
+import { MS_PER_DAY } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { isDeepSeekPeak } from '@/shared/lib/deepSeekPeak';
 import { SITE_URL } from '@/shared/lib/seo';
@@ -83,6 +86,41 @@ async function afterVerified(
     }
 }
 
+/**
+ * 근접 중복 점검에 비교할 직전 이슈 요약(최근 14일, 공개된 이슈, 다른 슬러그이면서 먼저 열린 이슈만). 읽기 실패는 비교 없이 넘어간다 —
+ * 점검의 재료가 없다고 검증된 브리프를 못 올리면 안 된다.
+ */
+async function recentIssueSummaries(
+    deps: BriefStepDeps,
+    issue: MarketIssueRecord,
+    now: Date
+): Promise<string[]> {
+    try {
+        const recent = await deps.issues.repo.listPublicSince(
+            new Date(now.getTime() - ISSUE_SIMILARITY_RECENT_DAYS * MS_PER_DAY),
+            ISSUE_SIMILARITY_RECENT_LIMIT + 1
+        );
+        // 자기 자신(같은 슬러그)과, 이 이슈보다 늦게 열린 이슈는 비교하지 않는다: 같은 주제가 연이어 열린 이슈(연속한 FOMC)는
+        // 나중 것만 앞의 것과 견주므로 둘 다 유사도만으로 noindex가 되지 않는다.
+        return recent
+            .filter(
+                other =>
+                    other.slug !== issue.slug &&
+                    Date.parse(other.firstSeen) < Date.parse(issue.firstSeen)
+            )
+            .flatMap(other =>
+                other.summaryKo === null ? [] : [other.summaryKo]
+            )
+            .slice(0, ISSUE_SIMILARITY_RECENT_LIMIT);
+    } catch (error) {
+        console.error(
+            `[market-pulse] issues recent summaries failed (${issue.slug}):`,
+            redactDbErrorForLog(error)
+        );
+        return [];
+    }
+}
+
 /** 한 이슈의 브리프. 던지지 않는다(호출부가 이슈마다 격리한다). 모델을 불렀으면 `true`다. */
 async function briefOne(
     deps: BriefStepDeps,
@@ -129,12 +167,24 @@ async function briefOne(
     const { result } = attempt;
     summary.attempted += 1;
 
-    const outcome = briefOutcome(issue, result, now);
+    const outcome = briefOutcome(
+        issue,
+        result,
+        now,
+        result.status === 'published'
+            ? await recentIssueSummaries(deps, issue, now)
+            : []
+    );
     if (outcome.kind === 'rejected') {
         summary.rejected += 1;
         await repo.saveBriefAttempt(issue.id, outcome.verification);
         return true;
     }
+    const seoReasons = outcome.save.verification.seo?.reasons ?? [];
+    if (seoReasons.length > 0)
+        console.warn(
+            `[market-pulse] issues brief noindex by seo check (${issue.slug}): ${seoReasons.join(', ')} similarity=${outcome.save.verification.seo?.similarity ?? 'none'}`
+        );
     const written = await repo.saveBrief(issue.id, outcome.save);
     if (!written) return true;
     summary.verified += 1;
