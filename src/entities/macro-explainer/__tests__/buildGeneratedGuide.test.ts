@@ -9,8 +9,10 @@ const TOPIC: ExplainerTopic = {
     key: 'cpi',
     slug: 'cpi',
     titleKo: '소비자물가지수(CPI)',
+    market: 'us',
     aliases: ['CPI', '소비자물가지수'],
     calendarPattern: /cpi/i,
+    related: ['pce', 'ppi'],
     sources: ['https://www.bls.gov/cpi/'],
 };
 
@@ -140,5 +142,16 @@ describe('buildGeneratedGuide', () => {
         );
 
         expect(guide.seoDescription).toHaveLength(150);
+    });
+
+    it('주제 목록의 related를 그대로 싣는다', () => {
+        const { related } = buildGeneratedGuide(
+            TOPIC,
+            draft(),
+            SOURCES,
+            RECORD
+        );
+
+        expect(related).toEqual(['pce', 'ppi']);
     });
 });

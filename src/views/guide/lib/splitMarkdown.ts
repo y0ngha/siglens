@@ -1,4 +1,5 @@
 /** 항목 본문을 라이브 종목 모듈 자리(앵커 h2 절 끝)에서 두 조각으로 나눈다. */
+import { GENERATED_SOURCES_TITLE } from '@/shared/config/guideLive';
 import {
     parseHeadingLine,
     scanMarkdownLines,
@@ -41,6 +42,41 @@ export function splitMarkdownAtHeading(
             .trimEnd(),
         after: lines
             .slice(next)
+            .map(line => line.text)
+            .join('\n'),
+    };
+}
+
+/**
+ * 앵커 절이 없는 글(생성된 시장 용어 해설)을 본문 절 사이에서 둘로 나눈다. 광고를 한 칸 끼우는 자리다.
+ *
+ * 본문 절은 h2 중 `출처`가 아닌 것이다. 본문 절이 2개 미만이면 나누지 않는다(`after`는 null). 3개 이상이면 둘째 절이
+ * 끝나는 자리에서, 2개면 첫째 절 뒤에서 나눈다. 어느 쪽이든 뒤 조각은 본문 절 하나 이상으로 시작해 광고가 출처 목록이나
+ * 관련 카드에 바로 붙지 않는다.
+ */
+export function splitMarkdownAfterBodySections(
+    markdown: string
+): SplitMarkdown {
+    const lines = scanMarkdownLines(markdown);
+    const bodyHeadingIndexes = lines.flatMap((line, index) =>
+        line.heading?.level === 2 &&
+        line.heading.title !== GENERATED_SOURCES_TITLE
+            ? [index]
+            : []
+    );
+    if (bodyHeadingIndexes.length < 2) return { before: markdown, after: null };
+    const splitAt =
+        bodyHeadingIndexes.length >= 3
+            ? bodyHeadingIndexes[2]
+            : bodyHeadingIndexes[1];
+    return {
+        before: lines
+            .slice(0, splitAt)
+            .map(line => line.text)
+            .join('\n')
+            .trimEnd(),
+        after: lines
+            .slice(splitAt)
             .map(line => line.text)
             .join('\n'),
     };

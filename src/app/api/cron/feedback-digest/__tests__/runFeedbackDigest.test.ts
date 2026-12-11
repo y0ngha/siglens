@@ -126,7 +126,7 @@ describe('runFeedbackDigest 주간 발행 목록 구역', () => {
 
     function withExplainers(
         items = [ITEM],
-        overrides: { enabled?: boolean; secret?: string | null } = {}
+        overrides: { secret?: string | null } = {}
     ) {
         const base = makeDeps();
         const listPublishedSince = vi.fn().mockResolvedValue(items);
@@ -136,7 +136,6 @@ describe('runFeedbackDigest 주간 발행 목록 구역', () => {
             deps: {
                 ...base.deps,
                 explainers: {
-                    enabled: overrides.enabled ?? true,
                     repository: { listPublishedSince },
                     secret:
                         overrides.secret === undefined
@@ -195,32 +194,12 @@ describe('runFeedbackDigest 주간 발행 목록 구역', () => {
         expect(mail.text).toContain('소비자물가지수(CPI)란');
     });
 
-    it('해설 크론이 꺼져 있고 지난주에도 발행이 없으면 구역을 만들지 않는다', async () => {
-        const { deps, notifier } = withExplainers([], { enabled: false });
-
-        await runFeedbackDigest(MONDAY_KST, deps);
-
-        expect(notifier.mock.lastCall?.[0].text).not.toContain('발행 목록');
-    });
-
-    it('해설 크론이 꺼져 있어도 지난주에 발행한 글이 있으면 목록을 보낸다', async () => {
-        const { deps, notifier } = withExplainers([ITEM], { enabled: false });
-
-        await runFeedbackDigest(MONDAY_KST, deps);
-
-        expect(notifier.mock.lastCall?.[0].text).toContain(
-            '소비자물가지수(CPI)란'
-        );
-    });
-
-    it('켜져 있는데 이번 주 발행이 없으면 없다는 한 줄을 싣는다', async () => {
+    it('이번 주 발행이 없으면 구역을 만들지 않는다', async () => {
         const { deps, notifier } = withExplainers([]);
 
         await runFeedbackDigest(MONDAY_KST, deps);
 
-        expect(notifier.mock.lastCall?.[0].text).toContain(
-            '이번 주에 새로 발행한 해설이 없어요'
-        );
+        expect(notifier.mock.lastCall?.[0].text).not.toContain('발행 목록');
     });
 
     it('서명 비밀값이 없으면 내리기 링크 없이 목록만 싣는다', async () => {

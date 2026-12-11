@@ -12,7 +12,17 @@ describe('guideSlugsForIndicators', () => {
                 'Nonfarm Payrolls',
                 'FOMC 의사록',
             ])
-        ).toEqual(['cpi', 'nonfarm-payrolls', 'fomc']);
+        ).toEqual(['cpi', 'nonfarm-payrolls', 'fomc', 'dot-plot']);
+    });
+
+    it('새 주제도 이름과 캘린더 패턴으로 맞는다(신규 실업수당·소매판매·원유 재고)', () => {
+        expect(
+            guideSlugsForIndicators([
+                '신규 실업수당 청구 건수',
+                'Retail Sales MoM',
+                'EIA Crude Oil Stocks Change',
+            ])
+        ).toEqual(['jobless-claims', 'retail-sales', 'crude-oil-inventories']);
     });
 
     it('영어 이벤트 이름도 별칭(대소문자 무시)으로 맞는다', () => {
@@ -24,7 +34,7 @@ describe('guideSlugsForIndicators', () => {
 
     it('이름이 비슷해 보여도 맞는 해설이 없으면 잇지 않는다', () => {
         expect(
-            guideSlugsForIndicators(['신규 실업수당 청구 건수', '소매판매'])
+            guideSlugsForIndicators(['소비자신뢰지수', '컨퍼런스보드 선행지수'])
         ).toEqual([]);
     });
 

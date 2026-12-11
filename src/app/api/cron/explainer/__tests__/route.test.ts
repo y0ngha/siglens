@@ -7,22 +7,14 @@ vi.mock('@/shared/api/explainerEnabled', () => ({
     isExplainerEnabled: vi.fn(),
 }));
 vi.mock('@/app/api/cron/explainer/createDeps', () => ({
-    createExplainerDeps: vi.fn(),
     createIssueExplainerDeps: vi.fn(),
 }));
 vi.mock('@/app/api/cron/explainer/runIssueExplainers', () => ({
     runIssueExplainers: vi.fn(),
 }));
-vi.mock('@/app/api/cron/explainer/runExplainer', () => ({
-    runExplainer: vi.fn(),
-}));
 
-import {
-    createExplainerDeps,
-    createIssueExplainerDeps,
-} from '@/app/api/cron/explainer/createDeps';
+import { createIssueExplainerDeps } from '@/app/api/cron/explainer/createDeps';
 import { PATCH } from '@/app/api/cron/explainer/route';
-import { runExplainer } from '@/app/api/cron/explainer/runExplainer';
 import { runIssueExplainers } from '@/app/api/cron/explainer/runIssueExplainers';
 import { isExplainerEnabled } from '@/shared/api/explainerEnabled';
 import { MS_PER_MINUTE } from '@/shared/config/time';
@@ -48,12 +40,7 @@ describe('PATCH /api/cron/explainer', () => {
         vi.clearAllMocks();
         handleLeasedCron.mockResolvedValue(new Response(null, { status: 202 }));
         vi.mocked(isExplainerEnabled).mockReturnValue(true);
-        vi.mocked(createExplainerDeps).mockReturnValue({} as never);
         vi.mocked(createIssueExplainerDeps).mockReturnValue({} as never);
-        vi.mocked(runExplainer).mockResolvedValue({
-            status: 'skipped',
-            reason: 'weekly_limit',
-        });
         vi.mocked(runIssueExplainers).mockResolvedValue({
             status: 'skipped',
             reason: 'no_issue',
@@ -82,20 +69,14 @@ describe('PATCH /api/cron/explainer', () => {
         expect(leaseTtlSeconds * 1000).toBeGreaterThan(deadlineMs);
     });
 
-    it('켜져 있으면 의존성을 엮어 한 번 돌린다', async () => {
+    it('켜져 있으면 이슈 해설만 돌린다(용어 해설은 크론이 만들지 않는다)', async () => {
         await PATCH(request());
         const isDeadlineReached = () => false;
 
         const result = await capturedOptions().run({ isDeadlineReached });
 
         expect(result).toEqual({
-            term: { status: 'skipped', reason: 'weekly_limit' },
             issue: { status: 'skipped', reason: 'no_issue' },
-        });
-        expect(runExplainer).toHaveBeenCalledWith(expect.anything(), {
-            now: expect.any(Date),
-            isDeadlineReached,
-            deadlineSignal: expect.any(AbortSignal),
         });
         expect(runIssueExplainers).toHaveBeenCalledWith(expect.anything(), {
             now: expect.any(Date),
@@ -104,57 +85,7 @@ describe('PATCH /api/cron/explainer', () => {
         });
     });
 
-    it('한쪽이 던져도 다른 쪽은 돌고 결과에 오류로 적힌다', async () => {
-        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-        vi.mocked(runExplainer).mockRejectedValue(new Error('boom'));
-        await PATCH(request());
-
-        const result = await capturedOptions().run({
-            isDeadlineReached: () => false,
-        });
-
-        expect(result).toEqual({
-            term: { error: 'failed' },
-            issue: { status: 'skipped', reason: 'no_issue' },
-        });
-        expect(runIssueExplainers).toHaveBeenCalledTimes(1);
-        spy.mockRestore();
-    });
-
-    it('용어 해설이 끝난 뒤에 이슈 해설을 시작한다(겹치지 않는다)', async () => {
-        const order: string[] = [];
-        vi.mocked(runExplainer).mockImplementation(async () => {
-            order.push('term:start');
-            await Promise.resolve();
-            order.push('term:end');
-            return { status: 'skipped', reason: 'weekly_limit' };
-        });
-        vi.mocked(runIssueExplainers).mockImplementation(async () => {
-            order.push('issue:start');
-            return { status: 'skipped', reason: 'no_issue' };
-        });
-        await PATCH(request());
-
-        await capturedOptions().run({ isDeadlineReached: () => false });
-
-        expect(order).toEqual(['term:start', 'term:end', 'issue:start']);
-    });
-
-    it('용어 해설 뒤 데드라인에 닿았으면 이슈 해설은 시작하지 않는다', async () => {
-        await PATCH(request());
-
-        const result = await capturedOptions().run({
-            isDeadlineReached: () => true,
-        });
-
-        expect(result).toEqual({
-            term: { status: 'skipped', reason: 'weekly_limit' },
-            issue: { skipped: 'deadline' },
-        });
-        expect(runIssueExplainers).not.toHaveBeenCalled();
-    });
-
-    it('이슈 해설이 던져도 용어 해설 결과는 남는다', async () => {
+    it('이슈 해설이 던지면 로그를 남기고 결과에 오류로 적는다', async () => {
         const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
         vi.mocked(runIssueExplainers).mockRejectedValue(new Error('boom'));
         await PATCH(request());
@@ -163,10 +94,8 @@ describe('PATCH /api/cron/explainer', () => {
             isDeadlineReached: () => false,
         });
 
-        expect(result).toEqual({
-            term: { status: 'skipped', reason: 'weekly_limit' },
-            issue: { error: 'failed' },
-        });
+        expect(result).toEqual({ issue: { error: 'failed' } });
+        expect(spy).toHaveBeenCalledTimes(1);
         spy.mockRestore();
     });
 
@@ -192,10 +121,8 @@ describe('PATCH /api/cron/explainer', () => {
 
         expect({
             result,
-            deps: vi.mocked(createExplainerDeps).mock.calls.length,
-            runs:
-                vi.mocked(runExplainer).mock.calls.length +
-                vi.mocked(runIssueExplainers).mock.calls.length,
+            deps: vi.mocked(createIssueExplainerDeps).mock.calls.length,
+            runs: vi.mocked(runIssueExplainers).mock.calls.length,
         }).toEqual({ result: { skipped: 'disabled' }, deps: 0, runs: 0 });
     });
 });

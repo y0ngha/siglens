@@ -1,25 +1,38 @@
 import type { ExplainerTopic } from '../model';
 
 /**
- * 용어 해설 후보 — 사람이 고른 목록. 주제마다 공식 근거 주소를 함께 적는다(날짜·제도 같은 사실은 공식 출처
- * 문서만 근거). 대기열은 이 목록에서만 주제를 뽑으므로 모델이 근거를 정하지 않고, 목록 밖 지표는 만들지 않는다.
+ * 캘린더에 영문 이름이 없는 주제(한국 지표, 화면 전용 개념)의 `calendarPattern`. 어떤 문자열에도 맞지 않는다.
+ * 한국 지표는 영문 캘린더 이름("Unemployment Rate", "Inflation Rate YoY")이 미국 지표와 겹쳐 패턴으로 구분할 수 없다.
+ */
+const NO_CALENDAR_MATCH = /(?!)/;
+
+/**
+ * 거시 용어 해설 주제 — 사람이 고른 목록. 주제마다 공식 근거 주소를 함께 적는다(날짜·제도 같은 사실은 공식 출처
+ * 문서만 근거). 해설은 이 목록에서만 만들어지므로 모델이 근거를 정하지 않고, 목록 밖 지표는 만들지 않는다.
  *
- * 순서가 우선순위다(앞이 먼저). 다가오는 경제 캘린더에 이름이 잡힌 주제만 대기열에 오르고, 이미 가이드에 있는 글과
- * 겹치거나 시도가 너무 많이 거절된 주제는 빠진다(`selectExplainerTopic`).
+ * 한 번에 모두 쓴다(`scripts/explainer/generateAll.ts`): 주기 크론으로 한 편씩 내보내지 않는다. 목록에 주제를 더하면 그
+ * 스크립트가 아직 저장되지 않은 주제만 만든다. 주제는 화면에 나오는 지표(/economy, 시장 기대, 시장 요약)와 경제 캘린더에
+ * 자주 오르는 지표를 기준으로 골랐다. 공식 문서가 아니라 사설 발행처의 지표(ISM, 미시간대, 컨퍼런스보드 등)는 근거를
+ * 댈 수 없어 넣지 않는다.
  *
  * 주소는 허용 발행처 목록 안이어야 하고(테스트가 고정한다), 페이지가 바뀌면 받아 오지 못한다 — 그러면 그 주제는
- * `no_sources`로 건너뛴다(근거 없이 쓰지 않는다). 운영자는 켜기 전에 주소가 받아지는지 한 번 확인한다.
- * 한국 지표(한국은행·금융위원회·한국거래소)는 허용 목록에는 있지만 주소를 확인한 주제가 아직 없다 — 확인한 뒤 더한다.
+ * `no_sources`로 건너뛴다(근거 없이 쓰지 않는다). 주소는 글을 만드는 쪽의 User-Agent(`SiglensBot/1.0`)로 받아지는지
+ * 확인했다(bls.gov·dol.gov는 브라우저 UA에 403을 주므로 브라우저로 확인하면 틀린다).
+ *
+ * 한국 주제의 별칭은 미국 주제와 겹치지 않게 "한국"을 붙인다(`소비자물가지수` 같은 맨 이름은 미국 CPI 몫이다).
  */
 export const EXPLAINER_TOPICS: readonly ExplainerTopic[] = [
+    // ── 미국: 처음부터 있던 주제 ──
     {
         key: 'cpi',
         slug: 'cpi',
         titleKo: '소비자물가지수(CPI)',
-        aliases: ['소비자물가지수', 'CPI', '미국 CPI'],
+        market: 'us',
+        aliases: ['소비자물가지수', 'CPI', '미국 CPI', '근원 CPI'],
         calendarPattern: /\bcpi\b|consumer price/i,
+        related: ['pce', 'ppi', 'kr-cpi', 'breakeven-inflation'],
         sources: [
-            'https://www.bls.gov/cpi/',
+            'https://www.bls.gov/opub/hom/cpi/home.htm',
             'https://www.bls.gov/cpi/questions-and-answers.htm',
         ],
     },
@@ -27,21 +40,31 @@ export const EXPLAINER_TOPICS: readonly ExplainerTopic[] = [
         key: 'fomc',
         slug: 'fomc',
         titleKo: 'FOMC와 기준금리',
+        market: 'us',
         aliases: ['FOMC', '연방공개시장위원회', '미국 기준금리'],
         calendarPattern: /fed interest rate|fomc|federal funds/i,
+        related: [
+            'dot-plot',
+            'beige-book',
+            'fed-balance-sheet',
+            'jackson-hole',
+        ],
         sources: [
-            'https://www.federalreserve.gov/monetarypolicy/fomc.htm',
+            'https://www.federalreserve.gov/monetarypolicy/monetary-policy-what-are-its-goals-how-does-it-work.htm',
             'https://www.federalreserve.gov/monetarypolicy/openmarket.htm',
+            'https://www.newyorkfed.org/markets/reference-rates/additional-information-about-reference-rates',
         ],
     },
     {
         key: 'nonfarm-payrolls',
         slug: 'nonfarm-payrolls',
         titleKo: '비농업 고용지표',
-        aliases: ['비농업 고용', 'NFP', '고용보고서'],
+        market: 'us',
+        aliases: ['비농업 고용', 'NFP', '고용보고서', '평균 시간당 임금'],
         calendarPattern: /non ?farm payrolls/i,
+        related: ['unemployment-rate', 'jolts', 'jobless-claims'],
         sources: [
-            'https://www.bls.gov/ces/',
+            'https://www.bls.gov/opub/hom/ces/home.htm',
             'https://www.bls.gov/bls/empsitquickguide.htm',
         ],
     },
@@ -49,54 +72,562 @@ export const EXPLAINER_TOPICS: readonly ExplainerTopic[] = [
         key: 'unemployment-rate',
         slug: 'unemployment-rate',
         titleKo: '실업률',
+        market: 'us',
         aliases: ['미국 실업률'],
         calendarPattern: /unemployment rate/i,
-        sources: ['https://www.bls.gov/cps/cps_htgm.htm'],
+        related: [
+            'nonfarm-payrolls',
+            'jobless-claims',
+            'jolts',
+            'kr-employment',
+        ],
+        sources: [
+            'https://www.bls.gov/cps/cps_htgm.htm',
+            'https://www.bls.gov/opub/hom/cps/home.htm',
+        ],
     },
     {
         key: 'pce',
         slug: 'pce',
         titleKo: 'PCE 물가지수',
-        aliases: ['PCE', '개인소비지출 물가지수', '근원 PCE'],
-        calendarPattern: /\bpce\b|personal consumption/i,
+        market: 'us',
+        aliases: [
+            'PCE',
+            '개인소비지출 물가지수',
+            '근원 PCE',
+            '개인소득과 지출',
+        ],
+        calendarPattern:
+            /\bpce\b|personal consumption|personal (income|spending)/i,
+        related: ['cpi', 'ppi', 'eci', 'fomc'],
         sources: [
             'https://www.bea.gov/data/personal-consumption-expenditures-price-index',
+            'https://www.bea.gov/resources/learning-center/what-to-know-consumer-spending',
+            'https://www.bea.gov/resources/learning-center/what-to-know-prices-inflation',
+            'https://www.bea.gov/data/income-saving/personal-income',
         ],
     },
     {
         key: 'gdp',
         slug: 'gdp',
         titleKo: '국내총생산(GDP)',
+        market: 'us',
         aliases: ['GDP', '국내총생산', '미국 GDP'],
         calendarPattern: /\bgdp\b/i,
+        related: ['gdpnow', 'productivity', 'retail-sales', 'kr-gdp'],
         sources: [
             'https://www.bea.gov/resources/learning-center/what-to-know-gdp',
+            'https://www.bea.gov/resources/methodologies/nipa-handbook',
         ],
     },
     {
         key: 'ppi',
         slug: 'ppi',
         titleKo: '생산자물가지수(PPI)',
+        market: 'us',
         aliases: ['생산자물가지수', 'PPI'],
         calendarPattern: /\bppi\b|producer price/i,
-        sources: ['https://www.bls.gov/ppi/'],
+        related: ['cpi', 'pce', 'import-prices', 'kr-ppi'],
+        sources: [
+            'https://www.bls.gov/opub/hom/ppi/home.htm',
+            'https://www.bls.gov/ppi/faqs.htm',
+        ],
     },
     {
         key: 'jolts',
         slug: 'jolts',
         titleKo: '구인·이직 보고서(JOLTS)',
+        market: 'us',
         aliases: ['JOLTS', '구인 건수', '구인이직보고서'],
         calendarPattern: /jolts|job openings/i,
-        sources: ['https://www.bls.gov/jlt/'],
+        related: ['nonfarm-payrolls', 'unemployment-rate', 'jobless-claims'],
+        sources: [
+            'https://www.bls.gov/opub/hom/jlt/home.htm',
+            'https://www.bls.gov/jlt/jltfaq.htm',
+        ],
     },
     {
         key: 'treasury-yield',
         slug: 'treasury-yield',
         titleKo: '미국 국채 금리',
+        market: 'us',
         aliases: ['국채 금리', '미국채 금리', '10년물 금리'],
         calendarPattern: /treasury|bond auction|\b\d+-year\b/i,
+        related: [
+            'yield-curve',
+            'treasury-auction',
+            'breakeven-inflation',
+            'ktb-yield',
+        ],
+        sources: [
+            'https://www.treasurydirect.gov/marketable-securities/',
+            'https://www.treasurydirect.gov/marketable-securities/understanding-pricing/',
+            'https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics',
+        ],
+    },
+    // ── 미국: 노동·소비·주택·제조업 ──
+    {
+        key: 'jobless-claims',
+        slug: 'jobless-claims',
+        titleKo: '신규 실업수당청구',
+        market: 'us',
+        aliases: [
+            '실업수당 청구',
+            '신규 실업수당 청구 건수',
+            'Initial Jobless Claims',
+        ],
+        calendarPattern: /jobless claims/i,
+        related: ['nonfarm-payrolls', 'unemployment-rate', 'jolts'],
+        sources: [
+            'https://oui.doleta.gov/unemploy/claims.asp',
+            'https://oui.doleta.gov/unemploy/',
+        ],
+    },
+    {
+        key: 'retail-sales',
+        slug: 'retail-sales',
+        titleKo: '소매판매',
+        market: 'us',
+        aliases: ['미국 소매판매', '소매 판매 지표', 'Retail Sales'],
+        calendarPattern: /retail sales/i,
+        related: ['gdp', 'pce', 'durable-goods'],
+        sources: [
+            'https://www.census.gov/retail/about_the_surveys.html',
+            'https://www.census.gov/retail/definitions.html',
+            'https://www.census.gov/retail/index.html',
+        ],
+    },
+    {
+        key: 'dot-plot',
+        slug: 'dot-plot',
+        titleKo: '점도표와 FOMC 경제전망·의사록',
+        market: 'us',
+        aliases: ['점도표', 'Dot Plot', 'FOMC 의사록', 'FOMC 경제전망'],
+        calendarPattern: /fomc (economic projections|minutes)/i,
+        related: ['fomc', 'jackson-hole', 'treasury-yield'],
+        sources: [
+            'https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20250917.htm',
+            'https://www.federalreserve.gov/monetarypolicy/review-of-monetary-policy-strategy-tools-and-communications-statement-on-longer-run-goals-monetary-policy-strategy.htm',
+            'https://www.federalreserve.gov/monetarypolicy/fomc_projectionsfaqs.htm',
+        ],
+    },
+    {
+        key: 'durable-goods',
+        slug: 'durable-goods',
+        titleKo: '내구재 주문',
+        market: 'us',
+        aliases: ['미국 내구재 주문', '내구재 수주', 'Durable Goods Orders'],
+        calendarPattern: /durable goods/i,
+        related: [
+            'industrial-production',
+            'retail-sales',
+            'regional-fed-manufacturing',
+        ],
+        sources: [
+            'https://www.census.gov/manufacturing/m3/index.html',
+            'https://www.census.gov/manufacturing/m3/definitions/index.html',
+            'https://www.census.gov/manufacturing/m3/about_the_surveys/index.html',
+        ],
+    },
+    {
+        key: 'housing-starts',
+        slug: 'housing-starts',
+        titleKo: '주택착공·건축허가',
+        market: 'us',
+        aliases: ['주택착공', '건축허가', 'Housing Starts', 'Building Permits'],
+        calendarPattern: /housing starts|building permits/i,
+        related: ['new-home-sales', 'fomc', 'treasury-yield'],
+        sources: [
+            'https://www.census.gov/construction/nrc/about.html',
+            'https://www.census.gov/construction/bps/about.html',
+            'https://www.census.gov/construction/nrc/index.html',
+            'https://www.census.gov/construction/soc/about.html',
+            'https://www.census.gov/construction/soc/definitions.html',
+            'https://www.census.gov/construction/bps/definitions.html',
+        ],
+    },
+    {
+        key: 'new-home-sales',
+        slug: 'new-home-sales',
+        titleKo: '신규주택판매',
+        market: 'us',
+        aliases: ['신규 주택 판매 건수', 'New Home Sales'],
+        calendarPattern: /new home sales/i,
+        related: ['housing-starts', 'retail-sales', 'treasury-yield'],
+        sources: [
+            'https://www.census.gov/construction/nrs/index.html',
+            'https://www.census.gov/construction/soc/about.html',
+            'https://www.census.gov/construction/soc/definitions.html',
+        ],
+    },
+    {
+        key: 'regional-fed-manufacturing',
+        slug: 'regional-fed-manufacturing',
+        titleKo: '필라델피아·뉴욕 연은 제조업지수',
+        market: 'us',
+        aliases: [
+            '필라델피아 연은 제조업지수',
+            '엠파이어스테이트 제조업지수',
+            'Empire State Manufacturing Survey',
+            'Philly Fed',
+        ],
+        calendarPattern: /philadelphia fed|ny empire state/i,
+        related: ['industrial-production', 'durable-goods', 'beige-book'],
+        sources: [
+            'https://www.newyorkfed.org/survey/empire/empiresurvey_overview',
+            'https://www.philadelphiafed.org/surveys-and-data/regional-economic-analysis/manufacturing-business-outlook-survey',
+        ],
+    },
+    {
+        key: 'industrial-production',
+        slug: 'industrial-production',
+        titleKo: '산업생산·설비가동률',
+        market: 'us',
+        aliases: ['미국 산업생산', '설비가동률', 'Industrial Production'],
+        calendarPattern: /industrial production/i,
+        related: ['durable-goods', 'regional-fed-manufacturing', 'gdp'],
+        sources: ['https://www.federalreserve.gov/releases/g17/about.htm'],
+    },
+    // ── 미국: 물가·성장·고용 보조 지표 ──
+    {
+        key: 'eci',
+        slug: 'eci',
+        titleKo: '고용비용지수(ECI)',
+        market: 'us',
+        aliases: ['고용비용지수', 'Employment Cost Index'],
+        calendarPattern: /employment cost/i,
+        related: ['pce', 'productivity', 'nonfarm-payrolls'],
+        sources: [
+            'https://www.bls.gov/opub/hom/eci/home.htm',
+            'https://www.bls.gov/eci/',
+        ],
+    },
+    {
+        key: 'import-prices',
+        slug: 'import-prices',
+        titleKo: '수출입물가지수',
+        market: 'us',
+        aliases: ['미국 수입물가', '수입물가지수', 'Import Prices'],
+        calendarPattern: /(import|export) prices/i,
+        related: ['ppi', 'cpi', 'trade-balance'],
+        sources: [
+            'https://www.bls.gov/opub/hom/ipp/home.htm',
+            'https://www.bls.gov/mxp/',
+        ],
+    },
+    {
+        key: 'productivity',
+        slug: 'productivity',
+        titleKo: '노동생산성·단위노동비용',
+        market: 'us',
+        aliases: ['노동생산성', '단위노동비용', 'Nonfarm Productivity'],
+        calendarPattern: /nonfarm productivity|unit labou?r costs/i,
+        related: ['eci', 'gdp', 'nonfarm-payrolls'],
+        sources: ['https://www.bls.gov/productivity/home.htm'],
+    },
+    {
+        key: 'gdpnow',
+        slug: 'gdpnow',
+        titleKo: '애틀랜타 연은 GDPNow',
+        market: 'us',
+        aliases: ['GDPNow', 'GDP 나우', 'Atlanta Fed GDPNow'],
+        calendarPattern: /gdpnow/i,
+        related: ['gdp', 'retail-sales', 'industrial-production'],
+        sources: [
+            'https://www.atlantafed.org/en/research-and-data/2022/07/14/pulling-back-the-curtain-on-gdpnow',
+        ],
+    },
+    {
+        key: 'trade-balance',
+        slug: 'trade-balance',
+        titleKo: '미국 무역수지',
+        market: 'us',
+        aliases: ['미국 무역적자', 'Trade Balance'],
+        calendarPattern: /trade balance|balance of trade/i,
+        related: ['gdp', 'import-prices', 'usd-krw'],
+        sources: [
+            'https://www.bea.gov/data/intl-trade-investment/international-trade-goods-and-services',
+            'https://www.census.gov/foreign-trade/guide/index.html',
+            'https://www.census.gov/foreign-trade/guide/sec2.html',
+        ],
+    },
+    // ── 미국: 통화정책·금리·시장 ──
+    {
+        key: 'breakeven-inflation',
+        slug: 'breakeven-inflation',
+        titleKo: '기대 인플레이션(BEI)',
+        market: 'us',
+        aliases: [
+            '기대 인플레이션',
+            '손익분기 인플레이션',
+            '10년 기대 인플레이션',
+            'Breakeven Inflation',
+        ],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['cpi', 'treasury-yield', 'pce'],
+        sources: [
+            'https://fred.stlouisfed.org/series/T10YIE',
+            'https://www.treasurydirect.gov/marketable-securities/tips/',
+        ],
+    },
+    {
+        key: 'yield-curve',
+        slug: 'yield-curve',
+        titleKo: '장단기 금리차(수익률 곡선)',
+        market: 'us',
+        aliases: ['장단기 금리차', '수익률 곡선', '일드커브', 'Yield Curve'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['treasury-yield', 'fomc', 'gdp'],
         sources: [
             'https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics',
+            'https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/treasury-yield-curve-methodology',
+            'https://fred.stlouisfed.org/series/T10Y2Y',
+        ],
+    },
+    {
+        key: 'treasury-auction',
+        slug: 'treasury-auction',
+        titleKo: '미국 국채 입찰',
+        market: 'us',
+        aliases: ['국채 입찰', '국채 경매', 'Treasury Auction'],
+        calendarPattern: /(note|bond|bill) auction/i,
+        related: ['treasury-yield', 'fed-balance-sheet', 'yield-curve'],
+        sources: ['https://www.treasurydirect.gov/auctions/how-auctions-work/'],
+    },
+    {
+        key: 'fed-balance-sheet',
+        slug: 'fed-balance-sheet',
+        titleKo: '연준 대차대조표',
+        market: 'us',
+        aliases: [
+            '연준 대차대조표',
+            '양적긴축',
+            '양적완화',
+            'Fed Balance Sheet',
+        ],
+        calendarPattern: /(fed|central bank) balance sheet/i,
+        related: ['fomc', 'treasury-yield', 'treasury-auction'],
+        sources: [
+            'https://www.federalreserve.gov/monetarypolicy/policy-normalization.htm',
+            'https://www.federalreserve.gov/monetarypolicy/bst.htm',
+            'https://www.federalreserve.gov/releases/h41/',
+        ],
+    },
+    {
+        key: 'beige-book',
+        slug: 'beige-book',
+        titleKo: '베이지북',
+        market: 'us',
+        aliases: ['연준 베이지북', 'Beige Book'],
+        calendarPattern: /beige book/i,
+        related: ['fomc', 'gdpnow', 'regional-fed-manufacturing'],
+        sources: [
+            'https://www.federalreserve.gov/monetarypolicy/publications/beige-book-default.htm',
+        ],
+    },
+    {
+        key: 'jackson-hole',
+        slug: 'jackson-hole',
+        titleKo: '잭슨홀 미팅',
+        market: 'us',
+        aliases: ['잭슨홀', '잭슨홀 심포지엄', 'Jackson Hole'],
+        calendarPattern: /jackson hole/i,
+        related: ['fomc', 'dot-plot', 'fed-balance-sheet'],
+        sources: [
+            'https://www.kansascityfed.org/research/jackson-hole-economic-symposium/about-jackson-hole-economic-symposium/',
+            'https://www.kansascityfed.org/research/jackson-hole-economic-symposium/jackson-hole-faqs/',
+        ],
+    },
+    {
+        key: 'vix',
+        slug: 'vix',
+        titleKo: 'VIX 변동성지수',
+        market: 'us',
+        aliases: ['VIX', '변동성지수', '공포지수', 'Cboe VIX'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['yield-curve', 'cot-report', 'fomc'],
+        sources: ['https://www.cboe.com/tradable-products/vix'],
+    },
+    {
+        key: 'cot-report',
+        slug: 'cot-report',
+        titleKo: 'CFTC COT 보고서(Commitments of Traders)',
+        market: 'us',
+        aliases: ['CFTC 포지션', '투기적 순포지션', 'COT 보고서', 'COT'],
+        calendarPattern: /^cftc /i,
+        related: ['vix', 'crude-oil-inventories'],
+        sources: [
+            'https://www.cftc.gov/MarketReports/CommitmentsofTraders/ExplanatoryNotes/index.htm',
+            'https://www.cftc.gov/MarketReports/CommitmentsofTraders/AbouttheCOTReports/index.htm',
+        ],
+    },
+    {
+        key: 'crude-oil-inventories',
+        slug: 'crude-oil-inventories',
+        titleKo: 'EIA 원유 재고',
+        market: 'us',
+        aliases: ['원유 재고', '미국 원유 재고', 'Crude Oil Inventories'],
+        calendarPattern: /^eia (crude|gasoline|distillate)/i,
+        related: ['cpi', 'cot-report', 'import-prices'],
+        sources: [
+            'https://www.eia.gov/petroleum/supply/weekly/',
+            'https://www.eia.gov/dnav/pet/TblDefs/pet_stoc_wstk_tbldef.asp',
+        ],
+    },
+    // ── 한국 ──
+    {
+        key: 'bok-base-rate',
+        slug: 'bok-base-rate',
+        titleKo: '한국은행 기준금리',
+        market: 'kr',
+        aliases: ['한국 기준금리', '한은 기준금리', '금융통화위원회', '금통위'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['ktb-yield', 'kr-cpi', 'usd-krw', 'fomc'],
+        sources: [
+            'https://www.bok.or.kr/portal/main/contents.do?menuNo=200288',
+            'https://www.bok.or.kr/portal/main/contents.do?menuNo=200293',
+            'https://www.bok.or.kr/portal/singl/baseRate/progress.do?dataSeCd=01&menuNo=200656',
+            'https://www.bok.or.kr/portal/main/contents.do?menuNo=200294',
+        ],
+    },
+    {
+        key: 'kr-cpi',
+        slug: 'kr-cpi',
+        titleKo: '한국 소비자물가',
+        market: 'kr',
+        aliases: ['한국 CPI', '한국 소비자물가지수', '한국 물가상승률'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['bok-base-rate', 'kr-ppi', 'cpi', 'kr-money-supply'],
+        sources: [
+            'https://www.bok.or.kr/portal/main/contents.do?menuNo=200291',
+            'https://www.index.go.kr/unity/potal/main/EachDtlPageDetail.do?idx_cd=1060',
+        ],
+    },
+    {
+        key: 'kr-ppi',
+        slug: 'kr-ppi',
+        titleKo: '한국 생산자물가',
+        market: 'kr',
+        aliases: ['한국 PPI', '한국 생산자물가지수'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['kr-cpi', 'ppi', 'kr-exports'],
+        sources: [
+            'https://www.index.go.kr/unity/potal/main/EachDtlPageDetail.do?idx_cd=1061',
+        ],
+    },
+    {
+        key: 'kr-exports',
+        slug: 'kr-exports',
+        titleKo: '한국 수출입 동향·무역수지',
+        market: 'kr',
+        aliases: ['한국 수출', '한국 수출입', '한국 무역수지'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['kr-gdp', 'usd-krw', 'kr-bsi', 'trade-balance'],
+        sources: [
+            'https://www.index.go.kr/unity/potal/main/EachDtlPageDetail.do?idx_cd=1066',
+        ],
+    },
+    {
+        key: 'usd-krw',
+        slug: 'usd-krw',
+        titleKo: '원/달러 환율',
+        market: 'kr',
+        aliases: ['USD/KRW', '달러 원 환율', '원화 환율'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['bok-base-rate', 'kr-fx-reserves', 'kr-exports', 'fomc'],
+        sources: [
+            'https://www.bok.or.kr/portal/main/contents.do?menuNo=200406',
+            'https://www.bok.or.kr/portal/main/contents.do?menuNo=200407',
+        ],
+    },
+    {
+        key: 'kr-employment',
+        slug: 'kr-employment',
+        titleKo: '한국 고용동향·실업률',
+        market: 'kr',
+        aliases: ['한국 실업률', '한국 고용률', '한국 취업자 수'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['unemployment-rate', 'kr-gdp', 'kr-consumer-sentiment'],
+        sources: [
+            'https://www.index.go.kr/unity/potal/main/EachDtlPageDetail.do?idx_cd=1063',
+        ],
+    },
+    {
+        key: 'kr-gdp',
+        slug: 'kr-gdp',
+        titleKo: '한국 경제성장률(GDP)',
+        market: 'kr',
+        aliases: ['한국 GDP', '한국 경제성장률', '한국 국내총생산'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['kr-exports', 'kr-employment', 'gdp', 'bok-base-rate'],
+        sources: [
+            'https://www.index.go.kr/unity/potal/main/EachDtlPageDetail.do?idx_cd=2736',
+        ],
+    },
+    {
+        key: 'kr-consumer-sentiment',
+        slug: 'kr-consumer-sentiment',
+        titleKo: '소비자심리지수',
+        market: 'kr',
+        aliases: [
+            '한국 소비자심리지수',
+            'CCSI',
+            '한국 소비자심리',
+            '소비자심리지수(CCSI)',
+        ],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['kr-cpi', 'kr-employment', 'kr-bsi'],
+        sources: [
+            'https://www.index.go.kr/unity/potal/main/EachDtlPageDetail.do?idx_cd=1058',
+        ],
+    },
+    {
+        key: 'kr-bsi',
+        slug: 'kr-bsi',
+        titleKo: '경기실사지수(BSI)',
+        market: 'kr',
+        aliases: ['한국 BSI', '한국 기업경기실사지수', '기업경기실사지수'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['kr-exports', 'kr-gdp', 'kr-consumer-sentiment'],
+        sources: [
+            'https://www.index.go.kr/unity/potal/main/EachDtlPageDetail.do?idx_cd=1059',
+        ],
+    },
+    {
+        key: 'ktb-yield',
+        slug: 'ktb-yield',
+        titleKo: '국고채 금리',
+        market: 'kr',
+        aliases: ['국고채', '한국 국채 금리', '국고채 3년물', '국고채 10년물'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['bok-base-rate', 'treasury-yield', 'kr-cpi'],
+        sources: [
+            'https://www.index.go.kr/unity/potal/main/EachDtlPageDetail.do?idx_cd=1073',
+        ],
+    },
+    {
+        key: 'kr-fx-reserves',
+        slug: 'kr-fx-reserves',
+        titleKo: '외환보유액',
+        market: 'kr',
+        aliases: ['한국 외환보유액', '외환 보유고'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['usd-krw', 'bok-base-rate', 'kr-money-supply'],
+        sources: [
+            'https://www.bok.or.kr/portal/main/contents.do?menuNo=200411',
+            'https://www.bok.or.kr/portal/main/contents.do?menuNo=200412',
+        ],
+    },
+    {
+        key: 'kr-money-supply',
+        slug: 'kr-money-supply',
+        titleKo: '통화량(M2)',
+        market: 'kr',
+        aliases: ['한국 통화량', 'M2 통화량', '광의통화'],
+        calendarPattern: NO_CALENDAR_MATCH,
+        related: ['bok-base-rate', 'kr-cpi', 'kr-fx-reserves'],
+        sources: [
+            'https://www.index.go.kr/unity/potal/main/EachDtlPageDetail.do?idx_cd=1072',
         ],
     },
 ];

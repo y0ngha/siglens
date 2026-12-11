@@ -424,7 +424,7 @@ export const ENV_REGISTRY = [
         requirement: 'override',
         sources: ['ssm'],
         readBy: ['siglens'],
-        note: 'explainer cron switch (weekly term explainers written from official sources); unset = OFF (default off until source URLs and the audit key are checked), only true/1/on/yes turns generation on. The weekly publish list in the digest mail is unaffected.',
+        note: 'explainer cron switch (hourly issue explainers written from official sources; macro glossary explainers are a one-shot script, not this cron); unset = OFF (default off until source URLs and the audit key are checked), only true/1/on/yes turns generation on.',
     },
     {
         name: 'MARKET_EXPECTATIONS_ENABLED',

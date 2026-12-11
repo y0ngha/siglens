@@ -43,6 +43,18 @@ const CASES: readonly Case[] = [
     },
     { file: 'db/scripts/seedTerms.ts', operation: 'seed:terms' },
     { file: 'db/scripts/seedGuide.ts', operation: 'seed:guide' },
+    {
+        file: 'scripts/explainer/generateAll.ts',
+        operation: 'explainer:generate-all',
+    },
+    {
+        file: 'scripts/explainer/storeDrafts.ts',
+        operation: 'explainer:store-drafts',
+    },
+    {
+        file: 'scripts/explainer/backfillRelated.ts',
+        operation: 'explainer:backfill-related',
+    },
 ];
 
 describe('쓰기 스크립트는 원격 대상이면 외부 접근 전에 거부한다', () => {

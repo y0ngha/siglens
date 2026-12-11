@@ -131,6 +131,26 @@ export function requireDatabaseUrl(): string {
 }
 
 /**
+ * 앱 클라이언트(`getDatabaseClient`)가 실제로 쓰는 `DATABASE_URL`을 돌려준다. 앱 코드를 거쳐 쓰는 스크립트용이다.
+ *
+ * `requireDatabaseUrl`은 `DIRECT_DATABASE_URL`을 먼저 보지만 앱 클라이언트는 그 값을 읽지 않는다. 두 값이 다르면 가드는
+ * 로컬 URL을 보고 통과시키는데 쓰기는 다른 DB로 나갈 수 있으므로, 다를 때는 던진다.
+ */
+export function requireAppDatabaseUrl(): string {
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) {
+        throw new Error('DATABASE_URL environment variable is required');
+    }
+    const direct = process.env.DIRECT_DATABASE_URL;
+    if (direct && direct !== databaseUrl) {
+        throw new Error(
+            '[db] DIRECT_DATABASE_URL and DATABASE_URL differ: the app client writes to DATABASE_URL, so the remote-write guard cannot vouch for the other one. Unset DIRECT_DATABASE_URL or make them equal.'
+        );
+    }
+    return databaseUrl;
+}
+
+/**
  * 쓰기 스크립트의 진입점 한 줄: 대상을 찍고 원격이면 거부한다.
  *
  * `readDatabaseUrl`을 못 쓰는 스크립트(접속 문자열을 모듈 최상단에서 이미 읽었거나,

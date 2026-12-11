@@ -63,7 +63,7 @@ describe('resolveRelatedGuides', () => {
 
     it('맞는 지표가 없으면 카탈로그를 읽지 않는다', async () => {
         const result = await resolveRelatedGuides([
-            row('Initial Jobless Claims', '신규 실업수당 청구 건수'),
+            row('Baker Hughes Oil Rig Count', '베이커휴즈 원유 시추공 수'),
         ]);
 
         expect(result).toEqual([]);

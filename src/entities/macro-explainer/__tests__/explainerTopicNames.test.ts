@@ -1,16 +1,11 @@
-import { EXPLAINER_TOPICS } from '../lib/explainerTopics';
-import { resolveOfficialPublisher } from '../lib/officialPublishers';
 import {
-    buildTopicQueue,
-    demandedTopicKeys,
     isCoveredByExistingGuide,
-    MAX_ATTEMPTS_PER_TOPIC,
     normalizeExplainerName,
     queryMatchesTopic,
-    selectExplainerTopic,
     type ExistingGuideNames,
-    type TopicQueueInput,
-} from '../lib/selectExplainerTopic';
+} from '../lib/explainerTopicNames';
+import { EXPLAINER_TOPICS } from '../lib/explainerTopics';
+import { resolveOfficialPublisher } from '../lib/officialPublishers';
 import type { ExplainerTopic } from '../model';
 
 const NONE: ExistingGuideNames = { slugs: new Set(), names: new Set() };
@@ -21,30 +16,52 @@ function topic(
     return {
         slug: overrides.key,
         titleKo: overrides.key,
+        market: 'us',
         aliases: [],
         calendarPattern: new RegExp(overrides.key, 'i'),
+        related: [],
         sources: ['https://www.bls.gov/cpi/'],
         ...overrides,
     };
 }
 
-function input(overrides: Partial<TopicQueueInput> = {}): TopicQueueInput {
-    return {
-        topics: [topic({ key: 'cpi' }), topic({ key: 'gdp' })],
-        calendarBases: ['CPI MoM', 'GDP Growth Rate QoQ'],
-        existing: NONE,
-        attempts: new Map(),
-        demandedKeys: new Set<string>(),
-        ...overrides,
-    };
-}
-
 describe('EXPLAINER_TOPICS(사람이 고른 목록)', () => {
-    it('모든 근거 주소는 허용 발행처의 https 주소다', () => {
+    it('주제는 43개이고 미국·한국이 모두 있다', () => {
+        expect(EXPLAINER_TOPICS).toHaveLength(43);
+        expect(
+            EXPLAINER_TOPICS.filter(item => item.market === 'us')
+        ).toHaveLength(31);
+        expect(
+            EXPLAINER_TOPICS.filter(item => item.market === 'kr')
+        ).toHaveLength(12);
+    });
+
+    it('모든 근거 주소는 허용 발행처의 https 주소이고 주제 안에서 겹치지 않는다', () => {
         for (const item of EXPLAINER_TOPICS) {
             expect(item.sources.length).toBeGreaterThan(0);
+            expect(new Set(item.sources).size).toBe(item.sources.length);
             for (const url of item.sources)
                 expect(resolveOfficialPublisher(url)).not.toBeNull();
+        }
+    });
+
+    it('VIX의 근거는 지수 산출 기관(Cboe)이다', () => {
+        const vix = EXPLAINER_TOPICS.find(item => item.key === 'vix');
+
+        expect(
+            vix?.sources.map(url => resolveOfficialPublisher(url)?.id)
+        ).toEqual(['cboe']);
+    });
+
+    it('related는 목록 안의 다른 주제만 가리키고 2~4개이며 겹치지 않는다', () => {
+        const keys = new Set(EXPLAINER_TOPICS.map(item => item.slug));
+
+        for (const item of EXPLAINER_TOPICS) {
+            expect(item.related.length).toBeGreaterThanOrEqual(2);
+            expect(item.related.length).toBeLessThanOrEqual(4);
+            expect(new Set(item.related).size).toBe(item.related.length);
+            expect(item.related).not.toContain(item.slug);
+            for (const slug of item.related) expect(keys.has(slug)).toBe(true);
         }
     });
 
@@ -56,6 +73,46 @@ describe('EXPLAINER_TOPICS(사람이 고른 목록)', () => {
             expect(item.slug).toBe(item.key);
             expect(item.slug).toMatch(/^[a-z0-9][a-z0-9-]{0,79}$/);
         }
+    });
+
+    it('제목과 별칭은 정규화한 값이 주제·시장을 가로질러 겹치지 않는다', () => {
+        const owners = new Map<string, string>();
+        const clashes: string[] = [];
+        for (const item of EXPLAINER_TOPICS)
+            for (const name of [item.titleKo, ...item.aliases]) {
+                const normalized = normalizeExplainerName(name);
+                const owner = owners.get(normalized);
+                if (owner !== undefined && owner !== item.key)
+                    clashes.push(`${name}: ${owner} / ${item.key}`);
+                owners.set(normalized, item.key);
+            }
+
+        expect(clashes).toEqual([]);
+    });
+
+    it('한국 주제의 이름에는 "한국"이 붙거나 한국 기관·고유 용어가 든다(미국 지표 이름과 같지 않다)', () => {
+        const usNames = new Set(
+            EXPLAINER_TOPICS.filter(item => item.market === 'us').flatMap(
+                item =>
+                    [item.titleKo, ...item.aliases].map(normalizeExplainerName)
+            )
+        );
+        for (const item of EXPLAINER_TOPICS.filter(t => t.market === 'kr'))
+            for (const name of [item.titleKo, ...item.aliases])
+                expect(usNames.has(normalizeExplainerName(name))).toBe(false);
+    });
+
+    it('한국 주제는 캘린더 이름에 맞지 않는다(영문 이름이 미국 지표와 겹친다)', () => {
+        const calendarNames = [
+            'Unemployment Rate',
+            'Inflation Rate YoY',
+            'Interest Rate Decision',
+            'GDP Growth Rate QoQ',
+            'Exports YoY',
+        ];
+        for (const item of EXPLAINER_TOPICS.filter(t => t.market === 'kr'))
+            for (const name of calendarNames)
+                expect(item.calendarPattern.test(name)).toBe(false);
     });
 
     it('캘린더 패턴이 대표 지표 이름을 잡는다', () => {
@@ -70,6 +127,14 @@ describe('EXPLAINER_TOPICS(사람이 고른 목록)', () => {
         expect(matching('Unemployment Rate')).toEqual(['unemployment-rate']);
         expect(matching('Core PCE Price Index MoM')).toEqual(['pce']);
         expect(matching('GDP Growth Rate QoQ')).toEqual(['gdp']);
+        expect(matching('Initial Jobless Claims')).toEqual(['jobless-claims']);
+        expect(matching('Retail Sales MoM')).toEqual(['retail-sales']);
+        expect(matching('EIA Crude Oil Stocks Change')).toEqual([
+            'crude-oil-inventories',
+        ]);
+        expect(matching('CFTC S&P 500 Speculative Net Positions')).toEqual([
+            'cot-report',
+        ]);
     });
 });
 
@@ -122,91 +187,6 @@ describe('isCoveredByExistingGuide', () => {
     });
 });
 
-describe('buildTopicQueue / selectExplainerTopic', () => {
-    it('다가오는 캘린더에 이름이 보이는 주제만 목록 순서대로 오른다', () => {
-        const queue = buildTopicQueue(
-            input({ calendarBases: ['GDP Growth Rate QoQ'] })
-        );
-
-        expect(queue.map(item => item.key)).toEqual(['gdp']);
-    });
-
-    it('같은 입력이면 늘 같은 순서다(목록 순서)', () => {
-        const a = buildTopicQueue(input());
-        const b = buildTopicQueue(input());
-
-        expect(a.map(item => item.key)).toEqual(['cpi', 'gdp']);
-        expect(b).toEqual(a);
-    });
-
-    it('이미 가이드에 있는 주제는 뺀다', () => {
-        const queue = buildTopicQueue(
-            input({ existing: { ...NONE, slugs: new Set(['cpi']) } })
-        );
-
-        expect(queue.map(item => item.key)).toEqual(['gdp']);
-    });
-
-    it('시도가 상한에 닿은 주제는 빼고, 그 직전까지는 둔다', () => {
-        const queue = buildTopicQueue(
-            input({
-                attempts: new Map([
-                    ['cpi', MAX_ATTEMPTS_PER_TOPIC],
-                    ['gdp', MAX_ATTEMPTS_PER_TOPIC - 1],
-                ]),
-            })
-        );
-
-        expect(queue.map(item => item.key)).toEqual(['gdp']);
-    });
-
-    it('selectExplainerTopic은 맨 앞 하나, 없으면 null이다', () => {
-        expect(selectExplainerTopic(input())?.key).toBe('cpi');
-        expect(selectExplainerTopic(input({ calendarBases: [] }))).toBeNull();
-    });
-
-    it('캘린더 이름에 g 플래그 없는 패턴을 여러 번 써도 결과가 같다(lastIndex 상태 없음)', () => {
-        const repeated = input({ calendarBases: ['CPI', 'CPI', 'CPI'] });
-
-        expect(buildTopicQueue(repeated).map(item => item.key)).toEqual([
-            'cpi',
-        ]);
-    });
-});
-
-describe('buildTopicQueue의 가이드 검색 수요', () => {
-    it('캘린더에 없어도 수요가 있는 주제는 오르고, 캘린더만의 주제보다 앞선다', () => {
-        const queue = buildTopicQueue(
-            input({
-                calendarBases: ['CPI MoM'],
-                demandedKeys: new Set(['gdp']),
-            })
-        );
-
-        expect(queue.map(item => item.key)).toEqual(['gdp', 'cpi']);
-    });
-
-    it('수요가 있어도 이미 있는 글이거나 시도 상한에 닿았으면 빠진다', () => {
-        const covered = buildTopicQueue(
-            input({
-                calendarBases: [],
-                demandedKeys: new Set(['cpi', 'gdp']),
-                existing: { ...NONE, slugs: new Set(['cpi']) },
-                attempts: new Map([['gdp', MAX_ATTEMPTS_PER_TOPIC]]),
-            })
-        );
-
-        expect(covered).toEqual([]);
-    });
-
-    it('수요 집합이 비면 캘린더만으로 예전과 같은 순서다', () => {
-        expect(buildTopicQueue(input()).map(item => item.key)).toEqual([
-            'cpi',
-            'gdp',
-        ]);
-    });
-});
-
 describe('queryMatchesTopic', () => {
     const cpi = topic({
         key: 'cpi',
@@ -251,28 +231,5 @@ describe('queryMatchesTopic', () => {
         expect(queryMatchesTopic('골든크로스 뜻', punctuationAlias)).toBe(
             false
         );
-    });
-});
-
-describe('demandedTopicKeys', () => {
-    it('같은 주제 키의 횟수를 합쳐 3번 이상이면 올린다', () => {
-        const keys = demandedTopicKeys([
-            { topicKey: 'cpi', count: 2 },
-            { topicKey: 'cpi', count: 1 },
-            { topicKey: 'gdp', count: 2 },
-        ]);
-
-        expect([...keys]).toEqual(['cpi']);
-    });
-
-    it('임계 바로 아래(2번)는 올리지 않고 정확히 3번은 올린다', () => {
-        expect(demandedTopicKeys([{ topicKey: 'cpi', count: 2 }]).size).toBe(0);
-        expect([...demandedTopicKeys([{ topicKey: 'cpi', count: 3 }])]).toEqual(
-            ['cpi']
-        );
-    });
-
-    it('수요가 없으면 빈 집합이다', () => {
-        expect(demandedTopicKeys([]).size).toBe(0);
     });
 });

@@ -95,9 +95,7 @@ describe('PATCH /api/cron/feedback-digest', () => {
         );
     });
 
-    it('주간 발행 목록 구역에 같은 db의 저장소·서명 비밀값·사이트 주소·스위치 값(기본 꺼짐)을 넘긴다', async () => {
-        vi.stubEnv('EXPLAINER_ENABLED', undefined);
-
+    it('주간 발행 목록 구역에 같은 db의 저장소·서명 비밀값·사이트 주소를 넘긴다', async () => {
         await PATCH(request());
         await defined(afterTasks[0])();
 
@@ -105,7 +103,6 @@ describe('PATCH /api/cron/feedback-digest', () => {
             expect.any(Date),
             expect.objectContaining({
                 explainers: {
-                    enabled: false,
                     repository: {
                         marker: 'explainer-repo',
                         db: { marker: 'db' },
@@ -115,7 +112,6 @@ describe('PATCH /api/cron/feedback-digest', () => {
                 },
             })
         );
-        vi.unstubAllEnvs();
     });
 
     it('주간 SEO 발행 현황 구역에 같은 db의 저장소 네 개와 해설 저장소를 넘긴다', async () => {
@@ -134,21 +130,6 @@ describe('PATCH /api/cron/feedback-digest', () => {
                 },
             })
         );
-    });
-
-    it('EXPLAINER_ENABLED=true면 발행 목록 구역이 켜진 채로 넘어간다', async () => {
-        vi.stubEnv('EXPLAINER_ENABLED', 'true');
-
-        await PATCH(request());
-        await defined(afterTasks[0])();
-
-        expect(runFeedbackDigest).toHaveBeenCalledWith(
-            expect.any(Date),
-            expect.objectContaining({
-                explainers: expect.objectContaining({ enabled: true }),
-            })
-        );
-        vi.unstubAllEnvs();
     });
 
     it('요약이 던져도 after 작업은 삼키고 로그를 남긴다', async () => {

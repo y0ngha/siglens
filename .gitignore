@@ -178,6 +178,11 @@ next-env.d.ts
 # `db:prune:stale-earnings`가 실행한다. 순수 판정부는 scripts/lib에 있다.
 !/scripts/cleanup-asset-translation-mismatches.ts
 !/scripts/prune-stale-earnings-schedules.ts
+# 거시 용어 해설 일괄 생성(운영자가 한 번 돌린다). 순수 오케스트레이션은 scripts/lib에 있다.
+!/scripts/explainer/
+!/scripts/explainer/**
+# 위 스크립트가 쓰는 검토 파일(글 본문 포함) — 커밋하지 않는다.
+/.explainer-review/
 
 # Local Lighthouse audit outputs (psi_*.json, desktop.json, mobile.json, headers.txt)
 /lighthouse/

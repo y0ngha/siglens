@@ -19,7 +19,10 @@ import {
 import { loadGuideCategoryCopy } from './lib/guideCopy';
 import { patternTitlesByPath, resolveDemoSource } from './lib/guideEntry';
 import { hubSlugsFor, type LiveSymbolGroup } from './lib/liveSymbols';
-import { splitMarkdownAtHeading } from './lib/splitMarkdown';
+import {
+    splitMarkdownAfterBodySections,
+    splitMarkdownAtHeading,
+} from './lib/splitMarkdown';
 import { GuideEntryAside } from './ui/entry/GuideEntryAside';
 import { GuideEntryCardSection } from './ui/entry/GuideEntryCardSection';
 import { GuideEntryCta } from './ui/entry/GuideEntryCta';
@@ -93,7 +96,12 @@ export async function GuideEntryPage({
                       ? tDemo(key)
                       : label;
               });
-    const body = splitMarkdownAtHeading(entry.bodyMd, LIVE_ANCHOR_HEADING);
+    const anchored = splitMarkdownAtHeading(entry.bodyMd, LIVE_ANCHOR_HEADING);
+    // 앵커 절이 없는 시장 용어 해설은 본문 절 사이(둘째 절 뒤)에서 나눠 광고 한 칸을 끼운다. 차트 가이드는 그대로다.
+    const body =
+        anchored.after === null && entry.category === 'macro'
+            ? splitMarkdownAfterBodySections(entry.bodyMd)
+            : anchored;
     const { previous, next } = guideNeighbors(catalog, entry);
     // 이름과 달리 로케일을 따른다(`INTL_LOCALE[locale]`). 타임존만 KST로 고정해 `updatedAt`의
     // 같은 순간이 어느 서버 타임존에서도 같은 날짜로 찍힌다(발행 기준일은 한국 날짜).
@@ -137,7 +145,7 @@ export async function GuideEntryPage({
                     <div className="mt-10">
                         <GuideMarkdown markdown={body.before} />
                     </div>
-                    {/* 광고 — 본문 앞부분을 읽은 뒤, 실시간 종목 예시 앞. 본문이 앞뒤로 나뉘는 글에만 넣는다.
+                    {/* 광고 — 본문 앞부분을 읽은 뒤, 실시간 종목 예시 앞(시장 용어 해설은 둘째 본문 절 뒤, 출처 절 앞). 본문이 앞뒤로 나뉘는 글에만 넣는다.
                         실시간 종목 블록은 제목(h2)과 설명으로 시작해 광고가 종목 칩에 바로 붙지 않는다. FAQ
                         뒤는 관련 가이드 카드·이전/다음 링크와 붙어 있어 쓰지 않는다. */}
                     {body.after === null ? null : <AdSlot placement="guide" />}
