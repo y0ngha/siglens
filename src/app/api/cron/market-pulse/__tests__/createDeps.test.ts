@@ -288,7 +288,7 @@ describe('createMarketPulseDeps', () => {
             });
         });
 
-        it('켜짐 판정은 킬 스위치를 그대로 따른다', () => {
+        it('켜짐 판정은 스위치 값을 그대로 따른다', () => {
             mocks.isMarketExpectationsEnabled.mockReturnValue(false);
 
             expect(createMarketPulseDeps().expectations.isEnabled()).toBe(

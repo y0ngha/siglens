@@ -24,7 +24,7 @@ import { runMarketPulse } from './runMarketPulse';
  * 끝난다는 보장이 없다(660 + 200 = 860초 > 840초). 그래서 호출마다 `leaseSafeUntilMs(840초 - 여유 30초 = 810초)`에서 호출
  * 상한을 뺀 시각, 즉 `run` 진입 610초 이후에는 새 호출을 시작하지 않는다(`canStartCallBeforeLeaseEnds`). 610초에 시작한
  * 호출이 상한까지 가도 810초에 끝나고, 시도 기록 저장과 락 해제에 30초가 남는다. 상수는 `leaseTiming.ts`에 한 벌만 둔다
- * (라우트 파일은 핸들러 외 export를 둘 수 없다). 킬 스위치(`MARKET_PULSE_ENABLED=false`)가 꺼지면 락만 잡았다 풀고
+ * (라우트 파일은 핸들러 외 export를 둘 수 없다). 스위치(`MARKET_PULSE_ENABLED`, 기본 꺼짐)가 꺼져 있으면 락만 잡았다 풀고
  * 아무것도 부르지 않는다.
  */
 export function PATCH(request: Request): Promise<Response> {

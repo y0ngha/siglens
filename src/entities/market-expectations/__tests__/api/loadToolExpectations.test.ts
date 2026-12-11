@@ -172,6 +172,23 @@ describe('loadToolExpectations', () => {
     });
 });
 
+describe('loadToolExpectations: 저장소가 비어 있을 때(market-pulse 기대 단계가 꺼져 아무것도 쌓이지 않은 상태)', () => {
+    it.each(['rates', 'macro'] as const)(
+        '%s: 에러 없이 빈 항목과 missing으로 답한다',
+        async topic => {
+            const source = makeSource();
+            source.readLatest.mockResolvedValue(null);
+            source.readZqRaw = vi.fn(async () => null);
+
+            const view = await loadToolExpectations({ topic }, deps(source));
+
+            expect(view.items).toEqual([]);
+            expect(view.asOf).toBeNull();
+            expect(view.missing).toContain(topic);
+        }
+    );
+});
+
 describe('loadExpectationsOutlook', () => {
     it('금리·지표 가족만 읽는다', async () => {
         const source = makeSource();

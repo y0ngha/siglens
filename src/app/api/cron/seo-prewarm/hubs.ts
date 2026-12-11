@@ -536,7 +536,7 @@ const MARKET_PULSE_NEWS_CATEGORIES: ReadonlySet<NewsFeedCategoryId> = new Set([
 ]);
 
 /**
- * 뉴스 적재를 `market-pulse`가 맡고 있는가. 두 스위치가 모두 켜져 있을 때만 그렇다 — `MARKET_PULSE_ENABLED=false`면
+ * 뉴스 적재를 `market-pulse`가 맡고 있는가. 두 스위치(둘 다 기본 꺼짐)가 모두 켜져 있을 때만 그렇다 — `MARKET_PULSE_ENABLED`가 꺼져 있으면
  * 펄스 크론이 아무것도 부르지 않으므로 여기서 계속 적재해야 뉴스가 멎지 않는다. 다이제스트는 어느 쪽이든 DB 기사로 굽는다.
  */
 function isOwnedByMarketPulse(category: NewsFeedCategoryId): boolean {

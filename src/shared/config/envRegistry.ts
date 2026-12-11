@@ -431,7 +431,7 @@ export const ENV_REGISTRY = [
         requirement: 'override',
         sources: ['ssm'],
         readBy: ['siglens'],
-        note: 'Market-expectations kill switch (prediction markets, rate futures, FRED, CFTC, crypto derivatives); unset = enabled, false/0/off/no turns collection and display off.',
+        note: 'Market-expectations collection switch (prediction markets, rate futures, FRED, CFTC, crypto derivatives); unset = OFF (opt-in, market-pulse is unreleased), only true/1/on/yes turns the market-pulse expectations step on. Turn on after the market-pulse rule is registered.',
     },
     {
         name: 'MARKET_ISSUES_ENABLED',
@@ -459,14 +459,14 @@ export const ENV_REGISTRY = [
         requirement: 'override',
         sources: ['ssm'],
         readBy: ['siglens'],
-        note: 'market-pulse cron kill switch (15-minute macro snapshots and its steps); unset = enabled, false/0/off/no turns it off.',
+        note: 'market-pulse cron switch (15-minute macro snapshots and its steps); unset = OFF (opt-in until the EventBridge rule infra/aws/25-market-pulse-cron.sh is registered), only true/1/on/yes turns it on. While off, seo-prewarm keeps ingesting the market news categories.',
     },
     {
         name: 'MARKET_PULSE_NEWS_ENABLED',
         requirement: 'override',
         sources: ['ssm'],
         readBy: ['siglens'],
-        note: 'market-pulse news step kill switch; unset = enabled, false/0/off/no hands the market-news ingest back to seo-prewarm.',
+        note: 'market-pulse news step switch; unset = OFF (opt-in), only true/1/on/yes (and only while MARKET_PULSE_ENABLED is on) moves the market-news ingest from seo-prewarm to market-pulse.',
     },
     {
         name: 'MARKET_REPORT_ENABLED',

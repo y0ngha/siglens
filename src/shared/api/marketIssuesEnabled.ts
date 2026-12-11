@@ -1,5 +1,4 @@
-/** 플래그를 켜는 값. 그 밖의 값(빈 문자열 포함)과 미설정은 꺼짐이다. */
-const TRUTHY_FLAG_VALUES: readonly string[] = ['true', '1', 'on', 'yes'];
+import { isOptInFlagEnabled } from '@/shared/lib/optInEnvFlag';
 
 /**
  * `MARKET_ISSUES_ENABLED` — `market-pulse`의 주요 이슈 단계(묶기·반응 측정·판정·저장)를 켜는 스위치. **기본 꺼짐**이다.
@@ -10,10 +9,7 @@ const TRUTHY_FLAG_VALUES: readonly string[] = ['true', '1', 'on', 'yes'];
  * 꺼지면 이 단계는 DB·시세를 읽지 않고 건너뛴다. 이미 저장된 이슈는 그대로 두고 퇴장(48시간)도 돌지 않는다.
  */
 export function isMarketIssuesEnabled(): boolean {
-    const raw = process.env.MARKET_ISSUES_ENABLED?.trim().toLowerCase();
-    // Stryker disable next-line ConditionalExpression: 결과가 같음 — `includes(undefined)`도 거짓이다. 이 분기는 `raw`를 문자열로 좁히기 위한 것이다
-    if (raw === undefined) return false;
-    return TRUTHY_FLAG_VALUES.includes(raw);
+    return isOptInFlagEnabled(process.env.MARKET_ISSUES_ENABLED);
 }
 
 /**
@@ -24,8 +20,5 @@ export function isMarketIssuesEnabled(): boolean {
  */
 export function isMarketIssuesKrEnabled(): boolean {
     if (!isMarketIssuesEnabled()) return false;
-    const raw = process.env.MARKET_ISSUES_KR_ENABLED?.trim().toLowerCase();
-    // Stryker disable next-line ConditionalExpression: 결과가 같음 — `includes(undefined)`도 거짓이다. 이 분기는 `raw`를 문자열로 좁히기 위한 것이다
-    if (raw === undefined) return false;
-    return TRUTHY_FLAG_VALUES.includes(raw);
+    return isOptInFlagEnabled(process.env.MARKET_ISSUES_KR_ENABLED);
 }

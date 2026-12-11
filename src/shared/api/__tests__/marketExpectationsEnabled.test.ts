@@ -6,20 +6,23 @@ afterEach(() => {
 });
 
 describe('isMarketExpectationsEnabled', () => {
-    it('미설정·빈 값·true는 켜짐이다', () => {
+    it('미설정·빈 값은 꺼짐이다(기본 꺼짐)', () => {
         vi.stubEnv('MARKET_EXPECTATIONS_ENABLED', undefined);
-        expect(isMarketExpectationsEnabled()).toBe(true);
+        expect(isMarketExpectationsEnabled()).toBe(false);
         vi.stubEnv('MARKET_EXPECTATIONS_ENABLED', '');
-        expect(isMarketExpectationsEnabled()).toBe(true);
-        vi.stubEnv('MARKET_EXPECTATIONS_ENABLED', 'true');
-        expect(isMarketExpectationsEnabled()).toBe(true);
+        expect(isMarketExpectationsEnabled()).toBe(false);
     });
 
-    it.each(['false', '0', 'off', 'no', ' FALSE '])(
-        '%j는 끈다(대소문자·공백 무관)',
+    it.each(['true', '1', 'on', 'yes', ' TRUE '])(
+        '%j는 켠다(대소문자·공백 무관)',
         value => {
             vi.stubEnv('MARKET_EXPECTATIONS_ENABLED', value);
-            expect(isMarketExpectationsEnabled()).toBe(false);
+            expect(isMarketExpectationsEnabled()).toBe(true);
         }
     );
+
+    it.each(['false', '0', 'off', 'no'])('%j는 켜지 않는다', value => {
+        vi.stubEnv('MARKET_EXPECTATIONS_ENABLED', value);
+        expect(isMarketExpectationsEnabled()).toBe(false);
+    });
 });
