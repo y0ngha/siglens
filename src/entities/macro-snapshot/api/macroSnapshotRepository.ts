@@ -103,6 +103,34 @@ export class DrizzleMacroSnapshotRepository implements MacroSnapshotRepository {
         return rows.map(toRow);
     }
 
+    /**
+     * `[from, to)` 범위의 **모든 종목** 행(슬롯 오름차순, 같은 슬롯은 종목 오름차순). 하루치 15분 슬롯을 한 번에 읽어
+     * 같이 움직임을 계산하는 데 쓴다(`findCoMovements`). 인터페이스에는 올리지 않는다 — 크론 쪽 대역이 구현할 필요가 없다.
+     */
+    async readAllInstruments(
+        from: Date,
+        to: Date
+    ): Promise<MacroSnapshotRow[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select()
+                    .from(macroSnapshots)
+                    .where(
+                        and(
+                            gte(macroSnapshots.slotAt, from),
+                            lt(macroSnapshots.slotAt, to)
+                        )
+                    )
+                    .orderBy(
+                        asc(macroSnapshots.slotAt),
+                        asc(macroSnapshots.instrument)
+                    ),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.map(toRow);
+    }
+
     async readNearest(
         instrument: string,
         at: Date,

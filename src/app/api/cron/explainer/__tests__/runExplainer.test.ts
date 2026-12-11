@@ -101,6 +101,7 @@ function harness(overrides: Partial<ExplainerDeps> = {}): Harness {
         repository,
         topics: [TOPIC],
         loadCalendarBases: vi.fn().mockResolvedValue(['CPI MoM']),
+        loadTopicDemand: vi.fn().mockResolvedValue([]),
         fetchSource,
         runExplainer: run,
         createAudit,
@@ -185,6 +186,70 @@ describe('runExplainer', () => {
                 });
                 expect(h.fetchSource).not.toHaveBeenCalled();
             }
+        });
+    });
+
+    describe('가이드 용어 수요', () => {
+        it('캘린더에 없어도 최근 30일에 3번 못 찾은 주제는 대기열에 올라 근거 문서를 받는다', async () => {
+            const h = harness({
+                loadCalendarBases: vi.fn().mockResolvedValue(['Retail Sales']),
+                loadTopicDemand: vi.fn().mockResolvedValue([
+                    { topicKey: 'cpi', count: 2 },
+                    { topicKey: 'cpi', count: 1 },
+                ]),
+            });
+
+            const run = await runExplainer(h.deps, options());
+
+            expect(run).toMatchObject({ status: 'published', topic: 'cpi' });
+            expect(h.fetchSource).toHaveBeenCalledTimes(TOPIC.sources.length);
+        });
+
+        it('2번만 못 찾았으면(임계 바로 아래) 캘린더가 없는 주제는 올리지 않는다', async () => {
+            const h = harness({
+                loadCalendarBases: vi.fn().mockResolvedValue(['Retail Sales']),
+                loadTopicDemand: vi
+                    .fn()
+                    .mockResolvedValue([{ topicKey: 'cpi', count: 2 }]),
+            });
+
+            await expect(runExplainer(h.deps, options())).resolves.toEqual({
+                status: 'skipped',
+                reason: 'no_topic',
+            });
+        });
+
+        it('실패어를 읽지 못해도 캘린더 경로로 그대로 돈다', async () => {
+            const h = harness({
+                loadTopicDemand: vi
+                    .fn()
+                    .mockRejectedValue(new Error('db down')),
+            });
+
+            const run = await runExplainer(h.deps, options());
+
+            expect(run).toMatchObject({ status: 'published', topic: 'cpi' });
+            expect(console.error).toHaveBeenCalledWith(
+                '[explainer] topic demand read failed:',
+                expect.anything()
+            );
+        });
+
+        it('이미 가이드에 있는 주제는 많이 못 찾았어도 만들지 않는다', async () => {
+            const h = harness({
+                loadTopicDemand: vi
+                    .fn()
+                    .mockResolvedValue([{ topicKey: 'cpi', count: 9 }]),
+            });
+            h.repository.loadExistingNames.mockResolvedValue({
+                slugs: new Set(['cpi']),
+                names: new Set<string>(),
+            });
+
+            await expect(runExplainer(h.deps, options())).resolves.toEqual({
+                status: 'skipped',
+                reason: 'no_topic',
+            });
         });
     });
 

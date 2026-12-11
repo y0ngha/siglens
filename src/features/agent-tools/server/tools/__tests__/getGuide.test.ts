@@ -1,5 +1,13 @@
-const { loadGuideCatalog } = vi.hoisted(() => ({ loadGuideCatalog: vi.fn() }));
+const { loadGuideCatalog, recordMiss, logDegrade } = vi.hoisted(() => ({
+    loadGuideCatalog: vi.fn(),
+    recordMiss: vi.fn(),
+    logDegrade: vi.fn(),
+}));
 vi.mock('@/entities/guide/api', () => ({ loadGuideCatalog }));
+vi.mock('@/entities/guide-topic-demand/api/recordGuideTopicDemand', () => ({
+    recordGuideTopicDemand: recordMiss,
+}));
+vi.mock('@/shared/lib/logToolDegrade', () => ({ logToolDegrade: logDegrade }));
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GuideEntry } from '@/entities/guide/types';
@@ -100,6 +108,47 @@ describe('getGuideTool', () => {
             source: 'siglens-guide',
             found: false,
             others: [],
+        });
+    });
+
+    describe('못 찾은 질의 기록', () => {
+        it('일치가 없으면 질의를 넘겨 기록을 맡기고(저장 형태는 기록 쪽이 정한다) 답은 그대로 found:false다', async () => {
+            loadGuideCatalog.mockResolvedValue({ entries: [entry({})] });
+            recordMiss.mockResolvedValue(1);
+
+            const result = await getGuideTool(
+                { query: '  없는개념  ' },
+                ctx(),
+                rt
+            );
+
+            expect(result).toMatchObject({ found: false });
+            expect(recordMiss).toHaveBeenCalledTimes(1);
+            expect(recordMiss).toHaveBeenCalledWith('없는개념');
+        });
+
+        it('찾았을 때·카탈로그가 없을 때·빈 질의일 때는 기록하지 않는다', async () => {
+            loadGuideCatalog.mockResolvedValue({ entries: [entry({})] });
+            await getGuideTool({ query: 'RSI' }, ctx(), rt);
+            loadGuideCatalog.mockResolvedValue(null);
+            await getGuideTool({ query: '없는개념' }, ctx(), rt);
+            await getGuideTool({ query: ' ' }, ctx(), rt);
+
+            expect(recordMiss).not.toHaveBeenCalled();
+        });
+
+        it('기록이 실패해도 found:false 답을 그대로 주고 실패는 로그로만 남긴다', async () => {
+            loadGuideCatalog.mockResolvedValue({ entries: [entry({})] });
+            recordMiss.mockRejectedValue(new Error('db down'));
+
+            const result = await getGuideTool({ query: '없는개념' }, ctx(), rt);
+
+            expect(result).toMatchObject({ found: false, others: [] });
+            expect(logDegrade).toHaveBeenCalledWith(
+                'get_guide',
+                'record search miss',
+                expect.any(Error)
+            );
         });
     });
 

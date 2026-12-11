@@ -4,6 +4,7 @@ import type {
     MarketSessionSpec,
 } from '@y0ngha/siglens-core';
 import { vi } from 'vitest';
+import type { MacroSnapshotRow } from '@/entities/macro-snapshot/model';
 import type {
     LatestInput,
     WeekAgoInput,
@@ -42,6 +43,8 @@ export interface GoldenWorld extends SyntheticMarketWorld {
     xToken: boolean;
     naverAi: boolean;
     priceAlertLaunched: boolean;
+    /** `macro_snapshots`의 행(하루 모드가 읽는다). 기본은 비어 있음. */
+    macroRows: MacroSnapshotRow[];
     /** 시장 기대 저장소(Redis 최신값·ZQ 원본, DB 1주 전 스냅샷)에 들어 있는 것. 기본은 비어 있음. */
     expectations: {
         latest: Partial<Record<ExpectationFamily, LatestInput>>;
@@ -64,6 +67,7 @@ function freshWorld(): GoldenWorld {
         xToken: true,
         naverAi: false,
         priceAlertLaunched: true,
+        macroRows: [],
         expectations: {
             latest: {},
             zqRaw: null,
@@ -148,6 +152,9 @@ export const repos = {
     priceAlert: repo({ listForSubscriber: vi.fn(async () => [] as unknown[]) }),
     analysisHistory: repo({
         findRecentForPrompt: vi.fn(async () => [] as unknown[]),
+    }),
+    macroSnapshot: repo({
+        readAllInstruments: vi.fn(async () => world.macroRows),
     }),
     seoSnapshot: repo({ findBySymbol: vi.fn(async () => [] as unknown[]) }),
     earningsReports: repo({
@@ -296,6 +303,8 @@ export const fakes = {
         status: 'no_sec_filer',
     })),
     loadGuideCatalog: vi.fn(async () => null as unknown),
+    /** `get_guide`가 못 찾은 질의를 큐레이션 주제 키로 기록하는 쓰기 — 출력에는 나타나지 않으므로 호출 여부는 사례가 단언한다. */
+    recordGuideTopicDemand: vi.fn(async () => 1),
     getMarketFearGreedStatic: vi.fn(async () => null as unknown),
     getMarketFearGreedKrStatic: vi.fn(async () => null as unknown),
     peekBriefingStatic: vi.fn(async () => null as unknown),
@@ -575,6 +584,12 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         },
         '@/entities/market-expectations/api/liveExpectationsSource': {
             liveExpectationsSource: fakes.expectationsSource,
+        },
+        '@/entities/macro-snapshot/api/macroSnapshotRepository': {
+            DrizzleMacroSnapshotRepository: repos.macroSnapshot.ctor,
+        },
+        '@/entities/guide-topic-demand/api/recordGuideTopicDemand': {
+            recordGuideTopicDemand: fakes.recordGuideTopicDemand,
         },
         '@/entities/seo-snapshot/api': {
             DrizzleSeoSnapshotRepository: repos.seoSnapshot.ctor,

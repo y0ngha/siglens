@@ -6,8 +6,10 @@ const {
     krCards,
     krDb,
     outlook,
+    issues,
 } = vi.hoisted(() => ({
     outlook: vi.fn(),
+    issues: vi.fn(),
     snapshot: vi.fn(),
     briefing: vi.fn(),
     freshTreasury: vi.fn(),
@@ -35,6 +37,10 @@ vi.mock('@/entities/economy/api/economicCalendarRangeCache', () => ({
 // 시장 기대 저장소(Redis·DB)는 이 파일의 관심사가 아니다 — `outlook` 필드가 US 기본 결과에만 그대로 실리는지만 본다.
 vi.mock('@/features/agent-tools/server/data/expectationsOutlook', () => ({
     readOutlookField: outlook,
+}));
+// 활성 이슈 읽기(사이트 안 캐시)는 이 파일의 관심사가 아니다 — 필드가 US 기본 결과에만 그대로 실리는지만 본다.
+vi.mock('@/features/agent-tools/server/data/marketContentLinks', () => ({
+    readActiveIssuesField: issues,
 }));
 vi.mock('@/entities/economy/api/getKrIndicatorCards', () => ({
     getKrIndicatorCards: krCards,
@@ -95,6 +101,7 @@ describe('getEconomyTool', () => {
         vi.clearAllMocks();
         freshTreasury.mockResolvedValue(null);
         outlook.mockResolvedValue(null);
+        issues.mockResolvedValue([]);
         calendarRange.mockResolvedValue([]);
         krCards.mockResolvedValue([]);
         krDb.mockResolvedValue([]);
@@ -737,6 +744,14 @@ describe('getEconomyTool', () => {
             },
             generatedAt: '2026-09-13T10:00:00.000Z',
         });
+        // 활성 이슈 3건(제목·한 줄 요약·주소)이 최대 길이로 붙어도 상한 안이어야 한다.
+        issues.mockResolvedValue(
+            Array.from({ length: 3 }, (_, i) => ({
+                title: '가'.repeat(60),
+                summary: '나'.repeat(120),
+                url: `https://siglens.io/market/issues/${'a'.repeat(60)}-${i}`,
+            }))
+        );
         const r = await getEconomyTool({}, ctx, rt);
         expect(JSON.stringify(r).length).toBeLessThan(ECONOMY_RESULT_MAX_CHARS);
     });
@@ -1075,5 +1090,42 @@ describe('getEconomyTool', () => {
         expect(kr).toHaveProperty('outlook', null);
         expect(ranged).not.toHaveProperty('outlook');
         expect(outlook).toHaveBeenCalledWith('get_economy', rt);
+    });
+
+    it('US 기본 결과는 활성 이슈(제목·요약·주소)를 싣고, 한국은 null, 기간 지정 결과에는 키가 없다', async () => {
+        const field = [
+            {
+                title: '관세 협상 재개',
+                summary: '미국과 중국이 관세 협상을 다시 시작했어요.',
+                url: 'https://siglens.io/market/issues/tariff-talks',
+            },
+        ];
+        snapshot.mockResolvedValue(EMPTY_SNAPSHOT);
+        briefing.mockResolvedValue(null);
+        issues.mockResolvedValue(field);
+
+        const us = (await getEconomyTool({}, ctx, rt)) as {
+            activeIssues?: unknown;
+        };
+        const kr = await getEconomyTool({ country: 'kr' }, ctx, rt);
+        const ranged = await getEconomyTool(
+            { from: '2026-09-14', to: '2026-09-20' },
+            ctx,
+            rt
+        );
+
+        expect(us.activeIssues).toEqual(field);
+        expect(kr).toHaveProperty('activeIssues', null);
+        expect(ranged).not.toHaveProperty('activeIssues');
+        expect(issues).toHaveBeenCalledWith('get_economy');
+    });
+
+    it('이슈를 읽지 못해 빈 목록이어도 나머지 결과는 그대로다', async () => {
+        snapshot.mockResolvedValue(EMPTY_SNAPSHOT);
+        briefing.mockResolvedValue(null);
+        issues.mockResolvedValue([]);
+        const us = await getEconomyTool({}, ctx, rt);
+        expect(us).toHaveProperty('activeIssues', []);
+        expect(us).toHaveProperty('available', true);
     });
 });

@@ -9,6 +9,7 @@ import {
     macroRange52w,
 } from '@/features/agent-tools/lib/macroQuoteMath';
 import type { ToolExecutor } from '@/features/agent-tools/model';
+import { getMacroIntraday } from '@/features/agent-tools/server/tools/getMacroIntraday';
 import {
     getYahooMacroDailyCloses,
     getYahooMacroQuotes,
@@ -95,6 +96,12 @@ async function loadInstrument(
  * 연속 선물(`=F`) 일봉은 월물 교체를 이어 붙인 값이라 3개월·1년 변화에 롤 효과가 섞인다(도구 설명이 안내한다).
  */
 export const getMacroQuotesTool: ToolExecutor = async args => {
+    // 하루 모드: `intradayDate`가 있으면 시세 대신 그날 15분 슬롯의 같이 움직임을 돌려준다(`instruments`는 보지 않는다).
+    if (args.intradayDate !== undefined)
+        return getMacroIntraday({
+            date: args.intradayDate,
+            timeZone: args.timeZone,
+        });
     const instruments = pickInstruments(args.instruments);
     if (instruments.length === 0) return { error: 'no_instruments' };
     // 조용히 자르면 모델이 요청한 항목이 빠진 줄 모르고 답한다 — 거절하고 아무것도 받지 않는다.

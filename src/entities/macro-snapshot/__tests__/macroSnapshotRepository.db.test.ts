@@ -208,6 +208,29 @@ describe.skipIf(!URL)(
             });
         });
 
+        describe('readAllInstruments', () => {
+            it('[from, to) 반열린 범위의 모든 종목을 슬롯·종목 오름차순으로 돌려준다', async () => {
+                await repo.insertSlot([
+                    row('2026-12-10T10:30:00Z', '^VIX', 3),
+                    row('2026-12-10T10:15:00Z', '^VIX', 2),
+                    row('2026-12-10T10:15:00Z', '^DJI', 99),
+                    row('2026-12-10T10:00:00Z', '^VIX', 1),
+                    row('2026-12-10T10:45:00Z', '^VIX', 4),
+                ]);
+                const rows = await repo.readAllInstruments(
+                    new Date('2026-12-10T10:15:00Z'),
+                    new Date('2026-12-10T10:45:00Z')
+                );
+                expect(
+                    rows.map(r => `${r.slotAt.toISOString()}|${r.instrument}`)
+                ).toEqual([
+                    '2026-12-10T10:15:00.000Z|^DJI',
+                    '2026-12-10T10:15:00.000Z|^VIX',
+                    '2026-12-10T10:30:00.000Z|^VIX',
+                ]);
+            });
+        });
+
         describe('readNearest', () => {
             const seed = () =>
                 repo.insertSlot([

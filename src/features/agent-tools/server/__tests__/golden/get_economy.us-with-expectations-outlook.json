@@ -225,6 +225,7 @@
                 "asOf": "2026-12-10T11:00:00.000Z",
                 "pageUrl": "https://siglens.io/market/expectations"
             },
+            "activeIssues": [],
             "briefing": null
         },
         "charts": [],
@@ -442,6 +443,7 @@
                 }
             },
             "outlook": null,
+            "activeIssues": [],
             "briefing": null
         },
         "charts": [],

@@ -1,0 +1,374 @@
+{
+    "tool": "get_macro_quotes",
+    "case": "intraday-co-move-kst",
+    "now": "2026-12-11T02:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "intradayDate": "2026-12-10"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-11T02:00:00.000Z",
+            "source": "SIGLENS 15-minute macro snapshots (index, futures, yields, dollar, gold, oil, bitcoin)",
+            "mode": "intraday",
+            "date": "2026-12-10",
+            "timeZone": "Asia/Seoul",
+            "window": {
+                "from": "2026-12-09T15:00:00.000Z",
+                "to": "2026-12-10T15:00:00.000Z"
+            },
+            "coverage": {
+                "slotsRead": 12,
+                "firstSlot": "2026-12-09T15:00:00.000Z",
+                "lastSlot": "2026-12-09T17:45:00.000Z"
+            },
+            "rule": {
+                "slotMinutes": 15,
+                "minInstruments": 3,
+                "minGroups": 2,
+                "instruments": {
+                    "^GSPC": {
+                        "name": "S&P 500",
+                        "threshold": 0.2,
+                        "unit": "pct"
+                    },
+                    "^DJI": {
+                        "name": "Dow Jones",
+                        "threshold": 0.2,
+                        "unit": "pct"
+                    },
+                    "^IXIC": {
+                        "name": "Nasdaq Composite",
+                        "threshold": 0.25,
+                        "unit": "pct"
+                    },
+                    "^RUT": {
+                        "name": "Russell 2000",
+                        "threshold": 0.3,
+                        "unit": "pct"
+                    },
+                    "^NDX": {
+                        "name": "Nasdaq 100",
+                        "threshold": 0.25,
+                        "unit": "pct"
+                    },
+                    "ES=F": {
+                        "name": "S&P 500 futures",
+                        "threshold": 0.2,
+                        "unit": "pct"
+                    },
+                    "NQ=F": {
+                        "name": "Nasdaq 100 futures",
+                        "threshold": 0.25,
+                        "unit": "pct"
+                    },
+                    "^VIX": {
+                        "name": "VIX",
+                        "threshold": 4,
+                        "unit": "pct"
+                    },
+                    "GCUSD": {
+                        "name": "Gold",
+                        "threshold": 0.3,
+                        "unit": "pct"
+                    },
+                    "BTCUSD": {
+                        "name": "Bitcoin",
+                        "threshold": 0.8,
+                        "unit": "pct"
+                    },
+                    "^TNX": {
+                        "name": "US 10-year yield",
+                        "threshold": 2.5,
+                        "unit": "bp"
+                    },
+                    "2YY=F": {
+                        "name": "US 2-year yield",
+                        "threshold": 2.5,
+                        "unit": "bp"
+                    },
+                    "DX-Y.NYB": {
+                        "name": "US dollar index",
+                        "threshold": 0.15,
+                        "unit": "pct"
+                    },
+                    "KRW=X": {
+                        "name": "USD/KRW",
+                        "threshold": 0.2,
+                        "unit": "pct"
+                    },
+                    "CL=F": {
+                        "name": "WTI crude oil",
+                        "threshold": 0.6,
+                        "unit": "pct"
+                    },
+                    "NG=F": {
+                        "name": "Natural gas",
+                        "threshold": 1.2,
+                        "unit": "pct"
+                    }
+                }
+            },
+            "episodes": [
+                {
+                    "from": "2026-12-09T16:00:00.000Z",
+                    "to": "2026-12-09T16:30:00.000Z",
+                    "fromLocal": "01:00",
+                    "toLocal": "01:30",
+                    "slots": 2,
+                    "instruments": ["^GSPC", "^VIX", "DX-Y.NYB", "^TNX", "CL=F"]
+                }
+            ],
+            "episodesOmitted": 0,
+            "slots": [
+                {
+                    "at": "2026-12-09T16:00:00.000Z",
+                    "local": "01:00",
+                    "breachedCount": 4,
+                    "groupCount": 4,
+                    "moves": [
+                        {
+                            "instrument": "^GSPC",
+                            "change": -0.35
+                        },
+                        {
+                            "instrument": "^VIX",
+                            "change": 7
+                        },
+                        {
+                            "instrument": "DX-Y.NYB",
+                            "change": 0.18
+                        },
+                        {
+                            "instrument": "^TNX",
+                            "change": 2.99691
+                        }
+                    ],
+                    "others": {
+                        "CL=F": -0.6,
+                        "GCUSD": 0,
+                        "BTCUSD": 0
+                    }
+                },
+                {
+                    "at": "2026-12-09T16:15:00.000Z",
+                    "local": "01:15",
+                    "breachedCount": 5,
+                    "groupCount": 5,
+                    "moves": [
+                        {
+                            "instrument": "^GSPC",
+                            "change": -0.35
+                        },
+                        {
+                            "instrument": "^VIX",
+                            "change": 7
+                        },
+                        {
+                            "instrument": "CL=F",
+                            "change": -0.6
+                        },
+                        {
+                            "instrument": "DX-Y.NYB",
+                            "change": 0.18
+                        },
+                        {
+                            "instrument": "^TNX",
+                            "change": 3.01789
+                        }
+                    ],
+                    "others": {
+                        "GCUSD": 0,
+                        "BTCUSD": 0
+                    }
+                }
+            ],
+            "slotsOmitted": 0
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-11T02:00:00.000Z",
+            "source": "SIGLENS 15-minute macro snapshots (index, futures, yields, dollar, gold, oil, bitcoin)",
+            "mode": "intraday",
+            "date": "2026-12-10",
+            "timeZone": "Asia/Seoul",
+            "window": {
+                "from": "2026-12-09T15:00:00.000Z",
+                "to": "2026-12-10T15:00:00.000Z"
+            },
+            "coverage": {
+                "slotsRead": 12,
+                "firstSlot": "2026-12-09T15:00:00.000Z",
+                "lastSlot": "2026-12-09T17:45:00.000Z"
+            },
+            "rule": {
+                "slotMinutes": 15,
+                "minInstruments": 3,
+                "minGroups": 2,
+                "instruments": {
+                    "^GSPC": {
+                        "name": "S&P 500",
+                        "threshold": 0.2,
+                        "unit": "pct"
+                    },
+                    "^DJI": {
+                        "name": "Dow Jones",
+                        "threshold": 0.2,
+                        "unit": "pct"
+                    },
+                    "^IXIC": {
+                        "name": "Nasdaq Composite",
+                        "threshold": 0.25,
+                        "unit": "pct"
+                    },
+                    "^RUT": {
+                        "name": "Russell 2000",
+                        "threshold": 0.3,
+                        "unit": "pct"
+                    },
+                    "^NDX": {
+                        "name": "Nasdaq 100",
+                        "threshold": 0.25,
+                        "unit": "pct"
+                    },
+                    "ES=F": {
+                        "name": "S&P 500 futures",
+                        "threshold": 0.2,
+                        "unit": "pct"
+                    },
+                    "NQ=F": {
+                        "name": "Nasdaq 100 futures",
+                        "threshold": 0.25,
+                        "unit": "pct"
+                    },
+                    "^VIX": {
+                        "name": "VIX",
+                        "threshold": 4,
+                        "unit": "pct"
+                    },
+                    "GCUSD": {
+                        "name": "Gold",
+                        "threshold": 0.3,
+                        "unit": "pct"
+                    },
+                    "BTCUSD": {
+                        "name": "Bitcoin",
+                        "threshold": 0.8,
+                        "unit": "pct"
+                    },
+                    "^TNX": {
+                        "name": "US 10-year yield",
+                        "threshold": 2.5,
+                        "unit": "bp"
+                    },
+                    "2YY=F": {
+                        "name": "US 2-year yield",
+                        "threshold": 2.5,
+                        "unit": "bp"
+                    },
+                    "DX-Y.NYB": {
+                        "name": "US dollar index",
+                        "threshold": 0.15,
+                        "unit": "pct"
+                    },
+                    "KRW=X": {
+                        "name": "USD/KRW",
+                        "threshold": 0.2,
+                        "unit": "pct"
+                    },
+                    "CL=F": {
+                        "name": "WTI crude oil",
+                        "threshold": 0.6,
+                        "unit": "pct"
+                    },
+                    "NG=F": {
+                        "name": "Natural gas",
+                        "threshold": 1.2,
+                        "unit": "pct"
+                    }
+                }
+            },
+            "episodes": [
+                {
+                    "from": "2026-12-09T16:00:00.000Z",
+                    "to": "2026-12-09T16:30:00.000Z",
+                    "fromLocal": "01:00",
+                    "toLocal": "01:30",
+                    "slots": 2,
+                    "instruments": ["^GSPC", "^VIX", "DX-Y.NYB", "^TNX", "CL=F"]
+                }
+            ],
+            "episodesOmitted": 0,
+            "slots": [
+                {
+                    "at": "2026-12-09T16:00:00.000Z",
+                    "local": "01:00",
+                    "breachedCount": 4,
+                    "groupCount": 4,
+                    "moves": [
+                        {
+                            "instrument": "^GSPC",
+                            "change": -0.35
+                        },
+                        {
+                            "instrument": "^VIX",
+                            "change": 7
+                        },
+                        {
+                            "instrument": "DX-Y.NYB",
+                            "change": 0.18
+                        },
+                        {
+                            "instrument": "^TNX",
+                            "change": 2.99691
+                        }
+                    ],
+                    "others": {
+                        "CL=F": -0.6,
+                        "GCUSD": 0,
+                        "BTCUSD": 0
+                    }
+                },
+                {
+                    "at": "2026-12-09T16:15:00.000Z",
+                    "local": "01:15",
+                    "breachedCount": 5,
+                    "groupCount": 5,
+                    "moves": [
+                        {
+                            "instrument": "^GSPC",
+                            "change": -0.35
+                        },
+                        {
+                            "instrument": "^VIX",
+                            "change": 7
+                        },
+                        {
+                            "instrument": "CL=F",
+                            "change": -0.6
+                        },
+                        {
+                            "instrument": "DX-Y.NYB",
+                            "change": 0.18
+                        },
+                        {
+                            "instrument": "^TNX",
+                            "change": 3.01789
+                        }
+                    ],
+                    "others": {
+                        "GCUSD": 0,
+                        "BTCUSD": 0
+                    }
+                }
+            ],
+            "slotsOmitted": 0
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

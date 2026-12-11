@@ -342,6 +342,21 @@ export const economyCases: GoldenCase[] = [
     },
     {
         tool: 'get_economy',
+        name: 'us-with-active-issues',
+        now: CLOCKS.expectations,
+        args: {},
+        arrange: () => {
+            fakes.getEconomySnapshotStatic.mockResolvedValue(
+                usSnapshot(CLOCKS.expectations)
+            );
+            fakes.getEconomicCalendarRange.mockResolvedValue(
+                calendarRows(CLOCKS.expectations, 12)
+            );
+            siteContentArrange();
+        },
+    },
+    {
+        tool: 'get_economy',
         name: 'us-default-window-full-size',
         now: CLOCKS.usOpen,
         args: {},

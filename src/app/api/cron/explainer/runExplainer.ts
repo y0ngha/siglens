@@ -16,9 +16,11 @@ import {
     type GeneratedGuideInput,
 } from '@/entities/macro-explainer/lib/buildGeneratedGuide';
 import {
+    demandedTopicKeys,
     MAX_ATTEMPTS_PER_TOPIC,
     selectExplainerTopic,
     type ExistingGuideNames,
+    type TopicDemand,
 } from '@/entities/macro-explainer/lib/selectExplainerTopic';
 import type {
     ExplainerOutcome,
@@ -65,6 +67,8 @@ export interface ExplainerDeps {
     readonly topics: readonly ExplainerTopic[];
     /** 다가오는 경제 캘린더의 지표 이름(기본형). */
     loadCalendarBases(now: Date): Promise<readonly string[]>;
+    /** 가이드 검색에서 최근 30일에 못 찾은 질의가 가리킨 주제 키와 횟수(`get_guide`가 기록한 것, 질의 글자는 없다). */
+    loadTopicDemand(now: Date): Promise<readonly TopicDemand[]>;
     fetchSource(url: string): Promise<OfficialFetchResult>;
     /** 코어 `runMacroExplainer`. 테스트가 대신한다. */
     runExplainer(
@@ -207,6 +211,8 @@ async function recordAttemptSafely(
 /**
  * 용어 해설 크론의 한 번(하루 1회). 주 1편 한도 안에서 대기열 맨 앞 주제 하나를 근거 문서로 쓰고 검증한다.
  *
+ * 주제 후보는 다가오는 캘린더의 지표와, 가이드 검색에서 최근 30일에 3번 이상 못 찾은 용어 중 공식 근거가 있는 주제다.
+ *
  * 순서: 한도 확인 → 주제 고르기 → 공식 근거 받기 → `runMacroExplainer`(쓰기 + 같은 모델의 문장별 검증 + 다른 모델의
  * 읽기 감사) → 저장. 근거가 하나도 없거나 검증이 거절하면 아무것도 발행하지 않고 시도만 센다(다음 날 다시).
  * 감사를 통과한 글만 색인 대상이다. 감사가 실패하거나 감사 모델이 없으면 행만 저장하고(공개 주소 없음, 404) 운영자 메일로 제목과 사유를 알린다.
@@ -227,16 +233,25 @@ export async function runExplainer(
     if ((await deps.repository.countGeneratedSince(since)) > 0)
         return { status: 'skipped', reason: 'weekly_limit' };
 
-    const [existing, attempts, calendarBases] = await Promise.all([
+    const [existing, attempts, calendarBases, topicDemand] = await Promise.all([
         deps.repository.loadExistingNames(),
         deps.repository.loadAttempts(),
         deps.loadCalendarBases(now),
+        // 실패어를 못 읽어도 캘린더 경로는 그대로 돈다 — 수요 신호는 덧붙는 후보일 뿐이다.
+        deps.loadTopicDemand(now).catch((error: unknown) => {
+            console.error(
+                '[explainer] topic demand read failed:',
+                redactDbErrorForLog(error)
+            );
+            return [] as readonly TopicDemand[];
+        }),
     ]);
     const topic = selectExplainerTopic({
         topics: deps.topics,
         calendarBases,
         existing,
         attempts,
+        demandedKeys: demandedTopicKeys(topicDemand),
     });
     if (topic === null) return { status: 'skipped', reason: 'no_topic' };
 

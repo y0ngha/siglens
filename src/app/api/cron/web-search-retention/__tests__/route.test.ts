@@ -1,6 +1,7 @@
-const { afterTasks, pruneBefore } = vi.hoisted(() => ({
+const { afterTasks, pruneBefore, pruneMisses } = vi.hoisted(() => ({
     afterTasks: [] as Array<() => Promise<void>>,
     pruneBefore: vi.fn(),
+    pruneMisses: vi.fn(),
 }));
 
 vi.mock('@/shared/lib/auth/isAuthorizedCronRequest', () => ({
@@ -25,6 +26,11 @@ vi.mock('@/entities/guest-chat-log/api', () => ({
         return { pruneBefore, db };
     },
 }));
+vi.mock('@/entities/guide-topic-demand/api/guideTopicDemandRepository', () => ({
+    DrizzleGuideTopicDemandRepository: function (db: unknown) {
+        return { pruneBefore: pruneMisses, db };
+    },
+}));
 vi.mock(
     '@/entities/chat-conversation/server/stripExpiredWebSearchBodies',
     () => ({ stripExpiredWebSearchBodies: vi.fn() })
@@ -33,6 +39,7 @@ vi.mock(
 import { PATCH } from '@/app/api/cron/web-search-retention/route';
 import { stripExpiredWebSearchBodies } from '@/entities/chat-conversation/server/stripExpiredWebSearchBodies';
 import { GUEST_CHAT_LOG_RETENTION_DAYS } from '@/shared/config/guestChatLog';
+import { GUIDE_TOPIC_DEMAND_RETENTION_DAYS } from '@/shared/config/guideTopicDemand';
 import { MS_PER_DAY, MS_PER_MINUTE } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { isAuthorizedCronRequest } from '@/shared/lib/auth/isAuthorizedCronRequest';
@@ -57,6 +64,7 @@ describe('PATCH /api/cron/web-search-retention', () => {
             failed: false,
         });
         pruneBefore.mockResolvedValue(0);
+        pruneMisses.mockResolvedValue(0);
         vi.spyOn(console, 'log').mockImplementation(() => {});
         vi.spyOn(console, 'error').mockImplementation(() => {});
     });
@@ -177,6 +185,66 @@ describe('PATCH /api/cron/web-search-retention', () => {
 
             expect(afterTasks).toHaveLength(0);
             expect(pruneBefore).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('guide topic demand retention', () => {
+        it('deletes demand rows older than 90 days and logs the count', async () => {
+            vi.useFakeTimers();
+            try {
+                const now = new Date('2026-12-20T03:10:00Z');
+                vi.setSystemTime(now);
+                pruneMisses.mockResolvedValue(7);
+
+                await PATCH(request());
+                await defined(afterTasks[0])();
+
+                expect(pruneMisses).toHaveBeenCalledTimes(1);
+                expect(pruneMisses).toHaveBeenCalledWith(
+                    new Date(
+                        now.getTime() -
+                            GUIDE_TOPIC_DEMAND_RETENTION_DAYS * MS_PER_DAY
+                    )
+                );
+                expect(console.log).toHaveBeenCalledWith(
+                    '[guide-topic-demand] prune done:',
+                    JSON.stringify({ pruned: 7 })
+                );
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('still prunes when the other two passes failed', async () => {
+            vi.mocked(stripExpiredWebSearchBodies).mockRejectedValue(
+                new Error('boom')
+            );
+            pruneBefore.mockRejectedValue(new Error('db down'));
+
+            await PATCH(request());
+            await defined(afterTasks[0])();
+
+            expect(pruneMisses).toHaveBeenCalledTimes(1);
+        });
+
+        it('logs a prune failure without rejecting the after task', async () => {
+            pruneMisses.mockRejectedValue(new Error('db down'));
+
+            await PATCH(request());
+            await expect(defined(afterTasks[0])()).resolves.toBeUndefined();
+
+            expect(console.error).toHaveBeenCalledWith(
+                '[guide-topic-demand] prune failed:',
+                expect.anything()
+            );
+        });
+
+        it('does not prune when unauthorised', async () => {
+            vi.mocked(isAuthorizedCronRequest).mockReturnValue(false);
+
+            await PATCH(request());
+
+            expect(pruneMisses).not.toHaveBeenCalled();
         });
     });
 
