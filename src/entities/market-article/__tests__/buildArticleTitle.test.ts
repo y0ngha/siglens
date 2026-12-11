@@ -432,6 +432,82 @@ describe('buildKrPreopenTitle', () => {
             );
         });
 
+        it('선물 목록에서 코스피 200 선물이 아닌 앞선 행은 건너뛰고 그 행을 찾는다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        ...withUs,
+                        futures: [kr('NQ=F', 2.5), kr('KS200FUT', 0.8)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLead', {
+                    date: date(12, 11),
+                    kr: t('indexChange', {
+                        name: t('futuresKospi200'),
+                        change: t('up', { pct: '0.80' }),
+                    }),
+                    us: spx(t('up', { pct: '0.30' })),
+                })
+            );
+        });
+
+        it('코스피 200 선물 행이 없으면 다른 선물 행으로 대신하지 않고 환율을 앞세운다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        ...withUs,
+                        futures: [kr('NQ=F', 2.5)],
+                        fx: [kr('USDKRW', -0.2)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLead', {
+                    date: date(12, 11),
+                    kr: t('indexChange', {
+                        name: t('fxUsdKrw'),
+                        change: t('down', { pct: '0.20' }),
+                    }),
+                    us: spx(t('up', { pct: '0.30' })),
+                })
+            );
+        });
+
+        it('환율 목록에서 원/달러가 아닌 앞선 행은 건너뛰고 원/달러 행을 찾는다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        ...withUs,
+                        fx: [kr('JPYKRW', 3.1), kr('USDKRW', -0.2)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLead', {
+                    date: date(12, 11),
+                    kr: t('indexChange', {
+                        name: t('fxUsdKrw'),
+                        change: t('down', { pct: '0.20' }),
+                    }),
+                    us: spx(t('up', { pct: '0.30' })),
+                })
+            );
+        });
+
+        it('원/달러 행이 없으면 다른 환율 행으로 대신하지 않는다', () => {
+            expect(
+                buildKrPreopenTitle({ ...withUs, fx: [kr('JPYKRW', 3.1)] }, t)
+            ).toBe(
+                t('krPreopenWithTwo', {
+                    date: date(12, 11),
+                    first: spx(t('up', { pct: '0.30' })),
+                    second: ndx(t('down', { pct: '0.45' })),
+                })
+            );
+        });
+
         it('간밤 S&P 500이 없으면 한국 지표만 싣는다', () => {
             expect(
                 buildKrPreopenTitle(

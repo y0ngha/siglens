@@ -1,3 +1,4 @@
+import { isScheduledMarketEvent } from '@y0ngha/siglens-core';
 import {
     classifyCalendarEvent,
     findScheduledRelease,
@@ -130,6 +131,27 @@ describe('toScheduledReleases', () => {
             )
         ).toEqual([{ at: FOMC_AT, kind: 'fomc' }]);
     });
+});
+
+describe('toScheduledReleases: 한국 FOMC와 core 한국 일정 목록의 정렬', () => {
+    it.each([
+        'Fed Interest Rate Decision',
+        'Fed Interest Rate Decision (Upper)',
+        'FOMC Interest Rate Decision',
+        'fomc interest rate decision (lower)',
+    ])(
+        '분류기가 FOMC로 읽는 %j는 core 한국 목록에도 있어 한국에서 그대로 싣는다',
+        event => {
+            expect(classifyCalendarEvent('US', event)).toBe('fomc');
+            expect(isScheduledMarketEvent('kr', event)).toBe(true);
+            expect(
+                toScheduledReleases(
+                    [{ country: 'US', dateEt: '2026-12-09 19:00:00', event }],
+                    'kr'
+                )
+            ).toEqual([{ at: FOMC_AT, kind: 'fomc' }]);
+        }
+    );
 });
 
 describe('findScheduledRelease', () => {

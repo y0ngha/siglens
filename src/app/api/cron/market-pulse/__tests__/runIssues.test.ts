@@ -9,7 +9,10 @@ import type {
     MarketIssueRecord,
     MarketIssueUpsertInput,
 } from '@/entities/market-issue/model';
-import { MARKET_ISSUE_REACTION_INSTRUMENTS } from '@/shared/config/marketIssues';
+import {
+    MARKET_ISSUE_KR_MIN_STEP_MS,
+    MARKET_ISSUE_REACTION_INSTRUMENTS,
+} from '@/shared/config/marketIssues';
 import { runIssues } from '../runIssues';
 import type { IssuesDeps } from '../types';
 import { idleBriefDeps, idleBriefRepo } from './issueBriefFakes';
@@ -1756,6 +1759,77 @@ describe('runIssues', () => {
                 kr: { evaluated: 0, skippedClusters: 1 },
             });
             expect(upserts).toHaveLength(0);
+        });
+
+        describe('한국 최소 몫이 끝나는 시각', () => {
+            beforeEach(() => {
+                vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+            });
+            afterEach(() => {
+                vi.useRealTimers();
+            });
+
+            /** 한국 묶음 둘. 첫 저장이 `elapsedMs`를 쓰고 난 뒤 둘째 묶음을 시작할지가 갈린다. */
+            async function runWithFirstSaveTaking(
+                elapsedMs: number,
+                shouldStop: () => boolean = () => true
+            ) {
+                const { deps } = makeDeps({
+                    krEnabled: true,
+                    krWindow: [
+                        ...krArticles(),
+                        article({
+                            publishedAt: at('02:05:00'),
+                            outlet: '한국경제',
+                            topic: 'fiscal',
+                            eventKey: 'kr-supplementary-budget-2026-12',
+                            titleKo: '정부 추경 편성 가닥, 국회 협상 착수',
+                        }),
+                    ],
+                    macro: kospiMoves('02:30:00', 95),
+                });
+                const saveClusterDecision = deps.repo.saveClusterDecision;
+                let first = true;
+                deps.repo.saveClusterDecision = vi.fn(async input => {
+                    if (first) {
+                        first = false;
+                        vi.setSystemTime(Date.now() + elapsedMs);
+                    }
+                    return saveClusterDecision(input);
+                });
+                return runIssues({ issues: deps }, krNow, shouldStop);
+            }
+
+            it('최소 몫이 정확히 다 지난 시각이면 다음 묶음을 건너뛴다', async () => {
+                const result = await runWithFirstSaveTaking(
+                    MARKET_ISSUE_KR_MIN_STEP_MS
+                );
+
+                expect(result).toMatchObject({
+                    kr: { evaluated: 1, skippedClusters: 1 },
+                });
+            });
+
+            it('공용 시간 상한 전이면 한국 최소 몫이 지나도 다음 묶음을 판정한다', async () => {
+                const result = await runWithFirstSaveTaking(
+                    MARKET_ISSUE_KR_MIN_STEP_MS,
+                    () => false
+                );
+
+                expect(result).toMatchObject({
+                    kr: { evaluated: 2, skippedClusters: 0 },
+                });
+            });
+
+            it('최소 몫이 1ms 남았으면 다음 묶음도 판정한다', async () => {
+                const result = await runWithFirstSaveTaking(
+                    MARKET_ISSUE_KR_MIN_STEP_MS - 1
+                );
+
+                expect(result).toMatchObject({
+                    kr: { evaluated: 2, skippedClusters: 0 },
+                });
+            });
         });
 
         it('한국에서만 내린 이슈가 있어도 목록 태그를 무효화한다', async () => {

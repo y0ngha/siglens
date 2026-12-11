@@ -62,6 +62,7 @@ export function toScheduledReleases(
         ) {
             return [];
         }
+        // Stryker disable ConditionalExpression,EqualityOperator,BlockStatement: 지금은 같은 결과다 — 분류기가 FOMC로 읽는 이름은 모두 'fed interest rate'나 'fomc'를 품고 core 한국 목록도 둘 다 갖는다. 한쪽 목록이 바뀌어도 한국 FOMC가 core 판정을 따르게 두는 안전장치라 남긴다(정렬은 아래 테스트가 못 박는다).
         if (
             market === 'kr' &&
             kind === 'fomc' &&
@@ -69,6 +70,7 @@ export function toScheduledReleases(
         ) {
             return [];
         }
+        // Stryker restore ConditionalExpression,EqualityOperator,BlockStatement
         const key = `${kind}:${at.getTime()}`;
         if (seen.has(key)) return [];
         seen.add(key);

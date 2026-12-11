@@ -46,6 +46,7 @@ import { loadGuideCatalog } from '@/entities/guide/api';
 import type { GuideCatalog } from '@/entities/guide/types';
 import { shortenRevalidateForBuildDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { SITE_URL } from '@/shared/lib/seo';
+import { JsonLd } from '@/shared/ui/JsonLd';
 import { GuideUnavailablePage } from '@/views/guide/GuideUnavailablePage';
 import { HOWTO_COUNT_DISPLAY_MIN } from '@/views/guide/lib/guideCopy';
 import ko from '../../../../../messages/ko.json';
@@ -85,6 +86,15 @@ function findProps(
     if (!isValidElement(node)) return undefined;
     if (node.type === type) return node.props as Record<string, unknown>;
     return findProps((node.props as { children?: ReactNode }).children, type);
+}
+
+/** 트리의 모든 `<JsonLd>`에 넘긴 `data`(비어 있는 것 포함). `collectJsonLdData`는 빈 payload를 건너뛴다. */
+function jsonLdPayloads(node: ReactNode): unknown[] {
+    if (Array.isArray(node)) return node.flatMap(jsonLdPayloads);
+    if (!isValidElement(node)) return [];
+    const props = node.props as { data?: unknown; children?: ReactNode };
+    const self = node.type === JsonLd ? [props.data] : [];
+    return [...self, ...jsonLdPayloads(props.children)];
 }
 
 describe('ISR 설정', () => {
@@ -431,6 +441,21 @@ describe('/guide/[category]/[slug]', () => {
             );
             expect(nodes.some(n => n['@type'] === 'TechArticle')).toBe(false);
             expect(nodes.some(n => n['@type'] === 'BreadcrumbList')).toBe(true);
+        });
+
+        it('글 JSON-LD를 내지 않는 항목은 빈 JsonLd 스크립트(`null`)도 그리지 않는다', async () => {
+            const thin = guideEntry({
+                slug: 'thin',
+                category: 'macro',
+                indexable: false,
+            });
+            setCatalog({ entries: [...CATALOG.entries, thin] });
+
+            const payloads = jsonLdPayloads(
+                await GuideEntryRoute(entryParams('macro', 'thin'))
+            );
+
+            expect(payloads.filter(data => data == null)).toEqual([]);
         });
 
         it('카탈로그에 없는 해설(감사 전·감사 실패·내린 글)은 404다', async () => {

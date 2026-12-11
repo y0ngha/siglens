@@ -21,6 +21,7 @@ vi.mock('@/app/api/rss/_lib/loadMacroExplainerRssItems', () => ({
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RETRY_AFTER_SECONDS } from '@/app/api/_shared/constants';
 import {
+    MARKET_FEED_ARTICLE_LIMIT,
     MARKET_FEED_CACHE_CONTROL,
     MARKET_FEED_TTL_MINUTES,
 } from '@/app/api/rss/_lib/marketFeedResponse';
@@ -122,6 +123,23 @@ describe('GET /api/rss/market (/rss/market.xml)', () => {
             '12월 9일 미국 증시 마감',
             'CPI 해설',
         ]);
+    });
+
+    it('전체 피드는 시장을 정하지 않고 글과 이슈를 읽는다(시장 키 자체가 없다)', async () => {
+        await getMarketFeed(request('/api/rss/market'));
+
+        expect(mocks.loadMarketArticleRssItems.mock.lastCall?.[1]).toEqual({
+            limit: MARKET_FEED_ARTICLE_LIMIT,
+            withMeta: true,
+        });
+        expect(
+            mocks.loadMarketArticleRssItems.mock.lastCall?.[1]
+        ).not.toHaveProperty('market');
+        expect(mocks.loadMarketIssueRssItems).toHaveBeenCalledWith(
+            new Set(['declared']),
+            undefined
+        );
+        expect(mocks.loadMacroExplainerRssItems).toHaveBeenCalledTimes(1);
     });
 
     it('항목마다 분류와 dc:creator를 싣고 채널에 ttl 30과 자기 주소를 싣는다', async () => {

@@ -267,3 +267,32 @@ describe('localePageSocial — 공유 이미지', () => {
         expect(social.twitter.images).toEqual([image]);
     });
 });
+
+describe('localePageSocial — article:* 시각', () => {
+    const copy = { title: '제목', description: '설명' };
+    const articleTimes = {
+        publishedTime: '2026-12-09T21:41:07.123Z',
+        modifiedTime: '2026-12-09T21:41:07.500Z',
+    };
+
+    it('og:type이 article이면 발행·수정 시각을 openGraph에 싣는다', () => {
+        const { openGraph } = localePageSocial('ko', '/guide/a', {
+            ...copy,
+            type: 'article',
+            articleTimes,
+        });
+
+        expect(openGraph).toMatchObject({ type: 'article', ...articleTimes });
+    });
+
+    it('og:type이 website(기본)면 시각을 넘겨도 싣지 않는다', () => {
+        const { openGraph } = localePageSocial('ko', '/guide/a', {
+            ...copy,
+            articleTimes,
+        });
+
+        expect(openGraph).toMatchObject({ type: 'website' });
+        expect(openGraph).not.toHaveProperty('publishedTime');
+        expect(openGraph).not.toHaveProperty('modifiedTime');
+    });
+});

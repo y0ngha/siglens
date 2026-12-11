@@ -75,6 +75,30 @@ describe('outletOfArticle', () => {
         );
     });
 
+    it('호스트가 두 레이블뿐이어도 그 둘이 등록 도메인이다', () => {
+        expect(outletOfArticle('Naver News', 'https://example.com/a')).toBe(
+            'example.com'
+        );
+    });
+
+    it('2글자 국가 코드 앞이 기관 구분이 아니면 두 레이블만 남긴다', () => {
+        expect(outletOfArticle('Naver News', 'https://www.example.kr/a')).toBe(
+            'example.kr'
+        );
+    });
+
+    it('기관 구분 앞이라도 국가 코드가 2글자가 아니면 두 레이블만 남긴다', () => {
+        expect(outletOfArticle('Naver News', 'https://www.co.com/a')).toBe(
+            'co.com'
+        );
+    });
+
+    it('호스트 끝의 점은 레이블로 세지 않는다', () => {
+        expect(
+            outletOfArticle('Naver News', 'https://www.example.co.kr./a')
+        ).toBe('example.co.kr');
+    });
+
     it('한 묶음의 서로 다른 도메인은 서로 다른 매체로 세어진다', () => {
         const outlets = [
             'https://www.hankyung.com/1',

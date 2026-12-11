@@ -108,6 +108,18 @@ describe('GET /api/sitemap/market', () => {
         vi.restoreAllMocks();
     });
 
+    it('ai 호스트 요청은 404이고 시장 콘텐츠를 읽지 않는다', async () => {
+        const res = await GET(
+            new Request('https://ai.siglens.io/api/sitemap/market', {
+                headers: { host: 'ai.siglens.io' },
+            })
+        );
+
+        expect(res.status).toBe(404);
+        expect(marketArticles.load).not.toHaveBeenCalled();
+        expect(mockToUrlSetXml).not.toHaveBeenCalled();
+    });
+
     it('XML 콘텐츠 타입과 캐시 헤더로 답한다', async () => {
         const res = await GET(mainHostRequest());
 
@@ -284,6 +296,24 @@ describe('GET /api/sitemap/market', () => {
             ]);
         });
 
+        it('한 시장의 보관함 목록만 못 읽어도 다른 시장의 달은 싣는다', async () => {
+            const usMonth = {
+                month: '2026-12',
+                total: 3,
+                indexable: 3,
+                lastChangedAt: '2026-12-11T06:56:30.000Z',
+            };
+            marketArticles.months.mockImplementation(async (market: string) =>
+                market === 'kr' ? { status: 'degraded' } : found([usMonth])
+            );
+
+            await GET(mainHostRequest());
+
+            expect(urlsOf(xmlEntries())).toEqual([
+                'https://siglens.io/market/daily/us/2026/12',
+            ]);
+        });
+
         it('보관함 목록을 읽지 못하거나 던져도 sitemap은 나간다', async () => {
             vi.spyOn(console, 'error').mockImplementation(() => undefined);
             marketArticles.months.mockRejectedValue(new Error('cache down'));
@@ -429,6 +459,18 @@ describe('GET /api/sitemap/market', () => {
                     '2026-12-10T15:40:00.000Z',
                 ],
             ]);
+        });
+
+        it('목록을 못 읽은 것(degraded)은 던져 잡힌 것이 아니라 정상 분기라 오류 로그 없이 비어 있다', async () => {
+            const errorLog = vi
+                .spyOn(console, 'error')
+                .mockImplementation(() => undefined);
+            marketIssues.list.mockResolvedValue({ status: 'degraded' });
+
+            await GET(mainHostRequest());
+
+            expect(xmlEntries()).toEqual([]);
+            expect(errorLog).not.toHaveBeenCalled();
         });
 
         it('이슈가 없으면 아무것도 싣지 않고, 읽지 못하거나 던져도 sitemap은 나간다', async () => {

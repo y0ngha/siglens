@@ -324,6 +324,18 @@ describe('runFeedbackDigest 주간 SEO 발행 현황 구역', () => {
         );
     });
 
+    it('내려간 이슈 수는 두 시장의 합이다', async () => {
+        const { deps, listWeeklyActivity, notifier } = withSeo();
+        listWeeklyActivity.mockImplementation(async (market: string) => ({
+            published: [],
+            retiredCount: market === 'us' ? 2 : 3,
+        }));
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        expect(notifier.mock.lastCall?.[0].text).toContain('내려간 이슈 5건');
+    });
+
     it('월요일이 아니면 읽지도 붙이지도 않는다', async () => {
         const { deps, listWeeklyRows, notifier } = withSeo();
 

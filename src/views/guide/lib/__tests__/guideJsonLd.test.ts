@@ -122,6 +122,15 @@ describe('buildGuideArticleJsonLd: 생성 해설', () => {
 
         expect(ld).not.toHaveProperty('datePublished');
     });
+
+    it('생성 해설이라도 공개 시각이 없으면 datePublished를 null로 내지 않고 뺀다', () => {
+        const ld = buildGuideArticleJsonLd({
+            locale: 'ko',
+            entry: guideEntry({ ...generated, publishedAt: null }),
+        });
+
+        expect(ld).not.toHaveProperty('datePublished');
+    });
 });
 
 describe('buildGuideBreadcrumbJsonLd', () => {

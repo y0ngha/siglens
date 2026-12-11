@@ -162,19 +162,16 @@ async function crossKindSimilarityOf(
     const since = new Date(now.getTime() - CROSS_KIND_WINDOW_MS);
     try {
         const recent = await deps.listRecentAcrossKinds(since);
-        const texts = recent
-            .filter(
-                item =>
-                    (item.kind !== snapshot.kind ||
-                        item.market !== snapshot.market) &&
-                    item.narrative !== null &&
-                    item.publishedAt !== null &&
-                    Date.parse(item.publishedAt) >= since.getTime() &&
-                    Date.parse(item.publishedAt) <= now.getTime()
-            )
-            .flatMap(item =>
-                item.narrative === null ? [] : [narrativeText(item.narrative)]
-            );
+        const texts = recent.flatMap(item =>
+            (item.kind !== snapshot.kind || item.market !== snapshot.market) &&
+            item.narrative !== null &&
+            // Stryker disable next-line ConditionalExpression: 결과가 같음 — `null`이면 `Date.parse(null)`이 NaN이라 아래 창 비교가 모두 거짓이다(이 검사는 타입 좁히기용이다)
+            item.publishedAt !== null &&
+            Date.parse(item.publishedAt) >= since.getTime() &&
+            Date.parse(item.publishedAt) <= now.getTime()
+                ? [narrativeText(item.narrative)]
+                : []
+        );
         return maxSimilarityToRecent(narrativeText(narrative), texts);
     } catch (error) {
         console.error(

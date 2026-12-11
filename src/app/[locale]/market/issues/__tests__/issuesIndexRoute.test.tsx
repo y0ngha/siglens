@@ -246,6 +246,51 @@ describe('이슈 인덱스 라우트: 본문', () => {
         expect(mocks.loadActiveIssueSummaries).toHaveBeenCalledWith('kr');
     });
 
+    it('활성 이슈만 있고 최근 이슈가 없는 시장도 구역을 낸다', async () => {
+        list([issue('live-20261210')]);
+        mocks.loadActiveIssueSummaries.mockImplementation(
+            async (market: string) =>
+                market === 'us' ? [{ slug: 'live-20261210' }] : []
+        );
+
+        const props = find(
+            await MarketIssuesIndexRoute(params()),
+            MarketIssuesIndexPage
+        )?.props as {
+            markets: {
+                market: string;
+                active: IssueListItem[];
+                recent: IssueListItem[];
+            }[];
+        };
+
+        expect(
+            props.markets.map(group => [
+                group.market,
+                group.active.map(item => item.slug),
+                group.recent,
+            ])
+        ).toEqual([['us', ['live-20261210'], []]]);
+    });
+
+    it('활성도 최근도 아닌 이슈만 있는 시장은 구역을 내지 않는다', async () => {
+        list([
+            issue('us-live-20261210'),
+            issue('kr-old-20260801', {
+                market: 'kr',
+                firstSeen: '2026-08-01T00:00:00.000Z',
+                lastSeen: '2026-08-02T00:00:00.000Z',
+            }),
+        ]);
+
+        const props = find(
+            await MarketIssuesIndexRoute(params()),
+            MarketIssuesIndexPage
+        )?.props as { markets: { market: string }[] };
+
+        expect(props.markets.map(group => group.market)).toEqual(['us']);
+    });
+
     it('한국 이슈만 있어도 색인 판정과 구조화 데이터에 포함된다', async () => {
         list([issue('kr-live-20261212', { market: 'kr' })]);
 

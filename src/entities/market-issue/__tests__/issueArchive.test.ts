@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MS_PER_DAY } from '@/shared/config/time';
 import {
     ISSUE_INDEX_RECENT_DAYS,
     buildIssueIndexSections,
@@ -132,6 +133,35 @@ describe('issueMonthCounts', () => {
         expect(counts[0]?.lastChangedAt).toBe('2026-12-09T00:00:00Z');
     });
 
+    it('달의 변경 시각은 입력 순서와 상관없이 가장 늦은 값이다(늦은 이슈가 앞에 와도 덮이지 않는다)', () => {
+        const counts = issueMonthCounts([
+            item('late', '2026-12-02T00:00:00Z', {
+                modifiedAt: '2026-12-09T00:00:00Z',
+            }),
+            item('early', '2026-12-03T00:00:00Z', {
+                modifiedAt: '2026-12-04T00:00:00Z',
+            }),
+        ]);
+
+        expect(counts[0]?.lastChangedAt).toBe('2026-12-09T00:00:00Z');
+    });
+
+    it('처음 보도된 시각의 달이 읽히지 않는 이슈는 어느 달에도 세지 않는다', () => {
+        const counts = issueMonthCounts([
+            item('ok', '2026-12-02T00:00:00Z'),
+            item('broken-month', '2026-13-02T00:00:00Z'),
+        ]);
+
+        expect(counts).toEqual([
+            {
+                archive: { year: 2026, month: 12 },
+                total: 1,
+                indexable: 1,
+                lastChangedAt: '2026-12-02T00:00:00Z',
+            },
+        ]);
+    });
+
     it('이슈가 없으면 빈 배열이다', () => {
         expect(issueMonthCounts([])).toEqual([]);
     });
@@ -140,7 +170,7 @@ describe('issueMonthCounts', () => {
 describe('buildIssueIndexSections', () => {
     const NOW = new Date('2027-01-31T00:00:00Z');
     const daysAgo = (days: number) =>
-        new Date(NOW.getTime() - days * 86_400_000).toISOString();
+        new Date(NOW.getTime() - days * MS_PER_DAY).toISOString();
 
     it('활성 구역은 활성 목록의 순서를 따르고 최근 구역은 활성이 아닌 최근 이슈를 최근 순으로 둔다', () => {
         const items = [
@@ -175,6 +205,23 @@ describe('buildIssueIndexSections', () => {
         ).toEqual(['inside']);
     });
 
+    it('마지막 기사가 정확히 60일 전이면 최근 구역에 들고 1ms 앞서면 뺀다', () => {
+        const items = [
+            item('edge', daysAgo(90), {
+                lastSeen: daysAgo(ISSUE_INDEX_RECENT_DAYS),
+            }),
+            item('just-outside', daysAgo(90), {
+                lastSeen: new Date(
+                    NOW.getTime() - ISSUE_INDEX_RECENT_DAYS * MS_PER_DAY - 1
+                ).toISOString(),
+            }),
+        ];
+
+        expect(
+            buildIssueIndexSections(items, [], NOW).recent.map(i => i.slug)
+        ).toEqual(['edge']);
+    });
+
     it('전체 목록에 없는 활성 슬러그는 빠지고 같은 이슈가 두 구역에 나오지 않는다', () => {
         const items = [item('live', daysAgo(2), { lastSeen: daysAgo(0) })];
 
@@ -188,7 +235,7 @@ describe('buildIssueIndexSections', () => {
 describe('latestIndexableIssueChange', () => {
     const NOW = new Date('2027-01-31T00:00:00Z');
     const daysAgo = (days: number) =>
-        new Date(NOW.getTime() - days * 86_400_000).toISOString();
+        new Date(NOW.getTime() - days * MS_PER_DAY).toISOString();
 
     it('창 안의 색인 대상 이슈 중 가장 늦은 마지막 기사 시각이다', () => {
         const items = [
@@ -199,6 +246,35 @@ describe('latestIndexableIssueChange', () => {
         ];
 
         expect(latestIndexableIssueChange(items, NOW)).toBe(daysAgo(2));
+    });
+
+    it('입력 순서와 상관없이 가장 늦은 값이다(늦은 이슈가 앞에 와도 덮이지 않는다)', () => {
+        const items = [
+            item('late', daysAgo(5), { lastSeen: daysAgo(2) }),
+            item('early', daysAgo(30), { lastSeen: daysAgo(10) }),
+        ];
+
+        expect(latestIndexableIssueChange(items, NOW)).toBe(daysAgo(2));
+    });
+
+    it('마지막 기사가 정확히 60일 전인 이슈는 창 안이고 1ms 앞서면 창 밖이다', () => {
+        const edge = daysAgo(ISSUE_INDEX_RECENT_DAYS);
+        const outside = new Date(
+            NOW.getTime() - ISSUE_INDEX_RECENT_DAYS * MS_PER_DAY - 1
+        ).toISOString();
+
+        expect(
+            latestIndexableIssueChange(
+                [item('edge', daysAgo(90), { lastSeen: edge })],
+                NOW
+            )
+        ).toBe(edge);
+        expect(
+            latestIndexableIssueChange(
+                [item('outside', daysAgo(90), { lastSeen: outside })],
+                NOW
+            )
+        ).toBeNull();
     });
 
     it('값은 modifiedAt이고 창은 lastSeen으로 가른다', () => {

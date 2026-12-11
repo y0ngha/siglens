@@ -26,6 +26,11 @@ describe('formatReactionValue', () => {
         expect(formatReactionValue('us10y', -9.5)).toBe('-9bp');
     });
 
+    it('10년물 금리가 반올림하면 0이 되면 부호 없이 0bp다', () => {
+        expect(formatReactionValue('us10y', 0)).toBe('0bp');
+        expect(formatReactionValue('us10y', -0.4)).toBe('0bp');
+    });
+
     it('반올림하면 0이 되는 값에 -0.0%를 찍지 않는다', () => {
         expect(formatReactionValue('dxy', -0.04)).toBe('0.0%');
         expect(formatReactionValue('dxy', 0.04)).toBe('0.0%');

@@ -1,10 +1,7 @@
 import 'server-only';
 import type { LlmsMarketArticleEntry } from '@/app/api/llms/_lib/model';
 import { loadGuideCatalog } from '@/entities/guide/api';
-import {
-    GUIDE_MACRO_HUB_INDEX_MIN_ENTRIES,
-    isGuideCategoryIndexable,
-} from '@/entities/guide/types';
+import { isGuideCategoryIndexable } from '@/entities/guide/types';
 import {
     loadRecentKrArticlesStatic,
     loadRecentMarketArticlesStatic,
@@ -60,10 +57,7 @@ export async function loadLlmsMacroGuideIndexable(): Promise<boolean> {
         const count = catalog.entries.filter(
             entry => entry.category === 'macro' && entry.indexable
         ).length;
-        return (
-            count >= GUIDE_MACRO_HUB_INDEX_MIN_ENTRIES &&
-            isGuideCategoryIndexable('macro', count)
-        );
+        return isGuideCategoryIndexable('macro', count);
     } catch (error) {
         console.error('[llms] macro guide failed:', redactDbErrorForLog(error));
         return false;
