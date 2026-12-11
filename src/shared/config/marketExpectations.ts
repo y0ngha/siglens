@@ -58,11 +58,28 @@ export const EXPECTATIONS_DISPLAY_SOURCES: readonly ExpectationSource[] = [
 ];
 
 /**
- * 코인 파생 구역을 공개 화면에 낼지. Deribit·Binance·OKX의 데이터 재게시 약관 검토가 끝나기 전까지 `false`다 — 구역,
- * 메타 설명, FAQ 어디에도 코인 파생 값이 나오지 않는다. 검토를 마치면 `true`로 바꾼다(코드와 테스트는 그대로 둔다).
- * 시그렌즈 AI 도구의 `crypto` 주제와 분석 프롬프트의 출처는 이 값과 무관하다.
+ * 코인 파생(`crypto_derivs`: Deribit DVOL, Binance·OKX 펀딩비)을 다루는 단일 게이트. 2026-12-11 약관 검토 결과
+ * 상업 사이트가 이 값을 게시할 수 없어 `false`다.
+ *
+ * - Deribit 이용약관 4.6: 시장·파생 데이터는 개인 용도만, 서면 승인 없이 게시 금지.
+ * - OKX API Agreement 9.4: 공개 엔드포인트로 받아도 펀딩비를 포함한 시장 데이터의 게시·표시 금지.
+ * - Binance: 비상업 라이선스.
+ * AI가 쓴 문장 안에 값이 들어가는 것도 게시다.
+ *
+ * `false`일 때 꺼지는 것: 수집(`loadExpectations`가 Deribit·펀딩 어댑터를 부르지 않는다), 분석 프롬프트의 코인
+ * DVOL·펀딩비 블록(`deriveAnalysisMarketContext`·`buildAnalysisMarketContext`), 시그렌즈 AI `get_market_expectations`의
+ * `crypto` 주제(스키마에서 빠지고 직접 부르면 `available: false`), 공개 화면 구역(`CRYPTO_DERIVS_PUBLIC_DISPLAY`).
+ * 어댑터·매퍼·테스트는 그대로 둔다. 라이선스를 받으면 `true`로 바꾼다.
+ *
+ * 공개하려면 서면 승인이나 데이터 라이선스가 먼저다: Deribit은 약관 4.6이 적은 info@deribit.com, OKX는 API Agreement 9.4의
+ * 별도 데이터 라이선스 계약, Binance는 Binance Vision 약관 3.4의 엔터프라이즈 데이터 라이선스.
  */
-export const CRYPTO_DERIVS_PUBLIC_DISPLAY = false;
+export const CRYPTO_DERIVS_ENABLED = false;
+
+/**
+ * 코인 파생 구역을 공개 화면에 낼지. 위 게이트에 접혀 있다 — 구역, 메타 설명, FAQ 어디에도 코인 파생 값이 나오지 않는다.
+ */
+export const CRYPTO_DERIVS_PUBLIC_DISPLAY = CRYPTO_DERIVS_ENABLED;
 
 /**
  * `/market/expectations`의 코인 파생 구역에 보여도 되는 출처(Deribit 내재 변동성, Binance·OKX 펀딩비). 위 목록과 따로

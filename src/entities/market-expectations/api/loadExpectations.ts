@@ -47,6 +47,7 @@ import {
     CFTC_LOOKBACK_WEEKS,
     CFTC_TFF_CONTRACTS,
     CRYPTO_DERIVS_ASSETS,
+    CRYPTO_DERIVS_ENABLED,
     EVENT_ODDS_MAX_EVENTS_PER_TAG,
     FRED_CACHE_TTL_SECONDS,
     FRED_LOOKBACK_DAYS,
@@ -446,6 +447,16 @@ export async function loadExpectations(
         load: () => Promise<GroupLoad>
     ): Promise<GroupLoad> =>
         isolated(group, () => withAbort(group, signal, load));
+    /**
+     * 코인 파생은 `CRYPTO_DERIVS_ENABLED`가 꺼져 있으면 거래소를 부르지 않고 상태도 만들지 않는다(약관상 게시 불가).
+     * 상태가 없으면 알림·건강 점검도 이 출처를 실패로 세지 않는다.
+     */
+    const cryptoLoads = CRYPTO_DERIVS_ENABLED
+        ? [
+              guarded('deribit', () => loadDeribit(adapters, now)),
+              guarded('funding', () => loadFunding(adapters)),
+          ]
+        : [];
     const loads = await Promise.all([
         guarded('zq', () => loadZq(adapters, cache, now)),
         guarded('kalshi', () => loadKalshi(adapters, now)),
@@ -460,8 +471,7 @@ export async function loadExpectations(
                 loadCftc(adapters, now)
             )
         ),
-        guarded('deribit', () => loadDeribit(adapters, now)),
-        guarded('funding', () => loadFunding(adapters)),
+        ...cryptoLoads,
     ]);
     return {
         items: selectPrimary(loads.flatMap(load => [...load.items])),

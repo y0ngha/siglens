@@ -886,6 +886,25 @@ describe('runExpectations: 소스 건강과 알림', () => {
         );
     });
 
+    it('수집이 꺼진 코인 파생 단위는 옛 실패 기록이 남아 있어도 알리지 않는다', async () => {
+        const { deps, health, notify } = makeDeps({
+            load: vi.fn(async () => loaded({ items: ALL_GROUP_ITEMS })),
+        });
+        for (const group of ['deribit', 'funding'] as const) {
+            health.store.set(group, {
+                lastOkAt: hoursBefore(100),
+                failingSince: hoursBefore(99),
+            });
+        }
+
+        const result = await runExpectations(deps, HOURLY);
+
+        expect(notify).not.toHaveBeenCalled();
+        expect(result).toMatchObject({
+            alert: { status: 'ok', staleSources: [] },
+        });
+    });
+
     it('정상이던 소스는 오래 전 일이라도 알리지 않는다', async () => {
         const { deps, health, notify } = makeDeps({
             load: vi.fn(async () => loaded({ items: ALL_GROUP_ITEMS })),

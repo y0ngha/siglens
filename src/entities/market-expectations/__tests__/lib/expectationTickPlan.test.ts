@@ -1,4 +1,11 @@
-import { describe, expect, it } from 'vitest';
+vi.mock('@/shared/config/marketExpectations', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/shared/config/marketExpectations')
+    >()),
+    CRYPTO_DERIVS_ENABLED: true,
+}));
+
+import { describe, expect, it, vi } from 'vitest';
 import {
     isDailySnapshotWindow,
     planExpectationsTick,

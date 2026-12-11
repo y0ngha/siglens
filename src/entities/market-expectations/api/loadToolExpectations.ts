@@ -13,8 +13,9 @@ import {
     type ToolViewQuery,
 } from '@/entities/market-expectations/lib/expectationsToolView';
 import type { ExpectationFamily } from '@/entities/market-expectations/model';
+import { CRYPTO_DERIVS_ENABLED } from '@/shared/config/marketExpectations';
 
-/** 도구는 코인 파생까지 포함한 모든 가족을 읽는다(화면은 `crypto_derivs`를 그리지 않는다). */
+/** 도구는 표시 가능한 모든 가족을 읽는다. 코인 파생(`crypto_derivs`)은 `CRYPTO_DERIVS_ENABLED`가 켜졌을 때만 읽는다. */
 const TOOL_FAMILIES: readonly ExpectationFamily[] = [
     'policy_rate',
     'macro_print',
@@ -22,7 +23,7 @@ const TOOL_FAMILIES: readonly ExpectationFamily[] = [
     'event_odds',
     'bond_implied',
     'positioning',
-    'crypto_derivs',
+    ...(CRYPTO_DERIVS_ENABLED ? (['crypto_derivs'] as const) : []),
 ];
 
 export interface ToolExpectationsDeps {

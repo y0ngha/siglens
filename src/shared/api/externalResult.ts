@@ -1,5 +1,5 @@
 /**
- * 시장 기대 어댑터(Kalshi·Polymarket·FRED·CFTC·Deribit·펀딩비·Yahoo 연방기금 선물)가 공유하는 결과 형태.
+ * 시장 기대 어댑터(Kalshi·Polymarket·FRED·CFTC·Yahoo 연방기금 선물, 그리고 `CRYPTO_DERIVS_ENABLED`가 켜졌을 때만 쓰는 Deribit·펀딩비)가 공유하는 결과 형태.
  *
  * 어댑터는 던지지 않는다. 호출부(`market-pulse` 단계)가 소스마다 try/catch를 두지 않고도 한 소스의
  * 실패가 다음 소스를 막지 않게 하기 위해서다. 사유는 호출부가 알림·재시도·대체 소스를 고르는 데 쓴다.

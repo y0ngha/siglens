@@ -3,9 +3,20 @@ import type {
     AgentToolDefinition,
 } from '@y0ngha/siglens-core';
 import { EXPECTATION_TOPICS } from '@/entities/market-expectations/lib/expectationsToolView';
+import { CRYPTO_DERIVS_ENABLED } from '@/shared/config/marketExpectations';
 
 /** 도구 이름 — 실행기 등록·공개 API 제외 목록·라우팅 줄이 같은 값을 쓴다. */
 export const GET_MARKET_EXPECTATIONS_TOOL = 'get_market_expectations';
+
+/**
+ * 모델에 보이는 주제. `crypto`(DVOL·펀딩비)는 `CRYPTO_DERIVS_ENABLED`가 꺼져 있으면 스키마에서 뺀다 — 약관상 게시할 수
+ * 없는 값이라 모델이 그 주제를 고를 수 없게 한다.
+ */
+export const GET_MARKET_EXPECTATIONS_TOPICS = EXPECTATION_TOPICS.filter(
+    topic => CRYPTO_DERIVS_ENABLED || topic !== 'crypto'
+);
+
+const TOPIC_DESCRIPTION = `rates, macro (CPI, GDP), prices (index, yield, gold, bitcoin), events (shutdown), bonds (breakeven), positioning${CRYPTO_DERIVS_ENABLED ? ', crypto (volatility)' : ''}`;
 
 /**
  * `get_market_expectations` 도구 명세: 모델이 읽는 설명과 인자 스키마.
@@ -24,9 +35,8 @@ export const GET_MARKET_EXPECTATIONS_SPEC: AgentToolDefinition = {
         properties: {
             topic: {
                 type: 'string',
-                enum: [...EXPECTATION_TOPICS],
-                description:
-                    'rates, macro (CPI, GDP), prices (index, yield, gold, bitcoin), events (shutdown), bonds (breakeven), positioning, crypto (volatility)',
+                enum: [...GET_MARKET_EXPECTATIONS_TOPICS],
+                description: TOPIC_DESCRIPTION,
             },
             subject: {
                 type: 'string',

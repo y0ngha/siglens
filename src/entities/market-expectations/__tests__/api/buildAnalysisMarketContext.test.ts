@@ -1,3 +1,13 @@
+const gate = vi.hoisted(() => ({ on: true }));
+vi.mock('@/shared/config/marketExpectations', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/shared/config/marketExpectations')
+    >()),
+    get CRYPTO_DERIVS_ENABLED() {
+        return gate.on;
+    },
+}));
+
 const store = vi.hoisted(() => ({
     data: new Map<string, unknown>(),
     ttl: new Map<string, number>(),
@@ -19,7 +29,7 @@ vi.mock('@/shared/cache/redisClient', () => ({
     }),
 }));
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAnalysisMarketContext } from '@/entities/market-expectations/api/buildAnalysisMarketContext';
 import { mapKalshiEvent } from '@/entities/market-expectations/lib/mapKalshiEvent';
 import type { MarketExpectation } from '@/entities/market-expectations/model';
