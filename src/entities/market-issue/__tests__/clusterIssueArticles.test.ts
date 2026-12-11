@@ -1,3 +1,4 @@
+import * as core from '@y0ngha/siglens-core';
 import {
     clusterEventKey,
     clusterIssueArticles,
@@ -5,6 +6,15 @@ import {
     type OpenIssueForClustering,
 } from '../lib/clusterIssueArticles';
 import type { IssueClusterArticle } from '../model';
+
+vi.mock('@y0ngha/siglens-core', async importOriginal => {
+    const actual =
+        await importOriginal<typeof import('@y0ngha/siglens-core')>();
+    return {
+        ...actual,
+        mergeIssueClusters: vi.fn(actual.mergeIssueClusters),
+    };
+});
 
 /**
  * 2026-11-13 PPI·연준 기사와 2026-12-09 FOMC 기사를 DB에서 읽은 모양(발행처 원문, 모델이 지은 사건 키, 한국어 제목)으로 옮긴
@@ -227,6 +237,60 @@ describe('clusterIssueArticles', () => {
 
         expect(clusters).toHaveLength(1);
         expect(clusters[0]?.articles).toHaveLength(4);
+    });
+
+    it('이슈에 이어진 기사의 다수 주제가 저장된 주제와 달라도 기사 주제로 묶음을 판정한다', () => {
+        const clusters = clusterIssueArticles(
+            [
+                issue({
+                    id: 'issue-ppi',
+                    eventKey: 'us-ppi-2026-11',
+                    topic: 'fiscal',
+                    articles: [ppiNewYorkPost()],
+                }),
+            ],
+            [ppiCnbc()]
+        );
+
+        expect(clusters.map(c => c.issueId)).toEqual(['issue-ppi']);
+    });
+
+    it('이슈의 마지막 기사 시각이 다음 기사를 붙일 24시간 창의 기준이다(market 지정)', () => {
+        const stored = (): IssueClusterArticle => ({
+            id: 'late-1',
+            outlet: 'outlet-late-1',
+            publishedAt: new Date('2026-12-04T20:00:00Z'),
+            titleKo: '코스닥 매도 사이드카 발동 외국인 선물 투매',
+            topic: 'market_structure',
+            eventKey: null,
+        });
+        const incoming: IssueClusterArticle = {
+            id: 'late-2',
+            outlet: 'outlet-late-2',
+            publishedAt: new Date('2026-12-05T16:00:00Z'),
+            titleKo: '코스닥 매도 사이드카 발동, 개인 저가 매수 확대',
+            topic: 'market_structure',
+            eventKey: null,
+        };
+        const attachedAt = (articles: IssueClusterArticle[]) =>
+            clusterIssueArticles(
+                [
+                    {
+                        id: 'issue-late',
+                        eventKey: null,
+                        titleKo: '코스닥 매도 사이드카 발동 외국인 선물 투매',
+                        topic: 'market_structure',
+                        firstSeen: new Date('2026-12-04T00:00:00Z'),
+                        articles,
+                    },
+                ],
+                [incoming],
+                { market: 'kr' }
+            ).map(c => c.issueId);
+
+        // 첫 기사 40시간 뒤지만 마지막 기사 20시간 뒤라 붙는다. 기사가 없어 첫 기사 시각이 기준이면 24시간을 넘겨 새 묶음이 된다.
+        expect(attachedAt([stored()])).toEqual(['issue-late']);
+        expect(attachedAt([])).toEqual(['issue-late', null]);
     });
 
     it('입력 순서가 달라도 결과가 같다', () => {
@@ -491,6 +555,83 @@ describe('clusterIssueArticles: 합치기 단계(market 지정)', () => {
         expect(ids(clusters[0].newArticles)).toEqual(['n1', 'n2']);
         expect(clusters[1].newArticles).toEqual([]);
         expect(onStoredMerge).toHaveBeenCalledWith(['issue-1', 'issue-2']);
+    });
+
+    it('저장된 이슈가 하나뿐인 그룹이나 새 묶음끼리의 그룹은 onStoredMerge를 부르지 않는다', () => {
+        const onStoredMerge = vi.fn();
+
+        clusterIssueArticles(
+            [storedIssue('issue-1', storedArticles())],
+            freshArticles(),
+            { market: 'kr', onStoredMerge }
+        );
+        clusterIssueArticles([], [...storedArticles(), ...freshArticles()], {
+            market: 'kr',
+            onStoredMerge,
+        });
+
+        expect(onStoredMerge).not.toHaveBeenCalled();
+    });
+
+    it('합치기 단계에는 사건 키가 있는 값만 중복 없이 넘기고 기사 없는 열린 이슈는 빼고 넘긴다', () => {
+        const [first, second] = freshArticles();
+        const lonely = sidecar(
+            'lonely',
+            '2026-12-04T05:40:00Z',
+            '전혀 다른 일본 증시 소식',
+            'jp-lonely-2026-12'
+        );
+
+        clusterIssueArticles(
+            [
+                storedIssue('issue-1', storedArticles()),
+                {
+                    id: 'issue-empty',
+                    eventKey: 'kr-empty',
+                    titleKo: '기사가 없는 이슈',
+                    topic: 'market_structure',
+                    firstSeen: new Date('2026-12-04T04:00:00Z'),
+                    articles: [],
+                },
+            ],
+            [first, second, lonely],
+            { market: 'kr' }
+        );
+
+        expect(core.mergeIssueClusters).toHaveBeenCalledWith(
+            [
+                {
+                    id: 'issue-1',
+                    articles: storedArticles().map(({ titleKo, topic }) => ({
+                        titleKo,
+                        topic,
+                    })),
+                    firstSeenAt: '2026-12-04T05:00:00.000Z',
+                    lastSeenAt: '2026-12-04T05:15:00.000Z',
+                    eventKeys: ['kr-x'],
+                },
+                {
+                    id: 'new-2',
+                    articles: [first, second].map(({ titleKo, topic }) => ({
+                        titleKo,
+                        topic,
+                    })),
+                    firstSeenAt: '2026-12-04T05:20:00.000Z',
+                    lastSeenAt: '2026-12-04T05:30:00.000Z',
+                    eventKeys: [],
+                },
+                {
+                    id: 'new-3',
+                    articles: [
+                        { titleKo: lonely.titleKo, topic: lonely.topic },
+                    ],
+                    firstSeenAt: '2026-12-04T05:40:00.000Z',
+                    lastSeenAt: '2026-12-04T05:40:00.000Z',
+                    eventKeys: ['jp-lonely-2026-12'],
+                },
+            ],
+            'kr'
+        );
     });
 
     it('48시간보다 오래된 저장 이슈는 같은 사건 키여도 새 기사를 받지 않는다(market 지정)', () => {

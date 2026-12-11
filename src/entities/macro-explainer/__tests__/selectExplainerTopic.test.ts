@@ -240,6 +240,18 @@ describe('queryMatchesTopic', () => {
     it('다른 용어는 가리키지 않는다', () => {
         expect(queryMatchesTopic('골든크로스 뜻', cpi)).toBe(false);
     });
+
+    it('기호뿐이라 정규화하면 비는 이름은 어떤 질의도 가리키지 않는다', () => {
+        const punctuationAlias = topic({
+            key: 'cpi',
+            titleKo: '소비자물가지수(CPI)',
+            aliases: ['·', '()'],
+        });
+
+        expect(queryMatchesTopic('골든크로스 뜻', punctuationAlias)).toBe(
+            false
+        );
+    });
 });
 
 describe('demandedTopicKeys', () => {

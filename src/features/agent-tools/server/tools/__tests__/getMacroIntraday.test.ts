@@ -15,7 +15,10 @@ vi.mock('@/shared/lib/logToolDegrade', () => ({
 }));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { findCoMovements } from '@/entities/macro-snapshot/lib/coMovement';
+import {
+    findCoMovements,
+    type CoMovementResult,
+} from '@/entities/macro-snapshot/lib/coMovement';
 import type { MacroSnapshotRow } from '@/entities/macro-snapshot/model';
 import {
     INTRADAY_EPISODES_MAX,
@@ -24,7 +27,10 @@ import {
 } from '@/features/agent-tools/lib/macroIntradayView';
 import { MACRO_QUOTES_RESULT_MAX_CHARS } from '@/features/agent-tools/lib/truncate';
 import { getMacroQuotesTool } from '@/features/agent-tools/server/tools/getMacroQuotes';
-import { MACRO_SLOT_MS } from '@/shared/config/macroPulse';
+import {
+    MACRO_SLOT_MS,
+    MACRO_SNAPSHOT_RETENTION_MS,
+} from '@/shared/config/macroPulse';
 import { defined } from '@/shared/test-utils/defined';
 import {
     arrayAt,
@@ -190,6 +196,35 @@ describe('get_macro_quotes 하루 모드', () => {
         expect(readAllInstruments).toHaveBeenCalledTimes(1);
     });
 
+    it('하루가 막 시작된 순간(지금이 현지 0시 정각)의 날짜는 아직 읽는다(경계)', async () => {
+        readAllInstruments.mockResolvedValue([]);
+        vi.setSystemTime(new Date('2026-12-09T15:00:00.000Z'));
+
+        const result = await getMacroQuotesTool(
+            { intradayDate: '2026-12-10' },
+            ctx,
+            rt
+        );
+
+        expect(readAllInstruments).toHaveBeenCalledTimes(1);
+        expect(stringAt(result, 'reason')).toBe('no_snapshots_for_date');
+    });
+
+    it('하루의 끝이 보관 한도와 정확히 같은 날짜는 읽는다(경계)', async () => {
+        readAllInstruments.mockResolvedValue([]);
+        // 2026-11-10 KST 하루의 끝 = 2026-11-10T15:00Z.
+        vi.setSystemTime(
+            new Date(
+                Date.parse('2026-11-10T15:00:00.000Z') +
+                    MACRO_SNAPSHOT_RETENTION_MS
+            )
+        );
+
+        await getMacroQuotesTool({ intradayDate: '2026-11-10' }, ctx, rt);
+
+        expect(readAllInstruments).toHaveBeenCalledTimes(1);
+    });
+
     it('아직 오지 않은 날짜는 date_in_future와 오늘 날짜를 알린다', async () => {
         const result = await getMacroQuotesTool(
             { intradayDate: '2026-12-12' },
@@ -203,6 +238,7 @@ describe('get_macro_quotes 하루 모드', () => {
     });
 
     it.each([
+        [{ intradayDate: ['2026-12-10'] }],
         [{ intradayDate: '2026-02-30' }],
         [{ intradayDate: '12/10' }],
         [{ intradayDate: 20261210 }],
@@ -286,5 +322,33 @@ describe('buildIntradayView', () => {
         expect(view.slotsOmitted).toBe(11 - INTRADAY_SLOTS_MAX);
         const times = view.slots.map(s => s.at);
         expect(times).toEqual(times.toSorted());
+    });
+
+    it('슬롯이 상한을 넘으면 지표를 많이 넘은 순으로, 같으면 이른 순으로 남기고 시간 순으로 돌려준다', () => {
+        const counts = [3, 5, 4, 5, 3, 4, 3];
+        // 일부러 늦은 슬롯부터 넣어, 같은 개수끼리의 순서를 입력 순서가 아니라 시각이 정하게 한다.
+        const slots = counts
+            .map((breachCount, n) => ({
+                slotAt: slotAt(n),
+                moves: [],
+                breachCount,
+                groupCount: 2,
+            }))
+            .toReversed();
+        const result: CoMovementResult = {
+            slotsRead: 7,
+            firstSlot: slotAt(0),
+            lastSlot: slotAt(6),
+            slots,
+            episodes: [],
+        };
+
+        const view = buildIntradayView(result, 'Asia/Seoul');
+
+        expect(view.slots.map(s => s.at)).toEqual(
+            [0, 1, 2, 3, 5].map(n => slotAt(n).toISOString())
+        );
+        expect(view.slots.map(s => s.breachedCount)).toEqual([3, 5, 4, 5, 4]);
+        expect(view.slotsOmitted).toBe(2);
     });
 });
