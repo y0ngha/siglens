@@ -73,12 +73,15 @@ import {
 } from '@/shared/config/time';
 import {
     ISSUE_LIST_CACHE_SECONDS,
+    ISSUE_LIST_LIMIT,
     MARKET_ISSUE_PAGE_CACHE_SECONDS,
     loadActiveIssueSummaries,
     loadActiveIssuesStatic,
     loadIssuePageStatic,
     loadIssueMonthStatic,
     loadIssueSitemapItemsStatic,
+    loadAllIssueMonthStatic,
+    loadAllPublicIssueListStatic,
     loadPublicIssueListStatic,
     loadPublicIssueSlugSet,
     loadPublicIssueSlugsStatic,
@@ -499,6 +502,15 @@ describe('loadIssueMonthStatic', () => {
         });
     });
 
+    it('미검증 행은 저장소가 잘못 줘도 보관함에 오르지 않는다', async () => {
+        listPublicFirstSeenBetween.mockResolvedValue([unbriefedIssueRecord()]);
+
+        await expect(loadIssueMonthStatic('us', 2026, 12)).resolves.toEqual({
+            status: 'found',
+            value: [],
+        });
+    });
+
     it('달과 시장이 다르면 캐시 항목이 다르다', async () => {
         listPublicFirstSeenBetween.mockResolvedValue([]);
 
@@ -521,5 +533,81 @@ describe('loadIssueMonthStatic', () => {
         await expect(loadIssueMonthStatic('us', 2026, 11)).resolves.toEqual({
             status: 'degraded',
         });
+    });
+});
+
+describe('두 시장을 합친 읽기', () => {
+    const usIssue = () => issueRecord({ slug: 'us-a-20261210' });
+    const krIssue = () => issueRecord({ slug: 'kr-b-20261210' });
+
+    describe('loadAllPublicIssueListStatic', () => {
+        it('미국 목록 뒤에 한국 목록을 이어 시장을 붙여 돌려준다', async () => {
+            listPublicSince.mockImplementation(async (market: string) =>
+                market === 'us' ? [usIssue()] : [krIssue()]
+            );
+
+            const load = await loadAllPublicIssueListStatic();
+
+            expect(load.status).toBe('found');
+            if (load.status !== 'found') return;
+            expect(load.value.map(item => [item.slug, item.market])).toEqual([
+                ['us-a-20261210', 'us'],
+                ['kr-b-20261210', 'kr'],
+            ]);
+        });
+
+        it.each(['us', 'kr'] as const)(
+            '%s 읽기만 실패해도 한 시장만 빠진 목록을 내지 않고 degraded다',
+            async failing => {
+                listPublicSince.mockImplementation(async (market: string) => {
+                    if (market === failing) throw new Error('db down');
+                    return [usIssue()];
+                });
+
+                await expect(loadAllPublicIssueListStatic()).resolves.toEqual({
+                    status: 'degraded',
+                });
+            }
+        );
+    });
+
+    describe('loadAllIssueMonthStatic', () => {
+        it('두 시장의 그 달 보관함을 미국 먼저 이어 돌려주고 같은 달을 읽는다', async () => {
+            listPublicFirstSeenBetween.mockImplementation(
+                async (market: string) =>
+                    market === 'us' ? [usIssue()] : [krIssue()]
+            );
+
+            const load = await loadAllIssueMonthStatic(2026, 11);
+
+            expect(load.status).toBe('found');
+            if (load.status !== 'found') return;
+            expect(load.value.map(item => [item.slug, item.market])).toEqual([
+                ['us-a-20261210', 'us'],
+                ['kr-b-20261210', 'kr'],
+            ]);
+            expect(listPublicFirstSeenBetween).toHaveBeenCalledWith(
+                'kr',
+                new Date('2026-11-01T00:00:00Z'),
+                new Date('2026-12-01T00:00:00Z'),
+                ISSUE_LIST_LIMIT
+            );
+        });
+
+        it.each(['us', 'kr'] as const)(
+            '%s 읽기만 실패해도 degraded다',
+            async failing => {
+                listPublicFirstSeenBetween.mockImplementation(
+                    async (market: string) => {
+                        if (market === failing) throw new Error('db down');
+                        return [usIssue()];
+                    }
+                );
+
+                await expect(
+                    loadAllIssueMonthStatic(2026, 12)
+                ).resolves.toEqual({ status: 'degraded' });
+            }
+        );
     });
 });

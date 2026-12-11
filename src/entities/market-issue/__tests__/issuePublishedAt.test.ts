@@ -100,6 +100,23 @@ describe('issueModifiedAt', () => {
         expect(issueModifiedAt(issue)).toBe('2026-12-10T14:00:00.000Z');
     });
 
+    it('같은 시각이 겹치면 먼저 놓인 값(마지막 기사 시각)을 그대로 돌려준다', () => {
+        const issue = issueRecord({
+            lastSeen: new Date('2026-12-10T14:00:00Z'),
+        });
+        const tied = {
+            ...issue,
+            verification: {
+                ...issue.verification,
+                // 같은 시각을 밀리초 없이 적은 표기다. 값은 lastSeen의 표기를 따라야 한다.
+                explainer: explainer('2026-12-10T14:00:00Z'),
+            },
+        };
+
+        expect(issueModifiedAt(tied)).toBe(issue.lastSeen);
+        expect(issueModifiedAt(tied)).not.toBe('2026-12-10T14:00:00Z');
+    });
+
     it('읽을 수 없는 해설 시각은 건너뛴다', () => {
         const issue = issueRecord();
         const broken = {

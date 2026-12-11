@@ -514,6 +514,33 @@ describe('runMarketPulse', () => {
             expect(newsBudget.total()).toBe(3);
         });
 
+        it('카운터에는 한국 보강만 한국 몫으로 더하고 다른 카테고리는 범위 없이 더한다', async () => {
+            const record = vi.fn(async () => {});
+            const deps = makeDeps({
+                newsBudget: { used: async () => 0, record },
+            });
+            vi.mocked(deps.issues.isKrEnabled).mockReturnValue(true);
+            vi.mocked(deps.ingestNews).mockImplementation(async category => ({
+                status: 'ok',
+                fetched: 10,
+                changed: 1,
+                analyzed: category === 'kr' ? 3 : 5,
+                pending: 0,
+                enriched: 10,
+            }));
+
+            await run(deps, OFF_PEAK);
+
+            expect(record).toHaveBeenCalledWith(expect.any(Date), 3, 'kr');
+            expect(record).toHaveBeenCalledWith(expect.any(Date), 5, undefined);
+            expect(record).not.toHaveBeenCalledWith(
+                expect.any(Date),
+                3,
+                undefined
+            );
+            expect(record).not.toHaveBeenCalledWith(expect.any(Date), 5, 'kr');
+        });
+
         it('한국 뉴스는 자기 하루 몫(200)에 닿으면 전체 상한이 남아도 보강하지 않는다', async () => {
             const newsBudget = memoryBudget();
             await newsBudget.record(OFF_PEAK, 200, 'kr');

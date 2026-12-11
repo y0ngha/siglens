@@ -130,4 +130,18 @@ describe('loadMarketHubItemsStatic', () => {
         expect(hub.status).toBe('degraded');
         expect(hub.items).toHaveLength(1);
     });
+
+    it('마감 목록만 읽지 못해도 degraded이고 개장 전 글은 그대로 돌려준다', async () => {
+        loadRecentKrArticlesStatic.mockResolvedValue({ status: 'degraded' });
+        loadRecentKrPreopenArticlesStatic.mockResolvedValue(
+            found([item('kr', 'preopen', '2026-12-11')])
+        );
+
+        const hub = await loadMarketHubItemsStatic('kr');
+
+        expect(hub.status).toBe('degraded');
+        expect(hub.items.map(entry => entry.id)).toEqual([
+            'kr-preopen-2026-12-11',
+        ]);
+    });
 });

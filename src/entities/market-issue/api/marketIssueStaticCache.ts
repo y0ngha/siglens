@@ -77,7 +77,7 @@ const PUBLIC_SLUGS_LIMIT = 2000;
 export const ISSUE_LIST_CACHE_SECONDS = SECONDS_PER_HOUR;
 
 /** 공개 이슈 목록을 읽는 상한. 주 2~5건이라 한참 위이고 항목이 가벼워 데이터 캐시 한도(2MB)에 든다. */
-const ISSUE_LIST_LIMIT = 1000;
+export const ISSUE_LIST_LIMIT = 1000;
 
 /** 이슈 한 건의 페이지 데이터. */
 export interface IssuePageData {

@@ -199,6 +199,44 @@ describe('MarketIssuesIndexPage', () => {
         ).toBeInTheDocument();
     });
 
+    it('최근 이슈가 없으면 최근 구역만 빠진다', async () => {
+        await renderIndex({ active: [item('live-20261210')] });
+
+        expect(
+            screen.queryByRole('heading', { name: t.indexRecentHeading })
+        ).toBeNull();
+        expect(
+            screen.getByRole('heading', { name: t.indexActiveHeading })
+        ).toBeInTheDocument();
+    });
+
+    it('이슈가 있으면 빈 화면 문구와 링크를 그리지 않는다', async () => {
+        await renderIndex({ active: [item('live-20261210')] });
+
+        expect(screen.queryByText(t.indexEmpty)).toBeNull();
+        expect(
+            screen.queryByRole('link', { name: new RegExp(t.indexEmptyLink) })
+        ).toBeNull();
+    });
+
+    it('시장 구역은 첫 구역만 위 간격이 좁고 뒤 구역은 넓다', async () => {
+        await renderIndex({
+            active: [item('us-live-20261210')],
+            kr: { active: [item('kr-live-20261212', { market: 'kr' })] },
+        });
+
+        const usSection = screen
+            .getByRole('heading', { name: t.marketHeadingUs })
+            .closest('section') as HTMLElement;
+        const krSection = screen
+            .getByRole('heading', { name: t.marketHeadingKr })
+            .closest('section') as HTMLElement;
+        expect(usSection).toHaveClass('mt-8');
+        expect(usSection).not.toHaveClass('mt-12');
+        expect(krSection).toHaveClass('mt-12');
+        expect(krSection).not.toHaveClass('mt-8');
+    });
+
     it('이슈가 하나도 없으면 한 문장과 /market 링크로 끝난다', async () => {
         await renderIndex({});
 

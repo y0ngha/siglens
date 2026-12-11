@@ -81,6 +81,30 @@ describe('loadLlmsLatestCloseArticles', () => {
         expect(entries.map(entry => entry.slug)).toEqual(['2026-12-09']);
     });
 
+    it('한 시장에 색인 대상 글이 없어도 다른 시장의 글은 싣는다(그 시장만 빠진다)', async () => {
+        mocks.loadRecentMarketArticlesStatic.mockResolvedValue(
+            found(marketArticleListItem({ indexable: false }))
+        );
+        mocks.loadRecentKrArticlesStatic.mockResolvedValue(
+            found(
+                marketArticleListItem({
+                    market: 'kr',
+                    slug: '2026-12-11',
+                    sessionDate: '2026-12-11',
+                    title: '12월 11일 코스피 마감',
+                })
+            )
+        );
+
+        await expect(loadLlmsLatestCloseArticles()).resolves.toEqual([
+            {
+                market: 'kr',
+                slug: '2026-12-11',
+                title: '12월 11일 코스피 마감',
+            },
+        ]);
+    });
+
     it('색인 대상 글이 없거나 한 시장을 못 읽어도 나머지는 싣고 던지지 않는다', async () => {
         mocks.loadRecentMarketArticlesStatic.mockResolvedValue(
             found(marketArticleListItem({ indexable: false }))
@@ -139,6 +163,8 @@ describe('loadLlmsMacroGuideIndexable', () => {
     it('카탈로그가 없거나 읽다 던지면 거짓이다', async () => {
         mocks.loadGuideCatalog.mockResolvedValueOnce(null);
         await expect(loadLlmsMacroGuideIndexable()).resolves.toBe(false);
+        // 카탈로그가 없는 것은 오류가 아니라 정상 분기라 오류 로그를 남기지 않는다.
+        expect(console.error).not.toHaveBeenCalled();
 
         mocks.loadGuideCatalog.mockRejectedValueOnce(new Error('db down'));
         await expect(loadLlmsMacroGuideIndexable()).resolves.toBe(false);

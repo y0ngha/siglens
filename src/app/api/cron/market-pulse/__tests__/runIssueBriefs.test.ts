@@ -69,7 +69,7 @@ function makeDeps(options: Options = {}) {
                 : (options.needing ?? [])
         ),
         listIssueArticles: vi.fn(
-            async () => options.articles ?? timelineArticles(5)
+            async (_issueId: string) => options.articles ?? timelineArticles(5)
         ),
         listPublicSince: vi.fn(async () => {
             if (options.recentFails === true) throw new Error('db down');
@@ -193,6 +193,31 @@ describe('runIssueBriefs', () => {
             expect(vi.mocked(brief.revalidateIssue).mock.calls).toEqual([
                 ['kr-1'],
                 ['kr-2'],
+            ]);
+        });
+
+        it('한국 자리 뒤의 미국 후보도 이어진다: 앞선 미국 후보가 예산을 못 쓰면 다음 미국 후보가 그 자리를 쓴다', async () => {
+            const { deps, brief, repo } = makeDeps({
+                needing: [issue('us-1'), issue('us-2'), issue('us-3')],
+                needingKr: [krIssue('kr-1')],
+            });
+            // us-1은 이어진 기사가 없어 모델을 부르지 않고 예산도 쓰지 않는다.
+            vi.mocked(repo.listIssueArticles).mockImplementation(async id =>
+                id === 'us-1' ? [] : timelineArticles(5)
+            );
+
+            const summary = await run(
+                deps,
+                OFF_PEAK,
+                () => false,
+                () => true,
+                ['us', 'kr']
+            );
+
+            expect(summary.attempted).toBe(2);
+            expect(vi.mocked(brief.revalidateIssue).mock.calls).toEqual([
+                ['kr-1'],
+                ['us-2'],
             ]);
         });
 

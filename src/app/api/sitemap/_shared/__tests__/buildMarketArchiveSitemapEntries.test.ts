@@ -93,6 +93,12 @@ describe('buildMarketMonthSitemapEntries', () => {
         ]);
     });
 
+    it('색인 대상 글이 0편인 달은 변경 시각이 남아 있어도 싣지 않는다', () => {
+        expect(
+            buildMarketMonthSitemapEntries('us', [count({ indexable: 0 })])
+        ).toEqual([]);
+    });
+
     it('시장이 주소에 들어간다', () => {
         expect(
             buildMarketMonthSitemapEntries('kr', [count()]).map(

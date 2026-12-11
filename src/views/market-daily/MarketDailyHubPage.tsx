@@ -107,46 +107,44 @@ export async function MarketDailyHubPage({
                                 <ArticleRowList items={earlier} t={t} />
                             </section>
                         )}
-                        {markets.length > 0 && (
-                            <nav
-                                lang="ko"
-                                aria-labelledby="market-daily-markets-heading"
-                                className="mt-10"
+                        <nav
+                            lang="ko"
+                            aria-labelledby="market-daily-markets-heading"
+                            className="mt-10"
+                        >
+                            <h2
+                                id="market-daily-markets-heading"
+                                className={HEADING_SECTION}
                             >
-                                <h2
-                                    id="market-daily-markets-heading"
-                                    className={HEADING_SECTION}
-                                >
-                                    {t('hubMarketsHeading')}
-                                </h2>
-                                <ul className="mt-3">
-                                    {markets.map(market => (
-                                        <li
-                                            key={market}
-                                            className="border-t border-secondary-700 first:border-t-0"
+                                {t('hubMarketsHeading')}
+                            </h2>
+                            <ul className="mt-3">
+                                {markets.map(market => (
+                                    <li
+                                        key={market}
+                                        className="border-t border-secondary-700 first:border-t-0"
+                                    >
+                                        <Link
+                                            href={marketDailyMarketHubPath(
+                                                market
+                                            )}
+                                            prefetch={false}
+                                            className={ROW_LINK_CLASSES}
                                         >
-                                            <Link
-                                                href={marketDailyMarketHubPath(
-                                                    market
-                                                )}
-                                                prefetch={false}
-                                                className={ROW_LINK_CLASSES}
-                                            >
-                                                <span className="min-w-0 flex-1 text-sm font-medium text-secondary-100">
-                                                    {t('marketHubTitle', {
-                                                        market: marketName(
-                                                            market,
-                                                            t
-                                                        ),
-                                                    })}
-                                                </span>
-                                                <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </nav>
-                        )}
+                                            <span className="min-w-0 flex-1 text-sm font-medium text-secondary-100">
+                                                {t('marketHubTitle', {
+                                                    market: marketName(
+                                                        market,
+                                                        t
+                                                    ),
+                                                })}
+                                            </span>
+                                            <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
                         {/*
                          * 이 화면의 유일한 채움 버튼. 카드는 하이드레이션 뒤에 열릴 때만 나타나므로 **맨 끝**에 둔다 — 아래에 아무것도 없어
                          * 늦게 열려도 다른 내용이 밀리지 않는다(`DESIGN.md#DS-5`, 목록 위에 두면 CLS가 났다). 최신 시황과 지난 글을 읽은 뒤에

@@ -68,6 +68,13 @@ describe('createRedisNewsBudget', () => {
         expect(mocks.exec).toHaveBeenCalledTimes(1);
     });
 
+    it('범위 없는 기록은 전체 카운터에 한 번만 더한다(같은 키를 두 번 세지 않는다)', async () => {
+        await createRedisNewsBudget().record(NOW, 6);
+
+        expect(mocks.incrby).toHaveBeenCalledTimes(1);
+        expect(mocks.expire).toHaveBeenCalledTimes(1);
+    });
+
     it('한국 몫은 한국 키를 읽고, 기록은 전체와 한국 키에 함께 더한다', async () => {
         mocks.get.mockResolvedValue(7);
         const budget = createRedisNewsBudget();

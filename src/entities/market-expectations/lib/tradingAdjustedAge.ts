@@ -11,7 +11,7 @@ import {
  * 이보다 오래된 값은 휴장 보정을 하지 않고 나이 그대로 돌려준다. 연속 휴장은 길어야 나흘(연말·신정 주간)이라 보름이면
  * 어떤 휴장 구간도 덮고, 상한이 있어야 아주 오래된 값에서 달력 순회가 길어지지 않는다.
  */
-const MAX_ADJUSTED_SPAN_DAYS = 14;
+export const MAX_ADJUSTED_SPAN_DAYS = 14;
 
 const nextIsoDate = (isoDate: string): string =>
     toUtcIsoDate(new Date(Date.parse(`${isoDate}T00:00:00Z`) + MS_PER_DAY));
@@ -30,14 +30,16 @@ export function tradingAdjustedAgeMs(asOfMs: number, nowMs: number): number {
     const ageMs = nowMs - asOfMs;
     // 읽을 수 없는 시각(NaN)은 달력 순회에 넣지 않고 그대로 돌려줘 호출부의 유한성 검사가 걸러 낸다.
     if (!Number.isFinite(ageMs)) return ageMs;
-    if (ageMs <= 0 || ageMs > MAX_ADJUSTED_SPAN_DAYS * MS_PER_DAY) return ageMs;
+    if (ageMs > MAX_ADJUSTED_SPAN_DAYS * MS_PER_DAY) return ageMs;
     const spec = US_EQUITY_SESSION;
     if (spec.kind !== 'scheduled') return ageMs;
 
     const lastDate = zonedDate(new Date(nowMs), spec.timeZone);
     let date = zonedDate(new Date(asOfMs), spec.timeZone);
     let closedMs = 0;
-    // 날짜 비교는 `YYYY-MM-DD` 사전식이 곧 시간순이다. 상한은 방어용이다(위 조기 반환이 이미 구간을 제한한다).
+    // 날짜 비교는 `YYYY-MM-DD` 사전식이 곧 시간순이다. `asOf`가 `now`보다 늦으면(음수 나이) 순회가 한 날짜도 못 돌거나 같은 날
+    // 안에서 0을 더하고 끝나 음수 나이가 그대로 나온다. 걸음 수 상한은 방어용이다: 위 조기 반환이 구간을 제한하지만, 달력 변환
+    // 함수가 날짜를 앞으로 보내지 못하는 입력(깨진 날짜 문자열)을 받아도 순회가 끝나게 한다.
     for (
         let step = 0;
         date <= lastDate && step <= MAX_ADJUSTED_SPAN_DAYS + 1;

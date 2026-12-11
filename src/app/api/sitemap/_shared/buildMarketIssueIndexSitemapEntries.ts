@@ -41,7 +41,8 @@ export function buildMarketIssueIndexSitemapEntries(
                   ),
               ];
     const months = issueMonthCounts(items).flatMap(count => {
-        if (count.indexable === 0 || count.lastChangedAt === null) return [];
+        // 색인 대상 이슈가 없는 달은 `lastChangedAt`이 `null`이다(`issueMonthCounts`).
+        if (count.lastChangedAt === null) return [];
         const lastModified = new Date(count.lastChangedAt);
         if (Number.isNaN(lastModified.getTime())) return [];
         return [

@@ -31,6 +31,7 @@ import type { MarketArticleListItem } from '@/entities/market-article/model';
 import { MARKET_RSS_FEED_URL } from '@/shared/config/rssFeed';
 import { SITE_URL } from '@/shared/lib/seo';
 import { MarketDailyMarketHubPage } from '@/views/market-daily/MarketDailyMarketHubPage';
+import ko from '../../../../../../messages/ko.json';
 import MarketDailyKrHubRoute, * as krPage from '../kr/page';
 import MarketDailyUsHubRoute, * as usPage from '../us/page';
 
@@ -67,6 +68,7 @@ const CASES = [
         route: MarketDailyUsHubRoute,
         page: usPage,
         title: '미국 증시 마감 시황 모음',
+        description: ko.app.market.daily.marketHubDescriptionUs,
         hubUrl: `${SITE_URL}/market/daily/us`,
         published: marketArticleListItem(),
         articleUrl: `${SITE_URL}/market/daily/us/2026-12-09`,
@@ -77,6 +79,7 @@ const CASES = [
         route: MarketDailyKrHubRoute,
         page: krPage,
         title: '코스피 마감 시황 모음',
+        description: ko.app.market.daily.marketHubDescriptionKr,
         hubUrl: `${SITE_URL}/market/daily/kr`,
         published: toArticleListItem(
             krCloseArticleDbRow({
@@ -150,6 +153,14 @@ describe.each(CASES)('시장 허브 라우트: $market', testCase => {
         });
         expect(metadata.alternates).not.toHaveProperty('types');
         expect(metadata.alternates?.canonical).toBe(testCase.hubUrl);
+    });
+
+    it('설명은 그 시장의 문구이고 다른 시장의 문구가 아니다', async () => {
+        hub('found', [testCase.published]);
+
+        const metadata = await testCase.page.generateMetadata(params());
+
+        expect(metadata.description).toBe(testCase.description);
     });
 
     it('사이트맵 창(60일) 밖의 옛 글만 색인 대상이면 noindex다(사이트맵에 없는 허브를 색인하라고 하지 않는다)', async () => {
@@ -255,6 +266,14 @@ describe.each(CASES)('시장 허브 라우트: $market', testCase => {
         ]);
     });
 
+    it('CollectionPage 설명도 그 시장의 문구다', async () => {
+        hub('found', [testCase.published]);
+
+        const data = collectJsonLdData(await testCase.route(params()));
+
+        expect(data[0]).toMatchObject({ description: testCase.description });
+    });
+
     it('noindex 허브와 다른 로케일 화면은 구조화 데이터를 내지 않는다', async () => {
         hub('found', [DATA_ONLY({})]);
         expect(collectJsonLdData(await testCase.route(params()))).toEqual([]);
@@ -274,6 +293,33 @@ describe.each(CASES)('시장 허브 라우트: $market', testCase => {
         expect(mocks.shortenRevalidateForRuntimeDegrade).toHaveBeenCalledTimes(
             1
         );
+    });
+
+    it('읽을 수 없는 월 키는 달 링크에서 뺀다', async () => {
+        hub('found', [testCase.published]);
+        mocks.loadMonthCountsStatic.mockResolvedValue({
+            status: 'found',
+            value: [
+                {
+                    month: 'not-a-month',
+                    total: 1,
+                    indexable: 1,
+                    lastChangedAt: null,
+                },
+                {
+                    month: '2026-12',
+                    total: 2,
+                    indexable: 2,
+                    lastChangedAt: null,
+                },
+            ],
+        });
+
+        const tree = await testCase.route(params());
+
+        expect(find(tree, MarketDailyMarketHubPage)?.props).toMatchObject({
+            months: [{ year: 2026, month: 12 }],
+        });
     });
 
     it('월 목록을 못 읽어도 달 링크만 빠진다(재생성 주기를 낮추지 않는다)', async () => {

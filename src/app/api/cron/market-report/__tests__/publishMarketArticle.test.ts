@@ -481,6 +481,64 @@ describe('publishMarketArticle: 다른 종류 글과의 근접 중복', () => {
         expect(outcome.indexable).toBe(true);
     });
 
+    it.each([
+        ['종류만 다르고 시장은 같은', { kind: 'preopen', market: 'us' }],
+        ['시장만 다르고 종류는 같은', { kind: 'close', market: 'kr' }],
+    ] as const)('%s 글도 비교한다', async (_label, overrides) => {
+        const { deps } = depsWith([otherKind(LONG_NARRATIVE, 8, overrides)]);
+
+        const outcome = await publishMarketArticle(deps, input());
+
+        expect(outcome.seo.reasons).toEqual(['too_similar_cross_kind']);
+        expect(outcome.seo.crossKindSimilarity).toBeGreaterThanOrEqual(
+            NARRATIVE_SIMILARITY_THRESHOLD
+        );
+    });
+
+    it('창의 앞 끝(정확히 36시간 전)에 발행된 글은 비교하고 1ms 앞선 글은 비교하지 않는다', async () => {
+        const edge = otherKind(LONG_NARRATIVE, 0, {
+            publishedAt: new Date(
+                NOW.getTime() - CROSS_KIND_WINDOW_MS
+            ).toISOString(),
+        });
+        const justBefore = otherKind(LONG_NARRATIVE, 0, {
+            publishedAt: new Date(
+                NOW.getTime() - CROSS_KIND_WINDOW_MS - 1
+            ).toISOString(),
+        });
+
+        const atEdge = await publishMarketArticle(
+            depsWith([edge]).deps,
+            input()
+        );
+        const beforeEdge = await publishMarketArticle(
+            depsWith([justBefore]).deps,
+            input()
+        );
+
+        expect(atEdge.seo.crossKindSimilarity).not.toBeNull();
+        expect(beforeEdge.seo.crossKindSimilarity).toBeNull();
+    });
+
+    it('창의 뒤 끝(지금 정각)에 발행된 글은 비교하고 1ms 뒤의 글은 비교하지 않는다', async () => {
+        const atNow = otherKind(LONG_NARRATIVE, 0);
+        const afterNow = otherKind(LONG_NARRATIVE, 0, {
+            publishedAt: new Date(NOW.getTime() + 1).toISOString(),
+        });
+
+        const atEdge = await publishMarketArticle(
+            depsWith([atNow]).deps,
+            input()
+        );
+        const afterEdge = await publishMarketArticle(
+            depsWith([afterNow]).deps,
+            input()
+        );
+
+        expect(atEdge.seo.crossKindSimilarity).not.toBeNull();
+        expect(afterEdge.seo.crossKindSimilarity).toBeNull();
+    });
+
     it('창 밖(36시간보다 오래됨)이거나 발행 시각이 없거나 서술이 없는 글은 비교하지 않는다', async () => {
         const { deps } = depsWith([
             otherKind(LONG_NARRATIVE, 37),
@@ -514,6 +572,8 @@ describe('publishMarketArticle: 다른 종류 글과의 근접 중복', () => {
         const outcome = await publishMarketArticle(deps, input());
 
         expect(outcome.seo.crossKindSimilarity).toBeNull();
+        // 없는 함수를 부르다 던져 잡힌 것이 아니라 호출 전에 건너뛴다.
+        expect(console.error).not.toHaveBeenCalled();
     });
 
     it('서술이 없는 글(표만)은 다른 종류 글을 읽지도 않는다', async () => {
@@ -532,9 +592,12 @@ describe('publishMarketArticle: 다른 종류 글과의 근접 중복', () => {
     });
 
     it('운영자 알림에 다른 종류 글과의 유사도를 싣는다', async () => {
-        const { deps, notify } = depsWith([otherKind(LONG_NARRATIVE, 8)]);
+        const { deps, notify } = depsWith([
+            otherKind(LONG_NARRATIVE, 8),
+            otherKind(OTHER_NARRATIVE, 4),
+        ]);
 
-        await publishMarketArticle(deps, input());
+        const outcome = await publishMarketArticle(deps, input());
 
         const mail = notify.mock.calls.find(([message]) =>
             message.subject.includes('검색에 노출하지 않고')
@@ -542,7 +605,11 @@ describe('publishMarketArticle: 다른 종류 글과의 근접 중복', () => {
         expect(mail.text).toContain(
             '걸린 점검: 같은 날 다른 종류 글과 너무 비슷함'
         );
-        expect(mail.text).toMatch(/다른 종류 글과는 \d+% 닮았어요/);
+        // 가장 닮은 글의 백분율(0~100)이다: 같은 서술이라 100이다.
+        expect(outcome.seo.crossKindSimilarity).toBe(1);
+        expect(mail.text).toContain(
+            '같은 시기 다른 종류 글과는 100% 닮았어요.'
+        );
     });
 });
 
@@ -869,6 +936,8 @@ describe('publishMarketArticle: seo_noindex 알림', () => {
         expect(mail.text).toContain('걸린 점검: 직전 글과 너무 비슷함');
         expect(mail.text).toMatch(/직전 글과 서술이 \d+% 닮았어요/);
         expect(mail.text).toContain('미국 장 마감 글');
+        // 다른 종류 글과 견주지 못했으면 그 문장을 붙이지 않는다.
+        expect(mail.text).not.toContain('다른 종류 글과는');
     });
 
     it('비교할 직전 글이 없으면 그 사실을 적는다', async () => {

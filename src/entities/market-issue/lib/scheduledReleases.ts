@@ -1,4 +1,3 @@
-import { isScheduledMarketEvent } from '@y0ngha/siglens-core';
 import type { MarketIssueMarket } from '@/shared/config/marketIssues';
 import type { MarketIssueTopic } from '../model';
 
@@ -45,7 +44,7 @@ const KINDS_BY_MARKET: Record<MarketIssueMarket, readonly ScheduledKind[]> = {
 
 /**
  * 캘린더 행 → 그 시장의 발표 목록. 같은 (종류, 시각)은 한 번만(고용 보고서는 비농업·실업률 두 행이다). 시각을 못 읽는 행은 뺀다.
- * 한국의 FOMC는 캘린더 이름이 core의 한국 목록(`isScheduledMarketEvent('kr', …)`)에 있는 행만이다.
+ * 한국의 FOMC는 분류기(`FOMC`·`Fed Interest Rate Decision`)가 이미 core 한국 목록(`isScheduledMarketEvent('kr', …)`)에 드는 이름만 가려내므로 따로 거르지 않는다.
  */
 export function toScheduledReleases(
     rows: readonly CalendarRow[],
@@ -59,13 +58,6 @@ export function toScheduledReleases(
             kind === null ||
             !KINDS_BY_MARKET[market].includes(kind) ||
             !Number.isFinite(at.getTime())
-        ) {
-            return [];
-        }
-        if (
-            market === 'kr' &&
-            kind === 'fomc' &&
-            !isScheduledMarketEvent('kr', row.event)
         ) {
             return [];
         }

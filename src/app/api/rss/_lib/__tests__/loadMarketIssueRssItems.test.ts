@@ -179,6 +179,8 @@ describe('loadMarketIssueRssItems', () => {
             status: 'degraded',
         });
         await expect(loadMarketIssueRssItems(new Set())).resolves.toEqual([]);
+        // 못 읽은 것은 정상 분기라 던져 잡힌 것이 아니다(오류 로그가 없다).
+        expect(console.error).not.toHaveBeenCalled();
 
         mocks.loadAllPublicIssueListStatic.mockRejectedValueOnce(
             new Error('cache down')

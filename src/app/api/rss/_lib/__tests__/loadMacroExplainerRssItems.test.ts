@@ -70,7 +70,32 @@ describe('loadMacroExplainerRssItems', () => {
         ]);
 
         const items = await loadMacroExplainerRssItems(
-            new Set([linkOf('thin'), linkOf('ok')])
+            new Set([
+                linkOf('thin'),
+                linkOf('ok'),
+                // 차트 가이드 주소도 선언돼 있어도 분류가 달라 싣지 않는다.
+                `${SITE_URL}/guide/indicators/rsi`,
+            ])
+        );
+
+        expect(items.map(item => item.link)).toEqual([linkOf('ok')]);
+    });
+
+    it('요약이 비어 있는 해설은 설명 없는 항목을 만들지 않고 뺀다', async () => {
+        catalog([entry('blank', { summary: '' }), entry('ok')]);
+
+        const items = await loadMacroExplainerRssItems(
+            new Set([linkOf('blank'), linkOf('ok')])
+        );
+
+        expect(items.map(item => item.link)).toEqual([linkOf('ok')]);
+    });
+
+    it('갱신 시각을 읽을 수 없는 해설은 뺀다', async () => {
+        catalog([entry('bad-date', { updatedAt: 'not-a-date' }), entry('ok')]);
+
+        const items = await loadMacroExplainerRssItems(
+            new Set([linkOf('bad-date'), linkOf('ok')])
         );
 
         expect(items.map(item => item.link)).toEqual([linkOf('ok')]);
@@ -97,6 +122,8 @@ describe('loadMacroExplainerRssItems', () => {
         await expect(loadMacroExplainerRssItems(new Set())).resolves.toEqual(
             []
         );
+        // 카탈로그가 없는 것은 오류가 아니라 정상 분기라 오류 로그를 남기지 않는다.
+        expect(console.error).not.toHaveBeenCalled();
 
         mocks.loadGuideCatalog.mockRejectedValueOnce(new Error('db down'));
         await expect(loadMacroExplainerRssItems(new Set())).resolves.toEqual(

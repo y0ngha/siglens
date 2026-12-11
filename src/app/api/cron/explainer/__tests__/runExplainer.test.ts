@@ -556,6 +556,8 @@ describe('runExplainer', () => {
             expect(mail.subject).toBe(
                 '[siglens] 소비자물가지수(CPI) 해설이 검색 점검을 통과하지 못했어요'
             );
+            // noindex 글은 사이트맵에 없으니 검색엔진에 알리지 않는다.
+            expect(h.enqueueIndexNow).not.toHaveBeenCalled();
         });
 
         it('직전 생성 해설과 본문이 거의 같으면 공개하되 이유와 유사도를 남긴다(색인 제외)', async () => {
@@ -650,6 +652,7 @@ describe('runExplainer', () => {
                 NOW
             );
             expect(h.revalidate).not.toHaveBeenCalled();
+            expect(h.enqueueIndexNow).not.toHaveBeenCalled();
             expect(h.notify).toHaveBeenCalledTimes(1);
             const mail = h.notify.mock.lastCall?.[0];
             expect(mail.subject).toBe(

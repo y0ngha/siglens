@@ -1,5 +1,8 @@
-import { MS_PER_HOUR } from '@/shared/config/time';
-import { tradingAdjustedAgeMs } from '../../lib/tradingAdjustedAge';
+import { MS_PER_DAY, MS_PER_HOUR } from '@/shared/config/time';
+import {
+    MAX_ADJUSTED_SPAN_DAYS,
+    tradingAdjustedAgeMs,
+} from '../../lib/tradingAdjustedAge';
 
 const at = (iso: string): number => Date.parse(iso);
 const hours = (ms: number): number => ms / MS_PER_HOUR;
@@ -94,6 +97,23 @@ describe('tradingAdjustedAgeMs', () => {
     it('보름이 넘게 묵은 값은 보정하지 않고 나이 그대로다', () => {
         const asOf = at('2026-11-01T00:00:00Z');
         const now = at('2026-12-10T00:00:00Z');
+
+        expect(tradingAdjustedAgeMs(asOf, now)).toBe(now - asOf);
+    });
+
+    it('정확히 보름 묵은 값은 아직 보정한다: 달력 순회가 값을 받은 날부터 열여섯 날짜에 걸쳐도 끝 날짜까지 센다', () => {
+        // 토 2026-02-28 23:30 EST. 336시간 뒤는 서머타임(3-08 시작) 때문에 일 2026-03-15 00:30 EDT라 날짜가 열다섯 칸 벌어진다.
+        const asOf = at('2026-03-01T04:30:00Z');
+        const now = asOf + MAX_ADJUSTED_SPAN_DAYS * MS_PER_DAY;
+
+        expect(hours(now - asOf)).toBe(MAX_ADJUSTED_SPAN_DAYS * 24);
+        // 휴장: 토 2-28 0.5h + 일 3-01 24h + 토 3-07 24h + 일 3-08 23h(서머타임 시작일) + 토 3-14 24h + 일 3-15 0.5h = 96h
+        expect(hours(tradingAdjustedAgeMs(asOf, now))).toBe(240);
+    });
+
+    it('보름에서 1ms만 넘어도 보정하지 않는다', () => {
+        const asOf = at('2026-03-01T04:30:00Z');
+        const now = asOf + MAX_ADJUSTED_SPAN_DAYS * MS_PER_DAY + 1;
 
         expect(tradingAdjustedAgeMs(asOf, now)).toBe(now - asOf);
     });

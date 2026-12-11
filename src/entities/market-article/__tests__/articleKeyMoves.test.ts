@@ -3,6 +3,7 @@ import {
     ARTICLE_KEY_MOVES_LIMIT,
     articleKeyMoves,
 } from '../lib/articleKeyMoves';
+import { FLAT_CHANGE_THRESHOLD_PCT } from '../lib/buildArticleTitle';
 import type { QuoteRow } from '../model';
 import {
     KR_FIXTURE_FUTURES,
@@ -51,6 +52,22 @@ describe('articleKeyMoves', () => {
             value: '0.04%',
             direction: 'flat',
         });
+    });
+
+    it('보합 문턱과 정확히 같은 등락률은 flat이 아니라 부호가 붙는다', () => {
+        const moves = articleKeyMoves(
+            buildUsCloseSnapshot({
+                indices: [
+                    quote('GSPC', 'S&P 500', FLAT_CHANGE_THRESHOLD_PCT),
+                    quote('IXIC', '나스닥', -FLAT_CHANGE_THRESHOLD_PCT),
+                ],
+            })
+        );
+
+        expect(moves).toEqual([
+            { label: 'S&P 500', value: '+0.05%', direction: 'up' },
+            { label: '나스닥', value: '-0.05%', direction: 'down' },
+        ]);
     });
 
     it('미국 개장 전은 지수 선물을 싣고 시세가 없는 선물은 건너뛴다', () => {

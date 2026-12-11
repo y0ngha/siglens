@@ -89,6 +89,19 @@ describe('buildMarketIssueIndexSitemapEntries', () => {
         ]);
     });
 
+    it('변경 시각을 읽을 수 없는 이슈는 인덱스도 보관함 줄도 싣지 않는다(요청 시각으로 채우지 않는다)', () => {
+        expect(
+            buildMarketIssueIndexSitemapEntries(
+                [
+                    item('broken', '2026-12-10T00:00:00Z', {
+                        modifiedAt: 'not-a-date',
+                    }),
+                ],
+                NOW
+            )
+        ).toEqual([]);
+    });
+
     it('이슈가 없으면 비어 있다', () => {
         expect(buildMarketIssueIndexSitemapEntries([], NOW)).toEqual([]);
     });
