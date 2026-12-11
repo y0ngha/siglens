@@ -811,6 +811,7 @@ export const HEADLINE_SETTLED_PCT = 99;
 
 /** 결과가 하나 이상 있고 최상위 결과가 아직 결론 나지 않았다(`HEADLINE_SETTLED_PCT` 미만). */
 function isOpenBars(bars: readonly OutcomeBarModel[]): boolean {
+    // Stryker disable next-line EqualityOperator: 결과가 같음 — 막대 확률은 5%p 단위(`bucket5pp`)라 정확히 99가 나오지 않는다
     return (topBar(bars)?.pct ?? HEADLINE_SETTLED_PCT) < HEADLINE_SETTLED_PCT;
 }
 
