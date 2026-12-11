@@ -266,6 +266,14 @@ export interface SocialCopy {
     readonly description: string;
     /** `og:type`. 생략하면 `website`, 글 성격의 페이지(가이드 항목)만 `article`을 넘긴다. */
     readonly type?: 'website' | 'article';
+    /**
+     * `og:type`이 `article`일 때만: `article:published_time`·`article:modified_time`(ISO 8601). 공유 카드와 검색 엔진이 글의
+     * 발행·갱신 시각을 읽는다. JSON-LD의 `datePublished`·`dateModified`와 같은 값을 넘긴다.
+     */
+    readonly articleTimes?: {
+        readonly publishedTime?: string;
+        readonly modifiedTime?: string;
+    };
 }
 
 export interface LocalePageSocial {
@@ -276,7 +284,7 @@ export interface LocalePageSocial {
 export function localePageSocial(
     locale: Locale,
     path: string,
-    { title, description, type = 'website' }: SocialCopy
+    { title, description, type = 'website', articleTimes }: SocialCopy
 ): LocalePageSocial {
     const url = localeCanonical(locale, path);
     return {
@@ -287,6 +295,9 @@ export function localePageSocial(
             description,
             url,
             ...localeOpenGraph(locale),
+            ...(type === 'article' && articleTimes !== undefined
+                ? articleTimes
+                : {}),
             images: [
                 {
                     url: '/og-image.png',

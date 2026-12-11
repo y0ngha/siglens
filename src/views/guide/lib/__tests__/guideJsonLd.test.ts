@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { guideEntry } from '@/__tests__/fixtures/guideFixtures';
+import { SITE_NAME } from '@/shared/config/brand';
 import {
     ABOUT_PATH,
     OPERATOR_PERSON_JSON_LD_ID,
@@ -57,11 +58,11 @@ describe('buildGuideArticleJsonLd', () => {
         (locale, inLanguage, prefix) => {
             const ld = buildGuideArticleJsonLd({ locale, entry: RSI });
 
-            expect(ld.url).toBe(`${SITE_URL}${prefix}/guide/indicators/rsi`);
-            expect(ld['@id']).toBe(
-                `${SITE_URL}${prefix}/guide/indicators/rsi#article`
-            );
-            expect(ld.inLanguage).toBe(inLanguage);
+            expect(ld).toMatchObject({
+                url: `${SITE_URL}${prefix}/guide/indicators/rsi`,
+                '@id': `${SITE_URL}${prefix}/guide/indicators/rsi#article`,
+                inLanguage,
+            });
         }
     );
 
@@ -71,8 +72,55 @@ describe('buildGuideArticleJsonLd', () => {
             entry: guideEntry({ slug: 'rsi', isFallback: true }),
         });
 
-        expect(ld.url).toBe(`${SITE_URL}/en/guide/indicators/rsi`);
-        expect(ld.inLanguage).toBe('ko');
+        expect(ld).toMatchObject({
+            url: `${SITE_URL}/en/guide/indicators/rsi`,
+            inLanguage: 'ko',
+        });
+    });
+});
+
+describe('buildGuideArticleJsonLd: 생성 해설', () => {
+    const generated = guideEntry({
+        slug: 'cpi',
+        category: 'macro',
+        origin: 'generated',
+        publishedAt: '2026-12-02T03:00:00.000Z',
+        updatedAt: '2026-12-05T00:00:00.000Z',
+    });
+
+    it('글쓴이는 사이트(Organization)이고 datePublished는 공개 시각이다', () => {
+        const ld = buildGuideArticleJsonLd({ locale: 'ko', entry: generated });
+
+        expect(ld).toMatchObject({
+            datePublished: '2026-12-02T03:00:00.000Z',
+            dateModified: '2026-12-05T00:00:00.000Z',
+            author: {
+                '@type': 'Organization',
+                '@id': ORGANIZATION_JSON_LD_ID,
+                name: SITE_NAME,
+            },
+        });
+    });
+
+    it('색인하지 않는 항목은 JSON-LD가 없다', () => {
+        expect(
+            buildGuideArticleJsonLd({
+                locale: 'ko',
+                entry: guideEntry({ ...generated, indexable: false }),
+            })
+        ).toBeNull();
+    });
+
+    it('시드 글은 공개 시각이 있어도 datePublished를 내지 않는다', () => {
+        const ld = buildGuideArticleJsonLd({
+            locale: 'ko',
+            entry: guideEntry({
+                slug: 'rsi',
+                publishedAt: '2026-12-02T03:00:00.000Z',
+            }),
+        });
+
+        expect(ld).not.toHaveProperty('datePublished');
     });
 });
 

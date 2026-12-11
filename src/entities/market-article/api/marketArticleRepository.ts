@@ -2,6 +2,7 @@ import 'server-only';
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type {
     MarketArticleKindValue,
+    MarketArticleMarketValue,
     MarketArticleStatusValue,
 } from '@/shared/db/constants';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
@@ -36,6 +37,7 @@ import {
  */
 export interface MarketArticleWeeklyRow {
     kind: MarketArticleKindValue;
+    market: MarketArticleMarketValue;
     sessionDate: string;
     status: MarketArticleStatusValue;
     indexable: boolean;
@@ -75,7 +77,15 @@ export interface MarketArticleRepository {
         scope?: MarketArticleScope
     ): Promise<MarketArticleListItem[]>;
     /**
-     * 세션 날짜가 `sinceDate` 이상인 `published`·`data_only` 글의 주간 점검용 행(미국·한국어, 종류 무관). `failed`는 글이
+     * 발행 시각이 `since` 이후인 `published` 글의 가벼운 행(한국어, **종류·시장 무관**, 발행 시각 역순, 최대 `limit`건). 다른
+     * 종류·다른 시장 글과의 근접 중복 점검이 읽는다. 발행하지 않은 글(`data_only`)은 색인 대상이 아니라 뺀다.
+     */
+    listRecentPublishedAcrossKinds(
+        since: Date,
+        limit: number
+    ): Promise<MarketArticleListItem[]>;
+    /**
+     * 세션 날짜가 `sinceDate` 이상인 `published`·`data_only` 글의 주간 점검용 행(한국어, 미국·한국, 종류 무관). `failed`는 글이
      * 아니라 뺀다.
      */
     listWeeklyRows(sinceDate: string): Promise<MarketArticleWeeklyRow[]>;
@@ -236,12 +246,53 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
         return rows.map(toArticleListItem);
     }
 
+    async listRecentPublishedAcrossKinds(
+        since: Date,
+        limit: number
+    ): Promise<MarketArticleListItem[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select({
+                        id: marketArticles.id,
+                        kind: marketArticles.kind,
+                        market: marketArticles.market,
+                        slug: marketArticles.slug,
+                        sessionDate: marketArticles.sessionDate,
+                        locale: marketArticles.locale,
+                        title: marketArticles.title,
+                        summary: marketArticles.summary,
+                        narrative: marketArticles.narrative,
+                        status: marketArticles.status,
+                        model: marketArticles.model,
+                        promptVersion: marketArticles.promptVersion,
+                        indexable: marketArticles.indexable,
+                        attempts: marketArticles.attempts,
+                        publishedAt: marketArticles.publishedAt,
+                        updatedAt: marketArticles.updatedAt,
+                    })
+                    .from(marketArticles)
+                    .where(
+                        and(
+                            eq(marketArticles.locale, 'ko'),
+                            eq(marketArticles.status, 'published'),
+                            gte(marketArticles.publishedAt, since)
+                        )
+                    )
+                    .orderBy(desc(marketArticles.publishedAt))
+                    .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.map(toArticleListItem);
+    }
+
     async listWeeklyRows(sinceDate: string): Promise<MarketArticleWeeklyRow[]> {
         return withRetry(
             () =>
                 this.db
                     .select({
                         kind: marketArticles.kind,
+                        market: marketArticles.market,
                         sessionDate: marketArticles.sessionDate,
                         status: marketArticles.status,
                         indexable: marketArticles.indexable,
@@ -251,7 +302,6 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
                     .from(marketArticles)
                     .where(
                         and(
-                            eq(marketArticles.market, 'us'),
                             eq(marketArticles.locale, 'ko'),
                             inArray(marketArticles.status, [
                                 ...LISTED_STATUSES,

@@ -40,11 +40,12 @@ export interface SeoWeeklyInput {
     readonly marketWrap: MarketWrapSubscriptionStats;
 }
 
-/** 종류별 한 줄: 발행 수, 색인 대상 수, 사이트맵 수. */
+/** 종류별 한 줄: 발행 수, 색인 대상 수, noindex 수(발행 - 색인 대상), 사이트맵 수. */
 export interface KindCounts {
     readonly label: string;
     readonly published: number;
     readonly indexable: number;
+    readonly noindex: number;
     readonly inSitemap: number;
 }
 
@@ -71,10 +72,26 @@ export interface SeoWeeklyReport {
     readonly marketWrap: MarketWrapSubscriptionStats;
 }
 
-const ARTICLE_KIND_LABELS = {
-    close: '미국 장 마감 글',
-    preopen: '미국 장 시작 전 글',
-} as const;
+/**
+ * 글 종류 × 시장의 집계 단위. 장 시작 전 글은 서술 하한이 낮아(`MARKET_PREOPEN_MIN_NARRATIVE_CHARS`) 마감 글과 색인 비율이 다르다
+ * — 시장·종류마다 따로 세어야 하한이 글을 얼마나 색인에 올리고 얼마나 noindex로 남기는지 보인다.
+ */
+const ARTICLE_KINDS = [
+    { kind: 'close', market: 'us', label: '미국 장 마감 글' },
+    { kind: 'preopen', market: 'us', label: '미국 장 시작 전 글' },
+    { kind: 'close', market: 'kr', label: '한국 장 마감 글' },
+    { kind: 'preopen', market: 'kr', label: '한국 장 시작 전 글' },
+] as const;
+
+type ArticleKindSpec = (typeof ARTICLE_KINDS)[number];
+
+function articleLabelOf(row: MarketArticleWeeklyRow): string {
+    return (
+        ARTICLE_KINDS.find(
+            spec => spec.kind === row.kind && spec.market === row.market
+        )?.label ?? row.kind
+    );
+}
 
 function reasonsOf(value: unknown): string[] {
     if (!isPlainRecord(value)) return [];
@@ -100,18 +117,22 @@ function attemptCountOf(verification: unknown): number {
 }
 
 function countArticleKind(
-    kind: keyof typeof ARTICLE_KIND_LABELS,
+    spec: ArticleKindSpec,
     rows: readonly MarketArticleWeeklyRow[],
     sitemapSinceDate: string
 ): KindCounts {
     const published = rows.filter(
-        row => row.kind === kind && row.status === 'published'
+        row =>
+            row.kind === spec.kind &&
+            row.market === spec.market &&
+            row.status === 'published'
     );
     const indexable = published.filter(row => row.indexable);
     return {
-        label: ARTICLE_KIND_LABELS[kind],
+        label: spec.label,
         published: published.length,
         indexable: indexable.length,
+        noindex: published.length - indexable.length,
         inSitemap: indexable.filter(row => row.sessionDate >= sitemapSinceDate)
             .length,
     };
@@ -123,7 +144,7 @@ function articleFailures(
     return rows
         .filter(row => row.status === 'published' && !row.indexable)
         .map(row => ({
-            label: `${ARTICLE_KIND_LABELS[row.kind as keyof typeof ARTICLE_KIND_LABELS] ?? row.kind} ${row.sessionDate}`,
+            label: `${articleLabelOf(row)} ${row.sessionDate}`,
             reasons: reasonsOf(row.verification),
             similarity: similarityOf(row.verification),
         }));
@@ -193,12 +214,14 @@ export function summarizeSeoWeek(input: SeoWeeklyInput): SeoWeeklyReport {
     );
     return {
         kinds: [
-            countArticleKind('close', input.articles, articleSince),
-            countArticleKind('preopen', input.articles, articleSince),
+            ...ARTICLE_KINDS.map(spec =>
+                countArticleKind(spec, input.articles, articleSince)
+            ),
             {
                 label: '주요 이슈',
                 published: publicIssues.length,
                 indexable: indexableIssues.length,
+                noindex: publicIssues.length - indexableIssues.length,
                 inSitemap: indexableIssues.filter(
                     issue => issue.lastSeen.slice(0, 10) >= issueSince
                 ).length,
@@ -208,6 +231,7 @@ export function summarizeSeoWeek(input: SeoWeeklyInput): SeoWeeklyReport {
                 label: '생성 해설',
                 published: guidePublished,
                 indexable: guideIndexable,
+                noindex: guidePublished - guideIndexable,
                 inSitemap: guideIndexable,
             },
         ],
@@ -260,11 +284,21 @@ function blocksOf(report: SeoWeeklyReport): Block[] {
             : verification.dataOnly / verification.attempted;
     return [
         {
-            title: '종류별 발행(발행 / 색인 대상 / 사이트맵)',
+            title: '종류별 발행(발행 / 색인 대상 / noindex / 사이트맵)',
             lines: report.kinds.map(
                 kind =>
-                    `${kind.label}: ${kind.published} / ${kind.indexable} / ${kind.inSitemap}`
+                    `${kind.label}: ${kind.published} / ${kind.indexable} / ${kind.noindex} / ${kind.inSitemap}`
             ),
+        },
+        {
+            // 장 시작 전 글은 서술 하한이 낮아 따로 본다: 색인 대상이 되는 비율이 마감 글과 얼마나 다른지 하한을 조정할 근거다.
+            title: '장 시작 전 글 색인 비율(시장별)',
+            lines: report.kinds
+                .filter(kind => kind.label.includes('시작 전'))
+                .map(
+                    kind =>
+                        `${kind.label}: 색인 대상 ${kind.indexable}편, noindex ${kind.noindex}편 (${percent(kind.indexable, kind.published)})`
+                ),
         },
         {
             title: '자가 점검에 걸린 글',

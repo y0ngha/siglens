@@ -21,6 +21,7 @@ import { SITE_URL } from '@/shared/lib/seo';
 import { NARRATIVE_SIMILARITY_THRESHOLD } from '@/shared/lib/textSimilarity';
 import type { ComposerResult } from '../marketWrapComposer';
 import {
+    CROSS_KIND_WINDOW_MS,
     INDEXNOW_DELAY_MS,
     SIMILARITY_WINDOW,
     countArticleInternalLinks,
@@ -169,7 +170,12 @@ describe('publishMarketArticle: 발행', () => {
 
         expect(storedArticle(upsert).verification).toEqual({
             attempts: [{ check: { ok: true, problems: [] }, review: null }],
-            seo: { indexable: true, reasons: [], similarity: null },
+            seo: {
+                indexable: true,
+                reasons: [],
+                similarity: null,
+                crossKindSimilarity: null,
+            },
         });
     });
 
@@ -383,6 +389,160 @@ describe('publishMarketArticle: IndexNow', () => {
         await publishMarketArticle(deps, input({ recent }));
 
         expect(storedArticle(upsert).indexable).toBe(true);
+    });
+});
+
+describe('publishMarketArticle: 다른 종류 글과의 근접 중복', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    /** 한국 개장 전 글처럼 종류·시장이 다른 최근 글. 발행 시각이 `hoursAgo`시간 전이다. */
+    function otherKind(
+        narrative: MarketArticleNarrative | null,
+        hoursAgo: number,
+        overrides: Partial<MarketArticleListItem> = {}
+    ): MarketArticleListItem {
+        return {
+            ...listItem('2026-12-09', narrative),
+            kind: 'preopen',
+            market: 'kr',
+            slug: '2026-12-09',
+            publishedAt: new Date(
+                NOW.getTime() - hoursAgo * 3_600_000
+            ).toISOString(),
+            ...overrides,
+        };
+    }
+
+    function depsWith(recent: MarketArticleListItem[]) {
+        const made = makeDeps();
+        const listRecentAcrossKinds = vi.fn().mockResolvedValue(recent);
+        return {
+            ...made,
+            listRecentAcrossKinds,
+            deps: { ...made.deps, listRecentAcrossKinds } satisfies PublishDeps,
+        };
+    }
+
+    it('36시간 전부터 지금까지를 창으로 읽는다', async () => {
+        const { deps, listRecentAcrossKinds } = depsWith([]);
+
+        await publishMarketArticle(deps, input());
+
+        expect(listRecentAcrossKinds).toHaveBeenCalledWith(
+            new Date(NOW.getTime() - CROSS_KIND_WINDOW_MS)
+        );
+        expect(CROSS_KIND_WINDOW_MS).toBe(36 * 3_600_000);
+    });
+
+    it('다른 종류 글과 서술이 거의 같으면 noindex이고 유사도를 기록한다', async () => {
+        const { deps, upsert, enqueueIndexNow } = depsWith([
+            otherKind(LONG_NARRATIVE, 8),
+        ]);
+
+        const outcome = await publishMarketArticle(deps, input());
+
+        expect(outcome.indexable).toBe(false);
+        expect(outcome.seo.reasons).toEqual(['too_similar_cross_kind']);
+        expect(outcome.seo.crossKindSimilarity).toBeGreaterThanOrEqual(
+            NARRATIVE_SIMILARITY_THRESHOLD
+        );
+        expect(storedArticle(upsert).verification.seo).toMatchObject({
+            indexable: false,
+            reasons: ['too_similar_cross_kind'],
+            similarity: null,
+        });
+        expect(enqueueIndexNow).not.toHaveBeenCalled();
+    });
+
+    it('다른 종류 글과 충분히 다르면 색인 대상이다', async () => {
+        const { deps } = depsWith([otherKind(OTHER_NARRATIVE, 8)]);
+
+        const outcome = await publishMarketArticle(deps, input());
+
+        expect(outcome.indexable).toBe(true);
+        expect(outcome.seo.crossKindSimilarity).toBeLessThan(
+            NARRATIVE_SIMILARITY_THRESHOLD
+        );
+    });
+
+    it('같은 종류·같은 시장 글은 이 점검에서 비교하지 않는다(직전 글 점검 몫이다)', async () => {
+        const { deps } = depsWith([
+            otherKind(LONG_NARRATIVE, 8, { kind: 'close', market: 'us' }),
+        ]);
+
+        const outcome = await publishMarketArticle(deps, input());
+
+        expect(outcome.seo.crossKindSimilarity).toBeNull();
+        expect(outcome.indexable).toBe(true);
+    });
+
+    it('창 밖(36시간보다 오래됨)이거나 발행 시각이 없거나 서술이 없는 글은 비교하지 않는다', async () => {
+        const { deps } = depsWith([
+            otherKind(LONG_NARRATIVE, 37),
+            otherKind(LONG_NARRATIVE, 2, { publishedAt: null }),
+            otherKind(null, 2),
+        ]);
+
+        const outcome = await publishMarketArticle(deps, input());
+
+        expect(outcome.seo.crossKindSimilarity).toBeNull();
+        expect(outcome.indexable).toBe(true);
+    });
+
+    it('읽기가 던져도 점검만 건너뛰고 발행은 성공이다', async () => {
+        const made = makeDeps();
+        const deps: PublishDeps = {
+            ...made.deps,
+            listRecentAcrossKinds: vi.fn().mockRejectedValue(new Error('db')),
+        };
+
+        const outcome = await publishMarketArticle(deps, input());
+
+        expect(outcome.written).toBe(true);
+        expect(outcome.indexable).toBe(true);
+        expect(outcome.seo.crossKindSimilarity).toBeNull();
+    });
+
+    it('읽는 함수가 없으면 점검을 건너뛴다', async () => {
+        const { deps } = makeDeps();
+
+        const outcome = await publishMarketArticle(deps, input());
+
+        expect(outcome.seo.crossKindSimilarity).toBeNull();
+    });
+
+    it('서술이 없는 글(표만)은 다른 종류 글을 읽지도 않는다', async () => {
+        const { deps, listRecentAcrossKinds } = depsWith([
+            otherKind(LONG_NARRATIVE, 8),
+        ]);
+
+        await publishMarketArticle(
+            deps,
+            input({
+                composed: composed({ status: 'data_only', narrative: null }),
+            })
+        );
+
+        expect(listRecentAcrossKinds).not.toHaveBeenCalled();
+    });
+
+    it('운영자 알림에 다른 종류 글과의 유사도를 싣는다', async () => {
+        const { deps, notify } = depsWith([otherKind(LONG_NARRATIVE, 8)]);
+
+        await publishMarketArticle(deps, input());
+
+        const mail = notify.mock.calls.find(([message]) =>
+            message.subject.includes('검색에 노출하지 않고')
+        )?.[0];
+        expect(mail.text).toContain(
+            '걸린 점검: 같은 날 다른 종류 글과 너무 비슷함'
+        );
+        expect(mail.text).toMatch(/다른 종류 글과는 \d+% 닮았어요/);
     });
 });
 

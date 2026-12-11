@@ -21,6 +21,8 @@ export function guideEntry(
         demoFrom: null,
         isFallback: false,
         indexable: true,
+        origin: 'seed',
+        publishedAt: null,
         ...overrides,
     };
 }

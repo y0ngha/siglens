@@ -159,6 +159,16 @@ describe('이슈 라우트: 메타데이터', () => {
         });
     });
 
+    it('og 글 시각은 JSON-LD와 같다: 발행은 브리프 검증 통과, 수정은 마지막 기사', async () => {
+        const metadata = await generateMetadata(params());
+
+        expect(metadata.openGraph).toMatchObject({
+            type: 'article',
+            publishedTime: '2026-12-10T14:00:00.000Z',
+            modifiedTime: '2026-12-10T15:40:00.000Z',
+        });
+    });
+
     it('매체가 2곳뿐이면 noindex다(페이지는 열린다)', async () => {
         found(issueRecord({ outletCount: 2 }));
 
@@ -265,14 +275,14 @@ describe('이슈 라우트: 본문과 구조화 데이터', () => {
         );
     });
 
-    it('Article은 datePublished가 첫 보도, dateModified가 마지막 기사 시각이다', async () => {
+    it('Article은 datePublished가 브리프 검증 시각, dateModified가 마지막 기사 시각이다', async () => {
         const tree = await MarketIssueRoute(params());
 
         expect(collectJsonLdData(tree)[0]).toMatchObject({
             '@type': 'Article',
             headline: '미국 도매물가 급등',
             url: KO_URL,
-            datePublished: '2026-12-10T13:20:00.000Z',
+            datePublished: '2026-12-10T14:00:00.000Z',
             dateModified: '2026-12-10T15:40:00.000Z',
             inLanguage: 'ko',
         });

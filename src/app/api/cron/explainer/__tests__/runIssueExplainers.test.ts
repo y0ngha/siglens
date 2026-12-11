@@ -8,6 +8,7 @@ import {
     timelineArticles,
 } from '@/__tests__/fixtures/marketIssueFixtures';
 import type { IssueTimelineArticle } from '@/entities/market-issue/model';
+import { MARKET_ISSUE_INDEXNOW_DELAY_MS } from '@/shared/config/marketIssues';
 import { defined } from '@/shared/test-utils/defined';
 import {
     runIssueExplainers,
@@ -93,6 +94,7 @@ function harness(
     const audit = vi.fn();
     const createAudit = vi.fn().mockReturnValue(audit);
     const revalidateIssue = vi.fn();
+    const enqueueIndexNow = vi.fn().mockResolvedValue(1);
     const notify = vi.fn().mockResolvedValue(true);
     const deps: IssueExplainerDeps = {
         repository: {
@@ -104,6 +106,7 @@ function harness(
         runExplainer: run,
         createAudit,
         revalidateIssue,
+        enqueueIndexNow,
         notify,
     };
     return {
@@ -115,6 +118,7 @@ function harness(
         run,
         createAudit,
         revalidateIssue,
+        enqueueIndexNow,
         notify,
     };
 }
@@ -164,6 +168,56 @@ describe('runIssueExplainers', () => {
             explainerAttempt: { attempts: 1, outcome: 'verified' },
         });
         expect(h.revalidateIssue).toHaveBeenCalledWith('nyse-hours-20261210');
+    });
+
+    it('색인 대상 이슈의 주소를 브리프 단계와 같은 지연으로 IndexNow 대기열에 넣는다', async () => {
+        const h = harness();
+
+        await runIssueExplainers(h.deps, options());
+
+        expect(h.enqueueIndexNow).toHaveBeenCalledWith(
+            [
+                {
+                    url: 'https://siglens.io/market/issues/nyse-hours-20261210',
+                    notBeforeMs: NOW.getTime() + MARKET_ISSUE_INDEXNOW_DELAY_MS,
+                },
+            ],
+            NOW
+        );
+    });
+
+    it('색인 대상이 아닌 이슈(매체 2곳)는 해설을 붙여도 대기열에 넣지 않는다', async () => {
+        const h = harness({
+            issues: [
+                issueRecord({
+                    topic: 'market_structure',
+                    slug: 'nyse-hours-20261210',
+                    outletCount: 2,
+                    verification: {
+                        verdict: 'pass',
+                        reasons: [],
+                        briefVerified: true,
+                    },
+                }),
+            ],
+        });
+
+        const result = await runIssueExplainers(h.deps, options());
+
+        expect(result).toMatchObject({ results: [{ outcome: 'verified' }] });
+        expect(h.revalidateIssue).toHaveBeenCalled();
+        expect(h.enqueueIndexNow).not.toHaveBeenCalled();
+    });
+
+    it('대기열 적재가 던져도 해설 저장 결과는 verified다', async () => {
+        const h = harness();
+        h.enqueueIndexNow.mockRejectedValue(new Error('redis down'));
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        const result = await runIssueExplainers(h.deps, options());
+
+        expect(result).toMatchObject({ results: [{ outcome: 'verified' }] });
+        spy.mockRestore();
     });
 
     it('감사 훅에는 코어가 본 것과 같은 잘린 근거를 넘기고 데드라인 신호를 함께 준다', async () => {
@@ -282,6 +336,7 @@ describe('runIssueExplainers', () => {
 
         expect(result).toMatchObject({ results: [{ outcome: 'exists' }] });
         expect(h.revalidateIssue).not.toHaveBeenCalled();
+        expect(h.enqueueIndexNow).not.toHaveBeenCalled();
     });
 
     it('저장이 던지면 save_failed로 돌려주고 태그를 비우지 않으며 운영자에게 한 번 알린다', async () => {

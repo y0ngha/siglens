@@ -73,7 +73,16 @@ describe('toReactionRows', () => {
             metric: 'index_futures',
             label: 'S&P 500 선물',
             value: '-0.9%',
+            roundedValue: -0.9,
         });
+        expect(rows[1]?.roundedValue).toBe(8);
+    });
+
+    it('-0.04는 화면에서 0.0%라 반올림 값도 0이다(-0이 아니다)', () => {
+        const [row] = toReactionRows([{ metric: 'vix', value: -0.04 }], t);
+
+        expect(row?.value).toBe('0.0%');
+        expect(Object.is(row?.roundedValue, 0)).toBe(true);
     });
 
     it('반응이 없으면 빈 목록이다', () => {

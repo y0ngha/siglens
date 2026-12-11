@@ -217,7 +217,7 @@ describe('한국 장 시작 전 글 라우트: 본문과 구조화 데이터', (
 
         const data = collectJsonLdData(tree);
         expect(data.map(item => item['@type'])).toEqual([
-            'Article',
+            'NewsArticle',
             'BreadcrumbList',
         ]);
         expect(data[0]).toMatchObject({

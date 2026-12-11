@@ -598,6 +598,61 @@ describe('buildExpectationsDisplay', () => {
             ).toBe(false);
         });
 
+        describe('휴장일(주말·NYSE 휴장일)은 나이에 세지 않는다', () => {
+            /** 입력의 모든 수집 시각(`asOf`)을 금요일 장 마감 무렵(17:00 ET)으로 옮긴다. 시각은 문자열로만 들어 있다. */
+            const FRIDAY_ASOF = '2026-12-11T22:00:00.000Z';
+            const collectedOnFriday = (now: Date) => {
+                const base = fullInput();
+                const shifted = JSON.parse(
+                    JSON.stringify(base).replaceAll(FIXTURE_AS_OF, FRIDAY_ASOF)
+                ) as typeof base;
+                return { ...shifted, now };
+            };
+
+            it('금요일 오후에 모은 값은 일요일 정오(43시간 뒤)에도 색인 대상이다', () => {
+                const display = buildExpectationsDisplay(
+                    collectedOnFriday(new Date('2026-12-13T17:00:00Z'))
+                );
+
+                expect(display.indexable).toBe(true);
+            });
+
+            it('월요일 개장 전까지도 색인 대상이다', () => {
+                const display = buildExpectationsDisplay(
+                    collectedOnFriday(new Date('2026-12-14T13:00:00Z'))
+                );
+
+                expect(display.indexable).toBe(true);
+            });
+
+            it('개장일이 지난 뒤에도 수집이 없으면 26시간을 넘기는 순간 색인하지 않는다', () => {
+                // 금 17:00→토 00:00(7h) + 월 00:00→19:00(19h) = 26h: 월 19:00 ET = 화 00:00Z
+                const justBefore = new Date('2026-12-14T23:59:59Z');
+                const late = new Date('2026-12-15T00:00:00Z');
+
+                expect(
+                    buildExpectationsDisplay(collectedOnFriday(justBefore))
+                        .indexable
+                ).toBe(true);
+                expect(
+                    buildExpectationsDisplay(collectedOnFriday(late)).indexable
+                ).toBe(false);
+            });
+
+            it('평일에 수집된 값이 26시간을 넘게 멈춘 것은 휴장 보정이 없어 그대로 색인하지 않는다', () => {
+                const display = buildExpectationsDisplay(
+                    fullInput({
+                        now: new Date(
+                            Date.parse(FIXTURE_AS_OF) +
+                                INDEXABLE_MAX_AGE_HOURS * 3_600_000
+                        ),
+                    })
+                );
+
+                expect(display.indexable).toBe(false);
+            });
+        });
+
         it('금리 구역이 없으면 색인하지 않는다', () => {
             const display = buildExpectationsDisplay(
                 fullInput({

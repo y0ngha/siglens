@@ -3,6 +3,7 @@ import {
     ISSUE_SLUG,
     issueRecord,
 } from '@/__tests__/fixtures/marketIssueFixtures';
+import { SITE_NAME } from '@/shared/config/brand';
 import { SITE_URL } from '@/shared/lib/seo';
 import {
     buildMarketIssueBreadcrumbJsonLd,
@@ -25,16 +26,49 @@ describe('buildMarketIssueJsonLd', () => {
             mainEntityOfPage: { '@type': 'WebPage', '@id': URL },
             inLanguage: 'ko',
             author: { '@type': 'Organization' },
-            publisher: { '@id': expect.stringContaining('#organization') },
+            publisher: {
+                '@type': 'Organization',
+                '@id': expect.stringContaining('#organization'),
+                name: SITE_NAME,
+                logo: {
+                    '@type': 'ImageObject',
+                    url: `${SITE_URL}/icon512.png`,
+                },
+            },
         });
-        expect(data.image).toBe(`${SITE_URL}/og-image.png`);
+        expect(data.image).toBe(`${data.url}/opengraph-image`);
+        expect(String(data.image)).toMatch(/^https:\/\//);
     });
 
-    it('datePublished는 이슈의 첫 보도(first_seen), dateModified는 마지막 기사(last_seen)이고 요청 시각이 아니다', () => {
+    it('datePublished는 브리프가 검증을 통과한 시각, dateModified는 마지막 기사(last_seen)이고 요청 시각이 아니다', () => {
         const data = buildMarketIssueJsonLd(issueRecord(), '설명');
 
-        expect(data.datePublished).toBe('2026-12-10T13:20:00.000Z');
+        expect(data.datePublished).toBe('2026-12-10T14:00:00.000Z');
         expect(data.dateModified).toBe('2026-12-10T15:40:00.000Z');
+    });
+
+    it('해설이 붙으면 마지막 기사 뒤라도 dateModified가 해설 시각으로 오른다', () => {
+        const issue = issueRecord();
+        const data = buildMarketIssueJsonLd(
+            {
+                ...issue,
+                verification: {
+                    ...issue.verification,
+                    explainer: {
+                        titleKo: '해설',
+                        summaryKo: '요약',
+                        sections: [],
+                        sources: [],
+                        generatedAt: '2026-12-11T04:30:00.000Z',
+                        model: 'm',
+                        promptVersions: 'w/v',
+                    },
+                },
+            },
+            '설명'
+        );
+
+        expect(data.dateModified).toBe('2026-12-11T04:30:00.000Z');
     });
 
     it('기사가 이어져 마지막 기사 시각이 바뀌면 dateModified만 바뀐다', () => {
@@ -50,9 +84,10 @@ describe('buildMarketIssueJsonLd', () => {
 });
 
 describe('buildMarketIssueBreadcrumbJsonLd', () => {
-    it('시장 분석과 이슈 제목의 두 칸이다(화면 Breadcrumb과 같은 글자)', () => {
+    it('시장 분석, 주요 이슈, 이슈 제목 순이고 주요 이슈는 /market/issues를 가리킨다(화면 Breadcrumb과 같은 글자)', () => {
         const data = buildMarketIssueBreadcrumbJsonLd(
             '시장 분석',
+            '주요 이슈',
             issueRecord()
         );
 
@@ -60,7 +95,11 @@ describe('buildMarketIssueBreadcrumbJsonLd', () => {
             name: string;
             item?: string;
         }[];
-        const names = items.map(item => item.name);
-        expect(names.slice(-2)).toEqual(['시장 분석', '미국 도매물가 급등']);
+        expect(items.slice(-3).map(item => item.name)).toEqual([
+            '시장 분석',
+            '주요 이슈',
+            '미국 도매물가 급등',
+        ]);
+        expect(items.at(-2)?.item).toBe(`${SITE_URL}/market/issues`);
     });
 });

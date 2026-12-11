@@ -16,6 +16,8 @@ import {
     pickOfficialSourceUrls,
     toIssueExplainer,
 } from '@/entities/market-issue/lib/issueExplainer';
+import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
+import { isIssueIndexable } from '@/entities/market-issue/lib/issueVisibility';
 import type {
     IssueTimelineArticle,
     MarketIssueExplainer,
@@ -23,10 +25,15 @@ import type {
     MarketIssueRecord,
     MarketIssueTopic,
 } from '@/entities/market-issue/model';
-import type { MarketIssueMarket } from '@/shared/config/marketIssues';
+import type { IndexNowQueueEntry } from '@/shared/api/indexNowQueue';
+import {
+    MARKET_ISSUE_INDEXNOW_DELAY_MS,
+    type MarketIssueMarket,
+} from '@/shared/config/marketIssues';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { EmailMessage } from '@/shared/email/types';
 import { escapeHtml } from '@/shared/lib/escapeHtml';
+import { SITE_URL } from '@/shared/lib/seo';
 
 /** 후보를 한 번에 읽는 수. 공식 문서 주소가 없는 이슈는 건너뛰므로 이번에 쓸 수 있는 수보다 넉넉히 읽는다. */
 export const ISSUE_EXPLAINER_CANDIDATE_LIMIT = 50;
@@ -62,6 +69,11 @@ export interface IssueExplainerDeps {
     ): (draft: MacroExplainerDraft) => Promise<MacroExplainerAuditResult>;
     /** 이슈 페이지의 캐시 태그를 무효화한다. */
     revalidateIssue(slug: string): void;
+    /** IndexNow 대기열에 넣는다(운영 호스트가 아니면 0). */
+    enqueueIndexNow(
+        entries: readonly IndexNowQueueEntry[],
+        now: Date
+    ): Promise<number>;
     notify(message: Omit<EmailMessage, 'to'>): Promise<boolean>;
 }
 
@@ -161,6 +173,34 @@ function issueLine(issue: {
     return `${issue.kind}/${issue.where}: ${issue.excerpt} (${issue.reason})`;
 }
 
+/**
+ * 해설이 붙은 이슈 주소를 IndexNow 대기열에 넣는다. 색인 대상 이슈만이다(noindex 페이지를 알리면 검색엔진이 받았다가 색인하지
+ * 않을 뿐이다). 브리프 단계(`runIssueBriefs`)와 같은 지연을 쓴다. 던지지 않는다: 해설은 이미 저장됐다.
+ */
+async function enqueueIssueIndexNowSafely(
+    deps: IssueExplainerDeps,
+    issue: MarketIssueRecord,
+    now: Date
+): Promise<void> {
+    if (!isIssueIndexable(issue)) return;
+    try {
+        await deps.enqueueIndexNow(
+            [
+                {
+                    url: `${SITE_URL}${marketIssuePath(issue.slug)}`,
+                    notBeforeMs: now.getTime() + MARKET_ISSUE_INDEXNOW_DELAY_MS,
+                },
+            ],
+            now
+        );
+    } catch (error) {
+        console.error(
+            '[issue-explainer] indexnow enqueue failed:',
+            redactDbErrorForLog(error)
+        );
+    }
+}
+
 /** 이슈 한 건의 해설을 쓰고 저장한다. 근거 문서가 하나도 없으면 시도만 센다(모델은 부르지 않는다). */
 async function explainIssue(
     deps: IssueExplainerDeps,
@@ -245,6 +285,7 @@ async function explainIssue(
         if (saved === 'failed') return saveFailed(deps, issue);
         if (saved === 'exists') return { slug: issue.slug, outcome: 'exists' };
         deps.revalidateIssue(issue.slug);
+        await enqueueIssueIndexNowSafely(deps, issue, now);
         return { slug: issue.slug, outcome: 'verified' };
     } catch (error) {
         console.error(

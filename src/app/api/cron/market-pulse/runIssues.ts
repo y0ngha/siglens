@@ -12,11 +12,15 @@ import {
     pickEvaluationAnchor,
     type ClusterDecision,
 } from '@/entities/market-issue/lib/evaluateIssueCluster';
+import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
 import {
     issueSlug,
     resolveIssueSlug,
 } from '@/entities/market-issue/lib/issueSlug';
-import { isIssueIndexable } from '@/entities/market-issue/lib/issueVisibility';
+import {
+    isIssueIndexable,
+    isIssuePublic,
+} from '@/entities/market-issue/lib/issueVisibility';
 import type { ReactionPoint } from '@/entities/market-issue/lib/measureIssueReactions';
 import { toScheduledReleases } from '@/entities/market-issue/lib/scheduledReleases';
 import type {
@@ -28,6 +32,7 @@ import {
     MARKET_ISSUE_BASELINE_BEFORE_MS,
     MARKET_ISSUE_BASELINE_LOOKBACK_MS,
     MARKET_ISSUE_CALENDAR_LOOKBACK_MS,
+    MARKET_ISSUE_INDEXNOW_DELAY_MS,
     MARKET_ISSUE_KR_MIN_STEP_MS,
     MARKET_ISSUE_REACTION_INSTRUMENTS,
     MARKET_ISSUE_REACTION_METRICS,
@@ -38,6 +43,7 @@ import {
     redactDbErrorForLog,
     redactedErrorMessage,
 } from '@/shared/db/redactDbErrorForLog';
+import { SITE_URL } from '@/shared/lib/seo';
 import { runIssueBriefs, type BriefsSummary } from './runIssueBriefs';
 import type { MarketPulseDeps, StepResult } from './types';
 
@@ -265,7 +271,40 @@ async function persistDecision(
                     : null,
         });
     takenSlugs.add(record.slug);
+    await queueIndexabilityChange(deps, issue, record, now);
     return { created: issue === null, stageEvents: stageEventWritten ? 1 : 0 };
+}
+
+/**
+ * 공개된 이슈의 색인 여부가 판정 tick에서 **바뀌었으면**(기사·매체 수가 기준을 채워 noindex에서 색인으로, 또는 반대로) 그
+ * 주소를 IndexNow 대기열에 넣는다. 브리프가 통과한 순간의 알림(`runIssueBriefs`)은 그때 이미 색인 대상이던 이슈만 다룬다 —
+ * 기준을 나중에 채운 이슈는 이 경로가 아니면 검색엔진이 사이트맵을 다시 읽을 때까지 모른다. 브리프가 검증되지 않은 이슈는
+ * 페이지가 404라 알리지 않는다. 던지지 않는다: 판정은 이미 저장됐다.
+ */
+async function queueIndexabilityChange(
+    deps: IssuesStepDeps,
+    before: MarketIssueRecord | null,
+    after: MarketIssueRecord,
+    now: Date
+): Promise<void> {
+    if (!isIssuePublic(after)) return;
+    if ((before?.indexable ?? false) === after.indexable) return;
+    try {
+        await deps.issues.brief.enqueueIndexNow(
+            [
+                {
+                    url: `${SITE_URL}${marketIssuePath(after.slug)}`,
+                    notBeforeMs: now.getTime() + MARKET_ISSUE_INDEXNOW_DELAY_MS,
+                },
+            ],
+            now
+        );
+    } catch (error) {
+        console.error(
+            `[market-pulse] issues indexability indexnow enqueue failed (${after.slug}):`,
+            redactDbErrorForLog(error)
+        );
+    }
 }
 
 /**

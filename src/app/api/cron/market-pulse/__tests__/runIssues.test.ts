@@ -1113,6 +1113,97 @@ describe('runIssues', () => {
         });
     });
 
+    describe('색인 여부가 바뀐 이슈의 IndexNow', () => {
+        const attached = ppiArticles().slice(0, 2);
+        const incoming = article({
+            publishedAt: at('14:30:00'),
+            outlet: 'WSJ',
+            eventKey: 'us-ppi-2026-11',
+        });
+        const URL = 'https://siglens.io/market/issues/us-ppi-2026-11-20261210';
+
+        /** 브리프가 검증돼 공개된 이슈. 저장 결과의 `indexable`이 이번 판정이 정한 값이다. */
+        const publicIssue = (indexable: boolean): MarketIssueRecord =>
+            issueRecord({
+                summaryKo: '10월 도매물가가 크게 올랐어요.',
+                indexable,
+                verification: {
+                    verdict: 'pass',
+                    reasons: ['reaction_over_threshold'],
+                    briefVerified: true,
+                    peak: 1,
+                },
+            });
+
+        function setup(before: MarketIssueRecord, after: MarketIssueRecord) {
+            const made = makeDeps({
+                open: [before],
+                attached: { 'issue-ppi': attached },
+                window: [...attached, incoming],
+                macro: esMoves('13:30:00', 98.5),
+            });
+            vi.mocked(made.deps.repo.saveClusterDecision).mockImplementation(
+                async () => ({ record: after, stageEventWritten: false })
+            );
+            return made;
+        }
+
+        it('noindex이던 공개 이슈가 기준을 채워 색인 대상이 되면 주소를 표준 지연으로 대기열에 넣는다', async () => {
+            const { deps } = setup(publicIssue(false), publicIssue(true));
+
+            await run(deps);
+
+            expect(deps.brief.enqueueIndexNow).toHaveBeenCalledTimes(1);
+            expect(deps.brief.enqueueIndexNow).toHaveBeenCalledWith(
+                [
+                    {
+                        url: URL,
+                        notBeforeMs: NOW.getTime() + 15 * MIN,
+                    },
+                ],
+                NOW
+            );
+        });
+
+        it('색인 대상에서 빠지는 변화도 알린다(검색엔진이 다시 보고 noindex를 반영하게)', async () => {
+            const { deps } = setup(publicIssue(true), publicIssue(false));
+
+            await run(deps);
+
+            expect(deps.brief.enqueueIndexNow).toHaveBeenCalledTimes(1);
+        });
+
+        it('색인 여부가 그대로면 알리지 않는다', async () => {
+            const { deps } = setup(publicIssue(true), publicIssue(true));
+
+            await run(deps);
+
+            expect(deps.brief.enqueueIndexNow).not.toHaveBeenCalled();
+        });
+
+        it('브리프가 검증되지 않은 이슈는 페이지가 404라 알리지 않는다', async () => {
+            const { deps } = setup(
+                issueRecord({ indexable: false }),
+                issueRecord({ indexable: true })
+            );
+
+            await run(deps);
+
+            expect(deps.brief.enqueueIndexNow).not.toHaveBeenCalled();
+        });
+
+        it('대기열 적재가 던져도 판정 단계는 성공한다', async () => {
+            const { deps } = setup(publicIssue(false), publicIssue(true));
+            vi.mocked(deps.brief.enqueueIndexNow).mockRejectedValue(
+                new Error('redis down')
+            );
+
+            const result = await run(deps);
+
+            expect(result).toMatchObject({ status: 'ok', failedClusters: 0 });
+        });
+    });
+
     describe('퇴장', () => {
         it('48시간 새 기사가 없는 이슈를 내리고 내린 수를 돌려준다', async () => {
             const { deps } = makeDeps({ retired: 2 });

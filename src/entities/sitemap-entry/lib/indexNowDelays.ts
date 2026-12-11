@@ -54,10 +54,12 @@ export function classifyIndexNowUrl(url: string): IndexNowRouteKind | null {
     if (!URL.canParse(url)) return null;
     const path = new URL(url).pathname.replace(/\/$/, '') || '/';
     if (NEVER_SUBMIT_PATHS.has(path)) return null;
+    // `/market/daily`·`/market/expectations`는 감시 목록에 있어도 1시간 ISR이라 시장 허브의 지연을 따른다(정적 페이지의
+    // 24시간이 아니다). 그래서 정적 페이지 검사보다 먼저 시장 경로를 가른다.
+    if (path === '/market' || path.startsWith('/market/')) return 'marketHub';
     if (STATIC_PAGE_PATH_SET.has(path) || isGuideEntryPath(path)) {
         return 'staticPage';
     }
-    if (path === '/market' || path.startsWith('/market/')) return 'marketHub';
     if (path === '/economy' || path.startsWith('/economy/')) return 'economy';
     if (path === '/fear-greed' || path.startsWith('/fear-greed/')) {
         return 'fearGreedHub';

@@ -30,7 +30,8 @@ export type SeoSelfCheckReason =
     | 'internal_links'
     | 'jsonld_missing_field'
     | 'duplicate_session'
-    | 'too_similar';
+    | 'too_similar'
+    | 'too_similar_cross_kind';
 
 export interface SeoSelfCheckInput {
     title: string;
@@ -57,6 +58,12 @@ export interface SeoSelfCheckInput {
     duplicateSession: boolean;
     /** 직전 글들과 서술의 최대 유사도(`maxSimilarityToRecent`). 비교할 글이 없으면 `null`. */
     similarity: number | null;
+    /**
+     * 같은 시각 근처에 발행된 **다른 종류·다른 시장** 글(최근 36시간: 미국 마감 ↔ 한국 개장 전 ↔ 미국 개장 전 등)과 서술의 최대
+     * 유사도. 같은 사건을 다른 시각에서 쓴 글은 같은 종류 직전 글(`similarity`)과 견주는 점검을 빠져나가 검색 결과에서 서로 근접
+     * 중복으로 보인다. 비교할 글이 없거나 호출부가 읽지 못했으면 `null`(생략 가능).
+     */
+    crossKindSimilarity?: number | null;
 }
 
 export interface SeoSelfCheckResult {
@@ -113,6 +120,8 @@ export function seoSelfCheck(input: SeoSelfCheckInput): SeoSelfCheckResult {
         reasons.push('jsonld_missing_field');
     if (input.duplicateSession) reasons.push('duplicate_session');
     if (isTooSimilar(input.similarity)) reasons.push('too_similar');
+    if (isTooSimilar(input.crossKindSimilarity ?? null))
+        reasons.push('too_similar_cross_kind');
 
     return { indexable: reasons.length === 0, reasons };
 }

@@ -29,10 +29,14 @@ import type {
     GenerationRecord,
 } from '@/entities/macro-explainer/model';
 import { seoReasonLabel } from '@/entities/market-article/templates/operator-mail/seoReasonLabels';
+import { indexNowNotBeforeMs } from '@/entities/sitemap-entry/lib/indexNowDelays';
+import type { IndexNowQueueEntry } from '@/shared/api/indexNowQueue';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { EmailMessage } from '@/shared/email/types';
 import { escapeHtml } from '@/shared/lib/escapeHtml';
+import { guideEntryPath } from '@/shared/lib/guidePaths';
+import { SITE_URL } from '@/shared/lib/seo';
 import { seoCopyCheck } from '@/shared/lib/seoCopyCheck';
 import { maxSimilarityToRecent } from '@/shared/lib/textSimilarity';
 
@@ -84,6 +88,11 @@ export interface ExplainerDeps {
     readonly auditModel: string | null;
     /** 가이드 캐시 태그 무효화. */
     revalidate(): void;
+    /** IndexNow 대기열에 넣는다(운영 호스트가 아니면 0). */
+    enqueueIndexNow(
+        entries: readonly IndexNowQueueEntry[],
+        now: Date
+    ): Promise<number>;
     notify(message: Omit<EmailMessage, 'to'>): Promise<boolean>;
 }
 
@@ -135,6 +144,33 @@ async function notifySafely(
         console.log(`[explainer] alert ${sent ? 'sent' : 'not sent'}`);
     } catch (error) {
         console.error('[explainer] alert failed:', redactDbErrorForLog(error));
+    }
+}
+
+/** 생성 해설이 사는 가이드 분류(`GeneratedGuideRepository`가 쓰는 값과 같다). */
+const GENERATED_GUIDE_CATEGORY = 'macro';
+
+/**
+ * 새 해설 주소를 IndexNow 대기열에 넣는다. 지연은 가이드 항목 페이지의 ISR 주기(`staticPage`)에 맞춘다 — 이 크론이 가이드
+ * 캐시 태그를 직접 무효화하므로 한 주기와 여유다(`indexNowNotBeforeMs`). 던지지 않는다: 글은 이미 저장됐고, 대기열은 다음
+ * 발행의 부수 작업일 뿐이다.
+ */
+async function enqueueGuideIndexNowSafely(
+    deps: ExplainerDeps,
+    url: string,
+    now: Date
+): Promise<void> {
+    const notBeforeMs = indexNowNotBeforeMs(url, now.getTime(), {
+        invalidatedByCron: true,
+    });
+    if (notBeforeMs === null) return;
+    try {
+        await deps.enqueueIndexNow([{ url, notBeforeMs }], now);
+    } catch (error) {
+        console.error(
+            '[explainer] indexnow enqueue failed:',
+            redactDbErrorForLog(error)
+        );
     }
 }
 
@@ -372,6 +408,12 @@ export async function runExplainer(
         // 감사를 통과하지 못한 글만 공개 주소가 없다(404). SEO 점검에 걸린 글은 공개하되 noindex이고 sitemap에 없다.
         // 어느 쪽이든 운영자에게는 제목과 사유를 알린다.
         if (passed) deps.revalidate();
+        if (passed && seo.indexable)
+            await enqueueGuideIndexNowSafely(
+                deps,
+                `${SITE_URL}${guideEntryPath(GENERATED_GUIDE_CATEGORY, guide.slug)}`,
+                now
+            );
         if (!auditPassed)
             await notifySafely(
                 deps,

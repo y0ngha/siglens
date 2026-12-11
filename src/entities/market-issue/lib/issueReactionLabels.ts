@@ -77,16 +77,30 @@ function isMetric(value: string): value is MarketIssueReactionMetric {
     return (REACTION_METRIC_ORDER as readonly string[]).includes(value);
 }
 
+/**
+ * 화면이 보여 주는 정밀도로 반올림한 값. 금리는 bp 정수, 나머지는 소수 한 자리다. 방향(오름·내림·보합)은 저장된 값이 아니라
+ * 이 값의 부호로 정한다: `-0.04`는 화면에서 `0.0%`라 보합이다.
+ */
+export function roundReactionValue(
+    metric: MarketIssueReactionMetric,
+    value: number
+): number {
+    // `+ 0`은 `-0`을 `0`으로 바꾼다(`Math.round(-0.4)`는 `-0`이다).
+    return (
+        (metric === 'us10y' ? Math.round(value) : Math.round(value * 10) / 10) +
+        0
+    );
+}
+
 /** 부호를 붙인 값. 금리는 bp 정수, 나머지는 소수 한 자리 %다. 0은 부호 없이 `0.0%`다. */
 export function formatReactionValue(
     metric: MarketIssueReactionMetric,
     value: number
 ): string {
+    const rounded = roundReactionValue(metric, value);
     if (metric === 'us10y') {
-        const bp = Math.round(value);
-        return `${bp > 0 ? '+' : ''}${bp}bp`;
+        return `${rounded > 0 ? '+' : ''}${rounded}bp`;
     }
-    const rounded = Math.round(value * 10) / 10;
     // -0.04 같은 값이 `-0.0%`로 찍히지 않게 반올림한 뒤의 값으로 부호를 정한다.
     const sign = rounded > 0 ? '+' : '';
     return `${sign}${rounded.toFixed(1)}%`;
@@ -96,6 +110,8 @@ export interface ReactionDisplayRow {
     readonly metric: MarketIssueReactionMetric;
     readonly label: string;
     readonly value: string;
+    /** `value` 문자열이 나타내는 반올림된 숫자(`roundReactionValue`). 방향 판정에 쓴다. */
+    readonly roundedValue: number;
 }
 
 /** 저장된 반응 목록을 표시용 줄로 바꾼다. 모르는 지표(옛 행)는 건너뛰고 화면 순서로 정렬한다. */
@@ -118,6 +134,7 @@ export function toReactionRows(
             metric,
             label: metricLabel(metric, t),
             value: formatReactionValue(metric, value),
+            roundedValue: roundReactionValue(metric, value),
         }));
 }
 

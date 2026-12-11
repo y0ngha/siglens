@@ -413,7 +413,7 @@ describe('/guide/[category]/[slug]', () => {
             );
         });
 
-        it('감사는 통과했지만 SEO 점검에 걸린 해설은 열려 있되 noindex이고 JSON-LD는 그대로다', async () => {
+        it('감사는 통과했지만 SEO 점검에 걸린 해설은 열려 있되 noindex이고 글 JSON-LD(TechArticle)는 내지 않는다', async () => {
             const thin = guideEntry({
                 slug: 'thin',
                 category: 'macro',
@@ -429,7 +429,8 @@ describe('/guide/[category]/[slug]', () => {
             expect(metadata.robots).toEqual(
                 expect.objectContaining({ index: false, follow: true })
             );
-            expect(nodes.some(n => n['@type'] === 'TechArticle')).toBe(true);
+            expect(nodes.some(n => n['@type'] === 'TechArticle')).toBe(false);
+            expect(nodes.some(n => n['@type'] === 'BreadcrumbList')).toBe(true);
         });
 
         it('카탈로그에 없는 해설(감사 전·감사 실패·내린 글)은 404다', async () => {

@@ -10,7 +10,8 @@ import {
     preopenArticleRecord,
 } from '@/__tests__/fixtures/marketArticleFixtures';
 import { seoSelfCheck } from '@/entities/market-article/lib/seoSelfCheck';
-import { SITE_URL } from '@/shared/lib/seo';
+import { SITE_NAME } from '@/shared/config/brand';
+import { ORGANIZATION_JSON_LD_ID, SITE_URL } from '@/shared/lib/seo';
 import {
     buildMarketArticleJsonLd,
     buildMarketDailyBreadcrumbJsonLd,
@@ -23,10 +24,10 @@ describe('buildMarketArticleJsonLd', () => {
     const article = marketArticleRecord();
     const jsonLd = buildMarketArticleJsonLd(article, '설명이에요.');
 
-    it('Article이고 필수 필드(제목, 발행 시각, 주소)가 채워진다', () => {
+    it('NewsArticle이고 필수 필드(제목, 발행 시각, 주소)가 채워진다', () => {
         expect(jsonLd).toMatchObject({
             '@context': 'https://schema.org',
-            '@type': 'Article',
+            '@type': 'NewsArticle',
             headline: ARTICLE_TITLE,
             description: '설명이에요.',
             url: ARTICLE_URL,
@@ -39,8 +40,15 @@ describe('buildMarketArticleJsonLd', () => {
             '@id': ARTICLE_URL,
         });
         expect(jsonLd.author).toMatchObject({ '@type': 'Organization' });
-        expect(jsonLd.publisher).toBeDefined();
-        expect(jsonLd.image).toBe(`${SITE_URL}/og-image.png`);
+        expect(jsonLd.publisher).toEqual({
+            '@type': 'Organization',
+            '@id': ORGANIZATION_JSON_LD_ID,
+            name: SITE_NAME,
+            url: SITE_URL,
+            logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon512.png` },
+        });
+        expect(jsonLd.image).toBe(`${ARTICLE_URL}/opengraph-image`);
+        expect(String(jsonLd.image)).toMatch(/^https:\/\//);
     });
 
     it('발행 전 SEO 자가 점검의 JSON-LD 필수 칸(headline, datePublished, url)을 모두 채운다', () => {
@@ -68,6 +76,26 @@ describe('buildMarketArticleJsonLd', () => {
         );
         expect(noDate.datePublished).toBe('');
     });
+});
+
+describe('buildMarketArticleJsonLd: 종류와 시장', () => {
+    it.each([
+        ['미국 장 시작 전', preopenArticleRecord()],
+        ['한국 장 마감', krCloseArticleRecord()],
+        ['한국 장 시작 전', krPreopenArticleRecord()],
+    ])(
+        '%s 글도 NewsArticle이고 게시자 이름·로고가 인라인이다',
+        (_label, record) => {
+            const jsonLd = buildMarketArticleJsonLd(record, '설명');
+
+            expect(jsonLd['@type']).toBe('NewsArticle');
+            expect(jsonLd.publisher).toMatchObject({
+                '@id': ORGANIZATION_JSON_LD_ID,
+                name: SITE_NAME,
+                logo: { '@type': 'ImageObject' },
+            });
+        }
+    );
 });
 
 describe('buildMarketDailyBreadcrumbJsonLd', () => {

@@ -54,6 +54,48 @@ describe('buildDailyMetadata', () => {
         expect(metadata.alternates).not.toHaveProperty('languages');
     });
 
+    it('글이면 og:type article에 발행·수정 시각을 싣는다', () => {
+        const metadata = build({
+            articleTimes: {
+                publishedAt: '2026-12-09T21:41:07.123Z',
+                updatedAt: '2026-12-09T21:41:07.500Z',
+            },
+        });
+
+        expect(metadata.openGraph).toMatchObject({
+            type: 'article',
+            publishedTime: '2026-12-09T21:41:07.123Z',
+            modifiedTime: '2026-12-09T21:41:07.500Z',
+        });
+    });
+
+    it('발행 시각을 모르면 수정 시각만 싣는다', () => {
+        const metadata = build({
+            articleTimes: {
+                publishedAt: null,
+                updatedAt: '2026-12-09T21:41:07.500Z',
+            },
+        });
+
+        expect(metadata.openGraph).toMatchObject({
+            modifiedTime: '2026-12-09T21:41:07.500Z',
+        });
+        expect(metadata.openGraph).not.toHaveProperty('publishedTime');
+    });
+
+    it('허브(website)는 글 시각을 넘겨도 싣지 않는다', () => {
+        const metadata = build({
+            type: 'website',
+            articleTimes: {
+                publishedAt: '2026-12-09T21:41:07.123Z',
+                updatedAt: '2026-12-09T21:41:07.500Z',
+            },
+        });
+
+        expect(metadata.openGraph).not.toHaveProperty('publishedTime');
+        expect(metadata.openGraph).not.toHaveProperty('modifiedTime');
+    });
+
     it('한국어라도 색인 대상이 아니면(표만 있는 글, 점검에 걸린 글) noindex이고 canonical은 그대로 자기 주소다', () => {
         const metadata = build({ index: false });
 

@@ -16,6 +16,7 @@ function article(
 ): MarketArticleWeeklyRow {
     return {
         kind: 'close',
+        market: 'us',
         sessionDate: '2026-12-10',
         status: 'published',
         indexable: true,
@@ -34,6 +35,10 @@ function input(overrides: Partial<SeoWeeklyInput> = {}): SeoWeeklyInput {
         marketWrap: { subscribers: 0, addedSince: 0, unsubscribedSince: 0 },
         ...overrides,
     };
+}
+
+function kindOf(report: ReturnType<typeof summarizeSeoWeek>, label: string) {
+    return report.kinds.find(kind => kind.label === label);
 }
 
 function withSeo(
@@ -66,12 +71,14 @@ describe('summarizeSeoWeek: 종류별 수', () => {
                 label: '미국 장 마감 글',
                 published: 2,
                 indexable: 1,
+                noindex: 1,
                 inSitemap: 1,
             },
             {
                 label: '미국 장 시작 전 글',
                 published: 1,
                 indexable: 1,
+                noindex: 0,
                 inSitemap: 1,
             },
         ]);
@@ -84,7 +91,10 @@ describe('summarizeSeoWeek: 종류별 수', () => {
             })
         );
 
-        expect(report.kinds[0]).toMatchObject({ indexable: 1, inSitemap: 0 });
+        expect(kindOf(report, '미국 장 마감 글')).toMatchObject({
+            indexable: 1,
+            inSitemap: 0,
+        });
     });
 
     it('이슈는 isIssueIndexable 판정을 그대로 쓴다(매체·기사 수, SEO 점검)', () => {
@@ -112,10 +122,11 @@ describe('summarizeSeoWeek: 종류별 수', () => {
             })
         );
 
-        expect(report.kinds[2]).toEqual({
+        expect(kindOf(report, '주요 이슈')).toEqual({
             label: '주요 이슈',
             published: 3,
             indexable: 1,
+            noindex: 2,
             inSitemap: 1,
         });
         expect(report.issues).toEqual({ published: 3, retired: 2 });
@@ -137,7 +148,10 @@ describe('summarizeSeoWeek: 종류별 수', () => {
             })
         );
 
-        expect(report.kinds[2]).toMatchObject({ indexable: 1, inSitemap: 0 });
+        expect(kindOf(report, '주요 이슈')).toMatchObject({
+            indexable: 1,
+            inSitemap: 0,
+        });
     });
 
     it('SEO 점검에 걸린 공개 글은 색인 대상과 사이트맵에서 뺀다', () => {
@@ -161,10 +175,11 @@ describe('summarizeSeoWeek: 종류별 수', () => {
             })
         );
 
-        expect(report.kinds[3]).toEqual({
+        expect(kindOf(report, '생성 해설')).toEqual({
             label: '생성 해설',
             published: 3,
             indexable: 2,
+            noindex: 1,
             inSitemap: 2,
         });
         expect(report.failures).toEqual([
@@ -183,12 +198,119 @@ describe('summarizeSeoWeek: 종류별 수', () => {
             })
         );
 
-        expect(report.kinds[3]).toEqual({
+        expect(kindOf(report, '생성 해설')).toEqual({
             label: '생성 해설',
             published: 1,
             indexable: 1,
+            noindex: 0,
             inSitemap: 1,
         });
+    });
+});
+
+describe('summarizeSeoWeek: 시장별 장 시작 전 글', () => {
+    it('미국·한국 글을 종류와 시장마다 따로 세고 색인 대상과 noindex를 가른다', () => {
+        const report = summarizeSeoWeek(
+            input({
+                articles: [
+                    article({ kind: 'preopen', market: 'us' }),
+                    article({
+                        kind: 'preopen',
+                        market: 'us',
+                        sessionDate: '2026-12-09',
+                        indexable: false,
+                    }),
+                    article({ kind: 'preopen', market: 'kr' }),
+                    article({ kind: 'close', market: 'kr' }),
+                    article({
+                        kind: 'close',
+                        market: 'kr',
+                        sessionDate: '2026-12-09',
+                        indexable: false,
+                    }),
+                    article({
+                        kind: 'close',
+                        market: 'kr',
+                        sessionDate: '2026-12-08',
+                        status: 'data_only',
+                        indexable: false,
+                    }),
+                ],
+            })
+        );
+
+        expect(
+            report.kinds
+                .slice(0, 4)
+                .map(kind => [
+                    kind.label,
+                    kind.published,
+                    kind.indexable,
+                    kind.noindex,
+                ])
+        ).toEqual([
+            ['미국 장 마감 글', 0, 0, 0],
+            ['미국 장 시작 전 글', 2, 1, 1],
+            ['한국 장 마감 글', 2, 1, 1],
+            ['한국 장 시작 전 글', 1, 1, 0],
+        ]);
+    });
+
+    it('점검에 걸린 글의 이름에 시장이 들어간다', () => {
+        const report = summarizeSeoWeek(
+            input({
+                articles: [
+                    article({
+                        kind: 'preopen',
+                        market: 'kr',
+                        indexable: false,
+                        verification: {
+                            attempts: [],
+                            seo: {
+                                indexable: false,
+                                reasons: ['too_similar_cross_kind'],
+                                similarity: null,
+                            },
+                        },
+                    }),
+                ],
+            })
+        );
+
+        expect(report.failures).toEqual([
+            {
+                label: '한국 장 시작 전 글 2026-12-10',
+                reasons: ['too_similar_cross_kind'],
+                similarity: null,
+            },
+        ]);
+    });
+
+    it('메일은 장 시작 전 글만 시장별로 색인 비율을 따로 싣는다', () => {
+        const report = summarizeSeoWeek(
+            input({
+                articles: [
+                    article({ kind: 'preopen', market: 'us' }),
+                    article({
+                        kind: 'preopen',
+                        market: 'kr',
+                        indexable: false,
+                    }),
+                    article({ kind: 'close', market: 'us' }),
+                ],
+            })
+        );
+
+        const { text } = renderSeoWeekly(report);
+
+        expect(text).toContain('장 시작 전 글 색인 비율(시장별)');
+        expect(text).toContain(
+            '- 미국 장 시작 전 글: 색인 대상 1편, noindex 0편 (100%)'
+        );
+        expect(text).toContain(
+            '- 한국 장 시작 전 글: 색인 대상 0편, noindex 1편 (0%)'
+        );
+        expect(text).not.toContain('- 미국 장 마감 글: 색인 대상');
     });
 });
 
@@ -367,7 +489,7 @@ describe('renderSeoWeekly', () => {
         const { text } = renderSeoWeekly(FULL);
 
         expect(text).toContain('[이번 주 SEO 발행 현황]');
-        expect(text).toContain('- 미국 장 마감 글: 1 / 0 / 0');
+        expect(text).toContain('- 미국 장 마감 글: 1 / 0 / 1 / 0');
         expect(text).toContain(
             '- 미국 장 마감 글 2026-12-10: 직전 글과 너무 비슷함, 직전 글과 71% 비슷함'
         );

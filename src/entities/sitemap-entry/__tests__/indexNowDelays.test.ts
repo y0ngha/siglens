@@ -37,6 +37,9 @@ describe('classifyIndexNowUrl', () => {
         ['https://siglens.io/backtesting', 'staticPage'],
         ['https://siglens.io/guide/candlesticks/doji', 'staticPage'],
         ['https://siglens.io/guide/indicators/rsi', 'staticPage'],
+        ['https://siglens.io/guide/macro', 'staticPage'],
+        ['https://siglens.io/market/daily', 'marketHub'],
+        ['https://siglens.io/market/expectations', 'marketHub'],
     ] as const)('%s → %s', (url, kind) => {
         expect(classifyIndexNowUrl(url)).toBe(kind);
     });
@@ -62,11 +65,16 @@ describe('classifyIndexNowUrl', () => {
 });
 
 describe('STATIC_PAGE_PATHS — 감시 대상 정적 페이지', () => {
+    const MARKET_HUB_PATHS: readonly string[] = [
+        '/market/daily',
+        '/market/expectations',
+    ];
+
     it.each([...STATIC_PAGE_PATHS])(
-        '%s는 정적 페이지로 분류돼 제출 지연이 정해진다(null이면 변화가 감지돼도 제출되지 않는다)',
+        '%s는 분류돼 제출 지연이 정해진다(null이면 변화가 감지돼도 제출되지 않는다)',
         path => {
             expect(classifyIndexNowUrl(`${SITE_URL}${path}`)).toBe(
-                'staticPage'
+                MARKET_HUB_PATHS.includes(path) ? 'marketHub' : 'staticPage'
             );
             expect(
                 indexNowNotBeforeMs(`${SITE_URL}${path}`, NOW, {
@@ -76,7 +84,19 @@ describe('STATIC_PAGE_PATHS — 감시 대상 정적 페이지', () => {
         }
     );
 
-    it('소개·방법론·방침·약관·백테스팅과 가이드 허브·카테고리 5개다', () => {
+    it.each([
+        ['/market/daily', 'marketHub'],
+        ['/market/expectations', 'marketHub'],
+        ['/guide/macro', 'staticPage'],
+    ] as const)('%s는 %s 지연을 따른다', (path, kind) => {
+        expect(
+            indexNowNotBeforeMs(`${SITE_URL}${path}`, NOW, {
+                invalidatedByCron: true,
+            })
+        ).toBe(NOW + INDEXNOW_DELAY_HOURS[kind] * HOUR + MARGIN);
+    });
+
+    it('소개·방법론·방침·약관·백테스팅, 가이드 허브·카테고리, 생성 해설 허브, 시장 글 허브·시장 기대다', () => {
         expect([...STATIC_PAGE_PATHS]).toEqual([
             '/about',
             '/methodology',
@@ -89,6 +109,9 @@ describe('STATIC_PAGE_PATHS — 감시 대상 정적 페이지', () => {
             '/guide/chart-patterns',
             '/guide/indicators',
             '/guide/strategies',
+            '/guide/macro',
+            '/market/daily',
+            '/market/expectations',
         ]);
     });
 });
@@ -138,7 +161,12 @@ describe('지연표 가드 — page.tsx revalidate 리터럴 ≤ 표 값', () =>
     const PAGES: Record<IndexNowRouteKind, readonly string[]> = {
         symbolChart: ['[symbol]/page.tsx'],
         symbolNews: ['[symbol]/news/page.tsx'],
-        marketHub: ['market/page.tsx', 'market/kr/page.tsx'],
+        marketHub: [
+            'market/page.tsx',
+            'market/kr/page.tsx',
+            'market/daily/page.tsx',
+            'market/expectations/page.tsx',
+        ],
         fearGreedHub: [
             'fear-greed/page.tsx',
             'fear-greed/kr/page.tsx',

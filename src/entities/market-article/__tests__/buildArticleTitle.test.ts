@@ -356,6 +356,99 @@ describe('buildKrPreopenTitle', () => {
         );
     });
 
+    describe('한국 지표를 간밤 미국보다 앞세운다', () => {
+        const kr = (symbol: string, changePct: number) =>
+            row(symbol, changePct);
+        const withUs = overnight([row('GSPC', 0.3), row('IXIC', -0.45)]);
+
+        it('코스피 200 선물이 있으면 선물을 맨 앞에, 간밤 S&P 500을 뒤에 둔다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        ...withUs,
+                        futures: [kr('KS200FUT', 0.8)],
+                        fx: [kr('USDKRW', -0.2)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLead', {
+                    date: date(12, 11),
+                    kr: t('indexChange', {
+                        name: t('futuresKospi200'),
+                        change: t('up', { pct: '0.80' }),
+                    }),
+                    us: spx(t('up', { pct: '0.30' })),
+                })
+            );
+        });
+
+        it('선물이 없으면 원/달러 환율을 앞세운다', () => {
+            expect(
+                buildKrPreopenTitle({ ...withUs, fx: [kr('USDKRW', -0.2)] }, t)
+            ).toBe(
+                t('krPreopenLead', {
+                    date: date(12, 11),
+                    kr: t('indexChange', {
+                        name: t('fxUsdKrw'),
+                        change: t('down', { pct: '0.20' }),
+                    }),
+                    us: spx(t('up', { pct: '0.30' })),
+                })
+            );
+        });
+
+        it('간밤 S&P 500이 없으면 한국 지표만 싣는다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        sessionDate: '2026-12-11',
+                        usOvernight: null,
+                        futures: [kr('KS200FUT', 0)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLeadOnly', {
+                    date: date(12, 11),
+                    kr: t('indexChange', {
+                        name: t('futuresKospi200'),
+                        change: t('flat'),
+                    }),
+                })
+            );
+        });
+
+        it('한국 지표가 모두 없으면 예전처럼 간밤 두 지수를 싣는다', () => {
+            expect(
+                buildKrPreopenTitle({ ...withUs, futures: [], fx: [] }, t)
+            ).toBe(
+                t('krPreopenWithTwo', {
+                    date: date(12, 11),
+                    first: spx(t('up', { pct: '0.30' })),
+                    second: ndx(t('down', { pct: '0.45' })),
+                })
+            );
+        });
+
+        it('제목이 한국 지표로 시작해 미국 마감 글 제목과 달라진다', () => {
+            const krTitle = buildKrPreopenTitle(
+                { ...withUs, fx: [kr('USDKRW', -0.2)] },
+                t
+            );
+            const usTitle = buildArticleTitle(
+                {
+                    sessionDate: '2026-12-10',
+                    indices: [row('GSPC', 0.3), row('IXIC', -0.45)],
+                },
+                t
+            );
+
+            expect(krTitle.split(': ')[1]).toMatch(/^원\/달러/);
+            expect(krTitle.split(': ')[1]).not.toBe(usTitle.split(': ')[1]);
+        });
+    });
+
     it('한 지수만 있으면 하나만 싣는다', () => {
         expect(buildKrPreopenTitle(overnight([row('IXIC', 0.2)]), t)).toBe(
             t('krPreopenWithOne', {

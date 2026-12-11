@@ -72,6 +72,10 @@ export async function generateMetadata({
         ),
         index: isArticleIndexable(article),
         type: 'article',
+        articleTimes: {
+            publishedAt: article.publishedAt,
+            updatedAt: article.updatedAt,
+        },
     });
 }
 

@@ -172,6 +172,21 @@ export function buildOrganizationCoreJsonLd(): OrganizationCoreJsonLd {
 }
 
 /**
+ * 글(`Article`·`NewsArticle`)의 `publisher`. `@id`로 `Organization` 노드를 가리키되 `name`과 `logo`를 인라인으로 함께 싣는다 —
+ * 리치 결과 검사기는 다른 페이지에 정의된 노드를 따라가지 않아 `@id`만 있으면 게시자 이름·로고를 비어 있다고 본다.
+ * `@id`가 같아 크롤러는 홈의 `Organization` 노드와 한 개체로 합친다.
+ */
+export function buildArticlePublisherJsonLd() {
+    return {
+        '@type': 'Organization',
+        '@id': ORGANIZATION_JSON_LD_ID,
+        name: SITE_NAME,
+        url: SITE_URL,
+        logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon512.png` },
+    } as const;
+}
+
+/**
  * 공개 소스 저장소. 푸터와 홈 `Organization.sameAs`가 소비자다.
  *
  * 상수로 두는 이유는 재사용이 아니라 **위치**다. 사이트를 가리키는 다른 URL이

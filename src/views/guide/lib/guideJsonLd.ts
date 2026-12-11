@@ -4,6 +4,7 @@ import type {
     GuideEntry,
     GuideEntrySummary,
 } from '@/entities/guide/types';
+import { SITE_NAME } from '@/shared/config/brand';
 import {
     DEFAULT_LOCALE,
     LOCALE_HREFLANG,
@@ -43,6 +44,16 @@ const OPERATOR_PERSON_REF = {
     '@id': OPERATOR_PERSON_JSON_LD_ID,
     name: SITE_OPERATOR.name,
     url: `${SITE_URL}${ABOUT_PATH}`,
+} as const;
+
+/**
+ * 생성 해설의 `author`. 운영자가 쓴 글이 아니라 근거 문서를 모아 AI가 쓰고 다른 모델이 감사한 글이라 개인(`Person`)이 아니라
+ * 사이트(`Organization`)다. `name`을 인라인으로 함께 싣는다(`OPERATOR_PERSON_REF`와 같은 이유).
+ */
+const SITE_ORGANIZATION_REF = {
+    '@type': 'Organization',
+    '@id': ORGANIZATION_JSON_LD_ID,
+    name: SITE_NAME,
 } as const;
 
 function absoluteGuideUrl(path: string, locale: Locale): string {
@@ -104,7 +115,11 @@ interface ArticleInput {
 /**
  * 항목의 `TechArticle`. `dateModified`는 화면 하단 "마지막 업데이트"와 같은 `updatedAt`이다.
  * `image`는 항목별 이미지가 아직 없어 기본 OG 이미지다.
- * 첫 발행 시각을 모르므로 `datePublished`는 내지 않는다(요청·빌드 시각으로 채우면 거짓이 된다).
+ * 시드 글은 첫 발행 시각을 모르므로 `datePublished`를 내지 않는다(요청·빌드 시각으로 채우면 거짓이 된다). 생성 해설은 공개된
+ * 시각(`publishedAt`)이 있어 싣고, 글쓴이는 운영자 개인이 아니라 사이트(`Organization`)다.
+ *
+ * 색인하지 않는 항목(`!entry.indexable`, 생성 해설이 SEO 점검에 걸린 경우)은 `null`이다 — `noindex` 페이지가 정식 글이라고
+ * 주장하지 않는다(시장 글·이슈와 같은 규칙). 호출부는 `null`이면 `JsonLd`를 그리지 않는다.
  *
  * `inLanguage`는 **실제로 보여 주는 본문의 언어**다 — 번역이 없어 ko로 대신한 렌더가
  * `en`을 자처하지 않게 한다.
@@ -112,7 +127,8 @@ interface ArticleInput {
 export function buildGuideArticleJsonLd({
     locale,
     entry,
-}: ArticleInput): Record<string, unknown> {
+}: ArticleInput): Record<string, unknown> | null {
+    if (!entry.indexable) return null;
     const url = absoluteGuideUrl(
         guideEntryPath(entry.category, entry.slug),
         locale
@@ -127,10 +143,16 @@ export function buildGuideArticleJsonLd({
         url,
         mainEntityOfPage: { '@type': 'WebPage', '@id': url },
         inLanguage: LOCALE_HREFLANG[bodyLocale],
+        ...(entry.origin === 'generated' && entry.publishedAt !== null
+            ? { datePublished: entry.publishedAt }
+            : {}),
         dateModified: entry.updatedAt,
         isPartOf: WEBSITE_REF,
         image: GUIDE_DEFAULT_IMAGE_URL,
-        author: OPERATOR_PERSON_REF,
+        author:
+            entry.origin === 'generated'
+                ? SITE_ORGANIZATION_REF
+                : OPERATOR_PERSON_REF,
         publisher: { '@id': ORGANIZATION_JSON_LD_ID },
     };
 }

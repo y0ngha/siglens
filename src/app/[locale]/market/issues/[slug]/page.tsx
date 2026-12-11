@@ -5,6 +5,10 @@ import { buildIssueSeo } from '@/app/[locale]/market/issues/[slug]/_lib/issueSeo
 import { resolveIssueCloseArticlePath } from '@/app/[locale]/market/issues/[slug]/_lib/resolveCloseArticle';
 import { resolveIssue } from '@/app/[locale]/market/issues/[slug]/_lib/resolveIssue';
 import { resolveIssueRelated } from '@/app/[locale]/market/issues/[slug]/_lib/resolveRelated';
+import {
+    issueModifiedAt,
+    issuePublishedAt,
+} from '@/entities/market-issue/lib/issuePublishedAt';
 import { isIssueIndexable } from '@/entities/market-issue/lib/issueVisibility';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
@@ -62,6 +66,10 @@ export async function generateMetadata({
         title: seo.title,
         description: seo.description,
         index: isIssueIndexable(issue),
+        articleTimes: {
+            publishedTime: issuePublishedAt(issue),
+            modifiedTime: issueModifiedAt(issue),
+        },
     });
 }
 
@@ -98,6 +106,7 @@ export default async function MarketIssueRoute({ params }: IssueRouteProps) {
                     <JsonLd
                         data={buildMarketIssueBreadcrumbJsonLd(
                             t('breadcrumbMarket'),
+                            t('breadcrumbIssues'),
                             issue
                         )}
                     />
