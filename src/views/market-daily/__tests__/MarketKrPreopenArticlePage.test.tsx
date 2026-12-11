@@ -12,6 +12,7 @@ import {
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
 import type { Locale } from '@/shared/i18n/locales';
+import { defined } from '@/shared/test-utils/defined';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 import ko from '../../../../messages/ko.json';
@@ -148,6 +149,14 @@ describe('MarketKrPreopenArticlePage - 본문', () => {
     });
 });
 
+describe('MarketKrPreopenArticlePage - 받지 못한 자료 안내', () => {
+    it('받지 못한 자료가 없으면 알림이 없다', async () => {
+        await renderPage();
+
+        expect(screen.queryByText(t.missingNote)).not.toBeInTheDocument();
+    });
+});
+
 describe('MarketKrPreopenArticlePage - 표', () => {
     it('간밤 미국 장 카드가 환율보다 앞에 있고 미국 마감 글로 이어진다', async () => {
         await renderPage();
@@ -215,6 +224,49 @@ describe('MarketKrPreopenArticlePage - 표', () => {
             expect(
                 screen.queryByRole('heading', { name })
             ).not.toBeInTheDocument();
+    });
+
+    it('순매수와 선물이 빈 배열이어도 두 구역이 없다', async () => {
+        await renderPage(
+            krPreopenArticleRecord(
+                {},
+                buildKrPreopenSnapshot({ investorFlows: [], futures: [] })
+            )
+        );
+
+        expect(
+            screen.queryByRole('heading', { name: t.investorFlowsHeading })
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('heading', { name: t.krFuturesHeading })
+        ).not.toBeInTheDocument();
+    });
+
+    it('체결 시각을 모르는 선물은 카드만 보이고 시각·출처 안내는 없다', async () => {
+        await renderPage(
+            krPreopenArticleRecord(
+                {},
+                buildKrPreopenSnapshot({
+                    futures: [
+                        {
+                            symbol: 'KS200FUT',
+                            nameKo: '코스피 200 선물',
+                            price: 819.05,
+                            changePct: 1.98,
+                            asOf: null,
+                        },
+                    ],
+                })
+            )
+        );
+
+        const section = defined(
+            screen
+                .getByRole('heading', { name: t.krFuturesHeading })
+                .closest('section')
+        );
+        expect(section).toHaveTextContent('코스피 200 선물');
+        expect(section).not.toHaveTextContent(t.sourceNaverFinance);
     });
 
     describe('코스피 200 선물과 전 거래일 순매수', () => {
@@ -395,6 +447,16 @@ describe('MarketKrPreopenArticlePage - 참고한 기사', () => {
     });
 });
 
+describe('MarketKrPreopenArticlePage - 참고한 기사가 없을 때', () => {
+    it('표만 있는 글에는 기사 구역이 없다', async () => {
+        await renderPage(dataOnlyKrPreopenRecord());
+
+        expect(
+            screen.queryByRole('heading', { name: t.sourcesHeading })
+        ).not.toBeInTheDocument();
+    });
+});
+
 describe('MarketKrPreopenArticlePage - 시그렌즈 AI 질문', () => {
     it('오늘 개장 질문과 오늘 중요 지표 질문이 채워진다', async () => {
         await renderPage();
@@ -472,5 +534,15 @@ describe('MarketKrPreopenArticlePage - 표만 있는 글(data_only)', () => {
             screen.getByRole('table', { name: t.fxCaption })
         ).toBeInTheDocument();
         expect(container.querySelector('header time')).toBeNull();
+    });
+
+    it('서술이 저장돼 있어도 data_only면 보이지 않는다', async () => {
+        await renderPage(
+            krPreopenArticleRecord({ status: 'data_only', indexable: false })
+        );
+
+        expect(
+            screen.queryByText(KR_LONG_NARRATIVE.summary)
+        ).not.toBeInTheDocument();
     });
 });

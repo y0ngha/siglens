@@ -618,6 +618,46 @@ describe('publishMarketArticle: 예외 경로', () => {
     });
 });
 
+describe('publishMarketArticle: 내부 링크 수는 글 종류·시장별 계산을 쓴다', () => {
+    const KR_TITLE =
+        '12월 11일 코스피 마감: 코스피 1.20% 상승, 코스닥 0.80% 하락';
+    const KR_NOW = new Date('2026-12-11T06:56:07.123Z');
+
+    const reasonsOf = (upsert: ReturnType<typeof vi.fn>, market: string) =>
+        upsert.mock.calls.find(([stored]) => stored.market === market)?.[0]
+            .verification.seo.reasons;
+
+    it('미국 마감 글은 섹터 링크가 없으면 내부 링크 2개라 internal_links로 noindex다', async () => {
+        const { deps, upsert } = makeDeps();
+
+        await publishMarketArticle(
+            deps,
+            input({ snapshot: buildUsCloseSnapshot({ sectors: [] }) })
+        );
+
+        expect(reasonsOf(upsert, 'us')).toEqual([
+            'no_tables',
+            'internal_links',
+        ]);
+    });
+
+    it('한국 마감 글은 섹터가 없어도 고정 링크 3개라 internal_links가 아니다(표가 없는 이유만 남는다)', async () => {
+        const { deps, upsert } = makeDeps();
+
+        await publishMarketArticle(deps, {
+            snapshot: buildKrCloseSnapshot({ sectors: [] }),
+            title: KR_TITLE,
+            composed: composed({ narrative: KR_LONG_NARRATIVE }),
+            attempts: 1,
+            now: KR_NOW,
+            recent: [],
+            alerted: false,
+        });
+
+        expect(reasonsOf(upsert, 'kr')).toEqual(['no_tables']);
+    });
+});
+
 describe('countArticleInternalLinks', () => {
     it('경제·뉴스 링크 둘에 섹터 ETF 링크를 더한다', () => {
         expect(countArticleInternalLinks(buildUsCloseSnapshot())).toBe(

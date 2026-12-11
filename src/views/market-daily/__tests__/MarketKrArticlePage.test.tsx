@@ -8,11 +8,13 @@ import {
 import {
     KR_FIXTURE_FLOWS,
     KR_FIXTURE_FUTURES,
+    KR_FIXTURE_SECTORS,
     KR_LONG_NARRATIVE,
     buildKrCloseSnapshot,
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
 import type { Locale } from '@/shared/i18n/locales';
+import { defined } from '@/shared/test-utils/defined';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 import ko from '../../../../messages/ko.json';
@@ -265,6 +267,61 @@ describe('MarketKrArticlePage - 표', () => {
         ).not.toBeInTheDocument();
     });
 
+    it('지수가 비어 있으면 지수 구역이 없다', async () => {
+        await renderPage(
+            krCloseArticleRecord({}, buildKrCloseSnapshot({ indices: [] }))
+        );
+
+        expect(
+            screen.queryByRole('heading', { name: t.indicesHeading })
+        ).not.toBeInTheDocument();
+    });
+
+    it('섹터가 비어 있으면 섹터 구역이 없다', async () => {
+        await renderPage(
+            krCloseArticleRecord({}, buildKrCloseSnapshot({ sectors: [] }))
+        );
+
+        expect(
+            screen.queryByRole('heading', { name: t.sectorsHeading })
+        ).not.toBeInTheDocument();
+    });
+
+    it('순매수와 선물이 빈 배열이어도 두 구역이 없다', async () => {
+        await renderPage(
+            krCloseArticleRecord(
+                {},
+                buildKrCloseSnapshot({ investorFlows: [], futures: [] })
+            )
+        );
+
+        expect(
+            screen.queryByRole('heading', { name: t.investorFlowsHeading })
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('heading', { name: t.krFuturesHeading })
+        ).not.toBeInTheDocument();
+    });
+
+    it('체결 시각을 모르는 선물은 카드만 보이고 시각·출처 안내는 없다', async () => {
+        await renderPage(
+            krCloseArticleRecord(
+                {},
+                buildKrCloseSnapshot({
+                    futures: [{ ...KR_FIXTURE_FUTURES[0], asOf: null }],
+                })
+            )
+        );
+
+        const section = defined(
+            screen
+                .getByRole('heading', { name: t.krFuturesHeading })
+                .closest('section')
+        );
+        expect(section).toHaveTextContent('코스피 200 선물');
+        expect(section).not.toHaveTextContent(t.sourceNaverFinance);
+    });
+
     describe('투자자별 순매수와 코스피 200 선물', () => {
         const withExtras = () =>
             krCloseArticleRecord(
@@ -469,6 +526,24 @@ describe('MarketKrArticlePage - 시그렌즈 AI 질문', () => {
         ]);
     });
 
+    it('가장 크게 움직인 섹터가 내렸으면 빠진 이유를 묻는다', async () => {
+        await renderPage(
+            krCloseArticleRecord(
+                {},
+                buildKrCloseSnapshot({
+                    sectors: [
+                        { ...KR_FIXTURE_SECTORS[0], changePct: 0.6 },
+                        { ...KR_FIXTURE_SECTORS[1], changePct: -3.2 },
+                    ],
+                })
+            )
+        );
+
+        expect(askHrefs().map(questionOf)).toContain(
+            '2026년 12월 11일 은행 섹터가 왜 빠졌는지 알려줘'
+        );
+    });
+
     it('다른 로케일에서는 그 로케일 AI 주소로 간다', async () => {
         await renderPage(krCloseArticleRecord(), 'en');
 
@@ -537,6 +612,14 @@ describe('MarketKrArticlePage - 표만 있는 글(data_only)', () => {
             screen.getByRole('table', { name: t.sectorsCaption })
         ).toBeInTheDocument();
         expect(container.querySelector('header time')).toBeNull();
+    });
+
+    it('참고한 기사가 없으면 기사 구역이 없다', async () => {
+        await renderPage(dataOnlyKrCloseRecord());
+
+        expect(
+            screen.queryByRole('heading', { name: t.sourcesHeading })
+        ).not.toBeInTheDocument();
     });
 
     it('서술이 저장돼 있어도 data_only면 보이지 않는다', async () => {

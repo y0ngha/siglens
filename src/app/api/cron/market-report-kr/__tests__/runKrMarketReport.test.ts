@@ -14,6 +14,7 @@ import type {
 } from '../../market-report/marketWrapComposer';
 import { dataOnlyComposer } from '../../market-report/marketWrapComposer';
 import { SIMILARITY_WINDOW } from '../../market-report/publishMarketArticle';
+import { KR_MAX_ATTEMPTS } from '../krSessionGate';
 import {
     runKrMarketReport,
     type KrMarketReportDeps,
@@ -411,6 +412,193 @@ describe('runKrMarketReport', () => {
         });
     });
 
+    describe('이틀 연속 표만 나간 알림의 판정', () => {
+        const attempted = (sessionDate: string) =>
+            listItem(sessionDate, 'data_only', 'deepseek-v4.1-pro');
+
+        it('직전 세션 날짜를 알림 본문에 싣는다(같은 날·더 나중 글은 건너뛰고 더 앞선 글을 고른다)', async () => {
+            const ctx = setup({
+                composer: async () => DEEPSEEK_DATA_ONLY,
+                recent: [
+                    listItem('2026-12-11', 'published', 'deepseek-v4.1-pro'),
+                    attempted('2026-12-09'),
+                ],
+            });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+            expect(ctx.notify).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    text: expect.stringContaining('직전 세션(2026-12-09)'),
+                })
+            );
+        });
+
+        it.each([
+            ['같은 날짜', '2026-12-11'],
+            ['더 나중 날짜', '2026-12-12'],
+        ])(
+            '%s의 글은 직전 세션이 아니라 알리지 않는다',
+            async (_label, date) => {
+                const ctx = setup({
+                    composer: async () => DEEPSEEK_DATA_ONLY,
+                    recent: [attempted(date)],
+                });
+
+                await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+                expect(ctx.notify).not.toHaveBeenCalled();
+            }
+        );
+
+        it('직전 세션이 없으면 알리지 않고 data_only로 발행한다', async () => {
+            const ctx = setup({
+                composer: async () => DEEPSEEK_DATA_ONLY,
+                recent: [],
+            });
+
+            const result = await runKrMarketReport(
+                ctx.deps,
+                options(CLOSE_NOW)
+            );
+
+            expect({
+                outcome: 'outcome' in result ? result.outcome : undefined,
+                notified: ctx.notify.mock.calls.length,
+            }).toEqual({ outcome: 'data_only', notified: 0 });
+        });
+
+        it('이번 글이 서술을 시도하지 않았으면(model null) 직전이 표만 나갔어도 알리지 않는다', async () => {
+            const ctx = setup({
+                composer: dataOnlyComposer,
+                recent: [attempted('2026-12-10')],
+            });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+            expect(ctx.notify).not.toHaveBeenCalled();
+        });
+
+        it('직전 글이 서술을 시도하지 않았으면(model null) 이번에 시도하고도 표만 나가도 알리지 않는다', async () => {
+            const ctx = setup({
+                composer: async () => DEEPSEEK_DATA_ONLY,
+                recent: [listItem('2026-12-10', 'data_only', null)],
+            });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+            expect(ctx.notify).not.toHaveBeenCalled();
+        });
+
+        it('이번 글이 발행됐으면 직전이 표만 나갔어도 알리지 않는다', async () => {
+            const ctx = setup({
+                composer: async () => PUBLISHED,
+                recent: [attempted('2026-12-10')],
+            });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+            expect(ctx.notify).not.toHaveBeenCalled();
+        });
+
+        it('이미 알린 세션이면 다시 알리지 않고 알림 표식은 그대로 남긴다', async () => {
+            const ctx = setup({
+                existingClose: closeRecord('failed', 1, true),
+                composer: async () => DEEPSEEK_DATA_ONLY,
+                recent: [attempted('2026-12-10')],
+            });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+            expect({
+                notified: ctx.notify.mock.calls.length,
+                alerted: stored(ctx.upsert, 'data_only')?.verification.alerted,
+            }).toEqual({ notified: 0, alerted: true });
+        });
+    });
+
+    describe('알림 표식(verification.alerted)', () => {
+        it('이틀 연속 알림이 나갔으면 저장 행에 표식을 남긴다', async () => {
+            const ctx = setup({
+                composer: async () => DEEPSEEK_DATA_ONLY,
+                recent: [
+                    listItem('2026-12-10', 'data_only', 'deepseek-v4.1-pro'),
+                ],
+            });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+            expect(stored(ctx.upsert, 'data_only')?.verification.alerted).toBe(
+                true
+            );
+        });
+
+        it('알림이 나가지 않았고 이전에도 없으면 표식이 없다', async () => {
+            const ctx = setup({ composer: async () => PUBLISHED });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+            expect(
+                stored(ctx.upsert, 'published')?.verification
+            ).not.toHaveProperty('alerted');
+        });
+
+        it('알림 메일이 수락되지 않았으면 표식을 남기지 않는다(다음 tick이 다시 알린다)', async () => {
+            const ctx = setup({
+                composer: async () => DEEPSEEK_DATA_ONLY,
+                recent: [
+                    listItem('2026-12-10', 'data_only', 'deepseek-v4.1-pro'),
+                ],
+            });
+            ctx.notify.mockResolvedValue(false);
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+            expect(
+                stored(ctx.upsert, 'data_only')?.verification
+            ).not.toHaveProperty('alerted');
+        });
+
+        it('이미 알린 세션은 알림 없이 발행해도 표식을 유지한다', async () => {
+            const ctx = setup({
+                existingClose: closeRecord('failed', 1, true),
+                composer: async () => PUBLISHED,
+            });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+            expect(stored(ctx.upsert, 'published')?.verification.alerted).toBe(
+                true
+            );
+        });
+    });
+
+    describe('작성기에 넘기는 마감 신호', () => {
+        it('데드라인 신호가 있으면 작성기에 그 신호를 넘긴다', async () => {
+            const ctx = setup({ composer: async () => PUBLISHED });
+            const deadline = new AbortController();
+
+            await runKrMarketReport(ctx.deps, {
+                ...options(CLOSE_NOW),
+                deadlineSignal: deadline.signal,
+            });
+
+            expect(ctx.composerSpy).toHaveBeenCalledWith(expect.anything(), {
+                signal: deadline.signal,
+            });
+        });
+
+        it('데드라인 신호가 없으면 입력만 넘긴다', async () => {
+            const ctx = setup({ composer: async () => PUBLISHED });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
+
+            expect(ctx.composerSpy.mock.calls.map(call => call.length)).toEqual(
+                [1]
+            );
+        });
+    });
+
     describe('실패', () => {
         it('수집이 던지면 행을 남기지 않고 던진다(다음 tick이 다시 시도한다)', async () => {
             const ctx = setup();
@@ -502,6 +690,125 @@ describe('runKrMarketReport', () => {
             );
 
             expect(ctx.notify).not.toHaveBeenCalled();
+        });
+
+        it('실패 알림 본문에 시도 횟수와 오류 이름을 싣는다', async () => {
+            const ctx = setup({
+                composer: async () => {
+                    throw new TypeError('provider 503');
+                },
+            });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW)).catch(
+                () => undefined
+            );
+
+            expect(ctx.notify).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    text: expect.stringContaining(
+                        `시도 1/${KR_MAX_ATTEMPTS}: TypeError`
+                    ),
+                })
+            );
+        });
+
+        it('Error가 아닌 값이 던져지면 오류 이름 자리에 값의 타입을 싣는다', async () => {
+            const ctx = setup({
+                composer: async () => {
+                    throw 'boom';
+                },
+            });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW)).catch(
+                () => undefined
+            );
+
+            expect(ctx.notify).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    text: expect.stringContaining(
+                        `시도 1/${KR_MAX_ATTEMPTS}: string`
+                    ),
+                })
+            );
+        });
+
+        it('알림 메일이 수락되지 않으면 failed 행에 알림 표식을 남기지 않는다', async () => {
+            const ctx = setup({
+                composer: async () => {
+                    throw new Error('provider 503');
+                },
+            });
+            ctx.notify.mockResolvedValue(false);
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW)).catch(
+                () => undefined
+            );
+
+            expect(stored(ctx.upsert, 'failed')?.verification).toEqual({
+                attempts: [],
+            });
+        });
+
+        it('이미 알린 세션의 재시도 실패는 failed 행의 알림 표식을 유지한다', async () => {
+            const ctx = setup({
+                existingClose: closeRecord('failed', 1, true),
+                composer: async () => {
+                    throw new Error('provider 503');
+                },
+            });
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW)).catch(
+                () => undefined
+            );
+
+            expect(stored(ctx.upsert, 'failed')?.verification).toEqual({
+                attempts: [],
+                alerted: true,
+            });
+        });
+
+        it('이미 failed 행이 있으면 마지막 tick의 수집 실패도 행이 없다고 알리지 않는다', async () => {
+            const ctx = setup({ existingClose: closeRecord('failed', 1) });
+            ctx.collectClose.mockRejectedValue(new Error('no quotes'));
+
+            await runKrMarketReport(ctx.deps, options(FINAL_TICK_NOW)).catch(
+                () => undefined
+            );
+
+            expect(ctx.notify).not.toHaveBeenCalled();
+        });
+
+        it('마지막 tick의 행 없음 알림 본문에 오류 이름을 싣는다', async () => {
+            const ctx = setup();
+            ctx.collectClose.mockRejectedValue(new RangeError('no quotes'));
+
+            await runKrMarketReport(ctx.deps, options(FINAL_TICK_NOW)).catch(
+                () => undefined
+            );
+
+            expect(ctx.notify).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    text: expect.stringContaining('수집 실패: RangeError'),
+                })
+            );
+        });
+
+        it('failed 행 쓰기가 실패하면 그 사실을 오류 로그로 남긴다', async () => {
+            const ctx = setup({
+                composer: async () => {
+                    throw new Error('provider 503');
+                },
+            });
+            ctx.upsert.mockRejectedValue(new Error('db down'));
+
+            await runKrMarketReport(ctx.deps, options(CLOSE_NOW)).catch(
+                () => undefined
+            );
+
+            expect(console.error).toHaveBeenCalledWith(
+                expect.stringContaining('failed row not saved'),
+                expect.anything()
+            );
         });
 
         it('failed 행 쓰기가 실패해도 원래 오류를 가리지 않는다', async () => {
@@ -602,6 +909,22 @@ describe('runKrMarketReport', () => {
                     'https://siglens.io/market/daily',
                 ],
             });
+        });
+
+        it('실패가 시도 상한에 닿은 개장 전 글은 포기한다', async () => {
+            const ctx = setup({
+                existingPreopen: preopenRecord('failed', KR_MAX_ATTEMPTS),
+            });
+
+            const result = await runKrMarketReport(
+                ctx.deps,
+                options(PREOPEN_NOW)
+            );
+
+            expect({
+                result,
+                collected: ctx.collectPreopen.mock.calls.length,
+            }).toEqual({ result: { skipped: 'exhausted' }, collected: 0 });
         });
 
         it('개장 전 글의 수집이 던지면 마감 글이 아니라 마감 알림 없이 던진다', async () => {

@@ -310,6 +310,48 @@ describe('collectKrPreopenSnapshot', () => {
 
         expect(snapshot.news).toHaveLength(2);
     });
+
+    it('뉴스 적재가 실패하면 그 사실을 오류 로그로 남긴다', async () => {
+        await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                ingestKrNews: vi.fn().mockRejectedValue(new Error('naver')),
+            })
+        );
+
+        expect(console.error).toHaveBeenCalledWith(
+            expect.stringContaining('preopen news ingest failed'),
+            expect.anything()
+        );
+    });
+
+    it('이름 번역을 못 읽어도 오늘 일정은 원래 이름으로 싣고 오류 로그를 남긴다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                resolveEventLabels: vi.fn().mockRejectedValue(new Error('db')),
+            })
+        );
+
+        expect({
+            names: snapshot.today.economic.map(row => row.nameKo),
+            logged: vi
+                .mocked(console.error)
+                .mock.calls.some(([message]) =>
+                    String(message).includes('event labels unavailable')
+                ),
+        }).toEqual({ names: ['Unemployment Rate'], logged: true });
+    });
+
+    it('뉴스를 읽었지만 쓸 기사가 없으면 missing에 news를 적는다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({ listKrNews: vi.fn().mockResolvedValue([]) })
+        );
+
+        expect(snapshot.missing).toEqual(['news']);
+    });
+
     describe('전 거래일 순매수와 코스피 200 선물', () => {
         it('순매수는 전 거래일 날짜를 지정해 요청한다', async () => {
             const getInvestorFlows = vi.fn().mockResolvedValue(FLOWS);
@@ -412,6 +454,48 @@ describe('collectKrPreopenSnapshot', () => {
             expect(snapshot.missing).toEqual(['futures', 'investorFlows']);
         });
     });
+    describe('읽기 실패와 빈 결과는 같은 이름을 한 번만 missing에 적는다', () => {
+        it.each([
+            [
+                'investorFlows',
+                { getInvestorFlows: vi.fn().mockRejectedValue(new Error('x')) },
+                { getInvestorFlows: vi.fn().mockResolvedValue([]) },
+            ],
+            [
+                'futures',
+                { getFutures: vi.fn().mockRejectedValue(new Error('x')) },
+                { getFutures: vi.fn().mockResolvedValue(null) },
+            ],
+            [
+                'usOvernight',
+                { readUsOvernight: vi.fn().mockRejectedValue(new Error('x')) },
+                { readUsOvernight: vi.fn().mockResolvedValue(null) },
+            ],
+            [
+                'fx',
+                { getFxQuote: vi.fn().mockRejectedValue(new Error('x')) },
+                { getFxQuote: vi.fn().mockResolvedValue(null) },
+            ],
+        ] as const)('%s', async (name, failing, empty) => {
+            const failed = await collectKrPreopenSnapshot(
+                INPUT,
+                makeDeps(failing)
+            );
+            const emptied = await collectKrPreopenSnapshot(
+                INPUT,
+                makeDeps(empty)
+            );
+
+            expect({
+                failed: failed.missing,
+                emptied: emptied.missing,
+            }).toEqual({
+                failed: [name],
+                emptied: [name],
+            });
+        });
+    });
+
     describe('한국 주요 이슈(선택 필드)', () => {
         it('활성 공개 한국 이슈를 제목, 한 줄 요약, 주제, 첫 보도 시각으로 박제한다', async () => {
             const readActiveIssues = vi.fn().mockResolvedValue([
