@@ -2,6 +2,7 @@ import { isPlainRecord } from '@/shared/lib/isPlainRecord';
 import type {
     MarketIssueBriefState,
     MarketIssueReactionEntry,
+    MarketIssueSeoState,
     MarketIssueVerdict,
     MarketIssueVerification,
 } from '../model';
@@ -76,6 +77,7 @@ export function parseVerification(
     }
     const peak = value.peak;
     const brief = parseBriefState(value.brief);
+    const seo = parseSeoState(value.seo);
     return {
         verdict,
         reasons: value.reasons as string[],
@@ -86,6 +88,27 @@ export function parseVerification(
             ? { peak }
             : {}),
         ...(brief === null ? {} : { brief }),
+        ...(seo === null ? {} : { seo }),
+    };
+}
+
+/**
+ * SEO 점검 기록. 없거나 모양이 틀리면 `null`(= 점검 전의 행, 통과로 읽는다). 이유 목록이 문자열 배열일 때만 받는다.
+ */
+function parseSeoState(value: unknown): MarketIssueSeoState | null {
+    if (!isPlainRecord(value)) return null;
+    const { reasons, similarity } = value;
+    if (
+        !Array.isArray(reasons) ||
+        !reasons.every(reason => typeof reason === 'string')
+    )
+        return null;
+    return {
+        reasons: reasons as string[],
+        similarity:
+            typeof similarity === 'number' && Number.isFinite(similarity)
+                ? similarity
+                : null,
     };
 }
 

@@ -11,11 +11,17 @@ import {
     sql,
     type SQL,
 } from 'drizzle-orm';
+import {
+    MAIL_UNSUBSCRIBE_RETENTION_DAYS,
+    type MailUnsubscribeKind,
+} from '@/shared/db/constants';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import {
     mailAlertDeliveries,
     mailAlertSubscribers,
     mailAlertTopics,
+    mailUnsubscribeEvents,
     priceAlerts,
     users,
 } from '@/shared/db/schema';
@@ -114,6 +120,61 @@ function ownedSubscriberIds(db: SiglensDatabase, owner: MailAlertOwner) {
         .select({ id: mailAlertSubscribers.id })
         .from(mailAlertSubscribers)
         .where(ownerCondition(owner));
+}
+
+/**
+ * 수신 거부 집계(`mail_unsubscribe_events`)에 한 줄씩 남긴다. **집계는 부가 기록이라 실패해도 던지지 않는다**: 이미
+ * 끝난 수신 거부를 되돌리거나 막아서는 안 된다(실패는 로그만 남긴다). 개인정보는 넣지 않는다(항목 종류와 방식뿐).
+ *
+ * 집계는 best-effort라 드물게 실제보다 적게 잡힐 수 있다: 수신 거부 처리 뒤 이 기록 전에 프로세스가 죽거나,
+ * 같은 항목을 지우는 요청이 동시에 겹치면 한 줄이 빠진다. 정확한 장부가 아니라 추세용 수치다.
+ */
+async function recordUnsubscribeEvents(
+    db: SiglensDatabase,
+    topic: string,
+    kind: MailUnsubscribeKind,
+    count: number
+): Promise<void> {
+    if (count <= 0) return;
+    try {
+        await db
+            .insert(mailUnsubscribeEvents)
+            .values(Array.from({ length: count }, () => ({ topic, kind })));
+    } catch (error) {
+        console.error(
+            '[mail-alert] unsubscribe event insert failed:',
+            redactDbErrorForLog(error)
+        );
+    }
+}
+
+/**
+ * 조건에 맞는 구독자 중 `market_wrap` 항목을 가진 수. 지우기 전에 읽는다(지우면 항목도 함께 사라진다). 읽기에 실패하면 0이다
+ * — 집계가 수신 거부를 막지 않는다. 읽기와 삭제는 한 트랜잭션이 아니라서 그 사이 경쟁이나 크래시가 있으면
+ * 실제 삭제 수와 어긋날 수 있다(best-effort, 드물게 적게 잡힌다).
+ */
+async function countMarketWrapSubscribers(
+    db: SiglensDatabase,
+    condition: SQL
+): Promise<number> {
+    try {
+        const rows = await db
+            .select({ id: mailAlertSubscribers.id })
+            .from(mailAlertSubscribers)
+            .where(
+                and(
+                    condition,
+                    sql`exists (select 1 from ${mailAlertTopics} where ${mailAlertTopics.subscriberId} = ${mailAlertSubscribers.id} and ${mailAlertTopics.kind} = 'market_wrap')`
+                )
+            );
+        return rows.length;
+    } catch (error) {
+        console.error(
+            '[mail-alert] unsubscribe event lookup failed:',
+            redactDbErrorForLog(error)
+        );
+        return 0;
+    }
 }
 
 /**
@@ -296,6 +357,16 @@ export class DrizzleMailAlertSubscriberRepository implements MailAlertSubscriber
         owner: MailAlertOwner,
         topic: MailAlertTopicRecord
     ): Promise<RemoveMailAlertTopicOutcome> {
+        const outcome = await this.removeTopicRow(owner, topic);
+        if (outcome.deleted && topic.kind === 'market_wrap')
+            await recordUnsubscribeEvents(this.db, 'market_wrap', 'topic', 1);
+        return outcome;
+    }
+
+    private async removeTopicRow(
+        owner: MailAlertOwner,
+        topic: MailAlertTopicRecord
+    ): Promise<RemoveMailAlertTopicOutcome> {
         return withRetry(
             () =>
                 this.db.transaction(async tx => {
@@ -412,6 +483,10 @@ export class DrizzleMailAlertSubscriberRepository implements MailAlertSubscriber
 
     /** 소유자의 구독자 행을 지운다(수신 거부). 항목·발송 기록·가격대 알림은 FK 연쇄로 사라진다. */
     async deleteByOwner(owner: MailAlertOwner): Promise<boolean> {
+        const wrapSubscribers = await countMarketWrapSubscribers(
+            this.db,
+            ownerCondition(owner)
+        );
         const deleted = await withRetry(
             () =>
                 this.db
@@ -420,6 +495,13 @@ export class DrizzleMailAlertSubscriberRepository implements MailAlertSubscriber
                     .returning({ id: mailAlertSubscribers.id }),
             DB_TRANSIENT_RETRY
         );
+        if (deleted.length > 0)
+            await recordUnsubscribeEvents(
+                this.db,
+                'market_wrap',
+                'all',
+                Math.min(wrapSubscribers, deleted.length)
+            );
         return deleted.length > 0;
     }
 
@@ -429,15 +511,24 @@ export class DrizzleMailAlertSubscriberRepository implements MailAlertSubscriber
      * 계정만), 그래서 회원 행을 지우기 **전에** 불러야 한다. 인증 전 계정은 남의 신청을 지우지 못한다.
      */
     async deleteForAccount(userId: string): Promise<number> {
+        const accountRows = sql`(${mailAlertSubscribers.userId} = ${userId} or (${mailAlertSubscribers.userId} is null and ${mailAlertSubscribers.email} = ${verifiedAddressOf(userId)}))`;
+        const wrapSubscribers = await countMarketWrapSubscribers(
+            this.db,
+            accountRows
+        );
         const deleted = await withRetry(
             () =>
                 this.db
                     .delete(mailAlertSubscribers)
-                    .where(
-                        sql`${mailAlertSubscribers.userId} = ${userId} or (${mailAlertSubscribers.userId} is null and ${mailAlertSubscribers.email} = ${verifiedAddressOf(userId)})`
-                    )
+                    .where(accountRows)
                     .returning({ id: mailAlertSubscribers.id }),
             DB_TRANSIENT_RETRY
+        );
+        await recordUnsubscribeEvents(
+            this.db,
+            'market_wrap',
+            'all',
+            Math.min(wrapSubscribers, deleted.length)
         );
         return deleted.length;
     }
@@ -750,6 +841,10 @@ export class DrizzleMailAlertDeliveryRepository implements MailAlertDeliveryRepo
         }, new Map<string, Set<string>>());
     }
 
+    /**
+     * 보관 기간이 지난 발송 기록을 지운다. 같은 정리 크론이 수신 거부 집계(`mail_unsubscribe_events`)의 400일 지난 행도
+     * 함께 지운다(집계는 부가 기록이라 그 삭제가 실패해도 발송 기록 정리의 결과를 바꾸지 않는다).
+     */
     async pruneBefore(alertDate: string): Promise<number> {
         const deleted = await withRetry(
             () =>
@@ -759,6 +854,18 @@ export class DrizzleMailAlertDeliveryRepository implements MailAlertDeliveryRepo
                     .returning({ id: mailAlertDeliveries.id }),
             DB_TRANSIENT_RETRY
         );
+        try {
+            await this.db
+                .delete(mailUnsubscribeEvents)
+                .where(
+                    sql`${mailUnsubscribeEvents.createdAt} < now() - make_interval(days => ${MAIL_UNSUBSCRIBE_RETENTION_DAYS})`
+                );
+        } catch (error) {
+            console.error(
+                '[mail-alert] unsubscribe event prune failed:',
+                redactDbErrorForLog(error)
+            );
+        }
         return deleted.length;
     }
 }

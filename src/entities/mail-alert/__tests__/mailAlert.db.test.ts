@@ -9,6 +9,7 @@ import {
     DrizzleMailAlertDeliveryRepository,
     DrizzleMailAlertSubscriberRepository,
 } from '../api';
+import { DrizzleMarketWrapStatsRepository } from '../server/marketWrapStats';
 
 vi.mock('server-only', () => ({}));
 
@@ -21,7 +22,7 @@ vi.mock('server-only', () => ({}));
  *     -p 127.0.0.1:55432:5432 --pull never postgres:17-alpine
  *   TEST_DATABASE_URL=postgres://siglens:x@127.0.0.1:55432/siglens_test yarn test mailAlert.db.test.ts
  * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 실제 마이그레이션(`0063_mail_alerts.sql`, `0065_price_alerts.sql`,
- * `0070_mail_alert_symbol_fear_greed_topic.sql`, `0073_mail_alert_market_wrap_topic.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
+ * `0070_mail_alert_symbol_fear_greed_topic.sql`, `0073_mail_alert_market_wrap_topic.sql`, `0079_mail_unsubscribe_events.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
  */
 const URL = process.env.TEST_DATABASE_URL;
 const SCHEMA = `mail_alert_test_${process.pid}`;
@@ -168,6 +169,8 @@ describe.skipIf(!URL)(
             await runInOrder(
                 migration('0073_mail_alert_market_wrap_topic.sql')
             );
+            // 수신 거부 집계 표(개인정보 없는 개수 기록).
+            await runInOrder(migration('0079_mail_unsubscribe_events.sql'));
         });
 
         afterAll(async () => {
@@ -1055,6 +1058,249 @@ describe.skipIf(!URL)(
                         `subscriber_id = '${id}'`
                     )
                 ).toBe(1);
+            });
+        });
+
+        describe('수신 거부 집계(mail_unsubscribe_events)', () => {
+            const wrap = { kind: 'market_wrap' as const, key: 'us' };
+
+            const events = async (): Promise<
+                { topic: string; kind: string }[]
+            > =>
+                client<{ topic: string; kind: string }[]>`
+                    SELECT topic, kind FROM mail_unsubscribe_events ORDER BY created_at, id`;
+
+            /** 한 동작이 남긴 새 행만 본다(테스트가 같은 스키마를 나눠 쓴다). */
+            async function newEvents(
+                action: () => Promise<unknown>
+            ): Promise<{ topic: string; kind: string }[]> {
+                const before = (await events()).length;
+                await action();
+                return (await events()).slice(before);
+            }
+
+            it('표는 개인정보 컬럼이 없다(id, topic, kind, created_at뿐)', async () => {
+                const columns = await client<{ column_name: string }[]>`
+                    SELECT column_name FROM information_schema.columns
+                    WHERE table_schema = ${SCHEMA} AND table_name = 'mail_unsubscribe_events'
+                    ORDER BY column_name`;
+
+                expect(columns.map(column => column.column_name)).toEqual([
+                    'created_at',
+                    'id',
+                    'kind',
+                    'topic',
+                ]);
+            });
+
+            it('market_wrap 항목만 빼면 topic 행 하나를 남긴다', async () => {
+                const member = await subscribe();
+                await subscribers.addTopic(asGuest(member.id), wrap, 10);
+                await subscribers.addTopic(
+                    asGuest(member.id),
+                    signalTopic('golden_cross'),
+                    10
+                );
+
+                const added = await newEvents(() =>
+                    subscribers.removeTopic(asGuest(member.id), wrap)
+                );
+
+                expect(added).toEqual([
+                    { topic: 'market_wrap', kind: 'topic' },
+                ]);
+            });
+
+            it('마지막 market_wrap 항목을 빼서 구독자가 지워져도 행은 하나다', async () => {
+                const member = await subscribe();
+                await subscribers.addTopic(asGuest(member.id), wrap, 10);
+
+                const added = await newEvents(() =>
+                    subscribers.removeTopic(asGuest(member.id), wrap)
+                );
+
+                expect(added).toEqual([
+                    { topic: 'market_wrap', kind: 'topic' },
+                ]);
+            });
+
+            it('다른 종류 항목을 빼거나 없는 항목을 빼면 남기지 않는다', async () => {
+                const member = await subscribe();
+                await subscribers.addTopic(
+                    asGuest(member.id),
+                    signalTopic('golden_cross'),
+                    10
+                );
+
+                const added = await newEvents(async () => {
+                    await subscribers.removeTopic(
+                        asGuest(member.id),
+                        signalTopic('golden_cross')
+                    );
+                    await subscribers.removeTopic(asGuest(member.id), wrap);
+                });
+
+                expect(added).toEqual([]);
+            });
+
+            it('market_wrap을 받던 구독자를 통째로 지우면 all 행 하나를 남긴다', async () => {
+                const member = await subscribe();
+                await subscribers.addTopic(asGuest(member.id), wrap, 10);
+
+                const added = await newEvents(() =>
+                    subscribers.deleteByOwner(asLink(member.id))
+                );
+
+                expect(added).toEqual([{ topic: 'market_wrap', kind: 'all' }]);
+            });
+
+            it('market_wrap을 받지 않던 구독자를 지우면 남기지 않는다', async () => {
+                const member = await subscribe();
+                await subscribers.addTopic(
+                    asGuest(member.id),
+                    signalTopic('golden_cross'),
+                    10
+                );
+
+                const added = await newEvents(() =>
+                    subscribers.deleteByOwner(asLink(member.id))
+                );
+
+                expect(added).toEqual([]);
+            });
+
+            it('지울 구독자가 없으면 남기지 않는다', async () => {
+                const added = await newEvents(() =>
+                    subscribers.deleteByOwner(
+                        asLink('00000000-0000-4000-8000-000000000000')
+                    )
+                );
+
+                expect(added).toEqual([]);
+            });
+
+            it('회원 탈퇴(deleteForAccount)로 market_wrap 구독이 사라져도 센다', async () => {
+                const member = await subscribeMember();
+                await subscribers.addTopic(asMember(member.userId), wrap, 10);
+
+                const added = await newEvents(() =>
+                    subscribers.deleteForAccount(member.userId)
+                );
+
+                expect(added).toEqual([{ topic: 'market_wrap', kind: 'all' }]);
+            });
+
+            it('집계 쓰기가 실패해도 수신 거부는 막지 않고 로그를 남긴다', async () => {
+                const logged = vi
+                    .spyOn(console, 'error')
+                    .mockImplementation(() => {});
+                const member = await subscribe();
+                await subscribers.addTopic(asGuest(member.id), wrap, 10);
+                await client.unsafe(
+                    'ALTER TABLE mail_unsubscribe_events RENAME TO mail_unsubscribe_events_off'
+                );
+                try {
+                    await expect(
+                        subscribers.deleteByOwner(asLink(member.id))
+                    ).resolves.toBe(true);
+                } finally {
+                    await client.unsafe(
+                        'ALTER TABLE mail_unsubscribe_events_off RENAME TO mail_unsubscribe_events'
+                    );
+                }
+
+                expect(await findRow(member.id)).toBeNull();
+                expect(
+                    logged.mock.calls.some(call =>
+                        String(call[0]).includes(
+                            'unsubscribe event insert failed'
+                        )
+                    )
+                ).toBe(true);
+                logged.mockRestore();
+            });
+
+            it('발송 기록 정리가 400일이 지난 집계 행만 함께 지운다', async () => {
+                await client.unsafe(
+                    `INSERT INTO mail_unsubscribe_events (topic, kind, created_at) VALUES
+                     ('retention_probe', 'topic', now() - interval '401 days'),
+                     ('retention_probe', 'topic', now() - interval '399 days')`
+                );
+
+                await deliveries.pruneBefore('2000-01-01');
+
+                expect(
+                    await countRows(
+                        'mail_unsubscribe_events',
+                        `topic = 'retention_probe'`
+                    )
+                ).toBe(1);
+            });
+
+            it('kind CHECK는 topic과 all만 받는다', async () => {
+                await expect(
+                    client.unsafe(
+                        `INSERT INTO mail_unsubscribe_events (topic, kind) VALUES ('market_wrap', 'bogus')`
+                    )
+                ).rejects.toThrow();
+            });
+        });
+
+        describe('DrizzleMarketWrapStatsRepository', () => {
+            const stats = new DrizzleMarketWrapStatsRepository(db);
+            const wrap = { kind: 'market_wrap' as const, key: 'us' };
+            const SINCE = new Date(Date.now() - 7 * 24 * 3_600_000);
+
+            it('market_wrap 항목만 세고, 기간 안에 새로 담은 수를 따로 센다(다른 종류 항목은 세지 않는다)', async () => {
+                const before = await stats.subscriptionStats(SINCE);
+                const old = await subscribe();
+                const fresh = await subscribe();
+                const other = await subscribe();
+                await subscribers.addTopic(asGuest(old.id), wrap, 10);
+                await subscribers.addTopic(asGuest(fresh.id), wrap, 10);
+                await subscribers.addTopic(
+                    asGuest(other.id),
+                    signalTopic('golden_cross'),
+                    10
+                );
+                await client.unsafe(
+                    `UPDATE mail_alert_topics SET created_at = now() - interval '30 days' WHERE subscriber_id = '${old.id}'`
+                );
+
+                const after = await stats.subscriptionStats(SINCE);
+
+                expect({
+                    subscribers: after.subscribers - before.subscribers,
+                    addedSince: after.addedSince - before.addedSince,
+                }).toEqual({ subscribers: 2, addedSince: 1 });
+            });
+
+            it('기간 안의 market_wrap 수신 거부만 센다(옛 행과 다른 항목은 세지 않는다)', async () => {
+                const before = await stats.subscriptionStats(SINCE);
+                await client.unsafe(
+                    `INSERT INTO mail_unsubscribe_events (topic, kind, created_at) VALUES
+                     ('market_wrap', 'topic', now()),
+                     ('market_wrap', 'all', now() - interval '1 day'),
+                     ('market_wrap', 'all', now() - interval '30 days'),
+                     ('fear_greed', 'topic', now())`
+                );
+
+                const after = await stats.subscriptionStats(SINCE);
+
+                expect(after.unsubscribedSince - before.unsubscribedSince).toBe(
+                    2
+                );
+            });
+
+            it('수신 거부(구독자 삭제)하면 구독자 수에서 빠진다', async () => {
+                const member = await subscribe();
+                await subscribers.addTopic(asGuest(member.id), wrap, 10);
+                const before = await stats.subscriptionStats(SINCE);
+
+                await subscribers.deleteByOwner(asLink(member.id));
+
+                const after = await stats.subscriptionStats(SINCE);
+                expect(before.subscribers - after.subscribers).toBe(1);
             });
         });
     }

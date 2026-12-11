@@ -156,6 +156,27 @@ export class DrizzleGeneratedGuideRepository {
         });
     }
 
+    /**
+     * 가장 최근에 만든 생성 해설의 본문(최신이 먼저). 새 해설이 직전 해설과 너무 닮았는지 보는 근접 중복 점검의 재료다.
+     * 내려간 글과 감사를 통과하지 못한 글도 포함한다 — 틀만 남은 글인지는 공개 여부와 무관하다.
+     */
+    async listRecentGeneratedBodies(limit: number): Promise<string[]> {
+        const rows = await this.db
+            .select({ bodyMd: guideEntryContents.bodyMd })
+            .from(guideEntries)
+            .innerJoin(
+                guideEntryContents,
+                and(
+                    eq(guideEntryContents.slug, guideEntries.slug),
+                    eq(guideEntryContents.locale, DEFAULT_LOCALE)
+                )
+            )
+            .where(eq(guideEntries.origin, 'generated'))
+            .orderBy(sql`${guideEntries.generatedAt} desc`)
+            .limit(limit);
+        return rows.map(row => row.bodyMd);
+    }
+
     /** `since` 이후 만들어졌고 감사를 통과했으며 아직 내려가지 않은 생성 해설(주간 발행 목록). 최신이 먼저. */
     async listPublishedSince(since: Date): Promise<PublishedExplainer[]> {
         const rows = await this.db
@@ -193,6 +214,70 @@ export class DrizzleGeneratedGuideRepository {
                       },
                   ]
         );
+    }
+
+    /**
+     * `since` 이후 만들어졌고 공개됐지만(감사 통과, 내리지 않음) SEO 점검에 걸려 noindex인 생성 해설. 읽기 경로는 같은
+     * 기록(`generation.seo.reasons`)으로 robots와 sitemap을 정한다. 주간 운영 메일이 센다.
+     */
+    async listNoindexSince(
+        since: Date
+    ): Promise<{ slug: string; title: string; generation: unknown }[]> {
+        return this.db
+            .select({
+                slug: guideEntries.slug,
+                title: guideEntryContents.title,
+                generation: guideEntries.generation,
+            })
+            .from(guideEntries)
+            .innerJoin(
+                guideEntryContents,
+                and(
+                    eq(guideEntryContents.slug, guideEntries.slug),
+                    eq(guideEntryContents.locale, DEFAULT_LOCALE)
+                )
+            )
+            .where(
+                and(
+                    eq(guideEntries.origin, 'generated'),
+                    gte(guideEntries.generatedAt, since),
+                    isNotNull(guideEntries.auditPassedAt),
+                    isNull(guideEntries.unpublishedAt),
+                    sql`coalesce(${guideEntries.generation} -> 'seo' -> 'reasons', '[]'::jsonb) <> '[]'::jsonb`
+                )
+            )
+            .orderBy(sql`${guideEntries.generatedAt} desc`);
+    }
+
+    /**
+     * `since` 이후 만들어졌지만 공개되지 않은(읽기 감사를 통과하지 못해 `audit_passed_at`이 비었다) 생성 해설. 주간
+     * 운영 메일이 이유를 싣는다. `generation`은 jsonb라 읽는 쪽이 모양을 좁힌다.
+     */
+    async listHeldBackSince(
+        since: Date
+    ): Promise<{ slug: string; title: string; generation: unknown }[]> {
+        return this.db
+            .select({
+                slug: guideEntries.slug,
+                title: guideEntryContents.title,
+                generation: guideEntries.generation,
+            })
+            .from(guideEntries)
+            .innerJoin(
+                guideEntryContents,
+                and(
+                    eq(guideEntryContents.slug, guideEntries.slug),
+                    eq(guideEntryContents.locale, DEFAULT_LOCALE)
+                )
+            )
+            .where(
+                and(
+                    eq(guideEntries.origin, 'generated'),
+                    gte(guideEntries.generatedAt, since),
+                    isNull(guideEntries.auditPassedAt)
+                )
+            )
+            .orderBy(sql`${guideEntries.generatedAt} desc`);
     }
 
     /**

@@ -20,6 +20,7 @@ export function guideEntry(
         signals: [],
         demoFrom: null,
         isFallback: false,
+        indexable: true,
         ...overrides,
     };
 }

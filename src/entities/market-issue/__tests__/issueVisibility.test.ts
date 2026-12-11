@@ -82,6 +82,33 @@ describe('isIssueIndexable', () => {
     });
 });
 
+describe('isIssueIndexable: SEO 자가 점검 기록', () => {
+    const withSeo = (seo: { reasons: string[]; similarity: number | null }) => {
+        const base = issueRecord({ outletCount: 4, articleCount: 7 });
+        return { ...base, verification: { ...base.verification, seo } };
+    };
+
+    it('걸린 이유가 있으면 개수를 채워도 색인 대상이 아니다', () => {
+        expect(
+            isIssueIndexable(
+                withSeo({ reasons: ['too_similar'], similarity: 0.8 })
+            )
+        ).toBe(false);
+    });
+
+    it('이유가 비어 있으면 색인 대상이다', () => {
+        expect(
+            isIssueIndexable(withSeo({ reasons: [], similarity: 0.2 }))
+        ).toBe(true);
+    });
+
+    it('점검 전의 옛 행(기록 없음)은 통과로 읽는다', () => {
+        expect(
+            isIssueIndexable(issueRecord({ outletCount: 4, articleCount: 7 }))
+        ).toBe(true);
+    });
+});
+
 describe('issueSitemapSinceDate', () => {
     it('기준일에서 90일 전의 UTC 날짜다', () => {
         expect(ISSUE_SITEMAP_DAYS).toBe(90);

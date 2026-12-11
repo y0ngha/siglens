@@ -17,6 +17,7 @@ import {
     newsAnalyzeLimit,
     PULSE_NEWS_CATEGORIES,
 } from './newsAnalyzeLimit';
+import { runCloseWatchdog, type CloseWatchdogResult } from './runCloseWatchdog';
 import { runExpectations, type ExpectationsResult } from './runExpectations';
 import { runIssues, type IssuesResult } from './runIssues';
 import { reportSnapshotOutcome } from './snapshotAlert';
@@ -56,6 +57,8 @@ export interface MarketPulseResult {
     }>;
     expectations: ExpectationsResult;
     issues: IssuesResult;
+    /** 장 마감 글 독립 감시(spec §9). */
+    watchdog: CloseWatchdogResult;
     prune: StepResult<{ deleted: number }>;
 }
 
@@ -255,11 +258,13 @@ async function runPrune(
  * 15분 tick 한 번. 단계마다 자기 try/catch가 있어 한 단계가 던져도 나머지가 돈다 — 결과는 단계별로 응답에 실린다.
  *
  * 1. snapshot: 24/7. 거시 지표 시세를 슬롯 한 개로 저장하고 연속 실패를 센다(`snapshotAlert`).
- * 2. expectations: 시장 기대(예측시장·금리 선물·채권·포지션·코인 파생) 수집·일일 스냅샷·결과 기록(`runExpectations`).
+ * 2. watchdog: 장 마감 60분 뒤까지 글 행이 없으면 운영자에게 한 번 알린다(`runCloseWatchdog`). 감시는 DB 한 번 읽기뿐이라
+ *    snapshot 바로 뒤에 두어, 뒤 단계(뉴스 LLM이 마감까지 걸리는 tick 등)가 길어도 알림이 밀리거나 건너뛰지 않는다.
+ * 3. expectations: 시장 기대(예측시장·금리 선물·채권·포지션·코인 파생) 수집·일일 스냅샷·결과 기록(`runExpectations`).
  *    뉴스(LLM, 최대 마감까지)보다 앞서 돌아 시간당 수집이 뉴스 지연에 밀려 건너뛰지 않는다.
- * 3. news: FMP 뉴스 4종 적재. 보강 수는 tick 한도와 하루 상한 800건으로 제한한다(`newsAnalyzeLimit`).
- * 4. issues: 주요 이슈 묶기·판정·저장과 48시간 퇴장(`runIssues`). `MARKET_ISSUES_ENABLED`가 켜졌을 때만 돈다(기본 꺼짐).
- * 5. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
+ * 4. news: FMP 뉴스 4종 적재. 보강 수는 tick 한도와 하루 상한 800건으로 제한한다(`newsAnalyzeLimit`).
+ * 5. issues: 주요 이슈 묶기·판정·저장과 48시간 퇴장(`runIssues`). `MARKET_ISSUES_ENABLED`가 켜졌을 때만 돈다(기본 꺼짐).
+ * 6. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
  */
 export async function runMarketPulse(
     deps: MarketPulseDeps,
@@ -267,6 +272,7 @@ export async function runMarketPulse(
 ): Promise<MarketPulseResult> {
     const { now } = options;
     const snapshot = await runSnapshot(deps, now);
+    const watchdog = await runCloseWatchdog(deps, now);
     const expectations = await runExpectationsIsolated(deps, options);
     const news = await runNews(deps, options);
     const issues = await runIssuesIsolated(deps, options);
@@ -277,6 +283,7 @@ export async function runMarketPulse(
         news,
         expectations,
         issues,
+        watchdog,
         prune,
     };
 }

@@ -1,5 +1,6 @@
 import { isSignalType } from '@/shared/config/signalTypes';
 import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
+import { isPlainRecord } from '@/shared/lib/isPlainRecord';
 import {
     GUIDE_CATEGORIES,
     isGuideCategory,
@@ -29,6 +30,8 @@ export interface GuideRow {
     readonly bodyMd: string;
     /** jsonb라 모양을 믿지 않는다. */
     readonly faq: unknown;
+    /** `generated` 행의 검증 기록(jsonb라 모양을 믿지 않는다). 시드 행은 null. */
+    readonly generation: unknown;
     readonly entryUpdatedAt: Date;
     readonly contentUpdatedAt: Date;
 }
@@ -42,6 +45,21 @@ function toFaq(value: unknown): GuideFaqItem[] {
         const a: unknown = 'a' in item ? item.a : undefined;
         return typeof q === 'string' && typeof a === 'string' ? [{ q, a }] : [];
     });
+}
+
+/**
+ * 색인해도 되는 항목인가: 시드 글은 항상, 생성 해설은 `generation.seo.reasons`가 비었거나 점검 기록이 없을 때(점검 전의 옛
+ * 행). 이유 목록이 있으면 하나라도 noindex다.
+ */
+export function isGuideRowIndexable(
+    origin: string,
+    generation: unknown
+): boolean {
+    if (origin === 'seed') return true;
+    if (!isPlainRecord(generation) || !isPlainRecord(generation.seo))
+        return true;
+    const { reasons } = generation.seo;
+    return !Array.isArray(reasons) || reasons.length === 0;
 }
 
 /** 요청 로케일 > ko > (무시). 조회가 두 로케일만 가져오지만 입력을 믿지 않는다. */
@@ -104,6 +122,7 @@ export function mapGuideRows(
                 signals: row.signals.filter(isSignalType),
                 demoFrom: row.demoFrom,
                 isFallback: row.locale !== locale,
+                indexable: isGuideRowIndexable(row.origin, row.generation),
             };
         })
         .toSorted(

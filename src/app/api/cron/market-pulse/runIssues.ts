@@ -201,6 +201,8 @@ async function persistDecision(
             peak: Math.max(prior?.peak ?? 0, evaluation.strength),
             // 브리프 시도 기록을 잃으면 거절 횟수가 0으로 돌아가 같은 이슈를 끝없이 다시 쓴다.
             ...(prior?.brief === undefined ? {} : { brief: prior.brief }),
+            // SEO 점검 결과도 잃으면 개수가 늘 때 다시 색인 대상이 된다(근접 중복으로 막은 이슈가 풀린다).
+            ...(prior?.seo === undefined ? {} : { seo: prior.seo }),
         },
         indexable: false,
     };

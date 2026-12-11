@@ -46,10 +46,11 @@ export async function generateMetadata({
     const locale = resolveLocale(rawLocale);
     const category = requireCategory(categorySegment);
     const catalog = await loadGuideCatalog(locale);
-    const count =
-        catalog === null
-            ? 0
-            : entriesInCategory(catalog.entries, category).length;
+    const inCategory =
+        catalog === null ? [] : entriesInCategory(catalog.entries, category);
+    const count = inCategory.length;
+    // 허브를 색인할지는 SEO 점검에 걸려 noindex인 글을 빼고 센다(sitemap 빌더와 같은 기준).
+    const indexableCount = inCategory.filter(entry => entry.indexable).length;
     // 항목이 없는 분류(시드 전의 howto 등)는 빈 목록 페이지를 색인시키지 않는다. 카탈로그를 못 읽은 경우(null)는 안내가 맡는다.
     if (catalog !== null && count === 0) notFound();
     const [copy, seo] = await Promise.all([
@@ -68,7 +69,8 @@ export async function generateMetadata({
         keywords: [copy.label[category], ...seo.hubSeoKeywords.slice(0, 1)],
         // 카탈로그를 못 읽었거나 시장 용어 해설 글이 문턱(3편)보다 적으면 noindex다.
         degraded:
-            catalog === null || !isGuideCategoryIndexable(category, count),
+            catalog === null ||
+            !isGuideCategoryIndexable(category, indexableCount),
     });
 }
 
@@ -95,7 +97,10 @@ export default async function GuideCategoryRoute({
     const path = guideCategoryPath(category);
     return (
         <>
-            {isGuideCategoryIndexable(category, inCategory.length) && (
+            {isGuideCategoryIndexable(
+                category,
+                inCategory.filter(entry => entry.indexable).length
+            ) && (
                 <JsonLd
                     data={buildGuideCollectionJsonLd({
                         locale,

@@ -442,3 +442,130 @@ describe('runFeedbackDigest 주간 발행 목록 구역', () => {
         );
     });
 });
+
+describe('runFeedbackDigest 주간 SEO 발행 현황 구역', () => {
+    const MONDAY_KST = NOW;
+    const TUESDAY_KST = new Date('2026-11-10T00:05:00Z');
+
+    beforeEach(() => {
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    function withSeo() {
+        const base = makeDeps();
+        const listWeeklyRows = vi.fn().mockResolvedValue([]);
+        const listWeeklyActivity = vi
+            .fn()
+            .mockResolvedValue({ published: [], retiredCount: 0 });
+        const listPublishedSince = vi.fn().mockResolvedValue([]);
+        const listHeldBackSince = vi.fn().mockResolvedValue([]);
+        const listNoindexSince = vi.fn().mockResolvedValue([]);
+        const subscriptionStats = vi.fn().mockResolvedValue({
+            subscribers: 5,
+            addedSince: 2,
+            unsubscribedSince: 1,
+        });
+        return {
+            ...base,
+            listWeeklyRows,
+            listWeeklyActivity,
+            listHeldBackSince,
+            listNoindexSince,
+            subscriptionStats,
+            deps: {
+                ...base.deps,
+                seo: {
+                    articles: { listWeeklyRows },
+                    issues: { listWeeklyActivity },
+                    guides: {
+                        listPublishedSince,
+                        listHeldBackSince,
+                        listNoindexSince,
+                    },
+                    marketWrap: { subscriptionStats },
+                },
+            },
+        };
+    }
+
+    it('KST 월요일이면 지난 7일을 읽어 피드백 메일 아래에 붙인다', async () => {
+        const { deps, listWeeklyRows, listWeeklyActivity, notifier } =
+            withSeo();
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        expect(listWeeklyRows).toHaveBeenCalledWith('2026-11-02');
+        expect(listWeeklyActivity).toHaveBeenCalledWith(
+            new Date(MONDAY_KST.getTime() - 7 * DAY)
+        );
+        const mail = notifier.mock.lastCall?.[0];
+        expect(mail.subject).toContain('AI 응답 피드백 요약');
+        expect(mail.text).toContain('[이번 주 SEO 발행 현황]');
+        expect(mail.text).toContain(
+            '구독자 5명, 이번 주 새 구독 2명, 이번 주 수신 거부 1건'
+        );
+    });
+
+    it('월요일이 아니면 읽지도 붙이지도 않는다', async () => {
+        const { deps, listWeeklyRows, notifier } = withSeo();
+
+        await runFeedbackDigest(TUESDAY_KST, deps);
+
+        expect(listWeeklyRows).not.toHaveBeenCalled();
+        expect(notifier.mock.lastCall?.[0].text).not.toContain('SEO 발행 현황');
+    });
+
+    it('그날 피드백이 0건이어도 월요일에는 구역만 단독으로 보낸다', async () => {
+        const base = withSeo();
+        base.listWeeklyRows.mockResolvedValue([]);
+        const { deps, notifier } = {
+            ...base,
+            deps: {
+                ...base.deps,
+                repository: {
+                    ...base.deps.repository,
+                    listAiFeedbackSince: vi.fn().mockResolvedValue([]),
+                },
+            },
+        };
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        expect(notifier.mock.lastCall?.[0].subject).toBe(
+            '[SIGLENS] 이번 주 SEO 발행 현황 2026-11-09'
+        );
+    });
+
+    it('집계가 실패해도 일일 피드백 요약은 보낸다', async () => {
+        const { deps, listHeldBackSince, notifier } = withSeo();
+        listHeldBackSince.mockRejectedValue(new Error('db down'));
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        const mail = notifier.mock.lastCall?.[0];
+        expect(mail.subject).toContain('AI 응답 피드백 요약');
+        expect(mail.text).not.toContain('SEO 발행 현황');
+    });
+
+    it('seo 의존성이 없으면(기존 호출) 아무것도 바뀌지 않는다', async () => {
+        const { deps, notifier } = makeDeps();
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        expect(notifier.mock.lastCall?.[0].text).not.toContain('SEO 발행 현황');
+    });
+
+    it('개인정보 규칙: 메일에 대화 문장이 들어가지 않는다(집계와 제목뿐)', async () => {
+        const { deps, notifier } = withSeo();
+
+        await runFeedbackDigest(MONDAY_KST, deps);
+
+        const text = notifier.mock.lastCall?.[0].text as string;
+        expect(text.split('[이번 주 SEO 발행 현황]')[1]).not.toMatch(
+            /대화|질문|답변/
+        );
+    });
+});

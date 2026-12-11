@@ -19,11 +19,46 @@ function row(overrides: Partial<GuideRow> = {}): GuideRow {
         demoCaption: null,
         bodyMd: '## 본문',
         faq: [{ q: '질문', a: '답' }],
+        generation: null,
         entryUpdatedAt: new Date('2026-10-01T00:00:00Z'),
         contentUpdatedAt: new Date('2026-10-02T00:00:00Z'),
         ...overrides,
     };
 }
+
+describe('mapGuideRows: indexable', () => {
+    const indexableOf = (overrides: Partial<GuideRow>) =>
+        mapGuideRows([row(overrides)], 'ko').entries[0]?.indexable;
+
+    it('시드 글은 generation과 무관하게 색인 대상이다', () => {
+        expect(
+            indexableOf({
+                origin: 'seed',
+                generation: { seo: { reasons: ['too_similar'] } },
+            })
+        ).toBe(true);
+    });
+
+    it('생성 해설은 SEO 이유가 없거나 점검 기록이 없으면 색인 대상이다', () => {
+        expect([
+            indexableOf({
+                origin: 'generated',
+                generation: { seo: { reasons: [] } },
+            }),
+            indexableOf({ origin: 'generated', generation: { model: 'm' } }),
+            indexableOf({ origin: 'generated', generation: null }),
+        ]).toEqual([true, true, true]);
+    });
+
+    it('생성 해설은 SEO 이유가 하나라도 있으면 색인 대상이 아니다', () => {
+        expect(
+            indexableOf({
+                origin: 'generated',
+                generation: { seo: { reasons: ['title_length'] } },
+            })
+        ).toBe(false);
+    });
+});
 
 describe('mapGuideRows', () => {
     it('about·signals·demoFrom을 싣고, SignalType이 아닌 signals 값은 버린다', () => {

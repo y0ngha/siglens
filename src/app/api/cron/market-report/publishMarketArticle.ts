@@ -3,10 +3,7 @@ import {
     MARKET_DAILY_PATH,
     marketDailyPathOf,
 } from '@/entities/market-article/lib/articlePaths';
-import {
-    maxSimilarityToRecent,
-    narrativeText,
-} from '@/entities/market-article/lib/narrativeSimilarity';
+import { narrativeText } from '@/entities/market-article/lib/narrativeSimilarity';
 import {
     seoSelfCheck,
     type SeoSelfCheckResult,
@@ -19,11 +16,14 @@ import type {
     UsCloseSnapshot,
     UsPreopenSnapshot,
 } from '@/entities/market-article/model';
+import { seoReasonLabel } from '@/entities/market-article/templates/operator-mail/seoReasonLabels';
 import type { IndexNowQueueEntry } from '@/shared/api/indexNowQueue';
 import { MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { SITE_URL } from '@/shared/lib/seo';
+import { maxSimilarityToRecent } from '@/shared/lib/textSimilarity';
 import type { ComposerResult } from './marketWrapComposer';
+import { notifyFailureOnce, type OperatorNotifier } from './notifyFailure';
 
 /** 직전 몇 편과 서술이 닮았는지 본다(spec §14-5: 직전 7일). */
 export const SIMILARITY_WINDOW = 7;
@@ -63,6 +63,8 @@ export interface PublishDeps {
         entries: readonly IndexNowQueueEntry[],
         now: Date
     ): Promise<number>;
+    /** 운영자 알림. 발행했지만 색인하지 않는 글(`seo_noindex`)을 한 번 알린다. */
+    notify: OperatorNotifier;
 }
 
 export interface PublishInput {
@@ -215,5 +217,32 @@ export async function publishMarketArticle(
             );
         }
     }
+
+    // 색인하지 않는 글은 저장이 끝난 뒤 한 번 알린다(spec §14-5). 같은 세션의 글은 발행된 뒤 다시 쓰이지 않으므로 글마다 한 번이다.
+    // 저장 전에 보내면 저장이 실패해 다시 시도할 때 같은 메일이 또 간다.
+    if (status === 'published' && !indexable) {
+        await notifyFailureOnce(
+            deps.notify,
+            {
+                kind: 'seo_noindex',
+                article: kind,
+                sessionDate: snapshot.sessionDate,
+                detail: seoNoindexDetail(check.reasons, similarity),
+            },
+            false
+        );
+    }
     return { written: true, status, indexable, seo };
+}
+
+/** 운영자 메일 한 줄: 걸린 이유와 직전 글과의 유사도. */
+function seoNoindexDetail(
+    reasons: readonly string[],
+    similarity: number | null
+): string {
+    const similarityText =
+        similarity === null
+            ? '비교할 직전 글이 없어요'
+            : `직전 글과 서술이 ${Math.round(similarity * 100)}% 닮았어요`;
+    return `걸린 점검: ${reasons.map(seoReasonLabel).join(', ')}. ${similarityText}.`;
 }

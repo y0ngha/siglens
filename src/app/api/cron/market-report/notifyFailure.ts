@@ -8,8 +8,15 @@ import { escapeHtml } from '@/shared/lib/escapeHtml';
  * - `no_row`: 하루의 마지막 tick(22:20 UTC)까지 글 행이 하나도 없다.
  * - `data_only_streak`: 서술을 시도하고도 `data_only`로 끝난 세션이 이틀 이어졌다.
  * - `run_failed`: 서술 단계가 던졌다(공급자 장애 등). 다음 tick이 다시 시도한다.
+ * - `seo_noindex`: 글은 발행됐지만 SEO 자가 점검(spec §14-5)에 걸려 색인하지 않는다. 이유와 유사도를 싣는다.
+ * - `late_close`: 장 마감 60분 뒤까지 장 마감 글 행이 없다(market-pulse의 독립 감시, spec §9).
  */
-export type FailureKind = 'no_row' | 'data_only_streak' | 'run_failed';
+export type FailureKind =
+    | 'no_row'
+    | 'data_only_streak'
+    | 'run_failed'
+    | 'seo_noindex'
+    | 'late_close';
 
 export interface FailureNotice {
     kind: FailureKind;
@@ -34,6 +41,8 @@ const HEADLINE: Record<FailureKind, string> = {
     no_row: '시장 글이 아직 없어요',
     data_only_streak: '표만 나간 날이 이틀 이어졌어요',
     run_failed: '시장 글을 만들다 실패했어요',
+    seo_noindex: '검색에 노출하지 않고 발행했어요',
+    late_close: '장이 끝난 지 한 시간이 넘었는데 글이 없어요',
 };
 
 export function buildFailureMail(

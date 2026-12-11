@@ -29,6 +29,21 @@ vi.mock('@/entities/macro-explainer/api/generatedGuideRepository', () => ({
         return { marker: 'explainer-repo', db };
     },
 }));
+vi.mock('@/entities/market-article/api/marketArticleRepository', () => ({
+    DrizzleMarketArticleRepository: function (db: unknown) {
+        return { marker: 'article-repo', db };
+    },
+}));
+vi.mock('@/entities/market-issue/api/marketIssueRepository', () => ({
+    DrizzleMarketIssueRepository: function (db: unknown) {
+        return { marker: 'issue-repo', db };
+    },
+}));
+vi.mock('@/entities/mail-alert/server/marketWrapStats', () => ({
+    DrizzleMarketWrapStatsRepository: function (db: unknown) {
+        return { marker: 'market-wrap-repo', db };
+    },
+}));
 vi.mock('@/entities/email-report/emailReportSecret', () => ({
     readEmailReportSecret: vi.fn(
         () => 'route-secret-route-secret-route-secret'
@@ -143,6 +158,24 @@ describe('PATCH /api/cron/feedback-digest', () => {
             })
         );
         vi.unstubAllEnvs();
+    });
+
+    it('주간 SEO 발행 현황 구역에 같은 db의 저장소 네 개와 해설 저장소를 넘긴다', async () => {
+        await PATCH(request());
+        await defined(afterTasks[0])();
+
+        const db = { marker: 'db' };
+        expect(runFeedbackDigest).toHaveBeenCalledWith(
+            expect.any(Date),
+            expect.objectContaining({
+                seo: {
+                    articles: { marker: 'article-repo', db },
+                    issues: { marker: 'issue-repo', db },
+                    guides: { marker: 'explainer-repo', db },
+                    marketWrap: { marker: 'market-wrap-repo', db },
+                },
+            })
+        );
     });
 
     it('EXPLAINER_ENABLED=true면 발행 목록 구역이 켜진 채로 넘어간다', async () => {

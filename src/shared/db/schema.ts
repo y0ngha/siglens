@@ -33,6 +33,7 @@ import {
     MAIL_ALERT_CONSENT_SOURCE_VALUES,
     MAIL_ALERT_DELIVERY_STATUS_VALUES,
     MAIL_ALERT_TOPIC_KIND_VALUES,
+    MAIL_UNSUBSCRIBE_KIND_VALUES,
     MARKET_ARTICLE_KIND_VALUES,
     MARKET_ARTICLE_MARKET_VALUES,
     MARKET_ARTICLE_STATUS_VALUES,
@@ -724,6 +725,36 @@ export const mailAlertDeliveries = pgTable(
             table.alertDate
         ),
         index('mail_alert_deliveries_alert_date_idx').on(table.alertDate),
+    ]
+);
+
+/**
+ * 메일 항목 수신 거부 집계 — 거부 한 번에 한 행. 주간 운영 메일이 이번 주 거부 수를 세는 데만 쓴다(spec §14-6).
+ *
+ * 구독자 행은 수신 거부 때 지워져 거부 건수를 셀 기록이 남지 않는다. 이 표는 **개인정보를 담지 않는다**: 이메일·구독자 id·
+ * 회원 id 컬럼이 없고(구독자 FK도 없어 구독자가 지워져도 남는다), 항목 종류와 거부 방식과 시각뿐이다. 400일이 지난 행은
+ * 메일 알림 정리 크론이 지운다.
+ * `kind`: `topic`은 항목 하나만 뺀 것, `all`은 구독자 전체를 지운 것(수신 거부 링크·설정의 전체 해지·회원 탈퇴).
+ */
+export const mailUnsubscribeEvents = pgTable(
+    'mail_unsubscribe_events',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        topic: text('topic').notNull(),
+        kind: text('kind', { enum: MAIL_UNSUBSCRIBE_KIND_VALUES }).notNull(),
+        createdAt: timestamp('created_at', { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+    },
+    table => [
+        check(
+            'mail_unsubscribe_events_kind_check',
+            sql`${table.kind} IN ('topic','all')`
+        ),
+        index('mail_unsubscribe_events_topic_created_at_idx').on(
+            table.topic,
+            table.createdAt
+        ),
     ]
 );
 

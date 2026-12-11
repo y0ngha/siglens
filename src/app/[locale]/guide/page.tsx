@@ -36,7 +36,9 @@ export async function generateMetadata({
     const catalog = await loadGuideCatalog(locale);
     const seo = await loadGuideHubSeoCopy(
         locale,
-        countGuideHubEntries(catalog?.entries ?? [])
+        countGuideHubEntries(
+            (catalog?.entries ?? []).filter(entry => entry.indexable)
+        )
     );
     return buildHubMetadata({
         params,
@@ -57,9 +59,11 @@ export default async function GuideHubRoute({ params }: GuideHubRouteProps) {
     const catalog = await loadGuideCatalog(locale);
     if (catalog === null) return renderGuideUnavailable(locale);
 
+    // 허브 문구·ItemList는 sitemap·분류 허브와 같이 색인 대상 항목만 센다(목록 화면은 전부 보여 준다).
+    const indexableEntries = catalog.entries.filter(entry => entry.indexable);
     const seo = await loadGuideHubSeoCopy(
         locale,
-        countGuideHubEntries(catalog.entries)
+        countGuideHubEntries(indexableEntries)
     );
     return (
         <>
@@ -69,7 +73,7 @@ export default async function GuideHubRoute({ params }: GuideHubRouteProps) {
                     path: GUIDE_PATH,
                     name: seo.hubTitle,
                     description: seo.hubSeoDescription,
-                    entries: catalog.entries,
+                    entries: indexableEntries,
                 })}
             />
             <JsonLd

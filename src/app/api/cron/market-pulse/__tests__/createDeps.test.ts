@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
     listWindowArticles: vi.fn(),
     isMarketIssuesEnabled: vi.fn(),
     readRange: vi.fn(),
+    findBySlug: vi.fn(),
+    isMarketReportEnabled: vi.fn(),
     loadExpectations: vi.fn(),
     isMarketExpectationsEnabled: vi.fn(),
     revalidateIfBucketChanged: vi.fn(),
@@ -37,6 +39,20 @@ vi.mock('@/entities/market-issue/api/marketIssueRepository', () => ({
             marker: 'issue-repo',
             listWindowArticles: mocks.listWindowArticles,
         };
+    },
+}));
+vi.mock('@/entities/market-article/api/marketArticleRepository', () => ({
+    DrizzleMarketArticleRepository: function () {
+        return { findBySlug: mocks.findBySlug };
+    },
+}));
+vi.mock('@/shared/config/marketArticle', () => ({
+    isMarketReportEnabled: mocks.isMarketReportEnabled,
+}));
+vi.mock('@/app/api/cron/market-pulse/redisCloseWatchdogSlot', () => ({
+    redisCloseWatchdogSlot: {
+        claimAlert: vi.fn(),
+        releaseAlert: vi.fn(),
     },
 }));
 vi.mock('@/shared/api/marketIssuesEnabled', () => ({
@@ -178,6 +194,46 @@ describe('createMarketPulseDeps', () => {
         await createMarketPulseDeps().markNewsIngested('crypto');
 
         expect(mocks.markCronIngested).toHaveBeenCalledWith('__NEWS_CRYPTO__');
+    });
+
+    describe('장 마감 감시 배선', () => {
+        it('그 세션의 장 마감 글 행을 키로 찾고, 있으면 true', async () => {
+            mocks.findBySlug.mockResolvedValue({ id: 'row' });
+
+            const has =
+                await createMarketPulseDeps().closeWatchdog.hasCloseRow(
+                    '2026-12-10'
+                );
+
+            expect({ has, key: mocks.findBySlug.mock.calls.length }).toEqual({
+                has: true,
+                key: 1,
+            });
+            expect(mocks.findBySlug).toHaveBeenCalledWith({
+                kind: 'close',
+                market: 'us',
+                slug: '2026-12-10',
+                locale: 'ko',
+            });
+        });
+
+        it('행이 없으면 false', async () => {
+            mocks.findBySlug.mockResolvedValue(null);
+
+            expect(
+                await createMarketPulseDeps().closeWatchdog.hasCloseRow(
+                    '2026-12-10'
+                )
+            ).toBe(false);
+        });
+
+        it('글 스위치를 그대로 따른다', () => {
+            mocks.isMarketReportEnabled.mockReturnValue(false);
+
+            expect(createMarketPulseDeps().closeWatchdog.isEnabled()).toBe(
+                false
+            );
+        });
     });
 
     describe('시장 기대 단계 배선', () => {

@@ -25,10 +25,22 @@ import type {
     ExplainerTopic,
     GenerationRecord,
 } from '@/entities/macro-explainer/model';
+import { seoReasonLabel } from '@/entities/market-article/templates/operator-mail/seoReasonLabels';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { EmailMessage } from '@/shared/email/types';
 import { escapeHtml } from '@/shared/lib/escapeHtml';
+import { seoCopyCheck } from '@/shared/lib/seoCopyCheck';
+import { maxSimilarityToRecent } from '@/shared/lib/textSimilarity';
+
+/** 근접 중복을 비교할 직전 생성 해설의 수. */
+export const EXPLAINER_SIMILARITY_RECENT_LIMIT = 5;
+
+/**
+ * 용어 해설 제목 길이(코드포인트). 시장 글의 범위(15~60)는 날짜·수치가 든 문장용이라 "스프레드란?" 같은 용어명에 맞지
+ * 않는다. 설명은 시장 글과 같은 40~500이다(`seoDescription`은 150자 안쪽으로 이미 잘려 있다).
+ */
+export const EXPLAINER_TITLE_RANGE = { min: 4, max: 60 } as const;
 
 /** 용어 해설은 이 기간(롤링 7일)에 한 편까지다(주 1편 상한). */
 export const EXPLAINER_WINDOW_MS = 7 * MS_PER_DAY;
@@ -43,6 +55,8 @@ export interface ExplainerRepository {
         now: Date
     ): Promise<void>;
     countGeneratedSince(since: Date): Promise<number>;
+    /** 직전 생성 해설의 본문(최신 먼저). 근접 중복 점검의 재료. */
+    listRecentGeneratedBodies(limit: number): Promise<string[]>;
     insertGenerated(input: InsertGeneratedInput): Promise<boolean>;
 }
 
@@ -156,6 +170,21 @@ function toGenerationRecord(
                   },
         softIssues: result.softIssues.map(issueLine),
     };
+}
+
+/** 직전 해설 본문. 읽기 실패는 비교 없이 넘어간다 — 점검의 재료가 없다고 감사까지 통과한 글을 버리지 않는다. */
+async function recentBodiesSafely(deps: ExplainerDeps): Promise<string[]> {
+    try {
+        return await deps.repository.listRecentGeneratedBodies(
+            EXPLAINER_SIMILARITY_RECENT_LIMIT
+        );
+    } catch (error) {
+        console.error(
+            '[explainer] recent bodies failed:',
+            redactDbErrorForLog(error)
+        );
+        return [];
+    }
 }
 
 async function recordAttemptSafely(
@@ -281,20 +310,40 @@ export async function runExplainer(
             return { status: 'rejected', topic: topic.key };
         }
 
-        const record = toGenerationRecord(result, sources, deps.auditModel);
-        const guide: GeneratedGuideInput = buildGeneratedGuide(
+        const baseRecord = toGenerationRecord(result, sources, deps.auditModel);
+        const draftGuide = buildGeneratedGuide(
             topic,
             result.draft,
             sources,
-            record
+            baseRecord
         );
-        const passed = result.status === 'verified';
+        // SEO 자가 점검(spec §14-5): 제목·설명 길이와 직전 생성 해설과의 근접 중복. 걸리면 감사를 통과한 글은 공개하되
+        // 색인하지 않는다(`noindex`, sitemap 제외 — 읽기 경로가 `generation.seo`를 본다). 공개를 막는 것은 감사 실패뿐이다.
+        const seo = seoCopyCheck({
+            title: draftGuide.seoTitle,
+            description: draftGuide.seoDescription,
+            similarity: maxSimilarityToRecent(
+                draftGuide.bodyMd,
+                await recentBodiesSafely(deps)
+            ),
+            ranges: { title: EXPLAINER_TITLE_RANGE },
+        });
+        const guide: GeneratedGuideInput = {
+            ...draftGuide,
+            generation: {
+                ...baseRecord,
+                seo: { reasons: seo.reasons, similarity: seo.similarity },
+            },
+        };
+        const auditPassed = result.status === 'verified';
+        const passed = auditPassed;
         const written = await deps.repository.insertGenerated({
             guide,
             auditPassedAt: passed ? now : null,
             now,
         });
         if (!written) return { status: 'exists', topic: topic.key };
+        const seoLine = `SEO 점검: ${seo.reasons.map(seoReasonLabel).join(', ')} (직전 해설과의 유사도 ${seo.similarity === null ? '비교할 글 없음' : `${Math.round(seo.similarity * 100)}%`})`;
         await recordAttemptSafely(
             deps,
             topic,
@@ -302,9 +351,10 @@ export async function runExplainer(
             passed ? [] : [result.audit?.notes ?? '감사를 통과하지 못했어요.'],
             now
         );
-        // 감사를 통과하지 못한 글은 공개 주소가 없다(404). 캐시를 비울 일이 없고, 운영자에게는 제목과 사유만 알린다.
+        // 감사를 통과하지 못한 글만 공개 주소가 없다(404). SEO 점검에 걸린 글은 공개하되 noindex이고 sitemap에 없다.
+        // 어느 쪽이든 운영자에게는 제목과 사유를 알린다.
         if (passed) deps.revalidate();
-        else
+        if (!auditPassed)
             await notifySafely(
                 deps,
                 mailOf(`${topic.titleKo} 해설이 감사를 통과하지 못했어요`, [
@@ -313,10 +363,22 @@ export async function runExplainer(
                     '같은 주제는 다시 만들지 않으니, 필요하면 해당 행을 정리해 주세요.',
                 ])
             );
+        else if (!seo.indexable)
+            await notifySafely(
+                deps,
+                mailOf(
+                    `${topic.titleKo} 해설이 검색 점검을 통과하지 못했어요`,
+                    [
+                        '읽기 감사는 통과해 공개했지만, 제목·설명 길이나 직전 해설과의 중복 점검에 걸려 검색에는 noindex로 두고 사이트맵에서 뺐어요.',
+                        seoLine,
+                        '필요하면 글을 고치거나 해당 행을 정리해 주세요.',
+                    ]
+                )
+            );
         return {
             status: 'published',
             topic: topic.key,
-            indexable: passed,
+            indexable: passed && seo.indexable,
         };
     } catch (error) {
         console.error('[explainer] run failed:', redactDbErrorForLog(error));

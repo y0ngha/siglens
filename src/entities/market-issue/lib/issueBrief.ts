@@ -5,6 +5,11 @@ import type {
     RunMarketIssueBriefResult,
 } from '@y0ngha/siglens-core';
 import { MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
+import { seoCopyCheck } from '@/shared/lib/seoCopyCheck';
+import {
+    ISSUE_SIMILARITY_THRESHOLD,
+    maxSimilarityToRecent,
+} from '@/shared/lib/textSimilarity';
 import type {
     IssueTimelineArticle,
     MarketIssueBriefSave,
@@ -17,6 +22,17 @@ import {
     type IssueLabelTranslator,
 } from './issueReactionLabels';
 import { isIssueIndexable } from './issueVisibility';
+
+/**
+ * 이슈 제목 길이(코드포인트). 상한은 core 검사의 40자(`MARKET_ISSUE_BRIEF_MAX_TITLE_LENGTH`)보다 넉넉히 두고(폭주한 값만
+ * 막는다), 하한은 "미국 도매물가 급등"(10자) 같은 명사구가 걸리지 않는 선이다. 시장 글의 제목 범위(15~60)는 날짜·수치가
+ * 든 문장이라 이슈에 맞지 않는다.
+ */
+export const ISSUE_TITLE_RANGE = { min: 6, max: 60 } as const;
+
+/** 근접 중복을 비교할 직전 이슈 요약의 수와 기간(일). */
+export const ISSUE_SIMILARITY_RECENT_LIMIT = 10;
+export const ISSUE_SIMILARITY_RECENT_DAYS = 14;
 
 /** core가 거절한 횟수가 이 값에 닿으면 이 이슈의 브리프는 더 쓰지 않는다(화면에 올리지 않은 채 둔다). */
 export const ISSUE_BRIEF_MAX_REJECTIONS = 3;
@@ -144,13 +160,21 @@ export type BriefOutcome =
 export function briefOutcome(
     issue: MarketIssueRecord,
     result: RunMarketIssueBriefResult,
-    now: Date
+    now: Date,
+    recentSummaries: readonly string[] = []
 ): BriefOutcome {
     const prior = issue.verification.brief;
     const rejections = prior?.rejections ?? 0;
     const lastAttemptAt = now.toISOString();
     const { brief } = result;
     if (result.status === 'published' && brief !== null) {
+        const seo = seoCopyCheck({
+            title: brief.title,
+            description: brief.summary,
+            similarity: maxSimilarityToRecent(brief.summary, recentSummaries),
+            ranges: { title: ISSUE_TITLE_RANGE },
+            similarityThreshold: ISSUE_SIMILARITY_THRESHOLD,
+        });
         const verification: MarketIssueVerification = {
             ...issue.verification,
             briefVerified: true,
@@ -160,6 +184,7 @@ export function briefOutcome(
                 promptVersions: `${result.promptVersions.write}/${result.promptVersions.review}`,
                 problems: [],
             },
+            seo: { reasons: seo.reasons, similarity: seo.similarity },
         };
         return {
             kind: 'verified',

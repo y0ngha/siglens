@@ -99,6 +99,11 @@ export interface GuideEntry extends GuideEntrySummary {
     readonly related: readonly string[];
     /** 요청 로케일 번역이 없어 ko 내용을 대신 보여 주는가. */
     readonly isFallback: boolean;
+    /**
+     * 색인해도 되는가. 시드 글은 항상 `true`이고, 생성 해설은 발행 때의 SEO 점검(`generation.seo.reasons`)에 걸린 이유가
+     * 없을 때만 `true`다. `false`인 글은 공개 주소는 열려 있되 `noindex`이고 sitemap에 싣지 않는다.
+     */
+    readonly indexable: boolean;
 }
 
 /** `loadGuideCatalog`가 돌려주는 카탈로그. 카테고리 순서 → `order` 순으로 정렬돼 있다. */

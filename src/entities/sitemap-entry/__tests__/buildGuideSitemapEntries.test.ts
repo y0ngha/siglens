@@ -1,12 +1,12 @@
-import type { GuideEntrySummary } from '@/entities/guide/types';
+import type { GuideEntry, GuideEntrySummary } from '@/entities/guide/types';
 import { SITE_URL } from '@/shared/lib/seo';
 import { buildGuideSitemapEntries } from '../lib/buildGuideSitemapEntries';
 
 const NOW = new Date('2026-10-10T00:00:00.000Z');
 
 function summary(
-    overrides: Partial<GuideEntrySummary> = {}
-): GuideEntrySummary {
+    overrides: Partial<GuideEntrySummary & Pick<GuideEntry, 'indexable'>> = {}
+): GuideEntrySummary & Pick<GuideEntry, 'indexable'> {
     return {
         slug: 'rsi',
         category: 'indicators',
@@ -18,9 +18,41 @@ function summary(
         about: [],
         signals: [],
         demoFrom: null,
+        indexable: true,
         ...overrides,
     };
 }
+
+describe('buildGuideSitemapEntries: noindex 생성 해설', () => {
+    it('indexable이 거짓인 항목은 싣지 않고, 그 항목만 있는 카테고리도 싣지 않는다', () => {
+        const urls = buildGuideSitemapEntries(
+            [
+                summary({ slug: 'rsi' }),
+                summary({
+                    slug: 'thin',
+                    category: 'macro',
+                    indexable: false,
+                }),
+            ],
+            NOW
+        ).map(entry => entry.url);
+
+        expect(urls).toEqual([
+            `${SITE_URL}/guide`,
+            `${SITE_URL}/guide/indicators`,
+            `${SITE_URL}/guide/indicators/rsi`,
+        ]);
+    });
+
+    it('모든 항목이 noindex면 아무것도 싣지 않는다', () => {
+        expect(
+            buildGuideSitemapEntries(
+                [summary({ slug: 'thin', indexable: false })],
+                NOW
+            )
+        ).toEqual([]);
+    });
+});
 
 describe('buildGuideSitemapEntries', () => {
     it('카탈로그가 비면 아무것도 싣지 않는다', () => {
