@@ -96,8 +96,8 @@ export const ENV_REGISTRY = [
         name: 'DEEPSEEK_API_KEY',
         requirement: 'required',
         sources: ['ssm'],
-        readBy: ['core'],
-        note: 'Server key for DeepSeek analysis models (core resolveServerApiKey).',
+        readBy: ['siglens', 'core'],
+        note: 'Server key for DeepSeek analysis models (core resolveServerApiKey) and the explainer read audit (deepseek-v4.1-flash).',
     },
     {
         name: 'DEEPSEEK_CHAT_API_KEY',

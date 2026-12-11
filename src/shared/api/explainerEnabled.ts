@@ -6,7 +6,7 @@ const TRUTHY_FLAG_VALUES: readonly string[] = ['true', '1', 'on', 'yes'];
  * `true`/`1`/`on`/`yes`(대소문자·앞뒤 공백 무관)만 켠다. 꺼지면 크론은 락만 잡았다 풀고 아무것도 읽거나 부르지 않는다.
  * 이미 발행된 해설은 그대로 보이고, 주간 메일의 발행 목록도 그대로 나간다.
  *
- * 꺼 두는 이유: 해설 주제의 공식 근거 주소가 실제로 받아지는지, 감사 모델 키(`GEMINI_API_KEY`)가 있는지를 운영자가
+ * 꺼 두는 이유: 해설 주제의 공식 근거 주소가 실제로 받아지는지, 감사 모델 키(`DEEPSEEK_API_KEY`)가 있는지를 운영자가
  * 한 번 확인한 뒤에 켠다. 모델 호출이 비용이고, 글이 사이트에 실리는 기능이라 확인 없이 켜지 않는다.
  */
 export function isExplainerEnabled(): boolean {

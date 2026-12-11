@@ -23,8 +23,8 @@ vi.mock('@/entities/economy/api/economicCalendarRepository', () => ({
 vi.mock('@/entities/macro-explainer/api/fetchOfficialSource', () => ({
     fetchOfficialSource: mocks.fetchOfficialSource,
 }));
-vi.mock('@/entities/macro-explainer/api/geminiExplainerAudit', () => ({
-    EXPLAINER_AUDIT_MODEL: 'gemini-3.8-flash',
+vi.mock('@/entities/macro-explainer/api/deepseekExplainerAudit', () => ({
+    EXPLAINER_AUDIT_MODEL: 'deepseek-v4.1-flash',
     createExplainerAudit: mocks.createExplainerAudit,
 }));
 vi.mock('@/entities/macro-explainer/api/generatedGuideRepository', () => ({
@@ -58,9 +58,9 @@ describe('createExplainerDeps', () => {
     });
 
     it('감사 키가 있으면 감사 모델 이름을, 없으면 null을 알린다', () => {
-        vi.stubEnv('GEMINI_API_KEY', 'k');
-        expect(createExplainerDeps().auditModel).toBe('gemini-3.8-flash');
-        vi.stubEnv('GEMINI_API_KEY', '');
+        vi.stubEnv('DEEPSEEK_API_KEY', 'k');
+        expect(createExplainerDeps().auditModel).toBe('deepseek-v4.1-flash');
+        vi.stubEnv('DEEPSEEK_API_KEY', '');
         expect(createExplainerDeps().auditModel).toBeNull();
     });
 

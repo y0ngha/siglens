@@ -101,7 +101,7 @@ function harness(overrides: Partial<ExplainerDeps> = {}): Harness {
         fetchSource,
         runExplainer: run,
         createAudit,
-        auditModel: 'gemini-3.8-flash',
+        auditModel: 'deepseek-v4.1-flash',
         revalidate,
         notify,
         ...overrides,
@@ -352,7 +352,7 @@ describe('runExplainer', () => {
                     },
                 ],
                 truncatedSourceIds: ['s2'],
-                audit: { model: 'gemini-3.8-flash', ok: true, notes: '' },
+                audit: { model: 'deepseek-v4.1-flash', ok: true, notes: '' },
                 softIssues: ['writing/section: 문장 (길어요)'],
             });
         });
@@ -392,7 +392,7 @@ describe('runExplainer', () => {
                     status: 'audit_failed',
                     audit: {
                         ok: false,
-                        notes: '다른 모델의 읽기 감사를 돌릴 수 없어요(GEMINI_API_KEY 없음).',
+                        notes: '다른 모델의 읽기 감사를 돌릴 수 없어요(DEEPSEEK_API_KEY 없음).',
                     },
                 })
             );
@@ -411,7 +411,7 @@ describe('runExplainer', () => {
                 'cpi',
                 'audit_failed',
                 [
-                    '다른 모델의 읽기 감사를 돌릴 수 없어요(GEMINI_API_KEY 없음).',
+                    '다른 모델의 읽기 감사를 돌릴 수 없어요(DEEPSEEK_API_KEY 없음).',
                 ],
                 NOW
             );
@@ -421,7 +421,7 @@ describe('runExplainer', () => {
             expect(mail.subject).toBe(
                 '[siglens] 소비자물가지수(CPI) 해설이 감사를 통과하지 못했어요'
             );
-            expect(mail.text).toContain('GEMINI_API_KEY');
+            expect(mail.text).toContain('DEEPSEEK_API_KEY');
             expect(mail.html).toContain('<p>');
         });
 

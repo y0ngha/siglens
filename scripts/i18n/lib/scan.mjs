@@ -50,7 +50,7 @@ const HASH_LENGTH = 6;
  * - `src/shared/config/marketArticle.ts`: 시장 글 생성 모델에 넘기는 지수 이름(`나스닥`·`다우`). 화면 문구가 아니라 모델 입력이라 번역 대상이 아니다.
  * - `entities/market-expectations/lib/deriveAnalysisMarketContext.ts`: 분석 프롬프트의 시장 기대 블록에 들어가는 이름(`FOMC 금리 결정`·`동결`·`25bp 인상`). 화면 문구가 아니라 모델 입력이고 core 블록 렌더러가 한국어 이름을 전제한다(분석 산출물의 언어는 프롬프트가 따로 지정한다).
  * - `entities/market-expectations/lib/expectationsToolView.ts`: SiglensAI 도구 `get_market_expectations`의 결과 문장(`meaning`·`summary`·`동결 (hold)`). 화면 문구가 아니라 모델이 읽는 값이다. 한국어와 영어 이름을 함께 두어 모델이 방향을 거꾸로 읽지 않게 한다(사용자 언어 답변은 모델이 만든다).
- * - `entities/macro-explainer/lib/{auditPrompt,buildGeneratedGuide,explainerTopics,officialPublishers}.ts`, `entities/macro-explainer/api/geminiExplainerAudit.ts`:
+ * - `entities/macro-explainer/lib/{auditPrompt,buildGeneratedGuide,explainerTopics,officialPublishers}.ts`, `entities/macro-explainer/api/deepseekExplainerAudit.ts`:
  *   용어 해설 크론의 **ko 전용 데이터**다. 읽기 감사 모델에 보내는 프롬프트(모델 입력), 해설 주제의 한국어 제목·별칭(생성 글의 ko 본문 행에
  *   저장되는 값), 글에 적는 발행처 이름과 "출처" 구역 제목(같은 ko 본문), 운영자 로그·메일에 실리는 감사 메모다. 화면이 렌더 시점에 번역하는
  *   문구가 아니고, 생성 글은 ko 행만 만든다(다른 로케일은 ko 본문으로 폴백).
@@ -62,7 +62,7 @@ const HASH_LENGTH = 6;
  *   있다.
  */
 const EXCLUDE_RE =
-    /(__tests__|__integration__|\.test\.|\.spec\.|src\/app\/api\/|src\/features\/agent-tools\/|\/test-utils\/|global-error\.tsx|src\/app\/not-found\.tsx|src\/app\/lp\/|src\/views\/lp\/|src\/entities\/analysis-plain\/lib\/|src\/entities\/chat-conversation\/model\.ts|src\/entities\/llm-provider\/api\/agent\/fake\.ts|src\/shared\/api\/dart\/fakeDartClient\.ts|src\/entities\/investor-flows\/lib\/dartSourceTokens\.ts|src\/entities\/kr-valuation\/lib\/dartSourceTokens\.ts|src\/entities\/x-posts\/lib\/companyName\.ts|src\/entities\/market-expectations\/lib\/deriveAnalysisMarketContext\.ts|src\/entities\/market-expectations\/lib\/expectationsToolView\.ts|src\/entities\/chat-quality\/lib\/signals\.ts|src\/shared\/config\/guideLinks\.generated\.ts|src\/shared\/config\/guideLive\.ts|src\/shared\/config\/marketArticle\.ts|src\/entities\/macro-explainer\/(?:lib\/(?:auditPrompt|buildGeneratedGuide|explainerTopics|officialPublishers)|api\/geminiExplainerAudit)\.ts|\/operator-mail\/)/;
+    /(__tests__|__integration__|\.test\.|\.spec\.|src\/app\/api\/|src\/features\/agent-tools\/|\/test-utils\/|global-error\.tsx|src\/app\/not-found\.tsx|src\/app\/lp\/|src\/views\/lp\/|src\/entities\/analysis-plain\/lib\/|src\/entities\/chat-conversation\/model\.ts|src\/entities\/llm-provider\/api\/agent\/fake\.ts|src\/shared\/api\/dart\/fakeDartClient\.ts|src\/entities\/investor-flows\/lib\/dartSourceTokens\.ts|src\/entities\/kr-valuation\/lib\/dartSourceTokens\.ts|src\/entities\/x-posts\/lib\/companyName\.ts|src\/entities\/market-expectations\/lib\/deriveAnalysisMarketContext\.ts|src\/entities\/market-expectations\/lib\/expectationsToolView\.ts|src\/entities\/chat-quality\/lib\/signals\.ts|src\/shared\/config\/guideLinks\.generated\.ts|src\/shared\/config\/guideLive\.ts|src\/shared\/config\/marketArticle\.ts|src\/entities\/macro-explainer\/(?:lib\/(?:auditPrompt|buildGeneratedGuide|explainerTopics|officialPublishers)|api\/deepseekExplainerAudit)\.ts|\/operator-mail\/)/;
 
 /** 파일 경로 → 메시지 네임스페이스. */
 export function namespaceFor(relPath) {
