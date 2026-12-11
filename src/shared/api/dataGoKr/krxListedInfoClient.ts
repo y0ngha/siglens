@@ -25,8 +25,14 @@ import { toUtcIsoDate } from '@/shared/lib/isoDate';
  * 호출 시점에 `process.env`에서 읽으므로 클라이언트에서는 자연히 비어 빈 배열로 끝난다.
  */
 
+/**
+ * KRX상장종목정보 V2. 옛 경로(`/service/GetKrxListedInfoService/getItemInfo`)는 2026-12-08부터
+ * 403, 12-09부터 400으로 거절됐다(운영 로그 실측) — 포털 상세(15094775, 수정일 2026-10-28)의 End Point가
+ * `/1160100/GetKrxListedInfoService_V2`로 바뀌었다. 주식시세 V2와 같은 규칙으로 `/service/`가 빠지고
+ * 기능명 끝에 `_V2`가 붙는다.
+ */
 const LISTED_INFO_ENDPOINT =
-    'https://apis.data.go.kr/1160100/service/GetKrxListedInfoService/getItemInfo';
+    'https://apis.data.go.kr/1160100/GetKrxListedInfoService_V2/getItemInfo_V2';
 
 /**
  * 금융위원회_주식시세정보 V2(공공데이터포털 활용신청 필요 — 운영 키는 2026-10-15 승인).
@@ -276,6 +282,33 @@ const STOCK_PRICE_SOURCE: DataGoKrSource = {
     budgetMs: SUPPLEMENT_BUDGET_MS,
 };
 
+/** 오류 응답 본문에서 남길 최대 글자 수 — 원인(미등록 키·폐지 경로 등)이 보일 만큼만. */
+const ERROR_BODY_MAX_CHARS = 300;
+
+/**
+ * `!res.ok` 응답을 오류로 만든다. 상태 코드만으로는 403(미등록 키)과 400(경로·파라미터)의 원인을
+ * 가릴 수 없어(2026-12 KRX 장애 때 로그에 본문이 없어 원인을 못 짚었다) 본문 앞부분을 붙인다.
+ * 본문에 서비스키가 되돌아올 수 있으니 키는 가린다. 본문을 못 읽어도 상태 코드 오류는 그대로 던진다.
+ */
+async function httpError(tag: string, res: Response, key: string): Promise<Error> {
+    let snippet = '';
+    try {
+        const text = typeof res.text === 'function' ? await res.text() : '';
+        snippet = text
+            .split(key)
+            .join('***')
+            .split(encodeURIComponent(key))
+            .join('***')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, ERROR_BODY_MAX_CHARS);
+    } catch {
+        // 본문 읽기 실패는 무시한다 — 상태 코드만으로 던진다.
+    }
+    const base = `${tag} HTTP ${res.status}`;
+    return new Error(snippet ? `${base} body=${snippet}` : base);
+}
+
 async function fetchPage(
     source: DataGoKrSource,
     key: string,
@@ -296,7 +329,7 @@ async function fetchPage(
         signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
-        throw new Error(`${source.tag} HTTP ${res.status}`);
+        throw await httpError(source.tag, res, key);
     }
 
     const body = (await res.json()) as RawResponse;
@@ -456,7 +489,7 @@ export async function fetchKrxListedItemsOnOrBefore(
         signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
-        throw new Error(`${STOCK_PRICE_SOURCE.tag} HTTP ${res.status}`);
+        throw await httpError(STOCK_PRICE_SOURCE.tag, res, key);
     }
     const body = (await res.json()) as RawResponse;
     const code = body.response?.header?.resultCode;

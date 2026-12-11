@@ -190,6 +190,30 @@ describe('fetchKrxListedItems', () => {
         await expect(fetchKrxListedItems()).rejects.toThrow('HTTP 500');
     });
 
+    it('calls the V2 listed-info endpoint', async () => {
+        fetchSpy.mockResolvedValue(page([SAMSUNG]));
+        await fetchKrxListedItems();
+        expect(String(fetchSpy.mock.calls[0][0])).toContain(
+            '/1160100/GetKrxListedInfoService_V2/getItemInfo_V2?'
+        );
+    });
+
+    it('puts the error body in the HTTP error and masks the service key', async () => {
+        fetchSpy.mockResolvedValue({
+            ok: false,
+            status: 403,
+            text: async () =>
+                '<returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</returnAuthMsg> key=test-key',
+        } as unknown as Response);
+        const error = await fetchKrxListedItems().then(
+            () => null,
+            (e: unknown) => e as Error
+        );
+        expect(error?.message).toContain('[krxListedInfo] HTTP 403 body=');
+        expect(error?.message).toContain('SERVICE_KEY_IS_NOT_REGISTERED_ERROR');
+        expect(error?.message).not.toContain('test-key');
+    });
+
     it('decodes an Encoding-form service key before sending it', async () => {
         // 포털은 같은 키를 Encoding/Decoding 두 형태로 준다. Encoding 키를 그대로
         // 넘기면 URLSearchParams가 `%`를 `%25`로 한 번 더 인코딩해 인증이 깨진다.
