@@ -610,6 +610,86 @@ describe('GuideEntryPage', () => {
             ).toBeNull();
         });
 
+        const SECTIONS = (extra: string[] = []) =>
+            [
+                '## 첫째 절',
+                '',
+                '첫째 본문이에요.',
+                '',
+                ...extra,
+                '## 둘째 절',
+                '',
+                '둘째 본문이에요.',
+                '',
+                '## 셋째 절',
+                '',
+                '셋째 본문이에요.',
+            ].join('\n');
+
+        function headingPrecedes(first: HTMLElement, second: HTMLElement) {
+            return Boolean(
+                first.compareDocumentPosition(second) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+            );
+        }
+
+        it('앵커 절이 없는 해설은 둘째 본문 절과 셋째 본문 절 사이에 광고를 둔다', async () => {
+            const entry = guideEntry({
+                slug: 'pce',
+                category: 'macro',
+                title: 'PCE 물가지수',
+                bodyMd: SECTIONS(),
+            });
+
+            await renderEntry(entry, 'ko', [entry]);
+
+            const ad = screen.getByTestId('ad-slot');
+            const second = screen.getByRole('heading', { name: '둘째 절' });
+            const third = screen.getByRole('heading', { name: '셋째 절' });
+            expect(headingPrecedes(second, ad)).toBe(true);
+            expect(headingPrecedes(ad, third)).toBe(true);
+        });
+
+        it('앵커 절이 있는 해설은 앵커 절 바로 뒤에 광고를 둔다(둘째 절 뒤가 아니다)', async () => {
+            const entry = guideEntry({
+                slug: 'pce',
+                category: 'macro',
+                title: 'PCE 물가지수',
+                bodyMd: [
+                    '## 시그렌즈에서 확인하는 법',
+                    '',
+                    '앵커 본문이에요.',
+                    '',
+                    '## 둘째 절',
+                    '',
+                    '둘째 본문이에요.',
+                    '',
+                    '## 셋째 절',
+                    '',
+                    '셋째 본문이에요.',
+                ].join('\n'),
+            });
+
+            await renderEntry(entry, 'ko', [entry]);
+
+            const ad = screen.getByTestId('ad-slot');
+            const second = screen.getByRole('heading', { name: '둘째 절' });
+            expect(headingPrecedes(ad, second)).toBe(true);
+        });
+
+        it('앵커 절이 없는 차트 가이드는 본문 절이 셋이어도 광고를 넣지 않는다', async () => {
+            const entry = guideEntry({
+                slug: 'rsi',
+                category: 'indicators',
+                title: 'RSI',
+                bodyMd: SECTIONS(),
+            });
+
+            await renderEntry(entry, 'ko', [entry]);
+
+            expect(screen.queryByTestId('ad-slot')).toBeNull();
+        });
+
         it('출구는 종목 검색 패널이 아니라 시장 기대와 경제 캘린더로 가는 글자 링크다', async () => {
             await renderEntry(PCE, 'ko', [PCE]);
 

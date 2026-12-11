@@ -140,6 +140,7 @@ async function enqueueGuideIndexNowSafely(
     const notBeforeMs = indexNowNotBeforeMs(url, now.getTime(), {
         invalidatedByCron: true,
     });
+    // Stryker disable next-line ConditionalExpression: 결과가 같음 — 해설 주소는 항상 `/guide/macro/<slug>`라 `indexNowNotBeforeMs`가 `null`을 주지 않는다(타입 좁히기용 분기다)
     if (notBeforeMs === null) return;
     try {
         await deps.enqueueIndexNow([{ url, notBeforeMs }], now);

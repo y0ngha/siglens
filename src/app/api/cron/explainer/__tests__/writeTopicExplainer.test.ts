@@ -279,7 +279,22 @@ describe('writeTopicExplainer', () => {
             const out = await writeTopicExplainer(h.deps, TOPIC, options());
 
             expect(out).toMatchObject({ status: 'published', indexable: true });
+            expect(spy).toHaveBeenCalledWith(
+                '[explainer] indexnow enqueue failed:',
+                expect.anything()
+            );
             spy.mockRestore();
+        });
+
+        it('감사가 돌지 않았으면 검증 기록의 audit은 null이다', async () => {
+            const h = harness();
+            h.run.mockResolvedValue(result({ audit: null }));
+
+            await writeTopicExplainer(h.deps, TOPIC, options());
+
+            const { generation } =
+                h.repository.insertGenerated.mock.lastCall?.[0].guide;
+            expect(generation.audit).toBeNull();
         });
 
         it('검증 기록에 모델·프롬프트 버전·근거·감사 결과(감사 모델 포함)를 남긴다', async () => {
@@ -416,6 +431,30 @@ describe('writeTopicExplainer', () => {
         });
     });
 
+    describe('거절 판정의 두 신호', () => {
+        it('status가 rejected면 draft가 있어도 저장하지 않는다', async () => {
+            const h = harness();
+            h.run.mockResolvedValue(result({ status: 'rejected' }));
+
+            const out = await writeTopicExplainer(h.deps, TOPIC, options());
+
+            expect(out.status).toBe('rejected');
+            expect(h.repository.insertGenerated).not.toHaveBeenCalled();
+        });
+
+        it('draft가 null이면 status가 rejected가 아니어도 저장하지 않는다', async () => {
+            const h = harness();
+            h.run.mockResolvedValue(
+                result({ status: 'verified', draft: null })
+            );
+
+            const out = await writeTopicExplainer(h.deps, TOPIC, options());
+
+            expect(out.status).toBe('rejected');
+            expect(h.repository.insertGenerated).not.toHaveBeenCalled();
+        });
+    });
+
     describe('호출이 던질 때', () => {
         it('던지지 않고 error로 돌려주며 시도를 센다', async () => {
             const h = harness();
@@ -447,6 +486,10 @@ describe('writeTopicExplainer', () => {
             const out = await writeTopicExplainer(h.deps, TOPIC, options());
 
             expect(out.status).toBe('no_sources');
+            expect(spy).toHaveBeenCalledWith(
+                '[explainer] attempt record failed:',
+                expect.anything()
+            );
             spy.mockRestore();
         });
     });
