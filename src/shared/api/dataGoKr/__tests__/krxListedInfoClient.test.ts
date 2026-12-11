@@ -186,8 +186,57 @@ describe('fetchKrxListedItems', () => {
     });
 
     it('throws on an HTTP error', async () => {
-        fetchSpy.mockResolvedValue({ ok: false, status: 500 } as Response);
+        fetchSpy.mockResolvedValue({
+            ok: false,
+            status: 500,
+            text: async () => '',
+        } as unknown as Response);
         await expect(fetchKrxListedItems()).rejects.toThrow('HTTP 500');
+    });
+
+    it('calls the V2 listed-info endpoint', async () => {
+        fetchSpy.mockResolvedValue(page([SAMSUNG]));
+        await fetchKrxListedItems();
+        expect(fetchSpy).toHaveBeenCalledWith(
+            expect.stringContaining(
+                '/1160100/GetKrxListedInfoService_V2/getItemInfo_V2?'
+            ),
+            expect.anything()
+        );
+    });
+
+    it('puts the error body in the HTTP error and masks the service key', async () => {
+        fetchSpy.mockResolvedValue({
+            ok: false,
+            status: 403,
+            text: async () =>
+                '<returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</returnAuthMsg> key=test-key',
+        } as unknown as Response);
+        const error = await fetchKrxListedItems().then(
+            () => null,
+            (e: unknown) => e as Error
+        );
+        expect(error?.message).toContain('[krxListedInfo] HTTP 403 body=');
+        expect(error?.message).toContain('SERVICE_KEY_IS_NOT_REGISTERED_ERROR');
+        expect(error?.message).not.toContain('test-key');
+    });
+
+    it('masks the encoded form of the service key in the error body', async () => {
+        // 포털 Encoding 키(`+`·`/`·`=`가 퍼센트 인코딩됨)를 넣어도 요청은 디코딩된 키를 다시 인코딩해
+        // 보내므로, 본문에 되돌아오는 인코딩 형태도 가려야 한다.
+        vi.stubEnv('DATA_GO_KR_SERVICE_KEY', 'ab%2Bcd%2Fef%3D%3D');
+        fetchSpy.mockResolvedValue({
+            ok: false,
+            status: 403,
+            text: async () => 'serviceKey=ab%2Bcd%2Fef%3D%3D raw=ab+cd/ef==',
+        } as unknown as Response);
+        const error = await fetchKrxListedItems().then(
+            () => null,
+            (e: unknown) => e as Error
+        );
+        expect(error?.message).toContain('serviceKey=*** raw=***');
+        expect(error?.message).not.toContain('ab%2Bcd');
+        expect(error?.message).not.toContain('ab+cd');
     });
 
     it('decodes an Encoding-form service key before sending it', async () => {
@@ -512,7 +561,11 @@ describe('fetchStockPriceItems', () => {
     });
 
     it('HTTP 오류는 던진다 — 호출부가 보충 불가로 처리한다', async () => {
-        fetchSpy.mockResolvedValue({ ok: false, status: 403 } as Response);
+        fetchSpy.mockResolvedValue({
+            ok: false,
+            status: 403,
+            text: async () => '',
+        } as unknown as Response);
 
         await expect(fetchStockPriceItems('20261014')).rejects.toThrow(
             '[stockPriceInfo] HTTP 403'
@@ -651,7 +704,11 @@ describe('fetchKrxListedItemsOnOrBefore', () => {
     });
 
     it('HTTP 오류와 resultCode 오류는 던진다(호출부가 DART만으로 내려간다)', async () => {
-        fetchSpy.mockResolvedValueOnce({ ok: false, status: 500 } as Response);
+        fetchSpy.mockResolvedValueOnce({
+            ok: false,
+            status: 500,
+            text: async () => '',
+        } as unknown as Response);
         await expect(
             fetchKrxListedItemsOnOrBefore('00983', '20260930')
         ).rejects.toThrow('HTTP 500');

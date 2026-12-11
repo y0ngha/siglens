@@ -324,10 +324,16 @@ put_fill_alarm siglens-p2 Siglens/Alerts P2Score 900 1 100 GreaterThanOrEqualToT
 # Unlimited 모드(`aws ec2 describe-instance-credit-specifications`로 확인, 2026-10-04)라
 # 초과 과금은 baseline(20%)을 쌓아 둔 크레딧보다 오래 넘을 때만 생긴다. 25%를 15분 넘게
 # 유지하는 경우가 그 조건이고, 짧은 스파이크는 적립 크레딧으로 흡수된다.
+#
+# 2026-12 평가 기간을 3주기(15분)에서 6주기(30분)로 늘렸다. 11/16~12/8에 12번 발화했는데
+# ALARM 유지가 1~21분뿐이었고, 5번은 15:56~16:42 KST에 몰렸으며(같은 창에 FMP 429·타임아웃
+# 재시도가 몰렸다) cpu-credits-low는 8월 이후 한 번도 울리지 않았다 = 크레딧을 바닥낼 만한 지속
+# 부하가 아니라 외부 API 오류 재시도가 만든 짧은 스파이크로 보인다. 30분 연속 25% 초과만 증설 신호로 본다(12번 중 12/1
+# 06:26 1건만 이 기준에 닿는다). 임계값 25%는 크레딧 소모 기준이라 그대로 둔다.
 aws cloudwatch put-metric-alarm --alarm-name siglens-capacity-needed --namespace AWS/EC2 \
-  --alarm-description 'EC2(ASG) CPU 평균 25% 초과가 15분(5분x3) 지속 = t4g.medium baseline(20%) 초과로 크레딧을 태우는 용량 부족 신호. 원인 후보: 부하 증가, 크래시 루프 후 재시도 폭주. 조치: 먼저 SSM으로 프로세스 확인, 정말 부하면 aws autoscaling set-desired-capacity로 수동 증설(target-tracking 정책은 폐기됨, 08-scaling.sh).' \
+  --alarm-description 'EC2(ASG) CPU 평균 25% 초과가 30분(5분x6) 지속 = t4g.medium baseline(20%) 초과로 크레딧을 태우는 용량 부족 신호. 원인 후보: 부하 증가, 크래시 루프 후 재시도 폭주. 조치: 먼저 SSM으로 프로세스 확인, 정말 부하면 aws autoscaling set-desired-capacity로 수동 증설(target-tracking 정책은 폐기됨, 08-scaling.sh).' \
   --metric-name CPUUtilization --dimensions Name=AutoScalingGroupName,Value=siglens-asg \
-  --statistic Average --period 300 --evaluation-periods 3 --threshold 25 \
+  --statistic Average --period 300 --evaluation-periods 6 --threshold 25 \
   --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching $P1
 
 # 디스크: 로그로테이션/캐시 증가 고려, 가득참 전 여유.
