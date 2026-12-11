@@ -8,6 +8,10 @@ test-results
 e2e/specs
 e2e/setup
 e2e/run-e2e.sh
+e2e/support
+vitest.config.ts
+vitest.setup.*.ts
+playwright.config.ts
 **/*.test.ts
 **/*.test.tsx
 **/__tests__
