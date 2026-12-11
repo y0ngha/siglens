@@ -54,32 +54,30 @@ export function mergeOverlappingChanges(
 function mergeSameDirectionLevels(
     changes: readonly MailAlertChange[]
 ): MailAlertChange[] {
+    const groups = changes.reduce((acc, change, index) => {
+        if (change.kind !== 'level') return acc;
+        const key = levelGroupKey(change);
+        const group = acc.get(key);
+        acc.set(key, {
+            first: group?.first ?? index,
+            prices: [...(group?.prices ?? []), change.price],
+        });
+        return acc;
+    }, new Map<string, { first: number; prices: number[] }>());
     return changes.flatMap((change, index): MailAlertChange[] => {
         if (change.kind !== 'level') return [change];
-        const firstIndex = changes.findIndex(other =>
-            isSameLevelGroup(other, change)
-        );
+        const group = groups.get(levelGroupKey(change));
         // 첫 줄이 아니면 첫 줄이 이미 말한다.
-        if (firstIndex !== index) return [];
-        const prices = changes.flatMap(other =>
-            isSameLevelGroup(other, change) ? [other.price] : []
-        );
-        const [price, ...rest] = [...new Set(prices)];
+        if (group === undefined || group.first !== index) return [];
+        const [price, ...rest] = [...new Set(group.prices)];
         return [
             rest.length === 0 ? change : { ...change, price, alsoPrices: rest },
         ];
     });
 }
 
-function isSameLevelGroup(
-    other: MailAlertChange,
-    change: LevelChange
-): other is LevelChange {
-    return (
-        other.kind === 'level' &&
-        other.side === change.side &&
-        other.direction === change.direction
-    );
+function levelGroupKey(change: LevelChange): string {
+    return `${change.side}:${change.direction}`;
 }
 
 type ZoneChange = Extract<MailAlertChange, { kind: 'plan_zone' }>;

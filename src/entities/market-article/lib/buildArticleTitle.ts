@@ -131,7 +131,9 @@ export function buildPreopenTitle(
             );
             return row === undefined ? [] : [{ name, row }];
         })
-        .sort((a, b) => Math.abs(b.row.changePct) - Math.abs(a.row.changePct));
+        .toSorted(
+            (a, b) => Math.abs(b.row.changePct) - Math.abs(a.row.changePct)
+        );
     const [first, second] = moved.map(({ name, row }) =>
         t('indexChange', { name, change: describeChange(row.changePct, t) })
     );
