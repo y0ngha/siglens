@@ -94,7 +94,7 @@ export interface MarketWrapMailRow {
     readonly changePct: number | null;
 }
 
-/** 다음 거래일 일정 한 줄. 시각은 한국 시간이다(`kstDate`는 `YYYY-MM-DD`, `timeKst`는 `HH:mm`). 메일이 보내는 날과 다른 날이면 템플릿이 날짜를 붙인다. */
+/** 다음 거래일 일정 한 줄. 시각은 한국 시간이다(`kstDate`는 `YYYY-MM-DD`, `timeKst`는 `HH:mm`). 템플릿이 날짜를 항상 붙인다. */
 export interface MarketWrapMailScheduleRow {
     readonly kstDate: string;
     readonly timeKst: string;

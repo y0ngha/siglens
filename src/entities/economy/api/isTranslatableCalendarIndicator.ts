@@ -10,7 +10,7 @@ import {
     CALENDAR_COUNTRY,
     CALENDAR_COUNTRY_KR,
 } from '../lib/economyCalendarConstants';
-import { INDICATOR_NAME_KO } from '../lib/indicatorNameKo';
+import { hasKoreanDictionaryName } from '../lib/indicatorNameKo';
 import type { CalendarCountry } from '../model';
 import { listCalendarIndicatorBases } from './listCalendarIndicatorBases';
 
@@ -96,7 +96,7 @@ export async function isTranslatableCalendarIndicator(
     if (name.length === 0 || name.length > MAX_INDICATOR_NAME_LENGTH) {
         return false;
     }
-    if (Object.hasOwn(INDICATOR_NAME_KO, name)) return false;
+    if (hasKoreanDictionaryName(name)) return false;
     const anchorEt = etDateOf(new Date());
     const perCountry = await Promise.all(
         CALENDAR_COUNTRIES.map(country =>

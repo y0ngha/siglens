@@ -367,4 +367,28 @@ describe('buildMarketWrapMailItem: 주요 이슈', () => {
 
         expect(item.issues).toHaveLength(MAIL_ALERT_MARKET_WRAP_MAX_ISSUES);
     });
+
+    it('CFTC 포지션 일정은 메일 일정에서 빼서 실제 발표가 자리를 채운다', () => {
+        const rows = [
+            nextSessionCalendarRow({
+                event: 'CFTC S&P 500 Speculative Net Positions',
+                nameKo: 'CFTC S&P 500 투기 순포지션',
+                impact: 'High',
+            }),
+            nextSessionCalendarRow({
+                event: 'CFTC Nasdaq 100 Speculative Net Positions',
+                nameKo: '',
+                impact: 'High',
+            }),
+            nextSessionCalendarRow(),
+        ];
+
+        const item = buildMarketWrapMailItem(
+            publishedArticle({}, snapshotWithSchedule(rows))
+        );
+
+        expect(item.nextSession.map(row => row.label)).toEqual([
+            '신규 실업수당 청구 건수',
+        ]);
+    });
 });

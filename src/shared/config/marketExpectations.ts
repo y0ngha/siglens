@@ -444,8 +444,11 @@ export const FRED_CACHE_TTL_SECONDS = 20 * SECONDS_PER_HOUR;
 /** CFTC 매핑 결과 사본을 두는 시간(초). 주간 보고라 자주 받을 이유가 없고, 금요일 공개 직후를 6시간 안에 따라잡는다. */
 export const CFTC_CACHE_TTL_SECONDS = 6 * SECONDS_PER_HOUR;
 
-/** Kalshi 시리즈를 동시에 부르는 수. 시리즈가 열여섯이라 한꺼번에 보내지 않는다. */
-export const KALSHI_FETCH_CONCURRENCY = 4;
+/** Kalshi 시리즈를 동시에 부르는 수. 시리즈가 열여섯이고 4개씩 보내면 429가 겹쳐 나서(2026-12 QA) 둘로 줄였다. */
+export const KALSHI_FETCH_CONCURRENCY = 2;
+
+/** Kalshi가 429·5xx로 답하면 이만큼(ms) 기다렸다가 한 번만 다시 부른다. */
+export const KALSHI_RETRY_BACKOFF_MS = 600;
 
 /**
  * 이슈에 사건 확률을 잇는 기준. 틀린 시장을 붙이는 것이 안 붙이는 것보다 나쁘므로 보수적으로 잡는다.

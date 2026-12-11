@@ -15,8 +15,9 @@ import {
     BoundedBodyTooLargeError,
     readBoundedBody,
 } from '@/shared/lib/readBoundedBody';
+import { sleep } from '@/shared/lib/sleep';
 
-/** 시도 1회 상한. 재시도는 하지 않는다 — 호출부가 다음 틱에 다시 부른다. */
+/** 시도 1회 상한. 기본은 재시도하지 않는다 — 호출부가 다음 틱에 다시 부른다(`retryOnceAfterMs`로 한 번만 허용). */
 export const EXTERNAL_REQUEST_TIMEOUT_MS = 8 * MS_PER_SECOND;
 
 /** 본문 상한(SERVER.md#SA-7). Kalshi 한 시리즈(이벤트 13개, 시장 190개)가 실측 약 1MB다. */
@@ -26,7 +27,19 @@ export interface ExternalRequest {
     readonly service: OfflineBuildService;
     readonly url: string;
     readonly accept: string;
+    /**
+     * 주면 429와 5xx에서 한 번만 다시 부른다(기다린 뒤). 네트워크 오류·시간 초과·그 밖의 4xx는 다시 부르지 않는다.
+     * 병렬 호출이 한꺼번에 429를 맞는 공급자(Kalshi)용이고, 기본은 재시도 없음이다.
+     *
+     * 최악 시간은 한 호출당 2 x `EXTERNAL_REQUEST_TIMEOUT_MS` + 대기(약 17초)다. Kalshi 16개 시리즈를 동시 2개로 부르면
+     * 8줄 x 17초 = 약 135초로, market-pulse 틱 제한(`DEADLINE_MS` 10분)에 한참 못 미친다. 이 값을 키우거나 호출 수를
+     * 늘리면 그 합을 다시 계산한다.
+     */
+    readonly retryOnceAfterMs?: number;
 }
+
+const isRetryableStatus = (status: number): boolean =>
+    status === 429 || status >= 500;
 
 /**
  * offline 빌드(`SIGLENS_OFFLINE_BUILD=1`)와 E2E 가짜 모드에서는 요청을 보내지 않는다.
@@ -70,13 +83,16 @@ export async function fetchExternalText(
 ): Promise<ExternalResult<string>> {
     if (isExternalCallBlocked(request)) return externalFail('http');
     try {
-        const res = await fetch(request.url, {
-            cache: 'no-store',
-            // 호스트는 고정이라 리다이렉트는 예상 밖이다 — 따라가지 않고 실패로 본다.
-            redirect: 'error',
-            headers: { accept: request.accept },
-            signal: AbortSignal.timeout(EXTERNAL_REQUEST_TIMEOUT_MS),
-        });
+        let res = await requestOnce(request);
+        if (
+            !res.ok &&
+            request.retryOnceAfterMs !== undefined &&
+            isRetryableStatus(res.status)
+        ) {
+            await res.body?.cancel().catch(() => undefined);
+            await sleep(request.retryOnceAfterMs);
+            res = await requestOnce(request);
+        }
         if (!res.ok) {
             // 읽지 않은 본문이 keep-alive 소켓을 붙잡지 않게 놓는다.
             await res.body?.cancel().catch(() => undefined);
@@ -87,6 +103,16 @@ export async function fetchExternalText(
     } catch (error) {
         return externalFail(classifyExternalError(error));
     }
+}
+
+function requestOnce(request: ExternalRequest): Promise<Response> {
+    return fetch(request.url, {
+        cache: 'no-store',
+        // 호스트는 고정이라 리다이렉트는 예상 밖이다 — 따라가지 않고 실패로 본다.
+        redirect: 'error',
+        headers: { accept: request.accept },
+        signal: AbortSignal.timeout(EXTERNAL_REQUEST_TIMEOUT_MS),
+    });
 }
 
 /** 본문이 JSON이 아니면 `parse`. 모양 검증은 호출부(어댑터)가 한다. */

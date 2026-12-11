@@ -1,6 +1,7 @@
 vi.mock('server-only', () => ({}));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KALSHI_RETRY_BACKOFF_MS } from '@/shared/config/marketExpectations';
 import { fetchSeriesEvents, mapKalshiEvents } from '../kalshiClient';
 import fedDecision from './fixtures/kxfeddecision.json';
 import treasury10yMonthly from './fixtures/kxust10am.json';
@@ -138,7 +139,7 @@ describe('fetchSeriesEvents', () => {
     });
 
     it('HTTP 오류와 시간 초과를 던지지 않고 사유로 돌려준다', async () => {
-        fetchSpy.mockResolvedValueOnce(new Response('', { status: 500 }));
+        fetchSpy.mockResolvedValueOnce(new Response('', { status: 404 }));
         fetchSpy.mockRejectedValueOnce(new DOMException('t', 'TimeoutError'));
 
         expect(await fetchSeriesEvents('KXCPI')).toEqual({
@@ -148,6 +149,37 @@ describe('fetchSeriesEvents', () => {
         expect(await fetchSeriesEvents('KXCPI')).toEqual({
             ok: false,
             reason: 'timeout',
+        });
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    describe('429·5xx는 기다렸다가 한 번만 다시 부른다', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('429 다음 성공이면 두 번째 응답을 쓴다', async () => {
+            fetchSpy.mockResolvedValueOnce(new Response('', { status: 429 }));
+            fetchSpy.mockResolvedValueOnce(jsonOk(fedDecision));
+
+            const pending = fetchSeriesEvents('KXFEDDECISION');
+            await vi.advanceTimersByTimeAsync(KALSHI_RETRY_BACKOFF_MS);
+
+            expect((await pending).ok).toBe(true);
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
+        });
+
+        it('다시 불러도 503이면 세 번째는 없이 http로 끝난다', async () => {
+            fetchSpy.mockResolvedValue(new Response('', { status: 503 }));
+
+            const pending = fetchSeriesEvents('KXCPI');
+            await vi.advanceTimersByTimeAsync(KALSHI_RETRY_BACKOFF_MS * 3);
+
+            expect(await pending).toEqual({ ok: false, reason: 'http' });
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
         });
     });
 

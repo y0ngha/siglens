@@ -65,6 +65,13 @@ describe('translateIndicator', () => {
         expect(mocks.runIndicatorTranslation).not.toHaveBeenCalled();
     });
 
+    it('연준 인사 연설 일정은 코드가 합성하므로 AI를 부르지 않는다', async () => {
+        await expect(
+            translateIndicator('Fed Goolsbee Speech', 't')
+        ).resolves.toBe('dictionary');
+        expect(mocks.runIndicatorTranslation).not.toHaveBeenCalled();
+    });
+
     it('pending 플래그가 있으면 pending으로 단락한다', async () => {
         mocks.isIndicatorTranslationPending.mockResolvedValue(true);
 
@@ -217,6 +224,28 @@ describe('translateUnresolvedCalendarIndicators', () => {
         ]);
         expect(mocks.runIndicatorTranslation.mock.calls.map(c => c[0])).toEqual(
             ['Alpha Index', 'Gamma Index']
+        );
+        expect(translated).toBe(2);
+    });
+
+    it('연준 인사 연설 일정은 번역 한도 자리를 쓰지 않는다', async () => {
+        mocks.listInRange.mockResolvedValue([
+            ev('Fed Goolsbee Speech'),
+            ev('Alpha Index'),
+            ev('Beta Index'),
+        ]);
+
+        const translated = await translateUnresolvedCalendarIndicators('US', {
+            limit: 2,
+            logLabel: 't',
+        });
+
+        expect(mocks.findByNames).toHaveBeenCalledWith([
+            'Alpha Index',
+            'Beta Index',
+        ]);
+        expect(mocks.runIndicatorTranslation.mock.calls.map(c => c[0])).toEqual(
+            ['Alpha Index', 'Beta Index']
         );
         expect(translated).toBe(2);
     });

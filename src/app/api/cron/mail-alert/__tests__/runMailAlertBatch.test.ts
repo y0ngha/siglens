@@ -641,7 +641,7 @@ describe('runMailAlertBatch', () => {
             });
             const message = sentTo(harness, 's1@example.com')[0];
             expect(message?.subject).toBe(
-                '[시그렌즈] 11월 25일 새로 잡힌 변화 1건'
+                '[시그렌즈] 11월 25일 새로 잡힌 변화가 1건 있어요'
             );
             expect(message?.idempotencyKey).toBe(`mail-alert/s1/${ALERT_DATE}`);
             expect(harness.deliveries.claim).toHaveBeenCalledWith(
@@ -1849,7 +1849,7 @@ describe('runMailAlertBatch', () => {
             });
             const message = sentTo(harness, 's1@example.com')[0];
             expect(message?.subject).toBe(
-                '[시그렌즈] 11월 25일 새로 잡힌 변화 1건'
+                '[시그렌즈] 11월 25일 새로 잡힌 변화가 1건 있어요'
             );
             expect(message?.text).toContain(tKo('sectionPriceAlert'));
             expect(message?.text).toContain('11월 24일 종가가 알림 가격');
@@ -1972,7 +1972,7 @@ describe('runMailAlertBatch', () => {
             const [message] = sentTo(harness, 's1@example.com');
             expect(counts.sent).toBe(1);
             expect(message?.subject).toBe(
-                '[시그렌즈] 11월 25일 새로 잡힌 변화 2건'
+                '[시그렌즈] 11월 25일 새로 잡힌 변화가 2건 있어요'
             );
             expect(
                 message?.text.indexOf(tKo('sectionPriceAlert'))
@@ -2147,7 +2147,7 @@ describe('runMailAlertBatch', () => {
             expect(counts.sent).toBe(1);
             expect(counts.priceAlertsFired).toBe(0);
             expect(message?.subject).toBe(
-                '[시그렌즈] 11월 25일 새로 잡힌 변화 1건'
+                '[시그렌즈] 11월 25일 새로 잡힌 변화가 1건 있어요'
             );
             expect(message?.text).not.toContain(tKo('sectionPriceAlert'));
             expect(message?.text).toContain('MSFT');

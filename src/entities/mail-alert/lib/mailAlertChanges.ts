@@ -19,6 +19,66 @@ export function toMailAlertChanges(
     changes: readonly TechnicalChange[],
     reference: ChangeReference | null
 ): MailAlertChange[] {
+    return mergeOverlappingChanges(mapChanges(changes, reference));
+}
+
+/**
+ * 한 종목의 줄 중 같은 말을 되풀이하는 것을 합친다(진입 구간 아래 마감, 지지선 이하 마감, 저항선 아래 마감이 한 종목에
+ * 세 줄로 나가던 문제, 2026-12 QA).
+ *
+ * - 지지선 이하 줄은 진입 구간 아래 줄의 아래 경계와 같은 가격이면 뺀다. 같은 사실이다.
+ * - 저항선 아래로 내려온 줄은 진입 구간 아래 줄이나 지지선 이하 줄이 남아 있을 때만 뺀다. 가격이 내려왔다는 것은 그 줄이
+ *   이미 말한다. 추세 변화 같은 다른 줄만 있으면 남긴다.
+ */
+export function mergeOverlappingChanges(
+    changes: readonly MailAlertChange[]
+): MailAlertChange[] {
+    const belowZoneLows = new Set(
+        changes.flatMap(change => (isBelowZone(change) ? [change.low] : []))
+    );
+    // 가격이 내려왔다는 말은 진입 구간 아래 줄이나 지지선 이하 줄이 이미 한다. 추세만 바뀐 날에는 저항선 줄을 남긴다.
+    const priceFellIsSaid = changes.some(
+        change => isBelowZone(change) || isSupportDown(change)
+    );
+    return changes.filter(
+        change =>
+            !(isSupportDown(change) && belowZoneLows.has(change.price)) &&
+            !(isResistanceDown(change) && priceFellIsSaid)
+    );
+}
+
+type ZoneChange = Extract<MailAlertChange, { kind: 'plan_zone' }>;
+type LevelChange = Extract<MailAlertChange, { kind: 'level' }>;
+
+function isBelowZone(change: MailAlertChange): change is ZoneChange {
+    return (
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 다른 종류의 줄에는 `position`이 없어 아래 비교가 어차피 거짓이다. 이 검사는 타입을 좁히려는 것이다
+        change.kind === 'plan_zone' && change.position === 'below_zone'
+    );
+}
+
+function isSupportDown(change: MailAlertChange): change is LevelChange {
+    return (
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 다른 종류의 줄에는 `side`가 없어 아래 비교가 어차피 거짓이다. 타입을 좁히려는 검사다
+        change.kind === 'level' &&
+        change.side === 'support' &&
+        change.direction === 'down'
+    );
+}
+
+function isResistanceDown(change: MailAlertChange): change is LevelChange {
+    return (
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 다른 종류의 줄에는 `side`가 없어 아래 비교가 어차피 거짓이다. 타입을 좁히려는 검사다
+        change.kind === 'level' &&
+        change.side === 'resistance' &&
+        change.direction === 'down'
+    );
+}
+
+function mapChanges(
+    changes: readonly TechnicalChange[],
+    reference: ChangeReference | null
+): MailAlertChange[] {
     return changes.flatMap((change): MailAlertChange[] => {
         switch (change.kind) {
             case 'trend_changed':

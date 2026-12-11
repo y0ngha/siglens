@@ -7,7 +7,7 @@ import type { EconomicCalendarEvent } from '@y0ngha/siglens-core';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { ensureIndicatorTranslatedAction } from '@/entities/economy/actions/ensureIndicatorTranslatedAction';
 import {
-    INDICATOR_NAME_KO,
+    hasKoreanDictionaryName,
     normalizeIndicatorName,
 } from '@/entities/economy/lib/indicatorNameKo';
 
@@ -37,7 +37,7 @@ export function useIndicatorTranslationTrigger(
             events.flatMap(ev => {
                 if (labels[ev.event] !== undefined) return [];
                 const { base } = normalizeIndicatorName(ev.event);
-                return Object.hasOwn(INDICATOR_NAME_KO, base) ? [] : [base];
+                return hasKoreanDictionaryName(base) ? [] : [base];
             })
         );
 

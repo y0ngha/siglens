@@ -140,7 +140,9 @@ describe('buildMailAlertEmail', () => {
             input({ plan: plan({ mine: [signalItem()] }, ['a', 'b', 'c']) })
         );
 
-        expect(message.subject).toBe('[시그렌즈] 11월 25일 새로 잡힌 변화 3건');
+        expect(message.subject).toBe(
+            '[시그렌즈] 11월 25일 새로 잡힌 변화가 3건 있어요'
+        );
         expect(message.to).toBe('user@example.com');
     });
 
@@ -727,7 +729,9 @@ describe('가격대 알림 섹션', () => {
         ];
         expect(positions[0]).toBeGreaterThanOrEqual(0);
         expect(positions).toEqual(positions.toSorted((a, b) => a - b));
-        expect(message.subject).toBe('[시그렌즈] 11월 25일 새로 잡힌 변화 3건');
+        expect(message.subject).toBe(
+            '[시그렌즈] 11월 25일 새로 잡힌 변화가 3건 있어요'
+        );
     });
 
     it('아래로 내려간 알림은 종가와 그 세션 날짜, 알림 가격을 말하고 종목 링크를 건다', () => {

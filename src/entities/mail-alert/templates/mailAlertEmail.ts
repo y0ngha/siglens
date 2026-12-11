@@ -13,6 +13,7 @@ import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { brandName } from '@/shared/lib/brandName';
 import { escapeHtml } from '@/shared/lib/escapeHtml';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
+import { formatPrefixedMoney } from '@/shared/lib/priceFormat';
 import { formatAlertPrice } from '../lib/formatAlertPrice';
 import {
     buildMailAlertFearGreedUrl,
@@ -450,24 +451,22 @@ function marketWrapRowValue(
     row: MarketWrapMailRow,
     input: BuildMailAlertEmailInput
 ): string {
-    return row.key === 'us10y'
-        ? `${row.value.toFixed(2)}%`
-        : formatClose(row.value, input.locale);
+    if (row.key === 'us10y') return `${row.value.toFixed(2)}%`;
+    // 금은 글의 표(`QuoteTable`)와 같은 `$3,671.40` 모양이다. 지수는 로케일별 숫자 표기를 따른다.
+    if (row.key === 'gold') return formatPrefixedMoney(row.value, '$');
+    return formatClose(row.value, input.locale);
 }
 
 function marketWrapScheduleText(
     row: MarketWrapMailScheduleRow,
     input: BuildMailAlertEmailInput
 ): string {
-    const { t, locale, alertDate } = input;
-    // 보내는 날(KST)과 다른 날의 일정(주말을 건너뛴 월요일 밤 등)은 날짜를 앞에 붙인다.
-    const time =
-        row.kstDate === alertDate
-            ? row.timeKst
-            : t('marketWrapScheduleDay', {
-                  v0: formatDate(row.kstDate, locale),
-                  v1: row.timeKst,
-              });
+    const { t, locale } = input;
+    // 첫 줄만 날짜가 빠져 보이던 문제(2026-12 QA)로 날짜를 항상 붙인다.
+    const time = t('marketWrapScheduleDay', {
+        v0: formatDate(row.kstDate, locale),
+        v1: row.timeKst,
+    });
     return t('marketWrapScheduleLine', { v0: time, v1: row.label });
 }
 

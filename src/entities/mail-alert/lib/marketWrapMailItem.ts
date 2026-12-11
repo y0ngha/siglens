@@ -29,6 +29,9 @@ const INDEX_SYMBOL = {
 
 const GOLD_SYMBOL = 'GCUSD';
 
+/** FMP 캘린더의 CFTC 포지션 이벤트(`CFTC S&P 500 Speculative Net Positions` 등). */
+const CFTC_EVENT_PATTERN = /^CFTC\b/i;
+
 function quoteRow(
     key: MarketWrapMailRow['key'],
     quote: QuoteRow | undefined
@@ -92,19 +95,23 @@ function scheduleRow(row: CalendarRow): MarketWrapMailScheduleRow | null {
 function marketWrapSchedule(
     article: MarketArticleRecord
 ): MarketWrapMailScheduleRow[] {
-    return article.data.nextSession.economic
-        .toSorted(
-            (a, b) =>
-                impactRank(a.impact) - impactRank(b.impact) ||
-                a.date.localeCompare(b.date)
-        )
-        .flatMap(row => scheduleRow(row) ?? [])
-        .slice(0, MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE)
-        .toSorted(
-            (a, b) =>
-                a.kstDate.localeCompare(b.kstDate) ||
-                a.timeKst.localeCompare(b.timeKst)
-        );
+    return (
+        article.data.nextSession.economic
+            // 투기 순포지션은 주간 보고서 여러 건이 같은 시각에 몰려 상한을 다 차지한다. 메일 일정에서는 뺀다.
+            .filter(row => !CFTC_EVENT_PATTERN.test(row.event))
+            .toSorted(
+                (a, b) =>
+                    impactRank(a.impact) - impactRank(b.impact) ||
+                    a.date.localeCompare(b.date)
+            )
+            .flatMap(row => scheduleRow(row) ?? [])
+            .slice(0, MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE)
+            .toSorted(
+                (a, b) =>
+                    a.kstDate.localeCompare(b.kstDate) ||
+                    a.timeKst.localeCompare(b.timeKst)
+            )
+    );
 }
 
 /** 글의 요약 문단. 서술이 없거나(`data_only`) 비어 있으면 `null`이고 줄바꿈은 `\n`으로 통일한다. */

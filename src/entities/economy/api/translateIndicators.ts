@@ -4,7 +4,7 @@ import { revalidateTag } from 'next/cache';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { etDateOf } from '../lib/calendarWindow';
-import { INDICATOR_NAME_KO } from '../lib/indicatorNameKo';
+import { hasKoreanDictionaryName } from '../lib/indicatorNameKo';
 import { INDICATOR_TRANSLATION_CACHE_TAG } from '../lib/indicatorTranslationConstants';
 import type { CalendarCountry } from '../model';
 import {
@@ -39,7 +39,8 @@ export async function translateIndicator(
     normalizedName: string,
     logLabel: string
 ): Promise<TranslateIndicatorResult> {
-    if (normalizedName in INDICATOR_NAME_KO) return 'dictionary';
+    // 연준 인사 일정은 AI가 성을 일반 명사로 오역한 전례가 있어 사전과 함께 코드가 맡는다.
+    if (hasKoreanDictionaryName(normalizedName)) return 'dictionary';
     if (await isIndicatorTranslationPending(normalizedName)) return 'pending';
     // core 왕복 전에 마킹 — 동시 호출이 이 지점 이후 플래그를 읽으면 제출을 생략.
     await markIndicatorTranslationPending(normalizedName);
@@ -97,7 +98,7 @@ export async function translateUnresolvedCalendarIndicators(
             country,
             etDateOf(new Date())
         )),
-    ].filter(base => !Object.hasOwn(INDICATOR_NAME_KO, base));
+    ].filter(base => !hasKoreanDictionaryName(base));
     if (unknownBases.length === 0) return 0;
 
     const known = new Set(

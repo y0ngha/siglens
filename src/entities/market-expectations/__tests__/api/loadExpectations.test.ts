@@ -368,6 +368,26 @@ describe('loadExpectations: 한 출처의 실패는 다른 출처를 막지 않�
         ).toEqual(KALSHI_SERIES.map(series => series.ticker));
     });
 
+    it('Kalshi 시리즈는 동시에 두 개까지만 부른다', async () => {
+        let inFlight = 0;
+        let peak = 0;
+        const adapters = makeAdapters({
+            kalshiEvents: vi.fn(async () => {
+                inFlight += 1;
+                peak = Math.max(peak, inFlight);
+                // 다른 워커가 시작할 틈을 한 번 준다.
+                await Promise.resolve();
+                await Promise.resolve();
+                inFlight -= 1;
+                return externalFail('empty');
+            }),
+        });
+
+        await loadExpectations(adapters, makeCache(), NOW);
+
+        expect(peak).toBe(2);
+    });
+
     it('Polymarket이 실패하면 사유를 남기고 항목은 없다', async () => {
         const adapters = makeAdapters({
             polymarketEvents: vi.fn(async () => externalFail('timeout')),
