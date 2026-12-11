@@ -9,13 +9,19 @@ import {
     type TipKind,
 } from '@/entities/market-expectations/lib/displayModel';
 import type { ExpectationSourceKind } from '@/entities/market-expectations/model';
-import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
+import {
+    DEFAULT_LOCALE,
+    INTL_LOCALE,
+    type Locale,
+} from '@/shared/i18n/locales';
 
 /** 연준이 움직이는 한 칸(bp). */
 const BP_PER_STEP = 25;
 const SCALAR_DIGITS = 2;
 /** 펀딩비는 한 번에 0.01% 안팎이라 소수 넷째 자리까지 써야 값이 구별된다. */
 const FUNDING_DIGITS = 4;
+/** 사다리가 자릿수를 맞추지 않은 구간 경계에 쓰는 소수 자릿수 상한(옛 `{x, number}` 서식과 같다). */
+const BOUND_MAX_FRACTION_DIGITS = 3;
 
 /**
  * 금리 목표 범위의 한쪽 값을 소수 둘째 자리로 쓴다(`3.50`). 결과 줄의 목표 범위와 "지금 기준금리 목표" 문장이
@@ -23,6 +29,22 @@ const FUNDING_DIGITS = 4;
  */
 export function formatRateBound(value: number): string {
     return value.toFixed(SCALAR_DIGITS);
+}
+
+/**
+ * 구간 경계 한 값. 천 단위 자릿점을 찍고(`30,000`), 사다리가 소수 자릿수를 맞췄으면(`digits`) 그 자릿수로 쓴다. 없으면
+ * 소수 셋째 자리까지 있는 그대로다. 문장은 숫자 서식(`{x, number}`)이 아니라 이 문자열을 받는다 — 서식이 끝자리 0을 지워
+ * `3.9~4`로 되돌린다.
+ */
+function formatBoundValue(
+    value: number,
+    digits: number | undefined,
+    locale: Locale
+): string {
+    return value.toLocaleString(INTL_LOCALE[locale], {
+        minimumFractionDigits: digits ?? 0,
+        maximumFractionDigits: digits ?? BOUND_MAX_FRACTION_DIGITS,
+    });
 }
 
 /** `YYYY-MM-DD`·`YYYY-MM`을 문장에 넣을 숫자 문자열로 쪼갠다. 숫자(number)로 넘기면 ICU가 `2,026`처럼 자릿점을 찍는다. */
@@ -40,14 +62,14 @@ function dateParts(value: string): {
 }
 
 /**
- * 시장 기대 화면의 문구를 한 곳에서 만든다. 화면 본문이 한국어(`lang="ko"`)라 번역자를 기본 로케일로 고정한다.
+ * 시장 기대 화면의 문구를 한 곳에서 만든다. 화면 본문이 한국어(`lang="ko"`)라 로케일을 안 주면 기본 로케일을 쓴다. 구간 경계 숫자의 자릿점도 같은 로케일을 따른다.
  *
  * 번역 키는 전부 이 파일에서 리터럴로 부른다(`I18N.md#I18-18`) — 종류(`MeaningSpec` 등)를 키로 조립하면 추출기가 못 본다.
  * 위젯들은 이 함수가 돌려주는 문장 만드는 함수만 쓴다.
  */
-export async function createExpectationText() {
+export async function createExpectationText(locale: Locale = DEFAULT_LOCALE) {
     const t = await getTranslations({
-        locale: DEFAULT_LOCALE,
+        locale,
         namespace: 'widgets.market-expectations',
     });
 
@@ -173,15 +195,23 @@ export async function createExpectationText() {
                 });
             case 'bounds': {
                 const unit = spec.unit === '$' ? t('outcome.usd') : spec.unit;
+                const bound = (value: number): string =>
+                    formatBoundValue(value, spec.digits, locale);
                 if (spec.lower === null && spec.upper !== null) {
-                    return t('outcome.upTo', { upper: spec.upper, unit });
+                    return t('outcome.upTo', {
+                        upper: bound(spec.upper),
+                        unit,
+                    });
                 }
                 if (spec.upper === null && spec.lower !== null) {
-                    return t('outcome.above', { lower: spec.lower, unit });
+                    return t('outcome.above', {
+                        lower: bound(spec.lower),
+                        unit,
+                    });
                 }
                 return t('outcome.between', {
-                    lower: spec.lower ?? 0,
-                    upper: spec.upper ?? 0,
+                    lower: bound(spec.lower ?? 0),
+                    upper: bound(spec.upper ?? 0),
                     unit,
                 });
             }

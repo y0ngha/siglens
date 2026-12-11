@@ -409,6 +409,7 @@ describe('아침 시장 요약 문구 카탈로그', () => {
         'subjectMarketWrap',
         'headingMarketWrap',
         'introMarketWrap',
+        'introMarketWrapWithExpectation',
     ] as const;
 
     it.each(LOCALES)(
@@ -513,6 +514,28 @@ describe('아침 시장 요약: 시장 기대 한 줄', () => {
         expect(message.text).toContain(
             `다음 FOMC ${label} 확률 10% (금리 선물)`
         );
+    });
+
+    it('머리 문장은 본문에 있는 것만 말한다: 표와 시장 기대가 함께 있을 때만 "지수와 시장 기대"', () => {
+        const full = buildMailAlertEmail(input(plan([withExpectation({})])));
+        const noExpectation = buildMailAlertEmail(
+            input(plan([withExpectation({ expectation: null })]))
+        );
+        const noTable = buildMailAlertEmail(
+            input(plan([withExpectation({ rows: [] })]))
+        );
+
+        expect(full.text).toContain(
+            '마감한 미국 증시의 지수와 시장 기대를 모았어요.'
+        );
+        for (const message of [full, noExpectation, noTable]) {
+            expect(message.text).not.toContain('다음 일정');
+            expect(message.html).not.toContain('다음 일정');
+        }
+        for (const message of [noExpectation, noTable]) {
+            expect(message.text).toContain('마감한 미국 증시를 정리했어요.');
+            expect(message.text).not.toContain('시장 기대를 모았어요');
+        }
     });
 
     it('데이터가 없으면 줄도 링크도 없다(v1 글, 못 모은 글)', () => {

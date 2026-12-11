@@ -152,7 +152,7 @@ export async function loadGuideHubSeoCopy(
                 case 'strategies':
                     return t('categorySeoDescriptionStrategies', { count });
                 case 'macro':
-                    return t('categorySeoDescriptionMacro', { count });
+                    return t('categorySeoDescriptionMacro');
                 default: {
                     // 분류가 추가되면 여기서 컴파일 에러가 난다 — 문구 키를 함께 추가해야 한다.
                     const exhaustive: never = category;

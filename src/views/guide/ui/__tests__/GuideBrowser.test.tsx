@@ -199,6 +199,45 @@ describe('GuideBrowser — 서버 렌더', () => {
     });
 });
 
+describe('GuideBrowser — 시장 용어 해설 분류', () => {
+    it('차트 가이드 검색 상자(예: 이중바닥, RSI)를 그리지 않고 글 목록은 그대로 보여 준다', () => {
+        render(
+            <GuideBrowser
+                entries={[
+                    summary({ slug: 'pce', category: 'macro', title: 'PCE' }),
+                ]}
+                categoryLabels={LABELS}
+                fixedCategory="macro"
+            />
+        );
+
+        expect(screen.queryByRole('searchbox')).toBeNull();
+        expect(screen.queryByRole('search')).toBeNull();
+        expect(cardTitles()).toEqual(['PCE']);
+    });
+
+    it('검색 상자가 없는 분류에서는 ?q= 를 무시하고 글 목록을 그대로 보여 준다', () => {
+        window.history.replaceState(null, '', '/guide/macro?q=zzzz');
+        render(
+            <GuideBrowser
+                entries={[
+                    summary({ slug: 'pce', category: 'macro', title: 'PCE' }),
+                ]}
+                categoryLabels={LABELS}
+                fixedCategory="macro"
+            />
+        );
+
+        expect(cardTitles()).toEqual(['PCE']);
+    });
+
+    it('차트 가이드 분류에는 검색 상자가 남아 있다', () => {
+        renderBrowser('indicators');
+
+        expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    });
+});
+
 describe('GuideBrowser — 검색', () => {
     it('입력하면 이름·다른 이름·요약으로 거르고 개수를 갱신한다', async () => {
         renderBrowser();

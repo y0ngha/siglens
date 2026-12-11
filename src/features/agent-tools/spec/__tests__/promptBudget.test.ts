@@ -155,9 +155,17 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   `by source`, `Optional,` and `payrolls` in the `subject` hint, plus
  *   `payrolls`, `curve` and `funding` in the topic enum text after the market-overview change added
  *   its own text (80,722 -> 80,695). Budgets unchanged.
+ * - 2026-12-11 (toolset 2026-12-11.5): `get_market_overview` gains `sessionDate`
+ *   and a firmer "always end a US summary with the article and issue links"
+ *   sentence; `get_economy` names the per-indicator `meaning`. The earlier
+ *   trims of existing instructions (`already computed, quote them as given, do
+ *   not recompute them`, the "only screen SIGLENS has" clause, the "what's
+ *   coming up this week" example) were reverted on review, so the tool specs
+ *   measure 80,898 chars of JSON. Tool specs budget 80,700 -> 80,900 (the
+ *   minimum that fits; nothing left to trim without dropping an instruction).
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 62_200;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 80_700;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 80_900;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_000;
 const FLOOR_SLACK = 2_000;
 

@@ -807,7 +807,8 @@
                 "heading": "새로 잡힌 변화",
                 "headingMarketWrap": "간밤 미국 증시",
                 "intro": "마감된 장에서 새로 잡힌 변화만 모았어요.",
-                "introMarketWrap": "마감한 미국 증시의 지수와 다음 일정을 모았어요.",
+                "introMarketWrap": "마감한 미국 증시를 정리했어요.",
+                "introMarketWrapWithExpectation": "마감한 미국 증시의 지수와 시장 기대를 모았어요.",
                 "manage": "알림 메일 설정",
                 "marketCrypto": "크립토",
                 "marketKr": "한국",
@@ -3519,7 +3520,7 @@
             "categorySeoDescriptionHowto": "주식 차트 보는 법, RSI 보는 법, 이중바닥 확인하는 법처럼 차트를 볼 때 자주 묻는 질문 {count}가지에 단계별로 답하고, 관련 지표와 패턴 항목까지 이어서 봐요.",
             "categorySeoDescriptionHowtoNoCount": "주식 차트 보는 법, RSI 보는 법, 이중바닥 확인하는 법처럼 차트를 볼 때 자주 묻는 질문에 단계별로 답하고, 관련 지표와 패턴 항목까지 이어서 봐요.",
             "categorySeoDescriptionIndicators": "이동평균, RSI, MACD, 볼린저 밴드 같은 보조지표 {count}가지의 계산법과 읽는 법, 값이 틀리기 쉬운 상황을 예시 차트로 알아봐요.",
-            "categorySeoDescriptionMacro": "금리, 물가, 고용 지표처럼 시장을 움직이는 용어 {count}가지를 공식 발표 자료를 근거로 풀어 썼어요.",
+            "categorySeoDescriptionMacro": "금리, 물가, 고용 지표처럼 시장을 움직이는 경제 용어의 뜻을 공식 발표 자료로 쉽게 풀어 썼어요.",
             "categorySeoDescriptionStrategies": "엘리어트 파동, 피보나치 되돌림, 다이버전스, 돌파, 갭 등 차트 매매 전략과 이론 {count}가지를 예시 차트와 함께 정리했어요.",
             "categorySeoTitleCandlesticks": "캔들 패턴 종류와 뜻 총정리",
             "categorySeoTitleChartPatterns": "차트 패턴 종류와 보는 법 총정리",
@@ -6706,15 +6707,15 @@
                 "us10yWeek": "{month}월 {day}일 주간 마감 미국 10년 국채 금리"
             },
             "outcome": {
-                "above": "{lower, number}{unit} 초과",
-                "between": "{lower, number}~{upper, number}{unit}",
+                "above": "{lower}{unit} 초과",
+                "between": "{lower}~{upper}{unit}",
                 "cut": "{bp}bp 인하",
                 "cutOver": "{bp}bp 이상 인하",
                 "hike": "{bp}bp 인상",
                 "hikeOver": "{bp}bp 이상 인상",
                 "hold": "동결",
                 "target": "{lower}~{upper}%",
-                "upTo": "{upper, number}{unit} 이하",
+                "upTo": "{upper}{unit} 이하",
                 "usd": "달러"
             },
             "position": {

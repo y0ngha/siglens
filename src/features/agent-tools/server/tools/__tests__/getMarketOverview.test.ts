@@ -426,6 +426,32 @@ describe('getMarketOverviewTool', () => {
             }
         });
 
+        it('sessionDate는 인용하는 종가의 거래일이고, 조회 시각(asOf)의 날짜와 달라도 거래일을 따른다', async () => {
+            // 2026-10-24 01:00 KST(= 23일 16:00Z)가 지나도 마지막 완료 봉은 23일이다.
+            vi.setSystemTime(new Date('2026-10-24T01:30:00.000Z'));
+            cachedBars.mockResolvedValue({
+                bars: [bar(T22, 19.1), bar(T23, 19.45)],
+            });
+            const r = (await getMarketOverviewTool(
+                { market: 'us' },
+                ctx,
+                rt
+            )) as { sessionDate: string | null; asOf: string };
+            expect(r.sessionDate).toBe('2026-10-23');
+            expect(r.asOf.slice(0, 10)).toBe('2026-10-24');
+        });
+
+        it('종가를 하나도 못 읽으면 sessionDate는 null이다', async () => {
+            vi.setSystemTime(new Date(NYSE_CLOSED));
+            cachedBars.mockResolvedValue({ bars: [] });
+            const r = (await getMarketOverviewTool(
+                { market: 'us' },
+                ctx,
+                rt
+            )) as { sessionDate: string | null };
+            expect(r.sessionDate).toBeNull();
+        });
+
         it('봉이 비어 있으면 null이다', async () => {
             vi.setSystemTime(new Date(NYSE_CLOSED));
             cachedBars.mockResolvedValue({ bars: [] });

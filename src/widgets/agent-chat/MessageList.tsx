@@ -22,6 +22,7 @@ import { EditMessageForm } from './message/EditMessageForm';
 import { MessageActions } from './message/MessageActions';
 import { SinceEarlierCard } from './message/SinceEarlierCard';
 import { UserMessage } from './message/UserMessage';
+import { SCROLL_BUTTON_CLASS } from './scrollButtonLayout';
 
 interface Props {
     readonly messages: AgentUiMessage[];
@@ -234,9 +235,11 @@ export function MessageList({
                     aria-label={t('MessageList.scrollToBottom')}
                     // 44px-ish touch target, matching the Composer's send/stop
                     // button (`size-11`, see Composer.tsx's `ACTION_SIZE`).
+                    // 위치·크기(`SCROLL_BUTTON_CLASS`)는 `useTranscriptScroll`의 버튼 띠 계산과 같은 파일에서 온다.
                     className={cn(
                         AI_RAISED_CONTROL,
-                        'absolute bottom-4 left-1/2 z-10 flex size-11 -translate-x-1/2 items-center justify-center rounded-full text-secondary-200 hover:text-secondary-100'
+                        SCROLL_BUTTON_CLASS,
+                        'absolute left-1/2 z-10 flex -translate-x-1/2 items-center justify-center rounded-full text-secondary-200 hover:text-secondary-100'
                     )}
                 >
                     <ArrowDownIcon className="size-5" />

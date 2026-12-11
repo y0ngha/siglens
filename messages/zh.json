@@ -897,7 +897,8 @@
                 "heading": "新出现的变化",
                 "headingMarketWrap": "隔夜美股",
                 "intro": "仅汇总收盘后新出现的变化。",
-                "introMarketWrap": "汇总已收盘美股的指数和接下来的日程。",
+                "introMarketWrap": "汇总已收盘的美股行情。",
+                "introMarketWrapWithExpectation": "汇总已收盘美股的指数和市场预期。",
                 "manage": "提醒邮件设置",
                 "marketCrypto": "加密货币",
                 "marketKr": "韩国",
@@ -3875,7 +3876,7 @@
             "categorySeoDescriptionHowto": "分步解答 {count} 个常见看图问题，例如股票图表怎么看、RSI 怎么看、双底怎么确认，并链接到相关指标与形态条目。",
             "categorySeoDescriptionHowtoNoCount": "分步解答常见看图问题，例如股票图表怎么看、RSI 怎么看、双底怎么确认，并链接到相关指标与形态条目。",
             "categorySeoDescriptionIndicators": "用示例图表了解移动平均线、RSI、MACD、布林带等 {count} 种技术指标的计算方法、读法，以及数值容易失真的情况。",
-            "categorySeoDescriptionMacro": "依据官方发布的资料，解读利率、物价、就业指标等影响市场的 {count} 个术语。",
+            "categorySeoDescriptionMacro": "依据官方发布的资料，解读利率、物价、就业指标等影响市场的术语。",
             "categorySeoDescriptionStrategies": "用示例图表整理艾略特波浪、斐波那契回撤、背离、突破、跳空等 {count} 种图表交易策略与理论。",
             "categorySeoTitleCandlesticks": "K线形态种类与含义汇总",
             "categorySeoTitleChartPatterns": "图表形态种类与看法汇总",
@@ -6482,15 +6483,15 @@
                 "us10yWeek": "{month}月{day}日周收盘美国 10 年期国债收益率"
             },
             "outcome": {
-                "above": "超过 {lower, number}{unit}",
-                "between": "{lower, number}~{upper, number}{unit}",
+                "above": "超过 {lower}{unit}",
+                "between": "{lower}~{upper}{unit}",
                 "cut": "降息 {bp}bp",
                 "cutOver": "降息 {bp}bp 以上",
                 "hike": "加息 {bp}bp",
                 "hikeOver": "加息 {bp}bp 以上",
                 "hold": "维持不变",
                 "target": "{lower}~{upper}%",
-                "upTo": "{upper, number}{unit} 及以下",
+                "upTo": "{upper}{unit} 及以下",
                 "usd": "美元"
             },
             "position": {

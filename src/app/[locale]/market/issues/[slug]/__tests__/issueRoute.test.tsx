@@ -2,6 +2,7 @@ const mocks = vi.hoisted(() => ({
     loadIssuePageStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
     resolveIssueRelated: vi.fn(),
+    resolveIssueCloseArticlePath: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -16,6 +17,10 @@ vi.mock(
     })
 );
 /** 관련 시장 기대·용어 해설 읽기는 `resolveRelated.test.ts`가 본다. 여기서는 뷰로 넘기는 것만 본다. */
+/** 마감 시황 글 찾기는 `resolveCloseArticle.test.ts`가 본다. */
+vi.mock('@/app/[locale]/market/issues/[slug]/_lib/resolveCloseArticle', () => ({
+    resolveIssueCloseArticlePath: mocks.resolveIssueCloseArticlePath,
+}));
 vi.mock('@/app/[locale]/market/issues/[slug]/_lib/resolveRelated', () => ({
     resolveIssueRelated: mocks.resolveIssueRelated,
 }));
@@ -92,6 +97,7 @@ beforeEach(() => {
         expectation: null,
         guide: null,
     });
+    mocks.resolveIssueCloseArticlePath.mockResolvedValue(null);
     found();
 });
 
@@ -238,6 +244,25 @@ describe('이슈 라우트: 본문과 구조화 데이터', () => {
         const tree = await MarketIssueRoute(params());
 
         expect(find(tree, MarketIssuePage)?.props).toMatchObject(related);
+    });
+
+    it('이슈 날짜의 마감 시황 글 경로를 뷰로 넘긴다(없으면 null)', async () => {
+        const none = await MarketIssueRoute(params());
+        expect(find(none, MarketIssuePage)?.props).toMatchObject({
+            closeArticlePath: null,
+        });
+
+        mocks.resolveIssueCloseArticlePath.mockResolvedValue(
+            '/market/daily/us/2026-12-09'
+        );
+        const tree = await MarketIssueRoute(params());
+
+        expect(find(tree, MarketIssuePage)?.props).toMatchObject({
+            closeArticlePath: '/market/daily/us/2026-12-09',
+        });
+        expect(mocks.resolveIssueCloseArticlePath).toHaveBeenCalledWith(
+            expect.objectContaining({ slug: ISSUE_SLUG })
+        );
     });
 
     it('Article은 datePublished가 첫 보도, dateModified가 마지막 기사 시각이다', async () => {

@@ -766,6 +766,27 @@ function subjectOf(input: BuildMailAlertEmailInput, brand: string): string {
 }
 
 /**
+ * 머리 문장. 시장 요약만 실린 메일은 본문에 실제로 있는 것만 말한다: 모든 요약에 지수 표와 시장 기대 줄이 함께 있을 때만
+ * "지수와 시장 기대"라고 쓰고, 아니면 약속 없이 정리했다고만 쓴다(한때 본문에 없는 "다음 일정"을 약속했다).
+ */
+function introOf(
+    input: BuildMailAlertEmailInput,
+    marketWrapOnly: boolean
+): string {
+    const { t, plan } = input;
+    if (!marketWrapOnly) return t('intro');
+    const wraps = plan.sections.marketWrap;
+    const hasIndicesAndExpectation = wraps.every(
+        item => item.rows.length > 0 && item.expectation !== null
+    );
+    return t(
+        hasIndicesAndExpectation
+            ? 'introMarketWrapWithExpectation'
+            : 'introMarketWrap'
+    );
+}
+
+/**
  * 알림 메일 한 통. 본문의 문자열은 전부 이스케이프한다(종목명은 외부에서 온 값이다).
  *
  * 순서는 아침 시장 요약 → 가격대 알림(사용자가 직접 요청한 것) → 공포·탐욕(시장 지수, 종목) → 담은 종목에서 달라진 점 → 신호별 새 종목. 홍보 문구는 싣지 않는다 — 신청한 사람이 요청한
@@ -780,7 +801,7 @@ export function buildMailAlertEmail(
     const blocks = blocksOf(input);
     const marketWrapOnly = isMarketWrapOnly(input);
     const heading = t(marketWrapOnly ? 'headingMarketWrap' : 'heading');
-    const intro = t(marketWrapOnly ? 'introMarketWrap' : 'intro');
+    const intro = introOf(input, marketWrapOnly);
     const reason = t('reason', { v0: brand });
 
     const html = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head><body style="font-family:${FONT};background:${COLORS.page};color:${COLORS.body};padding:24px 12px;margin:0;">

@@ -897,7 +897,8 @@
                 "heading": "New changes",
                 "headingMarketWrap": "US market overnight",
                 "intro": "Only the changes newly detected after the market closes.",
-                "introMarketWrap": "Index moves from the US close and what is next on the calendar.",
+                "introMarketWrap": "A summary of the US market close.",
+                "introMarketWrapWithExpectation": "Index moves from the US close and what the market expects.",
                 "manage": "Alert email settings",
                 "marketCrypto": "Crypto",
                 "marketKr": "Korean",
@@ -3875,7 +3876,7 @@
             "categorySeoDescriptionHowto": "Step-by-step answers to {count} common chart questions, such as how to read a stock chart, read RSI or confirm a double bottom, with links to the related indicator and pattern entries.",
             "categorySeoDescriptionHowtoNoCount": "Step-by-step answers to common chart questions, such as how to read a stock chart, read RSI or confirm a double bottom, with links to the related indicator and pattern entries.",
             "categorySeoDescriptionIndicators": "Learn how {count} technical indicators, like moving averages, RSI, MACD and Bollinger Bands, are calculated and read, and when their values mislead, with example charts.",
-            "categorySeoDescriptionMacro": "{count} market terms such as interest rates, inflation and jobs data, explained from official publications.",
+            "categorySeoDescriptionMacro": "Market-moving terms such as interest rates, inflation and jobs data, explained from official publications.",
             "categorySeoDescriptionStrategies": "{count} chart trading strategies and theories, like Elliott waves, Fibonacci retracements, divergence, breakouts and gaps, explained with example charts.",
             "categorySeoTitleCandlesticks": "Candlestick Patterns: Types and Meanings",
             "categorySeoTitleChartPatterns": "Chart Patterns: Types and How to Read Them",
@@ -6482,15 +6483,15 @@
                 "us10yWeek": "US 10-year yield at the weekly close on {month}/{day}"
             },
             "outcome": {
-                "above": "Above {lower, number}{unit}",
-                "between": "{lower, number} to {upper, number}{unit}",
+                "above": "Above {lower}{unit}",
+                "between": "{lower} to {upper}{unit}",
                 "cut": "{bp}bp cut",
                 "cutOver": "Cut of {bp}bp or more",
                 "hike": "{bp}bp hike",
                 "hikeOver": "Hike of {bp}bp or more",
                 "hold": "Hold",
                 "target": "{lower}% to {upper}%",
-                "upTo": "{upper, number}{unit} or below",
+                "upTo": "{upper}{unit} or below",
                 "usd": "USD"
             },
             "position": {

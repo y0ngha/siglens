@@ -897,7 +897,8 @@
                 "heading": "新しく検出された変化",
                 "headingMarketWrap": "昨夜の米国株式市場",
                 "intro": "取引終了後に新しく検出された変化だけをまとめました。",
-                "introMarketWrap": "取引を終えた米国株式市場の指数と次の予定をまとめました。",
+                "introMarketWrap": "取引を終えた米国株式市場をまとめました。",
+                "introMarketWrapWithExpectation": "取引を終えた米国株式市場の指数と市場の予想をまとめました。",
                 "manage": "アラートメールの設定",
                 "marketCrypto": "暗号資産",
                 "marketKr": "韓国",
@@ -3875,7 +3876,7 @@
             "categorySeoDescriptionHowto": "株価チャートの見方、RSIの見方、ダブルボトムの確認方法など、チャートでよくある質問{count}件に手順で答え、関連する指標やパターンの項目にもつながります。",
             "categorySeoDescriptionHowtoNoCount": "株価チャートの見方、RSIの見方、ダブルボトムの確認方法など、チャートでよくある質問に手順で答え、関連する指標やパターンの項目にもつながります。",
             "categorySeoDescriptionIndicators": "移動平均線、RSI、MACD、ボリンジャーバンドなどのテクニカル指標{count}種類の計算方法と見方、値がずれやすい場面を例のチャートで解説します。",
-            "categorySeoDescriptionMacro": "金利、物価、雇用指標など市場を動かす用語{count}種類を、公式の発表資料を根拠に解説しました。",
+            "categorySeoDescriptionMacro": "金利、物価、雇用指標など市場を動かす用語を、公式の発表資料を根拠に解説しました。",
             "categorySeoDescriptionStrategies": "エリオット波動、フィボナッチリトレースメント、ダイバージェンス、ブレイクアウト、ギャップなど、チャート売買の戦略と理論{count}種類を例のチャートつきでまとめました。",
             "categorySeoTitleCandlesticks": "ローソク足パターンの種類と意味まとめ",
             "categorySeoTitleChartPatterns": "チャートパターンの種類と見方まとめ",
@@ -6482,15 +6483,15 @@
                 "us10yWeek": "{month}月{day}日 週末終値の米10年債利回り"
             },
             "outcome": {
-                "above": "{lower, number}{unit}超",
-                "between": "{lower, number}〜{upper, number}{unit}",
+                "above": "{lower}{unit}超",
+                "between": "{lower}〜{upper}{unit}",
                 "cut": "{bp}bp利下げ",
                 "cutOver": "{bp}bp以上の利下げ",
                 "hike": "{bp}bp利上げ",
                 "hikeOver": "{bp}bp以上の利上げ",
                 "hold": "据え置き",
                 "target": "{lower}〜{upper}%",
-                "upTo": "{upper, number}{unit}以下",
+                "upTo": "{upper}{unit}以下",
                 "usd": "ドル"
             },
             "position": {

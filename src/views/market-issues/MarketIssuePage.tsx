@@ -39,6 +39,8 @@ interface MarketIssuePageProps {
     readonly expectation: ExpectationRowModel | null;
     /** 이슈 주제와 이어지는 거시 용어 해설. 없으면 링크를 두지 않는다. */
     readonly guide: { readonly slug: string; readonly title: string } | null;
+    /** 이슈 날짜의 마감 시황 글 경로. 없으면 시황 허브로 잇는다. */
+    readonly closeArticlePath: string | null;
 }
 
 /** 원문 주소가 `http(s)`일 때만 링크로 건다(저장된 주소가 다른 스킴이면 글자만 보인다). */
@@ -67,6 +69,7 @@ export async function MarketIssuePage({
     articles,
     expectation,
     guide,
+    closeArticlePath,
 }: MarketIssuePageProps) {
     const [t, tLabels] = await Promise.all([
         getTranslations({
@@ -245,7 +248,7 @@ export async function MarketIssuePage({
                         </Link>
                     )}
                     <Link
-                        href={MARKET_DAILY_PATH}
+                        href={closeArticlePath ?? MARKET_DAILY_PATH}
                         prefetch={false}
                         className={LINK_ACTION}
                     >

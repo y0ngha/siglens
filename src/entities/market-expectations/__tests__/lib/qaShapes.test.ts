@@ -346,8 +346,52 @@ describe('퍼센트 모양의 영어 구간 이름', () => {
         expect(
             barsOf(rowOf(display, 'prices', 0)).map(([label]) => label)
         ).toEqual([
-            { kind: 'bounds', lower: 3, upper: 3.99, unit: '' },
-            { kind: 'bounds', lower: 4, upper: null, unit: '' },
+            { kind: 'bounds', lower: 3, upper: 3.99, unit: '', digits: 2 },
+            { kind: 'bounds', lower: 4, upper: null, unit: '', digits: 2 },
+        ]);
+    });
+});
+
+describe('구간 사다리 소수 자릿수', () => {
+    it('3.9~4와 4~4.1이 한 사다리에 있으면 모두 소수 첫째 자리로 맞춘다', () => {
+        const ladder = expectation({
+            ...US10Y_MONTH_LADDER,
+            outcomes: [
+                {
+                    key: 'a',
+                    label: null,
+                    bounds: { lower: 3.8, upper: 3.9, unit: '%' },
+                    prob: 0.2,
+                },
+                {
+                    key: 'b',
+                    label: null,
+                    bounds: { lower: 3.9, upper: 4, unit: '%' },
+                    prob: 0.4,
+                },
+                {
+                    key: 'c',
+                    label: null,
+                    bounds: { lower: 4, upper: 4.1, unit: '%' },
+                    prob: 0.4,
+                },
+            ],
+        });
+        const input = storedInput();
+        const display = buildExpectationsDisplay({
+            ...input,
+            latest: {
+                ...input.latest,
+                price_range: { asOf: FIXTURE_AS_OF, items: [ladder] },
+            },
+        });
+
+        expect(
+            barsOf(rowOf(display, 'prices', 0)).map(([label]) => label)
+        ).toEqual([
+            { kind: 'bounds', lower: 3.8, upper: 3.9, unit: '%', digits: 1 },
+            { kind: 'bounds', lower: 3.9, upper: 4, unit: '%', digits: 1 },
+            { kind: 'bounds', lower: 4, upper: 4.1, unit: '%', digits: 1 },
         ]);
     });
 });

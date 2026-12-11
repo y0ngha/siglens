@@ -1,5 +1,6 @@
 import { compareToConsensus } from '@y0ngha/siglens-core';
 import type { ConsensusComparison } from '@y0ngha/siglens-core';
+import { plainBound } from '@/entities/market-expectations/lib/alignBoundsDigits';
 import {
     buildExpectationsDisplay,
     predictionRow,
@@ -271,18 +272,18 @@ function outcomeName(label: OutcomeLabelSpec): OutcomeName {
             return { ko: range, en: range };
         }
         case 'bounds': {
-            const { lower, upper, unit } = label;
+            const { lower, upper, unit, digits } = label;
             const suffix = unit === '$' ? '' : unit;
             const prefix = unit === '$' ? '$' : '';
             if (lower === null && upper !== null) {
-                const text = `${prefix}${upper}${suffix}`;
+                const text = `${prefix}${plainBound(upper, digits)}${suffix}`;
                 return { ko: `${text} 이하`, en: `${text} or below` };
             }
             if (upper === null && lower !== null) {
-                const text = `${prefix}${lower}${suffix}`;
+                const text = `${prefix}${plainBound(lower, digits)}${suffix}`;
                 return { ko: `${text} 초과`, en: `above ${text}` };
             }
-            const range = `${prefix}${lower}-${prefix}${upper}${suffix}`;
+            const range = `${prefix}${plainBound(lower ?? 0, digits)}-${prefix}${plainBound(upper ?? 0, digits)}${suffix}`;
             return { ko: range, en: range };
         }
         case 'raw':

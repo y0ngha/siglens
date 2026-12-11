@@ -140,9 +140,26 @@ describe('loadGuideHubSeoCopy', () => {
             copy.categoryDescription(category, count)
         );
 
-        expect(texts.every(text => text.includes(String(count)))).toBe(true);
+        // 시장 용어 해설은 글 수를 문장에 넣지 않는다("용어 1가지를 풀어 썼어요"처럼 어색해진다).
+        expect(
+            GUIDE_CATEGORIES.filter(category => category !== 'macro').every(
+                category =>
+                    copy
+                        .categoryDescription(category, count)
+                        .includes(String(count))
+            )
+        ).toBe(true);
         expect(texts.some(text => text.includes('{'))).toBe(false);
         expect(new Set(texts).size).toBe(GUIDE_CATEGORIES.length);
+    });
+
+    it('시장 용어 해설 설명은 편수와 무관하게 같은 자연스러운 문장이다', async () => {
+        const copy = await loadGuideHubSeoCopy('ko', { terms: 1, howto: 0 });
+
+        expect(copy.categoryDescription('macro', 1)).toBe(
+            copy.categoryDescription('macro', 7)
+        );
+        expect(copy.categoryDescription('macro', 1)).not.toMatch(/\d|가지/);
     });
 
     it('categoryDescription은 모르는 분류를 조용히 undefined로 넘기지 않고 던진다', async () => {

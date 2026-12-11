@@ -109,7 +109,11 @@ describe('buildAgentSystemPrompt', () => {
         )?.description;
         expect(description).toContain('`latestArticle`');
         expect(description).toContain('`activeIssues`');
-        expect(description).toContain('link `latestArticle.url`');
+        expect(description).toContain(
+            'always ends with `latestArticle` as a markdown link `[title](url)`'
+        );
+        expect(description).toContain('`sessionDate`');
+        expect(description).toContain('never the date of `asOf`');
     });
 
     it('옵션 답변 규칙(맥스 페인 끌림 해석 금지·IV 이력 없는 평가 금지·센트 표기)은 get_options_summary가 있을 때만 넣는다', () => {

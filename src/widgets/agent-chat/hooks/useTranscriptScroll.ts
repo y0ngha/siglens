@@ -14,6 +14,7 @@ import {
     type UIEvent,
 } from 'react';
 import type { AgentUiMessage } from '@/features/agent-chat/model/types';
+import { SCROLL_BUTTON_ZONE_PX } from '../scrollButtonLayout';
 
 /**
  * "맨 아래 근처" 기준(px) — "맨 아래로" 버튼(spec §3.9). 스트리밍 중 자동 따라가기는 기본이
@@ -40,6 +41,30 @@ function isAwayFromBottom(el: HTMLElement): boolean {
         el.scrollHeight - el.scrollTop - el.clientHeight >
         SCROLL_BOTTOM_THRESHOLD_PX
     );
+}
+
+/** 후속 질문 칩 목록의 표시. `message/FollowUps.tsx`가 `data-follow-ups`를 붙인다. */
+const FOLLOW_UPS_SELECTOR = '[data-follow-ups]';
+
+/**
+ * 후속 질문 칩이 버튼 띠에 걸쳐 보이는가. 칩은 대화의 맨 끝에 있어, 위로 80px만 올려도 버튼이 칩 위에 얹혀 눌러야 할
+ * 칩을 가렸다. 칩이 그 띠에 조금이라도 보이면 버튼을 감춘다 — 맨 아래가 이미 화면 가까이 있어 버튼이 필요 없고, 칩이
+ * 다 내려가면 다시 나타난다.
+ */
+function followUpsReachScrollButtonZone(el: HTMLElement): boolean {
+    const followUps = el.querySelector(FOLLOW_UPS_SELECTOR);
+    if (followUps === null) return false;
+    const view = el.getBoundingClientRect();
+    const chips = followUps.getBoundingClientRect();
+    return (
+        chips.bottom > view.bottom - SCROLL_BUTTON_ZONE_PX &&
+        chips.top < view.bottom
+    );
+}
+
+/** 맨 아래로 가는 버튼을 보여 줄 때: 맨 아래에서 떨어져 있고, 후속 질문 칩을 가리지 않을 때. */
+function shouldShowScrollButton(el: HTMLElement): boolean {
+    return isAwayFromBottom(el) && !followUpsReachScrollButtonZone(el);
 }
 
 /** 감속 모션 선호가 없으면 `false` — `matchMedia`가 없는 테스트/SSR 환경도 있다. */
@@ -133,7 +158,7 @@ export function useTranscriptScroll(
                 followingRef.current = false;
         }
         wasNearBottomRef.current = !isAwayFromBottom(el);
-        setShowScrollButton(isAwayFromBottom(el));
+        setShowScrollButton(shouldShowScrollButton(el));
     };
 
     const keepAtBottomIfWasThere = useCallback((): void => {
@@ -193,7 +218,7 @@ export function useTranscriptScroll(
                 container.scrollTop = container.scrollHeight;
                 followPeakTopRef.current = container.scrollTop;
             }
-            setShowScrollButton(isAwayFromBottom(container));
+            setShowScrollButton(shouldShowScrollButton(container));
         });
         observer.observe(content);
         return () => observer.disconnect();

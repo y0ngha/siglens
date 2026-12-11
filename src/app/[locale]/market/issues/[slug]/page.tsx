@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { buildIssueMetadata } from '@/app/[locale]/market/issues/[slug]/_lib/issueMetadata';
 import { buildIssueSeo } from '@/app/[locale]/market/issues/[slug]/_lib/issueSeo';
+import { resolveIssueCloseArticlePath } from '@/app/[locale]/market/issues/[slug]/_lib/resolveCloseArticle';
 import { resolveIssue } from '@/app/[locale]/market/issues/[slug]/_lib/resolveIssue';
 import { resolveIssueRelated } from '@/app/[locale]/market/issues/[slug]/_lib/resolveRelated';
 import { isIssueIndexable } from '@/entities/market-issue/lib/issueVisibility';
@@ -77,13 +78,14 @@ export default async function MarketIssueRoute({ params }: IssueRouteProps) {
         return <MarketIssueUnavailablePage />;
     }
     const { issue, articles } = resolved.data;
-    const [seo, t, related] = await Promise.all([
+    const [seo, t, related, closeArticlePath] = await Promise.all([
         buildIssueSeo(issue),
         getTranslations({
             locale: DEFAULT_LOCALE,
             namespace: 'views.market-issues',
         }),
         resolveIssueRelated(issue),
+        resolveIssueCloseArticlePath(issue),
     ]);
     const withJsonLd = locale === DEFAULT_LOCALE && isIssueIndexable(issue);
     return (
@@ -107,6 +109,7 @@ export default async function MarketIssueRoute({ params }: IssueRouteProps) {
                 articles={articles}
                 expectation={related.expectation}
                 guide={related.guide}
+                closeArticlePath={closeArticlePath}
             />
         </>
     );
