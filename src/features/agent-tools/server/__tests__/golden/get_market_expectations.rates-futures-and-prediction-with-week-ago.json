@@ -11,33 +11,35 @@
         "result": {
             "asOf": "2026-12-10T11:00:00.000Z",
             "pageUrl": "https://siglens.io/market/expectations",
+            "summary": "다음 FOMC(1월 27일): 금리 선물 기준 25bp 인상 75%가 가장 높음, 예측시장 참가자 전망 25bp 인상 65%가 가장 높음",
             "items": [
                 {
                     "subject": "fomc:2027-01-27",
                     "resolvesAt": "2027-01-27",
                     "source": "zq",
                     "label": "FOMC rate decision on 2027-01-27",
+                    "meaning": "1월 27일 FOMC에서 나올 금리 결정의 확률. 연방기금 선물 가격에서 계산한 값",
                     "sourceKind": "futures",
                     "reflection": "largely",
                     "quality": "ok",
                     "question": null,
                     "outcomes": [
                         {
-                            "label": "Hold",
+                            "label": "동결 (hold)",
                             "prob": 25
                         },
                         {
-                            "label": "Hike 25bp",
+                            "label": "25bp 인상 (hike 25bp)",
                             "prob": 75
                         }
                     ],
                     "weekAgo": [
                         {
-                            "label": "Hold",
+                            "label": "동결 (hold)",
                             "prob": 35
                         },
                         {
-                            "label": "Hike 25bp",
+                            "label": "25bp 인상 (hike 25bp)",
                             "prob": 60
                         }
                     ],
@@ -48,27 +50,28 @@
                     "resolvesAt": "2027-01-27T19:00:00.000Z",
                     "source": "kalshi",
                     "label": "FOMC rate decision on 2027-01-27",
+                    "meaning": "1월 27일 FOMC에서 나올 금리 결정의 확률. 예측시장 참가자 전망(가격에 반영된 값이 아님)",
                     "sourceKind": "prediction_market",
                     "reflection": null,
                     "quality": "ok",
                     "question": null,
                     "outcomes": [
                         {
-                            "label": "Hold",
+                            "label": "동결 (hold)",
                             "prob": 35
                         },
                         {
-                            "label": "Hike 25bp",
+                            "label": "25bp 인상 (hike 25bp)",
                             "prob": 65
                         }
                     ],
                     "weekAgo": [
                         {
-                            "label": "Hold",
+                            "label": "동결 (hold)",
                             "prob": 40
                         },
                         {
-                            "label": "Hike 25bp",
+                            "label": "25bp 인상 (hike 25bp)",
                             "prob": 60
                         }
                     ],
@@ -79,6 +82,7 @@
                     "resolvesAt": "2027-03-17",
                     "source": "zq",
                     "label": "Fed target range after the FOMC meeting on 2027-03-17",
+                    "meaning": "3월 17일 FOMC 뒤 기준금리 목표 범위의 확률. 앞선 회의 결정이 쌓인 값이고 그 회의 하나의 결정이 아님. 연방기금 선물 가격에서 계산한 값",
                     "sourceKind": "futures",
                     "reflection": "largely",
                     "quality": "ok",
@@ -110,6 +114,7 @@
                     "resolvesAt": "2027-04-28",
                     "source": "zq",
                     "label": "Fed target range after the FOMC meeting on 2027-04-28",
+                    "meaning": "4월 28일 FOMC 뒤 기준금리 목표 범위의 확률. 앞선 회의 결정이 쌓인 값이고 그 회의 하나의 결정이 아님. 연방기금 선물 가격에서 계산한 값",
                     "sourceKind": "futures",
                     "reflection": "largely",
                     "quality": "ok",
@@ -146,33 +151,35 @@
         "result": {
             "asOf": "2026-12-10T11:00:00.000Z",
             "pageUrl": "https://siglens.io/market/expectations",
+            "summary": "다음 FOMC(1월 27일): 금리 선물 기준 25bp 인상 75%가 가장 높음, 예측시장 참가자 전망 25bp 인상 65%가 가장 높음",
             "items": [
                 {
                     "subject": "fomc:2027-01-27",
                     "resolvesAt": "2027-01-27",
                     "source": "zq",
                     "label": "FOMC rate decision on 2027-01-27",
+                    "meaning": "1월 27일 FOMC에서 나올 금리 결정의 확률. 연방기금 선물 가격에서 계산한 값",
                     "sourceKind": "futures",
                     "reflection": "largely",
                     "quality": "ok",
                     "question": null,
                     "outcomes": [
                         {
-                            "label": "Hold",
+                            "label": "동결 (hold)",
                             "prob": 25
                         },
                         {
-                            "label": "Hike 25bp",
+                            "label": "25bp 인상 (hike 25bp)",
                             "prob": 75
                         }
                     ],
                     "weekAgo": [
                         {
-                            "label": "Hold",
+                            "label": "동결 (hold)",
                             "prob": 35
                         },
                         {
-                            "label": "Hike 25bp",
+                            "label": "25bp 인상 (hike 25bp)",
                             "prob": 60
                         }
                     ],
@@ -183,27 +190,28 @@
                     "resolvesAt": "2027-01-27T19:00:00.000Z",
                     "source": "kalshi",
                     "label": "FOMC rate decision on 2027-01-27",
+                    "meaning": "1월 27일 FOMC에서 나올 금리 결정의 확률. 예측시장 참가자 전망(가격에 반영된 값이 아님)",
                     "sourceKind": "prediction_market",
                     "reflection": null,
                     "quality": "ok",
                     "question": null,
                     "outcomes": [
                         {
-                            "label": "Hold",
+                            "label": "동결 (hold)",
                             "prob": 35
                         },
                         {
-                            "label": "Hike 25bp",
+                            "label": "25bp 인상 (hike 25bp)",
                             "prob": 65
                         }
                     ],
                     "weekAgo": [
                         {
-                            "label": "Hold",
+                            "label": "동결 (hold)",
                             "prob": 40
                         },
                         {
-                            "label": "Hike 25bp",
+                            "label": "25bp 인상 (hike 25bp)",
                             "prob": 60
                         }
                     ],
@@ -214,6 +222,7 @@
                     "resolvesAt": "2027-03-17",
                     "source": "zq",
                     "label": "Fed target range after the FOMC meeting on 2027-03-17",
+                    "meaning": "3월 17일 FOMC 뒤 기준금리 목표 범위의 확률. 앞선 회의 결정이 쌓인 값이고 그 회의 하나의 결정이 아님. 연방기금 선물 가격에서 계산한 값",
                     "sourceKind": "futures",
                     "reflection": "largely",
                     "quality": "ok",
@@ -245,6 +254,7 @@
                     "resolvesAt": "2027-04-28",
                     "source": "zq",
                     "label": "Fed target range after the FOMC meeting on 2027-04-28",
+                    "meaning": "4월 28일 FOMC 뒤 기준금리 목표 범위의 확률. 앞선 회의 결정이 쌓인 값이고 그 회의 하나의 결정이 아님. 연방기금 선물 가격에서 계산한 값",
                     "sourceKind": "futures",
                     "reflection": "largely",
                     "quality": "ok",

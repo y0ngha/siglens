@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { displayFactsOf } from '@/entities/market-expectations/lib/displayFacts';
 import type { ExpectationsDisplay } from '@/entities/market-expectations/lib/displayModel';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { zonedDate } from '@/shared/lib/marketSessionDate';
@@ -30,7 +31,15 @@ export async function buildExpectationsSeo(
         locale: DEFAULT_LOCALE,
         namespace: 'app.market.expectations',
     });
-    const description = t('description');
+    // 설명은 지금 화면에 있는 값만 약속한다(선물 행, 1주 전 값, 예측시장 행이 있을 때만 그 문장을 쓴다).
+    const facts = displayFactsOf(display);
+    function descriptionOf(): string {
+        if (facts.hasFuturesWeekAgo) return t('descriptionFuturesWeekAgo');
+        if (facts.hasFutures) return t('descriptionFutures');
+        if (facts.hasRatePredictions) return t('descriptionPredictions');
+        return t('description');
+    }
+    const description = descriptionOf();
     if (display === null || display.asOf === null) {
         return { title: t('titleEmpty'), description };
     }

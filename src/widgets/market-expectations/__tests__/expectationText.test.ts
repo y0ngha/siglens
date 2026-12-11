@@ -3,7 +3,11 @@ import type {
     MeaningSpec,
     OutcomeLabelSpec,
 } from '@/entities/market-expectations/lib/displayModel';
-import { createExpectationText, formatRateBound } from '../lib/expectationText';
+import {
+    createExpectationText,
+    formatRateBound,
+    type ExpectationText,
+} from '../lib/expectationText';
 
 describe('formatRateBound', () => {
     it.each([
@@ -92,6 +96,22 @@ describe('createExpectationText', () => {
             [{ kind: 'cftc', code: '088691' }, '금 선물 큰손 포지션'],
             [{ kind: 'cftc', code: '067651' }, 'WTI 원유 선물 큰손 포지션'],
             [{ kind: 'cftc', code: '999999' }, '선물 큰손 포지션 999999'],
+            [
+                { kind: 'crypto', metric: 'dvol', asset: 'BTC' },
+                '비트코인 내재 변동성(DVOL)',
+            ],
+            [
+                { kind: 'crypto', metric: 'dvol', asset: 'ETH' },
+                '이더리움 내재 변동성(DVOL)',
+            ],
+            [
+                { kind: 'crypto', metric: 'funding', asset: 'BTC' },
+                '비트코인 무기한 선물 펀딩비',
+            ],
+            [
+                { kind: 'crypto', metric: 'funding', asset: 'SOL' },
+                'SOL 무기한 선물 펀딩비',
+            ],
             [{ kind: 'raw', text: 'Source question' }, 'Source question'],
         ])('%j는 "%s"다', async (spec, expected) => {
             const text = await createExpectationText();
@@ -129,11 +149,39 @@ describe('createExpectationText', () => {
                 '7,000 초과',
             ],
             [{ kind: 'bounds', lower: 3.1, upper: 3.2, unit: '%' }, '3.1~3.2%'],
+            [
+                { kind: 'bounds', lower: 30000, upper: 35000, unit: '$' },
+                '30,000~35,000달러',
+            ],
+            [
+                { kind: 'bounds', lower: null, upper: 20000, unit: '$' },
+                '20,000달러 이하',
+            ],
+            [
+                { kind: 'bounds', lower: 150000, upper: null, unit: '$' },
+                '150,000달러 초과',
+            ],
             [{ kind: 'raw', text: 'Other' }, 'Other'],
         ])('%j는 "%s"다', async (spec, expected) => {
             const text = await createExpectationText();
 
             expect(text.outcomeLabel(spec)).toBe(expected);
+        });
+    });
+
+    describe('scalarText', () => {
+        it.each<[Parameters<ExpectationText['scalarText']>[0], number, string]>(
+            [
+                ['percent', 73.11, '73.11%'],
+                ['percentPoint', 0.14, '0.14%p'],
+                ['fundingRate', 0.007785, '8시간마다 0.0078%'],
+                ['fundingRate', -0.0123, '8시간마다 -0.0123%'],
+                ['netContracts', -2468, '순매도 2,468계약'],
+            ]
+        )('%s %d는 "%s"다', async (kind, value, expected) => {
+            const text = await createExpectationText();
+
+            expect(text.scalarText(kind, value)).toBe(expected);
         });
     });
 
@@ -147,6 +195,8 @@ describe('createExpectationText', () => {
                 'breakeven',
                 'curveSpread',
                 'cftc',
+                'dvol',
+                'funding',
             ] as const) {
                 expect(text.tip(kind).length).toBeGreaterThan(10);
             }

@@ -108,8 +108,8 @@ describe('buildToolExpectationsView', () => {
 
         const prediction = view.items.find(item => item.source === 'kalshi');
         expect(prediction?.outcomes).toEqual([
-            { label: 'Hold', prob: 35 },
-            { label: 'Hike 25bp', prob: 65 },
+            { label: '동결 (hold)', prob: 35 },
+            { label: '25bp 인상 (hike 25bp)', prob: 65 },
         ]);
         for (const item of view.items)
             for (const outcome of item.outcomes ?? [])
@@ -128,8 +128,8 @@ describe('buildToolExpectationsView', () => {
         expect(
             withWeekAgo.items.find(item => item.source === 'kalshi')?.weekAgo
         ).toEqual([
-            { label: 'Hold', prob: 50 },
-            { label: 'Hike 25bp', prob: 50 },
+            { label: '동결 (hold)', prob: 50 },
+            { label: '25bp 인상 (hike 25bp)', prob: 50 },
         ]);
         expect(
             without.items.find(item => item.source === 'kalshi')?.weekAgo
@@ -448,7 +448,7 @@ describe('buildOutlook', () => {
 
         expect(outlook).toMatchObject({
             event: 'FOMC rate decision on 2027-01-27',
-            topOutcome: 'Hike 25bp',
+            topOutcome: '25bp 인상 (hike 25bp)',
             prob: 75,
             sourceKind: 'futures',
         });
@@ -486,7 +486,7 @@ describe('buildOutlook', () => {
 
         expect(before?.event).toBe('FOMC rate decision on 2027-01-27');
         expect(after?.event).toBe('FOMC rate decision on 2027-03-17');
-        expect(after?.topOutcome).toBe('Hold');
+        expect(after?.topOutcome).toBe('동결 (hold)');
     });
 
     it('거래가 적은 행만 있거나 비어 있으면 null이다', () => {

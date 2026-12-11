@@ -336,7 +336,10 @@
                 "eb2523": "{v0} Home"
             },
             "expectations": {
-                "description": "Fed rate decision probabilities from fed funds futures prices, with how much is priced in compared with a week ago. CPI and jobs releases show the forecasts of prediction market participants in 5-point steps.",
+                "description": "The market outlook for Fed rates, inflation and key prices, in one place. Each value shows its time and source.",
+                "descriptionFutures": "Fed rate decision probabilities from fed funds futures prices, with how much is priced in.",
+                "descriptionFuturesWeekAgo": "Fed rate decision probabilities from fed funds futures prices, with how much is priced in compared with a week ago.",
+                "descriptionPredictions": "Fed rate decision probabilities from the forecasts of prediction market participants, in 5-point steps.",
                 "titleCut": "Market expectations: {pct}% odds of a rate cut at the month {month} FOMC (as of {asOfMonth}/{asOfDay})",
                 "titleEmpty": "Market expectations",
                 "titleHike": "Market expectations: {pct}% odds of a rate hike at the month {month} FOMC (as of {asOfMonth}/{asOfDay})",
@@ -3101,7 +3104,8 @@
             "currentTarget": "The current target range is {lower}% to {upper}%.",
             "empty": "There are no market expectations to show right now.",
             "emptyLink": "View the economic calendar",
-            "faqChangeA": "It changes when new data or Fed remarks come out. Each line also shows the value from a week ago.",
+            "faqChangeA": "It changes when new data or Fed remarks come out. Lines that have a value from a week ago show it too.",
+            "faqChangeNoWeekAgoA": "It changes when new data or Fed remarks come out.",
             "faqChangeQ": "How often does the FOMC rate outlook change?",
             "faqCpiA": "The inflation and jobs releases section shows the range probabilities that prediction market participants see. They can differ from the analyst consensus.",
             "faqCpiQ": "Where can I see CPI expectations?",
@@ -3111,13 +3115,15 @@
             "faqPricedA": "It means the rate futures price already holds the chance of a Fed decision. Prediction markets show participants' forecasts, so they are not called priced in.",
             "faqPricedQ": "What does priced in mean?",
             "faqRateA": "It is calculated from fed funds futures prices, using the FOMC schedule and the current target rate. Prices are refreshed every hour.",
+            "faqRatePredictionA": "It comes from the prices prediction market participants trade at. It refreshes every hour.",
             "faqRateQ": "How is the Fed rate hike probability calculated?",
-            "intro": "What rate futures, prediction markets, bonds and futures positioning say about the market right now, in one place.",
+            "intro": "How the market sees rates, prices, inflation and positioning right now, in one place.",
             "linkEconomy": "View economic data and calendar",
             "linkMarketDaily": "View the US market close report",
             "linksLabel": "Related pages",
             "notice": "Prediction market items are participants' forecasts, and only rate futures can be described as priced in. For reference only. Investment decisions and responsibility are your own.",
             "sectionBonds": "Inflation and rates in the bond market",
+            "sectionCrypto": "Crypto derivatives",
             "sectionEvents": "Key events",
             "sectionMacro": "Inflation and jobs releases",
             "sectionPositioning": "Large futures traders' positions",
@@ -6438,6 +6444,11 @@
             }
         },
         "market-expectations": {
+            "asset": {
+                "btc": "Bitcoin",
+                "eth": "Ethereum"
+            },
+            "belowMin": "Under {min}%",
             "meaning": {
                 "T10Y2Y": "Gap between 10-year and 2-year yields",
                 "T10Y3M": "Gap between 10-year and 3-month yields",
@@ -6455,6 +6466,8 @@
                 "coreCpiYoy": "Core CPI for {month}/{year}, year over year",
                 "cpi": "CPI for {month}/{year}, month over month",
                 "cpiYoy": "CPI for {month}/{year}, year over year",
+                "cryptoDvol": "{asset} implied volatility (DVOL)",
+                "cryptoFunding": "{asset} perpetual futures funding rate",
                 "fomc": "FOMC rate decision on {month}/{day}",
                 "fomcAfter": "Rate range after the FOMC on {month}/{day}",
                 "gdp": "GDP growth released on {month}/{day}",
@@ -6477,7 +6490,8 @@
                 "hikeOver": "Hike of {bp}bp or more",
                 "hold": "Hold",
                 "target": "{lower}% to {upper}%",
-                "upTo": "{upper, number}{unit} or below"
+                "upTo": "{upper, number}{unit} or below",
+                "usd": "USD"
             },
             "position": {
                 "high": "High within the past year",
@@ -6501,7 +6515,9 @@
                 "breakeven": "Expected inflation read from bond prices. It also shows where the value sits within the past year.",
                 "cftc": "Net long and short contracts of large traders, published weekly by the US CFTC. The data is as of Tuesday and released on Friday.",
                 "curveSpread": "The long Treasury yield minus the short one. A negative value means the short yield is higher.",
+                "dvol": "The expected volatility over the next 30 days (annualized), calculated from Deribit option prices. A higher value means the market expects bigger price moves.",
                 "fedFutures": "Calculated from fed funds futures prices. Because real money trades at these prices, they show how much the market has already priced in.",
+                "funding": "The cost longs and shorts pay each other every 8 hours on perpetual futures. When positive, longs pay shorts; when negative, the reverse.",
                 "prediction": "A forecast derived from prices that prediction market participants trade at. It does not mean the outcome is priced in."
             },
             "tipLabel": "About: {name}",
@@ -6512,6 +6528,7 @@
                 "within": "Of the last {total} releases, {within} came in within the range prediction markets expected."
             },
             "value": {
+                "fundingRate": "{value}% every 8 hours",
                 "netLong": "Net long {value, number} contracts",
                 "netShort": "Net short {value, number} contracts",
                 "percent": "{value}%",

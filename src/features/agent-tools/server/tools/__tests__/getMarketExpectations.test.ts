@@ -31,6 +31,7 @@ describe('getMarketExpectationsTool', () => {
     it('주제와 대상을 읽어 asOf·페이지 주소·항목·missing으로 돌려준다', async () => {
         loadMock.mockResolvedValue({
             asOf: '2026-12-10T11:00:00.000Z',
+            summary: null,
             items: [],
             missing: ['rates'],
         });
@@ -47,6 +48,38 @@ describe('getMarketExpectationsTool', () => {
             items: [],
             missing: ['rates'],
         });
+    });
+
+    it('코드가 만든 summary는 항목보다 앞에 싣고, 없으면 키를 만들지 않는다', async () => {
+        loadMock.mockResolvedValue({
+            asOf: '2026-12-10T11:00:00.000Z',
+            summary:
+                '다음 FOMC(1월 27일): 예측시장 참가자 전망 25bp 인상 65%가 가장 높음',
+            items: [],
+            missing: [],
+        });
+        const withSummary = await run({ topic: 'rates' });
+
+        loadMock.mockResolvedValue({
+            asOf: null,
+            summary: null,
+            items: [],
+            missing: ['bonds'],
+        });
+        const without = await run({ topic: 'bonds' });
+
+        expect(Object.keys(withSummary as object)).toEqual([
+            'asOf',
+            'pageUrl',
+            'summary',
+            'items',
+            'missing',
+        ]);
+        expect(withSummary).toMatchObject({
+            summary:
+                '다음 FOMC(1월 27일): 예측시장 참가자 전망 25bp 인상 65%가 가장 높음',
+        });
+        expect(without).not.toHaveProperty('summary');
     });
 
     it.each([

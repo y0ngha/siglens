@@ -46,6 +46,12 @@ export type MeaningSpec =
       }
     | { readonly kind: 'bond'; readonly series: BondSeries }
     | { readonly kind: 'cftc'; readonly code: string }
+    /** 코인 파생: 내재 변동성(DVOL)과 무기한 선물 펀딩비. `asset`은 `BTC`처럼 출처가 준 코드다. */
+    | {
+          readonly kind: 'crypto';
+          readonly metric: 'dvol' | 'funding';
+          readonly asset: string;
+      }
     /** 알려진 이름이 없는 대상: 출처가 준 질문·이름을 그대로 쓴다. */
     | { readonly kind: 'raw'; readonly text: string };
 
@@ -68,7 +74,9 @@ export type TipKind =
     | 'prediction'
     | 'breakeven'
     | 'curveSpread'
-    | 'cftc';
+    | 'cftc'
+    | 'dvol'
+    | 'funding';
 
 export type OutcomeLabelSpec =
     | {
@@ -92,6 +100,9 @@ export type OutcomeLabelSpec =
       }
     | { readonly kind: 'raw'; readonly text: string };
 
+/** 한 결과를 막대로 그리는 최소 확률(%). 5%p 단위라 0은 줄을 만들지 않는다. */
+export const MIN_BAR_PCT = 5;
+
 export interface OutcomeBarModel {
     readonly id: string;
     readonly label: OutcomeLabelSpec;
@@ -99,10 +110,19 @@ export interface OutcomeBarModel {
     readonly pct: number;
     /** 1주 전 값(5%p 단위). 1주 전 기록이 없으면 `null`. */
     readonly weekAgoPct: number | null;
+    /** 이어진 작은 구간을 묶은 줄이고 합이 `MIN_BAR_PCT` 미만이다. `pct`는 0이며 화면은 "5% 미만"으로 적는다. */
+    readonly belowMin?: true;
+    /** 묶은 줄의 1주 전 합이 `MIN_BAR_PCT` 미만이다. `weekAgoPct`는 0이며 화면은 "5% 미만"으로 적는다. */
+    readonly weekAgoBelowMin?: true;
 }
 
 /** 스칼라 값이 어떤 모양으로 읽히는가. */
-export type ScalarKind = 'percent' | 'percentPoint' | 'netContracts';
+export type ScalarKind =
+    | 'percent'
+    | 'percentPoint'
+    | 'netContracts'
+    /** 펀딩비: 8시간 정산 한 번당 %(값이 작아 소수 넷째 자리까지 쓴다). */
+    | 'fundingRate';
 
 /** 최근 1년 중 이 값이 어디쯤인가("과거 대비 위치"). */
 export type ScalarPosition = 'high' | 'mid' | 'low';
@@ -137,7 +157,8 @@ export type SectionId =
     | 'prices'
     | 'events'
     | 'bonds'
-    | 'positioning';
+    | 'positioning'
+    | 'crypto';
 
 export interface DisplaySection {
     readonly id: SectionId;
@@ -233,6 +254,8 @@ export type LatestByFamily = Readonly<
 
 export interface ExpectationsDisplayInput {
     readonly now: Date;
+    /** 코인 파생 구역을 낼지. 생략하면 `CRYPTO_DERIVS_PUBLIC_DISPLAY`를 따른다(테스트는 이 값으로 켜고 끈다). */
+    readonly showCryptoDerivs?: boolean;
     readonly latest: LatestByFamily;
     readonly zqRaw: ZqRawInput | null;
     /** 대상(`subject`)별 1주 전 스냅샷. */

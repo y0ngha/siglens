@@ -29,6 +29,7 @@ export const getMarketExpectationsTool: ToolExecutor = async args => {
         return {
             asOf: view.asOf,
             pageUrl: `${SITE_URL}${MARKET_EXPECTATIONS_PATH}`,
+            ...(view.summary === null ? {} : { summary: view.summary }),
             items: view.items,
             missing: view.missing,
         };

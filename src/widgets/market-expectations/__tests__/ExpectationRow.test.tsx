@@ -123,6 +123,37 @@ describe('ExpectationRow', () => {
         });
     });
 
+    describe('묶인 구간 줄', () => {
+        it('확률과 1주 전 값 자리에 "5% 미만"을 적는다', async () => {
+            const row: ExpectationRowModel = {
+                ...PREDICTION_ROW,
+                value: {
+                    kind: 'outcomes',
+                    bars: [
+                        {
+                            id: 'a+b',
+                            label: {
+                                kind: 'bounds',
+                                lower: 1,
+                                upper: 3,
+                                unit: '%',
+                            },
+                            pct: 0,
+                            belowMin: true,
+                            weekAgoPct: 0,
+                            weekAgoBelowMin: true,
+                        },
+                    ],
+                },
+            };
+            await renderRow(row);
+
+            expect(screen.getByText('5% 미만')).toBeInTheDocument();
+            expect(screen.getByText('1주 전 5% 미만')).toBeInTheDocument();
+            expect(screen.queryByText('0%')).not.toBeInTheDocument();
+        });
+    });
+
     describe('예측시장 행', () => {
         it('"예측시장 참가자 전망"이라 적고 반영 배지는 없다', async () => {
             await renderRow(PREDICTION_ROW);

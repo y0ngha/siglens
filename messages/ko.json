@@ -336,7 +336,10 @@
                 "eb2523": "{v0} 홈으로"
             },
             "expectations": {
-                "description": "연준 금리 결정 확률을 금리 선물 가격으로 정리하고, 가격에 반영된 정도를 1주 전 값과 비교합니다. CPI와 고용 발표는 예측시장 참가자들의 전망을 5%p 단위로 보여 줍니다.",
+                "description": "연준 금리와 물가, 주요 가격에 대한 시장의 전망을 한곳에 모았습니다. 기준 시각과 출처를 함께 적습니다.",
+                "descriptionFutures": "연준 금리 결정 확률을 금리 선물 가격으로 정리하고, 가격에 반영된 정도를 함께 알려 드립니다.",
+                "descriptionFuturesWeekAgo": "연준 금리 결정 확률을 금리 선물 가격으로 정리하고, 가격에 반영된 정도를 1주 전 값과 비교합니다.",
+                "descriptionPredictions": "연준 금리 결정 확률을 예측시장 참가자들의 전망으로 정리합니다. 확률은 5%p 단위로 보여 줍니다.",
                 "titleCut": "시장 기대: {month}월 FOMC 금리 인하 확률 {pct}% ({asOfMonth}월 {asOfDay}일 기준)",
                 "titleEmpty": "시장 기대",
                 "titleHike": "시장 기대: {month}월 FOMC 금리 인상 확률 {pct}% ({asOfMonth}월 {asOfDay}일 기준)",
@@ -3792,7 +3795,8 @@
             "currentTarget": "지금 기준금리 목표는 {lower}~{upper}%예요.",
             "empty": "지금은 보여 드릴 시장 기대가 없어요.",
             "emptyLink": "경제 일정 보기",
-            "faqChangeA": "새 지표나 연준 발언이 나오면 바뀌어요. 각 줄에 1주 전 값을 함께 보여 드려요.",
+            "faqChangeA": "새 지표나 연준 발언이 나오면 바뀌어요. 1주 전 값이 있는 줄에는 함께 보여 드려요.",
+            "faqChangeNoWeekAgoA": "새 지표나 연준 발언이 나오면 바뀌어요.",
             "faqChangeQ": "FOMC 금리 전망은 얼마나 자주 바뀌나요?",
             "faqCpiA": "물가와 고용 발표 구역에서 예측시장 참가자들이 보는 구간별 확률을 볼 수 있어요. 전문가 평균 예상치와는 다를 수 있어요.",
             "faqCpiQ": "CPI 예상치는 어디서 보나요?",
@@ -3802,13 +3806,15 @@
             "faqPricedA": "금리 선물 가격에 연준의 결정 가능성이 이미 담겨 있다는 뜻이에요. 예측시장은 참가자들의 전망이라 선반영이라고 쓰지 않아요.",
             "faqPricedQ": "선반영이 무슨 뜻이에요?",
             "faqRateA": "연방기금금리 선물 가격에 FOMC 일정과 지금 기준금리를 넣어 계산하고, 한 시간마다 새로 받아요.",
+            "faqRatePredictionA": "예측시장 참가자들이 거래하는 가격에서 나온 전망이에요. 한 시간마다 새로 받아요.",
             "faqRateQ": "연준 금리 인상 확률은 어떻게 계산해요?",
-            "intro": "금리 선물, 예측시장, 채권, 선물 포지션이 지금 시장을 어떻게 보는지 한곳에 모았어요.",
+            "intro": "금리와 물가, 가격, 포지션을 시장이 어떻게 보는지 한곳에 모았어요.",
             "linkEconomy": "경제 지표와 일정 보기",
             "linkMarketDaily": "미국 증시 마감 시황 보기",
             "linksLabel": "함께 보면 좋은 화면",
             "notice": "예측시장 항목은 참가자들의 전망이고, 가격에 반영됐다고 말할 수 있는 것은 금리 선물뿐이에요. 투자 참고용 정보예요. 투자 판단과 책임은 본인에게 있어요.",
             "sectionBonds": "채권시장이 보는 물가와 금리",
+            "sectionCrypto": "코인 파생 시장",
             "sectionEvents": "주요 이벤트",
             "sectionMacro": "물가와 고용 발표",
             "sectionPositioning": "선물 큰손 포지션",
@@ -6662,6 +6668,11 @@
             }
         },
         "market-expectations": {
+            "asset": {
+                "btc": "비트코인",
+                "eth": "이더리움"
+            },
+            "belowMin": "{min}% 미만",
             "meaning": {
                 "T10Y2Y": "10년과 2년 국채 금리 차이",
                 "T10Y3M": "10년과 3개월 국채 금리 차이",
@@ -6679,6 +6690,8 @@
                 "coreCpiYoy": "{year}년 {month}월 근원 소비자물가 전년 대비",
                 "cpi": "{year}년 {month}월 소비자물가(CPI) 전월 대비",
                 "cpiYoy": "{year}년 {month}월 소비자물가(CPI) 전년 대비",
+                "cryptoDvol": "{asset} 내재 변동성(DVOL)",
+                "cryptoFunding": "{asset} 무기한 선물 펀딩비",
                 "fomc": "{month}월 {day}일 FOMC 금리 결정",
                 "fomcAfter": "{month}월 {day}일 FOMC 뒤 금리 범위",
                 "gdp": "{month}월 {day}일 발표 GDP 성장률",
@@ -6701,7 +6714,8 @@
                 "hikeOver": "{bp}bp 이상 인상",
                 "hold": "동결",
                 "target": "{lower}~{upper}%",
-                "upTo": "{upper, number}{unit} 이하"
+                "upTo": "{upper, number}{unit} 이하",
+                "usd": "달러"
             },
             "position": {
                 "high": "최근 1년 중 높은 편",
@@ -6725,7 +6739,9 @@
                 "breakeven": "채권 가격에서 읽은 앞으로의 물가 상승률 기대예요. 최근 1년 중 어디쯤인지 함께 보여 줘요.",
                 "cftc": "미국 선물거래위원회(CFTC)가 매주 공개하는 큰손의 순매수와 순매도 계약 수예요. 화요일 기준이고 금요일에 공개돼요.",
                 "curveSpread": "긴 국채 금리에서 짧은 국채 금리를 뺀 값이에요. 마이너스면 짧은 금리가 더 높다는 뜻이에요.",
+                "dvol": "Deribit 옵션 가격에서 계산한 앞으로 30일의 기대 변동성이에요(연율). 높을수록 가격이 크게 움직일 것으로 본다는 뜻이에요.",
                 "fedFutures": "연방기금금리 선물 가격에서 계산한 값이에요. 실제 돈이 오가는 가격이라 시장이 이미 가격에 반영한 정도를 읽을 수 있어요.",
+                "funding": "무기한 선물에서 롱과 숏이 8시간마다 주고받는 비용이에요. 플러스면 롱이 숏에게 내고, 마이너스면 반대예요.",
                 "prediction": "예측시장 참가자들이 거래하는 가격에서 나온 전망이에요. 가격에 반영됐다는 뜻은 아니에요."
             },
             "tipLabel": "{name} 설명 보기",
@@ -6736,6 +6752,7 @@
                 "within": "최근 {total}번 중 {within}번은 예측시장이 본 구간 안에서 발표됐어요."
             },
             "value": {
+                "fundingRate": "8시간마다 {value}%",
                 "netLong": "순매수 {value, number}계약",
                 "netShort": "순매도 {value, number}계약",
                 "percent": "{value}%",

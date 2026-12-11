@@ -5,6 +5,8 @@ export interface ProbabilityBar {
     readonly label: string;
     /** 0~100. 막대 폭이자 오른쪽에 적히는 숫자다. */
     readonly pct: number;
+    /** 숫자 대신 적을 문구("5% 미만"). 없으면 `pct`를 적는다. 막대 폭은 항상 `pct`다. */
+    readonly pctText?: string | null;
     /** 이미 문장으로 만든 1주 전 값("1주 전 55%"). 없으면 생략. */
     readonly weekAgo: string | null;
 }
@@ -44,7 +46,7 @@ export function ProbabilityBars({ bars, muted = false }: ProbabilityBarsProps) {
                                     : 'text-secondary-100'
                             )}
                         >
-                            {bar.pct}%
+                            {bar.pctText ?? `${bar.pct}%`}
                         </span>
                     </div>
                     <div

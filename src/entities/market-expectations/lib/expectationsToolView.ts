@@ -62,6 +62,11 @@ export interface ToolConsensus {
 export interface ToolExpectationItem {
     readonly subject: string;
     readonly label: string;
+    /**
+     * 이 숫자가 무엇을 잰 값인지 한 문장(한국어). 이름이 비슷한 값을 모델이 섞어 말하지 않게 한다(10년 기대 인플레이션을
+     * CPI라고 부르는 식). 출처 종류에 따라 "가격에 반영"과 "참가자 전망"을 갈라 적는다.
+     */
+    readonly meaning: string;
     readonly resolvesAt: string | null;
     readonly sourceKind: ExpectationSourceKind;
     readonly source: string;
@@ -85,6 +90,11 @@ export interface ToolExpectationsView {
     /** 돌려준 항목들의 `asOf` 중 가장 늦은 것. 항목이 없으면 `null`. */
     readonly asOf: string | null;
     readonly items: readonly ToolExpectationItem[];
+    /**
+     * 코드가 계산한 한 줄 요약. 금리 주제에서만 있고(다음 FOMC에서 출처마다 가장 높은 결과), 모델이 결과 목록을
+     * 직접 훑다 틀리게 읽지 않도록 한다. 읽을 값이 없으면 `null`.
+     */
+    readonly summary: string | null;
     /** 읽지 못했거나 비어 있는 것의 이름. */
     readonly missing: readonly string[];
 }
@@ -105,6 +115,9 @@ const SECTION_OF_TOPIC: Readonly<
     bonds: 'bonds',
     positioning: 'positioning',
 };
+
+/** 연준이 움직이는 한 칸(bp). */
+const BP_PER_STEP = 25;
 
 const MACRO_NAME = {
     cpi: 'US CPI month-over-month',
@@ -149,45 +162,138 @@ function describeMeaning(spec: MeaningSpec, item: MarketExpectation | null) {
             return BOND_NAME[spec.series];
         case 'cftc':
             return `CFTC speculative net positioning: ${item?.label ?? spec.code}`;
+        case 'crypto':
+            return spec.metric === 'dvol'
+                ? `${spec.asset} implied volatility index (Deribit DVOL, percent)`
+                : `${spec.asset} perpetual futures funding rate (percent per 8 hours)`;
         case 'raw':
-            return describeRaw(spec.text, item);
+            return spec.text;
     }
 }
 
-/** 코인 파생처럼 알려진 이름이 없는 대상: 접두사로 읽을 수 있는 것만 이름을 붙이고 나머지는 출처가 준 문장을 그대로 쓴다. */
-function describeRaw(text: string, item: MarketExpectation | null): string {
-    const subject = item?.subject ?? '';
-    const asset = subject.split(':')[1] ?? '';
-    if (subject.startsWith('dvol:'))
-        return `${asset} implied volatility index (Deribit DVOL, percent)`;
-    if (subject.startsWith('funding:'))
-        return `${asset} perpetual futures funding rate (percent per 8 hours)`;
-    return text;
+const MACRO_MEANING = {
+    cpi: 'CPI(소비자물가) 전월 대비 변화율',
+    cpiYoy: 'CPI(소비자물가) 전년 대비 상승률',
+    coreCpiYoy: '근원 CPI(식품과 에너지 제외) 전년 대비 상승률',
+    payrolls: '비농업 고용 증가(명)',
+    unemployment: '실업률',
+} as const;
+
+const PRICE_MEANING = {
+    spxWeek: '주간 마감 S&P 500',
+    spxMonth: '월말 S&P 500',
+    ndxMonth: '월말 나스닥 100',
+    us10yWeek: '주간 마감 미국 10년 국채 금리',
+    us10yMonth: '월말 미국 10년 국채 금리',
+    goldDay: '그날 금 가격',
+    goldYear: '연말 금 가격',
+    btcYear: '연말 비트코인 가격',
+    btcMonthMax: '월간 비트코인 최고가',
+} as const;
+
+const BOND_MEANING = {
+    T10YIE: '10년 기대 인플레이션(BEI), CPI 아님. 채권 가격에서 읽은 앞으로 10년 평균 물가 상승률 기대(%)',
+    T5YIFR: '5년 후부터 5년간의 기대 인플레이션(5y5y), CPI 아님. 채권 가격에서 읽은 값(%)',
+    T10Y2Y: '10년물과 2년물 국채 금리 차이(%p). 마이너스면 장단기 역전이고, 물가나 금리 전망이 아님',
+    T10Y3M: '10년물과 3개월물 국채 금리 차이(%p). 마이너스면 장단기 역전이고, 물가나 금리 전망이 아님',
+} as const;
+
+const PREDICTION_NOTE = '예측시장 참가자 전망(가격에 반영된 값이 아님)';
+const FUTURES_NOTE = '연방기금 선물 가격에서 계산한 값';
+
+/** `YYYY-MM`을 "2026년 11월"로. 형식이 다르면 받은 그대로. */
+function koreanYearMonth(period: string): string {
+    const match = /^(\d{4})-(\d{2})/.exec(period);
+    return match?.[1] === undefined || match[2] === undefined
+        ? period
+        : `${match[1]}년 ${Number(match[2])}월`;
 }
 
-function describeOutcome(label: OutcomeLabelSpec): string {
+/** `YYYY-MM-DD`나 `YYYY-MM-DDT...`를 "1월 27일"로. 형식이 다르면 받은 그대로. */
+function koreanMonthDay(date: string): string {
+    const match = /^\d{4}-(\d{2})-(\d{2})/.exec(date);
+    return match?.[1] === undefined || match[2] === undefined
+        ? date
+        : `${Number(match[1])}월 ${Number(match[2])}일`;
+}
+
+/** 이 행의 숫자가 무엇인지(`ToolExpectationItem.meaning`). 모든 `MeaningSpec` 종류를 나열해 새 종류가 생기면 여기서 컴파일이 깨진다. */
+function describeWhat(
+    spec: MeaningSpec,
+    sourceKind: ExpectationSourceKind
+): string {
+    const note = sourceKind === 'futures' ? FUTURES_NOTE : PREDICTION_NOTE;
+    switch (spec.kind) {
+        case 'fomc':
+            return `${koreanMonthDay(spec.date)} FOMC에서 나올 금리 결정의 확률. ${note}`;
+        case 'fomcAfter':
+            return `${koreanMonthDay(spec.date)} FOMC 뒤 기준금리 목표 범위의 확률. 앞선 회의 결정이 쌓인 값이고 그 회의 하나의 결정이 아님. ${FUTURES_NOTE}`;
+        case 'macro':
+            return `${koreanYearMonth(spec.period)} ${MACRO_MEANING[spec.series]} 발표값의 구간별 확률. ${PREDICTION_NOTE}, 전문가 예상치가 아님`;
+        case 'gdp':
+            return `${koreanMonthDay(spec.date)} 발표 GDP 성장률(전기 대비)의 구간별 확률. ${PREDICTION_NOTE}`;
+        case 'price':
+            return `${PRICE_MEANING[spec.series]}의 구간별 확률(결과가 정해지는 날 ${spec.date}). ${PREDICTION_NOTE}`;
+        case 'bond':
+            return BOND_MEANING[spec.series];
+        case 'cftc':
+            return 'CFTC가 매주 공개하는 큰손(투기 세력)의 선물 순포지션 계약 수(양수는 순매수). 가격 전망이 아님';
+        case 'crypto':
+            return spec.metric === 'dvol'
+                ? `${spec.asset} 내재 변동성 지수(Deribit DVOL, 연율 %). 옵션 가격에서 읽은 앞으로 30일 기대 변동성이고 가격 방향 전망이 아님`
+                : `${spec.asset} 무기한 선물 펀딩비(8시간당 %). 양수면 롱이 숏에게 지급하며 가격 전망이 아님`;
+        case 'raw':
+            return sourceKind === 'prediction_market'
+                ? `${spec.text}. ${PREDICTION_NOTE}`
+                : spec.text;
+    }
+}
+
+interface OutcomeName {
+    readonly ko: string;
+    readonly en: string;
+}
+
+/** 결과 이름을 한국어와 영어로. 방향 말(인상, 인하, 동결)이 한쪽 언어로만 있으면 모델이 확률의 방향을 거꾸로 읽는다. */
+function outcomeName(label: OutcomeLabelSpec): OutcomeName {
     switch (label.kind) {
         case 'fed': {
-            if (label.steps === 0) return 'Hold';
-            const bp = Math.abs(label.steps) * 25;
-            const more = label.over ? ' or more' : '';
+            if (label.steps === 0) return { ko: '동결', en: 'hold' };
+            const bp = Math.abs(label.steps) * BP_PER_STEP;
+            const ko = label.over ? `${bp}bp 이상` : `${bp}bp`;
+            const en = label.over ? `${bp}bp or more` : `${bp}bp`;
             return label.steps > 0
-                ? `Hike ${bp}bp${more}`
-                : `Cut ${bp}bp${more}`;
+                ? { ko: `${ko} 인상`, en: `hike ${en}` }
+                : { ko: `${ko} 인하`, en: `cut ${en}` };
         }
-        case 'target':
-            return `${label.lower.toFixed(2)}-${label.upper.toFixed(2)}%`;
+        case 'target': {
+            const range = `${label.lower.toFixed(2)}-${label.upper.toFixed(2)}%`;
+            return { ko: range, en: range };
+        }
         case 'bounds': {
             const { lower, upper, unit } = label;
-            if (lower === null && upper !== null)
-                return `${upper}${unit} or below`;
-            if (upper === null && lower !== null)
-                return `above ${lower}${unit}`;
-            return `${lower}-${upper}${unit}`;
+            const suffix = unit === '$' ? '' : unit;
+            const prefix = unit === '$' ? '$' : '';
+            if (lower === null && upper !== null) {
+                const text = `${prefix}${upper}${suffix}`;
+                return { ko: `${text} 이하`, en: `${text} or below` };
+            }
+            if (upper === null && lower !== null) {
+                const text = `${prefix}${lower}${suffix}`;
+                return { ko: `${text} 초과`, en: `above ${text}` };
+            }
+            const range = `${prefix}${lower}-${prefix}${upper}${suffix}`;
+            return { ko: range, en: range };
         }
         case 'raw':
-            return label.text;
+            return { ko: label.text, en: label.text };
     }
+}
+
+/** 모델이 읽는 결과 이름: `동결 (hold)`, `25bp 인상 (hike 25bp)`. 한국어와 영어가 같으면 한 번만 쓴다. */
+function describeOutcome(label: OutcomeLabelSpec): string {
+    const { ko, en } = outcomeName(label);
+    return ko === en ? ko : `${ko} (${en})`;
 }
 
 const toOutcomes = (bars: readonly OutcomeBarModel[]): readonly ToolOutcome[] =>
@@ -305,6 +411,7 @@ function meaningDate(spec: MeaningSpec): string | undefined {
         case 'macro':
         case 'bond':
         case 'cftc':
+        case 'crypto':
         case 'raw':
             return undefined;
     }
@@ -326,14 +433,22 @@ function matchesSubject(rowSubject: string, query: string): boolean {
     );
 }
 
+interface ToolEntry {
+    readonly item: ToolExpectationItem;
+    readonly asOf: string;
+    /** 이 항목을 만든 화면 행. 요약이 막대의 한국어 이름을 읽는다. */
+    readonly row: ExpectationRowModel;
+}
+
 function itemOf(
     row: ExpectationRowModel,
     raw: MarketExpectation | undefined,
     calendar: readonly CalendarEstimateRow[]
-): { item: ToolExpectationItem; asOf: string } | null {
+): ToolEntry | null {
     const meaning = describeMeaning(row.meaning, raw ?? null);
     const common = {
         label: meaning,
+        meaning: describeWhat(row.meaning, row.sourceKind),
         sourceKind: row.sourceKind,
         reflection: row.reflection,
         quality: row.thin ? ('thin' as const) : ('ok' as const),
@@ -345,6 +460,7 @@ function itemOf(
         // 원본이 없는 행은 금리 선물 행뿐이고 회의 날짜가 대상 이름이다. 날짜가 없으면 빈 이름을 만들지 않고 건너뛴다.
         if (raw === undefined && futuresDate === undefined) return null;
         return {
+            row,
             asOf: row.asOf,
             item: {
                 subject: raw?.subject ?? fomcSubject(futuresDate ?? ''),
@@ -360,6 +476,7 @@ function itemOf(
     }
     if (raw === undefined || raw.scalar === null) return null;
     return {
+        row,
         asOf: row.asOf,
         item: {
             subject: raw.subject,
@@ -404,6 +521,60 @@ export function cryptoWeekAgoSubjects(
 const latestIso = (values: readonly string[]): string | null =>
     values.toSorted().at(-1) ?? null;
 
+const SUMMARY_SOURCE_ORDER: readonly ExpectationSourceKind[] = [
+    'futures',
+    'prediction_market',
+];
+const SUMMARY_SOURCE_NAME: Partial<Record<ExpectationSourceKind, string>> = {
+    futures: '금리 선물 기준',
+    prediction_market: '예측시장 참가자 전망',
+};
+
+/**
+ * 다음 FOMC의 출처별 가장 높은 결과를 한 줄로(`다음 FOMC(1월 27일): 금리 선물 기준 25bp 인상 75%가 가장 높음, …`).
+ * 모델이 막대 목록에서 "인상 확률이 낮다"처럼 방향을 거꾸로 읽는 일을 막으려고 코드가 만든다. 이미 결정이 난 회의,
+ * 거래가 적은 행, 회의 뒤 목표 범위 행(`fomcAfter`)은 쓰지 않는다. 가장 높은 결과가 같으면 먼저 나온 것을 쓴다.
+ */
+function summarizeNextFomc(
+    entries: readonly ToolEntry[],
+    now: Date
+): string | null {
+    const upcoming = entries.filter(
+        entry =>
+            entry.row.meaning.kind === 'fomc' &&
+            entry.row.value.kind === 'outcomes' &&
+            entry.item.quality === 'ok' &&
+            !isFomcDecided(entry.item, now)
+    );
+    const dates = upcoming.flatMap(entry =>
+        entry.row.meaning.kind === 'fomc' ? [entry.row.meaning.date] : []
+    );
+    const next = dates.toSorted()[0];
+    if (next === undefined) return null;
+    const parts = SUMMARY_SOURCE_ORDER.flatMap(kind => {
+        const entry = upcoming.find(
+            candidate =>
+                candidate.item.sourceKind === kind &&
+                candidate.row.meaning.kind === 'fomc' &&
+                candidate.row.meaning.date === next
+        );
+        if (entry === undefined || entry.row.value.kind !== 'outcomes')
+            return [];
+        const top = entry.row.value.bars.reduce<OutcomeBarModel | null>(
+            (best, bar) => (best === null || bar.pct > best.pct ? bar : best),
+            null
+        );
+        return top === null
+            ? []
+            : [
+                  `${SUMMARY_SOURCE_NAME[kind] ?? kind} ${outcomeName(top.label).ko} ${top.pct}%가 가장 높음`,
+              ];
+    });
+    return parts.length === 0
+        ? null
+        : `다음 FOMC(${koreanMonthDay(next)}): ${parts.join(', ')}`;
+}
+
 export interface ToolViewQuery {
     readonly topic: ExpectationTopic;
     readonly subject?: string;
@@ -435,6 +606,10 @@ export function buildToolExpectationsView(
     return {
         asOf: latestIso(entries.map(entry => entry.asOf)),
         items,
+        summary:
+            query.topic === 'rates'
+                ? summarizeNextFomc(entries, input.now)
+                : null,
         missing,
     };
 }

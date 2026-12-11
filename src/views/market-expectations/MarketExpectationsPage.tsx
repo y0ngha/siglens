@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import { displayFactsOf } from '@/entities/market-expectations/lib/displayFacts';
 import type {
     DisplaySection,
     ExpectationsDisplay,
@@ -24,6 +25,7 @@ import { ExpectationHeadlineCards } from '@/widgets/market-expectations/Expectat
 import { ExpectationRow } from '@/widgets/market-expectations/ExpectationRow';
 import { ExpectationSection } from '@/widgets/market-expectations/ExpectationSection';
 import { formatRateBound } from '@/widgets/market-expectations/lib/expectationText';
+import { OpenSectionOnHash } from '@/widgets/market-expectations/OpenSectionOnHash';
 import { TrackRecordFold } from '@/widgets/market-expectations/TrackRecordFold';
 
 interface MarketExpectationsPageProps {
@@ -31,9 +33,6 @@ interface MarketExpectationsPageProps {
     /** 보여 줄 값. `null`이면 읽지 못했거나 아직 수집 전이라 빈 화면이다. */
     readonly display: ExpectationsDisplay | null;
 }
-
-/** 처음부터 펼쳐 두는 구역. 나머지는 접어 화면을 가볍게 하되 본문은 HTML에 남긴다. */
-const OPEN_SECTIONS: readonly SectionId[] = ['rates', 'macro'];
 
 /**
  * `/market/expectations` — 시장이 지금 금리, 물가와 고용 발표, 주요 가격을 어떻게 보는지 한곳에 모은 화면.
@@ -71,18 +70,47 @@ export async function MarketExpectationsPage({
                 return t('sectionBonds');
             case 'positioning':
                 return t('sectionPositioning');
+            case 'crypto':
+                return t('sectionCrypto');
         }
     }
 
     const asOfOf = (iso: string): string =>
         t('asOf', { time: formatKoreanDateTime(iso, DEFAULT_LOCALE) });
 
+    // 질문과 답은 지금 화면에 있는 값만 약속한다: 선물 행, 예측시장 행, 물가·고용 구역, 1주 전 값이 없으면 그 문장을 쓰지 않는다.
+    const facts = displayFactsOf(display);
+    const hasRateOutlook = facts.hasFutures || facts.hasRatePredictions;
     const faqItems: readonly FaqItem[] = [
-        { question: t('faqRateQ'), answer: t('faqRateA') },
-        { question: t('faqPricedQ'), answer: t('faqPricedA') },
-        { question: t('faqPredictionQ'), answer: t('faqPredictionA') },
-        { question: t('faqCpiQ'), answer: t('faqCpiA') },
-        { question: t('faqChangeQ'), answer: t('faqChangeA') },
+        ...(hasRateOutlook
+            ? [
+                  {
+                      question: t('faqRateQ'),
+                      answer: facts.hasFutures
+                          ? t('faqRateA')
+                          : t('faqRatePredictionA'),
+                  },
+              ]
+            : []),
+        ...(facts.hasFutures || facts.hasPredictions
+            ? [{ question: t('faqPricedQ'), answer: t('faqPricedA') }]
+            : []),
+        ...(facts.hasPredictions
+            ? [{ question: t('faqPredictionQ'), answer: t('faqPredictionA') }]
+            : []),
+        ...(facts.hasMacro
+            ? [{ question: t('faqCpiQ'), answer: t('faqCpiA') }]
+            : []),
+        ...(hasRateOutlook
+            ? [
+                  {
+                      question: t('faqChangeQ'),
+                      answer: facts.hasWeekAgo
+                          ? t('faqChangeA')
+                          : t('faqChangeNoWeekAgoA'),
+                  },
+              ]
+            : []),
     ];
 
     function renderSection(section: DisplaySection) {
@@ -92,7 +120,6 @@ export async function MarketExpectationsPage({
                 id={`market-expectations-${section.id}`}
                 heading={headingOf(section.id)}
                 asOfLabel={asOfOf(section.asOf)}
-                defaultOpen={OPEN_SECTIONS.includes(section.id)}
             >
                 {section.currentTarget !== null && (
                     <p className="mt-2 text-sm text-secondary-300">
@@ -142,6 +169,7 @@ export async function MarketExpectationsPage({
                                 label={t('cardsLabel')}
                             />
                             {display.sections.map(renderSection)}
+                            <OpenSectionOnHash />
                             {display.trackRecord !== null && (
                                 <TrackRecordFold record={display.trackRecord} />
                             )}
@@ -155,13 +183,15 @@ export async function MarketExpectationsPage({
                             <AdSlot placement="news" />
                         </div>
 
-                        <div lang="ko" className="mt-10">
-                            <FaqSection
-                                heading={t('faqHeading')}
-                                items={faqItems}
-                                collapsible
-                            />
-                        </div>
+                        {faqItems.length > 0 && (
+                            <div lang="ko" className="mt-10">
+                                <FaqSection
+                                    heading={t('faqHeading')}
+                                    items={faqItems}
+                                    collapsible
+                                />
+                            </div>
+                        )}
 
                         <nav
                             lang="ko"

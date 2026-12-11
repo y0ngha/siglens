@@ -64,7 +64,7 @@ beforeEach(() => {
 });
 
 describe('assembleExpectationsDisplay', () => {
-    it('표시하는 가족만 읽는다(코인 파생은 표시 출처가 아니다)', async () => {
+    it('공개 표시가 꺼져 있으면(기본) 코인 파생은 읽지 않는다', async () => {
         const stub = source();
 
         await assembleExpectationsDisplay(stub, FIXTURE_NOW);
@@ -78,6 +78,26 @@ describe('assembleExpectationsDisplay', () => {
             'event_odds',
             'bond_implied',
             'positioning',
+        ]);
+    });
+
+    it('공개 표시를 켜면 코인 파생 가족도 읽는다', async () => {
+        const stub = source();
+
+        await readExpectationsInput(stub, FIXTURE_NOW, {
+            showCryptoDerivs: true,
+        });
+
+        expect(
+            vi.mocked(stub.readLatest).mock.calls.map(([family]) => family)
+        ).toEqual([
+            'policy_rate',
+            'macro_print',
+            'price_range',
+            'event_odds',
+            'bond_implied',
+            'positioning',
+            'crypto_derivs',
         ]);
     });
 

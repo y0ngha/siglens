@@ -77,7 +77,8 @@ describe('시장 기대 라우트 - 메타데이터', () => {
         expect(metadata.title).toEqual({
             absolute: '시장 기대: 1월 FOMC 금리 인상 확률 75% (12월 10일 기준)',
         });
-        expect(metadata.description).toBe(copy.description);
+        // 선물 줄은 있고 1주 전 값은 없는 화면이라 "1주 전과 비교"는 말하지 않는다.
+        expect(metadata.description).toBe(copy.descriptionFutures);
         expect(metadata.alternates?.canonical).toBe(URL);
         expect(metadata.alternates).not.toHaveProperty('languages');
     });
