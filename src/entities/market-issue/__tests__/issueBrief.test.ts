@@ -203,12 +203,25 @@ describe('buildIssueBriefInput', () => {
                 '미국 10년물 금리 +8bp (보도 1시간 뒤)',
             ],
         });
+        expect(input?.market).toBe('us');
         expect(input?.articles[0]).toEqual({
             id: 'news-1',
             publisher: 'CNBC Television',
             title: '도매 물가 관련 기사 제목 1번',
             summary: '기사 1번의 요약이에요.',
         });
+    });
+
+    it('시장을 core에 넘기고, 모르는 값은 미국으로 둔다', () => {
+        const build = (market: string) =>
+            buildIssueBriefInput(
+                { ...unbriefedIssueRecord(), market },
+                timelineArticles(1),
+                t
+            )?.market;
+
+        expect(build('kr')).toBe('kr');
+        expect(build('jp')).toBe('us');
     });
 
     it('기사가 상한을 넘으면 처음과 마지막 쪽을 절반씩 남긴다', () => {

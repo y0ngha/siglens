@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
 import type { ExpectationRowModel } from '@/entities/market-expectations/lib/displayModel';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
+import { showsKoreaImplication } from '@/entities/market-issue/lib/issueKoreaImplication';
 import { MARKET_ISSUES_PATH } from '@/entities/market-issue/lib/issuePaths';
 import {
     toReactionRows,
@@ -109,7 +110,11 @@ export async function MarketIssuePage({
     );
     const timeline = articles.slice(-MAX_TIMELINE_ARTICLES);
     const withAd = isIssueIndexable(issue);
-    const { koreaImplication, explainer } = issue.verification;
+    const { explainer } = issue.verification;
+    // 미국 시장 구조 이슈만 이 칸을 갖는다. 범위 밖 이슈에 옛 브리프가 남긴 문장은 보이지 않게 한다.
+    const koreaImplication = showsKoreaImplication(issue)
+        ? issue.verification.koreaImplication
+        : undefined;
 
     // 질문은 이 이슈의 데이터로 만든다: 제목(늘), 시장 기대가 이어지는 주제의 금리·지표 질문, 이어 둔 용어 해설이 있으면 그 개념 설명.
     const askQuestions = [

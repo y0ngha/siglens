@@ -181,10 +181,15 @@ describe('MarketIssuePage - 본문', () => {
 
     describe('한국 투자자에게 주는 의미', () => {
         const KOREA = '원/달러 환율에 부담이 될 수 있어요.';
-        const withKorea = (koreaImplication?: string) => {
+        const withKorea = (
+            koreaImplication?: string,
+            scope: { topic?: 'macro_surprise'; market?: 'kr' } = {}
+        ) => {
             const base = issueRecord();
             return {
                 ...base,
+                topic: 'market_structure' as const,
+                ...scope,
                 verification: {
                     ...base.verification,
                     ...(koreaImplication === undefined
@@ -223,6 +228,21 @@ describe('MarketIssuePage - 본문', () => {
                 )
             ).toBe(true);
         });
+
+        it.each<[string, { topic?: 'macro_surprise'; market?: 'kr' }]>([
+            ['미국 매크로 이슈', { topic: 'macro_surprise' }],
+            ['한국 시장 구조 이슈', { market: 'kr' }],
+        ])(
+            '%s는 저장된 문장이 있어도 구역을 그리지 않는다',
+            async (_, scope) => {
+                await renderPage(withKorea(KOREA, scope));
+
+                expect(
+                    screen.queryByRole('heading', { name: t.koreaHeading })
+                ).not.toBeInTheDocument();
+                expect(screen.queryByText(KOREA)).not.toBeInTheDocument();
+            }
+        );
 
         it('값이 없는 이슈는 구역을 그리지 않는다', async () => {
             await renderPage(withKorea());

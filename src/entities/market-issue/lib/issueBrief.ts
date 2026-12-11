@@ -16,6 +16,7 @@ import type {
     MarketIssueRecord,
     MarketIssueVerification,
 } from '../model';
+import { issueMarketForCore } from './issueKoreaImplication';
 import {
     firstSeenLabel,
     reactionLines,
@@ -118,6 +119,8 @@ export function buildIssueBriefInput(
     );
     return {
         topic,
+        // core가 한국 투자자 의미 칸을 미국 시장 구조 이슈에만 허용한다.
+        market: issueMarketForCore(issue),
         stage: issue.stage,
         titleKo: issue.titleKo,
         eventKey: issue.eventKey,
