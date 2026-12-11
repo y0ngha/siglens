@@ -10,7 +10,7 @@
  */
 export const ECONOMY_INDICATOR_LABEL_KEY: Record<string, string> = {
     연방기금금리: 'economyIndicator.Federalfundsrate',
-    인플레이션율: 'economyIndicator.Inflationrate',
+    '10년 기대 인플레이션': 'economyIndicator.Inflationrate',
     소비자물가지수: 'economyIndicator.Consumerpriceindex',
     GDP: 'economyIndicator.GDP',
     산업생산지수: 'economyIndicator.Industrialproductionindex',

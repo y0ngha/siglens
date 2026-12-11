@@ -801,4 +801,67 @@ describe('getMarketOverviewTool', () => {
         expect(activeIssues).not.toHaveBeenCalled();
         expect(latestArticle).not.toHaveBeenCalled();
     });
+    describe('답 아래 시장 링크 블록(emitChart)', () => {
+        const article = {
+            title: '12월 9일 미국 증시 마감',
+            url: 'https://siglens.io/market/daily/us/2026-12-09',
+            publishedAt: '2026-12-10T00:30:00.000Z',
+        };
+        const issue = (n: number) => ({
+            title: `이슈 ${n}`,
+            summary: `요약 ${n}`,
+            url: `https://siglens.io/market/issues/i-${n}`,
+        });
+
+        it('글과 이슈를 블록으로 내보내고 이슈는 두 건까지만 싣는다', async () => {
+            activeIssues.mockResolvedValue([issue(1), issue(2), issue(3)]);
+            latestArticle.mockResolvedValue(article);
+            const emitted: Promise<unknown>[] = [];
+            const emitChart = vi.fn((pending: Promise<unknown>) => {
+                emitted.push(pending);
+            });
+
+            await getMarketOverviewTool({ market: 'us' }, ctx, {
+                ...rt,
+                emitChart,
+            });
+
+            expect(emitted).toHaveLength(1);
+            expect(await emitted[0]).toEqual({
+                version: 1,
+                kind: 'market_links',
+                article: { title: article.title, url: article.url },
+                issues: [
+                    { title: '이슈 1', url: issue(1).url },
+                    { title: '이슈 2', url: issue(2).url },
+                ],
+            });
+        });
+
+        it('글도 이슈도 없으면 블록을 내지 않는다', async () => {
+            activeIssues.mockResolvedValue([]);
+            latestArticle.mockResolvedValue(null);
+            const emitChart = vi.fn();
+
+            await getMarketOverviewTool({ market: 'us' }, ctx, {
+                ...rt,
+                emitChart,
+            });
+
+            expect(emitChart).not.toHaveBeenCalled();
+        });
+
+        it('미국이 아닌 시장에서는 블록을 내지 않는다', async () => {
+            activeIssues.mockResolvedValue([issue(1)]);
+            latestArticle.mockResolvedValue(article);
+            const emitChart = vi.fn();
+
+            await getMarketOverviewTool({ market: 'kr' }, ctx, {
+                ...rt,
+                emitChart,
+            });
+
+            expect(emitChart).not.toHaveBeenCalled();
+        });
+    });
 });

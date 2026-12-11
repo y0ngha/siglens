@@ -65,7 +65,7 @@ export function messageCharts(
     const byKey = tools.reduce((acc, t) => {
         if (t.status !== 'ok' || t.chart === undefined) return acc;
         const block = t.chart;
-        // 가격대 알림 제안 카드는 차트가 아니다 — 차트 상한(`MESSAGE_CHARTS_MAX`)에도 세지 않고 `messageProposals`가 그린다.
+        // 행동 블록(가격대 알림 제안·시장 링크)은 차트가 아니다 — 건너뛰어 차트 상한(`MESSAGE_CHARTS_MAX`)에 세지 않는다. 제안은 `messageProposals`, 링크는 `messageMarketLinks`가 그린다.
         if (isActionBlock(block)) return acc;
         const key = isVisualBlock(block)
             ? visualBlockKey(block)

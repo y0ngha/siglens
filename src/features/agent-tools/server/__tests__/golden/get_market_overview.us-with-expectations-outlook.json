@@ -298,7 +298,34 @@
                 "publishedAt": "2026-12-10T12:30:00.000Z"
             }
         },
-        "charts": [],
+        "charts": [
+            {
+                "call": {
+                    "name": "get_market_overview",
+                    "args": {
+                        "market": "us"
+                    }
+                },
+                "block": {
+                    "version": 1,
+                    "kind": "market_links",
+                    "article": {
+                        "title": "12월 10일 미국 장 시작 전",
+                        "url": "https://siglens.io/market/daily/us/2026-12-10/preopen"
+                    },
+                    "issues": [
+                        {
+                            "title": "미국 도매물가 급등",
+                            "url": "https://siglens.io/market/issues/ppi-surge-20261210"
+                        },
+                        {
+                            "title": "관세 협상 재개",
+                            "url": "https://siglens.io/market/issues/tariff-talks-20261209"
+                        }
+                    ]
+                }
+            }
+        ],
         "refreshedSymbols": []
     },
     "publicApi": {

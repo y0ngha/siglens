@@ -16,7 +16,8 @@ export function messageProposals(
     const byId = tools.reduce((acc, tool) => {
         if (tool.status !== 'ok' || tool.chart === undefined) return acc;
         const { chart } = tool;
-        if (!isActionBlock(chart)) return acc;
+        if (!isActionBlock(chart) || chart.kind !== 'price_alert_proposal')
+            return acc;
         return acc.has(chart.proposal.proposalId)
             ? acc
             : new Map(acc).set(chart.proposal.proposalId, chart);

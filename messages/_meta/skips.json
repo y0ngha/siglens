@@ -2253,13 +2253,13 @@
         "file": "src/shared/config/economyIndicators.ts",
         "line": 69,
         "reason": "catalog-backed-data",
-        "text": "인플레이션율"
+        "text": "10년 기대 인플레이션"
     },
     {
         "file": "src/shared/config/economyIndicators.ts",
         "line": 73,
         "reason": "catalog-backed-data",
-        "text": "1년 전보다 물가가 얼마나 올랐는지를 나타내요. 연준 목표는 보통 2% 근처예요."
+        "text": "채권 가격에서 읽은 앞으로 10년 평균 물가 상승률 기대예요. 실제로 발표된 물가 상승률(소비자물가)과는 달라요."
     },
     {
         "file": "src/shared/config/economyIndicators.ts",
@@ -2458,6 +2458,12 @@
         "line": 143,
         "reason": "catalog-backed-data",
         "text": "일할 의사가 있는 사람 중 일자리를 찾지 못한 비율이에요."
+    },
+    {
+        "file": "src/shared/config/economyLabelKey.ts",
+        "line": 13,
+        "reason": "catalog-backed-data",
+        "text": "10년 기대 인플레이션"
     },
     {
         "file": "src/shared/config/economyLabelKey.ts",

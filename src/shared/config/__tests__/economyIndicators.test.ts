@@ -4,6 +4,7 @@ import {
     ECONOMY_INDICATOR_CATEGORIES,
     INDICATOR_TREND_LENGTH,
 } from '@/shared/config/economyIndicators';
+import { ECONOMY_INDICATOR_LABEL_KEY } from '@/shared/config/economyLabelKey';
 
 describe('economyIndicators registry', () => {
     it('FMP 실측 9종 지표를 카테고리와 함께 정의', () => {
@@ -52,5 +53,18 @@ describe('economyIndicators registry', () => {
 
     it('추세 길이는 양수 상수', () => {
         expect(INDICATOR_TREND_LENGTH).toBeGreaterThan(0);
+    });
+    it('inflationRate는 실제 물가 상승률이 아니라 10년 기대 인플레이션이라고 말한다', () => {
+        const meta = ECONOMY_INDICATORS.find(i => i.name === 'inflationRate');
+        expect(meta?.label).toBe('10년 기대 인플레이션');
+        expect(meta?.tooltip).toContain('10년');
+        expect(meta?.tooltip).not.toContain('1년 전보다');
+        expect(meta?.label).not.toBe('인플레이션율');
+    });
+
+    it('모든 지표 라벨이 번역 키를 가진다 (라벨 변경 시 키 매핑 누락 방지)', () => {
+        for (const meta of ECONOMY_INDICATORS) {
+            expect(ECONOMY_INDICATOR_LABEL_KEY[meta.label]).toBeDefined();
+        }
     });
 });

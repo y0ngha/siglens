@@ -218,8 +218,29 @@ export interface ChatPriceAlertProposalBlock {
     name: string | null;
 }
 
-/** 차트가 아닌 행동 블록. 그림 슬롯으로 가지 않고 답변 아래 카드로만 그린다. */
-export type ChatActionBlock = ChatPriceAlertProposalBlock;
+/** 시장 개요 답변 아래 "관련 글" 링크 한 건. `url`은 절대 주소다(대화 화면은 다른 호스트에서 열린다). */
+export interface ChatMarketLink {
+    title: string;
+    url: string;
+}
+
+/**
+ * 시장 개요(`get_market_overview`)가 읽은 그날의 시장 글과 활성 이슈 링크. 모델이 답변 끝에 링크를 붙이지 않아도
+ * 화면이 답 아래에 덧붙인다(모델의 글은 고치지 않는다). 같은 경로(SSE `chart` 프레임, tool 행의 `chart` jsonb)로
+ * 저장·전송되어 대화를 다시 열어도 남는다.
+ */
+export interface ChatMarketLinksBlock {
+    /** 블록 모양 버전 — 저장된 행을 읽는 쪽이 모르는 버전은 그리지 않는다. */
+    version: 1;
+    kind: 'market_links';
+    article: ChatMarketLink | null;
+    issues: ChatMarketLink[];
+}
+
+/** 차트가 아닌 행동 블록. 그림 슬롯으로 가지 않고 답변 아래 카드·링크로만 그린다. */
+export type ChatActionBlock =
+    | ChatPriceAlertProposalBlock
+    | ChatMarketLinksBlock;
 
 /** 차트 슬롯이 그리는 블록(캔들 차트 또는 시각화). 행동 블록은 여기에 들지 않는다. */
 export type ChatDrawableBlock = ChatChartBlock | ChatVisualBlock;

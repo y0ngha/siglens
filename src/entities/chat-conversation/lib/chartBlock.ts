@@ -10,6 +10,8 @@ import type {
     ChatChartBlock,
     ChatChartTimeframe,
     ChatCompareChartPeriod,
+    ChatMarketLink,
+    ChatMarketLinksBlock,
     ChatPriceAlertProposalBlock,
     ChatVisualBlock,
     ChatVisualBlockKind,
@@ -267,6 +269,7 @@ export function isChatVisualBlock(value: unknown): value is ChatVisualBlock {
 /** 행동 블록의 `kind` 목록. 시각화 블록 목록({@link CHAT_VISUAL_BLOCK_KINDS})과 겹치지 않는다. */
 export const CHAT_ACTION_BLOCK_KINDS: readonly ChatActionBlock['kind'][] = [
     'price_alert_proposal',
+    'market_links',
 ];
 
 /**
@@ -288,6 +291,29 @@ export function isChatPriceAlertProposalBlock(
     );
 }
 
+/** 링크 주소로 받는 것은 http(s) 절대 주소뿐이다 — 저장된 행에서 읽은 `javascript:` 같은 값이 `href`로 가지 않게 한다. */
+const isMarketLink = (value: unknown): value is ChatMarketLink =>
+    isPlainRecord(value) &&
+    typeof value.title === 'string' &&
+    value.title !== '' &&
+    typeof value.url === 'string' &&
+    /^https?:\/\//.test(value.url);
+
+/** 저장된 행·SSE 프레임에서 읽은 값이 그릴 수 있는 시장 링크 블록인지(글 또는 이슈가 하나라도 있어야 한다). */
+export function isChatMarketLinksBlock(
+    value: unknown
+): value is ChatMarketLinksBlock {
+    return (
+        isPlainRecord(value) &&
+        value.version === 1 &&
+        value.kind === 'market_links' &&
+        (value.article === null || isMarketLink(value.article)) &&
+        Array.isArray(value.issues) &&
+        value.issues.every(isMarketLink) &&
+        (value.article !== null || value.issues.length > 0)
+    );
+}
+
 /**
  * 시각화 블록인지 — `kind`가 시각화 목록에 있을 때만이다. 캔들 차트 블록은 `kind`가 없고, 행동 블록은 `kind`가 있어도
  * 시각화가 아니다(`'kind' in block`으로 가르면 행동 카드가 시각화 그림으로 읽힌다).
@@ -306,6 +332,7 @@ export function isChatBlock(value: unknown): value is ChatBlock {
     if (!isPlainRecord(value) || !('kind' in value)) {
         return isChatChartBlock(value);
     }
+    if (value.kind === 'market_links') return isChatMarketLinksBlock(value);
     return isOneOf(CHAT_ACTION_BLOCK_KINDS, value.kind)
         ? isChatPriceAlertProposalBlock(value)
         : isChatVisualBlock(value);

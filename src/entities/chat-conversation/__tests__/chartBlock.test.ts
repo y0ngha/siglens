@@ -9,6 +9,7 @@ import {
     isActionBlock,
     isChatBlock,
     isChatChartBlock,
+    isChatMarketLinksBlock,
     isChatPriceAlertProposalBlock,
     isChatVisualBlock,
     isVisualBlock,
@@ -399,5 +400,48 @@ describe('가격대 알림 제안 블록', () => {
         expect(isChatBlock({ ...PROPOSAL_BLOCK, kind: 'order_ticket' })).toBe(
             false
         );
+    });
+});
+
+describe('isChatMarketLinksBlock', () => {
+    const LINKS = {
+        version: 1,
+        kind: 'market_links',
+        article: {
+            title: '12월 9일 미국 증시 마감',
+            url: 'https://siglens.io/market/daily/us/2026-12-09',
+        },
+        issues: [
+            { title: '도매물가', url: 'https://siglens.io/market/issues/ppi' },
+        ],
+    };
+
+    it('글과 이슈가 맞는 블록을 받고, 행동 블록으로 읽는다', () => {
+        expect(isChatMarketLinksBlock(LINKS)).toBe(true);
+        expect(isChatBlock(LINKS)).toBe(true);
+        expect(isActionBlock(LINKS as never)).toBe(true);
+    });
+
+    it('글 없이 이슈만, 이슈 없이 글만 있어도 받는다', () => {
+        expect(isChatMarketLinksBlock({ ...LINKS, article: null })).toBe(true);
+        expect(isChatMarketLinksBlock({ ...LINKS, issues: [] })).toBe(true);
+    });
+
+    it.each([
+        ['글도 이슈도 없음', { ...LINKS, article: null, issues: [] }],
+        ['모르는 버전', { ...LINKS, version: 2 }],
+        [
+            'javascript 주소',
+            { ...LINKS, article: { title: 'x', url: 'javascript:alert(1)' } },
+        ],
+        ['상대 주소', { ...LINKS, issues: [{ title: 'x', url: '/market' }] }],
+        [
+            '빈 제목',
+            { ...LINKS, issues: [{ title: '', url: 'https://siglens.io/a' }] },
+        ],
+        ['이슈가 배열이 아님', { ...LINKS, issues: null }],
+    ])('%s은 그리지 않는다', (_label, value) => {
+        expect(isChatMarketLinksBlock(value)).toBe(false);
+        expect(isChatBlock(value)).toBe(false);
     });
 });

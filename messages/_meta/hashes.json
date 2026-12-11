@@ -1726,7 +1726,7 @@
     "shared.config.economyIndicator.GDPgrowthYoY": "8d90acabebd4",
     "shared.config.economyIndicator.IndustrialproductionYoY": "6db803d6c560",
     "shared.config.economyIndicator.Industrialproductionindex": "5c1bf6b00848",
-    "shared.config.economyIndicator.Inflationrate": "6587957bc9da",
+    "shared.config.economyIndicator.Inflationrate": "8b0736e03e24",
     "shared.config.economyIndicator.Initialjoblessclaims": "78984192658e",
     "shared.config.economyIndicator.Nonfarmpayrolls": "a2db15e77aeb",
     "shared.config.economyIndicator.Producerinflationrate": "6d690da4068f",
@@ -5452,5 +5452,7 @@
     "widgets.market-expectations.outcome.usd": "ac692280c94d",
     "widgets.market-expectations.tip.dvol": "2e64f99a24f5",
     "widgets.market-expectations.tip.funding": "0c464d06d32a",
-    "widgets.market-expectations.value.fundingRate": "c8bed695fe9d"
+    "widgets.market-expectations.value.fundingRate": "c8bed695fe9d",
+    "widgets.agent-chat.MessageList.marketArticleLink": "e8eefda32e0f",
+    "widgets.agent-chat.MessageList.marketLinksLabel": "e99fd38a6c20"
 }

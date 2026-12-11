@@ -66,11 +66,11 @@ export const ECONOMY_INDICATORS: readonly EconomyIndicatorMeta[] = [
     {
         name: 'inflationRate',
         category: 'inflation',
-        label: '인플레이션율',
+        label: '10년 기대 인플레이션',
         unit: '%',
         precision: 2,
         tooltip:
-            '1년 전보다 물가가 얼마나 올랐는지를 나타내요. 연준 목표는 보통 2% 근처예요.',
+            '채권 가격에서 읽은 앞으로 10년 평균 물가 상승률 기대예요. 실제로 발표된 물가 상승률(소비자물가)과는 달라요.',
     },
     {
         name: 'CPI',

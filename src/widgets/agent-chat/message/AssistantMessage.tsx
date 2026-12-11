@@ -2,7 +2,7 @@
 
 /**
  * 답 한 턴 — 마크 옆 본문(도구 활동, 마크다운 또는 재작성 초안·생각 중 점), 상태 안내,
- * 관련 종목 링크, 후속 질문 칩.
+ * 관련 종목 링크, 관련 글 링크, 후속 질문 칩.
  */
 import { useTranslations } from 'next-intl';
 import { useContext, useMemo, type ReactNode } from 'react';
@@ -22,8 +22,10 @@ import {
     drawableBlockCaption,
 } from '../utils/chartCaption';
 import { messageCharts } from '../utils/messageCharts';
+import { messageMarketLinks } from '../utils/messageMarketLinks';
 import { messageProposals } from '../utils/messageProposals';
 import { FollowUps } from './FollowUps';
+import { MarketLinks } from './MarketLinks';
 import { PriceAlertProposalCard } from './PriceAlertProposalCard';
 import { RelatedPages } from './RelatedPages';
 import { Thinking } from './Thinking';
@@ -63,6 +65,10 @@ export function AssistantMessage({
     const Chart = useContext(ChatChartSlot);
     const charts = useMemo(() => messageCharts(m.tools), [m.tools]);
     const proposals = useMemo(() => messageProposals(m.tools), [m.tools]);
+    const marketLinks = useMemo(
+        () => messageMarketLinks(m.tools, body),
+        [m.tools, body]
+    );
     // "애플 (AAPL) 일봉" — 차트 상단 띠의 캡션이자 "분석해 줘" 칩의 주어다.
     const barKinds = useMemo<Record<ChatChartTimeframe, string>>(
         () => ({
@@ -161,6 +167,9 @@ export function AssistantMessage({
                             siteUrl={siteUrl}
                             localePrefix={localePrefix}
                         />
+                    ) : null}
+                    {!isStreaming && body && marketLinks !== null ? (
+                        <MarketLinks links={marketLinks} />
                     ) : null}
                     {showFollowUps ? (
                         <FollowUps
