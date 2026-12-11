@@ -6,9 +6,12 @@
 # tick마다 거시 지표 스냅샷(`macro_snapshots`)을 쌓고, 뉴스 적재(general·stock·crypto·forex)를 맡고, 18:00 UTC 첫 tick에서
 # 보관 기간이 지난 슬롯을 지운다. 어느 단계를 돌릴지(DeepSeek 피크 한도 포함)는 라우트가 판단하므로 규칙은 하나다.
 #
-# 락(Redis, `handleLeasedCron`)이 겹침을 막고(락 TTL 14분 < tick 15분), 라우트는 202를 먼저 돌려준다. 끄는 스위치는 앱 환경
-# 값 `MARKET_PULSE_ENABLED=false`(전체)와 `MARKET_PULSE_NEWS_ENABLED=false`(뉴스 단계만, 꺼지면 `seo-prewarm`이 뉴스를 다시 맡는다)
-# — 각각 SSM `/siglens/<이름>`. 전체가 꺼지면 락만 잡았다 풀고 끝난다.
+# ⚠️ 앱 환경 값 `MARKET_PULSE_ENABLED`·`MARKET_PULSE_NEWS_ENABLED`·`MARKET_EXPECTATIONS_ENABLED`는 **기본 꺼짐**(true/1/on/yes만 켠다)이다.
+#    이 규칙을 만들고 수동 invoke로 확인한 **뒤에** 켠다. 먼저 켜면 `seo-prewarm`이 뉴스 4종 적재를 펄스에 넘기고 아무도 적재하지 않는다.
+#
+# 락(Redis, `handleLeasedCron`)이 겹침을 막고(락 TTL 14분 < tick 15분), 라우트는 202를 먼저 돌려준다. 켜는 스위치는 앱 환경
+# 값 `MARKET_PULSE_ENABLED=true`(전체)와 `MARKET_PULSE_NEWS_ENABLED=true`(뉴스 단계만, 꺼져 있으면 `seo-prewarm`이 뉴스를 맡는다)
+# — 각각 SSM `/siglens/<이름>`. 전체가 꺼져 있으면 락만 잡았다 풀고 끝난다.
 #
 # 앱 쪽 전제: 마이그레이션 `macro_snapshots`가 운영 DB에 적용돼 있어야 하고(손으로 먼저), 앱이 배포돼 있어야 한다.
 # 선택: SSM `/siglens/OPERATOR_EMAIL`(스냅샷이 4번 연속 실패하면 하루 한 번 메일, 없으면 메일만 건너뜀).
@@ -16,13 +19,13 @@
 # ⚠️ 이 스크립트는 수동 실행이다. deploy 파이프라인 어디서도 자동 호출하지 않는다.
 #    적용 순서(이 순서면 뉴스 적재가 비는 구간이 없다):
 #      1. 마이그레이션 `macro_snapshots`를 운영 DB에 먼저 적용한다.
-#      2. SSM `/siglens/MARKET_PULSE_NEWS_ENABLED=false`를 먼저 두고 앱을 배포한다. 이때 `seo-prewarm`이 뉴스 4종을 계속 적재한다
-#         (펄스 규칙이 아직 없어도, 있어도 펄스는 뉴스 단계를 건너뛴다).
+#      2. 스위치를 켜지 않은 채(기본 꺼짐) 앱을 배포한다. 이때 `seo-prewarm`이 뉴스 4종을 계속 적재한다
+#         (펄스 규칙이 아직 없어도, 있어도 펄스는 아무 단계도 돌지 않는다).
 #      3. 이 스크립트로 규칙을 만들고 수동 invoke로 202와 스냅샷 적재를 확인한다.
-#      4. `MARKET_PULSE_NEWS_ENABLED`를 true로 바꾸거나 지우고(기본 켜짐) 앱 환경을 다시 읽게 한다. 이 순간부터 펄스가 뉴스를
+#      4. SSM에 `MARKET_PULSE_ENABLED=true`(필요하면 `MARKET_EXPECTATIONS_ENABLED=true`)를 두고, 뉴스를 넘기려면 `MARKET_PULSE_NEWS_ENABLED=true`도 두어 앱 환경을 다시 읽게 한다. 이 순간부터 펄스가 뉴스를
 #         맡고 `seo-prewarm`은 `articles`·`kr`만 적재한다. 펄스는 적재한 카테고리마다 `seo-prewarm`이 읽는 신선도 표식
 #         (`markCronIngested`)도 남겨서, 스위치를 다시 내려도 3시간 간격이 어긋나지 않는다.
-#    기본 켜짐인 채로 먼저 배포하면(2번을 건너뛰면) 규칙을 만들기 전까지 뉴스 4종 적재가 비므로 그렇게 하지 않는다.
+#    규칙을 만들기 전에 스위치를 켜면(3번을 건너뛰면) 뉴스 4종 적재가 비므로 그렇게 하지 않는다.
 #
 # 사용법:
 #     bash infra/aws/25-market-pulse-cron.sh

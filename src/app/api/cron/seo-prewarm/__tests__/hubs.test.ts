@@ -233,8 +233,9 @@ function allSucceed(): void {
     mocks.selectAggregateNewsItems.mockReturnValue([NEWS_ROW]);
     mocks.isCronIngestedRecently.mockResolvedValue(false);
     mocks.markCronIngested.mockResolvedValue(undefined);
-    // 기본은 `market-pulse`가 뉴스를 맡지 않는 구성이다 — 이 파일의 기존 계약(전 카테고리 적재)이 그대로 서야 한다.
-    vi.stubEnv('MARKET_PULSE_NEWS_ENABLED', 'false');
+    // 기본은 `market-pulse`가 뉴스를 맡지 않는 구성이다(두 스위치 모두 미설정 = 꺼짐) — 전 카테고리 적재가 그대로 서야 한다.
+    vi.stubEnv('MARKET_PULSE_ENABLED', undefined);
+    vi.stubEnv('MARKET_PULSE_NEWS_ENABLED', undefined);
     mocks.ingestMarketNewsCategory.mockResolvedValue({
         status: 'ok',
         fetched: 1,
@@ -672,8 +673,8 @@ describe('runHubPrewarm — 뉴스 카테고리 적재', () => {
         const PULSE_OWNED = ['general', 'stock', 'crypto', 'forex'];
 
         beforeEach(() => {
-            vi.stubEnv('MARKET_PULSE_ENABLED', '');
-            vi.stubEnv('MARKET_PULSE_NEWS_ENABLED', '');
+            vi.stubEnv('MARKET_PULSE_ENABLED', 'true');
+            vi.stubEnv('MARKET_PULSE_NEWS_ENABLED', 'true');
         });
 
         afterEach(() => vi.unstubAllEnvs());
@@ -738,6 +739,30 @@ describe('runHubPrewarm — 뉴스 카테고리 적재', () => {
                     ([category]) => category
                 )
             ).toContain('kr');
+        });
+
+        it('아무 스위치도 설정하지 않으면(기본) 미국 뉴스 카테고리를 포함해 모두 여기서 적재한다', async () => {
+            vi.unstubAllEnvs();
+
+            await runHubPrewarm();
+
+            const ingested = mocks.ingestMarketNewsCategory.mock.calls.map(
+                ([category]) => category
+            );
+            expect(ingested).toEqual(categories);
+            for (const category of PULSE_OWNED) {
+                expect(ingested).toContain(category);
+            }
+        });
+
+        it('본체만 켜고 뉴스 스위치는 설정하지 않으면 모든 카테고리를 여기서 적재한다', async () => {
+            vi.stubEnv('MARKET_PULSE_NEWS_ENABLED', undefined);
+
+            await runHubPrewarm();
+
+            expect(mocks.ingestMarketNewsCategory).toHaveBeenCalledTimes(
+                categories.length
+            );
         });
 
         it('뉴스 스위치만 꺼지면 모든 카테고리를 여기서 적재한다', async () => {

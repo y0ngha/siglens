@@ -71,7 +71,7 @@ describe('PATCH /api/cron/market-pulse', () => {
         expect(options.leaseTtlSeconds).toBeLessThan(15 * 60);
     });
 
-    it('킬 스위치가 꺼지면 의존성을 만들거나 부르지 않고 skipped를 돌려준다', async () => {
+    it('스위치가 꺼져 있으면 의존성을 만들거나 부르지 않고 skipped를 돌려준다', async () => {
         vi.mocked(isMarketPulseEnabled).mockReturnValue(false);
         await PATCH(request());
 
