@@ -307,6 +307,11 @@ export interface KrCloseSnapshotV1 {
     investorFlows?: KrInvestorFlowRow[];
     /** 코스피 200 선물(그 세션 정규장 종가, 전일 정산가 대비). 출처를 못 읽었거나 시각이 세션 밖이면 필드가 없다. */
     futures?: QuoteRow[];
+    /**
+     * 글을 쓸 때 활성이던 한국 공개 이슈(최대 3건). 미국 글의 `activeIssues`와 같은 규칙이다: 이슈가 없거나 못 읽었거나
+     * 한국 이슈 단계(`MARKET_ISSUES_KR_ENABLED`)가 꺼졌으면 필드가 없다. 선택 필드라 옛 행이 그대로 유효하다.
+     */
+    activeIssues?: SnapshotActiveIssue[];
     /** 그 세션에 발표된 한국 지표(중요도 Medium·High, 실제값 있음). */
     releasedToday: CalendarRow[];
     nextSession: KrNextSession;
@@ -339,6 +344,8 @@ export interface KrPreopenSnapshotV1 {
     investorFlows?: KrInvestorFlowRow[];
     /** 코스피 200 선물(야간·정규장 마지막 체결, 전일 정산가 대비). `asOf`가 체결 시각이다. 못 읽었거나 시각이 창 밖이면 필드가 없다. */
     futures?: QuoteRow[];
+    /** 글을 쓸 때 활성이던 한국 공개 이슈(최대 3건). 마감 글의 `activeIssues`와 같은 규칙: 없거나 못 읽었으면 필드가 없다. */
+    activeIssues?: SnapshotActiveIssue[];
     /** 오늘 일정. `date`는 `sessionDate`와 같다. */
     today: KrNextSession;
     previousClose: SnapshotPreviousClose | null;

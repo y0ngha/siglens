@@ -98,6 +98,16 @@
                         "threshold": 0.2,
                         "unit": "pct"
                     },
+                    "^KS11": {
+                        "name": "KOSPI",
+                        "threshold": 0.3,
+                        "unit": "pct"
+                    },
+                    "^KQ11": {
+                        "name": "KOSDAQ",
+                        "threshold": 0.4,
+                        "unit": "pct"
+                    },
                     "CL=F": {
                         "name": "WTI crude oil",
                         "threshold": 0.6,
@@ -278,6 +288,16 @@
                     "KRW=X": {
                         "name": "USD/KRW",
                         "threshold": 0.2,
+                        "unit": "pct"
+                    },
+                    "^KS11": {
+                        "name": "KOSPI",
+                        "threshold": 0.3,
+                        "unit": "pct"
+                    },
+                    "^KQ11": {
+                        "name": "KOSDAQ",
+                        "threshold": 0.4,
                         "unit": "pct"
                     },
                     "CL=F": {

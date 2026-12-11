@@ -18,6 +18,7 @@ import type { IssueLabelTranslator } from '@/entities/market-issue/lib/issueReac
 import type { CalendarRow } from '@/entities/market-issue/lib/scheduledReleases';
 import type { IngestMarketNewsCategoryResult } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import type { IndexNowQueueEntry } from '@/shared/api/indexNowQueue';
+import type { MarketIssueMarket } from '@/shared/config/marketIssues';
 import type { EmailMessage } from '@/shared/email/types';
 
 /** 한 지표의 시세 — FMP·Yahoo 어느 쪽에서 왔든 같은 모양으로 맞춘다. */
@@ -43,12 +44,18 @@ export interface SnapshotFailureTracker {
     releaseDailyAlert(now: Date): Promise<void>;
 }
 
+/** 하루 카운터의 한 몫. 생략하면 전체(미국·한국 합)다. */
+export type NewsBudgetScope = 'kr';
+
 /** 뉴스 보강(LLM) 하루 상한을 세는 카운터. Redis가 없으면 상한 없이 tick별 한도만 적용된다. */
 export interface NewsAnalyzeBudget {
-    /** 그날(UTC) 이미 보강한 기사 수. 모르면(Redis 없음·장애) 0. */
-    used(now: Date): Promise<number>;
-    /** 보강한 기사 수를 더한다. 실패는 삼킨다. */
-    record(now: Date, count: number): Promise<void>;
+    /**
+     * 그날(UTC) 이미 보강한 기사 수. 모르면(Redis 없음·장애) 0. `scope`가 `'kr'`이면 그중 한국 뉴스가 쓴 몫만 센다
+     * (전체 카운터에는 한국 몫도 들어 있다).
+     */
+    used(now: Date, scope?: NewsBudgetScope): Promise<number>;
+    /** 보강한 기사 수를 더한다. `'kr'`은 한국 카운터와 전체 카운터에 함께 더한다. 실패는 삼킨다. */
+    record(now: Date, count: number, scope?: NewsBudgetScope): Promise<void>;
 }
 
 export type OperatorNotifier = (
@@ -94,6 +101,11 @@ export interface ExpectationsDeps {
 export interface IssuesDeps {
     /** `MARKET_ISSUES_ENABLED` — 기본 꺼짐. 검증이 끝나 켜기 전에는 단계 전체를 요청 없이 건너뛴다. */
     isEnabled(): boolean;
+    /**
+     * `MARKET_ISSUES_KR_ENABLED` — 기본 꺼짐. 켜지면 한국 시장의 묶기·판정이 돌고 한국 뉴스(`kr`)를 이 크론이 적재한다
+     * (`isEnabled`가 꺼져 있으면 함께 꺼진 값이다).
+     */
+    isKrEnabled(): boolean;
     repo: Pick<
         MarketIssueRepository,
         | 'findOpen'
@@ -107,8 +119,12 @@ export interface IssuesDeps {
         | 'saveBriefAttempt'
         | 'listPublicSince'
     >;
-    /** 시장 전체 일반 피드의 후보 기사(`market_news`, 범위 `market`·주제 `other` 아님)를 `[since, until]`에서 읽는다. */
+    /**
+     * 그 시장 일반 피드의 후보 기사(`market_news`, 범위 `market`·주제 `other` 아님)를 `[since, until]`에서 읽는다. 미국은
+     * 일반 피드(`__NEWS_GENERAL__`), 한국은 네이버 시장 피드(`__NEWS_KR__`)다.
+     */
     listWindowArticles: (
+        market: MarketIssueMarket,
         since: Date,
         until: Date
     ) => ReturnType<MarketIssueRepository['listWindowArticles']>;
@@ -187,8 +203,11 @@ export interface MarketPulseDeps {
     issueOdds: IssueOddsDeps;
 }
 
-/** 이 크론이 맡는 FMP 뉴스 카테고리. `articles`·`kr`는 `seo-prewarm`에 남는다. */
-export type PulseNewsCategory = 'general' | 'stock' | 'crypto' | 'forex';
+/**
+ * 이 크론이 맡는 뉴스 카테고리. FMP 네 개는 늘 맡고, `kr`(네이버 시장 뉴스)은 `MARKET_ISSUES_KR_ENABLED`가 켜졌을 때만 맡는다
+ * (`isKrEnabled`). `articles`는 `seo-prewarm`에 남는다.
+ */
+export type PulseNewsCategory = 'general' | 'stock' | 'crypto' | 'forex' | 'kr';
 
 export type StepResult<T extends object = object> =
     | ({ status: 'ok' } & T)

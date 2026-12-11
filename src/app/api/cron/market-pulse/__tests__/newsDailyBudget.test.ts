@@ -68,6 +68,25 @@ describe('createRedisNewsBudget', () => {
         expect(mocks.exec).toHaveBeenCalledTimes(1);
     });
 
+    it('한국 몫은 한국 키를 읽고, 기록은 전체와 한국 키에 함께 더한다', async () => {
+        mocks.get.mockResolvedValue(7);
+        const budget = createRedisNewsBudget();
+
+        await expect(budget.used(NOW, 'kr')).resolves.toBe(7);
+        expect(mocks.get).toHaveBeenCalledWith(
+            'market-pulse:news-analyzed:kr:2026-12-10'
+        );
+
+        await budget.record(NOW, 4, 'kr');
+
+        expect(mocks.incrby).toHaveBeenCalledWith(KEY, 4);
+        expect(mocks.incrby).toHaveBeenCalledWith(
+            'market-pulse:news-analyzed:kr:2026-12-10',
+            4
+        );
+        expect(mocks.exec).toHaveBeenCalledTimes(1);
+    });
+
     it('보강이 0건이면 기록하지 않는다', async () => {
         await createRedisNewsBudget().record(NOW, 0);
 

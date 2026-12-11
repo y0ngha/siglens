@@ -778,7 +778,7 @@ describe('getMarketOverviewTool', () => {
 
         expect(result.activeIssues).toEqual(issues);
         expect(result.latestArticle).toEqual(article);
-        expect(activeIssues).toHaveBeenCalledWith('get_market_overview');
+        expect(activeIssues).toHaveBeenCalledWith('get_market_overview', 'us');
         expect(latestArticle).toHaveBeenCalledWith('get_market_overview');
     });
 

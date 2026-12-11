@@ -34,6 +34,8 @@ const INSTRUMENT_LABEL: Record<MacroInstrument, string> = {
     '2YY=F': 'US 2-year yield',
     'DX-Y.NYB': 'US dollar index',
     'KRW=X': 'USD/KRW',
+    '^KS11': 'KOSPI',
+    '^KQ11': 'KOSDAQ',
     'CL=F': 'WTI crude oil',
     'NG=F': 'Natural gas',
 };

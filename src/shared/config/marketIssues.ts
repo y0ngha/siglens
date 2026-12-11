@@ -7,8 +7,9 @@ import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from './time';
  * 어떤 창으로 재는가)만 둔다. 값의 근거는 2026-11-13~12-10 뉴스를 15분마다 다시 돌려 본 재생이다(기준 시세 60분 전, 닫힌 시장, 하위 브랜드 합치기 등).
  */
 
-/** 이슈를 묶는 시장. 지금은 미국 일반 피드뿐이다(한국은 별도 피드·지표라 후속). */
-export const MARKET_ISSUE_MARKET = 'us';
+/** 이슈를 묶는 시장. `market_issues.market` 열의 값이다. 한국은 `MARKET_ISSUES_KR_ENABLED`로 따로 켠다. */
+export const MARKET_ISSUE_MARKETS = ['us', 'kr'] as const;
+export type MarketIssueMarket = (typeof MARKET_ISSUE_MARKETS)[number];
 
 /**
  * 반응을 재는 지표 → `macro_snapshots`의 종목. core 반응 지표 10개와 1:1이다(코스피·코스닥은 한국 이슈에서만 읽는다).
@@ -27,6 +28,49 @@ export const MARKET_ISSUE_REACTION_INSTRUMENTS: Readonly<
     usdkrw: 'KRW=X',
     kospi: '^KS11',
     kosdaq: '^KQ11',
+};
+
+/**
+ * 시장별로 재는 반응 지표. 미국은 코스피·코스닥을 읽지 않는다(core도 미국 판정에서 무시한다). 한국은 자기 지수 선물(코스피 200
+ * 선물)을 시세 슬롯에 두지 않아 `index_futures`를 빼고(미국 S&P 500 선물 값을 한국 선물로 읽으면 안 된다), 지수 둘과 원/달러에
+ * 글로벌 지표(VIX·금리·달러·유가·금·비트코인, core가 한국 판정에도 미국 값을 쓴다)를 더한다.
+ */
+export const MARKET_ISSUE_REACTION_METRICS: Readonly<
+    Record<MarketIssueMarket, readonly MarketIssueReactionMetric[]>
+> = {
+    us: [
+        'index_futures',
+        'vix',
+        'us10y',
+        'dxy',
+        'wti',
+        'gold',
+        'btc',
+        'usdkrw',
+    ],
+    kr: [
+        'kospi',
+        'kosdaq',
+        'usdkrw',
+        'vix',
+        'us10y',
+        'dxy',
+        'wti',
+        'gold',
+        'btc',
+    ],
+};
+
+/**
+ * "열려 있는 시장이 있는가"(`marketsClosed`의 반대)를 가르는 지표. 미국은 비트코인 말고 보도 뒤 시세가 있는 지표 어느 것이든이다
+ * (선물·환율이 거의 쉬지 않는다). 한국은 **한국 거래소의 지수 둘**만 본다: 장이 닫힌 밤에는 환율·글로벌 선물이 움직여도 한국
+ * 사건의 반응으로 읽지 않고 후보로 두었다가 다음 장 시작에 다시 잰다.
+ */
+export const MARKET_ISSUE_OPEN_GATE_METRICS: Readonly<
+    Record<MarketIssueMarket, readonly MarketIssueReactionMetric[]>
+> = {
+    us: ['index_futures', 'vix', 'us10y', 'dxy', 'wti', 'gold', 'usdkrw'],
+    kr: ['kospi', 'kosdaq'],
 };
 
 /**
@@ -67,6 +111,12 @@ export const MARKET_ISSUE_WINDOW_ARTICLE_LIMIT = 1000;
 
 /** `issues` 단계의 시간 상한(밀리초). 넘으면 새 묶음을 시작하지 않고 끝낸다. 락 TTL(14분) 안에 들어가도록 짧게 둔다. */
 export const MARKET_ISSUE_STEP_BUDGET_MS = 90 * MS_PER_SECOND;
+
+/**
+ * 미국 단계가 공용 시간 상한(`MARKET_ISSUE_STEP_BUDGET_MS`)을 다 써도 한국 단계가 최소로 보장받는 시간. 하드 마감은 이 몫보다
+ * 우선한다.
+ */
+export const MARKET_ISSUE_KR_MIN_STEP_MS = 20 * MS_PER_SECOND;
 
 /** 브리프를 한 tick에 쓰는 이슈 수 상한. 피크(`isDeepSeekPeak`)에는 한 건으로 줄여 호출 수를 낮춘다(뉴스 보강과 같은 원칙). */
 export const MARKET_ISSUE_BRIEF_PER_TICK = 2;

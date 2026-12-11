@@ -3199,6 +3199,7 @@
             "linkExpectations": "View market expectations",
             "linkGuide": "Read the {title} explainer",
             "linkMarketDaily": "View the US market close recap",
+            "linkMarketKr": "View the Korean market overview",
             "linkNews": "View market news",
             "opensNewWindow": "Opens in a new window",
             "askQuestion": "How did {title} affect the market?",

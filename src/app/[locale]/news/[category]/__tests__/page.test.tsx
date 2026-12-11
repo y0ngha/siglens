@@ -50,13 +50,19 @@ vi.mock('@/widgets/market-news/MarketNewsList', () => ({
 
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 
+// 활성 이슈 띠(한국 증시 화면만)는 데이터 캐시 읽기라 목으로 갈아 끼운다.
+const mockLoadActiveIssueSummaries = vi.hoisted(() => vi.fn());
+vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
+    loadActiveIssueSummaries: mockLoadActiveIssueSummaries,
+}));
+
 // 로더 실패(null) 렌더가 revalidate를 300초로 낮추는 헬퍼 — 실제 `unstable_cache`는 렌더 스토어가 필요하다.
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade: vi.fn(async () => undefined),
 }));
 
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { staticSymbolCache } from '@/shared/cache/staticSymbolCache';
 import { INDEXABLE_PAGE_ROBOTS } from '@/shared/test-utils/indexablePageRobots';
@@ -152,6 +158,58 @@ describe('/news/[category] generateMetadata는', () => {
         });
 
         expect(shortenRevalidateForRuntimeDegrade).not.toHaveBeenCalled();
+    });
+});
+
+describe('/news/[category] 활성 이슈 띠', () => {
+    beforeEach(() => {
+        mockLoadActiveIssueSummaries.mockReset().mockResolvedValue([]);
+    });
+
+    it('한국 증시 화면은 한국 시장 이슈만 읽어 띠로 그린다', async () => {
+        mockLoadActiveIssueSummaries.mockResolvedValue([
+            {
+                slug: 'kr-bok-20261210',
+                titleKo: '한국은행 기준금리 동결',
+                summaryKo: '기준금리를 동결했어요.',
+                lastSeen: '2026-12-10T05:00:00.000Z',
+                indexable: true,
+            },
+        ]);
+
+        render(
+            await CategoryNewsPage({
+                params: Promise.resolve({ locale: 'ko', category: 'kr' }),
+            })
+        );
+
+        expect(mockLoadActiveIssueSummaries).toHaveBeenCalledTimes(1);
+        expect(mockLoadActiveIssueSummaries).toHaveBeenCalledWith('kr');
+        expect(
+            screen.getByRole('link', { name: /한국은행 기준금리 동결/ })
+        ).toHaveAttribute('href', '/market/issues/kr-bok-20261210');
+    });
+
+    it('한국 이슈가 없으면 띠 자리도 없다', async () => {
+        const { container } = render(
+            await CategoryNewsPage({
+                params: Promise.resolve({ locale: 'ko', category: 'kr' }),
+            })
+        );
+
+        expect(
+            container.querySelector('#news-category-active-issues')
+        ).toBeNull();
+    });
+
+    it('다른 카테고리(미국·암호화폐) 화면은 이슈를 읽지도 띠를 두지도 않는다', async () => {
+        render(
+            await CategoryNewsPage({
+                params: Promise.resolve({ locale: 'ko', category: 'general' }),
+            })
+        );
+
+        expect(mockLoadActiveIssueSummaries).not.toHaveBeenCalled();
     });
 });
 

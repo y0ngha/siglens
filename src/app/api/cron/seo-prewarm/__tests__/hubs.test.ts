@@ -699,6 +699,47 @@ describe('runHubPrewarm — 뉴스 카테고리 적재', () => {
             expect(result.failed).toBe(0);
         });
 
+        it('한국 이슈 단계가 켜지면 kr도 펄스가 맡아 여기서는 적재하지 않는다(이중 적재 금지)', async () => {
+            vi.stubEnv('MARKET_ISSUES_ENABLED', 'true');
+            vi.stubEnv('MARKET_ISSUES_KR_ENABLED', 'true');
+
+            await runHubPrewarm();
+
+            const ingested = mocks.ingestMarketNewsCategory.mock.calls.map(
+                ([category]) => category
+            );
+            expect(ingested).not.toContain('kr');
+            expect(ingested).toEqual(
+                categories.filter(c => ![...PULSE_OWNED, 'kr'].includes(c))
+            );
+        });
+
+        it('한국 단계가 켜져도 펄스 뉴스 스위치가 꺼지면 kr을 여기서 적재한다', async () => {
+            vi.stubEnv('MARKET_ISSUES_ENABLED', 'true');
+            vi.stubEnv('MARKET_ISSUES_KR_ENABLED', 'true');
+            vi.stubEnv('MARKET_PULSE_NEWS_ENABLED', 'false');
+
+            await runHubPrewarm();
+
+            expect(
+                mocks.ingestMarketNewsCategory.mock.calls.map(
+                    ([category]) => category
+                )
+            ).toContain('kr');
+        });
+
+        it('한국 이슈 스위치만 켜지고 미국 이슈 단계가 꺼져 있으면 kr은 계속 여기서 적재한다', async () => {
+            vi.stubEnv('MARKET_ISSUES_KR_ENABLED', 'true');
+
+            await runHubPrewarm();
+
+            expect(
+                mocks.ingestMarketNewsCategory.mock.calls.map(
+                    ([category]) => category
+                )
+            ).toContain('kr');
+        });
+
         it('뉴스 스위치만 꺼지면 모든 카테고리를 여기서 적재한다', async () => {
             vi.stubEnv('MARKET_PULSE_NEWS_ENABLED', 'false');
 

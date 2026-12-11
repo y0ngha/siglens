@@ -203,7 +203,7 @@ describe('loadActiveIssuesStatic', () => {
     it('검증된 활성 이슈의 작은 모양만 담고, 목록 태그·24시간 수명으로 캐시한다', async () => {
         listActivePublic.mockResolvedValue([issueRecord()]);
 
-        const load = await loadActiveIssuesStatic();
+        const load = await loadActiveIssuesStatic('us');
 
         expect(load).toEqual({
             status: 'found',
@@ -223,13 +223,17 @@ describe('loadActiveIssuesStatic', () => {
             tags: [MARKET_ISSUES_CACHE_TAG],
         });
         expect(SECONDS_PER_DAY).toBe(86_400);
-        expect(listActivePublic).toHaveBeenCalledWith(3, expect.any(Date));
+        expect(listActivePublic).toHaveBeenCalledWith(
+            'us',
+            3,
+            expect.any(Date)
+        );
     });
 
     it('이슈가 없으면 빈 배열로 found이고, 캐시에는 { items: [] } 값이 저장된다(던지지 않는다)', async () => {
         listActivePublic.mockResolvedValue([]);
 
-        await expect(loadActiveIssuesStatic()).resolves.toEqual({
+        await expect(loadActiveIssuesStatic('us')).resolves.toEqual({
             status: 'found',
             value: [],
         });
@@ -243,7 +247,7 @@ describe('loadActiveIssuesStatic', () => {
     it('DB가 던지면 degraded이고 빈 배열(found)로 오인하지 않는다', async () => {
         listActivePublic.mockRejectedValue(new Error('db down'));
 
-        await expect(loadActiveIssuesStatic()).resolves.toEqual({
+        await expect(loadActiveIssuesStatic('us')).resolves.toEqual({
             status: 'degraded',
         });
     });
@@ -254,7 +258,7 @@ describe('loadActiveIssuesStatic', () => {
             issueRecord(),
         ]);
 
-        const load = await loadActiveIssuesStatic();
+        const load = await loadActiveIssuesStatic('us');
 
         expect(load.status === 'found' && load.value.map(i => i.slug)).toEqual([
             ISSUE_SLUG,
@@ -266,15 +270,15 @@ describe('loadActiveIssueSummaries', () => {
     it('읽으면 이슈 배열을 준다', async () => {
         listActivePublic.mockResolvedValue([issueRecord()]);
 
-        await expect(loadActiveIssueSummaries()).resolves.toHaveLength(1);
+        await expect(loadActiveIssueSummaries('us')).resolves.toHaveLength(1);
     });
 
     it('없거나 읽지 못하면 빈 배열이다(띠만 빠진다)', async () => {
         listActivePublic.mockResolvedValue([]);
-        await expect(loadActiveIssueSummaries()).resolves.toEqual([]);
+        await expect(loadActiveIssueSummaries('us')).resolves.toEqual([]);
 
         listActivePublic.mockRejectedValue(new Error('db'));
-        await expect(loadActiveIssueSummaries()).resolves.toEqual([]);
+        await expect(loadActiveIssueSummaries('us')).resolves.toEqual([]);
     });
 });
 
@@ -282,7 +286,7 @@ describe('loadPublicIssueSlugsStatic', () => {
     it('공개 슬러그를 목록 태그·24시간 수명으로 캐시한다(띠가 놓인 페이지의 주기를 끌어내리지 않는다)', async () => {
         listPublicSlugs.mockResolvedValue([ISSUE_SLUG, 'retired-20261201']);
 
-        await expect(loadPublicIssueSlugsStatic()).resolves.toEqual({
+        await expect(loadPublicIssueSlugsStatic('us')).resolves.toEqual({
             status: 'found',
             value: [ISSUE_SLUG, 'retired-20261201'],
         });
@@ -294,18 +298,18 @@ describe('loadPublicIssueSlugsStatic', () => {
 
     it('읽으면 집합이고, 읽지 못하면 null이다(빈 집합으로 오인하지 않는다)', async () => {
         listPublicSlugs.mockResolvedValue([ISSUE_SLUG]);
-        await expect(loadPublicIssueSlugSet()).resolves.toEqual(
+        await expect(loadPublicIssueSlugSet('us')).resolves.toEqual(
             new Set([ISSUE_SLUG])
         );
 
         listPublicSlugs.mockRejectedValue(new Error('db'));
-        await expect(loadPublicIssueSlugSet()).resolves.toBeNull();
+        await expect(loadPublicIssueSlugSet('us')).resolves.toBeNull();
     });
 
     it('공개 이슈가 하나도 없으면 빈 집합이다', async () => {
         listPublicSlugs.mockResolvedValue([]);
 
-        await expect(loadPublicIssueSlugSet()).resolves.toEqual(new Set());
+        await expect(loadPublicIssueSlugSet('us')).resolves.toEqual(new Set());
     });
 });
 
@@ -317,7 +321,7 @@ describe('loadIssueSitemapItemsStatic', () => {
             unbriefedIssueRecord({ slug: 'unbriefed-20261210' }),
         ]);
 
-        const load = await loadIssueSitemapItemsStatic('2026-09-11');
+        const load = await loadIssueSitemapItemsStatic('us', '2026-09-11');
 
         expect(load).toEqual({
             status: 'found',
@@ -331,6 +335,7 @@ describe('loadIssueSitemapItemsStatic', () => {
             SECONDS_PER_QUARTER_DAY
         );
         expect(listPublicSince).toHaveBeenCalledWith(
+            'us',
             new Date('2026-09-11T00:00:00Z'),
             500
         );
@@ -340,8 +345,44 @@ describe('loadIssueSitemapItemsStatic', () => {
         listPublicSince.mockResolvedValue([issueRecord({ outletCount: 1 })]);
 
         await expect(
-            loadIssueSitemapItemsStatic('2026-09-12')
+            loadIssueSitemapItemsStatic('us', '2026-09-12')
         ).resolves.toEqual({ status: 'found', value: [] });
         expect(unstableCacheCalls).toHaveLength(1);
+    });
+});
+
+describe('시장별 읽기: 한국 이슈가 미국 화면에 오르지 않는다', () => {
+    it('활성 이슈는 요청한 시장으로만 읽고 캐시 키에 시장이 들어 있다', async () => {
+        listActivePublic.mockResolvedValue([]);
+
+        await loadActiveIssuesStatic('kr');
+        await loadActiveIssuesStatic('us');
+
+        expect(listActivePublic.mock.calls.map(call => call[0])).toEqual([
+            'kr',
+            'us',
+        ]);
+        expect(unstableCacheCalls[0]?.keyParts).toContain('kr');
+        expect(unstableCacheCalls[1]?.keyParts).toContain('us');
+        expect(unstableCacheCalls[0]?.keyParts).not.toEqual(
+            unstableCacheCalls[1]?.keyParts
+        );
+    });
+
+    it('공개 슬러그와 사이트맵 목록도 시장을 명시해 읽고 키가 갈린다', async () => {
+        listPublicSlugs.mockResolvedValue([]);
+        listPublicSince.mockResolvedValue([]);
+
+        await loadPublicIssueSlugsStatic('kr');
+        await loadIssueSitemapItemsStatic('kr', '2026-12-01');
+
+        expect(listPublicSlugs).toHaveBeenCalledWith('kr', expect.any(Number));
+        expect(listPublicSince).toHaveBeenCalledWith(
+            'kr',
+            new Date('2026-12-01T00:00:00Z'),
+            500
+        );
+        expect(unstableCacheCalls[0]?.keyParts).toContain('kr');
+        expect(unstableCacheCalls[1]?.keyParts).toContain('kr');
     });
 });

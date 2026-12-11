@@ -225,6 +225,7 @@ describe('evaluateIssueCluster', () => {
 
     it('서로 다른 매체 3곳과 지수 선물 반응이 기준을 넘으면 통과한다', () => {
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(threeOutlets()),
             issue: null,
             anchor,
@@ -244,6 +245,7 @@ describe('evaluateIssueCluster', () => {
     it('CNBC 하위 브랜드 세 곳은 한 매체라 반응이 커도 통과하지 못한다', () => {
         const brands = ['CNBC', 'CNBC Television', 'CNBC International TV'];
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(
                 brands.map((outlet, i) =>
                     article({ minutesAgo: 90 - i * 10, outlet })
@@ -265,6 +267,7 @@ describe('evaluateIssueCluster', () => {
 
     it('반응이 기준에 못 미치면 기각한다', () => {
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(threeOutlets()),
             issue: null,
             anchor,
@@ -282,6 +285,7 @@ describe('evaluateIssueCluster', () => {
             kind: 'cpi',
         };
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(
                 threeOutlets({ eventKey: 'us-cpi-november-2026' })
             ),
@@ -303,6 +307,7 @@ describe('evaluateIssueCluster', () => {
             kind: 'cpi',
         };
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(threeOutlets({ eventKey: 'us-ppi-2026-11' })),
             issue: null,
             anchor,
@@ -334,6 +339,7 @@ describe('evaluateIssueCluster', () => {
             }),
         ];
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(withExchange),
             issue: null,
             anchor,
@@ -349,6 +355,7 @@ describe('evaluateIssueCluster', () => {
     it('제도 변경이라도 거래소·감독기관 발행 기사가 없으면 공식 출처가 아니다', () => {
         const mediaOnly = threeOutlets({ topic: 'market_structure' });
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(mediaOnly),
             issue: null,
             anchor,
@@ -362,6 +369,7 @@ describe('evaluateIssueCluster', () => {
 
     it('다른 주제 묶음에 거래소 발행 기사가 있어도 공식 출처로 치지 않는다', () => {
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster([
                 article({ minutesAgo: 90, outlet: 'SEC', topic: 'fiscal' }),
                 article({ minutesAgo: 80, outlet: 'Reuters', topic: 'fiscal' }),
@@ -379,6 +387,7 @@ describe('evaluateIssueCluster', () => {
 
     it('닫힌 시장의 사건은 후보로 두고 비트코인만 읽는다', () => {
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(threeOutlets()),
             issue: null,
             anchor,
@@ -392,6 +401,7 @@ describe('evaluateIssueCluster', () => {
 
     it('발행된 이슈는 저장된 peak을 previous로 받아 반응이 1.5배를 넘으면 확대한다', () => {
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(
                 threeOutlets({ eventKey: 'us-cpi-november-2026' }),
                 {
@@ -412,6 +422,7 @@ describe('evaluateIssueCluster', () => {
 
     it('저장된 peak의 절반 아래로 가라앉으면 완화한다', () => {
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(threeOutlets(), { issueId: 'issue-1' }),
             issue: issueRecord({
                 verification: {
@@ -432,6 +443,7 @@ describe('evaluateIssueCluster', () => {
 
     it('peak이 없는 옛 행은 0으로 읽어 같은 국면을 유지한다', () => {
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(threeOutlets(), { issueId: 'issue-1' }),
             issue: issueRecord({
                 verification: {
@@ -451,6 +463,7 @@ describe('evaluateIssueCluster', () => {
 
     it('후보 이슈는 previous 없이 처음부터 판정한다(반응이 없으면 지속으로 통과하지 않는다)', () => {
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(threeOutlets(), { issueId: 'issue-1' }),
             issue: issueRecord({ status: 'candidate' }),
             anchor,
@@ -465,6 +478,7 @@ describe('evaluateIssueCluster', () => {
 
     it('대표 사건 키는 저장된 키를, 마지막 기사 시각과 매체 수는 묶음 전체를 따른다', () => {
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster(threeOutlets({ eventKey: 'us-cpi-2026-11' }), {
                 issueId: 'issue-1',
             }),
@@ -483,6 +497,7 @@ describe('evaluateIssueCluster', () => {
 
     it('6시간보다 오래된 기사는 매체 게이트에서 core가 뺀다', () => {
         const decision = evaluateIssueCluster({
+            market: 'us',
             cluster: cluster([
                 article({ minutesAgo: 7 * 60, outlet: 'Reuters' }),
                 article({ minutesAgo: 7 * 60 - 5, outlet: 'WSJ' }),
@@ -498,5 +513,92 @@ describe('evaluateIssueCluster', () => {
         expect(decision.evaluation.reasons).toContain(
             'outlets_below_minimum:1'
         );
+    });
+});
+
+describe('evaluateIssueCluster: 한국 시장', () => {
+    const anchor = minutesAgo(90);
+    const krArticles = (): IssueClusterArticle[] => [
+        article({
+            minutesAgo: 90,
+            outlet: '한국경제',
+            topic: 'financial_system',
+        }),
+        article({
+            minutesAgo: 80,
+            outlet: '매일경제',
+            topic: 'financial_system',
+        }),
+        article({
+            minutesAgo: 70,
+            outlet: '연합뉴스',
+            topic: 'financial_system',
+        }),
+    ];
+
+    it('코스피가 1% 넘게 움직이면 한국 판정으로 통과한다', () => {
+        const decision = evaluateIssueCluster({
+            market: 'kr',
+            cluster: cluster(krArticles()),
+            issue: null,
+            anchor,
+            releases: [],
+            series: series(anchor, { kospi: 98.5 }),
+            now: NOW,
+        });
+
+        expect(decision.evaluation.verdict).toBe('pass');
+        expect(decision.reactions.map(r => r.metric)).toEqual(['kospi']);
+    });
+
+    it('같은 코스피 -0.9%는 미국 판정에는 의미 없는 값이라 기각이고, 한국 임계값에도 못 미친다', () => {
+        const decision = evaluateIssueCluster({
+            market: 'kr',
+            cluster: cluster(krArticles()),
+            issue: null,
+            anchor,
+            releases: [],
+            series: series(anchor, { kospi: 99.1 }),
+            now: NOW,
+        });
+
+        expect(decision.evaluation.verdict).toBe('reject');
+    });
+
+    it('미국 판정은 코스피 반응을 무시한다(한국 한 지표로 미국 이슈가 통과하지 않는다)', () => {
+        const decision = evaluateIssueCluster({
+            market: 'us',
+            cluster: cluster(krArticles()),
+            issue: null,
+            anchor,
+            releases: [],
+            series: series(anchor, { kospi: 95 }),
+            now: NOW,
+        });
+
+        expect(decision.evaluation.verdict).not.toBe('pass');
+        expect(decision.reactions).toEqual([]);
+    });
+
+    it('금통위 일정에 기댄 통화정책 묶음은 반응 없이 통과한다', () => {
+        const bokAt = new Date(NOW.getTime() - 120 * MIN);
+        const decision = evaluateIssueCluster({
+            market: 'kr',
+            cluster: cluster(
+                krArticles().map(item => ({
+                    ...item,
+                    topic: 'monetary_policy' as const,
+                    eventKey: 'bok-rate-decision-2026-12',
+                }))
+            ),
+            issue: null,
+            anchor,
+            releases: [{ at: bokAt, kind: 'bok' }],
+            series: {},
+            now: NOW,
+        });
+
+        expect(decision.scheduled).toBe(true);
+        expect(decision.evaluation.verdict).toBe('pass');
     });
 });

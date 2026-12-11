@@ -66,6 +66,7 @@ import {
     rssNewsSurface,
 } from '@/entities/rss-feed/model';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
+import { isMarketIssuesKrEnabled } from '@/shared/api/marketIssuesEnabled';
 import {
     isMarketPulseEnabled,
     isMarketPulseNewsEnabled,
@@ -523,7 +524,10 @@ function macroBriefingTarget(now: () => number): HubTarget {
  */
 const HUB_NEWS_CARD_LIMIT = 8;
 
-/** `market-pulse` 크론이 15분마다 적재하는 카테고리. `articles`·`kr`은 계속 여기서 적재한다. */
+/**
+ * `market-pulse` 크론이 15분마다 늘 적재하는 FMP 카테고리. `articles`는 계속 여기서 적재한다. `kr`은 한국 이슈 단계
+ * (`MARKET_ISSUES_KR_ENABLED`)가 켜졌을 때만 펄스가 맡는다(`isOwnedByMarketPulse`).
+ */
 const MARKET_PULSE_NEWS_CATEGORIES: ReadonlySet<NewsFeedCategoryId> = new Set([
     'general',
     'stock',
@@ -536,11 +540,10 @@ const MARKET_PULSE_NEWS_CATEGORIES: ReadonlySet<NewsFeedCategoryId> = new Set([
  * 펄스 크론이 아무것도 부르지 않으므로 여기서 계속 적재해야 뉴스가 멎지 않는다. 다이제스트는 어느 쪽이든 DB 기사로 굽는다.
  */
 function isOwnedByMarketPulse(category: NewsFeedCategoryId): boolean {
-    return (
-        MARKET_PULSE_NEWS_CATEGORIES.has(category) &&
-        isMarketPulseEnabled() &&
-        isMarketPulseNewsEnabled()
-    );
+    const owned =
+        MARKET_PULSE_NEWS_CATEGORIES.has(category) ||
+        (category === 'kr' && isMarketIssuesKrEnabled());
+    return owned && isMarketPulseEnabled() && isMarketPulseNewsEnabled();
 }
 
 /**

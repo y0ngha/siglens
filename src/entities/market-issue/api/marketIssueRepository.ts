@@ -14,6 +14,7 @@ import {
     sql,
     type SQL,
 } from 'drizzle-orm';
+import type { MarketIssueMarket } from '@/shared/config/marketIssues';
 import { HOURS_PER_DAY, MS_PER_HOUR } from '@/shared/config/time';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
 import { escapeLikePattern } from '@/shared/db/likePattern';
@@ -31,6 +32,7 @@ import {
     ISSUE_EXPLAINER_RETRY_GAP_MS,
 } from '../lib/issueExplainer';
 import { toIssueRecord, toIssueRecords } from '../lib/mapIssueRow';
+import { outletOfArticle } from '../lib/normalizeOutlet';
 import { MarketIssueRowError } from '../lib/parseIssueJson';
 import {
     MARKET_ISSUE_ACTIVE_LIMIT,
@@ -97,7 +99,10 @@ export interface MarketIssueRepository {
         input: MarketIssueClusterSaveInput
     ): Promise<MarketIssueClusterSaveResult>;
     /** 같은 시장의 열린 이슈(`candidate`·`published`, 마지막 기사가 48시간 안). 최근 순. 묶기 후보다. 깨진 행은 건너뛰고 로그를 남긴다. */
-    findOpen(market: string, now?: Date): Promise<MarketIssueRecord[]>;
+    findOpen(
+        market: MarketIssueMarket,
+        now?: Date
+    ): Promise<MarketIssueRecord[]>;
     /** 단건 읽기: 행이 깨졌으면 `MarketIssueRowError`를 던진다(목록과 달리 건너뛰지 않는다). */
     findBySlug(slug: string): Promise<MarketIssueRecord | null>;
     /**
@@ -107,23 +112,36 @@ export interface MarketIssueRepository {
      * `summaryKo`가 `null`이고 `verification.briefVerified`가 `false`인 이슈가 들어 있다. 독자에게 보이는 읽기(화면·
      * sitemap·메타)는 `briefVerified`가 참인 이슈만(또는 `summaryKo`가 `null`이 아닌 이슈만) 올려야 한다.
      */
-    listActive(limit?: number, now?: Date): Promise<MarketIssueRecord[]>;
+    listActive(
+        market: MarketIssueMarket,
+        limit?: number,
+        now?: Date
+    ): Promise<MarketIssueRecord[]>;
     /**
      * 독자에게 보일 활성 이슈: `listActive`와 같되 **브리프가 검증됐고 요약이 있는 것만** 거른 뒤 `limit`을 자른다(거름이
      * 자름보다 앞이라 미검증 이슈가 자리를 차지해 검증된 이슈가 밀려나지 않는다). 화면 띠·llms.txt가 읽는다.
      */
-    listActivePublic(limit?: number, now?: Date): Promise<MarketIssueRecord[]>;
+    listActivePublic(
+        market: MarketIssueMarket,
+        limit?: number,
+        now?: Date
+    ): Promise<MarketIssueRecord[]>;
     /**
      * 브리프가 아직 검증되지 않은 발행 이슈(마지막 기사가 48시간 안), 첫 보도가 빠른 순. 브리프 단계가 읽는다. 시도 간격·
      * 횟수 판정은 호출부(`isBriefDue`)가 한다.
      */
-    listNeedingBrief(limit: number, now?: Date): Promise<MarketIssueRecord[]>;
+    listNeedingBrief(
+        market: MarketIssueMarket,
+        limit: number,
+        now?: Date
+    ): Promise<MarketIssueRecord[]>;
     /**
      * 해설을 쓸 수 있는 이슈: 발행됐고 브리프가 검증됐고 주제가 `topics`이며 해설이 아직 없는 것, 마지막 기사가 `sinceDays`일
      * 안, 최근 순. 시도 횟수가 상한 전이고 마지막 시도 뒤 재시도 간격이 지난 것만 읽는다(`isExplainerDue`와 같은 판정을
      * SQL에서 해 `limit`이 대상이 아닌 최근 이슈로 차지 않게 한다). 공식 문서 주소가 있는지는 호출부가 가른다.
      */
     listNeedingExplainer(
+        market: MarketIssueMarket,
         topics: readonly MarketIssueTopic[],
         limit: number,
         now?: Date,
@@ -156,12 +174,19 @@ export interface MarketIssueRepository {
      * 공개된 이슈(발행됐거나 발행 뒤 내려갔고 브리프가 검증됨) 중 마지막 기사가 `since` 이후인 것, 최근 순. 사이트맵이
      * 읽는다. 색인 조건(매체·기사 수)은 호출부가 `isIssueIndexable`로 가른다.
      */
-    listPublicSince(since: Date, limit: number): Promise<MarketIssueRecord[]>;
+    listPublicSince(
+        market: MarketIssueMarket,
+        since: Date,
+        limit: number
+    ): Promise<MarketIssueRecord[]>;
     /**
      * `since` 이후에 만들어진 이슈 중 공개된 것(발행됐거나 발행 뒤 내려갔고 브리프가 검증됨)과, 그 기간에 내려간(`retired`
      * 로 바뀐) 이슈의 수. 주간 운영 메일이 읽는다.
      */
-    listWeeklyActivity(since: Date): Promise<{
+    listWeeklyActivity(
+        market: MarketIssueMarket,
+        since: Date
+    ): Promise<{
         published: MarketIssueRecord[];
         retiredCount: number;
     }>;
@@ -169,9 +194,16 @@ export interface MarketIssueRepository {
      * 지금 공개 상태인 이슈의 슬러그 전부(발행됐거나 발행 뒤 내려갔고 브리프가 검증됨), 최근 순 최대 `limit`건. 이미 나간
      * 글이 가리키는 이슈 링크가 아직 열리는지 가르는 데 쓴다. 기간 제한이 없어서 오래된 글의 링크도 판정할 수 있다.
      */
-    listPublicSlugs(limit: number): Promise<string[]>;
+    listPublicSlugs(
+        market: MarketIssueMarket,
+        limit: number
+    ): Promise<string[]>;
     /** 마지막 기사가 `quietHours`보다 오래된 `candidate`·`published`를 `retired`로 내린다. 내린 수를 돌려준다. */
-    retireQuiet(now: Date, quietHours?: number): Promise<number>;
+    retireQuiet(
+        market: MarketIssueMarket,
+        now: Date,
+        quietHours?: number
+    ): Promise<number>;
     /**
      * 이슈들에 이어진 기사(창 밖의 옛 기사까지 전부, 발행 시각 순). 묶기가 열린 이슈의 사건 키 목록·다수 주제를 만드는 데 쓴다.
      * 이슈 id 배열이 비면 DB를 부르지 않고 빈 배열이다.
@@ -395,7 +427,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
     }
 
     async findOpen(
-        market: string,
+        market: MarketIssueMarket,
         now: Date = new Date()
     ): Promise<MarketIssueRecord[]> {
         const rows = await withRetry(
@@ -433,6 +465,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
     }
 
     async listActive(
+        market: MarketIssueMarket,
         limit: number = MARKET_ISSUE_ACTIVE_LIMIT,
         now: Date = new Date()
     ): Promise<MarketIssueRecord[]> {
@@ -443,6 +476,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                     .from(marketIssues)
                     .where(
                         and(
+                            eq(marketIssues.market, market),
                             eq(marketIssues.status, 'published'),
                             gte(
                                 marketIssues.lastSeen,
@@ -458,6 +492,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
     }
 
     async listActivePublic(
+        market: MarketIssueMarket,
         limit: number = MARKET_ISSUE_ACTIVE_LIMIT,
         now: Date = new Date()
     ): Promise<MarketIssueRecord[]> {
@@ -468,6 +503,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                     .from(marketIssues)
                     .where(
                         and(
+                            eq(marketIssues.market, market),
                             eq(marketIssues.status, 'published'),
                             gte(
                                 marketIssues.lastSeen,
@@ -484,6 +520,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
     }
 
     async listNeedingBrief(
+        market: MarketIssueMarket,
         limit: number,
         now: Date = new Date()
     ): Promise<MarketIssueRecord[]> {
@@ -494,6 +531,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                     .from(marketIssues)
                     .where(
                         and(
+                            eq(marketIssues.market, market),
                             eq(marketIssues.status, 'published'),
                             gte(
                                 marketIssues.lastSeen,
@@ -510,6 +548,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
     }
 
     async listNeedingExplainer(
+        market: MarketIssueMarket,
         topics: readonly MarketIssueTopic[],
         limit: number,
         now: Date = new Date(),
@@ -526,6 +565,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                     .from(marketIssues)
                     .where(
                         and(
+                            eq(marketIssues.market, market),
                             eq(marketIssues.status, 'published'),
                             inArray(marketIssues.topic, [...topics]),
                             gte(
@@ -607,7 +647,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
         );
         return rows.map(row => ({
             id: row.id,
-            outlet: row.source,
+            outlet: outletOfArticle(row.source, row.url),
             publishedAt: row.publishedAt.toISOString(),
             // 번역 열이 비게 된 행도 목록에서 빠지지 않게 영어 제목으로 받친다(`listArticlesOfIssues`와 같다).
             titleKo: row.titleKo ?? row.titleEn,
@@ -665,6 +705,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
     }
 
     async listPublicSince(
+        market: MarketIssueMarket,
         since: Date,
         limit: number
     ): Promise<MarketIssueRecord[]> {
@@ -675,6 +716,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                     .from(marketIssues)
                     .where(
                         and(
+                            eq(marketIssues.market, market),
                             inArray(marketIssues.status, [
                                 'published',
                                 'retired',
@@ -690,7 +732,10 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
         return toIssueRecords(rows, logSkippedRow);
     }
 
-    async listWeeklyActivity(since: Date): Promise<{
+    async listWeeklyActivity(
+        market: MarketIssueMarket,
+        since: Date
+    ): Promise<{
         published: MarketIssueRecord[];
         retiredCount: number;
     }> {
@@ -702,6 +747,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                         .from(marketIssues)
                         .where(
                             and(
+                                eq(marketIssues.market, market),
                                 inArray(marketIssues.status, [
                                     'published',
                                     'retired',
@@ -720,6 +766,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                         .from(marketIssues)
                         .where(
                             and(
+                                eq(marketIssues.market, market),
                                 eq(marketIssues.status, 'retired'),
                                 gte(marketIssues.updatedAt, since)
                             )
@@ -733,7 +780,10 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
         };
     }
 
-    async listPublicSlugs(limit: number): Promise<string[]> {
+    async listPublicSlugs(
+        market: MarketIssueMarket,
+        limit: number
+    ): Promise<string[]> {
         const rows = await withRetry(
             () =>
                 this.db
@@ -741,6 +791,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                     .from(marketIssues)
                     .where(
                         and(
+                            eq(marketIssues.market, market),
                             inArray(marketIssues.status, [
                                 'published',
                                 'retired',
@@ -756,6 +807,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
     }
 
     async retireQuiet(
+        market: MarketIssueMarket,
         now: Date,
         quietHours: number = MARKET_ISSUE_QUIET_HOURS
     ): Promise<number> {
@@ -766,6 +818,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                     .set({ status: 'retired', updatedAt: now })
                     .where(
                         and(
+                            eq(marketIssues.market, market),
                             inArray(marketIssues.status, [...OPEN_STATUSES]),
                             lt(marketIssues.lastSeen, cutoff(now, quietHours))
                         )
@@ -790,6 +843,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                         publishedAt: marketNews.publishedAt,
                         titleKo: marketNews.titleKo,
                         titleEn: marketNews.titleEn,
+                        url: marketNews.url,
                         topic: marketNews.topic,
                         eventKey: marketNews.eventKey,
                     })
@@ -806,7 +860,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
             issueId: row.issueId,
             article: {
                 id: row.id,
-                outlet: row.source,
+                outlet: outletOfArticle(row.source, row.url),
                 publishedAt: row.publishedAt,
                 // 이어질 때는 한국어 제목이 있었지만, 번역 열이 비게 된 행도 묶기에서 빠지지 않게 영어 제목으로 받친다.
                 titleKo: row.titleKo ?? row.titleEn,
@@ -830,6 +884,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                         source: marketNews.source,
                         publishedAt: marketNews.publishedAt,
                         titleKo: marketNews.titleKo,
+                        url: marketNews.url,
                         topic: marketNews.topic,
                         eventKey: marketNews.eventKey,
                     })
@@ -855,7 +910,7 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                 : [
                       {
                           id: row.id,
-                          outlet: row.source,
+                          outlet: outletOfArticle(row.source, row.url),
                           publishedAt: row.publishedAt,
                           titleKo: row.titleKo,
                           topic: row.topic,

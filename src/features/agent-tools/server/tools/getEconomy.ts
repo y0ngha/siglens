@@ -590,7 +590,7 @@ export const getEconomyTool: ToolExecutor = async (args, _ctx, runtime) => {
             readCalendar(CALENDAR_COUNTRY, defaultRange, now, new Date(now)),
             readOutlookField('get_economy', runtime),
             // 지금 시장을 움직이는 공개 이슈(최대 3건, 사이트 안 링크). 시장 개요와 같은 읽기라 LLM·외부 호출이 없다.
-            readActiveIssuesField('get_economy'),
+            readActiveIssuesField('get_economy', 'us'),
         ]);
     // The calendar no longer comes from the snapshot, so a snapshot outage
     // still answers "when is the next FOMC?".

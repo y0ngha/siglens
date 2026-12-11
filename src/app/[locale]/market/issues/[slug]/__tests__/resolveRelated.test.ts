@@ -81,6 +81,41 @@ describe('resolveIssueRelated', () => {
         expect(related.guide).toEqual({ slug: 'fomc', title: 'fomc 해설' });
     });
 
+    it('한국 통화정책(금통위) 이슈에는 FOMC 행도 FOMC 해설도 사건 확률도 잇지 않고 저장소도 읽지 않는다', async () => {
+        mocks.loadIssueOddsLinksStatic.mockResolvedValue([SHUTDOWN_LINK]);
+
+        const related = await resolveIssueRelated(
+            issueRecord({ topic: 'monetary_policy', market: 'kr' })
+        );
+
+        expect(related).toEqual({
+            expectation: null,
+            eventOdds: [],
+            guide: null,
+        });
+        expect(mocks.loadMarketExpectationsStatic).not.toHaveBeenCalled();
+        expect(mocks.loadGuideCatalog).not.toHaveBeenCalled();
+        expect(mocks.loadIssueOddsLinksStatic).not.toHaveBeenCalled();
+    });
+
+    it('한국 지표 서프라이즈 이슈에는 미국 CPI 행·해설을 잇지 않는다', async () => {
+        mocks.loadGuideCatalog.mockResolvedValue(catalog('cpi'));
+
+        const related = await resolveIssueRelated(
+            issueRecord({
+                topic: 'macro_surprise',
+                market: 'kr',
+                titleKo: '소비자물가(CPI) 상승률 둔화',
+            })
+        );
+
+        expect(related).toEqual({
+            expectation: null,
+            eventOdds: [],
+            guide: null,
+        });
+    });
+
     it('시장 기대와 무관한 주제는 두 저장소를 읽지 않는다', async () => {
         const related = await resolveIssueRelated(
             issueRecord({ topic: 'war_conflict', titleKo: '중동 전쟁 확대' })

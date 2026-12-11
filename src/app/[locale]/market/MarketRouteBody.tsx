@@ -226,9 +226,11 @@ export async function MarketRouteBody({
     // 미국 장 마감 글(`/market/daily`)로 가는 입구. 한국 시장 글은 아직 없어 미국 화면에만 둔다. 못 읽어도 던지지 않고 `null`이다.
     const latestArticle =
         scope.id === 'us' ? await loadLatestIndexableArticleStatic() : null;
-    // 활성 이슈 띠도 미국 화면에만 둔다(이슈는 미국 일반 피드에서 묶는다). 읽지 못하면 빈 배열이라 띠만 빠진다.
-    const activeIssues =
-        scope.id === 'us' ? await loadActiveIssueSummaries() : [];
+    // 활성 이슈 띠는 그 화면의 시장 이슈만 싣는다(미국은 미국 일반 피드, 한국은 네이버 시장 뉴스에서 묶는다). 시장을 명시해 읽어
+    // 한국 이슈가 미국 화면에 오르지 않는다. 읽지 못하면 빈 배열이라 띠만 빠진다.
+    const activeIssues = await loadActiveIssueSummaries(
+        scope.id === 'us' ? 'us' : 'kr'
+    );
 
     const jsonLd = buildWebPageJsonLd({
         url,

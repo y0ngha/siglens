@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     listInRange: vi.fn(),
     listWindowArticles: vi.fn(),
     isMarketIssuesEnabled: vi.fn(),
+    isMarketIssuesKrEnabled: vi.fn(),
     readRange: vi.fn(),
     findBySlug: vi.fn(),
     isMarketReportEnabled: vi.fn(),
@@ -61,6 +62,7 @@ vi.mock('@/app/api/cron/market-pulse/redisCloseWatchdogSlot', () => ({
 }));
 vi.mock('@/shared/api/marketIssuesEnabled', () => ({
     isMarketIssuesEnabled: mocks.isMarketIssuesEnabled,
+    isMarketIssuesKrEnabled: mocks.isMarketIssuesKrEnabled,
 }));
 vi.mock('@/entities/market-expectations/api/expectationRepository', () => ({
     DrizzleExpectationRepository: function () {
@@ -343,7 +345,9 @@ describe('createMarketPulseDeps', () => {
             const issues =
                 await createMarketPulseDeps().issueOdds.listActive(now);
 
+            // 사건 확률은 미국 이슈에만 잇는다(시장을 명시해 읽는다).
             expect(mocks.listActivePublic).toHaveBeenCalledWith(
+                'us',
                 MARKET_ISSUE_ACTIVE_LIMIT,
                 now
             );
@@ -398,6 +402,31 @@ describe('createMarketPulseDeps', () => {
             });
         });
 
+        it('한국 켜짐 판정은 한국 스위치(MARKET_ISSUES_KR_ENABLED)를 그대로 따른다', () => {
+            mocks.isMarketIssuesKrEnabled.mockReturnValue(true);
+
+            expect(createMarketPulseDeps().issues.isKrEnabled()).toBe(true);
+        });
+
+        it('한국 후보 기사는 한국 시장 피드 버킷에서 상한과 함께 읽는다', async () => {
+            const since = new Date('2026-12-10T00:00:00Z');
+            const until = new Date('2026-12-10T05:00:00Z');
+            mocks.listWindowArticles.mockResolvedValue([{ id: 'kr-1' }]);
+
+            await createMarketPulseDeps().issues.listWindowArticles(
+                'kr',
+                since,
+                until
+            );
+
+            expect(mocks.listWindowArticles).toHaveBeenCalledWith(
+                '__NEWS_KR__',
+                since,
+                until,
+                MARKET_ISSUE_WINDOW_ARTICLE_LIMIT
+            );
+        });
+
         it('후보 기사는 일반 피드 버킷에서 상한과 함께 읽는다', async () => {
             const since = new Date('2026-12-10T09:00:00Z');
             const until = new Date('2026-12-10T15:00:00Z');
@@ -405,6 +434,7 @@ describe('createMarketPulseDeps', () => {
 
             const rows =
                 await createMarketPulseDeps().issues.listWindowArticles(
+                    'us',
                     since,
                     until
                 );

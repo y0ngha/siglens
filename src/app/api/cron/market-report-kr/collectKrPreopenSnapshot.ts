@@ -7,6 +7,7 @@ import type {
     SnapshotPreviousClose,
     SnapshotUsOvernight,
 } from '@/entities/market-article/model';
+import type { MarketIssueRecord } from '@/entities/market-issue/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import type {
     NaverIndexInvestorFlow,
@@ -16,6 +17,7 @@ import { MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
+import { buildSnapshotActiveIssues } from '../market-report/buildSnapshotActiveIssues';
 import {
     NOTABLE_IMPACTS,
     labelIf,
@@ -42,6 +44,8 @@ export interface KrPreopenCollectDeps {
     ): Promise<Record<string, string>>;
     listKrNews(): Promise<MarketNewsRow[]>;
     readUsOvernight(sessionDate: string): Promise<SnapshotUsOvernight | null>;
+    /** 지금 활성인 한국 공개 이슈. 한국 이슈 단계가 꺼져 있으면 빈 배열이다. */
+    readActiveIssues(now: Date): Promise<MarketIssueRecord[]>;
     /** 코스피·코스닥 투자자별 순매수(네이버 증권, 억원). 장 시작 전에는 전 거래일 값이다. 실패는 던져도 된다. */
     getInvestorFlows(bizdate: string): Promise<NaverIndexInvestorFlow[]>;
     /** 코스피 200 선물 최근월물의 마지막 시세(네이버 증권, 야간 체결이 있으면 그것). 실패는 던져도 된다. */
@@ -100,6 +104,7 @@ export async function collectKrPreopenSnapshot(
         previousResult,
         flowsResult,
         futuresResult,
+        activeIssuesResult,
     ] = await Promise.all([
         optional<MarketQuote | null>('fx', null, () => deps.getFxQuote()),
         optional<EconomicCalendarEventWithAnalysis[]>('economic', [], () =>
@@ -118,7 +123,11 @@ export async function collectKrPreopenSnapshot(
         optional<NaverKospi200Futures | null>('futures', null, () =>
             deps.getFutures()
         ),
+        optional<MarketIssueRecord[]>('activeIssues', [], () =>
+            deps.readActiveIssues(input.now)
+        ),
     ]);
+    const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
 
     const fx = toFxRow(fxResult.value);
     const usOvernight = overnightResult.value;
@@ -197,6 +206,7 @@ export async function collectKrPreopenSnapshot(
         usOvernight,
         ...(investorFlows.length === 0 ? {} : { investorFlows }),
         ...(futures.length === 0 ? {} : { futures }),
+        ...(activeIssues.length === 0 ? {} : { activeIssues }),
         today: {
             date: input.sessionDate,
             economic: todayRaw.map(event => toCalendarRow(event, labels)),

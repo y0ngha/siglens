@@ -1,4 +1,4 @@
-import { normalizeOutlet } from '../lib/normalizeOutlet';
+import { normalizeOutlet, outletOfArticle } from '../lib/normalizeOutlet';
 
 describe('normalizeOutlet', () => {
     it.each([
@@ -42,5 +42,71 @@ describe('normalizeOutlet', () => {
     it('이름 가운데에 매체 이름이 들어 있는 다른 곳은 합치지 않는다', () => {
         expect(normalizeOutlet('Not Reuters Wire')).toBe('not reuters wire');
         expect(normalizeOutlet('Financial Reuters Digest')).not.toBe('reuters');
+    });
+});
+
+describe('outletOfArticle', () => {
+    it('FMP 기사는 source(매체 이름)를 그대로 쓴다', () => {
+        expect(outletOfArticle('CNBC', 'https://www.cnbc.com/a')).toBe('CNBC');
+    });
+
+    it.each([
+        ['https://www.hankyung.com/article/1', '한국경제'],
+        ['https://news.hankyung.com/article/1', '한국경제'],
+        ['https://www.mk.co.kr/news/stock/1', '매일경제'],
+        ['https://www.yna.co.kr/view/AKR1', '연합뉴스'],
+        ['https://www.yonhapnews.co.kr/view/AKR1', '연합뉴스'],
+        ['https://biz.chosun.com/stock/1', '조선비즈'],
+        ['https://www.chosun.com/economy/1', '조선일보'],
+        ['https://www.hani.com/a', '한겨레'],
+        ['https://www.etoday.co.kr/news/1', '이투데이'],
+        ['https://www.newdaily.co.kr/site/1', '뉴데일리'],
+        ['https://www.bizwatch.co.kr/article/1', '비즈워치'],
+    ])('네이버 기사 %s는 한국어 매체 이름 %s로 센다', (url, name) => {
+        expect(outletOfArticle('Naver News', url)).toBe(name);
+    });
+
+    it('표에 없는 한국 도메인은 등록 도메인 그대로다(co.kr 같은 두 단계 도메인 포함)', () => {
+        expect(outletOfArticle('Naver News', 'https://m.example.co.kr/a')).toBe(
+            'example.co.kr'
+        );
+        expect(outletOfArticle('Naver News', 'https://a.b.example.com/a')).toBe(
+            'example.com'
+        );
+    });
+
+    it('한 묶음의 서로 다른 도메인은 서로 다른 매체로 세어진다', () => {
+        const outlets = [
+            'https://www.hankyung.com/1',
+            'https://www.mk.co.kr/2',
+            'https://www.yna.co.kr/3',
+        ].map(url => normalizeOutlet(outletOfArticle('Naver News', url)));
+
+        expect(new Set(outlets).size).toBe(3);
+    });
+
+    it('네이버 호스트(원문 주소가 없을 때의 대체 주소)는 매체가 아니라 source를 둔다', () => {
+        expect(
+            outletOfArticle(
+                'Naver News',
+                'https://n.news.naver.com/mnews/article/001/0001'
+            )
+        ).toBe('Naver News');
+        expect(outletOfArticle('Naver News', 'https://naver.com/a')).toBe(
+            'Naver News'
+        );
+    });
+
+    it('IPv4 호스트는 매체가 아니라 source를 둔다', () => {
+        expect(outletOfArticle('Naver News', 'http://203.0.113.7/a')).toBe(
+            'Naver News'
+        );
+    });
+
+    it('주소를 읽지 못하면 source를 둔다', () => {
+        expect(outletOfArticle('Naver News', 'not a url')).toBe('Naver News');
+        expect(outletOfArticle('Naver News', 'http://localhost/a')).toBe(
+            'Naver News'
+        );
     });
 });

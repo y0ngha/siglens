@@ -59,10 +59,12 @@ function memoryBudget(
     initial = 0
 ): NewsAnalyzeBudget & { total: () => number } {
     let used = initial;
+    let krUsed = 0;
     return {
-        used: async () => used,
-        record: async (_now, count) => {
+        used: async (_now, scope) => (scope === 'kr' ? krUsed : used),
+        record: async (_now, count, scope) => {
             used += count;
+            if (scope === 'kr') krUsed += count;
         },
         total: () => used,
     };
@@ -111,6 +113,7 @@ function disabledExpectations(): ExpectationsDeps {
 function disabledIssues(): IssuesDeps {
     return {
         isEnabled: vi.fn(() => false),
+        isKrEnabled: vi.fn(() => false),
         repo: {
             findOpen: vi.fn(async () => []),
             listArticlesOfIssues: vi.fn(async () => []),
@@ -456,6 +459,81 @@ describe('runMarketPulse', () => {
                 ['crypto', 0],
                 ['forex', 0],
             ]);
+        });
+
+        it('한국 단계가 꺼져 있으면 한국 뉴스는 적재하지 않는다(seo-prewarm이 맡는다)', async () => {
+            const deps = makeDeps();
+
+            await run(deps, OFF_PEAK);
+
+            expect(
+                vi.mocked(deps.ingestNews).mock.calls.map(call => call[0])
+            ).not.toContain('kr');
+        });
+
+        it('한국 단계가 켜지면 FMP 네 개 뒤에 한국 뉴스를 매 tick 보강하며 적재한다', async () => {
+            const deps = makeDeps();
+            vi.mocked(deps.issues.isKrEnabled).mockReturnValue(true);
+
+            await run(deps, OFF_PEAK);
+
+            expect(vi.mocked(deps.ingestNews).mock.calls).toEqual([
+                ['general', 4],
+                ['stock', 0],
+                ['crypto', 0],
+                ['forex', 0],
+                ['kr', 3],
+            ]);
+        });
+
+        it('피크에도 한국 뉴스는 2건 보강한다(한국 장중이 피크와 겹친다)', async () => {
+            const deps = makeDeps();
+            vi.mocked(deps.issues.isKrEnabled).mockReturnValue(true);
+
+            await run(deps, PEAK);
+
+            expect(deps.ingestNews).toHaveBeenLastCalledWith('kr', 2);
+        });
+
+        it('한국 뉴스 적재가 끝나면 seo-prewarm이 읽는 신선도 표식을 남기고 하루 카운터에 더한다', async () => {
+            const newsBudget = memoryBudget();
+            const deps = makeDeps({ newsBudget });
+            vi.mocked(deps.issues.isKrEnabled).mockReturnValue(true);
+            vi.mocked(deps.ingestNews).mockImplementation(async category => ({
+                status: 'ok',
+                fetched: 10,
+                changed: 1,
+                analyzed: category === 'kr' ? 3 : 0,
+                pending: 0,
+                enriched: 10,
+            }));
+
+            await run(deps, OFF_PEAK);
+
+            expect(deps.markNewsIngested).toHaveBeenCalledWith('kr');
+            expect(newsBudget.total()).toBe(3);
+        });
+
+        it('한국 뉴스는 자기 하루 몫(200)에 닿으면 전체 상한이 남아도 보강하지 않는다', async () => {
+            const newsBudget = memoryBudget();
+            await newsBudget.record(OFF_PEAK, 200, 'kr');
+            const deps = makeDeps({ newsBudget });
+            vi.mocked(deps.issues.isKrEnabled).mockReturnValue(true);
+
+            await run(deps, OFF_PEAK);
+
+            expect(deps.ingestNews).toHaveBeenLastCalledWith('kr', 0);
+            expect(deps.ingestNews).toHaveBeenCalledWith('general', 4);
+        });
+
+        it('전체 사용량이 미국 예약분(400)을 침범하게 되면 한국은 멈추고 미국은 그대로 보강한다', async () => {
+            const deps = makeDeps({ newsBudget: memoryBudget(400) });
+            vi.mocked(deps.issues.isKrEnabled).mockReturnValue(true);
+
+            await run(deps, OFF_PEAK);
+
+            expect(deps.ingestNews).toHaveBeenLastCalledWith('kr', 0);
+            expect(deps.ingestNews).toHaveBeenCalledWith('general', 4);
         });
 
         it('보강한 기사 수를 하루 카운터에 더한다', async () => {
@@ -906,7 +984,7 @@ describe('runMarketPulse', () => {
             expect(result.news.status).toBe('ok');
         });
 
-        it('이슈 단계가 던져도 이미 끝난 스냅샷·뉴스 결과는 그대로다', async () => {
+        it('미국 이슈 판정이 던져도 단계는 ok이고 error를 남기며 이미 끝난 스냅샷·뉴스 결과는 그대로다', async () => {
             const issues = disabledIssues();
             issues.isEnabled = () => true;
             vi.mocked(issues.repo.findOpen).mockRejectedValue(
@@ -916,9 +994,10 @@ describe('runMarketPulse', () => {
 
             const result = await run(deps);
 
-            expect(result.issues).toEqual({
-                status: 'failed',
+            expect(result.issues).toMatchObject({
+                status: 'ok',
                 error: 'db down',
+                created: 0,
             });
             expect(result.snapshot.status).toBe('ok');
             expect(result.news.status).toBe('ok');

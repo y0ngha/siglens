@@ -29,7 +29,10 @@ import { isIndexNowEnabled } from '@/shared/api/indexNow';
 import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
 import { isMarketExpectationsEnabled } from '@/shared/api/marketExpectationsEnabled';
-import { isMarketIssuesEnabled } from '@/shared/api/marketIssuesEnabled';
+import {
+    isMarketIssuesEnabled,
+    isMarketIssuesKrEnabled,
+} from '@/shared/api/marketIssuesEnabled';
 import { isMarketPulseNewsEnabled } from '@/shared/api/marketPulseEnabled';
 import { getYahooChartQuotes } from '@/shared/api/yahoo/yahooChartQuote';
 import { isMarketReportEnabled } from '@/shared/config/marketArticle';
@@ -166,6 +169,7 @@ export function createMarketPulseDeps(): MarketPulseDeps {
             listActive: async now =>
                 (
                     await issueRepo.listActivePublic(
+                        'us',
                         MARKET_ISSUE_ACTIVE_LIMIT,
                         now
                     )
@@ -185,10 +189,13 @@ export function createMarketPulseDeps(): MarketPulseDeps {
         },
         issues: {
             isEnabled: isMarketIssuesEnabled,
+            isKrEnabled: isMarketIssuesKrEnabled,
             repo: issueRepo,
-            listWindowArticles: (since, until) =>
+            listWindowArticles: (market, since, until) =>
                 issueRepo.listWindowArticles(
-                    CATEGORY_CONFIG.general.sentinel,
+                    market === 'kr'
+                        ? CATEGORY_CONFIG.kr.sentinel
+                        : CATEGORY_CONFIG.general.sentinel,
                     since,
                     until,
                     MARKET_ISSUE_WINDOW_ARTICLE_LIMIT

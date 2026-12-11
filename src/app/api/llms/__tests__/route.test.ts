@@ -104,6 +104,27 @@ describe('GET /api/llms', () => {
             expect(text).not.toContain('thin-20261210');
         });
 
+        it('미국과 한국 이슈를 시장마다 명시해 읽어 한 구역에 싣는다', async () => {
+            vi.mocked(loadActiveIssueSummaries).mockImplementation(
+                async market =>
+                    market === 'kr'
+                        ? [issue('bok-20261210', true)]
+                        : [issue('fomc-20261210', true)]
+            );
+
+            const text = await (await GET(request('siglens.io'))).text();
+
+            expect(loadActiveIssueSummaries).toHaveBeenCalledWith('us');
+            expect(loadActiveIssueSummaries).toHaveBeenCalledWith('kr');
+            expect(text.indexOf('fomc-20261210')).toBeLessThan(
+                text.indexOf('bok-20261210')
+            );
+            expect(text.match(/market\/issues\/fomc-20261210/g)).toHaveLength(
+                1
+            );
+            expect(text.match(/market\/issues\/bok-20261210/g)).toHaveLength(1);
+        });
+
         it('색인 대상이 없으면 구역 자체가 없다', async () => {
             vi.mocked(loadActiveIssueSummaries).mockResolvedValue([
                 issue('thin-20261210', false),

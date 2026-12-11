@@ -58,12 +58,11 @@ const ppiArticles = (): IssueClusterArticle[] => [
 
 const slotRows = (
     instrument: string,
-    priceAt: (slot: Date) => number
+    priceAt: (slot: Date) => number,
+    startIso = '2026-12-10T03:00:00Z'
 ): MacroSnapshotRow[] =>
     Array.from({ length: 49 }, (_, i) => {
-        const slotAt = new Date(
-            Date.parse('2026-12-10T03:00:00Z') + i * 15 * MIN
-        );
+        const slotAt = new Date(Date.parse(startIso) + i * 15 * MIN);
         return {
             slotAt,
             instrument,
@@ -119,7 +118,11 @@ function issueRecord(
 
 interface FakeOptions {
     enabled?: boolean;
+    krEnabled?: boolean;
     open?: MarketIssueRecord[];
+    krOpen?: MarketIssueRecord[];
+    krWindow?: IssueClusterArticle[];
+    krFindOpenThrows?: boolean;
     attached?: Record<string, IssueClusterArticle[]>;
     window?: IssueClusterArticle[];
     macro?: (instrument: string) => MacroSnapshotRow[];
@@ -133,8 +136,15 @@ function makeDeps(options: FakeOptions = {}) {
     const saves: MarketIssueClusterSaveInput[] = [];
     const deps: IssuesDeps = {
         isEnabled: vi.fn(() => options.enabled ?? true),
+        isKrEnabled: vi.fn(() => options.krEnabled ?? false),
         repo: {
-            findOpen: vi.fn(async () => options.open ?? []),
+            findOpen: vi.fn(async (market: string) => {
+                if (market === 'kr') {
+                    if (options.krFindOpenThrows) throw new Error('kr db down');
+                    return options.krOpen ?? [];
+                }
+                return options.open ?? [];
+            }),
             listArticlesOfIssues: vi.fn(async (ids: readonly string[]) =>
                 ids.flatMap(issueId =>
                     (options.attached?.[issueId] ?? []).map(a => ({
@@ -148,9 +158,10 @@ function makeDeps(options: FakeOptions = {}) {
                     saves.push(input);
                     upserts.push(input.issue);
                     seq += 1;
-                    const base = options.open?.find(
-                        o => o.slug === input.issue.slug
-                    );
+                    const base = [
+                        ...(options.open ?? []),
+                        ...(options.krOpen ?? []),
+                    ].find(o => o.slug === input.issue.slug);
                     return {
                         record: {
                             ...(base ?? issueRecord()),
@@ -165,7 +176,9 @@ function makeDeps(options: FakeOptions = {}) {
             listSlugsWithPrefix: vi.fn(async () => options.takenSlugs ?? []),
             ...idleBriefRepo(),
         },
-        listWindowArticles: vi.fn(async () => options.window ?? []),
+        listWindowArticles: vi.fn(async (market: string) =>
+            market === 'kr' ? (options.krWindow ?? []) : (options.window ?? [])
+        ),
         listCalendar: vi.fn(async () => []),
         readMacroRange: vi.fn(async (instrument: string) =>
             (options.macro ?? (() => []))(instrument)
@@ -371,6 +384,7 @@ describe('runIssues', () => {
             await run(deps);
 
             expect(deps.listWindowArticles).toHaveBeenCalledWith(
+                'us',
                 new Date('2026-12-10T09:00:00Z'),
                 NOW
             );
@@ -1105,7 +1119,7 @@ describe('runIssues', () => {
 
             const result = await run(deps);
 
-            expect(deps.repo.retireQuiet).toHaveBeenCalledWith(NOW);
+            expect(deps.repo.retireQuiet).toHaveBeenCalledWith('us', NOW);
             expect(result).toMatchObject({ status: 'ok', retired: 2 });
         });
 
@@ -1142,7 +1156,7 @@ describe('runIssues', () => {
 
             expect(result).toMatchObject({ status: 'ok', retired: 0 });
             expect(console.error).toHaveBeenCalledWith(
-                '[market-pulse] issues retire failed:',
+                '[market-pulse] issues retire failed (us):',
                 expect.anything()
             );
         });
@@ -1231,6 +1245,288 @@ describe('runIssues', () => {
             const result = await run(deps, () => stops.shift() ?? true);
 
             expect(result).toMatchObject({ evaluated: 1, skippedClusters: 1 });
+        });
+    });
+    describe('한국 시장', () => {
+        /** 12월 10일 KST 오전 장중에 같은 사건을 다룬 한국 기사 3건(UTC 02:00~02:20). */
+        const krArticles = (): IssueClusterArticle[] => [
+            article({
+                publishedAt: at('02:00:00'),
+                outlet: '한국경제',
+                topic: 'financial_system',
+                eventKey: 'kr-short-selling-ban-2026-12',
+                titleKo: '금융당국 공매도 전면 재개 연기 검토',
+            }),
+            article({
+                publishedAt: at('02:10:00'),
+                outlet: '매일경제',
+                topic: 'financial_system',
+                eventKey: 'kr-short-selling-ban-2026-12',
+                titleKo: '공매도 재개 늦추나 당국 막판 고심',
+            }),
+            article({
+                publishedAt: at('02:20:00'),
+                outlet: '연합뉴스',
+                topic: 'financial_system',
+                eventKey: 'kr-short-selling-ban-2026-12',
+                titleKo: '당국 공매도 재개 시점 재검토 착수',
+            }),
+        ];
+
+        const krNow = new Date('2026-12-10T03:30:00Z');
+
+        /** 코스피가 `dropFrom`부터 `price`로 움직이는 시계열(코스피·코스닥만 있다). */
+        function kospiMoves(dropFrom: string, price: number) {
+            const from = at(dropFrom).getTime();
+            return (instrument: string): MacroSnapshotRow[] =>
+                instrument === MARKET_ISSUE_REACTION_INSTRUMENTS.kospi
+                    ? slotRows(
+                          instrument,
+                          slot => (slot.getTime() >= from ? price : 100),
+                          '2026-12-09T23:00:00Z'
+                      )
+                    : [];
+        }
+
+        const runKr = (deps: IssuesDeps) =>
+            runIssues({ issues: deps }, krNow, () => false);
+
+        it('한국 스위치가 꺼져 있으면 한국 묶기·판정을 하지 않고 kr은 null이다', async () => {
+            const { deps } = makeDeps({ krWindow: krArticles() });
+
+            const result = await runKr(deps);
+
+            expect(result).toMatchObject({ status: 'ok', kr: null });
+            expect(deps.listWindowArticles).not.toHaveBeenCalledWith(
+                'kr',
+                expect.anything(),
+                expect.anything()
+            );
+            expect(deps.repo.findOpen).not.toHaveBeenCalledWith(
+                'kr',
+                expect.anything()
+            );
+        });
+
+        it('켜지면 한국 일반 피드 기사를 한국 시장으로 판정해 market kr 이슈를 만든다', async () => {
+            const { deps, upserts } = makeDeps({
+                krEnabled: true,
+                krWindow: krArticles(),
+                macro: kospiMoves('02:30:00', 98.5),
+            });
+
+            const result = await runKr(deps);
+
+            expect(result).toMatchObject({
+                status: 'ok',
+                // 미국 쪽 수치는 한국 결과가 섞이지 않는다.
+                clusters: 0,
+                created: 0,
+                kr: { clusters: 1, evaluated: 1, created: 1, stageEvents: 1 },
+            });
+            expect(upserts).toHaveLength(1);
+            expect(upserts[0]).toMatchObject({
+                market: 'kr',
+                topic: 'financial_system',
+                status: 'published',
+                outletCount: 3,
+            });
+            expect(upserts[0]?.reaction).toEqual([
+                { metric: 'kospi', value: expect.closeTo(-1.5, 6) },
+            ]);
+            expect(deps.repo.findOpen).toHaveBeenCalledWith('kr', krNow);
+            expect(deps.listWindowArticles).toHaveBeenCalledWith(
+                'kr',
+                expect.any(Date),
+                krNow
+            );
+        });
+
+        it('한국 시계열은 한국 지표(코스피·코스닥·원화·글로벌)만 읽고 S&P 선물은 읽지 않는다', async () => {
+            const { deps } = makeDeps({
+                krEnabled: true,
+                krWindow: krArticles(),
+            });
+
+            await runKr(deps);
+
+            const read = vi
+                .mocked(deps.readMacroRange)
+                .mock.calls.map(call => call[0]);
+            expect(read).toContain(MARKET_ISSUE_REACTION_INSTRUMENTS.kospi);
+            expect(read).toContain(MARKET_ISSUE_REACTION_INSTRUMENTS.kosdaq);
+            expect(read).toContain(MARKET_ISSUE_REACTION_INSTRUMENTS.usdkrw);
+            expect(read).not.toContain(
+                MARKET_ISSUE_REACTION_INSTRUMENTS.index_futures
+            );
+        });
+
+        it('미국 기사와 한국 기사는 각자 자기 시장 피드에서만 읽는다(서로 섞이지 않는다)', async () => {
+            const { deps, upserts } = makeDeps({
+                krEnabled: true,
+                window: ppiArticles(),
+                krWindow: krArticles(),
+                macro: instrument =>
+                    instrument ===
+                    MARKET_ISSUE_REACTION_INSTRUMENTS.index_futures
+                        ? esMoves('13:30:00', 98.5)(instrument)
+                        : [],
+            });
+
+            await run(deps);
+
+            const markets = vi
+                .mocked(deps.listWindowArticles)
+                .mock.calls.map(call => call[0]);
+            expect(markets).toEqual(['us', 'kr']);
+            expect(upserts.map(upsert => upsert.market)).toEqual(['us']);
+        });
+
+        it('한국 단계가 던져도 미국 결과·브리프·퇴장은 그대로이고 kr은 null이다', async () => {
+            const { deps, upserts } = makeDeps({
+                krEnabled: true,
+                krFindOpenThrows: true,
+                window: ppiArticles(),
+                macro: esMoves('13:30:00', 98.5),
+                retired: 1,
+            });
+
+            const result = await run(deps);
+
+            expect(result).toMatchObject({
+                status: 'ok',
+                created: 1,
+                kr: null,
+                retired: 1,
+            });
+            expect(upserts).toHaveLength(1);
+            expect(console.error).toHaveBeenCalledWith(
+                '[market-pulse] issues kr pass failed:',
+                expect.anything()
+            );
+        });
+
+        it('미국 단계가 던져도 error를 남기고 한국 단계·브리프·퇴장은 돈다', async () => {
+            const { deps } = makeDeps({
+                krEnabled: true,
+                krWindow: krArticles(),
+                macro: kospiMoves('02:30:00', 95),
+                retired: 1,
+            });
+            vi.mocked(deps.repo.findOpen).mockImplementation(
+                async (market: string) => {
+                    if (market === 'us') throw new Error('us db down');
+                    return [];
+                }
+            );
+
+            const result = await runKr(deps);
+
+            expect(result).toMatchObject({
+                status: 'ok',
+                clusters: 0,
+                created: 0,
+                kr: { clusters: 1 },
+                retired: 1,
+            });
+            expect(result.status === 'ok' && result.error).toEqual(
+                expect.any(String)
+            );
+            expect(deps.repo.listNeedingBrief).toHaveBeenCalledWith(
+                'kr',
+                expect.any(Number),
+                krNow
+            );
+            expect(console.error).toHaveBeenCalledWith(
+                '[market-pulse] issues us pass failed:',
+                expect.anything()
+            );
+        });
+
+        it('미국이 공용 시간 상한을 다 써도 한국은 최소 몫만큼 판정한다', async () => {
+            const { deps, upserts } = makeDeps({
+                krEnabled: true,
+                krWindow: krArticles(),
+                macro: kospiMoves('02:30:00', 95),
+            });
+
+            const result = await runIssues({ issues: deps }, krNow, () => true);
+
+            expect(result).toMatchObject({
+                kr: { evaluated: 1, skippedClusters: 0 },
+            });
+            expect(upserts.filter(u => u.market === 'kr')).toHaveLength(1);
+        });
+
+        it('하드 마감이 지났으면 한국 최소 몫도 쓰지 않고 건너뛴다', async () => {
+            const { deps, upserts } = makeDeps({
+                krEnabled: true,
+                krWindow: krArticles(),
+                macro: kospiMoves('02:30:00', 95),
+            });
+
+            const result = await runIssues(
+                { issues: deps },
+                krNow,
+                () => true,
+                () => true
+            );
+
+            expect(result).toMatchObject({
+                kr: { evaluated: 0, skippedClusters: 1 },
+            });
+            expect(upserts).toHaveLength(0);
+        });
+
+        it('한국에서만 내린 이슈가 있어도 목록 태그를 무효화한다', async () => {
+            const { deps } = makeDeps({ krEnabled: true });
+            vi.mocked(deps.repo.retireQuiet).mockImplementation(
+                async (market: string) => (market === 'kr' ? 2 : 0)
+            );
+
+            const result = await run(deps);
+
+            expect(result).toMatchObject({ retired: 0, kr: { retired: 2 } });
+            expect(deps.brief.revalidateList).toHaveBeenCalledTimes(1);
+        });
+
+        it('한국 스위치가 꺼져도 한국 이슈의 퇴장은 돈다(켰다 끈 이슈가 띠에 남지 않는다)', async () => {
+            const { deps } = makeDeps({ krEnabled: false, retired: 1 });
+
+            await run(deps);
+
+            expect(deps.repo.retireQuiet).toHaveBeenCalledWith('us', NOW);
+            expect(deps.repo.retireQuiet).toHaveBeenCalledWith('kr', NOW);
+        });
+
+        it('두 시장에서 내린 이슈가 있어도 목록 태그는 한 번만 무효화한다', async () => {
+            const { deps } = makeDeps({ krEnabled: true, retired: 1 });
+
+            await run(deps);
+
+            expect(deps.brief.revalidateList).toHaveBeenCalledTimes(1);
+        });
+
+        it('브리프 후보를 시장마다 명시해 읽는다(한국 켜짐: us와 kr)', async () => {
+            const { deps } = makeDeps({ krEnabled: true });
+
+            await run(deps);
+
+            const markets = vi
+                .mocked(deps.repo.listNeedingBrief)
+                .mock.calls.map(call => call[0]);
+            expect(markets).toEqual(['us', 'kr']);
+        });
+
+        it('한국 켜짐이 아니면 브리프 후보는 미국만 읽는다', async () => {
+            const { deps } = makeDeps({ krEnabled: false });
+
+            await run(deps);
+
+            const markets = vi
+                .mocked(deps.repo.listNeedingBrief)
+                .mock.calls.map(call => call[0]);
+            expect(markets).toEqual(['us']);
         });
     });
 });

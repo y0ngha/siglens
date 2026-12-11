@@ -113,7 +113,7 @@ export async function loadHomeTodayMarket(): Promise<HomeTodayMarketData> {
             // 읽기 실패는 로더가 `null`로 삼킨다. 이 줄 하나 때문에 홈 재생성 주기를 낮추지 않는다(핵심 콘텐츠가 아니다).
             loadLatestIndexableArticleStatic(),
             // 활성 이슈 띠도 보강이다: 읽기 실패는 `[]`로 삼키고 재생성 주기를 낮추지 않는다.
-            loadActiveIssueSummaries(),
+            loadActiveIssueSummaries('us'),
         ]);
     await shortenRevalidateIfFmpFailedAtBuild();
     const degraded =

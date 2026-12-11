@@ -1,8 +1,52 @@
-import { capByDailyBudget, newsAnalyzeLimit } from '../newsAnalyzeLimit';
+import {
+    capByDailyBudget,
+    capKrByBudget,
+    KR_DAILY_ANALYZE_CAP,
+    US_RESERVE_ANALYZE,
+    newsAnalyzeLimit,
+    pulseNewsCategories,
+} from '../newsAnalyzeLimit';
 
 // 2026-12-10은 목요일이다. 피크는 평일 UTC [01:00, 04:05)와 [06:00, 10:05).
 const at = (hhmm: string, day = '2026-12-10') => new Date(`${day}T${hhmm}:00Z`);
 const HOURLY = ['stock', 'crypto', 'forex'] as const;
+
+describe('newsAnalyzeLimit: kr', () => {
+    it.each(['12:00', '12:15', '12:30', '05:59', '10:05'])(
+        'kr은 피크 밖(%s)에 매 tick 3건이다',
+        hhmm => {
+            expect(newsAnalyzeLimit('kr', at(hhmm))).toBe(3);
+        }
+    );
+
+    it.each(['01:00', '02:45', '04:04', '06:00', '10:04'])(
+        'kr은 피크 안(%s)에도 2건이다(한국 장중이 피크와 겹친다)',
+        hhmm => {
+            expect(newsAnalyzeLimit('kr', at(hhmm))).toBe(2);
+        }
+    );
+});
+
+describe('pulseNewsCategories', () => {
+    it('한국 단계가 꺼져 있으면 FMP 네 개뿐이다', () => {
+        expect(pulseNewsCategories(false)).toEqual([
+            'general',
+            'stock',
+            'crypto',
+            'forex',
+        ]);
+    });
+
+    it('켜지면 FMP 네 개 뒤에 kr이 붙는다', () => {
+        expect(pulseNewsCategories(true)).toEqual([
+            'general',
+            'stock',
+            'crypto',
+            'forex',
+            'kr',
+        ]);
+    });
+});
 
 describe('newsAnalyzeLimit', () => {
     it.each(['00:59', '04:05', '05:59', '10:05', '12:00', '12:14', '12:30'])(
@@ -86,5 +130,31 @@ describe('capByDailyBudget', () => {
     it('상한에 닿았거나 넘었으면 0이다', () => {
         expect(capByDailyBudget(8, 800)).toBe(0);
         expect(capByDailyBudget(8, 950)).toBe(0);
+    });
+});
+
+describe('capKrByBudget', () => {
+    it('한국 몫과 미국 예약분에 여유가 있으면 tick 한도를 그대로 쓴다', () => {
+        expect(capKrByBudget(3, 0, 0)).toBe(3);
+        expect(capKrByBudget(3, 300, 100)).toBe(3);
+    });
+
+    it('한국이 자기 하루 몫에 닿으면 전체가 남아도 0이다', () => {
+        expect(
+            capKrByBudget(3, KR_DAILY_ANALYZE_CAP, KR_DAILY_ANALYZE_CAP)
+        ).toBe(0);
+        expect(capKrByBudget(3, 250, KR_DAILY_ANALYZE_CAP - 2)).toBe(2);
+    });
+
+    it('전체 사용량 + 미국 예약분이 하루 상한에 닿으면 한국은 멈춘다', () => {
+        const ceiling = 800 - US_RESERVE_ANALYZE;
+
+        expect(capKrByBudget(3, ceiling, 10)).toBe(0);
+        expect(capKrByBudget(3, ceiling + 50, 10)).toBe(0);
+        expect(capKrByBudget(3, ceiling - 1, 10)).toBe(1);
+    });
+
+    it('미국 카테고리의 하루 상한 계산은 한국 몫과 무관하다', () => {
+        expect(capByDailyBudget(4, 700)).toBe(4);
     });
 });

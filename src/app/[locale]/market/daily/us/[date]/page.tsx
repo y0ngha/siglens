@@ -103,7 +103,7 @@ export default async function MarketDailyArticleRoute({
             namespace: 'app.market.daily',
         }),
         // 글에 박제된 이슈 링크가 아직 열리는지 가르는 현재 공개 목록(24시간 캐시, 요청마다 DB를 읽지 않는다).
-        loadPublicIssueSlugSet(),
+        loadPublicIssueSlugSet('us'),
         // 발표된 지표와 다음 일정의 지표 이름이 맞는 용어 해설(공개된 것만, 24시간 데이터 캐시).
         resolveRelatedGuides([
             ...article.data.releasedToday,

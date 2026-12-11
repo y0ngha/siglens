@@ -14,8 +14,9 @@ import { buildSnapshotRows } from './buildSnapshotRows';
 import { canStartCallBeforeLeaseEnds } from './leaseTiming';
 import {
     capByDailyBudget,
+    capKrByBudget,
     newsAnalyzeLimit,
-    PULSE_NEWS_CATEGORIES,
+    pulseNewsCategories,
 } from './newsAnalyzeLimit';
 import { runCloseWatchdog, type CloseWatchdogResult } from './runCloseWatchdog';
 import { runExpectations, type ExpectationsResult } from './runExpectations';
@@ -157,12 +158,29 @@ async function runNews(
     const categories: Record<string, StepResult<{ analyzeLimit: number }>> = {};
     // 분석(LLM)이 있어 한 카테고리씩 순서대로 돈다(앞 결과가 다음 시작 여부를 정하므로 병렬·reduce로 바꾸지 않는다).
     // 마감이 지났으면 새 카테고리를 시작하지 않는다.
-    for (const category of PULSE_NEWS_CATEGORIES) {
+    for (const category of pulseNewsCategories(deps.issues.isKrEnabled())) {
         categories[category] = isDeadlineReached()
             ? { status: 'skipped', reason: 'deadline' }
             : await ingestOne(deps, category, now);
     }
     return { status: 'ok', categories };
+}
+
+/** tick 한도를 하루 상한으로 자른 보강 수. 한국은 자기 하루 몫과 미국 예약분까지 함께 본다(`capKrByBudget`). */
+async function analyzeLimitOf(
+    deps: MarketPulseDeps,
+    category: PulseNewsCategory,
+    tickLimit: number,
+    now: Date
+): Promise<number> {
+    if (tickLimit === 0) return 0;
+    const used = await deps.newsBudget.used(now);
+    if (category !== 'kr') return capByDailyBudget(tickLimit, used);
+    return capKrByBudget(
+        tickLimit,
+        used,
+        await deps.newsBudget.used(now, 'kr')
+    );
 }
 
 async function ingestOne(
@@ -173,16 +191,22 @@ async function ingestOne(
     try {
         const tickLimit = newsAnalyzeLimit(category, now);
         // 하루 상한은 보강하려는 tick에서만 읽는다(한도 0이면 Redis를 건드리지 않는다).
-        const analyzeLimit =
-            tickLimit === 0
-                ? 0
-                : capByDailyBudget(tickLimit, await deps.newsBudget.used(now));
+        const analyzeLimit = await analyzeLimitOf(
+            deps,
+            category,
+            tickLimit,
+            now
+        );
         const result = await deps.ingestNews(category, analyzeLimit);
         console.log(
             `[market-pulse] news ${category} (limit ${analyzeLimit}): ${JSON.stringify(result)}`
         );
         if (result.status === 'ok') {
-            await deps.newsBudget.record(now, result.analyzed);
+            await deps.newsBudget.record(
+                now,
+                result.analyzed,
+                category === 'kr' ? 'kr' : undefined
+            );
             // `seo-prewarm`이 소유를 되찾을 때 3시간 신선도 표식이 맞도록 같은 표식을 남긴다.
             await deps.markNewsIngested(category);
         }
@@ -282,7 +306,7 @@ async function runPrune(
  *    snapshot 바로 뒤에 두어, 뒤 단계(뉴스 LLM이 마감까지 걸리는 tick 등)가 길어도 알림이 밀리거나 건너뛰지 않는다.
  * 3. expectations: 시장 기대(예측시장·금리 선물·채권·포지션·코인 파생) 수집·일일 스냅샷·결과 기록(`runExpectations`).
  *    뉴스(LLM, 최대 마감까지)보다 앞서 돌아 시간당 수집이 뉴스 지연에 밀려 건너뛰지 않는다.
- * 4. news: FMP 뉴스 4종 적재. 보강 수는 tick 한도와 하루 상한 800건으로 제한한다(`newsAnalyzeLimit`).
+ * 4. news: FMP 뉴스 4종 적재(한국 단계가 켜졌으면 네이버 시장 뉴스 `kr`도, `MARKET_ISSUES_KR_ENABLED`). 보강 수는 tick 한도와 하루 상한 800건으로 제한한다(`newsAnalyzeLimit`).
  * 5. issues: 주요 이슈 묶기·판정·저장과 48시간 퇴장(`runIssues`). `MARKET_ISSUES_ENABLED`가 켜졌을 때만 돈다(기본 꺼짐).
  * 6. issueOdds: 활성 이슈에 사건 확률(Kalshi·Polymarket)을 맞춰 잇는다(`runIssueOdds`). 이슈 단계가 켜졌을 때만 돈다.
  * 7. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.

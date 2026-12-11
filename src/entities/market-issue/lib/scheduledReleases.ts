@@ -1,3 +1,5 @@
+import { isScheduledMarketEvent } from '@y0ngha/siglens-core';
+import type { MarketIssueMarket } from '@/shared/config/marketIssues';
 import type { MarketIssueTopic } from '../model';
 
 /** 반응 없이 통과를 빌려줄 수 있는 큰 일정의 종류. */
@@ -32,15 +34,41 @@ export function classifyCalendarEvent(
     return US_PATTERNS.find(([pattern]) => pattern.test(event))?.[1] ?? null;
 }
 
-/** 캘린더 행 → 발표 목록. 같은 (종류, 시각)은 한 번만(고용 보고서는 비농업·실업률 두 행이다). 시각을 못 읽는 행은 뺀다. */
+/**
+ * 시장마다 통과를 빌려줄 수 있는 일정의 종류. 미국은 FOMC·CPI·고용, 한국은 금통위와 FOMC(core `MARKET_ISSUE_SCHEDULED_EVENT_NAMES`와
+ * 같은 목록이다). 한국 금통위 날 미국 이슈가, 미국 CPI 날 한국 이슈가 통과를 빌리지 못하게 시장별로 가른다.
+ */
+const KINDS_BY_MARKET: Record<MarketIssueMarket, readonly ScheduledKind[]> = {
+    us: ['fomc', 'cpi', 'jobs'],
+    kr: ['bok', 'fomc'],
+};
+
+/**
+ * 캘린더 행 → 그 시장의 발표 목록. 같은 (종류, 시각)은 한 번만(고용 보고서는 비농업·실업률 두 행이다). 시각을 못 읽는 행은 뺀다.
+ * 한국의 FOMC는 캘린더 이름이 core의 한국 목록(`isScheduledMarketEvent('kr', …)`)에 있는 행만이다.
+ */
 export function toScheduledReleases(
-    rows: readonly CalendarRow[]
+    rows: readonly CalendarRow[],
+    market: MarketIssueMarket
 ): ScheduledRelease[] {
     const seen = new Set<string>();
     return rows.flatMap(row => {
         const kind = classifyCalendarEvent(row.country, row.event);
         const at = new Date(`${row.dateEt.replace(' ', 'T')}Z`);
-        if (kind === null || !Number.isFinite(at.getTime())) return [];
+        if (
+            kind === null ||
+            !KINDS_BY_MARKET[market].includes(kind) ||
+            !Number.isFinite(at.getTime())
+        ) {
+            return [];
+        }
+        if (
+            market === 'kr' &&
+            kind === 'fomc' &&
+            !isScheduledMarketEvent('kr', row.event)
+        ) {
+            return [];
+        }
         const key = `${kind}:${at.getTime()}`;
         if (seen.has(key)) return [];
         seen.add(key);

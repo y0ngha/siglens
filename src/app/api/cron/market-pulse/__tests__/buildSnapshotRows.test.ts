@@ -38,7 +38,7 @@ describe('buildSnapshotRows', () => {
             source: 'fmp',
         });
         expect(rows.at(-1)).toMatchObject({
-            instrument: 'KRW=X',
+            instrument: '^KQ11',
             source: 'yahoo',
         });
     });

@@ -29,6 +29,9 @@ export const MACRO_YAHOO_INSTRUMENTS = [
     'CL=F',
     'NG=F',
     'KRW=X',
+    // 한국 시장 이슈(`MARKET_ISSUES_KR_ENABLED`)의 반응 지표. 코스피·코스닥 지수는 Yahoo 차트 시세로 받는다.
+    '^KS11',
+    '^KQ11',
 ] as const;
 
 export const MACRO_INSTRUMENTS = [
@@ -77,6 +80,7 @@ export const CO_MOVE_MIN_GROUPS = 2;
 
 export type MacroGroup =
     | 'equity'
+    | 'equity_kr'
     | 'rates'
     | 'volatility'
     | 'gold'
@@ -105,7 +109,12 @@ export const CO_MOVE_RULES: Record<MacroInstrument, CoMoveRule> = {
     '^TNX': { group: 'rates', threshold: 2.5 },
     '2YY=F': { group: 'rates', threshold: 2.5 },
     'DX-Y.NYB': { group: 'dollar', threshold: 0.15 },
-    'KRW=X': { group: 'dollar', threshold: 0.2 },
+    // 한국 시장(코스피·코스닥·원/달러)은 한 묶음이다. 미국 지수와 같은 `equity`에 두면 코스피와 미국 지수가 "서로 다른 시장"이
+    // 아니라 한 묶음으로 세어지고, 코스피·코스닥·원화만 움직여도 `equity`+`dollar` 두 묶음이 돼 "같이 움직인 슬롯"이 된다.
+    // 한 묶음으로 두면 한국 시장 안의 움직임만으로는 묶음 수 조건(`CO_MOVE_MIN_GROUPS`)을 못 채운다.
+    'KRW=X': { group: 'equity_kr', threshold: 0.2 },
+    '^KS11': { group: 'equity_kr', threshold: 0.3 },
+    '^KQ11': { group: 'equity_kr', threshold: 0.4 },
     'CL=F': { group: 'oil', threshold: 0.6 },
     'NG=F': { group: 'gas', threshold: 1.2 },
 };

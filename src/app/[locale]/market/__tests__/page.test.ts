@@ -1059,6 +1059,7 @@ describe('/market 활성 이슈 띠', () => {
         const strip = findStrip(await body(US_DASHBOARD_SCOPE));
 
         expect(strip?.issues).toEqual(ISSUES);
+        expect(mockLoadActiveIssueSummaries).toHaveBeenCalledWith('us');
     });
 
     it('띠는 시장 본문(MarketContent) 아래에 놓인다: 첫 화면의 지수 카드를 밀어내지 않는다', async () => {
@@ -1101,12 +1102,19 @@ describe('/market 활성 이슈 띠', () => {
         expect(strip).toBeUndefined();
     });
 
-    it('한국 화면은 이슈를 읽지도 띠를 두지도 않는다', async () => {
+    it('한국 화면은 한국 시장 이슈만 읽어 띠에 넘긴다(미국 이슈를 읽지 않는다)', async () => {
         mockLoadActiveIssueSummaries.mockResolvedValue(ISSUES);
 
         const strip = findStrip(await body(KR_DASHBOARD_SCOPE));
 
+        expect(strip?.issues).toEqual(ISSUES);
+        expect(mockLoadActiveIssueSummaries).toHaveBeenCalledTimes(1);
+        expect(mockLoadActiveIssueSummaries).toHaveBeenCalledWith('kr');
+    });
+
+    it('한국 이슈가 없으면 한국 화면에도 띠를 두지 않는다', async () => {
+        const strip = findStrip(await body(KR_DASHBOARD_SCOPE));
+
         expect(strip).toBeUndefined();
-        expect(mockLoadActiveIssueSummaries).not.toHaveBeenCalled();
     });
 });

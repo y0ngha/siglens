@@ -1,4 +1,8 @@
 import type { MarketQuote } from '@y0ngha/siglens-core';
+import {
+    issueRecord,
+    unbriefedIssueRecord,
+} from '@/__tests__/fixtures/marketIssueFixtures';
 import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
 import { KR_FIXTURE_US_OVERNIGHT } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import type { MarketNewsRow } from '@/entities/market-news/model';
@@ -121,6 +125,7 @@ function makeDeps(
             .mockResolvedValue({ 'Unemployment Rate': '실업률' }),
         listKrNews: vi.fn().mockResolvedValue([newsRow(1), newsRow(2)]),
         readUsOvernight: vi.fn().mockResolvedValue(KR_FIXTURE_US_OVERNIGHT),
+        readActiveIssues: vi.fn().mockResolvedValue([]),
         getInvestorFlows: vi.fn().mockResolvedValue(FLOWS),
         getFutures: vi.fn().mockResolvedValue(FUTURES),
         findPreviousClose: vi.fn().mockResolvedValue(PREVIOUS),
@@ -405,6 +410,52 @@ describe('collectKrPreopenSnapshot', () => {
             );
 
             expect(snapshot.missing).toEqual(['futures', 'investorFlows']);
+        });
+    });
+    describe('한국 주요 이슈(선택 필드)', () => {
+        it('활성 공개 한국 이슈를 제목, 한 줄 요약, 주제, 첫 보도 시각으로 박제한다', async () => {
+            const readActiveIssues = vi.fn().mockResolvedValue([
+                issueRecord({
+                    market: 'kr',
+                    slug: 'kr-bok-20261210',
+                    titleKo: '금통위가 기준금리를 동결했어요',
+                    summaryKo: '시장 예상대로 동결했어요. 두 번째 문장이에요.',
+                    topic: 'monetary_policy',
+                    firstSeen: new Date('2026-12-10T01:00:00.000Z'),
+                }),
+            ]);
+
+            const snapshot = await collectKrPreopenSnapshot(
+                INPUT,
+                makeDeps({ readActiveIssues })
+            );
+
+            expect(readActiveIssues).toHaveBeenCalledWith(INPUT.now);
+            expect(snapshot.activeIssues).toEqual([
+                {
+                    slug: 'kr-bok-20261210',
+                    title: '금통위가 기준금리를 동결했어요',
+                    summary: '시장 예상대로 동결했어요.',
+                    topic: 'monetary_policy',
+                    firstSeenAt: '2026-12-10T01:00:00.000Z',
+                },
+            ]);
+        });
+
+        it('이슈가 없거나 읽지 못했거나 미검증이면 필드가 없고 missing에도 적지 않는다', async () => {
+            for (const readActiveIssues of [
+                vi.fn().mockResolvedValue([]),
+                vi.fn().mockRejectedValue(new Error('db down')),
+                vi.fn().mockResolvedValue([unbriefedIssueRecord()]),
+            ]) {
+                const snapshot = await collectKrPreopenSnapshot(
+                    INPUT,
+                    makeDeps({ readActiveIssues })
+                );
+
+                expect('activeIssues' in snapshot).toBe(false);
+                expect(snapshot.missing).not.toContain('activeIssues');
+            }
         });
     });
 });

@@ -108,6 +108,29 @@ async function buildExplainerSection(
     }
 }
 
+/**
+ * 두 시장(미국·한국)의 주간 이슈 활동을 합친다. 시장마다 명시해 읽고(저장소는 시장 인자가 필수다) 더한다 — 한국 단계가 꺼져
+ * 있으면 한국 쪽은 0건이다. 운영 메일은 시장 구분 없이 총수를 본다.
+ */
+async function listWeeklyIssueActivity(
+    issues: Pick<MarketIssueRepository, 'listWeeklyActivity'>,
+    since: Date
+): Promise<{
+    published: Awaited<
+        ReturnType<MarketIssueRepository['listWeeklyActivity']>
+    >['published'];
+    retiredCount: number;
+}> {
+    const [us, kr] = await Promise.all([
+        issues.listWeeklyActivity('us', since),
+        issues.listWeeklyActivity('kr', since),
+    ]);
+    return {
+        published: [...us.published, ...kr.published],
+        retiredCount: us.retiredCount + kr.retiredCount,
+    };
+}
+
 /** 주간 SEO·발행 현황 구역. 실패해도 일일 요약을 막지 않도록 삼키고 `null`을 돌려준다. */
 async function buildSeoSection(
     now: Date,
@@ -120,7 +143,7 @@ async function buildSeoSection(
                 config.articles.listWeeklyRows(
                     since.toISOString().slice(0, 10)
                 ),
-                config.issues.listWeeklyActivity(since),
+                listWeeklyIssueActivity(config.issues, since),
                 config.guides.listPublishedSince(since),
                 config.guides.listNoindexSince(since),
                 config.guides.listHeldBackSince(since),

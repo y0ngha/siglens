@@ -295,6 +295,48 @@ describe('toKrMarketWrapInput', () => {
     });
 });
 
+describe('한국 활성 이슈', () => {
+    const issue = {
+        slug: 'kr-bok-20261210',
+        title: '금통위가 기준금리를 동결했어요',
+        summary: '시장 예상대로 동결했어요.',
+        topic: 'monetary_policy' as const,
+        firstSeenAt: '2026-12-10T01:00:00.000Z',
+    };
+    const expected = {
+        title: '금통위가 기준금리를 동결했어요',
+        summary: '시장 예상대로 동결했어요.',
+        topic: '통화정책',
+        firstSeenAt: '12월 10일 10시',
+    };
+
+    it('마감 입력에 한국어 주제 이름과 한국 시간 첫 보도 시각으로 싣고 core 검증을 통과한다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({ activeIssues: [issue] })
+        );
+
+        expect(input.activeIssues).toEqual([expected]);
+        expect(validateMarketWrapInput(input)).toEqual([]);
+    });
+
+    it('개장 전 입력에도 싣는다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({ activeIssues: [issue] })
+        );
+
+        expect(input.activeIssues).toEqual([expected]);
+    });
+
+    it('스냅샷에 이슈가 없으면 입력에도 필드를 두지 않는다', () => {
+        expect(
+            'activeIssues' in toKrMarketWrapInput(buildKrCloseSnapshot())
+        ).toBe(false);
+        expect(
+            'activeIssues' in toKrMarketPreopenInput(buildKrPreopenSnapshot())
+        ).toBe(false);
+    });
+});
+
 describe('toKrMarketPreopenInput', () => {
     it('core 입력 검증을 통과한다(선물 없이 간밤 미국 장이 있는 개장 전)', () => {
         expect(

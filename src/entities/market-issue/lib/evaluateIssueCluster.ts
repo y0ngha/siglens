@@ -6,6 +6,7 @@ import {
 } from '@y0ngha/siglens-core';
 import {
     MARKET_ISSUE_REEVALUATE_WINDOW_MS,
+    type MarketIssueMarket,
     MARKET_ISSUE_SCHEDULED_AFTER_MS,
 } from '@/shared/config/marketIssues';
 import { MS_PER_HOUR } from '@/shared/config/time';
@@ -85,6 +86,8 @@ export interface ClusterDecision {
 }
 
 export interface EvaluateClusterInput {
+    /** 어느 시장의 판정인가. 반응 지표·임계값(core `market`)이 시장마다 다르다. */
+    market: MarketIssueMarket;
     cluster: IssueCluster;
     /** 이 묶음이 이어진 저장된 이슈. 새 묶음이면 `null`. */
     issue: MarketIssueRecord | null;
@@ -97,12 +100,13 @@ export interface EvaluateClusterInput {
 /**
  * 묶음 하나를 core `evaluateMarketIssue`로 판정한다.
  *
- * 입력을 만드는 규칙: 매체는 하위 브랜드를 합친 이름으로, 반응은 보도 60분 전~60분 뒤(`measureIssueReactions`), 예정된
+ * 입력을 만드는 규칙: 시장(`market`)은 core에 그대로 넘겨 임계값을 가르고(한국: 코스피·코스닥·원화 값), 매체는 하위 브랜드를 합친 이름으로, 반응은 보도 60분 전~60분 뒤(`measureIssueReactions`), 예정된
  * 일정은 묶음의 사건 키가 발표를 이름으로 가리킬 때만, 공식 출처는 거래소·감독기관 발행처만(제도 변경
  * `market_structure`만 core가 이 값을 읽는다). 이미 발행된 이슈는 `previous`(국면·강도 최고치)를 실어 확대·완화를 가른다. 후보(아직 통과한 적 없음)는
  * `previous` 없이 처음부터 판정한다.
  */
 export function evaluateIssueCluster({
+    market,
     cluster,
     issue,
     anchor,
@@ -124,11 +128,13 @@ export function evaluateIssueCluster({
         series,
         anchor,
         now,
+        market,
     });
     const outlets = cluster.articles.map(article =>
         normalizeOutlet(article.outlet)
     );
     const evaluation = evaluateMarketIssue({
+        market,
         topic,
         scheduled: scheduledRelease !== null,
         // 제도 변경(`market_structure`)만 공식 출처로 통과하는 규칙은 core 게이트가 쥔다(다른 주제는 이 값을 읽지 않는다).

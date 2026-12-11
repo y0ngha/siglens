@@ -1122,7 +1122,7 @@ describe('getEconomyTool', () => {
         expect(us.activeIssues).toEqual(field);
         expect(kr).toHaveProperty('activeIssues', null);
         expect(ranged).not.toHaveProperty('activeIssues');
-        expect(issues).toHaveBeenCalledWith('get_economy');
+        expect(issues).toHaveBeenCalledWith('get_economy', 'us');
     });
 
     it('이슈를 읽지 못해 빈 목록이어도 나머지 결과는 그대로다', async () => {
