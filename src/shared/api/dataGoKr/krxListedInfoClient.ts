@@ -293,15 +293,13 @@ const ERROR_BODY_MAX_CHARS = 300;
 async function httpError(tag: string, res: Response, key: string): Promise<Error> {
     let snippet = '';
     try {
-        const text = typeof res.text === 'function' ? await res.text() : '';
-        snippet = text
-            .split(key)
-            .join('***')
-            .split(encodeURIComponent(key))
-            .join('***')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .slice(0, ERROR_BODY_MAX_CHARS);
+        const text = await res.text();
+        // 빈 키로 split하면 글자마다 마스크가 끼어든다 — 호출부가 빈 키를 걸러내지만 여기서도 막는다.
+        // 요청은 디코딩된 키를 URLSearchParams로 다시 인코딩해 보내므로 두 형태를 모두 가린다.
+        const masked = key
+            ? text.split(key).join('***').split(encodeURIComponent(key)).join('***')
+            : text;
+        snippet = masked.replace(/\s+/g, ' ').trim().slice(0, ERROR_BODY_MAX_CHARS);
     } catch {
         // 본문 읽기 실패는 무시한다 — 상태 코드만으로 던진다.
     }
