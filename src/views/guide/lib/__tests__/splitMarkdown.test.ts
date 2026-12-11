@@ -1,5 +1,8 @@
 import { LIVE_ANCHOR_HEADING } from '@/shared/config/guideLive';
-import { splitMarkdownAtHeading } from '@/views/guide/lib/splitMarkdown';
+import {
+    splitMarkdownAfterBodySections,
+    splitMarkdownAtHeading,
+} from '@/views/guide/lib/splitMarkdown';
 
 const DOC = [
     '## 이렇게 봐요',
@@ -116,5 +119,50 @@ describe('splitMarkdownAtHeading', () => {
             before: doc,
             after: null,
         });
+    });
+});
+
+describe('splitMarkdownAfterBodySections', () => {
+    const section = (n: number) => `## 절 ${n}\n\n본문 ${n}`;
+    const SOURCES = '## 출처\n\n- 기관, [문서](https://example.gov/a)';
+
+    it('본문 절이 4개면 둘째 절 뒤에서 나눈다', () => {
+        const doc = [1, 2, 3, 4].map(section).join('\n\n') + `\n\n${SOURCES}`;
+        const { before, after } = splitMarkdownAfterBodySections(doc);
+
+        expect(before).toBe(`${section(1)}\n\n${section(2)}`);
+        expect(after?.startsWith('## 절 3')).toBe(true);
+        expect(after?.endsWith('https://example.gov/a)')).toBe(true);
+    });
+
+    it('본문 절이 3개여도 둘째 절 뒤에서 나눠 출처 바로 앞에 놓지 않는다', () => {
+        const doc = [1, 2, 3].map(section).join('\n\n') + `\n\n${SOURCES}`;
+        const { before, after } = splitMarkdownAfterBodySections(doc);
+
+        expect(before).toBe(`${section(1)}\n\n${section(2)}`);
+        expect(after?.startsWith('## 절 3')).toBe(true);
+    });
+
+    it('본문 절이 2개면 첫째 절 뒤에서 나눈다', () => {
+        const doc = [1, 2].map(section).join('\n\n') + `\n\n${SOURCES}`;
+        const { before, after } = splitMarkdownAfterBodySections(doc);
+
+        expect(before).toBe(section(1));
+        expect(after?.startsWith('## 절 2')).toBe(true);
+    });
+
+    it('출처 절은 본문 절로 세지 않아 본문 1개 + 출처는 나누지 않는다', () => {
+        const doc = `${section(1)}\n\n${SOURCES}`;
+
+        expect(splitMarkdownAfterBodySections(doc)).toEqual({
+            before: doc,
+            after: null,
+        });
+    });
+
+    it('코드 펜스 안의 ## 는 절로 세지 않는다', () => {
+        const doc = `${section(1)}\n\n\`\`\`\n## 가짜\n\`\`\`\n\n${SOURCES}`;
+
+        expect(splitMarkdownAfterBodySections(doc).after).toBeNull();
     });
 });

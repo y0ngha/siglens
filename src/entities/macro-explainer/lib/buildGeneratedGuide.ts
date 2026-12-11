@@ -2,6 +2,7 @@ import type {
     MacroExplainerDraft,
     MacroExplainerSource,
 } from '@y0ngha/siglens-core';
+import { GENERATED_SOURCES_TITLE } from '@/shared/config/guideLive';
 import type { ExplainerTopic, GenerationRecord } from '../model';
 
 /** `seoDescription`이 이 길이를 넘으면 첫 문장만 쓴다(검색 결과에서 잘리지 않게). */
@@ -16,6 +17,8 @@ export interface GeneratedGuideInput {
     readonly seoTitle: string;
     readonly seoDescription: string;
     readonly bodyMd: string;
+    /** 관련 가이드 slug(주제 목록의 `related`). */
+    readonly related: readonly string[];
     readonly generation: GenerationRecord;
 }
 
@@ -82,7 +85,7 @@ export function buildGeneratedGuide(
     const bodyMd =
         sourceLines.length === 0
             ? sections
-            : `${sections}\n\n## 출처\n\n${sourceLines.join('\n')}`;
+            : `${sections}\n\n## ${GENERATED_SOURCES_TITLE}\n\n${sourceLines.join('\n')}`;
     return {
         slug: topic.slug,
         title: draft.titleKo,
@@ -91,6 +94,7 @@ export function buildGeneratedGuide(
         seoTitle: draft.titleKo,
         seoDescription: seoDescriptionOf(draft.summaryKo),
         bodyMd,
+        related: topic.related,
         generation: record,
     };
 }

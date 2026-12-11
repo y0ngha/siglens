@@ -29,11 +29,12 @@ export interface FeedbackDigestDeps {
     >;
     notifier: (message: Omit<EmailMessage, 'to'>) => Promise<boolean>;
     /**
-     * 주간 "이번 주 발행 목록"(운영자 주간 메일의 한 구역). 해설 크론이 켜져 있거나(`enabled`) 이번 주에 발행된 글이 있으면 구역을 만든다.
+     * 주간 "이번 주 발행 목록"(운영자 주간 메일의 한 구역). 이번 주에 발행된 용어 해설이 있을 때만 구역을 만든다(용어 해설은
+     * 일괄 생성 스크립트가 쓰므로 대부분의 주는 목록이 비고, 그때는 메일에 군더더기를 더하지 않는다). 이슈 해설은 이 목록에
+     * 오르지 않는다(이슈 행에 붙고, 건수는 SEO 발행 현황이 센다).
      * `secret`이 없으면 내리기 링크 없이 목록만 싣는다. 없거나 둘 다 해당 없으면 구역을 만들지 않는다.
      */
     explainers?: {
-        readonly enabled: boolean;
         readonly repository: Pick<
             DrizzleGeneratedGuideRepository,
             'listPublishedSince'
@@ -72,7 +73,7 @@ function isWeeklyDayKst(now: Date): boolean {
     );
 }
 
-/** 주간 발행 목록이 보는 기간(지난 7일). 해설은 주 1편까지라 한 번 메일에 한 편이 실린다. */
+/** 주간 발행 목록이 보는 기간(지난 7일). 일괄 생성 직후가 아니면 대부분 비어 있다. */
 const PUBLISHED_WINDOW_MS = 7 * MS_PER_DAY;
 
 /** 주간 발행 목록 구역을 만든다. 실패해도 일일 요약을 막지 않도록 삼키고 `null`을 돌려준다. */
@@ -84,8 +85,7 @@ async function buildExplainerSection(
         const items = await config.repository.listPublishedSince(
             new Date(now.getTime() - PUBLISHED_WINDOW_MS)
         );
-        // 크론이 꺼져 있고 지난주에도 발행이 없으면 메일에 군더더기를 더하지 않는다.
-        if (!config.enabled && items.length === 0) return null;
+        if (items.length === 0) return null;
         const rendered = renderPublishedList(items, {
             siteUrl: config.siteUrl,
             secret: config.secret,

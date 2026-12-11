@@ -8,8 +8,8 @@ import {
 import type { SiglensDatabase } from '@/shared/db/types';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import type { GeneratedGuideInput } from '../lib/buildGeneratedGuide';
-import { normalizeExplainerName } from '../lib/selectExplainerTopic';
-import type { ExistingGuideNames } from '../lib/selectExplainerTopic';
+import { normalizeExplainerName } from '../lib/explainerTopicNames';
+import type { ExistingGuideNames } from '../lib/explainerTopicNames';
 import type { ExplainerOutcome, PublishedExplainer } from '../model';
 
 /** 생성 해설이 사는 분류와 목록 안 순서(같으면 slug순). */
@@ -60,7 +60,7 @@ export class DrizzleGeneratedGuideRepository {
         };
     }
 
-    /** 주제 키 → 시도 횟수. */
+    /** 주제 키 → 시도 횟수(일괄 생성이 남긴 기록. 운영자가 어떤 주제가 몇 번 실패했는지 볼 때 읽는다). */
     async loadAttempts(): Promise<Map<string, number>> {
         const rows = await this.db
             .select({
@@ -101,20 +101,6 @@ export class DrizzleGeneratedGuideRepository {
             });
     }
 
-    /** `since` 이후에 만들어진 생성 해설 수(운영자가 내린 글도 센다 — 주 1편 한도는 만든 수 기준이다). */
-    async countGeneratedSince(since: Date): Promise<number> {
-        const [row] = await this.db
-            .select({ count: sql<number>`count(*)::int` })
-            .from(guideEntries)
-            .where(
-                and(
-                    eq(guideEntries.origin, 'generated'),
-                    gte(guideEntries.generatedAt, since)
-                )
-            );
-        return row?.count ?? 0;
-    }
-
     /**
      * 생성 해설 한 편을 넣는다(항목 행 + ko 본문 행, 한 트랜잭션). slug가 이미 있으면 아무것도 쓰지 않고 `false`다
      * — 시드 글이든 이전 생성 글이든 덮어쓰지 않는다.
@@ -128,6 +114,7 @@ export class DrizzleGeneratedGuideRepository {
                     slug: guide.slug,
                     category: GENERATED_CATEGORY,
                     sortOrder: GENERATED_SORT_ORDER,
+                    related: [...guide.related],
                     origin: 'generated',
                     generatedAt: now,
                     auditPassedAt,
@@ -278,6 +265,33 @@ export class DrizzleGeneratedGuideRepository {
                 )
             )
             .orderBy(sql`${guideEntries.generatedAt} desc`);
+    }
+
+    /**
+     * 이미 저장된 생성 해설의 `related`를 맞춘다(주제 목록의 `related`를 뒤늦게 채울 때). 시드 글은 건드리지 않고, 값이 이미
+     * 같은 행은 쓰지 않는다. `updated_at`은 올리지 않는다(관련 카드는 본문 수정이 아니다).
+     *
+     * @returns 이번 호출로 값이 바뀌었으면 true
+     */
+    async setRelated(
+        slug: string,
+        related: readonly string[]
+    ): Promise<boolean> {
+        const rows = await this.db
+            .update(guideEntries)
+            .set({ related: [...related] })
+            .where(
+                and(
+                    eq(guideEntries.slug, slug),
+                    eq(guideEntries.origin, 'generated'),
+                    sql`${guideEntries.related} is distinct from ${sql`ARRAY[${sql.join(
+                        related.map(item => sql`${item}`),
+                        sql`, `
+                    )}]::text[]`}`
+                )
+            )
+            .returning({ slug: guideEntries.slug });
+        return rows.length > 0;
     }
 
     /**

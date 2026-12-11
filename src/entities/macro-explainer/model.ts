@@ -14,6 +14,9 @@ export interface OfficialDocument {
     readonly text: string;
 }
 
+/** 주제가 다루는 시장. 가이드 목록에서 미국·한국 지표를 나눠 보일 때 쓴다. */
+export type ExplainerMarket = 'us' | 'kr';
+
 /**
  * 용어 해설 주제 한 건. 사람이 고른 목록(`explainerTopics.ts`)에서 온다: 주제마다 공식 근거 주소를 사람이 정해 두므로
  * 모델이 근거를 지어내거나 공식이 아닌 곳을 가리킬 수 없다.
@@ -24,10 +27,19 @@ export interface ExplainerTopic {
     /** 가이드 항목 slug. `key`와 같다. */
     readonly slug: string;
     readonly titleKo: string;
+    readonly market: ExplainerMarket;
     /** 같은 뜻의 다른 이름. 이미 있는 글과 겹치는지 볼 때 쓴다. */
     readonly aliases: readonly string[];
-    /** 다가오는 경제 캘린더의 지표 이름(FMP 영문 원문의 기본형)에 맞는 패턴. */
+    /**
+     * 경제 캘린더의 지표 이름(FMP 영문 원문의 기본형)에 맞는 패턴. 시장 글이 지표 이름으로 해설을 이을 때 쓴다
+     * (`guideSlugsForIndicators`). 캘린더에 영문 이름이 없는 주제(한국 지표·화면 전용 개념)는 아무것도 맞지 않는 패턴이다.
+     */
     readonly calendarPattern: RegExp;
+    /**
+     * 같이 읽으면 좋은 다른 주제의 slug(2~4개, 목록 안에 있고 자기 자신이 아니다. 테스트가 고정한다). 저장할 때
+     * `guide_entries.related`에 실려 "관련 가이드" 카드가 된다. 아직 발행되지 않은 주제는 카탈로그에 없어 화면에서 빠진다.
+     */
+    readonly related: readonly string[];
     /** 공식 근거 주소. 모두 허용 목록 발행처여야 한다(테스트가 고정한다). */
     readonly sources: readonly string[];
 }
@@ -62,7 +74,7 @@ export interface GenerationRecord {
     } | null;
     readonly softIssues: readonly string[];
     /**
-     * 발행 직전 SEO 자가 점검 결과(spec §14-5: 제목·설명 길이, 직전 생성 해설과의 근접 중복). 이유가 있으면 글은 공개하되
+     * 발행 직전 SEO 자가 점검 결과(제목·설명 길이, 직전 생성 해설과의 근접 중복). 이유가 있으면 글은 공개하되
      * 색인하지 않는다(`noindex`, sitemap 제외. `audit_passed_at`은 감사 결과대로 채운다). 점검 전의 옛 행에는 없다.
      */
     readonly seo?: {

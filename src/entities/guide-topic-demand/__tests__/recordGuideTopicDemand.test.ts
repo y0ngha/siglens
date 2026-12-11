@@ -13,8 +13,8 @@ vi.mock('../api/guideTopicDemandRepository', () => ({
 }));
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { queryMatchesTopic } from '@/entities/macro-explainer/lib/explainerTopicNames';
 import { EXPLAINER_TOPICS } from '@/entities/macro-explainer/lib/explainerTopics';
-import { queryMatchesTopic } from '@/entities/macro-explainer/lib/selectExplainerTopic';
 import { recordGuideTopicDemand } from '../api/recordGuideTopicDemand';
 
 describe('recordGuideTopicDemand', () => {

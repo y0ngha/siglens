@@ -17,7 +17,7 @@ import guideHowtoSql from '../../../../drizzle/0052_guide_howto_fields.sql?raw';
 import guideOriginSql from '../../../../drizzle/0078_guide_origin.sql?raw';
 import { DrizzleGeneratedGuideRepository } from '../api/generatedGuideRepository';
 import type { GeneratedGuideInput } from '../lib/buildGeneratedGuide';
-import { normalizeExplainerName } from '../lib/selectExplainerTopic';
+import { normalizeExplainerName } from '../lib/explainerTopicNames';
 
 vi.mock('server-only', () => ({}));
 
@@ -49,6 +49,7 @@ function guide(
         seoTitle: '소비자물가지수(CPI)란',
         seoDescription: '요약이에요.',
         bodyMd: '## 본문\n\n내용이에요.',
+        related: [],
         generation: {
             model: 'deepseek-v4.1-pro',
             promptVersions: { write: 'w', verify: 'v' },
@@ -150,6 +151,19 @@ describe.skipIf(!URL)(
                 });
             });
 
+            it('related를 항목 행에 저장한다', async () => {
+                await repo.insertGenerated({
+                    guide: guide({ related: ['pce', 'ppi'] }),
+                    auditPassedAt: NOW,
+                    now: NOW,
+                });
+
+                const [entry] = await client.unsafe(
+                    `SELECT related FROM "guide_entries" WHERE slug = 'cpi'`
+                );
+                expect(defined(entry).related).toEqual(['pce', 'ppi']);
+            });
+
             it('감사를 통과하지 못하면 audit_passed_at이 비어 공개되지 않는다', async () => {
                 await repo.insertGenerated({
                     guide: guide(),
@@ -202,36 +216,6 @@ describe.skipIf(!URL)(
             });
         });
 
-        describe('countGeneratedSince', () => {
-            it('기준 시각 이후에 만든 생성 행만 센다(시드 행·이전 생성 행·내린 행 구분)', async () => {
-                await seedSeedRow('rsi');
-                await repo.insertGenerated({
-                    guide: guide({ slug: 'old' }),
-                    auditPassedAt: NOW,
-                    now: daysAgo(8),
-                });
-                await repo.insertGenerated({
-                    guide: guide({ slug: 'recent' }),
-                    auditPassedAt: NOW,
-                    now: daysAgo(3),
-                });
-                await repo.insertGenerated({
-                    guide: guide({ slug: 'gone' }),
-                    auditPassedAt: NOW,
-                    now: daysAgo(2),
-                });
-                await repo.unpublish('gone', NOW);
-
-                // 내린 글도 센다: 주 1편 한도는 만든 수 기준이라 운영자가 내려도 같은 주에 또 만들지 않는다.
-                await expect(
-                    repo.countGeneratedSince(daysAgo(7))
-                ).resolves.toBe(2);
-                await expect(
-                    repo.countGeneratedSince(daysAgo(1))
-                ).resolves.toBe(0);
-            });
-        });
-
         describe('listRecentGeneratedBodies', () => {
             it('생성 해설의 본문만 최신 먼저, 상한까지 돌려준다(시드 행 제외, 내린 글·감사 미통과 글 포함)', async () => {
                 await seedSeedRow('rsi');
@@ -268,6 +252,63 @@ describe.skipIf(!URL)(
                 await expect(
                     repo.listRecentGeneratedBodies(2)
                 ).resolves.toEqual(['감사 미통과 본문', '내린 글 본문']);
+            });
+        });
+
+        describe('setRelated', () => {
+            it('생성 해설의 related를 바꾸고 updated_at은 그대로 둔다', async () => {
+                await repo.insertGenerated({
+                    guide: guide(),
+                    auditPassedAt: NOW,
+                    now: NOW,
+                });
+
+                await expect(
+                    repo.setRelated('cpi', ['pce', 'ppi'])
+                ).resolves.toBe(true);
+
+                const [entry] = await client.unsafe(
+                    `SELECT related, updated_at FROM "guide_entries" WHERE slug = 'cpi'`
+                );
+                expect(defined(entry).related).toEqual(['pce', 'ppi']);
+                expect(
+                    new Date(defined(entry).updated_at as string).toISOString()
+                ).toBe(NOW.toISOString());
+            });
+
+            it('값이 이미 같으면 false다', async () => {
+                await repo.insertGenerated({
+                    guide: guide({ related: ['pce'] }),
+                    auditPassedAt: NOW,
+                    now: NOW,
+                });
+
+                await expect(repo.setRelated('cpi', ['pce'])).resolves.toBe(
+                    false
+                );
+            });
+
+            it('빈 배열로도 바꾼다', async () => {
+                await repo.insertGenerated({
+                    guide: guide({ related: ['pce'] }),
+                    auditPassedAt: NOW,
+                    now: NOW,
+                });
+
+                await expect(repo.setRelated('cpi', [])).resolves.toBe(true);
+            });
+
+            it('시드 행은 건드리지 않는다', async () => {
+                await seedSeedRow('cpi');
+
+                await expect(repo.setRelated('cpi', ['pce'])).resolves.toBe(
+                    false
+                );
+
+                const [entry] = await client.unsafe(
+                    `SELECT related FROM "guide_entries" WHERE slug = 'cpi'`
+                );
+                expect(defined(entry).related).toEqual([]);
             });
         });
 

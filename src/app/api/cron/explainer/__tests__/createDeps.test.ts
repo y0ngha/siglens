@@ -1,7 +1,5 @@
 const mocks = vi.hoisted(() => ({
     db: { marker: 'db' },
-    listInRange: vi.fn(),
-    countSince: vi.fn(),
     revalidateTag: vi.fn(),
     fetchOfficialSource: vi.fn(),
     createExplainerAudit: vi.fn(),
@@ -16,16 +14,6 @@ vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: mocks.db })),
 }));
 vi.mock('@/shared/email/operatorNotifier', () => ({ notifyOperator: vi.fn() }));
-vi.mock('@/entities/economy/api/economicCalendarRepository', () => ({
-    DrizzleEconomicCalendarRepository: vi.fn().mockImplementation(function () {
-        return { listInRange: mocks.listInRange };
-    }),
-}));
-vi.mock('@/entities/guide-topic-demand/api/guideTopicDemandRepository', () => ({
-    DrizzleGuideTopicDemandRepository: vi.fn().mockImplementation(function () {
-        return { countSince: mocks.countSince };
-    }),
-}));
 vi.mock('@/entities/macro-explainer/api/fetchOfficialSource', () => ({
     fetchOfficialSource: mocks.fetchOfficialSource,
 }));
@@ -54,10 +42,8 @@ import {
     createIssueExplainerDeps,
 } from '@/app/api/cron/explainer/createDeps';
 import { GUIDE_CACHE_TAG } from '@/entities/guide/api';
-import { EXPLAINER_TOPICS } from '@/entities/macro-explainer/lib/explainerTopics';
 import { marketIssueCacheTag } from '@/entities/market-issue/lib/issueCacheTags';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
-import { defined } from '@/shared/test-utils/defined';
 
 describe('createExplainerDeps', () => {
     afterEach(() => {
@@ -65,13 +51,22 @@ describe('createExplainerDeps', () => {
         vi.clearAllMocks();
     });
 
-    it('같은 db의 저장소와 사람이 고른 주제 목록, 코어 실행기, 운영자 알림을 엮는다', () => {
+    it('같은 db의 저장소와 코어 실행기를 엮고, 크론용 선택 로직(주제 대기열·알림)은 갖지 않는다', () => {
         const deps = createExplainerDeps();
 
         expect(deps.repository).toEqual({ marker: 'repo', db: mocks.db });
-        expect(deps.topics).toBe(EXPLAINER_TOPICS);
         expect(deps.runExplainer).toBe(runMacroExplainer);
-        expect(deps.notify).toBe(notifyOperator);
+        expect(Object.keys(deps).toSorted()).toEqual(
+            [
+                'auditModel',
+                'createAudit',
+                'enqueueIndexNow',
+                'fetchSource',
+                'repository',
+                'revalidate',
+                'runExplainer',
+            ].toSorted()
+        );
     });
 
     it('감사 키가 있으면 감사 모델 이름을, 없으면 null을 알린다', () => {
@@ -108,39 +103,6 @@ describe('createExplainerDeps', () => {
         expect(mocks.revalidateTag).toHaveBeenCalledWith(
             GUIDE_CACHE_TAG,
             'max'
-        );
-    });
-
-    it('다가오는 캘린더는 오늘(ET)부터 US 이벤트를 읽어 기본형 이름만 중복 없이 돌려준다', async () => {
-        mocks.listInRange.mockResolvedValue([
-            { event: 'CPI MoM (Nov)' },
-            { event: 'CPI MoM (Dec)' },
-            { event: 'Fed Interest Rate Decision' },
-        ]);
-
-        const bases = await createExplainerDeps().loadCalendarBases(
-            new Date('2026-12-14T04:30:00Z')
-        );
-
-        expect(bases).toEqual(['CPI MoM', 'Fed Interest Rate Decision']);
-        const [from, to, country] = defined(
-            mocks.listInRange.mock.lastCall
-        ) as [string, string, string];
-        expect(from).toBe('2026-12-13');
-        expect(country).toBe('US');
-        expect(to > from).toBe(true);
-    });
-
-    it('가이드 용어 수요는 지금부터 30일 전 이후의 것을 읽는다', async () => {
-        mocks.countSince.mockResolvedValue([{ topicKey: 'cpi', count: 4 }]);
-
-        const demand = await createExplainerDeps().loadTopicDemand(
-            new Date('2026-12-14T04:30:00Z')
-        );
-
-        expect(demand).toEqual([{ topicKey: 'cpi', count: 4 }]);
-        expect(mocks.countSince).toHaveBeenCalledWith(
-            new Date('2026-11-14T04:30:00Z')
         );
     });
 });

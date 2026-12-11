@@ -5,7 +5,6 @@ import { DrizzleGeneratedGuideRepository } from '@/entities/macro-explainer/api/
 import { DrizzleMarketWrapStatsRepository } from '@/entities/mail-alert/server/marketWrapStats';
 import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import { DrizzleMarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
-import { isExplainerEnabled } from '@/shared/api/explainerEnabled';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
@@ -45,7 +44,6 @@ export async function PATCH(request: Request): Promise<Response> {
                         marketWrap: new DrizzleMarketWrapStatsRepository(db),
                     },
                     explainers: {
-                        enabled: isExplainerEnabled(),
                         repository: new DrizzleGeneratedGuideRepository(db),
                         secret: readEmailReportSecret(),
                         siteUrl: SITE_URL,

@@ -15,6 +15,27 @@ describe('resolveOfficialPublisher', () => {
         ['https://www.fsc.go.kr/no010101', 'fsc'],
         ['https://data.krx.co.kr/contents/MMC', 'krx'],
         ['https://bls.gov/cpi/', 'bls'],
+        ['https://www.census.gov/retail/index.html', 'census'],
+        ['https://www.dol.gov/newsroom/economicdata', 'dol'],
+        ['https://oui.doleta.gov/unemploy/claims.asp', 'dol'],
+        ['https://www.eia.gov/petroleum/supply/weekly/', 'eia'],
+        ['https://www.treasurydirect.gov/auctions/', 'treasurydirect'],
+        ['https://fred.stlouisfed.org/series/T10YIE', 'stlouisfed'],
+        [
+            'https://www.newyorkfed.org/markets/reference-rates/effr',
+            'newyorkfed',
+        ],
+        ['https://www.philadelphiafed.org/surveys-and-data', 'philadelphiafed'],
+        [
+            'https://www.atlantafed.org/research-and-data/data/gdpnow',
+            'atlantafed',
+        ],
+        ['https://www.kansascityfed.org/research/', 'kansascityfed'],
+        ['https://www.cboe.com/tradable-products/vix', 'cboe'],
+        [
+            'https://www.index.go.kr/unity/potal/main/EachDtlPageDetail.do?idx_cd=1060',
+            'indexgo',
+        ],
     ])('%s 는 %s 발행처다', (url, id) => {
         expect(resolveOfficialPublisher(url)?.id).toBe(id);
     });
@@ -47,18 +68,29 @@ describe('resolveOfficialPublisher', () => {
             }
     });
 
-    it('허용 목록이 정한 아홉 발행처를 모두 담는다', () => {
+    it('허용 목록이 정한 발행처를 모두 담는다', () => {
         expect(OFFICIAL_PUBLISHERS.map(p => p.id).toSorted()).toEqual(
             [
+                'atlantafed',
                 'bea',
                 'bls',
                 'bok',
+                'cboe',
+                'census',
                 'cftc',
+                'dol',
+                'eia',
                 'fed',
                 'fsc',
+                'indexgo',
+                'kansascityfed',
                 'krx',
+                'newyorkfed',
+                'philadelphiafed',
                 'sec',
+                'stlouisfed',
                 'treasury',
+                'treasurydirect',
             ].toSorted()
         );
     });

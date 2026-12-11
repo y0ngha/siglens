@@ -6,6 +6,7 @@ import {
     describeTarget,
     formatTarget,
     guardRemoteWrite,
+    requireAppDatabaseUrl,
 } from '../../../../../db/scripts/lib/dbTarget';
 
 const ORIGINAL = process.env.ALLOW_REMOTE_DB_WRITE;
@@ -208,5 +209,30 @@ describe('쓰기 스크립트가 실제로 가드를 부른다', () => {
         );
         expect(source).not.toContain('assertRemoteWriteAllowed');
         expect(source).toContain('readDatabaseUrl');
+    });
+});
+
+describe('requireAppDatabaseUrl', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('DATABASE_URL을 돌려준다(DIRECT가 없거나 같을 때)', () => {
+        vi.stubEnv('DATABASE_URL', 'postgres://u:p@localhost:5435/a');
+        vi.stubEnv('DIRECT_DATABASE_URL', '');
+        expect(requireAppDatabaseUrl()).toBe('postgres://u:p@localhost:5435/a');
+        vi.stubEnv('DIRECT_DATABASE_URL', 'postgres://u:p@localhost:5435/a');
+        expect(requireAppDatabaseUrl()).toBe('postgres://u:p@localhost:5435/a');
+    });
+
+    it('DIRECT와 다르면 던진다(앱 클라이언트는 DATABASE_URL로 쓴다)', () => {
+        vi.stubEnv('DATABASE_URL', 'postgres://u:p@localhost:5435/a');
+        vi.stubEnv('DIRECT_DATABASE_URL', 'postgres://u:p@db.example.com/prod');
+        expect(() => requireAppDatabaseUrl()).toThrow(/differ/);
+    });
+
+    it('DATABASE_URL이 없으면 던진다', () => {
+        vi.stubEnv('DATABASE_URL', '');
+        expect(() => requireAppDatabaseUrl()).toThrow(/required/);
     });
 });
