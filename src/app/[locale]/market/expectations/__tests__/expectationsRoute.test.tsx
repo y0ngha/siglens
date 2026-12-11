@@ -1,6 +1,7 @@
 const mocks = vi.hoisted(() => ({
     loadMarketExpectationsStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    resolveEventIssueLinks: vi.fn(),
 }));
 
 vi.mock('@/entities/market-expectations/api/loadMarketExpectations', () => ({
@@ -10,6 +11,15 @@ vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
         mocks.shortenRevalidateForRuntimeDegrade,
 }));
+vi.mock(
+    '@/app/[locale]/market/expectations/_lib/resolveEventIssueLinks',
+    async importOriginal => ({
+        ...(await importOriginal<
+            typeof import('@/app/[locale]/market/expectations/_lib/resolveEventIssueLinks')
+        >()),
+        resolveEventIssueLinks: mocks.resolveEventIssueLinks,
+    })
+);
 vi.mock('@/views/market-expectations/MarketExpectationsPage', () => ({
     MarketExpectationsPage: () => null,
 }));
@@ -67,6 +77,7 @@ function load(status: 'found' | 'missing' | 'degraded', value?: unknown) {
 beforeEach(() => {
     vi.clearAllMocks();
     load('found', FULL);
+    mocks.resolveEventIssueLinks.mockResolvedValue({});
 });
 
 describe('시장 기대 라우트 - 메타데이터', () => {
@@ -159,6 +170,27 @@ describe('시장 기대 라우트 - 본문', () => {
             }
         ).toMatchObject({ display: FULL, locale: 'ko' });
         expect(mocks.shortenRevalidateForRuntimeDegrade).not.toHaveBeenCalled();
+    });
+
+    it('사건 구역 줄의 관련 이슈 링크를 화면 값과 함께 뷰에 넘긴다', async () => {
+        const links = {
+            'kalshi:event-shutdown:2026-12-12': {
+                slug: 'us-shutdown',
+                title: '셧다운 위기',
+            },
+        };
+        mocks.resolveEventIssueLinks.mockResolvedValue(links);
+
+        const tree = await MarketExpectationsRoute(params());
+
+        expect(mocks.resolveEventIssueLinks).toHaveBeenCalledWith(FULL);
+        expect(
+            (
+                find(tree, MarketExpectationsPage)?.props as {
+                    issueLinks: unknown;
+                }
+            ).issueLinks
+        ).toBe(links);
     });
 
     it.each(['missing', 'degraded'] as const)(

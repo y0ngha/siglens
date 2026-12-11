@@ -1,8 +1,10 @@
 import { loadGuideCatalog } from '@/entities/guide/api';
+import { loadIssueOddsLinksStatic } from '@/entities/market-expectations/api/issueOddsStaticCache';
 import { loadMarketExpectationsStatic } from '@/entities/market-expectations/api/loadMarketExpectations';
 import type { ExpectationRowModel } from '@/entities/market-expectations/lib/displayModel';
 import {
     hasRelatedExpectations,
+    pickLinkedEventRows,
     pickRelatedExpectationRow,
     relatedGuideSlugs,
 } from '@/entities/market-issue/lib/issueRelated';
@@ -12,6 +14,10 @@ import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 /** 이슈 페이지가 본문에 덧붙이는 관련 자료. 둘 다 보강이라 없으면 그 구역을 그리지 않는다. */
 export interface IssueRelated {
     readonly expectation: ExpectationRowModel | null;
+    /**
+     * 이슈에 이어진 사건 확률(예측시장). 이은 시장이 아직 화면 값에 있을 때만 줄이 있다. 원래 질문 문장은 줄이 함께 들고 있다.
+     */
+    readonly eventOdds: readonly ExpectationRowModel[];
     readonly guide: { readonly slug: string; readonly title: string } | null;
 }
 
@@ -24,16 +30,21 @@ export async function resolveIssueRelated(
     issue: MarketIssueRecord
 ): Promise<IssueRelated> {
     const guideSlugs = relatedGuideSlugs(issue.topic, issue.titleKo);
+    const links = await loadIssueOddsLinksStatic(issue.slug);
     const [expectations, catalog] = await Promise.all([
-        hasRelatedExpectations(issue.topic)
+        hasRelatedExpectations(issue.topic) || links.length > 0
             ? loadMarketExpectationsStatic()
             : null,
         guideSlugs.length > 0 ? loadGuideCatalog(DEFAULT_LOCALE) : null,
     ]);
     const expectation =
-        expectations?.status === 'found'
+        expectations?.status === 'found' && hasRelatedExpectations(issue.topic)
             ? pickRelatedExpectationRow(issue.topic, expectations.value)
             : null;
+    const eventOdds =
+        expectations?.status === 'found'
+            ? pickLinkedEventRows(links, expectations.value)
+            : [];
     const guideEntry = guideSlugs
         .map(slug =>
             catalog?.entries.find(
@@ -43,6 +54,7 @@ export async function resolveIssueRelated(
         .find(entry => entry !== undefined);
     return {
         expectation,
+        eventOdds,
         guide:
             guideEntry === undefined
                 ? null

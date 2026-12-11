@@ -1,22 +1,55 @@
 const mocks = vi.hoisted(() => ({
     loadGuideCatalog: vi.fn(),
     loadMarketExpectationsStatic: vi.fn(),
+    loadIssueOddsLinksStatic: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/entities/guide/api', () => ({
     loadGuideCatalog: mocks.loadGuideCatalog,
 }));
+vi.mock('@/entities/market-expectations/api/issueOddsStaticCache', () => ({
+    loadIssueOddsLinksStatic: mocks.loadIssueOddsLinksStatic,
+}));
 vi.mock('@/entities/market-expectations/api/loadMarketExpectations', () => ({
     loadMarketExpectationsStatic: mocks.loadMarketExpectationsStatic,
 }));
 
 import { issueRecord } from '@/__tests__/fixtures/marketIssueFixtures';
-import { fullInput } from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
+import {
+    expectation,
+    FIXTURE_AS_OF,
+    fullInput,
+} from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
 import { buildExpectationsDisplay } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
 import { resolveIssueRelated } from '../_lib/resolveRelated';
 
-const DISPLAY = buildExpectationsDisplay(fullInput());
+const SHUTDOWN = expectation({
+    family: 'event_odds',
+    subject: 'event-shutdown:2026-12-12',
+    resolvesAt: '2026-12-12T15:00:00.000Z',
+    question: 'Government shutdown on Dec 12, 2026?',
+    outcomes: [
+        { key: 'yes', label: 'Yes', prob: 0.1 },
+        { key: 'no', label: 'No', prob: 0.9 },
+    ],
+});
+
+const DISPLAY = buildExpectationsDisplay(
+    fullInput({
+        latest: {
+            ...fullInput().latest,
+            event_odds: { asOf: FIXTURE_AS_OF, items: [SHUTDOWN] },
+        },
+    })
+);
+
+const SHUTDOWN_LINK = {
+    source: 'kalshi',
+    subject: 'event-shutdown:2026-12-12',
+    question: 'Government shutdown on Dec 12, 2026? (이을 때 본 문장)',
+    score: 2,
+};
 
 function catalog(...slugs: string[]) {
     return {
@@ -35,6 +68,7 @@ beforeEach(() => {
         value: DISPLAY,
     });
     mocks.loadGuideCatalog.mockResolvedValue(catalog('fomc'));
+    mocks.loadIssueOddsLinksStatic.mockResolvedValue([]);
 });
 
 describe('resolveIssueRelated', () => {
@@ -52,7 +86,11 @@ describe('resolveIssueRelated', () => {
             issueRecord({ topic: 'war_conflict', titleKo: '중동 전쟁 확대' })
         );
 
-        expect(related).toEqual({ expectation: null, guide: null });
+        expect(related).toEqual({
+            expectation: null,
+            eventOdds: [],
+            guide: null,
+        });
         expect(mocks.loadMarketExpectationsStatic).not.toHaveBeenCalled();
         expect(mocks.loadGuideCatalog).not.toHaveBeenCalled();
     });
@@ -105,5 +143,69 @@ describe('resolveIssueRelated', () => {
 
         expect(named.guide?.slug).toBe('cpi');
         expect(unnamed.guide).toBeNull();
+    });
+
+    describe('이어진 사건 확률', () => {
+        it('이슈에 이어진 시장은 시장 기대 화면의 줄에 이을 때 본 원래 질문을 얹어 돌려준다', async () => {
+            mocks.loadIssueOddsLinksStatic.mockResolvedValue([SHUTDOWN_LINK]);
+
+            const related = await resolveIssueRelated(
+                issueRecord({ topic: 'fiscal', slug: 'us-shutdown' })
+            );
+
+            expect(mocks.loadIssueOddsLinksStatic).toHaveBeenCalledWith(
+                'us-shutdown'
+            );
+            expect(related.eventOdds).toHaveLength(1);
+            expect(related.eventOdds[0]).toMatchObject({
+                id: 'kalshi:event-shutdown:2026-12-12',
+                sourceKind: 'prediction_market',
+                question: SHUTDOWN_LINK.question,
+            });
+            // 주제가 시장 기대와 이어지지 않는 이슈라 금리·지표 줄은 없다.
+            expect(related.expectation).toBeNull();
+        });
+
+        it('통화정책 이슈는 FOMC 줄과 이어진 사건 확률을 함께 돌려준다', async () => {
+            mocks.loadIssueOddsLinksStatic.mockResolvedValue([SHUTDOWN_LINK]);
+
+            const related = await resolveIssueRelated(
+                issueRecord({ topic: 'monetary_policy' })
+            );
+
+            expect(related.expectation?.meaning.kind).toBe('fomc');
+            expect(related.eventOdds).toHaveLength(1);
+        });
+
+        it('이은 시장이 화면 값에 더는 없으면 그 줄은 빠진다', async () => {
+            mocks.loadIssueOddsLinksStatic.mockResolvedValue([
+                { ...SHUTDOWN_LINK, subject: 'event-shutdown:2099-01-01' },
+            ]);
+
+            const related = await resolveIssueRelated(
+                issueRecord({ topic: 'fiscal' })
+            );
+
+            expect(related.eventOdds).toEqual([]);
+        });
+
+        it('시장 기대를 읽지 못하면(degraded) 사건 확률 없이 나간다', async () => {
+            mocks.loadIssueOddsLinksStatic.mockResolvedValue([SHUTDOWN_LINK]);
+            mocks.loadMarketExpectationsStatic.mockResolvedValue({
+                status: 'degraded',
+            });
+
+            const related = await resolveIssueRelated(
+                issueRecord({ topic: 'fiscal' })
+            );
+
+            expect(related.eventOdds).toEqual([]);
+        });
+
+        it('이은 시장이 없고 주제도 무관하면 시장 기대를 읽지 않는다', async () => {
+            await resolveIssueRelated(issueRecord({ topic: 'fiscal' }));
+
+            expect(mocks.loadMarketExpectationsStatic).not.toHaveBeenCalled();
+        });
     });
 });

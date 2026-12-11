@@ -81,7 +81,9 @@ export type KalshiSubjectFrom =
     /** 이벤트 티커의 `YYMON` 접미사(`KXCPI-26NOV` → `2026-11`). */
     | 'ticker_month'
     /** 첫 시장의 `close_time` 날짜(발표일·정산일). */
-    | 'close_date';
+    | 'close_date'
+    /** 이벤트 티커의 `YYMONDD` 접미사(`KXCBDECISIONJAPAN-26DEC17` → `2026-12-17`). 회의 날짜가 티커에 있는 중앙은행. */
+    | 'ticker_date';
 
 export interface KalshiSeriesConfig {
     readonly ticker: string;
@@ -102,6 +104,13 @@ export interface KalshiSeriesConfig {
  * - 열림: KXFEDDECISION(9) KXCPI(13) KXCPIYOY(2) KXCPICOREYOY(2) KXPAYROLLS(1) KXGDP(3) KXU3(1)
  *   KXUST10AM(1) KXBTCY(1) KXBTCMAXMON(1) KXINX(일간 범위)
  * - 닫힘: KXINXWD KXINXME KXNASDAQ100M KXUST10AW KXGOLD KXGOLDY (요청 목록에 있어 유지, 열리면 자동 수집)
+ *
+ * 2026-12-11에 `/series?category=Politics|Economics`와 `events?status=open`을 다시 확인해 아래를 더했다:
+ * - 중앙은행(Economics): KXCBDECISIONKOREA(한국은행) KXCBDECISIONJAPAN(일본은행) KXCBDECISIONEU(ECB) — 모두 열린 이벤트가
+ *   하나씩 있었다(회의 날짜가 티커에 있다). 영국·캐나다 등은 요청 범위 밖이다.
+ * - 사건(Politics): KXGOVTSHUTDOWN(날짜별 셧다운 여부, 단일 예/아니오 시장) KXNEWTARIFFS(이달 새 관세 명령 여부).
+ *   KXTARIFFRATEPRC·KXTARIFFRATEEU는 사다리가 `greater_or_equal`이라 지금 매퍼가 구간으로 못 바꿔 넣지 않았다.
+ *   KXSHUTDOWNBY·KXGOVSHUT·KXGLOBALTARIFFS 등 다른 셧다운·관세 시리즈는 그날 열린 이벤트가 없었다.
  */
 export const KALSHI_SERIES: readonly KalshiSeriesConfig[] = [
     {
@@ -159,6 +168,46 @@ export const KALSHI_SERIES: readonly KalshiSeriesConfig[] = [
         subjectPrefix: 'unemployment',
         subjectFrom: 'ticker_month',
         valueSuffix: '%',
+    },
+    {
+        ticker: 'KXCBDECISIONKOREA',
+        family: 'policy_rate',
+        market: 'kr',
+        subjectPrefix: 'bok',
+        subjectFrom: 'ticker_date',
+        valueSuffix: '',
+    },
+    {
+        ticker: 'KXCBDECISIONJAPAN',
+        family: 'policy_rate',
+        market: 'global',
+        subjectPrefix: 'boj',
+        subjectFrom: 'ticker_date',
+        valueSuffix: '',
+    },
+    {
+        ticker: 'KXCBDECISIONEU',
+        family: 'policy_rate',
+        market: 'global',
+        subjectPrefix: 'ecb',
+        subjectFrom: 'ticker_date',
+        valueSuffix: '',
+    },
+    {
+        ticker: 'KXGOVTSHUTDOWN',
+        family: 'event_odds',
+        market: 'us',
+        subjectPrefix: 'event-shutdown',
+        subjectFrom: 'close_date',
+        valueSuffix: '',
+    },
+    {
+        ticker: 'KXNEWTARIFFS',
+        family: 'event_odds',
+        market: 'us',
+        subjectPrefix: 'event-tariffs',
+        subjectFrom: 'ticker_month',
+        valueSuffix: '',
     },
     {
         ticker: 'KXINXWD',
@@ -240,10 +289,27 @@ export interface PolymarketTagConfig {
     readonly market: ExpectationMarket;
 }
 
-/** Polymarket gamma 태그. 거래액 순으로 받아 같은 대상은 거래액이 큰 쪽을 대표로 삼는다. */
+/**
+ * Polymarket gamma 태그. 거래액 순으로 받아 같은 대상은 거래액이 큰 쪽을 대표로 삼는다.
+ *
+ * 2026-12-11에 `/events?tag_slug=...&closed=false&order=volume24hr`로 확인했다: `fed`(회의별 결정과 연간 인하 횟수
+ * `how-many-fed-rate-cuts-in-YYYY`)와 `geopolitics`(이란·러시아·대만 같은 사건 확률, 24시간 거래액 수십만 달러). 사건
+ * 태그는 사다리(날짜 임계값 60개짜리)가 섞여 있어 매퍼가 `EVENT_ODDS_*` 한도로 거른다. 셧다운·관세 전용 태그는 따로 찾지
+ * 못했고(태그 목록에 `federal-government`만 있다) 그 사건은 Kalshi가 맡는다.
+ */
 export const POLYMARKET_TAGS: readonly PolymarketTagConfig[] = [
     { tag: 'fed', family: 'policy_rate', market: 'us' },
+    { tag: 'geopolitics', family: 'event_odds', market: 'global' },
 ];
+
+/**
+ * 사건 확률로 받는 Polymarket 이벤트의 한도. 시장이 하나(예/아니오)이거나 서로 배타적인 묶음(`negRisk`)이 이 수 이하일
+ * 때만 분포로 읽을 수 있다. 날짜 사다리(`...through 2027?` 시장 60개)는 누적 확률이라 결과 목록으로 보이면 오해를 부른다.
+ */
+export const EVENT_ODDS_MAX_MARKETS = 12;
+
+/** 태그당 사건 확률로 남기는 이벤트 수(거래액 순). 사건 구역이 지정학 이벤트로 넘치지 않게 한다. */
+export const EVENT_ODDS_MAX_EVENTS_PER_TAG = 6;
 
 export interface FredSeriesConfig {
     readonly id: string;
@@ -363,3 +429,16 @@ export const CFTC_CACHE_TTL_SECONDS = 6 * SECONDS_PER_HOUR;
 
 /** Kalshi 시리즈를 동시에 부르는 수. 시리즈가 열여섯이라 한꺼번에 보내지 않는다. */
 export const KALSHI_FETCH_CONCURRENCY = 4;
+
+/**
+ * 이슈에 사건 확률을 잇는 기준. 틀린 시장을 붙이는 것이 안 붙이는 것보다 나쁘므로 보수적으로 잡는다.
+ *
+ * - `ISSUE_ODDS_MIN_SHARED_TOKENS`: 이슈(사건 키·제목)와 시장 질문이 의미 있는 낱말을 이만큼 이상 공유해야 한다. 낱말
+ *   하나(`tariff`)만 겹치는 질문은 다른 관세 이야기일 수 있어 잇지 않는다.
+ * - `ISSUE_ODDS_MIN_VOLUME_24H_USD`: 24시간 거래액 하한(달러). 얇은 시장 기준(`THIN_MARKET_THRESHOLDS`)의 두 배라 얇지
+ *   않을 뿐 아니라 사람이 실제로 거래하는 시장만 이슈 옆에 놓는다.
+ * - `ISSUE_ODDS_MAX_LINKS`: 이슈 하나에 붙는 시장 수.
+ */
+export const ISSUE_ODDS_MIN_SHARED_TOKENS = 2;
+export const ISSUE_ODDS_MIN_VOLUME_24H_USD = 10_000;
+export const ISSUE_ODDS_MAX_LINKS = 2;

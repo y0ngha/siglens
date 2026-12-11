@@ -2,9 +2,12 @@ vi.mock('server-only', () => ({}));
 
 import { describe, expect, it } from 'vitest';
 import { mapKalshiEvent } from '@/entities/market-expectations/lib/mapKalshiEvent';
+import cbDecisionKorea from '@/shared/api/kalshi/__tests__/fixtures/kxcbdecisionkorea.json';
 import cpiYoy from '@/shared/api/kalshi/__tests__/fixtures/kxcpiyoy.json';
 import fedDecision from '@/shared/api/kalshi/__tests__/fixtures/kxfeddecision.json';
+import govtShutdown from '@/shared/api/kalshi/__tests__/fixtures/kxgovtshutdown.json';
 import inx from '@/shared/api/kalshi/__tests__/fixtures/kxinx.json';
+import newTariffs from '@/shared/api/kalshi/__tests__/fixtures/kxnewtariffs.json';
 import treasury10yMonthly from '@/shared/api/kalshi/__tests__/fixtures/kxust10am.json';
 import type { KalshiEvent } from '@/shared/api/kalshi/kalshi.types';
 import { mapKalshiEvents } from '@/shared/api/kalshi/kalshiClient';
@@ -247,6 +250,96 @@ describe('mapKalshiEvent: 믿을 수 없는 값', () => {
 
         expect(
             mapKalshiEvent(undated, seriesConfig('KXFEDDECISION'), AS_OF)
+        ).toBeNull();
+    });
+});
+
+describe('mapKalshiEvent: 중앙은행 결정 (KXCBDECISIONKOREA 실응답)', () => {
+    const [jan] = eventsOf(cbDecisionKorea);
+    if (jan === undefined) throw new Error('fixture empty');
+    const mapped = mapKalshiEvent(
+        jan,
+        seriesConfig('KXCBDECISIONKOREA'),
+        AS_OF
+    );
+
+    it('대상 이름은 티커에 적힌 회의 날짜다', () => {
+        expect(mapped?.expectation).toMatchObject({
+            family: 'policy_rate',
+            subject: 'bok:2027-01-13',
+            market: 'kr',
+            source: 'kalshi',
+            sourceRef: 'KXCBDECISIONKOREA-27JAN13',
+            question: 'Bank of Korea rate decision in January',
+        });
+    });
+
+    it('결과 다섯 개를 합 1로 맞추고 동결이 가장 높다', () => {
+        const outcomes = mapped?.expectation.outcomes ?? [];
+        expect(outcomes.map(outcome => outcome.key)).toEqual([
+            'C25P',
+            'C25',
+            'HOLD',
+            'H25',
+            'H25P',
+        ]);
+        expect(sum(outcomes.map(outcome => outcome.prob))).toBeCloseTo(1);
+        const top = outcomes.toSorted((a, b) => b.prob - a.prob)[0];
+        expect(top?.key).toBe('HOLD');
+    });
+
+    it('접미사가 월·일 형식이 아닌 티커는 대상을 못 만들어 null이다', () => {
+        const odd: KalshiEvent = { ...jan, ticker: 'KXCBDECISIONKOREA-JAN' };
+        expect(
+            mapKalshiEvent(odd, seriesConfig('KXCBDECISIONKOREA'), AS_OF)
+        ).toBeNull();
+    });
+});
+
+describe('mapKalshiEvent: 시장 하나짜리 예/아니오 이벤트', () => {
+    it('셧다운은 yes·no 두 결과이고 합이 1이며 대상 날짜는 마감일이다', () => {
+        const [event] = eventsOf(govtShutdown);
+        if (event === undefined) throw new Error('fixture empty');
+        const mapped = mapKalshiEvent(
+            event,
+            seriesConfig('KXGOVTSHUTDOWN'),
+            AS_OF
+        );
+
+        expect(mapped?.expectation).toMatchObject({
+            family: 'event_odds',
+            subject: 'event-shutdown:2026-12-12',
+            market: 'us',
+            question: 'Government shutdown on Dec 12, 2026?',
+        });
+        const outcomes = mapped?.expectation.outcomes ?? [];
+        expect(outcomes.map(outcome => outcome.key)).toEqual(['yes', 'no']);
+        expect(outcomes[0]?.prob).toBeCloseTo(0.095, 2);
+        expect(sum(outcomes.map(outcome => outcome.prob))).toBeCloseTo(1);
+    });
+
+    it('새 관세는 티커의 달(`26DEC`)을 대상 이름으로 쓴다', () => {
+        const [event] = eventsOf(newTariffs);
+        if (event === undefined) throw new Error('fixture empty');
+
+        expect(
+            mapKalshiEvent(event, seriesConfig('KXNEWTARIFFS'), AS_OF)
+                ?.expectation.subject
+        ).toBe('event-tariffs:2026-12');
+    });
+
+    it('시장이 하나여도 사다리 단(`greater`)이면 구간으로 바꿀 수 없어 null이다', () => {
+        const [event] = eventsOf(govtShutdown);
+        if (event === undefined) throw new Error('fixture empty');
+        const [market] = event.markets;
+        if (market === undefined) throw new Error('fixture empty');
+        const ladderLike: KalshiEvent = {
+            ...event,
+            markets: [{ ...market, strikeType: 'greater', floorStrike: 3 }],
+        };
+
+        expect(
+            mapKalshiEvent(ladderLike, seriesConfig('KXGOVTSHUTDOWN'), AS_OF)
         ).toBeNull();
     });
 });

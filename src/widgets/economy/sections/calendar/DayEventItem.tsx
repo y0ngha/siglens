@@ -76,6 +76,11 @@ export function DayEventItem({ event, hidden, labels }: DayEventItemProps) {
                             {valueParts.join(VALUE_PART_SEPARATOR)}
                         </p>
                     )}
+                    {original.expectationHint !== undefined && (
+                        <p className="mt-0.5 text-xs text-secondary-300">
+                            {original.expectationHint}
+                        </p>
+                    )}
                 </div>
                 <span
                     className={cn(

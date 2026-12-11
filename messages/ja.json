@@ -3140,7 +3140,7 @@
             "sectionMacro": "物価と雇用の発表",
             "sectionPositioning": "先物の大口ポジション",
             "sectionPrices": "主要な価格",
-            "sectionRates": "FRB政策金利",
+            "sectionRates": "政策金利",
             "title": "市場の期待"
         },
         "market-issues": {
@@ -6463,6 +6463,13 @@
                 "eth": "イーサリアム"
             },
             "belowMin": "{min}%未満",
+            "calendarHintFutures": "金利先物 {outcome} {pct}%",
+            "calendarHintFuturesReflected": "金利先物 {outcome} {pct}%、{reflection}",
+            "calendarHintPrediction": "予測市場参加者の見通し {outcome} {pct}%",
+            "estimate": "経済指標カレンダーの予想値 {value}",
+            "estimateAbove": "予測市場は予想値より高く見ています。",
+            "estimateBelow": "予測市場は予想値より低く見ています。",
+            "estimateInLine": "予測市場も予想値に近く見ています。",
             "meaning": {
                 "T10Y2Y": "10年債と2年債の利回り差",
                 "T10Y3M": "10年債と3か月債の利回り差",
@@ -6470,6 +6477,9 @@
                 "T5YIFR": "5年先5年の期待インフレ率",
                 "btcMonthMax": "{month}月のビットコイン月間最高値",
                 "btcYear": "{year}年末のビットコイン価格",
+                "centralBankBoj": "{month}月{day}日の日本銀行の金利決定",
+                "centralBankBok": "{month}月{day}日の韓国銀行の金利決定",
+                "centralBankEcb": "{month}月{day}日の欧州中央銀行(ECB)の金利決定",
                 "cftcCrude": "WTI原油先物の大口ポジション",
                 "cftcDollarIndex": "ドル指数先物の大口ポジション",
                 "cftcGold": "金先物の大口ポジション",
@@ -6482,6 +6492,9 @@
                 "cpiYoy": "{year}年{month}月の消費者物価(CPI) 前年比",
                 "cryptoDvol": "{asset}のインプライドボラティリティ(DVOL)",
                 "cryptoFunding": "{asset}の無期限先物の資金調達率",
+                "eventShutdown": "{month}月{day}日の米政府閉鎖",
+                "eventTariffs": "{year}年{month}月の米国の新たな関税命令",
+                "fedCutsYear": "{year}年のFRB利下げ回数",
                 "fomc": "{month}月{day}日のFOMC金利決定",
                 "fomcAfter": "{month}月{day}日のFOMC後の金利水準",
                 "gdp": "{month}月{day}日発表のGDP成長率",
@@ -6498,25 +6511,32 @@
             "outcome": {
                 "above": "{lower}{unit}超",
                 "between": "{lower}〜{upper}{unit}",
+                "count": "{count}回",
+                "countOrMore": "{count}回以上",
                 "cut": "{bp}bp利下げ",
                 "cutOver": "{bp}bp以上の利下げ",
                 "hike": "{bp}bp利上げ",
                 "hikeOver": "{bp}bp以上の利上げ",
                 "hold": "据え置き",
+                "no": "いいえ",
                 "target": "{lower}〜{upper}%",
                 "upTo": "{upper}{unit}以下",
-                "usd": "ドル"
+                "usd": "ドル",
+                "yes": "はい"
             },
             "position": {
                 "high": "直近1年で高め",
                 "low": "直近1年で低め",
                 "mid": "直近1年で中程度"
             },
+            "question": "元の質問: {question}",
+            "rawEventHeading": "予測市場の出来事",
             "reflection": {
                 "largely": "かなり織り込み済み",
                 "mixed": "市場の見方が分かれています",
                 "mostly": "ほぼ織り込み済み"
             },
+            "relatedIssue": "関連する注目ニュース",
             "source": {
                 "bond": "債券市場",
                 "cftc": "CFTC公表資料",
@@ -6548,7 +6568,15 @@
                 "percent": "{value}%",
                 "percentPoint": "{value}%ポイント"
             },
-            "weekAgo": "1週間前 {value}"
+            "weekAgo": "1週間前 {value}",
+            "card": {
+                "biggestMove": "この1週間で最も大きく変わったもの",
+                "date": "{month}月{day}日に決まります",
+                "nearestEvent": "最も近い大きな予定",
+                "noChange": "この1週間で大きく変わったものはありません",
+                "noWeekAgo": "1週間前の記録がたまると表示します",
+                "strongest": "市場が最も強く見ているもの"
+            }
         },
         "market-issues": {
             "strip": {

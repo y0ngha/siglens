@@ -2,12 +2,8 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/entities/market-expectations/api/liveExpectationsSource', () => ({
     liveExpectationsSource: {},
 }));
-vi.mock('@/entities/economy/api/economicCalendarRangeCache', () => ({
-    getEconomicCalendarRange: vi.fn(),
-}));
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getEconomicCalendarRange } from '@/entities/economy/api/economicCalendarRangeCache';
 import {
     BREAKEVEN,
     CPI_PREDICTION,
@@ -21,7 +17,6 @@ import {
 import {
     loadExpectationsOutlook,
     loadToolExpectations,
-    readCalendarEstimates,
     type ToolExpectationsDeps,
 } from '@/entities/market-expectations/api/loadToolExpectations';
 import type { ExpectationsSource } from '@/entities/market-expectations/lib/expectationsSource';
@@ -185,20 +180,5 @@ describe('loadExpectationsOutlook', () => {
         source.readZqRaw = vi.fn(async () => null);
 
         expect(await loadExpectationsOutlook(deps(source))).toBeNull();
-    });
-});
-
-describe('readCalendarEstimates', () => {
-    it('범위의 시작을 UTC가 아니라 ET 날짜로 잡는다', async () => {
-        vi.mocked(getEconomicCalendarRange).mockResolvedValue([]);
-
-        // 2026-12-11 02:00Z는 ET로 12-10 21:00이라 UTC 날짜를 쓰면 하루 앞선다.
-        await readCalendarEstimates(new Date('2026-12-11T02:00:00.000Z'));
-
-        expect(getEconomicCalendarRange).toHaveBeenCalledWith(
-            expect.any(String),
-            '2026-12-10',
-            '2027-01-24'
-        );
     });
 });

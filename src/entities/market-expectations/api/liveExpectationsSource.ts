@@ -1,5 +1,6 @@
 import { redisExpectationCache } from '@/entities/market-expectations/api/expectationCache';
 import { DrizzleExpectationRepository } from '@/entities/market-expectations/api/expectationRepository';
+import { readCalendarEstimates } from '@/entities/market-expectations/api/readCalendarEstimates';
 import type { ExpectationsSource } from '@/entities/market-expectations/lib/expectationsSource';
 import { getDatabaseClient } from '@/shared/db/client';
 
@@ -12,4 +13,5 @@ export const liveExpectationsSource: ExpectationsSource = {
     readZqRaw: now => redisExpectationCache.readZqRaw(now),
     weekAgoMany: (subjects, now) => repository().weekAgoMany(subjects, now),
     listRecentOutcomes: limit => repository().listRecentOutcomes(limit),
+    readCalendarEstimates: now => readCalendarEstimates(now),
 };

@@ -1,0 +1,75 @@
+{
+    "cursor": "",
+    "events": [
+        {
+            "category": "Politics",
+            "collateral_return_type": "",
+            "event_ticker": "KXGOVTSHUTDOWN-26DEC12",
+            "exchange_index": 0,
+            "last_updated_ts": "2026-11-06T06:21:54.070345Z",
+            "markets": [
+                {
+                    "can_close_early": true,
+                    "close_time": "2026-12-12T15:00:00Z",
+                    "created_time": "2026-09-22T22:00:49.219429Z",
+                    "event_ticker": "KXGOVTSHUTDOWN-26DEC12",
+                    "exchange_index": 0,
+                    "expected_expiration_time": "2026-12-13T15:00:00Z",
+                    "expiration_value": "",
+                    "last_price_dollars": "0.1000",
+                    "latest_expiration_time": "2026-12-13T15:00:00Z",
+                    "market_type": "binary",
+                    "no_ask_dollars": "0.9100",
+                    "no_bid_dollars": "0.9000",
+                    "no_sub_title": "Yes",
+                    "notional_value_dollars": "1.0000",
+                    "occurrence_datetime": "2026-12-12T15:00:00Z",
+                    "open_interest_fp": "2063044.26",
+                    "open_time": "2026-09-22T22:30:00Z",
+                    "previous_price_dollars": "0.1200",
+                    "previous_yes_ask_dollars": "0.1300",
+                    "previous_yes_bid_dollars": "0.1200",
+                    "price_level_structure": "linear_cent",
+                    "price_ranges": [
+                        {
+                            "end": "1.0000",
+                            "start": "0.0000",
+                            "step": "0.0100"
+                        }
+                    ],
+                    "result": "",
+                    "rules_primary": "If the United States federal government is at least partially shut down due to a lapse of appropriations at 10:00 AM ET on Dec 12, 2026, then the market resolves to Yes.",
+                    "rules_secondary": "A shutdown is defined as the government's orderly suspension of agency work that is not legally excepted, typically accompanied by furloughing the employees who perform that work, when funding is unavailable.\n\nExamples that would resolve the market to Yes:\n\nOMB releases a formal directive that orders heads of the affected agencies to \"execute plans for an orderly shutdown,\" which is in effect as of 10:00 AM ET on Dec 12, 2026\nOPM posts a current operating status that indicates that \"due to a partial lapse in appropriations, Federal Government operations vary by agency\"\n\nExamples that would NOT resolve the market to Yes:\n\nA technical lapse in appropriations occurs, but OMB directs agencies to continue standard operations\nGovernment closures or operating status changes resulting from Federal holidays, inclement weather, or other emergencies, unless such closures coincide with a shutdown due to a lapse in appropriations",
+                    "settlement_bounds_type": "default",
+                    "settlement_timer_seconds": 1800,
+                    "status": "active",
+                    "ticker": "KXGOVTSHUTDOWN-26DEC12",
+                    "title": "Will the US government be shut down on Dec 12, 2026?",
+                    "updated_time": "2026-09-22T22:30:01.033987Z",
+                    "volume_24h_fp": "1322073.53",
+                    "volume_fp": "4078291.32",
+                    "yes_ask_dollars": "0.1000",
+                    "yes_ask_size_fp": "33821.12",
+                    "yes_bid_dollars": "0.0900",
+                    "yes_bid_size_fp": "8421.90",
+                    "yes_sub_title": "Yes"
+                }
+            ],
+            "mutually_exclusive": false,
+            "series_ticker": "KXGOVTSHUTDOWN",
+            "settlement_sources": [
+                {
+                    "name": "Office of Management and Budget",
+                    "url": "https://www.whitehouse.gov/omb/"
+                },
+                {
+                    "name": "United States Office of Personnel Management",
+                    "url": "https://www.opm.gov/policy-data-oversight/snow-dismissal-procedures/current-status/"
+                }
+            ],
+            "sub_title": "Dec 12, 2026",
+            "title": "Government shutdown on Dec 12, 2026?"
+        }
+    ],
+    "milestones": []
+}

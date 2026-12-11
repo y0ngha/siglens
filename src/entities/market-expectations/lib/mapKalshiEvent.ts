@@ -46,6 +46,7 @@ const MONTH_NUMBER: Readonly<Record<string, string>> = {
 };
 
 const TICKER_MONTH_PATTERN = /-(\d{2})([A-Z]{3})/;
+const TICKER_DATE_PATTERN = /-(\d{2})([A-Z]{3})(\d{2})(?:$|-)/;
 const ISO_DATE_LENGTH = 10;
 
 /** `KXCPI-26NOV` → `2026-11`. 접미사가 없거나 월 이름이 아니면 `null`. */
@@ -55,6 +56,17 @@ function tickerMonth(eventTicker: string): string | null {
     return match?.[1] === undefined || month === undefined
         ? null
         : `20${match[1]}-${month}`;
+}
+
+/** `KXCBDECISIONJAPAN-26DEC17` → `2026-12-17`. 일(日) 접미사가 없거나 월 이름이 아니면 `null`. */
+function tickerDate(eventTicker: string): string | null {
+    const match = TICKER_DATE_PATTERN.exec(eventTicker);
+    const month = match?.[2] === undefined ? undefined : MONTH_NUMBER[match[2]];
+    return match?.[1] === undefined ||
+        match[3] === undefined ||
+        month === undefined
+        ? null
+        : `20${match[1]}-${month}-${match[3]}`;
 }
 
 function firstCloseTime(markets: readonly KalshiMarket[]): string | null {
@@ -77,6 +89,8 @@ function subjectDate(
             );
         case 'ticker_month':
             return tickerMonth(event.ticker);
+        case 'ticker_date':
+            return tickerDate(event.ticker);
         case 'close_date':
             return closeTime?.slice(0, ISO_DATE_LENGTH) ?? null;
     }
@@ -124,6 +138,21 @@ function buildOutcomes(
             rawSum: normalized.rawSum,
         };
     }
+    // 시장 하나짜리 예/아니오 이벤트(셧다운, 새 관세)는 사다리가 아니라 두 결과다.
+    const [only] = priced;
+    if (
+        priced.length === 1 &&
+        only !== undefined &&
+        only.market.strikeType === null
+    ) {
+        return {
+            outcomes: [
+                { key: 'yes', label: 'Yes', prob: only.prob },
+                { key: 'no', label: 'No', prob: 1 - only.prob },
+            ],
+            rawSum: null,
+        };
+    }
     const rungs = priced.flatMap(({ market, prob }): LadderRung[] =>
         market.strikeType === 'greater' && market.floorStrike !== null
             ? [{ threshold: market.floorStrike, probAbove: prob }]
@@ -139,7 +168,8 @@ function buildOutcomes(
 
 /**
  * Kalshi 이벤트 하나 → 시장 기대. 배타적 이벤트(연준 결정, 지수 범위)는 결과별 확률을 합 1로 맞추고,
- * 아닌 이벤트는 "X 초과" 사다리를 구간 확률로 바꾼다. 둘 다 아니거나 가격이 있는 시장이 없으면 `null`.
+ * 시장 하나짜리 예/아니오 이벤트는 `yes`·`no` 두 결과로, 그 밖의 이벤트는 "X 초과" 사다리를 구간 확률로 바꾼다.
+ * 어느 쪽도 아니거나 가격이 있는 시장이 없으면 `null`.
  *
  * 결과 이름은 Kalshi가 준 `yes_sub_title` 그대로다(번역은 표시 계층 몫).
  */

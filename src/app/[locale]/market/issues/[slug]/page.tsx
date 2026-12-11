@@ -108,6 +108,7 @@ export default async function MarketIssueRoute({ params }: IssueRouteProps) {
                 issue={issue}
                 articles={articles}
                 expectation={related.expectation}
+                eventOdds={related.eventOdds}
                 guide={related.guide}
                 closeArticlePath={closeArticlePath}
             />

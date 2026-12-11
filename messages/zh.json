@@ -3140,7 +3140,7 @@
             "sectionMacro": "物价与就业数据",
             "sectionPositioning": "期货大户持仓",
             "sectionPrices": "主要价格",
-            "sectionRates": "美联储利率",
+            "sectionRates": "利率",
             "title": "市场预期"
         },
         "market-issues": {
@@ -6463,6 +6463,13 @@
                 "eth": "以太坊"
             },
             "belowMin": "低于{min}%",
+            "calendarHintFutures": "利率期货 {outcome} {pct}%",
+            "calendarHintFuturesReflected": "利率期货 {outcome} {pct}%,{reflection}",
+            "calendarHintPrediction": "预测市场参与者预期 {outcome} {pct}%",
+            "estimate": "经济日历预期值 {value}",
+            "estimateAbove": "预测市场的看法高于该预期值。",
+            "estimateBelow": "预测市场的看法低于该预期值。",
+            "estimateInLine": "预测市场的看法与该预期值相近。",
             "meaning": {
                 "T10Y2Y": "10 年期与 2 年期国债收益率差",
                 "T10Y3M": "10 年期与 3 个月期国债收益率差",
@@ -6470,6 +6477,9 @@
                 "T5YIFR": "5 年后 5 年期预期通胀",
                 "btcMonthMax": "{month}月比特币月内最高价",
                 "btcYear": "{year}年末比特币价格",
+                "centralBankBoj": "{month}月{day}日 日本央行利率决议",
+                "centralBankBok": "{month}月{day}日 韩国央行利率决议",
+                "centralBankEcb": "{month}月{day}日 欧洲央行(ECB)利率决议",
                 "cftcCrude": "WTI 原油期货大户持仓",
                 "cftcDollarIndex": "美元指数期货大户持仓",
                 "cftcGold": "黄金期货大户持仓",
@@ -6482,6 +6492,9 @@
                 "cpiYoy": "{year}年{month}月消费者物价(CPI) 同比",
                 "cryptoDvol": "{asset}隐含波动率(DVOL)",
                 "cryptoFunding": "{asset}永续合约资金费率",
+                "eventShutdown": "{month}月{day}日 美国政府停摆",
+                "eventTariffs": "{year}年{month}月 美国下达新关税",
+                "fedCutsYear": "{year}年美联储降息次数",
                 "fomc": "{month}月{day}日 FOMC 利率决议",
                 "fomcAfter": "{month}月{day}日 FOMC 之后的利率区间",
                 "gdp": "{month}月{day}日公布的 GDP 增长率",
@@ -6498,25 +6511,32 @@
             "outcome": {
                 "above": "超过 {lower}{unit}",
                 "between": "{lower}~{upper}{unit}",
+                "count": "{count}次",
+                "countOrMore": "{count}次及以上",
                 "cut": "降息 {bp}bp",
                 "cutOver": "降息 {bp}bp 以上",
                 "hike": "加息 {bp}bp",
                 "hikeOver": "加息 {bp}bp 以上",
                 "hold": "维持不变",
+                "no": "否",
                 "target": "{lower}~{upper}%",
                 "upTo": "{upper}{unit} 及以下",
-                "usd": "美元"
+                "usd": "美元",
+                "yes": "是"
             },
             "position": {
                 "high": "处于近一年较高水平",
                 "low": "处于近一年较低水平",
                 "mid": "处于近一年中等水平"
             },
+            "question": "原始问题: {question}",
+            "rawEventHeading": "预测市场事件",
             "reflection": {
                 "largely": "大部分已反映在价格中",
                 "mixed": "市场看法存在分歧",
                 "mostly": "基本已反映在价格中"
             },
+            "relatedIssue": "相关重点事件",
             "source": {
                 "bond": "债券市场",
                 "cftc": "CFTC 公开数据",
@@ -6548,7 +6568,15 @@
                 "percent": "{value}%",
                 "percentPoint": "{value} 个百分点"
             },
-            "weekAgo": "一周前 {value}"
+            "weekAgo": "一周前 {value}",
+            "card": {
+                "biggestMove": "过去一周变化最大的事",
+                "date": "{month}月{day}日揭晓",
+                "nearestEvent": "最近的重大日程",
+                "noChange": "过去一周没有明显变化",
+                "noWeekAgo": "累积一周前的记录后会显示",
+                "strongest": "市场最确信的事"
+            }
         },
         "market-issues": {
             "strip": {

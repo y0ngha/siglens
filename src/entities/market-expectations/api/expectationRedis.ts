@@ -47,3 +47,22 @@ export async function writeRedisRecord(
         return false;
     }
 }
+
+/** 키의 TTL을 `ttlSeconds`로 다시 건다(값은 그대로). 키가 있어 갱신됐으면 true, 키가 없거나 실패하면 false. */
+export async function touchRedisRecord(
+    key: string,
+    ttlSeconds: number
+): Promise<boolean> {
+    const redis = getRedisClient();
+    if (redis === null) return false;
+    try {
+        return (await redis.expire(key, ttlSeconds)) === 1;
+    } catch (error) {
+        console.error(
+            '[market-expectations] redis expire failed:',
+            key,
+            redactDbErrorForLog(error)
+        );
+        return false;
+    }
+}

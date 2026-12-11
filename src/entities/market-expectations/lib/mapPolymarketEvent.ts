@@ -11,6 +11,7 @@ import type {
     PolymarketEvent,
     PolymarketMarket,
 } from '@/shared/api/polymarket/polymarket.types';
+import { EVENT_ODDS_MAX_MARKETS } from '@/shared/config/marketExpectations';
 import { zonedDate } from '@/shared/lib/marketSessionDate';
 
 export interface PolymarketEventMeta {
@@ -41,6 +42,32 @@ export function polymarketFomcSubject(event: PolymarketEvent): string | null {
     const end = new Date(event.endDate);
     return Number.isFinite(end.getTime())
         ? `fomc:${zonedDate(end, ET_TIME_ZONE)}`
+        : null;
+}
+
+const FED_CUTS_SLUG = /^how-many-fed-rate-cuts-in-(\d{4})$/;
+
+/**
+ * 연간 연준 인하 횟수 이벤트(`how-many-fed-rate-cuts-in-2026`)의 `subject`(`fed-cuts:2026`). 배타적 묶음(`negRisk`)만
+ * 횟수 분포로 읽는다. 아니면 `null`.
+ */
+export function polymarketFedCutsSubject(
+    event: PolymarketEvent
+): string | null {
+    const year = FED_CUTS_SLUG.exec(event.slug)?.[1];
+    return year === undefined || !event.negRisk ? null : `fed-cuts:${year}`;
+}
+
+/**
+ * 사건 확률로 읽을 수 있는 이벤트의 `subject`(`event:<슬러그>`). 시장이 하나(예/아니오)이거나 배타적 묶음이 한도
+ * (`EVENT_ODDS_MAX_MARKETS`) 이하일 때만이다. 날짜 사다리(비배타적 다중 시장)는 누적 확률이라 분포로 보이면 오해를 부르고,
+ * 한도를 넘는 후보 목록(대선 후보 128명)은 한 줄 막대로 읽히지 않아 건너뛴다.
+ */
+export function polymarketEventSubject(event: PolymarketEvent): string | null {
+    const count = event.markets.length;
+    if (count === 1) return `event:${event.slug}`;
+    return event.negRisk && count <= EVENT_ODDS_MAX_MARKETS
+        ? `event:${event.slug}`
         : null;
 }
 

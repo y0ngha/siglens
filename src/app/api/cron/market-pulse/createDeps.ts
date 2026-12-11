@@ -8,6 +8,8 @@ import { redisBucketStore } from '@/entities/market-expectations/api/expectation
 import { redisExpectationCache } from '@/entities/market-expectations/api/expectationCache';
 import { redisHealthStore } from '@/entities/market-expectations/api/expectationHealthStore';
 import { DrizzleExpectationRepository } from '@/entities/market-expectations/api/expectationRepository';
+import { revalidateIssueOdds } from '@/entities/market-expectations/api/issueOddsStaticCache';
+import { redisIssueOddsStore } from '@/entities/market-expectations/api/issueOddsStore';
 import {
     liveAdapters,
     loadExpectations,
@@ -19,6 +21,7 @@ import {
     revalidateMarketIssueList,
 } from '@/entities/market-issue/api/marketIssueStaticCache';
 import type { IssueLabelTranslator } from '@/entities/market-issue/lib/issueReactionLabels';
+import { MARKET_ISSUE_ACTIVE_LIMIT } from '@/entities/market-issue/model';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { markCronIngested } from '@/entities/market-news/api/marketNewsRefreshFlags';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
@@ -158,6 +161,27 @@ export function createMarketPulseDeps(): MarketPulseDeps {
             announcedSince: fromEt => calendar.listAnnouncedSince('US', fromEt),
             readMacroRange: (instrument, from, to) =>
                 snapshots.readRange(instrument, from, to),
+        },
+        issueOdds: {
+            listActive: async now =>
+                (
+                    await issueRepo.listActivePublic(
+                        MARKET_ISSUE_ACTIVE_LIMIT,
+                        now
+                    )
+                ).map(issue => ({
+                    slug: issue.slug,
+                    titleKo: issue.titleKo,
+                    eventKey: issue.eventKey,
+                    topic: issue.topic,
+                    firstSeen: issue.firstSeen,
+                    lastSeen: issue.lastSeen,
+                })),
+            readEventOdds: async () =>
+                (await redisExpectationCache.readLatest('event_odds'))?.items ??
+                null,
+            store: redisIssueOddsStore,
+            revalidate: revalidateIssueOdds,
         },
         issues: {
             isEnabled: isMarketIssuesEnabled,

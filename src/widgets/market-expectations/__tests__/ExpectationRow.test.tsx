@@ -271,4 +271,209 @@ describe('ExpectationRow', () => {
             })
         ).toBeInTheDocument();
     });
+
+    describe('사건 행', () => {
+        const EVENT_ROW: ExpectationRowModel = {
+            ...PREDICTION_ROW,
+            id: 'kalshi:event-shutdown:2026-12-12',
+            meaning: { kind: 'event', topic: 'shutdown', date: '2026-12-12' },
+            value: {
+                kind: 'outcomes',
+                bars: [
+                    {
+                        id: 'no',
+                        label: { kind: 'yesNo', yes: false },
+                        pct: 90,
+                        weekAgoPct: null,
+                    },
+                    {
+                        id: 'yes',
+                        label: { kind: 'yesNo', yes: true },
+                        pct: 10,
+                        weekAgoPct: null,
+                    },
+                ],
+            },
+            question: 'Government shutdown on Dec 12, 2026?',
+        };
+
+        it('이름 아래에 원래 질문을 그대로 적고 결과는 예/아니요로 읽는다', async () => {
+            await renderRow(EVENT_ROW);
+
+            expect(
+                screen.getByRole('heading', {
+                    name: '12월 12일 미국 정부 셧다운',
+                })
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    '원래 질문: Government shutdown on Dec 12, 2026?'
+                )
+            ).toBeInTheDocument();
+            expect(screen.getByText('예')).toBeInTheDocument();
+            expect(screen.getByText('아니요')).toBeInTheDocument();
+            expect(
+                screen.getByText(copy.source.prediction)
+            ).toBeInTheDocument();
+        });
+
+        it('이름을 모르는 사건도 같은 틀이다: 제목은 예측시장 사건, 질문은 원래 질문 줄, 출처는 예측시장 참가자 전망', async () => {
+            await renderRow({
+                ...EVENT_ROW,
+                meaning: {
+                    kind: 'raw',
+                    text: 'Iran ceasefire by March 31?',
+                },
+                question: 'Iran ceasefire by March 31?',
+            });
+
+            expect(
+                screen.getByRole('heading', { name: copy.rawEventHeading })
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText('원래 질문: Iran ceasefire by March 31?')
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText(copy.source.prediction)
+            ).toBeInTheDocument();
+        });
+
+        it('질문이 없으면 질문 줄이 없다', async () => {
+            await renderRow({ ...EVENT_ROW, question: null });
+
+            expect(screen.queryByText(/원래 질문/)).not.toBeInTheDocument();
+        });
+
+        it('관련 이슈가 있으면 이슈 페이지로 가는 링크를 둔다', async () => {
+            const { container } = await renderServer(
+                <ul>
+                    <ExpectationRow
+                        row={EVENT_ROW}
+                        relatedIssue={{
+                            slug: 'us-shutdown-20261210',
+                            title: '연방정부 셧다운 위기',
+                        }}
+                    />
+                </ul>
+            );
+
+            const link = within(container).getByRole('link', {
+                name: '연방정부 셧다운 위기',
+            });
+            expect(link).toHaveAttribute(
+                'href',
+                '/market/issues/us-shutdown-20261210'
+            );
+            expect(
+                within(container).getByText(copy.relatedIssue)
+            ).toBeInTheDocument();
+        });
+
+        it('관련 이슈가 없으면 링크를 두지 않는다', async () => {
+            const { container } = await renderRow(EVENT_ROW);
+
+            expect(container.querySelectorAll('a')).toHaveLength(0);
+        });
+    });
+
+    describe('캘린더 예상치', () => {
+        it('예상치와 예측시장의 비교를 한 줄로 보인다', async () => {
+            await renderRow({
+                ...PREDICTION_ROW,
+                estimate: { value: 0.3, unit: '%', comparison: 'above' },
+            });
+
+            expect(
+                screen.getByText(
+                    '경제 일정 예상치 0.3% 예측시장은 예상치보다 높게 봐요.'
+                )
+            ).toBeInTheDocument();
+        });
+
+        it('비교할 수 없으면 예상치 숫자만 보인다', async () => {
+            await renderRow({
+                ...PREDICTION_ROW,
+                estimate: { value: 180, unit: 'K', comparison: null },
+            });
+
+            expect(
+                screen.getByText('경제 일정 예상치 180K')
+            ).toBeInTheDocument();
+            expect(screen.queryByText(/예측시장은/)).not.toBeInTheDocument();
+        });
+
+        it.each([
+            ['below', '낮게'],
+            ['in_line', '비슷하게'],
+        ] as const)('%s 비교는 문구가 다르다', async (comparison, word) => {
+            await renderRow({
+                ...PREDICTION_ROW,
+                estimate: { value: 0.3, unit: '%', comparison },
+            });
+
+            expect(screen.getByText(new RegExp(word))).toBeInTheDocument();
+        });
+
+        it('예상치가 없으면 줄이 없다', async () => {
+            await renderRow(PREDICTION_ROW);
+
+            expect(
+                screen.queryByText(/경제 일정 예상치/)
+            ).not.toBeInTheDocument();
+        });
+    });
+
+    describe('새 결과 이름', () => {
+        it('연간 인하 횟수는 번 단위로 읽고 "이상"을 붙인다', async () => {
+            await renderRow({
+                ...PREDICTION_ROW,
+                meaning: { kind: 'fedCutsYear', year: '2026' },
+                value: {
+                    kind: 'outcomes',
+                    bars: [
+                        {
+                            id: 'a',
+                            label: { kind: 'count', count: 0, orMore: false },
+                            pct: 95,
+                            weekAgoPct: null,
+                        },
+                        {
+                            id: 'b',
+                            label: { kind: 'count', count: 12, orMore: true },
+                            pct: 5,
+                            weekAgoPct: null,
+                        },
+                    ],
+                },
+            });
+
+            expect(
+                screen.getByRole('heading', {
+                    name: '2026년 연준 금리 인하 횟수',
+                })
+            ).toBeInTheDocument();
+            expect(screen.getByText('0번')).toBeInTheDocument();
+            expect(screen.getByText('12번 이상')).toBeInTheDocument();
+        });
+
+        it.each([
+            ['bok', '한국은행'],
+            ['boj', '일본은행'],
+            ['ecb', '유럽중앙은행(ECB)'],
+        ] as const)(
+            '%s 금리 결정 줄은 은행 이름과 회의 날짜로 보인다',
+            async (bank, name) => {
+                await renderRow({
+                    ...PREDICTION_ROW,
+                    meaning: { kind: 'centralBank', bank, date: '2027-01-13' },
+                });
+
+                expect(
+                    screen.getByRole('heading', {
+                        name: `1월 13일 ${name} 금리 결정`,
+                    })
+                ).toBeInTheDocument();
+            }
+        );
+    });
 });

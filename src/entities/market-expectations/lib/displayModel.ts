@@ -1,4 +1,8 @@
-import type { ExpectationReflection } from '@y0ngha/siglens-core';
+import type {
+    ConsensusComparison,
+    ExpectationReflection,
+} from '@y0ngha/siglens-core';
+import type { CalendarEstimateRow } from '@/entities/market-expectations/lib/consensus';
 import type {
     FedPathView,
     ZqContractInput,
@@ -38,6 +42,23 @@ export type MeaningSpec =
           readonly period: string;
       }
     | { readonly kind: 'gdp'; readonly date: string }
+    /** 한국은행·일본은행·ECB의 회의별 금리 결정. `date`는 회의 날짜(티커에 적힌 날, `YYYY-MM-DD`). */
+    | {
+          readonly kind: 'centralBank';
+          readonly bank: CentralBank;
+          readonly date: string;
+      }
+    /** 한 해 동안 연준이 몇 번 내릴지(`year`는 `YYYY`). */
+    | { readonly kind: 'fedCutsYear'; readonly year: string }
+    /**
+     * 활성 이슈에 붙는 사건 확률 중 이름을 아는 것. `date`는 대상 날(`YYYY-MM-DD`)이나 달(`YYYY-MM`)이다. 이름을 모르는
+     * 사건(Polymarket 지정학)은 `raw`로 출처가 준 원래 질문을 그대로 쓴다.
+     */
+    | {
+          readonly kind: 'event';
+          readonly topic: EventTopic;
+          readonly date: string;
+      }
     | {
           readonly kind: 'price';
           readonly series: PriceSeries;
@@ -54,6 +75,10 @@ export type MeaningSpec =
       }
     /** 알려진 이름이 없는 대상: 출처가 준 질문·이름을 그대로 쓴다. */
     | { readonly kind: 'raw'; readonly text: string };
+
+export type CentralBank = 'bok' | 'boj' | 'ecb';
+
+export type EventTopic = 'shutdown' | 'tariffs';
 
 export type PriceSeries =
     | 'spxWeek'
@@ -103,6 +128,14 @@ export type OutcomeLabelSpec =
            */
           readonly digits?: number;
       }
+    /** 예/아니오 시장의 결과. */
+    | { readonly kind: 'yesNo'; readonly yes: boolean }
+    /** 연간 인하 횟수의 한 칸(`count`번, `orMore`면 그 횟수 이상). */
+    | {
+          readonly kind: 'count';
+          readonly count: number;
+          readonly orMore: boolean;
+      }
     | { readonly kind: 'raw'; readonly text: string };
 
 /** 한 결과를 막대로 그리는 최소 확률(%). 5%p 단위라 0은 줄을 만들지 않는다. */
@@ -142,6 +175,16 @@ export type RowValue =
           readonly position: ScalarPosition | null;
       };
 
+/**
+ * 지표 행 옆에 보이는 경제 캘린더 예상치. `comparison`은 예측시장 중심값과 예상치를 견준 결과이고, 구간이 비교하기에
+ * 어울리지 않거나 단위가 다르면 `null`이라 예상치 숫자만 보인다.
+ */
+export interface RowEstimate {
+    readonly value: number;
+    readonly unit: string;
+    readonly comparison: ConsensusComparison | null;
+}
+
 export interface ExpectationRowModel {
     readonly id: string;
     readonly meaning: MeaningSpec;
@@ -154,6 +197,14 @@ export interface ExpectationRowModel {
     readonly value: RowValue;
     /** 이 값을 받은 시각 ISO. */
     readonly asOf: string;
+    /** 원본 항목의 `subject`(`cpi-yoy:2026-11`). 캘린더 행과 이어 줄 때 접두사를 읽는다. 금리 선물 줄은 `fomc:<날짜>`다. */
+    readonly subject?: string;
+    /** 결과가 정해지는 시각 ISO. 모르면 `null`이고 옛 저장 값에는 없다. */
+    readonly resolvesAt?: string | null;
+    /** 예측시장의 원래 질문 문장. 사건 구역이 이름과 함께 보인다. 다른 출처는 `null`이다. */
+    readonly question?: string | null;
+    /** 물가·고용 행의 캘린더 예상치. 캘린더가 없거나 맞는 발표가 없으면 생략한다. */
+    readonly estimate?: RowEstimate;
 }
 
 export type SectionId =
@@ -177,23 +228,31 @@ export interface DisplaySection {
     } | null;
 }
 
+/**
+ * 첫 화면 세 장. `strongest`는 얇지 않은 줄 중 가장 높은 결과의 확률이 큰 것, `biggestMove`는 1주 전 대비 한 결과의 확률이
+ * 가장 크게 바뀐 것, `nearestEvent`는 결과가 가장 먼저 정해지는 큰 일정(금리 결정·물가·고용·GDP)이다. 값을 못 고르면
+ * `none`이라 카드 자리는 남고 이유만 보인다(1주 전 기록이 아직 없거나 바뀐 것이 없다).
+ */
 export interface HeadlineCardModel {
-    readonly id: 'rate' | 'macro' | 'inflation';
-    readonly meaning: MeaningSpec;
-    readonly sourceKind: ExpectationSourceKind;
-    readonly value:
-        | {
-              readonly kind: 'outcome';
-              readonly label: OutcomeLabelSpec;
-              readonly pct: number;
-          }
-        | {
-              readonly kind: 'scalar';
-              readonly scalarKind: ScalarKind;
-              readonly value: number;
-              readonly position: ScalarPosition | null;
-          };
+    readonly id: 'strongest' | 'biggestMove' | 'nearestEvent';
+    readonly value: HeadlineCardValue;
 }
+
+export type HeadlineCardValue =
+    | {
+          readonly kind: 'outcome';
+          readonly meaning: MeaningSpec;
+          readonly sourceKind: ExpectationSourceKind;
+          readonly label: OutcomeLabelSpec;
+          readonly pct: number;
+          /** 1주 전 값(5%p 단위). 기록이 없으면 `null`. */
+          readonly weekAgoPct: number | null;
+          /** 금리 선물 줄에만 값이 있다. */
+          readonly reflection: ExpectationReflection | null;
+          /** 결과가 정해지는 날 `YYYY-MM-DD`. 모르면 `null`. */
+          readonly date: string | null;
+      }
+    | { readonly kind: 'none'; readonly reason: 'noWeekAgo' | 'noChange' };
 
 export type TitleDirection = 'hike' | 'hold' | 'cut';
 
@@ -268,4 +327,9 @@ export interface ExpectationsDisplayInput {
     /** 1주 전 시점의 금리 경로(1주 전 월물로 계산). */
     readonly weekAgoFedPath: FedPathView | null;
     readonly outcomes: readonly OutcomeRecordInput[];
+    /**
+     * 경제 캘린더의 예정 발표(예상치 포함). 있으면 물가·고용 행 옆에 예상치가 붙는다. 못 읽었거나 생략하면 예상치 없이
+     * 그린다(나머지는 그대로). 화면 값은 데이터 캐시에 저장되므로 읽는 쪽(`assembleExpectationsDisplay`)이 캐시 안에서 읽는다.
+     */
+    readonly calendar?: readonly CalendarEstimateRow[];
 }

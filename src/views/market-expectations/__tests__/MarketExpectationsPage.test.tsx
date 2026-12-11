@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import {
+    expectation,
     fullInput,
     FIXTURE_AS_OF,
 } from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
@@ -57,9 +58,10 @@ const DISPLAY = buildExpectationsDisplay(fullInput());
 
 async function renderPage(
     display: Parameters<typeof MarketExpectationsPage>[0]['display'] = DISPLAY,
-    locale: Locale = 'ko'
+    locale: Locale = 'ko',
+    issueLinks?: Parameters<typeof MarketExpectationsPage>[0]['issueLinks']
 ) {
-    const tree = await MarketExpectationsPage({ locale, display });
+    const tree = await MarketExpectationsPage({ locale, display, issueLinks });
     return renderWithIntl(
         (await resolveAsyncServerTree(tree)) as ReactElement,
         { locale }
@@ -459,4 +461,82 @@ describe('MarketExpectationsPage - 빈 화면', () => {
             expect(document.querySelector('time')).toBeNull();
         }
     );
+});
+
+describe('MarketExpectationsPage - 사건 구역과 첫 화면 카드', () => {
+    const SHUTDOWN = expectation({
+        family: 'event_odds',
+        subject: 'event-shutdown:2026-12-12',
+        resolvesAt: '2026-12-12T15:00:00.000Z',
+        question: 'Government shutdown on Dec 12, 2026?',
+        sourceRef: 'KXGOVTSHUTDOWN-26DEC12',
+        outcomes: [
+            { key: 'yes', label: 'Yes', prob: 0.1 },
+            { key: 'no', label: 'No', prob: 0.9 },
+        ],
+    });
+    const WITH_EVENTS = buildExpectationsDisplay(
+        fullInput({
+            latest: {
+                ...fullInput().latest,
+                event_odds: { asOf: FIXTURE_AS_OF, items: [SHUTDOWN] },
+            },
+        })
+    );
+
+    it('사건 구역은 이슈 이름이 아니라 원래 질문과 예측시장 참가자 전망으로 적는다', async () => {
+        await renderPage(WITH_EVENTS);
+
+        const section = screen
+            .getByRole('heading', { name: t.sectionEvents })
+            .closest('details') as HTMLElement;
+        expect(
+            within(section).getByText(
+                '원래 질문: Government shutdown on Dec 12, 2026?'
+            )
+        ).toBeInTheDocument();
+        expect(
+            within(section).getByText(
+                ko.widgets['market-expectations'].source.prediction
+            )
+        ).toBeInTheDocument();
+    });
+
+    it('줄 id가 맞는 관련 이슈는 이슈 페이지 링크로 이어 준다', async () => {
+        await renderPage(WITH_EVENTS, 'ko', {
+            'kalshi:event-shutdown:2026-12-12': {
+                slug: 'us-shutdown-20261210',
+                title: '연방정부 셧다운 위기',
+            },
+        });
+
+        expect(
+            screen.getByRole('link', { name: '연방정부 셧다운 위기' })
+        ).toHaveAttribute('href', '/market/issues/us-shutdown-20261210');
+    });
+
+    it('관련 이슈 정보가 없으면 이슈 링크를 두지 않는다', async () => {
+        await renderPage(WITH_EVENTS);
+
+        expect(
+            screen.queryByRole('link', { name: /셧다운/ })
+        ).not.toBeInTheDocument();
+    });
+
+    it('첫 화면 세 장은 가장 강한 믿음, 한 주 변화, 가장 가까운 큰 일정 순이다', async () => {
+        await renderPage();
+
+        const list = screen.getByRole('list', { name: t.cardsLabel });
+        const titles = within(list)
+            .getAllByRole('listitem')
+            .map(item => item.querySelector('p')?.textContent);
+        const copy = ko.widgets['market-expectations'].card;
+        expect(titles).toEqual([
+            copy.strongest,
+            copy.biggestMove,
+            copy.nearestEvent,
+        ]);
+        // 1주 전 기록이 없는 화면이라 둘째 카드는 이유만 적는다.
+        expect(within(list).getByText(copy.noWeekAgo)).toBeInTheDocument();
+    });
 });

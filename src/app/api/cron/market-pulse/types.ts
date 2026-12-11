@@ -7,9 +7,12 @@ import type { ExpectationBucketStore } from '@/entities/market-expectations/api/
 import type { ExpectationCache } from '@/entities/market-expectations/api/expectationCache';
 import type { ExpectationHealthStore } from '@/entities/market-expectations/api/expectationHealthStore';
 import type { ExpectationRepository } from '@/entities/market-expectations/api/expectationRepository';
+import type { IssueOddsStore } from '@/entities/market-expectations/api/issueOddsStore';
 import type { LoadedExpectations } from '@/entities/market-expectations/api/loadExpectations';
 import type { BucketSignature } from '@/entities/market-expectations/lib/bucketChange';
 import type { AnnouncedCalendarEvent } from '@/entities/market-expectations/lib/calendarEventMatch';
+import type { IssueOddsIssue } from '@/entities/market-expectations/lib/issueOddsMatch';
+import type { MarketExpectation } from '@/entities/market-expectations/model';
 import type { MarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
 import type { IssueLabelTranslator } from '@/entities/market-issue/lib/issueReactionLabels';
 import type { CalendarRow } from '@/entities/market-issue/lib/scheduledReleases';
@@ -115,6 +118,23 @@ export interface IssuesDeps {
     brief: IssueBriefDeps;
 }
 
+/**
+ * 이슈에 사건 확률을 잇는 단계(`issueOdds`)의 의존성. 이슈 단계가 켜졌을 때만 돈다(`issues.isEnabled`).
+ * 이슈가 공개되거나 갱신된 뒤 다음 tick마다 활성 이슈를 다시 맞춰 보고, 이음이 바뀐 이슈만 쓰고 무효화한다.
+ */
+export interface IssueOddsDeps {
+    /** 공개 중인 활성 이슈(검증된 브리프가 있는 발행 이슈, 최대 `MARKET_ISSUE_ACTIVE_LIMIT`건). */
+    listActive(now: Date): Promise<IssueOddsIssue[]>;
+    /**
+     * 가장 최근 수집한 사건 확률(Redis 최신값). 읽지 못했거나 아직 없으면 `null` — 빈 배열(수집됐지만 열린 시장이 없다)과
+     * 다르다. `null`이면 이번 tick은 이음을 건드리지 않는다.
+     */
+    readEventOdds(): Promise<readonly MarketExpectation[] | null>;
+    store: IssueOddsStore;
+    /** 이음이 바뀐 이슈의 데이터 캐시 태그를 무효화한다. */
+    revalidate(slug: string): void;
+}
+
 /** 이슈 브리프(제목과 3문장 요약) 단계의 의존성: 모델 호출, 캐시 무효화, IndexNow. */
 export interface IssueBriefDeps {
     /** core `runMarketIssueBrief`. 공급자 오류와 중단(`signal`)은 던진다. */
@@ -164,6 +184,7 @@ export interface MarketPulseDeps {
     expectations: ExpectationsDeps;
     issues: IssuesDeps;
     closeWatchdog: CloseWatchdogDeps;
+    issueOdds: IssueOddsDeps;
 }
 
 /** 이 크론이 맡는 FMP 뉴스 카테고리. `articles`·`kr`는 `seo-prewarm`에 남는다. */

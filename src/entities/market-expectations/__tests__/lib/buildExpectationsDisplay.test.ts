@@ -327,20 +327,136 @@ describe('buildExpectationsDisplay', () => {
     });
 
     describe('머리 카드와 제목', () => {
-        it('금리, 가장 가까운 발표, 기대 인플레이션 세 장이다', () => {
+        it('가장 강한 믿음, 한 주 변화, 가장 가까운 큰 일정 세 장이다', () => {
             const { headline } = buildExpectationsDisplay(fullInput());
 
             expect(headline.map(card => card.id)).toEqual([
-                'rate',
-                'macro',
-                'inflation',
+                'strongest',
+                'biggestMove',
+                'nearestEvent',
             ]);
-            expect(headline[0]).toMatchObject({
-                sourceKind: 'futures',
-                value: { kind: 'outcome', pct: 75 },
+        });
+
+        it('가장 강한 믿음은 얇지 않은 줄 중 최상위 결과 확률이 가장 큰 것이고 선물이면 반영 판정을 싣는다', () => {
+            const [strongest] = buildExpectationsDisplay(fullInput()).headline;
+
+            expect(strongest).toMatchObject({
+                id: 'strongest',
+                value: {
+                    kind: 'outcome',
+                    sourceKind: 'futures',
+                    meaning: { kind: 'fomc', date: '2027-01-27' },
+                    label: { kind: 'fed', steps: 1, over: false },
+                    pct: 75,
+                    weekAgoPct: null,
+                    date: '2027-01-27',
+                },
             });
-            expect(headline[2]).toMatchObject({
-                value: { kind: 'scalar', value: 2.31, position: 'mid' },
+            expect(
+                strongest?.value.kind === 'outcome' &&
+                    strongest.value.reflection
+            ).not.toBeNull();
+        });
+
+        it('가장 가까운 큰 일정은 결과가 가장 먼저 정해지는 물가·고용·결정 줄이다', () => {
+            const nearest = buildExpectationsDisplay(fullInput()).headline.find(
+                card => card.id === 'nearestEvent'
+            );
+
+            expect(nearest).toMatchObject({
+                value: {
+                    kind: 'outcome',
+                    sourceKind: 'prediction_market',
+                    meaning: { kind: 'macro', series: 'cpi' },
+                    pct: 60,
+                    date: '2026-12-15',
+                },
+            });
+        });
+
+        it('1주 전 기록이 하나도 없으면 한 주 변화 카드는 이유만 보인다', () => {
+            const move = buildExpectationsDisplay(fullInput()).headline.find(
+                card => card.id === 'biggestMove'
+            );
+
+            expect(move?.value).toEqual({ kind: 'none', reason: 'noWeekAgo' });
+        });
+
+        it('1주 전 기록이 모두 같으면 바뀐 것이 없다고 한다', () => {
+            const weekAgo = {
+                'fomc:2027-01-27': [
+                    {
+                        source: 'kalshi' as const,
+                        outcomes: FOMC_PREDICTION.outcomes,
+                        scalar: null,
+                    },
+                ],
+                'cpi:2026-11': [
+                    {
+                        source: 'kalshi' as const,
+                        outcomes: CPI_PREDICTION.outcomes,
+                        scalar: null,
+                    },
+                ],
+            };
+            const move = buildExpectationsDisplay(
+                fullInput({ weekAgo, weekAgoFedPath: null })
+            ).headline.find(card => card.id === 'biggestMove');
+
+            expect(move?.value).toEqual({ kind: 'none', reason: 'noChange' });
+        });
+
+        it('한 주 변화 카드는 한 결과의 확률이 가장 크게 바뀐 줄을 1주 전 값과 함께 보인다', () => {
+            const weekAgo = {
+                'cpi:2026-11': [
+                    {
+                        source: 'kalshi' as const,
+                        outcomes: [
+                            { key: 'lt:0.2%', label: null, prob: 0.15 },
+                            { key: 'b:0.2%-0.3%', label: null, prob: 0.25 },
+                            { key: 'gt:0.3%', label: null, prob: 0.6 },
+                        ],
+                        scalar: null,
+                    },
+                ],
+            };
+            const move = buildExpectationsDisplay(
+                fullInput({ weekAgo })
+            ).headline.find(card => card.id === 'biggestMove');
+
+            // 0.3% 초과 60% → 25%(-35), 0.2~0.3% 25% → 60%(+35). 변화폭이 같으면 먼저 정해지는 줄이 앞서고 줄 안에서는 앞 구간이다.
+            expect(move).toMatchObject({
+                value: {
+                    kind: 'outcome',
+                    meaning: { kind: 'macro', series: 'cpi' },
+                    weekAgoPct: expect.any(Number),
+                },
+            });
+            if (move?.value.kind !== 'outcome') throw new Error('no outcome');
+            expect(
+                Math.abs(move.value.pct - (move.value.weekAgoPct ?? 0))
+            ).toBe(35);
+        });
+
+        it('얇은 시장 줄은 어느 카드에도 쓰지 않는다', () => {
+            const thinFomc = expectation({
+                ...FOMC_PREDICTION,
+                quality: 'thin',
+                outcomes: [{ key: 'H25', label: null, prob: 0.97 }],
+            });
+            const { headline } = buildExpectationsDisplay(
+                fullInput({
+                    zqRaw: null,
+                    latest: {
+                        ...fullInput().latest,
+                        policy_rate: { asOf: FIXTURE_AS_OF, items: [thinFomc] },
+                    },
+                })
+            );
+
+            const strongest = headline.find(card => card.id === 'strongest');
+            expect(strongest?.value).toMatchObject({
+                meaning: { kind: 'macro' },
             });
         });
 

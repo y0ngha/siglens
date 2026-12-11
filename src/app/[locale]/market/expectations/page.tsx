@@ -2,6 +2,10 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { buildExpectationsMetadata } from '@/app/[locale]/market/expectations/_lib/expectationsMetadata';
 import { buildExpectationsSeo } from '@/app/[locale]/market/expectations/_lib/expectationsSeo';
+import {
+    hideUnlinkedGeopolitics,
+    resolveEventIssueLinks,
+} from '@/app/[locale]/market/expectations/_lib/resolveEventIssueLinks';
 import { loadMarketExpectationsStatic } from '@/entities/market-expectations/api/loadMarketExpectations';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
@@ -13,7 +17,8 @@ import {
 } from '@/views/market-expectations/lib/expectationsJsonLd';
 import { MarketExpectationsPage } from '@/views/market-expectations/MarketExpectationsPage';
 
-// 1h — 5%p 구간이 바뀐 tick이 `market-expectations` 태그로 먼저 무효화하므로 시간 기반은 상한선이다. 값이 저장소(Redis·DB)에서
+// 1h — 이 페이지가 읽는 데이터 캐시는 모두 1시간 이상이어야 한다(더 짧은 캐시를 하나라도 읽으면 페이지 주기가 그 값으로 내려간다):
+// 화면 값(1h)·활성 이슈 목록(24h)·이슈별 이음(`loadIssueOddsLinksForExpectationsStatic`, 1h). 5%p 구간이 바뀐 tick이 `market-expectations` 태그로 먼저 무효화하므로 시간 기반은 상한선이다. 값이 저장소(Redis·DB)에서
 // 오므로 리터럴이어야 ISR이 걸린다(src/app/CLAUDE.md#AP-1: import한 상수로 두면 조용히 무시된다).
 export const revalidate = 3600;
 
@@ -52,12 +57,13 @@ export default async function MarketExpectationsRoute({
     const load = await loadMarketExpectationsStatic();
     if (load.status !== 'found') await shortenRevalidateForRuntimeDegrade();
     const display = load.status === 'found' ? load.value : null;
-    const [seo, t] = await Promise.all([
+    const [seo, t, issueLinks] = await Promise.all([
         buildExpectationsSeo(display),
         getTranslations({
             locale: DEFAULT_LOCALE,
             namespace: 'views.market-expectations',
         }),
+        resolveEventIssueLinks(display),
     ]);
     const withJsonLd =
         display !== null &&
@@ -82,7 +88,11 @@ export default async function MarketExpectationsRoute({
                     />
                 </>
             )}
-            <MarketExpectationsPage locale={locale} display={display} />
+            <MarketExpectationsPage
+                locale={locale}
+                display={hideUnlinkedGeopolitics(display, issueLinks)}
+                issueLinks={issueLinks}
+            />
         </>
     );
 }

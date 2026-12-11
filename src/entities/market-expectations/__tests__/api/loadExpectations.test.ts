@@ -19,8 +19,11 @@ import { mapDvol } from '@/shared/api/deribit/dvol';
 import { externalFail, externalOk } from '@/shared/api/externalResult';
 import { T10Y2Y_CSV } from '@/shared/api/fred/__tests__/fixtures/fredgraph';
 import { parseFredCsv } from '@/shared/api/fred/fredCsv';
+import cbDecisionKorea from '@/shared/api/kalshi/__tests__/fixtures/kxcbdecisionkorea.json';
 import cpiYoy from '@/shared/api/kalshi/__tests__/fixtures/kxcpiyoy.json';
 import fedDecision from '@/shared/api/kalshi/__tests__/fixtures/kxfeddecision.json';
+import govtShutdown from '@/shared/api/kalshi/__tests__/fixtures/kxgovtshutdown.json';
+import newTariffs from '@/shared/api/kalshi/__tests__/fixtures/kxnewtariffs.json';
 import type {
     KalshiEvent,
     KalshiMarket,
@@ -28,8 +31,11 @@ import type {
 import { mapKalshiEvents } from '@/shared/api/kalshi/kalshiClient';
 import binanceBtc from '@/shared/api/perpFunding/__tests__/fixtures/binancePremiumIndexBtc.json';
 import { mapBinanceFunding } from '@/shared/api/perpFunding/fundingRates';
+import fedCutsYear from '@/shared/api/polymarket/__tests__/fixtures/fedCutsYear.json';
 import fedDecisionJanuary from '@/shared/api/polymarket/__tests__/fixtures/fedDecisionJanuary.json';
 import fedEmergencyCut from '@/shared/api/polymarket/__tests__/fixtures/fedEmergencyCut.json';
+import iranCeasefireLadder from '@/shared/api/polymarket/__tests__/fixtures/iranCeasefireLadder.json';
+import iranInvasion from '@/shared/api/polymarket/__tests__/fixtures/iranInvasion.json';
 import { mapPolymarketEvents } from '@/shared/api/polymarket/gammaClient';
 import type { PolymarketEvent } from '@/shared/api/polymarket/polymarket.types';
 import {
@@ -48,6 +54,15 @@ afterEach(() => vi.restoreAllMocks());
 const KALSHI_FIXTURES: Record<string, unknown> = {
     KXFEDDECISION: fedDecision,
     KXCPIYOY: cpiYoy,
+    KXCBDECISIONKOREA: cbDecisionKorea,
+    KXGOVTSHUTDOWN: govtShutdown,
+    KXNEWTARIFFS: newTariffs,
+};
+
+/** 태그마다 받는 이벤트. `fed`는 회의별 결정·긴급 인하·연간 인하 횟수, `geopolitics`는 단일 시장과 날짜 사다리다. */
+const POLYMARKET_FIXTURES: Record<string, unknown[]> = {
+    fed: [...fedDecisionJanuary, ...fedEmergencyCut, ...fedCutsYear],
+    geopolitics: [...iranInvasion, ...iranCeasefireLadder],
 };
 
 const ZQ_CONTRACTS = [
@@ -76,8 +91,8 @@ function makeAdapters(
                 ? externalFail('empty')
                 : mapKalshiEvents(fixture);
         }),
-        polymarketEvents: vi.fn(async () =>
-            mapPolymarketEvents([...fedDecisionJanuary, ...fedEmergencyCut])
+        polymarketEvents: vi.fn(async (tag: string) =>
+            mapPolymarketEvents(POLYMARKET_FIXTURES[tag] ?? [])
         ),
         fredSeries: vi.fn(async (id: string) =>
             parseFredCsv(
@@ -157,6 +172,7 @@ describe('loadExpectations: 전부 정상', () => {
             new Set([
                 'policy_rate',
                 'macro_print',
+                'event_odds',
                 'bond_implied',
                 'positioning',
                 'crypto_derivs',
@@ -177,12 +193,100 @@ describe('loadExpectations: 전부 정상', () => {
         expect(januaryFomc.filter(item => item.primary)).toHaveLength(1);
     });
 
-    it('연준 결정이 아닌 Polymarket 이벤트는 싣지 않는다', async () => {
+    it('금리 태그에서는 연준 결정과 연간 인하 횟수만 싣고 긴급 인하 같은 이벤트는 싣지 않는다', async () => {
         const loaded = await loadExpectations(makeAdapters(), makeCache(), NOW);
 
         expect(
-            loaded.items.filter(item => item.source === 'polymarket')
-        ).toHaveLength(1);
+            loaded.items
+                .filter(
+                    item =>
+                        item.source === 'polymarket' &&
+                        item.family === 'policy_rate'
+                )
+                .map(item => item.subject)
+                .toSorted()
+        ).toEqual(['fed-cuts:2026', 'fomc:2027-01-27']);
+    });
+
+    it('연간 인하 횟수는 거래액이 있는 예측시장 분포로 싣는다', async () => {
+        const loaded = await loadExpectations(makeAdapters(), makeCache(), NOW);
+
+        const cuts = loaded.items.find(
+            item => item.subject === 'fed-cuts:2026'
+        );
+        expect(cuts).toMatchObject({
+            family: 'policy_rate',
+            market: 'us',
+            source: 'polymarket',
+            sourceKind: 'prediction_market',
+            sourceRef: 'how-many-fed-rate-cuts-in-2026',
+        });
+        expect(cuts?.outcomes).toHaveLength(13);
+        expect(cuts?.outcomes?.[0]?.label).toBe('0 (0 bps)');
+    });
+
+    it('지정학 태그에서는 예/아니오 시장만 사건 확률로 싣고 날짜 사다리는 건너뛴다', async () => {
+        const loaded = await loadExpectations(makeAdapters(), makeCache(), NOW);
+
+        const polymarketEvents = loaded.items.filter(
+            item => item.source === 'polymarket' && item.family === 'event_odds'
+        );
+        expect(polymarketEvents.map(item => item.subject)).toEqual([
+            'event:will-the-us-invade-iran-before-2027',
+        ]);
+        expect(polymarketEvents[0]).toMatchObject({
+            market: 'global',
+            question: 'Will the U.S. invade Iran before 2027?',
+        });
+    });
+
+    it('한국은행 금리 결정은 티커의 회의 날짜를 대상 이름으로 쓴다', async () => {
+        const loaded = await loadExpectations(makeAdapters(), makeCache(), NOW);
+
+        const bok = loaded.items.find(
+            item => item.subject === 'bok:2027-01-13'
+        );
+        expect(bok).toMatchObject({
+            family: 'policy_rate',
+            market: 'kr',
+            source: 'kalshi',
+            sourceKind: 'prediction_market',
+            question: 'Bank of Korea rate decision in January',
+        });
+        expect(bok?.outcomes?.map(outcome => outcome.key)).toEqual([
+            'C25P',
+            'C25',
+            'HOLD',
+            'H25',
+            'H25P',
+        ]);
+    });
+
+    it('셧다운과 새 관세는 예/아니오 두 결과의 사건 확률이다', async () => {
+        const loaded = await loadExpectations(makeAdapters(), makeCache(), NOW);
+
+        const shutdown = loaded.items.find(item =>
+            item.subject.startsWith('event-shutdown:')
+        );
+        const tariffs = loaded.items.find(item =>
+            item.subject.startsWith('event-tariffs:')
+        );
+        expect(shutdown).toMatchObject({
+            family: 'event_odds',
+            subject: 'event-shutdown:2026-12-12',
+            market: 'us',
+            question: 'Government shutdown on Dec 12, 2026?',
+        });
+        expect(shutdown?.outcomes?.map(outcome => outcome.key)).toEqual([
+            'yes',
+            'no',
+        ]);
+        expect(tariffs?.subject).toBe('event-tariffs:2026-12');
+        const sum = (shutdown?.outcomes ?? []).reduce(
+            (total, outcome) => total + outcome.prob,
+            0
+        );
+        expect(sum).toBeCloseTo(1);
     });
 
     it('ZQ는 확률이 아니라 월물 가격이고 새 원본을 함께 돌려준다', async () => {
@@ -264,7 +368,7 @@ describe('loadExpectations: 한 출처의 실패는 다른 출처를 막지 않�
         expect(loaded.statuses.find(s => s.group === 'polymarket')).toEqual({
             group: 'polymarket',
             ok: false,
-            detail: 'fed:timeout',
+            detail: 'fed:timeout, geopolitics:timeout',
         });
         expect(loaded.items.some(item => item.source === 'polymarket')).toBe(
             false

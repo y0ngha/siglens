@@ -3,6 +3,7 @@ import type {
     ExpectationRowModel,
     ExpectationsDisplay,
 } from '@/entities/market-expectations/lib/displayModel';
+import type { IssueOddsLink } from '@/entities/market-expectations/lib/issueOddsMatch';
 import type { MarketIssueTopic } from '../model';
 
 /**
@@ -91,4 +92,26 @@ export function pickRelatedExpectationRow(
         );
     }
     return null;
+}
+
+/**
+ * 이슈에 이어진 사건 확률의 화면 줄. 이음은 원래 질문과 시장의 식별(`source`·`subject`)만 들고 있고 값은 시장 기대 화면에서
+ * 읽는다 — 값이 두 곳에 갈라지지 않게 한다. 이은 시장이 화면 값에 없으면(사라졌거나 얇아졌다) 그 줄은 빠진다. 거래가
+ * 적은 줄은 결론처럼 읽히면 안 되므로 싣지 않는다. 줄이 들고 있는 질문은 저장된 이음의 원래 질문으로 덮어, 이을 때 본
+ * 문장을 그대로 보인다.
+ */
+export function pickLinkedEventRows(
+    links: readonly IssueOddsLink[],
+    display: ExpectationsDisplay
+): ExpectationRowModel[] {
+    const events =
+        display.sections.find(section => section.id === 'events')?.rows ?? [];
+    return links.flatMap((link): ExpectationRowModel[] => {
+        const row = events.find(
+            entry => entry.id === `${link.source}:${link.subject}`
+        );
+        return row === undefined || row.thin
+            ? []
+            : [{ ...row, question: link.question }];
+    });
 }

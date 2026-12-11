@@ -21,6 +21,13 @@ vi.mock('@/entities/economy/api/macroBriefingStaticCache', () => ({
 vi.mock('@/entities/economy/lib/economyCompleteness', () => ({
     isEmptyEconomySnapshot: vi.fn(),
 }));
+// 캘린더 행의 시장 기대와 시황 글 링크 — DB·Redis를 읽는 정적 캐시는 이 파일의 관심사가 아니다(`EconomyContent.expectations.test.tsx`가 본다).
+vi.mock('@/entities/market-expectations/api/calendarHintsStaticCache', () => ({
+    loadCalendarHintsStatic: vi.fn(async () => []),
+}));
+vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
+    loadLatestArticleLinkStatic: vi.fn(async () => null),
+}));
 // `buildFaqJsonLd`만은 **진짜를 쓴다**. 모의로 같은 매핑을 한 벌 더 적으면,
 // 마크업과 화면이 한 소스에서 나오는지 보겠다는 이 테스트가 정작 실물이 아니라
 // 자기 복제본을 검증하게 된다 — 이 PR이 없애고 있는 중복 그 자체다.

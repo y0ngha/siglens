@@ -3,6 +3,7 @@ const mocks = vi.hoisted(() => ({
     readZqRaw: vi.fn(),
     weekAgoMany: vi.fn(),
     listRecentOutcomes: vi.fn(),
+    readCalendarEstimates: vi.fn(),
     db: { tag: 'db' },
     repoCtor: vi.fn(),
 }));
@@ -22,6 +23,9 @@ vi.mock('@/entities/market-expectations/api/expectationRepository', () => ({
         weekAgoMany = mocks.weekAgoMany;
         listRecentOutcomes = mocks.listRecentOutcomes;
     },
+}));
+vi.mock('@/entities/market-expectations/api/readCalendarEstimates', () => ({
+    readCalendarEstimates: mocks.readCalendarEstimates,
 }));
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: () => ({ db: mocks.db }),
@@ -62,5 +66,15 @@ describe('liveExpectationsSource', () => {
         expect(mocks.repoCtor).toHaveBeenCalledWith(mocks.db);
         expect(mocks.weekAgoMany).toHaveBeenCalledWith(['fomc:x'], NOW);
         expect(mocks.listRecentOutcomes).toHaveBeenCalledWith(24);
+    });
+
+    it('경제 캘린더 예상치는 캘린더 읽기에 현재 시각을 넘겨 읽는다', async () => {
+        const rows = [{ dateEt: '2026-12-15 13:30:00', event: 'x' }];
+        mocks.readCalendarEstimates.mockResolvedValue(rows);
+
+        expect(await liveExpectationsSource.readCalendarEstimates?.(NOW)).toBe(
+            rows
+        );
+        expect(mocks.readCalendarEstimates).toHaveBeenCalledWith(NOW);
     });
 });

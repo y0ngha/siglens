@@ -10,6 +10,11 @@ export interface FedOutcomeStep {
 
 /** Kalshi 시장 티커 끝마디: `H0` 동결, `H25` 25bp 인상, `H26` 25bp 초과 인상, `C25`·`C26`은 인하. */
 const KALSHI_KEY = /^([HC])(\d+)$/;
+/**
+ * 중앙은행(한국은행·일본은행·ECB) 결정의 끝마디: `HOLD` 동결, `H25` 1~25bp 인상, `H25P`·`C25P`는 25bp 초과 인하·인상.
+ * 연준(`H26`)과 달리 초과를 `P` 접미사로 쓴다. 한 칸 크기(25bp)는 연준과 같게 읽는다.
+ */
+const CENTRAL_BANK_KEY = /^([HC])25(P?)$/;
 /** Polymarket 결과 이름: `No change`, `25 bps decrease`, `50+ bps increase`. */
 const POLYMARKET_LABEL = /^(\d+)(\+?)\s*bps?\s*(increase|hike|decrease|cut)$/i;
 const BP_PER_STEP = 25;
@@ -23,7 +28,16 @@ const KALSHI_OVER_STEPS = 2;
 export function readFedOutcomeStep(
     outcome: Pick<ExpectationOutcome, 'key' | 'label'>
 ): FedOutcomeStep | null {
-    const kalshi = KALSHI_KEY.exec(outcome.key.toUpperCase());
+    const key = outcome.key.toUpperCase();
+    if (key === 'HOLD') return { steps: 0, over: false };
+    const central = CENTRAL_BANK_KEY.exec(key);
+    if (central?.[2] === 'P') {
+        return {
+            steps: (central[1] === 'H' ? 1 : -1) * KALSHI_OVER_STEPS,
+            over: true,
+        };
+    }
+    const kalshi = KALSHI_KEY.exec(key);
     if (kalshi !== null) {
         const sign = kalshi[1] === 'H' ? 1 : -1;
         const bp = Number(kalshi[2]);

@@ -37,6 +37,8 @@ interface MarketIssuePageProps {
     readonly articles: readonly IssueTimelineArticle[];
     /** 이슈 주제와 이어지는 시장 기대 한 줄. 없으면 그 구역을 그리지 않는다. */
     readonly expectation: ExpectationRowModel | null;
+    /** 이슈에 이어진 사건 확률(예측시장). 시장 기대 구역에 함께 보인다. 없으면 빈 배열이다. */
+    readonly eventOdds: readonly ExpectationRowModel[];
     /** 이슈 주제와 이어지는 거시 용어 해설. 없으면 링크를 두지 않는다. */
     readonly guide: { readonly slug: string; readonly title: string } | null;
     /** 이슈 날짜의 마감 시황 글 경로. 없으면 시황 허브로 잇는다. */
@@ -68,9 +70,19 @@ export async function MarketIssuePage({
     issue,
     articles,
     expectation,
+    eventOdds,
     guide,
     closeArticlePath,
 }: MarketIssuePageProps) {
+    const expectationRows = [
+        ...(expectation === null ? [] : [expectation]),
+        ...eventOdds,
+    ];
+    const expectationAsOf =
+        expectationRows
+            .map(row => row.asOf)
+            .toSorted()
+            .at(-1) ?? null;
     const [t, tDaily, tLabels] = await Promise.all([
         getTranslations({
             locale: DEFAULT_LOCALE,
@@ -153,7 +165,7 @@ export async function MarketIssuePage({
                     </section>
                 )}
 
-                {expectation !== null && (
+                {expectationRows.length > 0 && expectationAsOf !== null && (
                     <section
                         aria-labelledby="market-issue-expectation"
                         className="mt-10"
@@ -165,17 +177,19 @@ export async function MarketIssuePage({
                             {t('expectationHeading')}
                         </h2>
                         <p className="mt-1 text-xs text-secondary-400">
-                            <time dateTime={expectation.asOf}>
+                            <time dateTime={expectationAsOf}>
                                 {t('updatedAt', {
                                     time: formatKoreanDateTime(
-                                        expectation.asOf,
+                                        expectationAsOf,
                                         DEFAULT_LOCALE
                                     ),
                                 })}
                             </time>
                         </p>
                         <ul className="mt-1">
-                            <ExpectationRow row={expectation} />
+                            {expectationRows.map(row => (
+                                <ExpectationRow key={row.id} row={row} />
+                            ))}
                         </ul>
                     </section>
                 )}

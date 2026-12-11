@@ -1,0 +1,89 @@
+[
+    {
+        "id": "1337182",
+        "slug": "us-x-iran-effective-ceasefire-begins-by-2-week-pause-20261108",
+        "title": "US x Iran Effective Ceasefire begins by...? (2 week pause)",
+        "endDate": "2026-12-31T20:29:00Z",
+        "volume24hr": 241979.03960299998,
+        "liquidity": 115962.24397,
+        "openInterest": 499315.507385,
+        "negRisk": false,
+        "markets": [
+            {
+                "id": "6831493",
+                "question": "US x Iran Effective Ceasefire by November 8?",
+                "groupItemTitle": "November 8",
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]",
+                "bestBid": null,
+                "bestAsk": 0.001,
+                "spread": 0.001,
+                "lastTradePrice": 0.001,
+                "volume24hr": null,
+                "liquidityNum": null,
+                "oneWeekPriceChange": -0.2545,
+                "endDate": "2026-11-08T20:29:00Z"
+            },
+            {
+                "id": "6831494",
+                "question": "US x Iran Effective Ceasefire by November 15?",
+                "groupItemTitle": "November 15",
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]",
+                "bestBid": null,
+                "bestAsk": 0.001,
+                "spread": 0.001,
+                "lastTradePrice": 0.002,
+                "volume24hr": null,
+                "liquidityNum": null,
+                "oneWeekPriceChange": -0.4795,
+                "endDate": "2026-11-15T20:29:00Z"
+            },
+            {
+                "id": "6831495",
+                "question": "US x Iran Effective Ceasefire by November 22?",
+                "groupItemTitle": "November 22",
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0\", \"1\"]",
+                "bestBid": null,
+                "bestAsk": 0.001,
+                "spread": 0.001,
+                "lastTradePrice": 0.001,
+                "volume24hr": null,
+                "liquidityNum": null,
+                "oneWeekPriceChange": -0.8495,
+                "endDate": "2026-11-22T20:29:00Z"
+            },
+            {
+                "id": "6831496",
+                "question": "US x Iran Effective Ceasefire by November 30?",
+                "groupItemTitle": "November 30",
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.9155\", \"0.0845\"]",
+                "bestBid": 0.901,
+                "bestAsk": 0.93,
+                "spread": 0.029,
+                "lastTradePrice": 0.926,
+                "volume24hr": 148942.64736,
+                "liquidityNum": 32730.17043,
+                "oneWeekPriceChange": 0.279,
+                "endDate": "2026-11-30T20:29:00Z"
+            },
+            {
+                "id": "6831497",
+                "question": "US x Iran Effective Ceasefire by December 31?",
+                "groupItemTitle": "December 31",
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.9265\", \"0.0735\"]",
+                "bestBid": 0.917,
+                "bestAsk": 0.936,
+                "spread": 0.019,
+                "lastTradePrice": 0.94,
+                "volume24hr": 93036.39224299998,
+                "liquidityNum": 82445.41612,
+                "oneWeekPriceChange": 0.1055,
+                "endDate": "2026-12-31T20:29:00Z"
+            }
+        ]
+    }
+]

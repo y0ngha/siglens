@@ -243,3 +243,37 @@ export async function loadLatestIndexableArticleStatic(): Promise<MarketArticleL
     );
     return load.status === 'found' ? latestIndexableArticle(load.value) : null;
 }
+
+/**
+ * `/economy`와 `/news`가 가리킬 가장 최근 마감 글의 링크 정보(주소·제목·요약). 두 페이지의 revalidate(24시간)와 TTL을 맞춘
+ * 따로의 데이터 캐시다 — 허브 목록 캐시(1시간)를 읽으면 두 페이지의 재생성 주기가 1시간으로 끌려 내려간다
+ * (`src/app/CLAUDE.md#AP-1`). 새 글이 발행되면 `MARKET_ARTICLE_CACHE_TAG`가 바로 비우므로 링크가 낡은 채 남지 않는다.
+ * 색인 대상 글이 없거나 읽지 못하면 `null`이다: 링크는 보강이라 페이지의 재생성 주기를 낮추지 않는다.
+ */
+export const loadLatestArticleLinkStatic = cache(
+    async (): Promise<Pick<
+        MarketArticleListItem,
+        'slug' | 'title' | 'summary'
+    > | null> => {
+        const load = await readThroughCache(
+            ['latest-link', 'close', 'us', 'ko'],
+            SECONDS_PER_DAY,
+            [MARKET_ARTICLE_CACHE_TAG],
+            async () => {
+                const rows = await new DrizzleMarketArticleRepository(
+                    getDatabaseClient().db
+                ).listRecent(MARKET_ARTICLE_LIST_LIMIT);
+                const latest = latestIndexableArticle(rows);
+                return latest === null
+                    ? null
+                    : {
+                          slug: latest.slug,
+                          title: latest.title,
+                          summary: latest.summary,
+                      };
+            },
+            'latest article link fetch failed'
+        );
+        return load.status === 'found' ? load.value : null;
+    }
+);

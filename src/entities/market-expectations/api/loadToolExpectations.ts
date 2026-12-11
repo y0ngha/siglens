@@ -1,21 +1,18 @@
 import 'server-only';
-import { getEconomicCalendarRange } from '@/entities/economy/api/economicCalendarRangeCache';
-import { etDateOf } from '@/entities/economy/lib/calendarWindow';
-import { CALENDAR_COUNTRY } from '@/entities/economy/lib/economyCalendarConstants';
 import { liveExpectationsSource } from '@/entities/market-expectations/api/liveExpectationsSource';
+import { readCalendarEstimates } from '@/entities/market-expectations/api/readCalendarEstimates';
 import { readExpectationsInput } from '@/entities/market-expectations/lib/assembleExpectationsDisplay';
+import type { CalendarEstimateRow } from '@/entities/market-expectations/lib/consensus';
 import type { ExpectationsSource } from '@/entities/market-expectations/lib/expectationsSource';
 import {
     buildOutlook,
     buildToolExpectationsView,
     cryptoWeekAgoSubjects,
-    type CalendarEstimateRow,
     type ExpectationsOutlook,
     type ToolExpectationsView,
     type ToolViewQuery,
 } from '@/entities/market-expectations/lib/expectationsToolView';
 import type { ExpectationFamily } from '@/entities/market-expectations/model';
-import { addUtcIsoDays } from '@/shared/lib/isoDate';
 
 /** 도구는 코인 파생까지 포함한 모든 가족을 읽는다(화면은 `crypto_derivs`를 그리지 않는다). */
 const TOOL_FAMILIES: readonly ExpectationFamily[] = [
@@ -28,31 +25,12 @@ const TOOL_FAMILIES: readonly ExpectationFamily[] = [
     'crypto_derivs',
 ];
 
-/** 지표 예상치를 맞춰 볼 앞날 범위(일). 예측시장의 지표 행은 몇 주 안에 정해지는 것이 대부분이다. */
-const CALENDAR_AHEAD_DAYS = 45;
-
 export interface ToolExpectationsDeps {
     readonly source: ExpectationsSource;
     readonly readCalendar: (
         now: Date
     ) => Promise<readonly CalendarEstimateRow[]>;
     readonly now: () => Date;
-}
-
-/** 경제 캘린더의 예정 발표(예상치 포함). 읽지 못하면 빈 배열이라 컨센서스만 빠지고 나머지는 그대로 나간다. */
-export async function readCalendarEstimates(
-    now: Date
-): Promise<readonly CalendarEstimateRow[]> {
-    // 캘린더 날짜는 ET 기준이라 UTC 날짜를 쓰면 ET 저녁에 하루 앞선다(`get_economy`도 `etDateOf`).
-    const from = etDateOf(now);
-    const to = addUtcIsoDays(from, CALENDAR_AHEAD_DAYS);
-    const rows = await getEconomicCalendarRange(CALENDAR_COUNTRY, from, to);
-    return rows.map(row => ({
-        dateEt: row.date,
-        event: row.event,
-        estimate: row.estimate,
-        unit: row.unit,
-    }));
 }
 
 const LIVE_DEPS: ToolExpectationsDeps = {

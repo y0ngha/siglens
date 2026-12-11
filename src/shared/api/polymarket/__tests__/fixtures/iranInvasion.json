@@ -1,0 +1,29 @@
+[
+    {
+        "id": "73130",
+        "slug": "will-the-us-invade-iran-before-2027",
+        "title": "Will the U.S. invade Iran before 2027?",
+        "endDate": "2027-01-01T04:59:00Z",
+        "volume24hr": 178333.82007500003,
+        "liquidity": 273405.1168,
+        "openInterest": 6116500.164111,
+        "negRisk": null,
+        "markets": [
+            {
+                "id": "665374",
+                "question": "Will the U.S. invade Iran before 2027?",
+                "groupItemTitle": "",
+                "outcomes": "[\"Yes\", \"No\"]",
+                "outcomePrices": "[\"0.0265\", \"0.9735\"]",
+                "bestBid": 0.026,
+                "bestAsk": 0.027,
+                "spread": 0.001,
+                "lastTradePrice": 0.026,
+                "volume24hr": 178333.82007500003,
+                "liquidityNum": 273399.82246,
+                "oneWeekPriceChange": -0.0045,
+                "endDate": "2027-01-01T04:59:00Z"
+            }
+        ]
+    }
+]

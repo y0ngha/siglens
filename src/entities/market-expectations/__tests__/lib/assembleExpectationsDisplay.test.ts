@@ -271,3 +271,75 @@ describe('readExpectationsInput', () => {
         expect(vi.mocked(stub.readLatest)).toHaveBeenCalledTimes(6);
     });
 });
+
+describe('캘린더 예상치 읽기', () => {
+    const CALENDAR = [
+        {
+            dateEt: '2026-12-15 13:30:00',
+            event: 'Inflation Rate MoM (Nov)',
+            estimate: 0.3,
+            unit: '%',
+        },
+    ];
+
+    it('화면은 캘린더를 읽어 물가 행에 예상치를 싣는다', async () => {
+        const readCalendarEstimates = vi.fn(async () => CALENDAR);
+
+        const display = await assembleExpectationsDisplay(
+            source({ readCalendarEstimates }),
+            FIXTURE_NOW
+        );
+
+        expect(readCalendarEstimates).toHaveBeenCalledWith(FIXTURE_NOW);
+        const macro = display.sections.find(section => section.id === 'macro');
+        expect(macro?.rows[0]?.estimate).toMatchObject({
+            value: 0.3,
+            unit: '%',
+        });
+    });
+
+    it('캘린더 읽기가 던져도 예상치 줄만 빠지고 화면은 만든다', async () => {
+        const display = await assembleExpectationsDisplay(
+            source({
+                readCalendarEstimates: vi.fn(async () => {
+                    throw new Error('db down');
+                }),
+            }),
+            FIXTURE_NOW
+        );
+
+        expect(display.sections.map(section => section.id)).toContain('macro');
+        expect(
+            display.sections.find(section => section.id === 'macro')?.rows[0]
+                ?.estimate
+        ).toBeUndefined();
+        expect(console.error).toHaveBeenCalledWith(
+            expect.stringContaining('calendar failed'),
+            expect.anything()
+        );
+    });
+
+    it('캘린더 읽기를 구현하지 않은 저장소는 예상치 없이 만든다', async () => {
+        const display = await assembleExpectationsDisplay(
+            source(),
+            FIXTURE_NOW
+        );
+
+        expect(
+            display.sections.find(section => section.id === 'macro')?.rows[0]
+                ?.estimate
+        ).toBeUndefined();
+    });
+
+    it('시그렌즈 AI 도구가 쓰는 읽기는 캘린더를 따로 읽으므로 여기서 읽지 않는다', async () => {
+        const readCalendarEstimates = vi.fn(async () => CALENDAR);
+
+        const input = await readExpectationsInput(
+            source({ readCalendarEstimates }),
+            FIXTURE_NOW
+        );
+
+        expect(readCalendarEstimates).not.toHaveBeenCalled();
+        expect(input.calendar).toEqual([]);
+    });
+});

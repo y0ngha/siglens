@@ -88,6 +88,10 @@ export function expectationOutcomeLabel(spec: OutcomeLabelSpec): string {
             if (spec.upper === null && spec.lower !== null)
                 return `${plainBound(spec.lower, spec.digits)}${spec.unit} 초과`;
             return `${plainBound(spec.lower ?? 0, spec.digits)}~${plainBound(spec.upper ?? 0, spec.digits)}${spec.unit}`;
+        case 'yesNo':
+            return spec.yes ? '예' : '아니요';
+        case 'count':
+            return spec.orMore ? `${spec.count}번 이상` : `${spec.count}번`;
         case 'raw':
             return spec.text;
     }
@@ -119,7 +123,12 @@ function toExpectation(row: SnapshotExpectationRow): MarketWrapExpectation {
     };
 }
 
-/** 스냅샷의 시장 기대 → core 입력. 없으면 `undefined`라 입력에 키가 생기지 않는다(옛 입력과 같다). */
+/**
+ * 스냅샷의 시장 기대 → core 입력. 없으면 `undefined`라 입력에 키가 생기지 않는다(옛 입력과 같다).
+ *
+ * 캘린더 예상치는 아직 싣지 않는다: core의 `MarketWrapExpectation`에는 이름·확률·출처·반영 정도뿐이라, 예상치를 글에
+ * 넣으려면 core 입력 필드가 먼저 생겨야 한다. 글 프롬프트·검증 규칙은 core가 맡으므로 이 레포에서 따로 만들지 않는다.
+ */
 export function toWrapExpectations(
     expectations: SnapshotExpectations | null
 ): MarketWrapExpectation[] | undefined {

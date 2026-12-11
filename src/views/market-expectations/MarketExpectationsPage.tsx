@@ -32,6 +32,10 @@ interface MarketExpectationsPageProps {
     readonly locale: Locale;
     /** 보여 줄 값. `null`이면 읽지 못했거나 아직 수집 전이라 빈 화면이다. */
     readonly display: ExpectationsDisplay | null;
+    /** 사건 구역 줄(줄 id)에서 그 사건에 이어진 활성 이슈로 가는 링크. 없으면 빈 객체다. */
+    readonly issueLinks?: Readonly<
+        Record<string, { readonly slug: string; readonly title: string }>
+    >;
 }
 
 /**
@@ -49,6 +53,7 @@ interface MarketExpectationsPageProps {
 export async function MarketExpectationsPage({
     locale,
     display,
+    issueLinks = {},
 }: MarketExpectationsPageProps) {
     const t = await getTranslations({
         locale: DEFAULT_LOCALE,
@@ -151,7 +156,11 @@ export async function MarketExpectationsPage({
                 )}
                 <ul className="mt-2">
                     {section.rows.map(row => (
-                        <ExpectationRow key={row.id} row={row} />
+                        <ExpectationRow
+                            key={row.id}
+                            row={row}
+                            relatedIssue={issueLinks[row.id]}
+                        />
                     ))}
                 </ul>
             </ExpectationSection>

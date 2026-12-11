@@ -3140,7 +3140,7 @@
             "sectionMacro": "Inflation and jobs releases",
             "sectionPositioning": "Large futures traders' positions",
             "sectionPrices": "Key prices",
-            "sectionRates": "Fed rates",
+            "sectionRates": "Interest rates",
             "title": "Market expectations"
         },
         "market-issues": {
@@ -6463,6 +6463,13 @@
                 "eth": "Ethereum"
             },
             "belowMin": "Under {min}%",
+            "calendarHintFutures": "Rate futures: {outcome} {pct}%",
+            "calendarHintFuturesReflected": "Rate futures: {outcome} {pct}%, {reflection}",
+            "calendarHintPrediction": "Prediction market participants' forecast: {outcome} {pct}%",
+            "estimate": "Economic calendar estimate {value}",
+            "estimateAbove": "The prediction market leans above that estimate.",
+            "estimateBelow": "The prediction market leans below that estimate.",
+            "estimateInLine": "The prediction market sees it close to that estimate.",
             "meaning": {
                 "T10Y2Y": "Gap between 10-year and 2-year yields",
                 "T10Y3M": "Gap between 10-year and 3-month yields",
@@ -6470,6 +6477,9 @@
                 "T5YIFR": "5-year, 5-year forward expected inflation",
                 "btcMonthMax": "Bitcoin monthly high for month {month}",
                 "btcYear": "Bitcoin price at the end of {year}",
+                "centralBankBoj": "Bank of Japan rate decision on {month}/{day}",
+                "centralBankBok": "Bank of Korea rate decision on {month}/{day}",
+                "centralBankEcb": "ECB rate decision on {month}/{day}",
                 "cftcCrude": "Large traders' WTI crude futures positions",
                 "cftcDollarIndex": "Large traders' US dollar index futures positions",
                 "cftcGold": "Large traders' gold futures positions",
@@ -6482,6 +6492,9 @@
                 "cpiYoy": "CPI for {month}/{year}, year over year",
                 "cryptoDvol": "{asset} implied volatility (DVOL)",
                 "cryptoFunding": "{asset} perpetual futures funding rate",
+                "eventShutdown": "US government shutdown on {month}/{day}",
+                "eventTariffs": "New US tariffs ordered in {month}/{year}",
+                "fedCutsYear": "Number of Fed rate cuts in {year}",
                 "fomc": "FOMC rate decision on {month}/{day}",
                 "fomcAfter": "Rate range after the FOMC on {month}/{day}",
                 "gdp": "GDP growth released on {month}/{day}",
@@ -6498,25 +6511,32 @@
             "outcome": {
                 "above": "Above {lower}{unit}",
                 "between": "{lower} to {upper}{unit}",
+                "count": "{count, plural, one {# cut} other {# cuts}}",
+                "countOrMore": "{count} or more cuts",
                 "cut": "{bp}bp cut",
                 "cutOver": "Cut of {bp}bp or more",
                 "hike": "{bp}bp hike",
                 "hikeOver": "Hike of {bp}bp or more",
                 "hold": "Hold",
+                "no": "No",
                 "target": "{lower}% to {upper}%",
                 "upTo": "{upper}{unit} or below",
-                "usd": "USD"
+                "usd": "USD",
+                "yes": "Yes"
             },
             "position": {
                 "high": "High within the past year",
                 "low": "Low within the past year",
                 "mid": "Mid-range within the past year"
             },
+            "question": "Original question: {question}",
+            "rawEventHeading": "Prediction market event",
             "reflection": {
                 "largely": "Largely priced in",
                 "mixed": "The market is split",
                 "mostly": "Mostly priced in"
             },
+            "relatedIssue": "Related issue",
             "source": {
                 "bond": "Bond market",
                 "cftc": "CFTC published data",
@@ -6548,7 +6568,15 @@
                 "percent": "{value}%",
                 "percentPoint": "{value} pts"
             },
-            "weekAgo": "A week ago: {value}"
+            "weekAgo": "A week ago: {value}",
+            "card": {
+                "biggestMove": "Biggest change in the past week",
+                "date": "Decided on {month}/{day}",
+                "nearestEvent": "Next big event",
+                "noChange": "Nothing changed much in the past week",
+                "noWeekAgo": "We'll show this once a week of history is recorded",
+                "strongest": "What the market believes most"
+            }
         },
         "market-issues": {
             "strip": {

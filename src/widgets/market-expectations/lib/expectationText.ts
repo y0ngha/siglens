@@ -1,9 +1,15 @@
-import type { ExpectationReflection } from '@y0ngha/siglens-core';
+import type {
+    ConsensusComparison,
+    ExpectationReflection,
+} from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
+import type { CalendarHint } from '@/entities/market-expectations/lib/calendarHints';
 import {
     MIN_BAR_PCT,
+    type HeadlineCardModel,
     type MeaningSpec,
     type OutcomeLabelSpec,
+    type RowEstimate,
     type ScalarKind,
     type ScalarPosition,
     type TipKind,
@@ -97,6 +103,30 @@ export async function createExpectationText(locale: Locale = DEFAULT_LOCALE) {
             }
             case 'gdp':
                 return t('meaning.gdp', dateParts(spec.date));
+            case 'centralBank': {
+                const parts = dateParts(spec.date);
+                switch (spec.bank) {
+                    case 'bok':
+                        return t('meaning.centralBankBok', parts);
+                    case 'boj':
+                        return t('meaning.centralBankBoj', parts);
+                    case 'ecb':
+                        return t('meaning.centralBankEcb', parts);
+                }
+                break;
+            }
+            case 'fedCutsYear':
+                return t('meaning.fedCutsYear', { year: spec.year });
+            case 'event': {
+                const parts = dateParts(spec.date);
+                switch (spec.topic) {
+                    case 'shutdown':
+                        return t('meaning.eventShutdown', parts);
+                    case 'tariffs':
+                        return t('meaning.eventTariffs', parts);
+                }
+                break;
+            }
             case 'price': {
                 const parts = dateParts(spec.date);
                 switch (spec.series) {
@@ -215,6 +245,12 @@ export async function createExpectationText(locale: Locale = DEFAULT_LOCALE) {
                     unit,
                 });
             }
+            case 'yesNo':
+                return spec.yes ? t('outcome.yes') : t('outcome.no');
+            case 'count':
+                return spec.orMore
+                    ? t('outcome.countOrMore', { count: spec.count })
+                    : t('outcome.count', { count: spec.count });
             case 'raw':
                 return spec.text;
         }
@@ -298,9 +334,70 @@ export async function createExpectationText(locale: Locale = DEFAULT_LOCALE) {
         }
     }
 
+    function headlineTitle(id: HeadlineCardModel['id']): string {
+        switch (id) {
+            case 'strongest':
+                return t('card.strongest');
+            case 'biggestMove':
+                return t('card.biggestMove');
+            case 'nearestEvent':
+                return t('card.nearestEvent');
+        }
+    }
+
+    function headlineNone(reason: 'noWeekAgo' | 'noChange'): string {
+        return reason === 'noWeekAgo'
+            ? t('card.noWeekAgo')
+            : t('card.noChange');
+    }
+
+    /** 예상치 숫자: 캘린더가 준 값과 단위를 그대로 붙인다(`0.3%`, `180K`). */
+    function estimate(value: RowEstimate): string {
+        return t('estimate', { value: `${value.value}${value.unit}` });
+    }
+
+    function estimateComparison(value: ConsensusComparison): string {
+        switch (value) {
+            case 'above':
+                return t('estimateAbove');
+            case 'below':
+                return t('estimateBelow');
+            case 'in_line':
+                return t('estimateInLine');
+        }
+    }
+
+    /**
+     * 경제 캘린더 행에 붙는 한 줄. 금리 선물은 "가격에 반영" 판정을 함께 말하고, 예측시장은 "참가자 전망"이라고만
+     * 적는다(`reflection`이 있는 줄은 선물뿐이다).
+     */
+    function calendarHint(hint: CalendarHint): string {
+        const outcome = outcomeLabel(hint.label);
+        if (hint.sourceKind === 'futures') {
+            return hint.reflection === null
+                ? t('calendarHintFutures', { outcome, pct: hint.pct })
+                : t('calendarHintFuturesReflected', {
+                      outcome,
+                      pct: hint.pct,
+                      reflection: reflection(hint.reflection),
+                  });
+        }
+        return t('calendarHintPrediction', { outcome, pct: hint.pct });
+    }
+
     return {
         meaning,
         outcomeLabel,
+        headlineTitle,
+        headlineNone,
+        estimate,
+        estimateComparison,
+        calendarHint,
+        question: (value: string) => t('question', { question: value }),
+        /** 이름을 모르는 예측시장 사건 줄의 제목. 질문은 "원래 질문" 줄에 따로 적는다. */
+        rawEventHeading: () => t('rawEventHeading'),
+        relatedIssue: () => t('relatedIssue'),
+        cardDate: (date: string) => t('card.date', dateParts(date)),
         scalarText,
         tip,
         sourceTag,

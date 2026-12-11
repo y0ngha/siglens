@@ -8,6 +8,7 @@ import {
 } from '@/__tests__/fixtures/marketIssueFixtures';
 import { fullInput } from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
 import { buildExpectationsDisplay } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
+import type { ExpectationRowModel } from '@/entities/market-expectations/lib/displayModel';
 import { pickRelatedExpectationRow } from '@/entities/market-issue/lib/issueRelated';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
 import type { Locale } from '@/shared/i18n/locales';
@@ -66,12 +67,41 @@ const FOMC_ROW = pickRelatedExpectationRow(
     buildExpectationsDisplay(fullInput())
 );
 
+const SHUTDOWN_ROW: ExpectationRowModel = {
+    id: 'kalshi:event-shutdown:2026-12-12',
+    meaning: { kind: 'event', topic: 'shutdown', date: '2026-12-12' },
+    tip: 'prediction',
+    sourceKind: 'prediction_market',
+    thin: false,
+    reflection: null,
+    value: {
+        kind: 'outcomes',
+        bars: [
+            {
+                id: 'no',
+                label: { kind: 'yesNo', yes: false },
+                pct: 90,
+                weekAgoPct: null,
+            },
+            {
+                id: 'yes',
+                label: { kind: 'yesNo', yes: true },
+                pct: 10,
+                weekAgoPct: null,
+            },
+        ],
+    },
+    asOf: '2026-12-10T11:00:00.000Z',
+    question: 'Government shutdown on Dec 12, 2026?',
+};
+
 async function renderPage(
     issue = issueRecord(),
     locale: Locale = 'ko',
     articles = timelineArticles(7),
     related: {
         expectation?: typeof FOMC_ROW;
+        eventOdds?: readonly ExpectationRowModel[];
         guide?: { slug: string; title: string } | null;
         closeArticlePath?: string | null;
     } = {}
@@ -81,6 +111,7 @@ async function renderPage(
         issue,
         articles,
         expectation: related.expectation ?? null,
+        eventOdds: related.eventOdds ?? [],
         guide: related.guide ?? null,
         closeArticlePath: related.closeArticlePath ?? null,
     });
@@ -291,6 +322,54 @@ describe('MarketIssuePage - 관련 시장 기대와 용어 해설', () => {
                 ko.widgets['market-expectations'].source.futures
             )
         ).toBeInTheDocument();
+    });
+
+    it('이어진 사건 확률은 예측시장 참가자 전망이라고 적고 이을 때 본 원래 질문을 그대로 보인다', async () => {
+        await renderPage(
+            issueRecord({ topic: 'fiscal' }),
+            'ko',
+            timelineArticles(7),
+            { eventOdds: [SHUTDOWN_ROW] }
+        );
+
+        const section = screen
+            .getByRole('heading', { name: t.expectationHeading })
+            .closest('section') as HTMLElement;
+        expect(
+            within(section).getByText(
+                ko.widgets['market-expectations'].source.prediction
+            )
+        ).toBeInTheDocument();
+        expect(
+            within(section).getByText(
+                '원래 질문: Government shutdown on Dec 12, 2026?'
+            )
+        ).toBeInTheDocument();
+        expect(within(section).getByText('90%')).toBeInTheDocument();
+        expect(
+            within(section).queryByText(
+                ko.widgets['market-expectations'].source.futures
+            )
+        ).not.toBeInTheDocument();
+    });
+
+    it('금리 줄과 사건 확률이 함께 있으면 한 구역에 이어 보인다', async () => {
+        await renderPage(
+            issueRecord({ topic: 'monetary_policy' }),
+            'ko',
+            timelineArticles(7),
+            { expectation: FOMC_ROW, eventOdds: [SHUTDOWN_ROW] }
+        );
+
+        const headings = screen.getAllByRole('heading', {
+            name: t.expectationHeading,
+        });
+        expect(headings).toHaveLength(1);
+        const section = headings[0]?.closest('section') as HTMLElement;
+        // 줄마다 제목(h3) 하나: 금리 결정 줄과 사건 줄.
+        expect(
+            within(section).getAllByRole('heading', { level: 3 })
+        ).toHaveLength(2);
     });
 
     it('시장 기대 행이 없으면 구역을 그리지 않는다', async () => {
