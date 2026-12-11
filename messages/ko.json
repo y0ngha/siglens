@@ -861,7 +861,7 @@
                 "sectionPriceAlert": "가격대 알림",
                 "sessionKr": "한국장 {v0} 마감 기준",
                 "sessionUs": "미국장 {v0} 마감 기준",
-                "subject": "[{v0}] {v1} 새로 잡힌 변화 {v2}건",
+                "subject": "[{v0}] {v1} 새로 잡힌 변화가 {v2}건 있어요",
                 "subjectMarketWrap": "[{v0}] {v1} 미국 증시 마감 요약",
                 "symbolFearGreedRow": "{v0} 공포 탐욕 지수가 {v1}에 들어섰어요. {v2} 마감 기준 {v3}점이에요.",
                 "trendBearish": "약세",

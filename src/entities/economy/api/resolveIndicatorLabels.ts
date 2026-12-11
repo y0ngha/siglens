@@ -5,7 +5,7 @@ import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
 import {
-    INDICATOR_NAME_KO,
+    hasKoreanDictionaryName,
     indicatorLabelKoFromMaps,
     normalizeIndicatorName,
 } from '../lib/indicatorNameKo';
@@ -98,7 +98,7 @@ export async function resolveIndicatorLabels(
 
     const distinctBases = [...new Set(baseByRaw.values())];
     const unknownBases = distinctBases.filter(
-        base => !Object.hasOwn(INDICATOR_NAME_KO, base)
+        base => !hasKoreanDictionaryName(base)
     );
 
     const dbMap = await readDbMap(unknownBases);

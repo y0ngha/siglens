@@ -358,6 +358,45 @@ describe('buildExpectationsDisplay', () => {
             ).not.toBeNull();
         });
 
+        it('최상위 결과가 99% 이상인 사실상 결론 난 줄은 머리 카드 후보에서 뺀다', () => {
+            const settled = expectation({
+                ...CPI_PREDICTION,
+                outcomes: [
+                    {
+                        key: 'b:0.2%-0.3%',
+                        label: null,
+                        bounds: { lower: 0.2, upper: 0.3, unit: '%' },
+                        prob: 0.995,
+                    },
+                    {
+                        key: 'gt:0.3%',
+                        label: null,
+                        bounds: { lower: 0.3, upper: 0.4, unit: '%' },
+                        prob: 0.005,
+                    },
+                ],
+            });
+            const base = fullInput();
+            const { headline } = buildExpectationsDisplay(
+                fullInput({
+                    latest: {
+                        ...base.latest,
+                        macro_print: { asOf: FIXTURE_AS_OF, items: [settled] },
+                    },
+                })
+            );
+
+            const strongest = headline.find(card => card.id === 'strongest');
+            expect(strongest?.value).toMatchObject({
+                meaning: { kind: 'fomc', date: '2027-01-27' },
+                pct: 75,
+            });
+            const nearest = headline.find(card => card.id === 'nearestEvent');
+            expect(nearest?.value).toMatchObject({
+                meaning: { kind: 'fomc' },
+            });
+        });
+
         it('가장 가까운 큰 일정은 결과가 가장 먼저 정해지는 물가·고용·결정 줄이다', () => {
             const nearest = buildExpectationsDisplay(fullInput()).headline.find(
                 card => card.id === 'nearestEvent'

@@ -889,13 +889,199 @@
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 99,
+        "reason": "catalog-backed-data",
+        "text": "굴스비"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 100,
+        "reason": "catalog-backed-data",
+        "text": "파월"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 101,
+        "reason": "catalog-backed-data",
+        "text": "월러"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 102,
+        "reason": "catalog-backed-data",
+        "text": "보먼"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 103,
+        "reason": "catalog-backed-data",
+        "text": "제퍼슨"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 104,
+        "reason": "catalog-backed-data",
+        "text": "바"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 105,
+        "reason": "catalog-backed-data",
+        "text": "쿡"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 106,
+        "reason": "catalog-backed-data",
+        "text": "마이런"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 107,
+        "reason": "catalog-backed-data",
+        "text": "로건"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 108,
+        "reason": "catalog-backed-data",
+        "text": "해맥"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 109,
+        "reason": "catalog-backed-data",
+        "text": "무살렘"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 110,
+        "reason": "catalog-backed-data",
+        "text": "슈미드"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 111,
+        "reason": "catalog-backed-data",
+        "text": "데일리"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 112,
+        "reason": "catalog-backed-data",
+        "text": "카시카리"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 113,
+        "reason": "catalog-backed-data",
+        "text": "바킨"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 114,
+        "reason": "catalog-backed-data",
+        "text": "콜린스"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 115,
+        "reason": "catalog-backed-data",
+        "text": "윌리엄스"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 116,
+        "reason": "catalog-backed-data",
+        "text": "폴슨"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 117,
+        "reason": "catalog-backed-data",
+        "text": "워시"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 121,
+        "reason": "catalog-backed-data",
+        "text": "의장"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
         "line": 122,
+        "reason": "catalog-backed-data",
+        "text": "부의장"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 123,
+        "reason": "catalog-backed-data",
+        "text": "감독 담당 부의장"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 124,
+        "reason": "catalog-backed-data",
+        "text": "이사"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 128,
+        "reason": "catalog-backed-data",
+        "text": "연설"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 129,
+        "reason": "catalog-backed-data",
+        "text": "연설"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 130,
+        "reason": "catalog-backed-data",
+        "text": "연설"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 131,
+        "reason": "catalog-backed-data",
+        "text": "발언"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 132,
+        "reason": "catalog-backed-data",
+        "text": "증언"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 133,
+        "reason": "catalog-backed-data",
+        "text": "기자회견"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 134,
+        "reason": "catalog-backed-data",
+        "text": "인터뷰"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 153,
+        "reason": "catalog-backed-data",
+        "text": "`연준${roleKo} ${FED_SPEAKER_KO[speaker]} ${FED_EVENT_KO[event]}`"
+    },
+    {
+        "file": "src/entities/economy/lib/indicatorNameKo.ts",
+        "line": 185,
         "reason": "catalog-backed-data",
         "text": "`${MONTH_INDEX[token]}월`"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 126,
+        "line": 189,
         "reason": "catalog-backed-data",
         "text": "`${quarter[1]}분기`"
     },

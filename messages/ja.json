@@ -951,7 +951,7 @@
                 "sectionPriceAlert": "価格アラート",
                 "sessionKr": "韓国市場 {v0}の終値時点",
                 "sessionUs": "米国市場 {v0}の終値時点",
-                "subject": "[{v0}] {v1} 新しく検出された変化 {v2}件",
+                "subject": "[{v0}] {v1} 新しい変化が{v2}件あります",
                 "subjectMarketWrap": "[{v0}] {v1} 米国株式市場の終値まとめ",
                 "symbolFearGreedRow": "{v0}の恐怖強欲指数が{v1}に入りました。{v2}の終値時点で{v3}点です。",
                 "trendBearish": "弱気",

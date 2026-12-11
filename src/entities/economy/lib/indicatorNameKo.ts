@@ -90,6 +90,69 @@ const MONTH_INDEX: Record<string, number> = {
     Dec: 12,
 };
 
+/**
+ * 연준 인사 성 → 한국어 표기. AI 번역이 사람 성을 일반 명사로 읽어 "Goolsbee"를
+ * "구즈베리"로 옮긴 적이 있다(2026-12 QA). 이 사전에 있는 성이 들어간 연설 일정은
+ * AI 캐시 행을 거치지 않고 {@link koreanizeFedSpeakerEvent}가 결정적으로 합성한다.
+ */
+export const FED_SPEAKER_KO: Readonly<Record<string, string>> = {
+    Goolsbee: '굴스비',
+    Powell: '파월',
+    Waller: '월러',
+    Bowman: '보먼',
+    Jefferson: '제퍼슨',
+    Barr: '바',
+    Cook: '쿡',
+    Miran: '마이런',
+    Logan: '로건',
+    Hammack: '해맥',
+    Musalem: '무살렘',
+    Schmid: '슈미드',
+    Daly: '데일리',
+    Kashkari: '카시카리',
+    Barkin: '바킨',
+    Collins: '콜린스',
+    Williams: '윌리엄스',
+    Paulson: '폴슨',
+    Warsh: '워시',
+};
+
+const FED_ROLE_KO: Readonly<Record<string, string>> = {
+    Chair: '의장',
+    'Vice Chair': '부의장',
+    'Vice Chair for Supervision': '감독 담당 부의장',
+    Governor: '이사',
+};
+
+const FED_EVENT_KO: Readonly<Record<string, string>> = {
+    Speech: '연설',
+    Speaks: '연설',
+    Speaking: '연설',
+    Remarks: '발언',
+    Testimony: '증언',
+    'Press Conference': '기자회견',
+    Interview: '인터뷰',
+};
+
+const FED_SPEAKER_EVENT_PATTERN = new RegExp(
+    `^(?:(?:Fed|FOMC)(?:'s|\u2019s)?\\s+)?` +
+        `(?:(Vice Chair for Supervision|Vice Chair|Chair|Governor)\\s+)?` +
+        `(${Object.keys(FED_SPEAKER_KO).join('|')})\\s+` +
+        `(${Object.keys(FED_EVENT_KO).join('|')})$`
+);
+
+/**
+ * `Fed Goolsbee Speech`처럼 연준 인사 이름이 든 연설·발언 일정을 한국어로 합성한다.
+ * 사전에 없는 형태면 null이라 호출부가 기존 사전/DB 경로로 넘어간다.
+ */
+export function koreanizeFedSpeakerEvent(base: string): string | null {
+    const match = base.match(FED_SPEAKER_EVENT_PATTERN);
+    if (match === null) return null;
+    const [, role, speaker, event] = match;
+    const roleKo = role === undefined ? '' : ` ${FED_ROLE_KO[role]}`;
+    return `연준${roleKo} ${FED_SPEAKER_KO[speaker]} ${FED_EVENT_KO[event]}`;
+}
+
 /** `normalizeIndicatorName` 반환 형태. */
 export interface NormalizedIndicatorName {
     /** 접미 괄호를 제거한 base 지표명. */
@@ -156,9 +219,10 @@ export function indicatorLabelKoFromMaps(
     // `Record<string, string>` 타입은 `noUncheckedIndexedAccess` 없이 항상 string을
     // 반환하므로 `?? dbMap[base]` fallback이 타입 상 dead code처럼 보인다. `Object.hasOwn`으로
     // dict miss를 명시적으로 검사해 fallback 체인(dict → dbMap → raw)을 타입 안전하게 만든다.
+    // 연준 인사 일정은 DB의 AI 번역보다 먼저 본다(과거 오역 행이 남아 있어도 덮는다).
     const ko = Object.hasOwn(INDICATOR_NAME_KO, base)
         ? INDICATOR_NAME_KO[base]
-        : (dbMap[base] ?? undefined);
+        : (koreanizeFedSpeakerEvent(base) ?? dbMap[base] ?? undefined);
     if (ko === undefined) {
         return raw;
     }
@@ -166,4 +230,15 @@ export function indicatorLabelKoFromMaps(
         return ko;
     }
     return `${ko} (${koreanizePeriodToken(period)})`;
+}
+
+/**
+ * 코드가 이미 한국어 이름을 갖는 base인가: 사전 항목이거나 연준 인사 연설 일정. AI 번역이 필요 없는 이름을 가르는
+ * 모든 곳(크론 선별, 방문자 트리거, 번역 요청 검증, 레이블 조회)이 이 하나를 쓴다.
+ */
+export function hasKoreanDictionaryName(base: string): boolean {
+    return (
+        Object.hasOwn(INDICATOR_NAME_KO, base) ||
+        koreanizeFedSpeakerEvent(base) !== null
+    );
 }

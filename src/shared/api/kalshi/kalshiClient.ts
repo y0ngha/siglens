@@ -11,6 +11,7 @@ import type {
     KalshiMarket,
 } from '@/shared/api/kalshi/kalshi.types';
 import { OFFLINE_BUILD_SERVICE } from '@/shared/api/offlineBuild';
+import { KALSHI_RETRY_BACKOFF_MS } from '@/shared/config/marketExpectations';
 import { isRecord } from '@/shared/lib/isRecord';
 
 const KALSHI_BASE_URL = 'https://api.elections.kalshi.com/trade-api/v2';
@@ -98,6 +99,7 @@ export async function fetchSeriesEvents(
     const body = await fetchExternalJson({
         service: OFFLINE_BUILD_SERVICE.KALSHI,
         url: `${KALSHI_BASE_URL}/events?series_ticker=${series}&status=open&with_nested_markets=true&limit=${EVENTS_PAGE_LIMIT}`,
+        retryOnceAfterMs: KALSHI_RETRY_BACKOFF_MS,
     });
     return body.ok ? mapKalshiEvents(body.data) : body;
 }

@@ -19,6 +19,60 @@ export function toMailAlertChanges(
     changes: readonly TechnicalChange[],
     reference: ChangeReference | null
 ): MailAlertChange[] {
+    return mergeOverlappingChanges(mapChanges(changes, reference));
+}
+
+/**
+ * 한 종목의 줄 중 같은 말을 되풀이하는 것을 합친다(진입 구간 아래 마감, 지지선 이하 마감, 저항선 아래 마감이 한 종목에
+ * 세 줄로 나가던 문제, 2026-12 QA).
+ *
+ * - 지지선 이하 줄은 진입 구간 아래 줄의 아래 경계와 같은 가격이면 뺀다. 같은 사실이다.
+ * - 저항선 아래로 내려온 줄은 진입 구간 아래 줄이나 지지선 이하 줄이 남아 있을 때만 뺀다. 가격이 내려왔다는 것은 그 줄이
+ *   이미 말한다. 추세 변화 같은 다른 줄만 있으면 남긴다.
+ */
+export function mergeOverlappingChanges(
+    changes: readonly MailAlertChange[]
+): MailAlertChange[] {
+    const belowZoneLows = new Set(
+        changes.flatMap(change =>
+            change.kind === 'plan_zone' && change.position === 'below_zone'
+                ? [change.low]
+                : []
+        )
+    );
+    const withoutSupport = changes.filter(
+        change =>
+            !(
+                change.kind === 'level' &&
+                change.side === 'support' &&
+                change.direction === 'down' &&
+                belowZoneLows.has(change.price)
+            )
+    );
+    // 가격이 내려왔다는 말은 진입 구간 아래 줄이나 지지선 이하 줄이 이미 한다. 추세만 바뀐 날에는 저항선 줄을 남긴다.
+    const coversResistanceDown = withoutSupport.some(change =>
+        change.kind === 'plan_zone' && change.position === 'below_zone'
+            ? true
+            : change.kind === 'level' &&
+              change.side === 'support' &&
+              change.direction === 'down'
+    );
+    return coversResistanceDown
+        ? withoutSupport.filter(
+              change =>
+                  !(
+                      change.kind === 'level' &&
+                      change.side === 'resistance' &&
+                      change.direction === 'down'
+                  )
+          )
+        : withoutSupport;
+}
+
+function mapChanges(
+    changes: readonly TechnicalChange[],
+    reference: ChangeReference | null
+): MailAlertChange[] {
     return changes.flatMap((change): MailAlertChange[] => {
         switch (change.kind) {
             case 'trend_changed':

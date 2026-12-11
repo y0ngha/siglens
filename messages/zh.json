@@ -951,7 +951,7 @@
                 "sectionPriceAlert": "价格提醒",
                 "sessionKr": "韩国市场 截至{v0}收盘",
                 "sessionUs": "美国市场 截至{v0}收盘",
-                "subject": "[{v0}] {v1}新出现的变化 {v2}项",
+                "subject": "[{v0}] {v1}有{v2}项新变化",
                 "subjectMarketWrap": "[{v0}] {v1}美股收盘摘要",
                 "symbolFearGreedRow": "{v0}的恐惧与贪婪指数进入了{v1}。截至{v2}收盘为{v3}分。",
                 "trendBearish": "看跌",

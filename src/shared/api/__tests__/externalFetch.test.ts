@@ -162,6 +162,43 @@ describe('fetchExternalJson', () => {
             ok: false,
             reason: 'http',
         });
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('다시 부르기 전에 실패 응답의 본문을 놓아 준다', async () => {
+        const cancel = vi.fn(async () => undefined);
+        const failed = new Response('', { status: 503 });
+        vi.spyOn(
+            failed.body ?? new ReadableStream(),
+            'cancel'
+        ).mockImplementation(cancel);
+        fetchSpy.mockResolvedValueOnce(failed);
+        fetchSpy.mockResolvedValueOnce(
+            new Response('{"a":1}', { status: 200 })
+        );
+
+        await fetchExternalJson({ ...REQUEST, retryOnceAfterMs: 1 });
+
+        expect(cancel).toHaveBeenCalledTimes(1);
+    });
+
+    it('retryOnceAfterMs를 주면 429에서 한 번만 다시 부르고 4xx는 다시 부르지 않는다', async () => {
+        fetchSpy.mockResolvedValueOnce(new Response('', { status: 429 }));
+        fetchSpy.mockResolvedValueOnce(
+            new Response('{"a":1}', { status: 200 })
+        );
+
+        expect(
+            await fetchExternalJson({ ...REQUEST, retryOnceAfterMs: 1 })
+        ).toEqual({ ok: true, data: { a: 1 } });
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+        fetchSpy.mockClear();
+        fetchSpy.mockResolvedValueOnce(new Response('', { status: 404 }));
+        expect(
+            await fetchExternalJson({ ...REQUEST, retryOnceAfterMs: 1 })
+        ).toEqual({ ok: false, reason: 'http' });
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
 });
 

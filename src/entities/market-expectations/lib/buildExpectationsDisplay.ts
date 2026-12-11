@@ -803,7 +803,13 @@ const HEADLINE_SECTIONS: ReadonlySet<SectionId> = new Set([
     'bonds',
 ]);
 
-/** 첫 화면 카드가 읽을 수 있는 줄: 분포형이고 얇지 않으며 결과가 하나 이상 있다. 얇은 시장은 결론처럼 읽히면 안 된다. */
+/**
+ * 최상위 결과가 이 확률 이상이면 사실상 결론 난 시장이다("연준 인하 0번 100%"). 머리 카드가 그런 줄을 가장 강한
+ * 기대로 뽑으면 아직 열린 시장(다음 FOMC 확률)이 밀려나므로 카드 후보에서 뺀다. 표에는 그대로 남는다.
+ */
+export const HEADLINE_SETTLED_PCT = 99;
+
+/** 첫 화면 카드가 읽을 수 있는 줄: 분포형이고 얇지 않으며 결과가 하나 이상 있고 아직 결론 나지 않았다. 얇은 시장은 결론처럼 읽히면 안 된다. */
 function headlineRows(
     sections: readonly DisplaySection[]
 ): ExpectationRowModel[] {
@@ -814,7 +820,8 @@ function headlineRows(
             row =>
                 row.value.kind === 'outcomes' &&
                 !row.thin &&
-                row.value.bars.length > 0
+                row.value.bars.length > 0 &&
+                (topBar(row.value.bars)?.pct ?? 0) < HEADLINE_SETTLED_PCT
         );
 }
 

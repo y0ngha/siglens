@@ -3,6 +3,7 @@ import {
     normalizeIndicatorName,
     koreanizePeriodToken,
     indicatorLabelKoFromMaps,
+    koreanizeFedSpeakerEvent,
 } from '@/entities/economy/lib/indicatorNameKo';
 
 describe('normalizeIndicatorName', () => {
@@ -124,5 +125,49 @@ describe('한국 캘린더 이벤트명', () => {
         expect(
             indicatorLabelKoFromMaps('Totally Unknown Series', {}, 'ko')
         ).toBe('Totally Unknown Series');
+    });
+});
+
+describe('Fed speaker events', () => {
+    it('composes the speaker name from the table, ignoring a bad cached row', () => {
+        expect(
+            indicatorLabelKoFromMaps(
+                'Fed Goolsbee Speech',
+                { 'Fed Goolsbee Speech': '연준 구즈베리 연설' },
+                'ko'
+            )
+        ).toBe('연준 굴스비 연설');
+    });
+
+    it('handles role titles and the Speaks variant', () => {
+        expect(koreanizeFedSpeakerEvent('Fed Chair Powell Speech')).toBe(
+            '연준 의장 파월 연설'
+        );
+        expect(koreanizeFedSpeakerEvent('Fed Barr Speaks')).toBe(
+            '연준 바 연설'
+        );
+        expect(koreanizeFedSpeakerEvent("Fed's Williams Remarks")).toBe(
+            '연준 윌리엄스 발언'
+        );
+    });
+
+    it('keeps the period suffix', () => {
+        expect(
+            indicatorLabelKoFromMaps('Fed Waller Speech (Dec/11)', {}, 'ko')
+        ).toBe('연준 월러 연설 (Dec/11)');
+    });
+
+    it('returns null for unknown speakers and other events', () => {
+        expect(koreanizeFedSpeakerEvent('Fed Nobody Speech')).toBeNull();
+        expect(
+            koreanizeFedSpeakerEvent('Fed Interest Rate Decision')
+        ).toBeNull();
+        expect(koreanizeFedSpeakerEvent('Fed Barrett Speech')).toBeNull();
+    });
+
+    it('does not translate for non-ko locales', () => {
+        expect(indicatorLabelKoFromMaps('Fed Goolsbee Speech', {}, 'en')).toBe(
+            'Fed Goolsbee Speech'
+        );
     });
 });
