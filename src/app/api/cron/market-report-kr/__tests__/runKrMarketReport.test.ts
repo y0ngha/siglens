@@ -463,7 +463,7 @@ describe('runKrMarketReport', () => {
             );
 
             expect({
-                outcome: (result as { outcome: string }).outcome,
+                outcome: 'outcome' in result ? result.outcome : undefined,
                 notified: ctx.notify.mock.calls.length,
             }).toEqual({ outcome: 'data_only', notified: 0 });
         });

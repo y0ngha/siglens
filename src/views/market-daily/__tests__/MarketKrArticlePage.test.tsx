@@ -14,6 +14,7 @@ import {
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
 import type { Locale } from '@/shared/i18n/locales';
+import { defined } from '@/shared/test-utils/defined';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 import ko from '../../../../messages/ko.json';
@@ -312,9 +313,11 @@ describe('MarketKrArticlePage - 표', () => {
             )
         );
 
-        const section = screen
-            .getByRole('heading', { name: t.krFuturesHeading })
-            .closest('section') as HTMLElement;
+        const section = defined(
+            screen
+                .getByRole('heading', { name: t.krFuturesHeading })
+                .closest('section')
+        );
         expect(section).toHaveTextContent('코스피 200 선물');
         expect(section).not.toHaveTextContent(t.sourceNaverFinance);
     });

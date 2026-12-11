@@ -85,6 +85,7 @@ describe('recordQuoteTimes', () => {
         const { provider } = recordQuoteTimes(asPort(base));
         await provider.getQuote('anything');
 
+        // Proxy가 감싼 포트 타입에는 테스트 공급자의 메서드가 없어 실제 모양으로 다시 본다.
         const { describe: detached } = provider as unknown as StatefulProvider;
 
         expect(detached()).toBe('calls=1');
@@ -95,6 +96,7 @@ describe('recordQuoteTimes', () => {
         const { provider } = recordQuoteTimes(asPort(base));
         await provider.getQuote('anything');
 
+        // 포트 타입에는 `calls`가 없어 테스트 공급자의 실제 모양으로 다시 본다.
         expect((provider as unknown as StatefulProvider).calls).toBe(1);
     });
 });

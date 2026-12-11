@@ -6,7 +6,7 @@ import {
 } from '@/shared/lib/marketSessionDate';
 
 /** 거래일을 못 찾고 헤매지 않게 하는 상한(일). 긴 연휴(추석·설 9일)보다 넉넉하다. */
-export const MAX_SEARCH_DAYS = 14;
+const MAX_SEARCH_DAYS = 14;
 
 if (KR_EQUITY_SESSION.kind !== 'scheduled')
     throw new Error('[market-report-kr] KR_EQUITY_SESSION must be scheduled');

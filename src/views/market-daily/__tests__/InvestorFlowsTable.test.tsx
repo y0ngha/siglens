@@ -17,6 +17,10 @@ async function renderTable(rows: readonly KrInvestorFlowRow[]) {
     );
 }
 
+/** 시장 이름(rowheader)으로 행을 찾는다. 행 순서에 기대지 않는다. */
+const rowOf = (marketName: string) =>
+    screen.getByRole('row', { name: new RegExp(marketName) });
+
 const row = (
     market: KrInvestorFlowRow['market'],
     foreignNet: number,
@@ -52,9 +56,7 @@ describe('InvestorFlowsTable', () => {
     it('순매수는 쉼표와 부호를 붙여 외국인, 기관, 개인 순으로 보인다', async () => {
         await renderTable([row('kospi', -17_931, 16_843, 4_418)]);
 
-        const cells = within(screen.getAllByRole('row')[1]).getAllByRole(
-            'cell'
-        );
+        const cells = within(rowOf(t.marketKospi)).getAllByRole('cell');
 
         expect(cells.map(cell => cell.textContent)).toEqual([
             '-17,931',
@@ -66,9 +68,7 @@ describe('InvestorFlowsTable', () => {
     it('순매수는 오르면 상승색, 내리면 하락색이다', async () => {
         await renderTable([row('kospi', 5, -5, 7)]);
 
-        const cells = within(screen.getAllByRole('row')[1]).getAllByRole(
-            'cell'
-        );
+        const cells = within(rowOf(t.marketKospi)).getAllByRole('cell');
 
         expect(
             cells.map(cell => [
@@ -85,13 +85,12 @@ describe('InvestorFlowsTable', () => {
     it('0은 부호 없이 0이고 상승·하락 색이 아닌 기본 글자색이다', async () => {
         await renderTable([row('kosdaq', 0, 0, 0)]);
 
-        const cells = within(screen.getAllByRole('row')[1]).getAllByRole(
-            'cell'
-        );
+        const cells = within(rowOf(t.marketKosdaq)).getAllByRole('cell');
 
         expect(
             cells.map(cell => ({
                 text: cell.textContent,
+                // 0의 중립 색은 컴포넌트 안의 지역 값이라(내보내지 않고 signColorClass로도 못 낸다) 리터럴로 고정한다.
                 neutral: cell.classList.contains('text-secondary-100'),
                 success: cell.classList.contains(signColorClass(5)),
                 danger: cell.classList.contains(signColorClass(-5)),

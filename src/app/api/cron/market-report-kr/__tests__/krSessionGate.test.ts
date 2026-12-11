@@ -1,3 +1,6 @@
+import { getMarketWrapSessionGate } from '@y0ngha/siglens-core';
+import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
+import { MS_PER_DAY, MS_PER_MINUTE } from '@/shared/config/time';
 import {
     isKrFinalCloseTick,
     krRowGate,
@@ -162,5 +165,65 @@ describe('krRowGate', () => {
         expect(
             krRowGate({ status: 'failed', attempts: KR_MAX_ATTEMPTS })
         ).toEqual({ kind: 'exhausted' });
+    });
+});
+
+describe('krTickAt: 개장 뒤 마감 글 전의 이유', () => {
+    // 평일, 수능일(개장·마감이 한 시간 늦다), 성탄절 휴장, 주말의 하루 전체를 5분 간격으로 훑는다.
+    const DAYS = ['2026-12-11', '2026-11-19', '2026-12-25', '2026-12-12'];
+    const STEP_MS = 5 * MS_PER_MINUTE;
+
+    function* ticksOf(date: string): Generator<Date> {
+        const start = Date.parse(`${date}T00:00:00+09:00`);
+        for (let offset = 0; offset < MS_PER_DAY; offset += STEP_MS)
+            yield new Date(start + offset);
+    }
+
+    it('개장 게이트가 session_started이고 마감 글이 due가 아니면 마감 게이트의 이유는 늘 too_early다', () => {
+        const reasons = new Set<string>();
+        let sessionStartedTicks = 0;
+        for (const date of DAYS) {
+            for (const now of ticksOf(date)) {
+                const preopen = getMarketWrapSessionGate(
+                    KR_EQUITY_SESSION,
+                    'kr',
+                    'preopen',
+                    now
+                );
+                const close = getMarketWrapSessionGate(
+                    KR_EQUITY_SESSION,
+                    'kr',
+                    'close',
+                    now
+                );
+                if (preopen.reason !== 'session_started' || close.due) continue;
+                sessionStartedTicks += 1;
+                reasons.add(close.reason);
+            }
+        }
+
+        expect({
+            reasons: [...reasons],
+            sawSessionStarted: sessionStartedTicks > 0,
+        }).toEqual({
+            reasons: ['too_early'],
+            sawSessionStarted: true,
+        });
+    });
+
+    it('그런 시각의 krTickAt은 session_started다', () => {
+        for (const date of DAYS)
+            for (const now of ticksOf(date)) {
+                const preopen = getMarketWrapSessionGate(
+                    KR_EQUITY_SESSION,
+                    'kr',
+                    'preopen',
+                    now
+                );
+                if (preopen.reason !== 'session_started') continue;
+                const tick = krTickAt(now);
+                if (tick.kind === 'none')
+                    expect(tick.reason).toBe('session_started');
+            }
     });
 });
