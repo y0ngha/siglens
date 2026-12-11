@@ -25,7 +25,7 @@ export interface GuestChatLogRepository {
     ): Promise<void>;
     /** `cutoff`보다 먼저 저장된 행을 지운다. 지운 행 수를 돌려준다. 보존 크론이 부른다. */
     pruneBefore(cutoff: Date): Promise<number>;
-    /** `[since, until)` 안의 질문 수, 대화 수, 답변 상태별 수. 주간 품질 점검이 읽는다. */
+    /** `[since, until)` 안의 질문 수, 대화 수, 답변 상태별 수. 지금 읽는 곳은 없고, 운영자가 대화 품질 점검을 다시 요청하면 쓴다. */
     volumeBetween(since: Date, until: Date): Promise<GuestChatVolume>;
     /** `[since, until)` 안의 도구별 호출 수와 오류 수. 호출이 많은 순. */
     toolStatsBetween(since: Date, until: Date): Promise<GuestChatToolStat[]>;
