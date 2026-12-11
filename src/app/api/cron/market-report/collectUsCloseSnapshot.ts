@@ -16,6 +16,7 @@ import type {
 } from '@/entities/market-article/model';
 import type { NextSessionCalendar } from '@/entities/market-calendar/model';
 import type { ExpectationsDisplay } from '@/entities/market-expectations/lib/displayModel';
+import { outletOfArticle } from '@/entities/market-issue/lib/normalizeOutlet';
 import type { MarketIssueRecord } from '@/entities/market-issue/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import type { LatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
@@ -241,7 +242,8 @@ export function toSources(
         .slice(0, SNAPSHOT_NEWS_LIMIT)
         .map((row, index) => ({
             id: `news-${index + 1}`,
-            publisher: row.source,
+            // 네이버 시장 뉴스는 모든 기사의 source가 `Naver News`라 원문 도메인의 매체 이름으로 바꾼다. FMP 기사는 그대로다.
+            publisher: outletOfArticle(row.source, row.url),
             url: row.url,
             publishedAt: new Date(row.publishedAt).toISOString(),
             titleKo: row.titleKo,

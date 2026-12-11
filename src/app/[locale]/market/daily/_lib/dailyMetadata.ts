@@ -9,6 +9,7 @@ import {
     localeCanonical,
     localePageRobots,
     localePageSocial,
+    routeOgImageUrl,
 } from '@/shared/lib/seoAlternates';
 import { buildArticleDescription } from '@/views/market-daily/lib/articleDescription';
 
@@ -29,6 +30,11 @@ interface DailyMetadataInput {
     readonly absoluteTitle?: boolean;
     /** 허브만: RSS 발견 링크. 색인 대상일 때만 붙는다. */
     readonly withRssLink?: boolean;
+    /**
+     * 이 경로에 자기 `opengraph-image` 라우트가 있으면 `true`. 공용 `/og-image.png`를 고정으로 박으면 라우트가 만든 카드가
+     * 가려진다. 라우트가 없는 허브·월별·안내 화면은 공용 이미지를 쓴다.
+     */
+    readonly ownImage?: boolean;
     /**
      * 글만: `article:published_time`·`article:modified_time`. JSON-LD(`buildMarketArticleJsonLd`)의 `datePublished`·
      * `dateModified`와 같은 값(`publishedAt`·`updatedAt`)을 넘긴다. `type`이 `article`일 때만 실린다.
@@ -59,6 +65,7 @@ export function buildDailyMetadata({
     index,
     type,
     withRssLink = false,
+    ownImage = false,
     absoluteTitle = true,
     articleTimes,
 }: DailyMetadataInput): Metadata {
@@ -80,6 +87,7 @@ export function buildDailyMetadata({
             title: brandTitle(title, DEFAULT_LOCALE),
             description,
             type,
+            ...(ownImage ? { image: routeOgImageUrl(path) } : {}),
             articleTimes:
                 articleTimes === undefined
                     ? undefined

@@ -17,10 +17,11 @@
  *
  * 하는 일: DB(localhost:5435/siglens_dev)나 Redis(비었거나 localhost)가 로컬이 아니면 거부 → `createMarketReportDeps()`로 의존성을 엮고, Next 요청 문맥이 필요한 세 곳(제목
  * 번역, 정적 캐시 무효화, 운영자 메일)만 하네스용으로 바꾼다 → `runMarketReport` 한 번 → 저장된 행을 JSON으로 출력.
- * 로컬에서는 실적 장전·장후 구분(timing)이 항상 null이다: 구분 조회가 Next `unstable_cache`(incrementalCache)를 쓰는데 Next 밖에서는
- * 없어 실패하고, 실패는 구분 없이 싣는 것으로 처리된다(의도된 동작이다).
+ * `./stubNextCache`를 **가장 먼저** import한다(한국 판과 같다): 실적 장전·장후 구분 조회가 Next `unstable_cache`(incrementalCache)를 쓰는데
+ * Next 밖에서는 없어 실패하므로, 캐시 없이 바로 조회하는 스텁을 다른 모듈보다 먼저 올린다.
  * 실패해도 `failed` 행은 DB에 남고 종료 코드는 1이다. 같은 세션을 다시 돌리려면 그 행을 지운다.
  */
+import './stubNextCache';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createMarketReportDeps } from '@/app/api/cron/market-report/createDeps';

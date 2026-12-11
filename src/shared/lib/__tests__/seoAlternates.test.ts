@@ -7,6 +7,8 @@ import {
     localeCanonical,
     localeOpenGraph,
     localePageRobots,
+    localePageSocial,
+    routeOgImageUrl,
     selfCanonicalAlternates,
 } from '../seoAlternates';
 
@@ -234,5 +236,34 @@ describe('selfCanonicalAlternates', () => {
         expect(selfCanonicalAlternates('en', '/news/us')).toEqual({
             canonical: `${SITE_URL}/en/news/us`,
         });
+    });
+});
+
+describe('localePageSocial — 공유 이미지', () => {
+    const copy = { title: '제목', description: '설명' };
+
+    it('이미지를 넘기지 않으면 공용 /og-image.png를 쓴다', () => {
+        const social = localePageSocial('ko', '/about', copy);
+
+        expect(social.openGraph.images).toEqual([
+            expect.objectContaining({ url: '/og-image.png' }),
+        ]);
+        expect(social.twitter.images).toEqual(['/og-image.png']);
+    });
+
+    it('이미지를 넘기면 og와 twitter가 같은 주소를 쓴다', () => {
+        const image = routeOgImageUrl('/market/daily/us/2026-12-09');
+        const social = localePageSocial('ko', '/market/daily/us/2026-12-09', {
+            ...copy,
+            image,
+        });
+
+        expect(image).toBe(
+            `${SITE_URL}/ko/market/daily/us/2026-12-09/opengraph-image`
+        );
+        expect(social.openGraph.images).toEqual([
+            expect.objectContaining({ url: image, alt: '제목' }),
+        ]);
+        expect(social.twitter.images).toEqual([image]);
     });
 });

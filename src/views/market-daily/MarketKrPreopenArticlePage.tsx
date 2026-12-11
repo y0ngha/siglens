@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import { isPreviousCloseFutures } from '@/entities/market-article/lib/futuresFreshness';
 import type {
     MarketArticleAdjacent,
     KrPreopenArticleRecord,
@@ -74,6 +75,11 @@ export async function MarketKrPreopenArticlePage({
     );
     const { today, previousClose, usOvernight, investorFlows, futures } =
         snapshot;
+    // 네이버 증권은 야간 체결을 주지 않아 선물은 보통 전 거래일 종가다. 지금 거래 중인 값처럼 보이지 않게 라벨로 밝힌다.
+    const futuresAreClose =
+        futures !== undefined &&
+        futures.length > 0 &&
+        futures.every(isPreviousCloseFutures);
     const sources = referencedSources(narrative, article.sources);
 
     return (
@@ -114,12 +120,6 @@ export async function MarketKrPreopenArticlePage({
                     )}
                 </div>
 
-                {snapshot.missing.length > 0 && (
-                    <p className="mt-4 text-xs text-secondary-400">
-                        {t('missingNote')}
-                    </p>
-                )}
-
                 {usOvernight !== null && (
                     <Section
                         id="market-preopen-us-overnight"
@@ -146,20 +146,35 @@ export async function MarketKrPreopenArticlePage({
                 {futures !== undefined && futures.length > 0 && (
                     <Section
                         id="market-preopen-futures"
-                        heading={t('krFuturesHeading')}
+                        heading={
+                            futuresAreClose
+                                ? t('krFuturesHeadingPreviousClose')
+                                : t('krFuturesHeading')
+                        }
                     >
                         {futures[0].asOf !== null && (
                             <p className="mb-3 text-sm text-secondary-300">
-                                {t('krFuturesIntro', {
-                                    time: formatKoreanDateTime(
-                                        futures[0].asOf,
-                                        DEFAULT_LOCALE
-                                    ),
-                                })}{' '}
+                                {futuresAreClose
+                                    ? t('krFuturesIntroPreviousClose', {
+                                          time: formatKoreanDateTime(
+                                              futures[0].asOf,
+                                              DEFAULT_LOCALE
+                                          ),
+                                      })
+                                    : t('krFuturesIntro', {
+                                          time: formatKoreanDateTime(
+                                              futures[0].asOf,
+                                              DEFAULT_LOCALE
+                                          ),
+                                      })}{' '}
                                 {t('sourceNaverFinance')}
                             </p>
                         )}
-                        <IndexCardGrid rows={futures} locale={locale} />
+                        <IndexCardGrid
+                            rows={futures}
+                            locale={locale}
+                            priceFractionDigits={2}
+                        />
                     </Section>
                 )}
 

@@ -419,11 +419,11 @@ describe('runMarketReport: 장 시작 전 글 발행', () => {
             isDeadlineReached: live,
         });
 
-        expect(s.listRecent).toHaveBeenCalledWith(8, {
-            kind: 'preopen',
-            market: 'us',
-            locale: 'ko',
-        });
+        expect(s.listRecent).toHaveBeenCalledWith(
+            8,
+            { kind: 'preopen', market: 'us', locale: 'ko' },
+            { includeScheduled: true }
+        );
     });
 
     it('표만 내는 작성기는 data_only로 저장하고 제출하지 않는다', async () => {

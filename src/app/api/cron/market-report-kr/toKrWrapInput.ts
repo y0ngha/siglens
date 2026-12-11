@@ -5,6 +5,7 @@ import type {
     MarketWrapScheduleItem,
     MarketWrapUsOvernight,
 } from '@y0ngha/siglens-core';
+import { isPreviousCloseFutures } from '@/entities/market-article/lib/futuresFreshness';
 import type {
     CalendarRow,
     KrCloseSnapshot,
@@ -13,6 +14,7 @@ import type {
     QuoteRow,
     SnapshotUsOvernight,
 } from '@/entities/market-article/model';
+import { formatKoreanEokWon } from '@/shared/lib/formatKoreanUnits';
 import { kstTimeLabel } from '../market-report/toMarketPreopenInput';
 import {
     MISSING_NAME,
@@ -45,10 +47,9 @@ function indexRow(row: QuoteRow): MarketWrapRow {
     };
 }
 
-/** `+16,843억원` / `-17,931억원` / `0억원`. 부호를 항상 붙여 순매수·순매도가 한눈에 읽히게 한다(core 예시와 같은 모양). */
+/** `+1조 6,843억 원` / `-1조 7,931억 원` / `0원`. 부호를 항상 붙여 순매수·순매도가 한눈에 읽히게 하고, 큰 금액은 조 단위로 끊는다. */
 function formatSignedEok(value: number): string {
-    const sign = value > 0 ? '+' : '';
-    return `${sign}${value.toLocaleString('en-US')}억원`;
+    return formatKoreanEokWon(value, { signed: true });
 }
 
 const FLOW_MARKET_LABEL: Readonly<Record<KrInvestorFlowRow['market'], string>> =
@@ -82,6 +83,18 @@ function futuresRow(row: QuoteRow, note: string | null): MarketWrapRow {
         changePct: formatSignedPct(row.changePct),
         note,
     };
+}
+
+/**
+ * 장 시작 전 선물 행의 설명. 전 거래일 정규장 종가에 멈춘 값이면 그렇다고 못 박는다 — 네이버 증권은 야간 체결을 주지 않아
+ * 월요일 아침 글에는 금요일 종가가 온다. 모델이 이 등락을 지금 거래 중인 움직임으로 쓰지 않게 한다.
+ */
+function futuresNote(row: QuoteRow, sessionDate: string): string | null {
+    if (row.asOf === null) return null;
+    const time = kstTimeLabel(row.asOf, sessionDate);
+    return isPreviousCloseFutures(row)
+        ? `전 거래일 정규장 종가(${time} 마지막 체결)이고 지금 거래 중인 가격이 아니다`
+        : `${time} 체결 기준`;
 }
 
 /** 환율 한 줄: 원화 값이라 `원`을 붙인다. 오른 환율은 원화 약세라는 해석은 core 프롬프트가 한다. */
@@ -237,12 +250,7 @@ export function toKrMarketPreopenInput(
         dateLabel: dateLabelOf(snapshot.sessionDate),
         earlyClose: false,
         futures: (snapshot.futures ?? []).map(row =>
-            futuresRow(
-                row,
-                row.asOf === null
-                    ? null
-                    : `${kstTimeLabel(row.asOf, snapshot.sessionDate)} 체결 기준`
-            )
+            futuresRow(row, futuresNote(row, snapshot.sessionDate))
         ),
         ...(flows.length === 0 ? {} : { investorFlows: flows }),
         today: {

@@ -166,12 +166,6 @@ export async function MarketArticlePage({
                     )}
                 </div>
 
-                {snapshot.missing.length > 0 && (
-                    <p className="mt-4 text-xs text-secondary-400">
-                        {t('missingNote')}
-                    </p>
-                )}
-
                 {snapshot.indices.length > 0 && (
                     <Section
                         id="market-article-indices"

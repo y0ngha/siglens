@@ -267,6 +267,11 @@ export interface SocialCopy {
     /** `og:type`. 생략하면 `website`, 글 성격의 페이지(가이드 항목)만 `article`을 넘긴다. */
     readonly type?: 'website' | 'article';
     /**
+     * 공유 이미지 주소. 생략하면 공용 `/og-image.png`다. 페이지에 자기 `opengraph-image` 라우트가 있으면
+     * 그 주소를 넘긴다 — 공용 이미지를 고정으로 박으면 라우트가 만든 카드가 가려진다.
+     */
+    readonly image?: string;
+    /**
      * `og:type`이 `article`일 때만: `article:published_time`·`article:modified_time`(ISO 8601). 공유 카드와 검색 엔진이 글의
      * 발행·갱신 시각을 읽는다. JSON-LD의 `datePublished`·`dateModified`와 같은 값을 넘긴다.
      */
@@ -281,10 +286,24 @@ export interface LocalePageSocial {
     twitter: NonNullable<Metadata['twitter']>;
 }
 
+/**
+ * 페이지 옆에 둔 `opengraph-image` 라우트의 절대 주소. Next가 `[locale]` 라우트에서 만드는 형태
+ * (`/ko/<경로>/opengraph-image`)와 같다 — 프록시가 이 주소를 리다이렉트 없이 받는다.
+ */
+export function routeOgImageUrl(path: string): string {
+    return `${SITE_URL}/${DEFAULT_LOCALE}${path}/opengraph-image`;
+}
+
 export function localePageSocial(
     locale: Locale,
     path: string,
-    { title, description, type = 'website', articleTimes }: SocialCopy
+    {
+        title,
+        description,
+        type = 'website',
+        articleTimes,
+        image = '/og-image.png',
+    }: SocialCopy
 ): LocalePageSocial {
     const url = localeCanonical(locale, path);
     return {
@@ -300,7 +319,7 @@ export function localePageSocial(
                 : {}),
             images: [
                 {
-                    url: '/og-image.png',
+                    url: image,
                     width: OG_IMAGE_WIDTH,
                     height: OG_IMAGE_HEIGHT,
                     alt: title,
@@ -310,7 +329,7 @@ export function localePageSocial(
         twitter: buildTwitterMetadata({
             title,
             description,
-            images: ['/og-image.png'],
+            images: [image],
         }),
     };
 }

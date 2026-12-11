@@ -129,24 +129,31 @@ describe('MarketDailyHubPage', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('아침 메일 카드가 최신 글 카드 뒤, 지난 글 목록 앞에 있다(첫 화면 밖, 늦게 열려도 레이아웃이 밀리지 않는다)', async () => {
+    it('아침 메일 카드가 맨 끝에 있다(늦게 열려도 아래에 밀릴 내용이 없다)', async () => {
         await renderHub([LATEST, EARLIER]);
 
         const card = screen.getByTestId('market-wrap-mail-card');
-        expect(
-            screen
-                .getByRole('heading', { level: 2, name: LATEST.title })
-                .compareDocumentPosition(card) &
+        for (const heading of [
+            screen.getByRole('heading', { level: 2, name: LATEST.title }),
+            screen.getByRole('heading', { level: 2, name: t.hubListHeading }),
+            screen.getByRole('heading', {
+                level: 2,
+                name: t.hubMarketsHeading,
+            }),
+        ]) {
+            expect(
+                heading.compareDocumentPosition(card) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+        }
+        // 카드 뒤에는 헤딩도 링크도 이어지지 않는다.
+        const main = card.closest('main') as HTMLElement;
+        const after = Array.from(main.querySelectorAll('h1, h2, h3, a')).filter(
+            element =>
+                card.compareDocumentPosition(element) &
                 Node.DOCUMENT_POSITION_FOLLOWING
-        ).toBeTruthy();
-        expect(
-            card.compareDocumentPosition(
-                screen.getByRole('heading', {
-                    level: 2,
-                    name: t.hubListHeading,
-                })
-            ) & Node.DOCUMENT_POSITION_FOLLOWING
-        ).toBeTruthy();
+        );
+        expect(after).toEqual([]);
     });
 
     it('글이 없는 화면에는 카드를 두지 않는다(그 화면의 한 가지는 /market 링크다)', async () => {
@@ -286,6 +293,12 @@ describe('MarketDailyHubPage', () => {
     describe('한국 글', () => {
         const KR_CLOSE = toArticleListItem(krCloseArticleDbRow());
         const KR_PREOPEN = toArticleListItem(krPreopenArticleDbRow());
+        // 가장 최근에 발행된 글만 카드가 된다. 나머지가 목록에 남도록 가장 늦게 발행된 글을 카드 자리에 둔다.
+        const NEWEST = marketArticleListItem({
+            slug: '2026-12-12',
+            sessionDate: '2026-12-12',
+            publishedAt: new Date('2026-12-12T21:41:07.123Z'),
+        });
 
         it('가장 최근 글이 한국 글이면 카드가 한국 글 주소로 이어진다', async () => {
             await renderHub([KR_CLOSE, LATEST]);
@@ -301,7 +314,7 @@ describe('MarketDailyHubPage', () => {
         });
 
         it('지난 글 목록은 한국 마감·개장 전 글을 /kr/ 주소로 잇는다', async () => {
-            await renderHub([LATEST, KR_CLOSE, KR_PREOPEN]);
+            await renderHub([NEWEST, KR_CLOSE, KR_PREOPEN]);
 
             const list = screen
                 .getByRole('heading', { name: t.hubListHeading })
@@ -317,7 +330,7 @@ describe('MarketDailyHubPage', () => {
         });
 
         it('한국 개장 전 글 줄에는 개장 전 문구가 붙는다', async () => {
-            await renderHub([LATEST, KR_PREOPEN]);
+            await renderHub([NEWEST, KR_PREOPEN]);
 
             expect(
                 screen.getByText(

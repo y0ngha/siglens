@@ -37,6 +37,8 @@ vi.mock('@/shared/lib/priceFormat', () => ({
         arrowLabel: percent >= 0 ? '상승' : '하락',
     }),
     formatUsdPrice: (price: number) => price.toFixed(2),
+    formatPrefixedMoney: (price: number, prefix: string, digits: number) =>
+        `${prefix}${price.toFixed(digits)}`,
 }));
 
 const INDEX_DATA: MarketIndexData = {
@@ -203,5 +205,27 @@ describe('IndexCard', () => {
 
         expect(title).toBe('Analyze Technology');
         expect(title).not.toMatch(/[가-힣]/);
+    });
+
+    it('priceFractionDigits를 넘기면 가격을 그 자릿수로 맞추고, 넘기지 않으면 기본 표기다', () => {
+        const { unmount } = renderWithIntl(
+            <IndexCard
+                tickerIsReadable
+                currencySymbol=""
+                data={{ ...INDEX_DATA, price: 773.8 }}
+            />
+        );
+        expect(screen.getByText('773.80')).toBeInTheDocument();
+        unmount();
+
+        renderWithIntl(
+            <IndexCard
+                tickerIsReadable
+                currencySymbol=""
+                data={{ ...INDEX_DATA, price: 773.8 }}
+                priceFractionDigits={3}
+            />
+        );
+        expect(screen.getByText('773.800')).toBeInTheDocument();
     });
 });

@@ -16,6 +16,8 @@ vi.mock('@/shared/lib/priceFormat', () => ({
         arrowLabelKey: percent >= 0 ? 'up' : 'down',
     }),
     formatUsdPrice: (price: number) => price.toFixed(2),
+    formatPrefixedMoney: (price: number, prefix: string, digits: number) =>
+        `${prefix}${price.toFixed(digits)}`,
 }));
 
 const BASE: QuoteHeaderData = {
@@ -24,6 +26,25 @@ const BASE: QuoteHeaderData = {
     price: 189.5,
     changePercent: 1.23,
 };
+
+describe('QuoteHeader — priceFractionDigits', () => {
+    it('넘기지 않으면 기본 가격 표기를 쓴다', () => {
+        render(<QuoteHeader tickerIsReadable currencySymbol="$" data={BASE} />);
+        expect(screen.getByText('$189.50')).toBeInTheDocument();
+    });
+
+    it('넘기면 그 자릿수로 가격을 낸다', () => {
+        render(
+            <QuoteHeader
+                tickerIsReadable
+                currencySymbol="$"
+                data={BASE}
+                priceFractionDigits={0}
+            />
+        );
+        expect(screen.getByText('$190')).toBeInTheDocument();
+    });
+});
 
 describe('QuoteHeader — layout: index (기본값)', () => {
     it('티커를 translate="no"로 렌더한다', () => {

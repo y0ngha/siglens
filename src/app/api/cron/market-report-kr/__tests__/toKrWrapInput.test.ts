@@ -128,44 +128,44 @@ describe('toKrMarketWrapInput', () => {
         expect(input.investorFlows).toEqual([
             {
                 label: '코스피 외국인',
-                value: '-17,931억원',
+                value: '-1조 7,931억 원',
                 changePct: null,
                 note: null,
             },
             {
                 label: '코스피 기관',
-                value: '-4,418억원',
+                value: '-4,418억 원',
                 changePct: null,
                 note: null,
             },
             {
                 label: '코스피 개인',
-                value: '+16,843억원',
+                value: '+1조 6,843억 원',
                 changePct: null,
                 note: null,
             },
             {
                 label: '코스닥 외국인',
-                value: '+512억원',
+                value: '+512억 원',
                 changePct: null,
                 note: null,
             },
             {
                 label: '코스닥 기관',
-                value: '-230억원',
+                value: '-230억 원',
                 changePct: null,
                 note: null,
             },
             {
                 label: '코스닥 개인',
-                value: '-310억원',
+                value: '-310억 원',
                 changePct: null,
                 note: null,
             },
         ]);
     });
 
-    it('순매수가 0이면 부호 없이 0억원이다', () => {
+    it('순매수가 0이면 부호 없이 0원이다', () => {
         const input = toKrMarketWrapInput(
             buildKrCloseSnapshot({
                 investorFlows: [
@@ -175,7 +175,7 @@ describe('toKrMarketWrapInput', () => {
             })
         );
 
-        expect(input.investorFlows?.[0].value).toBe('0억원');
+        expect(input.investorFlows?.[0].value).toBe('0원');
     });
 
     it('마감 글의 선물은 지수처럼 서식 맞춘 값과 부호 있는 등락률이다', () => {
@@ -419,7 +419,7 @@ describe('toKrMarketPreopenInput', () => {
         });
     });
 
-    it('개장 전 선물은 체결 시각을 한국 시간 문구로 note에 단다', () => {
+    it('개장 전 선물이 전 거래일 종가에 멈춘 값이면 note가 종가이고 지금 거래가 아니라고 못 박는다', () => {
         const input = toKrMarketPreopenInput(
             buildKrPreopenSnapshot({
                 futures: [
@@ -427,7 +427,7 @@ describe('toKrMarketPreopenInput', () => {
                         ...KR_FIXTURE_FUTURES[0],
                         price: 819.05,
                         changePct: 1.98,
-                        asOf: '2026-12-10T06:45:00.000Z',
+                        asOf: '2026-12-10T06:35:00.000Z',
                     },
                 ],
             })
@@ -438,9 +438,44 @@ describe('toKrMarketPreopenInput', () => {
                 label: '코스피 200 선물',
                 value: '819.05',
                 changePct: '+1.98%',
-                note: '한국 시간 12월 10일 오후 3시 45분 체결 기준',
+                note: '전 거래일 정규장 종가(한국 시간 12월 10일 오후 3시 35분 마지막 체결)이고 지금 거래 중인 가격이 아니다',
             },
         ]);
+    });
+
+    it('월요일 글에서 금요일 종가는 금요일 날짜로 밝힌다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({
+                sessionDate: '2026-12-14',
+                futures: [
+                    {
+                        ...KR_FIXTURE_FUTURES[0],
+                        asOf: '2026-12-11T06:35:00.000Z',
+                    },
+                ],
+            })
+        );
+
+        expect(input.futures[0]?.note).toBe(
+            '전 거래일 정규장 종가(한국 시간 12월 11일 오후 3시 35분 마지막 체결)이고 지금 거래 중인 가격이 아니다'
+        );
+    });
+
+    it('야간 체결이면 체결 시각만 note에 단다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({
+                futures: [
+                    {
+                        ...KR_FIXTURE_FUTURES[0],
+                        asOf: '2026-12-10T21:30:00.000Z',
+                    },
+                ],
+            })
+        );
+
+        expect(input.futures[0]?.note).toBe(
+            '한국 시간 오전 6시 30분 체결 기준'
+        );
     });
 
     it('개장 전 입력은 전 거래일 순매수를 싣고 core 검증을 통과한다', () => {

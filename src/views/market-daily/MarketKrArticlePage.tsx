@@ -120,12 +120,6 @@ export async function MarketKrArticlePage({
                     )}
                 </div>
 
-                {snapshot.missing.length > 0 && (
-                    <p className="mt-4 text-xs text-secondary-400">
-                        {t('missingNote')}
-                    </p>
-                )}
-
                 {snapshot.indices.length > 0 && (
                     <Section
                         id="market-article-indices"
@@ -169,7 +163,11 @@ export async function MarketKrArticlePage({
                                 {t('sourceNaverFinance')}
                             </p>
                         )}
-                        <IndexCardGrid rows={futures} locale={locale} />
+                        <IndexCardGrid
+                            rows={futures}
+                            locale={locale}
+                            priceFractionDigits={2}
+                        />
                     </Section>
                 )}
 
@@ -204,6 +202,8 @@ export async function MarketKrArticlePage({
                             rows={snapshot.sectors}
                             currencySymbol={KRW}
                             linkSymbols={false}
+                            priceFractionDigits={0}
+                            showSymbolCode={false}
                         />
                     </Section>
                 )}

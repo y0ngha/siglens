@@ -1263,20 +1263,21 @@ describe.skipIf(!URL)(
             it('lastChangedAt은 색인 대상 글만 보고 발행·갱신 시각 중 늦은 쪽의 ISO 문자열이다', async () => {
                 await repo.upsert(
                     published('2026-12-01', {
-                        publishedAt: new Date('2099-01-01T00:00:00.000Z'),
+                        publishedAt: new Date('2026-12-01T00:00:00.000Z'),
                     })
                 );
-                // 색인 대상이 아닌 글의 시각은 세지 않는다.
+                const first = await repo.findBySlug(key('2026-12-01'));
+                // 색인 대상이 아닌 글은 나중에 저장돼 갱신 시각이 더 늦어도 세지 않는다.
                 await repo.upsert(
                     published('2026-12-02', {
                         indexable: false,
-                        publishedAt: new Date('2100-01-01T00:00:00.000Z'),
+                        publishedAt: new Date('2026-12-02T00:00:00.000Z'),
                     })
                 );
 
                 const [month] = await repo.listMonthCounts('us');
 
-                expect(month?.lastChangedAt).toBe('2099-01-01T00:00:00.000Z');
+                expect(month?.lastChangedAt).toBe(first?.updatedAt);
             });
 
             it('다른 시장의 글은 세지 않는다', async () => {
@@ -1286,6 +1287,92 @@ describe.skipIf(!URL)(
                 await expect(repo.listMonthCounts('kr')).resolves.toMatchObject(
                     [{ month: '2026-12', total: 1 }]
                 );
+            });
+        });
+
+        describe('발행 시각이 아직 오지 않은 글', () => {
+            const US_CLOSE = {
+                kind: 'close',
+                market: 'us',
+                locale: 'ko',
+            } as const;
+            const future = () => new Date(Date.now() + 3 * 86_400_000);
+
+            beforeEach(async () => {
+                await repo.upsert(published('2026-12-08'));
+                await repo.upsert(
+                    published('2026-12-10', { publishedAt: future() })
+                );
+            });
+
+            it('최근 목록과 날짜 범위 목록에서 뺀다', async () => {
+                expect(
+                    (await repo.listRecent(10)).map(item => item.slug)
+                ).toEqual(['2026-12-08']);
+                expect(
+                    (
+                        await repo.listByDateRange(
+                            'us',
+                            '2026-12-01',
+                            '2027-01-01'
+                        )
+                    ).map(item => item.slug)
+                ).toEqual(['2026-12-08']);
+            });
+
+            it('사이트맵 후보·이웃 링크·월별 개수·주간 행에서도 뺀다', async () => {
+                expect(
+                    (await repo.listIndexableSince('2026-12-01')).map(
+                        entry => entry.slug
+                    )
+                ).toEqual(['2026-12-08']);
+                expect(
+                    (await repo.findAdjacentIndexable(US_CLOSE, '2026-12-08'))
+                        .next
+                ).toBeNull();
+                expect(await repo.listMonthCounts('us')).toMatchObject([
+                    { month: '2026-12', total: 1, indexable: 1 },
+                ]);
+                expect(
+                    (await repo.listWeeklyRows('2026-12-01')).map(
+                        row => row.sessionDate
+                    )
+                ).toEqual(['2026-12-08']);
+            });
+
+            it('피드용 최근 발행 목록에서도 뺀다', async () => {
+                const rows = await repo.listRecentPublishedAcrossKinds(
+                    new Date('2026-12-01T00:00:00Z'),
+                    10
+                );
+                expect(rows.map(row => row.slug)).toEqual(['2026-12-08']);
+            });
+
+            it('크론이 자기 이력을 읽을 때(includeScheduled)는 발행 시각이 앞선 글도 읽는다', async () => {
+                expect(
+                    (
+                        await repo.listRecent(10, undefined, {
+                            includeScheduled: true,
+                        })
+                    ).map(item => item.slug)
+                ).toEqual(['2026-12-10', '2026-12-08']);
+                expect(
+                    (
+                        await repo.listRecentPublishedAcrossKinds(
+                            new Date('2026-12-01T00:00:00Z'),
+                            10,
+                            { includeScheduled: true }
+                        )
+                    ).map(row => row.slug)
+                ).toEqual(['2026-12-10', '2026-12-08']);
+            });
+
+            it('발행 시각이 없는 표만 있는 글은 시각 비교에 걸리지 않고 목록에 남는다', async () => {
+                await repo.upsert(dataOnly('2026-12-09'));
+
+                expect(
+                    (await repo.listRecent(10)).map(item => item.slug)
+                ).toEqual(['2026-12-09', '2026-12-08']);
             });
         });
     }

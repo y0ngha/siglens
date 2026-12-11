@@ -13,6 +13,7 @@ import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
 import { marketName } from './lib/marketName';
+import { pickLeadArticle } from './lib/pickLeadArticle';
 import { ArticleRowList } from './ui/ArticleRowList';
 
 interface MarketDailyHubPageProps {
@@ -35,7 +36,7 @@ function getHubTranslator() {
  * 없다(목록 화면이고 첫 화면 위에 두지 않기로 했다). 글이 하나도 없으면 한 문장과 `/market` 링크로 끝난다(`UX.md#UX-4`) —
  * 이때 라우트가 noindex를 건다.
  *
- * 최신 글 카드 아래, 지난 글 목록 위에 아침 메일 카드(`MarketWrapMailCard`)가 있다. 한국어 화면에서만 나오고 이 화면의 유일한 채움 버튼이다. 카드는 열릴 때 늦게 나타나므로 첫 화면 밖에 둬 레이아웃이 밀리지 않게 한다(`DS-5`). 글이 없는 화면에는 두지 않는다.
+ * 맨 끝에 아침 메일 카드(`MarketWrapMailCard`)가 있다. 한국어 화면에서만 나오고 이 화면의 유일한 채움 버튼이다. 카드는 열릴 때 늦게 나타나므로 그 아래에 아무것도 없는 자리에 둬 레이아웃이 밀리지 않게 한다(`DS-5`). 글이 없는 화면에는 두지 않는다.
  *
  * 글 제목과 목록 문구는 한국어 원문이라 `lang="ko"` 영역에 둔다(문구는 화면 로케일이 아니라 기본 로케일로 읽는다). 최신 글 카드의
  * 라벨만 화면 로케일을 따르므로 그 영역 밖에 둔다.
@@ -45,8 +46,8 @@ export async function MarketDailyHubPage({
     items,
 }: MarketDailyHubPageProps) {
     const t = await getHubTranslator();
-    // 카드는 두 종류를 합친 가장 최신 글이다. 마감 글이 아직 없어도 장 시작 전 글이 있으면 그 글이 카드가 된다.
-    const [latest, ...earlier] = items;
+    // 카드는 종류와 시장을 가리지 않고 가장 최근에 발행된 글이다. 마감 글이 아직 없어도 장 시작 전 글이 있으면 그 글이 카드가 된다.
+    const { lead: latest, rest: earlier } = pickLeadArticle(items);
     // 시장별 허브로 가는 길은 글이 있는 시장에만 연다(글이 없는 시장 허브는 noindex 빈 화면이다).
     const markets = MARKET_ARTICLE_MARKET_VALUES.filter(market =>
         items.some(item => item.market === market)
@@ -91,15 +92,6 @@ export async function MarketDailyHubPage({
                                 variant="card"
                             />
                         </div>
-                        {/*
-                         * 이 화면의 유일한 채움 버튼. 카드는 하이드레이션 뒤에 열릴 때만 나타나므로 첫 화면 아래(최신 글 카드 뒤)에 둔다 —
-                         * 위에 두면 열릴 때 아래 내용이 밀린다(`DESIGN.md#DS-5`). 한국어 화면에서만 둔다.
-                         */}
-                        {locale === DEFAULT_LOCALE && (
-                            <div className="mt-8">
-                                <MarketWrapMailCard />
-                            </div>
-                        )}
                         {earlier.length > 0 && (
                             <section
                                 lang="ko"
@@ -154,6 +146,16 @@ export async function MarketDailyHubPage({
                                     ))}
                                 </ul>
                             </nav>
+                        )}
+                        {/*
+                         * 이 화면의 유일한 채움 버튼. 카드는 하이드레이션 뒤에 열릴 때만 나타나므로 **맨 끝**에 둔다 — 아래에 아무것도 없어
+                         * 늦게 열려도 다른 내용이 밀리지 않는다(`DESIGN.md#DS-5`, 목록 위에 두면 CLS가 났다). 최신 시황과 지난 글을 읽은 뒤에
+                         * 만나는 자리이기도 하다. 한국어 화면에서만 둔다.
+                         */}
+                        {locale === DEFAULT_LOCALE && (
+                            <div className="mt-10">
+                                <MarketWrapMailCard />
+                            </div>
                         )}
                     </>
                 )}

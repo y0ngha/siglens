@@ -214,4 +214,47 @@ describe('QuoteTable: 전 거래일 같은 시각 대비 열 (스냅샷 v2)', ()
 
         expect(screen.getAllByRole('columnheader')).toHaveLength(3);
     });
+
+    describe('원화 업종 표', () => {
+        const ROWS: QuoteRow[] = [
+            {
+                symbol: '091160.KS',
+                nameKo: '반도체',
+                price: 85_340,
+                changePct: 1.2,
+                asOf: null,
+            },
+        ];
+
+        function renderKrw(options: {
+            priceFractionDigits?: number;
+            showSymbolCode?: boolean;
+        }) {
+            return renderWithIntl(
+                <QuoteTable
+                    labels={LABELS}
+                    rows={ROWS}
+                    currencySymbol="₩"
+                    linkSymbols={false}
+                    {...options}
+                />
+            );
+        }
+
+        it('원 단위로 소수 없이 보이고 종목 코드를 숨기면 이름만 보인다', () => {
+            renderKrw({ priceFractionDigits: 0, showSymbolCode: false });
+
+            const row = screen.getByRole('row', { name: /반도체/ });
+            expect(within(row).getByText('₩85,340')).toBeInTheDocument();
+            expect(within(row).getByText('반도체')).toBeInTheDocument();
+            expect(screen.queryByText(/091160/)).not.toBeInTheDocument();
+        });
+
+        it('옵션이 없으면 예전처럼 소수 둘째 자리와 코드를 보인다', () => {
+            renderKrw({});
+
+            expect(screen.getByText('₩85,340.00')).toBeInTheDocument();
+            expect(screen.getByText('반도체 (091160.KS)')).toBeInTheDocument();
+        });
+    });
 });

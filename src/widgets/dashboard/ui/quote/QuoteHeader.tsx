@@ -39,6 +39,8 @@ interface QuoteHeaderProps {
      * 글씨로 밀려나기 때문이다. 두 값 모두 DOM에는 그대로 남는다(시각적 우선순위만 변경).
      */
     tickerIsReadable: boolean;
+    /** 가격의 소수 자릿수 고정(`QuotePrice`). 생략하면 끝자리 0을 접는다. */
+    priceFractionDigits?: number;
 }
 
 /**
@@ -52,6 +54,7 @@ export function QuoteHeader({
     layout = 'index',
     currencySymbol,
     tickerIsReadable,
+    priceFractionDigits,
 }: QuoteHeaderProps) {
     const titleProps = {
         symbol: data.symbol,
@@ -64,7 +67,11 @@ export function QuoteHeader({
             <QuoteChange changePercent={data.changePercent} layout={layout} />
         );
     const price = (
-        <QuotePrice price={data.price} currencySymbol={currencySymbol} />
+        <QuotePrice
+            price={data.price}
+            currencySymbol={currencySymbol}
+            fractionDigits={priceFractionDigits}
+        />
     );
 
     if (layout === 'signal') {

@@ -169,7 +169,9 @@ export function createKrMarketReportDeps(
                 findPreviousClose: async sessionDate => {
                     const recent = await repository.listRecent(
                         PREVIOUS_CLOSE_LOOKBACK,
-                        KR_CLOSE_KO_SCOPE
+                        KR_CLOSE_KO_SCOPE,
+                        // 크론이 자기 이력을 읽는다: 하네스가 시계를 앞당겨 만든 글도 직전 글이다.
+                        { includeScheduled: true }
                     );
                     const previous = recent.find(
                         item =>
@@ -200,7 +202,9 @@ export function createKrMarketReportDeps(
                 ? enqueueIndexNow(entries, now)
                 : Promise.resolve(0),
         listRecentAcrossKinds: since =>
-            repository.listRecentPublishedAcrossKinds(since, CROSS_KIND_LIMIT),
+            repository.listRecentPublishedAcrossKinds(since, CROSS_KIND_LIMIT, {
+                includeScheduled: true,
+            }),
         notify: notifyOperator,
     };
 }

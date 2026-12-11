@@ -95,7 +95,7 @@ describe('MarketIssuesIndexPage', () => {
             screen
                 .getAllByRole('heading', { level: 2 })
                 .map(heading => heading.textContent)
-        ).toEqual([t.marketHeadingUs, t.indexMonthsHeading]);
+        ).toEqual([t.marketHeadingUs, t.marketHeadingKr, t.indexMonthsHeading]);
         expect(
             screen
                 .getAllByRole('heading', { level: 3 })
@@ -126,17 +126,35 @@ describe('MarketIssuesIndexPage', () => {
         expect(within(krSection).queryByText(/us-live/)).toBeNull();
     });
 
-    it('한국 이슈만 있으면 한국 구역만 그린다', async () => {
+    it('한 시장에 이슈가 없어도 구역은 남고 짧은 안내가 나온다', async () => {
         await renderIndex({
             kr: { active: [item('kr-live-20261212', { market: 'kr' })] },
         });
 
         expect(
-            screen.queryByRole('heading', { name: t.marketHeadingUs })
-        ).toBeNull();
+            screen
+                .getAllByRole('heading', { level: 2 })
+                .map(heading => heading.textContent)
+        ).toEqual([t.marketHeadingUs, t.marketHeadingKr]);
+        const usSection = screen
+            .getByRole('heading', { name: t.marketHeadingUs })
+            .closest('section') as HTMLElement;
         expect(
-            screen.getByRole('heading', { name: t.marketHeadingKr })
+            within(usSection).getByText(t.indexMarketEmpty)
         ).toBeInTheDocument();
+        const krSection = screen
+            .getByRole('heading', { name: t.marketHeadingKr })
+            .closest('section') as HTMLElement;
+        expect(within(krSection).queryByText(t.indexMarketEmpty)).toBeNull();
+    });
+
+    it('이슈가 있는 시장에는 빈 안내가 없다', async () => {
+        await renderIndex({
+            active: [item('us-live-20261210')],
+            kr: { recent: [item('kr-old-20261201', { market: 'kr' })] },
+        });
+
+        expect(screen.queryByText(t.indexMarketEmpty)).toBeNull();
     });
 
     it('이슈 줄은 제목, 요약 첫 문장, 처음 보도된 날짜와 이슈 페이지 링크다', async () => {

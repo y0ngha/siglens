@@ -1,8 +1,9 @@
 import type { MarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
-import type {
-    MarketArticleListItem,
-    MarketArticleRecord,
-    UsCloseSnapshot,
+import {
+    US_CLOSE_KO_SCOPE,
+    type MarketArticleListItem,
+    type MarketArticleRecord,
+    type UsCloseSnapshot,
 } from '@/entities/market-article/model';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { CollectInput } from './collectUsCloseSnapshot';
@@ -226,7 +227,11 @@ export async function runMarketReport(
                 ? await deps.composer(wrapInput)
                 : await deps.composer(wrapInput, { signal: deadlineSignal });
         const recent: MarketArticleListItem[] =
-            await deps.repository.listRecent(SIMILARITY_WINDOW + 1);
+            await deps.repository.listRecent(
+                SIMILARITY_WINDOW + 1,
+                US_CLOSE_KO_SCOPE,
+                { includeScheduled: true }
+            );
 
         // 이틀 연속 "서술을 시도하고도 표만 나간" 세션이면 한 번 알린다(검증 기준이 맞지 않는다는 신호).
         const previous = recent.find(

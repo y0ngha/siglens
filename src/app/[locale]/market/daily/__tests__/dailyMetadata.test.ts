@@ -180,6 +180,25 @@ describe('buildDailyMetadata', () => {
     });
 });
 
+describe('buildDailyMetadata — 공유 이미지', () => {
+    const OWN = `${SITE_URL}/ko${PATH}/opengraph-image`;
+
+    it('자기 opengraph-image 라우트가 있는 글은 그 주소를 og와 twitter에 싣는다', () => {
+        const metadata = build({ ownImage: true });
+
+        expect(metadata.openGraph?.images).toEqual([
+            expect.objectContaining({ url: OWN }),
+        ]);
+        expect(metadata.twitter?.images).toEqual([OWN]);
+    });
+
+    it('라우트가 없는 화면은 공용 이미지를 쓴다', () => {
+        expect(build().openGraph?.images).toEqual([
+            expect.objectContaining({ url: '/og-image.png' }),
+        ]);
+    });
+});
+
 describe('articleSeoDescription', () => {
     const fallback = (date: string) => `${date} 표만 있는 글의 설명이에요.`;
 

@@ -7,6 +7,7 @@ import {
     localeCanonical,
     localePageRobots,
     localePageSocial,
+    routeOgImageUrl,
 } from '@/shared/lib/seoAlternates';
 
 interface IssueMetadataInput {
@@ -17,6 +18,8 @@ interface IssueMetadataInput {
     readonly description: string;
     /** 색인 대상인가(`isIssueIndexable`). 한국어 화면에서만 의미가 있다. */
     readonly index: boolean;
+    /** 이슈 본문이 있으면 `true` — 이슈마다 자기 `opengraph-image`가 있다. 읽지 못한 안내 메타는 공용 이미지를 쓴다. */
+    readonly ownImage?: boolean;
     /**
      * `article:published_time`(브리프가 검증을 통과한 시각)과 `article:modified_time`(마지막 기사 시각). JSON-LD
      * (`buildMarketIssueJsonLd`)의 `datePublished`·`dateModified`와 같은 값이다. 이슈를 읽지 못한 안내 메타는 넘기지 않는다.
@@ -42,6 +45,7 @@ export function buildIssueMetadata({
     title,
     description,
     index,
+    ownImage = false,
     articleTimes,
 }: IssueMetadataInput): Metadata {
     const path = marketIssuePath(slug);
@@ -59,6 +63,7 @@ export function buildIssueMetadata({
             title: brandTitle(title, DEFAULT_LOCALE),
             description,
             type: 'article',
+            ...(ownImage ? { image: routeOgImageUrl(path) } : {}),
             articleTimes,
         }),
     };

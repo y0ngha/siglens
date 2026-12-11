@@ -376,11 +376,11 @@ describe('runKrMarketReport', () => {
 
             await runKrMarketReport(ctx.deps, options(CLOSE_NOW));
 
-            expect(ctx.listRecent).toHaveBeenCalledWith(SIMILARITY_WINDOW + 1, {
-                kind: 'close',
-                market: 'kr',
-                locale: 'ko',
-            });
+            expect(ctx.listRecent).toHaveBeenCalledWith(
+                SIMILARITY_WINDOW + 1,
+                { kind: 'close', market: 'kr', locale: 'ko' },
+                { includeScheduled: true }
+            );
         });
 
         it('서술을 시도하고도 표만 나간 날이 이틀 이어지면 한 번 알린다', async () => {

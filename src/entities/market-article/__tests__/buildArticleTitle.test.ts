@@ -330,6 +330,11 @@ describe('buildKrCloseTitle', () => {
     });
 });
 
+/** 전 거래일 22시 KST의 야간 체결. */
+const NIGHT_TRADE = '2026-12-10T13:00:00.000Z';
+/** 실제 응답처럼 전 거래일 15시 35분 KST에 멈춘 종가. */
+const PREVIOUS_CLOSE_TRADE = '2026-12-10T06:35:00.000Z';
+
 describe('buildKrPreopenTitle', () => {
     const overnight = (rows: QuoteRow[]) => ({
         sessionDate: '2026-12-11',
@@ -358,7 +363,9 @@ describe('buildKrPreopenTitle', () => {
 
     describe('한국 지표를 간밤 미국보다 앞세운다', () => {
         const kr = (symbol: string, changePct: number) =>
-            row(symbol, changePct);
+            symbol === 'KS200FUT'
+                ? { ...row(symbol, changePct), asOf: NIGHT_TRADE }
+                : row(symbol, changePct);
         const withUs = overnight([row('GSPC', 0.3), row('IXIC', -0.45)]);
 
         it('코스피 200 선물이 있으면 선물을 맨 앞에, 간밤 S&P 500을 뒤에 둔다', () => {
@@ -377,6 +384,33 @@ describe('buildKrPreopenTitle', () => {
                     kr: t('indexChange', {
                         name: t('futuresKospi200'),
                         change: t('up', { pct: '0.80' }),
+                    }),
+                    us: spx(t('up', { pct: '0.30' })),
+                })
+            );
+        });
+
+        it('전 거래일 종가에 멈춘 선물은 앞세우지 않고 원/달러 환율을 앞세운다', () => {
+            expect(
+                buildKrPreopenTitle(
+                    {
+                        ...withUs,
+                        futures: [
+                            {
+                                ...row('KS200FUT', 5.77),
+                                asOf: PREVIOUS_CLOSE_TRADE,
+                            },
+                        ],
+                        fx: [kr('USDKRW', -0.2)],
+                    },
+                    t
+                )
+            ).toBe(
+                t('krPreopenLead', {
+                    date: date(12, 11),
+                    kr: t('indexChange', {
+                        name: t('fxUsdKrw'),
+                        change: t('down', { pct: '0.20' }),
                     }),
                     us: spx(t('up', { pct: '0.30' })),
                 })
