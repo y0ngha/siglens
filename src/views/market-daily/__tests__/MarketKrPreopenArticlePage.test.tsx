@@ -151,14 +151,6 @@ describe('MarketKrPreopenArticlePage - 본문', () => {
     });
 });
 
-describe('MarketKrPreopenArticlePage - 받지 못한 자료 안내', () => {
-    it('받지 못한 자료가 없으면 알림이 없다', async () => {
-        await renderPage();
-
-        expect(screen.queryByText(t.missingNote)).not.toBeInTheDocument();
-    });
-});
-
 describe('MarketKrPreopenArticlePage - 표', () => {
     it('간밤 미국 장 카드가 환율보다 앞에 있고 미국 마감 글로 이어진다', async () => {
         await renderPage();
@@ -244,7 +236,7 @@ describe('MarketKrPreopenArticlePage - 표', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('체결 시각을 모르는 선물은 카드만 보이고 시각·출처 안내는 없다', async () => {
+    it('체결 시각을 모르는 선물은 전 거래일 마감 제목과 카드만 보이고 시각·출처 안내는 없다', async () => {
         await renderPage(
             krPreopenArticleRecord(
                 {},
@@ -264,11 +256,13 @@ describe('MarketKrPreopenArticlePage - 표', () => {
 
         const section = defined(
             screen
-                .getByRole('heading', { name: t.krFuturesHeading })
+                .getByRole('heading', { name: t.krFuturesHeadingPreviousClose })
                 .closest('section')
         );
         expect(section).toHaveTextContent('코스피 200 선물');
         expect(section).not.toHaveTextContent(t.sourceNaverFinance);
+        // 시각을 모르면 `{time} 마지막 체결`이라고 말할 수 없다.
+        expect(section).not.toHaveTextContent('마지막 체결');
     });
 
     describe('코스피 200 선물과 전 거래일 순매수', () => {

@@ -53,15 +53,15 @@ describe('InvestorFlowsTable', () => {
         ).toEqual([t.marketKospi, t.marketKosdaq]);
     });
 
-    it('순매수는 쉼표와 부호를 붙여 외국인, 기관, 개인 순으로 보인다', async () => {
+    it('순매수는 조·억 단위와 부호를 붙여 외국인, 기관, 개인 순으로 보인다', async () => {
         await renderTable([row('kospi', -17_931, 16_843, 4_418)]);
 
         const cells = within(rowOf(t.marketKospi)).getAllByRole('cell');
 
         expect(cells.map(cell => cell.textContent)).toEqual([
-            '-17,931',
-            '+16,843',
-            '+4,418',
+            '-1조 7,931억 원',
+            '+1조 6,843억 원',
+            '+4,418억 원',
         ]);
     });
 
@@ -82,7 +82,7 @@ describe('InvestorFlowsTable', () => {
         ]);
     });
 
-    it('0은 부호 없이 0이고 상승·하락 색이 아닌 기본 글자색이다', async () => {
+    it('0은 부호 없이 0원이고 상승·하락 색이 아닌 기본 글자색이다', async () => {
         await renderTable([row('kosdaq', 0, 0, 0)]);
 
         const cells = within(rowOf(t.marketKosdaq)).getAllByRole('cell');
@@ -97,7 +97,7 @@ describe('InvestorFlowsTable', () => {
             }))
         ).toEqual(
             Array.from({ length: 3 }, () => ({
-                text: '0',
+                text: '0원',
                 neutral: true,
                 success: false,
                 danger: false,
