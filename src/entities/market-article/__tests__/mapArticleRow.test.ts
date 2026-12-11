@@ -96,6 +96,46 @@ describe('toArticleRecord: 스냅샷 v1·v2', () => {
         expect(record.data).toEqual(v3);
     });
 
+    it('v3 행의 예상치·적중 기록은 JSON 왕복을 거쳐도 같다', () => {
+        const base = buildUsCloseSnapshotV3();
+        const expectations =
+            base.schemaVersion === 3 ? base.expectations : null;
+        const rows = (expectations?.rows ?? []).map((row, index) =>
+            index === 2
+                ? {
+                      ...row,
+                      estimate: '0.3%',
+                      trackRecord: '지난 6번 중 4번 가장 높은 구간이 맞았어요',
+                  }
+                : row
+        );
+        const v3 = buildUsCloseSnapshotV3({
+            expectations: { asOf: expectations?.asOf ?? 'x', rows },
+        });
+
+        const record = toArticleRecord(dbRow({ data: roundTrip(v3) }));
+
+        expect(record.data).toEqual(v3);
+    });
+
+    it.each([
+        ['estimate가 글자가 아니다', { estimate: 0.3 }],
+        ['estimate가 빈 글자다', { estimate: '' }],
+        ['trackRecord가 글자가 아니다', { trackRecord: 4 }],
+    ])('v3 행의 %s이면 깨진 행으로 거른다', (_label, extra) => {
+        const base = buildUsCloseSnapshotV3();
+        const expectations =
+            base.schemaVersion === 3 ? base.expectations : null;
+        const rows = (expectations?.rows ?? []).map((row, index) =>
+            index === 0 ? { ...row, ...extra } : row
+        );
+        const v3 = buildUsCloseSnapshotV3({
+            expectations: { asOf: expectations?.asOf ?? 'x', rows } as never,
+        });
+
+        expect(() => toArticleRecord(dbRow({ data: roundTrip(v3) }))).toThrow();
+    });
+
     it('v3 행의 활성 이슈는 JSON 왕복을 거쳐도 같고, 없는 행은 필드가 없는 채로 읽힌다', () => {
         const withIssues = buildUsCloseSnapshotV3({
             activeIssues: FIXTURE_ACTIVE_ISSUES,

@@ -4,6 +4,7 @@ import {
     type MarketSummaryData,
     peekBriefingCache,
 } from '@y0ngha/siglens-core';
+import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { cacheNonNull } from '@/shared/cache/cacheNonNull';
 import { readHubSsrSeed } from '@/shared/cache/hubSsrSeed';
 import type { DashboardScope } from '@/shared/config/dashboardScope';
@@ -47,13 +48,22 @@ export function peekBriefingStatic(
         async () =>
             // core 캐시 키는 시세에서 파생돼 갱신마다 바뀐다. 프리웜이 쓴 값을 여기서
             // 같은 키로 다시 읽을 보장이 없어(실측: 15분 뒤 miss) SSR seed로 물러난다.
-            (await peekBriefingCache(summary, context)) ??
+            // 시장 기대 옵션은 쓰기 경로(액션·프리웜)와 같은 값이어야 같은 키를 읽는다. 이 콜백은 캐시 안이라 읽기가 ISR을 동적으로 만들지 않는다.
+            (await peekBriefingCache(
+                summary,
+                context,
+                undefined,
+                await resolveBriefingMarketContext()
+            )) ??
             (await readHubSsrSeed<MarketBriefingResponse>(
                 marketBriefingSeedSurface(scope)
             )),
         // `scope`가 키에 **반드시** 있어야 한다. 예전 키는 `dateHour` 하나뿐이라
         // 미국·한국이 같은 시간대에 같은 엔트리를 공유했다 — 먼저 렌더된 쪽의
         // 브리핑이 다른 시장 페이지에 그대로 나간다.
+        // 시장 기대 옵션(스위치·값)은 키에 없다: 키에 넣으려면 캐시 밖에서 읽어야 하는데 그러면 ISR이 동적으로 뒤집힌다. 그래서
+        // 스위치를 켜거나 끄거나 시장 기대 값이 바뀌어도 이 엔트리는 최대 `revalidate`(1시간) 동안 이전 상태로 남는다.
+        // 쓰기 경로의 core 캐시 키는 값을 접으므로 다음 생성부터 바로 반영되고, 이 peek은 시간 버킷이 넘어가면 따라온다.
         ['briefing-peek-static', scope.id, dateHour],
         { revalidate: SECONDS_PER_HOUR, tags: [marketBriefingCacheTag(scope)] }
     );

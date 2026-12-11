@@ -1,6 +1,9 @@
 import { isPlainRecord } from '@/shared/lib/isPlainRecord';
 import type {
     MarketIssueBriefState,
+    MarketIssueExplainer,
+    MarketIssueExplainerAttempt,
+    MarketIssueExplainerOutcome,
     MarketIssueReactionEntry,
     MarketIssueSeoState,
     MarketIssueVerdict,
@@ -78,6 +81,9 @@ export function parseVerification(
     const peak = value.peak;
     const brief = parseBriefState(value.brief);
     const seo = parseSeoState(value.seo);
+    const koreaImplication = value.koreaImplication;
+    const explainer = parseExplainer(value.explainer);
+    const explainerAttempt = parseExplainerAttempt(value.explainerAttempt);
     return {
         verdict,
         reasons: value.reasons as string[],
@@ -89,7 +95,111 @@ export function parseVerification(
             : {}),
         ...(brief === null ? {} : { brief }),
         ...(seo === null ? {} : { seo }),
+        // 문자열이 아니거나 공백뿐이면 생략한다 — 화면은 구역을 그리지 않을 뿐이다. 이 문장 하나로 행 전체를 버리지 않는다.
+        ...(typeof koreaImplication === 'string' &&
+        koreaImplication.trim() !== ''
+            ? { koreaImplication }
+            : {}),
+        // 해설은 모양이 틀리면 통째로 생략한다(근거 없는 반쪽 글을 그리지 않는다). 시도 기록도 같다.
+        ...(explainer === null ? {} : { explainer }),
+        ...(explainerAttempt === null ? {} : { explainerAttempt }),
     };
+}
+
+const EXPLAINER_OUTCOMES: readonly MarketIssueExplainerOutcome[] = [
+    'verified',
+    'rejected',
+    'audit_failed',
+    'no_sources',
+    'error',
+];
+
+function isNonEmptyString(value: unknown): value is string {
+    return typeof value === 'string' && value.trim() !== '';
+}
+
+/**
+ * 이슈 해설. 글이 화면에 그대로 오르므로 제목·요약·구역(제목·본문·근거 id)·출처(id·발행처·주소·제목)가 모두 있어야 한다.
+ * 구역이 가리키는 근거 id가 출처 목록에 없으면 거른다(출처 없는 문장을 보이지 않는다).
+ */
+function parseExplainer(value: unknown): MarketIssueExplainer | null {
+    if (!isPlainRecord(value)) return null;
+    const { titleKo, summaryKo, sections, sources, generatedAt } = value;
+    if (
+        !isNonEmptyString(titleKo) ||
+        !isNonEmptyString(summaryKo) ||
+        !isNonEmptyString(generatedAt) ||
+        !Array.isArray(sections) ||
+        sections.length === 0 ||
+        !Array.isArray(sources) ||
+        sources.length === 0
+    )
+        return null;
+    const parsedSources = sources.flatMap(source =>
+        isPlainRecord(source) &&
+        isNonEmptyString(source.id) &&
+        isNonEmptyString(source.publisher) &&
+        isNonEmptyString(source.url) &&
+        isNonEmptyString(source.title)
+            ? [
+                  {
+                      id: source.id,
+                      publisher: source.publisher,
+                      url: source.url,
+                      title: source.title,
+                  },
+              ]
+            : []
+    );
+    if (parsedSources.length !== sources.length) return null;
+    const known = new Set(parsedSources.map(source => source.id));
+    const parsedSections = sections.flatMap(section =>
+        isPlainRecord(section) &&
+        isNonEmptyString(section.heading) &&
+        isNonEmptyString(section.body) &&
+        Array.isArray(section.sourceIds) &&
+        section.sourceIds.length > 0 &&
+        section.sourceIds.every(id => typeof id === 'string' && known.has(id))
+            ? [
+                  {
+                      heading: section.heading,
+                      body: section.body,
+                      sourceIds: section.sourceIds as string[],
+                  },
+              ]
+            : []
+    );
+    if (parsedSections.length !== sections.length) return null;
+    return {
+        titleKo,
+        summaryKo,
+        sections: parsedSections,
+        sources: parsedSources,
+        generatedAt,
+        model: typeof value.model === 'string' ? value.model : '',
+        promptVersions:
+            typeof value.promptVersions === 'string'
+                ? value.promptVersions
+                : '',
+    };
+}
+
+function parseExplainerAttempt(
+    value: unknown
+): MarketIssueExplainerAttempt | null {
+    if (!isPlainRecord(value)) return null;
+    const { attempts, lastAttemptAt, outcome } = value;
+    const known = EXPLAINER_OUTCOMES.find(entry => entry === outcome);
+    if (
+        typeof attempts !== 'number' ||
+        !Number.isInteger(attempts) ||
+        attempts < 0 ||
+        typeof lastAttemptAt !== 'string' ||
+        Number.isNaN(Date.parse(lastAttemptAt)) ||
+        known === undefined
+    )
+        return null;
+    return { attempts, lastAttemptAt, outcome: known };
 }
 
 /**

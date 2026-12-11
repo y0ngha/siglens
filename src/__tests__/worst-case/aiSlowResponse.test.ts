@@ -132,9 +132,13 @@ vi.mock('@/entities/options-chain/actions/optionsActions', () => ({
 vi.mock('@/entities/market-summary/actions/submitMarketBriefingAction', () => ({
     submitMarketBriefingAction: vi.fn(),
 }));
-vi.mock('@/entities/economy/actions/submitMacroBriefingAction', () => ({
-    submitMacroBriefingAction: vi.fn(),
+vi.mock('@/entities/economy/api/generateMacroBriefing', () => ({
+    generateMacroBriefing: vi.fn(),
 }));
+vi.mock(
+    '@/entities/market-expectations/api/resolveBriefingMarketContext',
+    () => ({ resolveBriefingMarketContext: vi.fn().mockResolvedValue({}) })
+);
 
 // --- Imports ---
 

@@ -1,4 +1,5 @@
 import type {
+    AnalysisMarketContext,
     FearGreedConfidence,
     MarketSummaryData,
     NewsCategory,
@@ -288,6 +289,15 @@ export type MarketBriefingActionResult =
           scope?: DashboardScopeId;
       }
     | { ok: false; error: string };
+
+/**
+ * 브리핑(시장 요약·거시)이 core에 넘기는 시장 기대 옵션. `runBriefing`·`runMacroBriefing`의 옵션과 `peekBriefingCache`·
+ * `peekMacroBriefingCache(Entry)`의 `cacheOptions`가 같은 모양이다. **쓰기와 읽기가 같은 값을 받아야 한다**(다이제스트가
+ * core 캐시 키에 접힌다). 값은 `resolveBriefingMarketContext`(시장 기대 슬라이스)가 만든다.
+ */
+export interface BriefingMarketContextOption {
+    readonly marketContext?: AnalysisMarketContext;
+}
 
 /** /economy 거시 브리핑 클라 경로 결과 — market briefing 패턴 미러. */
 export type MacroBriefingActionResult =

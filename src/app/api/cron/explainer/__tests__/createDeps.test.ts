@@ -33,6 +33,13 @@ vi.mock('@/entities/macro-explainer/api/deepseekExplainerAudit', () => ({
     EXPLAINER_AUDIT_MODEL: 'deepseek-v4.1-flash',
     createExplainerAudit: mocks.createExplainerAudit,
 }));
+vi.mock('@/entities/market-issue/api/marketIssueRepository', () => ({
+    DrizzleMarketIssueRepository: vi.fn().mockImplementation(function (
+        db: unknown
+    ) {
+        return { marker: 'issue-repo', db };
+    }),
+}));
 vi.mock('@/entities/macro-explainer/api/generatedGuideRepository', () => ({
     DrizzleGeneratedGuideRepository: vi.fn().mockImplementation(function (
         db: unknown
@@ -42,9 +49,13 @@ vi.mock('@/entities/macro-explainer/api/generatedGuideRepository', () => ({
 }));
 
 import { runMacroExplainer } from '@y0ngha/siglens-core';
-import { createExplainerDeps } from '@/app/api/cron/explainer/createDeps';
+import {
+    createExplainerDeps,
+    createIssueExplainerDeps,
+} from '@/app/api/cron/explainer/createDeps';
 import { GUIDE_CACHE_TAG } from '@/entities/guide/api';
 import { EXPLAINER_TOPICS } from '@/entities/macro-explainer/lib/explainerTopics';
+import { marketIssueCacheTag } from '@/entities/market-issue/lib/issueCacheTags';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { defined } from '@/shared/test-utils/defined';
 
@@ -130,6 +141,46 @@ describe('createExplainerDeps', () => {
         expect(demand).toEqual([{ topicKey: 'cpi', count: 4 }]);
         expect(mocks.countSince).toHaveBeenCalledWith(
             new Date('2026-11-14T04:30:00Z')
+        );
+    });
+});
+
+describe('createIssueExplainerDeps', () => {
+    afterEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('같은 db의 이슈 저장소와 코어 실행기, 운영자 알림을 엮는다', () => {
+        const deps = createIssueExplainerDeps();
+
+        expect(deps.repository).toEqual({ marker: 'issue-repo', db: mocks.db });
+        expect(deps.runExplainer).toBe(runMacroExplainer);
+        expect(deps.notify).toBe(notifyOperator);
+    });
+
+    it('근거는 공식 발행처 fetcher로, 감사 훅은 받은 근거로 만든다', async () => {
+        mocks.fetchOfficialSource.mockResolvedValue({
+            ok: false,
+            reason: 'http',
+        });
+        const deps = createIssueExplainerDeps();
+        const sources = [{ id: 's1' }] as never;
+
+        await deps.fetchSource('https://www.sec.gov/a');
+        deps.createAudit(sources);
+
+        expect(mocks.fetchOfficialSource).toHaveBeenCalledWith(
+            'https://www.sec.gov/a'
+        );
+        expect(mocks.createExplainerAudit).toHaveBeenCalledWith(sources);
+    });
+
+    it('캐시 무효화는 그 이슈 페이지 태그를 즉시(max) 비운다', () => {
+        createIssueExplainerDeps().revalidateIssue('nyse-hours-20261210');
+
+        expect(mocks.revalidateTag).toHaveBeenCalledWith(
+            marketIssueCacheTag('nyse-hours-20261210'),
+            'max'
         );
     });
 });

@@ -203,6 +203,16 @@ async function persistDecision(
             ...(prior?.brief === undefined ? {} : { brief: prior.brief }),
             // SEO 점검 결과도 잃으면 개수가 늘 때 다시 색인 대상이 된다(근접 중복으로 막은 이슈가 풀린다).
             ...(prior?.seo === undefined ? {} : { seo: prior.seo }),
+            // 브리프·해설 단계가 나중에 채운 값들도 잃으면 화면의 구역이 판정 tick마다 사라졌다 돌아온다.
+            ...(prior?.koreaImplication === undefined
+                ? {}
+                : { koreaImplication: prior.koreaImplication }),
+            ...(prior?.explainer === undefined
+                ? {}
+                : { explainer: prior.explainer }),
+            ...(prior?.explainerAttempt === undefined
+                ? {}
+                : { explainerAttempt: prior.explainerAttempt }),
         },
         indexable: false,
     };

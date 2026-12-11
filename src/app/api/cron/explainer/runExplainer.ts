@@ -1,10 +1,11 @@
-import type {
-    MacroExplainerAuditResult,
-    MacroExplainerDraft,
-    MacroExplainerInput,
-    MacroExplainerSource,
-    RunMacroExplainerOptions,
-    RunMacroExplainerResult,
+import {
+    truncateExplainerSources,
+    type MacroExplainerAuditResult,
+    type MacroExplainerDraft,
+    type MacroExplainerInput,
+    type MacroExplainerSource,
+    type RunMacroExplainerOptions,
+    type RunMacroExplainerResult,
 } from '@y0ngha/siglens-core';
 import type {
     OfficialFetchFailure,
@@ -308,7 +309,9 @@ export async function runExplainer(
             },
             {
                 signal: options.deadlineSignal,
-                audit: deps.createAudit(sources),
+                // 감사도 쓰기·검증과 같은 잘린 본문을 읽는다(core가 자른 문서 위의 문장은 근거 없음으로 판정하므로, 감사만
+                // 전문을 읽으면 둘이 다른 글을 평가한다).
+                audit: deps.createAudit(truncateExplainerSources(sources)),
             }
         );
         if (result.status === 'rejected' || result.draft === null) {

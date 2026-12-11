@@ -928,6 +928,66 @@ describe('runIssues', () => {
             });
         });
 
+        it('브리프·해설 단계가 채운 값(한국 의미, 해설, 해설 시도)은 판정 tick이 다시 써도 잃지 않는다', async () => {
+            const { attached, window } = fiveArticles();
+            const explainer = {
+                titleKo: '거래 시간 변경 해설',
+                summaryKo: '거래소가 거래 시간을 바꿨어요.',
+                sections: [
+                    {
+                        heading: '무엇이 바뀌나요',
+                        body: '정규장 시간이 달라져요.',
+                        sourceIds: ['s1'],
+                    },
+                ],
+                sources: [
+                    {
+                        id: 's1',
+                        publisher: '미국 증권거래위원회',
+                        url: 'https://www.sec.gov/a',
+                        title: '공지',
+                    },
+                ],
+                generatedAt: '2026-12-10T12:00:00.000Z',
+                model: 'deepseek-v4.1-pro',
+                promptVersions: 'w1/v1',
+            };
+            const explainerAttempt = {
+                attempts: 1,
+                lastAttemptAt: '2026-12-10T12:00:00.000Z',
+                outcome: 'verified' as const,
+            };
+            const { deps, upserts } = makeDeps({
+                open: [
+                    issueRecord({
+                        summaryKo: '요약이에요.',
+                        articleCount: 4,
+                        outletCount: 4,
+                        verification: {
+                            verdict: 'pass',
+                            reasons: [],
+                            briefVerified: true,
+                            peak: 1,
+                            koreaImplication: '원화에 부담이 될 수 있어요.',
+                            explainer,
+                            explainerAttempt,
+                        },
+                    }),
+                ],
+                attached: { 'issue-ppi': attached },
+                window,
+                macro: esMoves('13:30:00', 98.5),
+            });
+
+            await run(deps);
+
+            expect(upserts[0]?.verification).toMatchObject({
+                koreaImplication: '원화에 부담이 될 수 있어요.',
+                explainer,
+                explainerAttempt,
+            });
+        });
+
         it('같은 이슈라도 기사가 4건이면 색인 대상이 아니다', async () => {
             const attached = ppiArticles();
             const incoming = article({

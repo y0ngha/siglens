@@ -8,6 +8,7 @@ import type {
     ExpectationRowModel,
     ExpectationsDisplay,
     OutcomeBarModel,
+    TrackRecordModel,
 } from '@/entities/market-expectations/lib/displayModel';
 import { fomcDecisionInstant } from '@/shared/config/fomcSchedule';
 import { MS_PER_HOUR } from '@/shared/config/time';
@@ -47,10 +48,38 @@ function usable(row: ExpectationRowModel, now: Date): boolean {
     );
 }
 
-function toRow(row: ExpectationRowModel): SnapshotExpectationRow[] {
+/** 적중 기록을 글에 인용하려면 셈한 기록이 이만큼은 있어야 한다. 한두 번의 우연을 비율처럼 말하지 않으려는 하한이다. */
+export const MIN_TRACK_RECORD_SAMPLES = 3;
+
+/**
+ * `거시 지표 예측시장 전체로 보면 지난 N번 중 M번 가장 높은 구간이 맞았어요`. 기록이 부족하면 `null`이다. 계산은 core의
+ * 요약을 읽기만 한다. 결과 기록(`OutcomeRecordInput`)에 어느 지표의 것인지가 없어 지표별로 나눌 수 없으므로, 줄마다 그 지표의
+ * 적중처럼 읽히지 않게 예측시장 전체의 기록이라고 밝힌다.
+ */
+export function trackRecordLine(track: TrackRecordModel | null): string | null {
+    if (track === null || track.total < MIN_TRACK_RECORD_SAMPLES) return null;
+    return `거시 지표 예측시장 전체로 보면 지난 ${track.total}번 중 ${track.withinExpected}번 가장 높은 구간이 맞았어요`;
+}
+
+/** 캘린더 예상치를 단위까지 붙인 글자(`0.3%`). 화면의 "예상치" 줄과 같은 값이다. */
+function estimateLine(row: ExpectationRowModel): string | null {
+    return row.estimate === undefined
+        ? null
+        : `${row.estimate.value}${row.estimate.unit}`.trim();
+}
+
+function toRow(
+    row: ExpectationRowModel,
+    track: TrackRecordModel | null
+): SnapshotExpectationRow[] {
     if (row.value.kind !== 'outcomes') return [];
     if (row.sourceKind !== 'futures' && row.sourceKind !== 'prediction_market')
         return [];
+    // 적중 기록은 예측시장의 지표 구간(`bucketHit`)을 센 것이라 그 종류의 줄에만 붙인다. 금리 선물 줄에 붙이면 다른 종류를 말하게 된다.
+    const isMacroPrediction =
+        row.sourceKind === 'prediction_market' && row.meaning.kind === 'macro';
+    const estimate = isMacroPrediction ? estimateLine(row) : null;
+    const trackRecord = isMacroPrediction ? trackRecordLine(track) : null;
     return [
         {
             meaning: row.meaning,
@@ -59,6 +88,8 @@ function toRow(row: ExpectationRowModel): SnapshotExpectationRow[] {
             reflection: row.sourceKind === 'futures' ? row.reflection : null,
             outcomes: topOutcomes(row.value.bars),
             asOf: row.asOf,
+            ...(estimate === null || estimate === '' ? {} : { estimate }),
+            ...(trackRecord === null ? {} : { trackRecord }),
         },
     ];
 }
@@ -137,7 +168,7 @@ export function buildSnapshotExpectations(
     const rows = [
         ...nextFomcRows(sectionRows(display, 'rates'), now),
         ...nextMacroRows(sectionRows(display, 'macro'), now),
-    ].flatMap(toRow);
+    ].flatMap(row => toRow(row, display.trackRecord));
     if (rows.length === 0) return null;
     return {
         // 가장 오래된 줄의 시각: 어느 줄도 실제보다 새것으로 보이지 않게 한다.

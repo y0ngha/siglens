@@ -3,6 +3,7 @@ import {
     buildUsCloseSnapshotV3,
 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import type { SnapshotExpectations } from '@/entities/market-article/model';
+import { defined } from '@/shared/test-utils/defined';
 import { toMarketWrapInput } from '../toMarketWrapInput';
 import {
     expectationOutcomeLabel,
@@ -86,6 +87,28 @@ describe('toWrapExpectations', () => {
             ['futures', true],
             ['prediction_market', false],
         ]);
+    });
+
+    it('스냅샷의 예상치와 적중 기록을 core 입력의 estimate·trackRecord로 그대로 옮기고, 없으면 키를 만들지 않는다', () => {
+        const [first, second] = EXPECTATIONS.rows;
+        const result = toWrapExpectations({
+            ...EXPECTATIONS,
+            rows: [
+                defined(first),
+                {
+                    ...defined(second),
+                    estimate: '0.3%',
+                    trackRecord: '지난 6번 중 4번 가장 높은 구간이 맞았어요',
+                },
+            ],
+        });
+
+        expect(result?.[1]).toMatchObject({
+            estimate: '0.3%',
+            trackRecord: '지난 6번 중 4번 가장 높은 구간이 맞았어요',
+        });
+        expect('estimate' in (result?.[0] ?? {})).toBe(false);
+        expect('trackRecord' in (result?.[0] ?? {})).toBe(false);
     });
 
     it('없거나 줄이 없으면 undefined다', () => {

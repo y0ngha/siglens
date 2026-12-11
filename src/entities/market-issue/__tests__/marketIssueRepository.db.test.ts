@@ -1807,6 +1807,238 @@ describe.skipIf(!URL)(
                 });
             });
 
+            describe('해설: listNeedingExplainer · saveExplainerResult', () => {
+                const EXPLAINER = {
+                    titleKo: '거래 시간 변경 해설',
+                    summaryKo: '거래소가 거래 시간을 바꿨어요.',
+                    sections: [
+                        {
+                            heading: '무엇이 바뀌나요',
+                            body: '정규장 시간이 달라져요.',
+                            sourceIds: ['s1'],
+                        },
+                    ],
+                    sources: [
+                        {
+                            id: 's1',
+                            publisher: '미국 증권거래위원회',
+                            url: 'https://www.sec.gov/a',
+                            title: '공지',
+                        },
+                    ],
+                    generatedAt: NOW.toISOString(),
+                    model: 'deepseek-v4.1-pro',
+                    promptVersions: 'w1/v1',
+                };
+                const ATTEMPT = {
+                    attempts: 1,
+                    lastAttemptAt: NOW.toISOString(),
+                    outcome: 'verified' as const,
+                };
+
+                it('해설이 없고 브리프가 검증된 발행 이슈 중 주제가 맞는 것만, 최근 순으로 읽는다', async () => {
+                    await repo.upsertIssue(
+                        published('structure-old-20261210', {
+                            topic: 'market_structure',
+                            lastSeen: hoursAgo(30),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('policy-new-20261210', {
+                            topic: 'monetary_policy',
+                            lastSeen: hoursAgo(2),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('macro-20261210', {
+                            topic: 'macro_surprise',
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('unbriefed-20261210', {
+                            topic: 'monetary_policy',
+                            verification: unverified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('too-old-20261201', {
+                            topic: 'monetary_policy',
+                            lastSeen: hoursAgo(24 * 10),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+
+                    const rows = await repo.listNeedingExplainer(
+                        ['market_structure', 'monetary_policy'],
+                        10,
+                        NOW
+                    );
+
+                    expect(rows.map(row => row.slug)).toEqual([
+                        'policy-new-20261210',
+                        'structure-old-20261210',
+                    ]);
+                });
+
+                it('시도 상한에 닿았거나 재시도 간격 안인 최근 이슈가 limit을 채워도 오래된 대상이 읽힌다', async () => {
+                    const maxed = await repo.upsertIssue(
+                        published('maxed-20261210', {
+                            topic: 'market_structure',
+                            lastSeen: hoursAgo(1),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    const recent = await repo.upsertIssue(
+                        published('recent-attempt-20261210', {
+                            topic: 'market_structure',
+                            lastSeen: hoursAgo(2),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    const gap = await repo.upsertIssue(
+                        published('gap-passed-20261210', {
+                            topic: 'market_structure',
+                            lastSeen: hoursAgo(3),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.upsertIssue(
+                        published('old-eligible-20261210', {
+                            topic: 'market_structure',
+                            lastSeen: hoursAgo(40),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.saveExplainerResult(maxed.id, {
+                        explainerAttempt: {
+                            attempts: 3,
+                            lastAttemptAt: hoursAgo(48).toISOString(),
+                            outcome: 'rejected',
+                        },
+                    });
+                    await repo.saveExplainerResult(recent.id, {
+                        explainerAttempt: {
+                            attempts: 1,
+                            lastAttemptAt: hoursAgo(1).toISOString(),
+                            outcome: 'rejected',
+                        },
+                    });
+                    await repo.saveExplainerResult(gap.id, {
+                        explainerAttempt: {
+                            attempts: 2,
+                            lastAttemptAt: hoursAgo(24).toISOString(),
+                            outcome: 'rejected',
+                        },
+                    });
+
+                    const rows = await repo.listNeedingExplainer(
+                        ['market_structure'],
+                        2,
+                        NOW
+                    );
+
+                    expect(rows.map(row => row.slug)).toEqual([
+                        'gap-passed-20261210',
+                        'old-eligible-20261210',
+                    ]);
+                });
+
+                it('해설을 저장하면 다른 검증 기록은 그대로 두고 해설과 시도 기록을 합친다', async () => {
+                    const issue = await repo.upsertIssue(
+                        published('save-explainer-20261210', {
+                            topic: 'market_structure',
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+
+                    const written = await repo.saveExplainerResult(issue.id, {
+                        explainer: EXPLAINER,
+                        explainerAttempt: ATTEMPT,
+                    });
+
+                    expect(written).toBe(true);
+                    const after = await repo.findBySlug(
+                        'save-explainer-20261210'
+                    );
+                    expect(after?.verification).toMatchObject({
+                        ...verified(),
+                        explainer: EXPLAINER,
+                        explainerAttempt: ATTEMPT,
+                    });
+                    await expect(
+                        repo.listNeedingExplainer(['market_structure'], 10, NOW)
+                    ).resolves.toEqual([]);
+                });
+
+                it('실패한 시도는 시도 기록만 남기고 해설이 없어 다시 후보가 된다', async () => {
+                    const issue = await repo.upsertIssue(
+                        published('failed-explainer-20261210', {
+                            topic: 'market_structure',
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+
+                    await repo.saveExplainerResult(issue.id, {
+                        explainerAttempt: {
+                            ...ATTEMPT,
+                            // 재시도 간격이 지난 시도여야 다시 후보다.
+                            lastAttemptAt: hoursAgo(24).toISOString(),
+                            outcome: 'rejected',
+                        },
+                    });
+
+                    const [again] = await repo.listNeedingExplainer(
+                        ['market_structure'],
+                        10,
+                        NOW
+                    );
+                    expect(again?.verification.explainerAttempt?.outcome).toBe(
+                        'rejected'
+                    );
+                    expect(again?.verification.explainer).toBeUndefined();
+                });
+
+                it('이미 해설이 있으면 덮지 않는다', async () => {
+                    const issue = await repo.upsertIssue(
+                        published('keep-explainer-20261210', {
+                            topic: 'market_structure',
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.saveExplainerResult(issue.id, {
+                        explainer: EXPLAINER,
+                        explainerAttempt: ATTEMPT,
+                    });
+
+                    const written = await repo.saveExplainerResult(issue.id, {
+                        explainer: { ...EXPLAINER, titleKo: '다른 제목' },
+                        explainerAttempt: { ...ATTEMPT, attempts: 2 },
+                    });
+
+                    expect(written).toBe(false);
+                    const after = await repo.findBySlug(
+                        'keep-explainer-20261210'
+                    );
+                    expect(after?.verification.explainer?.titleKo).toBe(
+                        EXPLAINER.titleKo
+                    );
+                });
+            });
+
             describe('listPublicSlugs', () => {
                 it('발행됐거나 내려간 검증 이슈의 슬러그만, 기간 제한 없이 최근 순으로 읽는다', async () => {
                     await repo.upsertIssue(

@@ -47,7 +47,63 @@ export interface MarketIssueVerification {
      * 있으면 색인하지 않는다(`isIssueIndexable`). 점검 전의 옛 행에는 없다(통과로 읽는다).
      */
     seo?: MarketIssueSeoState;
+    /**
+     * 브리프가 검증된 시점의 "한국 투자자에게 주는 의미"(core `brief.koreaImplication`). core가 숫자·근거 검사를 통과시킨
+     * 한두 문장이다. 쓸 말이 없으면 core가 이 키를 비워 두므로 없다. 별도 열을 두지 않고 `verification` JSON에 같이 둔다
+     * (판정 단계가 `verification`을 통째로 이어 받아 잃지 않고, 마이그레이션이 필요 없다). 이 값이 빠진 옛 행은 구역을 그리지 않는다.
+     */
+    koreaImplication?: string;
+    /**
+     * 공식 문서만 근거로 쓴 이슈 해설(core `runMacroExplainer`, `kind: 'issue'`). **문장별 검증과 다른 모델의 읽기 감사를 모두
+     * 통과한 글만** 담는다(감사에 떨어진 글은 시도 기록만 남고 화면에 오르지 않는다 — 생성 가이드의 "감사 실패는 공개
+     * 주소 없음"과 같은 규칙). 별도 주소나 sitemap 항목이 없고 이슈 페이지의 한 구역이라 색인은 이슈 페이지를 따른다.
+     */
+    explainer?: MarketIssueExplainer;
+    /** 해설 시도 기록. 시도 횟수와 간격을 재는 데만 쓴다. */
+    explainerAttempt?: MarketIssueExplainerAttempt;
 }
+
+/** 이슈 해설 한 편. 글은 한국어 원문이고, 근거 문서 목록은 글 끝에 그대로 보인다. */
+export interface MarketIssueExplainer {
+    titleKo: string;
+    /** 한 줄 요약(무슨 일이 있었는가). */
+    summaryKo: string;
+    sections: MarketIssueExplainerSection[];
+    /** 글이 기대는 공식 문서(발행처·주소·제목). 글 끝에 출처로 보인다. */
+    sources: MarketIssueExplainerSource[];
+    generatedAt: string;
+    model: string;
+    /** `쓰기/검증` 프롬프트 버전. */
+    promptVersions: string;
+}
+
+export interface MarketIssueExplainerSection {
+    heading: string;
+    /** 해요체 본문. 줄바꿈 하나가 화제 전환이다. */
+    body: string;
+    sourceIds: string[];
+}
+
+export interface MarketIssueExplainerSource {
+    id: string;
+    publisher: string;
+    url: string;
+    title: string;
+}
+
+/** 해설 시도 기록(`verification.explainerAttempt`). 같은 이슈를 매일 두드리지 않으려는 횟수·간격이다. */
+export interface MarketIssueExplainerAttempt {
+    attempts: number;
+    lastAttemptAt: string;
+    outcome: MarketIssueExplainerOutcome;
+}
+
+export type MarketIssueExplainerOutcome =
+    | 'verified'
+    | 'rejected'
+    | 'audit_failed'
+    | 'no_sources'
+    | 'error';
 
 /** `verification.seo`: 걸린 이유(`SeoCopyReason`)와 같은 종류 직전 이슈 요약과의 최대 유사도. */
 export interface MarketIssueSeoState {

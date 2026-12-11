@@ -263,9 +263,13 @@ vi.mock('@/entities/options-chain/actions/optionsActions', () => ({
 vi.mock('@/entities/market-summary/actions/submitMarketBriefingAction', () => ({
     submitMarketBriefingAction: vi.fn(),
 }));
-vi.mock('@/entities/economy/actions/submitMacroBriefingAction', () => ({
-    submitMacroBriefingAction: vi.fn(),
+vi.mock('@/entities/economy/api/generateMacroBriefing', () => ({
+    generateMacroBriefing: vi.fn(),
 }));
+vi.mock(
+    '@/entities/market-expectations/api/resolveBriefingMarketContext',
+    () => ({ resolveBriefingMarketContext: vi.fn().mockResolvedValue({}) })
+);
 
 // Gap 7: tryAcquireReanalyzeCooldown 배선 — 재분석 쿨다운이 force를 파생한다.
 // 이 mock이 없으면 Upstash 환경 변수가 없을 때 core 쿨다운이 fail-open({ok:true})으로
@@ -309,7 +313,7 @@ import { runOverallAnalysisAction } from '@/entities/analysis/actions/runOverall
 import { tryAcquireReanalyzeCooldown } from '@/entities/analysis/actions/tryAcquireReanalyzeCooldown';
 import { DrizzleAnalysisHistoryRepository } from '@/entities/analysis/analysisHistoryRepository';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
-import { submitMacroBriefingAction } from '@/entities/economy/actions/submitMacroBriefingAction';
+import { generateMacroBriefing } from '@/entities/economy/api/generateMacroBriefing';
 import { submitMarketNewsDigestAction } from '@/entities/market-news/actions/submitMarketNewsDigestAction';
 import { submitMarketBriefingAction } from '@/entities/market-summary/actions/submitMarketBriefingAction';
 import { submitNewsAnalysisAction } from '@/entities/news-article/actions/submitNewsAnalysisAction';
@@ -1218,8 +1222,8 @@ describe('POST /api/analysis/stream', () => {
             );
         });
 
-        it('macroBriefing → submitMacroBriefingAction', async () => {
-            vi.mocked(submitMacroBriefingAction).mockResolvedValue({
+        it('macroBriefing → generateMacroBriefing', async () => {
+            vi.mocked(generateMacroBriefing).mockResolvedValue({
                 briefing: null,
             } as never);
 
@@ -1227,9 +1231,10 @@ describe('POST /api/analysis/stream', () => {
             const response = await POST(makeRequest(undefined, body));
             await collectSseEvents(response);
 
-            // macroBriefing 핸들러 시그니처: (signal) — params 미사용
-            expect(vi.mocked(submitMacroBriefingAction)).toHaveBeenCalledWith(
-                expect.any(AbortSignal)
+            // macroBriefing 핸들러 시그니처: (signal, 시장 기대 옵션) — params 미사용
+            expect(vi.mocked(generateMacroBriefing)).toHaveBeenCalledWith(
+                expect.any(AbortSignal),
+                {}
             );
         });
     });
@@ -4156,7 +4161,7 @@ describe('POST /api/analysis/stream', () => {
                 vi.mocked(submitMarketBriefingAction).mockResolvedValue({
                     status: 'cached',
                 } as never);
-                vi.mocked(submitMacroBriefingAction).mockResolvedValue({
+                vi.mocked(generateMacroBriefing).mockResolvedValue({
                     status: 'cached',
                 } as never);
                 vi.mocked(submitMarketNewsDigestAction).mockResolvedValue({
@@ -4184,7 +4189,7 @@ describe('POST /api/analysis/stream', () => {
             vi.mocked(submitMarketBriefingAction).mockResolvedValue({
                 status: 'cached',
             } as never);
-            vi.mocked(submitMacroBriefingAction).mockResolvedValue({
+            vi.mocked(generateMacroBriefing).mockResolvedValue({
                 status: 'cached',
             } as never);
             vi.mocked(submitMarketNewsDigestAction).mockResolvedValue({
@@ -4221,8 +4226,8 @@ describe('POST /api/analysis/stream', () => {
             expect(vi.mocked(submitMarketBriefingAction).mock.calls).toEqual([
                 ['us', expect.any(AbortSignal)],
             ]);
-            expect(vi.mocked(submitMacroBriefingAction).mock.calls).toEqual([
-                [expect.any(AbortSignal)],
+            expect(vi.mocked(generateMacroBriefing).mock.calls).toEqual([
+                [expect.any(AbortSignal), {}],
             ]);
             expect(vi.mocked(submitMarketNewsDigestAction).mock.calls).toEqual([
                 ['general', 'ko', expect.any(AbortSignal)],

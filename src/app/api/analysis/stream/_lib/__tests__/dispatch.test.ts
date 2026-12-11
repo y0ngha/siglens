@@ -3,7 +3,8 @@ import { runCongressTrendAction } from '@/entities/analysis/actions/runCongressT
 import { runFinancialsAnalysisAction } from '@/entities/analysis/actions/runFinancialsAnalysisAction';
 import { runFundamentalAnalysisAction } from '@/entities/analysis/actions/runFundamentalAnalysisAction';
 import { runInvestorFlowsAction } from '@/entities/analysis/actions/runInvestorFlowsAction';
-import { submitMacroBriefingAction } from '@/entities/economy/actions/submitMacroBriefingAction';
+import { generateMacroBriefing } from '@/entities/economy/api/generateMacroBriefing';
+import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { submitMarketNewsDigestAction } from '@/entities/market-news/actions/submitMarketNewsDigestAction';
 import { submitMarketBriefingAction } from '@/entities/market-summary/actions/submitMarketBriefingAction';
 import { submitNewsAnalysisAction } from '@/entities/news-article/actions/submitNewsAnalysisAction';
@@ -29,9 +30,13 @@ vi.mock('@/entities/analysis/actions/runFundamentalAnalysisAction', () => ({
 vi.mock('@/entities/analysis/actions/runInvestorFlowsAction', () => ({
     runInvestorFlowsAction: vi.fn(),
 }));
-vi.mock('@/entities/economy/actions/submitMacroBriefingAction', () => ({
-    submitMacroBriefingAction: vi.fn(),
+vi.mock('@/entities/economy/api/generateMacroBriefing', () => ({
+    generateMacroBriefing: vi.fn(),
 }));
+vi.mock(
+    '@/entities/market-expectations/api/resolveBriefingMarketContext',
+    () => ({ resolveBriefingMarketContext: vi.fn() })
+);
 vi.mock('@/entities/market-news/actions/submitMarketNewsDigestAction', () => ({
     submitMarketNewsDigestAction: vi.fn(),
 }));
@@ -199,9 +204,13 @@ describe('dispatchHandlerFor', () => {
         );
     });
 
-    it('macroBriefing은 signal만 넘긴다', () => {
-        dispatchHandlerFor('macroBriefing')({}, signal, 'ko', quota);
-        expect(submitMacroBriefingAction).toHaveBeenCalledWith(signal);
+    it('macroBriefing은 signal과 시장 기대 맥락(peek와 같은 값)을 넘긴다', async () => {
+        const option = { marketContext: { events: [] } } as never;
+        vi.mocked(resolveBriefingMarketContext).mockResolvedValue(option);
+
+        await dispatchHandlerFor('macroBriefing')({}, signal, 'ko', quota);
+
+        expect(generateMacroBriefing).toHaveBeenCalledWith(signal, option);
     });
 });
 

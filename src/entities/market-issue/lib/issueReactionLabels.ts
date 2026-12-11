@@ -17,6 +17,8 @@ export type IssueLabelKey =
     | 'metric.gold'
     | 'metric.btc'
     | 'metric.usdkrw'
+    | 'metric.kospi'
+    | 'metric.kosdaq'
     | 'reactionLine'
     | 'firstSeenAm'
     | 'firstSeenPm'
@@ -50,6 +52,10 @@ export function metricLabel(
             return t('metric.btc');
         case 'usdkrw':
             return t('metric.usdkrw');
+        case 'kospi':
+            return t('metric.kospi');
+        case 'kosdaq':
+            return t('metric.kosdaq');
     }
 }
 
@@ -63,6 +69,8 @@ const REACTION_METRIC_ORDER: readonly MarketIssueReactionMetric[] = [
     'gold',
     'btc',
     'usdkrw',
+    'kospi',
+    'kosdaq',
 ];
 
 function isMetric(value: string): value is MarketIssueReactionMetric {

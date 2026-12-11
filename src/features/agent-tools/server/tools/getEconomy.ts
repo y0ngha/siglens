@@ -31,6 +31,7 @@ import {
 } from '@/entities/economy/lib/economyCalendarConstants';
 import { macroBriefingDayKey } from '@/entities/economy/lib/macroBriefingDayKey';
 import type { CalendarCountry } from '@/entities/economy/model';
+import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { readOutlookField } from '@/features/agent-tools/server/data/expectationsOutlook';
 import { readActiveIssuesField } from '@/features/agent-tools/server/data/marketContentLinks';
@@ -602,7 +603,8 @@ export const getEconomyTool: ToolExecutor = async (args, _ctx, runtime) => {
 
     const briefing = await peekMacroBriefingStatic(
         snapshot,
-        macroBriefingDayKey()
+        macroBriefingDayKey(),
+        resolveBriefingMarketContext
     )
         .then(entry => entry?.briefing ?? null)
         .catch((error: unknown) => {

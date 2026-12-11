@@ -26,6 +26,15 @@ vi.mock('@/shared/cache/hubSsrSeed', () => ({
     readHubSsrSeed: mockReadHubSsrSeed,
 }));
 
+const { mockResolveContext } = vi.hoisted(() => ({
+    mockResolveContext: vi.fn(),
+}));
+
+vi.mock(
+    '@/entities/market-expectations/api/resolveBriefingMarketContext',
+    () => ({ resolveBriefingMarketContext: mockResolveContext })
+);
+
 vi.mock('@y0ngha/siglens-core', async () => ({
     ...(await vi.importActual('@y0ngha/siglens-core')),
     peekBriefingCache: mockPeekBriefingCache,
@@ -65,6 +74,7 @@ describe('peekBriefingStatic', () => {
         vi.clearAllMocks();
         delete (globalThis as Record<string, unknown>).__lastUnstableCacheOpts;
         mockReadHubSsrSeed.mockResolvedValue(null);
+        mockResolveContext.mockResolvedValue({});
     });
 
     it('(Happy) peekBriefingCache를 summary와 함께 호출하고 결과를 반환한다', async () => {
@@ -77,12 +87,17 @@ describe('peekBriefingStatic', () => {
         );
 
         expect(result).toBe(sampleBriefing);
-        expect(mockPeekBriefingCache).toHaveBeenCalledWith(sampleSummary, {
-            marketLabel: 'US market',
-            // 요약에 VIX 시세가 없으므로 변동성은 없는 것으로 넘어간다 —
-            // 프롬프트에 없는 숫자를 요구하지 않기 위해서다.
-            volatility: null,
-        });
+        expect(mockPeekBriefingCache).toHaveBeenCalledWith(
+            sampleSummary,
+            {
+                marketLabel: 'US market',
+                // 요약에 VIX 시세가 없으므로 변동성은 없는 것으로 넘어간다 —
+                // 프롬프트에 없는 숫자를 요구하지 않기 위해서다.
+                volatility: null,
+            },
+            undefined,
+            {}
+        );
     });
 
     /**
@@ -99,10 +114,15 @@ describe('peekBriefingStatic', () => {
             KR_DASHBOARD_SCOPE
         );
 
-        expect(mockPeekBriefingCache).toHaveBeenCalledWith(expect.anything(), {
-            marketLabel: 'Korean market',
-            volatility: null,
-        });
+        expect(mockPeekBriefingCache).toHaveBeenCalledWith(
+            expect.anything(),
+            {
+                marketLabel: 'Korean market',
+                volatility: null,
+            },
+            undefined,
+            {}
+        );
     });
 
     it('(Happy) 요약에 변동성 지수 시세가 있으면 값으로 실어 보낸다', async () => {
@@ -126,10 +146,29 @@ describe('peekBriefingStatic', () => {
             US_DASHBOARD_SCOPE
         );
 
-        expect(mockPeekBriefingCache).toHaveBeenCalledWith(expect.anything(), {
-            marketLabel: 'US market',
-            volatility: { label: 'VIX', level: 18.3 },
-        });
+        expect(mockPeekBriefingCache).toHaveBeenCalledWith(
+            expect.anything(),
+            {
+                marketLabel: 'US market',
+                volatility: { label: 'VIX', level: 18.3 },
+            },
+            undefined,
+            {}
+        );
+    });
+
+    it('(Happy) 시장 기대 맥락이 있으면 쓰기 경로가 받는 것과 같은 값을 peek 옵션으로 넘긴다', async () => {
+        const option = { marketContext: { events: [] } };
+        mockResolveContext.mockResolvedValue(option);
+        mockPeekBriefingCache.mockResolvedValue(null);
+
+        await peekBriefingStatic(
+            sampleSummary,
+            '2026-06-04T10',
+            US_DASHBOARD_SCOPE
+        );
+
+        expect(mockPeekBriefingCache.mock.lastCall?.[3]).toBe(option);
     });
 
     it('(Happy) unstable_cache opts: revalidate=3600, tags=[market:briefing:us]', async () => {

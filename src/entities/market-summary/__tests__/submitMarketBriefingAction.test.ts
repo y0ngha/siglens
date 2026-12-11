@@ -34,6 +34,14 @@ vi.mock('@y0ngha/siglens-core', async () => ({
     runBriefing: vi.fn(),
 }));
 
+const { mockResolveContext } = vi.hoisted(() => ({
+    mockResolveContext: vi.fn(),
+}));
+vi.mock(
+    '@/entities/market-expectations/api/resolveBriefingMarketContext',
+    () => ({ resolveBriefingMarketContext: mockResolveContext })
+);
+
 vi.mock('../api/marketBriefingCooldown', () => ({
     tryAcquireMarketBriefingSlot: vi.fn(),
     releaseMarketBriefingSlot: vi.fn(),
@@ -131,6 +139,33 @@ describe('submitMarketBriefingAction 함수는', () => {
         mockTryAcquire.mockResolvedValue(true);
         mockReadLatest.mockResolvedValue(null);
         mockReadSeed.mockResolvedValue(null);
+        mockResolveContext.mockResolvedValue({});
+    });
+
+    describe('시장 기대 맥락', () => {
+        it('peek와 run이 같은 맥락 값을 받는다', async () => {
+            const option = { marketContext: { events: [] } };
+            mockResolveContext.mockResolvedValue(option);
+            mockRunBriefing.mockResolvedValue(briefingResult);
+
+            await submitMarketBriefingAction('us');
+
+            expect(mockPeekBriefingCache.mock.lastCall?.[3]).toBe(option);
+            expect(mockRunBriefing.mock.lastCall?.[2]).toMatchObject({
+                marketContext: option.marketContext,
+            });
+            expect(mockResolveContext).toHaveBeenCalledTimes(1);
+        });
+
+        it('맥락이 없으면 run 옵션에 marketContext 키를 만들지 않는다', async () => {
+            mockRunBriefing.mockResolvedValue(briefingResult);
+
+            await submitMarketBriefingAction('us');
+
+            expect(mockRunBriefing.mock.lastCall?.[2]).not.toHaveProperty(
+                'marketContext'
+            );
+        });
     });
 
     describe('일반 요청 시', () => {

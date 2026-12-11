@@ -105,6 +105,7 @@ export async function MarketIssuePage({
     );
     const timeline = articles.slice(-MAX_TIMELINE_ARTICLES);
     const withAd = isIssueIndexable(issue);
+    const { koreaImplication, explainer } = issue.verification;
 
     // 질문은 이 이슈의 데이터로 만든다: 제목(늘), 시장 기대가 이어지는 주제의 금리·지표 질문, 이어 둔 용어 해설이 있으면 그 개념 설명.
     const askQuestions = [
@@ -144,6 +145,20 @@ export async function MarketIssuePage({
                     {issue.summaryKo}
                 </p>
                 <p className="mt-3 text-xs text-secondary-400">{t('aiNote')}</p>
+
+                {koreaImplication !== undefined && (
+                    <section
+                        aria-labelledby="market-issue-korea"
+                        className="mt-10"
+                    >
+                        <h2 id="market-issue-korea" className={HEADING_SECTION}>
+                            {t('koreaHeading')}
+                        </h2>
+                        <p className="mt-2 text-base leading-7 text-pretty whitespace-pre-line text-secondary-100">
+                            {koreaImplication}
+                        </p>
+                    </section>
+                )}
 
                 {reactionRows.length > 0 && (
                     <section
@@ -189,6 +204,66 @@ export async function MarketIssuePage({
                         <ul className="mt-1">
                             {expectationRows.map(row => (
                                 <ExpectationRow key={row.id} row={row} />
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                {/* `EXPLAINER_ENABLED`는 생성 크론만 막는다. 이미 저장된 해설은 스위치와 상관없이 그대로 보여 준다. */}
+                {explainer !== undefined && (
+                    <section
+                        aria-labelledby="market-issue-explainer"
+                        className="mt-10"
+                    >
+                        <h2
+                            id="market-issue-explainer"
+                            className={HEADING_SECTION}
+                        >
+                            {t('explainerHeading')}
+                        </h2>
+                        <p className="mt-1 text-xs text-secondary-400">
+                            {t('explainerNote')}
+                        </p>
+                        <p className="mt-3 text-base leading-7 font-medium text-pretty text-secondary-100">
+                            {explainer.summaryKo}
+                        </p>
+                        {explainer.sections.map((section, index) => (
+                            <div
+                                key={`${section.heading}-${index}`}
+                                className="mt-5"
+                            >
+                                <h3 className="text-base font-semibold text-secondary-50">
+                                    {section.heading}
+                                </h3>
+                                <p className="mt-1 text-base leading-7 text-pretty whitespace-pre-line text-secondary-200">
+                                    {section.body}
+                                </p>
+                            </div>
+                        ))}
+                        <h3 className="mt-6 text-sm font-semibold text-secondary-300">
+                            {t('explainerSources')}
+                        </h3>
+                        <ul className="mt-1 text-sm leading-6 text-secondary-300">
+                            {explainer.sources.map(source => (
+                                <li key={source.id}>
+                                    {source.publisher},{' '}
+                                    {isHttpUrl(source.url) ? (
+                                        <a
+                                            href={source.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="rounded-sm underline decoration-secondary-600 underline-offset-2 hover:text-secondary-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                                        >
+                                            {source.title}
+                                            <span className="sr-only">
+                                                {' '}
+                                                {t('opensNewWindow')}
+                                            </span>
+                                        </a>
+                                    ) : (
+                                        source.title
+                                    )}
+                                </li>
                             ))}
                         </ul>
                     </section>
