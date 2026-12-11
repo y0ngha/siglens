@@ -501,6 +501,19 @@ describe('measureIssueReactions: 한국 시장', () => {
             expect(reactions).toEqual([]);
         });
 
+        it('첫 슬롯의 전일 대비 등락률이 -100%면 전일 종가를 역산할 수 없어 기준이 없다', () => {
+            const { reactions } = measureIssueReactions({
+                market: 'kr',
+                series: {
+                    kospi: [withChange(65, 95, -100), point(120, 90)],
+                },
+                anchor,
+                now,
+            });
+
+            expect(reactions).toEqual([]);
+        });
+
         it('슬롯이 아예 없으면 반응이 없고 닫힌 시장이다', () => {
             const { reactions, marketsClosed } = measureIssueReactions({
                 market: 'kr',
