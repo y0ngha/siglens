@@ -2,9 +2,11 @@ import { EXPLAINER_TOPICS } from '../lib/explainerTopics';
 import { resolveOfficialPublisher } from '../lib/officialPublishers';
 import {
     buildTopicQueue,
+    demandedTopicKeys,
     isCoveredByExistingGuide,
     MAX_ATTEMPTS_PER_TOPIC,
     normalizeExplainerName,
+    queryMatchesTopic,
     selectExplainerTopic,
     type ExistingGuideNames,
     type TopicQueueInput,
@@ -32,6 +34,7 @@ function input(overrides: Partial<TopicQueueInput> = {}): TopicQueueInput {
         calendarBases: ['CPI MoM', 'GDP Growth Rate QoQ'],
         existing: NONE,
         attempts: new Map(),
+        demandedKeys: new Set<string>(),
         ...overrides,
     };
 }
@@ -168,5 +171,96 @@ describe('buildTopicQueue / selectExplainerTopic', () => {
         expect(buildTopicQueue(repeated).map(item => item.key)).toEqual([
             'cpi',
         ]);
+    });
+});
+
+describe('buildTopicQueue의 가이드 검색 수요', () => {
+    it('캘린더에 없어도 수요가 있는 주제는 오르고, 캘린더만의 주제보다 앞선다', () => {
+        const queue = buildTopicQueue(
+            input({
+                calendarBases: ['CPI MoM'],
+                demandedKeys: new Set(['gdp']),
+            })
+        );
+
+        expect(queue.map(item => item.key)).toEqual(['gdp', 'cpi']);
+    });
+
+    it('수요가 있어도 이미 있는 글이거나 시도 상한에 닿았으면 빠진다', () => {
+        const covered = buildTopicQueue(
+            input({
+                calendarBases: [],
+                demandedKeys: new Set(['cpi', 'gdp']),
+                existing: { ...NONE, slugs: new Set(['cpi']) },
+                attempts: new Map([['gdp', MAX_ATTEMPTS_PER_TOPIC]]),
+            })
+        );
+
+        expect(covered).toEqual([]);
+    });
+
+    it('수요 집합이 비면 캘린더만으로 예전과 같은 순서다', () => {
+        expect(buildTopicQueue(input()).map(item => item.key)).toEqual([
+            'cpi',
+            'gdp',
+        ]);
+    });
+});
+
+describe('queryMatchesTopic', () => {
+    const cpi = topic({
+        key: 'cpi',
+        titleKo: '소비자물가지수(CPI)',
+        aliases: ['소비자물가지수', 'CPI', '미국 CPI'],
+    });
+    const payrolls = topic({
+        key: 'nonfarm-payrolls',
+        titleKo: '비농업 고용지표',
+        aliases: ['비농업 고용', 'NFP'],
+    });
+
+    it.each(['cpi 뭐야', 'CPI가 뭐예요', '미국 cpi', '소비자 물가지수란'])(
+        '%s는 CPI 주제를 가리킨다',
+        query => {
+            expect(queryMatchesTopic(query, cpi)).toBe(true);
+        }
+    );
+
+    it('낱말 일부로만 들어 있는 영문 이름은 가리키지 않는다', () => {
+        expect(queryMatchesTopic('ncpix 지표', cpi)).toBe(false);
+        expect(queryMatchesTopic('cpiabc', cpi)).toBe(false);
+    });
+
+    it('공백·하이픈 표기가 달라도 같은 이름이다', () => {
+        expect(queryMatchesTopic('nonfarm payrolls', payrolls)).toBe(true);
+        expect(queryMatchesTopic('nonfarm-payrolls', payrolls)).toBe(true);
+        expect(queryMatchesTopic('비농업고용', payrolls)).toBe(true);
+    });
+
+    it('다른 용어는 가리키지 않는다', () => {
+        expect(queryMatchesTopic('골든크로스 뜻', cpi)).toBe(false);
+    });
+});
+
+describe('demandedTopicKeys', () => {
+    it('같은 주제 키의 횟수를 합쳐 3번 이상이면 올린다', () => {
+        const keys = demandedTopicKeys([
+            { topicKey: 'cpi', count: 2 },
+            { topicKey: 'cpi', count: 1 },
+            { topicKey: 'gdp', count: 2 },
+        ]);
+
+        expect([...keys]).toEqual(['cpi']);
+    });
+
+    it('임계 바로 아래(2번)는 올리지 않고 정확히 3번은 올린다', () => {
+        expect(demandedTopicKeys([{ topicKey: 'cpi', count: 2 }]).size).toBe(0);
+        expect([...demandedTopicKeys([{ topicKey: 'cpi', count: 3 }])]).toEqual(
+            ['cpi']
+        );
+    });
+
+    it('수요가 없으면 빈 집합이다', () => {
+        expect(demandedTopicKeys([]).size).toBe(0);
     });
 });

@@ -116,6 +116,36 @@ describe('buildAgentSystemPrompt', () => {
         expect(description).toContain('never the date of `asOf`');
     });
 
+    it('경제 도구 설명은 활성 이슈의 필드와 미국 한정·링크 형식을 밝힌다', () => {
+        const description = AGENT_TOOL_SPECS.find(
+            t => t.name === 'get_economy'
+        )?.description;
+        expect(description).toContain(
+            "`activeIssues` (country 'us' only, else null)"
+        );
+        expect(description).toContain('(`title`, `summary`, `url`)');
+        expect(description).toContain('markdown link `[title](url)`');
+    });
+
+    it('몇 시부터 같이 움직였나 줄은 intradayDate로 보내고 원인은 뉴스 도구가 있을 때만 뉴스로 넘긴다', () => {
+        const rowOf = (tools: typeof AGENT_TOOL_SPECS): string | undefined =>
+            buildAgentSystemPrompt({ locale: 'ko', tools, now: NOW })
+                .split('\n')
+                .find(line => line.includes('began moving together'));
+        const withNews = rowOf(AGENT_TOOL_SPECS);
+        expect(withNews).toContain('get_macro_quotes with `intradayDate`');
+        expect(withNews).toContain('It shows when, not why');
+        expect(withNews).toContain('for the cause also call get_news');
+        const noNews = rowOf(
+            AGENT_TOOL_SPECS.filter(t => t.name !== 'get_news')
+        );
+        expect(noNews).toContain('It shows when, not why.');
+        expect(noNews).not.toContain('get_news');
+        expect(
+            rowOf(AGENT_TOOL_SPECS.filter(t => t.name !== 'get_macro_quotes'))
+        ).toBeUndefined();
+    });
+
     it('옵션 답변 규칙(맥스 페인 끌림 해석 금지·IV 이력 없는 평가 금지·센트 표기)은 get_options_summary가 있을 때만 넣는다', () => {
         expect(prompt).toContain(
             'never mention the pinning or gravitation idea that price drifts toward it'

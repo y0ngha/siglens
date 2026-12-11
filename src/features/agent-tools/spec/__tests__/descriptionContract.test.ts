@@ -87,6 +87,14 @@ const KNOWN_UNDESCRIBED: Readonly<Record<string, readonly string[]>> = {
         'tradingPlans',
         'trendNote',
     ],
+    // 하루 모드(`intradayDate`) 결과의 되풀이·덜어낸 수·오류 필드. 설명은 `episodes`·`slots`·`rule`·`coverage`와 쓰는 법만 다룬다.
+    get_macro_quotes: [
+        'date',
+        'episodesOmitted',
+        'retentionDays',
+        'slotsOmitted',
+        'window',
+    ],
     get_market_overview: ['indices'],
     get_my_portfolio: ['count', 'stalePriceCount', 'totals', 'weightScope'],
     get_my_watchlist: ['count', 'items', 'stalePriceCount'],

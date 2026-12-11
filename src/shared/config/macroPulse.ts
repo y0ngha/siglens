@@ -60,3 +60,60 @@ export const MACRO_SLOT_MS = MACRO_SLOT_MINUTES * MS_PER_MINUTE;
 export const MACRO_SNAPSHOT_RETENTION_DAYS = 30;
 export const MACRO_SNAPSHOT_RETENTION_MS =
     MACRO_SNAPSHOT_RETENTION_DAYS * MS_PER_DAY;
+
+/**
+ * 거시 지표 15분 슬롯의 "같이 움직였나" 판정 기준(`findCoMovements`). 슬롯 하나와 바로 앞 슬롯의 가격 변화를
+ * 지표마다 자기 임계값과 견주고, 임계값을 넘은 지표가 `CO_MOVE_MIN_INSTRUMENTS`개 이상이면서
+ * `CO_MOVE_MIN_GROUPS`개 이상의 묶음에 걸쳐 있으면 "같이 움직인 슬롯"이다. 지수와 선물처럼 한 묶음 안에서
+ * 같이 움직이는 것은 당연해서 묶음 수를 함께 본다.
+ *
+ * 임계값은 15분 변화 기준이다: `pct`는 %, `bp`는 베이시스포인트(금리). 모두 **잠정값**이다: 평온한 날 15분 변동폭
+ * 표준편차(σ)의 대략 2배(2σ)를 어림해 잡았고(예: 달러지수 0.15%, 변동성지수 4% = 지수 20일 때 약 0.8포인트, 금리 2.5bp)
+ * 실측한 분포가 아니다. 쌓인 15분 스냅샷으로 지표별 σ를 재면 그 값으로 바꾼다. 값은 도구 결과에 그대로 실려 모델이
+ * 기준을 함께 말한다. 평온한 날 0슬롯, 큰 사건일에 5슬롯 이하가 나오는지는 `coMovement.test.ts`가 지킨다.
+ */
+export const CO_MOVE_MIN_INSTRUMENTS = 3;
+export const CO_MOVE_MIN_GROUPS = 2;
+
+export type MacroGroup =
+    | 'equity'
+    | 'rates'
+    | 'volatility'
+    | 'gold'
+    | 'crypto'
+    | 'oil'
+    | 'gas'
+    | 'dollar';
+
+interface CoMoveRule {
+    group: MacroGroup;
+    /** 이 값(`macroChangeUnit` 단위의 절대 변화) 이상이면 임계값을 넘은 것이다. */
+    threshold: number;
+}
+
+export const CO_MOVE_RULES: Record<MacroInstrument, CoMoveRule> = {
+    '^GSPC': { group: 'equity', threshold: 0.2 },
+    '^DJI': { group: 'equity', threshold: 0.2 },
+    '^IXIC': { group: 'equity', threshold: 0.25 },
+    '^RUT': { group: 'equity', threshold: 0.3 },
+    '^NDX': { group: 'equity', threshold: 0.25 },
+    'ES=F': { group: 'equity', threshold: 0.2 },
+    'NQ=F': { group: 'equity', threshold: 0.25 },
+    '^VIX': { group: 'volatility', threshold: 4 },
+    GCUSD: { group: 'gold', threshold: 0.3 },
+    BTCUSD: { group: 'crypto', threshold: 0.8 },
+    '^TNX': { group: 'rates', threshold: 2.5 },
+    '2YY=F': { group: 'rates', threshold: 2.5 },
+    'DX-Y.NYB': { group: 'dollar', threshold: 0.15 },
+    'KRW=X': { group: 'dollar', threshold: 0.2 },
+    'CL=F': { group: 'oil', threshold: 0.6 },
+    'NG=F': { group: 'gas', threshold: 1.2 },
+};
+
+/**
+ * 앞 슬롯과의 시세 시각 차이가 이보다 크면 그 변화는 "움직임"이 아니라 휴장 뒤 갭이라 건너뛴다(개장 슬롯에서 지수가
+ * 모두 한꺼번에 튀는 것으로 읽히지 않게).
+ */
+export const CO_MOVE_MAX_QUOTE_GAP_MINUTES = 60;
+export const CO_MOVE_MAX_QUOTE_GAP_MS =
+    CO_MOVE_MAX_QUOTE_GAP_MINUTES * MS_PER_MINUTE;

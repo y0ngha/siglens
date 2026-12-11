@@ -229,7 +229,38 @@ describe('AGENT_TOOL_SPECS', () => {
             true
         );
         expect(validateArgs(schema, { instruments: ['CL=F'] }).ok).toBe(false);
-        expect(validateArgs(schema, {}).ok).toBe(false);
+    });
+
+    it('get_macro_quotes는 하루 모드 인자(intradayDate, 허용된 timeZone)만 받고 instruments 없이도 통과한다', () => {
+        const schema = defined(findToolSpec('get_macro_quotes')).inputSchema;
+        expect(
+            validateArgs(schema, {
+                intradayDate: '2026-12-10',
+                timeZone: 'America/New_York',
+            }).ok
+        ).toBe(true);
+        expect(
+            validateArgs(schema, {
+                intradayDate: '2026-12-10',
+                timeZone: 'Europe/London',
+            }).ok
+        ).toBe(false);
+        expect(validateArgs(schema, { intradayDate: 20261210 }).ok).toBe(false);
+    });
+
+    it('get_macro_quotes 설명은 하루 모드의 인자·보관 한도·계산 필드·원인과 구분하는 말을 담는다', () => {
+        const d = findToolSpec('get_macro_quotes')?.description ?? '';
+        for (const term of [
+            'Intraday mode',
+            '`intradayDate`',
+            'date_out_of_retention',
+            'found by code',
+            '`episodes`',
+            '`local`',
+            'show when, not why',
+            'not that nothing moved',
+        ])
+            expect(d).toContain(term);
     });
 
     it('get_macro_quotes 설명은 근월물·지연·롤오버·ETF 대체 금지를 담고 상한 숫자를 상수에서 가져온다', () => {

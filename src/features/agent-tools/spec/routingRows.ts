@@ -277,6 +277,12 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
             }.`,
     },
     {
+        // 하루 모드 줄: 원인 질문(왜)은 뉴스 줄이 맡고, 이 줄은 "몇 시부터 같이 움직였나"만 맡는다.
+        requires: ['get_macro_quotes'],
+        text: available =>
+            `Which hour of a given day several markets began moving together (몇 시부터 같이 움직였어, 밤사이 몇 시에 한꺼번에 빠졌어) → get_macro_quotes with \`intradayDate\` (the day asked; Asia/Seoul unless they name New York time) instead of \`instruments\`. It shows when, not why${available.has('get_news') ? ': for the cause also call get_news' : ''}.`,
+    },
+    {
         requires: ['get_economy'],
         text: "Interest rates, Fed/FOMC, inflation (CPI), jobs, GDP, Treasury yields or the economic calendar → get_economy. For South Korea (Bank of Korea / 한국은행, Korean rates, inflation, jobs, exports, Korean government bonds / 국고채 or the Korean economic calendar) pass country 'kr'; when the question names no country, use the US. For a date outside its calendar's `coverage`, call get_economy again with `from`/`to` and the same country before saying SIGLENS has no such date.",
     },

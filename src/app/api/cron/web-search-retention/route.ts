@@ -2,7 +2,9 @@ import { constants } from 'node:http2';
 import { DrizzleChatConversationRepository } from '@/entities/chat-conversation/api';
 import { stripExpiredWebSearchBodies } from '@/entities/chat-conversation/server/stripExpiredWebSearchBodies';
 import { DrizzleGuestChatLogRepository } from '@/entities/guest-chat-log/api';
+import { DrizzleGuideTopicDemandRepository } from '@/entities/guide-topic-demand/api/guideTopicDemandRepository';
 import { GUEST_CHAT_LOG_RETENTION_SECONDS } from '@/shared/config/guestChatLog';
+import { GUIDE_TOPIC_DEMAND_RETENTION_MS } from '@/shared/config/guideTopicDemand';
 import { MS_PER_MINUTE, MS_PER_SECOND } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
@@ -29,6 +31,8 @@ const WEB_SEARCH_RETENTION_DEADLINE_MS = 3 * MS_PER_MINUTE;
  * 같은 실행이 비회원 대화 기록(`guest_chat_turns`)에서 `GUEST_CHAT_LOG_RETENTION_DAYS`(90일)가 지난 행도 지운다
  * (`DELETE`는 멱등이라 겹쳐 돌아도 같다). 두 일은 서로 독립이다 — 한쪽이 실패해도 다른 쪽은 돈다. 저장 스위치
  * (`GUEST_CHAT_LOG_ENABLED`)가 꺼져 있어도 이미 쌓인 행은 기한이 되면 지운다.
+ * 같은 실행이 가이드 용어 수요(`guide_topic_demand`, 주제 키와 시각만)에서 `GUIDE_TOPIC_DEMAND_RETENTION_DAYS`(90일)가 지난 행도
+ * 지운다. 앞의 두 일과 독립이라 한쪽이 실패해도 나머지는 돈다.
  * 첫 운영 실행은 기존 행을 건드리므로 배포 때 사용자 확인 뒤에 한 번 수동으로 부른다(스케줄 등록도 그 뒤).
  */
 export async function PATCH(request: Request): Promise<Response> {
@@ -74,6 +78,23 @@ export async function PATCH(request: Request): Promise<Response> {
             } catch (error) {
                 console.error(
                     '[guest-chat-log] prune failed:',
+                    redactDbErrorForLog(error)
+                );
+            }
+            try {
+                const { db } = getDatabaseClient();
+                const pruned = await new DrizzleGuideTopicDemandRepository(
+                    db
+                ).pruneBefore(
+                    new Date(Date.now() - GUIDE_TOPIC_DEMAND_RETENTION_MS)
+                );
+                console.log(
+                    '[guide-topic-demand] prune done:',
+                    JSON.stringify({ pruned })
+                );
+            } catch (error) {
+                console.error(
+                    '[guide-topic-demand] prune failed:',
                     redactDbErrorForLog(error)
                 );
             }

@@ -7,6 +7,7 @@ import {
     futureWindowEnd,
 } from '@/entities/economy/lib/calendarWindow';
 import { normalizeIndicatorName } from '@/entities/economy/lib/indicatorNameKo';
+import { DrizzleGuideTopicDemandRepository } from '@/entities/guide-topic-demand/api/guideTopicDemandRepository';
 import { GUIDE_CACHE_TAG } from '@/entities/guide/api';
 import {
     createExplainerAudit,
@@ -15,6 +16,7 @@ import {
 import { fetchOfficialSource } from '@/entities/macro-explainer/api/fetchOfficialSource';
 import { DrizzleGeneratedGuideRepository } from '@/entities/macro-explainer/api/generatedGuideRepository';
 import { EXPLAINER_TOPICS } from '@/entities/macro-explainer/lib/explainerTopics';
+import { GUIDE_TOPIC_DEMAND_WINDOW_MS } from '@/shared/config/guideTopicDemand';
 import { getDatabaseClient } from '@/shared/db/client';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import type { ExplainerDeps } from './runExplainer';
@@ -47,6 +49,10 @@ export function createExplainerDeps(): ExplainerDeps {
                 ),
             ];
         },
+        loadTopicDemand: now =>
+            new DrizzleGuideTopicDemandRepository(db).countSince(
+                new Date(now.getTime() - GUIDE_TOPIC_DEMAND_WINDOW_MS)
+            ),
         fetchSource: url => fetchOfficialSource(url),
         runExplainer: runMacroExplainer,
         createAudit: sources => createExplainerAudit(sources),

@@ -1931,6 +1931,27 @@ export const explainerAttempts = pgTable('explainer_attempts', {
 });
 
 /**
+ * 가이드 용어 수요 — `get_guide`가 못 찾은 질의가 사람이 고른 용어 해설 주제(`EXPLAINER_TOPICS`)에 닿을 때 그 주제 한 건당
+ * 한 행. 용어 해설 주제 대기열(`buildTopicQueue`)이 반복해서 찾는 주제를 후보로 삼는 데만 쓴다. 저장하는 것은 주제 키와
+ * 시각뿐이다: 질의 글자·사용자·대화·IP는 쓰지 않고, 어떤 주제에도 닿지 않은 질의는 행을 만들지 않는다. 사용자가 입력한
+ * 글을 저장하지 않으므로 개인정보 처리방침에 더할 항목이 없다. 90일이 지난 행은 보존 크론(`web-search-retention`)이 지운다.
+ */
+export const guideTopicDemand = pgTable(
+    'guide_topic_demand',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        topicKey: text('topic_key').notNull(),
+        createdAt: timestamp('created_at', { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+    },
+    table => [
+        // 기간 범위 집계(최근 30일)와 90일 보존 삭제가 모두 시간 범위다.
+        index('guide_topic_demand_created_at_idx').on(table.createdAt),
+    ]
+);
+
+/**
  * 가이드 항목의 로케일별 본문 — (slug, locale)당 한 행.
  *
  * `content_hash`(frontmatter+본문 sha256)는 시드가 바뀐 행만 upsert하려는 비교용이다.

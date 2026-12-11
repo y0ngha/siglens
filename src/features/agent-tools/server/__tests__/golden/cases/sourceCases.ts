@@ -1,4 +1,8 @@
-import { fakes } from '@/features/agent-tools/server/__tests__/golden/boundary';
+import type { MacroSnapshotRow } from '@/entities/macro-snapshot/model';
+import {
+    fakes,
+    world,
+} from '@/features/agent-tools/server/__tests__/golden/boundary';
 import {
     analystViews,
     companyFilings,
@@ -243,6 +247,49 @@ function arrangeMacro(failingDaily: readonly string[] = []): void {
     );
 }
 
+/** 하루 모드 골든의 "지금": 한국 시간 12월 11일 11:00(미국 장 마감 뒤). */
+const INTRADAY_NOW = '2026-12-11T02:00:00.000Z';
+const SLOT_MS = 15 * 60_000;
+/** 2026-12-10 한국 시간 하루의 시작(= 12-09 15:00Z). */
+const KST_DAY_START = Date.parse('2026-12-09T15:00:00.000Z');
+
+/**
+ * 하루치 15분 슬롯 행. `step`은 슬롯 번호에서 지표별 직전 대비 배율을 정한다 — 같이 크게 움직이는 구간과 조용한 구간을
+ * 만든다. 가격은 소수점이 긴 실측 모양이다(반올림 단계가 빠지면 드러난다).
+ */
+function macroDayRows(
+    slots: number,
+    step: (slot: number, instrument: string) => number
+): MacroSnapshotRow[] {
+    const base: Record<string, number> = {
+        '^GSPC': 6012.345678,
+        '^VIX': 17.123456,
+        'CL=F': 70.432198,
+        'DX-Y.NYB': 105.213457,
+        '^TNX': 4.2813,
+        GCUSD: 2712.918273,
+        BTCUSD: 98123.4567,
+    };
+    const price = new Map(Object.entries(base));
+    return Array.from({ length: slots }, (_, slot) =>
+        Object.keys(base).map((instrument): MacroSnapshotRow => {
+            const next =
+                (price.get(instrument) ?? 0) *
+                (slot === 0 ? 1 : step(slot, instrument));
+            price.set(instrument, next);
+            const slotAt = new Date(KST_DAY_START + slot * SLOT_MS);
+            return {
+                slotAt,
+                instrument,
+                price: next,
+                changePct: null,
+                quoteAt: slotAt,
+                source: 'yahoo',
+            };
+        })
+    ).flat();
+}
+
 export const macroQuotesCases: GoldenCase[] = [
     {
         tool: 'get_macro_quotes',
@@ -289,9 +336,56 @@ export const macroQuotesCases: GoldenCase[] = [
     },
     {
         tool: 'get_macro_quotes',
+        name: 'neither-instruments-nor-intraday-date',
+        now: CLOCKS.usOpen,
+        args: {},
+    },
+    {
+        tool: 'get_macro_quotes',
         name: 'no-valid-instruments',
         now: CLOCKS.usOpen,
         args: { instruments: ['bitcoin'] },
+    },
+    {
+        tool: 'get_macro_quotes',
+        name: 'intraday-co-move-kst',
+        now: INTRADAY_NOW,
+        args: { intradayDate: '2026-12-10' },
+        arrange: () => {
+            // 슬롯 4~5(KST 01:00~01:15)에 주가·변동성·유가·달러·금리가 함께 움직인다.
+            world.macroRows = macroDayRows(12, (slot, instrument) => {
+                if (slot !== 4 && slot !== 5) return 1;
+                const move: Record<string, number> = {
+                    '^GSPC': 0.9965,
+                    '^VIX': 1.07,
+                    'CL=F': 0.994,
+                    'DX-Y.NYB': 1.0018,
+                    '^TNX': 1.007,
+                };
+                return move[instrument] ?? 1;
+            });
+        },
+    },
+    {
+        tool: 'get_macro_quotes',
+        name: 'intraday-new-york-quiet-day',
+        now: INTRADAY_NOW,
+        args: { intradayDate: '2026-12-10', timeZone: 'America/New_York' },
+        arrange: () => {
+            world.macroRows = macroDayRows(8, () => 1.0004);
+        },
+    },
+    {
+        tool: 'get_macro_quotes',
+        name: 'intraday-no-snapshots',
+        now: INTRADAY_NOW,
+        args: { intradayDate: '2026-12-10' },
+    },
+    {
+        tool: 'get_macro_quotes',
+        name: 'intraday-out-of-retention',
+        now: INTRADAY_NOW,
+        args: { intradayDate: '2026-10-01' },
     },
 ];
 

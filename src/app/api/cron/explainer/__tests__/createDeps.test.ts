@@ -1,6 +1,7 @@
 const mocks = vi.hoisted(() => ({
     db: { marker: 'db' },
     listInRange: vi.fn(),
+    countSince: vi.fn(),
     revalidateTag: vi.fn(),
     fetchOfficialSource: vi.fn(),
     createExplainerAudit: vi.fn(),
@@ -18,6 +19,11 @@ vi.mock('@/shared/email/operatorNotifier', () => ({ notifyOperator: vi.fn() }));
 vi.mock('@/entities/economy/api/economicCalendarRepository', () => ({
     DrizzleEconomicCalendarRepository: vi.fn().mockImplementation(function () {
         return { listInRange: mocks.listInRange };
+    }),
+}));
+vi.mock('@/entities/guide-topic-demand/api/guideTopicDemandRepository', () => ({
+    DrizzleGuideTopicDemandRepository: vi.fn().mockImplementation(function () {
+        return { countSince: mocks.countSince };
     }),
 }));
 vi.mock('@/entities/macro-explainer/api/fetchOfficialSource', () => ({
@@ -112,5 +118,18 @@ describe('createExplainerDeps', () => {
         expect(from).toBe('2026-12-13');
         expect(country).toBe('US');
         expect(to > from).toBe(true);
+    });
+
+    it('가이드 용어 수요는 지금부터 30일 전 이후의 것을 읽는다', async () => {
+        mocks.countSince.mockResolvedValue([{ topicKey: 'cpi', count: 4 }]);
+
+        const demand = await createExplainerDeps().loadTopicDemand(
+            new Date('2026-12-14T04:30:00Z')
+        );
+
+        expect(demand).toEqual([{ topicKey: 'cpi', count: 4 }]);
+        expect(mocks.countSince).toHaveBeenCalledWith(
+            new Date('2026-11-14T04:30:00Z')
+        );
     });
 });

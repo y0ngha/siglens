@@ -1,4 +1,5 @@
 import 'server-only';
+import { recordGuideTopicDemand } from '@/entities/guide-topic-demand/api/recordGuideTopicDemand';
 import { loadGuideCatalog } from '@/entities/guide/api';
 import { termsFirst } from '@/entities/guide/lib/termsFirst';
 import type { GuideEntry } from '@/entities/guide/types';
@@ -6,6 +7,7 @@ import type { ToolExecutor } from '@/features/agent-tools/model';
 import { localePath, type Locale } from '@/shared/i18n/locales';
 import { guideEntryPath } from '@/shared/lib/guidePaths';
 import { searchGuide } from '@/shared/lib/guideSearch';
+import { logToolDegrade } from '@/shared/lib/logToolDegrade';
 import { SITE_URL } from '@/shared/lib/seo';
 
 /** 최상위 일치 1건의 본문 상한(문자). 문단 경계에서 자른다. */
@@ -80,12 +82,25 @@ function fallbackLanguage(entry: GuideEntry): { language?: 'ko' } {
 }
 
 /**
+ * 못 찾은 질의를 용어 해설 주제 대기열의 수요 신호로 남긴다. 저장되는 것은 큐레이션 주제 키뿐이라 질의 글자는 남지 않는다. 기록이 실패해도 답은 막지
+ * 않는다 — 실패는 로그로만 남긴다.
+ */
+async function recordMiss(query: string): Promise<void> {
+    try {
+        await recordGuideTopicDemand(query);
+    } catch (error) {
+        logToolDegrade('get_guide', 'record search miss', error);
+    }
+}
+
+/**
  * `get_guide` — SIGLENS 차트 가이드(캔들·차트 패턴·보조지표·전략 용어 항목과 질문형 실전 가이드) 검색.
  *
  * 허브 검색 UI와 같은 `searchGuide`를 쓴다. 최상위 1건만 본문을 싣고 나머지 최대 2건은
  * 제목·요약·url만 — 도구 결과 상한 안에서 모델이 근거를 인용하고 링크를 걸 수 있게 한다.
  * 요청 로케일의 번역이 없으면 카탈로그가 ko 내용으로 채워 준다. 종목·계정과 무관한 공개
- * 콘텐츠라 게스트에게도 열려 있다.
+ * 콘텐츠라 게스트에게도 열려 있다. 아무것도 찾지 못한 질의가 큐레이션 용어 해설 주제에 닿으면 그 주제 키만 `guide_topic_demand`에
+ * 기록해 반복되는 용어를 해설 대기열 후보로 올린다.
  */
 export const getGuideTool: ToolExecutor = async (args, ctx) => {
     const query = typeof args.query === 'string' ? args.query.trim() : '';
@@ -105,6 +120,7 @@ export const getGuideTool: ToolExecutor = async (args, ctx) => {
     const asOf = new Date().toISOString();
 
     if (best === undefined) {
+        await recordMiss(query);
         return { asOf, source: 'siglens-guide', found: false, others: [] };
     }
 

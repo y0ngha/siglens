@@ -381,6 +381,22 @@ vi.mock(
             importOriginal
         )
 );
+vi.mock(
+    '@/entities/macro-snapshot/api/macroSnapshotRepository',
+    importOriginal =>
+        mockedModule(
+            '@/entities/macro-snapshot/api/macroSnapshotRepository',
+            importOriginal
+        )
+);
+vi.mock(
+    '@/entities/guide-topic-demand/api/recordGuideTopicDemand',
+    importOriginal =>
+        mockedModule(
+            '@/entities/guide-topic-demand/api/recordGuideTopicDemand',
+            importOriginal
+        )
+);
 vi.mock('@/entities/seo-snapshot/api', importOriginal =>
     mockedModule('@/entities/seo-snapshot/api', importOriginal)
 );

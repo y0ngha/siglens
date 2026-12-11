@@ -163,9 +163,25 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   coming up this week" example) were reverted on review, so the tool specs
  *   measure 80,898 chars of JSON. Tool specs budget 80,700 -> 80,900 (the
  *   minimum that fits; nothing left to trim without dropping an instruction).
+ * - 2026-12-11 (toolset 2026-12-11.6): `get_macro_quotes` gains an intraday mode
+ *   (`intradayDate`, `timeZone`: the 15-minute slots where several instruments
+ *   moved together past their thresholds, computed by code) with its routing
+ *   row, and `get_economy` gains `activeIssues` (up to three, `title`,
+ *   `summary`, `url`; 'us' only). Measured: ko guest 62,127 -> 62,410 (the
+ *   routing row, trimmed once to its shortest wording that keeps the `intradayDate`
+ *   pointer, the zone default and the "when, not why" limit); tool specs 80,898
+ *   -> 82,248 chars of JSON (the mode's description and two schema properties,
+ *   trimmed once: the instrument list moved into the result's `rule.instruments`; plus the call-shape sentence).
+ *   No existing instruction was trimmed. System prompt budget 62,200 -> 62,500,
+ *   tool specs budget 80,900 -> 82,350 (measured 82,324 with the one-sentence
+ *   call-shape fix below). Why raise rather than trim: both additions
+ *   answer questions the tools could not answer before ("when did markets move
+ *   together today", "which issues are active"), and the raise is additions-only —
+ *   the one extra sentence ("give either `instruments` or `intradayDate`") closes
+ *   a call shape that was silently ambiguous.
  */
-const SYSTEM_PROMPT_CHAR_BUDGET = 62_200;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 80_900;
+const SYSTEM_PROMPT_CHAR_BUDGET = 62_500;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 82_350;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_000;
 const FLOOR_SLACK = 2_000;
 

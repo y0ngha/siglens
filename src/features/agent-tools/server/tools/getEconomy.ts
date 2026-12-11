@@ -33,6 +33,7 @@ import { macroBriefingDayKey } from '@/entities/economy/lib/macroBriefingDayKey'
 import type { CalendarCountry } from '@/entities/economy/model';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { readOutlookField } from '@/features/agent-tools/server/data/expectationsOutlook';
+import { readActiveIssuesField } from '@/features/agent-tools/server/data/marketContentLinks';
 import {
     ECONOMY_CALENDAR_DEFAULT_DAYS,
     ECONOMY_CALENDAR_FETCH_PAD_DAYS,
@@ -488,6 +489,8 @@ async function koreanEconomy(
         note: KR_DATE_NOTE,
         // The expectations outlook covers US events only; null keeps the field's shape the same as the US result.
         outlook: null,
+        // 활성 이슈는 미국 시장 이슈라 한국 결과에는 싣지 않는다(키 모양은 같게 둔다).
+        activeIssues: null,
         indicators: cards.map(card => {
             // `changeFromPrevious` is a raw subtraction of two releases — round
             // it like the US deltas so float noise never reaches the answer.
@@ -576,15 +579,18 @@ export const getEconomyTool: ToolExecutor = async (args, _ctx, runtime) => {
     if (country === CALENDAR_COUNTRY_KR)
         return koreanEconomy(defaultRange, now, countryLabel);
     // `getFreshTreasuryRates` never rejects (degrades to `null`).
-    const [snapshot, freshTreasury, calendar, outlook] = await Promise.all([
-        getEconomySnapshotStatic().catch((error: unknown) => {
-            logToolDegrade('get_economy', 'economy snapshot', error);
-            return null;
-        }),
-        getFreshTreasuryRates(),
-        readCalendar(CALENDAR_COUNTRY, defaultRange, now, new Date(now)),
-        readOutlookField('get_economy', runtime),
-    ]);
+    const [snapshot, freshTreasury, calendar, outlook, activeIssues] =
+        await Promise.all([
+            getEconomySnapshotStatic().catch((error: unknown) => {
+                logToolDegrade('get_economy', 'economy snapshot', error);
+                return null;
+            }),
+            getFreshTreasuryRates(),
+            readCalendar(CALENDAR_COUNTRY, defaultRange, now, new Date(now)),
+            readOutlookField('get_economy', runtime),
+            // 지금 시장을 움직이는 공개 이슈(최대 3건, 사이트 안 링크). 시장 개요와 같은 읽기라 LLM·외부 호출이 없다.
+            readActiveIssuesField('get_economy'),
+        ]);
     // The calendar no longer comes from the snapshot, so a snapshot outage
     // still answers "when is the next FOMC?".
     if (!snapshot)
@@ -637,6 +643,7 @@ export const getEconomyTool: ToolExecutor = async (args, _ctx, runtime) => {
         treasury: treasuryView(pickTreasury(snapshot.treasury, freshTreasury)),
         calendar: calendar ?? snapshotCalendarBlock(snapshot, today, now),
         outlook,
+        activeIssues,
         briefing: briefing && {
             summary: briefing.summary,
             regime: briefing.regime,
