@@ -1,0 +1,80 @@
+name: Master cache snapshot
+
+# master에 병합될 때마다 PR이 읽을 캐시를 master 범위에 남긴다. 다시 판정하는 게 아니라 캐시를 잇는 일이다.
+#
+# 왜 필요한가: PR은 자기 브랜치와 master 범위의 Actions cache만 읽는다. ci.yml·e2e.yml은 pull_request로만 돌므로
+# master 범위를 채우는 것은 하루 한 번 도는 야간 실행(nightly.yml)뿐이었다. 그 사이에 core를 올리는 병합이
+# 들어오면 yarn.lock이 모든 판정 키와 빌드 캐시 키에 들어가므로 PR의 첫 실행이 전부 콜드로 떨어졌다
+# (2026-12-11 실측: core 3.10·3.11 병합 뒤 PR 첫 실행 6건이 판정 재사용 0, e2e 빌드 캐시 미스 4건).
+#
+# 무엇을 돌리나: 필요한 것만 돈다.
+#   - 단위 테스트(ci.yml snapshot): master에 남은 판정·모듈 캐시를 이어 받아 **키가 바뀐 테스트만** 돌리고 다시
+#     저장한다. 정적 검사는 돌리지 않는다. 보통 병합은 몇십 개, core를 올린 병합은 전부다.
+#   - e2e 빌드(e2e.yml snapshot): 샤드 하나에서 빌드만 하고 Turbopack 캐시를 저장한다. 브라우저 설치와 테스트는 없다.
+# 같은 워크플로를 workflow_call로 부르므로 PR 경로와 갈리지 않는다.
+#
+# 병합이 연달아 들어오면 가장 최근 master의 캐시만 의미가 있으므로 앞선 실행은 취소한다.
+#
+# 받아들인 한계: 야간 실행(fresh)과 겹치면, 야간 저장 전에 시작해 그 뒤에 끝난 스냅샷이 야간 이전 판정을 이어
+# 더 새로운 항목으로 저장해 그날의 야간 재판정을 덮을 수 있다. 야간과 같은 concurrency 그룹으로 묶으면 대기 중인
+# 야간 실행이 뒤에 온 스냅샷으로 교체될 수 있어(GitHub은 그룹마다 대기 실행을 하나만 둔다) 묶지 않는다. 야간은
+# KST 03:00이라 병합과 겹치는 일이 드물고, 덮여도 다음 날 야간이 다시 비운다.
+# 실패해도 머지를 막지 않는다(PR 게이트가 아니다). 진짜 회귀 판정은 PR CI와 야간 실행이 한다.
+on:
+    push:
+        branches: [master]
+        paths-ignore:
+            - '**.md'
+            - 'docs/**'
+    workflow_dispatch:
+
+# 호출되는 워크플로의 잡이 요청하는 권한의 상한이다(nightly.yml과 같다). prune 잡은 캐시를 지우려고 actions: write를 쓴다.
+permissions:
+    contents: read
+    pull-requests: read
+    actions: write
+
+concurrency:
+    group: master-snapshot
+    cancel-in-progress: true
+
+jobs:
+    ci:
+        uses: ./.github/workflows/ci.yml
+        with:
+            snapshot: true
+        secrets: inherit
+
+    e2e:
+        uses: ./.github/workflows/e2e.yml
+        with:
+            snapshot: true
+        secrets: inherit
+
+    # 스냅샷이 병합마다 새 항목을 남긴다(빌드 캐시는 압축해 ~380MB). PR은 가장 최근 것만 읽으므로 master의 옛
+    # 항목을 접두사마다 최근 두 개만 남기고 지운다. 하나 더 남기는 것은 지금 저장 중이거나 막 저장한 것과 겹칠 때를
+    # 위한 여유다. 저장소 캐시 한도(10GB)를 넘으면 GitHub이 오래 안 쓴 항목부터 지워 다른 캐시까지 밀려난다.
+    prune:
+        needs: [ci, e2e]
+        if: always()
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            actions: write
+        steps:
+            - name: Prune old master snapshot caches
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  for prefix in next-build-v1- vitest-modules-v1- test-verdicts-v1-; do
+                      if ! keys="$(gh cache list --repo "$GITHUB_REPOSITORY" --ref refs/heads/master --key "$prefix" \
+                          --sort created_at --order desc --limit 100 --json key --jq '.[].key')"; then
+                          echo "::warning::could not list caches for ${prefix}; skipped"
+                          continue
+                      fi
+                      stale="$(printf '%s\n' "$keys" | grep -vx -e '' | tail -n +3 || true)"
+                      for key in $stale; do
+                          echo "delete $key"
+                          gh cache delete "$key" --repo "$GITHUB_REPOSITORY" --ref refs/heads/master || true
+                      done
+                  done
