@@ -5,6 +5,7 @@ import {
     buildDailyMetadata,
 } from '@/app/[locale]/market/daily/_lib/dailyMetadata';
 import { resolveArticle } from '@/app/[locale]/market/daily/_lib/resolveArticle';
+import { resolveRelatedGuides } from '@/app/[locale]/market/daily/_lib/resolveRelatedGuides';
 import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
 import { isArticleIndexable } from '@/entities/market-article/lib/isArticleIndexable';
 import { loadPublicIssueSlugSet } from '@/entities/market-issue/api/marketIssueStaticCache';
@@ -92,7 +93,7 @@ export default async function MarketDailyArticleRoute({
     }
     const { article } = resolved;
 
-    const [t, tSeo, publicIssueSlugs] = await Promise.all([
+    const [t, tSeo, publicIssueSlugs, relatedGuides] = await Promise.all([
         getTranslations({
             locale: DEFAULT_LOCALE,
             namespace: 'views.market-daily',
@@ -103,6 +104,11 @@ export default async function MarketDailyArticleRoute({
         }),
         // 글에 박제된 이슈 링크가 아직 열리는지 가르는 현재 공개 목록(24시간 캐시, 요청마다 DB를 읽지 않는다).
         loadPublicIssueSlugSet(),
+        // 발표된 지표와 다음 일정의 지표 이름이 맞는 용어 해설(공개된 것만, 24시간 데이터 캐시).
+        resolveRelatedGuides([
+            ...article.data.releasedToday,
+            ...article.data.nextSession.economic,
+        ]),
     ]);
     // AP-1은 선택적 보강의 읽기 실패로 revalidate를 낮추지 않게 하지만 여기는 일부러 낮춘다. 이슈 공개 목록을 못 읽은 렌더는
     // 글의 이슈 링크를 전부 닫은 채 굳는데, 링크가 사라지는 것은 사용자에게 보이는 손실이라 곧 복구되도록 재생성 주기를
@@ -133,6 +139,7 @@ export default async function MarketDailyArticleRoute({
                 locale={locale}
                 article={article}
                 publicIssueSlugs={publicIssueSlugs}
+                relatedGuides={relatedGuides}
             />
         </>
     );

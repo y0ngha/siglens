@@ -117,6 +117,15 @@ export interface AlertSourceDeps {
     readonly loadMarketWrapArticle?: (
         sessionDate: string
     ) => Promise<MarketArticleRecord | null>;
+    /**
+     * 아침 메일이 싣기 전에 마감 글의 국채 표를 한 번 새로 고친다(재무부 당일 금리는 미국 저녁에 올라와, 글을 만든 뒤에야 세션
+     * 날짜 값이 생길 수 있다). 새로 고친 글을 돌려주고, 바꿀 것이 없으면 받은 글 그대로다. 던지면 호출자가 원래 글로 보낸다.
+     * 없으면(공개 전 구성) 갱신하지 않는다.
+     */
+    readonly refreshMarketWrapTreasury?: (
+        article: MarketArticleRecord,
+        now: Date
+    ) => Promise<MarketArticleRecord>;
 }
 
 /** 저장된 분석 한 건: 만든 시각과 `analysis_history.result` 그대로의 본문(모양은 코어가 읽는다). */
@@ -182,6 +191,28 @@ export function expectedMarketWrapSession(now: Date): string | null {
     return session === zonedDate(now, spec.timeZone) ? session : null;
 }
 
+/**
+ * 메일이 싣는 글. 국채 표를 새로 고칠 수 있으면 고친 글이고, 고치지 못하면(던짐·공급자 지연) 원래 글이다 — 갱신 실패가 아침
+ * 메일을 막지 않는다(서술은 그대로고 표의 국채 줄만 하루 앞선 값일 수 있다).
+ */
+async function refreshedTreasury(
+    deps: Pick<AlertSourceDeps, 'refreshMarketWrapTreasury'>,
+    article: MarketArticleRecord,
+    now: Date
+): Promise<MarketArticleRecord> {
+    const refresh = deps.refreshMarketWrapTreasury;
+    if (refresh === undefined) return article;
+    try {
+        return await refresh(article, now);
+    } catch (error) {
+        console.error(
+            '[mail-alert] market wrap treasury refresh failed',
+            redactDbErrorForLog(error)
+        );
+        return article;
+    }
+}
+
 export type MarketWrapSource =
     /** 오늘 아침엔 시장 요약이 없다(일·월 아침, 휴장). 기다릴 것도 없다. */
     | { readonly status: 'none' }
@@ -195,7 +226,10 @@ export type MarketWrapSource =
  * 최종 슬롯은 이 섹션 없이 보낸다.
  */
 export async function loadMarketWrapSource(
-    deps: Pick<AlertSourceDeps, 'loadMarketWrapArticle'>,
+    deps: Pick<
+        AlertSourceDeps,
+        'loadMarketWrapArticle' | 'refreshMarketWrapTreasury'
+    >,
     now: Date
 ): Promise<MarketWrapSource> {
     const sessionDate = expectedMarketWrapSession(now);
@@ -211,7 +245,9 @@ export async function loadMarketWrapSource(
         ) {
             return { status: 'not_ready' };
         }
-        const item = buildMarketWrapMailItem(article);
+        const item = buildMarketWrapMailItem(
+            await refreshedTreasury(deps, article, now)
+        );
         // 표 줄도 요약도 없으면 싣을 내용이 없다. 빈 섹션을 보내지 않고 글이 채워질 때까지 기다린다.
         return item.rows.length === 0 && item.summary === null
             ? { status: 'not_ready' }

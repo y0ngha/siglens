@@ -74,6 +74,17 @@ function futuresRow(row: UsPreopenSnapshot['futures'][number]): MarketWrapRow {
     };
 }
 
+function premarketMoverRow(
+    row: NonNullable<UsPreopenSnapshot['premarketMovers']>[number]
+): MarketWrapRow {
+    return {
+        label: `${row.nameKo}(${row.symbol})`,
+        value: `${formatMoney(row.price)}달러`,
+        changePct: formatSignedPct(row.changePct),
+        note: '프리마켓, 전 거래일 종가 대비',
+    };
+}
+
 /**
  * 장 시작 전 스냅샷을 core `MarketWrapPreopenInput`(표시용 문자열)으로 옮긴다. 순수 함수다.
  *
@@ -81,6 +92,7 @@ function futuresRow(row: UsPreopenSnapshot['futures'][number]): MarketWrapRow {
  *   수집 단계가 `missing`에 `earnings`를 적어 모델이 "실적이 없다"고 쓰지 않게 한다.
  * - `previousClose`는 전 거래일 마감 글의 제목이다(코드가 표에서 만든 문장이라 숫자가 표와 같다). `url`은 core 입력 타입이 요구해
  *   넣지만 core가 모델 입력에 찍지 않으므로 모델은 링크를 보지 못한다(링크는 화면이 따로 단다).
+ * - `premarketMovers`는 스냅샷에 있을 때만 싣는다(원인은 `articles`에 있는 것만 쓰라는 규칙이 core 입력 계약이다).
  * - `missing`은 core 규칙 문구와 이름을 맞춘다(`exDividends` → `ex_dividend`).
  */
 export function toMarketPreopenInput(
@@ -94,6 +106,12 @@ export function toMarketPreopenInput(
         dateLabel: dateLabelOf(snapshot.sessionDate),
         earlyClose: snapshot.earlyClose,
         futures: snapshot.futures.map(futuresRow),
+        ...(snapshot.premarketMovers === undefined
+            ? {}
+            : {
+                  premarketMovers:
+                      snapshot.premarketMovers.map(premarketMoverRow),
+              }),
         today: {
             dateLabel: dateLabelOf(today.date),
             economic: today.economic.map(row =>

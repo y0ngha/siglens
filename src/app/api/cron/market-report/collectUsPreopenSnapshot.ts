@@ -16,7 +16,7 @@ import {
     isoDateOfEtDay,
     previousTradingEtDay,
 } from '@/shared/api/market/usSessionClock';
-import { MS_PER_DAY, MS_PER_HOUR } from '@/shared/config/time';
+import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import { buildSnapshotActiveIssues } from './buildSnapshotActiveIssues';
@@ -51,8 +51,64 @@ export const PREOPEN_FUTURES = [
  */
 export const FUTURES_MAX_AGE_MS = 3 * MS_PER_HOUR;
 
-/** 못 싣는 항목: 프리마켓 시세 출처가 아직 없다. 늘 `missing`에 있어 글이 프리마켓을 "없다"고 쓰지 않는다. */
+/**
+ * 프리마켓 시세를 하나도 못 읽었을 때 `missing`에 적는 이름. 시세는 읽었는데 기준을 넘은 종목이 없으면 적지 않는다(읽은 결과가
+ * "특징 종목 없음"이다). 이름이 `missing`에 있으면 글이 프리마켓을 "없다"고 쓰지 않는다.
+ */
 const PREMARKET_MISSING = 'premarket';
+
+/**
+ * 프리마켓 특징 종목 후보 — 시가총액이 큰 종목. 심볼마다 시세 조회가 한 번 나가므로 짧게 둔다. 그날 장 시작 전 실적을 내는
+ * 종목(`NotableEarning`)은 이 목록과 별개로 후보에 더한다. `nameKo`는 표 이름이자 글 생성 모델 입력의 라벨이다(`FUTURES`와
+ * 같은 이유로 저장 데이터다).
+ */
+export const PREMARKET_CANDIDATES = [
+    { symbol: 'AAPL', nameKo: '애플' },
+    { symbol: 'MSFT', nameKo: '마이크로소프트' },
+    { symbol: 'NVDA', nameKo: '엔비디아' },
+    { symbol: 'GOOGL', nameKo: '알파벳' },
+    { symbol: 'AMZN', nameKo: '아마존' },
+    { symbol: 'META', nameKo: '메타' },
+    { symbol: 'TSLA', nameKo: '테슬라' },
+    { symbol: 'AVGO', nameKo: '브로드컴' },
+    { symbol: 'AMD', nameKo: 'AMD' },
+    { symbol: 'NFLX', nameKo: '넷플릭스' },
+    { symbol: 'ORCL', nameKo: '오라클' },
+    { symbol: 'PLTR', nameKo: '팔란티어' },
+    { symbol: 'JPM', nameKo: 'JP모건' },
+    { symbol: 'V', nameKo: '비자' },
+    { symbol: 'LLY', nameKo: '일라이릴리' },
+    { symbol: 'WMT', nameKo: '월마트' },
+    { symbol: 'XOM', nameKo: '엑슨모빌' },
+    { symbol: 'UNH', nameKo: '유나이티드헬스' },
+    { symbol: 'COST', nameKo: '코스트코' },
+    { symbol: 'CRM', nameKo: '세일즈포스' },
+] as const;
+
+/** 프리마켓 등락(직전 정규장 종가 대비)이 이 크기(%) 이상이면 특징 종목이다. 대형주는 프리마켓에서 이만큼 움직이면 소식이 있다. */
+export const PREMARKET_MOVER_MIN_PCT = 2;
+
+/** 글과 모델 입력에 싣는 특징 종목 수 상한. 큰 움직임 순이다. */
+export const PREMARKET_MOVER_LIMIT = 5;
+
+/**
+ * 프리마켓 체결 하나. 등락률은 직전 정규장 종가 대비(%). 이 모양은 `loadPremarketQuotes`(`PremarketQuote`)의 반환과 같고,
+ * 여기서 한 번만 선언한다: 표시 전용 가드(`extendedHoursDisplayOnly`)가 확장 시세 entity를 import할 수 있는 파일을 `createDeps.ts`
+ * 하나로 묶어 두어 이 파일은 그 타입을 가져오지 않는다. `createDeps.ts`가 `loadPremarketQuotes`를 이 의존성에 꽂을 때 타입
+ * 검사가 두 모양이 어긋나는 것을 잡는다.
+ */
+export interface PremarketQuoteRead {
+    price: number;
+    changePct: number;
+    /** 체결 시각 ISO. */
+    tradedAt: string;
+}
+
+/**
+ * 프리마켓 체결이 이보다 오래됐으면 "지금 프리마켓에서 움직인다"가 아니다. 프리마켓은 04:00 ET에 열리는데, 거래가 뜸한 종목의
+ * 마지막 체결은 전날 애프터마켓 것일 수 있다. 글은 장 시작 직전(약 한 시간 전)에 만들어지므로 90분이면 그 세션의 체결만 남는다.
+ */
+export const PREMARKET_MAX_AGE_MS = 90 * MS_PER_MINUTE;
 
 export interface FuturesQuote {
     price: number;
@@ -71,6 +127,13 @@ export interface PreopenCollectDeps {
         symbols: readonly string[],
         now: Date
     ): Promise<Map<string, FuturesQuote | null>>;
+    /**
+     * 프리마켓 체결 시세. 못 읽은 심볼은 `null`이다(던지지 않는다). 프리마켓이 아니면 전부 `null`이라 글에는 특징 종목이 없다.
+     */
+    getPremarketQuotes(
+        symbols: readonly string[],
+        now: Date
+    ): Promise<Map<string, PremarketQuoteRead | null>>;
     getCalendar(anchorEt: string): Promise<EconomicCalendarEventWithAnalysis[]>;
     resolveEventLabels(
         events: readonly EconomicCalendarEventWithAnalysis[]
@@ -135,6 +198,50 @@ function toFuturesRows(
     };
 }
 
+/** 체결 시각이 읽히고 `PREMARKET_MAX_AGE_MS` 안이다. 미래 시각(시계 어긋남)은 신선한 것으로 본다. */
+function isFreshPremarketTrade(tradedAt: string, nowMs: number): boolean {
+    const ageMs = nowMs - Date.parse(tradedAt);
+    return !Number.isNaN(ageMs) && ageMs <= PREMARKET_MAX_AGE_MS;
+}
+
+/**
+ * 후보 중 프리마켓에서 크게 움직인 종목을 큰 순서로 고른다. 후보는 고정 대형주 목록에 그날 장 시작 전 실적 종목을 더한 것이고,
+ * 같은 심볼은 한 번만 센다(실적 쪽 한국어 이름이 아니라 목록의 이름을 먼저 쓴다).
+ * 체결이 `PREMARKET_MAX_AGE_MS`보다 오래됐으면 특징 종목에서 뺀다(낡은 체결을 "지금 움직임"으로 싣지 않는다). `read`는 시세를
+ * 하나라도 읽었는가(없으면 호출부가 `premarket`을 `missing`에 적는다): 낡은 체결은 읽긴 읽은 것이라 `read`를 막지 않는다.
+ */
+function selectPremarketMovers(
+    candidates: readonly { symbol: string; nameKo: string }[],
+    quotes: ReadonlyMap<string, PremarketQuoteRead | null>,
+    nowMs: number
+): { movers: QuoteRow[]; read: boolean } {
+    const usable = candidates.flatMap(candidate => {
+        const quote = quotes.get(candidate.symbol) ?? null;
+        return quote !== null &&
+            quote.price > 0 &&
+            Number.isFinite(quote.changePct)
+            ? [{ candidate, quote }]
+            : [];
+    });
+    const movers = usable
+        .filter(({ quote }) => isFreshPremarketTrade(quote.tradedAt, nowMs))
+        .filter(
+            ({ quote }) => Math.abs(quote.changePct) >= PREMARKET_MOVER_MIN_PCT
+        )
+        .toSorted(
+            (a, b) => Math.abs(b.quote.changePct) - Math.abs(a.quote.changePct)
+        )
+        .slice(0, PREMARKET_MOVER_LIMIT)
+        .map(({ candidate, quote }): QuoteRow => ({
+            symbol: candidate.symbol,
+            nameKo: candidate.nameKo,
+            price: roundTo2Decimals(quote.price),
+            changePct: roundTo2Decimals(quote.changePct),
+            asOf: quote.tradedAt,
+        }));
+    return { movers, read: usable.length > 0 };
+}
+
 /**
  * 장 시작 전 실적을 알 수 없는 경우: `bmo`로 확정된 행이 하나도 없는데, 시점을 조회한 앞쪽 행(`EARNINGS_TIMING_LOOKUP_LIMIT`개)
  * 가운데 시점을 모르는 행이 있다. 조회 한도 밖 행의 `null`은 조회하지 않아서 생긴 값이라 "빠졌다"로 보지 않는다 — 운영 일정은
@@ -153,7 +260,13 @@ function isBmoUndetermined(earnings: NextSessionCalendar['earnings']): boolean {
  *
  * 선물이 하나도 없으면 던진다(SERVER.md#SA-18: 빈 결과는 "자료 없음"이 아니라 실패). 던지면 호출부가 행을 남기지 않고 다음
  * tick이 다시 시도한다. 나머지(캘린더, 뉴스, 시장 기대, 전 거래일 글)는 못 받아도 글을 막지 않고 `missing`에 이름을 적는다.
- * 프리마켓 시세 출처가 아직 없어 `premarket`은 늘 `missing`이다.
+ * 프리마켓 시세(`getPremarketQuotes`)를 하나도 못 읽었으면 `premarket`이 `missing`에 들어가고, 읽었으면 큰 움직임
+ * 순으로 최대 `PREMARKET_MOVER_LIMIT`개를 `premarketMovers`에 싣는다(기준을 넘은 종목이 없으면 필드가 없다). 체결이
+ * `PREMARKET_MAX_AGE_MS`보다 오래된 종목은 뺀다.
+ *
+ * **FMP 호출 예산**: 한 번 실행에 시세를 읽는 심볼은 `PREMARKET_CANDIDATES`(20개)에 그날 장 시작 전(`bmo`) 실적 종목을 더한 수다.
+ * 심볼마다 `aftermarket-trade`와 `/quote`가 각 한 번 나가므로(60초 캐시 적중이면 0, 동시 4개 제한) 최악이면 심볼 수의 두 배다.
+ * 크론이 하루 한 번 부르고, 실적 종목 수가 늘면 그만큼 는다.
  *
  * 오늘 일정의 경제지표는 중요도 Medium·High이고 ET 날짜가 세션 날짜인 것이다(아직 발표 전이라 `actual`이 없을 수 있다). 실적은
  * 장 시작 전(`bmo`) 실적이 하나도 확정되지 않았는데 조회한 앞쪽 행에 시점을 모르는 종목이 있으면 `missing`에 `earnings`를 적는다
@@ -242,6 +355,28 @@ export async function collectUsPreopenSnapshot(
         });
 
     const earnings = scheduleResult.earnings ?? [];
+    const candidates = [
+        ...PREMARKET_CANDIDATES,
+        ...earnings
+            .filter(item => item.timing === 'bmo')
+            .map(item => ({ symbol: item.symbol, nameKo: item.nameKo })),
+    ].filter(
+        (candidate, index, all) =>
+            all.findIndex(other => other.symbol === candidate.symbol) === index
+    );
+    const premarketResult = await optional<
+        Map<string, PremarketQuoteRead | null>
+    >('premarket', new Map(), () =>
+        deps.getPremarketQuotes(
+            candidates.map(candidate => candidate.symbol),
+            input.now
+        )
+    );
+    const premarket = selectPremarketMovers(
+        candidates,
+        premarketResult.value,
+        input.now.getTime()
+    );
     const expectations =
         expectationsResult.value === null
             ? null
@@ -256,7 +391,7 @@ export async function collectUsPreopenSnapshot(
 
     const missing = [
         ...new Set([
-            PREMARKET_MISSING,
+            ...labelIf(!premarket.read, PREMARKET_MISSING),
             ...futures.missing,
             ...calendarResult.missing,
             ...newsResult.missing,
@@ -290,6 +425,9 @@ export async function collectUsPreopenSnapshot(
         expectations,
         news: sources,
         ...(activeIssues.length === 0 ? {} : { activeIssues }),
+        ...(premarket.movers.length === 0
+            ? {}
+            : { premarketMovers: premarket.movers }),
         missing,
     };
 }

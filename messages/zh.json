@@ -3019,7 +3019,12 @@
             }
         },
         "market-daily": {
+            "askEvent": "告诉我 {event} 发布对市场意味着什么",
+            "askFomc": "下次 FOMC 利率决议的市场概率如何？",
+            "askPremarketMover": "告诉我盘前大幅波动的 {name} 有什么消息",
             "askQuestion": "告诉我 {date} 美股为什么那样走",
+            "askSectorDown": "告诉我 {date} {sector} 板块为什么下跌",
+            "askSectorUp": "告诉我 {date} {sector} 板块为什么上涨",
             "assetsCaption": "黄金期货价格和涨跌幅",
             "assetsCaptionV2": "黄金与主要资产的价格和涨跌幅",
             "assetsHeading": "黄金价格",
@@ -3074,11 +3079,14 @@
             "nextHeading": "下一交易日日程",
             "nextIntro": "{date} 美国股市的预定日程。",
             "noSchedule": "{date} 没有值得关注的日程。",
+            "premarketCaption": "盘前成交价和相对前一常规交易日收盘价的涨跌幅",
+            "premarketHeading": "盘前值得关注的个股",
             "preopenAskQuestion": "告诉我 {date} 美股会怎样开盘",
             "preopenDataOnlyNotice": "{date} 的开盘前文章仅提供行情表，没有文字说明。",
             "preopenEarningsCaption": "今天发布财报的个股",
             "preopenExDividendsCaption": "今天股息除息的个股",
             "publishedAt": "{time} 发布",
+            "relatedGuidesHeading": "相关术语解说",
             "releasedCaption": "已公布经济指标的预期值、前值和实际值",
             "releasedHeading": "今日公布的经济指标",
             "sectorsCaption": "板块ETF收盘价和涨跌幅",
@@ -3100,6 +3108,9 @@
         },
         "market-expectations": {
             "asOf": "截至 {time}",
+            "askCpi": "下次 CPI 发布的预期如何？",
+            "askFomc": "告诉我下次 FOMC 会议利率走向的市场概率",
+            "askPayrolls": "下次就业数据发布的预期如何？",
             "askQuestion": "目前市场如何看待利率和物价指标？",
             "cardsLabel": "核心市场预期",
             "currentTarget": "当前基准利率目标区间为 {lower}~{upper}%。",
@@ -3133,6 +3144,8 @@
             "title": "市场预期"
         },
         "market-issues": {
+            "askGuide": "请通俗地解释一下 {title}",
+            "askMacro": "下次通胀和就业数据发布的预期如何？",
             "breadcrumbMarket": "市场分析",
             "updatedAt": "截至 {time}",
             "aiNote": "AI 根据下方文章整理而成，仅供投资参考。",

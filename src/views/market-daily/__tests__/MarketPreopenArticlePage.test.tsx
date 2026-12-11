@@ -11,11 +11,22 @@ import {
     FIXTURE_PREOPEN_NARRATIVE,
     buildUsPreopenSnapshot,
 } from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
+import { AI_SITE_URL } from '@/shared/config/aiHost';
 import type { Locale } from '@/shared/i18n/locales';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 import ko from '../../../../messages/ko.json';
 import { MarketPreopenArticlePage } from '../MarketPreopenArticlePage';
+
+/** 화면의 "시그렌즈 AI에게 물어보기" 질문 칩(ai.siglens.io 링크) 주소들. */
+function askHrefs(): string[] {
+    return [...document.querySelectorAll('a')]
+        .map(anchor => anchor.getAttribute('href') ?? '')
+        .filter(href => href.startsWith(AI_SITE_URL));
+}
+
+const questionOf = (href: string): string | null =>
+    new URL(href).searchParams.get('q');
 
 /** 카드 자체(열림 판정·버튼)는 `MarketWrapMailCard.test.tsx`가 본다. 여기서는 자리와 로케일 조건만 본다. */
 vi.mock('@/features/mail-alert/ui/MarketWrapMailCard', () => ({
@@ -54,9 +65,14 @@ const t = ko.views['market-daily'];
 
 async function renderPage(
     article = preopenArticleRecord(),
-    locale: Locale = 'ko'
+    locale: Locale = 'ko',
+    relatedGuides?: readonly { slug: string; title: string }[]
 ) {
-    const tree = await MarketPreopenArticlePage({ locale, article });
+    const tree = await MarketPreopenArticlePage({
+        locale,
+        article,
+        relatedGuides,
+    });
     return renderWithIntl(
         (await resolveAsyncServerTree(tree)) as ReactElement,
         { locale }
@@ -154,6 +170,97 @@ describe('MarketPreopenArticlePage - 본문', () => {
 
         expect(
             screen.queryByRole('heading', { name: t.futuresHeading })
+        ).not.toBeInTheDocument();
+    });
+});
+
+describe('MarketPreopenArticlePage - 프리마켓 특징 종목', () => {
+    const MOVERS = [
+        {
+            symbol: 'NVDA',
+            nameKo: '엔비디아',
+            price: 140.12,
+            changePct: -3.4,
+            asOf: '2026-12-10T13:15:00.000Z',
+        },
+        {
+            symbol: 'TSLA',
+            nameKo: '테슬라',
+            price: 300.5,
+            changePct: 2.1,
+            asOf: '2026-12-10T13:15:00.000Z',
+        },
+    ];
+
+    it('선물 뒤에 종목 표가 있고 가격은 달러, 등락률은 부호와 함께 보이며 종목 페이지로 이어진다', async () => {
+        await renderPage(
+            preopenArticleRecord(
+                {},
+                buildUsPreopenSnapshot({ premarketMovers: MOVERS })
+            )
+        );
+
+        const heading = screen.getByRole('heading', {
+            name: t.premarketHeading,
+        });
+        expect(
+            isBefore(
+                screen.getByRole('heading', { name: t.futuresHeading }),
+                heading
+            )
+        ).toBe(true);
+        const table = screen.getByRole('table', { name: t.premarketCaption });
+        const rows = within(table).getAllByRole('row').slice(1);
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toHaveTextContent('엔비디아');
+        expect(rows[0]).toHaveTextContent('$140.12');
+        expect(rows[0]).toHaveTextContent('-3.40%');
+        expect(rows[1]).toHaveTextContent('+2.10%');
+        expect(
+            within(table)
+                .getAllByRole('link')
+                .map(link => link.getAttribute('href'))
+        ).toEqual(['/NVDA', '/TSLA']);
+    });
+
+    it('특징 종목이 없는 글(필드 없음)은 구역이 없다', async () => {
+        await renderPage();
+
+        expect(
+            screen.queryByRole('heading', { name: t.premarketHeading })
+        ).not.toBeInTheDocument();
+    });
+});
+
+describe('MarketPreopenArticlePage - 관련 용어 해설', () => {
+    it('넘겨받은 해설을 가이드 macro 링크로 그리고, 일정 뒤 아침 메일 카드 앞에 놓인다', async () => {
+        await renderPage(preopenArticleRecord(), 'ko', [
+            { slug: 'nonfarm-payrolls', title: '비농업 고용지표' },
+        ]);
+
+        const heading = screen.getByRole('heading', {
+            name: t.relatedGuidesHeading,
+        });
+        const link = within(
+            heading.closest('section') as HTMLElement
+        ).getByRole('link');
+        expect(link).toHaveAttribute('href', '/guide/macro/nonfarm-payrolls');
+        expect(
+            isBefore(
+                screen.getByRole('heading', { name: t.todayHeading }),
+                heading
+            )
+        ).toBe(true);
+        expect(
+            isBefore(heading, screen.getByTestId('market-wrap-mail-card'))
+        ).toBe(true);
+    });
+
+    it('해설이 없으면 구역이 없다', async () => {
+        await renderPage();
+
+        expect(
+            screen.queryByRole('heading', { name: t.relatedGuidesHeading })
         ).not.toBeInTheDocument();
     });
 });
@@ -301,19 +408,44 @@ describe('MarketPreopenArticlePage - 링크', () => {
         ).toContain('/market/daily');
     });
 
-    it('"시그렌즈 AI에게 물어보기"는 그날 날짜가 든 개장 질문이 채워진다', async () => {
+    it('"시그렌즈 AI에게 물어보기"는 그날 날짜가 든 개장 질문과 다음 FOMC 질문이 채워진다', async () => {
         await renderPage();
 
-        const link = screen.getByRole('link', {
-            name: /시그렌즈 AI에게 물어보기/,
-        });
-        const question = new URL(
-            link.getAttribute('href') ?? ''
-        ).searchParams.get('q');
-        expect(question).toBe(
-            t.preopenAskQuestion.replace('{date}', '2026년 12월 10일')
-        );
+        expect(askHrefs().map(questionOf)).toEqual([
+            t.preopenAskQuestion.replace('{date}', '2026년 12월 10일'),
+            t.askFomc,
+        ]);
         expect(document.querySelector('button')).toBeNull();
+    });
+
+    it('프리마켓 특징 종목이 있으면 가장 큰 움직임의 종목을 묻는 질문이 더해진다', async () => {
+        await renderPage(
+            preopenArticleRecord(
+                {},
+                buildUsPreopenSnapshot({
+                    premarketMovers: [
+                        {
+                            symbol: 'NVDA',
+                            nameKo: '엔비디아',
+                            price: 140.12,
+                            changePct: -3.4,
+                            asOf: '2026-12-10T13:15:00.000Z',
+                        },
+                    ],
+                })
+            )
+        );
+
+        expect(askHrefs().map(questionOf)).toContain(
+            t.askPremarketMover.replace('{name}', '엔비디아')
+        );
+    });
+
+    it('영어 주소에서는 질문 칩이 영어 홈(/en)으로 간다', async () => {
+        await renderPage(preopenArticleRecord(), 'en');
+
+        expect(askHrefs().length).toBeGreaterThan(0);
+        for (const href of askHrefs()) expect(href).toContain('/en?q=');
     });
 });
 

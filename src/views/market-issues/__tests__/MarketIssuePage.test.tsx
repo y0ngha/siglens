@@ -9,6 +9,7 @@ import {
 import { fullInput } from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
 import { buildExpectationsDisplay } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
 import { pickRelatedExpectationRow } from '@/entities/market-issue/lib/issueRelated';
+import { AI_SITE_URL } from '@/shared/config/aiHost';
 import type { Locale } from '@/shared/i18n/locales';
 import { defined } from '@/shared/test-utils/defined';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
@@ -16,6 +17,17 @@ import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTr
 import en from '../../../../messages/en.json';
 import ko from '../../../../messages/ko.json';
 import { MarketIssuePage } from '../MarketIssuePage';
+
+/** 화면의 "시그렌즈 AI에게 물어보기" 질문 칩(ai.siglens.io 링크)과 채워진 질문. */
+function askQuestions(): { href: string; question: string | null }[] {
+    return [...document.querySelectorAll('a')]
+        .map(anchor => anchor.getAttribute('href') ?? '')
+        .filter(href => href.startsWith(AI_SITE_URL))
+        .map(href => ({
+            href,
+            question: new URL(href).searchParams.get('q'),
+        }));
+}
 
 /** 카드 자체(열림 판정·버튼)는 `MarketWrapMailCard.test.tsx`가 본다. 여기서는 자리와 로케일 조건만 본다. */
 vi.mock('@/features/mail-alert/ui/MarketWrapMailCard', () => ({
@@ -46,6 +58,8 @@ vi.mock('next/script', () => ({
 }));
 
 const t = ko.views['market-issues'];
+// FOMC 질문은 시장 글과 한 키를 같이 쓴다.
+const tDaily = ko.views['market-daily'];
 
 const FOMC_ROW = pickRelatedExpectationRow(
     'monetary_policy',
@@ -353,27 +367,50 @@ describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
         expect(hrefs(container)).not.toContain('/market/expectations');
     });
 
-    it('"시그렌즈 AI에게 물어보기"는 테두리 링크이고 이슈 제목이 든 질문이 채워진다', async () => {
+    it('"시그렌즈 AI에게 물어보기"는 테두리 칩이고 이슈 제목이 든 질문이 채워진다', async () => {
         const { container } = await renderPage();
 
-        const link = screen.getByRole('link', {
-            name: /시그렌즈 AI에게 물어보기/,
-        });
-        const question = new URL(
-            link.getAttribute('href') ?? ''
-        ).searchParams.get('q');
-        expect(question).toContain(ISSUE_TITLE);
+        const [first] = askQuestions();
+        expect(first?.question).toBe(
+            t.askQuestion.replace('{title}', ISSUE_TITLE)
+        );
         // 본문에는 버튼이 없다. 이 화면의 유일한 채움 버튼은 아침 메일 카드 안에 있다(카드는 목으로 바꿨다).
         expect(container.querySelector('button')).toBeNull();
     });
 
-    it('영어 주소에서는 AI 링크가 영어 홈(/en)으로 간다', async () => {
+    it('물가·고용 이슈는 다음 발표 예상 질문이, 이어 둔 용어 해설이 있으면 그 개념 질문이 더해진다', async () => {
+        await renderPage(issueRecord(), 'ko', timelineArticles(7), {
+            guide: { slug: 'cpi', title: '소비자물가지수(CPI)' },
+        });
+
+        expect(askQuestions().map(item => item.question)).toEqual([
+            t.askQuestion.replace('{title}', ISSUE_TITLE),
+            t.askMacro,
+            t.askGuide.replace('{title}', '소비자물가지수(CPI)'),
+        ]);
+    });
+
+    it('통화정책 이슈는 다음 FOMC 확률 질문이 더해진다', async () => {
+        await renderPage(
+            issueRecord({ topic: 'monetary_policy' }),
+            'ko',
+            timelineArticles(7)
+        );
+
+        expect(askQuestions().map(item => item.question)).toContain(
+            tDaily.askFomc
+        );
+        expect(askQuestions().map(item => item.question)).not.toContain(
+            t.askMacro
+        );
+    });
+
+    it('영어 주소에서는 질문 칩이 영어 홈(/en)으로 간다', async () => {
         await renderPage(issueRecord(), 'en');
 
-        const link = screen.getByRole('link', {
-            name: new RegExp(en.shared.ui.AskSiglensAiLink.label),
-        });
-        expect(link.getAttribute('href')).toContain('/en?q=');
+        const items = askQuestions();
+        expect(items.length).toBeGreaterThan(0);
+        for (const item of items) expect(item.href).toContain('/en?q=');
     });
 
     it('아침 메일 카드는 한국어 화면에만 있고, 기사 흐름 뒤(본문 끝)에 놓인다', async () => {

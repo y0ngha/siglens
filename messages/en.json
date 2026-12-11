@@ -3019,7 +3019,12 @@
             }
         },
         "market-daily": {
+            "askEvent": "Tell me what the {event} release means for the market",
+            "askFomc": "What are the market odds for the next FOMC rate decision?",
+            "askPremarketMover": "Tell me what is behind the pre-market move in {name}",
             "askQuestion": "Tell me why the US market moved the way it did on {date}",
+            "askSectorDown": "Tell me why the {sector} sector fell on {date}",
+            "askSectorUp": "Tell me why the {sector} sector rose on {date}",
             "assetsCaption": "Gold futures price and change",
             "assetsCaptionV2": "Gold and key asset prices and changes",
             "assetsHeading": "Gold price",
@@ -3074,11 +3079,14 @@
             "nextHeading": "Next session schedule",
             "nextIntro": "What is scheduled for the US session on {date}.",
             "noSchedule": "Nothing notable is scheduled for {date}.",
+            "premarketCaption": "Pre-market trade prices and change from the previous regular-session close",
+            "premarketHeading": "Notable pre-market movers",
             "preopenAskQuestion": "Tell me how the US market is set to open on {date}",
             "preopenDataOnlyNotice": "The pre-open note for {date} has tables only, without a written summary.",
             "preopenEarningsCaption": "Companies reporting earnings today",
             "preopenExDividendsCaption": "Stocks going ex-dividend today",
             "publishedAt": "Published {time}",
+            "relatedGuidesHeading": "Related guides",
             "releasedCaption": "Forecast, previous and actual values of released indicators",
             "releasedHeading": "Economic data released today",
             "sectorsCaption": "Sector ETF closing prices and changes",
@@ -3100,6 +3108,9 @@
         },
         "market-expectations": {
             "asOf": "As of {time}",
+            "askCpi": "What are the expectations for the next CPI release?",
+            "askFomc": "Tell me the market odds for what the Fed does at the next FOMC meeting",
+            "askPayrolls": "What are the expectations for the next jobs report?",
             "askQuestion": "How is the market viewing rates and inflation data right now?",
             "cardsLabel": "Key market expectations",
             "currentTarget": "The current target range is {lower}% to {upper}%.",
@@ -3133,6 +3144,8 @@
             "title": "Market expectations"
         },
         "market-issues": {
+            "askGuide": "Explain {title} in simple terms",
+            "askMacro": "What do forecasts say about the next inflation and jobs releases?",
             "breadcrumbMarket": "Market analysis",
             "updatedAt": "As of {time}",
             "aiNote": "AI summarized the articles below. For reference only, not investment advice.",

@@ -27,19 +27,27 @@ import {
 } from '@/widgets/market-article/ui/ExpectationsTable';
 import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
+import { preopenAskQuestions } from './lib/buildAskQuestions';
 import { buildExpectationRows } from './lib/buildExpectationRows';
 import { referencedSources } from './lib/referencedSources';
 import { ArticleSection as Section } from './ui/ArticleSection';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
+import {
+    RelatedGuidesSection,
+    type RelatedGuideLink,
+} from './ui/RelatedGuidesSection';
 
 interface MarketPreopenArticlePageProps {
     readonly locale: Locale;
     readonly article: PreopenArticleRecord;
+    /** 오늘 일정의 지표 이름이 맞는, 가이드에 공개된 용어 해설(라우트가 카탈로그로 확인한다). 없으면 구역이 없다. */
+    readonly relatedGuides?: readonly RelatedGuideLink[];
 }
 
 /**
- * 프리마켓 시세 출처가 아직 없어 늘 `missing`에 있는 항목. 늘 있는 항목으로 "받지 못한 자료" 안내를 켜면 안내가 매일 뜨는
- * 잡음이 되므로, 다른 항목이 빠졌을 때만 안내한다(수집 쪽 `PREMARKET_MISSING`과 같은 이름).
+ * 프리마켓 시세 출처가 없던 때 만든 글은 이 항목이 늘 `missing`에 있다(지금 글은 프리마켓 시세를 하나도 못 읽었을 때만 적는다).
+ * 옛 글에서 "받지 못한 자료" 안내가 매일 뜨는 잡음이 되지 않게, 다른 항목이 빠졌을 때만 안내한다(수집 쪽 `PREMARKET_MISSING`과
+ * 같은 이름).
  */
 const ALWAYS_MISSING = 'premarket';
 
@@ -47,16 +55,18 @@ const ALWAYS_MISSING = 'premarket';
  * `/market/daily/us/[date]/preopen` — 미국 증시 개장 전 글 한 편.
  *
  * 화면의 한 가지는 "간밤 선물이 어떻고 오늘 무슨 일정이 있는지 읽기"다(`UX.md#UX-1`). AI로 이어지는 출구는 테두리 버튼이다
- * (`UX-2`). 구성: 제목 → 서술(요약과 단락) → 지수 선물 → 시장 기대 → 광고 → 오늘 일정 → 아침 메일 카드 → 참고한 기사 → 다른 화면
+ * (`UX-2`). 구성: 제목 → 서술(요약과 단락) → 지수 선물 → 프리마켓 특징 종목(있을 때만) → 시장 기대 → 광고 → 오늘 일정 → 관련 용어 해설(있을 때만) → 아침 메일 카드 → 참고한 기사 → 다른 화면
  * 링크. 마감 글(`MarketArticlePage`)과 같은 규칙이다: 본문은 항상 한국어(`lang="ko"`), 표만 있는 글(`data_only`)에는
  * 서술도 광고도 없고, 광고는 서술이 있는 글에 한 칸이다. 메일 카드는 이 화면의 유일한 채움 버튼이라 본문 끝에 둔다.
  *
  * 내부 링크는 본문 끝의 세 링크(`/market`, `/economy`, `/news`)와, 있으면 전 거래일 마감 글이다 — 수가
- * `countPreopenInternalLinks`와 같아야 한다.
+ * `countPreopenInternalLinks`와 같아야 한다. 프리마켓 표의 종목 링크와 관련 용어 해설 링크는 스냅샷·카탈로그에 따라 늘어나는
+ * 덤이라 그 수에 넣지 않는다(SEO 자가 점검은 늘 있는 링크만 센다).
  */
 export async function MarketPreopenArticlePage({
     locale,
     article,
+    relatedGuides = [],
 }: MarketPreopenArticlePageProps) {
     const t = await getTranslations({
         locale: DEFAULT_LOCALE,
@@ -71,6 +81,7 @@ export async function MarketPreopenArticlePage({
     const { today, previousClose, expectations } = snapshot;
     // 글을 쓸 때 활성이던 이슈. 라이브로 다시 읽지 않아 글이 발행된 그대로 남는다(마감 글과 같다).
     const activeIssues = snapshot.activeIssues ?? [];
+    const premarketMovers = snapshot.premarketMovers ?? [];
     const hasCorporate =
         today.earnings.length > 0 || today.exDividends.length > 0;
     const hasSchedule = today.economic.length > 0 || hasCorporate;
@@ -142,6 +153,25 @@ export async function MarketPreopenArticlePage({
                             rows={snapshot.futures}
                             currencySymbol=""
                             linkSymbols={false}
+                        />
+                    </Section>
+                )}
+
+                {premarketMovers.length > 0 && (
+                    <Section
+                        id="market-preopen-premarket"
+                        heading={t('premarketHeading')}
+                    >
+                        <QuoteTable
+                            labels={{
+                                caption: t('premarketCaption'),
+                                name: t('colName'),
+                                price: t('colPrice'),
+                                change: t('colChange'),
+                            }}
+                            rows={premarketMovers}
+                            currencySymbol="$"
+                            linkSymbols
                         />
                     </Section>
                 )}
@@ -257,6 +287,12 @@ export async function MarketPreopenArticlePage({
                     )}
                 </Section>
 
+                <RelatedGuidesSection
+                    id="market-preopen-guides"
+                    heading={t('relatedGuidesHeading')}
+                    guides={relatedGuides}
+                />
+
                 {locale === DEFAULT_LOCALE && (
                     <div className="mt-10">
                         <MarketWrapMailCard />
@@ -309,7 +345,26 @@ export async function MarketPreopenArticlePage({
             {/* 질문은 그날 글에 맞춰 채워진다. `<article>` 밖의 크롬 문구라 화면 로케일 라벨을 쓴다. */}
             <div className="mx-auto mt-8 w-full max-w-3xl">
                 <AskSiglensAiLink
-                    question={t('preopenAskQuestion', { date: sessionLabel })}
+                    questions={preopenAskQuestions(snapshot, sessionLabel).map(
+                        spec => {
+                            switch (spec.key) {
+                                case 'preopenAskQuestion':
+                                    return t('preopenAskQuestion', {
+                                        date: spec.date,
+                                    });
+                                case 'askPremarketMover':
+                                    return t('askPremarketMover', {
+                                        name: spec.name,
+                                    });
+                                case 'askFomc':
+                                    return t('askFomc');
+                                case 'askEvent':
+                                    return t('askEvent', {
+                                        event: spec.event,
+                                    });
+                            }
+                        }
+                    )}
                     localePrefix={localePath(locale, '/')}
                 />
             </div>

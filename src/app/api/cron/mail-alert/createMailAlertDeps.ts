@@ -2,6 +2,7 @@ import 'server-only';
 import { DrizzleAnalysisHistoryRepository } from '@/entities/analysis/analysisHistoryRepository';
 import { symbolFearGreedHistory } from '@/entities/bars/lib/symbolFearGreed';
 import { loadBarsData } from '@/entities/bars/server/loadBarsData';
+import { getFreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
 import { getReportSignalLabelResolver } from '@/entities/email-report/server';
 import {
     DrizzleMailAlertSubscriberRepository,
@@ -15,6 +16,7 @@ import {
     getMailAlertEmailTranslator,
 } from '@/entities/mail-alert/server/mailAlertEmailI18n';
 import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
+import { revalidateMarketArticle } from '@/entities/market-article/api/marketArticleStaticCache';
 import { getCachedMarketFearGreed } from '@/entities/market-fear-greed/api/marketFearGreedCache';
 import { getCachedMarketFearGreedCrypto } from '@/entities/market-fear-greed/api/marketFearGreedCryptoCache';
 import { getCachedMarketFearGreedKr } from '@/entities/market-fear-greed/api/marketFearGreedKrCache';
@@ -33,6 +35,7 @@ import type { KeyedEmailDispatcher } from '@/shared/email/types';
 import { resolveTierOnly } from '@/shared/lib/byokGate';
 import { SITE_URL } from '@/shared/lib/seo';
 import { createSymbolBriefSources } from '../email-report/loadSymbolBrief';
+import { refreshCloseTreasury } from '../market-report/refreshCloseTreasury';
 import type { StoredChangeReference } from './collectAlertSources';
 import type { MailAlertBatchDeps } from './runMailAlertBatch';
 
@@ -104,6 +107,21 @@ export function createMailAlertBatchDeps(
                     slug: sessionDate,
                     locale: 'ko',
                 }),
+            // 07시 메일이 마감 글을 싣기 직전에, 국채 표가 세션 날짜 값에 못 닿았으면 한 번 새로 고친다(서술은 그대로). 같은 날 08시
+            // 최종 슬롯이 다시 불러도 글의 기준일이 이미 닿아 있어 아무것도 하지 않는다.
+            refreshMarketWrapTreasury: async (article, now) =>
+                (
+                    await refreshCloseTreasury(
+                        {
+                            repository: marketArticles,
+                            getTreasury: getFreshTreasuryRates,
+                            revalidate: sessionDate =>
+                                revalidateMarketArticle(sessionDate),
+                        },
+                        article,
+                        now
+                    )
+                ).article,
             loadChangeReferences: async (symbols, notBefore) => {
                 const rows = await history.findLatestShareable({
                     symbols,

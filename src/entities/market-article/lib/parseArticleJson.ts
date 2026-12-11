@@ -250,6 +250,23 @@ function isPreviousClose(value: unknown): boolean {
     );
 }
 
+/** 프리마켓 특징 종목은 선택 필드다. 있으면 표가 그리는 값(심볼·이름·가격·등락률)이 맞아야 한다. */
+function isValidPremarketMovers(movers: unknown): boolean {
+    if (movers === undefined) return true;
+    return (
+        Array.isArray(movers) &&
+        movers.length >= 1 &&
+        movers.every(
+            row =>
+                isPlainRecord(row) &&
+                typeof row.symbol === 'string' &&
+                typeof row.nameKo === 'string' &&
+                isFiniteNumber(row.price) &&
+                isFiniteNumber(row.changePct)
+        )
+    );
+}
+
 function isPreopenSnapshot(value: unknown): value is UsPreopenSnapshot {
     return (
         isPlainRecord(value) &&
@@ -263,6 +280,7 @@ function isPreopenSnapshot(value: unknown): value is UsPreopenSnapshot {
         isPreviousClose(value.previousClose) &&
         isValidExpectations(value.expectations) &&
         isValidActiveIssues(value.activeIssues) &&
+        isValidPremarketMovers(value.premarketMovers) &&
         Array.isArray(value.news) &&
         isStringArray(value.missing)
     );

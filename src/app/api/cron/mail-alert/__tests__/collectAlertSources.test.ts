@@ -1054,6 +1054,96 @@ describe('loadMarketWrapSource', () => {
         });
     });
 
+    describe('아침 메일 전 국채 표 갱신', () => {
+        it('갱신이 돌려준 글로 항목을 만든다(표의 국채 줄이 새 값이다)', async () => {
+            const original = publishedArticle();
+            const refreshed = {
+                ...original,
+                data: {
+                    ...original.data,
+                    treasury: {
+                        asOf: '2026-12-09',
+                        year2: 4.2,
+                        year10: 4.51,
+                        prevYear2: 4.1,
+                        prevYear10: 4.4,
+                        source: 'treasury.gov',
+                    },
+                },
+            };
+            const refresh = vi.fn(async () => refreshed);
+
+            const source = await loadMarketWrapSource(
+                {
+                    loadMarketWrapArticle: async () => original,
+                    refreshMarketWrapTreasury: refresh,
+                },
+                FIRST
+            );
+
+            expect(refresh).toHaveBeenCalledWith(original, FIRST);
+            expect(source).toMatchObject({
+                status: 'ready',
+                item: {
+                    rows: expect.arrayContaining([
+                        expect.objectContaining({
+                            key: 'us10y',
+                            value: 4.51,
+                        }),
+                    ]),
+                },
+            });
+        });
+
+        it('갱신이 던져도 원래 글로 메일 항목을 만든다(메일을 막지 않는다)', async () => {
+            const error = vi
+                .spyOn(console, 'error')
+                .mockImplementation(() => {});
+
+            const source = await loadMarketWrapSource(
+                {
+                    loadMarketWrapArticle: async () => publishedArticle(),
+                    refreshMarketWrapTreasury: async () => {
+                        throw plantedDbError();
+                    },
+                },
+                FIRST
+            );
+
+            expect(source).toMatchObject({ status: 'ready' });
+            expect(error).toHaveBeenCalledWith(
+                '[mail-alert] market wrap treasury refresh failed',
+                expect.anything()
+            );
+            expectLogWithoutPlantedSecrets(error);
+            error.mockRestore();
+        });
+
+        it('글이 없거나 실패한 글이면 갱신을 부르지 않는다', async () => {
+            const refresh = vi.fn(async (article: unknown) => article);
+
+            await loadMarketWrapSource(
+                {
+                    loadMarketWrapArticle: async () => null,
+                    refreshMarketWrapTreasury: refresh as never,
+                },
+                FIRST
+            );
+            await loadMarketWrapSource(
+                {
+                    loadMarketWrapArticle: async () => ({
+                        ...publishedArticle(),
+                        status: 'failed' as const,
+                    }),
+                    refreshMarketWrapTreasury: refresh as never,
+                },
+                FIRST
+            );
+
+            expect(refresh).not.toHaveBeenCalled();
+        });
+    });
+
     it('실패한 글(failed)은 없는 글과 같다', async () => {
         const failed = {
             ...publishedArticle(),

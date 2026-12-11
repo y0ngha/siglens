@@ -19,6 +19,7 @@ import {
     type MarketArticleScope,
     type MarketArticleUpsertInput,
     type PreopenArticleRecord,
+    type UsCloseSnapshot,
 } from '../model';
 
 export interface MarketArticleRepository {
@@ -57,6 +58,17 @@ export interface MarketArticleRepository {
      * 늦게 끝난 실패 경로가 성공을 덮으면 색인된 글이 사라진다. 쓰지 않았으면 `false`다.
      */
     upsert(input: MarketArticleUpsertInput): Promise<boolean>;
+    /**
+     * 장 마감 글의 표 스냅샷(`data`)만 바꾼다: 07시 메일 전 국채 표 갱신이 쓴다. 서술·상태·`published_at`·색인 여부는 건드리지 않는다.
+     * 글이 **그 사이 다른 쓰기로 바뀌지 않았을 때만** 쓴다 — 저장된 국채 기준일(`data.treasury.asOf`, 없으면 `null`)이 호출부가 읽은
+     * `expectedTreasuryAsOf`와 같을 때다. 두 실행이 겹치거나 이미 갱신된 글에 다시 오면 0행이라 `false`다(멱등).
+     * `published`·`data_only` 글만 대상이다(`failed`는 글이 아니다).
+     */
+    updateCloseData(
+        key: Pick<MarketArticleKey, 'slug'>,
+        expectedTreasuryAsOf: string | null,
+        data: UsCloseSnapshot
+    ): Promise<boolean>;
 }
 
 /** 허브·유사도 비교에 보이는 상태. */
@@ -246,5 +258,32 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
             DB_TRANSIENT_RETRY
         );
         return written.length > 0;
+    }
+    async updateCloseData(
+        key: Pick<MarketArticleKey, 'slug'>,
+        expectedTreasuryAsOf: string | null,
+        data: UsCloseSnapshot
+    ): Promise<boolean> {
+        const updated = await withRetry(
+            () =>
+                this.db
+                    .update(marketArticles)
+                    .set({ data, updatedAt: sql`now()` })
+                    .where(
+                        and(
+                            eq(marketArticles.kind, 'close'),
+                            eq(marketArticles.market, 'us'),
+                            eq(marketArticles.slug, key.slug),
+                            eq(marketArticles.locale, 'ko'),
+                            inArray(marketArticles.status, [
+                                ...LISTED_STATUSES,
+                            ]),
+                            sql`(${marketArticles.data} #>> '{treasury,asOf}') IS NOT DISTINCT FROM ${expectedTreasuryAsOf}::text`
+                        )
+                    )
+                    .returning({ id: marketArticles.id }),
+            DB_TRANSIENT_RETRY
+        );
+        return updated.length > 0;
     }
 }

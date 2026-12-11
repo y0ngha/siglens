@@ -750,6 +750,49 @@ describe('toPreopenArticleRecord: 장 시작 전 스냅샷', () => {
         );
     });
 
+    it('프리마켓 특징 종목은 JSON 왕복을 거쳐도 같고, 없는 스냅샷은 필드가 없는 채로 읽힌다', () => {
+        const withMovers = buildUsPreopenSnapshot({
+            premarketMovers: [
+                {
+                    symbol: 'NVDA',
+                    nameKo: '엔비디아',
+                    price: 140.12,
+                    changePct: -3.4,
+                    asOf: '2026-12-10T13:15:00.000Z',
+                },
+            ],
+        });
+
+        const read = toPreopenArticleRecord(preopenRow(withMovers));
+        const none = toPreopenArticleRecord(preopenRow());
+
+        expect(read.data).toEqual(withMovers);
+        expect('premarketMovers' in none.data).toBe(false);
+    });
+
+    it.each([
+        ['빈 배열', []],
+        ['배열이 아님', 'NVDA'],
+        [
+            '가격이 숫자가 아님',
+            [{ symbol: 'A', nameKo: 'a', price: 'x', changePct: 1 }],
+        ],
+        [
+            '등락률이 NaN',
+            [{ symbol: 'A', nameKo: 'a', price: 1, changePct: Number.NaN }],
+        ],
+        ['이름 없음', [{ symbol: 'A', price: 1, changePct: 1 }]],
+    ])('프리마켓 특징 종목이 깨졌으면(%s) 던진다', (_label, movers) => {
+        expect(() =>
+            toPreopenArticleRecord(
+                preopenRow({
+                    ...buildUsPreopenSnapshot(),
+                    premarketMovers: movers,
+                })
+            )
+        ).toThrow(MarketArticleRowError);
+    });
+
     it('활성 이슈는 JSON 왕복을 거쳐도 같고, 없는 스냅샷은 필드가 없는 채로 읽힌다', () => {
         const withIssues = buildUsPreopenSnapshot({
             activeIssues: FIXTURE_ACTIVE_ISSUES,

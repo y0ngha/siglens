@@ -542,5 +542,154 @@ describe.skipIf(!URL)(
                 ).resolves.toBeNull();
             });
         });
+
+        describe('updateCloseData: 07시 전 국채 표 갱신', () => {
+            const treasury = (asOf: string) => ({
+                asOf,
+                year2: 4.1,
+                year10: 4.5,
+                prevYear2: 4.0,
+                prevYear10: 4.4,
+                source: 'treasury.gov',
+            });
+            const withTreasury = (date: string, asOf: string) =>
+                buildUsCloseSnapshot({
+                    sessionDate: date,
+                    treasury: treasury(asOf),
+                });
+
+            it('저장된 기준일이 기대와 같을 때만 data만 바꾸고 서술·상태·발행 시각은 그대로 둔다', async () => {
+                await repo.upsert(
+                    published('2026-12-09', {
+                        data: withTreasury('2026-12-09', '2026-12-08'),
+                    })
+                );
+                const before = await repo.findBySlug(key('2026-12-09'));
+
+                const written = await repo.updateCloseData(
+                    { slug: '2026-12-09' },
+                    '2026-12-08',
+                    withTreasury('2026-12-09', '2026-12-09')
+                );
+
+                const after = await repo.findBySlug(key('2026-12-09'));
+                expect(written).toBe(true);
+                expect(after?.data.treasury?.asOf).toBe('2026-12-09');
+                expect(after).toMatchObject({
+                    status: 'published',
+                    indexable: true,
+                    narrative: FIXTURE_NARRATIVE,
+                    publishedAt: before?.publishedAt,
+                    title: before?.title,
+                });
+            });
+
+            it('같은 갱신을 다시 보내면(기대 기준일이 이미 바뀜) 쓰지 않는다', async () => {
+                await repo.upsert(
+                    published('2026-12-09', {
+                        data: withTreasury('2026-12-09', '2026-12-08'),
+                    })
+                );
+                const next = withTreasury('2026-12-09', '2026-12-09');
+                await repo.updateCloseData(
+                    { slug: '2026-12-09' },
+                    '2026-12-08',
+                    next
+                );
+
+                const again = await repo.updateCloseData(
+                    { slug: '2026-12-09' },
+                    '2026-12-08',
+                    withTreasury('2026-12-09', '2026-12-10')
+                );
+
+                expect(again).toBe(false);
+                const record = await repo.findBySlug(key('2026-12-09'));
+                expect(record?.data.treasury?.asOf).toBe('2026-12-09');
+            });
+
+            it('저장된 국채가 없던(null) 글은 기대 기준일 null로 채운다', async () => {
+                await repo.upsert(
+                    published('2026-12-09', {
+                        data: buildUsCloseSnapshot({
+                            sessionDate: '2026-12-09',
+                            treasury: null,
+                            missing: ['treasury'],
+                        }),
+                    })
+                );
+
+                const written = await repo.updateCloseData(
+                    { slug: '2026-12-09' },
+                    null,
+                    withTreasury('2026-12-09', '2026-12-09')
+                );
+
+                expect(written).toBe(true);
+                const record = await repo.findBySlug(key('2026-12-09'));
+                expect(record?.data.treasury?.asOf).toBe('2026-12-09');
+            });
+
+            it('기대 기준일이 null인데 이미 값이 있으면 쓰지 않는다', async () => {
+                await repo.upsert(
+                    published('2026-12-09', {
+                        data: withTreasury('2026-12-09', '2026-12-08'),
+                    })
+                );
+
+                const written = await repo.updateCloseData(
+                    { slug: '2026-12-09' },
+                    null,
+                    withTreasury('2026-12-09', '2026-12-09')
+                );
+
+                expect(written).toBe(false);
+            });
+
+            it('failed 글과 없는 글은 쓰지 않는다', async () => {
+                await repo.upsert(failed('2026-12-09'));
+
+                await expect(
+                    repo.updateCloseData(
+                        { slug: '2026-12-09' },
+                        null,
+                        withTreasury('2026-12-09', '2026-12-09')
+                    )
+                ).resolves.toBe(false);
+                await expect(
+                    repo.updateCloseData(
+                        { slug: '2026-12-01' },
+                        null,
+                        withTreasury('2026-12-01', '2026-12-01')
+                    )
+                ).resolves.toBe(false);
+            });
+
+            it('data_only 글(표만 있는 글)도 갱신한다', async () => {
+                await repo.upsert(dataOnly('2026-12-09'));
+                const row = await repo.findBySlug(key('2026-12-09'));
+                const asOf = row?.data.treasury?.asOf ?? null;
+
+                const written = await repo.updateCloseData(
+                    { slug: '2026-12-09' },
+                    asOf,
+                    withTreasury('2026-12-09', '2026-12-09')
+                );
+
+                expect(written).toBe(true);
+            });
+
+            it('장 시작 전 글(같은 slug)은 건드리지 않는다', async () => {
+                await repo.upsert(preopenPublished('2026-12-09'));
+
+                const written = await repo.updateCloseData(
+                    { slug: '2026-12-09' },
+                    null,
+                    withTreasury('2026-12-09', '2026-12-09')
+                );
+
+                expect(written).toBe(false);
+            });
+        });
     }
 );

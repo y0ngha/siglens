@@ -53,11 +53,15 @@ async function readTreasury(): Promise<TreasuryReading | null> {
  * `get_economy`는 route handler라 정적화가 필요 없으므로 Redis만 거쳐 직접 읽는다.
  *
  * 실패는 `null`로 내려 호출부가 스냅샷 값으로 물러나게 한다. `null` 결과는 캐시하지 않는다. 재무부를 못 읽어
+ * `minDate`(ET `YYYY-MM-DD`)를 주면 기준일이 그보다 앞선 캐시 값은 건너뛰고 공급자를 다시 읽는다(위 이유로 값이 올라왔는지
+ * 확인하려는 호출부용).
+ *
  * FMP로 물러난 결과는 {@link TREASURY_FALLBACK_TTL_SECONDS}만 캐시한다(일시 장애가 3시간 동안 늦은 값으로
  * 굳지 않게, 장애 중 호출마다 다시 읽지도 않게).
  */
 export async function getFreshTreasuryRates(
-    now: Date = new Date()
+    now: Date = new Date(),
+    minDate?: string
 ): Promise<FreshTreasuryRates | null> {
     try {
         return await getOrSetCache<FreshTreasuryRates | null>(
@@ -72,7 +76,12 @@ export async function getFreshTreasuryRates(
                     ? null
                     : { ...reading, fetchedAt: new Date().toISOString() };
             },
-            value => value !== null
+            value => value !== null,
+            // `minDate`가 있으면 그보다 기준일이 앞선 캐시는 쓰지 않고 다시 읽는다: 시장 글의 국채 표 갱신이 3시간 TTL에 갇혀 낮에 읽은
+            // 전 거래일 값을 다시 받지 않게 한다. 다시 읽은 값이 여전히 앞서 있어도 그대로 캐시한다.
+            value =>
+                minDate === undefined ||
+                (value !== null && value.treasury.date >= minDate)
         );
     } catch (error) {
         // Log the name only (no payload), then degrade to the snapshot's treasury in get_economy.

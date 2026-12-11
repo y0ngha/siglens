@@ -13,6 +13,7 @@ import {
     buildUsCloseSnapshotV2,
     buildUsCloseSnapshotV3,
 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import { AI_SITE_URL } from '@/shared/config/aiHost';
 import type { Locale } from '@/shared/i18n/locales';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
@@ -24,6 +25,16 @@ import { MarketArticlePage } from '../MarketArticlePage';
  * 광고는 실물 `AdSlot`을 쓰고 환경(퍼블리셔·슬롯 ID)과 활성화 훅만 바꾼다 — 자리, 한 칸, 예약 높이, Pro 숨김을
  * 화면 맥락에서 본다(`AdSlot` 자체의 동작은 `features/ad-slot` 테스트가 맡는다).
  */
+/** 화면의 "시그렌즈 AI에게 물어보기" 질문 칩(ai.siglens.io 링크) 주소들. */
+function askHrefs(): string[] {
+    return [...document.querySelectorAll('a')]
+        .map(anchor => anchor.getAttribute('href') ?? '')
+        .filter(href => href.startsWith(AI_SITE_URL));
+}
+
+const questionOf = (href: string): string | null =>
+    new URL(href).searchParams.get('q');
+
 /** 카드 자체(열림 판정·버튼)는 `MarketWrapMailCard.test.tsx`가 본다. 여기서는 자리와 로케일 조건만 본다. */
 vi.mock('@/features/mail-alert/ui/MarketWrapMailCard', () => ({
     MarketWrapMailCard: () => <div data-testid="market-wrap-mail-card" />,
@@ -63,12 +74,14 @@ const tx = ko.widgets['market-expectations'];
 async function renderPage(
     article = marketArticleRecord(),
     locale: Locale = 'ko',
-    publicIssueSlugs?: ReadonlySet<string> | null
+    publicIssueSlugs?: ReadonlySet<string> | null,
+    relatedGuides?: readonly { slug: string; title: string }[]
 ) {
     const tree = await MarketArticlePage({
         locale,
         article,
         publicIssueSlugs,
+        relatedGuides,
     });
     return renderWithIntl(
         (await resolveAsyncServerTree(tree)) as ReactElement,
@@ -269,16 +282,15 @@ describe('MarketArticlePage - 내부 링크와 AI 버튼', () => {
         expect(hrefs).toContain('/market/daily');
     });
 
-    it('"시그렌즈 AI에게 물어보기"는 테두리 링크이고 그날 날짜가 든 질문이 채워진다', async () => {
+    it('"시그렌즈 AI에게 물어보기"는 테두리 칩이고 그날 날짜가 든 질문이 채워진다', async () => {
         await renderPage();
 
-        const link = screen.getByRole('link', {
-            name: /시그렌즈 AI에게 물어보기/,
-        });
-        const question = new URL(
-            link.getAttribute('href') ?? ''
-        ).searchParams.get('q');
-        expect(question).toContain('2026년 12월 9일');
+        const questions = askHrefs().map(questionOf);
+        expect(questions[0]).toBe(
+            t.askQuestion.replace('{date}', '2026년 12월 9일')
+        );
+        expect(questions.length).toBeGreaterThanOrEqual(1);
+        expect(questions.length).toBeLessThanOrEqual(3);
         // 본문에는 버튼이 없다. 이 화면의 유일한 채움 버튼은 아침 메일 카드 안에 있다(카드는 목으로 바꿨다).
         expect(document.querySelector('button')).toBeNull();
     });
@@ -286,10 +298,91 @@ describe('MarketArticlePage - 내부 링크와 AI 버튼', () => {
     it('영어 주소에서는 AI 링크가 영어 홈(/en)으로 간다', async () => {
         await renderPage(marketArticleRecord(), 'en');
 
-        const link = screen.getByRole('link', {
-            name: new RegExp(en.shared.ui.AskSiglensAiLink.label),
+        const hrefs = askHrefs();
+        expect(hrefs.length).toBeGreaterThan(0);
+        for (const href of hrefs) expect(href).toContain('/en?q=');
+        expect(
+            screen.getByText(en.shared.ui.AskSiglensAiLink.label)
+        ).toBeInTheDocument();
+    });
+
+    it('시장 기대가 있는 글(v3)은 가장 크게 움직인 섹터와 다음 FOMC 확률을 묻는다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshotV3({
+                    sectors: [
+                        {
+                            symbol: 'XLK',
+                            nameKo: '기술',
+                            price: 200,
+                            changePct: -2.4,
+                            asOf: null,
+                        },
+                    ],
+                })
+            )
+        );
+
+        expect(askHrefs().map(questionOf)).toEqual([
+            t.askQuestion.replace('{date}', '2026년 12월 9일'),
+            t.askSectorDown
+                .replace('{date}', '2026년 12월 9일')
+                .replace('{sector}', '기술'),
+            t.askFomc,
+        ]);
+    });
+});
+
+describe('MarketArticlePage - 관련 용어 해설', () => {
+    const GUIDES = [
+        { slug: 'cpi', title: '소비자물가지수(CPI)' },
+        { slug: 'fomc', title: 'FOMC와 기준금리' },
+    ];
+
+    it('넘겨받은 용어 해설을 가이드 macro 링크로 그린다', async () => {
+        await renderPage(marketArticleRecord(), 'ko', undefined, GUIDES);
+
+        const heading = screen.getByRole('heading', {
+            name: t.relatedGuidesHeading,
         });
-        expect(link.getAttribute('href')).toContain('/en?q=');
+        const section = heading.closest('section') as HTMLElement;
+        const links = within(section).getAllByRole('link');
+        expect(links.map(link => link.getAttribute('href'))).toEqual([
+            '/guide/macro/cpi',
+            '/guide/macro/fomc',
+        ]);
+        expect(links[0]).toHaveTextContent('소비자물가지수(CPI)');
+    });
+
+    it('다음 거래일 일정 뒤, 아침 메일 카드 앞에 놓인다', async () => {
+        await renderPage(marketArticleRecord(), 'ko', undefined, GUIDES);
+
+        const heading = screen.getByRole('heading', {
+            name: t.relatedGuidesHeading,
+        });
+        expect(
+            isBefore(
+                screen.getByRole('heading', { name: t.nextHeading }),
+                heading
+            )
+        ).toBe(true);
+        expect(
+            isBefore(heading, screen.getByTestId('market-wrap-mail-card'))
+        ).toBe(true);
+    });
+
+    it('해설이 없으면(없거나 빈 배열) 구역을 그리지 않는다', async () => {
+        const { unmount } = await renderPage();
+        expect(
+            screen.queryByRole('heading', { name: t.relatedGuidesHeading })
+        ).not.toBeInTheDocument();
+        unmount();
+
+        await renderPage(marketArticleRecord(), 'ko', undefined, []);
+        expect(
+            screen.queryByRole('heading', { name: t.relatedGuidesHeading })
+        ).not.toBeInTheDocument();
     });
 });
 

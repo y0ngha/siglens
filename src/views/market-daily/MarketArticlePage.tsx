@@ -29,11 +29,16 @@ import {
 import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
 import { TreasuryTable } from '@/widgets/market-article/ui/TreasuryTable';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
+import { closeAskQuestions } from './lib/buildAskQuestions';
 import { buildExpectationRows } from './lib/buildExpectationRows';
 import { referencedSources } from './lib/referencedSources';
 import { ArticleSection as Section } from './ui/ArticleSection';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
 import { IndexCardGrid } from './ui/IndexCardGrid';
+import {
+    RelatedGuidesSection,
+    type RelatedGuideLink,
+} from './ui/RelatedGuidesSection';
 
 interface MarketArticlePageProps {
     readonly locale: Locale;
@@ -44,13 +49,18 @@ interface MarketArticlePageProps {
      * 생략하면 거르지 않는다.
      */
     readonly publicIssueSlugs?: ReadonlySet<string> | null;
+    /**
+     * 글에 나온 지표(발표된 지표, 다음 일정의 지표)와 이름이 맞는, 가이드에 공개된 용어 해설(라우트가 카탈로그로 확인한다).
+     * 없으면 "관련 용어 해설" 구역을 그리지 않는다.
+     */
+    readonly relatedGuides?: readonly RelatedGuideLink[];
 }
 
 /**
  * `/market/daily/us/[date]` — 미국 증시 마감 글 한 편.
  *
  * 화면의 한 가지는 "그날 미국 장이 어땠는지 읽기"다(`UX.md#UX-1`). AI로 이어지는 출구는 테두리 버튼이다(`UX-2`). 구성: 제목 → 서술(요약과 단락) → 지수 카드 → 섹터, 금, 국채 → 오늘 발표 지표 → 시장 기대(v3 글만) → 주요 이슈(글을 쓸 때 활성이던 공개 이슈, 있을 때만) → 광고 → 다음 거래일 일정 →
- * 아침 메일 카드 → 참고한 기사 → 다른 화면 링크.
+ * 관련 용어 해설(지표 이름이 맞는 공개 해설, 있을 때만) → 아침 메일 카드 → 참고한 기사 → 다른 화면 링크.
  *
  * 기대하는 행동은 읽기이고, 본문 끝의 아침 메일 카드(`MarketWrapMailCard`)가 이 화면의 유일한 채움 버튼이다. 읽기가
  * 끝난 사람에게 "내일부터 메일로 받기"를 권하는 의도된 예외라 본문 끝(첫 화면 밖)에 둔다. 한국어 화면에서만 두고(메일 항목이 한국어다), 열려 있는지는 카드가 하이드레이션 뒤에 묻는다(정적
@@ -66,6 +76,7 @@ export async function MarketArticlePage({
     locale,
     article,
     publicIssueSlugs,
+    relatedGuides = [],
 }: MarketArticlePageProps) {
     const t = await getTranslations({
         locale: DEFAULT_LOCALE,
@@ -363,6 +374,12 @@ export async function MarketArticlePage({
                     )}
                 </Section>
 
+                <RelatedGuidesSection
+                    id="market-article-guides"
+                    heading={t('relatedGuidesHeading')}
+                    guides={relatedGuides}
+                />
+
                 {locale === DEFAULT_LOCALE && (
                     <div className="mt-10">
                         <MarketWrapMailCard />
@@ -405,7 +422,32 @@ export async function MarketArticlePage({
             {/* 질문은 그날 글에 맞춰 채워진다. `<article>` 밖의 크롬 문구라 화면 로케일 라벨을 쓴다. */}
             <div className="mx-auto mt-8 w-full max-w-3xl">
                 <AskSiglensAiLink
-                    question={t('askQuestion', { date: sessionLabel })}
+                    questions={closeAskQuestions(snapshot, sessionLabel).map(
+                        spec => {
+                            switch (spec.key) {
+                                case 'askQuestion':
+                                    return t('askQuestion', {
+                                        date: spec.date,
+                                    });
+                                case 'askSectorUp':
+                                    return t('askSectorUp', {
+                                        date: spec.date,
+                                        sector: spec.sector,
+                                    });
+                                case 'askSectorDown':
+                                    return t('askSectorDown', {
+                                        date: spec.date,
+                                        sector: spec.sector,
+                                    });
+                                case 'askFomc':
+                                    return t('askFomc');
+                                case 'askEvent':
+                                    return t('askEvent', {
+                                        event: spec.event,
+                                    });
+                            }
+                        }
+                    )}
                     localePrefix={localePath(locale, '/')}
                 />
             </div>
