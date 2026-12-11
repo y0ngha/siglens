@@ -11,7 +11,6 @@ import {
     lt,
     lte,
     ne,
-    or,
     sql,
     type SQL,
 } from 'drizzle-orm';
@@ -537,13 +536,16 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                             sql`not (${marketIssues.verification} ? 'explainer')`,
                             // 시도 상한·재시도 간격을 SQL에서 가른다. 호출부에서만 거르면 상한에 닿았거나 간격 안인 최근 이슈가
                             // limit을 채워 더 오래된 대상이 영영 읽히지 않는다.
-                            or(
-                                sql`${marketIssues.verification} -> 'explainerAttempt' is null`,
-                                and(
-                                    sql`(${marketIssues.verification} -> 'explainerAttempt' ->> 'attempts')::int < ${ISSUE_EXPLAINER_MAX_ATTEMPTS}`,
-                                    sql`(${marketIssues.verification} -> 'explainerAttempt' ->> 'lastAttemptAt')::timestamptz <= ${retryBefore.toISOString()}::timestamptz`
-                                )
-                            )
+                            // 값이 손으로 고쳐져 모양이 깨진 행이 하나라도 있으면 캐스트가 쿼리 전체를 실패시킨다. 캐스트는 모양이
+                            // 맞을 때만 하고(CASE는 순서대로 평가한다), 깨진 값은 `parseExplainerAttempt`처럼 시도 기록이 없는 것으로
+                            // 보아 대상에 넣는다.
+                            sql`case
+                                when (${marketIssues.verification} -> 'explainerAttempt' ->> 'attempts') ~ '^[0-9]{1,9}$'
+                                    and (${marketIssues.verification} -> 'explainerAttempt' ->> 'lastAttemptAt') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$'
+                                then (${marketIssues.verification} -> 'explainerAttempt' ->> 'attempts')::int < ${ISSUE_EXPLAINER_MAX_ATTEMPTS}
+                                    and (${marketIssues.verification} -> 'explainerAttempt' ->> 'lastAttemptAt')::timestamptz <= ${retryBefore.toISOString()}::timestamptz
+                                else true
+                            end`
                         )
                     )
                     .orderBy(desc(marketIssues.lastSeen), asc(marketIssues.id))

@@ -175,8 +175,12 @@ export function briefOutcome(
             ranges: { title: ISSUE_TITLE_RANGE },
             similarityThreshold: ISSUE_SIMILARITY_THRESHOLD,
         });
+        // 다시 쓴 브리프에 한국 의미가 없으면 지난번 값이 남지 않게 지운다(브리프와 같은 시점의 값이어야 한다).
+        const { koreaImplication: _prior, ...priorVerification } =
+            issue.verification;
+        const koreaImplication = brief.koreaImplication?.trim();
         const verification: MarketIssueVerification = {
-            ...issue.verification,
+            ...priorVerification,
             briefVerified: true,
             brief: {
                 rejections,
@@ -185,11 +189,8 @@ export function briefOutcome(
                 problems: [],
             },
             seo: { reasons: seo.reasons, similarity: seo.similarity },
+            ...(koreaImplication ? { koreaImplication } : {}),
         };
-        // 다시 쓴 브리프에 한국 의미가 없으면 지난번 값이 남지 않게 지운다(브리프와 같은 시점의 값이어야 한다).
-        const koreaImplication = brief.koreaImplication?.trim();
-        if (koreaImplication) verification.koreaImplication = koreaImplication;
-        else delete verification.koreaImplication;
         return {
             kind: 'verified',
             save: {

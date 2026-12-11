@@ -1954,6 +1954,65 @@ describe.skipIf(!URL)(
                     ]);
                 });
 
+                it('시도 기록의 값이 깨진 행이 있어도 쿼리가 실패하지 않고 그 행은 시도 기록이 없는 것처럼 대상이 된다', async () => {
+                    const badTime = await repo.upsertIssue(
+                        published('bad-time-20261210', {
+                            topic: 'market_structure',
+                            lastSeen: hoursAgo(1),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    const badCount = await repo.upsertIssue(
+                        published('bad-count-20261210', {
+                            topic: 'market_structure',
+                            lastSeen: hoursAgo(2),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    const blocked = await repo.upsertIssue(
+                        published('blocked-20261210', {
+                            topic: 'market_structure',
+                            lastSeen: hoursAgo(3),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                        })
+                    );
+                    await repo.saveExplainerResult(badTime.id, {
+                        explainerAttempt: {
+                            attempts: 1,
+                            lastAttemptAt: 'not-a-date',
+                            outcome: 'rejected',
+                        },
+                    });
+                    await repo.saveExplainerResult(badCount.id, {
+                        explainerAttempt: {
+                            attempts: 'many',
+                            lastAttemptAt: hoursAgo(1).toISOString(),
+                            outcome: 'rejected',
+                        } as never,
+                    });
+                    await repo.saveExplainerResult(blocked.id, {
+                        explainerAttempt: {
+                            attempts: 3,
+                            lastAttemptAt: hoursAgo(48).toISOString(),
+                            outcome: 'rejected',
+                        },
+                    });
+
+                    const rows = await repo.listNeedingExplainer(
+                        ['market_structure'],
+                        10,
+                        NOW
+                    );
+
+                    expect(rows.map(row => row.slug)).toEqual([
+                        'bad-time-20261210',
+                        'bad-count-20261210',
+                    ]);
+                });
+
                 it('해설을 저장하면 다른 검증 기록은 그대로 두고 해설과 시도 기록을 합친다', async () => {
                     const issue = await repo.upsertIssue(
                         published('save-explainer-20261210', {

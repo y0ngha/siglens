@@ -121,6 +121,55 @@ describe('PATCH /api/cron/explainer', () => {
         spy.mockRestore();
     });
 
+    it('용어 해설이 끝난 뒤에 이슈 해설을 시작한다(겹치지 않는다)', async () => {
+        const order: string[] = [];
+        vi.mocked(runExplainer).mockImplementation(async () => {
+            order.push('term:start');
+            await Promise.resolve();
+            order.push('term:end');
+            return { status: 'skipped', reason: 'weekly_limit' };
+        });
+        vi.mocked(runIssueExplainers).mockImplementation(async () => {
+            order.push('issue:start');
+            return { status: 'skipped', reason: 'no_issue' };
+        });
+        await PATCH(request());
+
+        await capturedOptions().run({ isDeadlineReached: () => false });
+
+        expect(order).toEqual(['term:start', 'term:end', 'issue:start']);
+    });
+
+    it('용어 해설 뒤 데드라인에 닿았으면 이슈 해설은 시작하지 않는다', async () => {
+        await PATCH(request());
+
+        const result = await capturedOptions().run({
+            isDeadlineReached: () => true,
+        });
+
+        expect(result).toEqual({
+            term: { status: 'skipped', reason: 'weekly_limit' },
+            issue: { skipped: 'deadline' },
+        });
+        expect(runIssueExplainers).not.toHaveBeenCalled();
+    });
+
+    it('이슈 해설이 던져도 용어 해설 결과는 남는다', async () => {
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.mocked(runIssueExplainers).mockRejectedValue(new Error('boom'));
+        await PATCH(request());
+
+        const result = await capturedOptions().run({
+            isDeadlineReached: () => false,
+        });
+
+        expect(result).toEqual({
+            term: { status: 'skipped', reason: 'weekly_limit' },
+            issue: { error: 'failed' },
+        });
+        spy.mockRestore();
+    });
+
     it('모델 호출에 넘기는 신호는 데드라인(15분) 뒤에 끊기게 만든다', async () => {
         const timeout = vi.spyOn(AbortSignal, 'timeout');
         try {

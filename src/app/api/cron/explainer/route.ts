@@ -40,19 +40,22 @@ export function PATCH(request: Request): Promise<Response> {
             if (!isExplainerEnabled()) return { skipped: 'disabled' };
             const now = new Date();
             const deadlineSignal = AbortSignal.timeout(DEADLINE_MS);
-            // 두 일은 서로 막지 않는다: 용어 해설이 던져도 이슈 해설은 돌고, 그 반대도 같다. 던진 쪽은 로그를 남기고 결과에 오류로 적는다.
-            const [term, issue] = await Promise.allSettled([
-                runExplainer(createExplainerDeps(), {
-                    now,
-                    isDeadlineReached,
-                    deadlineSignal,
-                }),
-                runIssueExplainers(createIssueExplainerDeps(), {
-                    now,
-                    isDeadlineReached,
-                    deadlineSignal,
-                }),
+            // 모델 호출이 겹쳐 서로 느려지지 않게 차례로 돈다: 용어 해설 먼저, 데드라인이 남았을 때만 이슈 해설. 두 일은 서로
+            // 막지 않는다: 한쪽이 던져도 다른 쪽은 돌고, 던진 쪽은 로그를 남기고 결과에 오류로 적는다.
+            const options = { now, isDeadlineReached, deadlineSignal };
+            const [term] = await Promise.allSettled([
+                runExplainer(createExplainerDeps(), options),
             ]);
+            const issue: PromiseSettledResult<unknown> = isDeadlineReached()
+                ? { status: 'fulfilled', value: { skipped: 'deadline' } }
+                : (
+                      await Promise.allSettled([
+                          runIssueExplainers(
+                              createIssueExplainerDeps(),
+                              options
+                          ),
+                      ])
+                  )[0];
             return { term: settled(term), issue: settled(issue) };
         },
     });
