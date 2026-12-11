@@ -286,20 +286,35 @@ const STOCK_PRICE_SOURCE: DataGoKrSource = {
 const ERROR_BODY_MAX_CHARS = 300;
 
 /**
+ * 응답 본문에 되돌아온 서비스키를 가린다. 요청은 디코딩된 키를 URLSearchParams로 다시 인코딩해 보내므로
+ * 두 형태를 모두 가린다. 빈 키로 split하면 글자마다 마스크가 끼어드니 빈 키는 그대로 둔다.
+ */
+function maskServiceKey(text: string, key: string): string {
+    if (!key) return text;
+    return text
+        .split(key)
+        .join('***')
+        .split(encodeURIComponent(key))
+        .join('***');
+}
+
+/**
  * `!res.ok` 응답을 오류로 만든다. 상태 코드만으로는 403(미등록 키)과 400(경로·파라미터)의 원인을
  * 가릴 수 없어(2026-12 KRX 장애 때 로그에 본문이 없어 원인을 못 짚었다) 본문 앞부분을 붙인다.
  * 본문에 서비스키가 되돌아올 수 있으니 키는 가린다. 본문을 못 읽어도 상태 코드 오류는 그대로 던진다.
  */
-async function httpError(tag: string, res: Response, key: string): Promise<Error> {
+async function httpError(
+    tag: string,
+    res: Response,
+    key: string
+): Promise<Error> {
     let snippet = '';
     try {
         const text = await res.text();
-        // 빈 키로 split하면 글자마다 마스크가 끼어든다 — 호출부가 빈 키를 걸러내지만 여기서도 막는다.
-        // 요청은 디코딩된 키를 URLSearchParams로 다시 인코딩해 보내므로 두 형태를 모두 가린다.
-        const masked = key
-            ? text.split(key).join('***').split(encodeURIComponent(key)).join('***')
-            : text;
-        snippet = masked.replace(/\s+/g, ' ').trim().slice(0, ERROR_BODY_MAX_CHARS);
+        snippet = maskServiceKey(text, key)
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, ERROR_BODY_MAX_CHARS);
     } catch {
         // 본문 읽기 실패는 무시한다 — 상태 코드만으로 던진다.
     }
