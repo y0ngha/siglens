@@ -3,10 +3,20 @@ import {
     toArticleListItem,
     toArticleRecord,
     toIndexEntry,
+    toKrCloseArticleRecord,
+    toKrPreopenArticleRecord,
     toPreopenArticleRecord,
     type MarketArticleDbRow,
 } from '../lib/mapArticleRow';
 import { MarketArticleRowError } from '../lib/parseArticleJson';
+import {
+    KR_FIXTURE_SOURCES,
+    KR_LONG_NARRATIVE,
+    KR_FIXTURE_FLOWS,
+    KR_FIXTURE_FUTURES,
+    buildKrCloseSnapshot,
+    buildKrPreopenSnapshot,
+} from './fixtures/krSnapshots';
 import {
     FIXTURE_EXPECTATIONS,
     FIXTURE_NARRATIVE,
@@ -700,11 +710,22 @@ describe('toIndexEntry', () => {
     it('사이트맵 한 줄에 필요한 값만 ISO 문자열로 돌려준다', () => {
         expect(toIndexEntry(dbRow())).toEqual({
             kind: 'close',
+            market: 'us',
             slug: '2026-12-09',
             sessionDate: '2026-12-09',
             publishedAt: '2026-12-09T21:41:07.123Z',
             updatedAt: '2026-12-09T21:41:07.500Z',
         });
+    });
+
+    it('한국 글 행은 시장을 kr로 돌려준다(주소가 시장으로 갈린다)', () => {
+        expect(toIndexEntry(dbRow({ market: 'kr' })).market).toBe('kr');
+    });
+
+    it('시장 열을 읽지 않은 행에는 market 필드를 두지 않는다', () => {
+        const { market: _market, ...withoutMarket } = dbRow();
+
+        expect('market' in toIndexEntry(withoutMarket)).toBe(false);
     });
 
     it('발행 시각이 없으면 null이다', () => {
@@ -868,6 +889,225 @@ describe('toPreopenArticleRecord: 장 시작 전 스냅샷', () => {
 
     it('장 마감 글 읽기(toArticleRecord)는 장 시작 전 스냅샷을 받지 않는다', () => {
         expect(() => toArticleRecord(preopenRow())).toThrow(
+            MarketArticleRowError
+        );
+    });
+});
+
+describe('toKrCloseArticleRecord: 한국 마감 스냅샷', () => {
+    const krRow = (data: unknown = buildKrCloseSnapshot()) =>
+        dbRow({
+            market: 'kr',
+            slug: '2026-12-11',
+            sessionDate: '2026-12-11',
+            narrative: roundTrip(KR_LONG_NARRATIVE),
+            sources: roundTrip(KR_FIXTURE_SOURCES),
+            data: roundTrip(data),
+        });
+
+    it('jsonb 왕복을 거친 한국 스냅샷을 그대로 읽는다', () => {
+        const record = toKrCloseArticleRecord(krRow());
+
+        expect({
+            market: record.market,
+            data: record.data,
+            narrative: record.narrative,
+        }).toEqual({
+            market: 'kr',
+            data: buildKrCloseSnapshot(),
+            narrative: KR_LONG_NARRATIVE,
+        });
+    });
+
+    it('간밤 미국 장이 없는(null) 스냅샷도 읽는다', () => {
+        const record = toKrCloseArticleRecord(
+            krRow(buildKrCloseSnapshot({ usOvernight: null }))
+        );
+
+        expect(record.data.usOvernight).toBeNull();
+    });
+
+    it('순매수와 선물을 실은 스냅샷도 jsonb 왕복 뒤 그대로 읽는다', () => {
+        const data = buildKrCloseSnapshot({
+            investorFlows: KR_FIXTURE_FLOWS,
+            futures: KR_FIXTURE_FUTURES,
+        });
+
+        expect(toKrCloseArticleRecord(krRow(data)).data).toEqual(data);
+    });
+
+    it.each([
+        [
+            '순매수 행의 시장이 코스피·코스닥이 아니다',
+            () => ({
+                ...buildKrCloseSnapshot(),
+                investorFlows: [{ ...KR_FIXTURE_FLOWS[0], market: 'nyse' }],
+            }),
+        ],
+        [
+            '순매수 행의 금액이 숫자가 아니다',
+            () => ({
+                ...buildKrCloseSnapshot(),
+                investorFlows: [{ ...KR_FIXTURE_FLOWS[0], foreignNet: '1' }],
+            }),
+        ],
+        [
+            '순매수가 배열이 아니다',
+            () => ({ ...buildKrCloseSnapshot(), investorFlows: {} }),
+        ],
+        [
+            '선물 행의 가격이 숫자가 아니다',
+            () => ({
+                ...buildKrCloseSnapshot(),
+                futures: [{ ...KR_FIXTURE_FUTURES[0], price: 'x' }],
+            }),
+        ],
+    ])('선택 필드가 있으면 모양을 본다: %s', (_label, data) => {
+        expect(() => toKrCloseArticleRecord(krRow(data()))).toThrow(
+            MarketArticleRowError
+        );
+    });
+
+    it.each([
+        ['미국 마감 글 스냅샷', () => buildUsCloseSnapshot()],
+        ['한국 개장 전 스냅샷', () => buildKrPreopenSnapshot()],
+        [
+            '스키마 버전이 다르다',
+            () => ({ ...buildKrCloseSnapshot(), schemaVersion: 2 }),
+        ],
+        [
+            '지수가 배열이 아니다',
+            () => ({ ...buildKrCloseSnapshot(), indices: 1 }),
+        ],
+        [
+            '지수 행의 가격이 숫자가 아니다',
+            () => ({
+                ...buildKrCloseSnapshot(),
+                indices: [
+                    {
+                        symbol: 'KS11',
+                        nameKo: '코스피',
+                        price: 'x',
+                        changePct: 1,
+                        asOf: null,
+                    },
+                ],
+            }),
+        ],
+        [
+            '환율 행에 이름이 없다',
+            () => ({
+                ...buildKrCloseSnapshot(),
+                fx: [{ symbol: 'USDKRW', price: 1, changePct: 1, asOf: null }],
+            }),
+        ],
+        [
+            '간밤 미국 장의 경로가 문자열이 아니다',
+            () => ({
+                ...buildKrCloseSnapshot(),
+                usOvernight: {
+                    sessionDate: 'd',
+                    title: 't',
+                    path: 1,
+                    rows: [],
+                },
+            }),
+        ],
+        [
+            '다음 거래일 일정에 날짜가 없다',
+            () => ({
+                ...buildKrCloseSnapshot(),
+                nextSession: { economic: [] },
+            }),
+        ],
+        [
+            '발표된 지표의 실제값이 숫자가 아니다',
+            () => ({
+                ...buildKrCloseSnapshot(),
+                releasedToday: [
+                    {
+                        date: 'd',
+                        event: 'e',
+                        nameKo: 'n',
+                        impact: 'High',
+                        actual: 'x',
+                        estimate: null,
+                        previous: null,
+                    },
+                ],
+            }),
+        ],
+        [
+            '못 모음 이름이 문자열 배열이 아니다',
+            () => ({ ...buildKrCloseSnapshot(), missing: [1] }),
+        ],
+    ])('모양이 틀린 행(%s)은 던진다', (_label, data) => {
+        expect(() => toKrCloseArticleRecord(krRow(data()))).toThrow(
+            MarketArticleRowError
+        );
+    });
+});
+
+describe('toKrPreopenArticleRecord: 한국 개장 전 스냅샷', () => {
+    const krPreopenRow = (data: unknown = buildKrPreopenSnapshot()) =>
+        dbRow({
+            kind: 'preopen',
+            market: 'kr',
+            slug: '2026-12-11',
+            sessionDate: '2026-12-11',
+            narrative: roundTrip(KR_LONG_NARRATIVE),
+            data: roundTrip(data),
+        });
+
+    it('jsonb 왕복을 거친 한국 개장 전 스냅샷을 그대로 읽는다', () => {
+        const record = toKrPreopenArticleRecord(krPreopenRow());
+
+        expect({ kind: record.kind, data: record.data }).toEqual({
+            kind: 'preopen',
+            data: buildKrPreopenSnapshot(),
+        });
+    });
+
+    it('전 거래일 마감 글과 간밤 미국 장이 없는 스냅샷도 읽는다', () => {
+        const record = toKrPreopenArticleRecord(
+            krPreopenRow(
+                buildKrPreopenSnapshot({
+                    previousClose: null,
+                    usOvernight: null,
+                })
+            )
+        );
+
+        expect([record.data.previousClose, record.data.usOvernight]).toEqual([
+            null,
+            null,
+        ]);
+    });
+
+    it.each([
+        ['한국 마감 스냅샷', () => buildKrCloseSnapshot()],
+        ['미국 개장 전 스냅샷', () => buildUsPreopenSnapshot()],
+        [
+            '환율이 배열이 아니다',
+            () => ({ ...buildKrPreopenSnapshot(), fx: 1 }),
+        ],
+        [
+            '오늘 일정이 없다',
+            () => ({ ...buildKrPreopenSnapshot(), today: null }),
+        ],
+        [
+            '전 거래일 글의 경로가 문자열이 아니다',
+            () => ({
+                ...buildKrPreopenSnapshot(),
+                previousClose: { sessionDate: 'd', title: 't', path: 1 },
+            }),
+        ],
+        [
+            '기사가 배열이 아니다',
+            () => ({ ...buildKrPreopenSnapshot(), news: 'x' }),
+        ],
+    ])('모양이 틀린 행(%s)은 던진다', (_label, data) => {
+        expect(() => toKrPreopenArticleRecord(krPreopenRow(data()))).toThrow(
             MarketArticleRowError
         );
     });

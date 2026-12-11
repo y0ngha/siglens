@@ -5,7 +5,12 @@ vi.mock('@/features/mail-alert/ui/MarketWrapMailCard', () => ({
 
 import { screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { marketArticleListItem } from '@/__tests__/fixtures/marketArticleFixtures';
+import {
+    krCloseArticleDbRow,
+    krPreopenArticleDbRow,
+    marketArticleListItem,
+} from '@/__tests__/fixtures/marketArticleFixtures';
+import { toArticleListItem } from '@/entities/market-article/lib/mapArticleRow';
 import type { Locale } from '@/shared/i18n/locales';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
@@ -272,6 +277,67 @@ describe('MarketDailyHubPage', () => {
                 .mockImplementation(() => {});
 
             await renderHub([LATEST, EARLIER, sameDayPreopen]);
+
+            expect(errors).not.toHaveBeenCalled();
+            errors.mockRestore();
+        });
+    });
+
+    describe('한국 글', () => {
+        const KR_CLOSE = toArticleListItem(krCloseArticleDbRow());
+        const KR_PREOPEN = toArticleListItem(krPreopenArticleDbRow());
+
+        it('가장 최근 글이 한국 글이면 카드가 한국 글 주소로 이어진다', async () => {
+            await renderHub([KR_CLOSE, LATEST]);
+
+            const card = screen
+                .getByRole('heading', { level: 2, name: KR_CLOSE.title })
+                .closest('section') as HTMLElement;
+            expect(
+                within(card).getByRole('link', {
+                    name: new RegExp(ko.widgets['market-article'].card.read),
+                })
+            ).toHaveAttribute('href', '/market/daily/kr/2026-12-11');
+        });
+
+        it('지난 글 목록은 한국 마감·개장 전 글을 /kr/ 주소로 잇는다', async () => {
+            await renderHub([LATEST, KR_CLOSE, KR_PREOPEN]);
+
+            const list = screen
+                .getByRole('heading', { name: t.hubListHeading })
+                .closest('section') as HTMLElement;
+            expect(
+                within(list)
+                    .getAllByRole('link')
+                    .map(link => link.getAttribute('href'))
+            ).toEqual([
+                '/market/daily/kr/2026-12-11',
+                '/market/daily/kr/2026-12-11/preopen',
+            ]);
+        });
+
+        it('한국 개장 전 글 줄에는 개장 전 문구가 붙는다', async () => {
+            await renderHub([LATEST, KR_PREOPEN]);
+
+            expect(
+                screen.getByText(
+                    t.hubItemPreopen.replace('{date}', '2026년 12월 11일')
+                )
+            ).toBeInTheDocument();
+        });
+
+        it('같은 세션 날짜의 한국 글과 미국 글은 키가 겹치지 않는다(경고 없이 그린다)', async () => {
+            const sameDayKr = toArticleListItem(
+                krCloseArticleDbRow({
+                    slug: '2026-12-09',
+                    sessionDate: '2026-12-09',
+                })
+            );
+            const errors = vi
+                .spyOn(console, 'error')
+                .mockImplementation(() => {});
+
+            await renderHub([LATEST, sameDayKr, EARLIER]);
 
             expect(errors).not.toHaveBeenCalled();
             errors.mockRestore();

@@ -1,0 +1,150 @@
+import {
+    buildUsCloseSnapshotV3,
+    FIXTURE_INDICES,
+} from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import type {
+    MarketArticleRecord,
+    UsCloseSnapshotV3,
+} from '@/entities/market-article/model';
+import { expectedUsSessionDate, toSnapshotUsOvernight } from '../krUsOvernight';
+
+function usArticle(
+    sessionDate: string,
+    overrides: Partial<UsCloseSnapshotV3> = {}
+): MarketArticleRecord {
+    return {
+        id: 'id-us',
+        kind: 'close',
+        market: 'us',
+        slug: sessionDate,
+        sessionDate,
+        locale: 'ko',
+        title: '12월 10일 미국 증시 마감: S&P 500 보합',
+        summary: null,
+        narrative: null,
+        data: buildUsCloseSnapshotV3(overrides),
+        sources: [],
+        status: 'published',
+        verification: { attempts: [] },
+        model: null,
+        promptVersion: null,
+        indexable: true,
+        attempts: 1,
+        publishedAt: '2026-12-11T01:00:00.000Z',
+        createdAt: '2026-12-11T01:00:00.000Z',
+        updatedAt: '2026-12-11T01:00:00.000Z',
+    };
+}
+
+describe('toSnapshotUsOvernight', () => {
+    it('글이 없으면 null이다', () => {
+        expect(toSnapshotUsOvernight(null, '2026-12-11')).toBeNull();
+    });
+
+    it('S&P 500, 나스닥, 다우 행만 그 순서대로 싣고 변동성·러셀은 뺀다', () => {
+        const result = toSnapshotUsOvernight(
+            usArticle('2026-12-10'),
+            '2026-12-11'
+        );
+
+        expect(result?.rows.map(row => row.symbol)).toEqual([
+            'GSPC',
+            'IXIC',
+            'DJI',
+        ]);
+    });
+
+    it('값은 미국 글 표 스냅샷의 값 그대로다', () => {
+        const result = toSnapshotUsOvernight(
+            usArticle('2026-12-10'),
+            '2026-12-11'
+        );
+
+        expect(result?.rows[0]).toEqual({
+            symbol: 'GSPC',
+            nameKo: FIXTURE_INDICES[0].nameKo,
+            price: FIXTURE_INDICES[0].price,
+            changePct: FIXTURE_INDICES[0].changePct,
+            asOf: FIXTURE_INDICES[0].asOf,
+        });
+    });
+
+    it('전 거래일 같은 시각 대비 값은 한국 글에 싣지 않는다', () => {
+        const result = toSnapshotUsOvernight(
+            usArticle('2026-12-10'),
+            '2026-12-11'
+        );
+
+        expect(result?.rows.some(row => 'vsPrevSameTimePct' in row)).toBe(
+            false
+        );
+    });
+
+    it('제목과 경로는 미국 글의 것이다', () => {
+        const result = toSnapshotUsOvernight(
+            usArticle('2026-12-10'),
+            '2026-12-11'
+        );
+
+        expect({
+            sessionDate: result?.sessionDate,
+            title: result?.title,
+            path: result?.path,
+        }).toEqual({
+            sessionDate: '2026-12-10',
+            title: '12월 10일 미국 증시 마감: S&P 500 보합',
+            path: '/market/daily/us/2026-12-10',
+        });
+    });
+
+    describe('expectedUsSessionDate', () => {
+        it.each([
+            // 월요일 한국 세션의 간밤은 지난 금요일 미국 장이다.
+            ['2026-12-14', '2026-12-11'],
+            ['2026-12-11', '2026-12-10'],
+            // 추수감사절(2026-11-26 목) 휴장: 11-27 한국 세션의 간밤은 11-25(수) 장이다.
+            ['2026-11-27', '2026-11-25'],
+            // 성금요일(2026-04-03) 휴장: 월요일 04-06 한국 세션의 간밤은 04-02(목) 장이다.
+            ['2026-04-06', '2026-04-02'],
+        ])('한국 %s의 기대 미국 세션은 %s다', (kr, us) => {
+            expect(expectedUsSessionDate(kr)).toBe(us);
+        });
+    });
+
+    it('기대하는 직전 미국 거래일과 날짜가 같을 때만 쓴다(월요일 한국 세션은 금요일 글)', () => {
+        expect(
+            toSnapshotUsOvernight(usArticle('2026-12-11'), '2026-12-14')
+        ).not.toBeNull();
+    });
+
+    it('미국이 하루 건너뛴 날: 기대한 거래일 글이 없고 더 오래된 글만 있으면 null이다', () => {
+        // 한국 12-11의 간밤은 12-10(목) 미국 장인데 그 글이 없어 12-09(수) 글이 걸려 온 경우.
+        expect(
+            toSnapshotUsOvernight(usArticle('2026-12-09'), '2026-12-11')
+        ).toBeNull();
+    });
+
+    it('미국 휴장일(추수감사절)은 건너뛴 거래일 글만 간밤이다', () => {
+        expect(
+            toSnapshotUsOvernight(usArticle('2026-11-25'), '2026-11-27')
+        ).not.toBeNull();
+        expect(
+            toSnapshotUsOvernight(usArticle('2026-11-24'), '2026-11-27')
+        ).toBeNull();
+    });
+
+    it('한국 세션 날짜와 같거나 이후인 미국 글은 간밤이 아니다', () => {
+        expect(
+            toSnapshotUsOvernight(usArticle('2026-12-11'), '2026-12-11')
+        ).toBeNull();
+    });
+
+    it('지수 행이 하나도 없으면 null이다', () => {
+        expect(
+            toSnapshotUsOvernight(
+                usArticle('2026-12-10', { indices: [] }),
+                '2026-12-11'
+            )
+        ).toBeNull();
+    });
+});

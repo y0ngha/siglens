@@ -1,0 +1,270 @@
+import type {
+    MarketWrapInput,
+    MarketWrapPreopenInput,
+    MarketWrapRow,
+    MarketWrapScheduleItem,
+    MarketWrapUsOvernight,
+} from '@y0ngha/siglens-core';
+import type {
+    CalendarRow,
+    KrCloseSnapshot,
+    KrInvestorFlowRow,
+    KrPreopenSnapshot,
+    QuoteRow,
+    SnapshotUsOvernight,
+} from '@/entities/market-article/model';
+import { kstTimeLabel } from '../market-report/toMarketPreopenInput';
+import {
+    MISSING_NAME,
+    dateLabelOf,
+    economicItem,
+    formatLevel,
+    formatSignedPct,
+    formatValue,
+} from '../market-report/toMarketWrapInput';
+
+/*
+ * 이 파일의 한국어(`원`·`예상`·`이전` 등)는 화면 문구가 아니라 core 글 생성 모델이 읽는 입력이다
+ * (I18N.md: AI 프롬프트·모델 입력). 숫자는 모두 스냅샷에서 이미 만들어진 값이고 모델은 계산하지 않는다.
+ */
+
+/**
+ * 한국 글이 입력에 항상 "못 모음"으로 알리는 항목. 한국 장 글에는 실적·배당락 소스가 없다 — 빈 목록이 "없다"로 읽혀 모델이
+ * "예정된 실적이 없다"고 쓰지 않게 한다(core 규칙: `missing`에 있는 소스의 빈 구역은 모름이다).
+ */
+const KR_UNSOURCED = ['earnings', 'ex_dividend'] as const;
+
+/** 지수 한 줄: `코스피: 2,543.21 (+1.20%)`. 라벨은 저장된 이름(`코스피`, `코스닥`)이다. */
+function indexRow(row: QuoteRow): MarketWrapRow {
+    return {
+        label: row.nameKo,
+        value: formatLevel(row.price),
+        changePct: formatSignedPct(row.changePct),
+        note: null,
+    };
+}
+
+/** `+16,843억원` / `-17,931억원` / `0억원`. 부호를 항상 붙여 순매수·순매도가 한눈에 읽히게 한다(core 예시와 같은 모양). */
+function formatSignedEok(value: number): string {
+    const sign = value > 0 ? '+' : '';
+    return `${sign}${value.toLocaleString('en-US')}억원`;
+}
+
+const FLOW_MARKET_LABEL: Readonly<Record<KrInvestorFlowRow['market'], string>> =
+    { kospi: '코스피', kosdaq: '코스닥' };
+
+/** 투자자별 순매수: 시장마다 외국인·기관·개인 순서로 한 줄씩. 값은 그 거래일의 부호 있는 금액이다. */
+function investorFlowRows(
+    flows: readonly KrInvestorFlowRow[]
+): MarketWrapRow[] {
+    return flows.flatMap(flow => {
+        const label = FLOW_MARKET_LABEL[flow.market];
+        const row = (group: string, value: number): MarketWrapRow => ({
+            label: `${label} ${group}`,
+            value: formatSignedEok(value),
+            changePct: null,
+            note: null,
+        });
+        return [
+            row('외국인', flow.foreignNet),
+            row('기관', flow.institutionNet),
+            row('개인', flow.individualNet),
+        ];
+    });
+}
+
+/** 선물 한 줄: 지수처럼 소수 둘째 자리 수준과 전일 대비 등락률. 장 시작 전 글은 체결 시각을 `note`로 단다. */
+function futuresRow(row: QuoteRow, note: string | null): MarketWrapRow {
+    return {
+        label: row.nameKo,
+        value: formatLevel(row.price),
+        changePct: formatSignedPct(row.changePct),
+        note,
+    };
+}
+
+/** 환율 한 줄: 원화 값이라 `원`을 붙인다. 오른 환율은 원화 약세라는 해석은 core 프롬프트가 한다. */
+function fxRow(row: QuoteRow): MarketWrapRow {
+    return {
+        label: row.nameKo,
+        value: `${formatLevel(row.price)}원`,
+        changePct: formatSignedPct(row.changePct),
+        note: null,
+    };
+}
+
+/**
+ * 섹터 행은 ETF 가격을 싣지 않는다(모델이 그 숫자를 지수 수준처럼 글에 옮겨 쓴다). 부호 있는 등락률을 값 자리에 둔다. 미국
+ * 글의 섹터 행과 같은 규칙이다.
+ */
+function sectorRow(row: QuoteRow): MarketWrapRow {
+    return {
+        label: row.nameKo,
+        value: formatSignedPct(row.changePct),
+        changePct: null,
+        note: null,
+    };
+}
+
+/** 간밤 미국 장 맥락: 한 줄 요약은 코드가 표에서 만든 그 글의 제목이고, 지수 행은 그 글의 표 값이다. */
+function usOvernightInput(
+    overnight: SnapshotUsOvernight | null
+): MarketWrapUsOvernight | undefined {
+    if (overnight === null) return undefined;
+    return {
+        summary: overnight.title,
+        rows: overnight.rows.map(row => ({
+            label: row.nameKo,
+            value: formatLevel(row.price),
+            changePct: formatSignedPct(row.changePct),
+            note: null,
+        })),
+    };
+}
+
+function nullableValue(
+    value: number | null,
+    unit: string | null
+): string | null {
+    return value === null ? null : formatValue(value, unit);
+}
+
+function missingNames(missing: readonly string[]): string[] {
+    return [
+        ...new Set([
+            ...missing.map(name => MISSING_NAME[name] ?? name),
+            ...KR_UNSOURCED,
+        ]),
+    ];
+}
+
+/**
+ * 한국 장 마감 스냅샷을 core `MarketWrapInput`(`market: 'kr'`)으로 옮긴다. 순수 함수다 — 같은 스냅샷은 같은 입력이다.
+ *
+ * - 마감 전에 만든 브리핑은 입력에서 뺀다(수집 단계도 거르지만 저장된 스냅샷을 다시 쓰는 경로에서도 지켜지게 한다).
+ * - 투자자별 순매수(`investorFlows`)와 선물(`futures`)은 스냅샷에 있을 때만 입력에 둔다(core: 없으면 구역이 없다). 못 모은 것은
+ *   `missing`에 있어 모델이 "없다"고 쓰지 않는다.
+ * - 국채·자산 표는 한국 글에 없어 빈 배열이다.
+ */
+export function toKrMarketWrapInput(
+    snapshot: KrCloseSnapshot
+): MarketWrapInput {
+    const usOvernight = usOvernightInput(snapshot.usOvernight);
+    const flows = investorFlowRows(snapshot.investorFlows ?? []);
+    const futures = (snapshot.futures ?? []).map(row => futuresRow(row, null));
+    return {
+        market: 'kr',
+        dateLabel: dateLabelOf(snapshot.sessionDate),
+        earlyClose: false,
+        indices: snapshot.indices.map(indexRow),
+        sectors: snapshot.sectors.map(sectorRow),
+        assets: [],
+        treasury: [],
+        releasedEvents: snapshot.releasedToday.flatMap(row =>
+            row.actual === null
+                ? []
+                : [
+                      {
+                          name: row.nameKo,
+                          actual: formatValue(row.actual, row.unit),
+                          estimate: nullableValue(row.estimate, row.unit),
+                          previous: nullableValue(row.previous, row.unit),
+                          interpretation: row.interpretationKo,
+                      },
+                  ]
+        ),
+        nextSession: {
+            dateLabel: dateLabelOf(snapshot.nextSession.date),
+            economic: snapshot.nextSession.economic.map(economicItem),
+            earnings: [],
+            exDividends: [],
+        },
+        briefingSummary:
+            snapshot.briefing?.afterClose === true
+                ? snapshot.briefing.summary
+                : null,
+        newsDigest:
+            snapshot.newsDigest === null
+                ? null
+                : {
+                      currentDriver: snapshot.newsDigest.currentDriverKo,
+                      keyEvents: snapshot.newsDigest.keyEventsKo,
+                  },
+        ...(snapshot.fx.length === 0 ? {} : { fx: snapshot.fx.map(fxRow) }),
+        ...(flows.length === 0 ? {} : { investorFlows: flows }),
+        ...(futures.length === 0 ? {} : { futures }),
+        ...(usOvernight === undefined ? {} : { usOvernight }),
+        missing: missingNames(snapshot.missing),
+        articles: snapshot.news.map(item => ({
+            id: item.id,
+            publisher: item.publisher,
+            title: item.titleKo,
+            summary: item.summaryKo,
+        })),
+    };
+}
+
+function todayEconomicItem(
+    row: CalendarRow,
+    sessionDate: string
+): MarketWrapScheduleItem {
+    const base = economicItem(row);
+    const time = kstTimeLabel(row.date, sessionDate);
+    return {
+        label: base.label,
+        detail: base.detail === null ? time : `${time}, ${base.detail}`,
+    };
+}
+
+/**
+ * 한국 장 시작 전 스냅샷을 core `MarketWrapPreopenInput`(`market: 'kr'`)으로 옮긴다. 순수 함수다.
+ *
+ * `futures`는 core 입력 타입이 요구한다: 스냅샷에 코스피 200 선물이 있으면 체결 시각을 `note`로 달아 싣고, 없으면 빈 배열이다
+ * (core는 선물 행이 없어도 간밤 미국 장이 있으면 글을 쓴다). 전 거래일 투자자별 순매수는 있을 때만 싣는다. `previousClose.url`은 core가 모델 입력에 찍지 않으므로 모델은 링크를 보지 못한다.
+ */
+export function toKrMarketPreopenInput(
+    snapshot: KrPreopenSnapshot
+): MarketWrapPreopenInput {
+    const usOvernight = usOvernightInput(snapshot.usOvernight);
+    const flows = investorFlowRows(snapshot.investorFlows ?? []);
+    return {
+        session: 'preopen',
+        market: 'kr',
+        dateLabel: dateLabelOf(snapshot.sessionDate),
+        earlyClose: false,
+        futures: (snapshot.futures ?? []).map(row =>
+            futuresRow(
+                row,
+                row.asOf === null
+                    ? null
+                    : `${kstTimeLabel(row.asOf, snapshot.sessionDate)} 체결 기준`
+            )
+        ),
+        ...(flows.length === 0 ? {} : { investorFlows: flows }),
+        today: {
+            dateLabel: dateLabelOf(snapshot.today.date),
+            economic: snapshot.today.economic.map(row =>
+                todayEconomicItem(row, snapshot.sessionDate)
+            ),
+            earnings: [],
+            exDividends: [],
+        },
+        ...(snapshot.previousClose === null
+            ? {}
+            : {
+                  previousClose: {
+                      summary: snapshot.previousClose.title,
+                      url: snapshot.previousClose.path,
+                  },
+              }),
+        ...(snapshot.fx.length === 0 ? {} : { fx: snapshot.fx.map(fxRow) }),
+        ...(usOvernight === undefined ? {} : { usOvernight }),
+        articles: snapshot.news.map(item => ({
+            id: item.id,
+            publisher: item.publisher,
+            title: item.titleKo,
+            summary: item.summaryKo,
+        })),
+        missing: missingNames(snapshot.missing),
+    };
+}

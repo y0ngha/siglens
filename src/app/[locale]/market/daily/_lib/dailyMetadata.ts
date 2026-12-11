@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import type { MarketArticleRecord } from '@/entities/market-article/model';
+import type { MarketArticleRecordOf } from '@/entities/market-article/model';
 import { rssAlternateTypes } from '@/shared/config/rssFeed';
 import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
 import { brandTitle } from '@/shared/lib/brandName';
@@ -81,7 +81,7 @@ export function buildDailyMetadata({
  * (`i18n:extract`가 변수로 건넨 번역자의 키를 못 보고 카탈로그에서 지운다, `I18N.md#I18-18`).
  */
 export function articleSeoDescription(
-    article: Pick<MarketArticleRecord, 'summary' | 'sessionDate'>,
+    article: Pick<MarketArticleRecordOf<unknown>, 'summary' | 'sessionDate'>,
     dataOnlyDescription: (date: string) => string
 ): string {
     return buildArticleDescription(

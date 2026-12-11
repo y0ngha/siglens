@@ -1,4 +1,10 @@
 import {
+    KR_FIXTURE_SOURCES,
+    KR_LONG_NARRATIVE,
+    buildKrCloseSnapshot,
+    buildKrPreopenSnapshot,
+} from '@/entities/market-article/__tests__/fixtures/krSnapshots';
+import {
     FIXTURE_NARRATIVE,
     FIXTURE_SOURCES,
     buildUsCloseSnapshot,
@@ -11,10 +17,16 @@ import {
 import {
     toArticleListItem,
     toArticleRecord,
+    toKrCloseArticleRecord,
+    toKrPreopenArticleRecord,
     toPreopenArticleRecord,
     type MarketArticleDbRow,
 } from '@/entities/market-article/lib/mapArticleRow';
 import type {
+    KrCloseArticleRecord,
+    KrCloseSnapshot,
+    KrPreopenArticleRecord,
+    KrPreopenSnapshot,
     MarketArticleListItem,
     MarketArticleRecord,
     PreopenArticleRecord,
@@ -137,6 +149,100 @@ export function dataOnlyPreopenRecord(
     overrides: Partial<MarketArticleDbRow> = {}
 ): PreopenArticleRecord {
     return preopenArticleRecord({
+        status: 'data_only',
+        narrative: null,
+        summary: null,
+        model: null,
+        promptVersion: null,
+        indexable: false,
+        publishedAt: null,
+        ...overrides,
+    });
+}
+
+export const KR_ARTICLE_TITLE =
+    '12월 11일 코스피 마감: 코스피 1.20% 상승, 코스닥 0.80% 하락';
+
+export const KR_PREOPEN_ARTICLE_TITLE =
+    '12월 11일 코스피 개장 전: 간밤 S&P 500 보합, 나스닥 0.16% 상승';
+
+/** 한국 장 마감 글의 DB 행. 한국 스냅샷·서술·출처를 싣고 `market`이 `kr`이다. */
+export function krCloseArticleDbRow(
+    overrides: Partial<MarketArticleDbRow> = {},
+    snapshot: KrCloseSnapshot = buildKrCloseSnapshot()
+): MarketArticleDbRow {
+    return articleDbRow({
+        id: '5e2a7c52-3b8f-4a4e-8c0e-2f6a1b9d4e12',
+        market: 'kr',
+        slug: '2026-12-11',
+        sessionDate: '2026-12-11',
+        title: KR_ARTICLE_TITLE,
+        summary: KR_LONG_NARRATIVE.summary,
+        narrative: roundTrip(KR_LONG_NARRATIVE),
+        data: roundTrip(snapshot),
+        sources: roundTrip(KR_FIXTURE_SOURCES),
+        publishedAt: new Date('2026-12-11T06:56:07.123Z'),
+        createdAt: new Date('2026-12-11T06:55:00.000Z'),
+        updatedAt: new Date('2026-12-11T06:56:07.500Z'),
+        ...overrides,
+    });
+}
+
+export function krCloseArticleRecord(
+    overrides: Partial<MarketArticleDbRow> = {},
+    snapshot?: KrCloseSnapshot
+): KrCloseArticleRecord {
+    return toKrCloseArticleRecord(krCloseArticleDbRow(overrides, snapshot));
+}
+
+/** 표만 있는 한국 마감 글(`data_only`): 서술이 없고 색인 대상이 아니다. */
+export function dataOnlyKrCloseRecord(
+    overrides: Partial<MarketArticleDbRow> = {}
+): KrCloseArticleRecord {
+    return krCloseArticleRecord({
+        status: 'data_only',
+        narrative: null,
+        summary: null,
+        model: null,
+        promptVersion: null,
+        indexable: false,
+        publishedAt: null,
+        ...overrides,
+    });
+}
+
+/** 한국 장 시작 전 글의 DB 행. 같은 날짜의 한국 마감 글과 `slug`가 같고 `kind`만 다르다. */
+export function krPreopenArticleDbRow(
+    overrides: Partial<MarketArticleDbRow> = {},
+    snapshot: KrPreopenSnapshot = buildKrPreopenSnapshot()
+): MarketArticleDbRow {
+    return krCloseArticleDbRow(
+        {
+            id: '6f3b8d63-3b8f-4a4e-8c0e-2f6a1b9d4e13',
+            kind: 'preopen',
+            title: KR_PREOPEN_ARTICLE_TITLE,
+            data: roundTrip(snapshot),
+            publishedAt: new Date('2026-12-10T23:06:07.123Z'),
+            createdAt: new Date('2026-12-10T23:05:00.000Z'),
+            updatedAt: new Date('2026-12-10T23:06:07.500Z'),
+            ...overrides,
+        },
+        buildKrCloseSnapshot()
+    );
+}
+
+export function krPreopenArticleRecord(
+    overrides: Partial<MarketArticleDbRow> = {},
+    snapshot?: KrPreopenSnapshot
+): KrPreopenArticleRecord {
+    return toKrPreopenArticleRecord(krPreopenArticleDbRow(overrides, snapshot));
+}
+
+/** 표만 있는 한국 장 시작 전 글(`data_only`). */
+export function dataOnlyKrPreopenRecord(
+    overrides: Partial<MarketArticleDbRow> = {}
+): KrPreopenArticleRecord {
+    return krPreopenArticleRecord({
         status: 'data_only',
         narrative: null,
         summary: null,

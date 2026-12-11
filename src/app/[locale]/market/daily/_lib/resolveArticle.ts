@@ -1,14 +1,19 @@
 import { notFound } from 'next/navigation';
 import {
+    loadKrMarketArticleStatic,
+    loadKrMarketPreopenArticleStatic,
     loadMarketArticleStatic,
     loadMarketPreopenArticleStatic,
     type MarketArticleLoad,
 } from '@/entities/market-article/api/marketArticleStaticCache';
 import { parseArticleDateParam } from '@/entities/market-article/lib/articlePaths';
 import type {
+    KrCloseArticleRecord,
+    KrPreopenArticleRecord,
     MarketArticleRecord,
     PreopenArticleRecord,
 } from '@/entities/market-article/model';
+import type { MarketArticleMarketValue } from '@/shared/db/constants';
 
 export type ResolvedArticleOf<Article> =
     | { readonly kind: 'found'; readonly article: Article }
@@ -17,6 +22,9 @@ export type ResolvedArticleOf<Article> =
 
 export type ResolvedArticle = ResolvedArticleOf<MarketArticleRecord>;
 export type ResolvedPreopenArticle = ResolvedArticleOf<PreopenArticleRecord>;
+export type ResolvedKrArticle = ResolvedArticleOf<KrCloseArticleRecord>;
+export type ResolvedKrPreopenArticle =
+    ResolvedArticleOf<KrPreopenArticleRecord>;
 
 /**
  * 경로의 날짜로 글을 찾는다. `generateMetadata`와 페이지가 **같은 판정**을 보도록 한 곳에 둔다.
@@ -41,11 +49,26 @@ export async function resolvePreopenArticle(
     return resolveWith(dateParam, loadMarketPreopenArticleStatic);
 }
 
+/** 한국 장 마감 글(`/market/daily/kr/[date]`)용 `resolveArticle`. 날짜 판정이 KST라는 점만 다르다. */
+export async function resolveKrArticle(
+    dateParam: string
+): Promise<ResolvedKrArticle> {
+    return resolveWith(dateParam, loadKrMarketArticleStatic, 'kr');
+}
+
+/** 한국 장 시작 전 글(`/market/daily/kr/[date]/preopen`)용 `resolveArticle`. */
+export async function resolveKrPreopenArticle(
+    dateParam: string
+): Promise<ResolvedKrPreopenArticle> {
+    return resolveWith(dateParam, loadKrMarketPreopenArticleStatic, 'kr');
+}
+
 async function resolveWith<Article extends { status: string }>(
     dateParam: string,
-    load: (sessionDate: string) => Promise<MarketArticleLoad<Article>>
+    load: (sessionDate: string) => Promise<MarketArticleLoad<Article>>,
+    market: MarketArticleMarketValue = 'us'
 ): Promise<ResolvedArticleOf<Article>> {
-    const sessionDate = parseArticleDateParam(dateParam, new Date());
+    const sessionDate = parseArticleDateParam(dateParam, new Date(), market);
     if (sessionDate === null) notFound();
     const loaded = await load(sessionDate);
     if (loaded.status === 'missing') notFound();

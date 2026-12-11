@@ -110,8 +110,8 @@ export const MAIN_COPY = {
             note: '코스피와 코스닥의 섹터별 기술적 신호와 시장 브리핑',
         },
         marketDaily: {
-            title: '미국 증시 시황',
-            note: '장이 열리기 전과 끝난 뒤 한 편씩, 지수 선물, 지수와 섹터 등락, 국채 금리, 경제지표와 그날 일정',
+            title: '한국과 미국 증시 시황',
+            note: '장이 열리기 전과 끝난 뒤 한 편씩, 코스피와 코스닥, 미국 지수 선물, 지수와 섹터 등락, 원/달러 환율, 국채 금리, 경제지표와 그날 일정',
         },
         marketExpectations: {
             title: '시장 기대',
@@ -170,7 +170,7 @@ export const MAIN_COPY = {
     } satisfies Record<GuideSeedCategory, { title: string; note: string }>,
     rss: {
         title: '시장 브리핑 RSS',
-        note: '미국과 한국 시장 브리핑, 거시 경제 브리핑, 뉴스 요약, 미국 증시 시황의 최신 글',
+        note: '미국과 한국 시장 브리핑, 거시 경제 브리핑, 뉴스 요약, 한국과 미국 증시 시황의 최신 글',
     },
     ai: {
         home: {

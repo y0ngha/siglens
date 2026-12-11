@@ -1,21 +1,29 @@
 const mocks = vi.hoisted(() => ({
     loadRecentMarketArticlesStatic: vi.fn(),
     loadRecentPreopenArticlesStatic: vi.fn(),
+    loadRecentKrArticlesStatic: vi.fn(),
+    loadRecentKrPreopenArticlesStatic: vi.fn(),
 }));
 
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     MARKET_ARTICLE_LIST_LIMIT: 60,
     loadRecentMarketArticlesStatic: mocks.loadRecentMarketArticlesStatic,
     loadRecentPreopenArticlesStatic: mocks.loadRecentPreopenArticlesStatic,
+    loadRecentKrArticlesStatic: mocks.loadRecentKrArticlesStatic,
+    loadRecentKrPreopenArticlesStatic: mocks.loadRecentKrPreopenArticlesStatic,
 }));
 
 import { describe, expect, it, beforeEach } from 'vitest';
 import {
     ARTICLE_TITLE,
+    KR_ARTICLE_TITLE,
+    krCloseArticleDbRow,
+    krPreopenArticleDbRow,
     marketArticleListItem,
 } from '@/__tests__/fixtures/marketArticleFixtures';
 import { loadMarketArticleRssItems } from '@/app/api/rss/_lib/loadMarketArticleRssItems';
 import { FIXTURE_NARRATIVE } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import { toArticleListItem } from '@/entities/market-article/lib/mapArticleRow';
 import { narrativeText } from '@/entities/market-article/lib/narrativeSimilarity';
 import { SITE_URL } from '@/shared/lib/seo';
 
@@ -35,6 +43,13 @@ describe('loadMarketArticleRssItems', () => {
         vi.clearAllMocks();
         // 장 시작 전 글은 기본으로 없다(스위치가 꺼져 있는 운영 상태).
         mocks.loadRecentPreopenArticlesStatic.mockResolvedValue({
+            status: 'missing',
+        });
+        // 한국 글도 기본으로 없다(스위치가 꺼져 있는 운영 상태).
+        mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+            status: 'missing',
+        });
+        mocks.loadRecentKrPreopenArticlesStatic.mockResolvedValue({
             status: 'missing',
         });
     });
@@ -163,5 +178,67 @@ describe('loadMarketArticleRssItems', () => {
         const items = await loadMarketArticleRssItems(new Set([LINK_1209]));
 
         expect(items.map(item => item.link)).toEqual([LINK_1209]);
+    });
+
+    describe('한국 글', () => {
+        const LINK_KR = `${SITE_URL}/market/daily/kr/2026-12-11`;
+        const LINK_KR_PREOPEN = `${SITE_URL}/market/daily/kr/2026-12-11/preopen`;
+
+        it('한국 마감 글은 /kr/ 주소의 한 항목이다', async () => {
+            found(marketArticleListItem());
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [toArticleListItem(krCloseArticleDbRow())],
+            });
+
+            const items = await loadMarketArticleRssItems(
+                new Set([LINK_1209, LINK_KR])
+            );
+
+            expect(items.map(item => [item.title, item.link])).toEqual([
+                [KR_ARTICLE_TITLE, LINK_KR],
+                [ARTICLE_TITLE, LINK_1209],
+            ]);
+        });
+
+        it('한국 개장 전 글은 한국 마감 글 뒤에 /kr/…/preopen 주소로 싣는다', async () => {
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [toArticleListItem(krCloseArticleDbRow())],
+            });
+            mocks.loadRecentKrPreopenArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [toArticleListItem(krPreopenArticleDbRow())],
+            });
+
+            const items = await loadMarketArticleRssItems(
+                new Set([LINK_KR, LINK_KR_PREOPEN])
+            );
+
+            expect(items.map(item => item.link)).toEqual([
+                LINK_KR,
+                LINK_KR_PREOPEN,
+            ]);
+        });
+
+        it('사이트맵이 선언하지 않은 한국 글 주소는 싣지 않는다', async () => {
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [toArticleListItem(krCloseArticleDbRow())],
+            });
+
+            expect(await loadMarketArticleRssItems(new Set())).toEqual([]);
+        });
+
+        it('한국 글 목록을 못 읽어도 미국 글 피드는 나간다', async () => {
+            found(marketArticleListItem());
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'degraded',
+            });
+
+            const items = await loadMarketArticleRssItems(new Set([LINK_1209]));
+
+            expect(items.map(item => item.link)).toEqual([LINK_1209]);
+        });
     });
 });

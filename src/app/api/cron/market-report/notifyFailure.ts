@@ -20,6 +20,8 @@ export type FailureKind =
 
 export interface FailureNotice {
     kind: FailureKind;
+    /** 어느 시장의 글인가. 없으면 미국이다. */
+    market?: 'us' | 'kr';
     /** 어느 글인가. 없으면 장 마감 글이다. */
     article?: 'close' | 'preopen';
     sessionDate: string;
@@ -33,9 +35,12 @@ export type OperatorNotifier = (
 
 // 운영자 메일은 한국어 고정이다(`renderFeedbackDigest`·`buildVocNotification`의 운영자 메일과 같다). 화면 문구가 아니라 카탈로그 대상이 아니다.
 const ARTICLE_LABEL = {
-    close: '미국 장 마감 글',
-    preopen: '미국 장 시작 전 글',
+    us: { close: '미국 장 마감 글', preopen: '미국 장 시작 전 글' },
+    kr: { close: '한국 장 마감 글', preopen: '한국 장 시작 전 글' },
 } as const;
+
+/** 운영자가 로그에서 찾을 접두. 한국 글은 별도 크론이라 접두가 다르다. */
+const LOG_TAG = { us: '[market-report]', kr: '[market-report-kr]' } as const;
 
 const HEADLINE: Record<FailureKind, string> = {
     no_row: '시장 글이 아직 없어요',
@@ -49,10 +54,11 @@ export function buildFailureMail(
     notice: FailureNotice
 ): Omit<EmailMessage, 'to'> {
     const headline = HEADLINE[notice.kind];
+    const market = notice.market ?? 'us';
     const lines = [
-        `${notice.sessionDate} ${ARTICLE_LABEL[notice.article ?? 'close']}: ${headline}.`,
+        `${notice.sessionDate} ${ARTICLE_LABEL[market][notice.article ?? 'close']}: ${headline}.`,
         notice.detail,
-        '로그에서 [market-report]를 찾아 보세요.',
+        `로그에서 ${LOG_TAG[market]}를 찾아 보세요.`,
     ];
     return {
         subject: `[siglens] ${notice.sessionDate} ${headline}`,
@@ -76,12 +82,12 @@ export async function notifyFailureOnce(
     try {
         const sent = await notifier(buildFailureMail(notice));
         console.log(
-            `[market-report] alert ${notice.kind} ${sent ? 'sent' : 'not sent'} (${notice.sessionDate})`
+            `${LOG_TAG[notice.market ?? 'us']} alert ${notice.kind} ${sent ? 'sent' : 'not sent'} (${notice.sessionDate})`
         );
         return sent;
     } catch (error) {
         console.error(
-            '[market-report] alert failed:',
+            `${LOG_TAG[notice.market ?? 'us']} alert failed:`,
             redactDbErrorForLog(error)
         );
         return false;

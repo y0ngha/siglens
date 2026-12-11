@@ -1,6 +1,11 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { marketArticleListItem } from '@/__tests__/fixtures/marketArticleFixtures';
+import {
+    krCloseArticleDbRow,
+    krPreopenArticleDbRow,
+    marketArticleListItem,
+} from '@/__tests__/fixtures/marketArticleFixtures';
+import { toArticleListItem } from '@/entities/market-article/lib/mapArticleRow';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import en from '../../../../messages/en.json';
 import ko from '../../../../messages/ko.json';
@@ -80,6 +85,50 @@ describe('LatestMarketArticleCard', () => {
         expect(screen.getByRole('link')).toHaveAttribute(
             'href',
             '/en/market/daily/us/2026-12-09'
+        );
+    });
+});
+
+describe('LatestMarketArticleCard: 한국 글', () => {
+    it('한국 마감 글은 /kr/ 주소로 잇는다', () => {
+        renderWithIntl(
+            <LatestMarketArticleCard
+                article={toArticleListItem(krCloseArticleDbRow())}
+                variant="card"
+            />
+        );
+
+        expect(
+            screen.getByRole('link', { name: new RegExp(copy.read) })
+        ).toHaveAttribute('href', '/market/daily/kr/2026-12-11');
+    });
+
+    it('한국 개장 전 글은 개장 전 라벨과 /kr/…/preopen 주소로 잇는다', () => {
+        renderWithIntl(
+            <LatestMarketArticleCard
+                article={toArticleListItem(krPreopenArticleDbRow())}
+                variant="row"
+            />
+        );
+
+        expect(screen.getByRole('link')).toHaveAttribute(
+            'href',
+            '/market/daily/kr/2026-12-11/preopen'
+        );
+        expect(screen.getByText(copy.eyebrowPreopen)).toBeInTheDocument();
+    });
+
+    it('시장을 주지 않으면 미국 주소다', () => {
+        renderWithIntl(
+            <LatestMarketArticleCard
+                article={{ slug: '2026-12-09', title: 't', summary: null }}
+                variant="row"
+            />
+        );
+
+        expect(screen.getByRole('link')).toHaveAttribute(
+            'href',
+            '/market/daily/us/2026-12-09'
         );
     });
 });

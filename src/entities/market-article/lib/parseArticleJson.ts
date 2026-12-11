@@ -9,6 +9,8 @@ import {
     type MarketArticleSource,
     type MarketArticleTopic,
     type MarketArticleVerification,
+    type KrCloseSnapshot,
+    type KrPreopenSnapshot,
     type UsCloseSnapshot,
     type UsPreopenSnapshot,
 } from '../model';
@@ -299,6 +301,137 @@ export function parsePreopenSnapshot(
     slug: string
 ): UsPreopenSnapshot {
     if (!isPreopenSnapshot(raw)) throw new MarketArticleRowError(slug, 'data');
+    return raw;
+}
+
+/**
+ * 한국 스냅샷의 시세 한 줄. 미국 스냅샷은 최상위만 검사하지만 한국 글은 새 경로라 행의 필드(심볼·이름·값)까지 본다 — 깨진 행이
+ * `NaN%`로 그려지느니 읽을 때 던진다.
+ */
+function isKrQuoteRow(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        typeof value.symbol === 'string' &&
+        typeof value.nameKo === 'string' &&
+        isFiniteNumber(value.price) &&
+        isFiniteNumber(value.changePct) &&
+        (value.asOf === null || typeof value.asOf === 'string')
+    );
+}
+
+function isKrQuoteRows(value: unknown): boolean {
+    return Array.isArray(value) && value.every(isKrQuoteRow);
+}
+
+/** 선택 필드: 없거나(옛 행·못 읽은 날) 모양이 맞는 배열이어야 한다. */
+function isKrInvestorFlowRows(value: unknown): boolean {
+    return (
+        value === undefined ||
+        (Array.isArray(value) &&
+            value.every(
+                row =>
+                    isPlainRecord(row) &&
+                    (row.market === 'kospi' || row.market === 'kosdaq') &&
+                    typeof row.sessionDate === 'string' &&
+                    isFiniteNumber(row.foreignNet) &&
+                    isFiniteNumber(row.institutionNet) &&
+                    isFiniteNumber(row.individualNet)
+            ))
+    );
+}
+
+function isOptionalKrQuoteRows(value: unknown): boolean {
+    return value === undefined || isKrQuoteRows(value);
+}
+
+function isKrCalendarRow(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        typeof value.date === 'string' &&
+        typeof value.event === 'string' &&
+        typeof value.nameKo === 'string' &&
+        typeof value.impact === 'string' &&
+        isNumberOrNull(value.actual) &&
+        isNumberOrNull(value.estimate) &&
+        isNumberOrNull(value.previous)
+    );
+}
+
+function isKrSchedule(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        typeof value.date === 'string' &&
+        Array.isArray(value.economic) &&
+        value.economic.every(isKrCalendarRow)
+    );
+}
+
+function isUsOvernight(value: unknown): boolean {
+    return (
+        value === null ||
+        (isPlainRecord(value) &&
+            typeof value.sessionDate === 'string' &&
+            typeof value.title === 'string' &&
+            typeof value.path === 'string' &&
+            isKrQuoteRows(value.rows))
+    );
+}
+
+function isKrCloseSnapshot(value: unknown): value is KrCloseSnapshot {
+    return (
+        isPlainRecord(value) &&
+        value.schemaVersion === 1 &&
+        value.market === 'kr' &&
+        value.kind === 'close' &&
+        typeof value.sessionDate === 'string' &&
+        isKrQuoteRows(value.indices) &&
+        isKrQuoteRows(value.fx) &&
+        isKrQuoteRows(value.sectors) &&
+        isUsOvernight(value.usOvernight) &&
+        isKrInvestorFlowRows(value.investorFlows) &&
+        isOptionalKrQuoteRows(value.futures) &&
+        Array.isArray(value.releasedToday) &&
+        value.releasedToday.every(isKrCalendarRow) &&
+        isKrSchedule(value.nextSession) &&
+        Array.isArray(value.news) &&
+        isStringArray(value.missing)
+    );
+}
+
+/** 한국 장 마감 글(`market: 'kr'`, `kind: 'close'`)의 `data`. 모양이 틀리면 던진다. */
+export function parseKrCloseSnapshot(
+    raw: unknown,
+    slug: string
+): KrCloseSnapshot {
+    if (!isKrCloseSnapshot(raw)) throw new MarketArticleRowError(slug, 'data');
+    return raw;
+}
+
+function isKrPreopenSnapshot(value: unknown): value is KrPreopenSnapshot {
+    return (
+        isPlainRecord(value) &&
+        value.schemaVersion === 1 &&
+        value.market === 'kr' &&
+        value.kind === 'preopen' &&
+        typeof value.sessionDate === 'string' &&
+        isKrQuoteRows(value.fx) &&
+        isUsOvernight(value.usOvernight) &&
+        isKrInvestorFlowRows(value.investorFlows) &&
+        isOptionalKrQuoteRows(value.futures) &&
+        isKrSchedule(value.today) &&
+        isPreviousClose(value.previousClose) &&
+        Array.isArray(value.news) &&
+        isStringArray(value.missing)
+    );
+}
+
+/** 한국 장 시작 전 글(`market: 'kr'`, `kind: 'preopen'`)의 `data`. 모양이 틀리면 던진다. */
+export function parseKrPreopenSnapshot(
+    raw: unknown,
+    slug: string
+): KrPreopenSnapshot {
+    if (!isKrPreopenSnapshot(raw))
+        throw new MarketArticleRowError(slug, 'data');
     return raw;
 }
 

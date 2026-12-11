@@ -1,11 +1,15 @@
 import type { marketArticles } from '@/shared/db/schema';
 import type {
+    KrCloseArticleRecord,
+    KrPreopenArticleRecord,
     MarketArticleIndexEntry,
     MarketArticleListItem,
     MarketArticleRecord,
     PreopenArticleRecord,
 } from '../model';
 import {
+    parseKrCloseSnapshot,
+    parseKrPreopenSnapshot,
     parseNarrative,
     parsePreopenSnapshot,
     parseSnapshot,
@@ -62,6 +66,26 @@ export function toPreopenArticleRecord(
     };
 }
 
+/** 한국 장 마감 글 행 → 기록. `data`만 한국 스냅샷으로 읽는다. 깨진 jsonb는 던진다. */
+export function toKrCloseArticleRecord(
+    row: MarketArticleDbRow
+): KrCloseArticleRecord {
+    return {
+        ...toArticleRecordBase(row),
+        data: parseKrCloseSnapshot(row.data, row.slug),
+    };
+}
+
+/** 한국 장 시작 전 글 행 → 기록. */
+export function toKrPreopenArticleRecord(
+    row: MarketArticleDbRow
+): KrPreopenArticleRecord {
+    return {
+        ...toArticleRecordBase(row),
+        data: parseKrPreopenSnapshot(row.data, row.slug),
+    };
+}
+
 /** 목록용 행(`data`·`sources`·`verification` 없이 읽은 것) → 목록 항목. */
 export type MarketArticleListDbRow = Pick<
     MarketArticleDbRow,
@@ -110,10 +134,12 @@ export function toIndexEntry(
     row: Pick<
         MarketArticleDbRow,
         'kind' | 'slug' | 'sessionDate' | 'publishedAt' | 'updatedAt'
-    >
+    > &
+        Partial<Pick<MarketArticleDbRow, 'market'>>
 ): MarketArticleIndexEntry {
     return {
         kind: row.kind,
+        ...(row.market === undefined ? {} : { market: row.market }),
         slug: row.slug,
         sessionDate: row.sessionDate,
         publishedAt: isoOrNull(row.publishedAt),

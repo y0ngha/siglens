@@ -1,0 +1,417 @@
+import { validateMarketWrapInput } from '@y0ngha/siglens-core';
+import {
+    buildKrCloseSnapshot,
+    buildKrPreopenSnapshot,
+    KR_FIXTURE_FLOWS,
+    KR_FIXTURE_FUTURES,
+    KR_FIXTURE_NEXT_ROW,
+} from '@/entities/market-article/__tests__/fixtures/krSnapshots';
+import { toKrMarketPreopenInput, toKrMarketWrapInput } from '../toKrWrapInput';
+
+describe('toKrMarketWrapInput', () => {
+    it('core 입력 검증을 통과한다(한국 마감 입력의 필수 재료와 한국 전용 구역)', () => {
+        expect(
+            validateMarketWrapInput(toKrMarketWrapInput(buildKrCloseSnapshot()))
+        ).toEqual([]);
+    });
+
+    it('시장을 kr로 표시하고 날짜는 한글 라벨로 옮긴다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect({ market: input.market, dateLabel: input.dateLabel }).toEqual({
+            market: 'kr',
+            dateLabel: '12월 11일',
+        });
+    });
+
+    it('지수 행은 저장된 이름과 서식 맞춘 값·부호 있는 등락률이다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect(input.indices).toEqual([
+            {
+                label: '코스피',
+                value: '2,543.21',
+                changePct: '+1.20%',
+                note: null,
+            },
+            {
+                label: '코스닥',
+                value: '812.34',
+                changePct: '-0.80%',
+                note: null,
+            },
+        ]);
+    });
+
+    it('환율 행은 원 단위 값에 `원`을 붙인다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect(input.fx).toEqual([
+            {
+                label: '원/달러',
+                value: '1,452.30원',
+                changePct: '+0.31%',
+                note: null,
+            },
+        ]);
+    });
+
+    it('섹터 행은 ETF 가격 대신 부호 있는 등락률을 값 자리에 둔다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect(input.sectors[0]).toEqual({
+            label: '반도체',
+            value: '+2.15%',
+            changePct: null,
+            note: null,
+        });
+    });
+
+    it('간밤 미국 장은 그 글의 제목을 한 줄 요약으로, 지수 표를 행으로 싣는다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect(input.usOvernight).toEqual({
+            summary:
+                '12월 10일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
+            rows: [
+                {
+                    label: '미국 대형주 500',
+                    value: '6,071.17',
+                    changePct: '+0.03%',
+                    note: null,
+                },
+                {
+                    label: '나스닥 종합',
+                    value: '19,902.81',
+                    changePct: '+0.16%',
+                    note: null,
+                },
+                {
+                    label: '다우 산업지수',
+                    value: '44,123.40',
+                    changePct: '-0.21%',
+                    note: null,
+                },
+            ],
+        });
+    });
+
+    it('간밤 미국 장이 없으면 구역 자체를 입력에 두지 않는다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({ usOvernight: null })
+        );
+
+        expect('usOvernight' in input).toBe(false);
+    });
+
+    it('환율이 없으면 fx 구역을 입력에 두지 않는다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot({ fx: [] }));
+
+        expect('fx' in input).toBe(false);
+    });
+
+    it('스냅샷에 투자자별 순매수와 선물이 없으면 입력에도 두지 않는다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect({
+            investorFlows: 'investorFlows' in input,
+            futures: 'futures' in input,
+        }).toEqual({ investorFlows: false, futures: false });
+    });
+
+    it('투자자별 순매수는 시장마다 외국인·기관·개인 순으로 부호 있는 억원 문자열이다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({ investorFlows: KR_FIXTURE_FLOWS })
+        );
+
+        expect(input.investorFlows).toEqual([
+            {
+                label: '코스피 외국인',
+                value: '-17,931억원',
+                changePct: null,
+                note: null,
+            },
+            {
+                label: '코스피 기관',
+                value: '-4,418억원',
+                changePct: null,
+                note: null,
+            },
+            {
+                label: '코스피 개인',
+                value: '+16,843억원',
+                changePct: null,
+                note: null,
+            },
+            {
+                label: '코스닥 외국인',
+                value: '+512억원',
+                changePct: null,
+                note: null,
+            },
+            {
+                label: '코스닥 기관',
+                value: '-230억원',
+                changePct: null,
+                note: null,
+            },
+            {
+                label: '코스닥 개인',
+                value: '-310억원',
+                changePct: null,
+                note: null,
+            },
+        ]);
+    });
+
+    it('순매수가 0이면 부호 없이 0억원이다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                investorFlows: [
+                    { ...KR_FIXTURE_FLOWS[0], foreignNet: 0 },
+                    KR_FIXTURE_FLOWS[1],
+                ],
+            })
+        );
+
+        expect(input.investorFlows?.[0].value).toBe('0억원');
+    });
+
+    it('마감 글의 선물은 지수처럼 서식 맞춘 값과 부호 있는 등락률이다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({ futures: KR_FIXTURE_FUTURES })
+        );
+
+        expect(input.futures).toEqual([
+            {
+                label: '코스피 200 선물',
+                value: '773.80',
+                changePct: '-5.52%',
+                note: null,
+            },
+        ]);
+    });
+
+    it('순매수와 선물을 실은 입력도 core 검증을 통과한다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                investorFlows: KR_FIXTURE_FLOWS,
+                futures: KR_FIXTURE_FUTURES,
+            })
+        );
+
+        expect(validateMarketWrapInput(input)).toEqual([]);
+    });
+
+    it('발표된 지표는 이름·실제값·예상·이전·해석을 싣는다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect(input.releasedEvents).toEqual([
+            {
+                name: '실업률',
+                actual: '2.6%',
+                estimate: '2.7%',
+                previous: '2.7%',
+                interpretation: '예상보다 낮게 나왔어요.',
+            },
+        ]);
+    });
+
+    it('실제값이 없는 지표는 발표된 지표에서 뺀다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({ releasedToday: [KR_FIXTURE_NEXT_ROW] })
+        );
+
+        expect(input.releasedEvents).toEqual([]);
+    });
+
+    it('다음 거래일 일정은 예상과 이전 값을 상세로 두고 실적·배당락은 비운다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect(input.nextSession).toEqual({
+            dateLabel: '12월 14일',
+            economic: [
+                {
+                    label: '무역수지',
+                    detail: '예상 55 억 달러, 이전 48 억 달러',
+                },
+            ],
+            earnings: [],
+            exDividends: [],
+        });
+    });
+
+    it('실적·배당락은 한국 글에 출처가 없어 입력의 못 모음에 항상 적는다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({ missing: ['news'] })
+        );
+
+        expect(input.missing).toEqual(['news', 'earnings', 'ex_dividend']);
+    });
+
+    it('마감 뒤 브리핑만 요약으로 싣는다', () => {
+        const after = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                briefing: {
+                    summary: '반도체가 지수를 이끌었어요.',
+                    generatedAt: '2026-12-11T06:40:00.000Z',
+                    afterClose: true,
+                },
+            })
+        );
+        const before = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                briefing: {
+                    summary: '장중 브리핑',
+                    generatedAt: '2026-12-11T02:00:00.000Z',
+                    afterClose: false,
+                },
+            })
+        );
+
+        expect({
+            after: after.briefingSummary,
+            before: before.briefingSummary,
+        }).toEqual({ after: '반도체가 지수를 이끌었어요.', before: null });
+    });
+
+    it('기사는 id·매체·제목·요약으로 옮긴다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect(input.articles[0]).toEqual({
+            id: 'news-1',
+            publisher: '연합뉴스',
+            title: '코스피, 외국인 매수에 상승 마감',
+            summary: '코스피가 반도체 업종 강세에 힘입어 올랐다고 전했어요.',
+        });
+    });
+
+    it('지수 행이 없는 입력은 core가 못 모은 자료(missing_data)로 본다', () => {
+        const problems = validateMarketWrapInput(
+            toKrMarketWrapInput(buildKrCloseSnapshot({ indices: [] }))
+        );
+
+        expect(problems.map(problem => problem.kind)).toEqual(['missing_data']);
+    });
+});
+
+describe('toKrMarketPreopenInput', () => {
+    it('core 입력 검증을 통과한다(선물 없이 간밤 미국 장이 있는 개장 전)', () => {
+        expect(
+            validateMarketWrapInput(
+                toKrMarketPreopenInput(buildKrPreopenSnapshot())
+            )
+        ).toEqual([]);
+    });
+
+    it('간밤 미국 장도 선물도 없으면 core가 못 모은 자료로 본다', () => {
+        const problems = validateMarketWrapInput(
+            toKrMarketPreopenInput(
+                buildKrPreopenSnapshot({ usOvernight: null })
+            )
+        );
+
+        expect(problems.map(problem => problem.kind)).toEqual(['missing_data']);
+    });
+
+    it('개장 전 글이고 한국 시장이며 선물이 없으면 빈 배열이다', () => {
+        const input = toKrMarketPreopenInput(buildKrPreopenSnapshot());
+
+        expect({
+            session: input.session,
+            market: input.market,
+            futures: input.futures,
+            hasFlows: 'investorFlows' in input,
+        }).toEqual({
+            session: 'preopen',
+            market: 'kr',
+            futures: [],
+            hasFlows: false,
+        });
+    });
+
+    it('개장 전 선물은 체결 시각을 한국 시간 문구로 note에 단다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({
+                futures: [
+                    {
+                        ...KR_FIXTURE_FUTURES[0],
+                        price: 819.05,
+                        changePct: 1.98,
+                        asOf: '2026-12-10T06:45:00.000Z',
+                    },
+                ],
+            })
+        );
+
+        expect(input.futures).toEqual([
+            {
+                label: '코스피 200 선물',
+                value: '819.05',
+                changePct: '+1.98%',
+                note: '한국 시간 12월 10일 오후 3시 45분 체결 기준',
+            },
+        ]);
+    });
+
+    it('개장 전 입력은 전 거래일 순매수를 싣고 core 검증을 통과한다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({
+                investorFlows: KR_FIXTURE_FLOWS,
+                futures: KR_FIXTURE_FUTURES,
+            })
+        );
+
+        expect({
+            flows: input.investorFlows?.length,
+            problems: validateMarketWrapInput(input),
+        }).toEqual({ flows: 6, problems: [] });
+    });
+
+    it('오늘 일정의 시각은 한국 시간 문구로 옮긴다', () => {
+        const input = toKrMarketPreopenInput(buildKrPreopenSnapshot());
+
+        expect(input.today).toEqual({
+            dateLabel: '12월 11일',
+            economic: [
+                {
+                    label: '실업률',
+                    detail: '한국 시간 오전 9시, 예상 2.7%, 이전 2.7%',
+                },
+            ],
+            earnings: [],
+            exDividends: [],
+        });
+    });
+
+    it('전 거래일 마감 글은 제목을 요약으로 싣는다', () => {
+        const input = toKrMarketPreopenInput(buildKrPreopenSnapshot());
+
+        expect(input.previousClose).toEqual({
+            summary: '12월 10일 코스피 마감: 코스피 0.50% 하락',
+            url: '/market/daily/kr/2026-12-10',
+        });
+    });
+
+    it('전 거래일 마감 글이 없으면 필드를 두지 않는다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({ previousClose: null })
+        );
+
+        expect('previousClose' in input).toBe(false);
+    });
+
+    it('환율과 간밤 미국 장을 싣고 실적·배당락은 못 모음에 적는다', () => {
+        const input = toKrMarketPreopenInput(buildKrPreopenSnapshot());
+
+        expect({
+            fx: input.fx?.[0].value,
+            overnight: input.usOvernight?.rows.length,
+            missing: input.missing,
+        }).toEqual({
+            fx: '1,452.30원',
+            overnight: 3,
+            missing: ['earnings', 'ex_dividend'],
+        });
+    });
+});

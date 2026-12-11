@@ -9,6 +9,8 @@ import {
     type SeoSelfCheckResult,
 } from '@/entities/market-article/lib/seoSelfCheck';
 import type {
+    KrCloseSnapshot,
+    KrPreopenSnapshot,
     MarketArticleListItem,
     MarketArticleNarrative,
     MarketArticleSource,
@@ -24,6 +26,9 @@ import { SITE_URL } from '@/shared/lib/seo';
 import { maxSimilarityToRecent } from '@/shared/lib/textSimilarity';
 import type { ComposerResult } from './marketWrapComposer';
 import { notifyFailureOnce, type OperatorNotifier } from './notifyFailure';
+
+/** 로그 접두. 한국 글은 별도 크론(`market-report-kr`)이라 로그 필터가 갈린다. */
+const LOG_TAG = { us: 'market-report', kr: 'market-report-kr' } as const;
 
 /** 직전 몇 편과 서술이 닮았는지 본다(spec §14-5: 직전 7일). */
 export const SIMILARITY_WINDOW = 7;
@@ -55,6 +60,38 @@ export function countPreopenInternalLinks(
     return 3 + (snapshot.previousClose === null ? 0 : 1);
 }
 
+/**
+ * 한국 장 마감 글이 내보내는 내부 링크 수: `/market/kr`, `/economy/kr`, `/news` 셋이 늘 있고, 간밤 미국 장 글 링크가 있으면
+ * 한 줄 더 있다. 한국 섹터 ETF는 종목 페이지가 없어(`linkSectorCards: false`) 미국처럼 표에서 링크가 나오지 않는다. 한국 글 페이지가
+ * 이 링크들을 없애면 여기도 함께 바꾼다.
+ */
+export function countKrArticleInternalLinks(
+    snapshot: Pick<KrCloseSnapshot, 'usOvernight'>
+): number {
+    return 3 + (snapshot.usOvernight === null ? 0 : 1);
+}
+
+/** 한국 장 시작 전 글의 내부 링크 수: 세 링크는 늘 있고, 전 거래일 마감 글과 간밤 미국 장 글이 있으면 각각 한 줄 더 있다. */
+export function countKrPreopenInternalLinks(
+    snapshot: Pick<KrPreopenSnapshot, 'usOvernight' | 'previousClose'>
+): number {
+    return (
+        3 +
+        (snapshot.usOvernight === null ? 0 : 1) +
+        (snapshot.previousClose === null ? 0 : 1)
+    );
+}
+
+function internalLinkCountOf(snapshot: PublishInput['snapshot']): number {
+    if (snapshot.market === 'kr')
+        return snapshot.kind === 'preopen'
+            ? countKrPreopenInternalLinks(snapshot)
+            : countKrArticleInternalLinks(snapshot);
+    return snapshot.kind === 'preopen'
+        ? countPreopenInternalLinks(snapshot)
+        : countArticleInternalLinks(snapshot);
+}
+
 export interface PublishDeps {
     repository: Pick<MarketArticleRepository, 'upsert'>;
     /** 글 읽기 캐시 태그(허브 + 그 날짜) 무효화. 장 마감 글 쪽이다. */
@@ -68,8 +105,12 @@ export interface PublishDeps {
 }
 
 export interface PublishInput {
-    /** 모양이 글 종류를 정한다(`kind`가 `preopen`이면 장 시작 전 글). */
-    snapshot: UsCloseSnapshot | UsPreopenSnapshot;
+    /** 모양이 글 종류와 시장을 정한다(`kind`가 `preopen`이면 장 시작 전 글, `market`이 `kr`이면 한국 글). */
+    snapshot:
+        | UsCloseSnapshot
+        | UsPreopenSnapshot
+        | KrCloseSnapshot
+        | KrPreopenSnapshot;
     title: string;
     composed: ComposerResult;
     /** 이 시도를 포함한 시도 수. */
@@ -90,7 +131,7 @@ export interface PublishOutcome {
 }
 
 function citedSources(
-    snapshot: Pick<UsCloseSnapshot | UsPreopenSnapshot, 'news'>,
+    snapshot: Pick<PublishInput['snapshot'], 'news'>,
     narrative: MarketArticleNarrative | null
 ): MarketArticleSource[] {
     if (narrative === null) return [];
@@ -115,7 +156,7 @@ export async function publishMarketArticle(
     input: PublishInput
 ): Promise<PublishOutcome> {
     const { snapshot, title, composed, now } = input;
-    const { kind } = snapshot;
+    const { kind, market } = snapshot;
     const narrative =
         composed.status === 'published' ? composed.narrative : null;
     const status = narrative === null ? 'data_only' : 'published';
@@ -136,14 +177,15 @@ export async function publishMarketArticle(
         description: narrative?.summary ?? null,
         narrative,
         snapshot,
-        internalLinkCount:
-            snapshot.kind === 'preopen'
-                ? countPreopenInternalLinks(snapshot)
-                : countArticleInternalLinks(snapshot),
+        internalLinkCount: internalLinkCountOf(snapshot),
         jsonLd: {
             headline: title,
             datePublished: now.toISOString(),
-            url: marketDailyPathOf({ kind, slug: snapshot.sessionDate }),
+            url: marketDailyPathOf({
+                kind,
+                market,
+                slug: snapshot.sessionDate,
+            }),
         },
         // 글의 키가 세션 날짜(slug)라 같은 날의 다른 글은 만들어질 수 없다. 같은 키 재실행은 upsert가 한 행으로 합친다.
         duplicateSession: false,
@@ -167,7 +209,7 @@ export async function publishMarketArticle(
 
     const written = await deps.repository.upsert({
         kind,
-        market: 'us',
+        market,
         slug: snapshot.sessionDate,
         locale: 'ko',
         sessionDate: snapshot.sessionDate,
@@ -186,7 +228,7 @@ export async function publishMarketArticle(
     });
     if (!written) {
         console.warn(
-            `[market-report] ${kind} ${snapshot.sessionDate} not written: a published row already exists`
+            `[${LOG_TAG[market]}] ${kind} ${snapshot.sessionDate} not written: a published row already exists`
         );
         return { written: false, status, indexable, seo };
     }
@@ -195,7 +237,7 @@ export async function publishMarketArticle(
         deps.revalidate(snapshot.sessionDate);
     } catch (error) {
         console.error(
-            '[market-report] revalidate failed:',
+            `[${LOG_TAG[market]}] revalidate failed:`,
             redactDbErrorForLog(error)
         );
     }
@@ -205,14 +247,14 @@ export async function publishMarketArticle(
         try {
             await deps.enqueueIndexNow(
                 [
-                    `${SITE_URL}${marketDailyPathOf({ kind, slug: snapshot.sessionDate })}`,
+                    `${SITE_URL}${marketDailyPathOf({ kind, market, slug: snapshot.sessionDate })}`,
                     `${SITE_URL}${MARKET_DAILY_PATH}`,
                 ].map(url => ({ url, notBeforeMs })),
                 now
             );
         } catch (error) {
             console.error(
-                '[market-report] indexnow enqueue failed:',
+                `[${LOG_TAG[market]}] indexnow enqueue failed:`,
                 redactDbErrorForLog(error)
             );
         }
@@ -225,6 +267,7 @@ export async function publishMarketArticle(
             deps.notify,
             {
                 kind: 'seo_noindex',
+                market,
                 article: kind,
                 sessionDate: snapshot.sessionDate,
                 detail: seoNoindexDetail(check.reasons, similarity),
