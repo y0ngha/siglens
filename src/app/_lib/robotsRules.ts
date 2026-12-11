@@ -81,6 +81,10 @@ export const AI_SEARCH_CRAWLER_USER_AGENTS = [
     'ClaudeBot',
     'Claude-SearchBot',
     'PerplexityBot',
+    // Parallel의 AI 검색 크롤러. 2026-12-08 16:20~17:10 KST에 50분간 약 5,640건(≈1.9 req/s, Cloudflare
+    // 집계)을 긁어 종목 페이지 약 400개를 한꺼번에 렌더시켰고, 그 렌더가 FMP 429 폭주와 용량 알람을 만들었다.
+    // 발행사 문서상 robots.txt의 `ShapBot` 그룹과 Crawl-delay를 따르고 하루 안에 반영한다.
+    'ShapBot',
 ];
 
 /**

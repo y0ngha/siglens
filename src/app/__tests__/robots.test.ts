@@ -155,6 +155,7 @@ describe('robots', () => {
                 'ClaudeBot',
                 'Claude-SearchBot',
                 'PerplexityBot',
+                'ShapBot',
             ],
             allow: ['/', '/api/analysis/stream'],
             disallow: [
@@ -574,6 +575,7 @@ describe('robots', () => {
             'ClaudeBot',
             'Claude-SearchBot',
             'PerplexityBot',
+            'ShapBot',
         ]) {
             expect(fullyDisallowed).not.toContain(bot);
         }
