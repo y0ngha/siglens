@@ -1,5 +1,10 @@
 import type { SnapshotExpectationRow } from '@/entities/market-article/model';
-import { buildSnapshotExpectations } from '../buildSnapshotExpectations';
+import type { ExpectationsDisplay } from '@/entities/market-expectations/lib/displayModel';
+import {
+    MIN_TRACK_RECORD_SAMPLES,
+    buildSnapshotExpectations,
+    trackRecordLine,
+} from '../buildSnapshotExpectations';
 import {
     EXPECTATIONS_AS_OF,
     FUTURES_LATER_FOMC,
@@ -291,5 +296,95 @@ describe('buildSnapshotExpectations', () => {
         );
 
         expect(result?.asOf).toBe(older);
+    });
+});
+
+describe('buildSnapshotExpectations: 예상치와 적중 기록', () => {
+    const TRACK = {
+        total: 6,
+        withinExpected: 4,
+        outside: 2,
+        outsideReactionMeasured: 1,
+        outsideWithBigReaction: 1,
+    };
+    const CPI_WITH_ESTIMATE = {
+        ...PREDICTION_CPI,
+        estimate: { value: 0.3, unit: '%', comparison: null },
+    };
+
+    function display(
+        track: ExpectationsDisplay['trackRecord']
+    ): ExpectationsDisplay {
+        return {
+            ...buildExpectationsDisplayFixture({
+                macro: [CPI_WITH_ESTIMATE, PREDICTION_PAYROLLS],
+            }),
+            trackRecord: track,
+        };
+    }
+
+    const rowOf = (
+        result: ReturnType<typeof buildSnapshotExpectations>,
+        series: string
+    ) =>
+        result?.rows.find(
+            row => row.meaning.kind === 'macro' && row.meaning.series === series
+        );
+
+    it('캘린더 예상치가 있는 물가 줄에 단위까지 붙은 글자를 싣는다', () => {
+        const result = buildSnapshotExpectations(display(null), NOW);
+
+        expect(rowOf(result, 'cpi')?.estimate).toBe('0.3%');
+        // 예상치가 없는 줄은 필드 자체가 없다.
+        expect('estimate' in (rowOf(result, 'payrolls') ?? {})).toBe(false);
+    });
+
+    it('셈한 기록이 3건 이상이면 예측시장 지표 줄에 적중 기록 한 줄을 싣는다', () => {
+        const result = buildSnapshotExpectations(display(TRACK), NOW);
+
+        expect(rowOf(result, 'cpi')?.trackRecord).toBe(
+            '거시 지표 예측시장 전체로 보면 지난 6번 중 4번 가장 높은 구간이 맞았어요'
+        );
+        expect(rowOf(result, 'payrolls')?.trackRecord).toBe(
+            '거시 지표 예측시장 전체로 보면 지난 6번 중 4번 가장 높은 구간이 맞았어요'
+        );
+    });
+
+    it('금리 줄에는 예상치도 적중 기록도 붙이지 않는다(다른 종류의 기대다)', () => {
+        const result = buildSnapshotExpectations(display(TRACK), NOW);
+
+        for (const row of result?.rows.filter(r => r.meaning.kind === 'fomc') ??
+            []) {
+            expect('estimate' in row).toBe(false);
+            expect('trackRecord' in row).toBe(false);
+        }
+    });
+
+    it('기록이 3건 미만이면 적중 기록을 싣지 않는다', () => {
+        const result = buildSnapshotExpectations(
+            display({ ...TRACK, total: 2, withinExpected: 2, outside: 0 }),
+            NOW
+        );
+
+        expect('trackRecord' in (rowOf(result, 'cpi') ?? {})).toBe(false);
+    });
+});
+
+describe('trackRecordLine', () => {
+    const track = (total: number, withinExpected: number) => ({
+        total,
+        withinExpected,
+        outside: total - withinExpected,
+        outsideReactionMeasured: 0,
+        outsideWithBigReaction: 0,
+    });
+
+    it('하한(3건)에서 처음 한 줄을 만든다', () => {
+        expect(MIN_TRACK_RECORD_SAMPLES).toBe(3);
+        expect(trackRecordLine(track(3, 0))).toBe(
+            '거시 지표 예측시장 전체로 보면 지난 3번 중 0번 가장 높은 구간이 맞았어요'
+        );
+        expect(trackRecordLine(track(2, 2))).toBeNull();
+        expect(trackRecordLine(null)).toBeNull();
     });
 });

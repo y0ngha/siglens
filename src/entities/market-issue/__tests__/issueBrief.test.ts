@@ -288,6 +288,58 @@ describe('briefOutcome', () => {
         });
     });
 
+    describe('한국 투자자에게 주는 의미', () => {
+        const withImplication = (value: string | undefined) => ({
+            ...PUBLISHED,
+            brief: { ...defined(PUBLISHED.brief), koreaImplication: value },
+        });
+        const verified = (
+            issue: ReturnType<typeof unbriefedIssueRecord>,
+            result: RunMarketIssueBriefResult
+        ) => {
+            const outcome = briefOutcome(issue, result, NOW);
+            if (outcome.kind !== 'verified') throw new Error('not verified');
+            return outcome.save.verification;
+        };
+
+        it('브리프에 값이 있으면 검증 기록에 앞뒤 공백 없이 담는다', () => {
+            const verification = verified(
+                unbriefedIssueRecord(),
+                withImplication('  원/달러 환율에 부담이 될 수 있어요.  ')
+            );
+
+            expect(verification.koreaImplication).toBe(
+                '원/달러 환율에 부담이 될 수 있어요.'
+            );
+        });
+
+        it('값이 없거나 공백뿐이면 키를 만들지 않는다', () => {
+            const none = verified(unbriefedIssueRecord(), PUBLISHED);
+            const blank = verified(
+                unbriefedIssueRecord(),
+                withImplication('   ')
+            );
+
+            expect('koreaImplication' in none).toBe(false);
+            expect('koreaImplication' in blank).toBe(false);
+        });
+
+        it('다시 쓴 브리프에 값이 없으면 지난번 값을 지운다', () => {
+            const issue = unbriefedIssueRecord();
+            const stale = {
+                ...issue,
+                verification: {
+                    ...issue.verification,
+                    koreaImplication: '지난번 문장',
+                },
+            };
+
+            expect('koreaImplication' in verified(stale, PUBLISHED)).toBe(
+                false
+            );
+        });
+    });
+
     describe('SEO 자가 점검(spec §14-5)', () => {
         const verify = (
             result: RunMarketIssueBriefResult,

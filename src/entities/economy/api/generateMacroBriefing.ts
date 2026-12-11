@@ -1,12 +1,18 @@
-'use server';
-
+import 'server-only';
 import { runMacroBriefing } from '@y0ngha/siglens-core';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
-import type { MacroBriefingActionResult } from '@/shared/lib/types';
-import { getEconomySnapshot } from '../api/economySnapshotCache';
+import type {
+    BriefingMarketContextOption,
+    MacroBriefingActionResult,
+} from '@/shared/lib/types';
+import { getEconomySnapshot } from './economySnapshotCache';
 
 /**
- * /economy 거시 브리핑 클라 트리거 — `submitMarketBriefingAction` 미러.
+ * /economy 거시 브리핑 생성 — `submitMarketBriefingAction` 미러. 분석 스트림 라우트(`dispatch.ts`)가 부른다.
+ *
+ * `'use server'` 액션이 아니라 server-only 모듈이다. 시장 기대 맥락(`marketContext`)을 호출부(app)가 풀어 넘기는데, 액션으로
+ * 두면 그 인자를 클라이언트가 보낼 수 있어 프롬프트에 들어가는 값을 임의로 정하게 된다. 그리고 economy 슬라이스가 시장 기대
+ * 슬라이스를 import하면 둘이 서로를 부르는 순환이 된다(시장 기대가 경제 캘린더를 읽는다) — 그래서 맥락은 위에서 받는다.
  *
  * 캐시된 EconomySnapshot을 입력으로 core `runMacroBriefing`에 위임한다(redis HIT 시
  * cached, miss 시 생성). **User-Agent로 가르지 않는다** — Googlebot WRS의 `/economy`
@@ -26,16 +32,21 @@ import { getEconomySnapshot } from '../api/economySnapshotCache';
  * 도입해 이 action에 gate를 추가하면 된다(rate-limit 초과 시 `{ ok: false, error:
  * 'rate_limited' }` 반환으로 클라가 graceful 처리 가능).
  */
-export async function submitMacroBriefingAction(
-    signal?: AbortSignal
+export async function generateMacroBriefing(
+    signal: AbortSignal | undefined,
+    marketContext: BriefingMarketContextOption
 ): Promise<MacroBriefingActionResult> {
     try {
         const snapshot = await getEconomySnapshot();
-        const briefing = await runMacroBriefing(snapshot, { signal });
+        // 읽기(`peekMacroBriefingStatic`·프리웜)와 같은 시장 기대 옵션을 준다 — 키에 접히는 값이다.
+        const briefing = await runMacroBriefing(snapshot, {
+            signal,
+            ...marketContext,
+        });
         return { briefing };
     } catch (e) {
         console.error(
-            '[submitMacroBriefingAction] failed:',
+            '[generateMacroBriefing] failed:',
             redactDbErrorForLog(e)
         );
         return { ok: false, error: 'server_error' };

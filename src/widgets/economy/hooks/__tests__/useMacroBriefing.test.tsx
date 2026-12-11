@@ -135,7 +135,7 @@ describe('useMacroBriefing', () => {
     });
 
     // M2: mount-only 호출 검증 — useQuery + staleTime:Infinity가 re-render에서 재호출 차단
-    it('useMacroBriefing은 mount 당 submitMacroBriefingAction을 1회만 호출한다 (re-render 무관)', async () => {
+    it('useMacroBriefing은 mount 당 스트림을 1회만 호출한다 (re-render 무관)', async () => {
         mockSubmit.mockResolvedValue({
             briefing: {
                 status: 'cached',

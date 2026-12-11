@@ -39,7 +39,7 @@ describe('SSE 사용자 노출 문구 가드', () => {
         'src/entities/market-news/actions/submitMarketNewsDigestAction.ts',
         'src/entities/options-chain/actions/optionsActions.ts',
         'src/entities/market-summary/actions/submitMarketBriefingAction.ts',
-        'src/entities/economy/actions/submitMacroBriefingAction.ts',
+        'src/entities/economy/api/generateMacroBriefing.ts',
     ].map(rel => join(process.cwd(), rel));
 
     it('주석을 뺀 소스에 한글 리터럴이 아예 없다', () => {

@@ -154,6 +154,16 @@ export interface SnapshotExpectationRow {
     outcomes: SnapshotExpectationOutcome[];
     /** 이 값을 받은 시각(ISO). */
     asOf: string;
+    /**
+     * 경제 캘린더의 예상치를 단위까지 붙인 글자(`0.3%`). 물가·고용 줄에서 캘린더에 맞는 발표가 있을 때만 있다. 시장이 가격에
+     * 반영한 값이 아니라 이코노미스트 예상치라, 글은 따로 말한다(core `MarketWrapExpectation.estimate`). 없으면 필드가 없다.
+     */
+    estimate?: string;
+    /**
+     * 예측시장 지표 구간의 적중 기록 한 줄(`지난 6번 중 4번 가장 높은 구간이 맞았어요`). 셈한 기록이 3건 이상일 때만 있다.
+     * 글이 이 줄을 인용할 뿐 계산하지 않는다(core `MarketWrapExpectation.trackRecord`). 없으면 필드가 없다.
+     */
+    trackRecord?: string;
 }
 
 export interface SnapshotExpectations {

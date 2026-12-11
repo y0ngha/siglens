@@ -985,7 +985,9 @@
                     "wti": "WTI crude oil",
                     "gold": "Gold",
                     "btc": "Bitcoin",
-                    "usdkrw": "KRW/USD exchange rate"
+                    "usdkrw": "KRW/USD exchange rate",
+                    "kospi": "KOSPI",
+                    "kosdaq": "KOSDAQ"
                 },
                 "reactionLine": "{label} {value} (1 hour after the report)",
                 "firstSeenAm": "{month}/{day}, {hour} AM (KST)",
@@ -3149,6 +3151,10 @@
             "breadcrumbMarket": "Market analysis",
             "updatedAt": "As of {time}",
             "aiNote": "AI summarized the articles below. For reference only, not investment advice.",
+            "explainerHeading": "Details from official documents",
+            "explainerNote": "AI wrote this only from the official documents below and checked each sentence against them.",
+            "explainerSources": "Source documents",
+            "koreaHeading": "What it means for Korean investors",
             "reactionHeading": "Market reaction",
             "reactionNote": "Changes in the hour after the first report.",
             "reactionCaption": "Changes in key market indicators in the hour after the first report",

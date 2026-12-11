@@ -133,6 +133,10 @@ function isExpectationOutcome(value: unknown): boolean {
     );
 }
 
+function isOptionalNonEmptyString(value: unknown): boolean {
+    return value === undefined || (typeof value === 'string' && value !== '');
+}
+
 function isExpectationRow(value: unknown): boolean {
     return (
         isPlainRecord(value) &&
@@ -144,6 +148,9 @@ function isExpectationRow(value: unknown): boolean {
             value.reflection === 'largely' ||
             value.reflection === 'mixed') &&
         typeof value.asOf === 'string' &&
+        // 예상치·적중 기록은 선택 필드다. 있으면 글자여야 하고, 모양이 틀린 줄은 읽을 때 거른다(빈 글자는 글에서 거절된다).
+        isOptionalNonEmptyString(value.estimate) &&
+        isOptionalNonEmptyString(value.trackRecord) &&
         Array.isArray(value.outcomes) &&
         value.outcomes.every(isExpectationOutcome)
     );

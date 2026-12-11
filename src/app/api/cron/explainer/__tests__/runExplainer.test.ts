@@ -1,6 +1,8 @@
-import type {
-    MacroExplainerDraft,
-    RunMacroExplainerResult,
+import {
+    truncateExplainerSources,
+    type MacroExplainerDraft,
+    type MacroExplainerSource,
+    type RunMacroExplainerResult,
 } from '@y0ngha/siglens-core';
 import { MAX_ATTEMPTS_PER_TOPIC } from '@/entities/macro-explainer/lib/selectExplainerTopic';
 import type { ExplainerTopic } from '@/entities/macro-explainer/model';
@@ -439,6 +441,37 @@ describe('runExplainer', () => {
             expect(h.createAudit).toHaveBeenCalledWith(input.sources);
             expect(runOptions.signal).toBe(signal);
             expect(runOptions.audit).toBe(h.createAudit.mock.results[0]?.value);
+        });
+
+        it('감사 훅에는 코어가 쓰기·검증에 보여 준 것과 같은 잘린 근거를 넘긴다', async () => {
+            const longText = '공식 문서의 한 문장이에요.\n'.repeat(20_000);
+            const h = harness({
+                fetchSource: vi.fn(async (url: string) => ({
+                    ok: true as const,
+                    document: {
+                        url,
+                        publisher: '미국 노동통계국',
+                        title: `문서 ${url}`,
+                        text: longText,
+                    },
+                })),
+            });
+
+            await runExplainer(h.deps, options());
+
+            const [input] = defined(h.run.mock.lastCall) as [
+                { sources: { text: string }[] },
+            ];
+            const auditSources = defined(h.createAudit.mock.lastCall)[0] as {
+                text: string;
+            }[];
+            expect(input.sources[0]?.text).toBe(longText);
+            expect(auditSources).toEqual(
+                truncateExplainerSources(
+                    input.sources as MacroExplainerSource[]
+                )
+            );
+            expect(auditSources[0]?.text.length).toBeLessThan(longText.length);
         });
 
         it('slug가 이미 있어 저장이 안 되면 exists이고 캐시를 비우지 않으며 시도도 세지 않는다', async () => {

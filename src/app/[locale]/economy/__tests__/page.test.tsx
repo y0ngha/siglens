@@ -81,6 +81,7 @@ import { generateMetadata } from '@/app/[locale]/economy/page';
 import { getEconomySnapshotStatic } from '@/entities/economy/api/economySnapshotStaticCache';
 import { peekMacroBriefingStatic } from '@/entities/economy/api/macroBriefingStaticCache';
 import { isEmptyEconomySnapshot } from '@/entities/economy/lib/economyCompleteness';
+import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import {
     shortenRevalidateIfDatabaseMissingAtBuild,
     shortenRevalidateIfFmpFailedAtBuild,
@@ -313,7 +314,9 @@ describe('/economy page.tsx integration', () => {
 
             expect(mockPeekStatic).toHaveBeenCalledWith(
                 FULL_SNAPSHOT,
-                expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
+                expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+                // 쓰기 경로(분석 스트림 dispatch)와 같은 시장 기대 맥락 함수여야 같은 캐시 키를 읽는다.
+                resolveBriefingMarketContext
             );
         });
     });

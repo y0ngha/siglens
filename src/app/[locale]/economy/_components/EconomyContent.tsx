@@ -10,6 +10,7 @@ import { CALENDAR_COUNTRY } from '@/entities/economy/lib/economyCalendarConstant
 import { macroBriefingDayKey } from '@/entities/economy/lib/macroBriefingDayKey';
 import { loadLatestArticleLinkStatic } from '@/entities/market-article/api/marketArticleStaticCache';
 import { loadCalendarHintsStatic } from '@/entities/market-expectations/api/calendarHintsStaticCache';
+import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import {
     shortenRevalidateIfDatabaseMissingAtBuild,
@@ -99,7 +100,8 @@ export async function EconomyContent() {
     // miss는 null → 클라가 submit한다. 실패는 로그를 남기고 흡수한다(SERVER.md#SA-2).
     const peekSeed = await peekMacroBriefingStatic(
         snapshot,
-        macroBriefingDayKey(now)
+        macroBriefingDayKey(now),
+        resolveBriefingMarketContext
     ).catch(e => {
         console.error(
             '[EconomyContent] peekMacroBriefingStatic failed:',

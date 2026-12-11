@@ -32,9 +32,16 @@ const mocks = vi.hoisted(() => ({
     ingestEconomicCalendar: vi.fn(),
     analyzeEconomicEvents: vi.fn(),
     translateUnresolvedCalendarIndicators: vi.fn(),
+    resolveBriefingMarketContext: vi.fn(),
 }));
 
 vi.mock('next/cache', () => ({ revalidateTag: mocks.revalidateTag }));
+vi.mock(
+    '@/entities/market-expectations/api/resolveBriefingMarketContext',
+    () => ({
+        resolveBriefingMarketContext: mocks.resolveBriefingMarketContext,
+    })
+);
 vi.mock('@y0ngha/siglens-core', async importOriginal => ({
     ...(await importOriginal<typeof import('@y0ngha/siglens-core')>()),
     runBriefing: mocks.runBriefing,
@@ -236,6 +243,7 @@ function allSucceed(): void {
         pending: 0,
         enriched: 1,
     });
+    mocks.resolveBriefingMarketContext.mockResolvedValue({});
     mocks.runBriefing.mockResolvedValue({ briefing: 'x' });
     mocks.runMacroBriefing.mockResolvedValue({ briefing: 'y' });
     mocks.runMarketNewsDigest.mockResolvedValue({ currentDriverKo: 'z' });
@@ -1103,6 +1111,42 @@ describe('runHubPrewarm — SSR miss 표시', () => {
             ECONOMY_SNAPSHOT_CACHE_TAG,
             'max'
         );
+    });
+});
+
+/**
+ * 시장 기대 맥락(`ANALYSIS_MARKET_CONTEXT_ENABLED`)은 core 캐시 키에 접힌다. run과 peek가 다른 값을 받으면 프리웜이 쓴 키를
+ * 아무도 읽지 못한다 — 화면은 정상이고 LLM 호출량으로만 드러나서 같은 객체를 받는지를 고정한다.
+ */
+describe('runHubPrewarm — 브리핑 시장 기대 맥락 run/peek 일치', () => {
+    const OPTION = { marketContext: { events: [] } };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        allSucceed();
+        mocks.resolveBriefingMarketContext.mockResolvedValue(OPTION);
+    });
+
+    it('시장 브리핑의 peek와 run이 같은 맥락 객체를 받는다', async () => {
+        await runHubPrewarm();
+
+        expect(mocks.runBriefing).toHaveBeenCalled();
+        for (const call of mocks.runBriefing.mock.calls) {
+            expect(call[2]).toBe(OPTION);
+        }
+        for (const call of mocks.peekBriefingCache.mock.calls) {
+            expect(call[3]).toBe(OPTION);
+        }
+    });
+
+    it('거시 브리핑의 peek와 run이 같은 맥락 객체를 받는다', async () => {
+        await runHubPrewarm();
+
+        expect(mocks.runMacroBriefing).toHaveBeenCalled();
+        expect(mocks.runMacroBriefing.mock.lastCall?.[1]).toBe(OPTION);
+        for (const call of mocks.peekMacroBriefingCacheEntry.mock.calls) {
+            expect(call[2]).toBe(OPTION);
+        }
     });
 });
 

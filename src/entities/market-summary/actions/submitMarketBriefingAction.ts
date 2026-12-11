@@ -8,6 +8,7 @@ import {
     type MarketSummaryData,
     type RunBriefingResult,
 } from '@y0ngha/siglens-core';
+import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
 import { readHubSsrSeed, writeHubSsrSeed } from '@/shared/cache/hubSsrSeed';
 import {
@@ -16,7 +17,10 @@ import {
     type DashboardScope,
 } from '@/shared/config/dashboardScope';
 import { logActionError } from '@/shared/lib/logActionError';
-import type { MarketBriefingActionResult } from '@/shared/lib/types';
+import type {
+    BriefingMarketContextOption,
+    MarketBriefingActionResult,
+} from '@/shared/lib/types';
 import { marketBriefingSeedSurface } from '../api/briefingStaticCache';
 import {
     readLatestMarketBriefing,
@@ -44,10 +48,14 @@ async function runAndRecordBriefing(
     context: MarketBriefingContext,
     scope: DashboardScope,
     signal: AbortSignal | undefined,
-    ownsSlot: boolean
+    ownsSlot: boolean,
+    marketContext: BriefingMarketContextOption
 ): Promise<RunBriefingResult> {
     try {
-        const result = await runBriefing(summary, context, { signal });
+        const result = await runBriefing(summary, context, {
+            signal,
+            ...marketContext,
+        });
         if (result.status === 'done') {
             // 쿨다운에 막힌 방문자가 받을 값(`latestMarketBriefing`)과 페이지 peek가
             // 키 miss 때 물러나는 seed를 함께 최신으로 둔다 — 크론이 생성할 때와 같다.
@@ -143,7 +151,15 @@ export async function submitMarketBriefingAction(
         const context = marketBriefingContextOf(resolved, summary);
         // 캐시 hit은 생성이 아니므로 슬롯을 건드리지 않는다. 값은 runBriefing의 cached
         // 경로로 받는다 — peek는 본문만 주고 생성 시각을 주지 않는다.
-        const isCached = (await peekBriefingCache(summary, context)) !== null;
+        // 시장 기대 옵션도 키에 접힌다 — peek와 run이 **같은 값**을 받아야 한다.
+        const marketContext = await resolveBriefingMarketContext();
+        const isCached =
+            (await peekBriefingCache(
+                summary,
+                context,
+                undefined,
+                marketContext
+            )) !== null;
         const ownsSlot =
             !isCached && (await tryAcquireMarketBriefingSlot(resolved.id));
         if (!isCached && !ownsSlot) {
@@ -157,7 +173,8 @@ export async function submitMarketBriefingAction(
             context,
             resolved,
             signal,
-            ownsSlot
+            ownsSlot,
+            marketContext
         );
         return { briefing, scope: resolved.id };
     } catch (e) {

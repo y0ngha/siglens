@@ -11,7 +11,7 @@ import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from './time';
 export const MARKET_ISSUE_MARKET = 'us';
 
 /**
- * 반응을 재는 지표 → `macro_snapshots`의 종목. core 반응 지표 8개와 1:1이다.
+ * 반응을 재는 지표 → `macro_snapshots`의 종목. core 반응 지표 10개와 1:1이다(코스피·코스닥은 한국 이슈에서만 읽는다).
  * 금(`GCUSD`)·비트코인(`BTCUSD`)·VIX는 FMP, 나머지는 Yahoo다. 금리(`^TNX`)는 `macroChangeUnit`이 bp로 읽는다.
  */
 export const MARKET_ISSUE_REACTION_INSTRUMENTS: Readonly<
@@ -25,6 +25,8 @@ export const MARKET_ISSUE_REACTION_INSTRUMENTS: Readonly<
     gold: 'GCUSD',
     btc: 'BTCUSD',
     usdkrw: 'KRW=X',
+    kospi: '^KS11',
+    kosdaq: '^KQ11',
 };
 
 /**

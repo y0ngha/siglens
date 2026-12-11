@@ -424,7 +424,7 @@ export const ENV_REGISTRY = [
         requirement: 'override',
         sources: ['ssm'],
         readBy: ['siglens'],
-        note: 'Adds the market-expectations block (next FOMC and macro-release odds, options implied move, crypto DVOL and funding) to chart, overall and news analysis prompts; unset = OFF, true/1/on/yes turns it on. Changes analysis cache keys on days with a scheduled event in the window.',
+        note: 'Adds the market-expectations block (next FOMC and macro-release odds, options implied move, crypto DVOL and funding) to chart, overall and news analysis prompts; unset = OFF, true/1/on/yes turns it on. Changes analysis cache keys on days with a scheduled event in the window. The macro and market briefing static caches do not key on it: after flipping it, revalidate the tags economy:briefing and market:briefing:<scope id>.',
     },
     {
         name: 'EXPLAINER_ENABLED',

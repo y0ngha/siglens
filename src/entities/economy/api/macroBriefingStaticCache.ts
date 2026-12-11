@@ -8,6 +8,7 @@ import {
 import { cacheNonNull } from '@/shared/cache/cacheNonNull';
 import { readHubSsrSeed } from '@/shared/cache/hubSsrSeed';
 import { SECONDS_PER_DAY } from '@/shared/config/time';
+import type { BriefingMarketContextOption } from '@/shared/lib/types';
 
 /** 프리웜이 쓰고 이 모듈이 읽는 SSR seed의 키. 거시 브리핑은 시장 구분이 없어 하나다. */
 export const MACRO_BRIEFING_SEED_SURFACE = 'macro-briefing';
@@ -55,6 +56,7 @@ async function readMacroBriefingSeed(): Promise<MacroBriefingCacheEntry | null> 
  * `unstable_cache` 키 granularity 용도로 전달한다. core의 캐시 키도 같은 UTC 날짜로
  * 버킷팅되므로(core 2026-10-05부터 — 이전에는 시간 단위) 키 버킷과 read 키의 경계가
  * 맞는다. 함수 인자로는 snapshot만 넘긴다.
+ * `resolveMarketContext`: 시장 기대 옵션을 만드는 함수(호출부가 `resolveBriefingMarketContext`를 넘긴다). 쓰기 경로와 같은 값이어야 한다.
  * 캐시 miss → `null` 반환 → 클라가 submit으로 fallback.
  * `unstable_cache`로 감싸 ISR 정적 generate 시 DSU(`DYNAMIC_SERVER_USAGE`)를 피한다.
  *
@@ -66,7 +68,8 @@ async function readMacroBriefingSeed(): Promise<MacroBriefingCacheEntry | null> 
  */
 export function peekMacroBriefingStatic(
     snapshot: EconomySnapshot,
-    dayKey: string
+    dayKey: string,
+    resolveMarketContext: () => Promise<BriefingMarketContextOption>
 ): Promise<MacroBriefingCacheEntry | null> {
     // `cacheNonNull` — miss(`null`)는 캐시하지 않고 SSR miss로 표시한다. 예전에는 그
     // `null`이 24h 굳어, 방문자가 곧 브리핑을 생성해도 페이지는 하루 내내 비어 있었다.
@@ -74,8 +77,16 @@ export function peekMacroBriefingStatic(
         async () =>
             // 이유는 `briefingStaticCache`와 같다 — 입력 파생 키라 프리웜이 쓴 값을
             // 나중에 같은 키로 읽지 못한다. SSR seed가 그 공백을 메운다.
-            (await peekMacroBriefingCacheEntry(snapshot)) ??
-            (await readMacroBriefingSeed()),
+            // 시장 기대 옵션은 쓰기 경로(생성·프리웜)와 같은 값이어야 같은 키를 읽는다. economy 슬라이스는 시장 기대 슬라이스를
+            // import할 수 없어(순환) 호출부(app·features)가 `resolveBriefingMarketContext`를 넘긴다. 캐시 안에서 불러야 ISR이 동적이 되지 않는다.
+            (await peekMacroBriefingCacheEntry(
+                snapshot,
+                undefined,
+                await resolveMarketContext()
+            )) ?? (await readMacroBriefingSeed()),
+        // 시장 기대 옵션(스위치·값)은 키에 없다: 키에 넣으려면 캐시 밖에서 읽어야 하는데 그러면 ISR이 동적으로 뒤집힌다. 그래서
+        // 스위치를 켜거나 끄거나 시장 기대 값이 바뀌어도 이 엔트리는 최대 `revalidate`(24시간) 동안 이전 상태로 남는다.
+        // 바로 반영해야 하면 `MACRO_BRIEFING_CACHE_TAG`를 무효화한다.
         ['economy-briefing-peek-static', dayKey],
         { revalidate: SECONDS_PER_DAY, tags: [MACRO_BRIEFING_CACHE_TAG] }
     );

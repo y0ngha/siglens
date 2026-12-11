@@ -985,7 +985,9 @@
                     "wti": "WTI原油",
                     "gold": "金",
                     "btc": "ビットコイン",
-                    "usdkrw": "ウォン/ドル相場"
+                    "usdkrw": "ウォン/ドル相場",
+                    "kospi": "KOSPI",
+                    "kosdaq": "KOSDAQ"
                 },
                 "reactionLine": "{label} {value}（報道の1時間後）",
                 "firstSeenAm": "{month}月{day}日 午前{hour}時",
@@ -3149,6 +3151,10 @@
             "breadcrumbMarket": "市場分析",
             "updatedAt": "{time}時点",
             "aiNote": "AIが下の記事をもとにまとめました。投資の参考情報です。",
+            "explainerHeading": "公式文書で詳しく見る",
+            "explainerNote": "AIが下の公式文書だけをもとに書き、一文ずつ文書にある内容か確認しました。",
+            "explainerSources": "根拠文書",
+            "koreaHeading": "韓国の投資家にとっての意味",
             "reactionHeading": "市場の反応",
             "reactionNote": "最初の報道から1時間の変化です。",
             "reactionCaption": "最初の報道から1時間の主要市場指標の変化",

@@ -985,7 +985,9 @@
                     "wti": "WTI 原油",
                     "gold": "黄金",
                     "btc": "比特币",
-                    "usdkrw": "韩元/美元汇率"
+                    "usdkrw": "韩元/美元汇率",
+                    "kospi": "KOSPI",
+                    "kosdaq": "KOSDAQ"
                 },
                 "reactionLine": "{label} {value}（报道后一小时）",
                 "firstSeenAm": "{month}月{day}日 上午{hour}点",
@@ -3149,6 +3151,10 @@
             "breadcrumbMarket": "市场分析",
             "updatedAt": "截至 {time}",
             "aiNote": "AI 根据下方文章整理而成，仅供投资参考。",
+            "explainerHeading": "通过官方文件了解详情",
+            "explainerNote": "AI仅根据下方的官方文件撰写，并逐句核对了内容是否出自文件。",
+            "explainerSources": "依据文件",
+            "koreaHeading": "对韩国投资者的意义",
             "reactionHeading": "市场反应",
             "reactionNote": "首次报道后一小时内的变化。",
             "reactionCaption": "首次报道后一小时内主要市场指标的变化",

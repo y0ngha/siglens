@@ -50,6 +50,7 @@ vi.mock('@/entities/economy/api/getCalendarFromDb', () => ({
 }));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { ECONOMY_RESULT_MAX_CHARS } from '@/features/agent-tools/lib/truncate';
 import { getEconomyTool } from '@/features/agent-tools/server/tools/getEconomy';
 import { ECONOMY_CALENDAR_DEFAULT_DAYS } from '@/shared/config/economyCalendar';
@@ -211,7 +212,11 @@ describe('getEconomyTool', () => {
         expect(r.calendar.events[0]!.hoursUntil).toBe(3 * 24);
         expect(r.briefing.regime).toBe('expansion');
         // 시스템 시각 2026-09-14T00:00Z → core와 같은 UTC 날짜 버킷.
-        expect(briefing).toHaveBeenCalledWith(expect.anything(), '2026-09-14');
+        expect(briefing).toHaveBeenCalledWith(
+            expect.anything(),
+            '2026-09-14',
+            resolveBriefingMarketContext
+        );
     });
 
     it('앞선 Low 일정이 상한을 넘게 많아도 금리 결정이 남고, 빠진 건수를 알린다', async () => {

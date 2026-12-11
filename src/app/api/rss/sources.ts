@@ -7,6 +7,7 @@ import type {
 import { getEconomySnapshotStatic } from '@/entities/economy/api/economySnapshotStaticCache';
 import { peekMacroBriefingStatic } from '@/entities/economy/api/macroBriefingStaticCache';
 import { macroBriefingDayKey } from '@/entities/economy/lib/macroBriefingDayKey';
+import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { peekMarketNewsDigestStatic } from '@/entities/market-news/api/marketNewsDigestStaticCache';
 import {
     CATEGORY_CONFIG,
@@ -83,7 +84,8 @@ const macroSource: RssSource = {
         const snapshot = await getEconomySnapshotStatic();
         const entry = await peekMacroBriefingStatic(
             snapshot,
-            macroBriefingDayKey()
+            macroBriefingDayKey(),
+            resolveBriefingMarketContext
         );
         if (entry === null) return null;
         // 스탬프 해시는 본문 기준이다 — 생성 시각을 섞으면 같은 본문이 매번 새 항목이 된다.

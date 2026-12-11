@@ -179,6 +179,154 @@ describe('MarketIssuePage - 본문', () => {
         expect(screen.getByText(t.aiNote)).toBeInTheDocument();
     });
 
+    describe('한국 투자자에게 주는 의미', () => {
+        const KOREA = '원/달러 환율에 부담이 될 수 있어요.';
+        const withKorea = (koreaImplication?: string) => {
+            const base = issueRecord();
+            return {
+                ...base,
+                verification: {
+                    ...base.verification,
+                    ...(koreaImplication === undefined
+                        ? {}
+                        : { koreaImplication }),
+                },
+            };
+        };
+
+        it('값이 있으면 요약 뒤 시장 반응 앞에 소제목과 문장을 보인다', async () => {
+            await renderPage(withKorea(KOREA));
+
+            const heading = screen.getByRole('heading', {
+                name: t.koreaHeading,
+            });
+            expect(heading).toBeInTheDocument();
+            expect(
+                within(heading.closest('section') as HTMLElement).getByText(
+                    KOREA
+                )
+            ).toBeInTheDocument();
+            expect(
+                isBefore(
+                    screen.getByText(
+                        (_, node) =>
+                            node?.tagName === 'P' &&
+                            node.textContent === ISSUE_SUMMARY
+                    ),
+                    heading
+                )
+            ).toBe(true);
+            expect(
+                isBefore(
+                    heading,
+                    screen.getByRole('heading', { name: t.reactionHeading })
+                )
+            ).toBe(true);
+        });
+
+        it('값이 없는 이슈는 구역을 그리지 않는다', async () => {
+            await renderPage(withKorea());
+
+            expect(
+                screen.queryByRole('heading', { name: t.koreaHeading })
+            ).not.toBeInTheDocument();
+        });
+    });
+
+    describe('공식 문서 해설', () => {
+        const EXPLAINER = {
+            titleKo: '거래 시간 변경 해설',
+            summaryKo: '거래소가 정규장 시간을 바꿨어요.',
+            sections: [
+                {
+                    heading: '무엇이 바뀌나요',
+                    body: '정규장 시간이 달라져요.\n시행일은 공지에 있어요.',
+                    sourceIds: ['s1'],
+                },
+            ],
+            sources: [
+                {
+                    id: 's1',
+                    publisher: '미국 증권거래위원회',
+                    url: 'https://www.sec.gov/news/1',
+                    title: '거래 시간 공지',
+                },
+            ],
+            generatedAt: '2026-12-10T12:00:00.000Z',
+            model: 'deepseek-v4.1-pro',
+            promptVersions: 'w1/v1',
+        };
+        const withExplainer = (explainer?: typeof EXPLAINER) => {
+            const base = issueRecord();
+            return {
+                ...base,
+                verification: {
+                    ...base.verification,
+                    ...(explainer === undefined ? {} : { explainer }),
+                },
+            };
+        };
+
+        it('해설이 있으면 소제목, 요약, 구역 본문, 출처 링크를 보이고 출처는 새 창으로 연다', async () => {
+            await renderPage(withExplainer(EXPLAINER));
+
+            const heading = screen.getByRole('heading', {
+                name: t.explainerHeading,
+            });
+            const section = heading.closest('section') as HTMLElement;
+            expect(
+                within(section).getByText(EXPLAINER.summaryKo)
+            ).toBeInTheDocument();
+            expect(
+                within(section).getByRole('heading', {
+                    name: '무엇이 바뀌나요',
+                })
+            ).toBeInTheDocument();
+            const body = within(section).getByText(
+                (_, node) =>
+                    node?.tagName === 'P' &&
+                    node.textContent === EXPLAINER.sections[0]?.body
+            );
+            expect(body).toHaveClass('whitespace-pre-line');
+            const link = within(section).getByRole('link', {
+                name: new RegExp('거래 시간 공지'),
+            });
+            expect(link).toHaveAttribute('href', 'https://www.sec.gov/news/1');
+            expect(link).toHaveAttribute('target', '_blank');
+            expect(link).toHaveAttribute(
+                'rel',
+                expect.stringContaining('noopener')
+            );
+        });
+
+        it('http가 아닌 출처 주소는 링크로 걸지 않고 글자만 보인다', async () => {
+            await renderPage(
+                withExplainer({
+                    ...EXPLAINER,
+                    sources: [
+                        {
+                            ...defined(EXPLAINER.sources[0]),
+                            url: 'javascript:alert(1)',
+                        },
+                    ],
+                })
+            );
+
+            expect(
+                screen.queryByRole('link', { name: /거래 시간 공지/ })
+            ).not.toBeInTheDocument();
+            expect(screen.getByText(/거래 시간 공지/)).toBeInTheDocument();
+        });
+
+        it('해설이 없는 이슈는 구역을 그리지 않는다', async () => {
+            await renderPage(withExplainer());
+
+            expect(
+                screen.queryByRole('heading', { name: t.explainerHeading })
+            ).not.toBeInTheDocument();
+        });
+    });
+
     it('다른 로케일 주소에서도 같은 한국어 본문과 한국어 구역 제목을 보인다', async () => {
         await renderPage(issueRecord(), 'en');
 

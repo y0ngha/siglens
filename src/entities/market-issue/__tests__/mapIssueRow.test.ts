@@ -104,6 +104,42 @@ describe('toIssueRecord', () => {
         expect(record.verification.peak).toBe(2.4);
     });
 
+    it('verification의 koreaImplication(한국 투자자에게 주는 의미)을 읽는다', () => {
+        const record = toIssueRecord(
+            dbRow({
+                verification: roundTrip({
+                    verdict: 'pass',
+                    reasons: [],
+                    briefVerified: true,
+                    koreaImplication: '원/달러 환율에 부담이 될 수 있어요.',
+                }),
+            })
+        );
+        expect(record.verification.koreaImplication).toBe(
+            '원/달러 환율에 부담이 될 수 있어요.'
+        );
+    });
+
+    it.each([
+        ['문자열이 아니다', 3],
+        ['공백뿐이다', '   '],
+    ])(
+        'verification의 koreaImplication이 %s이면 행을 버리지 않고 생략한다',
+        (_label, koreaImplication) => {
+            const record = toIssueRecord(
+                dbRow({
+                    verification: roundTrip({
+                        verdict: 'pass',
+                        reasons: [],
+                        briefVerified: true,
+                        koreaImplication,
+                    }),
+                })
+            );
+            expect('koreaImplication' in record.verification).toBe(false);
+        }
+    );
+
     it('verification의 seo(자가 점검 기록)를 읽는다', () => {
         const record = toIssueRecord(
             dbRow({

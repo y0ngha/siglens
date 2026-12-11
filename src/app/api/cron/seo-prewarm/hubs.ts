@@ -24,6 +24,7 @@ import {
 } from '@/entities/economy/lib/economyCalendarConstants';
 import { shouldCacheEconomySnapshot } from '@/entities/economy/lib/economyCompleteness';
 import type { CalendarCountry } from '@/entities/economy/model';
+import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { writeLatestMarketNewsDigest } from '@/entities/market-news/api/marketNewsDigestCooldown';
 import { marketNewsDigestCacheTag } from '@/entities/market-news/api/marketNewsDigestStaticCache';
@@ -289,7 +290,15 @@ function marketBriefingTargets(now: () => number): HubTarget[] {
                 const context = marketBriefingContextOf(scope, summary);
                 const surface = marketBriefingSeedSurface(scope);
                 const stampSurface = rssMarketSurface(scope.id);
-                const peek = () => peekBriefingCache(summary, context);
+                // 시장 기대 옵션도 키에 접힌다 — peek와 run에 **같은 값**을 한 번만 만들어 넘긴다.
+                const marketContext = await resolveBriefingMarketContext();
+                const peek = () =>
+                    peekBriefingCache(
+                        summary,
+                        context,
+                        undefined,
+                        marketContext
+                    );
                 const cached = await peek();
                 if (cached !== null) {
                     // 이미 손에 있는 값이다 — seed를 최신으로 유지하는 비용은 SET 한 번.
@@ -312,13 +321,15 @@ function marketBriefingTargets(now: () => number): HubTarget[] {
                 if (!(await tryAcquireMarketBriefingSlot(scope.id))) {
                     return runResult('cooldown');
                 }
-                const generated = await runBriefing(summary, context).catch(
-                    async (error: unknown) => {
-                        // 생성 자체가 실패하면 비용이 나가지 않았으므로 슬롯을 돌려준다.
-                        await releaseMarketBriefingSlot(scope.id);
-                        throw error;
-                    }
-                );
+                const generated = await runBriefing(
+                    summary,
+                    context,
+                    marketContext
+                ).catch(async (error: unknown) => {
+                    // 생성 자체가 실패하면 비용이 나가지 않았으므로 슬롯을 돌려준다.
+                    await releaseMarketBriefingSlot(scope.id);
+                    throw error;
+                });
                 // 여기부터는 슬롯을 돌려주지 않는다 — 되읽기 실패(`keyMismatch`)여도 LLM
                 // 비용은 이미 나갔으므로, 다음 tick에 같은 호출을 반복하지 않게 한다.
                 if (generated.status === 'done') {
@@ -474,7 +485,10 @@ function macroBriefingTarget(now: () => number): HubTarget {
         run: async () => {
             const snapshot = await getEconomySnapshot();
             await repairDegradedEconomySnapshot(snapshot);
-            const peek = () => peekMacroBriefingCacheEntry(snapshot);
+            // 시장 기대 옵션도 키에 접힌다 — peek와 run에 같은 값을 넘긴다.
+            const marketContext = await resolveBriefingMarketContext();
+            const peek = () =>
+                peekMacroBriefingCacheEntry(snapshot, undefined, marketContext);
             // seed에는 본문과 함께 생성 시각을 둔다 — 화면이 seed로 그려진 브리핑에도
             // "생성 시각"을 보여 준다. RSS 스탬프 해시는 본문(briefing)만 대조한다.
             const cached = await peek();
@@ -485,7 +499,7 @@ function macroBriefingTarget(now: () => number): HubTarget {
                     await stampBody(RSS_ECONOMY_SURFACE, cached.briefing, now)
                 );
             }
-            await runMacroBriefing(snapshot);
+            await runMacroBriefing(snapshot, marketContext);
             const readBack = await readBackWithRetry(peek);
             if (readBack === null) return runResult('keyMismatch');
             await writeHubSsrSeed(MACRO_BRIEFING_SEED_SURFACE, readBack);

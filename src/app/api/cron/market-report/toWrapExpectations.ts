@@ -120,14 +120,19 @@ function toExpectation(row: SnapshotExpectationRow): MarketWrapExpectation {
             row.sourceKind === 'futures' && row.reflection !== null
                 ? REFLECTION_TEXT[row.reflection]
                 : null,
+        // 없으면 키 자체를 만들지 않는다 — core는 빈 글자를 입력 오류로 던진다.
+        ...(row.estimate === undefined ? {} : { estimate: row.estimate }),
+        ...(row.trackRecord === undefined
+            ? {}
+            : { trackRecord: row.trackRecord }),
     };
 }
 
 /**
  * 스냅샷의 시장 기대 → core 입력. 없으면 `undefined`라 입력에 키가 생기지 않는다(옛 입력과 같다).
  *
- * 캘린더 예상치는 아직 싣지 않는다: core의 `MarketWrapExpectation`에는 이름·확률·출처·반영 정도뿐이라, 예상치를 글에
- * 넣으려면 core 입력 필드가 먼저 생겨야 한다. 글 프롬프트·검증 규칙은 core가 맡으므로 이 레포에서 따로 만들지 않는다.
+ * 캘린더 예상치(`estimate`)와 적중 기록(`trackRecord`)은 스냅샷이 박제한 글자를 그대로 싣는다(core 3.10). 글 프롬프트·검증
+ * 규칙은 core가 맡으므로 이 레포에서 따로 만들지 않는다.
  */
 export function toWrapExpectations(
     expectations: SnapshotExpectations | null

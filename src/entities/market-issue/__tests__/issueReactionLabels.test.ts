@@ -33,7 +33,7 @@ describe('formatReactionValue', () => {
 });
 
 describe('metricLabel', () => {
-    it('여덟 지표 모두 서로 다른 한국어 이름이 있다', () => {
+    it('열 지표 모두 서로 다른 한국어 이름이 있다', () => {
         const labels = (
             [
                 'index_futures',
@@ -44,12 +44,16 @@ describe('metricLabel', () => {
                 'gold',
                 'btc',
                 'usdkrw',
+                'kospi',
+                'kosdaq',
             ] as const
         ).map(metric => metricLabel(metric, t));
 
-        expect(new Set(labels).size).toBe(8);
+        expect(new Set(labels).size).toBe(10);
         expect(labels[0]).toBe('S&P 500 선물');
         expect(labels[7]).toBe('원/달러 환율');
+        expect(labels[8]).toBe('코스피');
+        expect(labels[9]).toBe('코스닥');
     });
 });
 

@@ -13,8 +13,9 @@ vi.mock('@y0ngha/siglens-core', async () => {
 import { runMacroBriefing, type EconomySnapshot } from '@y0ngha/siglens-core';
 import { headers } from 'next/headers';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { submitMacroBriefingAction } from '@/entities/economy/actions/submitMacroBriefingAction';
 import { getEconomySnapshot } from '@/entities/economy/api/economySnapshotCache';
+import { generateMacroBriefing } from '@/entities/economy/api/generateMacroBriefing';
+import type { BriefingMarketContextOption } from '@/shared/lib/types';
 
 const mockHeaders = vi.mocked(headers);
 const mockGetSnapshot = vi.mocked(getEconomySnapshot);
@@ -26,7 +27,7 @@ const SNAPSHOT: EconomySnapshot = {
     calendar: [],
 };
 
-describe('submitMacroBriefingAction', () => {
+describe('generateMacroBriefing', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockGetSnapshot.mockResolvedValue(SNAPSHOT);
@@ -48,7 +49,7 @@ describe('submitMacroBriefingAction', () => {
             briefing: { summary: 'ok' } as never,
             generatedAt: '2025-01-01',
         });
-        const result = await submitMacroBriefingAction();
+        const result = await generateMacroBriefing(undefined, {});
         expect(mockSubmit).toHaveBeenCalledWith(SNAPSHOT, {
             signal: undefined,
         });
@@ -67,7 +68,7 @@ describe('submitMacroBriefingAction', () => {
             briefing: { summary: 'ok' } as never,
             generatedAt: '2025-01-01',
         });
-        const result = await submitMacroBriefingAction();
+        const result = await generateMacroBriefing(undefined, {});
         expect(mockSubmit).toHaveBeenCalledWith(SNAPSHOT, {
             signal: undefined,
         });
@@ -80,13 +81,31 @@ describe('submitMacroBriefingAction', () => {
         });
     });
 
+    it('호출부가 넘긴 시장 기대 맥락을 runMacroBriefing 옵션에 그대로 싣는다(peek와 같은 값)', async () => {
+        const option = {
+            marketContext: { events: [] },
+        } as unknown as BriefingMarketContextOption;
+        mockSubmit.mockResolvedValue({
+            status: 'done',
+            briefing: { summary: 'ok' } as never,
+            generatedAt: '2025-01-01',
+        });
+
+        await generateMacroBriefing(undefined, option);
+
+        expect(mockSubmit).toHaveBeenCalledWith(SNAPSHOT, {
+            signal: undefined,
+            marketContext: option.marketContext,
+        });
+    });
+
     it('내부 throw는 server_error + 에러 로깅', async () => {
         const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
         mockGetSnapshot.mockRejectedValue(new Error('redis down'));
-        const result = await submitMacroBriefingAction();
+        const result = await generateMacroBriefing(undefined, {});
         expect(result).toEqual({ ok: false, error: 'server_error' });
         expect(spy).toHaveBeenCalledWith(
-            '[submitMacroBriefingAction] failed:',
+            '[generateMacroBriefing] failed:',
             expect.any(Error)
         );
         spy.mockRestore();

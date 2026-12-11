@@ -30,8 +30,10 @@ import {
 import { readHubSsrSeed } from '@/shared/cache/hubSsrSeed';
 import { markSsrMiss } from '@/shared/cache/ssrMissMarker';
 import { SECONDS_PER_DAY } from '@/shared/config/time';
+import { defined } from '@/shared/test-utils/defined';
 
 const mockUnstableCache = vi.mocked(unstable_cache);
+const resolveContext = vi.fn();
 const mockPeek = vi.mocked(peekMacroBriefingCacheEntry);
 const mockReadSeed = vi.mocked(readHubSsrSeed);
 const mockMarkSsrMiss = vi.mocked(markSsrMiss);
@@ -57,10 +59,11 @@ describe('peekMacroBriefingStatic', () => {
         vi.clearAllMocks();
         mockPeek.mockResolvedValue(null);
         mockReadSeed.mockResolvedValue(null);
+        resolveContext.mockResolvedValue({});
     });
 
     it('전달받은 UTC 날짜 키로 unstable_cache 키를 일 단위 버킷팅 + 24h revalidate + briefing 태그', async () => {
-        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17');
+        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext);
         const [, key, opts] = mockUnstableCache.mock.calls[0];
         expect(key).toEqual(['economy-briefing-peek-static', '2026-06-17']);
         expect(opts).toEqual({
@@ -71,11 +74,23 @@ describe('peekMacroBriefingStatic', () => {
 
     it('내부 fetcher가 snapshot을 그대로 peekMacroBriefingCacheEntry에 전달', async () => {
         mockPeek.mockResolvedValue(entry('live'));
-        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17');
+        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext);
         const fetcher = mockUnstableCache.mock
             .calls[0][0] as () => Promise<unknown>;
         await fetcher();
-        expect(mockPeek).toHaveBeenCalledWith(SNAPSHOT);
+        expect(mockPeek).toHaveBeenCalledWith(SNAPSHOT, undefined, {});
+    });
+
+    it('시장 기대 맥락이 있으면 호출부가 넘긴 함수의 값을 쓰기 경로와 같은 peek 옵션으로 넘긴다', async () => {
+        const option = { marketContext: { events: [] } };
+        resolveContext.mockResolvedValue(option);
+        mockPeek.mockResolvedValue(entry('live'));
+        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext);
+        const fetcher = defined(
+            mockUnstableCache.mock.lastCall
+        )[0] as () => Promise<unknown>;
+        await fetcher();
+        expect(mockPeek.mock.lastCall?.[2]).toBe(option);
     });
 
     /**
@@ -85,7 +100,7 @@ describe('peekMacroBriefingStatic', () => {
     it('core peek이 miss면 SSR seed로 물러난다', async () => {
         mockReadSeed.mockResolvedValue(entry('seed'));
 
-        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17');
+        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext);
         const fetcher = mockUnstableCache.mock
             .calls[0][0] as () => Promise<unknown>;
 
@@ -96,7 +111,7 @@ describe('peekMacroBriefingStatic', () => {
     it('core peek이 hit면 seed를 읽지 않는다', async () => {
         mockPeek.mockResolvedValue(entry('live'));
 
-        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17');
+        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext);
         const fetcher = mockUnstableCache.mock
             .calls[0][0] as () => Promise<unknown>;
 
@@ -109,7 +124,11 @@ describe('peekMacroBriefingStatic', () => {
      * 그래서 fetcher가 던져 저장을 건너뛰고, 대신 SSR miss를 표시한다.
      */
     it('core·seed 모두 miss면 null을 반환하고 캐시 콜백은 던져 저장을 건너뛰며 SSR miss를 표시한다', async () => {
-        const result = await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17');
+        const result = await peekMacroBriefingStatic(
+            SNAPSHOT,
+            '2026-06-17',
+            resolveContext
+        );
         const fetcher = mockUnstableCache.mock
             .calls[0][0] as () => Promise<unknown>;
 
@@ -122,14 +141,14 @@ describe('peekMacroBriefingStatic', () => {
         mockPeek.mockResolvedValue(entry('live'));
 
         await expect(
-            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17')
+            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext)
         ).resolves.toEqual(entry('live'));
         expect(mockMarkSsrMiss).not.toHaveBeenCalled();
     });
 
     it('다른 날짜 키는 별도 cache 키로 분리', async () => {
-        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17');
-        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-18');
+        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext);
+        await peekMacroBriefingStatic(SNAPSHOT, '2026-06-18', resolveContext);
         expect(mockUnstableCache.mock.calls[0][1]).not.toEqual(
             mockUnstableCache.mock.calls[1][1]
         );
@@ -139,7 +158,7 @@ describe('peekMacroBriefingStatic', () => {
         mockPeek.mockResolvedValue(entry('live'));
 
         await expect(
-            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17')
+            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext)
         ).resolves.toEqual({
             briefing: macro('live'),
             generatedAt: GENERATED_AT,
@@ -150,7 +169,7 @@ describe('peekMacroBriefingStatic', () => {
         mockReadSeed.mockResolvedValue(entry('seed'));
 
         await expect(
-            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17')
+            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext)
         ).resolves.toEqual({
             briefing: macro('seed'),
             generatedAt: GENERATED_AT,
@@ -165,7 +184,7 @@ describe('peekMacroBriefingStatic', () => {
         mockReadSeed.mockResolvedValue(macro('legacy') as never);
 
         await expect(
-            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17')
+            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext)
         ).resolves.toEqual({ briefing: macro('legacy'), generatedAt: null });
     });
 
@@ -176,7 +195,7 @@ describe('peekMacroBriefingStatic', () => {
         } as never);
 
         await expect(
-            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17')
+            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext)
         ).resolves.toEqual({ briefing: macro('seed'), generatedAt: null });
     });
 });

@@ -16,10 +16,13 @@ import {
 import { fetchOfficialSource } from '@/entities/macro-explainer/api/fetchOfficialSource';
 import { DrizzleGeneratedGuideRepository } from '@/entities/macro-explainer/api/generatedGuideRepository';
 import { EXPLAINER_TOPICS } from '@/entities/macro-explainer/lib/explainerTopics';
+import { DrizzleMarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
+import { marketIssueCacheTag } from '@/entities/market-issue/lib/issueCacheTags';
 import { GUIDE_TOPIC_DEMAND_WINDOW_MS } from '@/shared/config/guideTopicDemand';
 import { getDatabaseClient } from '@/shared/db/client';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import type { ExplainerDeps } from './runExplainer';
+import type { IssueExplainerDeps } from './runIssueExplainers';
 
 /**
  * 실제 의존성을 엮는다. 호출될 때마다 새로 만든다(요청 사이에 상태를 공유하지 않는다).
@@ -58,6 +61,23 @@ export function createExplainerDeps(): ExplainerDeps {
         createAudit: sources => createExplainerAudit(sources),
         auditModel: hasAuditKey ? EXPLAINER_AUDIT_MODEL : null,
         revalidate: () => revalidateTag(GUIDE_CACHE_TAG, 'max'),
+        notify: notifyOperator,
+    };
+}
+
+/**
+ * 이슈 해설의 의존성. 근거 받기·코어 실행기·읽기 감사는 용어 해설과 같은 것을 쓰고(같은 허용 목록, 같은 감사 모델),
+ * 이슈 저장소와 이슈 페이지 태그만 다르다. 호출될 때마다 새로 만든다.
+ */
+export function createIssueExplainerDeps(): IssueExplainerDeps {
+    const { db } = getDatabaseClient();
+    return {
+        repository: new DrizzleMarketIssueRepository(db),
+        fetchSource: url => fetchOfficialSource(url),
+        runExplainer: runMacroExplainer,
+        createAudit: sources => createExplainerAudit(sources),
+        revalidateIssue: slug =>
+            revalidateTag(marketIssueCacheTag(slug), 'max'),
         notify: notifyOperator,
     };
 }

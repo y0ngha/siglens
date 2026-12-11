@@ -14,7 +14,7 @@ import {
     sql,
     type SQL,
 } from 'drizzle-orm';
-import { MS_PER_HOUR } from '@/shared/config/time';
+import { HOURS_PER_DAY, MS_PER_HOUR } from '@/shared/config/time';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
 import { escapeLikePattern } from '@/shared/db/likePattern';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
@@ -26,6 +26,10 @@ import {
 } from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
 import { withRetry } from '@/shared/lib/withRetry';
+import {
+    ISSUE_EXPLAINER_MAX_ATTEMPTS,
+    ISSUE_EXPLAINER_RETRY_GAP_MS,
+} from '../lib/issueExplainer';
 import { toIssueRecord, toIssueRecords } from '../lib/mapIssueRow';
 import { MarketIssueRowError } from '../lib/parseIssueJson';
 import {
@@ -36,9 +40,12 @@ import {
     type MarketIssueBriefSave,
     type MarketIssueClusterSaveInput,
     type MarketIssueClusterSaveResult,
+    type MarketIssueExplainer,
+    type MarketIssueExplainerAttempt,
     type MarketIssueReactionEntry,
     type MarketIssueRecord,
     type MarketIssueStage,
+    type MarketIssueTopic,
     type MarketIssueUpsertInput,
     type MarketIssueVerification,
 } from '../model';
@@ -111,6 +118,28 @@ export interface MarketIssueRepository {
      * 횟수 판정은 호출부(`isBriefDue`)가 한다.
      */
     listNeedingBrief(limit: number, now?: Date): Promise<MarketIssueRecord[]>;
+    /**
+     * 해설을 쓸 수 있는 이슈: 발행됐고 브리프가 검증됐고 주제가 `topics`이며 해설이 아직 없는 것, 마지막 기사가 `sinceDays`일
+     * 안, 최근 순. 시도 횟수가 상한 전이고 마지막 시도 뒤 재시도 간격이 지난 것만 읽는다(`isExplainerDue`와 같은 판정을
+     * SQL에서 해 `limit`이 대상이 아닌 최근 이슈로 차지 않게 한다). 공식 문서 주소가 있는지는 호출부가 가른다.
+     */
+    listNeedingExplainer(
+        topics: readonly MarketIssueTopic[],
+        limit: number,
+        now?: Date,
+        sinceDays?: number
+    ): Promise<MarketIssueRecord[]>;
+    /**
+     * 해설 결과를 `verification`에 **합쳐** 쓴다(`||`): 해설 단계가 브리프·SEO 기록을 덮지 않고, 판정 tick이 같은 JSON을
+     * 다시 쓸 때 잃지 않도록 호출부가 이어 받는 키(`explainer`·`explainerAttempt`)만 건드린다. 쓴 행이 있으면 `true`.
+     */
+    saveExplainerResult(
+        issueId: string,
+        patch: {
+            explainer?: MarketIssueExplainer;
+            explainerAttempt: MarketIssueExplainerAttempt;
+        }
+    ): Promise<boolean>;
     /** 이슈에 이어진 기사(발행 시각 순). 브리프 입력과 페이지의 시간순 목록이 읽는다. */
     listIssueArticles(issueId: string): Promise<IssueTimelineArticle[]>;
     /**
@@ -478,6 +507,80 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
             DB_TRANSIENT_RETRY
         );
         return toIssueRecords(rows, logSkippedRow);
+    }
+
+    async listNeedingExplainer(
+        topics: readonly MarketIssueTopic[],
+        limit: number,
+        now: Date = new Date(),
+        sinceDays = 7
+    ): Promise<MarketIssueRecord[]> {
+        if (topics.length === 0) return [];
+        const retryBefore = new Date(
+            now.getTime() - ISSUE_EXPLAINER_RETRY_GAP_MS
+        );
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select()
+                    .from(marketIssues)
+                    .where(
+                        and(
+                            eq(marketIssues.status, 'published'),
+                            inArray(marketIssues.topic, [...topics]),
+                            gte(
+                                marketIssues.lastSeen,
+                                cutoff(now, sinceDays * HOURS_PER_DAY)
+                            ),
+                            BRIEF_VERIFIED,
+                            sql`not (${marketIssues.verification} ? 'explainer')`,
+                            // 시도 상한·재시도 간격을 SQL에서 가른다. 호출부에서만 거르면 상한에 닿았거나 간격 안인 최근 이슈가
+                            // limit을 채워 더 오래된 대상이 영영 읽히지 않는다.
+                            // 값이 손으로 고쳐져 모양이 깨진 행이 하나라도 있으면 캐스트가 쿼리 전체를 실패시킨다. 캐스트는 모양이
+                            // 맞을 때만 하고(CASE는 순서대로 평가한다), 깨진 값은 `parseExplainerAttempt`처럼 시도 기록이 없는 것으로
+                            // 보아 대상에 넣는다.
+                            sql`case
+                                when (${marketIssues.verification} -> 'explainerAttempt' ->> 'attempts') ~ '^[0-9]{1,9}$'
+                                    and (${marketIssues.verification} -> 'explainerAttempt' ->> 'lastAttemptAt') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$'
+                                then (${marketIssues.verification} -> 'explainerAttempt' ->> 'attempts')::int < ${ISSUE_EXPLAINER_MAX_ATTEMPTS}
+                                    and (${marketIssues.verification} -> 'explainerAttempt' ->> 'lastAttemptAt')::timestamptz <= ${retryBefore.toISOString()}::timestamptz
+                                else true
+                            end`
+                        )
+                    )
+                    .orderBy(desc(marketIssues.lastSeen), asc(marketIssues.id))
+                    .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return toIssueRecords(rows, logSkippedRow);
+    }
+
+    async saveExplainerResult(
+        issueId: string,
+        patch: {
+            explainer?: MarketIssueExplainer;
+            explainerAttempt: MarketIssueExplainerAttempt;
+        }
+    ): Promise<boolean> {
+        const written = await withRetry(
+            () =>
+                this.db
+                    .update(marketIssues)
+                    .set({
+                        verification: sql`${marketIssues.verification} || ${JSON.stringify(patch)}::jsonb`,
+                        updatedAt: new Date(),
+                    })
+                    .where(
+                        and(
+                            eq(marketIssues.id, issueId),
+                            // 해설은 한 번만 쓴다 — 경합·재실행이 검증된 글을 덮지 않는다.
+                            sql`not (${marketIssues.verification} ? 'explainer')`
+                        )
+                    )
+                    .returning({ id: marketIssues.id }),
+            DB_TRANSIENT_RETRY
+        );
+        return written.length > 0;
     }
 
     async listIssueArticles(issueId: string): Promise<IssueTimelineArticle[]> {

@@ -3,7 +3,8 @@ import { runCongressTrendAction } from '@/entities/analysis/actions/runCongressT
 import { runFinancialsAnalysisAction } from '@/entities/analysis/actions/runFinancialsAnalysisAction';
 import { runFundamentalAnalysisAction } from '@/entities/analysis/actions/runFundamentalAnalysisAction';
 import { runInvestorFlowsAction } from '@/entities/analysis/actions/runInvestorFlowsAction';
-import { submitMacroBriefingAction } from '@/entities/economy/actions/submitMacroBriefingAction';
+import { generateMacroBriefing } from '@/entities/economy/api/generateMacroBriefing';
+import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { submitMarketNewsDigestAction } from '@/entities/market-news/actions/submitMarketNewsDigestAction';
 import type { NewsFeedCategoryId } from '@/entities/market-news/lib/categoryConfig';
 import { submitMarketBriefingAction } from '@/entities/market-summary/actions/submitMarketBriefingAction';
@@ -119,7 +120,9 @@ const DISPATCH: Record<
         submitMarketBriefingAction(params.scope as string, signal),
 
     // 게이트를 쓰지 않아 사용자 문구를 만들지 않는다 — 로케일이 필요 없다.
-    macroBriefing: (_params, signal) => submitMacroBriefingAction(signal),
+    // 시장 기대 맥락은 쓰기(여기)와 읽기(`peekMacroBriefingStatic`)가 같은 값이어야 한다. economy 슬라이스가 직접 풀 수 없어 여기서 넘긴다.
+    macroBriefing: async (_params, signal) =>
+        generateMacroBriefing(signal, await resolveBriefingMarketContext()),
 };
 
 /**
