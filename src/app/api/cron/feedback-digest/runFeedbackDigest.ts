@@ -1,9 +1,3 @@
-import type { ChatQualityRepository } from '@/entities/chat-quality/api';
-import {
-    buildChatQualityReport,
-    QUALITY_WINDOW_DAYS,
-} from '@/entities/chat-quality/lib/buildChatQualityReport';
-import { renderChatQualitySection } from '@/entities/chat-quality/templates/operator-mail/renderChatQualitySection';
 import { buildFeedbackDigest } from '@/entities/feedback/lib/buildFeedbackDigest';
 import { FEEDBACK_RETENTION_MS } from '@/entities/feedback/lib/constants';
 import type { FeedbackRepository } from '@/entities/feedback/lib/types';
@@ -13,7 +7,6 @@ import { renderPublishedList } from '@/entities/macro-explainer/templates/operat
 import type { DrizzleMarketWrapStatsRepository } from '@/entities/mail-alert/server/marketWrapStats';
 import type { MarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import type { MarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
-import { GUEST_CHAT_LOG_EFFECTIVE_AT } from '@/shared/config/guestChatLog';
 import {
     KST_OFFSET_HOURS,
     MS_PER_DAY,
@@ -35,14 +28,6 @@ export interface FeedbackDigestDeps {
         'listAiFeedbackSince' | 'deleteOlderThan'
     >;
     notifier: (message: Omit<EmailMessage, 'to'>) => Promise<boolean>;
-    /**
-     * 주간 대화 품질 구역. 없거나 `enabled`가 거짓이면 구역을 만들지 않는다. `random`은 표본 추출용(테스트가 고정한다).
-     */
-    chatQuality?: {
-        readonly enabled: boolean;
-        readonly repository: ChatQualityRepository;
-        readonly random: () => number;
-    };
     /**
      * 주간 "이번 주 발행 목록"(운영자 주간 메일의 한 구역). 해설 크론이 켜져 있거나(`enabled`) 이번 주에 발행된 글이 있으면 구역을 만든다.
      * `secret`이 없으면 내리기 링크 없이 목록만 싣는다. 없거나 둘 다 해당 없으면 구역을 만들지 않는다.
@@ -77,63 +62,18 @@ export interface FeedbackDigestDeps {
 type OperatorMail = Omit<EmailMessage, 'to'>;
 
 /** 주간 구역을 붙이는 요일(KST 월요일). 크론이 09:05 KST에 돌아 월요일 아침에 지난 7일을 본다. */
-const QUALITY_WEEKDAY_KST = 1;
+const WEEKLY_WEEKDAY_KST = 1;
 
 /** 지금이 KST 기준 주간 구역을 붙이는 요일(월요일)인가. */
 function isWeeklyDayKst(now: Date): boolean {
     return (
         new Date(now.getTime() + KST_OFFSET_HOURS * MS_PER_HOUR).getUTCDay() ===
-        QUALITY_WEEKDAY_KST
+        WEEKLY_WEEKDAY_KST
     );
 }
 
 /** 주간 발행 목록이 보는 기간(지난 7일). 해설은 주 1편까지라 한 번 메일에 한 편이 실린다. */
 const PUBLISHED_WINDOW_MS = 7 * MS_PER_DAY;
-
-/**
- * 지금이 KST 기준 주간 점검 요일이고, 비회원 대화 저장이 시작된 뒤(처리방침 v17 시행일)인가. 시행 전에는 읽을 행도 없고
- * 점검을 알린 방침도 아직 효력이 없다.
- */
-export function isChatQualityDay(now: Date): boolean {
-    return (
-        now.getTime() >= Date.parse(GUEST_CHAT_LOG_EFFECTIVE_AT) &&
-        isWeeklyDayKst(now)
-    );
-}
-
-type QualitySection = ReturnType<typeof renderChatQualitySection>;
-
-/** 주간 구역을 만든다. 실패해도 일일 요약을 막지 않도록 여기서 삼키고 `null`을 돌려준다. */
-async function buildQualitySection(
-    now: Date,
-    config: NonNullable<FeedbackDigestDeps['chatQuality']>
-): Promise<QualitySection | null> {
-    try {
-        const windowMs = QUALITY_WINDOW_DAYS * MS_PER_DAY;
-        const start = new Date(now.getTime() - windowMs);
-        const [current, previous] = await Promise.all([
-            config.repository.loadWindow(start, now),
-            config.repository.loadWindow(
-                new Date(start.getTime() - windowMs),
-                start
-            ),
-        ]);
-        return renderChatQualitySection(
-            buildChatQualityReport({
-                now,
-                current,
-                previous,
-                random: config.random,
-            })
-        );
-    } catch (error) {
-        console.error(
-            '[feedback-digest] chat quality failed:',
-            redactDbErrorForLog(error)
-        );
-        return null;
-    }
-}
 
 /** 주간 발행 목록 구역을 만든다. 실패해도 일일 요약을 막지 않도록 삼키고 `null`을 돌려준다. */
 async function buildExplainerSection(
@@ -262,10 +202,6 @@ export async function runFeedbackDigest(
             rows.length === 0
                 ? null
                 : renderFeedbackDigest(buildFeedbackDigest(rows), now);
-        const quality =
-            deps.chatQuality?.enabled === true && isChatQualityDay(now)
-                ? await buildQualitySection(now, deps.chatQuality)
-                : null;
         const explainers =
             deps.explainers !== undefined && isWeeklyDayKst(now)
                 ? await buildExplainerSection(now, deps.explainers)
@@ -276,7 +212,7 @@ export async function runFeedbackDigest(
                 : null;
         const mail = composeMail(
             feedbackMail,
-            [quality, explainers, seoSection].filter(
+            [explainers, seoSection].filter(
                 (section): section is WeeklySection => section !== null
             )
         );
@@ -285,7 +221,7 @@ export async function runFeedbackDigest(
         } else {
             const sent = await deps.notifier(mail);
             console.log(
-                `[feedback-digest] digest ${sent ? 'sent' : 'not sent'}: ${rows.length} rows, quality section ${quality === null ? 'no' : 'yes'}, explainer list ${explainers === null ? 'no' : 'yes'}, seo section ${seoSection === null ? 'no' : 'yes'}`
+                `[feedback-digest] digest ${sent ? 'sent' : 'not sent'}: ${rows.length} rows, explainer list ${explainers === null ? 'no' : 'yes'}, seo section ${seoSection === null ? 'no' : 'yes'}`
             );
         }
     } catch (error) {

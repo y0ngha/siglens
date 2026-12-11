@@ -33,7 +33,7 @@ export interface NewGuestChatTurn {
     readonly locale: Locale;
 }
 
-/** 기간 안의 대화 규모 — 주간 품질 점검(§7-3)이 읽는다. */
+/** 기간 안의 대화 규모. 지금 읽는 곳은 없고, 운영자가 대화 품질 점검을 다시 요청하면 그 집계가 쓴다. */
 export interface GuestChatVolume {
     /** 사용자 질문(user 행) 수. */
     readonly questions: number;
