@@ -59,6 +59,7 @@ async function renderPage(
     related: {
         expectation?: typeof FOMC_ROW;
         guide?: { slug: string; title: string } | null;
+        closeArticlePath?: string | null;
     } = {}
 ) {
     const tree = await MarketIssuePage({
@@ -67,6 +68,7 @@ async function renderPage(
         articles,
         expectation: related.expectation ?? null,
         guide: related.guide ?? null,
+        closeArticlePath: related.closeArticlePath ?? null,
     });
     return renderWithIntl(
         (await resolveAsyncServerTree(tree)) as ReactElement,
@@ -322,6 +324,25 @@ describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
         expect(hrefs(container)).toEqual(
             expect.arrayContaining(['/market/daily', '/news'])
         );
+    });
+
+    it('이슈 날짜의 마감 시황 글이 있으면 그 글로, 없으면 허브로 잇는다', async () => {
+        const withArticle = await renderPage(
+            issueRecord({ topic: 'monetary_policy' }),
+            'ko',
+            timelineArticles(7),
+            { closeArticlePath: '/market/daily/us/2026-12-09' }
+        );
+        expect(hrefs(withArticle.container)).toContain(
+            '/market/daily/us/2026-12-09'
+        );
+        expect(hrefs(withArticle.container)).not.toContain('/market/daily');
+        withArticle.unmount();
+
+        const withoutArticle = await renderPage(
+            issueRecord({ topic: 'monetary_policy' })
+        );
+        expect(hrefs(withoutArticle.container)).toContain('/market/daily');
     });
 
     it('전쟁·관세 같은 주제에는 시장 기대 링크를 붙이지 않는다(주제 표로만 잇는다)', async () => {

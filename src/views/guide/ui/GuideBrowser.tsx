@@ -2,7 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
-import type { GuideCategory, GuideEntrySummary } from '@/entities/guide/types';
+import {
+    isChartGuideCategory,
+    type GuideCategory,
+    type GuideEntrySummary,
+} from '@/entities/guide/types';
 import { SearchIcon } from '@/shared/ui/StrokeIcons';
 import { useGuideBrowserState } from '../hooks/useGuideBrowserState';
 import {
@@ -40,8 +44,17 @@ export function GuideBrowser({
 }: GuideBrowserProps) {
     const t = useTranslations('views.guide');
     const searchId = useId();
-    const { state, setQuery, setCategory, reset } =
-        useGuideBrowserState(fixedCategory);
+    const {
+        state: urlState,
+        setQuery,
+        setCategory,
+        reset,
+    } = useGuideBrowserState(fixedCategory);
+    // 시장 용어 해설(macro)은 차트 가이드가 아니라서 이름 검색 예시(이중바닥, RSI)가 맞지 않는다. 글이 적은 분류라 검색 없이 훑는다.
+    const showSearch =
+        fixedCategory === undefined || isChartGuideCategory(fixedCategory);
+    // 검색 상자가 없는 분류에서는 `?q=`를 무시한다. 지울 입력창이 없는데 글이 걸러지면 빈 목록에서 빠져나올 길이 없다.
+    const state = showSearch ? urlState : { ...urlState, query: '' };
 
     const scoped =
         fixedCategory === undefined
@@ -60,41 +73,45 @@ export function GuideBrowser({
 
     return (
         <div>
-            {/* <search> 요소는 지원 하한(Chrome 109, iOS 15)에서 미지원이라 알 수 없는 요소로 취급되어 role 의미와 블록 표시를 잃는다. */}
-            {/* react-doctor-disable-next-line react-doctor/prefer-tag-over-role */}
-            <div role="search" className="space-y-4">
-                <div className="relative">
-                    <label htmlFor={searchId} className="sr-only">
-                        {t('searchLabel')}
-                    </label>
-                    <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-secondary-400" />
-                    <input
-                        id={searchId}
-                        type="search"
-                        name="q"
-                        value={state.query}
-                        onChange={event => setQuery(event.target.value)}
-                        placeholder={t('searchPlaceholder')}
-                        maxLength={GUIDE_QUERY_MAX_LENGTH}
-                        autoComplete="off"
-                        spellCheck={false}
-                        enterKeyHint="search"
-                        className="h-12 w-full rounded-lg border border-border-control bg-secondary-950 pr-4 pl-11 text-base text-secondary-50 placeholder:text-secondary-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500 focus:outline-none sm:text-sm"
-                    />
-                </div>
+            {showSearch ? (
+                <>
+                    {/* <search> 요소는 지원 하한(Chrome 109, iOS 15)에서 미지원이라 알 수 없는 요소로 취급되어 role 의미와 블록 표시를 잃는다. */}
+                    {/* react-doctor-disable-next-line react-doctor/prefer-tag-over-role */}
+                    <div role="search" className="space-y-4">
+                        <div className="relative">
+                            <label htmlFor={searchId} className="sr-only">
+                                {t('searchLabel')}
+                            </label>
+                            <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-secondary-400" />
+                            <input
+                                id={searchId}
+                                type="search"
+                                name="q"
+                                value={state.query}
+                                onChange={event => setQuery(event.target.value)}
+                                placeholder={t('searchPlaceholder')}
+                                maxLength={GUIDE_QUERY_MAX_LENGTH}
+                                autoComplete="off"
+                                spellCheck={false}
+                                enterKeyHint="search"
+                                className="h-12 w-full rounded-lg border border-border-control bg-secondary-950 pr-4 pl-11 text-base text-secondary-50 placeholder:text-secondary-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500 focus:outline-none sm:text-sm"
+                            />
+                        </div>
 
-                {fixedCategory === undefined ? (
-                    <GuideFilterChips
-                        chips={buildGuideFilterChips(
-                            entries,
-                            categoryLabels,
-                            t('filterAll')
-                        )}
-                        selected={state.category}
-                        onSelect={setCategory}
-                    />
-                ) : null}
-            </div>
+                        {fixedCategory === undefined ? (
+                            <GuideFilterChips
+                                chips={buildGuideFilterChips(
+                                    entries,
+                                    categoryLabels,
+                                    t('filterAll')
+                                )}
+                                selected={state.category}
+                                onSelect={setCategory}
+                            />
+                        ) : null}
+                    </div>
+                </>
+            ) : null}
 
             {/* 항상 마운트된 상태 영역 — 필터를 바꿔도 결과 개수가 읽힌다. */}
             <p

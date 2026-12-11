@@ -10,6 +10,7 @@
     "agent": {
         "result": {
             "asOf": "2026-12-10T12:00:00.000Z",
+            "sessionDate": "2026-12-09",
             "source": "market dashboard cache (1h)",
             "market": "us",
             "fearGreed": {
@@ -303,6 +304,7 @@
     "publicApi": {
         "result": {
             "asOf": "2026-12-10T12:00:00.000Z",
+            "sessionDate": "2026-12-09",
             "source": "market dashboard cache (1h)",
             "market": "us",
             "fearGreed": {

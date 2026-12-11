@@ -153,6 +153,17 @@ async function loadIndexLastClose(
     }
 }
 
+/**
+ * 인용하는 종가의 거래일: 지수들의 `lastCloseDate` 중 가장 늦은 날. 일봉 시각이 그 시장 거래일의 UTC 자정이라
+ * 날짜가 곧 현지 거래일이다. 종가를 하나도 못 읽었으면 `null`(날짜를 지어내지 않는다).
+ */
+function latestSessionDate(closes: readonly IndexLastClose[]): string | null {
+    const dates = closes.flatMap(c =>
+        c.lastCloseDate === null ? [] : [c.lastCloseDate]
+    );
+    return dates.toSorted().at(-1) ?? null;
+}
+
 interface RankedSector {
     symbol: string;
     name: string;
@@ -337,6 +348,9 @@ export const getMarketOverviewTool: ToolExecutor = async (
 
     return {
         asOf: new Date().toISOString(),
+        // `lastCloseDate`가 가리키는 정규장 날짜(그 시장 현지 달력: 미국은 뉴욕). `asOf`는 UTC 조회 시각이라 한국 시간으로는
+        // 하루 뒤 날짜로 읽히고, 모델이 그 날짜를 마감일로 말하는 일이 있었다.
+        sessionDate: latestSessionDate(indexCloses),
         source: 'market dashboard cache (1h)',
         market,
         fearGreed: fg && {

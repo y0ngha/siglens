@@ -104,6 +104,14 @@ describe('toWrapExpectations', () => {
             { kind: 'bounds', lower: null, upper: 100, unit: '천 명' },
             '100천 명 이하',
         ],
+        [
+            { kind: 'bounds', lower: 3.9, upper: 4, unit: '%', digits: 1 },
+            '3.9~4.0%',
+        ],
+        [
+            { kind: 'bounds', lower: 4, upper: null, unit: '%', digits: 1 },
+            '4.0% 초과',
+        ],
         [{ kind: 'raw', text: 'Yes' }, 'Yes'],
     ] as const)('결과 이름 %j → %s', (spec, expected) => {
         expect(expectationOutcomeLabel(spec)).toBe(expected);

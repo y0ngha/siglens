@@ -815,6 +815,98 @@ describe('getEconomyTool', () => {
             });
         });
 
+        it('일별로 갱신되는 inflationRate에는 기대 인플레이션(BEI)이지 실제 물가 상승률이 아니라는 meaning을 붙인다', async () => {
+            snapshot.mockResolvedValue({
+                indicators: [
+                    {
+                        name: 'inflationRate',
+                        unit: '%',
+                        latest: { date: '2026-12-09', value: 2.11 },
+                        previous: { date: '2026-12-08', value: 2.13 },
+                        trend: [],
+                    },
+                ],
+                treasury: null,
+                calendar: [],
+            });
+            briefing.mockResolvedValue(null);
+            const r = (await getEconomyTool({}, ctx, rt)) as {
+                indicators: Array<{ meaning?: string }>;
+            };
+            expect(r.indicators[0]?.meaning).toBe(
+                '10년 기대 인플레이션(BEI), 실제 물가 상승률 아님. 채권 가격에서 읽은 앞으로 10년 평균 물가 상승률 기대(%)'
+            );
+        });
+
+        it.each([
+            { gap: 7, latest: '2026-12-09', previous: '2026-12-02', has: true },
+            {
+                gap: 8,
+                latest: '2026-12-10',
+                previous: '2026-12-02',
+                has: false,
+            },
+        ])(
+            'inflationRate 판독 간격이 $gap일이면 meaning이 있는지는 $has다 (경계 7일)',
+            async ({ latest, previous, has }) => {
+                snapshot.mockResolvedValue({
+                    indicators: [
+                        {
+                            name: 'inflationRate',
+                            unit: '%',
+                            latest: { date: latest, value: 2.11 },
+                            previous: { date: previous, value: 2.13 },
+                            trend: [],
+                        },
+                    ],
+                    treasury: null,
+                    calendar: [],
+                });
+                briefing.mockResolvedValue(null);
+                const r = (await getEconomyTool({}, ctx, rt)) as {
+                    indicators: object[];
+                };
+                if (has) expect(r.indicators[0]).toHaveProperty('meaning');
+                else expect(r.indicators[0]).not.toHaveProperty('meaning');
+            }
+        );
+
+        it('월간 발표 inflationRate와 다른 지표에는 meaning 키를 만들지 않는다', async () => {
+            snapshot.mockResolvedValue({
+                indicators: [
+                    {
+                        name: 'inflationRate',
+                        unit: '%',
+                        latest: { date: '2026-11-01', value: 3.1 },
+                        previous: { date: '2026-10-01', value: 3.0 },
+                        trend: [],
+                    },
+                    {
+                        name: 'federalFunds',
+                        unit: '%',
+                        latest: { date: '2026-12-09', value: 3.88 },
+                        previous: { date: '2026-12-08', value: 3.88 },
+                        trend: [],
+                    },
+                    {
+                        name: 'inflationRate',
+                        unit: '%',
+                        latest: { date: '2026-12-09', value: 2.11 },
+                        previous: null,
+                        trend: [],
+                    },
+                ],
+                treasury: null,
+                calendar: [],
+            });
+            briefing.mockResolvedValue(null);
+            const r = (await getEconomyTool({}, ctx, rt)) as {
+                indicators: object[];
+            };
+            for (const row of r.indicators)
+                expect(row).not.toHaveProperty('meaning');
+        });
+
         it('treasury.spread2s10s/curveInverted을 core computeYieldSpread로 계산한다', async () => {
             snapshot.mockResolvedValue({
                 indicators: [],

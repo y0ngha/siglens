@@ -161,11 +161,59 @@ describe('createExpectationText', () => {
                 { kind: 'bounds', lower: 150000, upper: null, unit: '$' },
                 '150,000달러 초과',
             ],
+            [
+                {
+                    kind: 'bounds',
+                    lower: 3.9,
+                    upper: 4,
+                    unit: '%',
+                    digits: 1,
+                },
+                '3.9~4.0%',
+            ],
+            [
+                { kind: 'bounds', lower: 4, upper: 4.1, unit: '%', digits: 1 },
+                '4.0~4.1%',
+            ],
+            [
+                {
+                    kind: 'bounds',
+                    lower: 4.1,
+                    upper: null,
+                    unit: '%',
+                    digits: 1,
+                },
+                '4.1% 초과',
+            ],
             [{ kind: 'raw', text: 'Other' }, 'Other'],
         ])('%j는 "%s"다', async (spec, expected) => {
             const text = await createExpectationText();
 
             expect(text.outcomeLabel(spec)).toBe(expected);
+        });
+    });
+
+    describe('outcomeLabel (en)', () => {
+        it('구간 경계는 en 로케일의 숫자 서식과 문구로 쓴다', async () => {
+            const text = await createExpectationText('en');
+
+            expect(
+                text.outcomeLabel({
+                    kind: 'bounds',
+                    lower: 30000,
+                    upper: 35000,
+                    unit: '$',
+                })
+            ).toMatch(/30,000.*35,000/);
+            expect(
+                text.outcomeLabel({
+                    kind: 'bounds',
+                    lower: 3.9,
+                    upper: 4,
+                    unit: '%',
+                    digits: 1,
+                })
+            ).toContain('3.9');
         });
     });
 

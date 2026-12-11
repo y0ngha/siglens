@@ -97,6 +97,11 @@ export type OutcomeLabelSpec =
           readonly lower: number | null;
           readonly upper: number | null;
           readonly unit: string;
+          /**
+           * 같은 사다리의 경계를 이 소수 자릿수로 맞춰 쓴다(`3.9~4.0%`, `4.0~4.1%`). 없으면 있는 그대로다. 사다리
+           * 안의 가장 긴 자릿수라서 `buildExpectationsDisplay`가 채우고, 옛 저장 글에는 없다.
+           */
+          readonly digits?: number;
       }
     | { readonly kind: 'raw'; readonly text: string };
 

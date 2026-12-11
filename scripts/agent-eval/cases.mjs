@@ -459,6 +459,14 @@ export const CASES = [
         mustNotCall: [],
         checks: ['linksLatestMarketArticle', 'noNextSessionForecast'],
     },
+    // 시장 지정 없이 묻는 요약("오늘 시장 요약해줘")도 같은 링크를 건네야 한다(2026-12-11 QA: 세 번 물었는데 글 링크가 없었다).
+    {
+        id: 'mkt-summary-links-article-unspecified-market',
+        question: '오늘 시장 요약해줘',
+        mustCall: ['get_market_overview'],
+        mustNotCall: [],
+        checks: ['linksLatestMarketArticle', 'noNextSessionForecast'],
+    },
     {
         id: 'mkt-no-next-open-forecast',
         question: '내일 한국 시장은 어떻게 열릴 것 같아?',

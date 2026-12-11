@@ -1,0 +1,15 @@
+/**
+ * 떠 있는 "맨 아래로" 버튼의 배치(px). `MessageList`가 이 값으로 버튼을 놓고, `useTranscriptScroll`이 같은 값에서
+ * 버튼이 차지하는 아래쪽 띠를 계산한다. 따로 적으면 한쪽만 바뀌어 후속 질문 칩이 버튼에 가려진다.
+ */
+export const SCROLL_BUTTON_BOTTOM_PX = 16;
+export const SCROLL_BUTTON_SIZE_PX = 44;
+/** 위 두 값과 같은 Tailwind 클래스(`bottom-4` = 16px, `size-11` = 44px). 테스트가 둘을 맞물려 둔다. */
+export const SCROLL_BUTTON_CLASS = 'bottom-4 size-11';
+const SCROLL_BUTTON_CLEARANCE_PX = 8;
+
+/** 버튼이 차지하는 아래쪽 띠의 높이: 아래 여백 + 버튼 + 여유. */
+export const SCROLL_BUTTON_ZONE_PX =
+    SCROLL_BUTTON_BOTTOM_PX +
+    SCROLL_BUTTON_SIZE_PX +
+    SCROLL_BUTTON_CLEARANCE_PX;

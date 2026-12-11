@@ -3,6 +3,7 @@ import type {
     SnapshotExpectationRow,
     SnapshotExpectations,
 } from '@/entities/market-article/model';
+import { plainBound } from '@/entities/market-expectations/lib/alignBoundsDigits';
 import type {
     MeaningSpec,
     OutcomeLabelSpec,
@@ -83,10 +84,10 @@ export function expectationOutcomeLabel(spec: OutcomeLabelSpec): string {
             return `${spec.lower.toFixed(RATE_DIGITS)}~${spec.upper.toFixed(RATE_DIGITS)}%`;
         case 'bounds':
             if (spec.lower === null && spec.upper !== null)
-                return `${spec.upper}${spec.unit} 이하`;
+                return `${plainBound(spec.upper, spec.digits)}${spec.unit} 이하`;
             if (spec.upper === null && spec.lower !== null)
-                return `${spec.lower}${spec.unit} 초과`;
-            return `${spec.lower ?? 0}~${spec.upper ?? 0}${spec.unit}`;
+                return `${plainBound(spec.lower, spec.digits)}${spec.unit} 초과`;
+            return `${plainBound(spec.lower ?? 0, spec.digits)}~${plainBound(spec.upper ?? 0, spec.digits)}${spec.unit}`;
         case 'raw':
             return spec.text;
     }

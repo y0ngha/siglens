@@ -36,7 +36,8 @@ export function FollowUps({ items, onPick }: FollowUpsProps) {
     const labelId = useId();
     if (items.length === 0) return null;
     return (
-        <div className="mt-4">
+        // `data-follow-ups`: 떠 있는 "맨 아래로" 버튼이 칩을 가리지 않게 `useTranscriptScroll`이 이 표시로 칩을 찾는다.
+        <div className="mt-4" data-follow-ups="">
             <p id={labelId} className="mb-2 text-xs text-secondary-400">
                 {t('MessageList.followUpsLabel')}
             </p>

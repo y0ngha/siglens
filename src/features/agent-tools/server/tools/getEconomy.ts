@@ -39,6 +39,7 @@ import {
     ECONOMY_CALENDAR_MAX_RANGE_DAYS,
 } from '@/shared/config/economyCalendar';
 import {
+    MS_PER_DAY,
     MS_PER_HOUR,
     SECONDS_PER_HOUR,
     SECONDS_PER_MINUTE,
@@ -335,6 +336,45 @@ function treasuryView(picked: PickedTreasury | null) {
     };
 }
 
+/**
+ * 일별로 갱신되는 판독으로 보는 최대 간격(일). 월간 발표 시리즈는 이보다 훨씬 벌어진다.
+ *
+ * FMP `inflationRate`의 `previous`는 직전 발표월이 아니라 직전 일자다(core `indicatorPromptMeta`가 이 지표에
+ * `showPrevious: false`를 둔 이유). 금요일 값과 월요일 값 사이에 휴장이 하루 끼면 간격이 4~5일이라, 주말 + 연휴
+ * 하루까지 덮도록 7일로 둔다. 월간 시리즈의 간격(약 28일 이상)과는 여전히 한참 떨어져 있다.
+ */
+const DAILY_READING_MAX_GAP_DAYS = 7;
+
+const BREAKEVEN_MEANING =
+    '10년 기대 인플레이션(BEI), 실제 물가 상승률 아님. 채권 가격에서 읽은 앞으로 10년 평균 물가 상승률 기대(%)';
+
+function isDailyReading(i: {
+    latest: { date: string } | null;
+    previous: { date: string } | null;
+}): boolean {
+    if (i.latest === null || i.previous === null) return false;
+    const gapMs = Date.parse(i.latest.date) - Date.parse(i.previous.date);
+    return (
+        Number.isFinite(gapMs) &&
+        gapMs <= DAILY_READING_MAX_GAP_DAYS * MS_PER_DAY
+    );
+}
+
+/**
+ * 숫자가 무엇인지 밝히는 `meaning`. 에이전트가 `inflationRate`라는 이름만 보고 일별 값을 실제 물가 상승률(CPI)로
+ * 말한 적이 있다(QA): 일별로 갱신되는 이 값은 채권에서 읽은 10년 기대 인플레이션이다. 월간으로 발표되는 판독은
+ * 실제 물가 상승률이라 문구를 붙이지 않는다. 해당 없으면 키를 만들지 않아 다른 지표의 결과 모양은 그대로다.
+ */
+function indicatorMeaning(i: {
+    name: string;
+    latest: { date: string } | null;
+    previous: { date: string } | null;
+}): { meaning?: string } {
+    return i.name === 'inflationRate' && isDailyReading(i)
+        ? { meaning: BREAKEVEN_MEANING }
+        : {};
+}
+
 function treasuryCacheNote(fallback: boolean): string {
     return fallback
         ? `FMP fallback (US Treasury unavailable; ${TREASURY_FALLBACK_TTL_SECONDS / SECONDS_PER_MINUTE}-min cache; FMP can lag the Treasury by ~2 days)`
@@ -591,6 +631,7 @@ export const getEconomyTool: ToolExecutor = async (args, _ctx, runtime) => {
                 // without renaming the field.
                 changeUnit: i.unit === '%' ? 'pp' : 'level',
                 direction: directionOf(change),
+                ...indicatorMeaning(i),
             };
         }),
         treasury: treasuryView(pickTreasury(snapshot.treasury, freshTreasury)),

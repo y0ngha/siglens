@@ -1,4 +1,5 @@
 import { bucket5pp, classifyReflection } from '@y0ngha/siglens-core';
+import { alignBoundsDigits } from '@/entities/market-expectations/lib/alignBoundsDigits';
 import {
     type BondSeries,
     type DisplaySection,
@@ -247,7 +248,7 @@ function keepVisible(candidates: readonly Candidate[]): OutcomeBarModel[] {
     const kept = candidates.every(isBoundsCandidate)
         ? fillBoundsGaps(candidates)
         : visible;
-    return kept.map(item => item.bar);
+    return alignBoundsDigits(kept.map(item => item.bar));
 }
 
 const PRICE_DOLLAR_SERIES: ReadonlySet<PriceSeries> = new Set([
