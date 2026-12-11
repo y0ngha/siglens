@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
     getYahooChartQuotes: vi.fn(),
     loadNextSessionCalendar: vi.fn(),
     revalidateMarketArticle: vi.fn(),
+    loadPremarketQuotes: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -39,6 +40,9 @@ vi.mock('@/entities/market-article/api/marketArticleRepository', () => ({
 }));
 vi.mock('@/app/api/cron/market-report/collectUsPreopenSnapshot', () => ({
     collectUsPreopenSnapshot: mocks.collectUsPreopenSnapshot,
+}));
+vi.mock('@/entities/extended-hours/server/loadPremarketQuotes', () => ({
+    loadPremarketQuotes: mocks.loadPremarketQuotes,
 }));
 vi.mock('@/shared/api/yahoo/yahooChartQuote', () => ({
     getYahooChartQuotes: mocks.getYahooChartQuotes,
@@ -373,6 +377,33 @@ describe('createMarketReportDeps', () => {
                 ['ES=F', quote],
                 ['YM=F', null],
             ]);
+        });
+
+        it('프리마켓 시세는 확장 시세 entity의 프리마켓 조회로 읽는다', async () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            const quotes = new Map([
+                [
+                    'NVDA',
+                    {
+                        price: 140,
+                        changePct: -3,
+                        tradedAt: '2026-12-10T13:15:00.000Z',
+                    },
+                ],
+            ]);
+            mocks.loadPremarketQuotes.mockResolvedValue(quotes);
+            const deps = preopenCollectDeps();
+
+            const result = await deps.getPremarketQuotes(
+                ['NVDA'],
+                PREOPEN_INPUT.now
+            );
+
+            expect(mocks.loadPremarketQuotes).toHaveBeenCalledWith(
+                ['NVDA'],
+                PREOPEN_INPUT.now
+            );
+            expect(result).toBe(quotes);
         });
 
         it('오늘 일정은 다음 거래일 일정과 같은 조회로, 캘린더는 미국·한국어로 읽는다', async () => {

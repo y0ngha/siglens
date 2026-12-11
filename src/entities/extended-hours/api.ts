@@ -142,8 +142,9 @@ async function fetchExtendedQuote(
  *    새 재시도 체인(포기해도 백그라운드에서 계속 돈다)을 쌓는다. 10초면 회복은 곧 보이고 종목당
  *    시도는 분당 6회로 묶인다.
  *
- * 호출 주체는 사용자 입력이 한 번이라도 있었던 클라이언트뿐이다(`useExtendedHoursQuote`) —
- * SSR·ISR·prewarm 어디서도 부르지 않는다.
+ * 호출 주체는 사용자 입력이 한 번이라도 있었던 클라이언트 훅(`useExtendedHoursQuote`)과, 시장 글
+ * 크론(`loadPremarketQuotes`를 거친다 — 가드가 허용한 유일한 서버 호출자)이다. SSR·ISR·prewarm은
+ * 부르지 않는다.
  */
 export async function loadExtendedHoursQuote(
     symbol: unknown,

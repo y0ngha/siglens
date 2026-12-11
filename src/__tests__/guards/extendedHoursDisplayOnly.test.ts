@@ -40,6 +40,12 @@ const PROVIDER_TOKEN_ALLOWED = [
     'shared/api/fmp/FmpMarketProvider.ts',
     'shared/api/market/marketProvider.types.ts',
 ];
+/**
+ * 확장 시세 entity를 import할 수 있는 슬라이스 밖 파일. 시장 글 크론의 의존성 조립 한 곳뿐이다: 장 시작 전 글이 프리마켓
+ * 특징 종목(`loadPremarketQuotes`)을 읽는다. 글은 "그 시각 프리마켓 시세"로 표시되고 정규장 종가·봉·지표·분석 입력에는
+ * 섞이지 않는다. 다른 소비자가 필요하면 이 목록을 고치는 리뷰가 "표시 전용인가"를 다시 묻는다.
+ */
+const ENTITY_IMPORT_ALLOWED = ['app/api/cron/market-report/createDeps.ts'];
 const ENTITY_DIR = 'entities/extended-hours/';
 const WIDGET_DIR = 'widgets/extended-hours/';
 
@@ -86,6 +92,7 @@ function entityImportOffenders(files: SourceFile[]): string[] {
         .filter(
             ({ rel, code }) =>
                 !startsWithAny(rel, [ENTITY_DIR, WIDGET_DIR]) &&
+                !ENTITY_IMPORT_ALLOWED.includes(rel) &&
                 ENTITY_IMPORT.test(code)
         )
         .map(({ rel }) => rel);
@@ -193,6 +200,28 @@ describe('프리·애프터마켓 가격은 표시 전용이다', () => {
                     ),
                 ])
             ).toEqual(['entities/bars/server/loadBarsData.ts']);
+        });
+
+        it('허용 목록의 시장 글 크론 조립 파일은 확장 시세 entity를 import해도 위반이 아니다', () => {
+            expect(
+                entityImportOffenders([
+                    probe(
+                        'app/api/cron/market-report/createDeps.ts',
+                        "import { loadPremarketQuotes } from '@/entities/extended-hours/server/loadPremarketQuotes';"
+                    ),
+                ])
+            ).toEqual([]);
+        });
+
+        it('같은 크론 폴더의 다른 파일은 여전히 잡는다', () => {
+            expect(
+                entityImportOffenders([
+                    probe(
+                        'app/api/cron/market-report/runMarketReport.ts',
+                        "import { x } from '@/entities/extended-hours/api';"
+                    ),
+                ])
+            ).toEqual(['app/api/cron/market-report/runMarketReport.ts']);
         });
 
         it('주석의 언급은 위반이 아니다', () => {

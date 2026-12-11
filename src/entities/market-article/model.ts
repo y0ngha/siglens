@@ -222,9 +222,15 @@ export interface UsPreopenSnapshotV1 {
     expectations: SnapshotExpectations | null;
     /** 글을 쓸 때 활성이던 공개 이슈(최대 3건). 마감 글의 `activeIssues`와 같은 규칙: 없거나 못 읽었으면 필드가 없다. */
     activeIssues?: SnapshotActiveIssue[];
+    /**
+     * 프리마켓 특징 종목(대형주 중 전 거래일 종가 대비 등락이 큰 순, 최대 5건). `price`는 프리마켓 체결가, `changePct`는
+     * 직전 정규장 종가 대비이고 `asOf`는 체결 시각이다. 기준을 넘은 종목이 없거나 프리마켓 시세를 못 읽었으면 **필드가 없다**
+     * (`[]`로 저장하지 않는다). 새 버전 대신 선택 필드로 더한 것은 옛 행이 그대로 유효하기 때문이다.
+     */
+    premarketMovers?: QuoteRow[];
     /** 전 거래일 마감 뒤부터 지금까지의 일반 뉴스(최대 25건). */
     news: MarketArticleSource[];
-    /** 못 모은 항목 이름(`premarket`은 프리마켓 시세 출처가 아직 없어 늘 들어 있다). */
+    /** 못 모은 항목 이름(`premarket`은 프리마켓 시세를 하나도 못 읽었을 때만 들어 있다). */
     missing: string[];
 }
 

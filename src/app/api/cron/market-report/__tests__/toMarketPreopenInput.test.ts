@@ -209,7 +209,32 @@ describe('toMarketPreopenInput', () => {
         expect(result.missing).toEqual(['ex_dividend', 'premarket', 'news']);
     });
 
-    it('프리마켓 시세는 입력에 없다(출처가 없어 premarketMovers를 싣지 않는다)', () => {
+    it('프리마켓 특징 종목이 없는 스냅샷은 premarketMovers를 싣지 않는다', () => {
         expect('premarketMovers' in input).toBe(false);
+    });
+
+    it('프리마켓 특징 종목을 표시용 문자열 행으로 옮긴다', () => {
+        const result = toMarketPreopenInput(
+            buildUsPreopenSnapshot({
+                premarketMovers: [
+                    {
+                        symbol: 'NVDA',
+                        nameKo: '엔비디아',
+                        price: 1140.5,
+                        changePct: -3.46,
+                        asOf: '2026-12-10T13:15:00.000Z',
+                    },
+                ],
+            })
+        );
+
+        expect(result.premarketMovers).toEqual([
+            {
+                label: '엔비디아(NVDA)',
+                value: '1140.50달러',
+                changePct: '-3.46%',
+                note: '프리마켓, 전 거래일 종가 대비',
+            },
+        ]);
     });
 });

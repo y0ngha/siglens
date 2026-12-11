@@ -198,7 +198,8 @@ export function toCalendarRow(
     };
 }
 
-function treasuryOf(
+/** 새로 읽은 금리와 전일 값으로 표의 국채 줄을 만든다. 마감 글 수집과 07시 전 표 갱신(`refreshCloseTreasury`)이 같은 규칙을 쓴다. */
+export function treasuryOf(
     fresh: FreshTreasuryRates | null,
     previous: SnapshotTreasury | null
 ): SnapshotTreasury | null {

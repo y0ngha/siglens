@@ -9,13 +9,23 @@ import {
     FUNDING_BTC,
 } from '@/entities/market-expectations/__tests__/fixtures/localRedisShapes';
 import { buildExpectationsDisplay } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
+import { AI_SITE_URL } from '@/shared/config/aiHost';
 import type { Locale } from '@/shared/i18n/locales';
 import { defined } from '@/shared/test-utils/defined';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
-import en from '../../../../messages/en.json';
 import ko from '../../../../messages/ko.json';
 import { MarketExpectationsPage } from '../MarketExpectationsPage';
+
+/** 화면의 "시그렌즈 AI에게 물어보기" 질문 칩(ai.siglens.io 링크) 주소들. */
+function askHrefs(): string[] {
+    return [...document.querySelectorAll('a')]
+        .map(anchor => anchor.getAttribute('href') ?? '')
+        .filter(href => href.startsWith(AI_SITE_URL));
+}
+
+const questionOf = (href: string): string | null =>
+    new URL(href).searchParams.get('q');
 
 /**
  * 광고는 실물 `AdSlot`을 쓰고 환경(퍼블리셔·슬롯 ID)과 활성화 훅만 바꾼다 — 자리와 한 칸, 예약 높이를 화면 맥락에서 본다.
@@ -230,25 +240,27 @@ describe('MarketExpectationsPage - 값이 있을 때', () => {
         expect(external).toEqual([]);
     });
 
-    it('"시그렌즈 AI에게 물어보기"는 새 탭으로 열리는 테두리 링크 하나다', async () => {
+    it('"시그렌즈 AI에게 물어보기"는 새 탭으로 열리는 질문 칩이고 화면의 행으로 만든 질문이 채워진다', async () => {
         await renderPage();
 
-        const link = screen.getByRole('link', {
-            name: /시그렌즈 AI에게 물어보기/,
-        });
-        expect(link).toHaveAttribute('target', '_blank');
-        expect(
-            new URL(link.getAttribute('href') ?? '').searchParams.get('q')
-        ).toBe(t.askQuestion);
+        const hrefs = askHrefs();
+        const links = [...document.querySelectorAll('a')].filter(anchor =>
+            (anchor.getAttribute('href') ?? '').startsWith(AI_SITE_URL)
+        );
+        for (const link of links)
+            expect(link).toHaveAttribute('target', '_blank');
+        const questions = hrefs.map(questionOf);
+        expect(questions[0]).toBe(t.askQuestion);
+        expect(questions).toContain(t.askFomc);
+        expect(questions.length).toBeLessThanOrEqual(3);
     });
 
-    it('영어 주소에서는 AI 링크가 영어 홈(/en)으로 가고 본문은 한국어 그대로다', async () => {
+    it('영어 주소에서는 질문 칩이 영어 홈(/en)으로 가고 본문은 한국어 그대로다', async () => {
         const { container } = await renderPage(DISPLAY, 'en');
 
-        const link = screen.getByRole('link', {
-            name: new RegExp(en.shared.ui.AskSiglensAiLink.label),
-        });
-        expect(link.getAttribute('href')).toContain('/en?q=');
+        const hrefs = askHrefs();
+        expect(hrefs.length).toBeGreaterThan(0);
+        for (const href of hrefs) expect(href).toContain('/en?q=');
         expect(
             screen.getByRole('heading', { level: 1, name: t.title })
         ).toBeInTheDocument();

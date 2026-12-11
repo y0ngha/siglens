@@ -21,12 +21,23 @@ vi.mock('@/shared/api/economy/getEconomyProvider', () => ({
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SECONDS_PER_DAY } from '@/shared/config/time';
+import { defined } from '@/shared/test-utils/defined';
 import {
     buildTreasuryCacheKey,
     getFreshTreasuryRates,
     TREASURY_CACHE_TTL_SECONDS,
     TREASURY_FALLBACK_TTL_SECONDS,
 } from '../treasuryRatesCache';
+
+/** 오늘(고정 시각) 키로 나간 읽기가 `getOrSetCache`에 넘긴 신선도 판정. */
+function isFreshOfLastRead(): (value: unknown) => boolean {
+    const call = defined(
+        mockGetOrSetCache.mock.calls.find(
+            ([key]) => key === 'economy:treasury:v2:2026-10-22'
+        )
+    );
+    return call[4] as (value: unknown) => boolean;
+}
 
 describe('treasuryRatesCache', () => {
     beforeEach(() => {
@@ -78,6 +89,33 @@ describe('treasuryRatesCache', () => {
             source: 'fmp',
             officialAvailable: true,
         });
+    });
+
+    it('minDate를 주면 기준일이 그보다 앞선 캐시 값은 신선하지 않다고 판정한다', async () => {
+        mockGetOrSetCache.mockResolvedValue(null);
+
+        await getFreshTreasuryRates(undefined, '2026-10-22');
+
+        const isFresh = isFreshOfLastRead();
+        const rates = (date: string) => ({
+            treasury: { date, year2: 1, year10: 2 },
+            fetchedAt: '2026-10-22T12:06:00.000Z',
+            source: 'fmp',
+            officialAvailable: true,
+        });
+        expect(isFresh(rates('2026-10-21'))).toBe(false);
+        expect(isFresh(rates('2026-10-22'))).toBe(true);
+        expect(isFresh(rates('2026-10-23'))).toBe(true);
+        expect(isFresh(null)).toBe(false);
+    });
+
+    it('minDate가 없으면 캐시 값을 그대로 쓴다(기존 호출부는 달라지지 않는다)', async () => {
+        mockGetOrSetCache.mockResolvedValue(null);
+
+        await getFreshTreasuryRates();
+
+        const isFresh = isFreshOfLastRead();
+        expect(isFresh(null)).toBe(true);
     });
 
     it('출처를 알리는 공급자는 그 출처를 싣고, 재무부를 못 읽어 FMP로 물러난 값은 짧게만 캐시한다', async () => {

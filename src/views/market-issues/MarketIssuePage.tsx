@@ -71,10 +71,15 @@ export async function MarketIssuePage({
     guide,
     closeArticlePath,
 }: MarketIssuePageProps) {
-    const [t, tLabels] = await Promise.all([
+    const [t, tDaily, tLabels] = await Promise.all([
         getTranslations({
             locale: DEFAULT_LOCALE,
             namespace: 'views.market-issues',
+        }),
+        // FOMC 질문 문구는 시장 글(`views.market-daily`)과 한 키를 같이 쓴다. 두 곳이 같은 질문을 따로 갖지 않는다.
+        getTranslations({
+            locale: DEFAULT_LOCALE,
+            namespace: 'views.market-daily',
         }),
         getTranslations({
             locale: DEFAULT_LOCALE,
@@ -88,6 +93,14 @@ export async function MarketIssuePage({
     );
     const timeline = articles.slice(-MAX_TIMELINE_ARTICLES);
     const withAd = isIssueIndexable(issue);
+
+    // 질문은 이 이슈의 데이터로 만든다: 제목(늘), 시장 기대가 이어지는 주제의 금리·지표 질문, 이어 둔 용어 해설이 있으면 그 개념 설명.
+    const askQuestions = [
+        t('askQuestion', { title: issue.titleKo }),
+        ...(issue.topic === 'monetary_policy' ? [tDaily('askFomc')] : []),
+        ...(issue.topic === 'macro_surprise' ? [t('askMacro')] : []),
+        ...(guide === null ? [] : [t('askGuide', { title: guide.title })]),
+    ];
 
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
@@ -269,7 +282,7 @@ export async function MarketIssuePage({
             {/* 질문은 이슈 제목에 맞춰 채워진다. `<article>` 밖의 크롬 문구라 화면 로케일 라벨을 쓴다. */}
             <div className="mx-auto mt-8 w-full max-w-3xl">
                 <AskSiglensAiLink
-                    question={t('askQuestion', { title: issue.titleKo })}
+                    questions={askQuestions}
                     localePrefix={localePath(locale, '/')}
                 />
             </div>

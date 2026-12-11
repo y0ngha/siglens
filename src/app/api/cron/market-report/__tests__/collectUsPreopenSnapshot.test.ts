@@ -7,9 +7,14 @@ import type { NextSessionCalendar } from '@/entities/market-calendar/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import {
     FUTURES_MAX_AGE_MS,
+    PREMARKET_CANDIDATES,
+    PREMARKET_MAX_AGE_MS,
+    PREMARKET_MOVER_LIMIT,
+    PREMARKET_MOVER_MIN_PCT,
     PREOPEN_FUTURES,
     collectUsPreopenSnapshot,
     type FuturesQuote,
+    type PremarketQuoteRead,
     type PreopenCollectDeps,
     type PreopenCollectInput,
 } from '../collectUsPreopenSnapshot';
@@ -124,6 +129,8 @@ function makeDeps(
     return {
         ingestGeneralNews: vi.fn().mockResolvedValue({ status: 'done' }),
         getFuturesQuotes: vi.fn().mockResolvedValue(FUTURES),
+        // 기본은 프리마켓 시세를 못 읽은 상태(빈 맵)다. 특징 종목 테스트가 값을 넣는다.
+        getPremarketQuotes: vi.fn().mockResolvedValue(new Map()),
         getCalendar: vi.fn().mockResolvedValue(CALENDAR),
         resolveEventLabels: vi.fn().mockResolvedValue({
             'Initial Jobless Claims': '신규 실업수당 청구 건수',
@@ -703,6 +710,263 @@ describe('collectUsPreopenSnapshot', () => {
             );
 
             expect('activeIssues' in snapshot).toBe(false);
+        });
+    });
+});
+
+describe('collectUsPreopenSnapshot: 프리마켓 특징 종목', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    const premarket = (
+        price: number,
+        changePct: number
+    ): PremarketQuoteRead => ({
+        price,
+        changePct,
+        tradedAt: '2026-12-10T13:15:00.000Z',
+    });
+
+    function quotesOf(
+        entries: readonly [string, PremarketQuoteRead | null][]
+    ): Map<string, PremarketQuoteRead | null> {
+        return new Map(entries);
+    }
+
+    it('기준 이상 움직인 종목만 큰 순서로 싣고, 시세를 읽었으니 premarket은 missing이 아니다', async () => {
+        const getPremarketQuotes = vi.fn().mockResolvedValue(
+            quotesOf([
+                ['NVDA', premarket(140.126, -3.4567)],
+                ['AAPL', premarket(250, 0.5)],
+                ['TSLA', premarket(400.5, 5.01)],
+                ['MSFT', premarket(430, PREMARKET_MOVER_MIN_PCT)],
+            ])
+        );
+
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ getPremarketQuotes })
+        );
+
+        expect(snapshot.premarketMovers).toEqual([
+            {
+                symbol: 'TSLA',
+                nameKo: '테슬라',
+                price: 400.5,
+                changePct: 5.01,
+                asOf: '2026-12-10T13:15:00.000Z',
+            },
+            {
+                symbol: 'NVDA',
+                nameKo: '엔비디아',
+                price: 140.13,
+                changePct: -3.46,
+                asOf: '2026-12-10T13:15:00.000Z',
+            },
+            {
+                symbol: 'MSFT',
+                nameKo: '마이크로소프트',
+                price: 430,
+                changePct: PREMARKET_MOVER_MIN_PCT,
+                asOf: '2026-12-10T13:15:00.000Z',
+            },
+        ]);
+        expect(snapshot.missing).not.toContain('premarket');
+    });
+
+    it(`최대 ${PREMARKET_MOVER_LIMIT}개까지만 싣는다`, async () => {
+        const getPremarketQuotes = vi
+            .fn()
+            .mockResolvedValue(
+                quotesOf(
+                    PREMARKET_CANDIDATES.slice(0, 8).map((candidate, index) => [
+                        candidate.symbol,
+                        premarket(100, 3 + index),
+                    ])
+                )
+            );
+
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ getPremarketQuotes })
+        );
+
+        expect(snapshot.premarketMovers).toHaveLength(PREMARKET_MOVER_LIMIT);
+        expect(snapshot.premarketMovers?.[0]?.changePct).toBe(10);
+    });
+
+    it('체결이 90분보다 오래됐거나 시각을 못 읽으면 특징 종목에서 빼되 시세는 읽은 것이다', async () => {
+        const at = (offsetMs: number): string =>
+            new Date(INPUT.now.getTime() - offsetMs).toISOString();
+        const getPremarketQuotes = vi.fn().mockResolvedValue(
+            quotesOf([
+                [
+                    'TSLA',
+                    {
+                        ...premarket(400, 5),
+                        tradedAt: at(PREMARKET_MAX_AGE_MS),
+                    },
+                ],
+                [
+                    'NVDA',
+                    {
+                        ...premarket(140, -4),
+                        tradedAt: at(PREMARKET_MAX_AGE_MS + 1),
+                    },
+                ],
+                ['AAPL', { ...premarket(250, 6), tradedAt: 'not-a-date' }],
+                ['MSFT', { ...premarket(430, 3), tradedAt: at(-60_000) }],
+            ])
+        );
+
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ getPremarketQuotes })
+        );
+
+        expect(snapshot.premarketMovers?.map(row => row.symbol)).toEqual([
+            'TSLA',
+            'MSFT',
+        ]);
+        expect(snapshot.missing).not.toContain('premarket');
+    });
+
+    it('읽은 체결이 전부 낡았으면 필드는 없고 missing도 아니다', async () => {
+        const getPremarketQuotes = vi.fn().mockResolvedValue(
+            quotesOf([
+                [
+                    'TSLA',
+                    {
+                        ...premarket(400, 5),
+                        tradedAt: '2026-12-09T21:00:00.000Z',
+                    },
+                ],
+            ])
+        );
+
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ getPremarketQuotes })
+        );
+
+        expect('premarketMovers' in snapshot).toBe(false);
+        expect(snapshot.missing).not.toContain('premarket');
+    });
+
+    it('시세는 읽었지만 기준을 넘은 종목이 없으면 필드는 없고 missing도 아니다', async () => {
+        const getPremarketQuotes = vi
+            .fn()
+            .mockResolvedValue(quotesOf([['AAPL', premarket(250, 0.4)]]));
+
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ getPremarketQuotes })
+        );
+
+        expect('premarketMovers' in snapshot).toBe(false);
+        expect(snapshot.missing).not.toContain('premarket');
+    });
+
+    it('시세를 하나도 못 읽으면 premarket이 missing이고 필드가 없다', async () => {
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                getPremarketQuotes: vi
+                    .fn()
+                    .mockResolvedValue(quotesOf([['AAPL', null]])),
+            })
+        );
+
+        expect('premarketMovers' in snapshot).toBe(false);
+        expect(snapshot.missing).toContain('premarket');
+    });
+
+    it('시세 조회가 던져도 글을 막지 않고 premarket을 missing에 적는다', async () => {
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                getPremarketQuotes: vi.fn().mockRejectedValue(new Error('x')),
+            })
+        );
+
+        expect('premarketMovers' in snapshot).toBe(false);
+        expect(snapshot.missing).toContain('premarket');
+    });
+
+    it('그날 장 시작 전 실적 종목(ORCL)도 후보에 더하고, 같은 심볼을 두 번 묻지 않는다', async () => {
+        const asked: string[][] = [];
+        const getPremarketQuotes = vi.fn(async (symbols: readonly string[]) => {
+            asked.push([...symbols]);
+            return new Map<string, PremarketQuoteRead | null>();
+        });
+
+        await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                getPremarketQuotes,
+                loadScheduleCalendar: vi.fn().mockResolvedValue({
+                    date: '2026-12-10',
+                    earnings: [
+                        {
+                            symbol: 'ADBE',
+                            nameKo: '어도비',
+                            timing: 'bmo',
+                            epsEstimated: 4.5,
+                        },
+                        {
+                            symbol: 'AAPL',
+                            nameKo: '애플',
+                            timing: 'bmo',
+                            epsEstimated: 1,
+                        },
+                        {
+                            symbol: 'ZZZ',
+                            nameKo: '장후',
+                            timing: 'amc',
+                            epsEstimated: 1,
+                        },
+                    ],
+                    exDividends: [],
+                }),
+            })
+        );
+
+        expect(asked).toHaveLength(1);
+        const symbols = asked.flat();
+        expect(symbols).toContain('ADBE');
+        expect(symbols).not.toContain('ZZZ');
+        expect(symbols.filter(symbol => symbol === 'AAPL')).toHaveLength(1);
+    });
+
+    it('실적 종목이 크게 움직이면 그 이름으로 싣는다', async () => {
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                getPremarketQuotes: vi
+                    .fn()
+                    .mockResolvedValue(
+                        quotesOf([['ADBE', premarket(500, -8.2)]])
+                    ),
+                loadScheduleCalendar: vi.fn().mockResolvedValue({
+                    date: '2026-12-10',
+                    earnings: [
+                        {
+                            symbol: 'ADBE',
+                            nameKo: '어도비',
+                            timing: 'bmo',
+                            epsEstimated: 4.5,
+                        },
+                    ],
+                    exDividends: [],
+                }),
+            })
+        );
+
+        expect(snapshot.premarketMovers?.[0]).toMatchObject({
+            symbol: 'ADBE',
+            nameKo: '어도비',
+            changePct: -8.2,
         });
     });
 });

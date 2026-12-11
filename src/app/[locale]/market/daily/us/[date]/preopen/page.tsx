@@ -5,6 +5,7 @@ import {
     buildDailyMetadata,
 } from '@/app/[locale]/market/daily/_lib/dailyMetadata';
 import { resolvePreopenArticle } from '@/app/[locale]/market/daily/_lib/resolveArticle';
+import { resolveRelatedGuides } from '@/app/[locale]/market/daily/_lib/resolveRelatedGuides';
 import { marketDailyPreopenPath } from '@/entities/market-article/lib/articlePaths';
 import { isArticleIndexable } from '@/entities/market-article/lib/isArticleIndexable';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
@@ -90,7 +91,7 @@ export default async function MarketDailyPreopenRoute({
     }
     const { article } = resolved;
 
-    const [t, tSeo] = await Promise.all([
+    const [t, tSeo, relatedGuides] = await Promise.all([
         getTranslations({
             locale: DEFAULT_LOCALE,
             namespace: 'views.market-daily',
@@ -99,6 +100,8 @@ export default async function MarketDailyPreopenRoute({
             locale: DEFAULT_LOCALE,
             namespace: 'app.market.daily',
         }),
+        // 오늘 일정의 지표 이름이 맞는 용어 해설(공개된 것만, 24시간 데이터 캐시).
+        resolveRelatedGuides(article.data.today.economic),
     ]);
     const emitJsonLd = locale === DEFAULT_LOCALE && isArticleIndexable(article);
     return (
@@ -121,7 +124,11 @@ export default async function MarketDailyPreopenRoute({
                     />
                 </>
             )}
-            <MarketPreopenArticlePage locale={locale} article={article} />
+            <MarketPreopenArticlePage
+                locale={locale}
+                article={article}
+                relatedGuides={relatedGuides}
+            />
         </>
     );
 }

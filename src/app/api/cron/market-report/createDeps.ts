@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
 import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorLabels';
 import { getFreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
+import { loadPremarketQuotes } from '@/entities/extended-hours/server/loadPremarketQuotes';
 import { DrizzleMacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
 import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import { revalidateMarketArticle } from '@/entities/market-article/api/marketArticleStaticCache';
@@ -147,6 +148,7 @@ export function createMarketReportDeps(): MarketReportDeps {
                                   ])
                               );
                           },
+                          getPremarketQuotes: loadPremarketQuotes,
                           getCalendar: anchorEt =>
                               getCalendarFromDb(anchorEt, 'US', DEFAULT_LOCALE),
                           resolveEventLabels: events =>

@@ -3019,7 +3019,12 @@
             }
         },
         "market-daily": {
+            "askEvent": "{event}の発表が市場にとってどんな意味か教えて",
+            "askFomc": "次のFOMCの金利決定について、市場の確率はどうなっていますか？",
+            "askPremarketMover": "プレマーケットで大きく動いた{name}のニュースを教えて",
             "askQuestion": "{date}の米国株がなぜそう動いたのか教えて",
+            "askSectorDown": "{date}に{sector}セクターがなぜ下落したのか教えて",
+            "askSectorUp": "{date}に{sector}セクターがなぜ上昇したのか教えて",
             "assetsCaption": "金先物の価格と騰落率",
             "assetsCaptionV2": "金と主要資産の価格と騰落率",
             "assetsHeading": "金相場",
@@ -3074,11 +3079,14 @@
             "nextHeading": "次の取引日の予定",
             "nextIntro": "{date}の米国市場で予定されている内容です。",
             "noSchedule": "{date} には目立った予定がありません。",
+            "premarketCaption": "プレマーケットの約定価格と前の通常取引終値からの騰落率",
+            "premarketHeading": "プレマーケットの注目銘柄",
             "preopenAskQuestion": "{date}の米国株がどう始まりそうか教えて",
             "preopenDataOnlyNotice": "{date}の寄り付き前の記事は、解説なしで相場表のみを掲載しています。",
             "preopenEarningsCaption": "今日決算を発表する銘柄",
             "preopenExDividendsCaption": "今日配当落ちとなる銘柄",
             "publishedAt": "{time} 公開",
+            "relatedGuidesHeading": "関連する用語解説",
             "releasedCaption": "発表された経済指標の予想値、前回値、実績値",
             "releasedHeading": "本日発表された経済指標",
             "sectorsCaption": "セクターETFの終値と騰落率",
@@ -3100,6 +3108,9 @@
         },
         "market-expectations": {
             "asOf": "{time}時点",
+            "askCpi": "次のCPI発表の予想はどうなっていますか？",
+            "askFomc": "次のFOMCで金利がどうなるか、市場の確率を教えて",
+            "askPayrolls": "次の雇用統計の予想はどうなっていますか？",
             "askQuestion": "今、市場は金利と物価指標をどう見ていますか？",
             "cardsLabel": "主な市場の期待",
             "currentTarget": "現在の政策金利の目標は{lower}〜{upper}%です。",
@@ -3133,6 +3144,8 @@
             "title": "市場の期待"
         },
         "market-issues": {
+            "askGuide": "{title}をやさしく説明して",
+            "askMacro": "次の物価と雇用の発表について、予想はどうなっていますか？",
             "breadcrumbMarket": "市場分析",
             "updatedAt": "{time}時点",
             "aiNote": "AIが下の記事をもとにまとめました。投資の参考情報です。",

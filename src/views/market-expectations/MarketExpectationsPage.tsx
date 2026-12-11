@@ -113,6 +113,26 @@ export async function MarketExpectationsPage({
             : []),
     ];
 
+    // 질문은 지금 화면에 있는 행으로 만든다: 전체 요약(늘), 다음 FOMC 행이 있으면 금리 질문, 물가(CPI)가 있으면 그 질문, 없고 고용만
+    // 있으면 고용 질문.
+    const rows = (display?.sections ?? []).flatMap(section => section.rows);
+    const hasCpi = rows.some(
+        row =>
+            row.meaning.kind === 'macro' &&
+            row.meaning.series.toLowerCase().includes('cpi')
+    );
+    const hasPayrolls = rows.some(
+        row => row.meaning.kind === 'macro' && row.meaning.series === 'payrolls'
+    );
+    const askQuestions = [
+        t('askQuestion'),
+        ...(rows.some(row => row.meaning.kind === 'fomc')
+            ? [t('askFomc')]
+            : []),
+        ...(hasCpi ? [t('askCpi')] : []),
+        ...(!hasCpi && hasPayrolls ? [t('askPayrolls')] : []),
+    ];
+
     function renderSection(section: DisplaySection) {
         return (
             <ExpectationSection
@@ -219,7 +239,7 @@ export async function MarketExpectationsPage({
                         {/* 질문은 화면 내용에 맞춰 채워진다. 화면 로케일 라벨을 쓰는 크롬 문구라 `lang="ko"` 밖에 둔다. */}
                         <div className="mt-8">
                             <AskSiglensAiLink
-                                question={t('askQuestion')}
+                                questions={askQuestions}
                                 localePrefix={localePath(locale, '/')}
                             />
                         </div>
