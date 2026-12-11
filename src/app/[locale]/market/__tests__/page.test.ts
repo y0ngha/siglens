@@ -176,18 +176,39 @@ describe('Market page', () => {
             });
         });
 
-        it('ko는 RSS 발견 링크를, 비-ko는 걸지 않는다(시장 브리핑이 피드에 실린다)', async () => {
-            const ko = await generateMetadata({
-                params: Promise.resolve({ locale: 'ko' }),
-            });
-            const en = await generateMetadata({
-                params: Promise.resolve({ locale: 'en' }),
+        describe('RSS 발견 링크', () => {
+            const ko = () =>
+                generateMetadata({ params: Promise.resolve({ locale: 'ko' }) });
+            const en = () =>
+                generateMetadata({ params: Promise.resolve({ locale: 'en' }) });
+
+            afterEach(() => {
+                vi.unstubAllEnvs();
             });
 
-            expect(ko.alternates?.types).toEqual({
-                'application/rss+xml': 'https://siglens.io/rss.xml',
+            it('미국 시장 글이 켜져 있으면 ko는 시장 전용 피드를 건다(허브 브리핑은 /rss.xml에서 빠진다)', async () => {
+                vi.stubEnv('MARKET_REPORT_ENABLED', 'true');
+
+                expect((await ko()).alternates?.types).toEqual({
+                    'application/rss+xml': 'https://siglens.io/rss/market.xml',
+                });
             });
-            expect(en.alternates?.types).toBeUndefined();
+
+            it('미국 시장 글이 꺼져 있으면 허브 브리핑이 남은 /rss.xml을 건다', async () => {
+                vi.stubEnv('MARKET_REPORT_ENABLED', 'false');
+
+                expect((await ko()).alternates?.types).toEqual({
+                    'application/rss+xml': 'https://siglens.io/rss.xml',
+                });
+            });
+
+            it('비-ko는 어느 쪽이든 걸지 않는다', async () => {
+                vi.stubEnv('MARKET_REPORT_ENABLED', 'true');
+                expect((await en()).alternates?.types).toBeUndefined();
+
+                vi.stubEnv('MARKET_REPORT_ENABLED', 'false');
+                expect((await en()).alternates?.types).toBeUndefined();
+            });
         });
 
         it('returns metadata with market title', async () => {
@@ -1100,6 +1121,47 @@ describe('/market 활성 이슈 띠', () => {
         const strip = findStrip(await body(US_DASHBOARD_SCOPE));
 
         expect(strip).toBeUndefined();
+    });
+
+    describe('주요 이슈 인덱스 링크', () => {
+        function countAllIssuesLinks(node: unknown): number {
+            if (Array.isArray(node))
+                return node.reduce<number>(
+                    (sum, child) => sum + countAllIssuesLinks(child),
+                    0
+                );
+            if (typeof node !== 'object' || node === null) return 0;
+            const element = node as {
+                type?: unknown;
+                props?: { children?: unknown };
+            };
+            const self =
+                typeof element.type === 'function' &&
+                element.type.name === 'AllIssuesLink'
+                    ? 1
+                    : 0;
+            return self + countAllIssuesLinks(element.props?.children);
+        }
+
+        it('이슈가 없는 날에도 미국 화면은 인덱스로 가는 링크를 둔다(고아 페이지 금지)', async () => {
+            expect(countAllIssuesLinks(await body(US_DASHBOARD_SCOPE))).toBe(1);
+        });
+
+        it('이슈 띠가 있으면 띠 안의 링크로 갈음해 따로 두지 않는다', async () => {
+            mockLoadActiveIssueSummaries.mockResolvedValue(ISSUES);
+
+            expect(countAllIssuesLinks(await body(US_DASHBOARD_SCOPE))).toBe(0);
+        });
+
+        it('이슈가 없는 날에도 한국 화면은 인덱스로 가는 링크를 둔다(인덱스가 두 시장을 모두 싣는다)', async () => {
+            expect(countAllIssuesLinks(await body(KR_DASHBOARD_SCOPE))).toBe(1);
+        });
+
+        it('한국 화면도 이슈 띠가 있으면 띠 안의 링크로 갈음한다', async () => {
+            mockLoadActiveIssueSummaries.mockResolvedValue(ISSUES);
+
+            expect(countAllIssuesLinks(await body(KR_DASHBOARD_SCOPE))).toBe(0);
+        });
     });
 
     it('한국 화면은 한국 시장 이슈만 읽어 띠에 넘긴다(미국 이슈를 읽지 않는다)', async () => {

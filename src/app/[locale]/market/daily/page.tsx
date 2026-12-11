@@ -14,6 +14,7 @@ import { mergeHubItems } from '@/entities/market-article/lib/mergeHubItems';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
+import { withMarketRssLink } from '@/shared/lib/withMarketRssLink';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import {
     buildMarketDailyBreadcrumbJsonLd,
@@ -69,16 +70,21 @@ export async function generateMetadata({
         }),
         loadHubItems(),
     ]);
-    return buildDailyMetadata({
+    const index = hasIndexableArticle(load.items);
+    // RSS 발견 링크는 시장 전용 피드(`/rss/market.xml`)다 — 허브가 모으는 글이 그 피드에 있다.
+    return withMarketRssLink(
+        buildDailyMetadata({
+            locale,
+            path: MARKET_DAILY_PATH,
+            title: t('hubTitle'),
+            description: tSeo('hubDescription'),
+            index,
+            type: 'website',
+            absoluteTitle: false,
+        }),
         locale,
-        path: MARKET_DAILY_PATH,
-        title: t('hubTitle'),
-        description: tSeo('hubDescription'),
-        index: hasIndexableArticle(load.items),
-        type: 'website',
-        withRssLink: true,
-        absoluteTitle: false,
-    });
+        index
+    );
 }
 
 /** 시장 글 허브 — 읽기에 실패하면 빈 화면으로 내리고 이 렌더의 재생성 주기를 짧게 건다(빈 화면이 1시간 굳지 않게). */

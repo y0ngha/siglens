@@ -17,6 +17,8 @@ export function testInputs(overrides: Partial<LlmsInputs> = {}): LlmsInputs {
         backtestRunId: TEST_RUN_ID,
         publicApiEnabled: false,
         activeIssues: [],
+        latestCloseArticles: [],
+        macroGuideIndexable: false,
         ...overrides,
     };
 }

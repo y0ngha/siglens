@@ -1,7 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 import { Fragment } from 'react';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
-import type { KrCloseArticleRecord } from '@/entities/market-article/model';
+import type {
+    MarketArticleAdjacent,
+    KrCloseArticleRecord,
+} from '@/entities/market-article/model';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import {
     DEFAULT_LOCALE,
@@ -23,6 +26,7 @@ import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
 import { krCloseAskQuestions } from './lib/buildKrAskQuestions';
 import { referencedSources } from './lib/referencedSources';
 import { ArticleSection as Section } from './ui/ArticleSection';
+import { ArticleSiblingNav } from './ui/ArticleSiblingNav';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
 import { IndexCardGrid } from './ui/IndexCardGrid';
 import { InvestorFlowsTable } from './ui/InvestorFlowsTable';
@@ -36,6 +40,8 @@ interface MarketKrArticlePageProps {
     readonly article: KrCloseArticleRecord;
     /** 글에 나온 지표와 이름이 맞는, 가이드에 공개된 용어 해설(라우트가 카탈로그로 확인한다). 없으면 구역이 없다. */
     readonly relatedGuides?: readonly RelatedGuideLink[];
+    /** 같은 시장·같은 종류의 이전·다음 글(색인 대상만). 라우트가 읽지 못했으면 생략하고 링크 구역이 없다. */
+    readonly adjacent?: MarketArticleAdjacent;
 }
 
 /** 한국 시세 표의 가격 앞 기호. 섹터 ETF와 환율 모두 원화다. */
@@ -56,6 +62,7 @@ export async function MarketKrArticlePage({
     locale,
     article,
     relatedGuides = [],
+    adjacent,
 }: MarketKrArticlePageProps) {
     const t = await getTranslations({
         locale: DEFAULT_LOCALE,
@@ -301,6 +308,11 @@ export async function MarketKrArticlePage({
                         {t('linkNews')} <span aria-hidden="true">→</span>
                     </Link>
                 </nav>
+
+                {/* 같은 시장·같은 종류의 이웃한 글로 잇는다. 라우트가 색인 대상 글만 찾아 넘기고, 못 읽었으면 생략한다. */}
+                {adjacent !== undefined && (
+                    <ArticleSiblingNav adjacent={adjacent} kind="close" />
+                )}
             </article>
 
             {/* 질문은 그날 글에 맞춰 채워진다. `<article>` 밖의 크롬 문구라 화면 로케일 라벨을 쓴다. */}

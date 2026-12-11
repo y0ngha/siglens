@@ -1,5 +1,6 @@
 import type { BenchmarkRelease } from '@/entities/benchmark/types';
 import type { AiIndexablePath } from '@/shared/config/aiHost';
+import type { MarketArticleMarketValue } from '@/shared/db/constants';
 
 export type LlmsHost = 'main' | 'ai';
 
@@ -33,6 +34,12 @@ export type LlmsLinkTarget =
     | { readonly kind: 'repoFile'; readonly repoPath: string }
     /** 색인 대상인 주요 이슈 페이지(`/market/issues/{slug}`). */
     | { readonly kind: 'marketIssue'; readonly slug: string }
+    /** 색인 대상인 시장 마감 글(`/market/daily/{us|kr}/{날짜}`). */
+    | {
+          readonly kind: 'marketArticle';
+          readonly market: MarketArticleMarketValue;
+          readonly slug: string;
+      }
     /** 번들 데이터에서 가져온 외부 URL. */
     | { readonly kind: 'external'; readonly url: string };
 
@@ -65,6 +72,13 @@ export interface LlmsIssueEntry {
     readonly note: string;
 }
 
+/** llms.txt에 싣는 가장 최근 마감 글 한 건: 호출부가 색인 대상 글만 골라 넘긴다(noindex 페이지를 안내 파일에 올리지 않는다). */
+export interface LlmsMarketArticleEntry {
+    readonly market: MarketArticleMarketValue;
+    readonly slug: string;
+    readonly title: string;
+}
+
 export interface LlmsInputs {
     readonly siteUrl: string;
     readonly aiSiteUrl: string;
@@ -73,4 +87,8 @@ export interface LlmsInputs {
     readonly publicApiEnabled: boolean;
     /** 지금의 주요 이슈(최대 3건). 메인 호스트 본문에만 쓰인다. */
     readonly activeIssues: readonly LlmsIssueEntry[];
+    /** 시장별로 가장 최근 색인 대상 마감 글(미국, 한국 순서대로 있는 것만). 메인 호스트 본문에만 쓰인다. */
+    readonly latestCloseArticles: readonly LlmsMarketArticleEntry[];
+    /** 시장 용어 해설 허브(`/guide/macro`)가 색인 대상인가(색인 대상 해설 3개 이상, 사이트맵과 같은 판정). */
+    readonly macroGuideIndexable: boolean;
 }

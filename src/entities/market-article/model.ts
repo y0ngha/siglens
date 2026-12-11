@@ -504,6 +504,36 @@ export interface MarketArticleIndexEntry {
     updatedAt: string;
 }
 
+/**
+ * 이전·다음 글 링크가 읽는 값만. 같은 시장·같은 종류에서 이웃한 **색인 대상** 글이다(주소는 `marketDailyPathOf`가
+ * `kind`·`market`·`slug`로 만든다).
+ */
+export interface MarketArticleAdjacentEntry {
+    kind: MarketArticleKindValue;
+    market: MarketArticleMarketValue;
+    slug: string;
+    sessionDate: string;
+}
+
+/** 어떤 글의 앞뒤 이웃. 없는 쪽은 `null`이다. */
+export interface MarketArticleAdjacent {
+    previous: MarketArticleAdjacentEntry | null;
+    next: MarketArticleAdjacentEntry | null;
+}
+
+/**
+ * 한 시장의 한 달치 요약(월별 보관함 입구와 사이트맵이 읽는다). `indexable`은 색인 대상 글 수, `lastChangedAt`은 그 글들 중
+ * 가장 늦게 바뀐 시각(`published_at`과 `updated_at` 중 늦은 쪽)이다 — 색인 대상 글이 없으면 `null`.
+ */
+export interface MarketArticleMonthCount {
+    /** `YYYY-MM`. */
+    month: string;
+    /** 목록에 보이는 글(`published`·`data_only`) 수. */
+    total: number;
+    indexable: number;
+    lastChangedAt: string | null;
+}
+
 /** 한 글을 가리키는 키 — `market_articles`의 유니크 키와 같다. */
 export interface MarketArticleKey {
     kind: MarketArticleKindValue;

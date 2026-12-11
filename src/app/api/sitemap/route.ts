@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { rejectAiHost } from '@/app/api/_shared/aiHostGuard';
 import {
     loadCryptoChildEntries,
+    loadMarketChildEntries,
     loadPopularChildEntries,
-    loadStaticChildEntries,
+    loadStaticFileEntries,
 } from '@/app/api/sitemap/_shared/childEntries';
 import { SITEMAP_CACHE_CONTROL } from '@/app/api/sitemap/_shared/constants';
 import { maxLastModified } from '@/entities/sitemap-entry/lib/maxLastModified';
@@ -15,6 +16,9 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Sitemap index.
+ *
+ * 시장 콘텐츠 sitemap(`/sitemap-market.xml`)은 시장 글·이슈·시장 기대·시장 용어 해설을 담는다. 그 lastmod는 **발행으로 바뀌는**
+ * 콘텐츠의 가장 늦은 시각이고(시간마다 갱신되는 시장 기대는 뺀다), 담을 주소가 없으면 인덱스에서도 뺀다.
  *
  * 각 자식 sitemap의 `lastmod`는 **그 sitemap이 실제로 담고 있는 엔트리 중 가장 최근
  * lastmod**다. 예전에는 셋 다 요청 시각(`now`)을 썼는데, 이 라우트가 `force-dynamic`
@@ -31,11 +35,13 @@ export async function GET(request: Request): Promise<Response> {
     const aiHostRejection = rejectAiHost(request);
     if (aiHostRejection) return aiHostRejection;
     const now = new Date();
-    const [staticEntries, popularEntries, cryptoEntries] = await Promise.all([
-        loadStaticChildEntries(now),
-        loadPopularChildEntries(now),
-        loadCryptoChildEntries(now),
-    ]);
+    const [staticEntries, popularEntries, cryptoEntries, market] =
+        await Promise.all([
+            loadStaticFileEntries(now),
+            loadPopularChildEntries(now),
+            loadCryptoChildEntries(now),
+            loadMarketChildEntries(now),
+        ]);
 
     const entries: SitemapIndexEntry[] = [
         {
@@ -50,6 +56,16 @@ export async function GET(request: Request): Promise<Response> {
             url: `${SITE_URL}/sitemap-crypto.xml`,
             lastModified: maxLastModified(cryptoEntries, now),
         },
+        // 시장 콘텐츠 sitemap은 싣을 주소가 하나도 없으면(발행 전·스위치 꺼짐) 인덱스에도 싣지 않는다 — 빈 urlset을 광고하지 않는다.
+        // 시각은 **발행·갱신 콘텐츠**의 가장 늦은 시각이다(`MarketChildSitemap.lastModified`): 시간마다 새로 받는 시장 기대는 빠진다.
+        ...(market.lastModified === null
+            ? []
+            : [
+                  {
+                      url: `${SITE_URL}/sitemap-market.xml`,
+                      lastModified: market.lastModified,
+                  },
+              ]),
     ];
 
     const xml = toSitemapIndexXml(entries);

@@ -11,6 +11,7 @@ import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
+import { AllIssuesLink } from './AllIssuesLink';
 
 /** 띠가 읽는 필드만. 글에 박제된 이슈(`SnapshotActiveIssue`)도 이 모양으로 옮겨 넘긴다. */
 export type StripIssue = Pick<
@@ -35,6 +36,8 @@ interface ActiveIssuesStripProps {
      * 호출부가 번역한 문자열이다.
      */
     readonly heading?: string;
+    /** 목록 아래에 "주요 이슈 전체 보기"(`/market/issues`) 링크를 둔다. 기본은 둔다. */
+    readonly showAllLink?: boolean;
 }
 
 const DEFAULT_HEADING_ID = 'active-market-issues-heading';
@@ -56,6 +59,7 @@ export function ActiveIssuesStrip({
     headingLevel = 'h2',
     headingId = DEFAULT_HEADING_ID,
     heading,
+    showAllLink = true,
 }: ActiveIssuesStripProps) {
     const t = useTranslations('widgets.market-issues');
     const shown = issues.slice(0, MARKET_ISSUE_ACTIVE_LIMIT);
@@ -97,6 +101,7 @@ export function ActiveIssuesStrip({
                     </li>
                 ))}
             </ul>
+            {showAllLink && <AllIssuesLink />}
         </section>
     );
 }

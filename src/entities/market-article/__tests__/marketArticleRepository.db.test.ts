@@ -1015,5 +1015,272 @@ describe.skipIf(!URL)(
                 ).resolves.toBe(true);
             });
         });
+
+        describe('findAdjacentIndexable', () => {
+            const US_CLOSE = {
+                kind: 'close',
+                market: 'us',
+                locale: 'ko',
+            } as const;
+            const US_PREOPEN = {
+                kind: 'preopen',
+                market: 'us',
+                locale: 'ko',
+            } as const;
+            const KR_CLOSE = {
+                kind: 'close',
+                market: 'kr',
+                locale: 'ko',
+            } as const;
+
+            it('같은 시장과 종류에서 바로 앞과 바로 뒤의 색인 대상 글을 돌려준다', async () => {
+                await repo.upsert(published('2026-12-07'));
+                await repo.upsert(published('2026-12-08'));
+                await repo.upsert(published('2026-12-09'));
+                await repo.upsert(published('2026-12-10'));
+
+                const adjacent = await repo.findAdjacentIndexable(
+                    US_CLOSE,
+                    '2026-12-09'
+                );
+
+                expect(adjacent.previous).toEqual({
+                    kind: 'close',
+                    market: 'us',
+                    slug: '2026-12-08',
+                    sessionDate: '2026-12-08',
+                });
+                expect(adjacent.next).toEqual({
+                    kind: 'close',
+                    market: 'us',
+                    slug: '2026-12-10',
+                    sessionDate: '2026-12-10',
+                });
+            });
+
+            it('색인 대상이 아닌 글(표만 있는 글, noindex, 실패)은 건너뛰고 그다음 글을 잇는다', async () => {
+                await repo.upsert(published('2026-12-04'));
+                await repo.upsert(dataOnly('2026-12-07'));
+                await repo.upsert(
+                    published('2026-12-08', { indexable: false })
+                );
+                await repo.upsert(failed('2026-12-09'));
+                await repo.upsert(published('2026-12-10'));
+                await repo.upsert(dataOnly('2026-12-11'));
+
+                const adjacent = await repo.findAdjacentIndexable(
+                    US_CLOSE,
+                    '2026-12-09'
+                );
+
+                expect(adjacent.previous?.slug).toBe('2026-12-04');
+                expect(adjacent.next?.slug).toBe('2026-12-10');
+            });
+
+            it('첫 글은 이전이, 마지막 글은 다음이 null이다', async () => {
+                await repo.upsert(published('2026-12-08'));
+                await repo.upsert(published('2026-12-09'));
+
+                await expect(
+                    repo.findAdjacentIndexable(US_CLOSE, '2026-12-08')
+                ).resolves.toMatchObject({
+                    previous: null,
+                    next: { slug: '2026-12-09' },
+                });
+                await expect(
+                    repo.findAdjacentIndexable(US_CLOSE, '2026-12-09')
+                ).resolves.toMatchObject({
+                    previous: { slug: '2026-12-08' },
+                    next: null,
+                });
+            });
+
+            it('종류와 시장이 다른 글은 이웃이 아니다', async () => {
+                await repo.upsert(published('2026-12-08'));
+                await repo.upsert(preopenPublished('2026-12-09'));
+                await repo.upsert(krPublished('2026-12-10'));
+                await repo.upsert(published('2026-12-11'));
+
+                const preopen = await repo.findAdjacentIndexable(
+                    US_PREOPEN,
+                    '2026-12-09'
+                );
+                const kr = await repo.findAdjacentIndexable(
+                    KR_CLOSE,
+                    '2026-12-10'
+                );
+
+                expect(preopen).toEqual({ previous: null, next: null });
+                expect(kr).toEqual({ previous: null, next: null });
+            });
+
+            it('한국어가 아닌 글은 이웃이 아니다', async () => {
+                await repo.upsert(published('2026-12-08', { locale: 'en' }));
+                await repo.upsert(published('2026-12-09'));
+
+                await expect(
+                    repo.findAdjacentIndexable(US_CLOSE, '2026-12-09')
+                ).resolves.toEqual({ previous: null, next: null });
+            });
+
+            it('글이 없는 날짜를 기준으로도 앞뒤를 찾는다(기준 글이 색인 대상이 아니어도 된다)', async () => {
+                await repo.upsert(published('2026-12-07'));
+                await repo.upsert(published('2026-12-11'));
+
+                const adjacent = await repo.findAdjacentIndexable(
+                    US_CLOSE,
+                    '2026-12-09'
+                );
+
+                expect(adjacent.previous?.slug).toBe('2026-12-07');
+                expect(adjacent.next?.slug).toBe('2026-12-11');
+            });
+        });
+
+        describe('listByDateRange', () => {
+            beforeEach(async () => {
+                // 11월 말(범위 밖 2건), 12월(안 4건 + 실패·영어 각 1건), 1월(범위 밖 3건). 밖의 행 수를 서로 다르게 둔다.
+                await repo.upsert(published('2026-11-27'));
+                await repo.upsert(published('2026-11-30'));
+                await repo.upsert(published('2026-12-01'));
+                await repo.upsert(preopenPublished('2026-12-01'));
+                await repo.upsert(dataOnly('2026-12-31'));
+                await repo.upsert(published('2026-12-15'));
+                await repo.upsert(failed('2026-12-16'));
+                await repo.upsert(published('2026-12-17', { locale: 'en' }));
+                await repo.upsert(published('2027-01-01'));
+                await repo.upsert(published('2027-01-02'));
+                await repo.upsert(published('2027-01-03'));
+                await repo.upsert(krPublished('2026-12-15'));
+            });
+
+            it('[시작, 끝) 범위의 글만 날짜 역순으로, 같은 날은 마감 글이 먼저 돌려준다', async () => {
+                const items = await repo.listByDateRange(
+                    'us',
+                    '2026-12-01',
+                    '2027-01-01'
+                );
+
+                expect(
+                    items.map(item => `${item.sessionDate}:${item.kind}`)
+                ).toEqual([
+                    '2026-12-31:close',
+                    '2026-12-15:close',
+                    '2026-12-01:close',
+                    '2026-12-01:preopen',
+                ]);
+            });
+
+            it('실패한 글과 한국어가 아닌 글은 빠지고 표만 있는 글은 들어간다', async () => {
+                const items = await repo.listByDateRange(
+                    'us',
+                    '2026-12-01',
+                    '2027-01-01'
+                );
+
+                expect(items.map(item => item.sessionDate)).not.toContain(
+                    '2026-12-16'
+                );
+                expect(items.map(item => item.sessionDate)).not.toContain(
+                    '2026-12-17'
+                );
+                expect(
+                    items.find(item => item.sessionDate === '2026-12-31')
+                ).toMatchObject({ status: 'data_only' });
+            });
+
+            it('다른 시장의 글은 섞이지 않는다', async () => {
+                const items = await repo.listByDateRange(
+                    'kr',
+                    '2026-12-01',
+                    '2027-01-01'
+                );
+
+                expect(items).toHaveLength(1);
+                expect(items[0]).toMatchObject({
+                    market: 'kr',
+                    sessionDate: '2026-12-15',
+                });
+            });
+
+            it('표 스냅샷은 싣지 않는다', async () => {
+                const [item] = await repo.listByDateRange(
+                    'us',
+                    '2026-12-01',
+                    '2027-01-01'
+                );
+
+                expect(item).not.toHaveProperty('data');
+            });
+        });
+
+        describe('listMonthCounts', () => {
+            it('달별 글 수와 색인 대상 수를 최근 달이 먼저 돌려준다', async () => {
+                await repo.upsert(published('2026-11-30'));
+                await repo.upsert(published('2026-12-01'));
+                await repo.upsert(preopenPublished('2026-12-01'));
+                await repo.upsert(dataOnly('2026-12-02'));
+                await repo.upsert(
+                    published('2026-12-03', { indexable: false })
+                );
+                await repo.upsert(failed('2026-12-04'));
+                await repo.upsert(published('2026-12-05', { locale: 'en' }));
+                await repo.upsert(krPublished('2026-12-05'));
+
+                const counts = await repo.listMonthCounts('us');
+
+                expect(
+                    counts.map(({ month, total, indexable }) => ({
+                        month,
+                        total,
+                        indexable,
+                    }))
+                ).toEqual([
+                    { month: '2026-12', total: 4, indexable: 2 },
+                    { month: '2026-11', total: 1, indexable: 1 },
+                ]);
+            });
+
+            it('색인 대상 글이 하나도 없는 달은 indexable 0과 lastChangedAt null이다', async () => {
+                await repo.upsert(dataOnly('2026-12-02'));
+
+                await expect(repo.listMonthCounts('us')).resolves.toEqual([
+                    {
+                        month: '2026-12',
+                        total: 1,
+                        indexable: 0,
+                        lastChangedAt: null,
+                    },
+                ]);
+            });
+
+            it('lastChangedAt은 색인 대상 글만 보고 발행·갱신 시각 중 늦은 쪽의 ISO 문자열이다', async () => {
+                await repo.upsert(
+                    published('2026-12-01', {
+                        publishedAt: new Date('2099-01-01T00:00:00.000Z'),
+                    })
+                );
+                // 색인 대상이 아닌 글의 시각은 세지 않는다.
+                await repo.upsert(
+                    published('2026-12-02', {
+                        indexable: false,
+                        publishedAt: new Date('2100-01-01T00:00:00.000Z'),
+                    })
+                );
+
+                const [month] = await repo.listMonthCounts('us');
+
+                expect(month?.lastChangedAt).toBe('2099-01-01T00:00:00.000Z');
+            });
+
+            it('다른 시장의 글은 세지 않는다', async () => {
+                await repo.upsert(krPublished('2026-12-05'));
+
+                await expect(repo.listMonthCounts('us')).resolves.toEqual([]);
+                await expect(repo.listMonthCounts('kr')).resolves.toMatchObject(
+                    [{ month: '2026-12', total: 1 }]
+                );
+            });
+        });
     }
 );

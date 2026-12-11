@@ -2,11 +2,23 @@ import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { isOfflineBuild } from '@/shared/api/offlineBuild';
-import type { MarketIssueMarket } from '@/shared/config/marketIssues';
+import {
+    MARKET_ISSUE_MARKETS,
+    type MarketIssueMarket,
+} from '@/shared/config/marketIssues';
 import { RELEASE_ID } from '@/shared/config/release';
-import { SECONDS_PER_DAY, SECONDS_PER_QUARTER_DAY } from '@/shared/config/time';
+import {
+    SECONDS_PER_DAY,
+    SECONDS_PER_HOUR,
+    SECONDS_PER_QUARTER_DAY,
+} from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import {
+    archiveMonthKey,
+    archiveMonthRange,
+    type ArchiveMonth,
+} from '@/shared/lib/archiveMonth';
 import {
     MARKET_ISSUES_CACHE_TAG,
     marketIssueCacheTag,
@@ -14,8 +26,10 @@ import {
 import { isValidIssueSlug } from '../lib/issuePaths';
 import {
     toActiveSummary,
+    toListItem,
     toSitemapItems,
     type ActiveIssueSummary,
+    type IssueListItem,
     type IssueSitemapItem,
 } from '../lib/issueSummaries';
 import { isIssuePublic } from '../lib/issueVisibility';
@@ -54,6 +68,16 @@ const SITEMAP_ISSUE_LIMIT = 500;
  * 오래된 이슈부터 집합에서 빠지고, 그 이슈를 가리키는 옛 시장 글의 링크는 닫힌다(404로 가는 링크보다 낫다).
  */
 const PUBLIC_SLUGS_LIMIT = 2000;
+
+/**
+ * 이슈 목록(`/market/issues`와 월별 보관함, 사이트맵의 보관함 줄)의 수명(1시간). 그 페이지들의 `revalidate`(3600)와 같아야 한다 —
+ * 다르면 더 짧은 쪽이 페이지 재생성 주기를 끌어내린다(`src/app/CLAUDE.md#AP-1`). 라우트 파일은 리터럴이라 이 값을 import하지 못해
+ * 테스트가 일치를 지킨다. 이슈가 공개되거나 내려가면 목록 태그가 바로 새로 굽는다.
+ */
+export const ISSUE_LIST_CACHE_SECONDS = SECONDS_PER_HOUR;
+
+/** 공개 이슈 목록을 읽는 상한. 주 2~5건이라 한참 위이고 항목이 가벼워 데이터 캐시 한도(2MB)에 든다. */
+const ISSUE_LIST_LIMIT = 1000;
 
 /** 이슈 한 건의 페이지 데이터. */
 export interface IssuePageData {
@@ -262,4 +286,109 @@ export async function loadActiveIssueSummaries(
 ): Promise<ActiveIssueSummary[]> {
     const load = await loadActiveIssuesStatic(market);
     return load.status === 'found' ? load.value : [];
+}
+
+/**
+ * 한 시장의 공개 이슈 목록(최근 마지막 기사 순, 상한 `ISSUE_LIST_LIMIT`). 인덱스(`/market/issues`)의 활성·최근 구역, 달 링크,
+ * 사이트맵의 보관함 줄이 모두 이 목록에서 나온다 — 페이지와 사이트맵이 같은 입력을 보므로 색인 판정이 갈라지지 않는다. 시장은
+ * **항상 명시**하고(캐시 키에도 들어 있다) 항목에도 `market`이 붙는다. 이슈가 없으면 빈 배열로 `found`다(캐시에 저장된다).
+ *
+ * 월별 보관함은 이 목록을 쓰지 않는다. 상한에 걸리면 옛 달이 잘려 나가므로 달마다 직접 읽는다(`loadIssueMonthStatic`).
+ */
+export const loadPublicIssueListStatic = cache(
+    (market: MarketIssueMarket): Promise<MarketIssueLoad<IssueListItem[]>> =>
+        readListThroughCache(
+            ['list', market, String(ISSUE_LIST_LIMIT)],
+            ISSUE_LIST_CACHE_SECONDS,
+            async () => {
+                const issues = await repository().listPublicSince(
+                    market,
+                    new Date(0),
+                    ISSUE_LIST_LIMIT
+                );
+                return issues.flatMap(issue => {
+                    const item = toListItem(issue, market);
+                    return item === null ? [] : [item];
+                });
+            },
+            `public issue list fetch failed (${market})`
+        )
+);
+
+/**
+ * 한 시장의 한 달 보관함: 그 달에 **처음 보도된** 공개 이슈(최근 순). 인덱스용 목록(`loadPublicIssueListStatic`)은 상한이 있어 이슈가
+ * 쌓이면 가장 오래된 달부터 잘리는데, 보관함이 그 목록에서 달을 거르면 옛 보관함이 조용히 비게 된다. 그래서 달마다 범위를 직접
+ * 읽는다(시장 글의 `loadMonthArticlesStatic`과 같은 방식). 달은 UTC 기준이다(`firstSeen`이 UTC 시각이다). `react.cache`가 인자의
+ * 동일성으로 묶으므로 달은 객체가 아니라 숫자로 받는다(메타데이터와 페이지가 한 읽기를 나눈다). 이슈가 없으면 빈 배열로 `found`다.
+ */
+export const loadIssueMonthStatic = cache(
+    (
+        market: MarketIssueMarket,
+        year: number,
+        month: number
+    ): Promise<MarketIssueLoad<IssueListItem[]>> => {
+        const archive: ArchiveMonth = { year, month };
+        const { start, end } = archiveMonthRange(archive);
+        return readListThroughCache(
+            [
+                'month',
+                market,
+                archiveMonthKey(archive),
+                String(ISSUE_LIST_LIMIT),
+            ],
+            ISSUE_LIST_CACHE_SECONDS,
+            async () => {
+                const issues = await repository().listPublicFirstSeenBetween(
+                    market,
+                    new Date(`${start}T00:00:00Z`),
+                    new Date(`${end}T00:00:00Z`),
+                    ISSUE_LIST_LIMIT
+                );
+                return issues.flatMap(issue => {
+                    const item = toListItem(issue, market);
+                    return item === null ? [] : [item];
+                });
+            },
+            `issue month fetch failed (${market}:${archiveMonthKey(archive)})`
+        );
+    }
+);
+
+/**
+ * 두 시장의 읽기를 하나로 합친다: 모두 `found`면 항목을 시장 순서(`MARKET_ISSUE_MARKETS`: 미국, 한국)대로 이어 `found`, 하나라도
+ * `degraded`면 `degraded`다. 한 시장만 빠진 화면은 이슈가 사라진 것처럼 읽히고 그 모습이 재생성 주기 동안 굳으므로, 페이지·사이트맵·
+ * RSS가 같은 입력(전부 또는 읽기 실패)을 보게 한다. 한국 이슈가 아직 없으면(플래그가 꺼진 동안) 그 시장은 빈 배열의 `found`다.
+ */
+function mergeMarketLoads(
+    loads: readonly MarketIssueLoad<IssueListItem[]>[]
+): MarketIssueLoad<IssueListItem[]> {
+    const items: IssueListItem[] = [];
+    for (const load of loads) {
+        if (load.status !== 'found') return { status: 'degraded' };
+        items.push(...load.value);
+    }
+    return { status: 'found', value: items };
+}
+
+/** 두 시장의 공개 이슈 목록(미국 먼저). 인덱스·사이트맵·RSS가 읽는다. 항목마다 `market`이 있다. */
+export async function loadAllPublicIssueListStatic(): Promise<
+    MarketIssueLoad<IssueListItem[]>
+> {
+    return mergeMarketLoads(
+        await Promise.all(MARKET_ISSUE_MARKETS.map(loadPublicIssueListStatic))
+    );
+}
+
+/** 두 시장의 한 달 보관함(미국 먼저). 월별 보관함 페이지가 읽는다. */
+export async function loadAllIssueMonthStatic(
+    year: number,
+    month: number
+): Promise<MarketIssueLoad<IssueListItem[]>> {
+    return mergeMarketLoads(
+        await Promise.all(
+            MARKET_ISSUE_MARKETS.map(market =>
+                loadIssueMonthStatic(market, year, month)
+            )
+        )
+    );
 }

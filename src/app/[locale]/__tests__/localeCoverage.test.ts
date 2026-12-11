@@ -21,15 +21,22 @@ function collectPages(dir: string, acc: string[] = []): string[] {
 
 const PAGES = collectPages(APP_DIR);
 
-/** 페이지가 `@/app/[locale]/<route>/_lib/<name>Metadata`로 위임한 헬퍼 모듈의 경로 접미사. */
+/**
+ * 페이지가 `@/app/[locale]/<route>/_lib/<name>Metadata`(또는 메타데이터와 본문을 함께 두는 `<name>Route`)로 위임한 헬퍼 모듈의
+ * 경로 접미사.
+ */
 const METADATA_HELPER_IMPORT =
-    /from '@\/app\/\[locale\]\/([^']*\/_lib\/[A-Za-z]+Metadata)'/g;
+    /from '@\/app\/\[locale\]\/([^']*\/_lib\/[A-Za-z]+(?:Metadata|Route))'/g;
 
 /** 페이지의 `_lib/*Metadata` 임포트에서 유도한 헬퍼 경로를 돌려준다(존재 여부는 확인하지 않는다 — `sourceWithMetadataHelpers`가 단언한다). */
 function metadataHelperPaths(source: string): string[] {
-    return [...source.matchAll(METADATA_HELPER_IMPORT)].map(match =>
-        join(APP_DIR, `${match[1]}.ts`)
-    );
+    return [...source.matchAll(METADATA_HELPER_IMPORT)].map(match => {
+        const base = join(APP_DIR, `${match[1]}`);
+        // 헬퍼는 `.ts`이거나 JSX를 함께 두는 `.tsx`다. 둘 다 없으면 `.ts` 경로를 돌려줘 존재 단언이 실패하게 한다.
+        return existsSync(`${base}.tsx`) && !existsSync(`${base}.ts`)
+            ? `${base}.tsx`
+            : `${base}.ts`;
+    });
 }
 
 /** 페이지 소스 + 위임한 메타데이터 헬퍼 소스. 헬퍼 파일이 없으면 실패한다. */
@@ -182,7 +189,7 @@ describe('로케일 커버리지', () => {
         // `fear-greed/fearGreedRoute`, `market/marketMetadata`, `_legal/legalPolicy`).
         // 같은 라우트의 `_lib/*Metadata` 헬퍼로 위임한 페이지는 그 헬퍼 소스까지 합쳐서 본다.
         expect(sourceWithMetadataHelpers(page)).toMatch(
-            /localeAlternatesFrom|localeAlternates\(|symbolMetadataFromSeo\(|buildHubMetadata\(|fearGreedMetadata\(|marketMetadata\(|legalPolicyMetadata\(/
+            /localeAlternatesFrom|localeAlternates\(|symbolMetadataFromSeo\(|buildHubMetadata\(|buildDailyMetadata\(|fearGreedMetadata\(|marketMetadata\(|legalPolicyMetadata\(/
         );
     });
 

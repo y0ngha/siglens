@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, lt, sql } from 'drizzle-orm';
 import type {
     MarketArticleKindValue,
     MarketArticleMarketValue,
@@ -21,9 +21,11 @@ import {
     US_CLOSE_KO_SCOPE,
     type KrCloseArticleRecord,
     type KrPreopenArticleRecord,
+    type MarketArticleAdjacent,
     type MarketArticleIndexEntry,
     type MarketArticleKey,
     type MarketArticleListItem,
+    type MarketArticleMonthCount,
     type MarketArticleRecord,
     type MarketArticleScope,
     type MarketArticleUpsertInput,
@@ -95,6 +97,30 @@ export interface MarketArticleRepository {
         scope?: MarketArticleScope
     ): Promise<MarketArticleIndexEntry[]>;
     /**
+     * 같은 시장·같은 종류에서 `sessionDate` 바로 앞과 바로 뒤의 **색인 대상** 글(`published`이고 `indexable`). 글 페이지의
+     * "이전·다음 시황" 링크가 읽는다 — 색인 대상이 아닌 글(표만 있는 글, 실패)은 건너뛰고 그다음 글을 잇는다. `scope`의 언어
+     * (한국어)만 본다. 없는 쪽은 `null`이다.
+     */
+    findAdjacentIndexable(
+        scope: MarketArticleScope,
+        sessionDate: string
+    ): Promise<MarketArticleAdjacent>;
+    /**
+     * 한 시장의 세션 날짜가 `[startDate, endDate)`인 한국어 `published`·`data_only` 글(마감·개장 전 모두, 세션 날짜 역순, 같은
+     * 날이면 마감 글이 먼저). 표 스냅샷을 뺀 가벼운 행이다. 월별 보관함이 읽는다.
+     */
+    listByDateRange(
+        market: MarketArticleMarketValue,
+        startDate: string,
+        endDate: string
+    ): Promise<MarketArticleListItem[]>;
+    /**
+     * 한 시장의 달별 글 수(최근 달이 먼저). 월별 보관함 링크와 사이트맵이 읽는다. 한국어 `published`·`data_only` 글만 센다.
+     */
+    listMonthCounts(
+        market: MarketArticleMarketValue
+    ): Promise<MarketArticleMonthCount[]>;
+    /**
      * 같은 키가 있으면 갱신한다(크론이 두 번 불려도 한 행). **발행된 글을 `data_only`·`failed`로 되돌리지 않는다**:
      * 늦게 끝난 실패 경로가 성공을 덮으면 색인된 글이 사라진다. 쓰지 않았으면 `false`다.
      */
@@ -114,6 +140,29 @@ export interface MarketArticleRepository {
 
 /** 허브·유사도 비교에 보이는 상태. */
 const LISTED_STATUSES = ['published', 'data_only'] as const;
+
+/** 목록 행의 열: 표 스냅샷(`data`)과 검증 기록을 뺀 가벼운 행(`MarketArticleListItem`). */
+const LIST_COLUMNS = {
+    id: marketArticles.id,
+    kind: marketArticles.kind,
+    market: marketArticles.market,
+    slug: marketArticles.slug,
+    sessionDate: marketArticles.sessionDate,
+    locale: marketArticles.locale,
+    title: marketArticles.title,
+    summary: marketArticles.summary,
+    narrative: marketArticles.narrative,
+    status: marketArticles.status,
+    model: marketArticles.model,
+    promptVersion: marketArticles.promptVersion,
+    indexable: marketArticles.indexable,
+    attempts: marketArticles.attempts,
+    publishedAt: marketArticles.publishedAt,
+    updatedAt: marketArticles.updatedAt,
+} as const;
+
+/** 달별 집계의 달 키(`YYYY-MM`). 형식을 `sql.raw`로 박아 select와 group by가 같은 식(같은 매개변수 없이)이 되게 한다. */
+const MONTH_EXPRESSION = sql<string>`to_char(${marketArticles.sessionDate}, ${sql.raw("'YYYY-MM'")})`;
 
 function scopeFilter(scope: MarketArticleScope) {
     return and(
@@ -214,24 +263,7 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
         const rows = await withRetry(
             () =>
                 this.db
-                    .select({
-                        id: marketArticles.id,
-                        kind: marketArticles.kind,
-                        market: marketArticles.market,
-                        slug: marketArticles.slug,
-                        sessionDate: marketArticles.sessionDate,
-                        locale: marketArticles.locale,
-                        title: marketArticles.title,
-                        summary: marketArticles.summary,
-                        narrative: marketArticles.narrative,
-                        status: marketArticles.status,
-                        model: marketArticles.model,
-                        promptVersion: marketArticles.promptVersion,
-                        indexable: marketArticles.indexable,
-                        attempts: marketArticles.attempts,
-                        publishedAt: marketArticles.publishedAt,
-                        updatedAt: marketArticles.updatedAt,
-                    })
+                    .select(LIST_COLUMNS)
                     .from(marketArticles)
                     .where(
                         and(
@@ -241,6 +273,87 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
                     )
                     .orderBy(desc(marketArticles.sessionDate))
                     .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.map(toArticleListItem);
+    }
+
+    async findAdjacentIndexable(
+        scope: MarketArticleScope,
+        sessionDate: string
+    ): Promise<MarketArticleAdjacent> {
+        const columns = {
+            kind: marketArticles.kind,
+            market: marketArticles.market,
+            slug: marketArticles.slug,
+            sessionDate: marketArticles.sessionDate,
+        };
+        const indexable = and(
+            scopeFilter(scope),
+            eq(marketArticles.status, 'published'),
+            eq(marketArticles.indexable, true)
+        );
+        const [[previous], [next]] = await Promise.all([
+            withRetry(
+                () =>
+                    this.db
+                        .select(columns)
+                        .from(marketArticles)
+                        .where(
+                            and(
+                                indexable,
+                                lt(marketArticles.sessionDate, sessionDate)
+                            )
+                        )
+                        .orderBy(desc(marketArticles.sessionDate))
+                        .limit(1),
+                DB_TRANSIENT_RETRY
+            ),
+            withRetry(
+                () =>
+                    this.db
+                        .select(columns)
+                        .from(marketArticles)
+                        .where(
+                            and(
+                                indexable,
+                                gt(marketArticles.sessionDate, sessionDate)
+                            )
+                        )
+                        .orderBy(asc(marketArticles.sessionDate))
+                        .limit(1),
+                DB_TRANSIENT_RETRY
+            ),
+        ]);
+        return { previous: previous ?? null, next: next ?? null };
+    }
+
+    async listByDateRange(
+        market: MarketArticleMarketValue,
+        startDate: string,
+        endDate: string
+    ): Promise<MarketArticleListItem[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select(LIST_COLUMNS)
+                    .from(marketArticles)
+                    .where(
+                        and(
+                            eq(marketArticles.market, market),
+                            eq(marketArticles.locale, 'ko'),
+                            inArray(marketArticles.status, [
+                                ...LISTED_STATUSES,
+                            ]),
+                            gte(marketArticles.sessionDate, startDate),
+                            lt(marketArticles.sessionDate, endDate)
+                        )
+                    )
+                    // `kind`의 사전순이 곧 마감(`close`)이 개장 전(`preopen`)보다 앞이다(같은 날 마감 글이 나중에 나온 글).
+                    .orderBy(
+                        desc(marketArticles.sessionDate),
+                        asc(marketArticles.kind)
+                    ),
             DB_TRANSIENT_RETRY
         );
         return rows.map(toArticleListItem);
@@ -284,6 +397,43 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
             DB_TRANSIENT_RETRY
         );
         return rows.map(toArticleListItem);
+    }
+
+    async listMonthCounts(
+        market: MarketArticleMarketValue
+    ): Promise<MarketArticleMonthCount[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select({
+                        month: MONTH_EXPRESSION,
+                        total: sql<number>`count(*)::int`,
+                        indexable: sql<number>`(count(*) filter (where ${marketArticles.status} = 'published' and ${marketArticles.indexable}))::int`,
+                        lastChangedAt: sql<
+                            Date | string | null
+                        >`max(greatest(${marketArticles.publishedAt}, ${marketArticles.updatedAt})) filter (where ${marketArticles.status} = 'published' and ${marketArticles.indexable})`,
+                    })
+                    .from(marketArticles)
+                    .where(
+                        and(
+                            eq(marketArticles.market, market),
+                            eq(marketArticles.locale, 'ko'),
+                            inArray(marketArticles.status, [...LISTED_STATUSES])
+                        )
+                    )
+                    .groupBy(MONTH_EXPRESSION)
+                    .orderBy(desc(MONTH_EXPRESSION)),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.map(row => ({
+            month: row.month,
+            total: row.total,
+            indexable: row.indexable,
+            lastChangedAt:
+                row.lastChangedAt === null
+                    ? null
+                    : new Date(row.lastChangedAt).toISOString(),
+        }));
     }
 
     async listWeeklyRows(sinceDate: string): Promise<MarketArticleWeeklyRow[]> {

@@ -1,11 +1,31 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import type { DashboardScope } from '@/shared/config/dashboardScope';
-import { rssAlternateTypes } from '@/shared/config/rssFeed';
+import {
+    isMarketReportEnabled,
+    isMarketReportKrEnabled,
+} from '@/shared/config/marketArticle';
+import {
+    marketRssAlternateTypes,
+    rssAlternateTypes,
+} from '@/shared/config/rssFeed';
+import type { Locale } from '@/shared/i18n/locales';
 import { resolveLocale } from '@/shared/i18n/locales';
 import { buildHubMetadata } from '@/shared/lib/seoAlternates';
 import { marketCopyFor } from './copy';
 import { loadMarketSignals } from './loadMarketSignals';
+
+/**
+ * RSS 발견 링크. 시장 글이 켜진 시장은 시장 전용 피드(`/rss/market.xml`)를 건다 — `/rss.xml`은 그 시장의 허브 브리핑 항목을 뺀다
+ * (`supersededHubSurfaces`와 같은 스위치). 꺼진 시장은 허브 브리핑이 `/rss.xml`에 남으므로 거기를 건다.
+ */
+function rssTypesFor(scopeId: DashboardScope['id'], locale: Locale) {
+    const marketFeed =
+        scopeId === 'kr' ? isMarketReportKrEnabled() : isMarketReportEnabled();
+    return marketFeed
+        ? marketRssAlternateTypes(locale)
+        : rssAlternateTypes(locale);
+}
 
 /**
  * `/market`·`/market/kr`의 `generateMetadata` 본체. 두 라우트는 scope만 다르다.
@@ -32,6 +52,6 @@ export async function marketMetadata(
         description: copy.description,
         keywords: copy.keywords,
         degraded,
-        alternateTypes: rssAlternateTypes(locale),
+        alternateTypes: rssTypesFor(scope.id, locale),
     });
 }

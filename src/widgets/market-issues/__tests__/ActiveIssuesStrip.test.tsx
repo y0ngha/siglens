@@ -31,9 +31,11 @@ describe('ActiveIssuesStrip', () => {
         );
 
         const links = screen.getAllByRole('link');
+        // 이슈 줄 둘 뒤에 인덱스로 가는 "전체 보기" 링크가 하나 붙는다.
         expect(links.map(link => link.getAttribute('href'))).toEqual([
             '/market/issues/issue-1-20261210',
             '/market/issues/issue-2-20261210',
+            '/market/issues',
         ]);
         expect(
             within(links[0] as HTMLElement).getByText('이슈 제목 1')
@@ -58,7 +60,47 @@ describe('ActiveIssuesStrip', () => {
             <ActiveIssuesStrip issues={summaries(5)} variant="card" />
         );
 
-        expect(screen.getAllByRole('link')).toHaveLength(3);
+        // 이슈 줄 3개와 "전체 보기" 링크 하나.
+        expect(screen.getAllByRole('link')).toHaveLength(4);
+    });
+
+    it('목록 아래에 주요 이슈 전체 보기 링크를 둔다(인덱스로 가는 길)', () => {
+        renderWithIntl(
+            <ActiveIssuesStrip issues={summaries(1)} variant="card" />
+        );
+
+        const all = screen.getByRole('link', {
+            name: new RegExp(copy.viewAll),
+        });
+        expect(all).toHaveAttribute('href', '/market/issues');
+    });
+
+    it('showAllLink가 거짓이면 전체 보기 링크를 두지 않는다', () => {
+        renderWithIntl(
+            <ActiveIssuesStrip
+                issues={summaries(1)}
+                variant="card"
+                showAllLink={false}
+            />
+        );
+
+        expect(
+            screen.queryByRole('link', { name: new RegExp(copy.viewAll) })
+        ).not.toBeInTheDocument();
+        expect(screen.getAllByRole('link')).toHaveLength(1);
+    });
+
+    it('전체 보기 링크 문구는 화면 로케일을 따른다', () => {
+        renderWithIntl(
+            <ActiveIssuesStrip issues={summaries(1)} variant="card" />,
+            { locale: 'en' }
+        );
+
+        expect(
+            screen.getByRole('link', {
+                name: new RegExp(en.widgets['market-issues'].strip.viewAll),
+            })
+        ).toHaveAttribute('href', '/en/market/issues');
     });
 
     it('제목과 요약은 한국어 원문이라 lang="ko"를 달고, 머리말은 화면 로케일을 따른다', () => {
@@ -142,7 +184,8 @@ describe('ActiveIssuesStrip', () => {
             <ActiveIssuesStrip issues={summaries(1)} variant="card" />
         );
 
-        expect(Object.keys(copy)).toEqual(['heading']);
+        // 머리글 문구는 제목 하나뿐이고, 나머지 하나는 인덱스로 가는 링크 문구다.
+        expect(Object.keys(copy)).toEqual(['heading', 'viewAll']);
         expect(container.querySelector('section > p')).toBeNull();
         expect(screen.getAllByRole('heading')).toHaveLength(1);
     });

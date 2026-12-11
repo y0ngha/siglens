@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
     MARKET_DAILY_PATH,
     marketDailyArticlePath,
+    marketDailyMarketHubPath,
+    marketDailyMonthPath,
+    parseArchiveMonthParams,
     marketDailyKrArticlePath,
     marketDailyKrPreopenPath,
     marketDailyPathOf,
@@ -140,5 +143,66 @@ describe('parseArticleDateParam: 한국 글은 KST 날짜로 오늘을 잰다', 
 
     it('시장을 생략하면 미국 기준이다', () => {
         expect(parseArticleDateParam('2026-12-11', kstMorning)).toBeNull();
+    });
+});
+
+describe('시장별 허브와 월별 보관함 경로', () => {
+    it('시장 허브는 /market/daily/<시장>이다', () => {
+        expect(marketDailyMarketHubPath('us')).toBe('/market/daily/us');
+        expect(marketDailyMarketHubPath('kr')).toBe('/market/daily/kr');
+    });
+
+    it('월별 보관함은 시장 허브 아래 연과 두 자리 월이다', () => {
+        expect(marketDailyMonthPath('us', { year: 2026, month: 12 })).toBe(
+            '/market/daily/us/2026/12'
+        );
+        expect(marketDailyMonthPath('kr', { year: 2027, month: 3 })).toBe(
+            '/market/daily/kr/2027/03'
+        );
+    });
+});
+
+describe('parseArchiveMonthParams', () => {
+    const NOW = new Date('2027-02-15T12:00:00Z');
+
+    it('글이 있을 수 있는 달(가장 이른 달부터 이번 달까지)은 받는다', () => {
+        expect(parseArchiveMonthParams('2026', '12', NOW)).toEqual({
+            year: 2026,
+            month: 12,
+        });
+        expect(parseArchiveMonthParams('2027', '02', NOW)).toEqual({
+            year: 2027,
+            month: 2,
+        });
+    });
+
+    it('미래의 달은 거절한다(이번 달 다음 달부터)', () => {
+        expect(parseArchiveMonthParams('2027', '03', NOW)).toBeNull();
+        expect(parseArchiveMonthParams('2028', '01', NOW)).toBeNull();
+    });
+
+    it('가장 이른 달보다 앞선 달은 거절한다', () => {
+        expect(parseArchiveMonthParams('2026', '11', NOW)).toBeNull();
+        expect(parseArchiveMonthParams('2025', '12', NOW)).toBeNull();
+    });
+
+    it('모양이 틀리면 거절한다(한 자리 월, 범위 밖 월, 숫자가 아닌 값)', () => {
+        expect(parseArchiveMonthParams('2026', '1', NOW)).toBeNull();
+        expect(parseArchiveMonthParams('2027', '00', NOW)).toBeNull();
+        expect(parseArchiveMonthParams('2027', '13', NOW)).toBeNull();
+        expect(parseArchiveMonthParams('26', '12', NOW)).toBeNull();
+        expect(parseArchiveMonthParams('2026-12', '12', NOW)).toBeNull();
+        expect(parseArchiveMonthParams('abcd', '12', NOW)).toBeNull();
+    });
+
+    it('한국 시장은 KST 날짜로 이번 달을 잰다(UTC 월말 저녁은 한국에서 다음 달이다)', () => {
+        const utcLateJanuary = new Date('2027-01-31T20:00:00Z');
+
+        expect(
+            parseArchiveMonthParams('2027', '02', utcLateJanuary, 'kr')
+        ).toEqual({ year: 2027, month: 2 });
+        expect(
+            parseArchiveMonthParams('2027', '02', utcLateJanuary, 'us')
+        ).toBeNull();
     });
 });

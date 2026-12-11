@@ -1,7 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 import { Fragment } from 'react';
 import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
-import type { PreopenArticleRecord } from '@/entities/market-article/model';
+import type {
+    MarketArticleAdjacent,
+    PreopenArticleRecord,
+} from '@/entities/market-article/model';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard';
 import {
@@ -31,6 +34,7 @@ import { preopenAskQuestions } from './lib/buildAskQuestions';
 import { buildExpectationRows } from './lib/buildExpectationRows';
 import { referencedSources } from './lib/referencedSources';
 import { ArticleSection as Section } from './ui/ArticleSection';
+import { ArticleSiblingNav } from './ui/ArticleSiblingNav';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
 import {
     RelatedGuidesSection,
@@ -42,6 +46,8 @@ interface MarketPreopenArticlePageProps {
     readonly article: PreopenArticleRecord;
     /** 오늘 일정의 지표 이름이 맞는, 가이드에 공개된 용어 해설(라우트가 카탈로그로 확인한다). 없으면 구역이 없다. */
     readonly relatedGuides?: readonly RelatedGuideLink[];
+    /** 같은 시장·같은 종류의 이전·다음 글(색인 대상만). 라우트가 읽지 못했으면 생략하고 링크 구역이 없다. */
+    readonly adjacent?: MarketArticleAdjacent;
 }
 
 /**
@@ -67,6 +73,7 @@ export async function MarketPreopenArticlePage({
     locale,
     article,
     relatedGuides = [],
+    adjacent,
 }: MarketPreopenArticlePageProps) {
     const t = await getTranslations({
         locale: DEFAULT_LOCALE,
@@ -340,6 +347,11 @@ export async function MarketPreopenArticlePage({
                         {t('linkNews')} <span aria-hidden="true">→</span>
                     </Link>
                 </nav>
+
+                {/* 같은 시장·같은 종류의 이웃한 글로 잇는다. 라우트가 색인 대상 글만 찾아 넘기고, 못 읽었으면 생략한다. */}
+                {adjacent !== undefined && (
+                    <ArticleSiblingNav adjacent={adjacent} kind="preopen" />
+                )}
             </article>
 
             {/* 질문은 그날 글에 맞춰 채워진다. `<article>` 밖의 크롬 문구라 화면 로케일 라벨을 쓴다. */}

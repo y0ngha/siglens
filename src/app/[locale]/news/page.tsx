@@ -31,6 +31,7 @@ import { JsonLd } from '@/shared/ui/JsonLd';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
+import { AllIssuesLink } from '@/widgets/market-issues/AllIssuesLink';
 import { CategoryCard } from '@/widgets/news-hub/CategoryCard';
 import { fetchCategoryDigestLines } from './_lib/categoryDigests';
 import { fetchCategoryPreviews } from './_lib/categoryPreviews';
@@ -200,6 +201,8 @@ export default async function NewsHubPage({ params }: NewsHubRouteProps) {
                     variant="card"
                     headingId="news-hub-active-issues"
                 />
+                {/* 띠가 없는 날에도 이슈 인덱스로 가는 길은 열어 둔다(고아 페이지 금지, `AP-4`). 띠가 있으면 띠 안에 같은 링크가 있다. */}
+                {activeIssues.length === 0 && <AllIssuesLink />}
                 {/* 뉴스를 본 사람이 이어서 읽을 곳: 가장 최근 마감 시황 글. 글이 없으면 자리도 없다. */}
                 {latestArticle !== null && (
                     <div className={SURFACE_CARD_INSET}>

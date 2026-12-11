@@ -38,6 +38,7 @@ import { SignalTypeGuide } from '@/widgets/dashboard/SignalTypeGuide';
 import { MARKET_SECTION_IDS } from '@/widgets/dashboard/utils/marketSectionIds';
 import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
+import { AllIssuesLink } from '@/widgets/market-issues/AllIssuesLink';
 import { SignalHubLinks } from '@/widgets/signal-hubs/SignalHubLinks';
 import { buildMarketItemListJsonLd } from './_lib/marketItemListJsonLd';
 import { buildMarketDehydratedSeed } from './_lib/marketSeed';
@@ -349,6 +350,12 @@ export async function MarketRouteBody({
                             variant="card"
                             headingId="market-active-issues-heading"
                         />
+                    </div>
+                )}
+                {/* 띠가 없는 날에도 이슈 인덱스로 가는 길은 열어 둔다(고아 페이지 금지, `AP-4`). 띠가 있으면 띠 안에 같은 링크가 있다. 인덱스는 두 시장을 모두 싣는다. */}
+                {activeIssues.length === 0 && (
+                    <div className="page-container pb-8">
+                        <AllIssuesLink />
                     </div>
                 )}
                 <MarketSignalHubLinks />

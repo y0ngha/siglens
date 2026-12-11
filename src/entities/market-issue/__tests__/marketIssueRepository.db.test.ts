@@ -2326,6 +2326,83 @@ describe.skipIf(!URL)(
                 });
             });
 
+            describe('listPublicFirstSeenBetween', () => {
+                const at = (iso: string) => new Date(iso);
+                const seed = (
+                    slug: string,
+                    firstSeen: string,
+                    overrides: Partial<MarketIssueUpsertInput> = {}
+                ) =>
+                    repo.upsertIssue(
+                        published(slug, {
+                            firstSeen: at(firstSeen),
+                            lastSeen: at('2026-12-10T08:00:00Z'),
+                            summaryKo: '요약이에요.',
+                            verification: verified(),
+                            ...overrides,
+                        })
+                    );
+
+                it('처음 보도된 시각이 [start, end)인 이슈만 최근 순으로 읽는다(끝은 포함하지 않는다)', async () => {
+                    await seed('before-20261130', '2026-11-30T23:59:59Z');
+                    await seed('first-20261201', '2026-12-01T00:00:00Z');
+                    await seed('mid-20261205', '2026-12-05T12:00:00Z');
+                    await seed('next-20270101', '2027-01-01T00:00:00Z');
+
+                    const items = await repo.listPublicFirstSeenBetween(
+                        'us',
+                        at('2026-12-01T00:00:00Z'),
+                        at('2027-01-01T00:00:00Z'),
+                        10
+                    );
+
+                    expect(items.map(issue => issue.slug)).toEqual([
+                        'mid-20261205',
+                        'first-20261201',
+                    ]);
+                });
+
+                it('마지막 기사가 아니라 처음 보도된 달로 가른다(이어진 이슈는 처음 달에 남는다)', async () => {
+                    await seed('carried-20261130', '2026-11-30T20:00:00Z', {
+                        lastSeen: at('2026-12-02T08:00:00Z'),
+                    });
+
+                    await expect(
+                        repo.listPublicFirstSeenBetween(
+                            'us',
+                            at('2026-12-01T00:00:00Z'),
+                            at('2027-01-01T00:00:00Z'),
+                            10
+                        )
+                    ).resolves.toEqual([]);
+                });
+
+                it('다른 시장 이슈, 후보, 미검증은 읽지 않고 limit를 지킨다', async () => {
+                    await seed('kr-20261205', '2026-12-05T00:00:00Z', {
+                        market: 'kr',
+                    });
+                    await seed('cand-20261205', '2026-12-05T00:00:00Z', {
+                        status: 'candidate',
+                    });
+                    await seed('unver-20261205', '2026-12-05T00:00:00Z', {
+                        verification: unverified(),
+                    });
+                    await seed('a-20261203', '2026-12-03T00:00:00Z');
+                    await seed('b-20261204', '2026-12-04T00:00:00Z');
+
+                    const items = await repo.listPublicFirstSeenBetween(
+                        'us',
+                        at('2026-12-01T00:00:00Z'),
+                        at('2027-01-01T00:00:00Z'),
+                        1
+                    );
+
+                    expect(items.map(issue => issue.slug)).toEqual([
+                        'b-20261204',
+                    ]);
+                });
+            });
+
             describe('listWeeklyActivity', () => {
                 const statusOf = (
                     slug: string

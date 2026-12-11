@@ -32,6 +32,7 @@ import {
     FIXTURE_AS_OF,
 } from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
 import { buildExpectationsDisplay } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
+import { MARKET_RSS_FEED_URL } from '@/shared/config/rssFeed';
 import { SITE_URL } from '@/shared/lib/seo';
 import { INDEXABLE_PAGE_ROBOTS } from '@/shared/test-utils/indexablePageRobots';
 import { MarketExpectationsPage } from '@/views/market-expectations/MarketExpectationsPage';
@@ -125,6 +126,34 @@ describe('시장 기대 라우트 - 메타데이터', () => {
 
         expect(robotsOf(metadata)).toMatchObject({ index: false });
         expect(metadata.alternates?.canonical).toBe(URL);
+    });
+});
+
+describe('시장 기대 라우트 - RSS 발견 링크', () => {
+    it('색인 대상 한국어 화면에는 시장 전용 피드 링크를 걸고 canonical은 그대로다', async () => {
+        const metadata = await generateMetadata(params());
+
+        expect(metadata.alternates?.types).toEqual({
+            'application/rss+xml': MARKET_RSS_FEED_URL,
+        });
+        expect(metadata.alternates?.canonical).toBe(URL);
+    });
+
+    it.each([
+        ['구역이 3개 미만', () => load('found', THIN_PAGE)],
+        ['값이 없다', () => load('missing')],
+    ])('%s(noindex): 걸지 않는다', async (_label, arrange) => {
+        arrange();
+
+        expect(
+            (await generateMetadata(params())).alternates
+        ).not.toHaveProperty('types');
+    });
+
+    it('다른 로케일에는 걸지 않는다', async () => {
+        expect(
+            (await generateMetadata(params('en'))).alternates
+        ).not.toHaveProperty('types');
     });
 });
 

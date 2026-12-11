@@ -8,6 +8,7 @@ import {
 } from '@/app/api/rss/_lib/buildRssItem';
 import { loadDeclaredUrls } from '@/app/api/rss/_lib/loadDeclaredUrls';
 import { loadMarketArticleRssItems } from '@/app/api/rss/_lib/loadMarketArticleRssItems';
+import { supersededHubSurfaces } from '@/app/api/rss/_lib/supersededHubSurfaces';
 import { rssSources } from '@/app/api/rss/sources';
 import {
     SITEMAP_CACHE_CONTROL,
@@ -57,9 +58,12 @@ export async function GET(request: Request): Promise<Response> {
         });
     }
     // 항목을 낼 수 있는 소스만 센다 — 경로가 없거나 정적 sitemap에 없는 허브는 설계상
-    // 빠지는 것이라 피드가 "줄었다"고 볼 수 없다.
-    const eligible = rssSources().filter(source =>
-        isEligibleRssSource(source, declaredUrls)
+    // 빠지는 것이라 피드가 "줄었다"고 볼 수 없다. 시장 글이 켜진 시장의 허브 브리핑도 설계상 빠진다(시장 전용 피드가 맡는다).
+    const superseded = supersededHubSurfaces();
+    const eligible = rssSources().filter(
+        source =>
+            !superseded.has(source.surface) &&
+            isEligibleRssSource(source, declaredUrls)
     );
     const settled = await Promise.all(
         eligible.map(source =>

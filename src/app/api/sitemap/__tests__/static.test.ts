@@ -151,365 +151,48 @@ describe('GET /api/sitemap/static', () => {
         );
     });
 
-    describe('시장 글(/market/daily)', () => {
-        const ENTRIES = [
-            {
-                kind: 'close',
-                slug: '2026-12-09',
-                sessionDate: '2026-12-09',
-                publishedAt: '2026-12-09T21:41:07.123Z',
-                updatedAt: '2026-12-09T21:41:07.500Z',
-            },
-            {
-                kind: 'close',
-                slug: '2026-12-08',
-                sessionDate: '2026-12-08',
-                publishedAt: '2026-12-08T21:40:00.000Z',
-                updatedAt: '2026-12-08T21:40:30.000Z',
-            },
-        ];
+    describe('시장 콘텐츠는 시장 sitemap(/sitemap-market.xml)이 맡는다', () => {
+        const xmlEntries = () =>
+            mockToUrlSetXml.mock.calls.find(Boolean)?.[0] ?? [];
 
-        function xmlEntries() {
-            return mockToUrlSetXml.mock.calls.find(Boolean)?.[0] ?? [];
-        }
-
-        it('색인 대상 글을 정적 엔트리 뒤에 싣고, 허브가 글보다 먼저이며 lastmod는 가장 최근 글의 변경 시각이다', async () => {
+        it('시장 글·이슈·시장 기대가 있어도 정적 sitemap에는 싣지 않고 읽지도 않는다', async () => {
             mockBuildStaticEntries.mockReturnValue([]);
             marketArticles.load.mockResolvedValue({
-                status: 'found',
-                value: ENTRIES,
-            });
-
-            await GET(mainHostRequest());
-
-            const entries = xmlEntries();
-            expect(entries.map(entry => entry.url)).toEqual([
-                'https://siglens.io/market/daily',
-                'https://siglens.io/market/daily/us/2026-12-09',
-                'https://siglens.io/market/daily/us/2026-12-08',
-            ]);
-            expect(entries[0]?.lastModified).toEqual(
-                new Date('2026-12-09T21:41:07.500Z')
-            );
-        });
-
-        it('장 시작 전 글도 마감 글 뒤에 /preopen 주소로 싣고 허브 lastmod는 둘 중 늦은 쪽이다', async () => {
-            mockBuildStaticEntries.mockReturnValue([]);
-            marketArticles.load.mockResolvedValue({
-                status: 'found',
-                value: ENTRIES,
-            });
-            marketArticles.loadPreopen.mockResolvedValue({
-                status: 'found',
-                value: [
-                    {
-                        kind: 'preopen',
-                        slug: '2026-12-10',
-                        sessionDate: '2026-12-10',
-                        publishedAt: '2026-12-10T13:21:00.000Z',
-                        updatedAt: '2026-12-10T13:21:30.000Z',
-                    },
-                ],
-            });
-
-            await GET(mainHostRequest());
-
-            const entries = xmlEntries();
-            expect(entries.map(entry => entry.url)).toEqual([
-                'https://siglens.io/market/daily',
-                'https://siglens.io/market/daily/us/2026-12-09',
-                'https://siglens.io/market/daily/us/2026-12-08',
-                'https://siglens.io/market/daily/us/2026-12-10/preopen',
-            ]);
-            expect(entries[0]?.lastModified).toEqual(
-                new Date('2026-12-10T13:21:30.000Z')
-            );
-        });
-
-        it('한국 마감·개장 전 글은 /kr/ 주소로 싣고 허브 lastmod는 가장 늦은 글이다', async () => {
-            mockBuildStaticEntries.mockReturnValue([]);
-            marketArticles.load.mockResolvedValue({
-                status: 'found',
-                value: ENTRIES,
-            });
-            marketArticles.loadKr.mockResolvedValue({
                 status: 'found',
                 value: [
                     {
                         kind: 'close',
-                        market: 'kr',
-                        slug: '2026-12-11',
-                        sessionDate: '2026-12-11',
-                        publishedAt: '2026-12-11T06:56:00.000Z',
-                        updatedAt: '2026-12-11T06:56:30.000Z',
+                        slug: '2026-12-09',
+                        sessionDate: '2026-12-09',
+                        publishedAt: '2026-12-09T21:41:07.123Z',
+                        updatedAt: '2026-12-09T21:41:07.500Z',
                     },
                 ],
             });
-            marketArticles.loadKrPreopen.mockResolvedValue({
+            marketIssues.load.mockResolvedValue({
                 status: 'found',
                 value: [
                     {
-                        kind: 'preopen',
-                        market: 'kr',
-                        slug: '2026-12-11',
-                        sessionDate: '2026-12-11',
-                        publishedAt: '2026-12-10T23:06:00.000Z',
-                        updatedAt: '2026-12-10T23:06:30.000Z',
+                        slug: 'us-ppi-2026-11-20261210',
+                        lastSeen: '2026-12-10T15:40:00.000Z',
                     },
                 ],
             });
-
-            await GET(mainHostRequest());
-
-            const entries = xmlEntries();
-            expect({
-                urls: entries.map(entry => entry.url),
-                hubLastModified: entries[0]?.lastModified,
-            }).toEqual({
-                urls: [
-                    'https://siglens.io/market/daily',
-                    'https://siglens.io/market/daily/us/2026-12-09',
-                    'https://siglens.io/market/daily/us/2026-12-08',
-                    'https://siglens.io/market/daily/kr/2026-12-11',
-                    'https://siglens.io/market/daily/kr/2026-12-11/preopen',
-                ],
-                hubLastModified: new Date('2026-12-11T06:56:30.000Z'),
-            });
-        });
-
-        it('한국 글 목록만 못 읽어도 미국 글은 그대로 싣는다', async () => {
-            mockBuildStaticEntries.mockReturnValue([]);
-            marketArticles.load.mockResolvedValue({
+            marketExpectations.load.mockResolvedValue({
                 status: 'found',
-                value: ENTRIES,
-            });
-            marketArticles.loadKr.mockResolvedValue({ status: 'degraded' });
-
-            await GET(mainHostRequest());
-
-            expect(xmlEntries().map(entry => entry.url)).toEqual([
-                'https://siglens.io/market/daily',
-                'https://siglens.io/market/daily/us/2026-12-09',
-                'https://siglens.io/market/daily/us/2026-12-08',
-            ]);
-        });
-
-        it('최근 60일 창의 시작 날짜(UTC)로 목록을 읽는다', async () => {
-            vi.useFakeTimers({ now: new Date('2026-12-10T12:00:00.000Z') });
-            try {
-                await GET(mainHostRequest());
-            } finally {
-                vi.useRealTimers();
-            }
-
-            expect(marketArticles.load).toHaveBeenCalledWith('2026-10-11');
-            expect(marketArticles.loadPreopen).toHaveBeenCalledWith(
-                '2026-10-11'
-            );
-        });
-
-        it('글이 없으면 허브도 글도 싣지 않는다(빈 허브는 noindex다)', async () => {
-            await GET(mainHostRequest());
-
-            expect(xmlEntries()).toEqual([]);
-        });
-
-        it('읽지 못하거나 로더가 던져도 sitemap은 나간다(글 목록만 빠진다)', async () => {
-            vi.spyOn(console, 'error').mockImplementation(() => undefined);
-            marketArticles.load.mockResolvedValueOnce({ status: 'degraded' });
-            const degraded = await GET(mainHostRequest());
-            expect(degraded.status).toBe(200);
-            expect(xmlEntries()).toEqual([]);
-
-            mockToUrlSetXml.mockClear();
-            marketArticles.load.mockRejectedValueOnce(new Error('cache down'));
-            const thrown = await GET(mainHostRequest());
-            expect(thrown.status).toBe(200);
-            expect(xmlEntries()).toEqual([]);
-            vi.restoreAllMocks();
-        });
-    });
-
-    describe('주요 이슈(/market/issues/*)', () => {
-        const xmlEntries = () =>
-            mockToUrlSetXml.mock.calls.find(Boolean)?.[0] ?? [];
-
-        it('색인 대상 이슈를 정적 엔트리 뒤에 싣고 lastmod는 마지막 기사 시각이다', async () => {
-            mockBuildStaticEntries.mockReturnValue([]);
-            marketIssues.load.mockImplementation(async (market: string) =>
-                market === 'kr'
-                    ? { status: 'found', value: [] }
-                    : {
-                          status: 'found',
-                          value: [
-                              {
-                                  slug: 'us-ppi-2026-11-20261210',
-                                  lastSeen: '2026-12-10T15:40:00.000Z',
-                              },
-                              {
-                                  slug: 'fomc-20261209',
-                                  lastSeen: '2026-12-09T19:00:00.000Z',
-                              },
-                          ],
-                      }
-            );
-
-            await GET(mainHostRequest());
-
-            const entries = xmlEntries();
-            expect(entries.map(entry => entry.url)).toEqual([
-                'https://siglens.io/market/issues/us-ppi-2026-11-20261210',
-                'https://siglens.io/market/issues/fomc-20261209',
-            ]);
-            expect(entries[0]?.lastModified).toEqual(
-                new Date('2026-12-10T15:40:00.000Z')
-            );
-        });
-
-        it('미국과 한국 이슈를 시장마다 읽어 마지막 기사가 늦은 순으로 합쳐 싣는다', async () => {
-            mockBuildStaticEntries.mockReturnValue([]);
-            marketIssues.load.mockImplementation(async (market: string) => ({
-                status: 'found',
-                value:
-                    market === 'kr'
-                        ? [
-                              {
-                                  slug: 'kr-bok-20261210',
-                                  lastSeen: '2026-12-10T08:00:00.000Z',
-                              },
-                          ]
-                        : [
-                              {
-                                  slug: 'us-ppi-20261210',
-                                  lastSeen: '2026-12-10T15:40:00.000Z',
-                              },
-                              {
-                                  slug: 'us-fomc-20261209',
-                                  lastSeen: '2026-12-09T19:00:00.000Z',
-                              },
-                          ],
-            }));
-
-            await GET(mainHostRequest());
-
-            expect(xmlEntries().map(entry => entry.url)).toEqual([
-                'https://siglens.io/market/issues/us-ppi-20261210',
-                'https://siglens.io/market/issues/kr-bok-20261210',
-                'https://siglens.io/market/issues/us-fomc-20261209',
-            ]);
-        });
-
-        it('한 시장을 읽지 못해도 다른 시장의 이슈는 싣는다', async () => {
-            mockBuildStaticEntries.mockReturnValue([]);
-            marketIssues.load.mockImplementation(async (market: string) =>
-                market === 'kr'
-                    ? { status: 'degraded' }
-                    : {
-                          status: 'found',
-                          value: [
-                              {
-                                  slug: 'us-ppi-20261210',
-                                  lastSeen: '2026-12-10T15:40:00.000Z',
-                              },
-                          ],
-                      }
-            );
-
-            await GET(mainHostRequest());
-
-            expect(xmlEntries().map(entry => entry.url)).toEqual([
-                'https://siglens.io/market/issues/us-ppi-20261210',
-            ]);
-        });
-
-        it('최근 90일 창의 시작 날짜(UTC)로 목록을 읽는다', async () => {
-            vi.useFakeTimers({ now: new Date('2026-12-10T12:00:00.000Z') });
-            try {
-                await GET(mainHostRequest());
-            } finally {
-                vi.useRealTimers();
-            }
-
-            expect(marketIssues.load).toHaveBeenCalledWith('us', '2026-09-11');
-            expect(marketIssues.load).toHaveBeenCalledWith('kr', '2026-09-11');
-        });
-
-        it('이슈가 없으면 아무것도 싣지 않는다', async () => {
-            await GET(mainHostRequest());
-
-            expect(xmlEntries()).toEqual([]);
-        });
-
-        it('읽지 못하거나 로더가 던져도 sitemap은 나간다(이슈 목록만 빠진다)', async () => {
-            vi.spyOn(console, 'error').mockImplementation(() => undefined);
-            marketIssues.load.mockResolvedValueOnce({ status: 'degraded' });
-            const degraded = await GET(mainHostRequest());
-            expect(degraded.status).toBe(200);
-            expect(xmlEntries()).toEqual([]);
-
-            mockToUrlSetXml.mockClear();
-            marketIssues.load.mockRejectedValueOnce(new Error('cache down'));
-            const thrown = await GET(mainHostRequest());
-            expect(thrown.status).toBe(200);
-            expect(xmlEntries()).toEqual([]);
-            vi.restoreAllMocks();
-        });
-    });
-
-    describe('시장 기대(/market/expectations)', () => {
-        const xmlEntries = () =>
-            mockToUrlSetXml.mock.calls.find(Boolean)?.[0] ?? [];
-        const display = (indexable: boolean, asOf: string | null) => ({
-            status: 'found',
-            value: { indexable, asOf, sections: [] },
-        });
-
-        it('색인 대상이면 lastmod가 값의 기준 시각인 항목을 싣는다', async () => {
-            mockBuildStaticEntries.mockReturnValue([]);
-            marketExpectations.load.mockResolvedValue(
-                display(true, '2026-12-10T11:00:00.000Z')
-            );
-
-            await GET(mainHostRequest());
-
-            expect(xmlEntries()).toMatchObject([
-                {
-                    url: 'https://siglens.io/market/expectations',
-                    lastModified: new Date('2026-12-10T11:00:00.000Z'),
+                value: {
+                    indexable: true,
+                    asOf: '2026-12-10T11:00:00.000Z',
+                    sections: [],
                 },
-            ]);
-        });
-
-        it.each([
-            [
-                'noindex 화면(색인 판정 거짓)',
-                display(false, '2026-12-10T11:00:00.000Z'),
-            ],
-            ['기준 시각이 없다', display(true, null)],
-            ['기준 시각을 읽을 수 없다', display(true, 'not-a-date')],
-            ['값이 없다', { status: 'missing' }],
-            ['읽지 못했다', { status: 'degraded' }],
-        ])('%s: 싣지 않는다', async (_label, load) => {
-            mockBuildStaticEntries.mockReturnValue([]);
-            marketExpectations.load.mockResolvedValue(load);
+            });
 
             await GET(mainHostRequest());
 
             expect(xmlEntries()).toEqual([]);
-        });
-
-        it('로더가 던져도 sitemap은 나간다(이 항목만 빠진다)', async () => {
-            vi.spyOn(console, 'error').mockImplementation(() => undefined);
-            mockBuildStaticEntries.mockReturnValue([]);
-            marketExpectations.load.mockRejectedValueOnce(
-                new Error('redis down')
-            );
-
-            const res = await GET(mainHostRequest());
-
-            expect(res.status).toBe(200);
-            expect(xmlEntries()).toEqual([]);
-            vi.restoreAllMocks();
+            expect(marketArticles.load).not.toHaveBeenCalled();
+            expect(marketIssues.load).not.toHaveBeenCalled();
+            expect(marketExpectations.load).not.toHaveBeenCalled();
         });
     });
 

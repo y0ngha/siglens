@@ -720,9 +720,13 @@ describe('MarketArticlePage - 주요 이슈 (스냅샷 v3)', () => {
             .closest('section');
         if (section === null) throw new Error('issues section');
         const links = within(section).getAllByRole('link');
-        expect(links.map(link => link.getAttribute('href'))).toEqual(
-            FIXTURE_ACTIVE_ISSUES.map(issue => `/market/issues/${issue.slug}`)
-        );
+        // 이슈 줄들 뒤에 인덱스로 가는 "주요 이슈 전체 보기" 링크가 하나 붙는다.
+        expect(links.map(link => link.getAttribute('href'))).toEqual([
+            ...FIXTURE_ACTIVE_ISSUES.map(
+                issue => `/market/issues/${issue.slug}`
+            ),
+            '/market/issues',
+        ]);
         expect(links[0]).toHaveTextContent(FIXTURE_ACTIVE_ISSUES[0].title);
         expect(links[0]).toHaveTextContent(FIXTURE_ACTIVE_ISSUES[0].summary);
         expect(section.querySelectorAll('[lang="ko"]').length).toBeGreaterThan(

@@ -10,6 +10,11 @@ import type {
     MarketArticleMarketValue,
 } from '@/shared/db/constants';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import {
+    archiveMonthKey,
+    archiveMonthRange,
+    type ArchiveMonth,
+} from '@/shared/lib/archiveMonth';
 import { parseArticleDateParam } from '../lib/articlePaths';
 import { latestIndexableArticle } from '../lib/isArticleIndexable';
 import {
@@ -19,8 +24,10 @@ import {
     US_PREOPEN_KO_SCOPE,
     type KrCloseArticleRecord,
     type KrPreopenArticleRecord,
+    type MarketArticleAdjacent,
     type MarketArticleIndexEntry,
     type MarketArticleListItem,
+    type MarketArticleMonthCount,
     type MarketArticleRecord,
     type MarketArticleScope,
     type PreopenArticleRecord,
@@ -390,4 +397,77 @@ export const loadIndexableKrArticleEntriesStatic = cache((sinceDate: string) =>
 
 export const loadIndexableKrPreopenEntriesStatic = cache((sinceDate: string) =>
     loadIndexableKr(KR_PREOPEN_KO_SCOPE, sinceDate)
+);
+
+/**
+ * 글 페이지의 "이전·다음 시황" 링크가 읽는 이웃(같은 시장·같은 종류의 색인 대상 글). 글 페이지의 revalidate(24시간)와 TTL을
+ * 맞췄다 — 짧으면 이 항목의 수명이 글 페이지의 재생성 주기를 끌어내린다(`src/app/CLAUDE.md#AP-1`). 새 글이 발행되면
+ * `MARKET_ARTICLE_CACHE_TAG`가 바로 비워 앞 글의 "다음" 링크가 낡은 채 남지 않는다. 이웃이 하나도 없어도 `{ previous: null,
+ * next: null }`이라는 값이라 `found`다(`missing`을 돌려주지 않는다). 못 읽으면 `degraded`이고 호출부는 링크만 뺀다 — 링크는
+ * 보강이라 페이지의 재생성 주기를 낮추지 않는다.
+ */
+export const loadAdjacentArticlesStatic = cache(
+    (
+        scope: MarketArticleScope,
+        sessionDate: string
+    ): Promise<MarketArticleLoad<MarketArticleAdjacent>> =>
+        readThroughCache(
+            ['adjacent', scope.kind, scope.market, scope.locale, sessionDate],
+            SECONDS_PER_DAY,
+            [MARKET_ARTICLE_CACHE_TAG],
+            () =>
+                new DrizzleMarketArticleRepository(
+                    getDatabaseClient().db
+                ).findAdjacentIndexable(scope, sessionDate),
+            `adjacent articles fetch failed (${scope.market}:${scope.kind}:${sessionDate})`
+        )
+);
+
+/**
+ * 월별 보관함의 글(그 시장의 마감·개장 전 모두, 표 스냅샷 없음). 보관함 페이지 revalidate(1시간)와 TTL을 맞췄다. 그 달에
+ * 글이 하나도 없으면 `missing`(404)이고 캐시에 남지 않는다.
+ */
+export const loadMonthArticlesStatic = cache(
+    (
+        market: MarketArticleMarketValue,
+        year: number,
+        month: number
+    ): Promise<MarketArticleLoad<MarketArticleListItem[]>> => {
+        // `react.cache`는 인자의 동일성으로 묶으므로 달은 객체가 아니라 숫자로 받는다(메타데이터와 페이지가 한 읽기를 나눈다).
+        const archive: ArchiveMonth = { year, month };
+        return readThroughCache(
+            ['month', market, 'ko', archiveMonthKey(archive)],
+            SECONDS_PER_HOUR,
+            [MARKET_ARTICLE_CACHE_TAG],
+            async () => {
+                const { start, end } = archiveMonthRange(archive);
+                const rows = await new DrizzleMarketArticleRepository(
+                    getDatabaseClient().db
+                ).listByDateRange(market, start, end);
+                return rows.length === 0 ? null : rows;
+            },
+            `month articles fetch failed (${market}:${archiveMonthKey(archive)})`
+        );
+    }
+);
+
+/**
+ * 한 시장의 달별 글 수. 시장 허브의 달 링크와 사이트맵의 월별 보관함 줄이 읽는다. 글이 하나도 없으면 `missing`이다.
+ */
+export const loadMonthCountsStatic = cache(
+    (
+        market: MarketArticleMarketValue
+    ): Promise<MarketArticleLoad<MarketArticleMonthCount[]>> =>
+        readThroughCache(
+            ['month-counts', market, 'ko'],
+            SECONDS_PER_HOUR,
+            [MARKET_ARTICLE_CACHE_TAG],
+            async () => {
+                const rows = await new DrizzleMarketArticleRepository(
+                    getDatabaseClient().db
+                ).listMonthCounts(market);
+                return rows.length === 0 ? null : rows;
+            },
+            `month counts fetch failed (${market})`
+        )
 );

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { rejectAiHost } from '@/app/api/_shared/aiHostGuard';
-import { loadStaticChildEntries } from '@/app/api/sitemap/_shared/childEntries';
+import { loadStaticFileEntries } from '@/app/api/sitemap/_shared/childEntries';
 import { SITEMAP_CACHE_CONTROL } from '@/app/api/sitemap/_shared/constants';
 import { toUrlSetXml } from '@/entities/sitemap-entry/lib/xml';
 
@@ -8,11 +8,11 @@ import { toUrlSetXml } from '@/entities/sitemap-entry/lib/xml';
 // prerender 불가. CDN max-age 1h + SWR 1h로 traffic 보호.
 export const dynamic = 'force-dynamic';
 
-/** 정적 페이지·가이드 sitemap XML. */
+/** 정적 페이지·차트 가이드·신호 허브 sitemap XML. 시장 콘텐츠는 `/sitemap-market.xml`이 맡는다. */
 export async function GET(request: Request): Promise<Response> {
     const aiHostRejection = rejectAiHost(request);
     if (aiHostRejection) return aiHostRejection;
-    const xml = toUrlSetXml(await loadStaticChildEntries(new Date()));
+    const xml = toUrlSetXml(await loadStaticFileEntries(new Date()));
     return new NextResponse(xml, {
         headers: {
             'Content-Type': 'application/xml; charset=utf-8',

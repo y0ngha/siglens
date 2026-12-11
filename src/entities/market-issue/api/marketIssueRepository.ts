@@ -180,6 +180,16 @@ export interface MarketIssueRepository {
         limit: number
     ): Promise<MarketIssueRecord[]>;
     /**
+     * 공개된 이슈(`listPublicSince`와 같은 조건) 중 **처음 보도된 시각**(`first_seen`)이 `[start, end)`인 것, 최근 순. 월별 보관함이
+     * 한 달씩 읽는다 — 전체 목록의 상한에 걸려 옛 달이 잘리지 않게 달마다 범위를 직접 묻는다.
+     */
+    listPublicFirstSeenBetween(
+        market: MarketIssueMarket,
+        start: Date,
+        end: Date,
+        limit: number
+    ): Promise<MarketIssueRecord[]>;
+    /**
      * `since` 이후에 만들어진 이슈 중 공개된 것(발행됐거나 발행 뒤 내려갔고 브리프가 검증됨)과, 그 기간에 내려간(`retired`
      * 로 바뀐) 이슈의 수. 주간 운영 메일이 읽는다.
      */
@@ -726,6 +736,36 @@ export class DrizzleMarketIssueRepository implements MarketIssueRepository {
                         )
                     )
                     .orderBy(desc(marketIssues.lastSeen))
+                    .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return toIssueRecords(rows, logSkippedRow);
+    }
+
+    async listPublicFirstSeenBetween(
+        market: MarketIssueMarket,
+        start: Date,
+        end: Date,
+        limit: number
+    ): Promise<MarketIssueRecord[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select()
+                    .from(marketIssues)
+                    .where(
+                        and(
+                            eq(marketIssues.market, market),
+                            inArray(marketIssues.status, [
+                                'published',
+                                'retired',
+                            ]),
+                            gte(marketIssues.firstSeen, start),
+                            lt(marketIssues.firstSeen, end),
+                            BRIEF_VERIFIED
+                        )
+                    )
+                    .orderBy(desc(marketIssues.firstSeen))
                     .limit(limit),
             DB_TRANSIENT_RETRY
         );

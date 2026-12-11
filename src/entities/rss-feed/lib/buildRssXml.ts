@@ -47,13 +47,28 @@ function contentEncoded(paragraphs: readonly string[] | undefined): string {
     return `\n      <content:encoded><![CDATA[${html}]]></content:encoded>`;
 }
 
+/** 분류와 글쓴이. 값이 비어 있으면(공백뿐 포함) 요소를 내지 않는다. */
+function metaXml(item: RssItem): string {
+    const categories = (item.categories ?? [])
+        .map(category => text(category).trim())
+        .filter(category => category !== '')
+        .map(category => `\n      <category>${category}</category>`);
+    const creator = text(item.creator ?? '').trim();
+    return [
+        ...categories,
+        ...(creator === ''
+            ? []
+            : [`\n      <dc:creator>${creator}</dc:creator>`]),
+    ].join('');
+}
+
 function itemXml(item: RssItem): string {
     return `    <item>
       <title>${text(item.title)}</title>
       <link>${text(item.link)}</link>
       <guid isPermaLink="false">${text(item.guid)}</guid>
       <pubDate>${rfc822(item.pubDate)}</pubDate>
-      <description>${text(item.description)}</description>${contentEncoded(item.paragraphs)}
+      <description>${text(item.description)}</description>${metaXml(item)}${contentEncoded(item.paragraphs)}
     </item>`;
 }
 
@@ -69,14 +84,19 @@ export function buildRssXml(channel: RssChannel): string {
         (a, b) => b.pubDate.getTime() - a.pubDate.getTime()
     );
     const newest = items[0];
+    // `dc:creator`를 쓰는 피드만 네임스페이스를 선언한다 — 쓰지 않는 피드(`/rss.xml`)의 머리는 그대로다.
+    const dcNamespace = items.some(item => (item.creator ?? '').trim() !== '')
+        ? ' xmlns:dc="http://purl.org/dc/elements/1.1/"'
+        : '';
     const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">',
+        `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"${dcNamespace}>`,
         '  <channel>',
         `    <title>${text(channel.title)}</title>`,
         `    <link>${text(channel.link)}</link>`,
         `    <description>${text(channel.description)}</description>`,
         `    <language>${text(channel.language)}</language>`,
+        ...(channel.ttl === undefined ? [] : [`    <ttl>${channel.ttl}</ttl>`]),
         `    <atom:link href="${text(channel.selfUrl)}" rel="self" type="application/rss+xml"/>`,
         ...(newest
             ? [`    <lastBuildDate>${rfc822(newest.pubDate)}</lastBuildDate>`]

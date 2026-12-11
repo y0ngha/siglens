@@ -100,4 +100,42 @@ describe('/market/kr page', () => {
         expect(json).toContain('한국 시장 현황');
         expect(json).not.toContain('미국 시장 현황');
     });
+
+    describe('RSS 발견 링크', () => {
+        beforeEach(() => {
+            // 색인 대상 화면(본문이 비지 않았다)에만 발견 링크가 붙는다.
+            mockSummary.mockResolvedValue(READY);
+        });
+
+        const meta = (locale: string) =>
+            generateMetadata({ params: Promise.resolve({ locale }) });
+
+        afterEach(() => {
+            vi.unstubAllEnvs();
+        });
+
+        it('한국 시장 글이 켜져 있으면 시장 전용 피드를 건다(미국 스위치와 따로다)', async () => {
+            vi.stubEnv('MARKET_REPORT_KR_ENABLED', 'true');
+            vi.stubEnv('MARKET_REPORT_ENABLED', 'false');
+
+            expect((await meta('ko')).alternates?.types).toEqual({
+                'application/rss+xml': 'https://siglens.io/rss/market.xml',
+            });
+        });
+
+        it('한국 시장 글이 꺼져 있으면 허브 브리핑이 남은 /rss.xml을 건다', async () => {
+            vi.stubEnv('MARKET_REPORT_KR_ENABLED', 'false');
+            vi.stubEnv('MARKET_REPORT_ENABLED', 'true');
+
+            expect((await meta('ko')).alternates?.types).toEqual({
+                'application/rss+xml': 'https://siglens.io/rss.xml',
+            });
+        });
+
+        it('비-ko는 걸지 않는다', async () => {
+            vi.stubEnv('MARKET_REPORT_KR_ENABLED', 'true');
+
+            expect((await meta('en')).alternates?.types).toBeUndefined();
+        });
+    });
 });

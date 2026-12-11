@@ -27,6 +27,10 @@ export interface RssItem {
      * 요약(`description`) 대신 전문을 보여 줄 수 있다. 호출부가 마크다운을 뗀 뒤 넘긴다.
      */
     readonly paragraphs?: readonly string[];
+    /** 항목의 분류 이름들(`<category>` 하나씩). 없으면 요소를 내지 않는다. 리더가 피드 안에서 묶는 데 쓴다. */
+    readonly categories?: readonly string[];
+    /** 글쓴이 이름(`<dc:creator>`). 없으면 요소를 내지 않는다. */
+    readonly creator?: string;
 }
 
 /** RSS 채널 한 개와 그 항목들. `buildRssXml`의 입력이다. */
@@ -37,6 +41,8 @@ export interface RssChannel {
     readonly language: string;
     /** 이 피드 자신의 절대 URL(`atom:link rel="self"`). */
     readonly selfUrl: string;
+    /** 리더가 피드를 다시 받아도 되는 간격(분, `<ttl>`). 없으면 요소를 내지 않는다. */
+    readonly ttl?: number;
     /** 순서 무관 — 빌더가 최신순으로 정렬한다. */
     readonly items: readonly RssItem[];
 }

@@ -1,10 +1,12 @@
 const mocks = vi.hoisted(() => ({
+    loadAdjacentArticlesStatic: vi.fn(),
     loadMarketPreopenArticleStatic: vi.fn(),
     loadMarketArticleStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
 }));
 
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
+    loadAdjacentArticlesStatic: mocks.loadAdjacentArticlesStatic,
     loadMarketPreopenArticleStatic: mocks.loadMarketPreopenArticleStatic,
     loadMarketArticleStatic: mocks.loadMarketArticleStatic,
 }));
@@ -35,6 +37,7 @@ import {
 } from '@/__tests__/fixtures/marketArticleFixtures';
 import { collectJsonLdData } from '@/__tests__/utils/collectJsonLdData';
 import { FIXTURE_PREOPEN_NARRATIVE } from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
+import { MARKET_RSS_FEED_URL } from '@/shared/config/rssFeed';
 import { SITE_URL } from '@/shared/lib/seo';
 import { MarketArticleUnavailablePage } from '@/views/market-daily/MarketArticleUnavailablePage';
 import { MarketPreopenArticlePage } from '@/views/market-daily/MarketPreopenArticlePage';
@@ -75,6 +78,10 @@ function found(article = preopenArticleRecord()) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mocks.loadAdjacentArticlesStatic.mockResolvedValue({
+        status: 'found',
+        value: { previous: null, next: null },
+    });
     found();
 });
 
@@ -280,5 +287,70 @@ describe('장 시작 전 글 라우트: 본문과 구조화 데이터', () => {
         await MarketDailyPreopenRoute(params('2026-12-10'));
 
         expect(mocks.shortenRevalidateForRuntimeDegrade).not.toHaveBeenCalled();
+    });
+});
+
+describe('미국 개장 전 글 라우트: 이웃 글 링크와 RSS 발견 링크', () => {
+    const ADJACENT = {
+        previous: {
+            kind: 'preopen' as const,
+            market: 'us' as const,
+            slug: '2026-12-08',
+            sessionDate: '2026-12-08',
+        },
+        next: null,
+    };
+
+    it('같은 시장·같은 종류 범위와 글의 세션 날짜로 이웃을 읽어 뷰에 넘긴다', async () => {
+        mocks.loadAdjacentArticlesStatic.mockResolvedValue({
+            status: 'found',
+            value: ADJACENT,
+        });
+
+        const tree = await MarketDailyPreopenRoute(params('2026-12-10'));
+
+        expect(mocks.loadAdjacentArticlesStatic).toHaveBeenCalledWith(
+            { kind: 'preopen', market: 'us', locale: 'ko' },
+            '2026-12-10'
+        );
+        expect(find(tree, MarketPreopenArticlePage)?.props).toMatchObject({
+            adjacent: ADJACENT,
+        });
+    });
+
+    it('이웃을 읽지 못해도 글은 그리되 링크만 뺀다(재생성 주기는 낮추지 않는다)', async () => {
+        mocks.loadAdjacentArticlesStatic.mockResolvedValue({
+            status: 'degraded',
+        });
+
+        const tree = await MarketDailyPreopenRoute(params('2026-12-10'));
+
+        expect(
+            (
+                find(tree, MarketPreopenArticlePage)?.props as {
+                    adjacent?: unknown;
+                }
+            ).adjacent
+        ).toBeUndefined();
+        expect(mocks.shortenRevalidateForRuntimeDegrade).not.toHaveBeenCalled();
+    });
+
+    it('색인 대상 한국어 글에는 시장 RSS 발견 링크를 걸고 canonical은 그대로다', async () => {
+        const metadata = await generateMetadata(params('2026-12-10'));
+
+        expect(metadata.alternates?.types).toEqual({
+            'application/rss+xml': MARKET_RSS_FEED_URL,
+        });
+        expect(metadata.alternates?.canonical).toBe(KO_URL);
+    });
+
+    it('표만 있는 글(noindex)과 다른 로케일에는 RSS 발견 링크가 없다', async () => {
+        found(dataOnlyPreopenRecord());
+        const dataOnly = await generateMetadata(params('2026-12-10'));
+        found();
+        const english = await generateMetadata(params('2026-12-10', 'en'));
+
+        expect(dataOnly.alternates).not.toHaveProperty('types');
+        expect(english.alternates).not.toHaveProperty('types');
     });
 });

@@ -3,6 +3,12 @@ import type {
     MarketArticleKindValue,
     MarketArticleMarketValue,
 } from '@/shared/db/constants';
+import {
+    archiveMonthKey,
+    archiveMonthPathTail,
+    parseArchiveMonthSegments,
+    type ArchiveMonth,
+} from '@/shared/lib/archiveMonth';
 
 /** 시장 글 허브(최신 글과 날짜 목록). */
 export const MARKET_DAILY_PATH = '/market/daily';
@@ -32,6 +38,43 @@ export function marketDailyKrArticlePath(sessionDate: string): string {
 /** 한국 장 시작 전 글의 경로. 같은 날짜의 마감 글과 `slug`가 같고 `/preopen`으로 갈린다. */
 export function marketDailyKrPreopenPath(sessionDate: string): string {
     return `${marketDailyKrArticlePath(sessionDate)}/preopen`;
+}
+
+/**
+ * 시장별 허브(`/market/daily/us`, `/market/daily/kr`)의 경로. 그 시장의 장 마감·장 시작 전 글을 한곳에 모은다. 사이트맵·
+ * llms.txt·canonical·내부 링크가 이 함수 하나로 주소를 만든다.
+ */
+export function marketDailyMarketHubPath(
+    market: MarketArticleMarketValue
+): string {
+    return `${MARKET_DAILY_PATH}/${market}`;
+}
+
+/** 월별 보관함의 경로(`/market/daily/us/2026/12`). 달은 두 자리로 맞춘다. */
+export function marketDailyMonthPath(
+    market: MarketArticleMarketValue,
+    archive: ArchiveMonth
+): string {
+    return `${marketDailyMarketHubPath(market)}/${archiveMonthPathTail(archive)}`;
+}
+
+/**
+ * 경로의 연·월 조각이 읽어 볼 만한 달인지 본다: 연은 네 자리, 월은 두 자리 `01`~`12`이고, 미래의 달이 아니며, 글이 있을 수 있는
+ * 가장 이른 달(`MARKET_ARTICLE_EARLIEST_DATE`의 달)보다 이르지 않다. `parseArticleDateParam`과 같은 이유로 추측한 주소가 DB 읽기로
+ * 번지지 않게 하는 입구다("2026/1"처럼 한 자리 달은 정식 주소가 아니라 없는 주소로 본다).
+ */
+export function parseArchiveMonthParams(
+    year: string,
+    month: string,
+    now: Date,
+    market: MarketArticleMarketValue = 'us'
+): ArchiveMonth | null {
+    const archive = parseArchiveMonthSegments(year, month);
+    if (archive === null) return null;
+    const key = archiveMonthKey(archive);
+    if (key < MARKET_ARTICLE_EARLIEST_DATE.slice(0, 7)) return null;
+    if (key > todayOf(now, market).slice(0, 7)) return null;
+    return archive;
 }
 
 /**
