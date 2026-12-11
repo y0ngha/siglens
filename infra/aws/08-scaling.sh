@@ -30,7 +30,7 @@ aws autoscaling delete-policy --auto-scaling-group-name siglens-asg \
 #       - 스케일인 알람(AlarmLow, 15분 평균 < 35%)은 min=1 상태에서 **항상 ALARM**이었다
 #         — 줄일 인스턴스가 없는데도 상시 ALARM이라 신호가치가 없다.
 #       - 정책이 만드는 관리형 알람 2개가 무료 티어(알람 지표 10개)를 2개 차지했다.
-#     대체: 용량 부족은 `siglens-capacity-needed`(CPU 25% × 15분, P1)가 알리고, 운영자가
+#     대체: 용량 부족은 `siglens-capacity-needed`(CPU 25% × 30분, P1)가 알리고, 운영자가
 #     `aws autoscaling set-desired-capacity --auto-scaling-group-name siglens-asg
 #     --desired-capacity N`로 직접 늘린 뒤 부하가 가라앉으면 1로 되돌린다.
 #     실측상 단일 인스턴스가 baseline의 절반 이하로 감당하므로 자동 확장이 필요한 구간이
