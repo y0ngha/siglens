@@ -170,6 +170,7 @@ export async function collectKrPreopenSnapshot(
         previousCloseMs,
         input.now.getTime()
     );
+    // 읽기가 실패하면 `optional`이 빈 값을 내므로 아래 `labelIf`의 빈 값 판정이 실패 이름도 함께 낸다(`...Result.missing`과 같은 이름).
     const missing = [
         ...new Set([
             ...fxResult.missing,
@@ -178,19 +179,10 @@ export async function collectKrPreopenSnapshot(
             ...overnightResult.missing,
             ...flowsResult.missing,
             ...futuresResult.missing,
-            ...labelIf(
-                flowsResult.missing.length === 0 && investorFlows.length === 0,
-                'investorFlows'
-            ),
-            ...labelIf(
-                futuresResult.missing.length === 0 && futures.length === 0,
-                'futures'
-            ),
-            ...labelIf(fxResult.missing.length === 0 && fx.length === 0, 'fx'),
-            ...labelIf(
-                usOvernight === null && overnightResult.missing.length === 0,
-                'usOvernight'
-            ),
+            ...labelIf(investorFlows.length === 0, 'investorFlows'),
+            ...labelIf(futures.length === 0, 'futures'),
+            ...labelIf(fx.length === 0, 'fx'),
+            ...labelIf(usOvernight === null, 'usOvernight'),
             ...labelIf(calendarResult.value.length === 0, 'economic'),
             ...labelIf(sources.length === 0, 'news'),
         ]),

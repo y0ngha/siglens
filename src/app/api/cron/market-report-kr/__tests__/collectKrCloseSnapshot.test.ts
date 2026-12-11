@@ -418,6 +418,78 @@ describe('collectKrCloseSnapshot', () => {
         }).toEqual({ ingested: 1, news: 3 });
     });
 
+    it('뉴스 적재가 실패하면 그 사실을 오류 로그로 남긴다', async () => {
+        await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({
+                ingestKrNews: vi
+                    .fn()
+                    .mockRejectedValue(new Error('naver down')),
+            })
+        );
+
+        expect(console.error).toHaveBeenCalledWith(
+            expect.stringContaining('news ingest failed'),
+            expect.anything()
+        );
+    });
+
+    it('이름 번역을 못 읽어도 지표 행은 원래 이름으로 싣고 오류 로그를 남긴다', async () => {
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({
+                resolveEventLabels: vi.fn().mockRejectedValue(new Error('db')),
+            })
+        );
+
+        expect({
+            names: snapshot.releasedToday.map(row => row.nameKo),
+            logged: vi
+                .mocked(console.error)
+                .mock.calls.some(([message]) =>
+                    String(message).includes('event labels unavailable')
+                ),
+        }).toEqual({
+            names: ['Unemployment Rate', 'Late Night Speech'],
+            logged: true,
+        });
+    });
+
+    it('마감 시각 정각에 만든 브리핑은 마감 뒤 것으로 싣는다', async () => {
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({
+                readBriefing: vi.fn().mockResolvedValue({
+                    ...BRIEFING,
+                    generatedAt: new Date(CLOSE_MS).toISOString(),
+                }),
+            })
+        );
+
+        expect(snapshot.briefing).toMatchObject({
+            generatedAt: '2026-12-11T06:30:00.000Z',
+            afterClose: true,
+        });
+    });
+
+    it('캘린더를 읽었지만 비어 있으면 missing에 economic을 적는다', async () => {
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({ getCalendar: vi.fn().mockResolvedValue([]) })
+        );
+
+        expect(snapshot.missing).toEqual(['economic']);
+    });
+
+    it('뉴스를 읽었지만 쓸 기사가 없으면 missing에 news를 적는다', async () => {
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({ listKrNews: vi.fn().mockResolvedValue([]) })
+        );
+
+        expect(snapshot.missing).toEqual(['news']);
+    });
+
     it('지수 시세가 하나도 없으면 던진다', async () => {
         await expect(
             collectKrCloseSnapshot(

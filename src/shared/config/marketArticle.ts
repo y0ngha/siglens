@@ -96,7 +96,7 @@ export function isMarketReportNarrativeEnabled(): boolean {
  * 따로다 — 한쪽을 끄거나 켜도 다른 쪽은 그대로다. 서술(LLM) 킬 스위치(`MARKET_REPORT_NARRATIVE_ENABLED`)는 두 시장이 함께 쓴다.
  */
 export function isMarketReportKrEnabled(): boolean {
-    const raw = process.env.MARKET_REPORT_KR_ENABLED?.trim().toLowerCase();
-    if (raw === undefined) return false;
+    const raw =
+        process.env.MARKET_REPORT_KR_ENABLED?.trim().toLowerCase() ?? '';
     return ['true', '1', 'on', 'yes'].includes(raw);
 }

@@ -886,6 +886,12 @@ describe.skipIf(!URL)(
                 );
             });
 
+            it('한국 개장 전 글이 없으면 null이다', async () => {
+                await repo.upsert(krPublished('2026-12-11'));
+
+                expect(await repo.findKrPreopenBySlug('2026-12-11')).toBeNull();
+            });
+
             it('같은 날짜의 미국 글과 한국 글은 서로 다른 행이다(유니크 키에 시장이 있다)', async () => {
                 await repo.upsert(published('2026-12-11'));
                 await repo.upsert(krPublished('2026-12-11'));

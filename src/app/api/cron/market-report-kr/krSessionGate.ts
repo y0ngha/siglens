@@ -67,7 +67,8 @@ export function krTickAt(now: Date): KrTick {
         };
     }
     // 휴장·주말은 두 게이트의 이유가 같다. 아니면 시각 때문이다: 개장 뒤 마감 글 시각 전이면 장이 시작된 것이고, 그 전이면 이르다.
-    if (close.reason === 'too_early' && preopen.reason === 'session_started')
+    // 개장 뒤인데 마감 글도 아직 안 됐다면 close는 늘 `too_early`다(마감 글이 due면 위에서 이미 돌아갔다).
+    if (preopen.reason === 'session_started')
         return { kind: 'none', reason: 'session_started' };
     return {
         kind: 'none',

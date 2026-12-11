@@ -71,6 +71,27 @@ describe('parseNaverIndexInvestorFlow', () => {
     });
 });
 
+describe('parseNaverIndexInvestorFlow: 던지는 이유', () => {
+    it.each([
+        ['배열', []],
+        ['null', null],
+    ])('본문이 %s이면 형태 오류로 던진다', (_label, body) => {
+        expect(() => parseNaverIndexInvestorFlow('KOSPI', body)).toThrow(
+            'naver index trend: bad body'
+        );
+    });
+
+    it.each([
+        ['숫자 타입이다', 20_261_211],
+        ['8자리 뒤에 글자가 붙는다', '20261211x'],
+        ['8자리 앞에 글자가 붙는다', 'x20261211'],
+    ])('날짜가 %s: 필드 오류로 던진다', (_label, bizdate) => {
+        expect(() =>
+            parseNaverIndexInvestorFlow('KOSPI', { ...TREND_KOSPI, bizdate })
+        ).toThrow('naver index trend: unreadable field');
+    });
+});
+
 describe('parseNaverKospi200Futures', () => {
     it('현재가·등락률·체결 시각(UTC ISO)을 읽는다', () => {
         expect(parseNaverKospi200Futures(FUT_BASIC)).toEqual({
@@ -98,6 +119,29 @@ describe('parseNaverKospi200Futures', () => {
         ['본문이 문자열이다', 'oops'],
     ])('%s: 던진다', (_label, body) => {
         expect(() => parseNaverKospi200Futures(body)).toThrow();
+    });
+});
+
+describe('parseNaverKospi200Futures: 던지는 이유', () => {
+    it.each([
+        ['배열', []],
+        ['null', null],
+    ])('본문이 %s이면 형태 오류로 던진다', (_label, body) => {
+        expect(() => parseNaverKospi200Futures(body)).toThrow(
+            'naver futures: bad body'
+        );
+    });
+
+    it('체결 시각이 숫자 타입이면 Date가 문자열로 바꿔 읽더라도 던진다', () => {
+        expect(() =>
+            parseNaverKospi200Futures({ ...FUT_BASIC, localTradedAt: 2026 })
+        ).toThrow('naver futures: unreadable field');
+    });
+
+    it('가격이 읽히지 않으면(null) 던진다', () => {
+        expect(() =>
+            parseNaverKospi200Futures({ ...FUT_BASIC, closePrice: 'N/A' })
+        ).toThrow('naver futures: unreadable field');
     });
 });
 

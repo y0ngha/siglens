@@ -2,6 +2,7 @@ import { validateMarketWrapInput } from '@y0ngha/siglens-core';
 import {
     buildKrCloseSnapshot,
     buildKrPreopenSnapshot,
+    KR_FIXTURE_ECONOMIC_ROW,
     KR_FIXTURE_FLOWS,
     KR_FIXTURE_FUTURES,
     KR_FIXTURE_NEXT_ROW,
@@ -225,6 +226,52 @@ describe('toKrMarketWrapInput', () => {
         expect(input.releasedEvents).toEqual([]);
     });
 
+    it('예상·이전이 없는 발표 지표는 해당 값을 null로 둔다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                releasedToday: [
+                    {
+                        ...KR_FIXTURE_ECONOMIC_ROW,
+                        estimate: null,
+                        previous: null,
+                    },
+                ],
+            })
+        );
+
+        expect(input.releasedEvents).toEqual([
+            {
+                name: '실업률',
+                actual: '2.6%',
+                estimate: null,
+                previous: null,
+                interpretation: '예상보다 낮게 나왔어요.',
+            },
+        ]);
+    });
+
+    it('뉴스 요약이 있으면 현재 동인과 주요 사건으로 옮긴다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                newsDigest: {
+                    currentDriverKo: '외국인 매수세가 이어졌어요.',
+                    keyEventsKo: ['반도체 수출 증가', '환율 상승'],
+                },
+            })
+        );
+
+        expect(input.newsDigest).toEqual({
+            currentDriver: '외국인 매수세가 이어졌어요.',
+            keyEvents: ['반도체 수출 증가', '환율 상승'],
+        });
+    });
+
+    it('뉴스 요약이 없으면 null이다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect(input.newsDigest).toBeNull();
+    });
+
     it('다음 거래일 일정은 예상과 이전 값을 상세로 두고 실적·배당락은 비운다', () => {
         const input = toKrMarketWrapInput(buildKrCloseSnapshot());
 
@@ -424,6 +471,53 @@ describe('toKrMarketPreopenInput', () => {
             earnings: [],
             exDividends: [],
         });
+    });
+
+    it('상세가 없는 오늘 일정은 시각만 상세로 둔다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({
+                today: {
+                    date: '2026-12-11',
+                    economic: [
+                        {
+                            ...KR_FIXTURE_ECONOMIC_ROW,
+                            estimate: null,
+                            previous: null,
+                        },
+                    ],
+                },
+            })
+        );
+
+        expect(input.today.economic).toEqual([
+            { label: '실업률', detail: '한국 시간 오전 9시' },
+        ]);
+    });
+
+    it('체결 시각이 없는 선물은 note가 null이다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({
+                futures: [{ ...KR_FIXTURE_FUTURES[0], asOf: null }],
+            })
+        );
+
+        expect(input.futures.map(row => row.note)).toEqual([null]);
+    });
+
+    it('환율이 없으면 fx 구역을 두지 않는다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({ fx: [] })
+        );
+
+        expect('fx' in input).toBe(false);
+    });
+
+    it('간밤 미국 장이 없으면 구역 자체를 두지 않는다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({ usOvernight: null })
+        );
+
+        expect('usOvernight' in input).toBe(false);
     });
 
     it('전 거래일 마감 글은 제목을 요약으로 싣는다', () => {

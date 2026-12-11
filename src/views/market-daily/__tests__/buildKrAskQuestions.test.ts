@@ -43,6 +43,39 @@ describe('krCloseAskQuestions', () => {
         });
     });
 
+    it.each([
+        [
+            '가장 큰 섹터가 마지막이다',
+            [sector('반도체', 0.6), sector('2차전지', 2), sector('은행', -3)],
+            '은행',
+        ],
+        [
+            '가장 큰 섹터가 처음이다',
+            [sector('은행', -3), sector('2차전지', 2), sector('반도체', 0.6)],
+            '은행',
+        ],
+        [
+            '가장 큰 섹터가 가운데다',
+            [sector('반도체', 0.6), sector('은행', -3), sector('2차전지', 2)],
+            '은행',
+        ],
+        [
+            '오른 섹터가 가장 크다',
+            [sector('반도체', 0.6), sector('은행', -2), sector('2차전지', 3)],
+            '2차전지',
+        ],
+    ])(
+        '섹터가 여럿이면 등락 폭이 가장 큰 것을 고른다: %s',
+        (_label, sectors, expected) => {
+            const specs = krCloseAskQuestions(
+                buildKrCloseSnapshot({ sectors }),
+                DATE
+            );
+
+            expect(specs[1]).toMatchObject({ sector: expected });
+        }
+    );
+
     it('섹터가 모두 0.5% 미만이면 섹터 질문이 없다', () => {
         const specs = krCloseAskQuestions(
             buildKrCloseSnapshot({

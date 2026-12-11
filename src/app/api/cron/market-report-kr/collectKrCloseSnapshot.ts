@@ -243,6 +243,7 @@ export async function collectKrCloseSnapshot(
         futuresResult.value === null
             ? []
             : toCloseFuturesRows(futuresResult.value, input.sessionDate);
+    // 읽기가 실패하면 `optional`이 빈 값을 내므로 아래 `labelIf`의 빈 값 판정이 실패 이름도 함께 낸다(`...Result.missing`과 같은 이름).
     const missing = [
         ...new Set([
             ...calendarResult.missing,
@@ -250,24 +251,15 @@ export async function collectKrCloseSnapshot(
             ...overnightResult.missing,
             ...flowsResult.missing,
             ...futuresResult.missing,
-            ...labelIf(
-                flowsResult.missing.length === 0 && investorFlows.length === 0,
-                'investorFlows'
-            ),
-            ...labelIf(
-                futuresResult.missing.length === 0 && futures.length === 0,
-                'futures'
-            ),
+            ...labelIf(investorFlows.length === 0, 'investorFlows'),
+            ...labelIf(futures.length === 0, 'futures'),
             ...labelIf(
                 indices.length < KR_ARTICLE_INDEX_SYMBOLS.size,
                 'indices'
             ),
             ...labelIf(sectors.length < summary.sectors.length, 'sectors'),
             ...labelIf(fx.length === 0, 'fx'),
-            ...labelIf(
-                usOvernight === null && overnightResult.missing.length === 0,
-                'usOvernight'
-            ),
+            ...labelIf(usOvernight === null, 'usOvernight'),
             ...labelIf(calendar.length === 0, 'economic'),
             ...labelIf(sources.length === 0, 'news'),
         ]),

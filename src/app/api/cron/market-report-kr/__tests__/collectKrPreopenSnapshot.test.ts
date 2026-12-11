@@ -310,6 +310,48 @@ describe('collectKrPreopenSnapshot', () => {
 
         expect(snapshot.news).toHaveLength(2);
     });
+
+    it('뉴스 적재가 실패하면 그 사실을 오류 로그로 남긴다', async () => {
+        await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                ingestKrNews: vi.fn().mockRejectedValue(new Error('naver')),
+            })
+        );
+
+        expect(console.error).toHaveBeenCalledWith(
+            expect.stringContaining('preopen news ingest failed'),
+            expect.anything()
+        );
+    });
+
+    it('이름 번역을 못 읽어도 오늘 일정은 원래 이름으로 싣고 오류 로그를 남긴다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                resolveEventLabels: vi.fn().mockRejectedValue(new Error('db')),
+            })
+        );
+
+        expect({
+            names: snapshot.today.economic.map(row => row.nameKo),
+            logged: vi
+                .mocked(console.error)
+                .mock.calls.some(([message]) =>
+                    String(message).includes('event labels unavailable')
+                ),
+        }).toEqual({ names: ['Unemployment Rate'], logged: true });
+    });
+
+    it('뉴스를 읽었지만 쓸 기사가 없으면 missing에 news를 적는다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({ listKrNews: vi.fn().mockResolvedValue([]) })
+        );
+
+        expect(snapshot.missing).toEqual(['news']);
+    });
+
     describe('전 거래일 순매수와 코스피 200 선물', () => {
         it('순매수는 전 거래일 날짜를 지정해 요청한다', async () => {
             const getInvestorFlows = vi.fn().mockResolvedValue(FLOWS);

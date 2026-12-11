@@ -79,4 +79,22 @@ describe('recordQuoteTimes', () => {
             'calls=1'
         );
     });
+
+    it('떼어 낸 메서드도 원본에 묶여 있어 내부 상태를 읽는다', async () => {
+        const base = new StatefulProvider();
+        const { provider } = recordQuoteTimes(asPort(base));
+        await provider.getQuote('anything');
+
+        const { describe: detached } = provider as unknown as StatefulProvider;
+
+        expect(detached()).toBe('calls=1');
+    });
+
+    it('함수가 아닌 속성은 값 그대로 읽는다', async () => {
+        const base = new StatefulProvider();
+        const { provider } = recordQuoteTimes(asPort(base));
+        await provider.getQuote('anything');
+
+        expect((provider as unknown as StatefulProvider).calls).toBe(1);
+    });
 });

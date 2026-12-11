@@ -1,0 +1,108 @@
+import { screen, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import type { KrInvestorFlowRow } from '@/entities/market-article/model';
+import { signColorClass } from '@/shared/lib/priceFormat';
+import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
+import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
+import ko from '../../../../messages/ko.json';
+import { InvestorFlowsTable } from '../ui/InvestorFlowsTable';
+
+const t = ko.views['market-daily'];
+
+async function renderTable(rows: readonly KrInvestorFlowRow[]) {
+    const tree = await InvestorFlowsTable({ rows });
+    return renderWithIntl(
+        (await resolveAsyncServerTree(tree)) as ReactElement,
+        { locale: 'ko' }
+    );
+}
+
+const row = (
+    market: KrInvestorFlowRow['market'],
+    foreignNet: number,
+    institutionNet: number,
+    individualNet: number
+): KrInvestorFlowRow => ({
+    market,
+    sessionDate: '2026-12-11',
+    foreignNet,
+    institutionNet,
+    individualNet,
+});
+
+describe('InvestorFlowsTable', () => {
+    it('열 머리글과 시장 이름을 한국어 카탈로그 문구로 보인다', async () => {
+        await renderTable([row('kospi', 1, 2, 3), row('kosdaq', 4, 5, 6)]);
+
+        expect(
+            screen
+                .getAllByRole('columnheader')
+                .map(header => header.textContent)
+        ).toEqual([
+            t.colMarket,
+            t.colForeign,
+            t.colInstitution,
+            t.colIndividual,
+        ]);
+        expect(
+            screen.getAllByRole('rowheader').map(header => header.textContent)
+        ).toEqual([t.marketKospi, t.marketKosdaq]);
+    });
+
+    it('순매수는 쉼표와 부호를 붙여 외국인, 기관, 개인 순으로 보인다', async () => {
+        await renderTable([row('kospi', -17_931, 16_843, 4_418)]);
+
+        const cells = within(screen.getAllByRole('row')[1]).getAllByRole(
+            'cell'
+        );
+
+        expect(cells.map(cell => cell.textContent)).toEqual([
+            '-17,931',
+            '+16,843',
+            '+4,418',
+        ]);
+    });
+
+    it('순매수는 오르면 상승색, 내리면 하락색이다', async () => {
+        await renderTable([row('kospi', 5, -5, 7)]);
+
+        const cells = within(screen.getAllByRole('row')[1]).getAllByRole(
+            'cell'
+        );
+
+        expect(
+            cells.map(cell => [
+                cell.classList.contains(signColorClass(5)),
+                cell.classList.contains(signColorClass(-5)),
+            ])
+        ).toEqual([
+            [true, false],
+            [false, true],
+            [true, false],
+        ]);
+    });
+
+    it('0은 부호 없이 0이고 상승·하락 색이 아닌 기본 글자색이다', async () => {
+        await renderTable([row('kosdaq', 0, 0, 0)]);
+
+        const cells = within(screen.getAllByRole('row')[1]).getAllByRole(
+            'cell'
+        );
+
+        expect(
+            cells.map(cell => ({
+                text: cell.textContent,
+                neutral: cell.classList.contains('text-secondary-100'),
+                success: cell.classList.contains(signColorClass(5)),
+                danger: cell.classList.contains(signColorClass(-5)),
+            }))
+        ).toEqual(
+            Array.from({ length: 3 }, () => ({
+                text: '0',
+                neutral: true,
+                success: false,
+                danger: false,
+            }))
+        );
+    });
+});
