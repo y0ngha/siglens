@@ -28,17 +28,27 @@ export function formatUsdPrice(price: number): string {
 
 /**
  * 기호를 붙인 금액(`$154.20`, `-$0.03`). 음수 부호는 기호 앞에 오고(`$-0.03`이 아니다) 소수는 둘째 자리로 맞춘다.
- * 기호가 비어 있으면(지수 포인트) 숫자만 `formatUsdPrice`로 낸다.
+ * 기호가 비어 있고 자릿수도 정하지 않았으면(지수 포인트) 숫자만 `formatUsdPrice`로 낸다. `fractionDigits`를 넘기면 기호가 없어도
+ * 그 자릿수로 고정하고(`773.80`) 원화처럼 소수가 없는 통화는 0을 넘긴다.
  */
-export function formatPrefixedMoney(value: number, prefix: string): string {
-    if (prefix === '') return formatUsdPrice(value);
+export function formatPrefixedMoney(
+    value: number,
+    prefix: string,
+    fractionDigits?: number
+): string {
+    // 자릿수를 따로 정하지 않았고 기호도 없으면(지수 포인트) 끝자리 0을 접는 기본 표기다.
+    if (prefix === '' && fractionDigits === undefined)
+        return formatUsdPrice(value);
+    const digits = fractionDigits ?? 2;
     // 센트 경계(150.005)에서 `toLocaleString` 자체 반올림은 이진 부동소수 때문에 1센트 어긋난다. 상대 epsilon만큼
     // 밀어 올린 뒤 먼저 센트로 맞추고, 문자열 변환은 이미 맞춘 값에만 쓴다(`roundMoney`와 같은 규칙, NC-2).
+    // 원화처럼 소수 단위가 없는 통화는 `fractionDigits`를 0으로 넘긴다(`currencyFractionDigits`).
+    const scale = 10 ** digits;
     const cents =
-        Math.round(Math.abs(value) * (1 + Number.EPSILON) * 100) / 100;
+        Math.round(Math.abs(value) * (1 + Number.EPSILON) * scale) / scale;
     const body = cents.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
     });
     // 반올림하면 0이 되는 음수(-0.001)는 `-$0.00`이 아니라 `$0.00`이다.
     const negative = value < 0 && Number(body.replaceAll(',', '')) !== 0;

@@ -42,6 +42,14 @@ describe('calendarLabels', () => {
             expect(displayEventLabel('PPI', { CPI: '소비자물가' })).toBe('PPI');
         });
 
+        it('한국어 이름에 붙은 영어 주 표시는 한국어로 바꾼다', () => {
+            expect(
+                displayEventLabel('Jobless', {
+                    Jobless: '신규 실업수당 청구 (Dec/05)',
+                })
+            ).toBe('신규 실업수당 청구 (12월 5일 주)');
+        });
+
         it('Object.prototype 이름은 원문으로 둔다', () => {
             expect(displayEventLabel('toString', {})).toBe('toString');
         });

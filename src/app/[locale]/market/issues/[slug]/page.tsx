@@ -70,6 +70,7 @@ export async function generateMetadata({
             title: seo.title,
             description: seo.description,
             index,
+            ownImage: true,
             articleTimes: {
                 publishedTime: issuePublishedAt(issue),
                 modifiedTime: issueModifiedAt(issue),

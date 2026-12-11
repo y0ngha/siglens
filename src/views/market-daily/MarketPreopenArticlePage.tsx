@@ -51,13 +51,6 @@ interface MarketPreopenArticlePageProps {
 }
 
 /**
- * 프리마켓 시세 출처가 없던 때 만든 글은 이 항목이 늘 `missing`에 있다(지금 글은 프리마켓 시세를 하나도 못 읽었을 때만 적는다).
- * 옛 글에서 "받지 못한 자료" 안내가 매일 뜨는 잡음이 되지 않게, 다른 항목이 빠졌을 때만 안내한다(수집 쪽 `PREMARKET_MISSING`과
- * 같은 이름).
- */
-const ALWAYS_MISSING = 'premarket';
-
-/**
  * `/market/daily/us/[date]/preopen` — 미국 증시 개장 전 글 한 편.
  *
  * 화면의 한 가지는 "간밤 선물이 어떻고 오늘 무슨 일정이 있는지 읽기"다(`UX.md#UX-1`). AI로 이어지는 출구는 테두리 버튼이다
@@ -97,9 +90,6 @@ export async function MarketPreopenArticlePage({
         expectations === null
             ? []
             : await buildExpectationRows(expectations.rows);
-    const hasMissingNote = snapshot.missing.some(
-        name => name !== ALWAYS_MISSING
-    );
 
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
@@ -138,12 +128,6 @@ export async function MarketPreopenArticlePage({
                         <ArticleNarrative narrative={narrative} />
                     )}
                 </div>
-
-                {hasMissingNote && (
-                    <p className="mt-4 text-xs text-secondary-400">
-                        {t('missingNote')}
-                    </p>
-                )}
 
                 {snapshot.futures.length > 0 && (
                     <Section

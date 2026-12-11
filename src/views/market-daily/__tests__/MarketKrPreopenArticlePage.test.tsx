@@ -137,7 +137,7 @@ describe('MarketKrPreopenArticlePage - 본문', () => {
         );
     });
 
-    it('받지 못한 자료가 있으면 한 줄로 알린다', async () => {
+    it('받지 못한 자료가 있어도 내부 상태 문장을 화면에 싣지 않는다', async () => {
         await renderPage(
             krPreopenArticleRecord(
                 {},
@@ -145,15 +145,9 @@ describe('MarketKrPreopenArticlePage - 본문', () => {
             )
         );
 
-        expect(screen.getByText(t.missingNote)).toBeInTheDocument();
-    });
-});
-
-describe('MarketKrPreopenArticlePage - 받지 못한 자료 안내', () => {
-    it('받지 못한 자료가 없으면 알림이 없다', async () => {
-        await renderPage();
-
-        expect(screen.queryByText(t.missingNote)).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(/받지 못한 자료|표에서 뺐어요/)
+        ).not.toBeInTheDocument();
     });
 });
 
@@ -242,7 +236,7 @@ describe('MarketKrPreopenArticlePage - 표', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('체결 시각을 모르는 선물은 카드만 보이고 시각·출처 안내는 없다', async () => {
+    it('체결 시각을 모르는 선물은 전 거래일 마감 제목과 카드만 보이고 시각·출처 안내는 없다', async () => {
         await renderPage(
             krPreopenArticleRecord(
                 {},
@@ -262,11 +256,13 @@ describe('MarketKrPreopenArticlePage - 표', () => {
 
         const section = defined(
             screen
-                .getByRole('heading', { name: t.krFuturesHeading })
+                .getByRole('heading', { name: t.krFuturesHeadingPreviousClose })
                 .closest('section')
         );
         expect(section).toHaveTextContent('코스피 200 선물');
         expect(section).not.toHaveTextContent(t.sourceNaverFinance);
+        // 시각을 모르면 `{time} 마지막 체결`이라고 말할 수 없다.
+        expect(section).not.toHaveTextContent('마지막 체결');
     });
 
     describe('코스피 200 선물과 전 거래일 순매수', () => {
@@ -274,7 +270,7 @@ describe('MarketKrPreopenArticlePage - 표', () => {
             ...row,
             sessionDate: '2026-12-10',
         }));
-        const withExtras = () =>
+        const withExtras = (asOf = '2026-12-10T06:35:00.000Z') =>
             krPreopenArticleRecord(
                 {},
                 buildKrPreopenSnapshot({
@@ -285,22 +281,77 @@ describe('MarketKrPreopenArticlePage - 표', () => {
                             nameKo: '코스피 200 선물',
                             price: 819.05,
                             changePct: 1.98,
-                            asOf: '2026-12-10T06:45:00.000Z',
+                            asOf,
                         },
                     ],
                 })
             );
 
-        it('선물 카드와 체결 시각 안내가 있다', async () => {
+        it('전 거래일 종가에 멈춘 선물은 전 거래일 마감이라고 밝히고 마지막 체결 시각을 안내한다', async () => {
             await renderPage(withExtras());
+
+            const section = screen
+                .getByRole('heading', { name: t.krFuturesHeadingPreviousClose })
+                .closest('section');
+            expect(section).toHaveTextContent('819.05');
+            expect(section).toHaveTextContent(
+                t.krFuturesIntroPreviousClose.replace(
+                    '{time}',
+                    '2026년 12월 10일 15시 35분'
+                )
+            );
+            expect(
+                screen.queryByRole('heading', { name: t.krFuturesHeading })
+            ).not.toBeInTheDocument();
+        });
+
+        it('월요일 글의 금요일 종가는 금요일 날짜로 밝힌다', async () => {
+            await renderPage(
+                krPreopenArticleRecord(
+                    {},
+                    buildKrPreopenSnapshot({
+                        sessionDate: '2026-12-14',
+                        futures: [
+                            {
+                                symbol: 'KS200FUT',
+                                nameKo: '코스피 200 선물',
+                                price: 773.8,
+                                changePct: -5.77,
+                                asOf: '2026-12-11T06:35:00.000Z',
+                            },
+                        ],
+                    })
+                )
+            );
+
+            expect(
+                screen
+                    .getByRole('heading', {
+                        name: t.krFuturesHeadingPreviousClose,
+                    })
+                    .closest('section')
+            ).toHaveTextContent(
+                t.krFuturesIntroPreviousClose.replace(
+                    '{time}',
+                    '2026년 12월 11일 15시 35분'
+                )
+            );
+        });
+
+        it('야간 체결이면 종가 라벨 없이 마지막 체결 안내를 쓴다', async () => {
+            await renderPage(withExtras('2026-12-10T21:30:00.000Z'));
 
             const section = screen
                 .getByRole('heading', { name: t.krFuturesHeading })
                 .closest('section');
-            expect(section).toHaveTextContent('819.05');
             expect(section).toHaveTextContent(
-                t.krFuturesIntro.replace('{time}', '2026년 12월 10일 15시 45분')
+                t.krFuturesIntro.replace('{time}', '2026년 12월 11일 06시 30분')
             );
+            expect(
+                screen.queryByRole('heading', {
+                    name: t.krFuturesHeadingPreviousClose,
+                })
+            ).not.toBeInTheDocument();
         });
 
         it('순매수 표와 전 거래일 기준 안내가 있다', async () => {
@@ -309,7 +360,7 @@ describe('MarketKrPreopenArticlePage - 표', () => {
             const table = screen.getByRole('table', {
                 name: t.investorFlowsCaption,
             });
-            expect(table).toHaveTextContent('-17,931');
+            expect(table).toHaveTextContent('-1조 7,931억 원');
             expect(
                 screen.getByText(
                     `${t.investorFlowsIntroPrevious.replace(
@@ -324,7 +375,7 @@ describe('MarketKrPreopenArticlePage - 표', () => {
             await renderPage(withExtras());
 
             const headings = [
-                t.krFuturesHeading,
+                t.krFuturesHeadingPreviousClose,
                 t.investorFlowsHeading,
                 t.fxHeading,
             ].map(name => screen.getByRole('heading', { name }));

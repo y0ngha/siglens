@@ -30,6 +30,10 @@ interface QuoteTableProps {
     readonly linkSymbols: boolean;
     /** 심볼별 가격 앞 기호. 없으면 모든 행에 `currencySymbol`을 쓴다(지수 포인트·원화 환율이 섞인 표는 호출부가 가른다). */
     readonly currencyFor?: (symbol: string) => string;
+    /** 가격의 소수 자릿수. 기본 2(달러), 원화 종가처럼 소수 단위가 없는 표는 0. */
+    readonly priceFractionDigits?: number;
+    /** 이름 옆에 종목 코드(`(091160.KS)`)를 붙이는가. 코드가 독자에게 뜻이 없는 표(코스피 업종 ETF)는 `false`. 기본 `true`. */
+    readonly showSymbolCode?: boolean;
 }
 
 /** 제목의 등락(`나스닥 0.16% 상승`)과 같은 소수 둘째 자리다. 표와 제목의 숫자가 갈리지 않게 한다. */
@@ -54,6 +58,8 @@ export function QuoteTable({
     currencySymbol,
     linkSymbols,
     currencyFor,
+    priceFractionDigits,
+    showSymbolCode = true,
 }: QuoteTableProps) {
     // 값이 하나도 없는 열은 그리지 않는다 — 전부 `-`인 열은 정보가 없다.
     const showSameTime =
@@ -95,7 +101,9 @@ export function QuoteTable({
                 </thead>
                 <tbody>
                     {rows.map(row => {
-                        const label = formatSymbolLabel(row.symbol, row.nameKo);
+                        const label = showSymbolCode
+                            ? formatSymbolLabel(row.symbol, row.nameKo)
+                            : row.nameKo;
                         const missing = isMissingQuote(row);
                         return (
                             <tr
@@ -132,7 +140,8 @@ export function QuoteTable({
                                         : formatPrefixedMoney(
                                               row.price,
                                               currencyFor?.(row.symbol) ??
-                                                  currencySymbol
+                                                  currencySymbol,
+                                              priceFractionDigits
                                           )}
                                 </td>
                                 <td

@@ -4,6 +4,7 @@ import type { CalendarRow } from '@/entities/market-article/model';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { cn } from '@/shared/lib/cn';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
+import { koreanizeWeekLabel } from '@/shared/lib/koreanWeekLabel';
 import type { CalendarGridEvent } from '@/widgets/economy/model/calendarTypes';
 import { displayEventLabel } from '@/widgets/economy/utils/calendarLabels';
 import {
@@ -148,7 +149,12 @@ export async function CalendarRowsTable({
                                         'text-left font-normal text-secondary-100'
                                     )}
                                 >
-                                    {displayEventLabel(row.event, eventLabels)}
+                                    {koreanizeWeekLabel(
+                                        displayEventLabel(
+                                            row.event,
+                                            eventLabels
+                                        )
+                                    )}
                                     {row.interpretationKo !== null &&
                                         row.interpretationKo.trim() !== '' && (
                                             <span className="mt-0.5 block text-xs text-secondary-400">

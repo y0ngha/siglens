@@ -183,7 +183,7 @@ describe('MarketArticlePage - 본문', () => {
         expect(within(released).getByText('높음')).toBeInTheDocument();
     });
 
-    it('받지 못한 항목이 있으면 표에서 뺐다고 밝히고, 국채를 못 받았으면 국채 구역을 그리지 않는다', async () => {
+    it('받지 못한 항목이 있어도 내부 상태 문장은 싣지 않고, 국채를 못 받았으면 국채 구역을 그리지 않는다', async () => {
         await renderPage(
             marketArticleRecord(
                 {},
@@ -191,7 +191,9 @@ describe('MarketArticlePage - 본문', () => {
             )
         );
 
-        expect(screen.getByText(t.missingNote)).toBeInTheDocument();
+        expect(
+            screen.queryByText(/받지 못한 자료|표에서 뺐어요/)
+        ).not.toBeInTheDocument();
         expect(
             screen.queryByRole('heading', { name: t.treasuryHeading })
         ).not.toBeInTheDocument();

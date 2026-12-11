@@ -78,6 +78,7 @@ export async function generateMetadata({
             ),
             index,
             type: 'article',
+            ownImage: true,
             articleTimes: {
                 publishedAt: article.publishedAt,
                 updatedAt: article.updatedAt,

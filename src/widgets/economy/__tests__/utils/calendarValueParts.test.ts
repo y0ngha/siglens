@@ -40,3 +40,56 @@ describe('buildValueParts', () => {
         ).toEqual(['previousPart:1', 'actualPart:0']);
     });
 });
+
+describe('buildValueParts — 단위', () => {
+    it('한국어 화면의 K·M·B는 한국식 큰 단위로 풀어 쓴다', () => {
+        expect(
+            buildValueParts(
+                ev({
+                    estimate: 191,
+                    previous: 1_720,
+                    actual: 191.75,
+                    unit: 'K',
+                }),
+                t,
+                'ko'
+            )
+        ).toEqual([
+            'forecastPart:19만 1,000',
+            'previousPart:172만',
+            'actualPart:19만 1,750',
+        ]);
+        expect(
+            buildValueParts(
+                ev({ actual: -257.5, previous: -404, unit: 'B' }),
+                t,
+                'ko'
+            )
+        ).toEqual(['previousPart:-4,040억', 'actualPart:-2,575억']);
+        expect(
+            buildValueParts(ev({ previous: 1.5, unit: 'M' }), t, 'ko')
+        ).toEqual(['previousPart:150만']);
+    });
+
+    it('Index 접미사는 모든 로케일에서 뗀다', () => {
+        expect(
+            buildValueParts(ev({ estimate: 340.6, unit: 'Index' }), t, 'ko')
+        ).toEqual(['forecastPart:340.6']);
+        expect(
+            buildValueParts(ev({ estimate: 340.6, unit: 'Index' }), t, 'en')
+        ).toEqual(['forecastPart:340.6']);
+    });
+
+    it('다른 로케일의 K는 그대로 두고 %는 한국어에서도 그대로다', () => {
+        expect(
+            buildValueParts(
+                ev({ actual: 191, previous: 1, unit: 'K' }),
+                t,
+                'en'
+            )
+        ).toEqual(['previousPart:1K', 'actualPart:191K']);
+        expect(
+            buildValueParts(ev({ previous: 0.3, unit: '%' }), t, 'ko')
+        ).toEqual(['previousPart:0.3%']);
+    });
+});

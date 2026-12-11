@@ -1,5 +1,18 @@
 import 'server-only';
-import { and, asc, desc, eq, gt, gte, inArray, lt, sql } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    desc,
+    eq,
+    gt,
+    gte,
+    inArray,
+    isNull,
+    lt,
+    lte,
+    or,
+    sql,
+} from 'drizzle-orm';
 import type {
     MarketArticleKindValue,
     MarketArticleMarketValue,
@@ -76,7 +89,8 @@ export interface MarketArticleRepository {
      */
     listRecent(
         limit: number,
-        scope?: MarketArticleScope
+        scope?: MarketArticleScope,
+        options?: MarketArticleReadOptions
     ): Promise<MarketArticleListItem[]>;
     /**
      * 발행 시각이 `since` 이후인 `published` 글의 가벼운 행(한국어, **종류·시장 무관**, 발행 시각 역순, 최대 `limit`건). 다른
@@ -84,7 +98,8 @@ export interface MarketArticleRepository {
      */
     listRecentPublishedAcrossKinds(
         since: Date,
-        limit: number
+        limit: number,
+        options?: MarketArticleReadOptions
     ): Promise<MarketArticleListItem[]>;
     /**
      * 세션 날짜가 `sinceDate` 이상인 `published`·`data_only` 글의 주간 점검용 행(한국어, 미국·한국, 종류 무관). `failed`는 글이
@@ -140,6 +155,30 @@ export interface MarketArticleRepository {
 
 /** 허브·유사도 비교에 보이는 상태. */
 const LISTED_STATUSES = ['published', 'data_only'] as const;
+
+/**
+ * 발행 시각이 아직 오지 않은 글은 목록·RSS·사이트맵·이웃 링크에서 뺀다. 발행 시각이 없는 표만 있는 글(`data_only`)은 시각 비교에서
+ * 빠지지 않게 같이 통과시킨다. 시계는 DB 시계(`now()`)다 — 앱 서버 시계와 어긋나도 목록과 사이트맵이 같은 기준을 쓴다.
+ */
+const PUBLISHED_BY_NOW = or(
+    isNull(marketArticles.publishedAt),
+    lte(marketArticles.publishedAt, sql`now()`)
+);
+
+/** 읽기 옵션. 기본은 공개 화면 기준이다(발행 시각이 아직 오지 않은 글을 뺀다). */
+export interface MarketArticleReadOptions {
+    /**
+     * `true`면 발행 시각이 아직 오지 않은 글도 읽는다. 직전 글 유사도·근접 중복 점검처럼 **크론이 자기 이력을 보는** 읽기에만
+     * 쓴다 — 로컬 하네스가 시계를 앞당겨 만든 글(`MARKET_REPORT_FAKE_NOW`)이 다음 실행의 비교 대상에서 빠지지 않게 한다.
+     * 목록·피드·사이트맵·이웃 링크 같은 공개 화면에는 쓰지 않는다.
+     */
+    readonly includeScheduled?: boolean;
+}
+
+/** 옵션에 따라 발행 시각 조건을 낸다. `and()`는 `undefined` 조건을 건너뛴다. */
+function publishedFilter(options: MarketArticleReadOptions | undefined) {
+    return options?.includeScheduled === true ? undefined : PUBLISHED_BY_NOW;
+}
 
 /** 목록 행의 열: 표 스냅샷(`data`)과 검증 기록을 뺀 가벼운 행(`MarketArticleListItem`). */
 const LIST_COLUMNS = {
@@ -258,7 +297,8 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
 
     async listRecent(
         limit: number,
-        scope: MarketArticleScope = US_CLOSE_KO_SCOPE
+        scope: MarketArticleScope = US_CLOSE_KO_SCOPE,
+        options?: MarketArticleReadOptions
     ): Promise<MarketArticleListItem[]> {
         const rows = await withRetry(
             () =>
@@ -268,7 +308,10 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
                     .where(
                         and(
                             scopeFilter(scope),
-                            inArray(marketArticles.status, [...LISTED_STATUSES])
+                            inArray(marketArticles.status, [
+                                ...LISTED_STATUSES,
+                            ]),
+                            publishedFilter(options)
                         )
                     )
                     .orderBy(desc(marketArticles.sessionDate))
@@ -291,7 +334,8 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
         const indexable = and(
             scopeFilter(scope),
             eq(marketArticles.status, 'published'),
-            eq(marketArticles.indexable, true)
+            eq(marketArticles.indexable, true),
+            PUBLISHED_BY_NOW
         );
         const [[previous], [next]] = await Promise.all([
             withRetry(
@@ -346,7 +390,8 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
                                 ...LISTED_STATUSES,
                             ]),
                             gte(marketArticles.sessionDate, startDate),
-                            lt(marketArticles.sessionDate, endDate)
+                            lt(marketArticles.sessionDate, endDate),
+                            PUBLISHED_BY_NOW
                         )
                     )
                     // `kind`의 사전순이 곧 마감(`close`)이 개장 전(`preopen`)보다 앞이다(같은 날 마감 글이 나중에 나온 글).
@@ -361,7 +406,8 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
 
     async listRecentPublishedAcrossKinds(
         since: Date,
-        limit: number
+        limit: number,
+        options?: MarketArticleReadOptions
     ): Promise<MarketArticleListItem[]> {
         const rows = await withRetry(
             () =>
@@ -389,7 +435,8 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
                         and(
                             eq(marketArticles.locale, 'ko'),
                             eq(marketArticles.status, 'published'),
-                            gte(marketArticles.publishedAt, since)
+                            gte(marketArticles.publishedAt, since),
+                            publishedFilter(options)
                         )
                     )
                     .orderBy(desc(marketArticles.publishedAt))
@@ -418,7 +465,10 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
                         and(
                             eq(marketArticles.market, market),
                             eq(marketArticles.locale, 'ko'),
-                            inArray(marketArticles.status, [...LISTED_STATUSES])
+                            inArray(marketArticles.status, [
+                                ...LISTED_STATUSES,
+                            ]),
+                            PUBLISHED_BY_NOW
                         )
                     )
                     .groupBy(MONTH_EXPRESSION)
@@ -456,7 +506,8 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
                             inArray(marketArticles.status, [
                                 ...LISTED_STATUSES,
                             ]),
-                            gte(marketArticles.sessionDate, sinceDate)
+                            gte(marketArticles.sessionDate, sinceDate),
+                            PUBLISHED_BY_NOW
                         )
                     )
                     .orderBy(desc(marketArticles.sessionDate)),
@@ -485,7 +536,8 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
                             scopeFilter(scope),
                             eq(marketArticles.status, 'published'),
                             eq(marketArticles.indexable, true),
-                            gte(marketArticles.sessionDate, sinceDate)
+                            gte(marketArticles.sessionDate, sinceDate),
+                            PUBLISHED_BY_NOW
                         )
                     )
                     .orderBy(desc(marketArticles.sessionDate)),

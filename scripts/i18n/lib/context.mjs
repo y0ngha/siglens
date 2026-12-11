@@ -176,7 +176,7 @@ const NATIVE_LABEL_DECLARATOR = 'LOCALE_NATIVE_LABEL';
 const BRAND_NATIVE_NAME_DECLARATOR = 'SITE_NAME_KO';
 
 const KO_GRAMMAR_RE =
-    /src\/shared\/lib\/(koParticle|formatKoreanDateTime)\.ts$/;
+    /src\/shared\/lib\/(koParticle|formatKoreanDateTime|formatKoreanUnits|koreanWeekLabel)\.ts$/;
 
 /**
  * **에이전트 도구의 모델용 명세·라우팅 문구.**

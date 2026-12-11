@@ -1,7 +1,8 @@
 /**
  * 캘린더 이벤트의 예상·이전·실제 값 줄 — 값이 있는 조각만 이어 붙인다.
  */
-import type { Locale } from '@/shared/i18n/locales';
+import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
+import { formatKoreanUnits } from '@/shared/lib/formatKoreanUnits';
 import { formatNum } from '@/shared/lib/formatNum';
 import type { CalendarGridEvent } from '../model/calendarTypes';
 
@@ -18,6 +19,38 @@ export type ValuePartTranslator = (
     key: ValuePartKey,
     values: { v0: string }
 ) => string;
+
+/** FMP가 단위 칸에 줄여 쓰는 배수. 한국어 화면에서는 조·억·만 단위로 풀어 쓴다. */
+const SCALE_MULTIPLIER: Readonly<Record<string, number>> = {
+    K: 1e3,
+    M: 1e6,
+    B: 1e9,
+    T: 1e12,
+};
+
+/** 값이 아니라 지수의 종류를 알리는 단위. 숫자만 보이면 충분하다(`340.6Index` → `340.6`). */
+const DROPPED_UNIT = 'Index';
+
+/**
+ * 값 하나를 화면 글로 만든다. `Index`는 접미사를 떼고, 한국어 화면의 `K`·`M`·`B`·`T`는 `19만 1,750`·`-2,575억`처럼
+ * 한국식 큰 단위로 푼다. 그 밖의 단위와 다른 로케일은 `formatNum` 그대로다.
+ */
+export function formatCalendarValue(
+    value: number | null,
+    unit: string,
+    locale: Locale
+): string {
+    if (unit === DROPPED_UNIT) return formatNum(value, '', locale);
+    const multiplier = SCALE_MULTIPLIER[unit];
+    if (
+        locale === DEFAULT_LOCALE &&
+        multiplier !== undefined &&
+        Number.isFinite(value)
+    ) {
+        return formatKoreanUnits((value as number) * multiplier);
+    }
+    return formatNum(value, unit, locale);
+}
 
 /**
  * 예상·이전·실제 값 줄을 **값이 있는 것만** 이어 붙인다. FMP가 값을 안 주는 지표(대부분
@@ -37,17 +70,17 @@ export function buildValueParts(
     return [
         Number.isFinite(estimate)
             ? t('EconomicCalendarGrid.forecastPart', {
-                  v0: formatNum(estimate, unit, locale),
+                  v0: formatCalendarValue(estimate, unit, locale),
               })
             : null,
         Number.isFinite(previous)
             ? t('EconomicCalendarGrid.previousPart', {
-                  v0: formatNum(previous, unit, locale),
+                  v0: formatCalendarValue(previous, unit, locale),
               })
             : null,
         showActual
             ? t('EconomicCalendarGrid.actualPart', {
-                  v0: formatNum(actual, unit, locale),
+                  v0: formatCalendarValue(actual, unit, locale),
               })
             : null,
     ].filter((part): part is string => part !== null);

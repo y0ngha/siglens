@@ -4,6 +4,7 @@ import type {
     UsCloseSnapshotV1,
     UsPreopenSnapshotV1,
 } from '../model';
+import { isPreviousCloseFutures } from './futuresFreshness';
 
 /** 이 값 미만의 등락(절댓값, %)은 "보합"이다. 소수 둘째 자리로 반올림하면 0.00~0.04가 되는 범위다. */
 export const FLAT_CHANGE_THRESHOLD_PCT = 0.05;
@@ -175,12 +176,12 @@ export function buildKrCloseTitle(
     return t('krCloseWithTwo', { date, first, second });
 }
 
-/** 한국 개장 전 글이 제목 맨 앞에 올리는 한국 지표: 코스피 200 선물(`KS200FUT`)이 있으면 그것, 없으면 원/달러 환율이다. */
+/** 한국 개장 전 글이 제목 맨 앞에 올리는 한국 지표: 야간 체결이 있는 코스피 200 선물(`KS200FUT`)이 있으면 그것, 없으면 원/달러 환율이다. */
 const KR_KOSPI200_FUTURES_SYMBOL = 'KS200FUT';
 const KR_USDKRW_SYMBOL = 'USDKRW';
 
 /**
- * 한국 장 시작 전 글 제목. **한국 지표를 앞세운다**: 코스피 200 선물이 있으면 그 등락을, 없으면 원/달러 환율을 먼저 올리고 뒤에
+ * 한국 장 시작 전 글 제목. **한국 지표를 앞세운다**: 야간 체결이 있는 코스피 200 선물이면 그 등락을, 아니면(전 거래일 종가에 멈춘 선물 포함) 원/달러 환율을 먼저 올리고 뒤에
  * 간밤 S&P 500을 붙인다. 간밤 미국 지수만 담은 제목은 미국 마감 글 제목과 거의 같아 서로 근접 중복으로 보였다(검색 결과에서 같은
  * 날 같은 숫자의 두 제목).
  *
@@ -200,8 +201,11 @@ export function buildKrPreopenTitle(
     const change = (name: string, row: { changePct: number }) =>
         t('indexChange', { name, change: describeChange(row.changePct, t) });
 
+    // 전 거래일 종가에 멈춘 선물은 "지금"의 움직임이 아니라 제목 맨 앞에 올리지 않는다(월요일 아침에 금요일 등락이 오늘처럼 읽힌다).
     const futuresRow = snapshot.futures?.find(
-        row => row.symbol === KR_KOSPI200_FUTURES_SYMBOL
+        row =>
+            row.symbol === KR_KOSPI200_FUTURES_SYMBOL &&
+            !isPreviousCloseFutures(row)
     );
     const fxRow = snapshot.fx?.find(row => row.symbol === KR_USDKRW_SYMBOL);
     const krFigure = ((): string | null => {

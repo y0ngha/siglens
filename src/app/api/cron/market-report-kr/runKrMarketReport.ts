@@ -181,7 +181,11 @@ async function produce<S extends KrCloseSnapshot | KrPreopenSnapshot>(
                 ? await deps.composer(input)
                 : await deps.composer(input, { signal: deadlineSignal });
         const recent: MarketArticleListItem[] =
-            await deps.repository.listRecent(SIMILARITY_WINDOW + 1, spec.scope);
+            await deps.repository.listRecent(
+                SIMILARITY_WINDOW + 1,
+                spec.scope,
+                { includeScheduled: true }
+            );
 
         // 이틀 연속 "서술을 시도하고도 표만 나간" 세션이면 한 번 알린다(검증 기준이 맞지 않는다는 신호).
         const previous = recent.find(

@@ -127,7 +127,9 @@ export function createMarketReportDeps(): MarketReportDeps {
                 ? enqueueIndexNow(entries, now)
                 : Promise.resolve(0),
         listRecentAcrossKinds: since =>
-            repository.listRecentPublishedAcrossKinds(since, CROSS_KIND_LIMIT),
+            repository.listRecentPublishedAcrossKinds(since, CROSS_KIND_LIMIT, {
+                includeScheduled: true,
+            }),
         notify: notifyOperator,
         // 장 시작 전 글은 스위치(`MARKET_PREOPEN_ENABLED`, 기본 꺼짐)가 켜졌을 때만 엮는다. 없으면 크론은 마감 글만 다룬다.
         preopen: isMarketPreopenEnabled()

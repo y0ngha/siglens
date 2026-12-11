@@ -21,6 +21,8 @@ interface IndexCardProps {
     currencySymbol: string;
     /** 티커를 주 제목으로 쓸지(`DashboardScope.tickerIsReadable`). */
     tickerIsReadable: boolean;
+    /** 가격의 소수 자릿수 고정(`QuotePrice`). 생략하면 끝자리 0을 접는다. */
+    priceFractionDigits?: number;
 }
 
 /**
@@ -32,6 +34,7 @@ export function IndexCard({
     href,
     currencySymbol,
     tickerIsReadable,
+    priceFractionDigits,
 }: IndexCardProps) {
     const t = useTranslations('widgets.dashboard');
     const assetLabel = useAssetLabel();
@@ -47,6 +50,7 @@ export function IndexCard({
             }}
             currencySymbol={currencySymbol}
             tickerIsReadable={tickerIsReadable}
+            priceFractionDigits={priceFractionDigits}
         />
     );
 

@@ -5880,6 +5880,36 @@
         "text": "`${get('year')}년 ${get('month')}월 ${get('day')}일 ${hour}시 ${minute}분`"
     },
     {
+        "file": "src/shared/lib/formatKoreanUnits.ts",
+        "line": 3,
+        "reason": "ko-grammar",
+        "text": "조"
+    },
+    {
+        "file": "src/shared/lib/formatKoreanUnits.ts",
+        "line": 4,
+        "reason": "ko-grammar",
+        "text": "억"
+    },
+    {
+        "file": "src/shared/lib/formatKoreanUnits.ts",
+        "line": 5,
+        "reason": "ko-grammar",
+        "text": "만"
+    },
+    {
+        "file": "src/shared/lib/formatKoreanUnits.ts",
+        "line": 45,
+        "reason": "ko-grammar",
+        "text": "0원"
+    },
+    {
+        "file": "src/shared/lib/formatKoreanUnits.ts",
+        "line": 47,
+        "reason": "ko-grammar",
+        "text": "`${plus}${body} 원`"
+    },
+    {
         "file": "src/shared/lib/koParticle.ts",
         "line": 30,
         "reason": "ko-grammar",
@@ -5890,6 +5920,12 @@
         "line": 30,
         "reason": "ko-grammar",
         "text": "와"
+    },
+    {
+        "file": "src/shared/lib/koreanWeekLabel.ts",
+        "line": 30,
+        "reason": "ko-grammar",
+        "text": "`(${monthNumber + 1}월 ${Number(day)}일 주)`"
     },
     {
         "file": "src/shared/lib/seo.ts",

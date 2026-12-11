@@ -339,7 +339,11 @@ describe('runMarketReport: 표만 내는 작성기(S4)', () => {
 
         await runMarketReport(s.deps, { now: GO_NOW, isDeadlineReached: live });
 
-        expect(s.listRecent).toHaveBeenCalledWith(SIMILARITY_WINDOW + 1);
+        expect(s.listRecent).toHaveBeenCalledWith(
+            SIMILARITY_WINDOW + 1,
+            expect.objectContaining({ kind: 'close', market: 'us' }),
+            { includeScheduled: true }
+        );
     });
 });
 

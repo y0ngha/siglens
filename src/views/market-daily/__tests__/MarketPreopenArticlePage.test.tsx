@@ -348,14 +348,8 @@ describe('MarketPreopenArticlePage - 시장 기대', () => {
     });
 });
 
-describe('MarketPreopenArticlePage - 못 받은 자료 안내', () => {
-    it('늘 비는 프리마켓만 있으면 안내하지 않는다', async () => {
-        await renderPage();
-
-        expect(screen.queryByText(t.missingNote)).not.toBeInTheDocument();
-    });
-
-    it('다른 자료가 빠졌으면 안내한다', async () => {
+describe('MarketPreopenArticlePage - 못 받은 자료', () => {
+    it('자료가 빠졌어도 내부 상태 문장을 화면에 싣지 않는다', async () => {
         await renderPage(
             preopenArticleRecord(
                 {},
@@ -363,7 +357,9 @@ describe('MarketPreopenArticlePage - 못 받은 자료 안내', () => {
             )
         );
 
-        expect(screen.getByText(t.missingNote)).toBeInTheDocument();
+        expect(
+            screen.queryByText(/받지 못한 자료|표에서 뺐어요/)
+        ).not.toBeInTheDocument();
     });
 });
 

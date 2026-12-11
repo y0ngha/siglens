@@ -51,7 +51,7 @@ const FLOWS: NaverIndexInvestorFlow[] = [
 const FUTURES: NaverKospi200Futures = {
     price: 819.05,
     changePct: 1.98,
-    tradedAt: '2026-12-10T06:45:00.000Z',
+    tradedAt: '2026-12-10T06:35:00.000Z',
     marketStatus: 'CLOSE',
 };
 
@@ -220,6 +220,26 @@ describe('collectKrPreopenSnapshot', () => {
         );
 
         expect(snapshot.news.map(item => item.titleKo)).toEqual(['헤드라인 1']);
+    });
+
+    it('네이버 뉴스 기사는 출처를 원문 도메인의 매체 이름으로 싣고, 다른 출처는 그대로 둔다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                listKrNews: vi.fn().mockResolvedValue([
+                    newsRow(1, {
+                        source: 'Naver News',
+                        url: 'https://www.hankyung.com/article/2026121100001',
+                    }),
+                    newsRow(2),
+                ]),
+            })
+        );
+
+        expect(snapshot.news.map(item => item.publisher)).toEqual([
+            '한국경제',
+            '연합뉴스',
+        ]);
     });
 
     it('환율도 간밤 미국 장도 없으면 던진다', async () => {
@@ -391,7 +411,7 @@ describe('collectKrPreopenSnapshot', () => {
             }).toEqual({ hasFlows: false, missing: ['investorFlows'] });
         });
 
-        it('선물은 전 거래일 마감 뒤부터 개장 전까지의 체결만 싣는다(행의 asOf가 체결 시각)', async () => {
+        it('선물은 전 거래일 정규장 마감 뒤부터 개장 전까지의 체결만 싣는다(실제 응답처럼 15시 35분 마지막 체결)(행의 asOf가 체결 시각)', async () => {
             const snapshot = await collectKrPreopenSnapshot(INPUT, makeDeps());
 
             expect(snapshot.futures).toEqual([
@@ -400,7 +420,7 @@ describe('collectKrPreopenSnapshot', () => {
                     nameKo: '코스피 200 선물',
                     price: 819.05,
                     changePct: 1.98,
-                    asOf: '2026-12-10T06:45:00.000Z',
+                    asOf: '2026-12-10T06:35:00.000Z',
                 },
             ]);
         });

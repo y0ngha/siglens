@@ -179,7 +179,8 @@ export async function runPreopenReport(
         const recent: MarketArticleListItem[] =
             await deps.repository.listRecent(
                 SIMILARITY_WINDOW + 1,
-                US_PREOPEN_KO_SCOPE
+                US_PREOPEN_KO_SCOPE,
+                { includeScheduled: true }
             );
 
         const previous = recent.find(

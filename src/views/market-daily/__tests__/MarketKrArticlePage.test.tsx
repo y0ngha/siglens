@@ -141,18 +141,14 @@ describe('MarketKrArticlePage - 본문', () => {
         );
     });
 
-    it('받지 못한 자료가 있으면 한 줄로 알린다', async () => {
+    it('받지 못한 자료가 있어도 내부 상태 문장을 화면에 싣지 않는다', async () => {
         await renderPage(
             krCloseArticleRecord({}, buildKrCloseSnapshot({ missing: ['fx'] }))
         );
 
-        expect(screen.getByText(t.missingNote)).toBeInTheDocument();
-    });
-
-    it('받지 못한 자료가 없으면 알림이 없다', async () => {
-        await renderPage();
-
-        expect(screen.queryByText(t.missingNote)).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(/받지 못한 자료|표에서 뺐어요/)
+        ).not.toBeInTheDocument();
     });
 });
 
@@ -182,6 +178,9 @@ describe('MarketKrArticlePage - 표', () => {
 
         const table = screen.getByRole('table', { name: t.sectorsCaption });
         expect(table).toHaveTextContent('반도체');
+        // 코스피 업종 ETF 코드(`.KS`)는 독자에게 뜻이 없고 가격은 원 단위로 소수가 없다.
+        expect(table).not.toHaveTextContent('.KS');
+        expect(table).not.toHaveTextContent('₩41,250.00');
         expect(table).toHaveTextContent('₩41,250');
         expect(table).toHaveTextContent('+2.15%');
         expect(within(table).queryAllByRole('link')).toEqual([]);
@@ -343,13 +342,13 @@ describe('MarketKrArticlePage - 표', () => {
                 within(kospi)
                     .getAllByRole('cell')
                     .map(cell => cell.textContent)
-            ).toEqual(['-17,931', '-4,418', '+16,843']);
+            ).toEqual(['-1조 7,931억 원', '-4,418억 원', '+1조 6,843억 원']);
             const kosdaq = within(table).getByRole('row', { name: /코스닥/ });
             expect(
                 within(kosdaq)
                     .getAllByRole('cell')
                     .map(cell => cell.textContent)
-            ).toEqual(['+512', '-230', '-310']);
+            ).toEqual(['+512억 원', '-230억 원', '-310억 원']);
         });
 
         it('열 제목은 외국인, 기관, 개인이다', async () => {
@@ -390,7 +389,7 @@ describe('MarketKrArticlePage - 표', () => {
                 .getByRole('heading', { name: t.krFuturesHeading })
                 .closest('section');
             expect(section).toHaveTextContent('코스피 200 선물');
-            expect(section).toHaveTextContent('773.8');
+            expect(section).toHaveTextContent('773.80');
             expect(section).toHaveTextContent(
                 `${t.krFuturesIntro.replace('{time}', '2026년 12월 11일 15시 45분')} ${t.sourceNaverFinance}`
             );
