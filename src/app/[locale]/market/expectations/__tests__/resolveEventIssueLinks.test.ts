@@ -134,6 +134,30 @@ describe('resolveEventIssueLinks', () => {
         });
     });
 
+    it('이슈가 셋 이상이어도 겹치는 줄은 가장 먼저 나온 이슈를 쓰고 겹치지 않는 줄은 각자 잇는다', async () => {
+        mocks.loadActiveIssueSummaries.mockResolvedValue([
+            issue('first', '첫째'),
+            issue('second', '둘째'),
+            issue('third', '셋째'),
+        ]);
+        mocks.loadIssueOddsLinksForExpectationsStatic.mockImplementation(
+            async (slug: string) =>
+                slug === 'second'
+                    ? [link('event-other:1')]
+                    : [link('event-shutdown:2026-12-12')]
+        );
+
+        const links = await resolveEventIssueLinks(WITH_EVENTS);
+
+        expect(links).toEqual({
+            'kalshi:event-shutdown:2026-12-12': {
+                slug: 'first',
+                title: '첫째',
+            },
+            'kalshi:event-other:1': { slug: 'second', title: '둘째' },
+        });
+    });
+
     it('사건 구역이 없으면 이슈를 읽지 않는다', async () => {
         expect(await resolveEventIssueLinks(WITHOUT_EVENTS)).toEqual({});
         expect(await resolveEventIssueLinks(null)).toEqual({});

@@ -52,7 +52,7 @@ import {
     CRYPTO_DERIVS_PUBLIC_DISPLAY,
     EXPECTATIONS_DISPLAY_SOURCES,
 } from '@/shared/config/marketExpectations';
-import { MS_PER_HOUR } from '@/shared/config/time';
+import { ISO_DATE_LENGTH, MS_PER_HOUR } from '@/shared/config/time';
 
 /** 금리 구역의 `asOf`가 이보다 오래되면 한국어 화면도 색인하지 않는다(선물 값이 하루 넘게 멈춘 것). */
 export const INDEXABLE_MAX_AGE_HOURS = 26;
@@ -64,7 +64,6 @@ const SECTION_ROW_LIMIT = 8;
 const RATES_ROW_LIMIT = 12;
 /** 사건 구역: 이슈에 붙는 사건 확률이 여러 건일 수 있다. */
 const EVENTS_ROW_LIMIT = 12;
-const ISO_DATE_LENGTH = 10;
 const POSITION_HIGH_PCTILE = 80;
 const POSITION_LOW_PCTILE = 20;
 
@@ -781,7 +780,10 @@ function fomcRateRows(
     });
 }
 
-function topBar(bars: readonly OutcomeBarModel[]): OutcomeBarModel | null {
+/** 확률이 가장 큰 구간. 비어 있으면 `null`. */
+export function topBar(
+    bars: readonly OutcomeBarModel[]
+): OutcomeBarModel | null {
     return bars.toSorted((a, b) => b.pct - a.pct)[0] ?? null;
 }
 

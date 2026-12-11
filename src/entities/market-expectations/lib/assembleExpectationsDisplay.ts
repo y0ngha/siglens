@@ -105,6 +105,10 @@ export async function readExpectationsInput(
 ): Promise<ExpectationsDisplayInput> {
     const showCrypto = options.showCryptoDerivs ?? CRYPTO_DERIVS_PUBLIC_DISPLAY;
     const families = options.families ?? displayedFamilies(showCrypto);
+    const readCalendar =
+        options.withCalendar === true
+            ? source.readCalendarEstimates?.bind(source)
+            : undefined;
     const [latestEntries, zqRaw, outcomes, calendar] = await Promise.all([
         Promise.all(
             families.map(
@@ -125,14 +129,8 @@ export async function readExpectationsInput(
             () => source.listRecentOutcomes(TRACK_RECORD_LIMIT),
             []
         ),
-        options.withCalendar === true && source.readCalendarEstimates
-            ? settle(
-                  'calendar',
-                  () =>
-                      source.readCalendarEstimates?.(now) ??
-                      Promise.resolve([]),
-                  []
-              )
+        readCalendar
+            ? settle('calendar', () => readCalendar(now), [])
             : Promise.resolve([]),
     ]);
     const latest: LatestByFamily = Object.fromEntries(latestEntries);

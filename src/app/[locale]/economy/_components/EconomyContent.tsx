@@ -19,7 +19,7 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { resolveLocale } from '@/shared/i18n/locales';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
-import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
+import { SURFACE_CARD_INSET } from '@/shared/lib/surfaceStyles';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { EconomicCalendarGrid as EconomicCalendar } from '@/widgets/economy/sections/EconomicCalendarGrid';
@@ -116,8 +116,10 @@ export async function EconomyContent() {
     const indicatorLabels = await indicatorLabelsPromise;
     // 발표 행 옆에 시장 기대 한 줄(최상위 구간 확률과 반영 정도). 이 페이지(24시간)와 수명을 맞춘 따로의 데이터 캐시를 읽는다 —
     // 시장 기대 화면의 1시간 캐시를 읽으면 이 페이지의 재생성 주기가 1시간으로 내려간다. 읽지 못하면 한 줄만 빠진다.
-    const hints = await loadCalendarHintsStatic();
-    const latestArticle = await loadLatestArticleLinkStatic();
+    const [hints, latestArticle] = await Promise.all([
+        loadCalendarHintsStatic(),
+        loadLatestArticleLinkStatic(),
+    ]);
     const expectationText =
         hints.length === 0 ? null : await createExpectationText(locale);
     // 구조화데이터를 셸이 아니라 **여기서** 낸다(FAQ는 예외 — 셸에 남는다). degrade 분기를
@@ -151,7 +153,7 @@ export async function EconomyContent() {
             />
             {/* 지표 발표로 시장이 어떻게 움직였는지 읽으러 가는 곳: 가장 최근 마감 시황 글. 글이 없으면 자리도 없다. */}
             {latestArticle !== null && (
-                <div className={`${SURFACE_CARD} px-4`}>
+                <div className={SURFACE_CARD_INSET}>
                     <LatestMarketArticleCard
                         article={latestArticle}
                         variant="row"

@@ -24,7 +24,7 @@ import {
     selfCanonicalAlternates,
 } from '@/shared/lib/seoAlternates';
 import { clampSeoDescription } from '@/shared/lib/seoClamp';
-import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
+import { SURFACE_CARD, SURFACE_CARD_INSET } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { JsonLd } from '@/shared/ui/JsonLd';
@@ -202,7 +202,7 @@ export default async function NewsHubPage({ params }: NewsHubRouteProps) {
                 />
                 {/* 뉴스를 본 사람이 이어서 읽을 곳: 가장 최근 마감 시황 글. 글이 없으면 자리도 없다. */}
                 {latestArticle !== null && (
-                    <div className={`${SURFACE_CARD} px-4`}>
+                    <div className={SURFACE_CARD_INSET}>
                         <LatestMarketArticleCard
                             article={latestArticle}
                             variant="row"

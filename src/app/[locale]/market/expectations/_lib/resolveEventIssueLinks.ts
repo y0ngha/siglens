@@ -31,19 +31,17 @@ export async function resolveEventIssueLinks(
             links: await loadIssueOddsLinksForExpectationsStatic(issue.slug),
         }))
     );
-    return perIssue
-        .flatMap(({ issue, links }) =>
-            links.map(link => ({
-                id: `${link.source}:${link.subject}`,
-                slug: issue.slug,
-                title: issue.titleKo,
-            }))
-        )
-        .reduce<Record<string, { slug: string; title: string }>>(
-            (acc, { id, slug, title }) =>
-                id in acc ? acc : { ...acc, [id]: { slug, title } },
-            {}
-        );
+    // 먼저 나온 이슈가 이기도록 뒤에서부터 채운다(`Object.fromEntries`는 뒤 항목이 앞을 덮는다).
+    return Object.fromEntries(
+        perIssue
+            .flatMap(({ issue, links }) =>
+                links.map(link => [
+                    `${link.source}:${link.subject}`,
+                    { slug: issue.slug, title: issue.titleKo },
+                ])
+            )
+            .toReversed()
+    );
 }
 
 /** 줄이 Polymarket 지정학 사건인가: 이름을 모르는 사건이라 원래 질문이 곧 이름이다(`raw`). Kalshi 셧다운·관세 줄은 아니다. */

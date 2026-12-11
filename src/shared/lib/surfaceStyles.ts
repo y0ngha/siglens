@@ -35,6 +35,9 @@ export const SURFACE_CARD = cn(
     'surface-raised rounded-lg border border-transparent'
 );
 
+/** 카드 안에 한 줄 목록(`variant="row"`)을 넣는, 가로 여백이 있는 카드. */
+export const SURFACE_CARD_INSET = cn(SURFACE_CARD, 'px-4');
+
 /**
  * 화면 위에 떠서 다른 카드를 덮는 메뉴·드롭다운·다이얼로그·배너.
  *

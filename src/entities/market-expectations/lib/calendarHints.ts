@@ -1,4 +1,5 @@
 import type { ExpectationReflection } from '@y0ngha/siglens-core';
+import { topBar } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
 import {
     matchCalendarEvent,
     subjectPrefix,
@@ -7,10 +8,9 @@ import {
 import type {
     ExpectationRowModel,
     ExpectationsDisplay,
-    OutcomeBarModel,
     OutcomeLabelSpec,
 } from '@/entities/market-expectations/lib/displayModel';
-import { MS_PER_DAY } from '@/shared/config/time';
+import { ISO_DATE_LENGTH, MS_PER_DAY } from '@/shared/config/time';
 
 /**
  * 경제 캘린더 행에 붙는 시장 기대 한 줄(`/economy`). 시장 기대 화면 값(`ExpectationsDisplay`)에서 파생하므로 화면과 같은
@@ -37,10 +37,6 @@ const FOMC_CALENDAR_NAME = /^Fed Interest Rate Decision/;
 const FOMC_PREFIX = 'fomc';
 /** 캘린더 발표 시각과 정산 시각의 허용 거리(`calendarEventMatch`와 같은 이틀). */
 const MATCH_TOLERANCE_MS = 2 * MS_PER_DAY;
-
-function topBar(bars: readonly OutcomeBarModel[]): OutcomeBarModel | null {
-    return bars.toSorted((a, b) => b.pct - a.pct)[0] ?? null;
-}
 
 function prefixOf(row: ExpectationRowModel): string | null {
     if (row.subject === undefined) return null;
@@ -105,8 +101,8 @@ export function buildCalendarHints(
                 other =>
                     other.sourceKind === 'futures' &&
                     other.prefix === hint.prefix &&
-                    other.resolvesAt.slice(0, 10) ===
-                        hint.resolvesAt.slice(0, 10)
+                    other.resolvesAt.slice(0, ISO_DATE_LENGTH) ===
+                        hint.resolvesAt.slice(0, ISO_DATE_LENGTH)
             )
     );
 }
