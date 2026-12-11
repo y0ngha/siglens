@@ -427,4 +427,106 @@ describe('measureIssueReactions: 한국 시장', () => {
         expect(marketsClosed).toBe(true);
         expect(reactions).toEqual([]);
     });
+
+    describe('이전 슬롯이 없는 장 시작 갭', () => {
+        const withChange = (
+            minutes: number,
+            price: number,
+            changePct: number | null
+        ): ReactionPoint => ({ ...point(minutes, price), changePct });
+
+        it('보도 60분 전 이전 슬롯이 없으면 첫 슬롯의 전일 대비 등락률로 전일 종가를 역산해 기준으로 잰다', () => {
+            // 전일 종가 100 → 시초 95(-5%) → 60분 뒤 90. 기준은 전일 종가라 -10%다.
+            const { reactions, marketsClosed } = measureIssueReactions({
+                market: 'kr',
+                series: {
+                    kospi: [
+                        withChange(65, 95, -5),
+                        withChange(90, 92, -8),
+                        withChange(120, 90, -10),
+                    ],
+                },
+                anchor,
+                now,
+            });
+
+            expectOnly(reactions, 'kospi', -10);
+            expect(marketsClosed).toBe(false);
+        });
+
+        it('이전 슬롯이 있으면 등락률이 있어도 그 슬롯을 기준으로 쓴다', () => {
+            const { reactions } = measureIssueReactions({
+                market: 'kr',
+                series: {
+                    kospi: [
+                        withChange(-15, 98, 1),
+                        withChange(65, 95, -5),
+                        withChange(120, 90, -10),
+                    ],
+                },
+                anchor,
+                now,
+            });
+
+            expectOnly(reactions, 'kospi', (90 / 98 - 1) * 100);
+        });
+
+        it('이전 슬롯도 전일 대비 등락률도 없으면 반응이 없다(후보로 남는다)', () => {
+            const { reactions } = measureIssueReactions({
+                market: 'kr',
+                series: {
+                    kospi: [withChange(65, 95, null), point(120, 90)],
+                },
+                anchor,
+                now,
+            });
+
+            expect(reactions).toEqual([]);
+        });
+
+        it('가장 이른 슬롯의 등락률이 없으면 더 늦은 슬롯의 등락률로 기준을 만들지 않는다', () => {
+            const { reactions } = measureIssueReactions({
+                market: 'kr',
+                series: {
+                    kospi: [
+                        withChange(65, 95, null),
+                        withChange(90, 92, -8),
+                        withChange(120, 90, -10),
+                    ],
+                },
+                anchor,
+                now,
+            });
+
+            expect(reactions).toEqual([]);
+        });
+
+        it('슬롯이 아예 없으면 반응이 없고 닫힌 시장이다', () => {
+            const { reactions, marketsClosed } = measureIssueReactions({
+                market: 'kr',
+                series: { kospi: [], kosdaq: [] },
+                anchor,
+                now,
+            });
+
+            expect(reactions).toEqual([]);
+            expect(marketsClosed).toBe(true);
+        });
+
+        it('미국 시장은 등락률로 기준을 만들지 않는다', () => {
+            const { reactions } = measureIssueReactions({
+                market: 'us',
+                series: {
+                    index_futures: [
+                        withChange(65, 95, -5),
+                        withChange(120, 90, -10),
+                    ],
+                },
+                anchor,
+                now,
+            });
+
+            expect(reactions).toEqual([]);
+        });
+    });
 });

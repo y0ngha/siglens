@@ -202,6 +202,44 @@ describe('MarketNewsCard는', () => {
         expect(screen.queryByText(sentimentLabel('bullish', t))).toBeNull();
     });
 
+    it('분석 중 카드는 완성 카드의 요약 섹션·원문 보기 줄 높이를 미리 잡아 둔다(교체 때 CLS 방지)', () => {
+        const pendingItem = {
+            ...BASE,
+            sentiment: null,
+            priceImpact: null,
+            category: null,
+            summaryKo: null,
+        };
+        const { container, rerender } = render(
+            <MarketNewsCard category="crypto" item={pendingItem} />
+        );
+
+        const skeletonSection = container.querySelector(
+            '[aria-hidden="true"].border-t'
+        );
+        expect(skeletonSection).not.toBeNull();
+        // 본문 줄은 실제 요약(`text-sm leading-relaxed`)과 같은 클래스로 높이를 잡는다(px 복사 없음).
+        expect(
+            skeletonSection?.querySelectorAll('.text-sm.leading-relaxed')
+        ).toHaveLength(3);
+        expect(skeletonSection?.querySelectorAll('.text-xs')).toHaveLength(1);
+        expect(
+            screen.getByTestId('news-card-link-placeholder')
+        ).toBeInTheDocument();
+
+        rerender(<MarketNewsCard category="crypto" item={BASE} />);
+
+        expect(screen.queryByTestId('news-card-link-placeholder')).toBeNull();
+        expect(
+            screen.getByText(
+                koMessage('widgets.market-news.MarketNewsCard.adb2bb'),
+                {
+                    exact: false,
+                }
+            )
+        ).toBeInTheDocument();
+    });
+
     it('priceImpact === "high"일 때 카드 루트에 border-l-ui-warning 클래스가 있다', () => {
         render(
             <MarketNewsCard

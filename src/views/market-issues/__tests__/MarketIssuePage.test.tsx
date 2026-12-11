@@ -730,6 +730,22 @@ describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
     });
 });
 
+describe('MarketIssuePage - 한국 이슈의 아침 메일 카드', () => {
+    it('아침 메일은 미국 마감 요약뿐이라 한국 이슈에는 카드를 두지 않는다', async () => {
+        await renderPage(issueRecord({ market: 'kr' }));
+
+        expect(
+            screen.queryByTestId('market-wrap-mail-card')
+        ).not.toBeInTheDocument();
+    });
+
+    it('미국 이슈에는 카드가 있다', async () => {
+        await renderPage(issueRecord({ market: 'us' }));
+
+        expect(screen.getByTestId('market-wrap-mail-card')).toBeInTheDocument();
+    });
+});
+
 describe('MarketIssuePage - 광고', () => {
     it('색인 대상(기사가 충분한) 이슈에는 반응 표 뒤 기사 흐름 앞에 한 칸을 둔다', async () => {
         await renderPage();

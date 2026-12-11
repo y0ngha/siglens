@@ -65,7 +65,8 @@ const MAX_TIMELINE_ARTICLES = 40;
  * 세 문장), 시장 반응 표, 광고(색인 대상일 때), 한국 시각의 기사 흐름, 같이 볼 화면 링크, 아침 메일 카드, AI 질문.
  *
  * 채움 버튼은 아침 메일 카드(`MarketWrapMailCard`) 하나다. 읽은 사람에게 이슈를 놓치지 않는 길을 권하는 의도된 자리라
- * 본문 끝(첫 화면 밖)에 둔다. AI로 이어지는 출구는 테두리다(`UX-2`).
+ * 본문 끝(첫 화면 밖)에 둔다. AI로 이어지는 출구는 테두리다(`UX-2`). 이 메일은 미국 장 마감 요약뿐이라 한국 이슈에는 카드를
+ * 두지 않는다(한국 시황 글 `MarketKrArticlePage`와 같다). 한국 이슈 화면의 다음 행동은 한국 증시·마감 글로 가는 링크다.
  *
  * 본문은 항상 한국어(`lang="ko"`)이고 번역자도 기본 로케일로 고정한다. 영어·일본어·중국어 주소는 같은 한국어 본문을 보여
  * 줄 뿐이며 색인은 막혀 있다(라우트의 robots·canonical). 크롬(머리글·푸터)만 화면 로케일을 따른다.
@@ -388,7 +389,7 @@ export async function MarketIssuePage({
                     </Link>
                 </nav>
 
-                {locale === DEFAULT_LOCALE && (
+                {locale === DEFAULT_LOCALE && issue.market === 'us' && (
                     <div className="mt-10">
                         <MarketWrapMailCard />
                     </div>

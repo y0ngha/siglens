@@ -66,6 +66,13 @@ describe('outletOfArticle', () => {
         ['https://www.etoday.co.kr/news/1', '이투데이'],
         ['https://www.newdaily.co.kr/site/1', '뉴데일리'],
         ['https://www.bizwatch.co.kr/article/1', '비즈워치'],
+        ['https://www.kado.net/news/1', '강원도민일보'],
+        ['https://www.vegannews.co.kr/news/1', '비건뉴스'],
+        ['https://www.topstarnews.net/news/1', '톱스타뉴스'],
+        ['https://news.einfomax.co.kr/news/1', '연합인포맥스'],
+        ['https://www.nocutnews.co.kr/news/1', '노컷뉴스'],
+        ['https://news.mtn.co.kr/news-detail/1', '머니투데이방송'],
+        ['https://mbn.mk.co.kr/news/1', 'MBN'],
     ])('네이버 기사 %s는 한국어 매체 이름 %s로 센다', (url, name) => {
         expect(outletOfArticle('Naver News', url)).toBe(name);
     });

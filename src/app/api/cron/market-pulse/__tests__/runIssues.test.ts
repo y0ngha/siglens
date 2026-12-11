@@ -1436,6 +1436,34 @@ describe('runIssues', () => {
             );
         });
 
+        it('보도 60분 전 이전 슬롯이 없으면(장 시작 갭) 첫 슬롯의 전일 대비 등락률로 역산한 전일 종가부터 반응을 잰다', async () => {
+            const { deps, upserts } = makeDeps({
+                krEnabled: true,
+                krWindow: krArticles(),
+                // 첫 슬롯 01:15Z는 보도(02:00Z) 60분 전(01:00Z) 이후라 기준 슬롯이 없다. 95(-5%) → 전일 종가 100, 60분 뒤 90.
+                macro: instrument =>
+                    instrument === MARKET_ISSUE_REACTION_INSTRUMENTS.kospi
+                        ? slotRows(
+                              instrument,
+                              slot =>
+                                  slot.getTime() >= at('02:30:00').getTime()
+                                      ? 90
+                                      : 95,
+                              '2026-12-10T01:15:00Z'
+                          ).map((row, index) => ({
+                              ...row,
+                              changePct: index === 0 ? -5 : null,
+                          }))
+                        : [],
+            });
+
+            await runKr(deps);
+
+            expect(upserts[0]?.reaction).toEqual([
+                { metric: 'kospi', value: expect.closeTo(-10, 6) },
+            ]);
+        });
+
         it('한국 시계열은 한국 지표(코스피·코스닥·원화·글로벌)만 읽고 S&P 선물은 읽지 않는다', async () => {
             const { deps } = makeDeps({
                 krEnabled: true,
