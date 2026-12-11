@@ -586,6 +586,57 @@ describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
         expect(hrefs(withoutArticle.container)).toContain('/market/daily');
     });
 
+    it('한국 이슈는 한국 마감 글이 발행됐으면 그 글로 잇는다(미국 시황 허브·글이 아니다)', async () => {
+        const { container } = await renderPage(
+            issueRecord({ market: 'kr', topic: 'financial_system' }),
+            'ko',
+            timelineArticles(7),
+            { closeArticlePath: '/market/daily/kr/2026-12-09' }
+        );
+
+        expect(hrefs(container)).toContain('/market/daily/kr/2026-12-09');
+        expect(hrefs(container)).not.toContain('/market/daily');
+        expect(hrefs(container)).not.toContain('/market/kr');
+    });
+
+    it('한국 통화정책 이슈에는 미국 시장 기대 페이지 링크를 두지 않는다', async () => {
+        const { container } = await renderPage(
+            issueRecord({ market: 'kr', topic: 'monetary_policy' })
+        );
+
+        expect(hrefs(container)).not.toContain('/market/expectations');
+    });
+
+    it('한국 이슈는 한국 마감 글이 없으면 미국 마감 시황 대신 한국 증시 화면으로 잇는다(지표 이름은 코스피·코스닥·원/달러다)', async () => {
+        const { container } = await renderPage(
+            issueRecord({
+                market: 'kr',
+                topic: 'monetary_policy',
+                reaction: [
+                    { metric: 'kospi', value: -1.4 },
+                    { metric: 'kosdaq', value: -2.1 },
+                    { metric: 'usdkrw', value: 0.6 },
+                ],
+            }),
+            'ko',
+            timelineArticles(7),
+            { closeArticlePath: null }
+        );
+
+        expect(hrefs(container)).toContain('/market/kr');
+        expect(hrefs(container)).not.toContain('/market/daily');
+        expect(
+            screen.getByText(t.linkMarketKr, { exact: false })
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(t.linkMarketDaily, { exact: false })
+        ).not.toBeInTheDocument();
+        const metrics = ko.entities['market-issue'].labels.metric;
+        expect(screen.getByText(metrics.kospi)).toBeInTheDocument();
+        expect(screen.getByText(metrics.kosdaq)).toBeInTheDocument();
+        expect(screen.getByText(metrics.usdkrw)).toBeInTheDocument();
+    });
+
     it('전쟁·관세 같은 주제에는 시장 기대 링크를 붙이지 않는다(주제 표로만 잇는다)', async () => {
         const { container } = await renderPage(
             issueRecord({ topic: 'war_conflict' })

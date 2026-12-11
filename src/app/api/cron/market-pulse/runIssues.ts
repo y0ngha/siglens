@@ -28,18 +28,24 @@ import {
     MARKET_ISSUE_BASELINE_BEFORE_MS,
     MARKET_ISSUE_BASELINE_LOOKBACK_MS,
     MARKET_ISSUE_CALENDAR_LOOKBACK_MS,
-    MARKET_ISSUE_MARKET,
+    MARKET_ISSUE_KR_MIN_STEP_MS,
     MARKET_ISSUE_REACTION_INSTRUMENTS,
+    MARKET_ISSUE_REACTION_METRICS,
+    type MarketIssueMarket,
 } from '@/shared/config/marketIssues';
 import { MS_PER_HOUR } from '@/shared/config/time';
-import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import {
+    redactDbErrorForLog,
+    redactedErrorMessage,
+} from '@/shared/db/redactDbErrorForLog';
 import { runIssueBriefs, type BriefsSummary } from './runIssueBriefs';
 import type { MarketPulseDeps, StepResult } from './types';
 
 /** 이 단계가 쓰는 의존성만. */
 type IssuesStepDeps = Pick<MarketPulseDeps, 'issues'>;
 
-export interface IssuesSummary {
+/** 한 시장의 묶기·판정·퇴장 결과. */
+export interface IssuesPassSummary {
     /** 이번 tick에 만들어진 묶음 수(열린 이슈에 이어진 것 포함, 판정 대상이 아닌 것도). */
     clusters: number;
     /** 판정(core `evaluateMarketIssue`)까지 간 묶음 수. */
@@ -54,6 +60,17 @@ export interface IssuesSummary {
     failedClusters: number;
     /** 시간 상한에 걸려 판정하지 못한 묶음 수. 다음 tick이 이어 받는다. */
     skippedClusters: number;
+    /** 이 시장의 단계가 던졌을 때의 가려진 오류 메시지. 정상이면 없다(그때 수치는 0이다). */
+    error?: string;
+}
+
+/**
+ * 최상위 수치는 **미국** 시장의 결과다(한국이 없던 때와 같은 모양). 한국 단계(`MARKET_ISSUES_KR_ENABLED`)는 `kr`에 따로 담는다 —
+ * 꺼져 있거나 단계가 던졌으면 `null`이다. 브리프는 두 시장이 한 예산을 나눠 쓴다.
+ */
+export interface IssuesSummary extends IssuesPassSummary {
+    /** 한국 시장 결과. 한국 단계가 꺼졌거나 던졌으면 `null`. */
+    kr: IssuesPassSummary | null;
     /** 브리프(제목과 요약) 단계 결과. 단계가 던지면 `null`(다른 결과는 그대로 남는다). */
     briefs: BriefsSummary | null;
 }
@@ -63,6 +80,18 @@ export type IssuesResult = StepResult<IssuesSummary>;
 const ISO_DATE_LENGTH = 10;
 const utcDate = (time: number): string =>
     new Date(time).toISOString().slice(0, ISO_DATE_LENGTH);
+
+function emptyPassSummary(): IssuesPassSummary {
+    return {
+        clusters: 0,
+        evaluated: 0,
+        created: 0,
+        stageEvents: 0,
+        retired: 0,
+        failedClusters: 0,
+        skippedClusters: 0,
+    };
+}
 
 function toReactionEntries(
     reactions: ClusterDecision['reactions']
@@ -84,15 +113,14 @@ function toOpenIssues(
     }));
 }
 
-/** 지표별로 `[from, now]` 슬롯을 읽는다. 한 지표가 실패하면 그 지표만 비고(반응이 모자란 채로 판정) 로그를 남긴다. */
+/** 시장이 읽는 지표별로 `[from, now]` 슬롯을 읽는다. 한 지표가 실패하면 그 지표만 비고(반응이 모자란 채로 판정) 로그를 남긴다. */
 async function readSeries(
     deps: IssuesStepDeps,
+    market: MarketIssueMarket,
     from: Date,
     to: Date
 ): Promise<Partial<Record<MarketIssueReactionMetric, ReactionPoint[]>>> {
-    const metrics = Object.keys(
-        MARKET_ISSUE_REACTION_INSTRUMENTS
-    ) as MarketIssueReactionMetric[];
+    const metrics = MARKET_ISSUE_REACTION_METRICS[market];
     const settled = await Promise.allSettled(
         metrics.map(metric =>
             deps.issues.readMacroRange(
@@ -133,6 +161,7 @@ async function readSeries(
  */
 async function persistDecision(
     deps: IssuesStepDeps,
+    market: MarketIssueMarket,
     cluster: IssueCluster,
     issue: MarketIssueRecord | null,
     decision: ClusterDecision,
@@ -180,7 +209,7 @@ async function persistDecision(
         });
     const input: MarketIssueUpsertInput = {
         slug,
-        market: MARKET_ISSUE_MARKET,
+        market,
         topic: decision.topic,
         eventKey: decision.eventKey,
         titleKo: issue?.titleKo ?? first.titleKo,
@@ -240,27 +269,23 @@ async function persistDecision(
 }
 
 /**
- * 주요 이슈 단계 한 번. 시장 전체 일반 피드의 최근 6시간 기사(카드 분석이 `market` 범위·`other` 아닌 주제로 분류한 것)를
- * 열린 이슈와 새 묶음으로 나누고(`clusterIssueArticles`), 묶음마다 반응·예정 일정·공식 출처를 모아 core
- * `evaluateMarketIssue`로 판정해 저장한 뒤, 48시간 새 기사가 없는 이슈를 내린다.
+ * 한 시장의 묶기·판정. 그 시장의 일반 피드 최근 6시간 기사(카드 분석이 `market` 범위·`other` 아닌 주제로 분류한 것)를 열린
+ * 이슈와 새 묶음으로 나누고(`clusterIssueArticles`), 묶음마다 반응·예정 일정·공식 출처를 모아 core `evaluateMarketIssue`로
+ * 판정해 저장한다. 열린 이슈는 **같은 시장의 것만** 읽는다(`findOpen(market)`) — 한국 기사가 미국 이슈에 붙지 않는다.
  *
  * 격리: 묶음마다 자기 try/catch가 있어 한 묶음의 저장 실패가 나머지를 막지 않는다. `shouldStop`이 참이 되면(단계 시간
  * 상한) 새 묶음을 시작하지 않고 끝낸다 — 못 한 묶음은 다음 tick이 같은 입력으로 다시 한다(저장이 멱등이라 안전하다).
- * 이 함수가 던지면 호출자(`runMarketPulse`)가 한 번 더 감싼다.
  */
-export async function runIssues(
+async function runMarketPass(
     deps: IssuesStepDeps,
+    market: MarketIssueMarket,
     now: Date,
-    shouldStop: () => boolean,
-    isHardDeadlineReached: () => boolean = () => false,
-    canStartBriefCall: () => boolean = () => true
-): Promise<IssuesResult> {
-    if (!deps.issues.isEnabled())
-        return { status: 'skipped', reason: 'disabled' };
+    shouldStop: () => boolean
+): Promise<IssuesPassSummary> {
     const { repo } = deps.issues;
     const windowMs = MARKET_ISSUE_THRESHOLDS.outletWindowHours * MS_PER_HOUR;
 
-    const open = await repo.findOpen(MARKET_ISSUE_MARKET, now);
+    const open = await repo.findOpen(market, now);
     const links = await repo.listArticlesOfIssues(open.map(issue => issue.id));
     const articlesByIssue = new Map<
         string,
@@ -273,6 +298,7 @@ export async function runIssues(
         ]);
     }
     const windowArticles = await deps.issues.listWindowArticles(
+        market,
         new Date(now.getTime() - windowMs),
         now
     );
@@ -292,7 +318,7 @@ export async function runIssues(
         return anchor === null ? [] : [{ cluster, issue, anchor }];
     });
 
-    const summary: IssuesSummary = {
+    const summary: IssuesPassSummary = {
         clusters: clusters.length,
         evaluated: 0,
         created: 0,
@@ -300,7 +326,6 @@ export async function runIssues(
         retired: 0,
         failedClusters: 0,
         skippedClusters: 0,
-        briefs: null,
     };
 
     if (targets.length > 0) {
@@ -311,7 +336,7 @@ export async function runIssues(
                     utcDate(now.getTime() - MARKET_ISSUE_CALENDAR_LOOKBACK_MS),
                     utcDate(now.getTime())
                 )
-                .then(toScheduledReleases)
+                .then(rows => toScheduledReleases(rows, market))
                 .catch((error: unknown) => {
                     // 일정이 없으면 예정 일정 통과만 못 한다(반응 경로는 그대로). 판정 전체를 접지 않는다.
                     console.error(
@@ -322,6 +347,7 @@ export async function runIssues(
                 }),
             readSeries(
                 deps,
+                market,
                 new Date(
                     earliest -
                         MARKET_ISSUE_BASELINE_BEFORE_MS -
@@ -338,6 +364,7 @@ export async function runIssues(
             }
             try {
                 const decision = evaluateIssueCluster({
+                    market,
                     cluster,
                     issue,
                     anchor,
@@ -348,6 +375,7 @@ export async function runIssues(
                 summary.evaluated += 1;
                 const outcome = await persistDecision(
                     deps,
+                    market,
                     cluster,
                     issue,
                     decision,
@@ -359,21 +387,99 @@ export async function runIssues(
             } catch (error) {
                 summary.failedClusters += 1;
                 console.error(
-                    '[market-pulse] issues cluster failed:',
+                    `[market-pulse] issues cluster failed (${market}):`,
                     redactDbErrorForLog(error)
                 );
             }
         }
     }
+    return summary;
+}
+
+/** 한 시장의 퇴장: 마지막 기사가 48시간 지난 이슈를 내린다. 던지지 않는다. 내린 수를 돌려준다. */
+async function retireMarket(
+    deps: IssuesStepDeps,
+    market: MarketIssueMarket,
+    now: Date
+): Promise<number> {
+    try {
+        return await deps.issues.repo.retireQuiet(market, now);
+    } catch (error) {
+        console.error(
+            `[market-pulse] issues retire failed (${market}):`,
+            redactDbErrorForLog(error)
+        );
+        return 0;
+    }
+}
+
+/** 미국 묶기·판정. 던지면 로그를 남기고 수치 0에 `error`를 단 결과를 돌려준다(뒤 단계를 막지 않는다). */
+async function runUsPassIsolated(
+    deps: IssuesStepDeps,
+    now: Date,
+    shouldStop: () => boolean
+): Promise<IssuesPassSummary> {
+    try {
+        return await runMarketPass(deps, 'us', now, shouldStop);
+    } catch (error) {
+        console.error(
+            '[market-pulse] issues us pass failed:',
+            redactDbErrorForLog(error)
+        );
+        return { ...emptyPassSummary(), error: redactedErrorMessage(error) };
+    }
+}
+
+/**
+ * 주요 이슈 단계 한 번. 미국 시장 → (켜졌으면) 한국 시장 순으로 묶기·판정(`runMarketPass`)을 돌리고, 두 시장이 한 예산을
+ * 나눠 쓰는 브리프를 쓰고, 48시간 새 기사가 없는 이슈를 내린다.
+ *
+ * - 미국 단계가 던져도 한국·브리프·퇴장은 돈다(최상위 수치는 0, `error`에 이유).
+ * - 한국은 `MARKET_ISSUES_KR_ENABLED`가 켜졌을 때만 돈다. 한국 단계가 던져도 미국 결과·브리프·퇴장은 그대로다(`kr`이 `null`).
+ * - 퇴장은 한국 단계가 꺼져 있어도 한국 이슈에 돈다 — 스위치를 끄면 이미 발행된 한국 이슈가 띠에 남지 않고 48시간 안에 내려간다.
+ * - 이 함수가 던지면 호출자(`runMarketPulse`)가 한 번 더 감싼다.
+ */
+export async function runIssues(
+    deps: IssuesStepDeps,
+    now: Date,
+    shouldStop: () => boolean,
+    isHardDeadlineReached: () => boolean = () => false,
+    canStartBriefCall: () => boolean = () => true
+): Promise<IssuesResult> {
+    if (!deps.issues.isEnabled())
+        return { status: 'skipped', reason: 'disabled' };
+    const krEnabled = deps.issues.isKrEnabled();
+
+    // 미국 단계가 던져도 한국 단계·브리프·퇴장은 그대로 돈다(`error`가 남고 수치는 0이다).
+    const us = await runUsPassIsolated(deps, now, shouldStop);
+    let kr: IssuesPassSummary | null = null;
+    if (krEnabled) {
+        // 미국이 공용 시간 상한을 다 써도 한국은 자기 최소 몫(`MARKET_ISSUE_KR_MIN_STEP_MS`)만큼은 돈다. 하드 마감은 넘지 않는다.
+        const krStartedAt = Date.now();
+        const krShouldStop = (): boolean =>
+            isHardDeadlineReached() ||
+            (shouldStop() &&
+                Date.now() - krStartedAt >= MARKET_ISSUE_KR_MIN_STEP_MS);
+        try {
+            kr = await runMarketPass(deps, 'kr', now, krShouldStop);
+        } catch (error) {
+            console.error(
+                '[market-pulse] issues kr pass failed:',
+                redactDbErrorForLog(error)
+            );
+        }
+    }
+    const summary: IssuesSummary = { ...us, kr, briefs: null };
 
     // 브리프는 판정 결과 저장 뒤에 돈다: 이번 tick에 발행된 이슈도 곧바로 제목과 요약을 받는다. 자기 시간 예산이 있고
-    // (한 tick 1~2건), 던져도 퇴장과 판정 결과를 막지 않는다.
+    // (한 tick 1~2건, 두 시장이 나눈다), 던져도 퇴장과 판정 결과를 막지 않는다.
     try {
         summary.briefs = await runIssueBriefs(
             deps,
             now,
             isHardDeadlineReached,
-            canStartBriefCall
+            canStartBriefCall,
+            krEnabled ? ['us', 'kr'] : ['us']
         );
     } catch (error) {
         console.error(
@@ -383,15 +489,10 @@ export async function runIssues(
     }
 
     // 퇴장은 판정 결과와 무관하게 돈다 — 새 기사가 없으니 판정할 묶음이 없는 날에도 오래된 이슈는 내려가야 한다.
-    try {
-        summary.retired = await repo.retireQuiet(now);
-        // 내려간 이슈가 띠에 남지 않게 목록을 새로 굽는다(띠는 페이지 HTML에 들어 있다).
-        if (summary.retired > 0) deps.issues.brief.revalidateList();
-    } catch (error) {
-        console.error(
-            '[market-pulse] issues retire failed:',
-            redactDbErrorForLog(error)
-        );
-    }
+    summary.retired = await retireMarket(deps, 'us', now);
+    const krRetired = await retireMarket(deps, 'kr', now);
+    if (summary.kr !== null) summary.kr.retired = krRetired;
+    // 내려간 이슈가 띠에 남지 않게 목록을 새로 굽는다(띠는 페이지 HTML에 들어 있다). 두 시장을 합쳐 한 번만 굽는다.
+    if (summary.retired + krRetired > 0) deps.issues.brief.revalidateList();
     return { status: 'ok', ...summary };
 }

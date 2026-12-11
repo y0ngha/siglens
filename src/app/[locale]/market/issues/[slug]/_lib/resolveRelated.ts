@@ -21,6 +21,8 @@ export interface IssueRelated {
     readonly guide: { readonly slug: string; readonly title: string } | null;
 }
 
+const NONE: IssueRelated = { expectation: null, eventOdds: [], guide: null };
+
 /**
  * 이슈에 이어 줄 시장 기대 한 줄과 용어 해설 한 편. 둘 다 데이터 캐시를 거치는 읽기라 ISR 렌더를 동적으로 바꾸지 않는다.
  * 읽지 못해도(`degraded`·`missing`) 이슈 본문은 그대로 나가야 하므로 빈 값으로 두고 이 렌더의 재생성 주기도 낮추지 않는다
@@ -29,6 +31,9 @@ export interface IssueRelated {
 export async function resolveIssueRelated(
     issue: MarketIssueRecord
 ): Promise<IssueRelated> {
+    // 시장 기대(FOMC·CPI·사건 확률)와 거시 용어 해설은 모두 미국 자료다. 한국 금통위·지표 이슈에 FOMC 행이나 CPI 해설을 붙이지
+    // 않는다. 한국 자료(기준금리 해설 등)가 생기면 시장별로 매핑해 이 자리에서 연결한다.
+    if (issue.market !== 'us') return NONE;
     const guideSlugs = relatedGuideSlugs(issue.topic, issue.titleKo);
     const links = await loadIssueOddsLinksStatic(issue.slug);
     const [expectations, catalog] = await Promise.all([

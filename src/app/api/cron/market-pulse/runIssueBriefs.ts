@@ -15,6 +15,8 @@ import {
     MARKET_ISSUE_BRIEF_PER_TICK,
     MARKET_ISSUE_BRIEF_PER_TICK_PEAK,
     MARKET_ISSUE_INDEXNOW_DELAY_MS,
+    MARKET_ISSUE_MARKETS,
+    type MarketIssueMarket,
 } from '@/shared/config/marketIssues';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
@@ -96,7 +98,9 @@ async function recentIssueSummaries(
     now: Date
 ): Promise<string[]> {
     try {
+        // 같은 시장의 직전 이슈끼리만 견준다(미국 이슈 요약과 한국 이슈 요약은 같은 말을 해도 근접 중복이 아니다).
         const recent = await deps.issues.repo.listPublicSince(
+            issueMarketOf(issue),
             new Date(now.getTime() - ISSUE_SIMILARITY_RECENT_DAYS * MS_PER_DAY),
             ISSUE_SIMILARITY_RECENT_LIMIT + 1
         );
@@ -119,6 +123,11 @@ async function recentIssueSummaries(
         );
         return [];
     }
+}
+
+/** 이슈 행의 시장. 저장된 값이 모르는 문자열이면(옛 행) 미국이다. */
+function issueMarketOf(issue: MarketIssueRecord): MarketIssueMarket {
+    return MARKET_ISSUE_MARKETS.find(market => market === issue.market) ?? 'us';
 }
 
 /** 한 이슈의 브리프. 던지지 않는다(호출부가 이슈마다 격리한다). 모델을 불렀으면 `true`다. */
@@ -193,11 +202,35 @@ async function briefOne(
 }
 
 /**
+ * 시장별 후보를 한 줄로 잇되, 한국 후보가 있으면 예산 안에 한국 한 자리를 남긴다. 미국이 앞이라 그냥 이으면 미국 후보가 예산을
+ * 다 써서(피크는 1건) 한국이 매 tick 굶는다. 미국 후보가 모자라면 자리는 자연히 한국으로 간다.
+ */
+function reserveKrSlot(
+    dueByMarket: readonly (readonly MarketIssueRecord[])[],
+    markets: readonly MarketIssueMarket[],
+    budget: number
+): MarketIssueRecord[] {
+    const krIndex = markets.indexOf('kr');
+    const kr = krIndex === -1 ? [] : dueByMarket[krIndex];
+    const others = dueByMarket.flatMap((list, index) =>
+        index === krIndex ? [] : list
+    );
+    if (kr.length === 0) return others;
+    const [firstKr, ...restKr] = kr;
+    return [
+        ...others.slice(0, Math.max(0, budget - 1)),
+        firstKr,
+        ...others.slice(Math.max(0, budget - 1)),
+        ...restKr,
+    ];
+}
+
+/**
  * 주요 이슈의 브리프 단계. 발행됐지만 검증된 브리프가 없는 이슈에 제목과 요약을 쓴다(core `runMarketIssueBrief`: 쓰기,
  * 결정 검사, 검토, 한 번의 고쳐쓰기).
  *
  * - **예산**: 한 tick에 최대 2건, DeepSeek 피크에는 1건(뉴스 보강과 같은 원칙). 시도할 차례(`isBriefDue`)인 이슈 중
- *   첫 보도가 빠른 순이다.
+ *   첫 보도가 빠른 순이다. 한국 후보가 있으면 예산 한 자리는 한국 몫이다(`reserveKrSlot`).
  * - **fail-closed**: 거절·공급자 오류는 이슈를 숨긴 채 두고 시도 기록만 남긴다(거절 3회면 포기, 간격 30분. 공급자 오류는
  *   거절과 따로 세어 간격이 30분 · 2^n으로 늘고 상한 6시간, 6회면 포기). 화면·사이트맵·
  *   메타는 `briefVerified`가 참인 이슈만 읽는다.
@@ -211,18 +244,27 @@ export async function runIssueBriefs(
     deps: BriefStepDeps,
     now: Date,
     isHardDeadlineReached: () => boolean,
-    canStartCall: () => boolean = () => true
+    canStartCall: () => boolean,
+    markets: readonly MarketIssueMarket[]
 ): Promise<BriefsSummary> {
     const budget = isDeepSeekPeak(now)
         ? MARKET_ISSUE_BRIEF_PER_TICK_PEAK
         : MARKET_ISSUE_BRIEF_PER_TICK;
     const summary = emptySummary(budget);
-    const candidates = (
-        await deps.issues.repo.listNeedingBrief(
-            MARKET_ISSUE_BRIEF_CANDIDATE_LIMIT,
-            now
+    // 시장마다 명시해 읽고(미국이 앞) 한 예산을 나눠 쓴다: 미국 후보가 예산을 다 쓰면 한국 후보는 다음 tick에 쓴다.
+    const perMarket = await Promise.all(
+        markets.map(market =>
+            deps.issues.repo.listNeedingBrief(
+                market,
+                MARKET_ISSUE_BRIEF_CANDIDATE_LIMIT,
+                now
+            )
         )
-    ).filter(issue => isBriefDue(issue, now));
+    );
+    const dueByMarket = perMarket.map(list =>
+        list.filter(issue => isBriefDue(issue, now))
+    );
+    const candidates = reserveKrSlot(dueByMarket, markets, budget);
 
     // 쓸 이슈가 없는 대부분의 tick은 번역자를 만들지 않는다.
     if (candidates.length === 0) return summary;

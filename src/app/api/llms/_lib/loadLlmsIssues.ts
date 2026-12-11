@@ -10,8 +10,12 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
  */
 export async function loadLlmsIssues(): Promise<LlmsIssueEntry[]> {
     try {
-        const issues = await loadActiveIssueSummaries();
-        return issues
+        // 안내 파일은 두 시장을 모두 싣는다. 시장마다 따로 읽어(각각 최대 3건) 미국 이슈가 앞에 온다.
+        const [us, kr] = await Promise.all([
+            loadActiveIssueSummaries('us'),
+            loadActiveIssueSummaries('kr'),
+        ]);
+        return [...us, ...kr]
             .filter(issue => issue.indexable)
             .map(issue => ({
                 slug: issue.slug,

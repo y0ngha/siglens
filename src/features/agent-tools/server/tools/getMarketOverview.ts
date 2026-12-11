@@ -339,7 +339,7 @@ export const getMarketOverviewTool: ToolExecutor = async (
             // 오늘의 시장 글과 활성 이슈(둘 다 사이트 안 링크). 미국 장 글·이슈라 미국 요약에만 싣는다. 요약 답변이 그날 글을
             // 링크로 건네게 하는 입구다.
             market === 'us'
-                ? readActiveIssuesField('get_market_overview')
+                ? readActiveIssuesField('get_market_overview', 'us')
                 : Promise.resolve(null),
             market === 'us'
                 ? readLatestArticleField('get_market_overview')

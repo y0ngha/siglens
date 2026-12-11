@@ -307,7 +307,13 @@ describe('runFeedbackDigest 주간 SEO 발행 현황 구역', () => {
         await runFeedbackDigest(MONDAY_KST, deps);
 
         expect(listWeeklyRows).toHaveBeenCalledWith('2026-11-02');
+        // 두 시장을 각각 명시해 읽고 합친다.
         expect(listWeeklyActivity).toHaveBeenCalledWith(
+            'us',
+            new Date(MONDAY_KST.getTime() - 7 * DAY)
+        );
+        expect(listWeeklyActivity).toHaveBeenCalledWith(
+            'kr',
             new Date(MONDAY_KST.getTime() - 7 * DAY)
         );
         const mail = notifier.mock.lastCall?.[0];

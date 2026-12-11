@@ -6,7 +6,10 @@ import {
     unbriefedIssueRecord,
 } from '@/__tests__/fixtures/marketIssueFixtures';
 import type { MarketIssueRecord } from '@/entities/market-issue/model';
-import { MARKET_ISSUE_INDEXNOW_DELAY_MS } from '@/shared/config/marketIssues';
+import {
+    MARKET_ISSUE_INDEXNOW_DELAY_MS,
+    type MarketIssueMarket,
+} from '@/shared/config/marketIssues';
 import { defined } from '@/shared/test-utils/defined';
 import { runIssueBriefs } from '../runIssueBriefs';
 import type { IssuesDeps } from '../types';
@@ -48,6 +51,7 @@ const REJECTED: RunMarketIssueBriefResult = {
 
 interface Options {
     needing?: MarketIssueRecord[];
+    needingKr?: MarketIssueRecord[];
     recent?: MarketIssueRecord[];
     recentFails?: boolean;
     articles?: ReturnType<typeof timelineArticles>;
@@ -59,7 +63,11 @@ function makeDeps(options: Options = {}) {
     if (options.run !== undefined) brief.run = options.run;
     const repo = {
         ...idleBriefRepo(),
-        listNeedingBrief: vi.fn(async () => options.needing ?? []),
+        listNeedingBrief: vi.fn(async (market: string) =>
+            market === 'kr'
+                ? (options.needingKr ?? [])
+                : (options.needing ?? [])
+        ),
         listIssueArticles: vi.fn(
             async () => options.articles ?? timelineArticles(5)
         ),
@@ -78,14 +86,153 @@ const run = (
     deps: ReturnType<typeof makeDeps>['deps'],
     now = OFF_PEAK,
     hardDeadline = () => false,
-    canStartCall?: () => boolean
-) => runIssueBriefs(deps, now, hardDeadline, canStartCall);
+    canStartCall: () => boolean = () => true,
+    markets: readonly MarketIssueMarket[] = ['us']
+) => runIssueBriefs(deps, now, hardDeadline, canStartCall, markets);
 
 describe('runIssueBriefs', () => {
     beforeEach(() => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
     });
     afterEach(() => vi.restoreAllMocks());
+
+    describe('시장', () => {
+        const krIssue = (slug: string) =>
+            unbriefedIssueRecord({ slug, id: slug, market: 'kr' });
+
+        it('시장을 명시해 후보를 읽고 미국이 앞, 한국이 뒤다', async () => {
+            const { deps, repo } = makeDeps({
+                needing: [issue('us-1')],
+                needingKr: [krIssue('kr-1')],
+            });
+
+            await run(
+                deps,
+                OFF_PEAK,
+                () => false,
+                () => true,
+                ['us', 'kr']
+            );
+
+            expect(
+                vi.mocked(repo.listNeedingBrief).mock.calls.map(call => call[0])
+            ).toEqual(['us', 'kr']);
+        });
+
+        it('미국만 켜진 tick은 한국 후보를 읽지 않는다', async () => {
+            const { deps, repo } = makeDeps({ needingKr: [krIssue('kr-1')] });
+
+            await run(
+                deps,
+                OFF_PEAK,
+                () => false,
+                () => true,
+                ['us']
+            );
+
+            expect(repo.listNeedingBrief).toHaveBeenCalledTimes(1);
+            expect(repo.listNeedingBrief).toHaveBeenCalledWith(
+                'us',
+                expect.any(Number),
+                OFF_PEAK
+            );
+        });
+
+        it('두 시장이 한 예산을 나누되 한국 후보가 있으면 한 자리는 한국 몫이다: 미국 2건·한국 1건이면 미국 1건과 한국 1건', async () => {
+            const { deps, brief } = makeDeps({
+                needing: [issue('us-1'), issue('us-2')],
+                needingKr: [krIssue('kr-1')],
+            });
+
+            await run(
+                deps,
+                OFF_PEAK,
+                () => false,
+                () => true,
+                ['us', 'kr']
+            );
+
+            expect(vi.mocked(brief.revalidateIssue).mock.calls).toEqual([
+                ['us-1'],
+                ['kr-1'],
+            ]);
+        });
+
+        it('피크(예산 1건)에도 한국 후보가 있으면 그 한 건은 한국이다', async () => {
+            const { deps, brief } = makeDeps({
+                needing: [issue('us-1')],
+                needingKr: [krIssue('kr-1')],
+            });
+
+            await run(
+                deps,
+                PEAK,
+                () => false,
+                () => true,
+                ['us', 'kr']
+            );
+
+            expect(vi.mocked(brief.revalidateIssue).mock.calls).toEqual([
+                ['kr-1'],
+            ]);
+        });
+
+        it('미국 후보가 예산보다 적으면 남는 자리까지 모두 쓴다', async () => {
+            const { deps, brief } = makeDeps({
+                needingKr: [krIssue('kr-1'), krIssue('kr-2'), krIssue('kr-3')],
+            });
+
+            await run(
+                deps,
+                OFF_PEAK,
+                () => false,
+                () => true,
+                ['us', 'kr']
+            );
+
+            expect(vi.mocked(brief.revalidateIssue).mock.calls).toEqual([
+                ['kr-1'],
+                ['kr-2'],
+            ]);
+        });
+
+        it('한국 후보가 없으면 미국이 예산을 모두 쓴다', async () => {
+            const { deps, brief } = makeDeps({
+                needing: [issue('us-1'), issue('us-2')],
+            });
+
+            await run(
+                deps,
+                OFF_PEAK,
+                () => false,
+                () => true,
+                ['us', 'kr']
+            );
+
+            expect(vi.mocked(brief.revalidateIssue).mock.calls).toEqual([
+                ['us-1'],
+                ['us-2'],
+            ]);
+        });
+
+        it('한국 이슈의 근접 중복 점검은 한국 이슈끼리만 견준다', async () => {
+            const { deps, repo } = makeDeps({ needingKr: [krIssue('kr-1')] });
+
+            await run(
+                deps,
+                OFF_PEAK,
+                () => false,
+                () => true,
+                ['kr']
+            );
+
+            expect(repo.listPublicSince).toHaveBeenCalledWith(
+                'kr',
+                expect.any(Date),
+                expect.any(Number)
+            );
+        });
+    });
 
     describe('예산', () => {
         const three = () => [issue('a-1'), issue('b-2'), issue('c-3')];
@@ -402,6 +549,7 @@ describe('runIssueBriefs', () => {
                 expect(
                     similarButDistinct.repo.listPublicSince
                 ).toHaveBeenCalledWith(
+                    'us',
                     new Date(OFF_PEAK.getTime() - 14 * 86_400_000),
                     expect.any(Number)
                 );

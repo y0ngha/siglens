@@ -139,7 +139,7 @@ export default async function NewsHubPage({ params }: NewsHubRouteProps) {
             ),
             fetchCategoryDigestLines(previewCategories, locale),
             // 활성 이슈 띠(보강). 읽지 못하면 빈 배열이라 띠만 빠지고 허브의 재생성 주기는 그대로다.
-            loadActiveIssueSummaries(),
+            loadActiveIssueSummaries('us'),
             // 가장 최근 마감 시황 글 링크(보강). 없거나 읽지 못하면 링크만 빠진다.
             loadLatestArticleLinkStatic(),
         ]);

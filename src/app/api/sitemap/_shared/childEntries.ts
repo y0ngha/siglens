@@ -75,12 +75,21 @@ async function loadMarketArticleIndexEntries(now: Date) {
  */
 async function loadMarketIssueEntries(now: Date) {
     try {
-        const load = await loadIssueSitemapItemsStatic(
-            issueSitemapSinceDate(now)
+        const sinceDate = issueSitemapSinceDate(now);
+        // 두 시장을 각각 명시해 읽는다(한국 이슈는 `MARKET_ISSUES_KR_ENABLED`가 켜진 뒤에만 행이 생긴다). 한 시장을 못 읽어도
+        // 다른 시장의 항목은 싣는다.
+        const loads = await Promise.all([
+            loadIssueSitemapItemsStatic('us', sinceDate),
+            loadIssueSitemapItemsStatic('kr', sinceDate),
+        ]);
+        return buildMarketIssueSitemapEntries(
+            loads
+                .flatMap(load => (load.status === 'found' ? load.value : []))
+                .toSorted(
+                    (left, right) =>
+                        Date.parse(right.lastSeen) - Date.parse(left.lastSeen)
+                )
         );
-        return load.status === 'found'
-            ? buildMarketIssueSitemapEntries(load.value)
-            : [];
     } catch (error) {
         console.error(
             '[sitemap] market issues failed:',

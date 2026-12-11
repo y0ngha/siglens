@@ -23,6 +23,7 @@ import type {
     MarketIssueRecord,
     MarketIssueTopic,
 } from '@/entities/market-issue/model';
+import type { MarketIssueMarket } from '@/shared/config/marketIssues';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { EmailMessage } from '@/shared/email/types';
 import { escapeHtml } from '@/shared/lib/escapeHtml';
@@ -32,6 +33,7 @@ export const ISSUE_EXPLAINER_CANDIDATE_LIMIT = 50;
 
 export interface IssueExplainerRepository {
     listNeedingExplainer(
+        market: MarketIssueMarket,
         topics: readonly MarketIssueTopic[],
         limit: number,
         now: Date
@@ -271,13 +273,16 @@ export async function runIssueExplainers(
 ): Promise<IssueExplainerRunResult> {
     if (options.isDeadlineReached())
         return { status: 'skipped', reason: 'deadline' };
-    const candidates = (
-        await deps.repository.listNeedingExplainer(
-            ISSUE_EXPLAINER_TOPICS,
-            ISSUE_EXPLAINER_CANDIDATE_LIMIT,
-            options.now
-        )
-    ).filter(issue => isExplainerDue(issue, options.now));
+    const candidates =
+        // 해설의 공식 근거(연준·BLS 같은 발행처)는 미국 이슈 기준이다. 한국 이슈에는 아직 쓰지 않는다.
+        (
+            await deps.repository.listNeedingExplainer(
+                'us',
+                ISSUE_EXPLAINER_TOPICS,
+                ISSUE_EXPLAINER_CANDIDATE_LIMIT,
+                options.now
+            )
+        ).filter(issue => isExplainerDue(issue, options.now));
 
     const results: IssueExplainerItemResult[] = [];
     for (const issue of candidates) {

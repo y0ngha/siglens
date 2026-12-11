@@ -441,6 +441,13 @@ export const ENV_REGISTRY = [
         note: 'market-pulse major-issues step switch; unset = OFF (default off until verified), only true/1/on/yes turns the clustering, judging and storing on. Card classification storage runs regardless.',
     },
     {
+        name: 'MARKET_ISSUES_KR_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Korean major-issues add-on of the market-pulse issues step; unset = OFF, only true/1/on/yes turns it on, and only while MARKET_ISSUES_ENABLED is on. Moves the KR news ingest from seo-prewarm to market-pulse.',
+    },
+    {
         name: 'MARKET_PREOPEN_ENABLED',
         requirement: 'override',
         sources: ['ssm'],

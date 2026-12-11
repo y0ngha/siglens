@@ -22,6 +22,7 @@ import {
     formatSignedPct,
     formatValue,
 } from '../market-report/toMarketWrapInput';
+import { toWrapActiveIssues } from '../market-report/toWrapActiveIssues';
 
 /*
  * 이 파일의 한국어(`원`·`예상`·`이전` 등)는 화면 문구가 아니라 core 글 생성 모델이 읽는 입력이다
@@ -152,6 +153,7 @@ export function toKrMarketWrapInput(
     const usOvernight = usOvernightInput(snapshot.usOvernight);
     const flows = investorFlowRows(snapshot.investorFlows ?? []);
     const futures = (snapshot.futures ?? []).map(row => futuresRow(row, null));
+    const activeIssues = toWrapActiveIssues(snapshot.activeIssues);
     return {
         market: 'kr',
         dateLabel: dateLabelOf(snapshot.sessionDate),
@@ -193,6 +195,7 @@ export function toKrMarketWrapInput(
         ...(snapshot.fx.length === 0 ? {} : { fx: snapshot.fx.map(fxRow) }),
         ...(flows.length === 0 ? {} : { investorFlows: flows }),
         ...(futures.length === 0 ? {} : { futures }),
+        ...(activeIssues === undefined ? {} : { activeIssues }),
         ...(usOvernight === undefined ? {} : { usOvernight }),
         missing: missingNames(snapshot.missing),
         articles: snapshot.news.map(item => ({
@@ -227,6 +230,7 @@ export function toKrMarketPreopenInput(
 ): MarketWrapPreopenInput {
     const usOvernight = usOvernightInput(snapshot.usOvernight);
     const flows = investorFlowRows(snapshot.investorFlows ?? []);
+    const activeIssues = toWrapActiveIssues(snapshot.activeIssues);
     return {
         session: 'preopen',
         market: 'kr',
@@ -259,6 +263,7 @@ export function toKrMarketPreopenInput(
               }),
         ...(snapshot.fx.length === 0 ? {} : { fx: snapshot.fx.map(fxRow) }),
         ...(usOvernight === undefined ? {} : { usOvernight }),
+        ...(activeIssues === undefined ? {} : { activeIssues }),
         articles: snapshot.news.map(item => ({
             id: item.id,
             publisher: item.publisher,

@@ -30,6 +30,9 @@ import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ExpectationRow } from '@/widgets/market-expectations/ExpectationRow';
 import { ReactionTable } from './ui/ReactionTable';
 
+/** 한국 시장 이슈가 마감 시황 대신 건너갈 화면(한국 증시 대시보드). */
+const KR_MARKET_PATH = '/market/kr';
+
 interface MarketIssuePageProps {
     readonly locale: Locale;
     readonly issue: MarketIssueRecord;
@@ -41,7 +44,7 @@ interface MarketIssuePageProps {
     readonly eventOdds: readonly ExpectationRowModel[];
     /** 이슈 주제와 이어지는 거시 용어 해설. 없으면 링크를 두지 않는다. */
     readonly guide: { readonly slug: string; readonly title: string } | null;
-    /** 이슈 날짜의 마감 시황 글 경로. 없으면 시황 허브로 잇는다. */
+    /** 이슈 날짜의 마감 시황 글 경로(한국 이슈는 한국 마감 글). 없으면 미국은 시황 허브로, 한국은 한국 증시로 잇는다. */
     readonly closeArticlePath: string | null;
 }
 
@@ -339,23 +342,37 @@ export async function MarketIssuePage({
                             <span aria-hidden="true">→</span>
                         </Link>
                     )}
-                    {hasRelatedExpectations(issue.topic) && (
+                    {issue.market === 'us' &&
+                        hasRelatedExpectations(issue.topic) && (
+                            <Link
+                                href={MARKET_EXPECTATIONS_PATH}
+                                prefetch={false}
+                                className={LINK_ACTION}
+                            >
+                                {t('linkExpectations')}{' '}
+                                <span aria-hidden="true">→</span>
+                            </Link>
+                        )}
+                    {/* 한국 이슈는 해당하는 한국 마감 글이 발행됐으면 그 글로, 아니면 한국 증시 화면으로 보낸다. */}
+                    {issue.market === 'kr' ? (
                         <Link
-                            href={MARKET_EXPECTATIONS_PATH}
+                            href={closeArticlePath ?? KR_MARKET_PATH}
                             prefetch={false}
                             className={LINK_ACTION}
                         >
-                            {t('linkExpectations')}{' '}
+                            {t('linkMarketKr')}{' '}
+                            <span aria-hidden="true">→</span>
+                        </Link>
+                    ) : (
+                        <Link
+                            href={closeArticlePath ?? MARKET_DAILY_PATH}
+                            prefetch={false}
+                            className={LINK_ACTION}
+                        >
+                            {t('linkMarketDaily')}{' '}
                             <span aria-hidden="true">→</span>
                         </Link>
                     )}
-                    <Link
-                        href={closeArticlePath ?? MARKET_DAILY_PATH}
-                        prefetch={false}
-                        className={LINK_ACTION}
-                    >
-                        {t('linkMarketDaily')} <span aria-hidden="true">→</span>
-                    </Link>
                     <Link href="/news" prefetch={false} className={LINK_ACTION}>
                         {t('linkNews')} <span aria-hidden="true">→</span>
                     </Link>

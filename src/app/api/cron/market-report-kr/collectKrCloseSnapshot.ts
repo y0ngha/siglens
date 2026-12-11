@@ -10,6 +10,7 @@ import type {
     QuoteRow,
     SnapshotUsOvernight,
 } from '@/entities/market-article/model';
+import type { MarketIssueRecord } from '@/entities/market-issue/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import type { LatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
 import type {
@@ -23,6 +24,7 @@ import {
 } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
+import { buildSnapshotActiveIssues } from '../market-report/buildSnapshotActiveIssues';
 import {
     NOTABLE_IMPACTS,
     labelIf,
@@ -81,6 +83,8 @@ export interface KrCloseCollectDeps {
     listKrNews(): Promise<MarketNewsRow[]>;
     /** 간밤 미국 장 맥락(직전 미국 마감 글에서). 읽기 실패는 던져도 된다 — 글을 막지 않고 `missing`에 적는다. */
     readUsOvernight(sessionDate: string): Promise<SnapshotUsOvernight | null>;
+    /** 지금 활성인 한국 공개 이슈. 한국 이슈 단계가 꺼져 있으면 빈 배열이다(호출부가 `MARKET_ISSUES_KR_ENABLED`를 본다). */
+    readActiveIssues(now: Date): Promise<MarketIssueRecord[]>;
 }
 
 export interface KrCloseCollectInput {
@@ -143,6 +147,7 @@ export async function collectKrCloseSnapshot(
         overnightResult,
         flowsResult,
         futuresResult,
+        activeIssuesResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<EconomicCalendarEventWithAnalysis[]>('economic', [], () =>
@@ -164,7 +169,11 @@ export async function collectKrCloseSnapshot(
         optional<NaverKospi200Futures | null>('futures', null, () =>
             deps.getFutures()
         ),
+        optional<MarketIssueRecord[]>('activeIssues', [], () =>
+            deps.readActiveIssues(input.now)
+        ),
     ]);
+    const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
 
     const { summary, quotedAtSec } = quoted;
     const isCurrent = (row: QuoteRow): boolean =>
@@ -280,6 +289,7 @@ export async function collectKrCloseSnapshot(
         usOvernight,
         ...(investorFlows.length === 0 ? {} : { investorFlows }),
         ...(futures.length === 0 ? {} : { futures }),
+        ...(activeIssues.length === 0 ? {} : { activeIssues }),
         releasedToday: toRows(releasedRaw),
         nextSession: { date: nextDate, economic: toRows(nextRaw) },
         briefing: afterCloseBriefing,

@@ -336,19 +336,23 @@ describe('GET /api/sitemap/static', () => {
 
         it('색인 대상 이슈를 정적 엔트리 뒤에 싣고 lastmod는 마지막 기사 시각이다', async () => {
             mockBuildStaticEntries.mockReturnValue([]);
-            marketIssues.load.mockResolvedValue({
-                status: 'found',
-                value: [
-                    {
-                        slug: 'us-ppi-2026-11-20261210',
-                        lastSeen: '2026-12-10T15:40:00.000Z',
-                    },
-                    {
-                        slug: 'fomc-20261209',
-                        lastSeen: '2026-12-09T19:00:00.000Z',
-                    },
-                ],
-            });
+            marketIssues.load.mockImplementation(async (market: string) =>
+                market === 'kr'
+                    ? { status: 'found', value: [] }
+                    : {
+                          status: 'found',
+                          value: [
+                              {
+                                  slug: 'us-ppi-2026-11-20261210',
+                                  lastSeen: '2026-12-10T15:40:00.000Z',
+                              },
+                              {
+                                  slug: 'fomc-20261209',
+                                  lastSeen: '2026-12-09T19:00:00.000Z',
+                              },
+                          ],
+                      }
+            );
 
             await GET(mainHostRequest());
 
@@ -362,6 +366,62 @@ describe('GET /api/sitemap/static', () => {
             );
         });
 
+        it('미국과 한국 이슈를 시장마다 읽어 마지막 기사가 늦은 순으로 합쳐 싣는다', async () => {
+            mockBuildStaticEntries.mockReturnValue([]);
+            marketIssues.load.mockImplementation(async (market: string) => ({
+                status: 'found',
+                value:
+                    market === 'kr'
+                        ? [
+                              {
+                                  slug: 'kr-bok-20261210',
+                                  lastSeen: '2026-12-10T08:00:00.000Z',
+                              },
+                          ]
+                        : [
+                              {
+                                  slug: 'us-ppi-20261210',
+                                  lastSeen: '2026-12-10T15:40:00.000Z',
+                              },
+                              {
+                                  slug: 'us-fomc-20261209',
+                                  lastSeen: '2026-12-09T19:00:00.000Z',
+                              },
+                          ],
+            }));
+
+            await GET(mainHostRequest());
+
+            expect(xmlEntries().map(entry => entry.url)).toEqual([
+                'https://siglens.io/market/issues/us-ppi-20261210',
+                'https://siglens.io/market/issues/kr-bok-20261210',
+                'https://siglens.io/market/issues/us-fomc-20261209',
+            ]);
+        });
+
+        it('한 시장을 읽지 못해도 다른 시장의 이슈는 싣는다', async () => {
+            mockBuildStaticEntries.mockReturnValue([]);
+            marketIssues.load.mockImplementation(async (market: string) =>
+                market === 'kr'
+                    ? { status: 'degraded' }
+                    : {
+                          status: 'found',
+                          value: [
+                              {
+                                  slug: 'us-ppi-20261210',
+                                  lastSeen: '2026-12-10T15:40:00.000Z',
+                              },
+                          ],
+                      }
+            );
+
+            await GET(mainHostRequest());
+
+            expect(xmlEntries().map(entry => entry.url)).toEqual([
+                'https://siglens.io/market/issues/us-ppi-20261210',
+            ]);
+        });
+
         it('최근 90일 창의 시작 날짜(UTC)로 목록을 읽는다', async () => {
             vi.useFakeTimers({ now: new Date('2026-12-10T12:00:00.000Z') });
             try {
@@ -370,7 +430,8 @@ describe('GET /api/sitemap/static', () => {
                 vi.useRealTimers();
             }
 
-            expect(marketIssues.load).toHaveBeenCalledWith('2026-09-11');
+            expect(marketIssues.load).toHaveBeenCalledWith('us', '2026-09-11');
+            expect(marketIssues.load).toHaveBeenCalledWith('kr', '2026-09-11');
         });
 
         it('이슈가 없으면 아무것도 싣지 않는다', async () => {

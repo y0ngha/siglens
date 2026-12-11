@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { loadActiveIssueSummaries } from '@/entities/market-issue/api/marketIssueStaticCache';
 import { peekMarketNewsDigestStatic } from '@/entities/market-news/api/marketNewsDigestStaticCache';
 import {
     CATEGORY_CONFIG,
@@ -23,6 +24,7 @@ import { localeAlternates, localePageRobots } from '@/shared/lib/seoAlternates';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { RegionTabs } from '@/shared/ui/RegionTabs';
+import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { MarketNewsDigest } from '@/widgets/market-news/MarketNewsDigest';
 import { MarketNewsList } from '@/widgets/market-news/MarketNewsList';
 import { NewsCategoryTabs } from '@/widgets/news-hub/NewsCategoryTabs';
@@ -135,13 +137,16 @@ export default async function CategoryNewsPage({ params }: Props) {
     const cfg = CATEGORY_CONFIG[cat];
     const categoryPath = `/news/${cfg.slug}`;
     // 번역자·목록·다이제스트 SSR 시드(`peekMarketNewsDigestStatic`, 읽기 전용 peek)는 서로 독립이다.
-    const [tNav, t, tSeo, { items, isEmpty }, digestPeekSeed] =
+    // 활성 이슈 띠는 한국 증시 화면에만 둔다(한국 시장 이슈만 읽는다). 보강이라 읽지 못하면 빈 배열이고 이 렌더의 재생성 주기는
+    // 그대로다(`src/app/CLAUDE.md#AP-1`).
+    const [tNav, t, tSeo, { items, isEmpty }, digestPeekSeed, activeIssues] =
         await Promise.all([
             getTranslations(),
             getTranslations('app.news'),
             getTranslations('shared.seo'),
             loadCategorySnapshot(cat, locale),
             peekMarketNewsDigestStatic(cat, locale),
+            cat === 'kr' ? loadActiveIssueSummaries('kr') : Promise.resolve([]),
         ]);
     const label = tNav(cfg.labelKey);
     const intro = tNav(cfg.descriptionKey);
@@ -213,6 +218,11 @@ export default async function CategoryNewsPage({ params }: Props) {
                         peekSeed={digestPeekSeed}
                     />
                 </Suspense>
+                <ActiveIssuesStrip
+                    issues={activeIssues}
+                    variant="card"
+                    headingId="news-category-active-issues"
+                />
                 {isEmpty ? (
                     <MarketNewsDegraded label={label} />
                 ) : (

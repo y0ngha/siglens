@@ -60,9 +60,10 @@ describe('readActiveIssuesField', () => {
             ],
         });
 
-        const field = await readActiveIssuesField('get_market_overview');
+        const field = await readActiveIssuesField('get_market_overview', 'us');
 
         expect(field).toHaveLength(3);
+        expect(issuesMock).toHaveBeenCalledWith('us');
         expect(field[0]).toEqual({
             title: 'a-20261210 제목',
             summary: '첫 문장이에요.',
@@ -72,10 +73,14 @@ describe('readActiveIssuesField', () => {
 
     it('읽지 못했거나 던지면 빈 배열이다(나머지 결과는 막지 않는다)', async () => {
         issuesMock.mockResolvedValueOnce({ status: 'degraded' });
-        expect(await readActiveIssuesField('get_market_overview')).toEqual([]);
+        expect(
+            await readActiveIssuesField('get_market_overview', 'us')
+        ).toEqual([]);
 
         issuesMock.mockRejectedValueOnce(new Error('boom'));
-        expect(await readActiveIssuesField('get_market_overview')).toEqual([]);
+        expect(
+            await readActiveIssuesField('get_market_overview', 'us')
+        ).toEqual([]);
     });
 });
 

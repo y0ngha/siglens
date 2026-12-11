@@ -24,7 +24,7 @@ export async function resolveEventIssueLinks(
     const hasEvents =
         display?.sections.some(section => section.id === 'events') ?? false;
     if (!hasEvents) return NO_LINKS;
-    const issues = await loadActiveIssueSummaries();
+    const issues = await loadActiveIssueSummaries('us');
     const perIssue = await Promise.all(
         issues.map(async issue => ({
             issue,

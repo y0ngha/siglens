@@ -108,6 +108,7 @@ export function createMarketReportDeps(): MarketReportDeps {
                 readActiveIssues: now =>
                     isMarketIssuesEnabled()
                         ? new DrizzleMarketIssueRepository(db).listActivePublic(
+                              'us',
                               undefined,
                               now
                           )
@@ -167,7 +168,7 @@ export function createMarketReportDeps(): MarketReportDeps {
                               isMarketIssuesEnabled()
                                   ? new DrizzleMarketIssueRepository(
                                         db
-                                    ).listActivePublic(undefined, now)
+                                    ).listActivePublic('us', undefined, now)
                                   : Promise.resolve([]),
                           findPreviousClose: async sessionDate => {
                               const previous =

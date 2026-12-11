@@ -1,3 +1,6 @@
+import { NAVER_NEWS_SOURCE_LABEL } from '@/entities/news-article/lib/toNaverNewsItem';
+import { KR_OUTLET_NAMES } from './krOutletNames';
+
 /**
  * 같은 매체의 하위 브랜드를 한 이름으로 합치는 표(앞에서부터 처음 맞는 줄). 합치지 않으면 "CNBC", "CNBC Television",
  * "CNBC International TV"가 서로 다른 세 매체로 세어져 매체 3곳 게이트를 한 매체의 기사만으로 넘는다.
@@ -34,4 +37,56 @@ export function normalizeOutlet(name: string): string {
         if (pattern.test(cleaned)) return family;
     }
     return cleaned;
+}
+
+/** 한 단계 도메인 아래의 2글자 국가 코드 앞에 오는 공공·기관 구분(`co.kr`의 `co`). */
+const SECOND_LEVEL_LABELS: ReadonlySet<string> = new Set([
+    'co',
+    'or',
+    'go',
+    'ne',
+    're',
+    'pe',
+    'ac',
+]);
+
+const IPV4_HOST = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
+/**
+ * 매체가 아니라 중개 플랫폼이라 발행처로 쓰지 않는 도메인. 네이버 시장 뉴스의 원문 주소가 없어 `n.news.naver.com`으로 떨어진
+ * 기사를 `naver.com` 한 매체로 세면 서로 다른 매체의 기사가 한 곳으로 합쳐진다. 그런 기사는 발행처를 `Naver News` 그대로 둔다.
+ */
+const PLATFORM_DOMAINS: ReadonlySet<string> = new Set(['naver.com']);
+
+/**
+ * 호스트에서 등록 도메인(`news.hankyung.com` → `hankyung.com`, `www.mk.co.kr` → `mk.co.kr`)을 뽑는다. 호스트가 아니거나 IPv4
+ * 주소이거나 중개 플랫폼(네이버)이면 `null`.
+ */
+function registrableDomain(host: string): string | null {
+    if (IPV4_HOST.test(host)) return null;
+    const labels = host.split('.').filter(label => label !== '');
+    if (labels.length < 2) return null;
+    const last = labels[labels.length - 1];
+    const secondLast = labels[labels.length - 2];
+    const keep =
+        last.length === 2 && SECOND_LEVEL_LABELS.has(secondLast) ? 3 : 2;
+    const domain = labels.slice(-keep).join('.');
+    return PLATFORM_DOMAINS.has(domain) ? null : domain;
+}
+
+/**
+ * 기사의 발행처 이름. FMP 기사는 `source`가 이미 매체 이름이라 그대로다. 네이버 시장 뉴스는 **모든 기사의 `source`가 `Naver News`**라
+ * 그대로 쓰면 어떤 묶음이든 매체가 1곳으로 세어져 매체 3곳 게이트(core `minOutlets`)를 영영 못 넘는다. 그래서 원문 주소의
+ * 도메인에서 매체를 뽑는다(`KR_OUTLET_NAMES`에 있으면 한국어 이름, 없으면 도메인). 주소를 읽지 못하면 `source`를 둔다.
+ */
+export function outletOfArticle(source: string, url: string): string {
+    if (source !== NAVER_NEWS_SOURCE_LABEL) return source;
+    if (!URL.canParse(url)) return source;
+    const host = new URL(url).hostname.toLowerCase();
+    // 같은 등록 도메인 아래에서 매체가 갈리는 호스트(`biz.chosun.com`은 조선비즈)는 호스트 전체로 먼저 찾는다.
+    const hostName = KR_OUTLET_NAMES[host];
+    if (hostName !== undefined) return hostName;
+    const domain = registrableDomain(host);
+    if (domain === null) return source;
+    return KR_OUTLET_NAMES[domain] ?? domain;
 }

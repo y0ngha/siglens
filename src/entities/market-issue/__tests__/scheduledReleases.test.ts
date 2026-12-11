@@ -39,23 +39,26 @@ describe('classifyCalendarEvent', () => {
 
 describe('toScheduledReleases', () => {
     it('UTC 벽시계 문자열을 시각으로 읽고 같은 (종류, 시각)은 한 번만 낸다', () => {
-        const releases = toScheduledReleases([
-            {
-                country: 'US',
-                dateEt: '2026-12-04 13:30:00',
-                event: 'Non Farm Payrolls (Nov)',
-            },
-            {
-                country: 'US',
-                dateEt: '2026-12-04 13:30:00',
-                event: 'Unemployment Rate (Nov)',
-            },
-            {
-                country: 'US',
-                dateEt: '2026-12-09 19:00:00',
-                event: 'Fed Interest Rate Decision',
-            },
-        ]);
+        const releases = toScheduledReleases(
+            [
+                {
+                    country: 'US',
+                    dateEt: '2026-12-04 13:30:00',
+                    event: 'Non Farm Payrolls (Nov)',
+                },
+                {
+                    country: 'US',
+                    dateEt: '2026-12-04 13:30:00',
+                    event: 'Unemployment Rate (Nov)',
+                },
+                {
+                    country: 'US',
+                    dateEt: '2026-12-09 19:00:00',
+                    event: 'Fed Interest Rate Decision',
+                },
+            ],
+            'us'
+        );
 
         expect(releases).toEqual([
             { at: new Date('2026-12-04T13:30:00Z'), kind: 'jobs' },
@@ -65,15 +68,67 @@ describe('toScheduledReleases', () => {
 
     it('시각을 못 읽는 행과 큰 일정이 아닌 행은 뺀다', () => {
         expect(
-            toScheduledReleases([
-                { country: 'US', dateEt: 'not-a-date', event: 'CPI s.a (Nov)' },
-                {
-                    country: 'US',
-                    dateEt: '2026-12-10 13:30:00',
-                    event: 'PPI (Nov)',
-                },
-            ])
+            toScheduledReleases(
+                [
+                    {
+                        country: 'US',
+                        dateEt: 'not-a-date',
+                        event: 'CPI s.a (Nov)',
+                    },
+                    {
+                        country: 'US',
+                        dateEt: '2026-12-10 13:30:00',
+                        event: 'PPI (Nov)',
+                    },
+                ],
+                'us'
+            )
         ).toEqual([]);
+    });
+
+    const MARKET_ROWS = [
+        {
+            country: 'KR',
+            dateEt: '2026-11-26 01:00:00',
+            event: 'Interest Rate Decision',
+        },
+        {
+            country: 'US',
+            dateEt: '2026-12-09 19:00:00',
+            event: 'Fed Interest Rate Decision',
+        },
+        {
+            country: 'US',
+            dateEt: '2026-12-10 13:30:00',
+            event: 'CPI s.a (Nov)',
+        },
+    ] as const;
+
+    it('미국은 금통위를 빌려주지 않는다(FOMC·CPI만)', () => {
+        expect(toScheduledReleases(MARKET_ROWS, 'us').map(r => r.kind)).toEqual(
+            ['fomc', 'cpi']
+        );
+    });
+
+    it('한국은 금통위와 FOMC만이고 미국 CPI는 빌려주지 않는다', () => {
+        expect(toScheduledReleases(MARKET_ROWS, 'kr').map(r => r.kind)).toEqual(
+            ['bok', 'fomc']
+        );
+    });
+
+    it('한국의 FOMC는 core 한국 일정 이름에 드는 행만이다', () => {
+        expect(
+            toScheduledReleases(
+                [
+                    {
+                        country: 'US',
+                        dateEt: '2026-12-09 19:00:00',
+                        event: 'Fed Interest Rate Decision',
+                    },
+                ],
+                'kr'
+            )
+        ).toEqual([{ at: FOMC_AT, kind: 'fomc' }]);
     });
 });
 

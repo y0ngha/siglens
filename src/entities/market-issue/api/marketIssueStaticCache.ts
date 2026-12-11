@@ -2,6 +2,7 @@ import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { isOfflineBuild } from '@/shared/api/offlineBuild';
+import type { MarketIssueMarket } from '@/shared/config/marketIssues';
 import { RELEASE_ID } from '@/shared/config/release';
 import { SECONDS_PER_DAY, SECONDS_PER_QUARTER_DAY } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
@@ -175,16 +176,20 @@ export const loadIssuePageStatic = cache(
 );
 
 /**
- * 띠가 보일 활성 이슈(검증된 브리프가 있는 발행 이슈, 최대 3건, 최근 순). 없으면 빈 배열로 `found`다(캐시에 저장된다).
- * 읽지 못하면 `degraded`이고 호출부는 띠를 그리지 않는다.
+ * 띠가 보일 `market`의 활성 이슈(검증된 브리프가 있는 발행 이슈, 최대 3건, 최근 순). 없으면 빈 배열로 `found`다(캐시에
+ * 저장된다). 읽지 못하면 `degraded`이고 호출부는 띠를 그리지 않는다. 시장은 **항상 명시**한다: 미국 화면이 한국 이슈를
+ * 싣거나 그 반대가 되는 일을 호출부 실수로 만들지 않는다(캐시 키에도 시장이 들어 있다).
  */
 export const loadActiveIssuesStatic = cache(
-    (): Promise<MarketIssueLoad<ActiveIssueSummary[]>> =>
+    (
+        market: MarketIssueMarket
+    ): Promise<MarketIssueLoad<ActiveIssueSummary[]>> =>
         readListThroughCache(
-            ['active', String(MARKET_ISSUE_ACTIVE_LIMIT)],
+            ['active', market, String(MARKET_ISSUE_ACTIVE_LIMIT)],
             ACTIVE_LIST_CACHE_SECONDS,
             async () => {
                 const issues = await repository().listActivePublic(
+                    market,
                     MARKET_ISSUE_ACTIVE_LIMIT,
                     new Date()
                 );
@@ -203,11 +208,11 @@ export const loadActiveIssuesStatic = cache(
  * 쓰면 내려간 뒤에도 열리는 이슈의 링크까지 지운다. 수명은 활성 목록과 같은 24시간이고 태그가 새로 굽는다.
  */
 export const loadPublicIssueSlugsStatic = cache(
-    (): Promise<MarketIssueLoad<string[]>> =>
+    (market: MarketIssueMarket): Promise<MarketIssueLoad<string[]>> =>
         readListThroughCache(
-            ['public-slugs'],
+            ['public-slugs', market],
             ACTIVE_LIST_CACHE_SECONDS,
-            () => repository().listPublicSlugs(PUBLIC_SLUGS_LIMIT),
+            () => repository().listPublicSlugs(market, PUBLIC_SLUGS_LIMIT),
             'public issue slugs fetch failed'
         )
 );
@@ -217,13 +222,17 @@ export const loadPublicIssueSlugsStatic = cache(
  * 항목이다. 없으면 빈 배열로 `found`다.
  */
 export const loadIssueSitemapItemsStatic = cache(
-    (sinceDate: string): Promise<MarketIssueLoad<IssueSitemapItem[]>> =>
+    (
+        market: MarketIssueMarket,
+        sinceDate: string
+    ): Promise<MarketIssueLoad<IssueSitemapItem[]>> =>
         readListThroughCache(
-            ['sitemap', sinceDate],
+            ['sitemap', market, sinceDate],
             SITEMAP_LIST_CACHE_SECONDS,
             async () =>
                 toSitemapItems(
                     await repository().listPublicSince(
+                        market,
                         new Date(`${sinceDate}T00:00:00Z`),
                         SITEMAP_ISSUE_LIMIT
                     )
@@ -237,8 +246,10 @@ export const loadIssueSitemapItemsStatic = cache(
  * 수 있어서). 이 함수 자체는 재생성 주기를 건드리지 않는다. 링크가 전부 닫힌 채 굳으면 눈에 보이는 손실이라, 호출 페이지는
  * `null`일 때 재생성 주기를 짧게 낮춰 곧 복구되게 한다(선택적 보강을 revalidate에 반영하지 않는 AP-1의 예외).
  */
-export async function loadPublicIssueSlugSet(): Promise<ReadonlySet<string> | null> {
-    const load = await loadPublicIssueSlugsStatic();
+export async function loadPublicIssueSlugSet(
+    market: MarketIssueMarket
+): Promise<ReadonlySet<string> | null> {
+    const load = await loadPublicIssueSlugsStatic(market);
     return load.status === 'found' ? new Set(load.value) : null;
 }
 
@@ -246,9 +257,9 @@ export async function loadPublicIssueSlugSet(): Promise<ReadonlySet<string> | nu
  * 띠를 그릴 활성 이슈. 없거나 읽지 못하면 빈 배열이라 띠가 그려지지 않는다. 띠는 핵심 콘텐츠가 아니라 보강이므로 읽기
  * 실패가 호출 페이지의 재생성 주기를 낮추지 않는다(`src/app/CLAUDE.md#AP-1`: 선택적 보강은 revalidate를 낮추지 않는다).
  */
-export async function loadActiveIssueSummaries(): Promise<
-    ActiveIssueSummary[]
-> {
-    const load = await loadActiveIssuesStatic();
+export async function loadActiveIssueSummaries(
+    market: MarketIssueMarket
+): Promise<ActiveIssueSummary[]> {
+    const load = await loadActiveIssuesStatic(market);
     return load.status === 'found' ? load.value : [];
 }

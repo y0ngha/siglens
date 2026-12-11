@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
     revalidateMarketArticle: vi.fn(),
     fetchNaverIndexInvestorFlow: vi.fn(),
     fetchNaverKospi200Futures: vi.fn(),
+    isMarketIssuesKrEnabled: vi.fn(),
+    listActivePublic: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -83,6 +85,14 @@ vi.mock('@/shared/api/market/getMarketDataProvider', () => ({
 vi.mock('@/shared/api/naver/naverIndexMarket', () => ({
     fetchNaverIndexInvestorFlow: mocks.fetchNaverIndexInvestorFlow,
     fetchNaverKospi200Futures: mocks.fetchNaverKospi200Futures,
+}));
+vi.mock('@/shared/api/marketIssuesEnabled', () => ({
+    isMarketIssuesKrEnabled: mocks.isMarketIssuesKrEnabled,
+}));
+vi.mock('@/entities/market-issue/api/marketIssueRepository', () => ({
+    DrizzleMarketIssueRepository: function () {
+        return { listActivePublic: mocks.listActivePublic };
+    },
 }));
 vi.mock('@/shared/email/operatorNotifier', () => ({
     notifyOperator: vi.fn(),
@@ -291,6 +301,41 @@ describe('createKrMarketReportDeps', () => {
             KR_DASHBOARD_SCOPE
         );
     });
+
+    it.each([
+        ['마감', closeCollectDeps],
+        ['개장 전', preopenCollectDeps],
+    ])(
+        '%s 수집은 한국 이슈 스위치가 켜졌을 때 한국 활성 공개 이슈를 읽는다',
+        async (_label, collectDeps) => {
+            mocks.isMarketIssuesKrEnabled.mockReturnValue(true);
+            mocks.listActivePublic.mockResolvedValue([{ slug: 'kr-1' }]);
+            const deps = collectDeps();
+
+            expect(await deps?.readActiveIssues(NOW)).toEqual([
+                { slug: 'kr-1' },
+            ]);
+            expect(mocks.listActivePublic).toHaveBeenCalledWith(
+                'kr',
+                undefined,
+                NOW
+            );
+        }
+    );
+
+    it.each([
+        ['마감', closeCollectDeps],
+        ['개장 전', preopenCollectDeps],
+    ])(
+        '%s 수집은 한국 이슈 스위치가 꺼져 있으면 DB를 읽지 않고 빈 배열이다',
+        async (_label, collectDeps) => {
+            mocks.isMarketIssuesKrEnabled.mockReturnValue(false);
+            const deps = collectDeps();
+
+            expect(await deps?.readActiveIssues(NOW)).toEqual([]);
+            expect(mocks.listActivePublic).not.toHaveBeenCalled();
+        }
+    );
 
     it('다이제스트는 kr 카테고리·한국어로 읽는다', async () => {
         const deps = closeCollectDeps();

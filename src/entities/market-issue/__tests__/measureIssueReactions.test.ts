@@ -42,7 +42,12 @@ describe('measureIssueReactions', () => {
             ],
         };
 
-        const { reactions } = measureIssueReactions({ series, anchor, now });
+        const { reactions } = measureIssueReactions({
+            market: 'us',
+            series,
+            anchor,
+            now,
+        });
 
         expectOnly(reactions, 'index_futures', 2);
     });
@@ -57,7 +62,12 @@ describe('measureIssueReactions', () => {
             ],
         };
 
-        const { reactions } = measureIssueReactions({ series, anchor, now });
+        const { reactions } = measureIssueReactions({
+            market: 'us',
+            series,
+            anchor,
+            now,
+        });
 
         expectOnly(reactions, 'index_futures', 1);
     });
@@ -73,6 +83,7 @@ describe('measureIssueReactions', () => {
         };
 
         const { reactions } = measureIssueReactions({
+            market: 'us',
             series,
             anchor,
             now: at(90),
@@ -84,7 +95,12 @@ describe('measureIssueReactions', () => {
     it('보도 뒤 슬롯이 없으면 그 지표는 반응에서 빠진다', () => {
         const series = { index_futures: [point(-15, 100), point(45, 100)] };
 
-        const { reactions } = measureIssueReactions({ series, anchor, now });
+        const { reactions } = measureIssueReactions({
+            market: 'us',
+            series,
+            anchor,
+            now,
+        });
 
         expect(reactions).toEqual([]);
     });
@@ -95,7 +111,12 @@ describe('measureIssueReactions', () => {
             dxy: [point(-15, 100), point(60, 100), point(120, 100.5)],
         };
 
-        const { reactions } = measureIssueReactions({ series, anchor, now });
+        const { reactions } = measureIssueReactions({
+            market: 'us',
+            series,
+            anchor,
+            now,
+        });
 
         const byMetric = new Map(reactions.map(r => [r.metric, r.value]));
         expect(byMetric.get('us10y')).toBeCloseTo(9, 9);
@@ -107,7 +128,12 @@ describe('measureIssueReactions', () => {
             gold: [point(-15, 2000), point(60, 2000), point(120, 1970)],
         };
 
-        const { reactions } = measureIssueReactions({ series, anchor, now });
+        const { reactions } = measureIssueReactions({
+            market: 'us',
+            series,
+            anchor,
+            now,
+        });
 
         expectOnly(reactions, 'gold', -1.5);
     });
@@ -117,7 +143,12 @@ describe('measureIssueReactions', () => {
             wti: [point(-15, 0), point(60, 1), point(120, 2)],
         };
 
-        const { reactions } = measureIssueReactions({ series, anchor, now });
+        const { reactions } = measureIssueReactions({
+            market: 'us',
+            series,
+            anchor,
+            now,
+        });
 
         expect(reactions).toEqual([]);
     });
@@ -125,7 +156,12 @@ describe('measureIssueReactions', () => {
     it('기준 슬롯이 없는 지표는 뺀다', () => {
         const series = { vix: [point(60, 20), point(120, 24)] };
 
-        const { reactions } = measureIssueReactions({ series, anchor, now });
+        const { reactions } = measureIssueReactions({
+            market: 'us',
+            series,
+            anchor,
+            now,
+        });
 
         expect(reactions).toEqual([]);
     });
@@ -135,11 +171,13 @@ describe('measureIssueReactions', () => {
         const shuffled = [ordered[2], ordered[0], ordered[1]];
 
         const a = measureIssueReactions({
+            market: 'us',
             series: { index_futures: ordered },
             anchor,
             now,
         });
         const b = measureIssueReactions({
+            market: 'us',
             series: { index_futures: shuffled },
             anchor,
             now,
@@ -159,6 +197,7 @@ describe('measureIssueReactions', () => {
         };
 
         const { reactions, marketsClosed } = measureIssueReactions({
+            market: 'us',
             series,
             anchor,
             now,
@@ -182,7 +221,12 @@ describe('measureIssueReactions', () => {
             ],
         };
 
-        const { reactions } = measureIssueReactions({ series, anchor, now });
+        const { reactions } = measureIssueReactions({
+            market: 'us',
+            series,
+            anchor,
+            now,
+        });
 
         expectOnly(reactions, 'index_futures', 3);
     });
@@ -193,6 +237,7 @@ describe('measureIssueReactions', () => {
         };
 
         const { reactions, marketsClosed } = measureIssueReactions({
+            market: 'us',
             series,
             anchor,
             now,
@@ -212,7 +257,12 @@ describe('measureIssueReactions', () => {
             index_futures: [point(-15, 100), point(60, 100), edge],
         };
 
-        const { reactions } = measureIssueReactions({ series, anchor, now });
+        const { reactions } = measureIssueReactions({
+            market: 'us',
+            series,
+            anchor,
+            now,
+        });
 
         expectOnly(reactions, 'index_futures', 4);
     });
@@ -229,6 +279,7 @@ describe('measureIssueReactions', () => {
         };
 
         const { reactions, marketsClosed } = measureIssueReactions({
+            market: 'us',
             series,
             anchor,
             now: at(400),
@@ -249,6 +300,7 @@ describe('measureIssueReactions', () => {
         };
 
         const { reactions } = measureIssueReactions({
+            market: 'us',
             series,
             anchor,
             now: at(170),
@@ -264,6 +316,7 @@ describe('measureIssueReactions', () => {
         };
 
         const { reactions, marketsClosed } = measureIssueReactions({
+            market: 'us',
             series,
             anchor,
             now,
@@ -280,6 +333,7 @@ describe('measureIssueReactions', () => {
         };
 
         const { marketsClosed } = measureIssueReactions({
+            market: 'us',
             series,
             anchor,
             now,
@@ -289,9 +343,88 @@ describe('measureIssueReactions', () => {
     });
 
     it('아무 데이터가 없어도 던지지 않고 닫힌 시장으로 돌려준다', () => {
-        expect(measureIssueReactions({ series: {}, anchor, now })).toEqual({
+        expect(
+            measureIssueReactions({ market: 'us', series: {}, anchor, now })
+        ).toEqual({
             reactions: [],
             marketsClosed: true,
         });
+    });
+});
+
+describe('measureIssueReactions: 한국 시장', () => {
+    const anchor = at(60);
+    const now = at(150);
+    const series = {
+        kospi: [point(-15, 100), point(60, 100), point(120, 98.5)],
+        kosdaq: [point(-15, 100), point(60, 100), point(120, 97)],
+        usdkrw: [point(-15, 100), point(60, 100), point(120, 100.8)],
+        // 미국 S&P 500 선물은 한국 판정의 `index_futures`(코스피 200 선물)가 아니라 읽지 않는다.
+        index_futures: [point(-15, 100), point(60, 100), point(120, 90)],
+    };
+
+    it('코스피·코스닥·원/달러를 읽고 미국 선물 값은 읽지 않는다', () => {
+        const { reactions, marketsClosed } = measureIssueReactions({
+            market: 'kr',
+            series,
+            anchor,
+            now,
+        });
+
+        expect(reactions.map(r => r.metric)).toEqual([
+            'kospi',
+            'kosdaq',
+            'usdkrw',
+        ]);
+        expect(reactions.find(r => r.metric === 'kospi')?.value).toBeCloseTo(
+            -1.5,
+            9
+        );
+        expect(marketsClosed).toBe(false);
+    });
+
+    it('미국 시장은 코스피·코스닥 시계열이 있어도 읽지 않는다', () => {
+        const { reactions } = measureIssueReactions({
+            market: 'us',
+            series,
+            anchor,
+            now,
+        });
+
+        expect(reactions.map(r => r.metric)).toEqual([
+            'index_futures',
+            'usdkrw',
+        ]);
+    });
+
+    it('한국 거래소가 닫혀 있으면(코스피·코스닥 보도 뒤 데이터 없음) 환율이 움직여도 닫힌 시장이다', () => {
+        const { marketsClosed } = measureIssueReactions({
+            market: 'kr',
+            series: { usdkrw: series.usdkrw, dxy: series.usdkrw },
+            anchor,
+            now,
+        });
+
+        expect(marketsClosed).toBe(true);
+    });
+
+    it('한국 지수의 시세가 낡았으면(장 마감 뒤 마지막 체결가의 복사) 그 슬롯을 빼고 닫힌 시장이다', () => {
+        const stale = (minutes: number, price: number): ReactionPoint => ({
+            slotAt: at(minutes),
+            price,
+            quoteAt: at(minutes - 120),
+        });
+
+        const { marketsClosed, reactions } = measureIssueReactions({
+            market: 'kr',
+            series: {
+                kospi: [point(-15, 100), stale(60, 100), stale(120, 100)],
+            },
+            anchor,
+            now,
+        });
+
+        expect(marketsClosed).toBe(true);
+        expect(reactions).toEqual([]);
     });
 });

@@ -635,10 +635,12 @@ describe.skipIf(!URL)(
                     })
                 );
                 expect(
-                    (await repo.listActive(undefined, NOW)).map(i => i.slug)
+                    (await repo.listActive('us', undefined, NOW)).map(
+                        i => i.slug
+                    )
                 ).toEqual(['p1', 'p2', 'p3']);
                 expect(
-                    (await repo.listActive(1, NOW)).map(i => i.slug)
+                    (await repo.listActive('us', 1, NOW)).map(i => i.slug)
                 ).toEqual(['p1']);
             });
 
@@ -663,7 +665,7 @@ describe.skipIf(!URL)(
                         lastSeen: hoursAgo(2),
                     })
                 );
-                const active = await repo.listActive(undefined, NOW);
+                const active = await repo.listActive('us', undefined, NOW);
                 // 저장소 목록은 두 건을 다 돌려준다(거름은 독자용 읽기의 책임이다, MarketIssueRecord JSDoc 참고).
                 expect(active.map(i => i.slug)).toEqual([
                     'no-brief',
@@ -807,7 +809,7 @@ describe.skipIf(!URL)(
                 const logged: string[] = [];
                 try {
                     const open = await repo.findOpen('us', NOW);
-                    const active = await repo.listActive(undefined, NOW);
+                    const active = await repo.listActive('us', undefined, NOW);
                     logged.push(...spy.mock.calls.map(call => String(call[1])));
                     expect(open.map(i => i.slug)).toEqual(['ok']);
                     expect(active.map(i => i.slug)).toEqual(['ok']);
@@ -852,7 +854,7 @@ describe.skipIf(!URL)(
                         lastSeen: hoursAgo(100),
                     })
                 );
-                await expect(repo.retireQuiet(NOW)).resolves.toBe(2);
+                await expect(repo.retireQuiet('us', NOW)).resolves.toBe(2);
                 const rows = await client.unsafe(
                     'SELECT slug, status FROM "market_issues" ORDER BY slug'
                 );
@@ -869,11 +871,11 @@ describe.skipIf(!URL)(
                 await repo.upsertIssue(
                     issueInput({ slug: 'a', lastSeen: hoursAgo(7) })
                 );
-                await expect(repo.retireQuiet(NOW, 6)).resolves.toBe(1);
+                await expect(repo.retireQuiet('us', NOW, 6)).resolves.toBe(1);
             });
 
             it('내릴 것이 없으면 0이다', async () => {
-                await expect(repo.retireQuiet(NOW)).resolves.toBe(0);
+                await expect(repo.retireQuiet('us', NOW)).resolves.toBe(0);
             });
         });
 
@@ -901,6 +903,7 @@ describe.skipIf(!URL)(
             id: string;
             symbol?: string;
             source?: string;
+            url?: string;
             publishedAt: string;
             scope: string | null;
             topic: string | null;
@@ -916,7 +919,7 @@ describe.skipIf(!URL)(
                     row.id,
                     row.symbol ?? '__NEWS_GENERAL__',
                     row.source ?? 'CNBC Television',
-                    `https://example.com/${row.id}`,
+                    row.url ?? `https://example.com/${row.id}`,
                     row.publishedAt,
                     `English ${row.id}`,
                     row.titleKo === undefined
@@ -927,6 +930,83 @@ describe.skipIf(!URL)(
                     row.eventKey ?? null,
                 ]
             );
+
+        describe('한국 시장 피드(__NEWS_KR__)', () => {
+            const SINCE = new Date('2026-12-10T00:00:00Z');
+            const UNTIL = new Date('2026-12-10T06:00:00Z');
+
+            it('네이버 기사는 source가 모두 Naver News라 원문 주소의 매체로 읽고, 한국 버킷만 읽는다', async () => {
+                await seedNews({
+                    id: 'kr-hk',
+                    symbol: '__NEWS_KR__',
+                    source: 'Naver News',
+                    url: 'https://www.hankyung.com/article/1',
+                    publishedAt: '2026-12-10T01:00:00Z',
+                    scope: 'market',
+                    topic: 'monetary_policy',
+                });
+                await seedNews({
+                    id: 'kr-mk',
+                    symbol: '__NEWS_KR__',
+                    source: 'Naver News',
+                    url: 'https://www.mk.co.kr/news/1',
+                    publishedAt: '2026-12-10T02:00:00Z',
+                    scope: 'market',
+                    topic: 'monetary_policy',
+                });
+                await seedNews({
+                    id: 'us-1',
+                    publishedAt: '2026-12-10T03:00:00Z',
+                    scope: 'market',
+                    topic: 'monetary_policy',
+                });
+
+                const kr = await repo.listWindowArticles(
+                    '__NEWS_KR__',
+                    SINCE,
+                    UNTIL,
+                    100
+                );
+                const us = await repo.listWindowArticles(
+                    '__NEWS_GENERAL__',
+                    SINCE,
+                    UNTIL,
+                    100
+                );
+
+                expect(kr.map(row => [row.id, row.outlet])).toEqual([
+                    ['kr-hk', '한국경제'],
+                    ['kr-mk', '매일경제'],
+                ]);
+                expect(us.map(row => row.id)).toEqual(['us-1']);
+            });
+
+            it('이슈에 이어진 한국 기사의 발행처도 도메인 매체로 읽는다(묶기·타임라인·브리프가 같은 이름을 쓴다)', async () => {
+                const issue = await repo.upsertIssue(
+                    issueInput({ slug: 'kr-bok-20261210', market: 'kr' })
+                );
+                await seedNews({
+                    id: 'kr-yna',
+                    symbol: '__NEWS_KR__',
+                    source: 'Naver News',
+                    url: 'https://www.yna.co.kr/view/AKR1',
+                    publishedAt: '2026-12-10T01:00:00Z',
+                    scope: 'market',
+                    topic: 'monetary_policy',
+                });
+                await repo.attachArticles(issue.id, ['kr-yna']);
+
+                const links = await repo.listArticlesOfIssues([issue.id]);
+                const timeline = await repo.listIssueArticles(issue.id);
+
+                expect(links.map(link => link.article.outlet)).toEqual([
+                    '연합뉴스',
+                ]);
+                expect(timeline.map(article => article.outlet)).toEqual([
+                    '연합뉴스',
+                ]);
+            });
+        });
 
         describe('listWindowArticles', () => {
             const SINCE = new Date('2026-12-10T09:00:00Z');
@@ -1450,7 +1530,7 @@ describe.skipIf(!URL)(
                         })
                     );
 
-                    const active = await repo.listActivePublic(3, NOW);
+                    const active = await repo.listActivePublic('us', 3, NOW);
 
                     expect(active.map(issue => issue.slug)).toEqual([
                         'ok-20261210',
@@ -1474,7 +1554,7 @@ describe.skipIf(!URL)(
                         );
                     }
 
-                    const active = await repo.listActivePublic(1, NOW);
+                    const active = await repo.listActivePublic('us', 1, NOW);
 
                     expect(active.map(issue => issue.slug)).toEqual([
                         'verified-old-20261210',
@@ -1499,7 +1579,7 @@ describe.skipIf(!URL)(
                         })
                     );
 
-                    const active = await repo.listActivePublic(3, NOW);
+                    const active = await repo.listActivePublic('us', 3, NOW);
 
                     expect(active.map(issue => issue.slug)).toEqual([
                         'inside-20261210',
@@ -1516,7 +1596,7 @@ describe.skipIf(!URL)(
                     );
 
                     await expect(
-                        repo.listActivePublic(3, NOW)
+                        repo.listActivePublic('us', 3, NOW)
                     ).resolves.toEqual([]);
                 });
             });
@@ -1545,7 +1625,7 @@ describe.skipIf(!URL)(
                         `UPDATE "market_issues" SET verification = '{}'::jsonb WHERE slug = 'legacy-20261210'`
                     );
 
-                    const due = await repo.listNeedingBrief(10, NOW);
+                    const due = await repo.listNeedingBrief('us', 10, NOW);
 
                     expect(due.map(issue => issue.slug)).toEqual([
                         'early-20261210',
@@ -1582,7 +1662,7 @@ describe.skipIf(!URL)(
                     );
 
                     await expect(
-                        repo.listNeedingBrief(10, NOW)
+                        repo.listNeedingBrief('us', 10, NOW)
                     ).resolves.toEqual([]);
                 });
 
@@ -1596,7 +1676,7 @@ describe.skipIf(!URL)(
                         );
                     }
 
-                    const due = await repo.listNeedingBrief(2, NOW);
+                    const due = await repo.listNeedingBrief('us', 2, NOW);
 
                     expect(due.map(issue => issue.slug)).toEqual([
                         'i-1-20261210',
@@ -1876,6 +1956,7 @@ describe.skipIf(!URL)(
                     );
 
                     const rows = await repo.listNeedingExplainer(
+                        'us',
                         ['market_structure', 'monetary_policy'],
                         10,
                         NOW
@@ -1943,6 +2024,7 @@ describe.skipIf(!URL)(
                     });
 
                     const rows = await repo.listNeedingExplainer(
+                        'us',
                         ['market_structure'],
                         2,
                         NOW
@@ -2002,6 +2084,7 @@ describe.skipIf(!URL)(
                     });
 
                     const rows = await repo.listNeedingExplainer(
+                        'us',
                         ['market_structure'],
                         10,
                         NOW
@@ -2037,7 +2120,12 @@ describe.skipIf(!URL)(
                         explainerAttempt: ATTEMPT,
                     });
                     await expect(
-                        repo.listNeedingExplainer(['market_structure'], 10, NOW)
+                        repo.listNeedingExplainer(
+                            'us',
+                            ['market_structure'],
+                            10,
+                            NOW
+                        )
                     ).resolves.toEqual([]);
                 });
 
@@ -2060,6 +2148,7 @@ describe.skipIf(!URL)(
                     });
 
                     const [again] = await repo.listNeedingExplainer(
+                        'us',
                         ['market_structure'],
                         10,
                         NOW
@@ -2124,7 +2213,9 @@ describe.skipIf(!URL)(
                         })
                     );
 
-                    await expect(repo.listPublicSlugs(10)).resolves.toEqual([
+                    await expect(
+                        repo.listPublicSlugs('us', 10)
+                    ).resolves.toEqual([
                         'recent-20261210',
                         'ancient-retired-20260101',
                     ]);
@@ -2141,10 +2232,9 @@ describe.skipIf(!URL)(
                         );
                     }
 
-                    await expect(repo.listPublicSlugs(2)).resolves.toEqual([
-                        's-1-20261210',
-                        's-2-20261210',
-                    ]);
+                    await expect(
+                        repo.listPublicSlugs('us', 2)
+                    ).resolves.toEqual(['s-1-20261210', 's-2-20261210']);
                 });
             });
 
@@ -2167,6 +2257,7 @@ describe.skipIf(!URL)(
                     );
 
                     const items = await repo.listPublicSince(
+                        'us',
                         hoursAgo(24 * 90),
                         10
                     );
@@ -2207,7 +2298,7 @@ describe.skipIf(!URL)(
                     );
 
                     await expect(
-                        repo.listPublicSince(hoursAgo(24 * 90), 10)
+                        repo.listPublicSince('us', hoursAgo(24 * 90), 10)
                     ).resolves.toEqual([]);
                 });
 
@@ -2223,6 +2314,7 @@ describe.skipIf(!URL)(
                     }
 
                     const items = await repo.listPublicSince(
+                        'us',
                         hoursAgo(24 * 90),
                         2
                     );
@@ -2276,7 +2368,7 @@ describe.skipIf(!URL)(
                     await setTimes('new-candidate-20261210', 24, 24);
                     const since = new Date(Date.now() - 24 * 7 * 3_600_000);
 
-                    const result = await repo.listWeeklyActivity(since);
+                    const result = await repo.listWeeklyActivity('us', since);
 
                     expect({
                         published: result.published.map(issue => issue.slug),
@@ -2298,6 +2390,7 @@ describe.skipIf(!URL)(
                     await setTimes('long-retired-20261210', 24 * 20, 24 * 15);
 
                     const result = await repo.listWeeklyActivity(
+                        'us',
                         new Date(Date.now() - 24 * 7 * 3_600_000)
                     );
 
@@ -2306,6 +2399,173 @@ describe.skipIf(!URL)(
                         retiredCount: 0,
                     });
                 });
+            });
+        });
+
+        describe('시장 분리: 한국 행은 미국 읽기에 나오지 않고 그 반대도 같다', () => {
+            const brief = {
+                verdict: 'pass' as const,
+                reasons: [],
+                briefVerified: true,
+            };
+            const unbriefed = { ...brief, briefVerified: false };
+            const seed = (market: 'us' | 'kr') =>
+                Promise.all([
+                    // 공개: 발행됐고 브리프가 검증됐다.
+                    repo.upsertIssue(
+                        issueInput({
+                            slug: `${market}-pub`,
+                            market,
+                            status: 'published',
+                            summaryKo: '요약이에요.',
+                            verification: brief,
+                            lastSeen: hoursAgo(1),
+                        })
+                    ),
+                    // 브리프 대기: 발행됐고 요약이 없다.
+                    repo.upsertIssue(
+                        issueInput({
+                            slug: `${market}-unbriefed`,
+                            market,
+                            status: 'published',
+                            verification: unbriefed,
+                            lastSeen: hoursAgo(2),
+                        })
+                    ),
+                    // 후보: 열린 이슈지만 발행 전이다.
+                    repo.upsertIssue(
+                        issueInput({
+                            slug: `${market}-cand`,
+                            market,
+                            status: 'candidate',
+                            lastSeen: hoursAgo(3),
+                        })
+                    ),
+                    // 내려간 공개 이슈(사이트맵·슬러그·주간 현황에 든다).
+                    repo.upsertIssue(
+                        issueInput({
+                            slug: `${market}-retired`,
+                            market,
+                            status: 'retired',
+                            summaryKo: '내려간 이슈예요.',
+                            verification: brief,
+                            lastSeen: hoursAgo(30),
+                        })
+                    ),
+                    // 48시간 넘게 조용한 후보: 퇴장 대상.
+                    repo.upsertIssue(
+                        issueInput({
+                            slug: `${market}-quiet`,
+                            market,
+                            status: 'candidate',
+                            lastSeen: hoursAgo(60),
+                        })
+                    ),
+                ]);
+
+            beforeEach(async () => {
+                await seed('us');
+                await seed('kr');
+            });
+
+            const slugs = (records: readonly MarketIssueRecord[]) =>
+                records.map(record => record.slug).toSorted();
+
+            it.each(['us', 'kr'] as const)(
+                'findOpen·listActive·listActivePublic은 %s 행만 읽는다',
+                async market => {
+                    expect(slugs(await repo.findOpen(market, NOW))).toEqual(
+                        [
+                            `${market}-cand`,
+                            `${market}-pub`,
+                            `${market}-unbriefed`,
+                        ].toSorted()
+                    );
+                    expect(
+                        slugs(await repo.listActive(market, 10, NOW))
+                    ).toEqual(
+                        [`${market}-pub`, `${market}-unbriefed`].toSorted()
+                    );
+                    expect(
+                        slugs(await repo.listActivePublic(market, 10, NOW))
+                    ).toEqual([`${market}-pub`]);
+                }
+            );
+
+            it.each(['us', 'kr'] as const)(
+                'listNeedingBrief는 %s의 브리프 대기만 읽는다',
+                async market => {
+                    expect(
+                        slugs(await repo.listNeedingBrief(market, 10, NOW))
+                    ).toEqual([`${market}-unbriefed`]);
+                }
+            );
+
+            it.each(['us', 'kr'] as const)(
+                'listNeedingExplainer는 %s의 해설 대상만 읽는다',
+                async market => {
+                    expect(
+                        slugs(
+                            await repo.listNeedingExplainer(
+                                market,
+                                ['monetary_policy'],
+                                10,
+                                NOW
+                            )
+                        )
+                    ).toEqual([`${market}-pub`]);
+                }
+            );
+
+            it.each(['us', 'kr'] as const)(
+                'listPublicSince·listPublicSlugs는 %s의 공개 이슈만 읽는다',
+                async market => {
+                    const since = hoursAgo(24 * 7);
+                    expect(
+                        slugs(await repo.listPublicSince(market, since, 10))
+                    ).toEqual(
+                        [`${market}-pub`, `${market}-retired`].toSorted()
+                    );
+                    expect(
+                        (await repo.listPublicSlugs(market, 10)).toSorted()
+                    ).toEqual(
+                        [`${market}-pub`, `${market}-retired`].toSorted()
+                    );
+                }
+            );
+
+            it.each(['us', 'kr'] as const)(
+                'listWeeklyActivity는 %s의 공개 이슈와 내려간 수만 센다',
+                async market => {
+                    const result = await repo.listWeeklyActivity(
+                        market,
+                        new Date(Date.now() - 24 * 7 * 3_600_000)
+                    );
+
+                    expect(slugs(result.published)).toEqual(
+                        [`${market}-pub`, `${market}-retired`].toSorted()
+                    );
+                    // 상태가 바뀐 시각(`updated_at`)은 방금이라 그 시장의 내려간 행 하나다(다른 시장 행은 세지 않는다).
+                    expect(result.retiredCount).toBe(1);
+                }
+            );
+
+            it('retireQuiet은 부른 시장의 조용한 이슈만 내리고 다른 시장 행은 그대로 둔다', async () => {
+                await expect(repo.retireQuiet('kr', NOW)).resolves.toBe(1);
+
+                const stored = await Promise.all([
+                    repo.findBySlug('kr-quiet'),
+                    repo.findBySlug('us-quiet'),
+                ]);
+                expect(stored.map(issue => issue?.status)).toEqual([
+                    'retired',
+                    'candidate',
+                ]);
+
+                await expect(repo.retireQuiet('us', NOW)).resolves.toBe(1);
+                expect((await repo.findBySlug('us-quiet'))?.status).toBe(
+                    'retired'
+                );
             });
         });
     }

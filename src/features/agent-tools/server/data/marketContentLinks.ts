@@ -9,6 +9,7 @@ import type { MarketArticleListItem } from '@/entities/market-article/model';
 import { loadActiveIssuesStatic } from '@/entities/market-issue/api/marketIssueStaticCache';
 import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
 import { firstSentence } from '@/entities/market-issue/lib/issueSummaries';
+import type { MarketIssueMarket } from '@/shared/config/marketIssues';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
 import { SITE_URL } from '@/shared/lib/seo';
 
@@ -34,10 +35,11 @@ export interface LatestArticleField {
  * 않는다(실패는 기록만 한다). 이슈 목록은 데이터 캐시를 거치는 읽기라 LLM·외부 호출이 없다.
  */
 export async function readActiveIssuesField(
-    tool: string
+    tool: string,
+    market: MarketIssueMarket
 ): Promise<ActiveIssueField[]> {
     try {
-        const load = await loadActiveIssuesStatic();
+        const load = await loadActiveIssuesStatic(market);
         if (load.status !== 'found') return [];
         return load.value.slice(0, ACTIVE_ISSUES_MAX).map(issue => ({
             title: issue.titleKo,

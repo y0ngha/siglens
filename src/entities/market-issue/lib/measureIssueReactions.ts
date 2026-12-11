@@ -6,6 +6,9 @@ import { macroChangeUnit } from '@/shared/config/macroPulse';
 import {
     MARKET_ISSUE_BASELINE_BEFORE_MS,
     MARKET_ISSUE_CLOSED_GAP_MS,
+    MARKET_ISSUE_OPEN_GATE_METRICS,
+    MARKET_ISSUE_REACTION_METRICS,
+    type MarketIssueMarket,
     MARKET_ISSUE_REACTION_AFTER_MS,
     MARKET_ISSUE_REACTION_INSTRUMENTS,
     MARKET_ISSUE_STALE_QUOTE_MS,
@@ -26,6 +29,8 @@ export interface MeasuredReactions {
 }
 
 export interface MeasureReactionsInput {
+    /** 어느 시장의 이슈인가. 읽을 지표와 "열린 시장" 판정 지표가 시장마다 다르다. */
+    market: MarketIssueMarket;
     /** 지표 → 슬롯 점(어떤 순서든 된다). 읽지 못한 지표는 빠져 있어도 된다. */
     series: Partial<
         Record<MarketIssueReactionMetric, readonly ReactionPoint[]>
@@ -102,7 +107,7 @@ function measureMetric(
  * - 닫힌 시장: 시세가 낡은 슬롯(`quote_at`이 슬롯보다 30분 넘게 앞선 것)은 뺀다. 보도 뒤 첫 신선한 슬롯이 30분 넘게
  *   늦으면 그 지표는 보도 시각에 닫혀 있었던 것이라, 다시 열린 슬롯부터 60분을 잰다(주말 사건은 월요일 개장 반응).
  * - 단위: 금리(`us10y`)는 bp(가격 차이 × 100), 나머지는 기준 대비 %(`macroChangeUnit`이 정한다). core가 받는 단위와 같다.
- * - 열려 있는 시장이 없으면(`btc`를 뺀 모든 지표에 보도 뒤 데이터가 없으면) `marketsClosed`다.
+ * - 열려 있는 시장이 없으면(시장별 판정 지표 `MARKET_ISSUE_OPEN_GATE_METRICS`에 보도 뒤 데이터가 없으면) `marketsClosed`다.
  * - 기준이 0이라 %가 정의되지 않는 지표는 뺀다.
  *
  * 순수하다 — 슬롯은 호출자가 읽어 넘기고, 시각은 `now`로 받는다.
@@ -111,17 +116,17 @@ export function measureIssueReactions({
     series,
     anchor,
     now,
+    market,
 }: MeasureReactionsInput): MeasuredReactions {
-    const measured = (
-        Object.keys(
-            MARKET_ISSUE_REACTION_INSTRUMENTS
-        ) as MarketIssueReactionMetric[]
-    ).map(metric => measureMetric(metric, series[metric] ?? [], anchor, now));
+    const measured = MARKET_ISSUE_REACTION_METRICS[market].map(metric =>
+        measureMetric(metric, series[metric] ?? [], anchor, now)
+    );
+    const gate = MARKET_ISSUE_OPEN_GATE_METRICS[market];
     return {
         reactions: measured.flatMap(m =>
             m.reaction === null ? [] : [m.reaction]
         ),
-        // 비트코인 말고 보도 뒤 데이터가 있는 시장이 하나도 없으면 닫힌 시장이다.
-        marketsClosed: !measured.some(m => m.metric !== 'btc' && m.open),
+        // 판정 지표(미국: 비트코인 말고 모두, 한국: 코스피·코스닥)에 보도 뒤 데이터가 하나도 없으면 닫힌 시장이다.
+        marketsClosed: !measured.some(m => gate.includes(m.metric) && m.open),
     };
 }

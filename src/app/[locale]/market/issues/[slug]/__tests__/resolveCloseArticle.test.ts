@@ -1,5 +1,6 @@
 const mocks = vi.hoisted(() => ({
     loadRecentMarketArticlesStatic: vi.fn(),
+    loadRecentKrArticlesStatic: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -10,6 +11,7 @@ vi.mock(
             typeof import('@/entities/market-article/api/marketArticleStaticCache')
         >()),
         loadRecentMarketArticlesStatic: mocks.loadRecentMarketArticlesStatic,
+        loadRecentKrArticlesStatic: mocks.loadRecentKrArticlesStatic,
     })
 );
 
@@ -43,6 +45,67 @@ beforeEach(() => {
 });
 
 describe('resolveIssueCloseArticlePath', () => {
+    describe('한국 이슈', () => {
+        const krFound = (...dates: string[]) =>
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: dates.map(date => close(date)),
+            });
+        // 2026-12-10 06:00Z는 KST 15:00(장중), 2026-12-10 08:00Z는 KST 17:00(마감 뒤)이다.
+        const krIssue = (iso: string) =>
+            issueRecord({ market: 'kr', lastSeen: new Date(iso) });
+
+        it('미국 마감 글 목록은 읽지 않고 한국 마감 글에 잇는다', async () => {
+            krFound('2026-12-10', '2026-12-09');
+
+            expect(
+                await resolveIssueCloseArticlePath(
+                    krIssue('2026-12-10T08:00:00.000Z')
+                )
+            ).toBe('/market/daily/kr/2026-12-10');
+            expect(mocks.loadRecentMarketArticlesStatic).not.toHaveBeenCalled();
+        });
+
+        it('이슈 날짜(KST)의 글이 아직 없으면 직전 거래일 글이다', async () => {
+            krFound('2026-12-09', '2026-12-08');
+
+            expect(
+                await resolveIssueCloseArticlePath(
+                    krIssue('2026-12-10T06:00:00.000Z')
+                )
+            ).toBe('/market/daily/kr/2026-12-09');
+        });
+
+        it('날짜는 KST로 센다: UTC로는 전날이어도 KST 새벽 이슈는 그 KST 날짜까지 본다', async () => {
+            // 2026-12-09 23:30Z는 KST 12-10 08:30이다.
+            krFound('2026-12-10', '2026-12-09');
+
+            expect(
+                await resolveIssueCloseArticlePath(
+                    krIssue('2026-12-09T23:30:00.000Z')
+                )
+            ).toBe('/market/daily/kr/2026-12-10');
+        });
+
+        it('해당하는 글이 없거나 읽지 못하면 null이다(화면이 한국 증시로 보낸다)', async () => {
+            krFound('2026-12-11');
+            expect(
+                await resolveIssueCloseArticlePath(
+                    krIssue('2026-12-10T06:00:00.000Z')
+                )
+            ).toBeNull();
+
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'degraded',
+            });
+            expect(
+                await resolveIssueCloseArticlePath(
+                    krIssue('2026-12-10T06:00:00.000Z')
+                )
+            ).toBeNull();
+        });
+    });
+
     it('이슈 날짜(ET)의 마감 글이 있으면 그 글 경로를 준다', async () => {
         found(close('2026-12-10'), close('2026-12-09'));
 

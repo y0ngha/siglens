@@ -12,6 +12,7 @@ import {
     type ArticleTitleTranslator,
 } from '@/entities/market-article/lib/buildArticleTitle';
 import { KR_CLOSE_KO_SCOPE } from '@/entities/market-article/model';
+import { DrizzleMarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNewsDigestCooldown';
 import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
@@ -20,6 +21,7 @@ import { readLatestMarketBriefing } from '@/entities/market-summary/api/latestMa
 import { isIndexNowEnabled } from '@/shared/api/indexNow';
 import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
+import { isMarketIssuesKrEnabled } from '@/shared/api/marketIssuesEnabled';
 import {
     fetchNaverIndexInvestorFlow,
     fetchNaverKospi200Futures,
@@ -96,6 +98,15 @@ export function createKrMarketReportDeps(
             await repository.findPreviousPublished(sessionDate),
             sessionDate
         );
+    // 한국 이슈 단계(`MARKET_ISSUES_KR_ENABLED`)가 꺼져 있으면 읽지 않는다 — 꺼진 시장의 이슈를 글에 싣지 않는다.
+    const readActiveIssues = (now: Date) =>
+        isMarketIssuesKrEnabled()
+            ? new DrizzleMarketIssueRepository(db).listActivePublic(
+                  'kr',
+                  undefined,
+                  now
+              )
+            : Promise.resolve([]);
     return {
         repository,
         collectClose: input =>
@@ -137,6 +148,7 @@ export function createKrMarketReportDeps(
                 listKrNews: () =>
                     getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
                 readUsOvernight,
+                readActiveIssues,
                 ...closeOverrides,
             }),
         collectPreopen: input =>
@@ -150,6 +162,7 @@ export function createKrMarketReportDeps(
                 listKrNews: () =>
                     getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
                 readUsOvernight,
+                readActiveIssues,
                 getInvestorFlows: getKrInvestorFlows,
                 getFutures: () => fetchNaverKospi200Futures(),
                 findPreviousClose: async sessionDate => {
