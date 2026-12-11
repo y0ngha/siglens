@@ -22,6 +22,7 @@ import type {
     MarketExpectation,
 } from '@/entities/market-expectations/model';
 import { fomcDecisionInstant } from '@/shared/config/fomcSchedule';
+import { CRYPTO_DERIVS_ENABLED } from '@/shared/config/marketExpectations';
 
 /**
  * 시그렌즈 AI 도구(`get_market_expectations`)와 시장 요약·경제 도구의 `outlook`이 읽는 값의 모양과 만드는 함수.
@@ -462,6 +463,7 @@ function rowsOfTopic(
     input: ExpectationsDisplayInput,
     topic: ExpectationTopic
 ): readonly ExpectationRowModel[] {
+    if (topic === 'crypto' && !CRYPTO_DERIVS_ENABLED) return [];
     if (topic !== 'crypto') {
         const section = buildExpectationsDisplay(input).sections.find(
             entry => entry.id === SECTION_OF_TOPIC[topic]

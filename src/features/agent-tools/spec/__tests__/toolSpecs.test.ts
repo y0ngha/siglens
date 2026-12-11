@@ -1607,7 +1607,7 @@ describe('scan_symbols 명세', () => {
 describe('get_market_expectations 명세', () => {
     const spec = defined(findToolSpec('get_market_expectations'));
 
-    it('주제 일곱 개만 받고 topic이 필수이며 subject는 선택이다', () => {
+    it('주제 여섯 개만 받고(코인 파생은 약관상 뺀다) topic이 필수이며 subject는 선택이다', () => {
         expect(spec.inputSchema.required).toEqual(['topic']);
         expect(spec.inputSchema.properties.topic).toMatchObject({
             enum: [
@@ -1617,9 +1617,11 @@ describe('get_market_expectations 명세', () => {
                 'events',
                 'bonds',
                 'positioning',
-                'crypto',
             ],
         });
+        expect(JSON.stringify(spec.inputSchema.properties.topic)).not.toMatch(
+            /crypto|volatility/
+        );
         expect(spec.inputSchema.properties.subject).toBeDefined();
     });
 

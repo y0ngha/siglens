@@ -179,6 +179,10 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   together today", "which issues are active"), and the raise is additions-only —
  *   the one extra sentence ("give either `instruments` or `intradayDate`") closes
  *   a call shape that was silently ambiguous.
+ * - 2026-12-11 (toolset 2026-12-11.7): the `crypto` topic leaves the
+ *   `get_market_expectations` enum and its description (Deribit, OKX and
+ *   Binance terms do not allow publishing DVOL or funding rates). The tool
+ *   specs shrink; both budgets are unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 62_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 82_350;

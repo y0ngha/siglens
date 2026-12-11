@@ -16,7 +16,10 @@ import type {
     MarketExpectation,
 } from '@/entities/market-expectations/model';
 import { fomcDecisionInstant } from '@/shared/config/fomcSchedule';
-import { EXPECTATIONS_DISPLAY_SOURCES } from '@/shared/config/marketExpectations';
+import {
+    CRYPTO_DERIVS_ENABLED,
+    EXPECTATIONS_DISPLAY_SOURCES,
+} from '@/shared/config/marketExpectations';
 import { MS_PER_DAY } from '@/shared/config/time';
 
 const FOMC_LABEL = 'FOMC 금리 결정';
@@ -206,6 +209,7 @@ function cryptoReadings(
     latest: LatestByFamily,
     asset: 'BTC' | 'ETH'
 ): AnalysisMarketContext['crypto'] {
+    if (!CRYPTO_DERIVS_ENABLED) return undefined;
     const scalar = (prefix: string): number | null =>
         (latest.crypto_derivs?.items ?? []).find(
             item => item.subject === `${prefix}:${asset}`

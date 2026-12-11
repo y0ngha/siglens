@@ -1,9 +1,10 @@
 import type { FedFundsFuturesContract } from '@/shared/api/yahoo/yahooFedFundsFutures';
-import type {
-    ExpectationFamily,
-    ExpectationMarket,
-    ExpectationSource,
-    ExpectationSourceKind,
+import {
+    CRYPTO_DERIVS_ENABLED,
+    type ExpectationFamily,
+    type ExpectationMarket,
+    type ExpectationSource,
+    type ExpectationSourceKind,
 } from '@/shared/config/marketExpectations';
 
 export type {
@@ -103,6 +104,20 @@ export const EXPECTATION_SOURCE_GROUPS = [
     'funding',
 ] as const;
 export type ExpectationSourceGroup = (typeof EXPECTATION_SOURCE_GROUPS)[number];
+
+/** 코인 파생 수집 단위. `CRYPTO_DERIVS_ENABLED`가 꺼져 있으면 수집하지 않으므로 계획·건강 점검·알림이 세지 않는다. */
+export const CRYPTO_DERIVS_SOURCE_GROUPS: readonly ExpectationSourceGroup[] = [
+    'deribit',
+    'funding',
+];
+
+/** 지금 실제로 수집하는 단위. 수집이 꺼진 코인 파생 단위는 빠진다. */
+export const ACTIVE_SOURCE_GROUPS: readonly ExpectationSourceGroup[] =
+    EXPECTATION_SOURCE_GROUPS.filter(
+        group =>
+            CRYPTO_DERIVS_ENABLED ||
+            !CRYPTO_DERIVS_SOURCE_GROUPS.includes(group)
+    );
 
 /** 한 수집 단위의 이번 결과. `detail`은 실패 사유 한 줄(성공이면 `null`). */
 export interface SourceStatus {

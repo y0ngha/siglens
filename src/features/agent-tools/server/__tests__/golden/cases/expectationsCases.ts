@@ -210,7 +210,7 @@ export const marketExpectationsCases: GoldenCase[] = [
     },
     {
         tool: 'get_market_expectations',
-        name: 'crypto-implied-volatility-and-funding',
+        name: 'crypto-derivs-not-available',
         now: CLOCKS.crypto,
         args: { topic: 'crypto' },
         arrange: () => {

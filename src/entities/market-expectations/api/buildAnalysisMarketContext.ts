@@ -8,6 +8,7 @@ import type {
 } from '@/entities/market-expectations/lib/displayModel';
 import type { ExpectationFamily } from '@/entities/market-expectations/model';
 import { getOrSetCache } from '@/shared/cache/getOrSetCache';
+import { CRYPTO_DERIVS_ENABLED } from '@/shared/config/marketExpectations';
 import { SECONDS_PER_MINUTE } from '@/shared/config/time';
 
 /**
@@ -20,7 +21,7 @@ const ANALYSIS_INPUTS_KEY = 'market-expectations:analysis-inputs:v1';
 const ANALYSIS_FAMILIES: readonly ExpectationFamily[] = [
     'policy_rate',
     'macro_print',
-    'crypto_derivs',
+    ...(CRYPTO_DERIVS_ENABLED ? (['crypto_derivs'] as const) : []),
 ];
 
 interface AnalysisInputs {

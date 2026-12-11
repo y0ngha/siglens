@@ -9,6 +9,7 @@ import {
     CFTC_DISAGGREGATED_CONTRACTS,
     CFTC_TFF_CONTRACTS,
     CRYPTO_DERIVS_DISPLAY_SOURCES,
+    CRYPTO_DERIVS_ENABLED,
     CRYPTO_DERIVS_PUBLIC_DISPLAY,
     EXPECTATIONS_DISPLAY_SOURCES,
     EXPECTATION_SOURCES,
@@ -156,6 +157,13 @@ describe('표시 출처', () => {
         EXPECTATIONS_DISPLAY_SOURCES.forEach(source =>
             expect(EXPECTATION_SOURCES).toContain(source)
         );
+    });
+});
+
+describe('코인 파생 게이트', () => {
+    it('약관상 상업 사이트가 게시할 수 없어 꺼져 있고, 공개 표시가 이 게이트를 따른다', () => {
+        expect(CRYPTO_DERIVS_ENABLED).toBe(false);
+        expect(CRYPTO_DERIVS_PUBLIC_DISPLAY).toBe(CRYPTO_DERIVS_ENABLED);
     });
 });
 

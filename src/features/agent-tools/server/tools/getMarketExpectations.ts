@@ -3,6 +3,7 @@ import { loadToolExpectations } from '@/entities/market-expectations/api/loadToo
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import { isExpectationTopic } from '@/entities/market-expectations/lib/expectationsToolView';
 import type { ToolExecutor } from '@/features/agent-tools/model';
+import { CRYPTO_DERIVS_ENABLED } from '@/shared/config/marketExpectations';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
 import { SITE_URL } from '@/shared/lib/seo';
 
@@ -24,6 +25,9 @@ export const getMarketExpectationsTool: ToolExecutor = async args => {
                 subject.length > SUBJECT_MAX_CHARS))
     )
         return { error: 'invalid_args' };
+    // 코인 파생(DVOL·펀딩비)은 약관상 게시할 수 없어 꺼 둔다. 스키마에서도 빠졌지만 직접 부르면 빈 값이 아니라 불가로 답한다.
+    if (topic === 'crypto' && !CRYPTO_DERIVS_ENABLED)
+        return { available: false, reason: 'crypto_derivs_unavailable' };
     try {
         const view = await loadToolExpectations({ topic, subject });
         return {

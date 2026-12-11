@@ -1,0 +1,26 @@
+{
+    "tool": "get_market_expectations",
+    "case": "crypto-derivs-not-available",
+    "now": "2026-11-22T03:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "topic": "crypto"
+    },
+    "agent": {
+        "result": {
+            "available": false,
+            "reason": "crypto_derivs_unavailable"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "available": false,
+            "reason": "crypto_derivs_unavailable"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

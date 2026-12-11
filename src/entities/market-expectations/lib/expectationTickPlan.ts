@@ -1,5 +1,5 @@
 import {
-    EXPECTATION_SOURCE_GROUPS,
+    ACTIVE_SOURCE_GROUPS,
     type ExpectationSourceGroup,
 } from '@/entities/market-expectations/model';
 import { MACRO_SLOT_MINUTES } from '@/shared/config/macroPulse';
@@ -12,7 +12,7 @@ const DAILY_SNAPSHOT_HOUR_UTC = 22;
  * 같지 않고, 없어도 하루 기록의 본질이 아니라 뺀다.
  */
 const SNAPSHOT_REQUIRED_GROUPS: readonly ExpectationSourceGroup[] =
-    EXPECTATION_SOURCE_GROUPS.filter(group => group !== 'funding');
+    ACTIVE_SOURCE_GROUPS.filter(group => group !== 'funding');
 
 /** 15분 tick 중 시간당 한 번(분 < 15)만 true. */
 function isHourlyTick(now: Date): boolean {

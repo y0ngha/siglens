@@ -21,7 +21,7 @@ import {
     type SourceHealthState,
 } from '@/entities/market-expectations/lib/sourceHealth';
 import {
-    EXPECTATION_SOURCE_GROUPS,
+    ACTIVE_SOURCE_GROUPS,
     type ExpectationFamily,
     type ExpectationSourceGroup,
     type IndexReactionEntry,
@@ -150,7 +150,7 @@ async function runAlert(
 ): Promise<ExpectationsData['alert']> {
     try {
         const entries = await Promise.all(
-            EXPECTATION_SOURCE_GROUPS.map(
+            ACTIVE_SOURCE_GROUPS.map(
                 async (
                     group
                 ): Promise<[ExpectationSourceGroup, SourceHealthState]> => [

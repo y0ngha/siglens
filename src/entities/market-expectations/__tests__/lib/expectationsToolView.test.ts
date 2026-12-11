@@ -1,4 +1,14 @@
-import { describe, expect, it } from 'vitest';
+const gate = vi.hoisted(() => ({ on: true }));
+vi.mock('@/shared/config/marketExpectations', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/shared/config/marketExpectations')
+    >()),
+    get CRYPTO_DERIVS_ENABLED() {
+        return gate.on;
+    },
+}));
+
+import { describe, expect, it, vi } from 'vitest';
 import {
     BREAKEVEN,
     CFTC_SP500,

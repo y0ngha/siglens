@@ -1,3 +1,13 @@
+const gate = vi.hoisted(() => ({ on: true }));
+vi.mock('@/shared/config/marketExpectations', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/shared/config/marketExpectations')
+    >()),
+    get CRYPTO_DERIVS_ENABLED() {
+        return gate.on;
+    },
+}));
+
 vi.mock('server-only', () => ({}));
 
 import { afterEach, describe, expect, it, vi } from 'vitest';

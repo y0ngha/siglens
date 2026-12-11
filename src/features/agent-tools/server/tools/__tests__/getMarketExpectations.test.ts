@@ -28,6 +28,16 @@ beforeEach(() => {
 });
 
 describe('getMarketExpectationsTool', () => {
+    it('코인 파생 주제는 읽지 않고 불가로 답한다(약관상 DVOL·펀딩비를 게시할 수 없다)', async () => {
+        const result = await run({ topic: 'crypto' });
+
+        expect(loadMock).not.toHaveBeenCalled();
+        expect(result).toEqual({
+            available: false,
+            reason: 'crypto_derivs_unavailable',
+        });
+    });
+
     it('주제와 대상을 읽어 asOf·페이지 주소·항목·missing으로 돌려준다', async () => {
         loadMock.mockResolvedValue({
             asOf: '2026-12-10T11:00:00.000Z',
