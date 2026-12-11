@@ -73,7 +73,6 @@ import {
 } from '@/shared/config/time';
 import {
     ISSUE_LIST_CACHE_SECONDS,
-    ISSUE_LIST_LIMIT,
     MARKET_ISSUE_PAGE_CACHE_SECONDS,
     loadActiveIssueSummaries,
     loadActiveIssuesStatic,
@@ -590,7 +589,8 @@ describe('두 시장을 합친 읽기', () => {
                 'kr',
                 new Date('2026-11-01T00:00:00Z'),
                 new Date('2026-12-01T00:00:00Z'),
-                ISSUE_LIST_LIMIT
+                // 목록 상한(소스의 비공개 `ISSUE_LIST_LIMIT`)이다. 월별 읽기가 같은 상한을 넘기는지 값으로 못 박는다.
+                1000
             );
         });
 

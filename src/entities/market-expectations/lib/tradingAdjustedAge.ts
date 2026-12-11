@@ -11,7 +11,7 @@ import {
  * 이보다 오래된 값은 휴장 보정을 하지 않고 나이 그대로 돌려준다. 연속 휴장은 길어야 나흘(연말·신정 주간)이라 보름이면
  * 어떤 휴장 구간도 덮고, 상한이 있어야 아주 오래된 값에서 달력 순회가 길어지지 않는다.
  */
-export const MAX_ADJUSTED_SPAN_DAYS = 14;
+const MAX_ADJUSTED_SPAN_DAYS = 14;
 
 const nextIsoDate = (isoDate: string): string =>
     toUtcIsoDate(new Date(Date.parse(`${isoDate}T00:00:00Z`) + MS_PER_DAY));
@@ -30,7 +30,8 @@ export function tradingAdjustedAgeMs(asOfMs: number, nowMs: number): number {
     const ageMs = nowMs - asOfMs;
     // 읽을 수 없는 시각(NaN)은 달력 순회에 넣지 않고 그대로 돌려줘 호출부의 유한성 검사가 걸러 낸다.
     if (!Number.isFinite(ageMs)) return ageMs;
-    if (ageMs > MAX_ADJUSTED_SPAN_DAYS * MS_PER_DAY) return ageMs;
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: `ageMs <= 0`은 빠른 길일 뿐이다. 0 이하의 나이는 순회가 0을 더하고 끝나 같은 값을 돌려준다.
+    if (ageMs <= 0 || ageMs > MAX_ADJUSTED_SPAN_DAYS * MS_PER_DAY) return ageMs;
     const spec = US_EQUITY_SESSION;
     if (spec.kind !== 'scheduled') return ageMs;
 

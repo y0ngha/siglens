@@ -1,3 +1,4 @@
+import { isScheduledMarketEvent } from '@y0ngha/siglens-core';
 import type { MarketIssueMarket } from '@/shared/config/marketIssues';
 import type { MarketIssueTopic } from '../model';
 
@@ -44,7 +45,7 @@ const KINDS_BY_MARKET: Record<MarketIssueMarket, readonly ScheduledKind[]> = {
 
 /**
  * 캘린더 행 → 그 시장의 발표 목록. 같은 (종류, 시각)은 한 번만(고용 보고서는 비농업·실업률 두 행이다). 시각을 못 읽는 행은 뺀다.
- * 한국의 FOMC는 분류기(`FOMC`·`Fed Interest Rate Decision`)가 이미 core 한국 목록(`isScheduledMarketEvent('kr', …)`)에 드는 이름만 가려내므로 따로 거르지 않는다.
+ * 한국의 FOMC는 캘린더 이름이 core의 한국 목록(`isScheduledMarketEvent('kr', …)`)에 있는 행만이다.
  */
 export function toScheduledReleases(
     rows: readonly CalendarRow[],
@@ -61,6 +62,15 @@ export function toScheduledReleases(
         ) {
             return [];
         }
+        // Stryker disable ConditionalExpression,EqualityOperator,BlockStatement: 지금은 같은 결과다 — 분류기가 FOMC로 읽는 이름은 모두 'fed interest rate'나 'fomc'를 품고 core 한국 목록도 둘 다 갖는다. 한쪽 목록이 바뀌어도 한국 FOMC가 core 판정을 따르게 두는 안전장치라 남긴다(정렬은 아래 테스트가 못 박는다).
+        if (
+            market === 'kr' &&
+            kind === 'fomc' &&
+            !isScheduledMarketEvent('kr', row.event)
+        ) {
+            return [];
+        }
+        // Stryker restore ConditionalExpression,EqualityOperator,BlockStatement
         const key = `${kind}:${at.getTime()}`;
         if (seen.has(key)) return [];
         seen.add(key);
