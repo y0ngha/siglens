@@ -552,6 +552,18 @@ describe('publishMarketArticle: 다른 종류 글과의 근접 중복', () => {
         expect(outcome.indexable).toBe(true);
     });
 
+    it('서술이 없는 다른 종류 글이 섞여 있어도 서술이 있는 글과의 유사도는 구한다', async () => {
+        const { deps } = depsWith([
+            otherKind(null, 2),
+            otherKind(LONG_NARRATIVE, 8),
+        ]);
+
+        const outcome = await publishMarketArticle(deps, input());
+
+        expect(outcome.seo.crossKindSimilarity).toBe(1);
+        expect(outcome.seo.reasons).toEqual(['too_similar_cross_kind']);
+    });
+
     it('읽기가 던져도 점검만 건너뛰고 발행은 성공이다', async () => {
         const made = makeDeps();
         const deps: PublishDeps = {
