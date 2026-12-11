@@ -44,18 +44,18 @@ describe('MacroBriefing', () => {
             );
         }
 
-        it('추정 카드 높이(min-h-72)를 미리 잡는다', () => {
-            expect(renderSkeleton()).toHaveClass('min-h-72');
+        it('추정 카드 높이(min-h-112 = 448px, 데스크톱 실측)를 미리 잡는다', () => {
+            expect(renderSkeleton()).toHaveClass('min-h-112');
         });
 
-        it('최종 카드처럼 요약 4줄·하이라이트 3줄·생성 시각 줄의 골격을 그린다', () => {
+        it('최종 카드처럼 요약 4줄·하이라이트 7줄·생성 시각 줄·피드백 줄의 골격을 그린다', () => {
             const skeleton = renderSkeleton();
             // 요약 문단 줄(text-base leading-relaxed = 26px)
             expect(skeleton.querySelectorAll('.h-6\\.5')).toHaveLength(4);
             // 하이라이트 항목(불릿 점 + 줄)
-            expect(skeleton.querySelectorAll('.rounded-full')).toHaveLength(3);
-            // 생성 시각 줄
-            expect(skeleton.querySelectorAll('.mt-3')).toHaveLength(1);
+            expect(skeleton.querySelectorAll('.rounded-full')).toHaveLength(7);
+            // 생성 시각 줄 + 피드백 버튼 줄
+            expect(skeleton.querySelectorAll('.mt-3')).toHaveLength(2);
         });
 
         it('스켈레톤에는 텍스트가 없다(스크린리더는 aria-label만 읽는다)', () => {

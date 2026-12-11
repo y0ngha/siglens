@@ -13,3 +13,11 @@ export const SCROLL_BUTTON_ZONE_PX =
     SCROLL_BUTTON_BOTTOM_PX +
     SCROLL_BUTTON_SIZE_PX +
     SCROLL_BUTTON_CLEARANCE_PX;
+
+/**
+ * 버튼이 떠 있는 동안 스크롤 영역의 `bottom` 클래스 — `SCROLL_BUTTON_ZONE_PX`와 같은 값(`bottom-17` = 68px).
+ * 버튼이 글 위에 얹히지 않고 영역 밖 띠에 놓이게 한다. 테스트가 둘을 맞물려 둔다.
+ */
+export const SCROLL_BUTTON_ZONE_CLASS = 'bottom-17';
+/** 버튼 띠를 비운 상태임을 스크롤 영역에 표시하는 속성 — `useTranscriptScroll`이 크기를 되돌려 잴 때 읽는다. */
+export const SCROLL_BUTTON_STRIP_ATTR = 'data-scroll-button-strip';

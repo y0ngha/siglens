@@ -3,6 +3,7 @@ import {
     SCROLL_BUTTON_BOTTOM_PX,
     SCROLL_BUTTON_CLASS,
     SCROLL_BUTTON_SIZE_PX,
+    SCROLL_BUTTON_ZONE_CLASS,
     SCROLL_BUTTON_ZONE_PX,
 } from '../scrollButtonLayout';
 
@@ -19,5 +20,10 @@ describe('scrollButtonLayout', () => {
         const size = /\bsize-(\d+)\b/.exec(SCROLL_BUTTON_CLASS)?.[1];
         expect(Number(bottom) * 4).toBe(SCROLL_BUTTON_BOTTOM_PX);
         expect(Number(size) * 4).toBe(SCROLL_BUTTON_SIZE_PX);
+    });
+
+    it('버튼 띠 클래스가 띠 높이 상수와 같다', () => {
+        const bottom = /^bottom-(\d+)$/.exec(SCROLL_BUTTON_ZONE_CLASS)?.[1];
+        expect(Number(bottom) * 4).toBe(SCROLL_BUTTON_ZONE_PX);
     });
 });
