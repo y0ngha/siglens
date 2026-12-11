@@ -36,6 +36,21 @@ describe('번역자를 인자로 받는 파일은 t(리터럴)을 부르지 않�
             rel => !rel.includes('__tests__') && !rel.includes('test-utils')
         );
 
+    /**
+     * 소스는 한 번씩만 읽는다. `calledFromClient`가 파일마다 전체 소스를 다시 훑으므로, 매번 디스크에서
+     * 읽으면 파일 수의 제곱만큼 읽어 CI 샤드 하나를 3분 넘게 붙잡았다.
+     */
+    const contents = new Map(
+        sources.map(rel => [rel, readFileSync(`${ROOT}/${rel}`, 'utf8')])
+    );
+    const code = {
+        get: (rel: string): string =>
+            contents.get(rel) ?? readFileSync(`${ROOT}/${rel}`, 'utf8'),
+    };
+    const clientSources = sources.filter(rel =>
+        code.get(rel).startsWith("'use client'")
+    );
+
     /** `t: SeoTranslator` / `(t, ...)` 처럼 번역자를 **받는** 파일. */
     const RECEIVES_TRANSLATOR =
         /\b(?:t|tLabel|tSeo|tNav|tRoot)\s*:\s*(?:SeoTranslator|EnumLabelTranslator|\(\s*key)/;
@@ -64,17 +79,17 @@ describe('번역자를 인자로 받는 파일은 t(리터럴)을 부르지 않�
     /** `'use client'` 파일이 이 파일의 export를 **직접 호출**하는가. */
     const calledFromClient = (rel: string): string[] => {
         const exported = [
-            ...readFileSync(`${ROOT}/${rel}`, 'utf8').matchAll(
-                /export (?:async )?function ([A-Za-z_$][\w$]*)/g
-            ),
+            ...code
+                .get(rel)
+                .matchAll(/export (?:async )?function ([A-Za-z_$][\w$]*)/g),
         ].map(m => m[1]!);
         if (exported.length === 0) return [];
-        return sources.filter(other => {
-            if (other === rel) return false;
-            const code = readFileSync(`${ROOT}/${other}`, 'utf8');
-            if (!code.startsWith("'use client'")) return false;
-            return exported.some(fn => new RegExp(`\\b${fn}\\(`).test(code));
-        });
+        const callPatterns = exported.map(fn => new RegExp(`\\b${fn}\\(`));
+        return clientSources.filter(
+            other =>
+                other !== rel &&
+                callPatterns.some(pattern => pattern.test(code.get(other)))
+        );
     };
 
     /**
@@ -88,14 +103,15 @@ describe('번역자를 인자로 받는 파일은 t(리터럴)을 부르지 않�
     const offenders = sources
         .filter(rel => calledFromClient(rel).length > 0)
         .flatMap(rel => {
-            const code = readFileSync(`${ROOT}/${rel}`, 'utf8')
+            const stripped = code
+                .get(rel)
                 .replace(/\/\*[\s\S]*?\*\//g, '')
                 .replace(/(?<![:/])\/\/.*$/gm, '');
-            if (!RECEIVES_TRANSLATOR.test(code)) return [];
-            if (DECLARES_TRANSLATOR.test(code)) return [];
+            if (!RECEIVES_TRANSLATOR.test(stripped)) return [];
+            if (DECLARES_TRANSLATOR.test(stripped)) return [];
 
             return [
-                ...code.matchAll(
+                ...stripped.matchAll(
                     /\b(?:t|tLabel|tSeo|tNav|tRoot)(?:\.(?:rich|markup|raw))?\(\s*'([A-Za-z0-9_.$-]+)'/g
                 ),
             ].map(m => `${rel} → t('${m[1]}')`);
@@ -104,7 +120,7 @@ describe('번역자를 인자로 받는 파일은 t(리터럴)을 부르지 않�
     it('대상 파일을 실제로 찾아낸다', () => {
         // 번역자를 인자로 받는 헬퍼가 0건이면 이 가드가 무의미해진다.
         const receivers = sources.filter(rel =>
-            RECEIVES_TRANSLATOR.test(readFileSync(`${ROOT}/${rel}`, 'utf8'))
+            RECEIVES_TRANSLATOR.test(code.get(rel))
         );
 
         expect(receivers.length).toBeGreaterThan(3);

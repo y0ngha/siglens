@@ -36,7 +36,7 @@ import { fileURLToPath } from 'node:url';
 import { createClosureIndex, TEST_ALIASES } from '../lib/moduleClosure.mjs';
 
 /** 키를 만드는 규칙이 바뀌면 올린다. 옛 항목이 모두 무효가 된다. */
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 
 /** 캐시하지 않는 테스트 경로. */
 export const ALWAYS_RUN_PATTERNS = [
@@ -47,7 +47,7 @@ export const ALWAYS_RUN_PATTERNS = [
     /\.dom-fast\.test\.tsx?$/,
 ];
 
-/** 모든 테스트 키에 섞이는 전역 입력 파일. vitest 셋업 파일과 테스트 alias 대상은 closure째 넣는다. */
+/** 모든 테스트 키에 섞이는 전역 입력 파일. 셋업 파일은 프로젝트별로 closure째 넣는다(`PROJECT_SETUP_FILES`). */
 export const GLOBAL_INPUT_FILES = [
     'package.json',
     'yarn.lock',
@@ -59,6 +59,29 @@ export const GLOBAL_INPUT_FILES = [
     '.github/workflows/ci.yml',
     '.github/actions/setup-deps/action.yml',
 ];
+
+/**
+ * 프로젝트별 셋업 파일(vitest.config.ts의 `setupFiles`와 같아야 한다, 테스트가 대조한다).
+ *
+ * dom 셋업은 렌더를 번역 프로바이더로 감싸 메시지 카탈로그 전체를 불러온다. 셋업을 프로젝트 구분 없이
+ * 모든 키에 넣으면 문구 하나만 바뀌어도 카탈로그를 안 쓰는 node 테스트까지 전부 다시 돈다(문구를 고치는
+ * PR이 대부분이라 재사용이 0이 됐다). 그래서 테스트가 속한 프로젝트의 셋업만 넣는다.
+ */
+export const PROJECT_SETUP_FILES = {
+    node: ['vitest.setup.node.ts'],
+    dom: ['vitest.setup.dom.ts'],
+};
+
+/** 테스트 파일이 도는 프로젝트. `.dom-fast.test.tsx`는 ALWAYS_RUN_PATTERNS라 키를 만들지 않는다. */
+export const projectOf = test => (test.endsWith('.tsx') ? 'dom' : 'node');
+
+/**
+ * `next-intl/config`는 next-intl 패키지 안에서 import되는 가상 모듈이라 소스 import 그래프에 나타나지
+ * 않는다. closure(셋업 closure 포함)의 어느 파일이든 next-intl을 import하면 그 alias 대상(카탈로그 포함)을
+ * 키에 넣는다. next-intl을 부르는 것이 저장소 파일뿐이라고 가정한다. node_modules의 다른 패키지가
+ * next-intl을 불러오게 되면 이 검사로는 보이지 않는다.
+ */
+const USES_NEXT_INTL = /['"]next-intl(?:\/[^'"]*)?['"]/;
 
 /** 파일 수에 비례한 샤드 수(1~4). 샤드 하나의 고정 비용(체크아웃·의존성·워커 기동)이 40초 남짓이다. */
 export const FILES_PER_SHARD = 400;
@@ -94,27 +117,48 @@ const listFiles = (root, dir) => {
     }
 };
 
+const CODE_PATH = /\.[cm]?[jt]sx?$/;
+
+/** closure에 next-intl을 쓰는 파일이 있으면 `next-intl/config` 대체 모듈의 closure를 함께 돌려준다. */
+const withIntlConfig = (root, index, closure) => {
+    const intlConfig = TEST_ALIASES['next-intl/config'];
+    const usesIntl = closure.files.some(
+        rel =>
+            CODE_PATH.test(rel) &&
+            USES_NEXT_INTL.test(index.read(rel).toString('utf8'))
+    );
+    return usesIntl && existsSync(path.join(root, intlConfig))
+        ? [closure, index.closure(intlConfig)]
+        : [closure];
+};
+
 /**
- * 전역 다이제스트. 셋업 closure에 캐시할 수 없는 입력이 있으면 모든 테스트를 캐시하지 않는다.
+ * 프로젝트의 전역 다이제스트. 셋업 closure에 캐시할 수 없는 입력이 있으면 그 프로젝트의 테스트를 캐시하지 않는다.
  */
-export function globalDigest(root, index, { nodeVersion, tool }) {
+export function globalDigest(root, index, { nodeVersion, tool, project }) {
     const hash = createHash('sha256');
-    hash.update(`schema ${SCHEMA}\nnode ${nodeVersion}\n`);
+    hash.update(`schema ${SCHEMA}\nnode ${nodeVersion}\nproject ${project}\n`);
     hash.update(tool);
-    const setupFiles = readdirSync(root)
-        .filter(name => /^vitest\.setup\..+\.ts$/.test(name))
-        .sort();
     const files = new Set([
         ...GLOBAL_INPUT_FILES.filter(file => existsSync(path.join(root, file))),
         ...listFiles(root, '.yarn/patches'),
     ]);
     const reasons = [];
     const unresolved = [];
-    for (const start of [...setupFiles, ...Object.values(TEST_ALIASES)]) {
-        const closure = index.closure(start);
-        closure.files.forEach(file => files.add(file));
-        reasons.push(...closure.reasons);
-        unresolved.push(...closure.unresolved);
+    for (const start of PROJECT_SETUP_FILES[project]) {
+        if (!existsSync(path.join(root, start))) {
+            reasons.push(`setup file missing: ${start}`);
+            continue;
+        }
+        for (const closure of withIntlConfig(
+            root,
+            index,
+            index.closure(start)
+        )) {
+            closure.files.forEach(file => files.add(file));
+            reasons.push(...closure.reasons);
+            unresolved.push(...closure.unresolved);
+        }
     }
     for (const rel of [...files].sort()) {
         hash.update(`\n${rel}\n`);
@@ -137,9 +181,15 @@ export function computeKeys(
     { nodeVersion, tool = toolSource() }
 ) {
     const index = createClosureIndex(root);
-    const global = globalDigest(root, index, { nodeVersion, tool });
+    const globals = Object.fromEntries(
+        Object.keys(PROJECT_SETUP_FILES).map(project => [
+            project,
+            globalDigest(root, index, { nodeVersion, tool, project }),
+        ])
+    );
     const result = new Map();
     for (const test of testFiles) {
+        const global = globals[projectOf(test)];
         if (global.reasons.length > 0) {
             result.set(test, { reasons: [`global: ${global.reasons[0]}`] });
             continue;
@@ -148,11 +198,14 @@ export function computeKeys(
             result.set(test, { reasons: ['always-run path'] });
             continue;
         }
-        const { files, unresolved, reasons } = index.closure(test);
+        const parts = withIntlConfig(root, index, index.closure(test));
+        const reasons = parts.flatMap(part => part.reasons);
         if (reasons.length > 0) {
             result.set(test, { reasons });
             continue;
         }
+        const files = [...new Set(parts.flatMap(part => part.files))].sort();
+        const unresolved = parts.flatMap(part => part.unresolved).sort();
         const hash = createHash('sha256').update(global.digest);
         const snapshot = snapshotFileOf(test);
         const inputs = existsSync(path.join(root, snapshot))
