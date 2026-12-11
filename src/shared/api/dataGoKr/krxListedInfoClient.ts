@@ -290,6 +290,7 @@ const ERROR_BODY_MAX_CHARS = 300;
  * 두 형태를 모두 가린다. 빈 키로 split하면 글자마다 마스크가 끼어드니 빈 키는 그대로 둔다.
  */
 function maskServiceKey(text: string, key: string): string {
+    // Stryker disable next-line ConditionalExpression: 결과가 같음 — 호출부가 빈 키를 먼저 걸러 이 분기에 닿지 않는다(리뷰 제안으로 둔 방어)
     if (!key) return text;
     return text
         .split(key)

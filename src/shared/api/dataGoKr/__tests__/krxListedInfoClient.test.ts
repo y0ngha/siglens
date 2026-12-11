@@ -197,8 +197,11 @@ describe('fetchKrxListedItems', () => {
     it('calls the V2 listed-info endpoint', async () => {
         fetchSpy.mockResolvedValue(page([SAMSUNG]));
         await fetchKrxListedItems();
-        expect(String(fetchSpy.mock.calls[0][0])).toContain(
-            '/1160100/GetKrxListedInfoService_V2/getItemInfo_V2?'
+        expect(fetchSpy).toHaveBeenCalledWith(
+            expect.stringContaining(
+                '/1160100/GetKrxListedInfoService_V2/getItemInfo_V2?'
+            ),
+            expect.anything()
         );
     });
 
