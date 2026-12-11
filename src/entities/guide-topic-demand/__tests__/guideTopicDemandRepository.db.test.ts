@@ -9,6 +9,7 @@ import {
     it,
     vi,
 } from 'vitest';
+import { GUIDE_TOPIC_DEMAND_COUNT_ROWS_MAX } from '@/shared/config/guideTopicDemand';
 import * as schema from '@/shared/db/schema';
 import { describeTarget } from '../../../../db/scripts/lib/dbTarget';
 import migrationSql from '../../../../drizzle/0080_guide_topic_demand.sql?raw';
@@ -138,6 +139,25 @@ describe.skipIf(!URL)(
                     new Date('2026-12-01T00:00:00Z')
                 );
                 expect(counts.map(c => c.topicKey)).toEqual(['c', 'a', 'b']);
+            });
+
+            it('주제가 상한보다 많으면 상한 개수까지만 읽고 뒤쪽 키를 버린다', async () => {
+                await client.unsafe(
+                    `INSERT INTO "guide_topic_demand" ("topic_key","created_at")
+                     SELECT 'k' || lpad(g::text, 4, '0'), '2026-12-02T00:00:00Z'
+                     FROM generate_series(1, $1::int) AS g`,
+                    [GUIDE_TOPIC_DEMAND_COUNT_ROWS_MAX + 1]
+                );
+
+                const counts = await repo.countSince(
+                    new Date('2026-12-01T00:00:00Z')
+                );
+
+                expect(counts).toHaveLength(GUIDE_TOPIC_DEMAND_COUNT_ROWS_MAX);
+                expect(counts[0]?.topicKey).toBe('k0001');
+                expect(counts.at(-1)?.topicKey).toBe(
+                    `k${String(GUIDE_TOPIC_DEMAND_COUNT_ROWS_MAX).padStart(4, '0')}`
+                );
             });
 
             it('행이 없으면 빈 목록이다', async () => {

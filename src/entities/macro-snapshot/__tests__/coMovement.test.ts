@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+    CO_MOVE_MIN_GROUPS,
+    CO_MOVE_MIN_INSTRUMENTS,
     CO_MOVE_RULES,
     MACRO_SLOT_MS,
     macroChangeUnit,
@@ -197,6 +199,89 @@ describe('findCoMovements', () => {
         expect(result.slotsRead).toBe(1);
         expect(result.firstSlot).toEqual(at(1));
         expect(result.slots).toHaveLength(1);
+    });
+
+    it('앞 슬롯 가격이 0인 % 지표는 변화를 재지 않고 넘은 지표로 세지 않는다', () => {
+        const rows = twoSlots(
+            { ...BASE, '^GSPC': 0 },
+            { '^VIX': 6, 'CL=F': -1, 'DX-Y.NYB': 0.5 }
+        ).map(r =>
+            r.instrument === '^GSPC' && r.slotAt.getTime() === at(1).getTime()
+                ? { ...r, price: 6000 }
+                : r
+        );
+
+        const [slot] = findCoMovements(rows).slots;
+
+        expect(slot?.moves.map(m => m.instrument)).not.toContain('^GSPC');
+        expect(slot?.breachCount).toBe(3);
+    });
+
+    it('앞 슬롯에 없던 지표는 변화를 재지 않고 나머지로 판정한다', () => {
+        const rows = twoSlots(BASE, {
+            '^GSPC': -0.5,
+            '^VIX': 6,
+            'CL=F': -1,
+        }).filter(
+            r =>
+                !(
+                    r.instrument === '^VIX' &&
+                    r.slotAt.getTime() === at(0).getTime()
+                )
+        );
+
+        const result = findCoMovements(rows);
+
+        expect(result.slots).toEqual([]);
+        expect(result.slotsRead).toBe(2);
+    });
+
+    it('넘은 지표가 최소 개수이고 묶음 수가 최소와 같으면 같이 움직인 슬롯이다', () => {
+        const base = { '^GSPC': 6000, '^DJI': 44000, '^VIX': 20 };
+        const result = findCoMovements(
+            twoSlots(base, { '^GSPC': -0.5, '^DJI': -0.5, '^VIX': 6 })
+        );
+
+        expect(result.slots).toHaveLength(1);
+        expect(result.slots[0]?.breachCount).toBe(CO_MOVE_MIN_INSTRUMENTS);
+        expect(result.slots[0]?.groupCount).toBe(CO_MOVE_MIN_GROUPS);
+    });
+
+    it('입력 행의 순서가 뒤섞여도 슬롯과 첫·끝 슬롯은 시간 순이다', () => {
+        // 슬롯마다 앞 슬롯 대비 주가 -1%, 변동성 +5%, 유가 -1%로 임계값을 넘는다.
+        const stepPct: Record<string, number> = {
+            '^GSPC': -1,
+            '^VIX': 5,
+            'CL=F': -1,
+        };
+        const hit = (slot: number) =>
+            Object.entries({ '^GSPC': 6000, '^VIX': 20, 'CL=F': 70 }).map(
+                ([i, p]) => row(slot, i, p * (1 + stepPct[i] / 100) ** slot)
+            );
+        const rows = [hit(0), hit(1), hit(2), hit(3)].flat();
+
+        const forward = findCoMovements(rows);
+        const reversed = findCoMovements([...rows].reverse());
+
+        expect(forward.slots.map(s => s.slotAt)).toEqual([at(1), at(2), at(3)]);
+        expect(reversed.slots.map(s => s.slotAt)).toEqual([
+            at(1),
+            at(2),
+            at(3),
+        ]);
+        expect(reversed.firstSlot).toEqual(at(0));
+        expect(reversed.lastSlot).toEqual(at(3));
+        expect(reversed.slotsRead).toBe(4);
+    });
+
+    it('행이 없으면 읽은 슬롯이 0이고 첫·끝 슬롯은 null이다', () => {
+        expect(findCoMovements([])).toEqual({
+            slotsRead: 0,
+            firstSlot: null,
+            lastSlot: null,
+            slots: [],
+            episodes: [],
+        });
     });
 
     it('목록에 없는 지표는 무시한다', () => {
