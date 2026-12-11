@@ -83,6 +83,11 @@ interface ReadInputOptions {
     readonly families?: readonly ExpectationFamily[];
     /** 코인 파생 구역을 낼지. 생략하면 `CRYPTO_DERIVS_PUBLIC_DISPLAY`. */
     readonly showCryptoDerivs?: boolean;
+    /**
+     * 경제 캘린더 예상치를 함께 읽을지. 화면은 물가·고용 행 옆에 예상치를 붙이려고 읽는다. 시그렌즈 AI 도구는 컨센서스
+     * 비교를 위해 캘린더를 따로 읽으므로 켜지 않는다(같은 읽기를 두 번 하지 않는다).
+     */
+    readonly withCalendar?: boolean;
     /** 표시 대상 밖의 1주 전 값을 더 읽어야 할 대상(코인 파생 등). */
     readonly extraWeekAgoSubjects?: (
         latest: LatestByFamily
@@ -100,7 +105,7 @@ export async function readExpectationsInput(
 ): Promise<ExpectationsDisplayInput> {
     const showCrypto = options.showCryptoDerivs ?? CRYPTO_DERIVS_PUBLIC_DISPLAY;
     const families = options.families ?? displayedFamilies(showCrypto);
-    const [latestEntries, zqRaw, outcomes] = await Promise.all([
+    const [latestEntries, zqRaw, outcomes, calendar] = await Promise.all([
         Promise.all(
             families.map(
                 async family =>
@@ -120,6 +125,15 @@ export async function readExpectationsInput(
             () => source.listRecentOutcomes(TRACK_RECORD_LIMIT),
             []
         ),
+        options.withCalendar === true && source.readCalendarEstimates
+            ? settle(
+                  'calendar',
+                  () =>
+                      source.readCalendarEstimates?.(now) ??
+                      Promise.resolve([]),
+                  []
+              )
+            : Promise.resolve([]),
     ]);
     const latest: LatestByFamily = Object.fromEntries(latestEntries);
     const subjects = [
@@ -153,6 +167,7 @@ export async function readExpectationsInput(
                       now
                   ),
         outcomes,
+        calendar,
     };
 }
 
@@ -164,5 +179,7 @@ export async function assembleExpectationsDisplay(
     source: ExpectationsSource,
     now: Date
 ): Promise<ExpectationsDisplay> {
-    return buildExpectationsDisplay(await readExpectationsInput(source, now));
+    return buildExpectationsDisplay(
+        await readExpectationsInput(source, now, { withCalendar: true })
+    );
 }

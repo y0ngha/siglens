@@ -17,6 +17,20 @@ describe('readFedOutcomeStep', () => {
     });
 
     it.each([
+        ['HOLD', 'Maintain current rate', { steps: 0, over: false }],
+        ['H25', 'Hike 1-25bps', { steps: 1, over: false }],
+        ['H25P', 'Hike more than 25bps', { steps: 2, over: true }],
+        ['C25', 'Cut 1-25bps', { steps: -1, over: false }],
+        ['C25P', 'Cut more than 25bps', { steps: -2, over: true }],
+        ['hold', null, { steps: 0, over: false }],
+    ])(
+        '중앙은행(한국은행·일본은행·ECB) 키 %s를 읽는다',
+        (key, label, expected) => {
+            expect(readFedOutcomeStep({ key, label })).toEqual(expected);
+        }
+    );
+
+    it.each([
         ['No change', { steps: 0, over: false }],
         ['25 bps decrease', { steps: -1, over: false }],
         ['50+ bps decrease', { steps: -2, over: true }],

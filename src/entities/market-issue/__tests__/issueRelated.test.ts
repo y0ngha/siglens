@@ -9,6 +9,7 @@ import type {
 import { MARKET_ISSUE_TOPIC_VALUES } from '@/shared/db/constants';
 import {
     hasRelatedExpectations,
+    pickLinkedEventRows,
     pickRelatedExpectationRow,
     relatedGuideSlugs,
 } from '../lib/issueRelated';
@@ -175,5 +176,80 @@ describe('relatedGuideSlugs', () => {
             []
         );
         expect(relatedGuideSlugs('war_conflict', 'CPI 전쟁')).toEqual([]);
+    });
+});
+
+describe('pickLinkedEventRows', () => {
+    const shutdown = row(
+        'kalshi:event-shutdown:2026-12-12',
+        { kind: 'event', topic: 'shutdown', date: '2026-12-12' },
+        { question: 'Government shutdown (시장이 지금 준 문장)' }
+    );
+    const eventsDisplay = (
+        ...events: ExpectationRowModel[]
+    ): ExpectationsDisplay => display([section('events', events)]);
+    const link = (subject: string) => ({
+        source: 'kalshi' as const,
+        subject,
+        question: 'Government shutdown on Dec 12, 2026?',
+        score: 2,
+    });
+
+    it('이은 시장의 화면 줄을 돌려주고 질문은 이을 때 본 원래 문장으로 바꾼다', () => {
+        const rows = pickLinkedEventRows(
+            [link('event-shutdown:2026-12-12')],
+            eventsDisplay(shutdown)
+        );
+
+        expect(rows).toHaveLength(1);
+        expect(rows[0]).toMatchObject({
+            id: 'kalshi:event-shutdown:2026-12-12',
+            question: 'Government shutdown on Dec 12, 2026?',
+        });
+    });
+
+    it('이은 순서를 지킨다', () => {
+        const other = row('polymarket:event:iran', {
+            kind: 'raw',
+            text: 'Iran?',
+        });
+        const rows = pickLinkedEventRows(
+            [
+                { ...link('event:iran'), source: 'polymarket' },
+                link('event-shutdown:2026-12-12'),
+            ],
+            eventsDisplay(shutdown, other)
+        );
+
+        expect(rows.map(entry => entry.id)).toEqual([
+            'polymarket:event:iran',
+            'kalshi:event-shutdown:2026-12-12',
+        ]);
+    });
+
+    it('화면에 없는 시장이나 거래가 적은 줄은 빠진다', () => {
+        const thin = { ...shutdown, thin: true };
+
+        expect(
+            pickLinkedEventRows(
+                [link('event-shutdown:2026-12-12')],
+                eventsDisplay()
+            )
+        ).toEqual([]);
+        expect(
+            pickLinkedEventRows(
+                [link('event-shutdown:2026-12-12')],
+                eventsDisplay(thin)
+            )
+        ).toEqual([]);
+    });
+
+    it('사건 구역이 없는 화면이거나 이은 시장이 없으면 빈 배열이다', () => {
+        const noEvents = display([]);
+
+        expect(
+            pickLinkedEventRows([link('event-shutdown:2026-12-12')], noEvents)
+        ).toEqual([]);
+        expect(pickLinkedEventRows([], eventsDisplay(shutdown))).toEqual([]);
     });
 });

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { loadLatestArticleLinkStatic } from '@/entities/market-article/api/marketArticleStaticCache';
 import { loadActiveIssueSummaries } from '@/entities/market-issue/api/marketIssueStaticCache';
 import {
     CATEGORY_CONFIG,
@@ -28,6 +29,7 @@ import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { CategoryCard } from '@/widgets/news-hub/CategoryCard';
 import { fetchCategoryDigestLines } from './_lib/categoryDigests';
@@ -125,7 +127,7 @@ export default async function NewsHubPage({ params }: NewsHubRouteProps) {
     const previewCategories = regionPreviewCategories();
     // 번역자·미리보기 헤드라인(제3자 제목)·다이제스트 한 줄(우리 서술)은 서로 독립이다.
     // 다이제스트를 함께 싣는 이유는 허브가 남의 제목 모음이 되지 않도록이다(`categoryDigests` JSDoc).
-    const [tNav, t, tSeo, previews, digestLines, activeIssues] =
+    const [tNav, t, tSeo, previews, digestLines, activeIssues, latestArticle] =
         await Promise.all([
             getTranslations(),
             getTranslations('app.news'),
@@ -138,6 +140,8 @@ export default async function NewsHubPage({ params }: NewsHubRouteProps) {
             fetchCategoryDigestLines(previewCategories, locale),
             // 활성 이슈 띠(보강). 읽지 못하면 빈 배열이라 띠만 빠지고 허브의 재생성 주기는 그대로다.
             loadActiveIssueSummaries(),
+            // 가장 최근 마감 시황 글 링크(보강). 없거나 읽지 못하면 링크만 빠진다.
+            loadLatestArticleLinkStatic(),
         ]);
     // metadata가 noindex를 거는 것과 같은 술어로 구조화데이터를 끈다 — "색인하지 말라"면서
     // "이 URL이 정식 WebPage"라고 주장하지 않는다(자매 허브와 같은 규칙).
@@ -196,6 +200,15 @@ export default async function NewsHubPage({ params }: NewsHubRouteProps) {
                     variant="card"
                     headingId="news-hub-active-issues"
                 />
+                {/* 뉴스를 본 사람이 이어서 읽을 곳: 가장 최근 마감 시황 글. 글이 없으면 자리도 없다. */}
+                {latestArticle !== null && (
+                    <div className={`${SURFACE_CARD} px-4`}>
+                        <LatestMarketArticleCard
+                            article={latestArticle}
+                            variant="row"
+                        />
+                    </div>
+                )}
                 {/*
                     미국 4개 카테고리로 가는 직접 링크. 지역 카드만 두면 미국
                     사용자가 원하는 카테고리에 닿기까지 클릭이 두 번 필요하다.

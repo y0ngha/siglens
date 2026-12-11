@@ -14,6 +14,9 @@ const mocks = vi.hoisted(() => ({
     loadExpectations: vi.fn(),
     isMarketExpectationsEnabled: vi.fn(),
     revalidateIfBucketChanged: vi.fn(),
+    listActivePublic: vi.fn(),
+    readLatest: vi.fn(),
+    revalidateIssueOdds: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -38,6 +41,7 @@ vi.mock('@/entities/market-issue/api/marketIssueRepository', () => ({
         return {
             marker: 'issue-repo',
             listWindowArticles: mocks.listWindowArticles,
+            listActivePublic: mocks.listActivePublic,
         };
     },
 }));
@@ -64,7 +68,16 @@ vi.mock('@/entities/market-expectations/api/expectationRepository', () => ({
     },
 }));
 vi.mock('@/entities/market-expectations/api/expectationCache', () => ({
-    redisExpectationCache: { marker: 'expectation-cache' },
+    redisExpectationCache: {
+        marker: 'expectation-cache',
+        readLatest: mocks.readLatest,
+    },
+}));
+vi.mock('@/entities/market-expectations/api/issueOddsStore', () => ({
+    redisIssueOddsStore: { marker: 'issue-odds-store' },
+}));
+vi.mock('@/entities/market-expectations/api/issueOddsStaticCache', () => ({
+    revalidateIssueOdds: mocks.revalidateIssueOdds,
 }));
 vi.mock('@/entities/market-expectations/api/expectationHealthStore', () => ({
     redisHealthStore: { marker: 'health-store' },
@@ -111,6 +124,7 @@ vi.mock('@/app/api/cron/market-pulse/redisFailureTracker', () => ({
 }));
 
 import { createMarketPulseDeps } from '@/app/api/cron/market-pulse/createDeps';
+import { MARKET_ISSUE_ACTIVE_LIMIT } from '@/entities/market-issue/model';
 import { MARKET_ISSUE_WINDOW_ARTICLE_LIMIT } from '@/shared/config/marketIssues';
 
 describe('createMarketPulseDeps', () => {
@@ -251,7 +265,7 @@ describe('createMarketPulseDeps', () => {
             expect(loaded).toEqual({ marker: 'loaded' });
             expect(mocks.loadExpectations).toHaveBeenCalledWith(
                 { marker: 'live-adapters' },
-                { marker: 'expectation-cache' },
+                expect.objectContaining({ marker: 'expectation-cache' }),
                 now,
                 signal
             );
@@ -311,6 +325,66 @@ describe('createMarketPulseDeps', () => {
             expect(mocks.readRange).toHaveBeenCalledWith('^GSPC', from, to);
         });
     });
+    describe('사건 확률 이음 단계 배선', () => {
+        it('활성 이슈는 공개 이슈 상한만큼 읽고 이음에 필요한 필드만 넘긴다', async () => {
+            const now = new Date('2026-12-10T12:20:00Z');
+            mocks.listActivePublic.mockResolvedValue([
+                {
+                    slug: 'us-shutdown',
+                    titleKo: '셧다운 위기',
+                    eventKey: 'us-government-shutdown-2026',
+                    topic: 'fiscal',
+                    firstSeen: '2026-12-09T00:00:00.000Z',
+                    lastSeen: '2026-12-10T10:00:00.000Z',
+                    summaryKo: '요약은 넘기지 않는다',
+                },
+            ]);
+
+            const issues =
+                await createMarketPulseDeps().issueOdds.listActive(now);
+
+            expect(mocks.listActivePublic).toHaveBeenCalledWith(
+                MARKET_ISSUE_ACTIVE_LIMIT,
+                now
+            );
+            expect(issues).toEqual([
+                {
+                    slug: 'us-shutdown',
+                    titleKo: '셧다운 위기',
+                    eventKey: 'us-government-shutdown-2026',
+                    topic: 'fiscal',
+                    firstSeen: '2026-12-09T00:00:00.000Z',
+                    lastSeen: '2026-12-10T10:00:00.000Z',
+                },
+            ]);
+        });
+
+        it('사건 확률은 Redis 최신값의 event_odds 가족에서 읽고 못 읽으면 null이다(빈 배열과 다르다)', async () => {
+            mocks.readLatest.mockResolvedValueOnce({
+                asOf: 'x',
+                items: [{ subject: 'event-shutdown:2026-12-12' }],
+            });
+            mocks.readLatest.mockResolvedValueOnce(null);
+            const { issueOdds } = createMarketPulseDeps();
+
+            expect(await issueOdds.readEventOdds()).toEqual([
+                { subject: 'event-shutdown:2026-12-12' },
+            ]);
+            expect(await issueOdds.readEventOdds()).toBeNull();
+            expect(mocks.readLatest).toHaveBeenCalledWith('event_odds');
+        });
+
+        it('이음 저장소와 무효화는 시장 기대 엔티티의 것을 그대로 쓴다', () => {
+            const { issueOdds } = createMarketPulseDeps();
+
+            expect(issueOdds.store).toEqual({ marker: 'issue-odds-store' });
+            issueOdds.revalidate('us-shutdown');
+            expect(mocks.revalidateIssueOdds).toHaveBeenCalledWith(
+                'us-shutdown'
+            );
+        });
+    });
+
     describe('주요 이슈 단계 배선', () => {
         it('켜짐 판정은 MARKET_ISSUES_ENABLED 스위치를 그대로 따른다', () => {
             mocks.isMarketIssuesEnabled.mockReturnValue(true);

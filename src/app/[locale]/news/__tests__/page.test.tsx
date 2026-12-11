@@ -12,6 +12,11 @@ vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
     loadActiveIssueSummaries: vi.fn(async () => []),
 }));
 
+// 가장 최근 마감 시황 글 링크 — DB를 읽는 정적 캐시는 이 파일의 관심사가 아니다(링크는 page.test가 따로 본다).
+vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
+    loadLatestArticleLinkStatic: vi.fn(async () => null),
+}));
+
 vi.mock('@/shared/cache/staticSymbolCache', () => ({
     staticSymbolCache: vi.fn().mockResolvedValue([
         {
@@ -44,6 +49,7 @@ vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
 
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import { loadLatestArticleLinkStatic } from '@/entities/market-article/api/marketArticleStaticCache';
 import { loadActiveIssueSummaries } from '@/entities/market-issue/api/marketIssueStaticCache';
 import { shortenRevalidateIfDatabaseMissingAtBuild } from '@/shared/cache/buildDegradedRevalidate';
 import { staticSymbolCache } from '@/shared/cache/staticSymbolCache';
@@ -142,6 +148,45 @@ describe('/news hub page 활성 이슈 띠는', () => {
 
         expect(container.innerHTML).not.toContain('/market/issues/');
         expect(container.querySelector('#news-hub-active-issues')).toBeNull();
+    });
+});
+
+describe('/news hub page 가장 최근 마감 시황 글 링크는', () => {
+    it('글이 있으면 시황 글 주소로 가는 한 줄 링크를 지역 카드 뒤에 둔다', async () => {
+        vi.mocked(loadLatestArticleLinkStatic).mockResolvedValueOnce({
+            slug: '2026-12-10',
+            title: '12월 10일 미국 증시 마감',
+            summary: null,
+        });
+
+        render(
+            await NewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
+        );
+
+        const link = screen.getByRole('link', {
+            name: /12월 10일 미국 증시 마감/,
+        });
+        expect(link).toHaveAttribute('href', '/market/daily/us/2026-12-10');
+        const regionLink = screen
+            .getAllByRole('link')
+            .find(a => a.getAttribute('href')?.startsWith('/news/'));
+        // 지역 카드가 이 화면의 주 행동이라 시황 링크는 그 뒤다.
+        expect(
+            Boolean(
+                defined(regionLink).compareDocumentPosition(link) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+            )
+        ).toBe(true);
+    });
+
+    it('글이 없으면 링크도 없다', async () => {
+        vi.mocked(loadLatestArticleLinkStatic).mockResolvedValueOnce(null);
+
+        const { container } = render(
+            await NewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
+        );
+
+        expect(container.innerHTML).not.toContain('/market/daily/');
     });
 });
 

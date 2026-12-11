@@ -19,6 +19,7 @@ import {
 } from './newsAnalyzeLimit';
 import { runCloseWatchdog, type CloseWatchdogResult } from './runCloseWatchdog';
 import { runExpectations, type ExpectationsResult } from './runExpectations';
+import { runIssueOdds, type IssueOddsResult } from './runIssueOdds';
 import { runIssues, type IssuesResult } from './runIssues';
 import { reportSnapshotOutcome } from './snapshotAlert';
 import type { MarketPulseDeps, PulseNewsCategory, StepResult } from './types';
@@ -59,6 +60,7 @@ export interface MarketPulseResult {
     issues: IssuesResult;
     /** 장 마감 글 독립 감시(spec §9). */
     watchdog: CloseWatchdogResult;
+    issueOdds: IssueOddsResult;
     prune: StepResult<{ deleted: number }>;
 }
 
@@ -238,6 +240,24 @@ async function runIssuesIsolated(
     }
 }
 
+/**
+ * 사건 확률 이음 단계. 이슈 단계 뒤에 돌아 이번 tick에 공개된 이슈까지 본다. 던지면 prune을 막지 않도록 잡는다(단계가 이미
+ * 던짐을 가두지만 한 번 더 둔다).
+ */
+async function runIssueOddsIsolated(
+    deps: MarketPulseDeps,
+    { now, isHardDeadlineReached }: MarketPulseOptions
+): Promise<IssueOddsResult> {
+    if (isHardDeadlineReached?.() === true) {
+        return { status: 'skipped', reason: 'deadline' };
+    }
+    try {
+        return await runIssueOdds(deps, now);
+    } catch (error) {
+        return failed('issueOdds', error);
+    }
+}
+
 async function runPrune(
     deps: MarketPulseDeps,
     now: Date
@@ -264,7 +284,8 @@ async function runPrune(
  *    뉴스(LLM, 최대 마감까지)보다 앞서 돌아 시간당 수집이 뉴스 지연에 밀려 건너뛰지 않는다.
  * 4. news: FMP 뉴스 4종 적재. 보강 수는 tick 한도와 하루 상한 800건으로 제한한다(`newsAnalyzeLimit`).
  * 5. issues: 주요 이슈 묶기·판정·저장과 48시간 퇴장(`runIssues`). `MARKET_ISSUES_ENABLED`가 켜졌을 때만 돈다(기본 꺼짐).
- * 6. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
+ * 6. issueOdds: 활성 이슈에 사건 확률(Kalshi·Polymarket)을 맞춰 잇는다(`runIssueOdds`). 이슈 단계가 켜졌을 때만 돈다.
+ * 7. prune: 하루 한 번 보관 기간이 지난 슬롯 삭제.
  */
 export async function runMarketPulse(
     deps: MarketPulseDeps,
@@ -276,6 +297,7 @@ export async function runMarketPulse(
     const expectations = await runExpectationsIsolated(deps, options);
     const news = await runNews(deps, options);
     const issues = await runIssuesIsolated(deps, options);
+    const issueOdds = await runIssueOddsIsolated(deps, options);
     const prune = await runPrune(deps, now);
     return {
         slotAt: slotOf(now).toISOString(),
@@ -284,6 +306,7 @@ export async function runMarketPulse(
         expectations,
         issues,
         watchdog,
+        issueOdds,
         prune,
     };
 }

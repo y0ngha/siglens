@@ -3831,7 +3831,7 @@
             "sectionMacro": "물가와 고용 발표",
             "sectionPositioning": "선물 큰손 포지션",
             "sectionPrices": "주요 가격",
-            "sectionRates": "연준 금리",
+            "sectionRates": "금리",
             "title": "시장 기대"
         },
         "market-issues": {
@@ -6689,6 +6689,21 @@
                 "eth": "이더리움"
             },
             "belowMin": "{min}% 미만",
+            "calendarHintFutures": "금리 선물 {outcome} {pct}%",
+            "calendarHintFuturesReflected": "금리 선물 {outcome} {pct}%, {reflection}",
+            "calendarHintPrediction": "예측시장 참가자 전망 {outcome} {pct}%",
+            "card": {
+                "biggestMove": "지난 한 주 가장 크게 바뀐 것",
+                "date": "{month}월 {day}일에 정해져요",
+                "nearestEvent": "가장 가까운 큰 일정",
+                "noChange": "지난 한 주 크게 바뀐 것이 없어요",
+                "noWeekAgo": "1주 전 기록이 쌓이면 보여 드려요",
+                "strongest": "시장이 가장 강하게 믿는 것"
+            },
+            "estimate": "경제 일정 예상치 {value}",
+            "estimateAbove": "예측시장은 예상치보다 높게 봐요.",
+            "estimateBelow": "예측시장은 예상치보다 낮게 봐요.",
+            "estimateInLine": "예측시장도 예상치와 비슷하게 봐요.",
             "meaning": {
                 "T10Y2Y": "10년과 2년 국채 금리 차이",
                 "T10Y3M": "10년과 3개월 국채 금리 차이",
@@ -6696,6 +6711,9 @@
                 "T5YIFR": "5년 후 5년 기대 인플레이션",
                 "btcMonthMax": "{month}월 비트코인 월간 최고가",
                 "btcYear": "{year}년 말 비트코인 가격",
+                "centralBankBoj": "{month}월 {day}일 일본은행 금리 결정",
+                "centralBankBok": "{month}월 {day}일 한국은행 금리 결정",
+                "centralBankEcb": "{month}월 {day}일 유럽중앙은행(ECB) 금리 결정",
                 "cftcCrude": "WTI 원유 선물 큰손 포지션",
                 "cftcDollarIndex": "달러 지수 선물 큰손 포지션",
                 "cftcGold": "금 선물 큰손 포지션",
@@ -6708,6 +6726,9 @@
                 "cpiYoy": "{year}년 {month}월 소비자물가(CPI) 전년 대비",
                 "cryptoDvol": "{asset} 내재 변동성(DVOL)",
                 "cryptoFunding": "{asset} 무기한 선물 펀딩비",
+                "eventShutdown": "{month}월 {day}일 미국 정부 셧다운",
+                "eventTariffs": "{year}년 {month}월 미국 새 관세 명령",
+                "fedCutsYear": "{year}년 연준 금리 인하 횟수",
                 "fomc": "{month}월 {day}일 FOMC 금리 결정",
                 "fomcAfter": "{month}월 {day}일 FOMC 뒤 금리 범위",
                 "gdp": "{month}월 {day}일 발표 GDP 성장률",
@@ -6724,25 +6745,32 @@
             "outcome": {
                 "above": "{lower}{unit} 초과",
                 "between": "{lower}~{upper}{unit}",
+                "count": "{count}번",
+                "countOrMore": "{count}번 이상",
                 "cut": "{bp}bp 인하",
                 "cutOver": "{bp}bp 이상 인하",
                 "hike": "{bp}bp 인상",
                 "hikeOver": "{bp}bp 이상 인상",
                 "hold": "동결",
+                "no": "아니요",
                 "target": "{lower}~{upper}%",
                 "upTo": "{upper}{unit} 이하",
-                "usd": "달러"
+                "usd": "달러",
+                "yes": "예"
             },
             "position": {
                 "high": "최근 1년 중 높은 편",
                 "low": "최근 1년 중 낮은 편",
                 "mid": "최근 1년 중 중간"
             },
+            "question": "원래 질문: {question}",
+            "rawEventHeading": "예측시장 사건",
             "reflection": {
                 "largely": "상당 부분 가격에 반영됐어요",
                 "mixed": "시장 의견이 갈려요",
                 "mostly": "대부분 가격에 반영됐어요"
             },
+            "relatedIssue": "관련 이슈",
             "source": {
                 "bond": "채권시장",
                 "cftc": "CFTC 공개 자료",

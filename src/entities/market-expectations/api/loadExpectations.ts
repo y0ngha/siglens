@@ -8,6 +8,8 @@ import { mapFredSeries } from '@/entities/market-expectations/lib/mapFredSeries'
 import { mapKalshiEvent } from '@/entities/market-expectations/lib/mapKalshiEvent';
 import {
     mapPolymarketEvent,
+    polymarketEventSubject,
+    polymarketFedCutsSubject,
     polymarketFomcSubject,
 } from '@/entities/market-expectations/lib/mapPolymarketEvent';
 import { mapZqCurve } from '@/entities/market-expectations/lib/mapZqCurve';
@@ -45,12 +47,14 @@ import {
     CFTC_LOOKBACK_WEEKS,
     CFTC_TFF_CONTRACTS,
     CRYPTO_DERIVS_ASSETS,
+    EVENT_ODDS_MAX_EVENTS_PER_TAG,
     FRED_CACHE_TTL_SECONDS,
     FRED_LOOKBACK_DAYS,
     FRED_SERIES,
     KALSHI_FETCH_CONCURRENCY,
     KALSHI_SERIES,
     POLYMARKET_TAGS,
+    type PolymarketTagConfig,
 } from '@/shared/config/marketExpectations';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { redactedErrorMessage } from '@/shared/db/redactDbErrorForLog';
@@ -211,6 +215,18 @@ async function loadKalshi(
     };
 }
 
+/**
+ * 태그가 맡는 가족에 따라 이벤트의 `subject`를 정한다. 금리 태그는 회의별 결정(`fomc:`)과 연간 인하 횟수(`fed-cuts:`)만
+ * 받고, 사건 태그는 분포로 읽을 수 있는 이벤트(`event:`)만 받는다. 읽을 수 없으면 `null`이라 그 이벤트는 건너뛴다.
+ */
+function polymarketSubject(
+    tag: PolymarketTagConfig,
+    event: PolymarketEvent
+): string | null {
+    if (tag.family === 'event_odds') return polymarketEventSubject(event);
+    return polymarketFomcSubject(event) ?? polymarketFedCutsSubject(event);
+}
+
 async function loadPolymarket(
     adapters: ExpectationAdapters,
     now: Date
@@ -224,16 +240,24 @@ async function loadPolymarket(
     );
     const items = results.flatMap(({ tag, result }): MarketExpectation[] =>
         result.ok
-            ? result.data.flatMap((event): MarketExpectation[] => {
-                  const subject = polymarketFomcSubject(event);
-                  if (subject === null) return [];
-                  const mapping = mapPolymarketEvent(
-                      event,
-                      { family: tag.family, market: tag.market, subject },
-                      asOf
-                  );
-                  return mapping === null ? [] : [mapping.expectation];
-              })
+            ? result.data
+                  .flatMap((event): MarketExpectation[] => {
+                      const subject = polymarketSubject(tag, event);
+                      if (subject === null) return [];
+                      const mapping = mapPolymarketEvent(
+                          event,
+                          { family: tag.family, market: tag.market, subject },
+                          asOf
+                      );
+                      return mapping === null ? [] : [mapping.expectation];
+                  })
+                  // 사건은 받은 순서(24시간 거래액 순)대로 상위만 남긴다.
+                  .slice(
+                      0,
+                      tag.family === 'event_odds'
+                          ? EVENT_ODDS_MAX_EVENTS_PER_TAG
+                          : undefined
+                  )
             : []
     );
     const failures = results.flatMap(({ tag, result }): string[] =>

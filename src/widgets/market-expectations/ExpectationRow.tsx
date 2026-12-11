@@ -1,11 +1,19 @@
 import type { ExpectationRowModel } from '@/entities/market-expectations/lib/displayModel';
+import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { InfoTooltip } from '@/shared/ui/InfoTooltip';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { createExpectationText } from '@/widgets/market-expectations/lib/expectationText';
 import { ProbabilityBars } from './ProbabilityBars';
 import { ReflectionBadge } from './ReflectionBadge';
 
 interface ExpectationRowProps {
     readonly row: ExpectationRowModel;
+    /** 이 줄의 사건에 이어진 활성 이슈. 있으면 이슈 페이지로 가는 링크를 줄 끝에 둔다. */
+    readonly relatedIssue?: {
+        readonly slug: string;
+        readonly title: string;
+    };
 }
 
 /**
@@ -15,11 +23,25 @@ interface ExpectationRowProps {
  * - `ReflectionBadge`는 `futures`일 때만. 예측시장 행은 판정 없이 확률만 보인다.
  * - 거래가 적은 행(`thin`)은 흐리게 그리고 "거래가 적어요"를 적는다. 베팅 사이트 링크는 두지 않는다.
  */
-export async function ExpectationRow({ row }: ExpectationRowProps) {
+export async function ExpectationRow({
+    row,
+    relatedIssue,
+}: ExpectationRowProps) {
     const text = await createExpectationText();
-    const meaning = text.meaning(row.meaning);
+    // 이름을 모르는 예측시장 사건(지정학)은 출처가 준 영어 질문이 이름 자리에 그대로 오면 번역도 출처 표시도 없이 놓인다.
+    // 이름을 아는 사건과 같은 틀로 보이려고 제목은 "예측시장 사건"이라 적고 질문은 "원래 질문" 줄로 내린다.
+    const rawQuestion =
+        row.meaning.kind === 'raw' &&
+        row.sourceKind === 'prediction_market' &&
+        row.question !== undefined &&
+        row.question !== null;
+    const meaning = rawQuestion
+        ? text.rawEventHeading()
+        : text.meaning(row.meaning);
     const showReflection =
         row.sourceKind === 'futures' && row.reflection !== null;
+    // 사건 줄은 모두 원래 질문 문장을 함께 보인다(이슈 페이지와 시장 기대 화면이 같다).
+    const showQuestion = row.meaning.kind === 'event' || rawQuestion;
     return (
         <li className="border-t border-secondary-700 py-4 first:border-t-0">
             <div className="flex flex-wrap items-center gap-x-1">
@@ -30,6 +52,13 @@ export async function ExpectationRow({ row }: ExpectationRowProps) {
                     <p className="text-secondary-200">{text.tip(row.tip)}</p>
                 </InfoTooltip>
             </div>
+            {showQuestion &&
+                row.question !== undefined &&
+                row.question !== null && (
+                    <p className="mt-0.5 text-xs text-secondary-400">
+                        {text.question(row.question)}
+                    </p>
+                )}
             <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <p className="text-xs text-secondary-400">
                     {text.sourceTag(row.sourceKind)}
@@ -86,6 +115,26 @@ export async function ExpectationRow({ row }: ExpectationRowProps) {
                         </p>
                     )}
                 </div>
+            )}
+            {row.estimate !== undefined && (
+                <p className="mt-2 text-xs text-secondary-300">
+                    {text.estimate(row.estimate)}
+                    {row.estimate.comparison !== null && (
+                        <> {text.estimateComparison(row.estimate.comparison)}</>
+                    )}
+                </p>
+            )}
+            {relatedIssue !== undefined && (
+                <p className="mt-2 text-xs text-secondary-300">
+                    {text.relatedIssue()}{' '}
+                    <Link
+                        href={marketIssuePath(relatedIssue.slug)}
+                        prefetch={false}
+                        className={LINK_ACTION}
+                    >
+                        {relatedIssue.title}
+                    </Link>
+                </p>
             )}
         </li>
     );

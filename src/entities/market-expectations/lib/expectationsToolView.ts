@@ -1,5 +1,3 @@
-import { compareToConsensus } from '@y0ngha/siglens-core';
-import type { ConsensusComparison } from '@y0ngha/siglens-core';
 import { plainBound } from '@/entities/market-expectations/lib/alignBoundsDigits';
 import {
     buildExpectationsDisplay,
@@ -7,9 +5,10 @@ import {
     scalarRow,
 } from '@/entities/market-expectations/lib/buildExpectationsDisplay';
 import {
-    matchCalendarEvent,
-    type CalendarRowKey,
-} from '@/entities/market-expectations/lib/calendarEventMatch';
+    consensusFor,
+    type CalendarEstimateRow,
+    type ToolConsensus,
+} from '@/entities/market-expectations/lib/consensus';
 import type {
     ExpectationRowModel,
     ExpectationsDisplayInput,
@@ -54,12 +53,6 @@ export interface ToolOutcome {
     readonly prob: number;
 }
 
-export interface ToolConsensus {
-    readonly estimate: number;
-    readonly unit: string;
-    readonly marketVsConsensus: ConsensusComparison;
-}
-
 export interface ToolExpectationItem {
     readonly subject: string;
     readonly label: string;
@@ -100,12 +93,6 @@ export interface ToolExpectationsView {
     readonly missing: readonly string[];
 }
 
-/** 예정된 발표의 예상치(경제 캘린더). 도구가 읽어 넘기고, 못 읽었으면 빈 배열이다. */
-export interface CalendarEstimateRow extends CalendarRowKey {
-    readonly estimate: number | null;
-    readonly unit: string;
-}
-
 const SECTION_OF_TOPIC: Readonly<
     Record<Exclude<ExpectationTopic, 'crypto'>, SectionId>
 > = {
@@ -140,6 +127,28 @@ const PRICE_NAME = {
     btcMonthMax: 'Bitcoin monthly high',
 } as const;
 
+const CENTRAL_BANK_NAME = {
+    bok: 'Bank of Korea',
+    boj: 'Bank of Japan',
+    ecb: 'European Central Bank',
+} as const;
+
+const CENTRAL_BANK_NAME_KO = {
+    bok: '한국은행',
+    boj: '일본은행',
+    ecb: '유럽중앙은행(ECB)',
+} as const;
+
+const EVENT_NAME = {
+    shutdown: 'US federal government shutdown',
+    tariffs: 'New US tariffs ordered',
+} as const;
+
+const EVENT_MEANING = {
+    shutdown: '미국 연방정부가 그날 셧다운 상태일 확률',
+    tariffs: '그달 안에 미국이 새 관세를 명령할 확률',
+} as const;
+
 const BOND_NAME = {
     T10YIE: '10-year breakeven inflation',
     T5YIFR: '5-year, 5-year forward inflation expectation',
@@ -157,6 +166,12 @@ function describeMeaning(spec: MeaningSpec, item: MarketExpectation | null) {
             return `${MACRO_NAME[spec.series]} for ${spec.period}`;
         case 'gdp':
             return `US GDP growth (QoQ) released ${spec.date}`;
+        case 'centralBank':
+            return `${CENTRAL_BANK_NAME[spec.bank]} rate decision on ${spec.date}`;
+        case 'fedCutsYear':
+            return `Number of Fed rate cuts in ${spec.year}`;
+        case 'event':
+            return `${EVENT_NAME[spec.topic]} (${spec.date})`;
         case 'price':
             return `${PRICE_NAME[spec.series]} resolving ${spec.date}`;
         case 'bond':
@@ -233,6 +248,12 @@ function describeWhat(
             return `${koreanYearMonth(spec.period)} ${MACRO_MEANING[spec.series]} 발표값의 구간별 확률. ${PREDICTION_NOTE}, 전문가 예상치가 아님`;
         case 'gdp':
             return `${koreanMonthDay(spec.date)} 발표 GDP 성장률(전기 대비)의 구간별 확률. ${PREDICTION_NOTE}`;
+        case 'centralBank':
+            return `${koreanMonthDay(spec.date)} ${CENTRAL_BANK_NAME_KO[spec.bank]} 금리 결정의 확률. ${PREDICTION_NOTE}`;
+        case 'fedCutsYear':
+            return `${spec.year}년 한 해 동안 연준이 금리를 내리는 횟수의 확률. ${PREDICTION_NOTE}`;
+        case 'event':
+            return `${EVENT_MEANING[spec.topic]}(${spec.date}). ${PREDICTION_NOTE}`;
         case 'price':
             return `${PRICE_MEANING[spec.series]}의 구간별 확률(결과가 정해지는 날 ${spec.date}). ${PREDICTION_NOTE}`;
         case 'bond':
@@ -286,6 +307,19 @@ function outcomeName(label: OutcomeLabelSpec): OutcomeName {
             const range = `${prefix}${plainBound(lower ?? 0, digits)}-${prefix}${plainBound(upper ?? 0, digits)}${suffix}`;
             return { ko: range, en: range };
         }
+        case 'yesNo':
+            return label.yes
+                ? { ko: '예', en: 'yes' }
+                : { ko: '아니요', en: 'no' };
+        case 'count': {
+            const ko = label.orMore
+                ? `${label.count}번 이상`
+                : `${label.count}번`;
+            const en = label.orMore
+                ? `${label.count} or more cuts`
+                : `${label.count} cuts`;
+            return { ko, en };
+        }
         case 'raw':
             return { ko: label.text, en: label.text };
     }
@@ -311,81 +345,6 @@ function weekAgoOutcomes(
     }));
 }
 
-const MAX_OPEN_ENDED_PROB_SHARE = 0.1;
-const MAX_BUCKET_WIDTH_RATIO = 1.5;
-
-interface MarketCenter {
-    readonly center: number;
-    readonly tolerance: number;
-    readonly unit: string;
-}
-
-/** 결과 구간들의 확률 가중 중심. 경계를 모르는 결과가 있으면 `null`. */
-function marketCenter(item: MarketExpectation): MarketCenter | null {
-    const outcomes = item.outcomes ?? [];
-    const parts = outcomes.map(outcome => {
-        const bounds = outcome.bounds;
-        if (bounds === undefined) return null;
-        const { lower, upper } = bounds;
-        if (lower === null && upper === null) return null;
-        const mid =
-            lower !== null && upper !== null
-                ? (lower + upper) / 2
-                : (lower ?? upper ?? 0);
-        const width = lower !== null && upper !== null ? upper - lower : null;
-        return { mid, width, prob: outcome.prob, unit: bounds.unit ?? '' };
-    });
-    if (parts.length === 0 || parts.some(part => part === null)) return null;
-    const known = parts.flatMap(part => (part === null ? [] : [part]));
-    const total = known.reduce((sum, part) => sum + part.prob, 0);
-    const widths = known.flatMap(part =>
-        part.width === null || part.width <= 0 ? [] : [part.width]
-    );
-    if (total <= 0 || widths.length === 0) return null;
-    // 열린 끝 구간이 크면 확률 가중 중심이 한쪽 끝 값에 끌려가고, 폭이 들쭉날쭉하면 허용 오차가 의미를 잃는다.
-    // 경계가 닫혀 있고 폭이 고른 분포만 예상치와 비교한다.
-    const openProb = known
-        .filter(part => part.width === null)
-        .reduce((sum, part) => sum + part.prob, 0);
-    if (openProb / total > MAX_OPEN_ENDED_PROB_SHARE) return null;
-    if (Math.max(...widths) / Math.min(...widths) > MAX_BUCKET_WIDTH_RATIO)
-        return null;
-    return {
-        center:
-            known.reduce((sum, part) => sum + part.mid * part.prob, 0) / total,
-        // 가장 좁은 구간의 절반 안이면 "예상치와 같은 쪽"이다.
-        tolerance: Math.min(...widths) / 2,
-        unit: known[0]?.unit ?? '',
-    };
-}
-
-/**
- * 지표 행의 예상치 비교. 예상치와 구간 값의 단위가 같을 때만 비교한다(단위가 다르면 숫자를 억지로 맞추지 않고 `null`).
- */
-export function consensusFor(
-    item: MarketExpectation,
-    calendar: readonly CalendarEstimateRow[]
-): ToolConsensus | null {
-    if (item.resolvesAt === null) return null;
-    const resolves = new Date(item.resolvesAt);
-    if (!Number.isFinite(resolves.getTime())) return null;
-    const match = matchCalendarEvent(item.subject, resolves, calendar);
-    const estimate = match?.event.estimate ?? null;
-    if (match === null || estimate === null) return null;
-    const market = marketCenter(item);
-    if (market === null || market.unit.trim() !== match.event.unit.trim())
-        return null;
-    return {
-        estimate,
-        unit: match.event.unit,
-        marketVsConsensus: compareToConsensus({
-            center: market.center,
-            estimate,
-            tolerance: market.tolerance,
-        }),
-    };
-}
-
 function allItems(
     latest: ExpectationsDisplayInput['latest']
 ): Map<string, MarketExpectation> {
@@ -407,8 +366,12 @@ function meaningDate(spec: MeaningSpec): string | undefined {
         case 'fomc':
         case 'fomcAfter':
         case 'gdp':
+        case 'centralBank':
+        case 'event':
         case 'price':
             return spec.date;
+        case 'fedCutsYear':
+            return undefined;
         case 'macro':
         case 'bond':
         case 'cftc':
@@ -645,7 +608,14 @@ export function buildOutlook(
 ): ExpectationsOutlook | null {
     const candidates = (['rates', 'macro'] as const).flatMap(topic => {
         const view = buildToolExpectationsView(input, { topic });
-        return view.items.map(item => ({ item, asOf: view.asOf }));
+        // 금리 주제에는 연간 인하 횟수와 다른 나라 중앙은행 줄도 있다. "다음 큰 일정"은 연준 결정만 센다.
+        return view.items
+            .filter(
+                item =>
+                    topic !== 'rates' ||
+                    item.subject.startsWith(FOMC_SUBJECT_PREFIX)
+            )
+            .map(item => ({ item, asOf: view.asOf }));
     });
     const next = candidates
         .filter(entry => entry.item.outcomes !== undefined)

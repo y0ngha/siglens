@@ -4,13 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { mapKalshiEvent } from '@/entities/market-expectations/lib/mapKalshiEvent';
 import {
     mapPolymarketEvent,
+    polymarketEventSubject,
+    polymarketFedCutsSubject,
     polymarketFomcSubject,
 } from '@/entities/market-expectations/lib/mapPolymarketEvent';
 import { selectPrimary } from '@/entities/market-expectations/lib/selectPrimary';
 import kalshiFedDecision from '@/shared/api/kalshi/__tests__/fixtures/kxfeddecision.json';
 import { mapKalshiEvents } from '@/shared/api/kalshi/kalshiClient';
+import fedCutsYear from '@/shared/api/polymarket/__tests__/fixtures/fedCutsYear.json';
 import fedDecisionJanuary from '@/shared/api/polymarket/__tests__/fixtures/fedDecisionJanuary.json';
 import fedEmergencyCut from '@/shared/api/polymarket/__tests__/fixtures/fedEmergencyCut.json';
+import iranCeasefireLadder from '@/shared/api/polymarket/__tests__/fixtures/iranCeasefireLadder.json';
+import iranInvasion from '@/shared/api/polymarket/__tests__/fixtures/iranInvasion.json';
 import { mapPolymarketEvents } from '@/shared/api/polymarket/gammaClient';
 import type { PolymarketEvent } from '@/shared/api/polymarket/polymarket.types';
 import { KALSHI_SERIES } from '@/shared/config/marketExpectations';
@@ -174,5 +179,91 @@ describe('같은 대상의 두 예측시장 대표 선정 (실응답 조합)', (
             ['kalshi', false],
             ['polymarket', true],
         ]);
+    });
+});
+
+describe('polymarketFedCutsSubject', () => {
+    it('연간 인하 횟수 이벤트는 연도를 대상 이름으로 쓴다', () => {
+        expect(polymarketFedCutsSubject(eventOf(fedCutsYear))).toBe(
+            'fed-cuts:2026'
+        );
+    });
+
+    it('회의별 결정이나 긴급 인하 이벤트는 읽지 않는다', () => {
+        expect(
+            polymarketFedCutsSubject(eventOf(fedDecisionJanuary))
+        ).toBeNull();
+        expect(polymarketFedCutsSubject(eventOf(fedEmergencyCut))).toBeNull();
+    });
+
+    it('배타적 묶음이 아니면 횟수 분포가 아니라 읽지 않는다', () => {
+        expect(
+            polymarketFedCutsSubject({
+                ...eventOf(fedCutsYear),
+                negRisk: false,
+            })
+        ).toBeNull();
+    });
+
+    it('연간 인하 횟수는 13개 결과를 합 1로 맞춘다', () => {
+        const event = eventOf(fedCutsYear);
+        const mapped = mapPolymarketEvent(
+            event,
+            { family: 'policy_rate', market: 'us', subject: 'fed-cuts:2026' },
+            AS_OF
+        );
+
+        expect(mapped?.expectation.outcomes).toHaveLength(13);
+        expect(
+            sum(mapped?.expectation.outcomes?.map(o => o.prob) ?? [])
+        ).toBeCloseTo(1);
+        expect(mapped?.expectation.question).toBe(
+            'How many Fed rate cuts in 2026?'
+        );
+    });
+});
+
+describe('polymarketEventSubject', () => {
+    it('시장 하나짜리 이벤트는 슬러그를 대상 이름으로 쓴다', () => {
+        expect(polymarketEventSubject(eventOf(iranInvasion))).toBe(
+            'event:will-the-us-invade-iran-before-2027'
+        );
+    });
+
+    it('비배타적 날짜 사다리(시장 여럿)는 누적 확률이라 읽지 않는다', () => {
+        const ladder = eventOf(iranCeasefireLadder);
+
+        expect(ladder.markets.length).toBeGreaterThan(1);
+        expect(polymarketEventSubject(ladder)).toBeNull();
+    });
+
+    it('배타적 묶음은 시장이 한도(12) 이하일 때만 읽는다', () => {
+        const base = eventOf(fedCutsYear);
+
+        expect(
+            polymarketEventSubject({
+                ...base,
+                markets: base.markets.slice(0, 12),
+            })
+        ).toBe(`event:${base.slug}`);
+        expect(polymarketEventSubject(base)).toBeNull();
+    });
+
+    it('예/아니오 시장은 두 결과를 그대로 싣는다', () => {
+        const mapped = mapPolymarketEvent(
+            eventOf(iranInvasion),
+            {
+                family: 'event_odds',
+                market: 'global',
+                subject: 'event:will-the-us-invade-iran-before-2027',
+            },
+            AS_OF
+        );
+
+        expect(mapped?.expectation.outcomes?.map(o => o.key)).toEqual([
+            'yes',
+            'no',
+        ]);
+        expect(mapped?.expectation.outcomes?.[0]?.prob).toBeCloseTo(0.0265);
     });
 });

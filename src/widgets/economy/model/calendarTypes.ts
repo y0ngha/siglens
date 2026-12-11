@@ -21,7 +21,13 @@ export type CalendarGridEvent = EconomicCalendarEvent &
             | 'summaryLocalized'
             | 'interpretationLocalized'
         >
-    >;
+    > & {
+        /**
+         * 이 발표에 이어진 시장 기대 한 줄(서버가 화면 로케일 문구로 만들어 넘긴 완성된 문장). 금리 선물은 "가격에 반영",
+         * 예측시장은 "참가자 전망"을 함께 말한다. 맞는 기대가 없으면 필드가 없다.
+         */
+        expectationHint?: string;
+    };
 
 export interface KstEvent {
     /** UTC ISO-8601 문자열 — `<time dateTime>` 용 */

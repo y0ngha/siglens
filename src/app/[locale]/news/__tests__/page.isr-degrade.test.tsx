@@ -25,6 +25,11 @@ vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
     loadActiveIssueSummaries: vi.fn(async () => []),
 }));
 
+// 가장 최근 마감 시황 글 링크 — DB를 읽는 정적 캐시는 이 파일의 관심사가 아니다(링크는 page.test가 따로 본다).
+vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
+    loadLatestArticleLinkStatic: vi.fn(async () => null),
+}));
+
 vi.mock('@/shared/cache/staticSymbolCache', () => ({
     staticSymbolCache: vi.fn(
         (

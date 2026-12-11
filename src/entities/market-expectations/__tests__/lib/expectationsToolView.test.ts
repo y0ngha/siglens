@@ -9,13 +9,15 @@ import {
     fullInput,
     FOMC_PREDICTION,
 } from '@/entities/market-expectations/__tests__/fixtures/displayFixtures';
+import {
+    consensusFor,
+    type CalendarEstimateRow,
+} from '@/entities/market-expectations/lib/consensus';
 import type { WeekAgoInput } from '@/entities/market-expectations/lib/displayModel';
 import {
     buildOutlook,
     buildToolExpectationsView,
-    consensusFor,
     isExpectationTopic,
-    type CalendarEstimateRow,
 } from '@/entities/market-expectations/lib/expectationsToolView';
 
 const CPI_CALENDAR: CalendarEstimateRow = {
@@ -504,5 +506,129 @@ describe('buildOutlook', () => {
 
         expect(buildOutlook(thin)).toBeNull();
         expect(buildOutlook({ ...input, latest: {}, zqRaw: null })).toBeNull();
+    });
+});
+
+describe('새 대상의 도구 값', () => {
+    const BOK = expectation({
+        subject: 'bok:2027-01-13',
+        market: 'kr',
+        resolvesAt: '2027-01-14T00:59:00Z',
+        question: 'Bank of Korea rate decision in January',
+        outcomes: [
+            { key: 'HOLD', label: 'Maintain current rate', prob: 0.82 },
+            { key: 'H25', label: 'Hike 1-25bps', prob: 0.14 },
+            { key: 'C25', label: 'Cut 1-25bps', prob: 0.04 },
+        ],
+    });
+    const ECB_SOON = expectation({
+        subject: 'ecb:2026-12-11',
+        market: 'global',
+        resolvesAt: '2026-12-11T13:14:00Z',
+        outcomes: [
+            { key: 'HOLD', label: 'Maintain current rate', prob: 0.1 },
+            { key: 'H25', label: 'Hike 1-25bps', prob: 0.9 },
+        ],
+    });
+    const FED_CUTS = expectation({
+        source: 'polymarket',
+        subject: 'fed-cuts:2026',
+        resolvesAt: '2026-12-31T23:59:00Z',
+        question: 'How many Fed rate cuts in 2026?',
+        outcomes: [
+            { key: '1', label: '0 (0 bps)', prob: 0.99 },
+            { key: '2', label: '12+ (300+ bps)', prob: 0.01 },
+        ],
+    });
+    const SHUTDOWN = expectation({
+        family: 'event_odds',
+        subject: 'event-shutdown:2026-12-12',
+        resolvesAt: '2026-12-12T15:00:00.000Z',
+        question: 'Government shutdown on Dec 12, 2026?',
+        outcomes: [
+            { key: 'yes', label: 'Yes', prob: 0.1 },
+            { key: 'no', label: 'No', prob: 0.9 },
+        ],
+    });
+
+    function inputWith(rate: ReturnType<typeof expectation>[]) {
+        const base = fullInput();
+        return {
+            ...base,
+            latest: {
+                ...base.latest,
+                policy_rate: {
+                    asOf: FIXTURE_AS_OF,
+                    items: [...(base.latest.policy_rate?.items ?? []), ...rate],
+                },
+                event_odds: { asOf: FIXTURE_AS_OF, items: [SHUTDOWN] },
+            },
+        };
+    }
+
+    it('중앙은행과 연간 인하 횟수 줄에 영어 이름과 한국어 뜻을 붙이고 예측시장 전망이라고 밝힌다', () => {
+        const view = buildToolExpectationsView(inputWith([BOK, FED_CUTS]), {
+            topic: 'rates',
+        });
+
+        const bok = view.items.find(item => item.subject === 'bok:2027-01-13');
+        expect(bok).toMatchObject({
+            label: 'Bank of Korea rate decision on 2027-01-13',
+            sourceKind: 'prediction_market',
+            reflection: null,
+        });
+        expect(bok?.meaning).toContain('한국은행');
+        expect(bok?.meaning).toContain('가격에 반영된 값이 아님');
+        // 인하에서 인상 순이다(연준 줄과 같은 읽기).
+        expect(bok?.outcomes?.map(outcome => outcome.label)).toEqual([
+            '25bp 인하 (cut 25bp)',
+            '동결 (hold)',
+            '25bp 인상 (hike 25bp)',
+        ]);
+        const cuts = view.items.find(item => item.subject === 'fed-cuts:2026');
+        expect(cuts?.label).toBe('Number of Fed rate cuts in 2026');
+        expect(cuts?.outcomes?.map(outcome => outcome.label)).toEqual([
+            '0번 (0 cuts)',
+        ]);
+    });
+
+    it('사건 주제는 예/아니요 결과와 원래 질문을 싣는다', () => {
+        const view = buildToolExpectationsView(inputWith([]), {
+            topic: 'events',
+        });
+
+        expect(view.items).toHaveLength(1);
+        expect(view.items[0]).toMatchObject({
+            subject: 'event-shutdown:2026-12-12',
+            label: 'US federal government shutdown (2026-12-12)',
+            question: 'Government shutdown on Dec 12, 2026?',
+            resolvesAt: '2026-12-12T15:00:00.000Z',
+        });
+        expect(view.items[0]?.meaning).toContain('셧다운');
+        expect(view.items[0]?.outcomes).toEqual([
+            { label: '예 (yes)', prob: 10 },
+            { label: '아니요 (no)', prob: 90 },
+        ]);
+    });
+
+    it('금리 요약("다음 FOMC")은 다른 나라 중앙은행 회의를 세지 않는다', () => {
+        const view = buildToolExpectationsView(inputWith([ECB_SOON]), {
+            topic: 'rates',
+        });
+
+        expect(view.summary).toMatch(/^다음 FOMC\(1월 27일\)/);
+    });
+
+    it('다음 큰 일정(outlook)은 더 가까운 다른 나라 중앙은행이나 연간 인하 횟수가 아니라 연준 결정과 지표만 센다', () => {
+        const input = inputWith([ECB_SOON, FED_CUTS]);
+
+        const outlook = buildOutlook({
+            ...input,
+            latest: { policy_rate: input.latest.policy_rate },
+        });
+
+        expect(outlook).toMatchObject({
+            event: 'FOMC rate decision on 2027-01-27',
+        });
     });
 });

@@ -113,6 +113,10 @@ describe('toWrapExpectations', () => {
             '4.0% 초과',
         ],
         [{ kind: 'raw', text: 'Yes' }, 'Yes'],
+        [{ kind: 'yesNo', yes: true }, '예'],
+        [{ kind: 'yesNo', yes: false }, '아니요'],
+        [{ kind: 'count', count: 2, orMore: false }, '2번'],
+        [{ kind: 'count', count: 12, orMore: true }, '12번 이상'],
     ] as const)('결과 이름 %j → %s', (spec, expected) => {
         expect(expectationOutcomeLabel(spec)).toBe(expected);
     });

@@ -1,12 +1,19 @@
 import { bucket5pp, classifyReflection } from '@y0ngha/siglens-core';
 import { alignBoundsDigits } from '@/entities/market-expectations/lib/alignBoundsDigits';
 import {
+    consensusFor,
+    matchedEstimate,
+    type CalendarEstimateRow,
+} from '@/entities/market-expectations/lib/consensus';
+import {
     type BondSeries,
+    type CentralBank,
     type DisplaySection,
     type ExpectationRowModel,
     type ExpectationsDisplay,
     type ExpectationsDisplayInput,
     type HeadlineCardModel,
+    type HeadlineCardValue,
     type LatestByFamily,
     type MeaningSpec,
     type OutcomeBarModel,
@@ -15,6 +22,7 @@ import {
     type ScalarKind,
     type ScalarPosition,
     type SectionId,
+    type RowEstimate,
     type TipKind,
     type TitleDirection,
     type TitleFact,
@@ -32,6 +40,7 @@ import {
     type FedPathView,
 } from '@/entities/market-expectations/lib/fedPath';
 import { parseRangeLabel } from '@/entities/market-expectations/lib/parseRangeLabel';
+import { isSensitiveQuestion } from '@/entities/market-expectations/lib/sensitiveQuestion';
 import { buildTrackRecord } from '@/entities/market-expectations/lib/trackRecord';
 import type {
     ExpectationOutcome,
@@ -51,6 +60,11 @@ export const INDEXABLE_MAX_AGE_HOURS = 26;
 export const INDEXABLE_MIN_SECTIONS = 3;
 /** 구역별 행 수 상한. */
 const SECTION_ROW_LIMIT = 8;
+/** 금리 구역은 연준 회의 줄(선물·예측시장)에 연간 인하 횟수와 다른 중앙은행 줄이 더해져 더 길다. */
+const RATES_ROW_LIMIT = 12;
+/** 사건 구역: 이슈에 붙는 사건 확률이 여러 건일 수 있다. */
+const EVENTS_ROW_LIMIT = 12;
+const ISO_DATE_LENGTH = 10;
 const POSITION_HIGH_PCTILE = 80;
 const POSITION_LOW_PCTILE = 20;
 
@@ -74,6 +88,17 @@ const PRICE_SERIES: Readonly<Record<string, PriceSeries>> = {
     'gold-year': 'goldYear',
     'btc-year': 'btcYear',
     'btc-month-max': 'btcMonthMax',
+};
+
+const CENTRAL_BANKS: Readonly<Record<string, CentralBank>> = {
+    bok: 'bok',
+    boj: 'boj',
+    ecb: 'ecb',
+};
+
+const EVENT_TOPICS: Readonly<Record<string, 'shutdown' | 'tariffs'>> = {
+    'event-shutdown': 'shutdown',
+    'event-tariffs': 'tariffs',
 };
 
 const BOND_SERIES: Readonly<Record<string, BondSeries>> = {
@@ -105,6 +130,12 @@ export function parseMeaning(item: MarketExpectation): MeaningSpec {
     if (macro !== undefined)
         return { kind: 'macro', series: macro, period: rest };
     if (prefix === 'gdp') return { kind: 'gdp', date: rest };
+    const bank = CENTRAL_BANKS[prefix];
+    if (bank !== undefined) return { kind: 'centralBank', bank, date: rest };
+    if (prefix === 'fed-cuts') return { kind: 'fedCutsYear', year: rest };
+    const eventTopic = EVENT_TOPICS[prefix];
+    if (eventTopic !== undefined)
+        return { kind: 'event', topic: eventTopic, date: rest };
     const price = PRICE_SERIES[prefix];
     if (price !== undefined)
         return { kind: 'price', series: price, date: rest };
@@ -264,10 +295,27 @@ function isDollarLadder(item: MarketExpectation): boolean {
     return meaning.kind === 'price' && PRICE_DOLLAR_SERIES.has(meaning.series);
 }
 
+/** Polymarket 연간 인하 횟수의 결과 이름: `0 (0 bps)`, `12+ (300+ bps)`. */
+const CUT_COUNT_LABEL = /^(\d+)(\+?)\s*\(/;
+
 function labelOf(
     outcome: ExpectationOutcome,
-    dollarLadder: boolean
+    dollarLadder: boolean,
+    prefix: string
 ): OutcomeLabelSpec {
+    if (prefix === 'fed-cuts') {
+        const count = CUT_COUNT_LABEL.exec(outcome.label ?? '');
+        if (count?.[1] !== undefined) {
+            return {
+                kind: 'count',
+                count: Number(count[1]),
+                orMore: count[2] === '+',
+            };
+        }
+    }
+    if (outcome.key === 'yes' || outcome.key === 'no') {
+        return { kind: 'yesNo', yes: outcome.key === 'yes' };
+    }
     // 출처가 구간을 영어 문장으로 준 경우(비트코인 `30,000 to 34,999.99`)도 경계로 읽어 다른 구간과 같은 모양으로 그린다.
     const parsed =
         outcome.bounds === undefined && outcome.label !== null
@@ -297,9 +345,10 @@ function predictionBars(
     const previous = (weekAgo.find(row => row.source === item.source) ?? null)
         ?.outcomes;
     const dollarLadder = isDollarLadder(item);
+    const { prefix } = splitSubject(item.subject);
     const specs = outcomes.map(outcome => ({
         outcome,
-        label: labelOf(outcome, dollarLadder),
+        label: labelOf(outcome, dollarLadder, prefix),
     }));
     // 연준 결과는 인하에서 인상 순으로 늘어놓는다. 하나라도 못 읽으면 출처 순서를 둔다.
     const allFed = specs.every(spec => spec.label.kind === 'fed');
@@ -383,9 +432,10 @@ const latestIso = (values: readonly string[]): string =>
 function sectionOf(
     id: SectionId,
     rows: readonly ExpectationRowModel[],
-    currentTarget: DisplaySection['currentTarget'] = null
+    currentTarget: DisplaySection['currentTarget'] = null,
+    limit: number = SECTION_ROW_LIMIT
 ): DisplaySection[] {
-    const limited = rows.slice(0, SECTION_ROW_LIMIT);
+    const limited = rows.slice(0, limit);
     return limited.length === 0
         ? []
         : [
@@ -467,6 +517,35 @@ function fomcPredictions(
     );
 }
 
+/** 금리 가족의 대표 예측시장 항목 중 이름이 맞고 아직 결과가 정해지지 않은 것(가까운 순). */
+function ratePredictions(
+    latest: LatestByFamily,
+    now: Date,
+    matches: (prefix: string) => boolean
+): MarketExpectation[] {
+    return itemsOf(latest, 'policy_rate')
+        .filter(
+            item =>
+                item.sourceKind === 'prediction_market' &&
+                item.primary &&
+                item.outcomes !== null &&
+                notResolved(item, now) &&
+                matches(splitSubject(item.subject).prefix)
+        )
+        .toSorted(byResolution);
+}
+
+/** 은행마다 가장 가까운 회의 하나만 남긴다(입력은 가까운 순). 열린 회의가 여럿이어도 줄이 쌓이지 않게 한다. */
+function nextPerBank(items: readonly MarketExpectation[]): MarketExpectation[] {
+    const seen = new Set<string>();
+    return items.filter(item => {
+        const { prefix } = splitSubject(item.subject);
+        if (seen.has(prefix)) return false;
+        seen.add(prefix);
+        return true;
+    });
+}
+
 /** 구역마다 화면에 오를 예측시장·FRED·CFTC 항목. */
 function sectionItems(latest: LatestByFamily, now: Date, showCrypto: boolean) {
     const predictions = (family: keyof LatestByFamily) =>
@@ -482,7 +561,10 @@ function sectionItems(latest: LatestByFamily, now: Date, showCrypto: boolean) {
     return {
         macro: predictions('macro_print'),
         prices: predictions('price_range'),
-        events: predictions('event_odds'),
+        // 폭력·인명 질문은 2차 안전망으로 여기서도 거른다(`sensitiveQuestion`).
+        events: predictions('event_odds').filter(
+            item => !isSensitiveQuestion(item.question)
+        ),
         bonds: itemsOf(latest, 'bond_implied').filter(
             item => item.source === 'fred' && item.scalar !== null
         ),
@@ -497,6 +579,10 @@ function sectionItems(latest: LatestByFamily, now: Date, showCrypto: boolean) {
               )
             : [],
         fomc: fomcPredictions(latest, now),
+        fedCuts: ratePredictions(latest, now, prefix => prefix === 'fed-cuts'),
+        centralBanks: nextPerBank(
+            ratePredictions(latest, now, prefix => prefix in CENTRAL_BANKS)
+        ),
     };
 }
 
@@ -517,6 +603,8 @@ export function weekAgoSubjects(
     );
     const subjects = [
         ...chosen.fomc,
+        ...chosen.fedCuts,
+        ...chosen.centralBanks,
         ...chosen.macro,
         ...chosen.prices,
         ...chosen.events,
@@ -535,12 +623,32 @@ export function weekAgoSubjects(
     return [...new Set([...subjects, ...fedSubjects])];
 }
 
+/** 캘린더 예상치 한 줄. 맞는 발표가 없으면 `undefined`라 필드 자체를 생략한다. */
+function estimateOf(
+    item: MarketExpectation,
+    calendar: readonly CalendarEstimateRow[]
+): RowEstimate | undefined {
+    const matched = matchedEstimate(item, calendar);
+    if (matched === null) return undefined;
+    return {
+        value: matched.estimate,
+        unit: matched.unit,
+        comparison: consensusFor(item, calendar)?.marketVsConsensus ?? null,
+    };
+}
+
 export function predictionRow(
     item: MarketExpectation,
-    weekAgo: ExpectationsDisplayInput['weekAgo']
+    weekAgo: ExpectationsDisplayInput['weekAgo'],
+    calendar: readonly CalendarEstimateRow[] = []
 ): ExpectationRowModel {
+    const estimate = estimateOf(item, calendar);
     return {
         id: `${item.source}:${item.subject}`,
+        subject: item.subject,
+        resolvesAt: item.resolvesAt,
+        question: item.question,
+        ...(estimate === undefined ? {} : { estimate }),
         meaning: parseMeaning(item),
         tip: 'prediction',
         sourceKind: item.sourceKind,
@@ -591,6 +699,9 @@ function futuresRow(
 ): ExpectationRowModel {
     return {
         id: `zq:${meeting.meeting}`,
+        subject: `fomc:${meeting.meeting}`,
+        resolvesAt: fomcDecisionInstant(meeting.meeting).toISOString(),
+        question: null,
         meaning: {
             kind: cumulative ? 'fomcAfter' : 'fomc',
             date: meeting.meeting,
@@ -615,8 +726,27 @@ function futuresRow(
     };
 }
 
-/** 금리 구역: 회의별로 선물 행(정본)과 예측시장 행(보조)을 이어 붙인다. */
+/**
+ * 금리 구역: 회의별로 선물 행(정본)과 예측시장 행(보조)을 이어 붙이고, 그 뒤에 연간 인하 횟수와 한국은행·일본은행·ECB의
+ * 다음 회의를 예측시장 행으로 붙인다(선물 기준 확률은 연준만 있다).
+ */
 function rateRows(
+    input: ExpectationsDisplayInput,
+    fedPath: FedPathView | null,
+    chosen: Pick<
+        ReturnType<typeof sectionItems>,
+        'fomc' | 'fedCuts' | 'centralBanks'
+    >
+): ExpectationRowModel[] {
+    const fedRows = fomcRateRows(input, fedPath, chosen.fomc);
+    return [
+        ...fedRows,
+        ...chosen.fedCuts.map(item => predictionRow(item, input.weekAgo)),
+        ...chosen.centralBanks.map(item => predictionRow(item, input.weekAgo)),
+    ];
+}
+
+function fomcRateRows(
     input: ExpectationsDisplayInput,
     fedPath: FedPathView | null,
     predictions: readonly MarketExpectation[]
@@ -655,46 +785,164 @@ function topBar(bars: readonly OutcomeBarModel[]): OutcomeBarModel | null {
     return bars.toSorted((a, b) => b.pct - a.pct)[0] ?? null;
 }
 
-function outcomeCard(
-    id: 'rate' | 'macro',
-    row: ExpectationRowModel
-): HeadlineCardModel[] {
-    if (row.value.kind !== 'outcomes' || row.thin) return [];
-    const top = topBar(row.value.bars);
-    return top === null
-        ? []
-        : [
-              {
-                  id,
-                  meaning: row.meaning,
-                  sourceKind: row.sourceKind,
-                  value: { kind: 'outcome', label: top.label, pct: top.pct },
-              },
-          ];
+/**
+ * 첫 화면 카드가 읽는 구역. 사건(예/아니오) 줄은 "아니오 98%" 같은 값이 가장 강한 기대로 뽑혀 첫 화면을 차지하므로 빼고,
+ * 금리·지표·가격·채권처럼 시장이 값을 정하는 구역만 본다.
+ */
+const HEADLINE_SECTIONS: ReadonlySet<SectionId> = new Set([
+    'rates',
+    'macro',
+    'prices',
+    'bonds',
+]);
+
+/** 첫 화면 카드가 읽을 수 있는 줄: 분포형이고 얇지 않으며 결과가 하나 이상 있다. 얇은 시장은 결론처럼 읽히면 안 된다. */
+function headlineRows(
+    sections: readonly DisplaySection[]
+): ExpectationRowModel[] {
+    return sections
+        .filter(section => HEADLINE_SECTIONS.has(section.id))
+        .flatMap(section => section.rows)
+        .filter(
+            row =>
+                row.value.kind === 'outcomes' &&
+                !row.thin &&
+                row.value.bars.length > 0
+        );
 }
 
-function inflationCard(
+const resolvesKey = (row: ExpectationRowModel): string =>
+    row.resolvesAt ?? '\uffff';
+
+const dateOf = (row: ExpectationRowModel): string | null =>
+    row.resolvesAt?.slice(0, ISO_DATE_LENGTH) ?? null;
+
+function outcomeValue(
+    row: ExpectationRowModel,
+    bar: OutcomeBarModel
+): HeadlineCardValue {
+    return {
+        kind: 'outcome',
+        meaning: row.meaning,
+        sourceKind: row.sourceKind,
+        label: bar.label,
+        pct: bar.pct,
+        weekAgoPct: bar.weekAgoPct,
+        reflection: row.sourceKind === 'futures' ? row.reflection : null,
+        date: dateOf(row),
+    };
+}
+
+/** 가장 높은 결과의 확률이 큰 줄. 같으면 결과가 먼저 정해지는 줄이 앞선다. */
+function strongestCard(
     rows: readonly ExpectationRowModel[]
 ): HeadlineCardModel[] {
-    const row =
-        rows.find(
-            entry =>
-                entry.meaning.kind === 'bond' &&
-                entry.meaning.series === 'T10YIE'
-        ) ?? rows[0];
-    if (row === undefined || row.value.kind !== 'scalar') return [];
+    const best = rows
+        .flatMap(row => {
+            const bar =
+                row.value.kind === 'outcomes' ? topBar(row.value.bars) : null;
+            return bar === null ? [] : [{ row, bar }];
+        })
+        .toSorted(
+            (a, b) =>
+                b.bar.pct - a.bar.pct ||
+                resolvesKey(a.row).localeCompare(resolvesKey(b.row))
+        )[0];
+    return best === undefined
+        ? []
+        : [{ id: 'strongest', value: outcomeValue(best.row, best.bar) }];
+}
+
+/**
+ * 1주 전보다 한 결과의 확률이 가장 크게 바뀐 줄. 1주 전 기록이 어느 결과에도 없으면 `noWeekAgo`, 있는데 모두 같으면
+ * `noChange`다 — 카드 자리는 두고 이유만 보인다. 이어진 작은 구간을 묶은 줄(`belowMin`)은 값이 5% 미만이라 세지 않는다.
+ */
+function biggestMoveCard(
+    rows: readonly ExpectationRowModel[]
+): HeadlineCardModel {
+    const moves = rows.flatMap(row =>
+        row.value.kind === 'outcomes'
+            ? row.value.bars.flatMap(bar =>
+                  bar.weekAgoPct === null || bar.belowMin === true
+                      ? []
+                      : [
+                            {
+                                row,
+                                bar,
+                                change: Math.abs(bar.pct - bar.weekAgoPct),
+                            },
+                        ]
+              )
+            : []
+    );
+    if (moves.length === 0) {
+        return {
+            id: 'biggestMove',
+            value: { kind: 'none', reason: 'noWeekAgo' },
+        };
+    }
+    const best = moves.toSorted(
+        (a, b) =>
+            b.change - a.change ||
+            resolvesKey(a.row).localeCompare(resolvesKey(b.row))
+    )[0];
+    if (best === undefined || best.change === 0) {
+        return {
+            id: 'biggestMove',
+            value: { kind: 'none', reason: 'noChange' },
+        };
+    }
+    return { id: 'biggestMove', value: outcomeValue(best.row, best.bar) };
+}
+
+const BIG_EVENT_MEANINGS: ReadonlySet<MeaningSpec['kind']> = new Set([
+    'fomc',
+    'macro',
+    'gdp',
+]);
+
+/**
+ * 결과가 가장 먼저 정해지는 큰 일정(금리 결정, 물가·고용·GDP 발표). 같은 시각이면 금리 선물 줄이 앞선다. 아직 오지 않은
+ * 일정이 없으면 카드를 내지 않는다.
+ */
+function nearestEventCard(
+    rows: readonly ExpectationRowModel[],
+    now: Date
+): HeadlineCardModel[] {
+    const best = rows
+        .filter(
+            row =>
+                BIG_EVENT_MEANINGS.has(row.meaning.kind) &&
+                row.resolvesAt !== null &&
+                row.resolvesAt !== undefined &&
+                Date.parse(row.resolvesAt) > now.getTime()
+        )
+        .toSorted(
+            (a, b) =>
+                resolvesKey(a).localeCompare(resolvesKey(b)) ||
+                Number(b.sourceKind === 'futures') -
+                    Number(a.sourceKind === 'futures')
+        )[0];
+    const bar =
+        best === undefined || best.value.kind !== 'outcomes'
+            ? null
+            : topBar(best.value.bars);
+    return best === undefined || bar === null
+        ? []
+        : [{ id: 'nearestEvent', value: outcomeValue(best, bar) }];
+}
+
+/** 첫 화면 세 장. 줄이 하나도 없으면 비어 있다. */
+function buildHeadline(
+    sections: readonly DisplaySection[],
+    now: Date
+): HeadlineCardModel[] {
+    const rows = headlineRows(sections);
+    if (rows.length === 0) return [];
     return [
-        {
-            id: 'inflation',
-            meaning: row.meaning,
-            sourceKind: row.sourceKind,
-            value: {
-                kind: 'scalar',
-                scalarKind: row.value.scalarKind,
-                value: row.value.value,
-                position: row.value.position,
-            },
-        },
+        ...strongestCard(rows),
+        biggestMoveCard(rows),
+        ...nearestEventCard(rows, now),
     ];
 }
 
@@ -757,9 +1005,9 @@ export function buildExpectationsDisplay(
                   ...fedInputs,
                   now: input.now,
               });
-    const rateSectionRows = rateRows(input, fedPath, chosen.fomc);
+    const rateSectionRows = rateRows(input, fedPath, chosen);
     const macroRows = chosen.macro.map(item =>
-        predictionRow(item, input.weekAgo)
+        predictionRow(item, input.weekAgo, input.calendar)
     );
     const bondRows = chosen.bonds.flatMap(item =>
         scalarRow(item, input.weekAgo)
@@ -768,7 +1016,8 @@ export function buildExpectationsDisplay(
         ...sectionOf(
             'rates',
             rateSectionRows,
-            fedPath === null ? null : fedPath.currentTarget
+            fedPath === null ? null : fedPath.currentTarget,
+            RATES_ROW_LIMIT
         ),
         ...sectionOf('macro', macroRows),
         ...sectionOf(
@@ -777,7 +1026,9 @@ export function buildExpectationsDisplay(
         ),
         ...sectionOf(
             'events',
-            chosen.events.map(item => predictionRow(item, input.weekAgo))
+            chosen.events.map(item => predictionRow(item, input.weekAgo)),
+            null,
+            EVENTS_ROW_LIMIT
         ),
         ...sectionOf('bonds', bondRows),
         ...sectionOf(
@@ -789,15 +1040,7 @@ export function buildExpectationsDisplay(
             chosen.crypto.flatMap(item => scalarRow(item, input.weekAgo))
         ),
     ];
-    const firstOutcomeRow = (rows: readonly ExpectationRowModel[]) =>
-        rows.find(row => row.value.kind === 'outcomes' && !row.thin);
-    const rateRow = firstOutcomeRow(rateSectionRows);
-    const macroRow = firstOutcomeRow(macroRows);
-    const headline = [
-        ...(rateRow === undefined ? [] : outcomeCard('rate', rateRow)),
-        ...(macroRow === undefined ? [] : outcomeCard('macro', macroRow)),
-        ...inflationCard(bondRows),
-    ];
+    const headline = buildHeadline(sections, input.now);
     return {
         asOf:
             sections.length === 0

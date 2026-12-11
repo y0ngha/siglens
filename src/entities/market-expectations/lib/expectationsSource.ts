@@ -1,3 +1,4 @@
+import type { CalendarEstimateRow } from '@/entities/market-expectations/lib/consensus';
 import type {
     LatestInput,
     OutcomeRecordInput,
@@ -34,4 +35,9 @@ export interface ExpectationsSource {
     ): Promise<Readonly<Record<string, readonly WeekAgoInput[]>>>;
     /** 기록된 결과 최신순. */
     listRecentOutcomes(limit: number): Promise<readonly OutcomeRecordInput[]>;
+    /**
+     * 경제 캘린더의 예정 발표(예상치 포함). 있으면 물가·고용 행에 예상치가 붙고, 없거나 읽지 못하면 예상치 줄만 빠진다.
+     * 구현하지 않아도 된다(옛 호출부).
+     */
+    readCalendarEstimates?(now: Date): Promise<readonly CalendarEstimateRow[]>;
 }

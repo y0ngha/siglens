@@ -135,6 +135,19 @@ function disabledWatchdog(): MarketPulseDeps['closeWatchdog'] {
     };
 }
 
+function idleIssueOdds(): MarketPulseDeps['issueOdds'] {
+    return {
+        listActive: vi.fn(async () => []),
+        readEventOdds: vi.fn(async () => []),
+        store: {
+            read: vi.fn(async () => null),
+            write: vi.fn(async () => true),
+            touch: vi.fn(async () => true),
+        },
+        revalidate: vi.fn(),
+    };
+}
+
 function makeDeps(overrides: Partial<MarketPulseDeps> = {}): MarketPulseDeps {
     return {
         fetchFmpQuotes: vi.fn(async () => all(MACRO_FMP_INSTRUMENTS)),
@@ -155,6 +168,8 @@ function makeDeps(overrides: Partial<MarketPulseDeps> = {}): MarketPulseDeps {
         issues: disabledIssues(),
         // 기본은 꺼짐 — 장 마감 감시는 `runCloseWatchdog.test.ts`가 자세히 본다.
         closeWatchdog: disabledWatchdog(),
+        // 이슈 단계가 꺼져 있으면 이 단계도 건너뛴다 — 자세한 동작은 `runIssueOdds.test.ts`가 본다.
+        issueOdds: idleIssueOdds(),
         ...overrides,
     };
 }
@@ -994,6 +1009,83 @@ describe('runMarketPulse', () => {
                 reason: 'disabled',
             });
             expect(result.issues.status).toBe('ok');
+        });
+    });
+    describe('사건 확률 이음 단계', () => {
+        it('이슈 단계가 꺼져 있으면 건너뛴다', async () => {
+            const deps = makeDeps();
+
+            const result = await run(deps);
+
+            expect(result.issueOdds).toEqual({
+                status: 'skipped',
+                reason: 'issues-disabled',
+            });
+            expect(deps.issueOdds.listActive).not.toHaveBeenCalled();
+        });
+
+        it('이슈 단계가 켜져 있으면 이슈 단계 뒤에 돌아 활성 이슈를 맞춘다', async () => {
+            const order: string[] = [];
+            const issues = disabledIssues();
+            issues.isEnabled = () => true;
+            vi.mocked(issues.repo.findOpen).mockImplementation(async () => {
+                order.push('issues');
+                return [];
+            });
+            const issueOdds = idleIssueOdds();
+            vi.mocked(issueOdds.listActive).mockImplementation(async () => {
+                order.push('issueOdds');
+                return [];
+            });
+            const deps = makeDeps({ issues, issueOdds });
+
+            const result = await run(deps);
+
+            expect(order.slice(-2)).toEqual(['issues', 'issueOdds']);
+            expect(result.issueOdds).toEqual({
+                status: 'ok',
+                issues: 0,
+                updated: 0,
+                failed: 0,
+            });
+        });
+
+        it('하드 마감이 지났으면 시작하지 않는다', async () => {
+            const issues = disabledIssues();
+            issues.isEnabled = () => true;
+            const deps = makeDeps({ issues });
+
+            const result = await runMarketPulse(deps, {
+                now: OFF_PEAK,
+                isDeadlineReached: () => false,
+                isHardDeadlineReached: () => true,
+            });
+
+            expect(result.issueOdds).toEqual({
+                status: 'skipped',
+                reason: 'deadline',
+            });
+        });
+
+        it('이 단계가 던져도 정리 단계는 돈다', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const issues = disabledIssues();
+            issues.isEnabled = vi
+                .fn()
+                .mockReturnValueOnce(false)
+                .mockImplementation(() => {
+                    throw new Error('flag exploded');
+                });
+            const deps = makeDeps({ issues });
+            const now = new Date('2026-12-10T18:00:00Z');
+
+            const result = await run(deps, now);
+
+            expect(result.issueOdds).toEqual({
+                status: 'failed',
+                error: 'flag exploded',
+            });
+            expect(result.prune).toEqual({ status: 'ok', deleted: 5 });
         });
     });
 });

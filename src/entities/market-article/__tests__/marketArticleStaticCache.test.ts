@@ -61,6 +61,7 @@ import {
     MARKET_ARTICLE_LIST_LIMIT,
     loadIndexableArticleEntriesStatic,
     loadIndexablePreopenEntriesStatic,
+    loadLatestArticleLinkStatic,
     loadMarketArticleStatic,
     loadMarketPreopenArticleStatic,
     loadRecentMarketArticlesStatic,
@@ -516,5 +517,63 @@ describe('loadIndexablePreopenEntriesStatic', () => {
         await expect(
             loadIndexablePreopenEntriesStatic('2026-10-13')
         ).resolves.toEqual({ status: 'degraded' });
+    });
+});
+
+describe('loadLatestArticleLinkStatic', () => {
+    it('가장 최근 색인 대상 글의 주소·제목·요약만 돌려주고 /economy·/news와 같은 24시간 TTL을 쓴다', async () => {
+        listRecent.mockResolvedValue([LIST_ITEM]);
+
+        await expect(loadLatestArticleLinkStatic()).resolves.toEqual({
+            slug: '2026-12-09',
+            title: RECORD.title,
+            summary: RECORD.summary,
+        });
+        expect(listRecent).toHaveBeenCalledWith(MARKET_ARTICLE_LIST_LIMIT);
+        const call = unstableCacheCalls[0];
+        // 목록 캐시(1시간)를 읽으면 24시간 페이지의 재생성 주기가 끌려 내려간다.
+        expect(call?.options.revalidate).toBe(SECONDS_PER_DAY);
+        expect(call?.options.tags).toEqual(['market-article']);
+        expect(call?.keyParts).toEqual([
+            'market-article',
+            'latest-link',
+            'close',
+            'us',
+            'ko',
+            'rel-test-1',
+        ]);
+    });
+
+    it('표만 있는 글(색인 대상이 아님)은 건너뛰고 그 앞의 색인 대상 글을 가리킨다', async () => {
+        listRecent.mockResolvedValue([
+            {
+                ...LIST_ITEM,
+                slug: '2026-12-10',
+                status: 'data_only',
+                indexable: false,
+            },
+            LIST_ITEM,
+        ]);
+
+        const link = await loadLatestArticleLinkStatic();
+
+        expect(link?.slug).toBe('2026-12-09');
+    });
+
+    it.each([
+        [
+            '색인 대상 글이 하나도 없다',
+            () =>
+                listRecent.mockResolvedValue([
+                    { ...LIST_ITEM, status: 'data_only', indexable: false },
+                ]),
+        ],
+        ['글이 하나도 없다', () => listRecent.mockResolvedValue([])],
+        ['DB 오류다', () => listRecent.mockRejectedValue(new Error('down'))],
+        ['오프라인 빌드다', () => isOfflineBuildMock.mockReturnValue(true)],
+    ])('%s: null이라 링크 자리가 없다', async (_name, arrange) => {
+        arrange();
+
+        await expect(loadLatestArticleLinkStatic()).resolves.toBeNull();
     });
 });
