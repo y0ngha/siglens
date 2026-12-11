@@ -60,10 +60,10 @@ test.describe('market daily article (crawler-facing)', () => {
         );
     });
 
-    test('Article JSON-LD가 제목과 글 주소를 싣는다', async ({ page }) => {
+    test('NewsArticle JSON-LD가 제목과 글 주소를 싣는다', async ({ page }) => {
         const html = await (await page.request.get(ARTICLE_PATH)).text();
 
-        const article = jsonLdBlock(html, 'Article');
+        const article = jsonLdBlock(html, 'NewsArticle');
 
         expect(article).toBeDefined();
         expect(article?.headline).toBe(MARKET_DAILY_E2E_TITLE);
