@@ -37,7 +37,7 @@ export function leaseSafeUntilMs(startedAtMs: number): number {
 
 /**
  * 지금 시작해도 호출 상한(`callTimeoutMs`)까지 가는 최악에 락이 풀리기 전(여유 포함)에 끝나는가:
- * `leaseSafeUntilMs - now >= callTimeoutMs`. 호출 상한이 200초면 `run` 진입 610초 이후에는 새 호출을 시작하지 않는다.
+ * `leaseSafeUntilMs - now >= callTimeoutMs`. 상한이 360초(브리프 한 건의 사슬 전체)면 `run` 진입 450초 이후에는 새 브리프를 시작하지 않는다.
  */
 export function canStartCallBeforeLeaseEnds(
     safeUntilMs: number,

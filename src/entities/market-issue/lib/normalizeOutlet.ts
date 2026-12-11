@@ -1,5 +1,5 @@
 import { NAVER_NEWS_SOURCE_LABEL } from '@/entities/news-article/lib/toNaverNewsItem';
-import { KR_OUTLET_NAMES } from './krOutletNames';
+import { KR_OUTLET_NAMES, NAVER_NEWS_DISPLAY_NAME } from './krOutletNames';
 
 /**
  * 같은 매체의 하위 브랜드를 한 이름으로 합치는 표(앞에서부터 처음 맞는 줄). 합치지 않으면 "CNBC", "CNBC Television",
@@ -89,4 +89,15 @@ export function outletOfArticle(source: string, url: string): string {
     const domain = registrableDomain(host);
     if (domain === null) return source;
     return KR_OUTLET_NAMES[domain] ?? domain;
+}
+
+/**
+ * 한국어 화면에 보이는 기사 출처 이름. `outletOfArticle`의 매체 이름을 쓰고, 원문 도메인으로도 매체를 못 찾아 그대로 `Naver News`가
+ * 남는 기사만 `네이버 뉴스`로 바꾼다. 매체 수를 세는 입력(`outletOfArticle`)과 달리 화면 전용이다.
+ */
+export function displayOutletOfArticle(source: string, url: string): string {
+    const outlet = outletOfArticle(source, url);
+    return outlet === NAVER_NEWS_SOURCE_LABEL
+        ? NAVER_NEWS_DISPLAY_NAME
+        : outlet;
 }

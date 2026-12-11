@@ -326,6 +326,47 @@ describe('사건 구역: 폭력·인명 질문과 첫 화면 카드', () => {
     });
 });
 
+describe('첫 화면 카드는 가격 구간 줄을 뽑지 않는다', () => {
+    const BTC_MONTH_MAX = expectation({
+        family: 'price_range',
+        subject: 'btc-month-max:2026-12-31',
+        resolvesAt: '2026-12-31T00:00:00Z',
+        question: 'Bitcoin monthly high in Dec 2026?',
+        outcomes: [
+            { key: 'le:65000', label: '65,000 이하', prob: 0.97 },
+            { key: 'gt:65000', label: '65,000 초과', prob: 0.03 },
+        ],
+    });
+
+    it('비트코인 월간 최고가처럼 확률이 높게 나오는 가격 구간 줄은 가장 강한 기대로 오르지 않고 표에는 남는다', () => {
+        const base = fullInput();
+        const withBtc = buildExpectationsDisplay(
+            fullInput({
+                latest: {
+                    ...base.latest,
+                    price_range: {
+                        asOf: FIXTURE_AS_OF,
+                        items: [BTC_MONTH_MAX],
+                    },
+                },
+            })
+        );
+        const strongest = withBtc.headline.find(
+            card => card.id === 'strongest'
+        );
+
+        expect(strongest?.value).not.toMatchObject({
+            meaning: { kind: 'price' },
+        });
+        expect(withBtc.sections.some(section => section.id === 'prices')).toBe(
+            true
+        );
+        expect(withBtc.headline).toEqual(
+            buildExpectationsDisplay(fullInput()).headline
+        );
+    });
+});
+
 describe('물가·고용 행의 캘린더 예상치', () => {
     const CALENDAR: CalendarEstimateRow[] = [
         {

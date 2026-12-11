@@ -341,7 +341,24 @@ describe('runFeedbackDigest 주간 SEO 발행 현황 구역', () => {
         await runFeedbackDigest(MONDAY_KST, deps);
 
         expect(notifier.mock.lastCall?.[0].subject).toBe(
-            '[SIGLENS] 이번 주 SEO 발행 현황 2026-11-09'
+            '[SIGLENS] 이번 주 SEO 발행 현황 2026-11-09 (SEO 발행 0건, 색인 0건)'
+        );
+    });
+
+    it('제목에 이번 주 발행·색인 건수와 점검에 걸린 글 수를 붙인다', async () => {
+        const base = withSeo();
+        const held = (title: string) => ({ title, generation: null });
+        base.deps.seo.guides.listPublishedSince = vi
+            .fn()
+            .mockResolvedValue([{}, {}, {}]);
+        base.listNoindexSince.mockResolvedValue([held('가')]);
+        base.listHeldBackSince.mockResolvedValue([held('나')]);
+
+        await runFeedbackDigest(MONDAY_KST, base.deps);
+
+        // 공개 3편 중 noindex 1편이라 색인 2편, 걸린 글은 noindex 1편과 비공개 1편이다.
+        expect(base.notifier.mock.lastCall?.[0].subject).toMatch(
+            /AI 응답 피드백 요약.* \(SEO 발행 3건, 색인 2건, 점검 걸림 2건\)$/
         );
     });
 

@@ -7,6 +7,7 @@ import {
     localeCanonical,
     localePageRobots,
     localePageSocial,
+    routeOgImageUrl,
 } from '@/shared/lib/seoAlternates';
 
 interface ExpectationsMetadataInput {
@@ -49,6 +50,7 @@ export function buildExpectationsMetadata({
             title: brandTitle(title, DEFAULT_LOCALE),
             description,
             type: 'website',
+            image: routeOgImageUrl(MARKET_EXPECTATIONS_PATH),
         }),
     };
 }

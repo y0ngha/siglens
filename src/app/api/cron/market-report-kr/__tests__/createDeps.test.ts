@@ -104,6 +104,7 @@ import { dataOnlyComposer } from '@/app/api/cron/market-report/marketWrapCompose
 import {
     buildKrCloseSnapshot,
     buildKrPreopenSnapshot,
+    KR_FIXTURE_FX,
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
@@ -486,11 +487,14 @@ describe('createKrMarketReportDeps', () => {
         );
 
         const title = await createKrMarketReportDeps().buildPreopenTitle(
-            buildKrPreopenSnapshot()
+            buildKrPreopenSnapshot({
+                // 환율은 1% 이상 움직여야 제목 맨 앞에 선다(작은 등락은 간밤 미국 지수에 자리를 내준다).
+                fx: KR_FIXTURE_FX.map(row => ({ ...row, changePct: 1.31 })),
+            })
         );
 
         expect(title).toBe(
-            '12월 11일 코스피 개장 전: 원/달러 환율 0.31% 상승, 간밤 S&P 500 보합'
+            '12월 11일 코스피 개장 전: 원/달러 환율 1.31% 상승, 간밤 S&P 500 보합'
         );
     });
 

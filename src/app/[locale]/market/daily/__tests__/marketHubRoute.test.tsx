@@ -138,6 +138,16 @@ describe.each(CASES)('시장 허브 라우트: $market', testCase => {
         expect(metadata.openGraph).toMatchObject({ url: testCase.hubUrl });
     });
 
+    it('공유 카드는 공용 이미지가 아니라 시장 허브 자기 opengraph-image다', async () => {
+        hub('found', [testCase.published]);
+
+        const metadata = await testCase.page.generateMetadata(params());
+
+        expect(metadata.twitter?.images).toEqual([
+            `${testCase.hubUrl.replace(SITE_URL, `${SITE_URL}/ko`)}/opengraph-image`,
+        ]);
+    });
+
     it.each([
         ['글이 하나도 없다', () => hub('missing')],
         ['읽지 못했다', () => hub('degraded')],

@@ -14,10 +14,16 @@ import {
 } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { EmailMessage } from '@/shared/email/types';
-import { renderSeoWeekly, summarizeSeoWeek } from './seoWeekly';
+import {
+    renderSeoWeekly,
+    summarizeSeoWeek,
+    type SeoWeeklyReport,
+} from './seoWeekly';
 
 interface WeeklySection {
     readonly subject: string;
+    /** 메일 제목 뒤에 붙는 한 줄 요약(괄호 안). 제목만 봐도 그 주 상태를 알게 한다. 없으면 붙이지 않는다. */
+    readonly subjectNote?: string;
     readonly text: string;
     readonly html: string;
 }
@@ -131,6 +137,27 @@ async function listWeeklyIssueActivity(
     };
 }
 
+/**
+ * 제목에 붙는 SEO 한 줄 요약: 이번 주 발행 수, 그중 색인 대상 수, 점검에 걸린 글 수(`failures`). 구역 본문과 같은 보고서에서 세어
+ * 본문과 어긋나지 않는다. 걸린 글이 없으면 그 항목은 뺀다.
+ */
+function seoSubjectNote(report: SeoWeeklyReport): string {
+    const published = report.kinds.reduce(
+        (sum, kind) => sum + kind.published,
+        0
+    );
+    const indexable = report.kinds.reduce(
+        (sum, kind) => sum + kind.indexable,
+        0
+    );
+    const flagged = report.failures.length;
+    return [
+        `SEO 발행 ${published}건`,
+        `색인 ${indexable}건`,
+        ...(flagged === 0 ? [] : [`점검 걸림 ${flagged}건`]),
+    ].join(', ');
+}
+
 /** 주간 SEO·발행 현황 구역. 실패해도 일일 요약을 막지 않도록 삼키고 `null`을 돌려준다. */
 async function buildSeoSection(
     now: Date,
@@ -149,20 +176,20 @@ async function buildSeoSection(
                 config.guides.listHeldBackSince(since),
                 config.marketWrap.subscriptionStats(since),
             ]);
-        const rendered = renderSeoWeekly(
-            summarizeSeoWeek({
-                now,
-                articles,
-                issues,
-                guides: { publishedCount: published.length, noindex, heldBack },
-                marketWrap,
-            })
-        );
+        const report = summarizeSeoWeek({
+            now,
+            articles,
+            issues,
+            guides: { publishedCount: published.length, noindex, heldBack },
+            marketWrap,
+        });
+        const rendered = renderSeoWeekly(report);
         const kst = new Date(now.getTime() + KST_OFFSET_HOURS * MS_PER_HOUR)
             .toISOString()
             .slice(0, 10);
         return {
             subject: `[SIGLENS] 이번 주 SEO 발행 현황 ${kst}`,
+            subjectNote: seoSubjectNote(report),
             text: rendered.text,
             html: rendered.html,
         };
@@ -195,13 +222,20 @@ function composeMail(
                   html: first.html,
               });
     const tail = feedbackMail === null ? rest : sections;
+    const notes = sections.flatMap(section =>
+        section.subjectNote === undefined ? [] : [section.subjectNote]
+    );
+    const subject =
+        notes.length === 0
+            ? head.subject
+            : `${head.subject} (${notes.join(', ')})`;
     return tail.reduce<OperatorMail>(
         (mail, section) => ({
             ...mail,
             text: `${mail.text}\n\n${section.text}`,
             html: `${mail.html}<hr>${section.html}`,
         }),
-        head
+        { ...head, subject }
     );
 }
 

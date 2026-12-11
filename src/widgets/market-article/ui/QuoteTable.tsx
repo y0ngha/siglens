@@ -32,7 +32,11 @@ interface QuoteTableProps {
     readonly currencyFor?: (symbol: string) => string;
     /** 가격의 소수 자릿수. 기본 2(달러), 원화 종가처럼 소수 단위가 없는 표는 0. */
     readonly priceFractionDigits?: number;
-    /** 이름 옆에 종목 코드(`(091160.KS)`)를 붙이는가. 코드가 독자에게 뜻이 없는 표(코스피 업종 ETF)는 `false`. 기본 `true`. */
+    /**
+     * 이름 옆에 종목 코드(`(091160.KS)`)를 붙이는가. 코드가 독자에게 뜻이 없는 표(코스피 업종 ETF)는 `false`다.
+     * 기본값은 `linkSymbols`를 따른다: 종목 페이지로 잇는 행의 코드(`XLK`)는 실제 티커라 뜻이 있고, 잇지 않는 행(환율 `USDKRW`,
+     * 선물 `KS200FUT`·`ES=F`, 금 `GCUSD`)의 코드는 내부 표기라 독자에게 뜻이 없다.
+     */
     readonly showSymbolCode?: boolean;
 }
 
@@ -59,7 +63,7 @@ export function QuoteTable({
     linkSymbols,
     currencyFor,
     priceFractionDigits,
-    showSymbolCode = true,
+    showSymbolCode = linkSymbols,
 }: QuoteTableProps) {
     // 값이 하나도 없는 열은 그리지 않는다 — 전부 `-`인 열은 정보가 없다.
     const showSameTime =

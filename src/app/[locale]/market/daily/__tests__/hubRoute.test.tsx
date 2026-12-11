@@ -106,6 +106,14 @@ describe('시장 글 허브 라우트', () => {
         expect(metadata.description).toBeTruthy();
     });
 
+    it('공유 카드는 공용 이미지가 아니라 허브 자기 opengraph-image다', async () => {
+        const metadata = await generateMetadata(params());
+
+        expect(metadata.twitter?.images).toEqual([
+            `${SITE_URL}/ko/market/daily/opengraph-image`,
+        ]);
+    });
+
     it.each([
         ['글이 하나도 없다', () => load('missing')],
         ['읽지 못했다', () => load('degraded')],

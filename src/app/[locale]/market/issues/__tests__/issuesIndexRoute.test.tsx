@@ -111,6 +111,14 @@ describe('이슈 인덱스 라우트: 메타데이터', () => {
         expect(metadata.openGraph).toMatchObject({ url: INDEX_URL });
     });
 
+    it('공유 카드는 공용 이미지가 아니라 허브 자기 opengraph-image다', async () => {
+        const metadata = await pageModule.generateMetadata(params());
+
+        expect(metadata.twitter?.images).toEqual([
+            `${SITE_URL}/ko/market/issues/opengraph-image`,
+        ]);
+    });
+
     it.each([
         ['이슈가 하나도 없다', () => list([])],
         [

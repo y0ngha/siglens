@@ -73,7 +73,7 @@ describe('toKrMarketWrapInput', () => {
 
         expect(input.usOvernight).toEqual({
             summary:
-                '12월 10일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
+                '12월 10일(미국 현지) 정규장 마감 기준: 12월 10일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
             rows: [
                 {
                     label: '미국 대형주 500',
@@ -555,11 +555,12 @@ describe('toKrMarketPreopenInput', () => {
         expect('usOvernight' in input).toBe(false);
     });
 
-    it('전 거래일 마감 글은 제목을 요약으로 싣는다', () => {
+    it('전 거래일 마감 글은 정규장 날짜를 앞세운 제목을 요약으로 싣는다', () => {
         const input = toKrMarketPreopenInput(buildKrPreopenSnapshot());
 
         expect(input.previousClose).toEqual({
-            summary: '12월 10일 코스피 마감: 코스피 0.50% 하락',
+            summary:
+                '12월 10일 정규장 마감 기준: 12월 10일 코스피 마감: 코스피 0.50% 하락',
             url: '/market/daily/kr/2026-12-10',
         });
     });

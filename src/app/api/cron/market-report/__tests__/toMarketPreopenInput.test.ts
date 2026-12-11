@@ -88,7 +88,7 @@ describe('toMarketPreopenInput', () => {
         expect(input.today.economic).toEqual([
             {
                 label: '신규 실업수당 청구 건수',
-                detail: '한국 시간 밤 10시 30분, 예상 225 K, 이전 224 K',
+                detail: '한국 시간 밤 10시 30분, 예상 22만 5,000, 이전 22만 4,000',
             },
         ]);
     });
@@ -165,9 +165,10 @@ describe('toMarketPreopenInput', () => {
         ]);
     });
 
-    it('전 거래일 마감 글은 제목을 요약으로 싣고 링크는 함께 넘긴다', () => {
+    it('전 거래일 마감 글은 정규장 날짜를 앞세운 제목을 요약으로 싣고 링크는 함께 넘긴다', () => {
         expect(input.previousClose).toEqual({
-            summary: '12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
+            summary:
+                '12월 9일 정규장 마감 기준: 12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승',
             url: '/market/daily/us/2026-12-09',
         });
         expect(

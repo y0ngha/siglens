@@ -15,6 +15,7 @@ import {
     formatLevel,
     formatMoney,
     formatSignedPct,
+    recapWithSessionDate,
 } from './toMarketWrapInput';
 import { toWrapActiveIssues } from './toWrapActiveIssues';
 import { toWrapExpectations } from './toWrapExpectations';
@@ -139,7 +140,10 @@ export function toMarketPreopenInput(
             ? {}
             : {
                   previousClose: {
-                      summary: snapshot.previousClose.title,
+                      summary: recapWithSessionDate(
+                          snapshot.previousClose.sessionDate,
+                          snapshot.previousClose.title
+                      ),
                       url: snapshot.previousClose.path,
                   },
               }),

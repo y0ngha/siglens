@@ -363,6 +363,8 @@ export interface HubMetadataInput {
      * 모듈 평가 시점에 읽는 모듈이 끼어 로드 순서에 따라 TDZ 오류가 난다.
      */
     readonly alternateTypes?: LocaleAlternatesOptions['types'];
+    /** 공유 이미지 주소. 생략하면 공용 `/og-image.png`다. 허브 옆에 `opengraph-image` 라우트가 있으면 그 주소를 넘긴다. */
+    readonly image?: string;
 }
 
 /**
@@ -389,6 +391,7 @@ export async function buildHubMetadata({
     degraded,
     alternateTypes,
     absoluteTitle = false,
+    image,
 }: HubMetadataInput): Promise<Metadata> {
     return {
         title: absoluteTitle ? { absolute: title } : title,
@@ -405,6 +408,7 @@ export async function buildHubMetadata({
         ...localePageSocial(locale, path, {
             title: brandTitle(title, locale),
             description,
+            ...(image === undefined ? {} : { image }),
         }),
     };
 }

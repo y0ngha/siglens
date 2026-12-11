@@ -101,6 +101,7 @@ export async function issuesIndexMetadata(
             index: indexable,
             type: 'website',
             absoluteTitle: false,
+            ownImage: true,
         }),
         locale,
         indexable

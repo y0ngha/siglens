@@ -81,6 +81,7 @@ export async function generateMetadata({
             index,
             type: 'website',
             absoluteTitle: false,
+            ownImage: true,
         }),
         locale,
         index

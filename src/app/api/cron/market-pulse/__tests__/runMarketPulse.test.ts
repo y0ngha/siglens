@@ -1065,8 +1065,8 @@ describe('runMarketPulse', () => {
 
             afterEach(() => vi.useRealTimers());
 
-            it('호출 상한(200초)이 락 안전 시각을 넘는 시각(진입 610초 초과)이면 모델을 부르지 않는다', async () => {
-                vi.useFakeTimers({ now: startedAt + 610_001 });
+            it('브리프 상한(360초)이 락 안전 시각을 넘는 시각(진입 450초 초과)이면 모델을 부르지 않는다', async () => {
+                vi.useFakeTimers({ now: startedAt + 450_001 });
                 const issues = withNeeding();
 
                 await runMarketPulse(makeDeps({ issues }), {
@@ -1078,8 +1078,8 @@ describe('runMarketPulse', () => {
                 expect(issues.brief.run).not.toHaveBeenCalled();
             });
 
-            it('진입 610초 정각이면 호출을 시작한다', async () => {
-                vi.useFakeTimers({ now: startedAt + 610_000 });
+            it('진입 450초 정각이면 호출을 시작한다', async () => {
+                vi.useFakeTimers({ now: startedAt + 450_000 });
                 const issues = withNeeding();
 
                 await runMarketPulse(makeDeps({ issues }), {

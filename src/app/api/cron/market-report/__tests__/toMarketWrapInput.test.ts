@@ -196,6 +196,87 @@ describe('toMarketWrapInput: 지표와 다음 세션', () => {
         expect(releasedEvents).toEqual([]);
     });
 
+    it('K·M·B 단위는 영어 약어가 아니라 한국식 큰 단위로 풀어 모델에 넘긴다', () => {
+        const snapshot = buildUsCloseSnapshot();
+        const row = snapshot.releasedToday[0];
+        const { releasedEvents } = toMarketWrapInput({
+            ...snapshot,
+            releasedToday: [
+                {
+                    ...row,
+                    event: 'Continuing Jobless Claims',
+                    actual: 1661,
+                    estimate: 1720,
+                    previous: 1712,
+                    unit: 'K',
+                },
+                {
+                    ...row,
+                    event: 'Initial Jobless Claims',
+                    actual: 193,
+                    estimate: 191,
+                    previous: 181,
+                    unit: 'K',
+                },
+            ],
+        });
+
+        expect(releasedEvents.map(item => item.actual)).toEqual([
+            '166만 1,000',
+            '19만 3,000',
+        ]);
+        expect(releasedEvents[0]).toMatchObject({
+            estimate: '172만',
+            previous: '171만 2,000',
+        });
+        expect(JSON.stringify(releasedEvents)).not.toMatch(/\d[KMB]\b/);
+    });
+
+    it('재정수지·무역수지는 통화를 붙여 -1,830억 달러로 쓴다', () => {
+        const snapshot = buildUsCloseSnapshot();
+        const { releasedEvents } = toMarketWrapInput({
+            ...snapshot,
+            releasedToday: [
+                {
+                    ...snapshot.releasedToday[0],
+                    event: 'Budget Balance',
+                    actual: -183,
+                    estimate: -257.5,
+                    previous: -404,
+                    unit: 'B',
+                },
+            ],
+        });
+
+        expect(releasedEvents[0]).toMatchObject({
+            actual: '-1,830억 달러',
+            estimate: '-2,575억 달러',
+            previous: '-4,040억 달러',
+        });
+    });
+
+    it('다음 거래일 일정의 예상·이전 값도 한국식 단위로 푼다', () => {
+        const snapshot = buildUsCloseSnapshot();
+        const { nextSession } = toMarketWrapInput({
+            ...snapshot,
+            nextSession: {
+                ...snapshot.nextSession,
+                economic: [
+                    {
+                        ...snapshot.nextSession.economic[0],
+                        estimate: 215,
+                        previous: 210.5,
+                        unit: 'K',
+                    },
+                ],
+            },
+        });
+
+        expect(nextSession.economic[0].detail).toBe(
+            '예상 21만 5,000, 이전 21만 500'
+        );
+    });
+
     it('% 아닌 단위는 띄워 쓴다', () => {
         const snapshot = buildUsCloseSnapshot();
         const { releasedEvents } = toMarketWrapInput({
@@ -206,15 +287,15 @@ describe('toMarketWrapInput: 지표와 다음 세션', () => {
                     actual: 215,
                     estimate: null,
                     previous: 210.5,
-                    unit: 'K',
+                    unit: 'pts',
                 },
             ],
         });
 
         expect(releasedEvents[0]).toMatchObject({
-            actual: '215 K',
+            actual: '215 pts',
             estimate: null,
-            previous: '210.5 K',
+            previous: '210.5 pts',
         });
     });
 

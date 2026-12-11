@@ -32,6 +32,7 @@ export function IndexCardGrid({
                         data={data}
                         currencySymbol={quotePrefixFor(data.fmpSymbol, '$')}
                         tickerIsReadable={false}
+                        hideTicker
                         priceFractionDigits={priceFractionDigits}
                     />
                 );

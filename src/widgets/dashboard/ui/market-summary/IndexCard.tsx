@@ -23,6 +23,8 @@ interface IndexCardProps {
     tickerIsReadable: boolean;
     /** 가격의 소수 자릿수 고정(`QuotePrice`). 생략하면 끝자리 0을 접는다. */
     priceFractionDigits?: number;
+    /** 티커가 뜻 없는 코드인 카드(시장 글의 선물·환율·지수)에서 보조 자리의 티커를 숨긴다(`QuoteHeader.hideTicker`). */
+    hideTicker?: boolean;
 }
 
 /**
@@ -35,6 +37,7 @@ export function IndexCard({
     currencySymbol,
     tickerIsReadable,
     priceFractionDigits,
+    hideTicker,
 }: IndexCardProps) {
     const t = useTranslations('widgets.dashboard');
     const assetLabel = useAssetLabel();
@@ -51,6 +54,7 @@ export function IndexCard({
             currencySymbol={currencySymbol}
             tickerIsReadable={tickerIsReadable}
             priceFractionDigits={priceFractionDigits}
+            hideTicker={hideTicker}
         />
     );
 

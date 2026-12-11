@@ -1119,6 +1119,42 @@ describe('담은 종목에서 달라진 점 섹션', () => {
         expect(text).toContain('기준: 11월 20일 AI 분석의 저항선');
     });
 
+    it('같은 방향으로 넘은 여러 선은 한 문장에 가격을 이어 말하고 같은 근거 줄은 한 번만 쓴다', () => {
+        const text = bodyOf([
+            changeItem({
+                kind: 'level',
+                side: 'resistance',
+                direction: 'down',
+                price: 190,
+                alsoPrices: [195],
+                close: 189,
+                analyzedAt: ANALYZED,
+            }),
+        ]).text;
+
+        expect(text).toContain(
+            '11월 24일에 저항선 $190.00, $195.00 아래로 내려와 마감했어요. (종가 $189.00)'
+        );
+        expect(text.match(/기준: 11월 20일 AI 분석의 저항선/g)).toHaveLength(1);
+    });
+
+    it('한 종목의 같은 근거 줄이 되풀이되지 않는다', () => {
+        const resistanceDown = (price: number): MailAlertChange => ({
+            kind: 'level',
+            side: 'resistance',
+            direction: 'down',
+            price,
+            close: 189,
+            analyzedAt: ANALYZED,
+        });
+        const text = bodyOf([
+            changeItem(resistanceDown(190)),
+            changeItem(resistanceDown(195)),
+        ]).text;
+
+        expect(text.match(/기준: 11월 20일 AI 분석의 저항선/g)).toHaveLength(1);
+    });
+
     it('진입 구간과 무효화 기준 줄은 구간 양끝 또는 기준 가격과 종가, 그 분석의 날짜를 말한다', () => {
         const text = bodyOf([
             ...CHANGES.plan_zone.map(change => changeItem(change)),

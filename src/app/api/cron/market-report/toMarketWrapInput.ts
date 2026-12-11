@@ -10,7 +10,13 @@ import type {
     UsCloseSnapshot,
 } from '@/entities/market-article/model';
 import { ARTICLE_INDEX_LABELS } from '@/shared/config/marketArticle';
+import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
+import {
+    calendarCurrencyOf,
+    formatCalendarValue,
+    isRewrittenCalendarUnit,
+} from '@/widgets/economy/utils/calendarValueParts';
 import { articleAssetLabel } from './macroAssets';
 import { toWrapActiveIssues } from './toWrapActiveIssues';
 import { toWrapExpectations } from './toWrapExpectations';
@@ -109,28 +115,57 @@ function treasuryRows(treasury: SnapshotTreasury | null): MarketWrapRow[] {
     ];
 }
 
-/** 단위가 `%`면 붙이고, 다른 단위는 띄운다. 부동소수 잡음은 지운다. */
-export function formatValue(value: number, unit: string | null): string {
+/**
+ * 직전 정규장 한 줄 요약에 그 장의 날짜를 앞세운다. 제목 안에 날짜가 있어도 모델이 요약만 옮겨 쓰면 "정규장은 S&P 500이 2.91%
+ * 하락 마감"처럼 어느 날 이야기인지 빠졌다. 날짜를 입력 쪽에서 명시해 글이 인용하게 한다. `suffix`는 날짜 뒤 보충(미국 장은 `(미국 현지)`).
+ */
+export function recapWithSessionDate(
+    sessionDate: string,
+    title: string,
+    suffix = ''
+): string {
+    return `${dateLabelOf(sessionDate)}${suffix} 정규장 마감 기준: ${title}`;
+}
+
+/**
+ * 지표 값 한 개를 모델 입력 글로 쓴다. 배수 단위(`K`·`M`·`B`·`T`)는 경제지표 표와 **같은 함수**로 `19만 3,000`·`-1,830억 달러`처럼
+ * 한국식 큰 단위로 풀어 넘긴다 — 영어 약어(`193K`)를 그대로 넘기면 모델이 글에 옮겨 쓴다. 단위가 `%`면 붙이고,
+ * 다른 단위는 띄운다. 부동소수 잡음은 지운다.
+ */
+export function formatValue(
+    value: number,
+    unit: string | null,
+    event: string
+): string {
     const text = String(Number(value.toFixed(4)));
     if (unit === null || unit === '') return text;
+    if (isRewrittenCalendarUnit(unit)) {
+        return formatCalendarValue(
+            value,
+            unit,
+            DEFAULT_LOCALE,
+            calendarCurrencyOf(event)
+        );
+    }
     return unit === '%' ? `${text}%` : `${text} ${unit}`;
 }
 
 function nullableValue(
     value: number | null,
-    unit: string | null
+    unit: string | null,
+    event: string
 ): string | null {
-    return value === null ? null : formatValue(value, unit);
+    return value === null ? null : formatValue(value, unit, event);
 }
 
 export function economicItem(row: CalendarRow): MarketWrapScheduleItem {
     const parts = [
         row.estimate === null
             ? null
-            : `예상 ${formatValue(row.estimate, row.unit)}`,
+            : `예상 ${formatValue(row.estimate, row.unit, row.event)}`,
         row.previous === null
             ? null
-            : `이전 ${formatValue(row.previous, row.unit)}`,
+            : `이전 ${formatValue(row.previous, row.unit, row.event)}`,
     ].filter((part): part is string => part !== null);
     return {
         label: row.nameKo,
@@ -176,9 +211,17 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
                 : [
                       {
                           name: row.nameKo,
-                          actual: formatValue(row.actual, row.unit),
-                          estimate: nullableValue(row.estimate, row.unit),
-                          previous: nullableValue(row.previous, row.unit),
+                          actual: formatValue(row.actual, row.unit, row.event),
+                          estimate: nullableValue(
+                              row.estimate,
+                              row.unit,
+                              row.event
+                          ),
+                          previous: nullableValue(
+                              row.previous,
+                              row.unit,
+                              row.event
+                          ),
                           interpretation: row.interpretationKo,
                       },
                   ]

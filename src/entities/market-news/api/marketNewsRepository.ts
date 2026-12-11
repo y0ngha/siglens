@@ -13,12 +13,13 @@ import {
     type SQL,
 } from 'drizzle-orm';
 import { cache } from 'react';
+import { displayOutletOfArticle } from '@/entities/market-issue/lib/normalizeOutlet';
 import { getDatabaseClient } from '@/shared/db/client';
 import { TRANSLATABLE_ENTITY } from '@/shared/db/contentTranslationFields';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
 import { marketNews } from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
-import type { Locale } from '@/shared/i18n/locales';
+import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
 import { toLocalizedDisplayItems } from '@/shared/lib/news/toLocalizedDisplayItems';
 import { readErrorCode } from '@/shared/lib/readErrorCode';
 import { withRetry } from '@/shared/lib/withRetry';
@@ -282,7 +283,12 @@ export class DrizzleMarketNewsRepository {
                     `localized item ${index} has no matching market news row`
                 );
             }
-            return { ...item, tickers: row.tickers };
+            // 한국어 화면은 영어 브랜드(`Naver News`) 대신 실제 매체 이름을 보인다. 다른 로케일은 원본 그대로다.
+            const source =
+                locale === DEFAULT_LOCALE
+                    ? displayOutletOfArticle(item.source, item.url)
+                    : item.source;
+            return { ...item, source, tickers: row.tickers };
         });
     }
 
