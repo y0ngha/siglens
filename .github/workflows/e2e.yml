@@ -2,9 +2,15 @@ name: E2E
 
 on:
     pull_request:
-    # 야간 전체 실행(nightly.yml)이 같은 잡을 master에서 그대로 부른다. 잡의 permissions를 늘리면
-    # nightly.yml의 permissions(호출 측 상한)도 함께 올린다.
+    # 야간 전체 실행(nightly.yml)과 master 캐시 스냅샷(master-snapshot.yml)이 같은 잡을 master에서 그대로
+    # 부른다. 잡의 permissions를 늘리면 두 호출 파일의 permissions(호출 측 상한)도 함께 올린다.
     workflow_call:
+        inputs:
+            # true: 샤드 하나에서 빌드만 하고 Turbopack 캐시를 저장한다. 브라우저 설치와 테스트는 건너뛴다
+            # (master-snapshot.yml). 빌드 단계는 PR과 같은 경로를 그대로 탄다.
+            snapshot:
+                type: boolean
+                default: false
 
 # Least privilege: checkout + upload artifacts. @y0ngha/siglens-core installs
 # from npm.pkg.github.com (see .yarnrc.yml) using the SIGLENS_GITHUB_TOKEN
@@ -81,7 +87,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3, 4]
+                shard: ${{ fromJSON(inputs.snapshot && '[1]' || '[1, 2, 3, 4]') }}
         steps:
             - name: Checkout repository
               uses: actions/checkout@v4
@@ -130,7 +136,7 @@ jobs:
               uses: ./.github/actions/e2e-apt-cache-key
 
             - name: Restore apt .deb cache (seeded on master)
-              if: steps.aptkey.outputs.key != ''
+              if: steps.aptkey.outputs.key != '' && !inputs.snapshot
               uses: actions/cache/restore@v4
               with:
                   path: ~/apt-debs
@@ -138,6 +144,7 @@ jobs:
                   restore-keys: ${{ steps.aptkey.outputs.prefix }}
 
             - name: Install Playwright browsers (background)
+              if: ${{ !inputs.snapshot }}
               run: |
                   NODE="$(command -v node)"
                   CLI="${{ steps.aptkey.outputs.cli }}"
@@ -226,7 +233,7 @@ jobs:
             # 1번 샤드에서만 돈다. 파일 이름이 아니라 **패턴**(`.db.test.ts`)으로 고르므로 새 `*.db.test.ts`는 이 파일을
             # 고치지 않아도 자동으로 합류한다 — 모두 `TEST_DATABASE_URL` 하나를 `describe.skipIf`로 확인한다.
             - name: Real-Postgres SQL tests (shard 1 only)
-              if: matrix.shard == 1
+              if: matrix.shard == 1 && !inputs.snapshot
               run: yarn test .db.test.ts
               env:
                   TEST_DATABASE_URL: postgres://siglens:siglens@localhost:5433/siglens_e2e
@@ -236,10 +243,13 @@ jobs:
             # prerender 결과에 섞이면 안 된다. 아래 빌드는 `SIGLENS_KEEP_NEXT_CACHE=1`이라 이 디렉터리만 남기고
             # 나머지를 지운다(scripts/clear-next-build.mjs).
             # 키는 빌드 설정을 정하는 입력(lockfile·Node·next.config.ts·.env.e2e의 빌드 시점 값)으로
-            # 묶고(package.json은 릴리스마다 version이 바뀌어 넣지 않는다, TOOLCHAIN.md#TC-43), 소스 변경은 Turbopack이 파일 단위로 무효화한다. 키가 바뀐 첫 PR은 한 번 콜드로 빌드한다.
+            # 묶고(package.json은 릴리스마다 version이 바뀌어 넣지 않는다, TOOLCHAIN.md#TC-43), 소스 변경은 Turbopack이 파일 단위로 무효화한다.
+            # lockfile이 다른 캐시는 받지 않는다. core를 올린 뒤 옛 캐시를 받은 빌드가 콜드와 같았다(2026-12-11 #1610 실측:
+            # 컴파일 39~46초 대 콜드 38~55초, 타입 검사 22초 대 13~17초) — 380MB 내려받기만 더해진다.
+            # master 스냅샷(병합마다)이 복원해 이어 빌드하고 저장하므로, PR은 대개 직전 병합의 같은 키 캐시를 받는다.
             # 로컬 측정: 컴파일 35.5초 → 4.0초, 타입 검사 25.9초 → 3.3초.
             - name: Restore Next build cache
-              if: github.event_name == 'pull_request'
+              if: github.event_name == 'pull_request' || inputs.snapshot
               uses: actions/cache/restore@v4
               with:
                   path: .next/cache/turbopack
@@ -259,10 +269,9 @@ jobs:
                   CI: '1'
                   SIGLENS_KEEP_NEXT_CACHE: '1'
 
-            # 야간 실행에서만, 한 샤드만 저장한다(샤드마다 같은 빌드다). 야간은 복원 없이 빈 상태에서 빌드해
-            # 지워진 모듈의 옛 항목이 쌓이지 않게 한다. 압축 전 400MB 안팎이라 PR에서는 저장하지 않는다. 야간마다
-            # 새 항목이 생기고 PR은 가장 최근 것만 읽으므로 옛 항목은 7일 동안 안 쓰이면 GitHub이 지운다.
-            # 병합 뒤 첫 야간 실행 전과 키가 바뀐 직후의 PR은 콜드로 빌드한다.
+            # PR이 아닐 때(야간·master 스냅샷)만, 한 샤드만 저장한다(샤드마다 같은 빌드다). 야간은 복원 없이 빈
+            # 상태에서 빌드해 지워진 모듈의 옛 항목이 쌓이지 않게 하고, 스냅샷은 복원한 것 위에 이어 빌드한다.
+            # 압축 전 400MB 안팎이라 PR에서는 저장하지 않는다. master의 옛 항목은 master-snapshot.yml이 지운다.
             - name: Save Next build cache
               if: github.event_name != 'pull_request' && matrix.shard == 1
               uses: actions/cache/save@v4
@@ -273,6 +282,7 @@ jobs:
             # 정상이면 설치가 앞 스텝(백엔드 기동·build)과 겹쳐 끝나 있어 여기서는 거의 기다리지
             # 않는다. 840초는 설치 스텝의 최악(790초, 위 주석)보다 길다.
             - name: Wait for Playwright browsers
+              if: ${{ !inputs.snapshot }}
               run: |
                   for _ in $(seq 1 420); do
                       if [ -f "$RUNNER_TEMP/playwright-install.exit" ]; then
@@ -295,6 +305,7 @@ jobs:
             # playwright.config.ts to skip its own `yarn build` — and runs this
             # shard's slice of the projects.
             - name: Run E2E tests (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+              if: ${{ !inputs.snapshot }}
               run: yarn test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
               env:
                   CI: '1'

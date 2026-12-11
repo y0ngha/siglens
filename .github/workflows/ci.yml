@@ -3,9 +3,15 @@ name: CI
 on:
     pull_request:
         types: [opened, synchronize, reopened]
-    # 야간 전체 실행(nightly.yml)이 같은 잡을 master에서 그대로 부른다. 잡의 permissions를 늘리면
-    # nightly.yml의 permissions(호출 측 상한)도 함께 올린다.
+    # 야간 전체 실행(nightly.yml)과 master 캐시 스냅샷(master-snapshot.yml)이 같은 잡을 master에서 그대로
+    # 부른다. 잡의 permissions를 늘리면 두 호출 파일의 permissions(호출 측 상한)도 함께 올린다.
     workflow_call:
+        inputs:
+            # true: 정적 검사를 건너뛰고, master에 남은 판정·모듈 캐시를 이어 받아 바뀐 테스트만 돌린 뒤 다시
+            # 저장한다(master-snapshot.yml). false(야간): 캐시 없이 전부 돌려 캐시를 새로 만든다.
+            snapshot:
+                type: boolean
+                default: false
 
 concurrency:
     # 호출될 때는 PR 번호가 없다. run_id로 묶어 호출 측의 다른 실행과 서로 취소하지 않게 한다.
@@ -66,7 +72,7 @@ jobs:
     # 샤드와 따로 돌려 값싼 실패를 1분 안에 보여 준다.
     static:
         needs: changes
-        if: needs.changes.outputs.run == 'true' && needs.changes.outputs.static != 'carry'
+        if: needs.changes.outputs.run == 'true' && needs.changes.outputs.static != 'carry' && !inputs.snapshot
         runs-on: ubuntu-latest
         timeout-minutes: 15
         permissions:
@@ -198,6 +204,7 @@ jobs:
                   registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
 
             # mode: cached(판정 캐시 사용) | full(전부 돌리고 기록) | fresh(전부 돌리고 캐시를 새로 만든다, 야간).
+            # master 스냅샷은 cached다. master 자신의 스크립트로 계획하고(신뢰할 수 있는 트리다) master 캐시를 잇는다.
             - name: Choose planner and mode
               id: tool
               env:
@@ -208,11 +215,16 @@ jobs:
                   # 저장소 변수가 없으면 null이고, 표현식의 타입 맞추기에서 null은 0이 되어 '0'과 같아진다.
                   # 빈 문자열로 바꿔 비교한다.
                   CACHE_SWITCH: ${{ vars.SIGLENS_TEST_VERDICT_CACHE || '' }}
+                  SNAPSHOT: ${{ inputs.snapshot && '1' || '' }}
               run: |
                   mkdir -p .ci/plan/tool/scripts
                   if [ "$EVENT" != "pull_request" ]; then
                       cp -R scripts/ci scripts/lib .ci/plan/tool/scripts/
-                      echo "mode=fresh" >> "$GITHUB_OUTPUT"
+                      if [ "$SNAPSHOT" = "1" ]; then
+                          echo "mode=cached" >> "$GITHUB_OUTPUT"
+                      else
+                          echo "mode=fresh" >> "$GITHUB_OUTPUT"
+                      fi
                       exit 0
                   fi
                   mode=cached
@@ -301,14 +313,18 @@ jobs:
                   mode: skip-build
                   registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
 
-            # vitest 모듈 변환 캐시(fsModuleCache)를 실행 사이에 이어 쓴다. 야간 전체 실행(master)이 저장한
-            # 것을 PR이 복원만 한다 — PR은 캐시를 쓰지 않아 저장소 캐시 예산(10GB)을 늘리지 않는다.
+            # vitest 모듈 변환 캐시(fsModuleCache)를 실행 사이에 이어 쓴다. master(야간 실행·병합마다 도는 스냅샷)가
+            # 저장한 것을 PR이 복원만 한다 — PR은 캐시를 쓰지 않아 저장소 캐시 예산(10GB)을 늘리지 않는다.
+            # 스냅샷은 복원한 것에 이번에 돈 테스트의 모듈을 더해 다시 저장한다(바뀐 테스트만 돌기 때문이다).
             # 항목 키는 vitest가 모듈 소스·설정으로, 플러그인(scripts/lib/vitestFsCacheKey.mjs)이 import 해석
             # 결과·설치 지문으로 정하므로, 다른 커밋에서 만든 캐시를 읽어도 바뀐 모듈은 그냥 미스가 된다.
             # 야간 실행은 복원하지 않고 빈 캐시에서 다시 만든다. 이어 쌓으면 지워진·바뀐 모듈의 옛 항목이
-            # 남아 캐시가 매일 커진다.
+            # 남아 캐시가 커진다(스냅샷이 하루 동안 쌓은 것도 야간에 비운다).
+            # lockfile이 다른 캐시는 받지 않는다. 항목 키마다 설치 지문(node_modules/.yarn-state.yml 전체의 해시)이
+            # 들어 있어 lockfile이 바뀌면 모든 항목이 미스이고, 받아 봐야 스냅샷이 옛 항목을 이어 저장해 키우기만 한다.
+            # core를 올린 병합 뒤에는 그 병합의 스냅샷이 새 lockfile로 다시 채운다.
             - name: Restore vitest module cache
-              if: github.event_name == 'pull_request'
+              if: github.event_name == 'pull_request' || inputs.snapshot
               uses: actions/cache/restore@v4
               with:
                   path: node_modules/.vitest-cache
@@ -345,7 +361,7 @@ jobs:
                   retention-days: 3
                   if-no-files-found: ignore
 
-            # 야간 실행에서만: 샤드마다 만든 모듈 캐시를 모아 아래 잡이 하나로 저장한다.
+            # PR이 아닐 때(야간·스냅샷)만: 샤드마다 만든 모듈 캐시를 모아 아래 잡이 하나로 저장한다.
             - name: Upload vitest module cache
               if: github.event_name != 'pull_request' && !cancelled()
               uses: actions/upload-artifact@v4
@@ -356,7 +372,7 @@ jobs:
                   retention-days: 1
                   if-no-files-found: ignore
 
-    # 야간 실행(PR이 아닐 때)의 샤드별 모듈 캐시를 합쳐 하나의 Actions cache 항목으로 저장한다. 캐시 파일
+    # PR이 아닐 때(야간·스냅샷)의 샤드별 모듈 캐시를 합쳐 하나의 Actions cache 항목으로 저장한다. 캐시 파일
     # 이름이 내용 해시라 합치기는 그냥 같은 디렉터리에 풀면 된다. 저장 범위는 master라 모든 PR이 읽는다.
     vitest-modules-save:
         needs: test
