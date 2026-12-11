@@ -244,9 +244,9 @@ jobs:
             # 나머지를 지운다(scripts/clear-next-build.mjs).
             # 키는 빌드 설정을 정하는 입력(lockfile·Node·next.config.ts·.env.e2e의 빌드 시점 값)으로
             # 묶고(package.json은 릴리스마다 version이 바뀌어 넣지 않는다, TOOLCHAIN.md#TC-43), 소스 변경은 Turbopack이 파일 단위로 무효화한다.
-            # 키가 다른(core를 올린 직후 등) 가장 최근 캐시도 마지막 후보로 받는다. Turbopack은 바뀐 입력(node_modules의
-            # 파일 포함)을 스스로 다시 컴파일하고 Next 버전이 다르면 캐시를 버리므로, 결과는 콜드 빌드와 같고 바뀌지 않은 부분만 건너뛴다.
-            # master 스냅샷(병합마다)도 복원해 이어 빌드하고 저장한다. 그래서 PR은 대개 직전 병합의 캐시를 받는다.
+            # lockfile이 다른 캐시는 받지 않는다. core를 올린 뒤 옛 캐시를 받은 빌드가 콜드와 같았다(2026-12-11 #1610 실측:
+            # 컴파일 39~46초 대 콜드 38~55초, 타입 검사 22초 대 13~17초) — 380MB 내려받기만 더해진다.
+            # master 스냅샷(병합마다)이 복원해 이어 빌드하고 저장하므로, PR은 대개 직전 병합의 같은 키 캐시를 받는다.
             # 로컬 측정: 컴파일 35.5초 → 4.0초, 타입 검사 25.9초 → 3.3초.
             - name: Restore Next build cache
               if: github.event_name == 'pull_request' || inputs.snapshot
@@ -254,9 +254,7 @@ jobs:
               with:
                   path: .next/cache/turbopack
                   key: next-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc', 'next.config.ts', '.env.e2e') }}-${{ github.run_id }}
-                  restore-keys: |
-                      next-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc', 'next.config.ts', '.env.e2e') }}-
-                      next-build-v1-${{ runner.os }}-${{ runner.arch }}-
+                  restore-keys: next-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc', 'next.config.ts', '.env.e2e') }}-
 
             # 프로덕션 빌드를 Playwright webServer 밖에서 미리 한다. 위에서 백그라운드로
             # 시작한 브라우저 설치와 겹치게 하려는 것이다 — webServer 안에서 빌드하면
