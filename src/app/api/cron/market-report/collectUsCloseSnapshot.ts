@@ -98,7 +98,7 @@ export function etDayOf(date: string): number {
  * 시세가 0이면 공급자가 못 읽은 것이다(`getMarketSummary`는 실패를 0으로 채운다). 0을 그대로 표에 싣으면
  * "지수가 0"이라는 거짓이 되므로 행을 뺀다.
  */
-function toQuoteRows(
+export function toQuoteRows(
     rows: readonly {
         symbol: string;
         koreanName: string;

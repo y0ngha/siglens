@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
+    loadRecentKrArticlesStatic,
+    loadRecentKrPreopenArticlesStatic,
     loadRecentMarketArticlesStatic,
     loadRecentPreopenArticlesStatic,
     MARKET_ARTICLE_LIST_LIMIT,
@@ -52,7 +54,7 @@ function toRssItem(
 }
 
 /**
- * 시장 글(장 마감·장 시작 전)의 RSS 항목(최대 30건, 글마다 한 항목). 허브 소스(`sources.ts`)와 달리 스탬프가 필요 없다 —
+ * 시장 글(미국·한국의 장 마감·장 시작 전)의 RSS 항목(최대 30건, 글마다 한 항목). 허브 소스(`sources.ts`)와 달리 스탬프가 필요 없다 —
  * 글은 발행 뒤 바뀌지 않고 `publishedAt`이 처음 나타난 시각이다.
  *
  * **못 읽어도 던지지 않고 빈 배열이다.** 글 목록 한 칸이 빠지는 것이 피드 전체를 잃는 것보다 낫다.
@@ -61,14 +63,18 @@ function toRssItem(
 export async function loadMarketArticleRssItems(
     declaredUrls: ReadonlySet<string>
 ): Promise<RssItem[]> {
-    const [close, preopen] = await Promise.all([
+    const [close, preopen, krClose, krPreopen] = await Promise.all([
         loadRecentMarketArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
         loadRecentPreopenArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
+        loadRecentKrArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
+        loadRecentKrPreopenArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
     ]);
-    // 장 시작 전 글이 없거나 못 읽어도 마감 글 피드는 나간다(그 반대도 같다).
+    // 어느 한 목록이 없거나 못 읽어도 나머지 글의 피드는 나간다.
     const articles = mergeHubItems(
         close.status === 'found' ? close.value : [],
-        preopen.status === 'found' ? preopen.value : []
+        preopen.status === 'found' ? preopen.value : [],
+        krClose.status === 'found' ? krClose.value : [],
+        krPreopen.status === 'found' ? krPreopen.value : []
     );
     return articles
         .flatMap(article => {

@@ -1,0 +1,208 @@
+import type { MarketQuote } from '@y0ngha/siglens-core';
+import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
+import type {
+    KrInvestorFlowRow,
+    KrPreopenSnapshotV1,
+    QuoteRow,
+    SnapshotPreviousClose,
+    SnapshotUsOvernight,
+} from '@/entities/market-article/model';
+import type { MarketNewsRow } from '@/entities/market-news/model';
+import type {
+    NaverIndexInvestorFlow,
+    NaverKospi200Futures,
+} from '@/shared/api/naver/naverIndexMarket';
+import { MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import { kstDateKey } from '@/shared/lib/etTimeUtils';
+import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
+import {
+    NOTABLE_IMPACTS,
+    labelIf,
+    optional,
+    parseEventMs,
+    toCalendarRow,
+    toSources,
+} from '../market-report/collectUsCloseSnapshot';
+import { KR_FX_NAME, KR_FX_SYMBOL } from './collectKrCloseSnapshot';
+import { toInvestorFlowRows, toPreopenFuturesRows } from './krMarketExtras';
+import { previousKrTradingDate } from './krTradingDays';
+
+/** 전 거래일 마감(15:30 KST)의 하루 안 오프셋. 뉴스 창의 시작이다. */
+const KRX_CLOSE_MS_OFFSET = 15 * MS_PER_HOUR + 30 * MS_PER_MINUTE;
+
+/** 이 크론이 읽는 값의 출처. 실제 구현은 `createDeps.ts`, 테스트는 가짜를 넣는다. */
+export interface KrPreopenCollectDeps {
+    ingestKrNews(): Promise<unknown>;
+    /** 원/달러 현재 시세와 전일 종가 대비 등락률. 못 읽으면 `null`. */
+    getFxQuote(): Promise<MarketQuote | null>;
+    getCalendar(anchor: string): Promise<EconomicCalendarEventWithAnalysis[]>;
+    resolveEventLabels(
+        events: readonly EconomicCalendarEventWithAnalysis[]
+    ): Promise<Record<string, string>>;
+    listKrNews(): Promise<MarketNewsRow[]>;
+    readUsOvernight(sessionDate: string): Promise<SnapshotUsOvernight | null>;
+    /** 코스피·코스닥 투자자별 순매수(네이버 증권, 억원). 장 시작 전에는 전 거래일 값이다. 실패는 던져도 된다. */
+    getInvestorFlows(bizdate: string): Promise<NaverIndexInvestorFlow[]>;
+    /** 코스피 200 선물 최근월물의 마지막 시세(네이버 증권, 야간 체결이 있으면 그것). 실패는 던져도 된다. */
+    getFutures(): Promise<NaverKospi200Futures>;
+    /** 전 거래일 한국 마감 글(발행된 것). 없으면 `null`. */
+    findPreviousClose(
+        sessionDate: string
+    ): Promise<SnapshotPreviousClose | null>;
+}
+
+export interface KrPreopenCollectInput {
+    /** 곧 열리는 세션의 KST 날짜 `YYYY-MM-DD`. */
+    sessionDate: string;
+    now: Date;
+}
+
+function toFxRow(quote: MarketQuote | null): QuoteRow[] {
+    if (quote === null || !(quote.price > 0)) return [];
+    return [
+        {
+            symbol: KR_FX_SYMBOL,
+            nameKo: KR_FX_NAME,
+            price: roundTo2Decimals(quote.price),
+            changePct: roundTo2Decimals(quote.changesPercentage),
+            asOf:
+                quote.timestamp === undefined
+                    ? null
+                    : new Date(quote.timestamp * 1000).toISOString(),
+        },
+    ];
+}
+
+/**
+ * 한국 장 시작 전 표 스냅샷을 모은다. 판단 재료는 간밤 미국 장, 원/달러, 코스피 200 선물, 전 거래일 투자자별 순매수, 오늘 일정,
+ * 전 거래일 마감 글이다. 선물·순매수는 네이버 증권에서 읽고, 시각·날짜가 맞는 것만 싣는다(선물: 전 거래일 마감 뒤~개장 전 체결,
+ * 순매수: 전 거래일 값). 환율도 간밤 미국 장도 하나도 없으면 던진다(표가 비어 글이 의미가 없다: 다음 tick이
+ * 창 안에서 다시 시도한다). 나머지는 못 받아도 `missing`에 적고 간다.
+ */
+export async function collectKrPreopenSnapshot(
+    input: KrPreopenCollectInput,
+    deps: KrPreopenCollectDeps
+): Promise<KrPreopenSnapshotV1> {
+    await deps.ingestKrNews().catch((error: unknown) => {
+        console.error(
+            '[market-report-kr] preopen news ingest failed:',
+            redactDbErrorForLog(error)
+        );
+    });
+
+    const previousDate = previousKrTradingDate(input.sessionDate);
+    const [
+        fxResult,
+        calendarResult,
+        newsResult,
+        overnightResult,
+        previousResult,
+        flowsResult,
+        futuresResult,
+    ] = await Promise.all([
+        optional<MarketQuote | null>('fx', null, () => deps.getFxQuote()),
+        optional<EconomicCalendarEventWithAnalysis[]>('economic', [], () =>
+            deps.getCalendar(input.sessionDate)
+        ),
+        optional<MarketNewsRow[]>('news', [], () => deps.listKrNews()),
+        optional<SnapshotUsOvernight | null>('usOvernight', null, () =>
+            deps.readUsOvernight(input.sessionDate)
+        ),
+        optional<SnapshotPreviousClose | null>('previousClose', null, () =>
+            deps.findPreviousClose(input.sessionDate)
+        ),
+        optional<NaverIndexInvestorFlow[]>('investorFlows', [], () =>
+            deps.getInvestorFlows(previousDate)
+        ),
+        optional<NaverKospi200Futures | null>('futures', null, () =>
+            deps.getFutures()
+        ),
+    ]);
+
+    const fx = toFxRow(fxResult.value);
+    const usOvernight = overnightResult.value;
+    const investorFlows: KrInvestorFlowRow[] = toInvestorFlowRows(
+        flowsResult.value,
+        previousDate
+    );
+    const futures: QuoteRow[] =
+        futuresResult.value === null
+            ? []
+            : toPreopenFuturesRows(
+                  futuresResult.value,
+                  input.sessionDate,
+                  previousDate
+              );
+    if (fx.length === 0 && usOvernight === null)
+        throw new Error(
+            '[market-report-kr] preopen has neither fx nor us overnight'
+        );
+
+    const todayRaw = calendarResult.value.filter(
+        event =>
+            NOTABLE_IMPACTS.has(event.impact) &&
+            kstDateKey(new Date(parseEventMs(event.date))) === input.sessionDate
+    );
+    const labels = await deps
+        .resolveEventLabels(todayRaw)
+        .catch((error: unknown): Record<string, string> => {
+            console.error(
+                '[market-report-kr] event labels unavailable:',
+                redactDbErrorForLog(error)
+            );
+            return {};
+        });
+
+    const previousCloseMs =
+        Date.parse(`${previousDate}T00:00:00+09:00`) + KRX_CLOSE_MS_OFFSET;
+    const sources = toSources(
+        newsResult.value,
+        previousCloseMs,
+        input.now.getTime()
+    );
+    const missing = [
+        ...new Set([
+            ...fxResult.missing,
+            ...calendarResult.missing,
+            ...newsResult.missing,
+            ...overnightResult.missing,
+            ...flowsResult.missing,
+            ...futuresResult.missing,
+            ...labelIf(
+                flowsResult.missing.length === 0 && investorFlows.length === 0,
+                'investorFlows'
+            ),
+            ...labelIf(
+                futuresResult.missing.length === 0 && futures.length === 0,
+                'futures'
+            ),
+            ...labelIf(fxResult.missing.length === 0 && fx.length === 0, 'fx'),
+            ...labelIf(
+                usOvernight === null && overnightResult.missing.length === 0,
+                'usOvernight'
+            ),
+            ...labelIf(calendarResult.value.length === 0, 'economic'),
+            ...labelIf(sources.length === 0, 'news'),
+        ]),
+    ].toSorted();
+
+    return {
+        schemaVersion: 1,
+        market: 'kr',
+        kind: 'preopen',
+        sessionDate: input.sessionDate,
+        collectedAt: input.now.toISOString(),
+        fx,
+        usOvernight,
+        ...(investorFlows.length === 0 ? {} : { investorFlows }),
+        ...(futures.length === 0 ? {} : { futures }),
+        today: {
+            date: input.sessionDate,
+            economic: todayRaw.map(event => toCalendarRow(event, labels)),
+        },
+        previousClose: previousResult.value,
+        news: sources,
+        missing,
+    };
+}

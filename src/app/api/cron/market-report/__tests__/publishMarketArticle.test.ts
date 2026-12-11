@@ -1,3 +1,8 @@
+import {
+    KR_LONG_NARRATIVE,
+    buildKrCloseSnapshot,
+    buildKrPreopenSnapshot,
+} from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import {
     FIXTURE_PREOPEN_NARRATIVE,
@@ -19,6 +24,8 @@ import {
     INDEXNOW_DELAY_MS,
     SIMILARITY_WINDOW,
     countArticleInternalLinks,
+    countKrArticleInternalLinks,
+    countKrPreopenInternalLinks,
     countPreopenInternalLinks,
     publishMarketArticle,
     type PublishDeps,
@@ -750,5 +757,180 @@ describe('publishMarketArticle: seo_noindex 알림', () => {
                 text: expect.stringMatching(/미국 장 시작 전 글[\s\S]*표 없음/),
             })
         );
+    });
+});
+
+describe('countKrArticleInternalLinks', () => {
+    it('/market/kr, /economy/kr, /news 셋에 간밤 미국 장 글 링크가 있으면 하나 더다(한국 섹터 ETF는 링크가 없다)', () => {
+        expect({
+            withOvernight: countKrArticleInternalLinks(buildKrCloseSnapshot()),
+            without: countKrArticleInternalLinks(
+                buildKrCloseSnapshot({ usOvernight: null })
+            ),
+        }).toEqual({ withOvernight: 4, without: 3 });
+    });
+});
+
+describe('countKrPreopenInternalLinks', () => {
+    it('세 링크에 간밤 미국 장 글과 전 거래일 마감 글이 각각 있으면 하나씩 더한다', () => {
+        expect({
+            both: countKrPreopenInternalLinks(buildKrPreopenSnapshot()),
+            noPrevious: countKrPreopenInternalLinks(
+                buildKrPreopenSnapshot({ previousClose: null })
+            ),
+            neither: countKrPreopenInternalLinks(
+                buildKrPreopenSnapshot({
+                    previousClose: null,
+                    usOvernight: null,
+                })
+            ),
+        }).toEqual({ both: 5, noPrevious: 4, neither: 3 });
+    });
+});
+
+describe('publishMarketArticle: 한국 글', () => {
+    const KR_TITLE =
+        '12월 11일 코스피 마감: 코스피 1.20% 상승, 코스닥 0.80% 하락';
+    const KR_NOW = new Date('2026-12-11T06:56:07.123Z');
+
+    function krInput(overrides: Partial<PublishInput> = {}): PublishInput {
+        return {
+            snapshot: buildKrCloseSnapshot(),
+            title: KR_TITLE,
+            composed: composed({ narrative: KR_LONG_NARRATIVE }),
+            attempts: 1,
+            now: KR_NOW,
+            recent: [],
+            alerted: false,
+            ...overrides,
+        };
+    }
+
+    beforeEach(() => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('한국 마감 글은 시장 kr·한국 세션 날짜 키로 저장하고 색인 대상이다', async () => {
+        const { deps, upsert } = makeDeps();
+
+        const outcome = await publishMarketArticle(deps, krInput());
+
+        expect({
+            outcome: [outcome.status, outcome.indexable],
+            row: upsert.mock.calls.find(
+                ([stored]) => stored.market === 'kr'
+            )?.[0],
+        }).toEqual({
+            outcome: ['published', true],
+            row: expect.objectContaining({
+                kind: 'close',
+                market: 'kr',
+                slug: '2026-12-11',
+                locale: 'ko',
+                sessionDate: '2026-12-11',
+                indexable: true,
+            }),
+        });
+    });
+
+    it('한국 개장 전 글은 개장 전 종류로 저장한다', async () => {
+        const { deps, upsert } = makeDeps();
+
+        await publishMarketArticle(
+            deps,
+            krInput({ snapshot: buildKrPreopenSnapshot() })
+        );
+
+        expect(
+            upsert.mock.calls.find(([stored]) => stored.market === 'kr')?.[0]
+        ).toMatchObject({ kind: 'preopen', market: 'kr', indexable: true });
+    });
+
+    it('색인 대상이면 IndexNow에 한국 글 주소와 허브를 올린다', async () => {
+        const { deps, enqueueIndexNow } = makeDeps();
+
+        await publishMarketArticle(deps, krInput());
+
+        const [entries] = enqueueIndexNow.mock.calls.find(([list]) =>
+            Array.isArray(list)
+        ) ?? [[]];
+        expect(entries.map((entry: { url: string }) => entry.url)).toEqual([
+            `${SITE_URL}/market/daily/kr/2026-12-11`,
+            `${SITE_URL}${MARKET_DAILY_PATH}`,
+        ]);
+    });
+
+    it('한국 개장 전 글은 /preopen 한국 주소를 올린다', async () => {
+        const { deps, enqueueIndexNow } = makeDeps();
+
+        await publishMarketArticle(
+            deps,
+            krInput({ snapshot: buildKrPreopenSnapshot() })
+        );
+
+        const [entries] = enqueueIndexNow.mock.calls.find(([list]) =>
+            Array.isArray(list)
+        ) ?? [[]];
+        expect(entries[0]).toMatchObject({
+            url: `${SITE_URL}/market/daily/kr/2026-12-11/preopen`,
+        });
+    });
+
+    it('SEO 점검에 걸리면 noindex로 발행하고 알림에 한국 글이라고 쓴다', async () => {
+        const { deps, notify } = makeDeps();
+
+        const outcome = await publishMarketArticle(
+            deps,
+            krInput({
+                composed: composed({ narrative: LONG_NARRATIVE }),
+                title: '짧',
+            })
+        );
+
+        expect({
+            indexable: outcome.indexable,
+            text: notify.mock.calls.find(([mail]) => mail.text)?.[0].text,
+        }).toEqual({
+            indexable: false,
+            text: expect.stringContaining('한국 장 마감 글'),
+        });
+    });
+
+    it('서술이 같은 한국 글끼리 유사도를 본다(직전 한국 글 서술과 같으면 too_similar)', async () => {
+        const { deps } = makeDeps();
+        const previous: MarketArticleListItem = {
+            ...listItem('2026-12-10', KR_LONG_NARRATIVE),
+            market: 'kr',
+        };
+
+        const outcome = await publishMarketArticle(
+            deps,
+            krInput({ recent: [previous] })
+        );
+
+        expect(outcome.seo.reasons).toContain('too_similar');
+    });
+
+    it('이미 발행된 행이 있어 쓰지 못하면 written가 false이고 알림·색인도 하지 않는다', async () => {
+        const { deps, enqueueIndexNow, revalidate } = makeDeps(false);
+
+        const outcome = await publishMarketArticle(deps, krInput());
+
+        expect({
+            written: outcome.written,
+            revalidated: revalidate.mock.calls.length,
+            indexed: enqueueIndexNow.mock.calls.length,
+        }).toEqual({ written: false, revalidated: 0, indexed: 0 });
+    });
+
+    it('저장 뒤 태그 무효화는 그 날짜로 부른다', async () => {
+        const { deps, revalidate } = makeDeps();
+
+        await publishMarketArticle(deps, krInput());
+
+        expect(revalidate).toHaveBeenCalledWith('2026-12-11');
     });
 });

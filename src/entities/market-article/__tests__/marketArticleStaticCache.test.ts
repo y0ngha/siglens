@@ -3,6 +3,8 @@ const {
     isOfflineBuildMock,
     findBySlug,
     findPreopenBySlug,
+    findKrCloseBySlug,
+    findKrPreopenBySlug,
     listRecent,
     listIndexableSince,
 } = vi.hoisted(() => ({
@@ -10,6 +12,8 @@ const {
     isOfflineBuildMock: vi.fn(),
     findBySlug: vi.fn(),
     findPreopenBySlug: vi.fn(),
+    findKrCloseBySlug: vi.fn(),
+    findKrPreopenBySlug: vi.fn(),
     listRecent: vi.fn(),
     listIndexableSince: vi.fn(),
 }));
@@ -26,6 +30,8 @@ vi.mock('../api/marketArticleRepository', () => ({
     DrizzleMarketArticleRepository: class {
         findBySlug = findBySlug;
         findPreopenBySlug = findPreopenBySlug;
+        findKrCloseBySlug = findKrCloseBySlug;
+        findKrPreopenBySlug = findKrPreopenBySlug;
         listRecent = listRecent;
         listIndexableSince = listIndexableSince;
     },
@@ -60,10 +66,16 @@ import {
     MARKET_ARTICLE_CACHE_TAG,
     MARKET_ARTICLE_LIST_LIMIT,
     loadIndexableArticleEntriesStatic,
+    loadIndexableKrArticleEntriesStatic,
+    loadIndexableKrPreopenEntriesStatic,
     loadIndexablePreopenEntriesStatic,
+    loadKrMarketArticleStatic,
+    loadKrMarketPreopenArticleStatic,
     loadLatestArticleLinkStatic,
     loadMarketArticleStatic,
     loadMarketPreopenArticleStatic,
+    loadRecentKrArticlesStatic,
+    loadRecentKrPreopenArticlesStatic,
     loadRecentMarketArticlesStatic,
     loadRecentPreopenArticlesStatic,
     marketArticleDateTag,
@@ -71,10 +83,17 @@ import {
     revalidateMarketArticle,
 } from '../api/marketArticleStaticCache';
 import type {
+    KrCloseArticleRecord,
+    KrPreopenArticleRecord,
     MarketArticleListItem,
     MarketArticleRecord,
     PreopenArticleRecord,
 } from '../model';
+import {
+    KR_LONG_NARRATIVE,
+    buildKrCloseSnapshot,
+    buildKrPreopenSnapshot,
+} from './fixtures/krSnapshots';
 import {
     FIXTURE_NARRATIVE,
     FIXTURE_SOURCES,
@@ -575,5 +594,297 @@ describe('loadLatestArticleLinkStatic', () => {
         arrange();
 
         await expect(loadLatestArticleLinkStatic()).resolves.toBeNull();
+    });
+});
+
+describe('한국 글 태그', () => {
+    it('한국 마감 글 태그는 시장이 kr로 갈린다', () => {
+        expect(marketArticleDateTag('2026-12-11', 'kr')).toBe(
+            'market-article:kr:2026-12-11'
+        );
+    });
+
+    it('한국 개장 전 글 태그는 한국 마감 글·미국 개장 전 글과 모두 갈린다', () => {
+        const tags = [
+            marketPreopenDateTag('2026-12-11', 'kr'),
+            marketArticleDateTag('2026-12-11', 'kr'),
+            marketPreopenDateTag('2026-12-11'),
+        ];
+
+        expect(tags).toEqual([
+            'market-article:kr:2026-12-11:preopen',
+            'market-article:kr:2026-12-11',
+            'market-article:us:2026-12-11:preopen',
+        ]);
+    });
+
+    it('한국 마감 글을 발행하면 전체 태그와 한국 날짜 태그만 만료시킨다', () => {
+        revalidateMarketArticle('2026-12-11', 'close', 'kr');
+
+        expect(revalidateTagMock.mock.calls).toEqual([
+            ['market-article', 'max'],
+            ['market-article:kr:2026-12-11', 'max'],
+        ]);
+    });
+
+    it('한국 개장 전 글을 발행하면 한국 개장 전 날짜 태그를 만료시킨다', () => {
+        revalidateMarketArticle('2026-12-11', 'preopen', 'kr');
+
+        expect(revalidateTagMock.mock.calls).toEqual([
+            ['market-article', 'max'],
+            ['market-article:kr:2026-12-11:preopen', 'max'],
+        ]);
+    });
+});
+
+const KR_RECORD: KrCloseArticleRecord = {
+    ...RECORD,
+    market: 'kr',
+    slug: '2026-12-11',
+    sessionDate: '2026-12-11',
+    title: '12월 11일 코스피 마감',
+    summary: KR_LONG_NARRATIVE.summary,
+    narrative: KR_LONG_NARRATIVE,
+    data: buildKrCloseSnapshot(),
+};
+
+const KR_PREOPEN_RECORD: KrPreopenArticleRecord = {
+    ...KR_RECORD,
+    kind: 'preopen',
+    title: '12월 11일 코스피 개장 전',
+    data: buildKrPreopenSnapshot(),
+};
+
+describe('loadKrMarketArticleStatic', () => {
+    it.each(['abc', '2026-02-30', '2026-11-30', '2999-01-01'])(
+        '잘못된 날짜 %j은 DB 없이 missing이다',
+        async value => {
+            await expect(loadKrMarketArticleStatic(value)).resolves.toEqual({
+                status: 'missing',
+            });
+            expect(getDatabaseClientMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it('글을 찾으면 found로 돌려주고 한국 마감 글 읽기로 조회한다', async () => {
+        findKrCloseBySlug.mockResolvedValue(KR_RECORD);
+
+        await expect(loadKrMarketArticleStatic('2026-12-10')).resolves.toEqual({
+            status: 'found',
+            value: KR_RECORD,
+        });
+        expect(findKrCloseBySlug).toHaveBeenCalledWith('2026-12-10');
+    });
+
+    it('키와 태그에 시장 kr, TTL에 24시간을 쓰고 미국 글 키와 겹치지 않는다', async () => {
+        findKrCloseBySlug.mockResolvedValue(KR_RECORD);
+
+        await loadKrMarketArticleStatic('2026-12-08');
+
+        expect(unstableCacheCalls[0]).toEqual({
+            keyParts: [
+                'market-article',
+                'close',
+                'kr',
+                'ko',
+                '2026-12-08',
+                'rel-test-1',
+            ],
+            options: {
+                revalidate: SECONDS_PER_DAY,
+                tags: ['market-article', 'market-article:kr:2026-12-08'],
+            },
+        });
+    });
+
+    it('한국 날짜로 오늘을 잰다: 한국 오전(UTC로는 전날)에도 그날 글을 읽는다', async () => {
+        vi.useFakeTimers({
+            toFake: ['Date'],
+            now: new Date('2026-12-10T23:30:00Z'),
+        });
+        try {
+            findKrCloseBySlug.mockResolvedValue(KR_RECORD);
+
+            await expect(
+                loadKrMarketArticleStatic('2026-12-11')
+            ).resolves.toMatchObject({ status: 'found' });
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('글이 없으면 missing, DB 오류는 degraded다', async () => {
+        findKrCloseBySlug.mockResolvedValueOnce(null);
+        await expect(loadKrMarketArticleStatic('2026-12-07')).resolves.toEqual({
+            status: 'missing',
+        });
+        findKrCloseBySlug.mockRejectedValueOnce(new Error('reset'));
+        await expect(loadKrMarketArticleStatic('2026-12-06')).resolves.toEqual({
+            status: 'degraded',
+        });
+    });
+
+    it('오프라인 빌드에서는 DB에 닿지 않고 degraded다', async () => {
+        isOfflineBuildMock.mockReturnValue(true);
+
+        await expect(loadKrMarketArticleStatic('2026-12-04')).resolves.toEqual({
+            status: 'degraded',
+        });
+        expect(getDatabaseClientMock).not.toHaveBeenCalled();
+    });
+});
+
+describe('loadKrMarketPreopenArticleStatic', () => {
+    it('글을 찾으면 found로 돌려주고 한국 개장 전 글 읽기로 조회한다', async () => {
+        findKrPreopenBySlug.mockResolvedValue(KR_PREOPEN_RECORD);
+
+        await expect(
+            loadKrMarketPreopenArticleStatic('2026-12-10')
+        ).resolves.toEqual({ status: 'found', value: KR_PREOPEN_RECORD });
+        expect(findKrPreopenBySlug).toHaveBeenCalledWith('2026-12-10');
+    });
+
+    it('키와 태그가 한국 마감 글과 갈린다', async () => {
+        findKrPreopenBySlug.mockResolvedValue(KR_PREOPEN_RECORD);
+
+        await loadKrMarketPreopenArticleStatic('2026-12-08');
+
+        expect(unstableCacheCalls[0]).toEqual({
+            keyParts: [
+                'market-article',
+                'preopen',
+                'kr',
+                'ko',
+                '2026-12-08',
+                'rel-test-1',
+            ],
+            options: {
+                revalidate: SECONDS_PER_DAY,
+                tags: [
+                    'market-article',
+                    'market-article:kr:2026-12-08:preopen',
+                ],
+            },
+        });
+    });
+
+    it('잘못된 날짜는 DB 없이 missing이다', async () => {
+        await expect(
+            loadKrMarketPreopenArticleStatic('2026-02-30')
+        ).resolves.toEqual({ status: 'missing' });
+        expect(getDatabaseClientMock).not.toHaveBeenCalled();
+    });
+});
+
+describe('loadRecentKrArticlesStatic', () => {
+    const KR_LIST_ITEM: MarketArticleListItem = {
+        ...LIST_ITEM,
+        market: 'kr',
+        slug: '2026-12-11',
+        sessionDate: '2026-12-11',
+    };
+
+    it('한국 마감 범위로 목록을 읽고 키가 미국 목록과 갈린다', async () => {
+        listRecent.mockResolvedValue([KR_LIST_ITEM]);
+
+        await expect(loadRecentKrArticlesStatic(60)).resolves.toMatchObject({
+            status: 'found',
+        });
+
+        expect({
+            scope: listRecent.mock.calls.find(([limit]) => limit === 60)?.[1],
+            keyParts: unstableCacheCalls[0]?.keyParts,
+            revalidate: unstableCacheCalls[0]?.options.revalidate,
+        }).toEqual({
+            scope: { kind: 'close', market: 'kr', locale: 'ko' },
+            keyParts: [
+                'market-article',
+                'recent',
+                'close',
+                'kr',
+                'ko',
+                '60',
+                'rel-test-1',
+            ],
+            revalidate: SECONDS_PER_HOUR,
+        });
+    });
+
+    it('한국 개장 전 목록은 개장 전 범위로 읽는다', async () => {
+        listRecent.mockResolvedValue([{ ...KR_LIST_ITEM, kind: 'preopen' }]);
+
+        await loadRecentKrPreopenArticlesStatic(60);
+
+        expect(
+            listRecent.mock.calls.find(([limit]) => limit === 60)?.[1]
+        ).toEqual({ kind: 'preopen', market: 'kr', locale: 'ko' });
+    });
+
+    it('글이 하나도 없으면 missing, DB 오류는 degraded다', async () => {
+        listRecent.mockResolvedValueOnce([]);
+        await expect(loadRecentKrArticlesStatic(61)).resolves.toEqual({
+            status: 'missing',
+        });
+        listRecent.mockRejectedValueOnce(new Error('relation does not exist'));
+        await expect(loadRecentKrArticlesStatic(62)).resolves.toEqual({
+            status: 'degraded',
+        });
+    });
+});
+
+describe('loadIndexableKrArticleEntriesStatic', () => {
+    const ENTRY = {
+        kind: 'close' as const,
+        market: 'kr' as const,
+        slug: '2026-12-11',
+        sessionDate: '2026-12-11',
+        publishedAt: '2026-12-11T06:56:07.123Z',
+        updatedAt: '2026-12-11T06:56:07.500Z',
+    };
+
+    it('한국 마감 범위로 색인 대상 글을 읽고 키에 시장이 들어간다', async () => {
+        listIndexableSince.mockResolvedValue([ENTRY]);
+
+        await expect(
+            loadIndexableKrArticleEntriesStatic('2026-10-12')
+        ).resolves.toEqual({ status: 'found', value: [ENTRY] });
+
+        expect({
+            args: listIndexableSince.mock.calls.find(
+                ([since]) => since === '2026-10-12'
+            ),
+            keyParts: unstableCacheCalls[0]?.keyParts,
+        }).toEqual({
+            args: ['2026-10-12', { kind: 'close', market: 'kr', locale: 'ko' }],
+            keyParts: [
+                'market-article',
+                'indexable',
+                'close',
+                'kr',
+                'ko',
+                '2026-10-12',
+                'rel-test-1',
+            ],
+        });
+    });
+
+    it('한국 개장 전 목록은 개장 전 범위로 읽는다', async () => {
+        listIndexableSince.mockResolvedValue([{ ...ENTRY, kind: 'preopen' }]);
+
+        await loadIndexableKrPreopenEntriesStatic('2026-10-13');
+
+        expect(
+            listIndexableSince.mock.calls.find(
+                ([since]) => since === '2026-10-13'
+            )?.[1]
+        ).toEqual({ kind: 'preopen', market: 'kr', locale: 'ko' });
+    });
+
+    it('색인 대상이 하나도 없으면 missing이다', async () => {
+        listIndexableSince.mockResolvedValue([]);
+
+        await expect(
+            loadIndexableKrArticleEntriesStatic('2026-10-14')
+        ).resolves.toEqual({ status: 'missing' });
     });
 });

@@ -246,6 +246,109 @@ export interface UsPreopenSnapshotV1 {
 
 export type UsPreopenSnapshot = UsPreopenSnapshotV1;
 
+/**
+ * 한국 장 시작 전·마감 글이 맥락으로 싣는 "간밤 미국 장" 한 건. 미국 장 마감 글(`UsCloseSnapshot`)에서 코드가 뽑은 값이라
+ * 숫자가 그 글의 표와 같다. `title`은 코드가 표에서 만든 문장이라 모델 입력의 요약 한 줄로 그대로 쓴다. `path`는 화면이 그 글로
+ * 잇는 경로(로케일 접두사 없음)다.
+ */
+export interface SnapshotUsOvernight {
+    /** 미국 세션 날짜(ET `YYYY-MM-DD`). 한국 세션 날짜보다 앞선다. */
+    sessionDate: string;
+    title: string;
+    path: string;
+    /** 미국 지수 행(S&P 500, 나스닥, 다우). 못 읽은 지수는 행이 없다. */
+    rows: QuoteRow[];
+}
+
+/**
+ * 한국 시장 한 곳(코스피·코스닥)의 투자자별 순매수. 단위는 **억원**이고 음수는 순매도다. 네이버 증권 지수 매매동향이 출처이며
+ * 장중·장 마감 직후에는 잠정치라 확정치와 조금 다를 수 있다. `sessionDate`는 이 값이 가리키는 한국 거래일(KST)이다 — 마감 글은 그
+ * 글의 세션이고, 장 시작 전 글은 전 거래일이다.
+ */
+export interface KrInvestorFlowRow {
+    market: 'kospi' | 'kosdaq';
+    sessionDate: string;
+    foreignNet: number;
+    institutionNet: number;
+    individualNet: number;
+}
+
+/** 한국 장 마감 글이 싣는 다음 거래일 일정. 한국 경제 캘린더만 있다(실적·배당락 소스가 없다). */
+export interface KrNextSession {
+    /** 다음 거래일(KST `YYYY-MM-DD`). */
+    date: string;
+    economic: CalendarRow[];
+}
+
+/**
+ * 한국 장 마감 글(`market: 'kr'`, `kind: 'close'`)의 표 스냅샷 — 글의 **유일한 숫자 출처**다(`market_articles.data`).
+ * 미국 스냅샷과 같은 규칙이고 시장에 맞게 모양이 다르다: 국채·금·시장 기대·이슈가 없고 환율과 간밤 미국 장이 있다. 투자자별
+ * 순매수(`investorFlows`)와 코스피 200 선물(`futures`)은 네이버 증권에서 읽어 오면 싣는 선택 필드다. 스키마가 바뀌면
+ * `schemaVersion`을 올리고 옛 행을 읽는 경로를 함께 둔다.
+ */
+export interface KrCloseSnapshotV1 {
+    schemaVersion: 1;
+    market: 'kr';
+    kind: 'close';
+    /** KST 날짜 `YYYY-MM-DD`. 글의 `slug`이자 `session_date`다. */
+    sessionDate: string;
+    collectedAt: string;
+    /** 코스피, 코스닥. */
+    indices: QuoteRow[];
+    /** 원/달러 환율(전일 종가 대비). */
+    fx: QuoteRow[];
+    /** KODEX 섹터 ETF(대시보드 `KR_SECTOR_ETFS`). */
+    sectors: QuoteRow[];
+    usOvernight: SnapshotUsOvernight | null;
+    /**
+     * 코스피·코스닥 투자자별 순매수(그 세션). 출처를 못 읽었거나 날짜가 세션과 다르면 **필드가 없다**(`[]`로 저장하지 않는다).
+     * 새 버전 대신 선택 필드로 더한 것은 옛 행이 그대로 유효하기 때문이다.
+     */
+    investorFlows?: KrInvestorFlowRow[];
+    /** 코스피 200 선물(그 세션 정규장 종가, 전일 정산가 대비). 출처를 못 읽었거나 시각이 세션 밖이면 필드가 없다. */
+    futures?: QuoteRow[];
+    /** 그 세션에 발표된 한국 지표(중요도 Medium·High, 실제값 있음). */
+    releasedToday: CalendarRow[];
+    nextSession: KrNextSession;
+    briefing: SnapshotBriefing | null;
+    newsDigest: SnapshotNewsDigest | null;
+    /** 최대 25건. */
+    news: MarketArticleSource[];
+    /** 못 모은 항목 이름. 글이 "없다"고 거짓 서술하지 않게 한다. */
+    missing: string[];
+}
+
+export type KrCloseSnapshot = KrCloseSnapshotV1;
+
+/**
+ * 한국 장 시작 전 글(`market: 'kr'`, `kind: 'preopen'`)의 표 스냅샷. 개장 한 시간 전(08:00 KST)에 만든다. 코스피 200 선물과 전 거래일
+ * 투자자별 순매수는 네이버 증권에서 읽어 오면 싣는 선택 필드다(야후 `^KS200`은 마지막 종가에서 멈춘 값이라 쓰지 않는다). 판단 재료는
+ * 간밤 미국 장, 환율, 선물, 오늘 일정, 전 거래일 마감 글이다.
+ */
+export interface KrPreopenSnapshotV1 {
+    schemaVersion: 1;
+    market: 'kr';
+    kind: 'preopen';
+    /** 곧 열리는 세션의 KST 날짜 `YYYY-MM-DD`. 글의 `slug`다. */
+    sessionDate: string;
+    collectedAt: string;
+    /** 원/달러 환율(전일 종가 대비). */
+    fx: QuoteRow[];
+    usOvernight: SnapshotUsOvernight | null;
+    /** 전 거래일 코스피·코스닥 투자자별 순매수. 못 읽었거나 날짜가 전 거래일이 아니면 필드가 없다. */
+    investorFlows?: KrInvestorFlowRow[];
+    /** 코스피 200 선물(야간·정규장 마지막 체결, 전일 정산가 대비). `asOf`가 체결 시각이다. 못 읽었거나 시각이 창 밖이면 필드가 없다. */
+    futures?: QuoteRow[];
+    /** 오늘 일정. `date`는 `sessionDate`와 같다. */
+    today: KrNextSession;
+    previousClose: SnapshotPreviousClose | null;
+    /** 전 거래일 마감 뒤부터 지금까지의 한국 시장 뉴스(최대 25건). */
+    news: MarketArticleSource[];
+    missing: string[];
+}
+
+export type KrPreopenSnapshot = KrPreopenSnapshotV1;
+
 /** 저장된 스냅샷 — 읽는 경로(화면·메일·제목·모델 입력)는 이 합집합을 받는다. */
 export type UsCloseSnapshot =
     | UsCloseSnapshotV1
@@ -366,6 +469,12 @@ export type MarketArticleRecord = MarketArticleRecordOf<UsCloseSnapshot>;
 /** 장 시작 전 글(`kind: 'preopen'`). */
 export type PreopenArticleRecord = MarketArticleRecordOf<UsPreopenSnapshot>;
 
+/** 한국 장 마감 글(`market: 'kr'`, `kind: 'close'`). */
+export type KrCloseArticleRecord = MarketArticleRecordOf<KrCloseSnapshot>;
+
+/** 한국 장 시작 전 글(`market: 'kr'`, `kind: 'preopen'`). */
+export type KrPreopenArticleRecord = MarketArticleRecordOf<KrPreopenSnapshot>;
+
 /**
  * 목록·유사도 비교용 가벼운 행 — 표 스냅샷(`data`, 수십 KB)과 검증 기록을 뺀다. 60일치를 데이터 캐시
  * (항목당 2MB 한도)에 담아야 해서다.
@@ -378,6 +487,8 @@ export type MarketArticleListItem = Omit<
 /** 사이트맵 한 줄에 필요한 값만. */
 export interface MarketArticleIndexEntry {
     kind: MarketArticleKindValue;
+    /** 어느 시장의 글인가. 없으면 미국이다(옛 호출부·픽스처). 경로(`marketDailyPathOf`)가 이 값으로 갈린다. */
+    market?: MarketArticleMarketValue;
     slug: string;
     sessionDate: string;
     publishedAt: string | null;
@@ -413,12 +524,30 @@ export const US_PREOPEN_KO_SCOPE: MarketArticleScope = {
     locale: 'ko',
 };
 
+/** 한국어 한국 장 마감 글. */
+export const KR_CLOSE_KO_SCOPE: MarketArticleScope = {
+    kind: 'close',
+    market: 'kr',
+    locale: 'ko',
+};
+
+/** 한국어 한국 장 시작 전 글. */
+export const KR_PREOPEN_KO_SCOPE: MarketArticleScope = {
+    kind: 'preopen',
+    market: 'kr',
+    locale: 'ko',
+};
+
 export interface MarketArticleUpsertInput extends MarketArticleKey {
     sessionDate: string;
     title: string;
     summary: string | null;
     narrative: MarketArticleNarrative | null;
-    data: UsCloseSnapshot | UsPreopenSnapshot;
+    data:
+        | UsCloseSnapshot
+        | UsPreopenSnapshot
+        | KrCloseSnapshot
+        | KrPreopenSnapshot;
     sources: MarketArticleSource[];
     status: MarketArticleStatusValue;
     verification: MarketArticleVerification;

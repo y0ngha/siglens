@@ -4,11 +4,13 @@ import type { MarketArticleListItem } from '../model';
 
 const item = (
     kind: MarketArticleListItem['kind'],
-    sessionDate: string
+    sessionDate: string,
+    market: MarketArticleListItem['market'] = 'us',
+    publishedAt: string | null = null
 ): MarketArticleListItem => ({
-    id: `${kind}-${sessionDate}`,
+    id: `${market === 'us' ? '' : `${market}-`}${kind}-${sessionDate}`,
     kind,
-    market: 'us',
+    market,
     slug: sessionDate,
     sessionDate,
     locale: 'ko',
@@ -20,7 +22,7 @@ const item = (
     promptVersion: null,
     indexable: true,
     attempts: 1,
-    publishedAt: null,
+    publishedAt,
     updatedAt: '2026-12-10T00:00:00.000Z',
 });
 
@@ -63,5 +65,86 @@ describe('mergeHubItems', () => {
         mergeHubItems(close, []);
 
         expect(ids(close)).toEqual(before);
+    });
+
+    it('두 목록이 아니라 여러 목록(미국·한국의 마감·개장 전)을 받아 합친다', () => {
+        const merged = mergeHubItems(
+            [item('close', '2026-12-10')],
+            [item('preopen', '2026-12-10')],
+            [item('close', '2026-12-11', 'kr')],
+            [item('preopen', '2026-12-11', 'kr')]
+        );
+
+        expect(ids(merged)).toEqual([
+            'kr-close-2026-12-11',
+            'kr-preopen-2026-12-11',
+            'close-2026-12-10',
+            'preopen-2026-12-10',
+        ]);
+    });
+
+    it('세션 날짜와 종류가 같으면 한국 글이 미국 글보다 먼저다', () => {
+        const merged = mergeHubItems(
+            [item('close', '2026-12-10')],
+            [item('close', '2026-12-10', 'kr')]
+        );
+
+        expect(ids(merged)).toEqual([
+            'kr-close-2026-12-10',
+            'close-2026-12-10',
+        ]);
+    });
+
+    it('세션 날짜와 종류가 같고 발행 시각이 다르면 늦게 발행된 글이 먼저다', () => {
+        const merged = mergeHubItems(
+            [item('close', '2026-12-10', 'kr', '2026-12-10T06:55:00.000Z')],
+            [item('close', '2026-12-10', 'us', '2026-12-11T21:30:00.000Z')]
+        );
+
+        expect(ids(merged)).toEqual([
+            'close-2026-12-10',
+            'kr-close-2026-12-10',
+        ]);
+    });
+
+    it('발행 시각이 없는 글은 같은 날짜·종류의 발행된 글보다 뒤다', () => {
+        const merged = mergeHubItems(
+            [item('close', '2026-12-10', 'kr', null)],
+            [item('close', '2026-12-10', 'us', '2026-12-11T21:30:00.000Z')]
+        );
+
+        expect(ids(merged)).toEqual([
+            'close-2026-12-10',
+            'kr-close-2026-12-10',
+        ]);
+    });
+
+    it('발행 시각이 같으면 한국 글이 먼저다', () => {
+        const at = '2026-12-11T00:00:00.000Z';
+        const merged = mergeHubItems(
+            [item('close', '2026-12-10', 'us', at)],
+            [item('close', '2026-12-10', 'kr', at)]
+        );
+
+        expect(ids(merged)).toEqual([
+            'kr-close-2026-12-10',
+            'close-2026-12-10',
+        ]);
+    });
+
+    it('세션 날짜가 다르면 시장보다 날짜가 먼저다', () => {
+        const merged = mergeHubItems(
+            [item('close', '2026-12-11')],
+            [item('close', '2026-12-10', 'kr')]
+        );
+
+        expect(ids(merged)).toEqual([
+            'close-2026-12-11',
+            'kr-close-2026-12-10',
+        ]);
+    });
+
+    it('입력이 없으면 빈 목록이다', () => {
+        expect(mergeHubItems()).toEqual([]);
     });
 });

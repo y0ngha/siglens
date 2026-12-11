@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
     ARTICLE_TITLE,
+    KR_ARTICLE_TITLE,
     PREOPEN_ARTICLE_TITLE,
+    krCloseArticleRecord,
+    krPreopenArticleRecord,
     marketArticleListItem,
     marketArticleRecord,
     preopenArticleRecord,
@@ -180,5 +183,81 @@ describe('장 시작 전 글의 구조화 데이터', () => {
             ARTICLE_URL,
             PREOPEN_URL,
         ]);
+    });
+});
+
+describe('한국 글의 구조화 데이터', () => {
+    const KR_URL = `${SITE_URL}/market/daily/kr/2026-12-11`;
+    const KR_PREOPEN_URL = `${KR_URL}/preopen`;
+
+    it('Article의 주소·id·mainEntityOfPage가 /kr/ 주소다(미국 글과 겹치지 않는다)', () => {
+        const jsonLd = buildMarketArticleJsonLd(
+            krCloseArticleRecord(),
+            '설명이에요.'
+        );
+
+        expect(jsonLd).toMatchObject({
+            headline: KR_ARTICLE_TITLE,
+            url: KR_URL,
+            '@id': `${KR_URL}#article`,
+            datePublished: '2026-12-11T06:56:07.123Z',
+        });
+        expect(jsonLd.mainEntityOfPage).toEqual({
+            '@type': 'WebPage',
+            '@id': KR_URL,
+        });
+    });
+
+    it('한국 개장 전 글 주소는 /kr/…/preopen이다', () => {
+        const jsonLd = buildMarketArticleJsonLd(
+            krPreopenArticleRecord(),
+            '설명이에요.'
+        );
+
+        expect(jsonLd).toMatchObject({ url: KR_PREOPEN_URL });
+    });
+
+    it('브레드크럼의 마지막 항목이 한국 글 주소다', () => {
+        const breadcrumb = buildMarketDailyBreadcrumbJsonLd(
+            '한국과 미국 증시 시황',
+            krCloseArticleRecord()
+        );
+
+        const items = breadcrumb.itemListElement as { item: string }[];
+        expect(items.at(-1)?.item).toBe(KR_URL);
+    });
+
+    it('허브 목록은 시장에 맞는 주소로 싣는다', () => {
+        const hub = buildMarketDailyHubJsonLd({
+            name: '허브',
+            description: '설명',
+            items: [
+                marketArticleListItem(),
+                krCloseArticleRecord(),
+                krPreopenArticleRecord(),
+            ],
+        });
+
+        const list = hub.mainEntity as {
+            itemListElement: { url: string }[];
+        };
+        expect(list.itemListElement.map(item => item.url)).toEqual([
+            ARTICLE_URL,
+            KR_URL,
+            KR_PREOPEN_URL,
+        ]);
+    });
+
+    it('한국 글도 발행 전 SEO 자가 점검의 JSON-LD 필수 칸을 모두 채운다', () => {
+        const jsonLd = buildMarketArticleJsonLd(
+            krCloseArticleRecord(),
+            '설명이에요.'
+        );
+
+        expect(jsonLd).toMatchObject({
+            headline: expect.any(String),
+            datePublished: expect.any(String),
+            url: expect.any(String),
+        });
     });
 });

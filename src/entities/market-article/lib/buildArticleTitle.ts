@@ -1,4 +1,9 @@
-import type { UsCloseSnapshotV1, UsPreopenSnapshotV1 } from '../model';
+import type {
+    KrCloseSnapshotV1,
+    KrPreopenSnapshotV1,
+    UsCloseSnapshotV1,
+    UsPreopenSnapshotV1,
+} from '../model';
 
 /** 이 값 미만의 등락(절댓값, %)은 "보합"이다. 소수 둘째 자리로 반올림하면 0.00~0.04가 되는 범위다. */
 export const FLAT_CHANGE_THRESHOLD_PCT = 0.05;
@@ -17,8 +22,16 @@ export type ArticleTitleKey =
     | 'futuresNdx'
     | 'futuresSpx'
     | 'indexChange'
+    | 'indexKosdaq'
+    | 'indexKospi'
     | 'indexNdx'
     | 'indexSpx'
+    | 'krClose'
+    | 'krCloseWithOne'
+    | 'krCloseWithTwo'
+    | 'krPreopen'
+    | 'krPreopenWithOne'
+    | 'krPreopenWithTwo'
     | 'preopen'
     | 'preopenWithOne'
     | 'preopenWithTwo'
@@ -120,4 +133,74 @@ export function buildPreopenTitle(
     if (second === undefined)
         return t('preopenWithOne', { date, index: first });
     return t('preopenWithTwo', { date, first, second });
+}
+
+/**
+ * 한국 장 마감 글 제목. 미국 글과 같은 규칙이다(모델이 쓰지 않고, 날짜와 핵심 수치가 제목에 있다).
+ *
+ * `12월 11일 코스피 마감: 코스피 1.20% 상승, 코스닥 0.80% 하락`
+ *
+ * 코스피(`KS11`)와 코스닥(`KQ11`)만 올린다. 시세가 없는 지수는 빼고 둘 다 없으면 날짜만 남긴다.
+ */
+export function buildKrCloseTitle(
+    snapshot: Pick<KrCloseSnapshotV1, 'sessionDate' | 'indices'>,
+    t: ArticleTitleTranslator
+): string {
+    const date = dayLabel(snapshot.sessionDate, t);
+    const titleIndices = [
+        { symbol: 'KS11', name: t('indexKospi') },
+        { symbol: 'KQ11', name: t('indexKosdaq') },
+    ];
+    const parts = titleIndices.flatMap(({ symbol, name }) => {
+        const row = snapshot.indices.find(
+            index => indexKey(index.symbol) === symbol
+        );
+        return row === undefined
+            ? []
+            : [
+                  t('indexChange', {
+                      name,
+                      change: describeChange(row.changePct, t),
+                  }),
+              ];
+    });
+    const [first, second] = parts;
+    if (first === undefined) return t('krClose', { date });
+    if (second === undefined)
+        return t('krCloseWithOne', { date, index: first });
+    return t('krCloseWithTwo', { date, first, second });
+}
+
+/**
+ * 한국 장 시작 전 글 제목. 개장 전에는 한국 지수 시세가 없어 간밤 미국 지수(S&P 500, 나스닥)의 등락을 올린다. 미국 지수가 없으면
+ * 날짜만 남긴다.
+ *
+ * `12월 11일 코스피 개장 전: S&P 500 0.30% 상승, 나스닥 0.45% 상승`
+ */
+export function buildKrPreopenTitle(
+    snapshot: Pick<KrPreopenSnapshotV1, 'sessionDate' | 'usOvernight'>,
+    t: ArticleTitleTranslator
+): string {
+    const date = dayLabel(snapshot.sessionDate, t);
+    const rows = snapshot.usOvernight?.rows ?? [];
+    const titleIndices = [
+        { symbol: 'GSPC', name: t('indexSpx') },
+        { symbol: 'IXIC', name: t('indexNdx') },
+    ];
+    const parts = titleIndices.flatMap(({ symbol, name }) => {
+        const row = rows.find(index => indexKey(index.symbol) === symbol);
+        return row === undefined
+            ? []
+            : [
+                  t('indexChange', {
+                      name,
+                      change: describeChange(row.changePct, t),
+                  }),
+              ];
+    });
+    const [first, second] = parts;
+    if (first === undefined) return t('krPreopen', { date });
+    if (second === undefined)
+        return t('krPreopenWithOne', { date, index: first });
+    return t('krPreopenWithTwo', { date, first, second });
 }

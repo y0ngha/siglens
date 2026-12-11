@@ -5,6 +5,7 @@ import {
     MARKET_PREOPEN_MIN_NARRATIVE_CHARS,
     isMarketPreopenEnabled,
     isMarketReportEnabled,
+    isMarketReportKrEnabled,
     isMarketReportNarrativeEnabled,
 } from '../marketArticle';
 
@@ -102,6 +103,43 @@ describe('isMarketPreopenEnabled', () => {
             expect(isMarketPreopenEnabled()).toBe(true);
         }
     );
+});
+
+describe('isMarketReportKrEnabled', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('미설정이면 꺼짐(기본 꺼짐)', () => {
+        vi.stubEnv('MARKET_REPORT_KR_ENABLED', undefined);
+        expect(isMarketReportKrEnabled()).toBe(false);
+    });
+
+    it.each(['', 'false', '0', 'off', 'no', 'enabled', 'y'])(
+        '%j는 꺼짐(켜는 값이 아니다)',
+        value => {
+            vi.stubEnv('MARKET_REPORT_KR_ENABLED', value);
+            expect(isMarketReportKrEnabled()).toBe(false);
+        }
+    );
+
+    it.each(['true', '1', 'on', 'yes', ' TRUE ', 'Yes'])(
+        '%j는 켜짐(대소문자·공백 무관)',
+        value => {
+            vi.stubEnv('MARKET_REPORT_KR_ENABLED', value);
+            expect(isMarketReportKrEnabled()).toBe(true);
+        }
+    );
+
+    it('미국 글 스위치와 독립이다(미국 킬 스위치가 꺼져도 한국 스위치는 따로 읽는다)', () => {
+        vi.stubEnv('MARKET_REPORT_ENABLED', 'false');
+        vi.stubEnv('MARKET_REPORT_KR_ENABLED', 'true');
+
+        expect({
+            us: isMarketReportEnabled(),
+            kr: isMarketReportKrEnabled(),
+        }).toEqual({ us: false, kr: true });
+    });
 });
 
 describe('MARKET_PREOPEN_MIN_NARRATIVE_CHARS', () => {

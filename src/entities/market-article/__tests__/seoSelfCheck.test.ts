@@ -330,3 +330,78 @@ describe('seoSelfCheck: 장 시작 전 글', () => {
         ).toEqual(['no_tables']);
     });
 });
+
+describe('seoSelfCheck: 한국 글', () => {
+    const KR_CLOSE: SeoSelfCheckInput = {
+        ...PASSING,
+        title: '12월 11일 코스피 마감: 코스피 1.20% 상승, 코스닥 0.80% 하락',
+        snapshot: { indices: FIXTURE_INDICES, sectors: FIXTURE_SECTORS },
+    };
+    const KR_PREOPEN: SeoSelfCheckInput = {
+        ...PASSING,
+        title: '12월 11일 코스피 개장 전: 간밤 S&P 500 보합, 나스닥 0.16% 상승',
+        snapshot: { fx: [FIXTURE_INDICES[0]], usOvernight: null },
+        narrative: narrativeOfLength(
+            MARKET_PREOPEN_MIN_NARRATIVE_CHARS + 10,
+            2
+        ),
+        internalLinkCount: 3,
+    };
+
+    it('한국 마감 글은 미국 마감 글과 같은 기준(3단락, 400자)이다', () => {
+        expect(
+            seoSelfCheck({
+                ...KR_CLOSE,
+                narrative: narrativeOfLength(
+                    MARKET_ARTICLE_MIN_NARRATIVE_CHARS + 20,
+                    2
+                ),
+            }).reasons
+        ).toEqual(['paragraph_count']);
+    });
+
+    it('한국 개장 전 글은 선물 없이도(환율 표만 있어도) 짧은 판 기준으로 색인 대상이다', () => {
+        expect(seoSelfCheck(KR_PREOPEN)).toEqual({
+            indexable: true,
+            reasons: [],
+        });
+    });
+
+    it('한국 개장 전 글의 단락 하한은 2개다', () => {
+        expect(
+            seoSelfCheck({
+                ...KR_PREOPEN,
+                narrative: narrativeOfLength(
+                    MARKET_PREOPEN_MIN_NARRATIVE_CHARS + 10,
+                    1
+                ),
+            }).reasons
+        ).toEqual(['paragraph_count']);
+    });
+
+    it('한국 개장 전 글은 환율도 간밤 미국 지수도 없으면 no_tables다', () => {
+        expect(
+            seoSelfCheck({
+                ...KR_PREOPEN,
+                snapshot: { fx: [], usOvernight: null },
+            }).reasons
+        ).toEqual(['no_tables']);
+    });
+
+    it('한국 개장 전 글은 간밤 미국 지수 표만 있어도 표가 있는 것이다', () => {
+        expect(
+            seoSelfCheck({
+                ...KR_PREOPEN,
+                snapshot: {
+                    fx: [],
+                    usOvernight: {
+                        sessionDate: '2026-12-10',
+                        title: 't',
+                        path: '/market/daily/us/2026-12-10',
+                        rows: [FIXTURE_INDICES[0]],
+                    },
+                },
+            }).indexable
+        ).toBe(true);
+    });
+});

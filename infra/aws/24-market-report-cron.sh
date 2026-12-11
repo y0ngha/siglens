@@ -15,6 +15,18 @@
 # tick이 창 안에 든다 — 첫 tick이 실패해도 한 번 더 시도한다. 창 밖 tick은 마감 글 게이트가 `too_early`로 끝낸다.
 # 스위치가 꺼져 있으면 이 tick들은 마감 글 게이트만 거쳐 아무것도 만들지 않는다. 시각 상수를 바꾸면 이 식도 함께 바꾼다.
 #
+# 한국 장 마감·장 시작 전 글(`MARKET_REPORT_KR_ENABLED`, 기본 꺼짐)은 별도 라우트(`PATCH /api/cron/market-report-kr`, 별도 API
+# Destination `siglens-market-report-kr`, 별도 락)를 두 규칙이 부른다. KST는 서머타임이 없어 한 벌이다.
+#   - `siglens-market-report-kr-close`: `cron(50 6-8 ? * MON-FRI *)` = 15:50·16:50·17:50 KST. 마감 20분 뒤(15:50)부터 그날 끝까지가
+#     창이고(core `MARKET_WRAP_TIMING.kr`), 휴장일·주말은 라우트의 게이트(`KR_EQUITY_SESSION`)가 건너뛴다. 마지막 시(8)는
+#     `krSessionGate.ts`의 `KR_FINAL_CLOSE_TICK_UTC_HOUR`와 같아야 한다(그 tick까지 글이 없으면 `no_row` 알림).
+#   - `siglens-market-report-kr-preopen`: `cron(0,30 23 ? * SUN-THU *)` = 월~금 08:00·08:30 KST(UTC 23시는 전날이라 일~목). 개장 60분 전
+#     (08:00)부터 개장(09:00)까지가 창이라 첫 tick이 실패해도 한 번 더 시도한다.
+#   - `siglens-market-report-kr-preopen-late`: `cron(0 0 ? * MON-FRI *)` = 월~금 09:00 KST. 연초 첫 거래일·수능일은 개장이 10:00이라
+#     창이 09:00~10:00(`KR_SPECIAL_SESSIONS`)으로 밀리는데 08:00·08:30 tick은 창 앞이라 `too_early`로 끝난다 — 이 tick이 그날의 창 안
+#     첫 시도다(게이트는 시작 분을 포함한다). 평소 날의 09:00은 이미 개장 뒤라 `session_started`로 락만 잡았다 풀고 끝난다.
+# 스위치가 꺼져 있으면 이 tick들은 락만 잡았다 풀고 끝난다. 시각 상수를 바꾸면 이 식도 함께 바꾼다.
+#
 # 락(Redis, `handleLeasedCron`)이 겹침을 막고, 라우트는 202를 먼저 돌려준다. 끄는 스위치는 앱 환경 값
 # `MARKET_REPORT_ENABLED=false`(SSM `/siglens/MARKET_REPORT_ENABLED`) — 꺼지면 락만 잡았다 풀고 끝난다.
 #
@@ -40,6 +52,11 @@ DESTINATION_NAME=siglens-market-report
 RULE_NAME=siglens-market-report-us-close
 PREOPEN_RULE_NAME=siglens-market-report-us-preopen
 ENDPOINT="https://siglens.io/api/cron/market-report"
+KR_DESTINATION_NAME=siglens-market-report-kr
+KR_CLOSE_RULE_NAME=siglens-market-report-kr-close
+KR_PREOPEN_RULE_NAME=siglens-market-report-kr-preopen
+KR_PREOPEN_LATE_RULE_NAME=siglens-market-report-kr-preopen-late
+KR_ENDPOINT="https://siglens.io/api/cron/market-report-kr"
 LOG_GROUP=/siglens/app
 
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
@@ -64,7 +81,8 @@ aws iam put-role-policy --role-name "$ROLE_NAME" --policy-name siglens-market-re
     \"Version\":\"2012-10-17\",
     \"Statement\":[{\"Effect\":\"Allow\",
       \"Action\":\"events:InvokeApiDestination\",
-      \"Resource\":\"arn:aws:events:$REGION:$ACCOUNT_ID:api-destination/$DESTINATION_NAME/*\"}]
+      \"Resource\":[\"arn:aws:events:$REGION:$ACCOUNT_ID:api-destination/$DESTINATION_NAME/*\",
+                    \"arn:aws:events:$REGION:$ACCOUNT_ID:api-destination/$KR_DESTINATION_NAME/*\"]}]
   }"
 ROLE_ARN="$(aws iam get-role --role-name "$ROLE_NAME" --query 'Role.Arn' --output text)"
 log "role $ROLE_NAME ready ($ROLE_ARN)"
@@ -95,6 +113,38 @@ aws events put-targets --rule "$PREOPEN_RULE_NAME" --region "$REGION" \
   >/dev/null
 log "target wired: $PREOPEN_RULE_NAME -> $DESTINATION_NAME"
 
+### 4-3) 한국 장 마감·장 시작 전 글: 별도 API Destination + Rule 둘 ###
+# `ensure_api_destination`이 전역 DEST_ARN을 덮어쓰므로 미국 target 연결(위)을 끝낸 뒤에 부른다.
+ensure_api_destination "$REGION" "$KR_DESTINATION_NAME" "$KR_ENDPOINT" "$CONNECTION_ARN"
+
+aws events put-rule --name "$KR_CLOSE_RULE_NAME" \
+  --schedule-expression "cron(50 6-8 ? * MON-FRI *)" \
+  --state ENABLED --region "$REGION" >/dev/null
+log "rule $KR_CLOSE_RULE_NAME ready (MON-FRI at :50 past 6, 7, 8 UTC = 15:50, 16:50, 17:50 KST)"
+aws events put-targets --rule "$KR_CLOSE_RULE_NAME" --region "$REGION" \
+  --targets "[{\"Id\":\"market-report-kr\",\"Arn\":\"$DEST_ARN\",\"RoleArn\":\"$ROLE_ARN\",\"HttpParameters\":{\"HeaderParameters\":{},\"QueryStringParameters\":{},\"PathParameterValues\":[]}}]" \
+  >/dev/null
+log "target wired: $KR_CLOSE_RULE_NAME -> $KR_DESTINATION_NAME"
+
+aws events put-rule --name "$KR_PREOPEN_RULE_NAME" \
+  --schedule-expression "cron(0,30 23 ? * SUN-THU *)" \
+  --state ENABLED --region "$REGION" >/dev/null
+log "rule $KR_PREOPEN_RULE_NAME ready (SUN-THU at 23:00, 23:30 UTC = MON-FRI 08:00, 08:30 KST)"
+aws events put-targets --rule "$KR_PREOPEN_RULE_NAME" --region "$REGION" \
+  --targets "[{\"Id\":\"market-report-kr\",\"Arn\":\"$DEST_ARN\",\"RoleArn\":\"$ROLE_ARN\",\"HttpParameters\":{\"HeaderParameters\":{},\"QueryStringParameters\":{},\"PathParameterValues\":[]}}]" \
+  >/dev/null
+log "target wired: $KR_PREOPEN_RULE_NAME -> $KR_DESTINATION_NAME"
+
+# 늦게 개장하는 날(연초 첫 거래일·수능일, 10:00 개장)의 창(09:00~10:00) 안 tick. 평소 날에는 `session_started`로 아무것도 하지 않는다.
+aws events put-rule --name "$KR_PREOPEN_LATE_RULE_NAME" \
+  --schedule-expression "cron(0 0 ? * MON-FRI *)" \
+  --state ENABLED --region "$REGION" >/dev/null
+log "rule $KR_PREOPEN_LATE_RULE_NAME ready (MON-FRI at 00:00 UTC = 09:00 KST, late-open days only do work)"
+aws events put-targets --rule "$KR_PREOPEN_LATE_RULE_NAME" --region "$REGION" \
+  --targets "[{\"Id\":\"market-report-kr\",\"Arn\":\"$DEST_ARN\",\"RoleArn\":\"$ROLE_ARN\",\"HttpParameters\":{\"HeaderParameters\":{},\"QueryStringParameters\":{},\"PathParameterValues\":[]}}]" \
+  >/dev/null
+log "target wired: $KR_PREOPEN_LATE_RULE_NAME -> $KR_DESTINATION_NAME"
+
 ### 5) 로그 메트릭 필터 (알람은 07-alarms.sh의 `siglens-p2` 점수 알람이 합산 평가) ###
 # `[market-report] run failed`는 `handleLeasedCron`이 수집·작성·저장 단계의 던짐을 기록하는 문구다(고정). 하루 최대
 # 세 번 불리는 크론이라 한 번의 실패는 다음 tick이 재시도하므로 가중치를 낮게 두고, 운영자 메일(첫 실패 1회,
@@ -106,7 +156,10 @@ put_filter() {
     --region "$REGION" >/dev/null 2>&1 || log "WARNING: put-metric-filter $1 failed (log group $LOG_GROUP missing?) — re-run after 10-logs.sh"
 }
 put_filter siglens-market-report-run-failed '"[market-report] run failed"' 34
+# 한국 글 크론은 락 이름이 달라 로그 접두도 다르다(`handleLeasedCron`이 `[<name>] run failed`를 쓴다).
+put_filter siglens-market-report-kr-run-failed '"[market-report-kr] run failed"' 34
 log "metric filters ready (P2Score; alarm is siglens-p2 in 07-alarms.sh)"
 
 log "market-report cron ready — verify with a manual invoke before trusting the schedule:"
 log "  curl -i -X PATCH https://siglens.io/api/cron/market-report -H \"Authorization: Bearer \$CRON_SECRET\"  # expect 202"
+log "  curl -i -X PATCH https://siglens.io/api/cron/market-report-kr -H \"Authorization: Bearer \$CRON_SECRET\"  # expect 202"

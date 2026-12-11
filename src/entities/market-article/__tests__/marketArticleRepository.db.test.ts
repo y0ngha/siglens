@@ -16,6 +16,12 @@ import migrationSql from '../../../../drizzle/0071_market_articles.sql?raw';
 import { DrizzleMarketArticleRepository } from '../api/marketArticleRepository';
 import type { MarketArticleUpsertInput } from '../model';
 import {
+    KR_FIXTURE_SOURCES,
+    KR_LONG_NARRATIVE,
+    buildKrCloseSnapshot,
+    buildKrPreopenSnapshot,
+} from './fixtures/krSnapshots';
+import {
     FIXTURE_NARRATIVE,
     FIXTURE_SOURCES,
     buildUsCloseSnapshot,
@@ -83,6 +89,35 @@ function preopenPublished(
         narrative: FIXTURE_PREOPEN_NARRATIVE,
         data: buildUsPreopenSnapshot({ sessionDate: date }),
         sources: FIXTURE_PREOPEN_SOURCES,
+        ...overrides,
+    });
+}
+
+/** 세션 날짜 `date`의 발행된 한국 장 마감 글. 같은 날짜의 미국 글과 `slug`가 같고 `market`만 다르다. */
+function krPublished(
+    date: string,
+    overrides: Partial<MarketArticleUpsertInput> = {}
+): MarketArticleUpsertInput {
+    return published(date, {
+        market: 'kr',
+        title: `${date} 코스피 마감`,
+        summary: KR_LONG_NARRATIVE.summary,
+        narrative: KR_LONG_NARRATIVE,
+        data: buildKrCloseSnapshot({ sessionDate: date }),
+        sources: KR_FIXTURE_SOURCES,
+        ...overrides,
+    });
+}
+
+/** 세션 날짜 `date`의 발행된 한국 장 시작 전 글. */
+function krPreopenPublished(
+    date: string,
+    overrides: Partial<MarketArticleUpsertInput> = {}
+): MarketArticleUpsertInput {
+    return krPublished(date, {
+        kind: 'preopen',
+        title: `${date} 코스피 개장 전`,
+        data: buildKrPreopenSnapshot({ sessionDate: date }),
         ...overrides,
     });
 }
@@ -422,6 +457,7 @@ describe.skipIf(!URL)(
                 const [latest] = await repo.listIndexableSince('2026-12-01');
                 expect(Object.keys(latest ?? {}).toSorted()).toEqual([
                     'kind',
+                    'market',
                     'publishedAt',
                     'sessionDate',
                     'slug',
@@ -740,6 +776,161 @@ describe.skipIf(!URL)(
                 );
 
                 expect(written).toBe(false);
+            });
+        });
+
+        describe('한국 글(market kr)', () => {
+            it('한국 마감 글을 쓰고 한국 스냅샷으로 읽는다', async () => {
+                await repo.upsert(krPublished('2026-12-11'));
+
+                const record = await repo.findKrCloseBySlug('2026-12-11');
+
+                expect(record).toMatchObject({
+                    kind: 'close',
+                    market: 'kr',
+                    slug: '2026-12-11',
+                    status: 'published',
+                    narrative: KR_LONG_NARRATIVE,
+                    sources: KR_FIXTURE_SOURCES,
+                });
+                expect(record?.data).toEqual(
+                    buildKrCloseSnapshot({ sessionDate: '2026-12-11' })
+                );
+            });
+
+            it('한국 개장 전 글을 쓰고 한국 개장 전 스냅샷으로 읽는다', async () => {
+                await repo.upsert(krPreopenPublished('2026-12-11'));
+
+                const record = await repo.findKrPreopenBySlug('2026-12-11');
+
+                expect(record).toMatchObject({
+                    kind: 'preopen',
+                    market: 'kr',
+                });
+                expect(record?.data).toEqual(
+                    buildKrPreopenSnapshot({ sessionDate: '2026-12-11' })
+                );
+            });
+
+            it('같은 날짜의 미국 글과 한국 글은 서로 다른 행이다(유니크 키에 시장이 있다)', async () => {
+                await repo.upsert(published('2026-12-11'));
+                await repo.upsert(krPublished('2026-12-11'));
+
+                const [us, kr] = await Promise.all([
+                    repo.findBySlug(key('2026-12-11')),
+                    repo.findKrCloseBySlug('2026-12-11'),
+                ]);
+
+                expect([us?.market, kr?.market]).toEqual(['us', 'kr']);
+            });
+
+            it('한국 글 종류를 서로 바꿔 읽지 않는다(마감 글 읽기에 개장 전 글이 안 나온다)', async () => {
+                await repo.upsert(krPreopenPublished('2026-12-11'));
+
+                await expect(
+                    repo.findKrCloseBySlug('2026-12-11')
+                ).resolves.toBeNull();
+            });
+
+            it('한국 글이 있어도 미국 마감 글 읽기에는 나오지 않는다', async () => {
+                await repo.upsert(krPublished('2026-12-11'));
+
+                await expect(
+                    repo.findBySlug(key('2026-12-11'))
+                ).resolves.toBeNull();
+            });
+
+            it('한국 스냅샷 모양이 깨진 행은 읽을 때 던진다', async () => {
+                await repo.upsert(
+                    krPublished('2026-12-11', {
+                        data: {
+                            ...buildKrCloseSnapshot(),
+                            indices: 'x',
+                        } as never,
+                    })
+                );
+
+                await expect(
+                    repo.findKrCloseBySlug('2026-12-11')
+                ).rejects.toThrow('market_articles row is corrupt');
+            });
+
+            it('최근 글 목록은 범위의 시장만 돌려준다(미국 기본 목록에 한국 글이 섞이지 않는다)', async () => {
+                await repo.upsert(published('2026-12-10'));
+                await repo.upsert(krPublished('2026-12-11'));
+
+                const [us, kr] = await Promise.all([
+                    repo.listRecent(10),
+                    repo.listRecent(10, {
+                        kind: 'close',
+                        market: 'kr',
+                        locale: 'ko',
+                    }),
+                ]);
+
+                expect({
+                    us: us.map(item => item.slug),
+                    kr: kr.map(item => [item.slug, item.market]),
+                }).toEqual({
+                    us: ['2026-12-10'],
+                    kr: [['2026-12-11', 'kr']],
+                });
+            });
+
+            it('직전 발행 글(국채 전일 값)은 미국 글에서만 찾는다', async () => {
+                await repo.upsert(krPublished('2026-12-10'));
+
+                await expect(
+                    repo.findPreviousPublished('2026-12-11')
+                ).resolves.toBeNull();
+            });
+
+            it('색인 대상 글 목록은 시장을 담아 돌려주고 범위의 시장만 나온다', async () => {
+                await repo.upsert(published('2026-12-10'));
+                await repo.upsert(krPublished('2026-12-11'));
+
+                const [us, kr] = await Promise.all([
+                    repo.listIndexableSince('2026-12-01'),
+                    repo.listIndexableSince('2026-12-01', {
+                        kind: 'close',
+                        market: 'kr',
+                        locale: 'ko',
+                    }),
+                ]);
+
+                expect({
+                    us: us.map(entry => [entry.slug, entry.market]),
+                    kr: kr.map(entry => [entry.slug, entry.market]),
+                }).toEqual({
+                    us: [['2026-12-10', 'us']],
+                    kr: [['2026-12-11', 'kr']],
+                });
+            });
+
+            it('주간 점검 행은 미국 글만 센다(한국 글은 따로 점검하지 않는다)', async () => {
+                await repo.upsert(krPublished('2026-12-11'));
+
+                await expect(
+                    repo.listWeeklyRows('2026-12-01')
+                ).resolves.toEqual([]);
+            });
+
+            it('국채 표 갱신은 한국 글을 건드리지 않는다', async () => {
+                await repo.upsert(krPublished('2026-12-11'));
+
+                await expect(
+                    repo.updateCloseData(
+                        { slug: '2026-12-11' },
+                        null,
+                        buildUsCloseSnapshot({ sessionDate: '2026-12-11' })
+                    )
+                ).resolves.toBe(false);
+            });
+
+            it('market CHECK는 kr을 받는다(마이그레이션 없이 한국 글이 들어간다)', async () => {
+                await expect(
+                    repo.upsert(krPublished('2026-12-11'))
+                ).resolves.toBe(true);
             });
         });
     }

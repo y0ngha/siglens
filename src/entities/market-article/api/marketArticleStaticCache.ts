@@ -5,16 +5,24 @@ import { isOfflineBuild } from '@/shared/api/offlineBuild';
 import { RELEASE_ID } from '@/shared/config/release';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
-import type { MarketArticleKindValue } from '@/shared/db/constants';
+import type {
+    MarketArticleKindValue,
+    MarketArticleMarketValue,
+} from '@/shared/db/constants';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { parseArticleDateParam } from '../lib/articlePaths';
 import { latestIndexableArticle } from '../lib/isArticleIndexable';
 import {
+    KR_CLOSE_KO_SCOPE,
+    KR_PREOPEN_KO_SCOPE,
     US_CLOSE_KO_SCOPE,
     US_PREOPEN_KO_SCOPE,
+    type KrCloseArticleRecord,
+    type KrPreopenArticleRecord,
     type MarketArticleIndexEntry,
     type MarketArticleListItem,
     type MarketArticleRecord,
+    type MarketArticleScope,
     type PreopenArticleRecord,
 } from '../model';
 import { DrizzleMarketArticleRepository } from './marketArticleRepository';
@@ -23,13 +31,19 @@ import { DrizzleMarketArticleRepository } from './marketArticleRepository';
 export const MARKET_ARTICLE_CACHE_TAG = 'market-article';
 
 /** 세션 하나의 글만 무효화하는 태그. 발행·재검증이 그 날짜 페이지만 새로 굽게 한다. */
-export function marketArticleDateTag(sessionDate: string): string {
-    return `${MARKET_ARTICLE_CACHE_TAG}:us:${sessionDate}`;
+export function marketArticleDateTag(
+    sessionDate: string,
+    market: MarketArticleMarketValue = 'us'
+): string {
+    return `${MARKET_ARTICLE_CACHE_TAG}:${market}:${sessionDate}`;
 }
 
 /** 장 시작 전 글 하나의 태그. 같은 날짜의 마감 글 태그와 갈라, 한쪽 발행이 다른 쪽 페이지를 다시 굽게 하지 않는다. */
-export function marketPreopenDateTag(sessionDate: string): string {
-    return `${MARKET_ARTICLE_CACHE_TAG}:us:${sessionDate}:preopen`;
+export function marketPreopenDateTag(
+    sessionDate: string,
+    market: MarketArticleMarketValue = 'us'
+): string {
+    return `${MARKET_ARTICLE_CACHE_TAG}:${market}:${sessionDate}:preopen`;
 }
 
 /**
@@ -39,13 +53,14 @@ export function marketPreopenDateTag(sessionDate: string): string {
  */
 export function revalidateMarketArticle(
     sessionDate: string,
-    kind: MarketArticleKindValue = 'close'
+    kind: MarketArticleKindValue = 'close',
+    market: MarketArticleMarketValue = 'us'
 ): void {
     revalidateTag(MARKET_ARTICLE_CACHE_TAG, 'max');
     revalidateTag(
         kind === 'preopen'
-            ? marketPreopenDateTag(sessionDate)
-            : marketArticleDateTag(sessionDate),
+            ? marketPreopenDateTag(sessionDate, market)
+            : marketArticleDateTag(sessionDate, market),
         'max'
     );
 }
@@ -276,4 +291,103 @@ export const loadLatestArticleLinkStatic = cache(
         );
         return load.status === 'found' ? load.value : null;
     }
+);
+
+/**
+ * `sessionDate`(KST)의 한국어 한국 장 마감 글. 미국 글(`loadMarketArticleStatic`)과 같은 규칙(24시간 TTL, 발행 태그 무효화,
+ * 없음·오류 분리, 추측 주소는 DB 전에 거른다)이고, 날짜 판정이 KST라 한국 오전에도 오늘 글이 미래로 걸리지 않는다.
+ */
+export const loadKrMarketArticleStatic = cache(
+    (sessionDate: string): Promise<MarketArticleLoad<KrCloseArticleRecord>> =>
+        parseArticleDateParam(sessionDate, new Date(), 'kr') === null
+            ? Promise.resolve({ status: 'missing' })
+            : readThroughCache(
+                  ['close', 'kr', 'ko', sessionDate],
+                  SECONDS_PER_DAY,
+                  [
+                      MARKET_ARTICLE_CACHE_TAG,
+                      marketArticleDateTag(sessionDate, 'kr'),
+                  ],
+                  () =>
+                      new DrizzleMarketArticleRepository(
+                          getDatabaseClient().db
+                      ).findKrCloseBySlug(sessionDate),
+                  `kr article fetch failed (${sessionDate})`
+              )
+);
+
+/** `sessionDate`(KST)의 한국어 한국 장 시작 전 글. `loadKrMarketArticleStatic`과 같은 규칙이고 키·태그만 종류로 갈린다. */
+export const loadKrMarketPreopenArticleStatic = cache(
+    (
+        sessionDate: string
+    ): Promise<MarketArticleLoad<KrPreopenArticleRecord>> =>
+        parseArticleDateParam(sessionDate, new Date(), 'kr') === null
+            ? Promise.resolve({ status: 'missing' })
+            : readThroughCache(
+                  ['preopen', 'kr', 'ko', sessionDate],
+                  SECONDS_PER_DAY,
+                  [
+                      MARKET_ARTICLE_CACHE_TAG,
+                      marketPreopenDateTag(sessionDate, 'kr'),
+                  ],
+                  () =>
+                      new DrizzleMarketArticleRepository(
+                          getDatabaseClient().db
+                      ).findKrPreopenBySlug(sessionDate),
+                  `kr preopen article fetch failed (${sessionDate})`
+              )
+);
+
+/** 허브용 최근 한국 글(`scope`의 종류). `loadRecentMarketArticlesStatic`과 같은 규칙이다. */
+function loadRecentKr(
+    scope: MarketArticleScope,
+    limit: number
+): Promise<MarketArticleLoad<MarketArticleListItem[]>> {
+    return readThroughCache(
+        ['recent', scope.kind, 'kr', 'ko', String(limit)],
+        SECONDS_PER_HOUR,
+        [MARKET_ARTICLE_CACHE_TAG],
+        async () => {
+            const rows = await new DrizzleMarketArticleRepository(
+                getDatabaseClient().db
+            ).listRecent(limit, scope);
+            return rows.length === 0 ? null : rows;
+        },
+        `recent kr ${scope.kind} articles fetch failed`
+    );
+}
+
+export const loadRecentKrArticlesStatic = cache((limit: number) =>
+    loadRecentKr(KR_CLOSE_KO_SCOPE, limit)
+);
+
+export const loadRecentKrPreopenArticlesStatic = cache((limit: number) =>
+    loadRecentKr(KR_PREOPEN_KO_SCOPE, limit)
+);
+
+/** 사이트맵·RSS용 색인 대상 한국 글(`scope`의 종류). `loadIndexableArticleEntriesStatic`과 같은 규칙이다. */
+function loadIndexableKr(
+    scope: MarketArticleScope,
+    sinceDate: string
+): Promise<MarketArticleLoad<MarketArticleIndexEntry[]>> {
+    return readThroughCache(
+        ['indexable', scope.kind, 'kr', 'ko', sinceDate],
+        SECONDS_PER_HOUR,
+        [MARKET_ARTICLE_CACHE_TAG],
+        async () => {
+            const rows = await new DrizzleMarketArticleRepository(
+                getDatabaseClient().db
+            ).listIndexableSince(sinceDate, scope);
+            return rows.length === 0 ? null : rows;
+        },
+        `indexable kr ${scope.kind} articles fetch failed`
+    );
+}
+
+export const loadIndexableKrArticleEntriesStatic = cache((sinceDate: string) =>
+    loadIndexableKr(KR_CLOSE_KO_SCOPE, sinceDate)
+);
+
+export const loadIndexableKrPreopenEntriesStatic = cache((sinceDate: string) =>
+    loadIndexableKr(KR_PREOPEN_KO_SCOPE, sinceDate)
 );

@@ -22,10 +22,14 @@ vi.mock('@/entities/signal-history/api', () => ({
 const marketArticles = vi.hoisted(() => ({
     load: vi.fn(),
     loadPreopen: vi.fn(),
+    loadKr: vi.fn(),
+    loadKrPreopen: vi.fn(),
 }));
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     loadIndexableArticleEntriesStatic: marketArticles.load,
     loadIndexablePreopenEntriesStatic: marketArticles.loadPreopen,
+    loadIndexableKrArticleEntriesStatic: marketArticles.loadKr,
+    loadIndexableKrPreopenEntriesStatic: marketArticles.loadKrPreopen,
 }));
 
 // 주요 이슈(`/market/issues/*`) 목록은 DB를 읽는다 — 이 파일은 정적 sitemap이 그 목록을 어떻게 쓰는지만 본다.
@@ -72,6 +76,8 @@ describe('GET /api/sitemap/static', () => {
         signalHubCounts.value = [];
         marketArticles.load.mockResolvedValue({ status: 'missing' });
         marketArticles.loadPreopen.mockResolvedValue({ status: 'missing' });
+        marketArticles.loadKr.mockResolvedValue({ status: 'missing' });
+        marketArticles.loadKrPreopen.mockResolvedValue({ status: 'missing' });
         marketIssues.load.mockResolvedValue({ status: 'missing' });
         marketExpectations.load.mockResolvedValue({ status: 'missing' });
     });
@@ -218,6 +224,74 @@ describe('GET /api/sitemap/static', () => {
             expect(entries[0]?.lastModified).toEqual(
                 new Date('2026-12-10T13:21:30.000Z')
             );
+        });
+
+        it('한국 마감·개장 전 글은 /kr/ 주소로 싣고 허브 lastmod는 가장 늦은 글이다', async () => {
+            mockBuildStaticEntries.mockReturnValue([]);
+            marketArticles.load.mockResolvedValue({
+                status: 'found',
+                value: ENTRIES,
+            });
+            marketArticles.loadKr.mockResolvedValue({
+                status: 'found',
+                value: [
+                    {
+                        kind: 'close',
+                        market: 'kr',
+                        slug: '2026-12-11',
+                        sessionDate: '2026-12-11',
+                        publishedAt: '2026-12-11T06:56:00.000Z',
+                        updatedAt: '2026-12-11T06:56:30.000Z',
+                    },
+                ],
+            });
+            marketArticles.loadKrPreopen.mockResolvedValue({
+                status: 'found',
+                value: [
+                    {
+                        kind: 'preopen',
+                        market: 'kr',
+                        slug: '2026-12-11',
+                        sessionDate: '2026-12-11',
+                        publishedAt: '2026-12-10T23:06:00.000Z',
+                        updatedAt: '2026-12-10T23:06:30.000Z',
+                    },
+                ],
+            });
+
+            await GET(mainHostRequest());
+
+            const entries = xmlEntries();
+            expect({
+                urls: entries.map(entry => entry.url),
+                hubLastModified: entries[0]?.lastModified,
+            }).toEqual({
+                urls: [
+                    'https://siglens.io/market/daily',
+                    'https://siglens.io/market/daily/us/2026-12-09',
+                    'https://siglens.io/market/daily/us/2026-12-08',
+                    'https://siglens.io/market/daily/kr/2026-12-11',
+                    'https://siglens.io/market/daily/kr/2026-12-11/preopen',
+                ],
+                hubLastModified: new Date('2026-12-11T06:56:30.000Z'),
+            });
+        });
+
+        it('한국 글 목록만 못 읽어도 미국 글은 그대로 싣는다', async () => {
+            mockBuildStaticEntries.mockReturnValue([]);
+            marketArticles.load.mockResolvedValue({
+                status: 'found',
+                value: ENTRIES,
+            });
+            marketArticles.loadKr.mockResolvedValue({ status: 'degraded' });
+
+            await GET(mainHostRequest());
+
+            expect(xmlEntries().map(entry => entry.url)).toEqual([
+                'https://siglens.io/market/daily',
+                'https://siglens.io/market/daily/us/2026-12-09',
+                'https://siglens.io/market/daily/us/2026-12-08',
+            ]);
         });
 
         it('최근 60일 창의 시작 날짜(UTC)로 목록을 읽는다', async () => {

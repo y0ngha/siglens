@@ -35,6 +35,7 @@ const PUBLISHER_REF = {
 
 function articleUrl(article: {
     kind: MarketArticleListItem['kind'];
+    market?: MarketArticleListItem['market'];
     slug: string;
 }): string {
     return `${SITE_URL}${marketDailyPathOf(article)}`;
@@ -43,7 +44,7 @@ function articleUrl(article: {
 /** 장 마감·장 시작 전 글 모두 이 필드만 읽는다(`data`의 모양과 무관). */
 type ArticleJsonLdSource = Pick<
     MarketArticleRecordOf<unknown>,
-    'kind' | 'title' | 'slug' | 'publishedAt' | 'updatedAt'
+    'kind' | 'market' | 'title' | 'slug' | 'publishedAt' | 'updatedAt'
 >;
 
 /**
@@ -80,7 +81,8 @@ export function buildMarketArticleJsonLd(
  */
 export function buildMarketDailyBreadcrumbJsonLd(
     hubTitle: string,
-    article?: Pick<ArticleJsonLdSource, 'kind' | 'title' | 'slug'>
+    article?: Pick<ArticleJsonLdSource, 'kind' | 'title' | 'slug'> &
+        Partial<Pick<ArticleJsonLdSource, 'market'>>
 ): Record<string, unknown> {
     const hub = { name: hubTitle, url: MARKET_DAILY_PATH };
     return buildBreadcrumbJsonLd(
@@ -100,10 +102,11 @@ export function buildMarketDailyBreadcrumbJsonLd(
 interface HubJsonLdInput {
     readonly name: string;
     readonly description: string;
-    readonly items: readonly Pick<
+    readonly items: readonly (Pick<
         MarketArticleListItem,
         'kind' | 'slug' | 'title' | 'status' | 'indexable'
-    >[];
+    > &
+        Partial<Pick<MarketArticleListItem, 'market'>>)[];
 }
 
 /**

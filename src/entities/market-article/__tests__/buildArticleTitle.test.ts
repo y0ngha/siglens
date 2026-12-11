@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 import {
     FLAT_CHANGE_THRESHOLD_PCT,
+    buildKrCloseTitle,
+    buildKrPreopenTitle,
     buildArticleTitle,
     buildPreopenTitle,
     describeChange,
@@ -245,5 +247,136 @@ describe('buildPreopenTitle', () => {
                 t
             )
         ).toBe('12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승');
+    });
+});
+
+describe('buildKrCloseTitle', () => {
+    const kospi = (change: string) =>
+        t('indexChange', { name: t('indexKospi'), change });
+    const kosdaq = (change: string) =>
+        t('indexChange', { name: t('indexKosdaq'), change });
+
+    it('날짜와 코스피·코스닥 등락을 제목에 넣는다', () => {
+        const title = buildKrCloseTitle(
+            {
+                sessionDate: '2026-12-11',
+                indices: [row('KQ11', -0.8044), row('KS11', 1.2012)],
+            },
+            t
+        );
+
+        expect(title).toBe(
+            t('krCloseWithTwo', {
+                date: date(12, 11),
+                first: kospi(t('up', { pct: '1.20' })),
+                second: kosdaq(t('down', { pct: '0.80' })),
+            })
+        );
+    });
+
+    it('카탈로그 문구는 `12월 11일 코스피 마감: 코스피 1.20% 상승, 코스닥 0.80% 하락`이다', () => {
+        const title = buildKrCloseTitle(
+            {
+                sessionDate: '2026-12-11',
+                indices: [row('KS11', 1.2012), row('KQ11', -0.8044)],
+            },
+            t
+        );
+
+        expect(title).toBe(
+            '12월 11일 코스피 마감: 코스피 1.20% 상승, 코스닥 0.80% 하락'
+        );
+    });
+
+    it('캐럿이 붙은 심볼도 같은 지수로 본다', () => {
+        const title = buildKrCloseTitle(
+            {
+                sessionDate: '2026-12-11',
+                indices: [row('^KS11', 1.2012), row('^KQ11', -0.8044)],
+            },
+            t
+        );
+
+        expect(title).toContain(kospi(t('up', { pct: '1.20' })));
+    });
+
+    it('코스닥 시세가 없으면 코스피 하나만 싣는다', () => {
+        expect(
+            buildKrCloseTitle(
+                { sessionDate: '2026-12-11', indices: [row('KS11', 0)] },
+                t
+            )
+        ).toBe(
+            t('krCloseWithOne', {
+                date: date(12, 11),
+                index: kospi(t('flat')),
+            })
+        );
+    });
+
+    it('두 지수 모두 없으면 날짜만 남긴다', () => {
+        expect(
+            buildKrCloseTitle({ sessionDate: '2026-12-11', indices: [] }, t)
+        ).toBe(t('krClose', { date: date(12, 11) }));
+    });
+
+    it('미국 지수 행은 제목에 쓰지 않는다', () => {
+        expect(
+            buildKrCloseTitle(
+                { sessionDate: '2026-12-11', indices: [row('GSPC', 1)] },
+                t
+            )
+        ).toBe(t('krClose', { date: date(12, 11) }));
+    });
+});
+
+describe('buildKrPreopenTitle', () => {
+    const overnight = (rows: QuoteRow[]) => ({
+        sessionDate: '2026-12-11',
+        usOvernight: {
+            sessionDate: '2026-12-10',
+            title: '12월 10일 미국 증시 마감',
+            path: '/market/daily/us/2026-12-10',
+            rows,
+        },
+    });
+
+    it('간밤 S&P 500과 나스닥의 등락을 싣는다', () => {
+        expect(
+            buildKrPreopenTitle(
+                overnight([row('GSPC', 0.3), row('IXIC', -0.45)]),
+                t
+            )
+        ).toBe(
+            t('krPreopenWithTwo', {
+                date: date(12, 11),
+                first: spx(t('up', { pct: '0.30' })),
+                second: ndx(t('down', { pct: '0.45' })),
+            })
+        );
+    });
+
+    it('한 지수만 있으면 하나만 싣는다', () => {
+        expect(buildKrPreopenTitle(overnight([row('IXIC', 0.2)]), t)).toBe(
+            t('krPreopenWithOne', {
+                date: date(12, 11),
+                index: ndx(t('up', { pct: '0.20' })),
+            })
+        );
+    });
+
+    it('다우만 있으면 제목에 올리지 않고 날짜만 남긴다', () => {
+        expect(buildKrPreopenTitle(overnight([row('DJI', 1)]), t)).toBe(
+            t('krPreopen', { date: date(12, 11) })
+        );
+    });
+
+    it('간밤 미국 장이 없으면 날짜만 남긴다', () => {
+        expect(
+            buildKrPreopenTitle(
+                { sessionDate: '2026-12-11', usOvernight: null },
+                t
+            )
+        ).toBe(t('krPreopen', { date: date(12, 11) }));
     });
 });

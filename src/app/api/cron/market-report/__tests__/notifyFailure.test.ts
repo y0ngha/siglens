@@ -65,6 +65,34 @@ describe('buildFailureMail', () => {
     });
 });
 
+describe('buildFailureMail: 한국 글', () => {
+    it('한국 마감 글은 한국 이름과 한국 로그 접두를 쓴다', () => {
+        const mail = buildFailureMail({ ...NOTICE, market: 'kr' });
+
+        expect(mail.text).toBe(
+            [
+                '2026-12-09 한국 장 마감 글: 시장 글을 만들다 실패했어요.',
+                '시도 1/2: Error',
+                '로그에서 [market-report-kr]를 찾아 보세요.',
+            ].join('\n')
+        );
+    });
+
+    it('한국 장 시작 전 글은 한국 장 시작 전 글이라고 쓴다', () => {
+        const mail = buildFailureMail({
+            ...NOTICE,
+            market: 'kr',
+            article: 'preopen',
+        });
+
+        expect(mail.text).toContain('2026-12-09 한국 장 시작 전 글:');
+    });
+
+    it('시장을 생략하면 미국 글로 쓴다', () => {
+        expect(buildFailureMail(NOTICE).text).toContain('미국 장 마감 글');
+    });
+});
+
 describe('notifyFailureOnce', () => {
     beforeEach(() => {
         vi.spyOn(console, 'log').mockImplementation(() => {});

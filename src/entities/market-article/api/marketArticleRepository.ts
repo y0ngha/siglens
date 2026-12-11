@@ -12,10 +12,14 @@ import {
     toArticleListItem,
     toArticleRecord,
     toIndexEntry,
+    toKrCloseArticleRecord,
+    toKrPreopenArticleRecord,
     toPreopenArticleRecord,
 } from '../lib/mapArticleRow';
 import {
     US_CLOSE_KO_SCOPE,
+    type KrCloseArticleRecord,
+    type KrPreopenArticleRecord,
     type MarketArticleIndexEntry,
     type MarketArticleKey,
     type MarketArticleListItem,
@@ -50,6 +54,10 @@ export interface MarketArticleRepository {
     findPreopenBySlug(
         key: Pick<MarketArticleKey, 'market' | 'slug' | 'locale'>
     ): Promise<PreopenArticleRecord | null>;
+    /** 한국 장 마감 글 한 건(`market: 'kr'`, `kind: 'close'`, 한국어). 없으면 `null`. 상태와 무관하게 돌려준다. */
+    findKrCloseBySlug(slug: string): Promise<KrCloseArticleRecord | null>;
+    /** 한국 장 시작 전 글 한 건(`market: 'kr'`, `kind: 'preopen'`, 한국어). 없으면 `null`. */
+    findKrPreopenBySlug(slug: string): Promise<KrPreopenArticleRecord | null>;
     /**
      * `sessionDate`보다 **앞선** 세션의 가장 최근 `published` 글. 전일 국채 금리처럼 "직전 발행분의 값"이 필요한
      * 수집 단계가 쓴다. 없으면 `null`.
@@ -140,6 +148,30 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
     ): Promise<PreopenArticleRecord | null> {
         const row = await this.selectByKey({ ...key, kind: 'preopen' });
         return row === undefined ? null : toPreopenArticleRecord(row);
+    }
+
+    async findKrCloseBySlug(
+        slug: string
+    ): Promise<KrCloseArticleRecord | null> {
+        const row = await this.selectByKey({
+            kind: 'close',
+            market: 'kr',
+            slug,
+            locale: 'ko',
+        });
+        return row === undefined ? null : toKrCloseArticleRecord(row);
+    }
+
+    async findKrPreopenBySlug(
+        slug: string
+    ): Promise<KrPreopenArticleRecord | null> {
+        const row = await this.selectByKey({
+            kind: 'preopen',
+            market: 'kr',
+            slug,
+            locale: 'ko',
+        });
+        return row === undefined ? null : toKrPreopenArticleRecord(row);
     }
 
     async findPreviousPublished(
@@ -241,6 +273,7 @@ export class DrizzleMarketArticleRepository implements MarketArticleRepository {
                 this.db
                     .select({
                         kind: marketArticles.kind,
+                        market: marketArticles.market,
                         slug: marketArticles.slug,
                         sessionDate: marketArticles.sessionDate,
                         publishedAt: marketArticles.publishedAt,

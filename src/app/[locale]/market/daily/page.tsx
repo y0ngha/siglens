@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { buildDailyMetadata } from '@/app/[locale]/market/daily/_lib/dailyMetadata';
 import {
+    loadRecentKrArticlesStatic,
+    loadRecentKrPreopenArticlesStatic,
     loadRecentMarketArticlesStatic,
     loadRecentPreopenArticlesStatic,
     MARKET_ARTICLE_LIST_LIMIT,
@@ -28,19 +30,24 @@ interface DailyHubRouteProps {
 }
 
 /**
- * 허브 목록: 장 마감 글과 장 시작 전 글을 합친다. 장 시작 전 글 목록은 없어도(스위치가 꺼져 있거나 아직 글이 없다) 허브가
- * 마감 글만으로 서므로, 그 쪽의 `missing`·`degraded`는 빈 목록으로 본다. 마감 글 쪽 상태가 허브의 상태다.
+ * 허브 목록: 미국·한국의 장 마감 글과 장 시작 전 글을 합친다. 일부 목록이 없어도(스위치가 꺼져 있거나 아직 글이 없다 =
+ * `missing`) 허브가 나머지 글로 서므로 그 목록은 빈 것으로 본다. 반대로 어느 한 목록이라도 **읽지 못했으면**(`degraded`)
+ * 허브 전체를 `degraded`로 본다 — 못 읽은 목록이 빠진 허브가 1시간 굳으면 한국 글이 그만큼 안 보이므로 재생성 주기를 짧게
+ * 건다. 읽기 실패(`degraded`)가 아닌 상태는 허브의 상태를 바꾸지 않는다.
  */
 async function loadHubItems() {
-    const [close, preopen] = await Promise.all([
+    const loads = await Promise.all([
         loadRecentMarketArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
         loadRecentPreopenArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
+        loadRecentKrArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
+        loadRecentKrPreopenArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
     ]);
     const items = mergeHubItems(
-        close.status === 'found' ? close.value : [],
-        preopen.status === 'found' ? preopen.value : []
+        ...loads.map(load => (load.status === 'found' ? load.value : []))
     );
-    return { status: close.status, items };
+    const [close] = loads;
+    const degraded = loads.some(load => load.status === 'degraded');
+    return { status: degraded ? ('degraded' as const) : close.status, items };
 }
 
 /**

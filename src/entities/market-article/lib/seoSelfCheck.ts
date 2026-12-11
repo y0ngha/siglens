@@ -4,6 +4,7 @@ import {
 } from '@/shared/config/marketArticle';
 import { copyLengthReasons, isTooSimilar } from '@/shared/lib/seoCopyCheck';
 import type {
+    KrPreopenSnapshotV1,
     MarketArticleNarrative,
     UsCloseSnapshotV1,
     UsPreopenSnapshotV1,
@@ -37,12 +38,13 @@ export interface SeoSelfCheckInput {
     description: string | null;
     narrative: MarketArticleNarrative | null;
     /**
-     * 점검할 표 스냅샷. 모양이 글 종류를 정한다: `futures`가 있으면 장 시작 전 글(단락 2개, 짧은 서술 하한), 아니면 장 마감 글이다.
-     * 종류를 따로 받지 않아 표와 기준이 어긋날 수 없다.
+     * 점검할 표 스냅샷. 모양이 글 종류를 정한다: `futures`(미국)나 `fx`만 있고 지수가 없는 모양(한국)이면 장 시작 전 글(단락 2개,
+     * 짧은 서술 하한), 아니면 장 마감 글이다. 종류를 따로 받지 않아 표와 기준이 어긋날 수 없다.
      */
     snapshot:
         | Pick<UsCloseSnapshotV1, 'indices' | 'sectors'>
-        | Pick<UsPreopenSnapshotV1, 'futures'>;
+        | Pick<UsPreopenSnapshotV1, 'futures'>
+        | Pick<KrPreopenSnapshotV1, 'fx' | 'usOvernight'>;
     /** 글 본문이 내보내는 내부 링크 수(경제·뉴스·종목). */
     internalLinkCount: number;
     /** `Article` JSON-LD의 필수 필드. 비어 있으면 구조화 데이터가 깨진다. */
@@ -70,6 +72,16 @@ function isFilled(value: string | null): boolean {
     return value !== null && value.trim() !== '';
 }
 
+/** 글이 보여 줄 표가 있는가. 미국 마감: 지수와 섹터, 미국 개장 전: 선물, 한국 개장 전: 환율이나 간밤 미국 지수. */
+function hasTablesOf(snapshot: SeoSelfCheckInput['snapshot']): boolean {
+    if ('indices' in snapshot)
+        return snapshot.indices.length > 0 && snapshot.sectors.length > 0;
+    if ('futures' in snapshot) return snapshot.futures.length > 0;
+    return (
+        snapshot.fx.length > 0 || (snapshot.usOvernight?.rows.length ?? 0) > 0
+    );
+}
+
 /**
  * 발행 직전 SEO 자가 점검(spec §14-5). 사람이 보지 않아도 나쁜 글이 색인 대상이 되지 않게 한다.
  * 하나라도 걸리면 `indexable: false`이고, 이유가 모두 담겨 운영자 메일에 간다. 순수 함수다.
@@ -77,7 +89,7 @@ function isFilled(value: string | null): boolean {
 export function seoSelfCheck(input: SeoSelfCheckInput): SeoSelfCheckResult {
     const reasons: SeoSelfCheckReason[] = [];
     const { snapshot } = input;
-    const isPreopen = 'futures' in snapshot;
+    const isPreopen = 'futures' in snapshot || !('indices' in snapshot);
     const minParagraphs = isPreopen ? MIN_PREOPEN_PARAGRAPHS : MIN_PARAGRAPHS;
     const minNarrativeChars = isPreopen
         ? MARKET_PREOPEN_MIN_NARRATIVE_CHARS
@@ -93,9 +105,7 @@ export function seoSelfCheck(input: SeoSelfCheckInput): SeoSelfCheckResult {
             reasons.push('narrative_too_short');
     }
 
-    const hasTables = isPreopen
-        ? snapshot.futures.length > 0
-        : snapshot.indices.length > 0 && snapshot.sectors.length > 0;
+    const hasTables = hasTablesOf(snapshot);
     if (!hasTables) reasons.push('no_tables');
     if (input.internalLinkCount < MIN_INTERNAL_LINKS)
         reasons.push('internal_links');

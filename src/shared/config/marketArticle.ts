@@ -89,3 +89,14 @@ export function isMarketReportEnabled(): boolean {
 export function isMarketReportNarrativeEnabled(): boolean {
     return isDefaultOnFlagEnabled(process.env.MARKET_REPORT_NARRATIVE_ENABLED);
 }
+
+/**
+ * 한국 장 마감·시작 전 글 크론(`/api/cron/market-report-kr`) 스위치. **기본 꺼짐** — `true`/`1`/`on`/`yes`만 켠다. 운영에서
+ * 실글을 확인한 뒤 켠다. 꺼져 있으면 크론은 락만 잡았다 풀고 아무것도 만들지 않는다. 미국 글 스위치(`MARKET_REPORT_ENABLED`)와
+ * 따로다 — 한쪽을 끄거나 켜도 다른 쪽은 그대로다. 서술(LLM) 킬 스위치(`MARKET_REPORT_NARRATIVE_ENABLED`)는 두 시장이 함께 쓴다.
+ */
+export function isMarketReportKrEnabled(): boolean {
+    const raw = process.env.MARKET_REPORT_KR_ENABLED?.trim().toLowerCase();
+    if (raw === undefined) return false;
+    return ['true', '1', 'on', 'yes'].includes(raw);
+}

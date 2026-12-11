@@ -1,0 +1,190 @@
+import 'server-only';
+import { getMarketSummary } from '@y0ngha/siglens-core';
+import { getTranslations } from 'next-intl/server';
+import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
+import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorLabels';
+import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
+import { revalidateMarketArticle } from '@/entities/market-article/api/marketArticleStaticCache';
+import { marketDailyKrArticlePath } from '@/entities/market-article/lib/articlePaths';
+import {
+    buildKrCloseTitle,
+    buildKrPreopenTitle,
+    type ArticleTitleTranslator,
+} from '@/entities/market-article/lib/buildArticleTitle';
+import { KR_CLOSE_KO_SCOPE } from '@/entities/market-article/model';
+import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
+import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNewsDigestCooldown';
+import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
+import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
+import { readLatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
+import { isIndexNowEnabled } from '@/shared/api/indexNow';
+import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
+import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
+import {
+    fetchNaverIndexInvestorFlow,
+    fetchNaverKospi200Futures,
+} from '@/shared/api/naver/naverIndexMarket';
+import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
+import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
+import { getDatabaseClient } from '@/shared/db/client';
+import { notifyOperator } from '@/shared/email/operatorNotifier';
+import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
+import { coreMarketWrapComposer } from '../market-report/coreMarketWrapComposer';
+import { dataOnlyComposer } from '../market-report/marketWrapComposer';
+import {
+    collectKrCloseSnapshot,
+    KR_FX_SYMBOL,
+    type KrCloseCollectDeps,
+    type KrQuotedSummary,
+} from './collectKrCloseSnapshot';
+import { collectKrPreopenSnapshot } from './collectKrPreopenSnapshot';
+import { toSnapshotUsOvernight } from './krUsOvernight';
+import { recordQuoteTimes } from './recordQuoteTimes';
+import type { KrMarketReportDeps } from './runKrMarketReport';
+
+/** 한국 시장 뉴스 적재 때 한 번에 AI로 보강할 기사 수(미국 글과 같다). */
+const INGEST_ANALYZE_LIMIT = 8;
+
+/** 환율 시세 심볼(야후). 대시보드 지수 `USDKRW`의 공급자 심볼과 같은 값이다. */
+const FX_PROVIDER_SYMBOL = (() => {
+    const fx = KR_DASHBOARD_SCOPE.indices.find(
+        index => index.symbol === KR_FX_SYMBOL
+    );
+    if (fx === undefined)
+        throw new Error('[market-report-kr] USDKRW missing from KR scope');
+    return fx.fmpSymbol;
+})();
+
+/** 전 거래일 마감 글을 찾는 범위(최근 몇 편 안에서 날짜가 앞선 발행 글). 휴장이 길어도 넉넉하다. */
+const PREVIOUS_CLOSE_LOOKBACK = 8;
+
+/** 코스피·코스닥의 그 거래일 투자자별 순매수. 한쪽이라도 못 읽으면 던진다(한 시장만 싣지 않는다). */
+const getKrInvestorFlows = (bizdate: string) =>
+    Promise.all([
+        fetchNaverIndexInvestorFlow('KOSPI', bizdate),
+        fetchNaverIndexInvestorFlow('KOSDAQ', bizdate),
+    ]);
+
+async function titleTranslator(): Promise<ArticleTitleTranslator> {
+    const t = await getTranslations({
+        locale: DEFAULT_LOCALE,
+        namespace: 'entities.market-article.title',
+    });
+    return t as ArticleTitleTranslator;
+}
+
+/**
+ * 실제 의존성을 엮는다. 호출될 때마다 새로 만든다(요청 사이에 상태를 공유하지 않는다). `closeOverrides`는 로컬 하네스가 지난
+ * 세션(과거 시세·뉴스)을 재현할 때 마감 수집의 출처를 바꾸는 자리다. 크론 라우트는 넘기지 않는다.
+ *
+ * 시세는 야후(KRX는 FMP 플랜에 없다), 뉴스는 네이버(`kr` 카테고리), 캘린더는 한국 경제 캘린더(`KR`)다. 간밤 미국 장은 같은
+ * 저장소의 직전 미국 마감 글에서 읽는다. 작성기는 미국 글과 같은 킬 스위치(`MARKET_REPORT_NARRATIVE_ENABLED`)를 따른다.
+ */
+export function createKrMarketReportDeps(
+    closeOverrides: Partial<KrCloseCollectDeps> = {}
+): KrMarketReportDeps {
+    const { db } = getDatabaseClient();
+    const repository = new DrizzleMarketArticleRepository(db);
+    const provider = marketDataProviderFor('kr');
+    const ingestKrNews = () =>
+        ingestMarketNewsCategory('kr', {
+            analyzeLimit: INGEST_ANALYZE_LIMIT,
+            logLabel: 'market-report-kr',
+        });
+    const readUsOvernight = async (sessionDate: string) =>
+        toSnapshotUsOvernight(
+            await repository.findPreviousPublished(sessionDate),
+            sessionDate
+        );
+    return {
+        repository,
+        collectClose: input =>
+            collectKrCloseSnapshot(input, {
+                ingestKrNews,
+                getMarketSummary: async (): Promise<KrQuotedSummary> => {
+                    const { provider: recording, quotedAtBySymbol } =
+                        recordQuoteTimes(provider);
+                    const summary = await getMarketSummary(
+                        recording,
+                        [...KR_DASHBOARD_SCOPE.indices],
+                        [...KR_DASHBOARD_SCOPE.sectorEtfs]
+                    );
+                    // 기록은 공급자 심볼(`^KS11`, `091160.KS`)로 쌓인다. 요약 행의 심볼(`KS11`)로 옮긴다.
+                    return {
+                        summary,
+                        quotedAtSec: Object.fromEntries([
+                            ...summary.indices.map(row => [
+                                row.symbol,
+                                quotedAtBySymbol.get(row.fmpSymbol),
+                            ]),
+                            ...summary.sectors.map(row => [
+                                row.symbol,
+                                quotedAtBySymbol.get(row.symbol),
+                            ]),
+                        ]),
+                    };
+                },
+                getInvestorFlows: getKrInvestorFlows,
+                getFutures: () => fetchNaverKospi200Futures(),
+                getCalendar: anchor =>
+                    getCalendarFromDb(anchor, 'KR', DEFAULT_LOCALE),
+                resolveEventLabels: events =>
+                    resolveIndicatorLabels(events, DEFAULT_LOCALE),
+                readBriefing: () =>
+                    readLatestMarketBriefing(KR_DASHBOARD_SCOPE),
+                readDigest: () =>
+                    readLatestMarketNewsDigest('kr', DEFAULT_LOCALE),
+                listKrNews: () =>
+                    getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
+                readUsOvernight,
+                ...closeOverrides,
+            }),
+        collectPreopen: input =>
+            collectKrPreopenSnapshot(input, {
+                ingestKrNews,
+                getFxQuote: () => provider.getQuote(FX_PROVIDER_SYMBOL),
+                getCalendar: anchor =>
+                    getCalendarFromDb(anchor, 'KR', DEFAULT_LOCALE),
+                resolveEventLabels: events =>
+                    resolveIndicatorLabels(events, DEFAULT_LOCALE),
+                listKrNews: () =>
+                    getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
+                readUsOvernight,
+                getInvestorFlows: getKrInvestorFlows,
+                getFutures: () => fetchNaverKospi200Futures(),
+                findPreviousClose: async sessionDate => {
+                    const recent = await repository.listRecent(
+                        PREVIOUS_CLOSE_LOOKBACK,
+                        KR_CLOSE_KO_SCOPE
+                    );
+                    const previous = recent.find(
+                        item =>
+                            item.status === 'published' &&
+                            item.sessionDate < sessionDate
+                    );
+                    return previous === undefined
+                        ? null
+                        : {
+                              sessionDate: previous.slug,
+                              title: previous.title,
+                              path: marketDailyKrArticlePath(previous.slug),
+                          };
+                },
+            }),
+        buildCloseTitle: async snapshot =>
+            buildKrCloseTitle(snapshot, await titleTranslator()),
+        buildPreopenTitle: async snapshot =>
+            buildKrPreopenTitle(snapshot, await titleTranslator()),
+        composer: isMarketReportNarrativeEnabled()
+            ? coreMarketWrapComposer
+            : dataOnlyComposer,
+        revalidate: (sessionDate, kind) =>
+            revalidateMarketArticle(sessionDate, kind, 'kr'),
+        // 운영 호스트에서만 제출한다(`isIndexNowEnabled`). 로컬·프리뷰는 대기열도 건드리지 않는다.
+        enqueueIndexNow: (entries, now) =>
+            isIndexNowEnabled()
+                ? enqueueIndexNow(entries, now)
+                : Promise.resolve(0),
+        notify: notifyOperator,
+    };
+}

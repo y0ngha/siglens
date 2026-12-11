@@ -476,6 +476,13 @@ export const ENV_REGISTRY = [
         note: 'Market-close article cron kill switch; unset = enabled, false/0/off/no turns it off (pages keep the last published article).',
     },
     {
+        name: 'MARKET_REPORT_KR_ENABLED',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Korean market-close and pre-open articles cron (/api/cron/market-report-kr) switch; unset = OFF (default off until verified in production), only true/1/on/yes turns it on. The U.S. articles are unaffected.',
+    },
+    {
         name: 'MARKET_REPORT_NARRATIVE_ENABLED',
         requirement: 'override',
         sources: ['ssm'],

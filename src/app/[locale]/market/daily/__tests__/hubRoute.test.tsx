@@ -1,6 +1,8 @@
 const mocks = vi.hoisted(() => ({
     loadRecentMarketArticlesStatic: vi.fn(),
     loadRecentPreopenArticlesStatic: vi.fn(),
+    loadRecentKrArticlesStatic: vi.fn(),
+    loadRecentKrPreopenArticlesStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
 }));
 
@@ -8,6 +10,8 @@ vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     MARKET_ARTICLE_LIST_LIMIT: 60,
     loadRecentMarketArticlesStatic: mocks.loadRecentMarketArticlesStatic,
     loadRecentPreopenArticlesStatic: mocks.loadRecentPreopenArticlesStatic,
+    loadRecentKrArticlesStatic: mocks.loadRecentKrArticlesStatic,
+    loadRecentKrPreopenArticlesStatic: mocks.loadRecentKrPreopenArticlesStatic,
 }));
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
@@ -19,8 +23,13 @@ vi.mock('@/views/market-daily/MarketDailyHubPage', () => ({
 
 import type { Metadata } from 'next';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { marketArticleListItem } from '@/__tests__/fixtures/marketArticleFixtures';
+import {
+    krCloseArticleDbRow,
+    krPreopenArticleDbRow,
+    marketArticleListItem,
+} from '@/__tests__/fixtures/marketArticleFixtures';
 import { collectJsonLdData } from '@/__tests__/utils/collectJsonLdData';
+import { toArticleListItem } from '@/entities/market-article/lib/mapArticleRow';
 import { RSS_FEED_URL } from '@/shared/config/rssFeed';
 import { SITE_URL } from '@/shared/lib/seo';
 import { MarketDailyHubPage } from '@/views/market-daily/MarketDailyHubPage';
@@ -73,6 +82,11 @@ beforeEach(() => {
     mocks.loadRecentPreopenArticlesStatic.mockResolvedValue({
         status: 'missing',
     });
+    // 한국 글도 기본으로 없다(스위치가 꺼져 있는 운영 상태).
+    mocks.loadRecentKrArticlesStatic.mockResolvedValue({ status: 'missing' });
+    mocks.loadRecentKrPreopenArticlesStatic.mockResolvedValue({
+        status: 'missing',
+    });
 });
 
 afterEach(() => {
@@ -88,7 +102,7 @@ describe('시장 글 허브 라우트', () => {
         expect(metadata.alternates?.types).toMatchObject({
             'application/rss+xml': RSS_FEED_URL,
         });
-        expect(metadata.title).toBe('미국 증시 시황');
+        expect(metadata.title).toBe('한국과 미국 증시 시황');
         expect(metadata.description).toBeTruthy();
     });
 
@@ -237,5 +251,128 @@ describe('시장 글 허브 라우트', () => {
             `${SITE_URL}/market/daily/us/2026-12-09`,
             `${SITE_URL}/market/daily/us/2026-12-09/preopen`,
         ]);
+    });
+
+    describe('한국 글', () => {
+        const KR_CLOSE = toArticleListItem(
+            krCloseArticleDbRow({
+                slug: '2026-12-10',
+                sessionDate: '2026-12-10',
+            })
+        );
+        const KR_PREOPEN = toArticleListItem(
+            krPreopenArticleDbRow({
+                slug: '2026-12-10',
+                sessionDate: '2026-12-10',
+            })
+        );
+
+        it('한국 마감·개장 전 글을 미국 글과 합쳐 날짜순으로 넘기고, 같은 날짜·종류면 한국 글이 먼저다', async () => {
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [KR_CLOSE],
+            });
+            mocks.loadRecentKrPreopenArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [KR_PREOPEN],
+            });
+
+            const tree = await MarketDailyHubRoute(params());
+
+            const items = (
+                find(tree, MarketDailyHubPage)?.props as {
+                    items: {
+                        kind: string;
+                        market: string;
+                        sessionDate: string;
+                    }[];
+                }
+            ).items;
+            expect(
+                items.map(
+                    item => `${item.sessionDate}:${item.market}:${item.kind}`
+                )
+            ).toEqual([
+                '2026-12-10:kr:close',
+                '2026-12-10:kr:preopen',
+                '2026-12-09:us:close',
+                '2026-12-08:us:close',
+            ]);
+        });
+
+        it('미국 마감 글이 없어도 색인 대상 한국 글만으로 허브는 index다', async () => {
+            load('missing');
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [KR_CLOSE],
+            });
+
+            const metadata = await generateMetadata(params());
+
+            expect(robotsOf(metadata)).toMatchObject({ index: true });
+        });
+
+        it('구조화 데이터 목록은 한국 글을 /kr/ 주소로 싣는다', async () => {
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [KR_CLOSE],
+            });
+            mocks.loadRecentKrPreopenArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [KR_PREOPEN],
+            });
+
+            const tree = await MarketDailyHubRoute(params());
+
+            const list = collectJsonLdData(tree)[0]?.mainEntity as {
+                itemListElement: { url: string }[];
+            };
+            expect(list.itemListElement.map(entry => entry.url)).toEqual([
+                `${SITE_URL}/market/daily/kr/2026-12-10`,
+                `${SITE_URL}/market/daily/kr/2026-12-10/preopen`,
+                `${SITE_URL}/market/daily/us/2026-12-09`,
+            ]);
+        });
+
+        it.each([
+            ['미국 장 시작 전', 'loadRecentPreopenArticlesStatic'],
+            ['한국 마감', 'loadRecentKrArticlesStatic'],
+            ['한국 장 시작 전', 'loadRecentKrPreopenArticlesStatic'],
+        ] as const)(
+            '%s 목록만 못 읽어도 허브 재생성 주기를 낮춘다',
+            async (_label, loader) => {
+                load('found', [marketArticleListItem({})]);
+                mocks[loader].mockResolvedValue({ status: 'degraded' });
+
+                await MarketDailyHubRoute(params());
+
+                expect(
+                    mocks.shortenRevalidateForRuntimeDegrade
+                ).toHaveBeenCalledTimes(1);
+            }
+        );
+
+        it('목록이 없을 뿐(missing) 못 읽은 것이 아니면 재생성 주기를 그대로 둔다', async () => {
+            load('found', [marketArticleListItem({})]);
+
+            await MarketDailyHubRoute(params());
+
+            expect(
+                mocks.shortenRevalidateForRuntimeDegrade
+            ).not.toHaveBeenCalled();
+        });
+
+        it('한국 글 목록을 못 읽어도 미국 글로 허브가 선다', async () => {
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'degraded',
+            });
+
+            const tree = await MarketDailyHubRoute(params());
+
+            expect(
+                (find(tree, MarketDailyHubPage)?.props as { items: unknown[] })
+                    .items
+            ).toHaveLength(2);
+        });
     });
 });

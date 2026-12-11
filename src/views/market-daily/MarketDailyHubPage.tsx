@@ -15,7 +15,7 @@ import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketAr
 
 interface MarketDailyHubPageProps {
     readonly locale: Locale;
-    /** 장 마감 글과 장 시작 전 글, 최신순. 비면 빈 화면이다. */
+    /** 미국·한국의 장 마감 글과 장 시작 전 글, 최신순. 비면 빈 화면이다. */
     readonly items: readonly MarketArticleListItem[];
 }
 
@@ -47,7 +47,7 @@ function itemCaption(item: MarketArticleListItem, t: HubTranslator): string {
 }
 
 /**
- * `/market/daily` — 최신 글(장 마감 또는 장 시작 전)과 지난 글 목록.
+ * `/market/daily` — 최신 글(미국·한국, 장 마감 또는 장 시작 전)과 지난 글 목록. 시장은 글 제목이 말한다(`미국 증시 마감`, `코스피 마감`).
  *
  * 화면의 한 가지는 "가장 최근 시황 읽기"라 최신 글을 카드로 앞에 두고 나머지는 날짜순 목록이다. 이 페이지에는 광고가
  * 없다(목록 화면이고 첫 화면 위에 두지 않기로 했다). 글이 하나도 없으면 한 문장과 `/market` 링크로 끝난다(`UX.md#UX-4`) —
@@ -129,7 +129,7 @@ export async function MarketDailyHubPage({
                                 <ul className="mt-3">
                                     {earlier.map(item => (
                                         <li
-                                            key={`${item.kind}:${item.slug}`}
+                                            key={`${item.market}:${item.kind}:${item.slug}`}
                                             className="border-t border-secondary-700 first:border-t-0"
                                         >
                                             <Link
