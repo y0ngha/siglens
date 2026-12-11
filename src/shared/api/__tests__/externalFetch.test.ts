@@ -185,6 +185,18 @@ describe('fetchExternalJson', () => {
         }
     );
 
+    it('정확히 500이어도 한 번 다시 부르고 두 번째 응답을 쓴다', async () => {
+        fetchSpy.mockResolvedValueOnce(new Response('', { status: 500 }));
+        fetchSpy.mockResolvedValueOnce(
+            new Response('{"a":2}', { status: 200 })
+        );
+
+        expect(
+            await fetchExternalJson({ ...REQUEST, retryOnceAfterMs: 1 })
+        ).toEqual({ ok: true, data: { a: 2 } });
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
     it('다시 부르기 전에 실패 응답의 본문을 놓아 준다', async () => {
         const cancel = vi.fn(async () => undefined);
         const failed = new Response('', { status: 503 });

@@ -811,8 +811,7 @@ export const HEADLINE_SETTLED_PCT = 99;
 
 /** 결과가 하나 이상 있고 최상위 결과가 아직 결론 나지 않았다(`HEADLINE_SETTLED_PCT` 미만). */
 function isOpenBars(bars: readonly OutcomeBarModel[]): boolean {
-    const top = topBar(bars);
-    return top !== null && top.pct < HEADLINE_SETTLED_PCT;
+    return (topBar(bars)?.pct ?? HEADLINE_SETTLED_PCT) < HEADLINE_SETTLED_PCT;
 }
 
 /** 첫 화면 카드가 읽을 수 있는 줄: 분포형이고 얇지 않으며 결과가 하나 이상 있고 아직 결론 나지 않았다. 얇은 시장은 결론처럼 읽히면 안 된다. */
