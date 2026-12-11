@@ -18,6 +18,8 @@ on:
 
 permissions:
     contents: read
+    # 옛 node_modules 캐시를 지운다(아래 Prune 스텝).
+    actions: write
 
 concurrency:
     group: deps-cache
@@ -35,7 +37,30 @@ jobs:
             - uses: actions/checkout@v4
 
             - name: Setup dependencies (${{ matrix.mode }})
+              id: deps
               uses: ./.github/actions/setup-deps
               with:
                   mode: ${{ matrix.mode }}
                   registry-token: ${{ secrets.SIGLENS_GITHUB_TOKEN }}
+
+            # 의존성이 바뀔 때마다 키가 하나씩 늘고(모드당 ~235MB), 안 쓰인 키도 7일 동안 남는다. master에는 이
+            # 모드의 최근 키 둘만 남긴다. 직전 키는 이번 변경 전에 갈라진 PR이 아직 읽으므로 남긴다.
+            - name: Prune old node_modules caches (${{ matrix.mode }})
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  CURRENT: ${{ steps.deps.outputs.key }}
+                  MODE: ${{ matrix.mode }}
+              run: |
+                  prefix="${CURRENT%%-"$MODE"-*}-${MODE}-"
+                  [ "$prefix" != "${CURRENT}-${MODE}-" ] || { echo "::error::unexpected key ${CURRENT}"; exit 1; }
+                  # 목록을 못 읽으면 지우지 않고 경고만 남긴다(캐시 저장은 이미 끝났다).
+                  if ! keys="$(gh cache list --repo "$GITHUB_REPOSITORY" --ref refs/heads/master --key "$prefix" \
+                      --sort created_at --order desc --limit 100 --json key --jq '.[].key')"; then
+                      echo "::warning::could not list caches for ${prefix}; old node_modules caches were not pruned"
+                      exit 0
+                  fi
+                  stale="$(printf '%s\n' "$keys" | grep -vxF -e "$CURRENT" -e '' | tail -n +2 || true)"
+                  for key in $stale; do
+                      echo "delete $key"
+                      gh cache delete "$key" --repo "$GITHUB_REPOSITORY" --ref refs/heads/master || true
+                  done

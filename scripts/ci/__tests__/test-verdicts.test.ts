@@ -16,6 +16,8 @@ import {
     fileVerdicts,
     parseArgs,
     plan,
+    PROJECT_SETUP_FILES,
+    projectOf,
     prune,
     readManifest,
     record,
@@ -49,7 +51,13 @@ beforeEach(() => {
     write('yarn.lock', 'lock-1');
     write('vitest.config.ts', 'config');
     write('vitest.setup.base.ts', "import './src/setupHelper';");
+    write('vitest.setup.node.ts', "import './vitest.setup.base';");
+    write(
+        'vitest.setup.dom.ts',
+        "import './vitest.setup.base';\nimport './src/domSetupHelper';"
+    );
     write('src/setupHelper.ts', 'export {};');
+    write('src/domSetupHelper.ts', 'export {};');
     write('src/shared/test-utils/nextIntlTestConfig.ts', '');
     write('src/__tests__/server-only-stub.ts', '');
     write('src/lib/a.ts', "import { b } from './b';");
@@ -117,6 +125,95 @@ describe('computeKeys', () => {
     it('셋업 closure가 파일시스템을 읽으면 모든 테스트를 캐시하지 않는다', () => {
         write('src/setupHelper.ts', "import fs from 'fs';");
         expect(keyOf('src/lib/__tests__/a.test.ts')).toBeNull();
+    });
+
+    it('dom 셋업만 바뀌면 node 테스트 키는 그대로이고 dom 테스트 키만 바뀐다', () => {
+        write('src/lib/__tests__/c.test.tsx', "import { a } from '../a';");
+        const nodeBefore = keyOf('src/lib/__tests__/a.test.ts');
+        const domBefore = keyOf('src/lib/__tests__/c.test.tsx');
+        expect(nodeBefore).not.toBeNull();
+        expect(domBefore).not.toBeNull();
+        write('src/domSetupHelper.ts', 'export const catalog = 2;');
+        expect(keyOf('src/lib/__tests__/a.test.ts')).toBe(nodeBefore);
+        expect(keyOf('src/lib/__tests__/c.test.tsx')).not.toBe(domBefore);
+    });
+
+    it('같은 closure라도 프로젝트가 다르면 키가 다르다', () => {
+        write('src/lib/__tests__/c.test.tsx', "import { a } from '../a';");
+        write('src/lib/__tests__/c.test.ts', "import { a } from '../a';");
+        expect(keyOf('src/lib/__tests__/c.test.tsx')).not.toBe(
+            keyOf('src/lib/__tests__/c.test.ts')
+        );
+    });
+
+    it('프로젝트 셋업 파일이 없으면 그 프로젝트의 테스트를 캐시하지 않는다', () => {
+        rmSync(path.join(root, 'vitest.setup.dom.ts'));
+        write('src/lib/__tests__/c.test.tsx', "import { a } from '../a';");
+        expect(keyOf('src/lib/__tests__/c.test.tsx')).toBeNull();
+        expect(keyOf('src/lib/__tests__/a.test.ts')).not.toBeNull();
+    });
+
+    it('closure가 next-intl을 import할 때만 next-intl/config 대체 모듈(카탈로그)이 키에 들어간다', () => {
+        write(
+            'src/lib/intl.ts',
+            "import { getTranslations } from 'next-intl/server';"
+        );
+        write('src/lib/__tests__/i.test.ts', "import '../intl';");
+        const intlBefore = keyOf('src/lib/__tests__/i.test.ts');
+        const plainBefore = keyOf('src/lib/__tests__/a.test.ts');
+        write(
+            'src/shared/test-utils/nextIntlTestConfig.ts',
+            "import ko from '../../../messages/ko.json';"
+        );
+        write('messages/ko.json', '{}');
+        const intlAfter = keyOf('src/lib/__tests__/i.test.ts');
+        expect(intlAfter).not.toBe(intlBefore);
+        expect(keyOf('src/lib/__tests__/a.test.ts')).toBe(plainBefore);
+        write('messages/ko.json', '{"a":1}');
+        expect(keyOf('src/lib/__tests__/i.test.ts')).not.toBe(intlAfter);
+    });
+
+    it('셋업 closure가 next-intl을 쓰면 그 프로젝트의 모든 키에 카탈로그가 들어간다', () => {
+        write(
+            'src/shared/test-utils/nextIntlTestConfig.ts',
+            "import ko from '../../../messages/ko.json';"
+        );
+        write('messages/ko.json', '{}');
+        write(
+            'src/domSetupHelper.ts',
+            "import { NextIntlClientProvider } from 'next-intl';"
+        );
+        write('src/lib/__tests__/c.test.tsx', "import { a } from '../a';");
+        const domBefore = keyOf('src/lib/__tests__/c.test.tsx');
+        const nodeBefore = keyOf('src/lib/__tests__/a.test.ts');
+        write('messages/ko.json', '{"a":1}');
+        expect(keyOf('src/lib/__tests__/c.test.tsx')).not.toBe(domBefore);
+        expect(keyOf('src/lib/__tests__/a.test.ts')).toBe(nodeBefore);
+    });
+});
+
+describe('projectOf', () => {
+    it('.tsx는 dom, 나머지는 node', () => {
+        expect(projectOf('src/x/__tests__/a.test.tsx')).toBe('dom');
+        expect(projectOf('src/x/__tests__/a.test.ts')).toBe('node');
+        expect(projectOf('cache-handler/__tests__/a.test.mjs')).toBe('node');
+    });
+
+    it('PROJECT_SETUP_FILES가 vitest.config.ts의 setupFiles와 같다', () => {
+        const config = readFileSync(
+            path.resolve(__dirname, '../../../vitest.config.ts'),
+            'utf8'
+        );
+        const setupOf = (name: string): string[] => {
+            const block = config.match(
+                new RegExp(`name: '${name}',[^}]*?setupFiles: \\[([^\\]]*)\\]`)
+            );
+            const files = block?.[1] ?? '';
+            return [...files.matchAll(/'\.\/([^']+)'/g)].map(m => m[1]);
+        };
+        expect(setupOf('node')).toEqual(PROJECT_SETUP_FILES.node);
+        expect(setupOf('dom')).toEqual(PROJECT_SETUP_FILES.dom);
+        expect(setupOf('dom-forks')).toEqual(PROJECT_SETUP_FILES.dom);
     });
 });
 
