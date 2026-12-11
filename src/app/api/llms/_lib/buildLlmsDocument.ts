@@ -14,9 +14,15 @@ import {
     type BacktestResultsFile,
 } from '@/entities/backtest-case/lib/resultsFileUrl';
 import { GUIDE_SEED_CATEGORIES } from '@/entities/guide/types';
-import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import {
+    MARKET_DAILY_PATH,
+    marketDailyPathOf,
+} from '@/entities/market-article/lib/articlePaths';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
-import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
+import {
+    MARKET_ISSUES_PATH,
+    marketIssuePath,
+} from '@/entities/market-issue/lib/issuePaths';
 import { BENCHMARK_PATH } from '@/shared/config/benchmark';
 import {
     FEAR_GREED_DATA_FORMATS,
@@ -26,7 +32,7 @@ import {
 } from '@/shared/config/fearGreedData';
 import { LLMS_TXT_PATH } from '@/shared/config/llmsTxt';
 import { DEVELOPERS_PATH } from '@/shared/config/publicApi';
-import { RSS_FEED_PATH } from '@/shared/config/rssFeed';
+import { MARKET_RSS_FEED_PATH, RSS_FEED_PATH } from '@/shared/config/rssFeed';
 import { GUIDE_PATH, guideCategoryPath } from '@/shared/lib/guidePaths';
 import {
     ABOUT_PATH,
@@ -61,6 +67,8 @@ export function llmsTargetUrl(
             return `${REPO_RAW_MASTER_BASE}/${target.repoPath}`;
         case 'marketIssue':
             return `${inputs.siteUrl}${marketIssuePath(target.slug)}`;
+        case 'marketArticle':
+            return `${inputs.siteUrl}${marketDailyPathOf({ kind: 'close', market: target.market, slug: target.slug })}`;
         case 'external':
             return target.url;
         default: {
@@ -183,6 +191,22 @@ function buildMainDocument(inputs: LlmsInputs): LlmsDocument {
         link(inputs, copy.market.us, mainPage('/market')),
         link(inputs, copy.market.kr, mainPage('/market/kr')),
         link(inputs, copy.market.marketDaily, mainPage(MARKET_DAILY_PATH)),
+        // 시장별 가장 최근 마감 글: 색인 대상 글만 호출부가 골라 넘긴다. 제목은 글 제목이고 설명은 시장마다 정해진 문구다.
+        ...inputs.latestCloseArticles.map(article =>
+            link(
+                inputs,
+                {
+                    title: article.title,
+                    note: copy.market.latestClose[article.market],
+                },
+                {
+                    kind: 'marketArticle',
+                    market: article.market,
+                    slug: article.slug,
+                }
+            )
+        ),
+        link(inputs, copy.market.marketIssues, mainPage(MARKET_ISSUES_PATH)),
         link(
             inputs,
             copy.market.marketExpectations,
@@ -217,6 +241,16 @@ function buildMainDocument(inputs: LlmsInputs): LlmsDocument {
                 mainPage(guideCategoryPath(category))
             )
         ),
+        // 시장 용어 해설은 감사를 통과한 글이 문턱 이상일 때만 색인 대상이다(사이트맵과 같은 판정). 아니면 허브가 noindex라 싣지 않는다.
+        ...(inputs.macroGuideIndexable
+            ? [
+                  link(
+                      inputs,
+                      copy.macroGuide,
+                      mainPage(guideCategoryPath('macro'))
+                  ),
+              ]
+            : []),
     ];
 
     const subscribe = [
@@ -224,6 +258,11 @@ function buildMainDocument(inputs: LlmsInputs): LlmsDocument {
             kind: 'rewrite',
             host: 'main',
             path: RSS_FEED_PATH,
+        }),
+        link(inputs, copy.marketRss, {
+            kind: 'rewrite',
+            host: 'main',
+            path: MARKET_RSS_FEED_PATH,
         }),
     ];
 

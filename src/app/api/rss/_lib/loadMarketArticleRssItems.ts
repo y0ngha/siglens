@@ -11,7 +11,12 @@ import { mergeHubItems } from '@/entities/market-article/lib/mergeHubItems';
 import { narrativeText } from '@/entities/market-article/lib/narrativeSimilarity';
 import type { MarketArticleListItem } from '@/entities/market-article/model';
 import type { RssItem } from '@/entities/rss-feed/model';
+import type { MarketArticleMarketValue } from '@/shared/db/constants';
 import { SITE_URL } from '@/shared/lib/seo';
+import {
+    marketFeedArticleMeta,
+    type MarketFeedMeta,
+} from '../marketFeedLabels';
 
 /** 피드에 싣는 글 수. 허브 목록(60건)과 같은 캐시 항목을 읽고 앞에서 자른다. */
 export const MARKET_ARTICLE_RSS_LIMIT = 30;
@@ -20,7 +25,8 @@ const GUID_HASH_LENGTH = 12;
 
 function toRssItem(
     article: MarketArticleListItem,
-    declaredUrls: ReadonlySet<string>
+    declaredUrls: ReadonlySet<string>,
+    withMeta: boolean
 ): RssItem | null {
     const { narrative, publishedAt } = article;
     // 피드는 색인 대상 글만 싣는다 — 사이트맵과 같은 술어(`published` + `indexable`)에 선언된 주소 대조까지.
@@ -40,6 +46,9 @@ function toRssItem(
         .update(narrativeText(narrative))
         .digest('hex')
         .slice(0, GUID_HASH_LENGTH);
+    const meta: MarketFeedMeta | null = withMeta
+        ? marketFeedArticleMeta(article)
+        : null;
     return {
         title: article.title,
         link,
@@ -50,7 +59,20 @@ function toRssItem(
             narrative.summary,
             ...narrative.paragraphs.map(paragraph => paragraph.body),
         ],
+        ...(meta === null
+            ? {}
+            : { categories: meta.categories, creator: meta.creator }),
     };
+}
+
+/** `loadMarketArticleRssItems`의 선택 입력. 생략하면 `/rss.xml`이 쓰는 모양(두 시장 30건, 분류·글쓴이 없음)이다. */
+export interface MarketArticleRssOptions {
+    /** 싣는 글 수 상한. 기본은 `MARKET_ARTICLE_RSS_LIMIT`. */
+    readonly limit?: number;
+    /** 한 시장의 글만. 생략하면 두 시장 모두. */
+    readonly market?: MarketArticleMarketValue;
+    /** 분류(`<category>`)와 글쓴이(`<dc:creator>`)를 붙인다. 시장 전용 피드가 켠다. */
+    readonly withMeta?: boolean;
 }
 
 /**
@@ -61,7 +83,12 @@ function toRssItem(
  * 정적 사이트맵이 선언한 주소만 싣는다(`declaredUrls`) — 색인 대상이 아닌 글을 구독 대상으로 내놓지 않는다.
  */
 export async function loadMarketArticleRssItems(
-    declaredUrls: ReadonlySet<string>
+    declaredUrls: ReadonlySet<string>,
+    {
+        limit = MARKET_ARTICLE_RSS_LIMIT,
+        market,
+        withMeta = false,
+    }: MarketArticleRssOptions = {}
 ): Promise<RssItem[]> {
     const [close, preopen, krClose, krPreopen] = await Promise.all([
         loadRecentMarketArticlesStatic(MARKET_ARTICLE_LIST_LIMIT),
@@ -77,9 +104,10 @@ export async function loadMarketArticleRssItems(
         krPreopen.status === 'found' ? krPreopen.value : []
     );
     return articles
+        .filter(article => market === undefined || article.market === market)
         .flatMap(article => {
-            const item = toRssItem(article, declaredUrls);
+            const item = toRssItem(article, declaredUrls, withMeta);
             return item === null ? [] : [item];
         })
-        .slice(0, MARKET_ARTICLE_RSS_LIMIT);
+        .slice(0, limit);
 }

@@ -7,6 +7,9 @@ const {
     findKrPreopenBySlug,
     listRecent,
     listIndexableSince,
+    findAdjacentIndexable,
+    listByDateRange,
+    listMonthCounts,
 } = vi.hoisted(() => ({
     getDatabaseClientMock: vi.fn(),
     isOfflineBuildMock: vi.fn(),
@@ -16,6 +19,9 @@ const {
     findKrPreopenBySlug: vi.fn(),
     listRecent: vi.fn(),
     listIndexableSince: vi.fn(),
+    findAdjacentIndexable: vi.fn(),
+    listByDateRange: vi.fn(),
+    listMonthCounts: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -34,6 +40,9 @@ vi.mock('../api/marketArticleRepository', () => ({
         findKrPreopenBySlug = findKrPreopenBySlug;
         listRecent = listRecent;
         listIndexableSince = listIndexableSince;
+        findAdjacentIndexable = findAdjacentIndexable;
+        listByDateRange = listByDateRange;
+        listMonthCounts = listMonthCounts;
     },
 }));
 // `unstable_cache`는 Next 요청 스코프 밖에서 쓸 수 없다 — 데이터 캐시의 JSON 저장만 흉내 내 통과시키고
@@ -71,8 +80,11 @@ import {
     loadIndexablePreopenEntriesStatic,
     loadKrMarketArticleStatic,
     loadKrMarketPreopenArticleStatic,
+    loadAdjacentArticlesStatic,
     loadLatestArticleLinkStatic,
     loadMarketArticleStatic,
+    loadMonthArticlesStatic,
+    loadMonthCountsStatic,
     loadMarketPreopenArticleStatic,
     loadRecentKrArticlesStatic,
     loadRecentKrPreopenArticlesStatic,
@@ -886,5 +898,166 @@ describe('loadIndexableKrArticleEntriesStatic', () => {
         await expect(
             loadIndexableKrArticleEntriesStatic('2026-10-14')
         ).resolves.toEqual({ status: 'missing' });
+    });
+});
+
+describe('loadAdjacentArticlesStatic', () => {
+    const SCOPE = { kind: 'close', market: 'us', locale: 'ko' } as const;
+    const ADJACENT = {
+        previous: {
+            kind: 'close' as const,
+            market: 'us' as const,
+            slug: '2026-12-08',
+            sessionDate: '2026-12-08',
+        },
+        next: null,
+    };
+
+    it('범위와 날짜로 이웃을 읽고 글 페이지와 같은 24시간 TTL·전체 태그를 쓴다', async () => {
+        findAdjacentIndexable.mockResolvedValue(ADJACENT);
+
+        await expect(
+            loadAdjacentArticlesStatic(SCOPE, '2026-12-09')
+        ).resolves.toEqual({ status: 'found', value: ADJACENT });
+
+        expect(findAdjacentIndexable).toHaveBeenCalledWith(SCOPE, '2026-12-09');
+        expect(unstableCacheCalls[0]).toEqual({
+            keyParts: [
+                'market-article',
+                'adjacent',
+                'close',
+                'us',
+                'ko',
+                '2026-12-09',
+                'rel-test-1',
+            ],
+            options: {
+                revalidate: SECONDS_PER_DAY,
+                tags: [MARKET_ARTICLE_CACHE_TAG],
+            },
+        });
+    });
+
+    it('이웃이 하나도 없어도 found다(링크 없음이라는 값이다)', async () => {
+        findAdjacentIndexable.mockResolvedValue({ previous: null, next: null });
+
+        await expect(
+            loadAdjacentArticlesStatic(SCOPE, '2026-12-10')
+        ).resolves.toEqual({
+            status: 'found',
+            value: { previous: null, next: null },
+        });
+    });
+
+    it('종류와 시장이 다르면 다른 캐시 키다', async () => {
+        findAdjacentIndexable.mockResolvedValue(ADJACENT);
+
+        await loadAdjacentArticlesStatic(
+            { kind: 'preopen', market: 'kr', locale: 'ko' },
+            '2026-12-11'
+        );
+
+        expect(unstableCacheCalls[0]?.keyParts).toContain('preopen');
+        expect(unstableCacheCalls[0]?.keyParts).toContain('kr');
+    });
+
+    it('DB 오류는 degraded이고 오프라인 빌드는 DB를 읽지 않는다', async () => {
+        findAdjacentIndexable.mockRejectedValue(new Error('db down'));
+        await expect(
+            loadAdjacentArticlesStatic(SCOPE, '2026-12-12')
+        ).resolves.toEqual({ status: 'degraded' });
+
+        isOfflineBuildMock.mockReturnValue(true);
+        findAdjacentIndexable.mockClear();
+        await expect(
+            loadAdjacentArticlesStatic(SCOPE, '2026-12-13')
+        ).resolves.toEqual({ status: 'degraded' });
+        expect(findAdjacentIndexable).not.toHaveBeenCalled();
+    });
+});
+
+describe('loadMonthArticlesStatic', () => {
+    it('그 달의 범위(다음 달 첫날 미포함)로 읽고 키에 시장과 달이 들어간다', async () => {
+        listByDateRange.mockResolvedValue([LIST_ITEM]);
+
+        await expect(loadMonthArticlesStatic('us', 2026, 12)).resolves.toEqual({
+            status: 'found',
+            value: [LIST_ITEM],
+        });
+
+        expect(listByDateRange).toHaveBeenCalledWith(
+            'us',
+            '2026-12-01',
+            '2027-01-01'
+        );
+        expect(unstableCacheCalls[0]).toEqual({
+            keyParts: [
+                'market-article',
+                'month',
+                'us',
+                'ko',
+                '2026-12',
+                'rel-test-1',
+            ],
+            options: {
+                revalidate: SECONDS_PER_HOUR,
+                tags: [MARKET_ARTICLE_CACHE_TAG],
+            },
+        });
+    });
+
+    it('글이 하나도 없는 달은 missing이다', async () => {
+        listByDateRange.mockResolvedValue([]);
+
+        await expect(loadMonthArticlesStatic('kr', 2027, 3)).resolves.toEqual({
+            status: 'missing',
+        });
+    });
+
+    it('DB 오류는 degraded다', async () => {
+        listByDateRange.mockRejectedValue(new Error('db down'));
+
+        await expect(loadMonthArticlesStatic('us', 2027, 4)).resolves.toEqual({
+            status: 'degraded',
+        });
+    });
+});
+
+describe('loadMonthCountsStatic', () => {
+    it('시장별 달 목록을 읽고 1시간 TTL이다', async () => {
+        const counts = [
+            {
+                month: '2026-12',
+                total: 3,
+                indexable: 2,
+                lastChangedAt: '2026-12-11T00:00:00.000Z',
+            },
+        ];
+        listMonthCounts.mockResolvedValue(counts);
+
+        await expect(loadMonthCountsStatic('kr')).resolves.toEqual({
+            status: 'found',
+            value: counts,
+        });
+
+        expect(listMonthCounts).toHaveBeenCalledWith('kr');
+        expect(unstableCacheCalls[0]?.keyParts).toEqual([
+            'market-article',
+            'month-counts',
+            'kr',
+            'ko',
+            'rel-test-1',
+        ]);
+        expect(unstableCacheCalls[0]?.options.revalidate).toBe(
+            SECONDS_PER_HOUR
+        );
+    });
+
+    it('글이 하나도 없으면 missing이다', async () => {
+        listMonthCounts.mockResolvedValue([]);
+
+        await expect(loadMonthCountsStatic('us')).resolves.toEqual({
+            status: 'missing',
+        });
     });
 });

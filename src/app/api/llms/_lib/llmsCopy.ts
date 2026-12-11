@@ -137,6 +137,14 @@ export const MAIN_COPY = {
             title: '엔비디아 종목 페이지',
             note: '종목 페이지 주소는 사이트 주소 뒤에 종목 코드를 붙인 형태입니다',
         },
+        latestClose: {
+            us: '가장 최근에 올라온 미국 증시 마감 시황',
+            kr: '가장 최근에 올라온 코스피 마감 시황',
+        },
+        marketIssues: {
+            title: '시장을 움직인 주요 이슈',
+            note: '지금 이어지는 이슈와 최근 이슈, 월별 지난 이슈의 경과와 시장 지표의 반응',
+        },
         samsung: {
             title: '삼성전자 종목 페이지',
             note: '한국 종목 코드에는 코스피 .KS, 코스닥 .KQ가 붙습니다',
@@ -168,6 +176,14 @@ export const MAIN_COPY = {
             note: '차트 분석에 쓰는 전략과 이론 용어',
         },
     } satisfies Record<GuideSeedCategory, { title: string; note: string }>,
+    macroGuide: {
+        title: '시장 용어 해설',
+        note: '금리, 물가, 고용 같은 경제 용어의 뜻과 지표를 읽는 법',
+    },
+    marketRss: {
+        title: '증시 시황 RSS',
+        note: '한국과 미국 증시 시황, 주요 이슈, 시장 용어 해설의 최신 글',
+    },
     rss: {
         title: '시장 브리핑 RSS',
         note: '미국과 한국 시장 브리핑, 거시 경제 브리핑, 뉴스 요약, 한국과 미국 증시 시황의 최신 글',

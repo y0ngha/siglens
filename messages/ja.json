@@ -328,6 +328,9 @@
                 "hubDescription": "韓国と米国の株式市場の寄り付き前と終値後の市況をまとめています。取引開始前は昨夜の米国市場と為替、株価指数先物と今日の予定を、取引終了後はKOSPIとKOSDAQ、ニューヨーク市場とナスダック、セクター、為替や米国債利回りの動きを整理し、過去の市況も一か所で確認できます。",
                 "krArticleDescriptionDataOnly": "{date}の韓国株終値の相場表です。KOSPIとKOSDAQがどう引けたかを、指数とセクターの騰落率、ウォン/ドル為替レートの表にまとめました。解説なしで数値のみを掲載し、次の取引日に発表される経済指標の予定も確認できます。",
                 "krPreopenDescriptionDataOnly": "{date}の韓国株の寄り付き前の相場表です。昨夜の米国主要指数がどう引けたかと、ウォン/ドル為替レートが前日終値と比べてどう推移しているかを表にまとめました。解説なしで数値のみを掲載し、今日発表される経済指標の予定も確認できます。",
+                "marketHubDescriptionKr": "KOSPIとKOSDAQがどのように終わったかを、日付ごとにまとめています。取引終了後の終値まとめと取引開始前の寄り付き前の市況を、月別の過去分とあわせて一か所で確認できます。",
+                "marketHubDescriptionUs": "ニューヨーク市場とナスダックがどのように終わったかを、日付ごとにまとめています。取引終了後の終値まとめと取引開始前の寄り付き前の市況を、月別の過去分とあわせて一か所で確認できます。",
+                "monthDescription": "{year}年{month}月の{market}の終値まとめと寄り付き前の市況を日付順にまとめています。指数やセクターの騰落率、為替の動きを日ごとに選んで読めます。",
                 "preopenDescriptionDataOnly": "{date}の米国株の寄り付き前の相場表です。S&P 500やナスダック100などの株価指数先物が前営業日の清算価格と比べてどう推移しているかを表にまとめました。解説なしで数値のみを掲載し、今日発表される経済指標や決算の予定も確認できます。"
             },
             "error": {
@@ -349,6 +352,8 @@
                 "titleNoFact": "市場の期待：金利、物価、市場の見通し（{asOfMonth}月{asOfDay}日時点）"
             },
             "issues": {
+                "indexDescription": "米国と韓国の市場に影響を与えたイシューの経過と主要な市場指標の反応を、記事の流れとともにまとめています。いま続いているイシューと直近2か月のイシュー、月別の過去のイシューも一か所で確認できます。",
+                "monthDescription": "{year}年{month}月に初めて報じられた米国と韓国の市場の主要イシューをまとめています。イシューごとに主要な市場指標の反応と記事の流れを整理しています。",
                 "title": "{title}：市場の反応と経過（{date}時点）",
                 "descriptionFallback": "市場に影響を与えたイシューの経過と主要な市場指標の反応を、記事の流れとともにまとめています。",
                 "degradedTitle": "主要イシュー"
@@ -3035,6 +3040,11 @@
             }
         },
         "market-daily": {
+            "adjacentLabel": "前後の市況",
+            "adjacentNextClose": "次の終値まとめ",
+            "adjacentNextPreopen": "次の寄り付き前の市況",
+            "adjacentPreviousClose": "前の終値まとめ",
+            "adjacentPreviousPreopen": "前の寄り付き前の市況",
             "askEvent": "{event}の発表が市場にとってどんな意味か教えて",
             "askFomc": "次のFOMCの金利決定について、市場の確率はどうなっていますか？",
             "askPremarketMover": "プレマーケットで大きく動いた{name}のニュースを教えて",
@@ -3087,6 +3097,7 @@
             "hubItemPreopen": "{date}、寄り付き前",
             "hubItemPreopenDataOnly": "{date}、寄り付き前、相場表のみ",
             "hubListHeading": "過去の市況",
+            "hubMarketsHeading": "市場別の市況",
             "hubTitle": "韓国と米国の株式市況",
             "indicesHeading": "指数",
             "investorFlowsCaption": "KOSPIとKOSDAQの外国人、機関、個人の純買い金額(億ウォン)",
@@ -3107,9 +3118,19 @@
             "linkNews": "市場ニュースを見る",
             "linkPreviousClose": "前営業日の終値まとめを見る",
             "linksLabel": "関連ページ",
+            "marketHubEmptyLink": "韓国と米国の株式市況を見る",
+            "marketHubIntro": "{market}の終値まとめと寄り付き前の市況を、新しい順にまとめています。",
+            "marketHubMonthsHeading": "月別の市況",
+            "marketHubTitle": "{market}の終値まとめ",
             "marketKosdaq": "KOSDAQ",
             "marketKospi": "KOSPI",
+            "marketNameKr": "KOSPI市場",
+            "marketNameUs": "米国株式市場",
             "missingNote": "取得できなかったデータは表から除いています。",
+            "monthBackLink": "{market}の市況一覧を見る",
+            "monthIntro": "{year}年{month}月に公開した{market}の終値まとめと寄り付き前の市況です。",
+            "monthLinkLabel": "{year}年{month}月",
+            "monthTitle": "{year}年{month}月の{market}終値まとめ",
             "nextEconomicHeading": "経済指標の発表",
             "nextHeading": "次の取引日の予定",
             "nextIntro": "{date}の米国市場で予定されている内容です。",
@@ -3187,6 +3208,19 @@
             "askMacro": "次の物価と雇用の発表について、予想はどうなっていますか？",
             "breadcrumbMarket": "市場分析",
             "breadcrumbIssues": "主要イシュー",
+            "indexActiveHeading": "いま続いているイシュー",
+            "indexEmpty": "まだ公開されたイシューがありません。",
+            "indexEmptyLink": "今日の米国市場を見る",
+            "indexIntro": "米国と韓国の市場指標を大きく動かしたイシューを、記事の流れとともにまとめています。",
+            "indexMonthsHeading": "月別の過去のイシュー",
+            "indexRecentHeading": "直近2か月のイシュー",
+            "indexTitle": "市場を動かした主要イシュー",
+            "marketHeadingUs": "米国市場のイシュー",
+            "marketHeadingKr": "韓国市場のイシュー",
+            "monthBackLink": "主要イシューをすべて見る",
+            "monthIntro": "{year}年{month}月に初めて報じられた米国と韓国の市場のイシューをまとめています。",
+            "monthLinkLabel": "{year}年{month}月",
+            "monthTitle": "{year}年{month}月に市場を動かした主要イシュー",
             "updatedAt": "{time}時点",
             "aiNote": "AIが下の記事をもとにまとめました。投資の参考情報です。",
             "explainerHeading": "公式文書で詳しく見る",
@@ -6625,7 +6659,8 @@
         },
         "market-issues": {
             "strip": {
-                "heading": "いま市場を動かしているイシュー"
+                "heading": "いま市場を動かしているイシュー",
+                "viewAll": "主要イシューをすべて見る"
             }
         },
         "market-fear-greed": {

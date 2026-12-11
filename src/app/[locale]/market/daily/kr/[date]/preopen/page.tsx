@@ -4,13 +4,16 @@ import {
     articleSeoDescription,
     buildDailyMetadata,
 } from '@/app/[locale]/market/daily/_lib/dailyMetadata';
+import { resolveAdjacent } from '@/app/[locale]/market/daily/_lib/resolveAdjacent';
 import { resolveKrPreopenArticle } from '@/app/[locale]/market/daily/_lib/resolveArticle';
 import { resolveRelatedGuides } from '@/app/[locale]/market/daily/_lib/resolveRelatedGuides';
 import { marketDailyKrPreopenPath } from '@/entities/market-article/lib/articlePaths';
 import { isArticleIndexable } from '@/entities/market-article/lib/isArticleIndexable';
+import { KR_PREOPEN_KO_SCOPE } from '@/entities/market-article/model';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
+import { withMarketRssLink } from '@/shared/lib/withMarketRssLink';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import {
     buildMarketArticleJsonLd,
@@ -59,20 +62,26 @@ export async function generateMetadata({
         });
     }
     const { article } = resolved;
-    return buildDailyMetadata({
+    const index = isArticleIndexable(article);
+    // 시장 전용 RSS 발견 링크(`/rss/market.xml`)는 색인 대상 한국어 화면에만 건다.
+    return withMarketRssLink(
+        buildDailyMetadata({
+            locale,
+            path: marketDailyKrPreopenPath(article.slug),
+            title: article.title,
+            description: articleSeoDescription(article, date =>
+                tSeo('krPreopenDescriptionDataOnly', { date })
+            ),
+            index,
+            type: 'article',
+            articleTimes: {
+                publishedAt: article.publishedAt,
+                updatedAt: article.updatedAt,
+            },
+        }),
         locale,
-        path: marketDailyKrPreopenPath(article.slug),
-        title: article.title,
-        description: articleSeoDescription(article, date =>
-            tSeo('krPreopenDescriptionDataOnly', { date })
-        ),
-        index: isArticleIndexable(article),
-        type: 'article',
-        articleTimes: {
-            publishedAt: article.publishedAt,
-            updatedAt: article.updatedAt,
-        },
-    });
+        index
+    );
 }
 
 /** 한국 증시 개장 전 글 — 글이 없으면 404, 읽지 못했으면 안내, 있으면 본문. 구조화 데이터는 색인 대상 글에만, 한국어 화면에만 낸다. */
@@ -88,7 +97,7 @@ export default async function MarketDailyKrPreopenRoute({
     }
     const { article } = resolved;
 
-    const [t, tSeo, relatedGuides] = await Promise.all([
+    const [t, tSeo, relatedGuides, adjacent] = await Promise.all([
         getTranslations({
             locale: DEFAULT_LOCALE,
             namespace: 'views.market-daily',
@@ -99,6 +108,8 @@ export default async function MarketDailyKrPreopenRoute({
         }),
         // 오늘 일정의 지표 이름이 맞는 용어 해설(공개된 것만, 24시간 데이터 캐시).
         resolveRelatedGuides(article.data.today.economic),
+        // 같은 시장·같은 종류의 이전·다음 글(색인 대상만). 읽지 못했으면 링크만 빠진다.
+        resolveAdjacent(KR_PREOPEN_KO_SCOPE, article.sessionDate),
     ]);
     const emitJsonLd = locale === DEFAULT_LOCALE && isArticleIndexable(article);
     return (
@@ -125,6 +136,7 @@ export default async function MarketDailyKrPreopenRoute({
                 locale={locale}
                 article={article}
                 relatedGuides={relatedGuides}
+                adjacent={adjacent}
             />
         </>
     );

@@ -5,6 +5,10 @@ import {
 } from '@/app/api/llms/_lib/constants';
 import { llmsInputs } from '@/app/api/llms/_lib/llmsInputs';
 import { loadLlmsIssues } from '@/app/api/llms/_lib/loadLlmsIssues';
+import {
+    loadLlmsLatestCloseArticles,
+    loadLlmsMacroGuideIndexable,
+} from '@/app/api/llms/_lib/loadLlmsMarket';
 import type { LlmsHost } from '@/app/api/llms/_lib/model';
 import { renderLlmsTxt } from '@/app/api/llms/_lib/renderLlmsTxt';
 import { isAiHost } from '@/shared/config/aiHost';
@@ -18,10 +22,24 @@ export async function GET(request: Request): Promise<Response> {
     const host: LlmsHost = isAiHost(request.headers.get('host'))
         ? 'ai'
         : 'main';
-    // ai 호스트 본문에는 이슈 구역이 없다 — 읽지 않는다.
-    const activeIssues = host === 'main' ? await loadLlmsIssues() : [];
+    // ai 호스트 본문에는 시장 콘텐츠(이슈, 최근 마감 글, 시장 용어 해설)가 없다 — 읽지 않는다.
+    const [activeIssues, latestCloseArticles, macroGuideIndexable] =
+        host === 'main'
+            ? await Promise.all([
+                  loadLlmsIssues(),
+                  loadLlmsLatestCloseArticles(),
+                  loadLlmsMacroGuideIndexable(),
+              ])
+            : [[], [], false];
     const body = renderLlmsTxt(
-        buildLlmsDocument(host, llmsInputs(activeIssues))
+        buildLlmsDocument(
+            host,
+            llmsInputs({
+                activeIssues,
+                latestCloseArticles,
+                macroGuideIndexable,
+            })
+        )
     );
     return new Response(body, {
         headers: {

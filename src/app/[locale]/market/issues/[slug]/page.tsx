@@ -13,6 +13,7 @@ import { isIssueIndexable } from '@/entities/market-issue/lib/issueVisibility';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
+import { withMarketRssLink } from '@/shared/lib/withMarketRssLink';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import {
     buildMarketIssueBreadcrumbJsonLd,
@@ -60,17 +61,23 @@ export async function generateMetadata({
     }
     const { issue } = resolved.data;
     const seo = await buildIssueSeo(issue);
-    return buildIssueMetadata({
+    const index = isIssueIndexable(issue);
+    // 시장 전용 RSS 발견 링크(`/rss/market.xml`)는 색인 대상 한국어 화면에만 건다. 이슈마다 항목이 하나다.
+    return withMarketRssLink(
+        buildIssueMetadata({
+            locale,
+            slug,
+            title: seo.title,
+            description: seo.description,
+            index,
+            articleTimes: {
+                publishedTime: issuePublishedAt(issue),
+                modifiedTime: issueModifiedAt(issue),
+            },
+        }),
         locale,
-        slug,
-        title: seo.title,
-        description: seo.description,
-        index: isIssueIndexable(issue),
-        articleTimes: {
-            publishedTime: issuePublishedAt(issue),
-            modifiedTime: issueModifiedAt(issue),
-        },
-    });
+        index
+    );
 }
 
 /**

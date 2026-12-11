@@ -5,6 +5,7 @@ const {
     listIssueArticles,
     listActivePublic,
     listPublicSince,
+    listPublicFirstSeenBetween,
     listPublicSlugs,
 } = vi.hoisted(() => ({
     getDatabaseClientMock: vi.fn(),
@@ -13,6 +14,7 @@ const {
     listIssueArticles: vi.fn(),
     listActivePublic: vi.fn(),
     listPublicSince: vi.fn(),
+    listPublicFirstSeenBetween: vi.fn(),
     listPublicSlugs: vi.fn(),
 }));
 
@@ -30,6 +32,7 @@ vi.mock('../api/marketIssueRepository', () => ({
         listIssueArticles = listIssueArticles;
         listActivePublic = listActivePublic;
         listPublicSince = listPublicSince;
+        listPublicFirstSeenBetween = listPublicFirstSeenBetween;
         listPublicSlugs = listPublicSlugs;
     },
 }));
@@ -63,13 +66,20 @@ import {
     timelineArticles,
     unbriefedIssueRecord,
 } from '@/__tests__/fixtures/marketIssueFixtures';
-import { SECONDS_PER_DAY, SECONDS_PER_QUARTER_DAY } from '@/shared/config/time';
 import {
+    SECONDS_PER_DAY,
+    SECONDS_PER_HOUR,
+    SECONDS_PER_QUARTER_DAY,
+} from '@/shared/config/time';
+import {
+    ISSUE_LIST_CACHE_SECONDS,
     MARKET_ISSUE_PAGE_CACHE_SECONDS,
     loadActiveIssueSummaries,
     loadActiveIssuesStatic,
     loadIssuePageStatic,
+    loadIssueMonthStatic,
     loadIssueSitemapItemsStatic,
+    loadPublicIssueListStatic,
     loadPublicIssueSlugSet,
     loadPublicIssueSlugsStatic,
     revalidateMarketIssue,
@@ -326,7 +336,11 @@ describe('loadIssueSitemapItemsStatic', () => {
         expect(load).toEqual({
             status: 'found',
             value: [
-                { slug: 'ok-20261210', lastSeen: '2026-12-10T15:40:00.000Z' },
+                {
+                    slug: 'ok-20261210',
+                    lastSeen: '2026-12-10T15:40:00.000Z',
+                    modifiedAt: '2026-12-10T15:40:00.000Z',
+                },
             ],
         });
         expect(unstableCacheCalls[0]?.keyParts).toContain('2026-09-11');
@@ -384,5 +398,128 @@ describe('시장별 읽기: 한국 이슈가 미국 화면에 오르지 않는�
         );
         expect(unstableCacheCalls[0]?.keyParts).toContain('kr');
         expect(unstableCacheCalls[1]?.keyParts).toContain('kr');
+    });
+});
+
+describe('loadPublicIssueListStatic', () => {
+    it('한 시장의 공개 이슈를 가벼운 목록으로 읽고 시장을 붙이며 목록 태그·1시간 수명으로 캐시한다', async () => {
+        listPublicSince.mockResolvedValue([
+            issueRecord(),
+            issueRecord({ slug: 'b-20261209', articleCount: 4 }),
+        ]);
+
+        const load = await loadPublicIssueListStatic('kr');
+
+        expect(load.status).toBe('found');
+        if (load.status !== 'found') return;
+        expect(
+            load.value.map(item => [item.slug, item.market, item.indexable])
+        ).toEqual([
+            [ISSUE_SLUG, 'kr', true],
+            ['b-20261209', 'kr', false],
+        ]);
+        expect(load.value[0]).not.toHaveProperty('verification');
+        expect(unstableCacheCalls[0]).toMatchObject({
+            keyParts: ['market-issues', 'list', 'kr', '1000', 'rel-test-1'],
+            options: {
+                revalidate: ISSUE_LIST_CACHE_SECONDS,
+                tags: [MARKET_ISSUES_CACHE_TAG],
+            },
+        });
+        expect(listPublicSince).toHaveBeenCalledWith('kr', new Date(0), 1000);
+    });
+
+    it('시장마다 따로 읽고 캐시 키가 갈린다(한국 이슈가 미국 목록에 오르지 않는다)', async () => {
+        listPublicSince.mockResolvedValue([]);
+
+        await loadPublicIssueListStatic('us');
+        await loadPublicIssueListStatic('kr');
+
+        expect(listPublicSince.mock.calls.map(call => call[0])).toEqual([
+            'us',
+            'kr',
+        ]);
+        expect(unstableCacheCalls[0]?.keyParts).not.toEqual(
+            unstableCacheCalls[1]?.keyParts
+        );
+    });
+
+    it('미검증 행은 저장소가 잘못 줘도 목록에 오르지 않는다', async () => {
+        listPublicSince.mockResolvedValue([unbriefedIssueRecord()]);
+
+        await expect(loadPublicIssueListStatic('us')).resolves.toEqual({
+            status: 'found',
+            value: [],
+        });
+    });
+
+    it('수명은 이슈 목록 페이지의 revalidate(3600)와 같다', () => {
+        expect(ISSUE_LIST_CACHE_SECONDS).toBe(SECONDS_PER_HOUR);
+    });
+
+    it('DB 오류는 degraded다', async () => {
+        listPublicSince.mockRejectedValue(new Error('db down'));
+
+        await expect(loadPublicIssueListStatic('us')).resolves.toEqual({
+            status: 'degraded',
+        });
+    });
+});
+
+describe('loadIssueMonthStatic', () => {
+    it('목록의 상한과 무관하게 그 달의 범위(UTC, 처음 보도된 시각)를 직접 읽는다', async () => {
+        listPublicFirstSeenBetween.mockResolvedValue([issueRecord()]);
+
+        const load = await loadIssueMonthStatic('kr', 2026, 12);
+
+        expect(listPublicFirstSeenBetween).toHaveBeenCalledWith(
+            'kr',
+            new Date('2026-12-01T00:00:00Z'),
+            new Date('2027-01-01T00:00:00Z'),
+            1000
+        );
+        expect(listPublicSince).not.toHaveBeenCalled();
+        expect(load).toMatchObject({
+            status: 'found',
+            value: [{ slug: ISSUE_SLUG, market: 'kr' }],
+        });
+        expect(unstableCacheCalls[0]).toMatchObject({
+            keyParts: [
+                'market-issues',
+                'month',
+                'kr',
+                '2026-12',
+                '1000',
+                'rel-test-1',
+            ],
+            options: {
+                revalidate: ISSUE_LIST_CACHE_SECONDS,
+                tags: [MARKET_ISSUES_CACHE_TAG],
+            },
+        });
+    });
+
+    it('달과 시장이 다르면 캐시 항목이 다르다', async () => {
+        listPublicFirstSeenBetween.mockResolvedValue([]);
+
+        await loadIssueMonthStatic('us', 2026, 11);
+        await loadIssueMonthStatic('us', 2026, 12);
+        await loadIssueMonthStatic('kr', 2026, 12);
+
+        const keys = unstableCacheCalls.map(call => call.keyParts.join('|'));
+        expect(new Set(keys).size).toBe(3);
+    });
+
+    it('이슈가 없는 달은 빈 배열로 found이고, DB 오류는 degraded다', async () => {
+        listPublicFirstSeenBetween.mockResolvedValueOnce([]);
+        await expect(loadIssueMonthStatic('us', 2026, 12)).resolves.toEqual({
+            status: 'found',
+            value: [],
+        });
+
+        listPublicFirstSeenBetween.mockRejectedValueOnce(new Error('db down'));
+        await expect(loadIssueMonthStatic('us', 2026, 11)).resolves.toEqual({
+            status: 'degraded',
+        });
     });
 });

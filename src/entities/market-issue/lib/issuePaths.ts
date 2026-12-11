@@ -1,8 +1,18 @@
+import {
+    archiveMonthPathTail,
+    type ArchiveMonth,
+} from '@/shared/lib/archiveMonth';
+
 /** 주요 이슈 페이지. 사이트맵·llms.txt·JSON-LD·canonical·내부 링크가 이 상수 하나로 주소를 만든다. */
 export const MARKET_ISSUES_PATH = '/market/issues';
 
 export function marketIssuePath(slug: string): string {
     return `${MARKET_ISSUES_PATH}/${slug}`;
+}
+
+/** 월별 이슈 보관함(`/market/issues/2026/12`)의 경로. 달은 두 자리로 맞춘다. */
+export function marketIssuesMonthPath(archive: ArchiveMonth): string {
+    return `${MARKET_ISSUES_PATH}/${archiveMonthPathTail(archive)}`;
 }
 
 /**

@@ -328,6 +328,9 @@
                 "hubDescription": "Pre-open and close notes on the Korean and US stock markets. Before the open, see the US session overnight, the exchange rate, index futures and the day's schedule. After the close, see how the KOSPI and KOSDAQ, Wall Street and the Nasdaq, sectors, the exchange rate and Treasury yields finished. Earlier notes are all in one place.",
                 "krArticleDescriptionDataOnly": "Korean stock market close for {date}, in tables. See how the KOSPI and KOSDAQ finished through index and sector moves and the USD/KRW rate. It has figures only, no commentary, plus the economic data due on the next trading day.",
                 "krPreopenDescriptionDataOnly": "Korean stock market pre-open for {date}, in tables. See how the major US indices finished overnight and how the USD/KRW rate is trading against the previous close. It has figures only, no commentary, plus the economic data due today.",
+                "marketHubDescriptionKr": "Close and pre-open recaps for KOSPI and KOSDAQ, day by day. See how the two markets closed, read the pre-open note before the session, and browse earlier recaps by month.",
+                "marketHubDescriptionUs": "Close and pre-open recaps for the US market, day by day. See how the S&P 500 and Nasdaq closed, read the pre-open note before the session, and browse earlier recaps by month.",
+                "monthDescription": "Close and pre-open recaps for {market} in {month}/{year}, in date order. Pick a day to read how indexes, sectors and exchange rates moved.",
                 "preopenDescriptionDataOnly": "US stock market pre-open for {date}, in tables. See how index futures such as the S&P 500 and Nasdaq 100 are trading against the previous settlement. It has figures only, no commentary, plus the economic data and earnings due today."
             },
             "error": {
@@ -349,6 +352,8 @@
                 "titleNoFact": "Market expectations: rates, inflation and outlook (as of {asOfMonth}/{asOfDay})"
             },
             "issues": {
+                "indexDescription": "How issues that moved the US and Korean markets unfolded, with the reaction of key market indicators and the article timeline. See ongoing issues, issues from the last two months, and past issues by month in one place.",
+                "monthDescription": "Major US and Korean market issues first reported in {month}/{year}. Each issue comes with the reaction of key market indicators and the article timeline.",
                 "title": "{title}: market reaction and timeline (as of {date})",
                 "descriptionFallback": "A summary of how an issue moving the market unfolded, with the reaction of key market indicators and the article timeline.",
                 "degradedTitle": "Major issue"
@@ -3035,6 +3040,11 @@
             }
         },
         "market-daily": {
+            "adjacentLabel": "Previous and next recap",
+            "adjacentNextClose": "Next close recap",
+            "adjacentNextPreopen": "Next pre-open recap",
+            "adjacentPreviousClose": "Previous close recap",
+            "adjacentPreviousPreopen": "Previous pre-open recap",
             "askEvent": "Tell me what the {event} release means for the market",
             "askFomc": "What are the market odds for the next FOMC rate decision?",
             "askPremarketMover": "Tell me what is behind the pre-market move in {name}",
@@ -3087,6 +3097,7 @@
             "hubItemPreopen": "{date}, pre-open",
             "hubItemPreopenDataOnly": "{date}, pre-open, tables only",
             "hubListHeading": "Earlier notes",
+            "hubMarketsHeading": "Recaps by market",
             "hubTitle": "Korean and US stock market recaps",
             "indicesHeading": "Indexes",
             "investorFlowsCaption": "Net buying by foreign, institutional and individual investors in KOSPI and KOSDAQ (100 million won)",
@@ -3107,9 +3118,19 @@
             "linkNews": "See market news",
             "linkPreviousClose": "See the previous session's recap",
             "linksLabel": "Related pages",
+            "marketHubEmptyLink": "See Korean and US market recaps",
+            "marketHubIntro": "Close and pre-open recaps for {market}, newest first.",
+            "marketHubMonthsHeading": "Recaps by month",
+            "marketHubTitle": "{market} close recaps",
             "marketKosdaq": "KOSDAQ",
             "marketKospi": "KOSPI",
+            "marketNameKr": "KOSPI",
+            "marketNameUs": "US market",
             "missingNote": "Data we could not get is left out of the tables.",
+            "monthBackLink": "See all {market} recaps",
+            "monthIntro": "Close and pre-open recaps for {market} posted in {month}/{year}.",
+            "monthLinkLabel": "{month}/{year}",
+            "monthTitle": "{market} close recaps for {month}/{year}",
             "nextEconomicHeading": "Economic data releases",
             "nextHeading": "Next session schedule",
             "nextIntro": "What is scheduled for the US session on {date}.",
@@ -3187,6 +3208,19 @@
             "askMacro": "What do forecasts say about the next inflation and jobs releases?",
             "breadcrumbMarket": "Market analysis",
             "breadcrumbIssues": "Major issues",
+            "indexActiveHeading": "Ongoing issues",
+            "indexEmpty": "No issues have been posted yet.",
+            "indexEmptyLink": "See today's US market",
+            "indexIntro": "Issues that moved key US and Korean market indicators, with the article timeline.",
+            "indexMonthsHeading": "Past issues by month",
+            "indexRecentHeading": "Issues from the last two months",
+            "indexTitle": "Issues that moved the market",
+            "marketHeadingUs": "US market issues",
+            "marketHeadingKr": "Korean market issues",
+            "monthBackLink": "See all major issues",
+            "monthIntro": "US and Korean market issues first reported in {month}/{year}.",
+            "monthLinkLabel": "{month}/{year}",
+            "monthTitle": "Issues that moved the market in {month}/{year}",
             "updatedAt": "As of {time}",
             "aiNote": "AI summarized the articles below. For reference only, not investment advice.",
             "explainerHeading": "Details from official documents",
@@ -6625,7 +6659,8 @@
         },
         "market-issues": {
             "strip": {
-                "heading": "Issues moving the market now"
+                "heading": "Issues moving the market now",
+                "viewAll": "See all major issues"
             }
         },
         "market-fear-greed": {

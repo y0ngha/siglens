@@ -1,10 +1,10 @@
 import { getTranslations } from 'next-intl/server';
-import { marketDailyPathOf } from '@/entities/market-article/lib/articlePaths';
+import { marketDailyMarketHubPath } from '@/entities/market-article/lib/articlePaths';
 import type { MarketArticleListItem } from '@/entities/market-article/model';
 import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard';
+import { MARKET_ARTICLE_MARKET_VALUES } from '@/shared/db/constants';
 import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
-import { formatKoreanDate } from '@/shared/lib/legal';
 import { READING_COLUMN_CLASSES } from '@/shared/lib/readingColumnStyles';
 import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
@@ -12,6 +12,8 @@ import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
+import { marketName } from './lib/marketName';
+import { ArticleRowList } from './ui/ArticleRowList';
 
 interface MarketDailyHubPageProps {
     readonly locale: Locale;
@@ -19,31 +21,11 @@ interface MarketDailyHubPageProps {
     readonly items: readonly MarketArticleListItem[];
 }
 
-function itemDate(item: Pick<MarketArticleListItem, 'sessionDate'>): string {
-    return formatKoreanDate(new Date(item.sessionDate), DEFAULT_LOCALE);
-}
-
-type HubTranslator = Awaited<ReturnType<typeof getHubTranslator>>;
-
 function getHubTranslator() {
     return getTranslations({
         locale: DEFAULT_LOCALE,
         namespace: 'views.market-daily',
     });
-}
-
-/**
- * 목록 한 줄의 보조 문구. 장 마감 글은 날짜(표만 있으면 그 안내), 장 시작 전 글은 "개장 전"을 붙여 같은 날짜의 두 글을
- * 가른다. 번역 키는 리터럴로 부른다(`i18n:extract`가 변수로 건넨 키를 못 본다, `I18N.md#I18-18`).
- */
-function itemCaption(item: MarketArticleListItem, t: HubTranslator): string {
-    const date = itemDate(item);
-    const dataOnly = item.status === 'data_only';
-    if (item.kind === 'preopen')
-        return dataOnly
-            ? t('hubItemPreopenDataOnly', { date })
-            : t('hubItemPreopen', { date });
-    return dataOnly ? t('hubItemDataOnly', { date }) : date;
 }
 
 /**
@@ -65,6 +47,10 @@ export async function MarketDailyHubPage({
     const t = await getHubTranslator();
     // 카드는 두 종류를 합친 가장 최신 글이다. 마감 글이 아직 없어도 장 시작 전 글이 있으면 그 글이 카드가 된다.
     const [latest, ...earlier] = items;
+    // 시장별 허브로 가는 길은 글이 있는 시장에만 연다(글이 없는 시장 허브는 noindex 빈 화면이다).
+    const markets = MARKET_ARTICLE_MARKET_VALUES.filter(market =>
+        items.some(item => item.market === market)
+    );
 
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
@@ -126,31 +112,48 @@ export async function MarketDailyHubPage({
                                 >
                                     {t('hubListHeading')}
                                 </h2>
+                                <ArticleRowList items={earlier} t={t} />
+                            </section>
+                        )}
+                        {markets.length > 0 && (
+                            <nav
+                                lang="ko"
+                                aria-labelledby="market-daily-markets-heading"
+                                className="mt-10"
+                            >
+                                <h2
+                                    id="market-daily-markets-heading"
+                                    className={HEADING_SECTION}
+                                >
+                                    {t('hubMarketsHeading')}
+                                </h2>
                                 <ul className="mt-3">
-                                    {earlier.map(item => (
+                                    {markets.map(market => (
                                         <li
-                                            key={`${item.market}:${item.kind}:${item.slug}`}
+                                            key={market}
                                             className="border-t border-secondary-700 first:border-t-0"
                                         >
                                             <Link
-                                                href={marketDailyPathOf(item)}
+                                                href={marketDailyMarketHubPath(
+                                                    market
+                                                )}
                                                 prefetch={false}
                                                 className={ROW_LINK_CLASSES}
                                             >
-                                                <span className="min-w-0 flex-1">
-                                                    <span className="block text-sm font-medium text-secondary-100">
-                                                        {item.title}
-                                                    </span>
-                                                    <span className="mt-0.5 block text-xs text-secondary-400">
-                                                        {itemCaption(item, t)}
-                                                    </span>
+                                                <span className="min-w-0 flex-1 text-sm font-medium text-secondary-100">
+                                                    {t('marketHubTitle', {
+                                                        market: marketName(
+                                                            market,
+                                                            t
+                                                        ),
+                                                    })}
                                                 </span>
                                                 <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
                                             </Link>
                                         </li>
                                     ))}
                                 </ul>
-                            </section>
+                            </nav>
                         )}
                     </>
                 )}

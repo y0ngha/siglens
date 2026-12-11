@@ -10,6 +10,7 @@ import { loadMarketExpectationsStatic } from '@/entities/market-expectations/api
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
+import { withMarketRssLink } from '@/shared/lib/withMarketRssLink';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import {
     buildMarketExpectationsBreadcrumbJsonLd,
@@ -38,12 +39,18 @@ export async function generateMetadata({
     const locale = resolveLocale((await params).locale);
     const display = await loadDisplay();
     const seo = await buildExpectationsSeo(display);
-    return buildExpectationsMetadata({
+    const index = display?.indexable === true;
+    // 시장 전용 RSS 발견 링크(`/rss/market.xml`)는 색인 대상 한국어 화면에만 건다.
+    return withMarketRssLink(
+        buildExpectationsMetadata({
+            locale,
+            title: seo.title,
+            description: seo.description,
+            index,
+        }),
         locale,
-        title: seo.title,
-        description: seo.description,
-        index: display?.indexable === true,
-    });
+        index
+    );
 }
 
 /**

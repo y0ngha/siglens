@@ -3,6 +3,7 @@ import {
     MARKET_ISSUES_PATH,
     isValidIssueSlug,
     marketIssuePath,
+    marketIssuesMonthPath,
 } from '../lib/issuePaths';
 
 describe('marketIssuePath', () => {
@@ -35,5 +36,16 @@ describe('isValidIssueSlug', () => {
         ['너무 긴 값', `a${'-b'.repeat(60)}`],
     ])('%s은 DB를 읽기 전에 거른다', (_label, slug) => {
         expect(isValidIssueSlug(slug)).toBe(false);
+    });
+});
+
+describe('marketIssuesMonthPath', () => {
+    it('월별 보관함은 /market/issues/{연}/{두 자리 월}이다', () => {
+        expect(marketIssuesMonthPath({ year: 2026, month: 12 })).toBe(
+            '/market/issues/2026/12'
+        );
+        expect(marketIssuesMonthPath({ year: 2027, month: 3 })).toBe(
+            '/market/issues/2027/03'
+        );
     });
 });

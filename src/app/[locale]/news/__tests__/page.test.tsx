@@ -151,6 +151,47 @@ describe('/news hub page 활성 이슈 띠는', () => {
     });
 });
 
+describe('/news hub page 주요 이슈 인덱스 링크는', () => {
+    const issue = {
+        slug: 'us-ppi-2026-11-20261210',
+        titleKo: '미국 도매물가 급등',
+        summaryKo: '도매물가가 올랐어요.',
+        lastSeen: '2026-12-10T15:40:00.000Z',
+        indexable: true,
+    };
+
+    it('이슈가 없는 날에도 인덱스로 가는 링크를 둔다(고아 페이지 금지)', async () => {
+        vi.mocked(loadActiveIssueSummaries).mockResolvedValueOnce([]);
+
+        render(
+            await NewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
+        );
+
+        expect(
+            screen.getAllByRole('link', { name: /주요 이슈 전체 보기/ })
+        ).toHaveLength(1);
+        expect(
+            screen.getByRole('link', { name: /주요 이슈 전체 보기/ })
+        ).toHaveAttribute('href', '/market/issues');
+    });
+
+    it('이슈 띠가 있으면 띠 안의 링크 하나뿐이다(같은 링크를 두 번 그리지 않는다)', async () => {
+        vi.mocked(loadActiveIssueSummaries).mockResolvedValueOnce([issue]);
+
+        render(
+            await NewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
+        );
+
+        const links = screen.getAllByRole('link', {
+            name: /주요 이슈 전체 보기/,
+        });
+        expect(links).toHaveLength(1);
+        expect(
+            links[0]?.closest('#news-hub-active-issues, section')
+        ).not.toBeNull();
+    });
+});
+
 describe('/news hub page 가장 최근 마감 시황 글 링크는', () => {
     it('글이 있으면 시황 글 주소로 가는 한 줄 링크를 지역 카드 뒤에 둔다', async () => {
         vi.mocked(loadLatestArticleLinkStatic).mockResolvedValueOnce({

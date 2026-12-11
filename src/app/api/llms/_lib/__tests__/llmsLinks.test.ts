@@ -13,6 +13,7 @@ import type {
 import { renderLlmsTxt } from '@/app/api/llms/_lib/renderLlmsTxt';
 import { buildMarketDailyHubEntries } from '@/app/api/sitemap/_shared/buildMarketArticleSitemapEntries';
 import { buildMarketExpectationsEntries } from '@/app/api/sitemap/_shared/buildMarketExpectationsSitemapEntries';
+import { buildMarketIssueIndexSitemapEntries } from '@/app/api/sitemap/_shared/buildMarketIssueIndexSitemapEntries';
 import { BACKTEST_DATA_PUBLIC_PATH } from '@/entities/backtest-case/lib/fetchBacktestRunData';
 import { getPublishedBenchmarkRelease } from '@/entities/benchmark/release';
 import {
@@ -39,10 +40,11 @@ const HOSTS: readonly LlmsHost[] = ['main', 'ai'];
 const GATES = [false, true] as const;
 
 function guideSummary(
-    category: GuideEntrySummary['category']
+    category: GuideEntrySummary['category'],
+    slug = `${category}-sample`
 ): GuideEntrySummary & { indexable: boolean } {
     return {
-        slug: `${category}-sample`,
+        slug,
         category,
         order: 0,
         title: category,
@@ -63,8 +65,30 @@ function declaredPaths(): ReadonlySet<string> {
         ...buildMarketDailyHubEntries(FIXED_NOW),
         // 시장 기대(`/market/expectations`)도 색인 대상일 때만 싣는다 — 같은 이유로 색인 대상인 상태로 둔다.
         ...buildMarketExpectationsEntries(FIXED_NOW),
+        // 시장 용어 해설 허브(`/guide/macro`)는 색인 대상 해설이 3개 이상일 때만 싣는다 — llms.txt가 링크하는 경로를 선언 집합에 넣으려고 3개를 둔다.
         ...buildGuideSitemapEntries(
-            GUIDE_CATEGORIES.map(guideSummary),
+            [
+                ...GUIDE_CATEGORIES.map(category => guideSummary(category)),
+                guideSummary('macro', 'macro-sample-2'),
+                guideSummary('macro', 'macro-sample-3'),
+            ],
+            FIXED_NOW
+        ),
+        // 주요 이슈 인덱스(`/market/issues`)는 최근 색인 대상 이슈가 있을 때만 싣는다 — 같은 이유로 있는 상태로 둔다.
+        ...buildMarketIssueIndexSitemapEntries(
+            [
+                {
+                    market: 'us',
+                    slug: 'us-ppi-2026-11-20261210',
+                    titleKo: '미국 도매물가 급등',
+                    summaryKo: '도매물가가 올랐어요.',
+                    firstSeen: '2026-11-20T00:00:00Z',
+                    lastSeen: '2026-11-20T01:00:00Z',
+                    modifiedAt: '2026-11-20T01:00:00Z',
+                    publishedAt: '2026-11-20T00:30:00Z',
+                    indexable: true,
+                },
+            ],
             FIXED_NOW
         ),
     ];
@@ -299,6 +323,90 @@ describe('llms.txt 링크 가드: 주요 이슈', () => {
         const found = [...text.matchAll(/https?:\/\/[^\s)]+/g)].map(m => m[0]);
         expect(found).toEqual(linksOf(doc).map(l => l.url));
         expect(new Set(found).size).toBe(found.length);
+    });
+});
+
+describe('llms.txt 링크 가드: 시장 마감 글과 시장 용어 해설', () => {
+    const doc = buildLlmsDocument(
+        'main',
+        testInputs({
+            latestCloseArticles: [
+                {
+                    market: 'us',
+                    slug: '2026-11-19',
+                    title: '11월 19일 미국 증시 마감',
+                },
+                {
+                    market: 'kr',
+                    slug: '2026-11-20',
+                    title: '11월 20일 코스피 마감',
+                },
+            ],
+            macroGuideIndexable: true,
+        })
+    );
+
+    it('주요 이슈 인덱스와 시장 용어 해설 허브는 사이트맵이 선언한 경로다', () => {
+        const declared = declaredPaths();
+
+        const paths = targetsOfKind(doc, 'mainPage').map(t => t.path);
+
+        expect(paths).toContain('/market/issues');
+        expect(paths).toContain('/guide/macro');
+        expect(paths.filter(path => !declared.has(path))).toEqual([]);
+    });
+
+    it('marketArticle 링크는 날짜를 받는 마감 글 라우트로 이어진다(미국, 한국)', () => {
+        const targets = targetsOfKind(doc, 'marketArticle');
+
+        expect(targets.map(t => t.market)).toEqual(['us', 'kr']);
+        for (const market of ['us', 'kr']) {
+            expect(
+                existsSync(
+                    join(
+                        ROOT,
+                        `src/app/[locale]/market/daily/${market}/[date]/page.tsx`
+                    )
+                )
+            ).toBe(true);
+        }
+        expect(
+            linksOf(doc)
+                .filter(l => l.target.kind === 'marketArticle')
+                .map(l => new URL(l.url).pathname)
+        ).toEqual([
+            '/market/daily/us/2026-11-19',
+            '/market/daily/kr/2026-11-20',
+        ]);
+    });
+
+    it('마감 글 주소는 본문에 한 번만 나오고 모델의 링크와 같다', () => {
+        const text = renderLlmsTxt(doc);
+
+        const found = [...text.matchAll(/https?:\/\/[^\s)]+/g)].map(m => m[0]);
+        expect(found).toEqual(linksOf(doc).map(l => l.url));
+        expect(new Set(found).size).toBe(found.length);
+    });
+
+    it('시장 RSS rewrite는 시장 피드 라우트 파일로 이어진다', async () => {
+        const rewrites = (await nextConfig.rewrites?.()) as ReadonlyArray<{
+            source: string;
+            destination: string;
+        }>;
+        const rule = rewrites.find(r => r.source === '/rss/market.xml');
+
+        expect(
+            targetsOfKind(doc, 'rewrite').some(
+                t => t.path === '/rss/market.xml'
+            )
+        ).toBe(true);
+        expect(rule?.destination).toBe('/api/rss/market');
+        expect(
+            routeFileExists(
+                (rule?.destination ?? '').split('/').filter(Boolean),
+                join(ROOT, 'src/app')
+            )
+        ).toBe(true);
     });
 });
 

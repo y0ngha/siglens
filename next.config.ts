@@ -226,6 +226,13 @@ const nextConfig: NextConfig = {
         // 동적 라우트에 진다. `.xml`이라 프록시 matcher를 타지 않고, ai 호스트는 라우트가
         // 404로 거른다. 경로 상수는 `shared/config/rssFeed.ts`(RSS_FEED_PATH)와 같아야 한다.
         { source: '/rss.xml', destination: '/api/rss' },
+        // 시장 전용 RSS 피드(시장 글, 주요 이슈, 시장 용어 해설)와 시장별 두 피드(`/rss/market-us.xml`, `/rss/market-kr.xml`). 경로
+        // 상수는 `shared/config/rssFeed.ts`(MARKET_RSS_FEED_PATH 등)와 같아야 한다.
+        { source: '/rss/market.xml', destination: '/api/rss/market' },
+        {
+            source: '/rss/market-:market.xml',
+            destination: '/api/rss/market/:market',
+        },
         // 답변 엔진용 안내 파일. RSS와 같은 이유로 rewrite다(루트 라우트 파일은 `[symbol]`에 진다). `.txt`라 프록시
         // matcher를 타지 않아 두 호스트 모두 이 rewrite에 닿고, 라우트가 Host로 본문을 고른다. 경로 상수는
         // `shared/config/llmsTxt.ts`(LLMS_TXT_PATH)와 같아야 한다. `public/llms.txt`를 만들면 이 rewrite를 가린다.
@@ -238,6 +245,7 @@ const nextConfig: NextConfig = {
         { source: '/sitemap-static.xml', destination: '/api/sitemap/static' },
         { source: '/sitemap-popular.xml', destination: '/api/sitemap/popular' },
         { source: '/sitemap-crypto.xml', destination: '/api/sitemap/crypto' },
+        { source: '/sitemap-market.xml', destination: '/api/sitemap/market' },
         {
             source: '/sitemap-removal-:kind.xml',
             destination: '/api/sitemap/removal/:kind',

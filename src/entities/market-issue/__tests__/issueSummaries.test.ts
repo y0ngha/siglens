@@ -7,6 +7,7 @@ import {
 import {
     firstSentence,
     toActiveSummary,
+    toListItem,
     toSitemapItems,
 } from '../lib/issueSummaries';
 
@@ -45,7 +46,37 @@ describe('toActiveSummary', () => {
     });
 });
 
+function withExplainerAt(generatedAt: string) {
+    const record = issueRecord();
+    return {
+        ...record,
+        verification: {
+            ...record.verification,
+            explainer: {
+                titleKo: '해설',
+                summaryKo: '요약',
+                sections: [],
+                sources: [],
+                generatedAt,
+                model: 'm',
+                promptVersions: 'w/v',
+            },
+        },
+    };
+}
+
 describe('toSitemapItems', () => {
+    it('해설이 새 기사 없이 붙으면 modifiedAt만 앞서고 lastSeen은 그대로다', () => {
+        const [item] = toSitemapItems([
+            withExplainerAt('2026-12-12T09:00:00.000Z'),
+        ]);
+
+        expect(item).toMatchObject({
+            lastSeen: '2026-12-10T15:40:00.000Z',
+            modifiedAt: '2026-12-12T09:00:00.000Z',
+        });
+    });
+
     it('색인 대상만 싣는다', () => {
         const items = toSitemapItems([
             issueRecord({ slug: 'a-20261210' }),
@@ -84,5 +115,59 @@ describe('firstSentence', () => {
 
     it('앞쪽 빈 줄은 건너뛴다', () => {
         expect(firstSentence('\n\n본문이에요.')).toBe('본문이에요.');
+    });
+});
+
+describe('toListItem', () => {
+    it('modifiedAt은 해설이 붙은 시각까지 센 변경 시각이고 lastSeen은 마지막 기사 시각 그대로다', () => {
+        const item = toListItem(
+            withExplainerAt('2026-12-12T09:00:00.000Z'),
+            'us'
+        );
+
+        expect(item?.lastSeen).toBe('2026-12-10T15:40:00.000Z');
+        expect(item?.modifiedAt).toBe('2026-12-12T09:00:00.000Z');
+    });
+
+    it('보관함이 읽는 작은 모양을 돌려주고 첫 기사 시각을 담는다', () => {
+        expect(toListItem(issueRecord(), 'kr')).toEqual({
+            market: 'kr',
+            slug: 'us-ppi-2026-11-20261210',
+            titleKo: ISSUE_TITLE,
+            summaryKo: expect.stringContaining('도매물가'),
+            firstSeen: '2026-12-10T13:20:00.000Z',
+            lastSeen: '2026-12-10T15:40:00.000Z',
+            modifiedAt: '2026-12-10T15:40:00.000Z',
+            publishedAt: '2026-12-10T14:00:00.000Z',
+            indexable: true,
+        });
+    });
+
+    it('브리프 기록이 없는 옛 행은 첫 기사 시각이 열린 시각이다', () => {
+        const record = issueRecord();
+        const { brief: _brief, ...verification } = record.verification;
+
+        expect(toListItem({ ...record, verification }, 'us')?.publishedAt).toBe(
+            '2026-12-10T13:20:00.000Z'
+        );
+    });
+
+    it('내려간 이슈도 공개 이슈라 목록에 오른다', () => {
+        expect(
+            toListItem(issueRecord({ status: 'retired' }), 'us')
+        ).not.toBeNull();
+    });
+
+    it('색인 조건(기사 5건)을 못 채워도 목록에는 오르되 색인 대상이 아니다', () => {
+        expect(
+            toListItem(issueRecord({ articleCount: 4 }), 'us')?.indexable
+        ).toBe(false);
+    });
+
+    it('미검증 이슈와 후보는 null이다', () => {
+        expect(toListItem(unbriefedIssueRecord(), 'us')).toBeNull();
+        expect(
+            toListItem(issueRecord({ status: 'candidate' }), 'us')
+        ).toBeNull();
     });
 });

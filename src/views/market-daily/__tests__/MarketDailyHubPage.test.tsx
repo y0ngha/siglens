@@ -343,4 +343,43 @@ describe('MarketDailyHubPage', () => {
             errors.mockRestore();
         });
     });
+
+    describe('시장별 시황 모음 링크', () => {
+        function marketLinks() {
+            const nav = screen
+                .queryByRole('heading', { name: t.hubMarketsHeading })
+                ?.closest('nav');
+            return nav === null || nav === undefined
+                ? []
+                : within(nav as HTMLElement)
+                      .getAllByRole('link')
+                      .map(link => [
+                          link.textContent,
+                          link.getAttribute('href'),
+                      ]);
+        }
+
+        it('글이 있는 시장마다 시장 허브로 가는 링크를 둔다(미국, 한국 순서)', async () => {
+            await renderHub([LATEST, toArticleListItem(krCloseArticleDbRow())]);
+
+            expect(marketLinks()).toEqual([
+                ['미국 증시 마감 시황 모음', '/market/daily/us'],
+                ['코스피 마감 시황 모음', '/market/daily/kr'],
+            ]);
+        });
+
+        it('글이 없는 시장 허브로는 잇지 않는다(빈 화면 noindex 페이지로 보내지 않는다)', async () => {
+            await renderHub([LATEST, EARLIER]);
+
+            expect(marketLinks()).toEqual([
+                ['미국 증시 마감 시황 모음', '/market/daily/us'],
+            ]);
+        });
+
+        it('글이 하나도 없으면 시장별 구역도 없다', async () => {
+            await renderHub([]);
+
+            expect(marketLinks()).toEqual([]);
+        });
+    });
 });

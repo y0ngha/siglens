@@ -190,4 +190,70 @@ describe('buildRssXml', () => {
             ).not.toContain('content:encoded');
         });
     });
+
+    describe('분류, 글쓴이, ttl', () => {
+        it('분류는 항목마다 `<category>` 하나씩 내고 특수문자를 이스케이프한다', () => {
+            const xml = buildRssXml(
+                channel([item({ categories: ['미국 증시', '마감', 'A&B'] })])
+            );
+
+            expect(between(xml, 'category')).toEqual([
+                '미국 증시',
+                '마감',
+                'A&amp;B',
+            ]);
+        });
+
+        it('글쓴이는 `dc:creator`로 내고 그때만 dc 네임스페이스를 선언한다', () => {
+            const withCreator = buildRssXml(
+                channel([item({ creator: '시그렌즈' })])
+            );
+            const without = buildRssXml(channel([item()]));
+
+            expect(between(withCreator, 'dc:creator')).toEqual(['시그렌즈']);
+            expect(withCreator).toContain(
+                'xmlns:dc="http://purl.org/dc/elements/1.1/"'
+            );
+            expect(without).not.toContain('xmlns:dc');
+            expect(without).not.toContain('dc:creator');
+            expect(without).not.toContain('<category>');
+        });
+
+        it('분류와 글쓴이가 비어 있으면 요소를 내지 않는다', () => {
+            const xml = buildRssXml(
+                channel([item({ categories: ['', '  '], creator: '   ' })])
+            );
+
+            expect(xml).not.toContain('<category>');
+            expect(xml).not.toContain('dc:creator');
+            expect(xml).not.toContain('xmlns:dc');
+        });
+
+        it('ttl은 채널에 분 단위로 낸다(없으면 내지 않는다)', () => {
+            expect(buildRssXml({ ...channel(), ttl: 30 })).toContain(
+                '<ttl>30</ttl>'
+            );
+            expect(buildRssXml(channel())).not.toContain('<ttl>');
+        });
+
+        it('분류와 글쓴이를 넣어도 문서는 XML로 읽힌다(요소가 짝을 이룬다)', () => {
+            const xml = buildRssXml({
+                ...channel([
+                    item({
+                        categories: ['한국 증시', '개장 전'],
+                        creator: '시그렌즈',
+                        paragraphs: ['본문'],
+                    }),
+                ]),
+                ttl: 30,
+            });
+
+            expect((xml.match(/<item>/g) ?? []).length).toBe(
+                (xml.match(/<\/item>/g) ?? []).length
+            );
+            expect((xml.match(/<category>/g) ?? []).length).toBe(
+                (xml.match(/<\/category>/g) ?? []).length
+            );
+        });
+    });
 });

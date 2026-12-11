@@ -328,6 +328,9 @@
                 "hubDescription": "整理韩国和美国股市开盘前和收盘后的市况。开盘前查看昨夜美国市场、汇率、股指期货和当天日程，收盘后查看韩国综合指数和科斯达克、纽约股市和纳斯达克、板块、汇率与国债收益率的表现，往期市况也可以在同一处查看。",
                 "krArticleDescriptionDataOnly": "{date}韩国股市收盘行情表。韩国综合指数和科斯达克如何收盘，已用表格整理了指数和板块涨跌幅以及韩元/美元汇率。仅提供数据，没有文字解说，也可以查看下一交易日将公布的经济指标日程。",
                 "krPreopenDescriptionDataOnly": "{date}韩国股市开盘前行情表。昨夜美国主要指数如何收盘，以及韩元/美元汇率相对前一日收盘的涨跌，已用表格整理。仅提供数据，没有文字解说，也可以查看今天将公布的经济指标日程。",
+                "marketHubDescriptionKr": "按日期整理韩国综合指数和科斯达克的收盘情况。收盘后的收盘综述、开盘前的开盘前市况，以及按月份归档的往期市况，都可以在同一处查看。",
+                "marketHubDescriptionUs": "按日期整理纽约股市和纳斯达克的收盘情况。收盘后的收盘综述、开盘前的开盘前市况，以及按月份归档的往期市况，都可以在同一处查看。",
+                "monthDescription": "按日期整理{year}年{month}月{market}的收盘综述和开盘前市况。可以按日期选择阅读指数、板块涨跌幅和汇率的变化。",
                 "preopenDescriptionDataOnly": "{date}美股开盘前行情表。标普500和纳斯达克100等股指期货相对上一交易日结算价的涨跌，已用表格整理。仅提供数据，没有文字解说，也可以查看今天将公布的经济指标和财报日程。"
             },
             "error": {
@@ -349,6 +352,8 @@
                 "titleNoFact": "市场预期：利率、物价与市场展望（截至{asOfMonth}月{asOfDay}日）"
             },
             "issues": {
+                "indexDescription": "整理影响美国和韩国市场的事件进展、主要市场指标的反应以及报道时间线。正在持续的事件、最近两个月的事件和按月份归档的往期事件，都可以在同一处查看。",
+                "monthDescription": "汇总{year}年{month}月首次报道的美国和韩国市场的主要事件。每个事件都整理了主要市场指标的反应和报道时间线。",
                 "title": "{title}：市场反应与进展（截至{date}）",
                 "descriptionFallback": "整理影响市场的事件进展、主要市场指标的反应以及报道时间线。",
                 "degradedTitle": "重点事件"
@@ -3035,6 +3040,11 @@
             }
         },
         "market-daily": {
+            "adjacentLabel": "上一篇与下一篇市况",
+            "adjacentNextClose": "下一篇收盘综述",
+            "adjacentNextPreopen": "下一篇开盘前市况",
+            "adjacentPreviousClose": "上一篇收盘综述",
+            "adjacentPreviousPreopen": "上一篇开盘前市况",
             "askEvent": "告诉我 {event} 发布对市场意味着什么",
             "askFomc": "下次 FOMC 利率决议的市场概率如何？",
             "askPremarketMover": "告诉我盘前大幅波动的 {name} 有什么消息",
@@ -3087,6 +3097,7 @@
             "hubItemPreopen": "{date}，开盘前",
             "hubItemPreopenDataOnly": "{date}，开盘前，仅有行情表",
             "hubListHeading": "往期市况",
+            "hubMarketsHeading": "按市场查看市况",
             "hubTitle": "韩国与美国股市市况",
             "indicesHeading": "指数",
             "investorFlowsCaption": "KOSPI和KOSDAQ中外资、机构、个人的净买入金额(亿韩元)",
@@ -3107,9 +3118,19 @@
             "linkNews": "查看市场新闻",
             "linkPreviousClose": "查看上一交易日收盘综述",
             "linksLabel": "相关页面",
+            "marketHubEmptyLink": "查看韩国与美国股市市况",
+            "marketHubIntro": "按时间从新到旧汇总{market}的收盘综述和开盘前市况。",
+            "marketHubMonthsHeading": "按月份查看市况",
+            "marketHubTitle": "{market}收盘综述合集",
             "marketKosdaq": "KOSDAQ",
             "marketKospi": "KOSPI",
+            "marketNameKr": "韩国综合指数",
+            "marketNameUs": "美国股市",
             "missingNote": "未能获取的数据已从表中去除。",
+            "monthBackLink": "查看{market}市况合集",
+            "monthIntro": "{year}年{month}月发布的{market}收盘综述和开盘前市况。",
+            "monthLinkLabel": "{year}年{month}月",
+            "monthTitle": "{year}年{month}月{market}收盘综述",
             "nextEconomicHeading": "经济指标公布",
             "nextHeading": "下一交易日日程",
             "nextIntro": "{date} 美国股市的预定日程。",
@@ -3187,6 +3208,19 @@
             "askMacro": "下次通胀和就业数据发布的预期如何？",
             "breadcrumbMarket": "市场分析",
             "breadcrumbIssues": "重点事件",
+            "indexActiveHeading": "正在持续的事件",
+            "indexEmpty": "还没有发布的事件。",
+            "indexEmptyLink": "查看今日美国市场",
+            "indexIntro": "整理了让美国和韩国市场主要指标大幅波动的事件及报道时间线。",
+            "indexMonthsHeading": "按月份查看往期事件",
+            "indexRecentHeading": "最近两个月的事件",
+            "indexTitle": "影响市场的主要事件",
+            "marketHeadingUs": "美国市场事件",
+            "marketHeadingKr": "韩国市场事件",
+            "monthBackLink": "查看全部主要事件",
+            "monthIntro": "汇总{year}年{month}月首次报道的美国和韩国市场事件。",
+            "monthLinkLabel": "{year}年{month}月",
+            "monthTitle": "{year}年{month}月影响市场的主要事件",
             "updatedAt": "截至 {time}",
             "aiNote": "AI 根据下方文章整理而成，仅供投资参考。",
             "explainerHeading": "通过官方文件了解详情",
@@ -6625,7 +6659,8 @@
         },
         "market-issues": {
             "strip": {
-                "heading": "当前影响市场的事件"
+                "heading": "当前影响市场的事件",
+                "viewAll": "查看全部主要事件"
             }
         },
         "market-fear-greed": {

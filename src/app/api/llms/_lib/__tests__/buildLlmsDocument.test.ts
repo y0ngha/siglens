@@ -73,6 +73,7 @@ SIGLENS (siglens.io) is a free, primarily Korean-language analysis service for U
 - [오늘의 미국 주식](https://siglens.io/market): 섹터별 기술적 신호와 시장 브리핑
 - [오늘의 한국 주식](https://siglens.io/market/kr): 코스피와 코스닥의 섹터별 기술적 신호와 시장 브리핑
 - [한국과 미국 증시 시황](https://siglens.io/market/daily): 장이 열리기 전과 끝난 뒤 한 편씩, 코스피와 코스닥, 미국 지수 선물, 지수와 섹터 등락, 원/달러 환율, 국채 금리, 경제지표와 그날 일정
+- [시장을 움직인 주요 이슈](https://siglens.io/market/issues): 지금 이어지는 이슈와 최근 이슈, 월별 지난 이슈의 경과와 시장 지표의 반응
 - [시장 기대](https://siglens.io/market/expectations): 금리 선물과 예측시장으로 본 FOMC 금리 전망, 물가와 고용 발표 예상, 채권시장과 선물 포지션
 - [미국 경제](https://siglens.io/economy): 금리, 물가, 고용, 성장 지표와 경제 발표 일정, 거시 브리핑
 - [한국 경제](https://siglens.io/economy/kr): 기준금리, 물가, 고용, 성장률 같은 국내 지표와 발표 일정
@@ -93,6 +94,7 @@ SIGLENS (siglens.io) is a free, primarily Korean-language analysis service for U
 ## 구독
 
 - [시장 브리핑 RSS](https://siglens.io/rss.xml): 미국과 한국 시장 브리핑, 거시 경제 브리핑, 뉴스 요약, 한국과 미국 증시 시황의 최신 글
+- [증시 시황 RSS](https://siglens.io/rss/market.xml): 한국과 미국 증시 시황, 주요 이슈, 시장 용어 해설의 최신 글
 
 ## 시그렌즈 AI
 
@@ -296,6 +298,115 @@ describe('buildLlmsDocument main: 지금의 주요 이슈', () => {
         );
 
         expect(JSON.stringify(doc)).not.toContain('market/issues');
+    });
+});
+
+describe('buildLlmsDocument main: 시장 마감 글과 시장 용어 해설', () => {
+    const latest = [
+        {
+            market: 'us' as const,
+            slug: '2026-12-09',
+            title: '12월 9일 미국 증시 마감',
+        },
+        {
+            market: 'kr' as const,
+            slug: '2026-12-11',
+            title: '12월 11일 코스피 마감',
+        },
+    ];
+
+    it('시장별 가장 최근 마감 글을 시황 허브 바로 뒤에 글 제목과 절대 주소로 싣는다', () => {
+        const doc = buildLlmsDocument(
+            'main',
+            testInputs({ latestCloseArticles: latest })
+        );
+
+        const links = section(doc, '시장과 경제')?.links ?? [];
+        const hub = links.findIndex(l => l.url === `${SITE_URL}/market/daily`);
+        expect(
+            links.slice(hub + 1, hub + 3).map(l => ({
+                title: l.title,
+                url: l.url,
+                note: l.note,
+                kind: l.target.kind,
+            }))
+        ).toEqual([
+            {
+                title: '12월 9일 미국 증시 마감',
+                url: `${SITE_URL}/market/daily/us/2026-12-09`,
+                note: '가장 최근에 올라온 미국 증시 마감 시황',
+                kind: 'marketArticle',
+            },
+            {
+                title: '12월 11일 코스피 마감',
+                url: `${SITE_URL}/market/daily/kr/2026-12-11`,
+                note: '가장 최근에 올라온 코스피 마감 시황',
+                kind: 'marketArticle',
+            },
+        ]);
+    });
+
+    it('마감 글이 없으면(스위치가 꺼졌거나 색인 대상이 없다) 링크를 싣지 않는다', () => {
+        const doc = buildLlmsDocument('main', testInputs());
+
+        expect(urls(doc).filter(url => url.includes('/market/daily/'))).toEqual(
+            []
+        );
+    });
+
+    it('한쪽 시장의 글만 있으면 그것만 싣는다', () => {
+        const doc = buildLlmsDocument(
+            'main',
+            testInputs({ latestCloseArticles: latest.slice(1) })
+        );
+
+        expect(urls(doc).filter(url => url.includes('/market/daily/'))).toEqual(
+            [`${SITE_URL}/market/daily/kr/2026-12-11`]
+        );
+    });
+
+    it('시장 용어 해설 허브는 색인 대상일 때만 차트 가이드 구역에 싣는다', () => {
+        const withHub = buildLlmsDocument(
+            'main',
+            testInputs({ macroGuideIndexable: true })
+        );
+        const without = buildLlmsDocument('main', testInputs());
+
+        expect(urls(withHub)).toContain(`${SITE_URL}/guide/macro`);
+        expect(
+            section(withHub, '차트 가이드')?.links.map(l => l.url)
+        ).toContain(`${SITE_URL}/guide/macro`);
+        expect(urls(without)).not.toContain(`${SITE_URL}/guide/macro`);
+    });
+
+    it('주요 이슈 인덱스는 이슈가 없어도 시장과 경제 구역에 싣는다', () => {
+        const doc = buildLlmsDocument('main', testInputs());
+
+        expect(section(doc, '시장과 경제')?.links.map(l => l.url)).toContain(
+            `${SITE_URL}/market/issues`
+        );
+    });
+
+    it('시장 전용 RSS는 구독 구역에 /rss/market.xml로 싣는다', () => {
+        const doc = buildLlmsDocument('main', testInputs());
+
+        expect(section(doc, '구독')?.links.map(l => l.url)).toEqual([
+            `${SITE_URL}/rss.xml`,
+            `${SITE_URL}/rss/market.xml`,
+        ]);
+    });
+
+    it('ai 호스트 본문에는 시장 마감 글도 시장 용어 해설도 실리지 않는다', () => {
+        const doc = buildLlmsDocument(
+            'ai',
+            testInputs({
+                latestCloseArticles: latest,
+                macroGuideIndexable: true,
+            })
+        );
+
+        expect(JSON.stringify(doc)).not.toContain('market/daily');
+        expect(JSON.stringify(doc)).not.toContain('guide/macro');
     });
 });
 

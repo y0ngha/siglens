@@ -20,6 +20,7 @@ import {
     krCloseArticleDbRow,
     krPreopenArticleDbRow,
     marketArticleListItem,
+    preopenArticleDbRow,
 } from '@/__tests__/fixtures/marketArticleFixtures';
 import { loadMarketArticleRssItems } from '@/app/api/rss/_lib/loadMarketArticleRssItems';
 import { FIXTURE_NARRATIVE } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
@@ -30,6 +31,7 @@ import { SITE_URL } from '@/shared/lib/seo';
 const LINK_1209 = `${SITE_URL}/market/daily/us/2026-12-09`;
 const LINK_1208 = `${SITE_URL}/market/daily/us/2026-12-08`;
 const LINK_1209_PREOPEN = `${SITE_URL}/market/daily/us/2026-12-09/preopen`;
+const LINK_1210_PREOPEN = `${SITE_URL}/market/daily/us/2026-12-10/preopen`;
 
 function found(...items: ReturnType<typeof marketArticleListItem>[]) {
     mocks.loadRecentMarketArticlesStatic.mockResolvedValue({
@@ -239,6 +241,110 @@ describe('loadMarketArticleRssItems', () => {
             const items = await loadMarketArticleRssItems(new Set([LINK_1209]));
 
             expect(items.map(item => item.link)).toEqual([LINK_1209]);
+        });
+    });
+
+    describe('시장 전용 피드 옵션', () => {
+        const LINK_KR = `${SITE_URL}/market/daily/kr/2026-12-11`;
+        const LINK_KR_PREOPEN = `${SITE_URL}/market/daily/kr/2026-12-11/preopen`;
+
+        function wireAll() {
+            found(
+                marketArticleListItem(),
+                marketArticleListItem({
+                    slug: '2026-12-08',
+                    sessionDate: '2026-12-08',
+                })
+            );
+            mocks.loadRecentPreopenArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [toArticleListItem(preopenArticleDbRow())],
+            });
+            mocks.loadRecentKrArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [toArticleListItem(krCloseArticleDbRow())],
+            });
+            mocks.loadRecentKrPreopenArticlesStatic.mockResolvedValue({
+                status: 'found',
+                value: [toArticleListItem(krPreopenArticleDbRow())],
+            });
+        }
+
+        const DECLARED = new Set([
+            LINK_1209,
+            LINK_1208,
+            LINK_1210_PREOPEN,
+            LINK_KR,
+            LINK_KR_PREOPEN,
+        ]);
+
+        it('분류와 글쓴이는 withMeta일 때만 붙는다(/rss.xml 항목은 그대로다)', async () => {
+            found(marketArticleListItem());
+
+            const [plain] = await loadMarketArticleRssItems(
+                new Set([LINK_1209])
+            );
+            const [withMeta] = await loadMarketArticleRssItems(
+                new Set([LINK_1209]),
+                { withMeta: true }
+            );
+
+            expect(plain).not.toHaveProperty('categories');
+            expect(plain).not.toHaveProperty('creator');
+            expect(withMeta?.categories).toEqual(['미국 증시', '마감']);
+            expect(withMeta?.creator).toBe('시그렌즈');
+        });
+
+        it('분류는 시장과 종류를 따른다(한국 개장 전은 한국 증시, 개장 전)', async () => {
+            wireAll();
+
+            const items = await loadMarketArticleRssItems(DECLARED, {
+                withMeta: true,
+            });
+            const byLink = new Map(items.map(item => [item.link, item]));
+
+            expect(byLink.get(LINK_1210_PREOPEN)?.categories).toEqual([
+                '미국 증시',
+                '개장 전',
+            ]);
+            expect(byLink.get(LINK_KR)?.categories).toEqual([
+                '한국 증시',
+                '마감',
+            ]);
+            expect(byLink.get(LINK_KR_PREOPEN)?.categories).toEqual([
+                '한국 증시',
+                '개장 전',
+            ]);
+        });
+
+        it('market을 주면 그 시장의 글만 싣는다', async () => {
+            wireAll();
+
+            const kr = await loadMarketArticleRssItems(DECLARED, {
+                market: 'kr',
+            });
+            const us = await loadMarketArticleRssItems(DECLARED, {
+                market: 'us',
+            });
+
+            expect(kr.map(item => item.link).toSorted()).toEqual(
+                [LINK_KR, LINK_KR_PREOPEN].toSorted()
+            );
+            expect(us.every(item => item.link.includes('/daily/us/'))).toBe(
+                true
+            );
+            expect(us).toHaveLength(3);
+        });
+
+        it('limit을 주면 시장을 거른 뒤에 그 수로 자른다', async () => {
+            wireAll();
+
+            const items = await loadMarketArticleRssItems(DECLARED, {
+                market: 'us',
+                limit: 2,
+            });
+
+            expect(items).toHaveLength(2);
         });
     });
 });

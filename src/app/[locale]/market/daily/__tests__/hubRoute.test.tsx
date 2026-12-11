@@ -30,7 +30,7 @@ import {
 } from '@/__tests__/fixtures/marketArticleFixtures';
 import { collectJsonLdData } from '@/__tests__/utils/collectJsonLdData';
 import { toArticleListItem } from '@/entities/market-article/lib/mapArticleRow';
-import { RSS_FEED_URL } from '@/shared/config/rssFeed';
+import { MARKET_RSS_FEED_URL } from '@/shared/config/rssFeed';
 import { SITE_URL } from '@/shared/lib/seo';
 import { MarketDailyHubPage } from '@/views/market-daily/MarketDailyHubPage';
 import MarketDailyHubRoute, { generateMetadata } from '../page';
@@ -100,7 +100,7 @@ describe('시장 글 허브 라우트', () => {
         expect(robotsOf(metadata)).toMatchObject({ index: true, follow: true });
         expect(metadata.alternates?.canonical).toBe(HUB_URL);
         expect(metadata.alternates?.types).toMatchObject({
-            'application/rss+xml': RSS_FEED_URL,
+            'application/rss+xml': MARKET_RSS_FEED_URL,
         });
         expect(metadata.title).toBe('한국과 미국 증시 시황');
         expect(metadata.description).toBeTruthy();
@@ -135,7 +135,7 @@ describe('시장 글 허브 라우트', () => {
         expect(robotsOf(metadata)).toMatchObject({ index: true, follow: true });
         expect(metadata.alternates?.canonical).toBe(HUB_URL);
         expect(metadata.alternates?.types).toMatchObject({
-            'application/rss+xml': RSS_FEED_URL,
+            'application/rss+xml': MARKET_RSS_FEED_URL,
         });
     });
 

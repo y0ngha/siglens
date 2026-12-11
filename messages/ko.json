@@ -328,6 +328,9 @@
                 "hubDescription": "한국과 미국 증시의 개장 전 시황과 마감 시황을 정리합니다. 장이 열리기 전에는 간밤 미국 장과 환율, 지수 선물과 오늘 일정을, 장이 끝나면 코스피와 코스닥, 뉴욕증시와 나스닥, 섹터와 환율, 국채 금리가 어땠는지 요약하고, 지난 시황도 한곳에서 볼 수 있습니다.",
                 "krArticleDescriptionDataOnly": "{date} 한국 증시 마감 시세표입니다. 코스피와 코스닥이 어떻게 마감했는지 지수와 섹터 등락률, 원/달러 환율을 표로 정리했습니다. 해설 없이 수치만 담았고, 다음 거래일에 발표될 경제지표 일정도 함께 확인할 수 있습니다.",
                 "krPreopenDescriptionDataOnly": "{date} 한국 증시 개장 전 시세표입니다. 간밤 미국 주요 지수가 어떻게 마감했는지와 원/달러 환율이 전일 종가보다 얼마나 오르내리는지 표로 정리했습니다. 해설 없이 수치만 담았고, 오늘 발표될 경제지표 일정도 함께 확인할 수 있습니다.",
+                "marketHubDescriptionKr": "코스피와 코스닥이 어떻게 마감했는지 날짜별 시황을 모았습니다. 장이 끝난 뒤의 마감 시황과 장이 열리기 전의 개장 전 시황, 월별로 지난 시황도 한곳에서 볼 수 있습니다.",
+                "marketHubDescriptionUs": "뉴욕증시와 나스닥이 어떻게 마감했는지 날짜별 시황을 모았습니다. 장이 끝난 뒤의 마감 시황과 장이 열리기 전의 개장 전 시황, 월별로 지난 시황도 한곳에서 볼 수 있습니다.",
+                "monthDescription": "{year}년 {month}월 {market} 마감 시황과 개장 전 시황을 날짜순으로 모았습니다. 지수와 섹터 등락률, 환율이 어땠는지 날짜별로 골라 읽을 수 있습니다.",
                 "preopenDescriptionDataOnly": "{date} 미국 증시 개장 전 시세표입니다. S&P 500과 나스닥 100 등 지수 선물이 전 거래일 정산가보다 얼마나 오르내리는지 표로 정리했습니다. 해설 없이 수치만 담았고, 오늘 발표될 경제지표와 실적 일정도 함께 확인할 수 있습니다."
             },
             "error": {
@@ -351,6 +354,8 @@
             "issues": {
                 "degradedTitle": "주요 이슈",
                 "descriptionFallback": "시장에 영향을 준 이슈의 경과와 주요 시장 지표의 반응을 기사 흐름과 함께 정리합니다.",
+                "indexDescription": "미국과 한국 시장에 영향을 준 이슈의 경과와 주요 시장 지표의 반응을 기사 흐름과 함께 정리합니다. 지금 이어지는 이슈와 최근 두 달의 이슈, 월별로 지난 이슈도 한곳에서 볼 수 있습니다.",
+                "monthDescription": "{year}년 {month}월에 처음 보도된 미국과 한국 시장의 주요 이슈를 모았습니다. 이슈마다 주요 시장 지표의 반응과 기사 흐름을 정리했습니다.",
                 "title": "{title}: 시장 반응과 경과 ({date} 기준)"
             },
             "sectionNav": {
@@ -3726,6 +3731,11 @@
             "viewAllInCategory": "{name} 전체 보기"
         },
         "market-daily": {
+            "adjacentLabel": "이전과 다음 시황",
+            "adjacentNextClose": "다음 마감 시황",
+            "adjacentNextPreopen": "다음 개장 전 시황",
+            "adjacentPreviousClose": "이전 마감 시황",
+            "adjacentPreviousPreopen": "이전 개장 전 시황",
             "askEvent": "{event} 발표가 시장에 어떤 의미인지 알려줘",
             "askFomc": "다음 FOMC 금리 결정, 시장 확률은 어때?",
             "askPremarketMover": "프리마켓에서 많이 움직인 {name} 소식을 알려줘",
@@ -3778,6 +3788,7 @@
             "hubItemPreopen": "{date}, 개장 전",
             "hubItemPreopenDataOnly": "{date}, 개장 전 시세표만 있어요",
             "hubListHeading": "지난 시황",
+            "hubMarketsHeading": "시장별 시황",
             "hubTitle": "한국과 미국 증시 시황",
             "indicesHeading": "지수",
             "investorFlowsCaption": "코스피와 코스닥의 외국인, 기관, 개인 순매수 금액(억원)",
@@ -3798,9 +3809,19 @@
             "linkNews": "시장 뉴스 보기",
             "linkPreviousClose": "전 거래일 마감 시황 보기",
             "linksLabel": "관련 화면",
+            "marketHubEmptyLink": "한국과 미국 증시 시황 보기",
+            "marketHubIntro": "{market} 마감 시황과 개장 전 시황을 최신 글부터 모았어요.",
+            "marketHubMonthsHeading": "월별 시황",
+            "marketHubTitle": "{market} 마감 시황 모음",
             "marketKosdaq": "코스닥",
             "marketKospi": "코스피",
+            "marketNameKr": "코스피",
+            "marketNameUs": "미국 증시",
             "missingNote": "받지 못한 자료는 표에서 뺐어요.",
+            "monthBackLink": "{market} 시황 모음 보기",
+            "monthIntro": "{year}년 {month}월에 올라온 {market} 마감 시황과 개장 전 시황이에요.",
+            "monthLinkLabel": "{year}년 {month}월",
+            "monthTitle": "{year}년 {month}월 {market} 마감 시황",
             "nextEconomicHeading": "경제지표 발표",
             "nextHeading": "다음 거래일 일정",
             "nextIntro": "{date} 미국 장에 예정된 일정이에요.",
@@ -3886,6 +3907,13 @@
             "explainerHeading": "공식 문서로 자세히 보기",
             "explainerNote": "AI가 아래 공식 문서만 바탕으로 쓰고, 문장마다 문서에 있는 내용인지 확인했어요.",
             "explainerSources": "근거 문서",
+            "indexActiveHeading": "지금 이어지는 이슈",
+            "indexEmpty": "아직 올라온 이슈가 없어요.",
+            "indexEmptyLink": "오늘의 미국 시장 보기",
+            "indexIntro": "미국과 한국 시장 지표가 크게 움직인 이슈를 기사 흐름과 함께 정리했어요.",
+            "indexMonthsHeading": "월별 지난 이슈",
+            "indexRecentHeading": "최근 두 달의 이슈",
+            "indexTitle": "시장을 움직인 주요 이슈",
             "koreaHeading": "한국 투자자에게 주는 의미",
             "linkExpectations": "시장 기대 보기",
             "linkGuide": "{title} 해설 보기",
@@ -3893,6 +3921,12 @@
             "linkMarketKr": "한국 증시 현황 보기",
             "linkNews": "시장 뉴스 보기",
             "linksLabel": "함께 보면 좋은 화면",
+            "marketHeadingKr": "한국 시장 이슈",
+            "marketHeadingUs": "미국 시장 이슈",
+            "monthBackLink": "주요 이슈 전체 보기",
+            "monthIntro": "{year}년 {month}월에 처음 보도된 미국과 한국 시장 이슈를 모았어요.",
+            "monthLinkLabel": "{year}년 {month}월",
+            "monthTitle": "{year}년 {month}월 시장을 움직인 주요 이슈",
             "opensNewWindow": "새 창으로 열려요",
             "reactionCaption": "첫 보도 뒤 1시간 동안 주요 시장 지표의 변화",
             "reactionHeading": "시장 반응",
@@ -6869,7 +6903,8 @@
         },
         "market-issues": {
             "strip": {
-                "heading": "지금 시장을 움직이는 이슈"
+                "heading": "지금 시장을 움직이는 이슈",
+                "viewAll": "주요 이슈 전체 보기"
             }
         },
         "market-news": {

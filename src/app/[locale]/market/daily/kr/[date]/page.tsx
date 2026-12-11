@@ -4,13 +4,16 @@ import {
     articleSeoDescription,
     buildDailyMetadata,
 } from '@/app/[locale]/market/daily/_lib/dailyMetadata';
+import { resolveAdjacent } from '@/app/[locale]/market/daily/_lib/resolveAdjacent';
 import { resolveKrArticle } from '@/app/[locale]/market/daily/_lib/resolveArticle';
 import { resolveRelatedGuides } from '@/app/[locale]/market/daily/_lib/resolveRelatedGuides';
 import { marketDailyKrArticlePath } from '@/entities/market-article/lib/articlePaths';
 import { isArticleIndexable } from '@/entities/market-article/lib/isArticleIndexable';
+import { KR_CLOSE_KO_SCOPE } from '@/entities/market-article/model';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
+import { withMarketRssLink } from '@/shared/lib/withMarketRssLink';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import {
     buildMarketArticleJsonLd,
@@ -64,20 +67,26 @@ export async function generateMetadata({
         });
     }
     const { article } = resolved;
-    return buildDailyMetadata({
+    const index = isArticleIndexable(article);
+    // 시장 전용 RSS 발견 링크(`/rss/market.xml`)는 색인 대상 한국어 화면에만 건다.
+    return withMarketRssLink(
+        buildDailyMetadata({
+            locale,
+            path: marketDailyKrArticlePath(article.slug),
+            title: article.title,
+            description: articleSeoDescription(article, date =>
+                tSeo('krArticleDescriptionDataOnly', { date })
+            ),
+            index,
+            type: 'article',
+            articleTimes: {
+                publishedAt: article.publishedAt,
+                updatedAt: article.updatedAt,
+            },
+        }),
         locale,
-        path: marketDailyKrArticlePath(article.slug),
-        title: article.title,
-        description: articleSeoDescription(article, date =>
-            tSeo('krArticleDescriptionDataOnly', { date })
-        ),
-        index: isArticleIndexable(article),
-        type: 'article',
-        articleTimes: {
-            publishedAt: article.publishedAt,
-            updatedAt: article.updatedAt,
-        },
-    });
+        index
+    );
 }
 
 /**
@@ -96,7 +105,7 @@ export default async function MarketDailyKrArticleRoute({
     }
     const { article } = resolved;
 
-    const [t, tSeo, relatedGuides] = await Promise.all([
+    const [t, tSeo, relatedGuides, adjacent] = await Promise.all([
         getTranslations({
             locale: DEFAULT_LOCALE,
             namespace: 'views.market-daily',
@@ -110,6 +119,8 @@ export default async function MarketDailyKrArticleRoute({
             ...article.data.releasedToday,
             ...article.data.nextSession.economic,
         ]),
+        // 같은 시장·같은 종류의 이전·다음 글(색인 대상만). 읽지 못했으면 링크만 빠진다.
+        resolveAdjacent(KR_CLOSE_KO_SCOPE, article.sessionDate),
     ]);
     const emitJsonLd = locale === DEFAULT_LOCALE && isArticleIndexable(article);
     return (
@@ -136,6 +147,7 @@ export default async function MarketDailyKrArticleRoute({
                 locale={locale}
                 article={article}
                 relatedGuides={relatedGuides}
+                adjacent={adjacent}
             />
         </>
     );

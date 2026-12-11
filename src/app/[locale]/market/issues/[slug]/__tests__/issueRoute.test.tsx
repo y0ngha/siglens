@@ -52,6 +52,7 @@ import {
 } from '@/__tests__/fixtures/marketIssueFixtures';
 import { collectJsonLdData } from '@/__tests__/utils/collectJsonLdData';
 import { MARKET_ISSUE_PAGE_CACHE_SECONDS } from '@/entities/market-issue/api/marketIssueStaticCache';
+import { MARKET_RSS_FEED_URL } from '@/shared/config/rssFeed';
 import { SITE_URL } from '@/shared/lib/seo';
 import { MarketIssuePage } from '@/views/market-issues/MarketIssuePage';
 import { MarketIssueUnavailablePage } from '@/views/market-issues/MarketIssueUnavailablePage';
@@ -327,5 +328,26 @@ describe('이슈 라우트: 본문과 구조화 데이터', () => {
         await MarketIssueRoute(params());
 
         expect(mocks.shortenRevalidateForRuntimeDegrade).not.toHaveBeenCalled();
+    });
+});
+
+describe('이슈 라우트: RSS 발견 링크', () => {
+    it('색인 대상 한국어 이슈에는 시장 전용 피드 링크를 걸고 canonical은 그대로다', async () => {
+        const metadata = await generateMetadata(params());
+
+        expect(metadata.alternates?.types).toEqual({
+            'application/rss+xml': MARKET_RSS_FEED_URL,
+        });
+        expect(metadata.alternates?.canonical).toBe(KO_URL);
+    });
+
+    it('noindex 이슈와 다른 로케일 주소에는 걸지 않는다', async () => {
+        found(issueRecord({ outletCount: 2 }));
+        const thin = await generateMetadata(params());
+        found();
+        const english = await generateMetadata(params(ISSUE_SLUG, 'en'));
+
+        expect(thin.alternates).not.toHaveProperty('types');
+        expect(english.alternates).not.toHaveProperty('types');
     });
 });

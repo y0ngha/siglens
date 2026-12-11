@@ -10,7 +10,7 @@ const ISSUE_PRIORITY = 0.5;
 
 /**
  * 주요 이슈의 sitemap 엔트리. 순수 함수 — 입력은 이미 색인 대상(`isIssueIndexable`: 공개 이슈, 매체 3곳, 기사 5건)만
- * 골라 준 목록이다(페이지 robots와 같은 술어). `lastModified`는 마지막 기사 시각이다(요청 시각이 아니다).
+ * 골라 준 목록이다(페이지 robots와 같은 술어). `lastModified`는 페이지가 마지막으로 바뀐 시각(`modifiedAt`: 기사·브리프·해설 중 가장 늦은 것)이다(요청 시각이 아니다).
  *
  * 시각을 읽을 수 없는 항목은 싣지 않는다. `lastmod` 없이 싣거나 요청 시각으로 채우면 정직하지 않은 신호가 된다.
  * 이슈가 이어지는 동안은 계속 바뀌므로 `daily`이고, 내려간 뒤에는 바뀌지 않는다.
@@ -19,7 +19,7 @@ export function buildMarketIssueSitemapEntries(
     items: readonly IssueSitemapItem[]
 ): SitemapEntry[] {
     return items.flatMap(item => {
-        const lastModified = new Date(item.lastSeen);
+        const lastModified = new Date(item.modifiedAt);
         if (Number.isNaN(lastModified.getTime())) return [];
         const path = marketIssuePath(item.slug);
         return [

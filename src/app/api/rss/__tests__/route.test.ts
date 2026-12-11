@@ -142,10 +142,14 @@ describe('GET /api/rss', () => {
             buildStaticEntries(new Date('2026-10-04T12:00:00Z'))
         );
         mocks.loadMarketArticleRssItems.mockResolvedValue([]);
+        // 시장 글이 꺼진 상태가 이 묶음의 기본이다(허브 브리핑 항목이 모두 나간다). 켜졌을 때는 아래 별도 묶음이 본다.
+        vi.stubEnv('MARKET_REPORT_ENABLED', 'false');
+        vi.stubEnv('MARKET_REPORT_KR_ENABLED', 'false');
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
     });
 
     afterEach(() => {
+        vi.unstubAllEnvs();
         vi.restoreAllMocks();
     });
 
@@ -474,10 +478,13 @@ describe('GET /api/rss guid 정체성', () => {
         mocks.loadStaticChildEntries.mockResolvedValue(
             buildStaticEntries(new Date('2026-10-04T12:00:00Z'))
         );
+        vi.stubEnv('MARKET_REPORT_ENABLED', 'false');
+        vi.stubEnv('MARKET_REPORT_KR_ENABLED', 'false');
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
     });
 
     afterEach(() => {
+        vi.unstubAllEnvs();
         vi.useRealTimers();
         vi.restoreAllMocks();
     });
@@ -559,5 +566,80 @@ describe('nextConfig RSS rewrite', () => {
         expect(rewrites).toContainEqual(
             expect.objectContaining({ source: RSS_FEED_PATH })
         );
+    });
+});
+
+describe('GET /api/rss 시장 글이 켜진 시장의 허브 브리핑', () => {
+    const usHubGuidPrefix = `${SITE_URL}/market#`;
+    const krHubGuidPrefix = `${SITE_URL}/market/kr#`;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        const stored = bodies();
+        wirePageReaders(stored);
+        stampsMatching(stored);
+        mocks.loadStaticChildEntries.mockResolvedValue(
+            buildStaticEntries(new Date('2026-10-04T12:00:00Z'))
+        );
+        mocks.loadMarketArticleRssItems.mockResolvedValue([]);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.restoreAllMocks();
+    });
+
+    async function guids(): Promise<string[]> {
+        return itemGuids(await (await GET(request())).text());
+    }
+
+    it('미국 시장 글이 켜져 있으면 미국 허브 항목만 빠진다(한국은 꺼져 있어 남는다)', async () => {
+        vi.stubEnv('MARKET_REPORT_ENABLED', 'true');
+        vi.stubEnv('MARKET_REPORT_KR_ENABLED', 'false');
+
+        const found = await guids();
+
+        expect(found.some(guid => guid.startsWith(usHubGuidPrefix))).toBe(
+            false
+        );
+        expect(found.some(guid => guid.startsWith(krHubGuidPrefix))).toBe(true);
+        expect(found).toHaveLength(2 + NEWS_CATEGORIES.length);
+    });
+
+    it('한국 시장 글이 켜져 있으면 한국 허브 항목만 빠진다(미국이 꺼져 있으면 미국은 남는다)', async () => {
+        vi.stubEnv('MARKET_REPORT_ENABLED', 'false');
+        vi.stubEnv('MARKET_REPORT_KR_ENABLED', 'true');
+
+        const found = await guids();
+
+        expect(found.some(guid => guid.startsWith(usHubGuidPrefix))).toBe(true);
+        expect(found.some(guid => guid.startsWith(krHubGuidPrefix))).toBe(
+            false
+        );
+    });
+
+    it('두 시장 모두 켜져 있으면 두 허브 항목이 모두 빠지고 거시와 뉴스는 남는다', async () => {
+        vi.stubEnv('MARKET_REPORT_ENABLED', 'true');
+        vi.stubEnv('MARKET_REPORT_KR_ENABLED', 'true');
+
+        const found = await guids();
+
+        expect(found).toHaveLength(1 + NEWS_CATEGORIES.length);
+        expect(found.some(guid => guid.startsWith(usHubGuidPrefix))).toBe(
+            false
+        );
+        expect(found.some(guid => guid.startsWith(krHubGuidPrefix))).toBe(
+            false
+        );
+    });
+
+    it('설계상 빠진 허브는 "줄어든 피드"로 세지 않는다(완전한 피드의 캐시 헤더)', async () => {
+        vi.stubEnv('MARKET_REPORT_ENABLED', 'true');
+        vi.stubEnv('MARKET_REPORT_KR_ENABLED', 'true');
+
+        const res = await GET(request());
+
+        expect(res.headers.get('Cache-Control')).toBe(SITEMAP_CACHE_CONTROL);
     });
 });
