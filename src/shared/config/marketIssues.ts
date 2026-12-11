@@ -12,6 +12,13 @@ export const MARKET_ISSUE_MARKETS = ['us', 'kr'] as const;
 export type MarketIssueMarket = (typeof MARKET_ISSUE_MARKETS)[number];
 
 /**
+ * core 3.11 묶기 규칙(48시간 합류 상한·일반어 가드·제목 유사도 단계·합치기 단계)을 켜는 시장. 한국만 켠다: 한국 14일 재생에서
+ * 효과를 확인했고, 미국은 재생 데이터가 없어 운영 동작을 바꾸지 않는다. 미국 재생으로 회귀가 없음을 보면 'us'를 더한다.
+ */
+export const CORE_CLUSTER_RULES_MARKETS: ReadonlySet<MarketIssueMarket> =
+    new Set(['kr']);
+
+/**
  * 반응을 재는 지표 → `macro_snapshots`의 종목. core 반응 지표 10개와 1:1이다(코스피·코스닥은 한국 이슈에서만 읽는다).
  * 금(`GCUSD`)·비트코인(`BTCUSD`)·VIX는 FMP, 나머지는 Yahoo다. 금리(`^TNX`)는 `macroChangeUnit`이 bp로 읽는다.
  */

@@ -1452,6 +1452,195 @@ describe('runIssues', () => {
             );
         });
 
+        describe('core 묶기 규칙(48시간 합류 상한·합치기)', () => {
+            const staleKrIssue = (): MarketIssueRecord =>
+                issueRecord({
+                    id: 'kr-old',
+                    slug: 'kr-short-selling-ban-2026-12-20261206',
+                    market: 'kr',
+                    topic: 'financial_system',
+                    eventKey: 'kr-short-selling-ban-2026-12',
+                    firstSeen: '2026-12-06T02:00:00.000Z',
+                    lastSeen: '2026-12-10T01:50:00.000Z',
+                });
+
+            it('한국은 market kr을 넘겨 48시간 넘게 앞서 시작한 이슈에 새 기사를 잇지 않는다', async () => {
+                const { deps } = makeDeps({
+                    krEnabled: true,
+                    krOpen: [staleKrIssue()],
+                    attached: {
+                        'kr-old': [
+                            article({
+                                publishedAt: new Date(
+                                    '2026-12-06T02:00:00.000Z'
+                                ),
+                                topic: 'financial_system',
+                                eventKey: 'kr-short-selling-ban-2026-12',
+                            }),
+                        ],
+                    },
+                    krWindow: krArticles(),
+                });
+
+                const result = await runKr(deps);
+
+                // 열린 이슈 묶음 하나 + 새 묶음 하나.
+                expect(result).toMatchObject({ kr: { clusters: 2 } });
+            });
+
+            it('미국은 market을 넘기지 않아 같은 입력이 예전처럼 열린 이슈에 이어진다', async () => {
+                const { deps } = makeDeps({
+                    window: ppiArticles().slice(1),
+                    open: [
+                        issueRecord({
+                            firstSeen: '2026-12-06T13:00:00.000Z',
+                        }),
+                    ],
+                    attached: {
+                        'issue-ppi': [
+                            article({
+                                publishedAt: new Date(
+                                    '2026-12-06T13:00:00.000Z'
+                                ),
+                                eventKey: 'us-ppi-2026-11',
+                            }),
+                        ],
+                    },
+                });
+
+                const result = await run(deps);
+
+                expect(result).toMatchObject({ clusters: 1 });
+            });
+
+            it('새 한국 기사가 합치기 단계로 저장된 이슈에 접히면 묶음 하나로 그 이슈에 이어진다', async () => {
+                const sidecarArticle = (
+                    publishedAt: string,
+                    titleKo: string,
+                    eventKey: string | null
+                ): IssueClusterArticle =>
+                    article({
+                        publishedAt: at(publishedAt),
+                        topic: 'market_structure',
+                        titleKo,
+                        eventKey,
+                    });
+                const stored = [
+                    sidecarArticle(
+                        '01:00:00',
+                        '삼성전자 노조 파업 결의 임박',
+                        'kr-x'
+                    ),
+                    sidecarArticle(
+                        '01:10:00',
+                        '코스닥 매도 사이드카 발동…장중 5% 가까이 급락',
+                        'kr-x'
+                    ),
+                    sidecarArticle(
+                        '01:15:00',
+                        '코스피 매도 사이드카 발동, 외국인 선물 투매',
+                        'kr-x'
+                    ),
+                ];
+                const fresh = [
+                    sidecarArticle(
+                        '01:20:00',
+                        '코스닥 급락에 매도 사이드카 발동 외국인 선물 투매',
+                        null
+                    ),
+                    sidecarArticle(
+                        '01:30:00',
+                        '코스닥 장중 급락, 매도 사이드카 발동 5% 가까이',
+                        null
+                    ),
+                ];
+                const { deps, saves } = makeDeps({
+                    krEnabled: true,
+                    krOpen: [
+                        issueRecord({
+                            id: 'kr-sidecar',
+                            slug: 'kr-x-20261210',
+                            market: 'kr',
+                            topic: 'market_structure',
+                            eventKey: 'kr-x',
+                            firstSeen: at('01:00:00').toISOString(),
+                            lastSeen: at('01:15:00').toISOString(),
+                        }),
+                    ],
+                    attached: { 'kr-sidecar': stored },
+                    krWindow: [...stored, ...fresh],
+                });
+
+                const result = await runKr(deps);
+
+                // 합치기가 없으면 새 기사 둘이 따로 새 묶음이 되어 clusters가 2다. 48시간 상한 경로(clusters 2)와 갈린다.
+                expect(result).toMatchObject({
+                    kr: { clusters: 1, failedClusters: 0 },
+                });
+                expect(saves).toHaveLength(1);
+                expect(saves[0]?.issue.slug).toBe('kr-x-20261210');
+                expect(saves[0]?.newsIds).toEqual(fresh.map(a => a.id));
+            });
+
+            it('저장된 한국 이슈 둘이 같은 사건이면 합치지 않고 로그만 남긴다', async () => {
+                const info = vi
+                    .spyOn(console, 'info')
+                    .mockImplementation(() => {});
+                const sidecarArticle = (
+                    publishedAt: string,
+                    titleKo: string
+                ): IssueClusterArticle =>
+                    article({
+                        publishedAt: at(publishedAt),
+                        topic: 'market_structure',
+                        titleKo,
+                    });
+                const record = (id: string): MarketIssueRecord =>
+                    issueRecord({
+                        id,
+                        slug: `kr-sidecar-${id}`,
+                        market: 'kr',
+                        topic: 'market_structure',
+                        eventKey: null,
+                        firstSeen: at('01:00:00').toISOString(),
+                        lastSeen: at('02:00:00').toISOString(),
+                    });
+                const { deps } = makeDeps({
+                    krEnabled: true,
+                    krOpen: [record('kr-a'), record('kr-b')],
+                    attached: {
+                        'kr-a': [
+                            sidecarArticle(
+                                '01:00:00',
+                                '코스닥 매도 사이드카 발동…장중 5% 가까이 급락'
+                            ),
+                            sidecarArticle(
+                                '01:10:00',
+                                '코스피 매도 사이드카 발동, 외국인 선물 투매'
+                            ),
+                        ],
+                        'kr-b': [
+                            sidecarArticle(
+                                '01:20:00',
+                                '코스닥 급락에 매도 사이드카 발동 외국인 선물 투매'
+                            ),
+                            sidecarArticle(
+                                '01:30:00',
+                                '코스닥 장중 급락, 매도 사이드카 발동 5% 가까이'
+                            ),
+                        ],
+                    },
+                });
+
+                const result = await runKr(deps);
+
+                expect(result).toMatchObject({ kr: { clusters: 2 } });
+                expect(info).toHaveBeenCalledExactlyOnceWith(
+                    expect.stringContaining('1 group(s): kr-a+kr-b')
+                );
+            });
+        });
+
         it('미국 기사와 한국 기사는 각자 자기 시장 피드에서만 읽는다(서로 섞이지 않는다)', async () => {
             const { deps, upserts } = makeDeps({
                 krEnabled: true,

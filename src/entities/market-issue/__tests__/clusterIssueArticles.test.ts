@@ -334,3 +334,241 @@ describe('clusterEventKey', () => {
         ).toBeNull();
     });
 });
+
+describe('clusterIssueArticles: 합치기 단계(market 지정)', () => {
+    /**
+     * 2026-12-04 코스닥 매도 사이드카 날의 기사 모양. 같은 사건인데 첫 기사 제목이 엉뚱해(노조 파업) 새 기사의 제목이 저장된
+     * 이슈 제목과 안 닮은 경우를 만든다: 저장된 이슈의 나머지 기사는 같은 사건 키로 이어졌고, 새 기사 둘은 키가 없다.
+     */
+    const sidecar = (
+        id: string,
+        publishedAt: string,
+        titleKo: string,
+        eventKey: string | null = null
+    ): IssueClusterArticle => ({
+        id,
+        outlet: `outlet-${id}`,
+        publishedAt: new Date(publishedAt),
+        titleKo,
+        topic: 'market_structure',
+        eventKey,
+    });
+    const storedArticles = (): IssueClusterArticle[] => [
+        sidecar(
+            's1',
+            '2026-12-04T05:00:00Z',
+            '삼성전자 노조 파업 결의 임박',
+            'kr-x'
+        ),
+        sidecar(
+            's2',
+            '2026-12-04T05:10:00Z',
+            '코스닥 매도 사이드카 발동…장중 5% 가까이 급락',
+            'kr-x'
+        ),
+        sidecar(
+            's3',
+            '2026-12-04T05:15:00Z',
+            '코스피 매도 사이드카 발동, 외국인 선물 투매',
+            'kr-x'
+        ),
+    ];
+    const freshArticles = (): IssueClusterArticle[] => [
+        sidecar(
+            'n1',
+            '2026-12-04T05:20:00Z',
+            '코스닥 급락에 매도 사이드카 발동 외국인 선물 투매'
+        ),
+        sidecar(
+            'n2',
+            '2026-12-04T05:30:00Z',
+            '코스닥 장중 급락, 매도 사이드카 발동 5% 가까이'
+        ),
+    ];
+    const storedIssue = (
+        id: string,
+        articles: IssueClusterArticle[]
+    ): OpenIssueForClustering => ({
+        id,
+        eventKey: 'kr-x',
+        titleKo: articles[0].titleKo,
+        topic: 'market_structure',
+        firstSeen: articles[0].publishedAt,
+        articles,
+    });
+    const ids = (articles: readonly IssueClusterArticle[]) =>
+        articles.map(a => a.id);
+
+    it('market을 주면 새 묶음이 같은 사건의 저장된 이슈에 합쳐진다', () => {
+        const clusters = clusterIssueArticles(
+            [storedIssue('issue-1', storedArticles())],
+            freshArticles(),
+            { market: 'kr' }
+        );
+
+        expect(clusters).toHaveLength(1);
+        expect(clusters[0].issueId).toBe('issue-1');
+        expect(ids(clusters[0].newArticles)).toEqual(['n1', 'n2']);
+        expect(ids(clusters[0].articles)).toEqual([
+            's1',
+            's2',
+            's3',
+            'n1',
+            'n2',
+        ]);
+    });
+
+    it('market을 안 주면 예전 동작대로 합치지 않는다', () => {
+        const clusters = clusterIssueArticles(
+            [storedIssue('issue-1', storedArticles())],
+            freshArticles()
+        );
+
+        expect(clusters.map(c => c.issueId)).toEqual(['issue-1', null, null]);
+    });
+
+    it('저장된 이슈가 없으면 새 묶음끼리 합쳐 가장 이른 묶음으로 모은다', () => {
+        const clusters = clusterIssueArticles(
+            [],
+            [...storedArticles(), ...freshArticles()],
+            { market: 'kr' }
+        );
+
+        expect(clusters).toHaveLength(1);
+        expect(clusters[0].issueId).toBeNull();
+        expect(ids(clusters[0].newArticles)).toEqual([
+            's1',
+            's2',
+            's3',
+            'n1',
+            'n2',
+        ]);
+    });
+
+    it('저장된 이슈끼리는 합치지 않고 onStoredMerge로만 알린다', () => {
+        const first = storedArticles();
+        const second = freshArticles().map(a => ({ ...a, eventKey: 'kr-y' }));
+        const onStoredMerge = vi.fn();
+
+        const clusters = clusterIssueArticles(
+            [
+                storedIssue('issue-1', first),
+                {
+                    ...storedIssue('issue-2', second),
+                    eventKey: 'kr-y',
+                },
+            ],
+            [],
+            { market: 'kr', onStoredMerge }
+        );
+
+        expect(clusters.map(c => c.issueId)).toEqual(['issue-1', 'issue-2']);
+        expect(clusters.every(c => c.newArticles.length === 0)).toBe(true);
+        expect(onStoredMerge).toHaveBeenCalledExactlyOnceWith([
+            'issue-1',
+            'issue-2',
+        ]);
+    });
+
+    it('저장된 이슈 둘과 새 묶음이 한 그룹이면 새 묶음은 이른 저장 이슈에만 붙는다', () => {
+        const second = storedArticles().map(a => ({
+            ...a,
+            id: `${a.id}-b`,
+            eventKey: 'kr-y',
+        }));
+        const onStoredMerge = vi.fn();
+
+        const clusters = clusterIssueArticles(
+            [
+                storedIssue('issue-1', storedArticles()),
+                { ...storedIssue('issue-2', second), eventKey: 'kr-y' },
+            ],
+            freshArticles(),
+            { market: 'kr', onStoredMerge }
+        );
+
+        expect(clusters.map(c => c.issueId)).toEqual(['issue-1', 'issue-2']);
+        expect(ids(clusters[0].newArticles)).toEqual(['n1', 'n2']);
+        expect(clusters[1].newArticles).toEqual([]);
+        expect(onStoredMerge).toHaveBeenCalledWith(['issue-1', 'issue-2']);
+    });
+
+    it('48시간보다 오래된 저장 이슈는 같은 사건 키여도 새 기사를 받지 않는다(market 지정)', () => {
+        const old = storedArticles().map(a => ({
+            ...a,
+            publishedAt: new Date(a.publishedAt.getTime() - 72 * 3600_000),
+        }));
+        const fresh = [
+            sidecar(
+                'n1',
+                '2026-12-04T05:20:00Z',
+                '코스닥 매도 사이드카 발동',
+                'kr-x'
+            ),
+        ];
+
+        const withMarket = clusterIssueArticles(
+            [storedIssue('issue-1', old)],
+            fresh,
+            { market: 'kr' }
+        );
+        const withoutMarket = clusterIssueArticles(
+            [storedIssue('issue-1', old)],
+            fresh
+        );
+
+        expect(withMarket.map(c => c.issueId)).toEqual(['issue-1', null]);
+        expect(withoutMarket.map(c => c.issueId)).toEqual(['issue-1']);
+    });
+});
+
+describe('clusterIssueArticles: 기사가 이어지지 않은 열린 이슈', () => {
+    it('기사 없는 열린 이슈가 있어도 던지지 않고 새 기사는 새 묶음이 된다', () => {
+        const incoming = article({
+            publishedAt: '2026-11-13T11:08:37Z',
+            eventKey: 'us-ppi-2026-11',
+        });
+
+        const clusters = clusterIssueArticles(
+            [
+                {
+                    id: 'issue-empty',
+                    eventKey: null,
+                    titleKo: '저장된 이슈 제목',
+                    topic: 'macro_surprise',
+                    firstSeen: new Date('2026-11-13T10:00:00Z'),
+                    articles: [],
+                },
+            ],
+            [incoming]
+        );
+
+        expect(clusters.map(c => c.issueId)).toEqual(['issue-empty', null]);
+        expect(clusters[1].newArticles).toEqual([incoming]);
+    });
+
+    it('기사 없는 열린 이슈에도 저장된 주제와 사건 키로 새 기사가 이어진다', () => {
+        const incoming = article({
+            publishedAt: '2026-11-13T11:08:37Z',
+            eventKey: 'us-ppi-2026-11',
+        });
+
+        const clusters = clusterIssueArticles(
+            [
+                {
+                    id: 'issue-empty',
+                    eventKey: 'us-ppi-2026-11',
+                    titleKo: '저장된 이슈 제목',
+                    topic: 'macro_surprise',
+                    firstSeen: new Date('2026-11-13T10:00:00Z'),
+                    articles: [],
+                },
+            ],
+            [incoming]
+        );
+
+        expect(clusters).toHaveLength(1);
+        expect(clusters[0].issueId).toBe('issue-empty');
+        expect(clusters[0].newArticles).toEqual([incoming]);
+    });
+});
