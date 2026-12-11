@@ -397,6 +397,48 @@ describe('buildExpectationsDisplay', () => {
             });
         });
 
+        it('최상위 결과가 정확히 99%면 결론 난 줄로 보고, 98.99%는 후보로 둔다', () => {
+            const cpiWith = (top: number) =>
+                expectation({
+                    ...CPI_PREDICTION,
+                    outcomes: [
+                        {
+                            key: 'b:0.2%-0.3%',
+                            label: null,
+                            bounds: { lower: 0.2, upper: 0.3, unit: '%' },
+                            prob: top,
+                        },
+                        {
+                            key: 'gt:0.3%',
+                            label: null,
+                            bounds: { lower: 0.3, upper: 0.4, unit: '%' },
+                            prob: 1 - top,
+                        },
+                    ],
+                });
+            const nearestCpi = (top: number) => {
+                const base = fullInput();
+                return buildExpectationsDisplay(
+                    fullInput({
+                        latest: {
+                            ...base.latest,
+                            macro_print: {
+                                asOf: FIXTURE_AS_OF,
+                                items: [cpiWith(top)],
+                            },
+                        },
+                    })
+                ).headline.find(card => card.id === 'nearestEvent');
+            };
+
+            expect(nearestCpi(0.99)?.value).toMatchObject({
+                meaning: { kind: 'fomc' },
+            });
+            expect(nearestCpi(0.97)?.value).toMatchObject({
+                meaning: { kind: 'macro', series: 'cpi' },
+            });
+        });
+
         it('가장 가까운 큰 일정은 결과가 가장 먼저 정해지는 물가·고용·결정 줄이다', () => {
             const nearest = buildExpectationsDisplay(fullInput()).headline.find(
                 card => card.id === 'nearestEvent'

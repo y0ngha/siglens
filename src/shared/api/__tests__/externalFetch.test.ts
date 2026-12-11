@@ -165,6 +165,26 @@ describe('fetchExternalJson', () => {
         expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
 
+    it.each([499, 500, 502])(
+        'retryOnceAfterMs: 상태 %i은 다시 부른다는 경계를 지킨다',
+        async status => {
+            fetchSpy.mockResolvedValueOnce(new Response('', { status }));
+            if (status !== 499) {
+                fetchSpy.mockResolvedValueOnce(
+                    new Response('{"a":1}', { status: 200 })
+                );
+            }
+
+            const result = await fetchExternalJson({
+                ...REQUEST,
+                retryOnceAfterMs: 1,
+            });
+
+            expect(fetchSpy).toHaveBeenCalledTimes(status === 499 ? 1 : 2);
+            expect(result.ok).toBe(status !== 499);
+        }
+    );
+
     it('다시 부르기 전에 실패 응답의 본문을 놓아 준다', async () => {
         const cancel = vi.fn(async () => undefined);
         const failed = new Response('', { status: 503 });

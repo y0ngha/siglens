@@ -232,4 +232,91 @@ describe('mergeOverlappingChanges', () => {
             other,
         ]);
     });
+
+    describe('경계', () => {
+        const supportUp: MailAlertChange = { ...supportDown, direction: 'up' };
+        const resistanceUp: MailAlertChange = {
+            ...resistanceDown,
+            direction: 'up',
+        };
+        const inZone: MailAlertChange = { ...zoneBelow, position: 'in_zone' };
+        const aboveZone: MailAlertChange = {
+            ...zoneBelow,
+            position: 'above_zone',
+        };
+        const stopped: MailAlertChange = {
+            kind: 'plan_stopped',
+            stop: 342.22,
+            ...base,
+        };
+
+        it('같은 가격이어도 진입 구간 안·위 줄은 지지선 이하 줄을 지우지 않는다', () => {
+            expect(mergeOverlappingChanges([inZone, supportDown])).toEqual([
+                inZone,
+                supportDown,
+            ]);
+            expect(mergeOverlappingChanges([aboveZone, supportDown])).toEqual([
+                aboveZone,
+                supportDown,
+            ]);
+        });
+
+        it('같은 가격이어도 지지선 위 줄(up)은 진입 구간 아래 줄과 함께 남는다', () => {
+            expect(mergeOverlappingChanges([zoneBelow, supportUp])).toEqual([
+                zoneBelow,
+                supportUp,
+            ]);
+        });
+
+        it('진입 구간 아래 줄과 가격이 같은 지지선 줄만 지운다', () => {
+            expect(
+                mergeOverlappingChanges([
+                    zoneBelow,
+                    { ...supportDown, price: 342.22 },
+                    { ...supportDown, price: 300 },
+                ])
+            ).toEqual([zoneBelow, { ...supportDown, price: 300 }]);
+        });
+
+        it('지지선 이하 줄만 있으면 그대로 남는다', () => {
+            expect(mergeOverlappingChanges([supportDown])).toEqual([
+                supportDown,
+            ]);
+        });
+
+        it('저항선 아래 줄은 진입 구간 아래 줄이 있어야 지운다(안·위 줄로는 지우지 않는다)', () => {
+            expect(
+                mergeOverlappingChanges([zoneBelow, resistanceDown])
+            ).toEqual([zoneBelow]);
+            expect(mergeOverlappingChanges([inZone, resistanceDown])).toEqual([
+                inZone,
+                resistanceDown,
+            ]);
+            expect(
+                mergeOverlappingChanges([aboveZone, resistanceDown])
+            ).toEqual([aboveZone, resistanceDown]);
+            expect(mergeOverlappingChanges([stopped, resistanceDown])).toEqual([
+                stopped,
+                resistanceDown,
+            ]);
+        });
+
+        it('저항선 아래 줄은 지지선 이하 줄이 있어야 지우고, 지지선 위 줄로는 지우지 않는다', () => {
+            expect(
+                mergeOverlappingChanges([supportDown, resistanceDown])
+            ).toEqual([supportDown]);
+            expect(
+                mergeOverlappingChanges([supportUp, resistanceDown])
+            ).toEqual([supportUp, resistanceDown]);
+            expect(
+                mergeOverlappingChanges([resistanceDown, resistanceDown])
+            ).toEqual([resistanceDown, resistanceDown]);
+        });
+
+        it('저항선 위 줄(up)은 지우지 않는다', () => {
+            expect(
+                mergeOverlappingChanges([zoneBelow, supportDown, resistanceUp])
+            ).toEqual([zoneBelow, resistanceUp]);
+        });
+    });
 });
