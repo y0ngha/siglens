@@ -408,7 +408,7 @@ export async function buildHubMetadata({
         ...localePageSocial(locale, path, {
             title: brandTitle(title, locale),
             description,
-            ...(image === undefined ? {} : { image }),
+            image,
         }),
     };
 }

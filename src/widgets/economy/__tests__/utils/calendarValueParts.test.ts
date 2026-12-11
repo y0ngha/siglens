@@ -1,5 +1,8 @@
 import type { CalendarGridEvent } from '@/widgets/economy/model/calendarTypes';
-import { buildValueParts } from '@/widgets/economy/utils/calendarValueParts';
+import {
+    buildValueParts,
+    isRewrittenCalendarUnit,
+} from '@/widgets/economy/utils/calendarValueParts';
 
 const t = (key: string, values: { v0: string }) =>
     `${key.split('.')[1]}:${values.v0}`;
@@ -92,4 +95,17 @@ describe('buildValueParts — 단위', () => {
             buildValueParts(ev({ previous: 0.3, unit: '%' }), t, 'ko')
         ).toEqual(['previousPart:0.3%']);
     });
+});
+
+describe('isRewrittenCalendarUnit', () => {
+    it.each(['Index', 'K', 'M', 'B', 'T'])('%s는 다시 쓰는 단위다', unit => {
+        expect(isRewrittenCalendarUnit(unit)).toBe(true);
+    });
+
+    it.each(['%', '', 'USD', 'constructor', 'toString'])(
+        '%s는 그대로 둔다',
+        unit => {
+            expect(isRewrittenCalendarUnit(unit)).toBe(false);
+        }
+    );
 });
