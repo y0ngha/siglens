@@ -17,6 +17,7 @@ export function issueMarketForCore(
  */
 export function showsKoreaImplication(issue: IssueScope): boolean {
     return (
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — core는 `market_structure`에만 참을 낸다. 이 검사는 `other`를 빼 타입을 좁히기 위한 것이다
         issue.topic !== 'other' &&
         wantsKoreaImplication({
             topic: issue.topic,
