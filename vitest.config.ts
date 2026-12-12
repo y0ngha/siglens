@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { createFsModuleCacheKeyPlugin } from './scripts/lib/vitestFsCacheKey.mjs';
@@ -60,7 +61,11 @@ const sharedTestConfig = {
     // env 누수로 CI 간헐 실패를 낸 이력이 있다(PR #558). 격리 `dom` 프로젝트만 vmForks로
     // 바꾼다(아래 DOM_POOL 주석) — 스레드가 아니라 프로세스이고, env는 셋업이 파일마다 되돌린다.
     pool: 'forks' as const,
-    maxWorkers: 8,
+    // CI 러너(ubuntu-latest, 4 vCPU)에서 8개를 띄우면 CPU를 두 배로 나눠 써서, 트리 전체를 파스하는 가드와
+    // bash·git을 띄우는 스크립트 테스트가 부하에 따라 타임아웃을 넘겼다(2026-12-12 master 스냅샷:
+    // sourceScanParity 훅 30.95초, check-env·ledger·deploy-refresh 5초). CI에선 코어 수만큼만 띄운다.
+    // 로컬은 기존 값을 유지한다.
+    maxWorkers: process.env.CI ? availableParallelism() : 8,
     // vitest 5에서 `experimental.fsModuleCache`가 정식 top-level 옵션으로 옮겨졌다. 옛 위치에
     // 두면 타입 에러이고 런타임에도 조용히 무시된다.
     fsModuleCache: true,
