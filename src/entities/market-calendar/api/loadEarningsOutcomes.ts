@@ -2,13 +2,17 @@ import 'server-only';
 import { loadEarningsHintBounded } from '@/entities/analyst-views/server/loadEarningsHint';
 import { getTickerDisplayNames } from '@/entities/ticker/server/koreanNameStore';
 import { getFundamentalDataProvider } from '@/shared/api/fmp/getFundamentalDataProvider';
-import { fetchEarningsCalendar } from '@/shared/api/fmp/marketCalendarClient';
+import {
+    fetchEarningsCalendar,
+    type FmpEarningsCalendarRow,
+} from '@/shared/api/fmp/marketCalendarClient';
 import { EARNINGS_OUTCOME_LIMIT } from '@/shared/config/marketArticle';
 import { CURATED_KOREAN_NAMES } from '@/shared/config/popular-tickers';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { withConcurrencyLimit } from '@/shared/lib/withConcurrencyLimit';
 import {
     EARNINGS_OUTCOME_CANDIDATE_LIMIT,
+    pickReaction,
     rankByMarketCap,
     reportedCandidates,
     toOutcomes,
@@ -16,13 +20,15 @@ import {
     type OutcomeBase,
     type SymbolReactions,
 } from '../lib/earningsOutcomes';
-import { earningsTimingFromHint } from '../lib/earningsTiming';
+import {
+    earningsTimingFromHint,
+    inferTimingFromGaps,
+} from '../lib/earningsTiming';
 import type {
     EarningsOutcome,
     EarningsOutcomeMode,
-    EarningsReaction,
-    EarningsReactionSession,
     EarningsSlice,
+    EarningsTiming,
 } from '../model';
 
 /** 프로필(시가총액) 조회 동시 수. */
@@ -36,6 +42,8 @@ export interface EarningsReactionReaders {
     extendedChangePct(
         symbols: readonly string[]
     ): Promise<ReadonlyMap<string, number | null>>;
+    /** 발표일(ET) 시가의 전 거래일 종가 대비 갭(%). 일봉에서 못 찾으면 `null`. */
+    openGapPct(symbol: string, date: string): Promise<number | null>;
 }
 
 async function koreanNames(
@@ -81,78 +89,95 @@ function warnReactionFailure(what: string, error: unknown): void {
     );
 }
 
+/** 확장 세션 등락률(마감 글은 시간외, 장 시작 전 글은 프리마켓). 읽기가 실패하면 빈 맵이고 경고를 남긴다. */
+async function readExtended(
+    symbols: readonly string[],
+    mode: EarningsOutcomeMode,
+    readers: EarningsReactionReaders
+): Promise<ReadonlyMap<string, number | null>> {
+    if (symbols.length === 0) return new Map();
+    return readers.extendedChangePct(symbols).catch(error => {
+        warnReactionFailure(`${mode} extended-hours`, error);
+        return new Map<string, number | null>();
+    });
+}
+
 /**
- * 종목마다의 반응 시세. 시점(장전·장후)에 기대지 않는다: 마감 글은 모든 종목의 정규장 등락률을 읽고(마감 뒤 시세일 때만 값이
- * 있다) 마감 뒤 애프터마켓 시세가 있는 종목은 시간외 등락률도 붙인다. 장 시작 전 글은 프리마켓 등락률이다. 어느 값인지는
- * 반응의 `session`이 말한다. 읽기가 실패하면 그 반응만 `null`이고 경고를 남긴다(실적은 싣는다).
+ * 발표 시점. 순서대로 본다: ① Yahoo 힌트가 그날을 확정했다 ② 장 시작 전 글에서 오늘 날짜(`latestDate`)의 실적은 장전이다(장후
+ * 발표는 글이 나간 뒤라 실제치가 아직 없다) ③ 시가 갭과 확장 세션 등락률로 가린다(`inferTimingFromGaps`). 어느 것도 못 정하면
+ * `null`이고 그 종목은 반응을 싣지 않는다. 확장 시세가 없으면 ③은 판정할 수 없으니 일봉을 부르지 않는다.
+ */
+async function resolveTiming(
+    row: FmpEarningsCalendarRow,
+    hintTiming: EarningsTiming | null,
+    ctx: {
+        mode: EarningsOutcomeMode;
+        latestDate: string;
+        extended: ReadonlyMap<string, number | null>;
+        readers: EarningsReactionReaders;
+    }
+): Promise<EarningsTiming | null> {
+    if (hintTiming !== null) return hintTiming;
+    if (ctx.mode === 'preopen' && row.date === ctx.latestDate) return 'bmo';
+    const extendedPct = ctx.extended.get(row.symbol) ?? null;
+    if (extendedPct === null) return null;
+    const gap = await ctx.readers
+        .openGapPct(row.symbol, row.date)
+        .catch((error: unknown) => {
+            warnReactionFailure('open gap', error);
+            return null;
+        });
+    return inferTimingFromGaps(gap, extendedPct);
+}
+
+/**
+ * 종목마다의 반응 시세. 발표 시점이 가리키는 세션의 값만 반응이다(`pickReaction`): 시점을 모르는 종목은 반응이 `null`이다.
+ * 정규장 시세는 마감 글의 장전 발표 종목만 읽는다. 읽기가 실패하면 그 반응만 `null`이고 경고를 남긴다(실적은 싣는다).
  */
 async function readReactions(
     bases: readonly OutcomeBase[],
     mode: EarningsOutcomeMode,
+    latestDate: string,
+    extended: ReadonlyMap<string, number | null>,
     readers: EarningsReactionReaders
 ): Promise<Map<string, SymbolReactions>> {
-    const symbols = bases.map(base => base.row.symbol);
-    const [extended, regular] = await Promise.all([
-        symbols.length === 0
-            ? Promise.resolve(new Map<string, number | null>())
-            : readers.extendedChangePct(symbols).catch(error => {
-                  warnReactionFailure(`${mode} extended-hours`, error);
-                  return new Map<string, number | null>();
-              }),
-        mode === 'close'
-            ? Promise.all(
-                  symbols.map(
-                      async symbol =>
-                          [
-                              symbol,
-                              await readers
-                                  .regularChangePct(symbol)
-                                  .catch((error: unknown) => {
-                                      warnReactionFailure('regular', error);
-                                      return null;
-                                  }),
-                          ] as const
-                  )
-              )
-            : Promise.resolve([]),
-    ]);
-    const regularBySymbol = new Map(regular);
-    const extendedSession: EarningsReactionSession =
-        mode === 'close' ? 'after-hours' : 'pre-market';
-    return new Map(
-        symbols.map(symbol => {
-            const regularPct = regularBySymbol.get(symbol) ?? null;
-            const extendedPct = extended.get(symbol) ?? null;
-            const extendedReaction: EarningsReaction | null =
-                extendedPct === null
-                    ? null
-                    : { session: extendedSession, changePct: extendedPct };
-            const reactions: SymbolReactions =
-                mode === 'close'
-                    ? {
-                          reaction:
-                              regularPct === null
-                                  ? null
-                                  : {
-                                        session: 'regular',
-                                        changePct: regularPct,
-                                    },
-                          afterHoursReaction: extendedReaction,
-                      }
-                    : { reaction: extendedReaction, afterHoursReaction: null };
-            return [symbol, reactions] as const;
+    const entries = await Promise.all(
+        bases.map(async ({ row, timing }) => {
+            const regularPct =
+                mode === 'close' && timing === 'bmo'
+                    ? await readers
+                          .regularChangePct(row.symbol)
+                          .catch((error: unknown) => {
+                              warnReactionFailure('regular', error);
+                              return null;
+                          })
+                    : null;
+            const reaction = pickReaction({
+                timing,
+                mode,
+                date: row.date,
+                latestDate,
+                regularPct,
+                extendedPct: extended.get(row.symbol) ?? null,
+            });
+            return [
+                row.symbol,
+                { reaction, afterHoursReaction: null },
+            ] as const;
         })
     );
+    return new Map(entries);
 }
 
 /**
  * 이미 발표된 주요 기업 실적 결과(시가총액 하한 이상, 큰 순 상위 N). 날짜(ET)에 실제치가 나온 종목이면 장전·장후를 가리지 않고
- * 싣는다 — Yahoo 발표 시점 힌트는 발표 직후 다음 분기로 넘어가 시점이 비는 일이 흔해서 조건으로 쓰지 않고 `timing` 라벨로만 둔다.
+ * 싣되, 주가 반응은 발표 시점을 안 종목만 싣는다(`resolveTiming`, `pickReaction`): Yahoo 시점 힌트는 발표 직후 다음 분기로 넘어가
+ * 비는 일이 흔해서 가격 움직임으로 가리고, 그래도 모르면 숫자만 싣는다.
  * 캘린더가 실패하거나 비어 있으면(거래일에는 늘 행이 있다) 던진다 — 호출부가 `missing`에 적는다. "하한을 넘는 종목이 없음"은 `[]`다.
  *
  * 호출 예산(한 번에): FMP 실적 캘린더 1회, 후보 프로필 최대 `EARNINGS_OUTCOME_CANDIDATE_LIMIT * 2`회(동시 4), 한글 이름 DB 1회,
- * 그다음은 시가총액 상위 `EARNINGS_OUTCOME_LIMIT`종목에만: Yahoo 힌트(12시간 캐시·시간 제한) 종목당 1회, 반응 시세는 마감 글이
- * 종목당 정규장 1회 + 확장 시세 1회, 장 시작 전 글이 종목당 확장 시세 1회다.
+ * 그다음은 시가총액 상위 `EARNINGS_OUTCOME_LIMIT`종목에만: 확장 시세 묶음 1회, Yahoo 힌트(12시간 캐시·시간 제한) 종목당 1회,
+ * 힌트가 비고 확장 시세가 있는 종목은 일봉 1회, 마감 글은 장전 발표로 확정된 종목의 정규장 시세 1회다.
  */
 export async function loadEarningsOutcomes(
     slices: readonly EarningsSlice[],
@@ -176,15 +201,28 @@ export async function loadEarningsOutcomes(
         EARNINGS_OUTCOME_LIMIT
     );
     const names = await koreanNames(ranked.map(row => row.symbol));
+    const latestDate = dates[dates.length - 1];
+    const extended = await readExtended(
+        ranked.map(row => row.symbol),
+        mode,
+        readers
+    );
     const top: OutcomeBase[] = await Promise.all(
         ranked.map(async row => ({
             row,
             nameKo: names.get(row.symbol) ?? row.symbol,
-            timing: earningsTimingFromHint(
-                await loadEarningsHintBounded(row.symbol),
-                row.date
+            timing: await resolveTiming(
+                row,
+                earningsTimingFromHint(
+                    await loadEarningsHintBounded(row.symbol),
+                    row.date
+                ),
+                { mode, latestDate, extended, readers }
             ),
         }))
     );
-    return toOutcomes(top, await readReactions(top, mode, readers));
+    return toOutcomes(
+        top,
+        await readReactions(top, mode, latestDate, extended, readers)
+    );
 }

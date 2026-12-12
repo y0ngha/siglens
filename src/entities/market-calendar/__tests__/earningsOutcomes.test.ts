@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FmpEarningsCalendarRow } from '@/shared/api/fmp/marketCalendarClient';
 import {
+    pickReaction,
     rankByMarketCap,
     reportedCandidates,
     toOutcomes,
@@ -21,7 +22,7 @@ const row = (
 });
 
 describe('reportedCandidates', () => {
-    it('그 날짜에 실제치가 있는 주요 종목만, 같은 심볼은 한 번', () => {
+    it('그 날짜에 실제치가 있는 종목만, 같은 심볼은 한 번(인기 목록 밖 종목도 남는다)', () => {
         const result = reportedCandidates(
             [
                 row('AAPL'),
@@ -37,7 +38,119 @@ describe('reportedCandidates', () => {
         expect(result.map(item => [item.symbol, item.epsActual])).toEqual([
             ['AAPL', 1],
             ['NVDA', null],
+            ['ZZZZQ', 1],
         ]);
+    });
+
+    it('한국 종목·펀드·OTC 심볼 꼴(다섯 글자 끝 F·Y)은 뺀다', () => {
+        const result = reportedCandidates(
+            [
+                row('005930.KS'),
+                row('035720.KQ'),
+                row('SPY'),
+                row('SKHSF'),
+                row('SUTNY'),
+                row('AZO'),
+                row('GOOGL'),
+            ],
+            '2026-12-09'
+        );
+
+        expect(result.map(item => item.symbol)).toEqual(['GOOGL', 'AZO']);
+    });
+
+    it('인기 목록 밖 종목은 매출 예상치가 큰 순이고 예상치가 없으면 맨 뒤, 같으면 심볼 순이다', () => {
+        const rows = [
+            row('ZZZB', { revenueEstimated: null }),
+            row('ZZZE', { revenueEstimated: 0 }),
+            row('ZZZA', { revenueEstimated: 5e9 }),
+            row('ZZZD', { revenueEstimated: 5e9 }),
+            row('ZZZC', { revenueEstimated: 9e9 }),
+            row('AAPL', { revenueEstimated: 1 }),
+        ];
+
+        expect(
+            reportedCandidates(rows, '2026-12-09').map(item => item.symbol)
+        ).toEqual(['AAPL', 'ZZZC', 'ZZZA', 'ZZZD', 'ZZZE', 'ZZZB']);
+        expect(topCandidates(rows, 3).map(item => item.symbol)).toEqual([
+            'AAPL',
+            'ZZZC',
+            'ZZZA',
+        ]);
+    });
+});
+
+describe('pickReaction: 시점이 가리키는 세션의 값만 반응이다', () => {
+    const base = {
+        mode: 'close' as const,
+        date: '2026-12-09',
+        latestDate: '2026-12-09',
+        regularPct: 8.72,
+        extendedPct: -2.5,
+    };
+
+    it('시점을 모르면 어느 세션의 값도 반응으로 싣지 않는다(정규장 등락을 실적 반응으로 쓰지 않는다)', () => {
+        expect(pickReaction({ ...base, timing: null })).toBeNull();
+        expect(
+            pickReaction({ ...base, timing: null, mode: 'preopen' })
+        ).toBeNull();
+    });
+
+    it('마감 글: 장전 발표는 정규장, 장후 발표는 시간외다', () => {
+        expect(pickReaction({ ...base, timing: 'bmo' })).toEqual({
+            session: 'regular',
+            changePct: 8.72,
+        });
+        expect(pickReaction({ ...base, timing: 'amc' })).toEqual({
+            session: 'after-hours',
+            changePct: -2.5,
+        });
+    });
+
+    it('마감 글: 해당 세션 값이 없으면 null이다(다른 세션 값으로 대신하지 않는다)', () => {
+        expect(
+            pickReaction({ ...base, timing: 'bmo', regularPct: null })
+        ).toBeNull();
+        expect(
+            pickReaction({ ...base, timing: 'amc', extendedPct: null })
+        ).toBeNull();
+    });
+
+    it('장 시작 전 글: 장후 발표는 프리마켓, 오늘 장전 발표도 프리마켓이다', () => {
+        const preopen = { ...base, mode: 'preopen' as const };
+
+        expect(pickReaction({ ...preopen, timing: 'amc' })).toEqual({
+            session: 'pre-market',
+            changePct: -2.5,
+        });
+        expect(pickReaction({ ...preopen, timing: 'bmo' })).toEqual({
+            session: 'pre-market',
+            changePct: -2.5,
+        });
+        expect(
+            pickReaction({ ...preopen, timing: 'amc', extendedPct: null })
+        ).toBeNull();
+    });
+
+    it('장 시작 전 글: 전 거래일 장전 발표는 정규장에서 이미 반응했으므로 프리마켓 등락은 반응이 아니다', () => {
+        expect(
+            pickReaction({
+                ...base,
+                mode: 'preopen',
+                timing: 'bmo',
+                date: '2026-12-08',
+                latestDate: '2026-12-09',
+            })
+        ).toBeNull();
+        expect(
+            pickReaction({
+                ...base,
+                mode: 'preopen',
+                timing: 'amc',
+                date: '2026-12-08',
+                latestDate: '2026-12-09',
+            })
+        ).toEqual({ session: 'pre-market', changePct: -2.5 });
     });
 });
 

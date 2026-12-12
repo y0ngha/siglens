@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
     isIndexNowEnabled: vi.fn(),
     enqueueIndexNow: vi.fn(),
     getQuote: vi.fn(),
+    getBars: vi.fn(),
     findPreviousPublished: vi.fn(),
     getMarketNewsList: vi.fn(),
     getCalendarFromDb: vi.fn(),
@@ -87,7 +88,10 @@ vi.mock('@/shared/api/indexNowQueue', () => ({
     enqueueIndexNow: mocks.enqueueIndexNow,
 }));
 vi.mock('@/shared/api/market/getMarketDataProvider', () => ({
-    marketDataProviderFor: () => ({ getQuote: mocks.getQuote }),
+    marketDataProviderFor: () => ({
+        getQuote: mocks.getQuote,
+        getBars: mocks.getBars,
+    }),
 }));
 vi.mock('@/shared/email/operatorNotifier', () => ({
     notifyOperator: vi.fn(),
@@ -228,6 +232,24 @@ describe('createMarketReportDeps', () => {
             const stale = await readers.regularChangePct('ORCL');
 
             expect({ fresh, stale }).toEqual({ fresh: 3.2, stale: null });
+        });
+
+        it('발표일 시가 갭은 발표일 이레 전부터의 일봉에서 읽는다', async () => {
+            const T = Date.parse('2026-12-08T00:00:00Z') / 1000;
+            mocks.getBars.mockResolvedValue([
+                { time: T, open: 99, close: 100 },
+                { time: T + 86_400, open: 103, close: 104 },
+            ]);
+            const readers = await readersFor(collectDeps(), 'close');
+
+            const gap = await readers.openGapPct('AZO', '2026-12-09');
+
+            expect(mocks.getBars).toHaveBeenCalledWith({
+                symbol: 'AZO',
+                timeframe: '1Day',
+                from: '2026-12-02T00:00:00Z',
+            });
+            expect(gap).toBeCloseTo(3, 10);
         });
 
         it('마감 글의 확장 등락률은 마감 뒤 애프터마켓 시세로 읽는다', async () => {
@@ -523,6 +545,7 @@ describe('createMarketReportDeps', () => {
                 expect.objectContaining({
                     regularChangePct: expect.any(Function),
                     extendedChangePct: expect.any(Function),
+                    openGapPct: expect.any(Function),
                 })
             );
         });
