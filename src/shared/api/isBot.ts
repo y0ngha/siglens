@@ -25,8 +25,8 @@ import { userAgent } from 'next/server';
  * - `src/app/api/presence/route.ts`, `src/app/api/presence/symbol/route.ts` — 방문자/조회수 집계 제외
  * - `src/app/api/ai/chat/stream/route.ts` — 에이전트 챗을 봇에게 아예 막는다(403)
  * - `src/app/ai/[locale]/_lib/handoffRedirect.ts` — 봇은 인증 핸드오프 리디렉트를 건너뛴다
- * - `src/app/api/analysis/stream/_lib/nonSearchBotCacheOnly.ts` — 검색 크롤러를 주장하지 않는 봇은
- *   분석 스트림에서 캐시만 읽는다(2026-12). 검색 색인 봇은 종전대로 생성한다.
+ * - `src/shared/api/nonSearchBot.ts` — 검색 크롤러를 주장하지 않는 봇은 분석 스트림에서 캐시만 읽고
+ *   뉴스 카드 분석을 건너뛴다(2026-12). 검색 색인 봇은 종전대로 생성한다.
  *
  * 시장·거시 브리핑(`submitMarketBriefingAction`·`generateMacroBriefing`)은
  * 애초에 이 값을 쓴 적이 없다 — 생성이 시각 버킷당 한 번으로 접혀 비용이 작고,
@@ -122,8 +122,8 @@ const BOT_UA_RE = new RegExp(
  * - `src/app/api/presence/route.ts` and `src/app/api/presence/symbol/route.ts` — exclude bots from visitor/view counting
  * - `src/app/api/ai/chat/stream/route.ts` — blocks bots from the agent chat entirely (403)
  * - `src/app/ai/[locale]/_lib/handoffRedirect.ts` — skips the auth handoff redirect bounce for bots
- * - `src/app/api/analysis/stream/_lib/nonSearchBotCacheOnly.ts` — bots that don't claim to be a search
- *   crawler get cache-only analysis streams (no new generation on a miss)
+ * - `src/shared/api/nonSearchBot.ts` — bots that don't claim to be a search crawler get cache-only
+ *   analysis streams and skip news-card analysis (no new LLM generation)
  *
  * No longer used to suppress AI generation on a cache miss for search crawlers
  * (removed 2026-09-27), and no longer used for the analysis-stream concurrency-cap

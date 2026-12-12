@@ -1,9 +1,7 @@
+import { isNonSearchBotRequest } from '@/shared/api/nonSearchBot';
 import { handleDispatchedStream } from './_lib/handleDispatchedStream';
 import { handleTechnicalStream } from './_lib/handleTechnicalStream';
-import {
-    isNonSearchBotRequest,
-    toCacheOnlyBody,
-} from './_lib/nonSearchBotCacheOnly';
+import { toCacheOnlyBody } from './_lib/nonSearchBotCacheOnly';
 import { parseStreamBody } from './_lib/parseStreamBody';
 
 /**
@@ -16,7 +14,7 @@ import { parseStreamBody } from './_lib/parseStreamBody';
  *
  * 예외는 **검색 크롤러를 주장하지 않는 봇**(메타 AI 색인 봇·Applebot·Baiduspider·AI 검색 크롤러·스크립트
  * 클라이언트)이다. 이들의 요청은 캐시 전용으로 바꿔, 미스면 생성하지 않고 `miss_no_trigger`로 끝낸다
- * (`_lib/nonSearchBotCacheOnly.ts`, 2026-12 비용 점검 — 이 라우트 호출의 대부분이 이 봇들이었다).
+ * (`shared/api/nonSearchBot.ts`·`_lib/nonSearchBotCacheOnly.ts`, 2026-12 비용 점검 — 이 라우트 호출의 대부분이 이 봇들이었다).
  *
  * 동시성 상한에도 봇 배수를 두지 않는다 — `isBot`은 순수 UA 문자열 매칭이라
  * curl/python-requests/axios 같은 일반 스크립트 클라이언트까지 "봇"으로 잡히는데, 거기에 더 높은 천장을
