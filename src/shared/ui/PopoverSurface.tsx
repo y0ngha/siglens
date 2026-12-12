@@ -1,13 +1,8 @@
 'use client';
 
-import {
-    type MouseEvent,
-    type PointerEvent,
-    type ReactNode,
-    type RefObject,
-    useRef,
-} from 'react';
+import { type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackdropDismiss } from '@/shared/hooks/useBackdropDismiss';
 import { cn } from '@/shared/lib/cn';
 import { POPOVER_BACKDROP_ATTRIBUTE } from '@/shared/lib/popoverBackdrop';
 
@@ -110,10 +105,8 @@ export function PopoverSurface({
     mobilePlacement = 'center',
 }: PopoverSurfaceProps) {
     const isSheet = mobilePlacement === 'sheet';
-    // 이 click의 pointerdown이 백드롭 자체에서 시작됐는지. 패널 안에서 누르고 백드롭으로 끌어
-    // 뗀 경우(입력 텍스트 선택 등)에도 click 타깃은 공통 조상인 백드롭이 되므로, 시작점까지 봐야
-    // "백드롭을 탭했다"로 판정할 수 있다.
-    const pressedBackdropRef = useRef(false);
+    // 패널 안에서 누르고 백드롭으로 끌어 뗀 경우(입력 텍스트 선택 등)는 닫지 않는다(훅 설명 참고).
+    const backdropDismiss = useBackdropDismiss(onDismiss);
     const panel = (
         <div
             ref={dialogRef}
@@ -153,25 +146,14 @@ export function PopoverSurface({
     // 팝오버가 다시 열린다(트리거 자리를 탭하면 닫혔다 곧바로 열림). `useOnClickOutside`는
     // 이 표식(`POPOVER_BACKDROP_ATTRIBUTE`) 안의 `pointerdown`을 건너뛰고, 닫기는 여기서 한다.
     // 백드롭을 스크롤하는 손길은 click을 만들지 않으므로 스크롤만으로는 닫히지 않는다.
-    const handleBackdropPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-        pressedBackdropRef.current = event.target === event.currentTarget;
-    };
-    const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
-        const pressedBackdrop = pressedBackdropRef.current;
-        pressedBackdropRef.current = false;
-        if (event.target !== event.currentTarget) return;
-        // `detail === 0`은 포인터 없이 만들어진 click이다(스크린리더 활성화, 프로그램 click).
-        // 앞선 pointerdown이 없어도 백드롭을 직접 누른 것이므로 닫는다.
-        if (pressedBackdrop || event.detail === 0) onDismiss();
-    };
 
     return createPortal(
         <div
             data-testid="popover-backdrop"
             {...BACKDROP_MARKER_PROPS}
             role="presentation"
-            onPointerDown={handleBackdropPointerDown}
-            onClick={handleBackdropClick}
+            onPointerDown={backdropDismiss.onPointerDown}
+            onClick={backdropDismiss.onClick}
             className={cn(
                 'fixed inset-0 z-60 flex items-start justify-center overflow-y-auto overscroll-contain bg-secondary-950/80 p-4 backdrop-blur-sm',
                 isSheet && 'p-0 pt-4'

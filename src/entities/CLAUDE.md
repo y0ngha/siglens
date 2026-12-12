@@ -60,29 +60,14 @@ Server Action이 던지지 않고 결과를 반환하는 계약 등 오류 처�
 ### action은 개별 파일에서 직접 import
 
 각 action은 `actions/<name>.ts`에서 `'use server'`를 선언하고, 소비자는 그 파일에서 직접 import한다.
-re-export 파일(`actions.ts` 등)은 `noBarrelFiles.test.ts`가 막는다. Turbopack은 `'use server'` 파일의
-re-export 문(type export 포함)을 빌드 오류로 처리한다.
+re-export 파일은 `noBarrelFiles.test.ts`가, `'use server'` 파일의 re-export(type 포함)는 Turbopack 빌드가 막는다.
 
 ### `'use server'` 파일에서 non-function export 금지
 
 `'use server'` 파일은 async function만 export할 수 있다.
 class, interface, type, 상수 등은 별도 파일로 분리하고 import한다.
 
-```
-// ❌ BAD — 'use server' 파일에서 class export
-'use server';
-export class MyError extends Error { ... }  // Turbopack 빌드 오류
-export async function myAction() { ... }
-
-// ✅ GOOD — class를 별도 파일로 분리
-// myTypes.ts
-export class MyError extends Error { ... }
-
-// myAction.ts
-'use server';
-import { MyError } from './myTypes';
-export async function myAction() { ... }
-```
+- ❌ `'use server'` 파일에서 `export class MyError` (Turbopack 빌드 오류) ✅ `myTypes.ts`에 두고 action 파일이 import
 
 ## import 규칙 (barrel 금지: 루트 `CLAUDE.md`)
 

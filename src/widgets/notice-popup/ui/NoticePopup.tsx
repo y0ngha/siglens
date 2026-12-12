@@ -4,6 +4,7 @@
  * 사이트 공지 팝업 — 공지 큐의 첫 공지를 모달(모바일은 바텀시트)로 띄운다.
  */
 import { useRef, useState } from 'react';
+import { useBackdropDismiss } from '@/shared/hooks/useBackdropDismiss';
 import { usePageScrollLocked } from '@/shared/hooks/useBodyScrollLock';
 import { useAppPathname } from '@/shared/i18n/useAppPathname';
 import { cn } from '@/shared/lib/cn';
@@ -55,6 +56,7 @@ export function NoticePopup() {
     if (current !== null && current.id !== shownId) setShownId(current.id);
     // 열림 여부와 포커스 이동 기준이 지금 보이는 공지(`current`)라 그 파생 직후에 둔다.
     useNoticeDialogFocus(dialogRef, current?.id ?? null, advance);
+    const backdropDismiss = useBackdropDismiss(advance);
 
     if (current === null) return null;
 
@@ -70,9 +72,9 @@ export function NoticePopup() {
             // 배경 클릭 닫기는 편의 기능(닫기 경로는 Escape + 닫기 버튼). target 비교로
             // 처리해 내부 컨테이너에 stopPropagation 핸들러를 달지 않는다 — role="dialog"에
             // 마우스 핸들러를 붙이면 a11y 린트가 "비인터랙티브 요소 인터랙션"으로 잡는다.
-            onClick={e => {
-                if (e.target === e.currentTarget) advance();
-            }}
+            // 누른 곳도 배경이어야 닫힌다(패널 안에서 드래그하다 바깥에서 떼면 닫지 않는다).
+            onPointerDown={backdropDismiss.onPointerDown}
+            onClick={backdropDismiss.onClick}
         >
             <div
                 ref={dialogRef}

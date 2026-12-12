@@ -646,6 +646,7 @@ describe('confirmMailAlertFlow', () => {
         expect(result).toEqual({
             status: 'subscribed',
             maskedEmail: 'g***@example.com',
+            signInToManage: false,
         });
         const [row] = [...context.subscribers.rows.values()];
         expect(row).toMatchObject({
@@ -785,10 +786,74 @@ describe('confirmMailAlertFlow', () => {
         expect(result).toEqual({
             status: 'subscribed',
             maskedEmail: 'm***@example.com',
+            // 로그인하지 않은 화면이라 쿠키도 세션도 이 행을 가리키지 못한다. 화면은 로그인 안내를 보인다.
+            signInToManage: true,
         });
         const [row] = [...context.subscribers.rows.values()];
         expect(row?.userId).toBe(member.id);
         expect(context.cookie.write).not.toHaveBeenCalled();
+    });
+
+    it('회원에게 연결된 행이 상한에 닿았으면 limit_reached다', async () => {
+        const member = user();
+        const context = setup({ accounts: [member] });
+        await confirmMailAlertFlow(context.deps, {
+            email: member.email,
+            code: await issueCode(context, member.email),
+            topicInput: SYMBOL,
+        });
+        const [row] = [...context.subscribers.rows.values()];
+        context.subscribers.topics.set(
+            row?.id ?? '',
+            Array.from({ length: MAIL_ALERT_MAX_TOPICS }, (_, index) => ({
+                kind: 'symbol' as const,
+                key: `S${index}`,
+            }))
+        );
+
+        await expect(
+            confirmMailAlertFlow(context.deps, {
+                email: member.email,
+                code: await issueCode(context, member.email),
+                topicInput: { kind: 'fear_greed', market: 'us' },
+            })
+        ).resolves.toEqual({ status: 'limit_reached' });
+    });
+
+    it('그 회원으로 로그인한 화면이면 세션이 행을 가리키므로 로그인 안내가 필요 없다', async () => {
+        const member = user();
+        const context = setup({ account: member });
+        const code = await issueCode(context, member.email);
+
+        await expect(
+            confirmMailAlertFlow(context.deps, {
+                email: member.email,
+                code,
+                topicInput: SYMBOL,
+            })
+        ).resolves.toEqual({
+            status: 'subscribed',
+            maskedEmail: 'm***@example.com',
+            signInToManage: false,
+        });
+    });
+
+    it('다른 계정으로 로그인한 화면이면 로그인 안내가 필요하다', async () => {
+        const member = user();
+        const other = user({ id: 'other-user', email: 'other@example.com' });
+        const context = setup({ account: other, accounts: [member, other] });
+        const code = await issueCode(context, member.email);
+
+        await expect(
+            confirmMailAlertFlow(context.deps, {
+                email: member.email,
+                code,
+                topicInput: SYMBOL,
+            })
+        ).resolves.toMatchObject({
+            status: 'subscribed',
+            signInToManage: true,
+        });
     });
 
     it('같은 회원을 동시에 연결하다 유니크(23505)에 걸리면 한 번 다시 시도한다', async () => {
@@ -2511,6 +2576,7 @@ describe('공포 탐욕 시장 여럿을 한 번에 받는 요청(홈 카드)', 
         expect(result).toEqual({
             status: 'subscribed',
             maskedEmail: 'g***@example.com',
+            signInToManage: false,
         });
         const [row] = [...context.subscribers.rows.values()];
         expect(row).toMatchObject({ consentSource: 'fear_greed' });

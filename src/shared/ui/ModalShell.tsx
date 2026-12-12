@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackdropDismiss } from '@/shared/hooks/useBackdropDismiss';
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { cn } from '@/shared/lib/cn';
@@ -29,7 +30,8 @@ interface ModalShellProps {
  * Esc·배경 클릭 닫기. 마운트 = 열림이다. 트리거와 함께 늘 렌더되는 모달은
  * 네이티브 `<dialog>`를 쓰는 `useDialog`가 맞다.
  *
- * 배경 클릭은 target 비교로 처리한다 — 패널 안 클릭마다 `stopPropagation`을 달지 않으려고.
+ * 배경 클릭은 target 비교로 처리한다 — 패널 안 클릭마다 `stopPropagation`을 달지 않으려고. 누른 곳도 배경이어야
+ * 닫힌다(`useBackdropDismiss`): 입력 칸에서 글자를 드래그하다 바깥에서 떼도 닫히지 않는다.
  * 오버레이는 장식(`role="presentation"`)이고, 키보드 닫기 경로는 Esc다.
  *
  * `document.body`로 portal한다. 모달은 페이지 본문 안에서 마운트되는데, 본문은
@@ -51,6 +53,7 @@ export function ModalShell({
 
     useFocusTrap(panelRef, true);
     useEscapeKey(onClose, true);
+    const backdropDismiss = useBackdropDismiss(onClose);
 
     // useFocusTrap이 첫 조작 요소로 옮긴 포커스를 패널로 되가져온다(선언 순서상 뒤에 실행).
     useEffect(() => {
@@ -64,9 +67,8 @@ export function ModalShell({
             role="presentation"
             data-testid="modal-backdrop"
             className="fixed inset-0 z-9999 flex items-center justify-center bg-secondary-950/80 p-4 backdrop-blur-sm"
-            onClick={e => {
-                if (e.target === e.currentTarget) onClose();
-            }}
+            onPointerDown={backdropDismiss.onPointerDown}
+            onClick={backdropDismiss.onClick}
         >
             <div
                 ref={panelRef}
