@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.134.2](https://github.com/y0ngha/siglens/compare/v0.134.1...v0.134.2) (2026-12-12)
+
+### Bug Fixes
+
+* 모달 안에서 드래그하다 바깥에서 떼면 닫히던 문제와 종목 알림 인증 뒤 주소 칸으로 되돌아가던 문제를 고친다 ([#1637](https://github.com/y0ngha/siglens/issues/1637)) ([c5160a3](https://github.com/y0ngha/siglens/commit/c5160a3e969488fe2bf4e86071236ce93217bbba))
+
+### Features
+
+* 시장 공포 탐욕 알림을 시장별로 켜고 받을 구간을 고르게 함 ([#1638](https://github.com/y0ngha/siglens/issues/1638)) ([900bff9](https://github.com/y0ngha/siglens/commit/900bff953a7a878c378eecddc286d17324867e49))
+
 ## [0.134.1](https://github.com/y0ngha/siglens/compare/v0.134.0...v0.134.1) (2026-12-12)
 
 ### Bug Fixes
