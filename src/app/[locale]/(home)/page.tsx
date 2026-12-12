@@ -26,6 +26,7 @@ import { PopularTickers } from '@/widgets/home/PopularTickers';
 import { HERO_QUICK_LINKS } from '@/widgets/home/utils/heroQuickLinks';
 import { toSkillShowcaseItems } from '@/widgets/home/utils/toSkillShowcaseItems';
 import { HomeHero } from './_components/HomeHero';
+import { HomeMarketReports } from './_components/HomeMarketReports';
 import { HomeMethodBand } from './_components/HomeMethodBand';
 import { HomeRadarCta } from './_components/HomeRadarCta';
 import { HomeSkillsDisclosure } from './_components/HomeSkillsDisclosure';
@@ -33,6 +34,7 @@ import { HomeTodayMarket } from './_components/HomeTodayMarket';
 import { buildHomeFaq } from './_lib/homeJsonLd';
 import { buildHomeJsonLdNodes } from './_lib/homeJsonLdNodes';
 import { loadShowcase, loadSkillCounts } from './_lib/homeSkills';
+import { loadHomeMarketReports } from './_lib/loadHomeMarketReports';
 import { loadHomeTodayMarket } from './_lib/loadHomeTodayMarket';
 import { toTodayMarketView } from './_lib/todayMarketView';
 
@@ -123,12 +125,17 @@ export default async function Home({ params }: HomeRouteProps) {
     // 한 `Promise.all`에서 읽는 구조를 고정하고, 이미 각 묶음 안에서 병렬이다.
     // "오늘의 시장"·가이드 분류 라벨은 그 묶음 바깥에서 병렬로 함께 기다린다 — 안쪽 묶음 모양은 그대로다.
     // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
-    const [[skillCounts, showcaseSkills], todayMarket, guideCopy] =
-        await Promise.all([
-            Promise.all([loadSkillCounts(), loadShowcase()]),
-            loadHomeTodayMarket(),
-            loadGuideCategoryCopy(locale),
-        ]);
+    const [
+        [skillCounts, showcaseSkills],
+        todayMarket,
+        marketReports,
+        guideCopy,
+    ] = await Promise.all([
+        Promise.all([loadSkillCounts(), loadShowcase()]),
+        loadHomeTodayMarket(),
+        loadHomeMarketReports(),
+        loadGuideCategoryCopy(locale),
+    ]);
     const showcaseItems = toSkillShowcaseItems(showcaseSkills);
 
     const todayMarketView = toTodayMarketView(todayMarket);
@@ -221,6 +228,17 @@ export default async function Home({ params }: HomeRouteProps) {
                         </div>
                     </div>
                 </section>
+                {/* 시황 — 오늘의 시장(수치) 다음에 읽을 거리(글)로 이어진다. 시장별 최근 세션 글이 있을 때만 그린다(둘 다 없으면 구역 없음).
+                    서버 렌더 + 캐시 목록이라 늦게 나타나 아래를 밀지 않는다. */}
+                {(marketReports.us.length > 0 ||
+                    marketReports.kr.length > 0) && (
+                    <section className="page-container pt-8 sm:pt-10">
+                        <HomeMarketReports
+                            locale={locale}
+                            reports={marketReports}
+                        />
+                    </section>
+                )}
                 <section className="page-container pt-8 sm:pt-10">
                     <HomeMethodBand
                         counts={skillCounts}
