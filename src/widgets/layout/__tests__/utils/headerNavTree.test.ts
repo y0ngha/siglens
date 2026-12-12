@@ -6,7 +6,8 @@ import {
     NAV_CONTENT_GROUPS,
     NAV_VERTICALS,
 } from '@/shared/config/assetClassNav';
-import { NAV_TREE } from '@/widgets/layout/utils/headerNavTree';
+import { RADAR_SITE_URL } from '@/shared/config/radar';
+import { isLinkVisible, NAV_TREE } from '@/widgets/layout/utils/headerNavTree';
 
 describe('NAV_TREE', () => {
     it('mirrors the vertical/region skeleton exactly', () => {
@@ -39,11 +40,32 @@ describe('NAV_TREE', () => {
             '/market/daily',
             '/market/issues',
             '/market/expectations',
+            RADAR_SITE_URL,
         ]);
-        expect(briefing?.regions.every(r => r.matchSubpaths === true)).toBe(
-            true
-        );
+        expect(
+            briefing?.regions
+                .filter(r => r.external === undefined)
+                .every(r => r.matchSubpaths === true)
+        ).toBe(true);
         expect(briefing?.overview).toBeNull();
+    });
+
+    it('puts the ko-only radar link last in the briefing group as an external link', () => {
+        const radar = NAV_TREE.find(v => v.id === 'briefing')?.regions.at(-1);
+        expect(radar).toMatchObject({
+            href: RADAR_SITE_URL,
+            labelKey: 'shared.config.nav.content.radar',
+            children: [],
+            external: { locales: ['ko'] },
+        });
+        expect(radar?.matchSubpaths).toBeUndefined();
+    });
+
+    it('keeps external links out of every other vertical', () => {
+        const external = NAV_TREE.filter(v => v.id !== 'briefing').flatMap(v =>
+            v.regions.filter(r => r.external !== undefined)
+        );
+        expect(external).toEqual([]);
     });
 
     it('hands the briefing paths out of the market vertical prefix match', () => {
@@ -87,5 +109,22 @@ describe('NAV_TREE', () => {
             v.regions.flatMap(r => [r.href, ...r.children.map(c => c.href)])
         );
         expect(new Set(hrefs).size).toBe(hrefs.length);
+    });
+});
+
+describe('isLinkVisible', () => {
+    const internal = { labelKey: 'k', href: '/x', children: [] };
+    const koOnly = { ...internal, external: { locales: ['ko' as const] } };
+
+    it('shows internal links in every locale', () => {
+        expect(isLinkVisible(internal, 'ko')).toBe(true);
+        expect(isLinkVisible(internal, 'en')).toBe(true);
+    });
+
+    it('shows an external link only in its listed locales', () => {
+        expect(isLinkVisible(koOnly, 'ko')).toBe(true);
+        expect(isLinkVisible(koOnly, 'en')).toBe(false);
+        expect(isLinkVisible(koOnly, 'ja')).toBe(false);
+        expect(isLinkVisible(koOnly, 'zh')).toBe(false);
     });
 });

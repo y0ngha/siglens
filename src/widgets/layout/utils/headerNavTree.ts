@@ -15,6 +15,7 @@ import {
     type NavVertical,
     type NavVerticalId,
 } from '@/shared/config/assetClassNav';
+import type { Locale } from '@/shared/i18n/locales';
 
 /** 지역 안에서 한 번에 갈 수 있는 최종 목적지. */
 interface NavLeafLink {
@@ -35,6 +36,18 @@ interface NavLinkNode {
     readonly children: readonly NavLeafLink[];
     /** 하위 경로까지 활성으로 볼지. 상세 페이지가 딸린 콘텐츠 허브 링크만 켠다. */
     readonly matchSubpaths?: boolean;
+    /**
+     * 다른 오리진으로 나가는 링크. 있으면 새 탭으로 열고 "밖으로 나감" 표시를 붙이며 활성이 될 수 없다.
+     * `locales`에 없는 로케일에서는 그리지 않는다(`isLinkVisible`).
+     */
+    readonly external?: { readonly locales: readonly Locale[] };
+}
+
+/** 이 로케일의 화면에 링크를 그리는지. 내부 링크는 항상 그린다. */
+export function isLinkVisible(link: NavLinkNode, locale: Locale): boolean {
+    return (
+        link.external === undefined || link.external.locales.includes(locale)
+    );
 }
 
 export interface NavVerticalNode extends Omit<NavVertical, 'id' | 'regions'> {
@@ -82,19 +95,27 @@ export const NAV_TREE: readonly NavVerticalNode[] = NAV_VERTICALS.flatMap(
     ]
 );
 
-/** 콘텐츠 묶음의 트리 노드. 지역이 없어 개요 항목도 자식도 없고, 링크는 하위 경로까지 활성이다. */
+/** 콘텐츠 묶음의 트리 노드. 지역이 없어 개요 항목도 자식도 없고, 내부 링크는 하위 경로까지 활성이다. 외부 링크는 맨 뒤다. */
 function contentNodeOf(group: NavContentGroup): NavVerticalNode {
     return {
         id: group.id,
         labelKey: group.labelKey,
         rootHref: group.rootHref,
         overview: null,
-        regions: group.links.map(link => ({
-            labelKey: link.labelKey,
-            href: link.href,
-            children: [],
-            matchSubpaths: true,
-        })),
+        regions: [
+            ...group.links.map(link => ({
+                labelKey: link.labelKey,
+                href: link.href,
+                children: [],
+                matchSubpaths: true,
+            })),
+            ...group.externalLinks.map(link => ({
+                labelKey: link.labelKey,
+                href: link.href,
+                children: [],
+                external: { locales: link.locales },
+            })),
+        ],
     };
 }
 

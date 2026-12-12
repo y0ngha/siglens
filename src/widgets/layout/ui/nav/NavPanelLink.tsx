@@ -29,6 +29,10 @@ interface NavPanelLinkProps {
     readonly label: string;
     readonly active: boolean;
     readonly tone: NavPanelLinkTone;
+    /** 다른 오리진 링크 — 새 탭의 일반 앵커에 "밖으로 나감" 표시(↗)가 붙는다. */
+    readonly external?: boolean;
+    /** 새 탭으로 열린다는 스크린리더용 안내("(새 탭)"). `external`일 때만 쓰며 ↗는 장식이라 이름에 안 잡힌다. */
+    readonly newTabLabel?: string;
     readonly onNavigate: () => void;
 }
 
@@ -42,19 +46,42 @@ export function NavPanelLink({
     label,
     active,
     tone,
+    external = false,
+    newTabLabel,
     onNavigate,
 }: NavPanelLinkProps) {
+    const className = cn(
+        ITEM_BASE,
+        TONE_LAYOUT[tone],
+        active ? 'bg-secondary-800 text-secondary-100' : TONE_IDLE[tone]
+    );
+    if (external) {
+        return (
+            <a
+                href={href}
+                target="_blank"
+                rel="noopener"
+                onClick={onNavigate}
+                className={className}
+            >
+                {label}
+                <span aria-hidden="true" className="ml-1">
+                    ↗
+                </span>
+                {/* 공백을 두어 이름이 "라벨 (새 탭)"으로 띄어 읽히게 한다. */}
+                {newTabLabel !== undefined && (
+                    <span className="sr-only"> {newTabLabel}</span>
+                )}
+            </a>
+        );
+    }
     return (
         <Link
             href={href}
             prefetch={false}
             aria-current={active ? 'page' : undefined}
             onClick={onNavigate}
-            className={cn(
-                ITEM_BASE,
-                TONE_LAYOUT[tone],
-                active ? 'bg-secondary-800 text-secondary-100' : TONE_IDLE[tone]
-            )}
+            className={className}
         >
             {label}
         </Link>

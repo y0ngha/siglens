@@ -74,6 +74,17 @@ describe('isLinkActive', () => {
         expect(isLinkActive({ href: '/market' }, '/market/kr')).toBe(false);
     });
 
+    it('never marks an external link active, even when the path equals its href', () => {
+        const external = { locales: ['ko' as const] };
+        expect(
+            isLinkActive(
+                { href: '/x', external, matchSubpaths: true },
+                '/x/child'
+            )
+        ).toBe(false);
+        expect(isLinkActive({ href: '/x', external }, '/x')).toBe(false);
+    });
+
     it('matches subpaths when matchSubpaths is set', () => {
         const link = { href: '/market/daily', matchSubpaths: true };
         expect(isLinkActive(link, '/market/daily/us/2026-12-11')).toBe(true);

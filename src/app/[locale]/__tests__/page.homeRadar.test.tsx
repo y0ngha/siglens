@@ -63,36 +63,26 @@ import { render } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import Home from '@/app/[locale]/(home)/page';
-import {
-    RADAR_DASHBOARDS,
-    RADAR_SITE_URL,
-    radarDashboardUrl,
-} from '@/shared/config/radar';
+import { RADAR_SITE_URL } from '@/shared/config/radar';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 
 async function renderHome(locale: string) {
     return await Home({ params: Promise.resolve({ locale }) });
 }
 
-describe('홈 종목 레이더 진입 카드', () => {
-    it('기본 로케일 홈에는 레이더 카드와 대시보드 칩이 있다', async () => {
-        const { container } = render(await renderHome(DEFAULT_LOCALE));
+describe('홈에는 종목 레이더 진입 카드가 없다', () => {
+    // 2026-12-12 운영자 결정: 레이더는 메인에서 빼고 헤더 메뉴(한국어)로만 들어간다.
+    it.each([DEFAULT_LOCALE, 'en'])(
+        '%s 홈에는 레이더 링크가 없다',
+        async locale => {
+            const { container } = render(await renderHome(locale));
 
-        const hrefs = [...container.querySelectorAll('a')].map(a =>
-            a.getAttribute('href')
-        );
-        expect(hrefs).toContain(RADAR_SITE_URL);
-        for (const { slug } of RADAR_DASHBOARDS) {
-            expect(hrefs).toContain(radarDashboardUrl(slug));
+            const hrefs = [...container.querySelectorAll('a')].map(
+                a => a.getAttribute('href') ?? ''
+            );
+            expect(hrefs.some(href => href.startsWith(RADAR_SITE_URL))).toBe(
+                false
+            );
         }
-    });
-
-    it('다른 로케일 홈에는 레이더 링크가 없다', async () => {
-        const { container } = render(await renderHome('en'));
-
-        const hrefs = [...container.querySelectorAll('a')].map(
-            a => a.getAttribute('href') ?? ''
-        );
-        expect(hrefs.some(href => href.startsWith(RADAR_SITE_URL))).toBe(false);
-    });
+    );
 });

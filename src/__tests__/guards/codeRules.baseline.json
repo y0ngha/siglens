@@ -359,7 +359,6 @@
         "src/entities/extended-hours/__tests__/buildExtendedQuote.test.ts": 3,
         "src/entities/feedback/__tests__/capSnapshot.test.ts": 1,
         "src/entities/guide/lib/__tests__/mapGuideRows.test.ts": 8,
-        "src/entities/inquiry/__tests__/submitRadarRequestAction.test.ts": 2,
         "src/entities/investor-flows/__tests__/lib/ftdParser.test.ts": 2,
         "src/entities/investor-flows/__tests__/lib/krInvestorFlowsSnapshot.test.ts": 6,
         "src/entities/investor-flows/__tests__/lib/summarizeInvestorFlows.test.ts": 3,

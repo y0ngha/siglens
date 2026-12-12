@@ -1,4 +1,7 @@
 import { render, within } from '@testing-library/react';
+import { RADAR_SITE_URL } from '@/shared/config/radar';
+import { defined } from '@/shared/test-utils/defined';
+import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { NavMenuPanel } from '../../../ui/nav/NavMenuPanel';
 import { NAV_TREE } from '../../../utils/headerNavTree';
 
@@ -69,5 +72,73 @@ describe('NavMenuPanel', () => {
             .filter(a => a.getAttribute('aria-current') === 'page')
             .map(a => a.getAttribute('href'));
         expect(current).toEqual(['/news/kr']);
+    });
+
+    describe('외부 링크(종목 레이더)', () => {
+        const BRIEFING = defined(NAV_TREE.find(v => v.id === 'briefing'));
+
+        function renderBriefing(locale: 'ko' | 'en', pathname: string) {
+            renderWithIntl(
+                <NavMenuPanel
+                    id="briefing-panel"
+                    vertical={BRIEFING}
+                    pathname={pathname}
+                    isOpen
+                    onNavigate={vi.fn()}
+                />,
+                { locale }
+            );
+            return defined(document.getElementById('briefing-panel'));
+        }
+
+        it('한국어에서는 마지막 항목으로 새 탭 일반 앵커와 밖으로 나감 표시를 낸다', () => {
+            const panel = renderBriefing('ko', '/market/daily');
+
+            const links = within(panel).getAllByRole('link');
+            const radar = links[links.length - 1];
+            expect(radar).toHaveAttribute('href', RADAR_SITE_URL);
+            expect(radar).toHaveAttribute('target', '_blank');
+            expect(radar).toHaveAttribute('rel', 'noopener');
+            expect(radar).toHaveTextContent('종목 레이더↗');
+            expect(radar).toHaveAccessibleName('종목 레이더 (새 탭)');
+            expect(
+                radar.querySelector('[aria-hidden="true"]')
+            ).toHaveTextContent('↗');
+            expect(links).toHaveLength(4);
+        });
+
+        it('하위 분류가 없는 항목 밑에 빈 목록을 만들지 않는다', () => {
+            const panel = renderBriefing('ko', '/market/daily');
+
+            expect(panel.querySelectorAll('ul')).toHaveLength(0);
+        });
+
+        it('현재 경로가 무엇이든 활성(aria-current)이 되지 않는다', () => {
+            const panel = renderBriefing('ko', '/market/daily');
+
+            const radar = within(panel).getByRole('link', {
+                name: /종목 레이더/,
+            });
+            expect(radar).not.toHaveAttribute('aria-current');
+            const current = within(panel)
+                .getAllByRole('link')
+                .filter(a => a.getAttribute('aria-current') === 'page');
+            expect(current.map(a => a.getAttribute('href'))).toEqual([
+                '/market/daily',
+            ]);
+        });
+
+        it('다른 로케일에서는 그리지 않고 내부 링크는 그대로 둔다', () => {
+            const panel = renderBriefing('en', '/market/daily');
+
+            const hrefs = within(panel)
+                .getAllByRole('link')
+                .map(a => a.getAttribute('href'));
+            expect(hrefs).toEqual([
+                '/en/market/daily',
+                '/en/market/issues',
+                '/en/market/expectations',
+            ]);
+        });
     });
 });

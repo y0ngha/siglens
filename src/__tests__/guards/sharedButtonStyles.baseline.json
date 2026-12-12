@@ -12,7 +12,6 @@
     "src/features/portfolio-management/ui/HoldingRow.tsx",
     "src/features/portfolio-management/ui/HoldingSymbolField.tsx",
     "src/features/pwa-install/ui/IosInstallModal.tsx",
-    "src/features/radar-request/ui/RadarRequestDialog.tsx",
     "src/features/siglens-api-key-management/ui/ModelField.tsx",
     "src/features/siglens-api-key-management/ui/SubmitButton.tsx",
     "src/features/ticker-search/ui/AutocompleteOption.tsx",

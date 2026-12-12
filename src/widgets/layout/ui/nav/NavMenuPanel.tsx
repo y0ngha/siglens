@@ -1,8 +1,9 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { resolveLocale } from '@/shared/i18n/locales';
 import { cn } from '@/shared/lib/cn';
-import type { NavVerticalNode } from '../../utils/headerNavTree';
+import { isLinkVisible, type NavVerticalNode } from '../../utils/headerNavTree';
 import { isHrefActive, isLinkActive } from '../../utils/navActiveState';
 import { NavPanelLink } from './NavPanelLink';
 
@@ -37,6 +38,7 @@ export function NavMenuPanel({
     // 내비 라벨 키는 네임스페이스까지 포함된 완전 수식 키라 루트 번역자로 푼다.
     const tNav = useTranslations();
     const t = useTranslations('widgets.layout');
+    const locale = resolveLocale(useLocale());
     return (
         <ul
             id={id}
@@ -61,35 +63,39 @@ export function NavMenuPanel({
                     />
                 </li>
             )}
-            {vertical.regions.map(region => (
-                <li key={region.href}>
-                    <NavPanelLink
-                        href={region.href}
-                        label={tNav(region.labelKey)}
-                        active={isLinkActive(region, pathname)}
-                        tone="region"
-                        onNavigate={onNavigate}
-                    />
-                    {region.children.length > 0 && (
-                        <ul className="pb-1">
-                            {region.children.map(leaf => (
-                                <li key={leaf.href}>
-                                    <NavPanelLink
-                                        href={leaf.href}
-                                        label={tNav(leaf.labelKey)}
-                                        active={isHrefActive(
-                                            leaf.href,
-                                            pathname
-                                        )}
-                                        tone="leaf"
-                                        onNavigate={onNavigate}
-                                    />
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </li>
-            ))}
+            {vertical.regions
+                .filter(region => isLinkVisible(region, locale))
+                .map(region => (
+                    <li key={region.href}>
+                        <NavPanelLink
+                            href={region.href}
+                            label={tNav(region.labelKey)}
+                            active={isLinkActive(region, pathname)}
+                            tone="region"
+                            external={region.external !== undefined}
+                            newTabLabel={t('HeaderNavMenu.newTab')}
+                            onNavigate={onNavigate}
+                        />
+                        {region.children.length > 0 && (
+                            <ul className="pb-1">
+                                {region.children.map(leaf => (
+                                    <li key={leaf.href}>
+                                        <NavPanelLink
+                                            href={leaf.href}
+                                            label={tNav(leaf.labelKey)}
+                                            active={isHrefActive(
+                                                leaf.href,
+                                                pathname
+                                            )}
+                                            tone="leaf"
+                                            onNavigate={onNavigate}
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </li>
+                ))}
         </ul>
     );
 }

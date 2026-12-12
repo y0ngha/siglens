@@ -290,13 +290,6 @@
                 "headline": "株式と暗号資産の価格帯マップ",
                 "intro": "{v0, plural, =0 {補助指標でチャートを読み、サポートラインとレジスタンスライン、今の流れが崩れたとみる価格を整理します。} other {補助指標{v0}種類でチャートを読み、サポートラインとレジスタンスライン、今の流れが崩れたとみる価格を整理します。}}",
                 "introTail": "ニュースや決算、恐怖強欲指数も同じ画面で確認できます。",
-                "radarBadge": "BETA",
-                "radarBody": "銘柄ごとにニュース、開示、Xの投稿、セクター見通しを1か所にまとめて確認できます。",
-                "radarChipAria": "{v0}のレーダーを開く",
-                "radarRequestCta": "銘柄をリクエスト",
-                "radarRequestPrompt": "見たい銘柄がありませんか？",
-                "radarTitle": "銘柄レーダー",
-                "radarViewAll": "すべて見る",
                 "skillsSummary": "全分析手法{count}件を見る"
             },
             "todayMarket": {
@@ -1581,22 +1574,6 @@
             "fallbackDetail": "既定のモデル（{fallback}）で分析します。",
             "fallbackTitle": "{model} は一時的に利用できません"
         },
-        "radar-request": {
-            "close": "閉じる",
-            "dialogDescription": "レーダーに追加してほしい銘柄を教えてください。現在は運営者が手動で追加しています。",
-            "dialogTitle": "レーダー銘柄のリクエスト",
-            "emailHint": "追加されたらお知らせします。空欄のままでも構いません。",
-            "emailLabel": "メールアドレス（任意）",
-            "errorSymbolRequired": "銘柄を入力してください。",
-            "errorSymbolTooLong": "{v0}文字以内で入力してください。",
-            "pending": "送信中…",
-            "submit": "リクエストを送信",
-            "successTitle": "リクエストを受け付けました",
-            "successWithEmail": "追加されたら、入力いただいたメールアドレスにお知らせします。",
-            "successWithoutEmail": "追加されると、レーダーですぐに確認できます。",
-            "symbolLabel": "銘柄",
-            "symbolPlaceholder": "ティッカーまたは会社名（例：PLTR、パランティア）"
-        },
         "ai-feedback": {
             "AiFeedbackButtons": {
                 "down": "役に立ちませんでした",
@@ -1923,7 +1900,8 @@
                 "content": {
                     "daily": "デイリー市況",
                     "expectations": "市場の期待",
-                    "issues": "主要トピック"
+                    "issues": "主要トピック",
+                    "radar": "銘柄レーダー"
                 },
                 "full": {
                     "briefing": {
@@ -6521,6 +6499,7 @@
                 "guideLink": "ガイド"
             },
             "HeaderNavMenu": {
+                "newTab": "(新しいタブ)",
                 "shortcutLabel": "{v0} へのショートカット"
             },
             "HeaderUserMenu": {

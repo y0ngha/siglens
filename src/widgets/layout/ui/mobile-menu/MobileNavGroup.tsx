@@ -1,7 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import type { NavVerticalNode } from '../../utils/headerNavTree';
+import { useLocale, useTranslations } from 'next-intl';
+import { resolveLocale } from '@/shared/i18n/locales';
+import { isLinkVisible, type NavVerticalNode } from '../../utils/headerNavTree';
 import { isHrefActive, isLinkActive } from '../../utils/navActiveState';
 import { MobileNavLink } from './MobileNavLink';
 
@@ -28,6 +29,8 @@ export function MobileNavGroup({
 }: MobileNavGroupProps) {
     // 내비 라벨 키는 네임스페이스까지 포함된 완전 수식 키라 루트로 푼다.
     const tNav = useTranslations();
+    const t = useTranslations('widgets.layout');
+    const locale = resolveLocale(useLocale());
     const headingId = `mobile-nav-group-${vertical.id}`;
     return (
         <div
@@ -51,20 +54,24 @@ export function MobileNavGroup({
             )}
             {/* 지역까지만 그린다. 뉴스의 미국 하위 분류는 지역 페이지(`/news/us`)의 링크에서 고르고, 데스크톱
                 내비 드롭다운은 그대로 펼친다. 하위 분류 페이지에 있으면 그 지역 줄을 현재 위치로 표시한다. */}
-            {vertical.regions.map(region => (
-                <MobileNavLink
-                    key={region.href}
-                    href={region.href}
-                    label={tNav(region.labelKey)}
-                    active={
-                        isLinkActive(region, pathname) ||
-                        region.children.some(leaf =>
-                            isHrefActive(leaf.href, pathname)
-                        )
-                    }
-                    onNavigate={onNavigate}
-                />
-            ))}
+            {vertical.regions
+                .filter(region => isLinkVisible(region, locale))
+                .map(region => (
+                    <MobileNavLink
+                        key={region.href}
+                        href={region.href}
+                        label={tNav(region.labelKey)}
+                        active={
+                            isLinkActive(region, pathname) ||
+                            region.children.some(leaf =>
+                                isHrefActive(leaf.href, pathname)
+                            )
+                        }
+                        external={region.external !== undefined}
+                        newTabLabel={t('HeaderNavMenu.newTab')}
+                        onNavigate={onNavigate}
+                    />
+                ))}
         </div>
     );
 }

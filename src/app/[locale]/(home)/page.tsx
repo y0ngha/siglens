@@ -28,7 +28,6 @@ import { toSkillShowcaseItems } from '@/widgets/home/utils/toSkillShowcaseItems'
 import { HomeHero } from './_components/HomeHero';
 import { HomeMarketReports } from './_components/HomeMarketReports';
 import { HomeMethodBand } from './_components/HomeMethodBand';
-import { HomeRadarCta } from './_components/HomeRadarCta';
 import { HomeSkillsDisclosure } from './_components/HomeSkillsDisclosure';
 import { HomeTodayMarket } from './_components/HomeTodayMarket';
 import { buildHomeFaq } from './_lib/homeJsonLd';
@@ -98,7 +97,7 @@ export const revalidate = 3600;
  * 홈(`/`). 데이터(스킬 개수·기법 목록·오늘의 시장·번역)를 모으고 섹션을 배치한다.
  *
  * 섹션 순서는 "먼저 하는 일 → 카탈로그" 순이다. 검색(히어로) → 오늘의 시장(공포탐욕·신호 허브·
- * 메일 카드 자리) → 내 관심종목(회원은 CSS로 검색 바로 아래) → 가격대 산정 방식 띠(+닫힌 기법 목록) → 종목 레이더(ko) →
+ * 메일 카드 자리) → 내 관심종목(회원은 CSS로 검색 바로 아래) → 가격대 산정 방식 띠(+닫힌 기법 목록) →
  * 인기 종목(시장 탭) → FAQ(접힘). 카탈로그성 섹션(기법 카드, 업종 카드, FAQ)은 접거나 탭으로 줄이되
  * **내부 링크와 본문은 서버 HTML에 그대로 둔다** — 접힘은 `<details>`와 `display:none`뿐이다.
  *
@@ -250,22 +249,6 @@ export default async function Home({ params }: HomeRouteProps) {
                         </div>
                     )}
                 </section>
-                {/* 종목 레이더 — 목적지가 한국어 전용 대시보드라 기본 로케일에만 낸다. */}
-                {locale === DEFAULT_LOCALE && (
-                    <section className="page-container pt-8 sm:pt-10">
-                        <HomeRadarCta
-                            title={t('page.radarTitle')}
-                            badge={t('page.radarBadge')}
-                            body={t('page.radarBody')}
-                            viewAllLabel={t('page.radarViewAll')}
-                            requestPrompt={t('page.radarRequestPrompt')}
-                            requestCta={t('page.radarRequestCta')}
-                            chipAriaLabel={name =>
-                                t('page.radarChipAria', { v0: name })
-                            }
-                        />
-                    </section>
-                )}
                 <div className="pt-8 sm:pt-10">
                     <PopularTickers />
                 </div>

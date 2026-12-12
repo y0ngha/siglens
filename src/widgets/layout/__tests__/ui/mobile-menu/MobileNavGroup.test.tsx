@@ -1,4 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
+import { RADAR_SITE_URL } from '@/shared/config/radar';
+import { defined } from '@/shared/test-utils/defined';
+import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { MobileNavGroup } from '../../../ui/mobile-menu/MobileNavGroup';
 import { NAV_TREE } from '../../../utils/headerNavTree';
 
@@ -60,5 +63,52 @@ describe('MobileNavGroup', () => {
             .filter(a => a.getAttribute('aria-current') === 'page')
             .map(a => a.getAttribute('href'));
         expect(current).toEqual(['/news/us']);
+    });
+
+    describe('외부 링크(종목 레이더)', () => {
+        const BRIEFING = defined(NAV_TREE.find(v => v.id === 'briefing'));
+
+        function renderBriefing(locale: 'ko' | 'en') {
+            renderWithIntl(
+                <MobileNavGroup
+                    vertical={BRIEFING}
+                    pathname="/market/daily"
+                    onNavigate={vi.fn()}
+                />,
+                { locale }
+            );
+            return within(screen.getByRole('group'));
+        }
+
+        it('한국어에서는 마지막 줄로 새 탭 일반 앵커와 밖으로 나감 표시를 낸다', () => {
+            const links = renderBriefing('ko').getAllByRole('link');
+
+            const radar = links[links.length - 1];
+            expect(links).toHaveLength(4);
+            expect(radar).toHaveAttribute('href', RADAR_SITE_URL);
+            expect(radar).toHaveAttribute('target', '_blank');
+            expect(radar).toHaveAttribute('rel', 'noopener');
+            expect(radar).toHaveTextContent('종목 레이더↗');
+            expect(radar).not.toHaveAttribute('aria-current');
+        });
+
+        it('다른 로케일에서는 그리지 않는다', () => {
+            const hrefs = renderBriefing('en')
+                .getAllByRole('link')
+                .map(a => a.getAttribute('href'));
+
+            expect(hrefs).toEqual([
+                '/en/market/daily',
+                '/en/market/issues',
+                '/en/market/expectations',
+            ]);
+        });
+
+        it('내부 링크는 새 탭으로 열지 않는다', () => {
+            const links = renderBriefing('ko').getAllByRole('link');
+
+            expect(links[0]).not.toHaveAttribute('target');
+            expect(links[0]).not.toHaveAttribute('rel');
+        });
     });
 });

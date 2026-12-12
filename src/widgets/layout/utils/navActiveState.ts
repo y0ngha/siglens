@@ -30,13 +30,16 @@ interface ActiveCheckLink {
     readonly href: string;
     /** `true`면 하위 경로(`/market/daily/us/…`)까지 활성이다. 상세 페이지가 딸린 허브 링크용. */
     readonly matchSubpaths?: boolean;
+    /** 있으면 다른 오리진 링크라 현재 경로가 될 수 없다. */
+    readonly external?: object;
 }
 
-/** 링크 하나가 현재 경로인지 — `matchSubpaths`면 접두사, 아니면 정확 일치(`isHrefActive`). */
+/** 링크 하나가 현재 경로인지 — 외부 링크는 늘 아니고, `matchSubpaths`면 접두사, 아니면 정확 일치(`isHrefActive`). */
 export function isLinkActive(
     link: ActiveCheckLink,
     pathname: string | null
 ): boolean {
+    if (link.external !== undefined) return false;
     return link.matchSubpaths
         ? isPathWithin(link.href, pathname)
         : isHrefActive(link.href, pathname);

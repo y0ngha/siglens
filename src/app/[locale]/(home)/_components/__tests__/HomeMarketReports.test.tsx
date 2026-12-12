@@ -55,6 +55,25 @@ describe('HomeMarketReports', () => {
         ).toHaveAttribute('href', '/market/daily/kr/2026-12-11');
     });
 
+    it('한 시장의 같은 세션 마감·장 시작 전 글을 입력 순서대로 둘 다 그린다', () => {
+        renderSection({
+            us: [
+                item('us', 'close', '2026-12-11'),
+                item('us', 'preopen', '2026-12-11'),
+            ],
+            kr: [],
+        });
+
+        const hrefs = screen
+            .getAllByRole('link')
+            .map(a => a.getAttribute('href'))
+            .filter(href => href?.startsWith('/market/daily/'));
+        expect(hrefs).toEqual([
+            '/market/daily/us/2026-12-11',
+            '/market/daily/us/2026-12-11/preopen',
+        ]);
+    });
+
     it('줄마다 제목(한국어 표기)과 날짜·종류 보조 문구를 보인다', () => {
         renderSection();
 

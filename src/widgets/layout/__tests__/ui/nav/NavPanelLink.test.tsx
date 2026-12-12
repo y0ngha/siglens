@@ -75,4 +75,37 @@ describe('NavPanelLink', () => {
         );
         expect(screen.getByRole('link').className).toContain('pl-7');
     });
+
+    it('외부 링크는 새 탭 안내가 스크린리더용 이름에 붙는다', () => {
+        render(
+            <NavPanelLink
+                href="https://example.com"
+                label="레이더"
+                active={false}
+                tone="region"
+                external
+                newTabLabel="(새 탭)"
+                onNavigate={vi.fn()}
+            />
+        );
+
+        const link = screen.getByRole('link');
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAccessibleName('레이더 (새 탭)');
+    });
+
+    it('내부 링크에는 새 탭 안내가 붙지 않는다', () => {
+        render(
+            <NavPanelLink
+                href="/market"
+                label="미국"
+                active={false}
+                tone="region"
+                newTabLabel="(새 탭)"
+                onNavigate={vi.fn()}
+            />
+        );
+
+        expect(screen.getByRole('link')).toHaveAccessibleName('미국');
+    });
 });

@@ -137,6 +137,34 @@ describe('NAV_CONTENT_GROUPS', () => {
         ]);
     });
 
+    it('declares the ko-only radar dashboard as the briefing group external link', () => {
+        const briefing = NAV_CONTENT_GROUPS.find(g => g.id === 'briefing');
+        expect(briefing?.externalLinks).toEqual([
+            {
+                labelKey: 'shared.config.nav.content.radar',
+                href: 'https://dashboard.siglens.io',
+                locales: ['ko'],
+            },
+        ]);
+        expect(koMessage('shared.config.nav.content.radar')).toBe(
+            '종목 레이더'
+        );
+    });
+
+    it('keeps external links as absolute URLs outside every internal href', () => {
+        const internal = new Set([
+            ...ALL_NAV_REGION_LINKS.map(l => l.href),
+            ...NAV_CONTENT_GROUPS.flatMap(g => g.links.map(l => l.href)),
+        ]);
+        for (const group of NAV_CONTENT_GROUPS) {
+            for (const link of group.externalLinks) {
+                expect(link.href).toMatch(/^https:\/\//);
+                expect(internal.has(link.href)).toBe(false);
+                expect(link.locales.length).toBeGreaterThan(0);
+            }
+        }
+    });
+
     it('never repeats an href already owned by a vertical region', () => {
         const owned = new Set(ALL_NAV_REGION_LINKS.map(l => l.href));
         for (const group of NAV_CONTENT_GROUPS) {
