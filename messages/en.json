@@ -290,13 +290,6 @@
                 "headline": "A price-level map for stocks and crypto",
                 "intro": "{v0, plural, =0 {We read the chart with indicators and lay out support, resistance and the price where the current read breaks.} one {We read the chart with # indicator and lay out support, resistance and the price where the current read breaks.} other {We read the chart with # indicators and lay out support, resistance and the price where the current read breaks.}}",
                 "introTail": "News, earnings and the Fear & Greed Index are on the same screen.",
-                "radarBadge": "BETA",
-                "radarBody": "News, filings, X posts and sector outlook for each ticker, all in one place.",
-                "radarChipAria": "Open the {v0} radar",
-                "radarRequestCta": "Request a ticker",
-                "radarRequestPrompt": "Don't see the ticker you want?",
-                "radarTitle": "Ticker Radar",
-                "radarViewAll": "View all",
                 "skillsSummary": "View all {count, plural, one {# analysis technique} other {# analysis techniques}}"
             },
             "todayMarket": {
@@ -1581,22 +1574,6 @@
             "fallbackDetail": "Analyzing with the default model ({fallback}).",
             "fallbackTitle": "{model} is temporarily unavailable"
         },
-        "radar-request": {
-            "close": "Close",
-            "dialogDescription": "Tell us which ticker to add to the radar. For now, the operator adds them by hand.",
-            "dialogTitle": "Request a radar ticker",
-            "emailHint": "We'll let you know once it's added. You can leave this blank.",
-            "emailLabel": "Email (optional)",
-            "errorSymbolRequired": "Please enter a ticker.",
-            "errorSymbolTooLong": "Please keep it within {v0} characters.",
-            "pending": "Sending…",
-            "submit": "Send request",
-            "successTitle": "We got your request",
-            "successWithEmail": "We'll email you once it's added.",
-            "successWithoutEmail": "Once it is added, you can see it on the radar right away.",
-            "symbolLabel": "Ticker",
-            "symbolPlaceholder": "Ticker or company name (e.g. PLTR, Palantir)"
-        },
         "ai-feedback": {
             "AiFeedbackButtons": {
                 "down": "Not helpful",
@@ -1923,7 +1900,8 @@
                 "content": {
                     "daily": "Daily Briefings",
                     "expectations": "Market Expectations",
-                    "issues": "Key Issues"
+                    "issues": "Key Issues",
+                    "radar": "Ticker Radar"
                 },
                 "full": {
                     "briefing": {
@@ -6521,6 +6499,7 @@
                 "guideLink": "Guide"
             },
             "HeaderNavMenu": {
+                "newTab": "(opens in new tab)",
                 "shortcutLabel": "{v0} shortcuts"
             },
             "HeaderUserMenu": {

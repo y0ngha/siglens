@@ -290,13 +290,6 @@
                 "headline": "주식과 코인의 가격대 지도",
                 "intro": "{v0, plural, =0 {보조지표로 차트를 읽고, 지지선과 저항선, 지금 흐름이 깨졌다고 볼 가격을 정리해요.} other {보조지표 {v0}종으로 차트를 읽고, 지지선과 저항선, 지금 흐름이 깨졌다고 볼 가격을 정리해요.}}",
                 "introTail": "뉴스와 실적, 공포 탐욕 지수도 같은 화면에서 확인하세요.",
-                "radarBadge": "BETA",
-                "radarBody": "종목마다 뉴스, 공시, X 글, 섹터 전망을 한곳에 모아 봅니다.",
-                "radarChipAria": "{v0} 레이더 열기",
-                "radarRequestCta": "종목 요청하기",
-                "radarRequestPrompt": "보고 싶은 종목이 없나요?",
-                "radarTitle": "종목 레이더",
-                "radarViewAll": "전체 보기",
                 "skillsSummary": "전체 분석 기법 {count}개 보기"
             },
             "todayMarket": {
@@ -1464,22 +1457,6 @@
                 "step3Title": "우측 상단 '추가'를 탭하면 완료"
             }
         },
-        "radar-request": {
-            "close": "닫기",
-            "dialogDescription": "레이더에 추가할 종목을 알려 주세요. 지금은 운영자가 직접 추가하고 있어요.",
-            "dialogTitle": "레이더 종목 요청",
-            "emailHint": "추가되면 알려드릴게요. 비워 두셔도 됩니다.",
-            "emailLabel": "이메일 (선택)",
-            "errorSymbolRequired": "종목을 입력해 주세요.",
-            "errorSymbolTooLong": "{v0}자 이내로 입력해 주세요.",
-            "pending": "전송 중…",
-            "submit": "요청 보내기",
-            "successTitle": "요청을 받았습니다",
-            "successWithEmail": "추가되면 입력하신 이메일로 알려드릴게요.",
-            "successWithoutEmail": "추가되면 레이더에서 바로 볼 수 있어요.",
-            "symbolLabel": "종목",
-            "symbolPlaceholder": "티커나 회사명 (예: PLTR, 팔란티어)"
-        },
         "reasoning-toggle": {
             "ReasoningToggle": {
                 "3592be": "AI가 답을 내기 전에 여러 단계로 더 깊이 추론하는 기능이에요.",
@@ -1923,7 +1900,8 @@
                 "content": {
                     "daily": "시황 글",
                     "expectations": "시장 기대",
-                    "issues": "주요 이슈"
+                    "issues": "주요 이슈",
+                    "radar": "종목 레이더"
                 },
                 "full": {
                     "briefing": {
@@ -6747,6 +6725,7 @@
                 "guideLink": "가이드"
             },
             "HeaderNavMenu": {
+                "newTab": "(새 탭)",
                 "shortcutLabel": "{v0} 바로가기"
             },
             "HeaderUserMenu": {

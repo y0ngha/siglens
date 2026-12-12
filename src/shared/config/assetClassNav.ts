@@ -21,6 +21,9 @@
  * (2026-08-19 자산군 내비게이션 설계 결정.)
  */
 
+import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
+import { RADAR_SITE_URL } from './radar';
+
 /** 지역(자산군) 축. 암호화폐는 지리적 지역이 아니지만 사용자에게는 같은 층의 선택지다. */
 export type NavRegionId = 'us' | 'kr' | 'crypto';
 
@@ -176,6 +179,21 @@ export interface NavContentLink {
     readonly href: string;
 }
 
+/**
+ * 다른 오리진으로 나가는 링크 — 헤더·드로어에만 싣는다(푸터는 자기 링크를 따로 갖는다).
+ *
+ * `NavContentLink`와 따로 두는 이유: 내부 경로(`LocaleLink`)가 아니라 절대 URL이라 새 탭·`noopener`와 "밖으로 나감" 표시가
+ * 붙고, 활성 상태가 될 수 없으며, 그 목적지를 읽을 수 있는 로케일이 따로 있다.
+ */
+export interface NavExternalLink {
+    /** 라벨의 완전 수식 메시지 키(헤더·드로어). */
+    readonly labelKey: string;
+    /** 절대 URL. */
+    readonly href: string;
+    /** 이 링크를 내는 로케일. 목적지가 한국어 전용이면 `[DEFAULT_LOCALE]`이다. */
+    readonly locales: readonly Locale[];
+}
+
 export interface NavContentGroup {
     readonly id: NavContentGroupId;
     readonly labelKey: string;
@@ -184,6 +202,11 @@ export interface NavContentGroup {
     /** 이 버티컬 바로 뒤에 놓는다. */
     readonly after: NavVerticalId;
     readonly links: readonly NavContentLink[];
+    /**
+     * 내부 링크 뒤에 붙는 외부 링크(헤더·드로어 전용). 푸터 열은 `links`만 읽는다 — 푸터는 같은 목적지를 이미 갖고 있어
+     * 여기서 파생하면 두 번 나온다.
+     */
+    readonly externalLinks: readonly NavExternalLink[];
 }
 
 export const NAV_CONTENT_GROUPS: readonly NavContentGroup[] = [
@@ -207,6 +230,14 @@ export const NAV_CONTENT_GROUPS: readonly NavContentGroup[] = [
                 labelKey: 'shared.config.nav.content.expectations',
                 fullLabelKey: 'shared.config.nav.full.briefing.expectations',
                 href: '/market/expectations',
+            },
+        ],
+        // 종목 레이더 — 한국어 전용 외부 대시보드. 홈 본문에서 뺀 진입점을 메뉴가 이어받는다(2026-12-12).
+        externalLinks: [
+            {
+                labelKey: 'shared.config.nav.content.radar',
+                href: RADAR_SITE_URL,
+                locales: [DEFAULT_LOCALE],
             },
         ],
     },

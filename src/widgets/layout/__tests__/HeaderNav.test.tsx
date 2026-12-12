@@ -27,6 +27,7 @@ vi.mock('@/shared/lib/cn', () => ({
 import { render, screen, within } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import React from 'react';
+import { RADAR_SITE_URL } from '@/shared/config/radar';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { HeaderNav } from '../HeaderNav';
 import { NAV_TREE } from '../utils/headerNavTree';
@@ -172,6 +173,7 @@ describe('HeaderNav', () => {
             ['시황 글', '/market/daily'],
             ['주요 이슈', '/market/issues'],
             ['시장 기대', '/market/expectations'],
+            ['종목 레이더↗ (새 탭)', RADAR_SITE_URL],
         ]);
     });
 
