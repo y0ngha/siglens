@@ -19,8 +19,7 @@ import {
     voidedPriceAlertItemKey,
     type MailAlertComputedSymbol,
     type MailAlertEpisodeRow,
-    type MailAlertFearGreedEntry,
-    type MailAlertSymbolFearGreedEntry,
+    type FearGreedZoneEntry,
     type PlanMailAlertInput,
 } from '../planMailAlertItems';
 
@@ -72,7 +71,7 @@ function input(
         episodeSessions: SESSIONS,
         computed: new Map<string, MailAlertComputedSymbol>(),
         changes: new Map<string, readonly MailAlertChange[]>(),
-        fearGreed: new Map<MailAlertFearGreedMarket, MailAlertFearGreedEntry>(),
+        fearGreed: new Map<MailAlertFearGreedMarket, FearGreedZoneEntry>(),
         suppressed: new Set<string>(),
         priceAlerts: [],
         voidedPriceAlerts: [],
@@ -401,7 +400,7 @@ describe('planMailAlertItems', () => {
                 topics: [fgTopic('us'), fgTopic('crypto')],
                 fearGreed: new Map<
                     MailAlertFearGreedMarket,
-                    MailAlertFearGreedEntry
+                    FearGreedZoneEntry
                 >([
                     [
                         'us',
@@ -432,13 +431,12 @@ describe('planMailAlertItems', () => {
     });
 
     it('시장 공포·탐욕은 고른 구간의 진입만 싣고, 고르지 않았으면 극단 구간만 싣는다', () => {
-        const fearGreed = new Map<
-            MailAlertFearGreedMarket,
-            MailAlertFearGreedEntry
-        >([
-            ['us', { zone: 'FEAR', date: '2026-11-24', score: 35 }],
-            ['kr', { zone: 'FEAR', date: '2026-11-24', score: 38 }],
-        ]);
+        const fearGreed = new Map<MailAlertFearGreedMarket, FearGreedZoneEntry>(
+            [
+                ['us', { zone: 'FEAR', date: '2026-11-24', score: 35 }],
+                ['kr', { zone: 'FEAR', date: '2026-11-24', score: 38 }],
+            ]
+        );
         const plan = planMailAlertItems(
             input({
                 topics: [
@@ -469,7 +467,7 @@ describe('planMailAlertItems', () => {
                 ],
                 fearGreed: new Map<
                     MailAlertFearGreedMarket,
-                    MailAlertFearGreedEntry
+                    FearGreedZoneEntry
                 >([
                     [
                         'us',
@@ -487,7 +485,7 @@ describe('planMailAlertItems', () => {
             kind: 'symbol_fear_greed',
             symbol,
         });
-        const NVDA_ENTRY: MailAlertFearGreedEntry = {
+        const NVDA_ENTRY: FearGreedZoneEntry = {
             zone: 'EXTREME_FEAR',
             date: '2026-11-24',
             score: 18.6,
@@ -1461,14 +1459,14 @@ describe('planMailAlertItems 종목 알림의 범주 선택', () => {
     });
 
     describe('종목 공포 탐욕 구간 선택', () => {
-        const ENTRY = (zone: MailAlertSymbolFearGreedEntry['zone']) => ({
+        const ENTRY = (zone: FearGreedZoneEntry['zone']) => ({
             zone,
             date: '2026-11-24',
             score: 40,
         });
         function fgPlan(
-            zones: readonly MailAlertSymbolFearGreedEntry['zone'][] | undefined,
-            entryZone: MailAlertSymbolFearGreedEntry['zone']
+            zones: readonly FearGreedZoneEntry['zone'][] | undefined,
+            entryZone: FearGreedZoneEntry['zone']
         ) {
             return planMailAlertItems(
                 input({

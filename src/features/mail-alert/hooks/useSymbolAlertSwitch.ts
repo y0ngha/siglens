@@ -12,7 +12,7 @@ import {
     requestAlertTopicSwitch,
     type AlertTopicSwitchOutcome,
 } from '../lib/alertTopicSwitchRequest';
-import { setGuestAlertKnown } from '../lib/guestAlertIdentity';
+import { forgetGuestAlert } from '../lib/forgetGuestAlert';
 import { restoreTopic, withTopic } from '../lib/symbolAlertState';
 import { symbolAlertTopic } from '../lib/symbolAlertTopic';
 import { useMailAlertErrorText } from './useMailAlertErrorText';
@@ -124,12 +124,7 @@ export function useSymbolAlertSwitch({
                 context.previous.owner === 'guest'
             ) {
                 // 서버가 쿠키도 지웠다 — 다음에는 주소 확인부터다.
-                setGuestAlertKnown(false);
-                const stopped: SymbolMailAlertState = {
-                    status: 'new',
-                    accountEmail: null,
-                };
-                queryClient.setQueryData(queryKey, stopped);
+                forgetGuestAlert(queryClient, queryKey);
                 onGuestStopped();
                 return;
             }

@@ -32,13 +32,13 @@ import {
     zonesOf,
     type ReadyFearGreedAlertState,
 } from '../lib/fearGreedAlertState';
-import { setGuestAlertKnown } from '../lib/guestAlertIdentity';
+import { forgetGuestAlert } from '../lib/forgetGuestAlert';
 import { SYMBOL_ALERT_SETTINGS_PATH } from '../lib/symbolAlertSettingsPath';
 import type { MailAlertTopicRequest } from '../lib/topicRequest';
 import { MailAlertGuestForm } from './MailAlertGuestForm';
 import {
     FearGreedZoneChips,
-    type SymbolAlertOptionBindings,
+    type ZoneOptionBindings,
 } from './SymbolAlertOptions';
 
 /** 패널이 다루는 시장: 홈은 미국과 한국, 공포 탐욕 지수 화면은 그 시장 하나. */
@@ -78,10 +78,8 @@ function MarketRow({ market, label, state, context }: MarketRowProps) {
         onGuestStopped,
     });
     const zones = zonesOf(state, market);
-    const bindings: SymbolAlertOptionBindings = {
+    const bindings: ZoneOptionBindings = {
         target: { market },
-        // 시장 알림에는 범주가 없다. 칩은 구간만 바꾼다.
-        onCategoryChange: () => {},
         onZoneChange: (zone, on) =>
             queryClient.setQueryData<FearGreedMailAlertState>(
                 queryKey,
@@ -93,12 +91,7 @@ function MarketRow({ market, label, state, context }: MarketRowProps) {
         onNotice,
         onSubscriberRemoved: () => {
             if (state.owner === 'guest') {
-                setGuestAlertKnown(false);
-                const stopped: FearGreedMailAlertState = {
-                    status: 'new',
-                    accountEmail: null,
-                };
-                queryClient.setQueryData(queryKey, stopped);
+                forgetGuestAlert(queryClient, queryKey);
                 onGuestStopped();
                 return;
             }

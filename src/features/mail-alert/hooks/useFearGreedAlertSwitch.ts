@@ -16,14 +16,35 @@ import {
     withMarket,
     type ReadyFearGreedAlertState,
 } from '../lib/fearGreedAlertState';
-import { setGuestAlertKnown } from '../lib/guestAlertIdentity';
+import { forgetGuestAlert } from '../lib/forgetGuestAlert';
 import type { FearGreedAlertStateKey } from './useFearGreedAlertState';
 import { useMailAlertErrorText } from './useMailAlertErrorText';
 import type { SymbolAlertNotice } from './useSymbolAlertSwitch';
 
 /** 공포 탐욕 패널의 저장 요청들이 함께 쓰는 변이 키(종목 패널의 `switchMutationKey`와 같은 이유다). */
-export function fearGreedMutationKey(markets: readonly string[]) {
-    return ['mail-alert-fear-greed-switch', markets.join(',')] as const;
+export function fearGreedMutationKey(
+    markets: readonly string[]
+): readonly ['mail-alert-fear-greed-switch', string] {
+    return ['mail-alert-fear-greed-switch', markets.join(',')];
+}
+
+/**
+ * 시장마다 차례로 켜거나 끈다. 하나라도 실패하면 거기서 멈추고 그 결과를 돌려준다(앞 시장은 저장된 채다: 호출자가 곧 서버
+ * 값으로 맞춘다). 모두 저장되면 마지막 결과다(마지막 시장을 끄며 구독이 끝났으면 `stopped`).
+ */
+async function switchInOrder(
+    targets: readonly MailAlertFearGreedMarket[],
+    next: boolean
+): Promise<AlertTopicSwitchOutcome> {
+    const [first, ...rest] = targets;
+    if (first === undefined) return { kind: 'saved' };
+    const outcome = await requestAlertTopicSwitch(
+        { kind: 'fear_greed', market: first },
+        next
+    );
+    return outcome.kind === 'failed' || rest.length === 0
+        ? outcome
+        : switchInOrder(rest, next);
 }
 
 interface UseFearGreedAlertSwitchInput {
@@ -78,18 +99,7 @@ export function useFearGreedAlertSwitch({
         { readonly previous: FearGreedMailAlertState | undefined }
     >({
         mutationKey,
-        mutationFn: async next => {
-            // 시장마다 따로 저장한다. 하나라도 실패하면 거기서 멈추고 그 결과를 돌려준다(앞 시장은 저장된 채다 — 곧 서버 값으로 맞춘다).
-            let last: AlertTopicSwitchOutcome = { kind: 'saved' };
-            for (const market of targets) {
-                last = await requestAlertTopicSwitch(
-                    { kind: 'fear_greed', market },
-                    next
-                );
-                if (last.kind === 'failed') return last;
-            }
-            return last;
-        },
+        mutationFn: next => switchInOrder(targets, next),
         onMutate: async next => {
             await queryClient.cancelQueries({ queryKey });
             const previous =
@@ -122,12 +132,7 @@ export function useFearGreedAlertSwitch({
                 context.previous.owner === 'guest'
             ) {
                 // 서버가 쿠키도 지웠다. 다음에는 주소 확인부터다.
-                setGuestAlertKnown(false);
-                const stopped: FearGreedMailAlertState = {
-                    status: 'new',
-                    accountEmail: null,
-                };
-                queryClient.setQueryData(queryKey, stopped);
+                forgetGuestAlert(queryClient, queryKey);
                 onGuestStopped();
                 return;
             }

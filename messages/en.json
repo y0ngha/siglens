@@ -1620,9 +1620,9 @@
             "button": "Get alerts",
             "buttonMarketWrap": "Get it by email every morning",
             "cancel": "Cancel",
-            "cardFearGreed": "When the Fear & Greed Index enters a zone you pick, we email you the next morning (Korea time) once the score is final.",
-            "cardFearGreedMarket": "When the {market} Fear & Greed Index enters a zone you pick, we email you the next morning (Korea time) once the score is final.",
-            "cardFearGreedUsKr": "When the US or Korea Fear & Greed Index enters a zone you pick, we email you the next morning (Korea time) once the score is final.",
+            "cardFearGreed": "When the Fear & Greed Index enters a zone you pick, we email you the next morning (Korea time) once the score is final",
+            "cardFearGreedMarket": "When the {market} Fear & Greed Index enters a zone you pick, we email you the next morning (Korea time) once the score is final",
+            "cardFearGreedUsKr": "When the US or Korea Fear & Greed Index enters a zone you pick, we email you the next morning (Korea time) once the score is final",
             "cardSymbolHint": "You can turn on per-stock alerts with the alert button on each stock's page.",
             "cardSymbolHintLink": "Find a stock",
             "cardMarketWrap": "Get last night's US market close summary by email every morning",
@@ -1708,7 +1708,7 @@
             "optionsSummary": "Choose your alerts",
             "panelTitleFearGreedUsKr": "US and Korea Fear & Greed Index alerts",
             "panelTitleFearGreedMarket": "{market} Fear & Greed Index alerts",
-            "panelIntroFearGreedMarket": "Once you sign up, we email you when the index enters Extreme fear or Extreme greed. You can change the zones afterwards."
+            "panelIntroFearGreedMarket": "Once you sign up, we email you when the index enters extreme fear or extreme greed. You can change the zones afterwards."
         }
     },
     "shared": {

@@ -17,7 +17,7 @@ import {
     useSymbolAlertSwitch,
     type SymbolAlertNotice,
 } from '../hooks/useSymbolAlertSwitch';
-import { setGuestAlertKnown } from '../lib/guestAlertIdentity';
+import { forgetGuestAlert } from '../lib/forgetGuestAlert';
 import { SYMBOL_ALERT_SETTINGS_PATH } from '../lib/symbolAlertSettingsPath';
 import {
     withCategory,
@@ -159,12 +159,7 @@ export function SymbolAlertSwitches({
         // 비회원이 마지막 받을 것을 껐다: 서버가 신청 정보와 쿠키를 지웠다. 회원은 계정 주소로 다시 켤 수 있어 상태만 맞춘다.
         onSubscriberRemoved: () => {
             if (state.owner === 'guest') {
-                setGuestAlertKnown(false);
-                const stopped: SymbolMailAlertState = {
-                    status: 'new',
-                    accountEmail: null,
-                };
-                queryClient.setQueryData(queryKey, stopped);
+                forgetGuestAlert(queryClient, queryKey);
                 onGuestStopped();
                 return;
             }

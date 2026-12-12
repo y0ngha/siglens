@@ -3,7 +3,7 @@ import {
     findExtremeZoneEntryOn,
     type FearGreedReading,
 } from '@y0ngha/siglens-core';
-import type { MailAlertSymbolFearGreedEntry } from './planMailAlertItems';
+import type { FearGreedZoneEntry } from './planMailAlertItems';
 
 /**
  * 한 종목 또는 한 시장의 일별 공포·탐욕 기록에서 `sessionDate` 세션에 **새로 들어선 구간**을 찾는다. 들어선 구간이 없으면 `null`이다.
@@ -20,7 +20,7 @@ import type { MailAlertSymbolFearGreedEntry } from './planMailAlertItems';
 export function findFearGreedZoneEntryOn(
     history: readonly FearGreedReading[],
     sessionDate: string
-): MailAlertSymbolFearGreedEntry | null {
+): FearGreedZoneEntry | null {
     const extreme = findExtremeZoneEntryOn(history, sessionDate);
     if (extreme !== null) {
         return { zone: extreme.zone, date: extreme.date, score: extreme.score };

@@ -22,8 +22,7 @@ import { buildMarketWrapMailItem } from '@/entities/mail-alert/lib/marketWrapMai
 import type {
     MailAlertComputedSymbol,
     MailAlertEpisodeRow,
-    MailAlertFearGreedEntry,
-    MailAlertSymbolFearGreedEntry,
+    FearGreedZoneEntry,
 } from '@/entities/mail-alert/lib/planMailAlertItems';
 import { priceAlertAsOf } from '@/entities/mail-alert/lib/priceAlertExpiry';
 import {
@@ -263,10 +262,7 @@ export async function loadMarketWrapSource(
 }
 
 export interface FearGreedSources {
-    readonly entries: ReadonlyMap<
-        MailAlertFearGreedMarket,
-        MailAlertFearGreedEntry
-    >;
+    readonly entries: ReadonlyMap<MailAlertFearGreedMarket, FearGreedZoneEntry>;
     /** 판독을 못 읽었거나 기대 세션까지 오지 않은 시장(`fg:<market>`). */
     readonly notReady: readonly string[];
 }
@@ -306,9 +302,7 @@ export async function loadFearGreedSources(
     return {
         entries: new Map(
             results.flatMap(
-                (
-                    result
-                ): [MailAlertFearGreedMarket, MailAlertFearGreedEntry][] =>
+                (result): [MailAlertFearGreedMarket, FearGreedZoneEntry][] =>
                     result.entry === null ? [] : [[result.market, result.entry]]
             )
         ),
@@ -320,7 +314,7 @@ export async function loadFearGreedSources(
 
 export interface SymbolFearGreedSources {
     /** 종목 → 기대 세션에 새로 들어선 구간. 진입이 없으면 키가 없다. */
-    readonly entries: ReadonlyMap<string, MailAlertSymbolFearGreedEntry>;
+    readonly entries: ReadonlyMap<string, FearGreedZoneEntry>;
     /** 기록을 못 읽었거나 기록이 기대 세션까지 오지 않은 종목. 첫 슬롯에서 이 종목의 구독자를 미룬다. */
     readonly notReadySymbols: ReadonlySet<string>;
 }
@@ -369,9 +363,8 @@ export async function loadSymbolFearGreedSources(
     );
     return {
         entries: new Map(
-            results.flatMap(
-                (result): [string, MailAlertSymbolFearGreedEntry][] =>
-                    result.entry === null ? [] : [[result.symbol, result.entry]]
+            results.flatMap((result): [string, FearGreedZoneEntry][] =>
+                result.entry === null ? [] : [[result.symbol, result.entry]]
             )
         ),
         notReadySymbols: new Set(

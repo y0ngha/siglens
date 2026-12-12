@@ -47,15 +47,8 @@ export interface MailAlertComputedSymbol {
     readonly signalTypes: readonly SignalType[];
 }
 
-/** 시장 공포·탐욕 구간 진입 판정 결과: 기대 세션에 새로 들어선 구간(극단 구간 또는 그 밖의 구간). */
-export interface MailAlertFearGreedEntry {
-    readonly zone: FearGreedLabel;
-    readonly date: string;
-    readonly score: number;
-}
-
-/** 종목 공포·탐욕 구간 진입 판정 결과: 기대 세션에 새로 들어선 구간(극단 구간 또는 그 밖의 구간). */
-export interface MailAlertSymbolFearGreedEntry {
+/** 시장 또는 종목의 공포·탐욕 구간 진입 판정 결과: 기대 세션에 새로 들어선 구간(극단 구간 또는 그 밖의 구간). */
+export interface FearGreedZoneEntry {
     readonly zone: FearGreedLabel;
     readonly date: string;
     readonly score: number;
@@ -81,19 +74,16 @@ export interface PlanMailAlertInput {
      * 보는 분석 깊이가 다르므로 발송기가 구독자마다 맞춰 넣는다. `computed`에 없는 종목의 줄은 싣지 않는다.
      */
     readonly changes: ReadonlyMap<string, readonly MailAlertChange[]>;
-    /** 시장별 극단 구간 진입. 준비되지 않았거나 진입이 없으면 키가 없다. */
+    /** 시장별 공포·탐욕 구간 진입(고른 구간인지는 여기서 거른다). 준비되지 않았거나 진입이 없으면 키가 없다. */
     readonly fearGreed: ReadonlyMap<
         MailAlertFearGreedMarket,
-        MailAlertFearGreedEntry
+        FearGreedZoneEntry
     >;
     /**
-     * 종목별 공포·탐욕 극단 구간 진입(종목 공포 탐욕 항목이 있는 종목만 판정한다). 판정하지 못했거나 진입이 없으면
+     * 종목별 공포·탐욕 구간 진입(종목 공포 탐욕 항목이 있는 종목만 판정한다). 판정하지 못했거나 진입이 없으면
      * 키가 없다. 없으면 종목 공포 탐욕 줄은 싣지 않는다.
      */
-    readonly symbolFearGreed?: ReadonlyMap<
-        string,
-        MailAlertSymbolFearGreedEntry
-    >;
+    readonly symbolFearGreed?: ReadonlyMap<string, FearGreedZoneEntry>;
     /**
      * 이번 알림 날짜에 보낼 아침 시장 요약(마감 글에서 만든 항목). 오늘 싣지 않는 날(일·월 아침, 휴장), 글이 아직
      * 없는 최종 슬롯, 닫힌 스위치는 `null`이거나 없다. 받는 항목에 그 시장의 `market_wrap`이 있는 구독자만 싣는다.
