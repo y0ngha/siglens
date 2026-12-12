@@ -966,7 +966,10 @@
                 "unsubscribe": "退订",
                 "viewFearGreed": "查看恐惧与贪婪指数",
                 "zoneExtremeFear": "极度恐惧",
-                "zoneExtremeGreed": "极度贪婪"
+                "zoneExtremeGreed": "极度贪婪",
+                "zoneFear": "恐惧",
+                "zoneNeutral": "中性",
+                "zoneGreed": "贪婪"
             }
         },
         "market-article": {
@@ -1674,8 +1677,7 @@
             "titleSignalHub": "我们会通过邮件通知您新出现的{hubName}个股",
             "receiving": "正在接收提醒",
             "panelTitle": "{name}提醒",
-            "switchSignals": "趋势或主要信号发生变化时",
-            "switchFearGreed": "恐惧与贪婪指数进入极端区间时",
+            "switchFearGreedZones": "恐惧与贪婪进入某个区间时",
             "panelSendTo": "每天早晨向{email}发送一封邮件。",
             "panelIntroSignals": "趋势或主要信号发生变化时，我们会在早晨通过邮件通知您。",
             "panelIntroFearGreed": "恐惧与贪婪指数进入极端区间时，我们会在早晨通过邮件通知您。",
@@ -1687,7 +1689,24 @@
             "sendTo": "将发送到{email}。",
             "portfolioAll": "全部持仓和自选股",
             "portfolioAllHint": "您保存的股票趋势或主要信号发生变化时，也会一并通知您。",
-            "starToastAction": "通过邮件接收"
+            "starToastAction": "通过邮件接收",
+            "categoryTrend": "趋势发生变化时",
+            "categoryLevel": "价格突破支撑位或阻力位时",
+            "categoryPlan": "价格触及入场区间或失效价位时",
+            "categoryBullish": "出现买入信号时",
+            "categoryBearish": "出现卖出信号时",
+            "hintBullish": "金叉、52周新高、RSI超卖",
+            "hintBearish": "死叉、52周新低、RSI超买",
+            "zoneExtremeFear": "极度恐惧",
+            "zoneFear": "恐惧",
+            "zoneNeutral": "中性",
+            "zoneGreed": "贪婪",
+            "zoneKeepOne": "如需关闭所有区间，请关闭上方的开关。",
+            "zoneExtremeGreed": "极度贪婪",
+            "zonesCaption": "进入这些区间时通知你",
+            "receiveSignals": "接收趋势和信号提醒",
+            "receiveFearGreed": "接收恐惧与贪婪提醒",
+            "optionsSummary": "选择要接收的提醒"
         }
     },
     "shared": {

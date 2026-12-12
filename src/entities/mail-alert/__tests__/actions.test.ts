@@ -30,6 +30,7 @@ vi.mock('@/entities/mail-alert/server/mailAlertFlows', () => ({
     removeMailAlertTopicFlow: vi.fn(),
     unsubscribeMailAlertFlow: vi.fn(),
     setMailAlertIncludePortfolioFlow: vi.fn(),
+    setSymbolAlertOptionFlow: vi.fn(),
     cancelPriceAlertFlow: vi.fn(),
 }));
 
@@ -41,6 +42,7 @@ import { getSymbolMailAlertStateAction } from '@/entities/mail-alert/actions/get
 import { removeMailAlertTopicAction } from '@/entities/mail-alert/actions/removeMailAlertTopicAction';
 import { requestMailAlertCodeAction } from '@/entities/mail-alert/actions/requestMailAlertCodeAction';
 import { setMailAlertIncludePortfolioAction } from '@/entities/mail-alert/actions/setMailAlertIncludePortfolioAction';
+import { setSymbolAlertOptionAction } from '@/entities/mail-alert/actions/setSymbolAlertOptionAction';
 import { unsubscribeMailAlertAction } from '@/entities/mail-alert/actions/unsubscribeMailAlertAction';
 import { MAIL_ALERT_HONEYPOT_FIELD } from '@/entities/mail-alert/lib/mailAlertConstants';
 import { createMailAlertDeps } from '@/entities/mail-alert/server/createMailAlertDeps';
@@ -54,6 +56,7 @@ const DEPS = { marker: 'deps' } as unknown as Awaited<
     ReturnType<typeof createMailAlertDeps>
 >;
 const TOPIC = { kind: 'symbol', symbol: 'AAPL' };
+const OPTION = { symbol: 'AAPL', part: 'signals', value: 'trend', on: true };
 
 function form(fields: Record<string, string>): FormData {
     const data = new FormData();
@@ -117,6 +120,12 @@ const ACTIONS = [
         name: 'setMailAlertIncludePortfolioAction',
         run: () => setMailAlertIncludePortfolioAction(true),
         flow: flows.setMailAlertIncludePortfolioFlow,
+        fallback: { status: 'unavailable' },
+    },
+    {
+        name: 'setSymbolAlertOptionAction',
+        run: () => setSymbolAlertOptionAction(OPTION),
+        flow: flows.setSymbolAlertOptionFlow,
         fallback: { status: 'unavailable' },
     },
 ] as const;
@@ -286,6 +295,26 @@ describe('입력 전달', () => {
         });
         expect(flows.unsubscribeMailAlertFlow).toHaveBeenCalledWith(
             DEPS,
+            undefined
+        );
+    });
+
+    it('setSymbolAlertOptionAction은 요청과 읽을 수 있는 링크만 흐름에 넘긴다', async () => {
+        vi.mocked(flows.setSymbolAlertOptionFlow).mockResolvedValue({
+            status: 'saved',
+        });
+
+        await setSymbolAlertOptionAction(OPTION, { s: 'id', sig: 'x' });
+        await setSymbolAlertOptionAction(OPTION, { s: 1 } as never);
+
+        expect(flows.setSymbolAlertOptionFlow).toHaveBeenCalledWith(
+            DEPS,
+            OPTION,
+            { s: 'id', sig: 'x' }
+        );
+        expect(flows.setSymbolAlertOptionFlow).toHaveBeenCalledWith(
+            DEPS,
+            OPTION,
             undefined
         );
     });

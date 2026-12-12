@@ -164,6 +164,7 @@ describe.skipIf(!URL)(
             );
             await runInOrder(migration('0063_mail_alerts.sql'));
             await runInOrder(migration('0065_price_alerts.sql'));
+            await runInOrder(migration('0081_mail_alert_topic_options.sql'));
         });
 
         afterAll(async () => {
@@ -1231,7 +1232,7 @@ describe.skipIf(!URL)(
 
                 expect(targets).toHaveLength(1);
                 expect(targets[0]?.topics).toEqual([
-                    { kind: 'signal', key: 'golden_cross' },
+                    { kind: 'signal', key: 'golden_cross', options: null },
                 ]);
             });
 

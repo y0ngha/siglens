@@ -169,6 +169,13 @@ describe.skipIf(!URL)(
                     ),
                 Promise.resolve()
             );
+            await migration('0081_mail_alert_topic_options.sql').reduce(
+                (previous, statement) =>
+                    previous.then(() =>
+                        client.unsafe(statement).then(() => {})
+                    ),
+                Promise.resolve()
+            );
         });
 
         afterAll(async () => {

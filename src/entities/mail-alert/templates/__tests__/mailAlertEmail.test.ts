@@ -415,6 +415,36 @@ describe('buildMailAlertEmail', () => {
         );
     });
 
+    it.each([
+        ['FEAR', '공포'],
+        ['NEUTRAL', '중립'],
+        ['GREED', '탐욕'],
+    ] as const)(
+        '종목 공포 탐욕 줄은 극단이 아닌 %s 구간도 이름으로 말한다',
+        (zone, name) => {
+            const message = buildMailAlertEmail(
+                input({
+                    plan: plan({
+                        symbolFearGreed: [
+                            {
+                                kind: 'symbol_fear_greed',
+                                market: 'kr',
+                                symbol: '005930.KS',
+                                zone,
+                                date: '2026-11-24',
+                                score: 52.4,
+                            },
+                        ],
+                    }),
+                })
+            );
+
+            expect(message.text).toContain(
+                `공포 탐욕 지수가 ${name}에 들어섰어요. 11월 24일 마감 기준 52점이에요.`
+            );
+        }
+    );
+
     it('종목 공포 탐욕 줄은 시장 지수 줄 뒤에 같은 섹션으로 실린다', () => {
         const message = buildMailAlertEmail(
             input({

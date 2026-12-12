@@ -448,3 +448,49 @@ describe('suppressionKey', () => {
         });
     });
 });
+
+describe('rowToTopic의 세부 선택', () => {
+    it('저장된 범주와 구간을 항목에 싣는다', () => {
+        expect(
+            rowToTopic({
+                kind: 'symbol',
+                key: 'AAPL',
+                options: { categories: ['bearish', 'trend'] },
+            })
+        ).toEqual({
+            kind: 'symbol',
+            symbol: 'AAPL',
+            categories: ['trend', 'bearish'],
+        });
+        expect(
+            rowToTopic({
+                kind: 'symbol_fear_greed',
+                key: 'NVDA',
+                options: { zones: ['GREED'] },
+            })
+        ).toEqual({
+            kind: 'symbol_fear_greed',
+            symbol: 'NVDA',
+            zones: ['GREED'],
+        });
+    });
+
+    it('선택이 없으면 필드가 없는 기존 모양 그대로다', () => {
+        expect(
+            rowToTopic({ kind: 'symbol', key: 'AAPL', options: null })
+        ).toStrictEqual({ kind: 'symbol', symbol: 'AAPL' });
+        expect(
+            rowToTopic({ kind: 'symbol_fear_greed', key: 'NVDA' })
+        ).toStrictEqual({ kind: 'symbol_fear_greed', symbol: 'NVDA' });
+    });
+
+    it('다른 종류의 행은 선택을 무시한다', () => {
+        expect(
+            rowToTopic({
+                kind: 'signal',
+                key: 'golden_cross',
+                options: { categories: ['trend'] },
+            })
+        ).toStrictEqual({ kind: 'signal', signalType: 'golden_cross' });
+    });
+});

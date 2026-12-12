@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import type {
@@ -7,65 +8,62 @@ import type {
     SymbolMailAlertState,
 } from '@/entities/mail-alert/model';
 import type { QUERY_KEYS } from '@/shared/config/queryConfig';
-import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { BUTTON_PRIMARY, LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { Switch } from '@/shared/ui/Switch';
 import {
+    switchMutationKey,
     useSymbolAlertSwitch,
     type SymbolAlertNotice,
 } from '../hooks/useSymbolAlertSwitch';
+import { setGuestAlertKnown } from '../lib/guestAlertIdentity';
+import { SYMBOL_ALERT_SETTINGS_PATH } from '../lib/symbolAlertSettingsPath';
+import {
+    withCategory,
+    withZone,
+    type ReadySymbolAlertState,
+} from '../lib/symbolAlertState';
+import {
+    FearGreedZoneChips,
+    SymbolCategorySwitches,
+    type SymbolAlertOptionBindings,
+} from './SymbolAlertOptions';
 
-type ReadyState = Extract<SymbolMailAlertState, { status: 'ready' }>;
+type ReadyState = ReadySymbolAlertState;
 
-interface SwitchRowProps {
+const ROW =
+    'flex min-h-11 items-start justify-between gap-4 rounded-lg px-3 py-2';
+
+interface FearGreedRowProps {
     readonly symbol: string;
-    readonly kind: SymbolMailAlertKind;
-    readonly label: string;
     readonly checked: boolean;
-    /** 아직 아무 알림도 켜지 않은 사람에게 이 줄을 다음에 할 일로 보인다(옅은 파란 면과 경계, 굵은 글자). */
-    readonly isSuggested: boolean;
     readonly queryKey: ReturnType<typeof QUERY_KEYS.mailAlertSymbolState>;
     readonly onNotice: (notice: SymbolAlertNotice) => void;
     readonly onGuestStopped: () => void;
 }
 
-const ROW =
-    'flex min-h-11 items-center justify-between gap-4 rounded-lg border px-3 py-3';
-/** 평소 줄: 경계 없는 면. 경계 폭은 강조 줄과 같게 두어 강조가 바뀌어도 줄이 움직이지 않는다. */
-const ROW_PLAIN = 'border-transparent';
-/** 강조 줄. 켜진 컨트롤과 같은 면·경계 토큰이다(`buttonStyles`의 `CONTROL_ON`과 같은 대비). */
-const ROW_SUGGESTED = 'border-primary-500 bg-primary-500/15';
-
-/** 스위치 한 줄. 줄마다 자기 저장 요청과 진행 상태를 가진다. */
-function SwitchRow({
+/** 공포 탐욕 항목 전체를 켜고 끄는 줄(켜면 극단 구간이 기본이다). 구간 칩은 이 줄 아래에 따로 있다. */
+function FearGreedRow({
     symbol,
-    kind,
-    label,
     checked,
-    isSuggested,
     queryKey,
     onNotice,
     onGuestStopped,
-}: SwitchRowProps) {
+}: FearGreedRowProps) {
+    const t = useTranslations('features.mail-alert');
     const labelId = useId();
     const { pending, toggle } = useSymbolAlertSwitch({
         symbol,
-        kind,
+        kind: 'fearGreed',
         queryKey,
         onNotice,
         onGuestStopped,
     });
     return (
-        <li className={cn(ROW, isSuggested ? ROW_SUGGESTED : ROW_PLAIN)}>
-            <span
-                id={labelId}
-                className={cn(
-                    'text-sm text-secondary-100',
-                    isSuggested && 'font-semibold'
-                )}
-            >
-                {label}
+        <li className={ROW}>
+            <span id={labelId} className="text-sm text-secondary-100">
+                {t('switchFearGreedZones')}
             </span>
             <Switch
                 checked={checked}
@@ -77,16 +75,49 @@ function SwitchRow({
     );
 }
 
-/** 회원은 정기 리포트와 알림이 함께 있는 메일 설정, 비회원은 알림만 있는 설정 화면으로 간다. */
-const SETTINGS_PATH: Record<ReadyState['owner'], string> = {
-    member: '/email-report',
-    guest: '/email-report/alerts',
-};
+interface ReceiveButtonProps {
+    readonly symbol: string;
+    readonly kind: SymbolMailAlertKind;
+    readonly queryKey: ReturnType<typeof QUERY_KEYS.mailAlertSymbolState>;
+    readonly onNotice: (notice: SymbolAlertNotice) => void;
+    readonly onGuestStopped: () => void;
+}
+
+/**
+ * 아무 알림도 켜지 않은 사람에게 이 패널의 한 가지 할 일. 패널을 연 자리의 기본 선택을 한 번에 켠다(추세·신호는 모든
+ * 범주, 공포 탐욕은 극단 구간). 이후 아래 스위치로 줄인다.
+ */
+function ReceiveButton({
+    symbol,
+    kind,
+    queryKey,
+    onNotice,
+    onGuestStopped,
+}: ReceiveButtonProps) {
+    const t = useTranslations('features.mail-alert');
+    const { pending, toggle } = useSymbolAlertSwitch({
+        symbol,
+        kind,
+        queryKey,
+        onNotice,
+        onGuestStopped,
+    });
+    return (
+        <button
+            type="button"
+            aria-disabled={pending}
+            onClick={() => toggle(true)}
+            className={cn(BUTTON_PRIMARY, 'mb-3 h-11 w-full px-5 text-sm')}
+        >
+            {kind === 'signals' ? t('receiveSignals') : t('receiveFearGreed')}
+        </button>
+    );
+}
 
 interface SymbolAlertSwitchesProps {
     readonly symbol: string;
     readonly state: ReadyState;
-    /** 패널을 연 자리의 스위치. 아무 알림도 켜지 않은 상태에서 이 줄을 강조한다. */
+    /** 패널을 연 자리의 스위치. 아무 알림도 켜지 않은 상태에서 이 항목의 받기 버튼을 둔다. */
     readonly entry: SymbolMailAlertKind;
     readonly queryKey: ReturnType<typeof QUERY_KEYS.mailAlertSymbolState>;
     /** 받는 주소 문장의 id — 패널이 `aria-describedby`로 가리킨다. */
@@ -96,9 +127,9 @@ interface SymbolAlertSwitchesProps {
 }
 
 /**
- * 종목 알림 패널의 본문: 이 종목의 두 스위치(추세·주요 신호, 공포 탐욕), 받는 주소, 메일 설정 링크. 스위치는
- * 누르면 바로 저장한다(DESIGN.md#DS-21). 둘 다 꺼져 있으면 패널을 연 자리의 스위치 줄을 강조해, 여기서 할 일이
- * 그 스위치를 켜는 것임을 보인다. 하나라도 켜면 강조는 사라진다.
+ * 종목 알림 패널의 본문: 추세·가격대·매매 계획·매수 신호·매도 신호 스위치 다섯, 공포 탐욕 스위치(켜면 받을 구간 칩), 받는
+ * 주소, 메일 설정 링크. 스위치는 누르면 바로 저장한다(DESIGN.md#DS-21). 아무 알림도 켜지 않았으면 패널을 연 자리의 기본 선택을
+ * 켜는 버튼 하나가 맨 위에 채움으로 있고, 하나라도 켜면 사라진다.
  */
 export function SymbolAlertSwitches({
     symbol,
@@ -110,37 +141,81 @@ export function SymbolAlertSwitches({
     onGuestStopped,
 }: SymbolAlertSwitchesProps) {
     const t = useTranslations('features.mail-alert');
+    const queryClient = useQueryClient();
     const hasNothingOn = !state.signals && !state.fearGreed;
+    const mutationKey = switchMutationKey(symbol);
+    const update = (change: (current: ReadyState) => ReadyState): void => {
+        queryClient.setQueryData<SymbolMailAlertState>(queryKey, current =>
+            current?.status === 'ready' ? change(current) : current
+        );
+    };
+    const bindings: SymbolAlertOptionBindings = {
+        symbol,
+        onCategoryChange: (category, on) =>
+            update(current => withCategory(current, category, on)),
+        onZoneChange: (zone, on) =>
+            update(current => withZone(current, zone, on)),
+        onNotice,
+        // 비회원이 마지막 받을 것을 껐다: 서버가 신청 정보와 쿠키를 지웠다. 회원은 계정 주소로 다시 켤 수 있어 상태만 맞춘다.
+        onSubscriberRemoved: () => {
+            if (state.owner === 'guest') {
+                setGuestAlertKnown(false);
+                const stopped: SymbolMailAlertState = {
+                    status: 'new',
+                    accountEmail: null,
+                };
+                queryClient.setQueryData(queryKey, stopped);
+                onGuestStopped();
+                return;
+            }
+            void queryClient.invalidateQueries({ queryKey });
+        },
+        // 같은 종목의 저장이 아직 진행 중이면 맞추지 않는다: 마지막으로 끝나는 요청이 맞춘다(그 시점에도 이 요청이 세어진다).
+        onSaved: () => {
+            if (queryClient.isMutating({ mutationKey }) > 1) return;
+            void queryClient.invalidateQueries({ queryKey });
+        },
+        mutationKey,
+    };
     return (
         <div>
+            {hasNothingOn && (
+                <ReceiveButton
+                    symbol={symbol}
+                    kind={entry}
+                    queryKey={queryKey}
+                    onNotice={onNotice}
+                    onGuestStopped={onGuestStopped}
+                />
+            )}
             <ul className="space-y-1">
-                <SwitchRow
-                    symbol={symbol}
-                    kind="signals"
-                    label={t('switchSignals')}
-                    checked={state.signals}
-                    isSuggested={hasNothingOn && entry === 'signals'}
-                    queryKey={queryKey}
-                    onNotice={onNotice}
-                    onGuestStopped={onGuestStopped}
+                <SymbolCategorySwitches
+                    categories={state.categories}
+                    bindings={bindings}
+                    rowClassName={ROW}
                 />
-                <SwitchRow
+                <FearGreedRow
                     symbol={symbol}
-                    kind="fearGreed"
-                    label={t('switchFearGreed')}
                     checked={state.fearGreed}
-                    isSuggested={hasNothingOn && entry === 'fearGreed'}
                     queryKey={queryKey}
                     onNotice={onNotice}
                     onGuestStopped={onGuestStopped}
                 />
+                {state.fearGreed && (
+                    <li className="px-3 pb-2">
+                        <FearGreedZoneChips
+                            zones={state.fearGreedZones}
+                            bindings={bindings}
+                        />
+                    </li>
+                )}
             </ul>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 px-3">
                 <p id={descriptionId} className="text-sm text-secondary-400">
                     {t('panelSendTo', { email: state.maskedEmail })}
                 </p>
                 <Link
-                    href={SETTINGS_PATH[state.owner]}
+                    href={SYMBOL_ALERT_SETTINGS_PATH[state.owner]}
                     prefetch={false}
                     className={LINK_ACTION}
                 >

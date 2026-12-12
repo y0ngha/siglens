@@ -42,7 +42,7 @@ describe('useMailAlertTopicSwitch', () => {
 
         act(() => result.current.toggle(false));
 
-        expect(onChange).toHaveBeenCalledWith(false);
+        expect(onChange).toHaveBeenCalledWith(false, false);
         await waitFor(() =>
             expect(showToast).toHaveBeenCalledWith({
                 message: '알림을 껐어요',
@@ -69,8 +69,13 @@ describe('useMailAlertTopicSwitch', () => {
 
         act(() => result.current.toggle(true));
 
-        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(false));
-        expect(onChange.mock.calls).toEqual([[true], [false]]);
+        await waitFor(() =>
+            expect(onChange).toHaveBeenLastCalledWith(false, true)
+        );
+        expect(onChange.mock.calls).toEqual([
+            [true, false],
+            [false, true],
+        ]);
         expect(showToast).toHaveBeenCalledWith({
             message: expect.stringMatching(/지금은 신청할 수 없어요/),
         });
@@ -82,7 +87,9 @@ describe('useMailAlertTopicSwitch', () => {
 
         act(() => result.current.toggle(false));
 
-        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(true));
+        await waitFor(() =>
+            expect(onChange).toHaveBeenLastCalledWith(true, true)
+        );
         expect(showToast).toHaveBeenCalledWith({
             message: expect.stringMatching(/지금은 신청할 수 없어요/),
         });

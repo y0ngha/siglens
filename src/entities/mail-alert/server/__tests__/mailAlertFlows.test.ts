@@ -3,7 +3,10 @@ import type {
     EmailTokenStore,
     EmailTokenValue,
 } from '@/entities/email-token/types';
-import { MAIL_ALERT_MAX_TOPICS } from '@/entities/mail-alert/lib/mailAlertConstants';
+import {
+    MAIL_ALERT_MAX_TOPICS,
+    MAIL_ALERT_RATE_LIMITS,
+} from '@/entities/mail-alert/lib/mailAlertConstants';
 import {
     addMailAlertTopicFlow,
     cancelPriceAlertFlow,
@@ -14,6 +17,7 @@ import {
     removeMailAlertTopicFlow,
     requestMailAlertCodeFlow,
     setMailAlertIncludePortfolioFlow,
+    setSymbolAlertOptionFlow,
     unsubscribeMailAlertFlow,
     type MailAlertFlowDeps,
 } from '@/entities/mail-alert/server/mailAlertFlows';
@@ -21,8 +25,10 @@ import type {
     AddMailAlertTopicOutcome,
     MailAlertOwner,
     MailAlertSubscriberRecord,
+    MailAlertTopicOptionsChange,
     MailAlertTopicRecord,
     PriceAlertRecord,
+    UpdateMailAlertTopicOutcome,
     UpsertVerifiedMailAlertSubscriberInput,
 } from '@/shared/db/types';
 import type { AuthUserRecord } from '@/shared/lib/auth/types';
@@ -148,6 +154,48 @@ class FakeSubscribers {
         if (owned.length >= max) return 'limit_reached';
         this.topics.set(row.id, [...owned, topic]);
         return 'added';
+    }
+
+    async updateTopicOptions(
+        owner: MailAlertOwner,
+        topic: { kind: MailAlertTopicRecord['kind']; key: string },
+        decide: (
+            current: MailAlertTopicRecord['options'] | undefined
+        ) => MailAlertTopicOptionsChange,
+        max: number
+    ): Promise<UpdateMailAlertTopicOutcome> {
+        const row = this.rowOf(owner);
+        if (row === null) {
+            return { status: 'subscriber_missing', subscriberDeleted: false };
+        }
+        const owned = this.topics.get(row.id) ?? [];
+        const existing = owned.find(
+            t => t.kind === topic.kind && t.key === topic.key
+        );
+        const change = decide(
+            existing === undefined ? undefined : (existing.options ?? null)
+        );
+        if (change.action === 'remove') {
+            if (existing === undefined) {
+                return { status: 'removed', subscriberDeleted: false };
+            }
+            const result = await this.removeTopic(owner, topic);
+            return {
+                status: 'removed',
+                subscriberDeleted: result.subscriberDeleted,
+            };
+        }
+        if (existing === undefined && owned.length >= max) {
+            return { status: 'limit_reached', subscriberDeleted: false };
+        }
+        const saved = { ...topic, options: change.options };
+        this.topics.set(
+            row.id,
+            existing === undefined
+                ? [...owned, saved]
+                : owned.map(t => (t === existing ? saved : t))
+        );
+        return { status: 'saved', subscriberDeleted: false };
     }
 
     async removeTopic(owner: MailAlertOwner, topic: MailAlertTopicRecord) {
@@ -833,7 +881,10 @@ describe('getSymbolMailAlertState', () => {
     it('아무도 알아보지 못하면 new이고, 이메일 인증 전 회원은 계정 주소를 고정해 준다', async () => {
         await expect(
             getSymbolMailAlertState(setup().deps, 'AAPL')
-        ).resolves.toEqual({ status: 'new', accountEmail: null });
+        ).resolves.toEqual({
+            status: 'new',
+            accountEmail: null,
+        });
         await expect(
             getSymbolMailAlertState(
                 setup({ account: user({ emailVerified: false }) }).deps,
@@ -856,6 +907,8 @@ describe('getSymbolMailAlertState', () => {
             maskedEmail: 'm***@example.com',
             signals: false,
             fearGreed: false,
+            categories: [],
+            fearGreedZones: [],
             portfolio: false,
         });
         expect(context.subscribers.rows.size).toBe(0);
@@ -913,6 +966,8 @@ describe('getSymbolMailAlertState', () => {
             maskedEmail: 'g***@example.com',
             signals: true,
             fearGreed: false,
+            categories: ['trend', 'level', 'plan', 'bullish', 'bearish'],
+            fearGreedZones: [],
             portfolio: false,
         });
     });
@@ -1901,6 +1956,540 @@ describe('cancelPriceAlertFlow', () => {
         expect(context.priceAlerts.alerts.map(alert => alert.id)).toContain(
             otherAlertId
         );
+    });
+});
+
+describe('setSymbolAlertOptionFlow', () => {
+    const option = (
+        part: 'signals' | 'fearGreed',
+        value: string,
+        on: boolean
+    ) => ({ symbol: 'AAPL', part, value, on });
+    const topicsOf = (context: Setup) =>
+        [...context.subscribers.topics.values()].flat();
+
+    it('모양이 틀린 요청은 invalid다(심볼, 값, part, on의 형태)', async () => {
+        const { deps } = setup({ account: user() });
+        const bad: unknown[] = [
+            null,
+            'AAPL',
+            { ...option('signals', 'trend', true), symbol: 7 },
+            { ...option('signals', 'trend', true), symbol: '!!' },
+            option('signals', 'gone', true),
+            option('signals', 'FEAR', true),
+            option('fearGreed', 'trend', true),
+            option('fearGreed', 'EXTREME', true),
+            { ...option('signals', 'trend', true), part: 'other' },
+            { ...option('fearGreed', 'FEAR', true), part: 'other' },
+            { ...option('signals', 'trend', true), on: 'yes' },
+        ];
+
+        for (const input of bad) {
+            await expect(
+                setSymbolAlertOptionFlow(deps, input, undefined)
+            ).resolves.toEqual({ status: 'invalid' });
+        }
+    });
+
+    it('공개 전이면 unavailable이다', async () => {
+        const { deps } = setup({ account: user(), launched: false });
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                deps,
+                option('signals', 'trend', true),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'unavailable' });
+    });
+
+    it('항목이 없는 회원이 범주를 켜면 그 범주 하나만 고른 항목을 만든다(코드 없이, 신청 화면은 종목 화면)', async () => {
+        const member = user();
+        const context = setup({ account: member });
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'bearish', true),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'saved' });
+
+        expect(topicsOf(context)).toEqual([
+            {
+                kind: 'symbol',
+                key: 'AAPL',
+                options: { categories: ['bearish'] },
+            },
+        ]);
+        const [row] = [...context.subscribers.rows.values()];
+        expect(row).toMatchObject({
+            userId: member.id,
+            consentSource: 'symbol',
+        });
+    });
+
+    it('범주를 하나씩 켜 가다 다섯이 모이면 세부 선택을 지운다(기존 행과 같은 모양)', async () => {
+        const context = setup({ account: user() });
+        const categories = ['trend', 'level', 'plan', 'bullish', 'bearish'];
+
+        for (const category of categories) {
+            await setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', category, true),
+                undefined
+            );
+        }
+
+        expect(topicsOf(context)).toEqual([
+            { kind: 'symbol', key: 'AAPL', options: null },
+        ]);
+    });
+
+    it('세부 선택이 없던 기존 항목에서 범주 하나를 끄면 나머지 넷을 저장한다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('signals', 'level', false),
+            undefined
+        );
+
+        expect(topicsOf(context)).toEqual([
+            {
+                kind: 'symbol',
+                key: 'AAPL',
+                options: {
+                    categories: ['trend', 'plan', 'bullish', 'bearish'],
+                },
+            },
+        ]);
+    });
+
+    it('범주를 모두 끄면 항목이 지워지고, 마지막이면 구독자도 지워진다(비회원은 쿠키도)', async () => {
+        const context = setup();
+        const guest = await context.subscribers.upsertVerified({
+            email: 'guest@example.com',
+            locale: 'ko',
+            consentSource: 'symbol',
+        });
+        await context.subscribers.updateTopicOptions(
+            { kind: 'guest', subscriberId: guest.id },
+            SYMBOL_ROW,
+            () => ({ action: 'save', options: { categories: ['trend'] } }),
+            MAIL_ALERT_MAX_TOPICS
+        );
+        // 이 브라우저의 서명된 쿠키가 그 구독자를 가리킨다.
+        context.cookie.value.current = guest.id;
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'trend', false),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'subscriber_removed' });
+
+        expect(context.subscribers.rows.has(guest.id)).toBe(false);
+        expect(context.cookie.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('범주를 모두 끄면 항목만 지우고 다른 항목이 남은 구독자는 지키며 saved다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, HUB);
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('signals', 'trend', true),
+            undefined
+        );
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'trend', false),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'saved' });
+
+        expect(context.subscribers.rows.size).toBe(1);
+        expect(topicsOf(context)).toEqual([
+            { kind: 'signal', key: 'golden_cross' },
+        ]);
+    });
+
+    it('마지막 공포 탐욕 구간을 끄면 항목이 지워진다', async () => {
+        const context = setup({ account: user() });
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('fearGreed', 'FEAR', true),
+            undefined
+        );
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('fearGreed', 'FEAR', false),
+            undefined
+        );
+
+        expect(topicsOf(context)).toEqual([]);
+    });
+
+    it('이미 행이 있는 회원이 켤 때는 주소를 다시 확인해 만들지 않는다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+        const upsert = vi.spyOn(context.subscribers, 'upsertVerified');
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('signals', 'bearish', true),
+            undefined
+        );
+
+        expect(upsert).not.toHaveBeenCalled();
+    });
+
+    it('쿠키가 가리키던 행이 사라졌으면 켜기는 needs_code이고 쿠키를 지운다', async () => {
+        const context = setup({
+            cookieId: '3f0c8e3e-6b9a-4e4d-9d3a-1a2b3c4d5e6f',
+        });
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'trend', true),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'needs_code' });
+        expect(context.cookie.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('이미 없는 범주를 끄는 것은 저장으로 본다(항목이 없어도 아무것도 만들지 않는다)', async () => {
+        const context = setup({ account: user() });
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'trend', false),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'saved' });
+
+        expect(context.subscribers.rows.size).toBe(0);
+    });
+
+    it('공포 탐욕 구간은 극단 둘이 기본인 항목에서 더하고 빼고, 극단 둘만 남으면 null로 정리한다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, SYMBOL_FEAR_GREED);
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('fearGreed', 'GREED', true),
+            undefined
+        );
+        expect(topicsOf(context)).toEqual([
+            {
+                kind: 'symbol_fear_greed',
+                key: 'AAPL',
+                options: { zones: ['EXTREME_FEAR', 'GREED', 'EXTREME_GREED'] },
+            },
+        ]);
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('fearGreed', 'GREED', false),
+            undefined
+        );
+        expect(topicsOf(context)).toEqual([
+            { kind: 'symbol_fear_greed', key: 'AAPL', options: null },
+        ]);
+    });
+
+    it('범주와 구간은 서로 다른 항목에 저장된다', async () => {
+        const context = setup({ account: user() });
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('signals', 'trend', true),
+            undefined
+        );
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('fearGreed', 'NEUTRAL', true),
+            undefined
+        );
+
+        expect(topicsOf(context)).toEqual([
+            { kind: 'symbol', key: 'AAPL', options: { categories: ['trend'] } },
+            {
+                kind: 'symbol_fear_greed',
+                key: 'AAPL',
+                options: { zones: ['NEUTRAL'] },
+            },
+        ]);
+    });
+
+    it('항목을 새로 만드는 켜기는 항목 추가 한도를 쓰고, 끄기는 한도를 쓰지 않는다', async () => {
+        const rateLimit = vi.fn(async () => false);
+        const context = setup({ account: user(), rateLimit });
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'trend', true),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'rate_limited' });
+        expect(rateLimit).toHaveBeenCalledTimes(1);
+        expect(rateLimit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                key: expect.stringMatching(/^mail-alert:topic:ip:/),
+                ...MAIL_ALERT_RATE_LIMITS.topicAddPerIp,
+            })
+        );
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'trend', false),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'saved' });
+        expect(rateLimit).toHaveBeenCalledTimes(1);
+    });
+
+    it('이미 있는 항목의 선택을 고치는 켜기는 항목 추가 한도를 쓰지 않고 따로의 한도를 쓴다', async () => {
+        const rules: { key: string; limit: number }[] = [];
+        const context = setup({
+            account: user(),
+            rateLimit: async rule => {
+                rules.push({ key: rule.key, limit: rule.limit });
+                return true;
+            },
+        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+        rules.length = 0;
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('signals', 'trend', true),
+            undefined
+        );
+
+        expect(rules).toHaveLength(1);
+        expect(rules[0].key).toMatch(/^mail-alert:topic-option:ip:/);
+        expect(rules[0].limit).toBe(
+            MAIL_ALERT_RATE_LIMITS.topicOptionPerIp.limit
+        );
+    });
+
+    it('같은 종목이어도 다른 종류의 항목(범주만 있고 구간은 없음)을 처음 켜면 항목 추가 한도를 쓴다', async () => {
+        const keys: string[] = [];
+        const context = setup({
+            account: user(),
+            rateLimit: async rule => {
+                keys.push(rule.key);
+                return true;
+            },
+        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+        keys.length = 0;
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('fearGreed', 'FEAR', true),
+            undefined
+        );
+
+        expect(keys).toHaveLength(1);
+        expect(keys[0]).toMatch(/^mail-alert:topic:ip:/);
+    });
+
+    it('같은 종류여도 다른 종목의 항목을 처음 켜면 항목 추가 한도를 쓴다', async () => {
+        const keys: string[] = [];
+        const context = setup({
+            account: user(),
+            rateLimit: async rule => {
+                keys.push(rule.key);
+                return true;
+            },
+        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+        keys.length = 0;
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            { ...option('signals', 'trend', true), symbol: 'MSFT' },
+            undefined
+        );
+
+        expect(keys).toHaveLength(1);
+        expect(keys[0]).toMatch(/^mail-alert:topic:ip:/);
+    });
+
+    it('신원이 없는 켜기는 항목을 읽지 않고 항목 추가 한도를 쓴다', async () => {
+        const keys: string[] = [];
+        const context = setup({
+            rateLimit: async rule => {
+                keys.push(rule.key);
+                return true;
+            },
+        });
+        const listTopics = vi.spyOn(context.subscribers, 'listTopics');
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            option('signals', 'trend', true),
+            undefined
+        );
+
+        expect(listTopics).not.toHaveBeenCalled();
+        expect(keys).toHaveLength(1);
+        expect(keys[0]).toMatch(/^mail-alert:topic:ip:/);
+    });
+
+    it('항목 추가 한도가 찼어도 이미 있는 항목의 선택은 고치고, 따로의 한도가 차면 rate_limited다', async () => {
+        let addAllowed = true;
+        let optionAllowed = true;
+        const context = setup({
+            account: user(),
+            rateLimit: async rule =>
+                rule.key.startsWith('mail-alert:topic-option:ip:')
+                    ? optionAllowed
+                    : addAllowed,
+        });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+        addAllowed = false;
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'trend', true),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'saved' });
+        optionAllowed = false;
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'level', true),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'rate_limited' });
+    });
+
+    it('상한에 닿은 구독자가 새 항목이 될 범주를 켜면 limit_reached다', async () => {
+        const member = user();
+        const context = setup({ account: member });
+        const { id } = await context.subscribers.upsertVerified({
+            email: member.email,
+            locale: 'ko',
+            consentSource: 'symbol',
+        });
+        await context.subscribers.addTopic(
+            { kind: 'member', userId: member.id },
+            SYMBOL_ROW,
+            MAIL_ALERT_MAX_TOPICS
+        );
+        context.subscribers.topics.set(
+            id,
+            Array.from({ length: MAIL_ALERT_MAX_TOPICS }, (_, index) => ({
+                kind: 'signal' as const,
+                key: `s${index}`,
+            }))
+        );
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('fearGreed', 'FEAR', true),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'limit_reached' });
+    });
+
+    it('신원이 없으면 켜기는 needs_code, 끄기는 saved다', async () => {
+        const { deps } = setup();
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                deps,
+                option('signals', 'trend', true),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'needs_code' });
+        await expect(
+            setSymbolAlertOptionFlow(
+                deps,
+                option('signals', 'trend', false),
+                undefined
+            )
+        ).resolves.toEqual({ status: 'saved' });
+    });
+
+    it('메일 속 링크로는 끄기만 되고(켜기는 invalid), 서명이 틀리면 아무도 알아보지 못한다', async () => {
+        const context = setup();
+        const guest = await context.subscribers.upsertVerified({
+            email: 'guest@example.com',
+            locale: 'ko',
+            consentSource: 'symbol',
+        });
+        await context.subscribers.updateTopicOptions(
+            { kind: 'link', subscriberId: guest.id },
+            SYMBOL_ROW,
+            () => ({ action: 'save', options: null }),
+            MAIL_ALERT_MAX_TOPICS
+        );
+        const link = { s: guest.id, sig: 'valid-signature' };
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'trend', true),
+                link
+            )
+        ).resolves.toEqual({ status: 'invalid' });
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'trend', false),
+                { s: guest.id, sig: 'forged' }
+            )
+        ).resolves.toEqual({ status: 'saved' });
+        expect(topicsOf(context)).toEqual([
+            { kind: 'symbol', key: 'AAPL', options: null },
+        ]);
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                option('signals', 'trend', false),
+                link
+            )
+        ).resolves.toEqual({ status: 'saved' });
+        expect(topicsOf(context)[0]?.options).toEqual({
+            categories: ['level', 'plan', 'bullish', 'bearish'],
+        });
+    });
+});
+
+describe('getSymbolMailAlertState의 세부 선택', () => {
+    it('저장된 범주와 구간을 싣고, 세부 선택이 없는 항목은 기본(모든 범주, 극단 구간)이다', async () => {
+        const context = setup({ account: user() });
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            { symbol: 'AAPL', part: 'signals', value: 'bearish', on: true },
+            undefined
+        );
+        await addMailAlertTopicFlow(context.deps, SYMBOL_FEAR_GREED);
+
+        await expect(
+            getSymbolMailAlertState(context.deps, 'AAPL')
+        ).resolves.toMatchObject({
+            status: 'ready',
+            signals: true,
+            fearGreed: true,
+            categories: ['bearish'],
+            fearGreedZones: ['EXTREME_FEAR', 'EXTREME_GREED'],
+        });
     });
 });
 

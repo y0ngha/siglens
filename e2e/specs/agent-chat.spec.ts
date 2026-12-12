@@ -199,7 +199,7 @@ test.describe('SIGLENS AI agent chat', () => {
         await expect.poll(() => loadedWidth(stored)).toBeGreaterThan(0);
     });
 
-    test('비로그인: 로그인 없이 묻고 답을 받되 저장되지 않고, 저장된 대화를 가리키면 401', async ({
+    test('비로그인: 로그인 없이 묻고 답을 받되 대화 URL이 생기지 않고, 저장된 대화를 가리키면 401', async ({
         browser,
     }) => {
         const context = await browser.newContext({
@@ -219,11 +219,12 @@ test.describe('SIGLENS AI agent chat', () => {
         await expect(
             page.getByRole('button', { name: /다시 생성/ })
         ).toBeVisible();
-        // Nothing is stored for a guest: no conversation URL, and the notice says so.
+        // Since privacy v17 took effect (2026-12-12) the server keeps guest turns for audit, but the
+        // guest still gets no conversation URL or list: the notice switches to the login pitch.
         await expect(page).not.toHaveURL(/\/c\//);
         await expect(
             page.getByText(
-                koMessage('widgets.agent-chat.ChatShell.guestNotice')
+                koMessage('widgets.agent-chat.ChatShell.guestNoticeWhenStored')
             )
         ).toBeVisible();
         const res = await context.request.post(`${AI}/api/ai/chat/stream`, {

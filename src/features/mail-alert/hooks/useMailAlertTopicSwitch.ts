@@ -18,8 +18,11 @@ interface UseMailAlertTopicSwitchInput {
     readonly topic: MailAlertTopic;
     /** 메일 속 서명 링크로 들어왔을 때만. 링크로는 끌 수만 있다. */
     readonly link?: MailAlertLinkAuth;
-    /** 스위치가 보여 줄 값을 바꾼다. 저장 전에 먼저 부르고, 실패하면 되돌리는 값으로 다시 부른다. */
-    readonly onChange: (on: boolean) => void;
+    /**
+     * 스위치가 보여 줄 값을 바꾼다. 저장 전에 먼저 부르고, 실패하면 되돌리는 값으로 다시 부른다(`isRollback`이 참).
+     * 되돌림은 사용자가 고른 값이 아니라 원래 값으로 돌아가는 것이다.
+     */
+    readonly onChange: (on: boolean, isRollback: boolean) => void;
     /** 마지막 받을 것을 꺼서 서버가 구독자 행을 지웠을 때. */
     readonly onSubscriberRemoved: () => void;
 }
@@ -52,10 +55,10 @@ export function useMailAlertTopicSwitch({
         boolean
     >({
         mutationFn: next => requestAlertTopicSwitch(topic, next, link),
-        onMutate: next => onChange(next),
+        onMutate: next => onChange(next, false),
         onSuccess: (outcome, next) => {
             if (outcome.kind === 'failed') {
-                onChange(!next);
+                onChange(!next, true);
                 showToast({ message: errorText(outcome.status) });
                 return;
             }
@@ -63,7 +66,7 @@ export function useMailAlertTopicSwitch({
             if (outcome.kind === 'stopped') onSubscriberRemoved();
         },
         onError: (_error, next) => {
-            onChange(!next);
+            onChange(!next, true);
             showToast({ message: errorText('unavailable') });
         },
     });

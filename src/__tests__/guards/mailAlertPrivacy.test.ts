@@ -96,9 +96,9 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec2Member: '인증 코드 없이 계정의 이메일 주소로 저장됩니다',
         resend: '알림 메일의 경우 실린 종목명과 종목 코드, 신호 이름, 추세 판정의 변화, 종가, 시그렌즈 AI 분석의 지지선과 저항선, 진입 구간과 무효화 기준 가격, 공포 탐욕 점수와 구간, 구독자 식별자가 서명과 함께 담긴 설정 링크와 수신거부 링크',
         upstash:
-            '알림 메일 신청의 인증 코드 보관과 인증 메일 요청, 코드 입력, 항목 추가 횟수 제한',
+            '알림 메일 신청의 인증 코드 보관과 인증 메일 요청, 코드 입력, 항목 추가, 알림 항목의 세부 선택 켜기 횟수 제한',
         sec2Limits:
-            '인증 메일 요청, 코드 입력, 항목 추가, 가격대 알림 만들기 횟수를 제한하려고',
+            '인증 메일 요청, 코드 입력, 항목 추가, 알림 항목의 세부 선택 켜기, 가격대 알림 만들기 횟수를 제한하려고',
         sec2PriceAlert:
             '시그렌즈 AI 대화에서 만든 가격대 알림(종목 코드, 알림 조건과 가격, 기준이 된 AI 분석 시각, 만들 때의 가격, 만든 시각, 끝나는 날, 알림을 보낸 시각과 조건을 충족한 날의 종가)',
         sec3PriceAlert: '가격대 알림의 종가 판정',
@@ -114,7 +114,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec8: '알림 메일은 메일 하단의 수신거부 링크, 메일 앱의 수신거부 버튼, 메일 속 설정 링크, 또는 로그인 후 [메일 설정](/email-report) 화면의 알림에서 언제든 끌 수 있으며',
         sec2MarketWrapTopic: '매일 아침 받는 미국 시장 마감 요약',
         sec2MarketWrapScreen:
-            '2026년 12월 17일부터는 시장 일일 화면도 있습니다',
+            '2026년 12월 12일부터는 시장 일일 화면도 있습니다',
         resendMarketWrap: '시장 마감 요약이 담긴 알림 메일에는',
     },
     en: {
@@ -131,9 +131,9 @@ const PHRASES: Record<Locale, LocalePhrases> = {
             "stored with the account's email address without a verification code",
         resend: 'For alert emails, the names and symbol codes of the stocks included in the email, the signal names, changes in the trend reading, closing prices, the support and resistance levels, entry zone and invalidation level prices of the SIGLENS AI analysis, the Fear & Greed score and zone, and a settings link and an unsubscribe link containing the subscriber identifier with a signature',
         upstash:
-            'the storage of the alert email sign-up verification code with request, entry and item addition rate limiting',
+            'the storage of the alert email sign-up verification code with request, entry, item addition and alert option turn-on rate limiting',
         sec2Limits:
-            'to limit verification email requests, code entries, item additions and price alert creations',
+            'to limit verification email requests, code entries, item additions, turning on detailed options of an alert item and price alert creations',
         sec2PriceAlert:
             'the price alerts created in a SIGLENS AI conversation (symbol code, alert condition and price, time of the AI analysis the price came from, the price when the alert was created, the time it was created, the last day it is checked, the time it was sent, and the closing price of the day that met the condition)',
         sec3PriceAlert: 'judging the closing price for price alerts',
@@ -151,7 +151,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec2MarketWrapTopic:
             'the US market close summary received each morning',
         sec2MarketWrapScreen:
-            'from December 17, 2026 also the market daily screen',
+            'from December 12, 2026 also the market daily screen',
         resendMarketWrap: 'When an alert email contains a market close summary',
     },
     ja: {
@@ -166,9 +166,9 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec2Member: '認証コードなしでアカウントのメールアドレスで保存されます',
         resend: 'アラートメールの場合は、メールに載せる銘柄名と銘柄コード、シグナル名、トレンド判定の変化、終値、SIGLENSのAI分析のサポートラインとレジスタンスライン、エントリー帯と無効化の基準の価格、恐怖強欲スコアとゾーン、および購読者識別子が署名とともに含まれる設定リンクと配信停止リンク',
         upstash:
-            'アラートメール申し込みの認証コードの保管と、認証メールのリクエスト、コード入力、項目追加の回数制限',
+            'アラートメール申し込みの認証コードの保管と、認証メールのリクエスト、コード入力、項目追加、アラート項目の詳細選択のオンの回数制限',
         sec2Limits:
-            '認証メールのリクエスト、コード入力、項目追加、価格アラート作成の回数を制限するため',
+            '認証メールのリクエスト、コード入力、項目追加、アラート項目の詳細選択のオン、価格アラート作成の回数を制限するため',
         sec2PriceAlert:
             'SIGLENS AIの会話で作成した価格アラート(銘柄コード、アラートの条件と価格、基準となったAI分析の日時、作成時の価格、作成した日時、確認の最終日、通知した日時と条件を満たした日の終値)',
         sec3PriceAlert: '価格アラートの終値判定',
@@ -185,7 +185,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec8: 'アラートメールは、メール下部の配信停止リンク、メールアプリの配信停止ボタン、メール内の設定リンク、またはログイン後の[メール設定](/email-report)画面のアラートからいつでも停止でき',
         sec2MarketWrapTopic: '毎朝受け取る米国市場のクローズ要約',
         sec2MarketWrapScreen:
-            '2026年12月17日からは市場デイリー画面も加わります',
+            '2026年12月12日からは市場デイリー画面も加わります',
         resendMarketWrap: '市場クローズ要約を載せたアラートメールには',
     },
     zh: {
@@ -198,9 +198,10 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec2Verified: '确认地址之后才会保存订阅',
         sec2Member: '将以账户的邮箱地址保存,无需验证码',
         resend: '提醒邮件会传输邮件中所含的股票名称和股票代码、信号名称、趋势判断的变化、收盘价、SIGLENS AI 分析的支撑位与阻力位、进场区间与失效标准的价格、恐惧与贪婪分数及区间,以及附带签名并含订阅者标识符的设置链接和退订链接',
-        upstash: '提醒邮件订阅验证码的保存及请求、输入、项目添加次数限制',
+        upstash:
+            '提醒邮件订阅验证码的保存及请求、输入、项目添加、开启提醒项目详细选项的次数限制',
         sec2Limits:
-            '为限制验证邮件请求、验证码输入、项目添加和价格提醒创建次数',
+            '为限制验证邮件请求、验证码输入、项目添加、开启提醒项目的详细选项和价格提醒创建次数',
         sec2PriceAlert:
             '在SIGLENS AI对话中创建的价格提醒(股票代码、提醒条件与价格、作为依据的AI分析时间、创建时的价格、创建时间、最后确认日、发送时间及满足条件当日的收盘价)',
         sec3PriceAlert: '判定价格提醒的收盘价',
@@ -214,7 +215,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         cookieContents: '经签名的订阅者标识符和签发时间',
         sec8: '提醒邮件可随时通过邮件底部的退订链接、邮件应用的退订按钮、邮件中的设置链接,或登录后在[邮件设置](/email-report)页面的提醒中关闭',
         sec2MarketWrapTopic: '每天早晨接收的美国市场收盘摘要',
-        sec2MarketWrapScreen: '自2026年12月17日起还包括市场每日页面',
+        sec2MarketWrapScreen: '自2026年12月12日起还包括市场每日页面',
         resendMarketWrap: '含有市场收盘摘要的提醒邮件',
     },
 };

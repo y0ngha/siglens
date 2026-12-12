@@ -41,7 +41,7 @@ interface Phrases {
 const PHRASES: Record<Locale, Phrases> = {
     ko: {
         sec2Opening: '- 비회원 시그렌즈 AI 대화 기록(',
-        effectiveDate: '2026년 12월 17일부터',
+        effectiveDate: '2026년 12월 12일부터',
         stored: [
             '입력한 질문',
             '답변',
@@ -64,7 +64,7 @@ const PHRASES: Record<Locale, Phrases> = {
     },
     en: {
         sec2Opening: '- Non-member SIGLENS AI conversation records (',
-        effectiveDate: 'from December 17, 2026',
+        effectiveDate: 'from December 12, 2026',
         stored: [
             'the question entered',
             'the answer',
@@ -88,7 +88,7 @@ const PHRASES: Record<Locale, Phrases> = {
     },
     ja: {
         sec2Opening: '- 非会員のSIGLENS AI会話記録(',
-        effectiveDate: '2026年12月17日から',
+        effectiveDate: '2026年12月12日から',
         stored: [
             '入力した質問',
             '回答',
@@ -111,7 +111,7 @@ const PHRASES: Record<Locale, Phrases> = {
     },
     zh: {
         sec2Opening: '- 非会员的SIGLENS AI对话记录(',
-        effectiveDate: '自2026年12月17日起',
+        effectiveDate: '自2026年12月12日起',
         stored: [
             '输入的问题',
             '回复',

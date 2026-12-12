@@ -187,7 +187,7 @@ describe('createMailAlertBatchDeps', () => {
             expect(result.entries.get('NVDA')?.score).toBeLessThan(25);
         });
 
-        it('급락이 없던 같은 종목은 마지막 세션에 진입이 없다', async () => {
+        it('급락이 없던 같은 종목은 극단 구간 진입이 없고, 그날 라벨이 바뀐 구간(탐욕)만 진입으로 나온다', async () => {
             const bars = dailyBars(false);
             const sessionDate = dateOf(bars[bars.length - 1]);
             mocks.loadBarsData.mockResolvedValue(barsData(bars));
@@ -198,9 +198,13 @@ describe('createMailAlertBatchDeps', () => {
                 { symbol: 'NVDA', sessionDate },
             ]);
 
-            // 기록은 그 세션까지 왔지만(준비됨) 코어가 그날을 진입으로 보지 않는다.
+            // 기록은 그 세션까지 왔고(준비됨) 코어는 그날을 극단 구간 진입으로 보지 않는다. 마지막 세션에 라벨이 탐욕으로 바뀌어, 그 구간을
+            // 고른 구독자에게는 진입이다.
             expect(result.notReadySymbols.size).toBe(0);
-            expect(result.entries.size).toBe(0);
+            expect(result.entries.get('NVDA')).toMatchObject({
+                zone: 'GREED',
+                date: sessionDate,
+            });
             expect(
                 findExtremeZoneEntryOn(history ?? [], sessionDate)
             ).toBeNull();

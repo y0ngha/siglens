@@ -15,6 +15,7 @@ import type {
     EmailReportSymbolMode,
     MailAlertConsentSourceValue,
     MailAlertTopicKindValue,
+    MailAlertTopicOptionsRecord,
     PriceAlertApproachValue,
     PriceAlertBasisValue,
     PriceAlertMarketValue,
@@ -518,7 +519,25 @@ export interface UpsertVerifiedMailAlertSubscriberInput {
 export interface MailAlertTopicRecord {
     kind: MailAlertTopicKindValue;
     key: string;
+    /** Stored fine-grained choice; `null`/absent means the legacy default of the kind. */
+    options?: MailAlertTopicOptionsRecord | null;
 }
+
+/**
+ * What {@link MailAlertSubscriberRepository.updateTopicOptions} does with the topic after reading its current
+ * options under the subscriber lock. `current` is `undefined` when the owner does not have the topic yet.
+ */
+export type MailAlertTopicOptionsChange =
+    | { action: 'remove' }
+    | { action: 'save'; options: MailAlertTopicOptionsRecord | null };
+
+export type UpdateMailAlertTopicOutcome =
+    | { status: 'saved'; subscriberDeleted: false }
+    | { status: 'removed'; subscriberDeleted: boolean }
+    | {
+          status: 'limit_reached' | 'subscriber_missing';
+          subscriberDeleted: false;
+      };
 
 export type AddMailAlertTopicOutcome =
     | 'added'
@@ -594,6 +613,20 @@ export interface MailAlertSubscriberRepository {
         topic: MailAlertTopicRecord,
         max: number
     ): Promise<AddMailAlertTopicOutcome>;
+    /**
+     * Reads the topic's current options under the same per-subscriber lock `addTopic` uses, lets `decide` choose the
+     * next state, and applies it in that transaction, so two switches flipped at once cannot overwrite each other.
+     * `current` is `undefined` when the topic is absent. Creating the topic counts toward `max`; removing the last
+     * thing to receive deletes the subscriber like `removeTopic`.
+     */
+    updateTopicOptions(
+        owner: MailAlertOwner,
+        topic: { kind: MailAlertTopicKindValue; key: string },
+        decide: (
+            current: MailAlertTopicOptionsRecord | null | undefined
+        ) => MailAlertTopicOptionsChange,
+        max: number
+    ): Promise<UpdateMailAlertTopicOutcome>;
     /** Removes the topic; deletes the subscriber too when nothing is left to receive. */
     removeTopic(
         owner: MailAlertOwner,

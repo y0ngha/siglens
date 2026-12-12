@@ -33,6 +33,7 @@ import {
     MAIL_ALERT_CONSENT_SOURCE_VALUES,
     MAIL_ALERT_DELIVERY_STATUS_VALUES,
     MAIL_ALERT_TOPIC_KIND_VALUES,
+    type MailAlertTopicOptionsRecord,
     MAIL_UNSUBSCRIBE_KIND_VALUES,
     MARKET_ARTICLE_KIND_VALUES,
     MARKET_ARTICLE_MARKET_VALUES,
@@ -668,6 +669,12 @@ export const mailAlertTopics = pgTable(
             .references(() => mailAlertSubscribers.id, { onDelete: 'cascade' }),
         kind: text('kind', { enum: MAIL_ALERT_TOPIC_KIND_VALUES }).notNull(),
         key: varchar('key', { length: 48 }).notNull(),
+        /**
+         * 항목의 세부 선택. `null`이면 기존 동작이다(`symbol` = 모든 범주, `symbol_fear_greed` = 극단 구간). `symbol`은
+         * `{ categories: [...] }`(추세, 가격대, 매매 계획, 매수 신호, 매도 신호), `symbol_fear_greed`는 `{ zones: [...] }`다.
+         * 값의 허용 목록은 저장소가 아니라 항목을 읽는 쪽(`mail-alert` 엔티티)이 검증한다 — 모르는 값은 무시된다.
+         */
+        options: jsonb('options').$type<MailAlertTopicOptionsRecord>(),
         createdAt: timestamp('created_at', { withTimezone: true })
             .notNull()
             .defaultNow(),
@@ -677,6 +684,10 @@ export const mailAlertTopics = pgTable(
         check(
             'mail_alert_topics_kind_check',
             sql`${table.kind} IN ('symbol','signal','fear_greed','symbol_fear_greed','market_wrap')`
+        ),
+        check(
+            'mail_alert_topics_options_check',
+            sql`${table.options} IS NULL OR jsonb_typeof(${table.options}) = 'object'`
         ),
         index('mail_alert_topics_kind_key_idx').on(table.kind, table.key),
     ]

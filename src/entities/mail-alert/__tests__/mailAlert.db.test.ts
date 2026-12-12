@@ -22,7 +22,7 @@ vi.mock('server-only', () => ({}));
  *     -p 127.0.0.1:55432:5432 --pull never postgres:17-alpine
  *   TEST_DATABASE_URL=postgres://siglens:x@127.0.0.1:55432/siglens_test yarn test mailAlert.db.test.ts
  * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 실제 마이그레이션(`0063_mail_alerts.sql`, `0065_price_alerts.sql`,
- * `0070_mail_alert_symbol_fear_greed_topic.sql`, `0073_mail_alert_market_wrap_topic.sql`, `0079_mail_unsubscribe_events.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
+ * `0070_mail_alert_symbol_fear_greed_topic.sql`, `0073_mail_alert_market_wrap_topic.sql`, `0079_mail_unsubscribe_events.sql`, `0081_mail_alert_topic_options.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
  */
 const URL = process.env.TEST_DATABASE_URL;
 const SCHEMA = `mail_alert_test_${process.pid}`;
@@ -35,6 +35,11 @@ const migration = (file: string): string[] =>
 
 const signalTopic = (key: string) => ({ kind: 'signal' as const, key });
 const symbolTopic = (key: string) => ({ kind: 'symbol' as const, key });
+/** 저장소가 돌려주는 모양: 세부 선택이 없는 항목은 `options: null`이다. */
+const stored = <T extends { kind: string; key: string }>(topic: T) => ({
+    ...topic,
+    options: null,
+});
 
 describe.skipIf(!URL)(
     '알림 메일 저장소가 진짜 Postgres에서 규칙대로 동작한다',
@@ -171,6 +176,8 @@ describe.skipIf(!URL)(
             );
             // 수신 거부 집계 표(개인정보 없는 개수 기록).
             await runInOrder(migration('0079_mail_unsubscribe_events.sql'));
+            // 항목의 세부 선택(`options`)과 그 모양 CHECK.
+            await runInOrder(migration('0081_mail_alert_topic_options.sql'));
         });
 
         afterAll(async () => {
@@ -560,9 +567,398 @@ describe.skipIf(!URL)(
                         a.kind.localeCompare(b.kind)
                     )
                 ).toEqual([
-                    { kind: 'fear_greed', key: 'us' },
-                    { kind: 'symbol', key: 'AAPL' },
+                    { kind: 'fear_greed', key: 'us', options: null },
+                    { kind: 'symbol', key: 'AAPL', options: null },
                 ]);
+            });
+
+            it('항목의 세부 선택을 함께 돌려준다(없으면 null)', async () => {
+                const sub = await subscribe();
+                await subscribers.updateTopicOptions(
+                    asGuest(sub.id),
+                    { kind: 'symbol', key: 'AAPL' },
+                    () => ({
+                        action: 'save',
+                        options: { categories: ['trend', 'bearish'] },
+                    }),
+                    30
+                );
+                await subscribers.addTopic(
+                    asGuest(sub.id),
+                    { kind: 'symbol_fear_greed', key: 'AAPL' },
+                    30
+                );
+
+                const target = (await subscribers.findAllForDelivery()).find(
+                    candidate => candidate.id === sub.id
+                );
+
+                expect(
+                    [...(target?.topics ?? [])].sort((a, b) =>
+                        a.kind.localeCompare(b.kind)
+                    )
+                ).toEqual([
+                    {
+                        kind: 'symbol',
+                        key: 'AAPL',
+                        options: { categories: ['trend', 'bearish'] },
+                    },
+                    { kind: 'symbol_fear_greed', key: 'AAPL', options: null },
+                ]);
+            });
+        });
+
+        describe('updateTopicOptions', () => {
+            const AAPL = { kind: 'symbol', key: 'AAPL' } as const;
+            const save = (categories: string[] | null) => () =>
+                ({
+                    action: 'save',
+                    options: categories === null ? null : { categories },
+                }) as const;
+
+            it('항목이 없으면 현재 값이 undefined로 오고, save는 그 선택으로 항목을 만든다', async () => {
+                const sub = await subscribe();
+                const seen: unknown[] = [];
+
+                const outcome = await subscribers.updateTopicOptions(
+                    asGuest(sub.id),
+                    AAPL,
+                    current => {
+                        seen.push(current);
+                        return {
+                            action: 'save',
+                            options: { categories: ['plan'] },
+                        };
+                    },
+                    30
+                );
+
+                expect(outcome).toEqual({
+                    status: 'saved',
+                    subscriberDeleted: false,
+                });
+                expect(seen).toEqual([undefined]);
+                await expect(
+                    subscribers.listTopics(asGuest(sub.id))
+                ).resolves.toEqual([
+                    {
+                        kind: 'symbol',
+                        key: 'AAPL',
+                        options: { categories: ['plan'] },
+                    },
+                ]);
+            });
+
+            it('항목이 있으면 현재 선택(없던 항목은 null)을 읽어 새 선택으로 바꾼다', async () => {
+                const sub = await subscribe();
+                await subscribers.addTopic(asGuest(sub.id), AAPL, 30);
+                const seen: unknown[] = [];
+
+                await subscribers.updateTopicOptions(
+                    asGuest(sub.id),
+                    AAPL,
+                    current => {
+                        seen.push(current);
+                        return {
+                            action: 'save',
+                            options: { categories: ['trend'] },
+                        };
+                    },
+                    30
+                );
+                await subscribers.updateTopicOptions(
+                    asGuest(sub.id),
+                    AAPL,
+                    current => {
+                        seen.push(current);
+                        return { action: 'save', options: null };
+                    },
+                    30
+                );
+
+                expect(seen).toEqual([null, { categories: ['trend'] }]);
+                await expect(
+                    subscribers.listTopics(asGuest(sub.id))
+                ).resolves.toEqual([
+                    { kind: 'symbol', key: 'AAPL', options: null },
+                ]);
+            });
+
+            it('remove는 항목을 지우고 마지막이면 구독자도 지운다', async () => {
+                const sub = await subscribe();
+                await subscribers.updateTopicOptions(
+                    asGuest(sub.id),
+                    AAPL,
+                    save(['trend']),
+                    30
+                );
+
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asGuest(sub.id),
+                        AAPL,
+                        () => ({ action: 'remove' }),
+                        30
+                    )
+                ).resolves.toEqual({
+                    status: 'removed',
+                    subscriberDeleted: true,
+                });
+                expect(await findRow(sub.id)).toBeNull();
+            });
+
+            it('같은 종류의 다른 키 항목이 이미 있어도 없는 키는 새 항목으로 만든다', async () => {
+                const sub = await subscribe();
+                await subscribers.addTopic(
+                    asGuest(sub.id),
+                    symbolTopic('MSFT'),
+                    30
+                );
+
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asGuest(sub.id),
+                        AAPL,
+                        save(['trend']),
+                        30
+                    )
+                ).resolves.toEqual({
+                    status: 'saved',
+                    subscriberDeleted: false,
+                });
+                const rows = await subscribers.listTopics(asGuest(sub.id));
+                expect(rows.map(row => row.key).sort()).toEqual([
+                    'AAPL',
+                    'MSFT',
+                ]);
+            });
+
+            it('같은 종류의 다른 키 항목은 건드리지 않는다(키까지 같은 항목만 바꾼다)', async () => {
+                const sub = await subscribe();
+                await subscribers.addTopic(
+                    asGuest(sub.id),
+                    symbolTopic('MSFT'),
+                    30
+                );
+                await subscribers.updateTopicOptions(
+                    asGuest(sub.id),
+                    AAPL,
+                    save(['trend']),
+                    30
+                );
+
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asGuest(sub.id),
+                        AAPL,
+                        () => ({ action: 'remove' }),
+                        30
+                    )
+                ).resolves.toEqual({
+                    status: 'removed',
+                    subscriberDeleted: false,
+                });
+                const rows = await subscribers.listTopics(asGuest(sub.id));
+                expect(rows).toEqual([stored(symbolTopic('MSFT'))]);
+            });
+
+            it('없는 항목의 remove는 받을 것이 없는 구독자도 지우지 않는다', async () => {
+                const sub = await subscribe();
+
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asGuest(sub.id),
+                        AAPL,
+                        () => ({ action: 'remove' }),
+                        30
+                    )
+                ).resolves.toEqual({
+                    status: 'removed',
+                    subscriberDeleted: false,
+                });
+                expect(await findRow(sub.id)).not.toBeNull();
+            });
+
+            it('remove 뒤에도 다른 항목이 있으면 구독자를 지키고, 없는 항목의 remove는 아무것도 지우지 않는다', async () => {
+                const sub = await subscribe();
+                await subscribers.addTopic(
+                    asGuest(sub.id),
+                    signalTopic('golden_cross'),
+                    30
+                );
+                await subscribers.updateTopicOptions(
+                    asGuest(sub.id),
+                    AAPL,
+                    save(['trend']),
+                    30
+                );
+
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asGuest(sub.id),
+                        AAPL,
+                        () => ({ action: 'remove' }),
+                        30
+                    )
+                ).resolves.toEqual({
+                    status: 'removed',
+                    subscriberDeleted: false,
+                });
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asGuest(sub.id),
+                        AAPL,
+                        () => ({ action: 'remove' }),
+                        30
+                    )
+                ).resolves.toEqual({
+                    status: 'removed',
+                    subscriberDeleted: false,
+                });
+                expect(await findRow(sub.id)).not.toBeNull();
+            });
+
+            it('보유·관심종목 함께 받기가 켜져 있으면 마지막 항목을 지워도 구독자를 지킨다', async () => {
+                const member = await subscribeMember();
+                await subscribers.setIncludePortfolio(
+                    asMember(member.userId),
+                    true
+                );
+                await subscribers.updateTopicOptions(
+                    asMember(member.userId),
+                    AAPL,
+                    save(['trend']),
+                    30
+                );
+
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asMember(member.userId),
+                        AAPL,
+                        () => ({ action: 'remove' }),
+                        30
+                    )
+                ).resolves.toEqual({
+                    status: 'removed',
+                    subscriberDeleted: false,
+                });
+            });
+
+            it('새 항목을 만들 때만 상한을 센다(이미 있는 항목의 선택 변경은 상한과 무관하다)', async () => {
+                const sub = await subscribe();
+                await subscribers.addTopic(asGuest(sub.id), AAPL, 30);
+                await subscribers.addTopic(
+                    asGuest(sub.id),
+                    signalTopic('golden_cross'),
+                    30
+                );
+
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asGuest(sub.id),
+                        { kind: 'symbol_fear_greed', key: 'AAPL' },
+                        save(null),
+                        2
+                    )
+                ).resolves.toEqual({
+                    status: 'limit_reached',
+                    subscriberDeleted: false,
+                });
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asGuest(sub.id),
+                        AAPL,
+                        save(['trend']),
+                        2
+                    )
+                ).resolves.toEqual({
+                    status: 'saved',
+                    subscriberDeleted: false,
+                });
+            });
+
+            it('소유자가 아니면 구독자를 못 찾는다(비회원은 연결된 행, 다른 회원은 남의 행)', async () => {
+                const member = await subscribeMember();
+                const other = await subscribeMember();
+
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asGuest(member.id),
+                        AAPL,
+                        save(['trend']),
+                        30
+                    )
+                ).resolves.toEqual({
+                    status: 'subscriber_missing',
+                    subscriberDeleted: false,
+                });
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asMember(other.userId),
+                        AAPL,
+                        save(['trend']),
+                        30
+                    )
+                ).resolves.toMatchObject({ status: 'saved' });
+                await expect(
+                    subscribers.listTopics(asMember(member.userId))
+                ).resolves.toEqual([]);
+            });
+
+            it('서명 링크 소유자도 자기 구독자의 항목을 바꾼다', async () => {
+                const sub = await subscribe();
+
+                await expect(
+                    subscribers.updateTopicOptions(
+                        asLink(sub.id),
+                        AAPL,
+                        save(['level']),
+                        30
+                    )
+                ).resolves.toMatchObject({ status: 'saved' });
+            });
+
+            it('동시에 서로 다른 값을 켜도 서로 덮지 않는다(잠금 아래에서 읽고 쓴다)', async () => {
+                const sub = await subscribe();
+                const turnOn = (value: string) =>
+                    subscribers.updateTopicOptions(
+                        asGuest(sub.id),
+                        AAPL,
+                        current => ({
+                            action: 'save',
+                            options: {
+                                categories: [
+                                    ...(current?.categories ?? []),
+                                    value,
+                                ],
+                            },
+                        }),
+                        30
+                    );
+
+                await Promise.all(
+                    ['trend', 'level', 'plan', 'bullish', 'bearish'].map(turnOn)
+                );
+
+                const [topic] = await subscribers.listTopics(asGuest(sub.id));
+                expect([...(topic?.options?.categories ?? [])].sort()).toEqual([
+                    'bearish',
+                    'bullish',
+                    'level',
+                    'plan',
+                    'trend',
+                ]);
+            });
+
+            it('options는 JSON 객체여야 한다(배열이나 문자열은 CHECK가 막는다)', async () => {
+                const sub = await subscribe();
+                await subscribers.addTopic(asGuest(sub.id), AAPL, 30);
+
+                await expect(
+                    client.unsafe(
+                        `UPDATE mail_alert_topics SET options = '[]'::jsonb WHERE subscriber_id = '${sub.id}'`
+                    )
+                ).rejects.toThrow(/mail_alert_topics_options_check/);
             });
         });
 
@@ -672,7 +1068,7 @@ describe.skipIf(!URL)(
                 expect((await findRow(id))?.includePortfolio).toBe(false);
                 expect(
                     await subscribers.listTopics(asMember(member.id))
-                ).toEqual([signalTopic('a')]);
+                ).toEqual([stored(signalTopic('a'))]);
             });
 
             it('회원은 자기 행만 가리킨다: 비회원 행과 다른 회원의 행은 id를 알아도 그대로다', async () => {
@@ -719,11 +1115,11 @@ describe.skipIf(!URL)(
                 });
 
                 expect(await subscribers.listTopics(asGuest(guest.id))).toEqual(
-                    [signalTopic('g')]
+                    [stored(signalTopic('g'))]
                 );
                 expect(
                     await subscribers.listTopics(asMember(other.id))
-                ).toEqual([signalTopic('o')]);
+                ).toEqual([stored(signalTopic('o'))]);
                 expect(await findRow(theirs.id)).not.toBeNull();
             });
 
@@ -777,7 +1173,7 @@ describe.skipIf(!URL)(
                         ).toBe(id);
                         expect(
                             await subscribers.listTopics(asLink(id))
-                        ).toEqual([signalTopic('a')]);
+                        ).toEqual([stored(signalTopic('a'))]);
                         await expect(
                             subscribers.removeTopic(
                                 asLink(id),
@@ -876,7 +1272,7 @@ describe.skipIf(!URL)(
                     subscribers.removeTopic(owner, symbolTopic('NVDA'))
                 ).resolves.toEqual({ deleted: true, subscriberDeleted: false });
                 expect(await subscribers.listTopics(owner)).toEqual([
-                    fearGreed,
+                    stored(fearGreed),
                 ]);
             });
         });
@@ -902,7 +1298,7 @@ describe.skipIf(!URL)(
                 const targets = await subscribers.findAllForDelivery();
                 expect(
                     targets.find(target => target.id === id)?.topics
-                ).toEqual([wrap]);
+                ).toEqual([stored(wrap)]);
             });
         });
 

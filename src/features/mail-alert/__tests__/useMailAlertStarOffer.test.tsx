@@ -39,6 +39,8 @@ const ALERT_OFF = {
     maskedEmail: 'm***@example.com',
     signals: false,
     fearGreed: false,
+    categories: [],
+    fearGreedZones: [],
     portfolio: false,
 } as const;
 

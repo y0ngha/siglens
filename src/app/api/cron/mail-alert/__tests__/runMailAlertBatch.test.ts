@@ -1495,6 +1495,43 @@ describe('runMailAlertBatch', () => {
             );
         });
 
+        it('고른 구간에 라벨이 바뀌어 들어서면 그 구간 이름으로 싣고, 구간을 고르지 않은 구독자에게는 가지 않는다', async () => {
+            const harness = makeHarness(
+                {},
+                {
+                    targets: [
+                        target('picked', {
+                            topics: [
+                                {
+                                    ...symbolFgTopic('NVDA'),
+                                    options: { zones: ['GREED', 'FEAR'] },
+                                },
+                            ],
+                        }),
+                        target('legacy', { topics: [symbolFgTopic('NVDA')] }),
+                    ],
+                }
+            );
+            harness.sources.loadSymbolFearGreedHistory = vi.fn(async () => [
+                ...symbolHistory('2026-11-23', {
+                    score: 50,
+                    label: 'NEUTRAL',
+                }),
+                { date: US_SESSION, score: 66, label: 'GREED' as const },
+            ]);
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, FIRST)
+            );
+
+            expect(counts.sent).toBe(1);
+            expect(counts.quiet).toBe(1);
+            expect(sentTo(harness, 'picked@example.com')[0]?.text).toContain(
+                'NVDA 공포 탐욕 지수가 탐욕에 들어섰어요. 11월 24일 마감 기준 66점이에요.'
+            );
+            expect(sentTo(harness, 'legacy@example.com')).toEqual([]);
+        });
+
         it('공포 탐욕 기록 읽기는 종목당 한 번씩 따로 센다(여러 구독자가 같은 종목을 켜도 한 번)', async () => {
             const harness = makeHarness(
                 {},
@@ -2682,6 +2719,38 @@ describe('runMailAlertBatch', () => {
             harness.sources.loadDailyBars = vi.fn(async () => TREND_BARS);
             return harness;
         }
+
+        it('범주를 고른 구독자에게는 고른 범주의 줄만 간다: 추세를 고르면 보내고, 매도 신호만 고르면 조용하다', async () => {
+            const harness = trendHarness({}, [
+                target('trend', {
+                    topics: [
+                        {
+                            ...symbolTopic('AAPL'),
+                            options: { categories: ['trend'] },
+                        },
+                    ],
+                }),
+                target('bearish', {
+                    topics: [
+                        {
+                            ...symbolTopic('AAPL'),
+                            options: { categories: ['bearish'] },
+                        },
+                    ],
+                }),
+            ]);
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, FIRST)
+            );
+
+            expect(counts.sent).toBe(1);
+            expect(counts.quiet).toBe(1);
+            expect(sentTo(harness, 'trend@example.com')[0]?.text).toContain(
+                '추세가 보합에서 강세로 바뀌었어요.'
+            );
+            expect(sentTo(harness, 'bearish@example.com')).toEqual([]);
+        });
 
         it('에피소드가 없는 날도 담은 종목의 추세가 바뀌면 그 종목 한 줄로 메일을 보낸다', async () => {
             const harness = trendHarness();

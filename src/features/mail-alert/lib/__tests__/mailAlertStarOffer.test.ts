@@ -15,6 +15,8 @@ const ALL_OFF: SymbolMailAlertState = {
     maskedEmail: 'm***@example.com',
     signals: false,
     fearGreed: false,
+    categories: [],
+    fearGreedZones: [],
     portfolio: false,
 };
 

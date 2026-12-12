@@ -230,6 +230,7 @@ describe.skipIf(!URL)(
             for (const file of [
                 '0063_mail_alerts.sql',
                 '0065_price_alerts.sql',
+                '0081_mail_alert_topic_options.sql',
             ]) {
                 await migration(file).reduce(
                     (previous, statement) =>
