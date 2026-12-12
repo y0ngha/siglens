@@ -32,7 +32,10 @@ describe('생성 해설 분류(macro)', () => {
 
 describe('시장 글 허브와 시장 기대', () => {
     it('고정 목록에 있다(공개 직후와 lastmod 변화를 한 번씩 알린다)', () => {
-        expect(STATIC_PAGE_PATHS).toContain('/market/daily');
+        // `/market/daily`는 미국 허브의 별칭(canonical `/market/daily/us`)이라 canonical인 시장별 주소를 감시한다.
+        expect(STATIC_PAGE_PATHS).toContain('/market/daily/us');
+        expect(STATIC_PAGE_PATHS).toContain('/market/daily/kr');
+        expect(STATIC_PAGE_PATHS).not.toContain('/market/daily');
         expect(STATIC_PAGE_PATHS).toContain('/market/expectations');
     });
 });

@@ -16,12 +16,12 @@ interface IssuesIndexRouteProps {
 export async function generateMetadata({
     params,
 }: IssuesIndexRouteProps): Promise<Metadata> {
-    return issuesIndexMetadata(params);
+    return issuesIndexMetadata(params, 'us');
 }
 
-/** 주요 이슈 인덱스 — 지금 이어지는 이슈, 최근 이슈, 월별 보관함 링크. */
+/** 주요 이슈 인덱스의 미국 탭(기본) — 미국 시장의 지금 이어지는 이슈, 최근 이슈, 월별 보관함 링크. 한국 탭은 `/market/issues/kr`이다. */
 export default async function MarketIssuesIndexRoute({
     params,
 }: IssuesIndexRouteProps) {
-    return renderIssuesIndex(enterLocale((await params).locale));
+    return renderIssuesIndex(enterLocale((await params).locale), 'us');
 }

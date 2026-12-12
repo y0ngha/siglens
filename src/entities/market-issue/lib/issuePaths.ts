@@ -1,3 +1,4 @@
+import type { MarketIssueMarket } from '@/shared/config/marketIssues';
 import {
     archiveMonthPathTail,
     type ArchiveMonth,
@@ -5,6 +6,14 @@ import {
 
 /** 주요 이슈 페이지. 사이트맵·llms.txt·JSON-LD·canonical·내부 링크가 이 상수 하나로 주소를 만든다. */
 export const MARKET_ISSUES_PATH = '/market/issues';
+
+/**
+ * 시장 탭의 주소. 미국이 기본 탭이라 기존 주소(`/market/issues`)를 그대로 쓰고 한국만 `/market/issues/kr`이다 — 색인된 주소를
+ * 옮기지 않는다(`RegionTabs`와 같은 방침). 이슈 주소(`marketIssuePath`)는 그대로다: 슬러그는 날짜가 붙어 `kr`과 겹치지 않는다.
+ */
+export function marketIssuesMarketPath(market: MarketIssueMarket): string {
+    return market === 'kr' ? `${MARKET_ISSUES_PATH}/kr` : MARKET_ISSUES_PATH;
+}
 
 export function marketIssuePath(slug: string): string {
     return `${MARKET_ISSUES_PATH}/${slug}`;

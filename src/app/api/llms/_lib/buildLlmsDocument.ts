@@ -15,7 +15,7 @@ import {
 } from '@/entities/backtest-case/lib/resultsFileUrl';
 import { GUIDE_SEED_CATEGORIES } from '@/entities/guide/types';
 import {
-    MARKET_DAILY_PATH,
+    marketDailyMarketHubPath,
     marketDailyPathOf,
 } from '@/entities/market-article/lib/articlePaths';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
@@ -190,7 +190,12 @@ function buildMainDocument(inputs: LlmsInputs): LlmsDocument {
     const market = [
         link(inputs, copy.market.us, mainPage('/market')),
         link(inputs, copy.market.kr, mainPage('/market/kr')),
-        link(inputs, copy.market.marketDaily, mainPage(MARKET_DAILY_PATH)),
+        // `/market/daily`는 미국 허브의 별칭이라(canonical·사이트맵이 `/market/daily/us`) canonical 주소를 건넨다.
+        link(
+            inputs,
+            copy.market.marketDaily,
+            mainPage(marketDailyMarketHubPath('us'))
+        ),
         // 시장별 가장 최근 마감 글: 색인 대상 글만 호출부가 골라 넘긴다. 제목은 글 제목이고 설명은 시장마다 정해진 문구다.
         ...inputs.latestCloseArticles.map(article =>
             link(

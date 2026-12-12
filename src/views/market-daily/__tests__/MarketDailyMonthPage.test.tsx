@@ -95,9 +95,7 @@ describe('MarketDailyMonthPage', () => {
         const hrefs = within(nav)
             .getAllByRole('link')
             .map(link => link.getAttribute('href'));
-        expect(hrefs).toEqual(
-            expect.arrayContaining(['/market/daily', '/market/daily/us'])
-        );
+        expect(hrefs).toEqual(expect.arrayContaining(['/market/daily/us']));
         expect(
             within(nav).getByText('2026년 12월 미국 증시 마감 시황')
         ).toBeInTheDocument();

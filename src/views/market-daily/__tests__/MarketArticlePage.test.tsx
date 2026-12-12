@@ -281,7 +281,7 @@ describe('MarketArticlePage - 내부 링크와 AI 버튼', () => {
         expect(hrefs).toEqual(
             expect.arrayContaining(['/economy', '/news', '/market', '/XLK'])
         );
-        expect(hrefs).toContain('/market/daily');
+        expect(hrefs).toContain('/market/daily/us');
     });
 
     it('"시그렌즈 AI에게 물어보기"는 테두리 칩이고 그날 날짜가 든 질문이 채워진다', async () => {

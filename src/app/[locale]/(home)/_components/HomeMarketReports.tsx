@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 import {
-    MARKET_DAILY_PATH,
+    marketDailyMarketHubPath,
     marketDailyPathOf,
 } from '@/entities/market-article/lib/articlePaths';
 import type { MarketArticleListItem } from '@/entities/market-article/model';
@@ -30,7 +30,10 @@ interface HomeMarketReportsProps {
  * 최신 세션부터이고 세션 안은 마감 글이 먼저). 데스크톱은 두 시장이 나란히, 모바일은 미국이 먼저인 세로 배치다. 글이 없는 시장은
  * 반쪽을 빼고, 둘 다 없으면 구역 자체를 그리지 않는다(빈 자리표시자는 홈에 두지 않는다).
  *
- * 높이: 전체 보기 링크는 제목 줄에 얹고, 행은 44px 터치 목표(DS-23)를 지킨다. 줄 수가 늘어난 만큼은 운영자 결정(2026-12-12)으로 홈 길이
+ * 링크: 전체 보기는 각 시장 반쪽에만 둔다. 그 시장 허브의 canonical 주소(`/market/daily/us`, `/market/daily/kr`)로 가고(`/market/daily`는 입구
+ * 별칭이라 링크에서 피해 색인 신호를 나누지 않는다), 구역 제목 줄에는 따로 두지 않는다(반쪽 링크와 겹치고, 한국 글만 있어도 미국 허브로 가기 때문).
+ *
+ * 높이: 전체 보기 링크는 시장 제목 줄에 얹고, 행은 44px 터치 목표(DS-23)를 지킨다. 줄 수가 늘어난 만큼은 운영자 결정(2026-12-12)으로 홈 길이
  * 상한(e2e home.spec.ts)을 올려 받았다.
  *
  * 서버가 HTML에 담아 오는 동기 컴포넌트라 하이드레이션 뒤에 나타나 아래를 밀지 않는다. 글 제목은 한국어 원문이라 `lang="ko"`를
@@ -62,18 +65,9 @@ export function HomeMarketReports({ locale, reports }: HomeMarketReportsProps) {
                 aria-labelledby={HEADING_ID}
                 className={cn(SURFACE_CARD, 'p-4 sm:p-5')}
             >
-                <div className="flex items-center justify-between gap-3">
-                    <h2 id={HEADING_ID} className={HEADING_SECTION}>
-                        {t('heading')}
-                    </h2>
-                    <Link
-                        href={MARKET_DAILY_PATH}
-                        prefetch={false}
-                        className={LINK_ACTION}
-                    >
-                        {t('viewAll')} <span aria-hidden="true">→</span>
-                    </Link>
-                </div>
+                <h2 id={HEADING_ID} className={HEADING_SECTION}>
+                    {t('heading')}
+                </h2>
                 <div
                     className={cn(
                         'mt-1 grid grid-cols-1 gap-3',
@@ -82,7 +76,21 @@ export function HomeMarketReports({ locale, reports }: HomeMarketReportsProps) {
                 >
                     {halves.map(({ market, items }) => (
                         <div key={market}>
-                            <h3 className={LABEL_KO}>{marketLabel[market]}</h3>
+                            <div className="flex items-center justify-between gap-3">
+                                <h3 className={LABEL_KO}>
+                                    {marketLabel[market]}
+                                </h3>
+                                <Link
+                                    href={marketDailyMarketHubPath(market)}
+                                    prefetch={false}
+                                    className={LINK_ACTION}
+                                >
+                                    {t('viewAllMarket', {
+                                        market: marketLabel[market],
+                                    })}{' '}
+                                    <span aria-hidden="true">→</span>
+                                </Link>
+                            </div>
                             <ul className="mt-1">
                                 {items.map(item => (
                                     <li

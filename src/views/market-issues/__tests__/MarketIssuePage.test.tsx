@@ -583,7 +583,7 @@ describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
 
         expect(hrefs(container)).toContain('/market/expectations');
         expect(hrefs(container)).toEqual(
-            expect.arrayContaining(['/market/daily', '/news'])
+            expect.arrayContaining(['/market/daily/us', '/news'])
         );
     });
 
@@ -597,13 +597,13 @@ describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
         expect(hrefs(withArticle.container)).toContain(
             '/market/daily/us/2026-12-09'
         );
-        expect(hrefs(withArticle.container)).not.toContain('/market/daily');
+        expect(hrefs(withArticle.container)).not.toContain('/market/daily/us');
         withArticle.unmount();
 
         const withoutArticle = await renderPage(
             issueRecord({ topic: 'monetary_policy' })
         );
-        expect(hrefs(withoutArticle.container)).toContain('/market/daily');
+        expect(hrefs(withoutArticle.container)).toContain('/market/daily/us');
     });
 
     it('한국 이슈는 한국 마감 글이 발행됐으면 그 글로 잇는다(미국 시황 허브·글이 아니다)', async () => {
@@ -615,7 +615,7 @@ describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
         );
 
         expect(hrefs(container)).toContain('/market/daily/kr/2026-12-09');
-        expect(hrefs(container)).not.toContain('/market/daily');
+        expect(hrefs(container)).not.toContain('/market/daily/us');
         expect(hrefs(container)).not.toContain('/market/kr');
     });
 
@@ -644,7 +644,7 @@ describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
         );
 
         expect(hrefs(container)).toContain('/market/kr');
-        expect(hrefs(container)).not.toContain('/market/daily');
+        expect(hrefs(container)).not.toContain('/market/daily/us');
         expect(
             screen.getByText(t.linkMarketKr, { exact: false })
         ).toBeInTheDocument();

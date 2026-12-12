@@ -1,6 +1,7 @@
 /** 시장 글 허브·글 페이지의 JSON-LD(CollectionPage·Article·BreadcrumbList) 빌더. 모양은 `views/guide/lib/guideJsonLd.ts`를 따른다. */
 import {
     MARKET_DAILY_PATH,
+    marketDailyMarketHubPath,
     marketDailyPathOf,
 } from '@/entities/market-article/lib/articlePaths';
 import type {
@@ -86,7 +87,11 @@ export function buildMarketDailyBreadcrumbJsonLd(
     article?: Pick<ArticleJsonLdSource, 'kind' | 'title' | 'slug'> &
         Partial<Pick<ArticleJsonLdSource, 'market'>>
 ): Record<string, unknown> {
-    const hub = { name: hubTitle, url: MARKET_DAILY_PATH };
+    // 허브 줄은 별칭(`/market/daily`)이 아니라 화면의 `Breadcrumb`와 같은 canonical 주소다(글의 시장 허브, 글이 없으면 미국).
+    const hub = {
+        name: hubTitle,
+        url: marketDailyMarketHubPath(article?.market ?? 'us'),
+    };
     return buildBreadcrumbJsonLd(
         article === undefined
             ? [hub]
