@@ -794,6 +794,32 @@ describe('confirmMailAlertFlow', () => {
         expect(context.cookie.write).not.toHaveBeenCalled();
     });
 
+    it('회원에게 연결된 행이 상한에 닿았으면 limit_reached다', async () => {
+        const member = user();
+        const context = setup({ accounts: [member] });
+        await confirmMailAlertFlow(context.deps, {
+            email: member.email,
+            code: await issueCode(context, member.email),
+            topicInput: SYMBOL,
+        });
+        const [row] = [...context.subscribers.rows.values()];
+        context.subscribers.topics.set(
+            row?.id ?? '',
+            Array.from({ length: MAIL_ALERT_MAX_TOPICS }, (_, index) => ({
+                kind: 'symbol' as const,
+                key: `S${index}`,
+            }))
+        );
+
+        await expect(
+            confirmMailAlertFlow(context.deps, {
+                email: member.email,
+                code: await issueCode(context, member.email),
+                topicInput: { kind: 'fear_greed', market: 'us' },
+            })
+        ).resolves.toEqual({ status: 'limit_reached' });
+    });
+
     it('그 회원으로 로그인한 화면이면 세션이 행을 가리키므로 로그인 안내가 필요 없다', async () => {
         const member = user();
         const context = setup({ account: member });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useDialog } from '@/shared/hooks/useDialog';
 
@@ -77,6 +77,37 @@ describe('useDialog', () => {
             { keys: '[/MouseLeft]', target: dialog },
         ]);
         expect(screen.getByTestId('dialog')).toBeInTheDocument();
+    });
+
+    // 스크린리더 활성화처럼 포인터 없이 만든 click(`detail === 0`)은 누름 기록이 없어도 배경이면 닫는다.
+    it('closes on a pointerless click on the backdrop', async () => {
+        const user = userEvent.setup();
+        render(<DialogHarness />);
+        await user.click(screen.getByText('Open'));
+        fireEvent.click(screen.getByTestId('dialog'), { detail: 0 });
+        expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
+    });
+
+    it('stays open on a pointerless click inside the dialog', async () => {
+        const user = userEvent.setup();
+        render(<DialogHarness />);
+        await user.click(screen.getByText('Open'));
+        fireEvent.click(screen.getByText('Dialog content'), { detail: 0 });
+        expect(screen.getByTestId('dialog')).toBeInTheDocument();
+    });
+
+    it('removes its backdrop listeners when it closes', async () => {
+        const user = userEvent.setup();
+        render(<DialogHarness />);
+        await user.click(screen.getByText('Open'));
+        const dialog = screen.getByTestId('dialog');
+        const remove = vi.spyOn(dialog, 'removeEventListener');
+        await user.click(screen.getByText('Close'));
+        expect(remove).toHaveBeenCalledWith(
+            'pointerdown',
+            expect.any(Function)
+        );
+        expect(remove).toHaveBeenCalledWith('click', expect.any(Function));
     });
 
     it('returns focus to trigger after closing', async () => {
