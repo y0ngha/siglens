@@ -1,20 +1,30 @@
 import { handleDispatchedStream } from './_lib/handleDispatchedStream';
 import { handleTechnicalStream } from './_lib/handleTechnicalStream';
+import {
+    isNonSearchBotRequest,
+    toCacheOnlyBody,
+} from './_lib/nonSearchBotCacheOnly';
 import { parseStreamBody } from './_lib/parseStreamBody';
 
 /**
- * 불변식: **응답 본문은 User-Agent에 의존하지 않는다.** 봇과 사람은 같은 요청에 같은 본문(원문 +
- * 평이화)을 받는다.
+ * 불변식: **캐시에 있는 분석은 User-Agent와 무관하게 같은 본문이다.** 봇과 사람은 같은 요청에 같은
+ * 본문(원문 + 평이화)을 받는다.
  *
- * 생성 트리거도 UA로 가르지 않는다. 캐시 미스면 봇도 사람과 똑같이 core에 생성을 맡긴다 — 봇에게
- * 즉시 `miss_no_trigger`를 돌려주면 Googlebot이 색인하는 DOM이 "봇 트래픽으로 보여 표시하지 않았어요"
- * 안내문이 된다. 동시성 상한에도 봇 배수를 두지 않는다 — `isBot`은 순수 UA 문자열 매칭이라
+ * 생성 트리거는 **검색 크롤러에게는** UA로 가르지 않는다. 캐시 미스면 Googlebot·Bingbot·Yeti·Daumoa를
+ * 주장하는 요청도 사람과 똑같이 core에 생성을 맡긴다 — 그들에게 즉시 `miss_no_trigger`를 돌려주면
+ * 색인되는 DOM이 대기 화면이 된다(2026-09-27 이전엔 "봇 트래픽으로 보여 표시하지 않았어요" 안내문).
+ *
+ * 예외는 **검색 크롤러를 주장하지 않는 봇**(메타 AI 색인 봇·Applebot·Baiduspider·AI 검색 크롤러·스크립트
+ * 클라이언트)이다. 이들의 요청은 캐시 전용으로 바꿔, 미스면 생성하지 않고 `miss_no_trigger`로 끝낸다
+ * (`_lib/nonSearchBotCacheOnly.ts`, 2026-12 비용 점검 — 이 라우트 호출의 대부분이 이 봇들이었다).
+ *
+ * 동시성 상한에도 봇 배수를 두지 않는다 — `isBot`은 순수 UA 문자열 매칭이라
  * curl/python-requests/axios 같은 일반 스크립트 클라이언트까지 "봇"으로 잡히는데, 거기에 더 높은 천장을
  * 얹는 건 판별 불가능한 신호에 의존하는 남용 경로다(상한 근거는 `shared/lib/sse/activeStreams.ts`의
  * `canAcceptAnalysisStream` 주석).
  *
- * **UA를 읽는 곳은 하나다: 생성 한도의 크롤러 면제.** UA는 검색 크롤러(Googlebot·Bingbot·Yeti·Daumoa)를
- * *주장할 때* DNS 검증을 **시도할지**만 정한다. 면제는 역방향(PTR) → 크롤러 도메인 접미사 → 순방향 조회가
+ * **UA를 읽는 곳은 둘이다: 위의 비검색 봇 캐시 전용, 그리고 생성 한도의 크롤러 면제.** 면제에서 UA는
+ * 검색 크롤러(Googlebot·Bingbot·Yeti·Daumoa)를 *주장할 때* DNS 검증을 **시도할지**만 정한다. 면제는 역방향(PTR) → 크롤러 도메인 접미사 → 순방향 조회가
  * 원래 IP와 맞물릴 때만 주어진다(`shared/api/verifiedCrawler.ts`). 검증하는 IP는 Cloudflare가 덮어쓰는
  * `cf-connecting-ip`뿐이다(위조 가능한 `X-Forwarded-For` 폴백은 면제에 안 쓴다 — `generationQuota.ts`의
  * `isVerifiedCrawlerRequest`). 위조 UA는 DNS에서 떨어져 평소 한도를 받고, 크롤러를 주장하지 않는 UA는 DNS
@@ -42,7 +52,9 @@ export const dynamic = 'force-dynamic';
 export async function POST(request: Request): Promise<Response> {
     const parsed = await parseStreamBody(request);
     if (!parsed.ok) return parsed.response;
-    const { body } = parsed;
+    const body = isNonSearchBotRequest(request.headers)
+        ? toCacheOnlyBody(parsed.body)
+        : parsed.body;
     return body.kind === 'technical'
         ? handleTechnicalStream(request, body.params)
         : handleDispatchedStream(request, body.type, body.params);

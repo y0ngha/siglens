@@ -25,6 +25,8 @@ import { userAgent } from 'next/server';
  * - `src/app/api/presence/route.ts`, `src/app/api/presence/symbol/route.ts` — 방문자/조회수 집계 제외
  * - `src/app/api/ai/chat/stream/route.ts` — 에이전트 챗을 봇에게 아예 막는다(403)
  * - `src/app/ai/[locale]/_lib/handoffRedirect.ts` — 봇은 인증 핸드오프 리디렉트를 건너뛴다
+ * - `src/app/api/analysis/stream/_lib/nonSearchBotCacheOnly.ts` — 검색 크롤러를 주장하지 않는 봇은
+ *   분석 스트림에서 캐시만 읽는다(2026-12). 검색 색인 봇은 종전대로 생성한다.
  *
  * 시장·거시 브리핑(`submitMarketBriefingAction`·`generateMacroBriefing`)은
  * 애초에 이 값을 쓴 적이 없다 — 생성이 시각 버킷당 한 번으로 접혀 비용이 작고,
@@ -55,6 +57,8 @@ const BOT_UA_RE = new RegExp(
         'Amazonbot',
         'Applebot',
         'Meta-External',
+        // 메타 AI 색인 봇 — 2026-12-03부터 종목 페이지를 대량 렌더하며 분석 생성을 일으켰다
+        'meta-webindexer',
         'CCBot',
         'Diffbot',
         'ImagesiftBot',
@@ -78,6 +82,8 @@ const BOT_UA_RE = new RegExp(
         'Yeti',
         'Daumoa',
         'NaverBot',
+        // Next 정규식(`baiduspider`)과 겹치지만 `Baiduspider-render` 같은 변형까지 명시해 둔다
+        'Baiduspider',
         // 브라우저가 아닌 클라이언트. 사람이면 이런 UA가 나올 수 없다.
         'HeadlessChrome',
         'Chrome-Lighthouse',
@@ -116,9 +122,11 @@ const BOT_UA_RE = new RegExp(
  * - `src/app/api/presence/route.ts` and `src/app/api/presence/symbol/route.ts` — exclude bots from visitor/view counting
  * - `src/app/api/ai/chat/stream/route.ts` — blocks bots from the agent chat entirely (403)
  * - `src/app/ai/[locale]/_lib/handoffRedirect.ts` — skips the auth handoff redirect bounce for bots
+ * - `src/app/api/analysis/stream/_lib/nonSearchBotCacheOnly.ts` — bots that don't claim to be a search
+ *   crawler get cache-only analysis streams (no new generation on a miss)
  *
- * No longer used to suppress AI generation on a cache miss (removed
- * 2026-09-27), and no longer used for the analysis-stream concurrency-cap
+ * No longer used to suppress AI generation on a cache miss for search crawlers
+ * (removed 2026-09-27), and no longer used for the analysis-stream concurrency-cap
  * ceiling either (removed 2026-09-27 — see the long comment above and
  * `canAcceptAnalysisStream` in `shared/lib/sse/activeStreams.ts`).
  */
