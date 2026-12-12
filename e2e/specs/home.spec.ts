@@ -11,9 +11,8 @@ import { test, expect } from '../support/fixtures';
  *     would be a strict-mode violation; see smoke.spec.ts);
  *   - searching a symbol lands on the server-rendered symbol page (search
  *     short-circuits to the seeded AAPL row under E2E, never a real API);
- *   - hero quick-links (미국 시장 뉴스 / 미국 경제) navigate to the correct routes.
- *     The same labels exist in the header nav and footer, so these queries are
- *     scoped to `main` to exclude those copies.
+ *   - the hero has no quick-link row; the former destinations stay reachable
+ *     from the header nav and footer (no orphaned pages).
  *
  * Chromium-only (no @webkit tag): a desktop render/search check. The mobile PWA
  * banner is covered by pwa-install.spec.ts.
@@ -56,39 +55,25 @@ test.describe('home page', () => {
     });
 
     /**
-     * Hero quick-links — 미국 시장 뉴스·미국 경제 링크 클릭 시 올바른 URL로 이동한다.
-     *
-     * 동일 레이블이 헤더 nav와 푸터에도 존재하므로, `main` 랜드마크로 범위를 제한해
-     * 그 사본들과 충돌하지 않도록 한다. 각 검사는 홈에서 새로 시작해 이전 탐색
-     * 상태가 이후 링크 조회에 영향을 주지 않게 한다.
+     * 히어로 빠른 이동 줄을 없앤 뒤에도 그 목적지(시장, 공포 탐욕, 뉴스, 경제)가 홈에서 링크로 이어져야
+     * 고아 페이지가 되지 않는다. 헤더 내비는 드롭다운이라 서버 HTML의 링크를 푸터에서 센다.
      */
-    test('히어로 퀵링크로 미국 시장 뉴스·미국 경제로 이동한다', async ({
+    test('히어로 빠른 이동 줄을 없애도 주요 목적지는 푸터 링크로 남는다', async ({
         page,
     }) => {
-        // (a) 미국 시장 뉴스 → /news/us
-        //
-        // 2026-08 동선 재편: 히어로 퀵링크는 이제 허브(`/news`)가 아니라 **최종
-        // 목적지**를 건다. 랜딩에서 원하는 화면까지 클릭이 두 번이 되는 것을 막는 것이
-        // 자산군을 1차 축으로 올린 목적이라, 허브 경유가 아니라 지역 페이지로 간다.
         await page.goto('/');
-        const main = page.getByRole('main');
 
-        // → is wrapped in <span aria-hidden="true">, so it is excluded from the
-        // accessible name. The exact accessible name is '미국 시장 뉴스' / '미국 경제'.
-        await main
-            .getByRole('link', { name: koMessage('app.news.page.d311d2') })
-            .click();
-        await page.waitForURL('**/news/us');
-
-        // (b) 미국 경제 → /economy
-        await page.goto('/');
-        await page
-            .getByRole('main')
-            .getByRole('link', {
-                name: koMessage('shared.config.nav.full.economy.us'),
-            })
-            .click();
-        await page.waitForURL('**/economy');
+        for (const href of [
+            '/market',
+            '/market/kr',
+            '/fear-greed',
+            '/news/us',
+            '/economy',
+        ]) {
+            await expect(
+                page.getByRole('contentinfo').locator(`a[href="${href}"]`)
+            ).toHaveCount(1);
+        }
     });
 
     /**

@@ -5835,7 +5835,10 @@
                 "tickerListLabel": "{v0}标的列表"
             },
             "HeroIllustration": {
-                "alt": "K线图上标出支撑区间、阻力位和虚线失效标准的插图"
+                "alt": "K线图上标出支撑区间、阻力位和虚线失效标准的插图",
+                "invalidation": "失效标准",
+                "resistance": "阻力位",
+                "support": "支撑区间"
             },
             "PopularTickers": {
                 "collapse": "收起",

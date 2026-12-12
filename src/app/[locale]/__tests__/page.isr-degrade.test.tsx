@@ -24,19 +24,6 @@ vi.mock('@/features/watchlist/ui/home/HomeWatchlistSlot', () => ({
 vi.mock('@/widgets/home/PopularTickers', () => ({
     PopularTickers: () => null,
 }));
-vi.mock('@/widgets/home/utils/heroQuickLinks', () => ({
-    // 컴포넌트가 아닌 상수도 이 배럴을 통해 나간다 — 빠뜨리면 `page.tsx`가
-    // `undefined.map`으로 죽어 ISR degrade 테스트가 엉뚱한 이유로 실패한다.
-    //
-    // 빈 배열로 두지 않는다. degrade 경로에서 홈이 "비지 않은 엘리먼트"를 낸다는
-    // 이 파일의 단언은, 히어로 퀵링크 렌더 블록이 통째로 사라져도 통과해 버린다.
-    // 라벨은 이제 **메시지 키**다. 실제 카탈로그에 있는 키를 쓴다 — 지어낸 키면
-    // 폴백 문자열이 나와 아래 단언이 카탈로그 누락을 잡지 못한다.
-    HERO_QUICK_LINKS: [
-        { href: '/market', labelKey: 'shared.config.nav.full.market.us' },
-        { href: '/news', labelKey: 'shared.config.nav.full.news.us' },
-    ],
-}));
 vi.mock('@/widgets/home/HeroIllustration', () => ({
     HeroIllustration: () => null,
 }));
@@ -114,7 +101,6 @@ import {
 } from 'vitest';
 import Home from '@/app/[locale]/(home)/page';
 import { countSkillFiles, loadShowcaseSkills } from '@/entities/skill/api';
-import { koMessage } from '@/shared/test-utils/koMessage';
 
 const mockCountSkillFiles = countSkillFiles as MockedFunction<
     typeof countSkillFiles
@@ -144,26 +130,19 @@ describe('Home page ISR empty-cache prevention', () => {
     });
 
     /**
-     * `isValidElement`만 보면 히어로 퀵링크 렌더 블록이 통째로 사라져도 통과한다.
-     * degrade 경로에서도 홈의 주요 내부 링크가 살아 있어야 한다 — 홈은 이 사이트에서
-     * 가장 링크 자산이 몰린 페이지다.
+     * `isValidElement`만 보면 히어로 블록이 통째로 사라져도 통과한다.
+     * degrade 경로에서도 홈의 H1과 종목 검색 자리(`#search`)는 살아 있어야 한다.
      */
-    it('degrade 상태에서도 히어로 퀵링크를 렌더한다', async () => {
+    it('degrade 상태에서도 히어로 H1과 검색 자리를 렌더한다', async () => {
         mockCountSkillFiles.mockRejectedValue(new Error('ENOENT'));
         mockLoadShowcaseSkills.mockResolvedValue([]);
 
-        render(await Home({ params: Promise.resolve({ locale: 'ko' }) }));
+        const { container } = render(
+            await Home({ params: Promise.resolve({ locale: 'ko' }) })
+        );
 
-        expect(
-            screen.getByRole('link', {
-                name: koMessage('shared.config.nav.full.news.us'),
-            })
-        ).toHaveAttribute('href', '/news');
-        expect(
-            screen.getByRole('link', {
-                name: koMessage('shared.config.nav.full.market.us'),
-            })
-        ).toHaveAttribute('href', '/market');
+        expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+        expect(container.querySelector('#search')).toBeInTheDocument();
     });
 
     it('지표 개수를 못 읽으면 소개 문단은 "0종" 대신 숫자 없는 문장을 쓴다', async () => {

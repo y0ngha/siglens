@@ -23,7 +23,6 @@ import { JsonLd } from '@/shared/ui/JsonLd';
 import { loadGuideCategoryCopy } from '@/views/guide/lib/guideCopy';
 import { resolveMeterDailySymbols } from '@/widgets/analysis/utils/meterDailySymbols';
 import { PopularTickers } from '@/widgets/home/PopularTickers';
-import { HERO_QUICK_LINKS } from '@/widgets/home/utils/heroQuickLinks';
 import { toSkillShowcaseItems } from '@/widgets/home/utils/toSkillShowcaseItems';
 import { HomeHero } from './_components/HomeHero';
 import { HomeMarketReports } from './_components/HomeMarketReports';
@@ -112,10 +111,9 @@ export const revalidate = 3600;
 export default async function Home({ params }: HomeRouteProps) {
     const { locale: rawLocale } = await params;
     const locale = enterLocale(rawLocale);
-    // 서로 독립이라 병렬로 푼다. 내비 라벨 키는 완전 수식이라 루트 네임스페이스로 푼다.
-    const [t, tNav, tSeo, tJsonLd, tMail] = await Promise.all([
+    // 서로 독립이라 병렬로 푼다.
+    const [t, tSeo, tJsonLd, tMail] = await Promise.all([
         getTranslations('app.home'),
-        getTranslations(),
         getTranslations('shared.seo'),
         getTranslations('app.home.jsonLd'),
         getTranslations('features.mail-alert'),
@@ -177,12 +175,6 @@ export default async function Home({ params }: HomeRouteProps) {
                             }),
                             introTail: t('page.introTail'),
                         }}
-                        quickLinks={HERO_QUICK_LINKS.map(
-                            ({ href, labelKey }) => ({
-                                href,
-                                label: tNav(labelKey),
-                            })
-                        )}
                     />
                     {/* 오늘의 시장·메일 카드·내 관심종목은 한 flex 열이다. 회원(첫 페인트 전 `<html data-auth-hint>`)은
                         CSS가 관심종목 카드를 맨 앞(검색 바로 아래)으로 올린다(`globals.css`의 `[data-home-watchlist]`).

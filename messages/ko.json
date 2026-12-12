@@ -6061,7 +6061,10 @@
                 "tickerListLabel": "{v0} 종목 목록"
             },
             "HeroIllustration": {
-                "alt": "캔들 차트 위에 지지 구간, 저항선, 점선으로 표시한 무효화 기준을 그린 일러스트"
+                "alt": "캔들 차트 위에 지지 구간, 저항선, 점선으로 표시한 무효화 기준을 그린 일러스트",
+                "invalidation": "무효화 기준",
+                "resistance": "저항선",
+                "support": "지지 구간"
             },
             "PopularTickers": {
                 "collapse": "접기",

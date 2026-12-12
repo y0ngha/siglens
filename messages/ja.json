@@ -5835,7 +5835,10 @@
                 "tickerListLabel": "{v0}の銘柄リスト"
             },
             "HeroIllustration": {
-                "alt": "ローソク足チャートに、サポート帯、レジスタンスライン、点線の無効化の基準を描いたイラスト"
+                "alt": "ローソク足チャートに、サポート帯、レジスタンスライン、点線の無効化の基準を描いたイラスト",
+                "invalidation": "無効化の基準",
+                "resistance": "レジスタンスライン",
+                "support": "サポート帯"
             },
             "PopularTickers": {
                 "collapse": "閉じる",
