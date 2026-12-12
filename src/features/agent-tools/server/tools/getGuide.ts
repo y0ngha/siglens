@@ -54,17 +54,32 @@ const KO_HOWTO_SUFFIX_RE =
 const EN_HOWTO_PREFIX_RE =
     /^how\s+to\s+(?:read|use|check|confirm|spot|find|interpret)\s+/i;
 
+/** 한국어 정의 질문 꼬리("CPI 뜻", "CPI의 의미", "CPI가 뭐야", "소비자물가지수란"). */
+const KO_DEFINITION_SUFFIX_RE =
+    /\s*(?:이?란|이?라는|(?:[이가은는]\s*)?(?:뭐야|뭔가요|뭐예요|뭐지|뭘까|무엇인가요|무엇이야)|(?:의\s*)?(?:뜻|의미|정의|개념|설명)(?:이\s*(?:뭐야|뭔가요|뭐예요))?)\s*$/u;
+/** 영어 정의 질문 머리("what is CPI", "meaning of CPI"). */
+const EN_DEFINITION_PREFIX_RE =
+    /^(?:what\s+(?:is|are|does)|define|(?:the\s+)?(?:meaning|definition)\s+of|explain)\s+(?:an?\s+|the\s+)?/i;
+/** 영어 정의 질문 꼬리("CPI meaning", "what does CPI mean"). */
+const EN_DEFINITION_SUFFIX_RE =
+    /\s+(?:mean|means|meaning|definition|explained)\s*$/i;
+const TRAILING_QUESTION_MARK_RE = /\s*[?？]+\s*$/u;
+
 /**
- * how-to 질의에서 주제어만 남긴다. 꼬리·머리가 없으면 `null`.
+ * 질의에서 주제어만 남긴다. 바뀐 것이 없으면 `null`.
  *
- * 에이전트는 "어떻게 봐?" 질문을 "거래량 보는 법"처럼 how-to 제목 꼴로 검색한다. 그 주제의 질문형
- * 글이 아직 없으면 이름 일치가 하나도 없어 용어 항목("거래량")조차 못 찾으므로, 첫 검색이 비었을 때만
- * 주제어로 한 번 더 찾는다. 질문형 글이 있으면 첫 검색의 완전 일치가 그 글을 고른다.
+ * 에이전트는 "어떻게 봐?" 질문을 "거래량 보는 법"처럼 how-to 제목 꼴로, "뜻이 뭐야?" 질문을 "CPI 뜻"처럼 정의 꼴로 검색한다.
+ * 그 주제의 질문형 글이 아직 없으면 이름 일치가 하나도 없어 용어 항목("거래량")·생성 해설(`macro`의 "CPI")조차 못 찾으므로,
+ * 첫 검색이 비었을 때만 주제어로 한 번 더 찾는다. 질문형 글이 있으면 첫 검색의 완전 일치가 그 글을 고른다.
  */
 export function howtoTopic(query: string): string | null {
     const topic = query
+        .replace(TRAILING_QUESTION_MARK_RE, '')
         .replace(KO_HOWTO_SUFFIX_RE, '')
         .replace(EN_HOWTO_PREFIX_RE, '')
+        .replace(KO_DEFINITION_SUFFIX_RE, '')
+        .replace(EN_DEFINITION_PREFIX_RE, '')
+        .replace(EN_DEFINITION_SUFFIX_RE, '')
         .trim();
     return topic === '' || topic === query.trim() ? null : topic;
 }
@@ -109,7 +124,10 @@ export const getGuideTool: ToolExecutor = async (args, ctx) => {
     const catalog = await loadGuideCatalog(ctx.locale);
     if (catalog === null) return { found: false, reason: 'guide_unavailable' };
 
-    const searchable = termsFirst(catalog.entries);
+    // 색인 대상만 찾는다: 읽기 감사는 통과했지만 SEO 점검에 걸린 생성 해설(`macro`)은 noindex라 링크로 권하지 않는다.
+    const searchable = termsFirst(
+        catalog.entries.filter(entry => entry.indexable)
+    );
     const direct = searchGuide(searchable, query, GUIDE_MATCH_LIMIT);
     const topic = direct.length === 0 ? howtoTopic(query) : null;
     const matches =

@@ -1,0 +1,30 @@
+{
+    "tool": "get_guide",
+    "case": "macro-noindex-explainer-not-offered",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "query": "PPI가 뭐야?"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "source": "siglens-guide",
+            "found": false,
+            "others": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "source": "siglens-guide",
+            "found": false,
+            "others": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

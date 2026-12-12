@@ -1,0 +1,58 @@
+{
+    "tool": "get_market_issue",
+    "case": "active-list-both-markets",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {},
+    "agent": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "mode": "active",
+            "issues": [
+                {
+                    "market": "us",
+                    "slug": "fed-rate-hike-fears-20261209",
+                    "title": "연준 금리 인상 우려가 커졌어요",
+                    "summary": "연준 위원들이 금리 인상 가능성을 언급했어요.",
+                    "url": "https://siglens.io/market/issues/fed-rate-hike-fears-20261209"
+                },
+                {
+                    "market": "us",
+                    "slug": "us-ppi-2026-11-20261210",
+                    "title": "미국 도매물가 급등",
+                    "summary": "10월 도매물가가 시장 예상보다 크게 올랐어요.",
+                    "url": "https://siglens.io/market/issues/us-ppi-2026-11-20261210"
+                }
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "mode": "active",
+            "issues": [
+                {
+                    "market": "us",
+                    "slug": "fed-rate-hike-fears-20261209",
+                    "title": "연준 금리 인상 우려가 커졌어요",
+                    "summary": "연준 위원들이 금리 인상 가능성을 언급했어요.",
+                    "url": "https://siglens.io/market/issues/fed-rate-hike-fears-20261209"
+                },
+                {
+                    "market": "us",
+                    "slug": "us-ppi-2026-11-20261210",
+                    "title": "미국 도매물가 급등",
+                    "summary": "10월 도매물가가 시장 예상보다 크게 올랐어요.",
+                    "url": "https://siglens.io/market/issues/us-ppi-2026-11-20261210"
+                }
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

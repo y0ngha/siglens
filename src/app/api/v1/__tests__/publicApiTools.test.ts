@@ -125,6 +125,8 @@ describe('publicApiToolNames', () => {
             'propose_price_alert',
             'scan_symbols',
             'get_market_expectations',
+            'get_market_report',
+            'get_market_issue',
         ]);
     });
 
@@ -133,8 +135,10 @@ describe('publicApiToolNames', () => {
         'propose_price_alert',
         'scan_symbols',
         'get_market_expectations',
+        'get_market_report',
+        'get_market_issue',
     ])(
-        '%s는 siglens가 소유한 도구라 API 목록·스펙에 나가지 않는다(관심종목 읽기는 별도 결정, 제안 카드는 API에 의미가 없고, 스캔은 호출 1회가 종목 수십 개를 읽고, 시장 기대는 예측시장·선물 값을 제3자에게 재배포하게 된다)',
+        '%s는 siglens가 소유한 도구라 API 목록·스펙에 나가지 않는다(관심종목 읽기는 별도 결정, 제안 카드는 API에 의미가 없고, 스캔은 호출 1회가 종목 수십 개를 읽고, 시장 기대는 예측시장·선물 값을, 시장 글과 이슈는 시세·매매동향 스냅샷과 외부 기사 링크를 제3자에게 재배포하게 된다)',
         name => {
             expect(PUBLIC_API_EXCLUDED_TOOLS.has(name)).toBe(true);
             expect(publicApiToolNames().has(name)).toBe(false);

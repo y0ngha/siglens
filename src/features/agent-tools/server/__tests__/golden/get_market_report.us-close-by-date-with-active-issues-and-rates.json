@@ -1,0 +1,322 @@
+{
+    "tool": "get_market_report",
+    "case": "us-close-by-date-with-active-issues-and-rates",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "market": "us",
+        "kind": "close",
+        "date": "2026-12-09"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "report": {
+                "market": "us",
+                "kind": "close",
+                "sessionDate": "2026-12-09",
+                "title": "12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승",
+                "publishedAt": "2026-12-09T21:41:07.123Z",
+                "url": "https://siglens.io/market/daily/us/2026-12-09",
+                "hubUrl": "https://siglens.io/market/daily/us",
+                "summary": "9일 미국 증시는 대형주가 보합권에서 마감했고 소형주가 상대적으로 강했어요. 근원 물가 발표 이후에도 지수 변동은 크지 않았어요.",
+                "indices": [
+                    {
+                        "name": "미국 대형주 500",
+                        "price": 6071.17,
+                        "changePct": 0.0312000000000001,
+                        "vsPrevSameTimePct": 0.35
+                    },
+                    {
+                        "name": "다우 산업지수",
+                        "price": 44123.4,
+                        "changePct": -0.2143000000000001
+                    },
+                    {
+                        "name": "나스닥 종합",
+                        "price": 19902.81,
+                        "changePct": 0.159999
+                    },
+                    {
+                        "name": "공포지수",
+                        "price": 14.6299999999999,
+                        "changePct": -1.2899999999999
+                    },
+                    {
+                        "name": "러셀 2000",
+                        "price": 2343.5699999999997,
+                        "changePct": 0.7821428571428571
+                    }
+                ],
+                "assets": [
+                    {
+                        "name": "금",
+                        "price": 4021.3,
+                        "changePct": 0.62,
+                        "vsPrevSameTimePct": 0.53
+                    },
+                    {
+                        "name": "나스닥 100",
+                        "price": 21500.5,
+                        "changePct": 0.16,
+                        "vsPrevSameTimePct": 0.4696
+                    },
+                    {
+                        "name": "WTI",
+                        "price": 58.2,
+                        "changePct": -1.4,
+                        "vsPrevSameTimePct": -1.3559322033898304
+                    },
+                    {
+                        "name": "천연가스",
+                        "price": 3.45,
+                        "changePct": 2.1,
+                        "vsPrevSameTimePct": 4.55
+                    },
+                    {
+                        "name": "달러 인덱스",
+                        "price": 104.25,
+                        "changePct": 0.1
+                    },
+                    {
+                        "name": "원/달러",
+                        "price": 1432.5,
+                        "changePct": -0.2,
+                        "vsPrevSameTimePct": -0.52
+                    },
+                    {
+                        "name": "비트코인",
+                        "price": 101250.75,
+                        "changePct": 1.8,
+                        "vsPrevSameTimePct": 1.25
+                    }
+                ],
+                "rates": {
+                    "asOf": "2026-12-09",
+                    "year2": 4.12,
+                    "year2ChangeBp": -3,
+                    "year10": 4.38,
+                    "year10ChangeBp": -2
+                },
+                "sectors": {
+                    "leaders": [
+                        {
+                            "name": "기술",
+                            "price": 241.8,
+                            "changePct": 0.4511111111111111
+                        }
+                    ],
+                    "laggards": [
+                        {
+                            "name": "에너지",
+                            "price": 94.12,
+                            "changePct": -0.9127450980392157
+                        }
+                    ]
+                },
+                "released": [
+                    {
+                        "event": "근원 소비자물가지수(전월 대비)",
+                        "impact": "High",
+                        "actual": 0.3,
+                        "estimate": 0.28,
+                        "previous": 0.26,
+                        "unit": "%"
+                    }
+                ],
+                "schedule": {
+                    "date": "2026-12-10",
+                    "economic": [],
+                    "earnings": [
+                        {
+                            "symbol": "COST",
+                            "name": "코스트코",
+                            "timing": "amc",
+                            "epsEstimated": 4.95
+                        }
+                    ]
+                },
+                "newsDigest": {
+                    "currentDriver": "물가 지표와 금리 기대",
+                    "keyEvents": ["근원 CPI 발표"]
+                },
+                "activeIssues": [
+                    {
+                        "title": "연준 금리 결정을 앞두고 시장이 숨을 죽이고 있어요",
+                        "slug": "fomc-rate-decision-20261209",
+                        "url": "https://siglens.io/market/issues/fomc-rate-decision-20261209"
+                    },
+                    {
+                        "title": "근원 물가가 예상을 웃돌았어요",
+                        "slug": "us-cpi-surprise-20261209",
+                        "url": "https://siglens.io/market/issues/us-cpi-surprise-20261209"
+                    },
+                    {
+                        "title": "대형 기술주 실적이 시장을 끌고 있어요",
+                        "slug": "megacap-earnings-20261208",
+                        "url": "https://siglens.io/market/issues/megacap-earnings-20261208"
+                    }
+                ]
+            }
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "report": {
+                "market": "us",
+                "kind": "close",
+                "sessionDate": "2026-12-09",
+                "title": "12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승",
+                "publishedAt": "2026-12-09T21:41:07.123Z",
+                "url": "https://siglens.io/market/daily/us/2026-12-09",
+                "hubUrl": "https://siglens.io/market/daily/us",
+                "summary": "9일 미국 증시는 대형주가 보합권에서 마감했고 소형주가 상대적으로 강했어요. 근원 물가 발표 이후에도 지수 변동은 크지 않았어요.",
+                "indices": [
+                    {
+                        "name": "미국 대형주 500",
+                        "price": 6071.17,
+                        "changePct": 0.0312000000000001,
+                        "vsPrevSameTimePct": 0.35
+                    },
+                    {
+                        "name": "다우 산업지수",
+                        "price": 44123.4,
+                        "changePct": -0.2143000000000001
+                    },
+                    {
+                        "name": "나스닥 종합",
+                        "price": 19902.81,
+                        "changePct": 0.159999
+                    },
+                    {
+                        "name": "공포지수",
+                        "price": 14.6299999999999,
+                        "changePct": -1.2899999999999
+                    },
+                    {
+                        "name": "러셀 2000",
+                        "price": 2343.5699999999997,
+                        "changePct": 0.7821428571428571
+                    }
+                ],
+                "assets": [
+                    {
+                        "name": "금",
+                        "price": 4021.3,
+                        "changePct": 0.62,
+                        "vsPrevSameTimePct": 0.53
+                    },
+                    {
+                        "name": "나스닥 100",
+                        "price": 21500.5,
+                        "changePct": 0.16,
+                        "vsPrevSameTimePct": 0.4696
+                    },
+                    {
+                        "name": "WTI",
+                        "price": 58.2,
+                        "changePct": -1.4,
+                        "vsPrevSameTimePct": -1.3559322033898304
+                    },
+                    {
+                        "name": "천연가스",
+                        "price": 3.45,
+                        "changePct": 2.1,
+                        "vsPrevSameTimePct": 4.55
+                    },
+                    {
+                        "name": "달러 인덱스",
+                        "price": 104.25,
+                        "changePct": 0.1
+                    },
+                    {
+                        "name": "원/달러",
+                        "price": 1432.5,
+                        "changePct": -0.2,
+                        "vsPrevSameTimePct": -0.52
+                    },
+                    {
+                        "name": "비트코인",
+                        "price": 101250.75,
+                        "changePct": 1.8,
+                        "vsPrevSameTimePct": 1.25
+                    }
+                ],
+                "rates": {
+                    "asOf": "2026-12-09",
+                    "year2": 4.12,
+                    "year2ChangeBp": -3,
+                    "year10": 4.38,
+                    "year10ChangeBp": -2
+                },
+                "sectors": {
+                    "leaders": [
+                        {
+                            "name": "기술",
+                            "price": 241.8,
+                            "changePct": 0.4511111111111111
+                        }
+                    ],
+                    "laggards": [
+                        {
+                            "name": "에너지",
+                            "price": 94.12,
+                            "changePct": -0.9127450980392157
+                        }
+                    ]
+                },
+                "released": [
+                    {
+                        "event": "근원 소비자물가지수(전월 대비)",
+                        "impact": "High",
+                        "actual": 0.3,
+                        "estimate": 0.28,
+                        "previous": 0.26,
+                        "unit": "%"
+                    }
+                ],
+                "schedule": {
+                    "date": "2026-12-10",
+                    "economic": [],
+                    "earnings": [
+                        {
+                            "symbol": "COST",
+                            "name": "코스트코",
+                            "timing": "amc",
+                            "epsEstimated": 4.95
+                        }
+                    ]
+                },
+                "newsDigest": {
+                    "currentDriver": "물가 지표와 금리 기대",
+                    "keyEvents": ["근원 CPI 발표"]
+                },
+                "activeIssues": [
+                    {
+                        "title": "연준 금리 결정을 앞두고 시장이 숨을 죽이고 있어요",
+                        "slug": "fomc-rate-decision-20261209",
+                        "url": "https://siglens.io/market/issues/fomc-rate-decision-20261209"
+                    },
+                    {
+                        "title": "근원 물가가 예상을 웃돌았어요",
+                        "slug": "us-cpi-surprise-20261209",
+                        "url": "https://siglens.io/market/issues/us-cpi-surprise-20261209"
+                    },
+                    {
+                        "title": "대형 기술주 실적이 시장을 끌고 있어요",
+                        "slug": "megacap-earnings-20261208",
+                        "url": "https://siglens.io/market/issues/megacap-earnings-20261208"
+                    }
+                ]
+            }
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

@@ -1,0 +1,28 @@
+{
+    "tool": "get_market_issue",
+    "case": "active-read-failed-says-unavailable",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "market": "kr"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": false,
+            "reason": "unavailable"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": false,
+            "reason": "unavailable"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

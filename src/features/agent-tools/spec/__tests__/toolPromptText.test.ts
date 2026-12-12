@@ -1656,3 +1656,60 @@ describe('buildAgentSystemPrompt — 시장 기대(get_market_expectations)', ()
         expect(prompt).not.toContain('get_market_expectations');
     });
 });
+
+describe('buildAgentSystemPrompt — 시장 글·이슈(get_market_report, get_market_issue)', () => {
+    const build = (without: readonly string[] = []) =>
+        buildAgentSystemPrompt({
+            locale: 'ko',
+            tools: AGENT_TOOL_SPECS.filter(t => !without.includes(t.name)),
+            now: NOW,
+            guest: true,
+        });
+    const rowOf = (prompt: string, tool: string): string =>
+        prompt.split('\n').find(l => l.includes(`→ ${tool}`)) ?? '';
+
+    it('시황 요약·간밤 미국장·한국 장 시작 전·지난 시황 질문을 시장 글 도구로 보낸다', () => {
+        const row = rowOf(build(), 'get_market_report');
+        for (const term of [
+            '오늘 미국장 마감 어땠어',
+            '어제 한국 장 시작 전 요약',
+            "market ('kr' for the Korean market, 'us' otherwise)",
+            'Omit date for the latest report',
+            "pass date (YYYY-MM-DD, the market's own session date) only when the user names a past day",
+        ])
+            expect(row).toContain(term);
+    });
+
+    it('지금의 지수 수준·분위기는 시장 개요 줄에 남기고, 시장 개요가 없으면 그 문장을 뺀다', () => {
+        expect(rowOf(build(), 'get_market_report')).toContain(
+            'Index levels and the mood right now stay with get_market_overview'
+        );
+        expect(
+            rowOf(build(['get_market_overview']), 'get_market_report')
+        ).not.toContain('get_market_overview');
+    });
+
+    it('이슈 질문을 이슈 도구로 보내고 세션 요약은 시장 글 줄에 맡긴다', () => {
+        const row = rowOf(build(), 'get_market_issue');
+        for (const term of [
+            '연준 금리 인상 이슈 자세히',
+            'no arguments for the active list',
+            "'kr' for Korean market issues",
+            'A recap of a whole session is the get_market_report row',
+        ])
+            expect(row).toContain(term);
+        expect(
+            rowOf(build(['get_market_report']), 'get_market_issue')
+        ).not.toContain('get_market_report');
+    });
+
+    it('도구가 없으면 줄이 빠진다', () => {
+        const withoutReport = build(['get_market_report']);
+        const withoutIssue = build(['get_market_issue']);
+
+        expect(withoutReport).not.toContain('get_market_report');
+        expect(withoutReport).toContain('→ get_market_issue');
+        expect(withoutIssue).not.toContain('get_market_issue');
+        expect(withoutIssue).toContain('→ get_market_report');
+    });
+});

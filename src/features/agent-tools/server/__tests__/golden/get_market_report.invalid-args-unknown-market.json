@@ -1,0 +1,24 @@
+{
+    "tool": "get_market_report",
+    "case": "invalid-args-unknown-market",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "market": "jp"
+    },
+    "agent": {
+        "result": {
+            "error": "invalid_args"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "error": "invalid_args"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

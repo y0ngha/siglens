@@ -35,6 +35,8 @@ import type {
     ToolRuntime,
 } from '@/features/agent-tools/model';
 import { GET_MARKET_EXPECTATIONS_TOOL } from '@/features/agent-tools/spec/getMarketExpectations';
+import { GET_MARKET_ISSUE_TOOL } from '@/features/agent-tools/spec/getMarketIssue';
+import { GET_MARKET_REPORT_TOOL } from '@/features/agent-tools/spec/getMarketReport';
 import { SCAN_SYMBOLS_TOOL } from '@/features/agent-tools/spec/scanSymbols';
 import {
     GET_MY_WATCHLIST_TOOL,
@@ -60,7 +62,9 @@ import { getIndexHistoryStatsTool } from './tools/getIndexHistoryStats';
 import { getInvestorFlowsTool } from './tools/getInvestorFlows';
 import { getMacroQuotesTool } from './tools/getMacroQuotes';
 import { getMarketExpectationsTool } from './tools/getMarketExpectations';
+import { getMarketIssueTool } from './tools/getMarketIssue';
 import { getMarketOverviewTool } from './tools/getMarketOverview';
+import { getMarketReportTool } from './tools/getMarketReport';
 import { getMyPortfolioTool } from './tools/getMyPortfolio';
 import { getMyWatchlistTool } from './tools/getMyWatchlist';
 import { getNewsTool } from './tools/getNews';
@@ -167,6 +171,8 @@ const EXECUTORS: Record<string, ToolExecutor> = {
     show_chart: showChartTool,
     [SCAN_SYMBOLS_TOOL]: scanSymbolsTool,
     [GET_MARKET_EXPECTATIONS_TOOL]: getMarketExpectationsTool,
+    [GET_MARKET_REPORT_TOOL]: getMarketReportTool,
+    [GET_MARKET_ISSUE_TOOL]: getMarketIssueTool,
 };
 
 /**
@@ -304,6 +310,9 @@ export function createToolExecutor(
         if (name === SCAN_SYMBOLS_TOOL) return resultCaps.aggregate;
         // 시장 기대는 구역 하나에 행 여덟 개까지, 행마다 결과 막대가 여럿이라 표준 상한(4,000)을 넘길 수 있다.
         if (name === GET_MARKET_EXPECTATIONS_TOOL) return resultCaps.aggregate;
+        // 시장 글은 표 여럿(지수·자산·섹터·일정·이슈)을, 이슈는 반응 표와 해설 구역을 한 결과에 싣는다 — 표준 상한(4,000)이면 잘린다.
+        if (name === GET_MARKET_REPORT_TOOL || name === GET_MARKET_ISSUE_TOOL)
+            return resultCaps.aggregate;
         if (name === 'get_economy') return resultCaps.economy;
         // `get_investor_flows`는 점수표 + 상위 보유 기관·내부자·Form 144·증자 공시 목록(`SUMMARY_MAX_*` 상한,
         // `entities/investor-flows/lib/summary/`)이라 종합 도구 상한(6,000자)도 넘는다 — 이미 상한 안으로 자른 결과를 더 작은 한도로

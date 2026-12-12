@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     BARS_RESULT_NOTES,
     FUNDAMENTALS_RESULT_NOTES,
+    MARKET_REPORT_RESULT_NOTES,
 } from '@/features/agent-tools/spec/resultNotes';
 import { findToolSpec } from './toolSetHarness';
 
@@ -307,5 +308,61 @@ describe('result notes are model-facing statements about one result', () => {
                     !noteTexts.some(text => text.includes(field))
             )
         ).toEqual([]);
+    });
+});
+
+describe('MARKET_REPORT_RESULT_NOTES', () => {
+    it('itemsMissing lists the uncollected names, bans filling from memory and reading absence as zero', () => {
+        const text = MARKET_REPORT_RESULT_NOTES.itemsMissing([
+            'premarket',
+            'treasury',
+        ]);
+        expect(text).toContain('could not collect: premarket, treasury');
+        expect(text).toContain('say this report does not carry it');
+        expect(text).toContain('never fill it in from memory');
+        expect(text).toContain('never read its absence as zero or none');
+    });
+
+    it('itemsOmitted names the dropped tables and bans reading their absence as none or zero', () => {
+        const text = MARKET_REPORT_RESULT_NOTES.itemsOmitted([
+            'newsDigest',
+            'released',
+        ]);
+        expect(text).toContain('left out: newsDigest, released');
+        expect(text).toContain('link report.url');
+        expect(text).toContain('never read the absence as none or zero');
+    });
+
+    it('listsShortened names the cut lists and bans presenting them as complete', () => {
+        const text = MARKET_REPORT_RESULT_NOTES.listsShortened([
+            'schedule.earnings',
+            'released',
+        ]);
+        expect(text).toContain(
+            'only their first entries: schedule.earnings, released'
+        );
+        expect(text).toContain('never present them as the complete list');
+        expect(text).toContain('link report.url');
+    });
+
+    it('the report description sends absent fields to notes', () => {
+        const description =
+            findToolSpec('get_market_report')?.description ?? '';
+        expect(description).toContain(
+            '`notes` (when present) say why a field is absent in this result and what to do instead.'
+        );
+        expect(description).toContain('absent never means none or zero');
+    });
+});
+
+describe('MARKET_ISSUE_RESULT_NOTES', () => {
+    it('the issue description sends absent fields to notes', () => {
+        const description = findToolSpec('get_market_issue')?.description ?? '';
+        expect(description).toContain(
+            '`notes` (when present) say why a field is absent in this result and what to do instead.'
+        );
+        expect(description).toContain(
+            'absent never means no reaction or no news'
+        );
     });
 });

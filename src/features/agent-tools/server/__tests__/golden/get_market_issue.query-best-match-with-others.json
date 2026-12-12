@@ -1,0 +1,187 @@
+{
+    "tool": "get_market_issue",
+    "case": "query-best-match-with-others",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "query": "연준 금리 인상",
+        "market": "us"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "mode": "query",
+            "issue": {
+                "slug": "fed-rate-hike-fears-20261209",
+                "market": "us",
+                "title": "연준 금리 인상 우려가 커졌어요",
+                "summary": "연준 위원들이 금리 인상 가능성을 언급했어요.\n국채 금리가 오르고 지수 선물은 내렸어요.",
+                "stage": "escalate",
+                "status": "published",
+                "topic": "monetary_policy",
+                "firstSeen": "2026-12-10T13:20:00.000Z",
+                "lastSeen": "2026-12-10T20:00:00.000Z",
+                "url": "https://siglens.io/market/issues/fed-rate-hike-fears-20261209",
+                "reaction": [
+                    {
+                        "metric": "S&P 500 선물",
+                        "change": "-0.9%"
+                    },
+                    {
+                        "metric": "VIX",
+                        "change": "+11.0%"
+                    },
+                    {
+                        "metric": "미국 10년물 금리",
+                        "change": "+8bp"
+                    }
+                ],
+                "articles": [
+                    {
+                        "outlet": "Schwab Network",
+                        "title": "도매 물가 관련 기사 제목 7번",
+                        "publishedAt": "2026-12-10T15:20:00.000Z",
+                        "url": "https://example.com/news/7"
+                    },
+                    {
+                        "outlet": "New York Post",
+                        "title": "도매 물가 관련 기사 제목 6번",
+                        "publishedAt": "2026-12-10T15:00:00.000Z",
+                        "url": "https://example.com/news/6"
+                    },
+                    {
+                        "outlet": "CNBC Television",
+                        "title": "도매 물가 관련 기사 제목 5번",
+                        "publishedAt": "2026-12-10T14:40:00.000Z",
+                        "url": "https://example.com/news/5"
+                    },
+                    {
+                        "outlet": "Reuters",
+                        "title": "도매 물가 관련 기사 제목 4번",
+                        "publishedAt": "2026-12-10T14:20:00.000Z",
+                        "url": "https://example.com/news/4"
+                    },
+                    {
+                        "outlet": "Schwab Network",
+                        "title": "도매 물가 관련 기사 제목 3번",
+                        "publishedAt": "2026-12-10T14:00:00.000Z",
+                        "url": "https://example.com/news/3"
+                    }
+                ],
+                "explainer": {
+                    "title": "연준은 어떻게 금리를 정할까요",
+                    "summary": "연준은 공개시장위원회(FOMC)에서 기준금리를 정해요.",
+                    "sections": [
+                        {
+                            "heading": "누가 정하나요",
+                            "body": "연준 이사 7명과 지역 연은 총재 5명이 투표권을 가져요.\n투표는 한 해 여덟 번 열리는 회의에서 이뤄져요."
+                        },
+                        {
+                            "heading": "무엇으로 정하나요",
+                            "body": "물가와 고용 지표를 함께 보고 결정해요."
+                        }
+                    ],
+                    "sources": [
+                        {
+                            "publisher": "federalreserve.gov",
+                            "title": "Open Market Operations",
+                            "url": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
+                        }
+                    ]
+                }
+            }
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "mode": "query",
+            "issue": {
+                "slug": "fed-rate-hike-fears-20261209",
+                "market": "us",
+                "title": "연준 금리 인상 우려가 커졌어요",
+                "summary": "연준 위원들이 금리 인상 가능성을 언급했어요.\n국채 금리가 오르고 지수 선물은 내렸어요.",
+                "stage": "escalate",
+                "status": "published",
+                "topic": "monetary_policy",
+                "firstSeen": "2026-12-10T13:20:00.000Z",
+                "lastSeen": "2026-12-10T20:00:00.000Z",
+                "url": "https://siglens.io/market/issues/fed-rate-hike-fears-20261209",
+                "reaction": [
+                    {
+                        "metric": "S&P 500 선물",
+                        "change": "-0.9%"
+                    },
+                    {
+                        "metric": "VIX",
+                        "change": "+11.0%"
+                    },
+                    {
+                        "metric": "미국 10년물 금리",
+                        "change": "+8bp"
+                    }
+                ],
+                "articles": [
+                    {
+                        "outlet": "Schwab Network",
+                        "title": "도매 물가 관련 기사 제목 7번",
+                        "publishedAt": "2026-12-10T15:20:00.000Z",
+                        "url": "https://example.com/news/7"
+                    },
+                    {
+                        "outlet": "New York Post",
+                        "title": "도매 물가 관련 기사 제목 6번",
+                        "publishedAt": "2026-12-10T15:00:00.000Z",
+                        "url": "https://example.com/news/6"
+                    },
+                    {
+                        "outlet": "CNBC Television",
+                        "title": "도매 물가 관련 기사 제목 5번",
+                        "publishedAt": "2026-12-10T14:40:00.000Z",
+                        "url": "https://example.com/news/5"
+                    },
+                    {
+                        "outlet": "Reuters",
+                        "title": "도매 물가 관련 기사 제목 4번",
+                        "publishedAt": "2026-12-10T14:20:00.000Z",
+                        "url": "https://example.com/news/4"
+                    },
+                    {
+                        "outlet": "Schwab Network",
+                        "title": "도매 물가 관련 기사 제목 3번",
+                        "publishedAt": "2026-12-10T14:00:00.000Z",
+                        "url": "https://example.com/news/3"
+                    }
+                ],
+                "explainer": {
+                    "title": "연준은 어떻게 금리를 정할까요",
+                    "summary": "연준은 공개시장위원회(FOMC)에서 기준금리를 정해요.",
+                    "sections": [
+                        {
+                            "heading": "누가 정하나요",
+                            "body": "연준 이사 7명과 지역 연은 총재 5명이 투표권을 가져요.\n투표는 한 해 여덟 번 열리는 회의에서 이뤄져요."
+                        },
+                        {
+                            "heading": "무엇으로 정하나요",
+                            "body": "물가와 고용 지표를 함께 보고 결정해요."
+                        }
+                    ],
+                    "sources": [
+                        {
+                            "publisher": "federalreserve.gov",
+                            "title": "Open Market Operations",
+                            "url": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
+                        }
+                    ]
+                }
+            }
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

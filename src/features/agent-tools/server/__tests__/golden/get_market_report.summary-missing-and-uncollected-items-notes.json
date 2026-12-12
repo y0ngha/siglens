@@ -1,0 +1,211 @@
+{
+    "tool": "get_market_report",
+    "case": "summary-missing-and-uncollected-items-notes",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "market": "kr",
+        "kind": "close"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "report": {
+                "market": "kr",
+                "kind": "close",
+                "sessionDate": "2026-12-11",
+                "title": "12월 11일 코스피 마감: 코스피 1.20% 상승, 코스닥 0.80% 하락",
+                "publishedAt": "2026-12-11T06:56:07.123Z",
+                "url": "https://siglens.io/market/daily/kr/2026-12-11",
+                "hubUrl": "https://siglens.io/market/daily/kr",
+                "indices": [
+                    {
+                        "name": "코스피",
+                        "price": 2543.21,
+                        "changePct": 1.2
+                    },
+                    {
+                        "name": "코스닥",
+                        "price": 812.34,
+                        "changePct": -0.8
+                    }
+                ],
+                "fx": [
+                    {
+                        "name": "원/달러",
+                        "price": 1452.3,
+                        "changePct": 0.31
+                    }
+                ],
+                "sectors": {
+                    "leaders": [
+                        {
+                            "name": "반도체",
+                            "price": 41250,
+                            "changePct": 2.15
+                        }
+                    ],
+                    "laggards": [
+                        {
+                            "name": "은행",
+                            "price": 15320,
+                            "changePct": -0.62
+                        }
+                    ]
+                },
+                "usOvernight": {
+                    "sessionDate": "2026-12-10",
+                    "title": "12월 10일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승",
+                    "rows": [
+                        {
+                            "name": "미국 대형주 500",
+                            "price": 6071.17,
+                            "changePct": 0.03
+                        },
+                        {
+                            "name": "나스닥 종합",
+                            "price": 19902.81,
+                            "changePct": 0.16
+                        },
+                        {
+                            "name": "다우 산업지수",
+                            "price": 44123.4,
+                            "changePct": -0.21
+                        }
+                    ]
+                },
+                "released": [
+                    {
+                        "event": "실업률",
+                        "impact": "Medium",
+                        "actual": 2.6,
+                        "estimate": 2.7,
+                        "previous": 2.7,
+                        "unit": "%"
+                    }
+                ],
+                "schedule": {
+                    "date": "2026-12-14",
+                    "economic": [
+                        {
+                            "event": "무역수지",
+                            "impact": "High",
+                            "actual": null,
+                            "estimate": 55,
+                            "previous": 48,
+                            "unit": "억 달러"
+                        }
+                    ]
+                }
+            },
+            "notes": [
+                "report.summary is absent in this result: this report was stored without its written summary. Answer only from the figures it carries, say the written summary is not available, and link report.url; never write a summary or a cause of your own.",
+                "This report could not collect: investorFlows, futures. If the question asks about one of them, say this report does not carry it; never fill it in from memory and never read its absence as zero or none."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "report": {
+                "market": "kr",
+                "kind": "close",
+                "sessionDate": "2026-12-11",
+                "title": "12월 11일 코스피 마감: 코스피 1.20% 상승, 코스닥 0.80% 하락",
+                "publishedAt": "2026-12-11T06:56:07.123Z",
+                "url": "https://siglens.io/market/daily/kr/2026-12-11",
+                "hubUrl": "https://siglens.io/market/daily/kr",
+                "indices": [
+                    {
+                        "name": "코스피",
+                        "price": 2543.21,
+                        "changePct": 1.2
+                    },
+                    {
+                        "name": "코스닥",
+                        "price": 812.34,
+                        "changePct": -0.8
+                    }
+                ],
+                "fx": [
+                    {
+                        "name": "원/달러",
+                        "price": 1452.3,
+                        "changePct": 0.31
+                    }
+                ],
+                "sectors": {
+                    "leaders": [
+                        {
+                            "name": "반도체",
+                            "price": 41250,
+                            "changePct": 2.15
+                        }
+                    ],
+                    "laggards": [
+                        {
+                            "name": "은행",
+                            "price": 15320,
+                            "changePct": -0.62
+                        }
+                    ]
+                },
+                "usOvernight": {
+                    "sessionDate": "2026-12-10",
+                    "title": "12월 10일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승",
+                    "rows": [
+                        {
+                            "name": "미국 대형주 500",
+                            "price": 6071.17,
+                            "changePct": 0.03
+                        },
+                        {
+                            "name": "나스닥 종합",
+                            "price": 19902.81,
+                            "changePct": 0.16
+                        },
+                        {
+                            "name": "다우 산업지수",
+                            "price": 44123.4,
+                            "changePct": -0.21
+                        }
+                    ]
+                },
+                "released": [
+                    {
+                        "event": "실업률",
+                        "impact": "Medium",
+                        "actual": 2.6,
+                        "estimate": 2.7,
+                        "previous": 2.7,
+                        "unit": "%"
+                    }
+                ],
+                "schedule": {
+                    "date": "2026-12-14",
+                    "economic": [
+                        {
+                            "event": "무역수지",
+                            "impact": "High",
+                            "actual": null,
+                            "estimate": 55,
+                            "previous": 48,
+                            "unit": "억 달러"
+                        }
+                    ]
+                }
+            },
+            "notes": [
+                "report.summary is absent in this result: this report was stored without its written summary. Answer only from the figures it carries, say the written summary is not available, and link report.url; never write a summary or a cause of your own.",
+                "This report could not collect: investorFlows, futures. If the question asks about one of them, say this report does not carry it; never fill it in from memory and never read its absence as zero or none."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}
