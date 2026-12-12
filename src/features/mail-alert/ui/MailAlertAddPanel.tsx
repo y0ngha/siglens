@@ -36,10 +36,7 @@ export function MailAlertAddPanel({
 
     if (result?.status === 'subscribed') {
         return (
-            <MailAlertSuccess
-                maskedEmail={result.maskedEmail}
-                offerSignup={false}
-            />
+            <MailAlertSuccess maskedEmail={result.maskedEmail} offer="none" />
         );
     }
     return (

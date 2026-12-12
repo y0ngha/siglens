@@ -772,6 +772,7 @@ describe('SymbolAlertPanel 처음인 비회원(new)', () => {
         actions.confirm.mockResolvedValue({
             status: 'subscribed',
             maskedEmail: 'g***@example.com',
+            signInToManage: false,
         });
         open({ status: 'new', accountEmail: null }, 'fearGreed');
         await user.type(
@@ -821,6 +822,58 @@ describe('SymbolAlertPanel 처음인 비회원(new)', () => {
         // 신청 완료 화면(가입 제안)으로 가지 않고 스위치 화면으로 바로 온다.
         expect(screen.queryByText(/신청했어요/)).not.toBeInTheDocument();
         await waitFor(() => expect(getGuestAlertKnown()).toBe(true));
+    });
+
+    // 확인한 주소가 회원 계정의 것이면 행이 그 계정에 붙고 쿠키를 쓸 수 없다. 다시 읽은 상태가 `new`라 주소 칸으로
+    // 되돌아가던 화면 대신 로그인 안내가 있는 완료 화면에 머문다.
+    it('확인한 주소가 로그인하지 않은 회원 계정의 것이면 주소 칸으로 돌아가지 않고 로그인 안내를 보인다', async () => {
+        const user = userEvent.setup();
+        actions.request.mockResolvedValue({
+            status: 'code_sent',
+            email: 'member@example.com',
+        });
+        actions.confirm.mockResolvedValue({
+            status: 'subscribed',
+            maskedEmail: 'm***@example.com',
+            signInToManage: true,
+        });
+        open({ status: 'new', accountEmail: null }, 'signals');
+        await user.type(
+            await screen.findByLabelText('이메일'),
+            'member@example.com'
+        );
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.sendCode'),
+            })
+        );
+        const stateCalls = actions.state.mock.calls.length;
+        await user.type(
+            await screen.findByLabelText(
+                koMessage('features.mail-alert.codeLabel')
+            ),
+            '482917'
+        );
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.confirm'),
+            })
+        );
+
+        expect(
+            await screen.findByText(
+                koMessage('features.mail-alert.successLogin')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('features.mail-alert.loginLink'),
+            })
+        ).toHaveAttribute('href', expect.stringContaining('/login'));
+        expect(screen.queryByLabelText('이메일')).not.toBeInTheDocument();
+        expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+        // 스위치 화면으로 넘기지 않으니 상태를 다시 읽지도 않는다.
+        expect(actions.state.mock.calls.length).toBe(stateCalls);
     });
 
     it('이메일 인증 전 회원은 계정 주소가 채워진 채 고정된다', async () => {

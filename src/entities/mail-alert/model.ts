@@ -336,7 +336,16 @@ export type MailAlertRequestCodeState =
 /** 코드 확인(2단계) 결과. */
 export type MailAlertConfirmState =
     | { readonly status: 'idle' }
-    | { readonly status: 'subscribed'; readonly maskedEmail: string }
+    | {
+          readonly status: 'subscribed';
+          readonly maskedEmail: string;
+          /**
+           * 확인한 주소가 이 브라우저에서 로그인하지 않은 회원 계정에 연결돼 있다. 그 행은 회원 세션으로만 고칠 수 있어
+           * (비회원 쿠키는 연결된 행을 가리키지 못한다) 화면은 스위치 대신 로그인 안내를 보인다. 코드를 받아 주소 주인임을
+           * 확인한 뒤에만 오는 값이라 계정이 있는지를 남에게 알리지 않는다.
+           */
+          readonly signInToManage: boolean;
+      }
     | {
           readonly status:
               | 'wrong_code'

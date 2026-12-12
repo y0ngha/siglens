@@ -531,7 +531,7 @@ export async function confirmMailAlertFlow(
     if (asGuest !== 'subscriber_missing') {
         if (asGuest === 'limit_reached') return { status: 'limit_reached' };
         await deps.guestCookie.write(id);
-        return { status: 'subscribed', maskedEmail };
+        return { status: 'subscribed', maskedEmail, signInToManage: false };
     }
     // 행이 인증된 회원에게 연결돼 있다(비회원 소유자로는 닿지 않는다) — 그 회원 소유자로 담는다.
     const member = await deps.users.findByEmail(outcome.email);
@@ -542,9 +542,14 @@ export async function confirmMailAlertFlow(
         topics
     );
     if (asMember === 'subscriber_missing') return { status: 'unavailable' };
-    return asMember === 'limit_reached'
-        ? { status: 'limit_reached' }
-        : { status: 'subscribed', maskedEmail };
+    if (asMember === 'limit_reached') return { status: 'limit_reached' };
+    // 그 회원으로 로그인한 화면이면 세션이 이 행을 가리킨다. 아니면(로그인 전, 다른 계정) 쿠키를 쓸 수 없어 로그인해야 고친다.
+    const sessionUser = await deps.currentUser();
+    return {
+        status: 'subscribed',
+        maskedEmail,
+        signInToManage: sessionUser?.id !== member.id,
+    };
 }
 
 /**

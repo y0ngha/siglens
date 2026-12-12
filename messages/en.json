@@ -1663,6 +1663,8 @@
             "schedule": "After the market closes, we collect only what is new and send it as one email between {from}:00 and {to}:00 AM Korea time. We send nothing on days with no changes.",
             "sendCode": "Send verification code",
             "signupLink": "Sign up",
+            "successLogin": "This address already has an account. Log in to choose what you receive.",
+            "loginLink": "Log in",
             "stop": "Stop receiving",
             "stopAll": "Turn off all alerts",
             "stopAllConfirm": "Turn everything off? We will delete your sign-up details and delivery history right away.",

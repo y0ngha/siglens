@@ -5608,5 +5608,7 @@
     "features.mail-alert.cardFearGreedUsKr": "f96462eaa84d",
     "features.mail-alert.cardSymbolHint": "6f9e3e00e514",
     "features.mail-alert.cardSymbolHintLink": "b5ca4b325a68",
-    "features.mail-alert.titleFearGreedUsKr": "6cb90272707f"
+    "features.mail-alert.titleFearGreedUsKr": "6cb90272707f",
+    "features.mail-alert.successLogin": "6fb1970b79a5",
+    "features.mail-alert.loginLink": "3ddd853b1371"
 }

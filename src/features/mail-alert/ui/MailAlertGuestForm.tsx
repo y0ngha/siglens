@@ -20,7 +20,8 @@ interface MailAlertGuestFormProps {
     readonly accountEmail: string | null;
     /**
      * 코드 확인이 끝나 이 항목을 받게 된 직후 한 번 불린다(가린 주소를 받는다). 주면 완료 문구 대신 호출자가 다음
-     * 화면을 그린다 — 종목 알림 패널은 스위치 화면으로 넘어간다.
+     * 화면을 그린다 — 종목 알림 패널은 스위치 화면으로 넘어간다. 확인한 주소가 로그인하지 않은 회원 계정에 연결돼
+     * 있으면(`signInToManage`) 이 화면에서는 고칠 수 없어 부르지 않고 로그인 안내가 있는 완료 문구를 보인다.
      */
     readonly onSubscribed?: (maskedEmail: string) => void;
 }
@@ -42,7 +43,9 @@ export function MailAlertGuestForm({
         formData: FormData
     ): Promise<MailAlertConfirmState> => {
         const next = await confirmMailAlertAction(previous, formData);
-        if (next.status === 'subscribed') onSubscribed?.(next.maskedEmail);
+        if (next.status === 'subscribed' && !next.signInToManage) {
+            onSubscribed?.(next.maskedEmail);
+        }
         return next;
     };
     // `confirm`을 받는 훅이라 그 선언 바로 뒤에 둔다.
@@ -50,12 +53,12 @@ export function MailAlertGuestForm({
 
     if (
         flow.confirmState.status === 'subscribed' &&
-        onSubscribed === undefined
+        (onSubscribed === undefined || flow.confirmState.signInToManage)
     ) {
         return (
             <MailAlertSuccess
                 maskedEmail={flow.confirmState.maskedEmail}
-                offerSignup
+                offer={flow.confirmState.signInToManage ? 'login' : 'signup'}
             />
         );
     }
