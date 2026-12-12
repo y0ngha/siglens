@@ -628,6 +628,7 @@ type SymbolAlertOptionInput =
 function parseSymbolAlertOptionInput(
     input: unknown
 ): SymbolAlertOptionInput | null {
+    // Stryker disable next-line ConditionalExpression: 결과가 같음 — 객체가 아닌 원시 값은 `Object.entries`가 `symbol`을 못 내놓아 바로 아래 검사에서 같이 `null`이 된다
     if (typeof input !== 'object' || input === null) return null;
     const { symbol, part, value, on } = Object.fromEntries(
         Object.entries(input)

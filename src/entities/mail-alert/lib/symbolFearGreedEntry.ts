@@ -32,6 +32,7 @@ export function findSymbolZoneEntryOn(
         point === undefined ||
         point.label === 'EXTREME_FEAR' ||
         point.label === 'EXTREME_GREED' ||
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 숫자가 아닌 점수는 바로 아래 `Number.isFinite`가 같이 걸러 `null`이 된다(타입 좁히기용이다)
         typeof point.score !== 'number' ||
         !Number.isFinite(point.score)
     ) {

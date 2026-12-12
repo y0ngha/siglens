@@ -49,11 +49,13 @@ export function useMailAlertTopicSelection({
     const [categories, setCategories] = useState<
         readonly SymbolAlertCategory[]
     >(
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 다른 종류의 항목은 `categories`가 없어 `resolveCategories`도 전체 범주를 돌려준다
         topic.kind === 'symbol'
             ? resolveCategories(topic.categories)
             : SYMBOL_ALERT_CATEGORIES
     );
     const [zones, setZones] = useState<readonly FearGreedLabel[]>(
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 다른 종류의 항목은 `zones`가 없어 `resolveZones`도 기본 구간을 돌려준다
         topic.kind === 'symbol_fear_greed'
             ? resolveZones(topic.zones)
             : DEFAULT_FEAR_GREED_ALERT_ZONES
@@ -76,6 +78,7 @@ export function useMailAlertTopicSelection({
         categories,
         zones,
         bindings,
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 다른 종류의 항목은 범주 상태를 바꾸는 길이 없어 `categories`가 비지 않는다
         isEmptied: topic.kind === 'symbol' && categories.length === 0,
         reset: (): void => {
             setCategories(SYMBOL_ALERT_CATEGORIES);

@@ -208,6 +208,7 @@ function mineItemsOf(
             .filter(signalType => {
                 if (allowed === null) return true;
                 const category = categoryOfSignal(signalType);
+                // Stryker disable next-line ConditionalExpression: 결과가 같음 — `category`가 `null`이면 `allowed.has(null)`이 거짓이라 `null` 검사를 빼도 같은 신호만 남는다(타입 좁히기용이다)
                 return category !== null && allowed.has(category);
             })
             .map((signalType): MailAlertMineItem => ({

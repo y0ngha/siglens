@@ -163,6 +163,7 @@ function ZoneChip({ zone, label, selected, isLast, bindings }: ZoneChipProps) {
         mutationKey: bindings.mutationKey,
     });
     const handleClick = (): void => {
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 저장 중 재호출은 `useSymbolAlertOption.toggle`이 `isPending`으로 한 번 더 막는다
         if (pending) return;
         // 마지막 하나는 칩으로 끌 수 없다. 칩은 고른 모양 그대로 두고 왜 안 되는지만 알린다.
         if (selected && isLast) {
