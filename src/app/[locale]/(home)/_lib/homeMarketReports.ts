@@ -12,12 +12,14 @@ export const HOME_REPORT_SESSION_LIMIT = 3;
 export function selectRecentSessionReports(
     items: readonly MarketArticleListItem[]
 ): MarketArticleListItem[] {
-    const bySession = new Map<string, MarketArticleListItem>();
-    for (const item of items) {
-        if (item.status !== 'published') continue;
-        // 한 세션의 (시장, 종류)는 하나뿐이라 마감 글은 먼저 담긴 장 시작 전 글만 덮는다.
-        if (!bySession.has(item.sessionDate) || item.kind === 'close')
-            bySession.set(item.sessionDate, item);
-    }
-    return [...bySession.values()].slice(0, HOME_REPORT_SESSION_LIMIT);
+    const published = items.filter(item => item.status === 'published');
+    const sessions = [
+        ...new Set(published.map(item => item.sessionDate)),
+    ].slice(0, HOME_REPORT_SESSION_LIMIT);
+    // 세션마다 글 하나: 마감 글이 있으면 마감 글, 없으면 그 세션의 첫 글(장 시작 전).
+    return sessions.flatMap(session => {
+        const same = published.filter(item => item.sessionDate === session);
+        const pick = same.find(item => item.kind === 'close') ?? same[0];
+        return pick === undefined ? [] : [pick];
+    });
 }
