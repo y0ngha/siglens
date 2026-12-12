@@ -89,7 +89,8 @@ export function isNotableSymbol(symbol: string): boolean {
     return NOTABLE_RANK.has(symbol);
 }
 
-function rankOf(symbol: string): number {
+/** 주요 종목 우선순위(작을수록 앞). 목록 밖 심볼은 맨 뒤다. */
+export function rankOf(symbol: string): number {
     return NOTABLE_RANK.get(symbol) ?? Number.MAX_SAFE_INTEGER;
 }
 

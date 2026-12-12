@@ -1263,3 +1263,119 @@ describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
         });
     });
 });
+
+const ORCL_OUTCOME = {
+    symbol: 'ORCL',
+    nameKo: '오라클',
+    timing: 'amc' as const,
+    epsActual: 1.23,
+    epsEstimated: 1.1,
+    revenueActual: 12_300_000_000,
+    revenueEstimated: 12_000_000_000,
+    reaction: { session: 'after-hours' as const, changePct: 3.2 },
+};
+
+describe('collectUsCloseSnapshot: 실적 결과·발언 요지', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('세션 날짜의 실적 결과를 close 모드로 읽어 싣는다', async () => {
+        const readEarningsOutcomes = vi.fn().mockResolvedValue([ORCL_OUTCOME]);
+
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ readEarningsOutcomes })
+        );
+
+        expect({
+            todayEarnings:
+                snapshot.schemaVersion === 3 && snapshot.todayEarnings,
+            missing: snapshot.missing.includes('todayEarnings'),
+        }).toEqual({
+            todayEarnings: [ORCL_OUTCOME],
+            missing: false,
+        });
+        expect(readEarningsOutcomes).toHaveBeenCalledWith({
+            slices: [{ date: '2026-12-09' }],
+            mode: 'close',
+            now: INPUT.now,
+            closeAtMs: CLOSE_MS,
+        });
+    });
+
+    it('실적 읽기가 실패하면 필드를 빼고 missing에 적는다(글은 계속)', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                readEarningsOutcomes: vi
+                    .fn()
+                    .mockRejectedValue(new Error('fmp')),
+            })
+        );
+
+        expect('todayEarnings' in snapshot).toBe(false);
+        expect(snapshot.missing).toContain('todayEarnings');
+    });
+
+    it('종목이 없으면(빈 결과) 필드를 싣지 않고 missing도 아니다', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ readEarningsOutcomes: vi.fn().mockResolvedValue([]) })
+        );
+
+        expect('todayEarnings' in snapshot).toBe(false);
+        expect(snapshot.missing).not.toContain('todayEarnings');
+    });
+
+    it('그날 발언 기사를 요지로 싣고 글의 기사 목록에 이어 붙인다', async () => {
+        const trump = newsRow(9, {
+            titleEn: 'Trump says tariffs on China will rise',
+            summaryKo: '트럼프 대통령이 중국 관세 인상을 말했어요.',
+            // 09일 00:00 ET = 05:00Z 이후.
+            publishedAt: '2026-12-09T18:00:00Z',
+            url: 'https://example.com/news/trump',
+        });
+        const stale = newsRow(8, {
+            titleEn: 'Trump says tariffs on Mexico will rise',
+            publishedAt: '2026-12-09T04:59:00Z',
+            url: 'https://example.com/news/stale',
+        });
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                listGeneralNews: vi
+                    .fn()
+                    .mockResolvedValue([newsRow(1), trump, stale]),
+            })
+        );
+
+        const remark =
+            snapshot.schemaVersion === 3 ? snapshot.remarks?.[0] : undefined;
+        expect(remark).toEqual({
+            speaker: '트럼프',
+            role: '미국 대통령',
+            event: null,
+            items: [
+                {
+                    summary: '트럼프 대통령이 중국 관세 인상을 말했어요.',
+                    outlet: 'Reuters',
+                    sourceId: expect.stringMatching(/^news-\d+$/),
+                    publishedAt: '2026-12-09T18:00:00.000Z',
+                },
+            ],
+        });
+        // 인용하는 id는 기사 목록에 실제로 있다.
+        expect(snapshot.news.map(item => item.id)).toContain(
+            remark?.items[0].sourceId
+        );
+    });
+
+    it('발언 기사가 없으면 remarks 필드가 없다', async () => {
+        const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
+
+        expect('remarks' in snapshot).toBe(false);
+    });
+});

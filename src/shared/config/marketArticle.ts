@@ -111,3 +111,20 @@ export function isMarketReportKrEnabled(): boolean {
  * 수치만으로는 무슨 돈인지 모른다. 글 표(경제지표)와 모델 입력이 같은 낱말을 쓰도록 한 곳에 둔다.
  */
 export const MARKET_ARTICLE_USD_LABEL = '달러';
+
+/**
+ * 그날(밤사이) 실적 결과로 싣는 회사의 시가총액 하한(달러). 500억 달러. 설정 상수라 글이 너무 비면 여기서 낮춘다.
+ */
+export const EARNINGS_OUTCOME_MIN_MARKET_CAP_USD = 50_000_000_000;
+
+/** 실적 결과로 싣는 최대 회사 수(시가총액 큰 순). */
+export const EARNINGS_OUTCOME_LIMIT = 8;
+
+/** 발언 요지로 싣는 인물당 기사 수 상한(최신순). */
+export const REMARK_ITEMS_PER_SPEAKER = 3;
+
+/**
+ * 발언 기사가 글의 기사 목록(`news`)에 새로 붙는 건수 상한. 목록에 이미 있는 기사를 재사용하는 것은 세지 않는다. 목록은 일반
+ * 뉴스(최대 25건)에 이 건수까지 더해 자란다.
+ */
+export const REMARK_APPENDED_SOURCES_LIMIT = 6;

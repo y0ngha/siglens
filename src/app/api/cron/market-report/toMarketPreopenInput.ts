@@ -19,6 +19,7 @@ import {
 } from './toMarketWrapInput';
 import { toWrapActiveIssues } from './toWrapActiveIssues';
 import { toWrapExpectations } from './toWrapExpectations';
+import { toWrapEarnings, toWrapRemarks } from './toWrapOutcomes';
 
 /*
  * 이 파일의 한국어(`한국 시간`·`장 시작 전`·`예상 주당순이익` 등)는 화면 문구가 아니라 core 글 생성 모델이 읽는 입력이다
@@ -102,6 +103,8 @@ export function toMarketPreopenInput(
     const { today } = snapshot;
     const expectations = toWrapExpectations(snapshot.expectations);
     const activeIssues = toWrapActiveIssues(snapshot.activeIssues);
+    const todayEarnings = toWrapEarnings(snapshot.overnightEarnings);
+    const remarks = toWrapRemarks(snapshot.remarks, 'et');
     return {
         session: 'preopen',
         dateLabel: dateLabelOf(snapshot.sessionDate),
@@ -149,6 +152,8 @@ export function toMarketPreopenInput(
               }),
         ...(expectations === undefined ? {} : { expectations }),
         ...(activeIssues === undefined ? {} : { activeIssues }),
+        ...(todayEarnings === undefined ? {} : { todayEarnings }),
+        ...(remarks === undefined ? {} : { remarks }),
         articles: snapshot.news.map(item => ({
             id: item.id,
             publisher: item.publisher,

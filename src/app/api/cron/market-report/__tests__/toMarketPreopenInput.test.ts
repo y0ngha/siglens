@@ -239,3 +239,77 @@ describe('toMarketPreopenInput', () => {
         ]);
     });
 });
+
+const OUTCOME = {
+    symbol: 'ORCL',
+    nameKo: '오라클',
+    timing: 'amc' as const,
+    epsActual: 1.23,
+    epsEstimated: 1.1,
+    revenueActual: 12_300_000_000,
+    revenueEstimated: 12_000_000_000,
+    reaction: { session: 'after-hours' as const, changePct: 3.2 },
+};
+const OUTCOME_DETAIL =
+    '장후 발표, 주당순이익 1.23달러(예상 1.10달러), 매출 123억 달러(예상 120억 달러), 시간외 +3.20%';
+const REMARK = {
+    speaker: '월러',
+    role: '연준 인사',
+    event: null,
+    items: [
+        { summary: '금리를 말했어요.', outlet: 'Reuters', sourceId: 'news-1' },
+    ],
+};
+
+describe('toMarketPreopenInput: 밤사이 실적·발언', () => {
+    it('밤사이 실적은 todayEarnings로, 발언은 remarks로 옮긴다', () => {
+        const input = toMarketPreopenInput(
+            buildUsPreopenSnapshot({
+                overnightEarnings: [
+                    {
+                        ...OUTCOME,
+                        reaction: { session: 'pre-market', changePct: 3.2 },
+                    },
+                ],
+                remarks: [REMARK],
+            })
+        );
+
+        expect(input.todayEarnings).toEqual([
+            {
+                label: '오라클(ORCL)',
+                detail: OUTCOME_DETAIL.replace('시간외', '프리마켓'),
+            },
+        ]);
+        expect(input.remarks).toEqual([REMARK]);
+    });
+
+    it('발언 요약 앞에 기사 발행 시각(미국 동부 시간)을 붙여 낮 발언을 간밤으로 쓰지 않게 한다', () => {
+        const input = toMarketPreopenInput(
+            buildUsPreopenSnapshot({
+                remarks: [
+                    {
+                        ...REMARK,
+                        items: [
+                            {
+                                ...REMARK.items[0],
+                                publishedAt: '2026-12-11T21:40:00.000Z',
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+
+        expect(input.remarks?.[0].items[0].summary).toBe(
+            '12월 11일 16시(미국 동부 시간) 보도: 금리를 말했어요.'
+        );
+    });
+
+    it('없으면 두 필드가 입력에 없다', () => {
+        const input = toMarketPreopenInput(buildUsPreopenSnapshot());
+
+        expect('todayEarnings' in input).toBe(false);
+        expect('remarks' in input).toBe(false);
+    });
+});

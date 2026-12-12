@@ -1,5 +1,6 @@
 import type { ExpectationReflection } from '@y0ngha/siglens-core';
 import type {
+    EarningsOutcome,
     NotableEarning,
     NotableExDividend,
 } from '@/entities/market-calendar/model';
@@ -83,6 +84,29 @@ export interface SnapshotNewsDigest {
     keyEventsKo: string[];
 }
 
+/** 발언 요지 한 건: 이미 저장된 기사 요약(없으면 제목)과 그 기사의 매체. `sourceId`는 같은 스냅샷 `news`의 `MarketArticleSource.id`다. */
+export interface SnapshotRemarkItem {
+    /** 기사의 저장된 요약. 요약이 아직 없는 기사는 제목이다. */
+    summary: string;
+    outlet: string;
+    sourceId: string;
+    /**
+     * 기사 발행 시각(ISO). 장 시작 전 글이 "간밤"과 낮 시간 발언을 가르는 재료다. 이 필드가 생기기 전 행에는 없다.
+     */
+    publishedAt?: string;
+}
+
+/**
+ * 한 인물의 발언 요지. 기사가 없는 인물은 싣지 않는다. `event`는 그날 경제 일정의 연설 이름(한국어)이고 일정 없이 기사로만
+ * 잡힌 인물(대통령 등)은 `null`이다. 선택 필드로 더하므로 옛 행은 필드가 없다.
+ */
+export interface SnapshotRemark {
+    speaker: string;
+    role: string;
+    event: string | null;
+    items: SnapshotRemarkItem[];
+}
+
 /** 서술이 근거로 삼을 수 있는 기사 한 건. `id`가 서술 단락의 `sourceIds`와 짝이다. */
 export interface MarketArticleSource {
     id: string;
@@ -117,7 +141,7 @@ export interface UsCloseSnapshotV1 {
     nextSession: SnapshotNextSession;
     briefing: SnapshotBriefing | null;
     newsDigest: SnapshotNewsDigest | null;
-    /** 최대 25건. */
+    /** 일반 뉴스 최대 25건에 발언 기사가 뒤에 붙는다(`remarks`의 `sourceId`가 가리키는 기사, 새로 붙는 것은 최대 `REMARK_APPENDED_SOURCES_LIMIT`건). */
     news: MarketArticleSource[];
     /** 못 모은 항목 이름(예: `treasury`, `earnings`). 글이 "없다"고 거짓 서술하지 않게 한다. */
     missing: string[];
@@ -188,6 +212,13 @@ export interface UsCloseSnapshotV3 extends Omit<
      * 행이 모두 그대로 유효하고 읽는 쪽이 `undefined`를 없음으로 읽으면 되기 때문이다.
      */
     activeIssues?: SnapshotActiveIssue[];
+    /**
+     * 그 세션에 발표된 주요 기업 실적(시가총액 상위, 최대 `EARNINGS_OUTCOME_LIMIT`). 못 읽으면 필드가 없고 `missing`에
+     * `todayEarnings`가 있다. 새 버전 대신 v3의 선택 필드로 더한 것은 `activeIssues`와 같은 이유다(옛 행이 그대로 유효하다).
+     */
+    todayEarnings?: EarningsOutcome[];
+    /** 그날 인물 발언 요지(그날 00:00 ET부터 글 생성까지의 기사). 없으면 필드가 없다. */
+    remarks?: SnapshotRemark[];
 }
 
 /** 글에 박제한 활성 이슈 한 건. 제목·요약은 한국어 원문이고 `summary`는 한 줄(요약의 첫 문장)이다. */
@@ -238,7 +269,14 @@ export interface UsPreopenSnapshotV1 {
      * (`[]`로 저장하지 않는다). 새 버전 대신 선택 필드로 더한 것은 옛 행이 그대로 유효하기 때문이다.
      */
     premarketMovers?: QuoteRow[];
-    /** 전 거래일 마감 뒤부터 지금까지의 일반 뉴스(최대 25건). */
+    /**
+     * 직전에 발표된 주요 기업 실적: 전 거래일 발표분과 오늘 장 시작 전에 이미 나온 것이다(발표 시점으로 거르지 않는다). 반응은
+     * 프리마켓 등락률이다. 못 읽으면 필드가 없고 `missing`에 `overnightEarnings`가 있다.
+     */
+    overnightEarnings?: EarningsOutcome[];
+    /** 전 거래일 마감 뒤부터 글 생성까지의 인물 발언 요지. 없으면 필드가 없다. */
+    remarks?: SnapshotRemark[];
+    /** 전 거래일 마감 뒤부터 지금까지의 일반 뉴스(최대 25건)에 발언 기사가 뒤에 붙는다(`REMARK_APPENDED_SOURCES_LIMIT`건까지). */
     news: MarketArticleSource[];
     /** 못 모은 항목 이름(`premarket`은 프리마켓 시세를 하나도 못 읽었을 때만 들어 있다). */
     missing: string[];
@@ -312,12 +350,14 @@ export interface KrCloseSnapshotV1 {
      * 한국 이슈 단계(`MARKET_ISSUES_KR_ENABLED`)가 꺼졌으면 필드가 없다. 선택 필드라 옛 행이 그대로 유효하다.
      */
     activeIssues?: SnapshotActiveIssue[];
+    /** 그날 인물 발언 요지(미국 연준·대통령과 한국 당국자). 없으면 필드가 없다. */
+    remarks?: SnapshotRemark[];
     /** 그 세션에 발표된 한국 지표(중요도 Medium·High, 실제값 있음). */
     releasedToday: CalendarRow[];
     nextSession: KrNextSession;
     briefing: SnapshotBriefing | null;
     newsDigest: SnapshotNewsDigest | null;
-    /** 최대 25건. */
+    /** 일반 뉴스 최대 25건에 발언 기사가 뒤에 붙는다(`remarks`의 `sourceId`가 가리키는 기사, 새로 붙는 것은 최대 `REMARK_APPENDED_SOURCES_LIMIT`건). */
     news: MarketArticleSource[];
     /** 못 모은 항목 이름. 글이 "없다"고 거짓 서술하지 않게 한다. */
     missing: string[];
@@ -346,10 +386,12 @@ export interface KrPreopenSnapshotV1 {
     futures?: QuoteRow[];
     /** 글을 쓸 때 활성이던 한국 공개 이슈(최대 3건). 마감 글의 `activeIssues`와 같은 규칙: 없거나 못 읽었으면 필드가 없다. */
     activeIssues?: SnapshotActiveIssue[];
+    /** 전 거래일 한국 마감 뒤부터 글 생성까지의 인물 발언 요지. 없으면 필드가 없다. */
+    remarks?: SnapshotRemark[];
     /** 오늘 일정. `date`는 `sessionDate`와 같다. */
     today: KrNextSession;
     previousClose: SnapshotPreviousClose | null;
-    /** 전 거래일 마감 뒤부터 지금까지의 한국 시장 뉴스(최대 25건). */
+    /** 전 거래일 마감 뒤부터 지금까지의 한국 시장 뉴스(최대 25건)에 발언 기사가 뒤에 붙는다(`REMARK_APPENDED_SOURCES_LIMIT`건까지). */
     news: MarketArticleSource[];
     missing: string[];
 }

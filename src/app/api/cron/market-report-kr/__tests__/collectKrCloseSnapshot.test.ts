@@ -882,3 +882,67 @@ describe('collectKrCloseSnapshot', () => {
         });
     });
 });
+
+describe('collectKrCloseSnapshot: 발언 요지', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('한국 뉴스의 한은 총재 발언과 미국 뉴스의 연준 의장 발언을 그날 00:00 KST부터 싣는다', async () => {
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({
+                listKrNews: vi.fn().mockResolvedValue([
+                    newsRow(1, {
+                        titleKo: '한은 총재 "환율 변동성 주시"',
+                        summaryKo: '총재는 시장 안정을 강조했어요.',
+                        publishedAt: '2026-12-11T01:00:00Z',
+                        url: 'https://www.mk.co.kr/news/bok',
+                    }),
+                    newsRow(2, {
+                        titleKo: '한은 총재 "어제 발언"',
+                        summaryKo: '어제 한 말이에요.',
+                        // 12월 10일 23:59 KST는 그날이 아니다.
+                        publishedAt: '2026-12-10T14:59:59Z',
+                        url: 'https://www.mk.co.kr/news/old',
+                    }),
+                ]),
+                listGlobalNews: vi.fn().mockResolvedValue([
+                    newsRow(3, {
+                        titleEn:
+                            'Fed Chair Powell says rates are well positioned',
+                        summaryKo: '파월 의장은 금리가 적절하다고 말했어요.',
+                        publishedAt: '2026-12-10T20:00:00Z',
+                        url: 'https://example.com/us/powell',
+                        source: 'Reuters',
+                    }),
+                ]),
+            })
+        );
+
+        expect(
+            snapshot.remarks?.map(remark => [
+                remark.speaker,
+                remark.items.map(item => item.outlet),
+            ])
+        ).toEqual([
+            ['한국은행 총재', [expect.any(String)]],
+            ['파월', ['Reuters']],
+        ]);
+        // 인용 id는 기사 목록에 있다.
+        const ids = snapshot.news.map(item => item.id);
+        expect(
+            snapshot.remarks?.every(remark =>
+                remark.items.every(item => ids.includes(item.sourceId))
+            )
+        ).toBe(true);
+    });
+
+    it('발언이 없으면 필드가 없다', async () => {
+        const snapshot = await collectKrCloseSnapshot(INPUT, makeDeps());
+
+        expect('remarks' in snapshot).toBe(false);
+    });
+});

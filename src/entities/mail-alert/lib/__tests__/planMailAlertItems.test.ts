@@ -1111,6 +1111,8 @@ describe('아침 시장 요약 섹션', () => {
         nextSession: [],
         expectation: null,
         issues: [],
+        earnings: [],
+        remarks: [],
         url: '/market/daily/us/2026-12-09',
     };
     const WRAP_KEY = 'market_wrap:us:2026-12-09';

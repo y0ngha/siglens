@@ -117,6 +117,12 @@ export const FED_SPEAKER_KO: Readonly<Record<string, string>> = {
     Warsh: '워시',
 };
 
+/**
+ * 현직 연준 의장의 성(`FED_SPEAKER_KO`의 키). 의장 교체 때 여기만 고친다. 성 없이 열리는 FOMC 기자회견 일정과 미국 글의
+ * 고정 인물이 이 사람을 가리킨다.
+ */
+export const FED_CHAIR_SURNAME = 'Warsh';
+
 const FED_ROLE_KO: Readonly<Record<string, string>> = {
     Chair: '의장',
     'Vice Chair': '부의장',

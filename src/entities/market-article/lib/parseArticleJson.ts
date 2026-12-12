@@ -202,6 +202,88 @@ function hasValidActiveIssues(value: Record<string, unknown>): boolean {
     return isValidActiveIssues(value.activeIssues);
 }
 
+function isEarningsReaction(reaction: unknown): boolean {
+    return (
+        isPlainRecord(reaction) &&
+        (reaction.session === 'regular' ||
+            reaction.session === 'after-hours' ||
+            reaction.session === 'pre-market') &&
+        isFiniteNumber(reaction.changePct)
+    );
+}
+
+function isEarningsOutcome(value: unknown): boolean {
+    if (!isPlainRecord(value)) return false;
+    const { reaction, afterHoursReaction } = value;
+    return (
+        typeof value.symbol === 'string' &&
+        typeof value.nameKo === 'string' &&
+        (value.timing === null ||
+            value.timing === 'bmo' ||
+            value.timing === 'amc') &&
+        isNumberOrNull(value.epsActual) &&
+        isNumberOrNull(value.epsEstimated) &&
+        isNumberOrNull(value.revenueActual) &&
+        isNumberOrNull(value.revenueEstimated) &&
+        (reaction === null || isEarningsReaction(reaction)) &&
+        // 시간외 반응은 마감 글만 더하는 선택 필드다.
+        (afterHoursReaction === undefined ||
+            isEarningsReaction(afterHoursReaction))
+    );
+}
+
+/** 실적 결과는 선택 필드다. 있으면 1건 이상의 완전한 항목이어야 한다(빈 배열은 "없음"이라 필드 생략이 맞다). */
+function isValidEarningOutcomes(outcomes: unknown): boolean {
+    if (outcomes === undefined) return true;
+    return (
+        Array.isArray(outcomes) &&
+        outcomes.length >= 1 &&
+        outcomes.every(isEarningsOutcome)
+    );
+}
+
+function isRemarkItem(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        typeof value.summary === 'string' &&
+        value.summary !== '' &&
+        typeof value.outlet === 'string' &&
+        value.outlet !== '' &&
+        typeof value.sourceId === 'string' &&
+        value.sourceId !== '' &&
+        (value.publishedAt === undefined ||
+            typeof value.publishedAt === 'string')
+    );
+}
+
+function isRemark(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        typeof value.speaker === 'string' &&
+        typeof value.role === 'string' &&
+        (value.event === null || typeof value.event === 'string') &&
+        Array.isArray(value.items) &&
+        value.items.length >= 1 &&
+        value.items.every(isRemarkItem)
+    );
+}
+
+/** 발언 요지는 선택 필드다. 있으면 기사 항목이 있는 인물만 담은 1건 이상의 배열이어야 한다. */
+function isValidRemarks(remarks: unknown): boolean {
+    if (remarks === undefined) return true;
+    return (
+        Array.isArray(remarks) && remarks.length >= 1 && remarks.every(isRemark)
+    );
+}
+
+function hasValidCloseOutcomes(value: Record<string, unknown>): boolean {
+    if (value.schemaVersion !== 3) return true;
+    return (
+        isValidEarningOutcomes(value.todayEarnings) &&
+        isValidRemarks(value.remarks)
+    );
+}
+
 /** v3의 시장 기대. 없음(`null`)이거나, 화면이 그대로 그리는 줄들이 모양을 갖춰야 한다(깨진 줄은 `NaN%`로 보인다). */
 function hasValidExpectations(value: Record<string, unknown>): boolean {
     if (value.schemaVersion !== 3) return true;
@@ -217,6 +299,7 @@ function isSnapshot(value: unknown): value is UsCloseSnapshot {
             value.schemaVersion === 3) &&
         hasValidExpectations(value) &&
         hasValidActiveIssues(value) &&
+        hasValidCloseOutcomes(value) &&
         value.market === 'us' &&
         value.kind === 'close' &&
         typeof value.sessionDate === 'string' &&
@@ -290,6 +373,8 @@ function isPreopenSnapshot(value: unknown): value is UsPreopenSnapshot {
         isValidExpectations(value.expectations) &&
         isValidActiveIssues(value.activeIssues) &&
         isValidPremarketMovers(value.premarketMovers) &&
+        isValidEarningOutcomes(value.overnightEarnings) &&
+        isValidRemarks(value.remarks) &&
         Array.isArray(value.news) &&
         isStringArray(value.missing)
     );
@@ -390,6 +475,7 @@ function isKrCloseSnapshot(value: unknown): value is KrCloseSnapshot {
         isUsOvernight(value.usOvernight) &&
         isKrInvestorFlowRows(value.investorFlows) &&
         isOptionalKrQuoteRows(value.futures) &&
+        isValidRemarks(value.remarks) &&
         Array.isArray(value.releasedToday) &&
         value.releasedToday.every(isKrCalendarRow) &&
         isKrSchedule(value.nextSession) &&
@@ -418,6 +504,7 @@ function isKrPreopenSnapshot(value: unknown): value is KrPreopenSnapshot {
         isUsOvernight(value.usOvernight) &&
         isKrInvestorFlowRows(value.investorFlows) &&
         isOptionalKrQuoteRows(value.futures) &&
+        isValidRemarks(value.remarks) &&
         isKrSchedule(value.today) &&
         isPreviousClose(value.previousClose) &&
         Array.isArray(value.news) &&

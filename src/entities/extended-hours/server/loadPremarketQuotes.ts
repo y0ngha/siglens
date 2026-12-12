@@ -53,3 +53,33 @@ export async function loadPremarketQuotes(
         })
     );
 }
+
+/**
+ * 심볼 여럿의 **애프터마켓** 등락률(%)을 읽는다. 장 마감 글이 방금 실적을 낸 종목의 시간외 반응을 싣는다(기준은 그날 정규장 종가).
+ * 애프터마켓이 아니면(20시 ET 이후·장중·휴장·E2E) 모든 심볼이 `null`이다 — 프리마켓 가격을 시간외라고 싣지 않는다.
+ * 표시 전용 규칙은 `loadPremarketQuotes`와 같다.
+ */
+export async function loadAfterHoursChangePct(
+    symbols: readonly string[],
+    now: Date
+): Promise<Map<string, number | null>> {
+    const unique = [...new Set(symbols)];
+    const settled = await withConcurrencyLimit(
+        unique,
+        PREMARKET_QUOTE_CONCURRENCY,
+        symbol => loadExtendedHoursQuote(symbol, now)
+    );
+    return new Map(
+        unique.map((symbol, index): [string, number | null] => {
+            const result = settled[index];
+            const quote: ExtendedHoursQuote | null =
+                result?.status === 'fulfilled' ? result.value : null;
+            return [
+                symbol,
+                quote !== null && quote.session === 'after-hours'
+                    ? quote.changePercent
+                    : null,
+            ];
+        })
+    );
+}

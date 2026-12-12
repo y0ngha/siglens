@@ -7,6 +7,7 @@ import {
 import type { FreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
 import { etDateOf } from '@/entities/economy/lib/calendarWindow';
 import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
+import { US_FIXED_SPEAKERS } from '@/entities/market-article/lib/remarkSpeakers';
 import type {
     CalendarRow,
     MarketArticleSource,
@@ -14,7 +15,11 @@ import type {
     SnapshotTreasury,
     UsCloseSnapshotV3,
 } from '@/entities/market-article/model';
-import type { NextSessionCalendar } from '@/entities/market-calendar/model';
+import type {
+    EarningsOutcome,
+    EarningsOutcomeRequest,
+    NextSessionCalendar,
+} from '@/entities/market-calendar/model';
 import type { ExpectationsDisplay } from '@/entities/market-expectations/lib/displayModel';
 import { outletOfArticle } from '@/entities/market-issue/lib/normalizeOutlet';
 import type { MarketIssueRecord } from '@/entities/market-issue/model';
@@ -32,6 +37,7 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import { buildSnapshotActiveIssues } from './buildSnapshotActiveIssues';
 import { buildSnapshotExpectations } from './buildSnapshotExpectations';
+import { buildSnapshotRemarks } from './buildSnapshotRemarks';
 import { MARKET_ARTICLE_MACRO_ASSETS } from './macroAssets';
 import {
     macroInstrumentOf,
@@ -80,6 +86,13 @@ export interface CollectDeps {
      * 된다 — 글을 막지 않고 이슈 단락만 빠진다(`missing`에는 적지 않는다: 이슈는 없는 날이 대부분인 덤이다).
      */
     readActiveIssues(now: Date): Promise<MarketIssueRecord[]>;
+    /**
+     * 그 세션에 발표된 주요 기업 실적 결과(시가총액 상위)와 주가 반응. 읽기 실패는 던져도 된다 — 글을 막지 않고 `missing`의
+     * `todayEarnings`로 적는다. 없으면(생략) 실적 결과를 싣지 않는다.
+     */
+    readEarningsOutcomes?(
+        request: EarningsOutcomeRequest
+    ): Promise<EarningsOutcome[]>;
 }
 
 export interface CollectInput {
@@ -293,6 +306,7 @@ export async function collectUsCloseSnapshot(
         newsResult,
         expectationsResult,
         activeIssuesResult,
+        earningsResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<MarketQuote | null>('gold', null, () =>
@@ -326,8 +340,19 @@ export async function collectUsCloseSnapshot(
         optional<MarketIssueRecord[]>('activeIssues', [], () =>
             deps.readActiveIssues(input.now)
         ),
+        optional<EarningsOutcome[]>('todayEarnings', [], async () =>
+            deps.readEarningsOutcomes === undefined
+                ? []
+                : deps.readEarningsOutcomes({
+                      slices: [{ date: input.sessionDate }],
+                      mode: 'close',
+                      now: input.now,
+                      closeAtMs: input.closeAtMs,
+                  })
+        ),
     ]);
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
+    const todayEarnings = earningsResult.value;
     const goldQuote = goldResult.value;
     const freshTreasury = treasuryResult.value;
     const calendar = calendarResult.value;
@@ -447,7 +472,22 @@ export async function collectUsCloseSnapshot(
         previousCloseDay === null
             ? input.closeAtMs - MS_PER_DAY
             : etDayWallMs(previousCloseDay, REGULAR_CLOSE_MINUTE);
-    const sources = toSources(news, previousCloseMs, input.now.getTime());
+    const newsSources = toSources(news, previousCloseMs, input.now.getTime());
+    // 발언 요지: 그날 00:00 ET부터 지금까지의 기사. 발언 기사는 글의 기사 목록에 이어 붙어 `sourceId`가 그 id가 된다.
+    const { sources, remarks } = buildSnapshotRemarks({
+        fixedSpeakers: US_FIXED_SPEAKERS,
+        calendar: calendar.filter(
+            event =>
+                etDateOf(new Date(parseEventMs(event.date))) ===
+                input.sessionDate
+        ),
+        rows: news,
+        window: {
+            sinceMs: etDayWallMs(etDay, 0),
+            untilMs: input.now.getTime(),
+        },
+        sources: newsSources,
+    });
 
     // 못 받은 항목 이름. 같은 항목이 여러 경로(던짐·빈 결과)로 오를 수 있어 집합으로 접는다.
     const missing = [
@@ -473,7 +513,8 @@ export async function collectUsCloseSnapshot(
             ...labelIf(calendar.length === 0, 'economic'),
             ...labelIf(next.earnings === null, 'earnings'),
             ...labelIf(next.exDividends === null, 'exDividends'),
-            ...labelIf(sources.length === 0, 'news'),
+            ...labelIf(newsSources.length === 0, 'news'),
+            ...earningsResult.missing,
         ]),
     ].toSorted();
 
@@ -507,6 +548,8 @@ export async function collectUsCloseSnapshot(
         expectations,
         // 이슈가 없으면 필드째 생략한다(빈 배열을 저장하지 않는다).
         ...(activeIssues.length === 0 ? {} : { activeIssues }),
+        ...(todayEarnings.length === 0 ? {} : { todayEarnings }),
+        ...(remarks.length === 0 ? {} : { remarks }),
         missing,
     };
 }

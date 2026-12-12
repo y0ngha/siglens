@@ -970,3 +970,73 @@ describe('collectUsPreopenSnapshot: 프리마켓 특징 종목', () => {
         });
     });
 });
+
+const ORCL_OUTCOME = {
+    symbol: 'ORCL',
+    nameKo: '오라클',
+    timing: 'amc' as const,
+    epsActual: 1.23,
+    epsEstimated: 1.1,
+    revenueActual: 12_300_000_000,
+    revenueEstimated: 12_000_000_000,
+    reaction: { session: 'pre-market' as const, changePct: 3.2 },
+};
+
+describe('collectUsPreopenSnapshot: 밤사이 실적·발언', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('전 거래일 발표분과 오늘 이미 나온 실적을 시점 구분 없이 preopen 모드로 읽어 싣는다', async () => {
+        const readEarningsOutcomes = vi.fn().mockResolvedValue([ORCL_OUTCOME]);
+
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ readEarningsOutcomes })
+        );
+
+        expect(snapshot.overnightEarnings).toEqual([ORCL_OUTCOME]);
+        expect(readEarningsOutcomes).toHaveBeenCalledWith({
+            slices: [{ date: '2026-12-09' }, { date: '2026-12-10' }],
+            mode: 'preopen',
+            now: INPUT.now,
+        });
+    });
+
+    it('실적 읽기가 실패하면 필드를 빼고 missing에 적는다', async () => {
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                readEarningsOutcomes: vi.fn().mockRejectedValue(new Error('x')),
+            })
+        );
+
+        expect('overnightEarnings' in snapshot).toBe(false);
+        expect(snapshot.missing).toContain('overnightEarnings');
+    });
+
+    it('전 거래일 마감 뒤(21:00 UTC)부터의 발언만 싣는다', async () => {
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                listGeneralNews: vi.fn().mockResolvedValue([
+                    newsRow(1, '2026-12-09T21:00:00Z', {
+                        titleEn: 'Trump says tariffs on China will rise',
+                        summaryKo: '트럼프 대통령이 관세를 말했어요.',
+                        url: 'https://example.com/news/in',
+                    }),
+                    newsRow(2, '2026-12-09T20:59:59Z', {
+                        titleEn: 'Trump says tariffs on Mexico will rise',
+                        url: 'https://example.com/news/out',
+                    }),
+                ]),
+            })
+        );
+
+        expect(
+            snapshot.remarks?.map(remark => remark.items.map(i => i.sourceId))
+        ).toEqual([['news-1']]);
+    });
+});

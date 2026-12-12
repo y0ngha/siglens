@@ -1,13 +1,18 @@
 import { REGULAR_CLOSE_MINUTE } from '@y0ngha/siglens-core';
 import { etDateOf } from '@/entities/economy/lib/calendarWindow';
 import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
+import { US_FIXED_SPEAKERS } from '@/entities/market-article/lib/remarkSpeakers';
 import type {
     QuoteRow,
     SnapshotPreviousClose,
     UsPreopenSnapshotV1,
 } from '@/entities/market-article/model';
 import { EARNINGS_TIMING_LOOKUP_LIMIT } from '@/entities/market-calendar/lib/selectNotable';
-import type { NextSessionCalendar } from '@/entities/market-calendar/model';
+import type {
+    EarningsOutcome,
+    EarningsOutcomeRequest,
+    NextSessionCalendar,
+} from '@/entities/market-calendar/model';
 import type { ExpectationsDisplay } from '@/entities/market-expectations/lib/displayModel';
 import type { MarketIssueRecord } from '@/entities/market-issue/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
@@ -21,6 +26,7 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import { buildSnapshotActiveIssues } from './buildSnapshotActiveIssues';
 import { buildSnapshotExpectations } from './buildSnapshotExpectations';
+import { buildSnapshotRemarks } from './buildSnapshotRemarks';
 import {
     NOTABLE_IMPACTS,
     etDayOf,
@@ -151,6 +157,13 @@ export interface PreopenCollectDeps {
     findPreviousClose(
         sessionDate: string
     ): Promise<SnapshotPreviousClose | null>;
+    /**
+     * 직전에 발표된 주요 기업 실적(전 거래일 발표분과 오늘 이미 나온 것)과 프리마켓 반응. 읽기 실패는 던져도 된다 — 글을
+     * 막지 않고 `missing`의 `overnightEarnings`로 적는다. 없으면(생략) 싣지 않는다.
+     */
+    readEarningsOutcomes?(
+        request: EarningsOutcomeRequest
+    ): Promise<EarningsOutcome[]>;
 }
 
 export interface PreopenCollectInput {
@@ -291,6 +304,7 @@ export async function collectUsPreopenSnapshot(
         expectationsResult,
         previousCloseResult,
         activeIssuesResult,
+        earningsResult,
     ] = await Promise.all([
         deps.getFuturesQuotes(
             PREOPEN_FUTURES.map(future => future.symbol),
@@ -322,6 +336,20 @@ export async function collectUsPreopenSnapshot(
         optional<MarketIssueRecord[]>('activeIssues', [], () =>
             deps.readActiveIssues(input.now)
         ),
+        optional<EarningsOutcome[]>('overnightEarnings', [], async () => {
+            const prior = previousTradingEtDay(etDayOf(input.sessionDate));
+            if (deps.readEarningsOutcomes === undefined || prior === null)
+                return [];
+            return deps.readEarningsOutcomes({
+                // 전 거래일에 낸 실적(장후이거나 장중)과 오늘 이미 낸 실적(장전). 실제치가 있는 종목만이고 시점은 묻지 않는다.
+                slices: [
+                    { date: isoDateOfEtDay(prior) },
+                    { date: input.sessionDate },
+                ],
+                mode: 'preopen',
+                now: input.now,
+            });
+        }),
     ]);
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
     const etDay = etDayOf(input.sessionDate);
@@ -387,7 +415,26 @@ export async function collectUsPreopenSnapshot(
         previousDay === null
             ? input.now.getTime() - MS_PER_DAY
             : etDayWallMs(previousDay, REGULAR_CLOSE_MINUTE);
-    const sources = toSources(newsResult.value, sinceMs, input.now.getTime());
+    const newsSources = toSources(
+        newsResult.value,
+        sinceMs,
+        input.now.getTime()
+    );
+    // 밤사이 발언 요지: 전 거래일 마감 뒤부터 지금까지. 일정은 전 거래일과 오늘의 연설 이벤트다.
+    const remarkDates = new Set([
+        input.sessionDate,
+        ...(previousDay === null ? [] : [isoDateOfEtDay(previousDay)]),
+    ]);
+    const { sources, remarks } = buildSnapshotRemarks({
+        fixedSpeakers: US_FIXED_SPEAKERS,
+        calendar: calendarResult.value.filter(event =>
+            remarkDates.has(etDateOf(new Date(parseEventMs(event.date))))
+        ),
+        rows: newsResult.value,
+        window: { sinceMs, untilMs: input.now.getTime() },
+        sources: newsSources,
+    });
+    const overnightEarnings = earningsResult.value;
 
     const missing = [
         ...new Set([
@@ -403,7 +450,8 @@ export async function collectUsPreopenSnapshot(
                 'earnings'
             ),
             ...labelIf(scheduleResult.exDividends === null, 'exDividends'),
-            ...labelIf(sources.length === 0, 'news'),
+            ...labelIf(newsSources.length === 0, 'news'),
+            ...earningsResult.missing,
         ]),
     ].toSorted();
 
@@ -428,6 +476,8 @@ export async function collectUsPreopenSnapshot(
         ...(premarket.movers.length === 0
             ? {}
             : { premarketMovers: premarket.movers }),
+        ...(overnightEarnings.length === 0 ? {} : { overnightEarnings }),
+        ...(remarks.length === 0 ? {} : { remarks }),
         missing,
     };
 }
