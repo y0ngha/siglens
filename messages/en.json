@@ -5839,7 +5839,10 @@
                 "tickerListLabel": "{v0} ticker list"
             },
             "HeroIllustration": {
-                "alt": "Illustration of a candlestick chart with a support zone, a resistance line and a dashed invalidation line"
+                "alt": "Illustration of a candlestick chart with a support zone, a resistance line and a dashed invalidation line",
+                "invalidation": "Invalidation level",
+                "resistance": "Resistance",
+                "support": "Support zone"
             },
             "PopularTickers": {
                 "collapse": "Show less",

@@ -1,13 +1,38 @@
-/**
- * 홈 히어로의 LCP 일러스트.
- */
-
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import { cn } from '@/shared/lib/cn';
 
 interface HeroIllustrationProps {
     readonly className?: string;
 }
+
+/**
+ * 이름표가 가리키는 선의 세로 위치(SVG viewBox 500 기준 y를 %로 환산).
+ * `public/hero-levels-v3.svg`의 저항선(y=124), 지지 띠(338~368의 가운데 353), 무효화 점선(y=414)과 같다.
+ * 이미지는 800x500 비율 상자라 %로 두면 어떤 폭에서도 선에 붙어 CLS가 없다. SVG의 선을 옮기면 같이 고친다.
+ */
+const LABEL_TOP_PERCENT = {
+    resistance: (124 / 500) * 100,
+    support: (353 / 500) * 100,
+    invalidation: (414 / 500) * 100,
+} as const;
+
+/** 저항선 이름표는 선 위로, 무효화 이름표는 선 아래로 이만큼(px) 띄운다. */
+const LABEL_OFFSET_PX = 4;
+
+/**
+ * 이름표 글자 색 토큰: 선 색(`CHART_COLORS_RAW_DARK`의 supportLine·resistanceLine·actionStopLoss)을 밝힌 틴트.
+ * 선 색 그대로는 칩 배경 위에서 7:1에 못 미쳐 틴트를 따로 둔다. 값은 `globals.css`의 `--color-hero-*`가 정본이고
+ * 칩이 불투명하며 일러스트 카드는 테마와 무관하게 어두운 면이라 라이트 테마에서도 같다.
+ */
+const LABEL_TEXT_CLASS = {
+    resistance: 'text-hero-label-danger',
+    support: 'text-hero-label-support',
+    invalidation: 'text-hero-label-danger',
+} as const;
+
+const LABEL_BASE_CLASS =
+    'pointer-events-none absolute right-[4%] rounded bg-hero-chip-surface px-1.5 py-0.5 text-xs leading-none font-semibold whitespace-nowrap';
 
 /**
  * Hero 영역 LCP 최적화용 SVG 일러스트 (외부 파일 + next/image).
@@ -40,19 +65,66 @@ interface HeroIllustrationProps {
  * LCP: 데스크톱(`lg` 이상)에서는 일러스트가 여전히 LCP 후보라 `preload`와
  * `fetchPriority="high"`를 유지한다. 모바일에서는 `HomeHero`가 이 일러스트를 `hidden lg:block`로
  * 숨겨 LCP가 텍스트다 — preload는 3.6KB SVG 하나라 모바일 비용이 무시할 만하다.
+ *
+ * 세 선의 이름(저항선, 지지 구간, 무효화 기준)은 그림 위 HTML 이름표다. SVG에 글자를 구우면 로케일마다
+ * 파일이 필요하고 이미지가 글자 요소를 가진다. 이름표는 작은 일반 텍스트라 LCP 후보는 계속 이미지다.
+ * 이름표는 불투명한 어두운 칩(`bg-hero-chip-surface`) 위에 놓여 테마와 무관하게 같은 대비를 갖는다.
+ * 대체 텍스트가 세 선을 모두 말하므로 이름표 묶음은 스크린 리더에는 숨긴다.
  */
 export function HeroIllustration({ className }: HeroIllustrationProps) {
     const t = useTranslations('widgets.home');
     return (
-        <Image
-            src="/hero-levels-v3.svg"
-            alt={t('HeroIllustration.alt')}
-            width={800}
-            height={500}
-            preload
-            fetchPriority="high"
-            unoptimized
-            className={className}
-        />
+        <div className={cn('relative', className)}>
+            <Image
+                src="/hero-levels-v3.svg"
+                alt={t('HeroIllustration.alt')}
+                width={800}
+                height={500}
+                preload
+                fetchPriority="high"
+                unoptimized
+                className="h-auto w-full"
+            />
+            <div aria-hidden="true">
+                <span
+                    data-hero-label="resistance"
+                    className={cn(
+                        LABEL_BASE_CLASS,
+                        '-translate-y-full',
+                        LABEL_TEXT_CLASS.resistance
+                    )}
+                    style={{
+                        top: `calc(${LABEL_TOP_PERCENT.resistance}% - ${LABEL_OFFSET_PX}px)`,
+                    }}
+                >
+                    {t('HeroIllustration.resistance')}
+                </span>
+                <span
+                    data-hero-label="support"
+                    className={cn(
+                        LABEL_BASE_CLASS,
+                        '-translate-y-1/2',
+                        LABEL_TEXT_CLASS.support
+                    )}
+                    style={{
+                        top: `${LABEL_TOP_PERCENT.support}%`,
+                    }}
+                >
+                    {t('HeroIllustration.support')}
+                </span>
+                <span
+                    data-hero-label="invalidation"
+                    className={cn(
+                        LABEL_BASE_CLASS,
+                        LABEL_TEXT_CLASS.invalidation
+                    )}
+                    style={{
+                        top: `calc(${LABEL_TOP_PERCENT.invalidation}% + ${LABEL_OFFSET_PX}px)`,
+                    }}
+                >
+                    {t('HeroIllustration.invalidation')}
+                </span>
+            </div>
+        </div>
     );
 }

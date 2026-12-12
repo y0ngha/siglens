@@ -18,15 +18,8 @@ const COPY = {
     introTail: '무료입니다.',
 };
 
-const QUICK_LINKS = [
-    { href: '/market', label: '미국 시장' },
-    { href: '/news', label: '미국 뉴스' },
-];
-
 function renderHero(locale: Locale = 'ko') {
-    return render(
-        <HomeHero locale={locale} copy={COPY} quickLinks={QUICK_LINKS} />
-    );
+    return render(<HomeHero locale={locale} copy={COPY} />);
 }
 
 describe('HomeHero', () => {
@@ -49,17 +42,17 @@ describe('HomeHero', () => {
         ).toBeTruthy();
     });
 
-    it('회원에게 감출 블록(눈썹 문구, 소개 문단, 빠른 이동)만 표시를 달고 제목과 검색은 그대로 둔다', () => {
+    it('회원에게 감출 블록(눈썹 문구, 소개 문단)만 표시를 달고 제목과 검색은 그대로 둔다', () => {
         renderHero();
 
         const marked = document.querySelectorAll('[data-home-hero-guest-only]');
-        expect(marked).toHaveLength(3);
+        expect(marked).toHaveLength(2);
         expect(
             screen.getByText('언제 살지보다 어떤 가격을 지켜볼지')
         ).toHaveAttribute('data-home-hero-guest-only');
-        expect(
-            screen.getByRole('link', { name: /미국 시장/ }).parentElement
-        ).toHaveAttribute('data-home-hero-guest-only');
+        expect(screen.getByText(/지표 13개로 분석합니다/)).toHaveAttribute(
+            'data-home-hero-guest-only'
+        );
         expect(
             screen
                 .getByRole('heading', { level: 1 })
@@ -97,17 +90,13 @@ describe('HomeHero', () => {
         );
     });
 
-    it('빠른 이동 링크를 받은 라벨·목적지로 그린다', () => {
-        renderHero();
+    it('빠른 이동 링크 줄을 그리지 않는다(헤더 메뉴와 푸터가 같은 목적지를 맡는다)', () => {
+        const { container } = renderHero();
 
-        expect(screen.getByRole('link', { name: '미국 시장' })).toHaveAttribute(
-            'href',
-            '/market'
+        const links = [...container.querySelectorAll('a')].map(a =>
+            a.getAttribute('href')
         );
-        expect(screen.getByRole('link', { name: '미국 뉴스' })).toHaveAttribute(
-            'href',
-            '/news'
-        );
+        expect(links).toEqual(['https://ai.siglens.io/']);
     });
 
     it('SIGLENS AI 안내 줄은 ai 호스트의 로케일 경로로 간다', () => {
