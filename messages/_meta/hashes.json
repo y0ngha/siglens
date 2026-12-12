@@ -5575,5 +5575,9 @@
     "widgets.market-expectations.tip.funding": "0c464d06d32a",
     "widgets.market-expectations.value.fundingRate": "c8bed695fe9d",
     "widgets.agent-chat.MessageList.marketArticleLink": "e8eefda32e0f",
-    "widgets.agent-chat.MessageList.marketLinksLabel": "e99fd38a6c20"
+    "widgets.agent-chat.MessageList.marketLinksLabel": "e99fd38a6c20",
+    "features.mail-alert.cardFearGreedUsKr": "f96462eaa84d",
+    "features.mail-alert.cardSymbolHint": "6f9e3e00e514",
+    "features.mail-alert.cardSymbolHintLink": "b5ca4b325a68",
+    "features.mail-alert.titleFearGreedUsKr": "6cb90272707f"
 }

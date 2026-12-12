@@ -1,15 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { MailAlertTopic } from '@/entities/mail-alert/model';
 import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useMailAlertErrorText } from '../hooks/useMailAlertErrorText';
 import { useMailAlertTopicChange } from '../hooks/useMailAlertTopicChange';
+import type { MailAlertTopicRequest } from '../lib/topicRequest';
 
 interface MailAlertSubscribedPanelProps {
-    readonly topic: MailAlertTopic;
+    readonly topic: MailAlertTopicRequest;
     readonly maskedEmail: string;
 }
 

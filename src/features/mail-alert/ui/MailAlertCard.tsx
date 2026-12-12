@@ -7,7 +7,6 @@ import { useId, useState } from 'react';
 import type {
     MailAlertFearGreedMarket,
     MailAlertMarketWrapMarket,
-    MailAlertTopic,
 } from '@/entities/mail-alert/model';
 import {
     BUTTON_CHIP_SELECTED,
@@ -18,6 +17,7 @@ import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { BellIcon } from '@/shared/ui/StrokeIcons';
 import { useSymbolAlertState } from '../hooks/useSymbolAlertState';
+import type { MailAlertTopicRequest } from '../lib/topicRequest';
 
 const MailAlertDialog = dynamic(
     () => import('./MailAlertDialog').then(m => m.MailAlertDialog),
@@ -41,6 +41,18 @@ type TopicCardTarget =
           readonly signalType: SignalType;
           /** 서버가 번역한 신호 이름. */
           readonly hubName: string;
+      }
+    /**
+     * 홈의 카드: 공포 탐욕 시장 둘 이상을 한 버튼으로 받는다. 문구에 시장 이름을 따로 넣지 않고 시장 조합마다
+     * 문구가 있다(지금은 미국과 한국).
+     */
+    | {
+          readonly kind: 'fear_greed_markets';
+          readonly markets: readonly [
+              MailAlertFearGreedMarket,
+              MailAlertFearGreedMarket,
+              ...MailAlertFearGreedMarket[],
+          ];
       }
     /** 시장 글 화면의 카드: 아침 미국 증시 마감 요약. 이 카드는 그 메일을 받으라고 있는 자리라 채움 버튼이다. */
     | {
@@ -66,6 +78,15 @@ interface MailAlertCardProps {
      * 꺼 두고, 시장을 알리는 문맥이 없는 홈에서만 켠다. 다른 카드에는 영향이 없다.
      */
     readonly showMarketInLine?: boolean;
+    /**
+     * 카드 아래의 조용한 한 줄: 이 카드가 받는 것 말고 따로 받을 수 있는 것을 알리고 갈 곳을 링크로 건넨다. 버튼이
+     * 아니라 글 링크라 카드의 주 행동(받기 버튼)과 다투지 않는다. `href`는 같은 화면의 해시(`#id`)다.
+     */
+    readonly hint?: {
+        readonly text: string;
+        readonly linkLabel: string;
+        readonly href: string;
+    };
 }
 
 const ACTION_BUTTON = cn(
@@ -84,8 +105,10 @@ const ACTION_BUTTON_PRIMARY = cn(
 /** 받는 중인 버튼. 크기는 꺼진 버튼과 같게 덮는다(칩 상수는 36px 높이를 함께 담는다). */
 const ACTION_BUTTON_ON = cn(BUTTON_CHIP_SELECTED, 'h-11 shrink-0 px-5');
 
-function topicOf(target: TopicCardTarget): MailAlertTopic {
+function topicOf(target: TopicCardTarget): MailAlertTopicRequest {
     switch (target.kind) {
+        case 'fear_greed_markets':
+            return { kind: 'fear_greed_markets', markets: target.markets };
         case 'fear_greed':
             return { kind: 'fear_greed', market: target.market };
         case 'signal':
@@ -105,6 +128,8 @@ function TopicCardAction({ target }: TopicCardActionProps) {
     const [isOpen, setIsOpen] = useState(false);
     const titleOf = (): string => {
         switch (target.kind) {
+            case 'fear_greed_markets':
+                return t('titleFearGreedUsKr');
             case 'fear_greed':
                 return t('titleFearGreed', { market: target.marketLabel });
             case 'signal':
@@ -200,6 +225,7 @@ function SymbolCardAction({ target }: SymbolCardActionProps) {
 export function MailAlertCard({
     target,
     showMarketInLine = false,
+    hint,
 }: MailAlertCardProps) {
     const t = useTranslations('features.mail-alert');
     const lineOf = (): string => {
@@ -210,6 +236,8 @@ export function MailAlertCard({
                 return t('cardSymbolFearGreed', { name: target.name });
             case 'market_wrap':
                 return t('cardMarketWrap');
+            case 'fear_greed_markets':
+                return t('cardFearGreedUsKr');
             case 'fear_greed':
                 return showMarketInLine
                     ? t('cardFearGreedMarket', { market: target.marketLabel })
@@ -218,20 +246,29 @@ export function MailAlertCard({
     };
 
     return (
-        <div
-            className={cn(
-                SURFACE_CARD,
-                'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'
-            )}
-        >
-            <p className="flex items-start gap-2 text-sm leading-relaxed text-secondary-200">
-                <BellIcon className="mt-0.5 size-4 shrink-0 text-secondary-400" />
-                <span>{lineOf()}</span>
-            </p>
-            {target.kind === 'symbol_fear_greed' ? (
-                <SymbolCardAction target={target} />
-            ) : (
-                <TopicCardAction target={target} />
+        <div className={cn(SURFACE_CARD, 'flex flex-col gap-3 p-4')}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="flex items-start gap-2 text-sm leading-relaxed text-secondary-200">
+                    <BellIcon className="mt-0.5 size-4 shrink-0 text-secondary-400" />
+                    <span>{lineOf()}</span>
+                </p>
+                {target.kind === 'symbol_fear_greed' ? (
+                    <SymbolCardAction target={target} />
+                ) : (
+                    <TopicCardAction target={target} />
+                )}
+            </div>
+            {hint !== undefined && (
+                <p className="text-xs leading-relaxed text-secondary-400">
+                    {hint.text}{' '}
+                    {/* 같은 화면 안의 해시 이동이라 네이티브 앵커다(라우터 링크는 같은 페이지에서 스크롤하지 않는다). */}
+                    <a
+                        href={hint.href}
+                        className="text-primary-400 underline underline-offset-2 hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                    >
+                        {hint.linkLabel}
+                    </a>
+                </p>
             )}
         </div>
     );

@@ -230,6 +230,7 @@ describe('홈 내부 링크는 접혀도 서버 HTML에 남는다', () => {
 describe('홈 메일 카드 자리', () => {
     const CARD_LINE =
         '공포 탐욕 지수가 극단적 공포나 극단적 탐욕에 들어서면 점수가 확정된 뒤 한국 시간 아침에 메일로 알려 드려요';
+    const SYMBOL_HINT = '종목별 알림은 종목 화면의 알림 버튼으로 켤 수 있어요.';
 
     it('공개 전에는 아무것도 그리지 않는다', async () => {
         launched.value = false;
@@ -241,14 +242,14 @@ describe('홈 메일 카드 자리', () => {
         ).toBeNull();
     });
 
-    it('공개 후에는 오늘의 시장 카드 바깥, 그 뒤에 미국 시장 문구로 그린다', async () => {
+    it('공개 후에는 오늘의 시장 카드 바깥, 그 뒤에 미국과 한국 문구로 그린다', async () => {
         launched.value = true;
         const { container } = await renderHome('ko');
 
         const card = Array.from(container.querySelectorAll('p')).find(p =>
             p.textContent?.includes(CARD_LINE)
         );
-        expect(card?.textContent).toBe(`미국 ${CARD_LINE}`);
+        expect(card?.textContent).toBe(`미국과 한국 ${CARD_LINE}`);
         const todayMarket = defined(
             container.querySelector(
                 'section[aria-labelledby="home-today-market-heading"]'
@@ -260,5 +261,21 @@ describe('홈 메일 카드 자리', () => {
             todayMarket.compareDocumentPosition(cardEl) &
                 Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy();
+    });
+
+    it('주 버튼은 하나이고, 종목별 알림은 버튼 없이 한 줄과 홈 검색 상자 링크로만 알린다', async () => {
+        launched.value = true;
+        const { container } = await renderHome('ko');
+
+        const hint = defined(
+            Array.from(container.querySelectorAll('p')).find(p =>
+                p.textContent?.includes(SYMBOL_HINT)
+            )
+        );
+        const card = defined(hint.parentElement);
+        expect(card.querySelectorAll('button')).toHaveLength(1);
+        expect(defined(hint.querySelector('a')).getAttribute('href')).toBe(
+            '#search'
+        );
     });
 });

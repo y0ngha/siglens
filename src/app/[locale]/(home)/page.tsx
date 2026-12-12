@@ -202,17 +202,21 @@ export default async function Home({ params }: HomeRouteProps) {
                             </div>
                         )}
                         {/* 메일 카드 — 공개 전에는 아무것도 그리지 않는다. 오늘의 시장 카드 안이 아니라 그
-                        뒤의 형제 블록이다(카드 안의 카드 금지). 공포 탐욕 미국 허브를 구독 대상으로 삼고,
-                        홈에는 시장을 말해 주는 문맥이 없어 문구에 시장 이름을 넣는다. */}
+                        뒤의 형제 블록이다(카드 안의 카드 금지). 주 행동은 버튼 하나다: 공포 탐욕 미국과 한국을 한 번에
+                        받는다(크립토는 `/fear-greed/crypto`에서). 종목별 공포 탐욕 알림은 종목마다 켜는 것이라 홈에서는
+                        버튼 없이 한 줄과 링크로 종목 화면의 알림 버튼과 그리로 가는 길(위의 검색 상자 `#search`)만 알린다. */}
                         {isMailAlertLaunched() && (
                             <div className="relative mt-4">
                                 <MailAlertCard
                                     target={{
-                                        kind: 'fear_greed',
-                                        market: 'us',
-                                        marketLabel: tMail('marketUs'),
+                                        kind: 'fear_greed_markets',
+                                        markets: ['us', 'kr'],
                                     }}
-                                    showMarketInLine
+                                    hint={{
+                                        text: tMail('cardSymbolHint'),
+                                        linkLabel: tMail('cardSymbolHintLink'),
+                                        href: '#search',
+                                    }}
                                 />
                             </div>
                         )}
