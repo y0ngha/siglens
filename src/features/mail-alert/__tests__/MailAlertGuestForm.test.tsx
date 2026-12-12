@@ -38,8 +38,17 @@ async function confirmWith(
         )
     );
     await user.type(screen.getByLabelText('이메일'), 'a@example.com');
-    await user.click(screen.getByRole('button', { name: '인증 코드 받기' }));
-    await user.type(await screen.findByLabelText('인증 코드'), '482917');
+    await user.click(
+        screen.getByRole('button', {
+            name: koMessage('features.mail-alert.sendCode'),
+        })
+    );
+    await user.type(
+        await screen.findByLabelText(
+            koMessage('features.mail-alert.codeLabel')
+        ),
+        '482917'
+    );
     await user.click(
         screen.getByRole('button', {
             name: koMessage('features.mail-alert.confirm'),
@@ -73,7 +82,9 @@ describe('MailAlertGuestForm 코드 확인 뒤', () => {
         const onSubscribed = vi.fn();
         await confirmWith({ status: 'wrong_code' }, onSubscribed);
 
-        await screen.findByLabelText('인증 코드');
+        await screen.findByLabelText(
+            koMessage('features.mail-alert.codeLabel')
+        );
         expect(actions.confirm).toHaveBeenCalled();
         expect(onSubscribed).not.toHaveBeenCalled();
     });
