@@ -602,6 +602,18 @@ describe('toMarketWrapInput: 실적 결과·발언 요지', () => {
         }
     });
 
+    it('v3가 아닌 옛 스냅샷에 남은 실적·발언 필드는 입력에 싣지 않는다', () => {
+        const stale = Object.assign(buildUsCloseSnapshotV2(), {
+            todayEarnings: [OUTCOME],
+            remarks: [REMARK],
+        });
+
+        const input = toMarketWrapInput(stale);
+
+        expect('todayEarnings' in input).toBe(false);
+        expect('remarks' in input).toBe(false);
+    });
+
     it('발언의 sourceId는 입력의 기사 id 안에 있다', () => {
         const snapshot = buildUsCloseSnapshotV3({
             remarks: [

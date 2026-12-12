@@ -10,6 +10,7 @@ export function regularChangeIfFresh(
     closeAtMs: number | undefined
 ): number | null {
     if (quote === null || !(quote.price > 0)) return null;
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: 결과가 같음 — `undefined`와의 곱·비교는 NaN이라 `<`가 거짓이다. 두 값이 비었을 때 거르지 않는 건 이 검사 없이도 같다(읽는 사람에게 규칙을 드러내는 방어다)
     if (closeAtMs !== undefined && quote.timestamp !== undefined) {
         if (quote.timestamp * MS_PER_SECOND < closeAtMs) return null;
     }

@@ -181,6 +181,7 @@ export async function collectKrCloseSnapshot(
             deps.readActiveIssues(input.now)
         ),
         optional<MarketNewsRow[]>('globalNews', [], async () =>
+            // Stryker disable next-line ConditionalExpression: 결과가 같음 — `listGlobalNews`가 없을 때 호출하면 던지지만 `optional`이 빈 목록으로 받고 `globalNews`는 `missing`에 오르지 않는 선택 재료라 같은 스냅샷이 나온다
             deps.listGlobalNews === undefined ? [] : deps.listGlobalNews()
         ),
     ]);

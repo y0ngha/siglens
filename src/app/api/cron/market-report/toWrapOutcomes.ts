@@ -49,6 +49,7 @@ function publishedPrefix(
     publishedAt: string | undefined,
     clock: RemarkClock
 ): string {
+    // Stryker disable next-line ConditionalExpression: 결과가 같음 — `new Date(undefined)`는 Invalid Date라 아래 NaN 검사가 같은 빈 문자열을 낸다(이 분기는 문자열로 좁히기용이다)
     if (publishedAt === undefined) return '';
     const at = new Date(publishedAt);
     if (Number.isNaN(at.getTime())) return '';

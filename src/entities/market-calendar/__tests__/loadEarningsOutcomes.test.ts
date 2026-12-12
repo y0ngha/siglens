@@ -23,10 +23,14 @@ vi.mock('@/shared/api/fmp/getFundamentalDataProvider', () => ({
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeEarningsCalendar } from '@/shared/api/fmp/marketCalendarClient';
+import { SECTOR_STOCKS } from '@/shared/config/dashboard-tickers';
+import { POPULAR_TICKERS } from '@/shared/config/popular-tickers';
 import {
     loadEarningsOutcomes,
     type EarningsReactionReaders,
 } from '../api/loadEarningsOutcomes';
+import { EARNINGS_OUTCOME_CANDIDATE_LIMIT } from '../lib/earningsOutcomes';
+import { isNotableSymbol } from '../lib/selectNotable';
 
 const wire = (
     symbol: string,
@@ -85,6 +89,76 @@ beforeEach(() => {
     mocks.loadEarningsHintBounded.mockImplementation(
         async (symbol: string) => hints[symbol] ?? null
     );
+});
+
+describe('loadEarningsOutcomes: 후보 조회', () => {
+    it('프로필을 못 읽은 후보는 건너뛰고 읽은 후보만 싣는다', async () => {
+        // MSFT는 `CAPS`에 없어 프로필이 null이다.
+        mocks.fetchEarningsCalendar.mockResolvedValue(
+            normalizeEarningsCalendar([
+                wire('AAPL', '2026-12-09'),
+                wire('MSFT', '2026-12-09'),
+            ])
+        );
+
+        const result = await loadEarningsOutcomes(
+            [{ date: '2026-12-09' }],
+            'close',
+            readers()
+        );
+
+        expect(result.map(item => item.symbol)).toEqual(['AAPL']);
+    });
+
+    it('후보가 하나도 없으면 던지지 않고 빈 배열이며 시세 출처를 부르지 않는다', async () => {
+        mocks.fetchEarningsCalendar.mockResolvedValue(
+            normalizeEarningsCalendar([
+                wire('AAPL', '2026-12-10'),
+                wire('ZZZZQ', '2026-12-09'),
+            ])
+        );
+        const r = readers();
+
+        const result = await loadEarningsOutcomes(
+            [{ date: '2026-12-09' }],
+            'close',
+            r
+        );
+
+        expect(result).toEqual([]);
+        expect(r.extendedChangePct).not.toHaveBeenCalled();
+        expect(r.regularChangePct).not.toHaveBeenCalled();
+    });
+
+    it('프로필은 후보 상한의 두 배까지 읽는다', async () => {
+        const symbols = [
+            ...POPULAR_TICKERS,
+            ...SECTOR_STOCKS.map(s => s.symbol),
+        ]
+            .filter(isNotableSymbol)
+            .filter((symbol, index, all) => all.indexOf(symbol) === index)
+            .slice(0, EARNINGS_OUTCOME_CANDIDATE_LIMIT * 3);
+        mocks.fetchEarningsCalendar.mockResolvedValue(
+            normalizeEarningsCalendar(
+                symbols.map(symbol => wire(symbol, '2026-12-09'))
+            )
+        );
+        mocks.getProfile.mockImplementation(async (symbol: string) => ({
+            symbol,
+            marketCap: 100e9,
+        }));
+
+        await loadEarningsOutcomes(
+            [{ date: '2026-12-09' }],
+            'close',
+            readers()
+        );
+
+        expect(symbols).toHaveLength(EARNINGS_OUTCOME_CANDIDATE_LIMIT * 3);
+        expect(mocks.getProfile).toHaveBeenCalledTimes(
+            EARNINGS_OUTCOME_CANDIDATE_LIMIT * 2
+        );
+    });
 });
 
 describe('loadEarningsOutcomes (close)', () => {

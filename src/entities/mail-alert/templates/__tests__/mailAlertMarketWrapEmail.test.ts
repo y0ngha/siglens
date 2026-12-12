@@ -719,6 +719,15 @@ describe('아침 시장 요약: 간밤 실적·발언 블록', () => {
         );
     });
 
+    it('인물 이름은 HTML에 별도 줄로 싣고, 실적 줄에는 인물 줄 없이 헤딩 바로 아래 싣는다', () => {
+        const message = buildMailAlertEmail(input(plan([outcomes()]), {}));
+
+        expect(message.html).toContain('>월러</span><br />');
+        const lines = message.text.split('\n');
+        expect(lines[lines.indexOf('간밤 실적') + 1]).toMatch(/^- 오라클/);
+        expect(message.html).not.toMatch(/<span[^>]*><\/span>/);
+    });
+
     it('둘 다 비어 있으면 헤딩도 줄도 없다', () => {
         const message = buildMailAlertEmail(
             input(

@@ -26,6 +26,8 @@ const REMARK = {
     items: [{ summary: '요약', outlet: 'Reuters', sourceId: 'news-1' }],
 };
 
+const REMARK_ITEM = { summary: '요약', outlet: 'Reuters', sourceId: 'news-1' };
+
 const usClose = (extra: Record<string, unknown> = {}) => ({
     schemaVersion: 3,
     market: 'us',
@@ -116,6 +118,63 @@ describe('스냅샷의 선택 필드(실적 결과·발언)', () => {
                 ],
             },
         ],
+        ['객체가 아닌 실적 항목', { todayEarnings: [null] }],
+        [
+            '종목 코드가 글자가 아님',
+            { todayEarnings: [{ ...OUTCOME, symbol: 1 }] },
+        ],
+        [
+            '한국어 이름이 글자가 아님',
+            { todayEarnings: [{ ...OUTCOME, nameKo: 1 }] },
+        ],
+        ['객체가 아닌 발언', { remarks: [null] }],
+        ['화자가 글자가 아님', { remarks: [{ ...REMARK, speaker: 1 }] }],
+        ['직함이 글자가 아님', { remarks: [{ ...REMARK, role: 1 }] }],
+        [
+            '일정 이름이 글자도 null도 아님',
+            { remarks: [{ ...REMARK, event: 1 }] },
+        ],
+        ['객체가 아닌 기사 항목', { remarks: [{ ...REMARK, items: [null] }] }],
+        [
+            '요약이 글자가 아님',
+            {
+                remarks: [
+                    { ...REMARK, items: [{ ...REMARK_ITEM, summary: 1 }] },
+                ],
+            },
+        ],
+        [
+            '요약이 빈 글자',
+            {
+                remarks: [
+                    { ...REMARK, items: [{ ...REMARK_ITEM, summary: '' }] },
+                ],
+            },
+        ],
+        [
+            '매체가 글자가 아님',
+            {
+                remarks: [
+                    { ...REMARK, items: [{ ...REMARK_ITEM, outlet: 1 }] },
+                ],
+            },
+        ],
+        [
+            '매체가 빈 글자',
+            {
+                remarks: [
+                    { ...REMARK, items: [{ ...REMARK_ITEM, outlet: '' }] },
+                ],
+            },
+        ],
+        [
+            'sourceId가 글자가 아님',
+            {
+                remarks: [
+                    { ...REMARK, items: [{ ...REMARK_ITEM, sourceId: 1 }] },
+                ],
+            },
+        ],
         ['빈 발언 배열', { remarks: [] }],
         ['기사 없는 인물', { remarks: [{ ...REMARK, items: [] }] }],
         [
@@ -133,6 +192,32 @@ describe('스냅샷의 선택 필드(실적 결과·발언)', () => {
         expect(() => parseSnapshot(usClose(extra), SLUG)).toThrow(
             MarketArticleRowError
         );
+    });
+
+    it('장 시작 전 반응(pre-market)과 장 전 발표(bmo)도 올바른 값이다', () => {
+        const data = usClose({
+            todayEarnings: [
+                {
+                    ...OUTCOME,
+                    timing: 'bmo',
+                    reaction: { session: 'pre-market', changePct: 1.5 },
+                },
+                { ...OUTCOME, timing: null, reaction: null },
+            ],
+            remarks: [{ ...REMARK, event: '연준 이사 연설' }],
+        });
+
+        expect(parseSnapshot(data, SLUG)).toBe(data);
+    });
+
+    it('v3가 아닌 옛 글은 이 선택 필드를 검사하지 않는다', () => {
+        const data = usClose({
+            schemaVersion: 2,
+            todayEarnings: [],
+            remarks: [],
+        });
+
+        expect(parseSnapshot(data, SLUG)).toBe(data);
     });
 
     it('한국 마감 글의 발언도 검사한다', () => {

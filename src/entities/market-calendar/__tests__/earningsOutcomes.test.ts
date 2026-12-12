@@ -58,6 +58,41 @@ describe('reportedCandidates 순서', () => {
     });
 });
 
+describe('우선순위가 심볼 순서와 다를 때', () => {
+    // 우선순위는 NVDA가 GOOGL보다 앞이지만 심볼 순으로는 GOOGL이 앞이다.
+    it('후보는 우선순위가 먼저고 심볼 순은 우선순위가 같을 때만 쓴다', () => {
+        const rows = [row('GOOGL'), row('NVDA')];
+
+        expect(
+            reportedCandidates(rows, '2026-12-09').map(item => item.symbol)
+        ).toEqual(['NVDA', 'GOOGL']);
+        expect(topCandidates(rows, 2).map(item => item.symbol)).toEqual([
+            'NVDA',
+            'GOOGL',
+        ]);
+    });
+
+    it('우선순위가 같은(목록 밖) 심볼은 심볼 순이다', () => {
+        const rows = [row('ZZZZQ'), row('AAAAQ')];
+
+        expect(topCandidates(rows, 2).map(item => item.symbol)).toEqual([
+            'AAAAQ',
+            'ZZZZQ',
+        ]);
+    });
+});
+
+describe('reportedCandidates: 실제치 한쪽만 있을 때', () => {
+    it('주당순이익만 있고 매출이 없어도 발표된 것이다', () => {
+        const result = reportedCandidates(
+            [row('AAPL', { revenueActual: null })],
+            '2026-12-09'
+        );
+
+        expect(result.map(item => item.symbol)).toEqual(['AAPL']);
+    });
+});
+
 describe('rankByMarketCap', () => {
     const caps = new Map([
         ['AAPL', 3_000e9],

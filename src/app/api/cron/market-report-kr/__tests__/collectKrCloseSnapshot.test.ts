@@ -945,4 +945,10 @@ describe('collectKrCloseSnapshot: 발언 요지', () => {
 
         expect('remarks' in snapshot).toBe(false);
     });
+
+    it('해외 뉴스를 읽는 의존성이 없어도 못 모은 항목이 아니다', async () => {
+        const snapshot = await collectKrCloseSnapshot(INPUT, makeDeps());
+
+        expect(snapshot.missing).not.toContain('globalNews');
+    });
 });

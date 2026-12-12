@@ -626,4 +626,16 @@ describe('collectKrPreopenSnapshot: 밤사이 발언 요지', () => {
             '한국은행 총재',
         ]);
     });
+
+    it('해외 뉴스를 읽는 의존성이 없어도 못 모은 항목이 아니다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(INPUT, makeDeps());
+
+        expect(snapshot.missing).not.toContain('globalNews');
+    });
+
+    it('발언이 없으면 필드가 없다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(INPUT, makeDeps());
+
+        expect('remarks' in snapshot).toBe(false);
+    });
 });

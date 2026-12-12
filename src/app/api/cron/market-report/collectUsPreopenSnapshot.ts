@@ -423,6 +423,7 @@ export async function collectUsPreopenSnapshot(
     // 밤사이 발언 요지: 전 거래일 마감 뒤부터 지금까지. 일정은 전 거래일과 오늘의 연설 이벤트다.
     const remarkDates = new Set([
         input.sessionDate,
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — `previousDay`가 `null`이면 `isoDateOfEtDay(null)`은 1970년 날짜라 어떤 일정 날짜와도 겹치지 않아 집합에 들어가도 같은 일정만 남는다(이 분기는 타입 좁히기용이다)
         ...(previousDay === null ? [] : [isoDateOfEtDay(previousDay)]),
     ]);
     const { sources, remarks } = buildSnapshotRemarks({

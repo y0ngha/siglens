@@ -1373,6 +1373,43 @@ describe('collectUsCloseSnapshot: 실적 결과·발언 요지', () => {
         );
     });
 
+    it('그날 일정의 연설 인물만 발언 대상이고 다음 세션 일정의 인물은 아니다', async () => {
+        const speechRow = (index: number, name: string) =>
+            newsRow(index, {
+                titleEn: `Fed ${name} says rates can fall`,
+                summaryKo: `${name} 이사가 금리를 말했어요.`,
+                publishedAt: '2026-12-09T18:00:00Z',
+                url: `https://example.com/news/${name}`,
+            });
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                getCalendar: vi.fn().mockResolvedValue([
+                    event({
+                        event: 'Fed Waller Speech',
+                        date: '2026-12-09 15:00:00',
+                    }),
+                    event({
+                        event: 'Fed Barr Speech',
+                        date: '2026-12-10 15:00:00',
+                    }),
+                ]),
+                listGeneralNews: vi
+                    .fn()
+                    .mockResolvedValue([
+                        speechRow(7, 'Waller'),
+                        speechRow(8, 'Barr'),
+                    ]),
+            })
+        );
+
+        const speakers =
+            snapshot.schemaVersion === 3
+                ? snapshot.remarks?.map(remark => remark.speaker)
+                : undefined;
+        expect(speakers).toEqual(['월러']);
+    });
+
     it('발언 기사가 없으면 remarks 필드가 없다', async () => {
         const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
 

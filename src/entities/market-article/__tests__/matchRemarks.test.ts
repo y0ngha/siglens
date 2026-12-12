@@ -3,6 +3,7 @@ import type { MarketNewsRow } from '@/entities/market-news/model';
 import {
     buildRemarks,
     matchRemarkRows,
+    remarkSummaryOf,
     type RemarkTarget,
 } from '../lib/matchRemarks';
 import {
@@ -80,6 +81,16 @@ describe('speakersFromCalendar', () => {
         expect(keys('ECB Press Conference')).toEqual([]);
     });
 
+    it('일정에서 뽑은 연준 인물은 의장만 의장이고 나머지는 연준 인사다', () => {
+        const roleOf = (event: string) =>
+            speakersFromCalendar([{ event }], e => e).map(
+                ({ speaker: s }) => s.role
+            );
+
+        expect(roleOf('Fed Warsh Speech')).toEqual(['연준 의장']);
+        expect(roleOf('Fed Waller Speech')).toEqual(['연준 인사']);
+    });
+
     it('미국 글의 고정 인물에 대통령과 현직 연준 의장이 있다', () => {
         expect(US_FIXED_SPEAKERS.map(item => item.key)).toEqual([
             'trump',
@@ -89,13 +100,13 @@ describe('speakersFromCalendar', () => {
 });
 
 describe('isRemarkAbout', () => {
-    const fed = fedTargets('Fed Cook Speech')[0].speaker;
-    const waller = fedTargets('Fed Waller Speech')[0].speaker;
+    const fed = () => fedTargets('Fed Cook Speech')[0].speaker;
+    const waller = () => fedTargets('Fed Waller Speech')[0].speaker;
 
     it('영문 성과 연준 문맥, 발언 단서가 함께 있으면 맞다', () => {
         expect(
             isRemarkAbout(
-                fed,
+                fed(),
                 remarkNewsRow(1, {
                     titleEn: 'Fed Governor Cook says inflation risks persist',
                 })
@@ -106,7 +117,7 @@ describe('isRemarkAbout', () => {
     it('동명이인(애플 CEO 쿡)은 연준 문맥이 없어 거른다', () => {
         expect(
             isRemarkAbout(
-                fed,
+                fed(),
                 remarkNewsRow(1, {
                     titleEn: 'Apple CEO Tim Cook says iPhone demand is strong',
                     summaryKo: '팀 쿡은 아이폰 수요가 강하다고 말했어요.',
@@ -118,7 +129,7 @@ describe('isRemarkAbout', () => {
     it('한글은 연준 직함이 붙은 꼴만 이름으로 본다', () => {
         expect(
             isRemarkAbout(
-                waller,
+                waller(),
                 remarkNewsRow(1, {
                     titleEn: 'x',
                     titleKo: '월러 연준 이사 "금리 인하 서두를 필요 없다"',
@@ -128,7 +139,7 @@ describe('isRemarkAbout', () => {
         ).toBe(true);
         expect(
             isRemarkAbout(
-                waller,
+                waller(),
                 remarkNewsRow(2, {
                     titleEn: 'x',
                     titleKo: '월러스 은행 실적 발표, 연준 언급',
@@ -141,7 +152,7 @@ describe('isRemarkAbout', () => {
     it('발언 단서가 없는 스친 언급은 거른다', () => {
         expect(
             isRemarkAbout(
-                waller,
+                waller(),
                 remarkNewsRow(1, {
                     titleEn: 'Fed Waller schedule for next week',
                     summaryKo: '다음 주 일정이에요.',
@@ -182,49 +193,52 @@ describe('isRemarkAbout', () => {
     });
 
     describe('한글 연준 인사 별칭', () => {
-        const barr = fedTargets('Fed Barr Speech')[0].speaker;
-        const cook = fedTargets('Fed Cook Speech')[0].speaker;
+        const barr = () => fedTargets('Fed Barr Speech')[0].speaker;
+        const cook = () => fedTargets('Fed Cook Speech')[0].speaker;
         const koRow = (titleKo: string) =>
             remarkNewsRow(1, { titleEn: 'x', titleKo, summaryKo: null });
 
         it('직함 없이 `연준 바로`처럼 낱말이 겹친 글은 바(Barr)가 아니다', () => {
             expect(
-                isRemarkAbout(barr, koRow('연준 바로 금리 인하 말했다'))
+                isRemarkAbout(barr(), koRow('연준 바로 금리 인하 말했다'))
             ).toBe(false);
-            expect(isRemarkAbout(cook, koRow('연준 쿡다운 말했다'))).toBe(
+            expect(isRemarkAbout(cook(), koRow('연준 쿡다운 말했다'))).toBe(
                 false
             );
         });
 
         it('`바 위원회`는 직함 위원이 아니다', () => {
             expect(
-                isRemarkAbout(barr, koRow('연준 해외 바 위원회 금리 말했다'))
+                isRemarkAbout(barr(), koRow('연준 해외 바 위원회 금리 말했다'))
             ).toBe(false);
         });
 
         it('직함이 붙은 접두·접미 꼴은 맞다', () => {
             expect(
                 isRemarkAbout(
-                    barr,
+                    barr(),
                     koRow('연준 부의장 바 "자본 규제 완화 말했다"')
                 )
             ).toBe(true);
             expect(
-                isRemarkAbout(barr, koRow('연준 바 부의장 "규제 완화" 말했다'))
+                isRemarkAbout(
+                    barr(),
+                    koRow('연준 바 부의장 "규제 완화" 말했다')
+                )
             ).toBe(true);
             expect(
-                isRemarkAbout(cook, koRow('쿡 연준 이사 "인플레이션 경고"'))
+                isRemarkAbout(cook(), koRow('쿡 연준 이사 "인플레이션 경고"'))
             ).toBe(true);
         });
     });
 
     describe('흔한 성(동명이인)', () => {
-        const cook = fedTargets('Fed Cook Speech')[0].speaker;
+        const cook = () => fedTargets('Fed Cook Speech')[0].speaker;
 
         it('애플 CEO 팀 쿡은 제목에 Fed가 있어도 연준 인사가 아니다', () => {
             expect(
                 isRemarkAbout(
-                    cook,
+                    cook(),
                     remarkNewsRow(1, {
                         titleEn:
                             "Apple's Tim Cook said he hopes the Fed cuts rates",
@@ -237,7 +251,7 @@ describe('isRemarkAbout', () => {
         it('연준 직함이 붙은 꼴이나 전체 이름이면 맞다', () => {
             expect(
                 isRemarkAbout(
-                    cook,
+                    cook(),
                     remarkNewsRow(1, {
                         titleEn: "Fed's Cook says inflation risks persist",
                         summaryKo: null,
@@ -246,7 +260,7 @@ describe('isRemarkAbout', () => {
             ).toBe(true);
             expect(
                 isRemarkAbout(
-                    cook,
+                    cook(),
                     remarkNewsRow(2, {
                         titleEn: 'Fed Lisa Cook warns on rates',
                         summaryKo: null,
@@ -258,7 +272,7 @@ describe('isRemarkAbout', () => {
         it('연준 문맥어가 제목에 없거나, 따옴표만 있고 발언 단서가 없으면 거른다', () => {
             expect(
                 isRemarkAbout(
-                    cook,
+                    cook(),
                     remarkNewsRow(1, {
                         titleEn: 'Lisa Cook says inflation risks persist',
                         summaryKo: '연준 이사가 말했어요.',
@@ -267,7 +281,7 @@ describe('isRemarkAbout', () => {
             ).toBe(false);
             expect(
                 isRemarkAbout(
-                    cook,
+                    cook(),
                     remarkNewsRow(2, {
                         titleEn: 'Fed Governor Cook: "inflation"',
                         summaryKo: null,
@@ -312,8 +326,159 @@ describe('isRemarkAbout', () => {
     });
 });
 
+describe('remarkSummaryOf', () => {
+    it('요약도 제목도 비어 있으면 쓸 문장이 없다', () => {
+        expect(
+            remarkSummaryOf(
+                remarkNewsRow(1, {
+                    titleEn: '  ',
+                    titleKo: '',
+                    summaryKo: null,
+                })
+            )
+        ).toBeNull();
+    });
+
+    it('요약이 없으면 한국어 제목, 그것도 없으면 영문 제목이다', () => {
+        expect(remarkSummaryOf(remarkNewsRow(1, { summaryKo: null }))).toBe(
+            '헤드라인 1'
+        );
+        expect(
+            remarkSummaryOf(remarkNewsRow(1, { summaryKo: null, titleKo: ' ' }))
+        ).toBe('Headline 1');
+    });
+});
+
+describe('isRemarkAbout 가드', () => {
+    const koreanize = (event: string) => event;
+    const bessent = () =>
+        speakersFromCalendar(
+            [{ event: 'Treasury Secretary Bessent Speaks' }],
+            koreanize
+        )[0].speaker;
+    const cook = () =>
+        speakersFromCalendar([{ event: 'Fed Cook Speech' }], koreanize)[0]
+            .speaker;
+
+    it('제외 패턴은 별칭·문맥·발언 단서가 모두 맞아도 거른다', () => {
+        const summaryKo = '트럼프 미디어 주식 매각이 승인됐다고 말했어요.';
+        expect(
+            isRemarkAbout(
+                speaker('trump'),
+                remarkNewsRow(1, {
+                    titleEn: 'Trump says stock sale approved',
+                    summaryKo: summaryKo.replace('트럼프 미디어', '트럼프'),
+                })
+            )
+        ).toBe(true);
+        expect(
+            isRemarkAbout(
+                speaker('trump'),
+                remarkNewsRow(2, {
+                    titleEn: 'Trump Media says stock sale approved',
+                    summaryKo,
+                })
+            )
+        ).toBe(false);
+    });
+
+    it('제목 허용 인물이 아니어도 문맥어가 글에 없으면 거른다', () => {
+        expect(
+            isRemarkAbout(
+                bessent(),
+                remarkNewsRow(1, {
+                    titleEn: 'Bessent says growth is steady',
+                    summaryKo: null,
+                })
+            )
+        ).toBe(false);
+        expect(
+            isRemarkAbout(
+                bessent(),
+                remarkNewsRow(2, {
+                    titleEn: 'Treasury Secretary Bessent says growth is steady',
+                    summaryKo: null,
+                })
+            )
+        ).toBe(true);
+    });
+
+    it('흔한 성이어도 문맥어가 없는 인물이면 문맥을 보지 않고 발언 단서로 판정한다', () => {
+        expect(
+            isRemarkAbout(
+                { ...cook(), context: null },
+                remarkNewsRow(1, {
+                    titleEn: 'Fed Lisa Cook warns on rates',
+                    summaryKo: null,
+                })
+            )
+        ).toBe(true);
+    });
+
+    it('문맥어가 없는 제목 허용 인물은 요약에 별칭이 없으면 거른다', () => {
+        expect(
+            isRemarkAbout(
+                { ...speaker('trump'), context: null },
+                remarkNewsRow(1, {
+                    titleEn: 'Trump says tariffs on China will rise',
+                    summaryKo: '다른 이야기를 전하는 요약이에요.',
+                })
+            )
+        ).toBe(false);
+    });
+
+    it('흔한 성이 아닌 연준 인사는 성만으로 찾고 문맥어는 요약에만 있어도 되며 따옴표도 발언 단서다', () => {
+        const goolsbee = fedTargets('Fed Goolsbee Speech')[0].speaker;
+
+        expect(
+            isRemarkAbout(
+                goolsbee,
+                remarkNewsRow(1, {
+                    titleEn: 'Goolsbee says rates can fall',
+                    summaryKo: '연준 이사의 발언이에요.',
+                })
+            )
+        ).toBe(true);
+        expect(
+            isRemarkAbout(
+                goolsbee,
+                remarkNewsRow(2, {
+                    titleEn: 'Fed Goolsbee: "rates"',
+                    summaryKo: null,
+                })
+            )
+        ).toBe(true);
+    });
+
+    it('연준 이사 월러는 조사가 한 글자 붙어도 이름이다', () => {
+        expect(
+            isRemarkAbout(
+                fedTargets('Fed Waller Speech')[0].speaker,
+                remarkNewsRow(1, {
+                    titleEn: 'x',
+                    titleKo: '연준 이사 월러는 금리를 말했다',
+                    summaryKo: null,
+                })
+            )
+        ).toBe(true);
+    });
+
+    it('한 글자 성(바)은 뒤에 한글이 바로 붙으면 낱말이 달라 이름이 아니다', () => {
+        expect(
+            isRemarkAbout(
+                fedTargets('Fed Barr Speech')[0].speaker,
+                remarkNewsRow(1, {
+                    titleEn: 'x',
+                    titleKo: '연준 이사 바로 금리를 말했다',
+                    summaryKo: null,
+                })
+            )
+        ).toBe(false);
+    });
+});
+
 describe('matchRemarkRows', () => {
-    const targets = fedTargets('Fed Waller Speech');
+    const targets = () => fedTargets('Fed Waller Speech');
     const waller = (index: number, publishedAt: string) =>
         remarkNewsRow(index, {
             publishedAt,
@@ -328,7 +493,7 @@ describe('matchRemarkRows', () => {
             waller(4, '2026-12-10T01:00:00.001Z'),
         ];
 
-        const [match] = matchRemarkRows(targets, rows, WINDOW);
+        const [match] = matchRemarkRows(targets(), rows, WINDOW);
 
         expect(match.rows.map(row => row.url)).toEqual([
             'https://example.com/news/3',
@@ -345,7 +510,7 @@ describe('matchRemarkRows', () => {
             { ...waller(5, '2026-12-09T14:00:00Z'), url: waller(4, '').url },
         ];
 
-        const [match] = matchRemarkRows(targets, rows, WINDOW);
+        const [match] = matchRemarkRows(targets(), rows, WINDOW);
 
         expect(match.rows.map(row => row.id.slice(-1))).toEqual([
             '5',
@@ -368,7 +533,17 @@ describe('matchRemarkRows', () => {
             },
         ];
 
-        expect(matchRemarkRows(targets, rows, WINDOW)).toEqual([]);
+        expect(matchRemarkRows(targets(), rows, WINDOW)).toEqual([]);
+    });
+
+    it('네이버 뉴스가 아닌 기사는 매체 이름이 도메인 꼴이어도 쓴다', () => {
+        const row = {
+            ...waller(1, '2026-12-09T10:00:00Z'),
+            source: 'example.co.kr',
+            url: 'https://www.example.co.kr/a/1',
+        };
+
+        expect(matchRemarkRows(targets(), [row], WINDOW)).toHaveLength(1);
     });
 
     it('알려진 한국 매체 도메인은 이름으로 귀속한다(위키트리)', () => {
@@ -380,7 +555,7 @@ describe('matchRemarkRows', () => {
         };
 
         const result = buildRemarks(
-            matchRemarkRows(targets, [row], WINDOW),
+            matchRemarkRows(targets(), [row], WINDOW),
             []
         );
 
@@ -402,7 +577,10 @@ describe('matchRemarkRows', () => {
             },
         ];
 
-        const result = buildRemarks(matchRemarkRows(targets, rows, WINDOW), []);
+        const result = buildRemarks(
+            matchRemarkRows(targets(), rows, WINDOW),
+            []
+        );
 
         expect(
             result.remarks[0].items.map(item => [item.sourceId, item.summary])
@@ -425,7 +603,7 @@ describe('matchRemarkRows', () => {
             },
         ];
 
-        expect(matchRemarkRows(targets, rows, WINDOW)).toEqual([]);
+        expect(matchRemarkRows(targets(), rows, WINDOW)).toEqual([]);
     });
 });
 
@@ -438,7 +616,7 @@ describe('buildRemarks', () => {
         titleKo: '기사',
         summaryKo: '요약',
     });
-    const target = fedTargets('Fed Waller Speech')[0];
+    const target = () => fedTargets('Fed Waller Speech')[0];
 
     it('이미 있는 기사는 id를 재사용하고 없는 기사는 목록 뒤에 이어 붙인다', () => {
         const existing = remarkNewsRow(1, {
@@ -454,7 +632,7 @@ describe('buildRemarks', () => {
         });
 
         const result = buildRemarks(
-            [{ target, rows: [existing, added] }],
+            [{ target: target(), rows: [existing, added] }],
             [source('news-1', 'https://example.com/a')]
         );
 
@@ -495,7 +673,7 @@ describe('buildRemarks', () => {
         );
 
         const result = buildRemarks(
-            [{ target, rows }],
+            [{ target: target(), rows }],
             [source('news-1', 'https://example.com/cap/1')]
         );
 
@@ -510,5 +688,45 @@ describe('buildRemarks', () => {
             'news-6',
             'news-7',
         ]);
+    });
+
+    it('같은 기사가 여러 인물에 걸려도 기사 목록에는 한 번만 붙는다', () => {
+        const row = remarkNewsRow(1, {
+            titleEn: 'Fed Waller and Fed Barr say rates can fall',
+            url: 'https://example.com/shared',
+            summaryKo: '월러 이사와 바 부의장이 금리를 말했어요.',
+        });
+        const barr = fedTargets('Fed Barr Speech')[0];
+
+        const result = buildRemarks(
+            [
+                { target: target(), rows: [row] },
+                { target: barr, rows: [row] },
+            ],
+            []
+        );
+
+        expect(result.sources.map(item => item.url)).toEqual([
+            'https://example.com/shared',
+        ]);
+        expect(
+            result.remarks.map(remark =>
+                remark.items.map(item => item.sourceId)
+            )
+        ).toEqual([['news-1'], ['news-1']]);
+    });
+
+    it('요약이 발언 내용을 알 수 없다고 한 기사만 남은 인물은 발언에서 뺀다', () => {
+        const unknown = remarkNewsRow(1, {
+            titleEn: 'Fed Waller says rates can fall',
+            summaryKo: '월러 이사의 구체적인 발언은 알 수 없어요.',
+        });
+
+        const result = buildRemarks(
+            [{ target: target(), rows: [unknown] }],
+            []
+        );
+
+        expect(result.remarks).toEqual([]);
     });
 });

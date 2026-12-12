@@ -518,6 +518,44 @@ describe('buildMarketWrapMailItem: 실적 결과·발언', () => {
         ]);
     });
 
+    it('쓸 값이 하나도 없는 실적 줄은 뺀다', () => {
+        const empty = {
+            symbol: 'EMPT',
+            nameKo: '빈 회사',
+            timing: null,
+            epsActual: null,
+            epsEstimated: null,
+            revenueActual: null,
+            revenueEstimated: null,
+            reaction: null,
+        };
+
+        const item = buildMarketWrapMailItem(
+            publishedArticle(
+                {},
+                buildUsCloseSnapshotV3({
+                    todayEarnings: [empty, ...EARNINGS.slice(0, 1)],
+                })
+            )
+        );
+
+        expect(item.earnings.map(row => row.label)).toEqual(['오라클 (ORCL)']);
+    });
+
+    it('v3가 아닌 옛 스냅샷에 남은 실적·발언 필드는 싣지 않는다', () => {
+        const stale = Object.assign(buildUsCloseSnapshotV2(), {
+            todayEarnings: EARNINGS,
+            remarks: REMARKS,
+        });
+
+        const item = buildMarketWrapMailItem(publishedArticle({}, stale));
+
+        expect({ earnings: item.earnings, remarks: item.remarks }).toEqual({
+            earnings: [],
+            remarks: [],
+        });
+    });
+
     it('옛 스냅샷(v1·v2)과 필드 없는 v3는 빈 배열이다', () => {
         const items = [
             publishedArticle({}, buildUsCloseSnapshotV3()),
