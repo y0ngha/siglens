@@ -1,0 +1,24 @@
+{
+    "tool": "get_market_issue",
+    "case": "invalid-args-bad-slug",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "slug": "Not A Slug"
+    },
+    "agent": {
+        "result": {
+            "error": "invalid_args"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "error": "invalid_args"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

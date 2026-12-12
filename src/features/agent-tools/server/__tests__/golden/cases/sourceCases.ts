@@ -9,6 +9,7 @@ import {
     congressTrades,
     filingBody,
     guideCatalog,
+    guideCatalogWithMacro,
     macroDaily,
     macroQuote,
     optionsSnapshot,
@@ -458,6 +459,22 @@ export const guideCases: GoldenCase[] = [
         now: CLOCKS.weekend,
         args: { query: '피보나치 되돌림' },
         arrange: () => fakes.loadGuideCatalog.mockResolvedValue(guideCatalog()),
+    },
+    {
+        tool: 'get_guide',
+        name: 'macro-generated-explainer-definition-query',
+        now: CLOCKS.report,
+        args: { query: 'CPI 뜻' },
+        arrange: () =>
+            fakes.loadGuideCatalog.mockResolvedValue(guideCatalogWithMacro()),
+    },
+    {
+        tool: 'get_guide',
+        name: 'macro-noindex-explainer-not-offered',
+        now: CLOCKS.report,
+        args: { query: 'PPI가 뭐야?' },
+        arrange: () =>
+            fakes.loadGuideCatalog.mockResolvedValue(guideCatalogWithMacro()),
     },
     {
         tool: 'get_guide',

@@ -1,0 +1,60 @@
+{
+    "tool": "get_market_issue",
+    "case": "slug-without-reaction-or-explainer-notes",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "slug": "fed-rate-hike-fears-20261209"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "mode": "slug",
+            "issue": {
+                "slug": "fed-rate-hike-fears-20261209",
+                "market": "us",
+                "title": "연준 금리 인상 우려가 커졌어요",
+                "summary": "연준 위원들이 금리 인상 가능성을 언급했어요.\n국채 금리가 오르고 지수 선물은 내렸어요.",
+                "stage": "escalate",
+                "status": "published",
+                "topic": "monetary_policy",
+                "firstSeen": "2026-12-10T13:20:00.000Z",
+                "lastSeen": "2026-12-10T20:00:00.000Z",
+                "url": "https://siglens.io/market/issues/fed-rate-hike-fears-20261209"
+            },
+            "notes": [
+                "issue.explainer is absent in this result: SIGLENS has no verified background write-up for this issue. If the question asks for background, answer from issue.summary only, say SIGLENS has no explainer for it, and link issue.url; never write the background from memory as if it were SIGLENS content.",
+                "issue.reaction is absent in this result: SIGLENS recorded no market reaction for this issue. If the question asks how the market reacted, say it was not recorded; never estimate one and never infer it from the index levels."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "mode": "slug",
+            "issue": {
+                "slug": "fed-rate-hike-fears-20261209",
+                "market": "us",
+                "title": "연준 금리 인상 우려가 커졌어요",
+                "summary": "연준 위원들이 금리 인상 가능성을 언급했어요.\n국채 금리가 오르고 지수 선물은 내렸어요.",
+                "stage": "escalate",
+                "status": "published",
+                "topic": "monetary_policy",
+                "firstSeen": "2026-12-10T13:20:00.000Z",
+                "lastSeen": "2026-12-10T20:00:00.000Z",
+                "url": "https://siglens.io/market/issues/fed-rate-hike-fears-20261209"
+            },
+            "notes": [
+                "issue.explainer is absent in this result: SIGLENS has no verified background write-up for this issue. If the question asks for background, answer from issue.summary only, say SIGLENS has no explainer for it, and link issue.url; never write the background from memory as if it were SIGLENS content.",
+                "issue.reaction is absent in this result: SIGLENS recorded no market reaction for this issue. If the question asks how the market reacted, say it was not recorded; never estimate one and never infer it from the index levels."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

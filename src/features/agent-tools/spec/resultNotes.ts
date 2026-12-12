@@ -62,3 +62,33 @@ export const FUNDAMENTALS_RESULT_NOTES = {
     peUntrusted:
         'The P/E in this result is null: SIGLENS returned no usable price-to-earnings figure. When the answer needs a P/E, say it is not available; never estimate it and never compute it from price and EPS yourself.',
 } as const;
+
+/**
+ * Result-note texts the executor attaches to a `get_market_report` result.
+ */
+export const MARKET_REPORT_RESULT_NOTES = {
+    /** `report.summary` is absent (the report was stored without a written narrative). */
+    summaryMissing:
+        'report.summary is absent in this result: this report was stored without its written summary. Answer only from the figures it carries, say the written summary is not available, and link report.url; never write a summary or a cause of your own.',
+    /** The snapshot lists items it could not collect (`missing`). `items` are those names. */
+    itemsMissing: (items: readonly string[]): string =>
+        `This report could not collect: ${items.join(', ')}. If the question asks about one of them, say this report does not carry it; never fill it in from memory and never read its absence as zero or none.`,
+    /** Tables left out of this result to keep it within the size limit. `items` are those names. */
+    itemsOmitted: (items: readonly string[]): string =>
+        `To keep this result short, these tables were left out: ${items.join(', ')}. They exist in the report; if the question asks about one, say it is not in this result and link report.url; never read the absence as none or zero.`,
+    /** Lists cut to their first entries to keep the result short. `items` are `table.list` names (or `released`). */
+    listsShortened: (items: readonly string[]): string =>
+        `To keep this result short, these lists carry only their first entries: ${items.join(', ')}. The report has more; never present them as the complete list or count them as the total, and for the rest say it is not in this result and link report.url.`,
+} as const;
+
+/**
+ * Result-note texts the executor attaches to a `get_market_issue` result for a single issue.
+ */
+export const MARKET_ISSUE_RESULT_NOTES = {
+    /** `issue.explainer` is absent. */
+    explainerAbsent:
+        'issue.explainer is absent in this result: SIGLENS has no verified background write-up for this issue. If the question asks for background, answer from issue.summary only, say SIGLENS has no explainer for it, and link issue.url; never write the background from memory as if it were SIGLENS content.',
+    /** `issue.reaction` is absent (empty list). */
+    reactionAbsent:
+        'issue.reaction is absent in this result: SIGLENS recorded no market reaction for this issue. If the question asks how the market reacted, say it was not recorded; never estimate one and never infer it from the index levels.',
+} as const;

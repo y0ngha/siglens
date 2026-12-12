@@ -14,6 +14,8 @@ import {
     SIGLENS_AGENT_TOOL_SET,
 } from '@/features/agent-tools/spec/agentToolSet';
 import { GET_MARKET_EXPECTATIONS_SPEC } from '@/features/agent-tools/spec/getMarketExpectations';
+import { GET_MARKET_ISSUE_SPEC } from '@/features/agent-tools/spec/getMarketIssue';
+import { GET_MARKET_REPORT_SPEC } from '@/features/agent-tools/spec/getMarketReport';
 import { SCAN_SYMBOLS_SPEC } from '@/features/agent-tools/spec/scanSymbols';
 import { WATCHLIST_ALERT_TOOLS } from '@/features/agent-tools/spec/watchlistAlertTools';
 import golden from './golden/toolSetPromptHashes.json';
@@ -30,8 +32,8 @@ import golden from './golden/toolSetPromptHashes.json';
  * 로 현재 모음에서 해시 파일을 다시 쓴다(그 diff가 곧 프롬프트 변경이다). 변수가 없으면 쓰지 않는다.
  *
  * 칸: 4 로케일 × 게스트/회원 × 보유 종목 유/무 × 가용 목록. 가용 목록은 core 도구 24개 기준 27개
- * (전부, 하나씩 뺀 24개, E2E 목록, 공개 API 목록)와 siglens 목록 32개(siglens 도구 27개 전부, 하나씩 뺀 27개,
- * 실제 E2E fake 목록, 실제 공개 API 목록, 검색 키 없음, X 키 없음)를 더한 59개다. core 출신 24개는
+ * (전부, 하나씩 뺀 24개, E2E 목록, 공개 API 목록)와 siglens 목록 35개(siglens 도구 30개 전부, 하나씩 뺀 30개,
+ * 실제 E2E fake 목록, 실제 공개 API 목록, 검색 키 없음, X 키 없음)를 더한 62개다. core 출신 24개는
  * 관심종목·알림 도구를 뺀 모음 순서 그대로다.
  */
 
@@ -58,11 +60,17 @@ const SCAN_NAMES: readonly string[] = [SCAN_SYMBOLS_SPEC.name];
 const EXPECTATIONS_NAMES: readonly string[] = [
     GET_MARKET_EXPECTATIONS_SPEC.name,
 ];
+/** 시장 글·이슈 도구도 siglens가 소유한다(core 출신 목록 밖). */
+const MARKET_CONTENT_NAMES: readonly string[] = [
+    GET_MARKET_REPORT_SPEC.name,
+    GET_MARKET_ISSUE_SPEC.name,
+];
 const CORE_NAMES: readonly string[] = SIGLENS_NAMES.filter(
     name =>
         !WATCHLIST_NAMES.includes(name) &&
         !SCAN_NAMES.includes(name) &&
-        !EXPECTATIONS_NAMES.includes(name)
+        !EXPECTATIONS_NAMES.includes(name) &&
+        !MARKET_CONTENT_NAMES.includes(name)
 );
 const without = (names: readonly string[], ...removed: string[]) =>
     names.filter(name => !removed.includes(name));
@@ -96,7 +104,9 @@ const SIGLENS_PUBLIC_API_NAMES = without(
     'get_my_watchlist',
     'propose_price_alert',
     'scan_symbols',
-    'get_market_expectations'
+    'get_market_expectations',
+    'get_market_report',
+    'get_market_issue'
 );
 
 const AVAILABILITY_SETS: ReadonlyArray<readonly [string, readonly string[]]> = [
@@ -129,7 +139,7 @@ const AVAILABILITY_SETS: ReadonlyArray<readonly [string, readonly string[]]> = [
             'run_fresh_analysis'
         ),
     ],
-    // siglens 모음의 28개.
+    // siglens 모음의 30개.
     ['siglens:all', SIGLENS_NAMES],
     ...SIGLENS_NAMES.map((name): readonly [string, readonly string[]] => [
         `siglens:minus:${name}`,
@@ -230,9 +240,9 @@ describe('SIGLENS_AGENT_TOOL_SET 프롬프트·명세 바이트 게이트', () =
         }
     );
 
-    it('칸은 960개(core 24개 기준 432 + siglens 528)이고 고정 해시 파일과 키가 정확히 같다', () => {
-        expect(CELLS).toHaveLength(960);
-        expect(new Set(CELLS.map(cell => cell.key)).size).toBe(960);
+    it('칸은 992개(core 24개 기준 432 + siglens 560)이고 고정 해시 파일과 키가 정확히 같다', () => {
+        expect(CELLS).toHaveLength(992);
+        expect(new Set(CELLS.map(cell => cell.key)).size).toBe(992);
         expect(Object.keys(golden.prompts).toSorted()).toEqual(
             CELLS.map(cell => cell.key).toSorted()
         );
@@ -261,12 +271,13 @@ describe('SIGLENS_AGENT_TOOL_SET 프롬프트·명세 바이트 게이트', () =
 });
 
 describe('SIGLENS_AGENT_TOOL_SET 루프 필드', () => {
-    it('도구 순서는 core 출신 24개 뒤에 스캔, 시장 기대, 관심종목·가격대 알림 도구를 붙인 것이다', () => {
+    it('도구 순서는 core 출신 24개 뒤에 스캔, 시장 기대, 시장 글·이슈, 관심종목·가격대 알림 도구를 붙인 것이다', () => {
         expect(CORE_NAMES).toHaveLength(24);
         expect(SIGLENS_NAMES).toEqual([
             ...CORE_NAMES,
             ...SCAN_NAMES,
             ...EXPECTATIONS_NAMES,
+            ...MARKET_CONTENT_NAMES,
             ...WATCHLIST_NAMES,
         ]);
     });

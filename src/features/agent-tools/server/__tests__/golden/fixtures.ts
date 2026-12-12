@@ -386,6 +386,41 @@ function longGuideBody(topic: string, paragraphs: number): string {
     ).join('\n\n');
 }
 
+/**
+ * 생성 해설(`macro` 분류, `origin: generated`)이 든 카탈로그: 시드 항목 전부에 감사를 통과한 CPI·FOMC 해설과 SEO 점검에 걸려
+ * noindex가 된 PPI 해설을 더한다. `get_guide`가 거시 용어 질의에 생성 해설을 찾고 noindex 해설은 권하지 않는지 고정한다.
+ */
+export function guideCatalogWithMacro(): { entries: GuideEntry[] } {
+    const seeded = guideCatalog().entries;
+    return {
+        entries: [
+            ...seeded,
+            guideEntry({
+                slug: 'cpi',
+                category: 'macro',
+                title: '소비자물가지수(CPI)',
+                aliases: ['소비자물가지수', 'CPI', '미국 CPI'],
+                summary:
+                    '소비자가 사는 물건과 서비스의 평균 가격 변화를 재는 지표예요.',
+                bodyMd: longGuideBody('CPI', 3),
+                origin: 'generated',
+                publishedAt: '2026-12-05T01:00:00.000Z',
+            }),
+            guideEntry({
+                slug: 'ppi',
+                category: 'macro',
+                title: '생산자물가지수(PPI)',
+                aliases: ['생산자물가지수', 'PPI'],
+                summary: '기업이 파는 물건의 가격 변화를 재는 지표예요.',
+                bodyMd: longGuideBody('PPI', 2),
+                origin: 'generated',
+                indexable: false,
+                publishedAt: '2026-12-05T02:00:00.000Z',
+            }),
+        ],
+    };
+}
+
 export function guideCatalog(): { entries: GuideEntry[] } {
     return {
         entries: [

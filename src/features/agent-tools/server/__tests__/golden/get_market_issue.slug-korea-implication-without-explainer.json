@@ -1,0 +1,152 @@
+{
+    "tool": "get_market_issue",
+    "case": "slug-korea-implication-without-explainer",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "slug": "us-market-structure-20261208"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "mode": "slug",
+            "issue": {
+                "slug": "us-market-structure-20261208",
+                "market": "us",
+                "title": "미국 증시 거래 시간 확대 논의가 나왔어요",
+                "summary": "거래소가 거래 시간을 늘리는 방안을 검토한다고 알려졌어요.",
+                "stage": "start",
+                "status": "published",
+                "topic": "market_structure",
+                "firstSeen": "2026-12-10T13:20:00.000Z",
+                "lastSeen": "2026-12-10T15:40:00.000Z",
+                "url": "https://siglens.io/market/issues/us-market-structure-20261208",
+                "reaction": [
+                    {
+                        "metric": "S&P 500 선물",
+                        "change": "-0.9%"
+                    },
+                    {
+                        "metric": "VIX",
+                        "change": "+11.0%"
+                    },
+                    {
+                        "metric": "미국 10년물 금리",
+                        "change": "+8bp"
+                    }
+                ],
+                "koreaImplication": "한국 투자자가 밤에 미국 주식을 거래할 수 있는 시간이 늘 수 있어요.",
+                "articles": [
+                    {
+                        "outlet": "Schwab Network",
+                        "title": "도매 물가 관련 기사 제목 7번",
+                        "publishedAt": "2026-12-10T15:20:00.000Z",
+                        "url": "https://example.com/news/7"
+                    },
+                    {
+                        "outlet": "New York Post",
+                        "title": "도매 물가 관련 기사 제목 6번",
+                        "publishedAt": "2026-12-10T15:00:00.000Z",
+                        "url": "https://example.com/news/6"
+                    },
+                    {
+                        "outlet": "CNBC Television",
+                        "title": "도매 물가 관련 기사 제목 5번",
+                        "publishedAt": "2026-12-10T14:40:00.000Z",
+                        "url": "https://example.com/news/5"
+                    },
+                    {
+                        "outlet": "Reuters",
+                        "title": "도매 물가 관련 기사 제목 4번",
+                        "publishedAt": "2026-12-10T14:20:00.000Z",
+                        "url": "https://example.com/news/4"
+                    },
+                    {
+                        "outlet": "Schwab Network",
+                        "title": "도매 물가 관련 기사 제목 3번",
+                        "publishedAt": "2026-12-10T14:00:00.000Z",
+                        "url": "https://example.com/news/3"
+                    }
+                ]
+            },
+            "notes": [
+                "issue.explainer is absent in this result: SIGLENS has no verified background write-up for this issue. If the question asks for background, answer from issue.summary only, say SIGLENS has no explainer for it, and link issue.url; never write the background from memory as if it were SIGLENS content."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "mode": "slug",
+            "issue": {
+                "slug": "us-market-structure-20261208",
+                "market": "us",
+                "title": "미국 증시 거래 시간 확대 논의가 나왔어요",
+                "summary": "거래소가 거래 시간을 늘리는 방안을 검토한다고 알려졌어요.",
+                "stage": "start",
+                "status": "published",
+                "topic": "market_structure",
+                "firstSeen": "2026-12-10T13:20:00.000Z",
+                "lastSeen": "2026-12-10T15:40:00.000Z",
+                "url": "https://siglens.io/market/issues/us-market-structure-20261208",
+                "reaction": [
+                    {
+                        "metric": "S&P 500 선물",
+                        "change": "-0.9%"
+                    },
+                    {
+                        "metric": "VIX",
+                        "change": "+11.0%"
+                    },
+                    {
+                        "metric": "미국 10년물 금리",
+                        "change": "+8bp"
+                    }
+                ],
+                "koreaImplication": "한국 투자자가 밤에 미국 주식을 거래할 수 있는 시간이 늘 수 있어요.",
+                "articles": [
+                    {
+                        "outlet": "Schwab Network",
+                        "title": "도매 물가 관련 기사 제목 7번",
+                        "publishedAt": "2026-12-10T15:20:00.000Z",
+                        "url": "https://example.com/news/7"
+                    },
+                    {
+                        "outlet": "New York Post",
+                        "title": "도매 물가 관련 기사 제목 6번",
+                        "publishedAt": "2026-12-10T15:00:00.000Z",
+                        "url": "https://example.com/news/6"
+                    },
+                    {
+                        "outlet": "CNBC Television",
+                        "title": "도매 물가 관련 기사 제목 5번",
+                        "publishedAt": "2026-12-10T14:40:00.000Z",
+                        "url": "https://example.com/news/5"
+                    },
+                    {
+                        "outlet": "Reuters",
+                        "title": "도매 물가 관련 기사 제목 4번",
+                        "publishedAt": "2026-12-10T14:20:00.000Z",
+                        "url": "https://example.com/news/4"
+                    },
+                    {
+                        "outlet": "Schwab Network",
+                        "title": "도매 물가 관련 기사 제목 3번",
+                        "publishedAt": "2026-12-10T14:00:00.000Z",
+                        "url": "https://example.com/news/3"
+                    }
+                ]
+            },
+            "notes": [
+                "issue.explainer is absent in this result: SIGLENS has no verified background write-up for this issue. If the question asks for background, answer from issue.summary only, say SIGLENS has no explainer for it, and link issue.url; never write the background from memory as if it were SIGLENS content."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

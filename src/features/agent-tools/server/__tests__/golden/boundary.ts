@@ -310,13 +310,39 @@ export const fakes = {
     peekBriefingStatic: vi.fn(async () => null as unknown),
     /** 시장 개요의 `activeIssues`·`latestArticle`이 읽는 사이트 안 콘텐츠. 기본은 이슈 없음·글 없음. */
     loadActiveIssuesStatic: vi.fn(
-        async () => ({ status: 'found', value: [] }) as unknown
+        async (_market: string) => ({ status: 'found', value: [] }) as unknown
     ),
     loadRecentMarketArticlesStatic: vi.fn(
         async () => ({ status: 'missing' }) as unknown
     ),
     loadRecentPreopenArticlesStatic: vi.fn(
         async () => ({ status: 'missing' }) as unknown
+    ),
+    /** `get_market_report`가 읽는 시장 글: 시장·종류별 최근 목록과 날짜별 글 한 건. 기본은 글 없음. */
+    loadRecentKrArticlesStatic: vi.fn(
+        async () => ({ status: 'missing' }) as unknown
+    ),
+    loadRecentKrPreopenArticlesStatic: vi.fn(
+        async () => ({ status: 'missing' }) as unknown
+    ),
+    loadMarketArticleStatic: vi.fn(
+        async (_sessionDate: string) => ({ status: 'missing' }) as unknown
+    ),
+    loadMarketPreopenArticleStatic: vi.fn(
+        async (_sessionDate: string) => ({ status: 'missing' }) as unknown
+    ),
+    loadKrMarketArticleStatic: vi.fn(
+        async (_sessionDate: string) => ({ status: 'missing' }) as unknown
+    ),
+    loadKrMarketPreopenArticleStatic: vi.fn(
+        async (_sessionDate: string) => ({ status: 'missing' }) as unknown
+    ),
+    /** `get_market_issue`가 읽는 이슈: 슬러그별 페이지와 시장별 공개 목록. 기본은 이슈 없음. */
+    loadIssuePageStatic: vi.fn(
+        async (_slug: string) => ({ status: 'missing' }) as unknown
+    ),
+    loadPublicIssueListStatic: vi.fn(
+        async (_market: string) => ({ status: 'found', value: [] }) as unknown
     ),
     getMarketSummaryStatic: vi.fn(async () => null as unknown),
     getSectorSignalsStatic: vi.fn(async () => null as unknown),
@@ -512,12 +538,23 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         },
         '@/entities/market-issue/api/marketIssueStaticCache': {
             loadActiveIssuesStatic: fakes.loadActiveIssuesStatic,
+            loadIssuePageStatic: fakes.loadIssuePageStatic,
+            loadPublicIssueListStatic: fakes.loadPublicIssueListStatic,
         },
         '@/entities/market-article/api/marketArticleStaticCache': {
             loadRecentMarketArticlesStatic:
                 fakes.loadRecentMarketArticlesStatic,
             loadRecentPreopenArticlesStatic:
                 fakes.loadRecentPreopenArticlesStatic,
+            loadRecentKrArticlesStatic: fakes.loadRecentKrArticlesStatic,
+            loadRecentKrPreopenArticlesStatic:
+                fakes.loadRecentKrPreopenArticlesStatic,
+            loadMarketArticleStatic: fakes.loadMarketArticleStatic,
+            loadMarketPreopenArticleStatic:
+                fakes.loadMarketPreopenArticleStatic,
+            loadKrMarketArticleStatic: fakes.loadKrMarketArticleStatic,
+            loadKrMarketPreopenArticleStatic:
+                fakes.loadKrMarketPreopenArticleStatic,
         },
         '@/entities/market-summary/api/briefingStaticCache': {
             peekBriefingStatic: fakes.peekBriefingStatic,

@@ -183,9 +183,21 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   `get_market_expectations` enum and its description (Deribit, OKX and
  *   Binance terms do not allow publishing DVOL or funding rates). The tool
  *   specs shrink; both budgets are unchanged.
+ * - 2026-12-12 (toolset 2026-12-12.2): the `get_market_report` and
+ *   `get_market_issue` tools, their two routing rows, the result-note
+ *   pointers, a macro-term clause on the `get_guide` row and the
+ *   market-overview row's summary-link and report-handoff clause (system
+ *   prompt -> 63,418 chars; tool specs -> about 86,050 chars of JSON; longest
+ *   description unchanged). Both new descriptions were trimmed after review
+ *   round 1. Why raise rather than cut existing text: before this the agent
+ *   saw only the latest article's title and three one-line issue summaries,
+ *   so it could not answer "how did the US close go", "yesterday's Korean
+ *   pre-open" or "the rate-hike issue in detail" from SIGLENS content at
+ *   all. System prompt budget 62,500 -> 64,000 (about 580 chars of
+ *   headroom), tool specs 82,350 -> 87,000 (about 900).
  */
-const SYSTEM_PROMPT_CHAR_BUDGET = 62_500;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 82_350;
+const SYSTEM_PROMPT_CHAR_BUDGET = 64_000;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 87_000;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_000;
 const FLOOR_SLACK = 2_000;
 

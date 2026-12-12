@@ -1,5 +1,7 @@
 import type { AgentRoutingRow } from '@y0ngha/siglens-core';
 import { GET_MARKET_EXPECTATIONS_ROUTING_ROW } from './getMarketExpectations';
+import { GET_MARKET_ISSUE_ROUTING_ROW } from './getMarketIssue';
+import { GET_MARKET_REPORT_ROUTING_ROW } from './getMarketReport';
 import {
     SWING_THRESHOLD_GUIDE,
     SWING_TRIGGER_EXAMPLES,
@@ -98,7 +100,7 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     },
     {
         requires: ['get_guide'],
-        text: 'What a pattern, candlestick, indicator or strategy is, or how to read or check it on a chart, with no symbol in question ("RSI가 뭐야", "RSI 어떻게 봐", "what is a double bottom") → get_guide, and link the guide url it returns. When a symbol is also named, add the per-symbol rows for that symbol.',
+        text: 'What a pattern, candlestick, indicator or strategy is, or how to read or check it on a chart, or what a macro or economic term means (CPI, PCE, 점도표, FOMC, 실업률), with no symbol in question ("RSI가 뭐야", "RSI 어떻게 봐", "CPI 뜻이 뭐야", "what is a double bottom") → get_guide, and link the guide url it returns. When a symbol is also named, add the per-symbol rows for that symbol.',
     },
     {
         requires: ['get_quote'],
@@ -215,7 +217,8 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     },
     {
         requires: ['get_market_overview'],
-        text: 'Overall market mood, fear & greed, index levels (S&P 500, Nasdaq, KOSPI) or a sector → get_market_overview.',
+        text: available =>
+            `Overall market mood, fear & greed, index levels (S&P 500, Nasdaq, KOSPI) or a sector, and a general "오늘 시장 요약해줘" → get_market_overview. Link the \`latestArticle\` or issue url it returns when summarising.${available.has('get_market_report') ? ' A recap of a finished session (장 마감 어땠어) is the get_market_report row.' : ''}`,
     },
     {
         // A second row with the same `requires` as the market-mood row above —
@@ -327,5 +330,7 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     },
     ...WATCHLIST_ALERT_ROUTING_ROWS,
     GET_MARKET_EXPECTATIONS_ROUTING_ROW,
+    GET_MARKET_REPORT_ROUTING_ROW,
+    GET_MARKET_ISSUE_ROUTING_ROW,
     OUT_OF_SCOPE_ROW,
 ];

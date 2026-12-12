@@ -92,6 +92,14 @@ const scanSymbols = vi.hoisted(() => vi.fn());
 vi.mock('@/features/agent-tools/server/tools/scanSymbols', () => ({
     scanSymbolsTool: scanSymbols,
 }));
+const getMarketReport = vi.hoisted(() => vi.fn());
+vi.mock('@/features/agent-tools/server/tools/getMarketReport', () => ({
+    getMarketReportTool: getMarketReport,
+}));
+const getMarketIssue = vi.hoisted(() => vi.fn());
+vi.mock('@/features/agent-tools/server/tools/getMarketIssue', () => ({
+    getMarketIssueTool: getMarketIssue,
+}));
 const e2eState = vi.hoisted(() => ({ on: false }));
 const naverState = vi.hoisted(() => ({ creds: false }));
 vi.mock('@/shared/api/naver/naverSearch', () => ({
@@ -154,7 +162,7 @@ describe('tool registry', () => {
         vi.unstubAllEnvs();
     });
 
-    it('가용 툴 26종(web_search·get_x_posts는 키 있을 때만, propose_price_alert는 공개돼 있을 때만)', () => {
+    it('가용 툴 28종(web_search·get_x_posts는 키 있을 때만, propose_price_alert는 공개돼 있을 때만)', () => {
         expect([...availableToolNames()].sort()).toEqual([
             'get_analyst_views',
             'get_bars_indicators',
@@ -168,7 +176,9 @@ describe('tool registry', () => {
             'get_investor_flows',
             'get_macro_quotes',
             'get_market_expectations',
+            'get_market_issue',
             'get_market_overview',
+            'get_market_report',
             'get_my_portfolio',
             'get_my_watchlist',
             'get_news',
@@ -780,6 +790,41 @@ describe('tool registry', () => {
         );
         expect(await call()).toMatchObject({ truncated: true });
     });
+
+    it.each([
+        {
+            name: 'get_market_report',
+            tool: getMarketReport,
+            args: { market: 'us' },
+        },
+        {
+            name: 'get_market_issue',
+            tool: getMarketIssue,
+            args: { slug: 'fed-rate' },
+        },
+    ])(
+        '$name은 종합 도구 상한(aggregate) 한도 — 4,000자 초과·한도 이내는 온전히, 초과는 절단된다',
+        async ({ name, tool, args }) => {
+            const sized = (n: number) => ({
+                a: 'x'.repeat(n - '{"a":""}'.length),
+            });
+            const exec = createToolExecutor({
+                analysisModel: 'deepseek-v4.1-flash',
+            });
+            const midSize = Math.floor(
+                (TOOL_RESULT_MAX_CHARS + AGGREGATE_RESULT_MAX_CHARS) / 2
+            );
+            tool.mockResolvedValueOnce(sized(midSize));
+            const mid = await exec(name, args, makeCtx());
+            expect(mid).not.toHaveProperty('truncated');
+            expect(JSON.stringify(mid).length).toBe(midSize);
+
+            tool.mockResolvedValueOnce(sized(AGGREGATE_RESULT_MAX_CHARS + 500));
+            expect(await exec(name, args, makeCtx())).toMatchObject({
+                truncated: true,
+            });
+        }
+    );
 
     it('get_macro_quotes는 MACRO_QUOTES_RESULT_MAX_CHARS 한도 — 4,000자 초과·한도 이내는 온전히, 초과는 절단된다', async () => {
         const sized = (n: number) => ({ a: 'x'.repeat(n - '{"a":""}'.length) });

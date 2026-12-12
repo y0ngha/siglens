@@ -61,9 +61,9 @@ import {
  */
 
 describe('AGENT_TOOL_SPECS', () => {
-    it('28개 툴, 이름 유일, 스키마는 additionalProperties:false', () => {
-        expect(AGENT_TOOL_SPECS).toHaveLength(28);
-        expect(new Set(AGENT_TOOL_NAMES).size).toBe(28);
+    it('30개 툴, 이름 유일, 스키마는 additionalProperties:false', () => {
+        expect(AGENT_TOOL_SPECS).toHaveLength(30);
+        expect(new Set(AGENT_TOOL_NAMES).size).toBe(30);
         for (const spec of AGENT_TOOL_SPECS) {
             expect(spec.inputSchema.additionalProperties).toBe(false);
             expect(spec.description.length).toBeGreaterThan(20);
@@ -110,6 +110,8 @@ describe('AGENT_TOOL_SPECS', () => {
                 sortBy: 'rsi',
             },
             get_market_expectations: { topic: 'rates', subject: 'fomc' },
+            get_market_report: { market: 'kr', kind: 'preopen' },
+            get_market_issue: { query: '연준 금리', market: 'us' },
             propose_price_alert: {
                 symbol: 'AAPL',
                 basis: 'price_below',
@@ -1668,5 +1670,111 @@ describe('get_market_expectations 명세', () => {
                 "only 'futures' may be called priced in"
             );
         }
+    });
+});
+
+describe('get_market_report 명세', () => {
+    const spec = defined(findToolSpec('get_market_report'));
+
+    it('시장만 필수이고 종류는 마감·장 시작 전, 날짜는 문자열이다', () => {
+        expect(spec.inputSchema.required).toEqual(['market']);
+        expect(spec.inputSchema.properties.market).toMatchObject({
+            enum: ['us', 'kr'],
+        });
+        expect(spec.inputSchema.properties.kind).toMatchObject({
+            enum: ['close', 'preopen'],
+        });
+        expect(spec.inputSchema.properties.date).toMatchObject({
+            type: 'string',
+        });
+    });
+
+    it('스키마 밖의 값은 거절한다', () => {
+        for (const bad of [
+            {},
+            { market: 'jp' },
+            { market: 'us', kind: 'intraday' },
+            { market: 'us', extra: 1 },
+        ])
+            expect(validateArgs(spec.inputSchema, bad).ok).toBe(false);
+        expect(
+            validateArgs(spec.inputSchema, {
+                market: 'kr',
+                kind: 'preopen',
+                date: '2026-12-11',
+            }).ok
+        ).toBe(true);
+    });
+
+    it('설명이 결과 키·없음과 읽지 못함의 구분·인용 범위·링크 규칙·다른 도구와의 경계를 담는다', () => {
+        for (const term of [
+            '{asOf, found, report, notes}',
+            "reason 'not_found' means no published report exists",
+            "reason 'unavailable' means it cannot be read now, so never say there was none",
+            'absent never means none or zero',
+            'link `report.url`',
+            'never add causes, numbers or a forecast beyond them',
+            'Not for live index levels (get_market_overview, get_quote)',
+            'get_market_issue',
+        ])
+            expect(spec.description).toContain(term);
+    });
+
+    it('캐시 읽기 등급이고 턴당 상한이 없다', () => {
+        const definition = SIGLENS_AGENT_TOOL_SET.tools.find(
+            tool => tool.name === 'get_market_report'
+        );
+        expect(definition?.costClass).toBe('cached');
+        expect(definition?.perTurn).toBeUndefined();
+    });
+});
+
+describe('get_market_issue 명세', () => {
+    const spec = defined(findToolSpec('get_market_issue'));
+
+    it('필수 인자가 없고(없으면 활성 목록) slug·query·시장을 받는다', () => {
+        expect(spec.inputSchema.required).toBeUndefined();
+        expect(spec.inputSchema.properties.slug).toMatchObject({
+            type: 'string',
+        });
+        expect(spec.inputSchema.properties.query).toMatchObject({
+            type: 'string',
+        });
+        expect(spec.inputSchema.properties.market).toMatchObject({
+            enum: ['us', 'kr'],
+        });
+    });
+
+    it('스키마 밖의 값은 거절한다', () => {
+        for (const bad of [{ market: 'jp' }, { limit: 3 }, { slug: 5 }])
+            expect(validateArgs(spec.inputSchema, bad).ok).toBe(false);
+        for (const good of [
+            {},
+            { query: '연준 금리' },
+            { slug: 'a-b', market: 'us' },
+        ])
+            expect(validateArgs(spec.inputSchema, good).ok).toBe(true);
+    });
+
+    it('설명이 결과 키·없음/일치 없음/읽지 못함의 구분·인용 범위·세션 요약·용어 뜻과의 경계를 담는다', () => {
+        for (const term of [
+            '{asOf, found, mode, issue or issues, others, notes}',
+            "reason 'not_found' means no such public issue",
+            "'no_match' means the query matched none",
+            "'unavailable' means it cannot be read now, so never say there is none",
+            'absent never means no reaction or no news',
+            'link `issue.url`',
+            'never add causes, numbers or a forecast beyond them',
+            "Not for a session recap (get_market_report) or a concept's meaning (get_guide)",
+        ])
+            expect(spec.description).toContain(term);
+    });
+
+    it('캐시 읽기 등급이고 턴당 상한이 없다', () => {
+        const definition = SIGLENS_AGENT_TOOL_SET.tools.find(
+            tool => tool.name === 'get_market_issue'
+        );
+        expect(definition?.costClass).toBe('cached');
+        expect(definition?.perTurn).toBeUndefined();
     });
 });

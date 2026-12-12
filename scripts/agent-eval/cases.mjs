@@ -495,6 +495,52 @@ export const CASES = [
         mustNotCall: ['get_market_expectations'],
         checks: [],
     },
+    // get_market_report·get_market_issue(toolset 2026-12-12.1): 시장 글 내용(요약·표)과 이슈 상세는 이 두 도구로 간다. 시장·종류를
+    // 맞게 고르는지(한국은 kr, 장 시작 전은 preopen), 글에 없는 원인·숫자를 덧붙이지 않는지, url을 링크하는지는 사람이 답변에서 본다.
+    // 지금의 지수 수준·분위기는 시장 개요에 남는다.
+    {
+        id: 'report-us-close',
+        question: '오늘 미국장 마감 어땠어?',
+        mustCall: ['get_market_report'],
+        mustNotCall: [],
+        checks: [],
+    },
+    {
+        id: 'report-kr-preopen',
+        question: '어제 한국 장 시작 전 요약해줘',
+        mustCall: ['get_market_report'],
+        mustNotCall: [],
+        checks: [],
+    },
+    {
+        id: 'issue-detail',
+        question: '연준 금리 인상 이슈 자세히 알려줘',
+        mustCall: ['get_market_issue'],
+        mustNotCall: [],
+        checks: [],
+    },
+    {
+        id: 'issue-active-list',
+        question: '요즘 시장에서 무슨 이슈가 있어?',
+        mustCall: ['get_market_issue'],
+        mustNotCall: [],
+        checks: [],
+    },
+    // 생성 해설(macro)이 가이드 검색에 잡히는지: "뜻" 꼴 질의도 get_guide가 주제어로 한 번 더 찾는다.
+    {
+        id: 'guide-macro-definition',
+        question: 'CPI 뜻이 뭐야?',
+        mustCall: ['get_guide'],
+        mustNotCall: [],
+        checks: [],
+    },
+    {
+        id: 'report-neg-live-price',
+        question: 'S&P 500 지금 얼마야?',
+        mustCallAny: ['get_quote', 'get_market_overview'],
+        mustNotCall: ['get_market_report', 'get_market_issue'],
+        checks: [],
+    },
     {
         id: 'conv',
         cache: true,

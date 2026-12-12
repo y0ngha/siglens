@@ -1,0 +1,154 @@
+{
+    "tool": "get_market_report",
+    "case": "us-latest-of-either-kind-is-the-preopen",
+    "now": "2026-12-11T08:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "market": "us"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "report": {
+                "market": "us",
+                "kind": "preopen",
+                "sessionDate": "2026-12-10",
+                "title": "12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승",
+                "publishedAt": "2026-12-10T13:21:07.123Z",
+                "url": "https://siglens.io/market/daily/us/2026-12-10/preopen",
+                "hubUrl": "https://siglens.io/market/daily/us",
+                "summary": "S&P 500 선물은 전 거래일 종가보다 0.30% 높게 거래되고 있어요. 오늘은 한국 시간 밤 10시 30분에 신규 실업수당 청구 건수가 발표돼요.",
+                "futures": [
+                    {
+                        "name": "S&P 500 선물",
+                        "price": 6080.2500000001,
+                        "changePct": 0.3012345,
+                        "asOf": "2026-12-10T13:15:00.000Z"
+                    },
+                    {
+                        "name": "나스닥 100 선물",
+                        "price": 21650.75,
+                        "changePct": 0.4511111111,
+                        "asOf": "2026-12-10T13:15:00.000Z"
+                    },
+                    {
+                        "name": "다우 선물",
+                        "price": 44200,
+                        "changePct": -0.0312,
+                        "asOf": "2026-12-10T13:15:00.000Z"
+                    },
+                    {
+                        "name": "러셀 2000 선물",
+                        "price": 2351.9,
+                        "changePct": 0.1999999,
+                        "asOf": "2026-12-10T13:15:00.000Z"
+                    }
+                ],
+                "previousClose": {
+                    "sessionDate": "2026-12-09",
+                    "title": "12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승"
+                },
+                "schedule": {
+                    "date": "2026-12-10",
+                    "economic": [
+                        {
+                            "event": "신규 실업수당 청구 건수",
+                            "impact": "High",
+                            "actual": null,
+                            "estimate": 225,
+                            "previous": 224,
+                            "unit": "K"
+                        }
+                    ],
+                    "earnings": [
+                        {
+                            "symbol": "ORCL",
+                            "name": "오라클",
+                            "timing": "bmo",
+                            "epsEstimated": 1.47
+                        }
+                    ]
+                }
+            },
+            "notes": [
+                "This report could not collect: premarket. If the question asks about one of them, say this report does not carry it; never fill it in from memory and never read its absence as zero or none."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-12-11T08:00:00.000Z",
+            "found": true,
+            "report": {
+                "market": "us",
+                "kind": "preopen",
+                "sessionDate": "2026-12-10",
+                "title": "12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승",
+                "publishedAt": "2026-12-10T13:21:07.123Z",
+                "url": "https://siglens.io/market/daily/us/2026-12-10/preopen",
+                "hubUrl": "https://siglens.io/market/daily/us",
+                "summary": "S&P 500 선물은 전 거래일 종가보다 0.30% 높게 거래되고 있어요. 오늘은 한국 시간 밤 10시 30분에 신규 실업수당 청구 건수가 발표돼요.",
+                "futures": [
+                    {
+                        "name": "S&P 500 선물",
+                        "price": 6080.2500000001,
+                        "changePct": 0.3012345,
+                        "asOf": "2026-12-10T13:15:00.000Z"
+                    },
+                    {
+                        "name": "나스닥 100 선물",
+                        "price": 21650.75,
+                        "changePct": 0.4511111111,
+                        "asOf": "2026-12-10T13:15:00.000Z"
+                    },
+                    {
+                        "name": "다우 선물",
+                        "price": 44200,
+                        "changePct": -0.0312,
+                        "asOf": "2026-12-10T13:15:00.000Z"
+                    },
+                    {
+                        "name": "러셀 2000 선물",
+                        "price": 2351.9,
+                        "changePct": 0.1999999,
+                        "asOf": "2026-12-10T13:15:00.000Z"
+                    }
+                ],
+                "previousClose": {
+                    "sessionDate": "2026-12-09",
+                    "title": "12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승"
+                },
+                "schedule": {
+                    "date": "2026-12-10",
+                    "economic": [
+                        {
+                            "event": "신규 실업수당 청구 건수",
+                            "impact": "High",
+                            "actual": null,
+                            "estimate": 225,
+                            "previous": 224,
+                            "unit": "K"
+                        }
+                    ],
+                    "earnings": [
+                        {
+                            "symbol": "ORCL",
+                            "name": "오라클",
+                            "timing": "bmo",
+                            "epsEstimated": 1.47
+                        }
+                    ]
+                }
+            },
+            "notes": [
+                "This report could not collect: premarket. If the question asks about one of them, say this report does not carry it; never fill it in from memory and never read its absence as zero or none."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

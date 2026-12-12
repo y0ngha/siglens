@@ -4,6 +4,8 @@ import { API_KNOWN_MODELS } from '@/entities/siglens-api-key/lib/apiModels';
 import { availableToolNames } from '@/features/agent-tools/server/createToolExecutor';
 import { SIGLENS_AGENT_TOOL_SET } from '@/features/agent-tools/spec/agentToolSet';
 import { GET_MARKET_EXPECTATIONS_TOOL } from '@/features/agent-tools/spec/getMarketExpectations';
+import { GET_MARKET_ISSUE_TOOL } from '@/features/agent-tools/spec/getMarketIssue';
+import { GET_MARKET_REPORT_TOOL } from '@/features/agent-tools/spec/getMarketReport';
 import { SCAN_SYMBOLS_TOOL } from '@/features/agent-tools/spec/scanSymbols';
 import {
     GET_MY_WATCHLIST_TOOL,
@@ -88,6 +90,10 @@ import { CHART_DATA_TOOL_SPEC } from './chartDataToolSpec';
  *   API 계약으로 고정하기도 이르다. 같은 이유로 `get_market_overview`·`get_economy`의 `outlook` 필드도 실행기를
  *   `allowUnofficialSources: false`로 만든 공개 경로에서는 `null`이다(`readOutlookField`). SiglensAI 에이전트에서만 쓴다.
  *
+ * `get_market_report`·`get_market_issue`(2026-12): **공개 API에서 제외**한다. 두 도구는 SIGLENS가 발행한 시장 글과 이슈 페이지를
+ *   읽기만 하고 LLM·외부 호출이 없지만(정적 캐시 로더), 글의 표 스냅샷은 FMP·Yahoo 시세와 네이버 증권 매매동향을 담고 있어 그대로
+ *   제3자에게 내보내면 재배포가 된다. 이슈 결과는 외부 매체 기사 링크와 AI가 쓴 해설을 함께 싣는다. SiglensAI 에이전트에서만 쓴다.
+ *
  * 나머지 도구의 감사: LLM 호출이 없다.
  * - `get_cached_analysis`·`get_market_overview`·`get_economy`의 AI 산출물은 `peek*`(읽기 전용 캐시/DB)만
  *   읽고 생성하지 않는다.
@@ -117,6 +123,8 @@ export const PUBLIC_API_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
     PROPOSE_PRICE_ALERT_TOOL,
     SCAN_SYMBOLS_TOOL,
     GET_MARKET_EXPECTATIONS_TOOL,
+    GET_MARKET_REPORT_TOOL,
+    GET_MARKET_ISSUE_TOOL,
 ]);
 
 /** BYOK 분석 생성 도구. 에이전트 스펙에서 `model` 인자와 API 전용 설명을 덧붙여 내보낸다. */

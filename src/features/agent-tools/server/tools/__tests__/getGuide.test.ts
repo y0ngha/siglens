@@ -103,6 +103,61 @@ describe('getGuideTool', () => {
         });
     });
 
+    it.each([
+        'CPI 뜻',
+        'CPI가 뭐야?',
+        'CPI의 의미',
+        'what is CPI',
+        'CPI meaning',
+    ])(
+        '정의 꼴 질의 "%s"도 주제어로 한 번 더 찾아 macro 해설을 돌려주고, 못 찾은 질의로 기록하지 않는다',
+        async query => {
+            const generated = entry({
+                slug: 'cpi',
+                category: 'macro',
+                title: '소비자물가지수(CPI)',
+                aliases: ['소비자물가지수', 'CPI'],
+                summary: '소비자 물가의 평균 변화',
+                origin: 'generated',
+                publishedAt: '2026-12-05T00:00:00.000Z',
+            });
+            loadGuideCatalog.mockResolvedValue({
+                entries: [entry({}), generated],
+            });
+
+            const result = await getGuideTool({ query }, ctx(), rt);
+
+            expect(result).toMatchObject({
+                found: true,
+                best: {
+                    category: 'macro',
+                    url: 'https://siglens.io/guide/macro/cpi',
+                },
+            });
+            expect(recordMiss).not.toHaveBeenCalled();
+        }
+    );
+
+    it('색인 대상이 아닌 생성 해설(SEO 점검에 걸린 noindex)은 링크로 권하지 않는다', async () => {
+        loadGuideCatalog.mockResolvedValue({
+            entries: [
+                entry({}),
+                entry({
+                    slug: 'ppi',
+                    category: 'macro',
+                    title: '생산자물가지수(PPI)',
+                    aliases: ['PPI'],
+                    origin: 'generated',
+                    indexable: false,
+                }),
+            ],
+        });
+
+        const result = await getGuideTool({ query: 'PPI 뜻' }, ctx(), rt);
+
+        expect(result).toMatchObject({ found: false, others: [] });
+    });
+
     it('일치가 없으면 found:false', async () => {
         loadGuideCatalog.mockResolvedValue({ entries: [entry({})] });
         const result = await getGuideTool({ query: '없는개념' }, ctx(), rt);
@@ -327,6 +382,14 @@ describe('howtoTopic', () => {
         ['골든크로스를 확인하는법', '골든크로스'],
         ['RSI 어떻게 보는 법', 'RSI'],
         ['how to read RSI', 'RSI'],
+        ['CPI 뜻', 'CPI'],
+        ['CPI의 의미', 'CPI'],
+        ['CPI가 뭐야', 'CPI'],
+        ['CPI가 뭐야?', 'CPI'],
+        ['소비자물가지수란', '소비자물가지수'],
+        ['what is CPI', 'CPI'],
+        ['what does CPI mean', 'CPI'],
+        ['CPI meaning', 'CPI'],
     ])('%s → %s', (query, topic) => {
         expect(howtoTopic(query)).toBe(topic);
     });
@@ -334,5 +397,6 @@ describe('howtoTopic', () => {
     it('꼬리가 없거나 주제어가 비면 null', () => {
         expect(howtoTopic('이중바닥')).toBeNull();
         expect(howtoTopic('보는 법')).toBeNull();
+        expect(howtoTopic('뜻')).toBeNull();
     });
 });
