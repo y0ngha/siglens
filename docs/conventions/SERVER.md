@@ -419,6 +419,17 @@ Without these, a mixed-case or unverified address bypasses the duplicate check o
 - ❌ The OAuth adapter passes the provider's raw `email` to `findByEmail` and inserts it as verified.
 - ✅ The adapter requires `email_verified === true`, normalizes the email once, and the repository normalizes again.
 
+<a id="SA-28"></a>
+
+#### SA-28 — A promise-returning function never throws synchronously
+
+A non-`async` function that returns a promise, or a `.then`/`.catch` chain started on a call that may throw before it
+returns, sends a sync throw past the caller's rejection handling. Make the function `async`, or start the chain with
+`Promise.resolve().then(() => call())` so every failure takes the rejection path.
+
+- ❌ `return load(id).then(parse)` where `load` can throw while building the request
+- ✅ `return Promise.resolve().then(() => load(id)).then(parse)`
+
 ---
 
 ## Concurrency, Batching & Background Work
