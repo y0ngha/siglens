@@ -2,8 +2,10 @@ const actions = vi.hoisted(() => ({
     add: vi.fn(),
     cancelAlert: vi.fn(),
     remove: vi.fn(),
+    option: vi.fn(),
     unsubscribe: vi.fn(),
     portfolio: vi.fn(),
+    selection: vi.fn(),
 }));
 vi.mock('@/entities/mail-alert/actions/cancelPriceAlertAction', () => ({
     cancelPriceAlertAction: actions.cancelAlert,
@@ -13,6 +15,9 @@ vi.mock('@/entities/mail-alert/actions/addMailAlertTopicAction', () => ({
 }));
 vi.mock('@/entities/mail-alert/actions/removeMailAlertTopicAction', () => ({
     removeMailAlertTopicAction: actions.remove,
+}));
+vi.mock('@/entities/mail-alert/actions/setSymbolAlertOptionAction', () => ({
+    setSymbolAlertOptionAction: actions.option,
 }));
 vi.mock('@/entities/mail-alert/actions/unsubscribeMailAlertAction', () => ({
     unsubscribeMailAlertAction: actions.unsubscribe,
@@ -24,7 +29,26 @@ vi.mock(
     })
 );
 
-import { render, screen, within } from '@testing-library/react';
+vi.mock(
+    '@/features/mail-alert/hooks/useMailAlertTopicSelection',
+    async importOriginal => {
+        const actual =
+            await importOriginal<
+                typeof import('@/features/mail-alert/hooks/useMailAlertTopicSelection')
+            >();
+        return {
+            ...actual,
+            useMailAlertTopicSelection: (
+                ...args: Parameters<typeof actual.useMailAlertTopicSelection>
+            ) => {
+                actions.selection(...args);
+                return actual.useMailAlertTopicSelection(...args);
+            },
+        };
+    }
+);
+
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { MailAlertTopic } from '@/entities/mail-alert/model';
 import { MailAlertManage } from '@/features/mail-alert/ui/MailAlertManage';
@@ -117,7 +141,8 @@ describe('MailAlertManage', () => {
         expect(
             screen.getByText('받는 주소: g***@example.com')
         ).toBeInTheDocument();
-        expect(screen.getAllByRole('switch')).toHaveLength(2);
+        // 종목 항목은 접힌 칸 안에 범주 스위치 다섯이 더 있다.
+        expect(screen.getAllByRole('switch')).toHaveLength(7);
         expect(topicSwitch(AAPL_LABEL)).toBeChecked();
         expect(topicSwitch(HUB_LABEL)).toBeChecked();
         expect(
@@ -459,7 +484,7 @@ describe('MailAlertManage', () => {
             expect(
                 await screen.findByText(/지금은 신청할 수 없어요/)
             ).toBeInTheDocument();
-            expect(screen.getAllByRole('switch')).toHaveLength(2);
+            expect(screen.getAllByRole('switch')).toHaveLength(7);
         });
 
         it('버튼 자리는 메일 속 #unsubscribe 링크가 가리키는 id를 가진다', () => {
@@ -683,5 +708,278 @@ describe('MailAlertManage', () => {
                 screen.queryByText(PRICE_ALERTS[0]?.label ?? '')
             ).not.toBeInTheDocument();
         });
+    });
+});
+
+describe('MailAlertManage 종목 알림 세부 선택', () => {
+    const NARROW: MailAlertTopic = {
+        kind: 'symbol',
+        symbol: 'AAPL',
+        categories: ['trend', 'bearish'],
+    };
+    const ZONES: MailAlertTopic = {
+        kind: 'symbol_fear_greed',
+        symbol: 'AAPL',
+        zones: ['FEAR', 'EXTREME_FEAR'],
+    };
+    const FG_LABEL = '애플 (AAPL) 공포 탐욕';
+    const categorySwitch = (name: string) =>
+        screen.getByRole('switch', { name });
+
+    it('저장된 범주만 켜진 모양으로 접힌 칸 안에 보이고, 접는 요약이 있다', () => {
+        show({ topics: [{ topic: NARROW, label: AAPL_LABEL }] });
+
+        expect(
+            screen.getByText(koMessage('features.mail-alert.optionsSummary'))
+        ).toBeInTheDocument();
+        expect(categorySwitch('추세가 바뀔 때')).toBeChecked();
+        expect(categorySwitch('지지선이나 저항선을 넘을 때')).not.toBeChecked();
+        expect(categorySwitch('매도 신호가 나올 때')).toBeChecked();
+        expect(categorySwitch('매수 신호가 나올 때')).not.toBeChecked();
+    });
+
+    it('범주를 켜면 그 범주 하나를 켜는 요청을 보낸다', async () => {
+        const user = userEvent.setup();
+        actions.option.mockResolvedValue({ status: 'saved' });
+        show({ topics: [{ topic: NARROW, label: AAPL_LABEL }] });
+
+        await user.click(categorySwitch('매수 신호가 나올 때'));
+
+        expect(actions.option).toHaveBeenCalledWith(
+            { symbol: 'AAPL', part: 'signals', value: 'bullish', on: true },
+            undefined
+        );
+        expect(
+            await screen.findByText(koMessage('features.mail-alert.turnedOn'))
+        ).toBeInTheDocument();
+        expect(categorySwitch('매수 신호가 나올 때')).toBeChecked();
+    });
+
+    it('저장이 실패하면 범주를 되돌리고 이유를 알린다', async () => {
+        const user = userEvent.setup();
+        actions.option.mockResolvedValue({ status: 'limit_reached' });
+        show({ topics: [{ topic: NARROW, label: AAPL_LABEL }] });
+
+        await user.click(categorySwitch('매수 신호가 나올 때'));
+
+        expect(
+            await screen.findByText(/받을 항목은 \d+개까지예요/)
+        ).toBeInTheDocument();
+        expect(categorySwitch('매수 신호가 나올 때')).not.toBeChecked();
+    });
+
+    it('범주를 모두 끄면 항목 스위치도 꺼진 모양이 되고 접힌 칸이 사라진다', async () => {
+        const user = userEvent.setup();
+        actions.option.mockResolvedValue({ status: 'saved' });
+        show({
+            topics: [
+                {
+                    topic: {
+                        kind: 'symbol',
+                        symbol: 'AAPL',
+                        categories: ['trend'],
+                    },
+                    label: AAPL_LABEL,
+                },
+            ],
+        });
+
+        await user.click(categorySwitch('추세가 바뀔 때'));
+
+        await waitFor(() => expect(topicSwitch(AAPL_LABEL)).not.toBeChecked());
+        expect(
+            screen.queryByText(koMessage('features.mail-alert.optionsSummary'))
+        ).not.toBeInTheDocument();
+    });
+
+    it('메일 속 링크로는 범주를 끌 수만 있고, 켜려 하면 서버를 부르지 않고 알린다', async () => {
+        const user = userEvent.setup();
+        actions.option.mockResolvedValue({ status: 'saved' });
+        show({
+            topics: [{ topic: NARROW, label: AAPL_LABEL }],
+            link: LINK,
+        });
+
+        await user.click(categorySwitch('매수 신호가 나올 때'));
+        expect(actions.option).not.toHaveBeenCalled();
+        expect(
+            await screen.findByText(
+                koMessage('features.mail-alert.linkOffOnly')
+            )
+        ).toBeInTheDocument();
+
+        await user.click(categorySwitch('추세가 바뀔 때'));
+        expect(actions.option).toHaveBeenCalledWith(
+            { symbol: 'AAPL', part: 'signals', value: 'trend', on: false },
+            LINK
+        );
+    });
+
+    it('공포 탐욕 항목은 저장된 구간이 고른 칩으로 보이고, 칩을 누르면 그 구간 하나를 켠다', async () => {
+        const user = userEvent.setup();
+        actions.option.mockResolvedValue({ status: 'saved' });
+        show({ topics: [{ topic: ZONES, label: FG_LABEL }] });
+
+        expect(screen.getByRole('button', { name: '공포' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+        expect(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.zoneExtremeGreed'),
+            })
+        ).toHaveAttribute('aria-pressed', 'false');
+
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.zoneExtremeGreed'),
+            })
+        );
+
+        expect(actions.option).toHaveBeenCalledWith(
+            {
+                symbol: 'AAPL',
+                part: 'fearGreed',
+                value: 'EXTREME_GREED',
+                on: true,
+            },
+            undefined
+        );
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', {
+                    name: koMessage('features.mail-alert.zoneExtremeGreed'),
+                })
+            ).toHaveAttribute('aria-pressed', 'true')
+        );
+    });
+
+    it('꺼 두었다가 다시 켠 종목 항목은 기본 선택(모든 범주)으로 돌아온다', async () => {
+        const user = userEvent.setup();
+        actions.remove.mockResolvedValue({ status: 'ok' });
+        actions.add.mockResolvedValue({
+            status: 'subscribed',
+            maskedEmail: 'g***@example.com',
+        });
+        show({ topics: [{ topic: NARROW, label: AAPL_LABEL }] });
+
+        await user.click(topicSwitch(AAPL_LABEL));
+        await screen.findByText(koMessage('features.mail-alert.turnedOff'));
+        await user.click(topicSwitch(AAPL_LABEL));
+
+        await waitFor(() => expect(topicSwitch(AAPL_LABEL)).toBeChecked());
+        expect(categorySwitch('매수 신호가 나올 때')).toBeChecked();
+        expect(categorySwitch('지지선이나 저항선을 넘을 때')).toBeChecked();
+    });
+});
+
+describe('MailAlertManage 종목 알림 세부 선택의 줄 동작', () => {
+    const NARROW: MailAlertTopic = {
+        kind: 'symbol',
+        symbol: 'AAPL',
+        categories: ['trend'],
+    };
+    const ZONES: MailAlertTopic = {
+        kind: 'symbol_fear_greed',
+        symbol: 'AAPL',
+        zones: ['FEAR'],
+    };
+    const FG_LABEL = '애플 (AAPL) 공포 탐욕';
+
+    it('종목 항목이 아닌 줄(신호별 새 종목)에는 받을 알림 칸이 없다', () => {
+        show({ topics: [{ topic: HUB, label: HUB_LABEL }] });
+
+        expect(
+            screen.queryByText(koMessage('features.mail-alert.optionsSummary'))
+        ).not.toBeInTheDocument();
+    });
+
+    it('세부 선택 상태는 종목 항목 줄만 쥔다(다른 종류의 줄은 훅을 부르지 않는다)', () => {
+        show({
+            topics: [
+                { topic: HUB, label: HUB_LABEL },
+                {
+                    topic: { kind: 'fear_greed', market: 'us' },
+                    label: '시장 공포 탐욕',
+                },
+                {
+                    topic: { kind: 'market_wrap', market: 'us' },
+                    label: '시장 마감 요약',
+                },
+            ],
+        });
+
+        expect(actions.selection).not.toHaveBeenCalled();
+    });
+
+    it('종목 항목 줄은 자기 항목으로 훅을 부른다', () => {
+        show({ topics: [{ topic: ZONES, label: FG_LABEL }] });
+
+        expect(actions.selection).toHaveBeenCalledWith(
+            expect.objectContaining({ topic: ZONES })
+        );
+    });
+
+    it('마지막 하나 남은 구간 칩을 누르면 고른 채로 두고 스위치를 끄라고 알린다', async () => {
+        const user = userEvent.setup();
+        show({ topics: [{ topic: ZONES, label: FG_LABEL }] });
+
+        const chip = screen.getByRole('button', { name: '공포' });
+        await user.click(chip);
+
+        expect(
+            await screen.findByText(
+                koMessage('features.mail-alert.zoneKeepOne')
+            )
+        ).toBeInTheDocument();
+        expect(chip).toHaveAttribute('aria-pressed', 'true');
+        expect(chip).toHaveAttribute('aria-disabled', 'false');
+        expect(actions.option).not.toHaveBeenCalled();
+    });
+
+    it('끄기가 실패해 되돌려도 고른 범주는 그대로다(기본으로 되돌리지 않는다)', async () => {
+        const user = userEvent.setup();
+        actions.remove.mockResolvedValue({ status: 'unavailable' });
+        show({ topics: [{ topic: NARROW, label: AAPL_LABEL }] });
+
+        await user.click(topicSwitch(AAPL_LABEL));
+        await screen.findByText(/지금은 신청할 수 없어요/);
+
+        expect(topicSwitch(AAPL_LABEL)).toBeChecked();
+        expect(
+            screen.getByRole('switch', { name: '추세가 바뀔 때' })
+        ).toBeChecked();
+        expect(
+            screen.getByRole('switch', { name: '매도 신호가 나올 때' })
+        ).not.toBeChecked();
+    });
+
+    it('꺼 두었다가 다시 켠 공포 탐욕 항목은 극단 구간 기본으로 돌아온다', async () => {
+        const user = userEvent.setup();
+        actions.remove.mockResolvedValue({ status: 'ok' });
+        actions.add.mockResolvedValue({
+            status: 'subscribed',
+            maskedEmail: 'g***@example.com',
+        });
+        show({ topics: [{ topic: ZONES, label: FG_LABEL }] });
+        expect(screen.getByRole('button', { name: '공포' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+
+        await user.click(topicSwitch(FG_LABEL));
+        await screen.findByText(koMessage('features.mail-alert.turnedOff'));
+        await user.click(topicSwitch(FG_LABEL));
+
+        await waitFor(() => expect(topicSwitch(FG_LABEL)).toBeChecked());
+        expect(screen.getByRole('button', { name: '공포' })).toHaveAttribute(
+            'aria-pressed',
+            'false'
+        );
+        expect(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.zoneExtremeFear'),
+            })
+        ).toHaveAttribute('aria-pressed', 'true');
     });
 });

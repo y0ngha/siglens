@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm';
 import {
     MAIL_UNSUBSCRIBE_RETENTION_DAYS,
+    type MailAlertTopicOptionsRecord,
     type MailUnsubscribeKind,
 } from '@/shared/db/constants';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
@@ -33,6 +34,7 @@ import type {
     MailAlertOwner,
     MailAlertSubscriberRecord,
     MailAlertSubscriberRepository,
+    MailAlertTopicOptionsChange,
     MailAlertTopicRecord,
     CancelPriceAlertOutcome,
     CreatePriceAlertInput,
@@ -46,6 +48,7 @@ import type {
     RemoveMailAlertTopicOutcome,
     SiglensDatabase,
     UpsertVerifiedMailAlertSubscriberInput,
+    UpdateMailAlertTopicOutcome,
 } from '@/shared/db/types';
 import { withRetry } from '@/shared/lib/withRetry';
 import { PRICE_ALERT_FIRED_RETENTION_DAYS } from './lib/priceAlertConstants';
@@ -285,6 +288,7 @@ export class DrizzleMailAlertSubscriberRepository implements MailAlertSubscriber
                     .select({
                         kind: mailAlertTopics.kind,
                         key: mailAlertTopics.key,
+                        options: mailAlertTopics.options,
                     })
                     .from(mailAlertTopics)
                     .where(
@@ -345,6 +349,123 @@ export class DrizzleMailAlertSubscriberRepository implements MailAlertSubscriber
                         .onConflictDoNothing();
                     return 'added' as const;
                 }),
+            DB_TRANSIENT_RETRY
+        );
+    }
+
+    /**
+     * 항목의 세부 선택을 구독자 행 잠금 아래에서 읽고(`addTopic`과 같은 잠금) `decide`가 고른 다음 상태로 바꾼다. 스위치를
+     * 연달아 눌러도 요청끼리 서로를 덮지 못한다. 항목이 없으면 `current`가 `undefined`이고 `save`는 항목을 만든다(상한
+     * `max`에 센다). `remove`는 `removeTopic`과 같은 규칙으로 받을 것이 남지 않으면 구독자도 지운다.
+     */
+    async updateTopicOptions(
+        owner: MailAlertOwner,
+        topic: { kind: MailAlertTopicRecord['kind']; key: string },
+        decide: (
+            current: MailAlertTopicOptionsRecord | null | undefined
+        ) => MailAlertTopicOptionsChange,
+        max: number
+    ): Promise<UpdateMailAlertTopicOutcome> {
+        return withRetry(
+            () =>
+                this.db.transaction(
+                    async (tx): Promise<UpdateMailAlertTopicOutcome> => {
+                        const [locked] = await tx
+                            .select({
+                                id: mailAlertSubscribers.id,
+                                includePortfolio:
+                                    mailAlertSubscribers.includePortfolio,
+                            })
+                            .from(mailAlertSubscribers)
+                            .where(ownerCondition(owner))
+                            .for('no key update');
+                        if (locked === undefined) {
+                            return {
+                                status: 'subscriber_missing',
+                                subscriberDeleted: false,
+                            };
+                        }
+                        const owned = await tx
+                            .select({
+                                kind: mailAlertTopics.kind,
+                                key: mailAlertTopics.key,
+                                options: mailAlertTopics.options,
+                            })
+                            .from(mailAlertTopics)
+                            .where(eq(mailAlertTopics.subscriberId, locked.id));
+                        const existing = owned.find(
+                            row =>
+                                row.kind === topic.kind && row.key === topic.key
+                        );
+                        const change = decide(
+                            existing === undefined
+                                ? undefined
+                                : (existing.options ?? null)
+                        );
+                        if (change.action === 'remove') {
+                            if (existing === undefined) {
+                                return {
+                                    status: 'removed',
+                                    subscriberDeleted: false,
+                                };
+                            }
+                            await tx
+                                .delete(mailAlertTopics)
+                                .where(
+                                    and(
+                                        eq(
+                                            mailAlertTopics.subscriberId,
+                                            locked.id
+                                        ),
+                                        eq(mailAlertTopics.kind, topic.kind),
+                                        eq(mailAlertTopics.key, topic.key)
+                                    )
+                                );
+                            return {
+                                status: 'removed',
+                                subscriberDeleted:
+                                    await deleteIfNothingToReceive(
+                                        tx,
+                                        owner,
+                                        locked.id,
+                                        locked.includePortfolio
+                                    ),
+                            };
+                        }
+                        if (existing === undefined) {
+                            if (owned.length >= max) {
+                                return {
+                                    status: 'limit_reached',
+                                    subscriberDeleted: false,
+                                };
+                            }
+                            await tx
+                                .insert(mailAlertTopics)
+                                .values({
+                                    subscriberId: locked.id,
+                                    kind: topic.kind,
+                                    key: topic.key,
+                                    options: change.options,
+                                })
+                                .onConflictDoNothing();
+                        } else {
+                            await tx
+                                .update(mailAlertTopics)
+                                .set({ options: change.options })
+                                .where(
+                                    and(
+                                        eq(
+                                            mailAlertTopics.subscriberId,
+                                            locked.id
+                                        ),
+                                        eq(mailAlertTopics.kind, topic.kind),
+                                        eq(mailAlertTopics.key, topic.key)
+                                    )
+                                );
+                        }
+                        return { status: 'saved', subscriberDeleted: false };
+                    }
+                ),
             DB_TRANSIENT_RETRY
         );
     }
@@ -552,7 +673,7 @@ export class DrizzleMailAlertSubscriberRepository implements MailAlertSubscriber
                         includePortfolio: mailAlertSubscribers.includePortfolio,
                         topics: sql<
                             MailAlertTopicRecord[]
-                        >`coalesce(json_agg(json_build_object('kind', ${mailAlertTopics.kind}, 'key', ${mailAlertTopics.key}) order by ${mailAlertTopics.createdAt}, ${mailAlertTopics.key}) filter (where ${mailAlertTopics.kind} is not null), '[]'::json)`,
+                        >`coalesce(json_agg(json_build_object('kind', ${mailAlertTopics.kind}, 'key', ${mailAlertTopics.key}, 'options', ${mailAlertTopics.options}) order by ${mailAlertTopics.createdAt}, ${mailAlertTopics.key}) filter (where ${mailAlertTopics.kind} is not null), '[]'::json)`,
                     })
                     .from(mailAlertSubscribers)
                     .leftJoin(

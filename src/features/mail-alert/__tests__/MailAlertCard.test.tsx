@@ -125,6 +125,8 @@ describe('MailAlertCard 종목 공포 탐욕 화면', () => {
             maskedEmail: 'm***@example.com',
             signals: false,
             fearGreed: true,
+            categories: [],
+            fearGreedZones: ['EXTREME_FEAR', 'EXTREME_GREED'],
             portfolio: false,
         });
 
@@ -150,6 +152,8 @@ describe('MailAlertCard 종목 공포 탐욕 화면', () => {
             maskedEmail: 'm***@example.com',
             signals: true,
             fearGreed: false,
+            categories: ['trend'],
+            fearGreedZones: [],
             portfolio: false,
         });
 

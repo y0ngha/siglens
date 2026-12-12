@@ -13,6 +13,7 @@ import {
     type AlertTopicSwitchOutcome,
 } from '../lib/alertTopicSwitchRequest';
 import { setGuestAlertKnown } from '../lib/guestAlertIdentity';
+import { restoreTopic, withTopic } from '../lib/symbolAlertState';
 import { symbolAlertTopic } from '../lib/symbolAlertTopic';
 import { useMailAlertErrorText } from './useMailAlertErrorText';
 
@@ -42,10 +43,10 @@ interface UseSymbolAlertSwitchResult {
 }
 
 /**
- * 한 종목의 스위치 저장 요청들이 함께 쓰는 변이 키. 두 스위치(추세·신호, 공포 탐욕)를 잇달아 누르면 두 요청이 겹치는데,
+ * 한 종목의 스위치 저장 요청들이 함께 쓰는 변이 키(항목 스위치와 세부 선택 스위치가 함께 쓴다). 스위치를 잇달아 누르면 요청이 겹치는데,
  * 먼저 끝난 요청이 상태를 다시 읽으면 아직 저장 중인 다른 스위치의 낙관적 값이 서버의 옛 값으로 덮여 깜빡인다.
  */
-function switchMutationKey(symbol: string) {
+export function switchMutationKey(symbol: string) {
     return ['mail-alert-symbol-switch', symbol.toUpperCase()] as const;
 }
 
@@ -74,7 +75,7 @@ export function useSymbolAlertSwitch({
         }
         queryClient.setQueryData<SymbolMailAlertState>(queryKey, current =>
             current?.status === 'ready'
-                ? { ...current, [kind]: previous[kind] }
+                ? restoreTopic(current, previous, kind)
                 : previous
         );
     };
@@ -100,11 +101,10 @@ export function useSymbolAlertSwitch({
             const previous =
                 queryClient.getQueryData<SymbolMailAlertState>(queryKey);
             if (previous?.status === 'ready') {
-                const optimistic: SymbolMailAlertState = {
-                    ...previous,
-                    [kind]: next,
-                };
-                queryClient.setQueryData(queryKey, optimistic);
+                queryClient.setQueryData<SymbolMailAlertState>(
+                    queryKey,
+                    withTopic(previous, kind, next)
+                );
             }
             return { previous };
         },

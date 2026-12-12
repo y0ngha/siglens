@@ -27,6 +27,32 @@ describe('Switch', () => {
         );
     });
 
+    it('describedBy가 가리키는 문장을 접근 가능한 설명으로 읽는다', () => {
+        render(
+            <>
+                <span id="hint">골든크로스, 52주 신고가</span>
+                <Switch
+                    checked={false}
+                    ariaLabel="매수 신호"
+                    describedBy="hint"
+                    onCheckedChange={vi.fn()}
+                />
+            </>
+        );
+        expect(screen.getByRole('switch')).toHaveAccessibleDescription(
+            '골든크로스, 52주 신고가'
+        );
+    });
+
+    it('describedBy가 없으면 aria-describedby를 달지 않는다', () => {
+        render(
+            <Switch checked ariaLabel="상세 분석" onCheckedChange={vi.fn()} />
+        );
+        expect(screen.getByRole('switch')).not.toHaveAttribute(
+            'aria-describedby'
+        );
+    });
+
     it('보이는 라벨 요소를 aria-labelledby로 이름 삼는다', () => {
         render(
             <>

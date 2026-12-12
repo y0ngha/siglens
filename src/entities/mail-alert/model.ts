@@ -1,5 +1,6 @@
 import type {
     ExtremeFearGreedZone,
+    FearGreedLabel,
     SignalType,
     Trend,
 } from '@y0ngha/siglens-core';
@@ -12,18 +13,46 @@ import type {
 /** 공포·탐욕 알림을 받을 수 있는 시장. 크립토 지수는 있지만 크립토 종목은 v1에서 알리지 않는다. */
 export type MailAlertFearGreedMarket = 'us' | 'kr' | 'crypto';
 
+/**
+ * 종목 알림(`symbol` 항목)이 말하는 변화의 범주. 사용자가 범주마다 켜고 끈다.
+ *
+ * - `trend`: 추세가 바뀜. `level`: 종가가 AI 분석의 지지선·저항선을 넘음. `plan`: 진입 구간에 들어오거나 벗어남, 무효화
+ *   기준에 닿음(`plan_zone`, `plan_stopped`). `bullish`·`bearish`: 새로 잡힌 신호 가운데 매수 쪽·매도 쪽(방향은 코어 탐지기가
+ *   정한 `direction` 그대로다).
+ */
+export type SymbolAlertCategory =
+    | 'trend'
+    | 'level'
+    | 'plan'
+    | 'bullish'
+    | 'bearish';
+
 /** 받을 항목 하나. 화면마다 자기 대상만 구독한다. */
 export type MailAlertTopic =
-    /** 대문자 정규형(관심종목과 같다). 미국·한국 주식과 ETF. */
-    | { readonly kind: 'symbol'; readonly symbol: string }
+    /**
+     * 대문자 정규형(관심종목과 같다). 미국·한국 주식과 ETF. `categories`는 받을 범주이고 `undefined`면 모든 범주다(세부
+     * 선택이 생기기 전에 신청한 기존 구독자).
+     */
+    | {
+          readonly kind: 'symbol';
+          readonly symbol: string;
+          readonly categories?: readonly SymbolAlertCategory[];
+      }
     /** 신호별 종목 페이지가 여는 신호 유형 중 하나(`MAIL_ALERT_SIGNAL_TYPES`). */
     | { readonly kind: 'signal'; readonly signalType: SignalType }
     | {
           readonly kind: 'fear_greed';
           readonly market: MailAlertFearGreedMarket;
       }
-    /** 종목 하나의 공포 탐욕 지수가 극단 구간에 들어설 때. 대상은 `symbol`과 같다(미국·한국 주식과 ETF). */
-    | { readonly kind: 'symbol_fear_greed'; readonly symbol: string }
+    /**
+     * 종목 하나의 공포 탐욕 지수가 고른 구간에 들어설 때. 대상은 `symbol`과 같다(미국·한국 주식과 ETF). `zones`가
+     * `undefined`면 극단 구간(극단적 공포, 극단적 탐욕)이다.
+     */
+    | {
+          readonly kind: 'symbol_fear_greed';
+          readonly symbol: string;
+          readonly zones?: readonly FearGreedLabel[];
+      }
     /** 아침 미국 증시 마감 요약. 지금은 미국 하나다(키 `us`). */
     | {
           readonly kind: 'market_wrap';
@@ -67,7 +96,7 @@ export type MailAlertItem =
           readonly kind: 'symbol_fear_greed';
           readonly market: SignalHistoryMarket;
           readonly symbol: string;
-          readonly zone: ExtremeFearGreedZone;
+          readonly zone: FearGreedLabel;
           /** 구간에 들어선 세션 날짜(`YYYY-MM-DD`). */
           readonly date: string;
           readonly score: number;
@@ -244,13 +273,20 @@ export type SymbolMailAlertKind = 'signals' | 'fearGreed';
  */
 export type SymbolMailAlertState =
     | { readonly status: 'unavailable' }
-    | { readonly status: 'new'; readonly accountEmail: string | null }
+    | {
+          readonly status: 'new';
+          readonly accountEmail: string | null;
+      }
     | {
           readonly status: 'ready';
           readonly owner: 'member' | 'guest';
           readonly maskedEmail: string;
           readonly signals: boolean;
           readonly fearGreed: boolean;
+          /** 켜 둔 종목 알림 범주(`signals`가 꺼져 있으면 빈 배열). */
+          readonly categories: readonly SymbolAlertCategory[];
+          /** 받을 공포 탐욕 구간(`fearGreed`가 꺼져 있으면 빈 배열). */
+          readonly fearGreedZones: readonly FearGreedLabel[];
           /**
            * "보유종목과 관심종목 전체" 알림이 켜져 있는지(회원만, 비회원은 늘 `false`). 켜져 있으면 관심종목에 담은
            * 이 종목도 그 알림이 덮는다.
@@ -272,6 +308,22 @@ export type MailAlertState =
     | { readonly status: 'member'; readonly maskedEmail: string }
     | { readonly status: 'known'; readonly maskedEmail: string }
     | { readonly status: 'subscribed'; readonly maskedEmail: string };
+
+/**
+ * 종목 알림의 세부 선택 하나를 켜거나 끈 결과. `subscriber_removed`는 마지막 받을 것을 꺼서 구독자 행이 지워졌다는 뜻이다.
+ * `needs_code`는 이 브라우저의 신청 기록이 없어 주소 확인부터 해야 한다는 뜻이다.
+ */
+export type SymbolAlertOptionResult =
+    | { readonly status: 'saved' }
+    | { readonly status: 'subscriber_removed' }
+    | {
+          readonly status:
+              | 'invalid'
+              | 'unavailable'
+              | 'needs_code'
+              | 'limit_reached'
+              | 'rate_limited';
+      };
 
 /** 코드 요청(1단계) 결과. `invalid_email`만 형식 오류이고, 주소·계정 존재 여부는 어느 상태에도 드러나지 않는다. */
 export type MailAlertRequestCodeState =

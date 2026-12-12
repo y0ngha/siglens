@@ -4,9 +4,11 @@
 
 import { addMailAlertTopicAction } from '@/entities/mail-alert/actions/addMailAlertTopicAction';
 import { removeMailAlertTopicAction } from '@/entities/mail-alert/actions/removeMailAlertTopicAction';
+import { setSymbolAlertOptionAction } from '@/entities/mail-alert/actions/setSymbolAlertOptionAction';
 import type {
     MailAlertLinkAuth,
     MailAlertTopic,
+    SymbolMailAlertKind,
 } from '@/entities/mail-alert/model';
 import type { MailAlertErrorStatus } from '../hooks/useMailAlertErrorText';
 
@@ -41,5 +43,36 @@ export async function requestAlertTopicSwitch(
         case 'invalid':
         case 'unavailable':
             return { kind: 'failed', status: removed.status };
+    }
+}
+
+/**
+ * 종목 알림의 세부 선택 하나(`part`가 `signals`면 범주, `fearGreed`면 구간)를 켜거나 끈다. 결과 모양은 항목 스위치와 같다.
+ * 켜는 요청은 메일 속 서명 링크를 싣지 않는다(링크의 권한은 줄이는 것뿐이다).
+ */
+export async function requestSymbolAlertOption(
+    input: {
+        readonly symbol: string;
+        readonly part: SymbolMailAlertKind;
+        readonly value: string;
+        readonly on: boolean;
+    },
+    link?: MailAlertLinkAuth
+): Promise<AlertTopicSwitchOutcome> {
+    const result = await setSymbolAlertOptionAction(
+        input,
+        input.on ? undefined : link
+    );
+    switch (result.status) {
+        case 'saved':
+            return { kind: 'saved' };
+        case 'subscriber_removed':
+            return { kind: 'stopped' };
+        case 'invalid':
+        case 'unavailable':
+        case 'needs_code':
+        case 'limit_reached':
+        case 'rate_limited':
+            return { kind: 'failed', status: result.status };
     }
 }

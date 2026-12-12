@@ -20,6 +20,7 @@ import {
     type MailAlertComputedSymbol,
     type MailAlertEpisodeRow,
     type MailAlertFearGreedEntry,
+    type MailAlertSymbolFearGreedEntry,
     type PlanMailAlertInput,
 } from '../planMailAlertItems';
 
@@ -1214,5 +1215,274 @@ describe('아침 시장 요약 섹션', () => {
 
         expect(plan.sections.marketWrap).toEqual([wrap]);
         expect(plan.itemKeys).toEqual([WRAP_KEY]);
+    });
+});
+
+describe('planMailAlertItems 종목 알림의 범주 선택', () => {
+    const TREND: MailAlertChange = {
+        kind: 'trend',
+        from: 'bullish',
+        to: 'neutral',
+    };
+    const LEVEL: MailAlertChange = {
+        kind: 'level',
+        side: 'resistance',
+        direction: 'up',
+        price: 200,
+        close: 201,
+        analyzedAt: '2026-11-23T00:00:00.000Z',
+    };
+    const PLAN_ZONE: MailAlertChange = {
+        kind: 'plan_zone',
+        position: 'in_zone',
+        low: 190,
+        high: 195,
+        close: 192,
+        analyzedAt: '2026-11-23T00:00:00.000Z',
+    };
+    const PLAN_STOPPED: MailAlertChange = {
+        kind: 'plan_stopped',
+        stop: 180,
+        close: 179,
+        analyzedAt: '2026-11-23T00:00:00.000Z',
+    };
+    const ALL_CHANGES = [TREND, LEVEL, PLAN_ZONE, PLAN_STOPPED];
+    const SIGNALS: readonly SignalType[] = [
+        'golden_cross',
+        'death_cross',
+        'new_52w_high',
+        'new_52w_low',
+        'rsi_oversold',
+        'rsi_overbought',
+    ];
+
+    function planFor(
+        topics: readonly MailAlertTopic[],
+        portfolioSymbols: readonly string[] = []
+    ) {
+        return planMailAlertItems(
+            input({
+                topics,
+                portfolioSymbols,
+                marketOf: new Map([['AAPL', 'us']]),
+                computed: new Map([['AAPL', judged(SIGNALS)]]),
+                changes: new Map([['AAPL', ALL_CHANGES]]),
+            })
+        );
+    }
+
+    /** 실린 줄을 `변화 종류` 또는 `신호 유형`으로 접는다. */
+    function lineKinds(plan: ReturnType<typeof planFor>): string[] {
+        return plan.sections.mine.map(item =>
+            item.kind === 'signal' ? item.signalType : item.change.kind
+        );
+    }
+
+    it('고른 범주가 없는 항목(기존 구독자)은 이전과 같이 모든 줄을 싣는다(상한 3줄까지)', () => {
+        const plan = planFor([symbolTopic('AAPL')]);
+
+        expect(plan.sections.mine).toHaveLength(3);
+        expect(lineKinds(plan)).toEqual(['trend', 'level', 'plan_zone']);
+    });
+
+    it('추세만 고르면 추세 줄만 싣는다', () => {
+        const plan = planFor([
+            { kind: 'symbol', symbol: 'AAPL', categories: ['trend'] },
+        ]);
+
+        expect(lineKinds(plan)).toEqual(['trend']);
+    });
+
+    it('가격대만 고르면 지지선·저항선 줄만, 매매 계획만 고르면 진입 구간과 무효화 기준 줄만 싣는다', () => {
+        expect(
+            lineKinds(
+                planFor([
+                    { kind: 'symbol', symbol: 'AAPL', categories: ['level'] },
+                ])
+            )
+        ).toEqual(['level']);
+        expect(
+            lineKinds(
+                planFor([
+                    { kind: 'symbol', symbol: 'AAPL', categories: ['plan'] },
+                ])
+            )
+        ).toEqual(['plan_zone', 'plan_stopped']);
+    });
+
+    it('매수 신호만 고르면 골든크로스, 52주 신고가, RSI 과매도만 싣는다', () => {
+        const plan = planFor([
+            { kind: 'symbol', symbol: 'AAPL', categories: ['bullish'] },
+        ]);
+
+        expect(lineKinds(plan)).toEqual([
+            'golden_cross',
+            'new_52w_high',
+            'rsi_oversold',
+        ]);
+    });
+
+    it('매도 신호만 고르면 데드크로스, 52주 신저가, RSI 과매수만 싣는다', () => {
+        const plan = planFor([
+            { kind: 'symbol', symbol: 'AAPL', categories: ['bearish'] },
+        ]);
+
+        expect(lineKinds(plan)).toEqual([
+            'death_cross',
+            'new_52w_low',
+            'rsi_overbought',
+        ]);
+    });
+
+    it('범주를 거른 뒤 종목당 상한을 센다(매도 신호만 받는 사람은 상한 3줄을 매도로 채운다)', () => {
+        const plan = planFor([
+            {
+                kind: 'symbol',
+                symbol: 'AAPL',
+                categories: ['bearish', 'trend'],
+            },
+        ]);
+
+        expect(lineKinds(plan)).toEqual([
+            'trend',
+            'death_cross',
+            'new_52w_low',
+        ]);
+    });
+
+    it('종목마다 자기 항목의 범주만 쓴다(다른 종목의 선택이 섞이지 않는다)', () => {
+        const plan = planMailAlertItems(
+            input({
+                topics: [
+                    { kind: 'symbol', symbol: 'AAPL', categories: ['trend'] },
+                    { kind: 'symbol', symbol: 'MSFT', categories: ['bullish'] },
+                    { kind: 'symbol_fear_greed', symbol: 'MSFT' },
+                ],
+                marketOf: new Map([
+                    ['AAPL', 'us'],
+                    ['MSFT', 'us'],
+                ]),
+                computed: new Map([
+                    ['AAPL', judged(['golden_cross'])],
+                    ['MSFT', judged(['golden_cross'])],
+                ]),
+                changes: new Map([
+                    ['AAPL', [TREND]],
+                    ['MSFT', [TREND]],
+                ]),
+            })
+        );
+
+        expect(
+            plan.sections.mine.map(item =>
+                item.kind === 'signal'
+                    ? `${item.symbol}:${item.signalType}`
+                    : `${item.symbol}:${item.change.kind}`
+            )
+        ).toEqual(['AAPL:trend', 'MSFT:golden_cross']);
+    });
+
+    it('거른 줄은 키도 남기지 않는다(나중에 범주를 켜면 그때 새 줄로 올라온다)', () => {
+        const plan = planFor([
+            { kind: 'symbol', symbol: 'AAPL', categories: ['trend'] },
+        ]);
+
+        expect(plan.itemKeys).toEqual(['t:us:AAPL']);
+        expect(plan.overflowKeys).toEqual([]);
+    });
+
+    it('보유·관심종목 전체로 담은 종목은 고른 범주와 상관없이 모든 범주를 받는다(합집합)', () => {
+        const plan = planFor(
+            [{ kind: 'symbol', symbol: 'AAPL', categories: ['trend'] }],
+            ['AAPL']
+        );
+
+        expect(lineKinds(plan)).toEqual(['trend', 'level', 'plan_zone']);
+    });
+
+    it('세부 선택이 없는 항목과 함께면 모든 범주다', () => {
+        const plan = planFor([
+            { kind: 'symbol', symbol: 'AAPL', categories: ['trend'] },
+            symbolTopic('AAPL'),
+        ]);
+
+        expect(lineKinds(plan)).toEqual(['trend', 'level', 'plan_zone']);
+    });
+
+    describe('종목 공포 탐욕 구간 선택', () => {
+        const ENTRY = (zone: MailAlertSymbolFearGreedEntry['zone']) => ({
+            zone,
+            date: '2026-11-24',
+            score: 40,
+        });
+        function fgPlan(
+            zones: readonly MailAlertSymbolFearGreedEntry['zone'][] | undefined,
+            entryZone: MailAlertSymbolFearGreedEntry['zone']
+        ) {
+            return planMailAlertItems(
+                input({
+                    topics: [
+                        zones === undefined
+                            ? { kind: 'symbol_fear_greed', symbol: 'NVDA' }
+                            : {
+                                  kind: 'symbol_fear_greed',
+                                  symbol: 'NVDA',
+                                  zones,
+                              },
+                    ],
+                    marketOf: new Map([['NVDA', 'us']]),
+                    symbolFearGreed: new Map([['NVDA', ENTRY(entryZone)]]),
+                })
+            );
+        }
+
+        it('구간을 고르지 않은 항목(기존 구독자)은 극단 구간만 받는다', () => {
+            expect(
+                fgPlan(undefined, 'EXTREME_GREED').sections.symbolFearGreed
+            ).toHaveLength(1);
+            expect(fgPlan(undefined, 'FEAR').sections.symbolFearGreed).toEqual(
+                []
+            );
+            expect(
+                fgPlan(undefined, 'NEUTRAL').sections.symbolFearGreed
+            ).toEqual([]);
+        });
+
+        it('고른 구간에 들어서면 그 구간 이름으로 싣고 키는 sf:종목:구간이다', () => {
+            const plan = fgPlan(['FEAR', 'GREED'], 'FEAR');
+
+            expect(plan.sections.symbolFearGreed).toEqual([
+                {
+                    kind: 'symbol_fear_greed',
+                    market: 'us',
+                    symbol: 'NVDA',
+                    zone: 'FEAR',
+                    date: '2026-11-24',
+                    score: 40,
+                },
+            ]);
+            expect(plan.itemKeys).toEqual(['sf:NVDA:FEAR']);
+        });
+
+        it('종목 공포 탐욕 항목이 아닌 항목(추세·신호)만 가진 종목의 구간 진입은 싣지 않는다', () => {
+            const plan = planMailAlertItems(
+                input({
+                    topics: [symbolTopic('NVDA')],
+                    marketOf: new Map([['NVDA', 'us']]),
+                    symbolFearGreed: new Map([['NVDA', ENTRY('EXTREME_FEAR')]]),
+                })
+            );
+
+            expect(plan.sections.symbolFearGreed).toEqual([]);
+        });
+
+        it('고르지 않은 구간에 들어선 것은 싣지 않는다', () => {
+            expect(
+                fgPlan(['FEAR', 'GREED'], 'NEUTRAL').sections.symbolFearGreed
+            ).toEqual([]);
+            expect(
+                fgPlan(['FEAR'], 'EXTREME_FEAR').sections.symbolFearGreed
+            ).toEqual([]);
+        });
     });
 });

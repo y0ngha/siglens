@@ -1,8 +1,12 @@
 import 'server-only';
+import type { FearGreedLabel } from '@y0ngha/siglens-core';
 import type { EmailTokenStore } from '@/entities/email-token/types';
+import { validateWatchlistSymbol } from '@/entities/watchlist/lib/validateWatchlistSymbol';
+import type { MailAlertTopicOptionsRecord } from '@/shared/db/constants';
 import type {
     MailAlertOwner,
     MailAlertSubscriberRepository,
+    MailAlertTopicOptionsChange,
     PriceAlertRecord,
     PriceAlertRepository,
     UserRepository,
@@ -11,12 +15,27 @@ import type { Locale } from '@/shared/i18n/locales';
 import type { AuthUserRecord } from '@/shared/lib/auth/types';
 import { isUniqueViolationError } from '../lib/dbErrorKind';
 import {
+    FEAR_GREED_ALERT_ZONES,
     MAIL_ALERT_MAX_TOPICS,
     MAIL_ALERT_RATE_LIMITS,
+    SYMBOL_ALERT_CATEGORIES,
 } from '../lib/mailAlertConstants';
 import { maskEmail } from '../lib/maskEmail';
 import { isPriceAlertLive, priceAlertAsOf } from '../lib/priceAlertExpiry';
-import { parseTopicInput, rowToTopic, topicToRow } from '../lib/topics';
+import {
+    categoriesFromStored,
+    categoriesToStored,
+    resolveCategories,
+    resolveZones,
+    zonesFromStored,
+    zonesToStored,
+} from '../lib/symbolAlertOptions';
+import {
+    parseTopicInput,
+    rowToTopic,
+    topicToRow,
+    type MailAlertTopicRow,
+} from '../lib/topics';
 import type {
     MailAlertAddResult,
     MailAlertChangeResult,
@@ -28,6 +47,9 @@ import type {
     MailAlertState,
     MailAlertTopic,
     PriceAlertView,
+    SymbolAlertCategory,
+    SymbolAlertOptionResult,
+    SymbolMailAlertKind,
     SymbolMailAlertState,
 } from '../model';
 import {
@@ -65,6 +87,7 @@ export interface MailAlertFlowDeps {
         | 'findForMember'
         | 'listTopics'
         | 'addTopic'
+        | 'updateTopicOptions'
         | 'removeTopic'
         | 'setIncludePortfolio'
         | 'deleteByOwner'
@@ -212,6 +235,13 @@ export async function upsertVerifiedOnce(
     });
 }
 
+/** 저장소가 돌려주는 항목 행: 종류, 키, 세부 선택(없으면 `null`). */
+interface StoredTopicRow {
+    readonly kind: string;
+    readonly key: string;
+    readonly options?: MailAlertTopicOptionsRecord | null;
+}
+
 function hasTopic(
     rows: readonly { kind: string; key: string }[],
     topic: MailAlertTopic
@@ -282,20 +312,34 @@ export async function getMailAlertState(
         : { status: 'known', maskedEmail };
 }
 
-/** 이 종목의 두 항목(추세·신호, 공포 탐욕)이 켜져 있는지로 `ready` 상태를 만든다. */
+/** 이 종목의 두 항목(추세·신호, 공포 탐욕)이 켜져 있는지와 고른 범주·구간으로 `ready` 상태를 만든다. */
 function symbolStateOf(
     owner: 'member' | 'guest',
     maskedEmail: string,
-    rows: readonly { kind: string; key: string }[],
+    rows: readonly StoredTopicRow[],
     symbol: string,
     portfolio: boolean
 ): SymbolMailAlertState {
+    const signals = rows.find(
+        row => row.kind === 'symbol' && row.key === symbol
+    );
+    const fearGreed = rows.find(
+        row => row.kind === 'symbol_fear_greed' && row.key === symbol
+    );
     return {
         status: 'ready',
         owner,
         maskedEmail,
-        signals: hasTopic(rows, { kind: 'symbol', symbol }),
-        fearGreed: hasTopic(rows, { kind: 'symbol_fear_greed', symbol }),
+        signals: signals !== undefined,
+        fearGreed: fearGreed !== undefined,
+        categories:
+            signals === undefined
+                ? []
+                : resolveCategories(categoriesFromStored(signals.options)),
+        fearGreedZones:
+            fearGreed === undefined
+                ? []
+                : resolveZones(zonesFromStored(fearGreed.options)),
         portfolio,
     };
 }
@@ -528,6 +572,164 @@ export async function addMailAlertTopicFlow(
     return subscriber === null
         ? { status: 'needs_code' }
         : { status: 'subscribed', maskedEmail: maskEmail(subscriber.email) };
+}
+
+type SymbolAlertOptionInput =
+    | {
+          readonly part: 'signals';
+          readonly symbol: string;
+          readonly value: SymbolAlertCategory;
+          readonly on: boolean;
+      }
+    | {
+          readonly part: 'fearGreed';
+          readonly symbol: string;
+          readonly value: FearGreedLabel;
+          readonly on: boolean;
+      };
+
+/** 액션이 받는 세부 선택 요청. 모양, 심볼, 값의 허용 목록을 모두 확인하고 하나라도 어긋나면 `null`이다. */
+function parseSymbolAlertOptionInput(
+    input: unknown
+): SymbolAlertOptionInput | null {
+    if (typeof input !== 'object' || input === null) return null;
+    const { symbol, part, value, on } = Object.fromEntries(
+        Object.entries(input)
+    );
+    if (typeof symbol !== 'string' || typeof on !== 'boolean') return null;
+    const validated = validateWatchlistSymbol(symbol);
+    if (!validated.ok) return null;
+    if (part === 'signals') {
+        const category = SYMBOL_ALERT_CATEGORIES.find(item => item === value);
+        return category === undefined
+            ? null
+            : { part, symbol: validated.symbol, value: category, on };
+    }
+    if (part === 'fearGreed') {
+        const zone = FEAR_GREED_ALERT_ZONES.find(item => item === value);
+        return zone === undefined
+            ? null
+            : { part, symbol: validated.symbol, value: zone, on };
+    }
+    return null;
+}
+
+/** 현재 선택에 값 하나를 더하거나 빼 저장할 다음 상태를 정한다. 고른 것이 하나도 남지 않으면 항목을 지운다. */
+function nextOptionsChange(
+    input: SymbolAlertOptionInput,
+    current: MailAlertTopicOptionsRecord | null | undefined
+): MailAlertTopicOptionsChange {
+    if (input.part === 'signals') {
+        const held =
+            current === undefined
+                ? []
+                : resolveCategories(categoriesFromStored(current));
+        const next = input.on
+            ? [...held, input.value]
+            : held.filter(category => category !== input.value);
+        return next.length === 0
+            ? { action: 'remove' }
+            : { action: 'save', options: categoriesToStored(next) };
+    }
+    const held =
+        current === undefined ? [] : resolveZones(zonesFromStored(current));
+    const next = input.on
+        ? [...held, input.value]
+        : held.filter(zone => zone !== input.value);
+    return next.length === 0
+        ? { action: 'remove' }
+        : { action: 'save', options: zonesToStored(next) };
+}
+
+/** 이 켜기가 항목을 새로 만드는가. 신원이 없거나 소유자에게 그 항목이 아직 없으면 만든다. */
+async function createsTopic(
+    deps: MailAlertFlowDeps,
+    caller: Caller,
+    parsed: { readonly part: SymbolMailAlertKind; readonly symbol: string }
+): Promise<boolean> {
+    const owner = await ownerOf(deps, caller);
+    if (owner === null) return true;
+    const wanted: MailAlertTopicRow = {
+        kind: parsed.part === 'signals' ? 'symbol' : 'symbol_fear_greed',
+        key: parsed.symbol,
+    };
+    const rows = await deps.subscribers.listTopics(owner);
+    return !rows.some(
+        row => row.kind === wanted.kind && row.key === wanted.key
+    );
+}
+
+/**
+ * 종목 알림의 세부 선택 하나(범주 또는 공포 탐욕 구간)를 켜거나 끈다. 읽기-쓰기는 저장소가 구독자 행 잠금 아래에서
+ * 한 번에 하므로 스위치를 연달아 눌러도 서로 덮지 않는다. 항목이 없을 때 켜면 그 하나만 고른 항목이 만들어지고(상한을
+ * 센다), 고른 것이 모두 꺼지면 항목이 지워진다(받을 것이 없어지면 구독자도). 소유자와 권한은 코드 없이 항목을 더하는
+ * 흐름(`addMailAlertTopicFlow`)과 같고, 메일 속 서명 링크(`link`)로는 끄기만 된다(링크의 권한은 줄이는 것뿐이다).
+ */
+export async function setSymbolAlertOptionFlow(
+    deps: MailAlertFlowDeps,
+    input: unknown,
+    link: MailAlertLinkAuth | undefined
+): Promise<SymbolAlertOptionResult> {
+    if (!isEnabled(deps)) return { status: 'unavailable' };
+    const parsed = parseSymbolAlertOptionInput(input);
+    if (parsed === null || (parsed.on && link !== undefined)) {
+        return { status: 'invalid' };
+    }
+    const caller = await resolveCaller(deps, link);
+    if (parsed.on) {
+        // 항목을 새로 만드는 켜기만 항목 추가 한도를 쓴다. 이미 있는 항목의 선택을 고치는 켜기는 사람이 칩을 여러 번
+        // 눌러도 추가 한도(시간당 30)를 갉지 않도록 더 넓은 따로의 한도를 쓴다.
+        const creates = await createsTopic(deps, caller, parsed);
+        const allowed = await deps.rateLimit(
+            creates
+                ? {
+                      key: `mail-alert:topic:ip:${await deps.ipHash()}`,
+                      ...MAIL_ALERT_RATE_LIMITS.topicAddPerIp,
+                  }
+                : {
+                      key: `mail-alert:topic-option:ip:${await deps.ipHash()}`,
+                      ...MAIL_ALERT_RATE_LIMITS.topicOptionPerIp,
+                  }
+        );
+        if (!allowed) return { status: 'rate_limited' };
+    }
+    if (caller.kind === 'member' && parsed.on) {
+        const existing = await deps.subscribers.findForMember(caller.user.id);
+        if (existing === null) {
+            await upsertVerifiedOnce(
+                deps,
+                caller.user.email,
+                consentSourceOf({ kind: 'symbol', symbol: parsed.symbol })
+            );
+        }
+    }
+    const owner = await ownerOf(deps, caller);
+    if (owner === null) {
+        return parsed.on ? { status: 'needs_code' } : { status: 'saved' };
+    }
+    const topicRow: MailAlertTopicRow = {
+        kind: parsed.part === 'signals' ? 'symbol' : 'symbol_fear_greed',
+        key: parsed.symbol,
+    };
+    const outcome = await deps.subscribers.updateTopicOptions(
+        owner,
+        topicRow,
+        current => nextOptionsChange(parsed, current),
+        MAIL_ALERT_MAX_TOPICS
+    );
+    switch (outcome.status) {
+        case 'saved':
+            return { status: 'saved' };
+        case 'limit_reached':
+            return { status: 'limit_reached' };
+        case 'subscriber_missing':
+            await forgetStaleCookie(deps, caller);
+            return parsed.on ? { status: 'needs_code' } : { status: 'saved' };
+        case 'removed':
+            if (!outcome.subscriberDeleted) return { status: 'saved' };
+            await forgetStaleCookie(deps, caller);
+            return { status: 'subscriber_removed' };
+    }
 }
 
 /** 항목 하나를 뺀다. 마지막 항목이면 구독자도 지워진다. */

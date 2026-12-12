@@ -1,9 +1,14 @@
-import type { ConfirmedSignalType, SignalType } from '@y0ngha/siglens-core';
+import type {
+    ConfirmedSignalType,
+    FearGreedLabel,
+    SignalType,
+} from '@y0ngha/siglens-core';
 import { SIGNAL_HUBS } from '@/entities/signal-history/lib/signalHubs';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR } from '@/shared/config/time';
 import type {
     MailAlertFearGreedMarket,
     MailAlertMarketWrapMarket,
+    SymbolAlertCategory,
 } from '../model';
 
 /** 구독자당 받을 항목 상한. 저장 상한이지 등급 정책이 아니라서 모든 등급이 같다. */
@@ -42,6 +47,8 @@ export const MAIL_ALERT_RATE_LIMITS = {
     confirmPerIp: { limit: 30, windowSeconds: 30 * 60 },
     /** IP(해시)당 항목 추가. */
     topicAddPerIp: { limit: 30, windowSeconds: SECONDS_PER_HOUR },
+    /** IP(해시)당 이미 있는 종목 항목의 세부 선택 켜기. 칩을 여러 번 눌러도 항목 추가 한도를 쓰지 않게 따로 둔다. */
+    topicOptionPerIp: { limit: 120, windowSeconds: SECONDS_PER_HOUR },
 } as const;
 
 /** 코드 요청 폼의 봇 함정 입력 이름. 사람 눈에는 보이지 않으며, 채워진 요청은 성공처럼 응답하고 아무것도 보내지 않는다. */
@@ -67,6 +74,46 @@ export const MAIL_ALERT_CHANGE_SIGNAL_TYPES: readonly ConfirmedSignalType[] = [
     'new_52w_low',
     'rsi_oversold',
     'rsi_overbought',
+];
+
+/** 종목 알림의 범주를 화면에 그리는 순서. 세부 선택이 없는(`undefined`) 항목은 이 모두를 받는다. */
+export const SYMBOL_ALERT_CATEGORIES: readonly SymbolAlertCategory[] = [
+    'trend',
+    'level',
+    'plan',
+    'bullish',
+    'bearish',
+];
+
+/**
+ * 새 신호 유형이 어느 방향 범주인지. 방향은 코어 탐지기가 신호마다 정한 `direction`을 그대로 옮긴 것이다(골든크로스·
+ * 52주 신고가·RSI 과매도는 `bullish`, 데드크로스·52주 신저가·RSI 과매수는 `bearish`). `rsi_oversold`는 과매도 반등
+ * 후보라 코어가 `bullish`로 둔다. 이 표에 없는 유형은 방향을 고른 항목에 싣지 않는다.
+ */
+export const SIGNAL_ALERT_CATEGORY: Readonly<
+    Partial<Record<SignalType, 'bullish' | 'bearish'>>
+> = {
+    golden_cross: 'bullish',
+    new_52w_high: 'bullish',
+    rsi_oversold: 'bullish',
+    death_cross: 'bearish',
+    new_52w_low: 'bearish',
+    rsi_overbought: 'bearish',
+};
+
+/** 종목 공포 탐욕 알림을 고를 수 있는 구간을 약한 쪽(공포)에서 강한 쪽(탐욕) 순으로. */
+export const FEAR_GREED_ALERT_ZONES: readonly FearGreedLabel[] = [
+    'EXTREME_FEAR',
+    'FEAR',
+    'NEUTRAL',
+    'GREED',
+    'EXTREME_GREED',
+];
+
+/** 구간을 고르지 않은 종목 공포 탐욕 항목(세부 선택이 없는 기존 구독자 포함)이 받는 구간: 극단 둘. */
+export const DEFAULT_FEAR_GREED_ALERT_ZONES: readonly FearGreedLabel[] = [
+    'EXTREME_FEAR',
+    'EXTREME_GREED',
 ];
 
 /** 한 종목이 한 통에 싣는 달라진 점 줄 수 상한(가격 판정, 가격대, 추세, 신호 순으로 채운다). */

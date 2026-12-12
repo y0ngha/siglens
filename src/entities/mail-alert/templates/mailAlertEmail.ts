@@ -1,4 +1,4 @@
-import { TREND_EMA_PERIOD } from '@y0ngha/siglens-core';
+import { TREND_EMA_PERIOD, type FearGreedLabel } from '@y0ngha/siglens-core';
 import { reportSymbolLabel } from '@/entities/email-report/lib/reportSymbolLabel';
 import {
     formatClose,
@@ -288,13 +288,19 @@ function marketName(
     }
 }
 
-function zoneName(
-    zone: MailAlertFearGreedItem['zone'],
-    t: MailAlertEmailTranslator
-): string {
-    return zone === 'EXTREME_FEAR'
-        ? t('zoneExtremeFear')
-        : t('zoneExtremeGreed');
+function zoneName(zone: FearGreedLabel, t: MailAlertEmailTranslator): string {
+    switch (zone) {
+        case 'EXTREME_FEAR':
+            return t('zoneExtremeFear');
+        case 'FEAR':
+            return t('zoneFear');
+        case 'NEUTRAL':
+            return t('zoneNeutral');
+        case 'GREED':
+            return t('zoneGreed');
+        case 'EXTREME_GREED':
+            return t('zoneExtremeGreed');
+    }
 }
 
 /**

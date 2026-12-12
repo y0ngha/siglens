@@ -18,6 +18,8 @@ interface SwitchBaseProps {
      * 돌린다. 흐림(`opacity`)으로 잠김을 나타내지 않는 이유는 DESIGN.md#DS-3이다.
      */
     locked?: boolean;
+    /** 스위치를 더 설명하는 요소의 id(`aria-describedby`). 라벨 밖의 보조 문장을 스크린 리더가 함께 읽게 한다. */
+    describedBy?: string;
 }
 
 /** 보이는 라벨 요소의 id(`labelledBy`)나 `ariaLabel` 중 하나는 반드시 있어야 한다. */
@@ -63,6 +65,7 @@ export function Switch({
     pending = false,
     disabled = false,
     locked = false,
+    describedBy,
 }: SwitchProps) {
     const handleClick = (): void => {
         if (pending) return;
@@ -76,6 +79,7 @@ export function Switch({
             aria-checked={checked}
             aria-labelledby={labelledBy}
             aria-label={ariaLabel}
+            aria-describedby={describedBy}
             aria-busy={pending || undefined}
             aria-disabled={pending || undefined}
             disabled={disabled}

@@ -11,6 +11,7 @@ import {
     MAIL_ALERT_MARKET_WRAP_MARKETS,
     MAIL_ALERT_SIGNAL_TYPES,
 } from './mailAlertConstants';
+import { categoriesFromStored, zonesFromStored } from './symbolAlertOptions';
 
 /** `mail_alert_topics`의 (kind, key) 한 행. */
 export interface MailAlertTopicRow {
@@ -55,14 +56,28 @@ function isMarketWrapMarket(value: string): value is MailAlertMarketWrapMarket {
 export function rowToTopic(row: {
     readonly kind: string;
     readonly key: string;
+    /** 저장된 세부 선택. 없거나 `null`이면 기존 동작(모든 범주, 극단 구간)이다. */
+    readonly options?: {
+        readonly categories?: unknown;
+        readonly zones?: unknown;
+    } | null;
 }): MailAlertTopic | null {
     switch (row.kind) {
-        case 'symbol':
+        case 'symbol': {
+            const result = validateWatchlistSymbol(row.key);
+            if (!result.ok || result.symbol !== row.key) return null;
+            const categories = categoriesFromStored(row.options);
+            return categories === undefined
+                ? { kind: 'symbol', symbol: row.key }
+                : { kind: 'symbol', symbol: row.key, categories };
+        }
         case 'symbol_fear_greed': {
             const result = validateWatchlistSymbol(row.key);
-            return result.ok && result.symbol === row.key
-                ? { kind: row.kind, symbol: row.key }
-                : null;
+            if (!result.ok || result.symbol !== row.key) return null;
+            const zones = zonesFromStored(row.options);
+            return zones === undefined
+                ? { kind: 'symbol_fear_greed', symbol: row.key }
+                : { kind: 'symbol_fear_greed', symbol: row.key, zones };
         }
         case 'signal':
             return isSignalType(row.key)

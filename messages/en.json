@@ -965,7 +965,10 @@
                 "unsubscribe": "Unsubscribe",
                 "viewFearGreed": "View the Fear & Greed Index",
                 "zoneExtremeFear": "Extreme Fear",
-                "zoneExtremeGreed": "Extreme Greed"
+                "zoneExtremeGreed": "Extreme Greed",
+                "zoneFear": "Fear",
+                "zoneNeutral": "Neutral",
+                "zoneGreed": "Greed"
             }
         },
         "market-article": {
@@ -1669,8 +1672,7 @@
             "titleSignalHub": "We'll email you the newly detected {hubName} stocks",
             "receiving": "Receiving alerts",
             "panelTitle": "{name} alerts",
-            "switchSignals": "When the trend or a key signal changes",
-            "switchFearGreed": "When the Fear & Greed Index enters an extreme zone",
+            "switchFearGreedZones": "Fear & Greed enters a zone",
             "panelSendTo": "We send one email in the morning to {email}.",
             "panelIntroSignals": "When the trend or a key signal changes, we email you in the morning.",
             "panelIntroFearGreed": "When the Fear & Greed Index enters an extreme zone, we email you in the morning.",
@@ -1682,7 +1684,24 @@
             "sendTo": "We send alerts to {email}.",
             "portfolioAll": "All holdings and watchlist stocks",
             "portfolioAllHint": "We also tell you when the trend or a key signal changes for any stock you saved.",
-            "starToastAction": "Get by email"
+            "starToastAction": "Get by email",
+            "categoryTrend": "The trend changes",
+            "categoryLevel": "The price crosses a support or resistance line",
+            "categoryPlan": "The price reaches an entry zone or an invalidation level",
+            "categoryBullish": "A buy signal appears",
+            "categoryBearish": "A sell signal appears",
+            "hintBullish": "Golden cross, 52-week high, RSI oversold",
+            "hintBearish": "Death cross, 52-week low, RSI overbought",
+            "zoneExtremeFear": "Extreme fear",
+            "zoneFear": "Fear",
+            "zoneNeutral": "Neutral",
+            "zoneGreed": "Greed",
+            "zoneKeepOne": "To turn off every zone, turn off the switch above.",
+            "zoneExtremeGreed": "Extreme greed",
+            "zonesCaption": "We'll email you when it enters these zones",
+            "receiveSignals": "Get trend and signal alerts",
+            "receiveFearGreed": "Get Fear & Greed alerts",
+            "optionsSummary": "Choose your alerts"
         }
     },
     "shared": {

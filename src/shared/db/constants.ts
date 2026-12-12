@@ -78,6 +78,16 @@ export const MAIL_ALERT_TOPIC_KIND_VALUES = [
 export type MailAlertTopicKindValue =
     (typeof MAIL_ALERT_TOPIC_KIND_VALUES)[number];
 
+/**
+ * `mail_alert_topics.options`에 저장되는 세부 선택. `symbol` 항목은 `categories`(추세, 가격대, 매매 계획, 매수 신호, 매도
+ * 신호), `symbol_fear_greed` 항목은 `zones`(공포 탐욕 5단계 라벨)를 쓴다. 값 문자열의 허용 목록은 `shared/db`가 알지
+ * 못하는 도메인 값이라 항목을 읽는 `mail-alert` 엔티티가 검증한다.
+ */
+export interface MailAlertTopicOptionsRecord {
+    categories?: string[];
+    zones?: string[];
+}
+
 /** `mail_alert_deliveries.status`의 허용 값 — 마이그레이션 CHECK와 같다. */
 /** `mail_unsubscribe_events.kind`: 항목 하나만 뺐는가(`topic`), 구독자 전체를 지웠는가(`all`). */
 export const MAIL_UNSUBSCRIBE_KIND_VALUES = ['topic', 'all'] as const;

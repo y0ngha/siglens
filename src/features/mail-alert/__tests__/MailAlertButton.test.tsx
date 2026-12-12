@@ -80,6 +80,8 @@ function ready(
         owner,
         maskedEmail: 'm***@example.com',
         portfolio: false,
+        categories: flags.signals ? ['trend'] : [],
+        fearGreedZones: flags.fearGreed ? ['EXTREME_FEAR'] : [],
         ...flags,
     };
 }

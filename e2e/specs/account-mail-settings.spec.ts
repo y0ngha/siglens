@@ -28,8 +28,16 @@ const ENABLE_BUTTON = '정기 리포트 받기';
 const BELL = '알림 받기';
 /** 받는 중일 때만 버튼에 붙는 설명(`aria-describedby`). */
 const BELL_ON = '알림 받는 중';
-const SIGNALS_SWITCH = '추세나 주요 신호가 바뀌면';
-const FEAR_GREED_SWITCH = '공포 탐욕 지수가 극단 구간에 들어서면';
+/** 종목 알림 패널의 추세·신호 쪽 스위치는 범주 다섯이고, 첫 줄(추세)만 켜도 이 종목의 항목이 켜진다. */
+const CATEGORY_SWITCHES: readonly string[] = [
+    '추세가 바뀔 때',
+    '지지선이나 저항선을 넘을 때',
+    '진입 구간이나 무효화 기준에 닿을 때',
+    '매수 신호가 나올 때',
+    '매도 신호가 나올 때',
+];
+const SIGNALS_SWITCH = CATEGORY_SWITCHES[0] ?? '';
+const FEAR_GREED_SWITCH = '공포 탐욕 구간에 들어설 때';
 const ALERTS_UNAVAILABLE = /지금은 신청할 수 없어요/;
 
 function reportRegion(page: Page): Locator {
@@ -127,7 +135,9 @@ async function turnAaplAlertsOff(page: Page): Promise<boolean> {
     await expect(bell).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
     const panel = await openAlertPanel(page, bell);
     if (panel === null) return false;
-    await setPanelSwitch(panel, SIGNALS_SWITCH, false);
+    for (const name of CATEGORY_SWITCHES) {
+        await setPanelSwitch(panel, name, false);
+    }
     await setPanelSwitch(panel, FEAR_GREED_SWITCH, false);
     await panel.getByRole('button', { name: '닫기' }).click();
     await expect(panel).toBeHidden();

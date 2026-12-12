@@ -2,6 +2,10 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
+import {
+    DEFAULT_FEAR_GREED_ALERT_ZONES,
+    SYMBOL_ALERT_CATEGORIES,
+} from '@/entities/mail-alert/lib/mailAlertConstants';
 import type {
     SymbolMailAlertKind,
     SymbolMailAlertState,
@@ -42,6 +46,10 @@ export function useSymbolAlertPanel(
                 maskedEmail,
                 signals: entry === 'signals',
                 fearGreed: entry === 'fearGreed',
+                // 새로 만든 항목은 기본 선택이다: 모든 범주, 극단 구간.
+                categories: entry === 'signals' ? SYMBOL_ALERT_CATEGORIES : [],
+                fearGreedZones:
+                    entry === 'fearGreed' ? DEFAULT_FEAR_GREED_ALERT_ZONES : [],
                 // 코드 확인으로 막 신청한 경우라 전체 알림은 꺼져 있다. 곧 다시 읽어 맞춘다.
                 portfolio: false,
             };

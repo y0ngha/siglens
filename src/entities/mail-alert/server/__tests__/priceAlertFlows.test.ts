@@ -182,6 +182,9 @@ class FakeSubscribers {
     async addTopic() {
         return 'added' as const;
     }
+    async updateTopicOptions() {
+        return { status: 'saved' as const, subscriberDeleted: false as const };
+    }
     async removeTopic() {
         return { deleted: false, subscriberDeleted: false };
     }

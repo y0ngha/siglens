@@ -1,0 +1,2 @@
+ALTER TABLE "mail_alert_topics" ADD COLUMN "options" jsonb;--> statement-breakpoint
+ALTER TABLE "mail_alert_topics" ADD CONSTRAINT "mail_alert_topics_options_check" CHECK ("mail_alert_topics"."options" IS NULL OR jsonb_typeof("mail_alert_topics"."options") = 'object');

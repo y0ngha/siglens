@@ -965,7 +965,10 @@
                 "unsubscribe": "配信停止",
                 "viewFearGreed": "恐怖強欲指数を見る",
                 "zoneExtremeFear": "極度の恐怖",
-                "zoneExtremeGreed": "極度の強欲"
+                "zoneExtremeGreed": "極度の強欲",
+                "zoneFear": "恐怖",
+                "zoneNeutral": "中立",
+                "zoneGreed": "強欲"
             }
         },
         "market-article": {
@@ -1669,8 +1672,7 @@
             "titleSignalHub": "新しく検出された{hubName}の銘柄をメールでお知らせします",
             "receiving": "アラート受け取り中",
             "panelTitle": "{name}のアラート",
-            "switchSignals": "トレンドや主要なシグナルが変わったとき",
-            "switchFearGreed": "恐怖強欲指数が極端なゾーンに入ったとき",
+            "switchFearGreedZones": "恐怖強欲の区間に入ったとき",
             "panelSendTo": "{email}に朝1通お送りします。",
             "panelIntroSignals": "トレンドや主要なシグナルが変わると、朝にメールでお知らせします。",
             "panelIntroFearGreed": "恐怖強欲指数が極端なゾーンに入ると、朝にメールでお知らせします。",
@@ -1682,7 +1684,24 @@
             "sendTo": "{email}にお送りします。",
             "portfolioAll": "保有銘柄とウォッチリストのすべて",
             "portfolioAllHint": "登録した銘柄のトレンドや主要なシグナルが変わったときも、あわせてお知らせします。",
-            "starToastAction": "メールで受け取る"
+            "starToastAction": "メールで受け取る",
+            "categoryTrend": "トレンドが変わったとき",
+            "categoryLevel": "サポートラインやレジスタンスラインを超えたとき",
+            "categoryPlan": "エントリーゾーンや無効化ラインに届いたとき",
+            "categoryBullish": "買いシグナルが出たとき",
+            "categoryBearish": "売りシグナルが出たとき",
+            "hintBullish": "ゴールデンクロス、52週高値、RSI売られすぎ",
+            "hintBearish": "デッドクロス、52週安値、RSI買われすぎ",
+            "zoneExtremeFear": "極端な恐怖",
+            "zoneFear": "恐怖",
+            "zoneNeutral": "中立",
+            "zoneGreed": "強欲",
+            "zoneKeepOne": "すべてのゾーンをオフにするには、上のスイッチをオフにしてください。",
+            "zoneExtremeGreed": "極端な強欲",
+            "zonesCaption": "この区間に入るとお知らせします",
+            "receiveSignals": "トレンドとシグナルの通知を受け取る",
+            "receiveFearGreed": "恐怖強欲の通知を受け取る",
+            "optionsSummary": "受け取る通知を選ぶ"
         }
     },
     "shared": {

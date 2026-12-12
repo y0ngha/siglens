@@ -1,4 +1,8 @@
-import type { ExtremeFearGreedZone, SignalType } from '@y0ngha/siglens-core';
+import type {
+    ExtremeFearGreedZone,
+    FearGreedLabel,
+    SignalType,
+} from '@y0ngha/siglens-core';
 import type { SignalHistoryMarket } from '@/entities/signal-history/types';
 import type {
     MailAlertChange,
@@ -11,6 +15,7 @@ import type {
     MailAlertSymbolFearGreedItem,
     MailAlertTopic,
     MailAlertVoidedPriceAlertItem,
+    SymbolAlertCategory,
 } from '../model';
 import {
     MAIL_ALERT_CHANGE_SIGNAL_TYPES,
@@ -18,6 +23,11 @@ import {
     MAIL_ALERT_MAX_HUB_ROWS,
     MAIL_ALERT_MAX_SIGNAL_ITEMS,
 } from './mailAlertConstants';
+import {
+    categoryOfChange,
+    categoryOfSignal,
+    resolveZones,
+} from './symbolAlertOptions';
 import { suppressionKey } from './topics';
 
 const MARKETS: readonly SignalHistoryMarket[] = ['us', 'kr'];
@@ -44,6 +54,13 @@ export interface MailAlertComputedSymbol {
 /** 공포·탐욕 극단 구간 진입 판정 결과(코어가 판정한 값을 옮긴 것). */
 export interface MailAlertFearGreedEntry {
     readonly zone: ExtremeFearGreedZone;
+    readonly date: string;
+    readonly score: number;
+}
+
+/** 종목 공포·탐욕 구간 진입 판정 결과: 기대 세션에 새로 들어선 구간(극단 구간 또는 그 밖의 구간). */
+export interface MailAlertSymbolFearGreedEntry {
+    readonly zone: FearGreedLabel;
     readonly date: string;
     readonly score: number;
 }
@@ -77,7 +94,10 @@ export interface PlanMailAlertInput {
      * 종목별 공포·탐욕 극단 구간 진입(종목 공포 탐욕 항목이 있는 종목만 판정한다). 판정하지 못했거나 진입이 없으면
      * 키가 없다. 없으면 종목 공포 탐욕 줄은 싣지 않는다.
      */
-    readonly symbolFearGreed?: ReadonlyMap<string, MailAlertFearGreedEntry>;
+    readonly symbolFearGreed?: ReadonlyMap<
+        string,
+        MailAlertSymbolFearGreedEntry
+    >;
     /**
      * 이번 알림 날짜에 보낼 아침 시장 요약(마감 글에서 만든 항목). 오늘 싣지 않는 날(일·월 아침, 휴장), 글이 아직
      * 없는 최종 슬롯, 닫힌 스위치는 `null`이거나 없다. 받는 항목에 그 시장의 `market_wrap`이 있는 구독자만 싣는다.
@@ -138,18 +158,41 @@ function isChangeSignalType(signalType: SignalType): boolean {
     return MAIL_ALERT_CHANGE_SIGNAL_TYPES.some(type => type === signalType);
 }
 
+/**
+ * 종목마다 받을 범주. `null`은 모든 범주다 — 세부 선택이 없는 항목(기존 구독자)이나 보유·관심종목 전체로 담은 종목이
+ * 하나라도 있으면 그 종목은 모두 받는다(합집합). 같은 종목이 여러 항목에 담기는 일은 없지만 포트폴리오와는 겹칠 수 있다.
+ */
+function allowedCategoriesOf(
+    symbol: string,
+    input: PlanMailAlertInput
+): ReadonlySet<SymbolAlertCategory> | null {
+    const chosen = input.topics.flatMap(topic =>
+        topic.kind === 'symbol' && topic.symbol === symbol
+            ? [topic.categories]
+            : []
+    );
+    return input.portfolioSymbols.includes(symbol) ||
+        chosen.some(categories => categories === undefined)
+        ? null
+        : new Set(chosen.flatMap(categories => categories ?? []));
+}
+
 /** 한 종목의 "담은 종목" 후보: 달라진 점(가격 판정, 가격대, 추세 순)을 먼저, 새 신호를 뒤에 둔다. */
 function mineItemsOf(
     symbol: string,
-    input: PlanMailAlertInput
+    input: PlanMailAlertInput,
+    allowed: ReadonlySet<SymbolAlertCategory> | null
 ): MailAlertMineItem[] {
     const market = input.marketOf.get(symbol) ?? null;
     if (market === null) return [];
     const computed = input.computed.get(symbol);
     // 판정하지 못한 종목(낡은 봉, 조회 실패)은 달라진 점도 싣지 않는다 — 그 세션의 종가를 확인하지 못했다.
     if (computed === undefined) return [];
-    const changes = (input.changes.get(symbol) ?? []).map(
-        (change): MailAlertMineItem => ({
+    const changes = (input.changes.get(symbol) ?? [])
+        .filter(
+            change => allowed === null || allowed.has(categoryOfChange(change))
+        )
+        .map((change): MailAlertMineItem => ({
             kind: 'change',
             section: 'mine',
             market,
@@ -157,12 +200,16 @@ function mineItemsOf(
             name: null,
             sessionDate: computed.sessionDate,
             change,
-        })
-    );
+        }));
     return [
         ...changes,
         ...computed.signalTypes
             .filter(isChangeSignalType)
+            .filter(signalType => {
+                if (allowed === null) return true;
+                const category = categoryOfSignal(signalType);
+                return category !== null && allowed.has(category);
+            })
             .map((signalType): MailAlertMineItem => ({
                 kind: 'signal',
                 section: 'mine',
@@ -335,16 +382,20 @@ interface SymbolFearGreedPick {
 function symbolFearGreedItemsOf(
     input: PlanMailAlertInput
 ): SymbolFearGreedPick {
-    const symbols = unique(
-        input.topics.flatMap(topic =>
-            topic.kind === 'symbol_fear_greed' ? [topic.symbol] : []
+    const wantedZones = new Map<string, readonly FearGreedLabel[]>(
+        input.topics.flatMap((topic): [string, readonly FearGreedLabel[]][] =>
+            topic.kind === 'symbol_fear_greed'
+                ? [[topic.symbol, resolveZones(topic.zones)]]
+                : []
         )
     );
-    const candidates = symbols.flatMap(
-        (symbol): MailAlertSymbolFearGreedItem[] => {
+    const candidates = [...wantedZones].flatMap(
+        ([symbol, zones]): MailAlertSymbolFearGreedItem[] => {
             const market = input.marketOf.get(symbol) ?? null;
             const entry = input.symbolFearGreed?.get(symbol);
-            return market === null || entry === undefined
+            return market === null ||
+                entry === undefined ||
+                !zones.includes(entry.zone)
                 ? []
                 : [
                       {
@@ -418,7 +469,10 @@ export function keepFiredPriceAlerts(
  *   실행에서는 가격 판정·진입 구간·무효화 기준 줄을 싣지 않고 키만 `overflowKeys`에 남긴다.
  * - 신호별 새 종목: 신호 주제마다 두 시장의 새 에피소드. 담은 종목 섹션에 실린 신호 줄과 같은 키(시장, 종목, 유형)의
  *   후보는 다시 싣지 않고, 변동률 절댓값 순으로 `MAIL_ALERT_MAX_HUB_ROWS`개까지 싣는다.
- * - 공포·탐욕: 구독한 시장 중 극단 구간에 진입한 시장, 그리고 종목 공포 탐욕 항목 중 극단 구간에 진입한 종목.
+ * - 공포·탐욕: 구독한 시장 중 극단 구간에 진입한 시장, 그리고 종목 공포 탐욕 항목 중 고른 구간(고르지 않았으면 극단 둘)에
+ *   진입한 종목.
+ * - 종목 알림(`symbol` 항목)은 고른 범주(추세, 가격대, 매매 계획, 매수·매도 신호)의 줄만 싣는다. 고르지 않은 항목과 보유·관심종목
+ *   전체는 모든 범주다. 거른 줄은 키도 남기지 않아 나중에 범주를 켜면 그때 후보가 된다.
  * - 아침 시장 요약: 그 시장의 `market_wrap` 항목이 있는 구독자에게 맨 앞 섹션으로 싣는다(키는
  *   `market_wrap:<시장>:<세션 날짜>`). 같은 세션은 반복 방지 창 안에서 한 번만 나간다.
  * - 가격대 알림: 발송기가 판정한 알림을 걸러내지 않고 시장 요약 다음 섹션에 싣는다(키는 `p:<알림 id>`).
@@ -431,7 +485,9 @@ export function planMailAlertItems(input: PlanMailAlertInput): MailAlertPlan {
         ),
         ...input.portfolioSymbols,
     ]);
-    const allMine = watched.flatMap(symbol => mineItemsOf(symbol, input));
+    const allMine = watched.flatMap(symbol =>
+        mineItemsOf(symbol, input, allowedCategoriesOf(symbol, input))
+    );
     // 알림 줄이 이미 말한 가격 사실은 싣지 않되 키는 남긴다 — 알림은 한 번 알리면 끝나서 다음 실행에는 알림 줄이
     // 없는데, 키가 없으면 같은 가격 사실이 "달라진 점"으로 다시 올라온다.
     const mineCandidates = allMine.filter(

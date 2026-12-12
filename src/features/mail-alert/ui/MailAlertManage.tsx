@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import type {
     MailAlertChangeResult,
     MailAlertLinkAuth,
@@ -18,12 +18,17 @@ import {
     type MailAlertErrorStatus,
 } from '../hooks/useMailAlertErrorText';
 import { useMailAlertManage } from '../hooks/useMailAlertManage';
+import {
+    useMailAlertTopicSelection,
+    type SelectableMailAlertTopic,
+} from '../hooks/useMailAlertTopicSelection';
 import { useMailAlertTopicSwitch } from '../hooks/useMailAlertTopicSwitch';
 import {
     MailAlertPriceAlerts,
     type MailAlertManageFiredAlert,
     type MailAlertManagePriceAlert,
 } from './MailAlertPriceAlerts';
+import { MailAlertTopicOptions } from './MailAlertTopicOptions';
 
 /**
  * 변경 결과에서 사용자에게 알릴 오류만 꺼낸다. 이미 없는 항목(`not_found`)은 끄려던 목적이 이뤄진 상태라 오류가
@@ -59,8 +64,98 @@ interface TopicRowProps {
     readonly onSubscriberRemoved: () => void;
 }
 
-/** 항목 한 줄: 이름과 스위치. 줄마다 자기 저장 요청과 진행 상태를 가진다. */
-function TopicRow({
+interface TopicRowFrameProps {
+    readonly label: string;
+    readonly shown: boolean;
+    readonly pending: boolean;
+    readonly onToggle: (next: boolean) => void;
+    /** 켜져 있을 때 줄 아래에 붙는 칸. */
+    readonly children?: ReactNode;
+}
+
+/** 항목 한 줄의 틀: 이름과 스위치, 그 아래 칸. */
+function TopicRowFrame({
+    label,
+    shown,
+    pending,
+    onToggle,
+    children,
+}: TopicRowFrameProps) {
+    const labelId = useId();
+    return (
+        <li className="py-3">
+            <div className="flex min-h-11 items-center justify-between gap-4">
+                <span id={labelId} className={ROW_LABEL}>
+                    {label}
+                </span>
+                <Switch
+                    checked={shown}
+                    onCheckedChange={onToggle}
+                    pending={pending}
+                    labelledBy={labelId}
+                />
+            </div>
+            {children}
+        </li>
+    );
+}
+
+interface SelectableTopicRowProps extends Omit<TopicRowProps, 'item'> {
+    readonly item: MailAlertManageTopic & {
+        readonly topic: SelectableMailAlertTopic;
+    };
+}
+
+/**
+ * 종목 항목(추세·신호, 공포 탐욕) 한 줄. 켜져 있으면 받을 알림을 고르는 접힌 칸이 아래에 붙는다 — 범주를 모두 끄면 서버가
+ * 항목을 지우므로 줄도 꺼진 모양이 된다. 세부 선택 상태는 이 줄만 쥔다(다른 종류의 줄은 이 훅을 부르지 않는다).
+ */
+function SelectableTopicRow({
+    topicId,
+    item,
+    on,
+    link,
+    onChange,
+    onSubscriberRemoved,
+}: SelectableTopicRowProps) {
+    const { topic } = item;
+    const selection = useMailAlertTopicSelection({
+        topic,
+        link,
+        onSubscriberRemoved,
+    });
+    const { pending, toggle } = useMailAlertTopicSwitch({
+        topic,
+        link,
+        onChange: (next, isRollback) => {
+            // 사용자가 다시 켠 항목은 서버가 기본 선택으로 만든다. 되돌림(꺼 보려다 실패)은 원래 선택을 그대로 둔다.
+            if (next && !isRollback) selection.reset();
+            onChange(topicId, next);
+        },
+        onSubscriberRemoved,
+    });
+    const shown = on && !selection.isEmptied;
+    return (
+        <TopicRowFrame
+            label={item.label}
+            shown={shown}
+            pending={pending}
+            onToggle={toggle}
+        >
+            {shown && (
+                <MailAlertTopicOptions
+                    kind={topic.kind}
+                    categories={selection.categories}
+                    zones={selection.zones}
+                    bindings={selection.bindings}
+                />
+            )}
+        </TopicRowFrame>
+    );
+}
+
+/** 세부 선택이 없는 항목(신호 허브, 공포 탐욕, 시장 글) 한 줄: 이름과 스위치뿐이다. */
+function PlainTopicRow({
     topicId,
     item,
     on,
@@ -68,7 +163,6 @@ function TopicRow({
     onChange,
     onSubscriberRemoved,
 }: TopicRowProps) {
-    const labelId = useId();
     const { pending, toggle } = useMailAlertTopicSwitch({
         topic: item.topic,
         link,
@@ -76,18 +170,30 @@ function TopicRow({
         onSubscriberRemoved,
     });
     return (
-        <li className={ROW}>
-            <span id={labelId} className={ROW_LABEL}>
-                {item.label}
-            </span>
-            <Switch
-                checked={on}
-                onCheckedChange={toggle}
-                pending={pending}
-                labelledBy={labelId}
-            />
-        </li>
+        <TopicRowFrame
+            label={item.label}
+            shown={on}
+            pending={pending}
+            onToggle={toggle}
+        />
     );
+}
+
+/** 항목 한 줄: 종류에 따라 세부 선택이 있는 줄과 없는 줄로 나뉜다. 줄마다 자기 저장 요청과 진행 상태를 가진다. */
+function TopicRow(props: TopicRowProps) {
+    const { item } = props;
+    if (
+        item.topic.kind === 'symbol' ||
+        item.topic.kind === 'symbol_fear_greed'
+    ) {
+        return (
+            <SelectableTopicRow
+                {...props}
+                item={{ ...item, topic: item.topic }}
+            />
+        );
+    }
+    return <PlainTopicRow {...props} />;
 }
 
 interface MailAlertManageProps {
