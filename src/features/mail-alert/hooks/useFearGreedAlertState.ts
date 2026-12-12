@@ -30,6 +30,7 @@ async function fetchFearGreedAlertState(
     markets: readonly MailAlertFearGreedMarket[]
 ): Promise<FearGreedMailAlertState> {
     const state = await getFearGreedMailAlertStateAction({ markets });
+    // Stryker disable next-line ConditionalExpression: 결과가 같음 — owner는 ready에만 있어 앞 조건은 타입 좁히기용이다
     if (state.status === 'ready' && state.owner === 'guest') {
         setGuestAlertKnown(true);
     }

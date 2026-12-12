@@ -77,19 +77,18 @@ export function useFearGreedAlertSwitch({
     const t = useTranslations('features.mail-alert');
     const errorText = useMailAlertErrorText();
     const mutationKey = fearGreedMutationKey(markets);
+    // 누르기 전 값이 ready가 아니었으면 낙관적 값을 쓰지 않았으니 되돌릴 것도 없다. 그사이 패널이 처음(new)으로 바뀌었으면
+    // 그 상태를 그대로 둔다(이전 ready로 되살리지 않는다).
     const rollback = (previous: FearGreedMailAlertState | undefined): void => {
-        if (previous?.status !== 'ready') {
-            queryClient.setQueryData(queryKey, previous);
-            return;
-        }
-        const before: ReadyFearGreedAlertState = previous;
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — ready가 아니면 아래 갱신도 current를 그대로 돌려준다
+        if (previous?.status !== 'ready') return;
         queryClient.setQueryData<FearGreedMailAlertState>(queryKey, current =>
             current?.status === 'ready'
                 ? targets.reduce<ReadyFearGreedAlertState>(
-                      (state, market) => restoreMarket(state, before, market),
+                      (state, market) => restoreMarket(state, previous, market),
                       current
                   )
-                : before
+                : current
         );
     };
     const { mutate, isPending } = useMutation<

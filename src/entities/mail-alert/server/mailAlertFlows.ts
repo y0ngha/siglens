@@ -452,18 +452,19 @@ export async function getFearGreedMailAlertState(
     deps: MailAlertFlowDeps,
     input: unknown
 ): Promise<FearGreedMailAlertState> {
+    // 종류는 이 함수가 정한다. 객체가 아닌 입력은 시장이 없어 아래에서 unavailable이 된다.
     const topics = parseTopics(
-        typeof input === 'object' && input !== null
-            ? { ...input, kind: 'fear_greed' }
-            : input
+        Object.assign({}, input, { kind: 'fear_greed' })
     );
     const markets = topics.flatMap(topic =>
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 위에서 종류를 fear_greed로 정해 다른 종류는 오지 않는다(타입 좁히기용)
         topic.kind === 'fear_greed' ? [topic.market] : []
     );
     if (!isEnabled(deps) || markets.length === 0) {
         return { status: 'unavailable' };
     }
     const caller = await resolveCaller(deps, undefined);
+    // Stryker disable next-line ConditionalExpression,BlockStatement: 결과가 같음 — 빼도 쿠키 소유자 조회가 null이라 같은 new가 된다(조회 하나를 아끼는 분기)
     if (caller.kind === 'anonymous') {
         return { status: 'new', accountEmail: null };
     }

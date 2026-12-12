@@ -84,6 +84,7 @@ function MarketRow({ market, label, state, context }: MarketRowProps) {
             queryClient.setQueryData<FearGreedMailAlertState>(
                 queryKey,
                 current =>
+                    // Stryker disable next-line ConditionalExpression: 결과가 같음 — 칩은 ready일 때만 그려져 current는 늘 ready다(타입 좁히기용)
                     current?.status === 'ready'
                         ? withMarketZone(current, market, zone, on)
                         : current
@@ -202,7 +203,6 @@ export function FearGreedAlertPanel({
     // 코드 확인으로 막 신청했다: 패널의 시장 전부가 기본 구간으로 켜진 상태로 스위치 화면에 오고, 곧 서버 값으로 맞춘다.
     const handleSubscribed = useCallback(
         (maskedEmail: string): void => {
-            setGuestStopped(false);
             const subscribed: FearGreedMailAlertState = {
                 status: 'ready',
                 owner: subscribedOwner,

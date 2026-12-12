@@ -459,6 +459,25 @@ describe('planMailAlertItems', () => {
         expect(plan.itemKeys).toEqual(['f:kr:FEAR']);
     });
 
+    it('같은 시장의 아침 시장 요약 항목만 있으면 공포·탐욕 진입을 싣지 않는다', () => {
+        const plan = planMailAlertItems(
+            input({
+                topics: [{ kind: 'market_wrap', market: 'us' }],
+                fearGreed: new Map<
+                    MailAlertFearGreedMarket,
+                    FearGreedZoneEntry
+                >([
+                    [
+                        'us',
+                        { zone: 'EXTREME_FEAR', date: '2026-11-24', score: 20 },
+                    ],
+                ]),
+            })
+        );
+
+        expect(plan.sections.fearGreed).toEqual([]);
+    });
+
     it('시장 공포·탐욕에서 극단 구간을 빼고 고르면 극단 진입도 싣지 않는다', () => {
         const plan = planMailAlertItems(
             input({

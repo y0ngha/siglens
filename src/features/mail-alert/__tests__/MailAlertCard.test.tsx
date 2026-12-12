@@ -253,6 +253,8 @@ describe('MailAlertCard 미국과 한국 공포 탐욕(홈)', () => {
             expect(getFearGreedMailAlertStateAction).toHaveBeenCalledWith({
                 markets: ['us', 'kr'],
             });
+            // 받는 중이면 버튼 앞에 채운 벨이 붙는다.
+            expect(button.querySelector('svg')).not.toBeNull();
         } finally {
             document.cookie = `${AUTH_HINT_COOKIE_NAME}=; path=/; max-age=0`;
         }
@@ -273,6 +275,11 @@ describe('MailAlertCard 미국과 한국 공포 탐욕(홈)', () => {
             );
             expect(
                 screen.queryByText(koMessage('features.mail-alert.receiving'))
+            ).toBeNull();
+            expect(
+                screen
+                    .getByRole('button', { name: '알림 받기' })
+                    .querySelector('svg')
             ).toBeNull();
         } finally {
             document.cookie = `${AUTH_HINT_COOKIE_NAME}=; path=/; max-age=0`;

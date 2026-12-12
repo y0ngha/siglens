@@ -2853,9 +2853,12 @@ describe('getFearGreedMailAlertState와 시장 공포 탐욕 구간', () => {
     });
 
     it('아무도 알아보지 못하면 new이고, 이메일 인증 전 회원은 계정 주소를 고정해 준다', async () => {
+        const anonymous = setup();
         await expect(
-            getFearGreedMailAlertState(setup().deps, US_KR)
+            getFearGreedMailAlertState(anonymous.deps, US_KR)
         ).resolves.toEqual({ status: 'new', accountEmail: null });
+        // 지울 쿠키가 없다(낡은 쿠키를 지우는 길로 가지 않는다).
+        expect(anonymous.cookie.clear).not.toHaveBeenCalled();
         await expect(
             getFearGreedMailAlertState(
                 setup({ account: user({ emailVerified: false }) }).deps,
@@ -2904,6 +2907,18 @@ describe('getFearGreedMailAlertState와 시장 공포 탐욕 구간', () => {
         });
     });
 
+    it('같은 시장의 다른 종류 항목(아침 시장 요약)은 공포 탐욕을 받는 것으로 세지 않는다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, {
+            kind: 'market_wrap',
+            market: 'us',
+        });
+
+        await expect(
+            getFearGreedMailAlertState(context.deps, { markets: ['us'] })
+        ).resolves.toMatchObject({ status: 'ready', zones: { us: [] } });
+    });
+
     it('시장의 마지막 구간을 끄면 그 시장 항목이 지워진다', async () => {
         const context = setup({ account: user() });
         await setSymbolAlertOptionFlow(
@@ -2927,7 +2942,7 @@ describe('getFearGreedMailAlertState와 시장 공포 탐욕 구간', () => {
         const { deps } = setup({ account: user() });
 
         for (const input of [
-            { market: 'us', part: 'signals', value: 'trend', on: true },
+            { market: 'us', part: 'signals', value: 'FEAR', on: true },
             { market: 'jp', part: 'fearGreed', value: 'FEAR', on: true },
             { market: 'us', part: 'fearGreed', value: 'PANIC', on: true },
             { market: 'us', part: 'fearGreed', value: 'FEAR', on: 'yes' },
