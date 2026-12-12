@@ -1,3 +1,8 @@
+/** 카드 자체(열림 판정·버튼)는 `MarketWrapMailCard.test.tsx`가 본다. 여기서는 자리와 로케일 조건만 본다. */
+vi.mock('@/features/mail-alert/ui/MarketWrapMailCard', () => ({
+    MarketWrapMailCard: () => <div data-testid="market-wrap-mail-card" />,
+}));
+
 import { screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import {
@@ -6,6 +11,7 @@ import {
 } from '@/__tests__/fixtures/marketArticleFixtures';
 import { toArticleListItem } from '@/entities/market-article/lib/mapArticleRow';
 import type { MarketArticleMarketValue } from '@/shared/db/constants';
+import type { Locale } from '@/shared/i18n/locales';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
 import ko from '../../../../messages/ko.json';
@@ -18,12 +24,19 @@ async function renderHub(
     {
         market = 'us',
         months = [{ year: 2026, month: 12 }],
+        locale = 'ko',
     }: {
         market?: MarketArticleMarketValue;
+        locale?: Locale;
         months?: { year: number; month: number }[];
     } = {}
 ) {
-    const tree = await MarketDailyMarketHubPage({ market, items, months });
+    const tree = await MarketDailyMarketHubPage({
+        locale,
+        market,
+        items,
+        months,
+    });
     return renderWithIntl((await resolveAsyncServerTree(tree)) as ReactElement);
 }
 
@@ -65,13 +78,13 @@ describe('MarketDailyMarketHubPage', () => {
         ).toBeInTheDocument();
     });
 
-    it('이동 경로는 전체 허브를 거쳐 이 허브까지다', async () => {
+    it('이동 경로는 증시 시황(미국 허브 canonical)을 거쳐 이 허브까지다', async () => {
         await renderHub([LATEST]);
 
         const nav = screen.getAllByRole('navigation')[0] as HTMLElement;
         const crumbs = within(nav).getAllByRole('link');
         expect(crumbs.map(link => link.getAttribute('href'))).toContain(
-            '/market/daily'
+            '/market/daily/us'
         );
         expect(within(nav).getByText('미국 증시 마감 시황 모음')).toBeVisible();
     });
@@ -135,20 +148,110 @@ describe('MarketDailyMarketHubPage', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('글이 하나도 없으면 한 문장과 전체 허브 링크로 끝난다', async () => {
-        await renderHub([], { months: [] });
+    describe('시장 탭', () => {
+        it('미국 허브는 미국이 활성이고 한국은 /market/daily/kr 링크다', async () => {
+            await renderHub([LATEST]);
 
-        expect(screen.getByText(t.hubEmpty)).toBeInTheDocument();
-        expect(
-            screen.getByRole('link', { name: new RegExp(t.marketHubEmptyLink) })
-        ).toHaveAttribute('href', '/market/daily');
-        expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
-        expect(document.querySelector('main ul')).toBeNull();
+            const tabs = screen.getByRole('navigation', { name: t.tabsLabel });
+            expect(
+                within(tabs).getByText(t.tabUs, { selector: 'span' })
+            ).toHaveAttribute('aria-current', 'page');
+            expect(
+                within(tabs).getByRole('link', { name: t.tabKr })
+            ).toHaveAttribute('href', '/market/daily/kr');
+        });
+
+        it('한국 허브는 한국이 활성이고 미국은 /market/daily/us 링크다', async () => {
+            await renderHub([toArticleListItem(krCloseArticleDbRow())], {
+                market: 'kr',
+            });
+
+            const tabs = screen.getByRole('navigation', { name: t.tabsLabel });
+            expect(
+                within(tabs).getByText(t.tabKr, { selector: 'span' })
+            ).toHaveAttribute('aria-current', 'page');
+            expect(
+                within(tabs).getByRole('link', { name: t.tabUs })
+            ).toHaveAttribute('href', '/market/daily/us');
+        });
+
+        it('글이 없는 탭에도 탭은 남는다(다른 시장으로 바로 갈 수 있다)', async () => {
+            await renderHub([], { market: 'kr', months: [] });
+
+            expect(
+                screen.getByRole('navigation', { name: t.tabsLabel })
+            ).toBeInTheDocument();
+        });
     });
 
-    it('아침 메일 카드와 광고는 두지 않는다(전체 허브의 몫이다)', async () => {
-        await renderHub([LATEST, EARLIER]);
+    describe('글이 하나도 없는 화면', () => {
+        it('미국 탭은 오늘의 미국 시장이 먼저이고 한국 시장 링크가 뒤따른다', async () => {
+            await renderHub([], { months: [] });
 
-        expect(screen.queryByTestId('market-wrap-mail-card')).toBeNull();
+            expect(screen.getByText(t.hubEmpty)).toBeInTheDocument();
+            const empty = screen.getByText(t.hubEmpty)
+                .parentElement as HTMLElement;
+            const links = within(empty).getAllByRole('link');
+            expect(
+                links.map(link => [link.textContent, link.getAttribute('href')])
+            ).toEqual([
+                [`${t.hubEmptyLink} →`, '/market'],
+                [`${t.linkKrMarket} →`, '/market/kr'],
+            ]);
+            // 주 링크만 강조 색이고 보조 링크는 한 단계 낮춘다.
+            const [primary, secondary] = within(empty).getAllByRole('link');
+            expect(primary).not.toHaveClass('text-secondary-300');
+            expect(secondary).toHaveClass('text-secondary-300');
+            expect(document.querySelector('main ul')).toBeNull();
+            expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+        });
+
+        it('한국 탭은 오늘의 한국 시장이 먼저이고 미국 시장 링크가 뒤따른다', async () => {
+            await renderHub([], { market: 'kr', months: [] });
+
+            const empty = screen.getByText(t.hubEmpty)
+                .parentElement as HTMLElement;
+            const links = within(empty).getAllByRole('link');
+            expect(
+                links.map(link => [link.textContent, link.getAttribute('href')])
+            ).toEqual([
+                [`${t.linkKrMarket} →`, '/market/kr'],
+                [`${t.hubEmptyLink} →`, '/market'],
+            ]);
+        });
+
+        it('카드를 두지 않는다(그 화면의 한 가지는 시장 화면 링크다)', async () => {
+            await renderHub([], { months: [] });
+
+            expect(screen.queryByTestId('market-wrap-mail-card')).toBeNull();
+        });
+    });
+
+    describe('아침 메일 카드', () => {
+        it('맨 끝에 있다(늦게 열려도 아래에 밀릴 내용이 없다)', async () => {
+            await renderHub([LATEST, EARLIER]);
+
+            const card = screen.getByTestId('market-wrap-mail-card');
+            const main = card.closest('main') as HTMLElement;
+            const after = Array.from(
+                main.querySelectorAll('h1, h2, h3, a')
+            ).filter(
+                element =>
+                    card.compareDocumentPosition(element) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+            );
+            expect(after).toEqual([]);
+        });
+
+        it.each(['en', 'ja', 'zh'] as const)(
+            '%s 화면에는 두지 않는다(메일 항목이 한국어다)',
+            async locale => {
+                await renderHub([LATEST, EARLIER], { locale });
+
+                expect(
+                    screen.queryByTestId('market-wrap-mail-card')
+                ).toBeNull();
+            }
+        );
     });
 });

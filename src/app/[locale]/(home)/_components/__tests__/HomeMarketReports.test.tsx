@@ -67,7 +67,7 @@ describe('HomeMarketReports', () => {
         const hrefs = screen
             .getAllByRole('link')
             .map(a => a.getAttribute('href'))
-            .filter(href => href?.startsWith('/market/daily/'));
+            .filter(href => /^\/market\/daily\/\w+\/\d/.test(href ?? ''));
         expect(hrefs).toEqual([
             '/market/daily/us/2026-12-11',
             '/market/daily/us/2026-12-11/preopen',
@@ -106,12 +106,47 @@ describe('HomeMarketReports', () => {
         expect(single.querySelector('.grid')).not.toHaveClass('sm:grid-cols-2');
     });
 
-    it('시황 글 전체 보기는 허브로 간다', () => {
+    it('구역 제목 줄에는 전체 보기 링크가 없고 시장 반쪽마다 하나씩만 있다', () => {
+        const { container } = renderSection({ us: [], kr: FULL.kr });
+
+        const heading = screen.getByRole('heading', { level: 2 });
+        expect(heading.parentElement).toBe(container.querySelector('section'));
+        const hubLinks = screen
+            .getAllByRole('link')
+            .filter(a =>
+                /^\/market\/daily\/\w+$/.test(a.getAttribute('href') ?? '')
+            );
+        expect(hubLinks.map(a => a.getAttribute('href'))).toEqual([
+            '/market/daily/kr',
+        ]);
+    });
+
+    it('각 시장 반쪽의 전체 보기는 그 시장 허브로 간다(한국은 /market/daily/kr)', () => {
         renderSection();
 
         expect(
-            screen.getByRole('link', { name: new RegExp(c.viewAll) })
-        ).toHaveAttribute('href', '/market/daily');
+            screen.getByRole('link', {
+                name: new RegExp(
+                    c.viewAllMarket.replace('{market}', c.marketKr)
+                ),
+            })
+        ).toHaveAttribute('href', '/market/daily/kr');
+        expect(
+            screen.getByRole('link', {
+                name: new RegExp(
+                    c.viewAllMarket.replace('{market}', c.marketUs)
+                ),
+            })
+        ).toHaveAttribute('href', '/market/daily/us');
+    });
+
+    it('내부 링크는 별칭(/market/daily)이 아니라 canonical 주소만 쓴다', () => {
+        renderSection();
+
+        const hrefs = screen
+            .getAllByRole('link')
+            .map(a => a.getAttribute('href'));
+        expect(hrefs).not.toContain('/market/daily');
     });
 
     it('글이 없는 시장은 반쪽을 빼고 남은 시장만 그린다', () => {

@@ -106,7 +106,7 @@ describe('buildMarketDailyBreadcrumbJsonLd', () => {
             expect.objectContaining({
                 position: 2,
                 name: '미국 증시 마감 시황',
-                item: `${SITE_URL}/market/daily`,
+                item: `${SITE_URL}/market/daily/us`,
             }),
         ]);
     });
@@ -247,12 +247,34 @@ describe('한국 글의 구조화 데이터', () => {
 
     it('브레드크럼의 마지막 항목이 한국 글 주소다', () => {
         const breadcrumb = buildMarketDailyBreadcrumbJsonLd(
-            '한국과 미국 증시 시황',
+            '증시 시황',
             krCloseArticleRecord()
         );
 
         const items = breadcrumb.itemListElement as { item: string }[];
         expect(items.at(-1)?.item).toBe(KR_URL);
+    });
+
+    it('허브 칸은 별칭(/market/daily)이 아니라 글의 시장 허브 canonical 주소다', () => {
+        const hubOf = (jsonLd: Record<string, unknown>) =>
+            (jsonLd.itemListElement as { item: string }[])[1]?.item;
+
+        expect(
+            hubOf(
+                buildMarketDailyBreadcrumbJsonLd(
+                    '증시 시황',
+                    krCloseArticleRecord()
+                )
+            )
+        ).toBe(`${SITE_URL}/market/daily/kr`);
+        expect(
+            hubOf(
+                buildMarketDailyBreadcrumbJsonLd(
+                    '증시 시황',
+                    marketArticleRecord()
+                )
+            )
+        ).toBe(`${SITE_URL}/market/daily/us`);
     });
 
     it('허브 목록은 시장에 맞는 주소로 싣는다', () => {

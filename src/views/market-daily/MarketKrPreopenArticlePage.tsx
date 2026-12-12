@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import { marketDailyMarketHubPath } from '@/entities/market-article/lib/articlePaths';
 import { isPreviousCloseFutures } from '@/entities/market-article/lib/futuresFreshness';
 import type {
     MarketArticleAdjacent,
@@ -87,7 +87,10 @@ export async function MarketKrPreopenArticlePage({
             <Breadcrumb
                 className={READING_COLUMN_CLASSES}
                 trail={[
-                    { label: t('hubTitle'), href: MARKET_DAILY_PATH },
+                    {
+                        label: t('hubTitle'),
+                        href: marketDailyMarketHubPath('kr'),
+                    },
                     { label: article.title },
                 ]}
             />

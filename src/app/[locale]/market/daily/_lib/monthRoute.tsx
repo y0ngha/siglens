@@ -11,7 +11,6 @@ import {
     type MarketArticleLoad,
 } from '@/entities/market-article/api/marketArticleStaticCache';
 import {
-    MARKET_DAILY_PATH,
     marketDailyMarketHubPath,
     marketDailyMonthPath,
     marketDailyPathOf,
@@ -148,7 +147,10 @@ export async function renderMonth(
                     />
                     <JsonLd
                         data={buildCollectionBreadcrumbJsonLd([
-                            { name: t('hubTitle'), path: MARKET_DAILY_PATH },
+                            {
+                                name: t('hubTitle'),
+                                path: marketDailyMarketHubPath('us'),
+                            },
                             {
                                 name: t('marketHubTitle', { market: name }),
                                 path: marketDailyMarketHubPath(market),

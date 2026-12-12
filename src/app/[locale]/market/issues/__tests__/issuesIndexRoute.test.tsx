@@ -2,6 +2,11 @@ const mocks = vi.hoisted(() => ({
     loadAllPublicIssueListStatic: vi.fn(),
     loadActiveIssueSummaries: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    isMarketIssuesKrEnabled: vi.fn(),
+}));
+
+vi.mock('@/shared/api/marketIssuesEnabled', () => ({
+    isMarketIssuesKrEnabled: mocks.isMarketIssuesKrEnabled,
 }));
 
 vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
@@ -29,10 +34,12 @@ import { MARKET_RSS_FEED_URL } from '@/shared/config/rssFeed';
 import { SITE_URL } from '@/shared/lib/seo';
 import { MarketIssuesIndexPage } from '@/views/market-issues/MarketIssuesIndexPage';
 import { MarketIssueUnavailablePage } from '@/views/market-issues/MarketIssueUnavailablePage';
+import MarketIssuesKrIndexRoute, * as krPageModule from '../kr/page';
 import MarketIssuesIndexRoute, * as pageModule from '../page';
 
 const NOW = new Date('2026-12-20T00:00:00Z');
 const INDEX_URL = `${SITE_URL}/market/issues`;
+const KR_INDEX_URL = `${SITE_URL}/market/issues/kr`;
 const params = (locale = 'ko') => ({ params: Promise.resolve({ locale }) });
 const robotsOf = (metadata: Metadata) =>
     metadata.robots as { index: boolean; follow: boolean };
@@ -79,6 +86,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     mocks.loadActiveIssueSummaries.mockResolvedValue([]);
+    mocks.isMarketIssuesKrEnabled.mockReturnValue(true);
     list([issue('live-20261210'), issue('recent-20261201')]);
 });
 
@@ -107,7 +115,7 @@ describe('이슈 인덱스 라우트: 메타데이터', () => {
             'application/rss+xml': MARKET_RSS_FEED_URL,
         });
         expect(metadata.title).toBe('시장을 움직인 주요 이슈');
-        expect(metadata.description).toContain('미국과 한국');
+        expect(metadata.description).toContain('미국 시장에 영향을 준 이슈');
         expect(metadata.openGraph).toMatchObject({ url: INDEX_URL });
     });
 
@@ -186,18 +194,15 @@ describe('이슈 인덱스 라우트: 본문', () => {
         const tree = await MarketIssuesIndexRoute(params());
 
         const props = find(tree, MarketIssuesIndexPage)?.props as {
-            markets: {
-                market: string;
-                active: IssueListItem[];
-                recent: IssueListItem[];
-            }[];
+            market: string;
+            active: IssueListItem[];
+            recent: IssueListItem[];
             months: { archive: { year: number; month: number } }[];
         };
-        expect(props.markets.map(group => group.market)).toEqual(['us']);
-        const [us] = props.markets;
-        expect(us?.active.map(item => item.slug)).toEqual(['live-20261210']);
+        expect(props.market).toBe('us');
+        expect(props.active.map(item => item.slug)).toEqual(['live-20261210']);
         // 활성이 아닌 이슈는 마지막 기사가 최근 순이다(11월 초 이슈도 60일 안이다).
-        expect(us?.recent.map(item => item.slug)).toEqual([
+        expect(props.recent.map(item => item.slug)).toEqual([
             'recent-20261201',
             'nov-20261101',
         ]);
@@ -212,78 +217,15 @@ describe('이슈 인덱스 라우트: 본문', () => {
         const tree = await MarketIssuesIndexRoute(params());
 
         const props = find(tree, MarketIssuesIndexPage)?.props as {
-            markets: { active: IssueListItem[]; recent: IssueListItem[] }[];
+            active: IssueListItem[];
+            recent: IssueListItem[];
         };
-        expect(props.markets[0]?.active).toEqual([]);
-        expect(props.markets[0]?.recent).toHaveLength(2);
+        expect(props.active).toEqual([]);
+        expect(props.recent).toHaveLength(2);
     });
 
-    it('시장마다 구역을 나눈다: 미국이 먼저, 활성 이슈는 그 시장의 활성 목록으로만 가른다', async () => {
+    it('활성도 최근도 아닌 이슈만 있으면 두 구역이 비고 그 시장의 달 링크만 남는다', async () => {
         list([
-            issue('kr-live-20261212', { market: 'kr' }),
-            issue('us-live-20261210'),
-            issue('kr-old-20261201', { market: 'kr' }),
-        ]);
-        mocks.loadActiveIssueSummaries.mockImplementation(
-            async (market: string) =>
-                market === 'kr' ? [{ slug: 'kr-live-20261212' }] : []
-        );
-
-        const props = find(
-            await MarketIssuesIndexRoute(params()),
-            MarketIssuesIndexPage
-        )?.props as {
-            markets: {
-                market: string;
-                active: IssueListItem[];
-                recent: IssueListItem[];
-            }[];
-        };
-
-        expect(
-            props.markets.map(group => [
-                group.market,
-                group.active.map(item => item.slug),
-                group.recent.map(item => item.slug),
-            ])
-        ).toEqual([
-            ['us', [], ['us-live-20261210']],
-            ['kr', ['kr-live-20261212'], ['kr-old-20261201']],
-        ]);
-        expect(mocks.loadActiveIssueSummaries).toHaveBeenCalledWith('us');
-        expect(mocks.loadActiveIssueSummaries).toHaveBeenCalledWith('kr');
-    });
-
-    it('활성 이슈만 있고 최근 이슈가 없는 시장도 구역을 낸다', async () => {
-        list([issue('live-20261210')]);
-        mocks.loadActiveIssueSummaries.mockImplementation(
-            async (market: string) =>
-                market === 'us' ? [{ slug: 'live-20261210' }] : []
-        );
-
-        const props = find(
-            await MarketIssuesIndexRoute(params()),
-            MarketIssuesIndexPage
-        )?.props as {
-            markets: {
-                market: string;
-                active: IssueListItem[];
-                recent: IssueListItem[];
-            }[];
-        };
-
-        expect(
-            props.markets.map(group => [
-                group.market,
-                group.active.map(item => item.slug),
-                group.recent,
-            ])
-        ).toEqual([['us', ['live-20261210'], []]]);
-    });
-
-    it('활성도 최근도 아닌 이슈만 있는 시장은 구역을 내지 않는다', async () => {
-        list([
-            issue('us-live-20261210'),
             issue('kr-old-20260801', {
                 market: 'kr',
                 firstSeen: '2026-08-01T00:00:00.000Z',
@@ -292,19 +234,16 @@ describe('이슈 인덱스 라우트: 본문', () => {
         ]);
 
         const props = find(
-            await MarketIssuesIndexRoute(params()),
+            await MarketIssuesKrIndexRoute(params()),
             MarketIssuesIndexPage
-        )?.props as { markets: { market: string }[] };
+        )?.props as {
+            active: unknown[];
+            recent: unknown[];
+            months: unknown[];
+        };
 
-        expect(props.markets.map(group => group.market)).toEqual(['us']);
-    });
-
-    it('한국 이슈만 있어도 색인 판정과 구조화 데이터에 포함된다', async () => {
-        list([issue('kr-live-20261212', { market: 'kr' })]);
-
-        const data = collectJsonLdData(await MarketIssuesIndexRoute(params()));
-
-        expect(data[0]?.mainEntity).toMatchObject({ numberOfItems: 1 });
+        expect([props.active, props.recent]).toEqual([[], []]);
+        expect(props.months).toHaveLength(1);
     });
 
     it('색인 대상이면 CollectionPage(색인 대상 이슈만)와 BreadcrumbList를 낸다', async () => {
@@ -370,5 +309,202 @@ describe('이슈 인덱스 라우트: 본문', () => {
         expect(mocks.shortenRevalidateForRuntimeDegrade).toHaveBeenCalledTimes(
             1
         );
+    });
+});
+
+describe('이슈 인덱스 라우트: 시장 탭', () => {
+    const MIXED = () => {
+        list([
+            issue('us-live-20261210'),
+            issue('kr-live-20261212', { market: 'kr' }),
+            issue('kr-old-20261101', {
+                market: 'kr',
+                firstSeen: '2026-11-01T00:00:00.000Z',
+                lastSeen: '2026-12-01T00:00:00.000Z',
+            }),
+        ]);
+        mocks.loadActiveIssueSummaries.mockImplementation(
+            async (market: string) =>
+                market === 'kr' ? [{ slug: 'kr-live-20261212' }] : []
+        );
+    };
+
+    it('미국 탭은 미국 이슈만, 그 시장의 활성 목록으로만 가른다', async () => {
+        MIXED();
+
+        const props = find(
+            await MarketIssuesIndexRoute(params()),
+            MarketIssuesIndexPage
+        )?.props as {
+            market: string;
+            active: IssueListItem[];
+            recent: IssueListItem[];
+        };
+
+        expect(props.market).toBe('us');
+        expect([
+            props.active.map(item => item.slug),
+            props.recent.map(item => item.slug),
+        ]).toEqual([[], ['us-live-20261210']]);
+        expect(mocks.loadActiveIssueSummaries).toHaveBeenCalledWith('us');
+        expect(mocks.loadActiveIssueSummaries).not.toHaveBeenCalledWith('kr');
+    });
+
+    it('한국 탭은 한국 이슈만 넘긴다(미국 이슈는 섞이지 않는다)', async () => {
+        MIXED();
+
+        const props = find(
+            await MarketIssuesKrIndexRoute(params()),
+            MarketIssuesIndexPage
+        )?.props as {
+            market: string;
+            active: IssueListItem[];
+            recent: IssueListItem[];
+            months: { archive: { year: number; month: number } }[];
+        };
+
+        expect(props.market).toBe('kr');
+        expect([
+            props.active.map(item => item.slug),
+            props.recent.map(item => item.slug),
+        ]).toEqual([['kr-live-20261212'], ['kr-old-20261101']]);
+        expect(mocks.loadActiveIssueSummaries).toHaveBeenCalledWith('kr');
+        expect(mocks.loadActiveIssueSummaries).not.toHaveBeenCalledWith('us');
+        expect(props.months.map(month => month.archive)).toEqual([
+            { year: 2026, month: 12 },
+            { year: 2026, month: 11 },
+        ]);
+    });
+
+    it('달 링크는 그 시장에 이슈가 있는 달만이다', async () => {
+        list([
+            issue('us-live-20261210'),
+            issue('kr-old-20261101', {
+                market: 'kr',
+                firstSeen: '2026-11-01T00:00:00.000Z',
+                lastSeen: '2026-12-01T00:00:00.000Z',
+            }),
+        ]);
+
+        const props = find(
+            await MarketIssuesKrIndexRoute(params()),
+            MarketIssuesIndexPage
+        )?.props as { months: { archive: unknown }[] };
+
+        expect(props.months.map(month => month.archive)).toEqual([
+            { year: 2026, month: 11 },
+        ]);
+    });
+
+    it('한국 탭의 메타데이터: 자기 주소 canonical, 한국 제목·설명, 자기 opengraph-image', async () => {
+        list([issue('kr-live-20261212', { market: 'kr' })]);
+
+        const metadata = await krPageModule.generateMetadata(params());
+
+        expect(robotsOf(metadata)).toMatchObject({ index: true, follow: true });
+        expect(metadata.alternates?.canonical).toBe(KR_INDEX_URL);
+        expect(metadata.title).toBe('한국 시장을 움직인 주요 이슈');
+        expect(metadata.description).toContain('한국 시장에 영향을 준 이슈');
+        expect(metadata.openGraph).toMatchObject({ url: KR_INDEX_URL });
+        expect(metadata.twitter?.images).toEqual([
+            `${SITE_URL}/ko/market/issues/kr/opengraph-image`,
+        ]);
+    });
+
+    it('색인은 탭마다 따로 판정한다: 한국 이슈만 있으면 한국 탭만 index다', async () => {
+        list([issue('kr-live-20261212', { market: 'kr' })]);
+
+        const us = await pageModule.generateMetadata(params());
+        const kr = await krPageModule.generateMetadata(params());
+
+        expect(robotsOf(us)).toMatchObject({ index: false });
+        expect(robotsOf(kr)).toMatchObject({ index: true });
+        expect(us.alternates?.canonical).toBe(INDEX_URL);
+    });
+
+    it('미국 이슈만 있으면 한국 탭은 noindex이고 RSS 링크가 없다', async () => {
+        const metadata = await krPageModule.generateMetadata(params());
+
+        expect(robotsOf(metadata)).toMatchObject({ index: false });
+        expect(metadata.alternates).not.toHaveProperty('types');
+        expect(metadata.alternates?.canonical).toBe(KR_INDEX_URL);
+    });
+
+    it('한국 탭의 구조화 데이터는 한국 주소와 한국 이슈만 싣는다', async () => {
+        list([
+            issue('us-live-20261210'),
+            issue('kr-live-20261212', { market: 'kr' }),
+        ]);
+
+        const data = collectJsonLdData(
+            await MarketIssuesKrIndexRoute(params())
+        );
+
+        expect(data[0]).toMatchObject({
+            url: KR_INDEX_URL,
+            name: '한국 시장을 움직인 주요 이슈',
+        });
+        expect(data[0]?.mainEntity).toMatchObject({
+            numberOfItems: 1,
+            itemListElement: [
+                { url: `${SITE_URL}/market/issues/kr-live-20261212` },
+            ],
+        });
+        expect(
+            (data[1]?.itemListElement as { item: string }[]).map(
+                crumb => crumb.item
+            )
+        ).toEqual([SITE_URL, `${SITE_URL}/market`, KR_INDEX_URL]);
+    });
+
+    it('한국 탭도 1시간 리터럴로 재검증하고 읽지 못하면 안내로 내린다', async () => {
+        expect(krPageModule.revalidate).toBe(3600);
+        mocks.loadAllPublicIssueListStatic.mockResolvedValue({
+            status: 'degraded',
+        });
+
+        const tree = await MarketIssuesKrIndexRoute(params());
+
+        expect((tree as ReactElement).type).toBe(MarketIssueUnavailablePage);
+        expect(mocks.shortenRevalidateForRuntimeDegrade).toHaveBeenCalledTimes(
+            1
+        );
+    });
+});
+
+describe('이슈 인덱스 라우트: 한국 이슈 단계 스위치', () => {
+    it('한국 단계가 켜져 있으면 뷰에 krEnabled를 true로 넘긴다', async () => {
+        const props = find(
+            await MarketIssuesIndexRoute(params()),
+            MarketIssuesIndexPage
+        )?.props as { krEnabled: boolean };
+
+        expect(props.krEnabled).toBe(true);
+    });
+
+    it('한국 단계가 꺼져 있으면 미국 탭은 그대로 서고 한국 탭 링크만 숨긴다', async () => {
+        mocks.isMarketIssuesKrEnabled.mockReturnValue(false);
+
+        const props = find(
+            await MarketIssuesIndexRoute(params()),
+            MarketIssuesIndexPage
+        )?.props as { krEnabled: boolean; market: string };
+        const metadata = await pageModule.generateMetadata(params());
+
+        expect(props).toMatchObject({ krEnabled: false, market: 'us' });
+        expect(robotsOf(metadata)).toMatchObject({ index: true });
+    });
+
+    it('한국 단계가 꺼져 있으면 한국 탭은 본문도 메타데이터도 404다', async () => {
+        mocks.isMarketIssuesKrEnabled.mockReturnValue(false);
+        list([issue('kr-live-20261212', { market: 'kr' })]);
+
+        await expect(MarketIssuesKrIndexRoute(params())).rejects.toMatchObject({
+            digest: expect.stringContaining('404'),
+        });
+        await expect(
+            krPageModule.generateMetadata(params())
+        ).rejects.toMatchObject({ digest: expect.stringContaining('404') });
+        expect(mocks.loadAllPublicIssueListStatic).not.toHaveBeenCalled();
     });
 });

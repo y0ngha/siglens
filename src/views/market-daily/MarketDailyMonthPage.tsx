@@ -1,8 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import {
-    MARKET_DAILY_PATH,
-    marketDailyMarketHubPath,
-} from '@/entities/market-article/lib/articlePaths';
+import { marketDailyMarketHubPath } from '@/entities/market-article/lib/articlePaths';
 import type { MarketArticleListItem } from '@/entities/market-article/model';
 import type { MarketArticleMarketValue } from '@/shared/db/constants';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
@@ -49,7 +46,10 @@ export async function MarketDailyMonthPage({
             <Breadcrumb
                 className={READING_COLUMN_CLASSES}
                 trail={[
-                    { label: t('hubTitle'), href: MARKET_DAILY_PATH },
+                    {
+                        label: t('hubTitle'),
+                        href: marketDailyMarketHubPath('us'),
+                    },
                     { label: hubTitle, href: marketDailyMarketHubPath(market) },
                     { label: title },
                 ]}

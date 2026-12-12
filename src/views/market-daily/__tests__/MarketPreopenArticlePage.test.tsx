@@ -401,7 +401,7 @@ describe('MarketPreopenArticlePage - 링크', () => {
             Array.from(container.querySelectorAll('a')).map(a =>
                 a.getAttribute('href')
             )
-        ).toContain('/market/daily');
+        ).toContain('/market/daily/us');
     });
 
     it('"시그렌즈 AI에게 물어보기"는 그날 날짜가 든 개장 질문과 다음 FOMC 질문이 채워진다', async () => {

@@ -9,7 +9,7 @@ import {
     buildUsPreopenSnapshot,
 } from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
 import {
-    MARKET_DAILY_PATH,
+    marketDailyMarketHubPath,
     marketDailyArticlePath,
 } from '@/entities/market-article/lib/articlePaths';
 import type {
@@ -242,7 +242,10 @@ describe('publishMarketArticle: IndexNow', () => {
                     url: `${SITE_URL}${marketDailyArticlePath('2026-12-09')}`,
                     notBeforeMs,
                 },
-                { url: `${SITE_URL}${MARKET_DAILY_PATH}`, notBeforeMs },
+                {
+                    url: `${SITE_URL}${marketDailyMarketHubPath('us')}`,
+                    notBeforeMs,
+                },
             ],
             NOW
         );
@@ -878,7 +881,7 @@ describe('publishMarketArticle: 장 시작 전 글', () => {
                     notBeforeMs: PREOPEN_NOW.getTime() + INDEXNOW_DELAY_MS,
                 },
                 {
-                    url: `${SITE_URL}${MARKET_DAILY_PATH}`,
+                    url: `${SITE_URL}${marketDailyMarketHubPath('us')}`,
                     notBeforeMs: PREOPEN_NOW.getTime() + INDEXNOW_DELAY_MS,
                 },
             ],
@@ -1140,7 +1143,7 @@ describe('publishMarketArticle: 한국 글', () => {
         ) ?? [[]];
         expect(entries.map((entry: { url: string }) => entry.url)).toEqual([
             `${SITE_URL}/market/daily/kr/2026-12-11`,
-            `${SITE_URL}${MARKET_DAILY_PATH}`,
+            `${SITE_URL}${marketDailyMarketHubPath('kr')}`,
         ]);
     });
 

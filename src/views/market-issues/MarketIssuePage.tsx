@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import { marketDailyMarketHubPath } from '@/entities/market-article/lib/articlePaths';
 import type { ExpectationRowModel } from '@/entities/market-expectations/lib/displayModel';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import { showsKoreaImplication } from '@/entities/market-issue/lib/issueKoreaImplication';
@@ -376,7 +376,10 @@ export async function MarketIssuePage({
                         </Link>
                     ) : (
                         <Link
-                            href={closeArticlePath ?? MARKET_DAILY_PATH}
+                            href={
+                                closeArticlePath ??
+                                marketDailyMarketHubPath('us')
+                            }
                             prefetch={false}
                             className={LINK_ACTION}
                         >

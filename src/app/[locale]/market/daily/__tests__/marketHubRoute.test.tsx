@@ -271,7 +271,7 @@ describe.each(CASES)('시장 허브 라우트: $market', testCase => {
         ).map(crumb => [crumb.name, crumb.item]);
         expect(crumbs).toEqual([
             ['시그렌즈', SITE_URL],
-            ['한국과 미국 증시 시황', `${SITE_URL}/market/daily`],
+            ['증시 시황', `${SITE_URL}/market/daily/us`],
             [testCase.title, testCase.hubUrl],
         ]);
     });

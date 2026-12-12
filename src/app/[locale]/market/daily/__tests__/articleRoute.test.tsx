@@ -193,7 +193,7 @@ describe('시장 글 라우트: 메타데이터', () => {
         const metadata = await generateMetadata(params('2026-12-09'));
 
         expect(robotsOf(metadata)).toMatchObject({ index: false });
-        expect(metadata.title).toBe('한국과 미국 증시 시황');
+        expect(metadata.title).toBe('증시 시황');
         expect(metadata.alternates?.canonical).toBe(KO_URL);
         expect(metadata.description).toBeTruthy();
     });

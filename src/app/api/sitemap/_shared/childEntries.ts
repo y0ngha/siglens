@@ -3,11 +3,7 @@ import {
     buildMarketHubSitemapEntries,
     buildMarketMonthSitemapEntries,
 } from '@/app/api/sitemap/_shared/buildMarketArchiveSitemapEntries';
-import {
-    buildMarketArticleSitemapEntries,
-    buildMarketDailyHubEntries,
-    latestMarketArticleChange,
-} from '@/app/api/sitemap/_shared/buildMarketArticleSitemapEntries';
+import { buildMarketArticleSitemapEntries } from '@/app/api/sitemap/_shared/buildMarketArticleSitemapEntries';
 import { buildMarketExpectationsEntries } from '@/app/api/sitemap/_shared/buildMarketExpectationsSitemapEntries';
 import { buildMarketIssueIndexSitemapEntries } from '@/app/api/sitemap/_shared/buildMarketIssueIndexSitemapEntries';
 import { buildMarketIssueSitemapEntries } from '@/app/api/sitemap/_shared/buildMarketIssueSitemapEntries';
@@ -260,10 +256,7 @@ export async function loadMarketChildEntries(
         loadMarketIssueIndexEntries(now),
     ]);
     const contentEntries = [
-        // 전체 허브(`/market/daily`)는 색인 대상 글이 있을 때만 싣는다 — 빈 허브는 noindex다.
-        ...buildMarketDailyHubEntries(
-            latestMarketArticleChange(marketArticles)
-        ),
+        // `/market/daily`는 미국 허브(`/market/daily/us`)의 별칭이라 canonical만 싣는다(시장 허브 줄).
         ...buildMarketHubSitemapEntries(marketArticles),
         ...monthEntries,
         ...buildMarketArticleSitemapEntries(marketArticles),

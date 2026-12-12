@@ -339,7 +339,7 @@ describe('runKrMarketReport', () => {
             ) ?? [[]];
             expect(entries.map((entry: { url: string }) => entry.url)).toEqual([
                 'https://siglens.io/market/daily/kr/2026-12-11',
-                'https://siglens.io/market/daily',
+                'https://siglens.io/market/daily/kr',
             ]);
         });
 
@@ -906,7 +906,7 @@ describe('runKrMarketReport', () => {
                 revalidated: ['2026-12-11', 'preopen'],
                 urls: [
                     'https://siglens.io/market/daily/kr/2026-12-11/preopen',
-                    'https://siglens.io/market/daily',
+                    'https://siglens.io/market/daily/kr',
                 ],
             });
         });

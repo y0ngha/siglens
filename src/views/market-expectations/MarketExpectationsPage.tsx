@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import { marketDailyMarketHubPath } from '@/entities/market-article/lib/articlePaths';
 import { displayFactsOf } from '@/entities/market-expectations/lib/displayFacts';
 import type {
     DisplaySection,
@@ -236,7 +236,7 @@ export async function MarketExpectationsPage({
                                 <span aria-hidden="true">→</span>
                             </Link>
                             <Link
-                                href={MARKET_DAILY_PATH}
+                                href={marketDailyMarketHubPath('us')}
                                 prefetch={false}
                                 className={LINK_ACTION}
                             >

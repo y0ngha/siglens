@@ -1,6 +1,6 @@
 import type { MarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import {
-    MARKET_DAILY_PATH,
+    marketDailyMarketHubPath,
     marketDailyPathOf,
 } from '@/entities/market-article/lib/articlePaths';
 import { narrativeText } from '@/entities/market-article/lib/narrativeSimilarity';
@@ -309,7 +309,7 @@ export async function publishMarketArticle(
             await deps.enqueueIndexNow(
                 [
                     `${SITE_URL}${marketDailyPathOf({ kind, market, slug: snapshot.sessionDate })}`,
-                    `${SITE_URL}${MARKET_DAILY_PATH}`,
+                    `${SITE_URL}${marketDailyMarketHubPath(market)}`,
                 ].map(url => ({ url, notBeforeMs })),
                 now
             );

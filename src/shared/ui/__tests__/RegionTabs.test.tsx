@@ -111,4 +111,20 @@ describe('RegionTabs', () => {
             document.querySelector('[aria-current="page"]')
         ).not.toBeInTheDocument();
     });
+
+    it('자기 지역 허브 링크는 어느 지역에 있는지 보이게 진하게, 다른 지역 링크는 흐리게 그린다', () => {
+        render(
+            <RegionTabs
+                vertical="news"
+                active="us"
+                currentPath="/news/general"
+            />
+        );
+
+        const us = screen.getByRole('link', { name: '미국' });
+        expect(us).toHaveClass('bg-secondary-700/60', 'text-secondary-100');
+        const kr = screen.getByRole('link', { name: '한국' });
+        expect(kr).toHaveClass('text-secondary-400');
+        expect(kr).not.toHaveClass('bg-secondary-700/60');
+    });
 });
