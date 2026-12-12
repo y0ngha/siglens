@@ -1,0 +1,121 @@
+import { useTranslations } from 'next-intl';
+import {
+    MARKET_DAILY_PATH,
+    marketDailyPathOf,
+} from '@/entities/market-article/lib/articlePaths';
+import type { MarketArticleListItem } from '@/entities/market-article/model';
+import type { MarketArticleMarketValue } from '@/shared/db/constants';
+import type { Locale } from '@/shared/i18n/locales';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
+import { formatKoreanDate } from '@/shared/lib/legal';
+import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
+import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
+import { HEADING_SECTION, LABEL_KO } from '@/shared/lib/typographyStyles';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
+import type { HomeMarketReportsData } from '../_lib/loadHomeMarketReports';
+
+const HEADING_ID = 'home-market-reports-heading';
+
+const MARKET_ORDER: readonly MarketArticleMarketValue[] = ['us', 'kr'];
+
+interface HomeMarketReportsProps {
+    readonly locale: Locale;
+    readonly reports: HomeMarketReportsData;
+}
+
+/**
+ * 높이: 홈 페이지 길이 상한(e2e home.spec.ts)을 지키려고 촘촘하게 둔다 — 전체 보기 링크는 제목 줄에 얹고, 카드 안쪽·바깥 여백을
+ * 다른 구역보다 한 단계 줄이며, 행은 44px 터치 목표(DS-23)를 지키되 시장당 최대 3줄이다.
+ *
+ * 홈 "시황" — 시장(미국, 한국)별 최근 세션마다 글 한 편(`selectRecentSessionReports`). 데스크톱은 두 시장이 나란히, 모바일은 미국이 먼저인 세로
+ * 배치다. 글이 없는 시장은 반쪽을 빼고, 둘 다 없으면 구역 자체를 그리지 않는다(빈 자리표시자는 홈에 두지 않는다).
+ *
+ * 서버가 HTML에 담아 오는 동기 컴포넌트라 하이드레이션 뒤에 나타나 아래를 밀지 않는다. 글 제목은 한국어 원문이라 `lang="ko"`를
+ * 달고, 줄의 보조 문구(날짜·종류)와 제목·링크 문구는 화면 로케일을 따른다. 목록 로더가 `/market/daily` 허브와 같은 캐시 항목을
+ * 읽으므로 다른 로케일에서도 같은 글이 보인다(`/market/daily`가 모든 로케일에서 서는 것과 같다).
+ */
+export function HomeMarketReports({ locale, reports }: HomeMarketReportsProps) {
+    const t = useTranslations('app.home.marketReports');
+    const marketLabel: Record<MarketArticleMarketValue, string> = {
+        us: t('marketUs'),
+        kr: t('marketKr'),
+    };
+    const halves = MARKET_ORDER.map(market => ({
+        market,
+        items: reports[market],
+    })).filter(({ items }) => items.length > 0);
+    if (halves.length === 0) return null;
+
+    const caption = (item: MarketArticleListItem): string => {
+        const date = formatKoreanDate(new Date(item.sessionDate), locale);
+        return item.kind === 'preopen'
+            ? t('captionPreopen', { date })
+            : t('captionClose', { date });
+    };
+
+    return (
+        <div className="page-container pt-6 sm:pt-8">
+            <section
+                aria-labelledby={HEADING_ID}
+                className={cn(SURFACE_CARD, 'p-4 sm:p-5')}
+            >
+                <div className="flex items-center justify-between gap-3">
+                    <h2 id={HEADING_ID} className={HEADING_SECTION}>
+                        {t('heading')}
+                    </h2>
+                    <Link
+                        href={MARKET_DAILY_PATH}
+                        prefetch={false}
+                        className={LINK_ACTION}
+                    >
+                        {t('viewAll')} <span aria-hidden="true">→</span>
+                    </Link>
+                </div>
+                <div
+                    className={cn(
+                        'mt-1 grid grid-cols-1 gap-3',
+                        halves.length > 1 && 'sm:grid-cols-2'
+                    )}
+                >
+                    {halves.map(({ market, items }) => (
+                        <div key={market}>
+                            <h3 className={LABEL_KO}>{marketLabel[market]}</h3>
+                            <ul className="mt-1">
+                                {items.map(item => (
+                                    <li
+                                        key={`${item.market}:${item.kind}:${item.slug}`}
+                                        className="border-t border-secondary-700 first:border-t-0"
+                                    >
+                                        <Link
+                                            href={marketDailyPathOf(item)}
+                                            prefetch={false}
+                                            className={cn(
+                                                ROW_LINK_CLASSES,
+                                                'py-1.5'
+                                            )}
+                                        >
+                                            <span className="min-w-0 flex-1">
+                                                <span
+                                                    lang="ko"
+                                                    className="block text-sm font-medium text-secondary-100"
+                                                >
+                                                    {item.title}
+                                                </span>
+                                                <span className="mt-0.5 block text-xs text-secondary-400">
+                                                    {caption(item)}
+                                                </span>
+                                            </span>
+                                            <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                </div>
+            </section>
+        </div>
+    );
+}

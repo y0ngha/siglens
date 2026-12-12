@@ -157,10 +157,15 @@ test.describe('home page', () => {
      * 상한은 WP-25 목표치(메일 카드 꺼짐 기준 모바일 5,500px, 데스크톱 3,600px)다. E2E 픽스처에는 오늘의
      * 신호가 없어 실제보다 짧게 나온다. CI가 첫 실측값을 보고하면 그 값 + 15%로 조인다(측정값은 아래
      * `console.log`와 테스트 첨부에 남는다).
+     *
+     * 2026-12-12 운영자 요청으로 홈에 "시황" 구역이 들어왔다. E2E 픽스처(미국 글 한 편)에서 구역 높이는
+     * 압축 전 모바일 +94px·데스크톱 +200px였고, 압축(제목 줄에 전체 보기 링크, 여백 한 단계 축소, 세션당 한 줄·시장당
+     * 최대 3줄) 뒤 CI 실측은 모바일 5,666px·데스크톱 3,728px였다. 상한은 그 실측에 작은 여유만 더해 모바일 5,700px·
+     * 데스크톱 3,740px로 올렸다(이 구역 몫 외에 다른 구역이 커지는 것을 막는다는 가드의 뜻은 그대로다).
      */
     for (const { name, width, height, ceiling } of [
-        { name: 'mobile 390x844', width: 390, height: 844, ceiling: 5500 },
-        { name: 'desktop 1440x900', width: 1440, height: 900, ceiling: 3600 },
+        { name: 'mobile 390x844', width: 390, height: 844, ceiling: 5700 },
+        { name: 'desktop 1440x900', width: 1440, height: 900, ceiling: 3740 },
     ]) {
         test(`페이지 길이가 ${name}에서 상한 이하다`, async ({
             page,

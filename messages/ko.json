@@ -254,6 +254,14 @@
                     }
                 }
             },
+            "marketReports": {
+                "captionClose": "{date}, 장 마감",
+                "captionPreopen": "{date}, 장 시작 전",
+                "heading": "시황",
+                "marketKr": "한국",
+                "marketUs": "미국",
+                "viewAll": "시황 글 전체 보기"
+            },
             "methodBand": {
                 "guideCategoriesLabel": "차트 가이드 분류",
                 "heading": "가격대는 이렇게 정해요",

@@ -254,6 +254,14 @@
                     }
                 }
             },
+            "marketReports": {
+                "captionClose": "{date}, market close",
+                "captionPreopen": "{date}, before the open",
+                "heading": "Market reports",
+                "marketKr": "Korea",
+                "marketUs": "US",
+                "viewAll": "See all market reports"
+            },
             "methodBand": {
                 "guideCategoriesLabel": "Chart guide categories",
                 "heading": "How we set the price levels",

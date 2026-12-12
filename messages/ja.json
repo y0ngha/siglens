@@ -254,6 +254,14 @@
                     }
                 }
             },
+            "marketReports": {
+                "captionClose": "{date}、大引け",
+                "captionPreopen": "{date}、寄り付き前",
+                "heading": "市況",
+                "marketKr": "韓国",
+                "marketUs": "米国",
+                "viewAll": "市況記事をすべて見る"
+            },
             "methodBand": {
                 "guideCategoriesLabel": "チャートガイドの分類",
                 "heading": "価格帯の決め方",
