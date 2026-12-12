@@ -894,14 +894,10 @@ describe('MailAlertManage 종목 알림 세부 선택의 줄 동작', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('세부 선택 상태는 종목 항목 줄만 쥔다(다른 종류의 줄은 훅을 부르지 않는다)', () => {
+    it('세부 선택 상태는 세부 선택이 있는 줄만 쥔다(신호 허브, 시장 글 줄은 훅을 부르지 않는다)', () => {
         show({
             topics: [
                 { topic: HUB, label: HUB_LABEL },
-                {
-                    topic: { kind: 'fear_greed', market: 'us' },
-                    label: '시장 공포 탐욕',
-                },
                 {
                     topic: { kind: 'market_wrap', market: 'us' },
                     label: '시장 마감 요약',
@@ -910,6 +906,39 @@ describe('MailAlertManage 종목 알림 세부 선택의 줄 동작', () => {
         });
 
         expect(actions.selection).not.toHaveBeenCalled();
+    });
+
+    it('시장 공포 탐욕 줄의 구간 칩은 그 시장의 구간을 바꾸는 요청을 보낸다', async () => {
+        const user = userEvent.setup();
+        actions.option.mockResolvedValue({ status: 'saved' });
+        show({
+            topics: [
+                {
+                    topic: { kind: 'fear_greed', market: 'kr' },
+                    label: '한국 공포 탐욕',
+                },
+            ],
+        });
+
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.zoneNeutral'),
+            })
+        );
+
+        expect(actions.option).toHaveBeenCalledWith(
+            { market: 'kr', part: 'fearGreed', value: 'NEUTRAL', on: true },
+            undefined
+        );
+    });
+
+    it('시장 공포 탐욕 줄은 자기 항목으로 훅을 부른다(시장마다 구간을 고른다)', () => {
+        const market = { kind: 'fear_greed', market: 'us' } as const;
+        show({ topics: [{ topic: market, label: '시장 공포 탐욕' }] });
+
+        expect(actions.selection).toHaveBeenCalledWith(
+            expect.objectContaining({ topic: market })
+        );
     });
 
     it('종목 항목 줄은 자기 항목으로 훅을 부른다', () => {

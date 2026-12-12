@@ -3,10 +3,10 @@ import {
     findExtremeZoneEntryOn,
     type FearGreedReading,
 } from '@y0ngha/siglens-core';
-import type { MailAlertSymbolFearGreedEntry } from './planMailAlertItems';
+import type { FearGreedZoneEntry } from './planMailAlertItems';
 
 /**
- * 한 종목의 일별 공포·탐욕 기록에서 `sessionDate` 세션에 **새로 들어선 구간**을 찾는다. 들어선 구간이 없으면 `null`이다.
+ * 한 종목 또는 한 시장의 일별 공포·탐욕 기록에서 `sessionDate` 세션에 **새로 들어선 구간**을 찾는다. 들어선 구간이 없으면 `null`이다.
  *
  * - 극단 구간(극단적 공포, 극단적 탐욕)은 코어 `findExtremeZoneEntryOn` 그대로다. 20거래일 안의 재진입은 같은 구간의
  *   연장이라 진입이 아니고, 머무는 동안에도 진입이 아니다. 지금까지 보낸 판정과 같은 결과다.
@@ -17,10 +17,10 @@ import type { MailAlertSymbolFearGreedEntry } from './planMailAlertItems';
  * 같은 날짜가 두 번 나오는 기록은 어느 줄인지 알 수 없어 `findExtremeZoneEntryOn`처럼 닫힌 채(`null`)로 둔다. 점수가 없거나
  * 유한하지 않으면 줄에 점수를 쓸 수 없어 `null`이다.
  */
-export function findSymbolZoneEntryOn(
+export function findFearGreedZoneEntryOn(
     history: readonly FearGreedReading[],
     sessionDate: string
-): MailAlertSymbolFearGreedEntry | null {
+): FearGreedZoneEntry | null {
     const extreme = findExtremeZoneEntryOn(history, sessionDate);
     if (extreme !== null) {
         return { zone: extreme.zone, date: extreme.date, score: extreme.score };

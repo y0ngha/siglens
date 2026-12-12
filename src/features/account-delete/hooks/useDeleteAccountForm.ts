@@ -23,6 +23,7 @@ const MEMBER_SCOPED_QUERY_KEYS: readonly QueryKey[] = [
     QUERY_KEYS.watchlist(),
     QUERY_KEYS.emailReportSettings(),
     QUERY_KEYS.mailAlertSymbolStates(),
+    QUERY_KEYS.mailAlertFearGreedStates(),
     QUERY_KEYS.registeredProviders(),
 ];
 

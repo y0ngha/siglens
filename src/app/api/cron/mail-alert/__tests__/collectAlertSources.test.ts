@@ -297,6 +297,25 @@ describe('loadFearGreedSources', () => {
         });
     });
 
+    it('극단이 아닌 구간에 라벨이 바뀌어 들어서도 항목으로 돌려준다(고른 구간인지는 메일을 짤 때 거른다)', async () => {
+        const history = historyEnteringFear('2026-11-24').slice(0, -1);
+        const intoFear = [
+            ...history,
+            { date: '2026-11-24', score: 35, label: 'FEAR' as const },
+        ];
+        const result = await loadFearGreedSources(
+            deps({ loadFearGreedHistory: vi.fn().mockResolvedValue(intoFear) }),
+            ['crypto'],
+            EXPECTED
+        );
+
+        expect(result.entries.get('crypto')).toEqual({
+            zone: 'FEAR',
+            date: '2026-11-24',
+            score: 35,
+        });
+    });
+
     it('진입이 없는 날은 준비됐지만 항목이 없다', async () => {
         const history = historyEnteringFear('2026-11-24').slice(0, -1);
         const withDate = [

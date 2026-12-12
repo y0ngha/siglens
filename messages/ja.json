@@ -1620,9 +1620,9 @@
             "button": "アラートを受け取る",
             "buttonMarketWrap": "毎朝メールで受け取る",
             "cancel": "キャンセル",
-            "cardFearGreed": "指数が極度の恐怖または極度の強欲に入ると、スコアの確定後、韓国時間の朝にメールでお知らせします",
-            "cardFearGreedMarket": "{market}の恐怖強欲指数が極度の恐怖または極度の強欲に入ると、スコアの確定後、韓国時間の朝にメールでお知らせします",
-            "cardFearGreedUsKr": "米国または韓国の恐怖強欲指数が極度の恐怖または極度の強欲に入ると、スコアの確定後、韓国時間の朝にメールでお知らせします",
+            "cardFearGreed": "恐怖強欲指数が選んだゾーンに入ると、スコア確定後の韓国時間の朝にメールでお知らせします",
+            "cardFearGreedMarket": "{market}の恐怖強欲指数が選んだゾーンに入ると、スコア確定後の韓国時間の朝にメールでお知らせします",
+            "cardFearGreedUsKr": "米国と韓国の恐怖強欲指数が選んだゾーンに入ると、スコア確定後の韓国時間の朝にメールでお知らせします",
             "cardSymbolHint": "銘柄ごとのアラートは、銘柄ページのアラートボタンからオンにできます。",
             "cardSymbolHintLink": "銘柄を探す",
             "cardMarketWrap": "昨夜の米国市場の終値まとめを毎朝メールでお届けします",
@@ -1642,7 +1642,6 @@
             "errTooMany": "何度も間違えたため、コードを再取得してください。",
             "errUnavailable": "現在は申し込めません。しばらくしてからもう一度お試しください。",
             "errWrongCode": "認証コードが正しくありません。",
-            "fearGreedRule": "スコアが{fear}点を下回って極度の恐怖に入ったとき、または{greed}点以上に上がって極度の強欲に入ったときにお知らせします。ゾーンを出てから{gap}営業日以内に再び入った場合は、新たにはお知らせしません。",
             "known": "{email}で受け取っています。",
             "loading": "読み込み中です",
             "manage": "メール設定",
@@ -1673,8 +1672,6 @@
             "subscribed": "すでに受け取っています。",
             "successGuest": "申し込みました。新しい情報があれば、韓国時間の朝に{email}へお送りします。",
             "successSignup": "会員になると、登録したウォッチリスト全体をまとめて受け取れます。",
-            "titleFearGreed": "{market}の恐怖強欲指数が極端なゾーンに入ったらメールでお知らせします",
-            "titleFearGreedUsKr": "米国または韓国の恐怖強欲指数が極端なゾーンに入ったらメールでお知らせします",
             "titleMarketWrap": "昨夜の米国市場の終値まとめを毎朝メールでお知らせします",
             "titleSignalHub": "新しく検出された{hubName}の銘柄をメールでお知らせします",
             "receiving": "アラート受け取り中",
@@ -1708,7 +1705,10 @@
             "zonesCaption": "この区間に入るとお知らせします",
             "receiveSignals": "トレンドとシグナルの通知を受け取る",
             "receiveFearGreed": "恐怖強欲の通知を受け取る",
-            "optionsSummary": "受け取る通知を選ぶ"
+            "optionsSummary": "受け取る通知を選ぶ",
+            "panelTitleFearGreedUsKr": "米国と韓国の恐怖強欲指数アラート",
+            "panelTitleFearGreedMarket": "{market}の恐怖強欲指数アラート",
+            "panelIntroFearGreedMarket": "申し込むと、極端な恐怖と極端な強欲に入ったときからお知らせします。受け取るゾーンは申し込んだ後に変更できます。"
         }
     },
     "shared": {

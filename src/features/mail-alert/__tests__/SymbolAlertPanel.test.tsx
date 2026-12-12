@@ -623,6 +623,22 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
         expect(getGuestAlertKnown()).toBe(false);
     });
 
+    it('비회원이 마지막 받을 것을 스위치로 끄면 신청 정보가 지워졌다는 문구만 남고 이 탭은 비회원 주소를 잊는다', async () => {
+        const user = userEvent.setup();
+        actions.remove.mockResolvedValue({ status: 'subscriber_removed' });
+        open(ready({ owner: 'guest', ...FEAR_GREED_ON }), 'fearGreed');
+        await switchOf(FEAR_GREED);
+        expect(getGuestAlertKnown()).toBe(true);
+
+        await user.click(await switchOf(FEAR_GREED));
+
+        expect(
+            await screen.findByText(/알림을 모두 껐어요/)
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+        expect(getGuestAlertKnown()).toBe(false);
+    });
+
     it('비회원이 마지막 범주를 끄면 이 종목의 상태 캐시도 처음인 비회원(new)으로 바뀐다', async () => {
         const user = userEvent.setup();
         const client = new QueryClient({

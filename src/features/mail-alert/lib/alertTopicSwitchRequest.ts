@@ -6,6 +6,7 @@ import { addMailAlertTopicAction } from '@/entities/mail-alert/actions/addMailAl
 import { removeMailAlertTopicAction } from '@/entities/mail-alert/actions/removeMailAlertTopicAction';
 import { setSymbolAlertOptionAction } from '@/entities/mail-alert/actions/setSymbolAlertOptionAction';
 import type {
+    MailAlertFearGreedMarket,
     MailAlertLinkAuth,
     MailAlertTopic,
     SymbolMailAlertKind,
@@ -46,13 +47,17 @@ export async function requestAlertTopicSwitch(
     }
 }
 
+/** 세부 선택이 붙는 대상: 종목(추세·신호 범주, 공포 탐욕 구간) 또는 시장(공포 탐욕 구간). */
+export type AlertOptionTarget =
+    | { readonly symbol: string }
+    | { readonly market: MailAlertFearGreedMarket };
+
 /**
- * 종목 알림의 세부 선택 하나(`part`가 `signals`면 범주, `fearGreed`면 구간)를 켜거나 끈다. 결과 모양은 항목 스위치와 같다.
- * 켜는 요청은 메일 속 서명 링크를 싣지 않는다(링크의 권한은 줄이는 것뿐이다).
+ * 세부 선택 하나(`part`가 `signals`면 종목의 범주, `fearGreed`면 종목이나 시장의 구간)를 켜거나 끈다. 결과 모양은 항목 스위치와
+ * 같다. 켜는 요청은 메일 속 서명 링크를 싣지 않는다(링크의 권한은 줄이는 것뿐이다).
  */
 export async function requestSymbolAlertOption(
-    input: {
-        readonly symbol: string;
+    input: AlertOptionTarget & {
         readonly part: SymbolMailAlertKind;
         readonly value: string;
         readonly on: boolean;

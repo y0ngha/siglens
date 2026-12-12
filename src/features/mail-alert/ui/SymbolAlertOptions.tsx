@@ -18,23 +18,30 @@ import {
     useSymbolAlertOption,
     type SymbolAlertOptionNotice,
 } from '../hooks/useSymbolAlertOption';
+import type { AlertOptionTarget } from '../lib/alertTopicSwitchRequest';
 
 /**
  * 종목 알림의 세부 선택 스위치와 칩이 화면(종목 패널, 메일 설정)마다 다르게 받는 것. 값이 화면에 어떻게 반영되는지(`onChange`),
  * 결과를 어디에 알리는지(`onNotice`)는 화면이 정한다.
  */
-export interface SymbolAlertOptionBindings {
-    readonly symbol: string;
+/** 공포 탐욕 구간 칩이 쓰는 연결. 종목과 시장이 함께 쓴다(시장에는 범주가 없다). */
+export interface ZoneOptionBindings {
+    /** 선택이 붙는 종목 또는 시장. */
+    readonly target: AlertOptionTarget;
     readonly link?: MailAlertLinkAuth;
-    readonly onCategoryChange: (
-        category: SymbolAlertCategory,
-        on: boolean
-    ) => void;
     readonly onZoneChange: (zone: FearGreedLabel, on: boolean) => void;
     readonly onNotice: (notice: SymbolAlertOptionNotice) => void;
     readonly onSubscriberRemoved: () => void;
     readonly onSaved?: () => void;
     readonly mutationKey?: readonly unknown[];
+}
+
+/** 종목의 범주 스위치까지 쓰는 연결. */
+export interface SymbolAlertOptionBindings extends ZoneOptionBindings {
+    readonly onCategoryChange: (
+        category: SymbolAlertCategory,
+        on: boolean
+    ) => void;
 }
 
 interface CategoryRowProps {
@@ -58,7 +65,7 @@ function CategoryRow({
     const labelId = useId();
     const hintId = useId();
     const { pending, toggle } = useSymbolAlertOption({
-        symbol: bindings.symbol,
+        target: bindings.target,
         part: 'signals',
         value: category,
         link: bindings.link,
@@ -146,13 +153,13 @@ interface ZoneChipProps {
     readonly selected: boolean;
     /** 마지막 하나는 끌 수 없다(전부 끄려면 위의 스위치를 끈다). */
     readonly isLast: boolean;
-    readonly bindings: SymbolAlertOptionBindings;
+    readonly bindings: ZoneOptionBindings;
 }
 
 function ZoneChip({ zone, label, selected, isLast, bindings }: ZoneChipProps) {
     const t = useTranslations('features.mail-alert');
     const { pending, toggle } = useSymbolAlertOption({
-        symbol: bindings.symbol,
+        target: bindings.target,
         part: 'fearGreed',
         value: zone,
         link: bindings.link,
@@ -191,7 +198,7 @@ function ZoneChip({ zone, label, selected, isLast, bindings }: ZoneChipProps) {
 interface FearGreedZoneChipsProps {
     /** 지금 받는 구간. */
     readonly zones: readonly FearGreedLabel[];
-    readonly bindings: SymbolAlertOptionBindings;
+    readonly bindings: ZoneOptionBindings;
 }
 
 /** 공포 탐욕 알림을 받을 구간을 고르는 칩 다섯 개(약한 쪽부터). 고른 칩은 굵게 보이고 `aria-pressed`로 알린다. */

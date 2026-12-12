@@ -79,6 +79,9 @@ describe('useLogout', () => {
         expect(mockRemoveQueries).toHaveBeenCalledWith({
             queryKey: QUERY_KEYS.mailAlertSymbolStates(),
         });
+        expect(mockRemoveQueries).toHaveBeenCalledWith({
+            queryKey: QUERY_KEYS.mailAlertFearGreedStates(),
+        });
     });
 
     // The post-logout redirect is a soft navigation, so these entries would

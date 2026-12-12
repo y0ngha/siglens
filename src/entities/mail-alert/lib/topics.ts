@@ -83,10 +83,13 @@ export function rowToTopic(row: {
             return isSignalType(row.key)
                 ? { kind: 'signal', signalType: row.key }
                 : null;
-        case 'fear_greed':
-            return isFearGreedMarket(row.key)
+        case 'fear_greed': {
+            if (!isFearGreedMarket(row.key)) return null;
+            const zones = zonesFromStored(row.options);
+            return zones === undefined
                 ? { kind: 'fear_greed', market: row.key }
-                : null;
+                : { kind: 'fear_greed', market: row.key, zones };
+        }
         case 'market_wrap':
             return isMarketWrapMarket(row.key)
                 ? { kind: 'market_wrap', market: row.key }

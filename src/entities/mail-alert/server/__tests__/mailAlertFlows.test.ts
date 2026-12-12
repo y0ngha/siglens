@@ -11,6 +11,7 @@ import {
     addMailAlertTopicFlow,
     cancelPriceAlertFlow,
     confirmMailAlertFlow,
+    getFearGreedMailAlertState,
     getMailAlertState,
     getSymbolMailAlertState,
     loadMailAlertManage,
@@ -2824,5 +2825,176 @@ describe('공포 탐욕 시장 여럿을 한 번에 받는 요청(홈 카드)', 
         await expect(
             removeMailAlertTopicFlow(context.deps, US_KR, undefined)
         ).resolves.toEqual({ status: 'not_found' });
+    });
+});
+
+describe('getFearGreedMailAlertState와 시장 공포 탐욕 구간', () => {
+    const US_KR = { markets: ['us', 'kr'] } as const;
+
+    it('시장이 아니거나 비었거나 공개 전이면 unavailable이다', async () => {
+        const { deps } = setup({ account: user() });
+
+        for (const input of [
+            { markets: ['xx'] },
+            { markets: [] },
+            'us',
+            null,
+        ]) {
+            await expect(
+                getFearGreedMailAlertState(deps, input)
+            ).resolves.toEqual({ status: 'unavailable' });
+        }
+        await expect(
+            getFearGreedMailAlertState(
+                setup({ account: user(), launched: false }).deps,
+                US_KR
+            )
+        ).resolves.toEqual({ status: 'unavailable' });
+    });
+
+    it('아무도 알아보지 못하면 new이고, 이메일 인증 전 회원은 계정 주소를 고정해 준다', async () => {
+        const anonymous = setup();
+        await expect(
+            getFearGreedMailAlertState(anonymous.deps, US_KR)
+        ).resolves.toEqual({ status: 'new', accountEmail: null });
+        // 지울 쿠키가 없다(낡은 쿠키를 지우는 길로 가지 않는다).
+        expect(anonymous.cookie.clear).not.toHaveBeenCalled();
+        await expect(
+            getFearGreedMailAlertState(
+                setup({ account: user({ emailVerified: false }) }).deps,
+                US_KR
+            )
+        ).resolves.toEqual({
+            status: 'new',
+            accountEmail: 'member@example.com',
+        });
+    });
+
+    it('받는 시장이 없는 회원은 시장마다 빈 구간의 ready다(행을 만들지 않는다)', async () => {
+        const context = setup({ account: user() });
+
+        await expect(
+            getFearGreedMailAlertState(context.deps, US_KR)
+        ).resolves.toEqual({
+            status: 'ready',
+            owner: 'member',
+            maskedEmail: 'm***@example.com',
+            zones: { us: [], kr: [] },
+        });
+        expect(context.subscribers.rows.size).toBe(0);
+    });
+
+    it('시장마다 받는 구간을 싣는다: 고르지 않은 시장은 극단 구간, 구간 칩으로 만든 시장은 그 구간이다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, {
+            kind: 'fear_greed',
+            market: 'us',
+        });
+
+        await expect(
+            setSymbolAlertOptionFlow(
+                context.deps,
+                { market: 'kr', part: 'fearGreed', value: 'FEAR', on: true },
+                undefined
+            )
+        ).resolves.toEqual({ status: 'saved' });
+
+        await expect(
+            getFearGreedMailAlertState(context.deps, US_KR)
+        ).resolves.toMatchObject({
+            status: 'ready',
+            zones: { us: ['EXTREME_FEAR', 'EXTREME_GREED'], kr: ['FEAR'] },
+        });
+    });
+
+    it('같은 시장의 다른 종류 항목(아침 시장 요약)은 공포 탐욕을 받는 것으로 세지 않는다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, {
+            kind: 'market_wrap',
+            market: 'us',
+        });
+
+        await expect(
+            getFearGreedMailAlertState(context.deps, { markets: ['us'] })
+        ).resolves.toMatchObject({ status: 'ready', zones: { us: [] } });
+    });
+
+    it('시장의 마지막 구간을 끄면 그 시장 항목이 지워진다', async () => {
+        const context = setup({ account: user() });
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            { market: 'us', part: 'fearGreed', value: 'GREED', on: true },
+            undefined
+        );
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            { market: 'us', part: 'fearGreed', value: 'GREED', on: false },
+            undefined
+        );
+
+        await expect(
+            getFearGreedMailAlertState(context.deps, { markets: ['us'] })
+        ).resolves.toMatchObject({ status: 'ready', zones: { us: [] } });
+    });
+
+    it('시장에는 범주가 없고, 모르는 시장이나 구간은 거절한다', async () => {
+        const { deps } = setup({ account: user() });
+
+        for (const input of [
+            { market: 'us', part: 'signals', value: 'FEAR', on: true },
+            { market: 'jp', part: 'fearGreed', value: 'FEAR', on: true },
+            { market: 'us', part: 'fearGreed', value: 'PANIC', on: true },
+            { market: 'us', part: 'fearGreed', value: 'FEAR', on: 'yes' },
+        ]) {
+            await expect(
+                setSymbolAlertOptionFlow(deps, input, undefined)
+            ).resolves.toEqual({ status: 'invalid' });
+        }
+    });
+
+    it('코드로 신청한 비회원 브라우저는 쿠키로 알아보고 guest ready다', async () => {
+        const context = setup();
+        const code = await issueCode(context, 'guest@example.com');
+        await confirmMailAlertFlow(context.deps, {
+            email: 'guest@example.com',
+            code,
+            topicInput: { kind: 'fear_greed', markets: ['us', 'kr'] },
+        });
+
+        await expect(
+            getFearGreedMailAlertState(context.deps, US_KR)
+        ).resolves.toEqual({
+            status: 'ready',
+            owner: 'guest',
+            maskedEmail: 'g***@example.com',
+            zones: {
+                us: ['EXTREME_FEAR', 'EXTREME_GREED'],
+                kr: ['EXTREME_FEAR', 'EXTREME_GREED'],
+            },
+        });
+    });
+
+    it('쿠키가 가리키는 행이 없으면 쿠키를 지우고 new다', async () => {
+        const { deps, cookie } = setup({ cookieId: 'sub-gone' });
+
+        await expect(getFearGreedMailAlertState(deps, US_KR)).resolves.toEqual({
+            status: 'new',
+            accountEmail: null,
+        });
+        expect(cookie.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('회원이 구간 칩으로 처음 켜면 동의 화면은 공포 탐욕으로 남는다', async () => {
+        const context = setup({ account: user() });
+
+        await setSymbolAlertOptionFlow(
+            context.deps,
+            { market: 'kr', part: 'fearGreed', value: 'NEUTRAL', on: true },
+            undefined
+        );
+
+        const [row] = [...context.subscribers.rows.values()];
+        expect(row?.consentSource).toBe('fear_greed');
     });
 });

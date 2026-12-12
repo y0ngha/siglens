@@ -1,4 +1,11 @@
 // 게이지 아래 종목 검색은 앱 라우터·React Query가 필요한 클라이언트 아일랜드다. 이 파일은 본문 배치만 본다.
+// 공포 탐욕 카드 버튼은 받는 중 상태를 React Query로 읽는다. 이 테스트는 루트 프로바이더 없이 페이지만 렌더한다.
+vi.mock('@/features/mail-alert/hooks/useFearGreedAlertState', () => ({
+    useFearGreedAlertState: () => ({
+        query: { data: undefined },
+        queryKey: [],
+    }),
+}));
 vi.mock('@/features/ticker-search/ui/TickerAutocomplete', () => ({
     TickerAutocomplete: () => null,
 }));

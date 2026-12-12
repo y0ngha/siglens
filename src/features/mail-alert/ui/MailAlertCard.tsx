@@ -16,7 +16,9 @@ import {
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { BellIcon } from '@/shared/ui/StrokeIcons';
+import { useFearGreedAlertState } from '../hooks/useFearGreedAlertState';
 import { useSymbolAlertState } from '../hooks/useSymbolAlertState';
+import { receivesAny } from '../lib/fearGreedAlertState';
 import type { MailAlertTopicRequest } from '../lib/topicRequest';
 
 const MailAlertDialog = dynamic(
@@ -27,32 +29,43 @@ const SymbolAlertPanel = dynamic(
     () => import('./SymbolAlertPanel').then(m => m.SymbolAlertPanel),
     { ssr: false }
 );
+const FearGreedAlertPanel = dynamic(
+    () => import('./FearGreedAlertPanel').then(m => m.FearGreedAlertPanel),
+    { ssr: false }
+);
 
-/** 화면 하나의 항목을 받는 카드: 공포 탐욕 지수 허브(시장 이름을 받는다) 또는 신호별 종목 허브(신호 이름을 받는다). */
+/** 공포 탐욕 지수 허브의 카드(시장 하나, 시장 이름을 받는다). 공포 탐욕 알림 패널을 연다. */
+interface FearGreedMarketCardTarget {
+    readonly kind: 'fear_greed';
+    readonly market: MailAlertFearGreedMarket;
+    /** 서버가 번역한 시장 이름(미국·한국·크립토). */
+    readonly marketLabel: string;
+}
+
+/**
+ * 홈의 카드: 공포 탐욕 시장 둘 이상을 한 패널에서 시장마다 켜고 받을 구간을 고른다. 문구에 시장 이름을 따로 넣지 않고 시장
+ * 조합마다 문구가 있다(지금은 미국과 한국).
+ */
+interface FearGreedMarketsCardTarget {
+    readonly kind: 'fear_greed_markets';
+    readonly markets: readonly [
+        MailAlertFearGreedMarket,
+        MailAlertFearGreedMarket,
+        ...MailAlertFearGreedMarket[],
+    ];
+}
+
+type FearGreedCardTarget =
+    | FearGreedMarketCardTarget
+    | FearGreedMarketsCardTarget;
+
+/** 화면 하나의 항목을 받는 카드: 신호별 종목 허브(신호 이름을 받는다) 또는 시장 글 화면. 신청 대화상자를 연다. */
 type TopicCardTarget =
-    | {
-          readonly kind: 'fear_greed';
-          readonly market: MailAlertFearGreedMarket;
-          /** 서버가 번역한 시장 이름(미국·한국·크립토). */
-          readonly marketLabel: string;
-      }
     | {
           readonly kind: 'signal';
           readonly signalType: SignalType;
           /** 서버가 번역한 신호 이름. */
           readonly hubName: string;
-      }
-    /**
-     * 홈의 카드: 공포 탐욕 시장 둘 이상을 한 버튼으로 받는다. 문구에 시장 이름을 따로 넣지 않고 시장 조합마다
-     * 문구가 있다(지금은 미국과 한국).
-     */
-    | {
-          readonly kind: 'fear_greed_markets';
-          readonly markets: readonly [
-              MailAlertFearGreedMarket,
-              MailAlertFearGreedMarket,
-              ...MailAlertFearGreedMarket[],
-          ];
       }
     /** 시장 글 화면의 카드: 아침 미국 증시 마감 요약. 이 카드는 그 메일을 받으라고 있는 자리라 채움 버튼이다. */
     | {
@@ -69,7 +82,10 @@ interface SymbolFearGreedCardTarget {
     readonly name: string;
 }
 
-type MailAlertCardTarget = TopicCardTarget | SymbolFearGreedCardTarget;
+type MailAlertCardTarget =
+    | TopicCardTarget
+    | FearGreedCardTarget
+    | SymbolFearGreedCardTarget;
 
 interface MailAlertCardProps {
     readonly target: MailAlertCardTarget;
@@ -107,10 +123,6 @@ const ACTION_BUTTON_ON = cn(BUTTON_CHIP_SELECTED, 'h-11 shrink-0 px-5');
 
 function topicOf(target: TopicCardTarget): MailAlertTopicRequest {
     switch (target.kind) {
-        case 'fear_greed_markets':
-            return { kind: 'fear_greed_markets', markets: target.markets };
-        case 'fear_greed':
-            return { kind: 'fear_greed', market: target.market };
         case 'signal':
             return { kind: 'signal', signalType: target.signalType };
         case 'market_wrap':
@@ -128,10 +140,6 @@ function TopicCardAction({ target }: TopicCardActionProps) {
     const [isOpen, setIsOpen] = useState(false);
     const titleOf = (): string => {
         switch (target.kind) {
-            case 'fear_greed_markets':
-                return t('titleFearGreedUsKr');
-            case 'fear_greed':
-                return t('titleFearGreed', { market: target.marketLabel });
             case 'signal':
                 return t('titleSignalHub', { hubName: target.hubName });
             case 'market_wrap':
@@ -160,6 +168,63 @@ function TopicCardAction({ target }: TopicCardActionProps) {
                 <MailAlertDialog
                     topic={topicOf(target)}
                     title={title}
+                    onClose={() => setIsOpen(false)}
+                />
+            )}
+        </>
+    );
+}
+
+interface FearGreedCardActionProps {
+    readonly target: FearGreedCardTarget;
+}
+
+/**
+ * 공포 탐욕 카드(홈, 공포 탐욕 지수 화면)의 버튼. 패널의 시장 가운데 하나라도 받고 있으면 받는 중 모양(채운 종)이 되고
+ * (DESIGN.md#DS-22), 누르면 시장마다 켜고 받을 구간을 고르는 패널을 연다. 이름과 받는 중 안내는 종목 카드 버튼과 같은
+ * 규칙이다(`SymbolCardAction`).
+ */
+function FearGreedCardAction({ target }: FearGreedCardActionProps) {
+    const t = useTranslations('features.mail-alert');
+    const [isOpen, setIsOpen] = useState(false);
+    const statusId = useId();
+    const markets =
+        target.kind === 'fear_greed' ? [target.market] : target.markets;
+    const { query } = useFearGreedAlertState(markets, { requested: isOpen });
+    const isOn =
+        query.data?.status === 'ready' && receivesAny(query.data, markets);
+    return (
+        <>
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                aria-describedby={isOn ? statusId : undefined}
+                onClick={() => setIsOpen(true)}
+                className={isOn ? ACTION_BUTTON_ON : ACTION_BUTTON}
+            >
+                {isOn && <BellIcon filled className="size-4 shrink-0" />}
+                {t('button')}
+            </button>
+            {isOn && (
+                <span id={statusId} className="sr-only">
+                    {t('receiving')}
+                </span>
+            )}
+            {isOpen && (
+                <FearGreedAlertPanel
+                    markets={
+                        target.kind === 'fear_greed'
+                            ? [target.market]
+                            : target.markets
+                    }
+                    title={
+                        target.kind === 'fear_greed'
+                            ? t('panelTitleFearGreedMarket', {
+                                  market: target.marketLabel,
+                              })
+                            : t('panelTitleFearGreedUsKr')
+                    }
                     onClose={() => setIsOpen(false)}
                 />
             )}
@@ -217,6 +282,19 @@ function SymbolCardAction({ target }: SymbolCardActionProps) {
     );
 }
 
+/** 카드 종류마다 버튼이 여는 곳: 종목 패널, 공포 탐욕 패널, 그 밖의 항목 대화상자. */
+function CardAction({ target }: { readonly target: MailAlertCardTarget }) {
+    switch (target.kind) {
+        case 'symbol_fear_greed':
+            return <SymbolCardAction target={target} />;
+        case 'fear_greed':
+        case 'fear_greed_markets':
+            return <FearGreedCardAction target={target} />;
+        default:
+            return <TopicCardAction target={target} />;
+    }
+}
+
 /**
  * 공포 탐욕·신호별 종목·종목 공포 탐욕 화면의 한 줄 카드: 문구 한 줄과 버튼. 서버 렌더되는 정적 텍스트라 크롤러가
  * 읽지만 링크는 담지 않는다(버튼은 대화상자를 여는 `<button>`). 대화상자는 누를 때 내려받는다. 렌더 중에는 데이터
@@ -252,11 +330,7 @@ export function MailAlertCard({
                     <BellIcon className="mt-0.5 size-4 shrink-0 text-secondary-400" />
                     <span>{lineOf()}</span>
                 </p>
-                {target.kind === 'symbol_fear_greed' ? (
-                    <SymbolCardAction target={target} />
-                ) : (
-                    <TopicCardAction target={target} />
-                )}
+                <CardAction target={target} />
             </div>
             {hint !== undefined && (
                 <p className="text-xs leading-relaxed text-secondary-400">

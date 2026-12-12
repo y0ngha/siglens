@@ -10,7 +10,7 @@ import {
 } from './SymbolAlertOptions';
 
 interface MailAlertTopicOptionsProps {
-    readonly kind: 'symbol' | 'symbol_fear_greed';
+    readonly kind: 'symbol' | 'symbol_fear_greed' | 'fear_greed';
     readonly categories: readonly SymbolAlertCategory[];
     readonly zones: readonly FearGreedLabel[];
     readonly bindings: SymbolAlertOptionBindings;
@@ -19,7 +19,7 @@ interface MailAlertTopicOptionsProps {
 const ROW = 'flex min-h-11 items-start justify-between gap-4 py-2';
 
 /**
- * 메일 설정의 종목 항목 아래 접힌 칸: 그 종목에서 받을 알림을 고른다(종목 화면의 알림 패널과 같은 스위치와 칩). 종목마다 줄이
+ * 메일 설정의 종목·공포 탐욕 항목 아래 접힌 칸: 그 항목에서 받을 알림을 고른다(알림 패널과 같은 스위치와 칩). 종목마다 줄이
  * 다섯씩 늘어 목록이 길어지지 않도록 접어 둔다. 저장은 스위치마다 바로 하고 결과는 토스트로 알린다.
  */
 export function MailAlertTopicOptions({

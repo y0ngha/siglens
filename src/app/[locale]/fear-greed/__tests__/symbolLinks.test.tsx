@@ -1,3 +1,10 @@
+// 공포 탐욕 카드 버튼은 받는 중 상태를 React Query로 읽는다. 이 테스트는 루트 프로바이더 없이 페이지만 렌더한다.
+vi.mock('@/features/mail-alert/hooks/useFearGreedAlertState', () => ({
+    useFearGreedAlertState: () => ({
+        query: { data: undefined },
+        queryKey: [],
+    }),
+}));
 vi.mock('@/widgets/market-fear-greed/MarketFearGreedPage', () => ({
     MarketFearGreedPage: () => null,
 }));

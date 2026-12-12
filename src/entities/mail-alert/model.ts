@@ -1,9 +1,4 @@
-import type {
-    ExtremeFearGreedZone,
-    FearGreedLabel,
-    SignalType,
-    Trend,
-} from '@y0ngha/siglens-core';
+import type { FearGreedLabel, SignalType, Trend } from '@y0ngha/siglens-core';
 import type { SignalHistoryMarket } from '@/entities/signal-history/types';
 import type {
     PriceAlertConditionRecord,
@@ -40,9 +35,11 @@ export type MailAlertTopic =
       }
     /** 신호별 종목 페이지가 여는 신호 유형 중 하나(`MAIL_ALERT_SIGNAL_TYPES`). */
     | { readonly kind: 'signal'; readonly signalType: SignalType }
+    /** 시장 공포 탐욕 지수가 고른 구간에 들어설 때. `zones`가 `undefined`면 극단 구간(극단적 공포, 극단적 탐욕)이다. */
     | {
           readonly kind: 'fear_greed';
           readonly market: MailAlertFearGreedMarket;
+          readonly zones?: readonly FearGreedLabel[];
       }
     /**
      * 종목 하나의 공포 탐욕 지수가 고른 구간에 들어설 때. 대상은 `symbol`과 같다(미국·한국 주식과 ETF). `zones`가
@@ -88,7 +85,7 @@ export type MailAlertItem =
     | {
           readonly kind: 'fear_greed';
           readonly market: MailAlertFearGreedMarket;
-          readonly zone: ExtremeFearGreedZone;
+          readonly zone: FearGreedLabel;
           readonly date: string;
           readonly score: number;
       }
@@ -292,6 +289,27 @@ export type SymbolMailAlertState =
            * 이 종목도 그 알림이 덮는다.
            */
           readonly portfolio: boolean;
+      };
+
+/**
+ * 공포 탐욕 알림 패널(홈, 공포 탐욕 지수 화면)이 읽는 시장별 상태. 소유자 규칙은 종목 상태(`SymbolMailAlertState`)와 같다.
+ */
+export type FearGreedMailAlertState =
+    | { readonly status: 'unavailable' }
+    | {
+          readonly status: 'new';
+          readonly accountEmail: string | null;
+      }
+    | {
+          readonly status: 'ready';
+          readonly owner: 'member' | 'guest';
+          readonly maskedEmail: string;
+          /** 물어본 시장마다 받는 구간. 빈 배열이면 그 시장은 받지 않는다. */
+          readonly zones: Readonly<
+              Partial<
+                  Record<MailAlertFearGreedMarket, readonly FearGreedLabel[]>
+              >
+          >;
       };
 
 /**

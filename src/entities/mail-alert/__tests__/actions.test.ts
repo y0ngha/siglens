@@ -24,6 +24,7 @@ vi.mock('@/entities/mail-alert/server/createMailAlertDeps', () => ({
 vi.mock('@/entities/mail-alert/server/mailAlertFlows', () => ({
     getMailAlertState: vi.fn(),
     getSymbolMailAlertState: vi.fn(),
+    getFearGreedMailAlertState: vi.fn(),
     requestMailAlertCodeFlow: vi.fn(),
     confirmMailAlertFlow: vi.fn(),
     addMailAlertTopicFlow: vi.fn(),
@@ -37,6 +38,7 @@ vi.mock('@/entities/mail-alert/server/mailAlertFlows', () => ({
 import { addMailAlertTopicAction } from '@/entities/mail-alert/actions/addMailAlertTopicAction';
 import { cancelPriceAlertAction } from '@/entities/mail-alert/actions/cancelPriceAlertAction';
 import { confirmMailAlertAction } from '@/entities/mail-alert/actions/confirmMailAlertAction';
+import { getFearGreedMailAlertStateAction } from '@/entities/mail-alert/actions/getFearGreedMailAlertStateAction';
 import { getMailAlertStateAction } from '@/entities/mail-alert/actions/getMailAlertStateAction';
 import { getSymbolMailAlertStateAction } from '@/entities/mail-alert/actions/getSymbolMailAlertStateAction';
 import { removeMailAlertTopicAction } from '@/entities/mail-alert/actions/removeMailAlertTopicAction';
@@ -76,6 +78,12 @@ const ACTIONS = [
         name: 'getSymbolMailAlertStateAction',
         run: () => getSymbolMailAlertStateAction('AAPL'),
         flow: flows.getSymbolMailAlertState,
+        fallback: { status: 'unavailable' },
+    },
+    {
+        name: 'getFearGreedMailAlertStateAction',
+        run: () => getFearGreedMailAlertStateAction({ markets: ['us'] }),
+        flow: flows.getFearGreedMailAlertState,
         fallback: { status: 'unavailable' },
     },
     {
@@ -247,6 +255,21 @@ describe('입력 전달', () => {
         await addMailAlertTopicAction(TOPIC);
 
         expect(flows.addMailAlertTopicFlow).toHaveBeenCalledWith(DEPS, TOPIC);
+    });
+
+    it('getFearGreedMailAlertStateAction은 받은 시장 입력을 그대로 흐름에 넘긴다', async () => {
+        vi.mocked(flows.getFearGreedMailAlertState).mockResolvedValue({
+            status: 'new',
+            accountEmail: null,
+        });
+
+        await expect(
+            getFearGreedMailAlertStateAction({ markets: ['us', 'kr'] })
+        ).resolves.toEqual({ status: 'new', accountEmail: null });
+
+        expect(flows.getFearGreedMailAlertState).toHaveBeenCalledWith(DEPS, {
+            markets: ['us', 'kr'],
+        });
     });
 
     it('getSymbolMailAlertStateAction은 받은 종목 입력을 그대로 흐름에 넘긴다', async () => {

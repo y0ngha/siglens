@@ -19,8 +19,7 @@ import {
     voidedPriceAlertItemKey,
     type MailAlertComputedSymbol,
     type MailAlertEpisodeRow,
-    type MailAlertFearGreedEntry,
-    type MailAlertSymbolFearGreedEntry,
+    type FearGreedZoneEntry,
     type PlanMailAlertInput,
 } from '../planMailAlertItems';
 
@@ -72,7 +71,7 @@ function input(
         episodeSessions: SESSIONS,
         computed: new Map<string, MailAlertComputedSymbol>(),
         changes: new Map<string, readonly MailAlertChange[]>(),
-        fearGreed: new Map<MailAlertFearGreedMarket, MailAlertFearGreedEntry>(),
+        fearGreed: new Map<MailAlertFearGreedMarket, FearGreedZoneEntry>(),
         suppressed: new Set<string>(),
         priceAlerts: [],
         voidedPriceAlerts: [],
@@ -401,7 +400,7 @@ describe('planMailAlertItems', () => {
                 topics: [fgTopic('us'), fgTopic('crypto')],
                 fearGreed: new Map<
                     MailAlertFearGreedMarket,
-                    MailAlertFearGreedEntry
+                    FearGreedZoneEntry
                 >([
                     [
                         'us',
@@ -431,12 +430,81 @@ describe('planMailAlertItems', () => {
         expect(plan.itemKeys).toEqual(['f:us:EXTREME_FEAR']);
     });
 
+    it('시장 공포·탐욕은 고른 구간의 진입만 싣고, 고르지 않았으면 극단 구간만 싣는다', () => {
+        const fearGreed = new Map<MailAlertFearGreedMarket, FearGreedZoneEntry>(
+            [
+                ['us', { zone: 'FEAR', date: '2026-11-24', score: 35 }],
+                ['kr', { zone: 'FEAR', date: '2026-11-24', score: 38 }],
+            ]
+        );
+        const plan = planMailAlertItems(
+            input({
+                topics: [
+                    fgTopic('us'),
+                    { kind: 'fear_greed', market: 'kr', zones: ['FEAR'] },
+                ],
+                fearGreed,
+            })
+        );
+
+        expect(plan.sections.fearGreed).toEqual([
+            {
+                kind: 'fear_greed',
+                market: 'kr',
+                zone: 'FEAR',
+                date: '2026-11-24',
+                score: 38,
+            },
+        ]);
+        expect(plan.itemKeys).toEqual(['f:kr:FEAR']);
+    });
+
+    it('같은 시장의 아침 시장 요약 항목만 있으면 공포·탐욕 진입을 싣지 않는다', () => {
+        const plan = planMailAlertItems(
+            input({
+                topics: [{ kind: 'market_wrap', market: 'us' }],
+                fearGreed: new Map<
+                    MailAlertFearGreedMarket,
+                    FearGreedZoneEntry
+                >([
+                    [
+                        'us',
+                        { zone: 'EXTREME_FEAR', date: '2026-11-24', score: 20 },
+                    ],
+                ]),
+            })
+        );
+
+        expect(plan.sections.fearGreed).toEqual([]);
+    });
+
+    it('시장 공포·탐욕에서 극단 구간을 빼고 고르면 극단 진입도 싣지 않는다', () => {
+        const plan = planMailAlertItems(
+            input({
+                topics: [
+                    { kind: 'fear_greed', market: 'us', zones: ['GREED'] },
+                ],
+                fearGreed: new Map<
+                    MailAlertFearGreedMarket,
+                    FearGreedZoneEntry
+                >([
+                    [
+                        'us',
+                        { zone: 'EXTREME_FEAR', date: '2026-11-24', score: 20 },
+                    ],
+                ]),
+            })
+        );
+
+        expect(plan.sections.fearGreed).toEqual([]);
+    });
+
     describe('종목 공포 탐욕 항목이 있을 때', () => {
         const fgSymbolTopic = (symbol: string): MailAlertTopic => ({
             kind: 'symbol_fear_greed',
             symbol,
         });
-        const NVDA_ENTRY: MailAlertFearGreedEntry = {
+        const NVDA_ENTRY: FearGreedZoneEntry = {
             zone: 'EXTREME_FEAR',
             date: '2026-11-24',
             score: 18.6,
@@ -1410,14 +1478,14 @@ describe('planMailAlertItems 종목 알림의 범주 선택', () => {
     });
 
     describe('종목 공포 탐욕 구간 선택', () => {
-        const ENTRY = (zone: MailAlertSymbolFearGreedEntry['zone']) => ({
+        const ENTRY = (zone: FearGreedZoneEntry['zone']) => ({
             zone,
             date: '2026-11-24',
             score: 40,
         });
         function fgPlan(
-            zones: readonly MailAlertSymbolFearGreedEntry['zone'][] | undefined,
-            entryZone: MailAlertSymbolFearGreedEntry['zone']
+            zones: readonly FearGreedZoneEntry['zone'][] | undefined,
+            entryZone: FearGreedZoneEntry['zone']
         ) {
             return planMailAlertItems(
                 input({

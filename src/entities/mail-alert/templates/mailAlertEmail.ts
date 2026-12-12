@@ -337,7 +337,7 @@ function fearGreedRow(
             v1: zone,
             v2: formatDate(item.date, locale),
             // 허브가 보여 주는 정수 점수 그대로다. 경계(25점 미만·75점 이상)는 이 줄에 붙이지 않는다 — 반올림된 점수
-            // 옆에 놓으면 "25점"이 "25점 미만"과 어긋나 보인다. 구간 규칙은 신청 화면의 안내 문구가 말한다.
+            // 옆에 놓으면 "25점"이 "25점 미만"과 어긋나 보인다. 구간 경계는 링크한 공포 탐욕 지수 화면의 게이지가 보여 준다.
             v3: String(Math.round(item.score)),
         }),
         url: buildMailAlertFearGreedUrl(siteUrl, locale, item.market),

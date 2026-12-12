@@ -1620,9 +1620,9 @@
             "button": "Get alerts",
             "buttonMarketWrap": "Get it by email every morning",
             "cancel": "Cancel",
-            "cardFearGreed": "When the index enters Extreme Fear or Extreme Greed, get an email in the morning (Korea time) after the score is final",
-            "cardFearGreedMarket": "When the {market} Fear & Greed Index enters Extreme Fear or Extreme Greed, get an email in the morning (Korea time) after the score is final",
-            "cardFearGreedUsKr": "When the US or Korea Fear & Greed Index enters Extreme Fear or Extreme Greed, get an email in the morning (Korea time) after the score is final",
+            "cardFearGreed": "When the Fear & Greed Index enters a zone you pick, we email you the next morning (Korea time) once the score is final",
+            "cardFearGreedMarket": "When the {market} Fear & Greed Index enters a zone you pick, we email you the next morning (Korea time) once the score is final",
+            "cardFearGreedUsKr": "When the US or Korea Fear & Greed Index enters a zone you pick, we email you the next morning (Korea time) once the score is final",
             "cardSymbolHint": "You can turn on per-stock alerts with the alert button on each stock's page.",
             "cardSymbolHintLink": "Find a stock",
             "cardMarketWrap": "Get last night's US market close summary by email every morning",
@@ -1642,7 +1642,6 @@
             "errTooMany": "Too many wrong attempts. Please request a new code.",
             "errUnavailable": "We cannot take requests right now. Please try again shortly.",
             "errWrongCode": "That code does not match.",
-            "fearGreedRule": "We notify you when the score falls below {fear} and enters Extreme Fear, or rises to {greed} or above and enters Extreme Greed. If the index leaves the zone and re-enters within {gap} trading days, we do not notify you again.",
             "known": "You are receiving alerts at {email}.",
             "loading": "Loading",
             "manage": "Email settings",
@@ -1673,8 +1672,6 @@
             "subscribed": "You are already receiving this.",
             "successGuest": "You are subscribed. When there is something new, we will email {email} in the morning (Korea time).",
             "successSignup": "Members can receive alerts for their whole watchlist at once.",
-            "titleFearGreed": "We'll email you when the {market} Fear & Greed Index enters an extreme zone",
-            "titleFearGreedUsKr": "We'll email you when the US or Korea Fear & Greed Index enters an extreme zone",
             "titleMarketWrap": "We'll email you last night's US market close summary every morning",
             "titleSignalHub": "We'll email you the newly detected {hubName} stocks",
             "receiving": "Receiving alerts",
@@ -1708,7 +1705,10 @@
             "zonesCaption": "We'll email you when it enters these zones",
             "receiveSignals": "Get trend and signal alerts",
             "receiveFearGreed": "Get Fear & Greed alerts",
-            "optionsSummary": "Choose your alerts"
+            "optionsSummary": "Choose your alerts",
+            "panelTitleFearGreedUsKr": "US and Korea Fear & Greed Index alerts",
+            "panelTitleFearGreedMarket": "{market} Fear & Greed Index alerts",
+            "panelIntroFearGreedMarket": "Once you sign up, we email you when the index enters extreme fear or extreme greed. You can change the zones afterwards."
         }
     },
     "shared": {
