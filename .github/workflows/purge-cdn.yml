@@ -1,0 +1,33 @@
+name: Purge CDN cache (manual)
+
+# 배포 없이 Cloudflare 엣지 캐시를 비울 때 쓴다(예: DB로 새 글을 넣었는데 저장 전 404가 엣지에 남은 경우).
+# 퍼지 권한 토큰은 저장소 시크릿에만 있어 로컬에서 부를 수 없다. 기본은 배포와 같은 HTML 태그만 지운다.
+on:
+    workflow_dispatch:
+        inputs:
+            tags:
+                description: 'Cache-Tag 목록(공백 구분). 비우면 siglens-html'
+                required: false
+                default: 'siglens-html'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: purge-cdn
+    cancel-in-progress: false
+
+jobs:
+    purge:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+            - name: Purge Cloudflare cache
+              env:
+                  CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+                  CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+                  PURGE_TAGS: ${{ inputs.tags }}
+              run: |
+                  # shellcheck disable=SC2086
+                  bash scripts/purge-cdn-cache.sh ${PURGE_TAGS:-siglens-html}
