@@ -1,22 +1,23 @@
 import type { MarketArticleListItem } from '@/entities/market-article/model';
 
-/** 홈 시황 구역이 시장마다 보이는 최근 세션 수. 한 세션에는 장 시작 전·장 마감 글이 둘 다 들어갈 수 있다. */
+/** 홈 시황 구역이 시장마다 보이는 최근 세션 수. 세션마다 글 한 편만 보이므로 시장당 최대 줄 수이기도 하다. */
 export const HOME_REPORT_SESSION_LIMIT = 3;
 
 /**
  * 한 시장의 허브 목록(최신순)에서 홈에 보일 글을 고른다: 발행된 글(`published`)만 남기고, 세션 날짜가 가장 최근인 세션
- * `HOME_REPORT_SESSION_LIMIT`개에 속한 글(장 마감·장 시작 전)을 입력 순서 그대로 돌려준다. 표만 있는 글(`data_only`)은
+ * `HOME_REPORT_SESSION_LIMIT`개에서 세션마다 한 편씩 돌려준다. 한 세션에 장 시작 전·장 마감 글이 둘 다 있으면 나중에 나온
+ * 장 마감 글을 고른다(홈 높이를 줄이려고 줄 수를 시장당 3줄로 묶는다, 둘 다 보려면 허브로 간다). 표만 있는 글(`data_only`)은
  * 읽을 글이 없어 뺀다. 발행 시각이 아직 오지 않은 글은 목록 로더(`PUBLISHED_BY_NOW`)가 이미 뺀 상태다.
  */
 export function selectRecentSessionReports(
     items: readonly MarketArticleListItem[]
 ): MarketArticleListItem[] {
-    const published = items.filter(item => item.status === 'published');
-    const sessions = new Set(
-        [...new Set(published.map(item => item.sessionDate))].slice(
-            0,
-            HOME_REPORT_SESSION_LIMIT
-        )
-    );
-    return published.filter(item => sessions.has(item.sessionDate));
+    const bySession = new Map<string, MarketArticleListItem>();
+    for (const item of items) {
+        if (item.status !== 'published') continue;
+        // 한 세션의 (시장, 종류)는 하나뿐이라 마감 글은 먼저 담긴 장 시작 전 글만 덮는다.
+        if (!bySession.has(item.sessionDate) || item.kind === 'close')
+            bySession.set(item.sessionDate, item);
+    }
+    return [...bySession.values()].slice(0, HOME_REPORT_SESSION_LIMIT);
 }

@@ -84,6 +84,30 @@ describe('loadHomeMarketReports', () => {
         expect(runtimePin).toHaveBeenCalledTimes(1);
     });
 
+    it('한국 목록만 못 읽어도 재생성 주기를 짧게 건다', async () => {
+        mockHubs(
+            { status: 'found', items: [item('us', '2026-12-11')] },
+            { status: 'degraded', items: [] }
+        );
+
+        const result = await loadHomeMarketReports();
+
+        expect(result.us).toHaveLength(1);
+        expect(result.kr).toEqual([]);
+        expect(runtimePin).toHaveBeenCalledTimes(1);
+    });
+
+    it('두 목록 모두 못 읽어도 재생성 주기는 한 번만 건다', async () => {
+        mockHubs(
+            { status: 'degraded', items: [] },
+            { status: 'degraded', items: [] }
+        );
+
+        await loadHomeMarketReports();
+
+        expect(runtimePin).toHaveBeenCalledTimes(1);
+    });
+
     it('글이 아직 없는 시장(missing)은 재생성 주기를 건드리지 않는다', async () => {
         mockHubs(
             { status: 'missing', items: [] },

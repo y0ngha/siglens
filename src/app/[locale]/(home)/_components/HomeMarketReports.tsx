@@ -26,7 +26,10 @@ interface HomeMarketReportsProps {
 }
 
 /**
- * 홈 "시황" — 시장(미국, 한국)별 최근 세션의 장 시작 전·장 마감 글. 데스크톱은 두 시장이 나란히, 모바일은 미국이 먼저인 세로
+ * 높이: 홈 페이지 길이 상한(e2e home.spec.ts)을 지키려고 촘촘하게 둔다 — 전체 보기 링크는 제목 줄에 얹고, 카드 안쪽·바깥 여백을
+ * 다른 구역보다 한 단계 줄이며, 행은 44px 터치 목표(DS-23)를 지키되 시장당 최대 3줄이다.
+ *
+ * 홈 "시황" — 시장(미국, 한국)별 최근 세션마다 글 한 편(`selectRecentSessionReports`). 데스크톱은 두 시장이 나란히, 모바일은 미국이 먼저인 세로
  * 배치다. 글이 없는 시장은 반쪽을 빼고, 둘 다 없으면 구역 자체를 그리지 않는다(빈 자리표시자는 홈에 두지 않는다).
  *
  * 서버가 HTML에 담아 오는 동기 컴포넌트라 하이드레이션 뒤에 나타나 아래를 밀지 않는다. 글 제목은 한국어 원문이라 `lang="ko"`를
@@ -53,24 +56,33 @@ export function HomeMarketReports({ locale, reports }: HomeMarketReportsProps) {
     };
 
     return (
-        <div className="page-container pt-8 sm:pt-10">
+        <div className="page-container pt-6 sm:pt-8">
             <section
                 aria-labelledby={HEADING_ID}
-                className={cn(SURFACE_CARD, 'p-5 sm:p-6')}
+                className={cn(SURFACE_CARD, 'p-4 sm:p-5')}
             >
-                <h2 id={HEADING_ID} className={HEADING_SECTION}>
-                    {t('heading')}
-                </h2>
+                <div className="flex items-center justify-between gap-3">
+                    <h2 id={HEADING_ID} className={HEADING_SECTION}>
+                        {t('heading')}
+                    </h2>
+                    <Link
+                        href={MARKET_DAILY_PATH}
+                        prefetch={false}
+                        className={LINK_ACTION}
+                    >
+                        {t('viewAll')} <span aria-hidden="true">→</span>
+                    </Link>
+                </div>
                 <div
                     className={cn(
-                        'mt-3 grid grid-cols-1 gap-6',
+                        'mt-1 grid grid-cols-1 gap-3',
                         halves.length > 1 && 'sm:grid-cols-2'
                     )}
                 >
                     {halves.map(({ market, items }) => (
                         <div key={market}>
                             <h3 className={LABEL_KO}>{marketLabel[market]}</h3>
-                            <ul className="mt-2">
+                            <ul className="mt-1">
                                 {items.map(item => (
                                     <li
                                         key={`${item.market}:${item.kind}:${item.slug}`}
@@ -79,7 +91,10 @@ export function HomeMarketReports({ locale, reports }: HomeMarketReportsProps) {
                                         <Link
                                             href={marketDailyPathOf(item)}
                                             prefetch={false}
-                                            className={ROW_LINK_CLASSES}
+                                            className={cn(
+                                                ROW_LINK_CLASSES,
+                                                'py-1.5'
+                                            )}
                                         >
                                             <span className="min-w-0 flex-1">
                                                 <span
@@ -100,13 +115,6 @@ export function HomeMarketReports({ locale, reports }: HomeMarketReportsProps) {
                         </div>
                     ))}
                 </div>
-                <Link
-                    href={MARKET_DAILY_PATH}
-                    prefetch={false}
-                    className={cn(LINK_ACTION, 'mt-3')}
-                >
-                    {t('viewAll')} <span aria-hidden="true">→</span>
-                </Link>
             </section>
         </div>
     );

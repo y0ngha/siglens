@@ -25,8 +25,7 @@ function item(
 const FULL: HomeMarketReportsData = {
     us: [
         item('us', 'close', '2026-12-11'),
-        item('us', 'preopen', '2026-12-11'),
-        item('us', 'close', '2026-12-10'),
+        item('us', 'preopen', '2026-12-10'),
     ],
     kr: [item('kr', 'close', '2026-12-11')],
 };
@@ -49,8 +48,8 @@ describe('HomeMarketReports', () => {
         const us = screen.getByRole('link', { name: /us close 2026-12-11/ });
         expect(us).toHaveAttribute('href', '/market/daily/us/2026-12-11');
         expect(
-            screen.getByRole('link', { name: /us preopen 2026-12-11/ })
-        ).toHaveAttribute('href', '/market/daily/us/2026-12-11/preopen');
+            screen.getByRole('link', { name: /us preopen 2026-12-10/ })
+        ).toHaveAttribute('href', '/market/daily/us/2026-12-10/preopen');
         expect(
             screen.getByRole('link', { name: /kr close 2026-12-11/ })
         ).toHaveAttribute('href', '/market/daily/kr/2026-12-11');
@@ -70,13 +69,22 @@ describe('HomeMarketReports', () => {
             )
         ).toBeInTheDocument();
         const preopen = screen.getByRole('link', {
-            name: /us preopen 2026-12-11/,
+            name: /us preopen 2026-12-10/,
         });
         expect(
             within(preopen).getByText(
-                c.captionPreopen.replace('{date}', '2026년 12월 11일')
+                c.captionPreopen.replace('{date}', '2026년 12월 10일')
             )
         ).toBeInTheDocument();
+    });
+
+    it('두 시장이 다 있으면 넓은 화면에서 두 칸, 한 시장뿐이면 한 칸이다', () => {
+        const { container, unmount } = renderSection();
+        expect(container.querySelector('.grid')).toHaveClass('sm:grid-cols-2');
+        unmount();
+
+        const { container: single } = renderSection({ us: [], kr: FULL.kr });
+        expect(single.querySelector('.grid')).not.toHaveClass('sm:grid-cols-2');
     });
 
     it('시황 글 전체 보기는 허브로 간다', () => {
