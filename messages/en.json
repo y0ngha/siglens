@@ -1908,7 +1908,17 @@
             },
             "nav": {
                 "all": "All",
+                "content": {
+                    "daily": "Daily Briefings",
+                    "expectations": "Market Expectations",
+                    "issues": "Key Issues"
+                },
                 "full": {
+                    "briefing": {
+                        "daily": "Daily Market Briefings",
+                        "expectations": "Market Expectations",
+                        "issues": "Key Market Issues"
+                    },
                     "economy": {
                         "kr": "Korean Economy",
                         "us": "US Economy"
@@ -1936,6 +1946,7 @@
                 },
                 "shortcut": "{vertical} Shortcut",
                 "vertical": {
+                    "briefing": "Market Briefing",
                     "economy": "Economy",
                     "fear-greed": "Fear & Greed Index",
                     "market": "Market Analysis",
@@ -6477,7 +6488,7 @@
                 "693b62": "Investment Disclaimer",
                 "benchmarkLink": "Benchmark",
                 "developersLink": "Developer API",
-                "guideLink": "Chart Guide",
+                "guideLink": "Guide",
                 "radarLink": "Ticker Radar",
                 "symbolsLink": "Most-viewed symbols"
             },
@@ -6491,7 +6502,7 @@
                 "195da6": "Open Menu",
                 "923b26": "Close Menu",
                 "d28d27": "Close Menu Panel",
-                "guideLink": "Chart Guide"
+                "guideLink": "Guide"
             },
             "HeaderNav": {
                 "5281d7": "Main Navigation",

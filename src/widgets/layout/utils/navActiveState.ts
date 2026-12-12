@@ -25,6 +25,23 @@ export function isHrefActive(href: string, pathname: string | null): boolean {
     return pathname === href;
 }
 
+/** 내비 링크 하나의 활성 판정에 필요한 최소 모양. */
+interface ActiveCheckLink {
+    readonly href: string;
+    /** `true`면 하위 경로(`/market/daily/us/…`)까지 활성이다. 상세 페이지가 딸린 허브 링크용. */
+    readonly matchSubpaths?: boolean;
+}
+
+/** 링크 하나가 현재 경로인지 — `matchSubpaths`면 접두사, 아니면 정확 일치(`isHrefActive`). */
+export function isLinkActive(
+    link: ActiveCheckLink,
+    pathname: string | null
+): boolean {
+    return link.matchSubpaths
+        ? isPathWithin(link.href, pathname)
+        : isHrefActive(link.href, pathname);
+}
+
 /**
  * 버티컬(1단 메뉴)이 현재 경로를 포함하는지.
  *
@@ -38,8 +55,14 @@ export function isVerticalActive(
 ): boolean {
     const hit = vertical.regions.some(
         region =>
-            isHrefActive(region.href, pathname) ||
+            isLinkActive(region, pathname) ||
             region.children.some(leaf => isHrefActive(leaf.href, pathname))
     );
-    return hit || isPathWithin(vertical.rootHref, pathname);
+    // 다른 그룹이 가져간 경로(`/market/daily`)는 루트 접두사로 다시 잡지 않는다 — 두 메뉴가 함께 켜진다.
+    const claimedElsewhere = (vertical.excludedRoots ?? []).some(root =>
+        isPathWithin(root, pathname)
+    );
+    return (
+        hit || (isPathWithin(vertical.rootHref, pathname) && !claimedElsewhere)
+    );
 }

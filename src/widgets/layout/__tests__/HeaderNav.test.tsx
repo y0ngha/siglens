@@ -148,4 +148,64 @@ describe('HeaderNav', () => {
 
         expect(linkByHref('/guide')).not.toHaveAttribute('aria-current');
     });
+
+    it('places the 시황 menu right after 시장 분석 with the three content links', () => {
+        render(<HeaderNav items={NAV_TREE} />);
+
+        const labels = screen
+            .getAllByRole('button')
+            .map(b => b.textContent?.replace('▾', '').trim());
+        expect(labels.slice(0, 3)).toEqual([
+            '시장 분석',
+            '시황',
+            '공포 탐욕 지수',
+        ]);
+
+        const panel = document.getElementById(
+            trigger('시황').getAttribute('aria-controls') as string
+        ) as HTMLElement;
+        expect(
+            within(panel)
+                .getAllByRole('link')
+                .map(l => [l.textContent, l.getAttribute('href')])
+        ).toEqual([
+            ['시황 글', '/market/daily'],
+            ['주요 이슈', '/market/issues'],
+            ['시장 기대', '/market/expectations'],
+        ]);
+    });
+
+    it.each([
+        '/market/daily',
+        '/market/daily/kr/2026-12-11',
+        '/market/issues/some-slug',
+        '/market/expectations',
+    ])('activates 시황 and not 시장 분석 on %s', path => {
+        vi.mocked(usePathname).mockReturnValue(path);
+        render(<HeaderNav items={NAV_TREE} />);
+
+        expect(trigger('시황').className).toContain('border-primary-500');
+        expect(trigger('시장 분석').className).not.toContain(
+            'border-primary-500'
+        );
+    });
+
+    it('keeps 시장 분석 active on its own routes and 시황 inactive', () => {
+        vi.mocked(usePathname).mockReturnValue('/market/kr');
+        render(<HeaderNav items={NAV_TREE} />);
+
+        expect(trigger('시장 분석').className).toContain('border-primary-500');
+        expect(trigger('시황').className).not.toContain('border-primary-500');
+    });
+
+    it('marks only the matching content link current on a detail page', () => {
+        vi.mocked(usePathname).mockReturnValue('/market/issues/some-slug');
+        render(<HeaderNav items={NAV_TREE} />);
+
+        expect(linkByHref('/market/issues')).toHaveAttribute(
+            'aria-current',
+            'page'
+        );
+        expect(linkByHref('/market/daily')).not.toHaveAttribute('aria-current');
+    });
 });

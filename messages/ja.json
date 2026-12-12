@@ -1908,7 +1908,17 @@
             },
             "nav": {
                 "all": "すべて",
+                "content": {
+                    "daily": "デイリー市況",
+                    "expectations": "市場の期待",
+                    "issues": "主要トピック"
+                },
                 "full": {
+                    "briefing": {
+                        "daily": "デイリー市況記事",
+                        "expectations": "市場の期待",
+                        "issues": "市場の主要トピック"
+                    },
                     "economy": {
                         "kr": "韓国経済",
                         "us": "米国経済"
@@ -1936,6 +1946,7 @@
                 },
                 "shortcut": "{vertical} ショートカット",
                 "vertical": {
+                    "briefing": "市況",
                     "economy": "経済",
                     "fear-greed": "恐怖強欲指数",
                     "market": "市場分析",
@@ -6477,7 +6488,7 @@
                 "693b62": "投資免責事項",
                 "benchmarkLink": "ベンチマーク",
                 "developersLink": "開発者API",
-                "guideLink": "チャートガイド",
+                "guideLink": "ガイド",
                 "radarLink": "銘柄レーダー",
                 "symbolsLink": "よく見られる銘柄"
             },
@@ -6491,7 +6502,7 @@
                 "195da6": "メニューを開く",
                 "923b26": "メニューを閉じる",
                 "d28d27": "メニューパネルを閉じる",
-                "guideLink": "チャートガイド"
+                "guideLink": "ガイド"
             },
             "HeaderNav": {
                 "5281d7": "主要ナビゲーション",

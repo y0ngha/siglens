@@ -43,6 +43,7 @@ import React from 'react';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
 import {
     ALL_NAV_REGION_LINKS,
+    NAV_CONTENT_GROUPS,
     NAV_VERTICALS,
 } from '@/shared/config/assetClassNav';
 import { SITE_NAME, SITE_NAME_KO } from '@/shared/config/brand';
@@ -288,6 +289,21 @@ describe('Footer', () => {
         }
     });
 
+    it('시황 열에 시황 글·주요 시장 이슈·시장 기대 링크를 건다', () => {
+        render(<Footer />);
+
+        const list = screen.getByRole('list', { name: '시황' });
+        expect(
+            within(list)
+                .getAllByRole('link')
+                .map(a => [a.textContent, a.getAttribute('href')])
+        ).toEqual([
+            ['증시 시황 글', '/market/daily'],
+            ['주요 시장 이슈', '/market/issues'],
+            ['시장 기대', '/market/expectations'],
+        ]);
+    });
+
     /**
      * 푸터는 축이 둘이다 — 왼쪽은 "누가 만들었는가"(저작권·저장소·약관·문의),
      * 오른쪽은 "어디로 갈 수 있는가"(사이트맵). 랜드마크도 그렇게 갈라 둔다.
@@ -307,7 +323,7 @@ describe('Footer', () => {
         ).toBeInTheDocument();
         expect(within(info).queryByRole('list')).toBeNull();
         expect(within(sitemap).getAllByRole('list')).toHaveLength(
-            NAV_VERTICALS.length
+            NAV_VERTICALS.length + NAV_CONTENT_GROUPS.length
         );
     });
 

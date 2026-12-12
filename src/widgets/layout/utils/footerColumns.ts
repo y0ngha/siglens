@@ -1,5 +1,8 @@
 import {
     hasRegionForRoot,
+    NAV_CONTENT_GROUPS,
+    NAV_VERTICALS,
+    type NavContentGroup,
     type NavVertical,
 } from '@/shared/config/assetClassNav';
 
@@ -59,4 +62,29 @@ export function columnOf(
             })),
         ],
     };
+}
+
+/** 콘텐츠 묶음(시황 등)을 푸터 열로 만든다. 지역이 없어 링크마다 전체 이름이 곧 라벨이다. */
+export function contentColumnOf(
+    group: NavContentGroup,
+    tNav: NavTranslator
+): FooterColumn {
+    return {
+        id: group.id,
+        label: tNav(group.labelKey),
+        links: group.links.map(link => ({
+            href: link.href,
+            label: tNav(link.fullLabelKey),
+        })),
+    };
+}
+
+/** 푸터 사이트맵의 전체 열 — 헤더와 같은 순서(콘텐츠 묶음은 `after` 버티컬 바로 뒤). */
+export function footerColumns(tNav: NavTranslator): readonly FooterColumn[] {
+    return NAV_VERTICALS.flatMap(vertical => [
+        columnOf(vertical, tNav),
+        ...NAV_CONTENT_GROUPS.filter(group => group.after === vertical.id).map(
+            group => contentColumnOf(group, tNav)
+        ),
+    ]);
 }
