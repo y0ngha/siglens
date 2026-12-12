@@ -198,6 +198,14 @@
     --color-fixed-light-border: #8e95a1;
     --color-fixed-light-hover: #f1f2f5;
 
+    /* 홈 히어로 일러스트(`public/hero-levels-v3.svg`)는 테마와 무관하게 어두운 고정 면이다.
+       그 위의 선 이름표 칩과 글자는 램프 밖 고정 토큰이어야 라이트에서 뒤집히지 않는다.
+       글자 색은 선 색(chartColors의 supportLine·resistanceLine·actionStopLoss)을 밝힌 틴트로,
+       칩 배경 위 7:1 이상이다(HeroIllustration.test.tsx가 이 값을 읽어 잰다). */
+    --color-hero-chip-surface: #0f172a;
+    --color-hero-label-support: #80cbc4;
+    --color-hero-label-danger: #ff9e9a;
+
     /* vaul이 `[data-vaul-handle]`에 하드코딩한 배경색. 디자인 선택이 아니라 외부 제약이며,
        MobileSheetPlaceholder의 정적 손잡이가 실제 시트와 픽셀 단위로 일치해야 교체가
        보이지 않는다. secondary-200(#e2e8f0)과 비슷하지만 그쪽이 재조정되면 일치가

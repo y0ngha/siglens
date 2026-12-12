@@ -71,7 +71,8 @@ test.describe('home page', () => {
             '/economy',
         ]) {
             await expect(
-                page.getByRole('contentinfo').locator(`a[href="${href}"]`)
+                page.getByRole('contentinfo').locator(`a[href="${href}"]`),
+                `푸터에 ${href} 링크가 하나 있어야 한다`
             ).toHaveCount(1);
         }
     });

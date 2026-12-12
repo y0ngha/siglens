@@ -21,19 +21,18 @@ const LABEL_TOP_PERCENT = {
 const LABEL_OFFSET_PX = 4;
 
 /**
- * 이름표 글자 색: 선 색(`CHART_COLORS_RAW_DARK`의 supportLine·resistanceLine·actionStopLoss)을 밝힌 틴트.
- * 선 색 그대로는 칩 배경 `bg-slate-900`(#0f172a) 위에서 supportLine 5.95:1, 빨강 계열 5.12:1이라 7:1에 못 미친다.
- * 실측(WCAG 상대휘도, 칩 배경 #0f172a 위): support #80cbc4 9.57:1, resistance·invalidation #ff9e9a 9.02:1.
- * 칩이 불투명하고 일러스트 카드는 테마와 무관하게 어두운 면이라 라이트 테마에서도 같은 값이다.
+ * 이름표 글자 색 토큰: 선 색(`CHART_COLORS_RAW_DARK`의 supportLine·resistanceLine·actionStopLoss)을 밝힌 틴트.
+ * 선 색 그대로는 칩 배경 위에서 7:1에 못 미쳐 틴트를 따로 둔다. 값은 `globals.css`의 `--color-hero-*`가 정본이고
+ * 칩이 불투명하며 일러스트 카드는 테마와 무관하게 어두운 면이라 라이트 테마에서도 같다.
  */
-const LABEL_TEXT_COLOR = {
-    resistance: '#ff9e9a',
-    support: '#80cbc4',
-    invalidation: '#ff9e9a',
+const LABEL_TEXT_CLASS = {
+    resistance: 'text-hero-label-danger',
+    support: 'text-hero-label-support',
+    invalidation: 'text-hero-label-danger',
 } as const;
 
 const LABEL_BASE_CLASS =
-    'pointer-events-none absolute right-[4%] rounded bg-slate-900 px-1.5 py-0.5 text-xs leading-none font-semibold whitespace-nowrap';
+    'pointer-events-none absolute right-[4%] rounded bg-hero-chip-surface px-1.5 py-0.5 text-xs leading-none font-semibold whitespace-nowrap';
 
 /**
  * Hero 영역 LCP 최적화용 SVG 일러스트 (외부 파일 + next/image).
@@ -69,7 +68,7 @@ const LABEL_BASE_CLASS =
  *
  * 세 선의 이름(저항선, 지지 구간, 무효화 기준)은 그림 위 HTML 이름표다. SVG에 글자를 구우면 로케일마다
  * 파일이 필요하고 이미지가 글자 요소를 가진다. 이름표는 작은 일반 텍스트라 LCP 후보는 계속 이미지다.
- * 이름표는 불투명한 어두운 칩(`bg-slate-900`) 위에 놓여 테마와 무관하게 같은 대비를 갖는다.
+ * 이름표는 불투명한 어두운 칩(`bg-hero-chip-surface`) 위에 놓여 테마와 무관하게 같은 대비를 갖는다.
  * 대체 텍스트가 세 선을 모두 말하므로 이름표 묶음은 스크린 리더에는 숨긴다.
  */
 export function HeroIllustration({ className }: HeroIllustrationProps) {
@@ -89,30 +88,38 @@ export function HeroIllustration({ className }: HeroIllustrationProps) {
             <div aria-hidden="true">
                 <span
                     data-hero-label="resistance"
-                    className={cn(LABEL_BASE_CLASS, '-translate-y-full')}
+                    className={cn(
+                        LABEL_BASE_CLASS,
+                        '-translate-y-full',
+                        LABEL_TEXT_CLASS.resistance
+                    )}
                     style={{
                         top: `calc(${LABEL_TOP_PERCENT.resistance}% - ${LABEL_OFFSET_PX}px)`,
-                        color: LABEL_TEXT_COLOR.resistance,
                     }}
                 >
                     {t('HeroIllustration.resistance')}
                 </span>
                 <span
                     data-hero-label="support"
-                    className={cn(LABEL_BASE_CLASS, '-translate-y-1/2')}
+                    className={cn(
+                        LABEL_BASE_CLASS,
+                        '-translate-y-1/2',
+                        LABEL_TEXT_CLASS.support
+                    )}
                     style={{
                         top: `${LABEL_TOP_PERCENT.support}%`,
-                        color: LABEL_TEXT_COLOR.support,
                     }}
                 >
                     {t('HeroIllustration.support')}
                 </span>
                 <span
                     data-hero-label="invalidation"
-                    className={LABEL_BASE_CLASS}
+                    className={cn(
+                        LABEL_BASE_CLASS,
+                        LABEL_TEXT_CLASS.invalidation
+                    )}
                     style={{
                         top: `calc(${LABEL_TOP_PERCENT.invalidation}% + ${LABEL_OFFSET_PX}px)`,
-                        color: LABEL_TEXT_COLOR.invalidation,
                     }}
                 >
                     {t('HeroIllustration.invalidation')}

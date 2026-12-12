@@ -17,30 +17,30 @@ vi.mock('next/image', () => ({
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { contrast, readThemes } from '@/__tests__/guards/support/tokenContrast';
 import { CHART_COLORS_RAW_DARK } from '@/shared/lib/chartColors';
 import koMessages from '../../../../messages/ko.json';
 import { HeroIllustration } from '../HeroIllustration';
 
-/** 선에서 이름표를 띄우는 거리(px)와 이름표 글자 색. 컴포넌트의 비공개 상수와 같은 값을 여기서 고정한다. */
+/** 선에서 이름표를 띄우는 거리(px). 컴포넌트의 비공개 상수와 같은 값을 여기서 고정한다. */
 const LABEL_OFFSET_PX = 4;
-const LABEL_TEXT_COLOR = {
-    resistance: '#ff9e9a',
-    support: '#80cbc4',
-    invalidation: '#ff9e9a',
-} as const;
 
-const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
-const luminance = (hex: string) => {
-    const [r, g, b] = [1, 3, 5].map(i => {
-        const v = channel(hex, i) / 255;
-        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+/** 이름표 글자·칩 색의 정본은 globals.css `@theme`의 `--color-hero-*`다. 값을 복사하지 않고 읽는다. */
+const heroTokens = () => {
+    const { dark, light } = readThemes();
+    return { dark, light };
 };
-const contrast = (a: string, b: string) => {
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return (hi + 0.05) / (lo + 0.05);
+
+const svgSource = readFileSync(
+    join(process.cwd(), 'public/hero-levels-v3.svg'),
+    'utf8'
+);
+const svgY = (pattern: RegExp): number => {
+    const match = pattern.exec(svgSource);
+    if (match === null) throw new Error(`SVG에서 ${pattern}를 찾지 못했다`);
+    return Number(match[1]);
 };
+const viewBoxHeight = Number(/viewBox="0 0 \d+ (\d+)"/.exec(svgSource)?.[1]);
 
 describe('HeroIllustration', () => {
     it('renders an image with the correct src', () => {
@@ -115,17 +115,28 @@ describe('HeroIllustration', () => {
         it('SVG 선과 같은 높이(%)에 얹는다: 저항선 위, 지지 띠 가운데, 무효화 점선 아래', () => {
             render(<HeroIllustration />);
 
-            // SVG(viewBox 800x500)의 선 y: 저항선 124, 지지 띠 338~368, 무효화 점선 414.
-            const percentOf = (y: number) => (y / 500) * 100;
-            const supportMidY = (338 + 368) / 2;
+            // 기대 위치는 SVG 파일에서 읽는다: 저항선(실선 stroke-width 2), 지지 띠(rect), 무효화(점선).
+            const resistanceY = svgY(
+                /<line[^>]*y1="([\d.]+)"[^>]*stroke-width="2"\/>/
+            );
+            const bandTop = svgY(
+                /<rect[^>]*y="([\d.]+)"[^>]*fill-opacity="0\.\d+"/
+            );
+            const bandHeight = svgY(
+                /<rect[^>]*y="[\d.]+"[^>]*height="([\d.]+)"[^>]*fill-opacity/
+            );
+            const invalidationY = svgY(
+                /<line[^>]*y1="([\d.]+)"[^>]*stroke-dasharray="10 8"/
+            );
+            const percentOf = (y: number) => (y / viewBoxHeight) * 100;
             expect(byKind('resistance').style.top).toBe(
-                `calc(${percentOf(124)}% - ${LABEL_OFFSET_PX}px)`
+                `calc(${percentOf(resistanceY)}% - ${LABEL_OFFSET_PX}px)`
             );
             expect(byKind('support').style.top).toBe(
-                `${percentOf(supportMidY)}%`
+                `${percentOf(bandTop + bandHeight / 2)}%`
             );
             expect(byKind('invalidation').style.top).toBe(
-                `calc(${percentOf(414)}% + ${LABEL_OFFSET_PX}px)`
+                `calc(${percentOf(invalidationY)}% + ${LABEL_OFFSET_PX}px)`
             );
             expect(byKind('resistance')).toHaveClass('-translate-y-full');
             expect(byKind('support')).toHaveClass('-translate-y-1/2');
@@ -135,32 +146,35 @@ describe('HeroIllustration', () => {
             );
         });
 
-        /**
-         * 칩 배경 bg-slate-900(#0f172a) 위 대비를 7:1 이상으로 맞춘 선 색의 밝은 틴트.
-         * 칩은 불투명해야 밑그림 선·캔들과 섞여 대비가 깎이지 않는다.
-         */
-        it('글자 색은 선 색의 밝은 틴트이고 칩 배경은 불투명하다', () => {
+        it('글자 색과 칩 배경은 고정 표면 토큰 클래스이고 칩은 불투명하다', () => {
             render(<HeroIllustration />);
 
-            expect(byKind('resistance').style.color).toBe(
-                LABEL_TEXT_COLOR.resistance
-            );
-            expect(byKind('support').style.color).toBe(
-                LABEL_TEXT_COLOR.support
-            );
-            expect(byKind('invalidation').style.color).toBe(
-                LABEL_TEXT_COLOR.invalidation
+            expect(byKind('resistance')).toHaveClass('text-hero-label-danger');
+            expect(byKind('support')).toHaveClass('text-hero-label-support');
+            expect(byKind('invalidation')).toHaveClass(
+                'text-hero-label-danger'
             );
             for (const el of labels()) {
-                expect(el).toHaveClass('bg-slate-900');
-                expect(el.className).not.toMatch(/bg-slate-900\//);
+                expect(el).toHaveClass('bg-hero-chip-surface');
+                expect(el.className).not.toMatch(/bg-hero-chip-surface\//);
+                expect(el.className).not.toMatch(/bg-slate-|#[0-9a-f]{3,6}/i);
+                expect(el.style.color).toBe('');
             }
         });
 
-        it('글자 색은 칩 배경 위에서 7:1 이상이다', () => {
-            for (const color of Object.values(LABEL_TEXT_COLOR)) {
-                expect(contrast(color, '#0f172a')).toBeGreaterThanOrEqual(7);
+        it('글자 색 토큰은 칩 배경 위에서 7:1 이상이다(globals.css 값으로 잰다)', () => {
+            const { dark, light } = heroTokens();
+            const chip = dark.get('--color-hero-chip-surface') as string;
+            for (const name of [
+                '--color-hero-label-support',
+                '--color-hero-label-danger',
+            ]) {
+                const tint = dark.get(name) as string;
+                expect(contrast(tint, chip)).toBeGreaterThanOrEqual(7);
+                // 고정 토큰이라 라이트 테마에서도 같은 값이다(라이트 블록이 뒤집지 않는다).
+                expect(light.get(name)).toBe(tint);
             }
+            expect(light.get('--color-hero-chip-surface')).toBe(chip);
         });
 
         it('이름표는 이미지 높이를 바꾸지 않도록 절대 배치다', () => {
