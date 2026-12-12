@@ -10,10 +10,10 @@ interface GuideNavLinkProps {
 }
 
 /**
- * 헤더의 차트 가이드 직접 링크. 목적지가 하나라 드롭다운이 아니다.
+ * 헤더의 가이드 직접 링크. 목적지가 하나라 드롭다운이 아니다.
  *
- * 전 페이지 헤더에 실리므로 가이드 허브로 가는 크롤 가능한 전역 앵커이기도 하다. 헤더 폭이
- * 빠듯해(`lg` 한 줄) 라벨은 "가이드"로 줄이고, 풀 이름은 푸터·드로어가 쓴다.
+ * 전 페이지 헤더에 실리므로 가이드 허브로 가는 크롤 가능한 전역 앵커이기도 하다. 허브에 차트 용어와
+ * 시장 용어 해설이 함께 있어 라벨은 헤더·푸터·드로어 모두 "가이드"다.
  */
 export function GuideNavLink({ active }: GuideNavLinkProps) {
     const t = useTranslations('widgets.layout');

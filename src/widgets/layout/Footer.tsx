@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { isPublicApiEnabled } from '@/shared/api/publicApiEnabled';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
-import { NAV_VERTICALS } from '@/shared/config/assetClassNav';
 import { BENCHMARK_PATH, BENCHMARK_PUBLISHED } from '@/shared/config/benchmark';
 import { DEVELOPERS_PATH } from '@/shared/config/publicApi';
 import { RADAR_SITE_URL } from '@/shared/config/radar';
@@ -31,7 +30,7 @@ import { FOOTER_LINK_CLASSES } from './ui/footer/footerLinkStyles';
 import { FooterNavColumn } from './ui/footer/FooterNavColumn';
 import { FooterSocialLink } from './ui/footer/FooterSocialLink';
 import { FooterTextLink } from './ui/footer/FooterTextLink';
-import { columnOf } from './utils/footerColumns';
+import { footerColumns } from './utils/footerColumns';
 
 /**
  * 전폭 푸터. 헤더와 같은 폭 규약(전폭 `px-4`)을 쓴다.
@@ -55,7 +54,7 @@ export function Footer() {
     const locale = useResolvedLocale();
     const brand = brandName(locale);
     // 라벨이 카탈로그에서 오므로 모듈 상수로 만들 수 없다 — 렌더에서 계산한다.
-    const navColumns = NAV_VERTICALS.map(vertical => columnOf(vertical, tNav));
+    const navColumns = footerColumns(tNav);
     return (
         <footer
             // `viewportFit: 'cover'`라 문서가 화면 **끝까지** 그려진다. iOS 26 사파리는 주소창이
@@ -108,7 +107,7 @@ export function Footer() {
                                     {t('Footer.benchmarkLink')}
                                 </a>
                             )}
-                            {/* 차트 가이드 — 방법론 바로 뒤. 용어 설명 90개 항목의 전역 진입 앵커. */}
+                            {/* 가이드 — 방법론 바로 뒤. 차트 용어와 시장 용어 해설 항목의 전역 진입 앵커. */}
                             <FooterTextLink href={GUIDE_PATH}>
                                 {t('Footer.guideLink')}
                             </FooterTextLink>
@@ -151,11 +150,11 @@ export function Footer() {
                         </nav>
                     </div>
 
-                    {/* 오른쪽 — 사이트맵. 좁은 화면에서는 2열, 넓어지면 버티컬 수만큼 편다. `lg`에서는 줄어들지 않고
+                    {/* 오른쪽 — 사이트맵. 열은 버티컬 4개와 시황 묶음 1개로 5개다. 좁은 화면 2열, `sm` 3열(3+2로 접힘), `lg` 5열. `lg`에서는 줄어들지 않고
                         (`shrink-0`) 왼쪽 묶음이 남는 폭을 쓴다 — 거꾸로면 열이 눌려 링크마다 두 줄이 된다. */}
                     <nav
                         aria-label={t('Footer.40df0a')}
-                        className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-4 lg:shrink-0 lg:gap-x-10"
+                        className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 lg:shrink-0 lg:grid-cols-5 lg:gap-x-10"
                     >
                         {navColumns.map(column => (
                             <FooterNavColumn key={column.id} column={column} />

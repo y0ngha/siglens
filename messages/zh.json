@@ -1908,7 +1908,17 @@
             },
             "nav": {
                 "all": "全部",
+                "content": {
+                    "daily": "每日行情",
+                    "expectations": "市场预期",
+                    "issues": "重点议题"
+                },
                 "full": {
+                    "briefing": {
+                        "daily": "每日行情简报",
+                        "expectations": "市场预期",
+                        "issues": "市场重点议题"
+                    },
                     "economy": {
                         "kr": "韩国经济",
                         "us": "美国经济"
@@ -1936,6 +1946,7 @@
                 },
                 "shortcut": "{vertical} 快捷方式",
                 "vertical": {
+                    "briefing": "行情",
                     "economy": "经济",
                     "fear-greed": "恐惧与贪婪指数",
                     "market": "市场分析",
@@ -6477,7 +6488,7 @@
                 "693b62": "投资免责声明",
                 "benchmarkLink": "基准测试",
                 "developersLink": "开发者 API",
-                "guideLink": "图表指南",
+                "guideLink": "指南",
                 "radarLink": "个股雷达",
                 "symbolsLink": "热门标的"
             },
@@ -6491,7 +6502,7 @@
                 "195da6": "打开菜单",
                 "923b26": "关闭菜单",
                 "d28d27": "关闭菜单面板",
-                "guideLink": "图表指南"
+                "guideLink": "指南"
             },
             "HeaderNav": {
                 "5281d7": "主导航",

@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { NavVerticalNode } from '../../utils/headerNavTree';
-import { isHrefActive } from '../../utils/navActiveState';
+import { isHrefActive, isLinkActive } from '../../utils/navActiveState';
 import { MobileNavLink } from './MobileNavLink';
 
 interface MobileNavGroupProps {
@@ -57,7 +57,7 @@ export function MobileNavGroup({
                     href={region.href}
                     label={tNav(region.labelKey)}
                     active={
-                        isHrefActive(region.href, pathname) ||
+                        isLinkActive(region, pathname) ||
                         region.children.some(leaf =>
                             isHrefActive(leaf.href, pathname)
                         )

@@ -1,6 +1,8 @@
+import { defined } from '@/shared/test-utils/defined';
 import { NAV_TREE } from '@/widgets/layout/utils/headerNavTree';
 import {
     isHrefActive,
+    isLinkActive,
     isPathWithin,
     isVerticalActive,
 } from '@/widgets/layout/utils/navActiveState';
@@ -63,5 +65,48 @@ describe('isVerticalActive', () => {
 
     it('does not activate when the path is unknown', () => {
         expect(isVerticalActive(market, null)).toBe(false);
+    });
+});
+
+describe('isLinkActive', () => {
+    it('uses exact match by default', () => {
+        expect(isLinkActive({ href: '/market' }, '/market')).toBe(true);
+        expect(isLinkActive({ href: '/market' }, '/market/kr')).toBe(false);
+    });
+
+    it('matches subpaths when matchSubpaths is set', () => {
+        const link = { href: '/market/daily', matchSubpaths: true };
+        expect(isLinkActive(link, '/market/daily/us/2026-12-11')).toBe(true);
+        expect(isLinkActive(link, '/market/dailyx')).toBe(false);
+        expect(isLinkActive(link, null)).toBe(false);
+    });
+});
+
+describe('isVerticalActive with content groups', () => {
+    const market = defined(NAV_TREE.find(v => v.id === 'market'));
+    const briefing = defined(NAV_TREE.find(v => v.id === 'briefing'));
+
+    it('activates briefing on every content destination and its subpaths', () => {
+        for (const path of [
+            '/market/daily',
+            '/market/daily/kr',
+            '/market/issues/x',
+            '/market/expectations',
+        ]) {
+            expect(isVerticalActive(briefing, path)).toBe(true);
+        }
+    });
+
+    it('does not let market claim paths the briefing group owns', () => {
+        expect(isVerticalActive(market, '/market/daily/us')).toBe(false);
+        expect(isVerticalActive(market, '/market/issues')).toBe(false);
+        expect(isVerticalActive(market, '/market/expectations')).toBe(false);
+        // 그 밖의 시장 하위 경로는 그대로 시장이 가진다.
+        expect(isVerticalActive(market, '/market/signals')).toBe(true);
+    });
+
+    it('does not activate briefing on market-analysis pages', () => {
+        expect(isVerticalActive(briefing, '/market')).toBe(false);
+        expect(isVerticalActive(briefing, '/market/kr')).toBe(false);
     });
 });

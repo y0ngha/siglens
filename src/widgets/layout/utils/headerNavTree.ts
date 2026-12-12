@@ -7,9 +7,13 @@ import {
  */
 import {
     hasRegionForRoot,
+    NAV_CONTENT_GROUPS,
     NAV_VERTICALS,
+    type NavContentGroup,
+    type NavContentGroupId,
     type NavRegionLink,
     type NavVertical,
+    type NavVerticalId,
 } from '@/shared/config/assetClassNav';
 
 /** 지역 안에서 한 번에 갈 수 있는 최종 목적지. */
@@ -19,17 +23,28 @@ interface NavLeafLink {
     readonly href: string;
 }
 
-interface NavRegionNode extends NavRegionLink {
+/** 헤더·드로어가 한 줄로 그리는 링크. 지역 링크와 콘텐츠 묶음 링크가 같은 모양을 공유한다. */
+interface NavLinkNode {
+    readonly labelKey: string;
+    readonly href: string;
     /**
-     * 이 지역 안의 최종 목적지들. 비어 있으면 지역 링크 자체가 최종 목적지다.
+     * 이 링크 안의 최종 목적지들. 비어 있으면 링크 자체가 최종 목적지다.
      *
      * 뉴스 미국만 비어 있지 않다 — 그 지역만 카테고리가 여러 개라서다.
      */
     readonly children: readonly NavLeafLink[];
+    /** 하위 경로까지 활성으로 볼지. 상세 페이지가 딸린 콘텐츠 허브 링크만 켠다. */
+    readonly matchSubpaths?: boolean;
 }
 
-export interface NavVerticalNode extends Omit<NavVertical, 'regions'> {
-    readonly regions: readonly NavRegionNode[];
+export interface NavVerticalNode extends Omit<NavVertical, 'id' | 'regions'> {
+    readonly id: NavVerticalId | NavContentGroupId;
+    readonly regions: readonly NavLinkNode[];
+    /**
+     * 루트 접두사 매칭에서 뺄 경로. 다른 그룹이 소유한 하위 경로(`/market`의 `/market/daily`)가
+     * 시장 메뉴까지 켜지 않게 한다. 없으면 빈 목록이다.
+     */
+    readonly excludedRoots?: readonly string[];
     /**
      * 버티컬 루트가 지역 링크 어디에도 없을 때의 "전체" 항목. 없으면 `null`.
      *
@@ -58,9 +73,37 @@ export interface NavVerticalNode extends Omit<NavVertical, 'regions'> {
  * 한 겹 더 만들면 오히려 멀어진다. 지역 허브 페이지는 그대로 두되(색인·푸터·사이트맵),
  * 헤더에서는 최종 목적지로 직행한다.
  */
-export const NAV_TREE: readonly NavVerticalNode[] = NAV_VERTICALS.map(
-    vertical => ({
+export const NAV_TREE: readonly NavVerticalNode[] = NAV_VERTICALS.flatMap(
+    vertical => [
+        verticalNodeOf(vertical),
+        ...NAV_CONTENT_GROUPS.filter(group => group.after === vertical.id).map(
+            contentNodeOf
+        ),
+    ]
+);
+
+/** 콘텐츠 묶음의 트리 노드. 지역이 없어 개요 항목도 자식도 없고, 링크는 하위 경로까지 활성이다. */
+function contentNodeOf(group: NavContentGroup): NavVerticalNode {
+    return {
+        id: group.id,
+        labelKey: group.labelKey,
+        rootHref: group.rootHref,
+        overview: null,
+        regions: group.links.map(link => ({
+            labelKey: link.labelKey,
+            href: link.href,
+            children: [],
+            matchSubpaths: true,
+        })),
+    };
+}
+
+function verticalNodeOf(vertical: NavVertical): NavVerticalNode {
+    return {
         ...vertical,
+        excludedRoots: NAV_CONTENT_GROUPS.filter(
+            group => group.after === vertical.id
+        ).flatMap(group => group.links.map(link => link.href)),
         // 판정식은 `assetClassNav`가 소유한다 — 푸터(`utils/footerColumns.ts`)와
         // 같은 규칙을 두 곳에 손으로 적어 두면 한쪽만 갱신된다.
         overview: hasRegionForRoot(vertical)
@@ -73,8 +116,8 @@ export const NAV_TREE: readonly NavVerticalNode[] = NAV_VERTICALS.map(
             ...region,
             children: vertical.id === 'news' ? newsLeavesOf(region.region) : [],
         })),
-    })
-);
+    };
+}
 
 /**
  * 뉴스 지역 하나의 카테고리 링크들. 카테고리가 하나뿐인 지역(한국·암호화폐)은

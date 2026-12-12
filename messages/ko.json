@@ -1908,7 +1908,17 @@
             },
             "nav": {
                 "all": "전체",
+                "content": {
+                    "daily": "시황 글",
+                    "expectations": "시장 기대",
+                    "issues": "주요 이슈"
+                },
                 "full": {
+                    "briefing": {
+                        "daily": "증시 시황 글",
+                        "expectations": "시장 기대",
+                        "issues": "주요 시장 이슈"
+                    },
                     "economy": {
                         "kr": "한국 경제",
                         "us": "미국 경제"
@@ -1936,6 +1946,7 @@
                 },
                 "shortcut": "{vertical} 바로가기",
                 "vertical": {
+                    "briefing": "시황",
                     "economy": "경제",
                     "fear-greed": "공포 탐욕 지수",
                     "market": "시장 분석",
@@ -6703,7 +6714,7 @@
                 "693b62": "투자 면책 고지",
                 "benchmarkLink": "벤치마크",
                 "developersLink": "개발자 API",
-                "guideLink": "차트 가이드",
+                "guideLink": "가이드",
                 "radarLink": "종목 레이더",
                 "symbolsLink": "많이 찾는 종목"
             },
@@ -6717,7 +6728,7 @@
                 "195da6": "메뉴 열기",
                 "923b26": "메뉴 닫기",
                 "d28d27": "메뉴 패널 닫기",
-                "guideLink": "차트 가이드"
+                "guideLink": "가이드"
             },
             "HeaderNav": {
                 "5281d7": "주요 네비게이션",

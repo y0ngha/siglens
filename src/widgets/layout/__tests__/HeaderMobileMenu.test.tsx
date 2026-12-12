@@ -234,6 +234,79 @@ describe('HeaderMobileMenu', () => {
         expect(linkByHref('/market/kr')).not.toHaveAttribute('aria-current');
     });
 
+    it('lists the market-content links right after the market section', () => {
+        render(<HeaderMobileMenu items={NAV_TREE} />);
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
+
+        const groups = screen
+            .getAllByRole('group')
+            .map(g => g.getAttribute('aria-labelledby'));
+        expect(groups.slice(0, 3)).toEqual([
+            'mobile-nav-group-market',
+            'mobile-nav-group-briefing',
+            'mobile-nav-group-fear-greed',
+        ]);
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('shared.config.nav.content.daily'),
+            })
+        ).toHaveAttribute('href', '/market/daily');
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('shared.config.nav.content.issues'),
+            })
+        ).toHaveAttribute('href', '/market/issues');
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('shared.config.nav.content.expectations'),
+            })
+        ).toHaveAttribute('href', '/market/expectations');
+    });
+
+    it('labels the guide entry with the short "가이드" key (it also holds the macro glossary)', () => {
+        render(<HeaderMobileMenu items={NAV_TREE} />);
+
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.guideLink'),
+                hidden: true,
+            })
+        ).toHaveAttribute('href', '/guide');
+        expect(koMessage('widgets.layout.HeaderMobileMenu.guideLink')).toBe(
+            koMessage('widgets.layout.HeaderNav.guideLink')
+        );
+    });
+
+    it.each([
+        ['/market/daily', '/market/daily'],
+        ['/market/daily/us/2026-12-11', '/market/daily'],
+        ['/market/issues/some-slug', '/market/issues'],
+        ['/market/expectations', '/market/expectations'],
+    ])(
+        'marks only the briefing link active on %s (not the market vertical)',
+        (path, activeHref) => {
+            vi.mocked(usePathname).mockReturnValue(path);
+            render(<HeaderMobileMenu items={NAV_TREE} />);
+
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+                })
+            );
+
+            const current = screen
+                .getAllByRole('link')
+                .filter(l => l.getAttribute('aria-current') === 'page')
+                .map(l => l.getAttribute('href'));
+            expect(current).toEqual([activeHref]);
+        }
+    );
+
     it('applies aria-current="page" when on a news category path', () => {
         vi.mocked(usePathname).mockReturnValue('/news/crypto');
         render(<HeaderMobileMenu items={NAV_TREE} />);

@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { cn } from '@/shared/lib/cn';
 import type { NavVerticalNode } from '../../utils/headerNavTree';
-import { isHrefActive } from '../../utils/navActiveState';
+import { isHrefActive, isLinkActive } from '../../utils/navActiveState';
 import { NavPanelLink } from './NavPanelLink';
 
 interface NavMenuPanelProps {
@@ -66,7 +66,7 @@ export function NavMenuPanel({
                     <NavPanelLink
                         href={region.href}
                         label={tNav(region.labelKey)}
-                        active={isHrefActive(region.href, pathname)}
+                        active={isLinkActive(region, pathname)}
                         tone="region"
                         onNavigate={onNavigate}
                     />

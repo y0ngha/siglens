@@ -300,4 +300,16 @@ describe('buildGuideFilterChips', () => {
             { value: 'indicators', label: '지표', count: 2 },
         ]);
     });
+
+    it('거시 용어 해설(macro) 항목이 있으면 칩으로 보인다', () => {
+        const withMacro = [
+            ...ALL,
+            entry({ slug: 'cpi', category: 'macro' }),
+            entry({ slug: 'fomc', category: 'macro' }),
+        ];
+
+        expect(buildGuideFilterChips(withMacro, labels, '모두').at(-1)).toEqual(
+            { value: 'macro', label: '해설', count: 2 }
+        );
+    });
 });

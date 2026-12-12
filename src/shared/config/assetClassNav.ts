@@ -156,6 +156,63 @@ export const NAV_VERTICALS: readonly NavVertical[] = [
 ] as const;
 
 /**
+ * 지역 축이 없는 **콘텐츠 묶음** — 시황 글·주요 이슈·시장 기대처럼 지역이 아니라 글의 종류로 나뉘는
+ * 목적지들.
+ *
+ * `NAV_VERTICALS`에 넣지 않는 이유: 그 배열은 "버티컬 × 지역" 격자를 전제로 홈 퀵링크·지역 탭·사이트맵
+ * 정합성 테스트가 지역 키(`region`)를 읽는다. 지역이 없는 링크를 거기 섞으면 그 소비자들이 전부
+ * 분기를 늘려야 한다. 헤더·드로어·푸터만 이 배열을 추가로 읽고, `after`가 가리키는 버티컬 바로 뒤에 놓인다.
+ *
+ * 시황 글 허브(`/market/daily`)가 미국·한국 두 시장을 한 화면에 모으므로 지역 링크로 쪼개지 않는다.
+ * 눌러서 도착하는 곳이 하나라야 "다음에 할 일"이 흐려지지 않는다.
+ */
+export type NavContentGroupId = 'briefing';
+
+export interface NavContentLink {
+    /** 라벨의 완전 수식 메시지 키(헤더·드로어). */
+    readonly labelKey: string;
+    /** 맥락 없이 읽혀도 뜻이 통하는 라벨의 메시지 키(푸터). */
+    readonly fullLabelKey: string;
+    readonly href: string;
+}
+
+export interface NavContentGroup {
+    readonly id: NavContentGroupId;
+    readonly labelKey: string;
+    /** 활성 판정의 대표 경로. 그룹 링크 각각은 하위 경로까지 활성으로 본다. */
+    readonly rootHref: string;
+    /** 이 버티컬 바로 뒤에 놓는다. */
+    readonly after: NavVerticalId;
+    readonly links: readonly NavContentLink[];
+}
+
+export const NAV_CONTENT_GROUPS: readonly NavContentGroup[] = [
+    {
+        id: 'briefing',
+        labelKey: 'shared.config.nav.vertical.briefing',
+        rootHref: '/market/daily',
+        after: 'market',
+        links: [
+            {
+                labelKey: 'shared.config.nav.content.daily',
+                fullLabelKey: 'shared.config.nav.full.briefing.daily',
+                href: '/market/daily',
+            },
+            {
+                labelKey: 'shared.config.nav.content.issues',
+                fullLabelKey: 'shared.config.nav.full.briefing.issues',
+                href: '/market/issues',
+            },
+            {
+                labelKey: 'shared.config.nav.content.expectations',
+                fullLabelKey: 'shared.config.nav.full.briefing.expectations',
+                href: '/market/expectations',
+            },
+        ],
+    },
+] as const;
+
+/**
  * 한 버티컬의 지역 링크 조회 — 페이지가 자기 지역 탭 스트립을 그릴 때 쓴다.
  *
  * 페이지가 `NAV_VERTICALS`를 직접 훑어 `find`하면 오타 난 id가 조용히

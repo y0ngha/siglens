@@ -2,6 +2,7 @@ import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     ALL_NAV_REGION_LINKS,
     hasRegionForRoot,
+    NAV_CONTENT_GROUPS,
     NAV_VERTICALS,
     regionHrefOf,
     regionsOf,
@@ -115,5 +116,45 @@ describe('hasRegionForRoot', () => {
     it('지역 링크로 못 가는 루트는 뉴스 허브 하나뿐이다', () => {
         const withoutRegion = NAV_VERTICALS.filter(v => !hasRegionForRoot(v));
         expect(withoutRegion.map(v => v.id)).toEqual(['news']);
+    });
+});
+
+describe('NAV_CONTENT_GROUPS', () => {
+    it('anchors every group after an existing vertical', () => {
+        const ids = NAV_VERTICALS.map(v => v.id);
+        for (const group of NAV_CONTENT_GROUPS) {
+            expect(ids).toContain(group.after);
+        }
+    });
+
+    it('declares the market-content destinations in reading order', () => {
+        const briefing = NAV_CONTENT_GROUPS.find(g => g.id === 'briefing');
+        expect(briefing?.after).toBe('market');
+        expect(briefing?.links.map(l => l.href)).toEqual([
+            '/market/daily',
+            '/market/issues',
+            '/market/expectations',
+        ]);
+    });
+
+    it('never repeats an href already owned by a vertical region', () => {
+        const owned = new Set(ALL_NAV_REGION_LINKS.map(l => l.href));
+        for (const group of NAV_CONTENT_GROUPS) {
+            for (const link of group.links) {
+                expect(owned.has(link.href)).toBe(false);
+            }
+        }
+    });
+
+    it('resolves every label key in the ko catalog, full label at least as long', () => {
+        for (const group of NAV_CONTENT_GROUPS) {
+            expect(koMessage(group.labelKey)).not.toBe(group.labelKey);
+            for (const link of group.links) {
+                const label = koMessage(link.labelKey);
+                const full = koMessage(link.fullLabelKey);
+                expect(label).not.toBe(link.labelKey);
+                expect(full.length).toBeGreaterThanOrEqual(label.length);
+            }
+        }
     });
 });
