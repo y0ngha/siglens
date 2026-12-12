@@ -7,6 +7,7 @@ import {
     buildUsCloseSnapshotV3,
     FIXTURE_SECTORS,
 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import { buildUsPreopenSnapshot } from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
 import type { CalendarRow, QuoteRow } from '@/entities/market-article/model';
 import {
     buildReportTables,
@@ -70,6 +71,15 @@ describe('시세 표(indices)', () => {
         });
         expect(futures[1]).not.toHaveProperty('asOf');
     });
+
+    it('같은 시각 대비 등락률이 없는 행은 그 키를 싣지 않는다', () => {
+        const [first] = tablesOf({ indices: [row('A', 1)] }).indices as Record<
+            string,
+            unknown
+        >[];
+
+        expect(first).not.toHaveProperty('vsPrevSameTimePct');
+    });
 });
 
 describe('섹터 표(sectors)', () => {
@@ -96,6 +106,13 @@ describe('섹터 표(sectors)', () => {
         const one = sectorsOf([row('A', 2)]);
         expect(one.leaders.map(r => r.name)).toEqual(['A']);
         expect(one.laggards).toEqual([]);
+    });
+
+    it('섹터가 둘이면 한 곳씩 양쪽에 싣는다', () => {
+        const two = sectorsOf([row('A', 2), row('B', -1)]);
+
+        expect(two.leaders.map(r => r.name)).toEqual(['A']);
+        expect(two.laggards.map(r => r.name)).toEqual(['B']);
     });
 
     it('표가 없으면 키가 없고 원본 순서를 바꾸지 않는다', () => {
@@ -173,6 +190,27 @@ describe('buildReportTables', () => {
         });
     });
 
+    it('지금 값이 없으면 전일 값이 있어도 변화는 null이다', () => {
+        const { tables } = buildReportTables(
+            buildUsCloseSnapshotV3({
+                treasury: {
+                    asOf: '2026-12-09',
+                    year2: null,
+                    year10: null,
+                    prevYear2: 4.15,
+                    prevYear10: 4.4,
+                    source: 'treasury.gov',
+                },
+            }),
+            issueUrl
+        );
+
+        expect(tables.rates).toMatchObject({
+            year2ChangeBp: null,
+            year10ChangeBp: null,
+        });
+    });
+
     it('못 모은 항목 이름을 그대로 돌려주고 원본 배열을 공유하지 않는다', () => {
         const snapshot = buildKrPreopenSnapshot({ missing: ['investorFlows'] });
 
@@ -192,6 +230,80 @@ describe('buildReportTables', () => {
         expect(tables.schedule).not.toHaveProperty('earnings');
         expect(tables).not.toHaveProperty('investorFlows');
         expect(tables).not.toHaveProperty('futures');
+    });
+
+    it('뉴스 요약 문장이 정확히 160자이면 줄이지 않고, 161자이면 159자와 말줄임표로 줄인다', () => {
+        const digestOf = (length: number) =>
+            buildReportTables(
+                buildUsCloseSnapshotV3({
+                    newsDigest: {
+                        currentDriverKo: '가'.repeat(length),
+                        keyEventsKo: ['나'.repeat(length)],
+                    },
+                }),
+                issueUrl
+            ).tables.newsDigest as {
+                currentDriver: string;
+                keyEvents: string[];
+            };
+
+        expect(digestOf(160).currentDriver).toBe('가'.repeat(160));
+        expect(digestOf(160).keyEvents).toEqual(['나'.repeat(160)]);
+        expect(digestOf(161).currentDriver).toBe(`${'가'.repeat(159)}…`);
+        expect(digestOf(161).keyEvents).toEqual([`${'나'.repeat(159)}…`]);
+    });
+
+    it('옛 한국 글처럼 뉴스 요약 필드가 아예 없어도 그 키를 싣지 않는다', () => {
+        const { tables } = buildReportTables(
+            buildKrCloseSnapshot({ newsDigest: undefined as never }),
+            issueUrl
+        );
+
+        expect(tables).not.toHaveProperty('newsDigest');
+    });
+
+    it('빈 목록은 "0건"으로 읽히지 않게 그 키를 싣지 않는다', () => {
+        const us = buildReportTables(
+            buildUsCloseSnapshotV3({ activeIssues: [] }),
+            issueUrl
+        ).tables;
+        const kr = buildReportTables(
+            buildKrCloseSnapshot({
+                investorFlows: [],
+                activeIssues: [],
+                releasedToday: [],
+                usOvernight: undefined as never,
+            }),
+            issueUrl
+        ).tables;
+
+        expect(us).not.toHaveProperty('activeIssues');
+        for (const absent of [
+            'investorFlows',
+            'activeIssues',
+            'released',
+            'usOvernight',
+        ])
+            expect(kr).not.toHaveProperty(absent);
+    });
+
+    it('미국 장 시작 전 글의 프리마켓 상승·하락 종목은 다섯 건까지 체결 시각과 함께 싣고, 없거나 비면 키가 없다', () => {
+        const movers = Array.from({ length: 7 }, (_, i) => row(`M${i}`, i));
+        const tablesWith = (premarketMovers?: QuoteRow[]) =>
+            buildReportTables(
+                buildUsPreopenSnapshot({ premarketMovers }),
+                issueUrl
+            ).tables;
+
+        const shown = tablesWith(movers).premarketMovers as {
+            name: string;
+            asOf: string;
+        }[];
+        expect(shown.map(r => r.name)).toEqual(['M0', 'M1', 'M2', 'M3', 'M4']);
+        expect(shown[0]?.asOf).toBe('2026-12-10T15:00:00.000Z');
+        expect(tablesWith([])).not.toHaveProperty('premarketMovers');
+        expect(tablesWith(undefined)).not.toHaveProperty('premarketMovers');
+        expect(tablesWith(movers.slice(0, 1)).premarketMovers).toHaveLength(1);
     });
 
     it('뉴스 요약은 글자 수와 줄 수를 줄여 싣는다', () => {
@@ -338,6 +450,46 @@ describe('fitTablesToBudget', () => {
                 expect(result.tables).toHaveProperty(key);
         }
     );
+
+    it('줄일 목록이 없거나 이미 한도 이하이면 같은 표 객체를 그대로 돌려준다', () => {
+        const tables = {
+            newsDigest: { currentDriver: 'x', keyEvents: ['a', 'b'] },
+            schedule: {
+                date: 'd',
+                earnings: [1, 2, 3, 4],
+                economic: [1, 2, 3],
+            },
+            released: [1, 2, 3],
+        };
+
+        const result = fitTablesToBudget(tables, passingAtCall(3));
+
+        expect(result.tables).toBe(tables);
+        expect(result.shortened).toEqual([]);
+    });
+
+    it('줄이는 대상 표가 없거나 표가 아니어도 던지지 않고 그대로 둔다', () => {
+        for (const odd of [
+            { indices: [{ name: 'I' }] },
+            { newsDigest: null, schedule: null, released: 'none' },
+            { newsDigest: [], schedule: 'none' },
+        ]) {
+            const result = fitTablesToBudget(odd, passingAtCall(4));
+            expect(result.tables).toEqual(odd);
+            expect(result.omitted).toEqual([]);
+            expect(result.shortened).toEqual([]);
+        }
+    });
+
+    it('빼는 순서에 없는 표만 있으면 아무것도 빼지 않는다', () => {
+        const tables = { indices: [{ name: 'I' }], rates: { year2: 4 } };
+
+        expect(fitTablesToBudget(tables, () => false)).toEqual({
+            tables,
+            omitted: [],
+            shortened: [],
+        });
+    });
 
     it('끝내 안 맞아도 빼지 않는 표는 남기고, 표째 빠진 목록은 shortened에 넣지 않는다', () => {
         const result = fitTablesToBudget(fullTables(), () => false);

@@ -1,8 +1,17 @@
 vi.mock('server-only', () => ({}));
+const intl = vi.hoisted(() => ({ failTranslations: false }));
 vi.mock('next-intl/server', async () => {
     const { nextIntlServerStub } =
         await import('@/shared/test-utils/catalogTranslator');
-    return nextIntlServerStub();
+    const stub = nextIntlServerStub();
+    return {
+        ...stub,
+        getTranslations: (arg: Parameters<typeof stub.getTranslations>[0]) => {
+            if (intl.failTranslations)
+                return Promise.reject(new Error('catalog unavailable'));
+            return stub.getTranslations(arg);
+        },
+    };
 });
 
 const cache = vi.hoisted(() => ({
@@ -99,6 +108,7 @@ beforeEach(() => {
     vi.setSystemTime(new Date(NOW));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(logToolDegrade).mockClear();
+    intl.failTranslations = false;
     for (const loader of Object.values(cache)) loader.mockReset();
     cache.loadActiveIssuesStatic.mockResolvedValue(found([]));
     cache.loadPublicIssueListStatic.mockResolvedValue(found([]));
@@ -122,6 +132,8 @@ describe('getMarketIssueTool 인자', () => {
         { query: '' },
         { query: '   ' },
         { query: 'x'.repeat(61) },
+        // 문자열로 바꾸면 올바른 슬러그가 되는 비문자열도 받지 않는다.
+        { slug: [FED_SLUG] },
         { query: 3 },
         { market: 'jp' },
     ])(
@@ -132,6 +144,18 @@ describe('getMarketIssueTool 인자', () => {
                 expect(loader).not.toHaveBeenCalled();
         }
     );
+});
+
+describe('getMarketIssueTool 질의 길이 경계', () => {
+    it('질의가 최대 글자 수와 같으면 받고, 하나 넘으면 invalid_args다', async () => {
+        expect(await run({ query: 'x'.repeat(60) })).toMatchObject({
+            found: false,
+            reason: 'no_match',
+        });
+        expect(await run({ query: 'x'.repeat(61) })).toEqual({
+            error: 'invalid_args',
+        });
+    });
 });
 
 describe('getMarketIssueTool 활성 이슈 목록', () => {
@@ -340,6 +364,29 @@ describe('getMarketIssueTool 슬러그', () => {
             found: false,
             reason: 'unavailable',
         });
+        // 읽기 실패를 분기로 처리한 것이지, 값 없음에서 예외가 나 catch로 떨어진 것이 아니다.
+        expect(logToolDegrade).not.toHaveBeenCalled();
+    });
+
+    it('반응 라벨 번역을 못 읽으면 지표 키를 그대로 쓰고 기록한 채 상세는 돌려준다', async () => {
+        intl.failTranslations = true;
+        cache.loadIssuePageStatic.mockResolvedValue(
+            found({ issue: issueRecord(), articles: [] })
+        );
+
+        const result = (await run({ slug: ISSUE_SLUG })) as IssueResult;
+
+        expect(result.found).toBe(true);
+        expect(result.issue.reaction).toEqual([
+            { metric: 'metric.index_futures', change: '-0.9%' },
+            { metric: 'metric.vix', change: '+11.0%' },
+            { metric: 'metric.us10y', change: '+8bp' },
+        ]);
+        expect(logToolDegrade).toHaveBeenCalledWith(
+            'get_market_issue',
+            'reaction labels',
+            expect.any(Error)
+        );
     });
 
     it('로더가 던져도 던지지 않고 unavailable로 낮춰 기록한다', async () => {
@@ -441,11 +488,35 @@ describe('getMarketIssueTool 질의', () => {
         expect(await run({ query: '관세' })).toMatchObject({
             reason: 'unavailable',
         });
+        expect(logToolDegrade).not.toHaveBeenCalled();
 
         cache.loadIssuePageStatic.mockResolvedValue(MISSING);
         expect(await run({ query: '관세' })).toMatchObject({
             reason: 'not_found',
         });
+    });
+
+    it('시장 하나의 목록을 못 읽어도 다른 시장에서 찾은 이슈는 돌려준다', async () => {
+        cache.loadPublicIssueListStatic.mockImplementation(
+            async (market: string) =>
+                market === 'us'
+                    ? found(
+                          [tariff].flatMap(issue => {
+                              const item = toListItem(issue, 'us');
+                              return item === null ? [] : [item];
+                          })
+                      )
+                    : DEGRADED
+        );
+
+        const result = (await run({ query: '관세' })) as IssueResult;
+
+        expect(result).toMatchObject({
+            found: true,
+            mode: 'query',
+            issue: { slug: 'tariff-talks-20261208' },
+        });
+        expect(logToolDegrade).not.toHaveBeenCalled();
     });
 
     it('slug가 질의보다 먼저다', async () => {
@@ -514,6 +585,10 @@ describe('getMarketIssueTool 질의 일치 규칙', () => {
         expect((await rank(items, '  금 가격  ')).best).toBe('price');
         // 한 글자뿐이면 남긴다.
         expect((await rank(items, '금')).best).toBe('gold');
+        // 앞 공백이 빈 낱말로 남아 모든 제목에 맞는 것으로 읽히지 않는다.
+        const spaced = await rank(items, ' 금');
+        expect(spaced.best).toBe('gold');
+        expect(spaced.others).toEqual([]);
     });
 
     it('낱말의 절반 이상(올림)이 제목이나 요약에 있어야 일치이고, 제목 일치가 요약 일치보다 앞선다', async () => {

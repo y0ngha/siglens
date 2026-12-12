@@ -132,11 +132,11 @@ function toSchedule(
  * 섹터를 등락률로 줄 세워 앞뒤 몇 줄만 싣는다(표 전체는 글에 있다). 섹터가 여섯 곳보다 적으면 양쪽이 겹치지 않게 절반씩만
  * 싣는다 — 가장 강한 섹터가 "부진한 섹터"에도 오르면 모델이 둘을 같은 말로 읽는다.
  */
-function toSectorEdges(rows: readonly QuoteRow[] | undefined): {
+function toSectorEdges(rows: readonly QuoteRow[]): {
     leaders: ReportQuoteRow[];
     laggards: ReportQuoteRow[];
 } | null {
-    if (rows === undefined || rows.length === 0) return null;
+    if (rows.length === 0) return null;
     const edge = Math.max(
         1,
         Math.min(REPORT_SECTOR_EDGE, Math.floor(rows.length / 2))
@@ -401,6 +401,7 @@ function shortenedLists(original: Tables, current: Tables): string[] {
     return SHORTENABLE_LISTS.flatMap(({ name, read }) => {
         const before = read(original);
         const after = read(current);
+        // Stryker disable next-line ConditionalExpression,LogicalOperator: 결과가 같음 — `undefined < n`은 항상 거짓이라 `after < before` 하나로 같은 판정이 난다(앞의 두 검사는 `number | undefined`를 비교하려고 타입을 좁히는 것이다)
         return before !== undefined && after !== undefined && after < before
             ? [name]
             : [];

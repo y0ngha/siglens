@@ -250,6 +250,61 @@ describe('getMarketReportTool 가장 최근 글', () => {
             found: false,
             reason: 'unavailable',
         });
+        // 읽기 실패를 분기로 처리한 것이지, 값 없음에서 예외가 나 catch로 떨어진 것이 아니다.
+        expect(logToolDegrade).not.toHaveBeenCalled();
+    });
+
+    it('후보를 고른 뒤 글이 내려갔으면(발행 상태가 아님) 그 글을 싣지 않고 unavailable이다', async () => {
+        cache.loadKrMarketArticleStatic.mockResolvedValue(
+            found(krCloseArticleRecord({ status: 'data_only' }))
+        );
+
+        expect(await run({ market: 'kr', kind: 'close' })).toEqual({
+            asOf: NOW,
+            found: false,
+            reason: 'unavailable',
+        });
+        expect(logToolDegrade).not.toHaveBeenCalled();
+    });
+
+    it('한국 장 시작 전만 정하면 장 시작 전 목록만 읽는다', async () => {
+        const result = (await run({ market: 'kr', kind: 'preopen' })) as Report;
+
+        expect(result.report).toMatchObject({ kind: 'preopen' });
+        expect(cache.loadRecentKrPreopenArticlesStatic).toHaveBeenCalledTimes(
+            1
+        );
+        expect(cache.loadRecentKrArticlesStatic).not.toHaveBeenCalled();
+    });
+
+    it('발행 상태가 아닌 글은 발행 시각이 있어도 건너뛴다', async () => {
+        cache.loadRecentKrArticlesStatic.mockResolvedValue(
+            list(krCloseArticleDbRow({ status: 'failed' }))
+        );
+
+        expect(await run({ market: 'kr', kind: 'close' })).toEqual({
+            asOf: NOW,
+            found: false,
+            reason: 'not_found',
+        });
+    });
+
+    it('발행 시각이 지금과 같은 글은 열린 글이고, 세션 날짜가 오늘 이후인 글은 닫힌 글이다', async () => {
+        cache.loadRecentKrArticlesStatic.mockResolvedValue(
+            list(krCloseArticleDbRow({ publishedAt: new Date(NOW) }))
+        );
+        expect(
+            ((await run({ market: 'kr', kind: 'close' })) as Report).report
+        ).toMatchObject({ publishedAt: NOW });
+
+        cache.loadRecentKrArticlesStatic.mockResolvedValue(
+            list(krCloseArticleDbRow({ slug: '2026-12-12' }))
+        );
+        expect(await run({ market: 'kr', kind: 'close' })).toEqual({
+            asOf: NOW,
+            found: false,
+            reason: 'not_found',
+        });
     });
 });
 
@@ -298,6 +353,7 @@ describe('getMarketReportTool 날짜 지정', () => {
             found: false,
             reason: 'unavailable',
         });
+        expect(logToolDegrade).not.toHaveBeenCalled();
     });
 
     it('아직 발행되지 않은 글(발행 시각 없음·미래)은 날짜를 짚어도 돌려주지 않는다', async () => {
@@ -533,6 +589,7 @@ describe('getMarketReportTool 읽기 실패', () => {
             found: false,
             reason: 'unavailable',
         });
+        expect(logToolDegrade).not.toHaveBeenCalled();
     });
 
     it('한쪽 목록만 읽지 못해도 다른 쪽에서 찾은 글은 돌려준다', async () => {
@@ -646,6 +703,36 @@ describe('getMarketReportTool 최악 크기', () => {
 
         expectWithinCapKeepingRequired(result, SUMMARY);
         expect(result.report.activeIssues).toHaveLength(3);
+    });
+
+    it('결과가 정확히 6,000자이면 그대로 싣고, 한 글자 넘으면 줄이거나 뺀다', async () => {
+        const sizeWithTitle = async (title: string): Promise<number> => {
+            cache.loadKrMarketArticleStatic.mockResolvedValue(
+                found(krCloseArticleRecord({ title }))
+            );
+            return JSON.stringify(await run({ market: 'kr', kind: 'close' }))
+                .length;
+        };
+        const probe = await sizeWithTitle('가');
+        const padding = AGGREGATE_RESULT_MAX_CHARS - probe;
+        expect(padding).toBeGreaterThan(0);
+
+        cache.loadKrMarketArticleStatic.mockResolvedValue(
+            found(krCloseArticleRecord({ title: '가'.repeat(1 + padding) }))
+        );
+        const exact = (await run({ market: 'kr', kind: 'close' })) as Report;
+        expect(JSON.stringify(exact).length).toBe(AGGREGATE_RESULT_MAX_CHARS);
+        expect(exact).not.toHaveProperty('notes');
+        expect(exact.report).toHaveProperty('schedule');
+
+        cache.loadKrMarketArticleStatic.mockResolvedValue(
+            found(krCloseArticleRecord({ title: '가'.repeat(2 + padding) }))
+        );
+        const over = (await run({ market: 'kr', kind: 'close' })) as Report;
+        expect(JSON.stringify(over).length).toBeLessThanOrEqual(
+            AGGREGATE_RESULT_MAX_CHARS
+        );
+        expect(over).toHaveProperty('notes');
     });
 
     it('요약이 아주 길어 표가 들어가지 않으면 표를 빼고 notes로 알리며 요약은 그대로다', async () => {
@@ -800,5 +887,13 @@ describe('getMarketReportTool 최악 크기', () => {
         })) as Report;
 
         expectWithinCapKeepingRequired(result, SUMMARY);
+        const movers = result.report.premarketMovers as {
+            name: string;
+            asOf?: string;
+        }[];
+        expect(movers.map(row => row.name)).toEqual(
+            quotes(5, 'PRE').map(row => row.nameKo)
+        );
+        expect(movers[0]).toHaveProperty('asOf');
     });
 });

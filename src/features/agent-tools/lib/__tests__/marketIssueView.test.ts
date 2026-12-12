@@ -34,6 +34,26 @@ function explainer(sectionCount: number, bodyChars: number) {
     };
 }
 
+function sizedDetail(summaryChars: number) {
+    const base = issueDbRow().verification as object;
+    return buildIssueDetail({
+        issue: issueRecord(
+            issueDbRow({
+                verification: {
+                    ...base,
+                    explainer: {
+                        ...explainer(1, 700),
+                        summaryKo: '요'.repeat(summaryChars),
+                    },
+                },
+            })
+        ),
+        articles: [],
+        url: URL,
+        labels,
+    });
+}
+
 function detailWith(sectionCount: number, bodyChars: number) {
     const base = issueDbRow().verification as object;
     return buildIssueDetail({
@@ -86,6 +106,39 @@ describe('buildIssueDetail', () => {
         expect(sections.map(section => [...section.body].length)).toEqual([
             300, 300,
         ]);
+    });
+
+    it('구역 본문이 단계 한도와 정확히 같으면 줄이지 않고, 하나 넘으면 한도에서 말줄임표로 자른다', () => {
+        const bodies = (chars: number) =>
+            (
+                detailWith(1, chars).issue.explainer as {
+                    sections: { body: string }[];
+                }
+            ).sections.map(section => section.body);
+
+        expect(bodies(700)).toEqual(['가'.repeat(700)]);
+        expect(bodies(701)).toEqual([`${'가'.repeat(699)}…`]);
+    });
+
+    it('결과가 예산과 정확히 같으면 그 단계를 쓰고, 한 글자 넘으면 더 짧은 단계로 내려간다', () => {
+        const bodyChars = (summaryChars: number) =>
+            (
+                sizedDetail(summaryChars).issue.explainer as {
+                    sections: { body: string }[];
+                }
+            ).sections[0]?.body.length;
+        // 요약은 한 글자 이상이어야 해설로 읽힌다: 한 글자 결과의 크기에서 남는 만큼 요약을 늘린다.
+        const exact =
+            RESULT_BUDGET_CHARS -
+            JSON.stringify(sizedDetail(1).issue).length +
+            1;
+        expect(exact).toBeGreaterThan(0);
+
+        expect(JSON.stringify(sizedDetail(exact).issue).length).toBe(
+            RESULT_BUDGET_CHARS
+        );
+        expect(bodyChars(exact)).toBe(700);
+        expect(bodyChars(exact + 1)).toBe(400);
     });
 
     it('해설이 예산을 넘으면 구역 본문을 줄여 결과가 예산 안에 든다', () => {

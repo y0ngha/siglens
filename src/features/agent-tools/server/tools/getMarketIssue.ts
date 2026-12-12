@@ -65,8 +65,8 @@ function matchIssues(
     items: readonly IssueListItem[],
     query: string
 ): IssueListItem[] {
+    // 호출부가 `query.trim() !== ''`를 먼저 검사하므로 낱말이 하나는 있다(`trim`과 `\s`는 같은 공백 집합이다).
     const tokens = queryTokens(query);
-    if (tokens.length === 0) return [];
     const needed = Math.ceil(tokens.length / 2);
     return items
         .map((item): Scored => {

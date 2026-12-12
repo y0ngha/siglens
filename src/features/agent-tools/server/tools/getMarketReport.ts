@@ -96,6 +96,7 @@ function isOpenToReaders(
 ): item is { status: string; publishedAt: string; slug: string } {
     return (
         item.status === 'published' &&
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — `null`이면 `null <= 문자열`이 거짓(문자열이 NaN이 된다)이라 아래 비교가 같은 판정을 낸다(이 검사는 타입 좁히기용이다)
         item.publishedAt !== null &&
         item.publishedAt <= now.toISOString() &&
         parseArticleDateParam(item.slug, now, market) !== null
