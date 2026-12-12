@@ -18,13 +18,15 @@ import {
     useSymbolAlertOption,
     type SymbolAlertOptionNotice,
 } from '../hooks/useSymbolAlertOption';
+import type { AlertOptionTarget } from '../lib/alertTopicSwitchRequest';
 
 /**
  * 종목 알림의 세부 선택 스위치와 칩이 화면(종목 패널, 메일 설정)마다 다르게 받는 것. 값이 화면에 어떻게 반영되는지(`onChange`),
  * 결과를 어디에 알리는지(`onNotice`)는 화면이 정한다.
  */
 export interface SymbolAlertOptionBindings {
-    readonly symbol: string;
+    /** 선택이 붙는 종목 또는 시장(시장은 공포 탐욕 구간만 있다). */
+    readonly target: AlertOptionTarget;
     readonly link?: MailAlertLinkAuth;
     readonly onCategoryChange: (
         category: SymbolAlertCategory,
@@ -58,7 +60,7 @@ function CategoryRow({
     const labelId = useId();
     const hintId = useId();
     const { pending, toggle } = useSymbolAlertOption({
-        symbol: bindings.symbol,
+        target: bindings.target,
         part: 'signals',
         value: category,
         link: bindings.link,
@@ -152,7 +154,7 @@ interface ZoneChipProps {
 function ZoneChip({ zone, label, selected, isLast, bindings }: ZoneChipProps) {
     const t = useTranslations('features.mail-alert');
     const { pending, toggle } = useSymbolAlertOption({
-        symbol: bindings.symbol,
+        target: bindings.target,
         part: 'fearGreed',
         value: zone,
         link: bindings.link,

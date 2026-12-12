@@ -150,7 +150,7 @@ export function SymbolAlertSwitches({
         );
     };
     const bindings: SymbolAlertOptionBindings = {
-        symbol,
+        target: { symbol },
         onCategoryChange: (category, on) =>
             update(current => withCategory(current, category, on)),
         onZoneChange: (zone, on) =>

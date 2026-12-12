@@ -1,6 +1,13 @@
 vi.mock('@/widgets/home/HeroIllustration', () => ({
     HeroIllustration: () => null,
 }));
+// 공포 탐욕 카드 버튼은 받는 중 상태를 React Query로 읽는다. 앱은 루트 프로바이더가 있지만 이 테스트는 페이지만 렌더한다.
+vi.mock('@/features/mail-alert/hooks/useFearGreedAlertState', () => ({
+    useFearGreedAlertState: () => ({
+        query: { data: undefined },
+        queryKey: [],
+    }),
+}));
 vi.mock('@/features/watchlist/ui/home/HomeWatchlistSlot', () => ({
     HomeWatchlistSlot: () => (
         <section aria-label="내 관심종목">
@@ -229,7 +236,7 @@ describe('홈 내부 링크는 접혀도 서버 HTML에 남는다', () => {
 
 describe('홈 메일 카드 자리', () => {
     const CARD_LINE =
-        '공포 탐욕 지수가 극단적 공포나 극단적 탐욕에 들어서면 점수가 확정된 뒤 한국 시간 아침에 메일로 알려 드려요';
+        '공포 탐욕 지수가 고른 구간에 들어서면 점수가 확정된 뒤 한국 시간 아침에 메일로 알려 드려요';
     const SYMBOL_HINT = '종목별 알림은 종목 화면의 알림 버튼으로 켤 수 있어요.';
 
     it('공개 전에는 아무것도 그리지 않는다', async () => {

@@ -1,6 +1,5 @@
 import {
     changeReferenceOf,
-    findExtremeZoneEntryOn,
     technicalChangesBetween,
     type Bar,
     type ChangeReference,
@@ -13,6 +12,7 @@ import {
     lastDailyBarDate,
 } from '@/entities/bars/lib/sessionBars';
 import { barsUpToDate } from '@/entities/email-report/lib/barsUpToDate';
+import { findFearGreedZoneEntryOn } from '@/entities/mail-alert/lib/fearGreedZoneEntry';
 import { toMailAlertChanges } from '@/entities/mail-alert/lib/mailAlertChanges';
 import {
     MAIL_ALERT_CHANGE_SIGNAL_TYPES,
@@ -30,7 +30,6 @@ import {
     hasLevels,
     referenceScaleHolds,
 } from '@/entities/mail-alert/lib/referenceScale';
-import { findSymbolZoneEntryOn } from '@/entities/mail-alert/lib/symbolFearGreedEntry';
 import type {
     MailAlertChange,
     MailAlertFearGreedMarket,
@@ -273,8 +272,8 @@ export interface FearGreedSources {
 }
 
 /**
- * 구독자가 있는 시장의 공포·탐욕 판독을 읽어 기대 세션의 극단 구간 진입을 판정한다. 판정은 코어의
- * `findExtremeZoneEntryOn`(기본 옵션) 그대로다.
+ * 구독자가 있는 시장의 공포·탐욕 판독을 읽어 기대 세션에 새로 들어선 구간을 판정한다(`findFearGreedZoneEntryOn`, 종목과
+ * 같은 규칙). 극단 구간은 코어 `findExtremeZoneEntryOn` 그대로이고, 구독자가 고른 구간인지는 메일을 짤 때 거른다.
  */
 export async function loadFearGreedSources(
     deps: AlertSourceDeps,
@@ -290,18 +289,10 @@ export async function loadFearGreedSources(
                 if (lastDate === null || lastDate < date) {
                     return { market, ready: false, entry: null };
                 }
-                const entry = findExtremeZoneEntryOn(history, date);
                 return {
                     market,
                     ready: true,
-                    entry:
-                        entry === null
-                            ? null
-                            : {
-                                  zone: entry.zone,
-                                  date: entry.date,
-                                  score: entry.score,
-                              },
+                    entry: findFearGreedZoneEntryOn(history, date),
                 };
             } catch (error) {
                 console.error(
@@ -337,7 +328,7 @@ export interface SymbolFearGreedSources {
 /**
  * 종목 공포 탐욕 항목이 있는 종목마다 일별 기록을 읽어 기대 세션(그 종목 시장의 마지막 마감 세션)의 구간
  * 진입을 판정한다. 극단 구간은 시장 지수와 같은 코어 `findExtremeZoneEntryOn`(기본 옵션) 그대로이고, 그 밖의 구간은 그 세션에 라벨이
- * 바뀐 경우다(`findSymbolZoneEntryOn`). 기록의 마지막 날짜가
+ * 바뀐 경우다(`findFearGreedZoneEntryOn`). 기록의 마지막 날짜가
  * 기대 세션보다 앞이면 그 세션의 점수가 아직 없는 것이라 판정하지 않는다 — 낡은 기록으로 부르면 지난 세션의 진입을
  * 놓친 채 "조용한 날"로 넘어간다. 종목마다 따로 잡아 한 종목의 실패가 나머지를 막지 않는다.
  */
@@ -365,7 +356,7 @@ export async function loadSymbolFearGreedSources(
                 return {
                     symbol,
                     ready: true,
-                    entry: findSymbolZoneEntryOn(history, sessionDate),
+                    entry: findFearGreedZoneEntryOn(history, sessionDate),
                 };
             } catch (error) {
                 console.error(

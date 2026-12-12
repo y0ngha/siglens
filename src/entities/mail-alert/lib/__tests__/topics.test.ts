@@ -475,6 +475,23 @@ describe('rowToTopic의 세부 선택', () => {
         });
     });
 
+    it('시장 공포 탐욕 항목도 고른 구간을 읽고, 선택이 없으면 기존 모양 그대로다', () => {
+        expect(
+            rowToTopic({
+                kind: 'fear_greed',
+                key: 'kr',
+                options: { zones: ['NEUTRAL', 'FEAR', 'UNKNOWN'] },
+            })
+        ).toEqual({
+            kind: 'fear_greed',
+            market: 'kr',
+            zones: ['FEAR', 'NEUTRAL'],
+        });
+        expect(
+            rowToTopic({ kind: 'fear_greed', key: 'us', options: null })
+        ).toStrictEqual({ kind: 'fear_greed', market: 'us' });
+    });
+
     it('선택이 없으면 필드가 없는 기존 모양 그대로다', () => {
         expect(
             rowToTopic({ kind: 'symbol', key: 'AAPL', options: null })

@@ -12,7 +12,7 @@ function setup() {
     const hook = renderHook(
         () =>
             useSymbolAlertOption({
-                symbol: 'AAPL',
+                target: { symbol: 'AAPL' },
                 part: 'signals',
                 value: 'trend',
                 onChange,

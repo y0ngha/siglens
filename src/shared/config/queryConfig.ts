@@ -154,6 +154,14 @@ export const QUERY_KEYS = {
         ['mail-alert-symbol-state', upper(symbol), identity] as const,
     /** `mailAlertSymbolState`의 모든 종목을 가리키는 접두사 키(이 접두사 아래에는 그 쿼리만 있다). */
     mailAlertSymbolStates: () => ['mail-alert-symbol-state'] as const,
+    /**
+     * 공포 탐욕 알림 버튼과 패널(홈, 공포 탐욕 지수 화면)이 읽는 시장별 상태. `markets`는 쉼표로 이은 시장 목록이다.
+     * 신원 규칙은 `mailAlertSymbolState`와 같고, 로그아웃과 탈퇴는 `mailAlertFearGreedStates()` 접두사로 지운다.
+     */
+    mailAlertFearGreedState: (markets: string, identity: 'member' | 'guest') =>
+        ['mail-alert-fear-greed-state', markets, identity] as const,
+    /** `mailAlertFearGreedState`의 모든 시장 조합을 가리키는 접두사 키. */
+    mailAlertFearGreedStates: () => ['mail-alert-fear-greed-state'] as const,
     /** 아침 시장 요약 카드를 보여도 되는가(서버 시각 기준 열림 여부). 사람마다 같은 값이라 신원 키가 없다. */
     marketWrapMailOpen: () => ['market-wrap-mail-open'] as const,
     /**

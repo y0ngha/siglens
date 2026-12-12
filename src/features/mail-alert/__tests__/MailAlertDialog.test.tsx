@@ -24,10 +24,6 @@ vi.mock('@/entities/mail-alert/actions/removeMailAlertTopicAction', () => ({
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
-    EXTREME_ZONE_REENTRY_GAP,
-    FEAR_GREED_LABEL_CUTOFFS,
-} from '@y0ngha/siglens-core';
-import {
     MAIL_ALERT_HONEYPOT_FIELD,
     MAIL_ALERT_MAX_TOPICS,
     MAIL_ALERT_RESEND_COOLDOWN_SECONDS,
@@ -527,31 +523,6 @@ describe('MailAlertDialog 그 밖', () => {
         expect(screen.queryByLabelText('이메일')).not.toBeInTheDocument();
     });
 
-    it('공포 탐욕 화면이면 점수 기준과 재진입 간격을 상수에서 안내한다', async () => {
-        open(
-            { status: 'new', accountEmail: null },
-            { kind: 'fear_greed', market: 'us' }
-        );
-
-        const rule = await screen.findByText(/극단적 공포에 들어서거나/);
-        expect(rule).toHaveTextContent(
-            `${FEAR_GREED_LABEL_CUTOFFS.EXTREME_FEAR_MAX}점 아래`
-        );
-        expect(rule).toHaveTextContent(
-            `${FEAR_GREED_LABEL_CUTOFFS.GREED_MAX}점 이상`
-        );
-        expect(rule).toHaveTextContent(
-            `${EXTREME_ZONE_REENTRY_GAP}거래일 안에`
-        );
-    });
-
-    it('종목 화면에는 공포 탐욕 규칙 문장이 없다', async () => {
-        open({ status: 'new', accountEmail: null });
-
-        await screen.findByLabelText('이메일');
-        expect(screen.queryByText(/극단적 공포에 들어서거나/)).toBeNull();
-    });
-
     it('닫기 버튼과 Esc가 닫는다', async () => {
         const user = userEvent.setup();
         const onClose = vi.fn();
@@ -579,15 +550,12 @@ describe('MailAlertDialog 시장 여럿(홈 카드)', () => {
         );
     }
 
-    it('상태를 시장 배열 한 번의 요청으로 읽고, 공포 탐욕 발송 규칙을 안내한다', async () => {
+    it('상태를 시장 배열 한 번의 요청으로 읽는다', async () => {
         openMarkets({ status: 'new', accountEmail: null });
 
         await screen.findByLabelText('이메일');
         expect(actions.state).toHaveBeenCalledTimes(1);
         expect(actions.state).toHaveBeenCalledWith(US_KR_PAYLOAD);
-        expect(
-            screen.getByText(/극단적 공포에 들어서거나/)
-        ).toBeInTheDocument();
     });
 
     it('코드 확인 폼에는 쉼표로 이은 markets 하나가 간다', async () => {

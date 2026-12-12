@@ -20,10 +20,10 @@ import { useToast } from '@/shared/ui/ToastProvider';
 import { toggledList } from '../lib/symbolAlertState';
 import type { SymbolAlertOptionBindings } from '../ui/SymbolAlertOptions';
 
-/** 세부 선택이 있는 항목: 종목 추세·신호, 종목 공포 탐욕. 이 종류의 줄만 이 훅을 부른다. */
+/** 세부 선택이 있는 항목: 종목 추세·신호, 종목 공포 탐욕, 시장 공포 탐욕. 이 종류의 줄만 이 훅을 부른다. */
 export type SelectableMailAlertTopic = Extract<
     MailAlertTopic,
-    { kind: 'symbol' | 'symbol_fear_greed' }
+    { kind: 'symbol' | 'symbol_fear_greed' | 'fear_greed' }
 >;
 
 interface UseMailAlertTopicSelectionInput {
@@ -56,12 +56,15 @@ export function useMailAlertTopicSelection({
     );
     const [zones, setZones] = useState<readonly FearGreedLabel[]>(
         // Stryker disable next-line ConditionalExpression: 결과가 같음 — 다른 종류의 항목은 `zones`가 없어 `resolveZones`도 기본 구간을 돌려준다
-        topic.kind === 'symbol_fear_greed'
-            ? resolveZones(topic.zones)
-            : DEFAULT_FEAR_GREED_ALERT_ZONES
+        topic.kind === 'symbol'
+            ? DEFAULT_FEAR_GREED_ALERT_ZONES
+            : resolveZones(topic.zones)
     );
     const bindings: SymbolAlertOptionBindings = {
-        symbol: topic.symbol,
+        target:
+            topic.kind === 'fear_greed'
+                ? { market: topic.market }
+                : { symbol: topic.symbol },
         link,
         onCategoryChange: (category, on) =>
             setCategories(current =>

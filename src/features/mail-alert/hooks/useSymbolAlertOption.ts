@@ -9,6 +9,7 @@ import type {
 } from '@/entities/mail-alert/model';
 import {
     requestSymbolAlertOption,
+    type AlertOptionTarget,
     type AlertTopicSwitchOutcome,
 } from '../lib/alertTopicSwitchRequest';
 import { useMailAlertErrorText } from './useMailAlertErrorText';
@@ -20,7 +21,8 @@ export interface SymbolAlertOptionNotice {
 }
 
 interface UseSymbolAlertOptionInput {
-    readonly symbol: string;
+    /** 선택이 붙는 종목 또는 시장. */
+    readonly target: AlertOptionTarget;
     /** `signals`는 범주, `fearGreed`는 받을 공포 탐욕 구간. */
     readonly part: SymbolMailAlertKind;
     /** 범주 또는 구간 값. */
@@ -49,7 +51,7 @@ interface UseSymbolAlertOptionResult {
  * 켤 수 없다 — 서버를 부르지 않고 이유만 알린다(항목 스위치와 같은 규칙).
  */
 export function useSymbolAlertOption({
-    symbol,
+    target,
     part,
     value,
     link,
@@ -68,7 +70,7 @@ export function useSymbolAlertOption({
     >({
         mutationKey,
         mutationFn: on =>
-            requestSymbolAlertOption({ symbol, part, value, on }, link),
+            requestSymbolAlertOption({ ...target, part, value, on }, link),
         onMutate: on => onChange(on),
         onSuccess: (outcome, on) => {
             if (outcome.kind === 'failed') {

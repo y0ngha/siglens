@@ -107,7 +107,7 @@ interface SelectableTopicRowProps extends Omit<TopicRowProps, 'item'> {
 }
 
 /**
- * 종목 항목(추세·신호, 공포 탐욕) 한 줄. 켜져 있으면 받을 알림을 고르는 접힌 칸이 아래에 붙는다 — 범주를 모두 끄면 서버가
+ * 세부 선택이 있는 항목(종목의 추세·신호와 공포 탐욕, 시장 공포 탐욕) 한 줄. 켜져 있으면 받을 알림을 고르는 접힌 칸이 아래에 붙는다 — 범주를 모두 끄면 서버가
  * 항목을 지우므로 줄도 꺼진 모양이 된다. 세부 선택 상태는 이 줄만 쥔다(다른 종류의 줄은 이 훅을 부르지 않는다).
  */
 function SelectableTopicRow({
@@ -154,7 +154,7 @@ function SelectableTopicRow({
     );
 }
 
-/** 세부 선택이 없는 항목(신호 허브, 공포 탐욕, 시장 글) 한 줄: 이름과 스위치뿐이다. */
+/** 세부 선택이 없는 항목(신호 허브, 시장 글) 한 줄: 이름과 스위치뿐이다. */
 function PlainTopicRow({
     topicId,
     item,
@@ -184,7 +184,8 @@ function TopicRow(props: TopicRowProps) {
     const { item } = props;
     if (
         item.topic.kind === 'symbol' ||
-        item.topic.kind === 'symbol_fear_greed'
+        item.topic.kind === 'symbol_fear_greed' ||
+        item.topic.kind === 'fear_greed'
     ) {
         return (
             <SelectableTopicRow

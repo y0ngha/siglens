@@ -431,6 +431,57 @@ describe('planMailAlertItems', () => {
         expect(plan.itemKeys).toEqual(['f:us:EXTREME_FEAR']);
     });
 
+    it('시장 공포·탐욕은 고른 구간의 진입만 싣고, 고르지 않았으면 극단 구간만 싣는다', () => {
+        const fearGreed = new Map<
+            MailAlertFearGreedMarket,
+            MailAlertFearGreedEntry
+        >([
+            ['us', { zone: 'FEAR', date: '2026-11-24', score: 35 }],
+            ['kr', { zone: 'FEAR', date: '2026-11-24', score: 38 }],
+        ]);
+        const plan = planMailAlertItems(
+            input({
+                topics: [
+                    fgTopic('us'),
+                    { kind: 'fear_greed', market: 'kr', zones: ['FEAR'] },
+                ],
+                fearGreed,
+            })
+        );
+
+        expect(plan.sections.fearGreed).toEqual([
+            {
+                kind: 'fear_greed',
+                market: 'kr',
+                zone: 'FEAR',
+                date: '2026-11-24',
+                score: 38,
+            },
+        ]);
+        expect(plan.itemKeys).toEqual(['f:kr:FEAR']);
+    });
+
+    it('시장 공포·탐욕에서 극단 구간을 빼고 고르면 극단 진입도 싣지 않는다', () => {
+        const plan = planMailAlertItems(
+            input({
+                topics: [
+                    { kind: 'fear_greed', market: 'us', zones: ['GREED'] },
+                ],
+                fearGreed: new Map<
+                    MailAlertFearGreedMarket,
+                    MailAlertFearGreedEntry
+                >([
+                    [
+                        'us',
+                        { zone: 'EXTREME_FEAR', date: '2026-11-24', score: 20 },
+                    ],
+                ]),
+            })
+        );
+
+        expect(plan.sections.fearGreed).toEqual([]);
+    });
+
     describe('종목 공포 탐욕 항목이 있을 때', () => {
         const fgSymbolTopic = (symbol: string): MailAlertTopic => ({
             kind: 'symbol_fear_greed',

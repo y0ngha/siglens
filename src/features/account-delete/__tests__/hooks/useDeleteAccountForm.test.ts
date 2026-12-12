@@ -73,6 +73,9 @@ describe('useDeleteAccountForm', () => {
         expect(mockRemoveQueries).toHaveBeenCalledWith({
             queryKey: QUERY_KEYS.mailAlertSymbolStates(),
         });
+        expect(mockRemoveQueries).toHaveBeenCalledWith({
+            queryKey: QUERY_KEYS.mailAlertFearGreedStates(),
+        });
         expect(mockInvalidateQueries).not.toHaveBeenCalled();
     });
 

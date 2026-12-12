@@ -1,0 +1,149 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useCallback } from 'react';
+import type {
+    FearGreedMailAlertState,
+    MailAlertFearGreedMarket,
+} from '@/entities/mail-alert/model';
+import {
+    requestAlertTopicSwitch,
+    type AlertTopicSwitchOutcome,
+} from '../lib/alertTopicSwitchRequest';
+import {
+    restoreMarket,
+    withMarket,
+    type ReadyFearGreedAlertState,
+} from '../lib/fearGreedAlertState';
+import { setGuestAlertKnown } from '../lib/guestAlertIdentity';
+import type { FearGreedAlertStateKey } from './useFearGreedAlertState';
+import { useMailAlertErrorText } from './useMailAlertErrorText';
+import type { SymbolAlertNotice } from './useSymbolAlertSwitch';
+
+/** 공포 탐욕 패널의 저장 요청들이 함께 쓰는 변이 키(종목 패널의 `switchMutationKey`와 같은 이유다). */
+export function fearGreedMutationKey(markets: readonly string[]) {
+    return ['mail-alert-fear-greed-switch', markets.join(',')] as const;
+}
+
+interface UseFearGreedAlertSwitchInput {
+    /** 패널이 묻는 시장 전부(변이 키와 저장 뒤 다시 맞출 쿼리를 정한다). */
+    readonly markets: readonly MailAlertFearGreedMarket[];
+    /** 이 스위치가 켜고 끄는 시장들. 시장 줄은 하나, "알림 받기" 버튼은 패널의 시장 전부다. */
+    readonly targets: readonly MailAlertFearGreedMarket[];
+    readonly queryKey: FearGreedAlertStateKey;
+    readonly onNotice: (notice: SymbolAlertNotice) => void;
+    /** 비회원이 마지막 항목을 꺼서 신청 정보가 지워졌을 때. */
+    readonly onGuestStopped: () => void;
+}
+
+/**
+ * 공포 탐욕 패널의 시장 스위치(또는 시장 전부를 켜는 버튼) 하나. 종목 패널의 스위치(`useSymbolAlertSwitch`)와 같은 규칙이다:
+ * 캐시를 먼저 바꾸고 저장하며, 실패하면 이 스위치의 시장만 되돌리고 이유를 알린다. 저장 뒤에는 진행 중인 다른 저장이 없을 때만
+ * 서버 값으로 다시 맞춘다. 시장 여럿을 켤 때는 차례로 더한다(이미 받는 시장은 서버가 그대로 둔다).
+ */
+export function useFearGreedAlertSwitch({
+    markets,
+    targets,
+    queryKey,
+    onNotice,
+    onGuestStopped,
+}: UseFearGreedAlertSwitchInput): {
+    readonly pending: boolean;
+    readonly toggle: (next: boolean) => void;
+} {
+    const queryClient = useQueryClient();
+    const t = useTranslations('features.mail-alert');
+    const errorText = useMailAlertErrorText();
+    const mutationKey = fearGreedMutationKey(markets);
+    const rollback = (previous: FearGreedMailAlertState | undefined): void => {
+        if (previous?.status !== 'ready') {
+            queryClient.setQueryData(queryKey, previous);
+            return;
+        }
+        const before: ReadyFearGreedAlertState = previous;
+        queryClient.setQueryData<FearGreedMailAlertState>(queryKey, current =>
+            current?.status === 'ready'
+                ? targets.reduce<ReadyFearGreedAlertState>(
+                      (state, market) => restoreMarket(state, before, market),
+                      current
+                  )
+                : before
+        );
+    };
+    const { mutate, isPending } = useMutation<
+        AlertTopicSwitchOutcome,
+        Error,
+        boolean,
+        { readonly previous: FearGreedMailAlertState | undefined }
+    >({
+        mutationKey,
+        mutationFn: async next => {
+            // 시장마다 따로 저장한다. 하나라도 실패하면 거기서 멈추고 그 결과를 돌려준다(앞 시장은 저장된 채다 — 곧 서버 값으로 맞춘다).
+            let last: AlertTopicSwitchOutcome = { kind: 'saved' };
+            for (const market of targets) {
+                last = await requestAlertTopicSwitch(
+                    { kind: 'fear_greed', market },
+                    next
+                );
+                if (last.kind === 'failed') return last;
+            }
+            return last;
+        },
+        onMutate: async next => {
+            await queryClient.cancelQueries({ queryKey });
+            const previous =
+                queryClient.getQueryData<FearGreedMailAlertState>(queryKey);
+            if (previous?.status === 'ready') {
+                queryClient.setQueryData<FearGreedMailAlertState>(
+                    queryKey,
+                    targets.reduce<ReadyFearGreedAlertState>(
+                        (state, market) => withMarket(state, market, next),
+                        previous
+                    )
+                );
+            }
+            return { previous };
+        },
+        onSuccess: (outcome, next, context) => {
+            if (outcome.kind === 'failed') {
+                rollback(context.previous);
+                onNotice({ tone: 'error', text: errorText(outcome.status) });
+                void queryClient.invalidateQueries({ queryKey });
+                return;
+            }
+            onNotice({
+                tone: 'ok',
+                text: next ? t('turnedOn') : t('turnedOff'),
+            });
+            if (
+                outcome.kind === 'stopped' &&
+                context.previous?.status === 'ready' &&
+                context.previous.owner === 'guest'
+            ) {
+                // 서버가 쿠키도 지웠다. 다음에는 주소 확인부터다.
+                setGuestAlertKnown(false);
+                const stopped: FearGreedMailAlertState = {
+                    status: 'new',
+                    accountEmail: null,
+                };
+                queryClient.setQueryData(queryKey, stopped);
+                onGuestStopped();
+                return;
+            }
+            if (queryClient.isMutating({ mutationKey }) > 1) return;
+            void queryClient.invalidateQueries({ queryKey });
+        },
+        onError: (_error, _next, context) => {
+            rollback(context?.previous);
+            onNotice({ tone: 'error', text: errorText('unavailable') });
+        },
+    });
+    const toggle = useCallback(
+        (next: boolean): void => {
+            if (!isPending) mutate(next);
+        },
+        [isPending, mutate]
+    );
+    return { pending: isPending, toggle };
+}

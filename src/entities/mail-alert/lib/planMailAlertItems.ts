@@ -1,8 +1,4 @@
-import type {
-    ExtremeFearGreedZone,
-    FearGreedLabel,
-    SignalType,
-} from '@y0ngha/siglens-core';
+import type { FearGreedLabel, SignalType } from '@y0ngha/siglens-core';
 import type { SignalHistoryMarket } from '@/entities/signal-history/types';
 import type {
     MailAlertChange,
@@ -51,9 +47,9 @@ export interface MailAlertComputedSymbol {
     readonly signalTypes: readonly SignalType[];
 }
 
-/** 공포·탐욕 극단 구간 진입 판정 결과(코어가 판정한 값을 옮긴 것). */
+/** 시장 공포·탐욕 구간 진입 판정 결과: 기대 세션에 새로 들어선 구간(극단 구간 또는 그 밖의 구간). */
 export interface MailAlertFearGreedEntry {
-    readonly zone: ExtremeFearGreedZone;
+    readonly zone: FearGreedLabel;
     readonly date: string;
     readonly score: number;
 }
@@ -323,25 +319,34 @@ interface FearGreedPick {
 }
 
 function fearGreedItemsOf(input: PlanMailAlertInput): FearGreedPick {
-    const markets = unique(
-        input.topics.flatMap(topic =>
-            topic.kind === 'fear_greed' ? [topic.market] : []
+    // 시장마다 고른 구간. 같은 시장 항목은 하나뿐이다(기본키).
+    const wantedZones = new Map<
+        MailAlertFearGreedMarket,
+        readonly FearGreedLabel[]
+    >(
+        input.topics.flatMap(
+            (topic): [MailAlertFearGreedMarket, readonly FearGreedLabel[]][] =>
+                topic.kind === 'fear_greed'
+                    ? [[topic.market, resolveZones(topic.zones)]]
+                    : []
         )
     );
-    const candidates = markets.flatMap((market): MailAlertFearGreedItem[] => {
-        const entry = input.fearGreed.get(market);
-        return entry === undefined
-            ? []
-            : [
-                  {
-                      kind: 'fear_greed',
-                      market,
-                      zone: entry.zone,
-                      date: entry.date,
-                      score: entry.score,
-                  },
-              ];
-    });
+    const candidates = [...wantedZones].flatMap(
+        ([market, zones]): MailAlertFearGreedItem[] => {
+            const entry = input.fearGreed.get(market);
+            return entry === undefined || !zones.includes(entry.zone)
+                ? []
+                : [
+                      {
+                          kind: 'fear_greed',
+                          market,
+                          zone: entry.zone,
+                          date: entry.date,
+                          score: entry.score,
+                      },
+                  ];
+        }
+    );
     const items = candidates.filter(
         item => !input.suppressed.has(suppressionKey(item))
     );

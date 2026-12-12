@@ -38,7 +38,9 @@ import {
     type MailAlertTopicRow,
 } from '../lib/topics';
 import type {
+    FearGreedMailAlertState,
     MailAlertAddResult,
+    MailAlertFearGreedMarket,
     MailAlertChangeResult,
     MailAlertConfirmState,
     MailAlertConsentSource,
@@ -50,7 +52,6 @@ import type {
     PriceAlertView,
     SymbolAlertCategory,
     SymbolAlertOptionResult,
-    SymbolMailAlertKind,
     SymbolMailAlertState,
 } from '../model';
 import {
@@ -419,6 +420,85 @@ export async function getSymbolMailAlertState(
     );
 }
 
+/** 물어본 시장마다 받는 구간(받지 않으면 빈 배열)으로 `ready` 상태를 만든다. */
+function fearGreedStateOf(
+    owner: 'member' | 'guest',
+    maskedEmail: string,
+    rows: readonly StoredTopicRow[],
+    markets: readonly MailAlertFearGreedMarket[]
+): FearGreedMailAlertState {
+    const zones = Object.fromEntries(
+        markets.map(market => {
+            const row = rows.find(
+                candidate =>
+                    candidate.kind === 'fear_greed' && candidate.key === market
+            );
+            return [
+                market,
+                row === undefined
+                    ? []
+                    : resolveZones(zonesFromStored(row.options)),
+            ];
+        })
+    );
+    return { status: 'ready', owner, maskedEmail, zones };
+}
+
+/**
+ * 공포 탐욕 알림 패널(홈은 미국과 한국, 공포 탐욕 지수 화면은 그 시장)이 읽는 시장별 상태. 입력은 `{ markets }`(시장 하나
+ * 이상)다. 소유자와 읽기 규칙은 {@link getSymbolMailAlertState}와 같다: 아무것도 쓰지 않고 한도도 쓰지 않는다.
+ */
+export async function getFearGreedMailAlertState(
+    deps: MailAlertFlowDeps,
+    input: unknown
+): Promise<FearGreedMailAlertState> {
+    const topics = parseTopics(
+        typeof input === 'object' && input !== null
+            ? { ...input, kind: 'fear_greed' }
+            : input
+    );
+    const markets = topics.flatMap(topic =>
+        topic.kind === 'fear_greed' ? [topic.market] : []
+    );
+    if (!isEnabled(deps) || markets.length === 0) {
+        return { status: 'unavailable' };
+    }
+    const caller = await resolveCaller(deps, undefined);
+    if (caller.kind === 'anonymous') {
+        return { status: 'new', accountEmail: null };
+    }
+    if (caller.kind === 'unverified') {
+        return { status: 'new', accountEmail: caller.user.email };
+    }
+    if (caller.kind === 'member') {
+        const rows = await deps.subscribers.listTopics({
+            kind: 'member',
+            userId: caller.user.id,
+        });
+        return fearGreedStateOf(
+            'member',
+            maskEmail(caller.user.email),
+            rows,
+            markets
+        );
+    }
+    const owner: MailAlertOwner = {
+        kind: 'guest',
+        subscriberId: caller.subscriberId,
+    };
+    const row = await deps.subscribers.findByOwner(owner);
+    if (row === null) {
+        await forgetStaleCookie(deps, caller);
+        return { status: 'new', accountEmail: null };
+    }
+    return fearGreedStateOf(
+        'guest',
+        maskEmail(row.email),
+        await deps.subscribers.listTopics(owner),
+        markets
+    );
+}
+
 /** 아직 열리지 않은 주제(처리방침 시행 전의 `market_wrap`)는 구독·조회를 막는다. 해지는 막지 않는다. */
 function isTopicOpen(deps: MailAlertFlowDeps, topic: MailAlertTopic): boolean {
     return topic.kind !== 'market_wrap' || deps.marketWrapOpen(new Date());
@@ -615,50 +695,72 @@ export async function addMailAlertTopicFlow(
         : { status: 'subscribed', maskedEmail: maskEmail(subscriber.email) };
 }
 
-type SymbolAlertOptionInput =
+/**
+ * 세부 선택 하나의 요청. `topic`은 선택을 담는 항목 행이다: 범주(`signals`)는 그 종목의 `symbol` 항목, 공포 탐욕 구간
+ * (`fearGreed`)은 종목이면 `symbol_fear_greed`, 시장이면 `fear_greed` 항목이다.
+ */
+type AlertOptionInput =
     | {
           readonly part: 'signals';
-          readonly symbol: string;
+          readonly topic: MailAlertTopicRow;
           readonly value: SymbolAlertCategory;
           readonly on: boolean;
       }
     | {
           readonly part: 'fearGreed';
-          readonly symbol: string;
+          readonly topic: MailAlertTopicRow;
           readonly value: FearGreedLabel;
           readonly on: boolean;
       };
 
-/** 액션이 받는 세부 선택 요청. 모양, 심볼, 값의 허용 목록을 모두 확인하고 하나라도 어긋나면 `null`이다. */
-function parseSymbolAlertOptionInput(
-    input: unknown
-): SymbolAlertOptionInput | null {
-    // Stryker disable next-line ConditionalExpression: 결과가 같음 — 객체가 아닌 원시 값은 `Object.entries`가 `symbol`을 못 내놓아 바로 아래 검사에서 같이 `null`이 된다
+/**
+ * 액션이 받는 세부 선택 요청(`{ symbol | market, part, value, on }`). 모양, 심볼 또는 시장, 값의 허용 목록을 모두 확인하고
+ * 하나라도 어긋나면 `null`이다. 시장(`market`)은 공포 탐욕 구간에만 있다.
+ */
+function parseAlertOptionInput(input: unknown): AlertOptionInput | null {
+    // Stryker disable next-line ConditionalExpression: 결과가 같음 — 객체가 아닌 원시 값은 `Object.entries`가 `symbol`·`market`을 못 내놓아 바로 아래 검사에서 같이 `null`이 된다
     if (typeof input !== 'object' || input === null) return null;
-    const { symbol, part, value, on } = Object.fromEntries(
+    const { symbol, market, part, value, on } = Object.fromEntries(
         Object.entries(input)
     );
-    if (typeof symbol !== 'string' || typeof on !== 'boolean') return null;
+    if (typeof on !== 'boolean') return null;
+    const zone = FEAR_GREED_ALERT_ZONES.find(item => item === value);
+    if (market !== undefined) {
+        const topic = parseTopicInput({ kind: 'fear_greed', market });
+        return topic === null || part !== 'fearGreed' || zone === undefined
+            ? null
+            : { part, topic: topicToRow(topic), value: zone, on };
+    }
+    if (typeof symbol !== 'string') return null;
     const validated = validateWatchlistSymbol(symbol);
     if (!validated.ok) return null;
     if (part === 'signals') {
         const category = SYMBOL_ALERT_CATEGORIES.find(item => item === value);
         return category === undefined
             ? null
-            : { part, symbol: validated.symbol, value: category, on };
+            : {
+                  part,
+                  topic: { kind: 'symbol', key: validated.symbol },
+                  value: category,
+                  on,
+              };
     }
     if (part === 'fearGreed') {
-        const zone = FEAR_GREED_ALERT_ZONES.find(item => item === value);
         return zone === undefined
             ? null
-            : { part, symbol: validated.symbol, value: zone, on };
+            : {
+                  part,
+                  topic: { kind: 'symbol_fear_greed', key: validated.symbol },
+                  value: zone,
+                  on,
+              };
     }
     return null;
 }
 
 /** 현재 선택에 값 하나를 더하거나 빼 저장할 다음 상태를 정한다. 고른 것이 하나도 남지 않으면 항목을 지운다. */
 function nextOptionsChange(
-    input: SymbolAlertOptionInput,
+    input: AlertOptionInput,
     current: MailAlertTopicOptionsRecord | null | undefined
 ): MailAlertTopicOptionsChange {
     if (input.part === 'signals') {
@@ -687,14 +789,10 @@ function nextOptionsChange(
 async function createsTopic(
     deps: MailAlertFlowDeps,
     caller: Caller,
-    parsed: { readonly part: SymbolMailAlertKind; readonly symbol: string }
+    wanted: MailAlertTopicRow
 ): Promise<boolean> {
     const owner = await ownerOf(deps, caller);
     if (owner === null) return true;
-    const wanted: MailAlertTopicRow = {
-        kind: parsed.part === 'signals' ? 'symbol' : 'symbol_fear_greed',
-        key: parsed.symbol,
-    };
     const rows = await deps.subscribers.listTopics(owner);
     return !rows.some(
         row => row.kind === wanted.kind && row.key === wanted.key
@@ -702,7 +800,7 @@ async function createsTopic(
 }
 
 /**
- * 종목 알림의 세부 선택 하나(범주 또는 공포 탐욕 구간)를 켜거나 끈다. 읽기-쓰기는 저장소가 구독자 행 잠금 아래에서
+ * 종목 알림의 세부 선택 하나(범주 또는 공포 탐욕 구간), 또는 시장 공포 탐욕 알림의 구간 하나를 켜거나 끈다. 읽기-쓰기는 저장소가 구독자 행 잠금 아래에서
  * 한 번에 하므로 스위치를 연달아 눌러도 서로 덮지 않는다. 항목이 없을 때 켜면 그 하나만 고른 항목이 만들어지고(상한을
  * 센다), 고른 것이 모두 꺼지면 항목이 지워진다(받을 것이 없어지면 구독자도). 소유자와 권한은 코드 없이 항목을 더하는
  * 흐름(`addMailAlertTopicFlow`)과 같고, 메일 속 서명 링크(`link`)로는 끄기만 된다(링크의 권한은 줄이는 것뿐이다).
@@ -713,7 +811,7 @@ export async function setSymbolAlertOptionFlow(
     link: MailAlertLinkAuth | undefined
 ): Promise<SymbolAlertOptionResult> {
     if (!isEnabled(deps)) return { status: 'unavailable' };
-    const parsed = parseSymbolAlertOptionInput(input);
+    const parsed = parseAlertOptionInput(input);
     if (parsed === null || (parsed.on && link !== undefined)) {
         return { status: 'invalid' };
     }
@@ -721,7 +819,7 @@ export async function setSymbolAlertOptionFlow(
     if (parsed.on) {
         // 항목을 새로 만드는 켜기만 항목 추가 한도를 쓴다. 이미 있는 항목의 선택을 고치는 켜기는 사람이 칩을 여러 번
         // 눌러도 추가 한도(시간당 30)를 갉지 않도록 더 넓은 따로의 한도를 쓴다.
-        const creates = await createsTopic(deps, caller, parsed);
+        const creates = await createsTopic(deps, caller, parsed.topic);
         const allowed = await deps.rateLimit(
             creates
                 ? {
@@ -741,7 +839,7 @@ export async function setSymbolAlertOptionFlow(
             await upsertVerifiedOnce(
                 deps,
                 caller.user.email,
-                consentSourceOf({ kind: 'symbol', symbol: parsed.symbol })
+                parsed.topic.kind === 'fear_greed' ? 'fear_greed' : 'symbol'
             );
         }
     }
@@ -749,13 +847,9 @@ export async function setSymbolAlertOptionFlow(
     if (owner === null) {
         return parsed.on ? { status: 'needs_code' } : { status: 'saved' };
     }
-    const topicRow: MailAlertTopicRow = {
-        kind: parsed.part === 'signals' ? 'symbol' : 'symbol_fear_greed',
-        key: parsed.symbol,
-    };
     const outcome = await deps.subscribers.updateTopicOptions(
         owner,
-        topicRow,
+        parsed.topic,
         current => nextOptionsChange(parsed, current),
         MAIL_ALERT_MAX_TOPICS
     );

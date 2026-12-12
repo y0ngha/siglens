@@ -1620,9 +1620,9 @@
             "button": "接收提醒",
             "buttonMarketWrap": "每天早晨通过邮件接收",
             "cancel": "取消",
-            "cardFearGreed": "指数进入极度恐惧或极度贪婪时，我们会在分数确定后的韩国时间早晨通过邮件通知您",
-            "cardFearGreedMarket": "{market}恐惧与贪婪指数进入极度恐惧或极度贪婪时，我们会在分数确定后的韩国时间早晨通过邮件通知您",
-            "cardFearGreedUsKr": "美国或韩国的恐惧与贪婪指数进入极度恐惧或极度贪婪时，我们会在分数确定后的韩国时间早晨通过邮件通知您",
+            "cardFearGreed": "恐惧与贪婪指数进入您选择的区间后，我们会在分数确定后的韩国时间早晨发邮件通知您",
+            "cardFearGreedMarket": "{market}恐惧与贪婪指数进入您选择的区间后，我们会在分数确定后的韩国时间早晨发邮件通知您",
+            "cardFearGreedUsKr": "美国和韩国恐惧与贪婪指数进入您选择的区间后，我们会在分数确定后的韩国时间早晨发邮件通知您",
             "cardSymbolHint": "个股提醒可在该个股页面的提醒按钮中开启。",
             "cardSymbolHintLink": "查找个股",
             "cardMarketWrap": "每天早晨通过邮件发送昨夜美股收盘摘要",
@@ -1642,7 +1642,6 @@
             "errTooMany": "错误次数过多，请重新获取验证码。",
             "errUnavailable": "目前无法订阅，请稍后再试。",
             "errWrongCode": "验证码不正确。",
-            "fearGreedRule": "当分数跌破{fear}分进入极度恐惧，或升至{greed}分以上进入极度贪婪时通知您。离开该区间后{gap}个交易日内再次进入的，不会重复通知。",
             "known": "正在向{email}发送。",
             "loading": "加载中",
             "manage": "邮件设置",
@@ -1673,8 +1672,6 @@
             "subscribed": "已在订阅。",
             "successGuest": "已订阅。有新消息时，我们会在韩国时间早晨发送到{email}。",
             "successSignup": "成为会员后，可一次性接收自选股的全部提醒。",
-            "titleFearGreed": "{market}恐惧与贪婪指数进入极端区间时，我们会通过邮件通知您",
-            "titleFearGreedUsKr": "美国或韩国的恐惧与贪婪指数进入极端区间时，我们会通过邮件通知您",
             "titleMarketWrap": "我们每天早晨通过邮件发送昨夜美股收盘摘要",
             "titleSignalHub": "我们会通过邮件通知您新出现的{hubName}个股",
             "receiving": "正在接收提醒",
@@ -1708,7 +1705,10 @@
             "zonesCaption": "进入这些区间时通知你",
             "receiveSignals": "接收趋势和信号提醒",
             "receiveFearGreed": "接收恐惧与贪婪提醒",
-            "optionsSummary": "选择要接收的提醒"
+            "optionsSummary": "选择要接收的提醒",
+            "panelTitleFearGreedUsKr": "美国和韩国恐惧与贪婪指数提醒",
+            "panelTitleFearGreedMarket": "{market}恐惧与贪婪指数提醒",
+            "panelIntroFearGreedMarket": "订阅后，我们会在指数进入极度恐惧或极度贪婪时通知您，接收的区间可在订阅后更改。"
         }
     },
     "shared": {

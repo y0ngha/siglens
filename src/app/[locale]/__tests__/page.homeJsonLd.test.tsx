@@ -15,6 +15,13 @@ vi.mock('@/widgets/home/SkillsShowcase', () => ({
 vi.mock('@/widgets/home/StatsBar', () => ({
     StatsBar: () => null,
 }));
+// 공포 탐욕 카드 버튼은 받는 중 상태를 React Query로 읽는다. 앱은 루트 프로바이더가 있지만 이 테스트는 페이지만 렌더한다.
+vi.mock('@/features/mail-alert/hooks/useFearGreedAlertState', () => ({
+    useFearGreedAlertState: () => ({
+        query: { data: undefined },
+        queryKey: [],
+    }),
+}));
 vi.mock('@/features/watchlist/ui/home/HomeWatchlistSlot', () => ({
     HomeWatchlistSlot: () => null,
 }));
