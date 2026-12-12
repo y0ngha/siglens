@@ -5,6 +5,15 @@ vi.mock('next/cache', () => ({
     revalidateTag: revalidateTagSpy,
 }));
 
+// 서버 액션은 요청 헤더로 검색엔진 외 봇을 가른다. 기본은 UA 없는 요청(사람과 같은 경로)이고,
+// 봇 케이스는 개별 테스트가 UA를 넣어 덮어쓴다.
+const headersSpy = vi.hoisted(() =>
+    vi.fn(async (): Promise<Headers> => new Headers())
+);
+vi.mock('next/headers', () => ({
+    headers: headersSpy,
+}));
+
 vi.mock('../server/newsRefreshFlag', () => ({
     tryClaimNewsRefresh: vi.fn(),
     shortenNewsRefreshClaim: vi.fn(),
@@ -734,6 +743,43 @@ describe('ensureNewsCardsAnalyzedAction 함수는', () => {
             // skipAnalysis short-circuit). Guards against regressions that move
             // the call into the bot-only branch.
             expect(mockMarkFetched).toHaveBeenCalledWith('AAPL');
+        });
+    });
+
+    describe('요청이 검색엔진이 아닌 봇이면', () => {
+        it('적재는 하지만 LLM 카드 분석은 건너뛴다', async () => {
+            headersSpy.mockResolvedValueOnce(
+                new Headers({
+                    'user-agent':
+                        'meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)',
+                })
+            );
+            mockTryClaimNewsRefresh.mockResolvedValue(true);
+            mockFetchNewsForPeriod.mockResolvedValue([NEWS_ITEM_1]);
+            mockRunNewsCardAnalysis.mockResolvedValue(DONE_RESULT);
+
+            await ensureNewsCardsAnalyzedAction('AAPL');
+
+            expect(mockUpsertNewsItem).toHaveBeenCalledTimes(1);
+            expect(mockRunNewsCardAnalysis).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('요청이 검색 크롤러를 주장하면', () => {
+        it('종전대로 LLM 카드 분석까지 수행한다', async () => {
+            headersSpy.mockResolvedValueOnce(
+                new Headers({
+                    'user-agent':
+                        'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+                })
+            );
+            mockTryClaimNewsRefresh.mockResolvedValue(true);
+            mockFetchNewsForPeriod.mockResolvedValue([NEWS_ITEM_1]);
+            mockRunNewsCardAnalysis.mockResolvedValue(DONE_RESULT);
+
+            await ensureNewsCardsAnalyzedAction('AAPL');
+
+            expect(mockRunNewsCardAnalysis).toHaveBeenCalledTimes(1);
         });
     });
 

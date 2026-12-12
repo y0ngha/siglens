@@ -1,7 +1,9 @@
 'use server';
 
 import { revalidateTag } from 'next/cache';
+import { headers } from 'next/headers';
 import { isE2E } from '@/shared/api/e2eEnv';
+import { isNonSearchBotRequest } from '@/shared/api/nonSearchBot';
 import { isAdmissibleSymbolShape } from '@/shared/config/ticker';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
@@ -81,8 +83,7 @@ export async function ensureNewsCardsAnalyzedAction(
     // 최근 TTL(10분) 안에 적재했으면 소스 재조회와 기사 수만큼의 DB upsert를 건너뛴다.
     // 이 가드가 없으면 매 마운트마다 180일 FMP 조회와 기사 수만큼 Neon 왕복을 다시 한다
     // — 대부분은 값이 안 바뀌어 `setWhere`로 UPDATE도 안 되는 no-op인데 왕복 비용은
-    // 그대로 든다. 봇은 JS를 실행하지 않아 트리거 자체를 안 타므로 봇/사람 구분 없이
-    // 같은 플래그를 건다(시장 뉴스 형제 경로 `ensureMarketNewsCardsAnalyzedAction`과 같은
+    // 그대로 든다. 봇/사람 구분 없이 같은 플래그를 건다(시장 뉴스 형제 경로 `ensureMarketNewsCardsAnalyzedAction`과 같은
     // 10분 정책).
     //
     // 이 액션은 fire-and-forget이라 트리거를 쏜 본인의 화면에는 결과가 반영되지 않는다
@@ -120,6 +121,12 @@ export async function ensureNewsCardsAnalyzedAction(
     if (isE2E()) return;
 
     if (options?.skipAnalysis) return;
+
+    // 검색엔진이 아닌 봇(메타 AI 색인 봇·Applebot 등)은 적재까지만 하고 LLM 카드 분석은 건너뛴다
+    // (2026-12 비용 점검). JS를 렌더하는 봇이 큐레이션 종목 페이지를 열면 이 트리거가 그대로 돌아
+    // 방문마다 최대 `VISITOR_NEWS_CARD_LIMIT`건의 분석을 만들었다. 이미 분석된 카드는 DB에서 읽히므로
+    // 봇이 보는 화면은 그대로고, 검색 크롤러는 종전대로 분석한다(`shared/api/nonSearchBot.ts`).
+    if (isNonSearchBotRequest(await headers())) return;
 
     // upsert 이후 DB 상태를 읽어 방금 들어온 행을 포함한다. 필요한 건 "이미 분석됨"
     // 집합뿐이라 id만 읽는다 — 전 컬럼을 읽으면 본문까지 받아서 그대로 버린다.
