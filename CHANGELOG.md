@@ -1,5 +1,14 @@
 # Changelog
 
+# [0.132.0](https://github.com/y0ngha/siglens/compare/v0.131.1...v0.132.0) (2026-12-12)
+
+### Features
+
+* 메뉴에 시황(시황 글·주요 이슈·시장 기대)을 더하고 차트 가이드를 가이드로 부른다 ([#1625](https://github.com/y0ngha/siglens/issues/1625)) ([874de91](https://github.com/y0ngha/siglens/commit/874de912bba8882c5061d35319083b3b5e05561e))
+* 메인에 미국·한국 최근 3일치 장 시작 전·장 마감 글을 반반으로 싣는다 ([#1624](https://github.com/y0ngha/siglens/issues/1624)) ([5537ac3](https://github.com/y0ngha/siglens/commit/5537ac3a33896960b0ae34ffcb139a6a3703d861))
+* 시그렌즈 AI가 시황 글과 주요 이슈를 직접 읽는 get_market_report·get_market_issue를 더한다 ([#1626](https://github.com/y0ngha/siglens/issues/1626)) ([484a932](https://github.com/y0ngha/siglens/commit/484a9321db8629acd512db33356eba61e8f617da))
+* 시장 글과 아침 메일에 그날 실적 결과와 연준·트럼프 발언 요지를 싣는다 ([#1623](https://github.com/y0ngha/siglens/issues/1623)) ([ce35a49](https://github.com/y0ngha/siglens/commit/ce35a498b66e78d2feaa964e93fefd92c30ab96c))
+
 ## [0.131.1](https://github.com/y0ngha/siglens/compare/v0.131.0...v0.131.1) (2026-12-11)
 
 ### Bug Fixes
