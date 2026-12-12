@@ -228,6 +228,23 @@ describe('NoticePopup', () => {
         );
     });
 
+    it('본문에서 누르고 배경에서 떼면 닫지 않고, 배경을 누르고 떼면 다음 공지로 넘어간다', async () => {
+        mockedAction.mockResolvedValue([
+            notice({ id: 'n1', title: '첫 번째' }),
+            notice({ id: 'n2', title: '두 번째' }),
+        ]);
+        render(<NoticePopup />);
+        const title = await screen.findByText('첫 번째');
+        const backdrop = screen.getByTestId('notice-modal-backdrop');
+        // 누른 곳과 뗀 곳이 다르면 브라우저는 공통 조상(배경)에 click을 보낸다(포인터 click이라 detail 1).
+        fireEvent.pointerDown(title);
+        fireEvent.click(backdrop, { detail: 1 });
+        expect(screen.getByText('첫 번째')).toBeInTheDocument();
+        fireEvent.pointerDown(backdrop);
+        fireEvent.click(backdrop, { detail: 1 });
+        expect(await screen.findByText('두 번째')).toBeInTheDocument();
+    });
+
     it('action이 reject해도 throw하지 않고 모달을 띄우지 않는다', async () => {
         mockedAction.mockRejectedValue(new Error('network'));
         const { container } = render(<NoticePopup />);

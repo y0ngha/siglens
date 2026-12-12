@@ -26,6 +26,18 @@ describe('ModalShell', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
+    it('stays open when a press starts in the panel and is released on the backdrop', () => {
+        const onClose = renderShell();
+        const backdrop = screen.getByTestId('modal-backdrop');
+        fireEvent.pointerDown(screen.getByRole('button', { name: 'Action' }));
+        // 누른 곳과 뗀 곳이 다르면 브라우저는 공통 조상(배경)에 click을 보낸다(포인터 click이라 detail 1).
+        fireEvent.click(backdrop, { detail: 1 });
+        expect(onClose).not.toHaveBeenCalled();
+        fireEvent.pointerDown(backdrop);
+        fireEvent.click(backdrop, { detail: 1 });
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
     it('portals the overlay to document.body so it can cover the sticky header', () => {
         const { container } = render(
             <div data-testid="page-body">

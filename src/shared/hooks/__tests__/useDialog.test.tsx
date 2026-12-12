@@ -62,6 +62,23 @@ describe('useDialog', () => {
         expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
     });
 
+    // 안에서 누르고 배경에서 떼면 click은 공통 조상(dialog)으로 온다. 드래그로 글자를 고르다 나간 것이라 닫지 않는다.
+    it('stays open when a press starts inside and is released on the backdrop', async () => {
+        const user = userEvent.setup();
+        render(<DialogHarness />);
+        await user.click(screen.getByText('Open'));
+        const dialog = screen.getByTestId('dialog');
+        await user.pointer([
+            {
+                keys: '[MouseLeft>]',
+                target: screen.getByText('Dialog content'),
+            },
+            { target: dialog },
+            { keys: '[/MouseLeft]', target: dialog },
+        ]);
+        expect(screen.getByTestId('dialog')).toBeInTheDocument();
+    });
+
     it('returns focus to trigger after closing', async () => {
         const user = userEvent.setup();
         render(<DialogHarness />);

@@ -51,12 +51,28 @@ export function useDialog(): UseDialogReturn {
             // 배경(::backdrop) 클릭으로 닫기 — 배경 클릭은 dialog 엘리먼트 자신에게
             // 도달한다. JSX의 onClick으로 붙이면 소비자마다 같은 코드를 반복하게 되고
             // "비인터랙티브 요소에 클릭 핸들러" a11y 지적도 각 소비자에서 발생하므로
-            // 여기서 한 번만 처리한다.
-            const onBackdropClick = (event: MouseEvent): void => {
-                if (event.target === dialog) setIsOpen(false);
+            // 여기서 한 번만 처리한다. 누른 곳도 배경이어야 닫는다: 입력 칸에서 글자를 드래그하다 배경에서 떼면
+            // click이 공통 조상인 dialog로 와서 배경 클릭처럼 보인다(`useBackdropDismiss`와 같은 규칙).
+            let pressedBackdrop = false;
+            const onBackdropPointerDown = (event: PointerEvent): void => {
+                pressedBackdrop = event.target === dialog;
             };
+            const onBackdropClick = (event: MouseEvent): void => {
+                const pressed = pressedBackdrop;
+                pressedBackdrop = false;
+                if (event.target !== dialog) return;
+                // `detail === 0`은 포인터 없이 만들어진 click(스크린리더 활성화, 프로그램 click)이다.
+                if (pressed || event.detail === 0) setIsOpen(false);
+            };
+            dialog.addEventListener('pointerdown', onBackdropPointerDown);
             dialog.addEventListener('click', onBackdropClick);
-            return () => dialog.removeEventListener('click', onBackdropClick);
+            return () => {
+                dialog.removeEventListener(
+                    'pointerdown',
+                    onBackdropPointerDown
+                );
+                dialog.removeEventListener('click', onBackdropClick);
+            };
         }
         if (dialog !== null && dialog.open) dialog.close();
         if (!wasOpenRef.current) return;
