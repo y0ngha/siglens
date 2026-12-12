@@ -4445,6 +4445,9 @@
     "widgets.home.CategoryCardGrid.analyzeTitle": "c1cffed3de12",
     "widgets.home.CategoryCardGrid.tickerListLabel": "828cc4483e44",
     "widgets.home.HeroIllustration.alt": "311a33e37f45",
+    "widgets.home.HeroIllustration.invalidation": "f580e6be77b2",
+    "widgets.home.HeroIllustration.resistance": "ffca96332d83",
+    "widgets.home.HeroIllustration.support": "6bede5cc24ea",
     "widgets.home.SkillsShowcase.0d2c24": "0d2c2495e11a",
     "widgets.home.SkillsShowcase.158954": "27933e3d6aea",
     "widgets.home.SkillsShowcase.allGuides": "893cfdad522d",
@@ -5582,5 +5585,9 @@
     "app.market.issues.indexDescriptionKr": "08aab70cbd5d",
     "views.market-issues.indexIntroUs": "b19bb96d9128",
     "views.market-issues.indexIntroKr": "13bd740748af",
-    "app.home.marketReports.viewAllMarket": "e3643d36daa2"
+    "app.home.marketReports.viewAllMarket": "e3643d36daa2",
+    "features.mail-alert.cardFearGreedUsKr": "f96462eaa84d",
+    "features.mail-alert.cardSymbolHint": "6f9e3e00e514",
+    "features.mail-alert.cardSymbolHintLink": "b5ca4b325a68",
+    "features.mail-alert.titleFearGreedUsKr": "6cb90272707f"
 }

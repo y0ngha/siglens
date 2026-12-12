@@ -1,8 +1,3 @@
-vi.mock('@/widgets/home/utils/heroQuickLinks', () => ({
-    HERO_QUICK_LINKS: [
-        { href: '/market', labelKey: 'shared.config.nav.full.market.us' },
-    ],
-}));
 vi.mock('@/widgets/home/HeroIllustration', () => ({
     HeroIllustration: () => null,
 }));

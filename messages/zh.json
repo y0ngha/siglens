@@ -1619,6 +1619,9 @@
             "cancel": "取消",
             "cardFearGreed": "指数进入极度恐惧或极度贪婪时，我们会在分数确定后的韩国时间早晨通过邮件通知您",
             "cardFearGreedMarket": "{market}恐惧与贪婪指数进入极度恐惧或极度贪婪时，我们会在分数确定后的韩国时间早晨通过邮件通知您",
+            "cardFearGreedUsKr": "美国或韩国的恐惧与贪婪指数进入极度恐惧或极度贪婪时，我们会在分数确定后的韩国时间早晨通过邮件通知您",
+            "cardSymbolHint": "个股提醒可在该个股页面的提醒按钮中开启。",
+            "cardSymbolHintLink": "查找个股",
             "cardMarketWrap": "每天早晨通过邮件发送昨夜美股收盘摘要",
             "cardSignalHub": "每天早晨通过邮件接收新出现的{hubName}个股",
             "changeEmail": "更换邮箱",
@@ -1666,6 +1669,7 @@
             "successGuest": "已订阅。有新消息时，我们会在韩国时间早晨发送到{email}。",
             "successSignup": "成为会员后，可一次性接收自选股的全部提醒。",
             "titleFearGreed": "{market}恐惧与贪婪指数进入极端区间时，我们会通过邮件通知您",
+            "titleFearGreedUsKr": "美国或韩国的恐惧与贪婪指数进入极端区间时，我们会通过邮件通知您",
             "titleMarketWrap": "我们每天早晨通过邮件发送昨夜美股收盘摘要",
             "titleSignalHub": "我们会通过邮件通知您新出现的{hubName}个股",
             "receiving": "正在接收提醒",
@@ -5842,7 +5846,10 @@
                 "tickerListLabel": "{v0}标的列表"
             },
             "HeroIllustration": {
-                "alt": "K线图上标出支撑区间、阻力位和虚线失效标准的插图"
+                "alt": "K线图上标出支撑区间、阻力位和虚线失效标准的插图",
+                "invalidation": "失效标准",
+                "resistance": "阻力位",
+                "support": "支撑区间"
             },
             "PopularTickers": {
                 "collapse": "收起",

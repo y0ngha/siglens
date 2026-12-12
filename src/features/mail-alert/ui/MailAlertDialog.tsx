@@ -7,17 +7,20 @@ import {
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { MAIL_ALERT_SEND_HOURS_KST } from '@/entities/mail-alert/lib/mailAlertConstants';
-import type { MailAlertTopic } from '@/entities/mail-alert/model';
 import { BUTTON_GHOST } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { ModalShell } from '@/shared/ui/ModalShell';
 import { useMailAlertState } from '../hooks/useMailAlertState';
+import {
+    topicsOfRequest,
+    type MailAlertTopicRequest,
+} from '../lib/topicRequest';
 import { MailAlertAddPanel } from './MailAlertAddPanel';
 import { MailAlertGuestForm } from './MailAlertGuestForm';
 import { MailAlertSubscribedPanel } from './MailAlertSubscribedPanel';
 
 interface MailAlertDialogProps {
-    readonly topic: MailAlertTopic;
+    readonly topic: MailAlertTopicRequest;
     /** 화면이 번역한 제목(종목명·시장·신호 이름이 이미 들어 있다). */
     readonly title: string;
     readonly onClose: () => void;
@@ -68,7 +71,9 @@ export function MailAlertDialog({
                         to: SEND_TO_HOUR,
                     })}
                 </p>
-                {topic.kind === 'fear_greed' && (
+                {topicsOfRequest(topic).every(
+                    item => item.kind === 'fear_greed'
+                ) && (
                     <p>
                         {t('fearGreedRule', {
                             fear: FEAR_GREED_LABEL_CUTOFFS.EXTREME_FEAR_MAX,

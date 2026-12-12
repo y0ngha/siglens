@@ -5,12 +5,18 @@
 vi.mock('@/features/mail-alert/ui/MailAlertDialog', () => ({
     MailAlertDialog: ({
         title,
+        topic,
         onClose,
     }: {
         title: string;
+        topic: unknown;
         onClose: () => void;
     }) => (
-        <div role="dialog" aria-label={title}>
+        <div
+            role="dialog"
+            aria-label={title}
+            data-topic={JSON.stringify(topic)}
+        >
             <button type="button" onClick={onClose}>
                 닫기
             </button>
@@ -163,6 +169,95 @@ describe('MailAlertCard 종목 공포 탐욕 화면', () => {
         BUTTON_PRIMARY.split(' ').forEach(token =>
             expect(button).toHaveClass(token)
         );
+    });
+});
+
+const US_KR = { kind: 'fear_greed_markets', markets: ['us', 'kr'] } as const;
+
+describe('MailAlertCard 미국과 한국 공포 탐욕(홈)', () => {
+    it('시장 이름을 따로 받지 않고 미국과 한국을 말하는 한 줄 문구와 버튼 하나를 그린다', () => {
+        render(<MailAlertCard target={US_KR} />);
+
+        expect(
+            screen.getByText(koMessage('features.mail-alert.cardFearGreedUsKr'))
+        ).toBeInTheDocument();
+        expect(koMessage('features.mail-alert.cardFearGreedUsKr')).toMatch(
+            /^미국과 한국 /
+        );
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('showMarketInLine이어도 문구는 같다(이미 두 시장을 말한다)', () => {
+        render(<MailAlertCard target={US_KR} showMarketInLine />);
+
+        expect(
+            screen.getByText(/^미국과 한국 공포 탐욕 지수가/)
+        ).toBeInTheDocument();
+    });
+
+    it('누르면 미국과 한국을 말하는 제목의 대화상자가 열린다', async () => {
+        const user = userEvent.setup();
+        render(<MailAlertCard target={US_KR} />);
+
+        await user.click(screen.getByRole('button', { name: '알림 받기' }));
+
+        expect(
+            await screen.findByRole('dialog', {
+                name: koMessage('features.mail-alert.titleFearGreedUsKr'),
+            })
+        ).toBeInTheDocument();
+    });
+
+    it('대화상자에는 미국과 한국 시장 둘을 한 요청으로 넘긴다', async () => {
+        const user = userEvent.setup();
+        render(<MailAlertCard target={US_KR} />);
+
+        await user.click(screen.getByRole('button', { name: '알림 받기' }));
+
+        expect(await screen.findByRole('dialog')).toHaveAttribute(
+            'data-topic',
+            JSON.stringify({
+                kind: 'fear_greed_markets',
+                markets: ['us', 'kr'],
+            })
+        );
+    });
+
+    it('hint를 주면 버튼 없이 한 줄 글과 링크만 더하고, 그 줄은 버튼 행 아래에 놓인다', () => {
+        const { container } = render(
+            <MailAlertCard
+                target={US_KR}
+                hint={{
+                    text: '관심 종목은 종목 화면에서 켤 수 있어요.',
+                    linkLabel: 'AAPL 보기',
+                    href: '#search',
+                }}
+            />
+        );
+
+        const [row, hintLine] = Array.from(
+            container.firstElementChild?.children ?? []
+        );
+        expect(row).toContainElement(screen.getByRole('button'));
+        expect(hintLine).toContainElement(
+            screen.getByRole('link', { name: 'AAPL 보기' })
+        );
+        expect(row).not.toContainElement(hintLine as HTMLElement);
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(
+            screen.getByText(/관심 종목은 종목 화면에서 켤 수 있어요\./)
+        ).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'AAPL 보기' })).toHaveAttribute(
+            'href',
+            '#search'
+        );
+    });
+
+    it('hint가 없으면 카드는 버튼 행 하나뿐이다', () => {
+        const { container } = render(<MailAlertCard target={US_KR} />);
+
+        expect(container.firstElementChild?.children).toHaveLength(1);
     });
 });
 
