@@ -11,17 +11,32 @@ import {
 } from '@/shared/config/marketArticle';
 import type { MarketArticleSource, SnapshotRemark } from '../model';
 import type { RemarkSpeaker } from './remarkSpeakers';
+import {
+    isSpeakerSubject,
+    leadSentence,
+    mentionsSpeaker,
+    SAY_VERBS,
+} from './remarkSubject';
 
-/** 발언 기사라는 단서: 발언 동사·따옴표·연설 낱말. 이름만 스친 기사(실적 기사 속 CEO 이름 등)를 거른다. */
-const REMARK_CUE =
-    /\b(said|says|say|told|warned|warns|signals?|signaled|stated|argues?|noted|added|speech|speaks?|remarks|testif\w*|interview|press conference|vows?|slams?|blames?)\b|말했|밝혔|발언|연설|강조|언급|주장|경고|시사|비판|“|”|"/i;
+/**
+ * 발언 기사라는 단서: 발언 동사·따옴표(작은따옴표 포함)·연설 낱말. 이름만 스친 기사(실적 기사 속 CEO 이름 등)를 거른다. 누가
+ * 말했는지는 이 단서가 아니라 `isSpeakerSubject`가 가른다.
+ */
+const REMARK_CUE_WORDS = `${SAY_VERBS}|speech|speaks?|remarks|testif\\w*|interview|press conference`;
+const KO_CUES = '말했|밝혔|발언|연설|강조|언급|주장|경고|시사|비판';
+const REMARK_CUE = new RegExp(
+    `\\b(?:${REMARK_CUE_WORDS})\\b|${KO_CUES}|[“”"‘’]|(?:^|\\s)'|'(?:\\s|$)`,
+    'i'
+);
 
 /**
  * 흔한 성(`ambiguous`)에 쓰는 발언 단서: 따옴표를 뺀 `REMARK_CUE`. 따옴표 한 쌍은 어떤 기사에나 있어 동명이인의 인용구를
  * 발언으로 읽는다.
  */
-const STRICT_REMARK_CUE =
-    /\b(said|says|say|told|warned|warns|signals?|signaled|stated|argues?|noted|added|speech|speaks?|remarks|testif\w*|interview|press conference|vows?|slams?|blames?)\b|말했|밝혔|발언|연설|강조|언급|주장|경고|시사|비판/i;
+const STRICT_REMARK_CUE = new RegExp(
+    `\\b(?:${REMARK_CUE_WORDS})\\b|${KO_CUES}`,
+    'i'
+);
 
 /** 요약이 "발언 내용을 알 수 없다"고 밝힌 기사. 이름만 있고 요지가 없어 글에 쓸 재료가 아니다. */
 const CONTENT_UNKNOWN = /알 수 없/;
@@ -55,12 +70,29 @@ function hasStoredSummary(row: MarketNewsRow): boolean {
 }
 
 /**
+ * 인물이 그 기사에서 **말하는 쪽**인가. 제목(영문·한글)에 별칭이 있으면 제목이 가린다: 어느 한 제목에서라도 주어여야 한다
+ * (`isSpeakerSubject`: `Trump says Warsh ...`의 워시, `economists split after Warsh's ...`의 워시는 아니다). 별칭이 요약에만
+ * 있으면 요약의 첫 문장이 가린다.
+ */
+function speaksInArticle(
+    speaker: RemarkSpeaker,
+    row: MarketNewsRow,
+    summary: string
+): boolean {
+    const titles = [row.titleEn, row.titleKo ?? ''];
+    if (titles.some(title => mentionsSpeaker(speaker, title)))
+        return titles.some(title => isSpeakerSubject(speaker, title));
+    return isSpeakerSubject(speaker, leadSentence(summary));
+}
+
+/**
  * 기사 한 건이 그 인물의 발언 기사인가. 순서대로 본다: ① 제외 패턴이 없다 ② 별칭이 (제목에만 허용하는 인물이면 제목에) 있다
- * ③ 문맥어가 제목·요약에 있다 ④ 발언 단서가 있다. 하나라도 어긋나면 아니다 — 놓치는 쪽이 틀린 사람의 말을 싣는 쪽보다 낫다.
+ * ③ 문맥어가 제목·요약에 있다 ④ 발언 단서가 있다 ⑤ 인물이 말하는 쪽이다(`speaksInArticle`). 하나라도 어긋나면 아니다 —
+ * 놓치는 쪽이 틀린 사람의 말을 싣는 쪽보다 낫다.
  *
- * 제목에만 허용하는 인물(대통령)은 요약이 있으면 요약에도 그 인물이나 시장 주제어가 있어야 한다: 제목에 이름이 스쳤을 뿐
- * 본문은 다른 주제인 기사(비트코인 기사의 제목 언급)를 거른다. 흔한 성(`ambiguous`)은 별칭과 문맥어가 모두 제목에 있어야
- * 하고 발언 단서도 따옴표로는 안 된다.
+ * 제목에만 허용하는 인물(대통령)은 요약이 있으면 요약의 **첫 문장**에 그 인물이나 시장 주제어가 있어야 한다: 제목에 이름이 스쳤을 뿐 본문은 다른
+ * 주제인 기사(비트코인 기사의 제목 언급)를 거른다. 흔한 성(`ambiguous`)은 별칭과 문맥어가 모두 제목에 있어야 하고 발언 단서도
+ * 따옴표로는 안 된다.
  */
 function isRemarkAbout(speaker: RemarkSpeaker, row: MarketNewsRow): boolean {
     const title = titleOf(row);
@@ -72,17 +104,21 @@ function isRemarkAbout(speaker: RemarkSpeaker, row: MarketNewsRow): boolean {
     if (speaker.ambiguous) {
         if (speaker.context !== null && !speaker.context.test(title))
             return false;
-        return STRICT_REMARK_CUE.test(text);
+        return (
+            STRICT_REMARK_CUE.test(text) &&
+            speaksInArticle(speaker, row, summary)
+        );
     }
     if (speaker.context !== null && !speaker.context.test(text)) return false;
-    if (
-        speaker.aliasInTitle &&
-        summary !== '' &&
-        !speaker.aliases.some(alias => alias.test(summary)) &&
-        (speaker.context === null || !speaker.context.test(summary))
-    )
-        return false;
-    return REMARK_CUE.test(text);
+    if (speaker.aliasInTitle && summary !== '') {
+        const lead = leadSentence(summary);
+        if (
+            !speaker.aliases.some(alias => alias.test(lead)) &&
+            (speaker.context === null || !speaker.context.test(lead))
+        )
+            return false;
+    }
+    return REMARK_CUE.test(text) && speaksInArticle(speaker, row, summary);
 }
 
 export interface RemarkWindow {

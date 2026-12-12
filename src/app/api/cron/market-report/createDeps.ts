@@ -25,6 +25,7 @@ import {
     type EarningsReactionReaders,
 } from '@/entities/market-calendar/api/loadEarningsOutcomes';
 import { loadNextSessionCalendar } from '@/entities/market-calendar/api/loadNextSessionCalendar';
+import { openGapPctOnDate } from '@/entities/market-calendar/lib/earningsTiming';
 import type { EarningsOutcomeRequest } from '@/entities/market-calendar/model';
 import { liveExpectationsSource } from '@/entities/market-expectations/api/liveExpectationsSource';
 import { assembleExpectationsDisplay } from '@/entities/market-expectations/lib/assembleExpectationsDisplay';
@@ -48,6 +49,7 @@ import {
 import { getDatabaseClient } from '@/shared/db/client';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
+import { addUtcIsoDays } from '@/shared/lib/isoDate';
 import { collectUsCloseSnapshot } from './collectUsCloseSnapshot';
 import { collectUsPreopenSnapshot } from './collectUsPreopenSnapshot';
 import { coreMarketWrapComposer } from './coreMarketWrapComposer';
@@ -59,6 +61,9 @@ import type { MarketReportDeps } from './runMarketReport';
 /** 일반 뉴스 적재 때 한 번에 AI로 보강할 기사 수(plan §3: `analyzeLimit: 8`). */
 const INGEST_ANALYZE_LIMIT = 8;
 
+/** 발표일 시가 갭을 읽는 일봉 창(일). 연휴가 끼어도 발표일 직전 거래일 봉이 들어온다. */
+const OPEN_GAP_LOOKBACK_DAYS = 7;
+
 /** 제목 번역자. 카탈로그 키 타입은 next-intl이 정하고 제목 함수는 같은 키 집합을 좁은 시그니처로 받는다. */
 async function titleTranslator(): Promise<ArticleTitleTranslator> {
     const t = await getTranslations({
@@ -69,8 +74,9 @@ async function titleTranslator(): Promise<ArticleTitleTranslator> {
 }
 
 /**
- * 실적 반응 시세 출처. 마감 글은 모든 실적 종목의 정규장 등락률(마감 뒤 시세만)과 마감 뒤 애프터마켓 시세가 있는 종목의 시간외
- * 등락률을, 장 시작 전 글은 프리마켓 등락률을 읽는다. 발표 시점(장전·장후)은 묻지 않는다. 확장 시세는 표시 전용이라 이 파일(가드가 허용한 조립 지점)에서만 꽂는다.
+ * 실적 반응 시세 출처. 마감 글은 정규장 등락률(마감 뒤 시세만)과 마감 뒤 애프터마켓 시세의 시간외 등락률을, 장 시작 전 글은
+ * 프리마켓 등락률을 읽는다. 어느 값이 반응인지는 발표 시점이 정한다(`loadEarningsOutcomes`). 시점 힌트가 비면 발표일 시가 갭을
+ * 일봉에서 읽어 시점을 가린다. 확장 시세는 표시 전용이라 이 파일(가드가 허용한 조립 지점)에서만 꽂는다.
  */
 function earningsReaders(
     provider: MarketDataProvider,
@@ -93,6 +99,15 @@ function earningsReaders(
                 ])
             );
         },
+        openGapPct: async (symbol, date) =>
+            openGapPctOnDate(
+                await provider.getBars({
+                    symbol,
+                    timeframe: '1Day',
+                    from: `${addUtcIsoDays(date, -OPEN_GAP_LOOKBACK_DAYS)}T00:00:00Z`,
+                }),
+                date
+            ),
     };
 }
 
@@ -142,6 +157,8 @@ export function createMarketReportDeps(): MarketReportDeps {
                     readLatestMarketNewsDigest('general', DEFAULT_LOCALE),
                 listGeneralNews: () =>
                     getMarketNewsList(CATEGORY_CONFIG.general.sentinel),
+                listKrNews: () =>
+                    getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
                 readMacroNearest: (instrument, at, toleranceMin) =>
                     macroRepository.readNearest(instrument, at, toleranceMin),
                 readExpectations: now =>
@@ -210,6 +227,8 @@ export function createMarketReportDeps(): MarketReportDeps {
                               getMarketNewsList(
                                   CATEGORY_CONFIG.general.sentinel
                               ),
+                          listKrNews: () =>
+                              getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
                           readExpectations: now =>
                               assembleExpectationsDisplay(
                                   liveExpectationsSource,

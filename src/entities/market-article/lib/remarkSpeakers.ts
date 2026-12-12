@@ -33,8 +33,12 @@ export interface RemarkSpeaker {
     ambiguous: boolean;
 }
 
+/**
+ * 연준 문맥어. 제목에 `Fed`가 없어도 금리 결정 낱말(`Warsh Calms Markets After Hawkish Dots`)이면 연준 인사로 본다. 동명이인은
+ * 별칭 쪽(`AMBIGUOUS_FED_FULL_NAMES`)이 가린다.
+ */
 const FED_CONTEXT =
-    /\b(fed|fomc|federal reserve)\b|연준|연방준비|연방공개시장|FOMC/i;
+    /\b(fed|fomc|federal reserve|rate (?:hikes?|cuts?|decisions?)|dot plot|dots|hawkish|dovish|monetary policy)\b|연준|연방준비|연방공개시장|FOMC|금리|점도표|통화정책/i;
 
 /**
  * 직함 한글 접두·접미. 한 글자 성(`바`, `쿡`)을 일반 낱말과 가르려고 연준 직함을 붙인 꼴만 별칭으로 본다. `위원회`는 직함이
@@ -132,14 +136,26 @@ const BESSENT: RemarkSpeaker = {
     ambiguous: false,
 };
 
+/**
+ * 현직 한국은행 총재 이름. **총재가 바뀌면 이 값 하나만 고친다**(취임 후 한은 총재 기사 제목에서 확인: 네이버 뉴스 검색 "한은 총재").
+ * 직함 별칭(`한은 총재`)이 이름 없는 기사를 잡고, 이름 별칭이 직함을 안 붙인 기사(`신현송 "…"`)를 잡는다. 전임 총재 이름은 별칭에
+ * 두지 않는다 — 옛 이름이 기사에 나오면 대개 "당시 총재"를 되짚는 문맥이라 현직 발언이 아니다.
+ */
+export const BOK_GOVERNOR_NAME_KO = '신현송';
+
 const BOK_GOVERNOR: RemarkSpeaker = {
     key: 'bok-governor',
     nameKo: '한국은행 총재',
     role: '한국은행 총재',
-    aliases: [/한은\s*총재|한국은행\s*총재|이창용/, /bank of korea governor/i],
+    aliases: [
+        /한은\s*총재|한국은행\s*총재/,
+        new RegExp(BOK_GOVERNOR_NAME_KO),
+        /bank of korea governor|\bBOK governor\b|shin hyun[- ]?song/i,
+    ],
     context: null,
     aliasInTitle: false,
-    exclude: null,
+    // `당시 한은 총재`, `전 한은 총재`: 지금 총재가 아닌 사람을 가리키는 말이다.
+    exclude: /(?:당시|전|前)\s*(?:한은|한국은행)\s*총재/,
     ambiguous: false,
 };
 

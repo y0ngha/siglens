@@ -1410,6 +1410,57 @@ describe('collectUsCloseSnapshot: 실적 결과·발언 요지', () => {
         expect(speakers).toEqual(['월러']);
     });
 
+    it('한국어 네이버 뉴스의 연준 의장 발언도 발언 요지에 싣고 missing에는 영향이 없다', async () => {
+        const naver = newsRow(9, {
+            source: 'Naver News',
+            titleEn:
+                '워시 연준 의장 "주가 등락에 집중하지 않아"…월가 기대 약화',
+            titleKo:
+                '워시 연준 의장 "주가 등락에 집중하지 않아"…월가 기대 약화',
+            summaryKo: null,
+            publishedAt: '2026-12-09T18:00:00Z',
+            url: 'https://www.polinews.co.kr/news/articleView.html?idxno=1',
+            symbol: '__NEWS_KR__',
+        });
+        const listKrNews = vi.fn().mockResolvedValue([naver]);
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ listKrNews })
+        );
+
+        const remark =
+            snapshot.schemaVersion === 3 ? snapshot.remarks?.[0] : undefined;
+        expect(remark?.speaker).toBe('워시');
+        expect(remark?.items.map(item => item.outlet)).toEqual(['폴리뉴스']);
+        expect(snapshot.missing).toEqual([]);
+        // 발언 기사는 글의 기사 목록에 이어 붙고 `sourceId`가 그 id다.
+        expect(
+            snapshot.news.find(item => item.id === remark?.items[0].sourceId)
+                ?.url
+        ).toBe(naver.url);
+    });
+
+    it('한국어 뉴스 읽기가 주입되지 않았으면 읽지 않고 오류도 남기지 않는다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await collectUsCloseSnapshot(INPUT, makeDeps());
+
+        expect(error).not.toHaveBeenCalled();
+        error.mockRestore();
+    });
+
+    it('한국어 뉴스를 못 읽어도 글은 계속되고 missing에 적지 않는다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ listKrNews: vi.fn().mockRejectedValue(new Error('db')) })
+        );
+
+        expect(snapshot.missing).toEqual([]);
+        expect(error).toHaveBeenCalledTimes(1);
+        error.mockRestore();
+    });
+
     it('발언 기사가 없으면 remarks 필드가 없다', async () => {
         const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
 

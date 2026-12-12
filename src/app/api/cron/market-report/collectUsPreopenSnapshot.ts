@@ -147,6 +147,11 @@ export interface PreopenCollectDeps {
     /** 오늘(ET 날짜)의 주요 실적·배당락. 다음 거래일 일정과 같은 조회다. */
     loadScheduleCalendar(date: string): Promise<NextSessionCalendar>;
     listGeneralNews(): Promise<MarketNewsRow[]>;
+    /**
+     * 한국어 네이버 뉴스(`__NEWS_KR__`). 발언 요지 후보에만 더한다 — 미국 연준 의장·대통령 발언도 한국 매체 기사로 나온다. 글의
+     * 기사 목록(`news`)과 `missing`에는 영향이 없다. 없으면 일반 뉴스만 본다.
+     */
+    listKrNews?(): Promise<MarketNewsRow[]>;
     readExpectations(now: Date): Promise<ExpectationsDisplay>;
     /** 지금 활성인 공개 이슈. 꺼져 있으면 빈 배열이다(`MARKET_ISSUES_ENABLED`는 호출부가 본다). */
     readActiveIssues(now: Date): Promise<MarketIssueRecord[]>;
@@ -305,6 +310,7 @@ export async function collectUsPreopenSnapshot(
         previousCloseResult,
         activeIssuesResult,
         earningsResult,
+        krNewsResult,
     ] = await Promise.all([
         deps.getFuturesQuotes(
             PREOPEN_FUTURES.map(future => future.symbol),
@@ -350,6 +356,9 @@ export async function collectUsPreopenSnapshot(
                 now: input.now,
             });
         }),
+        optional<MarketNewsRow[]>('krNews', [], async () =>
+            deps.listKrNews === undefined ? [] : deps.listKrNews()
+        ),
     ]);
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
     const etDay = etDayOf(input.sessionDate);
@@ -431,7 +440,7 @@ export async function collectUsPreopenSnapshot(
         calendar: calendarResult.value.filter(event =>
             remarkDates.has(etDateOf(new Date(parseEventMs(event.date))))
         ),
-        rows: newsResult.value,
+        rows: [...newsResult.value, ...krNewsResult.value],
         window: { sinceMs, untilMs: input.now.getTime() },
         sources: newsSources,
     });

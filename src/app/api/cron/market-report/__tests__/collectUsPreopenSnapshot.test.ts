@@ -1103,6 +1103,52 @@ describe('collectUsPreopenSnapshot: 밤사이 실적·발언', () => {
         ]);
     });
 
+    it('한국어 네이버 뉴스의 연준 의장 발언도 발언 요지에 싣고 missing에는 영향이 없다', async () => {
+        const naver = newsRow(9, '2026-12-10T10:00:00Z', {
+            source: 'Naver News',
+            titleEn:
+                '워시 연준 의장 "주가 등락에 집중하지 않아"…월가 기대 약화',
+            titleKo:
+                '워시 연준 의장 "주가 등락에 집중하지 않아"…월가 기대 약화',
+            summaryKo: null,
+            url: 'https://www.polinews.co.kr/news/articleView.html?idxno=1',
+            symbol: '__NEWS_KR__',
+        });
+        const base = await collectUsPreopenSnapshot(INPUT, makeDeps());
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ listKrNews: vi.fn().mockResolvedValue([naver]) })
+        );
+
+        expect(snapshot.remarks?.map(remark => remark.speaker)).toEqual([
+            '워시',
+        ]);
+        expect(snapshot.missing).toEqual(base.missing);
+    });
+
+    it('한국어 뉴스 읽기가 주입되지 않았으면 읽지 않고 오류도 남기지 않는다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await collectUsPreopenSnapshot(INPUT, makeDeps());
+
+        expect(error).not.toHaveBeenCalled();
+        error.mockRestore();
+    });
+
+    it('한국어 뉴스를 못 읽어도 글은 계속되고 missing에 적지 않는다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const base = await collectUsPreopenSnapshot(INPUT, makeDeps());
+        error.mockClear();
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ listKrNews: vi.fn().mockRejectedValue(new Error('db')) })
+        );
+
+        expect(snapshot.missing).toEqual(base.missing);
+        expect(error).toHaveBeenCalledTimes(1);
+        error.mockRestore();
+    });
+
     it('이틀 전 일정의 연설 인물은 발언 대상이 아니고, 발언 기사가 없으면 필드가 없다', async () => {
         const snapshot = await collectUsPreopenSnapshot(
             INPUT,

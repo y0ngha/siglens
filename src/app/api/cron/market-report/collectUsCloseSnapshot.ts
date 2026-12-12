@@ -72,6 +72,11 @@ export interface CollectDeps {
     readDigest(): Promise<NewsAnalysisResponse | null>;
     listGeneralNews(): Promise<MarketNewsRow[]>;
     /**
+     * 한국어 네이버 뉴스(`__NEWS_KR__`). 발언 요지 후보에만 더한다 — 미국 연준 의장·대통령 발언도 한국 매체 기사로 나온다. 글의
+     * 기사 목록(`news`)과 `missing`에는 영향이 없다. 없으면 일반 뉴스만 본다.
+     */
+    listKrNews?(): Promise<MarketNewsRow[]>;
+    /**
      * `macro_snapshots`(15분 슬롯)에서 한 종목의 `at` 근처(±`toleranceMin`분) 가장 가까운 행. 마감 슬롯 값(나스닥 100·유가·
      * 천연가스·달러 인덱스·원/달러·비트코인)과 "전 거래일 같은 시각 대비"의 두 점이 여기서 온다. DB 오류는 던진다.
      */
@@ -307,6 +312,7 @@ export async function collectUsCloseSnapshot(
         expectationsResult,
         activeIssuesResult,
         earningsResult,
+        krNewsResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<MarketQuote | null>('gold', null, () =>
@@ -349,6 +355,9 @@ export async function collectUsCloseSnapshot(
                       now: input.now,
                       closeAtMs: input.closeAtMs,
                   })
+        ),
+        optional<MarketNewsRow[]>('krNews', [], async () =>
+            deps.listKrNews === undefined ? [] : deps.listKrNews()
         ),
     ]);
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
@@ -481,7 +490,7 @@ export async function collectUsCloseSnapshot(
                 etDateOf(new Date(parseEventMs(event.date))) ===
                 input.sessionDate
         ),
-        rows: news,
+        rows: [...news, ...krNewsResult.value],
         window: {
             sinceMs: etDayWallMs(etDay, 0),
             untilMs: input.now.getTime(),
