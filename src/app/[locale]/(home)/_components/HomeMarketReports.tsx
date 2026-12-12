@@ -53,59 +53,61 @@ export function HomeMarketReports({ locale, reports }: HomeMarketReportsProps) {
     };
 
     return (
-        <section
-            aria-labelledby={HEADING_ID}
-            className={cn(SURFACE_CARD, 'p-5 sm:p-6')}
-        >
-            <h2 id={HEADING_ID} className={HEADING_SECTION}>
-                {t('heading')}
-            </h2>
-            <div
-                className={cn(
-                    'mt-3 grid grid-cols-1 gap-6',
-                    halves.length > 1 && 'sm:grid-cols-2'
-                )}
+        <div className="page-container pt-8 sm:pt-10">
+            <section
+                aria-labelledby={HEADING_ID}
+                className={cn(SURFACE_CARD, 'p-5 sm:p-6')}
             >
-                {halves.map(({ market, items }) => (
-                    <div key={market}>
-                        <h3 className={LABEL_KO}>{marketLabel[market]}</h3>
-                        <ul className="mt-2">
-                            {items.map(item => (
-                                <li
-                                    key={`${item.market}:${item.kind}:${item.slug}`}
-                                    className="border-t border-secondary-700 first:border-t-0"
-                                >
-                                    <Link
-                                        href={marketDailyPathOf(item)}
-                                        prefetch={false}
-                                        className={ROW_LINK_CLASSES}
+                <h2 id={HEADING_ID} className={HEADING_SECTION}>
+                    {t('heading')}
+                </h2>
+                <div
+                    className={cn(
+                        'mt-3 grid grid-cols-1 gap-6',
+                        halves.length > 1 && 'sm:grid-cols-2'
+                    )}
+                >
+                    {halves.map(({ market, items }) => (
+                        <div key={market}>
+                            <h3 className={LABEL_KO}>{marketLabel[market]}</h3>
+                            <ul className="mt-2">
+                                {items.map(item => (
+                                    <li
+                                        key={`${item.market}:${item.kind}:${item.slug}`}
+                                        className="border-t border-secondary-700 first:border-t-0"
                                     >
-                                        <span className="min-w-0 flex-1">
-                                            <span
-                                                lang="ko"
-                                                className="block text-sm font-medium text-secondary-100"
-                                            >
-                                                {item.title}
+                                        <Link
+                                            href={marketDailyPathOf(item)}
+                                            prefetch={false}
+                                            className={ROW_LINK_CLASSES}
+                                        >
+                                            <span className="min-w-0 flex-1">
+                                                <span
+                                                    lang="ko"
+                                                    className="block text-sm font-medium text-secondary-100"
+                                                >
+                                                    {item.title}
+                                                </span>
+                                                <span className="mt-0.5 block text-xs text-secondary-400">
+                                                    {caption(item)}
+                                                </span>
                                             </span>
-                                            <span className="mt-0.5 block text-xs text-secondary-400">
-                                                {caption(item)}
-                                            </span>
-                                        </span>
-                                        <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                ))}
-            </div>
-            <Link
-                href={MARKET_DAILY_PATH}
-                prefetch={false}
-                className={cn(LINK_ACTION, 'mt-3')}
-            >
-                {t('viewAll')} <span aria-hidden="true">→</span>
-            </Link>
-        </section>
+                                            <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                </div>
+                <Link
+                    href={MARKET_DAILY_PATH}
+                    prefetch={false}
+                    className={cn(LINK_ACTION, 'mt-3')}
+                >
+                    {t('viewAll')} <span aria-hidden="true">→</span>
+                </Link>
+            </section>
+        </div>
     );
 }

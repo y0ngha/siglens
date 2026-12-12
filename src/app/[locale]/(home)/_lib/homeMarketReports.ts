@@ -12,10 +12,11 @@ export function selectRecentSessionReports(
     items: readonly MarketArticleListItem[]
 ): MarketArticleListItem[] {
     const published = items.filter(item => item.status === 'published');
-    const sessions = new Set<string>();
-    for (const { sessionDate } of published) {
-        if (sessions.size >= HOME_REPORT_SESSION_LIMIT) break;
-        sessions.add(sessionDate);
-    }
+    const sessions = new Set(
+        [...new Set(published.map(item => item.sessionDate))].slice(
+            0,
+            HOME_REPORT_SESSION_LIMIT
+        )
+    );
     return published.filter(item => sessions.has(item.sessionDate));
 }

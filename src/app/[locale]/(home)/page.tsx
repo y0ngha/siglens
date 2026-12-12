@@ -228,17 +228,9 @@ export default async function Home({ params }: HomeRouteProps) {
                         </div>
                     </div>
                 </section>
-                {/* 시황 — 오늘의 시장(수치) 다음에 읽을 거리(글)로 이어진다. 시장별 최근 세션 글이 있을 때만 그린다(둘 다 없으면 구역 없음).
+                {/* 시황 — 오늘의 시장(수치) 다음에 읽을 거리(글)로 이어진다. 글이 없으면 컴포넌트가 아무것도 그리지 않는다.
                     서버 렌더 + 캐시 목록이라 늦게 나타나 아래를 밀지 않는다. */}
-                {(marketReports.us.length > 0 ||
-                    marketReports.kr.length > 0) && (
-                    <section className="page-container pt-8 sm:pt-10">
-                        <HomeMarketReports
-                            locale={locale}
-                            reports={marketReports}
-                        />
-                    </section>
-                )}
+                <HomeMarketReports locale={locale} reports={marketReports} />
                 <section className="page-container pt-8 sm:pt-10">
                     <HomeMethodBand
                         counts={skillCounts}
