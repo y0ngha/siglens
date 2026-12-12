@@ -53,6 +53,14 @@ describe('isBot 함수는', () => {
                 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)',
             ],
             [
+                'meta-webindexer',
+                'meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)',
+            ],
+            [
+                'Baiduspider-render',
+                'Mozilla/5.0 (compatible; Baiduspider-render/2.0; +http://www.baidu.com/search/spider.html)',
+            ],
+            [
                 'Yeti (네이버)',
                 'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)',
             ],

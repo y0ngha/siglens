@@ -51,8 +51,11 @@ vi.mock('@/shared/api/getClientIp', () => ({
     getClientIp: vi.fn().mockResolvedValue('203.0.113.1'),
 }));
 // 크롤러 DNS 검증 — 기본은 미검증(평소 한도). 검증 자체는 `verifiedCrawler.test.ts`가 본다.
+// `claimedCrawler`의 기본값은 "검색 크롤러를 주장함"이다 — 그래서 아래에서 `isBot`만 켠 케이스는
+// 검색 색인 봇(Googlebot 등)을 뜻한다. 검색 크롤러를 주장하지 않는 봇은 `null`로 따로 단언한다.
 vi.mock('@/shared/api/verifiedCrawler', () => ({
     isVerifiedCrawler: vi.fn().mockResolvedValue(false),
+    claimedCrawler: vi.fn().mockReturnValue({ name: 'googlebot' }),
 }));
 
 vi.mock('@/entities/auth/server/getCurrentUser', () => ({
@@ -332,7 +335,10 @@ import { isBot } from '@/shared/api/isBot';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { QUOTE_LOOKUP_TIMEOUT_MS } from '@/shared/api/market/quoteTimeout';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
-import { isVerifiedCrawler } from '@/shared/api/verifiedCrawler';
+import {
+    claimedCrawler,
+    isVerifiedCrawler,
+} from '@/shared/api/verifiedCrawler';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import {
     resolveTierAndByok,
@@ -436,6 +442,9 @@ describe('POST /api/analysis/stream', () => {
         // isE2E/isBot이 다음 테스트로 새는 걸 막기 위해 기본값을 매번 되돌린다.
         vi.mocked(isE2E).mockReturnValue(false);
         vi.mocked(isBot).mockReturnValue(false);
+        vi.mocked(claimedCrawler).mockReturnValue({
+            name: 'googlebot',
+        } as never);
         vi.mocked(resolveTierOnly).mockResolvedValue('free' as never);
         vi.mocked(getCurrentUser).mockResolvedValue(null);
         vi.mocked(e2eCachedTechnical).mockReturnValue({
@@ -1938,6 +1947,89 @@ describe('POST /api/analysis/stream', () => {
                 expect.any(AbortSignal),
                 true
             );
+        });
+    });
+
+    /**
+     * 검색 크롤러를 주장하지 않는 봇(meta-webindexer·Applebot·스크립트 클라이언트 등)은 캐시만 읽는다
+     * (2026-12 비용 점검 — `_lib/nonSearchBotCacheOnly.ts`). 검색 크롤러를 주장하는 봇은 위
+     * `skipEnqueueIfMiss` describe가 보듯 종전대로 생성한다.
+     */
+    describe('검색 크롤러가 아닌 봇 — 캐시 전용으로 바뀐다', () => {
+        beforeEach(() => {
+            vi.mocked(isBot).mockReturnValue(true);
+            vi.mocked(claimedCrawler).mockReturnValue(null);
+            vi.mocked(runAnalysis).mockResolvedValue({
+                status: 'miss_no_trigger' as const,
+            } as never);
+        });
+
+        it('technical: 본문에 cacheOnly가 없어도 skipEnqueueIfMiss: true를 전달한다', async () => {
+            const response = await POST(makeRequest());
+            await collectSseEvents(response);
+
+            const call = vi
+                .mocked(runAnalysis)
+                .mock.calls.find(c => c[0] === 'AAPL');
+            const opts = call?.[5] as Record<string, unknown> | undefined;
+            expect(opts?.skipEnqueueIfMiss).toBe(true);
+        });
+
+        it('technical: reanalyze: true를 보내도 재분석 쿨다운을 잡지 않는다', async () => {
+            const parsed = JSON.parse(TECHNICAL_BODY) as {
+                params: Record<string, unknown>;
+            };
+            const body = JSON.stringify({
+                ...parsed,
+                params: { ...parsed.params, reanalyze: true },
+            });
+
+            const response = await POST(makeRequest(undefined, body));
+            await collectSseEvents(response);
+
+            expect(
+                vi.mocked(tryAcquireReanalyzeCooldown)
+            ).not.toHaveBeenCalled();
+        });
+
+        it('DISPATCH(fundamental): 액션 마지막 인자(cacheOnly)로 true를 넘긴다', async () => {
+            vi.mocked(runFundamentalAnalysisAction).mockResolvedValue({
+                status: 'miss_no_trigger',
+            } as never);
+            const body = JSON.stringify({
+                type: 'fundamental',
+                params: {
+                    symbol: 'PCLOF',
+                    modelId: 'gemini-3.5-flash-lite',
+                },
+            });
+
+            const response = await POST(makeRequest(undefined, body));
+            await collectSseEvents(response);
+
+            expect(
+                vi.mocked(runFundamentalAnalysisAction)
+            ).toHaveBeenCalledWith(
+                'PCLOF',
+                'gemini-3.5-flash-lite',
+                'ko',
+                undefined,
+                expect.any(AbortSignal),
+                true
+            );
+        });
+
+        it('사람(isBot=false)이면 claimedCrawler와 무관하게 생성 경로(skipEnqueueIfMiss: false)다', async () => {
+            vi.mocked(isBot).mockReturnValue(false);
+
+            const response = await POST(makeRequest());
+            await collectSseEvents(response);
+
+            const call = vi
+                .mocked(runAnalysis)
+                .mock.calls.find(c => c[0] === 'AAPL');
+            const opts = call?.[5] as Record<string, unknown> | undefined;
+            expect(opts?.skipEnqueueIfMiss).toBe(false);
         });
     });
 
