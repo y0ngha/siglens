@@ -1,5 +1,15 @@
 # Changelog
 
+# [0.133.0](https://github.com/y0ngha/siglens/compare/v0.132.0...v0.133.0) (2026-12-12)
+
+### Bug Fixes
+
+* 실적 시점을 알 때만 그 세션 반응을 붙이고 발언은 화자가 주어인 기사만 고른다 ([#1628](https://github.com/y0ngha/siglens/issues/1628)) ([795657a](https://github.com/y0ngha/siglens/commit/795657a6e4987043251055cf88b5fc0fe1465b37))
+
+### Features
+
+* 메인 시황에 세션마다 장 시작 전·장 마감 글을 모두 싣고 종목 레이더를 메뉴로 옮긴다 ([#1627](https://github.com/y0ngha/siglens/issues/1627)) ([f221906](https://github.com/y0ngha/siglens/commit/f221906bb20f3b12cd6aa87e9868617d4796cdcb))
+
 # [0.132.0](https://github.com/y0ngha/siglens/compare/v0.131.1...v0.132.0) (2026-12-12)
 
 ### Features
