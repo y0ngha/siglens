@@ -63,6 +63,20 @@ describe('MobileNavLink', () => {
         expect(link).toHaveAccessibleName('레이더 (새 탭)');
     });
 
+    it('외부 링크라도 안내 문구를 받지 않으면 스크린리더용 꼬리를 그리지 않는다', () => {
+        const { container } = render(
+            <MobileNavLink
+                href="https://example.com"
+                label="레이더"
+                active={false}
+                external
+                onNavigate={vi.fn()}
+            />
+        );
+
+        expect(container.querySelector('.sr-only')).toBeNull();
+    });
+
     it('내부 링크에는 새 탭 안내가 붙지 않는다', () => {
         render(
             <MobileNavLink
