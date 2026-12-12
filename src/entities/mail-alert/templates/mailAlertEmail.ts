@@ -517,6 +517,12 @@ function multilineHtml(text: string): string {
     return text.split('\n').map(escapeHtml).join('<br />');
 }
 
+/** 실적·발언 블록의 한 묶음: `head`(인물 이름, 없으면 `null`) 아래 줄 하나. */
+interface OutcomeGroup {
+    head: string | null;
+    line: string;
+}
+
 /**
  * 아침 시장 요약 섹션. 제목 줄은 글 제목(링크), 요약 문단(없으면 "표만 실었어요"), 지수·금리·금 표, 다음 거래일
  * 일정, 글 링크 순이다. 표의 등락률은 부호를 글자로 적고 색은 보조다.
@@ -556,6 +562,51 @@ function marketWrapBlock(
         text: t('marketWrapIssueLine', { v0: issue.title }),
         url: buildMailAlertMarketWrapUrl(siteUrl, marketIssuePath(issue.slug)),
     }));
+    // 그날 나온 실적·발언은 코드가 모은 값만 싣는다(모델 글이 아니다). 비어 있으면 블록 자체를 싣지 않는다.
+    // 발언은 인물 줄 아래에 `<매체>: <요약>`으로 싣는다(기사를 전하는 줄이라 인물 이름이 요약과 겹쳐 반복되지 않는다).
+    const earningsGroups: OutcomeGroup[] = item.earnings.map(row => ({
+        head: null,
+        line: t('marketWrapEarningsLine', { v0: row.label, v1: row.detail }),
+    }));
+    const remarkGroups: OutcomeGroup[] = item.remarks.map(row => ({
+        head: row.speaker,
+        line: t('marketWrapRemarkLine', { v0: row.outlet, v1: row.summary }),
+    }));
+    const outcomeHtml = (
+        heading: string,
+        groups: readonly OutcomeGroup[]
+    ): string =>
+        groups.length === 0
+            ? ''
+            : `<p style="font-size:13px;line-height:1.6;margin:0 0 12px;color:${COLORS.body};"><span style="font-weight:600;">${escapeHtml(heading)}</span><br />${groups
+                  .flatMap(group => [
+                      ...(group.head === null
+                          ? []
+                          : [
+                                `<span style="color:${COLORS.heading};">${escapeHtml(group.head)}</span>`,
+                            ]),
+                      escapeHtml(group.line),
+                  ])
+                  .join('<br />')}</p>`;
+    // 글 텍스트 파트는 블록마다 앞에 빈 줄을 두고, 마지막 블록 뒤에도 한 줄 비워 아래 지수 목록과 이어지지 않게 한다.
+    const outcomeText = (
+        heading: string,
+        groups: readonly OutcomeGroup[]
+    ): string[] =>
+        groups.length === 0
+            ? []
+            : [
+                  '',
+                  heading,
+                  ...groups.flatMap(group => [
+                      ...(group.head === null ? [] : [group.head]),
+                      `- ${group.line}`,
+                  ]),
+              ];
+    const outcomeTextLines = [
+        ...outcomeText(t('marketWrapEarningsHeading'), earningsGroups),
+        ...outcomeText(t('marketWrapRemarksHeading'), remarkGroups),
+    ];
     const cell = 'padding:4px 0;font-size:14px;line-height:1.5;';
     const tableHtml =
         tableRows.length === 0
@@ -584,6 +635,8 @@ ${tableRows
         `<p style="font-size:13px;color:${COLORS.muted};margin:0 0 4px;">${escapeHtml(session)}</p>`,
         `<p style="font-size:15px;line-height:1.5;margin:0 0 8px;">${linked(item.title, url, `color:${COLORS.link};font-weight:600;text-decoration:none;`)}</p>`,
         `<p style="font-size:14px;line-height:1.7;margin:0 0 12px;color:${COLORS.body};">${multilineHtml(summary)}</p>`,
+        outcomeHtml(t('marketWrapEarningsHeading'), earningsGroups),
+        outcomeHtml(t('marketWrapRemarksHeading'), remarkGroups),
         tableHtml,
         expectationHtml,
         issuesHtml,
@@ -596,6 +649,7 @@ ${tableRows
         session,
         item.title,
         ...summary.split('\n'),
+        ...(outcomeTextLines.length === 0 ? [] : [...outcomeTextLines, '']),
         ...tableRows.map(
             row =>
                 `- ${row.label} ${row.value}${row.change === null ? '' : ` (${row.change})`}`

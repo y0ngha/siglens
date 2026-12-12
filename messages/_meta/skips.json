@@ -1003,85 +1003,85 @@
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 121,
+        "line": 127,
         "reason": "catalog-backed-data",
         "text": "의장"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 122,
+        "line": 128,
         "reason": "catalog-backed-data",
         "text": "부의장"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 123,
+        "line": 129,
         "reason": "catalog-backed-data",
         "text": "감독 담당 부의장"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 124,
+        "line": 130,
         "reason": "catalog-backed-data",
         "text": "이사"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 128,
+        "line": 134,
         "reason": "catalog-backed-data",
         "text": "연설"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 129,
+        "line": 135,
         "reason": "catalog-backed-data",
         "text": "연설"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 130,
+        "line": 136,
         "reason": "catalog-backed-data",
         "text": "연설"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 131,
+        "line": 137,
         "reason": "catalog-backed-data",
         "text": "발언"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 132,
+        "line": 138,
         "reason": "catalog-backed-data",
         "text": "증언"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 133,
+        "line": 139,
         "reason": "catalog-backed-data",
         "text": "기자회견"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 134,
+        "line": 140,
         "reason": "catalog-backed-data",
         "text": "인터뷰"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 153,
+        "line": 159,
         "reason": "catalog-backed-data",
         "text": "`연준${roleKo} ${FED_SPEAKER_KO[speaker]} ${FED_EVENT_KO[event]}`"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 185,
+        "line": 191,
         "reason": "catalog-backed-data",
         "text": "`${MONTH_INDEX[token]}월`"
     },
     {
         "file": "src/entities/economy/lib/indicatorNameKo.ts",
-        "line": 189,
+        "line": 195,
         "reason": "catalog-backed-data",
         "text": "`${quarter[1]}분기`"
     },

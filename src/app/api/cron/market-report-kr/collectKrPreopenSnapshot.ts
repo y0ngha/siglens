@@ -1,5 +1,6 @@
 import type { MarketQuote } from '@y0ngha/siglens-core';
 import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
+import { KR_FIXED_SPEAKERS } from '@/entities/market-article/lib/remarkSpeakers';
 import type {
     KrInvestorFlowRow,
     KrPreopenSnapshotV1,
@@ -18,6 +19,7 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import { buildSnapshotActiveIssues } from '../market-report/buildSnapshotActiveIssues';
+import { buildSnapshotRemarks } from '../market-report/buildSnapshotRemarks';
 import {
     NOTABLE_IMPACTS,
     labelIf,
@@ -54,6 +56,8 @@ export interface KrPreopenCollectDeps {
     findPreviousClose(
         sessionDate: string
     ): Promise<SnapshotPreviousClose | null>;
+    /** 미국 일반 뉴스(밤사이 연준·대통령 발언 기사). 한국 글의 발언 요지 후보에 더한다. 없으면(생략) 한국 뉴스만 본다. */
+    listGlobalNews?(): Promise<MarketNewsRow[]>;
 }
 
 export interface KrPreopenCollectInput {
@@ -105,6 +109,7 @@ export async function collectKrPreopenSnapshot(
         flowsResult,
         futuresResult,
         activeIssuesResult,
+        globalNewsResult,
     ] = await Promise.all([
         optional<MarketQuote | null>('fx', null, () => deps.getFxQuote()),
         optional<EconomicCalendarEventWithAnalysis[]>('economic', [], () =>
@@ -125,6 +130,10 @@ export async function collectKrPreopenSnapshot(
         ),
         optional<MarketIssueRecord[]>('activeIssues', [], () =>
             deps.readActiveIssues(input.now)
+        ),
+        optional<MarketNewsRow[]>('globalNews', [], async () =>
+            // Stryker disable next-line ConditionalExpression: 결과가 같음 — `listGlobalNews`가 없을 때 호출하면 던지지만 `optional`이 빈 목록으로 받고 `globalNews`는 `missing`에 오르지 않는 선택 재료라 같은 스냅샷이 나온다
+            deps.listGlobalNews === undefined ? [] : deps.listGlobalNews()
         ),
     ]);
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
@@ -165,11 +174,19 @@ export async function collectKrPreopenSnapshot(
 
     const previousCloseMs =
         Date.parse(`${previousDate}T00:00:00+09:00`) + KRX_CLOSE_MS_OFFSET;
-    const sources = toSources(
+    const newsSources = toSources(
         newsResult.value,
         previousCloseMs,
         input.now.getTime()
     );
+    // 밤사이 발언 요지: 전 거래일 마감 뒤부터 지금까지.
+    const { sources, remarks } = buildSnapshotRemarks({
+        fixedSpeakers: KR_FIXED_SPEAKERS,
+        calendar: [],
+        rows: [...newsResult.value, ...globalNewsResult.value],
+        window: { sinceMs: previousCloseMs, untilMs: input.now.getTime() },
+        sources: newsSources,
+    });
     // 읽기가 실패하면 `optional`이 빈 값을 내므로 아래 `labelIf`의 빈 값 판정이 실패 이름도 함께 낸다(`...Result.missing`과 같은 이름).
     const missing = [
         ...new Set([
@@ -184,7 +201,7 @@ export async function collectKrPreopenSnapshot(
             ...labelIf(fx.length === 0, 'fx'),
             ...labelIf(usOvernight === null, 'usOvernight'),
             ...labelIf(calendarResult.value.length === 0, 'economic'),
-            ...labelIf(sources.length === 0, 'news'),
+            ...labelIf(newsSources.length === 0, 'news'),
         ]),
     ].toSorted();
 
@@ -199,6 +216,7 @@ export async function collectKrPreopenSnapshot(
         ...(investorFlows.length === 0 ? {} : { investorFlows }),
         ...(futures.length === 0 ? {} : { futures }),
         ...(activeIssues.length === 0 ? {} : { activeIssues }),
+        ...(remarks.length === 0 ? {} : { remarks }),
         today: {
             date: input.sessionDate,
             economic: todayRaw.map(event => toCalendarRow(event, labels)),

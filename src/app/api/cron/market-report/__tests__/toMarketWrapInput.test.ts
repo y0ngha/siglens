@@ -1,6 +1,7 @@
 import {
     buildUsCloseSnapshot,
     buildUsCloseSnapshotV2,
+    buildUsCloseSnapshotV3,
 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import ko from '../../../../../../messages/ko.json';
 import { dateLabelOf, toMarketWrapInput } from '../toMarketWrapInput';
@@ -550,5 +551,89 @@ describe('toMarketWrapInput: 결측 항목', () => {
         );
 
         expect(input.missing).toEqual(['economic', 'indices']);
+    });
+});
+
+const OUTCOME = {
+    symbol: 'ORCL',
+    nameKo: '오라클',
+    timing: 'amc' as const,
+    epsActual: 1.23,
+    epsEstimated: 1.1,
+    revenueActual: 12_300_000_000,
+    revenueEstimated: 12_000_000_000,
+    reaction: { session: 'after-hours' as const, changePct: 3.2 },
+};
+const OUTCOME_DETAIL =
+    '장후 발표, 주당순이익 1.23달러(예상 1.10달러), 매출 123억 달러(예상 120억 달러), 시간외 +3.20%';
+const REMARK = {
+    speaker: '월러',
+    role: '연준 인사',
+    event: null,
+    items: [
+        { summary: '금리를 말했어요.', outlet: 'Reuters', sourceId: 'news-1' },
+    ],
+};
+
+describe('toMarketWrapInput: 실적 결과·발언 요지', () => {
+    it('v3 스냅샷의 실적과 발언을 core 입력으로 옮긴다', () => {
+        const input = toMarketWrapInput(
+            buildUsCloseSnapshotV3({
+                todayEarnings: [OUTCOME],
+                remarks: [REMARK],
+            })
+        );
+
+        expect(input.todayEarnings).toEqual([
+            { label: '오라클(ORCL)', detail: OUTCOME_DETAIL },
+        ]);
+        expect(input.remarks).toEqual([REMARK]);
+    });
+
+    it('옛 스냅샷(v1·v2)과 필드 없는 v3는 두 필드가 입력에 없다', () => {
+        for (const snapshot of [
+            buildUsCloseSnapshot(),
+            buildUsCloseSnapshotV2(),
+            buildUsCloseSnapshotV3(),
+        ]) {
+            const input = toMarketWrapInput(snapshot);
+            expect('todayEarnings' in input).toBe(false);
+            expect('remarks' in input).toBe(false);
+        }
+    });
+
+    it('v3가 아닌 옛 스냅샷에 남은 실적·발언 필드는 입력에 싣지 않는다', () => {
+        const stale = Object.assign(buildUsCloseSnapshotV2(), {
+            todayEarnings: [OUTCOME],
+            remarks: [REMARK],
+        });
+
+        const input = toMarketWrapInput(stale);
+
+        expect('todayEarnings' in input).toBe(false);
+        expect('remarks' in input).toBe(false);
+    });
+
+    it('발언의 sourceId는 입력의 기사 id 안에 있다', () => {
+        const snapshot = buildUsCloseSnapshotV3({
+            remarks: [
+                {
+                    ...REMARK,
+                    items: [{ ...REMARK.items[0], sourceId: snapshot0Id() }],
+                },
+            ],
+        });
+        const input = toMarketWrapInput(snapshot);
+
+        const ids = new Set(input.articles.map(article => article.id));
+        expect(
+            input.remarks?.every(remark =>
+                remark.items.every(item => ids.has(item.sourceId))
+            )
+        ).toBe(true);
+
+        function snapshot0Id(): string {
+            return buildUsCloseSnapshotV3().news[0].id;
+        }
     });
 });

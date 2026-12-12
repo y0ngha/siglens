@@ -3,6 +3,7 @@ import type {
     NewsAnalysisResponse,
 } from '@y0ngha/siglens-core';
 import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
+import { KR_FIXED_SPEAKERS } from '@/entities/market-article/lib/remarkSpeakers';
 import type {
     CalendarRow,
     KrCloseSnapshotV1,
@@ -25,6 +26,7 @@ import {
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import { buildSnapshotActiveIssues } from '../market-report/buildSnapshotActiveIssues';
+import { buildSnapshotRemarks } from '../market-report/buildSnapshotRemarks';
 import {
     NOTABLE_IMPACTS,
     labelIf,
@@ -85,6 +87,11 @@ export interface KrCloseCollectDeps {
     readUsOvernight(sessionDate: string): Promise<SnapshotUsOvernight | null>;
     /** 지금 활성인 한국 공개 이슈. 한국 이슈 단계가 꺼져 있으면 빈 배열이다(호출부가 `MARKET_ISSUES_KR_ENABLED`를 본다). */
     readActiveIssues(now: Date): Promise<MarketIssueRecord[]>;
+    /**
+     * 미국 일반 뉴스(연준·대통령 발언 기사가 여기 있다). 한국 글의 발언 요지가 한국 뉴스와 함께 후보로 본다. 읽기 실패는 던져도
+     * 된다 — 미국 발언만 빠진다. 없으면(생략) 한국 뉴스만 본다.
+     */
+    listGlobalNews?(): Promise<MarketNewsRow[]>;
 }
 
 export interface KrCloseCollectInput {
@@ -148,6 +155,7 @@ export async function collectKrCloseSnapshot(
         flowsResult,
         futuresResult,
         activeIssuesResult,
+        globalNewsResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<EconomicCalendarEventWithAnalysis[]>('economic', [], () =>
@@ -171,6 +179,10 @@ export async function collectKrCloseSnapshot(
         ),
         optional<MarketIssueRecord[]>('activeIssues', [], () =>
             deps.readActiveIssues(input.now)
+        ),
+        optional<MarketNewsRow[]>('globalNews', [], async () =>
+            // Stryker disable next-line ConditionalExpression: 결과가 같음 — `listGlobalNews`가 없을 때 호출하면 던지지만 `optional`이 빈 목록으로 받고 `globalNews`는 `missing`에 오르지 않는 선택 재료라 같은 스냅샷이 나온다
+            deps.listGlobalNews === undefined ? [] : deps.listGlobalNews()
         ),
     ]);
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
@@ -228,11 +240,22 @@ export async function collectKrCloseSnapshot(
     const previousDate = previousKrTradingDate(input.sessionDate);
     const previousCloseMs =
         Date.parse(`${previousDate}T00:00:00+09:00`) + KRX_CLOSE_MS_OFFSET;
-    const sources = toSources(
+    const newsSources = toSources(
         newsResult.value,
         previousCloseMs,
         input.now.getTime()
     );
+    // 발언 요지: 그날 00:00 KST부터 지금까지. 미국 연준·대통령 기사는 미국 뉴스 쪽에 있다.
+    const { sources, remarks } = buildSnapshotRemarks({
+        fixedSpeakers: KR_FIXED_SPEAKERS,
+        calendar: [],
+        rows: [...newsResult.value, ...globalNewsResult.value],
+        window: {
+            sinceMs: Date.parse(`${input.sessionDate}T00:00:00+09:00`),
+            untilMs: input.now.getTime(),
+        },
+        sources: newsSources,
+    });
 
     const usOvernight = overnightResult.value;
     const investorFlows: KrInvestorFlowRow[] = toInvestorFlowRows(
@@ -261,7 +284,7 @@ export async function collectKrCloseSnapshot(
             ...labelIf(fx.length === 0, 'fx'),
             ...labelIf(usOvernight === null, 'usOvernight'),
             ...labelIf(calendar.length === 0, 'economic'),
-            ...labelIf(sources.length === 0, 'news'),
+            ...labelIf(newsSources.length === 0, 'news'),
         ]),
     ].toSorted();
 
@@ -282,6 +305,7 @@ export async function collectKrCloseSnapshot(
         ...(investorFlows.length === 0 ? {} : { investorFlows }),
         ...(futures.length === 0 ? {} : { futures }),
         ...(activeIssues.length === 0 ? {} : { activeIssues }),
+        ...(remarks.length === 0 ? {} : { remarks }),
         releasedToday: toRows(releasedRaw),
         nextSession: { date: nextDate, economic: toRows(nextRaw) },
         briefing: afterCloseBriefing,

@@ -587,3 +587,63 @@ describe('toKrMarketPreopenInput', () => {
         });
     });
 });
+
+const REMARK = {
+    speaker: '월러',
+    role: '연준 인사',
+    event: null,
+    items: [
+        { summary: '금리를 말했어요.', outlet: 'Reuters', sourceId: 'news-1' },
+    ],
+};
+
+describe('한국 글 입력: 발언 요지', () => {
+    it('마감·장 시작 전 입력 모두 remarks를 옮기고 실적 필드는 없다', () => {
+        const close = toKrMarketWrapInput(
+            buildKrCloseSnapshot({ remarks: [REMARK] })
+        );
+        const preopen = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({ remarks: [REMARK] })
+        );
+
+        expect([close.remarks, preopen.remarks]).toEqual([[REMARK], [REMARK]]);
+        expect('todayEarnings' in close).toBe(false);
+        expect('todayEarnings' in preopen).toBe(false);
+    });
+
+    it('장 시작 전 입력만 발언 요약 앞에 기사 발행 시각(KST)을 붙인다', () => {
+        const stamped = {
+            ...REMARK,
+            items: [
+                {
+                    ...REMARK.items[0],
+                    publishedAt: '2026-12-11T07:40:00.000Z',
+                },
+            ],
+        };
+
+        const close = toKrMarketWrapInput(
+            buildKrCloseSnapshot({ remarks: [stamped] })
+        );
+        const preopen = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({ remarks: [stamped] })
+        );
+
+        expect([
+            close.remarks?.[0].items[0].summary,
+            preopen.remarks?.[0].items[0].summary,
+        ]).toEqual([
+            '금리를 말했어요.',
+            '12월 11일 16시 보도: 금리를 말했어요.',
+        ]);
+    });
+
+    it('없으면 필드가 없다', () => {
+        expect('remarks' in toKrMarketWrapInput(buildKrCloseSnapshot())).toBe(
+            false
+        );
+        expect(
+            'remarks' in toKrMarketPreopenInput(buildKrPreopenSnapshot())
+        ).toBe(false);
+    });
+});

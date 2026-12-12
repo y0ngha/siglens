@@ -392,3 +392,181 @@ describe('buildMarketWrapMailItem: 주요 이슈', () => {
         ]);
     });
 });
+
+const EARNINGS = [
+    {
+        symbol: 'ORCL',
+        nameKo: '오라클',
+        timing: 'amc' as const,
+        epsActual: 1.23,
+        epsEstimated: 1.1,
+        revenueActual: 12_300_000_000,
+        revenueEstimated: 12_000_000_000,
+        reaction: { session: 'after-hours' as const, changePct: 3.2 },
+    },
+    ...['AAPL', 'MSFT', 'NVDA'].map(symbol => ({
+        symbol,
+        nameKo: symbol,
+        timing: null,
+        epsActual: 2,
+        epsEstimated: null,
+        revenueActual: null,
+        revenueEstimated: null,
+        reaction: null,
+    })),
+];
+
+const REMARKS = ['월러', '트럼프', '파월'].map((speaker, index) => ({
+    speaker,
+    role: '연준 인사',
+    event: null,
+    items: [
+        {
+            summary: `${speaker}의 첫 문장이에요. 둘째 문장이에요.`,
+            outlet: 'Reuters',
+            sourceId: `news-${index + 1}`,
+        },
+        { summary: '두 번째 기사예요.', outlet: 'CNBC', sourceId: 'news-9' },
+    ],
+}));
+
+describe('buildMarketWrapMailItem: 실적 결과·발언', () => {
+    const withOutcomes = () =>
+        buildMarketWrapMailItem(
+            publishedArticle(
+                {},
+                buildUsCloseSnapshotV3({
+                    todayEarnings: EARNINGS,
+                    remarks: REMARKS,
+                })
+            )
+        );
+
+    it('실적은 앞 3건을 이름(코드)과 문장 재료로, 발언은 앞 2명의 첫 기사 첫 문장과 매체로 옮긴다', () => {
+        const item = withOutcomes();
+
+        expect({ earnings: item.earnings, remarks: item.remarks }).toEqual({
+            earnings: [
+                {
+                    label: '오라클 (ORCL)',
+                    detail: '장후 발표, 주당순이익 1.23달러(예상 1.10달러), 매출 123억 달러(예상 120억 달러), 시간외 +3.20%',
+                },
+                { label: 'AAPL', detail: '주당순이익 2.00달러' },
+                { label: 'MSFT', detail: '주당순이익 2.00달러' },
+            ],
+            remarks: [
+                {
+                    speaker: '월러',
+                    summary: '월러의 첫 문장이에요.',
+                    outlet: 'Reuters',
+                },
+                {
+                    speaker: '트럼프',
+                    summary: '트럼프의 첫 문장이에요.',
+                    outlet: 'Reuters',
+                },
+            ],
+        });
+    });
+
+    it('발언은 요약 첫 문장이 그 인물을 말하는 기사만 싣고, 없으면 그 인물 줄을 뺀다', () => {
+        const item = buildMarketWrapMailItem(
+            publishedArticle(
+                {},
+                buildUsCloseSnapshotV3({
+                    remarks: [
+                        {
+                            speaker: '트럼프',
+                            role: '미국 대통령',
+                            event: null,
+                            items: [
+                                {
+                                    summary: '비트코인이 올랐어요.',
+                                    outlet: 'KBS',
+                                    sourceId: 'news-1',
+                                },
+                                {
+                                    summary: '트럼프 대통령이 관세를 말했어요.',
+                                    outlet: 'Reuters',
+                                    sourceId: 'news-2',
+                                },
+                            ],
+                        },
+                        {
+                            speaker: '파월',
+                            role: '연준 의장',
+                            event: null,
+                            items: [
+                                {
+                                    summary: '시장이 올랐어요.',
+                                    outlet: 'CNBC',
+                                    sourceId: 'news-3',
+                                },
+                            ],
+                        },
+                    ],
+                })
+            )
+        );
+
+        expect(item.remarks).toEqual([
+            {
+                speaker: '트럼프',
+                summary: '트럼프 대통령이 관세를 말했어요.',
+                outlet: 'Reuters',
+            },
+        ]);
+    });
+
+    it('쓸 값이 하나도 없는 실적 줄은 뺀다', () => {
+        const empty = {
+            symbol: 'EMPT',
+            nameKo: '빈 회사',
+            timing: null,
+            epsActual: null,
+            epsEstimated: null,
+            revenueActual: null,
+            revenueEstimated: null,
+            reaction: null,
+        };
+
+        const item = buildMarketWrapMailItem(
+            publishedArticle(
+                {},
+                buildUsCloseSnapshotV3({
+                    todayEarnings: [empty, ...EARNINGS.slice(0, 1)],
+                })
+            )
+        );
+
+        expect(item.earnings.map(row => row.label)).toEqual(['오라클 (ORCL)']);
+    });
+
+    it('v3가 아닌 옛 스냅샷에 남은 실적·발언 필드는 싣지 않는다', () => {
+        const stale = Object.assign(buildUsCloseSnapshotV2(), {
+            todayEarnings: EARNINGS,
+            remarks: REMARKS,
+        });
+
+        const item = buildMarketWrapMailItem(publishedArticle({}, stale));
+
+        expect({ earnings: item.earnings, remarks: item.remarks }).toEqual({
+            earnings: [],
+            remarks: [],
+        });
+    });
+
+    it('옛 스냅샷(v1·v2)과 필드 없는 v3는 빈 배열이다', () => {
+        const items = [
+            publishedArticle({}, buildUsCloseSnapshotV3()),
+            publishedArticle({}, buildUsCloseSnapshotV2()),
+            publishedArticle(),
+        ].map(article => buildMarketWrapMailItem(article));
+
+        expect(items.map(item => [item.earnings, item.remarks])).toEqual([
+            [[], []],
+            [[], []],
+            [[], []],
+        ]);
+    });
+});

@@ -20,6 +20,7 @@ import {
 import { articleAssetLabel } from './macroAssets';
 import { toWrapActiveIssues } from './toWrapActiveIssues';
 import { toWrapExpectations } from './toWrapExpectations';
+import { toWrapEarnings, toWrapRemarks } from './toWrapOutcomes';
 
 export function formatLevel(value: number): string {
     return value.toLocaleString('en-US', {
@@ -197,6 +198,13 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
     const activeIssues = toWrapActiveIssues(
         snapshot.schemaVersion === 3 ? snapshot.activeIssues : undefined
     );
+    // 실적 결과·발언 요지는 v3의 선택 필드다(옛 행은 없다). 비면 필드째 생략한다.
+    const todayEarnings = toWrapEarnings(
+        snapshot.schemaVersion === 3 ? snapshot.todayEarnings : undefined
+    );
+    const remarks = toWrapRemarks(
+        snapshot.schemaVersion === 3 ? snapshot.remarks : undefined
+    );
     return {
         dateLabel: dateLabelOf(snapshot.sessionDate),
         earlyClose: snapshot.earlyClose,
@@ -259,6 +267,8 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
                   },
         ...(expectations === undefined ? {} : { expectations }),
         ...(activeIssues === undefined ? {} : { activeIssues }),
+        ...(todayEarnings === undefined ? {} : { todayEarnings }),
+        ...(remarks === undefined ? {} : { remarks }),
         missing: snapshot.missing.map(name => MISSING_NAME[name] ?? name),
         articles: snapshot.news.map(item => ({
             id: item.id,

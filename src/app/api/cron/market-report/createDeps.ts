@@ -1,10 +1,16 @@
 import 'server-only';
-import { getMarketSummary } from '@y0ngha/siglens-core';
+import {
+    getMarketSummary,
+    type MarketDataProvider,
+} from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
 import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
 import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorLabels';
 import { getFreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
-import { loadPremarketQuotes } from '@/entities/extended-hours/server/loadPremarketQuotes';
+import {
+    loadAfterHoursChangePct,
+    loadPremarketQuotes,
+} from '@/entities/extended-hours/server/loadPremarketQuotes';
 import { DrizzleMacroSnapshotRepository } from '@/entities/macro-snapshot/api/macroSnapshotRepository';
 import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import { revalidateMarketArticle } from '@/entities/market-article/api/marketArticleStaticCache';
@@ -14,7 +20,12 @@ import {
     buildPreopenTitle,
     type ArticleTitleTranslator,
 } from '@/entities/market-article/lib/buildArticleTitle';
+import {
+    loadEarningsOutcomes,
+    type EarningsReactionReaders,
+} from '@/entities/market-calendar/api/loadEarningsOutcomes';
 import { loadNextSessionCalendar } from '@/entities/market-calendar/api/loadNextSessionCalendar';
+import type { EarningsOutcomeRequest } from '@/entities/market-calendar/model';
 import { liveExpectationsSource } from '@/entities/market-expectations/api/liveExpectationsSource';
 import { assembleExpectationsDisplay } from '@/entities/market-expectations/lib/assembleExpectationsDisplay';
 import { DrizzleMarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
@@ -42,6 +53,7 @@ import { collectUsPreopenSnapshot } from './collectUsPreopenSnapshot';
 import { coreMarketWrapComposer } from './coreMarketWrapComposer';
 import { dataOnlyComposer } from './marketWrapComposer';
 import { CROSS_KIND_LIMIT } from './publishMarketArticle';
+import { regularChangeIfFresh } from './regularChange';
 import type { MarketReportDeps } from './runMarketReport';
 
 /** 일반 뉴스 적재 때 한 번에 AI로 보강할 기사 수(plan §3: `analyzeLimit: 8`). */
@@ -54,6 +66,34 @@ async function titleTranslator(): Promise<ArticleTitleTranslator> {
         namespace: 'entities.market-article.title',
     });
     return t as ArticleTitleTranslator;
+}
+
+/**
+ * 실적 반응 시세 출처. 마감 글은 모든 실적 종목의 정규장 등락률(마감 뒤 시세만)과 마감 뒤 애프터마켓 시세가 있는 종목의 시간외
+ * 등락률을, 장 시작 전 글은 프리마켓 등락률을 읽는다. 발표 시점(장전·장후)은 묻지 않는다. 확장 시세는 표시 전용이라 이 파일(가드가 허용한 조립 지점)에서만 꽂는다.
+ */
+function earningsReaders(
+    provider: MarketDataProvider,
+    request: EarningsOutcomeRequest
+): EarningsReactionReaders {
+    return {
+        regularChangePct: async symbol =>
+            regularChangeIfFresh(
+                await provider.getQuote(symbol),
+                request.closeAtMs
+            ),
+        extendedChangePct: async symbols => {
+            if (request.mode === 'close')
+                return loadAfterHoursChangePct(symbols, request.now);
+            const quotes = await loadPremarketQuotes(symbols, request.now);
+            return new Map(
+                symbols.map(symbol => [
+                    symbol,
+                    quotes.get(symbol)?.changePct ?? null,
+                ])
+            );
+        },
+    };
 }
 
 /**
@@ -114,6 +154,12 @@ export function createMarketReportDeps(): MarketReportDeps {
                               now
                           )
                         : Promise.resolve([]),
+                readEarningsOutcomes: request =>
+                    loadEarningsOutcomes(
+                        request.slices,
+                        request.mode,
+                        earningsReaders(provider, request)
+                    ),
             }),
         buildTitle: async snapshot =>
             buildArticleTitle(snapshot, await titleTranslator()),
@@ -175,6 +221,12 @@ export function createMarketReportDeps(): MarketReportDeps {
                                         db
                                     ).listActivePublic('us', undefined, now)
                                   : Promise.resolve([]),
+                          readEarningsOutcomes: request =>
+                              loadEarningsOutcomes(
+                                  request.slices,
+                                  request.mode,
+                                  earningsReaders(provider, request)
+                              ),
                           findPreviousClose: async sessionDate => {
                               const previous =
                                   await repository.findPreviousPublished(

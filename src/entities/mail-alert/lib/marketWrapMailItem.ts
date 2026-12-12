@@ -1,20 +1,26 @@
 import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
+import { earningsDetail } from '@/entities/market-article/lib/earningsDetail';
 import type {
     CalendarRow,
     MarketArticleRecord,
     QuoteRow,
 } from '@/entities/market-article/model';
+import { formatSymbolLabel } from '@/entities/ticker/lib/ticker';
 import { KST_OFFSET_HOURS, MS_PER_HOUR } from '@/shared/config/time';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import type {
     MailAlertMarketWrapItem,
     MarketWrapMailExpectation,
+    MarketWrapMailEarning,
     MarketWrapMailIssue,
+    MarketWrapMailRemark,
     MarketWrapMailRow,
     MarketWrapMailScheduleRow,
 } from '../model';
 import {
+    MAIL_ALERT_MARKET_WRAP_MAX_EARNINGS,
     MAIL_ALERT_MARKET_WRAP_MAX_ISSUES,
+    MAIL_ALERT_MARKET_WRAP_MAX_REMARKS,
     MAIL_ALERT_MARKET_WRAP_MAX_SCHEDULE,
 } from './mailAlertConstants';
 
@@ -160,6 +166,61 @@ function marketWrapIssues(article: MarketArticleRecord): MarketWrapMailIssue[] {
 }
 
 /**
+ * 앞 세 건의 실적(시가총액 큰 순). 쓸 값이 없는 줄은 뺀다. 스냅샷 v1·v2와 못 모은 글은 빈 배열이다. 종목은 `이름 (코드)`다.
+ */
+function marketWrapEarnings(
+    article: MarketArticleRecord
+): MarketWrapMailEarning[] {
+    const { data } = article;
+    if (data.schemaVersion !== 3) return [];
+    return (data.todayEarnings ?? [])
+        .flatMap(item => {
+            const detail = earningsDetail(item);
+            return detail === null
+                ? []
+                : [
+                      {
+                          label: formatSymbolLabel(item.symbol, item.nameKo),
+                          detail,
+                      },
+                  ];
+        })
+        .slice(0, MAIL_ALERT_MARKET_WRAP_MAX_EARNINGS);
+}
+
+/** 문장 끝(`.`·`!`·`?` 뒤 공백 또는 끝)까지. 끝이 없으면 전체. */
+const FIRST_SENTENCE = /^[\s\S]*?[.!?。](?=\s|$)/;
+
+function firstSentence(text: string): string {
+    const trimmed = text.replace(/\s+/g, ' ').trim();
+    return FIRST_SENTENCE.exec(trimmed)?.[0] ?? trimmed;
+}
+
+/**
+ * 인물마다 요약의 첫 문장이 그 인물을 말하는 첫 기사 하나의 첫 문장과 매체. 앞 두 인물만. 메일 줄은 `<매체>: <요약>`으로 인물 아래에
+ * 실려 기사 보도처럼 읽힌다. 기사의 요지가 그 인물 이야기가 아니면(이름이 첫 문장에 없으면) 줄을 싣지 않는다.
+ */
+function marketWrapRemarks(
+    article: MarketArticleRecord
+): MarketWrapMailRemark[] {
+    const { data } = article;
+    if (data.schemaVersion !== 3) return [];
+    return (data.remarks ?? [])
+        .flatMap(remark => {
+            const found = remark.items
+                .map(item => ({
+                    summary: firstSentence(item.summary),
+                    outlet: item.outlet,
+                }))
+                .find(item => item.summary.includes(remark.speaker));
+            return found === undefined
+                ? []
+                : [{ speaker: remark.speaker, ...found }];
+        })
+        .slice(0, MAIL_ALERT_MARKET_WRAP_MAX_REMARKS);
+}
+
+/**
  * 읽을 수 있는 마감 글(`published`·`data_only`) → 아침 요약 메일 항목. 숫자는 글의 표 스냅샷이 유일한 출처이고
  * 서술은 요약만 가져온다. 서술이 없는 글은 표만 싣는다.
  */
@@ -176,6 +237,8 @@ export function buildMarketWrapMailItem(
         nextSession: marketWrapSchedule(article),
         expectation: marketWrapExpectation(article),
         issues: marketWrapIssues(article),
+        earnings: marketWrapEarnings(article),
+        remarks: marketWrapRemarks(article),
         url: marketDailyArticlePath(article.sessionDate),
     };
 }

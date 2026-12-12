@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
     loadNextSessionCalendar: vi.fn(),
     revalidateMarketArticle: vi.fn(),
     loadPremarketQuotes: vi.fn(),
+    loadAfterHoursChangePct: vi.fn(),
+    loadEarningsOutcomes: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -43,6 +45,10 @@ vi.mock('@/app/api/cron/market-report/collectUsPreopenSnapshot', () => ({
 }));
 vi.mock('@/entities/extended-hours/server/loadPremarketQuotes', () => ({
     loadPremarketQuotes: mocks.loadPremarketQuotes,
+    loadAfterHoursChangePct: mocks.loadAfterHoursChangePct,
+}));
+vi.mock('@/entities/market-calendar/api/loadEarningsOutcomes', () => ({
+    loadEarningsOutcomes: mocks.loadEarningsOutcomes,
 }));
 vi.mock('@/shared/api/yahoo/yahooChartQuote', () => ({
     getYahooChartQuotes: mocks.getYahooChartQuotes,
@@ -175,6 +181,97 @@ describe('createMarketReportDeps', () => {
         await deps.getQuote(GOLD_SYMBOL);
 
         expect(mocks.getQuote).toHaveBeenCalledWith('GCUSD');
+    });
+
+    describe('실적 반응 시세 출처', () => {
+        const CLOSE_AT_MS = Date.parse('2026-12-09T21:00:00Z');
+        const request = (mode: 'close' | 'preopen') => ({
+            slices: [],
+            mode,
+            now: NOW,
+            closeAtMs: CLOSE_AT_MS,
+        });
+
+        /** `readEarningsOutcomes`가 실적 로더에 넘긴 시세 출처를 꺼낸다. */
+        async function readersFor(
+            collect: { readEarningsOutcomes(r: unknown): Promise<unknown> },
+            mode: 'close' | 'preopen'
+        ) {
+            const outcomes = [{ symbol: 'ORCL' }];
+            mocks.loadEarningsOutcomes.mockResolvedValue(outcomes);
+            const req = request(mode);
+
+            const result = await collect.readEarningsOutcomes(req);
+
+            const call = mocks.loadEarningsOutcomes.mock.calls.find(
+                ([slices]) => slices === req.slices
+            );
+            expect(result).toBe(outcomes);
+            expect(call?.[1]).toBe(mode);
+            return call?.[2];
+        }
+
+        it('정규장 등락률은 마감 뒤 시세만 읽는다', async () => {
+            const readers = await readersFor(collectDeps(), 'close');
+            mocks.getQuote.mockResolvedValueOnce({
+                price: 100,
+                changesPercentage: 3.2,
+                timestamp: CLOSE_AT_MS / 1000 + 60,
+            });
+            mocks.getQuote.mockResolvedValueOnce({
+                price: 100,
+                changesPercentage: 9,
+                timestamp: CLOSE_AT_MS / 1000 - 60,
+            });
+
+            const fresh = await readers.regularChangePct('ORCL');
+            const stale = await readers.regularChangePct('ORCL');
+
+            expect({ fresh, stale }).toEqual({ fresh: 3.2, stale: null });
+        });
+
+        it('마감 글의 확장 등락률은 마감 뒤 애프터마켓 시세로 읽는다', async () => {
+            const afterHours = new Map([['ORCL', 2.5]]);
+            mocks.loadAfterHoursChangePct.mockResolvedValue(afterHours);
+            const readers = await readersFor(collectDeps(), 'close');
+
+            const result = await readers.extendedChangePct(['ORCL']);
+
+            expect(mocks.loadAfterHoursChangePct).toHaveBeenCalledWith(
+                ['ORCL'],
+                NOW
+            );
+            expect(mocks.loadPremarketQuotes).not.toHaveBeenCalled();
+            expect(result).toBe(afterHours);
+        });
+
+        it('장 시작 전 글의 확장 등락률은 프리마켓 시세로 읽고 못 읽은 심볼은 null이다', async () => {
+            mocks.loadPremarketQuotes.mockResolvedValue(
+                new Map([
+                    [
+                        'ORCL',
+                        {
+                            price: 140,
+                            changePct: -3,
+                            tradedAt: '2026-12-09T13:15:00.000Z',
+                        },
+                    ],
+                ])
+            );
+            const readers = await readersFor(collectDeps(), 'preopen');
+
+            const result = await readers.extendedChangePct(['ORCL', 'ADBE']);
+
+            expect(mocks.loadPremarketQuotes).toHaveBeenCalledWith(
+                ['ORCL', 'ADBE'],
+                NOW
+            );
+            expect(mocks.loadAfterHoursChangePct).not.toHaveBeenCalled();
+            expect([...result]).toEqual([
+                ['ORCL', -3],
+                ['ADBE', null],
+            ]);
+        });
     });
 
     it('일반 뉴스를 먼저 적재할 때 분석 상한 8건과 로그 접두를 쓴다', async () => {
@@ -404,6 +501,30 @@ describe('createMarketReportDeps', () => {
                 PREOPEN_INPUT.now
             );
             expect(result).toBe(quotes);
+        });
+
+        it('밤사이 실적 결과는 실적 로더에 요청의 일정·모드와 시세 출처를 넘겨 읽는다', async () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            const outcomes = [{ symbol: 'ORCL' }];
+            mocks.loadEarningsOutcomes.mockResolvedValue(outcomes);
+            const deps = preopenCollectDeps();
+            const request = {
+                slices: [],
+                mode: 'preopen',
+                now: PREOPEN_INPUT.now,
+            };
+
+            const result = await deps.readEarningsOutcomes(request);
+
+            expect(result).toBe(outcomes);
+            expect(mocks.loadEarningsOutcomes).toHaveBeenCalledWith(
+                request.slices,
+                'preopen',
+                expect.objectContaining({
+                    regularChangePct: expect.any(Function),
+                    extendedChangePct: expect.any(Function),
+                })
+            );
         });
 
         it('오늘 일정은 다음 거래일 일정과 같은 조회로, 캘린더는 미국·한국어로 읽는다', async () => {

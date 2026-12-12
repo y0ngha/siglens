@@ -5,7 +5,10 @@ vi.mock('@/entities/extended-hours/api', () => ({
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadExtendedHoursQuote } from '@/entities/extended-hours/api';
 import type { ExtendedHoursQuote } from '@/entities/extended-hours/model';
-import { loadPremarketQuotes } from '@/entities/extended-hours/server/loadPremarketQuotes';
+import {
+    loadAfterHoursChangePct,
+    loadPremarketQuotes,
+} from '@/entities/extended-hours/server/loadPremarketQuotes';
 
 const mockedLoad = vi.mocked(loadExtendedHoursQuote);
 const NOW = new Date('2026-12-10T13:20:00Z');
@@ -68,5 +71,40 @@ describe('loadPremarketQuotes', () => {
         await loadPremarketQuotes(['AAPL', 'AAPL', 'MSFT'], NOW);
 
         expect(mockedLoad).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('loadAfterHoursChangePct', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('애프터마켓 세션의 등락률만 낸다', async () => {
+        mockedLoad.mockResolvedValue(
+            quote({ session: 'after-hours', changePercent: -4.2 })
+        );
+
+        const result = await loadAfterHoursChangePct(['ORCL'], NOW);
+
+        expect(result.get('ORCL')).toBe(-4.2);
+    });
+
+    it('프리마켓 시세는 시간외로 싣지 않고, 던지거나 없으면 null이다', async () => {
+        mockedLoad.mockImplementation(async symbol => {
+            if (symbol === 'BAD') throw new Error('boom');
+            if (symbol === 'NONE') return null;
+            return quote({ session: 'pre-market' });
+        });
+
+        const result = await loadAfterHoursChangePct(
+            ['PRE', 'BAD', 'NONE'],
+            NOW
+        );
+
+        expect([...result.entries()]).toEqual([
+            ['PRE', null],
+            ['BAD', null],
+            ['NONE', null],
+        ]);
     });
 });

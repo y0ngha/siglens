@@ -970,3 +970,153 @@ describe('collectUsPreopenSnapshot: 프리마켓 특징 종목', () => {
         });
     });
 });
+
+const ORCL_OUTCOME = {
+    symbol: 'ORCL',
+    nameKo: '오라클',
+    timing: 'amc' as const,
+    epsActual: 1.23,
+    epsEstimated: 1.1,
+    revenueActual: 12_300_000_000,
+    revenueEstimated: 12_000_000_000,
+    reaction: { session: 'pre-market' as const, changePct: 3.2 },
+};
+
+describe('collectUsPreopenSnapshot: 밤사이 실적·발언', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('전 거래일 발표분과 오늘 이미 나온 실적을 시점 구분 없이 preopen 모드로 읽어 싣는다', async () => {
+        const readEarningsOutcomes = vi.fn().mockResolvedValue([ORCL_OUTCOME]);
+
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ readEarningsOutcomes })
+        );
+
+        expect(snapshot.overnightEarnings).toEqual([ORCL_OUTCOME]);
+        expect(readEarningsOutcomes).toHaveBeenCalledWith({
+            slices: [{ date: '2026-12-09' }, { date: '2026-12-10' }],
+            mode: 'preopen',
+            now: INPUT.now,
+        });
+    });
+
+    it('실적 읽기가 실패하면 필드를 빼고 missing에 적는다', async () => {
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                readEarningsOutcomes: vi.fn().mockRejectedValue(new Error('x')),
+            })
+        );
+
+        expect('overnightEarnings' in snapshot).toBe(false);
+        expect(snapshot.missing).toContain('overnightEarnings');
+    });
+
+    it('전 거래일 마감 뒤(21:00 UTC)부터의 발언만 싣는다', async () => {
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                listGeneralNews: vi.fn().mockResolvedValue([
+                    newsRow(1, '2026-12-09T21:00:00Z', {
+                        titleEn: 'Trump says tariffs on China will rise',
+                        summaryKo: '트럼프 대통령이 관세를 말했어요.',
+                        url: 'https://example.com/news/in',
+                    }),
+                    newsRow(2, '2026-12-09T20:59:59Z', {
+                        titleEn: 'Trump says tariffs on Mexico will rise',
+                        url: 'https://example.com/news/out',
+                    }),
+                ]),
+            })
+        );
+
+        expect(
+            snapshot.remarks?.map(remark => remark.items.map(i => i.sourceId))
+        ).toEqual([['news-1']]);
+    });
+});
+
+describe('collectUsPreopenSnapshot: 밤사이 실적·발언', () => {
+    const WALLER_ROW = newsRow(9, '2026-12-10T10:00:00Z', {
+        titleEn: 'Fed Waller says rates can fall',
+        summaryKo: '월러 이사가 금리를 말했어요.',
+    });
+
+    it('밤사이 실적은 전 거래일과 오늘 일정으로 장 시작 전 모드로 읽어 싣는다', async () => {
+        const outcomes = [
+            {
+                symbol: 'ORCL',
+                nameKo: '오라클',
+                timing: 'amc' as const,
+                epsActual: 1.2,
+                epsEstimated: 1.1,
+                revenueActual: null,
+                revenueEstimated: null,
+                reaction: null,
+            },
+        ];
+        const readEarningsOutcomes = vi.fn().mockResolvedValue(outcomes);
+
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ readEarningsOutcomes })
+        );
+
+        expect(readEarningsOutcomes).toHaveBeenCalledWith({
+            slices: [{ date: '2026-12-09' }, { date: '2026-12-10' }],
+            mode: 'preopen',
+            now: INPUT.now,
+        });
+        expect(snapshot.overnightEarnings).toEqual(outcomes);
+    });
+
+    it('실적 결과가 비면 필드를 싣지 않는다', async () => {
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ readEarningsOutcomes: vi.fn().mockResolvedValue([]) })
+        );
+
+        expect('overnightEarnings' in snapshot).toBe(false);
+    });
+
+    it('전 거래일 일정의 연설 인물도 발언 대상이다', async () => {
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                getCalendar: vi.fn().mockResolvedValue([
+                    event({
+                        event: 'Fed Waller Speech',
+                        date: '2026-12-09 15:00:00',
+                    }),
+                ]),
+                listGeneralNews: vi.fn().mockResolvedValue([WALLER_ROW]),
+            })
+        );
+
+        expect(snapshot.remarks?.map(remark => remark.speaker)).toEqual([
+            '월러',
+        ]);
+    });
+
+    it('이틀 전 일정의 연설 인물은 발언 대상이 아니고, 발언 기사가 없으면 필드가 없다', async () => {
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                getCalendar: vi.fn().mockResolvedValue([
+                    event({
+                        event: 'Fed Waller Speech',
+                        date: '2026-12-08 15:00:00',
+                    }),
+                ]),
+                listGeneralNews: vi.fn().mockResolvedValue([WALLER_ROW]),
+            })
+        );
+
+        expect('remarks' in snapshot).toBe(false);
+    });
+});

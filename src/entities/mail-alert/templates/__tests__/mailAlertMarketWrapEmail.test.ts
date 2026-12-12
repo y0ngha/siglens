@@ -647,3 +647,128 @@ describe('아침 시장 요약: 주요 이슈 줄', () => {
         }
     );
 });
+
+describe('아침 시장 요약: 간밤 실적·발언 블록', () => {
+    const outcomes = () =>
+        buildMarketWrapMailItem(
+            publishedArticle(
+                {},
+                buildUsCloseSnapshotV3({
+                    todayEarnings: [
+                        {
+                            symbol: 'ORCL',
+                            nameKo: '오라클',
+                            timing: 'amc',
+                            epsActual: 1.23,
+                            epsEstimated: 1.1,
+                            revenueActual: 12_300_000_000,
+                            revenueEstimated: 12_000_000_000,
+                            reaction: {
+                                session: 'after-hours',
+                                changePct: 3.2,
+                            },
+                        },
+                    ],
+                    remarks: [
+                        {
+                            speaker: '월러',
+                            role: '연준 인사',
+                            event: null,
+                            items: [
+                                {
+                                    summary:
+                                        '월러 이사는 금리 인하를 서두를 필요는 없다고 했어요. 둘째 문장이에요.',
+                                    outlet: 'Reuters',
+                                    sourceId: 'news-1',
+                                },
+                            ],
+                        },
+                    ],
+                })
+            )
+        );
+
+    it('요약 다음, 표와 일정 앞에 헤딩과 줄을 싣는다(텍스트 파트 포함)', () => {
+        const message = buildMailAlertEmail(input(plan([outcomes()]), {}));
+
+        const lines = message.text.split('\n');
+        const at = (prefix: string) =>
+            lines.findIndex(line => line.startsWith(prefix));
+        expect(lines).toContain('간밤 실적');
+        expect(lines).toContain(
+            '- 오라클 (ORCL): 장후 발표, 주당순이익 1.23달러(예상 1.10달러), 매출 123억 달러(예상 120억 달러), 시간외 +3.20%'
+        );
+        expect(lines).toContain('간밤 발언');
+        // 인물 줄 아래에 `<매체>: <요약>`으로 싣는다(`월러: 월러 …`로 이름이 겹쳐 반복되지 않는다).
+        expect(lines[lines.indexOf('간밤 발언') + 1]).toBe('월러');
+        expect(lines).toContain(
+            '- Reuters: 월러 이사는 금리 인하를 서두를 필요는 없다고 했어요.'
+        );
+        expect(at('간밤 실적')).toBeLessThan(at('간밤 발언'));
+        expect(at('간밤 발언')).toBeLessThan(at('- S&P 500'));
+        // 블록은 빈 줄로 앞뒤와 갈라져 아래 지수 목록과 이어지지 않는다.
+        expect(lines[at('간밤 실적') - 1]).toBe('');
+        expect(lines[at('간밤 발언') - 1]).toBe('');
+        expect(lines[at('- S&P 500') - 1]).toBe('');
+        expect(message.html).toContain('간밤 실적');
+        expect(message.html).toContain(
+            'Reuters: 월러 이사는 금리 인하를 서두를 필요는 없다고 했어요.'
+        );
+        expect(message.html.indexOf('간밤 실적')).toBeLessThan(
+            message.html.indexOf('S&amp;P 500</td>')
+        );
+    });
+
+    it('인물 이름은 HTML에 별도 줄로 싣고, 실적 줄에는 인물 줄 없이 헤딩 바로 아래 싣는다', () => {
+        const message = buildMailAlertEmail(input(plan([outcomes()]), {}));
+
+        expect(message.html).toContain('>월러</span><br />');
+        const lines = message.text.split('\n');
+        expect(lines[lines.indexOf('간밤 실적') + 1]).toMatch(/^- 오라클/);
+        expect(message.html).not.toMatch(/<span[^>]*><\/span>/);
+    });
+
+    it('둘 다 비어 있으면 헤딩도 줄도 없다', () => {
+        const message = buildMailAlertEmail(
+            input(
+                plan([
+                    buildMarketWrapMailItem(
+                        publishedArticle({}, buildUsCloseSnapshotV3())
+                    ),
+                ])
+            )
+        );
+
+        expect(message.text).not.toContain('간밤 실적');
+        expect(message.text).not.toContain('간밤 발언');
+        expect(message.html).not.toContain('간밤 실적');
+    });
+
+    it('실적만 있으면 발언 헤딩은 없다', () => {
+        const item = { ...outcomes(), remarks: [] };
+        const message = buildMailAlertEmail(input(plan([item])));
+
+        expect(message.text).toContain('간밤 실적');
+        expect(message.text).not.toContain('간밤 발언');
+    });
+
+    it.each(LOCALES)('%s 카탈로그에서 줄을 만든다', locale => {
+        const t = catalogTranslator('entities.mail-alert.email', locale);
+        const message = buildMailAlertEmail(
+            input(plan([outcomes()]), { locale, t })
+        );
+
+        expect(message.text).toContain('오라클 (ORCL)');
+        // 머리글은 "간밤 미국 증시" 블록과 같은 시점 표현이다.
+        expect(message.text).toContain(
+            {
+                ko: '간밤 실적',
+                en: 'Overnight earnings',
+                ja: '昨夜の決算',
+                zh: '昨夜财报',
+            }[locale]
+        );
+        expect(message.text).not.toMatch(/\{v\d\}/);
+        expect(message.html).not.toMatch(/\{v\d\}/);
+    });
+});

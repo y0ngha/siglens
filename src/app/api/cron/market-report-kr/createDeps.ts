@@ -99,6 +99,9 @@ export function createKrMarketReportDeps(
             await repository.findPreviousPublished(sessionDate),
             sessionDate
         );
+    // 연준·대통령 발언 기사는 미국 일반 뉴스에 있다. 한국 글의 발언 요지 후보에 더한다.
+    const listGlobalNews = () =>
+        getMarketNewsList(CATEGORY_CONFIG.general.sentinel);
     // 한국 이슈 단계(`MARKET_ISSUES_KR_ENABLED`)가 꺼져 있으면 읽지 않는다 — 꺼진 시장의 이슈를 글에 싣지 않는다.
     const readActiveIssues = (now: Date) =>
         isMarketIssuesKrEnabled()
@@ -150,6 +153,7 @@ export function createKrMarketReportDeps(
                     getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
                 readUsOvernight,
                 readActiveIssues,
+                listGlobalNews,
                 ...closeOverrides,
             }),
         collectPreopen: input =>
@@ -164,6 +168,7 @@ export function createKrMarketReportDeps(
                     getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
                 readUsOvernight,
                 readActiveIssues,
+                listGlobalNews,
                 getInvestorFlows: getKrInvestorFlows,
                 getFutures: () => fetchNaverKospi200Futures(),
                 findPreviousClose: async sessionDate => {

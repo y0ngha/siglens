@@ -121,6 +121,19 @@ export interface MarketWrapMailIssue {
     readonly title: string;
 }
 
+/** 아침 메일에 싣는 실적 한 줄: 종목(`이름 (코드)`)과 코드가 만든 문장 재료(`주당순이익 …, 정규장 +3.20%`). 모델 글이 아니다. */
+export interface MarketWrapMailEarning {
+    readonly label: string;
+    readonly detail: string;
+}
+
+/** 아침 메일에 싣는 발언 한 줄: 인물, 그 인물을 말하는 저장된 기사 요약의 첫 문장, 매체. 모델 글이 아니다. */
+export interface MarketWrapMailRemark {
+    readonly speaker: string;
+    readonly summary: string;
+    readonly outlet: string;
+}
+
 /**
  * 아침 미국 증시 마감 요약(`market_wrap`) 한 건. 마감 글(`market_articles`)의 표 스냅샷이 숫자의 유일한 출처이고
  * `summary`는 글의 서술 요약이다 — 서술이 없는 글(`data_only`)은 `null`이라 표만 나간다.
@@ -141,6 +154,10 @@ export interface MailAlertMarketWrapItem {
     readonly expectation: MarketWrapMailExpectation | null;
     /** 글을 쓸 때 활성이던 공개 이슈, 최대 `MAIL_ALERT_MARKET_WRAP_MAX_ISSUES`줄. 없으면 빈 배열이고 줄을 싣지 않는다. */
     readonly issues: readonly MarketWrapMailIssue[];
+    /** 그날 나온 주요 기업 실적, 최대 `MAIL_ALERT_MARKET_WRAP_MAX_EARNINGS`줄. 없으면(옛 글 포함) 빈 배열이고 블록을 싣지 않는다. */
+    readonly earnings: readonly MarketWrapMailEarning[];
+    /** 그날 인물 발언, 최대 `MAIL_ALERT_MARKET_WRAP_MAX_REMARKS`줄. 없으면 빈 배열이고 블록을 싣지 않는다. */
+    readonly remarks: readonly MarketWrapMailRemark[];
     /** 글 주소(사이트 상대 경로). */
     readonly url: string;
 }

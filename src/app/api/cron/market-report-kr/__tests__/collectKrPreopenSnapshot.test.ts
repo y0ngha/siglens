@@ -563,3 +563,79 @@ describe('collectKrPreopenSnapshot', () => {
         });
     });
 });
+
+describe('collectKrPreopenSnapshot: 밤사이 발언 요지', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('전 거래일 한국 마감(15:30 KST = 06:30Z) 뒤부터의 한국·미국 발언을 싣는다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                listKrNews: vi.fn().mockResolvedValue([
+                    newsRow(1, {
+                        titleKo: '기재부 장관 "내년 성장률 목표 유지"',
+                        summaryKo: '장관은 성장 목표를 유지한다고 밝혔어요.',
+                        publishedAt: '2026-12-10T06:30:00Z',
+                        url: 'https://www.mk.co.kr/news/moef',
+                    }),
+                    newsRow(2, {
+                        titleKo: '기재부 장관 "마감 전 발언"',
+                        publishedAt: '2026-12-10T06:29:59Z',
+                        url: 'https://www.mk.co.kr/news/early',
+                    }),
+                ]),
+                listGlobalNews: vi.fn().mockResolvedValue([
+                    newsRow(3, {
+                        titleEn: 'Trump says tariffs on China will rise',
+                        summaryKo: '트럼프 대통령이 관세를 말했어요.',
+                        publishedAt: '2026-12-10T21:00:00Z',
+                        url: 'https://example.com/us/trump',
+                        source: 'Reuters',
+                    }),
+                ]),
+            })
+        );
+
+        expect(snapshot.remarks?.map(remark => remark.speaker)).toEqual([
+            '기획재정부 장관',
+            '트럼프',
+        ]);
+    });
+
+    it('listGlobalNews가 던져도 한국 발언은 싣는다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                listKrNews: vi.fn().mockResolvedValue([
+                    newsRow(1, {
+                        titleKo: '한은 총재 "금리 동결 기조"',
+                        summaryKo: '총재는 동결 기조를 밝혔어요.',
+                        publishedAt: '2026-12-10T10:00:00Z',
+                        url: 'https://www.mk.co.kr/news/bok',
+                    }),
+                ]),
+                listGlobalNews: vi.fn().mockRejectedValue(new Error('db')),
+            })
+        );
+
+        expect(snapshot.remarks?.map(remark => remark.speaker)).toEqual([
+            '한국은행 총재',
+        ]);
+    });
+
+    it('해외 뉴스를 읽는 의존성이 없어도 못 모은 항목이 아니다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(INPUT, makeDeps());
+
+        expect(snapshot.missing).not.toContain('globalNews');
+    });
+
+    it('발언이 없으면 필드가 없다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(INPUT, makeDeps());
+
+        expect('remarks' in snapshot).toBe(false);
+    });
+});
