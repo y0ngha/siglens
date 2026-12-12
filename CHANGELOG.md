@@ -1,5 +1,18 @@
 # Changelog
 
+# [0.134.0](https://github.com/y0ngha/siglens/compare/v0.133.0...v0.134.0) (2026-12-12)
+
+### Bug Fixes
+
+* 뮤테이션 검사에서 파일 감시 네이티브 모듈을 빈 모듈로 바꾼다 ([#1632](https://github.com/y0ngha/siglens/issues/1632)) ([a64f7d4](https://github.com/y0ngha/siglens/commit/a64f7d474fc92854d73eda0296ece10e76d712b0))
+
+### Features
+
+* 메인 공포 탐욕 알림을 미국과 한국 함께 받게 하고 종목별 알림 길을 안내한다 ([#1630](https://github.com/y0ngha/siglens/issues/1630)) ([82c5a9e](https://github.com/y0ngha/siglens/commit/82c5a9e73c01a7752dce8a853fdc2c4983c63991))
+* 메인 히어로 바로가기 줄을 빼고 가격대 지도 그림에 선 이름표를 단다 ([#1629](https://github.com/y0ngha/siglens/issues/1629)) ([93607e5](https://github.com/y0ngha/siglens/commit/93607e5519de338319d5cd66e076c35e94681996))
+* 시황 글과 주요 이슈 허브를 미국과 한국 탭으로 나누고 빈 화면에 한국 시장 링크를 더한다 ([#1631](https://github.com/y0ngha/siglens/issues/1631)) ([58f09ea](https://github.com/y0ngha/siglens/commit/58f09ea5fba5b198ddfa868bddc63906fd6be3a1))
+* 종목 알림을 추세, 가격대, 계획 구간, 매수 신호, 매도 신호, 공포 탐욕 구간별로 골라 받는다 ([#1634](https://github.com/y0ngha/siglens/issues/1634)) ([c72887b](https://github.com/y0ngha/siglens/commit/c72887b78c2544f89d133d95c5b0ccfce3be437f))
+
 # [0.133.0](https://github.com/y0ngha/siglens/compare/v0.132.0...v0.133.0) (2026-12-12)
 
 ### Bug Fixes
