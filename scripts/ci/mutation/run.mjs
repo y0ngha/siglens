@@ -278,8 +278,10 @@ export async function runReview(options) {
         });
         writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
         // Stryker 러너는 vm 풀을 검증하지 않았다. dom 프로젝트도 vmForks 대신 forks로 돈다.
+        // @parcel/watcher 네이티브 애드온은 Stryker 러너에서 두 번 로드되면 Linux에서 죽는다(vitest.config.ts 참고).
         const code = await runStryker(configPath, {
             SIGLENS_VITEST_DOM_POOL: 'forks',
+            SIGLENS_VITEST_STUB_PARCEL_WATCHER: '1',
         });
         if (code !== 0)
             return emptyPayload(
