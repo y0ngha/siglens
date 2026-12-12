@@ -20,6 +20,7 @@ export function selectRecentSessionReports(
     return sessions.flatMap(session => {
         const same = published.filter(item => item.sessionDate === session);
         const pick = same.find(item => item.kind === 'close') ?? same[0];
+        // Stryker disable next-line ConditionalExpression: 결과가 같음 — 세션 날짜는 published에서 뽑아 same이 비지 않으므로 pick은 늘 있다. 타입 좁히기다
         return pick === undefined ? [] : [pick];
     });
 }
