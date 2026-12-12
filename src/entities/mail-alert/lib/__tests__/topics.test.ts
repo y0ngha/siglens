@@ -2,6 +2,7 @@ import { SIGNAL_HUBS } from '@/entities/signal-history/lib/signalHubs';
 import type { MailAlertItem, MailAlertTopic } from '../../model';
 import {
     parseTopicInput,
+    parseTopicsInput,
     rowToTopic,
     suppressionKey,
     topicKey,
@@ -172,6 +173,92 @@ describe('parseTopicInput', () => {
                 parseTopicInput({ kind: 'signal', signalType: hub.signalType })
             ).toEqual({ kind: 'signal', signalType: hub.signalType });
         });
+    });
+});
+
+describe('parseTopicsInput', () => {
+    const US = { kind: 'fear_greed', market: 'us' } as const;
+    const KR = { kind: 'fear_greed', market: 'kr' } as const;
+
+    it('항목 하나는 parseTopicInput과 같고, 잘못된 입력은 빈 목록이다', () => {
+        expect(parseTopicsInput({ kind: 'fear_greed', market: 'kr' })).toEqual([
+            KR,
+        ]);
+        expect(parseTopicsInput({ kind: 'symbol', symbol: 'aapl' })).toEqual([
+            { kind: 'symbol', symbol: 'AAPL' },
+        ]);
+        expect(parseTopicsInput({ kind: 'fear_greed', market: 'jp' })).toEqual(
+            []
+        );
+        expect(parseTopicsInput({})).toEqual([]);
+    });
+
+    it('공포 탐욕은 markets 배열이나 쉼표 문자열로 여러 시장을 순서대로 읽는다', () => {
+        expect(
+            parseTopicsInput({ kind: 'fear_greed', markets: ['us', 'kr'] })
+        ).toEqual([US, KR]);
+        expect(
+            parseTopicsInput({ kind: 'fear_greed', markets: 'kr,us' })
+        ).toEqual([KR, US]);
+        const form = new FormData();
+        form.set('kind', 'fear_greed');
+        form.set('markets', 'us,kr');
+        expect(parseTopicsInput(form)).toEqual([US, KR]);
+    });
+
+    it('시장 하나짜리 markets도 항목 하나다', () => {
+        expect(
+            parseTopicsInput({ kind: 'fear_greed', markets: ['kr'] })
+        ).toEqual([KR]);
+    });
+
+    it('모르는 시장, 중복, 빈 목록, 허용 개수 초과, 문자열이 아닌 값은 통째로 거절한다', () => {
+        const invalid = [
+            ['us', 'jp'],
+            ['us', 'us'],
+            [],
+            ['us', 'kr', 'crypto', 'us'],
+            [1, 'us'],
+            '',
+            'us,',
+        ];
+        invalid.forEach(markets =>
+            expect(parseTopicsInput({ kind: 'fear_greed', markets })).toEqual(
+                []
+            )
+        );
+    });
+
+    it('시장 셋까지는 받는다(허용 목록 전부)', () => {
+        expect(
+            parseTopicsInput({
+                kind: 'fear_greed',
+                markets: ['us', 'kr', 'crypto'],
+            })
+        ).toHaveLength(3);
+    });
+
+    it('markets는 공포 탐욕 항목에서만 읽는다(다른 종류는 market·symbol 필드를 쓴다)', () => {
+        expect(
+            parseTopicsInput({
+                kind: 'market_wrap',
+                market: 'us',
+                markets: 'us,kr',
+            })
+        ).toEqual([{ kind: 'market_wrap', market: 'us' }]);
+        expect(parseTopicsInput({ kind: 'signal', markets: 'us,kr' })).toEqual(
+            []
+        );
+    });
+
+    it('markets가 있으면 market 필드는 무시한다', () => {
+        expect(
+            parseTopicsInput({
+                kind: 'fear_greed',
+                market: 'crypto',
+                markets: ['us', 'kr'],
+            })
+        ).toEqual([US, KR]);
     });
 });
 

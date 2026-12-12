@@ -138,16 +138,13 @@ describe('GET /api/sitemap/market', () => {
             await GET(mainHostRequest());
 
             const entries = xmlEntries();
+            // `/market/daily`는 미국 허브의 별칭(canonical `/market/daily/us`)이라 싣지 않는다.
             expect(urlsOf(entries)).toEqual([
-                'https://siglens.io/market/daily',
                 'https://siglens.io/market/daily/us',
                 'https://siglens.io/market/daily/us/2026-12-09',
                 'https://siglens.io/market/daily/us/2026-12-08',
             ]);
             expect(entries[0]?.lastModified).toEqual(
-                new Date('2026-12-09T21:41:07.500Z')
-            );
-            expect(entries[1]?.lastModified).toEqual(
                 new Date('2026-12-09T21:41:07.500Z')
             );
         });
@@ -181,7 +178,6 @@ describe('GET /api/sitemap/market', () => {
 
             const entries = xmlEntries();
             expect(urlsOf(entries)).toEqual([
-                'https://siglens.io/market/daily',
                 'https://siglens.io/market/daily/us',
                 'https://siglens.io/market/daily/kr',
                 'https://siglens.io/market/daily/us/2026-12-09',
@@ -190,14 +186,11 @@ describe('GET /api/sitemap/market', () => {
                 'https://siglens.io/market/daily/kr/2026-12-11',
                 'https://siglens.io/market/daily/kr/2026-12-11/preopen',
             ]);
-            expect(entries[0]?.lastModified).toEqual(
-                new Date('2026-12-11T06:56:30.000Z')
-            );
             // 미국 허브의 lastmod는 한국 글이 아니라 미국 글(개장 전 포함)의 가장 늦은 변경이다.
-            expect(entries[1]?.lastModified).toEqual(
+            expect(entries[0]?.lastModified).toEqual(
                 new Date('2026-12-10T13:21:30.000Z')
             );
-            expect(entries[2]?.lastModified).toEqual(
+            expect(entries[1]?.lastModified).toEqual(
                 new Date('2026-12-11T06:56:30.000Z')
             );
         });
@@ -209,7 +202,6 @@ describe('GET /api/sitemap/market', () => {
             await GET(mainHostRequest());
 
             expect(urlsOf(xmlEntries())).toEqual([
-                'https://siglens.io/market/daily',
                 'https://siglens.io/market/daily/us',
                 'https://siglens.io/market/daily/us/2026-12-09',
                 'https://siglens.io/market/daily/us/2026-12-08',
@@ -451,7 +443,7 @@ describe('GET /api/sitemap/market', () => {
                 ])
             ).toEqual([
                 [
-                    'https://siglens.io/market/issues',
+                    'https://siglens.io/market/issues/kr',
                     '2026-12-10T15:40:00.000Z',
                 ],
                 [

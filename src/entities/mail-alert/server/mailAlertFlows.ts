@@ -32,6 +32,7 @@ import {
 } from '../lib/symbolAlertOptions';
 import {
     parseTopicInput,
+    parseTopicsInput,
     rowToTopic,
     topicToRow,
     type MailAlertTopicRow,
@@ -250,6 +251,14 @@ function hasTopic(
     return rows.some(row => row.kind === wanted.kind && row.key === wanted.key);
 }
 
+/** 목록의 항목을 전부 받고 있는가. 홈 카드처럼 항목 여럿을 한 번에 받는 화면은 전부 받을 때만 "받는 중"이다. */
+function hasAllTopics(
+    rows: readonly { kind: string; key: string }[],
+    topics: readonly MailAlertTopic[]
+): boolean {
+    return topics.every(topic => hasTopic(rows, topic));
+}
+
 /**
  * 로그인한 회원이 자기 계정 주소로 방금 코드 확인을 마쳤다면 그 행을 계정에 연결한다. 계정 이메일이 아직
  * 인증 전이면 `upsertVerified`가 연결하지 못하고, 그러면 탈퇴 때 행이 남는다(방침 §4는 탈퇴 시 즉시 파기를
@@ -270,8 +279,12 @@ export async function getMailAlertState(
     deps: MailAlertFlowDeps,
     topicInput: unknown
 ): Promise<MailAlertState> {
-    const topic = parseTopic(topicInput);
-    if (!isEnabled(deps) || topic === null || !isTopicOpen(deps, topic)) {
+    const topics = parseTopics(topicInput);
+    if (
+        !isEnabled(deps) ||
+        topics.length === 0 ||
+        !topics.every(topic => isTopicOpen(deps, topic))
+    ) {
         return { status: 'unavailable' };
     }
 
@@ -284,7 +297,7 @@ export async function getMailAlertState(
     }
     if (caller.kind === 'member') {
         const row = await deps.subscribers.findForMember(caller.user.id);
-        const topics =
+        const rows =
             row === null
                 ? []
                 : await deps.subscribers.listTopics({
@@ -292,7 +305,7 @@ export async function getMailAlertState(
                       userId: caller.user.id,
                   });
         const maskedEmail = maskEmail(caller.user.email);
-        return hasTopic(topics, topic)
+        return hasAllTopics(rows, topics)
             ? { status: 'subscribed', maskedEmail }
             : { status: 'member', maskedEmail };
     }
@@ -305,9 +318,9 @@ export async function getMailAlertState(
         await forgetStaleCookie(deps, caller);
         return { status: 'new', accountEmail: null };
     }
-    const topics = await deps.subscribers.listTopics(owner);
+    const rows = await deps.subscribers.listTopics(owner);
     const maskedEmail = maskEmail(row.email);
-    return hasTopic(topics, topic)
+    return hasAllTopics(rows, topics)
         ? { status: 'subscribed', maskedEmail }
         : { status: 'known', maskedEmail };
 }
@@ -413,13 +426,40 @@ function isTopicOpen(deps: MailAlertFlowDeps, topic: MailAlertTopic): boolean {
 
 /**
  * 액션이 받는 입력은 믿을 수 없는 값이다. 폼은 `FormData` 그대로, 훅이 부른 호출은 평범한 객체로 오며
- * 둘 다 종류별 허용 목록 검증(`parseTopicInput`)을 거친다.
+ * 둘 다 종류별 허용 목록 검증(`parseTopicsInput`)을 거친다. 비어 있으면 입력이 잘못된 것이다.
  */
-function parseTopic(input: unknown): MailAlertTopic | null {
-    if (input instanceof FormData) return parseTopicInput(input);
+function parseTopics(input: unknown): readonly MailAlertTopic[] {
+    if (input instanceof FormData) return parseTopicsInput(input);
     return typeof input === 'object' && input !== null
-        ? parseTopicInput(Object.fromEntries(Object.entries(input)))
-        : null;
+        ? parseTopicsInput(Object.fromEntries(Object.entries(input)))
+        : [];
+}
+
+/**
+ * 항목들을 한 소유자에게 전부 더하거나 하나도 더하지 않는다. 먼저 남은 자리를 센다: 이미 받는 항목은 자리를 더
+ * 쓰지 않으므로 새 항목 수만 남은 자리와 견주고, 모자라면 아무것도 더하지 않고 `limit_reached`다. 소유자가 없으면
+ * (`subscriber_missing`) 첫 항목에서 곧바로 나온다(행은 한 번 확인되면 요청 동안 그대로다). 저장소의 잠금은 항목마다라
+ * 세는 동안 다른 요청이 자리를 채우는 드문 경합에서는 저장소가 막아 거기까지만 남을 수 있다.
+ */
+async function addTopicsFor(
+    deps: MailAlertFlowDeps,
+    owner: MailAlertOwner,
+    topics: readonly MailAlertTopic[]
+): Promise<'added' | 'limit_reached' | 'subscriber_missing'> {
+    const owned = await deps.subscribers.listTopics(owner);
+    const fresh = topics.filter(topic => !hasTopic(owned, topic));
+    if (owned.length + fresh.length > MAIL_ALERT_MAX_TOPICS) {
+        return 'limit_reached';
+    }
+    for (const topic of topics) {
+        const outcome = await deps.subscribers.addTopic(
+            owner,
+            topicToRow(topic),
+            MAIL_ALERT_MAX_TOPICS
+        );
+        if (outcome !== 'added' && outcome !== 'exists') return outcome;
+    }
+    return 'added';
 }
 
 /** 1단계: 입력한 주소로 인증 코드를 보낸다. 봇 함정이 채워졌으면 성공처럼 응답하고 아무것도 보내지 않는다. */
@@ -457,11 +497,14 @@ export async function confirmMailAlertFlow(
         readonly topicInput: unknown;
     }
 ): Promise<MailAlertConfirmState> {
-    const topic = parseTopic(input.topicInput);
+    const topics = parseTopics(input.topicInput);
     if (!isEnabled(deps) || deps.emailTokens === null) {
         return { status: 'unavailable' };
     }
-    if (topic === null || !isTopicOpen(deps, topic)) {
+    if (
+        topics.length === 0 ||
+        !topics.every(topic => isTopicOpen(deps, topic))
+    ) {
         return { status: 'invalid' };
     }
 
@@ -476,14 +519,13 @@ export async function confirmMailAlertFlow(
     const { id } = await upsertVerifiedOnce(
         deps,
         outcome.email,
-        consentSourceOf(topic)
+        consentSourceOf(topics[0])
     );
     await linkSessionMember(deps, outcome.email, id);
-    const row = topicToRow(topic);
-    const asGuest = await deps.subscribers.addTopic(
+    const asGuest = await addTopicsFor(
+        deps,
         { kind: 'guest', subscriberId: id },
-        row,
-        MAIL_ALERT_MAX_TOPICS
+        topics
     );
     const maskedEmail = maskEmail(outcome.email);
     if (asGuest !== 'subscriber_missing') {
@@ -494,10 +536,10 @@ export async function confirmMailAlertFlow(
     // 행이 인증된 회원에게 연결돼 있다(비회원 소유자로는 닿지 않는다) — 그 회원 소유자로 담는다.
     const member = await deps.users.findByEmail(outcome.email);
     if (member === null) return { status: 'unavailable' };
-    const asMember = await deps.subscribers.addTopic(
+    const asMember = await addTopicsFor(
+        deps,
         { kind: 'member', userId: member.id },
-        row,
-        MAIL_ALERT_MAX_TOPICS
+        topics
     );
     if (asMember === 'subscriber_missing') return { status: 'unavailable' };
     return asMember === 'limit_reached'
@@ -513,9 +555,12 @@ export async function addMailAlertTopicFlow(
     deps: MailAlertFlowDeps,
     topicInput: unknown
 ): Promise<MailAlertAddResult> {
-    const topic = parseTopic(topicInput);
+    const topics = parseTopics(topicInput);
     if (!isEnabled(deps)) return { status: 'unavailable' };
-    if (topic === null || !isTopicOpen(deps, topic)) {
+    if (
+        topics.length === 0 ||
+        !topics.every(topic => isTopicOpen(deps, topic))
+    ) {
         return { status: 'invalid' };
     }
 
@@ -526,25 +571,20 @@ export async function addMailAlertTopicFlow(
     if (!allowed) return { status: 'rate_limited' };
 
     const caller = await resolveCaller(deps, undefined);
-    const row = topicToRow(topic);
     if (caller.kind === 'member') {
         const existing = await deps.subscribers.findForMember(caller.user.id);
         if (existing === null) {
             await upsertVerifiedOnce(
                 deps,
                 caller.user.email,
-                consentSourceOf(topic)
+                consentSourceOf(topics[0])
             );
         }
         const owner: MailAlertOwner = {
             kind: 'member',
             userId: caller.user.id,
         };
-        const outcome = await deps.subscribers.addTopic(
-            owner,
-            row,
-            MAIL_ALERT_MAX_TOPICS
-        );
+        const outcome = await addTopicsFor(deps, owner, topics);
         if (outcome === 'limit_reached') return { status: 'limit_reached' };
         if (outcome === 'subscriber_missing') return { status: 'needs_code' };
         return {
@@ -558,11 +598,7 @@ export async function addMailAlertTopicFlow(
         kind: 'guest',
         subscriberId: caller.subscriberId,
     };
-    const outcome = await deps.subscribers.addTopic(
-        owner,
-        row,
-        MAIL_ALERT_MAX_TOPICS
-    );
+    const outcome = await addTopicsFor(deps, owner, topics);
     if (outcome === 'limit_reached') return { status: 'limit_reached' };
     if (outcome === 'subscriber_missing') {
         await forgetStaleCookie(deps, caller);
@@ -738,18 +774,28 @@ export async function removeMailAlertTopicFlow(
     topicInput: unknown,
     link: MailAlertLinkAuth | undefined
 ): Promise<MailAlertChangeResult> {
-    const topic = parseTopic(topicInput);
+    const topics = parseTopics(topicInput);
     if (!isEnabled(deps)) return { status: 'unavailable' };
-    if (topic === null) return { status: 'invalid' };
+    if (topics.length === 0) return { status: 'invalid' };
 
     const caller = await resolveCaller(deps, link);
     const owner = await ownerOf(deps, caller);
     if (owner === null) return { status: 'not_found' };
-    const result = await deps.subscribers.removeTopic(owner, topicToRow(topic));
-    if (!result.deleted) {
+    // 항목마다 뺀다. 하나라도 지웠으면 성공이고, 구독자는 마지막 항목을 뺄 때 지워진다(이미 지워진 구독자의 나머지 항목은 없어 `deleted`가 거짓이다).
+    let deleted = false;
+    let subscriberDeleted = false;
+    for (const topic of topics) {
+        const result = await deps.subscribers.removeTopic(
+            owner,
+            topicToRow(topic)
+        );
+        deleted ||= result.deleted;
+        subscriberDeleted ||= result.subscriberDeleted;
+    }
+    if (!deleted) {
         return { status: 'not_found' };
     }
-    if (result.subscriberDeleted) {
+    if (subscriberDeleted) {
         await forgetStaleCookie(deps, caller);
         return { status: 'subscriber_removed' };
     }

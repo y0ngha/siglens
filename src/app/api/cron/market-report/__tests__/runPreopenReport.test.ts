@@ -404,7 +404,7 @@ describe('runMarketReport: 장 시작 전 글 발행', () => {
                     url: 'https://siglens.io/market/daily/us/2026-12-10/preopen',
                 }),
                 expect.objectContaining({
-                    url: 'https://siglens.io/market/daily',
+                    url: 'https://siglens.io/market/daily/us',
                 }),
             ],
             PREOPEN_NOW

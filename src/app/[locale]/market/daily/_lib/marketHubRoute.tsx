@@ -8,7 +8,6 @@ import { buildDailyMetadata } from '@/app/[locale]/market/daily/_lib/dailyMetada
 import { loadMarketHubItemsStatic } from '@/entities/market-article/api/loadMarketHubItems';
 import { loadMonthCountsStatic } from '@/entities/market-article/api/marketArticleStaticCache';
 import {
-    MARKET_DAILY_PATH,
     marketDailyMarketHubPath,
     marketDailyPathOf,
 } from '@/entities/market-article/lib/articlePaths';
@@ -137,7 +136,10 @@ export async function renderMarketHub(
                     />
                     <JsonLd
                         data={buildCollectionBreadcrumbJsonLd([
-                            { name: t('hubTitle'), path: MARKET_DAILY_PATH },
+                            {
+                                name: t('hubTitle'),
+                                path: marketDailyMarketHubPath('us'),
+                            },
                             {
                                 name,
                                 path: marketDailyMarketHubPath(market),
@@ -147,6 +149,7 @@ export async function renderMarketHub(
                 </>
             )}
             <MarketDailyMarketHubPage
+                locale={locale}
                 market={market}
                 items={hub.items}
                 months={months}

@@ -563,3 +563,97 @@ describe('MailAlertDialog 그 밖', () => {
         expect(onClose).toHaveBeenCalledTimes(2);
     });
 });
+
+describe('MailAlertDialog 시장 여럿(홈 카드)', () => {
+    const US_KR = {
+        kind: 'fear_greed_markets',
+        markets: ['us', 'kr'],
+    } as const;
+    const US_KR_PAYLOAD = { kind: 'fear_greed', markets: ['us', 'kr'] };
+
+    function openMarkets(state: MailAlertState) {
+        actions.state.mockResolvedValue(state);
+        return render(
+            <MailAlertDialog topic={US_KR} title={TITLE} onClose={vi.fn()} />,
+            { wrapper: createQueryWrapper() }
+        );
+    }
+
+    it('상태를 시장 배열 한 번의 요청으로 읽고, 공포 탐욕 발송 규칙을 안내한다', async () => {
+        openMarkets({ status: 'new', accountEmail: null });
+
+        await screen.findByLabelText('이메일');
+        expect(actions.state).toHaveBeenCalledTimes(1);
+        expect(actions.state).toHaveBeenCalledWith(US_KR_PAYLOAD);
+        expect(
+            screen.getByText(/극단적 공포에 들어서거나/)
+        ).toBeInTheDocument();
+    });
+
+    it('코드 확인 폼에는 쉼표로 이은 markets 하나가 간다', async () => {
+        const user = userEvent.setup();
+        actions.request.mockResolvedValue({
+            status: 'code_sent',
+            email: 'guest@example.com',
+        });
+        actions.confirm.mockResolvedValue({
+            status: 'subscribed',
+            maskedEmail: 'g***@example.com',
+        });
+        openMarkets({ status: 'new', accountEmail: null });
+
+        await user.type(
+            await screen.findByLabelText('이메일'),
+            'guest@example.com'
+        );
+        await user.click(
+            screen.getByRole('button', { name: '인증 코드 받기' })
+        );
+        await user.type(await screen.findByLabelText('인증 코드'), '482917');
+        await user.click(
+            screen.getByRole('button', {
+                name: koMessage('features.mail-alert.confirm'),
+            })
+        );
+
+        await screen.findByText(/신청했어요/);
+        expect(formValues(actions.confirm)).toEqual({
+            email: 'guest@example.com',
+            code: '482917',
+            kind: 'fear_greed',
+            markets: 'us,kr',
+        });
+    });
+
+    it('한쪽만 받던 회원은 받기 한 번으로 둘 다 담는다', async () => {
+        const user = userEvent.setup();
+        actions.add.mockResolvedValue({
+            status: 'subscribed',
+            maskedEmail: 'm***@example.com',
+        });
+        openMarkets({ status: 'member', maskedEmail: 'm***@example.com' });
+
+        await user.click(await screen.findByRole('button', { name: '받기' }));
+
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            '신청했어요.'
+        );
+        expect(actions.add).toHaveBeenCalledTimes(1);
+        expect(actions.add).toHaveBeenCalledWith(US_KR_PAYLOAD);
+    });
+
+    it('둘 다 받는 중이면 그만 받기가 두 시장을 함께 뺀다', async () => {
+        const user = userEvent.setup();
+        actions.remove.mockResolvedValue({ status: 'subscriber_removed' });
+        openMarkets({ status: 'subscribed', maskedEmail: 'g***@example.com' });
+
+        await user.click(
+            await screen.findByRole('button', {
+                name: koMessage('features.mail-alert.stop'),
+            })
+        );
+
+        await screen.findByText(koMessage('features.mail-alert.stopped'));
+        expect(actions.remove).toHaveBeenCalledWith(US_KR_PAYLOAD);
+    });
+});

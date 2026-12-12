@@ -66,7 +66,8 @@ describe('classifyIndexNowUrl', () => {
 
 describe('STATIC_PAGE_PATHS — 감시 대상 정적 페이지', () => {
     const MARKET_HUB_PATHS: readonly string[] = [
-        '/market/daily',
+        '/market/daily/us',
+        '/market/daily/kr',
         '/market/expectations',
     ];
 
@@ -110,7 +111,8 @@ describe('STATIC_PAGE_PATHS — 감시 대상 정적 페이지', () => {
             '/guide/indicators',
             '/guide/strategies',
             '/guide/macro',
-            '/market/daily',
+            '/market/daily/us',
+            '/market/daily/kr',
             '/market/expectations',
         ]);
     });

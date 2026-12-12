@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { Fragment } from 'react';
-import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import { marketDailyMarketHubPath } from '@/entities/market-article/lib/articlePaths';
 import type {
     MarketArticleAdjacent,
     PreopenArticleRecord,
@@ -96,7 +96,10 @@ export async function MarketPreopenArticlePage({
             <Breadcrumb
                 className={READING_COLUMN_CLASSES}
                 trail={[
-                    { label: t('hubTitle'), href: MARKET_DAILY_PATH },
+                    {
+                        label: t('hubTitle'),
+                        href: marketDailyMarketHubPath('us'),
+                    },
                     { label: article.title },
                 ]}
             />

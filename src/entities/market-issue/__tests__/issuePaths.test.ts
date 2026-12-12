@@ -3,8 +3,10 @@ import {
     MARKET_ISSUES_PATH,
     isValidIssueSlug,
     marketIssuePath,
+    marketIssuesMarketPath,
     marketIssuesMonthPath,
 } from '../lib/issuePaths';
+import { issueSlug } from '../lib/issueSlug';
 
 describe('marketIssuePath', () => {
     it('이슈 주소는 /market/issues/{slug}다', () => {
@@ -12,6 +14,24 @@ describe('marketIssuePath', () => {
         expect(marketIssuePath('us-ppi-2026-11-20261210')).toBe(
             '/market/issues/us-ppi-2026-11-20261210'
         );
+    });
+});
+
+describe('marketIssuesMarketPath', () => {
+    it('미국 탭은 기존 인덱스 주소 그대로이고 한국 탭만 /kr이다', () => {
+        expect(marketIssuesMarketPath('us')).toBe('/market/issues');
+        expect(marketIssuesMarketPath('kr')).toBe('/market/issues/kr');
+    });
+
+    it('이슈 슬러그는 날짜가 붙어 한국 탭 세그먼트(kr)와 겹치지 않는다', () => {
+        const slug = issueSlug({
+            eventKey: 'kr',
+            titleKo: '한국',
+            firstSeen: new Date('2026-12-10T00:00:00Z'),
+        });
+
+        expect(slug).toBe('kr-20261210');
+        expect(slug).not.toBe('kr');
     });
 });
 

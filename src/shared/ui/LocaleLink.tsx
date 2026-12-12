@@ -34,7 +34,7 @@ function callerCancelled(
  * **왜 필요한가**: `localePrefix: 'as-needed'`에서 접두사 없는 경로는 곧 기본
  * 로케일이다. `/en/AAPL`에서 `<Link href="/market">`을 누르면 그대로 `/market`으로
  * 가고 프록시는 그것을 ko로 해석한다 — **내비 클릭 한 번에 사용자가 고른 언어가
- * 사라진다.** 헤더·푸터·크로스링크·탭·히어로 퀵링크가 전부 같은 경로다.
+ * 사라진다.** 헤더·푸터·크로스링크·탭이 전부 같은 경로다.
  *
  * 로케일은 `useCurrentLocale()`(기본값 있는 컨텍스트)에서 얻는다 — 이유는
  * `LocaleContext`의 JSDoc 참고. `'use client'`지만 서버 부모가 넘긴 `children`은

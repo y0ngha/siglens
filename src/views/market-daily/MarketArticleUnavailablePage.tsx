@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { MARKET_DAILY_PATH } from '@/entities/market-article/lib/articlePaths';
+import { marketDailyMarketHubPath } from '@/entities/market-article/lib/articlePaths';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { READING_COLUMN_CLASSES } from '@/shared/lib/readingColumnStyles';
@@ -24,7 +24,7 @@ export async function MarketArticleUnavailablePage() {
                     {t('unavailable')}
                 </p>
                 <Link
-                    href={MARKET_DAILY_PATH}
+                    href={marketDailyMarketHubPath('us')}
                     prefetch={false}
                     className={LINK_ACTION}
                 >

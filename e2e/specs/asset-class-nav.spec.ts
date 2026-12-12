@@ -256,19 +256,3 @@ test.describe('시장 격리', () => {
         await expect(page.locator('main')).not.toContainText('코스피');
     });
 });
-
-test.describe('홈 진입 동선', () => {
-    test('히어로 퀵링크가 허브가 아니라 최종 목적지를 가리켜요 (happy)', async ({
-        page,
-    }) => {
-        await page.goto('/');
-
-        const main = page.locator('main');
-        await expect(
-            main.getByRole('link', { name: /미국 시장 분석/ }).first()
-        ).toHaveAttribute('href', '/market');
-        await expect(
-            main.getByRole('link', { name: /한국 시장 분석/ }).first()
-        ).toHaveAttribute('href', '/market/kr');
-    });
-});

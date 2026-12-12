@@ -33,6 +33,17 @@ const sharedConfig = {
                 __dirname,
                 'src/__tests__/server-only-stub.ts'
             ),
+            // 뮤테이션 리뷰(scripts/ci/mutation/run.mjs)에서만 켠다. next.config를 import하는 테스트가
+            // next-intl/plugin을 거쳐 @parcel/watcher 네이티브 애드온을 두 번 로드하면 Linux에서
+            // "Module did not self-register"로 Stryker dry run이 죽는다. 일반 테스트 실행은 실물을 쓴다.
+            ...(process.env.SIGLENS_VITEST_STUB_PARCEL_WATCHER === '1'
+                ? {
+                      '@parcel/watcher': path.resolve(
+                          __dirname,
+                          'src/__tests__/parcel-watcher-stub.ts'
+                      ),
+                  }
+                : {}),
         },
     },
 };

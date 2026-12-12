@@ -1,11 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { MailAlertTopic } from '@/entities/mail-alert/model';
 import { BUTTON_OUTLINE, BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { useMailAlertErrorText } from '../hooks/useMailAlertErrorText';
 import { useMailAlertTopicChange } from '../hooks/useMailAlertTopicChange';
+import type { MailAlertTopicRequest } from '../lib/topicRequest';
 import { MailAlertSuccess } from './MailAlertSuccess';
 
 interface AddPanelState {
@@ -14,7 +14,7 @@ interface AddPanelState {
 }
 
 interface MailAlertAddPanelProps {
-    readonly topic: MailAlertTopic;
+    readonly topic: MailAlertTopicRequest;
     readonly state: AddPanelState;
     /** `known`일 때만 — 같은 브라우저의 주소 말고 다른 주소로 코드를 받으러 간다. */
     readonly onOtherEmail: () => void;

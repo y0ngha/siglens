@@ -4,9 +4,7 @@ import {
     type NavRegionId,
     type NavVerticalId,
 } from '@/shared/config/assetClassNav';
-import { cn } from '@/shared/lib/cn';
-import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
-import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { TabLinks } from '@/shared/ui/TabLinks';
 
 interface RegionTabsProps {
     /** 어느 버티컬의 지역 목록을 그릴지. */
@@ -37,8 +35,8 @@ interface RegionTabsProps {
  * 서버 컴포넌트다. 활성 지역은 페이지가 자기 자신을 알고 있으므로 `usePathname`이
  * 필요 없다 — 클라이언트 번들을 늘리지 않고 크롤러도 전 지역 앵커를 본다.
  *
- * 활성 탭은 `<span aria-current="page">`로 렌더한다. 현재 페이지로 가는 링크는
- * 클릭해도 아무 일이 없는 죽은 앵커이고, 내부 링크 그래프에서 자기 참조를 만든다.
+ * 모양은 `TabLinks`가 그린다(`MarketTabs`와 같은 모양). 활성 탭은 링크가 아닌
+ * `<span aria-current="page">`다.
  */
 export function RegionTabs({
     vertical,
@@ -49,53 +47,20 @@ export function RegionTabs({
     const t = useTranslations('shared.ui');
     // 내비 라벨 키는 네임스페이스까지 포함된 완전 수식 키라 루트로 푼다.
     const tNav = useTranslations();
-    const regions = regionsOf(vertical);
-    const baseClass =
-        'flex min-h-11 touch-manipulation items-center rounded-lg px-3 text-sm font-semibold transition-colors';
 
     return (
-        <nav
-            aria-label={t('RegionTabs.1eafbd')}
-            className={cn(
-                SURFACE_CARD,
-                'flex flex-wrap items-center gap-1 p-1',
-                className
-            )}
-        >
-            {regions.map(region =>
-                region.href === currentPath ? (
-                    <span
-                        key={region.region}
-                        aria-current="page"
-                        className={cn(
-                            baseClass,
-                            'bg-secondary-700 text-secondary-100'
-                        )}
-                    >
-                        {tNav(region.labelKey)}
-                    </span>
-                ) : (
-                    <Link
-                        key={region.region}
-                        href={region.href}
-                        // 지역 탭은 모든 버티컬 페이지 상단에 렌더된다. prefetch를 켜면
-                        // 같은 목적지에 대해 진입 페이지마다 다른 `_rsc` 키가 쌓여
-                        // CDN 캐시가 파편화된다.
-                        prefetch={false}
-                        className={cn(
-                            baseClass,
-                            'hover:bg-secondary-700/40 hover:text-secondary-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none',
-                            // 카테고리 페이지에서 자기 지역 허브 탭은 링크로 남되
-                            // 어느 지역에 있는지는 계속 보여야 한다.
-                            region.region === active
-                                ? 'bg-secondary-700/60 text-secondary-100'
-                                : 'text-secondary-400'
-                        )}
-                    >
-                        {tNav(region.labelKey)}
-                    </Link>
-                )
-            )}
-        </nav>
+        <TabLinks
+            ariaLabel={t('RegionTabs.1eafbd')}
+            className={className}
+            items={regionsOf(vertical).map(region => ({
+                key: region.region,
+                href: region.href,
+                label: tNav(region.labelKey),
+                current: region.href === currentPath,
+                // 카테고리 페이지에서 자기 지역 허브 탭은 링크로 남되
+                // 어느 지역에 있는지는 계속 보여야 한다.
+                emphasized: region.region === active,
+            }))}
+        />
     );
 }

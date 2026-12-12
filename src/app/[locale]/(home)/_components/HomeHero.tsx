@@ -2,18 +2,11 @@ import { SymbolSearchPanel } from '@/features/ticker-search/ui/SymbolSearchPanel
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { localePath, type Locale } from '@/shared/i18n/locales';
 import { brandAiName } from '@/shared/lib/brandName';
-import { LINK_ACTION, TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
+import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { brandIntroName } from '@/shared/lib/seo';
 import { BetaBadge } from '@/shared/ui/BetaBadge';
-import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { HeroIllustration } from '@/widgets/home/HeroIllustration';
-
-/** 히어로 아래 빠른 이동 링크 하나. 라벨은 페이지가 번역해 넘긴다. */
-export interface HomeHeroQuickLink {
-    readonly href: string;
-    readonly label: string;
-}
 
 /** 히어로 문구. i18n 추출기가 `page.tsx`의 `t()` 호출로 키를 수집하므로 번역은 페이지가 맡는다. */
 export interface HomeHeroCopy {
@@ -40,18 +33,17 @@ const INTRO_SENTENCE_JOINER = '\u00a0';
 interface HomeHeroProps {
     readonly locale: Locale;
     readonly copy: HomeHeroCopy;
-    readonly quickLinks: readonly HomeHeroQuickLink[];
 }
 
 /**
- * 홈 히어로 — 한 줄 소개, H1, 종목 검색, SIGLENS AI 안내 줄, 소개 문단, 빠른 이동 링크, 일러스트(이 순서).
+ * 홈 히어로 — 한 줄 소개, H1, 종목 검색, SIGLENS AI 안내 줄, 소개 문단, 일러스트(이 순서).
  *
  * 홈에 온 사람이 기대하는 한 가지는 "내 종목 찾기"다. 그래서 검색이 제목 바로 아래에 오고 채움 모양의
  * "검색"을 가진 유일한 컨트롤이다. 소개 문단은 검색 뒤로 내려도 서버 HTML에 그대로 있다(크롤러용 본문 유지).
  *
  * 서버 컴포넌트다. 문구는 이미 번역된 문자열로 받아 이 컴포넌트는 배치만 맡는다.
  */
-export function HomeHero({ locale, copy, quickLinks }: HomeHeroProps) {
+export function HomeHero({ locale, copy }: HomeHeroProps) {
     return (
         <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
             <div className="text-center lg:text-left">
@@ -130,30 +122,12 @@ export function HomeHero({ locale, copy, quickLinks }: HomeHeroProps) {
                     <br className="hidden sm:block" />
                     {copy.introTail}
                 </p>
-                {/* 링크마다 누를 높이가 44px라(`LINK_ACTION`) 줄 사이 간격을 따로 두지 않는다. */}
-                <div
-                    data-home-hero-guest-only=""
-                    className="mt-6 flex flex-wrap justify-center gap-x-5 lg:justify-start"
-                >
-                    {quickLinks.map(({ href, label }) => (
-                        <Link
-                            key={href}
-                            href={href}
-                            // 헤더 내비와 같은 목적지를 한 번 더 노출한다. prefetch를 켜면 같은 목적지에
-                            // 진입 경로별로 다른 `_rsc` 키가 쌓여 CDN 캐시가 파편화된다.
-                            prefetch={false}
-                            className={cn(LINK_ACTION, 'font-semibold')}
-                        >
-                            {label} <span aria-hidden="true">→</span>
-                        </Link>
-                    ))}
-                </div>
             </div>
             {/*
-                일러스트는 텍스트 컬럼(H1, 소개, 검색, 빠른 이동) 뒤에 온다. 모바일에서 장식 그림이
+                일러스트는 텍스트 컬럼(H1, 소개, 검색) 뒤에 온다. 모바일에서 장식 그림이
                 H1과 검색 상자보다 먼저 와 첫 화면을 차지하던 문제를 바로잡았다 — 읽는 순서도
                 H1, 검색, 일러스트다. `lg` 이상은 그리드가 텍스트를 왼쪽, 일러스트를 오른쪽에 두므로
-                배치가 같다. `lg` 미만은 그리드가 한 열이라 그림이 빠른 이동 링크 아래 ~265px을 차지할
+                배치가 같다. `lg` 미만은 그리드가 한 열이라 그림이 텍스트 아래 ~265px을 차지할
                 뿐 정보가 없다 — 클래스로 첫 페인트부터 숨겨 모바일 높이를 줄인다(모바일 LCP는 이미
                 텍스트다). `HeroIllustration`이 `width`/`height`를 내려 자리를 미리 잡아 CLS는 없다.
             */}

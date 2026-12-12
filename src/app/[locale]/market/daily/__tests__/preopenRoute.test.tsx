@@ -199,7 +199,7 @@ describe('장 시작 전 글 라우트: 메타데이터', () => {
         const metadata = await generateMetadata(params('2026-12-10'));
 
         expect(robotsOf(metadata)).toMatchObject({ index: false });
-        expect(metadata.title).toEqual({ absolute: '한국과 미국 증시 시황' });
+        expect(metadata.title).toEqual({ absolute: '증시 시황' });
         expect(metadata.alternates?.canonical).toBe(KO_URL);
     });
 });

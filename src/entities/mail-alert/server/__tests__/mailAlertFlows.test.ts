@@ -2492,3 +2492,271 @@ describe('getSymbolMailAlertState의 세부 선택', () => {
         });
     });
 });
+
+describe('공포 탐욕 시장 여럿을 한 번에 받는 요청(홈 카드)', () => {
+    const US_KR = { kind: 'fear_greed', markets: ['us', 'kr'] } as const;
+    const US_ROW = { kind: 'fear_greed', key: 'us' } as const;
+    const KR_ROW = { kind: 'fear_greed', key: 'kr' } as const;
+
+    it('코드 확인 한 번으로 두 시장을 모두 담고 동의 화면은 공포 탐욕으로 남긴다', async () => {
+        const context = setup();
+        const code = await issueCode(context, 'guest@example.com');
+
+        const result = await confirmMailAlertFlow(context.deps, {
+            email: 'guest@example.com',
+            code,
+            topicInput: US_KR,
+        });
+
+        expect(result).toEqual({
+            status: 'subscribed',
+            maskedEmail: 'g***@example.com',
+        });
+        const [row] = [...context.subscribers.rows.values()];
+        expect(row).toMatchObject({ consentSource: 'fear_greed' });
+        expect(context.subscribers.topics.get(row?.id ?? '')).toEqual([
+            US_ROW,
+            KR_ROW,
+        ]);
+        expect(context.cookie.write).toHaveBeenCalledWith(row?.id);
+    });
+
+    it('코드 확인에서 한 칸만 남았으면 아무것도 담지 않고 쿠키도 심지 않는다', async () => {
+        const context = setup();
+        const seeded = await context.subscribers.upsertVerified({
+            email: 'guest@example.com',
+            locale: 'ko',
+            consentSource: 'symbol',
+        });
+        const filler = Array.from(
+            { length: MAIL_ALERT_MAX_TOPICS - 1 },
+            (_, index) => ({ kind: 'symbol' as const, key: `S${index}` })
+        );
+        context.subscribers.topics.set(seeded.id, filler);
+        const code = await issueCode(context, 'guest@example.com');
+
+        await expect(
+            confirmMailAlertFlow(context.deps, {
+                email: 'guest@example.com',
+                code,
+                topicInput: US_KR,
+            })
+        ).resolves.toEqual({ status: 'limit_reached' });
+        expect(context.subscribers.topics.get(seeded.id)).toEqual(filler);
+        expect(context.cookie.write).not.toHaveBeenCalled();
+    });
+
+    it('이미 받는 시장은 자리를 더 쓰지 않아, 한 칸이 남으면 모자란 시장만 더한다', async () => {
+        const context = setup({ account: user() });
+        const seeded = await context.subscribers.upsertVerified({
+            email: 'member@example.com',
+            locale: 'ko',
+            consentSource: 'symbol',
+        });
+        context.subscribers.topics.set(seeded.id, [
+            ...Array.from(
+                { length: MAIL_ALERT_MAX_TOPICS - 2 },
+                (_, index) => ({ kind: 'symbol' as const, key: `S${index}` })
+            ),
+            US_ROW,
+        ]);
+
+        await expect(
+            addMailAlertTopicFlow(context.deps, US_KR)
+        ).resolves.toMatchObject({ status: 'subscribed' });
+        expect(context.subscribers.topics.get(seeded.id)).toContainEqual(
+            KR_ROW
+        );
+    });
+
+    it('폼(쉼표로 이은 markets)으로 와도 같다', async () => {
+        const context = setup();
+        const code = await issueCode(context, 'guest@example.com');
+        const form = new FormData();
+        form.set('kind', 'fear_greed');
+        form.set('markets', 'us,kr');
+
+        await confirmMailAlertFlow(context.deps, {
+            email: 'guest@example.com',
+            code,
+            topicInput: form,
+        });
+
+        const [row] = [...context.subscribers.rows.values()];
+        expect(context.subscribers.topics.get(row?.id ?? '')).toEqual([
+            US_ROW,
+            KR_ROW,
+        ]);
+    });
+
+    it('모양이 틀린 시장이 섞이면 invalid이고 코드를 소모하지 않는다', async () => {
+        const context = setup();
+        const code = await issueCode(context, 'guest@example.com');
+
+        await expect(
+            confirmMailAlertFlow(context.deps, {
+                email: 'guest@example.com',
+                code,
+                topicInput: { kind: 'fear_greed', markets: ['us', 'jp'] },
+            })
+        ).resolves.toEqual({ status: 'invalid' });
+        expect(context.subscribers.rows.size).toBe(0);
+    });
+
+    it('이미 인증된 회원은 코드 없이 두 시장을 한 번에 담는다', async () => {
+        const context = setup({ account: user() });
+
+        await expect(
+            addMailAlertTopicFlow(context.deps, US_KR)
+        ).resolves.toEqual({
+            status: 'subscribed',
+            maskedEmail: 'm***@example.com',
+        });
+        const [row] = [...context.subscribers.rows.values()];
+        expect(context.subscribers.topics.get(row?.id ?? '')).toEqual([
+            US_ROW,
+            KR_ROW,
+        ]);
+    });
+
+    it('쿠키의 비회원도 코드 없이 두 시장을 담고, 한쪽만 받던 경우 모자란 쪽만 늘어난다', async () => {
+        const seeded = setup();
+        const { id } = await seeded.subscribers.upsertVerified({
+            email: 'guest@example.com',
+            locale: 'ko',
+            consentSource: 'fear_greed',
+        });
+        await seeded.subscribers.addTopic(
+            { kind: 'guest', subscriberId: id },
+            US_ROW,
+            MAIL_ALERT_MAX_TOPICS
+        );
+        const deps = {
+            ...seeded.deps,
+            guestCookie: { ...seeded.deps.guestCookie, read: async () => id },
+        };
+
+        await expect(addMailAlertTopicFlow(deps, US_KR)).resolves.toMatchObject(
+            { status: 'subscribed' }
+        );
+        expect(seeded.subscribers.topics.get(id)).toEqual([US_ROW, KR_ROW]);
+    });
+
+    it('상한에 한 칸만 남았으면 아무것도 담지 않고 limit_reached다', async () => {
+        const context = setup({ account: user() });
+        const seeded = await context.subscribers.upsertVerified({
+            email: 'member@example.com',
+            locale: 'ko',
+            consentSource: 'symbol',
+        });
+        context.subscribers.topics.set(
+            seeded.id,
+            Array.from({ length: MAIL_ALERT_MAX_TOPICS - 1 }, (_, index) => ({
+                kind: 'symbol' as const,
+                key: `S${index}`,
+            }))
+        );
+
+        await expect(
+            addMailAlertTopicFlow(context.deps, US_KR)
+        ).resolves.toEqual({ status: 'limit_reached' });
+        expect(
+            context.subscribers.topics
+                .get(seeded.id)
+                ?.filter(topic => topic.kind === 'fear_greed')
+        ).toEqual([]);
+    });
+
+    it('상태는 둘 다 받을 때만 subscribed이고, 하나만 받으면 이어서 받을 수 있는 member다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, {
+            kind: 'fear_greed',
+            market: 'us',
+        });
+
+        await expect(
+            getMailAlertState(context.deps, US_KR)
+        ).resolves.toMatchObject({ status: 'member' });
+        await addMailAlertTopicFlow(context.deps, US_KR);
+        await expect(
+            getMailAlertState(context.deps, US_KR)
+        ).resolves.toMatchObject({ status: 'subscribed' });
+    });
+
+    it('쿠키의 비회원은 하나만 받으면 known, 둘 다면 subscribed다', async () => {
+        const seeded = setup();
+        const { id } = await seeded.subscribers.upsertVerified({
+            email: 'guest@example.com',
+            locale: 'ko',
+            consentSource: 'fear_greed',
+        });
+        await seeded.subscribers.addTopic(
+            { kind: 'guest', subscriberId: id },
+            KR_ROW,
+            MAIL_ALERT_MAX_TOPICS
+        );
+        const deps = {
+            ...seeded.deps,
+            guestCookie: { ...seeded.deps.guestCookie, read: async () => id },
+        };
+
+        await expect(getMailAlertState(deps, US_KR)).resolves.toMatchObject({
+            status: 'known',
+        });
+        await seeded.subscribers.addTopic(
+            { kind: 'guest', subscriberId: id },
+            US_ROW,
+            MAIL_ALERT_MAX_TOPICS
+        );
+        await expect(getMailAlertState(deps, US_KR)).resolves.toMatchObject({
+            status: 'subscribed',
+        });
+    });
+
+    it('모양이 틀린 시장 목록의 상태 조회는 unavailable이다', async () => {
+        const context = setup({ account: user() });
+
+        await expect(
+            getMailAlertState(context.deps, {
+                kind: 'fear_greed',
+                markets: [],
+            })
+        ).resolves.toEqual({ status: 'unavailable' });
+    });
+
+    it('빼기는 두 시장을 함께 빼고, 마지막이면 구독자 삭제로 알린다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, US_KR);
+
+        await expect(
+            removeMailAlertTopicFlow(context.deps, US_KR, undefined)
+        ).resolves.toEqual({ status: 'subscriber_removed' });
+        expect(context.subscribers.rows.size).toBe(0);
+    });
+
+    it('빼기는 다른 항목이 남아 있으면 ok이고, 하나만 받던 경우에도 성공이다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+        await addMailAlertTopicFlow(context.deps, {
+            kind: 'fear_greed',
+            market: 'kr',
+        });
+
+        await expect(
+            removeMailAlertTopicFlow(context.deps, US_KR, undefined)
+        ).resolves.toEqual({ status: 'ok' });
+        const [row] = [...context.subscribers.rows.values()];
+        expect(context.subscribers.topics.get(row?.id ?? '')).toEqual([
+            SYMBOL_ROW,
+        ]);
+    });
+
+    it('받지 않는 시장만 빼면 not_found다', async () => {
+        const context = setup({ account: user() });
+        await addMailAlertTopicFlow(context.deps, SYMBOL);
+
+        await expect(
+            removeMailAlertTopicFlow(context.deps, US_KR, undefined)
+        ).resolves.toEqual({ status: 'not_found' });
+    });
+});

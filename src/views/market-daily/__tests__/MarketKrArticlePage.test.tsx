@@ -137,7 +137,7 @@ describe('MarketKrArticlePage - 본문', () => {
 
         expect(screen.getByRole('link', { name: t.hubTitle })).toHaveAttribute(
             'href',
-            '/market/daily'
+            '/market/daily/kr'
         );
     });
 

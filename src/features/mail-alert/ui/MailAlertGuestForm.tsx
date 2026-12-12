@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import { confirmMailAlertAction } from '@/entities/mail-alert/actions/confirmMailAlertAction';
-import type {
-    MailAlertConfirmState,
-    MailAlertTopic,
-} from '@/entities/mail-alert/model';
+import type { MailAlertConfirmState } from '@/entities/mail-alert/model';
 import { useMailAlertCodeFlow } from '../hooks/useMailAlertCodeFlow';
-import { topicFormFields } from '../lib/topicFields';
+import {
+    requestFormFields,
+    type MailAlertTopicRequest,
+} from '../lib/topicRequest';
 import { MailAlertCodeStep } from './MailAlertCodeStep';
 import { MailAlertEmailStep } from './MailAlertEmailStep';
 import { MailAlertSuccess } from './MailAlertSuccess';
@@ -15,7 +15,7 @@ import { MailAlertSuccess } from './MailAlertSuccess';
 const IDLE_CONFIRM: MailAlertConfirmState = { status: 'idle' };
 
 interface MailAlertGuestFormProps {
-    readonly topic: MailAlertTopic;
+    readonly topic: MailAlertTopicRequest;
     /** 이메일 인증 전 회원이면 계정 주소 — 입력 칸에 채워 고정한다. */
     readonly accountEmail: string | null;
     /**
@@ -62,7 +62,7 @@ export function MailAlertGuestForm({
     if (flow.requestState.status === 'code_sent' && !isEditingEmail) {
         return (
             <MailAlertCodeStep
-                hiddenFields={topicFormFields(topic)}
+                hiddenFields={requestFormFields(topic)}
                 email={flow.requestState.email}
                 confirmAction={flow.confirmAction}
                 isConfirming={flow.isConfirming}

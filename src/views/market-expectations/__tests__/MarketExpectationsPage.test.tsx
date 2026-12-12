@@ -380,7 +380,7 @@ describe('MarketExpectationsPage - 값이 있을 때', () => {
             within(nav)
                 .getAllByRole('link')
                 .map(link => link.getAttribute('href'))
-        ).toEqual(['/economy', '/market/daily']);
+        ).toEqual(['/economy', '/market/daily/us']);
     });
 
     it('지난 발표 기록이 있으면 접힌 칸을 보이고 없으면 그리지 않는다', async () => {

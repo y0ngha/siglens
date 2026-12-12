@@ -1,10 +1,6 @@
-import {
-    MARKET_DAILY_PATH,
-    marketDailyPathOf,
-} from '@/entities/market-article/lib/articlePaths';
+import { marketDailyPathOf } from '@/entities/market-article/lib/articlePaths';
 import type { MarketArticleIndexEntry } from '@/entities/market-article/model';
 import { sitemapAlternates } from '@/entities/sitemap-entry/lib/sitemapAlternates';
-import { staticSitemapEntry } from '@/entities/sitemap-entry/lib/staticSitemapEntry';
 import type { SitemapEntry } from '@/entities/sitemap-entry/model';
 import { STATIC_INDEXABLE_LOCALES } from '@/shared/i18n/indexableLocales';
 import { SITE_URL } from '@/shared/lib/seo';
@@ -54,8 +50,8 @@ export function buildMarketArticleSitemapEntries(
 }
 
 /**
- * 허브(`/market/daily`)의 lastmod: 색인 대상 글 중 가장 늦게 바뀐 시각. 하나도 없으면 `undefined`이고,
- * 그때 허브는 noindex라 sitemap에도 싣지 않는다(`buildMarketDailyHubEntries`).
+ * 허브의 lastmod: 색인 대상 글 중 가장 늦게 바뀐 시각. 하나도 없으면 `undefined`이고,
+ * 그때 허브는 noindex라 sitemap에도 싣지 않는다(`buildMarketHubSitemapEntries`).
  */
 export function latestMarketArticleChange(
     entries: readonly MarketArticleIndexEntry[]
@@ -65,17 +61,4 @@ export function latestMarketArticleChange(
         if (changed === null) return latest;
         return latest === undefined || changed > latest ? changed : latest;
     }, undefined);
-}
-
-/**
- * 허브(`/market/daily`)의 sitemap 엔트리. 색인 대상 글이 있을 때만(= `lastModified`가 있을 때만) 한 줄이다 — 빈 허브는
- * noindex(`generateMetadata`의 `hasIndexableArticle`, 같은 60일 창)라 sitemap이 그 주소를 권하면 안 된다. lastmod는 가장 최근 글의
- * 변경 시각이다(요청 시각이 아니다). 날마다 새 글이 붙는 목록이라 `daily`다.
- */
-export function buildMarketDailyHubEntries(
-    lastModified: Date | undefined
-): SitemapEntry[] {
-    return lastModified === undefined
-        ? []
-        : [staticSitemapEntry(MARKET_DAILY_PATH, lastModified, 'daily', 0.8)];
 }

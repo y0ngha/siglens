@@ -140,6 +140,46 @@ export function parseTopicInput(
     return null;
 }
 
+/** 공포 탐욕 시장 여럿을 한 번에 담는 입력 필드. 폼은 쉼표로 이은 문자열, 호출은 문자열 배열도 받는다. */
+export const FEAR_GREED_MARKETS_FIELD = 'markets';
+
+function readMarketList(
+    input: FormData | Readonly<Record<string, unknown>>
+): readonly unknown[] | null {
+    const value =
+        input instanceof FormData
+            ? input.get(FEAR_GREED_MARKETS_FIELD)
+            : input[FEAR_GREED_MARKETS_FIELD];
+    if (typeof value === 'string') return value.split(',');
+    return Array.isArray(value) ? value : null;
+}
+
+/**
+ * 화면·액션 입력 → 항목 목록. 공포 탐욕 항목은 `market` 하나 대신 `markets`(쉼표 문자열 또는 배열)로 시장 여럿을
+ * 한 번에 가리킬 수 있다(홈의 미국·한국 한 번에 받기). 나머지 종류는 {@link parseTopicInput}과 같고 항목 하나다.
+ * 어느 하나라도 어긋나거나(문자열이 아닌 값 포함) 중복·빈 목록이면 `[]`이라 호출자가 잘못된 입력으로 거절한다.
+ */
+export function parseTopicsInput(
+    input: FormData | Readonly<Record<string, unknown>>
+): readonly MailAlertTopic[] {
+    const markets =
+        readField(input, 'kind') === 'fear_greed'
+            ? readMarketList(input)
+            : null;
+    if (markets === null) {
+        const single = parseTopicInput(input);
+        return single === null ? [] : [single];
+    }
+    const topics = markets.map(market =>
+        parseTopicInput({ kind: 'fear_greed', market })
+    );
+    const parsed = topics.filter(topic => topic !== null);
+    const unique = new Set(parsed.map(topicKey));
+    return parsed.length === markets.length && unique.size === parsed.length
+        ? parsed
+        : [];
+}
+
 /** 아침 시장 요약의 반복 방지 키. 세션 날짜가 들어 있어 같은 세션만 막고 다음 세션은 새 키다. */
 export function marketWrapKey(
     market: MailAlertMarketWrapMarket,

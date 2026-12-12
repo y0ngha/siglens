@@ -198,6 +198,14 @@
     --color-fixed-light-border: #8e95a1;
     --color-fixed-light-hover: #f1f2f5;
 
+    /* 홈 히어로 일러스트(`public/hero-levels-v3.svg`)는 테마와 무관하게 어두운 고정 면이다.
+       그 위의 선 이름표 칩과 글자는 램프 밖 고정 토큰이어야 라이트에서 뒤집히지 않는다.
+       글자 색은 선 색(chartColors의 supportLine·resistanceLine·actionStopLoss)을 밝힌 틴트로,
+       칩 배경 위 7:1 이상이다(HeroIllustration.test.tsx가 이 값을 읽어 잰다). */
+    --color-hero-chip-surface: #0f172a;
+    --color-hero-label-support: #80cbc4;
+    --color-hero-label-danger: #ff9e9a;
+
     /* vaul이 `[data-vaul-handle]`에 하드코딩한 배경색. 디자인 선택이 아니라 외부 제약이며,
        MobileSheetPlaceholder의 정적 손잡이가 실제 시트와 픽셀 단위로 일치해야 교체가
        보이지 않는다. secondary-200(#e2e8f0)과 비슷하지만 그쪽이 재조정되면 일치가
@@ -927,9 +935,9 @@ body:has([data-technical-facts='panel']) [data-technical-facts-page-slot] {
 }
 
 /*
- * 회원 홈은 검색 다음에 바로 관심종목이 보여야 한다. 모바일 히어로는 소개 문단과 빠른 이동 링크까지 첫 화면을
+ * 회원 홈은 검색 다음에 바로 관심종목이 보여야 한다. 모바일 히어로는 소개 문단까지 첫 화면을
  * 다 써서 관심종목 카드를 첫 화면 밖으로 민다. 회원에게는 서비스 소개가 필요 없으므로
- * `lg` 미만에서 그 두 블록과 제목 위 한 줄을 감춘다. 서버 HTML·DOM 순서는 그대로라 크롤러와 비회원은 같은
+ * `lg` 미만에서 그 블록과 제목 위 한 줄을 감춘다. 서버 HTML·DOM 순서는 그대로라 크롤러와 비회원은 같은
  * 히어로를 받고, 힌트 속성이 첫 페인트 전에 찍혀 자리가 흔들리지 않는다. 데스크톱은 2단이라 그대로 둔다.
  */
 @media (width < 64rem) {

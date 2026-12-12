@@ -293,7 +293,7 @@ describe.each(CASES)('월별 보관함 라우트: $market', testCase => {
             )
         ).toEqual([
             SITE_URL,
-            `${SITE_URL}/market/daily`,
+            `${SITE_URL}/market/daily/us`,
             testCase.hubUrl,
             testCase.monthUrl,
         ]);

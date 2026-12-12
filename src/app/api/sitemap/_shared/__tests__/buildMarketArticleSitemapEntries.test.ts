@@ -3,7 +3,6 @@ import type { MarketArticleIndexEntry } from '@/entities/market-article/model';
 import { SITE_URL } from '@/shared/lib/seo';
 import {
     buildMarketArticleSitemapEntries,
-    buildMarketDailyHubEntries,
     latestMarketArticleChange,
 } from '../buildMarketArticleSitemapEntries';
 
@@ -105,24 +104,5 @@ describe('latestMarketArticleChange', () => {
                 entry({ slug: '2026-12-08', publishedAt: null }),
             ])
         ).toEqual(new Date('2026-12-09T21:41:07.500Z'));
-    });
-});
-
-describe('buildMarketDailyHubEntries', () => {
-    it('색인 대상 글이 없으면(lastmod 없음) 허브를 싣지 않는다 — 빈 허브는 noindex다', () => {
-        expect(buildMarketDailyHubEntries(undefined)).toEqual([]);
-    });
-
-    it('글이 있으면 허브 한 줄이고 lastmod는 가장 최근 글의 변경 시각이다(요청 시각이 아니다)', () => {
-        const latest = new Date('2026-12-09T21:41:07.500Z');
-
-        const [hub, ...rest] = buildMarketDailyHubEntries(latest);
-
-        expect(rest).toEqual([]);
-        expect(hub).toMatchObject({
-            url: `${SITE_URL}/market/daily`,
-            lastModified: latest,
-            changeFrequency: 'daily',
-        });
     });
 });
