@@ -1346,6 +1346,30 @@ describe.skipIf(!URL)(
                 expect(nextDay).not.toBeNull();
             });
 
+            it('같은 날이라도 회차가 다르면 따로 선점된다', async () => {
+                const { id } = await subscribe();
+
+                const morning = await deliveries.claim(id, '2026-11-24');
+                const krClose = await deliveries.claim(
+                    id,
+                    '2026-11-24',
+                    [],
+                    [],
+                    'kr_close'
+                );
+                const krAgain = await deliveries.claim(
+                    id,
+                    '2026-11-24',
+                    [],
+                    [],
+                    'kr_close'
+                );
+
+                expect(morning).not.toBeNull();
+                expect(krClose).not.toBeNull();
+                expect(krAgain).toBeNull();
+            });
+
             it('동시에 선점해도 정확히 하나만 이긴다', async () => {
                 const { id } = await subscribe();
 

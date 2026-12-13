@@ -102,6 +102,13 @@ export const MAIL_ALERT_DELIVERY_STATUS_VALUES = [
     'failed',
 ] as const;
 
+/**
+ * `mail_alert_deliveries.edition`의 허용 값 — 마이그레이션 CHECK와 같다. 알림 메일은 시장마다 그 장이 끝난 뒤 한 회차씩
+ * 나간다: `morning`(미국 장·크립토, 한국 시간 아침), `kr_close`(한국 장, 그날 저녁).
+ */
+export const MAIL_ALERT_EDITION_VALUES = ['morning', 'kr_close'] as const;
+export type MailAlertEditionValue = (typeof MAIL_ALERT_EDITION_VALUES)[number];
+
 /** `price_alerts.market`의 허용 값 — 마이그레이션 CHECK와 같다. */
 export const PRICE_ALERT_MARKET_VALUES = ['us', 'kr'] as const;
 export type PriceAlertMarketValue = (typeof PRICE_ALERT_MARKET_VALUES)[number];

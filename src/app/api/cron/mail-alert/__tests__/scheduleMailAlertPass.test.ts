@@ -77,6 +77,20 @@ describe('scheduleMailAlertPass', () => {
         );
     });
 
+    it('다룰 시장이 쉰 회차는 그 회차를 한 줄로 남긴다', async () => {
+        vi.mocked(runMailAlertBatch).mockResolvedValue({
+            status: 'no_new_session',
+            edition: 'kr_close',
+        });
+
+        scheduleMailAlertPass({ now: NOW, dispatcher });
+        await afterTasks[0]?.();
+
+        expect(console.log).toHaveBeenCalledWith(
+            '[mail-alert] no new session: kr_close'
+        );
+    });
+
     it('시각 밖·미공개 같은 비실행 결과는 로그를 남기지 않는다', async () => {
         scheduleMailAlertPass({ now: NOW, dispatcher });
         await afterTasks[0]?.();

@@ -14,6 +14,7 @@ import type {
     OAuthProvider,
     EmailReportSymbolMode,
     MailAlertConsentSourceValue,
+    MailAlertEditionValue,
     MailAlertTopicKindValue,
     MailAlertTopicOptionsRecord,
     PriceAlertApproachValue,
@@ -845,8 +846,9 @@ export interface MailAlertClaim {
 
 export interface MailAlertDeliveryRepository {
     /**
-     * Claims the (subscriber, alertDate) slot; returns the row id and the alerts it fired, or `null`
-     * when already claimed.
+     * Claims the (subscriber, alertDate, edition) slot; returns the row id and the alerts it fired, or
+     * `null` when already claimed. `edition` defaults to `morning` (the US/crypto mail); the KR mail
+     * (`kr_close`) is its own slot on the same date.
      * `itemKeys` are stored with the `pending` row, so a crash after the send still leaves them to
      * suppress repeats on later dates. `firedAlerts` are the subscriber's price alerts this mail
      * announces: they are marked `fired` in the same transaction as the claim, so an alert fires in
@@ -856,7 +858,8 @@ export interface MailAlertDeliveryRepository {
         subscriberId: string,
         alertDate: string,
         itemKeys?: readonly string[],
-        firedAlerts?: readonly FiredPriceAlert[]
+        firedAlerts?: readonly FiredPriceAlert[],
+        edition?: MailAlertEditionValue
     ): Promise<MailAlertClaim | null>;
     /**
      * Records the outcome and settles the price alerts the mail spoke of, in one transaction, for this

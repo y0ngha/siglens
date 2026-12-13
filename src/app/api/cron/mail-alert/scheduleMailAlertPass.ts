@@ -33,6 +33,11 @@ export function scheduleMailAlertPass(options: {
                         '[mail-alert] run done:',
                         JSON.stringify(result.counts)
                     );
+                } else if (result.status === 'no_new_session') {
+                    // 발송 시각인데 다룰 시장이 쉰 날 — 보내지 않은 이유를 로그로 남긴다.
+                    console.log(
+                        `[mail-alert] no new session: ${result.edition}`
+                    );
                 }
             } catch (error) {
                 console.error(

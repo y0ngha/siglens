@@ -134,7 +134,7 @@ describe('카드의 문구', () => {
                 /이 대화에서 나온 가격이에요\. 2026년 11월 24일 종가 \$190\.00/
             )
         ).toBeInTheDocument();
-        const [from, last] = MAIL_ALERT_SEND_HOURS_KST;
+        const [from, last] = MAIL_ALERT_SEND_HOURS_KST.morning;
         // 마지막 확인 날짜는 만드는 시각에 정해진다 — 만들기 전에는 날짜 대신 기간으로 말한다.
         expect(
             screen.getByText(
@@ -263,6 +263,15 @@ describe('카드의 문구', () => {
         expect(
             await screen.findByText(
                 '삼성전자 (005930) 종가가 ₩65,000 이하로 내려가면 메일로 알려 드려요.'
+            )
+        ).toBeInTheDocument();
+        // 한국 장 알림은 다음 날 아침이 아니라 그날 저녁 한국 장 회차로 나간다.
+        const [from, last] = MAIL_ALERT_SEND_HOURS_KST.kr_close;
+        expect(
+            screen.getByText(
+                new RegExp(
+                    `그날 한국 시간 ${from}시에서 ${last + 1}시 사이에 메일로 보내요`
+                )
             )
         ).toBeInTheDocument();
     });

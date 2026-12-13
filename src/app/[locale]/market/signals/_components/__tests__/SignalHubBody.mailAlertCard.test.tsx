@@ -57,7 +57,7 @@ import { SignalHubBody } from '../SignalHubBody';
 
 const HUB = findSignalHub('golden-cross');
 const SIGNAL = ko.shared.enumLabel.signalType.golden_cross;
-const CARD_LINE = `새로 잡힌 ${SIGNAL} 종목을 아침에 메일로 받아 보세요`;
+const CARD_LINE = `새로 잡힌 ${SIGNAL} 종목을 장이 끝난 뒤 메일로 받아 보세요`;
 
 async function renderBody() {
     const hub = defined(HUB, 'golden-cross hub');

@@ -87,10 +87,13 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
         expect(
             await screen.findByRole('dialog', { name: TITLE })
         ).toBeInTheDocument();
-        const [from, last] = MAIL_ALERT_SEND_HOURS_KST;
+        const [usFrom, usLast] = MAIL_ALERT_SEND_HOURS_KST.morning;
+        const [krFrom, krLast] = MAIL_ALERT_SEND_HOURS_KST.kr_close;
         expect(
             screen.getByText(
-                new RegExp(`아침 ${from}시에서 ${last + 1}시 사이`)
+                new RegExp(
+                    `미국 장은 한국 시간 아침 ${usFrom}시에서 ${usLast + 1}시, 한국 장은 ${krFrom}시에서 ${krLast + 1}시 사이`
+                )
             )
         ).toBeInTheDocument();
         const email = await screen.findByLabelText('이메일');
@@ -176,7 +179,7 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
 
         expect(
             await screen.findByText(
-                '신청했어요. 새로 잡힌 소식이 있으면 한국 시간 아침에 보내 드려요. 받는 주소: g***@example.com'
+                '신청했어요. 새로 잡힌 소식이 있으면 장이 끝난 뒤 보내 드려요. 받는 주소: g***@example.com'
             )
         ).toBeInTheDocument();
         expect(formValues(actions.confirm)).toEqual({

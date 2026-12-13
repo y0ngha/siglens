@@ -8,9 +8,15 @@ import { PRICE_ALERT_TTL_DAYS } from '@/entities/mail-alert/lib/priceAlertConsta
 import type { PriceAlertStoredTerms } from '@/entities/mail-alert/model';
 import { alertSymbolLabel } from '../utils/priceAlertCard';
 
-/** 첫 발송 시각부터 마지막 재시도 슬롯의 한 시간 뒤까지가 "아침 N시에서 M시 사이"다(알림 메일 대화상자와 같다). */
-const SEND_FROM_HOUR = MAIL_ALERT_SEND_HOURS_KST[0];
-const SEND_TO_HOUR = MAIL_ALERT_SEND_HOURS_KST[1] + 1;
+/**
+ * 첫 발송 시각부터 마지막 재시도 슬롯의 한 시간 뒤까지가 "N시에서 M시 사이"다(알림 메일 대화상자와 같다). 미국 장 알림은
+ * 다음 날 아침 회차로, 한국 장 알림은 그날 저녁 한국 장 회차로 나간다.
+ */
+function sendWindow(market: 'us' | 'kr'): { from: number; to: number } {
+    const [first, final] =
+        MAIL_ALERT_SEND_HOURS_KST[market === 'kr' ? 'kr_close' : 'morning'];
+    return { from: first, to: final + 1 };
+}
 
 interface PriceAlertSummaryProps {
     readonly block: ChatPriceAlertProposalBlock;
@@ -82,18 +88,21 @@ export function PriceAlertSummary({ block, stored }: PriceAlertSummaryProps) {
         price: price(proposal.referenceClose),
     });
     // 만들기 전에는 마지막 확인 날짜가 만드는 시각에 정해지므로 날짜 대신 기간으로 말한다.
+    const sendHours = sendWindow(market);
     const rule =
         stored === undefined
-            ? t('PriceAlertCard.ruleDays', {
-                  from: SEND_FROM_HOUR,
-                  to: SEND_TO_HOUR,
-                  days: PRICE_ALERT_TTL_DAYS,
-              })
-            : t('PriceAlertCard.rule', {
-                  from: SEND_FROM_HOUR,
-                  to: SEND_TO_HOUR,
-                  expiresOn: sessionDate(stored.expiresOn),
-              });
+            ? t(
+                  market === 'kr'
+                      ? 'PriceAlertCard.ruleDaysKr'
+                      : 'PriceAlertCard.ruleDays',
+                  { ...sendHours, days: PRICE_ALERT_TTL_DAYS }
+              )
+            : t(
+                  market === 'kr'
+                      ? 'PriceAlertCard.ruleKr'
+                      : 'PriceAlertCard.rule',
+                  { ...sendHours, expiresOn: sessionDate(stored.expiresOn) }
+              );
 
     return (
         <>

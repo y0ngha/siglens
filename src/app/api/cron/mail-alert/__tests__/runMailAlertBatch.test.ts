@@ -99,6 +99,13 @@ const FINAL = new Date('2026-11-24T23:05:00Z');
 const ALERT_DATE = '2026-11-25';
 /** 다음 날 07:05 KST. */
 const NEXT_DAY_FIRST = new Date('2026-11-25T22:05:00Z');
+/** 2026-11-24(화) 20:05 KST — 한국 장 회차 첫 슬롯. 한국 화요일 세션이 기대 세션이다. */
+const KR_FIRST = new Date('2026-11-24T11:05:00Z');
+const KR_ALERT_DATE = '2026-11-24';
+/** 2026-11-29(일) 07:05 KST — 미국 장이 새로 마감하지 않은 아침. */
+const SUNDAY_FIRST = new Date('2026-11-28T22:05:00Z');
+/** 2026-11-28(토) 20:05 KST — 한국 장이 쉰 저녁. */
+const SATURDAY_KR_FIRST = new Date('2026-11-28T11:05:00Z');
 const US_SESSION = '2026-11-24';
 const KR_SESSION = '2026-11-24';
 const SECRET = 'batch-secret-batch-secret-batch-secret';
@@ -481,6 +488,110 @@ describe('runMailAlertBatch', () => {
         });
     });
 
+    describe('회차', () => {
+        const bothMarkets = () => {
+            const harness = makeHarness(
+                {},
+                {
+                    targets: [
+                        target('s1', { topics: [signalTopic('golden_cross')] }),
+                    ],
+                }
+            );
+            withEpisodes(harness, {
+                us: [usEpisode('AAPL')],
+                kr: [usEpisode('005930.KS')],
+            });
+            return harness;
+        };
+
+        it('아침 회차는 미국 장만 싣고 한국 신호는 읽지 않는다', async () => {
+            const harness = bothMarkets();
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, FIRST)
+            );
+
+            expect(counts.edition).toBe('morning');
+            const text = sentTo(harness, 's1@example.com')[0]?.text ?? '';
+            expect(text).toContain('AAPL');
+            expect(text).not.toContain('005930');
+            expect(
+                harness.deps.sources.signalHistory.findEpisodesStartedOn
+            ).not.toHaveBeenCalledWith(
+                'kr',
+                expect.anything(),
+                expect.anything()
+            );
+        });
+
+        it('한국 장 회차는 그날 저녁 한국 장만 싣고, 아침 회차와 다른 선점 행과 멱등 키를 쓴다', async () => {
+            const harness = bothMarkets();
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, KR_FIRST)
+            );
+
+            expect(counts.edition).toBe('kr_close');
+            expect(counts.sent).toBe(1);
+            const message = sentTo(harness, 's1@example.com')[0];
+            expect(message?.text).toContain('005930');
+            expect(message?.text).not.toContain('AAPL');
+            expect(message?.idempotencyKey).toBe(
+                `mail-alert/s1/${KR_ALERT_DATE}/kr_close`
+            );
+            expect(harness.deliveries.claim).toHaveBeenCalledWith(
+                's1',
+                KR_ALERT_DATE,
+                ['s:kr:005930.KS:golden_cross'],
+                [],
+                'kr_close'
+            );
+            expect(
+                harness.deps.sources.signalHistory.findEpisodesStartedOn
+            ).not.toHaveBeenCalledWith(
+                'us',
+                expect.anything(),
+                expect.anything()
+            );
+        });
+
+        it('일요일 아침은 미국 장이 새로 마감하지 않아 지난 세션을 다시 판정하지도 보내지도 않는다', async () => {
+            const harness = bothMarkets();
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, SUNDAY_FIRST)
+            );
+
+            // 미국 신호 기록이 금요일 세션에 와 있지 않아도 이 회차가 미국을 다루지 않으므로 미루지 않는다.
+            expect(counts.notReady).toEqual([]);
+            expect(counts.sent).toBe(0);
+            expect(harness.sent).toEqual([]);
+            expect(
+                harness.deps.sources.signalHistory.findEpisodesStartedOn
+            ).not.toHaveBeenCalled();
+            expect(harness.deliveries.claim).not.toHaveBeenCalled();
+        });
+
+        it('한국 장이 쉰 저녁은 아무것도 읽지 않고 끝난다', async () => {
+            const harness = bothMarkets();
+
+            const result = await runMailAlertBatch(
+                harness.deps,
+                SATURDAY_KR_FIRST
+            );
+
+            expect(result).toEqual({
+                status: 'no_new_session',
+                edition: 'kr_close',
+            });
+            expect(
+                harness.deps.subscribers.findAllForDelivery
+            ).not.toHaveBeenCalled();
+            expect(harness.sent).toEqual([]);
+        });
+    });
+
     describe('준비 게이트', () => {
         it('첫 슬롯에서 미국 기록이 없으면 선점도 발송도 없이 통째로 미룬다', async () => {
             const harness = makeHarness(
@@ -532,7 +643,7 @@ describe('runMailAlertBatch', () => {
             expect(harness.deps.resolveMarket).not.toHaveBeenCalled();
         });
 
-        it('최종 슬롯은 준비된 소스(한국)만으로 보내고 빠진 소스를 로그로 남긴다', async () => {
+        it('최종 슬롯은 미루지 않고 빠진 소스를 로그로 남긴다(아침 회차는 한국 신호를 읽지 않는다)', async () => {
             const harness = makeHarness(
                 {},
                 {
@@ -553,25 +664,16 @@ describe('runMailAlertBatch', () => {
             const result = await runMailAlertBatch(harness.deps, FINAL);
 
             const counts = countsOf(result);
+            expect(counts.edition).toBe('morning');
             expect(counts.notReady).toEqual(['signals:us']);
-            expect(counts.sent).toBe(1);
-            expect(sentTo(harness, 's1@example.com')[0]?.text).toContain(
-                '005930.KS'
-            );
-            expect(sentTo(harness, 's1@example.com')[0]?.text).not.toContain(
-                'AAPL'
-            );
+            expect(counts.sent).toBe(0);
             expect(console.warn).toHaveBeenCalledWith(
                 '[mail-alert] not ready at final slot: signals:us'
             );
-            // 준비되지 않은 시장의 신호 기록은 읽지도 않는다.
+            // 준비되지 않은 시장의 신호 기록은 읽지도 않고, 한국 신호는 한국 장 회차가 읽는다.
             expect(
                 harness.deps.sources.signalHistory.findEpisodesStartedOn
-            ).not.toHaveBeenCalledWith(
-                'us',
-                expect.anything(),
-                expect.anything()
-            );
+            ).not.toHaveBeenCalled();
         });
 
         it('공포탐욕 판독이 기대 세션까지 오지 않으면 첫 슬롯은 미루고 최종 슬롯은 그 항목만 뺀다', async () => {
@@ -648,7 +750,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 ['s:us:AAPL:golden_cross'],
-                []
+                [],
+                'morning'
             );
             expect(harness.deliveries.finish).toHaveBeenCalledWith(
                 `claim-s1|${ALERT_DATE}`,
@@ -680,7 +783,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 expect.arrayContaining(allKeys),
-                []
+                [],
+                'morning'
             );
             expect(sentTo(harness, 's1@example.com')[0]?.subject).toContain(
                 '10건'
@@ -1030,7 +1134,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 ['s:us:AAPL:rsi_oversold'],
-                []
+                [],
+                'morning'
             );
             const text = sentTo(harness, 's1@example.com')[0]?.text ?? '';
             expect(text).toContain(labelKo('signalType.rsi_oversold'));
@@ -1061,7 +1166,7 @@ describe('runMailAlertBatch', () => {
                 KR_SESSION
             );
 
-            await runMailAlertBatch(harness.deps, FIRST);
+            await runMailAlertBatch(harness.deps, KR_FIRST);
 
             expect(sentTo(harness, 's1@example.com')[0]?.text).toContain(
                 '삼성전자 (005930)'
@@ -1179,7 +1284,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 ['s:us:AAPL:golden_cross'],
-                []
+                [],
+                'morning'
             );
             const line = warn.mock.calls.find(
                 ([message]) =>
@@ -1593,7 +1699,7 @@ describe('runMailAlertBatch', () => {
                 symbolHistory(KR_SESSION, ENTERING)
             );
 
-            await runMailAlertBatch(harness.deps, FIRST);
+            await runMailAlertBatch(harness.deps, KR_FIRST);
 
             expect(sentTo(harness, 's1@example.com')[0]?.text).toContain(
                 '005930 공포 탐욕 지수가 극단적 탐욕에 들어섰어요'
@@ -1894,7 +2000,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 ['p:alert-1'],
-                [{ id: 'alert-1', session: '2026-11-24', close: 179.5 }]
+                [{ id: 'alert-1', session: '2026-11-24', close: 179.5 }],
+                'morning'
             );
             expect(harness.alerts[0]).toMatchObject({
                 status: 'fired',
@@ -1925,7 +2032,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 ['p:alert-1'],
-                [{ id: 'alert-1', session: '2026-11-24', close: 179.5 }]
+                [{ id: 'alert-1', session: '2026-11-24', close: 179.5 }],
+                'morning'
             );
         });
 
@@ -2018,7 +2126,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 ['p:alert-1', 's:us:MSFT:golden_cross'],
-                [expect.objectContaining({ id: 'alert-1' })]
+                [expect.objectContaining({ id: 'alert-1' })],
+                'morning'
             );
         });
 
@@ -2306,7 +2415,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 ['v:alert-1'],
-                []
+                [],
+                'morning'
             );
             expect(harness.deliveries.finish).toHaveBeenCalledWith(
                 `claim-s1|${ALERT_DATE}`,
@@ -2444,7 +2554,7 @@ describe('runMailAlertBatch', () => {
                 }
             );
 
-            await runMailAlertBatch(harness.deps, FIRST);
+            await runMailAlertBatch(harness.deps, KR_FIRST);
 
             const text = sentTo(harness, 's1@example.com')[0]?.text ?? '';
             expect(text).toContain('005930 가격 기준이 크게 바뀌어');
@@ -2510,7 +2620,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 ['p:alert-1', 'v:alert-split'],
-                [expect.objectContaining({ id: 'alert-1' })]
+                [expect.objectContaining({ id: 'alert-1' })],
+                'morning'
             );
             expect(sentTo(harness, 's1@example.com')).toHaveLength(1);
         });
@@ -2832,7 +2943,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 ['t:us:AAPL'],
-                []
+                [],
+                'morning'
             );
         });
 
@@ -3096,7 +3208,8 @@ describe('runMailAlertBatch', () => {
                 's1',
                 ALERT_DATE,
                 [WRAP_KEY],
-                []
+                [],
+                'morning'
             );
             expect(harness.deliveries.finish).toHaveBeenCalledWith(
                 `claim-s1|${ALERT_DATE}`,

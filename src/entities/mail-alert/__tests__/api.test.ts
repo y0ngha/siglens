@@ -247,6 +247,7 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
         expect(onlyCallArg(values)).toEqual({
             subscriberId: 'sub-1',
             alertDate: '2026-11-24',
+            edition: 'morning',
             status: 'pending',
             itemKeys: [],
         });
@@ -269,8 +270,34 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
         expect(onlyCallArg(values)).toEqual({
             subscriberId: 'sub-1',
             alertDate: '2026-11-24',
+            edition: 'morning',
             status: 'pending',
             itemKeys: ['a', 'b'],
+        });
+    });
+
+    it('claim: 회차를 넘기면 그 회차의 행을 선점한다(같은 날 아침 회차와 따로 센다)', async () => {
+        const values = vi.fn((_row: unknown) => ({
+            onConflictDoNothing: () => ({
+                returning: vi.fn().mockResolvedValue([{ id: 'del-2' }]),
+            }),
+        }));
+        const db = inTransaction({ insert: () => ({ values }) });
+
+        await new DrizzleMailAlertDeliveryRepository(db).claim(
+            'sub-1',
+            '2026-11-24',
+            ['a'],
+            [],
+            'kr_close'
+        );
+
+        expect(onlyCallArg(values)).toEqual({
+            subscriberId: 'sub-1',
+            alertDate: '2026-11-24',
+            edition: 'kr_close',
+            status: 'pending',
+            itemKeys: ['a'],
         });
     });
 

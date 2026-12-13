@@ -19,9 +19,9 @@ interface MailAlertDialogProps {
     readonly onClose: () => void;
 }
 
-/** 첫 발송 시각부터 마지막 재시도 슬롯의 한 시간 뒤까지가 "아침 N시에서 M시 사이"다. */
-const SEND_FROM_HOUR = MAIL_ALERT_SEND_HOURS_KST[0];
-const SEND_TO_HOUR = MAIL_ALERT_SEND_HOURS_KST[1] + 1;
+/** 회차마다 첫 발송 시각부터 마지막 재시도 슬롯의 한 시간 뒤까지가 "N시에서 M시 사이"다. */
+const [US_SEND_FROM_HOUR, US_FINAL_HOUR] = MAIL_ALERT_SEND_HOURS_KST.morning;
+const [KR_SEND_FROM_HOUR, KR_FINAL_HOUR] = MAIL_ALERT_SEND_HOURS_KST.kr_close;
 
 /**
  * 알림 받기 대화상자(신호별 종목 허브와 시장 글 화면의 카드가 연다. 종목 화면은 `SymbolAlertPanel`, 공포 탐욕은
@@ -60,8 +60,10 @@ export function MailAlertDialog({
             >
                 <p>
                     {t('schedule', {
-                        from: SEND_FROM_HOUR,
-                        to: SEND_TO_HOUR,
+                        usFrom: US_SEND_FROM_HOUR,
+                        usTo: US_FINAL_HOUR + 1,
+                        krFrom: KR_SEND_FROM_HOUR,
+                        krTo: KR_FINAL_HOUR + 1,
                     })}
                 </p>
             </div>

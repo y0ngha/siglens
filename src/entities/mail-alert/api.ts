@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm';
 import {
     MAIL_UNSUBSCRIBE_RETENTION_DAYS,
+    type MailAlertEditionValue,
     type MailAlertTopicOptionsRecord,
     type MailUnsubscribeKind,
 } from '@/shared/db/constants';
@@ -739,8 +740,8 @@ async function deleteIfNothingToReceive(
 
 /**
  * {@link MailAlertDeliveryRepository}의 Drizzle 구현. `claim`은 먼저 삽입하고
- * `(subscriber_id, alert_date)` 유니크 인덱스가 승자를 정한다 — 겹쳐 도는 두 실행이 같은 구독자의
- * 같은 날 메일을 함께 보낼 수 없다. 알림 날짜는 둘 다 앱이 구한 한국 날짜 문자열이다(DB 시간대 무관).
+ * `(subscriber_id, alert_date, edition)` 유니크 인덱스가 승자를 정한다 — 겹쳐 도는 두 실행이 같은 구독자의
+ * 같은 날 같은 회차 메일을 함께 보낼 수 없다. 알림 날짜는 둘 다 앱이 구한 한국 날짜 문자열이다(DB 시간대 무관).
  */
 export class DrizzleMailAlertDeliveryRepository implements MailAlertDeliveryRepository {
     constructor(private readonly db: SiglensDatabase) {}
@@ -757,7 +758,8 @@ export class DrizzleMailAlertDeliveryRepository implements MailAlertDeliveryRepo
         subscriberId: string,
         alertDate: string,
         itemKeys: readonly string[] = [],
-        firedAlerts: readonly FiredPriceAlert[] = []
+        firedAlerts: readonly FiredPriceAlert[] = [],
+        edition: MailAlertEditionValue = 'morning'
     ): Promise<MailAlertClaim | null> {
         return withRetry(
             () =>
@@ -775,6 +777,7 @@ export class DrizzleMailAlertDeliveryRepository implements MailAlertDeliveryRepo
                         .values({
                             subscriberId,
                             alertDate,
+                            edition,
                             status: 'pending',
                             itemKeys: [...itemKeys],
                         })
@@ -782,6 +785,7 @@ export class DrizzleMailAlertDeliveryRepository implements MailAlertDeliveryRepo
                             target: [
                                 mailAlertDeliveries.subscriberId,
                                 mailAlertDeliveries.alertDate,
+                                mailAlertDeliveries.edition,
                             ],
                         })
                         .returning({ id: mailAlertDeliveries.id });

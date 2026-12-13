@@ -115,7 +115,7 @@ describe('MailAlertCard 종목 공포 탐욕 화면', () => {
 
         expect(
             screen.getByText(
-                '엔비디아 공포 탐욕 지수가 극단 구간에 들어서면 아침에 메일로 알려 드려요'
+                '엔비디아 공포 탐욕 지수가 극단 구간에 들어서면 장이 끝난 뒤 메일로 알려 드려요'
             )
         ).toBeInTheDocument();
         const button = screen.getByRole('button', { name: '알림 받기' });
@@ -340,7 +340,7 @@ describe('MailAlertCard', () => {
 
         expect(
             screen.getByText(
-                '한국 공포 탐욕 지수가 고른 구간에 들어서면 점수가 확정된 뒤 한국 시간 아침에 메일로 알려 드려요'
+                '한국 공포 탐욕 지수가 고른 구간에 들어서면 점수가 확정된 뒤 메일로 알려 드려요'
             )
         ).toBeInTheDocument();
     });
@@ -350,7 +350,7 @@ describe('MailAlertCard', () => {
 
         expect(
             screen.getByText(
-                '새로 잡힌 골든크로스 종목을 아침에 메일로 받아 보세요'
+                '새로 잡힌 골든크로스 종목을 장이 끝난 뒤 메일로 받아 보세요'
             )
         ).toBeInTheDocument();
     });
@@ -360,7 +360,7 @@ describe('MailAlertCard', () => {
 
         expect(
             screen.getByText(
-                '새로 잡힌 골든크로스 종목을 아침에 메일로 받아 보세요'
+                '새로 잡힌 골든크로스 종목을 장이 끝난 뒤 메일로 받아 보세요'
             )
         ).toBeInTheDocument();
     });
