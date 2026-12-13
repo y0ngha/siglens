@@ -22,7 +22,7 @@ vi.mock('server-only', () => ({}));
  *     -p 127.0.0.1:55432:5432 --pull never postgres:17-alpine
  *   TEST_DATABASE_URL=postgres://siglens:x@127.0.0.1:55432/siglens_test yarn test mailAlert.db.test.ts
  * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 실제 마이그레이션(`0063_mail_alerts.sql`, `0065_price_alerts.sql`,
- * `0070_mail_alert_symbol_fear_greed_topic.sql`, `0073_mail_alert_market_wrap_topic.sql`, `0079_mail_unsubscribe_events.sql`, `0081_mail_alert_topic_options.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
+ * `0070_mail_alert_symbol_fear_greed_topic.sql`, `0073_mail_alert_market_wrap_topic.sql`, `0079_mail_unsubscribe_events.sql`, `0081_mail_alert_topic_options.sql`, `0082_mail_alert_delivery_edition.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
  */
 const URL = process.env.TEST_DATABASE_URL;
 const SCHEMA = `mail_alert_test_${process.pid}`;
@@ -178,6 +178,8 @@ describe.skipIf(!URL)(
             await runInOrder(migration('0079_mail_unsubscribe_events.sql'));
             // 항목의 세부 선택(`options`)과 그 모양 CHECK.
             await runInOrder(migration('0081_mail_alert_topic_options.sql'));
+            // 발송 기록의 회차(`edition`)와 구독자·날짜·회차 유니크 인덱스.
+            await runInOrder(migration('0082_mail_alert_delivery_edition.sql'));
         });
 
         afterAll(async () => {

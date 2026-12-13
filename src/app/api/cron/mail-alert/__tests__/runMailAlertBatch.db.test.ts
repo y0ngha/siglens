@@ -231,6 +231,7 @@ describe.skipIf(!URL)(
                 '0063_mail_alerts.sql',
                 '0065_price_alerts.sql',
                 '0081_mail_alert_topic_options.sql',
+                '0082_mail_alert_delivery_edition.sql',
             ]) {
                 await migration(file).reduce(
                     (previous, statement) =>
