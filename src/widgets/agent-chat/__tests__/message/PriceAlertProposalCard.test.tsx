@@ -332,6 +332,36 @@ describe('만든 뒤에는 저장된 값을 보인다', () => {
         expect(screen.queryByText(/종가 \$190\.00/)).not.toBeInTheDocument();
     });
 
+    it('저장된 알림의 발송 시각도 시장의 회차를 따른다(미국은 다음 날 아침, 한국은 그날 저녁)', async () => {
+        const created = {
+            status: 'created',
+            maskedEmail: 'm***@example.com',
+            owner: 'member',
+            stored: STORED,
+        };
+        const [usFrom, usLast] = MAIL_ALERT_SEND_HOURS_KST.morning;
+        const [krFrom, krLast] = MAIL_ALERT_SEND_HOURS_KST.kr_close;
+
+        const us = open(created);
+        expect(
+            await screen.findByText(
+                new RegExp(
+                    `다음 날 한국 시간 아침 ${usFrom}시에서 ${usLast + 1}시 사이에 메일로 보내요.*2026년 12월 28일 종가까지`
+                )
+            )
+        ).toBeInTheDocument();
+        us.unmount();
+
+        open(created, block({ symbol: '005930.KS', market: 'kr' }, '삼성전자'));
+        expect(
+            await screen.findByText(
+                new RegExp(
+                    `그날 한국 시간 ${krFrom}시에서 ${krLast + 1}시 사이에 메일로 보내요.*2026년 12월 28일 종가까지`
+                )
+            )
+        ).toBeInTheDocument();
+    });
+
     it('만들기 결과도 저장된 값으로 바뀐다(구간은 저장된 접근 방향의 문장)', async () => {
         const user = userEvent.setup();
         actions.create.mockResolvedValue({

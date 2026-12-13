@@ -570,7 +570,39 @@ describe('runMailAlertBatch', () => {
             expect(
                 harness.deps.sources.signalHistory.findEpisodesStartedOn
             ).not.toHaveBeenCalled();
+            // 가격대 알림도 그 시장의 회차가 판정하므로 읽지 않는다.
+            expect(
+                harness.priceAlerts.listActiveForDelivery
+            ).not.toHaveBeenCalled();
             expect(harness.deliveries.claim).not.toHaveBeenCalled();
+        });
+
+        it('아침 회차는 담은 한국 종목을 판정하지 않는다(한국 장 회차가 판정한다)', async () => {
+            const harness = makeHarness(
+                {},
+                {
+                    targets: [
+                        target('s1', {
+                            topics: [
+                                symbolTopic('AAPL'),
+                                symbolTopic('005930.KS'),
+                            ],
+                        }),
+                    ],
+                }
+            );
+
+            const counts = countsOf(
+                await runMailAlertBatch(harness.deps, FIRST)
+            );
+
+            expect(harness.deps.sources.loadDailyBars).toHaveBeenCalledWith(
+                'AAPL'
+            );
+            expect(harness.deps.sources.loadDailyBars).not.toHaveBeenCalledWith(
+                '005930.KS'
+            );
+            expect(counts.computedSymbols).toBe(1);
         });
 
         it('한국 장이 쉰 저녁은 아무것도 읽지 않고 끝난다', async () => {
@@ -613,6 +645,31 @@ describe('runMailAlertBatch', () => {
             expect(result).toEqual({
                 status: 'deferred',
                 notReady: ['signals:us'],
+            });
+            expect(harness.deliveries.claim).not.toHaveBeenCalled();
+            expect(harness.sent).toEqual([]);
+        });
+
+        it('한국 장 회차의 첫 슬롯은 한국 기록이 없으면 미룬다(미국 기록은 기다리지 않는다)', async () => {
+            const harness = makeHarness(
+                {},
+                {
+                    targets: [
+                        target('s1', { topics: [signalTopic('golden_cross')] }),
+                    ],
+                }
+            );
+            harness.deps.sources.signalHistory.latestRecordedSession = vi.fn(
+                async (market: 'us' | 'kr') =>
+                    market === 'kr' ? '2026-11-23' : null
+            );
+            withEpisodes(harness, { kr: [usEpisode('005930.KS')] });
+
+            const result = await runMailAlertBatch(harness.deps, KR_FIRST);
+
+            expect(result).toEqual({
+                status: 'deferred',
+                notReady: ['signals:kr'],
             });
             expect(harness.deliveries.claim).not.toHaveBeenCalled();
             expect(harness.sent).toEqual([]);

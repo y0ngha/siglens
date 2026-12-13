@@ -857,9 +857,9 @@ export interface MailAlertDeliveryRepository {
     claim(
         subscriberId: string,
         alertDate: string,
-        itemKeys?: readonly string[],
-        firedAlerts?: readonly FiredPriceAlert[],
-        edition?: MailAlertEditionValue
+        itemKeys: readonly string[],
+        firedAlerts: readonly FiredPriceAlert[],
+        edition: MailAlertEditionValue
     ): Promise<MailAlertClaim | null>;
     /**
      * Records the outcome and settles the price alerts the mail spoke of, in one transaction, for this

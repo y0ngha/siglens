@@ -4,13 +4,13 @@ import {
     KST_OFFSET_HOURS,
     MS_PER_DAY,
 } from '@/shared/config/time';
+import {
+    MAIL_ALERT_EDITION_VALUES,
+    type MailAlertEditionValue,
+} from '@/shared/db/constants';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import type { MailAlertFearGreedMarket } from '../model';
-import {
-    MAIL_ALERT_EDITIONS,
-    MAIL_ALERT_SEND_HOURS_KST,
-    type MailAlertEdition,
-} from './mailAlertConstants';
+import { MAIL_ALERT_SEND_HOURS_KST } from './mailAlertConstants';
 import { priceAlertAsOf } from './priceAlertExpiry';
 
 /**
@@ -21,7 +21,7 @@ export type MailAlertSlot = 'first' | 'final';
 
 /** 지금 도는 회차와 그 회차의 슬롯. */
 export interface MailAlertRun {
-    readonly edition: MailAlertEdition;
+    readonly edition: MailAlertEditionValue;
     readonly slot: MailAlertSlot;
 }
 
@@ -36,12 +36,14 @@ function kstHour(now: Date): number {
  */
 export function mailAlertRunAt(now: Date): MailAlertRun | null {
     const hour = kstHour(now);
-    const runs = MAIL_ALERT_EDITIONS.flatMap((edition): MailAlertRun[] => {
-        const [firstHour, finalHour] = MAIL_ALERT_SEND_HOURS_KST[edition];
-        if (hour === firstHour) return [{ edition, slot: 'first' }];
-        if (hour === finalHour) return [{ edition, slot: 'final' }];
-        return [];
-    });
+    const runs = MAIL_ALERT_EDITION_VALUES.flatMap(
+        (edition): MailAlertRun[] => {
+            const [firstHour, finalHour] = MAIL_ALERT_SEND_HOURS_KST[edition];
+            if (hour === firstHour) return [{ edition, slot: 'first' }];
+            if (hour === finalHour) return [{ edition, slot: 'final' }];
+            return [];
+        }
+    );
     return runs[0] ?? null;
 }
 
@@ -81,7 +83,7 @@ export function hasNewSession(market: SignalHistoryMarket, now: Date): boolean {
 }
 
 export function mailAlertScope(
-    edition: MailAlertEdition,
+    edition: MailAlertEditionValue,
     now: Date
 ): MailAlertScope {
     switch (edition) {
@@ -118,7 +120,7 @@ export function mailAlertDate(now: Date): string {
 export function mailAlertIdempotencyKey(
     subscriberId: string,
     alertDate: string,
-    edition: MailAlertEdition
+    edition: MailAlertEditionValue
 ): string {
     const base = `mail-alert/${subscriberId}/${alertDate}`;
     return edition === 'morning' ? base : `${base}/${edition}`;

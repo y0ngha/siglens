@@ -7,7 +7,6 @@ import {
     MAIL_ALERT_DELIVERY_RETENTION_DAYS,
     MAIL_ALERT_FEAR_GREED_MARKETS,
     MAIL_ALERT_SUPPRESS_DAYS,
-    type MailAlertEdition,
 } from '@/entities/mail-alert/lib/mailAlertConstants';
 import {
     buildMailAlertManageUrl,
@@ -42,6 +41,7 @@ import type {
 } from '@/entities/mail-alert/templates/mailAlertEmailTypes';
 import type { SignalHistoryMarket } from '@/entities/signal-history/types';
 import { MS_PER_MINUTE } from '@/shared/config/time';
+import type { MailAlertEditionValue } from '@/shared/db/constants';
 import {
     redactDbErrorForLog,
     redactedErrorMessage,
@@ -157,7 +157,7 @@ export interface MailAlertBatchDeps {
 
 export interface MailAlertBatchCounts {
     /** 발송 회차: `morning`(미국 장·크립토), `kr_close`(한국 장). */
-    readonly edition: MailAlertEdition;
+    readonly edition: MailAlertEditionValue;
     readonly slot: MailAlertSlot;
     readonly alertDate: string;
     /** 최종 슬롯에서 준비되지 않은 채 보낸 소스. */
@@ -226,7 +226,7 @@ export type MailAlertBatchResult =
     /** 이 회차가 다루는 시장 어디에도 어제 이 시각 뒤로 새로 마감한 세션이 없다(주말·휴장일). */
     | {
           readonly status: 'no_new_session';
-          readonly edition: MailAlertEdition;
+          readonly edition: MailAlertEditionValue;
       }
     | { readonly status: 'deferred'; readonly notReady: readonly string[] }
     | { readonly status: 'done'; readonly counts: MailAlertBatchCounts };

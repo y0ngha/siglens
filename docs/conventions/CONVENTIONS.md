@@ -595,14 +595,13 @@ functions that tests or other modules legitimately import.
 #### CM-9 — Public code and docs never cite local-only files
 
 Comments, JSDoc, tests and tracked docs must not point at gitignored or local-only material (design specs, plans,
-scratch logs, runbooks, production logs): a reader of the repository cannot open it, and the pointer cannot be checked
-for staleness. State the fact or the reason inline, and cite only tracked files or rule IDs. Identifiers from local
+scratch logs, runbooks, production logs): readers cannot open it or check it for staleness. State the fact or reason
+inline, and cite only tracked files or rule IDs. Identifiers from local
 benchmark, audit or eval sheets (`B-12`, "case 7 of the prompt eval") are local-only references too: write the
 measured fact instead of the case ID. If the pointer was the instruction's only target, drop the instruction. Guard: `local-doc-citation`.
 
 ```typescript
 // ❌ see docs/superpowers/specs/funnel.md §4 for why member prompts are excluded
-// ❌ regression guard for benchmark case B-12
 // ✅ Member-only prompts are excluded: the funnel measures anonymous visitors before signup.
 ```
 
@@ -610,14 +609,11 @@ measured fact instead of the case ID. If the pointer was the instruction's only 
 
 #### CM-10 — A measured-figure comment says only what its test asserts, and the test runs on the measured shape
 
-A comment that says a test "pins" or "guards" a measured figure (payload size, count, width) must match the assertion:
-a test that only checks a ceiling does not pin the figure. When the measured input changes (new fields, a larger
-window, a live-only shape), re-measure, update the figure, and make the test exercise the same shape the figure was
-measured on; a pin test fed the smaller fixture passes while the real payload drifts.
-The same applies when the design changes rather than the input (a field dropped, a read moved to another source, a
-window redefined): re-read every measured-figure comment in the touched module and its tests before finishing, because
-the figure and the "pinned" wording outlive the design they described. Grep the touched files for the figure's unit
-(`KB`, `bytes`, `pins`, `guards`) as part of that pass.
+A comment that says a test "pins" or "guards" a measured figure (size, count, width) must match the assertion: a
+ceiling check does not pin it. When the measured input changes (new fields, larger window, live-only shape), re-measure,
+update the figure, and feed the test the shape it was measured on; a smaller fixture passes while the payload drifts.
+Likewise when the design changes (field dropped, read moved): grep touched files for the figure's unit (`KB`, `bytes`,
+`pins`, `guards`) and re-read each comment; the figure outlives the design.
 
 ```typescript
 // ❌ Pinned by sizeTest: ~4.2KB.   (the test only asserts size < 8KB, on a non-live fixture)
@@ -930,6 +926,21 @@ complete. Show it as in-progress or leave it out.
 
 - ❌ Labelling the net flow of a quarter that has only a few filings as "net selling".
 - ✅ Marking the in-progress quarter as collecting, and deriving that state from period completeness rather than from an empty result.
+
+<a id="CS-28"></a>
+
+#### CS-28 — A parameter that selects a variant is required, never optional with a default
+
+A parameter that picks the row, market, edition or locale a function acts on is required. A silent default compiles
+when a caller or wrapper forgets it and quietly uses the default variant. Locale case: `I18N.md#I18-13`.
+
+```typescript
+// ❌ a caller that forgets edition silently claims the morning row
+claim(userId: string, edition: Edition = 'morning')
+
+// ✅ forgetting it fails typecheck
+claim(userId: string, edition: Edition)
+```
 
 <a id="CS-27"></a>
 

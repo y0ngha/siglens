@@ -5,10 +5,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { SIGNAL_HUBS } from '@/entities/signal-history/lib/signalHubs';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR } from '@/shared/config/time';
-import {
-    MAIL_ALERT_EDITION_VALUES,
-    type MailAlertEditionValue,
-} from '@/shared/db/constants';
+import type { MailAlertEditionValue } from '@/shared/db/constants';
 import type {
     MailAlertFearGreedMarket,
     MailAlertMarketWrapMarket,
@@ -25,18 +22,6 @@ export const MAIL_ALERT_SUPPRESS_DAYS = 7;
 export const MAIL_ALERT_DELIVERY_RETENTION_DAYS = 90;
 
 /**
- * 알림 메일의 발송 회차. 시장마다 그 장이 끝난 뒤 한 번 보낸다.
- *
- * - `morning`: 미국 장(신호·달라진 점·가격대 알림·미국 공포 탐욕·아침 시장 요약)과 크립토 공포 탐욕. 한국 시간 아침이다.
- * - `kr_close`: 한국 장(신호·달라진 점·가격대 알림·한국 공포 탐욕). 한국 장 마감 뒤 같은 날 저녁이다.
- */
-export type MailAlertEdition = MailAlertEditionValue;
-
-/** 발송 회차를 거르는 순서. DB의 `mail_alert_deliveries.edition` 검사 조건과 같은 목록이다. */
-export const MAIL_ALERT_EDITIONS: readonly MailAlertEdition[] =
-    MAIL_ALERT_EDITION_VALUES;
-
-/**
  * 회차별 한국 시간 발송 시각: 첫 슬롯과 마지막 재시도 슬롯(한 시간 뒤).
  *
  * - `morning` 7시·8시: 미국 마감 기록(06:15~06:45 KST) 뒤, 한국 장 시작 전이다.
@@ -44,7 +29,7 @@ export const MAIL_ALERT_EDITIONS: readonly MailAlertEdition[] =
  *   덜 끝났으면 첫 슬롯이 미루고(준비 게이트), 최종 슬롯이 준비된 것만으로 보낸다.
  */
 export const MAIL_ALERT_SEND_HOURS_KST: Readonly<
-    Record<MailAlertEdition, readonly [first: number, final: number]>
+    Record<MailAlertEditionValue, readonly [first: number, final: number]>
 > = {
     morning: [7, 8],
     kr_close: [20, 21],

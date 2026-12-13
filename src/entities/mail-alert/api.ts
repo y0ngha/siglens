@@ -757,9 +757,9 @@ export class DrizzleMailAlertDeliveryRepository implements MailAlertDeliveryRepo
     async claim(
         subscriberId: string,
         alertDate: string,
-        itemKeys: readonly string[] = [],
-        firedAlerts: readonly FiredPriceAlert[] = [],
-        edition: MailAlertEditionValue = 'morning'
+        itemKeys: readonly string[],
+        firedAlerts: readonly FiredPriceAlert[],
+        edition: MailAlertEditionValue
     ): Promise<MailAlertClaim | null> {
         return withRetry(
             () =>

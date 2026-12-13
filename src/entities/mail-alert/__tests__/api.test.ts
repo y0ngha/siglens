@@ -225,7 +225,10 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
         await expect(
             new DrizzleMailAlertDeliveryRepository(db).claim(
                 'sub-1',
-                '2026-11-24'
+                '2026-11-24',
+                [],
+                [],
+                'morning'
             )
         ).resolves.toBeNull();
     });
@@ -241,7 +244,10 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
         await expect(
             new DrizzleMailAlertDeliveryRepository(db).claim(
                 'sub-1',
-                '2026-11-24'
+                '2026-11-24',
+                [],
+                [],
+                'morning'
             )
         ).resolves.toEqual({ id: 'del-1', firedAlertIds: [] });
         expect(onlyCallArg(values)).toEqual({
@@ -264,7 +270,9 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
         await new DrizzleMailAlertDeliveryRepository(db).claim(
             'sub-1',
             '2026-11-24',
-            ['a', 'b']
+            ['a', 'b'],
+            [],
+            'morning'
         );
 
         expect(onlyCallArg(values)).toEqual({
@@ -346,7 +354,13 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
 
             await new DrizzleMailAlertDeliveryRepository(
                 inTransaction(tx)
-            ).claim('sub-1', '2026-11-25', ['p:alert-1', 'p:alert-2'], FIRED);
+            ).claim(
+                'sub-1',
+                '2026-11-25',
+                ['p:alert-1', 'p:alert-2'],
+                FIRED,
+                'morning'
+            );
 
             expect(update).toHaveBeenCalledTimes(2);
             const written = set.mock.calls.map(
@@ -375,7 +389,8 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
                     'sub-1',
                     '2026-11-25',
                     ['p:alert-1', 'p:alert-2'],
-                    FIRED
+                    FIRED,
+                    'morning'
                 )
             ).resolves.toEqual({ id: 'del-1', firedAlertIds: ['alert-1'] });
         });
@@ -386,7 +401,7 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
 
             await new DrizzleMailAlertDeliveryRepository(
                 inTransaction({ ...tx, delete: del })
-            ).claim('sub-1', '2026-11-25', ['v:x'], []);
+            ).claim('sub-1', '2026-11-25', ['v:x'], [], 'morning');
 
             expect(del).not.toHaveBeenCalled();
         });
@@ -399,7 +414,8 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
                     'sub-1',
                     '2026-11-25',
                     ['p:alert-1'],
-                    FIRED
+                    FIRED,
+                    'morning'
                 )
             ).resolves.toBeNull();
 
@@ -411,7 +427,7 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
 
             await new DrizzleMailAlertDeliveryRepository(
                 inTransaction(tx)
-            ).claim('sub-1', '2026-11-25', ['a']);
+            ).claim('sub-1', '2026-11-25', ['a'], [], 'morning');
 
             expect(update).not.toHaveBeenCalled();
         });
