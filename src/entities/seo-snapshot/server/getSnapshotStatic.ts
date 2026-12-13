@@ -86,7 +86,15 @@ function readSnapshotRows(
                 db
             ).findBySymbol(upper, locale);
             const fresh = filterWithinMaxAge(rows, Date.now());
-            const droppedCount = rows.length - fresh.length;
+            // 프리웜 탭(technical·news)의 행만 센다. 나머지 탭 행은 2026-10-01부터 일부러
+            // 갱신하지 않아(`PREWARM_TABS`) 7일을 넘기는 게 정상이고, 어차피 아래
+            // `selectRenderableSnapshots`가 버린다. 그것까지 세면 cron이 멀쩡해도 유니버스
+            // 거의 전 심볼에서 이 경고가 캐시 채움마다 떠서(2026-12 실측 14일 445종목) 진짜
+            // 정체 신호가 묻힌다.
+            const freshRows = new Set(fresh);
+            const droppedCount = rows.filter(
+                row => isPrewarmTab(row.tab) && !freshRows.has(row)
+            ).length;
             if (droppedCount > 0) {
                 // 운영자가 "cron이 max-age 상한에 걸릴 만큼 멈췄다"는 것을 알 수 있는 유일한 신호다.
                 console.warn(

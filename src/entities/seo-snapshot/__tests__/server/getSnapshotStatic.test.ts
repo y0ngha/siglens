@@ -266,6 +266,62 @@ describe('getSeoSnapshotsStatic', () => {
             warnSpy.mockRestore();
         });
 
+        // 프리웜 밖 탭은 2026-10-01부터 갱신하지 않아 7일을 넘기는 게 정상이다 — 그 행까지
+        // 세면 cron이 멀쩡해도 거의 전 심볼에서 경고가 떠 진짜 정체 신호가 묻힌다.
+        it.each([
+            'overall',
+            'fundamental',
+            'financials',
+            'congress',
+            'options',
+        ])(
+            '프리웜 밖 탭(%s)의 낡은 행은 warn 로그를 남기지 않는다',
+            async tab => {
+                const warnSpy = vi
+                    .spyOn(console, 'warn')
+                    .mockImplementation(() => {});
+                mockFindBySymbol.mockResolvedValue([
+                    snapshotAt(new Date(FIXED_NOW.getTime() - 1000)),
+                    snapshotAt(
+                        new Date(FIXED_NOW.getTime() - SNAPSHOT_MAX_AGE_MS - 1),
+                        tab
+                    ),
+                ]);
+
+                await getSeoSnapshotsStatic('AAPL', 3600, 'ko');
+
+                expect(warnSpy).not.toHaveBeenCalled();
+
+                warnSpy.mockRestore();
+            }
+        );
+
+        it('낡은 행이 섞여 있으면 프리웜 탭 행만 센다', async () => {
+            const warnSpy = vi
+                .spyOn(console, 'warn')
+                .mockImplementation(() => {});
+            const staleAt = new Date(
+                FIXED_NOW.getTime() - SNAPSHOT_MAX_AGE_MS - 1
+            );
+            mockFindBySymbol.mockResolvedValue([
+                snapshotAt(staleAt, 'technical'),
+                snapshotAt(staleAt, 'news'),
+                snapshotAt(staleAt, 'overall'),
+                snapshotAt(staleAt, 'options'),
+            ]);
+
+            await getSeoSnapshotsStatic('AAPL', 3600, 'ko');
+
+            expect(warnSpy).toHaveBeenCalledTimes(1);
+            expect(warnSpy).toHaveBeenCalledWith(
+                expect.stringContaining(
+                    '[getSeoSnapshotsStatic] AAPL: dropped 2 row(s)'
+                )
+            );
+
+            warnSpy.mockRestore();
+        });
+
         it('드롭이 없으면 warn 로그를 남기지 않는다', async () => {
             const warnSpy = vi
                 .spyOn(console, 'warn')
