@@ -16,7 +16,10 @@ import {
 import {
     mailAlertDate,
     mailAlertIdempotencyKey,
-    mailAlertSlot,
+    mailAlertRunAt,
+    mailAlertScope,
+    type MailAlertRun,
+    type MailAlertScope,
     type MailAlertSlot,
 } from '@/entities/mail-alert/lib/mailAlertSlot';
 import {
@@ -38,6 +41,7 @@ import type {
 } from '@/entities/mail-alert/templates/mailAlertEmailTypes';
 import type { SignalHistoryMarket } from '@/entities/signal-history/types';
 import { MS_PER_MINUTE } from '@/shared/config/time';
+import type { MailAlertEditionValue } from '@/shared/db/constants';
 import {
     redactDbErrorForLog,
     redactedErrorMessage,
@@ -46,6 +50,7 @@ import type {
     MailAlertDeliveryRepository,
     MailAlertDeliveryTarget,
     MailAlertSubscriberRepository,
+    PriceAlertRecord,
     PriceAlertRepository,
 } from '@/shared/db/types';
 import type {
@@ -151,6 +156,8 @@ export interface MailAlertBatchDeps {
 }
 
 export interface MailAlertBatchCounts {
+    /** 발송 회차: `morning`(미국 장·크립토), `kr_close`(한국 장). */
+    readonly edition: MailAlertEditionValue;
     readonly slot: MailAlertSlot;
     readonly alertDate: string;
     /** 최종 슬롯에서 준비되지 않은 채 보낸 소스. */
@@ -216,6 +223,11 @@ export type MailAlertBatchResult =
           readonly reason: 'flag_off' | 'missing_table';
       }
     | { readonly status: 'no_secret' }
+    /** 이 회차가 다루는 시장 어디에도 어제 이 시각 뒤로 새로 마감한 세션이 없다(주말·휴장일). */
+    | {
+          readonly status: 'no_new_session';
+          readonly edition: MailAlertEditionValue;
+      }
     | { readonly status: 'deferred'; readonly notReady: readonly string[] }
     | { readonly status: 'done'; readonly counts: MailAlertBatchCounts };
 
@@ -477,11 +489,25 @@ async function loadPriceAlertFires(
     deps: MailAlertBatchDeps,
     loadDailyBars: AlertSourceDeps['loadDailyBars'],
     expected: ExpectedSessions,
+    markets: readonly SignalHistoryMarket[],
     counts: MailAlertBatchCounts
 ): Promise<Pick<PriceAlertEvaluation, 'fires' | 'voids' | 'notReady'>> {
+    // 이 회차가 다루지 않는 시장의 알림은 읽지도 판정하지도 않는다 — 그 시장의 회차가 판정한다.
+    if (markets.length === 0) {
+        return { fires: new Map(), voids: new Map(), notReady: new Map() };
+    }
     try {
-        const alerts = await deps.priceAlerts.listActiveForDelivery(
-            expected.signals
+        const alerts = new Map(
+            [
+                ...(await deps.priceAlerts.listActiveForDelivery(
+                    expected.signals
+                )),
+            ]
+                .map(([subscriberId, list]): [string, PriceAlertRecord[]] => [
+                    subscriberId,
+                    list.filter(alert => markets.includes(alert.market)),
+                ])
+                .filter(([, list]) => list.length > 0)
         );
         const evaluation = await evaluatePriceAlerts(
             { loadDailyBars },
@@ -599,13 +625,18 @@ function createLocaleCache<T>(
 }
 
 /**
- * 알림 메일 cron 한 번. 시간당 한 번 도는 이메일 리포트 cron이 함께 부르고, 한국 시간 7시(첫 슬롯)와
- * 8시(최종 슬롯)가 아니면 바로 끝난다.
+ * 알림 메일 cron 한 번. 시간당 한 번 도는 이메일 리포트 cron이 함께 부르고, 회차의 발송 시각
+ * (`MAIL_ALERT_SEND_HOURS_KST`: 아침 회차 7·8시, 한국 장 회차 20·21시)이 아니면 바로 끝난다.
+ *
+ * - **회차와 새 세션**: 아침 회차(`morning`)는 미국 장과 크립토 공포 탐욕을, 한국 장 회차(`kr_close`)는 한국 장을
+ *   다룬다. 시장마다 어제 같은 시각 뒤로 새로 마감한 세션이 있을 때만 그 시장을 읽는다(`mailAlertScope`) — 미국은
+ *   한국 시간 화~토 아침, 한국은 평일 저녁만 나가고, 주말·휴장일에 지난 세션을 다시 판정하지 않는다. 다룰 시장이
+ *   없으면 아무것도 읽지 않고 끝난다(`no_new_session`).
  *
  * - **준비 게이트**: 소스마다 "기대 세션까지 왔다"는 지속 표지(`signal_events`의 마지막 기록 세션, 공포·탐욕
  *   판독의 마지막 날짜)를 읽는다. 첫 슬롯에서 하나라도 준비되지 않았으면 통째로 미룬다 — 기록기 장애를
  *   "조용한 날"로 착각해 보내지 않기 위해서다. 최종 슬롯은 준비된 소스만으로 보내고 빠진 소스를 로그로 남긴다.
- * - **하루 한 통**: 항목이 있는 구독자만 `(구독자, 알림 날짜)` 행을 보내기 전에 선점한다. 겹친 실행·두 슬롯이
+ * - **회차마다 하루 한 통**: 항목이 있는 구독자만 `(구독자, 알림 날짜, 회차)` 행을 보내기 전에 선점한다. 겹친 실행·두 슬롯이
  *   같은 구독자를 함께 처리해도 한쪽만 보내고, 제공자 멱등 키(`mailAlertIdempotencyKey`)가 선점 행이 사라진
  *   경우의 마지막 방어선이다. 항목이 없는 날은 선점도 기록도 하지 않는다.
  * - **재시도 없음**: 발송이 실패(`failed`)한 구독자는 같은 날 다시 보내지 않는다. 선점만 하고 프로세스가 죽어
@@ -638,8 +669,15 @@ export async function runMailAlertBatch(
     now: Date
 ): Promise<MailAlertBatchResult> {
     if (!deps.launched) return { status: 'disabled', reason: 'flag_off' };
-    const slot = mailAlertSlot(now);
-    if (slot === null) return { status: 'outside_window' };
+    const run = mailAlertRunAt(now);
+    if (run === null) return { status: 'outside_window' };
+    const scope = mailAlertScope(run.edition, now);
+    if (
+        scope.signalMarkets.length === 0 &&
+        scope.fearGreedMarkets.length === 0
+    ) {
+        return { status: 'no_new_session', edition: run.edition };
+    }
     if (deps.secret === null) {
         console.error(
             '[mail-alert] EMAIL_REPORT_SIGNING_SECRET missing — skipping run'
@@ -647,7 +685,7 @@ export async function runMailAlertBatch(
         return { status: 'no_secret' };
     }
     try {
-        return await runInWindow(deps, deps.secret, slot, now);
+        return await runInWindow(deps, deps.secret, run, scope, now);
     } catch (error) {
         if (!isMissingTableError(error)) throw error;
         console.log('[mail-alert] tables missing — skipping run');
@@ -658,13 +696,17 @@ export async function runMailAlertBatch(
 async function runInWindow(
     deps: MailAlertBatchDeps,
     secret: string,
-    slot: MailAlertSlot,
+    { edition, slot }: MailAlertRun,
+    scope: MailAlertScope,
     now: Date
 ): Promise<MailAlertBatchResult> {
     const clock = deps.clock ?? Date.now;
     const startedAt = clock();
     const alertDate = mailAlertDate(now);
+    const inScope = (market: SignalHistoryMarket): boolean =>
+        scope.signalMarkets.includes(market);
     const counts: MailAlertBatchCounts = {
+        edition,
         slot,
         alertDate,
         notReady: [],
@@ -706,21 +748,25 @@ async function runInWindow(
     const signalReady = await checkSignalReadiness(deps.sources, expected);
     const fearGreed = await loadFearGreedSources(
         deps.sources,
-        fearGreedMarketsOf(topicSubscribers),
+        fearGreedMarketsOf(topicSubscribers).filter(market =>
+            scope.fearGreedMarkets.includes(market)
+        ),
         expected
     );
     // 열려 있고 그 항목을 받는 구독자가 있을 때만 마감 글을 읽는다. 글이 아직 없으면 신호·공포 탐욕과 같이 첫 슬롯을
     // 통째로 미루고, 최종 슬롯은 이 섹션 없이 보낸다.
     const marketWrap: MarketWrapSource =
+        scope.marketWrap &&
         deps.marketWrapOpen?.(now) === true &&
         topicSubscribers.some(({ topics }) =>
             topics.some(topic => topic.kind === 'market_wrap')
         )
             ? await loadMarketWrapSource(deps.sources, now)
             : { status: 'none' };
+    // 이 회차가 다루지 않는 시장의 신호 기록은 기다리지 않는다.
     const notReady = [
-        ...(signalReady.us ? [] : ['signals:us']),
-        ...(signalReady.kr ? [] : ['signals:kr']),
+        ...(inScope('us') && !signalReady.us ? ['signals:us'] : []),
+        ...(inScope('kr') && !signalReady.kr ? ['signals:kr'] : []),
         ...fearGreed.notReady,
         ...(marketWrap.status === 'not_ready' ? ['market_wrap:us'] : []),
     ];
@@ -746,10 +792,10 @@ async function runInWindow(
     );
 
     const [usEpisodes, krEpisodes] = await Promise.all([
-        signalReady.us
+        inScope('us') && signalReady.us
             ? loadEpisodes(deps.sources, 'us', expected.signals.us)
             : Promise.resolve([]),
-        signalReady.kr
+        inScope('kr') && signalReady.kr
             ? loadEpisodes(deps.sources, 'kr', expected.signals.kr)
             : Promise.resolve([]),
     ]);
@@ -771,6 +817,7 @@ async function runInWindow(
         deps,
         loadDailyBars,
         expected,
+        scope.signalMarkets,
         counts
     );
 
@@ -778,11 +825,24 @@ async function runInWindow(
     const fearGreedSymbols = [
         ...new Set(subscribers.flatMap(fearGreedSymbolsOf)),
     ];
-    const marketOf = await resolveMarkets(
-        deps,
-        [...new Set([...watchedSymbolsOf(subscribers), ...fearGreedSymbols])],
-        counts,
-        lookupFailed
+    // 이 회차가 다루지 않는 시장의 종목은 시장이 없는 종목처럼 둔다 — 판정하지도 싣지도 않는다(그 시장의 회차가 싣는다).
+    const marketOf = new Map(
+        [
+            ...(await resolveMarkets(
+                deps,
+                [
+                    ...new Set([
+                        ...watchedSymbolsOf(subscribers),
+                        ...fearGreedSymbols,
+                    ]),
+                ],
+                counts,
+                lookupFailed
+            )),
+        ].map(([symbol, market]): [string, SignalHistoryMarket | null] => [
+            symbol,
+            market !== null && inScope(market) ? market : null,
+        ])
     );
     // 담은 종목은 스캐너 대상이어도 모두 일봉으로 판정한다 — 신호 기록은 신호별 섹션만 읽는다. 종목 공포 탐욕
     // 항목만 있는 종목은 추세·신호를 싣지 않으므로 여기서 판정하지 않는다.
@@ -989,7 +1049,8 @@ async function runInWindow(
                 id: alert.alertId,
                 session: alert.firedSession,
                 close: alert.firedClose,
-            }))
+            })),
+            edition
         );
         if (claim === null) {
             counts.alreadyClaimed += 1;
@@ -1046,7 +1107,11 @@ async function runInWindow(
                     target.locale
                 ),
                 disclaimer,
-                idempotencyKey: mailAlertIdempotencyKey(target.id, alertDate),
+                idempotencyKey: mailAlertIdempotencyKey(
+                    target.id,
+                    alertDate,
+                    edition
+                ),
                 t,
                 signalLabel,
                 symbolNames: await namesFor(plannedSymbols(plan)),

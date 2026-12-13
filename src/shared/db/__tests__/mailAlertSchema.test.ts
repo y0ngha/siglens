@@ -18,6 +18,11 @@ const MIGRATION = readFileSync(
     join(process.cwd(), 'drizzle', '0063_mail_alerts.sql'),
     'utf8'
 );
+/** 발송 기록의 하루 한 통 유니크 인덱스는 0082가 회차(`edition`)를 더해 다시 만들었다. */
+const EDITION_MIGRATION = readFileSync(
+    join(process.cwd(), 'drizzle', '0082_mail_alert_delivery_edition.sql'),
+    'utf8'
+);
 /** 구독자 신청 화면 CHECK는 0065가 `agent_chat`을 더해 다시 만들었다 — 최신 정의는 그쪽이다. */
 const PRICE_ALERTS_MIGRATION = readFileSync(
     join(process.cwd(), 'drizzle', '0065_price_alerts.sql'),
@@ -167,21 +172,48 @@ describe('알림 메일 테이블 구조', () => {
         expect(config.foreignKeys.map(fk => fk.onDelete)).toEqual(['cascade']);
     });
 
-    it('발송 기록은 (구독자, 알림 날짜) 유니크 인덱스로 하루 한 통을 지키고 구독자 삭제에 연쇄된다', () => {
+    it('발송 기록은 (구독자, 알림 날짜, 회차) 유니크 인덱스로 회차마다 하루 한 통을 지키고 구독자 삭제에 연쇄된다', () => {
         const config = getTableConfig(schema.mailAlertDeliveries);
         expect(config.name).toBe('mail_alert_deliveries');
         const unique = config.indexes.find(
             index =>
                 index.config.name ===
-                'mail_alert_deliveries_subscriber_date_uidx'
+                'mail_alert_deliveries_subscriber_date_edition_uidx'
         );
         expect(unique?.config.unique).toBe(true);
         expect(
             unique?.config.columns.map(column =>
                 'name' in column ? column.name : ''
             )
-        ).toEqual(['subscriber_id', 'alert_date']);
+        ).toEqual(['subscriber_id', 'alert_date', 'edition']);
+        expect(
+            config.indexes.some(
+                index =>
+                    index.config.name ===
+                    'mail_alert_deliveries_subscriber_date_uidx'
+            )
+        ).toBe(false);
         expect(config.foreignKeys.map(fk => fk.onDelete)).toEqual(['cascade']);
+    });
+});
+
+describe('0082_mail_alert_delivery_edition 마이그레이션', () => {
+    it('기존 행을 아침 회차로 두고, 새 유니크 인덱스를 만든 뒤에 옛 인덱스를 지운다', () => {
+        expect(EDITION_MIGRATION).toMatch(
+            /ADD COLUMN "edition" text DEFAULT 'morning' NOT NULL/
+        );
+        const created = EDITION_MIGRATION.indexOf(
+            'CREATE UNIQUE INDEX "mail_alert_deliveries_subscriber_date_edition_uidx"'
+        );
+        const dropped = EDITION_MIGRATION.indexOf(
+            'DROP INDEX "mail_alert_deliveries_subscriber_date_uidx"'
+        );
+        expect(created).toBeGreaterThanOrEqual(0);
+        expect(dropped).toBeGreaterThan(created);
+        expect(EDITION_MIGRATION).not.toMatch(/ALTER TABLE "(?!mail_alert_)/);
+        expect(EDITION_MIGRATION).not.toMatch(
+            /^(UPDATE|DELETE FROM|INSERT INTO)\b/m
+        );
     });
 });
 

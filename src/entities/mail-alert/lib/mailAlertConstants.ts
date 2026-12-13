@@ -5,6 +5,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { SIGNAL_HUBS } from '@/entities/signal-history/lib/signalHubs';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR } from '@/shared/config/time';
+import type { MailAlertEditionValue } from '@/shared/db/constants';
 import type {
     MailAlertFearGreedMarket,
     MailAlertMarketWrapMarket,
@@ -20,8 +21,19 @@ export const MAIL_ALERT_SUPPRESS_DAYS = 7;
 /** 발송 기록 보존 기간(일). 개인정보처리방침의 보존 문구와 같은 값이어야 한다. */
 export const MAIL_ALERT_DELIVERY_RETENTION_DAYS = 90;
 
-/** 한국 시간 발송 시각: 첫 슬롯(7시)과 마지막 재시도 슬롯(8시). 미국 마감 기록(06:15~06:45 KST) 뒤, 한국 장 시작 전이다. */
-export const MAIL_ALERT_SEND_HOURS_KST = [7, 8] as const;
+/**
+ * 회차별 한국 시간 발송 시각: 첫 슬롯과 마지막 재시도 슬롯(한 시간 뒤).
+ *
+ * - `morning` 7시·8시: 미국 마감 기록(06:15~06:45 KST) 뒤, 한국 장 시작 전이다.
+ * - `kr_close` 20시·21시: 한국 장 마감(15:30) 뒤 한국 종목 신호 기록 창(19:05~21:55 KST)이 시작한 뒤다. 기록이
+ *   덜 끝났으면 첫 슬롯이 미루고(준비 게이트), 최종 슬롯이 준비된 것만으로 보낸다.
+ */
+export const MAIL_ALERT_SEND_HOURS_KST: Readonly<
+    Record<MailAlertEditionValue, readonly [first: number, final: number]>
+> = {
+    morning: [7, 8],
+    kr_close: [20, 21],
+};
 
 /** 한 통에 싣는 "담은 종목" 신호 수 상한. 메일이 길어져 잘리는 것을 막는다. */
 export const MAIL_ALERT_MAX_SIGNAL_ITEMS = 20;

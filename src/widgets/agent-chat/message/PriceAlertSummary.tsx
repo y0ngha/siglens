@@ -8,9 +8,15 @@ import { PRICE_ALERT_TTL_DAYS } from '@/entities/mail-alert/lib/priceAlertConsta
 import type { PriceAlertStoredTerms } from '@/entities/mail-alert/model';
 import { alertSymbolLabel } from '../utils/priceAlertCard';
 
-/** 첫 발송 시각부터 마지막 재시도 슬롯의 한 시간 뒤까지가 "아침 N시에서 M시 사이"다(알림 메일 대화상자와 같다). */
-const SEND_FROM_HOUR = MAIL_ALERT_SEND_HOURS_KST[0];
-const SEND_TO_HOUR = MAIL_ALERT_SEND_HOURS_KST[1] + 1;
+/**
+ * 첫 발송 시각부터 마지막 재시도 슬롯의 한 시간 뒤까지가 "N시에서 M시 사이"다(알림 메일 대화상자와 같다). 미국 장 알림은
+ * 다음 날 아침 회차로, 한국 장 알림은 그날 저녁 한국 장 회차로 나간다.
+ */
+function sendWindow(market: 'us' | 'kr'): { from: number; to: number } {
+    const [first, final] =
+        MAIL_ALERT_SEND_HOURS_KST[market === 'kr' ? 'kr_close' : 'morning'];
+    return { from: first, to: final + 1 };
+}
 
 interface PriceAlertSummaryProps {
     readonly block: ChatPriceAlertProposalBlock;
@@ -82,18 +88,22 @@ export function PriceAlertSummary({ block, stored }: PriceAlertSummaryProps) {
         price: price(proposal.referenceClose),
     });
     // 만들기 전에는 마지막 확인 날짜가 만드는 시각에 정해지므로 날짜 대신 기간으로 말한다.
-    const rule =
-        stored === undefined
-            ? t('PriceAlertCard.ruleDays', {
-                  from: SEND_FROM_HOUR,
-                  to: SEND_TO_HOUR,
-                  days: PRICE_ALERT_TTL_DAYS,
-              })
-            : t('PriceAlertCard.rule', {
-                  from: SEND_FROM_HOUR,
-                  to: SEND_TO_HOUR,
-                  expiresOn: sessionDate(stored.expiresOn),
-              });
+    const sendHours = sendWindow(market);
+    const expiresOn =
+        stored === undefined ? undefined : sessionDate(stored.expiresOn);
+    // 카탈로그 추출기가 키를 읽도록 `t`에는 키 문자열을 그대로 넘긴다.
+    const ruleSentence = (): string => {
+        if (expiresOn === undefined) {
+            const values = { ...sendHours, days: PRICE_ALERT_TTL_DAYS };
+            return market === 'kr'
+                ? t('PriceAlertCard.ruleDaysKr', values)
+                : t('PriceAlertCard.ruleDays', values);
+        }
+        const values = { ...sendHours, expiresOn };
+        return market === 'kr'
+            ? t('PriceAlertCard.ruleKr', values)
+            : t('PriceAlertCard.rule', values);
+    };
 
     return (
         <>
@@ -103,7 +113,7 @@ export function PriceAlertSummary({ block, stored }: PriceAlertSummaryProps) {
                     {basisSentence()} {lastClose}
                 </p>
             ) : null}
-            <p className="text-secondary-400">{rule}</p>
+            <p className="text-secondary-400">{ruleSentence()}</p>
         </>
     );
 }

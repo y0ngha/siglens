@@ -225,7 +225,10 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
         await expect(
             new DrizzleMailAlertDeliveryRepository(db).claim(
                 'sub-1',
-                '2026-11-24'
+                '2026-11-24',
+                [],
+                [],
+                'morning'
             )
         ).resolves.toBeNull();
     });
@@ -241,12 +244,16 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
         await expect(
             new DrizzleMailAlertDeliveryRepository(db).claim(
                 'sub-1',
-                '2026-11-24'
+                '2026-11-24',
+                [],
+                [],
+                'morning'
             )
         ).resolves.toEqual({ id: 'del-1', firedAlertIds: [] });
         expect(onlyCallArg(values)).toEqual({
             subscriberId: 'sub-1',
             alertDate: '2026-11-24',
+            edition: 'morning',
             status: 'pending',
             itemKeys: [],
         });
@@ -263,14 +270,42 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
         await new DrizzleMailAlertDeliveryRepository(db).claim(
             'sub-1',
             '2026-11-24',
-            ['a', 'b']
+            ['a', 'b'],
+            [],
+            'morning'
         );
 
         expect(onlyCallArg(values)).toEqual({
             subscriberId: 'sub-1',
             alertDate: '2026-11-24',
+            edition: 'morning',
             status: 'pending',
             itemKeys: ['a', 'b'],
+        });
+    });
+
+    it('claim: 회차를 넘기면 그 회차의 행을 선점한다(같은 날 아침 회차와 따로 센다)', async () => {
+        const values = vi.fn((_row: unknown) => ({
+            onConflictDoNothing: () => ({
+                returning: vi.fn().mockResolvedValue([{ id: 'del-2' }]),
+            }),
+        }));
+        const db = inTransaction({ insert: () => ({ values }) });
+
+        await new DrizzleMailAlertDeliveryRepository(db).claim(
+            'sub-1',
+            '2026-11-24',
+            ['a'],
+            [],
+            'kr_close'
+        );
+
+        expect(onlyCallArg(values)).toEqual({
+            subscriberId: 'sub-1',
+            alertDate: '2026-11-24',
+            edition: 'kr_close',
+            status: 'pending',
+            itemKeys: ['a'],
         });
     });
 
@@ -319,7 +354,13 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
 
             await new DrizzleMailAlertDeliveryRepository(
                 inTransaction(tx)
-            ).claim('sub-1', '2026-11-25', ['p:alert-1', 'p:alert-2'], FIRED);
+            ).claim(
+                'sub-1',
+                '2026-11-25',
+                ['p:alert-1', 'p:alert-2'],
+                FIRED,
+                'morning'
+            );
 
             expect(update).toHaveBeenCalledTimes(2);
             const written = set.mock.calls.map(
@@ -348,7 +389,8 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
                     'sub-1',
                     '2026-11-25',
                     ['p:alert-1', 'p:alert-2'],
-                    FIRED
+                    FIRED,
+                    'morning'
                 )
             ).resolves.toEqual({ id: 'del-1', firedAlertIds: ['alert-1'] });
         });
@@ -359,7 +401,7 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
 
             await new DrizzleMailAlertDeliveryRepository(
                 inTransaction({ ...tx, delete: del })
-            ).claim('sub-1', '2026-11-25', ['v:x'], []);
+            ).claim('sub-1', '2026-11-25', ['v:x'], [], 'morning');
 
             expect(del).not.toHaveBeenCalled();
         });
@@ -372,7 +414,8 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
                     'sub-1',
                     '2026-11-25',
                     ['p:alert-1'],
-                    FIRED
+                    FIRED,
+                    'morning'
                 )
             ).resolves.toBeNull();
 
@@ -384,7 +427,7 @@ describe('DrizzleMailAlertDeliveryRepository', () => {
 
             await new DrizzleMailAlertDeliveryRepository(
                 inTransaction(tx)
-            ).claim('sub-1', '2026-11-25', ['a']);
+            ).claim('sub-1', '2026-11-25', ['a'], [], 'morning');
 
             expect(update).not.toHaveBeenCalled();
         });

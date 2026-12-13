@@ -119,12 +119,19 @@ describe.skipIf(!URL)(
                 // 이미 보낸 항목이 먼저 걸러져 선점 규칙이 가려진다.
                 deliveries: options.claimOnly
                     ? {
-                          claim: (subscriberId, alertDate, itemKeys, fired) =>
+                          claim: (
+                              subscriberId,
+                              alertDate,
+                              itemKeys,
+                              fired,
+                              edition
+                          ) =>
                               deliveries.claim(
                                   subscriberId,
                                   alertDate,
                                   itemKeys,
-                                  fired
+                                  fired,
+                                  edition
                               ),
                           finish: (id, outcome, itemKeys, error, mailNotSent) =>
                               deliveries.finish(
@@ -231,6 +238,7 @@ describe.skipIf(!URL)(
                 '0063_mail_alerts.sql',
                 '0065_price_alerts.sql',
                 '0081_mail_alert_topic_options.sql',
+                '0082_mail_alert_delivery_edition.sql',
             ]) {
                 await migration(file).reduce(
                     (previous, statement) =>
@@ -296,7 +304,7 @@ describe.skipIf(!URL)(
         it('선점만 하고 죽어 pending으로 남은 행은 두 슬롯 모두 건너뛰어 그날 메일이 없고 다음 날은 정상이다', async () => {
             const sent: EmailMessage[] = [];
             const stuck = await subscribeToGoldenCross();
-            await deliveries.claim(stuck.id, ALERT_DATE);
+            await deliveries.claim(stuck.id, ALERT_DATE, [], [], 'morning');
 
             const first = countsOf(
                 await runMailAlertBatch(
@@ -367,9 +375,13 @@ describe.skipIf(!URL)(
         it('선점만 하고 끝나지 않은 행의 항목도 이튿날 반복 방지에 센다(보낸 뒤 기록 전에 죽은 경우)', async () => {
             const sent: EmailMessage[] = [];
             const subscriber = await subscribeToGoldenCross();
-            await deliveries.claim(subscriber.id, ALERT_DATE, [
-                's:us:AAPL:golden_cross',
-            ]);
+            await deliveries.claim(
+                subscriber.id,
+                ALERT_DATE,
+                ['s:us:AAPL:golden_cross'],
+                [],
+                'morning'
+            );
 
             await runMailAlertBatch(makeDeps(sent), NEXT_DAY_FIRST);
 
@@ -561,7 +573,13 @@ describe.skipIf(!URL)(
 
             it('선점에서 진 호출은 알림을 건드리지 않는다(같은 날 이미 선점한 행이 있다)', async () => {
                 const subscriber = await subscribeWithAlert();
-                await deliveries.claim(subscriber.id, ALERT_DATE);
+                await deliveries.claim(
+                    subscriber.id,
+                    ALERT_DATE,
+                    [],
+                    [],
+                    'morning'
+                );
 
                 const claimId = await deliveries.claim(
                     subscriber.id,
@@ -573,7 +591,8 @@ describe.skipIf(!URL)(
                             session: '2026-11-24',
                             close: 179.5,
                         },
-                    ]
+                    ],
+                    'morning'
                 );
 
                 expect(claimId).toBeNull();
@@ -596,7 +615,8 @@ describe.skipIf(!URL)(
                                 session: '2026-11-24',
                                 close: Number.NaN,
                             },
-                        ]
+                        ],
+                        'morning'
                     )
                 ).rejects.toThrow();
 
@@ -620,7 +640,8 @@ describe.skipIf(!URL)(
                             session: '2026-11-24',
                             close: 179.5,
                         },
-                    ]
+                    ],
+                    'morning'
                 );
 
                 expect(claimId).not.toBeNull();
@@ -639,7 +660,8 @@ describe.skipIf(!URL)(
                             session: '2026-11-24',
                             close: 179.5,
                         },
-                    ]
+                    ],
+                    'morning'
                 );
 
                 await deliveries.claim(
@@ -652,7 +674,8 @@ describe.skipIf(!URL)(
                             session: '2026-11-25',
                             close: 170,
                         },
-                    ]
+                    ],
+                    'morning'
                 );
 
                 expect(await alertRow(subscriber.alertId)).toMatchObject({
@@ -743,7 +766,9 @@ describe.skipIf(!URL)(
                 const claimId = await deliveries.claim(
                     subscriber.id,
                     ALERT_DATE,
-                    [`v:${subscriber.alertId}`]
+                    [`v:${subscriber.alertId}`],
+                    [],
+                    'morning'
                 );
 
                 expect(claimId).not.toBeNull();
@@ -757,7 +782,13 @@ describe.skipIf(!URL)(
                 const subscriber = await subscribeWithAlert({
                     referenceClose: 190,
                 });
-                await deliveries.claim(subscriber.id, ALERT_DATE);
+                await deliveries.claim(
+                    subscriber.id,
+                    ALERT_DATE,
+                    [],
+                    [],
+                    'morning'
+                );
 
                 const first = countsOf(
                     await runMailAlertBatch(
@@ -783,7 +814,9 @@ describe.skipIf(!URL)(
                     const claimId = await deliveries.claim(
                         subscriber.id,
                         ALERT_DATE,
-                        [`v:${subscriber.alertId}`]
+                        [`v:${subscriber.alertId}`],
+                        [],
+                        'morning'
                     );
                     return { subscriber, claimId: claimId?.id ?? '' };
                 }
@@ -870,17 +903,22 @@ describe.skipIf(!URL)(
                                 session: '2026-11-24',
                                 close: 179.5,
                             },
-                        ]
+                        ],
+                        'morning'
                     );
                     const otherClaim = await deliveries.claim(
                         other.id,
                         ALERT_DATE,
-                        [`v:${owner.alertId}`]
+                        [`v:${owner.alertId}`],
+                        [],
+                        'morning'
                     );
                     const firedClaim = await deliveries.claim(
                         firedOne.id,
                         '2026-11-26',
-                        [`v:${firedOne.alertId}`]
+                        [`v:${firedOne.alertId}`],
+                        [],
+                        'morning'
                     );
 
                     await deliveries.finish(
@@ -1008,12 +1046,15 @@ describe.skipIf(!URL)(
                                 session: '2026-11-24',
                                 close: 179.5,
                             },
-                        ]
+                        ],
+                        'morning'
                     );
                     const otherClaim = await deliveries.claim(
                         other.id,
                         ALERT_DATE,
-                        [`p:${owner.alertId}`]
+                        [`p:${owner.alertId}`],
+                        [],
+                        'morning'
                     );
 
                     await deliveries.finish(
@@ -1043,13 +1084,15 @@ describe.skipIf(!URL)(
                         kept.id,
                         ALERT_DATE,
                         [`p:${kept.alertId}`],
-                        [fired(kept.alertId)]
+                        [fired(kept.alertId)],
+                        'morning'
                     );
                     const goneClaim = await deliveries.claim(
                         gone.id,
                         ALERT_DATE,
                         [`p:${gone.alertId}`],
-                        [fired(gone.alertId)]
+                        [fired(gone.alertId)],
+                        'morning'
                     );
 
                     expect(keptClaim?.firedAlertIds).toEqual([kept.alertId]);
@@ -1071,7 +1114,8 @@ describe.skipIf(!URL)(
                                         session: '2026-11-24',
                                         close: 179.5,
                                     },
-                                ]
+                                ],
+                                'morning'
                             )
                         )?.id ?? '';
                     await deliveries.finish(
@@ -1111,7 +1155,8 @@ describe.skipIf(!URL)(
                                 session: '2026-11-24',
                                 close: 179.5,
                             },
-                        ]
+                        ],
+                        'morning'
                     );
 
                     await deliveries.finish(
@@ -1213,7 +1258,8 @@ describe.skipIf(!URL)(
                                     session: '2026-11-24',
                                     close: 179.5,
                                 },
-                            ]
+                            ],
+                            'morning'
                         );
                         await waitBlockedBy(pidRow?.pid ?? 0, 1);
                         // 이 문장이 선점이 쥔 알림 행을 기다리면(옛 순서) 서로 기다려 교착한다.
@@ -1236,7 +1282,9 @@ describe.skipIf(!URL)(
                     const claimId = await deliveries.claim(
                         subscriber.id,
                         ALERT_DATE,
-                        [`v:${first}`, `v:${second}`]
+                        [`v:${first}`, `v:${second}`],
+                        [],
+                        'morning'
                     );
                     const holder = await client.reserve();
                     try {
@@ -1295,7 +1343,8 @@ describe.skipIf(!URL)(
                                     session: '2026-11-24',
                                     close: 179.5,
                                 },
-                            ]
+                            ],
+                            'morning'
                         );
                         const cleaning =
                             priceAlerts.removeSubscriberIfNothingToReceive(

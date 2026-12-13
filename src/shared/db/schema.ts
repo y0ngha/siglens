@@ -32,6 +32,7 @@ import {
     EMAIL_REPORT_SYMBOL_MODE_VALUES,
     MAIL_ALERT_CONSENT_SOURCE_VALUES,
     MAIL_ALERT_DELIVERY_STATUS_VALUES,
+    MAIL_ALERT_EDITION_VALUES,
     MAIL_ALERT_TOPIC_KIND_VALUES,
     type MailAlertTopicOptionsRecord,
     MAIL_UNSUBSCRIBE_KIND_VALUES,
@@ -709,6 +710,13 @@ export const mailAlertDeliveries = pgTable(
             .references(() => mailAlertSubscribers.id, { onDelete: 'cascade' }),
         /** 발송 슬롯의 한국 시간 날짜(`YYYY-MM-DD`). */
         alertDate: date('alert_date').notNull(),
+        /**
+         * 발송 회차(`MAIL_ALERT_EDITION_VALUES`): `morning`(미국 장·크립토, 아침), `kr_close`(한국 장, 그날 저녁).
+         * 한 구독자는 회차마다 하루 한 통이다. 회차를 나누기 전의 행은 모두 `morning`이다.
+         */
+        edition: text('edition', { enum: MAIL_ALERT_EDITION_VALUES })
+            .notNull()
+            .default('morning'),
         /** `pending`(선점) → `sent` | `failed`. */
         status: text('status', {
             enum: MAIL_ALERT_DELIVERY_STATUS_VALUES,
@@ -731,9 +739,14 @@ export const mailAlertDeliveries = pgTable(
             'mail_alert_deliveries_status_check',
             sql`${table.status} IN ('pending','sent','failed')`
         ),
-        uniqueIndex('mail_alert_deliveries_subscriber_date_uidx').on(
+        check(
+            'mail_alert_deliveries_edition_check',
+            sql`${table.edition} IN ('morning','kr_close')`
+        ),
+        uniqueIndex('mail_alert_deliveries_subscriber_date_edition_uidx').on(
             table.subscriberId,
-            table.alertDate
+            table.alertDate,
+            table.edition
         ),
         index('mail_alert_deliveries_alert_date_idx').on(table.alertDate),
     ]

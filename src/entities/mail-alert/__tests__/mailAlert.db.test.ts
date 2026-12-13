@@ -22,7 +22,7 @@ vi.mock('server-only', () => ({}));
  *     -p 127.0.0.1:55432:5432 --pull never postgres:17-alpine
  *   TEST_DATABASE_URL=postgres://siglens:x@127.0.0.1:55432/siglens_test yarn test mailAlert.db.test.ts
  * 접속 대상이 로컬이 아니면 거부하고, 임시 스키마에 실제 마이그레이션(`0063_mail_alerts.sql`, `0065_price_alerts.sql`,
- * `0070_mail_alert_symbol_fear_greed_topic.sql`, `0073_mail_alert_market_wrap_topic.sql`, `0079_mail_unsubscribe_events.sql`, `0081_mail_alert_topic_options.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
+ * `0070_mail_alert_symbol_fear_greed_topic.sql`, `0073_mail_alert_market_wrap_topic.sql`, `0079_mail_unsubscribe_events.sql`, `0081_mail_alert_topic_options.sql`, `0082_mail_alert_delivery_edition.sql`)을 적용한 뒤 끝나면 스키마를 지운다. `users`는 FK에 필요한 열만 둔 최소 테이블이다.
  */
 const URL = process.env.TEST_DATABASE_URL;
 const SCHEMA = `mail_alert_test_${process.pid}`;
@@ -178,6 +178,8 @@ describe.skipIf(!URL)(
             await runInOrder(migration('0079_mail_unsubscribe_events.sql'));
             // 항목의 세부 선택(`options`)과 그 모양 CHECK.
             await runInOrder(migration('0081_mail_alert_topic_options.sql'));
+            // 발송 기록의 회차(`edition`)와 구독자·날짜·회차 유니크 인덱스.
+            await runInOrder(migration('0082_mail_alert_delivery_edition.sql'));
         });
 
         afterAll(async () => {
@@ -966,7 +968,7 @@ describe.skipIf(!URL)(
             it('구독자를 지우면 항목과 발송 기록도 지워진다', async () => {
                 const { id } = await subscribe();
                 await subscribers.addTopic(asGuest(id), signalTopic('a'), 30);
-                await deliveries.claim(id, '2026-11-24');
+                await deliveries.claim(id, '2026-11-24', [], [], 'morning');
 
                 await expect(
                     subscribers.deleteByOwner(asGuest(id))
@@ -1337,13 +1339,61 @@ describe.skipIf(!URL)(
             it('같은 날을 두 번 선점하면 두 번째는 null이고, 다른 날은 선점된다', async () => {
                 const { id } = await subscribe();
 
-                const first = await deliveries.claim(id, '2026-11-24');
-                const second = await deliveries.claim(id, '2026-11-24');
-                const nextDay = await deliveries.claim(id, '2026-11-25');
+                const first = await deliveries.claim(
+                    id,
+                    '2026-11-24',
+                    [],
+                    [],
+                    'morning'
+                );
+                const second = await deliveries.claim(
+                    id,
+                    '2026-11-24',
+                    [],
+                    [],
+                    'morning'
+                );
+                const nextDay = await deliveries.claim(
+                    id,
+                    '2026-11-25',
+                    [],
+                    [],
+                    'morning'
+                );
 
                 expect(first).not.toBeNull();
                 expect(second).toBeNull();
                 expect(nextDay).not.toBeNull();
+            });
+
+            it('같은 날이라도 회차가 다르면 따로 선점된다', async () => {
+                const { id } = await subscribe();
+
+                const morning = await deliveries.claim(
+                    id,
+                    '2026-11-24',
+                    [],
+                    [],
+                    'morning'
+                );
+                const krClose = await deliveries.claim(
+                    id,
+                    '2026-11-24',
+                    [],
+                    [],
+                    'kr_close'
+                );
+                const krAgain = await deliveries.claim(
+                    id,
+                    '2026-11-24',
+                    [],
+                    [],
+                    'kr_close'
+                );
+
+                expect(morning).not.toBeNull();
+                expect(krClose).not.toBeNull();
+                expect(krAgain).toBeNull();
             });
 
             it('동시에 선점해도 정확히 하나만 이긴다', async () => {
@@ -1351,7 +1401,7 @@ describe.skipIf(!URL)(
 
                 const results = await Promise.all(
                     Array.from({ length: 8 }, () =>
-                        deliveries.claim(id, '2026-12-01')
+                        deliveries.claim(id, '2026-12-01', [], [], 'morning')
                     )
                 );
 
@@ -1362,7 +1412,13 @@ describe.skipIf(!URL)(
 
             it('finish는 결과·실린 항목·오류를 기록한다', async () => {
                 const { id } = await subscribe();
-                const claimed = await deliveries.claim(id, '2026-11-24');
+                const claimed = await deliveries.claim(
+                    id,
+                    '2026-11-24',
+                    [],
+                    [],
+                    'morning'
+                );
 
                 await deliveries.finish(
                     claimed?.id as string,
@@ -1388,8 +1444,9 @@ describe.skipIf(!URL)(
 
             it('finish는 이미 sent인 기록을 늦은 실패로 덮지 않는다(DB-11)', async () => {
                 const { id } = await subscribe();
-                const claimed = (await deliveries.claim(id, '2026-11-25'))
-                    ?.id as string;
+                const claimed = (
+                    await deliveries.claim(id, '2026-11-25', [], [], 'morning')
+                )?.id as string;
 
                 await deliveries.finish(claimed, 'sent', ['k'], null);
                 await deliveries.finish(claimed, 'failed', ['k'], 'late');
@@ -1410,7 +1467,13 @@ describe.skipIf(!URL)(
                     outcome: 'sent' | 'failed',
                     keys: string[]
                 ) => {
-                    const claimed = await deliveries.claim(subscriberId, date);
+                    const claimed = await deliveries.claim(
+                        subscriberId,
+                        date,
+                        [],
+                        [],
+                        'morning'
+                    );
                     await deliveries.finish(
                         claimed?.id as string,
                         outcome,
@@ -1429,7 +1492,13 @@ describe.skipIf(!URL)(
                 ]);
                 await finishWith(other.id, '2026-11-22', 'sent', ['theirs']);
                 // 선점만 하고 끝나지 않은 행의 키도 센다(보낸 뒤 기록 전에 죽은 경우).
-                await deliveries.claim(id, '2026-11-22', ['stuck']);
+                await deliveries.claim(
+                    id,
+                    '2026-11-22',
+                    ['stuck'],
+                    [],
+                    'morning'
+                );
 
                 const keys = await deliveries.recentItemKeys('2026-11-17');
 
@@ -1441,9 +1510,9 @@ describe.skipIf(!URL)(
 
             it('pruneBefore는 기준일보다 이른 알림 날짜만 지운다(기준일 당일은 남긴다)', async () => {
                 const { id } = await subscribe();
-                await deliveries.claim(id, '2026-01-01');
-                await deliveries.claim(id, '2026-01-02');
-                await deliveries.claim(id, '2026-01-03');
+                await deliveries.claim(id, '2026-01-01', [], [], 'morning');
+                await deliveries.claim(id, '2026-01-02', [], [], 'morning');
+                await deliveries.claim(id, '2026-01-03', [], [], 'morning');
 
                 const deleted = await deliveries.pruneBefore('2026-01-03');
 

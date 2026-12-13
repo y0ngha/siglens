@@ -119,7 +119,7 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
         expect(await switchOf(FEAR_GREED)).not.toBeChecked();
         expect(
             screen.getByText(
-                '아침에 한 통 보내 드려요. 받는 주소: m***@example.com'
+                '장마다 한 통씩 보내 드려요. 받는 주소: m***@example.com'
             )
         ).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /메일 설정/ })).toHaveAttribute(
@@ -760,10 +760,13 @@ describe('SymbolAlertPanel 처음인 비회원(new)', () => {
     }
 
     it.each([
-        ['signals', '추세나 주요 신호가 바뀌면 아침에 메일로 알려 드려요.'],
+        [
+            'signals',
+            '추세나 주요 신호가 바뀌면 장이 끝난 뒤 메일로 알려 드려요.',
+        ],
         [
             'fearGreed',
-            '공포 탐욕 지수가 극단 구간에 들어서면 아침에 메일로 알려 드려요.',
+            '공포 탐욕 지수가 극단 구간에 들어서면 장이 끝난 뒤 메일로 알려 드려요.',
         ],
     ] as const)(
         '%s 자리로 열면 그 알림의 안내와 주소 칸부터 보이고 스위치는 아직 없다',
@@ -825,7 +828,7 @@ describe('SymbolAlertPanel 처음인 비회원(new)', () => {
         expect(await switchOf(TREND)).not.toBeChecked();
         expect(
             screen.getByText(
-                '아침에 한 통 보내 드려요. 받는 주소: g***@example.com'
+                '장마다 한 통씩 보내 드려요. 받는 주소: g***@example.com'
             )
         ).toBeInTheDocument();
         // 코드 확인이 들어온 자리의 항목(종목 공포 탐욕)을 함께 확정한다.

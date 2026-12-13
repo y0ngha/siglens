@@ -575,6 +575,13 @@
       "when": 1797069628224,
       "tag": "0081_mail_alert_topic_options",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797136740208,
+      "tag": "0082_mail_alert_delivery_edition",
+      "breakpoints": true
     }
   ]
 }
