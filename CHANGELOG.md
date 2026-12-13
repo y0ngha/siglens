@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.134.3](https://github.com/y0ngha/siglens/compare/v0.134.2...v0.134.3) (2026-12-13)
+
+### Bug Fixes
+
+* 낡은 스냅샷 경고가 차트·뉴스 탭 행만 세게 한다 ([#1642](https://github.com/y0ngha/siglens/issues/1642)) ([ac18018](https://github.com/y0ngha/siglens/commit/ac180184065552efbd01107ed77ff845eed6c15e))
+* 시장 변화 알림 메일을 장별 회차로 나누고 새 세션만 보낸다 ([#1641](https://github.com/y0ngha/siglens/issues/1641)) ([d9952c7](https://github.com/y0ngha/siglens/commit/d9952c7637e69dda96d276cf4e9b01be1b261479))
+
 ## [0.134.2](https://github.com/y0ngha/siglens/compare/v0.134.1...v0.134.2) (2026-12-12)
 
 ### Bug Fixes
