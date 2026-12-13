@@ -42,10 +42,22 @@ describe('mailAlertRunAt', () => {
         }
     );
 
-    it('아침 회차는 7·8시, 한국 장 회차는 한국 장 신호 기록 뒤 저녁 20·21시다', () => {
-        expect(MAIL_ALERT_SEND_HOURS_KST).toEqual({
-            morning: [7, 8],
-            kr_close: [20, 21],
+    it('아침 회차는 7·8시, 한국 장 회차는 한국 장 신호 기록 뒤 저녁 20·21시에 돈다', () => {
+        expect(mailAlertRunAt(kst(7))).toEqual({
+            edition: 'morning',
+            slot: 'first',
+        });
+        expect(mailAlertRunAt(kst(8))).toEqual({
+            edition: 'morning',
+            slot: 'final',
+        });
+        expect(mailAlertRunAt(kst(20))).toEqual({
+            edition: 'kr_close',
+            slot: 'first',
+        });
+        expect(mailAlertRunAt(kst(21))).toEqual({
+            edition: 'kr_close',
+            slot: 'final',
         });
     });
 
@@ -158,9 +170,6 @@ describe('mailAlertDate', () => {
 
 describe('mailAlertIdempotencyKey', () => {
     it('아침 회차는 구독자와 알림 날짜가 키이고 슬롯은 키에 없다(두 슬롯이 같은 키)', () => {
-        expect(mailAlertIdempotencyKey('sub-1', '2026-11-25')).toBe(
-            'mail-alert/sub-1/2026-11-25'
-        );
         expect(mailAlertIdempotencyKey('sub-1', '2026-11-25', 'morning')).toBe(
             'mail-alert/sub-1/2026-11-25'
         );

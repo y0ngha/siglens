@@ -118,7 +118,7 @@ export function mailAlertDate(now: Date): string {
 export function mailAlertIdempotencyKey(
     subscriberId: string,
     alertDate: string,
-    edition: MailAlertEdition = 'morning'
+    edition: MailAlertEdition
 ): string {
     const base = `mail-alert/${subscriberId}/${alertDate}`;
     return edition === 'morning' ? base : `${base}/${edition}`;

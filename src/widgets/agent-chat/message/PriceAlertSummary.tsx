@@ -89,20 +89,21 @@ export function PriceAlertSummary({ block, stored }: PriceAlertSummaryProps) {
     });
     // 만들기 전에는 마지막 확인 날짜가 만드는 시각에 정해지므로 날짜 대신 기간으로 말한다.
     const sendHours = sendWindow(market);
-    const rule =
-        stored === undefined
-            ? t(
-                  market === 'kr'
-                      ? 'PriceAlertCard.ruleDaysKr'
-                      : 'PriceAlertCard.ruleDays',
-                  { ...sendHours, days: PRICE_ALERT_TTL_DAYS }
-              )
-            : t(
-                  market === 'kr'
-                      ? 'PriceAlertCard.ruleKr'
-                      : 'PriceAlertCard.rule',
-                  { ...sendHours, expiresOn: sessionDate(stored.expiresOn) }
-              );
+    const expiresOn =
+        stored === undefined ? undefined : sessionDate(stored.expiresOn);
+    // 카탈로그 추출기가 키를 읽도록 `t`에는 키 문자열을 그대로 넘긴다.
+    const ruleSentence = (): string => {
+        if (expiresOn === undefined) {
+            const values = { ...sendHours, days: PRICE_ALERT_TTL_DAYS };
+            return market === 'kr'
+                ? t('PriceAlertCard.ruleDaysKr', values)
+                : t('PriceAlertCard.ruleDays', values);
+        }
+        const values = { ...sendHours, expiresOn };
+        return market === 'kr'
+            ? t('PriceAlertCard.ruleKr', values)
+            : t('PriceAlertCard.rule', values);
+    };
 
     return (
         <>
@@ -112,7 +113,7 @@ export function PriceAlertSummary({ block, stored }: PriceAlertSummaryProps) {
                     {basisSentence()} {lastClose}
                 </p>
             ) : null}
-            <p className="text-secondary-400">{rule}</p>
+            <p className="text-secondary-400">{ruleSentence()}</p>
         </>
     );
 }
