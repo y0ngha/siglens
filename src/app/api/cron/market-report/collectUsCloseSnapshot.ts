@@ -46,6 +46,7 @@ import {
     type MacroAtClose,
     type ReadMacroNearest,
 } from './readMacroAtClose';
+import { selectSnapshotNews } from './selectSnapshotNews';
 
 /** 스냅샷에 싣는 기사 수 상한(plan §1-1). */
 export const SNAPSHOT_NEWS_LIMIT = 25;
@@ -235,12 +236,17 @@ export function treasuryOf(
     };
 }
 
+/**
+ * 창(`sinceMs`~`untilMs`) 안에서 분석이 끝나 한국어 제목·요약이 있는 기사를 골라 글의 기사 목록으로 만든다.
+ * 최신 25건을 자르지 않고 `selectSnapshotNews`로 고른다: 같은 소식의 받아쓰기를 지우고, 매체·분류가 한쪽으로 몰리지 않게
+ * 하고, 주말을 낀 창에서는 날마다 고르게 싣는다.
+ */
 export function toSources(
     rows: readonly MarketNewsRow[],
     sinceMs: number,
     untilMs: number
 ): MarketArticleSource[] {
-    return rows
+    const candidates = rows
         .filter(row => {
             const publishedMs = Date.parse(row.publishedAt);
             return (
@@ -255,18 +261,29 @@ export function toSources(
         .flatMap(row =>
             row.titleKo === null || row.summaryKo === null
                 ? []
-                : [{ ...row, titleKo: row.titleKo, summaryKo: row.summaryKo }]
-        )
-        .slice(0, SNAPSHOT_NEWS_LIMIT)
-        .map((row, index) => ({
+                : [
+                      {
+                          row,
+                          titleKo: row.titleKo,
+                          summaryKo: row.summaryKo,
+                          publishedMs: Date.parse(row.publishedAt),
+                          // 네이버 시장 뉴스는 모든 기사의 source가 `Naver News`라 원문 도메인의 매체 이름으로 바꾼다. FMP 기사는 그대로다.
+                          outlet: outletOfArticle(row.source, row.url),
+                          category: row.category,
+                          title: row.titleKo,
+                      },
+                  ]
+        );
+    return selectSnapshotNews(candidates, untilMs, SNAPSHOT_NEWS_LIMIT).map(
+        (candidate, index) => ({
             id: `news-${index + 1}`,
-            // 네이버 시장 뉴스는 모든 기사의 source가 `Naver News`라 원문 도메인의 매체 이름으로 바꾼다. FMP 기사는 그대로다.
-            publisher: outletOfArticle(row.source, row.url),
-            url: row.url,
-            publishedAt: new Date(row.publishedAt).toISOString(),
-            titleKo: row.titleKo,
-            summaryKo: row.summaryKo,
-        }));
+            publisher: candidate.outlet,
+            url: candidate.row.url,
+            publishedAt: new Date(candidate.row.publishedAt).toISOString(),
+            titleKo: candidate.titleKo,
+            summaryKo: candidate.summaryKo,
+        })
+    );
 }
 
 /**

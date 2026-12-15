@@ -292,8 +292,10 @@ export type UsPreopenSnapshot = UsPreopenSnapshotV1;
 export interface SnapshotUsOvernight {
     /** 미국 세션 날짜(ET `YYYY-MM-DD`). 한국 세션 날짜보다 앞선다. */
     sessionDate: string;
+    /** 직전 미국 장 마감 글의 제목. 그 글이 없어 시세에서 바로 만든 경우엔 지수 등락으로 만든 한 줄이다. */
     title: string;
-    path: string;
+    /** 직전 미국 장 마감 글 경로. 그 글이 없어 시세에서 바로 만든 경우 링크할 글이 없어 `null`이다. */
+    path: string | null;
     /** 미국 지수 행(S&P 500, 나스닥, 다우). 못 읽은 지수는 행이 없다. */
     rows: QuoteRow[];
 }
@@ -400,9 +402,7 @@ export type KrPreopenSnapshot = KrPreopenSnapshotV1;
 
 /** 저장된 스냅샷 — 읽는 경로(화면·메일·제목·모델 입력)는 이 합집합을 받는다. */
 export type UsCloseSnapshot =
-    | UsCloseSnapshotV1
-    | UsCloseSnapshotV2
-    | UsCloseSnapshotV3;
+    UsCloseSnapshotV1 | UsCloseSnapshotV2 | UsCloseSnapshotV3;
 
 /** 서술 단락의 주제. 장 마감 글의 주제 다음에 장 시작 전 글의 주제가 온다. */
 export const MARKET_ARTICLE_TOPICS = [
@@ -415,6 +415,8 @@ export const MARKET_ARTICLE_TOPICS = [
     'overnight_futures',
     'premarket',
     'today_schedule',
+    // 장 마감·장 시작 전 글 공통: 원인 단락에 들지 않은 그날(주말을 낀 창이면 그 사이) 주요 뉴스.
+    'news',
 ] as const;
 export type MarketArticleTopic = (typeof MARKET_ARTICLE_TOPICS)[number];
 

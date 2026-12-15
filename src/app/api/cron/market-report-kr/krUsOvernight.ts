@@ -1,10 +1,13 @@
-import { US_EQUITY_SESSION } from '@y0ngha/siglens-core';
+import { US_EQUITY_SESSION, type MarketQuote } from '@y0ngha/siglens-core';
+import { etDateOf } from '@/entities/economy/lib/calendarWindow';
 import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePaths';
 import type {
     MarketArticleRecord,
     QuoteRow,
     SnapshotUsOvernight,
 } from '@/entities/market-article/model';
+import { MARKET_INDICES } from '@/shared/config/dashboard-tickers';
+import { MS_PER_SECOND } from '@/shared/config/time';
 import { previousSessionDate } from '@/shared/lib/marketSessionDate';
 
 /** 간밤 미국 장 맥락에 싣는 지수. 순서가 표 순서다. 심볼은 스냅샷의 캐럿 없는 표기다. */
@@ -57,6 +60,71 @@ export function toSnapshotUsOvernight(
         sessionDate: article.sessionDate,
         title: article.title,
         path: marketDailyArticlePath(article.slug),
+        rows,
+    };
+}
+
+/** 시세에서 바로 읽을 때 부를 공급자 심볼(`^GSPC` 등). 순서가 표 순서다. */
+export const OVERNIGHT_INDEX_PROVIDER_SYMBOLS: readonly string[] =
+    OVERNIGHT_INDEX_SYMBOLS.map(symbol => `^${symbol}`);
+
+function directionWord(changePct: number): string {
+    if (changePct > 0) return '상승';
+    if (changePct < 0) return '하락';
+    return '보합';
+}
+
+/** 시세에서 만든 한 줄 요약: `S&P 500 0.48% 상승, 나스닥 1.20% 하락, 다우 보합`. 미국 글 제목 대신 쓴다. */
+function recapFromRows(rows: readonly QuoteRow[]): string {
+    return rows
+        .map(row => {
+            const word = directionWord(row.changePct);
+            return word === '보합'
+                ? `${row.nameKo} 보합`
+                : `${row.nameKo} ${Math.abs(row.changePct).toFixed(2)}% ${word}`;
+        })
+        .join(', ');
+}
+
+/**
+ * 직전 미국 장 마감 글이 없을 때(첫 글 이전, 크론 실패, 휴장 다음 날 글 누락) 간밤 미국 지수를 **시세에서 바로** 만든다. 미국 글이
+ * 없다고 한국 글에서 미국 지수가 통째로 빠지면 간밤 미국 장이 어땠는지 알 길이 없다.
+ *
+ * 시세 시각(`timestamp`)의 ET 날짜가 기대하는 직전 미국 거래일과 같은 지수만 싣는다 — 시각이 없거나 다른 날이면 "간밤"이라
+ * 부를 수 없다. 링크할 미국 글이 없으므로 `path`는 `null`이고, `title`은 지수 등락으로 만든 한 줄이다. 순수 함수다.
+ */
+export function toSnapshotUsOvernightFromQuotes(
+    quotes: ReadonlyMap<string, MarketQuote | null>,
+    krSessionDate: string
+): SnapshotUsOvernight | null {
+    const expected = expectedUsSessionDate(krSessionDate);
+    const rows: QuoteRow[] = OVERNIGHT_INDEX_SYMBOLS.flatMap(symbol => {
+        const ticker = MARKET_INDICES.find(index => index.symbol === symbol);
+        const quote = quotes.get(`^${symbol}`) ?? null;
+        if (
+            ticker === undefined ||
+            quote === null ||
+            quote.price <= 0 ||
+            quote.timestamp === undefined
+        )
+            return [];
+        const quotedAt = new Date(quote.timestamp * MS_PER_SECOND);
+        if (etDateOf(quotedAt) !== expected) return [];
+        return [
+            {
+                symbol,
+                nameKo: ticker.koreanName,
+                price: quote.price,
+                changePct: quote.changesPercentage,
+                asOf: quotedAt.toISOString(),
+            },
+        ];
+    });
+    if (rows.length === 0) return null;
+    return {
+        sessionDate: expected,
+        title: recapFromRows(rows),
+        path: null,
         rows,
     };
 }

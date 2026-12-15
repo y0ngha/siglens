@@ -63,6 +63,29 @@ export const KR_SECTOR_ETFS: SectorEtf[] = [
     { symbol: '244580.KS', sectorName: 'Biotech', koreanName: '바이오' },
 ];
 
+/**
+ * 한국 시황 글의 섹터 표에만 더하는 ETF. 대시보드 카드(3+3 그리드)는 그대로 두고, 글은 최근 시장을 움직이는 업종을
+ * 더 본다 — 조선·방산·전력기기는 대시보드 6종 밖에 있어 그날 급등락해도 글에 숫자가 없었다.
+ *
+ * 2026-12 확인한 KRX 종목코드: TIGER 조선TOP10(494670), PLUS K방산(449450), KODEX AI전력핵심설비(487240).
+ * yahoo 시세가 비면 그 행만 빠지고 `missing`에 `sectors`가 적힌다(`collectKrCloseSnapshot`).
+ */
+export const KR_ARTICLE_EXTRA_SECTOR_ETFS: readonly SectorEtf[] = [
+    { symbol: '494670.KS', sectorName: 'Shipbuilding', koreanName: '조선' },
+    { symbol: '449450.KS', sectorName: 'Defense', koreanName: '방산' },
+    {
+        symbol: '487240.KS',
+        sectorName: 'Power Equipment',
+        koreanName: '전력기기',
+    },
+];
+
+/** 한국 시황 글의 섹터 표: 대시보드 6종 + 글 전용 업종. */
+export const KR_ARTICLE_SECTOR_ETFS: readonly SectorEtf[] = [
+    ...KR_SECTOR_ETFS,
+    ...KR_ARTICLE_EXTRA_SECTOR_ETFS,
+];
+
 /** 섹터 묶음 라벨. 화면 번역 키는 `MarketSummaryPanel`이 이 값으로 찾는다. */
 export const KR_GROWTH_TECH_GROUP_LABEL = '성장/기술';
 export const KR_CYCLICAL_DEFENSIVE_GROUP_LABEL = '경기/방어';

@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import {
+    dropDuplicateTitles,
+    NEWS_PER_OUTLET_SOFT_CAP,
+    selectSnapshotNews,
+    type NewsCandidate,
+} from '../selectSnapshotNews';
+
+const UNTIL_MS = Date.parse('2026-12-14T22:30:00Z');
+const HOUR_MS = 3_600_000;
+
+function candidate(
+    title: string,
+    hoursAgo: number,
+    overrides: Partial<NewsCandidate> = {}
+): NewsCandidate {
+    return {
+        title,
+        publishedMs: UNTIL_MS - hoursAgo * HOUR_MS,
+        outlet: 'Reuters',
+        category: 'macro',
+        ...overrides,
+    };
+}
+
+describe('dropDuplicateTitles', () => {
+    it('같은 소식을 받아쓴 기사는 최신 한 건만 남긴다', () => {
+        const kept = dropDuplicateTitles([
+            candidate('[속보] 코스피 외국인 매도에 2% 하락 마감', 1),
+            candidate('코스피, 외국인 매도에 2% 하락 마감', 2, {
+                outlet: '연합뉴스',
+            }),
+            candidate('삼성전자 4분기 영업이익 시장 예상 웃돌아', 3),
+        ]);
+
+        expect(kept.map(item => item.title)).toEqual([
+            '[속보] 코스피 외국인 매도에 2% 하락 마감',
+            '삼성전자 4분기 영업이익 시장 예상 웃돌아',
+        ]);
+    });
+
+    it('짧은 제목은 같은 소식인지 가릴 수 없어 지우지 않는다', () => {
+        const kept = dropDuplicateTitles([
+            candidate('헤드라인 1', 1),
+            candidate('헤드라인 10', 2),
+        ]);
+
+        expect(kept).toHaveLength(2);
+    });
+});
+
+describe('selectSnapshotNews', () => {
+    it('주말을 낀 창에서는 날마다 고르게 싣는다', () => {
+        const monday = Array.from({ length: 10 }, (_, i) =>
+            candidate(`월요일 ${i}`, i * 0.5, {
+                outlet: `매체${i}`,
+                category: null,
+            })
+        );
+        const sunday = candidate('일요일 중국 수출 지표 발표 소식 정리', 30, {
+            outlet: '매체A',
+        });
+        const saturday = candidate('토요일 미국 관세 발표 소식 정리 요약', 54, {
+            outlet: '매체B',
+        });
+
+        const picked = selectSnapshotNews(
+            [...monday, sunday, saturday],
+            UNTIL_MS,
+            5
+        );
+
+        expect(picked.map(item => item.title)).toEqual([
+            monday[0].title,
+            monday[1].title,
+            monday[2].title,
+            sunday.title,
+            saturday.title,
+        ]);
+    });
+
+    it('한 매체가 상한을 넘기면 다른 매체 기사를 먼저 싣는다', () => {
+        const reuters = Array.from({ length: 8 }, (_, i) =>
+            candidate(`로이터 ${i}`, i * 0.1)
+        );
+        const others = [
+            candidate('블룸버그 기사 제목 연준 발언 정리', 2, {
+                outlet: 'Bloomberg',
+            }),
+            candidate('CNBC 기사 제목 빅테크 실적 정리', 3, { outlet: 'CNBC' }),
+        ];
+
+        const picked = selectSnapshotNews(
+            [...reuters, ...others],
+            UNTIL_MS,
+            NEWS_PER_OUTLET_SOFT_CAP + 2
+        );
+
+        expect(picked.map(item => item.outlet)).toEqual([
+            ...Array.from(
+                { length: NEWS_PER_OUTLET_SOFT_CAP },
+                () => 'Reuters'
+            ),
+            'Bloomberg',
+            'CNBC',
+        ]);
+    });
+
+    it('한 분류가 상한을 넘기면 다른 분류 기사를 먼저 싣는다', () => {
+        const earnings = Array.from({ length: 10 }, (_, i) =>
+            candidate(`실적 ${i}`, i * 0.1, {
+                outlet: `매체${i}`,
+                category: 'earnings',
+            })
+        );
+        const regulation = candidate('규제 발표 기사 제목 정리 요약', 5, {
+            outlet: '매체R',
+            category: 'regulation',
+        });
+
+        const picked = selectSnapshotNews(
+            [...earnings, regulation],
+            UNTIL_MS,
+            9
+        );
+
+        expect(picked.map(item => item.title)).toContain(regulation.title);
+    });
+
+    it('상한 안에서 다 못 채우면 남은 기사를 최신순으로 채운다', () => {
+        const reuters = Array.from({ length: 10 }, (_, i) =>
+            candidate(`로이터 ${i}`, i * 0.1)
+        );
+
+        const picked = selectSnapshotNews(reuters, UNTIL_MS, 7);
+
+        expect(picked).toEqual(reuters.slice(0, 7));
+    });
+});

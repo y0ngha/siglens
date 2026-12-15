@@ -6,7 +6,12 @@ import type {
     MarketArticleRecord,
     UsCloseSnapshotV3,
 } from '@/entities/market-article/model';
-import { expectedUsSessionDate, toSnapshotUsOvernight } from '../krUsOvernight';
+import type { MarketQuote } from '@y0ngha/siglens-core';
+import {
+    expectedUsSessionDate,
+    toSnapshotUsOvernight,
+    toSnapshotUsOvernightFromQuotes,
+} from '../krUsOvernight';
 
 function usArticle(
     sessionDate: string,
@@ -143,6 +148,76 @@ describe('toSnapshotUsOvernight', () => {
         expect(
             toSnapshotUsOvernight(
                 usArticle('2026-12-10', { indices: [] }),
+                '2026-12-11'
+            )
+        ).toBeNull();
+    });
+});
+
+describe('toSnapshotUsOvernightFromQuotes', () => {
+    // 2026-12-10(목) 16:00 ET = 21:00 UTC. 한국 세션 2026-12-11의 직전 미국 거래일이다.
+    const CLOSE_SEC = Date.parse('2026-12-10T21:00:00Z') / 1000;
+
+    function quote(
+        symbol: string,
+        changesPercentage: number,
+        timestamp: number | null = CLOSE_SEC
+    ): MarketQuote {
+        return {
+            symbol,
+            price: 100,
+            changesPercentage,
+            name: symbol,
+            ...(timestamp === null ? {} : { timestamp }),
+        };
+    }
+
+    it('직전 미국 거래일 시세로 지수 행과 한 줄 요약을 만들고, 링크할 글은 없다', () => {
+        const overnight = toSnapshotUsOvernightFromQuotes(
+            new Map([
+                ['^GSPC', quote('^GSPC', 0.48)],
+                ['^IXIC', quote('^IXIC', -1.2)],
+                ['^DJI', quote('^DJI', 0)],
+            ]),
+            '2026-12-11'
+        );
+
+        expect({
+            sessionDate: overnight?.sessionDate,
+            path: overnight?.path,
+            title: overnight?.title,
+            rows: overnight?.rows.map(row => [row.symbol, row.changePct]),
+        }).toEqual({
+            sessionDate: '2026-12-10',
+            path: null,
+            title: '미국 대형주 500 0.48% 상승, 나스닥 종합 1.20% 하락, 다우 산업지수 보합',
+            rows: [
+                ['GSPC', 0.48],
+                ['IXIC', -1.2],
+                ['DJI', 0],
+            ],
+        });
+    });
+
+    it('시세 시각이 직전 미국 거래일이 아니거나 없으면 그 지수는 뺀다', () => {
+        const staleSec = Date.parse('2026-12-09T21:00:00Z') / 1000;
+
+        const overnight = toSnapshotUsOvernightFromQuotes(
+            new Map([
+                ['^GSPC', quote('^GSPC', 0.5)],
+                ['^IXIC', quote('^IXIC', 0.5, staleSec)],
+                ['^DJI', quote('^DJI', 0.5, null)],
+            ]),
+            '2026-12-11'
+        );
+
+        expect(overnight?.rows.map(row => row.symbol)).toEqual(['GSPC']);
+    });
+
+    it('쓸 수 있는 지수가 하나도 없으면 null이다', () => {
+        expect(
+            toSnapshotUsOvernightFromQuotes(
+                new Map([['^GSPC', null]]),
                 '2026-12-11'
             )
         ).toBeNull();
