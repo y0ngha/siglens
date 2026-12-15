@@ -3,6 +3,7 @@ const mocks = vi.hoisted(() => ({
     loadMarketArticleStatic: vi.fn(),
     loadPublicIssueSlugSet: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    shortenRevalidateForMissingPage: vi.fn(),
 }));
 
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
@@ -15,6 +16,7 @@ vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
         mocks.shortenRevalidateForRuntimeDegrade,
+    shortenRevalidateForMissingPage: mocks.shortenRevalidateForMissingPage,
 }));
 vi.mock('next/navigation', () => ({
     notFound: vi.fn(() => {

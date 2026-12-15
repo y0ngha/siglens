@@ -77,6 +77,20 @@ export const INCOMPLETE_SESSION_REVALIDATE_SECONDS = SECONDS_PER_HOUR;
  */
 export const PENDING_ENRICHMENT_REVALIDATE_SECONDS = SECONDS_PER_HOUR;
 
+/**
+ * **아직 없는 글**의 404 렌더 revalidate(초). degrade는 아니지만 같은 핀 메커니즘을 쓴다.
+ *
+ * ISR 라우트가 `notFound()`로 끝나도 Next는 그 404에 라우트 revalidate를 그대로 실어 보낸다
+ * (`Cache-Control: s-maxage=86400, stale-while-revalidate=…`). 캐시 핸들러는 4xx를 저장하지 않지만
+ * Cloudflare 캐시 룰(HTML, 오리진 TTL 존중)은 그 404를 colo마다 하루 동안 보관한다. 발행의 `revalidateTag`는
+ * 오리진 캐시만 비우므로 엣지의 404는 남는다 — 발행 전에 누가 한 번 연 날짜 주소는 글이 나온 뒤에도 하루 동안
+ * 404였다(2026-12-14 미국 개장 전 글: 07:34 KST 요청이 남긴 404가 22:26 발행 뒤 22:31·23:27 요청에도 나갔다).
+ *
+ * 60초면 그 창이 1분으로 준다. 없는 글 주소는 데이터 캐시가 `missing`을 저장하지 않아 렌더마다 DB를 한 번 읽지만,
+ * 엣지가 colo마다 1분은 막아 주고 추측 주소(형식·범위 밖)는 DB 전에 걸러진다(`parseArticleDateParam`).
+ */
+export const MISSING_PAGE_REVALIDATE_SECONDS = 60;
+
 /*
  * 렌더 중 호출된 `unstable_cache`는 자기 `revalidate`가 더 짧으면 렌더 스토어의
  * revalidate를 그 값으로 낮춘다(next/dist/server/web/spec-extension/unstable-cache.js,
@@ -118,6 +132,12 @@ const pinPendingEnrichmentRevalidate = unstable_cache(
     async () => true,
     ['pending-enrichment-revalidate'],
     { revalidate: PENDING_ENRICHMENT_REVALIDATE_SECONDS }
+);
+
+const pinMissingPageRevalidate = unstable_cache(
+    async () => true,
+    ['missing-page-revalidate'],
+    { revalidate: MISSING_PAGE_REVALIDATE_SECONDS }
 );
 
 const pinIncompleteSessionRevalidate = unstable_cache(
@@ -271,6 +291,24 @@ export async function shortenRevalidateForPendingEnrichment(): Promise<void> {
     } catch (error) {
         console.warn(
             '[shortenRevalidateForPendingEnrichment] pin skipped (outside a Next render?):',
+            redactDbErrorForLog(error)
+        );
+    }
+}
+
+/**
+ * `notFound()`로 끝날 렌더의 revalidate를 60초로 낮춘다(`MISSING_PAGE_REVALIDATE_SECONDS`) — 404 응답의
+ * `s-maxage`가 라우트 revalidate(24h) 대신 60초가 되어, 엣지에 박힌 404가 발행 뒤 하루 동안 남지 않는다.
+ *
+ * 반드시 `notFound()` **전에** await한다(던진 뒤에는 부를 수 없다). 제약은 다른 핀과 같다 — 페이지/메타데이터
+ * 렌더 경로에서 불러야 하고, 다른 `unstable_cache` 콜백 안에서는 효과가 없다. 실패는 삼킨다(404 판정을 바꾸지 않는다).
+ */
+export async function shortenRevalidateForMissingPage(): Promise<void> {
+    try {
+        await pinMissingPageRevalidate();
+    } catch (error) {
+        console.warn(
+            '[shortenRevalidateForMissingPage] pin skipped (outside a Next render?):',
             redactDbErrorForLog(error)
         );
     }
