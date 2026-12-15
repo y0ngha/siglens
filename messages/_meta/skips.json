@@ -1693,127 +1693,145 @@
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 67,
+        "line": 74,
+        "reason": "catalog-backed-data",
+        "text": "조선"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers-kr.ts",
+        "line": 75,
+        "reason": "catalog-backed-data",
+        "text": "방산"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers-kr.ts",
+        "line": 79,
+        "reason": "catalog-backed-data",
+        "text": "전력기기"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers-kr.ts",
+        "line": 90,
         "reason": "catalog-backed-data",
         "text": "성장/기술"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 68,
+        "line": 91,
         "reason": "catalog-backed-data",
         "text": "경기/방어"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 99,
+        "line": 122,
         "reason": "catalog-backed-data",
         "text": "삼성전자"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 102,
+        "line": 125,
         "reason": "catalog-backed-data",
         "text": "SK하이닉스"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 105,
+        "line": 128,
         "reason": "catalog-backed-data",
         "text": "리노공업"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 110,
+        "line": 133,
         "reason": "catalog-backed-data",
         "text": "LG에너지솔루션"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 113,
+        "line": 136,
         "reason": "catalog-backed-data",
         "text": "LG화학"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 114,
+        "line": 137,
         "reason": "catalog-backed-data",
         "text": "삼성SDI"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 115,
+        "line": 138,
         "reason": "catalog-backed-data",
         "text": "에코프로"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 118,
+        "line": 141,
         "reason": "catalog-backed-data",
         "text": "에코프로비엠"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 122,
+        "line": 145,
         "reason": "catalog-backed-data",
         "text": "네이버"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 123,
+        "line": 146,
         "reason": "catalog-backed-data",
         "text": "카카오"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 125,
+        "line": 148,
         "reason": "catalog-backed-data",
         "text": "현대차"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 126,
+        "line": 149,
         "reason": "catalog-backed-data",
         "text": "기아"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 129,
+        "line": 152,
         "reason": "catalog-backed-data",
         "text": "현대모비스"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 133,
+        "line": 156,
         "reason": "catalog-backed-data",
         "text": "KB금융"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 134,
+        "line": 157,
         "reason": "catalog-backed-data",
         "text": "신한지주"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 135,
+        "line": 158,
         "reason": "catalog-backed-data",
         "text": "삼성물산"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 139,
+        "line": 162,
         "reason": "catalog-backed-data",
         "text": "삼성바이오로직스"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 142,
+        "line": 165,
         "reason": "catalog-backed-data",
         "text": "셀트리온"
     },
     {
         "file": "src/shared/config/dashboard-tickers-kr.ts",
-        "line": 143,
+        "line": 166,
         "reason": "catalog-backed-data",
         "text": "알테오젠"
     },

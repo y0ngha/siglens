@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { MS_PER_HOUR } from '@/shared/config/time';
 import {
-    dropDuplicateTitles,
     NEWS_PER_OUTLET_SOFT_CAP,
+    dropDuplicateTitles,
     selectSnapshotNews,
     type NewsCandidate,
 } from '../selectSnapshotNews';
 
 const UNTIL_MS = Date.parse('2026-12-14T22:30:00Z');
-const HOUR_MS = 3_600_000;
 
 function candidate(
     title: string,
@@ -16,7 +16,7 @@ function candidate(
 ): NewsCandidate {
     return {
         title,
-        publishedMs: UNTIL_MS - hoursAgo * HOUR_MS,
+        publishedMs: UNTIL_MS - hoursAgo * MS_PER_HOUR,
         outlet: 'Reuters',
         category: 'macro',
         ...overrides,

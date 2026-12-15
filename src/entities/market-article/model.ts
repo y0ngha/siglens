@@ -402,7 +402,9 @@ export type KrPreopenSnapshot = KrPreopenSnapshotV1;
 
 /** 저장된 스냅샷 — 읽는 경로(화면·메일·제목·모델 입력)는 이 합집합을 받는다. */
 export type UsCloseSnapshot =
-    UsCloseSnapshotV1 | UsCloseSnapshotV2 | UsCloseSnapshotV3;
+    | UsCloseSnapshotV1
+    | UsCloseSnapshotV2
+    | UsCloseSnapshotV3;
 
 /** 서술 단락의 주제. 장 마감 글의 주제 다음에 장 시작 전 글의 주제가 온다. */
 export const MARKET_ARTICLE_TOPICS = [

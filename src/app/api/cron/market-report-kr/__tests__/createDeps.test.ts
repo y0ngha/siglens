@@ -107,6 +107,7 @@ import {
     KR_FIXTURE_FX,
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import type { QuoteRow } from '@/entities/market-article/model';
 import { KR_ARTICLE_SECTOR_ETFS } from '@/shared/config/dashboard-tickers-kr';
 import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
 
@@ -392,7 +393,7 @@ describe('createKrMarketReportDeps', () => {
             overnight: [
                 overnight?.sessionDate,
                 overnight?.path,
-                overnight?.rows.map(row => row.symbol),
+                overnight?.rows.map((row: QuoteRow) => row.symbol),
             ],
         }).toEqual({
             asked: ['^GSPC', '^IXIC', '^DJI'],

@@ -73,8 +73,22 @@ describe('parseKrCloseSnapshot: 행 모양 검사', () => {
             { ...KR_FIXTURE_US_OVERNIGHT, sessionDate: 1 },
         ],
         ['제목이 문자열이 아니다', { ...KR_FIXTURE_US_OVERNIGHT, title: 1 }],
+        ['경로가 숫자다', { ...KR_FIXTURE_US_OVERNIGHT, path: 1 }],
+        [
+            '경로가 없다(undefined)',
+            { ...KR_FIXTURE_US_OVERNIGHT, path: undefined },
+        ],
     ])('간밤 미국 장: %s', (_label, overnight) => {
         reject({ ...closeBase(), usOvernight: overnight });
+    });
+
+    it('미국 글 없이 시세로 만든 간밤 미국 장(경로 null)은 받는다', () => {
+        const data = {
+            ...closeBase(),
+            usOvernight: { ...KR_FIXTURE_US_OVERNIGHT, path: null },
+        };
+
+        expect(parseKrCloseSnapshot(data, SLUG)).toBe(data);
     });
 
     it('순매수 행의 세션 날짜가 문자열이 아니면 던진다', () => {

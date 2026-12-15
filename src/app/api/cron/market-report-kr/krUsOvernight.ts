@@ -74,7 +74,7 @@ function directionWord(changePct: number): string {
     return '보합';
 }
 
-/** 시세에서 만든 한 줄 요약: `S&P 500 0.48% 상승, 나스닥 1.20% 하락, 다우 보합`. 미국 글 제목 대신 쓴다. */
+/** 시세에서 만든 한 줄 요약: `미국 대형주 500 0.48% 상승, 나스닥 종합 1.20% 하락, 다우 산업지수 보합`. 미국 글 제목 대신 쓴다. */
 function recapFromRows(rows: readonly QuoteRow[]): string {
     return rows
         .map(row => {

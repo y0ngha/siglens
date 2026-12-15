@@ -1,3 +1,4 @@
+import type { MarketQuote } from '@y0ngha/siglens-core';
 import {
     buildUsCloseSnapshotV3,
     FIXTURE_INDICES,
@@ -6,7 +7,6 @@ import type {
     MarketArticleRecord,
     UsCloseSnapshotV3,
 } from '@/entities/market-article/model';
-import type { MarketQuote } from '@y0ngha/siglens-core';
 import {
     expectedUsSessionDate,
     toSnapshotUsOvernight,

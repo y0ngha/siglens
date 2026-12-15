@@ -124,6 +124,8 @@ export function selectSnapshotNews<T extends NewsCandidate>(
         }
     };
 
+    // 라운드로빈은 "한 바퀴 돌아도 더 고를 게 없다"는 수렴 조건으로 끝난다(CONVENTIONS 반복문 예외). 차례마다 앞서 고른
+    // 기사가 상한 계산에 들어가야 해서 reduce 한 번으로 펴면 상태를 들고 다니는 누산기가 돼 더 읽기 어렵다.
     let progressed = true;
     while (picked.size < limit && progressed) {
         progressed = false;
