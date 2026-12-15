@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { notFound } from 'next/navigation';
 import {
     buildCollectionBreadcrumbJsonLd,
     buildCollectionJsonLd,
@@ -15,6 +14,7 @@ import {
 } from '@/entities/market-issue/lib/issuePaths';
 import type { IssueListItem } from '@/entities/market-issue/lib/issueSummaries';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
+import { notFoundShortLived } from '@/shared/cache/notFoundShortLived';
 import {
     DEFAULT_LOCALE,
     resolveLocale,
@@ -38,7 +38,8 @@ type ResolvedMonth =
  * 경로의 연·월로 그 달의 이슈(두 시장)를 찾는다. `generateMetadata`와 페이지가 **같은 판정**을 보도록 한 곳에 둔다.
  *
  * - 연·월 조각은 **DB를 읽기 전에** 검증한다(두 자리 월, 미래 아님, 가장 이른 달 이후). 추측한 주소가 DB 읽기로 번지지 않는다.
- * - 잘못된 달, 이슈가 하나도 없는 달은 `notFound()`다(빈 화면 200은 없다).
+ * - 잘못된 달, 이슈가 하나도 없는 달은 `notFound()`다(빈 화면 200은 없다). `notFoundShortLived`로 던져 새 달의 첫 이슈가
+ *   나온 뒤에도 엣지에 404가 남지 않게 한다.
  * - 읽기 실패는 `degraded`다 — 일시적인 DB 오류가 재생성 주기 동안 404로 굳지 않게 한다.
  */
 async function resolveMonth(
@@ -46,11 +47,11 @@ async function resolveMonth(
     month: string
 ): Promise<ResolvedMonth> {
     const archive = parseIssueArchiveMonthParams(year, month, new Date());
-    if (archive === null) notFound();
+    if (archive === null) return notFoundShortLived();
     // 달마다 범위를 직접 읽는다(인덱스용 전체 목록은 상한이 있어 옛 달이 잘린다). 두 시장을 함께 읽어 시장마다 구역을 나눈다.
     const load = await loadAllIssueMonthStatic(archive.year, archive.month);
     if (load.status !== 'found') return { kind: 'degraded', archive };
-    if (load.value.length === 0) notFound();
+    if (load.value.length === 0) return notFoundShortLived();
     return { kind: 'found', archive, items: load.value };
 }
 

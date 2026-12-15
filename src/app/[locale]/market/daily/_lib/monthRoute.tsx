@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { notFound } from 'next/navigation';
 import {
     buildCollectionBreadcrumbJsonLd,
     buildCollectionJsonLd,
@@ -19,6 +18,7 @@ import {
 import { isArticleIndexable } from '@/entities/market-article/lib/isArticleIndexable';
 import type { MarketArticleListItem } from '@/entities/market-article/model';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
+import { notFoundShortLived } from '@/shared/cache/notFoundShortLived';
 import type { MarketArticleMarketValue } from '@/shared/db/constants';
 import {
     DEFAULT_LOCALE,
@@ -37,7 +37,8 @@ import { MarketDailyMonthPage } from '@/views/market-daily/MarketDailyMonthPage'
  *
  * - 연·월 조각은 **DB를 읽기 전에** 검증한다(`parseArchiveMonthParams`: 두 자리 월, 미래 아님, 가장 이른 달 이후). 추측한 주소가
  *   DB 읽기로 번지지 않는다.
- * - 잘못된 달, 글이 하나도 없는 달은 `notFound()`다(빈 화면 200은 없다).
+ * - 잘못된 달, 글이 하나도 없는 달은 `notFound()`다(빈 화면 200은 없다). `notFoundShortLived`로 던져 새 달의 첫 글이
+ *   나온 뒤에도 엣지에 404가 남지 않게 한다.
  * - 읽기 실패는 `degraded`다 — 일시적인 DB 오류가 재생성 주기 동안 404로 굳지 않게 한다.
  *
  * 읽기는 `react.cache`로 감싼 정적 캐시라 한 요청 안에서 두 번 불러도 DB를 한 번만 친다.
@@ -55,10 +56,10 @@ async function resolveMonth(
     | { readonly kind: 'degraded'; readonly archive: ArchiveMonth }
 > {
     const archive = parseArchiveMonthParams(year, month, new Date(), market);
-    if (archive === null) notFound();
+    if (archive === null) return notFoundShortLived();
     const load: MarketArticleLoad<MarketArticleListItem[]> =
         await loadMonthArticlesStatic(market, archive.year, archive.month);
-    if (load.status === 'missing') notFound();
+    if (load.status === 'missing') return notFoundShortLived();
     if (load.status === 'degraded') return { kind: 'degraded', archive };
     return { kind: 'found', archive, items: load.value };
 }

@@ -1,6 +1,7 @@
 const mocks = vi.hoisted(() => ({
     loadIssuePageStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    shortenRevalidateForMissingPage: vi.fn(),
     resolveIssueRelated: vi.fn(),
     resolveIssueCloseArticlePath: vi.fn(),
 }));
@@ -27,6 +28,7 @@ vi.mock('@/app/[locale]/market/issues/[slug]/_lib/resolveRelated', () => ({
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
         mocks.shortenRevalidateForRuntimeDegrade,
+    shortenRevalidateForMissingPage: mocks.shortenRevalidateForMissingPage,
 }));
 vi.mock('next/navigation', () => ({
     notFound: vi.fn(() => {

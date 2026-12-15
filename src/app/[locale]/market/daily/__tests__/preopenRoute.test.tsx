@@ -168,6 +168,16 @@ describe('장 시작 전 글 라우트: 주소 검증은 DB를 읽기 전에 한
         expect(order).toEqual(['pin', 'notFound']);
     });
 
+    it('발행에 실패한 글(failed)의 404도 notFound 전에 짧은 수명을 건다', async () => {
+        found(preopenArticleRecord({ status: 'failed', indexable: false }));
+        const order = recordPinThenNotFound();
+
+        await expect(
+            MarketDailyPreopenRoute(params('2026-12-10'))
+        ).rejects.toThrow('NEXT_NOT_FOUND');
+        expect(order).toEqual(['pin', 'notFound']);
+    });
+
     it('글이 있으면 404용 짧은 수명을 걸지 않는다', async () => {
         await MarketDailyPreopenRoute(params('2026-12-10'));
 

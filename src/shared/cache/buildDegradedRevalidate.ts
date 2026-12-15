@@ -1,5 +1,5 @@
 /**
- * degrade 렌더의 revalidate를 낮추는 공용 핀 두 개. 같은 메커니즘(렌더 중 짧은 `revalidate`의
+ * 렌더의 revalidate를 낮추는 공용 핀들. 모두 같은 메커니즘(렌더 중 짧은 `revalidate`의
  * `unstable_cache`를 불러 렌더 스토어 값을 낮춘다 — 아래 `pin*` 주석)을 쓰되 **값과 쓰임이 다르다**:
  *
  * 1. **빌드타임 핀 — 60초**(`BUILD_DEGRADED_REVALIDATE_SECONDS`). 빌드가 degrade된 채로 구워진 HTML이
@@ -12,6 +12,10 @@
  *    정한다: 봉·스냅샷은 큐레이션 종목만, FMP 탭 데이터(프로필·재무·의회·펀더멘털 섹션·실적/등급)와
  *    뉴스 카테고리 목록은 전 종목. provider 지속 장애(예: FMP 402)를 매분 다시 부르지 않으려 빌드
  *    값보다 길다.
+ * 3. **미완성 데이터 핀 — 1h**. 장중 세션(`shortenRevalidateForIncompleteSession`)·보강 대기
+ *    (`shortenRevalidateForPendingEnrichment`)처럼 장애는 아니지만 곧 바뀔 렌더.
+ * 4. **404 핀 — 60초**(`MISSING_PAGE_REVALIDATE_SECONDS`). `notFound()`로 끝날 렌더가 라우트 revalidate를
+ *    달고 나가 엣지에 오래 남지 않게 한다 — `shortenRevalidateForMissingPage`(`notFoundShortLived`가 감싼다).
  *
  * 원인별 판정은 각 호출부가 맡고, 이 파일은 "이번 렌더의 revalidate를 N초로"만 책임진다.
  */
@@ -78,16 +82,19 @@ export const INCOMPLETE_SESSION_REVALIDATE_SECONDS = SECONDS_PER_HOUR;
 export const PENDING_ENRICHMENT_REVALIDATE_SECONDS = SECONDS_PER_HOUR;
 
 /**
- * **아직 없는 글**의 404 렌더 revalidate(초). degrade는 아니지만 같은 핀 메커니즘을 쓴다.
+ * **아직 없는 페이지**의 404 렌더 revalidate(초). degrade는 아니지만 같은 핀 메커니즘을 쓴다.
  *
- * ISR 라우트가 `notFound()`로 끝나도 Next는 그 404에 라우트 revalidate를 그대로 실어 보낸다
- * (`Cache-Control: s-maxage=86400, stale-while-revalidate=…`). 캐시 핸들러는 4xx를 저장하지 않지만
- * Cloudflare 캐시 룰(HTML, 오리진 TTL 존중)은 그 404를 colo마다 하루 동안 보관한다. 발행의 `revalidateTag`는
- * 오리진 캐시만 비우므로 엣지의 404는 남는다 — 발행 전에 누가 한 번 연 날짜 주소는 글이 나온 뒤에도 하루 동안
- * 404였다(2026-12-14 미국 개장 전 글: 07:34 KST 요청이 남긴 404가 22:26 발행 뒤 22:31·23:27 요청에도 나갔다).
+ * ISR 라우트가 `notFound()`로 끝나도 Next는 그 404에 라우트 revalidate를 실어 보낸다
+ * (`Cache-Control: s-maxage=<route revalidate>, stale-while-revalidate=…`). 캐시 핸들러는 4xx를 저장하지 않지만
+ * 엣지(Cloudflare HTML 캐시 룰이 오리진 TTL을 따른다)는 그 404를 `s-maxage` 동안 colo마다 보관하고, 발행의
+ * `revalidateTag`는 오리진 캐시만 비운다. 그래서 발행 전에 한 번 열린 주소(오늘 날짜의 글, 새 슬러그, 새 달)가
+ * 발행 뒤에도 `s-maxage` 동안 404로 남는다. 60초면 그 창이 1분이다.
  *
- * 60초면 그 창이 1분으로 준다. 없는 글 주소는 데이터 캐시가 `missing`을 저장하지 않아 렌더마다 DB를 한 번 읽지만,
- * 엣지가 colo마다 1분은 막아 주고 추측 주소(형식·범위 밖)는 DB 전에 걸러진다(`parseArticleDateParam`).
+ * 확인: 없는 날짜 주소를 `curl -sI`로 두 번 받아 `cache-control`이 `s-maxage=60`인지, 두 번째 `cf-cache-status`가
+ * `HIT`이고 1분 뒤 `EXPIRED`/`MISS`로 바뀌는지 본다. 엣지 설정은 Cloudflare 대시보드 Caching → Cache Rules에서 본다.
+ *
+ * 없는 주소는 데이터 캐시가 `missing`을 저장하지 않아 렌더마다 DB를 한 번 읽지만, 엣지가 colo마다 1분은 막아 주고
+ * 형식·범위 밖 주소는 DB 전에 걸러진다.
  */
 export const MISSING_PAGE_REVALIDATE_SECONDS = 60;
 
