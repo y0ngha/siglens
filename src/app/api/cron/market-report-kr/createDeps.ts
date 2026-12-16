@@ -30,6 +30,7 @@ import { KR_ARTICLE_SECTOR_ETFS } from '@/shared/config/dashboard-tickers-kr';
 import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
 import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
 import { getDatabaseClient } from '@/shared/db/client';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { coreMarketWrapComposer } from '../market-report/coreMarketWrapComposer';
@@ -120,9 +121,7 @@ export function createKrMarketReportDeps(
                             .catch((error: unknown) => {
                                 console.warn(
                                     `[market-report-kr] overnight quote ${symbol} failed:`,
-                                    error instanceof Error
-                                        ? error.message
-                                        : String(error)
+                                    redactDbErrorForLog(error)
                                 );
                                 return null;
                             }),
