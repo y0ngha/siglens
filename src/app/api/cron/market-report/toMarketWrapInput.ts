@@ -78,6 +78,15 @@ function indexRow(row: QuoteRow): MarketWrapRow {
  * 섹터 행은 ETF 가격(43.72)을 싣지 않는다. 모델이 그 숫자를 지수 수준처럼 글에 옮겨 쓴다. core `MarketWrapRow.value`는
  * 필수 문자열이라 비울 수 없어, 부호 있는 등락률을 값 자리에 두고 `changePct`는 null로 둔다(렌더는 `- 라벨: 값`).
  */
+function sectorRow(row: QuoteRow): MarketWrapRow {
+    return {
+        label: row.nameKo,
+        value: formatSignedPct(row.changePct),
+        changePct: null,
+        note: null,
+    };
+}
+
 /**
  * 섹터 표(마켓 페이지가 보여 주는 섹터 ETF와 글 전용 업종)로 그날 장 흐름을 센다: 오르고 내린 행 수와, 마켓 페이지 묶음
  * (`SECTOR_GROUPS`·`KR_SECTOR_GROUPS`)별 평균 등락률. 모델이 행을 하나씩 읽지 않고 "성장주 쪽으로 쏠렸다"처럼 말로 쓰게
@@ -110,15 +119,6 @@ export function toWrapSectorFlow(
                 },
             ];
         }),
-    };
-}
-
-function sectorRow(row: QuoteRow): MarketWrapRow {
-    return {
-        label: row.nameKo,
-        value: formatSignedPct(row.changePct),
-        changePct: null,
-        note: null,
     };
 }
 
