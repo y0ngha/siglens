@@ -142,6 +142,8 @@ describe('한국 장 마감 글 라우트: 주소 검증은 DB를 읽기 전에 
         await expect(
             MarketDailyKrArticleRoute(params('2026-12-11'))
         ).rejects.toThrow('NEXT_NOT_FOUND');
+        // 발행 전에 열린 주소의 404가 엣지에 하루 동안 남지 않게 짧은 수명을 건다.
+        expect(mocks.shortenRevalidateForMissingPage).toHaveBeenCalled();
     });
 
     it('발행에 실패한 글(failed)도 404다', async () => {
