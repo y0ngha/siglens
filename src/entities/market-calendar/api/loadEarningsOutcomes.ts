@@ -134,6 +134,7 @@ async function resolveTiming(
     row: FmpEarningsCalendarRow,
     hintTiming: EarningsTiming | null,
     ctx: {
+        priorDay: boolean;
         mode: EarningsOutcomeMode;
         latestDate: string;
         extended: ReadonlyMap<string, number | null>;
@@ -142,8 +143,7 @@ async function resolveTiming(
 ): Promise<EarningsTiming | null> {
     if (hintTiming !== null) return hintTiming;
     if (ctx.mode === 'preopen' && row.date === ctx.latestDate) return 'bmo';
-    if (isPriorDayReport(row, ctx.mode, ctx.latestDate))
-        return priorDayTiming(row, ctx.latestDate, ctx.readers);
+    if (ctx.priorDay) return priorDayTiming(row, ctx.latestDate, ctx.readers);
     const extendedPct = ctx.extended.get(row.symbol) ?? null;
     if (extendedPct === null) return null;
     const gap = await ctx.readers
@@ -238,30 +238,28 @@ export async function loadEarningsOutcomes(
         readers
     );
     const resolved: OutcomeBase[] = await Promise.all(
-        ranked.map(async row => ({
-            row,
-            nameKo: names.get(row.symbol) ?? row.symbol,
-            timing: await resolveTiming(
+        ranked.map(async row => {
+            const priorDay = isPriorDayReport(row, mode, latestDate);
+            return {
                 row,
-                earningsTimingFromHint(
-                    await loadEarningsHintBounded(row.symbol),
-                    row.date
+                nameKo: names.get(row.symbol) ?? row.symbol,
+                timing: await resolveTiming(
+                    row,
+                    earningsTimingFromHint(
+                        await loadEarningsHintBounded(row.symbol),
+                        row.date
+                    ),
+                    { priorDay, mode, latestDate, extended, readers }
                 ),
-                { mode, latestDate, extended, readers }
-            ),
-        }))
+                ...(priorDay ? { reportedPriorDay: true as const } : {}),
+            };
+        })
     );
     const top = resolved.filter(base =>
         belongsToArticle(base, mode, latestDate)
     );
     return toOutcomes(
         top,
-        await readReactions(top, mode, latestDate, extended, readers),
-        EARNINGS_OUTCOME_LIMIT,
-        new Set(
-            top
-                .filter(base => isPriorDayReport(base.row, mode, latestDate))
-                .map(base => base.row.symbol)
-        )
+        await readReactions(top, mode, latestDate, extended, readers)
     );
 }

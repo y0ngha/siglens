@@ -95,6 +95,8 @@ export interface OutcomeBase {
     row: FmpEarningsCalendarRow;
     nameKo: string;
     timing: EarningsTiming | null;
+    /** 마감 글의 전 거래일 발표 행(`isPriorDayReport`). 한 번 정해 표시까지 그대로 쓴다. */
+    reportedPriorDay?: true;
 }
 
 /**
@@ -132,27 +134,28 @@ export interface SymbolReactions {
 export function toOutcomes(
     bases: readonly OutcomeBase[],
     reactions: ReadonlyMap<string, SymbolReactions>,
-    limit: number = EARNINGS_OUTCOME_LIMIT,
-    priorDaySymbols: ReadonlySet<string> = new Set()
+    limit: number = EARNINGS_OUTCOME_LIMIT
 ): EarningsOutcome[] {
-    return bases.slice(0, limit).map(({ row, nameKo, timing }) => {
-        const found = reactions.get(row.symbol);
-        const afterHours = found?.afterHoursReaction ?? null;
-        return {
-            symbol: row.symbol,
-            nameKo,
-            timing,
-            epsActual: row.epsActual,
-            epsEstimated: row.epsEstimated,
-            revenueActual: row.revenueActual,
-            revenueEstimated: row.revenueEstimated,
-            reaction: found?.reaction ?? null,
-            ...(afterHours === null ? {} : { afterHoursReaction: afterHours }),
-            ...(priorDaySymbols.has(row.symbol)
-                ? { reportedPriorDay: true as const }
-                : {}),
-        };
-    });
+    return bases
+        .slice(0, limit)
+        .map(({ row, nameKo, timing, reportedPriorDay }) => {
+            const found = reactions.get(row.symbol);
+            const afterHours = found?.afterHoursReaction ?? null;
+            return {
+                symbol: row.symbol,
+                nameKo,
+                timing,
+                epsActual: row.epsActual,
+                epsEstimated: row.epsEstimated,
+                revenueActual: row.revenueActual,
+                revenueEstimated: row.revenueEstimated,
+                reaction: found?.reaction ?? null,
+                ...(afterHours === null
+                    ? {}
+                    : { afterHoursReaction: afterHours }),
+                ...(reportedPriorDay === true ? { reportedPriorDay } : {}),
+            };
+        });
 }
 
 /**

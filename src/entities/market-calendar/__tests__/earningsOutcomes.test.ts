@@ -364,14 +364,18 @@ describe('toOutcomes', () => {
 });
 
 describe('toOutcomes: 전 거래일 발표 표시', () => {
-    it('전 거래일 심볼에만 reportedPriorDay를 붙인다', () => {
-        const bases = ['A1', 'A2'].map(symbol => ({
-            row: row(symbol),
-            nameKo: symbol,
-            timing: 'amc' as const,
-        }));
+    it('전 거래일 발표 행에만 reportedPriorDay를 붙인다', () => {
+        const bases = [
+            {
+                row: row('A1'),
+                nameKo: 'A1',
+                timing: 'amc' as const,
+                reportedPriorDay: true as const,
+            },
+            { row: row('A2'), nameKo: 'A2', timing: 'amc' as const },
+        ];
 
-        const result = toOutcomes(bases, new Map(), 5, new Set(['A1']));
+        const result = toOutcomes(bases, new Map(), 5);
 
         expect(result[0].reportedPriorDay).toBe(true);
         expect('reportedPriorDay' in result[1]).toBe(false);

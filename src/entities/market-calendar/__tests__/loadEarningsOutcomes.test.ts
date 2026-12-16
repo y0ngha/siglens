@@ -612,6 +612,36 @@ describe('loadEarningsOutcomes (close): 전 거래일 장후 발표', () => {
         );
         expect(unknown).toEqual([]);
     });
+
+    it('시가 갭 읽기가 던지면 그 날짜의 갭은 없는 것으로 보고 시점을 못 정해 뺀다', async () => {
+        const warn = vi
+            .spyOn(console, 'warn')
+            .mockImplementation(() => undefined);
+        mocks.loadEarningsHintBounded.mockResolvedValue(null);
+        mocks.fetchEarningsCalendar.mockResolvedValue(
+            normalizeEarningsCalendar([wire('ORCL', '2026-12-09')])
+        );
+
+        const result = await loadEarningsOutcomes(
+            slices,
+            'close',
+            readers({
+                openGapPct: vi
+                    .fn()
+                    .mockImplementation(
+                        async (_symbol: string, date: string) => {
+                            if (date === '2026-12-10')
+                                throw new Error('gap down');
+                            return 0.1;
+                        }
+                    ),
+            })
+        );
+
+        expect(result).toEqual([]);
+        expect(warn).toHaveBeenCalled();
+        warn.mockRestore();
+    });
 });
 
 describe('loadEarningsOutcomes: 인기 목록 밖 대형주(AZO)', () => {

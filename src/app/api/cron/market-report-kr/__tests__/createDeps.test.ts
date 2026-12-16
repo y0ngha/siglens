@@ -405,6 +405,38 @@ describe('createKrMarketReportDeps', () => {
         });
     });
 
+    it('관련 시세 하나가 던져도 그 행만 빼고 미국 마감 글의 지수 행은 싣는다', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        mocks.findPreviousPublished.mockResolvedValue({
+            slug: '2026-12-10',
+            sessionDate: '2026-12-10',
+            title: '12월 10일 미국 증시 마감',
+            data: buildUsCloseSnapshot(),
+        });
+        const closeSec = Date.parse('2026-12-10T21:00:00Z') / 1000;
+        mocks.getQuote.mockImplementation(async (symbol: string) => {
+            if (symbol === 'EWY') throw new Error('quote down');
+            return {
+                symbol,
+                price: 100,
+                changesPercentage: 1,
+                name: symbol,
+                timestamp: closeSec,
+            };
+        });
+        const deps = closeCollectDeps();
+
+        const overnight = await deps.readUsOvernight('2026-12-11');
+
+        expect({
+            path: overnight?.path,
+            tail: overnight?.rows.slice(-3).map((row: QuoteRow) => row.symbol),
+        }).toEqual({
+            path: '/market/daily/us/2026-12-10',
+            tail: ['SOX', 'NVDA', 'MU'],
+        });
+    });
+
     it('미국 마감 글이 없으면 지수 시세에서 바로 만든다(링크할 글은 없다)', async () => {
         mocks.findPreviousPublished.mockResolvedValue(null);
         // 2026-12-10 16:00 ET = 21:00 UTC.
