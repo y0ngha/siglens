@@ -1,4 +1,4 @@
-import { splitAgentFollowUps, type AgentMessage } from '@y0ngha/siglens-core';
+import { type AgentMessage, splitAgentFollowUps } from '@y0ngha/siglens-core';
 import type { Locale } from '@/shared/i18n/locales';
 import { withAttachedImagesMarker } from './lib/attachedImagesMarker';
 import { isChatBlock } from './lib/chartBlock';

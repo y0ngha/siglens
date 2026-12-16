@@ -1,19 +1,8 @@
-/** core 판정 호출 횟수를 세려고 감싼다(동작은 원본 그대로). */
-const { splitCalls } = vi.hoisted(() => ({ splitCalls: vi.fn() }));
-vi.mock('@y0ngha/siglens-core', async importOriginal => {
-    const actual =
-        await importOriginal<typeof import('@y0ngha/siglens-core')>();
-    return {
-        ...actual,
-        splitAgentFollowUps: (text: string) => {
-            splitCalls(text);
-            return actual.splitAgentFollowUps(text);
-        },
-    };
-});
-
-import { splitAgentFollowUps } from '@y0ngha/siglens-core';
-import { describe, expect, it, vi } from 'vitest';
+import {
+    stripAgentFollowUpMarker,
+    visibleAgentAnswerLineLength,
+} from '@y0ngha/siglens-core';
+import { describe, expect, it } from 'vitest';
 import {
     createFollowUpTextFilter,
     followUpLine,
@@ -32,6 +21,15 @@ describe('createFollowUpTextFilter', () => {
             '안녕',
             '하세요.\n',
             '둘째 줄',
+        ]);
+    });
+
+    it('완성된 줄과 같은 조각에 온 다음 줄의 마커 앞부분은 보류한다', () => {
+        expect(run(['첫 줄\n끝 [[fol'])).toEqual(['첫 줄\n끝 ']);
+        expect(run(['첫 줄\n', '끝 [[fol', 'lowups]] A'])).toEqual([
+            '첫 줄\n',
+            '끝 ',
+            '',
         ]);
     });
 
@@ -55,10 +53,36 @@ describe('createFollowUpTextFilter', () => {
         expect(out).toEqual(['본문.\n\n', '']);
     });
 
-    it('줄 중간의 마커는 일반 텍스트다', () => {
-        expect(run(['앞 [[followups]] 중간'])).toEqual([
-            '앞 [[followups]] 중간',
-        ]);
+    it('문장과 같은 줄에 이어 쓴 마커는 마커부터 내보내지 않는다', () => {
+        expect(run(['앞 [[followups]] A | B'])).toEqual(['앞 ']);
+        expect(run(['앞 ', '[', '[follo', 'wups]] A']).join('')).toBe('앞 ');
+    });
+
+    it('마커 뒤에 줄이 이어져도 마커 줄은 끝까지 내보내지 않는다', () => {
+        const out = run([
+            '본문.\n\n',
+            '[[followups]] A | B',
+            '\n\n(출처: ',
+            'SIGLENS)',
+        ]).join('');
+        expect(out).toBe('본문.\n\n\n(출처: SIGLENS)');
+        expect(out).not.toContain('followups');
+    });
+
+    it('목록 기호로 시작한 마커 줄은 기호까지 내보내지 않는다', () => {
+        const out = run(['본문\n', '- ', '[[followups]] A', '\n다음']).join('');
+        expect(out).toBe('본문\n다음');
+    });
+
+    it('대소문자나 흔한 변형으로 쓴 마커도 스트리밍 중에 비치지 않는다', () => {
+        expect(run(['본문\n', '[[Follow', '-Ups]] A | B']).join('')).toBe(
+            '본문\n'
+        );
+        expect(run(['끝 ', '[[ follow', ' ups ]] A']).join('')).toBe('끝 ');
+    });
+
+    it('목록 기호 뒤에 글이 오면 보류분까지 내보낸다', () => {
+        expect(run(['본문\n', '- ', '항목'])).toEqual(['본문\n', '', '- 항목']);
     });
 
     it('reset 뒤에는 보류분을 잊고 새 답변을 처음부터 판정한다', () => {
@@ -70,18 +94,29 @@ describe('createFollowUpTextFilter', () => {
 });
 
 /**
- * 증분 구현 이전의 정의 그대로 — 매 조각 누적 원문 전체를 core에 넘겨 본문을 구하고,
- * 이미 보낸 접두사를 본문이 이어 쓸 때만 늘어난 만큼 내보낸다.
+ * 증분 없는 정의 — 매 조각 누적 원문 전체를 줄로 나눠 완성된 줄은 마커 부분을 빼고, 쓰는 중인 줄은 보여도
+ * 되는 만큼만 붙인 글을 구하고, 이미 보낸 접두사를 그 글이 이어 쓸 때만 늘어난 만큼 내보낸다.
  */
 function reference(deltas: readonly string[]): string[] {
     let raw = '';
     let sent = '';
     return deltas.map(delta => {
         raw += delta;
-        const { body } = splitAgentFollowUps(raw);
-        if (body.length <= sent.length || !body.startsWith(sent)) return '';
-        const next = body.slice(sent.length);
-        sent = body;
+        const lines = raw.split('\n');
+        const current = lines.pop() ?? '';
+        const committed = lines
+            .map(line => stripAgentFollowUpMarker(line))
+            .map(kept => (kept === null ? '' : `${kept}\n`))
+            .join('');
+        const shown = visibleAgentAnswerLineLength(current);
+        const visible =
+            shown === null
+                ? committed.trimEnd()
+                : committed + current.slice(0, shown);
+        if (visible.length <= sent.length) return '';
+        expect(visible.startsWith(sent)).toBe(true);
+        const next = visible.slice(sent.length);
+        sent = visible;
         return next;
     });
 }
@@ -95,6 +130,9 @@ function seeded(seed: number): () => number {
     };
 }
 
+/** 비치면 안 되는 마커(변형 포함)의 머리. */
+const MARKER_SHOWN = /\[\[\s*follow/i;
+
 describe('createFollowUpTextFilter — 증분 처리', () => {
     const SAMPLES = [
         '본문입니다.\n\n[[followups]] 실적은? | 뉴스는?',
@@ -102,6 +140,9 @@ describe('createFollowUpTextFilter — 증분 처리', () => {
         '본문\n[[followups]]\n',
         '본문\n[[followups]] | | ',
         '앞\n[[followups]] 중간\n뒤에 이어지는 문장',
+        '끝 문장. [[followups]] A | B\n\n(출처: SIGLENS)',
+        '본문\n- [[followups]] A\n**[[FOLLOWUPS]]** B\n- 진짜 목록',
+        '[[followups]] 앞\n본문\n[[followups]] 뒤',
         '[1] 출처 표기로 시작하는 줄\n다음 줄',
         '[',
         '\n\n   \n',
@@ -109,9 +150,12 @@ describe('createFollowUpTextFilter — 증분 처리', () => {
         '탭\t뒤\r\n[[followups]] A\r\n',
         '[[followups]] 첫 줄부터 마커',
         '😀 이모지\n[[followups]] 😀',
+        '본문\n[[Follow-Ups]] A | B',
+        '본문\n- [[ follow ups ]] A',
+        '끝 문장. [[follow_up]] A\n(출처)',
     ];
 
-    it('어떤 조각 나누기에서도 이전 정의(누적 원문 전체 판정)와 같은 조각을 내보낸다', () => {
+    it('어떤 조각 나누기에서도 증분 없는 정의와 같은 조각을 내보내고, 마커는 비치지 않는다', () => {
         const random = seeded(42);
         for (const sample of SAMPLES) {
             for (let trial = 0; trial < 50; trial++) {
@@ -122,25 +166,13 @@ describe('createFollowUpTextFilter — 증분 처리', () => {
                     deltas.push(sample.slice(at, at + size));
                     at += size;
                 }
-                expect(run(deltas), `${JSON.stringify(deltas)}`).toEqual(
+                const out = run(deltas);
+                expect(out, `${JSON.stringify(deltas)}`).toEqual(
                     reference(deltas)
                 );
+                expect(out.join('')).not.toMatch(MARKER_SHOWN);
             }
         }
-    });
-
-    it('마커가 될 수 없는 줄(첫 글자가 `[`가 아님)에서는 core 판정을 부르지 않는다', () => {
-        splitCalls.mockClear();
-        const long = '가나다라마바사 '.repeat(500);
-        run([...long, '\n', ...'둘째 줄도 길다']);
-        expect(splitCalls).not.toHaveBeenCalled();
-    });
-
-    it('core에는 누적 원문이 아니라 마지막 줄부터의 꼬리만 넘긴다', () => {
-        splitCalls.mockClear();
-        run(['긴 본문 '.repeat(200), '\n[', '[followups]] A']);
-        for (const [text] of splitCalls.mock.calls)
-            expect((text as string).startsWith('[')).toBe(true);
     });
 });
 
