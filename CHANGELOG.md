@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.134.4](https://github.com/y0ngha/siglens/compare/v0.134.3...v0.134.4) (2026-12-16)
+
+### Bug Fixes
+
+* 시황 글 404가 엣지에 하루 동안 남지 않게 수명을 60초로 낮춘다 ([#1643](https://github.com/y0ngha/siglens/issues/1643)) ([573359e](https://github.com/y0ngha/siglens/commit/573359e3fbba8e7dde56b680a2d0ea2da3f5aa1e))
+* 시황 기사 고르기와 한국 섹터·미국 지수 보강 ([#1644](https://github.com/y0ngha/siglens/issues/1644)) ([4b1e237](https://github.com/y0ngha/siglens/commit/4b1e23769b48f01f0fad4c0638803849ce2c0880))
+* AI 답변에 후속 질문 마커가 보이는 문제 ([#1647](https://github.com/y0ngha/siglens/issues/1647)) ([cd09134](https://github.com/y0ngha/siglens/commit/cd0913416b2be323520e3b21455f039f7a66df4d))
+* AI 대화 로그의 근거 없는 숫자 오탐을 줄이고 빈 도구 결과를 표시한다 ([#1646](https://github.com/y0ngha/siglens/issues/1646)) ([134b121](https://github.com/y0ngha/siglens/commit/134b1218d49fb57827600229c75445c6f2358c11))
+
+### Features
+
+* 마감 글에 마켓 페이지 섹터 ETF로 센 장 흐름을 넘긴다 ([#1649](https://github.com/y0ngha/siglens/issues/1649)) ([f9087d5](https://github.com/y0ngha/siglens/commit/f9087d58413e88cd010278cc74820ef199b6689b))
+* 시황 글 재료를 새로 읽고 전날 장후 실적과 간밤 반도체 시세를 싣는다 ([#1648](https://github.com/y0ngha/siglens/issues/1648)) ([a1ab7e9](https://github.com/y0ngha/siglens/commit/a1ab7e9a102c76853210a815b4dfd6cd542a8b5c))
+* AI 증자 뉴스·현금 조회·무데이터 검색 ([#1645](https://github.com/y0ngha/siglens/issues/1645)) ([a010284](https://github.com/y0ngha/siglens/commit/a01028477b59045fcb4e2516c3d32d4c7b9dbd72))
+
 ## [0.134.3](https://github.com/y0ngha/siglens/compare/v0.134.2...v0.134.3) (2026-12-13)
 
 ### Bug Fixes
