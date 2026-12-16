@@ -4,7 +4,7 @@ import {
     type MarketDataProvider,
 } from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
-import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
+import { readFreshCalendar } from '@/entities/economy/api/readFreshCalendar';
 import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorLabels';
 import { getFreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCache';
 import {
@@ -147,7 +147,7 @@ export function createMarketReportDeps(): MarketReportDeps {
                     (await repository.findPreviousPublished(sessionDate))?.data
                         .treasury ?? null,
                 getCalendar: anchorEt =>
-                    getCalendarFromDb(anchorEt, 'US', DEFAULT_LOCALE),
+                    readFreshCalendar(anchorEt, 'US', 'market-report'),
                 resolveEventLabels: events =>
                     resolveIndicatorLabels(events, DEFAULT_LOCALE),
                 loadNextSessionCalendar,
@@ -219,7 +219,11 @@ export function createMarketReportDeps(): MarketReportDeps {
                           },
                           getPremarketQuotes: loadPremarketQuotes,
                           getCalendar: anchorEt =>
-                              getCalendarFromDb(anchorEt, 'US', DEFAULT_LOCALE),
+                              readFreshCalendar(
+                                  anchorEt,
+                                  'US',
+                                  'market-report'
+                              ),
                           resolveEventLabels: events =>
                               resolveIndicatorLabels(events, DEFAULT_LOCALE),
                           loadScheduleCalendar: loadNextSessionCalendar,

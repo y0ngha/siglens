@@ -1,7 +1,7 @@
 import 'server-only';
 import { getMarketSummary } from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
-import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
+import { readFreshCalendar } from '@/entities/economy/api/readFreshCalendar';
 import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorLabels';
 import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import { revalidateMarketArticle } from '@/entities/market-article/api/marketArticleStaticCache';
@@ -30,6 +30,7 @@ import { KR_ARTICLE_SECTOR_ETFS } from '@/shared/config/dashboard-tickers-kr';
 import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
 import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
 import { getDatabaseClient } from '@/shared/db/client';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { coreMarketWrapComposer } from '../market-report/coreMarketWrapComposer';
@@ -44,6 +45,7 @@ import {
 import { collectKrPreopenSnapshot } from './collectKrPreopenSnapshot';
 import {
     OVERNIGHT_INDEX_PROVIDER_SYMBOLS,
+    OVERNIGHT_RELATED_PROVIDER_SYMBOLS,
     toSnapshotUsOvernight,
     toSnapshotUsOvernightFromQuotes,
 } from './krUsOvernight';
@@ -99,20 +101,49 @@ export function createKrMarketReportDeps(
             analyzeLimit: INGEST_ANALYZE_LIMIT,
             logLabel: 'market-report-kr',
         });
-    // 직전 미국 장 마감 글이 있으면 그 표 값을 쓰고(미국 글과 숫자가 같다), 없으면 지수 시세에서 바로 만든다.
+    // 지수 시세는 한 건이라도 던지면 통째로 실패시킨다. 지수 행이 빠진 간밤 표는 싣지 않는다(호출부가 `missing`에 적는다).
+    // `recover`를 넘기면 던진 시세만 그 값(`null`)으로 바꿔 그 행만 뺀다.
+    const readQuotes = (
+        symbols: readonly string[],
+        recover?: (symbol: string, error: unknown) => null
+    ) =>
+        Promise.all(
+            symbols.map(async symbol => {
+                const quote = provider.getQuote(symbol);
+                return [
+                    symbol,
+                    await (recover === undefined
+                        ? quote
+                        : quote.catch((error: unknown) =>
+                              recover(symbol, error)
+                          )),
+                ] as const;
+            })
+        );
+    // 반도체 지수·한국 ETF·반도체 종목 시세. 보조 시세 하나가 던져도 간밤 미국 장 맥락 전체가 빠지지 않게, 그 행만 뺀다.
+    const readRelatedQuotes = () =>
+        readQuotes(OVERNIGHT_RELATED_PROVIDER_SYMBOLS, (symbol, error) => {
+            console.warn(
+                `[market-report-kr] overnight quote ${symbol} failed:`,
+                redactDbErrorForLog(error)
+            );
+            return null;
+        });
+    // 직전 미국 장 마감 글이 있으면 그 표 값을 쓰고(미국 글과 숫자가 같다), 없으면 지수 시세에서 바로 만든다. 반도체 지수·한국
+    // ETF·반도체 종목은 미국 글 표에 없어 늘 시세에서 읽는다.
     const readUsOvernight = async (sessionDate: string) => {
+        const related = await readRelatedQuotes();
         const fromArticle = toSnapshotUsOvernight(
             await repository.findPreviousPublished(sessionDate),
-            sessionDate
+            sessionDate,
+            new Map(related)
         );
         if (fromArticle !== null) return fromArticle;
-        const quotes = await Promise.all(
-            OVERNIGHT_INDEX_PROVIDER_SYMBOLS.map(
-                async symbol =>
-                    [symbol, await provider.getQuote(symbol)] as const
-            )
+        const indices = await readQuotes(OVERNIGHT_INDEX_PROVIDER_SYMBOLS);
+        return toSnapshotUsOvernightFromQuotes(
+            new Map([...indices, ...related]),
+            sessionDate
         );
-        return toSnapshotUsOvernightFromQuotes(new Map(quotes), sessionDate);
     };
     // 연준·대통령 발언 기사는 미국 일반 뉴스에 있다. 한국 글의 발언 요지 후보에 더한다.
     const listGlobalNews = () =>
@@ -157,7 +188,7 @@ export function createKrMarketReportDeps(
                 getInvestorFlows: getKrInvestorFlows,
                 getFutures: () => fetchNaverKospi200Futures(),
                 getCalendar: anchor =>
-                    getCalendarFromDb(anchor, 'KR', DEFAULT_LOCALE),
+                    readFreshCalendar(anchor, 'KR', 'market-report-kr'),
                 resolveEventLabels: events =>
                     resolveIndicatorLabels(events, DEFAULT_LOCALE),
                 readBriefing: () =>
@@ -176,7 +207,7 @@ export function createKrMarketReportDeps(
                 ingestKrNews,
                 getFxQuote: () => provider.getQuote(FX_PROVIDER_SYMBOL),
                 getCalendar: anchor =>
-                    getCalendarFromDb(anchor, 'KR', DEFAULT_LOCALE),
+                    readFreshCalendar(anchor, 'KR', 'market-report-kr'),
                 resolveEventLabels: events =>
                     resolveIndicatorLabels(events, DEFAULT_LOCALE),
                 listKrNews: () =>

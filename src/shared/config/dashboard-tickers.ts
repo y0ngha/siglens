@@ -45,6 +45,39 @@ export const RUSSELL_2000: IndexTicker = {
     koreanName: '러셀 2000',
 };
 
+/**
+ * 한국 글의 "간밤 미국 장"에서 지수 다음에 싣는 시세(Yahoo 정규장 값). 순서가 표 순서다. `fmpSymbol`이 캐럿으로 시작하는 것만
+ * 지수라 카드가 통화 기호를 붙이지 않는다(`quotePrefixFor`). MSCI 한국 ETF는 한국 주식이 뉴욕에서 거래된 값이라 코스피 시가 예고가
+ * 아니다. `MARKET_INDICES`와 따로 둔다: 대시보드 범위와 캐시 지문이 바뀐다. 지수 카드와 같은 모양으로 그리려고
+ * `IndexTicker` 타입을 쓰지만, 지수가 아닌 ETF와 개별 종목도 담는다.
+ */
+export const US_OVERNIGHT_KR_RELATED: readonly IndexTicker[] = [
+    {
+        symbol: 'SOX',
+        fmpSymbol: '^SOX',
+        displayName: 'PHLX Semiconductor',
+        koreanName: '필라델피아 반도체 지수',
+    },
+    {
+        symbol: 'EWY',
+        fmpSymbol: 'EWY',
+        displayName: 'iShares MSCI South Korea ETF',
+        koreanName: 'MSCI 한국 ETF',
+    },
+    {
+        symbol: 'NVDA',
+        fmpSymbol: 'NVDA',
+        displayName: 'NVIDIA',
+        koreanName: '엔비디아',
+    },
+    {
+        symbol: 'MU',
+        fmpSymbol: 'MU',
+        displayName: 'Micron',
+        koreanName: '마이크론',
+    },
+];
+
 export const SECTOR_ETFS: SectorEtf[] = [
     { symbol: 'XLK', sectorName: 'Technology', koreanName: '기술' },
     { symbol: 'XLF', sectorName: 'Financials', koreanName: '금융' },

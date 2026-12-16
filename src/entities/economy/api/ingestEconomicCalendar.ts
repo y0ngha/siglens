@@ -35,6 +35,16 @@ export type IngestEconomicCalendarResult =
     | { readonly status: 'write-failed' }
     | { readonly status: 'ok'; readonly changed: number };
 
+/** `ingestEconomicCalendar`의 옵션. */
+interface IngestEconomicCalendarOptions {
+    /**
+     * `true`면 60분 refresh-flag를 무시하고 바로 FMP를 읽는다. 시황 크론처럼 발표 직후의
+     * 실제치가 꼭 필요한 호출부만 쓴다 — 방문자 경로가 플래그를 세운 뒤라도 그 사이 발표된
+     * 실제치를 놓치지 않는다. 플래그는 평소대로 다시 세운다.
+     */
+    readonly ignoreRecentFetch?: boolean;
+}
+
 /**
  * 이 프로세스에서 앞쪽 과거를 마지막으로 다 쓴 시각(국가별). Redis 플래그의 보조 가드다 — Redis가 죽으면
  * `isCalendarBackfillFresh`가 늘 false라, 수집마다 앞쪽 과거(FMP 조각 둘, 조각당 ~1MB)를 다시 읽게 된다.
@@ -95,9 +105,13 @@ async function fetchCalendarRange(
  */
 export async function ingestEconomicCalendar(
     country: CalendarCountry,
-    logLabel: string
+    logLabel: string,
+    options: IngestEconomicCalendarOptions = {}
 ): Promise<IngestEconomicCalendarResult> {
-    if (await isCalendarRecentlyFetched(country)) {
+    if (
+        options.ignoreRecentFetch !== true &&
+        (await isCalendarRecentlyFetched(country))
+    ) {
         return { status: 'recently-fetched' };
     }
     // 플래그를 fetch 전에 set: 동시 마운트 dedup(news 패턴). 전량 실패 시 복구는 TTL 만료까지 대기.

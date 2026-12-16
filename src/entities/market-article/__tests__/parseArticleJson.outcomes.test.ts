@@ -97,6 +97,10 @@ describe('스냅샷의 선택 필드(실적 결과·발언)', () => {
         ],
         ['발표 시점이 틀림', { todayEarnings: [{ ...OUTCOME, timing: 'x' }] }],
         [
+            '전 거래일 표시가 true가 아님',
+            { todayEarnings: [{ ...OUTCOME, reportedPriorDay: false }] },
+        ],
+        [
             '시간외 반응 모양이 틀림',
             {
                 todayEarnings: [
@@ -205,6 +209,20 @@ describe('스냅샷의 선택 필드(실적 결과·발언)', () => {
                 { ...OUTCOME, timing: null, reaction: null },
             ],
             remarks: [{ ...REMARK, event: '연준 이사 연설' }],
+        });
+
+        expect(parseSnapshot(data, SLUG)).toBe(data);
+    });
+
+    it('전 거래일 장후 발표 표시(reportedPriorDay: true)도 읽힌다', () => {
+        const data = usClose({
+            todayEarnings: [
+                {
+                    ...OUTCOME,
+                    reportedPriorDay: true,
+                    reaction: { session: 'regular', changePct: -4 },
+                },
+            ],
         });
 
         expect(parseSnapshot(data, SLUG)).toBe(data);

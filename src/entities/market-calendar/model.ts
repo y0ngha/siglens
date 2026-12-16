@@ -60,6 +60,11 @@ export interface EarningsOutcome {
     revenueEstimated: number | null;
     reaction: EarningsReaction | null;
     afterHoursReaction?: EarningsReaction;
+    /**
+     * 마감 글에서 전 거래일 장 마감 뒤(장후)에 낸 실적이면 `true`다 — `reaction`은 글 날짜 정규장의 첫 반응이다. 옛 스냅샷과
+     * 그날 실적에는 없다.
+     */
+    reportedPriorDay?: true;
 }
 
 /** 어느 날의 실적을 볼지: 발표일(ET `YYYY-MM-DD`)에 실제치가 나온 종목이다. 발표 시점(장전·장후)으로 거르지 않는다. */

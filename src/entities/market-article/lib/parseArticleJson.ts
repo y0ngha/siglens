@@ -228,7 +228,10 @@ function isEarningsOutcome(value: unknown): boolean {
         (reaction === null || isEarningsReaction(reaction)) &&
         // 시간외 반응은 마감 글만 더하는 선택 필드다.
         (afterHoursReaction === undefined ||
-            isEarningsReaction(afterHoursReaction))
+            isEarningsReaction(afterHoursReaction)) &&
+        // 전 거래일 장후 발표 표시도 마감 글만 더하는 선택 필드다.
+        (value.reportedPriorDay === undefined ||
+            value.reportedPriorDay === true)
     );
 }
 

@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
     findPreviousPublished: vi.fn(),
     listRecent: vi.fn(),
     getMarketNewsList: vi.fn(),
-    getCalendarFromDb: vi.fn(),
+    readFreshCalendar: vi.fn(),
     resolveIndicatorLabels: vi.fn(),
     readLatestMarketNewsDigest: vi.fn(),
     readLatestMarketBriefing: vi.fn(),
@@ -66,8 +66,8 @@ vi.mock('@/entities/market-news/api/marketNewsRepository', () => ({
 vi.mock('@/entities/market-summary/api/latestMarketBriefing', () => ({
     readLatestMarketBriefing: mocks.readLatestMarketBriefing,
 }));
-vi.mock('@/entities/economy/api/getCalendarFromDb', () => ({
-    getCalendarFromDb: mocks.getCalendarFromDb,
+vi.mock('@/entities/economy/api/readFreshCalendar', () => ({
+    readFreshCalendar: mocks.readFreshCalendar,
 }));
 vi.mock('@/entities/economy/api/resolveIndicatorLabels', () => ({
     resolveIndicatorLabels: mocks.resolveIndicatorLabels,
@@ -288,10 +288,10 @@ describe('createKrMarketReportDeps', () => {
 
         await deps.getCalendar('2026-12-11');
 
-        expect(mocks.getCalendarFromDb).toHaveBeenCalledWith(
+        expect(mocks.readFreshCalendar).toHaveBeenCalledWith(
             '2026-12-11',
             'KR',
-            'ko'
+            'market-report-kr'
         );
     });
 
@@ -373,6 +373,76 @@ describe('createKrMarketReportDeps', () => {
         });
     });
 
+    it('미국 마감 글이 있어도 반도체 지수·한국 ETF·반도체 종목은 시세에서 읽어 지수 뒤에 붙인다', async () => {
+        mocks.findPreviousPublished.mockResolvedValue({
+            slug: '2026-12-10',
+            sessionDate: '2026-12-10',
+            title: '12월 10일 미국 증시 마감',
+            data: buildUsCloseSnapshot(),
+        });
+        const closeSec = Date.parse('2026-12-10T21:00:00Z') / 1000;
+        mocks.getQuote.mockImplementation(async (symbol: string) =>
+            symbol === 'MU'
+                ? null
+                : {
+                      symbol,
+                      price: 100,
+                      changesPercentage: 1,
+                      name: symbol,
+                      timestamp: closeSec,
+                  }
+        );
+        const deps = closeCollectDeps();
+
+        const overnight = await deps.readUsOvernight('2026-12-11');
+
+        expect({
+            asked: mocks.getQuote.mock.calls.map(([symbol]) => symbol),
+            tail: overnight?.rows.slice(-3).map((row: QuoteRow) => row.symbol),
+        }).toEqual({
+            asked: ['^SOX', 'EWY', 'NVDA', 'MU'],
+            tail: ['SOX', 'EWY', 'NVDA'],
+        });
+    });
+
+    it('관련 시세 하나가 던져도 그 행만 빼고 미국 마감 글의 지수 행은 싣는다', async () => {
+        const warn = vi
+            .spyOn(console, 'warn')
+            .mockImplementation(() => undefined);
+        mocks.findPreviousPublished.mockResolvedValue({
+            slug: '2026-12-10',
+            sessionDate: '2026-12-10',
+            title: '12월 10일 미국 증시 마감',
+            data: buildUsCloseSnapshot(),
+        });
+        const closeSec = Date.parse('2026-12-10T21:00:00Z') / 1000;
+        mocks.getQuote.mockImplementation(async (symbol: string) => {
+            if (symbol === 'EWY') throw new Error('quote down');
+            return {
+                symbol,
+                price: 100,
+                changesPercentage: 1,
+                name: symbol,
+                timestamp: closeSec,
+            };
+        });
+        const deps = closeCollectDeps();
+
+        const overnight = await deps.readUsOvernight('2026-12-11');
+
+        expect({
+            path: overnight?.path,
+            tail: overnight?.rows.slice(-3).map((row: QuoteRow) => row.symbol),
+        }).toEqual({
+            path: '/market/daily/us/2026-12-10',
+            tail: ['SOX', 'NVDA', 'MU'],
+        });
+        expect(warn).toHaveBeenCalledWith(
+            '[market-report-kr] overnight quote EWY failed:',
+            expect.anything()
+        );
+    });
+
     it('미국 마감 글이 없으면 지수 시세에서 바로 만든다(링크할 글은 없다)', async () => {
         mocks.findPreviousPublished.mockResolvedValue(null);
         // 2026-12-10 16:00 ET = 21:00 UTC.
@@ -396,8 +466,12 @@ describe('createKrMarketReportDeps', () => {
                 overnight?.rows.map((row: QuoteRow) => row.symbol),
             ],
         }).toEqual({
-            asked: ['^GSPC', '^IXIC', '^DJI'],
-            overnight: ['2026-12-10', null, ['GSPC', 'IXIC', 'DJI']],
+            asked: ['^SOX', 'EWY', 'NVDA', 'MU', '^GSPC', '^IXIC', '^DJI'],
+            overnight: [
+                '2026-12-10',
+                null,
+                ['GSPC', 'IXIC', 'DJI', 'SOX', 'EWY', 'NVDA', 'MU'],
+            ],
         });
     });
 

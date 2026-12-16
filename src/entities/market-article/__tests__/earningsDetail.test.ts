@@ -20,6 +20,18 @@ describe('earningsDetail', () => {
         );
     });
 
+    it('전 거래일 장후 발표는 그 사실을 시점 자리에 쓴다', () => {
+        expect(
+            earningsDetail({
+                ...base,
+                reportedPriorDay: true,
+                reaction: { session: 'regular', changePct: -4.2 },
+            })
+        ).toBe(
+            '전 거래일 장후 발표, 주당순이익 1.23달러(예상 1.10달러), 매출 123억 달러(예상 120억 달러), 정규장 -4.20%'
+        );
+    });
+
     it('조 단위와 음수 반응, 정규장·프리마켓 이름', () => {
         expect(
             earningsDetail({

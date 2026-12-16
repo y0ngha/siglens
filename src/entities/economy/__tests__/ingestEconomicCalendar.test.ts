@@ -69,6 +69,19 @@ describe('ingestEconomicCalendar', () => {
         expect(mocks.getCalendarForCountry).not.toHaveBeenCalled();
     });
 
+    it('ignoreRecentFetch면 플래그가 살아 있어도 FMP를 읽고 플래그를 다시 세운다', async () => {
+        mocks.isCalendarRecentlyFetched.mockResolvedValue(true);
+
+        const result = await ingestEconomicCalendar('US', 't', {
+            ignoreRecentFetch: true,
+        });
+
+        expect(mocks.isCalendarRecentlyFetched).not.toHaveBeenCalled();
+        expect(mocks.markCalendarFetched).toHaveBeenCalledWith('US');
+        expect(mocks.getCalendarForCountry).toHaveBeenCalledTimes(1);
+        expect(result).toEqual({ status: 'ok', changed: 1 });
+    });
+
     it('fetch 전에 플래그를 세우고 국가를 넘겨 FMP를 부른다', async () => {
         await ingestEconomicCalendar('KR', 't');
 

@@ -29,12 +29,16 @@ vi.mock('@/entities/economy/api/economicCalendarRepository', () => ({
 }));
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
+import {
+    getCalendarFromDb,
+    getCalendarFromDbUncached,
+} from '@/entities/economy/api/getCalendarFromDb';
 import {
     pastWindowStart,
     futureWindowEnd,
 } from '@/entities/economy/lib/calendarWindow';
 import { ECONOMY_CALENDAR_REVALIDATE_SECONDS } from '@/entities/economy/lib/economyCalendarConstants';
+import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 
 /**
  * unstable_cache mock: call-through이지만 (fn, keyParts, options) 인자를 캡처해
@@ -245,5 +249,49 @@ describe('getCalendarFromDb', () => {
         expect(capturedOptions).toMatchObject({
             tags: ['economy:calendar:us'],
         });
+    });
+});
+
+describe('getCalendarFromDbUncached', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        capturedKeyParts = [];
+        listInRange.mockResolvedValue([]);
+        isContentLocaleEnabledMock.mockReturnValue(false);
+    });
+
+    it('reads the same window straight from the DB, without the cache wrapper', async () => {
+        const event = {
+            date: '2026-12-15 08:30:00',
+            event: 'PPI',
+            impact: 'High' as const,
+            actual: 0.4,
+            estimate: 0.2,
+            previous: 0.1,
+            unit: '%',
+        };
+        listInRange.mockResolvedValue([event]);
+
+        const events = await getCalendarFromDbUncached(
+            '2026-12-15',
+            'US',
+            DEFAULT_LOCALE
+        );
+
+        expect(events).toEqual([event]);
+        expect(listInRange).toHaveBeenCalledWith(
+            pastWindowStart('2026-12-15'),
+            futureWindowEnd('2026-12-15'),
+            'US'
+        );
+        expect(capturedKeyParts).toEqual([]);
+    });
+
+    it('throws on DB failure so the cron records the data as missing', async () => {
+        listInRange.mockRejectedValue(new Error('neon down'));
+
+        await expect(
+            getCalendarFromDbUncached('2026-12-15', 'KR', DEFAULT_LOCALE)
+        ).rejects.toThrow('neon down');
     });
 });
