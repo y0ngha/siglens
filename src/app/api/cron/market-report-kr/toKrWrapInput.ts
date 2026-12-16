@@ -14,6 +14,7 @@ import type {
     QuoteRow,
     SnapshotUsOvernight,
 } from '@/entities/market-article/model';
+import { KR_SECTOR_GROUPS } from '@/shared/config/dashboard-tickers-kr';
 import { formatKoreanEokWon } from '@/shared/lib/formatKoreanUnits';
 import { kstTimeLabel } from '../market-report/toMarketPreopenInput';
 import {
@@ -24,6 +25,7 @@ import {
     formatSignedPct,
     formatValue,
     recapWithSessionDate,
+    toWrapSectorFlow,
 } from '../market-report/toMarketWrapInput';
 import { toWrapActiveIssues } from '../market-report/toWrapActiveIssues';
 import { toWrapRemarks } from '../market-report/toWrapOutcomes';
@@ -178,12 +180,15 @@ export function toKrMarketWrapInput(
     const futures = (snapshot.futures ?? []).map(row => futuresRow(row, null));
     const activeIssues = toWrapActiveIssues(snapshot.activeIssues);
     const remarks = toWrapRemarks(snapshot.remarks);
+    // 마켓 페이지(한국)와 같은 묶음으로 센 그날 흐름. 글 전용 업종(조선·방산·전력기기)은 수에만 들어간다.
+    const sectorFlow = toWrapSectorFlow(snapshot.sectors, KR_SECTOR_GROUPS);
     return {
         market: 'kr',
         dateLabel: dateLabelOf(snapshot.sessionDate),
         earlyClose: false,
         indices: snapshot.indices.map(indexRow),
         sectors: snapshot.sectors.map(sectorRow),
+        ...(sectorFlow === undefined ? {} : { sectorFlow }),
         assets: [],
         treasury: [],
         releasedEvents: snapshot.releasedToday.flatMap(row =>

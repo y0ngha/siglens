@@ -2,6 +2,8 @@ import type {
     MarketWrapInput,
     MarketWrapRow,
     MarketWrapScheduleItem,
+    MarketWrapSectorFlow,
+    SectorGroupDef,
 } from '@y0ngha/siglens-core';
 import type {
     CalendarRow,
@@ -9,6 +11,7 @@ import type {
     SnapshotTreasury,
     UsCloseSnapshot,
 } from '@/entities/market-article/model';
+import { SECTOR_GROUPS } from '@/shared/config/dashboard-tickers';
 import { ARTICLE_INDEX_LABELS } from '@/shared/config/marketArticle';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
@@ -81,6 +84,41 @@ function sectorRow(row: QuoteRow): MarketWrapRow {
         value: formatSignedPct(row.changePct),
         changePct: null,
         note: null,
+    };
+}
+
+/**
+ * 섹터 표(마켓 페이지가 보여 주는 섹터 ETF와 글 전용 업종)로 그날 장 흐름을 센다: 오르고 내린 행 수와, 마켓 페이지 묶음
+ * (`SECTOR_GROUPS`·`KR_SECTOR_GROUPS`)별 평균 등락률. 모델이 행을 하나씩 읽지 않고 "성장주 쪽으로 쏠렸다"처럼 말로 쓰게
+ * 하려는 재료다. 수는 표에 보이는 소수 둘째 자리 값으로 센다(표에 `0.00%`인 행은 보합). 표에 없는 묶음 구성원은 평균에서
+ * 빠지고, 구성원이 하나도 없는 묶음은 싣지 않는다. 표가 비면 `undefined`(필드째 생략)다.
+ */
+export function toWrapSectorFlow(
+    rows: readonly QuoteRow[],
+    groups: readonly SectorGroupDef[]
+): MarketWrapSectorFlow | undefined {
+    if (rows.length === 0) return undefined;
+    const shown = rows.map(row => roundTo2Decimals(row.changePct));
+    return {
+        advancing: shown.filter(pct => pct > 0).length,
+        declining: shown.filter(pct => pct < 0).length,
+        unchanged: shown.filter(pct => pct === 0).length,
+        groups: groups.flatMap(group => {
+            const members = rows.filter(row =>
+                group.symbols.includes(row.symbol)
+            );
+            if (members.length === 0) return [];
+            const average =
+                members.reduce((sum, row) => sum + row.changePct, 0) /
+                members.length;
+            return [
+                {
+                    label: group.label,
+                    members: members.map(row => row.nameKo),
+                    averageChangePct: formatSignedPct(average),
+                },
+            ];
+        }),
     };
 }
 
@@ -205,11 +243,14 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
     const remarks = toWrapRemarks(
         snapshot.schemaVersion === 3 ? snapshot.remarks : undefined
     );
+    // 마켓 페이지와 같은 섹터 ETF·묶음으로 센 그날 흐름.
+    const sectorFlow = toWrapSectorFlow(snapshot.sectors, SECTOR_GROUPS);
     return {
         dateLabel: dateLabelOf(snapshot.sessionDate),
         earlyClose: snapshot.earlyClose,
         indices: snapshot.indices.map(indexRow),
         sectors: snapshot.sectors.map(sectorRow),
+        ...(sectorFlow === undefined ? {} : { sectorFlow }),
         assets: snapshot.assets.map(quoteRow),
         treasury: treasuryRows(snapshot.treasury),
         // 수집이 `actual != null`만 남기지만 타입이 null을 허용한다. 실제값 없는 행은 "발표됐다"고 쓸 수 없어 뺀다.
