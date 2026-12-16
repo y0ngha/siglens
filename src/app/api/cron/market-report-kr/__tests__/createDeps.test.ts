@@ -406,7 +406,9 @@ describe('createKrMarketReportDeps', () => {
     });
 
     it('관련 시세 하나가 던져도 그 행만 빼고 미국 마감 글의 지수 행은 싣는다', async () => {
-        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const warn = vi
+            .spyOn(console, 'warn')
+            .mockImplementation(() => undefined);
         mocks.findPreviousPublished.mockResolvedValue({
             slug: '2026-12-10',
             sessionDate: '2026-12-10',
@@ -435,6 +437,10 @@ describe('createKrMarketReportDeps', () => {
             path: '/market/daily/us/2026-12-10',
             tail: ['SOX', 'NVDA', 'MU'],
         });
+        expect(warn).toHaveBeenCalledWith(
+            '[market-report-kr] overnight quote EWY failed:',
+            expect.anything()
+        );
     });
 
     it('미국 마감 글이 없으면 지수 시세에서 바로 만든다(링크할 글은 없다)', async () => {
