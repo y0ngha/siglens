@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
     getBars: vi.fn(),
     findPreviousPublished: vi.fn(),
     getMarketNewsList: vi.fn(),
-    getCalendarFromDb: vi.fn(),
+    readFreshCalendar: vi.fn(),
     resolveIndicatorLabels: vi.fn(),
     readLatestMarketNewsDigest: vi.fn(),
     readLatestMarketBriefing: vi.fn(),
@@ -75,8 +75,8 @@ vi.mock('@/entities/market-summary/api/latestMarketBriefing', () => ({
 vi.mock('@/entities/economy/api/treasuryRatesCache', () => ({
     getFreshTreasuryRates: mocks.getFreshTreasuryRates,
 }));
-vi.mock('@/entities/economy/api/getCalendarFromDb', () => ({
-    getCalendarFromDb: mocks.getCalendarFromDb,
+vi.mock('@/entities/economy/api/readFreshCalendar', () => ({
+    readFreshCalendar: mocks.readFreshCalendar,
 }));
 vi.mock('@/entities/economy/api/resolveIndicatorLabels', () => ({
     resolveIndicatorLabels: mocks.resolveIndicatorLabels,
@@ -322,10 +322,10 @@ describe('createMarketReportDeps', () => {
 
         await deps.getCalendar('2026-12-09');
 
-        expect(mocks.getCalendarFromDb).toHaveBeenCalledWith(
+        expect(mocks.readFreshCalendar).toHaveBeenCalledWith(
             '2026-12-09',
             'US',
-            'ko'
+            'market-report'
         );
     });
 
@@ -552,7 +552,7 @@ describe('createMarketReportDeps', () => {
 
         it('오늘 일정은 다음 거래일 일정과 같은 조회로, 캘린더는 미국·한국어로 읽는다', async () => {
             vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
-            mocks.getCalendarFromDb.mockResolvedValue([]);
+            mocks.readFreshCalendar.mockResolvedValue([]);
             const deps = preopenCollectDeps();
 
             await deps.getCalendar('2026-12-10');
@@ -560,10 +560,10 @@ describe('createMarketReportDeps', () => {
             expect(deps.loadScheduleCalendar).toBe(
                 mocks.loadNextSessionCalendar
             );
-            expect(mocks.getCalendarFromDb).toHaveBeenCalledWith(
+            expect(mocks.readFreshCalendar).toHaveBeenCalledWith(
                 '2026-12-10',
                 'US',
-                'ko'
+                'market-report'
             );
         });
 

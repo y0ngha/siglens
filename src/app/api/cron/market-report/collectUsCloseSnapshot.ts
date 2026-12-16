@@ -363,16 +363,23 @@ export async function collectUsCloseSnapshot(
         optional<MarketIssueRecord[]>('activeIssues', [], () =>
             deps.readActiveIssues(input.now)
         ),
-        optional<EarningsOutcome[]>('todayEarnings', [], async () =>
-            deps.readEarningsOutcomes === undefined
-                ? []
-                : deps.readEarningsOutcomes({
-                      slices: [{ date: input.sessionDate }],
-                      mode: 'close',
-                      now: input.now,
-                      closeAtMs: input.closeAtMs,
-                  })
-        ),
+        optional<EarningsOutcome[]>('todayEarnings', [], async () => {
+            if (deps.readEarningsOutcomes === undefined) return [];
+            const prior = previousTradingEtDay(etDayOf(input.sessionDate));
+            return deps.readEarningsOutcomes({
+                // 오늘 낸 실적과 전 거래일 장 마감 뒤(장후)에 낸 실적. 장후 발표의 첫 정규장 반응이 오늘이라 오늘 글이
+                // 다룬다. 전 거래일 행 중 장후가 아닌 것은 `loadEarningsOutcomes`가 뺀다.
+                slices: [
+                    ...(prior === null
+                        ? []
+                        : [{ date: isoDateOfEtDay(prior) }]),
+                    { date: input.sessionDate },
+                ],
+                mode: 'close',
+                now: input.now,
+                closeAtMs: input.closeAtMs,
+            });
+        }),
         optional<MarketNewsRow[]>('krNews', [], async () =>
             deps.listKrNews === undefined ? [] : deps.listKrNews()
         ),

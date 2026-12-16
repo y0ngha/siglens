@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { FmpEarningsCalendarRow } from '@/shared/api/fmp/marketCalendarClient';
 import {
+    belongsToArticle,
+    isPriorDayReport,
     pickReaction,
     rankByMarketCap,
     reportedCandidates,
@@ -152,6 +154,74 @@ describe('pickReaction: 시점이 가리키는 세션의 값만 반응이다', (
             })
         ).toEqual({ session: 'pre-market', changePct: -2.5 });
     });
+
+    it('마감 글: 전 거래일 장후 발표는 글 날짜의 정규장이 반응이다(오늘 시간외가 아니다)', () => {
+        const prior = { ...base, date: '2026-12-08', latestDate: '2026-12-09' };
+
+        expect(pickReaction({ ...prior, timing: 'amc' })).toEqual({
+            session: 'regular',
+            changePct: 8.72,
+        });
+        expect(
+            pickReaction({ ...prior, timing: 'amc', regularPct: null })
+        ).toBeNull();
+    });
+});
+
+describe('belongsToArticle·isPriorDayReport: 마감 글의 전 거래일 조각', () => {
+    const base = (date: string, timing: 'bmo' | 'amc' | null) => ({
+        row: row('ORCL', { date }),
+        nameKo: '오라클',
+        timing,
+    });
+
+    it('마감 글은 글 날짜 실적과 전 거래일 장후 발표만 싣는다(전 거래일 장전·시점 모름은 뺀다)', () => {
+        expect(
+            belongsToArticle(base('2026-12-09', 'bmo'), 'close', '2026-12-09')
+        ).toBe(true);
+        expect(
+            belongsToArticle(base('2026-12-09', null), 'close', '2026-12-09')
+        ).toBe(true);
+        expect(
+            belongsToArticle(base('2026-12-08', 'amc'), 'close', '2026-12-09')
+        ).toBe(true);
+        expect(
+            belongsToArticle(base('2026-12-08', 'bmo'), 'close', '2026-12-09')
+        ).toBe(false);
+        expect(
+            belongsToArticle(base('2026-12-08', null), 'close', '2026-12-09')
+        ).toBe(false);
+    });
+
+    it('장 시작 전 글은 거르지 않는다', () => {
+        expect(
+            belongsToArticle(base('2026-12-08', 'bmo'), 'preopen', '2026-12-09')
+        ).toBe(true);
+    });
+
+    it('전 거래일 행인지는 마감 글에서만 본다', () => {
+        expect(
+            isPriorDayReport(
+                row('ORCL', { date: '2026-12-08' }),
+                'close',
+                '2026-12-09'
+            )
+        ).toBe(true);
+        expect(
+            isPriorDayReport(
+                row('ORCL', { date: '2026-12-09' }),
+                'close',
+                '2026-12-09'
+            )
+        ).toBe(false);
+        expect(
+            isPriorDayReport(
+                row('ORCL', { date: '2026-12-08' }),
+                'preopen',
+                '2026-12-09'
+            )
+        ).toBe(false);
+    });
 });
 
 describe('reportedCandidates 순서', () => {
@@ -290,5 +360,24 @@ describe('toOutcomes', () => {
             ['A2', null, undefined],
         ]);
         expect('afterHoursReaction' in result[1]).toBe(false);
+    });
+});
+
+describe('toOutcomes: 전 거래일 발표 표시', () => {
+    it('전 거래일 발표 행에만 reportedPriorDay를 붙인다', () => {
+        const bases = [
+            {
+                row: row('A1'),
+                nameKo: 'A1',
+                timing: 'amc' as const,
+                reportedPriorDay: true as const,
+            },
+            { row: row('A2'), nameKo: 'A2', timing: 'amc' as const },
+        ];
+
+        const result = toOutcomes(bases, new Map(), 5);
+
+        expect(result[0].reportedPriorDay).toBe(true);
+        expect('reportedPriorDay' in result[1]).toBe(false);
     });
 });

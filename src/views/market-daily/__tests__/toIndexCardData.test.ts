@@ -42,4 +42,20 @@ describe('toIndexCardData', () => {
             koreanName: '나스닥 100',
         });
     });
+
+    it('간밤 미국 장의 반도체 지수는 캐럿을, ETF·종목은 캐럿 없는 심볼을 받는다(카드가 달러 기호를 붙인다)', () => {
+        const row = (symbol: string) => ({
+            symbol,
+            nameKo: symbol,
+            price: 1,
+            changePct: 0,
+            asOf: null,
+        });
+
+        expect(
+            ['SOX', 'EWY', 'NVDA', 'MU'].map(
+                symbol => toIndexCardData(row(symbol)).fmpSymbol
+            )
+        ).toEqual(['^SOX', 'EWY', 'NVDA', 'MU']);
+    });
 });

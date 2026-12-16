@@ -1282,7 +1282,7 @@ describe('collectUsCloseSnapshot: 실적 결과·발언 요지', () => {
 
     afterEach(() => vi.restoreAllMocks());
 
-    it('세션 날짜의 실적 결과를 close 모드로 읽어 싣는다', async () => {
+    it('전 거래일과 세션 날짜의 실적 결과를 close 모드로 읽어 싣는다', async () => {
         const readEarningsOutcomes = vi.fn().mockResolvedValue([ORCL_OUTCOME]);
 
         const snapshot = await collectUsCloseSnapshot(
@@ -1299,7 +1299,7 @@ describe('collectUsCloseSnapshot: 실적 결과·발언 요지', () => {
             missing: false,
         });
         expect(readEarningsOutcomes).toHaveBeenCalledWith({
-            slices: [{ date: '2026-12-09' }],
+            slices: [{ date: '2026-12-08' }, { date: '2026-12-09' }],
             mode: 'close',
             now: INPUT.now,
             closeAtMs: CLOSE_MS,

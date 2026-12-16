@@ -1867,553 +1867,577 @@
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 49,
-        "reason": "catalog-backed-data",
-        "text": "기술"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 50,
-        "reason": "catalog-backed-data",
-        "text": "금융"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 51,
-        "reason": "catalog-backed-data",
-        "text": "에너지"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 52,
-        "reason": "catalog-backed-data",
-        "text": "헬스케어"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 53,
-        "reason": "catalog-backed-data",
-        "text": "경기소비재"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 54,
-        "reason": "catalog-backed-data",
-        "text": "필수소비재"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 55,
-        "reason": "catalog-backed-data",
-        "text": "산업재"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 56,
-        "reason": "catalog-backed-data",
-        "text": "소재"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 57,
-        "reason": "catalog-backed-data",
-        "text": "유틸리티"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 58,
-        "reason": "catalog-backed-data",
-        "text": "부동산"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
         "line": 59,
         "reason": "catalog-backed-data",
-        "text": "통신서비스"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 64,
-        "reason": "catalog-backed-data",
-        "text": "성장"
+        "text": "필라델피아 반도체 지수"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 65,
         "reason": "catalog-backed-data",
-        "text": "경기민감"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 66,
-        "reason": "catalog-backed-data",
-        "text": "방어"
+        "text": "MSCI 한국 ETF"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 71,
         "reason": "catalog-backed-data",
-        "text": "애플"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 72,
-        "reason": "catalog-backed-data",
-        "text": "마이크로소프트"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 73,
-        "reason": "catalog-backed-data",
         "text": "엔비디아"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 74,
-        "reason": "catalog-backed-data",
-        "text": "브로드컴"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 76,
-        "reason": "catalog-backed-data",
-        "text": "오라클"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 77,
         "reason": "catalog-backed-data",
-        "text": "퀄컴"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 78,
-        "reason": "catalog-backed-data",
-        "text": "인텔"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 80,
-        "reason": "catalog-backed-data",
-        "text": "JP모간"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 81,
-        "reason": "catalog-backed-data",
-        "text": "뱅크오브아메리카"
+        "text": "마이크론"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 82,
         "reason": "catalog-backed-data",
-        "text": "골드만삭스"
+        "text": "기술"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 83,
         "reason": "catalog-backed-data",
-        "text": "모간스탠리"
+        "text": "금융"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 84,
         "reason": "catalog-backed-data",
-        "text": "웰스파고"
+        "text": "에너지"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 85,
         "reason": "catalog-backed-data",
-        "text": "블랙록"
+        "text": "헬스케어"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 86,
         "reason": "catalog-backed-data",
-        "text": "비자"
+        "text": "경기소비재"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 87,
         "reason": "catalog-backed-data",
-        "text": "마스터카드"
+        "text": "필수소비재"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 88,
+        "reason": "catalog-backed-data",
+        "text": "산업재"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 89,
         "reason": "catalog-backed-data",
-        "text": "엑슨모빌"
+        "text": "소재"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 90,
         "reason": "catalog-backed-data",
-        "text": "셰브론"
+        "text": "유틸리티"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 91,
         "reason": "catalog-backed-data",
-        "text": "코노코필립스"
+        "text": "부동산"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 92,
         "reason": "catalog-backed-data",
-        "text": "슐럼버거"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 93,
-        "reason": "catalog-backed-data",
-        "text": "옥시덴탈"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 94,
-        "reason": "catalog-backed-data",
-        "text": "EOG리소시스"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 96,
-        "reason": "catalog-backed-data",
-        "text": "유나이티드헬스"
+        "text": "통신서비스"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 97,
         "reason": "catalog-backed-data",
-        "text": "일라이릴리"
+        "text": "성장"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 98,
         "reason": "catalog-backed-data",
-        "text": "존슨앤드존슨"
+        "text": "경기민감"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 99,
         "reason": "catalog-backed-data",
-        "text": "애브비"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 100,
-        "reason": "catalog-backed-data",
-        "text": "머크"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 101,
-        "reason": "catalog-backed-data",
-        "text": "화이자"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 102,
-        "reason": "catalog-backed-data",
-        "text": "써모피셔"
+        "text": "방어"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 104,
         "reason": "catalog-backed-data",
-        "text": "아마존"
+        "text": "애플"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 105,
         "reason": "catalog-backed-data",
-        "text": "테슬라"
+        "text": "마이크로소프트"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 106,
         "reason": "catalog-backed-data",
-        "text": "홈디포"
+        "text": "엔비디아"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 107,
         "reason": "catalog-backed-data",
-        "text": "맥도날드"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 108,
-        "reason": "catalog-backed-data",
-        "text": "나이키"
+        "text": "브로드컴"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 109,
         "reason": "catalog-backed-data",
-        "text": "로우스"
+        "text": "오라클"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 110,
+        "reason": "catalog-backed-data",
+        "text": "퀄컴"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 111,
         "reason": "catalog-backed-data",
-        "text": "월마트"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 112,
-        "reason": "catalog-backed-data",
-        "text": "코스트코"
+        "text": "인텔"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 113,
         "reason": "catalog-backed-data",
-        "text": "프록터앤드갬블"
+        "text": "JP모간"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 114,
         "reason": "catalog-backed-data",
-        "text": "코카콜라"
+        "text": "뱅크오브아메리카"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 115,
         "reason": "catalog-backed-data",
-        "text": "펩시코"
+        "text": "골드만삭스"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 116,
         "reason": "catalog-backed-data",
-        "text": "필립모리스"
+        "text": "모간스탠리"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 117,
+        "reason": "catalog-backed-data",
+        "text": "웰스파고"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 118,
         "reason": "catalog-backed-data",
-        "text": "캐터필러"
+        "text": "블랙록"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 119,
         "reason": "catalog-backed-data",
-        "text": "하니웰"
+        "text": "비자"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 120,
         "reason": "catalog-backed-data",
-        "text": "유니온퍼시픽"
+        "text": "마스터카드"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 121,
+        "line": 122,
         "reason": "catalog-backed-data",
-        "text": "GE에어로스페이스"
+        "text": "엑슨모빌"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 123,
         "reason": "catalog-backed-data",
-        "text": "디어앤드컴퍼니"
+        "text": "셰브론"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 124,
+        "reason": "catalog-backed-data",
+        "text": "코노코필립스"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 125,
         "reason": "catalog-backed-data",
-        "text": "린데"
+        "text": "슐럼버거"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 126,
         "reason": "catalog-backed-data",
-        "text": "에어프로덕츠"
+        "text": "옥시덴탈"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 127,
         "reason": "catalog-backed-data",
-        "text": "에코랩"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 128,
-        "reason": "catalog-backed-data",
-        "text": "뉴몬트"
+        "text": "EOG리소시스"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 129,
         "reason": "catalog-backed-data",
-        "text": "프리포트맥모란"
+        "text": "유나이티드헬스"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 130,
+        "reason": "catalog-backed-data",
+        "text": "일라이릴리"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 131,
         "reason": "catalog-backed-data",
-        "text": "넥스트에라에너지"
+        "text": "존슨앤드존슨"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 132,
         "reason": "catalog-backed-data",
-        "text": "듀크에너지"
+        "text": "애브비"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 133,
         "reason": "catalog-backed-data",
-        "text": "서던컴퍼니"
+        "text": "머크"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 134,
         "reason": "catalog-backed-data",
-        "text": "아메리칸일렉트릭"
+        "text": "화이자"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 135,
         "reason": "catalog-backed-data",
-        "text": "엑셀론"
+        "text": "써모피셔"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 137,
         "reason": "catalog-backed-data",
-        "text": "아메리칸타워"
+        "text": "아마존"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 138,
         "reason": "catalog-backed-data",
-        "text": "프로로지스"
+        "text": "테슬라"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 139,
         "reason": "catalog-backed-data",
-        "text": "에퀴닉스"
+        "text": "홈디포"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 140,
         "reason": "catalog-backed-data",
-        "text": "크라운캐슬"
+        "text": "맥도날드"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 141,
         "reason": "catalog-backed-data",
-        "text": "퍼블릭스토리지"
+        "text": "나이키"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 143,
+        "line": 142,
         "reason": "catalog-backed-data",
-        "text": "알파벳(구글)"
+        "text": "로우스"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 144,
         "reason": "catalog-backed-data",
-        "text": "메타"
+        "text": "월마트"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 145,
         "reason": "catalog-backed-data",
-        "text": "넷플릭스"
+        "text": "코스트코"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 146,
         "reason": "catalog-backed-data",
-        "text": "디즈니"
+        "text": "프록터앤드갬블"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 147,
         "reason": "catalog-backed-data",
-        "text": "컴캐스트"
+        "text": "코카콜라"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 150,
+        "line": 148,
         "reason": "catalog-backed-data",
-        "text": "아이온큐"
+        "text": "펩시코"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 149,
+        "reason": "catalog-backed-data",
+        "text": "필립모리스"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 151,
         "reason": "catalog-backed-data",
-        "text": "실스큐"
+        "text": "캐터필러"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 152,
         "reason": "catalog-backed-data",
-        "text": "리게티 컴퓨팅"
+        "text": "하니웰"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 153,
         "reason": "catalog-backed-data",
-        "text": "디웨이브 퀀텀"
+        "text": "유니온퍼시픽"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 154,
         "reason": "catalog-backed-data",
-        "text": "퀀텀 컴퓨팅"
+        "text": "GE에어로스페이스"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 156,
+        "reason": "catalog-backed-data",
+        "text": "디어앤드컴퍼니"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 158,
+        "reason": "catalog-backed-data",
+        "text": "린데"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 159,
+        "reason": "catalog-backed-data",
+        "text": "에어프로덕츠"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 160,
+        "reason": "catalog-backed-data",
+        "text": "에코랩"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 161,
         "reason": "catalog-backed-data",
-        "text": "로켓랩"
+        "text": "뉴몬트"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 162,
         "reason": "catalog-backed-data",
-        "text": "AST 스페이스모바일"
-    },
-    {
-        "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 163,
-        "reason": "catalog-backed-data",
-        "text": "인튜이티브 머신스"
+        "text": "프리포트맥모란"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 164,
         "reason": "catalog-backed-data",
-        "text": "레드와이어"
+        "text": "넥스트에라에너지"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 165,
         "reason": "catalog-backed-data",
-        "text": "플래닛 랩스"
+        "text": "듀크에너지"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
         "line": 166,
         "reason": "catalog-backed-data",
+        "text": "서던컴퍼니"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 167,
+        "reason": "catalog-backed-data",
+        "text": "아메리칸일렉트릭"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 168,
+        "reason": "catalog-backed-data",
+        "text": "엑셀론"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 170,
+        "reason": "catalog-backed-data",
+        "text": "아메리칸타워"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 171,
+        "reason": "catalog-backed-data",
+        "text": "프로로지스"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 172,
+        "reason": "catalog-backed-data",
+        "text": "에퀴닉스"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 173,
+        "reason": "catalog-backed-data",
+        "text": "크라운캐슬"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 174,
+        "reason": "catalog-backed-data",
+        "text": "퍼블릭스토리지"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 176,
+        "reason": "catalog-backed-data",
+        "text": "알파벳(구글)"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 177,
+        "reason": "catalog-backed-data",
+        "text": "메타"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 178,
+        "reason": "catalog-backed-data",
+        "text": "넷플릭스"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 179,
+        "reason": "catalog-backed-data",
+        "text": "디즈니"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 180,
+        "reason": "catalog-backed-data",
+        "text": "컴캐스트"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 183,
+        "reason": "catalog-backed-data",
+        "text": "아이온큐"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 184,
+        "reason": "catalog-backed-data",
+        "text": "실스큐"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 185,
+        "reason": "catalog-backed-data",
+        "text": "리게티 컴퓨팅"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 186,
+        "reason": "catalog-backed-data",
+        "text": "디웨이브 퀀텀"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 187,
+        "reason": "catalog-backed-data",
+        "text": "퀀텀 컴퓨팅"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 194,
+        "reason": "catalog-backed-data",
+        "text": "로켓랩"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 195,
+        "reason": "catalog-backed-data",
+        "text": "AST 스페이스모바일"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 196,
+        "reason": "catalog-backed-data",
+        "text": "인튜이티브 머신스"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 197,
+        "reason": "catalog-backed-data",
+        "text": "레드와이어"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 198,
+        "reason": "catalog-backed-data",
+        "text": "플래닛 랩스"
+    },
+    {
+        "file": "src/shared/config/dashboard-tickers.ts",
+        "line": 199,
+        "reason": "catalog-backed-data",
         "text": "버진 갤럭틱"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 192,
+        "line": 225,
         "reason": "catalog-backed-data",
         "text": "양자"
     },
     {
         "file": "src/shared/config/dashboard-tickers.ts",
-        "line": 193,
+        "line": 226,
         "reason": "catalog-backed-data",
         "text": "우주"
     },
