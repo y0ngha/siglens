@@ -8,12 +8,18 @@ export interface FollowUpSplit {
 
 /** 마커의 흔한 변형(대소문자, `follow-ups`, 괄호 안 공백)까지 받는다. */
 const MARKER_RE = /\[\[\s*follow[\s_-]?ups?\s*\]\]/i;
-/** 마커 앞뒤에 붙는 마크다운 꾸밈과 공백. 이것만 남은 조각은 내용이 없다. */
-const DECORATION_ONLY_RE = /^[\s>*_`#-]*$/;
+/**
+ * 마커 앞에 붙는 마크다운 꾸밈과 공백뿐인 조각(빈 문자열 포함). 이것만 남은 조각은 내용이 없다. 스트림 필터
+ * (`app/api/ai/chat/followUps.ts`)도 같은 판정을 써서, 스트리밍 중 보류한 꾸밈과 최종 본문에서 뺀 꾸밈이 같다.
+ */
+export const DECORATION_ONLY_RE = /^[\s>*_`#-]*$/;
 const EDGE_DECORATION_RE = /^[\s*_`]+|[\s*_`]+$/g;
-/** core `parseFollowUpItems`와 같은 상한. */
-const MAX_FOLLOW_UPS = 3;
-const MAX_FOLLOW_UP_CHARS = 60;
+/**
+ * 칩 항목 수와 항목 하나의 길이(코드 포인트) 상한. core `parseFollowUpItems`는 이 값을 export하지 않아 같은 값을
+ * 둔다. `followUpMarker.test.ts`가 core 판정과 같은지 확인한다.
+ */
+export const MAX_FOLLOW_UPS = 3;
+export const MAX_FOLLOW_UP_CHARS = 60;
 
 function parseItems(rest: string): string[] {
     return rest

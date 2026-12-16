@@ -1,5 +1,10 @@
 import 'server-only';
 import { AGENT_FOLLOW_UP_MARKER } from '@y0ngha/siglens-core';
+import {
+    DECORATION_ONLY_RE,
+    MAX_FOLLOW_UP_CHARS,
+    MAX_FOLLOW_UPS,
+} from '@/entities/chat-conversation/lib/followUpMarker';
 
 /**
  * 후속 질문 마커(`[[followups]] A | B`)를 **서버에서** 걷어 내는 스트림 필터. 칩 항목과 마커를 뺀 최종 본문은
@@ -28,8 +33,6 @@ export interface FollowUpTextFilter {
 }
 
 const MARKER = AGENT_FOLLOW_UP_MARKER.toLowerCase();
-/** 마크다운 꾸밈과 공백뿐인 조각(빈 문자열 포함). */
-const DECORATION_ONLY_RE = /^[\s>*_`#-]*$/;
 /** `String.prototype.trim`이 걷어 내는 공백과 같은 집합. */
 const WHITESPACE_RE = /\s/;
 
@@ -52,11 +55,15 @@ export function commitFollowUpLine(line: string): string {
 /** 줄 끝에서 마커의 앞부분으로 읽힐 수 있는 가장 이른 위치(`[`). 없으면 -1. */
 function partialMarkerStart(lower: string): number {
     const from = Math.max(0, lower.length - MARKER.length + 1);
-    for (let at = from; at < lower.length; at++) {
-        if (lower.charAt(at) === '[' && MARKER.startsWith(lower.slice(at)))
-            return at;
-    }
-    return -1;
+    const candidates = Array.from(
+        { length: lower.length - from },
+        (_, i) => from + i
+    );
+    return (
+        candidates.find(
+            at => lower.charAt(at) === '[' && MARKER.startsWith(lower.slice(at))
+        ) ?? -1
+    );
 }
 
 /** 쓰는 중인 줄에서 지금 보여 줘도 되는 길이. 줄 전체를 보류하면 -1. */
@@ -116,11 +123,6 @@ export function createFollowUpTextFilter(): FollowUpTextFilter {
         },
     };
 }
-
-/** 칩 하나에 들어갈 수 있는 항목 수 — core `parseFollowUpItems`의 상한과 같다. */
-const MAX_FOLLOW_UPS = 3;
-/** 항목 하나의 최대 길이(코드 포인트) — core `parseFollowUpItems`의 상한과 같다. */
-const MAX_FOLLOW_UP_CHARS = 60;
 
 /**
  * 게스트 대화 기록의 답변 끝에 붙일 후속 질문 줄(`\n\n[[followups]] A | B`). 항목이

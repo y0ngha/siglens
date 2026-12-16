@@ -109,6 +109,42 @@ function seeded(seed: number): () => number {
     };
 }
 
+describe('commitFollowUpLine', () => {
+    it('마커 없는 줄은 줄바꿈만 붙인다', () => {
+        expect(commitFollowUpLine('본문 [1] 출처')).toBe('본문 [1] 출처\n');
+    });
+
+    it('마커 앞에 글이 있으면 그 글만 남기고, 꾸밈뿐이면 줄째로 뺀다', () => {
+        expect(commitFollowUpLine('끝 문장. [[followups]] A | B')).toBe(
+            '끝 문장. \n'
+        );
+        expect(commitFollowUpLine('- [[FOLLOWUPS]] A')).toBe('');
+        expect(commitFollowUpLine('**[[followups]]** A')).toBe('');
+        expect(commitFollowUpLine('[[followups]]')).toBe('');
+    });
+});
+
+describe('shownLineLength', () => {
+    it('마커가 없고 마커 앞부분으로 끝나지도 않으면 줄 전체를 보인다', () => {
+        expect(shownLineLength('평범한 줄')).toBe(5);
+        expect(shownLineLength('')).toBe(0);
+        expect(shownLineLength('[1] 출처')).toBe(6);
+    });
+
+    it('줄 끝이 마커의 앞부분이면 그 앞까지만 보인다', () => {
+        expect(shownLineLength('끝 [')).toBe(2);
+        expect(shownLineLength('끝 [[FOLL')).toBe(2);
+        expect(shownLineLength('끝 [[followups]] A')).toBe(2);
+    });
+
+    it('꾸밈뿐인 줄이나 꾸밈 뒤의 마커는 줄 전체를 보류한다', () => {
+        expect(shownLineLength('- ')).toBe(-1);
+        expect(shownLineLength('  ')).toBe(-1);
+        expect(shownLineLength('**[[foll')).toBe(-1);
+        expect(shownLineLength('[')).toBe(-1);
+    });
+});
+
 describe('createFollowUpTextFilter — 증분 처리', () => {
     const SAMPLES = [
         '본문입니다.\n\n[[followups]] 실적은? | 뉴스는?',

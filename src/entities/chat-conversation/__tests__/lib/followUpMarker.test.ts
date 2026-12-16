@@ -1,6 +1,10 @@
 import { splitAgentFollowUps } from '@y0ngha/siglens-core';
 import { describe, expect, it } from 'vitest';
-import { splitFollowUps } from '@/entities/chat-conversation/lib/followUpMarker';
+import {
+    MAX_FOLLOW_UP_CHARS,
+    MAX_FOLLOW_UPS,
+    splitFollowUps,
+} from '@/entities/chat-conversation/lib/followUpMarker';
 
 const ITEMS = ['지표별 수치 자세히 보여줘', '기관 수급과 공매도 더 자세히'];
 const LINE = `[[followups]] ${ITEMS.join(' | ')}`;
@@ -86,6 +90,20 @@ describe('splitFollowUps', () => {
             body: '본문\n뒷줄',
             followUps: [],
         });
+    });
+
+    it('상한 상수가 core 판정의 상한과 같다', () => {
+        const items = Array.from(
+            { length: MAX_FOLLOW_UPS + 2 },
+            (_, i) => `${i}${'가'.repeat(MAX_FOLLOW_UP_CHARS + 5)}`
+        );
+        const text = `본문\n[[followups]] ${items.join(' | ')}`;
+        const core = splitAgentFollowUps(text).followUps;
+        expect(core).toHaveLength(MAX_FOLLOW_UPS);
+        expect(
+            core.every(item => Array.from(item).length === MAX_FOLLOW_UP_CHARS)
+        ).toBe(true);
+        expect(splitFollowUps(text).followUps).toEqual(core);
     });
 
     it('core와 같은 상한(3개, 60자)을 건다', () => {
