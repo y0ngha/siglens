@@ -41,15 +41,19 @@ function usArticle(
     };
 }
 
+/** 관련 시세가 없는 경우(지수 행만 확인하는 테스트). */
+const NO_QUOTES: ReadonlyMap<string, MarketQuote | null> = new Map();
+
 describe('toSnapshotUsOvernight', () => {
     it('글이 없으면 null이다', () => {
-        expect(toSnapshotUsOvernight(null, '2026-12-11')).toBeNull();
+        expect(toSnapshotUsOvernight(null, '2026-12-11', NO_QUOTES)).toBeNull();
     });
 
     it('S&P 500, 나스닥, 다우 행만 그 순서대로 싣고 변동성·러셀은 뺀다', () => {
         const result = toSnapshotUsOvernight(
             usArticle('2026-12-10'),
-            '2026-12-11'
+            '2026-12-11',
+            NO_QUOTES
         );
 
         expect(result?.rows.map(row => row.symbol)).toEqual([
@@ -62,7 +66,8 @@ describe('toSnapshotUsOvernight', () => {
     it('값은 미국 글 표 스냅샷의 값 그대로다', () => {
         const result = toSnapshotUsOvernight(
             usArticle('2026-12-10'),
-            '2026-12-11'
+            '2026-12-11',
+            NO_QUOTES
         );
 
         expect(result?.rows[0]).toEqual({
@@ -77,7 +82,8 @@ describe('toSnapshotUsOvernight', () => {
     it('전 거래일 같은 시각 대비 값은 한국 글에 싣지 않는다', () => {
         const result = toSnapshotUsOvernight(
             usArticle('2026-12-10'),
-            '2026-12-11'
+            '2026-12-11',
+            NO_QUOTES
         );
 
         expect(result?.rows.some(row => 'vsPrevSameTimePct' in row)).toBe(
@@ -88,7 +94,8 @@ describe('toSnapshotUsOvernight', () => {
     it('제목과 경로는 미국 글의 것이다', () => {
         const result = toSnapshotUsOvernight(
             usArticle('2026-12-10'),
-            '2026-12-11'
+            '2026-12-11',
+            NO_QUOTES
         );
 
         expect({
@@ -118,29 +125,49 @@ describe('toSnapshotUsOvernight', () => {
 
     it('기대하는 직전 미국 거래일과 날짜가 같을 때만 쓴다(월요일 한국 세션은 금요일 글)', () => {
         expect(
-            toSnapshotUsOvernight(usArticle('2026-12-11'), '2026-12-14')
+            toSnapshotUsOvernight(
+                usArticle('2026-12-11'),
+                '2026-12-14',
+                NO_QUOTES
+            )
         ).not.toBeNull();
     });
 
     it('미국이 하루 건너뛴 날: 기대한 거래일 글이 없고 더 오래된 글만 있으면 null이다', () => {
         // 한국 12-11의 간밤은 12-10(목) 미국 장인데 그 글이 없어 12-09(수) 글이 걸려 온 경우.
         expect(
-            toSnapshotUsOvernight(usArticle('2026-12-09'), '2026-12-11')
+            toSnapshotUsOvernight(
+                usArticle('2026-12-09'),
+                '2026-12-11',
+                NO_QUOTES
+            )
         ).toBeNull();
     });
 
     it('미국 휴장일(추수감사절)은 건너뛴 거래일 글만 간밤이다', () => {
         expect(
-            toSnapshotUsOvernight(usArticle('2026-11-25'), '2026-11-27')
+            toSnapshotUsOvernight(
+                usArticle('2026-11-25'),
+                '2026-11-27',
+                NO_QUOTES
+            )
         ).not.toBeNull();
         expect(
-            toSnapshotUsOvernight(usArticle('2026-11-24'), '2026-11-27')
+            toSnapshotUsOvernight(
+                usArticle('2026-11-24'),
+                '2026-11-27',
+                NO_QUOTES
+            )
         ).toBeNull();
     });
 
     it('한국 세션 날짜와 같거나 이후인 미국 글은 간밤이 아니다', () => {
         expect(
-            toSnapshotUsOvernight(usArticle('2026-12-11'), '2026-12-11')
+            toSnapshotUsOvernight(
+                usArticle('2026-12-11'),
+                '2026-12-11',
+                NO_QUOTES
+            )
         ).toBeNull();
     });
 
@@ -148,7 +175,8 @@ describe('toSnapshotUsOvernight', () => {
         expect(
             toSnapshotUsOvernight(
                 usArticle('2026-12-10', { indices: [] }),
-                '2026-12-11'
+                '2026-12-11',
+                NO_QUOTES
             )
         ).toBeNull();
     });

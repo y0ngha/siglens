@@ -78,7 +78,7 @@ function indexKey(symbol: string): string {
 export function toSnapshotUsOvernight(
     article: MarketArticleRecord | null,
     krSessionDate: string,
-    quotes: ReadonlyMap<string, MarketQuote | null> = new Map()
+    quotes: ReadonlyMap<string, MarketQuote | null>
 ): SnapshotUsOvernight | null {
     if (article === null) return null;
     if (article.sessionDate !== expectedUsSessionDate(krSessionDate))

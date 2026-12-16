@@ -172,14 +172,13 @@ export const getCalendarFromDb = cache(
  *
  * 시황 크론 전용이다. 캐시 래퍼는 24시간 `revalidate`에 태그 무효화로 갱신되는데,
  * `revalidateTag(tag, 'max')`는 stale-while-revalidate라 무효화 직후 첫 읽기가
- * 묵은 블롭을 받는다. 2026-12-15 미국 장 마감 글은 그렇게 PPI·엠파이어 실제치가
- * 들어오기 전 블롭을 읽어 발표된 지표 단락이 비었다. 크론은 동적 라우트라
+ * 묵은 블롭을 받는다. 그러면 방금 적재한 실제치가 글에 빠진다. 크론은 동적 라우트라
  * 매번 읽어도 된다. 실패는 호출부(`optional`)가 빠진 데이터로 기록하도록 던진다.
  */
 export function getCalendarFromDbUncached(
     anchorEt: string,
     country: CalendarCountry,
-    locale: Locale = DEFAULT_LOCALE
+    locale: Locale
 ): Promise<EconomicCalendarEventWithAnalysis[]> {
     return readCalendarRows(anchorEt, country, locale);
 }

@@ -100,6 +100,7 @@ export function createKrMarketReportDeps(
             analyzeLimit: INGEST_ANALYZE_LIMIT,
             logLabel: 'market-report-kr',
         });
+    // 지수 시세는 한 건이라도 던지면 통째로 실패시킨다. 지수 행이 빠진 간밤 표는 싣지 않는다(호출부가 `missing`에 적는다).
     const readQuotes = (symbols: readonly string[]) =>
         Promise.all(
             symbols.map(
@@ -107,9 +108,7 @@ export function createKrMarketReportDeps(
                     [symbol, await provider.getQuote(symbol)] as const
             )
         );
-    // 직전 미국 장 마감 글이 있으면 그 표 값을 쓰고(미국 글과 숫자가 같다), 없으면 지수 시세에서 바로 만든다. 반도체 지수·한국
-    // ETF·반도체 종목은 미국 글 표에 없어 늘 시세에서 읽는다.
-    // 보조 시세 하나가 던져도 간밤 미국 장 맥락 전체가 빠지지 않게, 그 행만 뺀다.
+    // 반도체 지수·한국 ETF·반도체 종목 시세. 보조 시세 하나가 던져도 간밤 미국 장 맥락 전체가 빠지지 않게, 그 행만 뺀다.
     const readRelatedQuotes = () =>
         Promise.all(
             OVERNIGHT_RELATED_PROVIDER_SYMBOLS.map(
@@ -130,6 +129,8 @@ export function createKrMarketReportDeps(
                     ] as const
             )
         );
+    // 직전 미국 장 마감 글이 있으면 그 표 값을 쓰고(미국 글과 숫자가 같다), 없으면 지수 시세에서 바로 만든다. 반도체 지수·한국
+    // ETF·반도체 종목은 미국 글 표에 없어 늘 시세에서 읽는다.
     const readUsOvernight = async (sessionDate: string) => {
         const related = await readRelatedQuotes();
         const fromArticle = toSnapshotUsOvernight(

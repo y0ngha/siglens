@@ -38,6 +38,7 @@ import {
     futureWindowEnd,
 } from '@/entities/economy/lib/calendarWindow';
 import { ECONOMY_CALENDAR_REVALIDATE_SECONDS } from '@/entities/economy/lib/economyCalendarConstants';
+import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 
 /**
  * unstable_cache mock: call-through이지만 (fn, keyParts, options) 인자를 캡처해
@@ -271,7 +272,11 @@ describe('getCalendarFromDbUncached', () => {
         };
         listInRange.mockResolvedValue([event]);
 
-        const events = await getCalendarFromDbUncached('2026-12-15', 'US');
+        const events = await getCalendarFromDbUncached(
+            '2026-12-15',
+            'US',
+            DEFAULT_LOCALE
+        );
 
         expect(events).toEqual([event]);
         expect(listInRange).toHaveBeenCalledWith(
@@ -286,7 +291,7 @@ describe('getCalendarFromDbUncached', () => {
         listInRange.mockRejectedValue(new Error('neon down'));
 
         await expect(
-            getCalendarFromDbUncached('2026-12-15', 'KR')
+            getCalendarFromDbUncached('2026-12-15', 'KR', DEFAULT_LOCALE)
         ).rejects.toThrow('neon down');
     });
 });

@@ -46,11 +46,17 @@ export const RUSSELL_2000: IndexTicker = {
 };
 
 /**
+ * 지수 카드와 같은 모양으로 그리는 시세 항목. 지수만이 아니라 ETF와 개별 종목도 담는다. 모양은 {@link IndexTicker}와 같아
+ * 카드 변환(`toIndexCardData`)을 그대로 쓰되, 이름으로 지수가 아닌 값이 섞인다는 점을 드러낸다.
+ */
+export type QuoteTicker = IndexTicker;
+
+/**
  * 한국 글의 "간밤 미국 장"에서 지수 다음에 싣는 시세(Yahoo 정규장 값). 순서가 표 순서다. `fmpSymbol`이 캐럿으로 시작하는 것만
  * 지수라 카드가 통화 기호를 붙이지 않는다(`quotePrefixFor`). MSCI 한국 ETF는 한국 주식이 뉴욕에서 거래된 값이라 코스피 시가 예고가
  * 아니다. `MARKET_INDICES`와 따로 둔다: 대시보드 범위와 캐시 지문이 바뀐다.
  */
-export const US_OVERNIGHT_KR_RELATED: readonly IndexTicker[] = [
+export const US_OVERNIGHT_KR_RELATED: readonly QuoteTicker[] = [
     {
         symbol: 'SOX',
         fmpSymbol: '^SOX',
