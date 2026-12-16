@@ -104,6 +104,18 @@
                 "summary": "3 reports measured: 2 up, 1 down; largest rise +2.26% (2026-04-29), largest fall -1.88252% (2026-07-29); median move size 1.88%"
             },
             "indexMemberships": null,
+            "balanceSheet": {
+                "periodEnd": "2026-09-30",
+                "fiscalYear": "2026",
+                "period": "Q3",
+                "currency": "KRW",
+                "cashAndShortTermInvestments": 1845200000000,
+                "totalDebt": 912400000000,
+                "netDebt": -932800000000,
+                "totalAssets": 9412300000000,
+                "totalLiabilities": 3118700000000,
+                "totalEquity": 6293600000000
+            },
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,
@@ -241,6 +253,18 @@
                 "summary": "3 reports measured: 2 up, 1 down; largest rise +2.26% (2026-04-29), largest fall -1.88252% (2026-07-29); median move size 1.88%"
             },
             "indexMemberships": null,
+            "balanceSheet": {
+                "periodEnd": "2026-09-30",
+                "fiscalYear": "2026",
+                "period": "Q3",
+                "currency": "KRW",
+                "cashAndShortTermInvestments": 1845200000000,
+                "totalDebt": 912400000000,
+                "netDebt": -932800000000,
+                "totalAssets": 9412300000000,
+                "totalLiabilities": 3118700000000,
+                "totalEquity": 6293600000000
+            },
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,

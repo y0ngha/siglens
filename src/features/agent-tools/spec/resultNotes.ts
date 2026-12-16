@@ -61,6 +61,9 @@ export const FUNDAMENTALS_RESULT_NOTES = {
     /** P/E is null. */
     peUntrusted:
         'The P/E in this result is null: SIGLENS returned no usable price-to-earnings figure. When the answer needs a P/E, say it is not available; never estimate it and never compute it from price and EPS yourself.',
+    /** `balanceSheet` is null (no latest quarterly balance-sheet row could be read). */
+    balanceSheetUnknown:
+        'balanceSheet is null in this result: SIGLENS has no balance-sheet figures for this stock here. For a question about cash on hand, debt or net cash, search and cite the publisher, the date and the period end when web_search is available, otherwise say it could not be confirmed; never answer from memory and never derive it from other fields.',
 } as const;
 
 /**

@@ -195,6 +195,18 @@
                 "asOf": "2026-11-18",
                 "source": "wikipedia"
             },
+            "balanceSheet": {
+                "periodEnd": "2026-09-27",
+                "fiscalYear": "2026",
+                "period": "Q3",
+                "currency": "USD",
+                "cashAndShortTermInvestments": 61234567890,
+                "totalDebt": 104567890123,
+                "netDebt": 43333322233,
+                "totalAssets": 412345678901,
+                "totalLiabilities": 318765432109,
+                "totalEquity": 93580246792
+            },
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,
@@ -430,6 +442,18 @@
                 "dowJones": false,
                 "asOf": "2026-11-18",
                 "source": "wikipedia"
+            },
+            "balanceSheet": {
+                "periodEnd": "2026-09-27",
+                "fiscalYear": "2026",
+                "period": "Q3",
+                "currency": "USD",
+                "cashAndShortTermInvestments": 61234567890,
+                "totalDebt": 104567890123,
+                "netDebt": 43333322233,
+                "totalAssets": 412345678901,
+                "totalLiabilities": 318765432109,
+                "totalEquity": 93580246792
             },
             "health": {
                 "altmanZScore": 11.284,
