@@ -853,6 +853,101 @@ describe('agentTurnStream', () => {
             toolsetVersion: AGENT_TOOLSET_VERSION,
         });
     });
+
+    it('[Agent] 줄의 도구 호출에 빈 결과 표시를 붙이고 그 수를 emptyTools로 싣는다', async () => {
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        runTurn.mockImplementation(
+            async (
+                _i: unknown,
+                deps: { onEvent: (e: Record<string, unknown>) => void }
+            ) => {
+                [
+                    { id: 't1', name: 'get_news', ms: 10 },
+                    { id: 't2', name: 'get_quote', ms: 3 },
+                ].forEach(e =>
+                    deps.onEvent({
+                        type: 'tool_end',
+                        status: 'ok',
+                        summary: '',
+                        ...e,
+                    })
+                );
+                return {
+                    ...OK_TURN,
+                    intermediate: [
+                        {
+                            role: 'tool',
+                            toolCallId: 't1',
+                            toolName: 'get_news',
+                            content: JSON.stringify({
+                                found: false,
+                                reason: 'not_found',
+                            }),
+                        },
+                        {
+                            role: 'tool',
+                            toolCallId: 't2',
+                            toolName: 'get_quote',
+                            content: JSON.stringify({ price: 1 }),
+                        },
+                    ],
+                };
+            }
+        );
+        await readAll(start().stream);
+        const line = info.mock.calls.find(([tag]) => tag === '[Agent]');
+        const parsed = JSON.parse(String(line?.[1]));
+        expect(parsed.toolCalls).toEqual([
+            {
+                name: 'get_news',
+                ms: 10,
+                status: 'ok',
+                outcome: 'empty',
+                reason: 'not_found',
+            },
+            { name: 'get_quote', ms: 3, status: 'ok' },
+        ]);
+        expect(parsed.emptyTools).toBe(1);
+    });
+
+    it('앞 턴에서 받은 숫자를 다시 쓴 답은 근거 없음으로 찍지 않고 대화에서 온 숫자로 센다', async () => {
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        runTurn.mockResolvedValue({
+            ...OK_TURN,
+            assistant: {
+                role: 'assistant',
+                content: '앞서 말한 대로 53.08%이고, 새로 1,234.5도 있어요.',
+            },
+        });
+        await readAll(
+            start({
+                turn: {
+                    ...memberTurn(),
+                    history: [
+                        { role: 'user', content: '외국인 비중은?' },
+                        {
+                            role: 'assistant',
+                            content: '외국인 비중은 53.08%예요.',
+                        },
+                    ],
+                },
+            }).stream
+        );
+        const ungrounded = warn.mock.calls
+            .map(([m]) => String(m))
+            .find(m => m.includes('[agent] ungrounded numbers'));
+        expect(JSON.parse(String(ungrounded))).toMatchObject({
+            count: 1,
+            sample: ['1,234.5'],
+            fromConversation: 1,
+        });
+        const line = info.mock.calls.find(([tag]) => tag === '[Agent]');
+        expect(JSON.parse(String(line?.[1]))).toMatchObject({
+            ungroundedNumbers: 1,
+            numbersFromConversation: 1,
+        });
+    });
 });
 
 describe('agentTurnStream 비회원 대화 저장', () => {

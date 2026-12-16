@@ -1,5 +1,5 @@
 import {
-    findUngroundedNumbers,
+    type AgentMessage,
     runAgentTurn,
     splitAgentFollowUps,
     type Tier,
@@ -36,9 +36,11 @@ import { isGuestChatLogActive } from '@/shared/api/guestChatLogEnabled';
 import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
+import { checkAnswerGrounding, type GroundingCheck } from './groundingCheck';
 import { persistedStatusFor } from './persistedStatus';
 import { isConversationGone, type ReadyTurn } from './prepareTurn';
 import { recordGuestChatTurn } from './recordGuestChatTurn';
+import { classifyToolResult, type ToolOutcome } from './toolOutcome';
 import { createTurnCharts } from './turnCharts';
 import type { TurnSlot } from './turnSlots';
 
@@ -113,6 +115,52 @@ export interface AgentTurnStreamParams {
     queuedMs: number;
 }
 
+interface LoggedToolCall {
+    name: string;
+    ms: number;
+    status: string;
+    /** 결과가 비었거나(`empty`) 일부만 찼거나(`partial`) 오류 객체였을 때만(`error_result`). */
+    outcome?: ToolOutcome['outcome'];
+    reason?: string;
+}
+
+/** 결과가 비었거나 일부만 찬 호출 — 오류 객체(`error_result`)는 빈 결과로 세지 않는다. */
+function isEmptyResult(call: LoggedToolCall): boolean {
+    return call.outcome === 'empty' || call.outcome === 'partial';
+}
+
+/**
+ * `[Agent]` 줄의 도구 호출 목록. 시간·상태에 더해, 결과 원문을 보고 빈 결과 표시를 붙인다
+ * ({@link classifyToolResult}). 호출 id는 결과를 찾는 데만 쓰고 줄에는 싣지 않는다.
+ */
+export function describeToolCalls(
+    timings: ReadonlyArray<{
+        id: string;
+        name: string;
+        ms: number;
+        status: string;
+    }>,
+    intermediate: readonly AgentMessage[]
+): LoggedToolCall[] {
+    const contentById = new Map(
+        intermediate.flatMap(message =>
+            message.role === 'tool' && message.toolCallId
+                ? [[message.toolCallId, message.content] as const]
+                : []
+        )
+    );
+    return timings.map(({ id, name, ms, status }) => {
+        const content = contentById.get(id);
+        const outcome =
+            status === 'ok' && content !== undefined
+                ? classifyToolResult(content)
+                : null;
+        return outcome === null
+            ? { name, ms, status }
+            : { name, ms, status, ...outcome };
+    });
+}
+
 /**
  * 한 번의 에이전트 턴을 SSE 스트림으로 실행한다. 클라이언트가 끊으면
  * `agentEventStream`의 `onAbort`가 provider/도구 signal을 중단시키고, 부분
@@ -172,6 +220,8 @@ export function agentTurnStream({
         summary: string;
     }> = [];
     const toolTimings: Array<{
+        /** 도구 호출 id — 결과 원문을 찾아 빈 결과를 표시하는 데만 쓰고, 로그에는 싣지 않는다. */
+        id: string;
         name: string;
         ms: number;
         status: string;
@@ -251,6 +301,7 @@ export function agentTurnStream({
                                     summary: event.summary,
                                 });
                                 toolTimings.push({
+                                    id: event.id,
                                     name: event.name,
                                     ms: event.ms,
                                     status: event.status,
@@ -322,19 +373,24 @@ export function agentTurnStream({
                     throw new AgentTurnError(result.error);
                 }
                 // Log-only grounding check: flags numbers in the final
-                // answer that don't trace back to any tool result this
-                // turn. Never alters the answer and must never throw —
-                // a false positive/negative here is a telemetry gap, not
-                // a reason to fail an otherwise-successful turn.
+                // answer that trace back neither to a tool result this turn
+                // nor to the conversation the model was sent (earlier tool
+                // results, earlier answers, the user's own message) — see
+                // `checkAnswerGrounding`. Never alters the answer and must
+                // never throw — a false positive/negative here is a telemetry
+                // gap, not a reason to fail an otherwise-successful turn.
+                const toolResults = result.intermediate
+                    .filter(m => m.role === 'tool')
+                    .map(m => m.content);
+                let grounding: GroundingCheck | null = null;
                 try {
-                    const toolResults = result.intermediate
-                        .filter(m => m.role === 'tool')
-                        .map(m => m.content);
-                    const ungrounded = findUngroundedNumbers(
+                    grounding = checkAnswerGrounding(
                         result.assistant.content,
-                        toolResults
+                        toolResults,
+                        history,
+                        userMessage
                     );
-                    if (ungrounded.length > 0) {
+                    if (grounding.ungrounded.length > 0) {
                         // Serialize before logging: passing a plain object lets
                         // Node's util.inspect pretty-print it over several lines,
                         // and CloudWatch stores each line as its own event
@@ -345,8 +401,9 @@ export function agentTurnStream({
                         console.warn(
                             JSON.stringify({
                                 tag: '[agent] ungrounded numbers',
-                                count: ungrounded.length,
-                                sample: ungrounded.slice(0, 5),
+                                count: grounding.ungrounded.length,
+                                sample: grounding.ungrounded.slice(0, 5),
+                                fromConversation: grounding.fromConversation,
                                 promptVersion: result.promptVersion,
                             })
                         );
@@ -413,6 +470,10 @@ export function agentTurnStream({
                             },
                         },
                     });
+                const toolCalls = describeToolCalls(
+                    toolTimings,
+                    result.intermediate
+                );
                 console.info(
                     '[Agent]',
                     JSON.stringify({
@@ -422,7 +483,17 @@ export function agentTurnStream({
                         model: effectiveModel,
                         fallbackUsed: providerState.fallbackUsed,
                         steps: result.usage.steps,
-                        toolCalls: toolTimings,
+                        toolCalls,
+                        // 결과가 비었거나 일부만 찬 도구 호출 수 — "데이터 없음"으로 끝난 턴을 세는 데 쓴다.
+                        emptyTools: toolCalls.filter(isEmptyResult).length,
+                        ...(grounding !== null
+                            ? {
+                                  ungroundedNumbers:
+                                      grounding.ungrounded.length,
+                                  numbersFromConversation:
+                                      grounding.fromConversation,
+                              }
+                            : {}),
                         promptVersion: result.promptVersion,
                         toolsetVersion: AGENT_TOOLSET_VERSION,
                         ms: result.usage.ms,
