@@ -54,8 +54,9 @@ function jaccard(left: Set<string>, right: Set<string>): number {
 export function dropDuplicateTitles<T extends NewsCandidate>(
     candidates: readonly T[]
 ): T[] {
-    const kept: { candidate: T; grams: Set<string> | null }[] = [];
-    for (const candidate of candidates) {
+    const kept = candidates.reduce<
+        readonly { candidate: T; grams: Set<string> | null }[]
+    >((acc, candidate) => {
         const normalized = normalizeTitle(candidate.title);
         const grams =
             [...normalized].length >= MIN_TITLE_CHARS_FOR_DUPLICATE
@@ -63,14 +64,14 @@ export function dropDuplicateTitles<T extends NewsCandidate>(
                 : null;
         const duplicate =
             grams !== null &&
-            kept.some(
+            acc.some(
                 other =>
                     other.grams !== null &&
                     jaccard(grams, other.grams) >=
                         NEWS_TITLE_DUPLICATE_THRESHOLD
             );
-        if (!duplicate) kept.push({ candidate, grams });
-    }
+        return duplicate ? acc : [...acc, { candidate, grams }];
+    }, []);
     return kept.map(entry => entry.candidate);
 }
 
@@ -90,14 +91,9 @@ export function selectSnapshotNews<T extends NewsCandidate>(
     limit: number
 ): T[] {
     const unique = dropDuplicateTitles(candidates);
-    const buckets = new Map<number, T[]>();
-    for (const candidate of unique) {
-        const index = Math.max(
-            0,
-            Math.floor((untilMs - candidate.publishedMs) / MS_PER_DAY)
-        );
-        buckets.set(index, [...(buckets.get(index) ?? []), candidate]);
-    }
+    const buckets = Map.groupBy(unique, candidate =>
+        Math.max(0, Math.floor((untilMs - candidate.publishedMs) / MS_PER_DAY))
+    );
     const queues = [...buckets.entries()]
         .toSorted(([a], [b]) => a - b)
         .map(([, queue]) => queue);
