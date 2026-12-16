@@ -124,6 +124,55 @@ interface LoggedToolCall {
     reason?: string;
 }
 
+/**
+ * Log-only grounding check: flags numbers in the final answer that trace back
+ * neither to a tool result this turn nor to the conversation the model was
+ * sent (earlier tool results, earlier answers, the user's own message) — see
+ * `checkAnswerGrounding`. Never alters the answer and never throws — a false
+ * positive/negative here is a telemetry gap, not a reason to fail an
+ * otherwise-successful turn. Returns `null` when the check itself failed.
+ */
+function logAnswerGrounding(
+    answer: string,
+    toolResults: readonly string[],
+    history: readonly AgentMessage[],
+    userMessage: string,
+    promptVersion: string
+): GroundingCheck | null {
+    try {
+        const grounding = checkAnswerGrounding(
+            answer,
+            toolResults,
+            history,
+            userMessage
+        );
+        if (grounding.ungrounded.length > 0) {
+            // Serialize before logging: passing a plain object lets Node's
+            // util.inspect pretty-print it over several lines, and CloudWatch
+            // stores each line as its own event (observed 2026-09-14),
+            // breaking Logs Insights parsing. Same single-JSON shape as
+            // `[Usage]`; `[Agent]` passes a pre-stringified second argument,
+            // which also stays on one line.
+            console.warn(
+                JSON.stringify({
+                    tag: '[agent] ungrounded numbers',
+                    count: grounding.ungrounded.length,
+                    sample: grounding.ungrounded.slice(0, 5),
+                    fromConversation: grounding.fromConversation,
+                    promptVersion,
+                })
+            );
+        }
+        return grounding;
+    } catch (error) {
+        console.error(
+            '[agent] grounding check failed:',
+            redactDbErrorForLog(error)
+        );
+        return null;
+    }
+}
+
 /** 결과가 비었거나 일부만 찬 호출 — 오류 객체(`error_result`)는 빈 결과로 세지 않는다. */
 function isEmptyResult(call: LoggedToolCall): boolean {
     return call.outcome === 'empty' || call.outcome === 'partial';
@@ -372,48 +421,15 @@ export function agentTurnStream({
                         });
                     throw new AgentTurnError(result.error);
                 }
-                // Log-only grounding check: flags numbers in the final
-                // answer that trace back neither to a tool result this turn
-                // nor to the conversation the model was sent (earlier tool
-                // results, earlier answers, the user's own message) — see
-                // `checkAnswerGrounding`. Never alters the answer and must
-                // never throw — a false positive/negative here is a telemetry
-                // gap, not a reason to fail an otherwise-successful turn.
-                const toolResults = result.intermediate
-                    .filter(m => m.role === 'tool')
-                    .map(m => m.content);
-                let grounding: GroundingCheck | null = null;
-                try {
-                    grounding = checkAnswerGrounding(
-                        result.assistant.content,
-                        toolResults,
-                        history,
-                        userMessage
-                    );
-                    if (grounding.ungrounded.length > 0) {
-                        // Serialize before logging: passing a plain object lets
-                        // Node's util.inspect pretty-print it over several lines,
-                        // and CloudWatch stores each line as its own event
-                        // (observed 2026-09-14), breaking Logs Insights parsing.
-                        // Same single-JSON shape as `[Usage]`; `[Agent]` passes a
-                        // pre-stringified second argument, which also stays on
-                        // one line.
-                        console.warn(
-                            JSON.stringify({
-                                tag: '[agent] ungrounded numbers',
-                                count: grounding.ungrounded.length,
-                                sample: grounding.ungrounded.slice(0, 5),
-                                fromConversation: grounding.fromConversation,
-                                promptVersion: result.promptVersion,
-                            })
-                        );
-                    }
-                } catch (error) {
-                    console.error(
-                        '[agent] grounding check failed:',
-                        redactDbErrorForLog(error)
-                    );
-                }
+                const grounding = logAnswerGrounding(
+                    result.assistant.content,
+                    result.intermediate
+                        .filter(m => m.role === 'tool')
+                        .map(m => m.content),
+                    history,
+                    userMessage,
+                    result.promptVersion
+                );
                 // 차트 프레임이 모두 나가고 나서 저장·`done`으로 간다 — 블록은 그 도구 행에 붙는다.
                 const chartsByCall = await charts.settled();
                 const rowsToSave: NewChatMessage[] = [

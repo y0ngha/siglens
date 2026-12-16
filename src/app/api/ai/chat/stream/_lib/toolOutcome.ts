@@ -36,13 +36,21 @@ function childrenOf(value: unknown): readonly unknown[] {
     return isRecord(value) ? Object.values(value) : [];
 }
 
-/** `value` 아래(자기 자신 제외)에 `found: false`인 객체가 있으면 그 `reason`(없으면 `''`), 없으면 `undefined`. */
-function nestedNotFound(value: unknown, depth: number): string | undefined {
+/** 중첩된 `found: false` 객체를 찾았을 때의 결과. 그 객체에 `reason`이 없으면 `reason`도 없다. */
+interface NotFoundHit {
+    reason?: string;
+}
+
+/** `value` 아래(자기 자신 제외)에서 처음 찾은 `found: false` 객체, 없으면 `undefined`. */
+function nestedNotFound(
+    value: unknown,
+    depth: number
+): NotFoundHit | undefined {
     if (depth > MAX_DEPTH) return undefined;
-    return childrenOf(value).reduce<string | undefined>((hit, child) => {
+    return childrenOf(value).reduce<NotFoundHit | undefined>((hit, child) => {
         if (hit !== undefined) return hit;
         if (isRecord(child) && child.found === false)
-            return stringReason(child.reason) ?? '';
+            return { reason: stringReason(child.reason) };
         return nestedNotFound(child, depth + 1);
     }, undefined);
 }
@@ -84,7 +92,7 @@ export function classifyToolResult(content: string): ToolOutcome | null {
         return { outcome: 'empty', reason: 'no_results' };
 
     const nested = nestedNotFound(parsed, 1);
-    if (nested !== undefined) return withReason('partial', nested);
+    if (nested !== undefined) return withReason('partial', nested.reason);
 
     return null;
 }
