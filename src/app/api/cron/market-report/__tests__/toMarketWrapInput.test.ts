@@ -689,6 +689,12 @@ describe('toWrapSectorFlow: 섹터 흐름', () => {
         expect(toWrapSectorFlow([], [])).toBeUndefined();
     });
 
+    it('섹터 표가 비면 미국 마감 입력에 흐름 필드를 두지 않는다', () => {
+        expect(
+            toMarketWrapInput({ ...buildUsCloseSnapshot(), sectors: [] })
+        ).not.toHaveProperty('sectorFlow');
+    });
+
     it('미국 마감 입력은 대시보드 묶음으로 센 흐름을 싣는다', () => {
         expect(toMarketWrapInput(buildUsCloseSnapshot()).sectorFlow).toEqual({
             advancing: 1,

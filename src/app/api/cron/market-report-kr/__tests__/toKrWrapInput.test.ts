@@ -36,6 +36,12 @@ describe('toKrMarketWrapInput', () => {
         });
     });
 
+    it('섹터 표가 비면 한국 마감 입력에 흐름 필드를 두지 않는다', () => {
+        expect(
+            toKrMarketWrapInput({ ...buildKrCloseSnapshot(), sectors: [] })
+        ).not.toHaveProperty('sectorFlow');
+    });
+
     it('시장을 kr로 표시하고 날짜는 한글 라벨로 옮긴다', () => {
         const input = toKrMarketWrapInput(buildKrCloseSnapshot());
 
