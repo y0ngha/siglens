@@ -1,6 +1,7 @@
 const mocks = vi.hoisted(() => ({
     loadMonthArticlesStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    shortenRevalidateForMissingPage: vi.fn(),
 }));
 
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
@@ -9,6 +10,7 @@ vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
         mocks.shortenRevalidateForRuntimeDegrade,
+    shortenRevalidateForMissingPage: mocks.shortenRevalidateForMissingPage,
 }));
 vi.mock('next/navigation', () => ({
     notFound: vi.fn(() => {
@@ -162,6 +164,8 @@ describe.each(CASES)('월별 보관함 라우트: $market', testCase => {
 
         expect(result).toBeInstanceOf(Error);
         expect(isValidElement(result)).toBe(false);
+        // 새 달의 첫 글이 나온 뒤에도 엣지에 404가 남지 않게 짧은 수명을 건다.
+        expect(mocks.shortenRevalidateForMissingPage).toHaveBeenCalled();
     });
 
     it('연·월·시장으로 그 달의 글을 읽는다', async () => {

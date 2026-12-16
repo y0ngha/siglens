@@ -28,6 +28,7 @@ vi.mock('next/cache', () => ({
 }));
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    shortenRevalidateForMissingPage: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({
     notFound: vi.fn(() => {
