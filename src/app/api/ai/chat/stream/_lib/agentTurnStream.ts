@@ -125,12 +125,10 @@ interface LoggedToolCall {
 }
 
 /**
- * Log-only grounding check: flags numbers in the final answer that trace back
- * neither to a tool result this turn nor to the conversation the model was
- * sent (earlier tool results, earlier answers, the user's own message) — see
- * `checkAnswerGrounding`. Never alters the answer and never throws — a false
- * positive/negative here is a telemetry gap, not a reason to fail an
- * otherwise-successful turn. Returns `null` when the check itself failed.
+ * 로그 전용 근거 검사: 최종 답변의 숫자 중 이번 턴 도구 결과에도, 모델이 받은 대화(이전 턴 도구 결과·답변,
+ * 이번 사용자 메시지)에도 없는 숫자를 경고로 남긴다({@link checkAnswerGrounding}). 답변은 바꾸지 않고 절대
+ * 던지지 않는다 — 여기서 오탐·누락이 나도 텔레메트리 공백일 뿐, 성공한 턴을 실패시킬 이유가 아니다.
+ * 검사 자체가 실패하면 `null`.
  */
 function logAnswerGrounding(
     answer: string,
@@ -147,12 +145,9 @@ function logAnswerGrounding(
             userMessage
         );
         if (grounding.ungrounded.length > 0) {
-            // Serialize before logging: passing a plain object lets Node's
-            // util.inspect pretty-print it over several lines, and CloudWatch
-            // stores each line as its own event (observed 2026-09-14),
-            // breaking Logs Insights parsing. Same single-JSON shape as
-            // `[Usage]`; `[Agent]` passes a pre-stringified second argument,
-            // which also stays on one line.
+            // 객체를 그대로 넘기면 Node의 util.inspect가 여러 줄로 찍고, CloudWatch는 줄마다 이벤트를 따로
+            // 저장해 Logs Insights 파싱이 깨진다. 그래서 `[Usage]`처럼 JSON 한 줄로 직렬화해 남긴다
+            // (`[Agent]`도 미리 문자열로 만든 두 번째 인자를 넘겨 한 줄을 지킨다).
             console.warn(
                 JSON.stringify({
                     tag: '[agent] ungrounded numbers',
