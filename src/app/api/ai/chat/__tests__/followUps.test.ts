@@ -22,6 +22,15 @@ describe('createFollowUpTextFilter', () => {
         ]);
     });
 
+    it('완성된 줄과 같은 조각에 온 다음 줄의 마커 앞부분은 보류한다', () => {
+        expect(run(['첫 줄\n끝 [[fol'])).toEqual(['첫 줄\n끝 ']);
+        expect(run(['첫 줄\n', '끝 [[fol', 'lowups]] A'])).toEqual([
+            '첫 줄\n',
+            '끝 ',
+            '',
+        ]);
+    });
+
     it('마커 줄은 쪼개져 와도 한 글자도 내보내지 않는다', () => {
         const out = run(['본문.\n', '[', '[foll', 'owups]] A', ' | B']).join(
             ''

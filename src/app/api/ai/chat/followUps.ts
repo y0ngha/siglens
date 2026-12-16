@@ -59,11 +59,7 @@ function partialMarkerStart(lower: string): number {
         { length: lower.length - from },
         (_, i) => from + i
     );
-    return (
-        candidates.find(
-            at => lower.charAt(at) === '[' && MARKER.startsWith(lower.slice(at))
-        ) ?? -1
-    );
+    return candidates.find(at => MARKER.startsWith(lower.slice(at))) ?? -1;
 }
 
 /** 쓰는 중인 줄에서 지금 보여 줘도 되는 길이. 줄 전체를 보류하면 -1. */
