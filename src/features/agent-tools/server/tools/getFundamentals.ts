@@ -588,7 +588,8 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
             : getAnalystViews(symbol, { detail: 'lite' }),
         // The financials tab's own cached quarterly balance rows (Redis `financials:balance:<SYM>:quarter`,
         // shared with that tab) — no extra endpoint. Both the FMP (US) and the Yahoo (KR) providers sit
-        // behind the same `CachedFinancialStatementsProvider`, so the key is the same for a Korean stock. Enrichment: a failure leaves `balanceSheet` null.
+        // behind the same `CachedFinancialStatementsProvider`, so the key is the same for a Korean stock.
+        // Enrichment: a failure leaves `balanceSheet` null.
         Promise.resolve().then(() =>
             getFinancialStatementsProvider(symbol).getBalanceSheets(
                 symbol,
