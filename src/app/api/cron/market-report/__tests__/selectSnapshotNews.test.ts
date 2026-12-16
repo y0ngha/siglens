@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MS_PER_HOUR } from '@/shared/config/time';
 import {
+    NEWS_PER_CATEGORY_SOFT_CAP,
     NEWS_PER_OUTLET_SOFT_CAP,
     dropDuplicateTitles,
     selectSnapshotNews,
@@ -46,6 +47,15 @@ describe('dropDuplicateTitles', () => {
         ]);
 
         expect(kept).toHaveLength(2);
+    });
+
+    it('글자가 딱 하한(10자)인 제목도 같은 소식이면 지운다', () => {
+        const kept = dropDuplicateTitles([
+            candidate('코스피외국인매도마감', 1),
+            candidate('코스피 외국인 매도 마감', 2, { outlet: '연합뉴스' }),
+        ]);
+
+        expect(kept.map(item => item.title)).toEqual(['코스피외국인매도마감']);
     });
 });
 
@@ -106,6 +116,29 @@ describe('selectSnapshotNews', () => {
         ]);
     });
 
+    it('한 매체가 상한까지 차면 다음 차례는 다른 매체 기사다', () => {
+        const reuters = Array.from({ length: 8 }, (_, i) =>
+            candidate(`로이터 ${i}`, i * 0.1)
+        );
+        const others = [
+            candidate('블룸버그 기사 제목 연준 발언 정리', 2, {
+                outlet: 'Bloomberg',
+            }),
+            candidate('CNBC 기사 제목 빅테크 실적 정리', 3, { outlet: 'CNBC' }),
+        ];
+
+        const picked = selectSnapshotNews(
+            [...reuters, ...others],
+            UNTIL_MS,
+            NEWS_PER_OUTLET_SOFT_CAP + 1
+        );
+
+        expect(picked).toEqual([
+            ...reuters.slice(0, NEWS_PER_OUTLET_SOFT_CAP),
+            others[0],
+        ]);
+    });
+
     it('한 분류가 상한을 넘기면 다른 분류 기사를 먼저 싣는다', () => {
         const earnings = Array.from({ length: 10 }, (_, i) =>
             candidate(`실적 ${i}`, i * 0.1, {
@@ -125,6 +158,48 @@ describe('selectSnapshotNews', () => {
         );
 
         expect(picked.map(item => item.title)).toContain(regulation.title);
+    });
+
+    it('분류가 없는 기사는 분류 상한을 받지 않는다', () => {
+        const uncategorized = Array.from(
+            { length: NEWS_PER_CATEGORY_SOFT_CAP + 1 },
+            (_, i) =>
+                candidate(`분류 없음 ${i}`, i * 0.1, {
+                    outlet: `매체${i}`,
+                    category: null,
+                })
+        );
+        const macro = candidate('거시 지표 발표 기사 제목 정리 요약', 5, {
+            outlet: '매체M',
+        });
+
+        const picked = selectSnapshotNews(
+            [...uncategorized, macro],
+            UNTIL_MS,
+            NEWS_PER_CATEGORY_SOFT_CAP + 1
+        );
+
+        expect(picked).toEqual(uncategorized);
+    });
+
+    it('고를 자리가 구간 수보다 적으면 최신 구간부터 채운다', () => {
+        const today = candidate('오늘 연준 발언 기사 제목 정리', 1, {
+            outlet: '매체A',
+        });
+        const yesterday = candidate('어제 고용 지표 기사 제목 정리', 25, {
+            outlet: '매체B',
+        });
+        const twoDaysAgo = candidate('그제 유가 급등 기사 제목 정리', 49, {
+            outlet: '매체C',
+        });
+
+        const picked = selectSnapshotNews(
+            [today, yesterday, twoDaysAgo],
+            UNTIL_MS,
+            2
+        );
+
+        expect(picked).toEqual([today, yesterday]);
     });
 
     it('상한 안에서 다 못 채우면 남은 기사를 최신순으로 채운다', () => {

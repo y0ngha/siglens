@@ -214,6 +214,19 @@ describe('toSnapshotUsOvernightFromQuotes', () => {
         expect(overnight?.rows.map(row => row.symbol)).toEqual(['GSPC']);
     });
 
+    it('가격이 0 이하인 시세(잘못 받은 값)는 그 지수를 뺀다', () => {
+        const overnight = toSnapshotUsOvernightFromQuotes(
+            new Map([
+                ['^GSPC', quote('^GSPC', 0.5)],
+                ['^IXIC', { ...quote('^IXIC', 0.5), price: 0 }],
+                ['^DJI', { ...quote('^DJI', 0.5), price: -1 }],
+            ]),
+            '2026-12-11'
+        );
+
+        expect(overnight?.rows.map(row => row.symbol)).toEqual(['GSPC']);
+    });
+
     it('쓸 수 있는 지수가 하나도 없으면 null이다', () => {
         expect(
             toSnapshotUsOvernightFromQuotes(
