@@ -457,7 +457,7 @@ function isUsOvernight(value: unknown): boolean {
         (isPlainRecord(value) &&
             typeof value.sessionDate === 'string' &&
             typeof value.title === 'string' &&
-            typeof value.path === 'string' &&
+            (typeof value.path === 'string' || value.path === null) &&
             isKrQuoteRows(value.rows))
     );
 }

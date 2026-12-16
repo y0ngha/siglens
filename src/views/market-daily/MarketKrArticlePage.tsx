@@ -223,14 +223,16 @@ export async function MarketKrArticlePage({
                             rows={usOvernight.rows}
                             locale={locale}
                         />
-                        <Link
-                            href={usOvernight.path}
-                            prefetch={false}
-                            className={cn(LINK_ACTION, 'mt-3 inline-block')}
-                        >
-                            {t('usOvernightLink')}{' '}
-                            <span aria-hidden="true">→</span>
-                        </Link>
+                        {usOvernight.path !== null && (
+                            <Link
+                                href={usOvernight.path}
+                                prefetch={false}
+                                className={cn(LINK_ACTION, 'mt-3 inline-block')}
+                            >
+                                {t('usOvernightLink')}{' '}
+                                <span aria-hidden="true">→</span>
+                            </Link>
+                        )}
                     </Section>
                 )}
 
