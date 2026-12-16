@@ -4,7 +4,11 @@ import {
     buildUsCloseSnapshotV3,
 } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import ko from '../../../../../../messages/ko.json';
-import { dateLabelOf, toMarketWrapInput } from '../toMarketWrapInput';
+import {
+    dateLabelOf,
+    toMarketWrapInput,
+    toWrapSectorFlow,
+} from '../toMarketWrapInput';
 
 describe('dateLabelOf', () => {
     it('0을 채우지 않는다', () => {
@@ -635,5 +639,73 @@ describe('toMarketWrapInput: 실적 결과·발언 요지', () => {
         function snapshot0Id(): string {
             return buildUsCloseSnapshotV3().news[0].id;
         }
+    });
+});
+
+describe('toWrapSectorFlow: 섹터 흐름', () => {
+    const row = (symbol: string, nameKo: string, changePct: number) => ({
+        symbol,
+        nameKo,
+        price: 100,
+        changePct,
+        asOf: null,
+    });
+
+    it('표에 보이는 값으로 오르내린 수를 세고, 마켓 페이지 묶음의 평균을 표에 있는 구성원으로만 낸다', () => {
+        expect(
+            toWrapSectorFlow(
+                [
+                    row('XLK', '기술', 1.2),
+                    row('XLF', '금융', -0.4),
+                    row('XLE', '에너지', 0.001),
+                    row('XLV', '헬스케어', -1),
+                ],
+                [
+                    { label: '성장', symbols: ['XLK', 'XLC', 'XLF'] },
+                    { label: '경기민감', symbols: ['XLE', 'XLI'] },
+                    { label: '방어', symbols: ['XLP', 'XLU'] },
+                ]
+            )
+        ).toEqual({
+            advancing: 1,
+            declining: 2,
+            unchanged: 1,
+            groups: [
+                {
+                    label: '성장',
+                    members: ['기술', '금융'],
+                    averageChangePct: '+0.40%',
+                },
+                {
+                    label: '경기민감',
+                    members: ['에너지'],
+                    averageChangePct: '0.00%',
+                },
+            ],
+        });
+    });
+
+    it('표가 비면 흐름을 싣지 않는다', () => {
+        expect(toWrapSectorFlow([], [])).toBeUndefined();
+    });
+
+    it('미국 마감 입력은 대시보드 묶음으로 센 흐름을 싣는다', () => {
+        expect(toMarketWrapInput(buildUsCloseSnapshot()).sectorFlow).toEqual({
+            advancing: 1,
+            declining: 2,
+            unchanged: 0,
+            groups: [
+                {
+                    label: '성장',
+                    members: ['기술', '금융'],
+                    averageChangePct: '+0.06%',
+                },
+                {
+                    label: '경기민감',
+                    members: ['에너지'],
+                    averageChangePct: '-0.91%',
+                },
+            ],
+        });
     });
 });

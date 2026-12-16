@@ -16,6 +16,26 @@ describe('toKrMarketWrapInput', () => {
         ).toEqual([]);
     });
 
+    it('섹터 흐름은 한국 마켓 페이지 묶음으로 센다', () => {
+        expect(toKrMarketWrapInput(buildKrCloseSnapshot()).sectorFlow).toEqual({
+            advancing: 2,
+            declining: 1,
+            unchanged: 0,
+            groups: [
+                {
+                    label: '성장/기술',
+                    members: ['반도체', '2차전지'],
+                    averageChangePct: '+1.13%',
+                },
+                {
+                    label: '경기/방어',
+                    members: ['은행'],
+                    averageChangePct: '-0.62%',
+                },
+            ],
+        });
+    });
+
     it('시장을 kr로 표시하고 날짜는 한글 라벨로 옮긴다', () => {
         const input = toKrMarketWrapInput(buildKrCloseSnapshot());
 
