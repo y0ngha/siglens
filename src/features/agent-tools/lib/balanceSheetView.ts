@@ -29,7 +29,7 @@ export interface BalanceSheetView {
 }
 
 /**
- * 가장 최근 분기 행(provider는 최신순으로 준다)을 `BalanceSheetView`로 만든다. 행이 없거나 다섯 금액이 모두
+ * 가장 최근 분기 행(provider는 최신순으로 준다)을 `BalanceSheetView`로 만든다. 행이 없거나 여섯 금액이 모두
  * null이면 `null` — 그 결과에서는 SIGLENS가 잔고를 모른다(`FUNDAMENTALS_RESULT_NOTES.balanceSheetUnknown`).
  */
 export function latestBalanceSheet(
