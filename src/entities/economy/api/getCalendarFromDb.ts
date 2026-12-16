@@ -65,7 +65,7 @@ function calendarReaderFor(
         // 캐시 **안에서** 해석한다. 밖에서 하면 한 블롭이 로케일마다 다른
         // 값을 내야 해서 먼저 생성된 로케일이 전 로케일에 굳는다.
         (anchorEt: string): Promise<EconomicCalendarEventWithAnalysis[]> =>
-            readCalendarRows(anchorEt, country, locale),
+            getCalendarFromDbUncached(anchorEt, country, locale),
         ['economy-calendar-db', country, ...keyPart],
         {
             revalidate: ECONOMY_CALENDAR_REVALIDATE_SECONDS,
@@ -76,8 +76,17 @@ function calendarReaderFor(
     return reader;
 }
 
-/** 캘린더 창을 DB에서 읽고 로케일로 해석한다 — 캐시 래퍼와 캐시 없는 읽기가 같이 쓴다. */
-async function readCalendarRows(
+/**
+ * {@link getCalendarFromDb}와 같은 창을 캐시 없이 DB에서 바로 읽는다.
+ *
+ * 캐시 없이 바로 부르는 곳은 시황 크론뿐이다. 캐시 래퍼는 24시간 `revalidate`에 태그 무효화로 갱신되는데,
+ * `revalidateTag(tag, 'max')`는 stale-while-revalidate라 무효화 직후 첫 읽기가
+ * 묵은 블롭을 받는다. 그러면 방금 적재한 실제치가 글에 빠진다. 크론은 동적 라우트라
+ * 매번 읽어도 된다. 실패는 호출부(`optional`)가 빠진 데이터로 기록하도록 던진다.
+ *
+ * 캐시 래퍼(`getCalendarFromDb`)도 캐시 안에서 이 함수로 읽는다.
+ */
+export async function getCalendarFromDbUncached(
     anchorEt: string,
     country: CalendarCountry,
     locale: Locale
@@ -166,19 +175,3 @@ export const getCalendarFromDb = cache(
         }
     }
 );
-
-/**
- * {@link getCalendarFromDb}와 같은 창을 캐시 없이 DB에서 바로 읽는다.
- *
- * 시황 크론 전용이다. 캐시 래퍼는 24시간 `revalidate`에 태그 무효화로 갱신되는데,
- * `revalidateTag(tag, 'max')`는 stale-while-revalidate라 무효화 직후 첫 읽기가
- * 묵은 블롭을 받는다. 그러면 방금 적재한 실제치가 글에 빠진다. 크론은 동적 라우트라
- * 매번 읽어도 된다. 실패는 호출부(`optional`)가 빠진 데이터로 기록하도록 던진다.
- */
-export function getCalendarFromDbUncached(
-    anchorEt: string,
-    country: CalendarCountry,
-    locale: Locale
-): Promise<EconomicCalendarEventWithAnalysis[]> {
-    return readCalendarRows(anchorEt, country, locale);
-}

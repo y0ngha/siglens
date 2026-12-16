@@ -255,6 +255,9 @@ export async function loadEarningsOutcomes(
             };
         })
     );
+    // 거르기는 자른 뒤에 한다: 전 거래일 행이 장후인지는 종목마다 Yahoo 힌트와 시세를 읽어야 알 수 있어(`resolveTiming`),
+    // 자르기 전에 거르면 후보 전체(`EARNINGS_OUTCOME_CANDIDATE_LIMIT * 2`)만큼 읽는다. 그 대신 상위 N 안의 전 거래일 장전·장중
+    // 행 자리는 비고, 다음 순위 종목으로 채우지 않는다.
     const top = resolved.filter(base =>
         belongsToArticle(base, mode, latestDate)
     );

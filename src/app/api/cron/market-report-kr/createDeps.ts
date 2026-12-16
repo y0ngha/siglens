@@ -102,32 +102,33 @@ export function createKrMarketReportDeps(
             logLabel: 'market-report-kr',
         });
     // 지수 시세는 한 건이라도 던지면 통째로 실패시킨다. 지수 행이 빠진 간밤 표는 싣지 않는다(호출부가 `missing`에 적는다).
-    const readQuotes = (symbols: readonly string[]) =>
+    // `recover`를 넘기면 던진 시세만 그 값(`null`)으로 바꿔 그 행만 뺀다.
+    const readQuotes = (
+        symbols: readonly string[],
+        recover?: (symbol: string, error: unknown) => null
+    ) =>
         Promise.all(
-            symbols.map(
-                async symbol =>
-                    [symbol, await provider.getQuote(symbol)] as const
-            )
+            symbols.map(async symbol => {
+                const quote = provider.getQuote(symbol);
+                return [
+                    symbol,
+                    await (recover === undefined
+                        ? quote
+                        : quote.catch((error: unknown) =>
+                              recover(symbol, error)
+                          )),
+                ] as const;
+            })
         );
     // 반도체 지수·한국 ETF·반도체 종목 시세. 보조 시세 하나가 던져도 간밤 미국 장 맥락 전체가 빠지지 않게, 그 행만 뺀다.
     const readRelatedQuotes = () =>
-        Promise.all(
-            OVERNIGHT_RELATED_PROVIDER_SYMBOLS.map(
-                async symbol =>
-                    [
-                        symbol,
-                        await provider
-                            .getQuote(symbol)
-                            .catch((error: unknown) => {
-                                console.warn(
-                                    `[market-report-kr] overnight quote ${symbol} failed:`,
-                                    redactDbErrorForLog(error)
-                                );
-                                return null;
-                            }),
-                    ] as const
-            )
-        );
+        readQuotes(OVERNIGHT_RELATED_PROVIDER_SYMBOLS, (symbol, error) => {
+            console.warn(
+                `[market-report-kr] overnight quote ${symbol} failed:`,
+                redactDbErrorForLog(error)
+            );
+            return null;
+        });
     // 직전 미국 장 마감 글이 있으면 그 표 값을 쓰고(미국 글과 숫자가 같다), 없으면 지수 시세에서 바로 만든다. 반도체 지수·한국
     // ETF·반도체 종목은 미국 글 표에 없어 늘 시세에서 읽는다.
     const readUsOvernight = async (sessionDate: string) => {
