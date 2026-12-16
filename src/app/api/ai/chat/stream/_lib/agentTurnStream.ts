@@ -1,5 +1,5 @@
 import {
-    findUngroundedNumbers,
+    type AgentMessage,
     runAgentTurn,
     splitAgentFollowUps,
     type Tier,
@@ -36,9 +36,15 @@ import { isGuestChatLogActive } from '@/shared/api/guestChatLogEnabled';
 import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
+import { checkAnswerGrounding, type GroundingCheck } from './groundingCheck';
 import { persistedStatusFor } from './persistedStatus';
 import { isConversationGone, type ReadyTurn } from './prepareTurn';
 import { recordGuestChatTurn } from './recordGuestChatTurn';
+import {
+    countOutcome,
+    describeToolCalls,
+    type ToolTiming,
+} from './toolCallLog';
 import { createTurnCharts } from './turnCharts';
 import type { TurnSlot } from './turnSlots';
 
@@ -114,6 +120,50 @@ export interface AgentTurnStreamParams {
 }
 
 /**
+ * 로그 전용 근거 검사: 최종 답변의 숫자 중 이번 턴 도구 결과에도, 모델이 받은 대화(이전 턴 도구 결과·답변,
+ * 이번 사용자 메시지)에도 없는 숫자를 경고로 남긴다({@link checkAnswerGrounding}). 답변은 바꾸지 않고 절대
+ * 던지지 않는다 — 여기서 오탐·누락이 나도 텔레메트리 공백일 뿐, 성공한 턴을 실패시킬 이유가 아니다.
+ * 검사 자체가 실패하면 `null`.
+ */
+function logAnswerGrounding(
+    answer: string,
+    toolResults: readonly string[],
+    history: readonly AgentMessage[],
+    userMessage: string,
+    promptVersion: string
+): GroundingCheck | null {
+    try {
+        const grounding = checkAnswerGrounding(
+            answer,
+            toolResults,
+            history,
+            userMessage
+        );
+        if (grounding.ungrounded.length > 0) {
+            // 객체를 그대로 넘기면 Node의 util.inspect가 여러 줄로 찍고, CloudWatch는 줄마다 이벤트를 따로
+            // 저장해 Logs Insights 파싱이 깨진다. 그래서 `[Usage]`처럼 JSON 한 줄로 직렬화해 남긴다
+            // (`[Agent]`도 미리 문자열로 만든 두 번째 인자를 넘겨 한 줄을 지킨다).
+            console.warn(
+                JSON.stringify({
+                    tag: '[agent] ungrounded numbers',
+                    count: grounding.ungrounded.length,
+                    sample: grounding.ungrounded.slice(0, 5),
+                    fromConversation: grounding.fromConversation,
+                    promptVersion,
+                })
+            );
+        }
+        return grounding;
+    } catch (error) {
+        console.error(
+            '[agent] grounding check failed:',
+            redactDbErrorForLog(error)
+        );
+        return null;
+    }
+}
+
+/**
  * 한 번의 에이전트 턴을 SSE 스트림으로 실행한다. 클라이언트가 끊으면
  * `agentEventStream`의 `onAbort`가 provider/도구 signal을 중단시키고, 부분
  * 답변은 저장한 뒤 `release`가 불린다.
@@ -171,11 +221,7 @@ export function agentTurnStream({
         ms: number;
         summary: string;
     }> = [];
-    const toolTimings: Array<{
-        name: string;
-        ms: number;
-        status: string;
-    }> = [];
+    const toolTimings: ToolTiming[] = [];
     // Shared across every provider call this turn makes; the router flips
     // `fallbackUsed` if/when DeepSeek fails and the fallback model answers instead.
     const providerState: AgentProviderState = { fallbackUsed: false };
@@ -251,6 +297,7 @@ export function agentTurnStream({
                                     summary: event.summary,
                                 });
                                 toolTimings.push({
+                                    id: event.id,
                                     name: event.name,
                                     ms: event.ms,
                                     status: event.status,
@@ -321,42 +368,15 @@ export function agentTurnStream({
                         });
                     throw new AgentTurnError(result.error);
                 }
-                // Log-only grounding check: flags numbers in the final
-                // answer that don't trace back to any tool result this
-                // turn. Never alters the answer and must never throw —
-                // a false positive/negative here is a telemetry gap, not
-                // a reason to fail an otherwise-successful turn.
-                try {
-                    const toolResults = result.intermediate
+                const grounding = logAnswerGrounding(
+                    result.assistant.content,
+                    result.intermediate
                         .filter(m => m.role === 'tool')
-                        .map(m => m.content);
-                    const ungrounded = findUngroundedNumbers(
-                        result.assistant.content,
-                        toolResults
-                    );
-                    if (ungrounded.length > 0) {
-                        // Serialize before logging: passing a plain object lets
-                        // Node's util.inspect pretty-print it over several lines,
-                        // and CloudWatch stores each line as its own event
-                        // (observed 2026-09-14), breaking Logs Insights parsing.
-                        // Same single-JSON shape as `[Usage]`; `[Agent]` passes a
-                        // pre-stringified second argument, which also stays on
-                        // one line.
-                        console.warn(
-                            JSON.stringify({
-                                tag: '[agent] ungrounded numbers',
-                                count: ungrounded.length,
-                                sample: ungrounded.slice(0, 5),
-                                promptVersion: result.promptVersion,
-                            })
-                        );
-                    }
-                } catch (error) {
-                    console.error(
-                        '[agent] grounding check failed:',
-                        redactDbErrorForLog(error)
-                    );
-                }
+                        .map(m => m.content),
+                    history,
+                    userMessage,
+                    result.promptVersion
+                );
                 // 차트 프레임이 모두 나가고 나서 저장·`done`으로 간다 — 블록은 그 도구 행에 붙는다.
                 const chartsByCall = await charts.settled();
                 const rowsToSave: NewChatMessage[] = [
@@ -413,6 +433,10 @@ export function agentTurnStream({
                             },
                         },
                     });
+                const toolCalls = describeToolCalls(
+                    toolTimings,
+                    result.intermediate
+                );
                 console.info(
                     '[Agent]',
                     JSON.stringify({
@@ -422,7 +446,18 @@ export function agentTurnStream({
                         model: effectiveModel,
                         fallbackUsed: providerState.fallbackUsed,
                         steps: result.usage.steps,
-                        toolCalls: toolTimings,
+                        toolCalls,
+                        // 결과가 비었거나 일부만 찬 도구 호출 수 — "데이터 없음"으로 끝난 턴을 센다.
+                        emptyTools: countOutcome(toolCalls, 'empty'),
+                        partialTools: countOutcome(toolCalls, 'partial'),
+                        ...(grounding !== null
+                            ? {
+                                  ungroundedNumbers:
+                                      grounding.ungrounded.length,
+                                  numbersFromConversation:
+                                      grounding.fromConversation,
+                              }
+                            : {}),
                         promptVersion: result.promptVersion,
                         toolsetVersion: AGENT_TOOLSET_VERSION,
                         ms: result.usage.ms,
