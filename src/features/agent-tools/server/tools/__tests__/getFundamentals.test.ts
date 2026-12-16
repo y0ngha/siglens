@@ -7,6 +7,7 @@ const {
     assetInfo,
     sessionSpecFor,
     getIncomeStatements,
+    getBalanceSheets,
     getCachedBars,
     listReportedEarningsDates,
     findListedShares,
@@ -26,6 +27,7 @@ const {
     assetInfo: vi.fn(),
     sessionSpecFor: vi.fn(),
     getIncomeStatements: vi.fn(),
+    getBalanceSheets: vi.fn(),
     getCachedBars: vi.fn(),
     listReportedEarningsDates: vi.fn(),
     findListedShares: vi.fn(),
@@ -82,7 +84,10 @@ vi.mock('@/entities/earnings-report/api', () => ({
     listReportedEarningsDates,
 }));
 vi.mock('@/shared/api/fmp/getFinancialStatementsProvider', () => ({
-    getFinancialStatementsProvider: () => ({ getIncomeStatements }),
+    getFinancialStatementsProvider: () => ({
+        getIncomeStatements,
+        getBalanceSheets,
+    }),
 }));
 vi.mock('@/entities/bars/server/barsDataCache', () => ({
     getCachedBarsWithIndicators: getCachedBars,
@@ -109,6 +114,7 @@ vi.mock('@/entities/index-history/server/indexMembership', () => ({
     loadIndexMemberships,
 }));
 
+import type { BalanceSheetRow } from '@y0ngha/siglens-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResolvedNextEarnings } from '@/entities/analyst-views/lib/resolveNextEarnings';
 import { providerKrValuation } from '@/entities/kr-valuation/lib/computeKrValuation';
@@ -127,6 +133,22 @@ import {
     FMP_FUNDAMENTAL_CACHE_TTL_SECONDS,
     SECONDS_PER_HOUR,
 } from '@/shared/config/time';
+
+const BALANCE_ROW: BalanceSheetRow = {
+    fiscalYear: '2026',
+    period: 'Q3',
+    date: '2026-09-27',
+    reportedCurrency: 'USD',
+    totalAssets: 360_000_000_000,
+    totalCurrentAssets: 150_000_000_000,
+    totalLiabilities: 290_000_000_000,
+    totalCurrentLiabilities: 140_000_000_000,
+    cashAndShortTermInvestments: 65_000_000_000,
+    totalDebt: 100_000_000_000,
+    netDebt: 35_000_000_000,
+    totalStockholdersEquity: 70_000_000_000,
+    currentRatio: 1.07,
+};
 
 const ctx = {
     userId: 'u',
@@ -206,6 +228,7 @@ describe('getFundamentalsTool', () => {
         getQuote.mockResolvedValue({ price: 200, changesPercentage: 1 });
         assetInfo.mockResolvedValue(null);
         getIncomeStatements.mockResolvedValue([]);
+        getBalanceSheets.mockResolvedValue([BALANCE_ROW]);
         getCachedBars.mockResolvedValue({ bars: [], indicators: {} });
         listReportedEarningsDates.mockResolvedValue([]);
         findListedShares.mockResolvedValue(null);
@@ -664,8 +687,8 @@ describe('getFundamentalsTool', () => {
             expect(r.earningsReactions).toHaveLength(8);
             expect(JSON.stringify(r)).toContain('annualReported');
             expect(JSON.stringify(r)).toContain('"basis"');
-            // Pinned to the measured worst case (4,053 with the `peUntrusted` note), not to `cap - n`: a cap change must not loosen it.
-            expect(JSON.stringify(r).length).toBeLessThan(4_150);
+            // Pinned to the measured worst case (4,053 with the `peUntrusted` note; 4,320 since `balanceSheet` joined on 2026-12-16), not to `cap - n`: a cap change must not loosen it.
+            expect(JSON.stringify(r).length).toBeLessThan(4_420);
         });
 
         it('미국 종목은 상장주식수 조회도 DART 기준도 새 필드도 없다', async () => {
@@ -1574,8 +1597,8 @@ describe('getFundamentalsTool', () => {
         expect(tally.up).toBeGreaterThan(0);
         expect(tally.down).toBeGreaterThan(0);
         // The own cap, with room to spare: the tally pushed this worst case past the 4,000 default.
-        // Pinned to the measured worst case (4,026), not to `cap - n`: a cap change must not loosen it.
-        expect(JSON.stringify(r).length).toBeLessThan(4_100);
+        // Pinned to the measured worst case (4,026; 4,293 with `balanceSheet`, 2026-12-16), not to `cap - n`: a cap change must not loosen it.
+        expect(JSON.stringify(r).length).toBeLessThan(4_400);
         expect(JSON.stringify(r)).toContain('earningsSession');
     });
 
@@ -1672,6 +1695,7 @@ describe('getFundamentalsTool dividends wiring', () => {
         getQuote.mockResolvedValue({ price: 200, changesPercentage: 1 });
         assetInfo.mockResolvedValue(null);
         getIncomeStatements.mockResolvedValue([]);
+        getBalanceSheets.mockResolvedValue([BALANCE_ROW]);
         getCachedBars.mockResolvedValue({ bars: [], indicators: {} });
         listReportedEarningsDates.mockResolvedValue([]);
         sessionSpecFor.mockReturnValue({
@@ -1957,6 +1981,7 @@ describe('getFundamentalsTool - Yahoo 애널리스트 보강', () => {
         getQuote.mockResolvedValue({ price: 200, changesPercentage: 1 });
         assetInfo.mockResolvedValue(null);
         getIncomeStatements.mockResolvedValue([]);
+        getBalanceSheets.mockResolvedValue([BALANCE_ROW]);
         getCachedBars.mockResolvedValue({ bars: [], indicators: {} });
         listReportedEarningsDates.mockResolvedValue([]);
         findListedShares.mockResolvedValue(null);
@@ -2632,6 +2657,7 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
         getQuote.mockResolvedValue({ price: 200, changesPercentage: 1 });
         assetInfo.mockResolvedValue(null);
         getIncomeStatements.mockResolvedValue([]);
+        getBalanceSheets.mockResolvedValue([BALANCE_ROW]);
         getCachedBars.mockResolvedValue({ bars: [], indicators: {} });
         listReportedEarningsDates.mockResolvedValue([]);
         findListedShares.mockResolvedValue(null);
@@ -2877,6 +2903,45 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
         });
     });
 
+    describe('balanceSheet / balanceSheetUnknown', () => {
+        it('the latest quarterly balance sheet answers cash on hand, debt and net cash in its own currency', async () => {
+            const r = (await run()) as { balanceSheet?: unknown };
+            expect(getBalanceSheets).toHaveBeenCalledWith('AAPL', 'quarter', 1);
+            expect(r.balanceSheet).toEqual({
+                periodEnd: '2026-09-27',
+                fiscalYear: '2026',
+                period: 'Q3',
+                currency: 'USD',
+                cashAndShortTermInvestments: 65_000_000_000,
+                totalDebt: 100_000_000_000,
+                netDebt: 35_000_000_000,
+                totalAssets: 360_000_000_000,
+                totalLiabilities: 290_000_000_000,
+                totalEquity: 70_000_000_000,
+            });
+        });
+
+        it('no balance-sheet row → balanceSheet null with the note', async () => {
+            getBalanceSheets.mockResolvedValue([]);
+            const r = (await run()) as {
+                balanceSheet?: unknown;
+                notes?: string[];
+            };
+            expect(r.balanceSheet).toBeNull();
+            expect(r.notes).toEqual([N.balanceSheetUnknown]);
+        });
+
+        it('a failed balance-sheet read does not fail the tool; it becomes null with the note', async () => {
+            getBalanceSheets.mockRejectedValue(new Error('upstream 500'));
+            const r = (await run()) as {
+                balanceSheet?: unknown;
+                notes?: string[];
+            };
+            expect(r.balanceSheet).toBeNull();
+            expect(r.notes).toEqual([N.balanceSheetUnknown]);
+        });
+    });
+
     describe('indexMembershipUnknown', () => {
         it('a US stock whose list could not be read', async () => {
             loadIndexMemberships.mockResolvedValue(null);
@@ -2972,7 +3037,11 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
         dividends: unknown;
         membershipsKnown: boolean;
         peKnown: boolean;
+        balanceKnown?: boolean;
     }) => {
+        getBalanceSheets.mockResolvedValue(
+            over.balanceKnown === false ? [] : [BALANCE_ROW]
+        );
         getIncomeStatements.mockResolvedValue(
             Array.from({ length: 8 }, (_, i) => ({
                 ...incomeRow(`2026-0${(i % 9) + 1}-28`, `Q${(i % 4) + 1}`),
@@ -3079,8 +3148,8 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
             peKnown: true,
         });
         expect(notes).toEqual([N.earningsSessionUnknown, N.secFieldMissing]);
-        // Measured 4,755.
-        expect(size).toBeLessThan(4_850);
+        // Measured 4,755; 5,092 with `balanceSheet` (2026-12-16).
+        expect(size).toBeLessThan(5_200);
     });
 
     it('the true largest result: every block present, a latest ex-date with no trailing figures, no P/E, no memberships, plus both common notes', async () => {
@@ -3090,6 +3159,7 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
             dividends: TRAILING_UNKNOWN,
             membershipsKnown: false,
             peKnown: false,
+            balanceKnown: false,
         });
         expect(notes).toEqual([
             N.earningsSessionUnknown,
@@ -3097,9 +3167,10 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
             N.dividendsTrailingUnknown,
             N.indexMembershipUnknown,
             N.peUntrusted,
+            N.balanceSheetUnknown,
         ]);
-        // Measured 5,399: the largest result the tool can make. The cap keeps >1,000 above it.
-        expect(size).toBeLessThan(5_500);
+        // Measured 5,399; 5,833 with a null `balanceSheet` and its note (2026-12-16): the largest result the tool can make. The cap keeps >1,000 above it.
+        expect(size).toBeLessThan(5_950);
         expect(size).toBeLessThan(FUNDAMENTALS_RESULT_MAX_CHARS - 1_000);
     });
 
@@ -3110,6 +3181,7 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
             dividends: null,
             membershipsKnown: false,
             peKnown: false,
+            balanceKnown: false,
         });
         expect(notes).toEqual([
             N.earningsSessionUnknown,
@@ -3117,9 +3189,10 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
             N.dividendsUnknown,
             N.indexMembershipUnknown,
             N.peUntrusted,
+            N.balanceSheetUnknown,
         ]);
-        // Measured 5,166.
-        expect(size).toBeLessThan(5_300);
+        // Measured 5,166; 5,600 with the `balanceSheetUnknown` note (2026-12-16).
+        expect(size).toBeLessThan(5_700);
         expect(size).toBeLessThan(FUNDAMENTALS_RESULT_MAX_CHARS);
     });
 });

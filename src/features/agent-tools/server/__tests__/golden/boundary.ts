@@ -217,6 +217,7 @@ export const fakes = {
     getFundamentalDataProvider: vi.fn((_symbol: string) => ({}) as unknown),
     getFinancialStatementsProvider: vi.fn((_symbol: string) => ({
         getIncomeStatements: async () => [] as unknown[],
+        getBalanceSheets: async () => [] as unknown[],
     })),
     getFmpGradesConsensus: vi.fn(async () => null as unknown),
     isDartEnabled: vi.fn(() => true),

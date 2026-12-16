@@ -148,6 +148,23 @@ export function arrangeUsFundamentals(): void {
             QUARTERS.map(([date, period, year], i) =>
                 incomeRow(date, period, year, QUARTERS.length - i)
             ),
+        getBalanceSheets: async () => [
+            {
+                fiscalYear: '2026',
+                period: 'Q3',
+                date: '2026-09-27',
+                reportedCurrency: 'USD',
+                totalAssets: 412_345_678_901,
+                totalCurrentAssets: 168_234_567_890,
+                totalLiabilities: 318_765_432_109,
+                totalCurrentLiabilities: 151_234_567_890,
+                cashAndShortTermInvestments: 61_234_567_890,
+                totalDebt: 104_567_890_123,
+                netDebt: 43_333_322_233,
+                totalStockholdersEquity: 93_580_246_792,
+                currentRatio: 1.1124,
+            },
+        ],
     }));
     fakes.getFmpGradesConsensus.mockResolvedValue({
         strongBuy: 7,
@@ -218,6 +235,15 @@ export const fundamentalsCases: GoldenCase[] = [
             );
             fakes.getFmpDividendHistory.mockResolvedValue([]);
             fakes.getNextEarningsSchedule.mockResolvedValue(null);
+            fakes.getFinancialStatementsProvider.mockImplementation(() => ({
+                getIncomeStatements: async () =>
+                    QUARTERS.map(([date, period, year], i) =>
+                        incomeRow(date, period, year, QUARTERS.length - i)
+                    ),
+                getBalanceSheets: async () => {
+                    throw new Error('fmp 503');
+                },
+            }));
         },
     },
     {
@@ -236,6 +262,26 @@ export const fundamentalsCases: GoldenCase[] = [
                 })
             );
             fakes.findKrListedShares.mockResolvedValue(61_420_000);
+            // Yahoo's KR balance sheet carries no reportedCurrency: the KRW fallback applies.
+            fakes.getFinancialStatementsProvider.mockImplementation(() => ({
+                getIncomeStatements: async () => [] as unknown[],
+                getBalanceSheets: async () => [
+                    {
+                        fiscalYear: '2026',
+                        period: 'Q3',
+                        date: '2026-09-30',
+                        totalAssets: 9_412_300_000_000,
+                        totalCurrentAssets: 4_201_500_000_000,
+                        totalLiabilities: 3_118_700_000_000,
+                        totalCurrentLiabilities: 2_004_100_000_000,
+                        cashAndShortTermInvestments: 1_845_200_000_000,
+                        totalDebt: 912_400_000_000,
+                        netDebt: -932_800_000_000,
+                        totalStockholdersEquity: 6_293_600_000_000,
+                        currentRatio: 2.0964,
+                    },
+                ],
+            }));
             fakes.getKrValuation.mockImplementation(
                 async (
                     _symbol: string,

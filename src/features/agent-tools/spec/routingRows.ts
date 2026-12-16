@@ -20,6 +20,41 @@ function outlookTools(hasAnalysis: boolean, hasBars: boolean): string {
     return '';
 }
 
+/**
+ * 유상증자·희석 줄. 공시 도구(`get_investor_flows`, 미국 종목만)와 뉴스(`get_news`)를 같은 단계에서 부르고, 둘 다
+ * 그 증자를 다루지 않으면 다음 단계에서 `web_search`로 찾는다. 셋 다 없으면 빈 문자열(줄이 빠진다).
+ */
+function dilutionRow(available: ReadonlySet<string>): string {
+    const flows = available.has('get_investor_flows');
+    const news = available.has('get_news');
+    const search = available.has('web_search');
+    const head =
+        'Share dilution or offerings — 유상증자, 증자, 희석, 공모, 제3자배정, 전환사채, ATM 발행, 선반 등록, shelf registration, S-3, 424B5, private placement or Form D';
+    // 화살표는 줄마다 하나: 미국·한국 갈래는 같은 문장 안에서 나눈다.
+    let route: string;
+    if (flows && news)
+        route =
+            ' → get_investor_flows and get_news for that symbol in the same step for a US stock, and get_news for that symbol alone for a Korean stock (SIGLENS carries no Korean offering filings, so do not call get_investor_flows for it): the filings show what was registered or priced, the news what was announced, priced, changed or withdrawn that the filings do not show yet.';
+    else if (flows)
+        route =
+            ' → get_investor_flows for a US stock (SIGLENS carries no Korean offering filings).';
+    else if (news) route = ' → get_news for that symbol.';
+    else if (search) route = ' → web_search.';
+    else return '';
+    const filings = flows
+        ? ' Give each filing date it returns, and say that an at-the-market program or a priced offering sells new shares while a shelf or registration only makes a sale possible.'
+        : '';
+    const fallback =
+        search && (flows || news)
+            ? ' When those results say nothing about the offering asked about, call web_search in the next step, in the same turn (e.g. "<company> 유상증자"), before saying it could not be confirmed.'
+            : '';
+    const sources =
+        news || search
+            ? " Cite each news item or search result with its publisher and date as that publisher's report, never as a filing; when a report and a filing disagree on the terms or the status, give both with their dates."
+            : '';
+    return `${head}${route}${filings}${fallback}${sources}`;
+}
+
 /** 범위 밖 요청은 도구를 부르지 않는다. 표의 마지막 줄이라 새 줄은 모두 이 앞에 들어간다. */
 const OUT_OF_SCOPE_ROW: AgentRoutingRow = {
     requires: [],
@@ -113,8 +148,8 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
         // row keeps them so they are never left unrouted.
         text: available =>
             available.has('get_analyst_views')
-                ? 'Earnings results or dates, valuation (P/E, "is it expensive", market cap), margins, growth or financial health of a stock → get_fundamentals. It carries a consensus price target for valuation context only; a question about price targets or analyst ratings themselves matches the analyst row below.'
-                : 'Earnings results or dates, valuation (P/E, "is it expensive", market cap), margins, growth, financial health or analyst price targets of a stock → get_fundamentals.',
+                ? 'Earnings results or dates, valuation (P/E, "is it expensive", market cap), margins, growth, financial health, or cash on hand, debt and net cash (현금 보유액, 현금 얼마 있어?, 현금성 자산, 순현금, 부채) of a stock → get_fundamentals. It carries a consensus price target for valuation context only; a question about price targets or analyst ratings themselves matches the analyst row below.'
+                : 'Earnings results or dates, valuation (P/E, "is it expensive", market cap), margins, growth, financial health, cash on hand, debt and net cash (현금 보유액, 현금 얼마 있어?, 현금성 자산, 순현금, 부채) or analyst price targets of a stock → get_fundamentals.',
     },
     {
         requires: ['get_analyst_views'],
@@ -177,8 +212,13 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     // and the reading note that belongs to it (tool-selection accuracy over
     // prompt length — never merge these to save tokens).
     {
-        requires: ['get_investor_flows'],
-        text: 'Share dilution or offerings of a US stock — 유상증자, 증자, 희석, 공모, ATM 발행, 선반 등록, shelf registration, S-3, 424B5, private placement or Form D → get_investor_flows. Give each filing date it returns, and say that an at-the-market program or a priced offering sells new shares while a shelf or registration only makes a sale possible.',
+        // Filings alone answered offering questions late or not at all: a priced, changed or withdrawn
+        // offering and every Korean 유상증자 reach the news first, and SIGLENS carries no Korean offering
+        // filings (get_investor_flows' dilution axis is empty for Korean stocks). So the row pairs the
+        // filings with get_news in the same step and falls back to web_search when both miss. Each tool
+        // is named only when it is available; the row disappears when none is.
+        requires: [],
+        text: available => dilutionRow(available),
     },
     {
         requires: ['get_investor_flows'],
@@ -299,7 +339,7 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
         // to web_search; a row that did so without being listed here read as
         // a contradiction and the model declined the search.
         text: available =>
-            `Market, company or economic facts none of the SIGLENS tools above hold (regulation, corporate events ${available.has('get_company_filings') ? 'neither the news tool nor a company filing covers' : 'the news tool lacks'}) → web_search. Never for prices, indicators or anything a SIGLENS tool returns a value for, except the routing rows that explicitly send a topic to web_search (Korean investor-type net buying when krInvestorTrend is null or absent; the null-value fallback row${available.has('get_macro_quotes') ? '; a commodity, futures or exchange-rate quote that is not on the get_macro_quotes list' : ''}).`,
+            `Market, company or economic facts none of the SIGLENS tools above hold (regulation, corporate events ${available.has('get_company_filings') ? 'neither the news tool nor a company filing covers' : 'the news tool lacks'}) → web_search. Never for prices, indicators or anything a SIGLENS tool returns a value for, except the routing rows that explicitly send a topic to web_search (Korean investor-type net buying when krInvestorTrend is null or absent; the null-value fallback row; the no-data fallback row${available.has('get_macro_quotes') ? '; a commodity, futures or exchange-rate quote that is not on the get_macro_quotes list' : ''}).`,
     },
     {
         requires: ['web_search'],
@@ -317,6 +357,15 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
                 : '';
             return `Carve-out to the row above: dividends (yield, DPS, ex-date) that a SIGLENS tool returned as null or absent (a confirmed non-payer is not null: say it pays no dividend, and never derive a trailing yield from a single payment); index membership (S&P 500, Nasdaq-100, Dow) that a SIGLENS tool returned as null or absent; ${timing} → web_search, cite the publisher and date, never estimate; if the search finds nothing or web_search is refused (quota), say the figure could not be confirmed.${sequencing}`;
         },
+    },
+    {
+        // "SIGLENS has no data" answers ended the turn while a search could have found the fact (user
+        // request 2026-12-16: search with Brave when SIGLENS has nothing). The row generalises the
+        // carve-out above to any fact the user asked about specifically, keeps the search after the
+        // SIGLENS tools (never in parallel, so quota is not spent on a fact a tool holds) and leaves
+        // every explicit "do not search" rule in force.
+        requires: ['web_search'],
+        text: 'No-data fallback: when the SIGLENS tools the question needs came back without the fact the user asked about — the field is null or absent, `available: false`, an axis marked insufficient, or no item on that event — and no other SIGLENS tool available this turn holds it → web_search in the next step, in the same turn, before saying it could not be confirmed. Cite the publisher and the date, say the figure comes from that source rather than SIGLENS, and if the search finds nothing or is refused (quota), say it could not be confirmed. Never search in the same step as those tools, and never where a row, a tool description or a result note says not to search (a confirmed non-payer, an unsettled earnings date, a general 수급 question, a holder stake holderLookup answered) or for a price or indicator a SIGLENS tool provides.',
     },
     SCAN_SYMBOLS_ROUTING_ROW,
     {

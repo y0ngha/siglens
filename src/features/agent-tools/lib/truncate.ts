@@ -83,9 +83,13 @@ export const AGGREGATE_RESULT_MAX_CHARS = 6_000;
  * `getFundamentals.test.ts` "notes") the two notes a US filer carries most often (`earningsSessionUnknown`,
  * `secFieldMissing`: every five-quarter window holds a fiscal Q4 row without EPS) measure 4,755, and all five US
  * notes at once 5,166. The largest result the tool can make (every block present, a latest ex-date with no trailing
- * figures, no P/E, no memberships, plus both common notes) measures 5,399 (2026-11-21). 6,500 keeps ~1,100 above that.
+ * figures, no P/E, no memberships, plus both common notes) measures 5,399 (2026-11-21). 6,500 kept ~1,100 above that.
+ *
+ * 2026-12-16: the latest quarterly `balanceSheet` block (~340 chars) joined the result, or, when it is null, the
+ * `balanceSheetUnknown` note (~380 chars). The largest result is now 5,833 (that note on the case above), the two common
+ * US notes 5,092 and all six US notes 5,600. 7,000 keeps ~1,150 above the largest.
  */
-export const FUNDAMENTALS_RESULT_MAX_CHARS = 6_500;
+export const FUNDAMENTALS_RESULT_MAX_CHARS = 7_000;
 
 /**
  * `get_economy` ceiling. Until 2026-10 it shared `AGGREGATE_RESULT_MAX_CHARS`

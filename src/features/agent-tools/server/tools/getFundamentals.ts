@@ -41,6 +41,11 @@ import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
 import {
+    BALANCE_SHEET_FETCH_COUNT,
+    latestBalanceSheet,
+    type BalanceSheetView,
+} from '@/features/agent-tools/lib/balanceSheetView';
+import {
     earningsReactions,
     QUARTERS_FETCH_COUNT,
     recentQuarterRows,
@@ -306,6 +311,7 @@ interface FundamentalsNotesInput {
     dividends: DividendsView | null;
     recentQuarters: readonly { sec: SecQuarterView | null }[] | null;
     indexMemberships: IndexMemberships | null;
+    balanceSheet: BalanceSheetView | null;
     analyst: {
         nextEarningsDate: string | null;
         earningsSession?: EarningsSession | null;
@@ -343,6 +349,7 @@ function isConfirmedNonPayer(dividends: DividendsView): boolean {
  *   null yield → `krYieldOnLastCloseNull`, so the two pieces of advice never disagree.
  * - `indexMembershipUnknown`: US results only (the field is always null for Korean stocks).
  * - `peUntrusted`: no `valuation` block or a null `pe`.
+ * - `balanceSheetUnknown`: no latest quarterly balance sheet (`balanceSheet` null).
  *
  * Returns `[]` when nothing applies; the caller omits the key then (no empty array).
  */
@@ -393,6 +400,9 @@ function fundamentalsResultNotes(
             : []),
         ...(valuation === null || valuation.pe === null
             ? [FUNDAMENTALS_RESULT_NOTES.peUntrusted]
+            : []),
+        ...(result.balanceSheet === null
+            ? [FUNDAMENTALS_RESULT_NOTES.balanceSheetUnknown]
             : []),
     ];
 }
@@ -505,6 +515,7 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
         krAnnualDividendR,
         secQuartersR,
         analystViewsR,
+        balanceSheetR,
     ] = await Promise.allSettled([
         provider.getProfile(symbol),
         provider.getKeyMetricsTtm(symbol),
@@ -575,6 +586,15 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
         isKr || !useYahooExtras
             ? Promise.resolve(null)
             : getAnalystViews(symbol, { detail: 'lite' }),
+        // The financials tab's own cached quarterly balance rows (Redis `financials:balance:<SYM>:quarter`,
+        // shared with that tab) — no extra endpoint. Enrichment: a failure leaves `balanceSheet` null.
+        Promise.resolve().then(() =>
+            getFinancialStatementsProvider(symbol).getBalanceSheets(
+                symbol,
+                'quarter',
+                BALANCE_SHEET_FETCH_COUNT
+            )
+        ),
     ]);
 
     const profile = settledOrNull(profileR);
@@ -808,6 +828,11 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
         earningsReactions: settledOrNull(reactionsR),
         // S&P 500 / Nasdaq-100 / Dow membership; `null` for KR or when the lists are unavailable.
         indexMemberships: settledOrNull(membershipsR),
+        // Latest quarterly balance sheet (cash, debt, net debt); `null` when no row could be read.
+        balanceSheet: latestBalanceSheet(
+            settledOrNull(balanceSheetR) ?? [],
+            currency
+        ),
         health: {
             altmanZScore: scores?.altmanZScore ?? null,
             piotroskiScore: scores?.piotroskiScore ?? null,

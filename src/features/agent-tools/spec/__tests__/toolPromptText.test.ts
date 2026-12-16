@@ -459,7 +459,7 @@ describe('buildAgentSystemPrompt', () => {
 
         it.each([
             [
-                'Share dilution or offerings of a US stock',
+                'Share dilution or offerings',
                 [
                     '유상증자',
                     '증자',
@@ -598,7 +598,6 @@ describe('buildAgentSystemPrompt', () => {
 
         it('drops every investor-flows row together with the tool', () => {
             for (const marker of [
-                'Share dilution or offerings',
                 'Planned insider sales',
                 'Fails to deliver',
                 'Reg SHO threshold list',
@@ -608,6 +607,36 @@ describe('buildAgentSystemPrompt', () => {
                 'Korean institutional or foreign net buying',
             ])
                 expect(without).not.toContain(marker);
+        });
+
+        it('keeps the dilution row on news (and search) when get_investor_flows is gone', () => {
+            const row =
+                without
+                    .split('\n')
+                    .find(line =>
+                        line.includes('Share dilution or offerings')
+                    ) ?? '';
+            expect(row).toContain('→ get_news for that symbol.');
+            expect(row).not.toContain('get_investor_flows');
+            expect(row).not.toContain('Give each filing date');
+            expect(row).toContain('call web_search in the next step');
+            expect(row).toContain('never as a filing');
+        });
+
+        it('pairs filings with news for a US offering, news alone for a Korean one, then searches when both are silent', () => {
+            const row = rowOf('Share dilution or offerings');
+            for (const term of [
+                '→ get_investor_flows and get_news for that symbol in the same step for a US stock',
+                'get_news for that symbol alone for a Korean stock',
+                'SIGLENS carries no Korean offering filings, so do not call get_investor_flows for it',
+                '제3자배정',
+                '전환사채',
+                'call web_search in the next step, in the same turn',
+                'before saying it could not be confirmed',
+                "as that publisher's report, never as a filing",
+                'give both with their dates',
+            ])
+                expect(row).toContain(term);
         });
 
         it('drops the broad-question pairing when get_cached_analysis is not available', () => {
@@ -769,7 +798,7 @@ describe('buildAgentSystemPrompt', () => {
             expect(fallback).toContain(term);
         expect(fallback).not.toContain('never decline');
         expect(prompt).toContain(
-            'except the routing rows that explicitly send a topic to web_search (Korean investor-type net buying when krInvestorTrend is null or absent; the null-value fallback row; a commodity, futures or exchange-rate quote that is not on the get_macro_quotes list)'
+            'except the routing rows that explicitly send a topic to web_search (Korean investor-type net buying when krInvestorTrend is null or absent; the null-value fallback row; the no-data fallback row; a commodity, futures or exchange-rate quote that is not on the get_macro_quotes list)'
         );
         expect(prompt).not.toContain('the only carve-out');
         const noSearch = buildAgentSystemPrompt({
@@ -778,6 +807,18 @@ describe('buildAgentSystemPrompt', () => {
             now: NOW,
         });
         expect(noSearch).not.toContain('Carve-out to the row above');
+        // 데이터가 비면 검색으로: SIGLENS 도구가 그 사실 없이 돌아오면 같은 턴 다음 단계에서 찾는다.
+        const noData =
+            prompt.split('\n').find(l => l.includes('No-data fallback')) ?? '';
+        for (const term of [
+            'the field is null or absent, `available: false`, an axis marked insufficient, or no item on that event',
+            '→ web_search in the next step, in the same turn, before saying it could not be confirmed',
+            'say the figure comes from that source rather than SIGLENS',
+            'Never search in the same step as those tools',
+            'a confirmed non-payer, an unsettled earnings date, a general 수급 question',
+        ])
+            expect(noData).toContain(term);
+        expect(noSearch).not.toContain('No-data fallback');
         expect(noSearch).toContain(
             'When `krInvestorTrend` is null or absent, say SIGLENS does not carry it'
         );
@@ -863,11 +904,17 @@ describe('buildAgentSystemPrompt analyst views and macro quotes', () => {
         expect(row).toContain('matches the analyst row below');
     });
 
+    it('현금 보유액·부채·순현금 질문은 펀더멘털 행으로 바로 간다', () => {
+        const row = rowOf(build(null), '→ get_fundamentals.');
+        for (const term of ['현금 보유액', '현금 얼마 있어?', '순현금', '부채'])
+            expect(row).toContain(term);
+    });
+
     it('get_analyst_views가 없으면 펀더멘털 행이 목표가 질문을 계속 받는다', () => {
         const prompt = build(['get_analyst_views']);
         expect(prompt).not.toContain('get_analyst_views');
         expect(rowOf(prompt, '→ get_fundamentals.')).toContain(
-            'financial health or analyst price targets of a stock'
+            'or analyst price targets of a stock'
         );
     });
 
@@ -957,7 +1004,9 @@ describe('buildAgentSystemPrompt analyst views and macro quotes', () => {
             build(['get_macro_quotes']),
             'Never for prices, indicators'
         );
-        expect(row).toContain('the null-value fallback row).');
+        expect(row).toContain(
+            'the null-value fallback row; the no-data fallback row).'
+        );
         expect(row).not.toContain('get_macro_quotes');
     });
 
