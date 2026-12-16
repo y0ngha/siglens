@@ -540,6 +540,80 @@ describe('loadEarningsOutcomes: 발표 시점 추정(힌트가 비었을 때)', 
     });
 });
 
+describe('loadEarningsOutcomes (close): 전 거래일 장후 발표', () => {
+    const slices = [{ date: '2026-12-09' }, { date: '2026-12-10' }];
+
+    it('전 거래일 장후 발표는 글 날짜의 정규장을 반응으로 싣고 표시를 붙이며, 전 거래일 장전 발표는 뺀다', async () => {
+        mocks.fetchEarningsCalendar.mockResolvedValue(
+            normalizeEarningsCalendar([
+                wire('ORCL', '2026-12-09'),
+                wire('AAPL', '2026-12-09'),
+                wire('NVDA', '2026-12-10'),
+            ])
+        );
+        const hints: Record<string, ReturnType<typeof hint>> = {
+            ORCL: hint('2026-12-09', 'after_market'),
+            AAPL: hint('2026-12-09', 'before_market'),
+            NVDA: hint('2026-12-10', 'before_market'),
+        };
+        mocks.loadEarningsHintBounded.mockImplementation(
+            async (symbol: string) => hints[symbol] ?? null
+        );
+        const r = readers();
+
+        const result = await loadEarningsOutcomes(slices, 'close', r);
+
+        expect(
+            result.map(({ symbol, reaction, reportedPriorDay }) => ({
+                symbol,
+                reaction,
+                reportedPriorDay,
+            }))
+        ).toEqual([
+            {
+                symbol: 'NVDA',
+                reaction: { session: 'regular', changePct: 1.1 },
+                reportedPriorDay: undefined,
+            },
+            {
+                symbol: 'ORCL',
+                reaction: { session: 'regular', changePct: 1.1 },
+                reportedPriorDay: true,
+            },
+        ]);
+        expect(r.regularChangePct).toHaveBeenCalledWith('ORCL');
+        expect(r.regularChangePct).not.toHaveBeenCalledWith('AAPL');
+    });
+
+    it('힌트가 비면 발표일과 글 날짜의 시가 갭을 견줘 시점을 정하고, 못 정하면 뺀다', async () => {
+        mocks.loadEarningsHintBounded.mockResolvedValue(null);
+        mocks.fetchEarningsCalendar.mockResolvedValue(
+            normalizeEarningsCalendar([wire('ORCL', '2026-12-09')])
+        );
+        const amc = readers({
+            openGapPct: vi
+                .fn()
+                .mockImplementation(async (_symbol: string, date: string) =>
+                    date === '2026-12-10' ? 6.2 : 0.1
+                ),
+        });
+
+        const [item] = await loadEarningsOutcomes(slices, 'close', amc);
+
+        expect(item.timing).toBe('amc');
+        expect(item.reportedPriorDay).toBe(true);
+        expect(amc.openGapPct).toHaveBeenCalledWith('ORCL', '2026-12-09');
+        expect(amc.openGapPct).toHaveBeenCalledWith('ORCL', '2026-12-10');
+
+        const unknown = await loadEarningsOutcomes(
+            slices,
+            'close',
+            readers({ openGapPct: vi.fn().mockResolvedValue(null) })
+        );
+        expect(unknown).toEqual([]);
+    });
+});
+
 describe('loadEarningsOutcomes: 인기 목록 밖 대형주(AZO)', () => {
     it('시가총액이 하한을 넘으면 인기 목록에 없어도 싣는다', async () => {
         mocks.fetchEarningsCalendar.mockResolvedValue(

@@ -97,6 +97,31 @@ export interface OutcomeBase {
     timing: EarningsTiming | null;
 }
 
+/**
+ * 마감 글이 싣는 행인가. 글 날짜(`latestDate`)의 실적은 다 싣고, 전 거래일 실적은 장후(`amc`) 발표만 싣는다 — 전 거래일 장전·장중
+ * 발표는 그날 마감 글이 이미 다뤘고, 시점을 모르는 행은 오늘 정규장 등락이 실적 반응인지 알 수 없다. 장 시작 전 글은 거르지 않는다.
+ */
+export function belongsToArticle(
+    base: OutcomeBase,
+    mode: EarningsOutcomeMode,
+    latestDate: string
+): boolean {
+    return (
+        mode !== 'close' ||
+        base.row.date === latestDate ||
+        base.timing === 'amc'
+    );
+}
+
+/** 마감 글에서 전 거래일 장후 발표 행인가(실적 줄에 `전 거래일 장후 발표`로 적는다). */
+export function isPriorDayReport(
+    row: FmpEarningsCalendarRow,
+    mode: EarningsOutcomeMode,
+    latestDate: string
+): boolean {
+    return mode === 'close' && row.date !== latestDate;
+}
+
 /** 한 종목의 반응 시세: 주 반응(마감 글은 정규장, 장 시작 전 글은 프리마켓)과 마감 글의 시간외. */
 export interface SymbolReactions {
     reaction: EarningsReaction | null;
@@ -107,7 +132,8 @@ export interface SymbolReactions {
 export function toOutcomes(
     bases: readonly OutcomeBase[],
     reactions: ReadonlyMap<string, SymbolReactions>,
-    limit: number = EARNINGS_OUTCOME_LIMIT
+    limit: number = EARNINGS_OUTCOME_LIMIT,
+    priorDaySymbols: ReadonlySet<string> = new Set()
 ): EarningsOutcome[] {
     return bases.slice(0, limit).map(({ row, nameKo, timing }) => {
         const found = reactions.get(row.symbol);
@@ -122,6 +148,9 @@ export function toOutcomes(
             revenueEstimated: row.revenueEstimated,
             reaction: found?.reaction ?? null,
             ...(afterHours === null ? {} : { afterHoursReaction: afterHours }),
+            ...(priorDaySymbols.has(row.symbol)
+                ? { reportedPriorDay: true as const }
+                : {}),
         };
     });
 }
@@ -130,7 +159,8 @@ export function toOutcomes(
  * 발표 시점(`timing`)이 가리키는 세션의 등락률만 실적 반응이다. 시점을 모르면 반응을 싣지 않는다: 정규장 등락을 실적 반응처럼 쓰면
  * 장후 발표 종목의 "실적 전" 움직임이 실적 때문이라는 문장이 된다.
  *
- * - 마감 글: 장전(`bmo`)은 그날 정규장, 장후(`amc`)는 마감 뒤 시간외다.
+ * - 마감 글: 장전(`bmo`)은 그날 정규장, 장후(`amc`)는 마감 뒤 시간외다. 전 거래일(`date`가 `latestDate`가 아닌 날) 장후
+ *   발표는 글 날짜의 정규장이 첫 반응이다.
  * - 장 시작 전 글: 장후는 프리마켓이다. 장전은 `date`가 글의 날짜(`latestDate`)일 때만 프리마켓이고, 전 거래일 장전 발표는
  *   그 날 정규장에서 이미 반응했으므로 프리마켓 등락이 반응이 아니다.
  *
@@ -147,7 +177,7 @@ export function pickReaction(args: {
     const { timing, mode, date, latestDate, regularPct, extendedPct } = args;
     if (timing === null) return null;
     if (mode === 'close') {
-        if (timing === 'bmo')
+        if (timing === 'bmo' || date !== latestDate)
             return regularPct === null
                 ? null
                 : { session: 'regular', changePct: regularPct };

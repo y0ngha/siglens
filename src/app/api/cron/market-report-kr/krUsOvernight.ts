@@ -6,7 +6,10 @@ import type {
     QuoteRow,
     SnapshotUsOvernight,
 } from '@/entities/market-article/model';
-import { MARKET_INDICES } from '@/shared/config/dashboard-tickers';
+import {
+    MARKET_INDICES,
+    US_OVERNIGHT_KR_RELATED,
+} from '@/shared/config/dashboard-tickers';
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { previousSessionDate } from '@/shared/lib/marketSessionDate';
 
@@ -21,6 +24,46 @@ export function expectedUsSessionDate(krSessionDate: string): string {
     return previousSessionDate(US_EQUITY_SESSION, krSessionDate);
 }
 
+/** 지수 다음 시세를 읽을 때 부를 공급자 심볼. */
+export const OVERNIGHT_RELATED_PROVIDER_SYMBOLS: readonly string[] =
+    US_OVERNIGHT_KR_RELATED.map(item => item.fmpSymbol);
+
+/** 시세가 그 미국 거래일(ET) 값일 때만 행으로 만든다. 시각이 없거나 다른 날이면 "간밤"이라 부를 수 없다. */
+function quoteRowOn(
+    quote: MarketQuote | null,
+    symbol: string,
+    nameKo: string,
+    expected: string
+): QuoteRow[] {
+    if (quote === null || quote.price <= 0 || quote.timestamp === undefined)
+        return [];
+    const quotedAt = new Date(quote.timestamp * MS_PER_SECOND);
+    if (etDateOf(quotedAt) !== expected) return [];
+    return [
+        {
+            symbol,
+            nameKo,
+            price: quote.price,
+            changePct: quote.changesPercentage,
+            asOf: quotedAt.toISOString(),
+        },
+    ];
+}
+
+function relatedRows(
+    quotes: ReadonlyMap<string, MarketQuote | null>,
+    expected: string
+): QuoteRow[] {
+    return US_OVERNIGHT_KR_RELATED.flatMap(item =>
+        quoteRowOn(
+            quotes.get(item.fmpSymbol) ?? null,
+            item.symbol,
+            item.koreanName,
+            expected
+        )
+    );
+}
+
 function indexKey(symbol: string): string {
     return symbol.replace(/^\^/, '');
 }
@@ -29,11 +72,13 @@ function indexKey(symbol: string): string {
  * 간밤 미국 장 맥락을 직전 미국 장 마감 글(`published`)에서 뽑는다. 숫자는 그 글의 표 스냅샷 값이라 미국 글과 어긋나지 않는다.
  * 글의 세션 날짜가 **기대하는 직전 미국 거래일**(`expectedUsSessionDate`)과 정확히 같을 때만 쓴다 — 그 거래일 글이 없어 더 오래된
  * 글이 걸려 오면 "간밤"이 아닌 며칠 전 장을 간밤이라 쓰게 되므로 `null`이다(호출부가 `missing`에 적고 입력에서 뺀다). 글이 없거나 지수
- * 행이 하나도 없어도 `null`이다. 순수 함수다.
+ * 행이 하나도 없어도 `null`이다. 지수 행 뒤에 `quotes`의 반도체 지수·한국 ETF·반도체 종목 시세를 그 거래일 값일 때만 붙인다
+ * (`US_OVERNIGHT_KR_RELATED`). 순수 함수다.
  */
 export function toSnapshotUsOvernight(
     article: MarketArticleRecord | null,
-    krSessionDate: string
+    krSessionDate: string,
+    quotes: ReadonlyMap<string, MarketQuote | null> = new Map()
 ): SnapshotUsOvernight | null {
     if (article === null) return null;
     if (article.sessionDate !== expectedUsSessionDate(krSessionDate))
@@ -60,7 +105,7 @@ export function toSnapshotUsOvernight(
         sessionDate: article.sessionDate,
         title: article.title,
         path: marketDailyArticlePath(article.slug),
-        rows,
+        rows: [...rows, ...relatedRows(quotes, article.sessionDate)],
     };
 }
 
@@ -91,7 +136,8 @@ function recapFromRows(rows: readonly QuoteRow[]): string {
  * 없다고 한국 글에서 미국 지수가 통째로 빠지면 간밤 미국 장이 어땠는지 알 길이 없다.
  *
  * 시세 시각(`timestamp`)의 ET 날짜가 기대하는 직전 미국 거래일과 같은 지수만 싣는다 — 시각이 없거나 다른 날이면 "간밤"이라
- * 부를 수 없다. 링크할 미국 글이 없으므로 `path`는 `null`이고, `title`은 지수 등락으로 만든 한 줄이다. 순수 함수다.
+ * 부를 수 없다. 링크할 미국 글이 없으므로 `path`는 `null`이고, `title`은 지수 등락으로 만든 한 줄이다. 지수 행 뒤에 같은 규칙으로
+ * 반도체 지수·한국 ETF·반도체 종목 행을 붙인다. 순수 함수다.
  */
 export function toSnapshotUsOvernightFromQuotes(
     quotes: ReadonlyMap<string, MarketQuote | null>,
@@ -100,31 +146,19 @@ export function toSnapshotUsOvernightFromQuotes(
     const expected = expectedUsSessionDate(krSessionDate);
     const rows: QuoteRow[] = OVERNIGHT_INDEX_SYMBOLS.flatMap(symbol => {
         const ticker = MARKET_INDICES.find(index => index.symbol === symbol);
-        const quote = quotes.get(`^${symbol}`) ?? null;
-        if (
-            ticker === undefined ||
-            quote === null ||
-            quote.price <= 0 ||
-            quote.timestamp === undefined
-        )
-            return [];
-        const quotedAt = new Date(quote.timestamp * MS_PER_SECOND);
-        if (etDateOf(quotedAt) !== expected) return [];
-        return [
-            {
-                symbol,
-                nameKo: ticker.koreanName,
-                price: quote.price,
-                changePct: quote.changesPercentage,
-                asOf: quotedAt.toISOString(),
-            },
-        ];
+        if (ticker === undefined) return [];
+        return quoteRowOn(
+            quotes.get(`^${symbol}`) ?? null,
+            symbol,
+            ticker.koreanName,
+            expected
+        );
     });
     if (rows.length === 0) return null;
     return {
         sessionDate: expected,
         title: recapFromRows(rows),
         path: null,
-        rows,
+        rows: [...rows, ...relatedRows(quotes, expected)],
     };
 }

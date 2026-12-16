@@ -236,3 +236,60 @@ describe('toSnapshotUsOvernightFromQuotes', () => {
         ).toBeNull();
     });
 });
+
+describe('간밤 반도체 지수·한국 ETF·반도체 종목 행', () => {
+    const CLOSE_SEC = Date.parse('2026-12-10T21:00:00Z') / 1000;
+    const STALE_SEC = Date.parse('2026-12-09T21:00:00Z') / 1000;
+    const quote = (symbol: string, timestamp = CLOSE_SEC): MarketQuote => ({
+        symbol,
+        price: 50,
+        changesPercentage: -2,
+        name: symbol,
+        timestamp,
+    });
+    const related = new Map<string, MarketQuote | null>([
+        ['^SOX', quote('^SOX')],
+        ['EWY', quote('EWY')],
+        ['NVDA', quote('NVDA', STALE_SEC)],
+        ['MU', null],
+    ]);
+
+    it('미국 글의 지수 행 뒤에 그 거래일 시세만 이름과 함께 붙인다', () => {
+        const result = toSnapshotUsOvernight(
+            usArticle('2026-12-10'),
+            '2026-12-11',
+            related
+        );
+
+        expect(
+            result?.rows.map(row => [row.symbol, row.nameKo, row.changePct])
+        ).toEqual([
+            ['GSPC', expect.any(String), expect.any(Number)],
+            ['IXIC', expect.any(String), expect.any(Number)],
+            ['DJI', expect.any(String), expect.any(Number)],
+            ['SOX', '필라델피아 반도체 지수', -2],
+            ['EWY', 'MSCI 한국 ETF', -2],
+        ]);
+    });
+
+    it('시세에서 만들 때도 지수 뒤에 붙이고, 한 줄 요약은 지수만으로 쓴다', () => {
+        const overnight = toSnapshotUsOvernightFromQuotes(
+            new Map([['^GSPC', quote('^GSPC')], ...related]),
+            '2026-12-11'
+        );
+
+        expect({
+            rows: overnight?.rows.map(row => row.symbol),
+            title: overnight?.title,
+        }).toEqual({
+            rows: ['GSPC', 'SOX', 'EWY'],
+            title: '미국 대형주 500 2.00% 하락',
+        });
+    });
+
+    it('지수 행이 없으면 다른 시세가 있어도 null이다', () => {
+        expect(
+            toSnapshotUsOvernightFromQuotes(related, '2026-12-11')
+        ).toBeNull();
+    });
+});

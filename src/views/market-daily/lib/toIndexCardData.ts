@@ -3,9 +3,15 @@ import type { QuoteRow } from '@/entities/market-article/model';
 import {
     MARKET_INDICES,
     RUSSELL_2000,
+    US_OVERNIGHT_KR_RELATED,
 } from '@/shared/config/dashboard-tickers';
 
-const KNOWN_INDICES = [...MARKET_INDICES, RUSSELL_2000];
+// 간밤 미국 장의 ETF·종목 행도 여기서 찾아야 캐럿 없는 공급자 심볼(`EWY`)을 받아 카드가 달러 기호를 붙인다.
+const KNOWN_INDICES = [
+    ...MARKET_INDICES,
+    RUSSELL_2000,
+    ...US_OVERNIGHT_KR_RELATED,
+];
 
 /**
  * 스냅샷의 지수 한 줄 → 지수 카드(`IndexCard`)가 받는 모양. 스냅샷 심볼은 캐럿이 없고(`GSPC`) 공급자 심볼은 캐럿이 있다(`^GSPC`).

@@ -62,20 +62,10 @@ function calendarReaderFor(
     if (existing) return existing;
 
     const reader = unstable_cache(
-        async (
-            anchorEt: string
-        ): Promise<EconomicCalendarEventWithAnalysis[]> => {
-            const { db } = getDatabaseClient();
-            const repo = new DrizzleEconomicCalendarRepository(db);
-            const rows = await repo.listInRange(
-                pastWindowStart(anchorEt),
-                futureWindowEnd(anchorEt),
-                country
-            );
-            // 캐시 **안에서** 해석한다. 밖에서 하면 한 블롭이 로케일마다 다른
-            // 값을 내야 해서 먼저 생성된 로케일이 전 로케일에 굳는다.
-            return localizeCalendarRows(rows, country, locale);
-        },
+        // 캐시 **안에서** 해석한다. 밖에서 하면 한 블롭이 로케일마다 다른
+        // 값을 내야 해서 먼저 생성된 로케일이 전 로케일에 굳는다.
+        (anchorEt: string): Promise<EconomicCalendarEventWithAnalysis[]> =>
+            readCalendarRows(anchorEt, country, locale),
         ['economy-calendar-db', country, ...keyPart],
         {
             revalidate: ECONOMY_CALENDAR_REVALIDATE_SECONDS,
@@ -84,6 +74,22 @@ function calendarReaderFor(
     );
     calendarReaders.set(mapKey, reader);
     return reader;
+}
+
+/** 캘린더 창을 DB에서 읽고 로케일로 해석한다 — 캐시 래퍼와 캐시 없는 읽기가 같이 쓴다. */
+async function readCalendarRows(
+    anchorEt: string,
+    country: CalendarCountry,
+    locale: Locale
+): Promise<EconomicCalendarEventWithAnalysis[]> {
+    const { db } = getDatabaseClient();
+    const repo = new DrizzleEconomicCalendarRepository(db);
+    const rows = await repo.listInRange(
+        pastWindowStart(anchorEt),
+        futureWindowEnd(anchorEt),
+        country
+    );
+    return localizeCalendarRows(rows, country, locale);
 }
 
 /**
@@ -160,3 +166,20 @@ export const getCalendarFromDb = cache(
         }
     }
 );
+
+/**
+ * {@link getCalendarFromDb}와 같은 창을 캐시 없이 DB에서 바로 읽는다.
+ *
+ * 시황 크론 전용이다. 캐시 래퍼는 24시간 `revalidate`에 태그 무효화로 갱신되는데,
+ * `revalidateTag(tag, 'max')`는 stale-while-revalidate라 무효화 직후 첫 읽기가
+ * 묵은 블롭을 받는다. 2026-12-15 미국 장 마감 글은 그렇게 PPI·엠파이어 실제치가
+ * 들어오기 전 블롭을 읽어 발표된 지표 단락이 비었다. 크론은 동적 라우트라
+ * 매번 읽어도 된다. 실패는 호출부(`optional`)가 빠진 데이터로 기록하도록 던진다.
+ */
+export function getCalendarFromDbUncached(
+    anchorEt: string,
+    country: CalendarCountry,
+    locale: Locale = DEFAULT_LOCALE
+): Promise<EconomicCalendarEventWithAnalysis[]> {
+    return readCalendarRows(anchorEt, country, locale);
+}
