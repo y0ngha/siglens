@@ -1,6 +1,7 @@
 import {
     findUngroundedNumbers,
     runAgentTurn,
+    splitAgentFollowUps,
     type Tier,
 } from '@y0ngha/siglens-core';
 import {
@@ -12,7 +13,6 @@ import {
     createAgentCounters,
 } from '@/app/api/ai/chat/counters';
 import { createFollowUpTextFilter } from '@/app/api/ai/chat/followUps';
-import { splitFollowUps } from '@/entities/chat-conversation/lib/followUpMarker';
 import type {
     ChatMessageRecord,
     NewChatMessage,
@@ -433,7 +433,7 @@ export function agentTurnStream({
                 emit({ type: 'usage', usage: result.usage });
                 // 최종 본문과 칩 항목. 저장은 원문 그대로(모델이 읽을 기록), 화면용
                 // 나누기는 여기서 한 번 — 클라이언트는 core를 싣지 않는다.
-                const { body: answerBody, followUps } = splitFollowUps(
+                const { body: answerBody, followUps } = splitAgentFollowUps(
                     result.assistant.content
                 );
                 return {

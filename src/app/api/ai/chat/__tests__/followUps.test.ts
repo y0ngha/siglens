@@ -1,9 +1,11 @@
+import {
+    stripAgentFollowUpMarker,
+    visibleAgentAnswerLineLength,
+} from '@y0ngha/siglens-core';
 import { describe, expect, it } from 'vitest';
 import {
-    commitFollowUpLine,
     createFollowUpTextFilter,
     followUpLine,
-    shownLineLength,
     withFollowUpLine,
 } from '@/app/api/ai/chat/followUps';
 
@@ -72,6 +74,13 @@ describe('createFollowUpTextFilter', () => {
         expect(out).toBe('본문\n다음');
     });
 
+    it('대소문자나 흔한 변형으로 쓴 마커도 스트리밍 중에 비치지 않는다', () => {
+        expect(run(['본문\n', '[[Follow', '-Ups]] A | B']).join('')).toBe(
+            '본문\n'
+        );
+        expect(run(['끝 ', '[[ follow', ' ups ]] A']).join('')).toBe('끝 ');
+    });
+
     it('목록 기호 뒤에 글이 오면 보류분까지 내보낸다', () => {
         expect(run(['본문\n', '- ', '항목'])).toEqual(['본문\n', '', '- 항목']);
     });
@@ -95,10 +104,13 @@ function reference(deltas: readonly string[]): string[] {
         raw += delta;
         const lines = raw.split('\n');
         const current = lines.pop() ?? '';
-        const committed = lines.map(commitFollowUpLine).join('');
-        const shown = shownLineLength(current);
+        const committed = lines
+            .map(line => stripAgentFollowUpMarker(line))
+            .map(kept => (kept === null ? '' : `${kept}\n`))
+            .join('');
+        const shown = visibleAgentAnswerLineLength(current);
         const visible =
-            shown === -1
+            shown === null
                 ? committed.trimEnd()
                 : committed + current.slice(0, shown);
         if (visible.length <= sent.length) return '';
@@ -118,41 +130,8 @@ function seeded(seed: number): () => number {
     };
 }
 
-describe('commitFollowUpLine', () => {
-    it('마커 없는 줄은 줄바꿈만 붙인다', () => {
-        expect(commitFollowUpLine('본문 [1] 출처')).toBe('본문 [1] 출처\n');
-    });
-
-    it('마커 앞에 글이 있으면 그 글만 남기고, 꾸밈뿐이면 줄째로 뺀다', () => {
-        expect(commitFollowUpLine('끝 문장. [[followups]] A | B')).toBe(
-            '끝 문장. \n'
-        );
-        expect(commitFollowUpLine('- [[FOLLOWUPS]] A')).toBe('');
-        expect(commitFollowUpLine('**[[followups]]** A')).toBe('');
-        expect(commitFollowUpLine('[[followups]]')).toBe('');
-    });
-});
-
-describe('shownLineLength', () => {
-    it('마커가 없고 마커 앞부분으로 끝나지도 않으면 줄 전체를 보인다', () => {
-        expect(shownLineLength('평범한 줄')).toBe(5);
-        expect(shownLineLength('')).toBe(0);
-        expect(shownLineLength('[1] 출처')).toBe(6);
-    });
-
-    it('줄 끝이 마커의 앞부분이면 그 앞까지만 보인다', () => {
-        expect(shownLineLength('끝 [')).toBe(2);
-        expect(shownLineLength('끝 [[FOLL')).toBe(2);
-        expect(shownLineLength('끝 [[followups]] A')).toBe(2);
-    });
-
-    it('꾸밈뿐인 줄이나 꾸밈 뒤의 마커는 줄 전체를 보류한다', () => {
-        expect(shownLineLength('- ')).toBe(-1);
-        expect(shownLineLength('  ')).toBe(-1);
-        expect(shownLineLength('**[[foll')).toBe(-1);
-        expect(shownLineLength('[')).toBe(-1);
-    });
-});
+/** 비치면 안 되는 마커(변형 포함)의 머리. */
+const MARKER_SHOWN = /\[\[\s*follow/i;
 
 describe('createFollowUpTextFilter — 증분 처리', () => {
     const SAMPLES = [
@@ -171,6 +150,9 @@ describe('createFollowUpTextFilter — 증분 처리', () => {
         '탭\t뒤\r\n[[followups]] A\r\n',
         '[[followups]] 첫 줄부터 마커',
         '😀 이모지\n[[followups]] 😀',
+        '본문\n[[Follow-Ups]] A | B',
+        '본문\n- [[ follow ups ]] A',
+        '끝 문장. [[follow_up]] A\n(출처)',
     ];
 
     it('어떤 조각 나누기에서도 증분 없는 정의와 같은 조각을 내보내고, 마커는 비치지 않는다', () => {
@@ -188,7 +170,7 @@ describe('createFollowUpTextFilter — 증분 처리', () => {
                 expect(out, `${JSON.stringify(deltas)}`).toEqual(
                     reference(deltas)
                 );
-                expect(out.join('').toLowerCase()).not.toContain('[[followups');
+                expect(out.join('')).not.toMatch(MARKER_SHOWN);
             }
         }
     });
