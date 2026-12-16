@@ -139,15 +139,14 @@ function pickOneRound<T extends NewsCandidate>(
 }
 
 /**
- * 자리가 차거나 한 바퀴 돌아도 더 고를 게 없을 때까지 바퀴를 돈다. 바퀴마다 한 건 이상 늘거나 멈추므로 깊이는 `limit`을
- * 넘지 않는다.
+ * 한 바퀴 돌아도 더 고를 게 없을 때까지 바퀴를 돈다. 자리가 차면 `pickOneRound`가 아무것도 더하지 않아 멈춘다.
+ * 바퀴마다 한 건 이상 늘거나 멈추므로 깊이는 `limit`을 넘지 않는다.
  */
 function fillRounds<T extends NewsCandidate>(
     queues: readonly (readonly T[])[],
     limit: number,
     tally: Tally<T>
 ): Tally<T> {
-    if (tally.picked.length >= limit) return tally;
     const next = pickOneRound(queues, limit, tally);
     return next.picked.length === tally.picked.length
         ? next
