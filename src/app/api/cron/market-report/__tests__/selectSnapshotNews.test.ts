@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { MS_PER_HOUR } from '@/shared/config/time';
-import {
-    NEWS_PER_CATEGORY_SOFT_CAP,
-    NEWS_PER_OUTLET_SOFT_CAP,
-    dropDuplicateTitles,
-    selectSnapshotNews,
-    type NewsCandidate,
-} from '../selectSnapshotNews';
+import { selectSnapshotNews } from '../selectSnapshotNews';
 
 const UNTIL_MS = Date.parse('2026-12-14T22:30:00Z');
+
+type NewsCandidate = Parameters<typeof selectSnapshotNews>[0][number];
+
+/** 모듈의 매체 상한·분류 상한. 동작으로 고정하려고 값을 여기에 적는다. */
+const NEWS_PER_OUTLET_SOFT_CAP = 4;
+const NEWS_PER_CATEGORY_SOFT_CAP = 8;
+/** 중복 제거만 보는 테스트에서 고르기가 끼지 않게 넉넉히 준다. */
+const NO_LIMIT = 100;
+
+function keepDistinctTitles(
+    candidates: readonly NewsCandidate[]
+): NewsCandidate[] {
+    return selectSnapshotNews(candidates, UNTIL_MS, NO_LIMIT);
+}
 
 function candidate(
     title: string,
@@ -24,9 +32,9 @@ function candidate(
     };
 }
 
-describe('dropDuplicateTitles', () => {
+describe('selectSnapshotNews: 같은 소식 지우기', () => {
     it('같은 소식을 받아쓴 기사는 최신 한 건만 남긴다', () => {
-        const kept = dropDuplicateTitles([
+        const kept = keepDistinctTitles([
             candidate('[속보] 코스피 외국인 매도에 2% 하락 마감', 1),
             candidate('코스피, 외국인 매도에 2% 하락 마감', 2, {
                 outlet: '연합뉴스',
@@ -41,7 +49,7 @@ describe('dropDuplicateTitles', () => {
     });
 
     it('짧은 제목은 같은 소식인지 가릴 수 없어 지우지 않는다', () => {
-        const kept = dropDuplicateTitles([
+        const kept = keepDistinctTitles([
             candidate('헤드라인 1', 1),
             candidate('헤드라인 10', 2),
         ]);
@@ -50,7 +58,7 @@ describe('dropDuplicateTitles', () => {
     });
 
     it('글자가 딱 하한(10자)인 제목도 같은 소식이면 지운다', () => {
-        const kept = dropDuplicateTitles([
+        const kept = keepDistinctTitles([
             candidate('코스피외국인매도마감', 1),
             candidate('코스피 외국인 매도 마감', 2, { outlet: '연합뉴스' }),
         ]);

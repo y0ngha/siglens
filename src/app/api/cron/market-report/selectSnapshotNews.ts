@@ -4,16 +4,16 @@ import { MS_PER_DAY } from '@/shared/config/time';
  * 한 매체가 글의 기사 목록을 혼자 채우지 않게 하는 상한. 먼저 이 상한 안에서 고르고, 자리가 남으면 상한을 넘겨서라도 채운다
  * (매체가 하나뿐인 날에 기사 수가 줄지 않게).
  */
-export const NEWS_PER_OUTLET_SOFT_CAP = 4;
+const NEWS_PER_OUTLET_SOFT_CAP = 4;
 
 /** 한 분류(실적·거시·규제 등)가 목록을 혼자 채우지 않게 하는 상한. 매체 상한과 같이 먼저 지키고, 남는 자리에서만 넘긴다. */
-export const NEWS_PER_CATEGORY_SOFT_CAP = 8;
+const NEWS_PER_CATEGORY_SOFT_CAP = 8;
 
 /**
  * 제목이 이 값 이상 닮으면 같은 소식의 다른 기사로 보고 최신 한 건만 남긴다. 제목 문자 2-gram의 Jaccard 유사도다.
  * 같은 소식을 여러 매체가 받아쓰면 목록이 한 이야기로 덮여 다른 뉴스가 밀려난다.
  */
-export const NEWS_TITLE_DUPLICATE_THRESHOLD = 0.6;
+const NEWS_TITLE_DUPLICATE_THRESHOLD = 0.6;
 
 /** 정규화한 제목이 이보다 짧으면 같은 소식인지 가릴 수 없어 비교하지 않는다. */
 const MIN_TITLE_CHARS_FOR_DUPLICATE = 10;
@@ -22,7 +22,7 @@ const MIN_TITLE_CHARS_FOR_DUPLICATE = 10;
 const TITLE_TAG_RE = /^\s*(?:[[(【<]\s*[^\])】>]{1,8}\s*[\])】>]\s*)+/u;
 
 /** 고를 후보 한 건. 호출부가 원래 행을 그대로 받도록 제네릭으로 둔다. */
-export interface NewsCandidate {
+interface NewsCandidate {
     publishedMs: number;
     /** 화면에 쓰는 매체 이름(`outletOfArticle`). */
     outlet: string;
@@ -51,7 +51,7 @@ function jaccard(left: Set<string>, right: Set<string>): number {
 }
 
 /** 제목이 거의 같은 기사(같은 소식의 받아쓰기)를 지운다. 입력은 최신순이고, 겹치면 먼저 온(최신) 기사를 남긴다. */
-export function dropDuplicateTitles<T extends NewsCandidate>(
+function dropDuplicateTitles<T extends NewsCandidate>(
     candidates: readonly T[]
 ): T[] {
     const kept = candidates.reduce<
@@ -73,6 +73,85 @@ export function dropDuplicateTitles<T extends NewsCandidate>(
         return duplicate ? acc : [...acc, { candidate, grams }];
     }, []);
     return kept.map(entry => entry.candidate);
+}
+
+/** 라운드로빈이 지금까지 고른 기사와 매체·분류별 개수. 차례마다 새 값을 만든다. */
+interface Tally<T extends NewsCandidate> {
+    readonly picked: readonly T[];
+    readonly perOutlet: ReadonlyMap<string, number>;
+    readonly perCategory: ReadonlyMap<string, number>;
+}
+
+const EMPTY_TALLY: Tally<never> = {
+    picked: [],
+    perOutlet: new Map(),
+    perCategory: new Map(),
+};
+
+function withinCaps<T extends NewsCandidate>(
+    tally: Tally<T>,
+    candidate: T
+): boolean {
+    return (
+        (tally.perOutlet.get(candidate.outlet) ?? 0) <
+            NEWS_PER_OUTLET_SOFT_CAP &&
+        (candidate.category === null ||
+            (tally.perCategory.get(candidate.category) ?? 0) <
+                NEWS_PER_CATEGORY_SOFT_CAP)
+    );
+}
+
+function addToTally<T extends NewsCandidate>(
+    tally: Tally<T>,
+    candidate: T
+): Tally<T> {
+    const { outlet, category } = candidate;
+    return {
+        picked: [...tally.picked, candidate],
+        perOutlet: new Map([
+            ...tally.perOutlet,
+            [outlet, (tally.perOutlet.get(outlet) ?? 0) + 1],
+        ]),
+        perCategory:
+            category === null
+                ? tally.perCategory
+                : new Map([
+                      ...tally.perCategory,
+                      [category, (tally.perCategory.get(category) ?? 0) + 1],
+                  ]),
+    };
+}
+
+/** 구간마다 상한 안의 가장 최신 기사를 한 건씩 고르는 한 바퀴. 자리가 차면 남은 구간은 건너뛴다. */
+function pickOneRound<T extends NewsCandidate>(
+    queues: readonly (readonly T[])[],
+    limit: number,
+    tally: Tally<T>
+): Tally<T> {
+    return queues.reduce((acc, queue) => {
+        if (acc.picked.length >= limit) return acc;
+        const next = queue.find(
+            candidate =>
+                !acc.picked.includes(candidate) && withinCaps(acc, candidate)
+        );
+        return next === undefined ? acc : addToTally(acc, next);
+    }, tally);
+}
+
+/**
+ * 자리가 차거나 한 바퀴 돌아도 더 고를 게 없을 때까지 바퀴를 돈다. 바퀴마다 한 건 이상 늘거나 멈추므로 깊이는 `limit`을
+ * 넘지 않는다.
+ */
+function fillRounds<T extends NewsCandidate>(
+    queues: readonly (readonly T[])[],
+    limit: number,
+    tally: Tally<T>
+): Tally<T> {
+    if (tally.picked.length >= limit) return tally;
+    const next = pickOneRound(queues, limit, tally);
+    return next.picked.length === tally.picked.length
+        ? next
+        : fillRounds(queues, limit, next);
 }
 
 /**
@@ -98,48 +177,12 @@ export function selectSnapshotNews<T extends NewsCandidate>(
         .toSorted(([a], [b]) => a - b)
         .map(([, queue]) => queue);
 
-    const picked = new Set<T>();
-    const perOutlet = new Map<string, number>();
-    const perCategory = new Map<string, number>();
-    const withinCaps = (candidate: T): boolean =>
-        (perOutlet.get(candidate.outlet) ?? 0) < NEWS_PER_OUTLET_SOFT_CAP &&
-        (candidate.category === null ||
-            (perCategory.get(candidate.category) ?? 0) <
-                NEWS_PER_CATEGORY_SOFT_CAP);
-    const take = (candidate: T): void => {
-        picked.add(candidate);
-        perOutlet.set(
-            candidate.outlet,
-            (perOutlet.get(candidate.outlet) ?? 0) + 1
-        );
-        if (candidate.category !== null) {
-            perCategory.set(
-                candidate.category,
-                (perCategory.get(candidate.category) ?? 0) + 1
-            );
-        }
-    };
-
-    // 라운드로빈은 "한 바퀴 돌아도 더 고를 게 없다"는 수렴 조건으로 끝난다(CONVENTIONS 반복문 예외). 차례마다 앞서 고른
-    // 기사가 상한 계산에 들어가야 해서 reduce 한 번으로 펴면 상태를 들고 다니는 누산기가 돼 더 읽기 어렵다.
-    let progressed = true;
-    while (picked.size < limit && progressed) {
-        progressed = false;
-        for (const queue of queues) {
-            if (picked.size >= limit) break;
-            const next = queue.find(
-                candidate => !picked.has(candidate) && withinCaps(candidate)
-            );
-            if (next !== undefined) {
-                take(next);
-                progressed = true;
-            }
-        }
-    }
-    for (const candidate of unique) {
-        if (picked.size >= limit) break;
-        if (!picked.has(candidate)) take(candidate);
-    }
+    const roundRobin = fillRounds(queues, limit, EMPTY_TALLY);
+    const pickedSet = new Set<T>(roundRobin.picked);
+    const rest = unique
+        .filter(candidate => !pickedSet.has(candidate))
+        .slice(0, Math.max(0, limit - roundRobin.picked.length));
+    const picked = new Set<T>([...roundRobin.picked, ...rest]);
 
     return unique.filter(candidate => picked.has(candidate));
 }

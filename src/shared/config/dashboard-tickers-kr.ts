@@ -67,8 +67,10 @@ export const KR_SECTOR_ETFS: SectorEtf[] = [
  * 한국 시황 글의 섹터 표에만 더하는 ETF. 대시보드 카드(3+3 그리드)는 그대로 두고, 글은 최근 시장을 움직이는 업종을
  * 더 본다 — 조선·방산·전력기기는 대시보드 6종 밖에 있어 그날 급등락해도 글에 숫자가 없었다.
  *
- * 2026-12 확인한 KRX 종목코드: TIGER 조선TOP10(494670), PLUS K방산(449450), KODEX AI전력핵심설비(487240).
- * yahoo 시세가 비면 그 행만 빠지고 `missing`에 `sectors`가 적힌다(`collectKrCloseSnapshot`).
+ * KRX 종목코드: TIGER 조선TOP10(494670, ISIN KR7494670003), PLUS K방산(449450, KR7449450006), KODEX AI전력핵심설비
+ * (487240, KR7487240004). 2026-12-16에 펀드 정보 사이트의 ISIN 상품 페이지(https://www.funetf.co.kr/product/etf/view/<ISIN>)
+ * 에서 이름과 코드를 맞춰 봤다. yahoo 시세(`<코드>.KS`)가 실제로 오는지는 아직 확인 전이다 — 비면 그 행만 빠지고 `missing`에
+ * `sectors`가 적히므로(`collectKrCloseSnapshot`), 배포 뒤 한국 마감 스냅샷의 `missing`으로 다시 확인한다.
  */
 const KR_ARTICLE_EXTRA_SECTOR_ETFS: readonly SectorEtf[] = [
     { symbol: '494670.KS', sectorName: 'Shipbuilding', koreanName: '조선' },
