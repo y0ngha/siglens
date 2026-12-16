@@ -40,7 +40,11 @@ import { checkAnswerGrounding, type GroundingCheck } from './groundingCheck';
 import { persistedStatusFor } from './persistedStatus';
 import { isConversationGone, type ReadyTurn } from './prepareTurn';
 import { recordGuestChatTurn } from './recordGuestChatTurn';
-import { classifyToolResult, type ToolOutcome } from './toolOutcome';
+import {
+    countOutcome,
+    describeToolCalls,
+    type ToolTiming,
+} from './toolCallLog';
 import { createTurnCharts } from './turnCharts';
 import type { TurnSlot } from './turnSlots';
 
@@ -115,15 +119,6 @@ export interface AgentTurnStreamParams {
     queuedMs: number;
 }
 
-interface LoggedToolCall {
-    name: string;
-    ms: number;
-    status: string;
-    /** 결과가 비었거나(`empty`) 일부만 찼거나(`partial`) 오류 객체였을 때만(`error_result`). */
-    outcome?: ToolOutcome['outcome'];
-    reason?: string;
-}
-
 /**
  * 로그 전용 근거 검사: 최종 답변의 숫자 중 이번 턴 도구 결과에도, 모델이 받은 대화(이전 턴 도구 결과·답변,
  * 이번 사용자 메시지)에도 없는 숫자를 경고로 남긴다({@link checkAnswerGrounding}). 답변은 바꾸지 않고 절대
@@ -166,43 +161,6 @@ function logAnswerGrounding(
         );
         return null;
     }
-}
-
-/** 결과가 비었거나 일부만 찬 호출 — 오류 객체(`error_result`)는 빈 결과로 세지 않는다. */
-function isEmptyResult(call: LoggedToolCall): boolean {
-    return call.outcome === 'empty' || call.outcome === 'partial';
-}
-
-/**
- * `[Agent]` 줄의 도구 호출 목록. 시간·상태에 더해, 결과 원문을 보고 빈 결과 표시를 붙인다
- * ({@link classifyToolResult}). 호출 id는 결과를 찾는 데만 쓰고 줄에는 싣지 않는다.
- */
-export function describeToolCalls(
-    timings: ReadonlyArray<{
-        id: string;
-        name: string;
-        ms: number;
-        status: string;
-    }>,
-    intermediate: readonly AgentMessage[]
-): LoggedToolCall[] {
-    const contentById = new Map(
-        intermediate.flatMap(message =>
-            message.role === 'tool' && message.toolCallId
-                ? [[message.toolCallId, message.content] as const]
-                : []
-        )
-    );
-    return timings.map(({ id, name, ms, status }) => {
-        const content = contentById.get(id);
-        const outcome =
-            status === 'ok' && content !== undefined
-                ? classifyToolResult(content)
-                : null;
-        return outcome === null
-            ? { name, ms, status }
-            : { name, ms, status, ...outcome };
-    });
 }
 
 /**
@@ -263,13 +221,7 @@ export function agentTurnStream({
         ms: number;
         summary: string;
     }> = [];
-    const toolTimings: Array<{
-        /** 도구 호출 id — 결과 원문을 찾아 빈 결과를 표시하는 데만 쓰고, 로그에는 싣지 않는다. */
-        id: string;
-        name: string;
-        ms: number;
-        status: string;
-    }> = [];
+    const toolTimings: ToolTiming[] = [];
     // Shared across every provider call this turn makes; the router flips
     // `fallbackUsed` if/when DeepSeek fails and the fallback model answers instead.
     const providerState: AgentProviderState = { fallbackUsed: false };
@@ -495,8 +447,9 @@ export function agentTurnStream({
                         fallbackUsed: providerState.fallbackUsed,
                         steps: result.usage.steps,
                         toolCalls,
-                        // 결과가 비었거나 일부만 찬 도구 호출 수 — "데이터 없음"으로 끝난 턴을 세는 데 쓴다.
-                        emptyTools: toolCalls.filter(isEmptyResult).length,
+                        // 결과가 비었거나 일부만 찬 도구 호출 수 — "데이터 없음"으로 끝난 턴을 센다.
+                        emptyTools: countOutcome(toolCalls, 'empty'),
+                        partialTools: countOutcome(toolCalls, 'partial'),
                         ...(grounding !== null
                             ? {
                                   ungroundedNumbers:

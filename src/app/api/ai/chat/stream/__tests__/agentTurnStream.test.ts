@@ -854,7 +854,7 @@ describe('agentTurnStream', () => {
         });
     });
 
-    it('[Agent] 줄의 도구 호출에 빈 결과 표시를 붙이고 그 수를 emptyTools로 싣는다', async () => {
+    it('[Agent] 줄의 도구 호출에 빈 결과 표시를 붙이고 그 수를 emptyTools·partialTools로 싣는다', async () => {
         const info = vi.spyOn(console, 'info').mockImplementation(() => {});
         runTurn.mockImplementation(
             async (
@@ -908,6 +908,7 @@ describe('agentTurnStream', () => {
             { name: 'get_quote', ms: 3, status: 'ok' },
         ]);
         expect(parsed.emptyTools).toBe(1);
+        expect(parsed.partialTools).toBe(0);
     });
 
     it('앞 턴에서 받은 숫자를 다시 쓴 답은 근거 없음으로 찍지 않고 대화에서 온 숫자로 센다', async () => {
