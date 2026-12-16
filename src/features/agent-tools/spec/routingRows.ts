@@ -21,6 +21,20 @@ function outlookTools(hasAnalysis: boolean, hasBars: boolean): string {
 }
 
 /**
+ * 유상증자 줄의 화살표 뒤 경로. 화살표는 줄마다 하나라 미국·한국 갈래는 같은 문장 안에서 나눈다. 공시·뉴스·검색
+ * 도구가 하나도 없으면 빈 문자열.
+ */
+function dilutionRoute(flows: boolean, news: boolean, search: boolean): string {
+    if (flows && news)
+        return ' → get_investor_flows and get_news for that symbol in the same step for a US stock, and get_news for that symbol alone for a Korean stock (SIGLENS carries no Korean offering filings, so do not call get_investor_flows for it): the filings show what was registered or priced, the news what was announced, priced, changed or withdrawn that the filings do not show yet.';
+    if (flows)
+        return ' → get_investor_flows for a US stock (SIGLENS carries no Korean offering filings).';
+    if (news) return ' → get_news for that symbol.';
+    if (search) return ' → web_search.';
+    return '';
+}
+
+/**
  * 유상증자·희석 줄. 공시 도구(`get_investor_flows`, 미국 종목만)와 뉴스(`get_news`)를 같은 단계에서 부르고, 둘 다
  * 그 증자를 다루지 않으면 다음 단계에서 `web_search`로 찾는다. 셋 다 없으면 빈 문자열(줄이 빠진다).
  */
@@ -30,17 +44,8 @@ function dilutionRow(available: ReadonlySet<string>): string {
     const search = available.has('web_search');
     const head =
         'Share dilution or offerings — 유상증자, 증자, 희석, 공모, 제3자배정, 전환사채, ATM 발행, 선반 등록, shelf registration, S-3, 424B5, private placement or Form D';
-    // 화살표는 줄마다 하나: 미국·한국 갈래는 같은 문장 안에서 나눈다.
-    let route: string;
-    if (flows && news)
-        route =
-            ' → get_investor_flows and get_news for that symbol in the same step for a US stock, and get_news for that symbol alone for a Korean stock (SIGLENS carries no Korean offering filings, so do not call get_investor_flows for it): the filings show what was registered or priced, the news what was announced, priced, changed or withdrawn that the filings do not show yet.';
-    else if (flows)
-        route =
-            ' → get_investor_flows for a US stock (SIGLENS carries no Korean offering filings).';
-    else if (news) route = ' → get_news for that symbol.';
-    else if (search) route = ' → web_search.';
-    else return '';
+    const route = dilutionRoute(flows, news, search);
+    if (route === '') return '';
     const filings = flows
         ? ' Give each filing date it returns, and say that an at-the-market program or a priced offering sells new shares while a shelf or registration only makes a sale possible.'
         : '';
@@ -359,8 +364,8 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
         },
     },
     {
-        // "SIGLENS has no data" answers ended the turn while a search could have found the fact (user
-        // request 2026-12-16: search with Brave when SIGLENS has nothing). The row generalises the
+        // An answer of "SIGLENS has no data" ends the turn even when a search could find the fact,
+        // so an empty SIGLENS result sends the model to web_search first. The row generalises the
         // carve-out above to any fact the user asked about specifically, keeps the search after the
         // SIGLENS tools (never in parallel, so quota is not spent on a fact a tool holds) and leaves
         // every explicit "do not search" rule in force.
