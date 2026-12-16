@@ -1,7 +1,8 @@
-import { splitAgentFollowUps, type AgentMessage } from '@y0ngha/siglens-core';
+import type { AgentMessage } from '@y0ngha/siglens-core';
 import type { Locale } from '@/shared/i18n/locales';
 import { withAttachedImagesMarker } from './lib/attachedImagesMarker';
 import { isChatBlock } from './lib/chartBlock';
+import { splitFollowUps } from './lib/followUpMarker';
 import type { ChatBlock } from './types';
 
 /** `deriveTitle`이 첫 메시지에서 잘라 내는 제목의 최대 코드 포인트 수 (DB 컬럼 상한은 {@link CONVERSATION_TITLE_COLUMN_MAX}). */
@@ -194,7 +195,7 @@ export function toAgentHistory(
 export function toMessageView(r: ChatMessageRecord): ChatMessageView {
     const { body, followUps } =
         r.role === 'assistant'
-            ? splitAgentFollowUps(r.content)
+            ? splitFollowUps(r.content)
             : { body: r.content, followUps: [] };
     return {
         id: r.id,
