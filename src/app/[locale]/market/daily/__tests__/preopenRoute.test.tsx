@@ -3,6 +3,7 @@ const mocks = vi.hoisted(() => ({
     loadMarketPreopenArticleStatic: vi.fn(),
     loadMarketArticleStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    shortenRevalidateForMissingPage: vi.fn(),
 }));
 
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
@@ -13,6 +14,7 @@ vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
         mocks.shortenRevalidateForRuntimeDegrade,
+    shortenRevalidateForMissingPage: mocks.shortenRevalidateForMissingPage,
 }));
 vi.mock('next/navigation', () => ({
     notFound: vi.fn(() => {
@@ -130,6 +132,56 @@ describe('장 시작 전 글 라우트: 주소 검증은 DB를 읽기 전에 한
         await expect(
             MarketDailyPreopenRoute(params('2026-12-10'))
         ).rejects.toThrow('NEXT_NOT_FOUND');
+    });
+
+    // 404에 라우트 revalidate(24h)가 실리면 엣지가 하루 동안 404를 내준다. 핀은 notFound가 던지기 전에 걸려야 한다.
+    function recordPinThenNotFound(): string[] {
+        const order: string[] = [];
+        mocks.shortenRevalidateForMissingPage.mockImplementation(async () => {
+            order.push('pin');
+        });
+        vi.mocked(notFound).mockImplementationOnce(() => {
+            order.push('notFound');
+            throw new Error('NEXT_NOT_FOUND');
+        });
+        return order;
+    }
+
+    it('아직 발행 전인 미래 날짜의 404는 notFound 전에 짧은 수명을 건다', async () => {
+        const order = recordPinThenNotFound();
+
+        await expect(
+            MarketDailyPreopenRoute(params('2999-01-01'))
+        ).rejects.toThrow('NEXT_NOT_FOUND');
+        expect(order).toEqual(['pin', 'notFound']);
+    });
+
+    it('글이 없는 날짜의 404도 notFound 전에 짧은 수명을 건다', async () => {
+        mocks.loadMarketPreopenArticleStatic.mockResolvedValue({
+            status: 'missing',
+        });
+        const order = recordPinThenNotFound();
+
+        await expect(
+            MarketDailyPreopenRoute(params('2026-12-10'))
+        ).rejects.toThrow('NEXT_NOT_FOUND');
+        expect(order).toEqual(['pin', 'notFound']);
+    });
+
+    it('발행에 실패한 글(failed)의 404도 notFound 전에 짧은 수명을 건다', async () => {
+        found(preopenArticleRecord({ status: 'failed', indexable: false }));
+        const order = recordPinThenNotFound();
+
+        await expect(
+            MarketDailyPreopenRoute(params('2026-12-10'))
+        ).rejects.toThrow('NEXT_NOT_FOUND');
+        expect(order).toEqual(['pin', 'notFound']);
+    });
+
+    it('글이 있으면 404용 짧은 수명을 걸지 않는다', async () => {
+        await MarketDailyPreopenRoute(params('2026-12-10'));
+
+        expect(mocks.shortenRevalidateForMissingPage).not.toHaveBeenCalled();
     });
 
     it('마감 글 읽기 경로는 쓰지 않는다(같은 날짜의 마감 글이 있어도 장 시작 전 글이 아니다)', async () => {

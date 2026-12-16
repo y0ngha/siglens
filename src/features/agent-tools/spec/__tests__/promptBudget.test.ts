@@ -195,10 +195,23 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   pre-open" or "the rate-hike issue in detail" from SIGLENS content at
  *   all. System prompt budget 62,500 -> 64,000 (about 580 chars of
  *   headroom), tool specs 82,350 -> 87,000 (about 900).
+ * - 2026-12-16 (toolset 2026-12-16.1): the dilution row now pairs filings with
+ *   news for a US stock, sends a Korean stock to news (SIGLENS has no Korean
+ *   offering filings) and searches when both are silent; a new "No-data
+ *   fallback" row sends any question whose SIGLENS result came back without
+ *   the fact to web_search; the fundamentals row names cash, debt and net
+ *   cash; `get_fundamentals` gains `balanceSheet` (one sentence, trimmed once
+ *   459 -> 333 chars) and `web_search` names its fallback role. Measured: ko
+ *   guest 63,418 -> 65,088; tool specs 86,629 (inside the unchanged 87,000);
+ *   longest description `get_fundamentals` 7,039. Why raise rather than cut:
+ *   the user asked for offerings to be checked against news, for cash on hand
+ *   to be answered at once and for a search whenever SIGLENS has no data; none
+ *   of the three was in the prompt before. System prompt budget 64,000 ->
+ *   65,300, description limit 7,000 -> 7,100.
  */
-const SYSTEM_PROMPT_CHAR_BUDGET = 64_000;
+const SYSTEM_PROMPT_CHAR_BUDGET = 65_300;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 87_000;
-const TOOL_DESCRIPTION_MAX_CHARS = 7_000;
+const TOOL_DESCRIPTION_MAX_CHARS = 7_100;
 const FLOOR_SLACK = 2_000;
 
 const guestPrompt = (

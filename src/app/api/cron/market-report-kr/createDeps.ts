@@ -26,6 +26,7 @@ import {
     fetchNaverIndexInvestorFlow,
     fetchNaverKospi200Futures,
 } from '@/shared/api/naver/naverIndexMarket';
+import { KR_ARTICLE_SECTOR_ETFS } from '@/shared/config/dashboard-tickers-kr';
 import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
 import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
 import { getDatabaseClient } from '@/shared/db/client';
@@ -41,7 +42,11 @@ import {
     type KrQuotedSummary,
 } from './collectKrCloseSnapshot';
 import { collectKrPreopenSnapshot } from './collectKrPreopenSnapshot';
-import { toSnapshotUsOvernight } from './krUsOvernight';
+import {
+    OVERNIGHT_INDEX_PROVIDER_SYMBOLS,
+    toSnapshotUsOvernight,
+    toSnapshotUsOvernightFromQuotes,
+} from './krUsOvernight';
 import { recordQuoteTimes } from './recordQuoteTimes';
 import type { KrMarketReportDeps } from './runKrMarketReport';
 
@@ -94,11 +99,21 @@ export function createKrMarketReportDeps(
             analyzeLimit: INGEST_ANALYZE_LIMIT,
             logLabel: 'market-report-kr',
         });
-    const readUsOvernight = async (sessionDate: string) =>
-        toSnapshotUsOvernight(
+    // 직전 미국 장 마감 글이 있으면 그 표 값을 쓰고(미국 글과 숫자가 같다), 없으면 지수 시세에서 바로 만든다.
+    const readUsOvernight = async (sessionDate: string) => {
+        const fromArticle = toSnapshotUsOvernight(
             await repository.findPreviousPublished(sessionDate),
             sessionDate
         );
+        if (fromArticle !== null) return fromArticle;
+        const quotes = await Promise.all(
+            OVERNIGHT_INDEX_PROVIDER_SYMBOLS.map(
+                async symbol =>
+                    [symbol, await provider.getQuote(symbol)] as const
+            )
+        );
+        return toSnapshotUsOvernightFromQuotes(new Map(quotes), sessionDate);
+    };
     // 연준·대통령 발언 기사는 미국 일반 뉴스에 있다. 한국 글의 발언 요지 후보에 더한다.
     const listGlobalNews = () =>
         getMarketNewsList(CATEGORY_CONFIG.general.sentinel);
@@ -122,7 +137,7 @@ export function createKrMarketReportDeps(
                     const summary = await getMarketSummary(
                         recording,
                         [...KR_DASHBOARD_SCOPE.indices],
-                        [...KR_DASHBOARD_SCOPE.sectorEtfs]
+                        [...KR_ARTICLE_SECTOR_ETFS]
                     );
                     // 기록은 공급자 심볼(`^KS11`, `091160.KS`)로 쌓인다. 요약 행의 심볼(`KS11`)로 옮긴다.
                     return {

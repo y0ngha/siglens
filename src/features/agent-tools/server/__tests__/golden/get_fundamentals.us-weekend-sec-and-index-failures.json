@@ -161,6 +161,7 @@
                 "summary": "8 reports measured: 5 up, 3 down; largest rise +1.28476% (2025-05-01), largest fall -1.88912% (2025-01-30); median move size 0.9%"
             },
             "indexMemberships": null,
+            "balanceSheet": null,
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,
@@ -202,7 +203,8 @@
             },
             "notes": [
                 "dividends in this result shows a confirmed non-payer (latestExDate and latestAmount null, trailing12mAmount 0, trailingYieldPct 0): for a dividend question say the company pays no dividend and do not web_search for one.",
-                "indexMemberships is null or absent in this result. For an index-membership question, search and cite when web_search is available, otherwise say SIGLENS does not carry it and it could not be confirmed; never answer from memory."
+                "indexMemberships is null or absent in this result. For an index-membership question, search and cite when web_search is available, otherwise say SIGLENS does not carry it and it could not be confirmed; never answer from memory.",
+                "balanceSheet is null in this result: SIGLENS has no balance-sheet figures for this stock here. For a question about cash on hand, debt or net cash, search and cite the publisher, the date and the period end when web_search is available, otherwise say it could not be confirmed; never answer from memory and never derive it from other fields."
             ]
         },
         "charts": [],
@@ -362,6 +364,7 @@
                 "summary": "8 reports measured: 5 up, 3 down; largest rise +1.28476% (2025-05-01), largest fall -1.88912% (2025-01-30); median move size 0.9%"
             },
             "indexMemberships": null,
+            "balanceSheet": null,
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,
@@ -395,7 +398,8 @@
             },
             "notes": [
                 "dividends in this result shows a confirmed non-payer (latestExDate and latestAmount null, trailing12mAmount 0, trailingYieldPct 0): for a dividend question say the company pays no dividend and do not web_search for one.",
-                "indexMemberships is null or absent in this result. For an index-membership question, search and cite when web_search is available, otherwise say SIGLENS does not carry it and it could not be confirmed; never answer from memory."
+                "indexMemberships is null or absent in this result. For an index-membership question, search and cite when web_search is available, otherwise say SIGLENS does not carry it and it could not be confirmed; never answer from memory.",
+                "balanceSheet is null in this result: SIGLENS has no balance-sheet figures for this stock here. For a question about cash on hand, debt or net cash, search and cite the publisher, the date and the period end when web_search is available, otherwise say it could not be confirmed; never answer from memory and never derive it from other fields."
             ]
         },
         "charts": [],

@@ -122,7 +122,10 @@ function sectorRow(row: QuoteRow): MarketWrapRow {
     };
 }
 
-/** 간밤 미국 장 맥락: 한 줄 요약은 코드가 표에서 만든 그 글의 제목이고, 지수 행은 그 글의 표 값이다. */
+/**
+ * 간밤 미국 장 맥락. 미국 마감 글이 있으면 한 줄 요약은 코드가 표에서 만든 그 글의 제목이고 지수 행은 그 글의 표 값이다.
+ * 글이 없으면(`path`가 `null`) 직전 미국 거래일 지수 시세로 만든 등락 요약과 시세 행이다(`toSnapshotUsOvernightFromQuotes`).
+ */
 function usOvernightInput(
     overnight: SnapshotUsOvernight | null
 ): MarketWrapUsOvernight | undefined {

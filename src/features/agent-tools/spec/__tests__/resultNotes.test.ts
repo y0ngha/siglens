@@ -166,6 +166,16 @@ describe('FUNDAMENTALS_RESULT_NOTES', () => {
         expect(text).toContain('never answer from memory');
     });
 
+    it('balanceSheetUnknown searches for a cash or debt question and bans memory and derivation', () => {
+        const text = FUNDAMENTALS_RESULT_NOTES.balanceSheetUnknown;
+        expect(text).toContain('balanceSheet is null');
+        expect(text).toContain('cash on hand, debt or net cash');
+        expect(text).toContain('web_search is available');
+        expect(text).toContain('the period end');
+        expect(text).toContain('never answer from memory');
+        expect(text).toContain('never derive it from other fields');
+    });
+
     it('peUntrusted says only that no usable figure was returned and bans estimating', () => {
         const text = FUNDAMENTALS_RESULT_NOTES.peUntrusted;
         expect(text).toContain('no usable price-to-earnings figure');
@@ -227,6 +237,7 @@ describe('result notes are model-facing statements about one result', () => {
         ['krYieldOnLastCloseNull', 'dartYieldPct'],
         ['krDpsUnknown', 'dpsCommon'],
         ['indexMembershipUnknown', 'indexMemberships'],
+        ['balanceSheetUnknown', 'balanceSheet'],
         // The description names the ratio as "P/E" (the result's own key is
         // the consumer's); the note must use the same name.
         ['peUntrusted', 'P/E'],
@@ -299,6 +310,7 @@ describe('result notes are model-facing statements about one result', () => {
             'dpsCommon',
             'indexMemberships',
             'P/E',
+            'balanceSheet',
         ];
         const noteTexts = Object.values(FUNDAMENTALS_RESULT_NOTES);
         expect(

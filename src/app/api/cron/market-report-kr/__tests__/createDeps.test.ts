@@ -107,6 +107,8 @@ import {
     KR_FIXTURE_FX,
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import type { QuoteRow } from '@/entities/market-article/model';
+import { KR_ARTICLE_SECTOR_ETFS } from '@/shared/config/dashboard-tickers-kr';
 import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
 
 const NOW = new Date('2026-12-11T06:55:00Z');
@@ -179,7 +181,7 @@ describe('createKrMarketReportDeps', () => {
         );
     });
 
-    it('시세는 한국 대시보드 지수와 섹터 ETF 전부로 한국 공급자에 부른다', async () => {
+    it('시세는 한국 대시보드 지수와 글 섹터 ETF(대시보드 6종 + 조선·방산·전력기기) 전부로 한국 공급자에 부른다', async () => {
         mocks.getMarketSummary.mockResolvedValue({ indices: [], sectors: [] });
         const deps = closeCollectDeps();
 
@@ -188,7 +190,7 @@ describe('createKrMarketReportDeps', () => {
         expect(mocks.getMarketSummary).toHaveBeenCalledWith(
             expect.objectContaining({ getQuote: expect.any(Function) }),
             [...KR_DASHBOARD_SCOPE.indices],
-            [...KR_DASHBOARD_SCOPE.sectorEtfs]
+            [...KR_ARTICLE_SECTOR_ETFS]
         );
     });
 
@@ -371,8 +373,37 @@ describe('createKrMarketReportDeps', () => {
         });
     });
 
-    it('미국 마감 글이 없으면 간밤 미국 장도 없다', async () => {
+    it('미국 마감 글이 없으면 지수 시세에서 바로 만든다(링크할 글은 없다)', async () => {
         mocks.findPreviousPublished.mockResolvedValue(null);
+        // 2026-12-10 16:00 ET = 21:00 UTC.
+        const closeSec = Date.parse('2026-12-10T21:00:00Z') / 1000;
+        mocks.getQuote.mockImplementation(async (symbol: string) => ({
+            symbol,
+            price: 100,
+            changesPercentage: 1,
+            name: symbol,
+            timestamp: closeSec,
+        }));
+        const deps = closeCollectDeps();
+
+        const overnight = await deps.readUsOvernight('2026-12-11');
+
+        expect({
+            asked: mocks.getQuote.mock.calls.map(([symbol]) => symbol),
+            overnight: [
+                overnight?.sessionDate,
+                overnight?.path,
+                overnight?.rows.map((row: QuoteRow) => row.symbol),
+            ],
+        }).toEqual({
+            asked: ['^GSPC', '^IXIC', '^DJI'],
+            overnight: ['2026-12-10', null, ['GSPC', 'IXIC', 'DJI']],
+        });
+    });
+
+    it('미국 마감 글도 없고 지수 시세도 못 읽으면 간밤 미국 장은 없다', async () => {
+        mocks.findPreviousPublished.mockResolvedValue(null);
+        mocks.getQuote.mockResolvedValue(null);
         const deps = closeCollectDeps();
 
         expect(await deps.readUsOvernight('2026-12-11')).toBeNull();

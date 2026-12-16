@@ -1,6 +1,7 @@
 const mocks = vi.hoisted(() => ({
     loadIssuePageStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    shortenRevalidateForMissingPage: vi.fn(),
     resolveIssueRelated: vi.fn(),
     resolveIssueCloseArticlePath: vi.fn(),
 }));
@@ -27,6 +28,7 @@ vi.mock('@/app/[locale]/market/issues/[slug]/_lib/resolveRelated', () => ({
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
         mocks.shortenRevalidateForRuntimeDegrade,
+    shortenRevalidateForMissingPage: mocks.shortenRevalidateForMissingPage,
 }));
 vi.mock('next/navigation', () => ({
     notFound: vi.fn(() => {
@@ -129,6 +131,8 @@ describe('이슈 라우트: 404', () => {
             'NEXT_NOT_FOUND'
         );
         expect(notFound).toHaveBeenCalled();
+        // 발행 전에 열린 슬러그의 404가 엣지에 남지 않게 짧은 수명을 건다.
+        expect(mocks.shortenRevalidateForMissingPage).toHaveBeenCalled();
     });
 
     it('missing이면 뷰도 구조화 데이터도 만들지 않는다(빈 화면 200이 아니다)', async () => {

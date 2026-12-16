@@ -1,6 +1,7 @@
 const mocks = vi.hoisted(() => ({
     loadAllIssueMonthStatic: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    shortenRevalidateForMissingPage: vi.fn(),
 }));
 
 vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
@@ -9,6 +10,7 @@ vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
         mocks.shortenRevalidateForRuntimeDegrade,
+    shortenRevalidateForMissingPage: mocks.shortenRevalidateForMissingPage,
 }));
 vi.mock('next/navigation', () => ({
     notFound: vi.fn(() => {
@@ -145,6 +147,8 @@ describe('이슈 월별 보관함 라우트: 404', () => {
         await expect(
             MarketIssuesMonthRoute(params('2027', '01'))
         ).rejects.toThrow('NEXT_NOT_FOUND');
+        // 새 달의 첫 이슈가 나온 뒤에도 엣지에 404가 남지 않게 짧은 수명을 건다.
+        expect(mocks.shortenRevalidateForMissingPage).toHaveBeenCalled();
     });
 });
 

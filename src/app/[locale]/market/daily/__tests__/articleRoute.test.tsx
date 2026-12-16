@@ -3,6 +3,7 @@ const mocks = vi.hoisted(() => ({
     loadMarketArticleStatic: vi.fn(),
     loadPublicIssueSlugSet: vi.fn(),
     shortenRevalidateForRuntimeDegrade: vi.fn(),
+    shortenRevalidateForMissingPage: vi.fn(),
 }));
 
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
@@ -15,6 +16,7 @@ vi.mock('@/entities/market-issue/api/marketIssueStaticCache', () => ({
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateForRuntimeDegrade:
         mocks.shortenRevalidateForRuntimeDegrade,
+    shortenRevalidateForMissingPage: mocks.shortenRevalidateForMissingPage,
 }));
 vi.mock('next/navigation', () => ({
     notFound: vi.fn(() => {
@@ -122,6 +124,8 @@ describe('시장 글 라우트: 주소 검증은 DB를 읽기 전에 한다', ()
         await expect(
             MarketDailyArticleRoute(params('2026-12-09'))
         ).rejects.toThrow('NEXT_NOT_FOUND');
+        // 발행 전에 열린 주소의 404가 엣지에 하루 동안 남지 않게 짧은 수명을 건다.
+        expect(mocks.shortenRevalidateForMissingPage).toHaveBeenCalled();
     });
 
     it('발행에 실패한 글(failed)도 404다', async () => {

@@ -9,6 +9,7 @@ import {
     KR_FIXTURE_FLOWS,
     KR_FIXTURE_FUTURES,
     KR_FIXTURE_SECTORS,
+    KR_FIXTURE_US_OVERNIGHT,
     KR_LONG_NARRATIVE,
     buildKrCloseSnapshot,
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
@@ -213,6 +214,27 @@ describe('MarketKrArticlePage - 표', () => {
 
         expect(
             screen.queryByRole('heading', { name: t.usOvernightHeading })
+        ).not.toBeInTheDocument();
+    });
+
+    it('미국 글 없이 시세로 만든 간밤 미국 장은 지수 카드만 보이고 링크는 없다', async () => {
+        await renderPage(
+            krCloseArticleRecord(
+                {},
+                buildKrCloseSnapshot({
+                    usOvernight: { ...KR_FIXTURE_US_OVERNIGHT, path: null },
+                })
+            )
+        );
+
+        const section = screen
+            .getByRole('heading', { name: t.usOvernightHeading })
+            .closest('section') as HTMLElement;
+        expect(section).toHaveTextContent('나스닥');
+        expect(
+            within(section).queryByRole('link', {
+                name: new RegExp(t.usOvernightLink),
+            })
         ).not.toBeInTheDocument();
     });
 

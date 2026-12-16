@@ -78,14 +78,16 @@ export const AGGREGATE_RESULT_MAX_CHARS = 6_000;
  * and the `earningsReactionTally` block, ~300 chars of it) measures 4,016 chars with mixed-sign 4-decimal moves —
  * over the 4,000 default, under which the whole result becomes a front-cut preview blob.
  *
- * Result `notes` (`FUNDAMENTALS_RESULT_NOTES`, 185-353 chars each, attached only where a field is null) sit on top
- * of that. On the fully loaded fixture (8 quarters with `sec` blocks, 8 reactions, Yahoo extras;
+ * Result `notes` (`FUNDAMENTALS_RESULT_NOTES`, 185-353 chars each, attached only where a field is null) and the latest
+ * quarterly `balanceSheet` block (~340 chars; when it is null, the 341-char `balanceSheetUnknown` note instead) sit on
+ * top of that. On the fully loaded fixture (8 quarters with `sec` blocks, 8 reactions, Yahoo extras;
  * `getFundamentals.test.ts` "notes") the two notes a US filer carries most often (`earningsSessionUnknown`,
- * `secFieldMissing`: every five-quarter window holds a fiscal Q4 row without EPS) measure 4,755, and all five US
- * notes at once 5,166. The largest result the tool can make (every block present, a latest ex-date with no trailing
- * figures, no P/E, no memberships, plus both common notes) measures 5,399 (2026-11-21). 6,500 keeps ~1,100 above that.
+ * `secFieldMissing`: every five-quarter window holds a fiscal Q4 row without EPS) measure 5,092, and all six US notes
+ * at once 5,600. The largest result the tool can make (every block present, a latest ex-date with no trailing figures,
+ * no P/E, no memberships, both common notes and `balanceSheetUnknown`) measures 5,833 (2026-12-16; the size bounds in
+ * `getFundamentals.test.ts` re-measure it). 7,000 keeps ~1,150 above that.
  */
-export const FUNDAMENTALS_RESULT_MAX_CHARS = 6_500;
+export const FUNDAMENTALS_RESULT_MAX_CHARS = 7_000;
 
 /**
  * `get_economy` ceiling. Until 2026-10 it shared `AGGREGATE_RESULT_MAX_CHARS`

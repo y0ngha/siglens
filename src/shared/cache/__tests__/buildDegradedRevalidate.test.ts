@@ -11,10 +11,12 @@ import {
 import {
     BUILD_DEGRADED_REVALIDATE_SECONDS,
     INCOMPLETE_SESSION_REVALIDATE_SECONDS,
+    MISSING_PAGE_REVALIDATE_SECONDS,
     RUNTIME_DEGRADED_REVALIDATE_SECONDS,
     NOINDEX_DEGRADED_RENDER_TAG,
     flagNoindexDegradedRender,
     shortenRevalidateForIncompleteSession,
+    shortenRevalidateForMissingPage,
     shortenRevalidateForRuntimeDegrade,
     shortenRevalidateForBuildDegrade,
     shortenRevalidateIfDatabaseMissingAtBuild,
@@ -193,6 +195,36 @@ describe('shortenRevalidateForIncompleteSession', () => {
 
         await expect(
             shortenRevalidateForIncompleteSession()
+        ).resolves.toBeUndefined();
+        expect(warnSpy).toHaveBeenCalledOnce();
+        warnSpy.mockRestore();
+    });
+});
+
+describe('shortenRevalidateForMissingPage', () => {
+    beforeEach(() => {
+        pinMock.mockClear();
+    });
+
+    // 404에 라우트 revalidate(24h)가 실리면 Cloudflare가 하루 동안 404를 내준다. 발행 직후 1분 안에 풀려야 한다.
+    it('60초 래퍼다 — 엣지가 404를 1분 넘게 들고 있지 않는다', () => {
+        expect(MISSING_PAGE_REVALIDATE_SECONDS).toBe(60);
+        expect(WRAPPER_OPTIONS.some(o => o?.revalidate === 60)).toBe(true);
+    });
+
+    it('래퍼를 호출한다', async () => {
+        await shortenRevalidateForMissingPage();
+        expect(pinMock).toHaveBeenCalledOnce();
+    });
+
+    it('렌더 컨텍스트 밖이라 래퍼가 던져도 삼킨다(404 판정을 바꾸지 않는다)', async () => {
+        const warnSpy = vi
+            .spyOn(console, 'warn')
+            .mockImplementation(() => undefined);
+        pinMock.mockRejectedValueOnce(new Error('incrementalCache missing'));
+
+        await expect(
+            shortenRevalidateForMissingPage()
         ).resolves.toBeUndefined();
         expect(warnSpy).toHaveBeenCalledOnce();
         warnSpy.mockRestore();
