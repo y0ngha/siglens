@@ -325,13 +325,15 @@ jobs:
             # core를 올린 병합 뒤에는 그 병합의 스냅샷이 새 lockfile로 다시 채운다.
             # v2(2026-12-13): v1 스냅샷에서 `src/app/api/v1/tools/route.ts` 항목을 읽으면 "JSON 뒤 찌꺼기" 오류로
             # import가 깨졌다(PR #1641, 로컬 재현 불가). 접두사를 올려 그 캐시를 더 읽지 않는다.
+            # v3(2026-12-17): v2 스냅샷에서 `src/app/api/v1/me/route.ts`를 import하면 같은 오류(JSON position 3864)로
+            # 깨졌다(PR #1650, 세 커밋 모두 같은 자리). 같은 방법으로 접두사를 올린다.
             - name: Restore vitest module cache
               if: github.event_name == 'pull_request' || inputs.snapshot
               uses: actions/cache/restore@v4
               with:
                   path: node_modules/.vitest-cache
-                  key: vitest-modules-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-${{ github.run_id }}
-                  restore-keys: vitest-modules-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-
+                  key: vitest-modules-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-${{ github.run_id }}
+                  restore-keys: vitest-modules-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-
 
             - uses: actions/download-artifact@v4
               with:
@@ -401,7 +403,7 @@ jobs:
               uses: actions/cache/save@v4
               with:
                   path: node_modules/.vitest-cache
-                  key: vitest-modules-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-${{ github.run_id }}
+                  key: vitest-modules-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.nvmrc') }}-${{ github.run_id }}
 
     # Required-check gate: always runs so path-skipped `static`/`test` never leave a
     # required check stuck "pending". Mark THIS job required (not `static`/`test`).
