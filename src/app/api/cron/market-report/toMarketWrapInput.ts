@@ -166,7 +166,9 @@ function spreadRow(treasury: SnapshotTreasury): MarketWrapRow[] {
     const { year2, year10, prevYear2, prevYear10 } = treasury;
     if (year2 === null || year10 === null) return [];
     const previous =
-        prevYear2 === null || prevYear10 === null ? null : prevYear10 - prevYear2;
+        prevYear2 === null || prevYear10 === null
+            ? null
+            : prevYear10 - prevYear2;
     const spread = year10 - year2;
     const base = `기준일 ${dateLabelOf(treasury.asOf)}`;
     return [
@@ -226,7 +228,7 @@ function inflationLinkedRows(
     linked: SnapshotInflationLinked | undefined
 ): MarketWrapRow[] {
     if (linked === undefined) return [];
-    const row = (label: string, rate: SnapshotRate | null) =>
+    const row = (label: string, rate: SnapshotRate | null): MarketWrapRow[] =>
         rate === null
             ? []
             : rateRow(label, rate.value, rate.previous, rate.asOf);

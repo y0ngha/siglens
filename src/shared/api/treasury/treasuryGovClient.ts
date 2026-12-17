@@ -125,7 +125,7 @@ export function parseTreasuryGovCurve(csv: string): TreasuryGovCurve | null {
     const i3m = cols.indexOf(COLUMN_3M);
     const i30 = cols.indexOf(COLUMN_30Y);
     if (iDate < 0 || (i3m < 0 && i30 < 0)) return null;
-    const cell = (cells: string[], index: number) =>
+    const cell = (cells: string[], index: number): number | null =>
         index < 0 ? null : yieldOrNull(cells[index]);
     const rows = lines
         .flatMap(line => {

@@ -70,7 +70,7 @@ export async function loadInflationLinked(
         fetchSeries(INFLATION_LINKED_SERIES.real10, from),
         fetchSeries(INFLATION_LINKED_SERIES.breakeven10, from),
     ]);
-    const rate = (result: ExternalResult<FredSeries>) =>
+    const rate = (result: ExternalResult<FredSeries>): SnapshotRate | null =>
         result.ok ? toSnapshotRate(result.data, sessionDate) : null;
     const linked = { real10: rate(real), breakeven10: rate(breakeven) };
     if (linked.real10 === null && linked.breakeven10 === null) {
