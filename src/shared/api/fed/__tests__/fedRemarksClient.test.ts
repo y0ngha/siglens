@@ -183,7 +183,8 @@ describe('fetchFedRemarks', () => {
 
         expect(remarks.map(remark => remark.kind)).toEqual(['speech']);
         expect(warn).toHaveBeenCalledWith(
-            '[fed-remarks] testimony feed unavailable: http'
+            '[fed-remarks] testimony feed unavailable:',
+            'http'
         );
         warn.mockRestore();
     });

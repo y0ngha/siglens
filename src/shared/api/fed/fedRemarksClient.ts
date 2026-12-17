@@ -6,6 +6,7 @@ import {
     type ExternalResult,
 } from '@/shared/api/externalResult';
 import { OFFLINE_BUILD_SERVICE } from '@/shared/api/offlineBuild';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 
 /**
  * 연준 이사회(federalreserve.gov) 공식 연설·의회 증언 RSS를 읽는 어댑터. 키가 필요 없다.
@@ -142,7 +143,8 @@ export async function fetchFedRemarks(): Promise<readonly FedRemark[]> {
     return results.flatMap((result, index) => {
         if (result.ok) return result.data;
         console.warn(
-            `[fed-remarks] ${kinds[index]} feed unavailable: ${result.reason}`
+            `[fed-remarks] ${kinds[index]} feed unavailable:`,
+            redactDbErrorForLog(result.reason)
         );
         return [];
     });

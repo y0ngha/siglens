@@ -144,8 +144,7 @@ describe('공식 발언 행의 발언 요지 매칭', () => {
                     kind: 'testimony',
                     surname: 'Warsh',
                     title: 'Semiannual Monetary Policy Report to the Congress',
-                    venue:
-                        'Testimony Before the Committee on Financial Services',
+                    venue: 'Testimony Before the Committee on Financial Services',
                 })
             ),
         ];
