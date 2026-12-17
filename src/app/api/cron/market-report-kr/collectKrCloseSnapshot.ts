@@ -112,6 +112,11 @@ export interface KrCloseCollectDeps {
      * 실패가 아니다). 읽기 실패는 던져도 된다 — `missing`에 `krTreasury`로 적는다.
      */
     loadKrTreasury?(sessionDate: string): Promise<SnapshotKrTreasury>;
+    /**
+     * 마켓 페이지 대형주 중 그 세션 날짜(KST)에 체결된 시세 행(`articleStocks.ts`). 종목 하나의 실패는 그 행만 빠진다. 읽기 자체가
+     * 던지면 글을 막지 않고 `missing`에 `stockMoves`로 적는다. 없으면(생략) 대형주 없이 쓴다.
+     */
+    getStockMoves?(sessionDate: string): Promise<QuoteRow[]>;
 }
 
 export interface KrCloseCollectInput {
@@ -179,6 +184,7 @@ export async function collectKrCloseSnapshot(
         earningsResult,
         asiaResult,
         krTreasuryResult,
+        stockMovesResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<EconomicCalendarEventWithAnalysis[]>('economic', [], () =>
@@ -225,8 +231,14 @@ export async function collectKrCloseSnapshot(
                 ? null
                 : deps.loadKrTreasury(input.sessionDate)
         ),
+        optional<QuoteRow[]>('stockMoves', [], async () =>
+            deps.getStockMoves === undefined
+                ? []
+                : deps.getStockMoves(input.sessionDate)
+        ),
     ]);
     const asiaIndices = asiaResult.value;
+    const stockMoves = stockMovesResult.value;
     const krTreasury = krTreasuryResult.value;
     const provisionalEarnings = earningsResult.value;
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
@@ -320,6 +332,7 @@ export async function collectKrCloseSnapshot(
             ...futuresResult.missing,
             ...earningsResult.missing,
             ...asiaResult.missing,
+            ...stockMovesResult.missing,
             ...krTreasuryResult.missing,
             ...labelIf(investorFlows.length === 0, 'investorFlows'),
             ...labelIf(futures.length === 0, 'futures'),
@@ -355,6 +368,7 @@ export async function collectKrCloseSnapshot(
         ...(remarks.length === 0 ? {} : { remarks }),
         ...(provisionalEarnings.length === 0 ? {} : { provisionalEarnings }),
         ...(asiaIndices.length === 0 ? {} : { asiaIndices }),
+        ...(stockMoves.length === 0 ? {} : { stockMoves }),
         ...(krTreasury === null ? {} : { krTreasury }),
         releasedToday: toRows(releasedRaw),
         nextSession: { date: nextDate, economic: toRows(nextRaw) },

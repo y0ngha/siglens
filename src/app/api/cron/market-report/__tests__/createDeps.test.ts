@@ -114,6 +114,7 @@ import { createMarketReportDeps } from '@/app/api/cron/market-report/createDeps'
 import { dataOnlyComposer } from '@/app/api/cron/market-report/marketWrapComposer';
 import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import { buildUsPreopenSnapshot } from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
+import type { QuoteRow } from '@/entities/market-article/model';
 import { RUSSELL_2000 } from '@/shared/config/dashboard-tickers';
 import { US_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
 import { GOLD_SYMBOL } from '@/shared/config/marketArticle';
@@ -197,6 +198,31 @@ describe('createMarketReportDeps', () => {
         await deps.getQuote(GOLD_SYMBOL);
 
         expect(mocks.getQuote).toHaveBeenCalledWith('GCUSD');
+    });
+
+    it('대형주 등락은 마감 시각 이후 체결된 시세만 싣고, 던진 종목은 그 행만 뺀다', async () => {
+        const closeSec = COLLECT_INPUT.closeAtMs / 1000;
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mocks.getQuote.mockImplementation(async (symbol: string) => {
+            if (symbol === 'NVDA') throw new Error('timeout');
+            if (symbol !== 'AAPL' && symbol !== 'MSFT') return null;
+            return {
+                symbol,
+                name: symbol,
+                price: 182.4,
+                changesPercentage: 1.24,
+                // 마이크로소프트는 마감 전 시세라 빠진다.
+                timestamp: symbol === 'AAPL' ? closeSec : closeSec - 3_600,
+            };
+        });
+        const deps = collectDeps();
+
+        const rows: QuoteRow[] | undefined = await deps?.getStockMoves?.();
+
+        expect(rows?.map(row => row.symbol)).toEqual(['AAPL']);
+        expect(mocks.getQuote).toHaveBeenCalledWith('NVDA');
+        warn.mockRestore();
+        mocks.getQuote.mockReset();
     });
 
     describe('실적 반응 시세 출처', () => {

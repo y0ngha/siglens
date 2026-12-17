@@ -890,4 +890,38 @@ describe('createKrMarketReportDeps', () => {
             );
         });
     });
+
+    describe('대형주 등락', () => {
+        // 2026-12-11 15:30 KST = 06:30 UTC.
+        const sessionSec = Date.parse('2026-12-11T06:30:00Z') / 1000;
+
+        it('그 세션 날짜(KST)에 체결된 시세만 싣고, 던진 종목은 그 행만 뺀다', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            mocks.getQuote.mockImplementation(async (symbol: string) => {
+                if (symbol === '373220.KS') throw new Error('timeout');
+                if (symbol !== '005930.KS' && symbol !== '000660.KS') {
+                    return null;
+                }
+                return {
+                    symbol,
+                    name: symbol,
+                    price: 71_300,
+                    changesPercentage: -0.42,
+                    // SK하이닉스는 전날 시세라 빠진다.
+                    timestamp:
+                        symbol === '005930.KS'
+                            ? sessionSec
+                            : sessionSec - 86_400,
+                };
+            });
+            const deps = closeCollectDeps();
+
+            const rows: QuoteRow[] | undefined =
+                await deps?.getStockMoves?.('2026-12-11');
+
+            expect(rows?.map(row => row.symbol)).toEqual(['005930.KS']);
+            expect(mocks.getQuote).toHaveBeenCalledWith('373220.KS');
+            warn.mockRestore();
+        });
+    });
 });

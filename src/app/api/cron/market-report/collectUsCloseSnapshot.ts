@@ -113,6 +113,11 @@ export interface CollectDeps {
     getTreasuryCurve?(): Promise<SnapshotTreasuryCurve | null>;
     /** 10년 실질금리·기대인플레이션(FRED). 둘 다 못 읽으면 던진다 — `missing`에 `inflationLinked`로 적는다. 없으면(생략) 뺀다. */
     loadInflationLinked?(sessionDate: string): Promise<SnapshotInflationLinked>;
+    /**
+     * 마켓 페이지 대형주의 그 세션 종가·등락률(`articleStocks.ts`). 종목 하나의 실패는 그 행만 빠진다. 읽기 자체가 던지면 글을
+     * 막지 않고 `missing`에 `stockMoves`로 적는다. 없으면(생략) 대형주 없이 쓴다.
+     */
+    getStockMoves?(): Promise<QuoteRow[]>;
 }
 
 export interface CollectInput {
@@ -349,6 +354,7 @@ export async function collectUsCloseSnapshot(
         fedRemarksResult,
         curveResult,
         inflationLinkedResult,
+        stockMovesResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<MarketQuote | null>('gold', null, () =>
@@ -421,9 +427,13 @@ export async function collectUsCloseSnapshot(
                     ? null
                     : deps.loadInflationLinked(input.sessionDate)
         ),
+        optional<QuoteRow[]>('stockMoves', [], async () =>
+            deps.getStockMoves === undefined ? [] : deps.getStockMoves()
+        ),
     ]);
     const treasuryCurve = curveResult.value;
     const inflationLinked = inflationLinkedResult.value;
+    const stockMoves = stockMovesResult.value;
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
     const todayEarnings = earningsResult.value;
     const goldQuote = goldResult.value;
@@ -590,6 +600,7 @@ export async function collectUsCloseSnapshot(
             ...earningsResult.missing,
             ...curveResult.missing,
             ...inflationLinkedResult.missing,
+            ...stockMovesResult.missing,
             ...labelIf(
                 deps.getTreasuryCurve !== undefined && treasuryCurve === null,
                 'treasuryCurve'
@@ -631,6 +642,7 @@ export async function collectUsCloseSnapshot(
         ...(remarks.length === 0 ? {} : { remarks }),
         ...(treasuryCurve === null ? {} : { treasuryCurve }),
         ...(inflationLinked === null ? {} : { inflationLinked }),
+        ...(stockMoves.length === 0 ? {} : { stockMoves }),
         missing,
     };
 }

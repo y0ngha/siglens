@@ -1594,3 +1594,60 @@ describe('collectUsCloseSnapshot: 금리 곡선·물가연동', () => {
         error.mockRestore();
     });
 });
+
+describe('collectUsCloseSnapshot: 대형주 등락', () => {
+    const MOVES = [
+        {
+            symbol: 'AAPL',
+            nameKo: '애플',
+            price: 182.4,
+            changePct: 1.24,
+            asOf: '2026-12-09T21:00:00.000Z',
+        },
+    ];
+    const v3 = (
+        snapshot: Awaited<ReturnType<typeof collectUsCloseSnapshot>>
+    ) => (snapshot.schemaVersion === 3 ? snapshot : null);
+
+    it('읽히면 스냅샷에 싣는다', async () => {
+        const snapshot = v3(
+            await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({ getStockMoves: vi.fn().mockResolvedValue(MOVES) })
+            )
+        );
+
+        expect({
+            stockMoves: snapshot?.stockMoves,
+            missing: snapshot?.missing,
+        }).toEqual({ stockMoves: MOVES, missing: [] });
+    });
+
+    it('의존성이 없거나 행이 없으면 필드도 missing도 없다', async () => {
+        const withoutDep = v3(await collectUsCloseSnapshot(INPUT, makeDeps()));
+        const empty = v3(
+            await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({ getStockMoves: vi.fn().mockResolvedValue([]) })
+            )
+        );
+
+        expect(
+            [withoutDep, empty].map(s => s !== null && 'stockMoves' in s)
+        ).toEqual([false, false]);
+    });
+
+    it('읽기가 던지면 missing에 적고 글은 이어 간다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                getStockMoves: vi.fn().mockRejectedValue(new Error('fmp')),
+            })
+        );
+
+        expect(snapshot.missing).toEqual(['stockMoves']);
+        error.mockRestore();
+    });
+});

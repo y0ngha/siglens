@@ -16,7 +16,10 @@ import {
     buildKrPreopenTitle,
     type ArticleTitleTranslator,
 } from '@/entities/market-article/lib/buildArticleTitle';
-import { KR_CLOSE_KO_SCOPE } from '@/entities/market-article/model';
+import {
+    KR_CLOSE_KO_SCOPE,
+    type QuoteRow,
+} from '@/entities/market-article/model';
 import { DrizzleMarketIssueRepository } from '@/entities/market-issue/api/marketIssueRepository';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNewsDigestCooldown';
@@ -52,6 +55,11 @@ import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
+import { kstDateKey } from '@/shared/lib/etTimeUtils';
+import {
+    KR_ARTICLE_STOCKS,
+    readStockMoves,
+} from '../market-report/articleStocks';
 import { coreMarketWrapComposer } from '../market-report/coreMarketWrapComposer';
 import { listFedRemarkRows } from '../market-report/fedRemarkRows';
 import { dataOnlyComposer } from '../market-report/marketWrapComposer';
@@ -231,6 +239,16 @@ export function createKrMarketReportDeps(
         );
         return toAsiaIndexRows(new Map(quotes), sessionDate);
     };
+    // 마켓 페이지 대형주. 그 세션 날짜(KST)에 체결된 시세만 싣고, 한 종목이 던지면 그 행만 빠진다.
+    const getStockMoves = (sessionDate: string): Promise<QuoteRow[]> =>
+        readStockMoves(
+            KR_ARTICLE_STOCKS,
+            symbol => provider.getQuote(symbol),
+            quotedAtMs =>
+                quotedAtMs !== null &&
+                kstDateKey(new Date(quotedAtMs)) === sessionDate,
+            'market-report-kr'
+        );
     // 국고채(ECOS). 키가 없으면 의존성을 넘기지 않는다 — 국고채 줄이 빠질 뿐 `missing`에 적지 않는다.
     const krTreasuryDeps = isEcosEnabled()
         ? {
@@ -325,6 +343,7 @@ export function createKrMarketReportDeps(
                     ? { loadProvisionalEarnings: loadCloseEarnings }
                     : {}),
                 getAsiaIndices,
+                getStockMoves,
                 ...krTreasuryDeps,
                 ...closeOverrides,
             }),

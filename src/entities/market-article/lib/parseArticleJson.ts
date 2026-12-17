@@ -319,7 +319,8 @@ function hasValidCloseOutcomes(value: Record<string, unknown>): boolean {
         isValidEarningOutcomes(value.todayEarnings) &&
         isValidRemarks(value.remarks) &&
         isValidTreasuryCurve(value.treasuryCurve) &&
-        isValidInflationLinked(value.inflationLinked)
+        isValidInflationLinked(value.inflationLinked) &&
+        isOptionalKrQuoteRows(value.stockMoves)
     );
 }
 
@@ -574,6 +575,7 @@ function isKrCloseSnapshot(value: unknown): value is KrCloseSnapshot {
         isValidRemarks(value.remarks) &&
         isValidProvisionalEarnings(value.provisionalEarnings) &&
         isOptionalKrQuoteRows(value.asiaIndices) &&
+        isOptionalKrQuoteRows(value.stockMoves) &&
         isValidKrTreasury(value.krTreasury) &&
         Array.isArray(value.releasedToday) &&
         value.releasedToday.every(isKrCalendarRow) &&

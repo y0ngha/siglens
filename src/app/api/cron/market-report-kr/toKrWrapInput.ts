@@ -28,6 +28,7 @@ import {
     rateRow,
     recapWithSessionDate,
     toWrapSectorFlow,
+    toWrapStockMoves,
 } from '../market-report/toMarketWrapInput';
 import { toWrapActiveIssues } from '../market-report/toWrapActiveIssues';
 import { toWrapRemarks } from '../market-report/toWrapOutcomes';
@@ -253,6 +254,8 @@ export function toKrMarketWrapInput(
     const todayEarnings = toKrWrapEarnings(snapshot.provisionalEarnings);
     // 마켓 페이지(한국)와 같은 묶음으로 센 그날 흐름. 글 전용 업종(조선·방산·전력기기)은 수에만 들어간다.
     const sectorFlow = toWrapSectorFlow(snapshot.sectors, KR_SECTOR_GROUPS);
+    // 마켓 페이지 대형주의 종가·등락률. 옛 스냅샷에는 필드가 없다.
+    const stockMoves = toWrapStockMoves(snapshot.stockMoves, 'krw');
     return {
         market: 'kr',
         dateLabel: dateLabelOf(snapshot.sessionDate),
@@ -260,6 +263,7 @@ export function toKrMarketWrapInput(
         indices: snapshot.indices.map(indexRow),
         sectors: snapshot.sectors.map(sectorRow),
         ...(sectorFlow === undefined ? {} : { sectorFlow }),
+        ...(stockMoves.length === 0 ? {} : { stockMoves }),
         assets: (snapshot.asiaIndices ?? []).map(row =>
             asiaIndexRow(row, snapshot.sessionDate)
         ),
