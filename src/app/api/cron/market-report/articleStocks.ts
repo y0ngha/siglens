@@ -102,6 +102,22 @@ export function toStockMoveRows(
     });
 }
 
+/** 한 종목 시세를 읽는다. 던지면 사유를 남기고 null로 둔다. */
+async function readQuoteEntry(
+    stock: ArticleStock,
+    getQuote: (symbol: string) => Promise<MarketQuote | null>,
+    logLabel: string
+): Promise<[string, MarketQuote | null]> {
+    const quote = await getQuote(stock.symbol).catch((error: unknown) => {
+        console.warn(
+            `[${logLabel}] stock quote ${stock.symbol} failed:`,
+            redactDbErrorForLog(error)
+        );
+        return null;
+    });
+    return [stock.symbol, quote];
+}
+
 /**
  * 대형주 시세를 한꺼번에 읽어 행으로 만든다. 한 종목이 던지면 그 종목만 빠지고 사유를 남긴다(나머지는 싣는다).
  *
@@ -114,18 +130,7 @@ export async function readStockMoves(
     logLabel: string
 ): Promise<QuoteRow[]> {
     const quotes = await Promise.all(
-        stocks.map(
-            async (stock): Promise<[string, MarketQuote | null]> => [
-                stock.symbol,
-                await getQuote(stock.symbol).catch((error: unknown) => {
-                    console.warn(
-                        `[${logLabel}] stock quote ${stock.symbol} failed:`,
-                        redactDbErrorForLog(error)
-                    );
-                    return null;
-                }),
-            ]
-        )
+        stocks.map(stock => readQuoteEntry(stock, getQuote, logLabel))
     );
     return toStockMoveRows(stocks, new Map(quotes), isSessionQuote);
 }

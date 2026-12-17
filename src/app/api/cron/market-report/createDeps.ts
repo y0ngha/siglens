@@ -192,6 +192,7 @@ export function createMarketReportDeps(): MarketReportDeps {
                 loadInflationLinked: sessionDate =>
                     loadInflationLinked(sessionDate, fetchFredSeries),
                 // 마켓 페이지 대형주. 마감 앞의 시세(그날 종가가 아님)는 빼고, 한 종목이 던지면 그 행만 빠진다.
+                // 체결 시각을 모르면(null) 싣는다. 한국 쪽은 반대로 뺀다.
                 getStockMoves: () =>
                     readStockMoves(
                         US_ARTICLE_STOCKS,
