@@ -30,8 +30,7 @@ interface ItemFields {
 const item = (fields: Partial<ItemFields> = {}): string => {
     const value: ItemFields = {
         title: 'Bowman, Cross Currents in the U.S. Economy',
-        link:
-            'https://www.federalreserve.gov/newsevents/speech/bowman20261216a.htm',
+        link: 'https://www.federalreserve.gov/newsevents/speech/bowman20261216a.htm',
         description: 'Speech At Yale CEO Summit, New York, New York',
         pubDate: 'Wed, 16 Dec 2026 14:00:00 GMT',
         ...fields,
@@ -162,9 +161,14 @@ describe('fetchFedRemarks', () => {
             ['testimony', 'Warsh'],
         ]);
         expect(fetchSpy).toHaveBeenCalledTimes(2);
-        expect(fetchSpy.mock.calls[0][1]?.headers).toEqual({
-            accept: 'application/rss+xml, application/xml, text/xml',
-        });
+        expect(fetchSpy).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+                headers: {
+                    accept: 'application/rss+xml, application/xml, text/xml',
+                },
+            })
+        );
     });
 
     it('한 피드를 못 읽으면 그 피드만 빠지고 사유를 남긴다', async () => {
