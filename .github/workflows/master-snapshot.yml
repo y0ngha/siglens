@@ -66,7 +66,7 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
-                  for prefix in next-build-v1- vitest-modules-v2- test-verdicts-v1-; do
+                  for prefix in next-build-v1- vitest-modules-v3- test-verdicts-v1-; do
                       if ! keys="$(gh cache list --repo "$GITHUB_REPOSITORY" --ref refs/heads/master --key "$prefix" \
                           --sort created_at --order desc --limit 100 --json key --jq '.[].key')"; then
                           echo "::warning::could not list caches for ${prefix}; skipped"
