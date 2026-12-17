@@ -10,7 +10,8 @@ import {
 } from './dartQuotaGuard';
 
 /**
- * 금융감독원 OpenDART 클라이언트 — 지분공시(`list.json`·`majorstock.json`·`elestock.json`)와 고유번호(`corpCode.xml`).
+ * 금융감독원 OpenDART 클라이언트 — 지분공시(`list.json`·`majorstock.json`·`elestock.json`), 고유번호(`corpCode.xml`),
+ * 공정공시 목록과 공시서류원본(`document.xml`, 잠정 실적).
  * 개발가이드: https://opendart.fss.or.kr/guide/main.do (2026-10-16 확인).
  *
  * - **키**: `DART_API_KEY`(서버 전용, `crtfc_key` 쿼리 파라미터). 비어 있으면 `isDartEnabled()`가 거짓이고 호출부는 이
@@ -36,6 +37,8 @@ export const DART_RETRY_BASE_DELAY_MS = 1_000;
  * 몰아치면 IP 차단을 겪는다는 보고가 있어 속도를 묶는다. 인스턴스 사이의 합산은 cron 공유 락(`dart`)이 한 번에 한 실행으로 묶는다.
  */
 export const DART_MIN_REQUEST_INTERVAL_MS = 100;
+/** 공시서류원본(`document.xml`) zip 상한. 잠정 실적 공시는 수십 KB다. */
+export const DART_MAX_DOCUMENT_ZIP_BYTES = 8 * 1024 * 1024;
 /** JSON 본문 상한 — 이력이 긴 대기업(`elestock` 수천 행)도 수 MB다. 넘으면 형식이 바뀐 것으로 본다. */
 export const DART_MAX_JSON_BYTES = 32 * 1024 * 1024;
 /** `corpCode.xml` zip 상한(실측 ≈1.5MB). */
@@ -47,6 +50,8 @@ const STATUS_OK = '000';
 const STATUS_NO_DATA = '013';
 const STATUS_QUOTA_EXCEEDED = '020';
 const STATUS_IP_NOT_ALLOWED = '012';
+/** 공시서류원본: 파일이 없다(접수번호는 있지만 원본을 내주지 않는 공시). */
+const STATUS_DOCUMENT_NOT_FOUND = '014';
 /** 등록되지 않은 키 · 사용할 수 없는 키 · 개인정보 보유기간 만료 키. */
 const AUTH_FAILURE_STATUSES: ReadonlySet<string> = new Set([
     '010',
@@ -79,10 +84,14 @@ export type DartEndpoint =
     | 'alotMatter.json'
     | 'fnlttSinglAcntAll.json'
     | 'stockTotqySttus.json'
-    | 'company.json';
+    | 'company.json'
+    | 'document.xml';
 
 /** `list.json` 지분공시 상세 유형 — D001 대량보유, D002 임원·주요주주 소유, D005 임원·주요주주 거래계획. */
 export type DartDisclosureDetailType = 'D001' | 'D002' | 'D005';
+
+/** `list.json` 거래소공시 상세 유형 — I002 공정공시(잠정 실적이 여기 있다). */
+export type DartExchangeDisclosureDetailType = 'I002';
 
 export interface DartListQuery {
     /** 검색 시작 접수일 `YYYY-MM-DD`(요청은 `YYYYMMDD`). */
@@ -356,7 +365,7 @@ function parseEnvelope(
 }
 
 async function fetchJsonList(
-    endpoint: Exclude<DartEndpoint, 'corpCode.xml'>,
+    endpoint: Exclude<DartEndpoint, 'corpCode.xml' | 'document.xml'>,
     params: Record<string, string>,
     options: DartRequestOptions = {}
 ): Promise<DartJsonEnvelope | null> {
@@ -381,6 +390,37 @@ const toCount = (value: unknown): number => {
     return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : 0;
 };
 
+async function fetchListPage(
+    detailType: DartDisclosureDetailType | DartExchangeDisclosureDetailType,
+    query: Omit<DartListQuery, 'detailType'>,
+    options?: DartRequestOptions
+): Promise<DartListPage> {
+    const envelope = await fetchJsonList(
+        'list.json',
+        {
+            bgn_de: compactDate(query.beginDate),
+            end_de: compactDate(query.endDate),
+            pblntf_detail_ty: detailType,
+            page_no: String(query.pageNo),
+            page_count: String(DART_LIST_PAGE_COUNT),
+            // 오래된 순 — 페이지를 넘기는 사이 새 공시가 들어와도 끝에 붙어 앞 페이지가 밀리지 않는다(기본값 desc면 행이 밀려 경계의
+            // 공시를 건너뛸 수 있다).
+            sort: 'date',
+            sort_mth: 'asc',
+        },
+        options
+    );
+    if (envelope === null) {
+        return { pageNo: query.pageNo, totalPage: 0, totalCount: 0, rows: [] };
+    }
+    return {
+        pageNo: toCount(envelope.raw.page_no) || query.pageNo,
+        totalPage: toCount(envelope.raw.total_page),
+        totalCount: toCount(envelope.raw.total_count),
+        rows: envelope.list,
+    };
+}
+
 /**
  * 공시검색(`list.json`) 한 페이지 — 지분공시의 상세 유형 하나. 데이터 없음(`013`)이면 빈 페이지.
  *
@@ -391,26 +431,18 @@ const toCount = (value: unknown): number => {
 export async function fetchDisclosureList(
     query: DartListQuery
 ): Promise<DartListPage> {
-    const envelope = await fetchJsonList('list.json', {
-        bgn_de: compactDate(query.beginDate),
-        end_de: compactDate(query.endDate),
-        pblntf_detail_ty: query.detailType,
-        page_no: String(query.pageNo),
-        page_count: String(DART_LIST_PAGE_COUNT),
-        // 오래된 순 — 페이지를 넘기는 사이 새 공시가 들어와도 끝에 붙어 앞 페이지가 밀리지 않는다(기본값 desc면 행이 밀려 경계의
-        // 공시를 건너뛸 수 있다).
-        sort: 'date',
-        sort_mth: 'asc',
-    });
-    if (envelope === null) {
-        return { pageNo: query.pageNo, totalPage: 0, totalCount: 0, rows: [] };
-    }
-    return {
-        pageNo: toCount(envelope.raw.page_no) || query.pageNo,
-        totalPage: toCount(envelope.raw.total_page),
-        totalCount: toCount(envelope.raw.total_count),
-        rows: envelope.list,
-    };
+    return fetchListPage(query.detailType, query);
+}
+
+/**
+ * 공시검색(`list.json`) 한 페이지 — 공정공시(`I002`). 잠정 실적(`영업(잠정)실적(공정공시)`)을 찾는 데 쓴다. 지분공시와 같이
+ * 상세 유형만 보낸다. 데이터 없음(`013`)이면 빈 페이지. 요청 경로(시황 글 크론)가 `options`로 시간·재시도·예비 예산을 준다.
+ */
+export async function fetchFairDisclosureList(
+    query: Omit<DartListQuery, 'detailType'>,
+    options?: DartRequestOptions
+): Promise<DartListPage> {
+    return fetchListPage('I002', query, options);
 }
 
 /** 대량보유 상황보고(`majorstock.json`) — 회사의 전체 이력(날짜 필터 없음). 없으면 빈 배열. */
@@ -524,6 +556,20 @@ export async function fetchCompanyInfo(
 const isZip = (bytes: Uint8Array): boolean =>
     ZIP_MAGIC.every((byte, index) => bytes[index] === byte);
 
+/** zip 대신 온 상태 XML(`<result><status>020</status><message>…`)의 상태와 메시지. 둘 다 없으면 던진다. */
+function readStatusXml(
+    endpoint: DartEndpoint,
+    bytes: Uint8Array
+): { status: string; message: string } {
+    const text = new TextDecoder('utf-8').decode(bytes.subarray(0, 4096));
+    const status = /<status>\s*(\d{3})\s*<\/status>/.exec(text)?.[1];
+    if (status === undefined) {
+        throw new DartApiError(endpoint, 'response is neither zip nor status');
+    }
+    const message = /<message>([^<]*)<\/message>/.exec(text)?.[1] ?? '';
+    return { status, message };
+}
+
 /**
  * 고유번호 파일(`corpCode.xml`) — 정상이면 zip 바이트(안에 `CORPCODE.xml` 하나). 오류면 zip이 아니라 상태 XML
  * (`<result><status>020</status>…`)이 오므로 그 상태로 같은 처리를 한다. 데이터 없음(`013`)도 실패다(빈 맵을 돌려주지 않는다).
@@ -536,13 +582,41 @@ export async function fetchCorpCodeZip(): Promise<Uint8Array> {
         { timeoutMs: DART_CORP_CODE_TIMEOUT_MS, maxBytes: DART_MAX_ZIP_BYTES }
     );
     if (isZip(bytes)) return bytes;
-    const text = new TextDecoder('utf-8').decode(bytes.subarray(0, 4096));
-    const status = /<status>\s*(\d{3})\s*<\/status>/.exec(text)?.[1];
-    if (status === undefined) {
-        throw new DartApiError(endpoint, 'response is neither zip nor status');
-    }
-    const message = /<message>([^<]*)<\/message>/.exec(text)?.[1] ?? '';
+    const { status, message } = readStatusXml(endpoint, bytes);
     await acceptDartStatus(endpoint, status, message);
+    throw new DartApiError(endpoint, `status ${status} without a zip`, {
+        dartStatus: status,
+    });
+}
+
+const RCEPT_NO_PATTERN = /^\d{14}$/;
+
+/**
+ * 공시서류원본파일(`document.xml`) — 접수번호 하나의 원문 zip(본문 XML과 첨부). 오류면 상태 XML이 온다. 원본이 없거나
+ * (`014`) 데이터가 없으면(`013`) `null`이다. 그 밖의 상태는 `corpCode.xml`과 같이 처리한다(`020`이면 회로 차단).
+ */
+export async function fetchDocumentZip(
+    rceptNo: string,
+    options: DartRequestOptions = {}
+): Promise<Uint8Array | null> {
+    const endpoint = 'document.xml';
+    if (!RCEPT_NO_PATTERN.test(rceptNo)) {
+        throw new DartApiError(endpoint, 'invalid receipt number');
+    }
+    const bytes = await requestBytes(
+        endpoint,
+        { rcept_no: rceptNo },
+        {
+            timeoutMs: options.timeoutMs ?? DART_REQUEST_TIMEOUT_MS,
+            maxBytes: DART_MAX_DOCUMENT_ZIP_BYTES,
+            maxRetries: options.maxRetries,
+            reserve: options.reserve,
+        }
+    );
+    if (isZip(bytes)) return bytes;
+    const { status, message } = readStatusXml(endpoint, bytes);
+    if (status === STATUS_DOCUMENT_NOT_FOUND) return null;
+    if (!(await acceptDartStatus(endpoint, status, message))) return null;
     throw new DartApiError(endpoint, `status ${status} without a zip`, {
         dartStatus: status,
     });

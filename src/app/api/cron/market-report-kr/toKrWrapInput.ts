@@ -29,6 +29,7 @@ import {
 } from '../market-report/toMarketWrapInput';
 import { toWrapActiveIssues } from '../market-report/toWrapActiveIssues';
 import { toWrapRemarks } from '../market-report/toWrapOutcomes';
+import { toKrWrapEarnings } from './krEarningsDetail';
 
 /*
  * 이 파일의 한국어(`원`·`예상`·`이전` 등)는 화면 문구가 아니라 core 글 생성 모델이 읽는 입력이다
@@ -36,8 +37,9 @@ import { toWrapRemarks } from '../market-report/toWrapOutcomes';
  */
 
 /**
- * 한국 글이 입력에 항상 "못 모음"으로 알리는 항목. 한국 장 글에는 실적·배당락 소스가 없다 — 빈 목록이 "없다"로 읽혀 모델이
- * "예정된 실적이 없다"고 쓰지 않게 한다(core 규칙: `missing`에 있는 소스의 빈 구역은 모름이다).
+ * 한국 글이 입력에 항상 "못 모음"으로 알리는 항목. 한국 장 글에는 예정 실적·배당락 일정 소스가 없다 — 빈 목록이 "없다"로 읽혀
+ * 모델이 "예정된 실적이 없다"고 쓰지 않게 한다(core 규칙: `missing`에 있는 소스의 빈 구역은 모름이다). 이미 공시된 잠정 실적은
+ * `todayEarnings`로 따로 싣고, 못 모았으면 수집이 `todayEarnings`를 `missing`에 적는다.
  */
 const KR_UNSOURCED = ['earnings', 'ex_dividend'] as const;
 
@@ -180,6 +182,8 @@ export function toKrMarketWrapInput(
     const futures = (snapshot.futures ?? []).map(row => futuresRow(row, null));
     const activeIssues = toWrapActiveIssues(snapshot.activeIssues);
     const remarks = toWrapRemarks(snapshot.remarks);
+    // 그 세션 날짜에 DART에 공시된 잠정 실적. 옛 스냅샷에는 필드가 없다.
+    const todayEarnings = toKrWrapEarnings(snapshot.provisionalEarnings);
     // 마켓 페이지(한국)와 같은 묶음으로 센 그날 흐름. 글 전용 업종(조선·방산·전력기기)은 수에만 들어간다.
     const sectorFlow = toWrapSectorFlow(snapshot.sectors, KR_SECTOR_GROUPS);
     return {
@@ -234,6 +238,7 @@ export function toKrMarketWrapInput(
         ...(futures.length === 0 ? {} : { futures }),
         ...(activeIssues === undefined ? {} : { activeIssues }),
         ...(remarks === undefined ? {} : { remarks }),
+        ...(todayEarnings === undefined ? {} : { todayEarnings }),
         ...(usOvernight === undefined ? {} : { usOvernight }),
         missing: missingNames(snapshot.missing),
         articles: snapshot.news.map(item => ({
@@ -270,6 +275,8 @@ export function toKrMarketPreopenInput(
     const flows = investorFlowRows(snapshot.investorFlows ?? []);
     const activeIssues = toWrapActiveIssues(snapshot.activeIssues);
     const remarks = toWrapRemarks(snapshot.remarks, 'kst');
+    // 전 거래일 이후 DART에 공시된 잠정 실적(전 거래일 마감 글에 실은 것은 수집이 뺐다).
+    const todayEarnings = toKrWrapEarnings(snapshot.provisionalEarnings);
     return {
         session: 'preopen',
         market: 'kr',
@@ -302,6 +309,7 @@ export function toKrMarketPreopenInput(
         ...(usOvernight === undefined ? {} : { usOvernight }),
         ...(activeIssues === undefined ? {} : { activeIssues }),
         ...(remarks === undefined ? {} : { remarks }),
+        ...(todayEarnings === undefined ? {} : { todayEarnings }),
         articles: snapshot.news.map(item => ({
             id: item.id,
             publisher: item.publisher,

@@ -1,4 +1,6 @@
 import type { ExpectationReflection } from '@y0ngha/siglens-core';
+// 한국 잠정 실적은 `kr-earnings`가 모으고 글 스냅샷이 그 모양 그대로 저장한다(미국 실적의 `market-calendar/model`과 같은 관계).
+import type { KrProvisionalEarning } from '@/entities/kr-earnings/model';
 import type {
     EarningsOutcome,
     NotableEarning,
@@ -354,6 +356,11 @@ export interface KrCloseSnapshotV1 {
     activeIssues?: SnapshotActiveIssue[];
     /** 그날 인물 발언 요지(미국 연준·대통령과 한국 당국자). 없으면 필드가 없다. */
     remarks?: SnapshotRemark[];
+    /**
+     * 그 세션 날짜에 DART에 접수된 코스피 200·코스닥 150 종목의 잠정 실적(최대 8건, 그 세션 등락률 포함). 없거나 못 읽었으면
+     * 필드가 없다(못 읽었으면 `missing`에 `todayEarnings`). 선택 필드라 옛 행이 그대로 유효하다.
+     */
+    provisionalEarnings?: KrProvisionalEarning[];
     /** 그 세션에 발표된 한국 지표(중요도 Medium·High, 실제값 있음). */
     releasedToday: CalendarRow[];
     nextSession: KrNextSession;
@@ -390,6 +397,11 @@ export interface KrPreopenSnapshotV1 {
     activeIssues?: SnapshotActiveIssue[];
     /** 전 거래일 한국 마감 뒤부터 글 생성까지의 인물 발언 요지. 없으면 필드가 없다. */
     remarks?: SnapshotRemark[];
+    /**
+     * 전 거래일부터 오늘까지 DART에 접수된 잠정 실적 중 전 거래일 마감 글에 싣지 않은 것(최대 8건). 없거나 못 읽었으면 필드가
+     * 없다(못 읽었으면 `missing`에 `todayEarnings`).
+     */
+    provisionalEarnings?: KrProvisionalEarning[];
     /** 오늘 일정. `date`는 `sessionDate`와 같다. */
     today: KrNextSession;
     previousClose: SnapshotPreviousClose | null;

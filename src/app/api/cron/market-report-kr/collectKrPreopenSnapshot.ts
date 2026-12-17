@@ -1,5 +1,7 @@
 import type { MarketQuote } from '@y0ngha/siglens-core';
 import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
+import type { KrProvisionalEarningsWindow } from '@/entities/kr-earnings/api/loadKrProvisionalEarnings';
+import type { KrProvisionalEarning } from '@/entities/kr-earnings/model';
 import { KR_FIXED_SPEAKERS } from '@/entities/market-article/lib/remarkSpeakers';
 import type {
     KrInvestorFlowRow,
@@ -58,6 +60,13 @@ export interface KrPreopenCollectDeps {
     ): Promise<SnapshotPreviousClose | null>;
     /** 미국 일반 뉴스(밤사이 연준·대통령 발언 기사). 한국 글의 발언 요지 후보에 더한다. 없으면(생략) 한국 뉴스만 본다. */
     listGlobalNews?(): Promise<MarketNewsRow[]>;
+    /**
+     * 창 안에 DART에 공시된 지수 종목의 잠정 실적(공정공시). 장 시작 전 글의 창은 전 거래일부터 세션 날짜까지이고, 전 거래일 마감 글에
+     * 이미 실은 공시는 구현이 뺀다. 읽기 실패는 던져도 된다 — `missing`에 `todayEarnings`로 적는다. 없으면(생략) 실적 블록 없이 쓴다.
+     */
+    loadProvisionalEarnings?(
+        window: KrProvisionalEarningsWindow
+    ): Promise<KrProvisionalEarning[]>;
 }
 
 export interface KrPreopenCollectInput {
@@ -110,6 +119,7 @@ export async function collectKrPreopenSnapshot(
         futuresResult,
         activeIssuesResult,
         globalNewsResult,
+        earningsResult,
     ] = await Promise.all([
         optional<MarketQuote | null>('fx', null, () => deps.getFxQuote()),
         optional<EconomicCalendarEventWithAnalysis[]>('economic', [], () =>
@@ -135,7 +145,16 @@ export async function collectKrPreopenSnapshot(
             // Stryker disable next-line ConditionalExpression: 결과가 같음 — `listGlobalNews`가 없을 때 호출하면 던지지만 `optional`이 빈 목록으로 받고 `globalNews`는 `missing`에 오르지 않는 선택 재료라 같은 스냅샷이 나온다
             deps.listGlobalNews === undefined ? [] : deps.listGlobalNews()
         ),
+        optional<KrProvisionalEarning[]>('todayEarnings', [], async () =>
+            deps.loadProvisionalEarnings === undefined
+                ? []
+                : deps.loadProvisionalEarnings({
+                      beginDate: previousDate,
+                      endDate: input.sessionDate,
+                  })
+        ),
     ]);
+    const provisionalEarnings = earningsResult.value;
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
 
     const fx = toFxRow(fxResult.value);
@@ -196,6 +215,7 @@ export async function collectKrPreopenSnapshot(
             ...overnightResult.missing,
             ...flowsResult.missing,
             ...futuresResult.missing,
+            ...earningsResult.missing,
             ...labelIf(investorFlows.length === 0, 'investorFlows'),
             ...labelIf(futures.length === 0, 'futures'),
             ...labelIf(fx.length === 0, 'fx'),
@@ -217,6 +237,7 @@ export async function collectKrPreopenSnapshot(
         ...(futures.length === 0 ? {} : { futures }),
         ...(activeIssues.length === 0 ? {} : { activeIssues }),
         ...(remarks.length === 0 ? {} : { remarks }),
+        ...(provisionalEarnings.length === 0 ? {} : { provisionalEarnings }),
         today: {
             date: input.sessionDate,
             economic: todayRaw.map(event => toCalendarRow(event, labels)),

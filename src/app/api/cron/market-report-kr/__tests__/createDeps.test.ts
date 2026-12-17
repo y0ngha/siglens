@@ -19,6 +19,12 @@ const mocks = vi.hoisted(() => ({
     fetchNaverKospi200Futures: vi.fn(),
     isMarketIssuesKrEnabled: vi.fn(),
     listActivePublic: vi.fn(),
+    findKrCloseBySlug: vi.fn(),
+    isDartEnabled: vi.fn(),
+    fetchFairDisclosureList: vi.fn(),
+    fetchDocumentZip: vi.fn(),
+    dartFatalReason: vi.fn(),
+    loadKrProvisionalEarnings: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -48,6 +54,7 @@ vi.mock('@/entities/market-article/api/marketArticleRepository', () => ({
         return {
             findPreviousPublished: mocks.findPreviousPublished,
             listRecent: mocks.listRecent,
+            findKrCloseBySlug: mocks.findKrCloseBySlug,
         };
     },
 }));
@@ -94,6 +101,15 @@ vi.mock('@/entities/market-issue/api/marketIssueRepository', () => ({
         return { listActivePublic: mocks.listActivePublic };
     },
 }));
+vi.mock('@/shared/api/dart/dartClient', () => ({
+    isDartEnabled: mocks.isDartEnabled,
+    fetchFairDisclosureList: mocks.fetchFairDisclosureList,
+    fetchDocumentZip: mocks.fetchDocumentZip,
+    dartFatalReason: mocks.dartFatalReason,
+}));
+vi.mock('@/entities/kr-earnings/api/loadKrProvisionalEarnings', () => ({
+    loadKrProvisionalEarnings: mocks.loadKrProvisionalEarnings,
+}));
 vi.mock('@/shared/email/operatorNotifier', () => ({
     notifyOperator: vi.fn(),
 }));
@@ -101,6 +117,8 @@ vi.mock('@/shared/email/operatorNotifier', () => ({
 import { createKrMarketReportDeps } from '@/app/api/cron/market-report-kr/createDeps';
 import { coreMarketWrapComposer } from '@/app/api/cron/market-report/coreMarketWrapComposer';
 import { dataOnlyComposer } from '@/app/api/cron/market-report/marketWrapComposer';
+import { KR_FIXTURE_PROVISIONAL_EARNING } from '@/entities/kr-earnings/__tests__/fixtures/provisionalEarnings';
+import type { KrProvisionalEarningsDeps } from '@/entities/kr-earnings/api/loadKrProvisionalEarnings';
 import {
     buildKrCloseSnapshot,
     buildKrPreopenSnapshot,
@@ -110,6 +128,7 @@ import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtur
 import type { QuoteRow } from '@/entities/market-article/model';
 import { KR_ARTICLE_SECTOR_ETFS } from '@/shared/config/dashboard-tickers-kr';
 import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
+import { KR_INDEX_UNIVERSE_SNAPSHOT } from '@/shared/config/signalScanUniverse/krIndexUniverse.generated';
 
 const NOW = new Date('2026-12-11T06:55:00Z');
 const CLOSE_INPUT = {
@@ -140,6 +159,8 @@ describe('createKrMarketReportDeps', () => {
         mocks.collectKrPreopenSnapshot.mockResolvedValue(
             buildKrPreopenSnapshot()
         );
+        mocks.isDartEnabled.mockReturnValue(true);
+        mocks.loadKrProvisionalEarnings.mockResolvedValue([]);
     });
 
     afterEach(() => {
@@ -634,5 +655,132 @@ describe('createKrMarketReportDeps', () => {
             on,
             enqueued: mocks.enqueueIndexNow.mock.calls,
         }).toEqual({ off: 0, on: 1, enqueued: [[entries, NOW]] });
+    });
+
+    describe('DART 잠정 실적', () => {
+        const WINDOW = { beginDate: '2026-12-11', endDate: '2026-12-11' };
+
+        /** 수집 의존성의 `loadProvisionalEarnings`를 불러 로더가 받은 의존성을 돌려준다. */
+        async function loaderDeps(
+            collectDeps:
+                | {
+                      loadProvisionalEarnings?: (
+                          window: typeof WINDOW
+                      ) => Promise<unknown>;
+                  }
+                | undefined,
+            window = WINDOW
+        ): Promise<KrProvisionalEarningsDeps> {
+            await collectDeps?.loadProvisionalEarnings?.(window);
+            const call = mocks.loadKrProvisionalEarnings.mock.calls.at(-1);
+            expect(call?.[0]).toEqual(window);
+            return call?.[1] as KrProvisionalEarningsDeps;
+        }
+
+        it('DART 키가 없으면 마감·개장 전 수집에 잠정 실적 의존성을 넘기지 않는다', () => {
+            mocks.isDartEnabled.mockReturnValue(false);
+
+            expect(closeCollectDeps()).not.toHaveProperty(
+                'loadProvisionalEarnings'
+            );
+            expect(preopenCollectDeps()).not.toHaveProperty(
+                'loadProvisionalEarnings'
+            );
+        });
+
+        it('공정공시 목록과 원문을 재시도 없이 짧게 읽고, 코스피 200 다음 코스닥 150을 유니버스로 쓴다', async () => {
+            const deps = await loaderDeps(closeCollectDeps());
+            const zip = new Uint8Array([1]);
+            mocks.fetchFairDisclosureList.mockResolvedValue({ rows: [] });
+            mocks.fetchDocumentZip.mockResolvedValue(zip);
+            mocks.dartFatalReason.mockReturnValue('quota_exhausted');
+            const query = { ...WINDOW, pageNo: 2 };
+
+            await expect(deps.fetchListPage(query)).resolves.toEqual({
+                rows: [],
+            });
+            await expect(deps.fetchDocumentZip('20261211800123')).resolves.toBe(
+                zip
+            );
+            expect(mocks.fetchFairDisclosureList).toHaveBeenCalledWith(query, {
+                timeoutMs: 10_000,
+                maxRetries: 0,
+            });
+            expect(mocks.fetchDocumentZip).toHaveBeenCalledWith(
+                '20261211800123',
+                { timeoutMs: 10_000, maxRetries: 0 }
+            );
+            expect(deps.fatalReason(new Error('x'))).toBe('quota_exhausted');
+            expect(deps.universe).toEqual([
+                ...KR_INDEX_UNIVERSE_SNAPSHOT.kospi200,
+                ...KR_INDEX_UNIVERSE_SNAPSHOT.kosdaq150,
+            ]);
+        });
+
+        it('마감 글은 시세 시각이 그 세션일 때만 정규장 등락률을 준다', async () => {
+            const deps = await loaderDeps(closeCollectDeps());
+            const sessionSec = Date.parse('2026-12-11T06:30:00Z') / 1000;
+            const staleSec = Date.parse('2026-12-10T06:30:00Z') / 1000;
+            mocks.getQuote
+                .mockResolvedValueOnce({
+                    changesPercentage: 2.1,
+                    timestamp: sessionSec,
+                })
+                .mockResolvedValueOnce({
+                    changesPercentage: 3.5,
+                    timestamp: staleSec,
+                })
+                .mockResolvedValueOnce(null);
+
+            const current = await deps.getSessionChangePct?.('005930.KS');
+            const stale = await deps.getSessionChangePct?.('005930.KS');
+            const absent = await deps.getSessionChangePct?.('005930.KS');
+
+            expect({ current, stale, absent }).toEqual({
+                current: 2.1,
+                stale: null,
+                absent: null,
+            });
+            expect(mocks.getQuote).toHaveBeenCalledWith('005930.KS');
+            expect(deps.readExcludedRceptNos).toBeUndefined();
+        });
+
+        it('개장 전 글은 전 거래일 마감 글에 실은 접수번호를 뺀다', async () => {
+            const window = { beginDate: '2026-12-10', endDate: '2026-12-11' };
+            const deps = await loaderDeps(preopenCollectDeps(), window);
+            mocks.findKrCloseBySlug.mockResolvedValue({
+                data: buildKrCloseSnapshot({
+                    provisionalEarnings: [KR_FIXTURE_PROVISIONAL_EARNING],
+                }),
+            });
+
+            await expect(deps.readExcludedRceptNos?.()).resolves.toEqual([
+                KR_FIXTURE_PROVISIONAL_EARNING.rceptNo,
+            ]);
+            expect(mocks.findKrCloseBySlug).toHaveBeenCalledWith('2026-12-10');
+            expect(deps.getSessionChangePct).toBeUndefined();
+        });
+
+        it('전 거래일 마감 글이 없거나 실적이 없거나 못 읽으면 아무것도 빼지 않는다', async () => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const deps = await loaderDeps(preopenCollectDeps());
+            mocks.findKrCloseBySlug
+                .mockResolvedValueOnce(null)
+                .mockResolvedValueOnce({ data: buildKrCloseSnapshot() })
+                .mockRejectedValueOnce(new Error('db down'));
+
+            const results = [
+                await deps.readExcludedRceptNos?.(),
+                await deps.readExcludedRceptNos?.(),
+                await deps.readExcludedRceptNos?.(),
+            ];
+
+            expect(results).toEqual([[], [], []]);
+            expect(console.warn).toHaveBeenCalledWith(
+                '[market-report-kr] previous close for earnings unavailable:',
+                expect.anything()
+            );
+            vi.mocked(console.warn).mockRestore();
+        });
     });
 });

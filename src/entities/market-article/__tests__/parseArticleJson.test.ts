@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+    KR_FIXTURE_PROVISIONAL_EARNING,
+    KR_FIXTURE_PROVISIONAL_LOSS,
+} from '@/entities/kr-earnings/__tests__/fixtures/provisionalEarnings';
+import {
     MarketArticleRowError,
     parseKrCloseSnapshot,
     parseKrPreopenSnapshot,
@@ -149,5 +153,71 @@ describe('parseKrPreopenSnapshot: 행 모양 검사', () => {
         ['필드를 모두 실은 배열', asArray(preopenBase())],
     ])('스냅샷 자체가 %s이면 던진다', (_label, data) => {
         reject(data);
+    });
+});
+
+describe('한국 스냅샷: 잠정 실적 모양 검사', () => {
+    const EARNING = KR_FIXTURE_PROVISIONAL_EARNING;
+    const FIGURE = EARNING.revenue;
+
+    it.each([
+        ['마감', closeBase, parseKrCloseSnapshot],
+        ['개장 전', preopenBase, parseKrPreopenSnapshot],
+    ] as const)(
+        '%s: 올바른 잠정 실적은 그대로 받는다',
+        (_label, base, parse) => {
+            const data = {
+                ...base(),
+                provisionalEarnings: [
+                    { ...EARNING, sessionChangePct: 2.1 },
+                    KR_FIXTURE_PROVISIONAL_LOSS,
+                ],
+            };
+
+            expect(parse(data, SLUG)).toBe(data);
+        }
+    );
+
+    it.each([
+        ['빈 배열', []],
+        ['배열이 아니다', EARNING],
+        ['null 행', [null]],
+        ['필드를 모두 실은 배열 행', [asArray(EARNING)]],
+        ['심볼이 문자열이 아니다', [{ ...EARNING, symbol: 1 }]],
+        ['종목명이 비었다', [{ ...EARNING, nameKo: '' }]],
+        ['종목명이 문자열이 아니다', [{ ...EARNING, nameKo: 1 }]],
+        ['접수번호가 문자열이 아니다', [{ ...EARNING, rceptNo: 1 }]],
+        ['접수일이 문자열이 아니다', [{ ...EARNING, rceptDate: 1 }]],
+        ['기준이 모르는 값이다', [{ ...EARNING, basis: 'group' }]],
+        ['기간이 숫자다', [{ ...EARNING, periodLabel: 4 }]],
+        ['기간이 없다(undefined)', [{ ...EARNING, periodLabel: undefined }]],
+        ['매출이 배열이다', [{ ...EARNING, revenue: asArray(FIGURE ?? {}) }]],
+        [
+            '영업이익 금액이 문자열이다',
+            [{ ...EARNING, operatingIncome: { ...FIGURE, value: '1' } }],
+        ],
+        [
+            '순이익 증감률이 문자열이다',
+            [{ ...EARNING, netIncome: { ...FIGURE, yoyPct: '1' } }],
+        ],
+        [
+            '증감 말이 모르는 값이다',
+            [{ ...EARNING, revenue: { ...FIGURE, yoyTurn: 'surprise' } }],
+        ],
+        [
+            '증감 말이 문자열이 아니다',
+            [{ ...EARNING, revenue: { ...FIGURE, yoyTurn: 1 } }],
+        ],
+        ['등락률이 무한대다', [{ ...EARNING, sessionChangePct: Infinity }]],
+        ['등락률이 null이다', [{ ...EARNING, sessionChangePct: null }]],
+    ])('%s이면 던진다', (_label, provisionalEarnings) => {
+        for (const [base, parse] of [
+            [closeBase, parseKrCloseSnapshot],
+            [preopenBase, parseKrPreopenSnapshot],
+        ] as const) {
+            expect(() =>
+                parse({ ...base(), provisionalEarnings }, SLUG)
+            ).toThrow(MarketArticleRowError);
+        }
     });
 });
