@@ -660,7 +660,7 @@ describe('한국 글 입력: 아시아 증시·국고채·간밤 원자재', () 
                 krTreasury: {
                     asOf: '2026-12-10',
                     year3: 2.913,
-                    year10: 3.105,
+                    year10: 3.106,
                     prevYear3: 2.95,
                     prevYear10: null,
                 },

@@ -150,8 +150,9 @@ describe('fetchEcosMarketRate', () => {
             ok: true,
             data: [{ date: '2026-12-16', value: 3.05 }],
         });
-        expect(String(fetchSpy.mock.calls[0]?.[0])).toBe(
-            `https://ecos.bok.or.kr/api/StatisticSearch/${KEY}/json/kr/1/100/817Y002/D/20261201/20261217/010210000`
+        expect(fetchSpy).toHaveBeenCalledWith(
+            `https://ecos.bok.or.kr/api/StatisticSearch/${KEY}/json/kr/1/100/817Y002/D/20261201/20261217/010210000`,
+            expect.anything()
         );
     });
 

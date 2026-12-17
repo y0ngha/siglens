@@ -1495,8 +1495,9 @@ describe('collectUsCloseSnapshot: 금리 곡선·물가연동', () => {
         real10: { asOf: '2026-12-08', value: 1.85, previous: 1.8 },
         breakeven10: null,
     };
-    const v3 = (snapshot: Awaited<ReturnType<typeof collectUsCloseSnapshot>>) =>
-        snapshot.schemaVersion === 3 ? snapshot : null;
+    const v3 = (
+        snapshot: Awaited<ReturnType<typeof collectUsCloseSnapshot>>
+    ) => (snapshot.schemaVersion === 3 ? snapshot : null);
 
     it('둘 다 읽히면 스냅샷에 싣고, 물가연동은 세션 날짜로 부른다', async () => {
         const loadInflationLinked = vi.fn().mockResolvedValue(LINKED);

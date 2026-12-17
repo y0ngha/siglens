@@ -42,11 +42,7 @@ export function toAsiaIndexRows(
 ): QuoteRow[] {
     return KR_ARTICLE_ASIA_INDICES.flatMap(index => {
         const quote = quotes.get(index.symbol) ?? null;
-        if (
-            quote === null ||
-            quote.price <= 0 ||
-            quote.timestamp === undefined
-        )
+        if (quote === null || quote.price <= 0 || quote.timestamp === undefined)
             return [];
         const quotedAt = new Date(quote.timestamp * MS_PER_SECOND);
         if (kstDateKey(quotedAt) !== sessionDate) return [];

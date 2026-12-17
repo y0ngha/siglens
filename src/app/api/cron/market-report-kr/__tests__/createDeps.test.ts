@@ -814,7 +814,8 @@ describe('createKrMarketReportDeps', () => {
             });
             const deps = closeCollectDeps();
 
-            const rows = await deps?.getAsiaIndices?.('2026-12-11');
+            const rows: QuoteRow[] | undefined =
+                await deps?.getAsiaIndices?.('2026-12-11');
 
             expect(rows?.map(row => row.symbol)).toEqual([
                 '^N225',

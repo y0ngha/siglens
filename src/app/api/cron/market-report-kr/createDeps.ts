@@ -63,13 +63,13 @@ import {
 import { collectKrPreopenSnapshot } from './collectKrPreopenSnapshot';
 import { ASIA_INDEX_PROVIDER_SYMBOLS, toAsiaIndexRows } from './krAsiaIndices';
 import { isQuotedOnKstDate } from './krMarketExtras';
+import { loadKrTreasury } from './krTreasury';
 import {
     OVERNIGHT_INDEX_PROVIDER_SYMBOLS,
     OVERNIGHT_RELATED_PROVIDER_SYMBOLS,
     toSnapshotUsOvernight,
     toSnapshotUsOvernightFromQuotes,
 } from './krUsOvernight';
-import { loadKrTreasury } from './krTreasury';
 import { recordQuoteTimes } from './recordQuoteTimes';
 import type { KrMarketReportDeps } from './runKrMarketReport';
 
