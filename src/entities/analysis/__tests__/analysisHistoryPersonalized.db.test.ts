@@ -220,6 +220,27 @@ describe.skipIf(!URL)(
             it('심볼이 비어 있으면 쿼리 없이 빈 맵', async () => {
                 expect((await query([], at(30))).size).toBe(0);
             });
+
+            it('locale을 넘기면 그 로케일로 생성된 행 중 최신만 읽는다(넘기지 않으면 로케일 무관)', async () => {
+                await save('AAPL', at(5), false);
+                await client`INSERT INTO analysis_history
+                    (symbol, timeframe, tab, model_id, tier, personalized, locale, result, generated_at)
+                    VALUES ('AAPL', '1Day', 'technical', 'm', 'free', false, 'en', ${RESULT_JSON}::jsonb, ${at(1).toISOString()}::timestamptz)`;
+                const ko = await repo.findLatestShareable({
+                    symbols: ['AAPL'],
+                    timeframe: '1Day',
+                    tab: 'technical',
+                    notBefore: at(30),
+                    locale: 'ko',
+                });
+                expect(ko.get('AAPL')?.generatedAt.getTime()).toBe(
+                    at(5).getTime()
+                );
+                const any = await query(['AAPL'], at(30));
+                expect(any.get('AAPL')?.generatedAt.getTime()).toBe(
+                    at(1).getTime()
+                );
+            });
         });
 
         describe('findShareableAt', () => {

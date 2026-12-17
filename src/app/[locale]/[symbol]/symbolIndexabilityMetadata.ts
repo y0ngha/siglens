@@ -37,6 +37,8 @@ interface BlockedSymbolMetadataInput {
      *
      * 스냅샷 렌더러가 없는 탭은 카피용으로만 넘긴다(`position`·`fear-greed` — 차단 메타가 차트 탭이 아니라
      * 그 탭의 제목을 쓰게). 그러면 산문 판정과 DB 읽기를 건너뛰어 degraded → noindex가 그대로다.
+     * 차트(`technical`)도 2026-12-17부터 같다 — 프리웜을 멈춰 읽을 스냅샷이 없으므로(`PREWARM_TABS`) 산문 게이트 없이
+     * `hasPriceData`로 판정하고, degraded면 noindex다.
      */
     tab?: SymbolSeoTab;
     /** URL 로케일. 준비되지 않은 로케일은 다른 조건과 무관하게 noindex다. */

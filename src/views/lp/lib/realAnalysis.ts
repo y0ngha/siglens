@@ -1,12 +1,11 @@
 /**
- * Pure helpers that turn a cached SEO snapshot row into the excerpt card shown
- * on `/lp/stock-analysis`. Display-only selection of already generated text; no
- * analysis logic lives here.
+ * Pure helpers that turn a stored technical analysis (already masked to the free
+ * tier by the caller) into the excerpt card shown on `/lp/stock-analysis`.
+ * Display-only selection of already generated text; no analysis logic lives here.
  */
 import type { Trend } from '@y0ngha/siglens-core';
 import { readSnapshotBasis } from '@/entities/seo-snapshot/lib/snapshotBasis';
 import { narrowTechnicalContent } from '@/entities/seo-snapshot/lib/technicalContent';
-import type { SeoAnalysisSnapshot } from '@/entities/seo-snapshot/model';
 import {
     formatSnapshotAsOf,
     resolveSnapshotAsOf,
@@ -64,28 +63,37 @@ export function selectLpExcerpt(paragraphs: readonly string[]): string[] {
 }
 
 /**
- * Builds one card from a ko technical snapshot row, or `null` when the row
- * cannot back an honest card (no row, corrupt content, no plain prose, every
+ * A stored technical analysis: the free-tier-masked result body and the time the
+ * row was written. There is no plain-language rewrite here, so the excerpt is cut
+ * from the analysis `summary`.
+ */
+export interface LpAnalysisSource {
+    content: unknown;
+    generatedAt: Date;
+}
+
+/**
+ * Builds one card from a stored technical analysis, or `null` when it cannot
+ * back an honest card (no analysis, corrupt content, no summary prose, every
  * leading paragraph rejected, or no resolvable data date).
  */
 export function buildLpRealAnalysis(
     subject: LpAnalysisSubject,
-    snapshot: SeoAnalysisSnapshot | undefined
+    source: LpAnalysisSource | undefined
 ): LpRealAnalysis | null {
-    if (snapshot === undefined) return null;
-    const content = narrowTechnicalContent(snapshot.content);
+    if (source === undefined) return null;
+    const content = narrowTechnicalContent(source.content);
     if (content === null) return null;
-    if (typeof snapshot.plain !== 'string') return null;
 
-    const paragraphs = selectLpExcerpt(splitPlainParagraphs(snapshot.plain));
+    const paragraphs = selectLpExcerpt(splitPlainParagraphs(content.summary));
     if (paragraphs.length === 0) return null;
 
-    const basis = readSnapshotBasis(snapshot.content);
+    const basis = readSnapshotBasis(source.content);
     const resolved = resolveSnapshotAsOf(
         {
             barTimeMs: basis.barTimeMs,
             analyzedAtMs: basis.analyzedAtMs,
-            generatedAtMs: snapshot.generatedAt.getTime(),
+            generatedAtMs: source.generatedAt.getTime(),
         },
         subject.marketProfile
     );

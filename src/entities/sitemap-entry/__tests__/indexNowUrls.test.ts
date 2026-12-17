@@ -149,8 +149,8 @@ describe('selectIndexNowUrls', () => {
  * 실제 sitemap 빌더가 만든 엔트리로 검증한다 — 손으로 만든 엔트리는 빌더의 산문 게이트를 건너뛴다.
  */
 describe('selectIndexNowUrls — 실제 sitemap 빌더 엔트리', () => {
-    // AAPL·005930.KS·BTCUSD는 큐레이션 목록 멤버다. 차트(technical)도 산문 게이트 대상이라
-    // 키가 있어야 차트 URL이 실린다. MSFT·BTCUSD는 목록 멤버지만 뉴스 산문이
+    // AAPL·005930.KS·BTCUSD는 큐레이션 목록 멤버다. 차트(technical)는 2026-12-17부터 산문 게이트
+    // 대상이 아니라 키 없이도 차트 URL이 실린다. MSFT·BTCUSD는 목록 멤버지만 뉴스 산문이
     // 없는 것으로 둬서 sitemap 빌더가 `/MSFT/news`를 싣지 않게 한다.
     const snapshotGeneratedAt = new Map<string, Date>([
         ['AAPL:news', NOW],
@@ -185,17 +185,17 @@ describe('selectIndexNowUrls — 실제 sitemap 빌더 엔트리', () => {
         ).toEqual([`${SITE_URL}/MSFT`]);
     });
 
-    it('차트 산문 키가 없는 심볼은 차트가 harvest돼도 나오지 않는다(산문 게이트)', () => {
-        const noChartProse = buildPopularEntries(NOW, {
+    it('차트는 산문 키가 없어도 harvest되면 나온다(산문 게이트 대상이 아니다)', () => {
+        const noChartKey = buildPopularEntries(NOW, {
             snapshotGeneratedAt: new Map([['AAPL:news', NOW]]),
         });
 
         expect(
             selectIndexNowUrls(
                 [{ symbol: 'AAPL', tabs: ['technical', 'news'] }],
-                noChartProse
+                noChartKey
             )
-        ).toEqual([`${SITE_URL}/AAPL/news`]);
+        ).toEqual([`${SITE_URL}/AAPL`, `${SITE_URL}/AAPL/news`]);
     });
 
     it('한국·크립토 심볼도 같은 방식으로 고른다', () => {

@@ -165,6 +165,12 @@ export interface FindLatestShareableInput {
     tab: 'technical';
     /** 이 시각 이후에 생성된 행만. */
     notBefore: Date;
+    /**
+     * 이 로케일로 생성된 행만. 결과의 산문(`summary` 등)을 사람에게 그대로 보여 주는 읽기(광고 랜딩·메일 본문)가
+     * 넘긴다 — 산문은 생성 로케일의 언어라 거르지 않으면 한국어 화면에 다른 언어 글이 실린다. 작도처럼 언어와
+     * 무관한 필드만 쓰는 읽기는 생략한다(로케일 무관, `analysisHistory` 테이블 JSDoc).
+     */
+    locale?: Locale;
 }
 
 /** `findShareableAt` 입력. */
@@ -494,7 +500,10 @@ export class DrizzleAnalysisHistoryRepository {
                                 gte(
                                     analysisHistory.generatedAt,
                                     input.notBefore
-                                )
+                                ),
+                                input.locale === undefined
+                                    ? undefined
+                                    : eq(analysisHistory.locale, input.locale)
                             )
                         )
                         .orderBy(

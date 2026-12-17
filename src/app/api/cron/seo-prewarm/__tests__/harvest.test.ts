@@ -113,13 +113,6 @@ function makeCounts(): PrewarmBatchCounts {
         indexNowFailed: 0,
         activeSymbols: null,
         quietSymbols: 0,
-        overallWarmed: 0,
-        overallWarmSkippedByBudget: 0,
-        overallWarmSkippedByBacklog: 0,
-        overallWarmSkippedByDailyCap: 0,
-        overallWarmTimedOut: 0,
-        overallWarmFailed: 0,
-        overallWarmPendingRevalidated: 0,
     };
 }
 

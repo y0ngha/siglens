@@ -25,7 +25,8 @@ interface TabSnapshotInput {
     readonly assetClass: AssetClass;
     readonly tSeo: SeoTranslator;
     /**
-     * 프리웜이 구워 둔 평이화 산문을 설명에 먼저 쓸지. 차트 탭만 켠다 — 나머지 탭은 원문
+     * 프리웜이 구워 둔 평이화 산문을 설명에 먼저 쓸지. 차트 탭만 켰지만 2026-12-17에 차트 description이
+     * 스냅샷을 읽지 않게 되면서 지금은 켜는 호출부가 없다(되돌릴 때를 위한 옵션). 나머지 탭은 원문
      * 헤드라인이 설명으로 더 낫다고 판단해 둔 상태다.
      */
     readonly preferPlain?: boolean;

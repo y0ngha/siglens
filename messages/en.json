@@ -3541,14 +3541,6 @@
                 "recentBarsPosition": "Position over the last {v0} bars",
                 "rsiValue": "{v0} ({v1})"
             },
-            "TechnicalSnapshotProse": {
-                "938737": "Technical Analysis Summary",
-                "4195b7": "{v0} Technical Direction: {v1}",
-                "aeeaee": "Technical Signal Summary",
-                "bdeea2": "Chart Patterns",
-                "patternListLabel": "{v0} chart pattern list",
-                "strategyListLabel": "{v0} technical signal list"
-            },
             "chartPageHeading": {
                 "heading": "<name>{v0}</name> <nowrap>Chart Analysis</nowrap>"
             },

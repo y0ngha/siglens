@@ -172,7 +172,6 @@ import { peekAnalysisStatic } from '@/entities/analysis/server/peekAnalysisStati
 import { getQuantizedBarsStatic } from '@/entities/bars/server/barsStaticCache';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { DilutionRiskBadge } from '@/views/symbol/DilutionRiskBadge';
-import { TechnicalSnapshotProse } from '@/views/symbol/snapshot/renderers/TechnicalSnapshotProse';
 import { SymbolPageClient } from '@/views/symbol/SymbolPageClient';
 import { TechnicalFactsSummary } from '@/views/symbol/TechnicalFactsSummary';
 import { symbolFactsSubject } from '@/views/symbol/utils/factsSubject';
@@ -494,148 +493,33 @@ describe('SymbolPage — FactLayer SSR integration', () => {
             } as never);
         });
 
-        // audit fix FIX 1: TechnicalSnapshotProse is a persistent server sibling
-        // (it once lived in a Suspense fallback, which React destroys on
-        // hydration, so JS-executing crawlers never saw it there).
-        it('스냅샷 있으면 persistent sibling으로 TechnicalSnapshotProse를 렌더한다', async () => {
-            mockGetSeoSnapshotsStatic.mockResolvedValue([
-                {
-                    symbol: 'AAPL',
-                    tab: 'technical',
-                    locale: 'ko',
-                    content: { summary: '단기 상승 모멘텀', trend: 'bullish' },
-                    model: 'deepseek-v4.1-flash',
-                    generatedAt: new Date('2026-07-24'),
-                },
-            ]);
-
-            const tree = await SymbolPage({
-                params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
-            });
-
-            const prose = findElementByType(tree, TechnicalSnapshotProse);
-            expect(prose).not.toBeNull();
-            expect((prose?.props as { content: unknown }).content).toEqual({
-                summary: '단기 상승 모멘텀',
-                trend: 'bullish',
-            });
-        });
-
-        // 프리웜은 한국어로만 굽고 저장소가 en→ko로 폴백하므로, 영문 페이지가 ko 행을
-        // 받을 수 있다. 그 산문은 렌더하지 않는다(섹션 생략).
-        it('en 페이지에 ko 스냅샷만 있으면 산문 content를 넘기지 않는다', async () => {
-            mockGetSeoSnapshotsStatic.mockResolvedValue([
-                {
-                    symbol: 'AAPL',
-                    tab: 'technical',
-                    locale: 'ko',
-                    content: { summary: '단기 상승 모멘텀', trend: 'bullish' },
-                    plain: '쉬운 설명',
-                    model: 'deepseek-v4.1-flash',
-                    generatedAt: new Date('2026-07-24'),
-                },
-            ]);
-
-            const tree = await SymbolPage({
-                params: Promise.resolve({ locale: 'en', symbol: 'aapl' }),
-            });
-
-            const props = findElementByType(tree, TechnicalSnapshotProse)
-                ?.props as { content: unknown; plain: unknown };
-            expect(props.content).toBeUndefined();
-            expect(props.plain).toBeUndefined();
-        });
-
-        it('en 페이지에 en 스냅샷이 있으면 그 산문을 넘긴다', async () => {
-            mockGetSeoSnapshotsStatic.mockResolvedValue([
-                {
-                    symbol: 'AAPL',
-                    tab: 'technical',
-                    locale: 'en',
-                    content: {
-                        summary: 'Short-term momentum',
-                        trend: 'bullish',
+        // 2026-12-17: technical 프리웜 중단 — 차트 페이지는 스냅샷 산문을 그리지 않고 스냅샷을 읽지도 않는다.
+        // 낡은 행이 남아 있어도(ko·en 어느 로케일이든) 가격 서사가 다시 노출되지 않는다.
+        it.each(['ko', 'en'] as const)(
+            '남은 technical 스냅샷이 있어도 %s 페이지는 스냅샷을 읽지 않고 산문도 그리지 않는다',
+            async locale => {
+                mockGetSeoSnapshotsStatic.mockResolvedValue([
+                    {
+                        symbol: 'AAPL',
+                        tab: 'technical',
+                        locale,
+                        content: {
+                            summary: '단기 상승 모멘텀',
+                            trend: 'bullish',
+                        },
+                        plain: '쉬운 설명',
+                        model: 'deepseek-v4.1-flash',
+                        generatedAt: new Date('2026-07-24'),
                     },
-                    plain: 'Plain words',
-                    model: 'deepseek-v4.1-flash',
-                    generatedAt: new Date('2026-07-24'),
-                },
-            ]);
+                ]);
 
-            const tree = await SymbolPage({
-                params: Promise.resolve({ locale: 'en', symbol: 'aapl' }),
-            });
+                const tree = await SymbolPage({
+                    params: Promise.resolve({ locale, symbol: 'aapl' }),
+                });
 
-            const props = findElementByType(tree, TechnicalSnapshotProse)
-                ?.props as { content: unknown; plain: unknown };
-            expect(props.content).toEqual({
-                summary: 'Short-term momentum',
-                trend: 'bullish',
-            });
-            expect(props.plain).toBe('Plain words');
-        });
-
-        it('스냅샷 없으면(getSeoSnapshotsStatic → []) TechnicalSnapshotProse에 undefined content를 전달한다(렌더러가 자체적으로 null 반환)', async () => {
-            mockGetSeoSnapshotsStatic.mockResolvedValue([]);
-
-            const tree = await SymbolPage({
-                params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
-            });
-
-            const prose = findElementByType(tree, TechnicalSnapshotProse);
-            expect(prose).not.toBeNull();
-            expect(
-                (prose?.props as { content: unknown }).content
-            ).toBeUndefined();
-        });
-
-        it('다른 탭(overall)의 스냅샷은 technical 슬롯에 전달되지 않는다', async () => {
-            mockGetSeoSnapshotsStatic.mockResolvedValue([
-                {
-                    symbol: 'AAPL',
-                    tab: 'overall',
-                    locale: 'ko',
-                    content: { headlineKo: '헤드라인' },
-                    model: 'deepseek-v4.1-flash',
-                    generatedAt: new Date('2026-07-24'),
-                },
-            ]);
-
-            const tree = await SymbolPage({
-                params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
-            });
-
-            const prose = findElementByType(tree, TechnicalSnapshotProse);
-            expect(
-                (prose?.props as { content: unknown }).content
-            ).toBeUndefined();
-        });
-
-        it('getSeoSnapshotsStatic가 throw해도 페이지가 깨지지 않는다(호출부가 아니라 static-cache 계층의 fail-open 계약)', async () => {
-            // getSeoSnapshotsStatic 자체가 fail-open([])이지만, 호출부가 이를 신뢰하지
-            // 않고 별도 .catch를 두지 않는다는 걸 전제로 한다 — 계약 위반(모듈이 reject)
-            // 시에는 페이지가 깨져도 되는 계약이므로 여기선 정상 반환만 검증한다.
-            mockGetSeoSnapshotsStatic.mockResolvedValue([]);
-
-            await expect(
-                SymbolPage({
-                    params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
-                })
-            ).resolves.toBeTruthy();
-        });
-
-        it('스냅샷 조회는 peek 모델 상수(DEEPSEEK_V4_1_FLASH_MODEL)와 무관하게 revalidate 리터럴(21600)로 호출된다', async () => {
-            mockGetSeoSnapshotsStatic.mockResolvedValue([]);
-
-            await SymbolPage({
-                params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
-            });
-
-            expect(mockGetSeoSnapshotsStatic).toHaveBeenCalledWith(
-                'AAPL',
-                21600,
-                'ko'
-            );
-        });
+                expect(mockGetSeoSnapshotsStatic).not.toHaveBeenCalled();
+                expect(JSON.stringify(tree)).not.toContain('단기 상승 모멘텀');
+            }
+        );
     });
 });

@@ -22,24 +22,19 @@ export const ACTIVE_MIN_VIEWS = 2;
  * 상한 경계의 동률은 심볼 오름차순으로 끊긴다(저장소 `topViewed`의 정렬: 조회수 내림차순, 심볼 오름차순).
  */
 export const ACTIVE_MAX_SYMBOLS = 120;
-/** 종합 탭 사전 생성 대상의 상한(조회 많은 순). */
-export const OVERALL_WARM_MAX_SYMBOLS = 20;
 
 export interface ViewDemand {
     /** null = 집계를 읽지 못했다: 모든 심볼을 활성으로 본다(종전 동작). */
     readonly active: ReadonlySet<string> | null;
-    /** 조회 많은 순 상위 심볼. 집계를 모르면 빈 배열. */
-    readonly overallWarm: readonly string[];
 }
 
-/** 집계를 읽지 못한 때의 값 — 전부 활성, 종합 사전 생성 없음. */
+/** 집계를 읽지 못한 때의 값 — 전부 활성. */
 export const VIEW_DEMAND_UNKNOWN: ViewDemand = {
     active: null,
-    overallWarm: [],
 };
 
 /**
- * 집계 행에서 활성 집합과 종합 사전 생성 대상을 고른다. 순수 함수다.
+ * 집계 행에서 활성 집합을 고른다. 순수 함수다.
  *
  * `tallies`는 저장소가 정렬한 순서를 그대로 믿고 다시 정렬하지 않는다(상한 동률 처리는
  * `ACTIVE_MAX_SYMBOLS` 주석). 유니버스 밖 심볼은 버린다
@@ -56,7 +51,6 @@ export function selectViewDemand(
         .slice(0, ACTIVE_MAX_SYMBOLS);
     return {
         active: new Set(ranked),
-        overallWarm: ranked.slice(0, OVERALL_WARM_MAX_SYMBOLS),
     };
 }
 

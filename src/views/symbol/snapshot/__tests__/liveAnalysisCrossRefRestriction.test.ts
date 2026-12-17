@@ -23,10 +23,8 @@ import { describe, it, expect } from 'vitest';
 
 const RENDERERS_DIR = path.resolve(__dirname, '../renderers');
 
-const ALLOWED_IMPORTERS = new Set([
-    'TechnicalSnapshotProse.tsx',
-    'OverallSnapshotProse.tsx',
-]);
+// `TechnicalSnapshotProse.tsx`는 2026-12-17 technical 프리웜 중단과 함께 삭제됐다.
+const ALLOWED_IMPORTERS = new Set(['OverallSnapshotProse.tsx']);
 
 function rendererFiles(): string[] {
     return readdirSync(RENDERERS_DIR).filter(name => name.endsWith('.tsx'));
@@ -49,7 +47,7 @@ describe('LIVE_ANALYSIS_CROSS_REF import restriction', () => {
         }
     });
 
-    it('imports LIVE_ANALYSIS_CROSS_REF ONLY in TechnicalSnapshotProse.tsx and OverallSnapshotProse.tsx', () => {
+    it('imports LIVE_ANALYSIS_CROSS_REF ONLY in OverallSnapshotProse.tsx', () => {
         const files = rendererFiles();
         const actualImporters = files.filter(importsCrossRef).sort();
         const expectedImporters = [...ALLOWED_IMPORTERS].sort();

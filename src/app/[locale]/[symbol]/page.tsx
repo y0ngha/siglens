@@ -9,16 +9,12 @@ import { getTranslations } from 'next-intl/server';
 import { loadDilutionHeadingBadge } from '@/app/[locale]/[symbol]/dilutionHeadingBadge';
 import { requireResolvableAsset } from '@/app/[locale]/[symbol]/requireResolvableAsset';
 import { getBlockedSymbolMetadata } from '@/app/[locale]/[symbol]/symbolIndexabilityMetadata';
-import { loadTabSnapshotMeta } from '@/app/[locale]/[symbol]/symbolSnapshotDescription';
 import { buildSymbolWebPageJsonLd } from '@/app/[locale]/[symbol]/symbolWebPageJsonLd';
 import { buildFallbackAnalysis } from '@/entities/analysis/lib/fallbackAnalysis';
 import { normalizeAnalysisResponse } from '@/entities/analysis/lib/normalizeAnalysisResponse';
 import { peekAnalysisStatic } from '@/entities/analysis/server/peekAnalysisStaticCache';
 import { hasFormingBar } from '@/entities/bars/lib/quantizeBars';
 import { getQuantizedBarsStatic } from '@/entities/bars/server/barsStaticCache';
-import { findSnapshotForLocale } from '@/entities/seo-snapshot/lib/findSnapshotForLocale';
-import { hasTechnicalProse } from '@/entities/seo-snapshot/lib/technicalContent';
-import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { countSkillFiles } from '@/entities/skill/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
@@ -35,15 +31,11 @@ import { QUERY_KEYS, QUERY_STALE_TIME_MS } from '@/shared/config/queryConfig';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { RouteMessages } from '@/shared/i18n/RouteMessages';
 import { buildBreadcrumbJsonLd } from '@/shared/lib/seo';
-import {
-    buildTitleSubject,
-    resolveSymbolSeoContent,
-} from '@/shared/lib/seoSymbol';
+import { resolveSymbolSeoContent } from '@/shared/lib/seoSymbol';
 import { chartSkillTotal } from '@/shared/lib/skillStats';
 import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { MobileSheetPlaceholder } from '@/views/symbol/MobileSheetPlaceholder';
-import { TechnicalSnapshotProse } from '@/views/symbol/snapshot/renderers/TechnicalSnapshotProse';
 import { SymbolPageClient } from '@/views/symbol/SymbolPageClient';
 import { TechnicalFactsSummary } from '@/views/symbol/TechnicalFactsSummary';
 import { symbolFactsSubject } from '@/views/symbol/utils/factsSubject';
@@ -116,29 +108,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         englishName: assetInfo.name,
         locale,
     });
-    const { description: snapshotDescription } = await loadTabSnapshotMeta({
-        symbol: ticker,
-        tab: 'technical',
-        revalidate,
-        locale,
-        // 접두는 짧은 주어(`애플(AAPL)`) — 긴 표시명이 문장 예산을 먹는다.
-        subject: buildTitleSubject(ticker, assetInfo.koreanName),
-        assetClass,
-        tSeo,
-        preferPlain: true,
-    });
-    // 스냅샷 문장은 og:description·twitter:description에도 싣는다(뉴스 탭과 같은 이유).
-    return symbolMetadataFromSeo(
-        snapshotDescription
-            ? { ...seo, description: snapshotDescription }
-            : seo,
-        locale
-    );
+    // 차트 탭은 2026-12-17부터 스냅샷 description을 쓰지 않는다 — technical 프리웜을 멈춰
+    // 읽을 행이 없다(`PREWARM_TABS`). 템플릿 description이 그대로 간다.
+    return symbolMetadataFromSeo(seo, locale);
 }
 
 /**
  * 차트 탭 본문 — 차트·AI 패널(`SymbolPageClient`, 서버에서도 렌더)과 크롤용 서버 사본들(기술적 사실
- * 요약·모바일 시트 껍데기·스냅샷 산문).
+ * 요약·모바일 시트 껍데기).
  *
  * `SymbolPageClient`는 Suspense로 감싸지 않는다. URL `tf`를 `useUrlSearchParam`으로 읽어 CSR bailout이
  * 없으므로 차트·AI 패널·가시 h1이 SSR HTML에 바로 박힌다. 경계를 두면 스트림 타이밍에 따라 fallback h1과
@@ -146,28 +123,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function SymbolPage({ params }: Props) {
     const { locale, ticker, segment } = await enterSymbolTabPage(params);
-    // 번역·자산·스킬 수·스냅샷은 서로 독립이다.
-    const [
-        tViews,
-        tSeo,
-        tFallback,
-        { assetInfo, degraded },
-        skillCounts,
-        snapshots,
-    ] = await Promise.all([
-        getTranslations('views.symbol'),
-        getTranslations('shared.seo'),
-        getTranslations('entities.analysis.fallback'),
-        requireResolvableAsset(ticker),
-        countSkillFiles(),
-        // revalidate는 이 페이지 선언과 같은 값이라 메타데이터·색인 게이트의 읽기와 캐시를 공유한다.
-        getSeoSnapshotsStatic(ticker, revalidate, locale),
-    ]);
-    const technicalSnapshot = findSnapshotForLocale(
-        snapshots,
-        'technical',
-        locale
-    );
+    // 번역·자산·스킬 수는 서로 독립이다.
+    const [tViews, tSeo, tFallback, { assetInfo, degraded }, skillCounts] =
+        await Promise.all([
+            getTranslations('views.symbol'),
+            getTranslations('shared.seo'),
+            getTranslations('entities.analysis.fallback'),
+            requireResolvableAsset(ticker),
+            countSkillFiles(),
+        ]);
     const marketProfile = marketProfileOf(assetInfo);
     const { assetClass } = getDescriptor(marketProfile);
 
@@ -244,10 +208,8 @@ export default async function SymbolPage({ params }: Props) {
         description,
         about: aboutNode,
         locale,
-        // 아래 `TechnicalSnapshotProse`가 실제로 그리는 스냅샷일 때만 신선도를 주장한다.
-        generatedAt: hasTechnicalProse(technicalSnapshot?.content)
-            ? technicalSnapshot?.generatedAt
-            : null,
+        // 차트 탭은 스냅샷 산문을 그리지 않으므로(2026-12-17 technical 프리웜 중단) 신선도를
+        // 주장할 근거가 없다 — `generatedAt`을 싣지 않아 `dateModified`가 빠진다.
     });
     // 차트 탭은 종목 랜딩이라 [사이트, 종목] 2단계다(형제 탭은 탭 마디까지 3단계 —
     // `buildSymbolTabBreadcrumbJsonLd`). 사이트 마디는 `buildBreadcrumbJsonLd`가 붙인다.
@@ -377,29 +339,6 @@ export default async function SymbolPage({ params }: Props) {
                     <MobileSheetPlaceholder
                         label={tViews('mobileSheet.aiAnalysis')}
                     />
-                    {/* AI 스냅샷 산문 — 영구 SSR sibling(Suspense fallback 안이면 경계가 풀릴 때 React가 지워
-                        JS를 실행하는 크롤러에게서 사라진다). peek 결과는 산문이 아니라 클라 위젯의
-                        `initialAnalysis` 시드로만 쓰여 중복이 없다.
-
-                        차트 탭에는 라이브 `AnalysisPanel`이 함께 있어 `duplicatesLiveWidget`을 세운다 — 이
-                        섹션은 자체 토글을 그리지 않고, 라이브 위젯의 평이화가 뜨면 CSS로 숨는다. 그래도
-                        `plain`은 넘긴다: 이 탭이 유입의 본진(롱테일 `<티커> 주가`)이고 봇은 라이브 위젯의
-                        평이화를 받지 못해(봇 가드), 여기서 싣지 않으면 색인 본문이 전문 산문뿐이다.
-
-                        차트 바로 밑에 붙으면 접기 카드가 차트의 일부처럼 읽혀 위·양옆으로 띄운다(좌우는
-                        다른 탭 `<main>`의 `px-4`와 같다). 스냅샷이 없으면 산문이 null이라 래퍼가 비고
-                        `empty:hidden`이 그 여백까지 걷어낸다. */}
-                    <div className="mt-6 px-4 empty:hidden">
-                        <TechnicalSnapshotProse
-                            content={technicalSnapshot?.content}
-                            symbol={ticker}
-                            displayName={displayName}
-                            marketProfile={marketProfile}
-                            generatedAt={technicalSnapshot?.generatedAt}
-                            plain={technicalSnapshot?.plain}
-                            duplicatesLiveWidget
-                        />
-                    </div>
                 </main>
             </RouteMessages>
         </>

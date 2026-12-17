@@ -1,8 +1,10 @@
 /**
  * 페이지 ↔ sitemap parity (2026-10-05).
  *
- * 차트(`technical`)·뉴스(`news`) 탭은 렌더 가능한 산문이 없으면 페이지가 noindex(`no-prose`)이고,
- * sitemap은 같은 판정으로 그 URL을 뺀다. 두 쪽이 **같은 픽스처**에서 같은 결론을 내는지 고정한다 —
+ * 뉴스(`news`) 탭은 렌더 가능한 산문이 없으면 페이지가 noindex(`no-prose`)이고,
+ * sitemap은 같은 판정으로 그 URL을 뺀다. 차트(`technical`) 탭은 2026-12-17부터 산문 게이트가 아니다 —
+ * technical 프리웜을 멈추고 가격 사실 요약(`hasPriceData`)으로 색인하므로, 스냅샷 행이 있든 없든 페이지는
+ * 색인되고 sitemap도 싣는다(아래 별도 케이스). 두 쪽이 **같은 픽스처**에서 같은 결론을 내는지 고정한다 —
  * 어긋나면 "sitemap에 있는데 noindex"(GSC 오류) 또는 "색인되는데 sitemap에 없음"이 생긴다.
  *
  * 페이지 쪽은 실제 `evaluateSymbolIndexability`·`getBlockedSymbolMetadata`를, sitemap 쪽은 실제
@@ -42,24 +44,6 @@ const FIXTURES: ReadonlyArray<{
     content: unknown;
     indexed: boolean;
 }> = [
-    {
-        name: 'technical 산문 있음',
-        tab: 'technical',
-        content: { summary: '추세가 유지되고 있다.' },
-        indexed: true,
-    },
-    {
-        name: 'technical 필드는 있으나 비어 있음',
-        tab: 'technical',
-        content: { summary: '   ', patternSummaries: [], strategyResults: [] },
-        indexed: false,
-    },
-    {
-        name: 'technical 손상 JSONB(객체 아님)',
-        tab: 'technical',
-        content: 'garbage',
-        indexed: false,
-    },
     {
         name: 'news 산문 있음',
         tab: 'news',
@@ -135,10 +119,7 @@ async function sitemapIncludes(
                 row.generatedAt,
             ])
     );
-    const url =
-        tab === 'technical'
-            ? `${SITE_URL}/${SYMBOL}`
-            : `${SITE_URL}/${SYMBOL}/${tab}`;
+    const url = `${SITE_URL}/${SYMBOL}/${tab}`;
     return buildPopularEntries(NOW, { snapshotGeneratedAt }).some(
         entry => entry.url === url
     );
@@ -158,23 +139,58 @@ describe('페이지 ↔ sitemap parity — 같은 픽스처, 같은 결론', () 
         expect(page).toBe(sitemap);
     });
 
-    it('스냅샷 행이 아예 없어도 두 쪽이 같다(둘 다 제외)', async () => {
-        mockGetSeoSnapshotsStatic.mockResolvedValue([]);
-        const page =
-            (await getBlockedSymbolMetadata({
+    describe('차트 탭 — 산문 게이트가 아니다', () => {
+        async function chartPageIsIndexable(): Promise<boolean> {
+            return (
+                (await getBlockedSymbolMetadata({
+                    symbol: SYMBOL,
+                    assetInfo: ASSET_INFO,
+                    degraded: false,
+                    revalidateSeconds: 21600,
+                    locale: 'ko',
+                    tab: 'technical',
+                    hasPriceData: true,
+                })) === null
+            );
+        }
+        const chartInSitemap = (
+            options: Parameters<typeof buildPopularEntries>[1]
+        ) =>
+            buildPopularEntries(NOW, options).some(
+                entry => entry.url === `${SITE_URL}/${SYMBOL}`
+            );
+
+        it('스냅샷 행이 아예 없어도 페이지는 색인되고 sitemap도 싣는다', async () => {
+            mockGetSeoSnapshotsStatic.mockResolvedValue([]);
+
+            expect(await chartPageIsIndexable()).toBe(true);
+            expect(chartInSitemap({ snapshotGeneratedAt: new Map() })).toBe(
+                true
+            );
+        });
+
+        it('남아 있는 옛 technical 행(손상 포함)은 판정에 쓰이지 않고 스냅샷을 읽지도 않는다', async () => {
+            mockGetSeoSnapshotsStatic.mockResolvedValue([
+                { symbol: SYMBOL, tab: 'technical', content: 'garbage' },
+            ]);
+
+            expect(await chartPageIsIndexable()).toBe(true);
+            expect(mockGetSeoSnapshotsStatic).not.toHaveBeenCalled();
+        });
+
+        it('가격 데이터가 없으면 페이지가 noindex다(sitemap은 봉을 읽지 않는 알려진 예외)', async () => {
+            const blocked = await getBlockedSymbolMetadata({
                 symbol: SYMBOL,
                 assetInfo: ASSET_INFO,
                 degraded: false,
                 revalidateSeconds: 21600,
                 locale: 'ko',
                 tab: 'technical',
-            })) === null;
-        const sitemap = buildPopularEntries(NOW, {
-            snapshotGeneratedAt: new Map(),
-        }).some(entry => entry.url === `${SITE_URL}/${SYMBOL}`);
+                hasPriceData: false,
+            });
 
-        expect(page).toBe(false);
-        expect(sitemap).toBe(false);
+            expect(blocked).not.toBeNull();
+        });
     });
 
     it('로더 실패 — 페이지는 unknown으로 색인을 유지하고 sitemap은 전부 싣는다(둘 다 fail-open)', async () => {

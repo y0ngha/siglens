@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { SeoAnalysisSnapshot } from '@/entities/seo-snapshot/model';
 import { resolveSnapshotAsOf } from '@/shared/lib/formatSnapshotAsOf';
 import koMessages from '../../../../messages/ko.json';
 import {
     buildLpRealAnalysis,
+    type LpAnalysisSource,
     LP_EXCERPT_MAX_CHARS,
     LP_TREND_LABEL,
     selectLpExcerpt,
@@ -23,7 +23,7 @@ const sentences = (count: number): string =>
         .trim();
 const cp = (text: string): number => [...text].length;
 
-/** Shape stored by the prewarm cron for the technical tab (barTime is epoch seconds). */
+/** Shape of a free-tier-masked technical result (barTime is epoch seconds). */
 const BAR_TIME_SEC = Date.UTC(2026, 10, 19, 5, 0, 0) / 1000;
 const ANALYZED_AT = '2026-11-20T01:10:00.000Z';
 const GENERATED_AT = new Date('2026-11-20T01:12:00.000Z');
@@ -31,7 +31,7 @@ const GENERATED_AT = new Date('2026-11-20T01:12:00.000Z');
 function storedContent(overrides: Record<string, unknown> = {}) {
     return {
         summary:
-            '엔비디아는 단기 이동평균선 아래로 내려와 조정을 받고 있습니다.',
+            '첫 문단은 짧게 흐름을 설명합니다.\n\n두 번째 문단은 가격대를 설명합니다.',
         trend: 'bearish',
         dataAsOf: { barTime: BAR_TIME_SEC, close: 186.5 },
         analyzedAt: ANALYZED_AT,
@@ -41,19 +41,10 @@ function storedContent(overrides: Record<string, unknown> = {}) {
     };
 }
 
-function row(
-    overrides: Partial<SeoAnalysisSnapshot> = {}
-): SeoAnalysisSnapshot {
+function row(overrides: Partial<LpAnalysisSource> = {}): LpAnalysisSource {
     return {
-        symbol: 'NVDA',
-        tab: 'technical',
-        locale: 'ko',
         content: storedContent(),
-        plain: '첫 문단은 짧게 흐름을 설명합니다.\n\n두 번째 문단은 가격대를 설명합니다.',
-        model: 'm',
         generatedAt: GENERATED_AT,
-        firstGeneratedAt: null,
-        updatedAt: GENERATED_AT,
         ...overrides,
     };
 }
@@ -148,7 +139,7 @@ describe('selectLpExcerpt', () => {
 });
 
 describe('buildLpRealAnalysis', () => {
-    it('builds the NVDA card from a stored-shape row', () => {
+    it('builds the NVDA card from a stored-shape analysis', () => {
         const card = buildLpRealAnalysis(NVDA, row());
         const resolved = resolveSnapshotAsOf(
             {
@@ -177,7 +168,6 @@ describe('buildLpRealAnalysis', () => {
         const card = buildLpRealAnalysis(
             SAMSUNG,
             row({
-                symbol: '005930.KS',
                 content: storedContent({
                     dataAsOf: { barTime: barTimeSec, close: 70000 },
                 }),
@@ -230,7 +220,7 @@ describe('buildLpRealAnalysis', () => {
         );
     });
 
-    it('returns null without a snapshot', () => {
+    it('returns null without an analysis', () => {
         expect(buildLpRealAnalysis(NVDA, undefined)).toBeNull();
     });
 
@@ -246,18 +236,45 @@ describe('buildLpRealAnalysis', () => {
         ).toBeNull();
     });
 
-    it('returns null when there is no plain prose', () => {
-        expect(buildLpRealAnalysis(NVDA, row({ plain: null }))).toBeNull();
-    });
-
-    it('returns null when plain has no usable paragraph', () => {
-        expect(buildLpRealAnalysis(NVDA, row({ plain: ' \n\n ' }))).toBeNull();
+    it('returns null when the summary has no usable paragraph', () => {
         expect(
             buildLpRealAnalysis(
                 NVDA,
-                row({ plain: '시세·차트입니다.\n\n비트코인입니다.' })
+                row({ content: storedContent({ summary: '시세·차트입니다.' }) })
             )
         ).toBeNull();
+        expect(
+            buildLpRealAnalysis(
+                NVDA,
+                row({
+                    content: storedContent({
+                        summary: '시세·차트입니다.\n\n비트코인입니다.',
+                    }),
+                })
+            )
+        ).toBeNull();
+    });
+
+    it('does not read the plain-language rewrite or any non-summary prose', () => {
+        const card = buildLpRealAnalysis(
+            NVDA,
+            row({
+                content: storedContent({
+                    plain: '쓰면 안 되는 문단입니다.',
+                    patternSummaries: [
+                        {
+                            patternName: 'cup',
+                            detected: true,
+                            summary: '쓰면 안 되는 패턴 문단입니다.',
+                        },
+                    ],
+                }),
+            })
+        );
+        expect(card?.paragraphs).toEqual([
+            '첫 문단은 짧게 흐름을 설명합니다.',
+            '두 번째 문단은 가격대를 설명합니다.',
+        ]);
     });
 
     it('returns null when no data date resolves', () => {

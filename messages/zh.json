@@ -3541,14 +3541,6 @@
                 "recentBarsPosition": "最近 {v0} 根K线的位置",
                 "rsiValue": "{v0}（{v1}）"
             },
-            "TechnicalSnapshotProse": {
-                "938737": "技术分析摘要",
-                "4195b7": "{v0} 技术方向性: {v1}",
-                "aeeaee": "技术信号摘要",
-                "bdeea2": "K线形态",
-                "patternListLabel": "{v0} 图表形态列表",
-                "strategyListLabel": "{v0} 技术信号列表"
-            },
             "chartPageHeading": {
                 "heading": "<name>{v0}</name> <nowrap>图表分析</nowrap>"
             },

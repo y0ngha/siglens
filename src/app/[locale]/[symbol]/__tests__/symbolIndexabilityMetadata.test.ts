@@ -77,8 +77,8 @@ describe('getBlockedSymbolMetadata', () => {
         mockGetSeoSnapshotsStatic.mockResolvedValue([]);
     });
 
-    it('차트·뉴스 탭의 정상 경로는 스냅샷을 읽어 prose 상태를 게이트에 넘긴다(산문 있음 → 색인)', async () => {
-        mockGetSeoSnapshotsStatic.mockResolvedValue([TECHNICAL_ROW]);
+    it('뉴스 탭의 정상 경로는 스냅샷을 읽어 prose 상태를 게이트에 넘긴다(산문 있음 → 색인)', async () => {
+        mockGetSeoSnapshotsStatic.mockResolvedValue([NEWS_ROW]);
         mockEvaluateSymbolIndexability.mockReturnValue({
             indexable: true,
             reason: 'popular',
@@ -90,7 +90,7 @@ describe('getBlockedSymbolMetadata', () => {
             degraded: false,
             locale: 'ko',
             revalidateSeconds: 21600,
-            tab: 'technical',
+            tab: 'news',
         });
 
         expect(mockGetSeoSnapshotsStatic).toHaveBeenCalledWith(
@@ -108,6 +108,38 @@ describe('getBlockedSymbolMetadata', () => {
         );
         expect(result).toBeNull();
     });
+
+    // 2026-12-17: technical 프리웜을 멈춰 차트 탭은 산문 게이트가 아니다 — 남은 옛 행이 판정을 바꾸지
+    // 못하고, 정상·degraded 어느 경로에서도 스냅샷을 읽지 않는다(색인은 `hasPriceData`가 정한다).
+    it.each([false, true])(
+        '차트(technical) 탭은 degraded=%s여도 스냅샷을 읽지 않고 prose를 넘기지 않는다',
+        async degraded => {
+            mockGetSeoSnapshotsStatic.mockResolvedValue([TECHNICAL_ROW]);
+            mockEvaluateSymbolIndexability.mockReturnValue({
+                indexable: true,
+                reason: 'popular',
+            });
+
+            await getBlockedSymbolMetadata({
+                symbol: 'AAPL',
+                assetInfo: ASSET_INFO,
+                degraded,
+                locale: 'ko',
+                revalidateSeconds: 21600,
+                tab: 'technical',
+                hasPriceData: true,
+            });
+
+            expect(mockGetSeoSnapshotsStatic).not.toHaveBeenCalled();
+            expect(mockEvaluateSymbolIndexability).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    hasSnapshot: undefined,
+                    prose: undefined,
+                    hasPriceData: true,
+                })
+            );
+        }
+    );
 
     it('차단된 탭은 탭별 title/description을 쓴다 — 형제 탭끼리 중복되지 않는다', async () => {
         mockEvaluateSymbolIndexability.mockReturnValue({
@@ -174,12 +206,8 @@ describe('getBlockedSymbolMetadata', () => {
     it('reads snapshots on the degraded path and threads hasSnapshot=true when a same-tab snapshot exists', async () => {
         mockGetSeoSnapshotsStatic.mockResolvedValue([
             // content must be RENDERABLE (FIX 1), not merely present — a
-            // valid `summary` passes narrowTechnicalContent/hasTechnicalProse.
-            {
-                symbol: 'AAPL',
-                tab: 'technical',
-                content: { summary: '유효한 기술적 분석 요약 텍스트입니다.' },
-            },
+            // valid `currentDriverKo` passes the news prose predicate.
+            NEWS_ROW,
         ]);
         mockEvaluateSymbolIndexability.mockReturnValue({
             indexable: true,
@@ -192,7 +220,7 @@ describe('getBlockedSymbolMetadata', () => {
             degraded: true,
             locale: 'ko',
             revalidateSeconds: 21600,
-            tab: 'technical',
+            tab: 'news',
         });
 
         expect(mockGetSeoSnapshotsStatic).toHaveBeenCalledWith(
@@ -225,7 +253,7 @@ describe('getBlockedSymbolMetadata', () => {
             degraded: true,
             locale: 'ko',
             revalidateSeconds: 43200,
-            tab: 'technical',
+            tab: 'news',
         });
 
         expect(mockGetSeoSnapshotsStatic).toHaveBeenCalledWith(
@@ -242,7 +270,7 @@ describe('getBlockedSymbolMetadata', () => {
                 hasSnapshot: false,
             })
         );
-        expectBlockedWithOwnIdentity(result, 'AAPL');
+        expectBlockedWithOwnIdentity(result, 'AAPL', '/news');
     });
 
     // Regression guard for FIX 2 (audit): a degraded+whitelisted symbol with a
@@ -335,9 +363,8 @@ describe('getBlockedSymbolMetadata', () => {
     // degraded shell for that same content.
     it('a same-tab row whose content is malformed does NOT flip hasSnapshot to true (FIX 1 regression guard)', async () => {
         mockGetSeoSnapshotsStatic.mockResolvedValue([
-            // missing `summary` (and no other narrowable field) — fails
-            // narrowTechnicalContent, so hasTechnicalProse(content) === false.
-            { symbol: 'AAPL', tab: 'technical', content: { foo: 'bar' } },
+            // no narrowable news field — fails the news prose predicate.
+            { symbol: 'AAPL', tab: 'news', content: { foo: 'bar' } },
         ]);
         mockEvaluateSymbolIndexability.mockReturnValue({
             indexable: false,
@@ -350,7 +377,7 @@ describe('getBlockedSymbolMetadata', () => {
             degraded: true,
             locale: 'ko',
             revalidateSeconds: 21600,
-            tab: 'technical',
+            tab: 'news',
         });
 
         expect(mockGetSeoSnapshotsStatic).toHaveBeenCalledWith(
@@ -367,7 +394,7 @@ describe('getBlockedSymbolMetadata', () => {
                 hasSnapshot: false,
             })
         );
-        expectBlockedWithOwnIdentity(result, 'AAPL');
+        expectBlockedWithOwnIdentity(result, 'AAPL', '/news');
     });
 
     // position passes no `tab` — the DB read must be skipped entirely
@@ -433,7 +460,7 @@ describe('getBlockedSymbolMetadata', () => {
         expect(titleOf(fearGreed)).toContain('공포 탐욕');
     });
 
-    // 2026-10-05: 산문 게이트 — 차트·뉴스 탭은 렌더 가능한 산문이 없으면 noindex(no-prose)다.
+    // 2026-10-05: 산문 게이트 — 뉴스 탭은 렌더 가능한 산문이 없으면 noindex(no-prose)다(차트는 2026-12-17부터 제외).
     describe('prose 상태(present/absent/unknown)', () => {
         const call = (tab: 'technical' | 'news', symbol = 'AAPL') =>
             getBlockedSymbolMetadata({
@@ -460,10 +487,10 @@ describe('getBlockedSymbolMetadata', () => {
 
         it('행이 있어도 content가 렌더러 narrowing을 못 통과하면 absent다', async () => {
             mockGetSeoSnapshotsStatic.mockResolvedValue([
-                { symbol: 'AAPL', tab: 'technical', content: { foo: 'bar' } },
+                { symbol: 'AAPL', tab: 'news', content: { foo: 'bar' } },
             ]);
 
-            await call('technical');
+            await call('news');
 
             expect(proseSent()).toBe('absent');
         });
@@ -487,7 +514,7 @@ describe('getBlockedSymbolMetadata', () => {
         it('스냅샷 읽기 실패(null)는 unknown이다 — 모르는 것을 absent로 읽지 않는다(fail-open)', async () => {
             mockGetSeoSnapshotsStatic.mockResolvedValue(null);
 
-            await call('technical');
+            await call('news');
 
             expect(proseSent()).toBe('unknown');
         });
@@ -501,7 +528,7 @@ describe('getBlockedSymbolMetadata', () => {
                 degraded: true,
                 locale: 'ko',
                 revalidateSeconds: 21600,
-                tab: 'technical',
+                tab: 'news',
             });
 
             expect(mockEvaluateSymbolIndexability).toHaveBeenCalledWith(
@@ -513,7 +540,7 @@ describe('getBlockedSymbolMetadata', () => {
         });
 
         it('큐레이션 밖 롱테일은 어차피 noindex라 산문 판정용 읽기를 하지 않는다', async () => {
-            await call('technical', 'ZZZOF');
+            await call('news', 'ZZZOF');
 
             expect(mockGetSeoSnapshotsStatic).not.toHaveBeenCalled();
             expect(proseSent()).toBeUndefined();
@@ -526,7 +553,7 @@ describe('getBlockedSymbolMetadata', () => {
                 degraded: false,
                 locale: 'en',
                 revalidateSeconds: 21600,
-                tab: 'technical',
+                tab: 'news',
             });
 
             expect(mockGetSeoSnapshotsStatic).not.toHaveBeenCalled();
