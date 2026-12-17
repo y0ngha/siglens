@@ -672,8 +672,11 @@ describe('createKrMarketReportDeps', () => {
             window = WINDOW
         ): Promise<KrProvisionalEarningsDeps> {
             await collectDeps?.loadProvisionalEarnings?.(window);
-            const call = mocks.loadKrProvisionalEarnings.mock.calls.at(-1);
-            expect(call?.[0]).toEqual(window);
+            // 이번에 넘긴 창(같은 객체)으로 받은 호출을 찾는다.
+            const call = mocks.loadKrProvisionalEarnings.mock.calls.find(
+                ([received]) => received === window
+            );
+            expect(call).toBeDefined();
             return call?.[1] as KrProvisionalEarningsDeps;
         }
 

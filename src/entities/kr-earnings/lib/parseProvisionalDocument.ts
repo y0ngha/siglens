@@ -101,14 +101,13 @@ const compactText = (text: string): string => text.replace(/\s+/g, '');
 
 /** 문서의 표 행들 — 각 행은 칸 글자의 배열. */
 function tableRows(document: string): string[][] {
-    const rows: string[][] = [];
-    for (const row of document.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
-        const cells = [
-            ...row[1].matchAll(/<(td|th|te|tu)\b[^>]*>([\s\S]*?)<\/\1>/gi),
-        ].map(cell => cellText(cell[2]));
-        if (cells.length > 0) rows.push(cells);
-    }
-    return rows;
+    return [...document.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+        .map(row =>
+            [
+                ...row[1].matchAll(/<(td|th|te|tu)\b[^>]*>([\s\S]*?)<\/\1>/gi),
+            ].map(cell => cellText(cell[2]))
+        )
+        .filter(cells => cells.length > 0);
 }
 
 function unitMultiplier(document: string): number | null {
@@ -222,27 +221,29 @@ export function parseProvisionalDocument(
     if (multiplier === null) return null;
     const rows = tableRows(document);
     const columns = headerColumns(rows);
-    const parsed: ParsedProvisionalDocument = {
-        periodLabel: periodLabel(rows),
-        revenue: null,
-        operatingIncome: null,
-        netIncome: null,
-    };
-    for (const row of rows) {
+    // 표에서 읽은 항목 값들(행 순서). 같은 항목이 여러 행이면 첫 행(당해실적)을 쓴다.
+    const figures = rows.flatMap(row => {
         const itemIndex = row.findIndex(cell => itemOf(cell) !== null);
-        if (itemIndex === -1) continue;
-        const item = itemOf(row[itemIndex]);
-        // Stryker disable next-line ConditionalExpression: 결과가 같음 — findIndex가 항목 칸을 찾았으면 item은 null이 아니다
-        if (item === null || parsed[item] !== null) continue;
+        const item = itemIndex === -1 ? null : itemOf(row[itemIndex]);
+        if (item === null) return [];
         const cells = valueCells(row, itemIndex);
-        if (cells === null) continue;
-        parsed[item] = toFigure(cells, columns, multiplier);
-    }
-    return parsed.revenue === null &&
-        parsed.operatingIncome === null &&
-        parsed.netIncome === null
+        const figure =
+            cells === null ? null : toFigure(cells, columns, multiplier);
+        return figure === null ? [] : [{ item, figure }];
+    });
+    const firstFigure = (item: ItemKey): KrEarningFigure | null =>
+        figures.find(entry => entry.item === item)?.figure ?? null;
+    const revenue = firstFigure('revenue');
+    const operatingIncome = firstFigure('operatingIncome');
+    const netIncome = firstFigure('netIncome');
+    return revenue === null && operatingIncome === null && netIncome === null
         ? null
-        : parsed;
+        : {
+              periodLabel: periodLabel(rows),
+              revenue,
+              operatingIncome,
+              netIncome,
+          };
 }
 
 /** XML 머리(`<?xml ... encoding="euc-kr"?>`)나 HTML `charset`으로 인코딩을 고른다. 없으면 UTF-8이다. */

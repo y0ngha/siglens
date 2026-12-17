@@ -35,12 +35,15 @@ const text = (value: unknown): string =>
 export function universeByStockCode(
     members: readonly KrUniverseMember[]
 ): ReadonlyMap<string, KrUniverseMember & { rank: number }> {
-    const map = new Map<string, KrUniverseMember & { rank: number }>();
-    members.forEach((member, rank) => {
-        const code = member.symbol.split('.')[0];
-        if (!map.has(code)) map.set(code, { ...member, rank });
-    });
-    return map;
+    // `new Map(entries)`는 같은 키의 마지막 값이 남으므로 뒤집어 넣어 앞 순위(첫 값)가 남게 한다.
+    return new Map(
+        members
+            .map(
+                (member, rank) =>
+                    [member.symbol.split('.')[0], { ...member, rank }] as const
+            )
+            .toReversed()
+    );
 }
 
 function toCandidate(
@@ -67,15 +70,13 @@ function toCandidate(
 
 const BASIS_ORDER = { consolidated: 0, separate: 1 } as const;
 
-/** 같은 종목의 두 공시 중 실을 것: 연결 우선, 그다음 나중 접수. */
-function preferred(
+/** 같은 종목의 공시 중 실을 것이 앞에 오는 순서: 연결 우선, 그다음 나중 접수. */
+function byPreference(
     a: ProvisionalFilingCandidate,
     b: ProvisionalFilingCandidate
-): ProvisionalFilingCandidate {
-    if (a.basis !== b.basis) {
-        return BASIS_ORDER[a.basis] < BASIS_ORDER[b.basis] ? a : b;
-    }
-    return a.rceptNo > b.rceptNo ? a : b;
+): number {
+    if (a.basis !== b.basis) return BASIS_ORDER[a.basis] - BASIS_ORDER[b.basis];
+    return b.rceptNo.localeCompare(a.rceptNo);
 }
 
 export function selectProvisionalFilings(
@@ -84,23 +85,20 @@ export function selectProvisionalFilings(
     excludeRceptNos: ReadonlySet<string> = new Set()
 ): ProvisionalFilingCandidate[] {
     const index = universeByStockCode(universe);
-    const bySymbol = new Map<
-        string,
-        ProvisionalFilingCandidate & { rank: number }
-    >();
-    for (const row of rows) {
-        const candidate = toCandidate(row, index);
-        if (candidate === null || excludeRceptNos.has(candidate.rceptNo)) {
-            continue;
-        }
-        const current = bySymbol.get(candidate.symbol);
-        bySymbol.set(
-            candidate.symbol,
-            current === undefined
-                ? candidate
-                : { ...preferred(current, candidate), rank: candidate.rank }
-        );
-    }
+    const candidates = rows
+        .flatMap(row => {
+            const candidate = toCandidate(row, index);
+            return candidate === null || excludeRceptNos.has(candidate.rceptNo)
+                ? []
+                : [candidate];
+        })
+        .toSorted(byPreference);
+    // 종목마다 가장 앞선 공시 하나. `new Map(entries)`는 마지막 값이 남으므로 뒤집어 넣는다.
+    const bySymbol = new Map(
+        candidates
+            .map(candidate => [candidate.symbol, candidate] as const)
+            .toReversed()
+    );
     return [...bySymbol.values()]
         .toSorted((a, b) => a.rank - b.rank)
         .map(candidate => ({

@@ -147,6 +147,7 @@ export async function loadKrProvisionalEarnings(
         .slice(0, KR_PROVISIONAL_EARNINGS_LIMIT);
     const getChange = deps.getSessionChangePct;
     if (getChange === undefined) return kept;
+    // 시세 조회는 동시에 보낸다. `kept`가 `KR_PROVISIONAL_EARNINGS_LIMIT`(8)건으로 잘린 뒤라 제공자 호출도 그만큼으로 묶인다.
     return Promise.all(
         kept.map(async item => {
             const change = await getChange(item.symbol).catch(() => null);

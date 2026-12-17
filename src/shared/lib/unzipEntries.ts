@@ -15,6 +15,8 @@ export function unzipEntries(
         pick?: (name: string) => boolean;
     }
 ): UnzippedEntry[] {
+    // fflate의 `filter`는 엔트리를 풀기 전에 이름·선언 크기를 볼 수 있는 유일한 곳이라 여기서 센다. 풀고 나서 세면
+    // 상한을 넘는 zip도 다 푼 뒤라 메모리 할당을 막지 못한다(`unzipSingle`과 같은 방식).
     const names: string[] = [];
     const files = unzipSync(zip, {
         filter: file => {
