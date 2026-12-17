@@ -91,7 +91,6 @@ describe('loadLpRealAnalyses', () => {
 
     it('reads every subject in one history query: shareable 1Day technical rows within 7 days', async () => {
         mockFindLatestShareable.mockResolvedValue(new Map());
-        vi.spyOn(console, 'warn').mockImplementation(() => {});
         await loadLpRealAnalyses(21600);
         expect(mockFindLatestShareable).toHaveBeenCalledTimes(1);
         expect(mockFindLatestShareable).toHaveBeenCalledWith({
@@ -166,9 +165,15 @@ describe('loadLpRealAnalyses', () => {
         expect(cards.map(card => card.symbol)).toEqual(['005930.KS']);
     });
 
-    it('degrades to [] without caching when no row is usable, and shortens the render revalidate', async () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    it('returns [] for an empty read without shortening the revalidate, so the page keeps its 6h ISR', async () => {
         mockFindLatestShareable.mockResolvedValue(new Map());
+        await expect(loadLpRealAnalyses(21600)).resolves.toEqual([]);
+        expect(mockShorten).not.toHaveBeenCalled();
+    });
+
+    it('degrades a thrown read failure to [] and shortens the render revalidate', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mockStaticSymbolCache.mockRejectedValue(new Error('cache down'));
         await expect(loadLpRealAnalyses(21600)).resolves.toEqual([]);
         expect(mockShorten).toHaveBeenCalledTimes(1);
         expect(warn).toHaveBeenCalled();

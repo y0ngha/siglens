@@ -21,9 +21,10 @@ const LP_CACHE_SCOPE = '__LP_STOCK_ANALYSIS__';
 const LP_CACHE_KEY_PARTS = ['lp-real-analyses', 'v1'] as const;
 
 /**
- * 캐시 경계 안쪽 읽기 — 카드까지 만들어 JSON 안전한 값만 캐시에 남긴다. **카드가 하나도 없으면 던진다**:
- * `findLatestShareable`은 DB 오류를 삼켜 빈 맵으로 돌려주므로, 빈 결과를 그대로 반환하면 오류가 페이지
- * revalidate(6h) 동안 "카드 없음"으로 굳는다. 던진 결과는 저장되지 않고 호출부가 degrade로 받는다.
+ * 캐시 경계 안쪽 읽기 — 카드까지 만들어 JSON 안전한 값만 캐시에 남긴다. 카드가 없으면 빈 배열을 그대로
+ * 남긴다: 7일 안에 대상 종목의 한국어 이력이 없는 것은 정상 상태이고, 페이지는 카드 없이 그린다. 이걸
+ * degrade로 다루면 그 동안 매 렌더가 revalidate를 낮춰 광고 페이지의 6h ISR이 5분으로 깨진다.
+ * `findLatestShareable`이 삼킨 DB 오류도 빈 결과가 되어 최대 6h 카드 없이 나간다(이전 스냅샷 읽기와 같다).
  */
 async function readCards(): Promise<LpRealAnalysis[]> {
     const { db } = getDatabaseClient();
@@ -49,7 +50,6 @@ async function readCards(): Promise<LpRealAnalysis[]> {
         });
         return card === null ? [] : [card];
     });
-    if (cards.length === 0) throw new Error('no usable lp analysis rows');
     return cards;
 }
 
@@ -61,8 +61,8 @@ async function readCards(): Promise<LpRealAnalysis[]> {
  * 부르지 않는다. ISR 렌더 안이라 DB 읽기는 `staticSymbolCache`(= `unstable_cache`) 안에서만 한다.
  * `revalidateSeconds`는 페이지의 `revalidate` 리터럴과 같아야 한다.
  *
- * 읽기 실패와 빈 결과는 캐시에 남기지 않고 `[]`로 degrade하며, 그 렌더의 revalidate를 낮춰 6h 동안 빈
- * 카드가 굳지 않게 한다. Next 제어 흐름 오류는 그대로 올린다.
+ * 던져진 읽기 실패(DB 클라이언트·캐시 오류)는 캐시에 남기지 않고 `[]`로 degrade하며, 그 렌더의
+ * revalidate를 낮춘다. Next 제어 흐름 오류는 그대로 올린다.
  */
 export async function loadLpRealAnalyses(
     revalidateSeconds: number
