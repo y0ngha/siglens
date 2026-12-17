@@ -157,11 +157,11 @@ test.describe('KR equity SEO (crawler-facing)', () => {
     test('sitemap이 광고할 수 있는 국내 종목이 전부 홈에서 링크된다', async ({
         page,
     }) => {
-        // 차트 sitemap 엔트리는 산문(technical 스냅샷)이 있을 때만 실린다. E2E에는
-        // LLM 키가 없어 스냅샷이 비므로 sitemap에서 국내 종목을 읽으면 빈 집합이 되어
-        // 검사가 무의미해진다. 그래서 sitemap이 광고할 수 있는 전체 후보(큐레이션
-        // 국내 종목)를 기준으로 홈 링크를 보고, sitemap이 실은 국내 종목은 그 후보의
-        // 부분집합인지 따로 확인한다.
+        // 차트 sitemap 엔트리는 2026-12-17부터 스냅샷 산문 없이 큐레이션 종목이면 실린다
+        // (technical 프리웜 중단). 그래도 뉴스 탭은 산문이 있을 때만 실리고 E2E에는 LLM 키가
+        // 없어 스냅샷이 비므로, sitemap이 광고할 수 있는 전체 후보(큐레이션 국내 종목)를
+        // 기준으로 홈 링크를 보고, sitemap이 실은 국내 종목은 그 후보의 부분집합인지
+        // 따로 확인한다.
         const sitemap = await (
             await page.request.get('/sitemap-popular.xml')
         ).text();

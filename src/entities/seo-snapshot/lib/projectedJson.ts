@@ -10,19 +10,3 @@ export function parseProjected(value: unknown): unknown {
         return null;
     }
 }
-
-/**
- * SQL이 이미 "탐지된 요청 패턴 이름"만 jsonb 배열로 투영해 오므로, 여기서는 문자열만 남기고
- * 요청 순서로 정렬한다. jsonb 배열 안의 순서는 스냅샷 저장 순서라 호출부가 기대하는 대상
- * 패턴 순서와 다를 수 있다. 배열이 아니면 빈 배열이다.
- */
-export function detectedAmong(
-    requested: readonly string[],
-    projected: unknown
-): string[] {
-    if (!Array.isArray(projected)) return [];
-    const detected = new Set(
-        projected.filter((name): name is string => typeof name === 'string')
-    );
-    return requested.filter(name => detected.has(name));
-}

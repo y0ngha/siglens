@@ -28,6 +28,8 @@ import {
     type ResolveHoldingPositionBucketInput,
 } from '@/entities/portfolio/server/resolveHoldingPositionBucket';
 import { DrizzleSeoSnapshotRepository } from '@/entities/seo-snapshot/api';
+import { filterWithinMaxAge } from '@/entities/seo-snapshot/lib/snapshotRows';
+import type { SeoAnalysisSnapshot } from '@/entities/seo-snapshot/model';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
 import type { ChartAnalysisSource } from '@/features/agent-tools/lib/chartBlock';
@@ -484,6 +486,20 @@ async function peekMemberLatest<T>(
         : { hit: off, reasoning: false };
 }
 
+/**
+ * 이력 폴백이 있는 탭(technical·overall)의 만료된 스냅샷 행(`SNAPSHOT_MAX_AGE_MS` 초과)만 버린다.
+ *
+ * 프리웜이 2026-12-17부터 technical을 굽지 않아(overall은 그 전부터) 마지막으로 구운 행이 남는다. 그 행이
+ * 더 신선한 분석 이력 digest를 영구히 가리지 않게 이력 폴백으로 넘긴다. 다른 탭(fundamental 등)의 옛 행은
+ * 대신할 이력이 없어 종전대로 쓴다 — `stale` 표시가 오래됨을 알린다.
+ */
+function dropExpiredHistoryTabRows(
+    rows: readonly SeoAnalysisSnapshot[]
+): SeoAnalysisSnapshot[] {
+    const fresh = new Set(filterWithinMaxAge(rows, Date.now()));
+    return rows.filter(row => !isHistoryTab(row.tab) || fresh.has(row));
+}
+
 /** 회원 miss 응답의 `publicAnalysisAt`용 — 스냅샷 한 번 조회. 실패는 생략으로 열화한다. 일봉이 아닌 요청이면 조회하지 않는다(스냅샷은 일봉 분석). */
 async function findPublicSnapshotGeneratedAt(
     symbol: string,
@@ -494,7 +510,8 @@ async function findPublicSnapshotGeneratedAt(
     if (!snapshotServesTimeframe(tab, timeframe)) return undefined;
     try {
         const { db } = getDatabaseClient();
-        const snapshot = (
+        // 프리웜이 technical을 더 이상 굽지 않아 옛 행이 남는다 — 만료된 행은 공개 분석으로 보고하지 않는다.
+        const snapshot = dropExpiredHistoryTabRows(
             await new DrizzleSeoSnapshotRepository(db).findBySymbol(
                 symbol,
                 locale,
@@ -530,7 +547,7 @@ interface LoadPublicAnalysisInput {
 }
 
 /**
- * 공개 분석 폴백: SEO 스냅샷(모든 탭) → 이력 digest(technical/overall). 없으면 `null`.
+ * 공개 분석 폴백: SEO 스냅샷(모든 탭, `SNAPSHOT_MAX_AGE_MS` 이내만) → 이력 digest(technical/overall). 없으면 `null`.
  * `get_cached_analysis`의 기본 경로와 `run_fresh_analysis`의 회원 실패 폴백이 함께 쓴다.
  * technical/overall 스냅샷은 일봉 요청에만 쓴다(`snapshotServesTimeframe`) — 다른 타임프레임의 분석을 요청한
  * 타임프레임 분석으로 돌려주지 않는다. 이력 digest는 요청 타임프레임으로 조회하므로 그대로 맞는다.
@@ -549,7 +566,8 @@ export async function loadPublicAnalysis({
         // what the analysis was written in (verified on Korean snapshots with
         // en/ja/zh questions), so the freshest row per tab wins in any language
         // and a Japanese-only row still beats a fresh run.
-        (
+        // technical·overall의 만료된 행(`SNAPSHOT_MAX_AGE_MS` 초과)은 무시한다(`dropExpiredHistoryTabRows`).
+        dropExpiredHistoryTabRows(
             await new DrizzleSeoSnapshotRepository(db).findBySymbol(
                 symbol,
                 locale,

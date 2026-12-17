@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toCacheOnlyBody } from '../nonSearchBotCacheOnly';
+import { toCacheOnlyBody } from '../botCacheOnly';
 import type { ParsedStreamBody } from '../types';
 
 describe('toCacheOnlyBody 함수는', () => {

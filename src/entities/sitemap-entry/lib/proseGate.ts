@@ -4,9 +4,10 @@ import type { SeoSnapshotTab } from '@/entities/seo-snapshot/model';
  * 스냅샷 산문이 없으면 페이지가 noindex가 되는 탭. sitemap은 이 탭을 **렌더 가능한 산문을
  * 가진 종목**에만 싣는다. 스냅샷 탭 이름 기준이다 — URL 세그먼트와 같다.
  *
- * 차트(`technical`)·뉴스(`news`) 두 탭이다. 둘 다 종목 고유 텍스트가 AI 스냅샷 산문뿐이라
- * 페이지는 산문이 없으면 noindex(`no-prose`)다
- * (`SymbolIndexabilityInput.prose`). sitemap이 같은 판정으로 URL을 빼야 "sitemap에 있는데
+ * 뉴스(`news`) 탭 하나다. 종목 고유 텍스트가 AI 스냅샷 산문뿐이라 페이지는 산문이 없으면
+ * noindex(`no-prose`)다(`SymbolIndexabilityInput.prose`). 차트(`technical`)는 2026-12-17부터
+ * 게이트 대상이 아니다 — 프리웜을 멈추고 LLM 없는 가격 사실 요약으로 색인하므로, 차트 URL은
+ * 큐레이션 종목이면 스냅샷 없이 싣는다(페이지 판정은 `hasPriceData`). sitemap이 같은 판정으로 URL을 빼야 "sitemap에 있는데
  * noindex"(GSC 오류)와 그 반대(색인되는데 sitemap에 없음)가 둘 다 생기지 않는다 — 두 쪽이
  * 같은 `hasProseForTab`을 쓰고 `sitemapPageParity.test.ts`가 같은 픽스처로 일치를 고정한다.
  *
@@ -15,10 +16,9 @@ import type { SeoSnapshotTab } from '@/entities/seo-snapshot/model';
  * 예전 멤버였던 `congress`·`overall`은 페이지가 **항상** noindex라 sitemap 빌더가 아예
  * 엔트리를 내지 않는다 — 산문 유무로 가를 대상이 아니다.
  *
- * 이 목록은 lastmod 조회 대상이기도 하다: 맵의 `generatedAt`이 차트·뉴스 lastmod의 근거다.
+ * 이 목록은 lastmod 조회 대상이기도 하다: 맵의 `generatedAt`이 뉴스 lastmod의 근거다.
  */
 export const PROSE_GATED_SITEMAP_TABS = [
-    'technical',
     'news',
 ] as const satisfies readonly SeoSnapshotTab[];
 

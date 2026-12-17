@@ -227,13 +227,13 @@ async function loadUncachedPopularSitemapInputs(): Promise<SerializedPopularSite
 
 /**
  * 종목 sitemap의 두 입력을 **한 번의 쿼리**로 읽는다:
- *  1. 산문 게이트 — 렌더 가능한 스냅샷 산문이 없으면 페이지가 noindex인 탭(차트·뉴스 —
- *     각 `page.tsx` generateMetadata의 `prose: absent`)을 산문 보유 종목에만 싣는다. 키가
+ *  1. 산문 게이트 — 렌더 가능한 스냅샷 산문이 없으면 페이지가 noindex인 탭(뉴스 —
+ *     `page.tsx` generateMetadata의 `prose: absent`)을 산문 보유 종목에만 싣는다. 키가
  *     있으면 그 조합은 신선하고 **`hasProseForTab`(렌더러·페이지와 같은 판정)을 통과한다.**
  *     행이 존재하는지만 보면 서사 필드가 빈 행이 sitemap에는 실리고 페이지는 noindex가 된다.
  *     (예전: congress 108·overall 49개가 "sitemap에 있는데 noindex" — 2026-09-17 운영 크롤.)
- *  2. lastmod — 같은 행의 `generatedAt`(`technical`·`news`). 뉴스 탭은 그 시각을,
- *     차트 탭은 세션 마감과 겨뤄 늦은 쪽을 광고한다(2026-10-04 2차 정직화).
+ *  2. lastmod — 같은 행의 `generatedAt`(`news`). 뉴스 탭은 그 시각을 광고한다.
+ *     차트 탭은 스냅샷 산문이 없어 세션 마감 그대로다(2026-12-17).
  * 둘 다 {@link PROSE_GATED_SITEMAP_TABS} 행에서 나오므로 쿼리가 하나이고 판정이 갈리지
  * 않는다. 페이지 게이트와 같은 신선도 상한(`SNAPSHOT_MAX_AGE_MS`)을 쓴다. 본문 전체는 읽지
  * 않고 산문 원천 필드만 SQL에서 투영한다(`listFreshSymbolTabs`).

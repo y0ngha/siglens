@@ -1565,7 +1565,7 @@ export const analysisHistory = pgTable(
          * 이 컬럼이 생기기 전 행과 tier를 알리지 않은 작성자의 행은 null.
          */
         tier: varchar('tier', { length: 16 }),
-        /** 감사용 — 읽기 필터 금지. 테이블 JSDoc 참조. */
+        /** 감사용 — 언어중립 읽기에는 필터 금지(테이블 JSDoc). 예외는 산문을 그대로 보여 주는 `findLatestShareable`의 `locale`. */
         locale: contentLocaleEnum('locale').notNull(),
         /** 정규화된 AnalysisResponse. */
         result: jsonb('result').notNull(),

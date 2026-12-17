@@ -63,7 +63,7 @@ import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapsho
 // timers로 고정한다.
 const FIXED_NOW = new Date('2026-07-25T12:00:00.000Z');
 
-function snapshotAt(generatedAt: Date, tab = 'technical'): SeoAnalysisSnapshot {
+function snapshotAt(generatedAt: Date, tab = 'news'): SeoAnalysisSnapshot {
     return {
         symbol: 'AAPL',
         tab: tab as SeoAnalysisSnapshot['tab'],
@@ -233,7 +233,7 @@ describe('getSeoSnapshotsStatic', () => {
         it('신선/오래된 행이 섞이면 신선한 행만 반환한다', async () => {
             const freshRow = snapshotAt(
                 new Date(FIXED_NOW.getTime() - 1000),
-                'technical'
+                'news'
             );
             const staleRow = snapshotAt(
                 new Date(FIXED_NOW.getTime() - SNAPSHOT_MAX_AGE_MS - 1),
@@ -315,7 +315,7 @@ describe('getSeoSnapshotsStatic', () => {
             expect(warnSpy).toHaveBeenCalledTimes(1);
             expect(warnSpy).toHaveBeenCalledWith(
                 expect.stringContaining(
-                    '[getSeoSnapshotsStatic] AAPL: dropped 2 row(s)'
+                    '[getSeoSnapshotsStatic] AAPL: dropped 1 row(s)'
                 )
             );
 
@@ -357,18 +357,17 @@ describe('getSeoSnapshotsStatic', () => {
             }
         );
 
-        it('technical·news 행은 그대로 통과한다', async () => {
-            const technical = snapshotAt(freshAt(), 'technical');
+        it('news 행은 그대로 통과하고, 프리웜을 멈춘 technical 행(2026-12-17)은 버린다', async () => {
             const news = snapshotAt(freshAt(), 'news');
             mockFindBySymbol.mockResolvedValue([
-                technical,
+                snapshotAt(freshAt(), 'technical'),
                 snapshotAt(freshAt(), 'options'),
                 news,
             ]);
 
             const result = await getSeoSnapshotsStatic('AAPL', 3600, 'ko');
 
-            expect(result).toEqual([technical, news]);
+            expect(result).toEqual([news]);
         });
 
         it('이미 캐시에 담긴 값(fetcher를 거치지 않은 JSON 왕복 행)에도 적용된다', async () => {
@@ -384,12 +383,12 @@ describe('getSeoSnapshotsStatic', () => {
                 updatedAt: freshAt().toISOString(),
             });
             mockStaticSymbolCache.mockImplementationOnce(() =>
-                Promise.resolve([cached('options'), cached('technical')])
+                Promise.resolve([cached('options'), cached('news')])
             );
 
             const result = await getSeoSnapshotsStatic('AAPL', 3600, 'ko');
 
-            expect(result?.map(row => row.tab)).toEqual(['technical']);
+            expect(result?.map(row => row.tab)).toEqual(['news']);
         });
     });
 
@@ -400,7 +399,7 @@ describe('getSeoSnapshotsStatic', () => {
             // 던진다(타입은 Date라 컴파일 단계에서는 드러나지 않는다).
             const row = {
                 symbol: 'AAPL',
-                tab: 'technical' as const,
+                tab: 'news' as const,
                 content: {},
                 model: 'test-model',
                 generatedAt: new Date('2026-07-31T20:00:00Z'),
@@ -435,7 +434,7 @@ describe('getSeoSnapshotsStatic', () => {
             // 따라서만 깨진다 — 형제 필드와 같은 왕복을 타므로 같이 고정한다.
             const base = {
                 symbol: 'AAPL',
-                tab: 'technical' as const,
+                tab: 'news' as const,
                 content: {},
                 model: 'test-model',
                 generatedAt: new Date('2026-07-31T20:00:00Z'),
@@ -443,7 +442,11 @@ describe('getSeoSnapshotsStatic', () => {
             };
             const rows = [
                 { ...base, firstGeneratedAt: new Date('2026-06-02T03:00:00Z') },
-                { ...base, tab: 'news' as const, firstGeneratedAt: null },
+                {
+                    ...base,
+                    symbol: 'MSFT',
+                    firstGeneratedAt: null,
+                },
             ];
             mockStaticSymbolCache.mockImplementationOnce(() =>
                 Promise.resolve(JSON.parse(JSON.stringify(rows)))
@@ -451,8 +454,8 @@ describe('getSeoSnapshotsStatic', () => {
 
             const result = await getSeoSnapshotsStatic('AAPL', 3600, 'ko');
 
-            const technical = result!.find(r => r.tab === 'technical');
-            const news = result!.find(r => r.tab === 'news');
+            const technical = result!.find(r => r.symbol === 'AAPL');
+            const news = result!.find(r => r.symbol === 'MSFT');
             expect(technical?.firstGeneratedAt).toBeInstanceOf(Date);
             expect(technical?.firstGeneratedAt?.toISOString()).toBe(
                 '2026-06-02T03:00:00.000Z'

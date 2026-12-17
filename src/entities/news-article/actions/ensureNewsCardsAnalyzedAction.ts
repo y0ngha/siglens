@@ -3,7 +3,7 @@
 import { revalidateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { isE2E } from '@/shared/api/e2eEnv';
-import { isNonSearchBotRequest } from '@/shared/api/nonSearchBot';
+import { isBot } from '@/shared/api/isBot';
 import { isAdmissibleSymbolShape } from '@/shared/config/ticker';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
@@ -80,11 +80,19 @@ export async function ensureNewsCardsAnalyzedAction(
     }
     const symbol = rawSymbol.toUpperCase();
 
+    // 모든 봇(검색 크롤러 포함)은 적재도 분석도 하지 않고 돌아간다(2026-12 비용 점검, 2026-12-17에 검색
+    // 크롤러까지 확대). JS를 렌더하는 봇이 큐레이션 종목 페이지를 열면 이 트리거가 그대로 돌아 방문마다
+    // 최대 `VISITOR_NEWS_CARD_LIMIT`건의 분석을 만들었다. 이미 분석된 카드는 DB에서 읽히므로 봇이 보는
+    // 화면은 그대로고, 뉴스 적재는 프리웜 cron(`ingestNewsForSymbol`)이 맡는다(`shared/api/isBot.ts`).
+    // **아래 10분 선점보다 먼저** 걸러야 한다 — 선점 뒤에 걸러내면 봇 방문이 그 10분을 먼저 차지해,
+    // 곧이어 들어온 사람의 방문이 적재·카드 분석을 못 하고 돌아간다.
+    if (isBot(await headers())) return;
+
     // 최근 TTL(10분) 안에 적재했으면 소스 재조회와 기사 수만큼의 DB upsert를 건너뛴다.
     // 이 가드가 없으면 매 마운트마다 180일 FMP 조회와 기사 수만큼 Neon 왕복을 다시 한다
     // — 대부분은 값이 안 바뀌어 `setWhere`로 UPDATE도 안 되는 no-op인데 왕복 비용은
-    // 그대로 든다. 봇/사람 구분 없이 같은 플래그를 건다(시장 뉴스 형제 경로 `ensureMarketNewsCardsAnalyzedAction`과 같은
-    // 10분 정책).
+    // 그대로 든다. 사람 방문은 같은 플래그를 공유한다(시장 뉴스 형제 경로 `ensureMarketNewsCardsAnalyzedAction`과 같은
+    // 10분 정책). 봇은 위에서 이미 돌아갔으므로 이 플래그를 차지하지 않는다.
     //
     // 이 액션은 fire-and-forget이라 트리거를 쏜 본인의 화면에는 결과가 반영되지 않는다
     // (그 렌더는 이미 끝났다). 적재 결과는 `revalidateTag` 이후의 다음 렌더에 들어가므로,
@@ -121,12 +129,6 @@ export async function ensureNewsCardsAnalyzedAction(
     if (isE2E()) return;
 
     if (options?.skipAnalysis) return;
-
-    // 검색엔진이 아닌 봇(메타 AI 색인 봇·Applebot 등)은 적재까지만 하고 LLM 카드 분석은 건너뛴다
-    // (2026-12 비용 점검). JS를 렌더하는 봇이 큐레이션 종목 페이지를 열면 이 트리거가 그대로 돌아
-    // 방문마다 최대 `VISITOR_NEWS_CARD_LIMIT`건의 분석을 만들었다. 이미 분석된 카드는 DB에서 읽히므로
-    // 봇이 보는 화면은 그대로고, 검색 크롤러는 종전대로 분석한다(`shared/api/nonSearchBot.ts`).
-    if (isNonSearchBotRequest(await headers())) return;
 
     // upsert 이후 DB 상태를 읽어 방금 들어온 행을 포함한다. 필요한 건 "이미 분석됨"
     // 집합뿐이라 id만 읽는다 — 전 컬럼을 읽으면 본문까지 받아서 그대로 버린다.

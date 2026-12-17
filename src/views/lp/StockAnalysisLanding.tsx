@@ -28,7 +28,7 @@ interface StockAnalysisLandingProps {
  * group, in `siglens.io/about`'s visual language (left-aligned hero with an
  * eyebrow, real cached analysis excerpts, icon data tiles, the closing CTA
  * card). Korean-only hard-coded copy with no crypto wording. The excerpts come
- * from the prewarmed snapshots (`analyses`); a symbol without a usable one is
+ * from stored analysis history (`analyses`); a symbol without a usable one is
  * simply absent, and with none left the whole section is omitted.
  */
 export function StockAnalysisLanding({ analyses }: StockAnalysisLandingProps) {

@@ -27,18 +27,10 @@ vi.mock('@y0ngha/siglens-core', async () => {
         runFinancialsAnalysis: vi.fn(),
         runCongressTrend: vi.fn(),
         runOverallAnalysis: vi.fn(),
-        peekOverallAnalysisCache: vi.fn(),
         isEtRegularSessionOpen: vi.fn(),
         computeFinancialsScorecard: vi.fn(),
     };
 });
-
-const { mockPeekOptions } = vi.hoisted(() => ({
-    mockPeekOptions: vi.fn(async (..._args: unknown[]) => ({})),
-}));
-vi.mock('@/entities/market-expectations/api/resolvePeekMarketOptions', () => ({
-    resolvePeekMarketOptions: mockPeekOptions,
-}));
 
 const { mockMarketContext } = vi.hoisted(() => ({
     mockMarketContext: vi.fn(
@@ -230,7 +222,6 @@ import {
     runFinancialsAnalysis,
     runCongressTrend,
     runOverallAnalysis,
-    peekOverallAnalysisCache,
     isEtRegularSessionOpen,
     computeFinancialsScorecard,
     DEEPSEEK_V4_1_FLASH_MODEL,
@@ -271,7 +262,6 @@ import {
     prewarmFinancials,
     prewarmCongress,
     prewarmOverall,
-    hasPrewarmedOverall,
 } from '../api';
 
 const mockProvider = {
@@ -1449,111 +1439,6 @@ describe('prewarmOverall', () => {
             } finally {
                 errorSpy.mockRestore();
             }
-        });
-    });
-});
-
-const PEEK_OPTIONS = {
-    marketContext: {
-        events: [
-            {
-                label: 'FOMC 금리 결정',
-                at: '2026-12-11T19:00:00.000Z',
-                outcomes: [{ name: '동결', prob: 0.9 }],
-                sourceKind: 'futures' as const,
-            },
-        ],
-    },
-    assetClass: 'equity' as const,
-};
-
-describe('hasPrewarmedOverall', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-    });
-
-    it('종합 탭 엿보기와 같은 키(기본 모델·reasoning off·기본 타임프레임·기본 로케일)로 core를 읽는다', async () => {
-        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(null);
-
-        await hasPrewarmedOverall('AAPL', 0);
-
-        expect(peekOverallAnalysisCache).toHaveBeenCalledWith(
-            'AAPL',
-            'AAPL',
-            '1Day',
-            DEEPSEEK_V4_1_FLASH_MODEL,
-            false,
-            undefined,
-            undefined,
-            'ko',
-            {}
-        );
-    });
-
-    it('맥락이 있으면 writer와 같은 맥락·자산 종류를 core에 넘긴다', async () => {
-        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
-        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(null);
-
-        await hasPrewarmedOverall('AAPL', 0);
-
-        expect(mockPeekOptions).toHaveBeenCalledWith('AAPL');
-        expect(peekOverallAnalysisCache).toHaveBeenCalledWith(
-            'AAPL',
-            'AAPL',
-            '1Day',
-            DEEPSEEK_V4_1_FLASH_MODEL,
-            false,
-            undefined,
-            undefined,
-            'ko',
-            PEEK_OPTIONS
-        );
-    });
-
-    describe('시작 시각(sinceMs) 이후의 새 결과만 true', () => {
-        const SINCE_MS = Date.parse('2026-11-26T03:00:00.000Z');
-        const peeked = (analyzedAt?: string) =>
-            ({
-                headlineKo: 'x',
-                ...(analyzedAt === undefined ? {} : { analyzedAt }),
-            }) as never;
-
-        it('항목이 없으면 false', async () => {
-            vi.mocked(peekOverallAnalysisCache).mockResolvedValueOnce(null);
-            expect(await hasPrewarmedOverall('AAPL', SINCE_MS)).toBe(false);
-        });
-
-        it('analyzedAt이 시작 시각 이후면 true', async () => {
-            vi.mocked(peekOverallAnalysisCache).mockResolvedValueOnce(
-                peeked('2026-11-26T03:04:00.000Z')
-            );
-            expect(await hasPrewarmedOverall('AAPL', SINCE_MS)).toBe(true);
-        });
-
-        it('analyzedAt이 시작 시각과 같으면 true', async () => {
-            vi.mocked(peekOverallAnalysisCache).mockResolvedValueOnce(
-                peeked('2026-11-26T03:00:00.000Z')
-            );
-            expect(await hasPrewarmedOverall('AAPL', SINCE_MS)).toBe(true);
-        });
-
-        it('analyzedAt이 시작 시각보다 이르면(이전 결과) false', async () => {
-            vi.mocked(peekOverallAnalysisCache).mockResolvedValueOnce(
-                peeked('2026-11-25T03:00:00.000Z')
-            );
-            expect(await hasPrewarmedOverall('AAPL', SINCE_MS)).toBe(false);
-        });
-
-        it('analyzedAt이 없는 옛 항목은 이전 결과로 보고 false', async () => {
-            vi.mocked(peekOverallAnalysisCache).mockResolvedValueOnce(peeked());
-            expect(await hasPrewarmedOverall('AAPL', SINCE_MS)).toBe(false);
-        });
-
-        it('analyzedAt이 날짜로 읽히지 않으면 false', async () => {
-            vi.mocked(peekOverallAnalysisCache).mockResolvedValueOnce(
-                peeked('not-a-date')
-            );
-            expect(await hasPrewarmedOverall('AAPL', SINCE_MS)).toBe(false);
         });
     });
 });

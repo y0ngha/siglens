@@ -4252,14 +4252,6 @@
                 "recentBarsPosition": "최근 {v0}개 봉 위치",
                 "rsiValue": "{v0} ({v1})"
             },
-            "TechnicalSnapshotProse": {
-                "938737": "기술적 분석 요약",
-                "4195b7": "{v0} 기술적 방향성: {v1}",
-                "aeeaee": "기술적 신호 요약",
-                "bdeea2": "차트 패턴",
-                "patternListLabel": "{v0} 차트 패턴 목록",
-                "strategyListLabel": "{v0} 기술적 신호 목록"
-            },
             "chartPageHeading": {
                 "heading": "<name>{v0}</name> <nowrap>차트 분석</nowrap>"
             },

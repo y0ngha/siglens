@@ -44,28 +44,19 @@ describe('loadPopularSitemapInputs', () => {
                 generatedAt: new Date('2026-10-03T02:00:00.000Z'),
                 hasProse: true,
             },
-            {
-                symbol: 'AAPL',
-                tab: 'technical',
-                generatedAt: new Date('2026-10-03T23:30:00.000Z'),
-                hasProse: true,
-            },
         ]);
         const before = Date.now();
 
         const inputs = await loadPopularSitemapInputs();
 
         expect(inputs.snapshotGeneratedAt).toEqual(
-            new Map([
-                ['AAPL:news', new Date('2026-10-03T02:00:00.000Z')],
-                ['AAPL:technical', new Date('2026-10-03T23:30:00.000Z')],
-            ])
+            new Map([['AAPL:news', new Date('2026-10-03T02:00:00.000Z')]])
         );
         const [tabs, locale, since] = mockListFreshSymbolTabs.mock.calls.find(
             call => Array.isArray(call[0])
         )!;
-        // 게이트 탭(차트·뉴스)을 한 번에 읽는다 — lastmod도 같은 행에서 나온다.
-        expect(tabs).toEqual(['technical', 'news']);
+        // 게이트 탭(뉴스)을 읽는다 — lastmod도 같은 행에서 나온다. 차트는 게이트 대상이 아니다.
+        expect(tabs).toEqual(['news']);
         expect(mockListFreshSymbolTabs).toHaveBeenCalledTimes(1);
         expect(locale).toBe('ko');
         // 페이지 읽기 경로(getSeoSnapshotsStatic)와 같은 신선도 상한이어야 한다.
@@ -86,8 +77,8 @@ describe('loadPopularSitemapInputs', () => {
                 hasProse: false,
             },
             {
-                symbol: 'AAPL',
-                tab: 'technical',
+                symbol: 'MSFT',
+                tab: 'news',
                 generatedAt: new Date('2026-10-03T23:30:00.000Z'),
                 hasProse: true,
             },
@@ -96,7 +87,7 @@ describe('loadPopularSitemapInputs', () => {
         const inputs = await loadPopularSitemapInputs();
 
         expect([...(inputs.snapshotGeneratedAt?.keys() ?? [])]).toEqual([
-            'AAPL:technical',
+            'MSFT:news',
         ]);
     });
 

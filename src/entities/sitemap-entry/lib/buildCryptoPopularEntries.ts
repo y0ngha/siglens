@@ -3,7 +3,6 @@ import { MS_PER_HOUR } from '@/shared/config/time';
 import { SITE_URL } from '@/shared/lib/seo';
 import type { SitemapEntry } from '../model';
 import { floorToHour } from './floorToHour';
-import { latestOf } from './latestOf';
 import {
     makeProseGate,
     makeSnapshotTimeLookup,
@@ -17,10 +16,9 @@ import { withSymbolAlternates } from './withSymbolAlternates';
  *
  * lastmod는 UTC 일봉 마감(가장 최근 UTC 자정)에 닻을 둔다. 크립토 일봉은 00:00Z에 닫히므로
  * 차트 데이터 근거가 그보다 자주 바뀌지 않는다(예전의 6시간 내림은 하루 네 번 신선도를
- * 과장했다 — 2026-10-05 감사). 2026-10-04 정직화(2차)부터 스냅샷 산문이 있는 두 탭은
- * 산문이 실제로 구워진 시각도 싣는다:
- *   - 차트: `max(UTC 자정, technical 스냅샷 generatedAt)` — 산문은 자정 이후에 구워지므로
- *     그 사이에 크롤한 크롤러가 변경을 놓치지 않게 한다.
+ * 과장했다 — 2026-10-05 감사). 스냅샷 산문이 있는 뉴스 탭은 산문이 실제로 구워진 시각도
+ * 싣는다(2026-10-04 정직화 2차):
+ *   - 차트: UTC 자정. technical 프리웜을 멈춰(2026-12-17) 스냅샷 시각과 겨루지 않는다.
  *   - 뉴스: 뉴스 스냅샷의 `generatedAt`. 실측(2026-10-04) 모든 뉴스 엔트리가 `now − 1h`였고
  *     렌더되는 스냅샷은 중앙값 32시간 전에 구워진 것이었다. 로더가 실패했을 때(스냅샷 맵
  *     없음)만 예전 폴백(`now − 1h`를 정시로 내림)을 쓴다.
@@ -39,7 +37,7 @@ import { withSymbolAlternates } from './withSymbolAlternates';
  */
 export function buildCryptoPopularEntries(
     now: Date,
-    // `buildPopularEntries`와 같은 산문 게이트 — 차트·뉴스 탭은 자산군과 무관하게
+    // `buildPopularEntries`와 같은 산문 게이트 — 뉴스 탭은 자산군과 무관하게
     // 렌더 가능한 산문이 없으면 noindex다. 없으면(로더 실패) 필터를 끈다.
     options: BuildPopularEntriesOptions = {}
 ): SitemapEntry[] {
@@ -51,23 +49,14 @@ export function buildCryptoPopularEntries(
     const oneHourAgo = floorToHour(new Date(now.getTime() - MS_PER_HOUR));
     return withSymbolAlternates(
         POPULAR_CRYPTOS.flatMap((sym): SitemapEntry[] => {
-            const chartLastModified = latestOf(
-                [utcMidnight, snapshotTimeOf(sym, 'technical')],
-                utcMidnight
-            );
             return [
-                // 차트 탭도 산문 게이트 대상이다(`buildPopularEntries`와 같은 규칙) — 렌더 가능한
-                // technical 산문이 없으면 페이지가 noindex(`no-prose`)다.
-                ...(hasProse(sym, 'technical')
-                    ? [
-                          {
-                              url: `${SITE_URL}/${sym}`,
-                              lastModified: chartLastModified,
-                              changeFrequency: 'daily' as const,
-                              priority: 0.8,
-                          },
-                      ]
-                    : []),
+                // 차트 탭은 산문 게이트 대상이 아니다(`buildPopularEntries`와 같은 규칙, 2026-12-17).
+                {
+                    url: `${SITE_URL}/${sym}`,
+                    lastModified: utcMidnight,
+                    changeFrequency: 'daily',
+                    priority: 0.8,
+                },
                 ...(hasProse(sym, 'news')
                     ? [
                           {

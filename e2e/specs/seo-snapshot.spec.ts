@@ -6,11 +6,12 @@ import { normalizeReactSsrText } from '../support/ssrText';
 /**
  * SEO pre-warm snapshot rendering (crawler-facing) — Task 10.
  *
- * Proves the contract added by the seo-prewarm-rendering phase: a seeded
- * `seo_analysis_snapshots` row surfaces as visible SSR prose on the `[symbol]`
- * (technical/chart) page — see `TechnicalSnapshotProse` mounted in the
- * Suspense fallback of `src/app/[symbol]/page.tsx` — and the pre-existing
- * longtail-noindex invariant (symbol-seo.spec.ts) still holds alongside it.
+ * Since 2026-12-17 the technical/chart tab is no longer pre-warmed (cost
+ * decision — `PREWARM_TABS` is `['news']`), so the chart page does not read
+ * snapshots at all: a leftover `technical` row must NOT surface as SSR prose
+ * (no stale price narratives), and the chart page is indexed from its LLM-free
+ * price-facts summary instead. The pre-existing longtail-noindex invariant
+ * (symbol-seo.spec.ts) still holds alongside it.
  * Uses `page.request` (raw HTTP, like a crawler), not page navigation —
  * mirrors symbol-seo.spec.ts.
  *
@@ -27,6 +28,9 @@ import { normalizeReactSsrText } from '../support/ssrText';
  * making the seeded content invisible for the rest of the 21600s TTL —
  * flaky-by-cache-order, not by test logic.
  *
+ * (The ISR note below was written when the chart page rendered the snapshot;
+ * it still explains why a never-requested symbol is used.)
+ *
  * Fix: seed a symbol ('SEOQAX') that no other spec in this suite ever
  * requests (verified via grep across e2e/specs at authoring time) and seed it
  * in `beforeAll`, BEFORE this file's first request to that route. That
@@ -39,8 +43,7 @@ import { normalizeReactSsrText } from '../support/ssrText';
  * SEOQAX matches `TICKER_RE` (uppercase letters only) so it takes the same
  * "unresolvable-but-format-valid" path as `symbol-seo.spec.ts`'s `ZZZZ` probe
  * (degrades to 200 + noindex, never notFound) — it is intentionally NOT
- * seeded into `asset_translations`, since `TechnicalSnapshotProse` only
- * depends on the snapshot row, not on `assetInfo`.
+ * seeded into `asset_translations`.
  */
 
 const SEEDED_SYMBOL = 'SEOQAX';
@@ -48,10 +51,9 @@ const SEEDED_SUMMARY =
     'E2E 시드 분석 요약: SEOQAX 종목은 최근 뚜렷한 상승 추세를 유지하며 거래량 증가와 함께 견조한 흐름을 보이고 있습니다.';
 // UI audit FIX 6: SnapshotSummarySection's per-tab `title` prop is now wired
 // up (previously dead code — every renderer fell through to the shared
-// default '최근 분석 요약'). The technical/chart tab now renders its own
-// tab-specific heading; keep this marker in sync with
-// TechnicalSnapshotProse's `title="기술적 분석 요약"` call and
-// the prewarm cron's verification curl (it checks the same marker).
+// default '최근 분석 요약'). The technical/chart tab used to render its own
+// tab-specific heading (`TechnicalSnapshotProse`); the marker is kept here only
+// to assert that it no longer appears.
 const SNAPSHOT_HEADING = '기술적 분석 요약';
 
 // Never requested by any other spec in this suite (see the ISR-caching
@@ -76,15 +78,15 @@ test.describe('SEO pre-warm snapshot SSR (crawler-facing)', () => {
         await cleanupSeededSnapshot?.();
     });
 
-    test('seeded technical snapshot renders as visible SSR prose on a fresh symbol', async ({
+    test('a leftover technical snapshot row is no longer rendered as SSR prose (technical prewarm stopped)', async ({
         page,
     }) => {
         const response = await page.request.get(`/${SEEDED_SYMBOL}`);
         expect(response.status()).toBe(200);
 
         const normalizedHtml = normalizeReactSsrText(await response.text());
-        expect(normalizedHtml).toContain(SEEDED_SUMMARY);
-        expect(normalizedHtml).toContain(SNAPSHOT_HEADING);
+        expect(normalizedHtml).not.toContain(SEEDED_SUMMARY);
+        expect(normalizedHtml).not.toContain(SNAPSHOT_HEADING);
     });
 
     test('a symbol with no seeded snapshot renders without the snapshot marker (null-render contract)', async ({
@@ -94,10 +96,8 @@ test.describe('SEO pre-warm snapshot SSR (crawler-facing)', () => {
         expect(response.status()).toBe(200);
 
         const normalizedHtml = normalizeReactSsrText(await response.text());
-        // Proves TechnicalSnapshotProse's narrowTechnicalContent(undefined) ===
-        // null path: no snapshot row for this symbol → the section (and its
-        // heading) is absent entirely, not an empty shell — the existing
-        // TechnicalFactsSummary/placeholder fallback is what renders instead.
+        // No snapshot row for this symbol → the section (and its heading) is
+        // absent — the TechnicalFactsSummary/placeholder fallback renders instead.
         expect(normalizedHtml).not.toContain(SEEDED_SUMMARY);
         expect(normalizedHtml).not.toContain(SNAPSHOT_HEADING);
     });

@@ -5,7 +5,8 @@
  * `hasPriceData: undefined`로만 남겨 그 껍데기가 `index, follow`로 크롤됐다.
  * 이제 그 경우를 `degraded`로 넘겨 기존 규칙("degraded → 이 탭의 렌더 가능한
  * 스냅샷이 있을 때만 색인")을 재사용한다 — 새 상태를 만들지 않고, 조회가
- * 회복되면 다음 ISR 재생성에서 자가치유된다.
+ * 회복되면 다음 ISR 재생성에서 자가치유된다. 2026-12-17부터 차트 탭은 스냅샷을 읽지 않으므로
+ * (technical 프리웜 중단) degraded 차트는 항상 noindex다.
  */
 
 /** TESTING.md#TE-1: all vi.mock + vi.hoisted declarations must come before imports. */
@@ -86,7 +87,9 @@ describe('chart generateMetadata — 봉 조회 실패는 degrade다', () => {
         expect(metadata.alternates?.canonical).toBe('https://siglens.io/AAPL');
     });
 
-    it('조회 실패 + 렌더 가능한 technical 스냅샷 → 색인 유지(degraded-with-snapshot)', async () => {
+    // 2026-12-17: technical 프리웜 중단 — 차트 탭은 스냅샷을 읽지 않으므로 남은 옛 행이 degraded 페이지를
+    // 색인으로 뒤집지 못한다(껍데기 색인 방지).
+    it('조회 실패 + 남아 있는 technical 스냅샷 → 여전히 noindex(스냅샷은 판정에 쓰이지 않는다)', async () => {
         mockGetQuantizedBarsStatic.mockRejectedValue(new Error('bars down'));
         vi.mocked(getSeoSnapshotsStatic).mockResolvedValue([
             {
@@ -98,28 +101,25 @@ describe('chart generateMetadata — 봉 조회 실패는 degrade다', () => {
 
         const metadata = await generateMetadata({ params });
 
-        expect(metadata.robots).toBeUndefined();
+        expect(metadata.robots).toEqual({ index: false, follow: true });
+        expect(getSeoSnapshotsStatic).not.toHaveBeenCalled();
     });
 
-    // 2026-10-05: 차트 탭은 렌더 가능한 산문이 있어야 색인한다(SEO_RECOVERY §5 A3). 봉만 있고
-    // 스냅샷이 없으면 제목·크롬·수치 요약뿐이라 thin → noindex(no-prose, self-canonical).
-    it('조회 성공 + 봉 있음 + 렌더 가능한 technical 산문 → 색인한다', async () => {
+    // 차트 탭의 색인 근거는 LLM 없는 가격 사실 요약(`hasTechnicalFacts`)이다. 봉이 있으면 스냅샷 없이 색인한다.
+    it('조회 성공 + 봉 있음 + 스냅샷 없음 → 색인한다', async () => {
         mockGetQuantizedBarsStatic.mockResolvedValue(BARS_WITH_DATA);
-        vi.mocked(getSeoSnapshotsStatic).mockResolvedValue([
-            {
-                tab: 'technical',
-                content: { summary: '추세가 유지되고 있다.' },
-                generatedAt: new Date('2026-09-01'),
-            },
-        ] as unknown as Snapshots);
 
         const metadata = await generateMetadata({ params });
 
         expect(metadata.robots).toBeUndefined();
+        expect(getSeoSnapshotsStatic).not.toHaveBeenCalled();
     });
 
-    it('조회 성공 + 봉 있음 + 산문 없음 → noindex(no-prose)이고 self-canonical을 유지한다', async () => {
-        mockGetQuantizedBarsStatic.mockResolvedValue(BARS_WITH_DATA);
+    it('조회 성공 + 봉 없음 → noindex(no-price-data)이고 self-canonical을 유지한다', async () => {
+        mockGetQuantizedBarsStatic.mockResolvedValue({
+            ...BARS_WITH_DATA,
+            bars: [],
+        });
 
         const metadata = await generateMetadata({ params });
 
@@ -127,7 +127,7 @@ describe('chart generateMetadata — 봉 조회 실패는 degrade다', () => {
         expect(metadata.alternates?.canonical).toBe('https://siglens.io/AAPL');
     });
 
-    it('스냅샷 읽기 실패(null = 모름) → 색인을 유지한다(fail-open)', async () => {
+    it('스냅샷 읽기가 실패해도(null = 모름) 차트는 읽지 않으므로 색인이 그대로다', async () => {
         mockGetQuantizedBarsStatic.mockResolvedValue(BARS_WITH_DATA);
         vi.mocked(getSeoSnapshotsStatic).mockResolvedValue(null);
 

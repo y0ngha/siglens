@@ -141,7 +141,7 @@ export const TAB_SEAMS: Record<SeoSnapshotTab, TabSeamDispatch> = {
 /**
  * 기준일 검사 대상 탭.
  *
- * technical만이다. 이 탭의 결과(`AnalysisResponse`)가 `analyzedAt`·`dataAsOf`를 싣고, 신선도가
+ * technical만이다(2026-12-17부터 프리웜 대상이 아니라 현재는 도달하지 않는다 — `PREWARM_TABS`). 이 탭의 결과(`AnalysisResponse`)가 `analyzedAt`·`dataAsOf`를 싣고, 신선도가
  * **시장 세션 마감**에 묶여 있다(분석 글의 가격이 페이지 종가와 같아야 한다).
  *
  * 다른 탭이 빠진 이유는 서로 다르다:

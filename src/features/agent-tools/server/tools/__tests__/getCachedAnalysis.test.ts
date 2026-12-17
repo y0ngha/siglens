@@ -575,7 +575,7 @@ describe('getCachedAnalysisTool', () => {
         findBySymbol.mockResolvedValue([
             {
                 tab: 'technical',
-                generatedAt: new Date('2026-09-01'),
+                generatedAt: new Date(Date.now() - MS_PER_DAY),
                 model: 'm',
                 plain: 'p',
                 content: { x: 1 },
@@ -644,7 +644,9 @@ describe('getCachedAnalysisTool', () => {
     it('non-technical/overall snapshot: 봉 기준 staleness를 쓰지 않고 나이 규칙(news 기본 7일)을 유지한다', async () => {
         // `STALE_AFTER_MS` has no 'news' entry → falls back to the 7-day
         // `DEFAULT_STALE_MS`, unlike technical/overall's 24h rule. 8 days
-        // old confirms the age-only (not bar-based) path is still in effect.
+        // old confirms the age-only (not bar-based) path is still in effect,
+        // and that the `SNAPSHOT_MAX_AGE_MS` cut applies only to technical/overall
+        // (tabs with a history fallback).
         const generatedAt = new Date(Date.now() - 8 * MS_PER_DAY);
         findBySymbol.mockResolvedValue([
             {
@@ -666,12 +668,37 @@ describe('getCachedAnalysisTool', () => {
         expect(getCachedBars).not.toHaveBeenCalled();
     });
 
+    it('SNAPSHOT_MAX_AGE_MS를 넘긴 스냅샷은 무시하고 이력 digest로 넘어간다', async () => {
+        findBySymbol.mockResolvedValue([
+            {
+                tab: 'technical',
+                locale: 'ko',
+                generatedAt: new Date(Date.now() - 8 * MS_PER_DAY),
+                model: 'm',
+                plain: 'p',
+                content: { x: 1 },
+            },
+        ]);
+        findRecentForPrompt.mockResolvedValue([
+            {
+                generatedAt: new Date(Date.now() - MS_PER_DAY),
+                trend: 'bullish',
+            },
+        ]);
+        const r = (await getCachedAnalysisTool(
+            { symbol: 'AAPL', tab: 'technical' },
+            freeCtx,
+            rt
+        )) as { source: string };
+        expect(r.source).toBe('history');
+    });
+
     it('snapshot은 언어와 무관하게 찾고(anyLocale), 원문 → 평이화 순서와 원문 언어를 함께 넘긴다', async () => {
         findBySymbol.mockResolvedValue([
             {
                 tab: 'news',
                 locale: 'ko',
-                generatedAt: new Date('2026-09-11'),
+                generatedAt: new Date(Date.now() - MS_PER_DAY),
                 model: 'm',
                 plain: '쉬운 설명',
                 content: { summary: '원문' },
@@ -1695,7 +1722,7 @@ describe('getCachedAnalysisTool — 회원 호출자 (공개 분석으로 대체
     });
     const snapshotRow = {
         tab: 'technical',
-        generatedAt: new Date('2026-10-19T00:00:00.000Z'),
+        generatedAt: new Date(Date.now() - MS_PER_DAY),
         model: 'm',
         plain: 'p',
         content: { x: 1 },
@@ -1734,9 +1761,30 @@ describe('getCachedAnalysisTool — 회원 호출자 (공개 분석으로 대체
             symbol: 'LAES',
             reason: 'no_member_analysis',
             hint: 'call run_fresh_analysis',
-            publicAnalysisAt: '2026-10-19T00:00:00.000Z',
+            publicAnalysisAt: snapshotRow.generatedAt.toISOString(),
         });
         expect(findRecentForPrompt).not.toHaveBeenCalled();
+    });
+
+    it('만료된 스냅샷은 publicAnalysisAt으로 보고하지 않는다', async () => {
+        findBySymbol.mockResolvedValue([
+            {
+                ...snapshotRow,
+                generatedAt: new Date(Date.now() - 8 * MS_PER_DAY),
+            },
+        ]);
+        const r = await getCachedAnalysisTool(
+            { symbol: 'LAES', tab: 'technical' },
+            ctx,
+            rt
+        );
+        expect(r).toEqual({
+            found: false,
+            tab: 'technical',
+            symbol: 'LAES',
+            reason: 'no_member_analysis',
+            hint: 'call run_fresh_analysis',
+        });
     });
 
     it('overall miss → no_member_analysis (스냅샷이 없으면 publicAnalysisAt 생략)', async () => {

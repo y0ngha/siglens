@@ -30,19 +30,18 @@ function scanner(
 }
 
 describe('resolveLiveTargets', () => {
-    it('차트 패턴 항목은 GUIDE_PATH_BY_TRIGGER를 역전한 패턴 id를 얻는다', () => {
-        const targets = resolveLiveTargets(doubleBottom, catalog);
-        expect(targets.patternNames).toContain('double_bottom');
-        expect(targets.signalTypes).toEqual([]);
+    it('차트 패턴 항목은 신호가 없어 대상이 비어 있다', () => {
+        expect(resolveLiveTargets(doubleBottom, catalog)).toEqual({
+            signalTypes: [],
+        });
     });
 
-    it('howto는 자기 signals + about 항목들의 signals·패턴 id를 합친다', () => {
+    it('howto는 자기 signals + about 항목들의 signals를 합친다', () => {
         const targets = resolveLiveTargets(howto, catalog);
         expect(targets.signalTypes).toEqual([
             'rsi_bullish_divergence',
             'rsi_oversold',
         ]);
-        expect(targets.patternNames).toContain('double_bottom');
     });
 
     it('catalog에 없는 about slug는 무시한다', () => {
@@ -54,11 +53,6 @@ describe('resolveLiveTargets', () => {
         });
         const targets = resolveLiveTargets(orphan, catalog);
         expect(targets.signalTypes).toEqual(['rsi_oversold']);
-        expect(targets.patternNames).toEqual([]);
-    });
-
-    it('지표 항목은 패턴 id가 없다', () => {
-        expect(resolveLiveTargets(rsi, catalog).patternNames).toEqual([]);
     });
 });
 
@@ -80,12 +74,9 @@ describe('selectLiveSymbols', () => {
         ],
     });
 
-    it('신호가 맞는 종목만, 패턴 대상이면 스냅샷 → confirmed → expected 순, 시장별로 묶는다', () => {
+    it('신호가 맞는 종목만, confirmed → expected 순(같은 순위는 |변동| 큰 순), 시장별로 묶는다', () => {
         const groups = selectLiveSymbols({
-            targets: {
-                signalTypes: ['rsi_oversold'],
-                patternNames: ['double_bottom'],
-            },
+            targets: { signalTypes: ['rsi_oversold'] },
             scanner: [
                 {
                     market: 'us',
@@ -103,269 +94,29 @@ describe('selectLiveSymbols', () => {
                     ]),
                 },
             ],
-            snapshotHits: [
-                {
-                    symbol: 'TSLA',
-                    generatedAt: '2026-10-24T21:00:00.000Z',
-                    detectedPatterns: ['double_bottom'],
-                },
-                {
-                    symbol: 'NVDA',
-                    generatedAt: '2026-10-24T21:00:00.000Z',
-                    detectedPatterns: ['double_bottom'],
-                },
-            ],
             limitPerMarket: 5,
         });
         expect(groups.map(g => g.market)).toEqual(['us', 'kr']);
         expect(groups[0].rows.map(r => [r.symbol, r.basis])).toEqual([
-            ['TSLA', 'snapshot'],
-            ['NVDA', 'scanner'],
             ['AMD', 'scanner'],
+            ['NVDA', 'scanner'],
             ['AAPL', 'scanner'],
         ]);
         expect(groups[0].rows[0]).toMatchObject({
-            name: null,
-            changePercent: null,
-            detectedOn: '2026-10-24T21:00:00.000Z',
-        });
-        expect(groups[1].rows.map(r => r.symbol)).toEqual(['005930.KS']);
-    });
-
-    it('패턴 대상이 없으면 confirmed → expected 순이다', () => {
-        const groups = selectLiveSymbols({
-            targets: { signalTypes: ['rsi_oversold'], patternNames: [] },
-            scanner: [
-                {
-                    market: 'us',
-                    result: scanner([
-                        stock('AAPL', 'rsi_oversold', 'expected', 9),
-                        stock('NVDA', 'rsi_oversold', 'confirmed', -2),
-                    ]),
-                },
-            ],
-            snapshotHits: [],
-            limitPerMarket: 5,
-        });
-        expect(groups[0].rows.map(r => r.symbol)).toEqual(['NVDA', 'AAPL']);
-    });
-
-    it('스캐너 행은 맞은 신호와 예상 여부를, 스냅샷 행은 패턴 가이드 경로를 match로 갖는다', () => {
-        const groups = selectLiveSymbols({
-            targets: {
-                signalTypes: ['rsi_oversold'],
-                patternNames: ['double_bottom'],
-            },
-            scanner: [
-                {
-                    market: 'us',
-                    result: scanner([
-                        stock('AAPL', 'rsi_oversold', 'expected', 1),
-                        stock('NVDA', 'rsi_oversold', 'confirmed', -2),
-                    ]),
-                },
-            ],
-            snapshotHits: [
-                {
-                    symbol: 'TSLA',
-                    generatedAt: '2026-10-24T21:00:00.000Z',
-                    detectedPatterns: ['double_bottom'],
-                },
-            ],
-            limitPerMarket: 5,
-        });
-        const bySymbol = Object.fromEntries(
-            groups[0].rows.map(row => [row.symbol, row.match])
-        );
-        expect(bySymbol).toEqual({
-            TSLA: {
-                kind: 'pattern',
-                guidePath: '/guide/chart-patterns/double-bottom',
-            },
-            NVDA: {
+            name: 'AMD 이름',
+            changePercent: 3,
+            match: {
                 kind: 'signal',
                 signalType: 'rsi_oversold',
                 expected: false,
             },
-            AAPL: {
-                kind: 'signal',
-                signalType: 'rsi_oversold',
-                expected: true,
-            },
         });
-    });
-
-    it('스캐너와 스냅샷에 모두 있는 종목은 한 행으로 접고, 패턴 대상이면 패턴 match와 스캐너 데이터를 쓴다', () => {
-        const groups = selectLiveSymbols({
-            targets: {
-                signalTypes: ['rsi_oversold'],
-                patternNames: ['double_bottom'],
-            },
-            scanner: [
-                {
-                    market: 'us',
-                    result: scanner([
-                        stock('NVDA', 'rsi_oversold', 'confirmed', -2),
-                    ]),
-                },
-            ],
-            snapshotHits: [
-                {
-                    symbol: 'NVDA',
-                    generatedAt: '2026-10-24T21:00:00.000Z',
-                    detectedPatterns: ['double_bottom'],
-                },
-            ],
-            limitPerMarket: 5,
+        expect(groups[0].rows[2].match).toEqual({
+            kind: 'signal',
+            signalType: 'rsi_oversold',
+            expected: true,
         });
-        expect(groups[0].rows).toHaveLength(1);
-        expect(groups[0].rows[0]).toMatchObject({
-            symbol: 'NVDA',
-            basis: 'scanner',
-            firstSeenSession: null,
-            changePercent: -2,
-            match: {
-                kind: 'pattern',
-                guidePath: '/guide/chart-patterns/double-bottom',
-            },
-        });
-    });
-
-    it('스냅샷 행의 match가 null이어도 스캐너 행의 match를 지우지 않는다', () => {
-        const groups = selectLiveSymbols({
-            targets: {
-                signalTypes: ['rsi_oversold'],
-                patternNames: ['double_bottom'],
-            },
-            scanner: [
-                {
-                    market: 'us',
-                    result: scanner([
-                        stock('NVDA', 'rsi_oversold', 'confirmed', -2),
-                    ]),
-                },
-            ],
-            snapshotHits: [
-                {
-                    symbol: 'NVDA',
-                    generatedAt: '2026-10-24T21:00:00.000Z',
-                    detectedPatterns: ['no_such_pattern'],
-                },
-            ],
-            limitPerMarket: 5,
-        });
-        expect(groups[0].rows).toHaveLength(1);
-        expect(groups[0].rows[0].match).not.toBeNull();
-    });
-
-    it('대상 패턴이 여럿이면 스냅샷 행마다 자기가 적중한 패턴의 가이드로 라벨링한다', () => {
-        const at = '2026-10-24T21:00:00.000Z';
-        const groups = selectLiveSymbols({
-            targets: {
-                signalTypes: [],
-                patternNames: ['double_bottom', 'double_top'],
-            },
-            scanner: [],
-            snapshotHits: [
-                {
-                    symbol: 'TSLA',
-                    generatedAt: at,
-                    detectedPatterns: ['double_top'],
-                },
-                {
-                    symbol: 'AMD',
-                    generatedAt: at,
-                    detectedPatterns: ['double_bottom'],
-                },
-                {
-                    symbol: 'MSFT',
-                    generatedAt: at,
-                    detectedPatterns: ['double_top', 'double_bottom'],
-                },
-            ],
-            limitPerMarket: 5,
-        });
-        const bySymbol = Object.fromEntries(
-            groups[0].rows.map(row => [row.symbol, row.match])
-        );
-        expect(bySymbol.TSLA).toEqual({
-            kind: 'pattern',
-            guidePath: '/guide/chart-patterns/double-top',
-        });
-        expect(bySymbol.AMD).toEqual({
-            kind: 'pattern',
-            guidePath: '/guide/chart-patterns/double-bottom',
-        });
-        // 둘 다 적중하면 대상 패턴 순서(double_bottom 먼저)로 하나를 고른다.
-        expect(bySymbol.MSFT).toEqual({
-            kind: 'pattern',
-            guidePath: '/guide/chart-patterns/double-bottom',
-        });
-    });
-
-    it('같은 종목이 여러 번 오면 정렬상 첫 행만 남기고 나머지 행 순서는 그대로다', () => {
-        const at = '2026-10-24T21:00:00.000Z';
-        const groups = selectLiveSymbols({
-            targets: {
-                signalTypes: [],
-                patternNames: ['double_bottom', 'double_top'],
-            },
-            scanner: [],
-            snapshotHits: [
-                {
-                    symbol: 'TSLA',
-                    generatedAt: at,
-                    detectedPatterns: ['double_top'],
-                },
-                {
-                    symbol: 'AMD',
-                    generatedAt: at,
-                    detectedPatterns: ['double_bottom'],
-                },
-                {
-                    symbol: 'TSLA',
-                    generatedAt: at,
-                    detectedPatterns: ['double_bottom'],
-                },
-                {
-                    symbol: 'MSFT',
-                    generatedAt: at,
-                    detectedPatterns: ['double_top'],
-                },
-                {
-                    symbol: 'AMD',
-                    generatedAt: at,
-                    detectedPatterns: ['double_top'],
-                },
-            ],
-            limitPerMarket: 5,
-        });
-        expect(
-            groups[0].rows.map(row => [
-                row.symbol,
-                row.match?.kind === 'pattern' ? row.match.guidePath : null,
-            ])
-        ).toEqual([
-            ['TSLA', '/guide/chart-patterns/double-top'],
-            ['AMD', '/guide/chart-patterns/double-bottom'],
-            ['MSFT', '/guide/chart-patterns/double-top'],
-        ]);
-    });
-
-    it('적중한 패턴에 가이드가 없으면 스냅샷 행의 match는 null이다', () => {
-        const groups = selectLiveSymbols({
-            targets: { signalTypes: [], patternNames: ['double_bottom'] },
-            scanner: [],
-            snapshotHits: [
-                {
-                    symbol: 'TSLA',
-                    generatedAt: '2026-10-24T21:00:00.000Z',
-                    detectedPatterns: ['no_such_pattern'],
-                },
-            ],
-            limitPerMarket: 5,
-        });
-        expect(groups[0].rows[0].match).toBeNull();
+        expect(groups[1].rows.map(r => r.symbol)).toEqual(['005930.KS']);
     });
 
     it('한 종목에 확정과 예상 대상 신호가 함께 있으면 확정 신호를 match로 보여 준다', () => {
@@ -389,10 +140,8 @@ describe('selectLiveSymbols', () => {
         const groups = selectLiveSymbols({
             targets: {
                 signalTypes: ['rsi_oversold', 'rsi_bullish_divergence'],
-                patternNames: [],
             },
             scanner: [{ market: 'us', result: scanner([both]) }],
-            snapshotHits: [],
             limitPerMarket: 5,
         });
         expect(groups[0].rows[0].match).toEqual({
@@ -407,32 +156,14 @@ describe('selectLiveSymbols', () => {
             stock(`S${i}`, 'rsi_oversold', 'confirmed', i)
         );
         const groups = selectLiveSymbols({
-            targets: { signalTypes: ['rsi_oversold'], patternNames: [] },
+            targets: { signalTypes: ['rsi_oversold'] },
             scanner: [{ market: 'us', result: scanner(many) }],
-            snapshotHits: [],
             limitPerMarket: 5,
         });
         expect(groups).toHaveLength(1);
         expect(groups[0].rows).toHaveLength(5);
         // |changePercent| 큰 순
         expect(groups[0].rows[0].symbol).toBe('S6');
-    });
-
-    it('patternNames가 비면 스냅샷 적중은 버린다', () => {
-        expect(
-            selectLiveSymbols({
-                targets: { signalTypes: ['rsi_oversold'], patternNames: [] },
-                scanner: [],
-                snapshotHits: [
-                    {
-                        symbol: 'TSLA',
-                        generatedAt: '2026-10-24T21:00:00.000Z',
-                        detectedPatterns: ['double_bottom'],
-                    },
-                ],
-                limitPerMarket: 5,
-            })
-        ).toEqual([]);
     });
 
     it('대상 신호가 expected뿐이면 비대상 confirmed가 있어도 expected로 순위를 매긴다', () => {
@@ -454,7 +185,7 @@ describe('selectLiveSymbols', () => {
             ],
         };
         const groups = selectLiveSymbols({
-            targets: { signalTypes: ['rsi_oversold'], patternNames: [] },
+            targets: { signalTypes: ['rsi_oversold'] },
             scanner: [
                 {
                     market: 'us',
@@ -464,7 +195,6 @@ describe('selectLiveSymbols', () => {
                     ]),
                 },
             ],
-            snapshotHits: [],
             limitPerMarket: 5,
         });
         // MIXED의 |변동|이 더 크지만 expected라 confirmed인 CONF 뒤에 온다.
@@ -474,9 +204,8 @@ describe('selectLiveSymbols', () => {
     it('대상이 없으면 빈 배열', () => {
         expect(
             selectLiveSymbols({
-                targets: { signalTypes: [], patternNames: [] },
+                targets: { signalTypes: [] },
                 scanner: [],
-                snapshotHits: [],
                 limitPerMarket: 5,
             })
         ).toEqual([]);
@@ -501,7 +230,6 @@ describe('selectLiveSymbols — 신호 기록 행', () => {
         defined(firstGroup(groups).rows[0], 'first row');
     const targets = {
         signalTypes: ['rsi_oversold' as const],
-        patternNames: [],
     };
 
     it('기록 행은 처음 잡힌 날을 담고 등락률은 비우며, 입력 순서(첫 포착 최신순)를 지킨다', () => {
@@ -517,7 +245,6 @@ describe('selectLiveSymbols — 신호 기록 행', () => {
                     ],
                 },
             ],
-            snapshotHits: [],
             limitPerMarket: 5,
         });
 
@@ -555,7 +282,6 @@ describe('selectLiveSymbols — 신호 기록 행', () => {
                     ],
                 },
             ],
-            snapshotHits: [],
             limitPerMarket: 5,
         });
 
@@ -574,7 +300,6 @@ describe('selectLiveSymbols — 신호 기록 행', () => {
                 },
                 { market: 'kr', rows: [episode('005930.KS', '2026-11-20')] },
             ],
-            snapshotHits: [],
             limitPerMarket: 2,
         });
 

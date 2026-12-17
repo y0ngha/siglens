@@ -52,7 +52,8 @@ vi.mock('@/shared/api/getClientIp', () => ({
 }));
 // 크롤러 DNS 검증 — 기본은 미검증(평소 한도). 검증 자체는 `verifiedCrawler.test.ts`가 본다.
 // `claimedCrawler`의 기본값은 "검색 크롤러를 주장함"이다 — 그래서 아래에서 `isBot`만 켠 케이스는
-// 검색 색인 봇(Googlebot 등)을 뜻한다. 검색 크롤러를 주장하지 않는 봇은 `null`로 따로 단언한다.
+// 검색 색인 봇(Googlebot 등)을 뜻한다. 라우트는 크롤러 주장과 무관하게 모든 봇을 캐시 전용으로 바꾼다
+// (2026-12-17) — 주장하지 않는 봇은 `null`로 따로 단언한다.
 vi.mock('@/shared/api/verifiedCrawler', () => ({
     isVerifiedCrawler: vi.fn().mockResolvedValue(false),
     claimedCrawler: vi.fn().mockReturnValue({ name: 'googlebot' }),
@@ -1846,17 +1847,13 @@ describe('POST /api/analysis/stream', () => {
     });
 
     /**
-     * Gap 1 (revised 2026-09-27): skipEnqueueIfMiss — 더 이상 봇 감지가 LLM
-     * 생성 트리거를 제어하지 않는다.
+     * skipEnqueueIfMiss (revised 2026-12-17): 모든 봇은 캐시 전용이다.
      *
-     * 예전엔 `isBot(headers)`가 `skipEnqueueIfMiss`를 결정해 봇의 캐시 미스가
-     * `miss_no_trigger`로 즉시 끝났다 — 그게 Googlebot이 실제 분석 대신 "봇
-     * 트래픽으로 보여 표시하지 않았어요" 안내문을 색인하게 만든 원인이다
-     * (파일 상단 "본문은 UA에 의존하지 않는다" 불변식). 지금은 봇 여부와
-     * 무관하게 항상 `false`를 전달한다. 이 테스트가 없으면 `isBot(...)` 기반
-     * 분기가 되돌아와도 초록으로 보인다.
+     * 2026-09-27에 한 번 반대로 풀어 검색 색인 봇의 캐시 미스도 생성했지만, technical 프리웜을 멈추면서
+     * (2026-12-17 비용 결정) 크롤러 렌더가 생성을 일으키면 프리웜 비용이 피크 요금으로 되살아난다. 그래서
+     * Googlebot·Yeti 같은 검색 크롤러를 포함한 모든 봇이 `skipEnqueueIfMiss: true`를 받고, 사람만 `false`다.
      */
-    describe('skipEnqueueIfMiss — 봇 여부와 무관하게 항상 false다', () => {
+    describe('skipEnqueueIfMiss — 봇이면 검색 크롤러여도 true, 사람이면 false다', () => {
         beforeEach(() => {
             vi.mocked(runAnalysis).mockResolvedValue({
                 status: 'cached' as const,
@@ -1864,18 +1861,25 @@ describe('POST /api/analysis/stream', () => {
             } as never);
         });
 
-        it('봇 요청이어도 skipEnqueueIfMiss: false를 runAnalysis에 전달한다', async () => {
-            vi.mocked(isBot).mockReturnValue(true);
+        it.each([
+            ['Googlebot', { name: 'googlebot' }],
+            ['Yeti', { name: 'yeti' }],
+        ])(
+            '검색 크롤러(%s)를 주장하는 봇도 skipEnqueueIfMiss: true를 runAnalysis에 전달한다',
+            async (_label, claim) => {
+                vi.mocked(isBot).mockReturnValue(true);
+                vi.mocked(claimedCrawler).mockReturnValue(claim as never);
 
-            const response = await POST(makeRequest());
-            await collectSseEvents(response);
+                const response = await POST(makeRequest());
+                await collectSseEvents(response);
 
-            const call = vi
-                .mocked(runAnalysis)
-                .mock.calls.find(c => c[0] === 'AAPL');
-            const opts = call?.[5] as Record<string, unknown> | undefined;
-            expect(opts?.skipEnqueueIfMiss).toBe(false);
-        });
+                const call = vi
+                    .mocked(runAnalysis)
+                    .mock.calls.find(c => c[0] === 'AAPL');
+                const opts = call?.[5] as Record<string, unknown> | undefined;
+                expect(opts?.skipEnqueueIfMiss).toBe(true);
+            }
+        );
 
         it('봇 아닌 요청이면 skipEnqueueIfMiss: false를 runAnalysis에 전달한다', async () => {
             vi.mocked(isBot).mockReturnValue(false);
@@ -1951,11 +1955,11 @@ describe('POST /api/analysis/stream', () => {
     });
 
     /**
-     * 검색 크롤러를 주장하지 않는 봇(meta-webindexer·Applebot·스크립트 클라이언트 등)은 캐시만 읽는다
-     * (2026-12 비용 점검 — `_lib/nonSearchBotCacheOnly.ts`). 검색 크롤러를 주장하는 봇은 위
-     * `skipEnqueueIfMiss` describe가 보듯 종전대로 생성한다.
+     * 모든 봇은 캐시만 읽는다(`_lib/botCacheOnly.ts`). 여기는 검색 크롤러를 주장하지 않는 봇(meta-webindexer·
+     * Applebot·스크립트 클라이언트 등)이고, 검색 크롤러를 주장하는 봇은 위 `skipEnqueueIfMiss` describe가 본다
+     * (2026-12-17부터 둘 다 캐시 전용).
      */
-    describe('검색 크롤러가 아닌 봇 — 캐시 전용으로 바뀐다', () => {
+    describe('검색 크롤러를 주장하지 않는 봇 — 캐시 전용으로 바뀐다', () => {
         beforeEach(() => {
             vi.mocked(isBot).mockReturnValue(true);
             vi.mocked(claimedCrawler).mockReturnValue(null);

@@ -1,8 +1,8 @@
 /**
- * 조회 기반 캐던스(`QUIET_CADENCE_TABS`)와 종합 사전 생성의 배치 배선 가드.
+ * 조회 기반 캐던스(`QUIET_CADENCE_TABS`)의 배치 배선 가드.
  *
  * 앵커 계산은 `freshness.test.ts`, 활성 집합 선별은 `viewDemand.test.ts`가 고정한다. 이 파일은 그
- * 결과가 stale 판정·처리 직전 검사·기아 감시·종합 사전 생성에 실제로 쓰이는가만 본다. 달력은
+ * 결과가 stale 판정·처리 직전 검사·기아 감시에 실제로 쓰이는가만 본다. 달력은
  * `vi.setSystemTime`, 경과 시간은 주입한 `PrewarmClock`으로 고정한다.
  */
 const {
@@ -22,12 +22,7 @@ const {
     mockPrewarmFundamental,
     mockBuildPrewarmUniverse,
     mockLoadViewDemand,
-    mockClaimOverallWarm,
-    mockIsOverallWarmClaimed,
-    mockListOverallWarmPending,
     mockIsTransientlySkipped,
-    mockGetOverallWarmStartsToday,
-    mockIncrementOverallWarmStartsToday,
     mockPrewarmNews,
     mockPrewarmOverall,
     mockRevalidateTag,
@@ -48,12 +43,7 @@ const {
     mockPrewarmFundamental: vi.fn(),
     mockBuildPrewarmUniverse: vi.fn(),
     mockLoadViewDemand: vi.fn(),
-    mockClaimOverallWarm: vi.fn(),
-    mockIsOverallWarmClaimed: vi.fn(),
-    mockListOverallWarmPending: vi.fn(),
     mockIsTransientlySkipped: vi.fn(),
-    mockGetOverallWarmStartsToday: vi.fn(),
-    mockIncrementOverallWarmStartsToday: vi.fn(),
     mockPrewarmNews: vi.fn(),
     mockPrewarmOverall: vi.fn(),
     mockRevalidateTag: vi.fn(),
@@ -93,12 +83,7 @@ vi.mock('../lock', () => ({
     addFmpBudget: mockAddFmpBudget,
     getFmpBudgetUsed: mockGetFmpBudgetUsed,
     advanceRotationCursor: mockAdvanceRotationCursor,
-    claimOverallWarm: mockClaimOverallWarm,
-    isOverallWarmClaimed: mockIsOverallWarmClaimed,
-    listOverallWarmPending: mockListOverallWarmPending,
     isTransientlySkipped: mockIsTransientlySkipped,
-    getOverallWarmStartsToday: mockGetOverallWarmStartsToday,
-    incrementOverallWarmStartsToday: mockIncrementOverallWarmStartsToday,
     prewarmUnitKey: (symbol: string, tab: string) =>
         `${symbol.toUpperCase()}:${tab}`,
     loadStructurallyUnavailable: vi.fn().mockResolvedValue(new Set<string>()),
@@ -178,7 +163,6 @@ const NOW_SAT = new Date('2026-11-21T00:30:00.000Z');
 const GEN_WED = new Date('2026-11-18T05:00:00.000Z');
 // 금요일 마감 경계 이후에 만든 행 — 어느 주기로도 fresh.
 const GEN_FRI_AFTER_CLOSE = new Date('2026-11-20T21:30:00.000Z');
-const FRI_CLOSE_BOUNDARY_MS = Date.parse('2026-11-20T21:00:00.000Z');
 
 const ANY_TAB_PROSE = {
     summary: '기술적 분석 요약 문단입니다.',
@@ -216,13 +200,9 @@ function setUniverse(symbols: readonly string[]): void {
     );
 }
 
-function setDemand(
-    active: readonly string[] | null,
-    overallWarm: readonly string[] = []
-): void {
+function setDemand(active: readonly string[] | null): void {
     mockLoadViewDemand.mockResolvedValue({
         active: active === null ? null : new Set(active),
-        overallWarm,
     });
 }
 
@@ -245,7 +225,7 @@ function loggedMessages(spy: { mock: { calls: unknown[][] } }): string[] {
     return spy.mock.calls.map(([message]) => String(message));
 }
 
-describe('조회 기반 캐던스와 종합 사전 생성 배선', () => {
+describe('조회 기반 캐던스 배선', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.useFakeTimers();
@@ -282,11 +262,7 @@ describe('조회 기반 캐던스와 종합 사전 생성 배선', () => {
             status: 'done',
             result: ANY_TAB_PROSE,
         });
-        mockClaimOverallWarm.mockResolvedValue(true);
-        mockIsOverallWarmClaimed.mockResolvedValue(false);
-        mockListOverallWarmPending.mockResolvedValue([]);
         mockIsTransientlySkipped.mockResolvedValue(false);
-        mockGetOverallWarmStartsToday.mockResolvedValue(0);
         setUniverse(['QUIET', 'ACTIVE']);
         setDemand(['ACTIVE']);
         setGenerated(['QUIET', 'ACTIVE'], GEN_WED);
@@ -351,16 +327,6 @@ describe('조회 기반 캐던스와 종합 사전 생성 배선', () => {
             );
         });
 
-        it('집계를 못 읽으면 종합 사전 생성도 하지 않는다', async () => {
-            setDemand(null, []);
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(mockPrewarmOverall).not.toHaveBeenCalled();
-            expect(mockClaimOverallWarm).not.toHaveBeenCalled();
-            expect(counts.overallWarmed).toBe(0);
-        });
-
         it('마감 뒤에 이미 만든 행은 활성이어도 fresh다 — 조용해졌다 활성이 돼도 뒤집히지 않는다', async () => {
             setGenerated(['QUIET', 'ACTIVE'], GEN_FRI_AFTER_CLOSE);
 
@@ -381,7 +347,6 @@ describe('조회 기반 캐던스와 종합 사전 생성 배선', () => {
 
             expect(counts.activeSymbols).toBe(1);
             expect(counts.quietSymbols).toBe(2);
-            expect(counts.overallWarmed).toBe(0);
         });
 
         it('집계를 모르면 activeSymbols는 null이고 quietSymbols는 0이다', async () => {
@@ -480,203 +445,6 @@ describe('조회 기반 캐던스와 종합 사전 생성 배선', () => {
             expect(
                 loggedMessages(warn).filter(m => m.includes('starvation watch'))
             ).toEqual([]);
-        });
-    });
-
-    describe('종합 사전 생성 배선', () => {
-        beforeEach(() => {
-            setUniverse(['HOT']);
-            setDemand(['HOT'], ['HOT']);
-        });
-
-        it('이번 tick에 처리되지 않은(이미 fresh인) 심볼도 상위 목록이면 만든다', async () => {
-            setGenerated(['HOT'], GEN_FRI_AFTER_CLOSE);
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(mockPrewarmTechnical).not.toHaveBeenCalled();
-            expect(mockPrewarmNews).not.toHaveBeenCalled();
-            expect(mockClaimOverallWarm).toHaveBeenCalledWith(
-                'HOT',
-                FRI_CLOSE_BOUNDARY_MS,
-                expect.any(Number)
-            );
-            expect(mockPrewarmOverall).toHaveBeenCalledWith(
-                'HOT',
-                'HOT Inc.',
-                false
-            );
-            expect(mockRevalidateTag).toHaveBeenCalledWith(
-                'overall-peek:HOT',
-                'max'
-            );
-            expect(counts.overallWarmed).toBe(1);
-        });
-
-        it('이번 실행에서 technical을 막 만든 심볼도 만든다', async () => {
-            setGenerated(['HOT'], GEN_WED);
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(mockPrewarmTechnical).toHaveBeenCalledTimes(1);
-            expect(counts.overallWarmed).toBe(1);
-        });
-
-        it('technical이 실패해 아직 stale이면 만들지 않는다', async () => {
-            setGenerated(['HOT'], GEN_WED);
-            mockPrewarmTechnical.mockResolvedValue({ status: 'error' });
-
-            await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(mockClaimOverallWarm).not.toHaveBeenCalled();
-            expect(mockPrewarmOverall).not.toHaveBeenCalled();
-        });
-
-        it('조회 상위 목록에 없는 심볼은 만들지 않는다', async () => {
-            setGenerated(['HOT'], GEN_FRI_AFTER_CLOSE);
-            setDemand(['HOT'], []);
-
-            await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(mockPrewarmOverall).not.toHaveBeenCalled();
-        });
-
-        it('집계를 못 읽으면 만들지 않는다', async () => {
-            setGenerated(['HOT'], GEN_FRI_AFTER_CLOSE);
-            setDemand(null, []);
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(mockPrewarmOverall).not.toHaveBeenCalled();
-            expect(mockIsOverallWarmClaimed).not.toHaveBeenCalled();
-            expect(counts.overallWarmed).toBe(0);
-        });
-
-        it('시간 예산이 모자라면 claim 없이 건너뛰고 센다 — 마감이 지나도 소리 없이 사라지지 않는다', async () => {
-            setGenerated(['HOT'], GEN_WED);
-            const state = newClockState();
-            // 심볼 처리 중 8분이 흘렀다: 시작 한도(락 획득 후 470초)를 넘긴다.
-            mockPrewarmTechnical.mockImplementation(async () => {
-                state.nowMs += 480_000;
-                return { status: 'cached', result: ANY_TAB_PROSE };
-            });
-
-            const counts = await runPrewarmBatch(makeClock(state));
-
-            expect(counts.overallWarmSkippedByBudget).toBe(1);
-            expect(mockClaimOverallWarm).not.toHaveBeenCalled();
-            expect(mockPrewarmOverall).not.toHaveBeenCalled();
-        });
-
-        it('claim이 이미 있으면 같은 경계에서 두 번째로 만들지 않는다', async () => {
-            setGenerated(['HOT'], GEN_FRI_AFTER_CLOSE);
-            mockIsOverallWarmClaimed.mockResolvedValue(true);
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(mockClaimOverallWarm).not.toHaveBeenCalled();
-            expect(mockPrewarmOverall).not.toHaveBeenCalled();
-            expect(counts.overallWarmed).toBe(0);
-        });
-
-        it('이번 tick에 심볼 처리 배치가 가득 찼으면 종합은 건너뛰고 센다', async () => {
-            const symbols = Array.from({ length: 12 }, (_, i) => `S${i}`);
-            setUniverse(['HOT', ...symbols]);
-            setDemand(['HOT', ...symbols], ['HOT']);
-            setGenerated(['HOT', ...symbols], GEN_WED);
-            // HOT이 12개 배치 안에 들어가도록 회전 커서를 0으로 두고, stale이 13개라 배치는 가득 찬다.
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(counts.overallWarmSkippedByBacklog).toBe(1);
-            expect(mockClaimOverallWarm).not.toHaveBeenCalled();
-            expect(mockPrewarmOverall).not.toHaveBeenCalled();
-        });
-
-        it('stale이어도 backoff라 배치가 차지 않는 심볼이 있으면 대기열로 보지 않는다', async () => {
-            setUniverse(['HOT', 'BACKOFF']);
-            setDemand(['HOT', 'BACKOFF'], ['HOT']);
-            setGenerated(['HOT'], GEN_FRI_AFTER_CLOSE);
-            mockIsSkipped.mockImplementation(
-                async (symbol: string) => symbol === 'BACKOFF'
-            );
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(counts.remaining).toBeGreaterThanOrEqual(0);
-            expect(counts.overallWarmSkippedByBacklog).toBe(0);
-            expect(counts.overallWarmed).toBe(1);
-        });
-
-        it('후보 창에 일시적 backoff로 막힌 심볼이 있으면 배치가 짧아도 대기열로 본다(장애 중)', async () => {
-            setUniverse(['HOT', 'BLOCKED']);
-            setDemand(['HOT', 'BLOCKED'], ['HOT']);
-            setGenerated(['HOT'], GEN_FRI_AFTER_CLOSE);
-            mockIsSkipped.mockImplementation(
-                async (symbol: string) => symbol === 'BLOCKED'
-            );
-            mockIsTransientlySkipped.mockResolvedValue(true);
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(counts.overallWarmSkippedByBacklog).toBe(1);
-            expect(mockClaimOverallWarm).not.toHaveBeenCalled();
-            expect(mockPrewarmOverall).not.toHaveBeenCalled();
-        });
-
-        it('살아 있는 in-flight 마커로 막힌 후보도 일시적이라 대기열로 본다', async () => {
-            setUniverse(['HOT', 'BUSY']);
-            setDemand(['HOT', 'BUSY'], ['HOT']);
-            setGenerated(['HOT'], GEN_FRI_AFTER_CLOSE);
-            mockGetInFlightMarker.mockImplementation(
-                async (symbol: string) => ({
-                    present: symbol === 'BUSY',
-                    jobId: null,
-                })
-            );
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(counts.overallWarmSkippedByBacklog).toBe(1);
-            expect(mockPrewarmOverall).not.toHaveBeenCalled();
-        });
-
-        it('시작 한도는 락 획득 시각 기준이다 — 배치 시작 기준이었다면 시작했을 시각이라도 건너뛴다', async () => {
-            setGenerated(['HOT'], GEN_FRI_AFTER_CLOSE);
-            const state = newClockState();
-            // 락 획득이 배치 시작보다 500초 앞섰다: 락 기준 시작 한도(락 획득 후 470초)가 이미 지났다.
-            const counts = await runPrewarmBatch(
-                makeClock(state),
-                state.nowMs - 500_000
-            );
-
-            expect(counts.overallWarmSkippedByBudget).toBe(1);
-            expect(mockPrewarmOverall).not.toHaveBeenCalled();
-        });
-
-        it('락 획득 시각을 생략하면 배치 시작 기준이라 시작한다', async () => {
-            setGenerated(['HOT'], GEN_FRI_AFTER_CLOSE);
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(counts.overallWarmSkippedByBudget).toBe(0);
-            expect(counts.overallWarmed).toBe(1);
-        });
-
-        it('batch done에 싣는 카운트가 모두 있다', async () => {
-            setGenerated(['HOT'], GEN_FRI_AFTER_CLOSE);
-
-            const counts = await runPrewarmBatch(makeClock(newClockState()));
-
-            expect(counts).toMatchObject({
-                overallWarmed: 1,
-                overallWarmSkippedByBudget: 0,
-                overallWarmSkippedByBacklog: 0,
-                overallWarmSkippedByDailyCap: 0,
-                overallWarmTimedOut: 0,
-                overallWarmFailed: 0,
-                overallWarmPendingRevalidated: 0,
-            });
         });
     });
 
