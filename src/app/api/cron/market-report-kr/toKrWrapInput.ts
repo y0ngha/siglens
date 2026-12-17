@@ -12,6 +12,7 @@ import type {
     KrInvestorFlowRow,
     KrPreopenSnapshot,
     QuoteRow,
+    SnapshotKrTreasury,
     SnapshotUsOvernight,
 } from '@/entities/market-article/model';
 import { KR_SECTOR_GROUPS } from '@/shared/config/dashboard-tickers-kr';
@@ -24,11 +25,13 @@ import {
     formatLevel,
     formatSignedPct,
     formatValue,
+    rateRow,
     recapWithSessionDate,
     toWrapSectorFlow,
 } from '../market-report/toMarketWrapInput';
 import { toWrapActiveIssues } from '../market-report/toWrapActiveIssues';
 import { toWrapRemarks } from '../market-report/toWrapOutcomes';
+import { isBeforeAsiaClose } from './krAsiaIndices';
 import { toKrWrapEarnings } from './krEarningsDetail';
 
 /*
@@ -127,6 +130,57 @@ function sectorRow(row: QuoteRow): MarketWrapRow {
 }
 
 /**
+ * 아시아 지수 한 줄. 설명은 체결 시각이고, 그 시장 정규장이 아직 끝나지 않았으면 장중 값이라고 못 박는다 — 항셍은 한국 장 마감
+ * 뒤에도 거래해 글을 만드는 시각에는 보통 장중이다. 모델이 이 등락을 그 시장 종가로 쓰지 않게 한다.
+ */
+function asiaIndexRow(row: QuoteRow, sessionDate: string): MarketWrapRow {
+    const time =
+        row.asOf === null
+            ? null
+            : `${kstTimeLabel(row.asOf, sessionDate)} 기준`;
+    const note =
+        time !== null && isBeforeAsiaClose(row) ? `${time}, 아직 장중` : time;
+    return {
+        label: row.nameKo,
+        value: formatLevel(row.price),
+        changePct: formatSignedPct(row.changePct),
+        note,
+    };
+}
+
+/** 국고채 3년물·10년물(한국은행 ECOS 시장금리). 기준일은 보통 전 거래일이라 설명에 적는다. */
+function krTreasuryRows(
+    treasury: SnapshotKrTreasury | undefined
+): MarketWrapRow[] {
+    if (treasury === undefined) return [];
+    const { asOf } = treasury;
+    return [
+        ...rateRow(
+            '국고채 3년물 금리',
+            treasury.year3,
+            treasury.prevYear3,
+            asOf
+        ),
+        ...rateRow(
+            '국고채 10년물 금리',
+            treasury.year10,
+            treasury.prevYear10,
+            asOf
+        ),
+    ];
+}
+
+/** 간밤 원자재 한 줄(WTI·금). 미국 마감 글의 자산 표 값이다. */
+function overnightAssetRow(row: QuoteRow): MarketWrapRow {
+    return {
+        label: row.nameKo,
+        value: formatLevel(row.price),
+        changePct: formatSignedPct(row.changePct),
+        note: '미국 마감 기준',
+    };
+}
+
+/**
  * 간밤 미국 장 맥락. 미국 마감 글이 있으면 한 줄 요약은 코드가 표에서 만든 그 글의 제목이고 지수 행은 그 글의 표 값이다.
  * 글이 없으면(`path`가 `null`) 직전 미국 거래일 지수 시세로 만든 등락 요약과 시세 행이다(`toSnapshotUsOvernightFromQuotes`).
  */
@@ -140,12 +194,23 @@ function usOvernightInput(
             overnight.title,
             '(미국 현지)'
         ),
-        rows: overnight.rows.map(row => ({
-            label: row.nameKo,
-            value: formatLevel(row.price),
-            changePct: formatSignedPct(row.changePct),
-            note: null,
-        })),
+        rows: [
+            ...overnight.rows.map(row => ({
+                label: row.nameKo,
+                value: formatLevel(row.price),
+                changePct: formatSignedPct(row.changePct),
+                note: null,
+            })),
+            ...(overnight.assets ?? []).map(overnightAssetRow),
+            ...(overnight.treasury10y === undefined
+                ? []
+                : rateRow(
+                      '미국 국채 10년물 금리',
+                      overnight.treasury10y.value,
+                      overnight.treasury10y.previous,
+                      overnight.treasury10y.asOf
+                  )),
+        ],
     };
 }
 
@@ -172,7 +237,9 @@ function missingNames(missing: readonly string[]): string[] {
  * - 마감 전에 만든 브리핑은 입력에서 뺀다(수집 단계도 거르지만 저장된 스냅샷을 다시 쓰는 경로에서도 지켜지게 한다).
  * - 투자자별 순매수(`investorFlows`)와 선물(`futures`)은 스냅샷에 있을 때만 입력에 둔다(core: 없으면 구역이 없다). 못 모은 것은
  *   `missing`에 있어 모델이 "없다"고 쓰지 않는다.
- * - 국채·자산 표는 한국 글에 없어 빈 배열이다.
+ * - 자산 표는 아시아 주요 지수(닛케이·대만·상하이·항셍), 국채 표는 국고채 3년·10년이다. 옛 스냅샷이나 못 모은 날은 빈 배열이고,
+ *   못 모은 것은 `missing`에 있다.
+ * - 간밤 미국 장 행에는 미국 마감 글의 WTI·금과 미국 국채 10년물이 있으면 붙는다(장 시작 전 글도 같다).
  */
 export function toKrMarketWrapInput(
     snapshot: KrCloseSnapshot
@@ -193,8 +260,10 @@ export function toKrMarketWrapInput(
         indices: snapshot.indices.map(indexRow),
         sectors: snapshot.sectors.map(sectorRow),
         ...(sectorFlow === undefined ? {} : { sectorFlow }),
-        assets: [],
-        treasury: [],
+        assets: (snapshot.asiaIndices ?? []).map(row =>
+            asiaIndexRow(row, snapshot.sessionDate)
+        ),
+        treasury: krTreasuryRows(snapshot.krTreasury),
         releasedEvents: snapshot.releasedToday.flatMap(row =>
             row.actual === null
                 ? []

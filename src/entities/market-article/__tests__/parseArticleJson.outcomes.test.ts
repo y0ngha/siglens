@@ -273,3 +273,94 @@ describe('스냅샷의 선택 필드(실적 결과·발언)', () => {
         ).toThrow(MarketArticleRowError);
     });
 });
+
+describe('스냅샷의 선택 필드(금리 곡선·아시아 지수·국고채·간밤 원자재)', () => {
+    const RATE = { asOf: '2026-12-08', value: 1.85, previous: null };
+    const CURVE = {
+        asOf: '2026-12-09',
+        month3: 3.92,
+        year30: null,
+        prevMonth3: 3.93,
+        prevYear30: null,
+    };
+    const ASIA_ROW = {
+        symbol: '^N225',
+        nameKo: '닛케이 225',
+        price: 38_512.4,
+        changePct: -0.42,
+        asOf: '2026-12-09T06:30:00.000Z',
+    };
+    const KR_TREASURY = {
+        asOf: '2026-12-08',
+        year3: 2.91,
+        year10: null,
+        prevYear3: null,
+        prevYear10: null,
+    };
+
+    it('미국 v3 글의 올바른 곡선·실질금리는 읽힌다', () => {
+        const data = usClose({
+            treasuryCurve: CURVE,
+            inflationLinked: { real10: RATE, breakeven10: null },
+        });
+
+        expect(parseSnapshot(data, SLUG)).toBe(data);
+    });
+
+    it.each([
+        ['곡선 기준일이 숫자다', { treasuryCurve: { ...CURVE, asOf: 1 } }],
+        ['곡선 값이 문자열이다', { treasuryCurve: { ...CURVE, month3: '3' } }],
+        [
+            '실질금리 줄 값이 null이다',
+            { inflationLinked: { real10: { ...RATE, value: null } } },
+        ],
+        ['물가연동이 배열이다', { inflationLinked: [] }],
+    ])('미국 v3 글: %s이면 던진다', (_label, patch) => {
+        expect(() => parseSnapshot(usClose(patch), SLUG)).toThrow(
+            MarketArticleRowError
+        );
+    });
+
+    it('한국 마감 글의 아시아 지수·국고채·간밤 원자재는 읽힌다', () => {
+        const base = buildKrCloseSnapshot();
+        const data = {
+            ...base,
+            asiaIndices: [ASIA_ROW],
+            krTreasury: KR_TREASURY,
+            usOvernight: {
+                ...base.usOvernight,
+                assets: [{ ...ASIA_ROW, symbol: 'CL=F', nameKo: 'WTI 원유' }],
+                treasury10y: RATE,
+            },
+        };
+
+        expect(parseKrCloseSnapshot(data, SLUG)).toBe(data);
+    });
+
+    it.each([
+        ['아시아 지수 행 가격이 문자열이다', { asiaIndices: [{ price: '1' }] }],
+        ['국고채 기준일이 없다', { krTreasury: { ...KR_TREASURY, asOf: 1 } }],
+        [
+            '국고채 값이 문자열이다',
+            { krTreasury: { ...KR_TREASURY, year3: '2' } },
+        ],
+    ])('한국 마감 글: %s이면 던진다', (_label, patch) => {
+        const data = { ...buildKrCloseSnapshot(), ...patch };
+
+        expect(() => parseKrCloseSnapshot(data, SLUG)).toThrow(
+            MarketArticleRowError
+        );
+    });
+
+    it('간밤 미국 장의 10년물 금리 모양이 틀리면 던진다', () => {
+        const base = buildKrCloseSnapshot();
+        const data = {
+            ...base,
+            usOvernight: { ...base.usOvernight, treasury10y: { asOf: 1 } },
+        };
+
+        expect(() => parseKrCloseSnapshot(data, SLUG)).toThrow(
+            MarketArticleRowError
+        );
+    });
+});

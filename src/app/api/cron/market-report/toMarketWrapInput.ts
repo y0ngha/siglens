@@ -8,7 +8,10 @@ import type {
 import type {
     CalendarRow,
     QuoteRow,
+    SnapshotInflationLinked,
+    SnapshotRate,
     SnapshotTreasury,
+    SnapshotTreasuryCurve,
     UsCloseSnapshot,
 } from '@/entities/market-article/model';
 import { SECTOR_GROUPS } from '@/shared/config/dashboard-tickers';
@@ -130,27 +133,106 @@ export function formatMoney(value: number): string {
         : rounded.toFixed(2);
 }
 
+/** `+0.05%p` / `-0.12%p` / `0.00%p`. 금리·금리차의 변화 폭이다. */
+function formatSignedPp(value: number): string {
+    const rounded = roundTo2Decimals(value);
+    return `${rounded > 0 ? '+' : ''}${rounded.toFixed(2)}%p`;
+}
+
+/**
+ * 금리 한 줄: 값은 `4.38%`, 설명은 기준일과(이전 값이 있으면) 전일 대비 변화 폭이다. 변화는 코드가 계산해 싣는다 — 모델은
+ * 숫자를 계산하지 않는다(plan 결정 #5). 값이 없으면 줄이 없다. 미국·한국 국채 줄이 같은 모양을 쓴다.
+ */
+export function rateRow(
+    label: string,
+    value: number | null,
+    previous: number | null,
+    asOf: string
+): MarketWrapRow[] {
+    if (value === null) return [];
+    const base = `기준일 ${dateLabelOf(asOf)}`;
+    const note =
+        previous === null
+            ? base
+            : `${base}, 전일 대비 ${formatSignedPp(value - previous)}`;
+    return [{ label, value: `${value.toFixed(2)}%`, changePct: null, note }];
+}
+
+/**
+ * 10년물에서 2년물을 뺀 금리차. 음수면 장단기 금리가 뒤집힌 상태다. 두 값이 다 있을 때만 싣고, 이전 차이도 두 이전 값이
+ * 다 있을 때만 계산한다.
+ */
+function spreadRow(treasury: SnapshotTreasury): MarketWrapRow[] {
+    const { year2, year10, prevYear2, prevYear10 } = treasury;
+    if (year2 === null || year10 === null) return [];
+    const previous =
+        prevYear2 === null || prevYear10 === null ? null : prevYear10 - prevYear2;
+    const spread = year10 - year2;
+    const base = `기준일 ${dateLabelOf(treasury.asOf)}`;
+    return [
+        {
+            label: '미국 국채 10년물-2년물 금리차',
+            value: formatSignedPp(spread),
+            changePct: null,
+            note:
+                previous === null
+                    ? base
+                    : `${base}, 전일 대비 ${formatSignedPp(spread - previous)}`,
+        },
+    ];
+}
+
 function treasuryRows(treasury: SnapshotTreasury | null): MarketWrapRow[] {
     if (treasury === null) return [];
-    const asOf = `기준일 ${dateLabelOf(treasury.asOf)}`;
-    const row = (
-        label: string,
-        value: number | null,
-        previous: number | null
-    ): MarketWrapRow[] => {
-        if (value === null) return [];
-        // 전일 대비 변화는 코드가 계산해 싣는다 — 모델은 숫자를 계산하지 않는다(plan 결정 #5).
-        const note =
-            previous === null
-                ? asOf
-                : `${asOf}, 전일 대비 ${roundTo2Decimals(value - previous) > 0 ? '+' : ''}${roundTo2Decimals(value - previous).toFixed(2)}%p`;
-        return [
-            { label, value: `${value.toFixed(2)}%`, changePct: null, note },
-        ];
-    };
+    const { asOf } = treasury;
     return [
-        ...row('미국 국채 2년물 금리', treasury.year2, treasury.prevYear2),
-        ...row('미국 국채 10년물 금리', treasury.year10, treasury.prevYear10),
+        ...rateRow(
+            '미국 국채 2년물 금리',
+            treasury.year2,
+            treasury.prevYear2,
+            asOf
+        ),
+        ...rateRow(
+            '미국 국채 10년물 금리',
+            treasury.year10,
+            treasury.prevYear10,
+            asOf
+        ),
+        ...spreadRow(treasury),
+    ];
+}
+
+/** 미국 국채 3개월물·30년물. 곡선의 양 끝이라 2년·10년과 함께 읽으면 곡선 모양이 보인다. */
+function curveRows(curve: SnapshotTreasuryCurve | undefined): MarketWrapRow[] {
+    if (curve === undefined) return [];
+    return [
+        ...rateRow(
+            '미국 국채 3개월물 금리',
+            curve.month3,
+            curve.prevMonth3,
+            curve.asOf
+        ),
+        ...rateRow(
+            '미국 국채 30년물 금리',
+            curve.year30,
+            curve.prevYear30,
+            curve.asOf
+        ),
+    ];
+}
+
+/** 10년 물가연동국채 실질금리와 10년 기대인플레이션(명목 10년물 - 실질 10년물, FRED). 각자 기준일이 다를 수 있다. */
+function inflationLinkedRows(
+    linked: SnapshotInflationLinked | undefined
+): MarketWrapRow[] {
+    if (linked === undefined) return [];
+    const row = (label: string, rate: SnapshotRate | null) =>
+        rate === null
+            ? []
+            : rateRow(label, rate.value, rate.previous, rate.asOf);
+    return [
+        ...row('미국 10년 실질금리(물가연동국채)', linked.real10),
+        ...row('미국 10년 기대인플레이션', linked.breakeven10),
     ];
 }
 
@@ -243,6 +325,11 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
     const remarks = toWrapRemarks(
         snapshot.schemaVersion === 3 ? snapshot.remarks : undefined
     );
+    // 금리 곡선 양 끝·실질금리·기대인플레이션은 v3의 선택 필드다(옛 행은 없다).
+    const treasuryCurve =
+        snapshot.schemaVersion === 3 ? snapshot.treasuryCurve : undefined;
+    const inflationLinked =
+        snapshot.schemaVersion === 3 ? snapshot.inflationLinked : undefined;
     // 마켓 페이지와 같은 섹터 ETF·묶음으로 센 그날 흐름.
     const sectorFlow = toWrapSectorFlow(snapshot.sectors, SECTOR_GROUPS);
     return {
@@ -252,7 +339,11 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
         sectors: snapshot.sectors.map(sectorRow),
         ...(sectorFlow === undefined ? {} : { sectorFlow }),
         assets: snapshot.assets.map(quoteRow),
-        treasury: treasuryRows(snapshot.treasury),
+        treasury: [
+            ...treasuryRows(snapshot.treasury),
+            ...curveRows(treasuryCurve),
+            ...inflationLinkedRows(inflationLinked),
+        ],
         // 수집이 `actual != null`만 남기지만 타입이 null을 허용한다. 실제값 없는 행은 "발표됐다"고 쓸 수 없어 뺀다.
         releasedEvents: snapshot.releasedToday.flatMap(row =>
             row.actual === null

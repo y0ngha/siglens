@@ -35,10 +35,12 @@ import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNew
 import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
 import { readLatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
+import { fetchFredSeries } from '@/shared/api/fred/fredCsv';
 import { isIndexNowEnabled } from '@/shared/api/indexNow';
 import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
 import { isMarketIssuesEnabled } from '@/shared/api/marketIssuesEnabled';
+import { fetchTreasuryGovCurve } from '@/shared/api/treasury/treasuryGovClient';
 import { getYahooChartQuotes } from '@/shared/api/yahoo/yahooChartQuote';
 import { RUSSELL_2000 } from '@/shared/config/dashboard-tickers';
 import { US_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
@@ -57,6 +59,7 @@ import { dataOnlyComposer } from './marketWrapComposer';
 import { CROSS_KIND_LIMIT } from './publishMarketArticle';
 import { regularChangeIfFresh } from './regularChange';
 import type { MarketReportDeps } from './runMarketReport';
+import { loadInflationLinked, toSnapshotTreasuryCurve } from './usRateExtras';
 
 /** 일반 뉴스 적재 때 한 번에 AI로 보강할 기사 수(plan §3: `analyzeLimit: 8`). */
 const INGEST_ANALYZE_LIMIT = 8;
@@ -177,6 +180,14 @@ export function createMarketReportDeps(): MarketReportDeps {
                         request.mode,
                         earningsReaders(provider, request)
                     ),
+                getTreasuryCurve: async () => {
+                    const curve = await fetchTreasuryGovCurve(input.now);
+                    return curve === null
+                        ? null
+                        : toSnapshotTreasuryCurve(curve);
+                },
+                loadInflationLinked: sessionDate =>
+                    loadInflationLinked(sessionDate, fetchFredSeries),
             }),
         buildTitle: async snapshot =>
             buildArticleTitle(snapshot, await titleTranslator()),

@@ -25,6 +25,8 @@ const mocks = vi.hoisted(() => ({
     fetchDocumentZip: vi.fn(),
     dartFatalReason: vi.fn(),
     loadKrProvisionalEarnings: vi.fn(),
+    isEcosEnabled: vi.fn(),
+    fetchEcosMarketRate: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -107,6 +109,11 @@ vi.mock('@/shared/api/dart/dartClient', () => ({
     fetchDocumentZip: mocks.fetchDocumentZip,
     dartFatalReason: mocks.dartFatalReason,
 }));
+vi.mock('@/shared/api/ecos/ecosClient', () => ({
+    ECOS_KR_TREASURY_ITEM: { year3: '010200000', year10: '010210000' },
+    isEcosEnabled: mocks.isEcosEnabled,
+    fetchEcosMarketRate: mocks.fetchEcosMarketRate,
+}));
 vi.mock('@/entities/kr-earnings/api/loadKrProvisionalEarnings', () => ({
     loadKrProvisionalEarnings: mocks.loadKrProvisionalEarnings,
 }));
@@ -161,6 +168,7 @@ describe('createKrMarketReportDeps', () => {
         );
         mocks.isDartEnabled.mockReturnValue(true);
         mocks.loadKrProvisionalEarnings.mockResolvedValue([]);
+        mocks.isEcosEnabled.mockReturnValue(false);
     });
 
     afterEach(() => {
@@ -784,6 +792,76 @@ describe('createKrMarketReportDeps', () => {
                 expect.anything()
             );
             vi.mocked(console.warn).mockRestore();
+        });
+    });
+    describe('아시아 지수·국고채', () => {
+        // 2026-12-11 15:30 KST = 06:30 UTC.
+        const sessionSec = Date.parse('2026-12-11T06:30:00Z') / 1000;
+
+        it('아시아 지수는 그 세션 날짜에 체결된 시세만 싣고, 던진 시세는 그 행만 뺀다', async () => {
+            // 대만 가권은 전날 시세(휴장일)라 빠진다.
+            const quotedAt = (symbol: string) =>
+                symbol === '^TWII' ? sessionSec - 86_400 : sessionSec;
+            mocks.getQuote.mockImplementation(async (symbol: string) => {
+                if (symbol === '^HSI') throw new Error('timeout');
+                return {
+                    symbol,
+                    name: symbol,
+                    price: 100,
+                    changesPercentage: 1.5,
+                    timestamp: quotedAt(symbol),
+                };
+            });
+            const deps = closeCollectDeps();
+
+            const rows = await deps?.getAsiaIndices?.('2026-12-11');
+
+            expect(rows?.map(row => row.symbol)).toEqual([
+                '^N225',
+                '000001.SS',
+            ]);
+        });
+
+        it('ECOS 키가 없으면 국고채 의존성을 넘기지 않는다', () => {
+            mocks.isEcosEnabled.mockReturnValue(false);
+
+            expect(closeCollectDeps()).not.toHaveProperty('loadKrTreasury');
+        });
+
+        it('ECOS 키가 있으면 국고채 3년·10년을 세션 날짜 앞 2주 창으로 읽는다', async () => {
+            mocks.isEcosEnabled.mockReturnValue(true);
+            mocks.fetchEcosMarketRate.mockImplementation(
+                async (item: string) => ({
+                    ok: true,
+                    data: [
+                        {
+                            date: '2026-12-10',
+                            value: item === '010200000' ? 2.9 : 3.1,
+                        },
+                    ],
+                })
+            );
+            const deps = closeCollectDeps();
+
+            const treasury = await deps?.loadKrTreasury?.('2026-12-11');
+
+            expect(treasury).toEqual({
+                asOf: '2026-12-10',
+                year3: 2.9,
+                year10: 3.1,
+                prevYear3: null,
+                prevYear10: null,
+            });
+            expect(mocks.fetchEcosMarketRate).toHaveBeenCalledWith(
+                '010200000',
+                '2026-11-27',
+                '2026-12-11'
+            );
+            expect(mocks.fetchEcosMarketRate).toHaveBeenCalledWith(
+                '010210000',
+                '2026-11-27',
+                '2026-12-11'
+            );
         });
     });
 });

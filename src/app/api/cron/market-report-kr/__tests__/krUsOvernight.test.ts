@@ -109,6 +109,76 @@ describe('toSnapshotUsOvernight', () => {
         });
     });
 
+    it('미국 글 표의 WTI·금 행을 그 순서로 싣고 같은 시각 대비 값은 옮기지 않는다', () => {
+        const result = toSnapshotUsOvernight(
+            usArticle('2026-12-10'),
+            '2026-12-11',
+            NO_QUOTES
+        );
+
+        expect(result?.assets).toEqual([
+            {
+                symbol: 'CL=F',
+                nameKo: 'WTI',
+                price: 58.2,
+                changePct: -1.4,
+                asOf: '2026-12-09T21:00:00.000Z',
+            },
+            {
+                symbol: 'GCUSD',
+                nameKo: '금',
+                price: 4021.3,
+                changePct: 0.62,
+                asOf: '2026-12-09T21:00:00.000Z',
+            },
+        ]);
+    });
+
+    it('미국 글 표의 국채 10년물을 기준일·전일 값과 함께 싣는다', () => {
+        const result = toSnapshotUsOvernight(
+            usArticle('2026-12-10'),
+            '2026-12-11',
+            NO_QUOTES
+        );
+
+        expect(result?.treasury10y).toEqual({
+            asOf: '2026-12-09',
+            value: 4.38,
+            previous: 4.4,
+        });
+    });
+
+    it('표에 유가·금·국채가 없으면 그 필드가 없다', () => {
+        const result = toSnapshotUsOvernight(
+            usArticle('2026-12-10', { assets: [], treasury: null }),
+            '2026-12-11',
+            NO_QUOTES
+        );
+
+        expect(result).not.toBeNull();
+        expect(result !== null && 'assets' in result).toBe(false);
+        expect(result !== null && 'treasury10y' in result).toBe(false);
+    });
+
+    it('10년물 값이 빈 국채 표는 싣지 않는다', () => {
+        const result = toSnapshotUsOvernight(
+            usArticle('2026-12-10', {
+                treasury: {
+                    asOf: '2026-12-09',
+                    year2: 4.12,
+                    year10: null,
+                    prevYear2: 4.15,
+                    prevYear10: 4.4,
+                    source: 'treasury.gov',
+                },
+            }),
+            '2026-12-11',
+            NO_QUOTES
+        );
+
+        expect(result?.treasury10y).toBeUndefined();
+    });
+
     describe('expectedUsSessionDate', () => {
         it.each([
             // 월요일 한국 세션의 간밤은 지난 금요일 미국 장이다.

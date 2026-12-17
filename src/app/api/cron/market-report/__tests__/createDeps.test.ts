@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => ({
     loadPremarketQuotes: vi.fn(),
     loadAfterHoursChangePct: vi.fn(),
     loadEarningsOutcomes: vi.fn(),
+    fetchTreasuryGovCurve: vi.fn(),
+    fetchFredSeries: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -71,6 +73,12 @@ vi.mock('@/entities/market-news/api/marketNewsRepository', () => ({
 }));
 vi.mock('@/entities/market-summary/api/latestMarketBriefing', () => ({
     readLatestMarketBriefing: mocks.readLatestMarketBriefing,
+}));
+vi.mock('@/shared/api/treasury/treasuryGovClient', () => ({
+    fetchTreasuryGovCurve: mocks.fetchTreasuryGovCurve,
+}));
+vi.mock('@/shared/api/fred/fredCsv', () => ({
+    fetchFredSeries: mocks.fetchFredSeries,
 }));
 vi.mock('@/entities/economy/api/treasuryRatesCache', () => ({
     getFreshTreasuryRates: mocks.getFreshTreasuryRates,
@@ -335,6 +343,62 @@ describe('createMarketReportDeps', () => {
         await deps.getTreasury();
 
         expect(mocks.getFreshTreasuryRates).toHaveBeenCalledWith(NOW);
+    });
+
+    it('국채 곡선 양끝은 재무부 CSV를 수집 시각 기준으로 읽어 스냅샷 모양으로 옮긴다', async () => {
+        mocks.fetchTreasuryGovCurve.mockResolvedValue({
+            date: '2026-12-08',
+            month3: 3.92,
+            year30: 4.71,
+            prevMonth3: null,
+            prevYear30: 4.7,
+        });
+        const deps = collectDeps();
+
+        expect(await deps.getTreasuryCurve()).toEqual({
+            asOf: '2026-12-08',
+            month3: 3.92,
+            year30: 4.71,
+            prevMonth3: null,
+            prevYear30: 4.7,
+        });
+        expect(mocks.fetchTreasuryGovCurve).toHaveBeenCalledWith(NOW);
+    });
+
+    it('재무부 CSV에 쓸 행이 없으면 곡선도 없다', async () => {
+        mocks.fetchTreasuryGovCurve.mockResolvedValue(null);
+        const deps = collectDeps();
+
+        expect(await deps.getTreasuryCurve()).toBeNull();
+    });
+
+    it('실질금리·기대인플레이션은 FRED 두 시리즈를 세션 날짜 14일 앞부터 읽는다', async () => {
+        mocks.fetchFredSeries.mockImplementation(async (id: string) => ({
+            ok: true,
+            data: {
+                id,
+                observations: [{ date: '2026-12-08', value: 1.85 }],
+                latest: { date: '2026-12-08', value: 1.85 },
+            },
+        }));
+        const deps = collectDeps();
+
+        const linked = await deps.loadInflationLinked('2026-12-09');
+
+        expect({ linked, calls: mocks.fetchFredSeries.mock.calls }).toEqual({
+            linked: {
+                real10: { asOf: '2026-12-08', value: 1.85, previous: null },
+                breakeven10: {
+                    asOf: '2026-12-08',
+                    value: 1.85,
+                    previous: null,
+                },
+            },
+            calls: [
+                ['DFII10', '2026-11-25'],
+                ['T10YIE', '2026-11-25'],
+            ],
+        });
     });
 
     it('직전 국채 값은 직전 발행 글의 스냅샷에서 가져온다', async () => {

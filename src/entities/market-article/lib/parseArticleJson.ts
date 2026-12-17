@@ -280,11 +280,46 @@ function isValidRemarks(remarks: unknown): boolean {
     );
 }
 
+/** 금리 한 줄(`SnapshotRate`). */
+function isRate(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        typeof value.asOf === 'string' &&
+        isFiniteNumber(value.value) &&
+        isNumberOrNull(value.previous)
+    );
+}
+
+/** 국채 곡선 양끝은 선택 필드다: 없거나 기준일과 네 값(숫자 또는 `null`)이 있어야 한다. */
+function isValidTreasuryCurve(value: unknown): boolean {
+    return (
+        value === undefined ||
+        (isPlainRecord(value) &&
+            typeof value.asOf === 'string' &&
+            isNumberOrNull(value.month3) &&
+            isNumberOrNull(value.year30) &&
+            isNumberOrNull(value.prevMonth3) &&
+            isNumberOrNull(value.prevYear30))
+    );
+}
+
+/** 실질금리·기대인플레이션은 선택 필드다: 없거나 두 줄이 각각 `null`이거나 금리 한 줄이어야 한다. */
+function isValidInflationLinked(value: unknown): boolean {
+    return (
+        value === undefined ||
+        (isPlainRecord(value) &&
+            (value.real10 === null || isRate(value.real10)) &&
+            (value.breakeven10 === null || isRate(value.breakeven10)))
+    );
+}
+
 function hasValidCloseOutcomes(value: Record<string, unknown>): boolean {
     if (value.schemaVersion !== 3) return true;
     return (
         isValidEarningOutcomes(value.todayEarnings) &&
-        isValidRemarks(value.remarks)
+        isValidRemarks(value.remarks) &&
+        isValidTreasuryCurve(value.treasuryCurve) &&
+        isValidInflationLinked(value.inflationLinked)
     );
 }
 
@@ -462,7 +497,22 @@ function isUsOvernight(value: unknown): boolean {
             typeof value.sessionDate === 'string' &&
             typeof value.title === 'string' &&
             (typeof value.path === 'string' || value.path === null) &&
-            isKrQuoteRows(value.rows))
+            isKrQuoteRows(value.rows) &&
+            isOptionalKrQuoteRows(value.assets) &&
+            (value.treasury10y === undefined || isRate(value.treasury10y)))
+    );
+}
+
+/** 국고채는 선택 필드다: 없거나 기준일과 네 값(숫자 또는 `null`)이 있어야 한다. */
+function isValidKrTreasury(value: unknown): boolean {
+    return (
+        value === undefined ||
+        (isPlainRecord(value) &&
+            typeof value.asOf === 'string' &&
+            isNumberOrNull(value.year3) &&
+            isNumberOrNull(value.year10) &&
+            isNumberOrNull(value.prevYear3) &&
+            isNumberOrNull(value.prevYear10))
     );
 }
 
@@ -523,6 +573,8 @@ function isKrCloseSnapshot(value: unknown): value is KrCloseSnapshot {
         isOptionalKrQuoteRows(value.futures) &&
         isValidRemarks(value.remarks) &&
         isValidProvisionalEarnings(value.provisionalEarnings) &&
+        isOptionalKrQuoteRows(value.asiaIndices) &&
+        isValidKrTreasury(value.krTreasury) &&
         Array.isArray(value.releasedToday) &&
         value.releasedToday.every(isKrCalendarRow) &&
         isKrSchedule(value.nextSession) &&

@@ -142,6 +142,12 @@ describe('toMarketWrapInput: 국채', () => {
                 changePct: null,
                 note: '기준일 12월 9일, 전일 대비 -0.02%p',
             },
+            {
+                label: '미국 국채 10년물-2년물 금리차',
+                value: '+0.26%p',
+                changePct: null,
+                note: '기준일 12월 9일, 전일 대비 +0.01%p',
+            },
         ]);
     });
 
@@ -166,6 +172,79 @@ describe('toMarketWrapInput: 국채', () => {
                 changePct: null,
                 note: '기준일 12월 8일',
             },
+        ]);
+    });
+
+    it('금리차는 10년물에서 2년물을 빼고, 뒤집혔으면 음수다', () => {
+        const { treasury } = toMarketWrapInput(
+            buildUsCloseSnapshot({
+                treasury: {
+                    asOf: '2026-12-09',
+                    year2: 4.5,
+                    year10: 4.3,
+                    prevYear2: null,
+                    prevYear10: 4.35,
+                    source: 'treasury.gov',
+                },
+            })
+        );
+
+        expect(treasury[2]).toEqual({
+            label: '미국 국채 10년물-2년물 금리차',
+            value: '-0.20%p',
+            changePct: null,
+            note: '기준일 12월 9일',
+        });
+    });
+
+    it('v3 스냅샷은 3개월물·30년물·실질금리·기대인플레이션을 국채 표 뒤에 붙인다', () => {
+        const { treasury } = toMarketWrapInput(
+            buildUsCloseSnapshotV3({
+                treasuryCurve: {
+                    asOf: '2026-12-09',
+                    month3: 3.92,
+                    year30: 4.71,
+                    prevMonth3: 3.93,
+                    prevYear30: null,
+                },
+                inflationLinked: {
+                    real10: { asOf: '2026-12-08', value: 1.85, previous: 1.8 },
+                    breakeven10: null,
+                },
+            })
+        );
+
+        expect(treasury.slice(3)).toEqual([
+            {
+                label: '미국 국채 3개월물 금리',
+                value: '3.92%',
+                changePct: null,
+                note: '기준일 12월 9일, 전일 대비 -0.01%p',
+            },
+            {
+                label: '미국 국채 30년물 금리',
+                value: '4.71%',
+                changePct: null,
+                note: '기준일 12월 9일',
+            },
+            {
+                label: '미국 10년 실질금리(물가연동국채)',
+                value: '1.85%',
+                changePct: null,
+                note: '기준일 12월 8일, 전일 대비 +0.05%p',
+            },
+        ]);
+    });
+
+    it('v3라도 곡선·물가연동 필드가 없으면 국채 표는 그대로다', () => {
+        expect(
+            toMarketWrapInput(buildUsCloseSnapshotV3()).treasury.map(
+                row => row.label
+            )
+        ).toEqual([
+            '미국 국채 2년물 금리',
+            '미국 국채 10년물 금리',
+            '미국 국채 10년물-2년물 금리차',
         ]);
     });
 

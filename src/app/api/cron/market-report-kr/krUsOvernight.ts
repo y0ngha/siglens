@@ -4,17 +4,26 @@ import { marketDailyArticlePath } from '@/entities/market-article/lib/articlePat
 import type {
     MarketArticleRecord,
     QuoteRow,
+    SnapshotRate,
+    SnapshotTreasury,
     SnapshotUsOvernight,
 } from '@/entities/market-article/model';
 import {
     MARKET_INDICES,
     US_OVERNIGHT_KR_RELATED,
 } from '@/shared/config/dashboard-tickers';
+import { GOLD_SYMBOL } from '@/shared/config/marketArticle';
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { previousSessionDate } from '@/shared/lib/marketSessionDate';
 
 /** 간밤 미국 장 맥락에 싣는 지수. 순서가 표 순서다. 심볼은 스냅샷의 캐럿 없는 표기다. */
 const OVERNIGHT_INDEX_SYMBOLS = ['GSPC', 'IXIC', 'DJI'] as const;
+
+/**
+ * 미국 글 표의 자산 중 한국 글이 간밤 맥락으로 싣는 것: 유가(WTI)와 금. 순서가 표 순서다. 심볼은 미국 스냅샷 `assets`의 심볼이다
+ * (WTI는 `macro_snapshots`의 `CL=F`, 금은 `GOLD_SYMBOL`).
+ */
+const OVERNIGHT_ASSET_SYMBOLS = ['CL=F', GOLD_SYMBOL] as const;
 
 /**
  * 한국 세션 날짜 `krSessionDate`(KST)의 "간밤" 미국 장 = 그 날짜 **이전의 가장 최근 미국 거래일**(ET). 주말과 미국 휴장일(추수감사절·
@@ -101,11 +110,45 @@ export function toSnapshotUsOvernight(
               ];
     });
     if (rows.length === 0) return null;
+    const assets = overnightAssets(article.data.assets);
+    const treasury10y = overnightTreasury10y(article.data.treasury);
     return {
         sessionDate: article.sessionDate,
         title: article.title,
         path: marketDailyArticlePath(article.slug),
         rows: [...rows, ...relatedRows(quotes, article.sessionDate)],
+        ...(assets.length === 0 ? {} : { assets }),
+        ...(treasury10y === null ? {} : { treasury10y }),
+    };
+}
+
+/** 미국 글 표의 유가·금 행. 같은 시각 대비(`vsPrevSameTimePct`)는 미국 글 표의 값이라 옮기지 않는다. */
+function overnightAssets(assets: readonly QuoteRow[]): QuoteRow[] {
+    return OVERNIGHT_ASSET_SYMBOLS.flatMap(symbol => {
+        const row = assets.find(asset => asset.symbol === symbol);
+        return row === undefined
+            ? []
+            : [
+                  {
+                      symbol: row.symbol,
+                      nameKo: row.nameKo,
+                      price: row.price,
+                      changePct: row.changePct,
+                      asOf: row.asOf,
+                  },
+              ];
+    });
+}
+
+/** 미국 글 표의 국채 10년물. 표에 없었으면(`treasury`가 `null`이거나 값이 비었으면) `null`이다. */
+function overnightTreasury10y(
+    treasury: SnapshotTreasury | null
+): SnapshotRate | null {
+    if (treasury === null || treasury.year10 === null) return null;
+    return {
+        asOf: treasury.asOf,
+        value: treasury.year10,
+        previous: treasury.prevYear10,
     };
 }
 

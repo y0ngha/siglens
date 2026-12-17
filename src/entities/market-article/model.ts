@@ -74,6 +74,43 @@ export interface SnapshotTreasury {
     source: string;
 }
 
+/** 금리 한 줄: 기준일과 값, 그 앞 관측일의 값(없으면 `null`). 단위는 %다. */
+export interface SnapshotRate {
+    asOf: string;
+    value: number;
+    previous: number | null;
+}
+
+/**
+ * 미국 국채 곡선의 양끝(3개월물·30년물). 재무부 일간 수익률 CSV의 가장 최근 행과 그 앞 행이다. 2년·10년물(`SnapshotTreasury`)과
+ * 기준일이 다를 수 있어 따로 둔다. 못 읽은 만기는 `null`이다.
+ */
+export interface SnapshotTreasuryCurve {
+    asOf: string;
+    month3: number | null;
+    year30: number | null;
+    prevMonth3: number | null;
+    prevYear30: number | null;
+}
+
+/** 미국 10년 실질금리(TIPS, FRED `DFII10`)와 10년 기대인플레이션(BEI, FRED `T10YIE`). 못 읽은 쪽은 `null`이다. */
+export interface SnapshotInflationLinked {
+    real10: SnapshotRate | null;
+    breakeven10: SnapshotRate | null;
+}
+
+/**
+ * 한국 국고채 금리(한국은행 ECOS 시장금리, 일별). 한국은행이 그날 값을 저녁에 올리므로 장 마감 직후 글에는 보통 전 거래일 값이
+ * 온다 — `asOf`가 그 기준일이다. 못 읽은 만기는 `null`이다.
+ */
+export interface SnapshotKrTreasury {
+    asOf: string;
+    year3: number | null;
+    year10: number | null;
+    prevYear3: number | null;
+    prevYear10: number | null;
+}
+
 export interface SnapshotNextSession {
     /** 다음 거래일(ET `YYYY-MM-DD`). */
     date: string;
@@ -229,6 +266,10 @@ export interface UsCloseSnapshotV3 extends Omit<
     todayEarnings?: EarningsOutcome[];
     /** 그날 인물 발언 요지(그날 00:00 ET부터 글 생성까지의 기사). 없으면 필드가 없다. */
     remarks?: SnapshotRemark[];
+    /** 국채 3개월물·30년물(재무부). 못 읽었으면 필드가 없고 `missing`에 `treasuryCurve`가 있다. 선택 필드라 옛 v3 행이 그대로 유효하다. */
+    treasuryCurve?: SnapshotTreasuryCurve;
+    /** 10년 실질금리·기대인플레이션(FRED). 둘 다 못 읽었으면 필드가 없고 `missing`에 `inflationLinked`가 있다. */
+    inflationLinked?: SnapshotInflationLinked;
 }
 
 /** 글에 박제한 활성 이슈 한 건. 제목·요약은 한국어 원문이고 `summary`는 한 줄(요약의 첫 문장)이다. */
@@ -308,6 +349,13 @@ export interface SnapshotUsOvernight {
     path: string | null;
     /** 미국 지수 행(S&P 500, 나스닥, 다우). 못 읽은 지수는 행이 없다. */
     rows: QuoteRow[];
+    /**
+     * 그 미국 글의 표에 있던 유가(WTI)·금 행. 미국 글에서 뽑은 경우에만 있고, 표에 그 행이 없거나 시세에서 바로 만든 경우엔 필드가
+     * 없다. 선택 필드라 옛 행이 그대로 유효하다.
+     */
+    assets?: QuoteRow[];
+    /** 그 미국 글 표의 국채 10년물 금리. 표에 없었거나 시세에서 바로 만든 경우엔 필드가 없다. */
+    treasury10y?: SnapshotRate;
 }
 
 /**
@@ -369,6 +417,13 @@ export interface KrCloseSnapshotV1 {
      * 필드가 없다(못 읽었으면 `missing`에 `todayEarnings`). 선택 필드라 옛 행이 그대로 유효하다.
      */
     provisionalEarnings?: KrProvisionalEarning[];
+    /**
+     * 아시아 주요 지수(닛케이 225·대만 가권·상하이 종합·항셍) 중 그 세션 날짜(KST)에 체결된 시세. `asOf`가 체결 시각이라 아직 장중인
+     * 시장(항셍은 17:10 KST 마감)도 그 시각 값으로 싣는다. 하나도 없으면 필드가 없다(읽기가 실패했으면 `missing`에 `asiaIndices`).
+     */
+    asiaIndices?: QuoteRow[];
+    /** 국고채 3년·10년 금리(ECOS). `ECOS_API_KEY`가 없거나 못 읽었으면 필드가 없다(읽기가 실패했으면 `missing`에 `krTreasury`). */
+    krTreasury?: SnapshotKrTreasury;
     /** 그 세션에 발표된 한국 지표(중요도 Medium·High, 실제값 있음). */
     releasedToday: CalendarRow[];
     nextSession: KrNextSession;

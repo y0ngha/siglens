@@ -31,6 +31,8 @@ export const TREASURY_GOV_MAX_BODY_BYTES = 1024 * 1024;
 const COLUMN_DATE = 'Date';
 const COLUMN_2Y = '2 Yr';
 const COLUMN_10Y = '10 Yr';
+const COLUMN_3M = '3 Mo';
+const COLUMN_30Y = '30 Yr';
 const ET_TIME_ZONE = 'America/New_York';
 const JANUARY = '01';
 const HTTP_NOT_FOUND = 404;
@@ -100,6 +102,54 @@ export function parseTreasuryGovCsv(csv: string): TreasuryRateSnapshot | null {
     );
 }
 
+/** 국채 곡선 양끝(3개월물·30년물)의 가장 최근 공표 행과 그 앞 행. 비어 있는 만기는 `null`이다. */
+export interface TreasuryGovCurve {
+    /** 가장 최근 행의 날짜(`YYYY-MM-DD`). */
+    date: string;
+    month3: number | null;
+    year30: number | null;
+    /** 그 앞 행의 값. 앞 행이 없으면 `null`이다. */
+    prevMonth3: number | null;
+    prevYear30: number | null;
+}
+
+/**
+ * CSV에서 3개월물·30년물의 가장 최근 행과 그 앞 행을 뽑는다. 열은 이름으로 찾고 행 순서는 믿지 않는다(날짜로 고른다). 두 만기가
+ * 모두 빈 행은 건너뛴다. 날짜 열이나 두 만기 열이 다 없거나, 쓸 행이 없으면 `null`.
+ */
+export function parseTreasuryGovCurve(csv: string): TreasuryGovCurve | null {
+    const [header, ...lines] = csv.trim().split(/\r?\n/);
+    if (header === undefined) return null;
+    const cols = header.split(',').map(unquote);
+    const iDate = cols.indexOf(COLUMN_DATE);
+    const i3m = cols.indexOf(COLUMN_3M);
+    const i30 = cols.indexOf(COLUMN_30Y);
+    if (iDate < 0 || (i3m < 0 && i30 < 0)) return null;
+    const cell = (cells: string[], index: number) =>
+        index < 0 ? null : yieldOrNull(cells[index]);
+    const rows = lines
+        .flatMap(line => {
+            const cells = line.split(',');
+            const date = isoDate(cells[iDate] ?? '');
+            const month3 = cell(cells, i3m);
+            const year30 = cell(cells, i30);
+            if (date === null || (month3 === null && year30 === null)) {
+                return [];
+            }
+            return [{ date, month3, year30 }];
+        })
+        .toSorted((a, b) => b.date.localeCompare(a.date));
+    const [latest, previous] = rows;
+    if (latest === undefined) return null;
+    return {
+        date: latest.date,
+        month3: latest.month3,
+        year30: latest.year30,
+        prevMonth3: previous?.month3 ?? null,
+        prevYear30: previous?.year30 ?? null,
+    };
+}
+
 async function fetchYearCsv(year: number): Promise<string> {
     assertOnline(OFFLINE_BUILD_SERVICE.TREASURY, 'treasury.gov');
     const attemptMs =
@@ -127,13 +177,14 @@ async function fetchYearCsv(year: number): Promise<string> {
     );
 }
 
-/** 그해 CSV의 최신 행. 연초에는 아직 행이 없거나(헤더만) 404일 수 있다 — `allowMissing`이면 둘 다 `null`. */
-async function latestOfYear(
+/** 그해 CSV를 읽어 `parse`로 고른 값. 연초에는 아직 행이 없거나(헤더만) 404일 수 있다 — `allowMissing`이면 둘 다 `null`. */
+async function latestOfYear<T>(
     year: number,
-    allowMissing: boolean
-): Promise<TreasuryRateSnapshot | null> {
+    allowMissing: boolean,
+    parse: (csv: string) => T | null
+): Promise<T | null> {
     try {
-        return parseTreasuryGovCsv(await fetchYearCsv(year));
+        return parse(await fetchYearCsv(year));
     } catch (error) {
         if (
             allowMissing &&
@@ -158,11 +209,31 @@ export async function fetchTreasuryGovSnapshot(
     const year = Number(yyyy);
     const january = mm === JANUARY;
     const snapshot =
-        (await latestOfYear(year, january)) ??
-        (january ? await latestOfYear(year - 1, false) : null);
+        (await latestOfYear(year, january, parseTreasuryGovCsv)) ??
+        (january
+            ? await latestOfYear(year - 1, false, parseTreasuryGovCsv)
+            : null);
     if (snapshot !== null && snapshot.year2 === null) {
         // 10년물은 있는데 2년물이 비었다 — 열 이름이 바뀌면 장단기 스프레드가 조용히 사라진다.
         console.warn('[economy] treasury.gov row has no 2Y yield');
     }
     return snapshot;
+}
+
+/**
+ * 국채 곡선 양끝의 가장 최근 공표 행과 그 앞 행. 연도는 ET 날짜로 정하고, 1월에 올해 행이 없으면 전년도 CSV를 본다(1월 첫 행의 앞
+ * 행은 비어 `null`이다). HTTP·네트워크 오류와 시간 초과는 던진다 — 호출부가 곡선 없이 글을 쓴다.
+ */
+export async function fetchTreasuryGovCurve(
+    now: Date
+): Promise<TreasuryGovCurve | null> {
+    const [yyyy, mm] = zonedDate(now, ET_TIME_ZONE).split('-');
+    const year = Number(yyyy);
+    const january = mm === JANUARY;
+    return (
+        (await latestOfYear(year, january, parseTreasuryGovCurve)) ??
+        (january
+            ? await latestOfYear(year - 1, false, parseTreasuryGovCurve)
+            : null)
+    );
 }

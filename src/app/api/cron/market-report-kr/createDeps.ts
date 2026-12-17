@@ -30,6 +30,11 @@ import {
     isDartEnabled,
     type DartRequestOptions,
 } from '@/shared/api/dart/dartClient';
+import {
+    ECOS_KR_TREASURY_ITEM,
+    fetchEcosMarketRate,
+    isEcosEnabled,
+} from '@/shared/api/ecos/ecosClient';
 import { isIndexNowEnabled } from '@/shared/api/indexNow';
 import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
@@ -56,6 +61,7 @@ import {
     type KrQuotedSummary,
 } from './collectKrCloseSnapshot';
 import { collectKrPreopenSnapshot } from './collectKrPreopenSnapshot';
+import { ASIA_INDEX_PROVIDER_SYMBOLS, toAsiaIndexRows } from './krAsiaIndices';
 import { isQuotedOnKstDate } from './krMarketExtras';
 import {
     OVERNIGHT_INDEX_PROVIDER_SYMBOLS,
@@ -63,6 +69,7 @@ import {
     toSnapshotUsOvernight,
     toSnapshotUsOvernightFromQuotes,
 } from './krUsOvernight';
+import { loadKrTreasury } from './krTreasury';
 import { recordQuoteTimes } from './recordQuoteTimes';
 import type { KrMarketReportDeps } from './runKrMarketReport';
 
@@ -201,6 +208,32 @@ export function createKrMarketReportDeps(
         universe: KR_EARNINGS_UNIVERSE,
         ...extra,
     });
+    // 아시아 주요 지수. 한 지수가 던져도 나머지는 싣는다(그 행만 빠진다).
+    const warnAsiaQuote = (symbol: string, error: unknown): null => {
+        console.warn(
+            `[market-report-kr] asia index quote ${symbol} failed:`,
+            redactDbErrorForLog(error)
+        );
+        return null;
+    };
+    const getAsiaIndices = async (sessionDate: string) => {
+        const quotes = await readQuotes(
+            ASIA_INDEX_PROVIDER_SYMBOLS,
+            warnAsiaQuote
+        );
+        return toAsiaIndexRows(new Map(quotes), sessionDate);
+    };
+    // 국고채(ECOS). 키가 없으면 의존성을 넘기지 않는다 — 국고채 줄이 빠질 뿐 `missing`에 적지 않는다.
+    const krTreasuryDeps = isEcosEnabled()
+        ? {
+              loadKrTreasury: (sessionDate: string) =>
+                  loadKrTreasury(
+                      sessionDate,
+                      fetchEcosMarketRate,
+                      ECOS_KR_TREASURY_ITEM
+                  ),
+          }
+        : {};
     const dartEnabled = isDartEnabled();
     // 장 마감 글: 그 세션 날짜의 공시와, 시세 시각이 그 세션일 때의 정규장 등락률.
     const loadCloseEarnings = (window: KrProvisionalEarningsWindow) =>
@@ -283,6 +316,8 @@ export function createKrMarketReportDeps(
                 ...(dartEnabled
                     ? { loadProvisionalEarnings: loadCloseEarnings }
                     : {}),
+                getAsiaIndices,
+                ...krTreasuryDeps,
                 ...closeOverrides,
             }),
         collectPreopen: input =>
