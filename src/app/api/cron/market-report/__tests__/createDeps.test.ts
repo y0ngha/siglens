@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
     loadEarningsOutcomes: vi.fn(),
     fetchTreasuryGovCurve: vi.fn(),
     fetchFredSeries: vi.fn(),
+    listFedRemarkRows: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -79,6 +80,9 @@ vi.mock('@/shared/api/treasury/treasuryGovClient', () => ({
 }));
 vi.mock('@/shared/api/fred/fredCsv', () => ({
     fetchFredSeries: mocks.fetchFredSeries,
+}));
+vi.mock('@/app/api/cron/market-report/fedRemarkRows', () => ({
+    listFedRemarkRows: mocks.listFedRemarkRows,
 }));
 vi.mock('@/entities/economy/api/treasuryRatesCache', () => ({
     getFreshTreasuryRates: mocks.getFreshTreasuryRates,
@@ -323,6 +327,13 @@ describe('createMarketReportDeps', () => {
         expect(mocks.getMarketNewsList).toHaveBeenCalledWith(
             '__NEWS_GENERAL__'
         );
+    });
+
+    it('연준 공식 발언은 연준 RSS 행으로 읽는다', async () => {
+        mocks.listFedRemarkRows.mockResolvedValue([{ id: 'fed-1' }]);
+        const deps = collectDeps();
+
+        expect(await deps.listFedRemarks()).toEqual([{ id: 'fed-1' }]);
     });
 
     it('캘린더는 미국·한국어로 읽는다', async () => {
@@ -647,6 +658,14 @@ describe('createMarketReportDeps', () => {
             expect(mocks.getMarketNewsList).toHaveBeenCalledWith(
                 '__NEWS_GENERAL__'
             );
+        });
+
+        it('연준 공식 발언은 마감 글과 같은 연준 RSS 행으로 읽는다', async () => {
+            vi.stubEnv('MARKET_PREOPEN_ENABLED', 'true');
+            mocks.listFedRemarkRows.mockResolvedValue([{ id: 'fed-1' }]);
+            const deps = preopenCollectDeps();
+
+            expect(await deps.listFedRemarks()).toEqual([{ id: 'fed-1' }]);
         });
 
         it('전 거래일 마감 글은 직전 발행 마감 글의 날짜·제목·경로로 옮긴다', async () => {

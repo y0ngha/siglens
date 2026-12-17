@@ -1149,6 +1149,44 @@ describe('collectUsPreopenSnapshot: 밤사이 실적·발언', () => {
         error.mockRestore();
     });
 
+    it('연준 공식 발언(RSS) 행도 발언 요지에 싣고 missing에는 영향이 없다', async () => {
+        const official = newsRow(10, '2026-12-10T10:00:00Z', {
+            source: 'Federal Reserve',
+            titleEn:
+                "Fed's Warsh: Economic Outlook (speech at the Economic Club of New York)",
+            titleKo: null,
+            summaryKo: null,
+            url: 'https://www.federalreserve.gov/newsevents/speech/warsh20261209a.htm',
+            symbol: '__FED_REMARKS__',
+        });
+        const base = await collectUsPreopenSnapshot(INPUT, makeDeps());
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ listFedRemarks: vi.fn().mockResolvedValue([official]) })
+        );
+
+        expect(snapshot.remarks?.map(remark => remark.speaker)).toEqual([
+            '워시',
+        ]);
+        expect(snapshot.missing).toEqual(base.missing);
+    });
+
+    it('연준 공식 발언 읽기가 주입되지 않았으면 읽지 않고, 못 읽어도 missing에 적지 않는다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const base = await collectUsPreopenSnapshot(INPUT, makeDeps());
+        expect(error).not.toHaveBeenCalled();
+
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                listFedRemarks: vi.fn().mockRejectedValue(new Error('rss')),
+            })
+        );
+        expect(snapshot.missing).toEqual(base.missing);
+        expect(error).toHaveBeenCalledTimes(1);
+        error.mockRestore();
+    });
+
     it('이틀 전 일정의 연설 인물은 발언 대상이 아니고, 발언 기사가 없으면 필드가 없다', async () => {
         const snapshot = await collectUsPreopenSnapshot(
             INPUT,
