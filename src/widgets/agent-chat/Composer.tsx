@@ -65,7 +65,7 @@ interface Props {
     readonly guestLogNoticeHref?: string | null;
 }
 
-/** 44px hit target that sits flush inside the surface; both actions share it so the box never jumps when a turn starts or stops. */
+/** 44px hit target for the toolbar buttons (attach, send, stop). Send and stop share it so the box never jumps when a turn starts or stops. */
 const ACTION_SIZE = 'size-11 shrink-0';
 
 /** 첨부 파일 선택창이 받는 형식 — 서버 정규화도 같은 목록(+실제 포맷 확인)을 받는다. */
@@ -108,8 +108,9 @@ function fitTextareaHeight(el: HTMLTextAreaElement): void {
 }
 
 /**
- * One surface holds the textarea and the action button (send while idle,
- * stop while streaming) — the chat-product grammar users already know. The
+ * One surface holds the attached thumbnails, the textarea, and a toolbar row
+ * below it (attach on the left, send while idle or stop while streaming on
+ * the right) — the chat-product grammar users already know. The
  * surface, not the textarea, carries the focus ring so the ring wraps the
  * whole control instead of drawing a box inside a box.
  */
@@ -310,7 +311,28 @@ export function Composer({
                         ))}
                     </ul>
                 )}
-                <div className="flex items-end gap-1">
+                <textarea
+                    ref={textareaRef}
+                    name="message"
+                    value={text}
+                    onChange={e => setText(e.target.value)}
+                    onKeyDown={onKeyDown}
+                    onPaste={onPaste}
+                    rows={1}
+                    disabled={disabled}
+                    autoComplete="off"
+                    enterKeyHint={isTouch ? 'enter' : 'send'}
+                    aria-label={t('Composer.fdad68')}
+                    aria-invalid={overLimit || undefined}
+                    placeholder={t('Composer.placeholder')}
+                    className={cn(
+                        'block max-h-40 min-h-11 w-full resize-none bg-transparent px-2.5 py-2.5 text-[15px] leading-6 text-secondary-100 placeholder:text-secondary-400 focus-visible:outline-none',
+                        AI_FIELD_TOUCH_TEXT
+                    )}
+                    onInput={e => fitTextareaHeight(e.currentTarget)}
+                />
+                {/* 버튼은 입력칸과 다른 줄에 둔다. 줄 수와 상관없이 버튼 자리가 고정되고 입력칸이 전체 폭을 쓴다. */}
+                <div className="flex items-center justify-between gap-1">
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -337,26 +359,6 @@ export function Composer({
                     >
                         <ImageIcon className="size-5" />
                     </button>
-                    <textarea
-                        ref={textareaRef}
-                        name="message"
-                        value={text}
-                        onChange={e => setText(e.target.value)}
-                        onKeyDown={onKeyDown}
-                        onPaste={onPaste}
-                        rows={1}
-                        disabled={disabled}
-                        autoComplete="off"
-                        enterKeyHint={isTouch ? 'enter' : 'send'}
-                        aria-label={t('Composer.fdad68')}
-                        aria-invalid={overLimit || undefined}
-                        placeholder={t('Composer.placeholder')}
-                        className={cn(
-                            'max-h-40 min-h-11 flex-1 resize-none bg-transparent px-2.5 py-2.5 text-[15px] leading-6 text-secondary-100 placeholder:text-secondary-400 focus-visible:outline-none',
-                            AI_FIELD_TOUCH_TEXT
-                        )}
-                        onInput={e => fitTextareaHeight(e.currentTarget)}
-                    />
                     {streaming ? (
                         <button
                             type="button"
