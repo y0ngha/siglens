@@ -53,12 +53,12 @@ export function optionExpiryDate(
     isTradingDate: (date: string) => boolean
 ): string | null {
     const { weekday, nth } = EXPIRY_RULE[market];
-    let cursor = nthWeekdayOfMonth(year, month, weekday, nth);
-    for (let shift = 0; shift < MAX_SHIFT_DAYS; shift += 1) {
-        if (isTradingDate(cursor)) return cursor;
-        cursor = addUtcIsoDays(cursor, -1);
-    }
-    return null;
+    const nominal = nthWeekdayOfMonth(year, month, weekday, nth);
+    return (
+        Array.from({ length: MAX_SHIFT_DAYS }, (_, shift) =>
+            addUtcIsoDays(nominal, -shift)
+        ).find(isTradingDate) ?? null
+    );
 }
 
 /**
