@@ -215,6 +215,8 @@ export function toCalendarRow(
         previous: event.previous,
         unit: event.unit === '' ? null : event.unit,
         interpretationKo: event.interpretationKo,
+        // 분석 전(null)이면 필드를 빼 예전 스냅샷과 같은 모양을 둔다.
+        ...(event.sentiment === null ? {} : { sentiment: event.sentiment }),
     };
 }
 

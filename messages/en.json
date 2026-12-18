@@ -5412,7 +5412,13 @@
                 "noVisibleEvents": "No events at the selected impact levels.",
                 "pastCollapse": "Hide past events",
                 "pastExpand": "Show past events",
-                "previousPart": "Previous {v0}"
+                "previousPart": "Previous {v0}",
+                "sentimentBearish": "Bearish",
+                "sentimentBullish": "Bullish",
+                "sentimentNeutral": "Neutral",
+                "surpriseAbove": "Above forecast",
+                "surpriseBelow": "Below forecast",
+                "surpriseInline": "In line with forecast"
             },
             "EconomicIndicatorGrid": {
                 "868089": "This is the 10-year yield minus the 2-year yield. If it turns negative,\n                    long-term and short-term interest rates are inverted, which is often seen as a recession signal.",

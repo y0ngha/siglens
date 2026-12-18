@@ -543,6 +543,21 @@ describe('collectUsCloseSnapshot: 캘린더', () => {
         });
     });
 
+    it('분석이 매긴 강세·약세는 싣고, 분석 전이면 필드를 두지 않는다', async () => {
+        const analyzed = CALENDAR.map(row =>
+            row.event === 'Core CPI MoM'
+                ? { ...row, sentiment: 'bearish' as const }
+                : row
+        );
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ getCalendar: vi.fn().mockResolvedValue(analyzed) })
+        );
+
+        expect(snapshot.releasedToday[0].sentiment).toBe('bearish');
+        expect(snapshot.releasedToday[1]).not.toHaveProperty('sentiment');
+    });
+
     it('이름 사전에 없는 지표는 원문 이름을 쓴다', async () => {
         const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
 

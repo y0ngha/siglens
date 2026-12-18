@@ -272,7 +272,7 @@ test.describe('economy overview', () => {
  *   - 'Nonfarm Payrolls' (today-2, High, actual=203000, sentiment='bullish',
  *     summaryKo='비농업 고용이 예상치를 크게 상회해 노동시장 강세를 확인했습니다.',
  *     interpretationKo='고용 호조는 연준의 금리 인하 속도를 늦출 수 있어 달러 강세 요인입니다.')
- *     → SP-B(한국어 레이블 '비농업 고용') + SP-D(sentiment 배지 '긍정' + summaryKo) 검증.
+ *     → SP-B(한국어 레이블 '비농업 고용') + SP-D(시장 영향 배지 '강세' + summaryKo) 검증.
  *   - 'MBA Mortgage Applications' (today+2, Low impact)
  *     → SP-C 필터 토글 검증(기본 OFF → 클릭 ON).
  *
@@ -306,7 +306,7 @@ test.describe('economy calendar — SP-B/C/D feature coverage', () => {
      *
      * 시드의 'Nonfarm Payrolls' 이벤트(bullish)는 SSR 시점에 sentiment='bullish',
      * summaryKo가 비어있지 않으므로 EconomicCalendarGrid의 DayDetailPanel이
-     * 배지('긍정') + summaryKo 텍스트를 모든 패널 DOM에 포함한다(hidden 포함).
+     * 배지('강세') + summaryKo 텍스트를 모든 패널 DOM에 포함한다(hidden 포함).
      *
      * DayDetailPanel은 isSelected에 무관하게 항상 렌더돼 SSR HTML에 존재한다.
      */
@@ -317,8 +317,10 @@ test.describe('economy calendar — SP-B/C/D feature coverage', () => {
         expect(res.status()).toBe(200);
         const html = await res.text();
 
-        // SENTIMENT_LABEL['bullish'] = '긍정'
-        expect(html).toContain('긍정');
+        // 캘린더 전용 시장 영향 문구(bullish = '강세')
+        expect(html).toContain(
+            koMessage('widgets.economy.EconomicCalendarGrid.sentimentBullish')
+        );
         // summaryKo 시드 텍스트
         expect(html).toContain(
             '비농업 고용이 예상치를 크게 상회해 노동시장 강세를 확인했습니다.'
@@ -428,9 +430,14 @@ test.describe('economy calendar — SP-B/C/D feature coverage', () => {
         // 클릭 후 패널 visible (hidden 속성 제거)
         await expect(nonfarmPanel).toBeVisible();
 
-        // 상세 패널에 sentiment 배지 '긍정' + summaryKo가 표시된다
+        // 상세 패널에 시장 영향 배지('강세') + summaryKo가 표시된다
         await expect(
-            nonfarmPanel.getByText('긍정', { exact: true })
+            nonfarmPanel.getByText(
+                koMessage(
+                    'widgets.economy.EconomicCalendarGrid.sentimentBullish'
+                ),
+                { exact: true }
+            )
         ).toBeVisible();
         await expect(
             nonfarmPanel.getByText(

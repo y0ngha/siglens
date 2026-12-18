@@ -2,7 +2,7 @@
 
 import type { CalendarImpact } from '@y0ngha/siglens-core';
 /**
- * 상세 패널의 이벤트 한 줄 — 시각·이름·값 줄·중요도 배지와 (분석이 있으면) 심리 배지·요약·해석.
+ * 상세 패널의 이벤트 한 줄 — 시각·이름·값 줄(발표됐으면 예상 대비 방향)·중요도 배지와 (분석이 있으면) 심리 배지·요약·해석.
  */
 import { useTranslations } from 'next-intl';
 import {
@@ -11,13 +11,15 @@ import {
 } from '@/entities/economy/model';
 import { useCurrentLocale } from '@/shared/i18n/LocaleContext';
 import { cn } from '@/shared/lib/cn';
-import {
-    SENTIMENT_CLASS,
-    SENTIMENT_LABEL_KEY,
-} from '@/shared/lib/sentimentDisplay';
+import { SENTIMENT_CLASS } from '@/shared/lib/sentimentDisplay';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import type { KstEvent } from '../../model/calendarTypes';
 import { displayEventLabel } from '../../utils/calendarLabels';
+import {
+    calendarSentimentLabel,
+    calendarSurprise,
+    surpriseLabel,
+} from '../../utils/calendarSurprise';
 import {
     buildValueParts,
     VALUE_PART_SEPARATOR,
@@ -41,7 +43,7 @@ interface DayEventItemProps {
 export function DayEventItem({ event, hidden, labels }: DayEventItemProps) {
     const t = useTranslations('widgets.economy');
     // extract.mjs의 동적 키 탐지는 "이 파일 안에서 번역자를 직접 호출하는 패턴"만 본다 —
-    // `SENTIMENT_LABEL_KEY[...]`를 그대로 `tLabel(...)`에 넣어야 `shared.enumLabel`이 이
+    // `IMPACT_LABEL_KEY[...]`를 그대로 `tLabel(...)`에 넣어야 `shared.enumLabel`이 이
     // 라우트의 클라이언트 번들에 실린다(sentimentDisplay.ts의 SENTIMENT_LABEL_KEY export 주석).
     const tLabel = useTranslations('shared.enumLabel');
     const locale = useCurrentLocale();
@@ -55,6 +57,8 @@ export function DayEventItem({ event, hidden, labels }: DayEventItemProps) {
         (key, values) => t(key, values),
         locale
     );
+    // 예상치가 있으면 값 줄도 비지 않으므로 따로 값 줄을 볼 필요가 없다.
+    const surprise = calendarSurprise(original.actual, original.estimate);
 
     return (
         <li hidden={hidden} className={cn(SURFACE_CARD, 'p-3')}>
@@ -74,6 +78,11 @@ export function DayEventItem({ event, hidden, labels }: DayEventItemProps) {
                     {valueParts.length > 0 && (
                         <p className="mt-0.5 text-xs text-secondary-400">
                             {valueParts.join(VALUE_PART_SEPARATOR)}
+                            {surprise !== null && (
+                                <span className="ml-1.5 rounded bg-secondary-700 px-1.5 py-0.5 font-medium text-secondary-200">
+                                    {surpriseLabel(surprise, key => t(key))}
+                                </span>
+                            )}
                         </p>
                     )}
                     {original.expectationHint !== undefined && (
@@ -99,7 +108,9 @@ export function DayEventItem({ event, hidden, labels }: DayEventItemProps) {
                             SENTIMENT_CLASS[original.sentiment]
                         )}
                     >
-                        {tLabel(SENTIMENT_LABEL_KEY[original.sentiment])}
+                        {calendarSentimentLabel(original.sentiment, key =>
+                            t(key)
+                        )}
                     </span>
                     <p className="text-sm text-secondary-200">{summary}</p>
                     {interpretation !== null && (
