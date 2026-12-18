@@ -5412,7 +5412,13 @@
                 "noVisibleEvents": "選択した重要度の予定はありません。",
                 "pastCollapse": "過去の予定を折りたたむ",
                 "pastExpand": "過去の予定を表示",
-                "previousPart": "前回 {v0}"
+                "previousPart": "前回 {v0}",
+                "sentimentBearish": "弱気",
+                "sentimentBullish": "強気",
+                "sentimentNeutral": "中立",
+                "surpriseAbove": "予想を上回る",
+                "surpriseBelow": "予想を下回る",
+                "surpriseInline": "予想通り"
             },
             "EconomicIndicatorGrid": {
                 "868089": "10年物利回りから2年物を引いた値です。マイナスになると\n                    長短金利が逆転したことになり、一般的に景気後退のシグナルと見なされます。",

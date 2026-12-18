@@ -52,7 +52,7 @@ describe('EconomicCalendarGrid analysis display', () => {
                 today="2026-06-20"
             />
         );
-        expect(screen.getByText('긍정')).toBeInTheDocument();
+        expect(screen.getByText('강세')).toBeInTheDocument();
         expect(
             screen.getByText('CPI가 예상을 상회했어요.')
         ).toBeInTheDocument();
@@ -101,9 +101,9 @@ describe('EconomicCalendarGrid analysis display', () => {
                 today="2026-06-20"
             />
         );
-        expect(screen.queryByText('긍정')).not.toBeInTheDocument();
+        expect(screen.queryByText('강세')).not.toBeInTheDocument();
         expect(screen.queryByText('중립')).not.toBeInTheDocument();
-        expect(screen.queryByText('부정')).not.toBeInTheDocument();
+        expect(screen.queryByText('약세')).not.toBeInTheDocument();
     });
 
     it('renders badge and summary but not interpretation when interpretationKo is null', () => {
@@ -121,7 +121,7 @@ describe('EconomicCalendarGrid analysis display', () => {
                 today="2026-06-20"
             />
         );
-        expect(screen.getByText('부정')).toBeInTheDocument();
+        expect(screen.getByText('약세')).toBeInTheDocument();
         expect(screen.getByText('요약입니다.')).toBeInTheDocument();
         // interpretation paragraph must be absent — this text only appears in the positive-test fixture
         expect(
@@ -141,7 +141,7 @@ describe('EconomicCalendarGrid analysis display', () => {
                 today="2026-06-20"
             />
         );
-        expect(screen.queryByText('부정')).not.toBeInTheDocument();
+        expect(screen.queryByText('약세')).not.toBeInTheDocument();
     });
 
     // C1 guard: empty summaryKo (pre-fix DB row) must NOT render a badge over blank content.
@@ -179,7 +179,42 @@ describe('EconomicCalendarGrid analysis display', () => {
                 today="2026-06-20"
             />
         );
-        expect(screen.queryByText('긍정')).not.toBeInTheDocument();
+        expect(screen.queryByText('강세')).not.toBeInTheDocument();
+    });
+
+    it('발표된 지표는 값 줄 옆에 예상 대비 방향을 보인다', () => {
+        render(
+            <EconomicCalendarGrid
+                country="US"
+                events={[
+                    ev({ actual: 0.4, estimate: 0.3 }),
+                    ev({
+                        event: 'Retail Sales MoM',
+                        actual: 0.1,
+                        estimate: 0.3,
+                    }),
+                    ev({ event: 'PPI MoM', actual: 0.3, estimate: 0.3 }),
+                ]}
+                today="2026-06-20"
+            />
+        );
+        expect(screen.getByText('예상 상회')).toBeInTheDocument();
+        expect(screen.getByText('예상 하회')).toBeInTheDocument();
+        expect(screen.getByText('예상 부합')).toBeInTheDocument();
+    });
+
+    it('발표 전이거나 예상치가 없으면 방향을 보이지 않는다', () => {
+        render(
+            <EconomicCalendarGrid
+                country="US"
+                events={[
+                    ev({ actual: null }),
+                    ev({ event: 'Fed Speech', estimate: null }),
+                ]}
+                today="2026-06-20"
+            />
+        );
+        expect(screen.queryByText(/^예상 (상회|하회|부합)$/)).toBeNull();
     });
 });
 

@@ -199,6 +199,35 @@ describe('MarketArticlePage - 본문', () => {
         ).not.toBeInTheDocument();
     });
 
+    it('발표된 지표에는 예상 대비 방향과, 분석이 있으면 강세·약세를 붙인다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshot({
+                    releasedToday: [
+                        { ...FIXTURE_ECONOMIC_ROW, sentiment: 'bearish' },
+                        {
+                            ...FIXTURE_ECONOMIC_ROW,
+                            event: 'Retail Sales MoM',
+                            nameKo: '소매판매(전월 대비)',
+                            actual: 0.1,
+                            estimate: 0.3,
+                        },
+                    ],
+                })
+            )
+        );
+
+        const released = screen.getByRole('table', { name: t.releasedCaption });
+        expect(within(released).getByText('예상 상회')).toBeInTheDocument();
+        expect(within(released).getByText('약세')).toBeInTheDocument();
+        expect(within(released).getByText('예상 하회')).toBeInTheDocument();
+        // 분석이 없는 줄(소매판매)에는 강세·약세 표시가 없다.
+        expect(
+            within(released).getAllByText(/^(강세|중립|약세)$/)
+        ).toHaveLength(1);
+    });
+
     it('다음 거래일 일정은 실적과 배당락 표를 종목 링크와 함께 그린다', async () => {
         await renderPage();
 

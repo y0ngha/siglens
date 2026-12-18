@@ -5412,7 +5412,13 @@
                 "noVisibleEvents": "所选重要度下没有事件。",
                 "pastCollapse": "收起过往日程",
                 "pastExpand": "查看过往日程",
-                "previousPart": "前值 {v0}"
+                "previousPart": "前值 {v0}",
+                "sentimentBearish": "利空",
+                "sentimentBullish": "利多",
+                "sentimentNeutral": "中性",
+                "surpriseAbove": "高于预期",
+                "surpriseBelow": "低于预期",
+                "surpriseInline": "符合预期"
             },
             "EconomicIndicatorGrid": {
                 "868089": "10年期收益率减去2年期收益率的值。如果为负，则表示长短期利率倒挂，通常被视为经济衰退的信号。",

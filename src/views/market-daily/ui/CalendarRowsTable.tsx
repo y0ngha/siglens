@@ -5,8 +5,17 @@ import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { cn } from '@/shared/lib/cn';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
 import { koreanizeWeekLabel } from '@/shared/lib/koreanWeekLabel';
+import {
+    isNewsSentiment,
+    SENTIMENT_CLASS,
+} from '@/shared/lib/sentimentDisplay';
 import type { CalendarGridEvent } from '@/widgets/economy/model/calendarTypes';
 import { displayEventLabel } from '@/widgets/economy/utils/calendarLabels';
+import {
+    calendarSentimentLabel,
+    calendarSurprise,
+    surpriseLabel,
+} from '@/widgets/economy/utils/calendarSurprise';
 import {
     buildValueParts,
     VALUE_PART_SEPARATOR,
@@ -21,6 +30,7 @@ interface CalendarRowsTableProps {
 }
 
 const CELL = 'px-3 py-2.5 align-top';
+const CHIP = 'inline-block rounded px-1.5 py-0.5 text-xs font-medium';
 
 function impactOf(value: string): CalendarImpact | null {
     return value === 'High' || value === 'Medium' || value === 'Low'
@@ -44,6 +54,9 @@ function toGridEvent(row: CalendarRow): CalendarGridEvent {
 /**
  * 경제지표 표. 값 줄(예상, 이전, 실제)과 이름 해석, 중요도 이름은 경제 캘린더(`/economy`)와 **같은 함수**를 쓴다 —
  * 같은 지표가 두 화면에서 다른 문구로 보이지 않게 한다(`widgets/economy/utils`).
+ *
+ * 발표된 줄은 값 아래에 예상 대비 방향(상회·하회·부합)과, 분석이 있으면 강세·약세를 붙인다. 방향과 강세·약세는
+ * 따로다 — 실업률처럼 낮게 나와야 좋은 지표가 있어서, 시장 쪽 해석은 AI 분석(`sentiment`)에만 맡긴다.
  *
  * 글 본문은 항상 한국어라 번역자는 기본 로케일로 고정한다. 한 줄이 비면 호출부가 이 표를 그리지 않는다.
  */
@@ -122,6 +135,13 @@ export async function CalendarRowsTable({
                             (key, values) => tEconomy(key, values),
                             DEFAULT_LOCALE
                         );
+                        const surprise =
+                            valueParts.length > 0
+                                ? calendarSurprise(row.actual, row.estimate)
+                                : null;
+                        const sentiment = isNewsSentiment(row.sentiment)
+                            ? row.sentiment
+                            : null;
                         return (
                             <tr
                                 key={`${row.date}-${row.event}`}
@@ -166,6 +186,39 @@ export async function CalendarRowsTable({
                                     {valueParts.length === 0
                                         ? '-'
                                         : valueParts.join(VALUE_PART_SEPARATOR)}
+                                    {(surprise !== null ||
+                                        sentiment !== null) && (
+                                        <span className="mt-1 flex flex-wrap gap-1">
+                                            {surprise !== null && (
+                                                <span
+                                                    className={cn(
+                                                        CHIP,
+                                                        'bg-secondary-700 text-secondary-200'
+                                                    )}
+                                                >
+                                                    {surpriseLabel(
+                                                        surprise,
+                                                        key => tEconomy(key)
+                                                    )}
+                                                </span>
+                                            )}
+                                            {sentiment !== null && (
+                                                <span
+                                                    className={cn(
+                                                        CHIP,
+                                                        SENTIMENT_CLASS[
+                                                            sentiment
+                                                        ]
+                                                    )}
+                                                >
+                                                    {calendarSentimentLabel(
+                                                        sentiment,
+                                                        key => tEconomy(key)
+                                                    )}
+                                                </span>
+                                            )}
+                                        </span>
+                                    )}
                                 </td>
                                 <td className={cn(CELL, 'text-secondary-200')}>
                                     {impact === null
