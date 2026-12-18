@@ -69,6 +69,7 @@ vi.mock('next/script', () => ({
 }));
 
 const t = ko.views['market-daily'];
+const calendarCopy = ko.widgets.economy.EconomicCalendarGrid;
 const tx = ko.widgets['market-expectations'];
 
 async function renderPage(
@@ -197,6 +198,56 @@ describe('MarketArticlePage - 본문', () => {
         expect(
             screen.queryByRole('heading', { name: t.treasuryHeading })
         ).not.toBeInTheDocument();
+    });
+
+    it('발표된 지표에는 예상 대비 방향과, 분석이 있으면 강세·약세를 붙인다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshot({
+                    releasedToday: [
+                        { ...FIXTURE_ECONOMIC_ROW, sentiment: 'bearish' },
+                        {
+                            ...FIXTURE_ECONOMIC_ROW,
+                            event: 'Retail Sales MoM',
+                            nameKo: '소매판매(전월 대비)',
+                            actual: 0.1,
+                            estimate: 0.3,
+                        },
+                        {
+                            ...FIXTURE_ECONOMIC_ROW,
+                            event: 'Fed Chair Speech',
+                            nameKo: '연준 의장 연설',
+                            estimate: null,
+                            sentiment: 'bullish',
+                        },
+                    ],
+                })
+            )
+        );
+
+        const released = screen.getByRole('table', { name: t.releasedCaption });
+        expect(
+            within(released).getByText(calendarCopy.surpriseAbove)
+        ).toBeInTheDocument();
+        expect(
+            within(released).getByText(calendarCopy.sentimentBearish)
+        ).toBeInTheDocument();
+        expect(
+            within(released).getByText(calendarCopy.surpriseBelow)
+        ).toBeInTheDocument();
+        // 예상치가 없는 줄(연준 의장 연설)도 분석이 있으면 강세·약세는 붙는다.
+        expect(
+            within(released).getByText(calendarCopy.sentimentBullish)
+        ).toBeInTheDocument();
+        // 분석이 없는 줄(소매판매)에는 강세·약세 표시가 없다.
+        expect(
+            within(released).getAllByText(
+                new RegExp(
+                    `^(${calendarCopy.sentimentBullish}|${calendarCopy.sentimentNeutral}|${calendarCopy.sentimentBearish})$`
+                )
+            )
+        ).toHaveLength(2);
     });
 
     it('다음 거래일 일정은 실적과 배당락 표를 종목 링크와 함께 그린다', async () => {

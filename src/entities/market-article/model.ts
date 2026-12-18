@@ -1,4 +1,7 @@
-import type { ExpectationReflection } from '@y0ngha/siglens-core';
+import type {
+    ExpectationReflection,
+    NewsSentiment,
+} from '@y0ngha/siglens-core';
 // 한국 잠정 실적은 `kr-earnings`가 모으고 글 스냅샷이 그 모양 그대로 저장한다(미국 실적의 `market-calendar/model`과 같은 관계).
 import type { KrProvisionalEarning } from '@/entities/kr-earnings/model';
 import type {
@@ -54,6 +57,11 @@ export interface CalendarRow {
     previous: number | null;
     unit: string | null;
     interpretationKo: string | null;
+    /**
+     * 발표 뒤 AI 분석이 매긴 시장 영향(강세·중립·약세). 분석 전이거나 이 필드가 생기기 전 스냅샷이면 필드가 없다.
+     * 저장 JSON에서 읽으므로 화면은 `isNewsSentiment`로 한 번 더 거른다.
+     */
+    sentiment?: NewsSentiment;
 }
 
 export interface SnapshotTreasury {

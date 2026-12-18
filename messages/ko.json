@@ -5640,7 +5640,13 @@
                 "noVisibleEvents": "선택한 중요도의 일정이 없어요.",
                 "pastCollapse": "지난 일정 접기",
                 "pastExpand": "지난 일정 보기",
-                "previousPart": "이전 {v0}"
+                "previousPart": "이전 {v0}",
+                "sentimentBearish": "약세",
+                "sentimentBullish": "강세",
+                "sentimentNeutral": "중립",
+                "surpriseAbove": "예상 상회",
+                "surpriseBelow": "예상 하회",
+                "surpriseInline": "예상 부합"
             },
             "EconomicIndicatorGrid": {
                 "868089": "10년물 수익률에서 2년물을 뺀 값이에요. 마이너스가 되면\n                    장단기 금리가 뒤집힌 것으로, 흔히 경기침체 신호로 봐요.",
