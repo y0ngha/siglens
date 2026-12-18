@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { QuoteRow } from '../model';
 import { usablePrice, vixTermShape } from '../lib/volatilityTerm';
+import type { QuoteRow } from '../model';
 
 function row(symbol: string, price: number): QuoteRow {
     return { symbol, nameKo: symbol, price, changePct: 0, asOf: null };

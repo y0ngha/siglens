@@ -256,15 +256,13 @@ function selectPremarketMovers(
             (a, b) => Math.abs(b.quote.changePct) - Math.abs(a.quote.changePct)
         )
         .slice(0, PREMARKET_MOVER_LIMIT)
-        .map(
-            ({ candidate, quote }): QuoteRow => ({
-                symbol: candidate.symbol,
-                nameKo: candidate.nameKo,
-                price: roundTo2Decimals(quote.price),
-                changePct: roundTo2Decimals(quote.changePct),
-                asOf: quote.tradedAt,
-            })
-        );
+        .map(({ candidate, quote }): QuoteRow => ({
+            symbol: candidate.symbol,
+            nameKo: candidate.nameKo,
+            price: roundTo2Decimals(quote.price),
+            changePct: roundTo2Decimals(quote.changePct),
+            asOf: quote.tradedAt,
+        }));
     return { movers, read: usable.length > 0 };
 }
 

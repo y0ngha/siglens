@@ -36,7 +36,10 @@ import { closeAskQuestions } from './lib/buildAskQuestions';
 import { buildExpectationRows } from './lib/buildExpectationRows';
 import { optionExpiryNote } from './lib/optionExpiryNote';
 import { referencedSources } from './lib/referencedSources';
-import { volatilityTermTable } from './lib/volatilityTermTable';
+import {
+    volatilityTermShapeNote,
+    volatilityTermTable,
+} from './lib/volatilityTermTable';
 import { ArticleSection as Section } from './ui/ArticleSection';
 import { ArticleSiblingNav } from './ui/ArticleSiblingNav';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
@@ -121,14 +124,11 @@ export async function MarketArticlePage({
         snapshot.schemaVersion === 3 ? snapshot.volatilityTerm : undefined,
         t('vixTerm30dName')
     );
-    const vixShapeText =
-        vixTerm === null || vixTerm.shape === null
-            ? null
-            : {
-                  contango: t('vixTermContango'),
-                  backwardation: t('vixTermBackwardation'),
-                  flat: t('vixTermFlat'),
-              }[vixTerm.shape];
+    const vixShapeText = volatilityTermShapeNote(vixTerm, {
+        contango: t('vixTermContango'),
+        backwardation: t('vixTermBackwardation'),
+        flat: t('vixTermFlat'),
+    });
     const sources = referencedSources(narrative, article.sources);
     // 시장 기대는 v3부터 있다. v1·v2 글과 못 모은 글(`null`)은 이 구역이 없다.
     const expectations =

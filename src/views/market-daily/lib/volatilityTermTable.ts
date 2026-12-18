@@ -38,3 +38,14 @@ export function volatilityTermTable(
         shape: vix === null || vix3m === null ? null : vixTermShape(vix, vix3m),
     };
 }
+
+/** 모양별 문장. 호출부가 `t('vixTermContango')`처럼 키를 글자 그대로 불러 넘긴다(추출 스크립트가 키를 찾게). */
+export type VixTermShapeTexts = Readonly<Record<VixTermShape, string>>;
+
+/** 표의 모양 → 문장. 표가 없거나 모양을 못 가렸으면 `null`이라 문장을 그리지 않는다. */
+export function volatilityTermShapeNote(
+    table: VolatilityTermTable | null,
+    texts: VixTermShapeTexts
+): string | null {
+    return table === null || table.shape === null ? null : texts[table.shape];
+}
