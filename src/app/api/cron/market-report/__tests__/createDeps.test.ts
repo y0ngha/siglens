@@ -200,11 +200,20 @@ describe('createMarketReportDeps', () => {
         expect(mocks.getQuote).toHaveBeenCalledWith('GCUSD');
     });
 
-    it('대형주 등락은 마감 시각 이후 체결된 시세만 싣고, 던진 종목은 그 행만 뺀다', async () => {
+    it('대형주 등락은 마감 시각 이후 체결됐거나 체결 시각을 모르는 시세만 싣고, 던진 종목은 그 행만 뺀다', async () => {
         const closeSec = COLLECT_INPUT.closeAtMs / 1000;
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         mocks.getQuote.mockImplementation(async (symbol: string) => {
             if (symbol === 'NVDA') throw new Error('timeout');
+            if (symbol === 'AMZN') {
+                // 체결 시각이 없는 시세는 싣는다(한국 쪽은 반대로 뺀다).
+                return {
+                    symbol,
+                    name: symbol,
+                    price: 230.1,
+                    changesPercentage: -0.4,
+                };
+            }
             if (symbol !== 'AAPL' && symbol !== 'MSFT') return null;
             return {
                 symbol,
@@ -219,7 +228,7 @@ describe('createMarketReportDeps', () => {
 
         const rows: QuoteRow[] | undefined = await deps?.getStockMoves?.();
 
-        expect(rows?.map(row => row.symbol)).toEqual(['AAPL']);
+        expect(rows?.map(row => row.symbol)).toEqual(['AAPL', 'AMZN']);
         expect(mocks.getQuote).toHaveBeenCalledWith('NVDA');
         warn.mockRestore();
         mocks.getQuote.mockReset();
