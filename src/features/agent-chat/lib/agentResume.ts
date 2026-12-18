@@ -66,7 +66,7 @@ export interface GuestRestorePlan {
 }
 
 /** 서버 시계와 브라우저 시계의 어긋남을 감안한 여유. */
-const CLOCK_SKEW_MS = 60_000;
+const BROWSER_SERVER_CLOCK_SKEW_MS = 60_000;
 
 /**
  * 저장된 대화(`views`)와 브라우저 항목으로 복원 방법을 정한다. 질문은 턴이 끝날 때 저장되므로, 같은 글의 질문이 보낸
@@ -84,7 +84,8 @@ export function guestRestorePlan(
             v =>
                 v.role === 'user' &&
                 v.content === pending.question &&
-                Date.parse(v.createdAt) >= pending.since - CLOCK_SKEW_MS
+                Date.parse(v.createdAt) >=
+                    pending.since - BROWSER_SERVER_CLOCK_SKEW_MS
         );
     const waiting =
         pending !== undefined &&

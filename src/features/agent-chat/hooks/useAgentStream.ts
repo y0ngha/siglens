@@ -97,13 +97,22 @@ const DRAFT_RESTORING_ERRORS: ReadonlySet<AgentClientErrorCode> = new Set([
 ]);
 
 /** 앱 서버(턴 시작 시각)와 DB(저장 시각) 시계의 어긋남 여유(ms). */
-const CLOCK_SKEW_MS = 1_000;
+const SERVER_DB_CLOCK_SKEW_MS = 1_000;
 
-/** 사용자가 누른 중지를 서버에 남긴다 — 연결이 끊겨도 턴은 서버에서 계속 돌기 때문이다. 실패는 삼킨다. */
-function requestServerStop(): void {
+/**
+ * 사용자가 누른 중지를 서버에 남긴다 — 연결이 끊겨도 턴은 서버에서 계속 돌기 때문이다. 그 턴의 `meta.startedAt`을
+ * 알면 함께 보내 그 턴만 멈추게 한다(중지가 늦게 닿아도 바로 다음에 보낸 턴은 멈추지 않는다). 실패는 삼킨다.
+ */
+function requestServerStop(startedAt: number | null): void {
     void fetch('/api/ai/chat/stream/stop', {
         method: 'POST',
         keepalive: true,
+        ...(startedAt !== null
+            ? {
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ startedAt }),
+              }
+            : {}),
     }).catch(() => {});
 }
 
@@ -280,7 +289,8 @@ export function useAgentStream(
                         resumingRef.current = true;
                         resumeSinceRef.current = Date.now();
                         // 앞 턴의 답은 이 턴 시작보다 한참 전에 저장됐다. 앱 서버와 DB 시계의 작은 어긋남만 감안한다.
-                        resumeBaselineRef.current = startedAt - CLOCK_SKEW_MS;
+                        resumeBaselineRef.current =
+                            startedAt - SERVER_DB_CLOCK_SKEW_MS;
                     }
                     return canResume;
                 },
@@ -461,7 +471,7 @@ export function useAgentStream(
     const stop = useCallback((): void => {
         const current = statusRef.current;
         if (current === 'streaming' || current === 'resuming')
-            requestServerStop();
+            requestServerStop(turnStartedAtRef.current);
         controllerRef.current?.abort();
         if (current === 'resuming') finishResume(null);
     }, [finishResume]);
@@ -499,17 +509,15 @@ export function useAgentStream(
                 return;
             }
             inFlight = true;
-            try {
-                const saved = await loadSaved();
-                if (
-                    !cancelled &&
-                    saved !== null &&
-                    isResumeSettled(saved, resumeBaselineRef.current)
-                )
-                    finishResume(saved);
-            } finally {
-                inFlight = false;
-            }
+            // 읽기 실패(전송 오류)는 다음 주기에 다시 본다.
+            const saved = await loadSaved().catch(() => null);
+            inFlight = false;
+            if (
+                !cancelled &&
+                saved !== null &&
+                isResumeSettled(saved, resumeBaselineRef.current)
+            )
+                finishResume(saved);
         };
         void check();
         const timer = setInterval(() => void check(), AGENT_RESUME_POLL_MS);

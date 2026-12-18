@@ -257,7 +257,7 @@ export async function POST(request: Request): Promise<Response> {
             await releaseOnce();
             return json(prepared.status, { error: prepared.error });
         }
-        // 이 시각 뒤에 남은 중지 표시만 이 턴을 멈춘다(앞 턴의 중지가 새 턴을 멈추지 않게).
+        // 턴의 서버 시작 시각 — `meta.startedAt`으로 나가고, 중지 표시가 이 턴을 가리키는지 가르는 기준이다.
         const turnStartedAt = Date.now();
         const stream = agentTurnStream({
             turn: prepared,
@@ -270,6 +270,7 @@ export async function POST(request: Request): Promise<Response> {
             release: releaseOnce,
             slot,
             queuedMs,
+            startedAt: turnStartedAt,
             stopRequested: () => isTurnStopRequested(subject, turnStartedAt),
         });
         return new Response(stream, { headers: SSE_HEADERS });

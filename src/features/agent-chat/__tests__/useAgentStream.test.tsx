@@ -1558,6 +1558,13 @@ describe('useAgentStream 답변 이어 받기', () => {
                 String(url).endsWith('/stop')
             )?.[1]
         ).toMatchObject({ method: 'POST', keepalive: true });
+        // 그 턴의 meta.startedAt을 실어 그 턴만 멈추게 한다.
+        const stopInit = fetchSpy.mock.calls.find(([url]) =>
+            String(url).endsWith('/stop')
+        )?.[1];
+        expect(JSON.parse(String(stopInit?.body))).toEqual({
+            startedAt: expect.any(Number),
+        });
     });
 
     it('쓰는 중에 중지하면 서버에 중지를 남긴다', async () => {
@@ -1606,9 +1613,10 @@ describe('useAgentStream 답변 이어 받기', () => {
                 initialMessages: [view(1, 'user', 'x')],
             })
         );
-        await new Promise(resolve => setTimeout(resolve, 0));
+        // 마운트 effect는 renderHook의 act 안에서 이미 돌았다.
         expect(result.current.status).toBe('idle');
         expect(result.current.messages).toHaveLength(1);
+        expect(getConversationAction).not.toHaveBeenCalled();
     });
 });
 

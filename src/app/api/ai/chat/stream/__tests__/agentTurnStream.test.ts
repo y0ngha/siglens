@@ -144,6 +144,7 @@ const start = (
         slot: recordingSlot().slot,
         queuedMs: 0,
         stopRequested: async () => false,
+        startedAt: Date.now(),
         ...overrides,
     });
     return { stream, release };

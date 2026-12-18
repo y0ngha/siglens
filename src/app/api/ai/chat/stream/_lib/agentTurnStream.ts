@@ -122,6 +122,8 @@ export interface AgentTurnStreamParams {
      * 동안은 중지 버튼이 곧 연결 끊기라 그 전에 물을 일이 없다.
      */
     stopRequested: () => Promise<boolean>;
+    /** 턴의 서버 시작 시각(ms). `meta.startedAt`으로 나가며 중지 표시가 이 턴을 가리키는지 가르는 값과 같다. */
+    startedAt: number;
 }
 
 /**
@@ -192,6 +194,7 @@ export function agentTurnStream({
     slot,
     queuedMs,
     stopRequested,
+    startedAt,
 }: AgentTurnStreamParams): ReadableStream<Uint8Array> {
     const {
         repo,
@@ -263,7 +266,7 @@ export function agentTurnStream({
             model: AGENT_MODEL,
             // 서버 시계의 턴 시작 시각(ms). 연결이 끊긴 클라이언트가 저장본에서 이 턴의 답(이 시각 뒤에 저장된 행)과
             // 앞 턴의 답을 가르는 기준이다 — 저장 시각도 서버 시계라 브라우저 시계 어긋남을 타지 않는다.
-            startedAt: Date.now(),
+            startedAt,
             ...(title !== undefined ? { title } : {}),
             ...(guestLogKey !== null
                 ? { guestConversationKey: guestLogKey }

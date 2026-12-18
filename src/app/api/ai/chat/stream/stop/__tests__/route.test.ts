@@ -20,10 +20,11 @@ import { guestSubject } from '@/shared/lib/guestSubject';
 
 const ORIGIN = new URL(AI_SITE_URL).origin;
 
-const post = (origin: string | null = ORIGIN): Request =>
+const post = (origin: string | null = ORIGIN, body?: string): Request =>
     new Request(`${ORIGIN}/api/ai/chat/stream/stop`, {
         method: 'POST',
         headers: origin === null ? {} : { Origin: origin },
+        ...(body !== undefined ? { body } : {}),
     });
 
 describe('POST /api/ai/chat/stream/stop', () => {
@@ -38,20 +39,34 @@ describe('POST /api/ai/chat/stream/stop', () => {
         m.user.mockResolvedValue({ id: 'u1' });
         const res = await POST(post());
         expect(res.status).toBe(204);
-        expect(m.requestTurnStop).toHaveBeenCalledWith(
-            'u1',
-            expect.any(Number)
-        );
+        expect(m.requestTurnStop).toHaveBeenCalledWith('u1', {
+            now: expect.any(Number),
+        });
+    });
+
+    it('본문에 턴 시작 시각이 있으면 그 턴만 가리키고, 형식이 틀리면 요청 시각으로 남긴다', async () => {
+        m.user.mockResolvedValue({ id: 'u1' });
+        await POST(post(ORIGIN, JSON.stringify({ startedAt: 1_500 })));
+        expect(m.requestTurnStop).toHaveBeenLastCalledWith('u1', {
+            turnStartedAt: 1_500,
+        });
+        await POST(post(ORIGIN, JSON.stringify({ startedAt: '1500' })));
+        expect(m.requestTurnStop).toHaveBeenLastCalledWith('u1', {
+            now: expect.any(Number),
+        });
+        await POST(post(ORIGIN, '{broken'));
+        expect(m.requestTurnStop).toHaveBeenLastCalledWith('u1', {
+            now: expect.any(Number),
+        });
     });
 
     it('비회원은 쿠키 주체로 중지를 남긴다', async () => {
         m.guestId.mockResolvedValue('g1');
         const res = await POST(post());
         expect(res.status).toBe(204);
-        expect(m.requestTurnStop).toHaveBeenCalledWith(
-            guestSubject('g1'),
-            expect.any(Number)
-        );
+        expect(m.requestTurnStop).toHaveBeenCalledWith(guestSubject('g1'), {
+            now: expect.any(Number),
+        });
     });
 
     it('쿠키도 세션도 없으면 401, 다른 출처나 봇은 403 — 어느 쪽도 중지를 남기지 않는다', async () => {
