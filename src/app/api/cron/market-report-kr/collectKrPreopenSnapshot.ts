@@ -32,7 +32,7 @@ import {
 } from '../market-report/collectUsCloseSnapshot';
 import { KR_FX_NAME, KR_FX_SYMBOL } from './collectKrCloseSnapshot';
 import { toInvestorFlowRows, toPreopenFuturesRows } from './krMarketExtras';
-import { previousKrTradingDate } from './krTradingDays';
+import { krOptionExpiryField, previousKrTradingDate } from './krTradingDays';
 
 /** 전 거래일 마감(15:30 KST)의 하루 안 오프셋. 뉴스 창의 시작이다. */
 const KRX_CLOSE_MS_OFFSET = 15 * MS_PER_HOUR + 30 * MS_PER_MINUTE;
@@ -241,6 +241,7 @@ export async function collectKrPreopenSnapshot(
         today: {
             date: input.sessionDate,
             economic: todayRaw.map(event => toCalendarRow(event, labels)),
+            ...krOptionExpiryField(input.sessionDate),
         },
         previousClose: previousResult.value,
         news: sources,

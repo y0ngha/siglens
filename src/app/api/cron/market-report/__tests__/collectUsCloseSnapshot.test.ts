@@ -1651,3 +1651,70 @@ describe('collectUsCloseSnapshot: 대형주 등락', () => {
         error.mockRestore();
     });
 });
+
+describe('collectUsCloseSnapshot: VIX 기간구조·옵션 만기', () => {
+    const TERM_ROW = {
+        symbol: '^VIX9D',
+        nameKo: 'VIX 9D',
+        price: 13.2,
+        changePct: -2.1,
+        asOf: '2026-12-09T21:15:00.000Z',
+    };
+    const TERM = [TERM_ROW, { ...TERM_ROW, symbol: '^VIX3M', price: 17.4 }];
+    const v3 = (
+        snapshot: Awaited<ReturnType<typeof collectUsCloseSnapshot>>
+    ) => (snapshot.schemaVersion === 3 ? snapshot : null);
+
+    it('두 줄을 다 읽으면 싣고 수집 시각으로 부른다', async () => {
+        const getVolatilityTerm = vi.fn().mockResolvedValue(TERM);
+
+        const snapshot = v3(
+            await collectUsCloseSnapshot(INPUT, makeDeps({ getVolatilityTerm }))
+        );
+
+        expect({
+            term: snapshot?.volatilityTerm,
+            missing: snapshot?.missing,
+            calls: getVolatilityTerm.mock.calls,
+        }).toEqual({ term: TERM, missing: [], calls: [[INPUT.now]] });
+    });
+
+    it('한 줄만 읽으면 그 줄을 싣고 missing에 한 번 적는다', async () => {
+        const snapshot = v3(
+            await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    getVolatilityTerm: vi.fn().mockResolvedValue([TERM_ROW]),
+                })
+            )
+        );
+
+        expect(snapshot?.volatilityTerm).toEqual([TERM_ROW]);
+        expect(snapshot?.missing).toEqual(['volatilityTerm']);
+    });
+
+    it('읽기가 던지면 필드 없이 missing에 한 번만 적는다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        const snapshot = v3(
+            await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    getVolatilityTerm: vi
+                        .fn()
+                        .mockRejectedValue(new Error('yahoo')),
+                })
+            )
+        );
+
+        expect(snapshot !== null && 'volatilityTerm' in snapshot).toBe(false);
+        expect(snapshot?.missing).toEqual(['volatilityTerm']);
+        error.mockRestore();
+    });
+
+    it('다음 거래일이 만기일이 아니면 일정에 만기 필드가 없다', async () => {
+        const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
+
+        expect('optionExpiry' in snapshot.nextSession).toBe(false);
+    });
+});

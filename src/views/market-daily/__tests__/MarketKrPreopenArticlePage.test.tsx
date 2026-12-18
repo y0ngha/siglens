@@ -619,3 +619,19 @@ describe('MarketKrPreopenArticlePage - 표만 있는 글(data_only)', () => {
         ).not.toBeInTheDocument();
     });
 });
+
+describe('MarketKrPreopenArticlePage - 코스피200 옵션 만기', () => {
+    it('오늘이 월물 만기일이면 일정 구역에 만기 안내를 그린다', async () => {
+        const base = buildKrPreopenSnapshot();
+        await renderPage(
+            krPreopenArticleRecord(
+                {},
+                buildKrPreopenSnapshot({
+                    today: { ...base.today, optionExpiry: 'monthly' },
+                })
+            )
+        );
+
+        expect(screen.getByText(t.optionExpiryKrMonthly)).toBeInTheDocument();
+    });
+});

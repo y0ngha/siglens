@@ -5612,5 +5612,15 @@
     "features.mail-alert.loginLink": "3ddd853b1371",
     "features.mail-alert.panelTitleFearGreedUsKr": "ffaff76cd31f",
     "features.mail-alert.panelTitleFearGreedMarket": "b45139a985f4",
-    "features.mail-alert.panelIntroFearGreedMarket": "119839aa7f69"
+    "features.mail-alert.panelIntroFearGreedMarket": "119839aa7f69",
+    "views.market-daily.optionExpiryUsMonthly": "c82dc60c35b0",
+    "views.market-daily.optionExpiryUsQuarterly": "2191d61a421b",
+    "views.market-daily.optionExpiryKrMonthly": "f15c2625ccca",
+    "views.market-daily.optionExpiryKrQuarterly": "f948ed867177",
+    "views.market-daily.vixTermHeading": "becc19cb6ead",
+    "views.market-daily.vixTermCaption": "a09627d8c69b",
+    "views.market-daily.vixTerm30dName": "3bde901c2ed4",
+    "views.market-daily.vixTermContango": "ffd0e935bcae",
+    "views.market-daily.vixTermBackwardation": "a46fa00c125c",
+    "views.market-daily.vixTermFlat": "e5ab3894e859"
 }

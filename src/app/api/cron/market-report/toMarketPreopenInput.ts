@@ -15,6 +15,7 @@ import {
     formatLevel,
     formatMoney,
     formatSignedPct,
+    optionExpiryItems,
     recapWithSessionDate,
 } from './toMarketWrapInput';
 import { toWrapActiveIssues } from './toWrapActiveIssues';
@@ -118,9 +119,12 @@ export function toMarketPreopenInput(
               }),
         today: {
             dateLabel: dateLabelOf(today.date),
-            economic: today.economic.map(row =>
-                todayEconomicItem(row, snapshot.sessionDate)
-            ),
+            economic: [
+                ...today.economic.map(row =>
+                    todayEconomicItem(row, snapshot.sessionDate)
+                ),
+                ...optionExpiryItems('us', today.optionExpiry),
+            ],
             earnings: today.earnings.flatMap(item =>
                 item.timing === 'bmo'
                     ? [

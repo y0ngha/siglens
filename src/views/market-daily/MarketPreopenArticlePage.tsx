@@ -32,10 +32,12 @@ import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { preopenAskQuestions } from './lib/buildAskQuestions';
 import { buildExpectationRows } from './lib/buildExpectationRows';
+import { optionExpiryNote } from './lib/optionExpiryNote';
 import { referencedSources } from './lib/referencedSources';
 import { ArticleSection as Section } from './ui/ArticleSection';
 import { ArticleSiblingNav } from './ui/ArticleSiblingNav';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
+import { OptionExpiryNote } from './ui/OptionExpiryNote';
 import {
     RelatedGuidesSection,
     type RelatedGuideLink,
@@ -84,7 +86,12 @@ export async function MarketPreopenArticlePage({
     const premarketMovers = snapshot.premarketMovers ?? [];
     const hasCorporate =
         today.earnings.length > 0 || today.exDividends.length > 0;
-    const hasSchedule = today.economic.length > 0 || hasCorporate;
+    const expiryNote = optionExpiryNote(today.optionExpiry, {
+        monthly: t('optionExpiryUsMonthly'),
+        quarterly: t('optionExpiryUsQuarterly'),
+    });
+    const hasSchedule =
+        today.economic.length > 0 || hasCorporate || expiryNote !== null;
     const sources = referencedSources(narrative, article.sources);
     const expectationRows: readonly ExpectationsTableRow[] =
         expectations === null
@@ -231,6 +238,7 @@ export async function MarketPreopenArticlePage({
                             <p className="mb-4 text-sm text-secondary-300">
                                 {t('todayIntro', { date: sessionLabel })}
                             </p>
+                            <OptionExpiryNote text={expiryNote} />
                             {today.economic.length > 0 && (
                                 <Fragment>
                                     <h3 className="mb-1 text-sm font-medium text-secondary-200">

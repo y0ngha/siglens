@@ -660,3 +660,26 @@ describe('MarketKrArticlePage - 표만 있는 글(data_only)', () => {
         ).not.toBeInTheDocument();
     });
 });
+
+describe('MarketKrArticlePage - 코스피200 옵션 만기', () => {
+    it('다음 거래일이 동시 만기일이면 경제지표가 없어도 만기 안내를 그린다', async () => {
+        const base = buildKrCloseSnapshot();
+        await renderPage(
+            krCloseArticleRecord(
+                {},
+                buildKrCloseSnapshot({
+                    nextSession: {
+                        ...base.nextSession,
+                        economic: [],
+                        optionExpiry: 'quarterly',
+                    },
+                })
+            )
+        );
+
+        expect(screen.getByText(t.optionExpiryKrQuarterly)).toBeInTheDocument();
+        expect(
+            screen.queryByRole('heading', { name: t.nextEconomicHeading })
+        ).not.toBeInTheDocument();
+    });
+});

@@ -36,6 +36,7 @@ import {
     toCalendarRow,
     toSources,
 } from './collectUsCloseSnapshot';
+import { usOptionExpiryField } from './optionExpiry';
 
 /**
  * 장 시작 전 글이 싣는 지수 선물. 순서가 표 순서다. `macro_snapshots`에는 `ES=F`·`NQ=F`만 있고 `YM=F`·`RTY=F`가 없어,
@@ -491,6 +492,7 @@ export async function collectUsPreopenSnapshot(
             economic: todayRaw.map(event => toCalendarRow(event, labels)),
             earnings,
             exDividends: scheduleResult.exDividends ?? [],
+            ...usOptionExpiryField(input.sessionDate),
         },
         previousClose,
         expectations,

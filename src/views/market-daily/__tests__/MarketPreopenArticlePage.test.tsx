@@ -627,3 +627,30 @@ describe('MarketPreopenArticlePage - 주요 이슈', () => {
         expect(document.querySelector('a[href^="/market/issues/"]')).toBeNull();
     });
 });
+
+describe('MarketPreopenArticlePage - 옵션 만기', () => {
+    it('오늘이 월물 만기일이면 일정 구역에 만기 안내를 그리고, 아니면 그리지 않는다', async () => {
+        const base = buildUsPreopenSnapshot();
+        await renderPage(
+            preopenArticleRecord(
+                {},
+                buildUsPreopenSnapshot({
+                    today: { ...base.today, optionExpiry: 'monthly' },
+                })
+            )
+        );
+
+        expect(screen.getByText(t.optionExpiryUsMonthly)).toBeInTheDocument();
+    });
+
+    it('만기일이 아니면 안내가 없다', async () => {
+        await renderPage();
+
+        expect(
+            screen.queryByText(t.optionExpiryUsMonthly)
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(t.optionExpiryUsQuarterly)
+        ).not.toBeInTheDocument();
+    });
+});

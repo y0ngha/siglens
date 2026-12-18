@@ -41,6 +41,7 @@ import { buildSnapshotActiveIssues } from './buildSnapshotActiveIssues';
 import { buildSnapshotExpectations } from './buildSnapshotExpectations';
 import { buildSnapshotRemarks } from './buildSnapshotRemarks';
 import { MARKET_ARTICLE_MACRO_ASSETS } from './macroAssets';
+import { usOptionExpiryField } from './optionExpiry';
 import {
     macroInstrumentOf,
     readMacroAtClose,
@@ -49,6 +50,7 @@ import {
     type ReadMacroNearest,
 } from './readMacroAtClose';
 import { selectSnapshotNews } from './selectSnapshotNews';
+import { VOLATILITY_TERM_SERIES } from './volatilityTerm';
 
 /** 스냅샷에 싣는 기사 수 상한(plan §1-1). */
 export const SNAPSHOT_NEWS_LIMIT = 25;
@@ -118,6 +120,11 @@ export interface CollectDeps {
      * 막지 않고 `missing`에 `stockMoves`로 적는다. 없으면(생략) 대형주 없이 쓴다.
      */
     getStockMoves?(): Promise<QuoteRow[]>;
+    /**
+     * VIX 9일물·3개월물 마감 시세(`VOLATILITY_TERM_SERIES`, 읽은 줄만). 읽기 실패나 빠진 줄은 글을 막지 않고 `missing`에
+     * `volatilityTerm`으로 적는다. 없으면(생략) 기간구조 없이 쓴다.
+     */
+    getVolatilityTerm?(now: Date): Promise<QuoteRow[]>;
 }
 
 export interface CollectInput {
@@ -355,6 +362,7 @@ export async function collectUsCloseSnapshot(
         curveResult,
         inflationLinkedResult,
         stockMovesResult,
+        volatilityTermResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<MarketQuote | null>('gold', null, () =>
@@ -430,10 +438,16 @@ export async function collectUsCloseSnapshot(
         optional<QuoteRow[]>('stockMoves', [], async () =>
             deps.getStockMoves === undefined ? [] : deps.getStockMoves()
         ),
+        optional<QuoteRow[]>('volatilityTerm', [], async () =>
+            deps.getVolatilityTerm === undefined
+                ? []
+                : deps.getVolatilityTerm(input.now)
+        ),
     ]);
     const treasuryCurve = curveResult.value;
     const inflationLinked = inflationLinkedResult.value;
     const stockMoves = stockMovesResult.value;
+    const volatilityTerm = volatilityTermResult.value;
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
     const todayEarnings = earningsResult.value;
     const goldQuote = goldResult.value;
@@ -601,6 +615,12 @@ export async function collectUsCloseSnapshot(
             ...curveResult.missing,
             ...inflationLinkedResult.missing,
             ...stockMovesResult.missing,
+            // 읽기 실패(빈 배열)와 일부만 읽은 날을 한 줄로 적는다 — `optional`의 실패 라벨까지 더하면 두 번 적힌다.
+            ...labelIf(
+                deps.getVolatilityTerm !== undefined &&
+                    volatilityTerm.length < VOLATILITY_TERM_SERIES.length,
+                'volatilityTerm'
+            ),
             ...labelIf(
                 deps.getTreasuryCurve !== undefined && treasuryCurve === null,
                 'treasuryCurve'
@@ -625,6 +645,7 @@ export async function collectUsCloseSnapshot(
             economic: nextRaw.map(event => toCalendarRow(event, labels)),
             earnings: next.earnings ?? [],
             exDividends: next.exDividends ?? [],
+            ...usOptionExpiryField(nextDate),
         },
         briefing: afterCloseBriefing,
         newsDigest:
@@ -643,6 +664,7 @@ export async function collectUsCloseSnapshot(
         ...(treasuryCurve === null ? {} : { treasuryCurve }),
         ...(inflationLinked === null ? {} : { inflationLinked }),
         ...(stockMoves.length === 0 ? {} : { stockMoves }),
+        ...(volatilityTerm.length === 0 ? {} : { volatilityTerm }),
         missing,
     };
 }
