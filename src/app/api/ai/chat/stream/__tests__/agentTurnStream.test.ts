@@ -56,6 +56,7 @@ import { AgentTurnError } from '@/app/api/ai/chat/agentEventStream';
 import {
     agentTurnStream,
     appendOrNotFound,
+    STOP_POLL_INTERVAL_MS,
     type AgentTurnStreamParams,
 } from '@/app/api/ai/chat/stream/_lib/agentTurnStream';
 import type { ReadyTurn } from '@/app/api/ai/chat/stream/_lib/prepareTurn';
@@ -142,6 +143,8 @@ const start = (
         release,
         slot: recordingSlot().slot,
         queuedMs: 0,
+        stopRequested: async () => false,
+        startedAt: Date.now(),
         ...overrides,
     });
     return { stream, release };
@@ -645,24 +648,74 @@ describe('agentTurnStream', () => {
         expect(release).toHaveBeenCalledTimes(1);
     });
 
-    it('클라이언트가 끊으면 턴 signal을 중단하고 턴이 끝난 뒤 release를 한 번 부른다', async () => {
+    /** signal이 중단되면 `aborted`로, 아니면 `finish()`를 부를 때 성공 결과로 끝나는 턴. */
+    const pendingTurn = (): {
+        seen: () => AbortSignal | undefined;
+        finish: () => void;
+    } => {
         let seenSignal: AbortSignal | undefined;
+        let finish = (): void => {};
         runTurn.mockImplementation(
             (input: { signal: AbortSignal }) =>
                 new Promise(resolve => {
                     seenSignal = input.signal;
+                    finish = () => resolve(OK_TURN);
                     input.signal.addEventListener('abort', () =>
                         resolve({ ok: false, error: 'aborted' })
                     );
                 })
         );
+        return { seen: () => seenSignal, finish: () => finish() };
+    };
+
+    it('클라이언트가 끊어도 중지가 없으면 턴을 끝까지 돌려 답을 저장하고 release를 한 번 부른다', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+            const turn = pendingTurn();
+            const stopRequested = vi.fn(async () => false);
+            const { stream, release } = start({ stopRequested });
+            const reader = stream.getReader();
+            await reader.read();
+            await reader.cancel();
+            await vi.advanceTimersByTimeAsync(STOP_POLL_INTERVAL_MS * 2);
+            expect(turn.seen()?.aborted).toBe(false);
+            expect(stopRequested).toHaveBeenCalled();
+            turn.finish();
+            await vi.waitFor(() => expect(release).toHaveBeenCalledTimes(1));
+            expect(appendMessages).toHaveBeenCalledWith(
+                'c1',
+                expect.arrayContaining([
+                    expect.objectContaining({
+                        role: 'assistant',
+                        content: 'hi',
+                    }),
+                ])
+            );
+            // 끝난 턴은 더 묻지 않는다.
+            const calls = stopRequested.mock.calls.length;
+            await vi.advanceTimersByTimeAsync(STOP_POLL_INTERVAL_MS * 3);
+            expect(stopRequested).toHaveBeenCalledTimes(calls);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('연결이 살아 있는 동안은 중지 표시를 묻지 않는다', async () => {
+        const stopRequested = vi.fn(async () => true);
+        const { stream } = start({ stopRequested });
+        await readAll(stream);
+        expect(stopRequested).not.toHaveBeenCalled();
+    });
+
+    it('끊긴 뒤 중지 표시가 보이면 턴 signal을 중단하고 release를 한 번 부른다', async () => {
+        const turn = pendingTurn();
         vi.spyOn(console, 'warn').mockImplementation(() => {});
-        const { stream, release } = start();
+        const { stream, release } = start({ stopRequested: async () => true });
         const reader = stream.getReader();
         await reader.read();
         await reader.cancel();
         await vi.waitFor(() => expect(release).toHaveBeenCalledTimes(1));
-        expect(seenSignal?.aborted).toBe(true);
+        expect(turn.seen()?.aborted).toBe(true);
     });
 
     describe('새 분석 대기 중 슬롯 주차', () => {
@@ -973,6 +1026,14 @@ describe('agentTurnStream 비회원 대화 저장', () => {
         vi.clearAllMocks();
         guestLogActive.mockReturnValue(true);
         runTurn.mockResolvedValue(OK_TURN);
+    });
+
+    it('meta에 서버의 턴 시작 시각을 싣는다 — 끊긴 클라이언트가 이 턴의 답을 가르는 기준', async () => {
+        const before = Date.now();
+        const text = await readAll(start(guestTurnParams()).stream);
+        const startedAt = Number(/"startedAt":(\d+)/.exec(text)?.[1]);
+        expect(startedAt).toBeGreaterThanOrEqual(before);
+        expect(startedAt).toBeLessThanOrEqual(Date.now());
     });
 
     it('꺼져 있으면(시행일 전이거나 스위치 꺼짐) 키를 만들지도, 저장하지도 않는다', async () => {

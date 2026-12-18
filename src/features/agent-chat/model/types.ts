@@ -4,8 +4,11 @@
 
 import type { ChatBlock } from '@/entities/chat-conversation/types';
 
-/** `useAgentStream`'s turn state: no turn running, a turn streaming, or the last turn failed. */
-export type AgentStreamStatus = 'idle' | 'streaming' | 'error';
+/**
+ * `useAgentStream`'s turn state: no turn running, a turn streaming, waiting for a turn whose connection dropped
+ * (`resuming`: 서버가 마저 쓰는 동안 저장본을 다시 읽으며 기다린다. 입력은 막고 중지는 받는다), or the last turn failed.
+ */
+export type AgentStreamStatus = 'idle' | 'streaming' | 'resuming' | 'error';
 
 /** One tool call shown as a chip under an assistant bubble. */
 export interface ToolActivityItem {
@@ -48,7 +51,7 @@ export interface AgentUiMessage {
     role: 'user' | 'assistant';
     content: string;
     tools: ToolActivityItem[];
-    status: 'complete' | 'streaming' | 'aborted' | 'error';
+    status: 'complete' | 'streaming' | 'resuming' | 'aborted' | 'error';
     truncated?: boolean;
     /**
      * An answer the model had already started writing when it decided to

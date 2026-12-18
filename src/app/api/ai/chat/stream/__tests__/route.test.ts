@@ -1,6 +1,7 @@
 const { m, RepoCtor, PortfolioCtor } = vi.hoisted(() => {
     const m = {
         user: vi.fn(),
+        stopRequested: vi.fn(async () => false),
         isBot: vi.fn(() => false),
         tier: vi.fn(async () => 'member'),
         lock: vi.fn(),
@@ -51,6 +52,9 @@ vi.mock('@/app/api/ai/chat/resolveAgentTier', () => ({
     resolveAgentTier: m.tier,
 }));
 vi.mock('@/app/api/ai/chat/turnLock', () => ({ acquireTurnLock: m.lock }));
+vi.mock('@/app/api/ai/chat/turnStop', () => ({
+    isTurnStopRequested: m.stopRequested,
+}));
 vi.mock('@/app/api/ai/chat/counters', () => ({
     agentGlobalLimitsFromEnv: () => m.globalLimits,
     createAgentCounters: () => ({}),
@@ -173,6 +177,7 @@ describe('POST /api/ai/chat/stream', () => {
         vi.unstubAllEnvs();
         __resetTurnSlotsForTests();
         m.user.mockResolvedValue({ id: 'u1' });
+        m.stopRequested.mockImplementation(async () => false);
         m.isBot.mockReturnValue(false);
         m.canAccept.mockReturnValue(true);
         m.guestId.mockResolvedValue('g-uuid-1');
@@ -1008,7 +1013,8 @@ describe('POST /api/ai/chat/stream', () => {
     });
 
     // ---- client disconnect ----
-    it('클라이언트 연결 종료 시 turn signal이 abort되고, partial이 aborted로 저장되고, lock이 정확히 한 번 해제된다', async () => {
+    it('연결 종료 뒤 그 사용자의 중지 표시가 보이면 turn signal이 abort되고, partial이 aborted로 저장되고, lock이 정확히 한 번 해제된다', async () => {
+        m.stopRequested.mockImplementation(async () => true);
         const release = vi.fn();
         m.lock.mockResolvedValue({ release });
         m.runTurn.mockImplementation(
@@ -1034,6 +1040,7 @@ describe('POST /api/ai/chat/stream', () => {
             c => Array.isArray(c[1]) && c[1][0]?.content === '중간 답변'
         );
         expect(call?.[1][0]).toMatchObject({ status: 'aborted' });
+        expect(m.stopRequested).toHaveBeenCalledWith('u1', expect.any(Number));
     });
 
     // ---- fixed model ----

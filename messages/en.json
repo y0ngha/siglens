@@ -7307,6 +7307,7 @@
                 "marketLinksLabel": "Related reads",
                 "openOnSiglens": "View {symbol} on SIGLENS",
                 "redrafting": "Checking a bit more data and rewriting the answer…",
+                "resuming": "Connection lost. Loading the rest of this answer.",
                 "relatedPages": "More on SIGLENS",
                 "scrollToBottom": "Scroll to latest message",
                 "newTab": "(opens in a new tab)"

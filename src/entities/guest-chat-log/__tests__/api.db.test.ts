@@ -112,6 +112,39 @@ describe.skipIf(!URL)(
             expect(await seqsOf('key-b')).toEqual([0]);
         });
 
+        it('listConversation: 그 키의 질문과 답만 seq 순으로, 최근 limit개만 읽는다', async () => {
+            const key = 'list-key';
+            await repo.insertTurns(key, [
+                row('user', 'q1'),
+                row('assistant', '', {
+                    toolCalls: [
+                        { name: 'get_quote', args: { symbol: 'AAPL' } },
+                    ],
+                }),
+                toolRow('get_quote', 'ok'),
+                row('assistant', 'a1'),
+                row('user', 'q2'),
+                row('assistant', 'a2', { status: 'aborted' }),
+            ]);
+            await repo.insertTurns('other-key', [row('user', 'x')]);
+
+            const all = await repo.listConversation(key, 10);
+            expect(all.map(r => [r.seq, r.role, r.content, r.status])).toEqual([
+                [0, 'user', 'q1', 'complete'],
+                [1, 'assistant', '', 'complete'],
+                [3, 'assistant', 'a1', 'complete'],
+                [4, 'user', 'q2', 'complete'],
+                [5, 'assistant', 'a2', 'aborted'],
+            ]);
+            expect(all[1]?.toolCalls).toEqual([
+                { name: 'get_quote', args: { symbol: 'AAPL' } },
+            ]);
+            expect(
+                (await repo.listConversation(key, 2)).map(r => r.seq)
+            ).toEqual([4, 5]);
+            expect(await repo.listConversation('missing-key', 10)).toEqual([]);
+        });
+
         it('insertTurns: 빈 목록은 아무것도 쓰지 않는다', async () => {
             await repo.insertTurns('key-empty', []);
             expect(await seqsOf('key-empty')).toEqual([]);

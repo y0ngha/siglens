@@ -7307,6 +7307,7 @@
                 "marketLinksLabel": "相关文章",
                 "openOnSiglens": "在 SIGLENS 查看 {symbol}",
                 "redrafting": "正在查看更多数据并重新整理回答…",
+                "resuming": "连接已断开，正在重新载入回答。",
                 "relatedPages": "在 SIGLENS 查看更多",
                 "scrollToBottom": "跳转到最新消息",
                 "newTab": "（在新标签页中打开）"

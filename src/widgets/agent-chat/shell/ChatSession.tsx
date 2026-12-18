@@ -140,6 +140,9 @@ export function ChatSession({
     // 렌더 시점 판정(`guestChatLogActive`)은 저장 시작 시각 전에 연 탭에서 낡는다 — 서버가 meta 프레임으로 키를 준 순간부터는
     // 서버의 사실을 따른다.
     const guestStored = guestChatLogActive || stream.guestConversationStored;
+    // 끊긴 답을 기다리는 동안(`resuming`)도 쓰는 중과 같다 — 전송은 막고 중지 버튼을 보여 준다.
+    const turnActive =
+        stream.status === 'streaming' || stream.status === 'resuming';
     const hasMessages = stream.messages.length > 0;
     // 저장된 대화를 열었을 때의 마지막 메시지 — "분석 이후 달라진 점" 카드가 붙는 자리다. 이 세션에서 만든 대화나
     // 새 턴에는 붙이지 않는다(열 때 한 번만 정한다). 첫 렌더로 충분한 이유: `useAgentStream`이 `initialMessages`를
@@ -224,7 +227,7 @@ export function ChatSession({
                 // 시작할 때 다시 마운트돼 첫 턴의 전송 고정 스크롤이 깨진다.
                 key={conversationId}
                 messages={stream.messages}
-                streaming={stream.status === 'streaming'}
+                streaming={turnActive}
                 onRegenerate={() => void stream.regenerate()}
                 onEdit={(seq, text) => void stream.edit(seq, text)}
                 onSend={text => void stream.send(text)}
@@ -290,7 +293,7 @@ export function ChatSession({
                 ) : null}
                 <Composer
                     disabled={false}
-                    streaming={stream.status === 'streaming'}
+                    streaming={turnActive}
                     remainingTurns={stream.remaining?.turns ?? null}
                     onSend={(text, images) => void stream.send(text, images)}
                     onStop={stream.stop}

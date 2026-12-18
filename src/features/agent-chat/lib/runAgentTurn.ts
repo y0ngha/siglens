@@ -68,6 +68,14 @@ export interface AgentTurnContext {
      * call. Not fired for an error, an abort or a replaced call.
      */
     readonly onTurnComplete?: () => void;
+    /**
+     * 연결이 끊겼는데(사용자 중지·언마운트·새 호출이 아닌데) 서버가 턴을 마저 쓰고 있을 때 불린다. 저장본을 다시 읽어
+     * 이어 받을 수 있으면(회원은 대화 id, 비회원은 대화 키가 있으면) 참을 돌려준다 — 그러면 말풍선은 `resuming`으로
+     * 남고 상태도 `resuming`이 된다. 없거나 거짓이면 지금처럼 받은 데까지 `aborted`로 둔다.
+     */
+    readonly resume?: () => boolean;
+    /** `meta`가 준 서버 시계의 턴 시작 시각(ms) — 끊긴 턴을 이어 받을 때 이 턴의 답을 가르는 기준. */
+    readonly onTurnStarted?: (startedAt: number) => void;
 }
 
 /** What to send and how to undo the caller's optimistic change if the request never starts. */
@@ -125,8 +133,11 @@ async function postTurn(
  *   synchronously, because they read the text so far (the draft decision).
  * - A turn-stage `error` frame keeps the partial bubble, marked failed.
  * - An HTTP-stage failure restores `restoreSnapshot`.
- * - An abort (stop, unmount) or a dropped connection keeps what streamed and
- *   marks the bubble aborted, with no error banner.
+ * - An abort (stop, unmount) keeps what streamed and marks the bubble aborted,
+ *   with no error banner.
+ * - A dropped connection (or a stream that ends without `done`) leaves the turn
+ *   running on the server: when `ctx.resume()` accepts, the bubble waits as
+ *   `resuming` for the saved answer; otherwise it is marked aborted like a stop.
  * - A call that a newer one replaced only marks its own bubble aborted.
  */
 export async function runAgentTurn(
@@ -210,6 +221,8 @@ export async function runAgentTurn(
                         );
                     if (typeof data.guestConversationKey === 'string')
                         ctx.onGuestConversationKey?.(data.guestConversationKey);
+                    if (typeof data.startedAt === 'number')
+                        ctx.onTurnStarted?.(data.startedAt);
                     if (
                         request.addsUserBubble &&
                         typeof data.userMessageSeq === 'number'
@@ -236,6 +249,13 @@ export async function runAgentTurn(
             }
         }
         flushText(true);
+        if (!receivedDone && ctx.isCurrent() && ctx.resume?.() === true) {
+            // 응답이 `done` 없이 끝났다(배포로 서버가 닫는 등) — 서버 쪽 턴이 마저 쓰고 저장한다.
+            ctx.setFailureKind(null);
+            patchLast(m => ({ ...m, status: 'resuming' }));
+            ctx.setStatus('resuming');
+            return;
+        }
         ctx.setStatus('idle');
         if (receivedDone && ctx.isCurrent()) ctx.onTurnComplete?.();
     } catch (e) {
@@ -273,11 +293,16 @@ export async function runAgentTurn(
             ctx.setMessages(() => request.restoreSnapshot);
             ctx.setStatus('error');
             ctx.setError(clientErrorCode(e.code));
+        } else if (!controller.signal.aborted && ctx.resume?.() === true) {
+            // 연결만 끊겼다(앱 전환·화면 잠금·네트워크) — 서버는 턴을 끝까지 돌려 저장한다. 저장본이 올 때까지 기다린다.
+            ctx.setFailureKind(null);
+            patchLast(m => ({ ...m, status: 'resuming' }));
+            ctx.setStatus('resuming');
         } else {
-            // The caller aborted (stop button / unmount) or the connection
-            // dropped mid-stream — keep whatever partial text/tools already
-            // streamed and mark it aborted rather than discarding progress or
-            // blaming the user.
+            // The caller aborted (stop button / unmount), or the connection
+            // dropped and there is nothing to resume from — keep whatever
+            // partial text/tools already streamed and mark it aborted rather
+            // than discarding progress or blaming the user.
             ctx.setFailureKind(null);
             patchLast(m => ({ ...m, status: 'aborted' }));
             ctx.setStatus('idle');

@@ -117,7 +117,20 @@ export interface AgentTurnStreamParams {
     slot: TurnSlot;
     /** 줄에서 기다린 시간(ms). 기다리지 않았으면 0. `[Agent]` 줄에 싣는다. */
     queuedMs: number;
+    /**
+     * 이 턴에 사용자의 중지가 걸렸는가(`isTurnStopRequested`). 연결이 끊긴 뒤에만 주기적으로 묻는다 — 연결이 살아 있는
+     * 동안은 중지 버튼이 곧 연결 끊기라 그 전에 물을 일이 없다.
+     */
+    stopRequested: () => Promise<boolean>;
+    /** 턴의 서버 시작 시각(ms). `meta.startedAt`으로 나가며 중지 표시가 이 턴을 가리키는지 가르는 값과 같다. */
+    startedAt: number;
 }
+
+/**
+ * 연결이 끊긴 턴이 중지 표시를 확인하는 간격. 중지 뒤 이 정도까지는 모델이 더 돌고 턴 잠금도 쥐고 있다 — 중지하고
+ * 바로 다시 보내면 그사이 `server_busy`가 날 수 있어 짧게 둔다(끊긴 턴 하나에 Redis 읽기 초당 1회, 최대 턴 길이까지).
+ */
+export const STOP_POLL_INTERVAL_MS = 1_000;
 
 /**
  * 로그 전용 근거 검사: 최종 답변의 숫자 중 이번 턴 도구 결과에도, 모델이 받은 대화(이전 턴 도구 결과·답변,
@@ -164,9 +177,10 @@ function logAnswerGrounding(
 }
 
 /**
- * 한 번의 에이전트 턴을 SSE 스트림으로 실행한다. 클라이언트가 끊으면
- * `agentEventStream`의 `onAbort`가 provider/도구 signal을 중단시키고, 부분
- * 답변은 저장한 뒤 `release`가 불린다.
+ * 한 번의 에이전트 턴을 SSE 스트림으로 실행한다. 클라이언트가 끊어도 턴은 끝까지 돌아 평소처럼 저장된다 — 화면을
+ * 나갔다 돌아온 사용자가 저장된 답을 읽는다(답변 이어 받기). 끊긴 뒤에는 {@link STOP_POLL_INTERVAL_MS}마다
+ * `stopRequested`를 묻고, 사용자가 중지를 눌렀으면 provider/도구 signal을 중단해 부분 답변을 저장한다.
+ * 어느 경우든 끝나면 `release`가 불린다.
  */
 export function agentTurnStream({
     turn,
@@ -179,6 +193,8 @@ export function agentTurnStream({
     release,
     slot,
     queuedMs,
+    stopRequested,
+    startedAt,
 }: AgentTurnStreamParams): ReadableStream<Uint8Array> {
     const {
         repo,
@@ -201,6 +217,18 @@ export function agentTurnStream({
             ? (guestConversationKey ?? generateGuestConversationKey())
             : null;
     const controller = new AbortController();
+    let stopTimer: ReturnType<typeof setInterval> | undefined;
+    const clearStopTimer = (): void => {
+        if (stopTimer !== undefined) clearInterval(stopTimer);
+        stopTimer = undefined;
+    };
+    const checkStop = async (): Promise<void> => {
+        if (controller.signal.aborted) return;
+        if (await stopRequested()) {
+            clearStopTimer();
+            controller.abort();
+        }
+    };
     const charts = createTurnCharts();
     const executeTool = createToolExecutor(
         { analysisModel: AGENT_MODEL, earlierAnalyses },
@@ -236,12 +264,24 @@ export function agentTurnStream({
             // Always AGENT_MODEL: this frame goes out before the turn runs,
             // so the fallback state isn't known yet.
             model: AGENT_MODEL,
+            // 서버 시계의 턴 시작 시각(ms). 연결이 끊긴 클라이언트가 저장본에서 이 턴의 답(이 시각 뒤에 저장된 행)과
+            // 앞 턴의 답을 가르는 기준이다 — 저장 시각도 서버 시계라 브라우저 시계 어긋남을 타지 않는다.
+            startedAt,
             ...(title !== undefined ? { title } : {}),
             ...(guestLogKey !== null
                 ? { guestConversationKey: guestLogKey }
                 : {}),
         },
-        onAbort: () => controller.abort(),
+        // 연결 끊김은 턴을 멈추지 않는다. 사용자 중지는 끊기 직전에 남긴 표시로 알아챈다 — 표시가 끊김보다 살짝 늦게
+        // 닿을 수 있어 한 번 보고 끝내지 않고 주기적으로 본다.
+        onAbort: () => {
+            if (stopTimer !== undefined || controller.signal.aborted) return;
+            void checkStop();
+            stopTimer = setInterval(
+                () => void checkStop(),
+                STOP_POLL_INTERVAL_MS
+            );
+        },
         work: async emit => {
             try {
                 const result = await runAgentTurn(
@@ -482,6 +522,7 @@ export function agentTurnStream({
             } finally {
                 // `tool_end`가 안 온 호출(중단·시간 초과 경로)도 반납 전에 푼다.
                 [...unparkByCall.keys()].forEach(unparkCall);
+                clearStopTimer();
                 await release();
             }
         },

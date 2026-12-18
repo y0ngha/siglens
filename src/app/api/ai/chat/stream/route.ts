@@ -27,6 +27,7 @@ import {
 } from '../counters';
 import { resolveAgentTier } from '../resolveAgentTier';
 import { acquireTurnLock } from '../turnLock';
+import { isTurnStopRequested } from '../turnStop';
 import { agentTurnStream } from './_lib/agentTurnStream';
 import { normalizeBodyImages } from './_lib/normalizeBodyImages';
 import { parseBody } from './_lib/parseBody';
@@ -256,6 +257,8 @@ export async function POST(request: Request): Promise<Response> {
             await releaseOnce();
             return json(prepared.status, { error: prepared.error });
         }
+        // 턴의 서버 시작 시각 — `meta.startedAt`으로 나가고, 중지 표시가 이 턴을 가리키는지 가르는 기준이다.
+        const turnStartedAt = Date.now();
         const stream = agentTurnStream({
             turn: prepared,
             subject,
@@ -267,6 +270,8 @@ export async function POST(request: Request): Promise<Response> {
             release: releaseOnce,
             slot,
             queuedMs,
+            startedAt: turnStartedAt,
+            stopRequested: () => isTurnStopRequested(subject, turnStartedAt),
         });
         return new Response(stream, { headers: SSE_HEADERS });
     } catch (error) {
