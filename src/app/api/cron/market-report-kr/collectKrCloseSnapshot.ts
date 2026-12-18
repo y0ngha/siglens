@@ -11,6 +11,7 @@ import type {
     KrCloseSnapshotV1,
     KrInvestorFlowRow,
     QuoteRow,
+    SnapshotKrTreasury,
     SnapshotUsOvernight,
 } from '@/entities/market-article/model';
 import type { MarketIssueRecord } from '@/entities/market-issue/model';
@@ -101,6 +102,16 @@ export interface KrCloseCollectDeps {
     loadProvisionalEarnings?(
         window: KrProvisionalEarningsWindow
     ): Promise<KrProvisionalEarning[]>;
+    /**
+     * 아시아 주요 지수(닛케이·대만·상하이·항셍) 중 그 세션 날짜(KST)에 체결된 시세 행(`toAsiaIndexRows`). 읽기 실패는 던져도
+     * 된다 — 글을 막지 않고 `missing`에 `asiaIndices`로 적는다. 없으면(생략) 아시아 지수 없이 글을 쓴다.
+     */
+    getAsiaIndices?(sessionDate: string): Promise<QuoteRow[]>;
+    /**
+     * 국고채 3년·10년(ECOS). `ECOS_API_KEY`가 없으면 의존성을 넘기지 않는다 — 국고채가 빠질 뿐 `missing`에 적지 않는다(꺼진 기능이지
+     * 실패가 아니다). 읽기 실패는 던져도 된다 — `missing`에 `krTreasury`로 적는다.
+     */
+    loadKrTreasury?(sessionDate: string): Promise<SnapshotKrTreasury>;
 }
 
 export interface KrCloseCollectInput {
@@ -166,6 +177,8 @@ export async function collectKrCloseSnapshot(
         activeIssuesResult,
         globalNewsResult,
         earningsResult,
+        asiaResult,
+        krTreasuryResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<EconomicCalendarEventWithAnalysis[]>('economic', [], () =>
@@ -202,7 +215,19 @@ export async function collectKrCloseSnapshot(
                       endDate: input.sessionDate,
                   })
         ),
+        optional<QuoteRow[]>('asiaIndices', [], async () =>
+            deps.getAsiaIndices === undefined
+                ? []
+                : deps.getAsiaIndices(input.sessionDate)
+        ),
+        optional<SnapshotKrTreasury | null>('krTreasury', null, async () =>
+            deps.loadKrTreasury === undefined
+                ? null
+                : deps.loadKrTreasury(input.sessionDate)
+        ),
     ]);
+    const asiaIndices = asiaResult.value;
+    const krTreasury = krTreasuryResult.value;
     const provisionalEarnings = earningsResult.value;
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
 
@@ -294,6 +319,8 @@ export async function collectKrCloseSnapshot(
             ...flowsResult.missing,
             ...futuresResult.missing,
             ...earningsResult.missing,
+            ...asiaResult.missing,
+            ...krTreasuryResult.missing,
             ...labelIf(investorFlows.length === 0, 'investorFlows'),
             ...labelIf(futures.length === 0, 'futures'),
             ...labelIf(
@@ -327,6 +354,8 @@ export async function collectKrCloseSnapshot(
         ...(activeIssues.length === 0 ? {} : { activeIssues }),
         ...(remarks.length === 0 ? {} : { remarks }),
         ...(provisionalEarnings.length === 0 ? {} : { provisionalEarnings }),
+        ...(asiaIndices.length === 0 ? {} : { asiaIndices }),
+        ...(krTreasury === null ? {} : { krTreasury }),
         releasedToday: toRows(releasedRaw),
         nextSession: { date: nextDate, economic: toRows(nextRaw) },
         briefing: afterCloseBriefing,

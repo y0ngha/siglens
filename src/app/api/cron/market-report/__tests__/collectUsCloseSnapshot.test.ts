@@ -1482,3 +1482,73 @@ describe('collectUsCloseSnapshot: 실적 결과·발언 요지', () => {
         expect('remarks' in snapshot).toBe(false);
     });
 });
+
+describe('collectUsCloseSnapshot: 금리 곡선·물가연동', () => {
+    const CURVE = {
+        asOf: '2026-12-08',
+        month3: 3.92,
+        year30: 4.71,
+        prevMonth3: 3.93,
+        prevYear30: 4.7,
+    };
+    const LINKED = {
+        real10: { asOf: '2026-12-08', value: 1.85, previous: 1.8 },
+        breakeven10: null,
+    };
+    const v3 = (
+        snapshot: Awaited<ReturnType<typeof collectUsCloseSnapshot>>
+    ) => (snapshot.schemaVersion === 3 ? snapshot : null);
+
+    it('둘 다 읽히면 스냅샷에 싣고, 물가연동은 세션 날짜로 부른다', async () => {
+        const loadInflationLinked = vi.fn().mockResolvedValue(LINKED);
+
+        const snapshot = v3(
+            await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    getTreasuryCurve: vi.fn().mockResolvedValue(CURVE),
+                    loadInflationLinked,
+                })
+            )
+        );
+
+        expect({
+            curve: snapshot?.treasuryCurve,
+            linked: snapshot?.inflationLinked,
+            missing: snapshot?.missing,
+            calls: loadInflationLinked.mock.calls,
+        }).toEqual({
+            curve: CURVE,
+            linked: LINKED,
+            missing: [],
+            calls: [[INPUT.sessionDate]],
+        });
+    });
+
+    it('의존성이 없으면 필드도 missing도 없다', async () => {
+        const snapshot = v3(await collectUsCloseSnapshot(INPUT, makeDeps()));
+
+        expect({
+            hasCurve: snapshot !== null && 'treasuryCurve' in snapshot,
+            hasLinked: snapshot !== null && 'inflationLinked' in snapshot,
+            missing: snapshot?.missing,
+        }).toEqual({ hasCurve: false, hasLinked: false, missing: [] });
+    });
+
+    it('곡선 행이 없거나 읽기가 던지면 missing에 적고 글은 이어 간다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                getTreasuryCurve: vi.fn().mockResolvedValue(null),
+                loadInflationLinked: vi
+                    .fn()
+                    .mockRejectedValue(new Error('fred')),
+            })
+        );
+
+        expect(snapshot.missing).toEqual(['inflationLinked', 'treasuryCurve']);
+        error.mockRestore();
+    });
+});

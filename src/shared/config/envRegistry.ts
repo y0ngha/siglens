@@ -308,6 +308,13 @@ export const ENV_REGISTRY = [
         note: 'OpenDART key; unset ends both DART crons as disabled with zero requests.',
     },
     {
+        name: 'ECOS_API_KEY',
+        requirement: 'optional',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Bank of Korea ECOS key; unset skips Korean treasury yields in the KR close article with zero requests.',
+    },
+    {
         name: 'DATABASE_PREPARE',
         requirement: 'override',
         sources: ['ssm'],

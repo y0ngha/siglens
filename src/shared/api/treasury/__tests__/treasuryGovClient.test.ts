@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoundedBodyTooLargeError } from '@/shared/lib/readBoundedBody';
 import { runWithRenderBudget } from '@/shared/lib/renderBudget';
 import {
+    fetchTreasuryGovCurve,
     fetchTreasuryGovSnapshot,
     parseTreasuryGovCsv,
+    parseTreasuryGovCurve,
     TREASURY_GOV_MAX_BODY_BYTES,
     TREASURY_GOV_RENDER_TIMEOUT_MS,
     TREASURY_GOV_REQUEST_TIMEOUT_MS,
@@ -254,6 +256,105 @@ describe('fetchTreasuryGovSnapshot', () => {
         });
         expect(warn).toHaveBeenCalledWith(
             '[economy] treasury.gov row has no 2Y yield'
+        );
+    });
+});
+
+describe('parseTreasuryGovCurve', () => {
+    it('가장 최근 행과 그 앞 행의 3개월물·30년물을 낸다', () => {
+        expect(parseTreasuryGovCurve(CSV_2026)).toEqual({
+            date: '2026-10-22',
+            month3: 4.22,
+            year30: 5.29,
+            prevMonth3: 4.25,
+            prevYear30: 5.42,
+        });
+    });
+
+    it('행 순서를 믿지 않고 날짜로 고르며, 두 만기가 모두 빈 행은 건너뛴다', () => {
+        const csv = [
+            'Date,"3 Mo","30 Yr"',
+            '10/20/2026,4.30,5.50',
+            '10/22/2026,,',
+            '10/21/2026,4.25,',
+        ].join('\n');
+
+        expect(parseTreasuryGovCurve(csv)).toEqual({
+            date: '2026-10-21',
+            month3: 4.25,
+            year30: null,
+            prevMonth3: 4.3,
+            prevYear30: 5.5,
+        });
+    });
+
+    it('행이 하나면 앞 행 값은 null이다', () => {
+        const csv = ['Date,"3 Mo"', '01/02/2027,3.90'].join('\n');
+
+        expect(parseTreasuryGovCurve(csv)).toEqual({
+            date: '2027-01-02',
+            month3: 3.9,
+            year30: null,
+            prevMonth3: null,
+            prevYear30: null,
+        });
+    });
+
+    it.each([
+        ['헤더만 있다', HEADER],
+        ['두 만기 열이 없다', 'Date,"2 Yr"\n10/22/2026,4.65'],
+        ['날짜 열이 없다', '"3 Mo","30 Yr"\n4.22,5.29'],
+    ])('%s면 null이다', (_label, csv) => {
+        expect(parseTreasuryGovCurve(csv)).toBeNull();
+    });
+});
+
+describe('fetchTreasuryGovCurve', () => {
+    beforeEach(() => {
+        fetchSpy.mockClear();
+        vi.stubGlobal('fetch', fetchSpy);
+    });
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it('그 해 CSV에서 곡선 양끝을 읽는다', async () => {
+        fetchSpy.mockResolvedValueOnce(
+            new Response(CSV_2026, { status: 200, headers: CSV_HEADERS })
+        );
+
+        expect(await fetchTreasuryGovCurve(OCT)).toMatchObject({
+            date: '2026-10-22',
+            month3: 4.22,
+        });
+        expect(fetchSpy).toHaveBeenCalledWith(
+            treasuryGovCsvUrl(2026),
+            expect.anything()
+        );
+    });
+
+    it('1월에 올해 CSV가 404면 전년도 CSV를 본다', async () => {
+        fetchSpy
+            .mockResolvedValueOnce(new Response('', { status: 404 }))
+            .mockResolvedValueOnce(
+                new Response(CSV_2026, { status: 200, headers: CSV_HEADERS })
+            );
+
+        expect((await fetchTreasuryGovCurve(JAN_2027))?.date).toBe(
+            '2026-10-22'
+        );
+        expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
+            treasuryGovCsvUrl(2027),
+            treasuryGovCsvUrl(2026),
+        ]);
+    });
+
+    it('1월이 아니면 404를 그대로 던진다', async () => {
+        fetchSpy.mockResolvedValueOnce(new Response('', { status: 404 }));
+
+        await expect(fetchTreasuryGovCurve(OCT)).rejects.toBeInstanceOf(
+            TreasuryGovHttpError
         );
     });
 });

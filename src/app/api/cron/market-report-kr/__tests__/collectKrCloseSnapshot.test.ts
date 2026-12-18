@@ -1014,3 +1014,80 @@ describe('collectKrCloseSnapshot: 잠정 실적', () => {
         expect(snapshot.missing).not.toContain('todayEarnings');
     });
 });
+
+describe('collectKrCloseSnapshot: 아시아 지수·국고채', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    const ASIA = [
+        {
+            symbol: '^N225',
+            nameKo: '닛케이 225',
+            price: 38_512.4,
+            changePct: -0.42,
+            asOf: '2026-12-11T06:30:00.000Z',
+        },
+    ];
+    const KR_TREASURY = {
+        asOf: '2026-12-10',
+        year3: 2.91,
+        year10: 3.1,
+        prevYear3: null,
+        prevYear10: null,
+    };
+
+    it('둘 다 읽히면 세션 날짜로 불러 스냅샷에 싣는다', async () => {
+        const getAsiaIndices = vi.fn().mockResolvedValue(ASIA);
+        const loadKrTreasury = vi.fn().mockResolvedValue(KR_TREASURY);
+
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({ getAsiaIndices, loadKrTreasury })
+        );
+
+        expect({
+            asiaIndices: snapshot.asiaIndices,
+            krTreasury: snapshot.krTreasury,
+            missing: snapshot.missing,
+            calls: [getAsiaIndices.mock.calls, loadKrTreasury.mock.calls],
+        }).toEqual({
+            asiaIndices: ASIA,
+            krTreasury: KR_TREASURY,
+            missing: [],
+            calls: [[['2026-12-11']], [['2026-12-11']]],
+        });
+    });
+
+    it('의존성이 없으면(ECOS 키 없음 등) 필드도 missing도 없다', async () => {
+        const snapshot = await collectKrCloseSnapshot(INPUT, makeDeps());
+
+        expect({
+            hasAsia: 'asiaIndices' in snapshot,
+            hasTreasury: 'krTreasury' in snapshot,
+            missing: snapshot.missing,
+        }).toEqual({ hasAsia: false, hasTreasury: false, missing: [] });
+    });
+
+    it('읽기가 던지면 글을 막지 않고 missing에 적는다', async () => {
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({
+                getAsiaIndices: vi.fn().mockRejectedValue(new Error('yahoo')),
+                loadKrTreasury: vi.fn().mockRejectedValue(new Error('ecos')),
+            })
+        );
+
+        expect({
+            hasAsia: 'asiaIndices' in snapshot,
+            hasTreasury: 'krTreasury' in snapshot,
+            missing: snapshot.missing,
+        }).toEqual({
+            hasAsia: false,
+            hasTreasury: false,
+            missing: ['asiaIndices', 'krTreasury'],
+        });
+    });
+});

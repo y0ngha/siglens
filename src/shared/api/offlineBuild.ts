@@ -50,6 +50,7 @@ export const OFFLINE_BUILD_SERVICE = {
     CFTC: 'CFTC',
     DERIBIT: 'Deribit',
     PERP_FUNDING: 'PerpFunding',
+    ECOS: 'ECOS',
 } as const;
 
 export type OfflineBuildService =

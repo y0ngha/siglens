@@ -7,6 +7,7 @@ import {
     KR_FIXTURE_FLOWS,
     KR_FIXTURE_FUTURES,
     KR_FIXTURE_NEXT_ROW,
+    KR_FIXTURE_US_OVERNIGHT,
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import { krEarningsDetail } from '../krEarningsDetail';
 import { toKrMarketPreopenInput, toKrMarketWrapInput } from '../toKrWrapInput';
@@ -613,6 +614,146 @@ describe('toKrMarketPreopenInput', () => {
             overnight: 3,
             missing: ['earnings', 'ex_dividend'],
         });
+    });
+});
+
+describe('한국 글 입력: 아시아 증시·국고채·간밤 원자재', () => {
+    const asiaRow = (symbol: string, nameKo: string, asOf: string) => ({
+        symbol,
+        nameKo,
+        price: 38_512.4,
+        changePct: -0.42,
+        asOf,
+    });
+
+    it('아시아 지수는 체결 시각을 달고, 마감 전 시장은 아직 장중이라고 적는다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                asiaIndices: [
+                    // 15:30 KST, 닛케이 마감.
+                    asiaRow('^N225', '닛케이 225', '2026-12-11T06:30:00.000Z'),
+                    // 16:00 KST, 항셍은 17:10 KST에 끝난다.
+                    asiaRow('^HSI', '항셍', '2026-12-11T07:00:00.000Z'),
+                ],
+            })
+        );
+
+        expect(input.assets).toEqual([
+            {
+                label: '닛케이 225',
+                value: '38,512.40',
+                changePct: '-0.42%',
+                note: '한국 시간 오후 3시 30분 기준',
+            },
+            {
+                label: '항셍',
+                value: '38,512.40',
+                changePct: '-0.42%',
+                note: '한국 시간 오후 4시 기준, 아직 장중',
+            },
+        ]);
+    });
+
+    it('국고채는 기준일과 전일 대비 변화(%p)를 싣는다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                krTreasury: {
+                    asOf: '2026-12-10',
+                    year3: 2.913,
+                    year10: 3.106,
+                    prevYear3: 2.95,
+                    prevYear10: null,
+                },
+            })
+        );
+
+        expect(input.treasury).toEqual([
+            {
+                label: '국고채 3년물 금리',
+                value: '2.91%',
+                changePct: null,
+                note: '기준일 12월 10일, 전일 대비 -0.04%p',
+            },
+            {
+                label: '국고채 10년물 금리',
+                value: '3.11%',
+                changePct: null,
+                note: '기준일 12월 10일',
+            },
+        ]);
+    });
+
+    it('옛 스냅샷(필드 없음)은 자산·국채 표가 비고 core 검증을 통과한다', () => {
+        const input = toKrMarketWrapInput(buildKrCloseSnapshot());
+
+        expect({
+            assets: input.assets,
+            treasury: input.treasury,
+            problems: validateMarketWrapInput(input),
+        }).toEqual({ assets: [], treasury: [], problems: [] });
+    });
+
+    it('새 필드가 차 있어도 core 검증을 통과한다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                asiaIndices: [
+                    asiaRow('^N225', '닛케이 225', '2026-12-11T06:30:00.000Z'),
+                ],
+                krTreasury: {
+                    asOf: '2026-12-10',
+                    year3: 2.91,
+                    year10: 3.1,
+                    prevYear3: null,
+                    prevYear10: null,
+                },
+            })
+        );
+
+        expect(validateMarketWrapInput(input)).toEqual([]);
+    });
+
+    const overnight = {
+        ...KR_FIXTURE_US_OVERNIGHT,
+        assets: [
+            {
+                symbol: 'CL=F',
+                nameKo: 'WTI 원유',
+                price: 58.2,
+                changePct: -1.4,
+                asOf: '2026-12-10T21:00:00.000Z',
+            },
+        ],
+        treasury10y: { asOf: '2026-12-10', value: 4.38, previous: 4.4 },
+    };
+
+    it('간밤 미국 장 행 뒤에 WTI·금과 미국 국채 10년물을 붙인다(마감 글)', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({ usOvernight: overnight })
+        );
+
+        expect(input.usOvernight?.rows.slice(3)).toEqual([
+            {
+                label: 'WTI 원유',
+                value: '58.20',
+                changePct: '-1.40%',
+                note: '미국 마감 기준',
+            },
+            {
+                label: '미국 국채 10년물 금리',
+                value: '4.38%',
+                changePct: null,
+                note: '기준일 12월 10일, 전일 대비 -0.02%p',
+            },
+        ]);
+    });
+
+    it('장 시작 전 글도 간밤 원자재·미국 금리를 싣는다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({ usOvernight: overnight })
+        );
+        const labels = input.usOvernight?.rows.map(row => row.label);
+
+        expect(labels?.slice(3)).toEqual(['WTI 원유', '미국 국채 10년물 금리']);
     });
 });
 

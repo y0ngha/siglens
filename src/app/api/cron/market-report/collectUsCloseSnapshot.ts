@@ -12,7 +12,9 @@ import type {
     CalendarRow,
     MarketArticleSource,
     QuoteRow,
+    SnapshotInflationLinked,
     SnapshotTreasury,
+    SnapshotTreasuryCurve,
     UsCloseSnapshotV3,
 } from '@/entities/market-article/model';
 import type {
@@ -99,6 +101,13 @@ export interface CollectDeps {
     readEarningsOutcomes?(
         request: EarningsOutcomeRequest
     ): Promise<EarningsOutcome[]>;
+    /**
+     * 국채 곡선 양끝(3개월물·30년물, 재무부). 쓸 행이 없으면 `null`이다. 읽기 실패나 `null`은 글을 막지 않고 `missing`에
+     * `treasuryCurve`로 적는다. 없으면(생략) 곡선 없이 쓴다.
+     */
+    getTreasuryCurve?(): Promise<SnapshotTreasuryCurve | null>;
+    /** 10년 실질금리·기대인플레이션(FRED). 둘 다 못 읽으면 던진다 — `missing`에 `inflationLinked`로 적는다. 없으면(생략) 뺀다. */
+    loadInflationLinked?(sessionDate: string): Promise<SnapshotInflationLinked>;
 }
 
 export interface CollectInput {
@@ -332,6 +341,8 @@ export async function collectUsCloseSnapshot(
         activeIssuesResult,
         earningsResult,
         krNewsResult,
+        curveResult,
+        inflationLinkedResult,
     ] = await Promise.all([
         deps.getMarketSummary(),
         optional<MarketQuote | null>('gold', null, () =>
@@ -385,7 +396,25 @@ export async function collectUsCloseSnapshot(
         optional<MarketNewsRow[]>('krNews', [], async () =>
             deps.listKrNews === undefined ? [] : deps.listKrNews()
         ),
+        optional<SnapshotTreasuryCurve | null>(
+            'treasuryCurve',
+            null,
+            async () =>
+                deps.getTreasuryCurve === undefined
+                    ? null
+                    : deps.getTreasuryCurve()
+        ),
+        optional<SnapshotInflationLinked | null>(
+            'inflationLinked',
+            null,
+            async () =>
+                deps.loadInflationLinked === undefined
+                    ? null
+                    : deps.loadInflationLinked(input.sessionDate)
+        ),
     ]);
+    const treasuryCurve = curveResult.value;
+    const inflationLinked = inflationLinkedResult.value;
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
     const todayEarnings = earningsResult.value;
     const goldQuote = goldResult.value;
@@ -550,6 +579,12 @@ export async function collectUsCloseSnapshot(
             ...labelIf(next.exDividends === null, 'exDividends'),
             ...labelIf(newsSources.length === 0, 'news'),
             ...earningsResult.missing,
+            ...curveResult.missing,
+            ...inflationLinkedResult.missing,
+            ...labelIf(
+                deps.getTreasuryCurve !== undefined && treasuryCurve === null,
+                'treasuryCurve'
+            ),
         ]),
     ].toSorted();
 
@@ -585,6 +620,8 @@ export async function collectUsCloseSnapshot(
         ...(activeIssues.length === 0 ? {} : { activeIssues }),
         ...(todayEarnings.length === 0 ? {} : { todayEarnings }),
         ...(remarks.length === 0 ? {} : { remarks }),
+        ...(treasuryCurve === null ? {} : { treasuryCurve }),
+        ...(inflationLinked === null ? {} : { inflationLinked }),
         missing,
     };
 }
