@@ -22,6 +22,7 @@ import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarke
 import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNewsDigestCooldown';
 import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
+import type { MarketNewsRow } from '@/entities/market-news/model';
 import { readLatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
 import {
     dartFatalReason,
@@ -52,6 +53,7 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { coreMarketWrapComposer } from '../market-report/coreMarketWrapComposer';
+import { listFedRemarkRows } from '../market-report/fedRemarkRows';
 import { dataOnlyComposer } from '../market-report/marketWrapComposer';
 import { CROSS_KIND_LIMIT } from '../market-report/publishMarketArticle';
 import {
@@ -181,9 +183,15 @@ export function createKrMarketReportDeps(
             sessionDate
         );
     };
-    // 연준·대통령 발언 기사는 미국 일반 뉴스에 있다. 한국 글의 발언 요지 후보에 더한다.
-    const listGlobalNews = () =>
-        getMarketNewsList(CATEGORY_CONFIG.general.sentinel);
+    // 연준·대통령 발언 기사는 미국 일반 뉴스에 있다. 한국 글의 발언 요지 후보에 더한다. 연준 이사회 공식 연설·증언(RSS)도
+    // 함께 더한다 — 피드를 못 읽어도 던지지 않아 일반 뉴스만 남는다.
+    const listGlobalNews = async (): Promise<MarketNewsRow[]> => {
+        const [news, fedRemarks] = await Promise.all([
+            getMarketNewsList(CATEGORY_CONFIG.general.sentinel),
+            listFedRemarkRows(),
+        ]);
+        return [...news, ...fedRemarks];
+    };
     // 한국 이슈 단계(`MARKET_ISSUES_KR_ENABLED`)가 꺼져 있으면 읽지 않는다 — 꺼진 시장의 이슈를 글에 싣지 않는다.
     const readActiveIssues = (now: Date) =>
         isMarketIssuesKrEnabled()

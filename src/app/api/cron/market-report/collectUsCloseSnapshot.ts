@@ -80,6 +80,11 @@ export interface CollectDeps {
      */
     listKrNews?(): Promise<MarketNewsRow[]>;
     /**
+     * 연준 이사회 공식 연설·증언(연준 RSS)을 기사 행 꼴로 바꾼 것. 발언 요지 후보에만 더한다 — 기사가 아직 안 다룬 연설도
+     * 공식 출처로 잡힌다. 글의 기사 목록과 `missing`에는 영향이 없다. 없으면 기사만 본다.
+     */
+    listFedRemarks?(): Promise<MarketNewsRow[]>;
+    /**
      * `macro_snapshots`(15분 슬롯)에서 한 종목의 `at` 근처(±`toleranceMin`분) 가장 가까운 행. 마감 슬롯 값(나스닥 100·유가·
      * 천연가스·달러 인덱스·원/달러·비트코인)과 "전 거래일 같은 시각 대비"의 두 점이 여기서 온다. DB 오류는 던진다.
      */
@@ -341,6 +346,7 @@ export async function collectUsCloseSnapshot(
         activeIssuesResult,
         earningsResult,
         krNewsResult,
+        fedRemarksResult,
         curveResult,
         inflationLinkedResult,
     ] = await Promise.all([
@@ -395,6 +401,9 @@ export async function collectUsCloseSnapshot(
         }),
         optional<MarketNewsRow[]>('krNews', [], async () =>
             deps.listKrNews === undefined ? [] : deps.listKrNews()
+        ),
+        optional<MarketNewsRow[]>('fedRemarks', [], async () =>
+            deps.listFedRemarks === undefined ? [] : deps.listFedRemarks()
         ),
         optional<SnapshotTreasuryCurve | null>(
             'treasuryCurve',
@@ -545,7 +554,7 @@ export async function collectUsCloseSnapshot(
                 etDateOf(new Date(parseEventMs(event.date))) ===
                 input.sessionDate
         ),
-        rows: [...news, ...krNewsResult.value],
+        rows: [...news, ...krNewsResult.value, ...fedRemarksResult.value],
         window: {
             sinceMs: etDayWallMs(etDay, 0),
             untilMs: input.now.getTime(),

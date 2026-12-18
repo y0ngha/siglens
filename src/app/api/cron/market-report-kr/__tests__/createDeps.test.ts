@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
     loadKrProvisionalEarnings: vi.fn(),
     isEcosEnabled: vi.fn(),
     fetchEcosMarketRate: vi.fn(),
+    listFedRemarkRows: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -116,6 +117,9 @@ vi.mock('@/shared/api/ecos/ecosClient', () => ({
 }));
 vi.mock('@/entities/kr-earnings/api/loadKrProvisionalEarnings', () => ({
     loadKrProvisionalEarnings: mocks.loadKrProvisionalEarnings,
+}));
+vi.mock('@/app/api/cron/market-report/fedRemarkRows', () => ({
+    listFedRemarkRows: mocks.listFedRemarkRows,
 }));
 vi.mock('@/shared/email/operatorNotifier', () => ({
     notifyOperator: vi.fn(),
@@ -310,6 +314,27 @@ describe('createKrMarketReportDeps', () => {
         await deps.listKrNews();
 
         expect(mocks.getMarketNewsList).toHaveBeenCalledWith('__NEWS_KR__');
+    });
+
+    it('발언 요지 후보는 미국 일반 뉴스에 연준 공식 발언을 더한 것이다', async () => {
+        mocks.getMarketNewsList.mockResolvedValueOnce([{ id: 'news-1' }]);
+        mocks.listFedRemarkRows.mockResolvedValueOnce([{ id: 'fed-1' }]);
+        mocks.getMarketNewsList.mockResolvedValueOnce([{ id: 'news-2' }]);
+        mocks.listFedRemarkRows.mockResolvedValueOnce([{ id: 'fed-2' }]);
+        const close = closeCollectDeps();
+        const preopen = preopenCollectDeps();
+
+        expect(await close.listGlobalNews()).toEqual([
+            { id: 'news-1' },
+            { id: 'fed-1' },
+        ]);
+        expect(await preopen.listGlobalNews()).toEqual([
+            { id: 'news-2' },
+            { id: 'fed-2' },
+        ]);
+        expect(mocks.getMarketNewsList).toHaveBeenCalledWith(
+            '__NEWS_GENERAL__'
+        );
     });
 
     it('캘린더는 한국·한국어로 읽는다', async () => {

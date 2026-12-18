@@ -55,6 +55,7 @@ import { addUtcIsoDays } from '@/shared/lib/isoDate';
 import { collectUsCloseSnapshot } from './collectUsCloseSnapshot';
 import { collectUsPreopenSnapshot } from './collectUsPreopenSnapshot';
 import { coreMarketWrapComposer } from './coreMarketWrapComposer';
+import { listFedRemarkRows } from './fedRemarkRows';
 import { dataOnlyComposer } from './marketWrapComposer';
 import { CROSS_KIND_LIMIT } from './publishMarketArticle';
 import { regularChangeIfFresh } from './regularChange';
@@ -162,6 +163,7 @@ export function createMarketReportDeps(): MarketReportDeps {
                     getMarketNewsList(CATEGORY_CONFIG.general.sentinel),
                 listKrNews: () =>
                     getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
+                listFedRemarks: listFedRemarkRows,
                 readMacroNearest: (instrument, at, toleranceMin) =>
                     macroRepository.readNearest(instrument, at, toleranceMin),
                 readExpectations: now =>
@@ -244,6 +246,7 @@ export function createMarketReportDeps(): MarketReportDeps {
                               ),
                           listKrNews: () =>
                               getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
+                          listFedRemarks: listFedRemarkRows,
                           readExpectations: now =>
                               assembleExpectationsDisplay(
                                   liveExpectationsSource,

@@ -152,6 +152,11 @@ export interface PreopenCollectDeps {
      * 기사 목록(`news`)과 `missing`에는 영향이 없다. 없으면 일반 뉴스만 본다.
      */
     listKrNews?(): Promise<MarketNewsRow[]>;
+    /**
+     * 연준 이사회 공식 연설·증언(연준 RSS)을 기사 행 꼴로 바꾼 것. 발언 요지 후보에만 더한다 — 기사가 아직 안 다룬 연설도
+     * 공식 출처로 잡힌다. 글의 기사 목록과 `missing`에는 영향이 없다. 없으면 기사만 본다.
+     */
+    listFedRemarks?(): Promise<MarketNewsRow[]>;
     readExpectations(now: Date): Promise<ExpectationsDisplay>;
     /** 지금 활성인 공개 이슈. 꺼져 있으면 빈 배열이다(`MARKET_ISSUES_ENABLED`는 호출부가 본다). */
     readActiveIssues(now: Date): Promise<MarketIssueRecord[]>;
@@ -311,6 +316,7 @@ export async function collectUsPreopenSnapshot(
         activeIssuesResult,
         earningsResult,
         krNewsResult,
+        fedRemarksResult,
     ] = await Promise.all([
         deps.getFuturesQuotes(
             PREOPEN_FUTURES.map(future => future.symbol),
@@ -358,6 +364,9 @@ export async function collectUsPreopenSnapshot(
         }),
         optional<MarketNewsRow[]>('krNews', [], async () =>
             deps.listKrNews === undefined ? [] : deps.listKrNews()
+        ),
+        optional<MarketNewsRow[]>('fedRemarks', [], async () =>
+            deps.listFedRemarks === undefined ? [] : deps.listFedRemarks()
         ),
     ]);
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
@@ -440,7 +449,11 @@ export async function collectUsPreopenSnapshot(
         calendar: calendarResult.value.filter(event =>
             remarkDates.has(etDateOf(new Date(parseEventMs(event.date))))
         ),
-        rows: [...newsResult.value, ...krNewsResult.value],
+        rows: [
+            ...newsResult.value,
+            ...krNewsResult.value,
+            ...fedRemarksResult.value,
+        ],
         window: { sinceMs, untilMs: input.now.getTime() },
         sources: newsSources,
     });
