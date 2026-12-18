@@ -7,7 +7,7 @@ interface OptionExpiryNoteProps {
 export function OptionExpiryNote({ text }: OptionExpiryNoteProps) {
     if (text === null) return null;
     return (
-        <p className="mb-4 rounded-md border border-secondary-700 px-3 py-2 text-sm text-secondary-200">
+        <p className="mb-4 rounded-lg border border-secondary-700 px-3 py-2 text-sm text-secondary-200">
             {text}
         </p>
     );
