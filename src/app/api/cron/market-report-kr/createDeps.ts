@@ -3,6 +3,11 @@ import { getMarketSummary } from '@y0ngha/siglens-core';
 import { getTranslations } from 'next-intl/server';
 import { readFreshCalendar } from '@/entities/economy/api/readFreshCalendar';
 import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorLabels';
+import {
+    loadKrProvisionalEarnings,
+    type KrProvisionalEarningsDeps,
+    type KrProvisionalEarningsWindow,
+} from '@/entities/kr-earnings/api/loadKrProvisionalEarnings';
 import { DrizzleMarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import { revalidateMarketArticle } from '@/entities/market-article/api/marketArticleStaticCache';
 import { marketDailyKrArticlePath } from '@/entities/market-article/lib/articlePaths';
@@ -18,6 +23,13 @@ import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNew
 import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
 import { readLatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
+import {
+    dartFatalReason,
+    fetchDocumentZip,
+    fetchFairDisclosureList,
+    isDartEnabled,
+    type DartRequestOptions,
+} from '@/shared/api/dart/dartClient';
 import { isIndexNowEnabled } from '@/shared/api/indexNow';
 import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
@@ -29,6 +41,7 @@ import {
 import { KR_ARTICLE_SECTOR_ETFS } from '@/shared/config/dashboard-tickers-kr';
 import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
 import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
+import { KR_INDEX_UNIVERSE_SNAPSHOT } from '@/shared/config/signalScanUniverse/krIndexUniverse.generated';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
@@ -43,6 +56,7 @@ import {
     type KrQuotedSummary,
 } from './collectKrCloseSnapshot';
 import { collectKrPreopenSnapshot } from './collectKrPreopenSnapshot';
+import { isQuotedOnKstDate } from './krMarketExtras';
 import {
     OVERNIGHT_INDEX_PROVIDER_SYMBOLS,
     OVERNIGHT_RELATED_PROVIDER_SYMBOLS,
@@ -67,6 +81,21 @@ const FX_PROVIDER_SYMBOL = (() => {
 
 /** 전 거래일 마감 글을 찾는 범위(최근 몇 편 안에서 날짜가 앞선 발행 글). 휴장이 길어도 넉넉하다. */
 const PREVIOUS_CLOSE_LOOKBACK = 8;
+
+/**
+ * 잠정 실적을 읽는 DART 요청 설정. 글 하나에 목록 몇 페이지와 원문 최대 20건(`KR_PROVISIONAL_DOCUMENT_LIMIT`)이라 하루 예산에
+ * 비하면 작다. 글 생성을 오래 붙잡지 않게 재시도 없이 짧게 끊는다 — 못 읽은 공시는 건너뛰고, 실행 전체 오류면 `missing`에 적힌다.
+ */
+const KR_EARNINGS_DART_REQUEST: DartRequestOptions = {
+    timeoutMs: 10_000,
+    maxRetries: 0,
+};
+
+/** 잠정 실적을 실을 수 있는 종목: 코스피 200 다음 코스닥 150(시세 심볼과 한국어 종목명). */
+const KR_EARNINGS_UNIVERSE = [
+    ...KR_INDEX_UNIVERSE_SNAPSHOT.kospi200,
+    ...KR_INDEX_UNIVERSE_SNAPSHOT.kosdaq150,
+];
 
 /** 코스피·코스닥의 그 거래일 투자자별 순매수. 한쪽이라도 못 읽으면 던진다(한 시장만 싣지 않는다). */
 const getKrInvestorFlows = (bizdate: string) =>
@@ -157,6 +186,57 @@ export function createKrMarketReportDeps(
                   now
               )
             : Promise.resolve([]);
+    // DART 잠정 실적. 키가 없으면 의존성을 넘기지 않는다 — 실적 블록이 빠질 뿐 `missing`에 적지 않는다(꺼진 기능이지 실패가 아니다).
+    const earningsDeps = (
+        extra: Pick<
+            KrProvisionalEarningsDeps,
+            'readExcludedRceptNos' | 'getSessionChangePct'
+        >
+    ): KrProvisionalEarningsDeps => ({
+        fetchListPage: query =>
+            fetchFairDisclosureList(query, KR_EARNINGS_DART_REQUEST),
+        fetchDocumentZip: rceptNo =>
+            fetchDocumentZip(rceptNo, KR_EARNINGS_DART_REQUEST),
+        fatalReason: dartFatalReason,
+        universe: KR_EARNINGS_UNIVERSE,
+        ...extra,
+    });
+    const dartEnabled = isDartEnabled();
+    // 장 마감 글: 그 세션 날짜의 공시와, 시세 시각이 그 세션일 때의 정규장 등락률.
+    const loadCloseEarnings = (window: KrProvisionalEarningsWindow) =>
+        loadKrProvisionalEarnings(
+            window,
+            earningsDeps({
+                getSessionChangePct: async symbol => {
+                    const quote = await provider.getQuote(symbol);
+                    return quote !== null &&
+                        isQuotedOnKstDate(quote.timestamp, window.endDate)
+                        ? quote.changesPercentage
+                        : null;
+                },
+            })
+        );
+    // 장 시작 전 글: 전 거래일 마감 글에 이미 실은 공시는 뺀다. 그 글을 못 읽으면 아무것도 빼지 않는다(같은 공시가 두 글에 실릴 뿐이다).
+    const loadPreopenEarnings = (window: KrProvisionalEarningsWindow) =>
+        loadKrProvisionalEarnings(
+            window,
+            earningsDeps({
+                readExcludedRceptNos: async () => {
+                    const previous = await repository
+                        .findKrCloseBySlug(window.beginDate)
+                        .catch((error: unknown) => {
+                            console.warn(
+                                '[market-report-kr] previous close for earnings unavailable:',
+                                redactDbErrorForLog(error)
+                            );
+                            return null;
+                        });
+                    return (previous?.data.provisionalEarnings ?? []).map(
+                        item => item.rceptNo
+                    );
+                },
+            })
+        );
     return {
         repository,
         collectClose: input =>
@@ -200,6 +280,9 @@ export function createKrMarketReportDeps(
                 readUsOvernight,
                 readActiveIssues,
                 listGlobalNews,
+                ...(dartEnabled
+                    ? { loadProvisionalEarnings: loadCloseEarnings }
+                    : {}),
                 ...closeOverrides,
             }),
         collectPreopen: input =>
@@ -217,6 +300,9 @@ export function createKrMarketReportDeps(
                 listGlobalNews,
                 getInvestorFlows: getKrInvestorFlows,
                 getFutures: () => fetchNaverKospi200Futures(),
+                ...(dartEnabled
+                    ? { loadProvisionalEarnings: loadPreopenEarnings }
+                    : {}),
                 findPreviousClose: async sessionDate => {
                     const recent = await repository.listRecent(
                         PREVIOUS_CLOSE_LOOKBACK,

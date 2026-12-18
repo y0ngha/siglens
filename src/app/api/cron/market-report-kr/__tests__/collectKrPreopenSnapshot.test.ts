@@ -4,6 +4,7 @@ import {
     unbriefedIssueRecord,
 } from '@/__tests__/fixtures/marketIssueFixtures';
 import type { EconomicCalendarEventWithAnalysis } from '@/entities/economy/model';
+import { KR_FIXTURE_PROVISIONAL_EARNING } from '@/entities/kr-earnings/__tests__/fixtures/provisionalEarnings';
 import { KR_FIXTURE_US_OVERNIGHT } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import type {
@@ -637,5 +638,61 @@ describe('collectKrPreopenSnapshot: 밤사이 발언 요지', () => {
         const snapshot = await collectKrPreopenSnapshot(INPUT, makeDeps());
 
         expect('remarks' in snapshot).toBe(false);
+    });
+});
+
+describe('collectKrPreopenSnapshot: 잠정 실적', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('전 거래일부터 세션 날짜까지의 창으로 읽어 스냅샷에 싣는다', async () => {
+        const loadProvisionalEarnings = vi
+            .fn()
+            .mockResolvedValue([KR_FIXTURE_PROVISIONAL_EARNING]);
+
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({ loadProvisionalEarnings })
+        );
+
+        expect(loadProvisionalEarnings).toHaveBeenCalledWith({
+            beginDate: '2026-12-10',
+            endDate: '2026-12-11',
+        });
+        expect(snapshot.provisionalEarnings).toEqual([
+            KR_FIXTURE_PROVISIONAL_EARNING,
+        ]);
+        expect(snapshot.missing).not.toContain('todayEarnings');
+    });
+
+    it('공시가 없거나 의존성이 없으면 필드가 없고 못 모은 항목도 아니다', async () => {
+        for (const deps of [
+            makeDeps({
+                loadProvisionalEarnings: vi.fn().mockResolvedValue([]),
+            }),
+            makeDeps(),
+        ]) {
+            const snapshot = await collectKrPreopenSnapshot(INPUT, deps);
+
+            expect('provisionalEarnings' in snapshot).toBe(false);
+            expect(snapshot.missing).not.toContain('todayEarnings');
+        }
+    });
+
+    it('읽기가 실패하면 글은 이어 가고 missing에 todayEarnings를 적는다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({
+                loadProvisionalEarnings: vi
+                    .fn()
+                    .mockRejectedValue(new Error('dart down')),
+            })
+        );
+
+        expect('provisionalEarnings' in snapshot).toBe(false);
+        expect(snapshot.missing).toContain('todayEarnings');
     });
 });

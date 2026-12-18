@@ -1,4 +1,5 @@
 import { validateMarketWrapInput } from '@y0ngha/siglens-core';
+import { KR_FIXTURE_PROVISIONAL_EARNING } from '@/entities/kr-earnings/__tests__/fixtures/provisionalEarnings';
 import {
     buildKrCloseSnapshot,
     buildKrPreopenSnapshot,
@@ -7,6 +8,7 @@ import {
     KR_FIXTURE_FUTURES,
     KR_FIXTURE_NEXT_ROW,
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
+import { krEarningsDetail } from '../krEarningsDetail';
 import { toKrMarketPreopenInput, toKrMarketWrapInput } from '../toKrWrapInput';
 
 describe('toKrMarketWrapInput', () => {
@@ -671,5 +673,55 @@ describe('한국 글 입력: 발언 요지', () => {
         expect(
             'remarks' in toKrMarketPreopenInput(buildKrPreopenSnapshot())
         ).toBe(false);
+    });
+});
+
+describe('한국 잠정 실적', () => {
+    const expected = [
+        {
+            label: '삼성전자',
+            detail: krEarningsDetail(KR_FIXTURE_PROVISIONAL_EARNING),
+        },
+    ];
+
+    it('마감 입력의 todayEarnings로 싣고 core 검증을 통과한다', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                provisionalEarnings: [KR_FIXTURE_PROVISIONAL_EARNING],
+            })
+        );
+
+        expect(input.todayEarnings).toEqual(expected);
+        expect(validateMarketWrapInput(input)).toEqual([]);
+    });
+
+    it('개장 전 입력의 todayEarnings로 싣고 core 검증을 통과한다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({
+                provisionalEarnings: [KR_FIXTURE_PROVISIONAL_EARNING],
+            })
+        );
+
+        expect(input.todayEarnings).toEqual(expected);
+        expect(validateMarketWrapInput(input)).toEqual([]);
+    });
+
+    it('스냅샷에 잠정 실적이 없으면 입력에도 필드를 두지 않는다', () => {
+        expect(
+            'todayEarnings' in toKrMarketWrapInput(buildKrCloseSnapshot())
+        ).toBe(false);
+        expect(
+            'todayEarnings' in toKrMarketPreopenInput(buildKrPreopenSnapshot())
+        ).toBe(false);
+    });
+
+    it('예정 실적 일정은 여전히 못 모음으로 알린다(잠정 실적을 실어도)', () => {
+        const input = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                provisionalEarnings: [KR_FIXTURE_PROVISIONAL_EARNING],
+            })
+        );
+
+        expect(input.missing).toContain('earnings');
     });
 });

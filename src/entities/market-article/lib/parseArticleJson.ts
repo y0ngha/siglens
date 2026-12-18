@@ -1,3 +1,4 @@
+import { KR_EARNING_TURNS } from '@/entities/kr-earnings/model';
 import { MARKET_ISSUE_ACTIVE_LIMIT } from '@/entities/market-issue/model';
 import { MARKET_ISSUE_TOPIC_VALUES } from '@/shared/db/constants';
 import { isPlainRecord } from '@/shared/lib/isPlainRecord';
@@ -465,6 +466,48 @@ function isUsOvernight(value: unknown): boolean {
     );
 }
 
+function isKrEarningFigure(value: unknown): boolean {
+    return (
+        value === null ||
+        (isPlainRecord(value) &&
+            isNumberOrNull(value.value) &&
+            isNumberOrNull(value.yoyPct) &&
+            (value.yoyTurn === null ||
+                (typeof value.yoyTurn === 'string' &&
+                    (KR_EARNING_TURNS as readonly string[]).includes(
+                        value.yoyTurn
+                    ))))
+    );
+}
+
+function isKrProvisionalEarning(value: unknown): boolean {
+    return (
+        isPlainRecord(value) &&
+        typeof value.symbol === 'string' &&
+        typeof value.nameKo === 'string' &&
+        value.nameKo !== '' &&
+        typeof value.rceptNo === 'string' &&
+        typeof value.rceptDate === 'string' &&
+        (value.basis === 'consolidated' || value.basis === 'separate') &&
+        (value.periodLabel === null || typeof value.periodLabel === 'string') &&
+        isKrEarningFigure(value.revenue) &&
+        isKrEarningFigure(value.operatingIncome) &&
+        isKrEarningFigure(value.netIncome) &&
+        (value.sessionChangePct === undefined ||
+            isFiniteNumber(value.sessionChangePct))
+    );
+}
+
+/** 잠정 실적은 선택 필드다: 없으면 유효, 있으면 비지 않은 배열이고 모든 행이 모양을 갖춰야 한다. */
+function isValidProvisionalEarnings(value: unknown): boolean {
+    if (value === undefined) return true;
+    return (
+        Array.isArray(value) &&
+        value.length >= 1 &&
+        value.every(isKrProvisionalEarning)
+    );
+}
+
 function isKrCloseSnapshot(value: unknown): value is KrCloseSnapshot {
     return (
         isPlainRecord(value) &&
@@ -479,6 +522,7 @@ function isKrCloseSnapshot(value: unknown): value is KrCloseSnapshot {
         isKrInvestorFlowRows(value.investorFlows) &&
         isOptionalKrQuoteRows(value.futures) &&
         isValidRemarks(value.remarks) &&
+        isValidProvisionalEarnings(value.provisionalEarnings) &&
         Array.isArray(value.releasedToday) &&
         value.releasedToday.every(isKrCalendarRow) &&
         isKrSchedule(value.nextSession) &&
@@ -508,6 +552,7 @@ function isKrPreopenSnapshot(value: unknown): value is KrPreopenSnapshot {
         isKrInvestorFlowRows(value.investorFlows) &&
         isOptionalKrQuoteRows(value.futures) &&
         isValidRemarks(value.remarks) &&
+        isValidProvisionalEarnings(value.provisionalEarnings) &&
         isKrSchedule(value.today) &&
         isPreviousClose(value.previousClose) &&
         Array.isArray(value.news) &&

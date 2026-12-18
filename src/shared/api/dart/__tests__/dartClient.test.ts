@@ -50,6 +50,8 @@ import {
     dartFatalReason,
     fetchCorpCodeZip,
     fetchDisclosureList,
+    fetchDocumentZip,
+    fetchFairDisclosureList,
     fetchAlotMatter,
     fetchCompanyInfo,
     fetchExecutiveStock,
@@ -660,6 +662,93 @@ describe('dartClient', () => {
             await expect(fetchCorpCodeZip()).rejects.toThrow(
                 'status 000 without a zip'
             );
+        });
+    });
+
+    describe('fetchFairDisclosureList', () => {
+        it('asks for the fair-disclosure detail type I002 only, with the request options', async () => {
+            fetchSpy.mockResolvedValueOnce(
+                json({
+                    status: '000',
+                    message: '정상',
+                    page_no: 1,
+                    total_page: 1,
+                    total_count: 1,
+                    list: [{ rcept_no: '20261216800123' }],
+                })
+            );
+            const page = await fetchFairDisclosureList(
+                { beginDate: '2026-12-16', endDate: '2026-12-17', pageNo: 1 },
+                { maxRetries: 0 }
+            );
+            expect(page.rows).toEqual([{ rcept_no: '20261216800123' }]);
+            const params = requestTo('/api/list.json').searchParams;
+            expect(params.get('pblntf_detail_ty')).toBe('I002');
+            expect(params.has('pblntf_ty')).toBe(false);
+            expect(params.get('bgn_de')).toBe('20261216');
+            expect(params.get('end_de')).toBe('20261217');
+        });
+
+        it('returns an empty page on 013', async () => {
+            fetchSpy.mockResolvedValueOnce(
+                json({ status: '013', message: '조회된 데이타가 없습니다.' })
+            );
+            const page = await fetchFairDisclosureList({
+                beginDate: '2026-12-16',
+                endDate: '2026-12-16',
+                pageNo: 2,
+            });
+            expect(page).toEqual({
+                pageNo: 2,
+                totalPage: 0,
+                totalCount: 0,
+                rows: [],
+            });
+        });
+    });
+
+    describe('fetchDocumentZip', () => {
+        it('returns the zip bytes for the receipt number', async () => {
+            const zip = zipSync({
+                '20261216800123.xml': strToU8('<DOCUMENT></DOCUMENT>'),
+            });
+            fetchSpy.mockResolvedValueOnce(new Response(zip));
+            const bytes = await fetchDocumentZip('20261216800123');
+            expect(bytes === null ? null : [...bytes]).toEqual([...zip]);
+            expect(
+                requestTo('/api/document.xml').searchParams.get('rcept_no')
+            ).toBe('20261216800123');
+        });
+
+        it.each(['014', '013'])(
+            'returns null when DART has no document (%s)',
+            async status => {
+                fetchSpy.mockResolvedValueOnce(
+                    new Response(
+                        `<result><status>${status}</status><message>파일이 존재하지 않습니다.</message></result>`
+                    )
+                );
+                await expect(
+                    fetchDocumentZip('20261216800123')
+                ).resolves.toBeNull();
+            }
+        );
+
+        it('opens the quota breaker on 020', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            fetchSpy.mockResolvedValueOnce(
+                new Response('<result><status>020</status></result>')
+            );
+            await expect(
+                fetchDocumentZip('20261216800123')
+            ).rejects.toBeInstanceOf(DartQuotaError);
+        });
+
+        it('rejects a malformed receipt number without a request', async () => {
+            await expect(fetchDocumentZip('2026&x=1')).rejects.toBeInstanceOf(
+                DartApiError
+            );
+            expect(fetchSpy).not.toHaveBeenCalled();
         });
     });
 });
