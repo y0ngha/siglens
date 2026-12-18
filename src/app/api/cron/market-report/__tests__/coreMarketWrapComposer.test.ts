@@ -7,6 +7,7 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => ({
     runMarketWrap: mocks.runMarketWrap,
 }));
 
+import type { MockInstance } from 'vitest';
 import { buildUsCloseSnapshot } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
 import { buildUsPreopenSnapshot } from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
 import { coreMarketWrapComposer } from '../coreMarketWrapComposer';
@@ -210,6 +211,100 @@ describe('coreMarketWrapComposer', () => {
             },
             model: 'deepseek-v4.1-pro',
             promptVersion: 'w/r',
+        });
+    });
+
+    describe('검증 로그', () => {
+        let spy: MockInstance<typeof console.log>;
+
+        beforeEach(() => {
+            spy = vi.spyOn(console, 'log');
+            spy.mockImplementation(() => undefined);
+        });
+
+        afterEach(() => {
+            spy.mockRestore();
+        });
+
+        function loggedVerification() {
+            const call = spy.mock.calls.find(
+                ([tag]) => tag === '[market-wrap] verification'
+            );
+            return call === undefined ? undefined : JSON.parse(String(call[1]));
+        }
+
+        it('시도마다 검사·검토 이슈를 종류@위치: 사유 «발췌»로 한 줄에 남긴다', async () => {
+            mocks.runMarketWrap.mockResolvedValue({
+                ...PUBLISHED_RESULT,
+                status: 'data_only',
+                narrative: null,
+                market: 'kr',
+                session: 'close',
+                model: 'deepseek-v4.1-flash',
+                verification: {
+                    attempts: [
+                        PUBLISHED_RESULT.verification.attempts[0],
+                        { narrative: null, check: null, review: null },
+                    ],
+                },
+            });
+
+            await coreMarketWrapComposer(INPUT);
+
+            expect(loggedVerification()).toEqual({
+                market: 'kr',
+                session: 'close',
+                status: 'data_only',
+                model: 'deepseek-v4.1-flash',
+                attempts: [
+                    {
+                        attempt: 1,
+                        draft: false,
+                        check: [
+                            'writing@p2: 문장이 너무 길어요 «많이 올랐어요»',
+                        ],
+                        review: {
+                            verdict: 'fail',
+                            issues: [
+                                'writing@summary: 줄바꿈이 없어요 «대형주는»',
+                            ],
+                        },
+                    },
+                    { attempt: 2, draft: false, check: null, review: null },
+                ],
+            });
+        });
+
+        it('긴 발췌와 사유는 잘라서 싣는다', async () => {
+            mocks.runMarketWrap.mockResolvedValue({
+                ...PUBLISHED_RESULT,
+                verification: {
+                    attempts: [
+                        {
+                            narrative: null,
+                            check: { ok: true, issues: [] },
+                            review: {
+                                verdict: 'fail',
+                                issues: [
+                                    {
+                                        where: 0,
+                                        kind: 'number',
+                                        excerpt: '가'.repeat(100),
+                                        reason: '나'.repeat(300),
+                                    },
+                                ],
+                            },
+                        },
+                    ],
+                },
+            });
+
+            await coreMarketWrapComposer(INPUT);
+
+            const { issues } = loggedVerification().attempts[0].review;
+            expect(issues).toEqual([
+                `number@p1: ${'나'.repeat(200)} «${'가'.repeat(60)}»`,
+            ]);
         });
     });
 
