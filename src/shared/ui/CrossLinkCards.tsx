@@ -134,8 +134,8 @@ interface CrossLinkCardsProps {
     /**
      * true면 **색인되는 탭**(차트·뉴스·공포탐욕, `INDEXABLE_SYMBOL_TABS`)의 카드만 낸다.
      *
-     * 항상-noindex 탭(overall·fundamental·financials·options·congress·flows)으로 가는 카드는 크롤
-     * 예산만 쓴다. 상단 탭 바는 그대로 두므로(내부 nofollow는 PageRank를 모으지 않고 버린다 —
+     * 항상-noindex 탭(overall·options·congress·flows)과 데이터가 있을 때만 색인되는 탭(fundamental·financials —
+     * 종목마다 갈려 카드 단계에서 알 수 없다)으로 가는 카드는 크롤 예산만 쓴다. 상단 탭 바는 그대로 두므로(내부 nofollow는 PageRank를 모으지 않고 버린다 —
      * Google 비권장) 사용자 내비게이션은 줄지 않는다. 뉴스·공포탐욕 페이지가 쓴다.
      */
     indexableOnly?: boolean;

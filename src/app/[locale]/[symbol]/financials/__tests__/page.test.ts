@@ -24,7 +24,11 @@ vi.mock('@/shared/ui/JsonLd', () => ({ JsonLd: () => null }));
 vi.mock('@/shared/config/market', async importOriginal => ({
     ...(await importOriginal<typeof import('@/shared/config/market')>()),
 }));
-vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+// 자산 분류(`classifyAssetStrict`)는 실제 함수다 — 색인 게이트가 ETF·지수를 가른다.
+vi.mock('@/entities/ticker/lib/assetClassification', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/entities/ticker/lib/assetClassification')
+    >()),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
 }));
 vi.mock('@/entities/ticker/lib/ticker', () => ({
@@ -47,18 +51,14 @@ vi.mock('@/app/[locale]/[symbol]/financials/financialData', () => ({
 vi.mock('@/app/[locale]/[symbol]/financials/FinancialsDegraded', () => ({
     FinancialsDegraded: () => null,
 }));
-// isEmptyFinancialsSnapshot는 별도 단위 테스트(financialsSnapshot.test.ts)에서
-// 실제 로직을 검증한다. 여기서는 vi.fn()으로 두고 케이스별 boolean을 직접 제어해
-// 인라인 재구현(동어반복)을 피한다.
+// I/O(재무 6종)만 목이다. 색인 판정(`getFinancialsIndexability`)과 데이터 기준
+// (`financialsSnapshot.ts`)은 실제 함수가 이 스냅샷으로 판정한다.
 vi.mock(
     '@/entities/financials-statements/server/getFinancialsSnapshot',
     () => ({
         getFinancialsSnapshot: vi.fn(),
     })
 );
-vi.mock('@/entities/financials-statements/lib/financialsSnapshot', () => ({
-    isEmptyFinancialsSnapshot: vi.fn(),
-}));
 vi.mock('@/shared/lib/seo', async importOriginal => ({
     ...(await importOriginal<typeof import('@/shared/lib/seo')>()),
     buildBreadcrumbJsonLd: vi.fn().mockReturnValue({
@@ -86,6 +86,7 @@ vi.mock('next/navigation', () => ({
     notFound: vi.fn(),
 }));
 
+import type { FinancialsSnapshot } from '@y0ngha/siglens-core';
 import { notFound } from 'next/navigation';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import type { MockedFunction } from 'vitest';
@@ -101,6 +102,27 @@ type AssetInfoResult = Awaited<ReturnType<typeof getAssetInfoResilient>>;
 const mockGetAssetInfoResilient = getAssetInfoResilient as MockedFunction<
     typeof getAssetInfoResilient
 >;
+const mockGetProfileResilient = vi.mocked(getProfileResilient);
+const mockGetFinancialsSnapshot = vi.mocked(getFinancialsSnapshot);
+
+type ProfileResult = Awaited<ReturnType<typeof getProfileResilient>>;
+
+const row = <
+    K extends keyof FinancialsSnapshot,
+>(): FinancialsSnapshot[K][number] =>
+    ({}) as unknown as FinancialsSnapshot[K][number];
+const snapshotOf = (counts: {
+    income?: number;
+    balance?: number;
+    cashFlow?: number;
+}): FinancialsSnapshot => ({
+    income: Array.from({ length: counts.income ?? 0 }, row<'income'>),
+    balance: Array.from({ length: counts.balance ?? 0 }, row<'balance'>),
+    cashFlow: Array.from({ length: counts.cashFlow ?? 0 }, row<'cashFlow'>),
+    incomeGrowth: [],
+    financialGrowth: [],
+    cashFlowGrowth: [],
+});
 
 describe('generateMetadata', () => {
     beforeEach(() => {
@@ -114,6 +136,13 @@ describe('generateMetadata', () => {
             },
             degraded: false,
         } as unknown as AssetInfoResult);
+        mockGetProfileResilient.mockResolvedValue({
+            profile: { sector: 'Technology' },
+            degraded: false,
+        } as unknown as ProfileResult);
+        mockGetFinancialsSnapshot.mockResolvedValue(
+            snapshotOf({ income: 5, balance: 5, cashFlow: 5 })
+        );
     });
 
     it('형식이 잘못된 ticker는 notFound()를 부른다 — 404에 홈 상속 메타가 얹히지 않는다', async () => {
@@ -151,9 +180,43 @@ describe('generateMetadata', () => {
         );
     });
 
-    // 2026-10-01 SEO 감사: 재무제표 탭은 **항상 noindex**다. 프로필·재무 스냅샷
-    // 상태로 갈리던 분기는 사라졌고 generateMetadata는 그 데이터를 읽지 않는다.
-    it('유효한 종목도 항상 noindex(follow 유지)이고 self-canonical·SEO title은 남는다', async () => {
+    // 2026-12-18 사용자 결정: 실제 재무제표가 그려질 때만 색인한다(그전엔 항상 noindex).
+    it('재무제표가 있는 주식은 색인한다(robots 없음)·self-canonical·SEO title', async () => {
+        const metadata = await generateMetadata({
+            params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+        });
+
+        expect(metadata.robots).toBeUndefined();
+        expect(metadata.alternates?.canonical).toBe(
+            'https://siglens.io/AAPL/financials'
+        );
+        expect(JSON.stringify(metadata.title)).toContain('재무제표');
+        // 본문(`getFinancialsPageData`)과 같은 요청 캐시 인자로 읽는다.
+        expect(mockGetProfileResilient).toHaveBeenCalledWith('AAPL');
+        expect(mockGetFinancialsSnapshot).toHaveBeenCalledWith('AAPL');
+    });
+
+    it('ETF는 재무 데이터를 읽지 않고 noindex다(본문은 FinancialsNotApplicable)', async () => {
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: { symbol: 'SPY', name: 'SPDR S&P 500 ETF' },
+            degraded: false,
+        } as unknown as AssetInfoResult);
+
+        const metadata = await generateMetadata({
+            params: Promise.resolve({ locale: 'ko', symbol: 'SPY' }),
+        });
+
+        expect(metadata.robots).toEqual({ index: false, follow: true });
+        expect(mockGetFinancialsSnapshot).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['재무 3표가 모두 빔(안내 화면)', {}],
+        ['손익 한 기간뿐', { income: 1, balance: 1, cashFlow: 1 }],
+        ['손익만 있음', { income: 5 }],
+    ])('%s이면 noindex(follow 유지)다', async (_label, counts) => {
+        mockGetFinancialsSnapshot.mockResolvedValue(snapshotOf(counts));
+
         const metadata = await generateMetadata({
             params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
         });
@@ -162,16 +225,48 @@ describe('generateMetadata', () => {
         expect(metadata.alternates?.canonical).toBe(
             'https://siglens.io/AAPL/financials'
         );
-        expect(JSON.stringify(metadata.title)).toContain('재무제표');
     });
 
-    it('프로필·재무 스냅샷을 조회하지 않는다', async () => {
-        await generateMetadata({
+    it('프로필이 degrade면 재무를 읽지 않고 noindex다', async () => {
+        mockGetProfileResilient.mockResolvedValue({
+            profile: null,
+            degraded: true,
+        } as unknown as ProfileResult);
+
+        const metadata = await generateMetadata({
             params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
         });
 
-        expect(getProfileResilient).not.toHaveBeenCalled();
-        expect(getFinancialsSnapshot).not.toHaveBeenCalled();
+        expect(metadata.robots).toEqual({ index: false, follow: true });
+        expect(mockGetFinancialsSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('프로필이 없으면(본문 404) 재무를 읽지 않고 noindex다', async () => {
+        mockGetProfileResilient.mockResolvedValue({
+            profile: null,
+            degraded: false,
+        } as unknown as ProfileResult);
+
+        const metadata = await generateMetadata({
+            params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+        });
+
+        expect(metadata.robots).toEqual({ index: false, follow: true });
+        expect(mockGetFinancialsSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('자산 정보가 degrade면 데이터 게이트 전에 noindex다', async () => {
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: null,
+            degraded: true,
+        } as unknown as AssetInfoResult);
+
+        await generateMetadata({
+            params: Promise.resolve({ locale: 'ko', symbol: 'AAPL' }),
+        });
+
+        expect(mockGetProfileResilient).not.toHaveBeenCalled();
+        expect(mockGetFinancialsSnapshot).not.toHaveBeenCalled();
     });
 
     it('sets openGraph with ko_KR locale and OG label for 재무제표', async () => {

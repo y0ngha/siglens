@@ -54,7 +54,7 @@ describe('buildPopularEntries', () => {
         expect(fearGreed?.priority).toBe(0.75);
     });
 
-    // 종합·재무제표·옵션·의회거래·수급·내위치 탭은 페이지가 항상 noindex다. 펀더멘털은
+    // 종합·옵션·의회거래·수급·내위치 탭은 페이지가 항상 noindex다. 펀더멘털·재무제표는
     // 판정 스탬프가 없으면(아래 별도 describe) 싣지 않는다. noindex URL이 sitemap에 실리면
     // 크롤 예산만 태우므로 한 건도 나가지 않는지(한국 종목·ETF 포함) 고정한다.
     it.each([
@@ -334,5 +334,46 @@ describe('buildPopularEntries — 펀더멘털 탭 판정 스탬프', () => {
             priority: 0.7,
             lastModified: LAST_SESSION_CLOSE,
         });
+    });
+});
+
+describe('buildPopularEntries — 재무제표 탭 판정 스탬프', () => {
+    it('스탬프가 true인 종목만 /financials를 싣는다(false·기록 없음은 뺀다), lastmod는 생략한다', () => {
+        const [yes, no, unknown] = POPULAR_TICKERS;
+        const entries = buildPopularEntries(NOW, {
+            financialsIndexable: new Map([
+                [yes, true],
+                [no, false],
+            ]),
+        });
+        const urls = entries.map(e => e.url);
+
+        expect(urls).toContain(`${SITE_URL}/${yes}/financials`);
+        expect(urls).not.toContain(`${SITE_URL}/${no}/financials`);
+        expect(urls).not.toContain(`${SITE_URL}/${unknown}/financials`);
+        expect(entries.filter(e => e.url.endsWith('/financials'))).toHaveLength(
+            1
+        );
+
+        const financials = entries.find(
+            e => e.url === `${SITE_URL}/${yes}/financials`
+        );
+        expect(financials).toEqual({
+            url: `${SITE_URL}/${yes}/financials`,
+            changeFrequency: 'monthly',
+            priority: 0.65,
+        });
+    });
+
+    it('펀더멘털 스탬프와 서로 섞이지 않는다', () => {
+        const [ticker] = POPULAR_TICKERS;
+        const entries = buildPopularEntries(NOW, {
+            fundamentalIndexable: new Map([[ticker, true]]),
+            financialsIndexable: new Map([[ticker, false]]),
+        });
+        const urls = entries.map(e => e.url);
+
+        expect(urls).toContain(`${SITE_URL}/${ticker}/fundamental`);
+        expect(urls).not.toContain(`${SITE_URL}/${ticker}/financials`);
     });
 });

@@ -61,6 +61,13 @@ export interface BuildPopularEntriesOptions {
      * 수백 개 생긴다. 기록이 없는 종목도 같은 이유로 뺀다.
      */
     readonly fundamentalIndexable?: ReadonlyMap<string, boolean>;
+    /**
+     * 종목 → 재무제표 탭의 **마지막 색인 판정**(`readFinancialsIndexableMap`, 프리웜 크론이
+     * `getFinancialsIndexability` 결과를 남긴 Redis 스탬프). `true`인 종목만 `/{ticker}/financials`를 싣는다.
+     * 펀더멘털과 같이 **없으면(`undefined`) 하나도 싣지 않는다** — ETF·데이터가 모자란 종목이 noindex라
+     * 판정을 모르는 채로 전부 실으면 "sitemap에 있는데 noindex"가 생긴다.
+     */
+    readonly financialsIndexable?: ReadonlyMap<string, boolean>;
 }
 
 /**

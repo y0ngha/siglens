@@ -9,6 +9,7 @@ import { buildMarketIssueIndexSitemapEntries } from '@/app/api/sitemap/_shared/b
 import { buildMarketIssueSitemapEntries } from '@/app/api/sitemap/_shared/buildMarketIssueSitemapEntries';
 import backtestData from '@/entities/backtest-case/data/data.json';
 import { validateBacktestRunData } from '@/entities/backtest-case/lib/validate';
+import { readFinancialsIndexableMap } from '@/entities/financials-statements/server/indexableStamp';
 import { readFundamentalIndexableMap } from '@/entities/fundamental-facts/server/indexableStamp';
 import { loadGuideCatalog } from '@/entities/guide/api';
 import {
@@ -299,12 +300,18 @@ export async function loadStaticChildEntries(
 export async function loadPopularChildEntries(
     now: Date
 ): Promise<SitemapEntry[]> {
-    // 펀더멘털 판정 스탬프는 Redis MGET 한 번이라 1시간 캐시 블롭에 넣지 않고 매번 읽는다.
-    const [inputs, fundamentalIndexable] = await Promise.all([
-        loadPopularSitemapInputs(),
-        readFundamentalIndexableMap(POPULAR_TICKERS),
-    ]);
-    return buildPopularEntries(now, { ...inputs, fundamentalIndexable });
+    // 펀더멘털·재무제표 판정 스탬프는 Redis MGET 한 번씩이라 1시간 캐시 블롭에 넣지 않고 매번 읽는다.
+    const [inputs, fundamentalIndexable, financialsIndexable] =
+        await Promise.all([
+            loadPopularSitemapInputs(),
+            readFundamentalIndexableMap(POPULAR_TICKERS),
+            readFinancialsIndexableMap(POPULAR_TICKERS),
+        ]);
+    return buildPopularEntries(now, {
+        ...inputs,
+        fundamentalIndexable,
+        financialsIndexable,
+    });
 }
 
 /** `/api/sitemap/crypto`의 엔트리 — 인기 코인 sitemap 입력으로 만든다. */

@@ -251,7 +251,8 @@ export async function shortenRevalidateForRuntimeDegrade(): Promise<void> {
  * 내보내지 않는다(다음 요청이 블로킹 렌더한다). revalidate도 같은 300초로 낮춘다.
  *
  * 부르는 곳은 "정상이면 색인되는 페이지가 입력원 장애로 `noindex` 껍데기를 그리는" 분기뿐이다 —
- * 지금은 펀더멘털 탭의 프로필 degrade와 사실 블록 입력 실패(`[symbol]/fundamental/page.tsx`).
+ * 지금은 펀더멘털 탭의 프로필 degrade와 사실 블록 입력 실패(`[symbol]/fundamental/page.tsx`), 재무제표 탭의
+ * 프로필 degrade와 재무 3표 전부 빔(`[symbol]/financials/page.tsx`).
  * 본문이 멀쩡한 부분 degrade에는 `shortenRevalidateForRuntimeDegrade`만 쓴다(위 태그 주석).
  *
  * 제약은 다른 핀과 같다 — 페이지/레이아웃 렌더 경로에서 불러야 하고, 다른 `unstable_cache` 콜백

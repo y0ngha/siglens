@@ -56,12 +56,17 @@ const {
     mockBuildPrewarmUniverse: vi.fn(),
 }));
 
-const { mockRefreshFundamentalStamps } = vi.hoisted(() => ({
-    mockRefreshFundamentalStamps: vi.fn(),
-}));
+const { mockRefreshFundamentalStamps, mockRefreshFinancialsStamps } =
+    vi.hoisted(() => ({
+        mockRefreshFundamentalStamps: vi.fn(),
+        mockRefreshFinancialsStamps: vi.fn(),
+    }));
 vi.mock('../fundamentalStamps', () => ({
     // 실제 단계는 FMP·DB·Redis를 친다 — 배선(호출 여부·순서)만 여기서 본다.
     refreshFundamentalStamps: mockRefreshFundamentalStamps,
+}));
+vi.mock('../financialsStamps', () => ({
+    refreshFinancialsStamps: mockRefreshFinancialsStamps,
 }));
 
 vi.mock('../viewDemand', () => ({
@@ -182,6 +187,7 @@ import {
 } from '@/entities/seo-snapshot/lib/freshness';
 import type { SeoSnapshotTab } from '@/entities/seo-snapshot/model';
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
+import { defined } from '@/shared/test-utils/defined';
 import { runHubPrewarm } from '../hubs';
 import {
     runPrewarmBatch,
@@ -245,6 +251,10 @@ describe('runPrewarmBatch', () => {
         vi.setSystemTime(FIXED_NOW);
 
         mockRefreshFundamentalStamps.mockResolvedValue({
+            checked: 0,
+            recorded: 0,
+        });
+        mockRefreshFinancialsStamps.mockResolvedValue({
             checked: 0,
             recorded: 0,
         });
@@ -647,6 +657,61 @@ describe('runPrewarmBatch', () => {
             '[seo-prewarm] fundamental stamps: checked 8, recorded 8'
         );
         logSpy.mockRestore();
+    });
+
+    it('펀더멘털 스탬프 뒤 재무제표 스탬프 단계를 돌리고, FMP 예산 집계보다 먼저 돈다', async () => {
+        universe({ symbol: 'F', tabs: ['technical'] });
+        mockPrewarmTechnical.mockResolvedValue({
+            status: 'cached',
+            result: ANY_TAB_PROSE,
+        });
+        mockRefreshFinancialsStamps.mockResolvedValue({
+            checked: 8,
+            recorded: 5,
+        });
+        const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+        await runPrewarmBatch();
+
+        expect(mockRefreshFinancialsStamps).toHaveBeenCalledTimes(1);
+        expect(mockRefreshFinancialsStamps).toHaveBeenCalledWith(
+            expect.any(Function)
+        );
+        const [financialsOrder] =
+            mockRefreshFinancialsStamps.mock.invocationCallOrder;
+        const [budgetOrder] = mockGetFmpBudgetUsed.mock.invocationCallOrder;
+        expect(
+            mockRefreshFundamentalStamps.mock.invocationCallOrder[0]
+        ).toBeLessThan(defined(financialsOrder, 'financials stamps call'));
+        expect(financialsOrder).toBeLessThan(
+            defined(budgetOrder, 'budget call')
+        );
+        expect(logSpy).toHaveBeenCalledWith(
+            '[seo-prewarm] financials stamps: checked 8, recorded 5'
+        );
+        logSpy.mockRestore();
+    });
+
+    it('재무제표 스탬프 단계가 던져도 예산 집계·결과 반환은 계속된다', async () => {
+        universe({ symbol: 'F', tabs: ['technical'] });
+        mockPrewarmTechnical.mockResolvedValue({
+            status: 'cached',
+            result: ANY_TAB_PROSE,
+        });
+        mockRefreshFinancialsStamps.mockRejectedValue(new Error('boom'));
+        mockGetFmpBudgetUsed.mockResolvedValue(7);
+        const errorSpy = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {});
+
+        const counts = await runPrewarmBatch();
+
+        expect(counts.fmpBudgetUsed).toBe(7);
+        expect(errorSpy).toHaveBeenCalledWith(
+            '[seo-prewarm] financials stamps threw',
+            expect.anything()
+        );
+        errorSpy.mockRestore();
     });
 
     it('청크 내 한 심볼이 예외를 던져도(getAssetInfoResilient throw) 형제 심볼들은 정상 처리된다', async () => {
@@ -1374,6 +1439,7 @@ describe('runPrewarmBatch', () => {
         expect(mockPrewarmTechnical).not.toHaveBeenCalled();
         // 데드라인이 지났으면 스탬프 단계도 시작하지 않는다(락 TTL 불변식).
         expect(mockRefreshFundamentalStamps).not.toHaveBeenCalled();
+        expect(mockRefreshFinancialsStamps).not.toHaveBeenCalled();
         expect(counts.remaining).toBe(SYMBOL_CONCURRENCY);
         expect(warnSpy).toHaveBeenCalledWith(
             `[seo-prewarm] batch deadline reached — 0 symbols processed, ${SYMBOL_CONCURRENCY} remaining`

@@ -54,7 +54,7 @@ describe('selectIndexNowUrls', () => {
         ).toEqual(['https://siglens.io/AAPL']);
     });
 
-    it('항상 noindex인 탭은 sitemap에 없으므로 어떤 경우에도 나오지 않는다', () => {
+    it('sitemap 항목이 없는 탭(항상 noindex거나 판정 기록이 없는 조건부 탭)은 나오지 않는다', () => {
         expect(
             selectIndexNowUrls(
                 [

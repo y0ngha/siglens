@@ -47,6 +47,9 @@ vi.mock('../fundamentalStamps', () => ({
     // 실제 단계는 FMP·DB·Redis를 친다 — 이 스위트는 그 단계를 보지 않는다(TESTING.md#TE-2).
     refreshFundamentalStamps: vi.fn(async () => ({ checked: 0, recorded: 0 })),
 }));
+vi.mock('../financialsStamps', () => ({
+    refreshFinancialsStamps: vi.fn(async () => ({ checked: 0, recorded: 0 })),
+}));
 vi.mock('@/entities/symbol-view/api', () => ({
     DrizzleSymbolViewRepository: vi.fn().mockImplementation(function () {
         return { topViewed: mockTopViewed };
