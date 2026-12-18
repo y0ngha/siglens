@@ -43,7 +43,6 @@ import {
     prewarmUnitKey,
     TRANSIENT_SKIP_TTL_SECONDS,
 } from './lock';
-import { runOverallWarmStep } from './overallWarm';
 import type { PrewarmBatchCounts } from './types';
 import { loadViewDemand, type ViewDemand } from './viewDemand';
 
@@ -51,7 +50,7 @@ import { loadViewDemand, type ViewDemand } from './viewDemand';
  * 한 tick이 처리할 심볼 수 — "정상 tick의 목표 처리량"이다. 배치 전체를 막는 하드
  * 캡은 `BATCH_DEADLINE_MS`가 건다.
  *
- * 6 → 12 (2026-10-02). 프리웜 탭을 7개에서 2개(`PREWARM_TABS`: technical·news)로 줄인
+ * 6 → 12 (2026-10-02). 프리웜 탭을 7개에서 2개(당시 `PREWARM_TABS`: technical·news)로 줄인
  * 뒤 tick 하나가 약 60초 만에 끝나 5분 주기의 대부분이 비었는데, 처리량은 그대로
  * 6심볼이라 유니버스를 야간 창 안에 못 돌았다 — 배포 후 첫 밤 실측(10/01 20:30~
  * 10/02 00:59 UTC): 48 tick × 6 = 288심볼로 377심볼 중 90개가 창 끝까지 stale로 남아
@@ -163,8 +162,8 @@ const CRYPTO_SYMBOL_SET = new Set<string>(POPULAR_CRYPTOS);
  * 넘으면 그 페이지가 noindex가 되고 사이트맵에서 빠지는데, 수/토 앵커는 최대 간격이 4일이라
  * (`TWICE_WEEKLY_MAX_GAP_MS`) 하루 이틀 밀려도 절벽에 닿지 않는다(`freshness.ts`의 (a)).
  *
- * `technical`을 빼면 뉴스만 줄이는 보수안이다 — 차트 산문·가이드 라이브 블록(48시간 창)·패널 시드에
- * 영향이 없다. 이 집합을 비우면 전부 종전 동작(매 세션)으로 돌아가는 롤백 스위치이기도 하다.
+ * 2026-12-17부터 `PREWARM_TABS`는 뉴스뿐이라 `technical`은 유니버스에 오르지 않는다 — 이 집합의
+ * `technical`은 되돌릴 때를 위한 자리다. 이 집합을 비우면 전부 종전 동작(매 세션)으로 돌아가는 롤백 스위치이기도 하다.
  */
 const QUIET_CADENCE_TABS: ReadonlySet<SeoSnapshotTab> = new Set([
     'technical',
@@ -442,13 +441,7 @@ function logStarvationWatch(
  * 오래된 스냅샷이 그대로 남을 뿐).
  */
 export async function runPrewarmBatch(
-    clock: PrewarmClock = DEFAULT_CLOCK,
-    /**
-     * 루트 락을 잡은 시각(ms). 종합 사전 생성의 시작 한도는 이 시각 기준이다 — 락 TTL이 여기서부터
-     * 흐르고, 신호 이력 단계가 락 획득과 `batchStartedAt` 사이에서 최대 60초를 쓴다. 생략하면
-     * `batchStartedAt`을 쓴다. 심볼 루프의 기존 마감(`batchDeadline`)은 바꾸지 않았다.
-     */
-    lockAcquiredAtMs?: number
+    clock: PrewarmClock = DEFAULT_CLOCK
 ): Promise<PrewarmBatchCounts> {
     /*
      * `durationMs`의 기준점. **마감(`batchDeadline`)과 분리해 둔다.**
@@ -532,7 +525,7 @@ export async function runPrewarmBatch(
     // 심볼별 Redis 왕복이 늘지 않는다. DB 조회와 독립이라 함께 기다린다.
     //
     // 조회 집계도 같은 `Promise.all`에서 읽는다 — 어느 심볼이 조용한지가 stale 판정의 입력이다.
-    // 집계를 못 읽으면 전부 활성(종전 동작)이고, 종합 사전 생성도 하지 않는다(`loadViewDemand`).
+    // 집계를 못 읽으면 전부 활성(종전 동작)이다(`loadViewDemand`).
     const universeSymbols = universe.map(u => u.symbol);
     const [generatedAtMap, structural, demand] = await Promise.all([
         repo.findGeneratedAtMap(universeSymbols),
@@ -575,7 +568,7 @@ export async function runPrewarmBatch(
     const selectable = staleSymbols.filter(
         u => !shouldDeferPrewarmWhileOpen(u.symbol, now)
     );
-    const { batch, transientBlocked } = await selectFairBatch(
+    const batch = await selectFairBatch(
         selectable,
         generatedAtMap,
         structural,
@@ -595,13 +588,6 @@ export async function runPrewarmBatch(
                 ? 0
                 : universe.filter(u => isQuietSymbol(u.symbol, demand.active))
                       .length,
-        overallWarmed: 0,
-        overallWarmSkippedByBudget: 0,
-        overallWarmSkippedByBacklog: 0,
-        overallWarmSkippedByDailyCap: 0,
-        overallWarmTimedOut: 0,
-        overallWarmFailed: 0,
-        overallWarmPendingRevalidated: 0,
         indexNowSubmitted: 0,
         indexNowOk: 0,
         indexNowFailed: 0,
@@ -614,8 +600,6 @@ export async function runPrewarmBatch(
     // 시그니처는 그 두 값을 청크마다 다시 넘길 자리가 없다. 대신 아래 명시적
     // 루프로 청크 경계마다 데드라인을 검사한다. 격리는 각 processSymbol 호출의
     // `.catch`가 보장하므로 Promise.all 기반 청크 처리와 동일하게 안전하다.
-    // 루프 전의 `remaining`(stale 총량 − 이번 배치) — 마감으로 더 늘었는지 비교하는 기준이다.
-    const remainingBeforeLoop = counts.remaining;
     let droppedByDeadline = 0;
     // 이번에 harvest된 (심볼, 탭) — 배치 끝에 IndexNow 큐에 한 번에 넣는다.
     let harvestedUnits: readonly HarvestedUnits[] = [];
@@ -680,42 +664,6 @@ export async function runPrewarmBatch(
             `[seo-prewarm] batch deadline reached — ${droppedByDeadline} tabs dropped`
         );
     }
-
-    // 심볼 처리 대기열: 배치가 가득 찼거나(= 한 tick 처리량 한계), 마감에 걸렸거나, 후보 창에 일시적
-    // backoff로 막힌 심볼이 있다(장애 중에는 마커가 창을 막아 배치가 짧게 나오지만 처리는 끝나지 않았다).
-    // `counts.remaining`을 그대로 쓰지 않는 이유: 그 값은 오래 가는 backoff 중인 심볼(뉴스 없는 심볼 등)과
-    // 장중이라 미룬 심볼까지 세서 영영 0이 되지 못한다 — 그러면 종합 사전 생성이 한 번도 돌지 못한다.
-    const hasBacklog =
-        batch.length >= SYMBOLS_PER_TICK ||
-        counts.remaining > remainingBeforeLoop ||
-        transientBlocked > 0;
-
-    /*
-     * 종합(overall) 분석 사전 생성 — 심볼 처리와 무관하게 이번 tick에서 상위 조회 심볼을 훑는다
-     * (`runOverallWarmStep`). 예산 산식은 `overallWarm.ts`에 있다: 락 획득 후 470초 안에만 시작해
-     * IndexNow·스탬프·옵션 워밍의 몫(`OVERALL_WARM_TAIL_RESERVE_MS`)이 남는다. 집계를 못 읽은 tick에는
-     * 대상 목록이 비어 아무것도 하지 않는다.
-     */
-    await runOverallWarmStep({
-        symbols: demand.overallWarm,
-        now,
-        clock,
-        wallClockEndMs:
-            (lockAcquiredAtMs ?? batchStartedAt) + BATCH_WALL_CLOCK_BUDGET_MS,
-        hasBacklog,
-        // 이번 실행에서 막 만든 technical도 fresh로 본다 — `generatedAtMap`은 실행 시작 시점 사본이다.
-        isTechnicalFresh: symbol =>
-            harvestedUnits.some(
-                unit =>
-                    unit.symbol === symbol && unit.tabs.includes('technical')
-            ) ||
-            isSnapshotFresh(
-                generatedAtMap.get(snapshotKey(symbol, 'technical')),
-                boundaryFor(symbol, 'technical', now, demand.active)
-            ),
-        fmpCallsPerTab: fmpCallsPerTabOf,
-        counts,
-    });
 
     /*
      * 새로 반영한 URL을 검색엔진(Bing·Naver, IndexNow)에 **한 번** 알린다.
@@ -832,8 +780,8 @@ async function selectFairBatch(
     structural: ReadonlySet<string>,
     now: Date,
     active: ReadonlySet<string> | null
-): Promise<FairBatch> {
-    if (staleSymbols.length === 0) return { batch: [], transientBlocked: 0 };
+): Promise<PrewarmSymbol[]> {
+    if (staleSymbols.length === 0) return [];
 
     // 회전 오프셋은 Redis 영속 커서에서 뽑는다(아래 doc-comment ① 참조) — 이
     // 호출 자체가 "이번 tick에 배치를 시도했다"는 뜻이므로, 분류 결과와 무관하게
@@ -862,22 +810,7 @@ async function selectFairBatch(
         if (classifications[i] === 'fresh') fresh.push(candidate);
         // 'blocked' → 배제(모든 stale 탭이 backoff 또는 in-flight 중).
     });
-    return {
-        batch: fresh.slice(0, SYMBOLS_PER_TICK),
-        transientBlocked: classifications.filter(c => c === 'transient').length,
-    };
-}
-
-/** `selectFairBatch`의 결과 — 이번 tick의 배치와, 후보 창에서 일시적 backoff·in-flight로 막힌 심볼 수. */
-interface FairBatch {
-    readonly batch: PrewarmSymbol[];
-    /**
-     * 후보 창 안에서 **일시적**(곧 풀리는 30분 backoff 또는 살아 있는 in-flight) 마커 때문에 배제된 심볼 수.
-     * 장애 중에는 마커가 창 대부분을 막아 배치가 짧게 나오는데, 그건 심볼 처리가 끝났다는 뜻이 아니다.
-     * 6시간·24시간 마커(뉴스 없는 심볼 등)는 세지 않는다 — 그걸 세면 야간 꼬리에 그 심볼들만 남은 한가한
-     * tick이 영영 한가하지 않게 된다.
-     */
-    readonly transientBlocked: number;
+    return fresh.slice(0, SYMBOLS_PER_TICK);
 }
 
 type SymbolCandidacy = 'fresh' | 'blocked' | 'transient';

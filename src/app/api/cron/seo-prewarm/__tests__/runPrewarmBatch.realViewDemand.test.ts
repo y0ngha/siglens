@@ -18,11 +18,6 @@ const {
     mockPrewarmFundamental,
     mockBuildPrewarmUniverse,
     mockTopViewed,
-    mockClaimOverallWarm,
-    mockIsOverallWarmClaimed,
-    mockMarkOverallWarmPending,
-    mockGetOverallWarmPendingSince,
-    mockClearOverallWarmPending,
     mockPrewarmNews,
     mockPrewarmOverall,
     mockRevalidateTag,
@@ -43,11 +38,6 @@ const {
     mockPrewarmFundamental: vi.fn(),
     mockBuildPrewarmUniverse: vi.fn(),
     mockTopViewed: vi.fn(),
-    mockClaimOverallWarm: vi.fn(),
-    mockIsOverallWarmClaimed: vi.fn(),
-    mockMarkOverallWarmPending: vi.fn(),
-    mockGetOverallWarmPendingSince: vi.fn(),
-    mockClearOverallWarmPending: vi.fn(),
     mockPrewarmNews: vi.fn(),
     mockPrewarmOverall: vi.fn(),
     mockRevalidateTag: vi.fn(),
@@ -89,14 +79,7 @@ vi.mock('../lock', () => ({
     addFmpBudget: mockAddFmpBudget,
     getFmpBudgetUsed: mockGetFmpBudgetUsed,
     advanceRotationCursor: mockAdvanceRotationCursor,
-    // 종합 사전 생성 대기 목록 — 이 스위트는 그 단계를 보지 않는다.
-    listOverallWarmPending: async () => [],
     isTransientlySkipped: async () => false,
-    claimOverallWarm: mockClaimOverallWarm,
-    isOverallWarmClaimed: mockIsOverallWarmClaimed,
-    markOverallWarmPending: mockMarkOverallWarmPending,
-    getOverallWarmPendingSince: mockGetOverallWarmPendingSince,
-    clearOverallWarmPending: mockClearOverallWarmPending,
     prewarmUnitKey: (symbol: string, tab: string) =>
         `${symbol.toUpperCase()}:${tab}`,
     loadStructurallyUnavailable: vi.fn().mockResolvedValue(new Set<string>()),
@@ -240,9 +223,7 @@ describe('runPrewarmBatch + 실제 loadViewDemand', () => {
         expect(mockTopViewed).toHaveBeenCalledWith('2026-11-15', 2);
         expect(counts.activeSymbols).toBeNull();
         expect(counts.quietSymbols).toBe(0);
-        expect(counts.overallWarmed).toBe(0);
         expect(mockPrewarmTechnical).toHaveBeenCalledTimes(1);
-        expect(mockClaimOverallWarm).not.toHaveBeenCalled();
     });
 
     it('집계가 비어도 전부 활성이다(비콘이 죽은 것으로 본다)', async () => {

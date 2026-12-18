@@ -10,14 +10,12 @@ const NOW = new Date('2026-05-23T21:00:00.000Z');
 const LAST_SESSION_CLOSE = new Date('2026-05-22T20:00:00.000Z');
 
 describe('buildPopularEntries', () => {
-    // 2026-09-17 운영 크롤: noindex 탭이 sitemap에 실렸다. 산문 게이트 대상은 차트·뉴스이고,
-    // 산문 보유 집합이 있으면 두 탭이 거기 맞춰진다. 공포탐욕은 산문이 없는 탭이라 그대로다.
-    it('산문 스냅샷 집합이 주어지면 차트·뉴스는 그 종목만 싣고 공포탐욕은 그대로 둔다', () => {
+    // 2026-09-17 운영 크롤: noindex 탭이 sitemap에 실렸다. 산문 게이트 대상은 뉴스이고,
+    // 산문 보유 집합이 있으면 그 탭이 거기 맞춰진다. 차트·공포탐욕은 산문이 없는 탭이라 그대로다(차트는 2026-12-17부터).
+    it('산문 스냅샷 집합이 주어지면 뉴스는 그 종목만 싣고 차트·공포탐욕은 그대로 둔다', () => {
         const urls = buildPopularEntries(NOW, {
             snapshotGeneratedAt: new Map([
                 ['AAPL:news', new Date('2026-05-22T09:00:00.000Z')],
-                ['AAPL:technical', new Date('2026-05-22T09:00:00.000Z')],
-                ['MSFT:technical', new Date('2026-05-22T09:00:00.000Z')],
             ]),
         }).map(e => e.url);
 
@@ -27,8 +25,8 @@ describe('buildPopularEntries', () => {
         // 2026-09-18: 산문 없는 종목의 /news가 sitemap에 noindex로 남아 있었다.
         expect(urls).not.toContain(`${SITE_URL}/MSFT/news`);
         expect(urls).toContain(`${SITE_URL}/MSFT`);
-        // technical 산문이 없는 종목은 차트 탭도 빠진다(페이지 no-prose).
-        expect(urls).not.toContain(`${SITE_URL}/NVDA`);
+        // 차트 탭은 산문 게이트 대상이 아니라 스냅샷 없이도 싣는다(페이지는 가격 사실 요약으로 색인).
+        expect(urls).toContain(`${SITE_URL}/NVDA`);
         expect(urls).toContain(`${SITE_URL}/MSFT/fear-greed`);
         expect(urls).toContain(`${SITE_URL}/NVDA/fear-greed`);
     });
@@ -232,8 +230,8 @@ describe('buildPopularEntries — 거래소별 lastmod', () => {
 
 /**
  * 2차 lastmod 정직화(2026-10-04). 실측(주말): 뉴스 탭 365개 전부가 `now − 1h`였는데
- * 페이지에 렌더되는 뉴스 스냅샷은 중앙값 32시간 전에 구워진 것이었다. 차트 탭은 세션
- * 마감을 광고했지만 technical 산문은 마감 1.7~3.7시간 **뒤**에 구워진다.
+ * 페이지에 렌더되는 뉴스 스냅샷은 중앙값 32시간 전에 구워진 것이었다. 차트 탭은 2026-12-17에
+ * technical 프리웜을 멈춰 스냅샷과 겨루지 않고 세션 마감만 광고한다.
  */
 describe('buildPopularEntries — 스냅샷 generatedAt lastmod', () => {
     const NEWS_AT = new Date('2026-05-22T09:30:00.000Z'); // 토요일 NOW보다 32시간쯤 전
@@ -273,33 +271,13 @@ describe('buildPopularEntries — 스냅샷 generatedAt lastmod', () => {
         ).toBe(floorToHour(new Date(NOW.getTime() - MS_PER_HOUR)).getTime());
     });
 
-    it('차트 탭 lastmod는 세션 마감과 technical 스냅샷 중 늦은 쪽이다 (스냅샷이 마감보다 늦은 경우)', () => {
-        // 금 마감 20:00Z + 2.5시간 = 22:30Z
-        const technicalAt = new Date('2026-05-22T22:30:00.000Z');
-        const entries = buildPopularEntries(NOW, {
-            snapshotGeneratedAt: new Map([
-                [`${US_TICKER}:technical`, technicalAt],
-            ]),
-        });
-
-        expect(
-            lastModOf(entries, `${SITE_URL}/${US_TICKER}`).toISOString()
-        ).toBe(technicalAt.toISOString());
-        // 공포탐욕 탭은 스냅샷 산문이 없으므로 세션 마감 그대로다.
-        expect(
-            lastModOf(
-                entries,
-                `${SITE_URL}/${US_TICKER}/fear-greed`
-            ).toISOString()
-        ).toBe(LAST_SESSION_CLOSE.toISOString());
-    });
-
-    it('technical 스냅샷이 세션 마감보다 이르면 세션 마감을 유지한다', () => {
+    it('차트 탭 lastmod는 스냅샷 맵 유무와 무관하게 자기 거래소 세션 마감이다', () => {
+        // KRX 마감은 토요일 NOW 기준 금요일 06:30Z, 미국은 금 20:00Z. 맵에 technical 키가 있어도 쓰이지 않는다.
         const entries = buildPopularEntries(NOW, {
             snapshotGeneratedAt: new Map([
                 [
                     `${US_TICKER}:technical`,
-                    new Date('2026-05-22T10:00:00.000Z'),
+                    new Date('2026-05-22T22:30:00.000Z'),
                 ],
             ]),
         });
@@ -307,44 +285,20 @@ describe('buildPopularEntries — 스냅샷 generatedAt lastmod', () => {
         expect(
             lastModOf(entries, `${SITE_URL}/${US_TICKER}`).toISOString()
         ).toBe(LAST_SESSION_CLOSE.toISOString());
-    });
-
-    it('technical 산문이 없는 종목은 차트 탭이 sitemap에서 빠진다 — 페이지가 noindex(no-prose)다', () => {
-        const entries = buildPopularEntries(NOW, {
-            snapshotGeneratedAt: new Map([
-                ['MSFT:technical', new Date('2026-05-22T22:30:00.000Z')],
-            ]),
-        });
-
-        const urls = entries.map(e => e.url);
-        expect(urls).not.toContain(`${SITE_URL}/${US_TICKER}`);
-        // 산문이 있는 종목은 싣는다.
-        expect(urls).toContain(`${SITE_URL}/MSFT`);
-    });
-
-    it('한국 종목도 자기 거래소 세션 마감과 겨룬다', () => {
-        // KRX 마감은 토요일 NOW 기준 금요일 06:30Z. 스냅샷이 그보다 늦다.
-        const technicalAt = new Date('2026-05-22T09:00:00.000Z');
-        const entries = buildPopularEntries(NOW, {
-            snapshotGeneratedAt: new Map([
-                [`${KR_TICKER}:technical`, technicalAt],
-            ]),
-        });
-
         expect(
             lastModOf(entries, `${SITE_URL}/${KR_TICKER}`).toISOString()
-        ).toBe(technicalAt.toISOString());
+        ).toBe('2026-05-22T06:30:00.000Z');
     });
 
-    it('맵이 비어 있으면(산문 없음) 차트·뉴스 탭은 빠지고 공포탐욕은 세션 마감으로 남는다', () => {
+    it('맵이 비어 있으면(산문 없음) 뉴스 탭은 빠지고 차트는 세션 마감으로, 공포탐욕도 세션 마감으로 남는다', () => {
         const entries = buildPopularEntries(NOW, {
             snapshotGeneratedAt: new Map(),
         });
 
         expect(entries.some(e => e.url.endsWith('/news'))).toBe(false);
-        expect(entries.some(e => e.url === `${SITE_URL}/${US_TICKER}`)).toBe(
-            false
-        );
+        expect(
+            lastModOf(entries, `${SITE_URL}/${US_TICKER}`).toISOString()
+        ).toBe(LAST_SESSION_CLOSE.toISOString());
         expect(
             lastModOf(
                 entries,

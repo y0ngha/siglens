@@ -170,7 +170,6 @@ import { loadBarsData } from '@/entities/bars/server/loadBarsData';
 import { evaluateSymbolIndexability } from '@/entities/symbol-indexability/lib/evaluateSymbolIndexability';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { RelatedSymbols } from '@/views/symbol/RelatedSymbols';
-import { TechnicalSnapshotProse } from '@/views/symbol/snapshot/renderers/TechnicalSnapshotProse';
 import { SymbolPageClient } from '@/views/symbol/SymbolPageClient';
 
 const mockGetAssetInfoResilient = getAssetInfoResilient as MockedFunction<
@@ -259,7 +258,9 @@ describe('Symbol page', () => {
             expect(metadata.title).toEqual({ absolute: 'AAPL 차트' });
         });
 
-        it('uses the snapshot-derived description when a technical snapshot exists (spec 2026-07-24 Task 8)', async () => {
+        // 2026-12-17: technical 프리웜 중단 — 차트 탭은 스냅샷을 읽지 않으므로 남은 옛 행이 있어도
+        // description은 템플릿 그대로다(낡은 가격 서사가 검색 결과에 실리지 않는다).
+        it('ignores a leftover technical snapshot and keeps the templated description', async () => {
             mockGetAssetInfoResilient.mockResolvedValue({
                 assetInfo: {
                     symbol: 'AAPL',
@@ -287,19 +288,10 @@ describe('Symbol page', () => {
                 params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
             });
 
-            // FIX 5 (audit): description is prefixed with the resolved
-            // display name (subject; buildDisplayName is mocked to
-            // 'Apple Inc.' in this suite) before clamping.
-            expect(metadata.description).toBe(
-                '애플(AAPL) 주가 분석: AAPL은 200일선 위에서 상승 추세입니다.'
-            );
-            // og/twitter carry the same snapshot sentence: AI search engines
-            // and link cards read og:description, so a template there hides
-            // the answer from them.
+            expect(metadata.description).not.toContain('200일선');
+            expect(mockGetSeoSnapshotsStatic).not.toHaveBeenCalled();
             const og = metadata.openGraph as Record<string, unknown>;
             expect(og.description).toBe(metadata.description);
-            const twitter = metadata.twitter as Record<string, unknown>;
-            expect(twitter.description).toBe(metadata.description);
         });
 
         it('falls back to the templated description when no technical snapshot exists', async () => {
@@ -780,83 +772,16 @@ describe('Symbol page', () => {
             expect(serialized).not.toContain('FAQPage');
         });
 
-        // audit fix FIX 1: TechnicalSnapshotProse must be a PERSISTENT server
-        // sibling OUTSIDE the Suspense fallback — React destroys the fallback
-        // subtree on hydration, so JS-executing crawlers (Googlebot renderer
-        // included) never see prose that only lives inside `fallback`.
-        // findElementByType only follows `.props.children` (never
-        // `.props.fallback`), so it is a reliable proxy for "is this element a
-        // plain sibling, not buried in the fallback prop" — it would have
-        // returned null against the pre-fix tree (prose nested in
-        // `<Suspense fallback={...}>`).
-        it('mounts TechnicalSnapshotProse as a sibling OUTSIDE the Suspense fallback (FIX 1)', async () => {
+        // 2026-12-17: technical 프리웜을 멈춰 차트 페이지는 스냅샷 산문 섹션을 그리지 않는다
+        // (렌더러 `TechnicalSnapshotProse` 삭제) — 낡은 가격 서사가 다시 노출되지 않게 고정한다.
+        it('does not read snapshots on the chart page', async () => {
             mockPeekAnalysisCache.mockResolvedValue(null);
 
-            const tree = await SymbolPage({
+            await SymbolPage({
                 params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
             });
 
-            expect(
-                findElementByType(tree, TechnicalSnapshotProse)
-            ).not.toBeNull();
-        });
-
-        // UI audit FIX 1: TechnicalSnapshotProse used to be the FIRST child of
-        // <main>, sharing the fixed-height jail's flex budget with the chart —
-        // it visually squeezed/clipped the chart and rendered before the
-        // (fallback) h1 in DOM order (heading-order inversion, WCAG 1.3.1). The
-        // fix moves it after the chart wrapper. <main> is no longer a scroll
-        // container (single document scroll); the chart wrapper reserves the
-        // first viewport on mobile via --symbol-chart-h and the chart column
-        // owns that definite height on desktop, so the prose never competes.
-        it('mounts TechnicalSnapshotProse after the chart wrapper, never as the first flex child (FIX 1)', async () => {
-            mockPeekAnalysisCache.mockResolvedValue(null);
-
-            const tree = await SymbolPage({
-                params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
-            });
-
-            const main = findElementByType(tree, 'main');
-            if (main === null) throw new Error('<main> not found in tree');
-
-            const mainChildren = (main.props as { children: unknown }).children;
-            if (!Array.isArray(mainChildren)) {
-                throw new Error('<main> children is not an array');
-            }
-
-            // 프로즈는 차트 wrapper **뒤**에 와야 한다 — 그래야 (a) 차트와 높이를
-            // 두고 경쟁하는 첫 flex child가 아니게 되고, (b) fallback/클라 h1이
-            // 앞선 차트 wrapper 안에 있으므로 DOM 순서상 h1보다 뒤에 온다.
-            //
-            // "마지막 child"로 단언하지 않는다. 2026-08-24에 RelatedSymbols(심볼 간
-            // 내부링크)가 프로즈 뒤에 추가되면서 마지막 자리가 바뀌었는데, FIX 1이
-            // 지키려던 것은 "마지막"이 아니라 "차트 wrapper보다 뒤"다. 위치를 절대
-            // 인덱스로 고정하면 그 뒤에 뭘 붙일 때마다 의미 없이 깨진다.
-            // 프로즈는 차트와 띄우는 여백 래퍼(`empty:hidden`) 안에 있다 — 래퍼의
-            // 자식이 실제로 TechnicalSnapshotProse인지까지 확인한다.
-            const proseWrapperIndex = mainChildren.findIndex(
-                child =>
-                    (
-                        child as {
-                            props?: { children?: { type?: unknown } };
-                        } | null
-                    )?.props?.children?.type === TechnicalSnapshotProse
-            );
-            expect(proseWrapperIndex).toBeGreaterThan(-1);
-            // 차트 wrapper = 뷰포트 높이를 예약하는 shrink-0 div (Suspense 경계를
-            // 품는 자식). 높이는 `--symbol-chart-h`가 들고 있다.
-            const chartWrapperIndex = mainChildren.findIndex(child => {
-                const className = (
-                    child as { props?: { className?: unknown } } | null
-                )?.props?.className;
-                return (
-                    typeof className === 'string' &&
-                    className.includes('h-(--symbol-chart-h)') &&
-                    className.includes('shrink-0')
-                );
-            });
-            expect(chartWrapperIndex).toBeGreaterThan(-1);
-            expect(proseWrapperIndex).toBeGreaterThan(chartWrapperIndex);
+            expect(mockGetSeoSnapshotsStatic).not.toHaveBeenCalled();
         });
 
         /**

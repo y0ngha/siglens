@@ -5,7 +5,6 @@ import {
     runFundamentalAnalysis,
     runFinancialsAnalysis,
     runCongressTrend,
-    peekOverallAnalysisCache,
     DEEPSEEK_V4_1_FLASH_MODEL,
     type AssembledPromptRecord,
     type RunAnalysisResult,
@@ -29,7 +28,6 @@ import { getOverallInvestorFlowsScorecard } from '@/entities/investor-flows/serv
 // 읽어야 core의 inputHash와 화면·에이전트 숫자가 갈라지지 않는다.
 import { withKrValuation } from '@/entities/kr-valuation/server/withKrValuation';
 import { resolveAnalysisMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
-import { resolvePeekMarketOptions } from '@/entities/market-expectations/api/resolvePeekMarketOptions';
 import { narrowToNewsContext } from '@/entities/market-expectations/lib/deriveAnalysisMarketContext';
 import { DrizzleNewsRepository } from '@/entities/news-article/api';
 import { buildAnalysisNewsItems } from '@/entities/news-article/lib/buildAnalysisNewsItems';
@@ -44,7 +42,6 @@ import { getFinancialStatementsProvider } from '@/shared/api/fmp/getFinancialSta
 import { getFundamentalDataProvider } from '@/shared/api/fmp/getFundamentalDataProvider';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
-import { DEFAULT_TIMEFRAME } from '@/shared/config/market';
 import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 import {
     currencyForSymbol,
@@ -529,40 +526,4 @@ export async function prewarmOverall(
     // 모양이라 사문(死文) 행만 쌓인다(스트림 경로의 같은 지점 주석 참고).
 
     return result;
-}
-
-/**
- * 종합 분석 캐시에 지금 결과가 있는가 — 읽기 전용(생성·enqueue 없음, LLM 없음)이다.
- *
- * 프리웜이 시간 초과로 기다리기를 포기한 종합 호출의 결과가 캐시에 올라왔는지 확인해, 올라온 뒤에만
- * 종합 탭 엿보기 태그를 털게 하는 용도다(`app/api/cron/seo-prewarm/overallWarm.ts`). 캐시 키는 종합 탭
- * SSR 엿보기(`app/[locale]/[symbol]/overall/_lib/overallPeek.ts`)와 같아야 한다 — 같은 기본 모델·
- * reasoning off·기본 타임프레임·기본 로케일. 데이터 캐시(`staticSymbolCache`)를 거치지 않고 core를 직접
- * 읽는다: 거치면 그 캐시가 들고 있는 빈 엿보기를 그대로 읽는다.
- *
- * 이 키는 최신 결과를 덮어쓰는 포인터(TTL 24시간)라 항목이 있다는 사실만으로는 **방금 포기한 호출의 새
- * 결과**인지 어제의 사전 생성·방문자가 만든 이전 결과인지 가를 수 없다. 그래서 항목의 `analyzedAt`
- * (core 2.42.0, LLM 호출 뒤에 찍힌다)이 `sinceMs`(포기한 호출의 시작 시각) 이후일 때만 true다.
- * `analyzedAt`이 없는 옛 항목은 시각을 모르므로 이전 결과로 취급해 false다.
- *
- * @param sinceMs - 이 시각(epoch ms) 이후에 생성된 결과만 새 결과로 본다.
- */
-export async function hasPrewarmedOverall(
-    symbol: string,
-    sinceMs: number
-): Promise<boolean> {
-    const cached = await peekOverallAnalysisCache(
-        symbol,
-        symbol,
-        DEFAULT_TIMEFRAME,
-        DEEPSEEK_V4_1_FLASH_MODEL,
-        false,
-        undefined,
-        undefined,
-        DEFAULT_LOCALE,
-        await resolvePeekMarketOptions(symbol)
-    );
-    if (cached === null || cached.analyzedAt === undefined) return false;
-    const analyzedAtMs = Date.parse(cached.analyzedAt);
-    return Number.isFinite(analyzedAtMs) && analyzedAtMs >= sinceMs;
 }

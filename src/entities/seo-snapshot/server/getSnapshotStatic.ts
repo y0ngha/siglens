@@ -86,7 +86,7 @@ function readSnapshotRows(
                 db
             ).findBySymbol(upper, locale);
             const fresh = filterWithinMaxAge(rows, Date.now());
-            // 프리웜 탭(technical·news)의 행만 센다. 나머지 탭 행은 2026-10-01부터 일부러
+            // 프리웜 탭(news)의 행만 센다. 나머지 탭 행은 2026-10-01부터 일부러
             // 갱신하지 않아(`PREWARM_TABS`) 7일을 넘기는 게 정상이고, 어차피 아래
             // `selectRenderableSnapshots`가 버린다. 그것까지 세면 cron이 멀쩡해도 유니버스
             // 거의 전 심볼에서 이 경고가 캐시 채움마다 떠서(2026-12 실측 14일 445종목) 진짜
@@ -118,7 +118,7 @@ function readSnapshotRows(
  * 캐시에서 읽은 행을 렌더 가능한 것만 남긴다 — `Date` 복원, 손상 행 드롭, 프리웜 탭 한정.
  *
  * 프리웜 대상이 아닌 탭(overall·fundamental·financials·congress·options)의 행은 버린다.
- * 프리웜을 technical·news 두 탭으로 줄인(2026-10-01) 뒤로 그 행들은 더 이상 갱신되지
+ * 프리웜을 두 탭으로 줄인(2026-10-01) 뒤로 그 행들은 더 이상 갱신되지
  * 않는데, 7일 컷오프만으로는 마지막 굽기 뒤 일주일 동안 "지난 AI 분석"이 낡은 가격·만기와
  * 함께 화면에 남았다(이미 지난 만기의 옵션 분석). 이 탭들은 클라이언트 위젯이 방문 시점에
  * 새로 만든다.

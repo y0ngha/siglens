@@ -189,17 +189,17 @@ describe('GET /api/sitemap — 스냅샷 시각이 lastmod 최댓값일 때', ()
     });
 
     /**
-     * 2026-10-04 lastmod 2차 정직화: 차트 탭은 `max(세션 마감, technical 스냅샷)`,
-     * 뉴스 탭은 뉴스 스냅샷 시각이다. 스냅샷이 모든 세션 마감보다 늦으면 그 시각이
+     * 2026-10-04 lastmod 2차 정직화: 뉴스 탭은 뉴스 스냅샷 시각이다(차트 탭은 2026-12-17
+     * technical 프리웜 중단 뒤 세션 마감만 쓴다). 스냅샷이 모든 세션 마감보다 늦으면 그 시각이
      * 자식 파일의 최댓값이 되고, 인덱스도 같은 값을 광고해야 한다 — 인덱스가 스냅샷
      * 입력을 무시하면 여기서 어긋난다.
      */
     it('인덱스의 popular·crypto lastmod는 자식 최댓값이고, 그 값이 스냅샷 시각이다', async () => {
-        const technicalAt = new Date('2026-01-01T06:10:00Z');
+        const stockNewsAt = new Date('2026-01-01T06:10:00Z');
         const cryptoNewsAt = new Date('2026-01-01T06:20:00Z');
         mockLoadPopularSitemapInputs.mockImplementation(async () => ({
             snapshotGeneratedAt: new Map<string, Date>([
-                ['AAPL:technical', technicalAt],
+                ['AAPL:news', stockNewsAt],
                 ['BTCUSD:news', cryptoNewsAt],
             ]),
         }));
@@ -220,7 +220,7 @@ describe('GET /api/sitemap — 스냅샷 시각이 lastmod 최댓값일 때', ()
             await getCryptoChild(mainHostRequest())
         );
 
-        expect(popularChildMax).toBe(technicalAt.getTime());
+        expect(popularChildMax).toBe(stockNewsAt.getTime());
         expect(popularIndex?.lastModified.getTime()).toBe(popularChildMax);
         expect(cryptoChildMax).toBe(cryptoNewsAt.getTime());
         expect(cryptoIndex?.lastModified.getTime()).toBe(cryptoChildMax);

@@ -27,13 +27,11 @@ describe('buildCryptoPopularEntries', () => {
         expect(paths).not.toContain('/BTCUSD/congress');
     });
 
-    // 차트·뉴스 탭은 렌더 가능한 산문 스냅샷이 없으면 noindex다 — 주식 sitemap과 같은 게이트.
-    it('with a prose set, emits /news and the chart only for cryptos that have prose', () => {
+    // 뉴스 탭은 렌더 가능한 산문 스냅샷이 없으면 noindex다 — 주식 sitemap과 같은 게이트. 차트는 게이트가 아니다(2026-12-17).
+    it('with a prose set, emits /news only for cryptos that have prose and the chart for all', () => {
         const entries = buildCryptoPopularEntries(now, {
             snapshotGeneratedAt: new Map([
                 ['BTCUSD:news', new Date('2026-06-21T03:00:00Z')],
-                ['BTCUSD:technical', new Date('2026-06-21T03:00:00Z')],
-                ['ETHUSD:technical', new Date('2026-06-21T03:00:00Z')],
             ]),
         });
         const urls = entries.map(e => e.url);
@@ -43,8 +41,8 @@ describe('buildCryptoPopularEntries', () => {
         expect(urls).toContain('https://siglens.io/ETHUSD');
         expect(urls).toContain('https://siglens.io/ETHUSD/fear-greed');
         expect(urls).not.toContain('https://siglens.io/ETHUSD/news');
-        // technical 산문이 없는 코인은 차트 탭도 빠진다(페이지 no-prose).
-        expect(urls).not.toContain('https://siglens.io/SOLUSD');
+        // 차트 탭은 스냅샷 없이도 싣는다(페이지는 가격 사실 요약으로 색인).
+        expect(urls).toContain('https://siglens.io/SOLUSD');
         expect(urls).toContain('https://siglens.io/SOLUSD/fear-greed');
     });
 
@@ -169,28 +167,10 @@ describe('buildCryptoPopularEntries', () => {
             ).toBe(generatedAt.toISOString());
         });
 
-        it('chart route uses the later of UTC midnight and the technical snapshot', () => {
-            // now 10:00Z → midnight 00:00Z. 스냅샷이 08:45Z에 구워졌다.
-            const technicalAt = new Date('2026-06-21T08:45:00Z');
+        it('chart route stays at UTC midnight and is listed even without any snapshot', () => {
+            // technical 프리웜을 멈춰(2026-12-17) 차트 lastmod는 스냅샷과 겨루지 않는다.
             const entries = buildCryptoPopularEntries(now, {
-                snapshotGeneratedAt: new Map([
-                    ['BTCUSD:technical', technicalAt],
-                ]),
-            });
-
-            expect(
-                entryOf(
-                    entries,
-                    'https://siglens.io/BTCUSD'
-                )?.lastModified?.toISOString()
-            ).toBe(technicalAt.toISOString());
-        });
-
-        it('chart route keeps UTC midnight when the technical snapshot is older', () => {
-            const entries = buildCryptoPopularEntries(now, {
-                snapshotGeneratedAt: new Map([
-                    ['BTCUSD:technical', new Date('2026-06-20T23:00:00Z')],
-                ]),
+                snapshotGeneratedAt: new Map(),
             });
 
             expect(
@@ -199,24 +179,6 @@ describe('buildCryptoPopularEntries', () => {
                     'https://siglens.io/BTCUSD'
                 )?.lastModified?.toISOString()
             ).toBe('2026-06-21T00:00:00.000Z');
-        });
-
-        it('chart route is omitted for a coin without renderable technical prose', () => {
-            const entries = buildCryptoPopularEntries(now, {
-                snapshotGeneratedAt: new Map([
-                    ['ETHUSD:technical', new Date('2026-06-21T08:45:00Z')],
-                ]),
-            });
-
-            expect(
-                entryOf(entries, 'https://siglens.io/BTCUSD')
-            ).toBeUndefined();
-            expect(
-                entryOf(
-                    entries,
-                    'https://siglens.io/ETHUSD'
-                )?.lastModified?.toISOString()
-            ).toBe('2026-06-21T08:45:00.000Z');
         });
 
         it('fear-greed stays at UTC midnight regardless of snapshots', () => {

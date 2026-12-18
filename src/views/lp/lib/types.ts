@@ -51,20 +51,20 @@ export interface FaqEntry {
 
 /** An LP analysis subject. Crypto is excluded by type: the ad page must carry no crypto content. */
 export interface LpAnalysisSubject {
-    /** Upper-case, as stored in `seo_analysis_snapshots`. */
+    /** Upper-case, as stored in `analysis_history`. */
     readonly symbol: string;
     /** Korean display name. */
     readonly name: string;
     readonly marketProfile: Exclude<MarketProfileId, 'crypto'>;
 }
 
-/** One real, already-cached analysis excerpt shown on `/lp/stock-analysis`. */
+/** One real, already-stored analysis excerpt shown on `/lp/stock-analysis`. */
 export interface LpRealAnalysis {
     readonly symbol: string;
     readonly name: string;
     /** Absolute URL of the symbol page on the main host. */
     readonly href: string;
-    /** '강세' | '약세' | '보합', or null when the snapshot has no trend. */
+    /** '강세' | '약세' | '보합', or null when the analysis has no trend. */
     readonly trendLabel: string | null;
     /** ISO instant for `<time dateTime>`. */
     readonly asOfIso: string;

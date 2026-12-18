@@ -14,8 +14,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * 6h ISR, same literal as `[symbol]`: the page reads the same snapshot cache entry, and the
- * prewarm cron's `revalidateTag` refreshes it early. Must stay a literal (AP-6).
+ * 6h ISR, same literal as `[symbol]`. The cards come from analysis history through the loader's own
+ * cache entry, which nothing revalidates early — the page refreshes only on this interval. Must stay a
+ * literal (AP-6).
  */
 export const revalidate = 21600;
 

@@ -3541,14 +3541,6 @@
                 "recentBarsPosition": "直近{v0}本の位置",
                 "rsiValue": "{v0} ({v1})"
             },
-            "TechnicalSnapshotProse": {
-                "938737": "テクニカル分析サマリー",
-                "4195b7": "{v0} テクニカル方向性: {v1}",
-                "aeeaee": "テクニカルシグナル要約",
-                "bdeea2": "チャートパターン",
-                "patternListLabel": "{v0} チャートパターン一覧",
-                "strategyListLabel": "{v0} テクニカルシグナル一覧"
-            },
             "chartPageHeading": {
                 "heading": "<name>{v0}</name> <nowrap>チャート分析</nowrap>"
             },

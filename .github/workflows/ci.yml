@@ -325,8 +325,10 @@ jobs:
             # core를 올린 병합 뒤에는 그 병합의 스냅샷이 새 lockfile로 다시 채운다.
             # v2(2026-12-13): v1 스냅샷에서 `src/app/api/v1/tools/route.ts` 항목을 읽으면 "JSON 뒤 찌꺼기" 오류로
             # import가 깨졌다(PR #1641, 로컬 재현 불가). 접두사를 올려 그 캐시를 더 읽지 않는다.
-            # v3(2026-12-17): v2 스냅샷에서 `src/app/api/v1/me/route.ts`를 import하면 같은 오류(JSON position 3864)로
-            # 깨졌다(PR #1650, 세 커밋 모두 같은 자리). 같은 방법으로 접두사를 올린다.
+            # v3(2026-12-17): 원인은 아래 vitest-modules-save의 샤드 합치기였다. 같은 키의 항목을 두 샤드가 소스맵
+            # `file`(상대·절대 경로)만 다르게, 길이가 다르게 쓴다. `merge-multiple`로 한 디렉터리에 풀면 짧은 파일이
+            # 긴 파일 위에 잘리지 않고 써져 긴 쪽 꼬리가 남았다(`v1/me/route.ts`, PR #1651에서 같은 위치로 재현).
+            # 합치기를 고치고 접두사를 올려 오염된 v2 캐시를 더 읽지 않는다.
             - name: Restore vitest module cache
               if: github.event_name == 'pull_request' || inputs.snapshot
               uses: actions/cache/restore@v4
@@ -393,11 +395,19 @@ jobs:
                       .nvmrc
                   sparse-checkout-cone-mode: false
 
+            # 샤드마다 다른 디렉터리에 받은 뒤 차례로 덮어쓴다. `merge-multiple`로 한 디렉터리에 바로 풀면 같은 이름의
+            # 파일이 잘리지 않은 채 겹쳐 써져 깨진 항목이 생긴다(위 Restore 단계 v3 주석). `cp`는 대상을 비우고 쓴다.
             - uses: actions/download-artifact@v4
               with:
                   pattern: vitest-modules-*
-                  path: node_modules/.vitest-cache
-                  merge-multiple: true
+                  path: .ci/vitest-modules
+
+            - name: Merge shard caches
+              run: |
+                  mkdir -p node_modules/.vitest-cache
+                  for dir in .ci/vitest-modules/*/; do
+                      cp -R "${dir}." node_modules/.vitest-cache/
+                  done
 
             - name: Save vitest module cache
               uses: actions/cache/save@v4

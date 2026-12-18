@@ -229,7 +229,7 @@
     },
     {
         "file": "src/app/[locale]/guide/_lib/loadGuideLiveSymbols.ts",
-        "line": 182,
+        "line": 123,
         "reason": "developer-diagnostic",
         "text": "`[guide-live] ${source} 조회 실패 — 비운 채로 진행한다`"
     },

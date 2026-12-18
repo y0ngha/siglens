@@ -9,7 +9,7 @@ const AT = new Date('2026-10-03T02:00:00.000Z');
 
 const row = (overrides: Partial<FreshSnapshotRow>): FreshSnapshotRow => ({
     symbol: 'AAPL',
-    tab: 'technical',
+    tab: 'news',
     generatedAt: AT,
     hasProse: true,
     ...overrides,
@@ -18,13 +18,10 @@ const row = (overrides: Partial<FreshSnapshotRow>): FreshSnapshotRow => ({
 describe('serializePopularSitemapInputs', () => {
     it('"SYMBOL:tab" 키와 ISO 시각 쌍으로 직렬화한다', () => {
         expect(
-            serializePopularSitemapInputs([
-                row({}),
-                row({ symbol: 'BTC', tab: 'news' }),
-            ])
+            serializePopularSitemapInputs([row({}), row({ symbol: 'BTC' })])
         ).toEqual({
             snapshotGeneratedAt: [
-                ['AAPL:technical', '2026-10-03T02:00:00.000Z'],
+                ['AAPL:news', '2026-10-03T02:00:00.000Z'],
                 ['BTC:news', '2026-10-03T02:00:00.000Z'],
             ],
         });
@@ -36,9 +33,9 @@ describe('serializePopularSitemapInputs', () => {
         ).toEqual({ snapshotGeneratedAt: [] });
     });
 
-    it('산문 게이트 대상이 아닌 탭은 넣지 않는다', () => {
+    it('산문 게이트 대상이 아닌 탭(차트 포함)은 넣지 않는다', () => {
         expect(
-            serializePopularSitemapInputs([row({ tab: 'overall' })])
+            serializePopularSitemapInputs([row({ tab: 'technical' })])
         ).toEqual({ snapshotGeneratedAt: [] });
     });
 });
@@ -52,8 +49,8 @@ describe('deserializePopularSitemapInputs', () => {
         const restored = deserializePopularSitemapInputs(roundTripped);
 
         expect(roundTripped).toEqual({
-            snapshotGeneratedAt: [['AAPL:technical', AT.toISOString()]],
+            snapshotGeneratedAt: [['AAPL:news', AT.toISOString()]],
         });
-        expect(restored.snapshotGeneratedAt?.get('AAPL:technical')).toEqual(AT);
+        expect(restored.snapshotGeneratedAt?.get('AAPL:news')).toEqual(AT);
     });
 });

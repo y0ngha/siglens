@@ -10,21 +10,18 @@ import {
 } from '../lib/applicability';
 
 describe('applicableTabsFor', () => {
-    // 2026-10-01: 프리웜은 자산군과 무관하게 차트·뉴스 두 탭만 굽는다
-    // (`PREWARM_TABS` JSDoc). 나머지 탭은 페이지가 항상 noindex다.
-    it('크립토는 technical/news', () => {
-        expect(applicableTabsFor(POPULAR_CRYPTOS[0])).toEqual([
-            'technical',
-            'news',
-        ]);
+    // 2026-12-17: 프리웜은 자산군과 무관하게 뉴스 탭만 굽는다(`PREWARM_TABS` JSDoc).
+    // 차트(technical)는 비용 때문에 중단했고, 나머지 탭은 페이지가 항상 noindex다.
+    it('크립토는 news만', () => {
+        expect(applicableTabsFor(POPULAR_CRYPTOS[0])).toEqual(['news']);
     });
 
-    it('옵션 상장 미국 주식도 technical/news만 (options·overall 등 제외)', () => {
-        expect(applicableTabsFor('AAPL')).toEqual(['technical', 'news']);
+    it('옵션 상장 미국 주식도 news만 (technical·options·overall 등 제외)', () => {
+        expect(applicableTabsFor('AAPL')).toEqual(['news']);
     });
 
-    it('한국 종목도 technical/news만', () => {
-        expect(applicableTabsFor('005930.KS')).toEqual(['technical', 'news']);
+    it('한국 종목도 news만', () => {
+        expect(applicableTabsFor('005930.KS')).toEqual(['news']);
     });
 
     it('화이트리스트 밖 심볼은 빈 배열', () => {
@@ -32,7 +29,7 @@ describe('applicableTabsFor', () => {
     });
 
     it('소문자 입력도 정규화 처리', () => {
-        expect(applicableTabsFor('aapl')).toEqual(['technical', 'news']);
+        expect(applicableTabsFor('aapl')).toEqual(['news']);
     });
 
     it('반환 배열은 호출마다 새 배열이다 (상수 오염 방지)', () => {
@@ -43,10 +40,10 @@ describe('applicableTabsFor', () => {
 });
 
 describe('isPrewarmTab', () => {
-    it('technical·news만 참이다', () => {
-        expect(isPrewarmTab('technical')).toBe(true);
+    it('news만 참이다', () => {
         expect(isPrewarmTab('news')).toBe(true);
         for (const tab of [
+            'technical',
             'overall',
             'fundamental',
             'financials',

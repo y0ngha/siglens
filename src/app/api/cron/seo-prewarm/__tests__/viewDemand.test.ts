@@ -3,7 +3,6 @@ import type { SymbolViewTally } from '@/entities/symbol-view/types';
 import {
     ACTIVE_MAX_SYMBOLS,
     ACTIVE_MIN_VIEWS,
-    OVERALL_WARM_MAX_SYMBOLS,
     VIEW_DEMAND_LOOKBACK_DAYS,
     VIEW_DEMAND_UNKNOWN,
     loadViewDemand,
@@ -26,30 +25,19 @@ function universeOf(tallies: readonly SymbolViewTally[]): string[] {
 }
 
 describe('selectViewDemand', () => {
-    it('유니버스 밖 심볼은 활성 집합과 종합 대상에서 모두 뺀다', () => {
+    it('유니버스 밖 심볼은 활성 집합에서 뺀다', () => {
         const result = selectViewDemand(
             [tally('AAPL', 9), tally('NOPE', 8), tally('MSFT', 7)],
             ['AAPL', 'MSFT']
         );
 
         expect([...(result.active ?? [])]).toEqual(['AAPL', 'MSFT']);
-        expect(result.overallWarm).toEqual(['AAPL', 'MSFT']);
-    });
-
-    it('저장소가 준 순서(조회 많은 순)를 그대로 지킨다', () => {
-        const result = selectViewDemand(
-            [tally('MSFT', 9), tally('AAPL', 9), tally('TSLA', 3)],
-            ['AAPL', 'MSFT', 'TSLA']
-        );
-
-        expect(result.overallWarm).toEqual(['MSFT', 'AAPL', 'TSLA']);
     });
 
     it('소문자 집계 행과 소문자 유니버스도 대문자로 맞춘다', () => {
         const result = selectViewDemand([tally('aapl', 5)], ['aapl']);
 
         expect(result.active?.has('AAPL')).toBe(true);
-        expect(result.overallWarm).toEqual(['AAPL']);
     });
 
     it('활성 집합은 ACTIVE_MAX_SYMBOLS에서 자른다', () => {
@@ -63,17 +51,6 @@ describe('selectViewDemand', () => {
         );
         expect(result.active?.has(tallies[ACTIVE_MAX_SYMBOLS].symbol)).toBe(
             false
-        );
-    });
-
-    it('종합 대상은 상위 OVERALL_WARM_MAX_SYMBOLS개이고 순서가 활성 순서의 앞부분이다', () => {
-        const tallies = syntheticTallies(ACTIVE_MAX_SYMBOLS + 30);
-
-        const result = selectViewDemand(tallies, universeOf(tallies));
-
-        expect(result.overallWarm).toHaveLength(OVERALL_WARM_MAX_SYMBOLS);
-        expect(result.overallWarm).toEqual(
-            tallies.slice(0, OVERALL_WARM_MAX_SYMBOLS).map(t => t.symbol)
         );
     });
 
@@ -92,12 +69,11 @@ describe('selectViewDemand', () => {
         expect(result.active?.has('OUT0')).toBe(false);
     });
 
-    it('집계가 비면 활성 집합은 비어 있고(알려진 "아무도 안 봄") 종합 대상도 없다', () => {
+    it('집계가 비면 활성 집합은 비어 있고(알려진 "아무도 안 봄")', () => {
         const result = selectViewDemand([], ['AAPL']);
 
         expect(result.active).not.toBeNull();
         expect(result.active?.size).toBe(0);
-        expect(result.overallWarm).toEqual([]);
     });
 });
 
@@ -121,12 +97,11 @@ describe('loadViewDemand', () => {
         // 2026-11-21 03:00Z = KST 11-21 12:00 → 창 시작 11-15(오늘 포함 7일).
         const now = new Date('2026-11-21T03:00:00.000Z');
 
-        const result = await loadViewDemand(repoWith(topViewed), ['AAPL'], now);
+        await loadViewDemand(repoWith(topViewed), ['AAPL'], now);
 
         expect(VIEW_DEMAND_LOOKBACK_DAYS).toBe(7);
         expect(topViewed).toHaveBeenCalledTimes(1);
         expect(topViewed).toHaveBeenCalledWith('2026-11-15', ACTIVE_MIN_VIEWS);
-        expect(result.overallWarm).toEqual(['AAPL']);
     });
 
     it('집계가 비면(비콘이 죽은 것으로 본다) 전부 활성으로 되돌리고 읽기 오류와 다른 문구를 남긴다', async () => {
@@ -183,7 +158,6 @@ describe('loadViewDemand', () => {
 
         expect(result).toBe(VIEW_DEMAND_UNKNOWN);
         expect(result.active).toBeNull();
-        expect(result.overallWarm).toEqual([]);
         expect(
             messages.some(m =>
                 m.includes(

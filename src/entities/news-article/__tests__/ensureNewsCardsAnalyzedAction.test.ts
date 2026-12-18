@@ -746,39 +746,48 @@ describe('ensureNewsCardsAnalyzedAction 함수는', () => {
         });
     });
 
-    describe('요청이 검색엔진이 아닌 봇이면', () => {
-        it('적재는 하지만 LLM 카드 분석은 건너뛴다', async () => {
-            headersSpy.mockResolvedValueOnce(
-                new Headers({
-                    'user-agent':
-                        'meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)',
-                })
+    describe.each([
+        [
+            '검색엔진을 주장하지 않는 봇',
+            'meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)',
+        ],
+        [
+            '검색 크롤러',
+            'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        ],
+    ])('요청이 %s이면', (_label, userAgent) => {
+        // 2026-12-17: 검색 크롤러도 다른 봇과 같이 캐시 전용이다(비용 결정).
+        beforeEach(() => {
+            headersSpy.mockResolvedValue(
+                new Headers({ 'user-agent': userAgent })
             );
             mockTryClaimNewsRefresh.mockResolvedValue(true);
             mockFetchNewsForPeriod.mockResolvedValue([NEWS_ITEM_1]);
             mockRunNewsCardAnalysis.mockResolvedValue(DONE_RESULT);
+        });
 
+        afterEach(() => {
+            headersSpy.mockReset();
+            headersSpy.mockImplementation(async () => new Headers());
+        });
+
+        it('10분 선점을 차지하지 않고, 적재도 카드 분석도 하지 않는다', async () => {
             await ensureNewsCardsAnalyzedAction('AAPL');
 
-            expect(mockUpsertNewsItem).toHaveBeenCalledTimes(1);
+            expect(mockTryClaimNewsRefresh).not.toHaveBeenCalled();
+            expect(mockFetchNewsForPeriod).not.toHaveBeenCalled();
+            expect(mockUpsertNewsItem).not.toHaveBeenCalled();
             expect(mockRunNewsCardAnalysis).not.toHaveBeenCalled();
         });
-    });
 
-    describe('요청이 검색 크롤러를 주장하면', () => {
-        it('종전대로 LLM 카드 분석까지 수행한다', async () => {
-            headersSpy.mockResolvedValueOnce(
-                new Headers({
-                    'user-agent':
-                        'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
-                })
-            );
-            mockTryClaimNewsRefresh.mockResolvedValue(true);
-            mockFetchNewsForPeriod.mockResolvedValue([NEWS_ITEM_1]);
-            mockRunNewsCardAnalysis.mockResolvedValue(DONE_RESULT);
+        it('봇이 다녀간 뒤에도 사람의 방문은 선점을 얻어 적재와 카드 분석을 한다', async () => {
+            await ensureNewsCardsAnalyzedAction('AAPL');
+            headersSpy.mockResolvedValue(new Headers());
 
             await ensureNewsCardsAnalyzedAction('AAPL');
 
+            expect(mockTryClaimNewsRefresh).toHaveBeenCalledTimes(1);
+            expect(mockUpsertNewsItem).toHaveBeenCalledTimes(1);
             expect(mockRunNewsCardAnalysis).toHaveBeenCalledTimes(1);
         });
     });

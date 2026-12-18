@@ -48,22 +48,6 @@ describe('makeProseGate', () => {
     });
 });
 
-describe('탭별 독립 판정', () => {
-    it('technical 키만 있는 종목은 news 게이트를 통과하지 못하고, 그 반대도 같다', () => {
-        const technicalOnly = makeProseGate({
-            snapshotGeneratedAt: new Map([['AAPL:technical', AT]]),
-        });
-        const newsOnly = makeProseGate({
-            snapshotGeneratedAt: new Map([['AAPL:news', AT]]),
-        });
-
-        expect(technicalOnly('AAPL', 'technical')).toBe(true);
-        expect(technicalOnly('AAPL', 'news')).toBe(false);
-        expect(newsOnly('AAPL', 'news')).toBe(true);
-        expect(newsOnly('AAPL', 'technical')).toBe(false);
-    });
-});
-
 describe('makeSnapshotTimeLookup', () => {
     it('"SYMBOL:tab" 키로 generatedAt을 돌려준다', () => {
         const timeOf = makeSnapshotTimeLookup({
@@ -71,7 +55,6 @@ describe('makeSnapshotTimeLookup', () => {
         });
 
         expect(timeOf('AAPL', 'news')).toBe(AT);
-        expect(timeOf('AAPL', 'technical')).toBeUndefined();
         expect(timeOf('MSFT', 'news')).toBeUndefined();
     });
 
@@ -83,9 +66,12 @@ describe('makeSnapshotTimeLookup', () => {
 });
 
 describe('isProseGatedSitemapTab', () => {
-    it('차트·뉴스 탭만 게이트 대상이다', () => {
-        expect(isProseGatedSitemapTab('technical')).toBe(true);
+    it('뉴스 탭만 게이트 대상이다', () => {
         expect(isProseGatedSitemapTab('news')).toBe(true);
+    });
+
+    it('차트 탭은 게이트 대상이 아니다(2026-12-17 technical 프리웜 중단)', () => {
+        expect(isProseGatedSitemapTab('technical')).toBe(false);
     });
 
     it('항상 noindex인 탭은 게이트 대상이 아니다', () => {
