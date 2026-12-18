@@ -1993,6 +1993,126 @@ describe('useAgentStream 비회원 이어 받기(방침 v18 시행 뒤)', () => 
         expect(stored()).not.toHaveProperty('pending');
     });
 
+    it('회원은 비회원 저장소를 쓰지도 읽지도 않는다', async () => {
+        localStorage.setItem(
+            GUEST_CHAT_STORE_KEY,
+            JSON.stringify({ key: KEY, updatedAt: Date.now() })
+        );
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            sse([
+                `event: meta\ndata: {"conversationId":"c1","startedAt":${Date.now()}}`,
+                'event: text\ndata: {"delta":"답"}',
+                'event: done\ndata: {}',
+            ])
+        );
+        const { result } = renderHook(() =>
+            useAgentStream({ conversationId: 'c1', initialMessages: [] })
+        );
+        act(() => {
+            void result.current.send('질문');
+        });
+        await waitFor(() => expect(result.current.status).toBe('idle'));
+        expect(getGuestConversationAction).not.toHaveBeenCalled();
+        expect(stored()).toEqual({ key: KEY, updatedAt: expect.any(Number) });
+        expect(result.current.messages.map(m => m.content)).toEqual([
+            '질문',
+            '답',
+        ]);
+    });
+
+    it('대화 키를 받기 전에 끊긴 비회원 턴은 기다리지 않는다', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            droppedSse([
+                `event: meta\ndata: {"startedAt":${Date.now()}}`,
+                'event: text\ndata: {"delta":"부분"}',
+            ])
+        );
+        const { result } = renderHook(() =>
+            useAgentStream({
+                conversationId: null,
+                initialMessages: [],
+                guest: true,
+            })
+        );
+        act(() => {
+            void result.current.send('질문');
+        });
+        await waitFor(() => expect(result.current.status).toBe('idle'));
+        expect(result.current.messages.at(-1)?.status).toBe('aborted');
+    });
+
+    it('기다리다 화면을 떠나면(언마운트) 더 읽지 않는다', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            droppedSse([
+                `event: meta\ndata: {"guestConversationKey":"${KEY}","startedAt":${Date.now()}}`,
+                'event: text\ndata: {"delta":"부분"}',
+            ])
+        );
+        getGuestConversationAction.mockResolvedValue([]);
+        const { result, unmount } = renderHook(() =>
+            useAgentStream({
+                conversationId: null,
+                initialMessages: [],
+                guest: true,
+            })
+        );
+        act(() => {
+            void result.current.send('질문');
+        });
+        await waitFor(() =>
+            expect(getGuestConversationAction).toHaveBeenCalledWith(KEY)
+        );
+        unmount();
+        const calls = getGuestConversationAction.mock.calls.length;
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(getGuestConversationAction.mock.calls.length).toBe(calls);
+    });
+
+    it('저장본이 없거나(null) 복원 전에 새 질문을 보냈으면 복원하지 않는다', async () => {
+        localStorage.setItem(
+            GUEST_CHAT_STORE_KEY,
+            JSON.stringify({ key: KEY, updatedAt: Date.now() })
+        );
+        getGuestConversationAction.mockResolvedValueOnce(null);
+        const first = renderHook(() =>
+            useAgentStream({
+                conversationId: null,
+                initialMessages: [],
+                guest: true,
+            })
+        );
+        await waitFor(() =>
+            expect(getGuestConversationAction).toHaveBeenCalledTimes(1)
+        );
+        expect(first.result.current.messages).toEqual([]);
+        first.unmount();
+
+        let resolveViews!: (v: ReturnType<typeof view>[]) => void;
+        getGuestConversationAction.mockImplementationOnce(
+            () => new Promise(resolve => (resolveViews = resolve))
+        );
+        vi.spyOn(globalThis, 'fetch').mockImplementation(
+            () => new Promise<Response>(() => {})
+        );
+        const second = renderHook(() =>
+            useAgentStream({
+                conversationId: null,
+                initialMessages: [],
+                guest: true,
+            })
+        );
+        act(() => {
+            void second.result.current.send('새 질문');
+        });
+        await act(async () => {
+            resolveViews([
+                view(0, 'user', '옛 질문'),
+                view(1, 'assistant', '옛 답'),
+            ]);
+        });
+        expect(second.result.current.messages[0]?.content).toBe('새 질문');
+    });
+
     it('읽기가 실패하면 아무것도 그리지 않는다', async () => {
         localStorage.setItem(
             GUEST_CHAT_STORE_KEY,
