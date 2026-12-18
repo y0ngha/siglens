@@ -90,6 +90,28 @@ function sectorRow(row: QuoteRow): MarketWrapRow {
     };
 }
 
+/** 대형주 종가의 통화 표기: 미국은 소수 둘째 자리 `달러`, 한국은 원 단위 정수 `원`. */
+export type StockMoveCurrency = 'usd' | 'krw';
+
+/**
+ * 스냅샷의 대형주 행(`stockMoves`)을 모델 입력 행으로 옮긴다: 이름, 통화를 붙인 종가, 부호 있는 등락률. 옛 스냅샷이나 못 모은
+ * 날은 빈 배열이고, 호출부는 빈 배열이면 필드째 생략한다.
+ */
+export function toWrapStockMoves(
+    rows: readonly QuoteRow[] | undefined,
+    currency: StockMoveCurrency
+): MarketWrapRow[] {
+    return (rows ?? []).map(row => ({
+        label: row.nameKo,
+        value:
+            currency === 'usd'
+                ? `${formatLevel(row.price)}달러`
+                : `${Math.round(row.price).toLocaleString('en-US')}원`,
+        changePct: formatSignedPct(row.changePct),
+        note: null,
+    }));
+}
+
 /**
  * 섹터 표(마켓 페이지가 보여 주는 섹터 ETF와 글 전용 업종)로 그날 장 흐름을 센다: 오르고 내린 행 수와, 마켓 페이지 묶음
  * (`SECTOR_GROUPS`·`KR_SECTOR_GROUPS`)별 평균 등락률. 모델이 행을 하나씩 읽지 않고 "성장주 쪽으로 쏠렸다"처럼 말로 쓰게
@@ -334,12 +356,18 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
         snapshot.schemaVersion === 3 ? snapshot.inflationLinked : undefined;
     // 마켓 페이지와 같은 섹터 ETF·묶음으로 센 그날 흐름.
     const sectorFlow = toWrapSectorFlow(snapshot.sectors, SECTOR_GROUPS);
+    // 마켓 페이지 대형주의 종가·등락률(v3의 선택 필드, 옛 행은 없다).
+    const stockMoves = toWrapStockMoves(
+        snapshot.schemaVersion === 3 ? snapshot.stockMoves : undefined,
+        'usd'
+    );
     return {
         dateLabel: dateLabelOf(snapshot.sessionDate),
         earlyClose: snapshot.earlyClose,
         indices: snapshot.indices.map(indexRow),
         sectors: snapshot.sectors.map(sectorRow),
         ...(sectorFlow === undefined ? {} : { sectorFlow }),
+        ...(stockMoves.length === 0 ? {} : { stockMoves }),
         assets: snapshot.assets.map(quoteRow),
         treasury: [
             ...treasuryRows(snapshot.treasury),

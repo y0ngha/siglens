@@ -298,10 +298,11 @@ describe('스냅샷의 선택 필드(금리 곡선·아시아 지수·국고채�
         prevYear10: null,
     };
 
-    it('미국 v3 글의 올바른 곡선·실질금리는 읽힌다', () => {
+    it('미국 v3 글의 올바른 곡선·실질금리·대형주는 읽힌다', () => {
         const data = usClose({
             treasuryCurve: CURVE,
             inflationLinked: { real10: RATE, breakeven10: null },
+            stockMoves: [{ ...ASIA_ROW, symbol: 'AAPL', nameKo: '애플' }],
         });
 
         expect(parseSnapshot(data, SLUG)).toBe(data);
@@ -315,17 +316,21 @@ describe('스냅샷의 선택 필드(금리 곡선·아시아 지수·국고채�
             { inflationLinked: { real10: { ...RATE, value: null } } },
         ],
         ['물가연동이 배열이다', { inflationLinked: [] }],
+        ['대형주 행 가격이 문자열이다', { stockMoves: [{ price: '1' }] }],
     ])('미국 v3 글: %s이면 던진다', (_label, patch) => {
         expect(() => parseSnapshot(usClose(patch), SLUG)).toThrow(
             MarketArticleRowError
         );
     });
 
-    it('한국 마감 글의 아시아 지수·국고채·간밤 원자재는 읽힌다', () => {
+    it('한국 마감 글의 아시아 지수·국고채·간밤 원자재·대형주는 읽힌다', () => {
         const base = buildKrCloseSnapshot();
         const data = {
             ...base,
             asiaIndices: [ASIA_ROW],
+            stockMoves: [
+                { ...ASIA_ROW, symbol: '005930.KS', nameKo: '삼성전자' },
+            ],
             krTreasury: KR_TREASURY,
             usOvernight: {
                 ...base.usOvernight,
@@ -339,6 +344,7 @@ describe('스냅샷의 선택 필드(금리 곡선·아시아 지수·국고채�
 
     it.each([
         ['아시아 지수 행 가격이 문자열이다', { asiaIndices: [{ price: '1' }] }],
+        ['대형주 행 가격이 문자열이다', { stockMoves: [{ price: '1' }] }],
         ['국고채 기준일이 없다', { krTreasury: { ...KR_TREASURY, asOf: 1 } }],
         [
             '국고채 값이 문자열이다',

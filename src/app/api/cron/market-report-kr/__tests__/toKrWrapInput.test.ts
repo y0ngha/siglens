@@ -712,6 +712,37 @@ describe('한국 글 입력: 아시아 증시·국고채·간밤 원자재', () 
         expect(validateMarketWrapInput(input)).toEqual([]);
     });
 
+    it('대형주는 이름·원 단위 종가·부호 있는 등락률 행이 되고, 없으면 필드째 뺀다', () => {
+        const withMoves = toKrMarketWrapInput(
+            buildKrCloseSnapshot({
+                stockMoves: [
+                    {
+                        symbol: '005930.KS',
+                        nameKo: '삼성전자',
+                        price: 71_300,
+                        changePct: -0.42,
+                        asOf: '2026-12-11T06:30:00.000Z',
+                    },
+                ],
+            })
+        );
+
+        expect({
+            rows: withMoves.stockMoves,
+            absent: 'stockMoves' in toKrMarketWrapInput(buildKrCloseSnapshot()),
+        }).toEqual({
+            rows: [
+                {
+                    label: '삼성전자',
+                    value: '71,300원',
+                    changePct: '-0.42%',
+                    note: null,
+                },
+            ],
+            absent: false,
+        });
+    });
+
     const overnight = {
         ...KR_FIXTURE_US_OVERNIGHT,
         assets: [

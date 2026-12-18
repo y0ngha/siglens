@@ -236,6 +236,37 @@ describe('toMarketWrapInput: 국채', () => {
         ]);
     });
 
+    it('v3 스냅샷의 대형주는 이름·달러 종가·부호 있는 등락률 행이 된다', () => {
+        const input = toMarketWrapInput(
+            buildUsCloseSnapshotV3({
+                stockMoves: [
+                    {
+                        symbol: 'AAPL',
+                        nameKo: '애플',
+                        price: 1182.4,
+                        changePct: 1.24,
+                        asOf: '2026-12-09T21:00:00.000Z',
+                    },
+                ],
+            })
+        );
+
+        expect(input.stockMoves).toEqual([
+            {
+                label: '애플',
+                value: '1,182.40달러',
+                changePct: '+1.24%',
+                note: null,
+            },
+        ]);
+    });
+
+    it('대형주 행이 없으면 stockMoves 필드를 두지 않는다', () => {
+        expect(
+            'stockMoves' in toMarketWrapInput(buildUsCloseSnapshotV3())
+        ).toBe(false);
+    });
+
     it('v3라도 곡선·물가연동 필드가 없으면 국채 표는 그대로다', () => {
         expect(
             toMarketWrapInput(buildUsCloseSnapshotV3()).treasury.map(

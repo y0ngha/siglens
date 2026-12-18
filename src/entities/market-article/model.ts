@@ -270,6 +270,11 @@ export interface UsCloseSnapshotV3 extends Omit<
     treasuryCurve?: SnapshotTreasuryCurve;
     /** 10년 실질금리·기대인플레이션(FRED). 둘 다 못 읽었으면 필드가 없고 `missing`에 `inflationLinked`가 있다. */
     inflationLinked?: SnapshotInflationLinked;
+    /**
+     * 마켓 페이지 대형주 중 그 세션 종가 시세(체결 시각이 마감 뒤이거나 모름)가 있는 것의 종가·등락률. 하나도 없으면 필드가 없다(읽기 자체가
+     * 실패했으면 `missing`에 `stockMoves`). 선택 필드라 옛 v3 행이 그대로 유효하다.
+     */
+    stockMoves?: QuoteRow[];
 }
 
 /** 글에 박제한 활성 이슈 한 건. 제목·요약은 한국어 원문이고 `summary`는 한 줄(요약의 첫 문장)이다. */
@@ -424,6 +429,11 @@ export interface KrCloseSnapshotV1 {
     asiaIndices?: QuoteRow[];
     /** 국고채 3년·10년 금리(ECOS). `ECOS_API_KEY`가 없거나 못 읽었으면 필드가 없다(읽기가 실패했으면 `missing`에 `krTreasury`). */
     krTreasury?: SnapshotKrTreasury;
+    /**
+     * 마켓 페이지 대형주 중 그 세션 날짜(KST)에 체결된 시세의 종가·등락률. 하나도 없으면 필드가 없다(읽기 자체가 실패했으면
+     * `missing`에 `stockMoves`).
+     */
+    stockMoves?: QuoteRow[];
     /** 그 세션에 발표된 한국 지표(중요도 Medium·High, 실제값 있음). */
     releasedToday: CalendarRow[];
     nextSession: KrNextSession;

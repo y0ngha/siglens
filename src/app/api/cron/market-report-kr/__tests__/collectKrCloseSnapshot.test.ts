@@ -1091,3 +1091,63 @@ describe('collectKrCloseSnapshot: 아시아 지수·국고채', () => {
         });
     });
 });
+
+describe('collectKrCloseSnapshot: 대형주 등락', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    const MOVES = [
+        {
+            symbol: '005930.KS',
+            nameKo: '삼성전자',
+            price: 71_300,
+            changePct: -0.42,
+            asOf: '2026-12-11T06:30:00.000Z',
+        },
+    ];
+
+    it('세션 날짜로 불러 스냅샷에 싣는다', async () => {
+        const getStockMoves = vi.fn().mockResolvedValue(MOVES);
+
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({ getStockMoves })
+        );
+
+        expect({
+            stockMoves: snapshot.stockMoves,
+            missing: snapshot.missing,
+            calls: getStockMoves.mock.calls,
+        }).toEqual({
+            stockMoves: MOVES,
+            missing: [],
+            calls: [['2026-12-11']],
+        });
+    });
+
+    it('의존성이 없으면 필드도 missing도 없다', async () => {
+        const snapshot = await collectKrCloseSnapshot(INPUT, makeDeps());
+
+        expect({
+            hasMoves: 'stockMoves' in snapshot,
+            missing: snapshot.missing,
+        }).toEqual({ hasMoves: false, missing: [] });
+    });
+
+    it('읽기가 던지면 missing에 적는다', async () => {
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({
+                getStockMoves: vi.fn().mockRejectedValue(new Error('yahoo')),
+            })
+        );
+
+        expect({
+            hasMoves: 'stockMoves' in snapshot,
+            missing: snapshot.missing,
+        }).toEqual({ hasMoves: false, missing: ['stockMoves'] });
+    });
+});
