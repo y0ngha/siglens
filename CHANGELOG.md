@@ -1,5 +1,21 @@
 # Changelog
 
+# [0.135.0](https://github.com/y0ngha/siglens/compare/v0.134.4...v0.135.0) (2026-12-18)
+
+### Bug Fixes
+
+* AI 챗 입력창 버튼을 입력칸 아래 줄로 옮긴다 ([#1657](https://github.com/y0ngha/siglens/issues/1657)) ([629df6f](https://github.com/y0ngha/siglens/commit/629df6f5908686fc99bacac00cd5cf66d14353d4))
+
+### Features
+
+* 경제지표에 예상 대비 상회·하회와 강세·약세 표시 ([#1655](https://github.com/y0ngha/siglens/issues/1655)) ([bfa997b](https://github.com/y0ngha/siglens/commit/bfa997bfb85a60d8342d4c2d70db642c26b61425))
+* 시황 글 발언 요지에 연준 공식 연설·증언을 더한다 ([#1653](https://github.com/y0ngha/siglens/issues/1653)) ([593362a](https://github.com/y0ngha/siglens/commit/593362ac893c3f023fabfe2fdf6d7d3cd7e9475a))
+* 시황 글에 국고채·아시아 증시·금리 곡선을 싣는다 ([#1652](https://github.com/y0ngha/siglens/issues/1652)) ([8181cd4](https://github.com/y0ngha/siglens/commit/8181cd47f89024c419761e4ee2edea9840c2b9a1))
+* 시황 글에 옵션 만기일(월물·분기)과 VIX 기간구조를 싣는다 ([#1656](https://github.com/y0ngha/siglens/issues/1656)) ([03f22dc](https://github.com/y0ngha/siglens/commit/03f22dcd73e41ba325493be4dde2da9159fa34f7))
+* 시황 마감 글에 대형주 종가·등락을 싣는다 ([#1654](https://github.com/y0ngha/siglens/issues/1654)) ([235dfd2](https://github.com/y0ngha/siglens/commit/235dfd2aa8e1726bebd77a9a95e7976bdebedf55)), closes [#477](https://github.com/y0ngha/siglens/issues/477)
+* 한국 시황 글에 DART 잠정 실적을 싣는다 ([#1650](https://github.com/y0ngha/siglens/issues/1650)) ([9101f55](https://github.com/y0ngha/siglens/commit/9101f552ed9240f0e6141a26c0f7af07593df8ff)), closes [#1641](https://github.com/y0ngha/siglens/issues/1641)
+* AI 챗 연결이 끊겨도 답변을 끝까지 만들어 다시 보여 준다 (비회원 포함, 처리방침 v18) ([#1658](https://github.com/y0ngha/siglens/issues/1658)) ([4d78889](https://github.com/y0ngha/siglens/commit/4d788891a324c21b029d4fea1c91af028d35718c))
+
 ## [0.134.4](https://github.com/y0ngha/siglens/compare/v0.134.3...v0.134.4) (2026-12-16)
 
 ### Bug Fixes
