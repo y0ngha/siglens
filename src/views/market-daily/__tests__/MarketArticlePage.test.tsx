@@ -69,6 +69,7 @@ vi.mock('next/script', () => ({
 }));
 
 const t = ko.views['market-daily'];
+const calendarCopy = ko.widgets.economy.EconomicCalendarGrid;
 const tx = ko.widgets['market-expectations'];
 
 async function renderPage(
@@ -219,12 +220,22 @@ describe('MarketArticlePage - 본문', () => {
         );
 
         const released = screen.getByRole('table', { name: t.releasedCaption });
-        expect(within(released).getByText('예상 상회')).toBeInTheDocument();
-        expect(within(released).getByText('약세')).toBeInTheDocument();
-        expect(within(released).getByText('예상 하회')).toBeInTheDocument();
+        expect(
+            within(released).getByText(calendarCopy.surpriseAbove)
+        ).toBeInTheDocument();
+        expect(
+            within(released).getByText(calendarCopy.sentimentBearish)
+        ).toBeInTheDocument();
+        expect(
+            within(released).getByText(calendarCopy.surpriseBelow)
+        ).toBeInTheDocument();
         // 분석이 없는 줄(소매판매)에는 강세·약세 표시가 없다.
         expect(
-            within(released).getAllByText(/^(강세|중립|약세)$/)
+            within(released).getAllByText(
+                new RegExp(
+                    `^(${calendarCopy.sentimentBullish}|${calendarCopy.sentimentNeutral}|${calendarCopy.sentimentBearish})$`
+                )
+            )
         ).toHaveLength(1);
     });
 
