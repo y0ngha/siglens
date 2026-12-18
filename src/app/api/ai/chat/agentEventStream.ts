@@ -28,7 +28,7 @@ export interface AgentEventStreamOptions<
 > {
     meta: Record<string, unknown>;
     work: (emit: (event: AgentStreamEvent) => void) => Promise<TDone>;
-    /** Client disconnected — abort the provider/tool signal (never the fresh analysis). */
+    /** Client disconnected. The caller decides what that means for the turn (the agent turn keeps running and only stops on a user stop). */
     onAbort: () => void;
 }
 
@@ -124,10 +124,10 @@ export function agentEventStream<TDone extends Record<string, unknown>>(
                 );
         },
         cancel() {
-            // Client disconnected. Reclaim the heartbeat timer and abort the in-flight
-            // turn's signal immediately, but do NOT release the drain-counter slot here —
-            // `work`'s partial-save INSERT (the aborted assistant row) is very likely still
-            // running, and a SIGTERM drain that samples the counter right after this cancel
+            // Client disconnected. Reclaim the heartbeat timer and tell the caller
+            // (`onAbort` decides whether the turn keeps running), but do NOT release the
+            // drain-counter slot here — `work` (the turn itself, or its partial-save INSERT)
+            // is very likely still running, and a SIGTERM drain that samples the counter right after this cancel
             // fires must not see 0 while that write is in flight. `finish()` — reached only
             // once `work` itself settles — releases exactly once (mirrors `heartbeatStream`'s
             // cancel(), which deliberately does not decrement either).

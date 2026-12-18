@@ -2,11 +2,30 @@
 
 import type { AgentRemaining } from '@y0ngha/siglens-core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getConversationAction } from '@/entities/chat-conversation/actions/getConversationAction';
 import type { ChatMessageView } from '@/entities/chat-conversation/model';
+import { getGuestConversationAction } from '@/entities/guest-chat-log/actions/getGuestConversationAction';
+import {
+    AGENT_RESUME_POLL_MS,
+    AGENT_RESUME_WAIT_MS,
+} from '@/shared/config/guestChatResume';
 import { trackAdsConversion } from '@/shared/lib/googleAds';
+import {
+    guestRestorePlan,
+    isResumeSettled,
+    latestSavedAt,
+    memberResumeSince,
+    resumingBubble,
+} from '../lib/agentResume';
+import { patchLastMessage } from '../lib/agentStreamFrames';
 import { dropSentPayloads } from '../lib/dropSentPayloads';
 import type { AgentClientErrorCode } from '../lib/errorCodes';
 import { fromViews } from '../lib/fromViews';
+import {
+    readGuestChat,
+    writeGuestChat,
+    type GuestPendingQuestion,
+} from '../lib/guestChatStore';
 import { guestHistory } from '../lib/guestHistory';
 import { optimisticUserMessage } from '../lib/optimisticMessages';
 import { imagePayloads } from '../lib/prepareChatImage';
@@ -77,6 +96,17 @@ const DRAFT_RESTORING_ERRORS: ReadonlySet<AgentClientErrorCode> = new Set([
     'too_large',
 ]);
 
+/** 앱 서버(턴 시작 시각)와 DB(저장 시각) 시계의 어긋남 여유(ms). */
+const CLOCK_SKEW_MS = 1_000;
+
+/** 사용자가 누른 중지를 서버에 남긴다 — 연결이 끊겨도 턴은 서버에서 계속 돌기 때문이다. 실패는 삼킨다. */
+function requestServerStop(): void {
+    void fetch('/api/ai/chat/stream/stop', {
+        method: 'POST',
+        keepalive: true,
+    }).catch(() => {});
+}
+
 /** 방금 첨부한 이미지(`blob:`)의 object URL만 놓는다 — 저장된 이미지는 서버 경로라 해당 없다. */
 function revokeBlobUrl(src: string): void {
     if (src.startsWith('blob:')) URL.revokeObjectURL(src);
@@ -130,12 +160,68 @@ export function useAgentStream(
 
     const guest = options.guest === true;
     /**
-     * 서버가 비회원 대화를 저장할 때 첫 턴의 `meta` 프레임이 준 대화 키. 비회원 기록(`messages`)과 같이 이 화면 안에만
-     * 있다(브라우저 저장소에 쓰지 않는다) — 새로 고치거나 새 대화를 열면 사라지고 서버가 새 키를 만든다.
+     * 서버가 비회원 대화를 저장할 때 첫 턴의 `meta` 프레임이 준 대화 키. 방침 v18 시행 뒤에는 브라우저 저장소
+     * (`guestChatStore`)에도 남겨, 같은 브라우저로 돌아오면 그 대화와 진행 중이던 답을 다시 보여 준다.
      */
     const guestKeyRef = useRef<string | null>(null);
     const [guestConversationStored, setGuestConversationStored] =
         useState(false);
+    /** 비회원이 보낸 뒤 답을 기다리는 질문 — 키를 알게 되는 순간(첫 턴은 `meta`) 브라우저 저장소에 함께 적는다. */
+    const pendingRef = useRef<GuestPendingQuestion | null>(null);
+    /** `status`의 동기 사본 — `stop()`처럼 렌더 밖에서 지금 상태를 봐야 하는 곳이 읽는다. */
+    const statusRef = useRef<AgentStreamStatus>('idle');
+    /** `conversationId`의 동기 사본 — 끊긴 턴을 이어 받을 때 `meta`가 막 정한 id까지 읽어야 한다. */
+    const conversationIdRef = useRef(options.conversationId);
+    /** 끊긴 답을 기다리기 시작한 시각(ms). 이 시각부터 `AGENT_RESUME_WAIT_MS`까지만 기다린다. */
+    const resumeSinceRef = useRef(0);
+    /**
+     * 기다리는 턴의 답을 가르는 서버 시계 기준(ms) — 이 시각 뒤에 저장된 마지막 답이 그 턴의 답이다
+     * (`isResumeSettled`). 보낸 턴은 `meta`의 시작 시각, 다시 연 대화는 저장본의 마지막 시각에서 정한다.
+     */
+    const resumeBaselineRef = useRef(0);
+    /** 지금 턴의 `meta`가 준 서버 시작 시각. `meta` 전에 끊기면 `null`이라 이어 받지 않는다(턴이 시작됐는지 모른다). */
+    const turnStartedAtRef = useRef<number | null>(null);
+    /** 마운트 때 기다림 복원을 한 번만 한다 — strict mode의 effect 두 번 실행이 말풍선을 두 번 붙이지 않게. */
+    const mountResumeDoneRef = useRef(false);
+    /** 방금 끝난 호출이 이어 받기로 넘어갔는가 — 그러면 비회원 저장소의 `pending`을 아직 지우지 않는다. */
+    const resumingRef = useRef(false);
+    const initialMessagesRef = useRef(options.initialMessages);
+
+    const updateStatus = useCallback((next: AgentStreamStatus): void => {
+        statusRef.current = next;
+        setStatus(next);
+    }, []);
+
+    /** 비회원 저장소를 지금 상태로 맞춘다(키가 있을 때만). */
+    const saveGuestEntry = useCallback((): void => {
+        const key = guestKeyRef.current;
+        if (!guest || key === null) return;
+        const pending = pendingRef.current;
+        writeGuestChat({
+            key,
+            updatedAt: Date.now(),
+            ...(pending !== null ? { pending } : {}),
+        });
+    }, [guest]);
+
+    /** 기다리던 답이 끝났다(받았거나 포기했다) — 비회원 저장소의 대기 질문을 지운다. */
+    const settleGuestPending = useCallback((): void => {
+        pendingRef.current = null;
+        saveGuestEntry();
+    }, [saveGuestEntry]);
+
+    /** 저장된 대화를 읽는다. 읽을 곳이 없거나 실패하면 `null`. */
+    const loadSaved = useCallback(async (): Promise<
+        ChatMessageView[] | null
+    > => {
+        if (guest) {
+            const key = guestKeyRef.current;
+            return key === null ? null : getGuestConversationAction(key);
+        }
+        const id = conversationIdRef.current;
+        if (id === null) return null;
+        return (await getConversationAction(id))?.messages ?? null;
+    }, [guest]);
 
     const run = useCallback(
         (
@@ -144,6 +230,15 @@ export function useAgentStream(
             restoreSnapshot: AgentUiMessage[]
         ): Promise<void> => {
             lastBodyRef.current = body;
+            resumingRef.current = false;
+            turnStartedAtRef.current = null;
+            if (guest && typeof body.message === 'string') {
+                pendingRef.current = {
+                    question: body.message,
+                    since: Date.now(),
+                };
+                saveGuestEntry();
+            }
             controllerRef.current?.abort();
             const controller = new AbortController();
             controllerRef.current = controller;
@@ -152,13 +247,14 @@ export function useAgentStream(
                 controller,
                 isCurrent: () => controllerRef.current === controller,
                 setMessages,
-                setStatus,
+                setStatus: updateStatus,
                 setError: code => {
                     lastErrorCodeRef.current = code;
                     setError(code);
                 },
                 setRemaining,
                 onConversationAssigned: (id, title) => {
+                    conversationIdRef.current = id;
                     setConversationId(id);
                     onConversationCreatedRef.current?.(id, title);
                 },
@@ -168,6 +264,25 @@ export function useAgentStream(
                 onGuestConversationKey: key => {
                     guestKeyRef.current = key;
                     setGuestConversationStored(true);
+                    saveGuestEntry();
+                },
+                onTurnStarted: startedAt => {
+                    turnStartedAtRef.current = startedAt;
+                },
+                resume: () => {
+                    const startedAt = turnStartedAtRef.current;
+                    const canResume =
+                        startedAt !== null &&
+                        (guest
+                            ? guestKeyRef.current !== null
+                            : conversationIdRef.current !== null);
+                    if (canResume) {
+                        resumingRef.current = true;
+                        resumeSinceRef.current = Date.now();
+                        // 앞 턴의 답은 이 턴 시작보다 한참 전에 저장됐다. 앱 서버와 DB 시계의 작은 어긋남만 감안한다.
+                        resumeBaselineRef.current = startedAt - CLOCK_SKEW_MS;
+                    }
+                    return canResume;
                 },
                 onTurnComplete: () => {
                     onTurnCompleteRef.current?.();
@@ -185,9 +300,19 @@ export function useAgentStream(
                         : body,
                 addsUserBubble,
                 restoreSnapshot,
+            }).then(() => {
+                // 이어 받기로 넘어간 턴은 저장본이 올 때 정리한다.
+                if (ctx.isCurrent() && !resumingRef.current)
+                    settleGuestPending();
             });
         },
-        [conversationId, guest]
+        [
+            conversationId,
+            guest,
+            saveGuestEntry,
+            settleGuestPending,
+            updateStatus,
+        ]
     );
 
     /** Posts a user message. Untracked — `retry` replays through here so a retried question is not a second ad conversion. */
@@ -310,7 +435,36 @@ export function useAgentStream(
         [run]
     );
 
-    const stop = useCallback(() => controllerRef.current?.abort(), []);
+    /** 기다리던 답을 정리한다 — 저장본이 있으면 그것으로 바꾸고, 없으면(중지·시간 초과) 받은 데까지 `aborted`로 둔다. */
+    const finishResume = useCallback(
+        (saved: ChatMessageView[] | null): void => {
+            resumingRef.current = false;
+            if (saved !== null) setMessages(fromViews(saved));
+            else
+                setMessages(prev =>
+                    patchLastMessage(prev, m =>
+                        m.status === 'resuming'
+                            ? { ...m, status: 'aborted' }
+                            : m
+                    )
+                );
+            updateStatus('idle');
+            settleGuestPending();
+        },
+        [settleGuestPending, updateStatus]
+    );
+
+    /**
+     * 중지 — 서버에 중지를 먼저 남기고 스트림을 끊는다(연결 끊김만으로는 서버 턴이 멈추지 않는다). 끊긴 답을 기다리던
+     * 중이면 기다림도 끝낸다.
+     */
+    const stop = useCallback((): void => {
+        const current = statusRef.current;
+        if (current === 'streaming' || current === 'resuming')
+            requestServerStop();
+        controllerRef.current?.abort();
+        if (current === 'resuming') finishResume(null);
+    }, [finishResume]);
 
     /**
      * Replays the failed call for the banner's "재시도" button. HTTP-stage
@@ -331,6 +485,104 @@ export function useAgentStream(
             return edit(Number(body.editSeq), String(body.message ?? ''));
         return run({ action: 'regenerate' }, false, messagesRef.current);
     }, [regenerate, submit, edit, run]);
+
+    // 끊긴 답을 기다리는 동안 저장본을 다시 읽는다 — 주기적으로, 그리고 화면이 다시 보이는 순간(앱 복귀) 바로.
+    // 질문 뒤 턴이 끝날 수 있는 시간(`AGENT_RESUME_WAIT_MS`)이 지나면 받은 데까지만 남기고 멈춘다.
+    useEffect(() => {
+        if (status !== 'resuming') return;
+        let cancelled = false;
+        let inFlight = false;
+        const check = async (): Promise<void> => {
+            if (inFlight || document.visibilityState === 'hidden') return;
+            if (Date.now() - resumeSinceRef.current > AGENT_RESUME_WAIT_MS) {
+                finishResume(null);
+                return;
+            }
+            inFlight = true;
+            try {
+                const saved = await loadSaved();
+                if (
+                    !cancelled &&
+                    saved !== null &&
+                    isResumeSettled(saved, resumeBaselineRef.current)
+                )
+                    finishResume(saved);
+            } finally {
+                inFlight = false;
+            }
+        };
+        void check();
+        const timer = setInterval(() => void check(), AGENT_RESUME_POLL_MS);
+        const onVisible = (): void => {
+            if (document.visibilityState === 'visible') void check();
+        };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', onVisible);
+        };
+    }, [status, loadSaved, finishResume]);
+
+    // 회원이 답을 기다리던 대화를 다시 열었다(앱 복귀로 새로 고침, 다른 화면에서 돌아옴) — 마지막 행이 아직 답이 없는
+    // 질문이고 그 턴이 아직 돌 수 있으면 기다림 상태로 시작한다. 시각을 보므로 렌더가 아니라 마운트 뒤에 정한다.
+    useEffect(() => {
+        if (mountResumeDoneRef.current) return;
+        mountResumeDoneRef.current = true;
+        if (guest || conversationIdRef.current === null) return;
+        const since = memberResumeSince(initialMessagesRef.current, Date.now());
+        if (since === null) return;
+        resumeSinceRef.current = since;
+        // 마지막 행이 그 질문이므로 그 뒤에 저장된 답이 기다리는 답이다.
+        resumeBaselineRef.current = since;
+        setMessages(prev => [...prev, resumingBubble()]);
+        updateStatus('resuming');
+    }, [guest, updateStatus]);
+
+    // 비회원이 같은 브라우저로 돌아왔다 — 브라우저에 남긴 키로 마지막 대화를 불러오고, 답을 기다리던 질문이 있으면
+    // 그 말풍선과 함께 기다림 상태로 시작한다. 그사이 새 질문을 보냈으면 덮지 않는다.
+    useEffect(() => {
+        if (!guest) return;
+        const entry = readGuestChat(Date.now());
+        if (entry === null) return;
+        guestKeyRef.current = entry.key;
+        let cancelled = false;
+        void getGuestConversationAction(entry.key).then(
+            views => {
+                if (cancelled || views === null) return;
+                if (
+                    messagesRef.current.length > 0 ||
+                    statusRef.current !== 'idle'
+                )
+                    return;
+                const plan = guestRestorePlan(views, entry, Date.now());
+                if (plan === null) return;
+                setGuestConversationStored(true);
+                const restored = fromViews([...plan.views]);
+                if (plan.waiting !== null) {
+                    pendingRef.current = plan.waiting;
+                    resumingRef.current = true;
+                    resumeSinceRef.current = plan.waiting.since;
+                    // 기다리는 질문은 아직 저장되지 않았다(끝나야 질문·답이 함께 저장된다) — 지금 저장본 뒤의 답이 그 답이다.
+                    resumeBaselineRef.current = latestSavedAt(plan.views);
+                    setMessages([
+                        ...restored,
+                        optimisticUserMessage(plan.waiting.question, []),
+                        resumingBubble(),
+                    ]);
+                    updateStatus('resuming');
+                    return;
+                }
+                setMessages(restored);
+                if (plan.clearPending) settleGuestPending();
+            },
+            // 액션은 자체 오류를 삼키지만 전송 실패는 여기로 온다. 복원만 못 할 뿐 새 대화는 그대로 쓸 수 있다.
+            () => {}
+        );
+        return () => {
+            cancelled = true;
+        };
+    }, [guest, settleGuestPending, updateStatus]);
 
     // Synced in an effect, not inside the updater: a state updater must stay pure
     // (React may re-run it). Handlers read this after commit, which is exactly the

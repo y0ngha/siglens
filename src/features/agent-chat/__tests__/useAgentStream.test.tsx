@@ -6,6 +6,22 @@ import { defined } from '@/shared/test-utils/defined';
 
 const trackAdsConversion = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/lib/googleAds', () => ({ trackAdsConversion }));
+const { getConversationAction, getGuestConversationAction } = vi.hoisted(
+    () => ({
+        getConversationAction: vi.fn(
+            async (_id: string): Promise<unknown> => null
+        ),
+        getGuestConversationAction: vi.fn(
+            async (_key: string): Promise<unknown> => null
+        ),
+    })
+);
+vi.mock('@/entities/chat-conversation/actions/getConversationAction', () => ({
+    getConversationAction,
+}));
+vi.mock('@/entities/guest-chat-log/actions/getGuestConversationAction', () => ({
+    getGuestConversationAction,
+}));
 
 function view(
     seq: number,
@@ -244,7 +260,7 @@ describe('useAgentStream', () => {
         await waitFor(() => expect(result.current.error).toBe('server_busy'));
     });
 
-    it('network drop mid-stream keeps the partial text and marks the bubble aborted, no error banner', async () => {
+    it('network drop mid-stream with nothing to resume from (no conversation yet) keeps the partial text and marks the bubble aborted, no error banner', async () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(
             droppedSse([
                 'event: meta\ndata: {}',
@@ -252,7 +268,7 @@ describe('useAgentStream', () => {
             ])
         );
         const { result } = renderHook(() =>
-            useAgentStream({ conversationId: 'c1', initialMessages: [] })
+            useAgentStream({ conversationId: null, initialMessages: [] })
         );
         act(() => {
             void result.current.send('x');
@@ -273,7 +289,7 @@ describe('useAgentStream', () => {
             ])
         );
         const { result } = renderHook(() =>
-            useAgentStream({ conversationId: 'c1', initialMessages: [] })
+            useAgentStream({ conversationId: null, initialMessages: [] })
         );
         act(() => {
             void result.current.send('x');
@@ -1387,7 +1403,7 @@ describe('useAgentStream', () => {
             ])
         );
         const { result } = renderHook(() =>
-            useAgentStream({ conversationId: 'c1', initialMessages: [] })
+            useAgentStream({ conversationId: null, initialMessages: [] })
         );
         act(() => {
             void result.current.send('q');
@@ -1437,6 +1453,162 @@ describe('useAgentStream', () => {
             expect(result.current.messages.at(-1)!.status).toBe('aborted')
         );
         expect(result.current.messages.at(-1)!.content).toBe('부분 답변');
+    });
+});
+
+describe('useAgentStream 답변 이어 받기', () => {
+    afterEach(() => {
+        getConversationAction.mockReset().mockResolvedValue(null);
+        getGuestConversationAction.mockReset().mockResolvedValue(null);
+    });
+
+    it('회원의 연결이 끊기면 resuming으로 기다렸다가 저장된 답으로 바꾼다', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            droppedSse([
+                `event: meta\ndata: {"conversationId":"c1","startedAt":${Date.now()}}`,
+                'event: text\ndata: {"delta":"부분"}',
+            ])
+        );
+        let saved = false;
+        getConversationAction.mockImplementation(async () =>
+            saved
+                ? {
+                      id: 'c1',
+                      title: 't',
+                      messages: [
+                          view(1, 'user', 'x'),
+                          {
+                              ...view(2, 'assistant', '전체 답'),
+                              createdAt: new Date(Date.now() + 1).toISOString(),
+                          },
+                      ],
+                  }
+                : { id: 'c1', title: 't', messages: [view(1, 'user', 'x')] }
+        );
+        const { result } = renderHook(() =>
+            useAgentStream({ conversationId: 'c1', initialMessages: [] })
+        );
+        act(() => {
+            void result.current.send('x');
+        });
+        await waitFor(() => expect(result.current.status).toBe('resuming'));
+        expect(result.current.messages.at(-1)).toMatchObject({
+            content: '부분',
+            status: 'resuming',
+        });
+        expect(result.current.error).toBeNull();
+        // 아직 답이 저장되지 않았으면 계속 기다린다.
+        await waitFor(() =>
+            expect(getConversationAction).toHaveBeenCalledWith('c1')
+        );
+        expect(result.current.status).toBe('resuming');
+
+        saved = true;
+        act(() => document.dispatchEvent(new Event('visibilitychange')));
+        await waitFor(() => expect(result.current.status).toBe('idle'));
+        expect(
+            result.current.messages.map(m => [m.role, m.content, m.status])
+        ).toEqual([
+            ['user', 'x', 'complete'],
+            ['assistant', '전체 답', 'complete'],
+        ]);
+    });
+
+    it('meta 전에 끊기면 턴이 시작됐는지 몰라 기다리지 않고 aborted로 둔다', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            droppedSse(['event: text\ndata: {"delta":"부분"}'])
+        );
+        const { result } = renderHook(() =>
+            useAgentStream({ conversationId: 'c1', initialMessages: [] })
+        );
+        act(() => {
+            void result.current.send('x');
+        });
+        await waitFor(() => expect(result.current.status).toBe('idle'));
+        expect(result.current.messages.at(-1)?.status).toBe('aborted');
+        expect(getConversationAction).not.toHaveBeenCalled();
+    });
+
+    it('기다리는 중에 중지하면 서버에 중지를 남기고 받은 데까지 aborted로 둔다', async () => {
+        const fetchSpy = vi
+            .spyOn(globalThis, 'fetch')
+            .mockImplementation(async input =>
+                String(input).endsWith('/stop')
+                    ? new Response(null, { status: 204 })
+                    : droppedSse([
+                          `event: meta\ndata: {"conversationId":"c1","startedAt":${Date.now()}}`,
+                          'event: text\ndata: {"delta":"부분"}',
+                      ])
+            );
+        const { result } = renderHook(() =>
+            useAgentStream({ conversationId: 'c1', initialMessages: [] })
+        );
+        act(() => {
+            void result.current.send('x');
+        });
+        await waitFor(() => expect(result.current.status).toBe('resuming'));
+        act(() => result.current.stop());
+        expect(result.current.status).toBe('idle');
+        expect(result.current.messages.at(-1)).toMatchObject({
+            content: '부분',
+            status: 'aborted',
+        });
+        expect(
+            fetchSpy.mock.calls.find(([url]) =>
+                String(url).endsWith('/stop')
+            )?.[1]
+        ).toMatchObject({ method: 'POST', keepalive: true });
+    });
+
+    it('쓰는 중에 중지하면 서버에 중지를 남긴다', async () => {
+        const fetchSpy = vi
+            .spyOn(globalThis, 'fetch')
+            .mockImplementation(async input =>
+                String(input).endsWith('/stop')
+                    ? new Response(null, { status: 204 })
+                    : new Promise<Response>(() => {})
+            );
+        const { result } = renderHook(() =>
+            useAgentStream({ conversationId: 'c1', initialMessages: [] })
+        );
+        act(() => {
+            void result.current.send('x');
+        });
+        await waitFor(() => expect(result.current.status).toBe('streaming'));
+        act(() => result.current.stop());
+        expect(
+            fetchSpy.mock.calls.some(([url]) => String(url).endsWith('/stop'))
+        ).toBe(true);
+    });
+
+    it('답이 없는 최근 질문으로 끝난 대화를 열면 기다림 상태로 시작한다', async () => {
+        const question = {
+            ...view(1, 'user', 'x'),
+            createdAt: new Date().toISOString(),
+        };
+        const { result } = renderHook(() =>
+            useAgentStream({
+                conversationId: 'c1',
+                initialMessages: [question],
+            })
+        );
+        await waitFor(() => expect(result.current.status).toBe('resuming'));
+        expect(result.current.messages.map(m => [m.role, m.status])).toEqual([
+            ['user', 'complete'],
+            ['assistant', 'resuming'],
+        ]);
+    });
+
+    it('오래된 질문으로 끝난 대화는 기다리지 않는다', async () => {
+        const { result } = renderHook(() =>
+            useAgentStream({
+                conversationId: 'c1',
+                initialMessages: [view(1, 'user', 'x')],
+            })
+        );
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(result.current.status).toBe('idle');
+        expect(result.current.messages).toHaveLength(1);
     });
 });
 
@@ -1519,7 +1691,7 @@ describe('useAgentStream onTurnComplete', () => {
         );
         const { result } = renderHook(() =>
             useAgentStream({
-                conversationId: 'c1',
+                conversationId: null,
                 initialMessages: [],
                 onTurnComplete,
             })

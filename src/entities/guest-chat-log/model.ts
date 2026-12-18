@@ -49,3 +49,14 @@ export interface GuestChatToolStat {
     readonly calls: number;
     readonly errors: number;
 }
+
+/** 다시 보여 줄 저장 행(질문과 답만). 같은 브라우저가 들고 있는 대화 키로만 읽는다. */
+export interface GuestChatTurnRecord {
+    readonly id: string;
+    readonly seq: number;
+    readonly role: 'user' | 'assistant';
+    readonly content: string;
+    readonly toolCalls: readonly GuestChatToolCall[] | null;
+    readonly status: GuestChatStatus;
+    readonly createdAt: Date;
+}

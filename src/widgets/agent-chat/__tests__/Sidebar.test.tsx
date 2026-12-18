@@ -571,4 +571,30 @@ describe('Sidebar', () => {
             })
         ).toHaveAttribute('href', 'https://siglens.io/en/privacy');
     });
+
+    it('guest: 새 대화는 첫 화면으로 가며 브라우저에 남긴 대화 키를 지운다', () => {
+        localStorage.setItem(
+            'siglens_ai_guest_chat',
+            '{"key":"k","updatedAt":1}'
+        );
+        wrap(
+            <Sidebar
+                {...handlers}
+                signedIn={false}
+                loginHref="https://siglens.io/login?next=x"
+                siteUrl="https://siglens.io"
+                items={[]}
+                activeId={null}
+                localePrefix="/en"
+            />
+        );
+        const newChat = screen.getByRole('link', {
+            name: koMessage('widgets.agent-chat.Sidebar.newChat'),
+        });
+        expect(newChat).toHaveAttribute('href', '/en/');
+        // 문서 이동은 막고 클릭 처리만 본다.
+        newChat.addEventListener('click', e => e.preventDefault());
+        fireEvent.click(newChat);
+        expect(localStorage.getItem('siglens_ai_guest_chat')).toBeNull();
+    });
 });

@@ -27,6 +27,7 @@ import {
 } from '../counters';
 import { resolveAgentTier } from '../resolveAgentTier';
 import { acquireTurnLock } from '../turnLock';
+import { isTurnStopRequested } from '../turnStop';
 import { agentTurnStream } from './_lib/agentTurnStream';
 import { normalizeBodyImages } from './_lib/normalizeBodyImages';
 import { parseBody } from './_lib/parseBody';
@@ -256,6 +257,8 @@ export async function POST(request: Request): Promise<Response> {
             await releaseOnce();
             return json(prepared.status, { error: prepared.error });
         }
+        // 이 시각 뒤에 남은 중지 표시만 이 턴을 멈춘다(앞 턴의 중지가 새 턴을 멈추지 않게).
+        const turnStartedAt = Date.now();
         const stream = agentTurnStream({
             turn: prepared,
             subject,
@@ -267,6 +270,7 @@ export async function POST(request: Request): Promise<Response> {
             release: releaseOnce,
             slot,
             queuedMs,
+            stopRequested: () => isTurnStopRequested(subject, turnStartedAt),
         });
         return new Response(stream, { headers: SSE_HEADERS });
     } catch (error) {

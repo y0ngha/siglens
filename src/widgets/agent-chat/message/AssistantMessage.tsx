@@ -60,7 +60,8 @@ export function AssistantMessage({
     actions,
 }: AssistantMessageProps) {
     const t = useTranslations('widgets.agent-chat');
-    const isStreaming = m.status === 'streaming';
+    // 끊긴 답을 다시 불러오는 동안도 쓰는 중과 같은 모양이다(생각 중 점, 동작 버튼 숨김).
+    const isStreaming = m.status === 'streaming' || m.status === 'resuming';
     const body = m.content;
     const Chart = useContext(ChatChartSlot);
     const charts = useMemo(() => messageCharts(m.tools), [m.tools]);
@@ -89,6 +90,11 @@ export function AssistantMessage({
             kind: barKinds[block.timeframe],
         });
     const statusNote: Partial<Record<AgentUiMessage['status'], ReactNode>> = {
+        resuming: (
+            <p className="mt-2 text-xs text-secondary-400">
+                {t('MessageList.resuming')}
+            </p>
+        ),
         aborted: (
             <p className="mt-2 text-xs text-secondary-400">
                 {t('MessageList.96adfe')}

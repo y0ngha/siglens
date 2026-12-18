@@ -7307,6 +7307,7 @@
                 "marketLinksLabel": "関連記事",
                 "openOnSiglens": "SIGLENSで{symbol}を見る",
                 "redrafting": "追加のデータを確認して、回答をまとめ直しています…",
+                "resuming": "接続が切れたため、回答を読み込み直しています。",
                 "relatedPages": "SIGLENSでもっと見る",
                 "scrollToBottom": "最新のメッセージに移動",
                 "newTab": "（新しいタブで開きます）"

@@ -1,12 +1,25 @@
 import 'server-only';
-import { and, count, countDistinct, eq, gte, lt, max, sql } from 'drizzle-orm';
+import {
+    and,
+    desc,
+    count,
+    countDistinct,
+    eq,
+    gte,
+    inArray,
+    lt,
+    max,
+    sql,
+} from 'drizzle-orm';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
 import { guestChatTurns } from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
 import { withRetry } from '@/shared/lib/withRetry';
 import type {
     GuestChatStatus,
+    GuestChatToolCall,
     GuestChatToolStat,
+    GuestChatTurnRecord,
     GuestChatVolume,
     NewGuestChatTurn,
 } from './model';
@@ -23,6 +36,14 @@ export interface GuestChatLogRepository {
         conversationKey: string,
         rows: readonly NewGuestChatTurn[]
     ): Promise<void>;
+    /**
+     * `conversationKey` 대화의 질문과 답(user·assistant 행)을 `seq` 순으로 읽는다. 같은 브라우저가 진행 중이던 답과
+     * 마지막 대화를 다시 보여 줄 때 쓴다. 최근 `limit`개만.
+     */
+    listConversation(
+        conversationKey: string,
+        limit: number
+    ): Promise<GuestChatTurnRecord[]>;
     /** `cutoff`보다 먼저 저장된 행을 지운다. 지운 행 수를 돌려준다. 보존 크론이 부른다. */
     pruneBefore(cutoff: Date): Promise<number>;
     /** `[since, until)` 안의 질문 수, 대화 수, 답변 상태별 수. 지금 읽는 곳은 없고, 운영자가 대화 품질 점검을 다시 요청하면 쓴다. */
@@ -69,6 +90,54 @@ export class DrizzleGuestChatLogRepository implements GuestChatLogRepository {
                 }))
             );
         });
+    }
+
+    async listConversation(
+        conversationKey: string,
+        limit: number
+    ): Promise<GuestChatTurnRecord[]> {
+        const rows = await withRetry(
+            () =>
+                this.db
+                    .select({
+                        id: guestChatTurns.id,
+                        seq: guestChatTurns.seq,
+                        role: guestChatTurns.role,
+                        content: guestChatTurns.content,
+                        toolCalls: guestChatTurns.toolCalls,
+                        status: guestChatTurns.status,
+                        createdAt: guestChatTurns.createdAt,
+                    })
+                    .from(guestChatTurns)
+                    .where(
+                        and(
+                            eq(guestChatTurns.conversationKey, conversationKey),
+                            inArray(guestChatTurns.role, ['user', 'assistant'])
+                        )
+                    )
+                    .orderBy(desc(guestChatTurns.seq))
+                    .limit(limit),
+            DB_TRANSIENT_RETRY
+        );
+        return rows.reverse().flatMap(row =>
+            (row.role === 'user' || row.role === 'assistant') &&
+            isStatus(row.status)
+                ? [
+                      {
+                          id: row.id,
+                          seq: row.seq,
+                          role: row.role,
+                          content: row.content,
+                          toolCalls:
+                              (row.toolCalls as
+                                  | readonly GuestChatToolCall[]
+                                  | null) ?? null,
+                          status: row.status,
+                          createdAt: row.createdAt,
+                      },
+                  ]
+                : []
+        );
     }
 
     async pruneBefore(cutoff: Date): Promise<number> {
