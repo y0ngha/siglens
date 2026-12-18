@@ -1,5 +1,15 @@
 # Changelog
 
+# [0.136.0](https://github.com/y0ngha/siglens/compare/v0.135.0...v0.136.0) (2026-12-18)
+
+### Bug Fixes
+
+* 시황 글 작성기가 시도마다 검사·검토 이슈를 로그에 남긴다 ([#1659](https://github.com/y0ngha/siglens/issues/1659)) ([e7be752](https://github.com/y0ngha/siglens/commit/e7be752ad0aab353d3547ce9b2d1cdafbac66943))
+
+### Features
+
+* 재무 탭을 재무제표가 있을 때만 색인한다 ([#1661](https://github.com/y0ngha/siglens/issues/1661)) ([c6dd8c7](https://github.com/y0ngha/siglens/commit/c6dd8c779a4908e4aaeb7157812986bb7ad00f69))
+
 # [0.135.0](https://github.com/y0ngha/siglens/compare/v0.134.4...v0.135.0) (2026-12-18)
 
 ### Bug Fixes
