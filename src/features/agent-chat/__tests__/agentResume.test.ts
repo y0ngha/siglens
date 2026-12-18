@@ -138,6 +138,20 @@ describe('guestRestorePlan', () => {
         ).toMatchObject({ waiting: null, clearPending: true });
     });
 
+    it('같은 질문을 예전에 했거나 같은 글의 답이 있어도, 보낸 뒤 저장된 질문이 아니면 기다린다', () => {
+        const pending = { question: '흐름 분석해줘', since: NOW - 30_000 };
+        expect(
+            guestRestorePlan(
+                [
+                    view(0, 'user', '흐름 분석해줘', NOW - 3_600_000),
+                    view(1, 'assistant', '흐름 분석해줘', NOW - 10_000),
+                ],
+                { ...entry, pending },
+                NOW
+            )
+        ).toMatchObject({ waiting: pending, clearPending: false });
+    });
+
     it('기다릴 시간이 지난 질문은 버린다', () => {
         const pending = {
             question: 'q',
