@@ -81,8 +81,8 @@ function issueLogText(issue: MarketWrapIssue): string {
 }
 
 /**
- * 시도마다 결정 검사·검토가 무엇을 찾았는지 한 줄로 남긴다. 검증 기록은 DB(`verification`)에만 있어서, 표만 나간
- * 날(`data_only`) 로그만 보고는 왜 떨어졌는지 알 수 없었다(2026-12-16~18). 서술 본문은 싣지 않고 발췌·사유만 줄여 싣는다.
+ * 시도마다 결정 검사·검토가 무엇을 찾았는지 한 줄로 남긴다. 검증 기록은 DB(`verification`)에만 있어서, 이 줄이 없으면
+ * 표만 나간 날(`data_only`)에 로그만 보고는 왜 떨어졌는지 알 수 없다. 서술 본문은 싣지 않고 발췌·사유만 줄여 싣는다.
  */
 function logVerification(result: RunMarketWrapResult<MarketWrapSession>): void {
     console.log(
