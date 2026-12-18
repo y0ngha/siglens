@@ -56,6 +56,7 @@ vi.mock(
 );
 vi.mock('@/entities/financials-statements/lib/financialsSnapshot', () => ({
     isEmptyFinancialsSnapshot: vi.fn().mockReturnValue(false),
+    hasIndexableFinancialStatements: vi.fn().mockReturnValue(false),
 }));
 vi.mock('@/entities/seo-snapshot/server/getSnapshotStatic', () => ({
     getSeoSnapshotsStatic: vi.fn().mockResolvedValue([]),
@@ -109,6 +110,7 @@ import { getFinancialsPageData } from '@/app/[locale]/[symbol]/financials/financ
 import FinancialsPage, {
     generateMetadata,
 } from '@/app/[locale]/[symbol]/financials/page';
+import { isEmptyFinancialsSnapshot } from '@/entities/financials-statements/lib/financialsSnapshot';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { classifyAssetStrict } from '@/entities/ticker/lib/assetClassification';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
@@ -318,8 +320,14 @@ describe('Financials generateMetadata crypto NOINDEX guard', () => {
         expect(mockNotFound).toHaveBeenCalled();
     });
 
-    it('equity symbol (isTabAllowedForSymbol → true) → noindex(follow 유지)이되 canonical은 null이 아니다', async () => {
+    it('equity symbol (isTabAllowedForSymbol → true), 재무 3표 전부 빔 → noindex(follow 유지)이되 canonical은 null이 아니다', async () => {
         mockIsTabAllowed.mockResolvedValue(true);
+        mockGetProfileResilient.mockResolvedValue({
+            profile: { sector: 'Technology', description: '' },
+            degraded: false,
+        } as Awaited<ReturnType<typeof getProfileResilient>>);
+        // 이 파일은 `isEmptyFinancialsSnapshot`을 목으로 둔다 — 빈 스냅샷 분기로 고정한다.
+        vi.mocked(isEmptyFinancialsSnapshot).mockReturnValueOnce(true);
 
         mockGetAssetInfoResilient.mockResolvedValue({
             assetInfo: {
@@ -336,7 +344,7 @@ describe('Financials generateMetadata crypto NOINDEX guard', () => {
         });
 
         expect(mockIsTabAllowed).toHaveBeenCalledWith('AAPL', 'financials');
-        // 2026-10-01 SEO 감사: 이 탭은 항상 noindex다. 하드 sentinel
+        // 데이터 게이트(`getFinancialsIndexability`)가 noindex를 낸 경로다. 하드 sentinel
         // (NOINDEX_SYMBOL_METADATA)과 갈리는 신호는 `canonical`이다 — sentinel은
         // null이지만 이 경로는 self-canonical을 유지한다.
         expect(result).not.toEqual(NOINDEX_SYMBOL_METADATA);

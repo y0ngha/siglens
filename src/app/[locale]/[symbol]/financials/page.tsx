@@ -14,6 +14,7 @@ import { startWhenResolvable } from '@/app/[locale]/[symbol]/startWhenResolvable
 import { getBlockedSymbolMetadata } from '@/app/[locale]/[symbol]/symbolIndexabilityMetadata';
 import { buildSymbolWebPageJsonLd } from '@/app/[locale]/[symbol]/symbolWebPageJsonLd';
 import { isEmptyFinancialsSnapshot } from '@/entities/financials-statements/lib/financialsSnapshot';
+import { getFinancialsIndexability } from '@/entities/financials-statements/server/getFinancialsIndexability';
 import { hasFinancialsProse } from '@/entities/seo-snapshot/lib/financialsContent';
 import { findSnapshotForLocale } from '@/entities/seo-snapshot/lib/findSnapshotForLocale';
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
@@ -22,7 +23,10 @@ import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
-import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
+import {
+    flagNoindexDegradedRender,
+    shortenRevalidateForRuntimeDegrade,
+} from '@/shared/cache/buildDegradedRevalidate';
 import { type SymbolRouteParams } from '@/shared/config/market';
 import {
     marketProfileOf,
@@ -66,8 +70,12 @@ interface Props {
 }
 
 /**
- * 재무제표 탭 메타데이터 — **항상 noindex**. 이 탭의 산문은 더는 프리웜되지 않아, 남는 건 숫자만
- * 바뀌는 재무표다(종목별 공포·탐욕 탭을 noindex로 돌렸던 근거와 같은 형태).
+ * 재무제표 탭 메타데이터 — **실제 재무제표가 그려질 때만 색인**(2026-12-18 사용자 결정, 그전엔
+ * 2026-10-01부터 항상 noindex). 펀더멘털 탭(2026-11-07)과 같은 방식으로, 본문과 같은 함수·같은 요청
+ * 캐시(`getFinancialsIndexability` → `getProfileResilient`·`getFinancialsSnapshot`, CP-2)로 판정한다.
+ * ETF·지수(`FinancialsNotApplicable`), 프로필 degrade·부재, 재무 3표가 모두 빈 안내 화면, 최소 데이터
+ * (`hasIndexableFinancialStatements` — 손익 2기간 이상 + 재무상태표나 현금흐름표)에 못 미치는 종목은
+ * noindex다. 입력은 데이터뿐이고 방문자가 채우는 캐시(AI 산문)는 읽지 않는다.
  *
  * 크립토엔 이 탭이 없다 — 본문과 같은 `isTabAllowedForSymbol` 판정으로 메타데이터 단계에서도 404다.
  */
@@ -97,6 +105,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         englishName: assetInfo.name,
         locale,
     });
+    const { indexable } = await getFinancialsIndexability(upper, assetInfo);
+    if (indexable) return symbolMetadataFromSeo(seo, locale);
     return {
         ...symbolMetadataFromSeo(seo, locale),
         robots: ALWAYS_NOINDEX_TAB_ROBOTS,
@@ -188,6 +198,9 @@ export default async function FinancialsPage({ params }: Props) {
 
     // 스냅샷이 있으면 degrade 화면에도 산문을 남겨 크롤 가능한 본문을 유지한다.
     if (profileDegraded) {
+        // 이 렌더는 안내문 + `noindex`다. 300초 창이 지나면 stale로 내보내지 않게 표시한다 —
+        // 안 하면 복구 뒤 다음 요청자(롱테일에서는 몇 시간 뒤의 크롤러)가 이 `noindex` 사본을 받는다.
+        await flagNoindexDegradedRender();
         return (
             <FinancialsDegraded
                 tabKeys={symbolTabKeys(marketProfile, assetInfo)}
@@ -206,12 +219,16 @@ export default async function FinancialsPage({ params }: Props) {
     }
 
     // 위에서 자산 해석 직후 시작했다. 자산이 미해석·degrade라 시작하지 않았다면 지금 읽는다.
+    // sitemap 스탬프는 여기서 쓰지 않는다 — 렌더 중 Redis 쓰기는 ISR을 동적으로 뒤집는다(e2e 실측).
+    // 스탬프는 SEO 프리웜이 같은 판정으로 채운다(`financialsStamps.ts`).
     const { snapshot, scorecard } =
         (await pageDataPromise) ?? (await getFinancialsPageData(upper));
 
     // 6종이 모두 비면 점수표가 전 축 F로 오인 렌더된다 — 안내 화면으로 바꾼다.
+    // 메타데이터도 같은 판정으로 noindex다(`getFinancialsIndexability`) — 위 프로필 degrade와 같이 표시한다.
     if (isEmptyFinancialsSnapshot(snapshot)) {
         await shortenRevalidateForRuntimeDegrade();
+        await flagNoindexDegradedRender();
         return (
             <FinancialsDegraded
                 tabKeys={symbolTabKeys(marketProfile, assetInfo)}

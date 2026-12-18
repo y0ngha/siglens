@@ -23,3 +23,23 @@ export function isEmptyFinancialsSnapshot(
         snapshot.cashFlow.length === 0
     );
 }
+
+/** 색인에 필요한 손익계산서 최소 기간 수. 한 기간뿐이면 추이·전년 대비 비교가 없다. */
+export const MIN_INDEXABLE_INCOME_PERIODS = 2;
+
+/**
+ * 재무제표 탭을 색인할 만큼 종목 고유 데이터가 있는지(2026-12-18, 사용자 결정).
+ *
+ * 손익계산서 {@link MIN_INDEXABLE_INCOME_PERIODS}개 기간 이상, 그리고 재무상태표나 현금흐름표 중 하나가
+ * 한 기간 이상 있어야 한다. 손익이 한 기간뿐이면 표가 숫자 한 줄이라 추이도 성장 점수도 없고, 손익만
+ * 있으면 점수표의 안정성·현금창출력 축이 데이터 없이 그려진다. 그런 페이지는 렌더는 하되 noindex다.
+ * `isEmptyFinancialsSnapshot`보다 엄격하다 — 그쪽은 안내 화면으로 바꿀지, 이쪽은 색인할지를 정한다.
+ */
+export function hasIndexableFinancialStatements(
+    snapshot: FinancialsSnapshot
+): boolean {
+    return (
+        snapshot.income.length >= MIN_INDEXABLE_INCOME_PERIODS &&
+        (snapshot.balance.length > 0 || snapshot.cashFlow.length > 0)
+    );
+}

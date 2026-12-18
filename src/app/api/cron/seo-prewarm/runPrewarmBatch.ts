@@ -21,6 +21,7 @@ import { POPULAR_CRYPTOS } from '@/shared/config/popular-cryptos';
 import { MS_PER_DAY, MS_PER_HOUR } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
+import { refreshFinancialsStamps } from './financialsStamps';
 import { refreshFundamentalStamps } from './fundamentalStamps';
 import { TAB_SEAMS, resolveHarvest } from './harvest';
 import { runHubPrewarm } from './hubs';
@@ -708,6 +709,22 @@ export async function runPrewarmBatch(
         );
         console.log(
             `[seo-prewarm] fundamental stamps: checked ${stamps.checked}, recorded ${stamps.recorded}`
+        );
+    }
+    // 재무제표 탭 색인 판정 스탬프 — 펀더멘털 스탬프 뒤 남은 시간에만 돈다(`financialsStamps.ts`).
+    // 같은 데드라인·종목당 상한 불변식을 따르고, FMP 예산 집계보다 앞에 둔다.
+    if (!isPastDeadline()) {
+        const stamps = await refreshFinancialsStamps(isPastDeadline).catch(
+            error => {
+                console.error(
+                    '[seo-prewarm] financials stamps threw',
+                    redactDbErrorForLog(error)
+                );
+                return { checked: 0, recorded: 0 };
+            }
+        );
+        console.log(
+            `[seo-prewarm] financials stamps: checked ${stamps.checked}, recorded ${stamps.recorded}`
         );
     }
 
