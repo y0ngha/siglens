@@ -135,10 +135,10 @@ export async function CalendarRowsTable({
                             (key, values) => tEconomy(key, values),
                             DEFAULT_LOCALE
                         );
-                        const surprise =
-                            valueParts.length > 0
-                                ? calendarSurprise(row.actual, row.estimate)
-                                : null;
+                        const surprise = calendarSurprise(
+                            row.actual,
+                            row.estimate
+                        );
                         const sentiment = isNewsSentiment(row.sentiment)
                             ? row.sentiment
                             : null;

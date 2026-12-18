@@ -57,11 +57,8 @@ export function DayEventItem({ event, hidden, labels }: DayEventItemProps) {
         (key, values) => t(key, values),
         locale
     );
-    // 값 줄에 실제값이 보일 때만 판정이 의미 있다 — `buildValueParts`가 자리표시 0을 뺀 경우와 맞춘다.
-    const surprise =
-        valueParts.length > 0
-            ? calendarSurprise(original.actual, original.estimate)
-            : null;
+    // 예상치가 있으면 값 줄도 비지 않으므로 따로 값 줄을 볼 필요가 없다.
+    const surprise = calendarSurprise(original.actual, original.estimate);
 
     return (
         <li hidden={hidden} className={cn(SURFACE_CARD, 'p-3')}>
