@@ -1,3 +1,4 @@
+import 'server-only';
 // 재무제표 탭의 색인 판정은 자산 분류(ETF·지수 제외)와 프로필 게이트를 함께 본다 — 페이지 본문이 같은
 // 순서로 안내 화면·404를 가르므로, 메타데이터·프리웜 스탬프가 같은 함수를 불러야 판정이 갈리지 않는다.
 import { classifyAssetStrict } from '@/entities/ticker/lib/assetClassification';

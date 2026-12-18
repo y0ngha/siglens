@@ -4,7 +4,7 @@ import { SECONDS_PER_DAY } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 
 /**
- * 재무제표 탭 색인 판정을 sitemap에 넘기는 자리(2026-12-18, 펀더멘털 탭 스탬프와 같은 구조 —
+ * 재무제표 탭 색인 판정을 sitemap에 넘기는 자리(펀더멘털 탭 스탬프와 같은 구조 —
  * `entities/fundamental-facts/server/indexableStamp.ts`).
  *
  * sitemap은 종목 수(수백) × 재무 6종 조회를 직접 할 수 없어서, `getFinancialsIndexability` 결과를 여기

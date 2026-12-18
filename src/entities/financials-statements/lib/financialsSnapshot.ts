@@ -28,7 +28,7 @@ export function isEmptyFinancialsSnapshot(
 export const MIN_INDEXABLE_INCOME_PERIODS = 2;
 
 /**
- * 재무제표 탭을 색인할 만큼 종목 고유 데이터가 있는지(2026-12-18, 사용자 결정).
+ * 재무제표 탭을 색인할 만큼 종목 고유 데이터가 있는지.
  *
  * 손익계산서 {@link MIN_INDEXABLE_INCOME_PERIODS}개 기간 이상, 그리고 재무상태표나 현금흐름표 중 하나가
  * 한 기간 이상 있어야 한다. 손익이 한 기간뿐이면 표가 숫자 한 줄이라 추이도 성장 점수도 없고, 손익만

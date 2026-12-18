@@ -12,10 +12,10 @@ import { withTimeout } from '@/shared/lib/withTimeout';
  * `fundamentalStamps.ts`와 같은 구조).
  *
  * sitemap은 이 스탬프로만 `/{ticker}/financials`를 싣고, 스탬프를 쓰는 곳은 여기뿐이다(페이지
- * 렌더 중 Redis 쓰기는 ISR을 동적으로 뒤집는다). 이 탭은 2026-12-18까지 noindex라 방문도 드물다.
- * 그래서 프리웜 tick마다 인기 종목을 커서로 `FINANCIALS_STAMPS_PER_TICK`개씩 돌며 페이지
- * `generateMetadata`와 같은 판정(`getFinancialsIndexability`)을 낸다 — 하루 tick(≈109) × 8이면 하루에
- * 두 바퀴 넘게 돈다. 재무 6종은 24h 캐시라 같은 날 두 번째 바퀴는 캐시 적중이다.
+ * 렌더 중 Redis 쓰기는 ISR을 동적으로 뒤집는다). 방문으로는 판정이 채워지지 않으므로
+ * 프리웜 tick마다 인기 종목을 커서로 `FINANCIALS_STAMPS_PER_TICK`개씩 돌며 페이지
+ * `generateMetadata`와 같은 판정(`getFinancialsIndexability`)을 낸다. 한 바퀴는 `POPULAR_TICKERS` 길이 ÷ 8 tick이고,
+ * 판정 기록 TTL(7일)보다 훨씬 짧아야 한다. 재무 6종은 24h 캐시라 같은 날 다시 돌면 캐시 적중이다.
  *
  * 펀더멘털 스탬프 뒤, 데드라인 안에서만, 순차로 돈다(FMP 동시성을 늘리지 않는다). 종목 하나는
  * `FINANCIALS_STAMP_TIMEOUT_MS`를 넘기면 기다리기를 포기한다 — 배치 데드라인은 wall-clock 예산에서
@@ -72,6 +72,7 @@ export async function refreshFinancialsStamps(
         return { checked: 0, recorded: 0 };
     }
 
+    // 순차 루프다 — FMP 동시성을 늘리지 않고 tick마다 데드라인에서 멈춰야 하며, 멈춘 지점까지의 수가 커서를 민다.
     let checked = 0;
     let recorded = 0;
     for (let i = 0; i < FINANCIALS_STAMPS_PER_TICK; i++) {

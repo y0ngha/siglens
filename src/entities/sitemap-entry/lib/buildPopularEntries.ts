@@ -20,7 +20,7 @@ import { withSymbolAlternates } from './withSymbolAlternates';
  * POPULAR_TICKERS의 색인 대상 sub-route(차트/뉴스/공포탐욕)에 대한 sitemap 엔트리를
  * 반환한다.
  *
- * **종목당 세 탭이 기본이다** (2026-10-01 SEO 감사). 펀더멘털(2026-11-07)·재무제표(2026-12-18)는 데이터 판정
+ * **종목당 세 탭이 기본이다** (2026-10-01 SEO 감사). 펀더멘털·재무제표는 데이터 판정
  * 스탬프가 `true`인 종목만 더한다(아래 엔트리 주석). 그 밖의 종합·옵션·의회거래 탭은 페이지가 항상 noindex다
  * (`ALWAYS_NOINDEX_TAB_ROBOTS`) — 프리웜이 그 탭의 산문을 더는 굽지 않고, 종목당 산문
  * 페이지 5~7개가 "AI 생성 프로그래매틱 금융 사이트" 판정의 분모였다. 내위치 탭도 항상
@@ -115,8 +115,8 @@ export function buildPopularEntries(
                           },
                       ]
                     : []),
-                // 재무제표 탭은 실제 재무제표가 그려질 때만 index다(2026-12-18,
-                // `[symbol]/financials/page.tsx` generateMetadata). 펀더멘털과 같이 크론이 남긴
+                // 재무제표 탭은 실제 재무제표가 그려질 때만 index다
+                // (`[symbol]/financials/page.tsx` generateMetadata). 펀더멘털과 같이 크론이 남긴
                 // 판정(`financialsIndexable`)이 `true`인 종목만 싣는다. lastmod는 생략한다 — 빌더가
                 // 공시 시각을 모르고, 세션 마감을 쓰면 분기에 한 번 바뀌는 표에 매일 "바뀜"을 주장한다.
                 ...(options.financialsIndexable?.get(ticker) === true

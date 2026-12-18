@@ -70,8 +70,7 @@ interface Props {
 }
 
 /**
- * 재무제표 탭 메타데이터 — **실제 재무제표가 그려질 때만 색인**(2026-12-18 사용자 결정, 그전엔
- * 2026-10-01부터 항상 noindex). 펀더멘털 탭(2026-11-07)과 같은 방식으로, 본문과 같은 함수·같은 요청
+ * 재무제표 탭 메타데이터 — **실제 재무제표가 그려질 때만 색인**한다. 펀더멘털 탭과 같은 방식으로, 본문과 같은 함수·같은 요청
  * 캐시(`getFinancialsIndexability` → `getProfileResilient`·`getFinancialsSnapshot`, CP-2)로 판정한다.
  * ETF·지수(`FinancialsNotApplicable`), 프로필 degrade·부재, 재무 3표가 모두 빈 안내 화면, 최소 데이터
  * (`hasIndexableFinancialStatements` — 손익 2기간 이상 + 재무상태표나 현금흐름표)에 못 미치는 종목은
