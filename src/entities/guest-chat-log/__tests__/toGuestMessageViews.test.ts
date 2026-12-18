@@ -73,4 +73,19 @@ describe('toGuestMessageViews', () => {
         expect(view?.followUps?.length ?? 0).toBeGreaterThan(0);
         expect(view?.status).toBe('aborted');
     });
+
+    it('빈 도구 목록은 칩 없음(null)이고, 질문의 마커 모양 줄은 떼지 않는다', () => {
+        const [question, answer] = toGuestMessageViews([
+            rec({
+                role: 'user',
+                content: `내 질문\n${AGENT_FOLLOW_UP_MARKER} 그대로`,
+            }),
+            rec({ id: 'r2', seq: 1, role: 'assistant', toolCalls: [] }),
+        ]);
+        expect(question?.content).toBe(
+            `내 질문\n${AGENT_FOLLOW_UP_MARKER} 그대로`
+        );
+        expect(question).not.toHaveProperty('followUps');
+        expect(answer?.toolCalls).toBeNull();
+    });
 });

@@ -54,6 +54,10 @@ describe('POST /api/ai/chat/stream/stop', () => {
         expect(m.requestTurnStop).toHaveBeenLastCalledWith('u1', {
             now: expect.any(Number),
         });
+        await POST(post(ORIGIN, '1500'));
+        expect(m.requestTurnStop).toHaveBeenLastCalledWith('u1', {
+            now: expect.any(Number),
+        });
         await POST(post(ORIGIN, '{broken'));
         expect(m.requestTurnStop).toHaveBeenLastCalledWith('u1', {
             now: expect.any(Number),
