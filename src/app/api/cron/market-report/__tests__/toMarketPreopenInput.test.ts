@@ -6,6 +6,7 @@ import {
     buildUsPreopenSnapshot,
 } from '@/entities/market-article/__tests__/fixtures/usPreopenSnapshot';
 import { kstTimeLabel, toMarketPreopenInput } from '../toMarketPreopenInput';
+import { optionExpiryItems } from '../toMarketWrapInput';
 
 describe('kstTimeLabel', () => {
     // 세션 날짜(ET) 2026-12-10의 발표 시각을 한국 시간(UTC+9)으로 옮긴다. 한국 날짜가 같으면 날짜를 쓰지 않는다.
@@ -311,5 +312,22 @@ describe('toMarketPreopenInput: 밤사이 실적·발언', () => {
 
         expect('todayEarnings' in input).toBe(false);
         expect('remarks' in input).toBe(false);
+    });
+});
+
+describe('toMarketPreopenInput: 옵션 만기', () => {
+    it('오늘이 만기일이면 일정 끝에 만기 줄을 붙이고, 아니면 붙이지 않는다', () => {
+        const base = buildUsPreopenSnapshot();
+        const plain = toMarketPreopenInput(base);
+        const expiry = toMarketPreopenInput({
+            ...base,
+            today: { ...base.today, optionExpiry: 'monthly' },
+        });
+
+        expect(expiry.today.economic).toEqual([
+            ...plain.today.economic,
+            ...optionExpiryItems('us', 'monthly'),
+        ]);
+        expect(optionExpiryItems('us', undefined)).toEqual([]);
     });
 });

@@ -15,6 +15,7 @@ import {
     type UsCloseSnapshot,
     type UsPreopenSnapshot,
 } from '../model';
+import { isOptionExpiryKind } from './optionExpiry';
 
 /**
  * jsonb 열은 DB가 모양을 보장하지 않는다. 읽을 때 화면이 기대하는 모양인지 좁히고, 아니면 던진다 —
@@ -313,9 +314,31 @@ function isValidInflationLinked(value: unknown): boolean {
     );
 }
 
+/** 옵션 만기 표시는 선택 필드다: 없거나 월물·분기 중 하나여야 한다. */
+function isValidOptionExpiry(value: unknown): boolean {
+    return value === undefined || isOptionExpiryKind(value);
+}
+
+/** VIX 기간구조는 선택 필드다: 없거나 화면이 그리는 시세 줄(심볼·이름·가격·등락률)이어야 한다. */
+function isValidVolatilityTerm(value: unknown): boolean {
+    return (
+        value === undefined ||
+        (Array.isArray(value) &&
+            value.every(
+                row =>
+                    isPlainRecord(row) &&
+                    typeof row.symbol === 'string' &&
+                    typeof row.nameKo === 'string' &&
+                    isFiniteNumber(row.price) &&
+                    isFiniteNumber(row.changePct)
+            ))
+    );
+}
+
 function hasValidCloseOutcomes(value: Record<string, unknown>): boolean {
     if (value.schemaVersion !== 3) return true;
     return (
+        isValidVolatilityTerm(value.volatilityTerm) &&
         isValidEarningOutcomes(value.todayEarnings) &&
         isValidRemarks(value.remarks) &&
         isValidTreasuryCurve(value.treasuryCurve) &&
@@ -350,6 +373,7 @@ function isSnapshot(value: unknown): value is UsCloseSnapshot {
         Array.isArray(value.news) &&
         isStringArray(value.missing) &&
         isPlainRecord(value.nextSession) &&
+        isValidOptionExpiry(value.nextSession.optionExpiry) &&
         hasValidSameTimeValues(value.indices) &&
         hasValidSameTimeValues(value.sectors) &&
         hasValidSameTimeValues(value.assets)
@@ -368,7 +392,8 @@ function isTodaySchedule(value: unknown): boolean {
         typeof value.date === 'string' &&
         Array.isArray(value.economic) &&
         Array.isArray(value.earnings) &&
-        Array.isArray(value.exDividends)
+        Array.isArray(value.exDividends) &&
+        isValidOptionExpiry(value.optionExpiry)
     );
 }
 
@@ -487,7 +512,8 @@ function isKrSchedule(value: unknown): boolean {
         isPlainRecord(value) &&
         typeof value.date === 'string' &&
         Array.isArray(value.economic) &&
-        value.economic.every(isKrCalendarRow)
+        value.economic.every(isKrCalendarRow) &&
+        isValidOptionExpiry(value.optionExpiry)
     );
 }
 

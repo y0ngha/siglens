@@ -44,7 +44,11 @@ import {
     toCloseFuturesRows,
     toInvestorFlowRows,
 } from './krMarketExtras';
-import { nextKrTradingDate, previousKrTradingDate } from './krTradingDays';
+import {
+    krOptionExpiryField,
+    nextKrTradingDate,
+    previousKrTradingDate,
+} from './krTradingDays';
 
 /** 한국 지수 표에 싣는 심볼(대시보드 `KR_MARKET_INDICES`의 `symbol`). 환율 `USDKRW`는 따로 `fx`로 간다. */
 export const KR_ARTICLE_INDEX_SYMBOLS: ReadonlySet<string> = new Set([
@@ -371,7 +375,11 @@ export async function collectKrCloseSnapshot(
         ...(stockMoves.length === 0 ? {} : { stockMoves }),
         ...(krTreasury === null ? {} : { krTreasury }),
         releasedToday: toRows(releasedRaw),
-        nextSession: { date: nextDate, economic: toRows(nextRaw) },
+        nextSession: {
+            date: nextDate,
+            economic: toRows(nextRaw),
+            ...krOptionExpiryField(nextDate),
+        },
         briefing: afterCloseBriefing,
         newsDigest:
             digest === null

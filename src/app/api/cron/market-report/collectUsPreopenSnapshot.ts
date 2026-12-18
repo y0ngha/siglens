@@ -36,6 +36,7 @@ import {
     toCalendarRow,
     toSources,
 } from './collectUsCloseSnapshot';
+import { usOptionExpiryField } from './optionExpiry';
 
 /**
  * 장 시작 전 글이 싣는 지수 선물. 순서가 표 순서다. `macro_snapshots`에는 `ES=F`·`NQ=F`만 있고 `YM=F`·`RTY=F`가 없어,
@@ -255,13 +256,15 @@ function selectPremarketMovers(
             (a, b) => Math.abs(b.quote.changePct) - Math.abs(a.quote.changePct)
         )
         .slice(0, PREMARKET_MOVER_LIMIT)
-        .map(({ candidate, quote }): QuoteRow => ({
-            symbol: candidate.symbol,
-            nameKo: candidate.nameKo,
-            price: roundTo2Decimals(quote.price),
-            changePct: roundTo2Decimals(quote.changePct),
-            asOf: quote.tradedAt,
-        }));
+        .map(
+            ({ candidate, quote }): QuoteRow => ({
+                symbol: candidate.symbol,
+                nameKo: candidate.nameKo,
+                price: roundTo2Decimals(quote.price),
+                changePct: roundTo2Decimals(quote.changePct),
+                asOf: quote.tradedAt,
+            })
+        );
     return { movers, read: usable.length > 0 };
 }
 
@@ -491,6 +494,7 @@ export async function collectUsPreopenSnapshot(
             economic: todayRaw.map(event => toCalendarRow(event, labels)),
             earnings,
             exDividends: scheduleResult.exDividends ?? [],
+            ...usOptionExpiryField(input.sessionDate),
         },
         previousClose,
         expectations,

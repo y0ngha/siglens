@@ -24,12 +24,14 @@ import { ArticleNarrative } from '@/widgets/market-article/ArticleNarrative';
 import { ArticleSources } from '@/widgets/market-article/ui/ArticleSources';
 import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
 import { krCloseAskQuestions } from './lib/buildKrAskQuestions';
+import { optionExpiryNote } from './lib/optionExpiryNote';
 import { referencedSources } from './lib/referencedSources';
 import { ArticleSection as Section } from './ui/ArticleSection';
 import { ArticleSiblingNav } from './ui/ArticleSiblingNav';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
 import { IndexCardGrid } from './ui/IndexCardGrid';
 import { InvestorFlowsTable } from './ui/InvestorFlowsTable';
+import { OptionExpiryNote } from './ui/OptionExpiryNote';
 import {
     RelatedGuidesSection,
     type RelatedGuideLink,
@@ -80,6 +82,10 @@ export async function MarketKrArticlePage({
         DEFAULT_LOCALE
     );
     const { nextSession, usOvernight, investorFlows, futures } = snapshot;
+    const expiryNote = optionExpiryNote(nextSession.optionExpiry, {
+        monthly: t('optionExpiryKrMonthly'),
+        quarterly: t('optionExpiryKrQuarterly'),
+    });
     const sources = referencedSources(narrative, article.sources);
 
     return (
@@ -256,18 +262,23 @@ export async function MarketKrArticlePage({
                 )}
 
                 <Section id="market-article-next" heading={t('nextHeading')}>
-                    {nextSession.economic.length > 0 ? (
+                    {nextSession.economic.length > 0 || expiryNote !== null ? (
                         <Fragment>
                             <p className="mb-4 text-sm text-secondary-300">
                                 {t('krScheduleIntro', { date: nextLabel })}
                             </p>
-                            <h3 className="mb-1 text-sm font-medium text-secondary-200">
-                                {t('nextEconomicHeading')}
-                            </h3>
-                            <CalendarRowsTable
-                                rows={nextSession.economic}
-                                variant="upcoming"
-                            />
+                            <OptionExpiryNote text={expiryNote} />
+                            {nextSession.economic.length > 0 && (
+                                <Fragment>
+                                    <h3 className="mb-1 text-sm font-medium text-secondary-200">
+                                        {t('nextEconomicHeading')}
+                                    </h3>
+                                    <CalendarRowsTable
+                                        rows={nextSession.economic}
+                                        variant="upcoming"
+                                    />
+                                </Fragment>
+                            )}
                         </Fragment>
                     ) : (
                         <p className="text-sm text-secondary-300">

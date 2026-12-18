@@ -24,12 +24,14 @@ import { ArticleNarrative } from '@/widgets/market-article/ArticleNarrative';
 import { ArticleSources } from '@/widgets/market-article/ui/ArticleSources';
 import { QuoteTable } from '@/widgets/market-article/ui/QuoteTable';
 import { krPreopenAskQuestions } from './lib/buildKrAskQuestions';
+import { optionExpiryNote } from './lib/optionExpiryNote';
 import { referencedSources } from './lib/referencedSources';
 import { ArticleSection as Section } from './ui/ArticleSection';
 import { ArticleSiblingNav } from './ui/ArticleSiblingNav';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
 import { IndexCardGrid } from './ui/IndexCardGrid';
 import { InvestorFlowsTable } from './ui/InvestorFlowsTable';
+import { OptionExpiryNote } from './ui/OptionExpiryNote';
 import {
     RelatedGuidesSection,
     type RelatedGuideLink,
@@ -75,6 +77,10 @@ export async function MarketKrPreopenArticlePage({
     );
     const { today, previousClose, usOvernight, investorFlows, futures } =
         snapshot;
+    const expiryNote = optionExpiryNote(today.optionExpiry, {
+        monthly: t('optionExpiryKrMonthly'),
+        quarterly: t('optionExpiryKrQuarterly'),
+    });
     // 네이버 증권은 야간 체결을 주지 않아 선물은 보통 전 거래일 종가다. 지금 거래 중인 값처럼 보이지 않게 라벨로 밝힌다.
     const futuresAreClose =
         futures !== undefined &&
@@ -225,18 +231,23 @@ export async function MarketKrPreopenArticlePage({
                 )}
 
                 <Section id="market-preopen-today" heading={t('todayHeading')}>
-                    {today.economic.length > 0 ? (
+                    {today.economic.length > 0 || expiryNote !== null ? (
                         <>
                             <p className="mb-4 text-sm text-secondary-300">
                                 {t('krScheduleIntro', { date: sessionLabel })}
                             </p>
-                            <h3 className="mb-1 text-sm font-medium text-secondary-200">
-                                {t('nextEconomicHeading')}
-                            </h3>
-                            <CalendarRowsTable
-                                rows={today.economic}
-                                variant="upcoming"
-                            />
+                            <OptionExpiryNote text={expiryNote} />
+                            {today.economic.length > 0 && (
+                                <>
+                                    <h3 className="mb-1 text-sm font-medium text-secondary-200">
+                                        {t('nextEconomicHeading')}
+                                    </h3>
+                                    <CalendarRowsTable
+                                        rows={today.economic}
+                                        variant="upcoming"
+                                    />
+                                </>
+                            )}
                         </>
                     ) : (
                         <p className="text-sm text-secondary-300">

@@ -25,6 +25,7 @@ import {
     formatLevel,
     formatSignedPct,
     formatValue,
+    optionExpiryItems,
     rateRow,
     recapWithSessionDate,
     toWrapSectorFlow,
@@ -291,7 +292,10 @@ export function toKrMarketWrapInput(
         ),
         nextSession: {
             dateLabel: dateLabelOf(snapshot.nextSession.date),
-            economic: snapshot.nextSession.economic.map(economicItem),
+            economic: [
+                ...snapshot.nextSession.economic.map(economicItem),
+                ...optionExpiryItems('kr', snapshot.nextSession.optionExpiry),
+            ],
             earnings: [],
             exDividends: [],
         },
@@ -361,9 +365,12 @@ export function toKrMarketPreopenInput(
         ...(flows.length === 0 ? {} : { investorFlows: flows }),
         today: {
             dateLabel: dateLabelOf(snapshot.today.date),
-            economic: snapshot.today.economic.map(row =>
-                todayEconomicItem(row, snapshot.sessionDate)
-            ),
+            economic: [
+                ...snapshot.today.economic.map(row =>
+                    todayEconomicItem(row, snapshot.sessionDate)
+                ),
+                ...optionExpiryItems('kr', snapshot.today.optionExpiry),
+            ],
             earnings: [],
             exDividends: [],
         },

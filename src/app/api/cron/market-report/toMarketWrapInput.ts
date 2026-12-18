@@ -5,8 +5,17 @@ import type {
     MarketWrapSectorFlow,
     SectorGroupDef,
 } from '@y0ngha/siglens-core';
+import type { OptionExpiryMarket } from '@/entities/market-article/lib/optionExpiry';
+import {
+    VIX_3M_SYMBOL,
+    VIX_INDEX_SYMBOL,
+    usablePrice,
+    vixGap,
+    type VixGap,
+} from '@/entities/market-article/lib/volatilityTerm';
 import type {
     CalendarRow,
+    OptionExpiryKind,
     QuoteRow,
     SnapshotInflationLinked,
     SnapshotRate,
@@ -320,6 +329,82 @@ export function economicItem(row: CalendarRow): MarketWrapScheduleItem {
 
 const TIMING_LABEL = { bmo: '장 시작 전', amc: '장 마감 후' } as const;
 
+/**
+ * 옵션 만기 일정 한 줄. 미국 분기 만기는 국내 기사가 부르는 이름(쿼드러플 위칭), 한국 분기 만기는 "네 마녀의 날"이다. 설명은
+ * 무엇이 만기되는지만 적는다 — 요일을 적지 않는 것은 휴장으로 앞당겨진 만기일이 규칙의 요일과 다를 수 있어서다.
+ */
+const OPTION_EXPIRY_ITEMS: Readonly<
+    Record<
+        OptionExpiryMarket,
+        Readonly<Record<OptionExpiryKind, MarketWrapScheduleItem>>
+    >
+> = {
+    us: {
+        monthly: {
+            label: '미국 월물 옵션 만기',
+            detail: '주가지수·개별주식 옵션의 이달 만기',
+        },
+        quarterly: {
+            label: '미국 분기 선물·옵션 동시 만기(쿼드러플 위칭)',
+            detail: '주가지수 선물·옵션과 개별주식 옵션이 함께 만기',
+        },
+    },
+    kr: {
+        monthly: {
+            label: '코스피200 옵션 월물 만기',
+            detail: '코스피200 옵션의 이달 만기',
+        },
+        quarterly: {
+            label: '선물·옵션 동시 만기(네 마녀의 날)',
+            detail: '코스피200 선물·옵션과 개별주식 선물·옵션이 함께 만기',
+        },
+    },
+};
+
+/** 일정의 `optionExpiry`를 일정 줄로 옮긴다. 만기일이 아니면(필드 없음) 빈 배열이다. */
+export function optionExpiryItems(
+    market: OptionExpiryMarket,
+    kind: OptionExpiryKind | undefined
+): MarketWrapScheduleItem[] {
+    return kind === undefined ? [] : [OPTION_EXPIRY_ITEMS[market][kind]];
+}
+
+/** 3개월물 줄의 설명: 30일물과 견준 기간구조의 모양. */
+const VIX_3M_NOTE: Readonly<Record<VixGap, string>> = {
+    above: '30일물 VIX보다 높음: 평소 모양(콘탱고)',
+    below: '30일물 VIX보다 낮음: 단기 불안이 더 큰 역전(백워데이션)',
+    flat: '30일물 VIX와 비슷함',
+};
+
+/** 9일물 줄의 설명: 며칠 안의 기대 변동성이 30일물보다 높으면 당장의 불안이 크다는 뜻이다. */
+const VIX_9D_NOTE: Readonly<Record<VixGap, string>> = {
+    above: '30일물 VIX보다 높음: 며칠 안의 불안이 더 큼',
+    below: '30일물 VIX보다 낮음',
+    flat: '30일물 VIX와 비슷함',
+};
+
+/**
+ * VIX 기간구조 줄(9일물·3개월물). 30일물은 지수 표의 VIX 행이라 다시 싣지 않고, 3개월물 줄의 설명에 그와 견준 모양을 코드가
+ * 적는다 — 모델은 숫자를 비교하지 않는다(plan 결정 #5). 9일물 줄은 30일물보다 높은지 낮은지만 적는다. VIX 행이 없으면 설명이
+ * 없다. 옛 스냅샷은 필드가 없어 빈 배열이다.
+ */
+export function volatilityTermRows(
+    indices: readonly QuoteRow[],
+    term: readonly QuoteRow[] | undefined
+): MarketWrapRow[] {
+    if (term === undefined) return [];
+    const vix = usablePrice(indices, VIX_INDEX_SYMBOL);
+    return term.map(row => {
+        const notes = row.symbol === VIX_3M_SYMBOL ? VIX_3M_NOTE : VIX_9D_NOTE;
+        return {
+            label: row.nameKo,
+            value: formatLevel(row.price),
+            changePct: formatSignedPct(row.changePct),
+            note: vix === null ? null : notes[vixGap(vix, row.price)],
+        };
+    });
+}
+
 /** 스냅샷의 결측 이름 중 core 규칙 문구와 다른 것. */
 export const MISSING_NAME: Readonly<Record<string, string>> = {
     exDividends: 'ex_dividend',
@@ -368,7 +453,15 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
         sectors: snapshot.sectors.map(sectorRow),
         ...(sectorFlow === undefined ? {} : { sectorFlow }),
         ...(stockMoves.length === 0 ? {} : { stockMoves }),
-        assets: snapshot.assets.map(quoteRow),
+        assets: [
+            ...snapshot.assets.map(quoteRow),
+            ...volatilityTermRows(
+                snapshot.indices,
+                snapshot.schemaVersion === 3
+                    ? snapshot.volatilityTerm
+                    : undefined
+            ),
+        ],
         treasury: [
             ...treasuryRows(snapshot.treasury),
             ...curveRows(treasuryCurve),
@@ -398,7 +491,10 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
         ),
         nextSession: {
             dateLabel: dateLabelOf(nextSession.date),
-            economic: nextSession.economic.map(economicItem),
+            economic: [
+                ...nextSession.economic.map(economicItem),
+                ...optionExpiryItems('us', nextSession.optionExpiry),
+            ],
             earnings: nextSession.earnings.map(item => {
                 const parts = [
                     item.timing === null ? null : TIMING_LABEL[item.timing],

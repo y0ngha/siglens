@@ -34,11 +34,14 @@ import { TreasuryTable } from '@/widgets/market-article/ui/TreasuryTable';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { closeAskQuestions } from './lib/buildAskQuestions';
 import { buildExpectationRows } from './lib/buildExpectationRows';
+import { optionExpiryNote } from './lib/optionExpiryNote';
 import { referencedSources } from './lib/referencedSources';
+import { volatilityTermTable } from './lib/volatilityTermTable';
 import { ArticleSection as Section } from './ui/ArticleSection';
 import { ArticleSiblingNav } from './ui/ArticleSiblingNav';
 import { CalendarRowsTable } from './ui/CalendarRowsTable';
 import { IndexCardGrid } from './ui/IndexCardGrid';
+import { OptionExpiryNote } from './ui/OptionExpiryNote';
 import {
     RelatedGuidesSection,
     type RelatedGuideLink,
@@ -106,7 +109,26 @@ export async function MarketArticlePage({
         (treasury.year2 !== null || treasury.year10 !== null);
     const hasCorporate =
         nextSession.earnings.length > 0 || nextSession.exDividends.length > 0;
-    const hasNextSession = nextSession.economic.length > 0 || hasCorporate;
+    const expiryNote = optionExpiryNote(nextSession.optionExpiry, {
+        monthly: t('optionExpiryUsMonthly'),
+        quarterly: t('optionExpiryUsQuarterly'),
+    });
+    const hasNextSession =
+        nextSession.economic.length > 0 || hasCorporate || expiryNote !== null;
+    // VIX 기간구조는 v3의 선택 필드다. 옛 글과 못 읽은 날은 이 구역이 없다.
+    const vixTerm = volatilityTermTable(
+        snapshot.indices,
+        snapshot.schemaVersion === 3 ? snapshot.volatilityTerm : undefined,
+        t('vixTerm30dName')
+    );
+    const vixShapeText =
+        vixTerm === null || vixTerm.shape === null
+            ? null
+            : {
+                  contango: t('vixTermContango'),
+                  backwardation: t('vixTermBackwardation'),
+                  flat: t('vixTermFlat'),
+              }[vixTerm.shape];
     const sources = referencedSources(narrative, article.sources);
     // 시장 기대는 v3부터 있다. v1·v2 글과 못 모은 글(`null`)은 이 구역이 없다.
     const expectations =
@@ -231,6 +253,30 @@ export async function MarketArticlePage({
                     </Section>
                 )}
 
+                {vixTerm !== null && (
+                    <Section
+                        id="market-article-vix-term"
+                        heading={t('vixTermHeading')}
+                    >
+                        {vixShapeText !== null && (
+                            <p className="mb-4 text-sm text-secondary-300">
+                                {vixShapeText}
+                            </p>
+                        )}
+                        <QuoteTable
+                            labels={{
+                                caption: t('vixTermCaption'),
+                                name: t('colName'),
+                                price: t('colPrice'),
+                                change: t('colChange'),
+                            }}
+                            rows={vixTerm.rows}
+                            currencySymbol=""
+                            linkSymbols={false}
+                        />
+                    </Section>
+                )}
+
                 {hasTreasury && (
                     <Section
                         id="market-article-treasury"
@@ -329,6 +375,7 @@ export async function MarketArticlePage({
                             <p className="mb-4 text-sm text-secondary-300">
                                 {t('nextIntro', { date: nextLabel })}
                             </p>
+                            <OptionExpiryNote text={expiryNote} />
                             {nextSession.economic.length > 0 && (
                                 <Fragment>
                                     <h3 className="mb-1 text-sm font-medium text-secondary-200">

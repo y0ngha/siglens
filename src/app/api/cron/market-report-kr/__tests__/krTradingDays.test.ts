@@ -1,4 +1,8 @@
-import { nextKrTradingDate, previousKrTradingDate } from '../krTradingDays';
+import {
+    krOptionExpiryField,
+    nextKrTradingDate,
+    previousKrTradingDate,
+} from '../krTradingDays';
 
 describe('nextKrTradingDate', () => {
     it('금요일 다음은 월요일이다', () => {
@@ -25,5 +29,23 @@ describe('previousKrTradingDate', () => {
 
     it('성탄절 휴장 뒤 첫 거래일의 전 거래일은 24일이다', () => {
         expect(previousKrTradingDate('2026-12-28')).toBe('2026-12-24');
+    });
+});
+
+describe('krOptionExpiryField', () => {
+    it('3·6·9·12월 둘째 목요일은 선물·옵션 동시 만기다', () => {
+        expect(krOptionExpiryField('2026-12-10')).toEqual({
+            optionExpiry: 'quarterly',
+        });
+    });
+
+    it('다른 달의 둘째 목요일은 월물 만기다', () => {
+        expect(krOptionExpiryField('2026-11-12')).toEqual({
+            optionExpiry: 'monthly',
+        });
+    });
+
+    it('만기일이 아니면 빈 객체다', () => {
+        expect(krOptionExpiryField('2026-12-17')).toEqual({});
     });
 });

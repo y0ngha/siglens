@@ -111,12 +111,23 @@ export interface SnapshotKrTreasury {
     prevYear10: number | null;
 }
 
+/**
+ * 옵션 만기 종류. `quarterly`는 3·6·9·12월 만기(미국 쿼드러플 위칭, 한국 선물·옵션 동시 만기)이고 나머지 달은 `monthly`다.
+ * 주간 만기는 매주 있어 글의 재료가 되기에는 잡음이 커서 싣지 않는다.
+ */
+export type OptionExpiryKind = 'monthly' | 'quarterly';
+
 export interface SnapshotNextSession {
     /** 다음 거래일(ET `YYYY-MM-DD`). */
     date: string;
     economic: CalendarRow[];
     earnings: NotableEarning[];
     exDividends: NotableExDividend[];
+    /**
+     * 이 날이 미국 월물·분기 옵션 만기일이면 그 종류(`optionExpiryKindOn`). 만기일이 아니면 **필드가 없다**. 선택 필드라 옛 행이
+     * 그대로 유효하다.
+     */
+    optionExpiry?: OptionExpiryKind;
 }
 
 export interface SnapshotBriefing {
@@ -275,6 +286,11 @@ export interface UsCloseSnapshotV3 extends Omit<
      * 실패했으면 `missing`에 `stockMoves`). 선택 필드라 옛 v3 행이 그대로 유효하다.
      */
     stockMoves?: QuoteRow[];
+    /**
+     * VIX 기간구조의 양끝: 9일물(`^VIX9D`)과 3개월물(`^VIX3M`) 마감 시세(야후). 30일물은 지수 표의 VIX 행이다. 읽은 행만
+     * 있고 하나도 못 읽었으면 필드가 없다(둘 중 하나라도 못 읽었으면 `missing`에 `volatilityTerm`이 있다).
+     */
+    volatilityTerm?: QuoteRow[];
 }
 
 /** 글에 박제한 활성 이슈 한 건. 제목·요약은 한국어 원문이고 `summary`는 한 줄(요약의 첫 문장)이다. */
@@ -381,6 +397,8 @@ export interface KrNextSession {
     /** 다음 거래일(KST `YYYY-MM-DD`). */
     date: string;
     economic: CalendarRow[];
+    /** 이 날이 코스피200 옵션 월물·분기 만기일이면 그 종류. 만기일이 아니면 필드가 없다(`SnapshotNextSession.optionExpiry`와 같다). */
+    optionExpiry?: OptionExpiryKind;
 }
 
 /**

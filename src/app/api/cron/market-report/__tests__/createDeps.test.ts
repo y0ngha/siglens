@@ -438,6 +438,39 @@ describe('createMarketReportDeps', () => {
         });
     });
 
+    it('VIX 기간구조는 9일물·3개월물을 야후 시세로 수집 시각 기준으로 읽는다', async () => {
+        mocks.getYahooChartQuotes.mockResolvedValue(
+            new Map([
+                [
+                    '^VIX9D',
+                    {
+                        price: 14.236,
+                        changePct: -3.214,
+                        timeIso: '2026-12-09T21:15:00.000Z',
+                    },
+                ],
+                ['^VIX3M', null],
+            ])
+        );
+        const deps = collectDeps();
+
+        const rows = await deps.getVolatilityTerm(NOW);
+
+        expect(rows).toEqual([
+            {
+                symbol: '^VIX9D',
+                nameKo: 'VIX 9일물',
+                price: 14.24,
+                changePct: -3.21,
+                asOf: '2026-12-09T21:15:00.000Z',
+            },
+        ]);
+        expect(mocks.getYahooChartQuotes).toHaveBeenCalledWith(
+            ['^VIX9D', '^VIX3M'],
+            NOW
+        );
+    });
+
     it('직전 국채 값은 직전 발행 글의 스냅샷에서 가져온다', async () => {
         mocks.findPreviousPublished.mockResolvedValue({
             data: buildUsCloseSnapshot({ sessionDate: '2026-12-08' }),

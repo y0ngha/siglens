@@ -62,6 +62,7 @@ import { CROSS_KIND_LIMIT } from './publishMarketArticle';
 import { regularChangeIfFresh } from './regularChange';
 import type { MarketReportDeps } from './runMarketReport';
 import { loadInflationLinked, toSnapshotTreasuryCurve } from './usRateExtras';
+import { VOLATILITY_TERM_SERIES, toVolatilityTermRows } from './volatilityTerm';
 
 /** 일반 뉴스 적재 때 한 번에 AI로 보강할 기사 수(plan §3: `analyzeLimit: 8`). */
 const INGEST_ANALYZE_LIMIT = 8;
@@ -201,6 +202,13 @@ export function createMarketReportDeps(): MarketReportDeps {
                             quotedAtMs === null ||
                             quotedAtMs >= input.closeAtMs,
                         'market-report'
+                    ),
+                getVolatilityTerm: async now =>
+                    toVolatilityTermRows(
+                        await getYahooChartQuotes(
+                            VOLATILITY_TERM_SERIES.map(({ symbol }) => symbol),
+                            now
+                        )
                     ),
             }),
         buildTitle: async snapshot =>

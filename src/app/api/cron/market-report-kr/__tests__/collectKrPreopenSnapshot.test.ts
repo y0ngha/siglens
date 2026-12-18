@@ -195,6 +195,23 @@ describe('collectKrPreopenSnapshot', () => {
         });
     });
 
+    it('오늘이 코스피200 옵션 만기일이면 일정에 그 종류를 싣고, 아니면 필드가 없다', async () => {
+        // 2026년 12월 둘째 목요일(10일)은 선물·옵션 동시 만기다.
+        const expiryDay = await collectKrPreopenSnapshot(
+            {
+                sessionDate: '2026-12-10',
+                now: new Date('2026-12-09T23:05:30.250Z'),
+            },
+            makeDeps()
+        );
+        const plainDay = await collectKrPreopenSnapshot(INPUT, makeDeps());
+
+        expect({
+            expiry: expiryDay.today.optionExpiry,
+            plain: 'optionExpiry' in plainDay.today,
+        }).toEqual({ expiry: 'quarterly', plain: false });
+    });
+
     it('간밤 미국 장과 전 거래일 마감 글을 그대로 싣는다', async () => {
         const snapshot = await collectKrPreopenSnapshot(INPUT, makeDeps());
 

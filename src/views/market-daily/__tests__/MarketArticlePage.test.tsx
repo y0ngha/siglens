@@ -874,3 +874,86 @@ describe('MarketArticlePage - 주요 이슈 (스냅샷 v3)', () => {
         }
     });
 });
+
+describe('MarketArticlePage - VIX 기간구조와 옵션 만기', () => {
+    const VIX_TERM = [
+        {
+            symbol: '^VIX9D',
+            nameKo: 'VIX 9D',
+            price: 13.2,
+            changePct: -2.1,
+            asOf: '2026-12-09T21:15:00.000Z',
+        },
+        {
+            symbol: '^VIX3M',
+            nameKo: 'VIX 3M',
+            price: 17.4,
+            changePct: 0.8,
+            asOf: '2026-12-09T21:15:00.000Z',
+        },
+    ];
+
+    it('기간구조가 있으면 9일물·30일물·3개월물 순서의 표와 모양 문장을 그린다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshotV3({ volatilityTerm: VIX_TERM })
+            )
+        );
+
+        const table = screen.getByRole('table', { name: t.vixTermCaption });
+        const names = within(table)
+            .getAllByRole('rowheader')
+            .map(header => header.textContent);
+        expect(names).toEqual(['VIX 9D', t.vixTerm30dName, 'VIX 3M']);
+        expect(screen.getByText(t.vixTermContango)).toBeInTheDocument();
+    });
+
+    it('3개월물이 30일물보다 낮으면 역전 문장을 그린다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshotV3({
+                    volatilityTerm: [
+                        VIX_TERM[0],
+                        { ...VIX_TERM[1], price: 12 },
+                    ],
+                })
+            )
+        );
+
+        expect(screen.getByText(t.vixTermBackwardation)).toBeInTheDocument();
+    });
+
+    it('기간구조가 없는 글은 구역을 그리지 않는다', async () => {
+        await renderPage(marketArticleRecord({}, buildUsCloseSnapshotV3()));
+
+        expect(
+            screen.queryByRole('heading', { name: t.vixTermHeading })
+        ).not.toBeInTheDocument();
+    });
+
+    it('다음 거래일이 분기 만기일이면 일정이 없어도 만기 안내를 그린다', async () => {
+        await renderPage(
+            marketArticleRecord(
+                {},
+                buildUsCloseSnapshot({
+                    nextSession: {
+                        date: '2026-12-18',
+                        economic: [],
+                        earnings: [],
+                        exDividends: [],
+                        optionExpiry: 'quarterly',
+                    },
+                })
+            )
+        );
+
+        expect(screen.getByText(t.optionExpiryUsQuarterly)).toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                t.noSchedule.replace('{date}', '2026년 12월 18일')
+            )
+        ).not.toBeInTheDocument();
+    });
+});

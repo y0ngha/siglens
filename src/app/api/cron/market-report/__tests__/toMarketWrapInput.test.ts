@@ -825,3 +825,93 @@ describe('toWrapSectorFlow: 섹터 흐름', () => {
         });
     });
 });
+
+describe('toMarketWrapInput: VIX 기간구조와 옵션 만기', () => {
+    const term = (symbol: string, nameKo: string, price: number) => ({
+        symbol,
+        nameKo,
+        price,
+        changePct: 1.5,
+        asOf: null,
+    });
+
+    it('9일물·3개월물을 자산 끝에 싣고 30일물 VIX와 견준 모양을 설명에 적는다', () => {
+        const snapshot = buildUsCloseSnapshotV3({
+            volatilityTerm: [
+                term('^VIX9D', 'VIX 9일물', 15.8),
+                term('^VIX3M', 'VIX 3개월물', 17.2),
+            ],
+        });
+
+        const { assets } = toMarketWrapInput(snapshot);
+
+        expect(assets.slice(snapshot.assets.length)).toEqual([
+            {
+                label: 'VIX 9일물',
+                value: '15.80',
+                changePct: '+1.50%',
+                note: '30일물 VIX보다 높음: 며칠 안의 불안이 더 큼',
+            },
+            {
+                label: 'VIX 3개월물',
+                value: '17.20',
+                changePct: '+1.50%',
+                note: '30일물 VIX보다 높음: 평소 모양(콘탱고)',
+            },
+        ]);
+    });
+
+    it('3개월물이 30일물보다 낮으면 역전(백워데이션)이라고 적는다', () => {
+        const { assets } = toMarketWrapInput(
+            buildUsCloseSnapshotV3({
+                volatilityTerm: [term('^VIX3M', 'VIX 3개월물', 12.1)],
+            })
+        );
+
+        expect(assets.at(-1)?.note).toBe(
+            '30일물 VIX보다 낮음: 단기 불안이 더 큰 역전(백워데이션)'
+        );
+    });
+
+    it('지수 표에 VIX가 없으면 견줄 수 없어 설명이 없다', () => {
+        const snapshot = buildUsCloseSnapshotV3({
+            volatilityTerm: [term('^VIX9D', 'VIX 9일물', 15.8)],
+        });
+
+        const { assets } = toMarketWrapInput({
+            ...snapshot,
+            indices: snapshot.indices.filter(row => row.symbol !== 'VIX'),
+        });
+
+        expect(assets.at(-1)?.note).toBeNull();
+    });
+
+    it('기간구조가 없는 글은 자산 표만 싣는다', () => {
+        const snapshot = buildUsCloseSnapshotV3();
+
+        expect(toMarketWrapInput(snapshot).assets).toHaveLength(
+            snapshot.assets.length
+        );
+    });
+
+    it('다음 거래일이 옵션 만기일이면 일정 끝에 만기 줄을 싣는다', () => {
+        const snapshot = buildUsCloseSnapshotV3();
+        const { nextSession } = toMarketWrapInput({
+            ...snapshot,
+            nextSession: { ...snapshot.nextSession, optionExpiry: 'quarterly' },
+        });
+
+        expect(nextSession.economic.at(-1)).toEqual({
+            label: '미국 분기 선물·옵션 동시 만기(쿼드러플 위칭)',
+            detail: '주가지수 선물·옵션과 개별주식 옵션이 함께 만기',
+        });
+    });
+
+    it('만기일이 아니면 만기 줄이 없다', () => {
+        const snapshot = buildUsCloseSnapshotV3();
+
+        expect(toMarketWrapInput(snapshot).nextSession.economic).toHaveLength(
+            snapshot.nextSession.economic.length
+        );
+    });
+});

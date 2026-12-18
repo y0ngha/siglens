@@ -9,6 +9,7 @@ import {
     KR_FIXTURE_NEXT_ROW,
     KR_FIXTURE_US_OVERNIGHT,
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
+import { optionExpiryItems } from '../../market-report/toMarketWrapInput';
 import { krEarningsDetail } from '../krEarningsDetail';
 import { toKrMarketPreopenInput, toKrMarketWrapInput } from '../toKrWrapInput';
 
@@ -895,5 +896,36 @@ describe('한국 잠정 실적', () => {
         );
 
         expect(input.missing).toContain('earnings');
+    });
+});
+
+describe('한국 글 입력: 코스피200 옵션 만기', () => {
+    it('마감 글은 다음 세션, 장 전 글은 오늘 일정 끝에 만기 줄을 붙인다', () => {
+        const close = buildKrCloseSnapshot();
+        const preopen = buildKrPreopenSnapshot();
+        const closeInput = toKrMarketWrapInput({
+            ...close,
+            nextSession: { ...close.nextSession, optionExpiry: 'quarterly' },
+        });
+        const preopenInput = toKrMarketPreopenInput({
+            ...preopen,
+            today: { ...preopen.today, optionExpiry: 'monthly' },
+        });
+
+        expect(closeInput.nextSession.economic).toEqual([
+            ...toKrMarketWrapInput(close).nextSession.economic,
+            ...optionExpiryItems('kr', 'quarterly'),
+        ]);
+        expect(preopenInput.today.economic).toEqual([
+            ...toKrMarketPreopenInput(preopen).today.economic,
+            ...optionExpiryItems('kr', 'monthly'),
+        ]);
+        expect(validateMarketWrapInput(closeInput)).toEqual([]);
+    });
+
+    it('미국과 한국의 만기 줄은 서로 다르다', () => {
+        expect(optionExpiryItems('kr', 'quarterly')).not.toEqual(
+            optionExpiryItems('us', 'quarterly')
+        );
     });
 });

@@ -1,3 +1,5 @@
+import { optionExpiryKindOn } from '@/entities/market-article/lib/optionExpiry';
+import type { OptionExpiryKind } from '@/entities/market-article/model';
 import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
 import { addUtcIsoDays } from '@/shared/lib/isoDate';
 import {
@@ -20,6 +22,19 @@ export function nextKrTradingDate(date: string): string | null {
         if (isTradingDate(SPEC, cursor)) return cursor;
     }
     return null;
+}
+
+/**
+ * 일정(`KrNextSession`)에 펼쳐 넣을 코스피200 옵션 만기 필드. `date`(KST)가 월물·분기 만기일이 아니면 빈 객체다. 휴장 달력은
+ * `KR_MARKET_HOLIDAYS`라 그 범위 밖 해의 휴장 이동은 반영되지 않는다(`nextKrTradingDate`와 같은 한계).
+ */
+export function krOptionExpiryField(date: string): {
+    optionExpiry?: OptionExpiryKind;
+} {
+    const kind = optionExpiryKindOn('kr', date, candidate =>
+        isTradingDate(SPEC, candidate)
+    );
+    return kind === null ? {} : { optionExpiry: kind };
 }
 
 /** 한국 세션 날짜 `date`(KST) **직전** 거래일. */
