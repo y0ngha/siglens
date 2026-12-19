@@ -7238,7 +7238,6 @@
                 "4077ce": "送信",
                 "d2e7e7": "中断",
                 "fdad68": "メッセージ入力",
-                "guestLogNotice": "ゲストの会話は回答の改善のため{days}日間保存されます。",
                 "tooLong": "{len} / {max}文字（長すぎます）",
                 "remainingTurns": "本日あと{n}回質問できます",
                 "charCount": "{len} / {max}",

@@ -765,6 +765,11 @@ describe('useAgentStream', () => {
     });
 
     describe('guest: 서버가 준 대화 키', () => {
+        // 방침 v18 시행 뒤에는 받은 키를 브라우저에 남기고 마운트 때 다시 읽는다. 앞 테스트가 남긴 키가 다음 테스트의
+        // 첫 본문에 실리지 않게 매번 비운다.
+        beforeEach(() => localStorage.clear());
+        afterEach(() => localStorage.clear());
+
         const KEY = 'AAAAAAAAAAAAAAAAAAAAAA';
         const frames = (withKey: boolean) => [
             `event: meta\ndata: {"conversationId":null,"userMessageId":null,"userMessageSeq":null${

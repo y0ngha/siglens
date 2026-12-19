@@ -285,10 +285,10 @@ describe('ChatShell error banner', () => {
     });
 
     describe('비회원 대화 저장 안내', () => {
-        const storedLine = () =>
-            koMessage('widgets.agent-chat.Composer.guestLogNotice').replace(
-                '{days}',
-                String(GUEST_CHAT_LOG_RETENTION_DAYS)
+        // 보관 일수는 개인정보처리방침이 알린다. 모바일 입력창이 좁아져 입력창 아래에는 따로 줄을 두지 않는다.
+        const retentionLine = () =>
+            screen.queryByText(
+                new RegExp(`${GUEST_CHAT_LOG_RETENTION_DAYS}일`)
             );
         const renderGuest = (guestChatLogActive: boolean | undefined) =>
             wrap(
@@ -304,15 +304,9 @@ describe('ChatShell error banner', () => {
                 />
             );
 
-        it('저장 중이면 입력창 아래에 보관 일수와 방침 링크 한 줄이 나오고, "저장되지 않아요"는 사라진다', () => {
+        it('저장 중이면 "저장되지 않아요"가 사라지고, 입력창 아래에 보관 일수 줄은 없다', () => {
             renderGuest(true);
-            const line = screen.getByText(storedLine());
-            expect(line).toBeInTheDocument();
-            expect(
-                within(line).getByRole('link', {
-                    name: koMessage('widgets.agent-chat.Sidebar.privacy'),
-                })
-            ).toHaveAttribute('href', 'https://siglens.io/privacy');
+            expect(retentionLine()).toBeNull();
             expect(
                 screen.queryByText(
                     koMessage('widgets.agent-chat.ChatShell.guestNotice')
@@ -331,7 +325,7 @@ describe('ChatShell error banner', () => {
             '저장 중이 아니면(%s) 저장 안내를 그리지 않고 기존 문구가 그대로다',
             active => {
                 renderGuest(active);
-                expect(screen.queryByText(storedLine())).toBeNull();
+                expect(retentionLine()).toBeNull();
                 expect(
                     screen.getByText(
                         koMessage('widgets.agent-chat.ChatShell.guestNotice')
@@ -344,7 +338,13 @@ describe('ChatShell error banner', () => {
             mockStream.guestConversationStored = true;
             try {
                 renderGuest(false);
-                expect(screen.getByText(storedLine())).toBeInTheDocument();
+                expect(
+                    screen.getByText(
+                        koMessage(
+                            'widgets.agent-chat.ChatShell.guestNoticeWhenStored'
+                        )
+                    )
+                ).toBeInTheDocument();
                 expect(
                     screen.queryByText(
                         koMessage('widgets.agent-chat.ChatShell.guestNotice')
@@ -355,7 +355,7 @@ describe('ChatShell error banner', () => {
             }
         });
 
-        it('회원 화면에는 저장 중이어도 그리지 않는다', () => {
+        it('회원 화면에는 저장 중이어도 비회원 안내를 그리지 않는다', () => {
             wrap(
                 <ChatShell
                     conversationId="c1"
@@ -368,7 +368,13 @@ describe('ChatShell error banner', () => {
                     guestChatLogActive
                 />
             );
-            expect(screen.queryByText(storedLine())).toBeNull();
+            expect(
+                screen.queryByText(
+                    koMessage(
+                        'widgets.agent-chat.ChatShell.guestNoticeWhenStored'
+                    )
+                )
+            ).toBeNull();
         });
     });
 

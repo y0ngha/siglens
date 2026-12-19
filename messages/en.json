@@ -7238,7 +7238,6 @@
                 "4077ce": "Send",
                 "d2e7e7": "Stop",
                 "fdad68": "Message input",
-                "guestLogNotice": "Guest conversations are saved for {days} days to help improve answers.",
                 "tooLong": "{len} / {max} characters (too long)",
                 "remainingTurns": "{n, plural, one {# question} other {# questions}} left today",
                 "charCount": "{len} / {max}",

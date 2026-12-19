@@ -7238,7 +7238,6 @@
                 "4077ce": "发送",
                 "d2e7e7": "停止",
                 "fdad68": "消息输入",
-                "guestLogNotice": "访客对话会保存{days}天，用于改进回答。",
                 "tooLong": "{len} / {max} 字符，太长了",
                 "remainingTurns": "今日还可提问 {n} 次",
                 "charCount": "{len} / {max}",
