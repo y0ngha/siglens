@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.136.1](https://github.com/y0ngha/siglens/compare/v0.136.0...v0.136.1) (2026-12-19)
+
+### Bug Fixes
+
+* 채팅 컴포저 비회원 대화 보관 안내 제거 ([#1662](https://github.com/y0ngha/siglens/issues/1662)) ([959c6f7](https://github.com/y0ngha/siglens/commit/959c6f764bedf4bcf67d145297b96370aeb4d897))
+
 # [0.136.0](https://github.com/y0ngha/siglens/compare/v0.135.0...v0.136.0) (2026-12-18)
 
 ### Bug Fixes
