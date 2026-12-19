@@ -9,7 +9,7 @@ interface GuestNoticeProps {
     readonly loginHref: string;
     /**
      * 서버가 비회원 대화를 저장하는 중이면 참. "저장되지 않아요"가 사실이 아니므로 로그인하면 얻는 것으로 문구를
-     * 바꾼다(저장 안내는 입력창 아래 `Composer`가 맡는다).
+     * 바꾼다(보관 일수는 개인정보처리방침이 알린다).
      */
     readonly stored?: boolean;
 }
