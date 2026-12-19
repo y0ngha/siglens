@@ -299,11 +299,6 @@ export function ChatSession({
                     onStop={stream.stop}
                     initialValue={initialDraft}
                     restoredDraft={stream.restoredDraft}
-                    guestLogNoticeHref={
-                        !signedIn && guestStored
-                            ? `${siteUrl}${localePrefix}/privacy`
-                            : null
-                    }
                 />
             </main>
         </div>
