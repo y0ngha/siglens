@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.136.2](https://github.com/y0ngha/siglens/compare/v0.136.1...v0.136.2) (2026-12-20)
+
+### Bug Fixes
+
+* FRED 수집이 일부 시리즈 실패에 통째로 막히지 않게 한다 ([#1663](https://github.com/y0ngha/siglens/issues/1663)) ([a84514c](https://github.com/y0ngha/siglens/commit/a84514ceaf51b76a1f8528af183de9c9d0070a93))
+
 ## [0.136.1](https://github.com/y0ngha/siglens/compare/v0.136.0...v0.136.1) (2026-12-19)
 
 ### Bug Fixes
