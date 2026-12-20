@@ -378,6 +378,18 @@ export const FRED_SERIES: readonly FredSeriesConfig[] = [
 /** FRED 첫 수집의 되돌아보는 기간(일). 1년 대비 위치를 재려면 1년치가 필요하다. */
 export const FRED_LOOKBACK_DAYS = 400;
 
+/**
+ * FRED 시리즈를 동시에 부르는 수. 2026-12-19부터 7개를 한꺼번에 보내면 매시간 2~5개가 `http`로 떨어지고 나머지는
+ * 받아지는 일이 하루 넘게 이어졌다(서버 IP에 대한 요청 제한으로 본다). 둘씩 나눠 보낸다.
+ */
+export const FRED_FETCH_CONCURRENCY = 2;
+
+/**
+ * FRED가 429·5xx로 답하면 이만큼(ms) 기다렸다가 한 번만 다시 부른다. 최악은 4묶음 x (8초 + 1초 + 8초) = 약 68초로,
+ * Kalshi(약 135초)와 나란히 돌아 시장 기대 단계 제한(150초) 안이다.
+ */
+export const FRED_RETRY_BACKOFF_MS = 1_000;
+
 export interface CftcContractConfig {
     readonly code: string;
     readonly market: ExpectationMarket;

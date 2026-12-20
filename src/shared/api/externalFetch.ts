@@ -96,7 +96,7 @@ export async function fetchExternalText(
         if (!res.ok) {
             // 읽지 않은 본문이 keep-alive 소켓을 붙잡지 않게 놓는다.
             await res.body?.cancel().catch(() => undefined);
-            return externalFail('http');
+            return externalFail('http', res.status);
         }
         const bytes = await readBoundedBody(res, EXTERNAL_MAX_BODY_BYTES);
         return externalOk(new TextDecoder('utf-8').decode(bytes));

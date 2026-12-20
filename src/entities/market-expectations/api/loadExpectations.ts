@@ -29,7 +29,10 @@ import {
     type DvolCurrency,
     type DvolSeries,
 } from '@/shared/api/deribit/dvol';
-import type { ExternalResult } from '@/shared/api/externalResult';
+import {
+    describeExternalFailure,
+    type ExternalResult,
+} from '@/shared/api/externalResult';
 import { fetchFredSeries, type FredSeries } from '@/shared/api/fred/fredCsv';
 import type { KalshiEvent } from '@/shared/api/kalshi/kalshi.types';
 import { fetchSeriesEvents } from '@/shared/api/kalshi/kalshiClient';
@@ -50,8 +53,10 @@ import {
     CRYPTO_DERIVS_ENABLED,
     EVENT_ODDS_MAX_EVENTS_PER_TAG,
     FRED_CACHE_TTL_SECONDS,
+    FRED_FETCH_CONCURRENCY,
     FRED_LOOKBACK_DAYS,
     FRED_SERIES,
+    type FredSeriesConfig,
     KALSHI_FETCH_CONCURRENCY,
     KALSHI_SERIES,
     POLYMARKET_TAGS,
@@ -273,25 +278,78 @@ async function loadPolymarket(
     };
 }
 
+/** FRED 시리즈 하나의 사본 이름. 시리즈마다 따로 둬 일부만 받아진 tick에도 받은 값이 남는다. */
+const fredSourceName = (id: string): string => `fred:${id}`;
+
+interface FredFetch {
+    readonly items: readonly MarketExpectation[];
+    /** `EFFR:http:429`처럼 로그에 남길 실패 조각. 받았으면 `null`. */
+    readonly failure: string | null;
+}
+
+/** 시리즈 하나를 받아 매핑하고, 받았으면 그 자리에서 사본으로 둔다. */
+async function fetchFredItem(
+    adapters: ExpectationAdapters,
+    cache: ExpectationCache,
+    config: FredSeriesConfig,
+    from: string
+): Promise<FredFetch> {
+    const result = await adapters.fredSeries(config.id, from);
+    if (!result.ok) {
+        return {
+            items: [],
+            failure: `${config.id}:${describeExternalFailure(result)}`,
+        };
+    }
+    const items = [mapFredSeries(result.data, config)];
+    await cache.writeSource(
+        fredSourceName(config.id),
+        items,
+        FRED_CACHE_TTL_SECONDS
+    );
+    return { items, failure: null };
+}
+
+/**
+ * FRED 시리즈를 사본이 없는 것만 `FRED_FETCH_CONCURRENCY`개씩 받는다. 받은 시리즈는 바로 사본으로 둔다 — 7개를 한
+ * 묶음으로만 저장하면 하나만 떨어져도 매시간 7개를 다시 부르고(2026-12-19부터 하루 넘게 이어진 장애), 그 반복이 요청
+ * 제한을 더 부른다. 상태는 시리즈가 하나라도 없으면 실패다(알림 기준은 그대로). 빠진 시리즈의 직전 값은 호출부
+ * (`market-pulse` 수집 단계)가 이어 붙인다.
+ */
 async function loadFred(
     adapters: ExpectationAdapters,
+    cache: ExpectationCache,
     now: Date
 ): Promise<GroupLoad> {
+    const cached = await Promise.all(
+        FRED_SERIES.map(config => cache.readSource(fredSourceName(config.id)))
+    );
+    const missing = FRED_SERIES.filter((_, index) => cached[index] === null);
     const from = dateDaysAgo(now, FRED_LOOKBACK_DAYS);
-    const results = await Promise.all(
-        FRED_SERIES.map(async config => ({
-            config,
-            result: await adapters.fredSeries(config.id, from),
-        }))
+    const settled = await withConcurrencyLimit(
+        missing,
+        FRED_FETCH_CONCURRENCY,
+        config => fetchFredItem(adapters, cache, config, from)
     );
-    const items = results.flatMap(({ config, result }): MarketExpectation[] =>
-        result.ok ? [mapFredSeries(result.data, config)] : []
+    const fetched = settled.map((outcome, index): FredFetch =>
+        outcome.status === 'fulfilled'
+            ? outcome.value
+            : {
+                  items: [],
+                  failure: `${missing[index]?.id ?? '?'}:throw:${redactedErrorMessage(outcome.reason)}`,
+              }
     );
-    const failures = results.flatMap(({ config, result }): string[] =>
-        result.ok ? [] : [`${config.id}:${result.reason}`]
+    const fetchedById = new Map(
+        missing.map((config, index) => [config.id, fetched[index]?.items ?? []])
+    );
+    const failures = fetched.flatMap(({ failure }) =>
+        failure === null ? [] : [failure]
     );
     return {
-        items,
+        // 설정 순서를 지킨다(사본·새로 받은 값이 섞여도 결과 순서가 tick마다 같다).
+        items: FRED_SERIES.flatMap(
+            (config, index) => cached[index] ?? fetchedById.get(config.id) ?? []
+        ),
         status: failures.length === 0 ? ok('fred') : failed('fred', failures),
     };
 }
@@ -434,7 +492,7 @@ function withAbort(
 
 /**
  * 모든 출처를 한 번 모은다. 수집 단위마다 격리돼 하나가 실패해도 나머지는 그대로다. 같은 대상·종류에서는 거래액이 큰
- * 쪽이 `primary`다(`selectPrimary`). FRED(20시간)·CFTC(6시간)는 사본이 있으면 요청하지 않는다.
+ * 쪽이 `primary`다(`selectPrimary`). FRED(시리즈별 20시간)·CFTC(6시간)는 사본이 있으면 요청하지 않는다.
  */
 export async function loadExpectations(
     adapters: ExpectationAdapters,
@@ -461,11 +519,7 @@ export async function loadExpectations(
         guarded('zq', () => loadZq(adapters, cache, now)),
         guarded('kalshi', () => loadKalshi(adapters, now)),
         guarded('polymarket', () => loadPolymarket(adapters, now)),
-        guarded('fred', () =>
-            withSourceCache(cache, 'fred', FRED_CACHE_TTL_SECONDS, () =>
-                loadFred(adapters, now)
-            )
-        ),
+        guarded('fred', () => loadFred(adapters, cache, now)),
         guarded('cftc', () =>
             withSourceCache(cache, 'cftc', CFTC_CACHE_TTL_SECONDS, () =>
                 loadCftc(adapters, now)

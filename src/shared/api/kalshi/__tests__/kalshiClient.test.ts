@@ -145,6 +145,7 @@ describe('fetchSeriesEvents', () => {
         expect(await fetchSeriesEvents('KXCPI')).toEqual({
             ok: false,
             reason: 'http',
+            status: 404,
         });
         expect(await fetchSeriesEvents('KXCPI')).toEqual({
             ok: false,
@@ -178,7 +179,11 @@ describe('fetchSeriesEvents', () => {
             const pending = fetchSeriesEvents('KXCPI');
             await vi.advanceTimersByTimeAsync(KALSHI_RETRY_BACKOFF_MS * 3);
 
-            expect(await pending).toEqual({ ok: false, reason: 'http' });
+            expect(await pending).toEqual({
+                ok: false,
+                reason: 'http',
+                status: 503,
+            });
             expect(fetchSpy).toHaveBeenCalledTimes(2);
         });
     });

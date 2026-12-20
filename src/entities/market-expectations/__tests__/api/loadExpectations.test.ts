@@ -52,6 +52,7 @@ import {
     CFTC_CACHE_TTL_SECONDS,
     CFTC_LOOKBACK_WEEKS,
     FRED_CACHE_TTL_SECONDS,
+    FRED_FETCH_CONCURRENCY,
     FRED_LOOKBACK_DAYS,
     FRED_SERIES,
     KALSHI_SERIES,
@@ -693,35 +694,94 @@ describe('loadExpectations: 느리게 바뀌는 출처의 사본', () => {
         primary: false,
     };
 
-    it('사본이 있으면 FRED를 부르지 않고 사본을 쓴다', async () => {
+    const fredCsvFor = (id: string) =>
+        parseFredCsv(
+            id,
+            T10Y2Y_CSV.replace(
+                'observation_date,T10Y2Y',
+                `observation_date,${id}`
+            )
+        );
+    const fredWrites = (cache: ExpectationCache) =>
+        vi
+            .mocked(cache.writeSource)
+            .mock.calls.filter(([name]) => name.startsWith('fred:'));
+
+    it('시리즈마다 사본이 있으면 FRED를 부르지 않고 사본을 쓴다', async () => {
         const adapters = makeAdapters();
         const cache = makeCache({
-            readSource: vi.fn(async (name: string) =>
-                name === 'fred' ? [CACHED_ITEM] : null
-            ),
+            readSource: vi.fn(async (name: string) => {
+                if (name === 'fred:T10YIE') return [CACHED_ITEM];
+                if (!name.startsWith('fred:')) return null;
+                return [{ ...CACHED_ITEM, subject: name, sourceRef: name }];
+            }),
         });
 
         const loaded = await loadExpectations(adapters, cache, NOW);
 
         expect(adapters.fredSeries).not.toHaveBeenCalled();
-        expect(loaded.items.filter(item => item.source === 'fred')).toEqual([
-            { ...CACHED_ITEM, primary: true },
-        ]);
+        expect(
+            loaded.items.filter(item => item.source === 'fred')
+        ).toHaveLength(FRED_SERIES.length);
+        expect(loaded.items).toContainEqual({ ...CACHED_ITEM, primary: true });
         expect(loaded.statuses.find(s => s.group === 'fred')?.ok).toBe(true);
     });
 
-    it('사본이 없으면 받아서 20시간 사본을 남긴다', async () => {
+    it('사본이 있는 시리즈는 건너뛰고 없는 시리즈만 받는다', async () => {
+        const adapters = makeAdapters();
+        const cache = makeCache({
+            readSource: vi.fn(async (name: string) =>
+                name === 'fred:T10YIE' ? [CACHED_ITEM] : null
+            ),
+        });
+
+        const loaded = await loadExpectations(adapters, cache, NOW);
+
+        const requested = vi
+            .mocked(adapters.fredSeries)
+            .mock.calls.map(([id]) => id);
+        expect(requested).toEqual(
+            FRED_SERIES.map(config => config.id).filter(id => id !== 'T10YIE')
+        );
+        // 사본과 새로 받은 값이 섞여도 설정 순서를 지킨다.
+        expect(
+            loaded.items
+                .filter(item => item.source === 'fred')
+                .map(item => item.subject)
+        ).toEqual(FRED_SERIES.map(config => `fred:${config.id}`));
+        expect(loaded.statuses.find(s => s.group === 'fred')?.ok).toBe(true);
+    });
+
+    it('받은 시리즈는 하나씩 20시간 사본으로 남긴다', async () => {
         const cache = makeCache();
 
         await loadExpectations(makeAdapters(), cache, NOW);
 
+        expect(fredWrites(cache)).toHaveLength(FRED_SERIES.length);
         expect(cache.writeSource).toHaveBeenCalledWith(
-            'fred',
-            expect.arrayContaining([
-                expect.objectContaining({ subject: 'fred:T10Y2Y' }),
-            ]),
+            'fred:T10Y2Y',
+            [expect.objectContaining({ subject: 'fred:T10Y2Y' })],
             FRED_CACHE_TTL_SECONDS
         );
+    });
+
+    it(`FRED는 한 번에 ${FRED_FETCH_CONCURRENCY}개를 넘겨 부르지 않는다`, async () => {
+        let inFlight = 0;
+        let peak = 0;
+        const adapters = makeAdapters({
+            fredSeries: vi.fn(async (id: string) => {
+                inFlight += 1;
+                peak = Math.max(peak, inFlight);
+                await Promise.resolve();
+                inFlight -= 1;
+                return fredCsvFor(id);
+            }),
+        });
+
+        await loadExpectations(adapters, makeCache(), NOW);
+
+        expect(adapters.fredSeries).toHaveBeenCalledTimes(FRED_SERIES.length);
+        expect(peak).toBe(FRED_FETCH_CONCURRENCY);
     });
 
     it('CFTC 사본은 6시간이다', async () => {
@@ -736,30 +796,49 @@ describe('loadExpectations: 느리게 바뀌는 출처의 사본', () => {
         );
     });
 
-    it('일부 시리즈가 실패한 FRED 결과는 사본으로 두지 않는다', async () => {
+    it('일부 시리즈가 실패하면 받은 시리즈만 사본으로 두고 실패에 상태 코드를 남긴다', async () => {
+        const failingId = FRED_SERIES[0]?.id ?? '';
         const adapters = makeAdapters({
             fredSeries: vi.fn(async (id: string) =>
-                id === FRED_SERIES[0]?.id
-                    ? externalFail('http')
-                    : parseFredCsv(
-                          id,
-                          T10Y2Y_CSV.replace(
-                              'observation_date,T10Y2Y',
-                              `observation_date,${id}`
-                          )
-                      )
+                id === failingId ? externalFail('http', 429) : fredCsvFor(id)
             ),
         });
         const cache = makeCache();
 
         const loaded = await loadExpectations(adapters, cache, NOW);
 
-        expect(loaded.statuses.find(s => s.group === 'fred')?.ok).toBe(false);
-        expect(cache.writeSource).not.toHaveBeenCalledWith(
-            'fred',
-            expect.anything(),
-            expect.anything()
+        expect(loaded.statuses.find(s => s.group === 'fred')).toEqual({
+            group: 'fred',
+            ok: false,
+            detail: `${failingId}:http:429`,
+        });
+        expect(fredWrites(cache).map(([name]) => name)).toEqual(
+            FRED_SERIES.filter(config => config.id !== failingId).map(
+                config => `fred:${config.id}`
+            )
         );
+        expect(
+            loaded.items.filter(item => item.source === 'fred')
+        ).toHaveLength(FRED_SERIES.length - 1);
+    });
+
+    it('시리즈 하나의 매핑이 던져도 나머지 FRED 값은 남는다', async () => {
+        const failingId = FRED_SERIES[1]?.id ?? '';
+        const adapters = makeAdapters({
+            fredSeries: vi.fn(async (id: string) => {
+                if (id === failingId) throw new Error('boom');
+                return fredCsvFor(id);
+            }),
+        });
+
+        const loaded = await loadExpectations(adapters, makeCache(), NOW);
+
+        const fred = loaded.statuses.find(s => s.group === 'fred');
+        expect(fred?.ok).toBe(false);
+        expect(fred?.detail).toMatch(new RegExp(`^${failingId}:throw:`));
+        expect(
+            loaded.items.filter(item => item.source === 'fred')
+        ).toHaveLength(FRED_SERIES.length - 1);
     });
 });
 

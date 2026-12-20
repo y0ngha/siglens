@@ -60,7 +60,7 @@ describe('fetchExternalText', () => {
         expect(EXTERNAL_REQUEST_TIMEOUT_MS).toBe(8_000);
     });
 
-    it('2xx가 아니면 http이고 본문을 놓는다', async () => {
+    it('2xx가 아니면 상태 코드를 실은 http이고 본문을 놓는다', async () => {
         const cancel = vi.fn(async () => undefined);
         const res = new Response('nope', { status: 503 });
         Object.defineProperty(res, 'body', { value: { cancel } });
@@ -69,6 +69,7 @@ describe('fetchExternalText', () => {
         expect(await fetchExternalText({ ...REQUEST, accept: '*/*' })).toEqual({
             ok: false,
             reason: 'http',
+            status: 503,
         });
         expect(cancel).toHaveBeenCalledTimes(1);
     });
@@ -161,6 +162,7 @@ describe('fetchExternalJson', () => {
         expect(await fetchExternalJson(REQUEST)).toEqual({
             ok: false,
             reason: 'http',
+            status: 429,
         });
         expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
@@ -229,7 +231,7 @@ describe('fetchExternalJson', () => {
         fetchSpy.mockResolvedValueOnce(new Response('', { status: 404 }));
         expect(
             await fetchExternalJson({ ...REQUEST, retryOnceAfterMs: 1 })
-        ).toEqual({ ok: false, reason: 'http' });
+        ).toEqual({ ok: false, reason: 'http', status: 404 });
         expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
 });

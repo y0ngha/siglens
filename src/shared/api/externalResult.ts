@@ -14,14 +14,35 @@ export type ExternalFailureReason = 'http' | 'timeout' | 'parse' | 'empty';
 
 export type ExternalResult<T> =
     | { readonly ok: true; readonly data: T }
-    | { readonly ok: false; readonly reason: ExternalFailureReason };
+    | {
+          readonly ok: false;
+          readonly reason: ExternalFailureReason;
+          /**
+           * 응답은 왔지만 2xx가 아니었을 때의 상태 코드. 네트워크 오류·시간 초과·차단에는 없다. 로그에서 429(요청 제한)와
+           * 403(차단)과 5xx(공급자 장애)를 가려 보려고 싣는다 — 호출부의 분기 기준은 여전히 `reason`이다.
+           */
+          readonly status?: number;
+      };
 
 export function externalOk<T>(data: T): ExternalResult<T> {
     return { ok: true, data };
 }
 
 export function externalFail(
-    reason: ExternalFailureReason
+    reason: ExternalFailureReason,
+    status?: number
 ): ExternalResult<never> {
-    return { ok: false, reason };
+    return status === undefined
+        ? { ok: false, reason }
+        : { ok: false, reason, status };
+}
+
+/** 실패를 로그 한 조각으로: `http:429`, 상태 코드가 없으면 `timeout`처럼 사유만. */
+export function describeExternalFailure(failure: {
+    readonly reason: ExternalFailureReason;
+    readonly status?: number;
+}): string {
+    return failure.status === undefined
+        ? failure.reason
+        : `${failure.reason}:${failure.status}`;
 }
