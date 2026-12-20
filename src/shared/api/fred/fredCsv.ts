@@ -7,6 +7,7 @@ import {
 } from '@/shared/api/externalResult';
 import { parseNumeric } from '@/shared/api/externalValues';
 import { OFFLINE_BUILD_SERVICE } from '@/shared/api/offlineBuild';
+import { FRED_RETRY_BACKOFF_MS } from '@/shared/config/marketExpectations';
 
 const FRED_CSV_URL = 'https://fred.stlouisfed.org/graph/fredgraph.csv';
 
@@ -85,6 +86,7 @@ export async function fetchFredSeries(
         service: OFFLINE_BUILD_SERVICE.FRED,
         url: `${FRED_CSV_URL}?id=${id}&cosd=${from}`,
         accept: 'text/csv',
+        retryOnceAfterMs: FRED_RETRY_BACKOFF_MS,
     });
     return csv.ok ? parseFredCsv(id, csv.data) : csv;
 }

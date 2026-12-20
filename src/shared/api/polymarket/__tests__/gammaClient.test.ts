@@ -156,6 +156,7 @@ describe('fetchEventsByTag / fetchEventBySlug', () => {
         expect(await fetchEventsByTag('fed')).toEqual({
             ok: false,
             reason: 'http',
+            status: 502,
         });
     });
 

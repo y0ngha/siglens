@@ -97,6 +97,10 @@ describe('fetchDvol', () => {
     it('HTTP 오류는 던지지 않고 http다', async () => {
         fetchSpy.mockResolvedValueOnce(new Response('', { status: 503 }));
 
-        expect(await fetchDvol('BTC')).toEqual({ ok: false, reason: 'http' });
+        expect(await fetchDvol('BTC')).toEqual({
+            ok: false,
+            reason: 'http',
+            status: 503,
+        });
     });
 });

@@ -175,6 +175,6 @@ describe('fetchEcosMarketRate', () => {
             '2026-12-01',
             '2026-12-17'
         );
-        expect(result).toEqual({ ok: false, reason: 'http' });
+        expect(result).toEqual({ ok: false, reason: 'http', status: 500 });
     });
 });

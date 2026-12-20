@@ -161,6 +161,7 @@ describe('fetchTff / fetchDisaggregated', () => {
         expect(await fetchTff(['13874A'], '2026-11-10')).toEqual({
             ok: false,
             reason: 'http',
+            status: 400,
         });
     });
 
