@@ -62,6 +62,43 @@ describe('claimShownToday', () => {
         expect(claimShownToday('AAPL', 'revealed', DAY1)).toBe(true);
     });
 
+    it.each([
+        ['keys가 배열이 아니다', { date: '2026-10-18', keys: 'AAPL:revealed' }],
+        [
+            'keys에 문자열이 아닌 값이 섞였다',
+            { date: '2026-10-18', keys: ['AAPL:revealed', 1] },
+        ],
+        ['keys가 없다', { date: '2026-10-18' }],
+    ])(
+        '모양이 틀린 저장값(%s)은 오늘 기록이 없는 것으로 보고 새로 쓴다',
+        (_label, stored) => {
+            window.localStorage.setItem(
+                LOCAL_STORAGE_FUNNEL_METER_SHOWN_KEY,
+                JSON.stringify(stored)
+            );
+            expect(claimShownToday('AAPL', 'revealed', DAY1)).toBe(true);
+            expect(
+                JSON.parse(
+                    window.localStorage.getItem(
+                        LOCAL_STORAGE_FUNNEL_METER_SHOWN_KEY
+                    ) ?? 'null'
+                )
+            ).toEqual({ date: '2026-10-18', keys: ['AAPL:revealed'] });
+        }
+    );
+
+    it('저장소가 막혀 있어도 메모리 기록은 KST 날짜가 바뀌면 비운다', () => {
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+            throw new Error('blocked');
+        });
+        const day = new Date('2026-11-05T03:00:00Z');
+        const nextDay = new Date('2026-11-06T03:00:00Z');
+        expect(claimShownToday('TSLA', 'seen', day)).toBe(true);
+        expect(claimShownToday('TSLA', 'seen', day)).toBe(false);
+        expect(claimShownToday('TSLA', 'seen', nextDay)).toBe(true);
+        expect(claimShownToday('TSLA', 'seen', nextDay)).toBe(false);
+    });
+
     it('저장소가 막혀 있으면 페이지 수명 메모리로 중복을 막고 던지지 않는다', () => {
         vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
             throw new Error('blocked');
