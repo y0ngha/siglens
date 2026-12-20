@@ -13,6 +13,7 @@ import { formatSignedPercent, signColorClass } from '@/shared/lib/priceFormat';
 import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION, LABEL_KO } from '@/shared/lib/typographyStyles';
+import { FunnelPathArea } from '@/shared/ui/FunnelPathArea';
 import { LocaleLink } from '@/shared/ui/LocaleLink';
 import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { SignalBadge } from '@/widgets/dashboard/ui/signal/SignalBadge';
@@ -85,7 +86,8 @@ function rowLabel(row: LiveSymbolRow, locale: Locale): string {
 }
 
 /**
- * "지금 이 신호가 나온 종목" — 서버 전용, 클라이언트 JS 0. 데이터는 라우트 로더가 넘긴다.
+ * "지금 이 신호가 나온 종목" — 서버 렌더. 클라이언트 JS는 종목 링크 클릭을 세는 래퍼(`FunnelPathArea`, `guide_symbol`)
+ * 하나뿐이다. 데이터는 라우트 로더가 넘긴다.
  * 그룹이 비면 아무것도 그리지 않는다(빈 상태 문구를 170페이지에 반복하지 않는다).
  * 기준 시각을 항상 적는다: 스캐너는 1시간, 스냅샷은 전 거래일이라 "지금"이 최대 하루 전이다.
  * 종목 이름은 한국어 이름뿐이라(config에 번역이 없다) ko에서만 쓰고, 다른 로케일은 코드로 표기한다.
@@ -150,78 +152,90 @@ export async function GuideLiveSymbols({
                     </span>
                 )}
             </p>
-            <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
-                {groups.map(group => (
-                    <div key={group.market}>
-                        <h3 className={LABEL_KO}>
-                            {group.market === 'us'
-                                ? t('liveMarketUs')
-                                : t('liveMarketKr')}
-                        </h3>
-                        <ul className="mt-2 divide-y divide-secondary-700">
-                            {group.rows.map(row => (
-                                <li key={row.symbol}>
-                                    {/* 행 전체가 종목 링크다(44px 이상, 끝의 꺾쇠). 포착일은 오른쪽 칸이 아니라 이름
+            {/* 종목 링크만 가이드에서 종목 화면으로 넘어간 이동으로 센다. 아래 신호 페이지 링크는 묶음 밖이다. */}
+            <FunnelPathArea path="guide_symbol">
+                <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    {groups.map(group => (
+                        <div key={group.market}>
+                            <h3 className={LABEL_KO}>
+                                {group.market === 'us'
+                                    ? t('liveMarketUs')
+                                    : t('liveMarketKr')}
+                            </h3>
+                            <ul className="mt-2 divide-y divide-secondary-700">
+                                {group.rows.map(row => (
+                                    <li key={row.symbol}>
+                                        {/* 행 전체가 종목 링크다(44px 이상, 끝의 꺾쇠). 포착일은 오른쪽 칸이 아니라 이름
                                         아래 줄에 둔다 — 390px에서 긴 이름과 "처음 잡힌 날 …"이 한 줄을 다투다 겹쳤다. */}
-                                    <LocaleLink
-                                        href={`/${row.symbol}`}
-                                        prefetch={false}
-                                        className={ROW_LINK_CLASSES}
-                                    >
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-medium text-secondary-100">
-                                                {t('liveRowLink', {
-                                                    label: rowLabel(
-                                                        row,
-                                                        locale
-                                                    ),
-                                                })}
-                                            </span>
-                                            <MatchLabel
-                                                match={row.match}
-                                                patternTitles={patternTitles}
-                                                expectedTag={t(
-                                                    'liveExpectedTag'
-                                                )}
-                                            />
-                                            {row.changePercent === null ? (
-                                                <span className="mt-0.5 block text-xs text-secondary-500">
-                                                    {row.basis === 'history'
-                                                        ? t('liveFirstSeen', {
-                                                              date: detectedDate(
-                                                                  row
-                                                              ),
-                                                          })
-                                                        : t('liveDetectedOn', {
-                                                              date: detectedDate(
-                                                                  row
-                                                              ),
-                                                          })}
+                                        <LocaleLink
+                                            href={`/${row.symbol}`}
+                                            prefetch={false}
+                                            className={ROW_LINK_CLASSES}
+                                        >
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block truncate text-sm font-medium text-secondary-100">
+                                                    {t('liveRowLink', {
+                                                        label: rowLabel(
+                                                            row,
+                                                            locale
+                                                        ),
+                                                    })}
                                                 </span>
-                                            ) : null}
-                                        </span>
-                                        {row.changePercent === null ? null : (
-                                            <span
-                                                className={cn(
-                                                    'shrink-0 text-xs tabular-nums',
-                                                    signColorClass(
-                                                        row.changePercent
-                                                    )
-                                                )}
-                                            >
-                                                {formatSignedPercent(
-                                                    row.changePercent
-                                                )}
+                                                <MatchLabel
+                                                    match={row.match}
+                                                    patternTitles={
+                                                        patternTitles
+                                                    }
+                                                    expectedTag={t(
+                                                        'liveExpectedTag'
+                                                    )}
+                                                />
+                                                {row.changePercent === null ? (
+                                                    <span className="mt-0.5 block text-xs text-secondary-500">
+                                                        {row.basis === 'history'
+                                                            ? t(
+                                                                  'liveFirstSeen',
+                                                                  {
+                                                                      date: detectedDate(
+                                                                          row
+                                                                      ),
+                                                                  }
+                                                              )
+                                                            : t(
+                                                                  'liveDetectedOn',
+                                                                  {
+                                                                      date: detectedDate(
+                                                                          row
+                                                                      ),
+                                                                  }
+                                                              )}
+                                                    </span>
+                                                ) : null}
                                             </span>
-                                        )}
-                                        <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
-                                    </LocaleLink>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                ))}
-            </div>
+                                            {row.changePercent ===
+                                            null ? null : (
+                                                <span
+                                                    className={cn(
+                                                        'shrink-0 text-xs tabular-nums',
+                                                        signColorClass(
+                                                            row.changePercent
+                                                        )
+                                                    )}
+                                                >
+                                                    {formatSignedPercent(
+                                                        row.changePercent
+                                                    )}
+                                                </span>
+                                            )}
+                                            <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
+                                        </LocaleLink>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                </div>
+            </FunnelPathArea>
             {hubLinks.length === 0 ? null : (
                 <ul className="mt-5 flex flex-wrap gap-x-5 border-t border-secondary-700 pt-3">
                     {hubLinks.map(link => (

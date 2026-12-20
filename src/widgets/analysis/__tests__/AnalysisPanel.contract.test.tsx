@@ -23,7 +23,7 @@ vi.mock('@/entities/feedback/actions/updateAiFeedbackAction', () => ({
     updateAiFeedbackAction: vi.fn(),
 }));
 vi.mock('@/shared/lib/funnel/meterShownDedupe', () => ({
-    claimMeterShown: () => false,
+    claimShownToday: () => false,
 }));
 vi.mock('@/shared/config/time', () => ({
     MS_PER_SECOND: 1000,

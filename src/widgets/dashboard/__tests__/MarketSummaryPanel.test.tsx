@@ -737,6 +737,19 @@ describe('MarketSummaryPanel — 마감 글 카드 (브리핑 자리)', () => {
         }
     );
 
+    it('세션 날짜가 없는 카드(한국 화면)는 미국 마감 구간에도 브리핑 아래에 남는다', () => {
+        vi.setSystemTime(new Date('2026-12-10T21:00:00Z'));
+        render(
+            <MarketSummaryPanel
+                scope={TEST_SCOPE}
+                closeArticle={{ ...closeArticle, sessionDate: null }}
+            />
+        );
+
+        expect(screen.getByTestId('briefing-loading')).toBeInTheDocument();
+        expect(screen.getAllByTestId('close-article-card')).toHaveLength(1);
+    });
+
     it('마감 시각부터는 브리핑 대신 카드이고, 구역 칩 앵커는 그대로다', () => {
         vi.setSystemTime(new Date('2026-12-10T21:00:00Z'));
         const { container } = render(

@@ -37,8 +37,11 @@ interface MarketSummaryPanelProps {
      * 브리핑을 그리고 마운트 뒤 맞춘다.
      */
     closeArticle?: {
-        /** 글 슬러그와 같은 세션 날짜(ET `YYYY-MM-DD`). */
-        sessionDate: string;
+        /**
+         * 글 슬러그와 같은 세션 날짜(ET `YYYY-MM-DD`). `null`이면 자리를 바꾸지 않고 늘 브리핑 아래에 둔다 — 한국 화면은
+         * 마감 구간 판정이 미국 장 시계라 쓰지 않는다.
+         */
+        sessionDate: string | null;
         /** 서버가 한 번만 만든 카드 노드. 장중에는 브리핑 아래, 마감 구간에는 브리핑 자리에 놓인다. */
         card: ReactNode;
         /**

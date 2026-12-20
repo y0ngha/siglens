@@ -82,6 +82,7 @@ import {
     loadKrMarketPreopenArticleStatic,
     loadAdjacentArticlesStatic,
     loadLatestArticleLinkStatic,
+    loadLatestIndexableKrArticleStatic,
     loadMarketArticleStatic,
     loadMonthArticlesStatic,
     loadMonthCountsStatic,
@@ -841,6 +842,52 @@ describe('loadRecentKrArticlesStatic', () => {
         await expect(loadRecentKrArticlesStatic(62)).resolves.toEqual({
             status: 'degraded',
         });
+    });
+});
+
+describe('loadLatestIndexableKrArticleStatic', () => {
+    const KR_ITEM: MarketArticleListItem = {
+        ...LIST_ITEM,
+        market: 'kr',
+        slug: '2026-12-18',
+        sessionDate: '2026-12-18',
+    };
+
+    it('한국 마감 목록에서 표만 있는 글을 건너뛰고 가장 최근 색인 대상 글을 고른다', async () => {
+        listRecent.mockResolvedValue([
+            {
+                ...KR_ITEM,
+                slug: '2026-12-19',
+                status: 'data_only',
+                indexable: false,
+            },
+            KR_ITEM,
+        ]);
+
+        await expect(loadLatestIndexableKrArticleStatic()).resolves.toEqual(
+            KR_ITEM
+        );
+        expect(
+            listRecent.mock.calls.find(
+                ([limit]) => limit === MARKET_ARTICLE_LIST_LIMIT
+            )?.[1]
+        ).toEqual({ kind: 'close', market: 'kr', locale: 'ko' });
+    });
+
+    it.each([
+        [
+            '색인 대상 글이 없다',
+            () =>
+                listRecent.mockResolvedValue([
+                    { ...KR_ITEM, status: 'data_only', indexable: false },
+                ]),
+        ],
+        ['글이 하나도 없다', () => listRecent.mockResolvedValue([])],
+        ['DB 오류다', () => listRecent.mockRejectedValue(new Error('down'))],
+    ])('%s: null이라 카드 자리가 없다', async (_name, arrange) => {
+        arrange();
+
+        await expect(loadLatestIndexableKrArticleStatic()).resolves.toBeNull();
     });
 });
 

@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { BUTTON_OUTLINE, BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
+import { trackPathClick } from '@/shared/lib/funnel/usageEvents';
+import { FunnelPathArea } from '@/shared/ui/FunnelPathArea';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useChartSignupCtaShown } from './chartSignupCtaContext';
 
@@ -40,6 +42,7 @@ export function ChartAnalysisNextActions({
                     // 화면에 들어오기만 해도 종합 탭 RSC 페이로드(수 MB, 엣지 캐시 밖)를 받지 않게 한다 —
                     // 탭 레일(`SymbolTabs`)과 같은 이유다.
                     prefetch={false}
+                    onClick={event => trackPathClick('chart_overall', event)}
                     className={cn(
                         primary ? BUTTON_PRIMARY : BUTTON_OUTLINE,
                         'min-h-11 w-full px-4 text-sm'
@@ -48,7 +51,8 @@ export function ChartAnalysisNextActions({
                     {t('SymbolPageClient.overallCta')}
                 </Link>
             )}
-            {askAiLink}
+            {/* 슬롯으로 받은 링크라 `onClick`을 달 수 없어 감싸서 센다. 떠 있는 버튼과 같은 `symbol_ai`다. */}
+            <FunnelPathArea path="symbol_ai">{askAiLink}</FunnelPathArea>
         </div>
     );
 }

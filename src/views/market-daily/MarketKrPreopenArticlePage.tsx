@@ -299,7 +299,11 @@ export async function MarketKrPreopenArticlePage({
                     >
                         {t('linkKrEconomy')} <span aria-hidden="true">→</span>
                     </Link>
-                    <Link href="/news" prefetch={false} className={LINK_ACTION}>
+                    <Link
+                        href="/news/kr"
+                        prefetch={false}
+                        className={LINK_ACTION}
+                    >
                         {t('linkNews')} <span aria-hidden="true">→</span>
                     </Link>
                 </nav>

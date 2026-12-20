@@ -8,6 +8,7 @@ import {
 } from '@/shared/config/marketProfile/registry';
 import { useAppPathname } from '@/shared/i18n/useAppPathname';
 import { cn } from '@/shared/lib/cn';
+import { trackPathClick } from '@/shared/lib/funnel/usageEvents';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useKeepActiveTabInRail } from './hooks/useKeepActiveTabInRail';
 import { useSymbolTabLabels } from './hooks/useSymbolTabLabels';
@@ -86,6 +87,8 @@ export function SymbolTabs({ symbol }: SymbolTabsProps) {
                     // 실제 경로 기준으로 둔다 — 이동이 끝나기 전엔 아직 그 페이지가 아니다.
                     const highlighted =
                         pendingHref === null ? active : pendingHref === href;
+                    // 다른 탭에 있다가 차트 탭으로 넘어간 이동만 센다(`tab_chart`). 차트 탭에서 다시 누른 것은 이동이 아니다.
+                    const countsAsChartEntry = tab.key === 'chart' && !active;
                     return (
                         <Link
                             key={tab.key}
@@ -97,6 +100,12 @@ export function SymbolTabs({ symbol }: SymbolTabsProps) {
                             // fetch로 미루고 엣지 캐시가 받아내게 한다.
                             prefetch={false}
                             aria-current={active ? 'page' : undefined}
+                            onClick={
+                                countsAsChartEntry
+                                    ? event =>
+                                          trackPathClick('tab_chart', event)
+                                    : undefined
+                            }
                             className={cn(
                                 TAB_LINK_CLASS,
                                 highlighted

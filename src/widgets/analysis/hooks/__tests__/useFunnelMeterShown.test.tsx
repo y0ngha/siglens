@@ -6,7 +6,7 @@ vi.mock('@/shared/lib/funnel/trackFunnelEvent', () => ({
     trackFunnelEvent: track,
 }));
 vi.mock('@/shared/lib/funnel/meterShownDedupe', () => ({
-    claimMeterShown: claim,
+    claimShownToday: claim,
 }));
 
 // @vitest-environment jsdom

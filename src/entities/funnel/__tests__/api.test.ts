@@ -219,3 +219,83 @@ describe('DrizzleFunnelEventRepository 리포트 쿼리', () => {
         ]);
     });
 });
+
+describe('DrizzleFunnelEventRepository 이용 행태 리포트(방침 v19)', () => {
+    it('analysisSeenSummary는 analysis_seen 건수·방문자, 같은 KST 날짜 구간의 조회수 합계, 기기별 방문자를 한 줄로 낸다', async () => {
+        const summary = {
+            seen: 12,
+            visitors: 9,
+            symbolViews: 40,
+            mobileVisitors: 5,
+            desktopVisitors: 3,
+            unknownVisitors: 1,
+        };
+        const { db, execute } = makeExecuteDb([summary]);
+        await expect(
+            new DrizzleFunnelEventRepository(db).analysisSeenSummary(
+                FROM,
+                TO_EXCLUSIVE
+            )
+        ).resolves.toEqual(summary);
+        const [query] = onlyCall(execute);
+        const rendered = new PgDialect().sqlToQuery(query as never);
+        const sqlText = rendered.sql.replace(/\s+/g, ' ');
+        expect(sqlText).toBe(
+            ` with seen as ( select s.visitor_hash, (s.occurred_at at time zone 'Asia/Seoul')::date as day from "funnel_events" s where s.event = 'analysis_seen' and s.occurred_at >= $1::timestamptz and s.occurred_at < $2::timestamptz ), classified as ( select seen.visitor_hash, case when v.user_agent is null then 'unknown' when v.user_agent ~* 'mobi' then 'mobile' else 'desktop' end as device from seen left join "visitor_days" v on v.visitor_hash = seen.visitor_hash and v."date" = seen.day ) select (select count(*)::int from seen) as "seen", (select count(distinct visitor_hash)::int from seen) as "visitors", (select coalesce(sum(sv.views), 0)::int from "symbol_views_daily" sv where sv."date" >= ($3::timestamptz at time zone 'Asia/Seoul')::date and sv."date" < ($4::timestamptz at time zone 'Asia/Seoul')::date) as "symbolViews", (select count(distinct visitor_hash)::int from classified where device = 'mobile') as "mobileVisitors", (select count(distinct visitor_hash)::int from classified where device = 'desktop') as "desktopVisitors", (select count(distinct visitor_hash)::int from classified where device = 'unknown') as "unknownVisitors" `
+        );
+        expect(rendered.params).toEqual([
+            FROM.toISOString(),
+            TO_EXCLUSIVE.toISOString(),
+            FROM.toISOString(),
+            TO_EXCLUSIVE.toISOString(),
+        ]);
+        expect(rendered.params.some(param => param instanceof Date)).toBe(
+            false
+        );
+    });
+
+    it('analysisSeenSummary는 줄이 오지 않으면 0으로 꾸미지 않고 던진다', async () => {
+        const { db } = makeExecuteDb([]);
+        await expect(
+            new DrizzleFunnelEventRepository(db).analysisSeenSummary(
+                FROM,
+                TO_EXCLUSIVE
+            )
+        ).rejects.toThrow('analysisSeenSummary returned no row');
+    });
+
+    it('pathClickCounts는 path_clicked만 path별 건수와 고유 방문자로 센다', async () => {
+        const rows = [{ path: 'tab_chart', count: 7, visitors: 5 }];
+        const { db, select, where, groupBy } = makeSelectDb(rows);
+        await expect(
+            new DrizzleFunnelEventRepository(db).pathClickCounts(
+                FROM,
+                TO_EXCLUSIVE
+            )
+        ).resolves.toEqual(rows);
+        const [selection] = onlyCall(select) as [
+            { path: unknown; visitors: unknown },
+        ];
+        const dialect = new PgDialect();
+        expect(dialect.sqlToQuery(selection.path as never).sql).toBe(
+            `"funnel_events"."context" ->> 'path'`
+        );
+        expect(dialect.sqlToQuery(selection.visitors as never).sql).toBe(
+            'count(distinct "funnel_events"."visitor_hash")'
+        );
+        const [grouping] = onlyCall(groupBy);
+        expect(dialect.sqlToQuery(grouping as never).sql).toBe(
+            `"funnel_events"."context" ->> 'path'`
+        );
+        const [condition] = onlyCall(where);
+        const query = dialect.sqlToQuery(condition as never);
+        expect(query.sql).toBe(
+            '("funnel_events"."event" = $1 and "funnel_events"."occurred_at" >= $2 and "funnel_events"."occurred_at" < $3)'
+        );
+        expect(query.params).toEqual([
+            'path_clicked',
+            FROM.toISOString(),
+            TO_EXCLUSIVE.toISOString(),
+        ]);
+    });
+});

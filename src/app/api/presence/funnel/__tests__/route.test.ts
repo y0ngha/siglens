@@ -137,6 +137,38 @@ describe('POST /api/presence/funnel', () => {
         spy.mockRestore();
     });
 
+    it('방침 v19 시행 전의 analysis_seen은 204로 받고 기록하지 않는다', async () => {
+        vi.setSystemTime(new Date('2026-12-22T14:59:59.000Z'));
+        const { POST } = await importRoute();
+        const res = await POST(
+            makeRequest({ event: 'analysis_seen', context: {} })
+        );
+        await flushAfter();
+
+        expect(res.status).toBe(HTTP_STATUS_NO_CONTENT);
+        expect(record).not.toHaveBeenCalled();
+    });
+
+    it('방침 v19 시행 뒤의 path_clicked는 기록한다', async () => {
+        vi.setSystemTime(new Date('2026-12-22T15:00:00.000Z'));
+        const { POST } = await importRoute();
+        const res = await POST(
+            makeRequest({
+                event: 'path_clicked',
+                context: { path: 'tab_chart' },
+            })
+        );
+        await flushAfter();
+
+        expect(res.status).toBe(HTTP_STATUS_NO_CONTENT);
+        expect(record).toHaveBeenCalledWith(
+            expect.objectContaining({
+                event: 'path_clicked',
+                context: { path: 'tab_chart' },
+            })
+        );
+    });
+
     it('봇 User-Agent는 본문을 보지도 않고 204', async () => {
         requestHeaders.set('user-agent', BOT_UA);
         const { POST } = await importRoute();

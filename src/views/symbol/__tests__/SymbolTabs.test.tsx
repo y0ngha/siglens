@@ -63,7 +63,11 @@ vi.mock('@/views/symbol/SymbolTabPendingContext', () => ({
     usePendingSymbolTab: vi.fn(() => null),
 }));
 
-import { render, screen } from '@testing-library/react';
+// 신뢰 입력·시행 게이트는 `trackPathClick` 자체 테스트가 본다(jsdom 클릭은 isTrusted=false). 여기선 배선만 본다.
+const { trackPathClick } = vi.hoisted(() => ({ trackPathClick: vi.fn() }));
+vi.mock('@/shared/lib/funnel/usageEvents', () => ({ trackPathClick }));
+
+import { fireEvent, render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import koMessages from '@/../messages/ko.json';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
@@ -347,5 +351,38 @@ describe('활성 탭 스크롤', () => {
         rerender(<SymbolTabs symbol="AAPL" />);
 
         expect(rail.scrollLeft).toBe(0);
+    });
+});
+
+describe('SymbolTabs — 차트 탭 이동 클릭(tab_chart)', () => {
+    beforeEach(() => {
+        trackPathClick.mockReset();
+        (useAssetInfo as ReturnType<typeof vi.fn>).mockReturnValue(
+            EQUITY_ASSET
+        );
+        (usePendingSymbolTab as ReturnType<typeof vi.fn>).mockReturnValue(null);
+    });
+
+    it('다른 탭에 있다가 차트 탭을 누르면 tab_chart로 센다', () => {
+        (usePathname as ReturnType<typeof vi.fn>).mockReturnValue('/AAPL/news');
+        render(<SymbolTabs symbol="AAPL" />);
+
+        fireEvent.click(screen.getByText(koMessages.shared.symbolTab.chart));
+
+        expect(trackPathClick).toHaveBeenCalledTimes(1);
+        expect(trackPathClick).toHaveBeenCalledWith(
+            'tab_chart',
+            expect.objectContaining({ type: 'click' })
+        );
+    });
+
+    it('차트 탭에서 차트 탭을 다시 누르거나 다른 탭을 누르면 세지 않는다', () => {
+        (usePathname as ReturnType<typeof vi.fn>).mockReturnValue('/AAPL');
+        render(<SymbolTabs symbol="AAPL" />);
+
+        fireEvent.click(screen.getByText(koMessages.shared.symbolTab.chart));
+        fireEvent.click(screen.getByText(koMessages.shared.symbolTab.news));
+
+        expect(trackPathClick).not.toHaveBeenCalled();
     });
 });

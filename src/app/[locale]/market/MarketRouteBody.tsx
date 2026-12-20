@@ -1,7 +1,10 @@
 import { HydrationBoundary } from '@tanstack/react-query';
 import { getTranslations } from 'next-intl/server';
 import { Suspense, type ReactElement, type ReactNode } from 'react';
-import { loadLatestIndexableArticleStatic } from '@/entities/market-article/api/marketArticleStaticCache';
+import {
+    loadLatestIndexableArticleStatic,
+    loadLatestIndexableKrArticleStatic,
+} from '@/entities/market-article/api/marketArticleStaticCache';
 import { loadActiveIssueSummaries } from '@/entities/market-issue/api/marketIssueStaticCache';
 import { peekBriefingStatic } from '@/entities/market-summary/api/briefingStaticCache';
 import {
@@ -76,12 +79,13 @@ interface MarketScopeProps {
 
 interface MarketContentProps extends MarketScopeProps {
     /**
-     * 마감 글 카드(미국 화면만). 서버가 한 번만 만들고, 패널이 클라이언트 시계로 자리를 정한다(마감 뒤 구간은
+     * 마감 글 카드. 서버가 한 번만 만들고, 미국 화면은 패널이 클라이언트 시계로 자리를 정한다(마감 뒤 구간은
      * 브리핑 자리, 장중은 브리핑 아래) — 이 본문은 ISR이라 여기서 시각으로 가르면 경계가 캐시에 굳는다.
      * `initialClosed`는 재생성 시각의 판정으로, 서버 렌더·하이드레이션의 초기값일 뿐 확정이 아니다.
+     * 한국 화면은 `sessionDate`가 `null`이라 자리를 바꾸지 않고 늘 브리핑 아래에 둔다(한국 장 마감 구간 판정이 없다).
      */
     readonly closeArticle?: {
-        readonly sessionDate: string;
+        readonly sessionDate: string | null;
         readonly card: ReactNode;
         readonly initialClosed: boolean;
     };
@@ -224,9 +228,11 @@ export async function MarketRouteBody({
     // "이 URL은 정식 WebPage이고 섹터 ETF 11종을 담은 ItemList"라고 주장하면
     // 색인 지시와 마크업이 정면으로 어긋난다.
     const { degraded } = await loadMarketSignals(scope);
-    // 미국 장 마감 글(`/market/daily`)로 가는 입구. 한국 시장 글은 아직 없어 미국 화면에만 둔다. 못 읽어도 던지지 않고 `null`이다.
-    const latestArticle =
-        scope.id === 'us' ? await loadLatestIndexableArticleStatic() : null;
+    // 그 시장의 장 마감 글로 가는 입구(미국은 `/market/daily`, 한국은 `/market/daily/kr`). 못 읽어도 던지지 않고 `null`이다.
+    const isUs = scope.id === 'us';
+    const latestArticle = isUs
+        ? await loadLatestIndexableArticleStatic()
+        : await loadLatestIndexableKrArticleStatic();
     // 활성 이슈 띠는 그 화면의 시장 이슈만 싣는다(미국은 미국 일반 피드, 한국은 네이버 시장 뉴스에서 묶는다). 시장을 명시해 읽어
     // 한국 이슈가 미국 화면에 오르지 않는다. 읽지 못하면 빈 배열이라 띠만 빠진다.
     const activeIssues = await loadActiveIssueSummaries(
@@ -323,12 +329,14 @@ export async function MarketRouteBody({
                         latestArticle === null
                             ? undefined
                             : {
-                                  sessionDate: latestArticle.slug,
+                                  // 마감 구간 판정(`usCloseWindow`)은 미국 장 시계라 한국 글에는 쓰지 않는다.
+                                  sessionDate: isUs ? latestArticle.slug : null,
                                   // 재생성 시각의 판정. `revalidate` 페이지에서 시계를 읽어도 동적으로 뒤집히지 않는다
                                   // (`MarketContent`의 `dateHour`가 이미 같은 일을 한다. cacheComponents 꺼짐).
                                   initialClosed:
+                                      isUs &&
                                       closedSessionDateAt(new Date()) ===
-                                      latestArticle.slug,
+                                          latestArticle.slug,
                                   // 브리핑 구역(`h2` 제목 아래 `h3`)에 들어가는 자리라 제목 단계를 맞춘다. 한 노드를 한 곳에서만 그린다.
                                   card: (
                                       <LatestMarketArticleCard

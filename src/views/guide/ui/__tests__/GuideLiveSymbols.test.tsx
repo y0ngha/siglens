@@ -361,6 +361,16 @@ describe('GuideLiveSymbols', () => {
             ).toHaveAttribute('href', '/market/signals/death-cross');
         });
 
+        it('종목 링크만 이동 클릭 묶음(guide_symbol) 안에 있고 신호 페이지 링크는 밖에 있다', async () => {
+            await renderLive(historyGroup, 'ko', {}, ['golden-cross']);
+
+            const insideArea = (name: RegExp | string): boolean =>
+                screen.getByRole('link', { name }).closest('div.contents') !==
+                null;
+            expect(insideArea(/^엔비디아/)).toBe(true);
+            expect(insideArea('골든크로스 종목 모두 보기')).toBe(false);
+        });
+
         it('허브가 없으면 링크를 달지 않고, 모르는 슬러그는 버린다', async () => {
             await renderLive(historyGroup, 'ko', {}, ['no-such-hub']);
 
