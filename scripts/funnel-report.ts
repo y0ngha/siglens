@@ -19,6 +19,7 @@ import {
     METER_CONVERSION_WINDOW_DAYS,
 } from '@/entities/funnel/api';
 import { DrizzleVisitorRepository } from '@/entities/visitor/api';
+import { SYMBOL_VIEW_RETENTION_DAYS } from '@/shared/config/symbolViews';
 import { endDatabaseClient, getDatabaseClient } from '@/shared/db/client';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import {
@@ -27,6 +28,7 @@ import {
     formatRate,
     kstRangeBounds,
     parseReportArgs,
+    predatesSymbolViewRetention,
     renderTable,
 } from './lib/funnelReport';
 import { returnRateRows } from './lib/visitReport';
@@ -184,6 +186,10 @@ async function main(): Promise<void> {
 
     console.log('');
     console.log('7. 분석 결과 노출 (방침 v19 시행 뒤부터 쌓인다)');
+    if (predatesSymbolViewRetention(range, today))
+        console.log(
+            `주의: 이 구간에는 종목 조회수 보관 기간(${SYMBOL_VIEW_RETENTION_DAYS}일)보다 먼 날이 들어 있어 아하 도달률이 실제보다 높게 나온다.`
+        );
     console.log(
         renderTable(
             [
@@ -209,7 +215,7 @@ async function main(): Promise<void> {
         )
     );
     console.log(
-        '(아하 도달률 = 노출 ÷ 종목 조회수. 둘 다 종목, 날짜(KST), 브라우저마다 한 번이고 첫 조작 뒤에만 센다. 조작 없이 나간 방문은 양쪽에서 빠진다. 종목 조회수는 90일만 보관하므로 그보다 먼 구간은 분모가 비어 비율이 부푼다. 기기는 같은 날 방문 기록의 User-Agent로 가르며 태블릿은 데스크톱에 든다)'
+        `(아하 도달률 = 노출 ÷ 종목 조회수. 둘 다 종목, 날짜(KST), 브라우저마다 한 번이고 첫 조작 뒤에만 센다. 조작 없이 나간 방문은 양쪽에서 빠진다. 종목 조회수는 ${SYMBOL_VIEW_RETENTION_DAYS}일만 보관하므로 그보다 먼 구간은 분모가 비어 비율이 부푼다. 기기는 같은 날 방문 기록의 User-Agent로 가르며 태블릿은 데스크톱에 든다)`
     );
 
     console.log('');

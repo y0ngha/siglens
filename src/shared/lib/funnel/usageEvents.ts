@@ -49,7 +49,7 @@ export function trackPathClick(
     const { target, currentTarget } = event;
     if (!(target instanceof Element) || !(currentTarget instanceof Node))
         return;
-    const link = target.closest('a[href]');
-    if (link === null || !currentTarget.contains(link)) return;
+    // 링크 밖 클릭이면 `closest`가 `null`이고 `contains(null)`은 거짓이라 여기서 함께 걸러진다.
+    if (!currentTarget.contains(target.closest('a[href]'))) return;
     trackFunnelEvent('path_clicked', { path });
 }

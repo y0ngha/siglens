@@ -50,6 +50,7 @@ import {
     API_KEY_AUTH_CACHE_TTL_SECONDS,
     API_KEY_REVOKED_TOMBSTONE_TTL_SECONDS,
 } from '@/shared/config/publicApi';
+import { SYMBOL_VIEW_RETENTION_DAYS } from '@/shared/config/symbolViews';
 import { MS_PER_SECOND, SECONDS_PER_DAY } from '@/shared/config/time';
 import { LOCALES, type Locale } from '@/shared/i18n/locales';
 
@@ -128,10 +129,6 @@ const PRESENCE_RETENTION_DAYS = scanConstant(
 );
 const FUNNEL_RETENTION_DAYS = scanConstant(
     'src/app/api/presence/funnel/route.ts',
-    'RETENTION_DAYS'
-);
-const SYMBOL_VIEW_RETENTION_DAYS = scanConstant(
-    'src/app/api/presence/symbol/route.ts',
     'RETENTION_DAYS'
 );
 
@@ -222,7 +219,7 @@ const ENTRIES: readonly Entry[] = [
         places: [{ section: 4, marker: '- 서비스 이용 행태' }],
     },
     {
-        id: '종목 조회수 집계 보관(presence/symbol route RETENTION_DAYS)',
+        id: '종목 조회수 집계 보관(SYMBOL_VIEW_RETENTION_DAYS)',
         seconds: SYMBOL_VIEW_RETENTION_DAYS * SECONDS_PER_DAY,
         unit: 'day',
         places: [{ section: 4, marker: '- 종목 조회수 집계(' }],

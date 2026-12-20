@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
-import { claimShownToday } from '@/shared/lib/funnel/meterShownDedupe';
+import { claimShownToday } from '@/shared/lib/funnel/shownDedupe';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
 
 /**

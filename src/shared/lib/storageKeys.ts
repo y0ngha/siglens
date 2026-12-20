@@ -71,7 +71,7 @@ export const LOCAL_STORAGE_FUNNEL_LAST_GATE_KEY = 'siglens:funnel:last-gate';
 /**
  * 하루 무료 공개 미터 노출(`meter_shown`)과 분석 결과 노출(`analysis_seen`)을 이미 보냈는지 —
  * `{ date(KST), keys: ["SYMBOL:tag"] }`(tag는 `revealed`·`exhausted`·`seen`). 같은 종목·같은 KST 날짜·같은 태그는
- * 한 번만 보낸다(`shared/lib/funnel/meterShownDedupe.ts`의 `claimShownToday`). 키 문자열은 옛 저장값을 그대로 읽도록
+ * 한 번만 보낸다(`shared/lib/funnel/shownDedupe.ts`의 `claimShownToday`). 키 문자열은 옛 저장값을 그대로 읽도록
  * 바꾸지 않는다. 개인정보처리방침 v19 §7이 이 키를 고지한다.
  */
 export const LOCAL_STORAGE_FUNNEL_METER_SHOWN_KEY =

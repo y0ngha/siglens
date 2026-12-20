@@ -5,7 +5,7 @@ const { track, claim } = vi.hoisted(() => ({
 vi.mock('@/shared/lib/funnel/trackFunnelEvent', () => ({
     trackFunnelEvent: track,
 }));
-vi.mock('@/shared/lib/funnel/meterShownDedupe', () => ({
+vi.mock('@/shared/lib/funnel/shownDedupe', () => ({
     claimShownToday: claim,
 }));
 

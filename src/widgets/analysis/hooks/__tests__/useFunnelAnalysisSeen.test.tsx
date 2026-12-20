@@ -9,7 +9,7 @@ const { track, claim, humanGate } = vi.hoisted(() => ({
 vi.mock('@/shared/lib/funnel/trackFunnelEvent', () => ({
     trackFunnelEvent: track,
 }));
-vi.mock('@/shared/lib/funnel/meterShownDedupe', () => ({
+vi.mock('@/shared/lib/funnel/shownDedupe', () => ({
     claimShownToday: claim,
 }));
 /**
@@ -31,7 +31,15 @@ vi.mock('@/shared/lib/beacon', () => ({
 
 // @vitest-environment jsdom
 import { act, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    type Mock,
+    vi,
+} from 'vitest';
 import { PRIVACY_POLICY_V19_EFFECTIVE_AT } from '@/shared/config/privacyPolicyV19';
 import { useFunnelAnalysisSeen } from '../useFunnelAnalysisSeen';
 
@@ -45,6 +53,10 @@ interface FakeEntry {
     intersectionRatio: number;
 }
 type ObserverCallback = (entries: FakeEntry[]) => void;
+interface FakeObserver {
+    observe: Mock;
+    disconnect: Mock;
+}
 
 const VISIBLE: FakeEntry = { isIntersecting: true, intersectionRatio: 1 };
 /** 카드 머리만 걸친 상태 — 교차는 하지만 절반이 안 된다. */
@@ -67,6 +79,7 @@ function interact(): void {
 describe('useFunnelAnalysisSeen', () => {
     let callbacks: ObserverCallback[];
     let options: (IntersectionObserverInit | undefined)[];
+    let observers: FakeObserver[];
 
     function see(entry: FakeEntry): void {
         act(() => {
@@ -84,6 +97,7 @@ describe('useFunnelAnalysisSeen', () => {
         humanGate.pending = [];
         callbacks = [];
         options = [];
+        observers = [];
         vi.stubGlobal(
             'IntersectionObserver',
             class {
@@ -93,6 +107,7 @@ describe('useFunnelAnalysisSeen', () => {
                 ) {
                     callbacks.push(callback);
                     options.push(init);
+                    observers.push(this);
                 }
                 observe = vi.fn();
                 disconnect = vi.fn();
@@ -130,6 +145,23 @@ describe('useFunnelAnalysisSeen', () => {
         see(VISIBLE);
 
         expect(track).toHaveBeenCalledTimes(1);
+        expect(track).toHaveBeenCalledWith('analysis_seen', {});
+    });
+
+    it('붙인 요소를 관찰한다', () => {
+        const { getByTestId } = render(<Probe eligible symbol="AAPL" />);
+
+        expect(observers).toHaveLength(1);
+        const [observer] = observers;
+        expect(observer?.observe).toHaveBeenCalledWith(getByTestId('probe'));
+    });
+
+    it('정확히 절반 보이면 보인 것으로 친다', () => {
+        humanGate.interacted = true;
+        render(<Probe eligible symbol="AAPL" />);
+
+        see({ isIntersecting: true, intersectionRatio: 0.5 });
+
         expect(track).toHaveBeenCalledWith('analysis_seen', {});
     });
 
@@ -187,6 +219,39 @@ describe('useFunnelAnalysisSeen', () => {
         expect(callbacks).toHaveLength(0);
         expect(claim).not.toHaveBeenCalled();
         expect(track).not.toHaveBeenCalled();
+    });
+
+    it('언마운트하면 관찰을 끊는다', () => {
+        const { unmount } = render(<Probe eligible symbol="AAPL" />);
+        const [observer] = observers;
+        expect(observer?.disconnect).not.toHaveBeenCalled();
+
+        unmount();
+
+        expect(observer?.disconnect).toHaveBeenCalled();
+    });
+
+    it('언마운트하면 입력 대기를 멈춰 늦게 온 첫 입력으로 보내지 않는다', () => {
+        const { unmount } = render(<Probe eligible symbol="AAPL" />);
+        see(VISIBLE);
+        expect(humanGate.pending).toHaveLength(1);
+
+        unmount();
+        expect(humanGate.pending).toHaveLength(0);
+        interact();
+
+        expect(track).not.toHaveBeenCalled();
+    });
+
+    it('IntersectionObserver가 없고 이미 입력이 있었으면 마운트하자마자 보낸다', () => {
+        vi.unstubAllGlobals();
+        vi.stubGlobal('IntersectionObserver', undefined);
+        humanGate.interacted = true;
+
+        render(<Probe eligible symbol="AAPL" />);
+
+        expect(track).toHaveBeenCalledTimes(1);
+        expect(track).toHaveBeenCalledWith('analysis_seen', {});
     });
 
     it('IntersectionObserver가 없으면 입력만으로 보낸다', () => {

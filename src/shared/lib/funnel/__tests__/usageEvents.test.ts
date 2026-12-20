@@ -104,6 +104,27 @@ describe('trackPathClick', () => {
         expect(track).not.toHaveBeenCalled();
     });
 
+    it('대상이 요소가 아니거나(null·글자 노드) 리스너 요소가 없으면 던지지 않고 세지 않는다', () => {
+        const { area, label } = buildArea();
+        const textNode = label.firstChild;
+
+        for (const [target, currentTarget] of [
+            [null, area],
+            [textNode, area],
+            [label, null],
+        ] as const)
+            expect(() =>
+                trackPathClick(
+                    'guide_symbol',
+                    { isTrusted: true, target, currentTarget },
+                    AFTER
+                )
+            ).not.toThrow();
+
+        expect(textNode).toBeInstanceOf(Text);
+        expect(track).not.toHaveBeenCalled();
+    });
+
     it('묶음 밖의 링크(바깥을 감싼 a)는 세지 않는다', () => {
         const outer = document.createElement('a');
         outer.href = '/outer';

@@ -3,7 +3,7 @@ vi.mock('@/shared/lib/funnel/trackFunnelEvent', () => ({
     trackFunnelEvent: track,
 }));
 const claimShownToday = vi.hoisted(() => vi.fn());
-vi.mock('@/shared/lib/funnel/meterShownDedupe', () => ({
+vi.mock('@/shared/lib/funnel/shownDedupe', () => ({
     claimShownToday,
 }));
 vi.mock('../AnalysisToast', () => ({ AnalysisToast: () => null }));

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { claimShownToday } from '@/shared/lib/funnel/meterShownDedupe';
+import { claimShownToday } from '@/shared/lib/funnel/shownDedupe';
 import { LOCAL_STORAGE_FUNNEL_METER_SHOWN_KEY } from '@/shared/lib/storageKeys';
 
 const DAY1 = new Date('2026-10-18T03:00:00Z');

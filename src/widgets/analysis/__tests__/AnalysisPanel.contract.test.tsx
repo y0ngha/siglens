@@ -22,7 +22,7 @@ vi.mock('@/entities/feedback/actions/submitAiFeedbackAction', () => ({
 vi.mock('@/entities/feedback/actions/updateAiFeedbackAction', () => ({
     updateAiFeedbackAction: vi.fn(),
 }));
-vi.mock('@/shared/lib/funnel/meterShownDedupe', () => ({
+vi.mock('@/shared/lib/funnel/shownDedupe', () => ({
     claimShownToday: () => false,
 }));
 vi.mock('@/shared/config/time', () => ({
