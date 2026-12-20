@@ -1,12 +1,11 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DrizzleSymbolViewRepository } from '@/entities/symbol-view/api';
 import { MS_PER_DAY } from '@/shared/config/time';
 import * as schema from '@/shared/db/schema';
 import { kstDateKey, kstDateKeyDaysBefore } from '@/shared/lib/etTimeUtils';
+import { readMigrationStatements } from '@/shared/test-utils/readMigrationStatements';
 import { describeTarget } from '../../../../db/scripts/lib/dbTarget';
 import type { FunnelEventRecord } from '../api';
 import { DrizzleFunnelEventRepository } from '../api';
@@ -25,8 +24,7 @@ const URL = process.env.TEST_DATABASE_URL;
 const SCHEMA = `usage_event_reports_test_${process.pid}`;
 
 function migration(file: string): string[] {
-    return readFileSync(path.join(process.cwd(), 'drizzle', file), 'utf8')
-        .split('--> statement-breakpoint')
+    return readMigrationStatements(file)
         .map(statement => statement.replace('"public"."users"', '"users"'))
         .filter(statement => !statement.includes('"visitor_days"'));
 }

@@ -44,7 +44,10 @@ export const SANDBOX_IGNORED = [
     '/.vite',
     '/.stryker-tmp*',
     '/coverage',
-    '/e2e',
+    // e2e는 빼되 fixtures는 남긴다. src의 E2E 스텁(`e2eAnalysisStub.ts`, `FakeMarketProvider.ts`)이 `@e2e/fixtures/*`를
+    // import해서, 그 스텁을 거치는 테스트가 고르면 sandbox에서 모듈을 못 찾아 초기 실행이 통째로 실패한다(#1664).
+    '/e2e/*',
+    '!/e2e/fixtures',
     '/playwright-report',
     '/reports',
 ];
