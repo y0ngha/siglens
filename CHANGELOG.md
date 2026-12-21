@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.137.1](https://github.com/y0ngha/siglens/compare/v0.137.0...v0.137.1) (2026-12-21)
+
+### Bug Fixes
+
+* 개인정보처리방침 v19 시행일을 12월 22일로 앞당긴다 ([#1674](https://github.com/y0ngha/siglens/issues/1674)) ([df6c11a](https://github.com/y0ngha/siglens/commit/df6c11a49a4eb508c30b4950f5f4ba5d1f3b12b3))
+* 시그렌즈 AI 첫 화면을 질문 카드 아래 입력창 배치로 되돌린다 ([#1675](https://github.com/y0ngha/siglens/issues/1675)) ([5909a53](https://github.com/y0ngha/siglens/commit/5909a5396e87443c2431947f134109b2cb380dd2))
+* 옆으로 밀리는 탭 줄에 더 있다는 표시로 가장자리를 흐린다 ([#1677](https://github.com/y0ngha/siglens/issues/1677)) ([8fdc884](https://github.com/y0ngha/siglens/commit/8fdc8842b9e7981e864f515cc0295c86ee6d5439))
+* 지난 분석을 먼저 보이며 새로 분석할 때 지금 보이는 게 지난 분석이라고 알린다 ([#1678](https://github.com/y0ngha/siglens/issues/1678)) ([d276c7c](https://github.com/y0ngha/siglens/commit/d276c7cb79721eb572323ae151d9e824f8966b25))
+
 # [0.137.0](https://github.com/y0ngha/siglens/compare/v0.136.2...v0.137.0) (2026-12-21)
 
 ### Features
