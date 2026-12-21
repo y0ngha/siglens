@@ -261,9 +261,11 @@ export default async function SymbolPage({ params }: Props) {
                     잡고(ChartContent), 그 위 모든 단은 콘텐츠만큼 자란다. 스크롤러는 문서와 AI 패널 둘이다. */}
                 <main className="flex flex-1 flex-col">
                     {/* 모바일에서는 이 wrapper가 첫 뷰포트 높이를 확정하고 안쪽 flex 체인이 그 잔여를
-                        나눈다. 데스크톱(md+)에서는 높이를 놓고, 차트 컬럼과 AI 패널이 각자
-                        `--symbol-chart-h`로 확정 높이를 든다. */}
-                    <div className="flex h-(--symbol-chart-h) shrink-0 flex-col md:h-auto">
+                        나눈다. 높이는 차트 높이(`--symbol-chart-h`)에 차트 위 판정 띠(`ConclusionStrip`,
+                        `--symbol-glance-h`)를 더한 값이다 — 띠가 차트를 줄이지 않고 아래로 내린다(UX-10).
+                        데스크톱(md+)에서는 높이를 놓고, 차트 컬럼과 AI 패널이 각자 `--symbol-chart-h`로 확정 높이를
+                        든다. */}
+                    <div className="flex h-[calc(var(--symbol-chart-h)+var(--symbol-glance-h))] shrink-0 flex-col md:h-auto">
                         <HydrationBoundary state={dehydrate(queryClient)}>
                             <SymbolPageClient
                                 symbol={segment}
@@ -281,6 +283,9 @@ export default async function SymbolPage({ params }: Props) {
                                 // 캐시 시드 여부와 무관하게 항상 true — 클라는 마운트 시 useAnalysis가
                                 // 재분석을 트리거한다(봇은 enqueue가 skip되어 생성되지 않는다).
                                 initialAnalysisFailed={true}
+                                // 진짜 캐시 HIT인지는 따로 넘긴다 — 참이면 클라가 진행 화면 없이 seed를 결과로 보이고
+                                // 위 재시도를 조용히 보낸다(`useAnalysis`의 `hasCachedSeed`). 폴백 seed는 거짓이다.
+                                hasCachedSeed={cachedAnalysis !== null}
                                 indicatorCount={skillCounts.indicators}
                                 skillCount={chartSkillTotal(skillCounts)}
                                 marketProfile={marketProfile}

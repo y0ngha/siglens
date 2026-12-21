@@ -166,6 +166,9 @@ function analysisReturn(): UseAnalysisResult {
         meter: null,
         isAwaitingInteraction: false,
         isInstantResponse: false,
+        isSeedRefreshing: false,
+        isSeedRequestInFlight: false,
+        seedReplacedAt: null,
         syncReanalyzeCooldown: vi.fn(),
         plain: null,
     };

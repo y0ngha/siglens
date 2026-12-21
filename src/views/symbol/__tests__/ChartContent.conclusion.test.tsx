@@ -63,7 +63,7 @@ vi.mock('@/entities/bars/hooks/useBars', () => ({
 }));
 const baseAnalysis = vi.fn();
 vi.mock('../hooks/useAnalysis', () => ({
-    useAnalysis: () => baseAnalysis(),
+    useAnalysis: (options: unknown) => baseAnalysis(options),
 }));
 // 그 외 ChartContent가 의존하는 훅들 — 슬롯 분기에 무관한 최소 stub
 vi.mock('../hooks/usePanelResize', () => ({
@@ -169,6 +169,9 @@ function analysisReturn(
         meter: null,
         isAwaitingInteraction: false,
         isInstantResponse: false,
+        isSeedRefreshing: false,
+        isSeedRequestInFlight: false,
+        seedReplacedAt: null,
         syncReanalyzeCooldown: vi.fn(),
         plain: null,
         ...over,
@@ -469,6 +472,113 @@ describe('ChartContent 결론 카드 배치', () => {
                     name: CARD_NAME,
                 })
             ).toHaveAttribute('data-analysis-conclusion', 'pending');
+        });
+    });
+
+    /**
+     * 모바일 첫 화면의 판정 한 줄과 가격 세 줄(`ConclusionStrip`). 차트 열 맨 위의 본문이라 시트 콘텐츠에는 없다.
+     * 상태는 카드와 같은 판정이고, 카드가 없는 갈래(입력 대기·오류)에서도 같은 높이로 남는다.
+     */
+    describe('모바일 첫 화면 판정 띠', () => {
+        const stripOf = () =>
+            defined(document.querySelector('[data-conclusion-strip]'));
+
+        it('서사가 있으면 결과 상태이고 데스크톱에서는 숨는다', () => {
+            renderChart(REAL);
+
+            const strip = stripOf();
+            expect(strip).toHaveAttribute('data-conclusion-strip', 'ready');
+            expect(strip.className).toContain('md:hidden');
+            expect(screen.getByTestId('analysis-panel').contains(strip)).toBe(
+                false
+            );
+        });
+
+        it('결과 없이 분석이 돌면 자리표시 상태다', () => {
+            displayState.displayAnalyzing = true;
+            renderChart(REAL, { isAnalyzing: true, analysisResult: null });
+
+            expect(stripOf()).toHaveAttribute(
+                'data-conclusion-strip',
+                'pending'
+            );
+        });
+
+        it('입력을 기다리는 중이면(카드 없음) 빈 상태로 자리를 지킨다', () => {
+            renderChart(FALLBACK_ANALYSIS, { isAwaitingInteraction: true });
+
+            expect(stripOf()).toHaveAttribute('data-conclusion-strip', 'empty');
+        });
+
+        it('시트로 올라가는 콘텐츠에는 넣지 않는다', () => {
+            const onMobileSheetContent = renderChart(REAL);
+            render(
+                <div data-testid="sheet">
+                    {onMobileSheetContent.mock.lastCall?.[0] ?? null}
+                </div>
+            );
+
+            expect(
+                screen
+                    .getByTestId('sheet')
+                    .querySelector('[data-conclusion-strip]')
+            ).toBeNull();
+        });
+    });
+
+    describe('캐시 seed 위의 조용한 갱신 배선', () => {
+        const LOCKED = ['partial_detail', 'stoploss'] as const;
+
+        it('hasCachedSeed를 useAnalysis에 그대로 넘긴다', () => {
+            baseAnalysis.mockReturnValue(analysisReturn(REAL));
+            render(
+                <ChartContent
+                    {...props}
+                    initialAnalysis={REAL}
+                    initialAnalysisFailed
+                    hasCachedSeed
+                />
+            );
+
+            expect(baseAnalysis).toHaveBeenCalledWith(
+                expect.objectContaining({ hasCachedSeed: true })
+            );
+        });
+
+        it('갱신 중이면 카드와 판정 띠의 잠긴 줄이 "회원 전용" 대신 자리표시다', () => {
+            renderChart(REAL, {
+                lockedInfoDepth: LOCKED,
+                isSeedRefreshing: true,
+            });
+
+            expect(
+                screen.queryByText(
+                    koMessage('widgets.analysis.conclusion.locked')
+                )
+            ).toBeNull();
+            expect(
+                screen.getByRole('region', { name: CARD_NAME })
+            ).toHaveAttribute('data-analysis-conclusion', 'ready');
+        });
+
+        it('갱신이 끝나면 잠긴 줄을 회원 전용으로 그린다', () => {
+            renderChart(REAL, { lockedInfoDepth: LOCKED });
+
+            expect(
+                screen.getAllByText(
+                    koMessage('widgets.analysis.conclusion.locked')
+                ).length
+            ).toBeGreaterThan(0);
+        });
+
+        it('새 분석으로 바꿨으면 카드와 판정 띠가 방금 새로 분석했다고 알린다', () => {
+            renderChart(REAL, { seedReplacedAt: '2026-12-20T05:00:00.000Z' });
+
+            expect(
+                screen.getAllByText(
+                    koMessage('widgets.analysis.conclusion.refreshed')
+                )
+            ).toHaveLength(2);
         });
     });
 });

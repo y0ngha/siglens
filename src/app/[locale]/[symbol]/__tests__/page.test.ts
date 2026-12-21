@@ -203,6 +203,7 @@ const DEFAULT_BARS = {
 interface ClientSeedProps {
     initialAnalysis: unknown;
     initialAnalysisFailed: unknown;
+    hasCachedSeed: unknown;
     initialLockedInfoDepth: unknown;
     seedHasFormingBarTrimmed: unknown;
     hasBarsSeed: unknown;
@@ -739,6 +740,25 @@ describe('Symbol page', () => {
             expect(props.initialAnalysisFailed).toBe(true);
         });
 
+        // 진짜 캐시 HIT이면 클라가 진행 화면 없이 seed를 결과로 보인다(`useAnalysis`의 `hasCachedSeed`).
+        it('peek HIT이면 hasCachedSeed=true를 넘긴다', async () => {
+            mockPeekAnalysisCache.mockResolvedValue({
+                result: { summary: 'cached analysis' },
+            } as never);
+
+            const props = await getClientProps();
+
+            expect(props.hasCachedSeed).toBe(true);
+        });
+
+        it('peek MISS(폴백 seed)면 hasCachedSeed=false를 넘긴다', async () => {
+            mockPeekAnalysisCache.mockResolvedValue(null);
+
+            const props = await getClientProps();
+
+            expect(props.hasCachedSeed).toBe(false);
+        });
+
         it('peek HIT의 lockedInfoDepth를 initialLockedInfoDepth로 그대로 전달한다', async () => {
             mockPeekAnalysisCache.mockResolvedValue({
                 result: { summary: 'cached analysis' },
@@ -878,6 +898,8 @@ describe('Symbol page', () => {
         // `SymbolPageClient` server-renders and its chart row carries
         // `md:min-h-(--symbol-chart-h)` itself. The page's outer wrapper still fixes the
         // first-viewport height on mobile.
+        // 높이는 차트 높이(`--symbol-chart-h`)에 모바일 판정 띠 높이(`--symbol-glance-h`, `ConclusionStrip`이 같은
+        // 변수로 자기 높이를 고정한다)를 더한 값이다 — 띠가 차트를 줄이지 않는다(UX-10).
         it('keeps the chart wrapper that fixes the mobile first-viewport height', async () => {
             mockPeekAnalysisCache.mockResolvedValue(null);
 
@@ -886,7 +908,7 @@ describe('Symbol page', () => {
             });
 
             expect(JSON.stringify(tree)).toContain(
-                'flex h-(--symbol-chart-h) shrink-0 flex-col md:h-auto'
+                'flex h-[calc(var(--symbol-chart-h)+var(--symbol-glance-h))] shrink-0 flex-col md:h-auto'
             );
         });
 

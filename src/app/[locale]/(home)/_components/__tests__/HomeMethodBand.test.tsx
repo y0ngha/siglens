@@ -45,7 +45,7 @@ describe('HomeMethodBand', () => {
         expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
         expect(
             screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)
-        ).toEqual(['지지선과 저항선', '무효화 기준', '지난 기록']);
+        ).toEqual(['지지선과 저항선', '흐름이 깨지는 가격', '지난 기록']);
     });
 
     it('세 항목이 방법론, 차트 가이드, 백테스팅으로 간다', () => {

@@ -20,7 +20,7 @@ const HEADING_ID = 'home-method-band-heading';
 interface HomeMethodBandProps {
     /** 히어로 카피와 같은 `skillCounts` — 같은 수를 말한다. */
     readonly counts: SkillCounts;
-    /** 비회원이 하루에 세부 가격(지지·저항·무효화)을 볼 수 있는 종목 수. 코어 정책에서 읽어 넘긴다. */
+    /** 비회원이 하루에 세부 가격(지지선, 저항선, 흐름이 깨지는 가격)을 볼 수 있는 종목 수. 코어 정책에서 읽어 넘긴다. */
     readonly guestDailySymbols: number;
     /** 가이드 분류 표시명 — 가이드 허브와 같은 카탈로그 키에서 온 값이다(`loadGuideCategoryCopy`). */
     readonly categoryLabels: Readonly<Record<GuideSeedCategory, string>>;
@@ -28,7 +28,7 @@ interface HomeMethodBandProps {
 
 /**
  * 홈의 "가격대는 이렇게 정해요" 띠. 예전의 통계 줄, 백테스팅 카드, 기법 카드 격자가 하던 말을 한
- * 카드에 모은다: 무엇을 보여 주는지(지지선·저항선, 무효화 기준)와 어떻게 믿을 만한지(지난 기록).
+ * 카드에 모은다: 무엇을 보여 주는지(지지선·저항선, 흐름이 깨지는 가격)와 어떻게 믿을 만한지(지난 기록).
  * 가이드 분류 5개로 가는 링크 줄이 기법 카드가 내던 가이드 링크의 입구 역할을 이어받는다.
  *
  * 서버 컴포넌트다(`StatsBar`도 서버에서 그려진다). 링크는 `prefetch={false}` — 랜딩은 트래픽이

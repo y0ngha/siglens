@@ -651,7 +651,7 @@ describe('buildExpertAnalysisReport', () => {
             readingContext,
         });
 
-        expect(result).toContain('무효화 기준: 199.40');
+        expect(result).toContain('흐름이 깨지는 가격: 199.40');
         expect(result).not.toContain('260.00');
         expect(result).toContain('목표 참고 구간: 212.50, 218.30');
         expect(result).not.toContain('1.00');
@@ -672,7 +672,7 @@ describe('buildExpertAnalysisReport', () => {
         });
 
         expect(result).not.toContain('진입 참고 구간');
-        expect(result).not.toContain('무효화 기준');
+        expect(result).not.toContain('흐름이 깨지는 가격');
         expect(result).not.toContain('목표 참고 구간');
         expect(result).not.toContain('199.40');
         expect(result).toContain('205.80');

@@ -205,7 +205,7 @@ describe('카드의 문구', () => {
 
         expect(
             await screen.findByText(
-                /2026년 11월 25일 AI 분석의 무효화 기준이에요\./
+                /2026년 11월 25일 AI 분석에서 흐름이 깨지는 가격이에요\./
             )
         ).toBeInTheDocument();
     });
@@ -222,7 +222,7 @@ describe('카드의 문구', () => {
         );
         expect(
             await screen.findByText(
-                /2026년 11월 25일 AI 분석의 무효화 기준이에요\./
+                /2026년 11월 25일 AI 분석에서 흐름이 깨지는 가격이에요\./
             )
         ).toBeInTheDocument();
     });
@@ -241,7 +241,7 @@ describe('카드의 문구', () => {
         );
         expect(
             await screen.findByText(
-                /2026년 11월 26일 AI 분석의 무효화 기준이에요\./
+                /2026년 11월 26일 AI 분석에서 흐름이 깨지는 가격이에요\./
             )
         ).toBeInTheDocument();
     });

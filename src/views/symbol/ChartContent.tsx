@@ -59,6 +59,10 @@ import { useAnalysisProgress } from '@/widgets/analysis/hooks/useAnalysisProgres
 import { useConclusionLockedNotice } from '@/widgets/analysis/hooks/useConclusionLockedNotice';
 import { AnalysisConclusionCard } from '@/widgets/analysis/sections/AnalysisConclusionCard';
 import { AnalysisPeekBar } from '@/widgets/analysis/sections/AnalysisPeekBar';
+import {
+    ConclusionStrip,
+    type ConclusionStripStatus,
+} from '@/widgets/analysis/sections/ConclusionStrip';
 import { ChartSkeleton } from '@/widgets/chart/ChartSkeleton';
 import { STORAGE_KEYS } from '@/widgets/chart/constants';
 import { useChartSync } from '@/widgets/chart/hooks/useChartSync';
@@ -71,9 +75,10 @@ import { useAnalysisDerivedData } from './hooks/useAnalysisDerivedData';
 import { useAnalysisDisplay } from './hooks/useAnalysisDisplay';
 import { useOverlayItemVisibility } from './hooks/useOverlayItemVisibility';
 import { PANEL_MIN_WIDTH, usePanelResize } from './hooks/usePanelResize';
+import { useSeedRefreshNotice } from './hooks/useSeedRefreshNotice';
 import { useSymbolPageContext } from './SymbolPageContext';
 import { TechnicalFactsSummary } from './TechnicalFactsSummary';
-import { ChartSignupCtaProvider } from './ui/chart/chartSignupCtaContext';
+import { ChartQuoteLine } from './ui/chart/ChartQuoteLine';
 import type { AnalysisStatus } from './utils/analysisStatus';
 import { getAnalysisStatus } from './utils/analysisStatus';
 import { shouldRefetchBarsSeed } from './utils/shouldRefetchBarsSeed';
@@ -87,6 +92,18 @@ const VolumeChart = dynamic(
     () => import('@/widgets/chart/VolumeChart').then(mod => mod.VolumeChart),
     { ssr: false, loading: () => <ChartSkeleton /> }
 );
+
+/**
+ * 모바일 첫 화면 판정 띠(`ConclusionStrip`)의 상태 — 카드와 같은 판정이다. 카드가 없는 갈래(입력 대기·오류)에서도
+ * 띠는 같은 높이로 남아 `empty`다.
+ */
+function conclusionStripStatusOf(
+    isPending: boolean,
+    hasNarrative: boolean
+): ConclusionStripStatus {
+    if (isPending) return 'pending';
+    return hasNarrative ? 'ready' : 'empty';
+}
 
 interface ErrorBannerProps {
     message: string;
@@ -134,6 +151,11 @@ interface ChartContentProps {
     initialLockedInfoDepth?: readonly TierInfoDepth[];
     /** 서버에서 초기 AI 분석이 실패했는지 여부. true이면 마운트 시 자동으로 재분석을 실행한다. */
     initialAnalysisFailed: boolean;
+    /**
+     * 서버가 캐시에 있던 진짜 분석을 seed로 그렸는가. 참이면 진행 화면 없이 seed를 결과로 보이고 최신 분석은
+     * 뒤에서 조용히 받는다(`useAnalysis`의 `hasCachedSeed`). 생략하면 `false`.
+     */
+    hasCachedSeed?: boolean;
     /** 모바일 바텀시트에 렌더링할 콘텐츠가 변경될 때 호출된다. Suspense 경계 밖에서 시트를 유지하기 위해 상위로 끌어올린다. */
     onMobileSheetContent: (content: ReactNode) => void;
     fmpSymbol?: string;
@@ -182,6 +204,7 @@ export function ChartContent({
     initialAnalysis,
     initialLockedInfoDepth = [],
     initialAnalysisFailed,
+    hasCachedSeed = false,
     onMobileSheetContent,
     fmpSymbol,
     marketProfile = 'us-equity',
@@ -303,6 +326,9 @@ export function ChartContent({
         plain,
         isAwaitingInteraction,
         isInstantResponse,
+        isSeedRefreshing,
+        isSeedRequestInFlight,
+        seedReplacedAt,
         syncReanalyzeCooldown,
     } = useAnalysis({
         symbol,
@@ -311,6 +337,7 @@ export function ChartContent({
         initialAnalysis,
         initialLockedInfoDepth,
         initialAnalysisFailed,
+        hasCachedSeed,
         fmpSymbol,
         timeframeChangeCount,
         modelId,
@@ -325,6 +352,11 @@ export function ChartContent({
     const { displayAnalyzing, handleProgressFinished } = useAnalysisDisplay(
         isAnalyzing,
         isInstantResponse
+    );
+    // 캐시 seed 위 조용한 갱신의 한 줄 알림 — 카드와 모바일 요약 띠가 같은 값을 보인다.
+    const refreshNotice = useSeedRefreshNotice(
+        isSeedRequestInFlight,
+        seedReplacedAt
     );
 
     // 차트 작도 on/off — 차트 메뉴와 AI 패널 버튼이 같은 상태를 쓴다. 새 분석이 오면
@@ -425,6 +457,22 @@ export function ChartContent({
         ),
         [symbol, factsSubject, bars, indicators, marketProfile]
     );
+    // 차트 제목 줄 왼쪽: 일봉에서 낸 현재가·전일 대비와, 호출부가 넣은 시간외 시세 한 줄. 시세는 이미 받은 봉에서 내므로
+    // 새 요청이 없다. 시세 줄은 줄어들지 않고 시간외 줄이 먼저 말줄임한다(DS-18).
+    const headerStartSlot = useMemo(
+        () => (
+            <span className="flex min-w-0 items-center gap-2">
+                <ChartQuoteLine
+                    bars={bars}
+                    indicators={indicators}
+                    timeframe={timeframe}
+                    marketProfile={marketProfile}
+                />
+                {chartHeaderStartSlot}
+            </span>
+        ),
+        [bars, indicators, timeframe, marketProfile, chartHeaderStartSlot]
+    );
 
     const { clusteredKeyLevels, validatedActionPrices, reconciledActionLines } =
         useAnalysisDerivedData(analysis, bars);
@@ -516,20 +564,26 @@ export function ChartContent({
         indicators,
     ]);
 
-    // "한눈에 보기" 카드가 잠금 안내와 채움 가입 버튼을 보이는가 — 카드와 같은 모델로 정한다. 그 버튼이 있으면
-    // 패널 끝 "종합 분석 보기"는 테두리, 쉽게보기의 가입 링크는 빠진다(한 화면의 채움 버튼은 하나, DS-20).
-    // 비회원이라도 오늘의 무료 공개로 가격이 열린 결과면 잠긴 행이 없어 둘 다 그대로다.
+    // "한눈에 보기" 카드가 잠금 안내와 가입 링크를 보이는가 — 카드와 같은 모델로 정한다. 그 링크가 있으면
+    // 쉽게보기의 가입 링크는 빠진다(같은 화면에 같은 안내를 두 번 두지 않는다).
+    // 비회원이라도 오늘의 무료 공개로 가격이 열린 결과면 잠긴 행이 없어 그대로다.
     // 카드 상태 판정은 아래 `analysisContent`의 두 갈래와 같다.
     const hasNarrativeForNotice = !isFallbackAnalysis(
         analysis,
         fallbackSummary
     );
+    // 결과 없이 분석이 도는 중 — 카드·모바일 요약 띠가 자리표시다. 서사가 있는 카드는 결과가 비어 있을 때만이다
+    // (재분석·tier 확정 재시작·모델/보유 변경은 `useAnalysis.onMutate`가 `analysisResult`를 비운다).
+    const isConclusionPending =
+        displayAnalyzing && (!hasNarrativeForNotice || analysisResult === null);
+    const conclusionStripStatus = conclusionStripStatusOf(
+        isConclusionPending,
+        hasNarrativeForNotice
+    );
     // 비회원(무료 tier)으로 확정됐을 때만 결론 카드가 로딩 중에도 잠금 안내 자리를 잡는다.
     const isGuestTier = isTierHydrated && tier === 'free';
     const signupCtaShown = useConclusionLockedNotice({
-        pending:
-            displayAnalyzing &&
-            (!hasNarrativeForNotice || analysisResult === null),
+        pending: isConclusionPending,
         shown: hasNarrativeForNotice || displayAnalyzing,
         analysis,
         keyLevels: clusteredKeyLevels,
@@ -551,7 +605,7 @@ export function ChartContent({
             );
         };
 
-        const body = !hasNarrative ? (
+        return !hasNarrative ? (
             <div className="flex flex-col gap-3">
                 {/* 첫 분석이 도착하기 전에도 카드 자리를 먼저 잡는다(`pending`) — 결과가 오면 같은 높이
                     그대로 값만 채워져 아래 내용이 밀리지 않는다. 입력을 기다리는 중이거나 오류일 때는
@@ -595,13 +649,10 @@ export function ChartContent({
                     `analysisResult`를 비운다) `analysis`는 무료 시드로 되돌아가 레벨·손절이 비어 있다.
                     그 값을 그리면 "없음"·"회원 전용"이 깜빡이므로 결과가 없는 동안은 `pending`이다.
                     결과가 도착한 뒤 마무리 애니메이션이 도는 구간(결과 있음 + `displayAnalyzing`)은
-                    실제 값을 그대로 보인다. */}
+                    실제 값을 그대로 보인다. 서버가 그린 캐시 seed는 마운트 재시도가 조용한 제출이라 결과를 비우지
+                    않고 분석 중도 아니므로 바로 `ready`다 — 그동안 잠긴 줄만 자리표시다(`lockedPending`). */}
                 <AnalysisConclusionCard
-                    status={
-                        displayAnalyzing && analysisResult === null
-                            ? 'pending'
-                            : 'ready'
-                    }
+                    status={isConclusionPending ? 'pending' : 'ready'}
                     analysis={analysis}
                     keyLevels={clusteredKeyLevels}
                     lockedInfoDepth={lockedInfoDepth}
@@ -609,6 +660,8 @@ export function ChartContent({
                     krxTickTable={krxTickTable}
                     meter={meter}
                     reserveLockedNotice={isGuest}
+                    lockedPending={isSeedRefreshing}
+                    refreshNotice={refreshNotice}
                 />
                 <AnalysisPanel
                     showCopyReport={false}
@@ -659,11 +712,6 @@ export function ChartContent({
                 )}
             </div>
         );
-        return (
-            <ChartSignupCtaProvider value={signupCtaShown}>
-                {body}
-            </ChartSignupCtaProvider>
-        );
     }, [
         isAnalyzing,
         symbol,
@@ -671,7 +719,6 @@ export function ChartContent({
         clusteredKeyLevels,
         timeframe,
         displayAnalyzing,
-        analysisResult,
         isAwaitingInteraction,
         grantAutoRun,
         marketProfile,
@@ -703,6 +750,9 @@ export function ChartContent({
         panelEndSlot,
         hasNarrativeForNotice,
         isGuestTier,
+        isConclusionPending,
+        isSeedRefreshing,
+        refreshNotice,
         signupCtaShown,
         modelId,
         reasoning,
@@ -711,8 +761,9 @@ export function ChartContent({
     // timeframe을 React.Fragment key로 전달 — Suspense 경계 밖에서 timeframe 변경 시 자식 트리를 강제 remount한다.
     // timeframe이 useMemo dep에 포함되어 있으므로 mobileContent는 timeframe 변경 시 어차피 재생성되지만, Suspense 재진입은 key 경유로만 트리거된다.
     //
-    // PEEK 요약 바는 시트에만 붙는다(데스크톱 패널은 결론 카드가 이미 첫 줄이다). 서사가 없고 분석 중도 아니면
-    // (입력 대기·오류) 바가 보여 줄 값이 없으므로 붙이지 않는다 — 그때는 시작 버튼·오류 안내가 띠에 보인다.
+    // PEEK 띠의 "분석 전체 보기"는 시트에만 붙는다(데스크톱 패널은 결론 카드가 이미 첫 줄이다). 추세와 가격은 차트 위
+    // 본문의 요약 띠(`ConclusionStrip`)가 보이므로 띠에는 시트를 여는 버튼만 둔다. 서사가 없고 분석 중도 아니면
+    // (입력 대기·오류) 열어 볼 분석이 없으므로 붙이지 않는다 — 그때는 시작 버튼·오류 안내가 띠에 보인다.
     const mobileContent = useMemo(() => {
         const showsPeekBar =
             onOpenMobileSheet !== undefined &&
@@ -720,21 +771,7 @@ export function ChartContent({
                 !isFallbackAnalysis(analysis, fallbackSummary));
         return (
             <React.Fragment key={timeframe}>
-                {showsPeekBar && (
-                    <AnalysisPeekBar
-                        status={
-                            displayAnalyzing && analysisResult === null
-                                ? 'pending'
-                                : 'ready'
-                        }
-                        analysis={analysis}
-                        keyLevels={clusteredKeyLevels}
-                        lockedInfoDepth={lockedInfoDepth}
-                        symbol={symbol}
-                        krxTickTable={krxTickTable}
-                        onOpen={onOpenMobileSheet}
-                    />
-                )}
+                {showsPeekBar && <AnalysisPeekBar onOpen={onOpenMobileSheet} />}
                 {analysisContent}
             </React.Fragment>
         );
@@ -745,11 +782,6 @@ export function ChartContent({
         displayAnalyzing,
         analysis,
         fallbackSummary,
-        analysisResult,
-        clusteredKeyLevels,
-        lockedInfoDepth,
-        symbol,
-        krxTickTable,
     ]);
 
     const notifyMobileContent = useEffectEvent(onMobileSheetContent);
@@ -870,6 +902,20 @@ export function ChartContent({
                 }
                 className="flex min-h-0 flex-1 shrink-0 flex-col overflow-hidden pb-[var(--peek-reserve)] md:h-(--symbol-chart-h) md:pb-0"
             >
+                {/* 모바일 첫 화면의 판정 한 줄과 가격 세 줄. 차트 높이를 줄이지 않도록(UX-10) 페이지가 첫 화면 높이에
+                    이 띠의 높이(`--symbol-glance-h`)를 더해 차트를 그만큼 아래로 내린다. 어떤 상태에서도 같은 높이라
+                    결과가 와도 차트가 움직이지 않는다. 데스크톱은 패널의 카드가 같은 일을 한다. 서버 렌더에도 나온다. */}
+                <ConclusionStrip
+                    status={conclusionStripStatus}
+                    analysis={analysis}
+                    keyLevels={clusteredKeyLevels}
+                    lockedInfoDepth={lockedInfoDepth}
+                    symbol={symbol}
+                    krxTickTable={krxTickTable}
+                    lockedPending={isSeedRefreshing}
+                    refreshNotice={refreshNotice}
+                    className="md:hidden"
+                />
                 {/* 캔들 차트 */}
                 <div className="relative flex-3">
                     {/*
@@ -892,7 +938,7 @@ export function ChartContent({
                         displayBars={displayBars}
                         extendedBars={extendedBars}
                         extendedHours={extendedHoursSetting}
-                        headerStartSlot={chartHeaderStartSlot}
+                        headerStartSlot={headerStartSlot}
                         isViewAdjusted={isUserAdjustedView}
                         onViewAdjustmentReset={resetUserAdjustedView}
                         timeframe={timeframe}

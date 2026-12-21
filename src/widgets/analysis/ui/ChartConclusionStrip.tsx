@@ -12,7 +12,7 @@ import { trackPathClick } from '@/shared/lib/funnel/usageEvents';
 import { PLACEHOLDER_ON_CARD, SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useChartConclusionPeek } from '../hooks/useChartConclusionPeek';
-import { TrendHeadline } from '../sections/AnalysisConclusionCard';
+import { TrendHeadline } from '../sections/TrendHeadline';
 import type { ConclusionModel } from '../utils/conclusionModel';
 import { resolveTrendDisplay } from '../utils/trendUtils';
 

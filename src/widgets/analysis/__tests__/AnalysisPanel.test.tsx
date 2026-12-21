@@ -2478,6 +2478,44 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
 // AnalysisPanel은 외부에서 단독으로 import되므로 무방비 .filter/.map/.length 접근이
 // 렌더 중 throw하면 안 된다. 아래 케이스들은 HIGH-1 가드 이전엔 실패하고
 // 이후엔 빈 섹션으로 렌더된다.
+describe('AnalysisPanel — 상세 구역 순서', () => {
+    // 카드가 보여 준 가격을 넓혀 보는 구역이 먼저 온다 — 주요 가격대, 그다음 매매 전략.
+    it('주요 가격대가 매매 전략보다 먼저 온다', () => {
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis({
+                    actionRecommendation: makeActionRecommendation(),
+                })}
+                keyLevels={{
+                    support: [
+                        {
+                            price: 95,
+                            reason: '지지 근거',
+                            count: 1,
+                            sources: [],
+                        },
+                    ],
+                    resistance: [],
+                }}
+                timeframe="1Day"
+            />
+        );
+
+        const keyLevels = screen.getByText(
+            koMessage('widgets.analysis.AnalysisPanel.5ec98c')
+        );
+        const action = screen.getByText(
+            koMessage('widgets.analysis.AnalysisPanel.034be7')
+        );
+        expect(
+            keyLevels.compareDocumentPosition(action) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
+});
+
 describe('AnalysisPanel — missing/partial field resilience', () => {
     // 정적 타입은 모든 배열을 required로 선언하므로, 런타임 누락을 재현하려면
     // 타입을 의도적으로 우회해야 한다. 부분 객체를 AnalysisResponse로 캐스트한다.

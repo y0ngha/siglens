@@ -27,3 +27,10 @@ export interface OverlayCardControls {
 
 /** 리포트 복사 버튼의 표시 상태. */
 export type CopyReportState = 'idle' | 'copied' | 'failed';
+
+/**
+ * 서버가 그린 캐시 seed를 뒤에서 갱신하는 동안 "한눈에 보기" 카드가 알리는 한 줄.
+ * - `receiving`: 조용한 요청이 오래 걸린다 — 새 분석을 만드는 중으로 본다("최신 분석을 받는 중이에요").
+ * - `replaced`: 방금 새로 만든 분석으로 seed를 바꿨다("방금 새로 분석했어요", 한 번).
+ */
+export type SeedRefreshNotice = 'receiving' | 'replaced';

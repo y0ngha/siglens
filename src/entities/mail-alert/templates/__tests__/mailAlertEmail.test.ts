@@ -841,7 +841,9 @@ describe('가격대 알림 섹션', () => {
         );
 
         expect(entry).toContain('기준: 11월 20일 AI 분석의 진입 구간');
-        expect(invalidation).toContain('기준: 11월 20일 AI 분석의 무효화 기준');
+        expect(invalidation).toContain(
+            '기준: 11월 20일 AI 분석에서 흐름이 깨지는 가격'
+        );
     });
 
     it('직접 말한 가격은 그 사실을 기준 줄에 적고, 분석 시각이 없는 분석 기준 알림은 날짜를 지어내지 않고 줄을 뺀다', () => {
@@ -1197,10 +1199,12 @@ describe('담은 종목에서 달라진 점 섹션', () => {
         expect(text).toContain('$175.00 위에서 마감했어요.');
         expect(text).toContain('$175.00 아래에서 마감했어요.');
         expect(text).toContain(
-            '11월 24일에 무효화 기준 $165.00 이하에서 마감했어요. (종가 $164.00)'
+            '11월 24일에 흐름이 깨지는 가격 $165.00 이하에서 마감했어요. (종가 $164.00)'
         );
         expect(text).toContain('기준: 11월 20일 AI 분석의 진입 구간');
-        expect(text).toContain('기준: 11월 20일 AI 분석의 무효화 기준');
+        expect(text).toContain(
+            '기준: 11월 20일 AI 분석에서 흐름이 깨지는 가격'
+        );
     });
 
     it('분석 날짜는 한국 날짜다(UTC로는 전날 저녁인 시각)', () => {
@@ -1213,7 +1217,9 @@ describe('담은 종목에서 달라진 점 섹션', () => {
             }),
         ]).text;
 
-        expect(text).toContain('기준: 11월 20일 AI 분석의 무효화 기준');
+        expect(text).toContain(
+            '기준: 11월 20일 AI 분석에서 흐름이 깨지는 가격'
+        );
     });
 
     it('한국 종목의 가격은 원화로 소수점 없이 쓴다', () => {

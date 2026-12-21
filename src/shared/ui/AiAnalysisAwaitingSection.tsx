@@ -13,6 +13,11 @@ export interface AiAnalysisAwaitingSectionProps {
     idPrefix: string;
     /** "AI 분석 시작" — 보통 `useAiAutoRunAllowed().grant`. */
     onStart: () => void;
+    /**
+     * 시작할 수 없는 이유. 주면 버튼을 끄고 설명 줄 자리에 이 이유를 보인다(종합 탭이 뉴스 분석을 기다리는 동안).
+     * 같은 줄을 바꿔 쓰므로 버튼이 켜져도 높이가 바뀌지 않는다. 생략하면 버튼은 늘 켜져 있다.
+     */
+    disabledReason?: string | null;
     className?: string;
 }
 
@@ -28,10 +33,12 @@ export function AiAnalysisAwaitingSection({
     heading,
     idPrefix,
     onStart,
+    disabledReason = null,
     className,
 }: AiAnalysisAwaitingSectionProps) {
     const t = useTranslations('shared.ui');
     const headingId = `${idPrefix}-awaiting-heading`;
+    const isDisabled = disabledReason !== null;
 
     return (
         <section
@@ -50,6 +57,7 @@ export function AiAnalysisAwaitingSection({
                 <button
                     type="button"
                     onClick={onStart}
+                    disabled={isDisabled}
                     className={cn(
                         BUTTON_PRIMARY,
                         'min-h-11 shrink-0 px-4 text-sm whitespace-nowrap'
@@ -58,8 +66,10 @@ export function AiAnalysisAwaitingSection({
                     {t('AiAnalysisAwaitingSection.05d860')}
                 </button>
             </div>
-            <p className="mt-2 text-sm text-secondary-400">
-                {t('AiAnalysisAwaitingSection.3e7fd8')}
+            {/* 이유 줄과 설명 줄이 같은 자리를 번갈아 쓴다. 바뀌는 글이 읽히도록 알림 영역이다 — 이유를 주지 않는 화면은
+                글이 바뀌지 않아 읽히는 것이 없다. */}
+            <p className="mt-2 text-sm text-secondary-400" aria-live="polite">
+                {disabledReason ?? t('AiAnalysisAwaitingSection.3e7fd8')}
             </p>
         </section>
     );

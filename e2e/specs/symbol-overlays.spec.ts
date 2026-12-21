@@ -107,10 +107,10 @@ test.describe('@webkit symbol overlays: 모바일', () => {
             '[data-vaul-drawer] [data-analysis-conclusion]'
         );
         await expect(sheetCard).toBeAttached();
-        // 세 행은 픽스처 추세가 약세가 아니라는 전제다 — 약세면 무효화 기준 행이 빠져 두 행이 된다.
+        // 세 행은 픽스처 추세가 약세가 아니라는 전제다 — 약세면 흐름이 깨지는 가격 행이 빠져 두 행이 된다.
         await expect(sheetCard.locator('dl > div')).toHaveCount(3);
         await expect(sheetCard.locator('h2')).toHaveText('한눈에 보기');
-        // 목적: PEEK 띠에 요약 바(추세·저항·지지 + "분석 전체 보기")가 뷰포트 안에 보인다.
+        // 목적: PEEK 띠에 "분석 전체 보기" 버튼이 뷰포트 안에 보인다(추세와 가격은 차트 위 본문의 판정 띠가 보인다).
         // vaul의 열림 애니메이션이 끝나기 전(약 1초)에는 시트가 아직 움직이므로 한 번 읽지 않고
         // 값이 맞을 때까지 다시 읽는다.
         const peekBar = page.locator('[data-vaul-drawer] [data-analysis-peek]');

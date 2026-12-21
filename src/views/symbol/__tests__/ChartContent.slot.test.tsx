@@ -142,6 +142,9 @@ function analysisReturn(analysis: AnalysisResponse): UseAnalysisResult {
         meter: null,
         isAwaitingInteraction: false,
         isInstantResponse: false,
+        isSeedRefreshing: false,
+        isSeedRequestInFlight: false,
+        seedReplacedAt: null,
         syncReanalyzeCooldown: vi.fn(),
         plain: null,
     };
@@ -276,12 +279,17 @@ describe('ChartContent 슬롯 규칙', () => {
             );
         };
 
-        it('슬롯이 없으면 StockChart 헤더 칸에 아무것도 넣지 않는다', () => {
+        // 차트 제목 줄에는 일봉에서 낸 현재가·전일 대비가 늘 먼저 놓이고, 호출부 슬롯(시간외 시세)은 그 뒤에 붙는다.
+        it('슬롯이 없으면 StockChart 헤더 칸에는 일봉 시세 줄만 넣는다', () => {
             renderWithSlot(undefined);
 
-            expect(
-                screen.getByTestId('stock-chart-stub')
-            ).toBeEmptyDOMElement();
+            const host = screen.getByTestId('stock-chart-stub');
+            const quote = host.querySelector('[data-chart-quote]');
+            expect(quote).not.toBeNull();
+            // 마지막 두 봉(100 → 110)의 종가와 전일 대비 +10%.
+            expect(quote).toHaveTextContent('$110.00');
+            expect(quote).toHaveTextContent('+10.00%');
+            expect(host.textContent).toBe(quote?.textContent);
             expect(screen.queryByTestId('corner-slot')).toBeNull();
         });
 

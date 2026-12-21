@@ -242,7 +242,7 @@ describe('SinceEarlierCard', () => {
             ]);
             expect(
                 await screen.findByText(
-                    '그 분석의 무효화 기준 $90.00 이하에서 마감했어요 (11월 25일)'
+                    '그 분석에서 흐름이 깨지는 가격 $90.00 이하에서 마감했어요 (11월 25일)'
                 )
             ).toBeInTheDocument();
             expect(
@@ -267,7 +267,7 @@ describe('SinceEarlierCard', () => {
             ]);
             expect(
                 await screen.findByText(
-                    '그 분석의 무효화 기준 $126.98 이하에서 마감했다가 (11월 20일, 종가 $125.53) 지금은 다시 위에 있어요'
+                    '그 분석에서 흐름이 깨지는 가격 $126.98 이하에서 마감했다가 (11월 20일, 종가 $125.53) 지금은 다시 위에 있어요'
                 )
             ).toBeInTheDocument();
         });

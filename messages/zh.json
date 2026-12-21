@@ -137,7 +137,7 @@
                 },
                 "priceAlertAbove": "{symbol}的收盘价达到或高于 {level} 时，我们会通过邮件通知您。",
                 "priceAlertBasisEntry": "价位来自 {date} AI 分析的进场区间。",
-                "priceAlertBasisInvalidation": "价位来自 {date} AI 分析的失效标准。",
+                "priceAlertBasisInvalidation": "{date} AI 分析中的趋势失效价。",
                 "priceAlertBasisPrice": "价格是在对话中指定的。",
                 "priceAlertBelow": "{symbol}的收盘价达到或低于 {level} 时，我们会通过邮件通知您。",
                 "priceAlertCreated": "创建于 {date}，当时价格 {price}",
@@ -239,11 +239,11 @@
             "jsonLd": {
                 "faq": {
                     "q0": {
-                        "answer": "{v0}是一项网页服务，整理并展示美股、韩股（KOSPI、KOSDAQ）和加密货币图表上值得关注的支撑位与阻力位，以及判断当前走势失效的价格标准。美股只需输入代码，即可分别看到图表（技术指标与K线形态）、财报与估值、财务报表、近期新闻走向、期权市场数据、议员交易披露，以及短期买入情绪（恐惧与贪婪指数），并给出把这些整合起来的综合分析。对于 KOSPI、KOSDAQ 的韩国上市标的，提供图表、财报、财务报表、新闻、恐惧与贪婪指数与综合分析（韩国没有议员交易披露制度与个股期权市场，故略去这两项）。对于比特币、以太坊等加密货币，提供图表、新闻、恐惧与贪婪指数与综合分析。无需注册即可使用。",
+                        "answer": "{v0} 是一个网页服务，为您总结并展示美股、韩股（KOSPI、KOSDAQ）及加密货币图表中应关注的支撑位、阻力位以及趋势失效价。输入美股的代码即可查看图表（技术指标与K线形态）、财报与估值、财务报表、近期新闻动态、期权市场数据、官员交易披露以及短期买入情绪（恐惧与贪婪指数），并提供将这些综合在一起的综合分析。对于KOSPI、KOSDAQ等韩国上市股票，可以查看图表、财报、财务报表、新闻、恐惧与贪婪指数和综合分析（由于韩国没有官员交易披露制度和个股期权市场，因此缺少这两部分）。对于比特币、以太坊等加密货币，可以查看图表、新闻、恐惧与贪婪指数和综合分析。无需注册即可直接使用。",
                         "question": "{v0}是什么服务？"
                     },
                     "q10": {
-                        "answer": "基础分析无需注册即可免费使用。支撑位、阻力位和失效标准等详细价格，非会员每天可查看 {v3} 个标的，成为会员后可在所有标的上查看。会员还可以使用更强的AI模型和推理选项。",
+                        "answer": "基础分析无需注册即可免费使用。支撑位、阻力位和趋势失效价等详细价格，非会员每天可查看 {v3} 个标的，成为会员后可在所有标的上查看。会员还可以使用更强的AI模型和推理选项。",
                         "question": "使用该服务需要付费吗？"
                     },
                     "q11": {
@@ -280,7 +280,7 @@
                 "historyTitle": "过往记录",
                 "invalidationBody": "每次分析都会写明判断失效的价格。未注册用户每天最多也可以查看 {count} 只标的。",
                 "invalidationLink": "查看指南",
-                "invalidationTitle": "失效标准",
+                "invalidationTitle": "趋势失效价",
                 "levelsBody": "结合辅助指标与图表形态，挑出当下值得关注的支撑位和阻力位。",
                 "levelsLink": "查看分析方法",
                 "levelsTitle": "支撑位与阻力位"
@@ -899,7 +899,7 @@
                 "changePlanAbove": "{v0}收盘于进场区间 {v1}~{v2} 之上。（收盘价 {v3}）",
                 "changePlanBelow": "{v0}收盘于进场区间 {v1}~{v2} 之下。（收盘价 {v3}）",
                 "changePlanInZone": "{v0}收盘于进场区间 {v1}~{v2} 之内。（收盘价 {v3}）",
-                "changePlanStopped": "{v0}收盘于失效标准 {v1} 或以下。（收盘价 {v2}）",
+                "changePlanStopped": "在 {v0} 收盘跌破了趋势失效价 {v1}。（收盘价 {v2}）",
                 "changeResistanceDown": "{v0}收盘于阻力位 {v1} 之下。（收盘价 {v2}）",
                 "changeResistanceUp": "{v0}收盘于阻力位 {v1} 或以上。（收盘价 {v2}）",
                 "changeSupportDown": "{v0}收盘于支撑位 {v1} 或以下。（收盘价 {v2}）",
@@ -945,7 +945,7 @@
                 "marketWrapTableOnly": "今天只附上表格。",
                 "moreRows": "另有{v0}只个股",
                 "priceAlertBasisEntry": "依据：{v0} AI 分析的进场区间",
-                "priceAlertBasisInvalidation": "依据：{v0} AI 分析的失效标准",
+                "priceAlertBasisInvalidation": "依据：{v0} AI 分析中的趋势失效价",
                 "priceAlertBasisPrice": "依据：对话中指定的价格",
                 "priceAlertCloseAbove": "{v0}在{v1}的收盘价已达到或高于提醒价格 {v3}。（收盘价 {v2}）",
                 "priceAlertCloseBelow": "{v0}在{v1}的收盘价已达到或低于提醒价格 {v3}。（收盘价 {v2}）",
@@ -1693,7 +1693,7 @@
             "starToastAction": "通过邮件接收",
             "categoryTrend": "趋势发生变化时",
             "categoryLevel": "价格突破支撑位或阻力位时",
-            "categoryPlan": "价格触及入场区间或失效价位时",
+            "categoryPlan": "当触及买入区间或趋势失效价时",
             "categoryBullish": "出现买入信号时",
             "categoryBearish": "出现卖出信号时",
             "hintBullish": "金叉、52周新高、RSI超卖",
@@ -2481,7 +2481,7 @@
                 "title": "重置密码"
             },
             "root": {
-                "description": "整理美股、韩股与加密货币图表上值得关注的支撑位与阻力位，以及判断走势失效的价格标准。新闻、财报与恐惧与贪婪指数也在同一屏查看。",
+                "description": "总结美股、韩股及加密货币图表中应关注的支撑位、阻力位以及趋势失效价。在同一页面查看新闻、财报与恐惧与贪婪指数。",
                 "headline": "梳理美股、韩股与加密货币价位的 AI 图表分析",
                 "ogImageAlt": "{v0}：图表、基本面、新闻、期权、恐惧与贪婪指数与综合分析",
                 "title": "{v0}：美股、韩股与加密货币 AI 分析"
@@ -3567,6 +3567,9 @@
             "chartPageHeading": {
                 "heading": "<name>{v0}</name> <nowrap>图表分析</nowrap>"
             },
+            "chartQuote": {
+                "srLabel": "当前价 {price}，较昨日变动 {change}"
+            },
             "fearGreedFacts": {
                 "anchorPoint": "{v0} {v1} 分（{v2}）",
                 "clauseDownFinal": "较{v0}低 {v1} 分",
@@ -4494,8 +4497,8 @@
                 "entryAnchor": "值得关注的区间是{v0}。",
                 "entryZone": "- 参考入场区间：{v0}",
                 "evidenceHeading": "技术依据：",
-                "invalidation": "- 失效标准：{v0}",
-                "invalidationNote": "关键失效标准是{v0}。",
+                "invalidation": "- 趋势失效价：{v0}",
+                "invalidationNote": "趋势失效价为 {v0}。",
                 "keyLevelsHeading": "关键价位：",
                 "levelConvergence": "，{v0}项依据收敛",
                 "levelsResistance": "- 阻力：{v0}",
@@ -4795,12 +4798,15 @@
                 "label": "查看含义"
             },
             "conclusion": {
+                "refreshed": "刚刚已重新分析",
+                "refreshing": "正在获取最新分析",
+                "stripEmpty": "暂无该股票的AI分析",
                 "title": "一览",
                 "resistance": "阻力位",
                 "support": "支撑位",
-                "invalidation": "失效标准",
-                "invalidationHelpLabel": "关于失效标准",
-                "invalidationHelp": "AI 买入计划的止损标准。价格跌破这里，就视为计划失效。",
+                "invalidation": "趋势失效价",
+                "invalidationHelpLabel": "趋势失效价说明",
+                "invalidationHelp": "被认为 AI 买入计划失效的价格。若收盘价跌破此价格，则需重新评估计划。",
                 "locked": "会员专享",
                 "none": "无",
                 "planVoid": "已跌破",
@@ -4847,9 +4853,7 @@
                 "entry": "看看过往分析准不准"
             },
             "peekBar": {
-                "open": "查看完整分析",
-                "resistance": "阻力",
-                "support": "支撑"
+                "open": "查看完整分析"
             }
         },
         "backtesting": {
@@ -5893,8 +5897,8 @@
                 "tickerListLabel": "{v0}标的列表"
             },
             "HeroIllustration": {
-                "alt": "K线图上标出支撑区间、阻力位和虚线失效标准的插图",
-                "invalidation": "失效标准",
+                "alt": "在K烛图上绘制支撑区间、阻力位以及用虚线表示的趋势失效价的插图",
+                "invalidation": "趋势失效价",
                 "resistance": "阻力位",
                 "support": "支撑区间"
             },
@@ -7086,11 +7090,8 @@
                 "99a89d": "综合摘要"
             },
             "OverallTriggerCta": {
-                "51480a": "获取综合分析",
                 "5f4a34": "新闻分析完成后即可获取。",
-                "8b7ae7": "AI 综合分析",
-                "ff9889": "新闻分析中…",
-                "waitHint": "大约需要 {v0} 秒。"
+                "8b7ae7": "AI 综合分析"
             },
             "ReanalyzeButton": {
                 "1d02c7": "重新分析",
@@ -7111,11 +7112,6 @@
                 "6d957a": "技术分析项目"
             },
             "axisFailed": "（{v0} 分析失败）",
-            "ctaSubtitle": {
-                "crypto": "获取整合图表、新闻和市场情绪的 AI 结论。",
-                "equity": "获取整合图表、期权、基本面、新闻和市场情绪的 AI 结论。",
-                "equityNoOptions": "获取整合图表、基本面、新闻和市场情绪的 AI 结论。"
-            },
             "loading": {
                 "checking": "正在查找已保存的综合分析。",
                 "generating": "正在生成综合分析，大约需要 {v0} 秒。"
@@ -7344,7 +7340,7 @@
                 "above": "{name}的收盘价等于或高于{level}时，会通过邮件通知您。",
                 "alreadyMet": "在此期间价格已到达该条件，因此未创建提醒。",
                 "basisEntry": "该区间是{date} AI 分析的入场区间。",
-                "basisInvalidation": "该价位是{date} AI 分析的失效标准。",
+                "basisInvalidation": "{date} AI 分析中的趋势失效价。",
                 "basisPrice": "该价格来自本次对话。",
                 "below": "{name}的收盘价等于或低于{level}时，会通过邮件通知您。",
                 "create": "创建提醒",
@@ -7449,8 +7445,8 @@
                 "planInZone": "收盘位于该分析的入场区间 {low}~{high} 内（{date}）",
                 "planAbove": "收盘高于该分析的入场区间 {low}~{high}（{date}）",
                 "planBelow": "收盘低于该分析的入场区间 {low}~{high}（{date}）",
-                "planStopped": "收盘在该分析的失效标准 {stop} 或以下（{date}）",
-                "planStopRecovered": "收盘在该分析的失效标准 {stop} 或以下（{date}，收盘价 {close}），目前已重新回到其上方",
+                "planStopped": "在该分析的趋势失效价 {stop} 以下收盘（{date}）",
+                "planStopRecovered": "曾在该分析的趋势失效价 {stop} 以下收盘（{date}，收盘价 {close}），目前已回升至其上方",
                 "planNoSetup": "按{date}收盘价，该分析的入场计划已不再成立",
                 "partialTrend": "数据不足，无法比较趋势",
                 "partialDays": "有 {count} 个交易日无法确认信号或收盘价",
