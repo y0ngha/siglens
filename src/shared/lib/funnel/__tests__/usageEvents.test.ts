@@ -42,8 +42,8 @@ describe('isUsageEventsEffective', () => {
 });
 
 describe('isEventRecordable', () => {
-    const before = Date.parse('2026-12-22T14:59:59.999Z');
-    const at = Date.parse('2026-12-22T15:00:00.000Z');
+    const before = EFFECTIVE - 1;
+    const at = EFFECTIVE;
 
     it('v19 이용 행태 이벤트는 시행 시각부터만 기록할 수 있다', () => {
         expect(isEventRecordable('analysis_seen', before)).toBe(false);
