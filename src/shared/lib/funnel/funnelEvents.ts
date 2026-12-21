@@ -84,6 +84,7 @@ export type MeterState = (typeof METER_STATES)[number];
  * - `chart_overall`: 차트 분석 끝의 "종합 분석 보기"(`ChartAnalysisNextActions`)
  * - `symbol_ai`: 종목 화면의 시그렌즈 AI 링크(떠 있는 `AskAiFab`, 차트 분석 끝의 인라인 링크)
  * - `strip_chart`: 종목의 다른 탭 제목 아래 차트 분석 결론 띠의 "차트 분석 보기"(`ChartConclusionStrip`)
+ * - `chip_ai`: 차트 분석 끝의 질문 칩 세 개(`AskAiQuestionChips`). 누르면 시그렌즈 AI가 그 질문을 바로 보낸다
  */
 export const FUNNEL_PATHS = [
     'guide_symbol',
@@ -91,6 +92,7 @@ export const FUNNEL_PATHS = [
     'chart_overall',
     'symbol_ai',
     'strip_chart',
+    'chip_ai',
 ] as const;
 export type FunnelPath = (typeof FUNNEL_PATHS)[number];
 

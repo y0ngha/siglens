@@ -1630,6 +1630,11 @@
             "cardMarketWrap": "昨夜の米国市場の終値まとめを毎朝メールでお届けします",
             "cardSignalHub": "新しく検出された{hubName}の銘柄を取引終了後にメールで受け取れます",
             "changeEmail": "メールアドレスを変更",
+            "chartAlertCta": "この価格帯のアラートを受け取る",
+            "chartAlertInvalidation": "トレンドが崩れる価格 {price} を下回って引けた場合",
+            "chartAlertResistance": "レジスタンスライン {price} を上回って引けた場合",
+            "chartAlertSupport": "サポートライン {price} を下回って引けた場合",
+            "chartAlertTitle": "どの価格帯でお知らせしますか？",
             "close": "閉じる",
             "codeLabel": "認証コード",
             "codePrompt": "{email}に送った{length}桁のコードを入力してください",
@@ -4800,6 +4805,7 @@
             "conclusion": {
                 "refreshed": "たった今分析を更新しました",
                 "refreshing": "最新の分析を取得中です",
+                "sinceLastTitle": "前回の分析（{date}）以降の変更点",
                 "stripEmpty": "まだこの銘柄のAI分析はありません",
                 "title": "ひと目で確認",
                 "resistance": "レジスタンスライン",
@@ -5222,7 +5228,11 @@
                 "flows": "{name}の最近の需給の流れを教えて",
                 "options": "{name}のオプション市場の雰囲気を教えて",
                 "fearGreed": "{name}の恐怖強欲指数が今どんな状態か教えて"
-            }
+            },
+            "chipGroupLabel": "続けて質問する",
+            "chipNews": "{name}の最近のニュースが現在のトレンドに影響を与えた？",
+            "chipPeers": "{name}と類似銘柄の最近のトレンドを比較して",
+            "chipSupportBreak": "{name}のサポートラインを割った場合、次の価格帯はどこですか？"
         },
         "congress": {
             "CongressTradesEmpty": {

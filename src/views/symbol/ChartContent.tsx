@@ -63,6 +63,8 @@ import {
     ConclusionStrip,
     type ConclusionStripStatus,
 } from '@/widgets/analysis/sections/ConclusionStrip';
+import { buildConclusionModel } from '@/widgets/analysis/utils/conclusionModel';
+import { resolveLockedSections } from '@/widgets/analysis/utils/lockedSections';
 import { ChartSkeleton } from '@/widgets/chart/ChartSkeleton';
 import { STORAGE_KEYS } from '@/widgets/chart/constants';
 import { useChartSync } from '@/widgets/chart/hooks/useChartSync';
@@ -78,9 +80,14 @@ import { PANEL_MIN_WIDTH, usePanelResize } from './hooks/usePanelResize';
 import { useSeedRefreshNotice } from './hooks/useSeedRefreshNotice';
 import { useSymbolPageContext } from './SymbolPageContext';
 import { TechnicalFactsSummary } from './TechnicalFactsSummary';
+import { ChartAlertLevelsProvider } from './ui/chart/ChartAlertLevelsContext';
 import { ChartQuoteLine } from './ui/chart/ChartQuoteLine';
 import type { AnalysisStatus } from './utils/analysisStatus';
 import { getAnalysisStatus } from './utils/analysisStatus';
+import {
+    chartAlertLevelsOf,
+    chartAlertPricesOf,
+} from './utils/chartAlertLevels';
 import { shouldRefetchBarsSeed } from './utils/shouldRefetchBarsSeed';
 
 const StockChart = dynamic(
@@ -591,6 +598,22 @@ export function ChartContent({
         assumeWhilePending: isGuestTier,
     });
 
+    // "이 가격대 알림 받기"가 고르게 할 가격대 — 카드가 가격으로 보여 주는 줄만이다(가려진 값은 목록에 없다).
+    // 카드와 같은 모델로 정하고, 결과가 있고 잠긴 줄이 자리표시가 아닐 때만 낸다.
+    const { resistance, support, invalidation } = chartAlertPricesOf(
+        hasNarrativeForNotice && !isConclusionPending && !isSeedRefreshing
+            ? buildConclusionModel({
+                  analysis,
+                  keyLevels: clusteredKeyLevels,
+                  locked: resolveLockedSections(lockedInfoDepth),
+              })
+            : null
+    );
+    const alertLevels = useMemo(
+        () => chartAlertLevelsOf({ resistance, support, invalidation }),
+        [resistance, support, invalidation]
+    );
+
     const analysisContent = useMemo(() => {
         const hasNarrative = hasNarrativeForNotice;
         const isGuest = isGuestTier;
@@ -605,7 +628,7 @@ export function ChartContent({
             );
         };
 
-        return !hasNarrative ? (
+        const content = !hasNarrative ? (
             <div className="flex flex-col gap-3">
                 {/* 첫 분석이 도착하기 전에도 카드 자리를 먼저 잡는다(`pending`) — 결과가 오면 같은 높이
                     그대로 값만 채워져 아래 내용이 밀리지 않는다. 입력을 기다리는 중이거나 오류일 때는
@@ -662,6 +685,7 @@ export function ChartContent({
                     reserveLockedNotice={isGuest}
                     lockedPending={isSeedRefreshing}
                     refreshNotice={refreshNotice}
+                    timeframe={timeframe}
                 />
                 <AnalysisPanel
                     showCopyReport={false}
@@ -712,7 +736,14 @@ export function ChartContent({
                 )}
             </div>
         );
+        // 데스크톱 패널과 모바일 시트가 같은 내용을 쓰므로 가격대를 여기서 한 번 공급한다(`ChartAlertLevelsProvider`).
+        return (
+            <ChartAlertLevelsProvider value={alertLevels}>
+                {content}
+            </ChartAlertLevelsProvider>
+        );
     }, [
+        alertLevels,
         isAnalyzing,
         symbol,
         analysis,

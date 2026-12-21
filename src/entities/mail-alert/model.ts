@@ -581,6 +581,18 @@ export type PriceAlertCreateResult =
               | 'unavailable';
       };
 
+/**
+ * 분석 카드의 "이 가격대 알림 받기" 액션의 결과. `result`는 AI 대화 카드와 같은 만들기 결과다. 코드 확인이 필요하면
+ * (`needs_code`) 서버가 서명한 제안 `token`과 이메일 인증 전 회원의 계정 주소(`accountEmail`)가 함께 와서, 같은 코드 확인
+ * 폼(`PriceAlertGuestForm`)이 이어받는다. 못 만든 이유(가격대 없음·범위 밖·시세 없음·지원하지 않는 시장 등)는 모두
+ * `unavailable`로 접는다 — 이미 충족(`already_met`)만 따로 말한다.
+ */
+export interface ChartPriceAlertOutcome {
+    readonly result: PriceAlertCreateResult;
+    readonly token: string | null;
+    readonly accountEmail: string | null;
+}
+
 /** 코드 확인과 알림 만들기를 한 번에 하는 비회원 흐름의 결과. 코드 오류는 `MailAlertConfirmState`와 같은 이름이다. */
 export type PriceAlertConfirmState =
     | { readonly status: 'idle' }

@@ -1630,6 +1630,11 @@
             "cardMarketWrap": "Get last night's US market close summary by email every morning",
             "cardSignalHub": "Get newly detected {hubName} stocks by email after the market closes",
             "changeEmail": "Change email",
+            "chartAlertCta": "Get alerts at this price range",
+            "chartAlertInvalidation": "If it closes below invalidation price {price}",
+            "chartAlertResistance": "If it closes above Resistance {price}",
+            "chartAlertSupport": "If it closes below Support {price}",
+            "chartAlertTitle": "At which price points would you like to be notified?",
             "close": "Close",
             "codeLabel": "Verification code",
             "codePrompt": "Enter the {length}-digit code we sent to {email}",
@@ -4800,6 +4805,7 @@
             "conclusion": {
                 "refreshed": "Just re-analyzed",
                 "refreshing": "Fetching the latest analysis",
+                "sinceLastTitle": "Changes since last analysis ({date})",
                 "stripEmpty": "No AI analysis for this stock yet",
                 "title": "At a glance",
                 "resistance": "Resistance",
@@ -5222,7 +5228,11 @@
                 "flows": "How has money been flowing in {name} lately?",
                 "options": "What is the options market mood on {name}?",
                 "fearGreed": "Where does the {name} Fear & Greed Index stand right now?"
-            }
+            },
+            "chipGroupLabel": "Follow-up questions",
+            "chipNews": "Did recent news for {name} impact current momentum?",
+            "chipPeers": "Compare recent performance of {name} with its peers",
+            "chipSupportBreak": "What is the next price target if Support breaks for {name}?"
         },
         "congress": {
             "CongressTradesEmpty": {

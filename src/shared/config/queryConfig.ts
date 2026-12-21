@@ -87,6 +87,15 @@ export const QUERY_KEYS = {
      */
     conversationChanges: (conversationId: string) =>
         ['conversation-changes', conversationId] as const,
+    /**
+     * 분석 카드의 "지난 분석 이후 달라진 점". 종목과 지금 분석의 생성 시각이 키다 — 새 분석이 오면 키가 바뀌어 다시 읽는다.
+     * 호출자 등급에 따라 값이 다르므로(보이는 가격대만 비교) 훅이 `gcTime: 0`으로 읽어 로그아웃·계정 전환 뒤에 남지 않게 한다.
+     */
+    changesSinceLastAnalysis: (symbol: string, analyzedAt: string) =>
+        ['changes-since-last-analysis', upper(symbol), analyzedAt] as const,
+    /** 분석 카드 "이 가격대 알림 받기" 패널의 옵션(서버가 고른 종류·가격). */
+    chartPriceAlertOptions: (symbol: string) =>
+        ['chart-price-alert-options', upper(symbol)] as const,
     tickerSearch: (query: string) => ['ticker-search', query] as const,
     assetInfo: (symbol: string) => ['asset-info', upper(symbol)] as const,
     /**

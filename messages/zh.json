@@ -1630,6 +1630,11 @@
             "cardMarketWrap": "每天早晨通过邮件发送昨夜美股收盘摘要",
             "cardSignalHub": "收盘后通过邮件接收新出现的{hubName}个股",
             "changeEmail": "更换邮箱",
+            "chartAlertCta": "接收此价格区间提醒",
+            "chartAlertInvalidation": "若收盘价跌破走势失效价 {price}",
+            "chartAlertResistance": "若收盘价突破阻力位 {price}",
+            "chartAlertSupport": "若收盘价跌破支撑位 {price}",
+            "chartAlertTitle": "您希望在哪个价格区间收到提醒？",
             "close": "关闭",
             "codeLabel": "验证码",
             "codePrompt": "请输入发送到{email}的{length}位验证码",
@@ -4800,6 +4805,7 @@
             "conclusion": {
                 "refreshed": "刚刚已重新分析",
                 "refreshing": "正在获取最新分析",
+                "sinceLastTitle": "自上次分析（{date}）以来的变化",
                 "stripEmpty": "暂无该股票的AI分析",
                 "title": "一览",
                 "resistance": "阻力位",
@@ -5222,7 +5228,11 @@
                 "flows": "说说{name}近期的资金流向",
                 "options": "说说{name}期权市场的氛围",
                 "fearGreed": "说说{name}恐惧与贪婪指数现在处于什么状态"
-            }
+            },
+            "chipGroupLabel": "继续追问",
+            "chipNews": "{name}的近期新闻对当前走势有影响吗？",
+            "chipPeers": "请对比{name}与同类股票的近期走势",
+            "chipSupportBreak": "{name}如果跌破支撑位，下一个价格目标在哪里？"
         },
         "congress": {
             "CongressTradesEmpty": {

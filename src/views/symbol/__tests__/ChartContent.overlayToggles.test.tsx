@@ -126,6 +126,10 @@ vi.mock('../hooks/useAnalysisDisplay', () => ({
         handleProgressFinished: vi.fn(),
     }),
 }));
+// 결론 카드 맨 아래 "지난 분석 이후" 줄의 질의 — 이 테스트는 작도 배선만 본다.
+vi.mock('@/widgets/analysis/hooks/useChangesSinceLastAnalysis', () => ({
+    useChangesSinceLastAnalysis: () => null,
+}));
 vi.mock('@/widgets/analysis/hooks/useAnalysisProgress', () => ({
     useAnalysisProgress: () => ({ phaseIndex: 0, tipIndex: 0 }),
 }));

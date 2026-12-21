@@ -3,7 +3,7 @@ import {
     formatChangeSinceThen,
     formatMarketPrice,
     formatTradingDate,
-} from '@/widgets/agent-chat/utils/sinceEarlierFormat';
+} from '../lib/sinceEarlierFormat';
 
 const NOW = new Date('2026-11-26T03:00:00Z');
 

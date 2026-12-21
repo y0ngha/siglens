@@ -173,6 +173,13 @@ export interface FindLatestShareableInput {
     locale?: Locale;
 }
 
+/** `findLatestBefore` 입력. 일봉 기술 분석만 읽는다. */
+export interface FindLatestBeforeInput {
+    symbol: string;
+    /** 이 시각보다 앞서 만들어진 행만(그 시각 행은 제외). */
+    before: Date;
+}
+
 /** `findShareableAt` 입력. */
 export interface FindShareableAtInput {
     symbol: string;
@@ -521,6 +528,51 @@ export class DrizzleAnalysisHistoryRepository {
             return new Map();
         }
         return found;
+    }
+
+    /**
+     * `before`보다 **엄격히 앞서** 만들어진 가장 최근의 공유 가능한(맞춤이 아닌) 일봉 기술 분석 한 행. 분석 화면의
+     * "지난 분석 이후 달라진 점"이 비교 기준으로 쓴다. 호출자가 지금 분석 세션의 마감 시각을 `before`로 넘기므로,
+     * 같은 세션에 여러 번 만든 분석은 기준이 되지 않고 앞선 세션의 마지막 분석만 남는다.
+     *
+     * `findLatestShareable`과 같은 이유로 `personalized = false`만 읽는다(한 사람의 보유 맞춤 분석을 다른 사람에게
+     * 보이지 않는다). best-effort: 읽지 못하면 로그를 남기고 `null`이다 — 호출자는 "비교할 분석 없음"으로 다룬다.
+     */
+    async findLatestBefore(
+        input: FindLatestBeforeInput
+    ): Promise<ShareableAnalysisRow | null> {
+        try {
+            const rows = await withRetry(
+                () =>
+                    this.db
+                        .select({
+                            symbol: analysisHistory.symbol,
+                            generatedAt: analysisHistory.generatedAt,
+                            tier: analysisHistory.tier,
+                            result: analysisHistory.result,
+                        })
+                        .from(analysisHistory)
+                        .where(
+                            and(
+                                eq(analysisHistory.symbol, input.symbol),
+                                eq(analysisHistory.timeframe, '1Day'),
+                                eq(analysisHistory.tab, 'technical'),
+                                eq(analysisHistory.personalized, false),
+                                lt(analysisHistory.generatedAt, input.before)
+                            )
+                        )
+                        .orderBy(desc(analysisHistory.generatedAt))
+                        .limit(1),
+                DB_TRANSIENT_RETRY
+            );
+            return rows[0] ?? null;
+        } catch (err) {
+            console.error(
+                '[analysisHistoryRepository] findLatestBefore failed:',
+                redactDbErrorForLog(err)
+            );
+            return null;
+        }
     }
 
     /**

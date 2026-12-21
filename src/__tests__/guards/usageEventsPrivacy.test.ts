@@ -141,6 +141,7 @@ describe('분석 결과 노출·화면 이동 클릭 ↔ 개인정보처리방�
             'chart_overall',
             'symbol_ai',
             'strip_chart',
+            'chip_ai',
         ]);
         for (const path of FUNNEL_PATHS)
             expect(

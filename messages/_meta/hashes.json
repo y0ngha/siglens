@@ -5645,5 +5645,15 @@
     "views.symbol.chartQuote.srLabel": "02c2d8ed2a4e",
     "widgets.analysis.conclusion.refreshed": "a529a2e0ca2f",
     "widgets.analysis.conclusion.refreshing": "e316c63861e3",
-    "widgets.analysis.conclusion.stripEmpty": "0cc23b455eab"
+    "widgets.analysis.conclusion.stripEmpty": "0cc23b455eab",
+    "features.mail-alert.chartAlertCta": "93f3de801c84",
+    "features.mail-alert.chartAlertInvalidation": "c167389ae795",
+    "features.mail-alert.chartAlertResistance": "b044f60c4ab1",
+    "features.mail-alert.chartAlertSupport": "9515557fc82b",
+    "features.mail-alert.chartAlertTitle": "2a49d3e843fb",
+    "widgets.analysis.conclusion.sinceLastTitle": "0f11957a0fea",
+    "widgets.ask-ai-fab.chipGroupLabel": "f8b1936b12ed",
+    "widgets.ask-ai-fab.chipNews": "97e60b599f15",
+    "widgets.ask-ai-fab.chipPeers": "a5046fba84cf",
+    "widgets.ask-ai-fab.chipSupportBreak": "8d8337be4740"
 }

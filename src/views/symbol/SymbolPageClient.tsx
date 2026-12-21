@@ -8,6 +8,7 @@ import type {
 import dynamic from 'next/dynamic';
 import { Suspense, useCallback, useMemo, type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
+import { alertMarketOf } from '@/entities/mail-alert/lib/chartPriceAlert';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
 import { pickAssetName } from '@/entities/ticker/lib/ticker';
 import { useSymbolModel } from '@/features/symbol-model/model/SymbolModelContext';
@@ -25,6 +26,7 @@ import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { timeframeLabel } from '@/shared/lib/timeframeLabel';
 import { Spinner } from '@/shared/ui/Spinner';
 import { AskAiInlineLink } from '@/widgets/ask-ai-fab/ui/AskAiInlineLink';
+import { AskAiQuestionChips } from '@/widgets/ask-ai-fab/ui/AskAiQuestionChips';
 import { ChartErrorFallback } from '@/widgets/chart/ChartErrorFallback';
 import { ChartSkeleton } from '@/widgets/chart/ChartSkeleton';
 import { ExtendedHoursQuoteLine } from '@/widgets/extended-hours/ui/ExtendedHoursQuoteLine';
@@ -224,6 +226,17 @@ export function SymbolPageClient({
         )
             .find(tab => tab.key === 'overall')
             ?.hrefBuilder(symbol.toUpperCase()) ?? null;
+    // 가격대 알림은 미국·한국 주식만 걸 수 있다 — 프로필을 아직 모르거나 코인이면 버튼을 그리지 않는다.
+    const alertMarket =
+        resolvedProfile === undefined ? null : alertMarketOf(resolvedProfile);
+    const alertTarget = useMemo(
+        () =>
+            // 알림은 일봉 종가 기준이고 서버가 일봉 분석을 읽으므로 일봉에서만 둔다.
+            alertMarket === null || timeframe !== '1Day'
+                ? null
+                : { symbol: symbol.toUpperCase(), market: alertMarket },
+        [alertMarket, symbol, timeframe]
+    );
     const panelEndSlot = useMemo(
         () => (
             <ChartAnalysisNextActions
@@ -235,9 +248,16 @@ export function SymbolPageClient({
                         timeframeLabel={timeframeLabel(timeframe, locale)}
                     />
                 }
+                alert={alertTarget}
+                questionChips={
+                    <AskAiQuestionChips
+                        name={symbolAssetName}
+                        localePrefix={localePath(locale, '/')}
+                    />
+                }
             />
         ),
-        [overallHref, symbolAssetName, locale, timeframe]
+        [overallHref, symbolAssetName, locale, timeframe, alertTarget]
     );
 
     return (
