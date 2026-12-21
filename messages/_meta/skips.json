@@ -1,7 +1,13 @@
 [
     {
+        "file": "src/app/[locale]/(home)/_lib/loadHomeAnalysisSample.ts",
+        "line": 63,
+        "reason": "developer-diagnostic",
+        "text": "`[home-analysis-sample] ${symbol} peek 실패 — 다음 종목으로 넘어간다`"
+    },
+    {
         "file": "src/app/[locale]/(home)/_lib/loadHomeTodayMarket.ts",
-        "line": 84,
+        "line": 79,
         "reason": "developer-diagnostic",
         "text": "`[home-today-market] ${scope.id} 신호 조회 실패 — 비운 채로 진행한다`"
     },
@@ -520,6 +526,18 @@
         "line": 21,
         "reason": "developer-diagnostic",
         "text": "[ReanalyzeCooldown] pttl 조회 실패:"
+    },
+    {
+        "file": "src/entities/analysis/actions/peekCachedTrendsAction.ts",
+        "line": 139,
+        "reason": "developer-diagnostic",
+        "text": "`[peekCachedTrends] ${symbol} 읽기 실패 — 흐름을 비운다`"
+    },
+    {
+        "file": "src/entities/analysis/actions/peekCachedTrendsAction.ts",
+        "line": 149,
+        "reason": "developer-diagnostic",
+        "text": "[peekCachedTrends] 흐름 조회 실패:"
     },
     {
         "file": "src/entities/analysis/actions/tryAcquireReanalyzeCooldown.ts",

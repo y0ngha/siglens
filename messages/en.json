@@ -229,6 +229,10 @@
                 "365a70": "This share link has expired.",
                 "7c95d5": "The shared analysis has passed its retention period or the link does not exist. Check the latest analysis directly on {v0}."
             },
+            "analysisSample": {
+                "heading": "{v0} chart analysis",
+                "link": "View {v0} price levels"
+            },
             "error": {
                 "729779": "Temporary Error",
                 "0c767c": "Try Again",
@@ -295,11 +299,10 @@
             },
             "page": {
                 "24e60c": "Skip to Search",
-                "aiTeaser": "Ask anything about stocks & crypto",
-                "eyebrow": "Not when to buy, but which prices to watch",
-                "headline": "A price-level map for stocks and crypto",
-                "intro": "{v0, plural, =0 {We read the chart with indicators and lay out support, resistance and the price where the current read breaks.} one {We read the chart with # indicator and lay out support, resistance and the price where the current read breaks.} other {We read the chart with # indicators and lay out support, resistance and the price where the current read breaks.}}",
-                "introTail": "News, earnings and the Fear & Greed Index are on the same screen.",
+                "headline": "Enter a ticker to organize key price levels to watch",
+                "intro": "{v0, plural, =0 {Finds Support and Resistance using technical indicators, along with news, Earnings, and the Fear & Greed Index.} other {Finds Support and Resistance using {v0} technical indicators, along with news, Earnings, and the Fear & Greed Index.}}",
+                "popularAll": "View All",
+                "popularLabel": "Popular Stocks",
                 "skillsSummary": "View all {count, plural, one {# analysis technique} other {# analysis techniques}}"
             },
             "todayMarket": {
@@ -589,7 +592,7 @@
         },
         "symbols": {
             "page": {
-                "heading": "Most-viewed symbols",
+                "heading": "Popular Stocks",
                 "intro": "The symbols people look up most. If yours is not listed, type its ticker in the search box below: it is analyzed the same way.",
                 "sectionNavLabel": "Jump to asset class"
             }
@@ -1479,6 +1482,7 @@
                 "noResultsTryTickerExample": "No results. Try a ticker such as AAPL",
                 "overlayLabel": "Symbol search",
                 "placeholder": "Search name or ticker",
+                "popularAll": "View All",
                 "popularHeading": "Popular: {v0}",
                 "recentHeading": "Recent searches",
                 "resultsCount": "{v0} results",
@@ -2571,7 +2575,7 @@
             },
             "symbols": {
                 "description": "The US and Korean stocks and crypto people look up most on SIGLENS. Pick one to open its chart, fundamentals, news and overall AI analysis.",
-                "title": "Most-viewed symbols: US and Korean stocks and crypto"
+                "title": "Popular Stocks: US, Korean Stocks and Cryptocurrencies"
             },
             "terms": {
                 "description": "Read SIGLENS's Terms of Service: sign-up and usage conditions, disclaimers for AI analysis and backtesting, account and content rules, and the rights and obligations of users and the operator.",

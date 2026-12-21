@@ -1,78 +1,64 @@
 import { SymbolSearchPanel } from '@/features/ticker-search/ui/SymbolSearchPanel';
-import { aiAskUrl } from '@/shared/config/aiHost';
-import { localePath, type Locale } from '@/shared/i18n/locales';
-import { brandAiName } from '@/shared/lib/brandName';
-import { TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
-import { cn } from '@/shared/lib/cn';
-import { brandIntroName } from '@/shared/lib/seo';
-import { BetaBadge } from '@/shared/ui/BetaBadge';
+import type { Locale } from '@/shared/i18n/locales';
+import { BUTTON_CHIP, LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { brandIntroName, SYMBOLS_PATH } from '@/shared/lib/seo';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { HeroIllustration } from '@/widgets/home/HeroIllustration';
 
 /** 히어로 문구. i18n 추출기가 `page.tsx`의 `t()` 호출로 키를 수집하므로 번역은 페이지가 맡는다. */
 export interface HomeHeroCopy {
-    /** SIGLENS AI 안내 줄의 설명. */
-    readonly aiTeaser: string;
-    /** 제목 위 한 줄. 타이밍이 아니라 지켜볼 가격을 본다는 포지셔닝을 말한다(조언 어조 금지). */
-    readonly eyebrow: string;
-    /** H1 첫 구절(가격대 지도 포지셔닝, 주식과 코인 포함). 둘째 구절은 로케일 브랜드명이다. */
+    /** H1 첫 구절 — 종목 하나를 넣으면 무엇을 얻는지 한 문장으로 말한다. 둘째 구절은 로케일 브랜드명이다. */
     readonly headline: string;
-    /** 제목 아래 소개 문단의 첫 문장(보조지표 개수가 들어간 문장, 개수 0이면 숫자 없는 변형). */
+    /** 검색 아래 소개 한 문장(보조지표 개수가 들어간 문장, 개수 0이면 숫자 없는 변형). 제목을 되풀이하지 않는다. */
     readonly intro: string;
-    /** 소개 문단의 둘째 문장. `sm` 이상에서만 줄을 바꾼다. */
-    readonly introTail: string;
+    /** 인기 종목 칩 줄의 이름표. */
+    readonly popularLabel: string;
+    /** 칩 줄 끝의 `/symbols` 링크 글자. */
+    readonly popularAll: string;
 }
 
-/**
- * 소개 문단 두 문장 사이의 구분자(NBSP). 둘째 문장 앞 `<br>`은 `sm` 이상에서만 보이므로 모바일에서는
- * 이 구분자가 두 문장을 가른다. 공백만 있는 JSX 텍스트 줄에 두면 컴파일러마다 처리가 달라(SWC는
- * 남기고 esbuild는 버린다) 구분자를 명시적 문자열로 둔다 — 컴파일러의 JSX 공백 규칙과 무관하게
- * 같은 DOM이 나온다.
- */
-const INTRO_SENTENCE_JOINER = '\u00a0';
+/** 검색 아래 칩 하나. 이름은 페이지가 로케일에 맞게 찾아 넘긴다. */
+export interface HomeHeroPopularItem {
+    readonly symbol: string;
+    readonly name: string;
+}
 
 interface HomeHeroProps {
     readonly locale: Locale;
     readonly copy: HomeHeroCopy;
+    readonly popular: readonly HomeHeroPopularItem[];
 }
 
 /**
- * 홈 히어로 — 한 줄 소개, H1, 종목 검색, SIGLENS AI 안내 줄, 소개 문단, 일러스트(이 순서).
+ * 홈 히어로 — H1, 종목 검색(최근 검색 칩 포함), 인기 종목 칩, 소개 한 문장, 일러스트(이 순서).
  *
  * 홈에 온 사람이 기대하는 한 가지는 "내 종목 찾기"다. 그래서 검색이 제목 바로 아래에 오고 채움 모양의
- * "검색"을 가진 유일한 컨트롤이다. 소개 문단은 검색 뒤로 내려도 서버 HTML에 그대로 있다(크롤러용 본문 유지).
+ * "검색"을 가진 유일한 컨트롤이다. 처음 온 사람이 무엇을 칠지 몰라도 누를 것이 있게 검색 바로 아래에 인기 종목
+ * 칩을 둔다(테두리, 이동). 소개 문장은 검색 뒤로 내려도 서버 HTML에 그대로 있다(크롤러용 본문 유지).
+ * 시그렌즈 AI 입구는 헤더의 "AI에게 묻기"가 맡는다 — 히어로에 두 번째 입구를 두지 않는다.
  *
  * 서버 컴포넌트다. 문구는 이미 번역된 문자열로 받아 이 컴포넌트는 배치만 맡는다.
  */
-export function HomeHero({ locale, copy }: HomeHeroProps) {
+export function HomeHero({ locale, copy, popular }: HomeHeroProps) {
     return (
         <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
             <div className="text-center lg:text-left">
-                <p
-                    data-home-hero-guest-only=""
-                    className="mb-5 text-xs font-semibold tracking-[0.01em] text-secondary-400"
-                >
-                    {copy.eyebrow}
-                </p>
                 {/*
                     제목 크기는 뷰포트가 아니라 자기 글상자 폭을 따른다. `lg`에서 히어로가 2단으로 갈리며
                     텍스트 컬럼이 좁아지는데 `vw` 기준 clamp은 그걸 볼 수 없다. 래퍼를 컨테이너로 삼아
-                    `cqw`를 쓰면 한 규칙으로 전 구간이 맞는다. 제목 글자(Pretendard 700, `tracking-tight`)를
-                    실측한 폭은 ko 헤드라인 "주식과 코인의 가격대 지도"가 11.39em이라 한 줄에 드는 한계치가
-                    8.78cqw이고(브랜드 줄은 8.67em, 11.53cqw), 7.4cqw는 글상자 폭 288~672px 어디서나 여유를 두고
-                    헤드라인 한 줄 + 브랜드 한 줄, 곧 2줄에 든다. en 헤드라인 "A price-level map for stocks and
-                    crypto"는 15.78em(한계치 6.34cqw)이라 `lg`에서도 `text-balance`로 두 줄에 나뉘어 브랜드 줄까지
-                    3줄이 된다 — 규칙을 로케일별로 나누지 않고 이 줄 수를 받아들인다.
+                    `cqw`를 쓰면 한 규칙으로 전 구간이 맞는다.
 
-                    하한 2.1rem은 모바일(글상자 288px)에서 글자가 21px까지 떨어지는 걸 막는다 — 이 폭에서는
-                    4줄로 흐르는 게 정상이다. 상한 3.25rem은 글상자 최대치(`max-w-2xl` 672px)에서 도달하지
-                    않는 안전장치다.
+                    제목은 한 문장("종목 하나를 넣으면 지켜볼 가격대를 정리해 드려요", 24자)이라 예전 명사구
+                    제목보다 두 배쯤 길다. 같은 크기로 두면 모바일 첫 화면을 제목이 다 쓰므로 크기를 한 단계 낮췄다:
+                    `lg` 글상자(약 620px)에서 6cqw는 37px쯤이라 문장이 `text-balance`로 두 줄, 브랜드 줄까지 세 줄이다.
+                    하한 1.75rem은 모바일(글상자 약 358px)에서 문장 두세 줄 + 브랜드 한 줄에 든다. 상한 2.75rem은
+                    글상자 최대치(`max-w-2xl` 672px)에서 도달하지 않는 안전장치다. 로케일마다 규칙을 나누지 않는다.
 
-                    두 구절은 모든 폭에서 줄을 나눈다 — 모바일에서 붙으면 "분석 서비스 시그렌즈"가 한
-                    덩어리로 읽힌다. 둘째 구절은 브랜드명(`brandIntroName`)이다 — H1에 한글 표기가 들어가야
-                    "시그렌즈" 검색이 홈으로 온다.
+                    두 구절은 모든 폭에서 줄을 나눈다. 둘째 구절은 브랜드명(`brandIntroName`)이다 — H1에 한글
+                    표기가 들어가야 "시그렌즈" 검색이 홈으로 온다.
                 */}
                 <div className="@container mx-auto max-w-sm sm:max-w-2xl lg:mx-0">
-                    <h1 className="text-[clamp(2.1rem,7.4cqw,3.25rem)] leading-[1.12] font-bold tracking-tight text-balance text-secondary-50">
+                    <h1 className="text-[clamp(1.75rem,6cqw,2.75rem)] leading-[1.2] font-bold tracking-tight text-balance text-secondary-50">
                         {copy.headline}{' '}
                         <span className="block text-primary-300">
                             {brandIntroName(locale)}
@@ -81,9 +67,12 @@ export function HomeHero({ locale, copy }: HomeHeroProps) {
                 </div>
                 {/* 홈 건너뛰기 링크(`page.tsx`의 `#search`)의 대상이다. `tabIndex={-1}`이 없으면 링크가 해시만 바꾸고 DOM 포커스는
                     body에 남는다. SC 2.4.1 자체는 랜드마크(main 1개 + 라벨된 nav)로 충족된다. `scroll-mt-24`는
-                    점프한 검색창이 sticky 헤더 아래로 숨지 않게 한다(앵커 대상의 사이트 관례). */}
+                    점프한 검색창이 sticky 헤더 아래로 숨지 않게 한다(앵커 대상의 사이트 관례).
+                    `data-home-hero-search`는 `globals.css`의 `body:has(...)` 규칙이 읽어 홈에서 헤더 검색을 감춘다. 한 화면에
+                    검색창이 둘이면 어느 쪽이 주 행동인지 흐려진다. 표식이 서버 HTML에 있어야 그 규칙이 첫 페인트부터 맞는다. */}
                 <div
                     id="search"
+                    data-home-hero-search=""
                     tabIndex={-1}
                     className="mt-7 flex w-full scroll-mt-24 justify-center focus:outline-none lg:justify-start"
                 >
@@ -92,35 +81,40 @@ export function HomeHero({ locale, copy }: HomeHeroProps) {
                         showSubmitHint
                     />
                 </div>
-                <div>
-                    {/* 메인 홈에서 SIGLENS AI로 가는 유일한 입구 — 배너가 아니라 검색 아래의 조용한 안내 줄이다.
-                        홈에 온 사람이 먼저 하는 일은 종목 찾기라 검색보다 앞에 두지 않는다(채움은 검색만).
-                        제품명은 로케일을 따른다(ko `시그렌즈 AI`). */}
-                    <a
-                        href={aiAskUrl(localePath(locale, '/'))}
-                        className={cn(
-                            TOUCH_TARGET_44,
-                            'mt-5 inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-border-control px-3 text-xs text-secondary-300 hover:border-primary-400 hover:text-secondary-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none'
-                        )}
-                    >
-                        {/* 한글 제품명이라 모노·대문자·넓은 자간을 쓰지 않는다(DESIGN.md 문구 규약). */}
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-primary-300">
-                            <span translate="no">{brandAiName(locale)}</span>
-                            <BetaBadge />
+                {/* 무엇을 칠지 모르는 첫 방문자의 다음 행동. 검색 빈 화면과 같은 인기 종목에서 몇 개만 칩으로 두고,
+                    끝의 "전체 보기"가 인기 종목 화면(`/symbols`)으로 간다. 칩은 이동이라 채움이 아니라 테두리다. */}
+                {popular.length > 0 && (
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                        <span className="text-xs text-secondary-400">
+                            {copy.popularLabel}
                         </span>
-                        <span className="truncate">{copy.aiTeaser}</span>
-                        <span aria-hidden="true">→</span>
-                    </a>
-                </div>
-                {/* `data-home-hero-guest-only`: 회원은 `lg` 미만에서 감춘다(`globals.css`) — 관심종목이 첫 화면에 들게. */}
+                        {popular.map(({ symbol, name }) => (
+                            <Link
+                                key={symbol}
+                                href={`/${symbol}`}
+                                // 칩 여러 개가 한꺼번에 렌더된다 — 종목 페이지 RSC를 칩마다 미리 받지 않는다.
+                                prefetch={false}
+                                className={BUTTON_CHIP}
+                            >
+                                {name}
+                            </Link>
+                        ))}
+                        <Link
+                            href={SYMBOLS_PATH}
+                            prefetch={false}
+                            className={LINK_ACTION}
+                        >
+                            {copy.popularAll}
+                            <span aria-hidden="true">→</span>
+                        </Link>
+                    </div>
+                )}
+                {/* `data-home-hero-guest-only`: 회원과 다시 온 사람은 `lg` 미만에서 감춘다(`globals.css`) — 관심종목이 첫 화면에 들게. */}
                 <p
                     data-home-hero-guest-only=""
                     className="mx-auto mt-6 max-w-md text-base leading-relaxed text-secondary-400 sm:max-w-2xl sm:text-lg lg:mx-0"
                 >
                     {copy.intro}
-                    {INTRO_SENTENCE_JOINER}
-                    <br className="hidden sm:block" />
-                    {copy.introTail}
                 </p>
             </div>
             {/*

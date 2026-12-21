@@ -23,6 +23,10 @@ vi.mock('@/widgets/home/PopularTickers', () => ({
 vi.mock('@/features/ticker-search/ui/SymbolSearchPanel', () => ({
     SymbolSearchPanel: () => null,
 }));
+// "실제 분석 한 건"은 분석 캐시를 읽는다 — 이 파일의 관심사가 아니라 캐시 없음(블록 없음)으로 둔다.
+vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample', () => ({
+    loadHomeAnalysisSample: vi.fn(async () => null),
+}));
 // "오늘의 시장" 로더는 FMP·DB 캐시를 읽는다 — 이 파일의 관심사(메타·마크업)와 무관하니 빈 값으로 둔다.
 vi.mock('@/app/[locale]/(home)/_lib/loadHomeTodayMarket', () => ({
     loadHomeTodayMarket: vi.fn(async () => ({

@@ -71,6 +71,13 @@ export const POPULAR_PREVIEW_GROUPS: readonly PopularPreviewGroup[] = [
 ];
 
 /**
+ * 인기 종목 묶음 끝 "전체 보기"의 목적지(인기 종목 화면). `SYMBOLS_PATH`(`shared/lib/seo`)와 같은 값이지만 import하지
+ * 않는다 — 위 JSDoc의 번들 이유와 같다(`seo.ts`는 클라이언트 번들에 들어간 적 없는 서버용 모듈이다). 두 값은
+ * `__tests__/popularPreview.test.ts`가 묶는다.
+ */
+export const POPULAR_ALL_PATH = '/symbols';
+
+/**
  * 인기 종목 심볼의 `features.ticker-search.popularName` 키. 메시지 키에 `.`을 쓸 수 없어
  * (`.`은 네임스페이스 구분자다) `005930.KS`는 `005930_KS`로 저장돼 있다.
  */

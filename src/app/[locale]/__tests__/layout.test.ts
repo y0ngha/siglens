@@ -40,6 +40,7 @@ import RootLayout, {
     generateMetadata,
     generateStaticParams,
 } from '@/app/[locale]/layout';
+import { HOME_SYMBOLS_HINT_SCRIPT } from '@/features/watchlist/lib/homeSymbolsHint';
 import { SITE_NAME, SITE_NAME_KO } from '@/shared/config/brand';
 import { STATIC_INDEXABLE_LOCALES } from '@/shared/i18n/indexableLocales';
 import { LOCALES, LOCALE_OG } from '@/shared/i18n/locales';
@@ -203,6 +204,23 @@ describe('RootLayout 테마 부트스트랩', () => {
                 props: expect.objectContaining({
                     strategy: 'beforeInteractive',
                     dangerouslySetInnerHTML: { __html: AUTH_HINT_INIT_SCRIPT },
+                }),
+            })
+        );
+    });
+
+    /** 홈 "다시 온 사람" 표식은 본문보다 먼저 서야 해서 `next/script`가 아니라 `<body>`의 인라인 스크립트다. */
+    it('HOME_SYMBOLS_HINT_SCRIPT를 <body> 안 인라인 <script>로 싣는다', async () => {
+        const body = collectElements(await renderTree()).find(
+            element => element.type === 'body'
+        );
+        expect(collectElements(body?.props.children)).toContainEqual(
+            expect.objectContaining({
+                type: 'script',
+                props: expect.objectContaining({
+                    dangerouslySetInnerHTML: {
+                        __html: HOME_SYMBOLS_HINT_SCRIPT,
+                    },
                 }),
             })
         );

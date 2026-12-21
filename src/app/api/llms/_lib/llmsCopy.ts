@@ -130,7 +130,7 @@ export const MAIN_COPY = {
             note: '시장별 뉴스와 카테고리별 AI 요약',
         },
         symbols: {
-            title: '많이 찾는 종목',
+            title: '인기 종목',
             note: '종목 페이지로 가는 목록',
         },
         nvda: {

@@ -222,6 +222,15 @@ describe('QUERY_KEYS — 나머지 키 팩토리', () => {
         expect(QUERY_KEYS.watchlist()).toEqual(['watchlist']);
     });
 
+    it('watchlistTrends: 로케일과 대문자 심볼 목록(순서 유지)을 담는다', () => {
+        expect(QUERY_KEYS.watchlistTrends('en', ['aapl', '005930.KS'])).toEqual(
+            ['watchlist-trends', 'en', 'AAPL,005930.KS']
+        );
+        expect(QUERY_KEYS.watchlistTrends('ko', ['AAPL'])).not.toEqual(
+            QUERY_KEYS.watchlistTrends('en', ['AAPL'])
+        );
+    });
+
     it('관심종목 staleTime은 보유종목과 같다 (회원의 명시적 편집에만 바뀐다)', () => {
         expect(WATCHLIST_STALE_TIME_MS).toBe(PORTFOLIO_HOLDINGS_STALE_TIME_MS);
     });

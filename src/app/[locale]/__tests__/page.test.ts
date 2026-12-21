@@ -21,6 +21,10 @@ vi.mock('@/features/ticker-search/ui/SymbolSearchPanel', () => ({
     SymbolSearchPanel: () => null,
 }));
 vi.mock('@/shared/ui/JsonLd', () => ({ JsonLd: () => null }));
+// "실제 분석 한 건"은 분석 캐시를 읽는다 — 이 파일의 관심사가 아니라 캐시 없음(블록 없음)으로 둔다.
+vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample', () => ({
+    loadHomeAnalysisSample: vi.fn(async () => null),
+}));
 // "오늘의 시장" 로더는 FMP·DB 캐시를 읽는다 — 이 파일의 관심사(메타·마크업)와 무관하니 빈 값으로 둔다.
 vi.mock('@/app/[locale]/(home)/_lib/loadHomeTodayMarket', () => ({
     loadHomeTodayMarket: vi.fn(async () => ({
@@ -158,6 +162,15 @@ describe('홈 generateMetadata', () => {
     );
 });
 
+/** jsdom에는 이 규칙들의 캐스케이드가 없어 globals.css의 규칙 문자열을 고정한다. 공백은 한 칸으로 접는다. */
+async function readGlobalsCss(): Promise<string> {
+    const { readFileSync } = await import('node:fs');
+    return readFileSync(
+        new URL('../../globals.css', import.meta.url),
+        'utf8'
+    ).replace(/\s+/g, ' ');
+}
+
 describe('홈 관심종목 카드 배치', () => {
     it('관심종목 카드는 한 번만, 오늘의 시장과 같은 flex 열에 data-home-watchlist로 들어간다(회원 자리는 CSS가 옮긴다)', async () => {
         const { default: Home } = await import('../(home)/page');
@@ -180,25 +193,67 @@ describe('홈 관심종목 카드 배치', () => {
         expect(flat).toContain('"className":"flex flex-col"');
     });
 
-    it('globals.css가 회원 힌트로 관심종목 카드를 맨 앞으로 올린다', async () => {
-        const { readFileSync } = await import('node:fs');
-        const css = readFileSync(
-            new URL('../../globals.css', import.meta.url),
-            'utf8'
-        ).replace(/\s+/g, ' ');
+    it('실제 분석 한 건은 캐시가 있을 때 히어로 바로 다음, 관심종목 카드와 같은 열 맨 앞에 들어간다', async () => {
+        const { default: Home } = await import('../(home)/page');
+        const { loadHomeAnalysisSample } =
+            await import('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample');
+        vi.mocked(loadHomeAnalysisSample).mockResolvedValueOnce({
+            symbol: 'MSFT',
+            model: {
+                trend: 'bullish',
+                resistance: { kind: 'none' },
+                support: { kind: 'none' },
+                invalidation: null,
+                isPlanVoid: false,
+            },
+            summary: '요약 문장이에요.',
+            analyzedAt: null,
+        });
+        const tree = await Home({ params: Promise.resolve({ locale: 'ko' }) });
+        const flat = JSON.stringify(tree, (_key, value) =>
+            typeof value === 'function' ? value.name : value
+        );
+        const sample = flat.indexOf('"HomeAnalysisSample"');
+        expect(sample).toBeGreaterThan(-1);
+        expect(flat.indexOf('HomeHero')).toBeLessThan(sample);
+        expect(sample).toBeLessThan(flat.indexOf('"data-home-watchlist"'));
+        // 이름은 검색 빈 화면과 같은 인기 종목 표에서 찾는다.
+        expect(flat).toContain('"name":"마이크로소프트"');
+    });
+
+    it('분석 캐시가 없으면 실제 분석 블록을 두지 않는다', async () => {
+        const { default: Home } = await import('../(home)/page');
+        const tree = await Home({ params: Promise.resolve({ locale: 'ko' }) });
+        const flat = JSON.stringify(tree, (_key, value) =>
+            typeof value === 'function' ? value.name : value
+        );
+        expect(flat).not.toContain('"HomeAnalysisSample"');
+    });
+
+    it('globals.css가 회원 힌트와 다시 온 사람 표식으로 관심종목 카드를 맨 앞으로 올린다', async () => {
+        const css = await readGlobalsCss();
         expect(css).toContain(
-            ":root[data-auth-hint='member'] [data-home-watchlist] { order: -1; }"
+            ":root[data-auth-hint='member'] [data-home-watchlist], :root[data-home-symbols] [data-home-watchlist] { order: -1; }"
         );
     });
 
-    it('globals.css가 lg 미만 회원 화면에서 히어로 소개 블록을 감춰 관심종목을 첫 화면에 올린다', async () => {
-        const { readFileSync } = await import('node:fs');
-        const css = readFileSync(
-            new URL('../../globals.css', import.meta.url),
-            'utf8'
-        ).replace(/\s+/g, ' ');
+    it('globals.css가 lg 미만 회원과 다시 온 사람 화면에서 히어로 소개 블록을 감춰 관심종목을 첫 화면에 올린다', async () => {
+        const css = await readGlobalsCss();
         expect(css).toContain(
-            "@media (width < 64rem) { :root[data-auth-hint='member'] [data-home-hero-guest-only] { display: none; } }"
+            "@media (width < 64rem) { :root[data-auth-hint='member'] [data-home-hero-guest-only], :root[data-home-symbols] [data-home-hero-guest-only] { display: none; } }"
+        );
+    });
+
+    it('globals.css가 다시 온 사람 표식에도 회원과 같은 자리표시자 높이를 잡는다', async () => {
+        const css = await readGlobalsCss();
+        expect(css).toContain(
+            ":root[data-auth-hint='member'] [data-home-watchlist-skeleton], :root[data-home-symbols] [data-home-watchlist-skeleton] { min-height: 11.625rem; }"
+        );
+        expect(css).toContain(
+            "@media (width >= 40rem) { :root[data-auth-hint='member'] [data-home-watchlist-skeleton], :root[data-home-symbols] [data-home-watchlist-skeleton] { min-height: 9.25rem; } }"
+        );
+        expect(css).toContain(
+            "@media (width >= 64rem) { :root[data-auth-hint='member'] [data-home-watchlist-skeleton], :root[data-home-symbols] [data-home-watchlist-skeleton] { min-height: 16.125rem; } }"
         );
     });
 });

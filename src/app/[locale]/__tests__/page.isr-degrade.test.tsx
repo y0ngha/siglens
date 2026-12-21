@@ -44,6 +44,10 @@ vi.mock('@/features/ticker-search/ui/SymbolSearchPanel', () => ({
     SymbolSearchPanel: () => null,
 }));
 vi.mock('@/shared/ui/JsonLd', () => ({ JsonLd: () => null }));
+// "실제 분석 한 건"은 분석 캐시를 읽는다 — 이 파일의 관심사가 아니라 캐시 없음(블록 없음)으로 둔다.
+vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample', () => ({
+    loadHomeAnalysisSample: vi.fn(async () => null),
+}));
 // "오늘의 시장" 로더는 FMP·DB 캐시를 읽는다 — 이 파일의 관심사(메타·마크업)와 무관하니 빈 값으로 둔다.
 vi.mock('@/app/[locale]/(home)/_lib/loadHomeTodayMarket', () => ({
     loadHomeTodayMarket: vi.fn(async () => ({
@@ -71,6 +75,7 @@ vi.mock('@/shared/lib/seo', () => ({
     localizedAbsoluteUrl: (url: string) => url,
     SITE_DESCRIPTION: 'test description',
     SITE_URL: 'https://siglens.io',
+    SYMBOLS_PATH: '/symbols',
     ORGANIZATION_JSON_LD_ID: 'https://siglens.io#organization',
     buildOrganizationCoreJsonLd: () => ({
         '@type': 'Organization',
@@ -158,7 +163,9 @@ describe('Home page ISR empty-cache prevention', () => {
 
         render(await Home({ params: Promise.resolve({ locale: 'ko' }) }));
 
-        expect(screen.getByText(/^보조지표로 차트를 읽고/)).toBeInTheDocument();
+        expect(
+            screen.getByText(/^보조지표로 지지선과 저항선을 찾고/)
+        ).toBeInTheDocument();
         expect(screen.queryByText(/0종/)).not.toBeInTheDocument();
     });
 

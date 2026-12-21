@@ -78,7 +78,7 @@ SIGLENS (siglens.io) is a free, primarily Korean-language analysis service for U
 - [미국 경제](https://siglens.io/economy): 금리, 물가, 고용, 성장 지표와 경제 발표 일정, 거시 브리핑
 - [한국 경제](https://siglens.io/economy/kr): 기준금리, 물가, 고용, 성장률 같은 국내 지표와 발표 일정
 - [시장 뉴스](https://siglens.io/news): 시장별 뉴스와 카테고리별 AI 요약
-- [많이 찾는 종목](https://siglens.io/symbols): 종목 페이지로 가는 목록
+- [인기 종목](https://siglens.io/symbols): 종목 페이지로 가는 목록
 - [엔비디아 종목 페이지](https://siglens.io/NVDA): 종목 페이지 주소는 사이트 주소 뒤에 종목 코드를 붙인 형태입니다
 - [삼성전자 종목 페이지](https://siglens.io/005930.KS): 한국 종목 코드에는 코스피 .KS, 코스닥 .KQ가 붙습니다
 

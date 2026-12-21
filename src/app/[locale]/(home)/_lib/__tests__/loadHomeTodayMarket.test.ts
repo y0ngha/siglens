@@ -10,6 +10,7 @@ vi.mock('@/entities/sector-signal/api/sectorSignalsStaticCache', () => ({
     getSectorSignalsStatic: sectorSignals,
 }));
 
+// 이 로더는 최신 시황 글을 읽지 않는다 — 목은 "부르지 않는다"를 단언하려고 남긴다.
 const latestArticle = vi.hoisted(() => vi.fn());
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     loadLatestIndexableArticleStatic: latestArticle,
@@ -38,7 +39,6 @@ import type {
     FearGreedReading,
     SectorSignalsResult,
 } from '@y0ngha/siglens-core';
-import { marketArticleListItem } from '@/__tests__/fixtures/marketArticleFixtures';
 import { loadHomeTodayMarket } from '../loadHomeTodayMarket';
 
 const READING: FearGreedReading = {
@@ -150,7 +150,6 @@ describe('loadHomeTodayMarket', () => {
         offline.value = true;
 
         expect(await loadHomeTodayMarket()).toEqual({
-            latestArticle: null,
             activeIssues: [],
             fearGreed: { us: null, kr: null, crypto: null },
             signals: {
@@ -164,22 +163,11 @@ describe('loadHomeTodayMarket', () => {
         expect(activeIssues).not.toHaveBeenCalled();
     });
 
-    it('가장 최근 마감 글을 카드 입력으로 그대로 넘긴다', async () => {
-        const article = marketArticleListItem();
-        latestArticle.mockResolvedValue(article);
-
+    it('최신 시황 글은 읽지 않는다(아래 시황 구역이 같은 글을 보여 준다)', async () => {
         const data = await loadHomeTodayMarket();
 
-        expect(data.latestArticle).toBe(article);
-    });
-
-    it('글을 못 읽어도(null) 홈 재생성 주기는 낮추지 않는다 — 이 줄은 핵심 콘텐츠가 아니다', async () => {
-        latestArticle.mockResolvedValue(null);
-
-        const data = await loadHomeTodayMarket();
-
-        expect(data.latestArticle).toBeNull();
-        expect(pins.runtime).not.toHaveBeenCalled();
+        expect(latestArticle).not.toHaveBeenCalled();
+        expect(data).not.toHaveProperty('latestArticle');
     });
 
     it('활성 이슈를 띠 입력으로 그대로 넘긴다', async () => {

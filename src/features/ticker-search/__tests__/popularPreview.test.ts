@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+    POPULAR_ALL_PATH,
     POPULAR_PREVIEW_GROUPS,
     popularNameKey,
 } from '@/features/ticker-search/lib/popularPreview';
 import { CRYPTO_CATEGORIES } from '@/shared/config/crypto-categories';
 import { TICKER_CATEGORIES } from '@/shared/config/popular-tickers';
+import { SYMBOLS_PATH } from '@/shared/lib/seo';
 import { MESSAGE_CATALOGS } from '@/shared/test-utils/messageCatalogs';
 
 /**
@@ -111,6 +113,11 @@ describe('POPULAR_PREVIEW_GROUPS', () => {
     it('한국 그룹은 실제 국내 종목을 담는다', () => {
         const kr = POPULAR_PREVIEW_GROUPS.find(g => g.labelKey === 'kr');
         expect(kr?.items.every(s => /\.(KS|KQ)$/.test(s))).toBe(true);
+    });
+
+    it('전체 보기 목적지는 인기 종목 화면 경로(SYMBOLS_PATH)와 같다', () => {
+        // 번들 비용 때문에 값을 따로 적어 두었다 — 경로가 바뀌면 여기서 먼저 깨진다.
+        expect(POPULAR_ALL_PATH).toBe(SYMBOLS_PATH);
     });
 
     it('popularNameKey는 심볼의 `.`을 `_`로 바꾼다', () => {

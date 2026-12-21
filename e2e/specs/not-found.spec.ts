@@ -90,8 +90,9 @@ test.describe('not found', () => {
         await page.goto('/this-route-does-not-exist-zzz');
         await page.getByRole('link', { name: /홈으로 돌아가기/ }).click();
         await page.waitForURL('**/');
+        // 홈은 헤더 검색을 감추고 히어로 검색이 주 행동이다.
         await expect(
-            page.getByRole('banner').getByRole('combobox', {
+            page.locator('#search').getByRole('combobox', {
                 name: koMessage(
                     'features.ticker-search.TickerAutocomplete.30cf1e'
                 ),

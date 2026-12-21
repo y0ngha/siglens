@@ -2,7 +2,6 @@ import type { HomeTodayMarketData } from '../loadHomeTodayMarket';
 import { toTodayMarketView } from '../todayMarketView';
 
 const EMPTY: HomeTodayMarketData = {
-    latestArticle: null,
     activeIssues: [],
     fearGreed: { us: null, kr: null, crypto: null },
     signals: {

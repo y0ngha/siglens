@@ -98,7 +98,7 @@ export function StockAnalysisLanding({ analyses }: StockAnalysisLandingProps) {
                 <LpSection
                     id="lp-popular"
                     align="start"
-                    title="많이 찾는 종목"
+                    title="인기 종목"
                     className="mt-20"
                 >
                     <PopularStockLinks stocks={POPULAR} />

@@ -24,10 +24,6 @@ import { FearGreedScoreBar } from '@/shared/ui/FearGreedScoreBar';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { SignalBadge } from '@/widgets/dashboard/ui/signal/SignalBadge';
-import {
-    LatestMarketArticleCard,
-    type LatestMarketArticle,
-} from '@/widgets/market-article/LatestMarketArticleCard';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { SignalHubLinks } from '@/widgets/signal-hubs/SignalHubLinks';
 import type {
@@ -57,11 +53,6 @@ interface HomeTodayMarketProps {
     /** `toTodayMarketView`의 결과. 그릴 것이 없으면(`null`) 페이지가 이 컴포넌트를 두지 않는다. */
     readonly view: TodayMarketView;
     /**
-     * 가장 최근 미국 증시 마감 글. 없으면(`null`·생략) 줄을 그리지 않는다. 글로 가는 입구가 홈에 없으면 고아 페이지가
-     * 되므로 있을 때는 서버 HTML에 링크 한 줄을 둔다(`src/app/CLAUDE.md#AP-4`).
-     */
-    readonly latestArticle?: LatestMarketArticle | null;
-    /**
      * 지금 시장을 움직이는 주요 이슈(검증된 브리프가 있는 것만, 최대 3건). 비면 구역을 그리지 않고 자리도 잡지 않는다.
      * 서버가 HTML에 담아 오므로 나중에 나타나 아래를 밀지 않는다(`ActiveIssuesStrip`).
      */
@@ -74,13 +65,15 @@ interface HomeTodayMarketProps {
  * 다시 들를 이유가 되도록 날마다 바뀌는 내용을 히어로 바로 아래 둔다. 서버 렌더라 JS 없는
  * 크롤러도 오늘 점수와 종목 링크를 읽는다.
  *
+ * 최신 시황 글 줄은 두지 않는다. 바로 아래 시황 구역(`HomeMarketReports`)이 같은 글을 보여 주고, 글로 가는 서버 HTML
+ * 링크도 그쪽이 낸다(`src/app/CLAUDE.md#AP-4`) — 한 화면에서 같은 글을 두 번 권하지 않는다.
+ *
  * 동기 컴포넌트다(`async` 아님) — 홈의 다른 섹션처럼 페이지 트리에 그대로 들어가고, 번역은
  * 서버 컴포넌트의 `useTranslations`로 읽는다.
  */
 export function HomeTodayMarket({
     locale,
     view,
-    latestArticle = null,
     activeIssues = [],
 }: HomeTodayMarketProps) {
     const t = useTranslations('app.home.todayMarket');
@@ -176,15 +169,6 @@ export function HomeTodayMarket({
                         }
                     )}
                 </ul>
-            )}
-
-            {latestArticle !== null && (
-                <div className="mt-4">
-                    <LatestMarketArticleCard
-                        article={latestArticle}
-                        variant="row"
-                    />
-                </div>
             )}
 
             {activeIssues.length > 0 && (
