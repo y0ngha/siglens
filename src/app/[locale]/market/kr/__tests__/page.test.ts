@@ -97,8 +97,9 @@ describe('/market/kr page', () => {
             scope: KR_DASHBOARD_SCOPE,
         });
         const json = JSON.stringify(tree);
-        expect(json).toContain('한국 시장 현황');
-        expect(json).not.toContain('미국 시장 현황');
+        // 제목(`한국 시장: …`)도 같은 말로 시작하므로 브레드크럼 마디(`label`)로 좁힌다.
+        expect(json).toContain('"label":"한국 시장"');
+        expect(json).not.toContain('"label":"미국 시장"');
     });
 
     describe('RSS 발견 링크', () => {

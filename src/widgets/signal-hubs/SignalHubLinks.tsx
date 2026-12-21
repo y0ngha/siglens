@@ -12,6 +12,8 @@ export interface SignalHubLinkItem {
 }
 
 interface SignalHubLinksProps {
+    /** 다른 화면에서 이 묶음으로 바로 내려오는 앵커(`/market#signals`). */
+    readonly id?: string;
     readonly heading: string;
     readonly headingId: string;
     /** 그릴 링크 — 목록·경로·문구는 호출 라우트가 만든다(위젯은 표시만 맡는다). */
@@ -29,6 +31,7 @@ interface SignalHubLinksProps {
  * 신호 페이지의 "다른 신호" 내비가 같은 모양을 쓴다. 서버 렌더라 크롤러도 따라간다.
  */
 export function SignalHubLinks({
+    id,
     heading,
     headingId,
     links,
@@ -37,7 +40,7 @@ export function SignalHubLinks({
 }: SignalHubLinksProps): ReactElement {
     const Heading = headingLevel;
     return (
-        <nav aria-labelledby={headingId} className={cn(className)}>
+        <nav id={id} aria-labelledby={headingId} className={cn(className)}>
             <Heading
                 id={headingId}
                 className={

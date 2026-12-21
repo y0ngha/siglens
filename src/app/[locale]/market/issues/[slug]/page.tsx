@@ -5,11 +5,13 @@ import { buildIssueSeo } from '@/app/[locale]/market/issues/[slug]/_lib/issueSeo
 import { resolveIssueCloseArticlePath } from '@/app/[locale]/market/issues/[slug]/_lib/resolveCloseArticle';
 import { resolveIssue } from '@/app/[locale]/market/issues/[slug]/_lib/resolveIssue';
 import { resolveIssueRelated } from '@/app/[locale]/market/issues/[slug]/_lib/resolveRelated';
+import { issueListPathOf } from '@/entities/market-issue/lib/issuePaths';
 import {
     issueModifiedAt,
     issuePublishedAt,
 } from '@/entities/market-issue/lib/issuePublishedAt';
 import { isIssueIndexable } from '@/entities/market-issue/lib/issueVisibility';
+import { isMarketIssuesKrEnabled } from '@/shared/api/marketIssuesEnabled';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
@@ -113,8 +115,23 @@ export default async function MarketIssueRoute({ params }: IssueRouteProps) {
                     />
                     <JsonLd
                         data={buildMarketIssueBreadcrumbJsonLd(
-                            t('breadcrumbMarket'),
-                            t('breadcrumbIssues'),
+                            // 화면 브레드크럼(`MarketIssuePage`)과 같은 마디: 그 이슈의 시장 요약, 그 시장의 이슈 목록.
+                            issue.market === 'kr'
+                                ? {
+                                      name: t('breadcrumbMarketKr'),
+                                      path: '/market/kr',
+                                  }
+                                : {
+                                      name: t('breadcrumbMarketUs'),
+                                      path: '/market',
+                                  },
+                            {
+                                name: t('breadcrumbIssues'),
+                                path: issueListPathOf(
+                                    issue.market,
+                                    isMarketIssuesKrEnabled()
+                                ),
+                            },
                             issue
                         )}
                     />

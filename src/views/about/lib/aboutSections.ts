@@ -31,9 +31,6 @@ import type {
 /** The backtesting hub, linked from the method section and the "more" nav. */
 export const BACKTESTING_PATH = '/backtesting';
 
-/** The ticker the closing call-to-action opens. */
-export const END_CTA_PATH = '/AAPL';
-
 /** Renames core's `SkillCounts` to the ICU argument names the copy uses. */
 export function toSkillCountValues(counts: SkillCounts): SkillCountValues {
     return {

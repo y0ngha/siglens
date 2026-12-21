@@ -3,7 +3,7 @@ import { marketDailyMarketHubPath } from '@/entities/market-article/lib/articleP
 import type { ExpectationRowModel } from '@/entities/market-expectations/lib/displayModel';
 import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import { showsKoreaImplication } from '@/entities/market-issue/lib/issueKoreaImplication';
-import { MARKET_ISSUES_PATH } from '@/entities/market-issue/lib/issuePaths';
+import { issueListPathOf } from '@/entities/market-issue/lib/issuePaths';
 import {
     toReactionRows,
     type IssueLabelTranslator,
@@ -16,6 +16,7 @@ import type {
 } from '@/entities/market-issue/model';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { MarketWrapMailCard } from '@/features/mail-alert/ui/MarketWrapMailCard';
+import { isMarketIssuesKrEnabled } from '@/shared/api/marketIssuesEnabled';
 import {
     DEFAULT_LOCALE,
     LOCALE_HREFLANG,
@@ -32,7 +33,7 @@ import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ExpectationRow } from '@/widgets/market-expectations/ExpectationRow';
 import { ReactionTable } from './ui/ReactionTable';
 
-/** 한국 시장 이슈가 마감 시황 대신 건너갈 화면(한국 증시 대시보드). */
+/** 한국 시장 이슈가 마감 시황 대신 건너갈 화면(한국 증시 대시보드). 브레드크럼의 시장 마디도 이 화면이다. */
 const KR_MARKET_PATH = '/market/kr';
 
 interface MarketIssuePageProps {
@@ -130,10 +131,19 @@ export async function MarketIssuePage({
             <Breadcrumb
                 className={READING_COLUMN_CLASSES}
                 trail={[
-                    { label: t('breadcrumbMarket'), href: '/market' },
+                    // 그 이슈의 시장 요약과 그 시장의 이슈 목록(구조화 데이터 `buildMarketIssueBreadcrumbJsonLd`와 같은 마디).
+                    issue.market === 'kr'
+                        ? {
+                              label: t('breadcrumbMarketKr'),
+                              href: KR_MARKET_PATH,
+                          }
+                        : { label: t('breadcrumbMarketUs'), href: '/market' },
                     {
                         label: t('breadcrumbIssues'),
-                        href: MARKET_ISSUES_PATH,
+                        href: issueListPathOf(
+                            issue.market,
+                            isMarketIssuesKrEnabled()
+                        ),
                     },
                     { label: issue.titleKo },
                 ]}

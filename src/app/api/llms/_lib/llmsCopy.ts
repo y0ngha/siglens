@@ -23,7 +23,7 @@ export const MAIN_COPY = {
         data: '데이터 파일',
         market: '시장과 경제',
         issues: '지금의 주요 이슈',
-        guide: '차트 가이드',
+        guide: '가이드',
         subscribe: '구독',
         ai: '시그렌즈 AI',
         optional: 'Optional',
@@ -151,7 +151,7 @@ export const MAIN_COPY = {
         },
     },
     guideHub: {
-        title: '차트 가이드',
+        title: '가이드',
         note: '캔들 패턴, 차트 패턴, 보조지표, 전략과 이론 용어와 실전 가이드 목록',
     },
     guideCategories: {
@@ -262,7 +262,7 @@ export const AI_COPY = {
         },
         llms: {
             title: '시그렌즈 안내 파일',
-            note: '공포 탐욕 지수 데이터 파일, 차트 가이드, 시장 페이지 목록',
+            note: '공포 탐욕 지수 데이터 파일, 가이드, 시장 페이지 목록',
         },
     },
 } as const;

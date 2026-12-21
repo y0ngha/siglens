@@ -561,7 +561,11 @@ describe('loadLatestArticleLinkStatic', () => {
             title: RECORD.title,
             summary: RECORD.summary,
         });
-        expect(listRecent).toHaveBeenCalledWith(MARKET_ARTICLE_LIST_LIMIT);
+        expect(listRecent).toHaveBeenCalledWith(MARKET_ARTICLE_LIST_LIMIT, {
+            kind: 'close',
+            market: 'us',
+            locale: 'ko',
+        });
         const call = unstableCacheCalls[0];
         // 목록 캐시(1시간)를 읽으면 24시간 페이지의 재생성 주기가 끌려 내려간다.
         expect(call?.options.revalidate).toBe(SECONDS_PER_DAY);
@@ -571,6 +575,30 @@ describe('loadLatestArticleLinkStatic', () => {
             'latest-link',
             'close',
             'us',
+            'ko',
+            'rel-test-1',
+        ]);
+    });
+
+    it('한국(/economy/kr)은 한국 마감 글을 읽고 미국과 다른 캐시 키를 쓴다', async () => {
+        listRecent.mockResolvedValue([LIST_ITEM]);
+
+        await expect(loadLatestArticleLinkStatic('kr')).resolves.toEqual({
+            slug: '2026-12-09',
+            title: RECORD.title,
+            summary: RECORD.summary,
+        });
+        expect(listRecent).toHaveBeenCalledWith(MARKET_ARTICLE_LIST_LIMIT, {
+            kind: 'close',
+            market: 'kr',
+            locale: 'ko',
+        });
+        expect(unstableCacheCalls[0]?.options.revalidate).toBe(SECONDS_PER_DAY);
+        expect(unstableCacheCalls[0]?.keyParts).toEqual([
+            'market-article',
+            'latest-link',
+            'close',
+            'kr',
             'ko',
             'rel-test-1',
         ]);

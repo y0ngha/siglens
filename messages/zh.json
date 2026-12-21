@@ -94,6 +94,7 @@
                 "250bba": "无法加载经济日历",
                 "eb2523": "{v0} 主页"
             },
+            "krIssuesLink": "查看韩国重点议题",
             "page": {
                 "03f79d": "无韩国经济数据",
                 "99ee99": "正在准备韩国经济指标。请稍后再次查看。",
@@ -263,13 +264,13 @@
                 "viewAllMarket": "查看{market}全部"
             },
             "methodBand": {
-                "guideCategoriesLabel": "图表指南分类",
+                "guideCategoriesLabel": "指南分类",
                 "heading": "价位是这样确定的",
                 "historyBody": "公开用历史数据对同类分析做事后检验的结果。",
                 "historyLink": "查看回测结果",
                 "historyTitle": "过往记录",
                 "invalidationBody": "每次分析都会写明判断失效的价格。未注册用户每天最多也可以查看 {count} 只标的。",
-                "invalidationLink": "查看图表指南",
+                "invalidationLink": "查看指南",
                 "invalidationTitle": "失效标准",
                 "levelsBody": "结合辅助指标与图表形态，挑出当下值得关注的支撑位和阻力位。",
                 "levelsLink": "查看分析方法",
@@ -2427,16 +2428,16 @@
             },
             "market": {
                 "kr": {
-                    "breadcrumb": "韩国市场概况",
+                    "breadcrumb": "韩国市场",
                     "description": "按板块查看今日KOSPI与KOSDAQ。在半导体、二次电池、生物科技等板块中筛选出现金叉、RSI背离或布林带收窄信号的个股,并链接AI分析。",
                     "itemListName": "韩股板块信号扫描器",
-                    "title": "今日韩股：按板块划分的技术信号"
+                    "title": "韩国股市：今日各板块技术信号"
                 },
                 "us": {
-                    "breadcrumb": "美国市场概况",
+                    "breadcrumb": "美国市场",
                     "description": "按板块查看今日美股。在AI芯片、大型科技、医疗等板块中筛选出现金叉、RSI背离或布林带收窄信号的个股,并链接AI分析。",
                     "itemListName": "美股板块与主题信号扫描器",
-                    "title": "今日美股：按板块划分的技术信号"
+                    "title": "美国股市：今日各板块技术信号"
                 }
             },
             "methodology": {
@@ -2730,6 +2731,20 @@
             "InfoTooltip": {
                 "9b3193": "附加信息"
             },
+            "MarketSectionNav": {
+                "daily": "行情",
+                "economy": "经济",
+                "expectations": "市场预期",
+                "fearGreed": "恐惧贪婪",
+                "issues": "重点议题",
+                "label": "市场菜单",
+                "news": "新闻",
+                "regionCrypto": "加密货币",
+                "regionKr": "韩国",
+                "regionLabel": "选择地区",
+                "regionUs": "美国",
+                "summary": "摘要"
+            },
             "NewsCardShell": {
                 "074b02": "(新标签页)"
             },
@@ -2741,9 +2756,6 @@
             "PasswordStrengthHint": {
                 "6fa4dd": " 未满足",
                 "eba437": " 已满足"
-            },
-            "RegionTabs": {
-                "1eafbd": "选择地区"
             },
             "analysisError": {
                 "analysisFailed": "分析过程中发生错误。",
@@ -3119,12 +3131,12 @@
             "fxCaption": "韩元/美元汇率及较前一日收盘的涨跌幅",
             "fxHeading": "韩元/美元汇率",
             "hubEmpty": "还没有发布的市况。",
-            "hubEmptyLink": "查看今日美国市场",
+            "hubEmptyLink": "查看美国市场",
             "hubItemDataOnly": "{date}，仅有行情表",
             "hubItemPreopen": "{date}，开盘前",
             "hubItemPreopenDataOnly": "{date}，开盘前，仅有行情表",
             "hubListHeading": "往期市况",
-            "hubTitle": "股市市况",
+            "hubTitle": "行情",
             "indicesHeading": "指数",
             "investorFlowsCaption": "KOSPI和KOSDAQ中外资、机构、个人的净买入金额",
             "investorFlowsHeading": "分投资者净买入",
@@ -3141,8 +3153,8 @@
             "linkEconomy": "查看经济日历",
             "linkExpectations": "查看全部市场预期",
             "linkKrEconomy": "查看韩国经济日历",
-            "linkKrMarket": "查看今日韩国市场",
-            "linkMarket": "查看今日美国市场",
+            "linkKrMarket": "查看韩国市场",
+            "linkMarket": "查看美国市场",
             "linkNews": "查看市场新闻",
             "linkPreviousClose": "查看上一交易日收盘综述",
             "linksLabel": "相关页面",
@@ -3179,9 +3191,6 @@
             "sectorsHeading": "板块涨跌",
             "sourceNaverFinance": "来源:Naver金融",
             "sourcesHeading": "参考文章",
-            "tabKr": "韩国",
-            "tabUs": "美国",
-            "tabsLabel": "选择市场",
             "timingAmc": "收盘后",
             "timingBmo": "开盘前",
             "timingUnknown": "时间未定",
@@ -3247,10 +3256,12 @@
             "askMacro": "下次通胀和就业数据发布的预期如何？",
             "breadcrumbMarket": "市场分析",
             "breadcrumbIssues": "重点事件",
+            "breadcrumbMarketKr": "韩国市场",
+            "breadcrumbMarketUs": "美国市场",
             "indexActiveHeading": "正在持续的事件",
             "indexEmpty": "还没有发布的事件。",
-            "indexEmptyLink": "查看今日美国市场",
-            "indexEmptyLinkKr": "查看今日韩国市场",
+            "indexEmptyLink": "查看美国市场",
+            "indexEmptyLinkKr": "查看韩国市场",
             "indexMarketEmpty": "最近两个月内还没有发布的事件。",
             "indexIntroKr": "整理了让韩国市场主要指标大幅波动的事件及报道时间线。",
             "indexIntroUs": "整理了让美国市场主要指标大幅波动的事件及报道时间线。",
@@ -3272,9 +3283,6 @@
             "koreaHeading": "对韩国投资者的意义",
             "reactionHeading": "市场反应",
             "reactionNote": "首次报道后一小时内的变化。",
-            "tabKr": "韩国",
-            "tabUs": "美国",
-            "tabsLabel": "选择市场",
             "reactionCaption": "首次报道后一小时内主要市场指标的变化",
             "colMetric": "指标",
             "colChange": "变化",
@@ -3284,7 +3292,7 @@
             "linkExpectations": "查看市场预期",
             "linkGuide": "查看{title}解读",
             "linkMarketDaily": "查看美股收盘综述",
-            "linkMarketKr": "查看韩国股市行情",
+            "linkMarketKr": "查看韩国市场",
             "linkNews": "查看市场新闻",
             "opensNewWindow": "将在新窗口中打开",
             "askQuestion": "告诉我 {title} 对市场有什么影响",
@@ -3390,7 +3398,7 @@
                 "bollingerBody": "以20根K线平均线为中轴，上下绘制标准差2倍的带状区域。价格突破带状区域，则视为波动幅度大于平时。",
                 "counts": "作为分析标准的辅助指标有{indicators}种，K线形态有{candles}种，图表形态有{patterns}种，策略有{strategies}种。",
                 "examplesTitle": "计算示例",
-                "guide": "各项指标的说明可在图表指南中查看",
+                "guide": "各项指标说明可在指南中查看",
                 "ma": "移动平均线",
                 "maBody": "是最近5、20、60、120、200根K线收盘价的平均值。通过价格在平均线上方还是下方来判断趋势。",
                 "macd": "MACD",
@@ -3991,7 +3999,7 @@
             "categoryCandlesticks": "K线形态",
             "categoryChartPatterns": "图表形态",
             "categoryHowto": "实战指南",
-            "categoryHubLink": "返回图表指南",
+            "categoryHubLink": "返回指南",
             "categoryIndicators": "技术指标",
             "categoryIntroCandlesticks": "从单根 K线到几根 K线组成的形态，讲解 K线形态能说明什么。从开盘价、最高价、最低价、收盘价怎么读，到十字星、锤子线、吞没形态、启明星等反转与持续形态，都有涉及。",
             "categoryIntroChartPatterns": "讲解由许多根 K线组成的大形态。双底、头肩形、三角形、楔形、旗形等在趋势延续或转向时常见的形态，长什么样，以及 SIGLENS 按什么标准识别，这里都有说明。",
@@ -4038,7 +4046,7 @@
             "hubSeoDescriptionWithHowtoNoCount": "涵盖 K线形态、图表形态、技术指标和策略理论共 {terms} 个条目，以及看图实战指南，配有示例图表，并写明 SIGLENS 实际使用的判定标准。",
             "hubSeoKeywords": "图表指南,看图方法,K线形态,图表形态,技术指标,技术分析术语",
             "hubSeoTitle": "图表指南：K线形态、图表形态与指标含义",
-            "hubTitle": "图表指南",
+            "hubTitle": "指南",
             "liveBasisHistory": "依据 SIGLENS 信号记录（首次出现日期可能晚于信号实际出现的日期）",
             "liveBasisScanner": "SIGLENS 信号扫描（截至 {time}）",
             "liveBasisSnapshot": "截至 {date} 收盘",
@@ -4060,6 +4068,9 @@
             "searchPlaceholder": "按名称查找（例如：双底、RSI）",
             "tableLabel": "可滚动的表格",
             "tocLabel": "本文目录",
+            "trustBacktesting": "回测",
+            "trustBenchmark": "基准",
+            "trustHeading": "分析方法与记录",
             "unavailableBody": "暂时无法加载内容，请稍后再打开。",
             "unavailableHome": "回到首页",
             "unavailableTitle": "指南正在准备中",
@@ -4367,8 +4378,7 @@
             },
             "end": {
                 "title": "有想看的股票吗？",
-                "body": "输入股票名称或代码，马上就能看到分析。",
-                "button": "查看苹果的分析"
+                "body": "输入股票名称或代码，马上就能看到分析。"
             },
             "updated": "最后更新：{date}"
         },
@@ -4772,7 +4782,7 @@
             },
             "GuideHintLink": {
                 "aria": "{name} 查看含义",
-                "entry": "形态、K线和指标的含义可在图表指南中查看",
+                "entry": "形态、K线及指标含义可在指南中查看",
                 "label": "查看含义"
             },
             "conclusion": {
@@ -5354,8 +5364,8 @@
                 "756aa5": "K线周期"
             },
             "panelHeading": {
-                "kr": "今日韩股市场",
-                "us": "今日美股市场"
+                "kr": "韩国市场",
+                "us": "美国市场"
             },
             "sectorGroup": {
                 "cyclical": "周期",
@@ -7394,7 +7404,7 @@
                 "toolSwingHistory": "历史回调与上涨区间",
                 "toolThemeSnapshot": "主题动态",
                 "toolWebSearch": "网络搜索",
-                "toolGuide": "图表指南",
+                "toolGuide": "指南",
                 "toolXPosts": "X 帖子",
                 "checkedCount": "已查看 {n} 类数据",
                 "checkedCountTime": "已查看 {n} 类数据（{time}）",

@@ -158,7 +158,7 @@ describe('/fear-greed/crypto page', () => {
     });
 
     describe('body', () => {
-        it('renders the crypto h1 and 암호화폐 as the current region tab', async () => {
+        it('renders the crypto h1 and 코인 as the current region', async () => {
             mockLoader.mockResolvedValue(READY);
 
             await renderPage();
@@ -167,12 +167,16 @@ describe('/fear-greed/crypto page', () => {
                 '코인 공포탐욕지수'
             );
             const nav = screen.getByRole('navigation', {
-                name: koMessage('shared.ui.RegionTabs.1eafbd'),
+                name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
             });
             expect(nav).toHaveTextContent('미국');
             expect(nav).toHaveTextContent('한국');
             expect(
-                within(nav).getByText('암호화폐').closest('[aria-current]')
+                within(nav)
+                    .getByText(
+                        koMessage('shared.ui.MarketSectionNav.regionCrypto')
+                    )
+                    .closest('[aria-current]')
             ).toHaveAttribute('aria-current', 'page');
         });
 

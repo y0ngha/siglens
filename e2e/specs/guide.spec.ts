@@ -117,7 +117,10 @@ test.describe('guide (browser)', () => {
 
         await expect(page).toHaveURL(/\/guide$/);
         await expect(
-            page.getByRole('heading', { level: 1, name: '차트 가이드' })
+            page.getByRole('heading', {
+                level: 1,
+                name: koMessage('views.guide.hubTitle'),
+            })
         ).toBeVisible();
     });
 });

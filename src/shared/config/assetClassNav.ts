@@ -290,3 +290,89 @@ export const ALL_NAV_REGION_LINKS: readonly NavRegionLink[] =
 export function hasRegionForRoot(vertical: NavVertical): boolean {
     return vertical.regions.some(r => r.href === vertical.rootHref);
 }
+
+/**
+ * 시장 구역 줄(`shared/ui/MarketSectionNav`)의 항목. 배열 순서가 곧 줄의 순서다.
+ *
+ * 지역별 주소는 여기 한 곳에서 만든다. 버티컬 항목(요약·뉴스·경제·공포 탐욕)은 `NAV_VERTICALS`의 지역 링크를 그대로 읽고,
+ * 지역 축이 없는 콘텐츠 묶음(시황·주요 이슈·시장 기대)만 지역별 주소를 적는다. 그 지역에 화면이 없으면 주소를 두지 않고,
+ * 줄은 그 항목을 뺀다(눌렀더니 빈 화면인 링크는 두지 않는다, 이 파일 머리말).
+ */
+export type MarketSectionItemId =
+    | 'summary'
+    | 'daily'
+    | 'issues'
+    | 'news'
+    | 'economy'
+    | 'fear-greed'
+    | 'expectations';
+
+/** 줄 오른쪽 끝 지역 전환의 순서. */
+export const MARKET_SECTION_REGIONS: readonly NavRegionId[] = [
+    'us',
+    'kr',
+    'crypto',
+];
+
+type RegionHrefs = Readonly<Partial<Record<NavRegionId, string>>>;
+
+function verticalRegionHrefs(verticalId: NavVerticalId): RegionHrefs {
+    return Object.fromEntries(
+        regionsOf(verticalId).map(link => [link.region, link.href])
+    );
+}
+
+const MARKET_SECTION_ITEMS: readonly {
+    readonly id: MarketSectionItemId;
+    readonly hrefs: RegionHrefs;
+}[] = [
+    { id: 'summary', hrefs: verticalRegionHrefs('market') },
+    { id: 'daily', hrefs: { us: '/market/daily/us', kr: '/market/daily/kr' } },
+    { id: 'issues', hrefs: { us: '/market/issues', kr: '/market/issues/kr' } },
+    { id: 'news', hrefs: verticalRegionHrefs('news') },
+    { id: 'economy', hrefs: verticalRegionHrefs('economy') },
+    { id: 'fear-greed', hrefs: verticalRegionHrefs('fear-greed') },
+    { id: 'expectations', hrefs: { us: '/market/expectations' } },
+];
+
+export interface MarketSectionLink {
+    readonly id: MarketSectionItemId;
+    readonly href: string;
+}
+
+/**
+ * 한 지역 줄의 항목(그 지역에 없는 항목은 뺀다).
+ *
+ * `krIssues`는 한국 주요 이슈 단계(`isMarketIssuesKrEnabled`)다. 꺼져 있으면 `/market/issues/kr`이 없는 주소(404)라 뺀다. 이 모듈은
+ * 환경 변수를 읽지 않으므로 호출부가 넘긴다.
+ */
+export function marketSectionLinks(
+    region: NavRegionId,
+    krIssues: boolean
+): readonly MarketSectionLink[] {
+    return MARKET_SECTION_ITEMS.flatMap(({ id, hrefs }) => {
+        const href = hrefs[region];
+        if (href === undefined) return [];
+        if (id === 'issues' && region === 'kr' && !krIssues) return [];
+        return [{ id, href }];
+    });
+}
+
+/**
+ * 지역 전환의 목적지. 지금 항목의 그 지역 주소이고, 그 지역에 그 항목이 없으면 그 지역의 첫 항목이다
+ * (시장 기대에서 한국을 누르면 한국 요약으로 간다).
+ */
+export function marketSectionRegionHref(
+    item: MarketSectionItemId,
+    region: NavRegionId,
+    krIssues: boolean
+): string {
+    const links = marketSectionLinks(region, krIssues);
+    const target = links.find(link => link.id === item) ?? links[0];
+    if (target === undefined) {
+        throw new Error(
+            `[assetClassNav] region has no market section: ${region}`
+        );
+    }
+    return target.href;
+}

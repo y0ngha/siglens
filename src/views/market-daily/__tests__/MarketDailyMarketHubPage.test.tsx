@@ -18,6 +18,7 @@ import ko from '../../../../messages/ko.json';
 import { MarketDailyMarketHubPage } from '../MarketDailyMarketHubPage';
 
 const t = ko.views['market-daily'];
+const nav = ko.shared.ui.MarketSectionNav;
 
 async function renderHub(
     items: ReturnType<typeof marketArticleListItem>[],
@@ -78,15 +79,39 @@ describe('MarketDailyMarketHubPage', () => {
         ).toBeInTheDocument();
     });
 
-    it('이동 경로는 증시 시황(미국 허브 canonical)을 거쳐 이 허브까지다', async () => {
+    it('이동 경로는 홈 다음에 이 허브 하나이고 자기 자신으로 가는 마디가 없다', async () => {
         await renderHub([LATEST]);
 
-        const nav = screen.getAllByRole('navigation')[0] as HTMLElement;
-        const crumbs = within(nav).getAllByRole('link');
-        expect(crumbs.map(link => link.getAttribute('href'))).toContain(
-            '/market/daily/us'
+        const nav = screen.getByRole('navigation', {
+            name: /경로|breadcrumb/i,
+        });
+        expect(
+            within(nav)
+                .getAllByRole('link')
+                .map(link => link.getAttribute('href'))
+        ).toEqual(['/']);
+        expect(
+            within(nav).getByText('미국 증시 마감 시황 모음')
+        ).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('한국 허브도 미국 허브를 거치지 않고 홈 다음에 이 허브다', async () => {
+        await renderHub([toArticleListItem(krCloseArticleDbRow())], {
+            market: 'kr',
+        });
+
+        const nav = screen.getByRole('navigation', {
+            name: /경로|breadcrumb/i,
+        });
+        expect(
+            within(nav)
+                .getAllByRole('link')
+                .map(link => link.getAttribute('href'))
+        ).toEqual(['/']);
+        expect(within(nav).getByText('코스피 마감 시황 모음')).toHaveAttribute(
+            'aria-current',
+            'page'
         );
-        expect(within(nav).getByText('미국 증시 마감 시황 모음')).toBeVisible();
     });
 
     it('최신 글은 카드로 앞에 있고 나머지는 지난 시황 목록이다', async () => {
@@ -148,38 +173,46 @@ describe('MarketDailyMarketHubPage', () => {
         ).not.toBeInTheDocument();
     });
 
-    describe('시장 탭', () => {
-        it('미국 허브는 미국이 활성이고 한국은 /market/daily/kr 링크다', async () => {
+    describe('시장 구역 줄', () => {
+        it('미국 허브는 시황과 미국이 현재 화면이고 한국은 /market/daily/kr 링크다', async () => {
             await renderHub([LATEST]);
 
-            const tabs = screen.getByRole('navigation', { name: t.tabsLabel });
+            const items = screen.getByRole('navigation', { name: nav.label });
             expect(
-                within(tabs).getByText(t.tabUs, { selector: 'span' })
+                within(items).getByText(nav.daily, { selector: 'span' })
+            ).toHaveAttribute('aria-current', 'page');
+            const regions = screen.getByRole('navigation', {
+                name: nav.regionLabel,
+            });
+            expect(
+                within(regions).getByText(nav.regionUs, { selector: 'span' })
             ).toHaveAttribute('aria-current', 'page');
             expect(
-                within(tabs).getByRole('link', { name: t.tabKr })
+                within(regions).getByRole('link', { name: nav.regionKr })
             ).toHaveAttribute('href', '/market/daily/kr');
         });
 
-        it('한국 허브는 한국이 활성이고 미국은 /market/daily/us 링크다', async () => {
+        it('한국 허브는 한국이 현재 화면이고 미국은 /market/daily/us 링크다', async () => {
             await renderHub([toArticleListItem(krCloseArticleDbRow())], {
                 market: 'kr',
             });
 
-            const tabs = screen.getByRole('navigation', { name: t.tabsLabel });
+            const regions = screen.getByRole('navigation', {
+                name: nav.regionLabel,
+            });
             expect(
-                within(tabs).getByText(t.tabKr, { selector: 'span' })
+                within(regions).getByText(nav.regionKr, { selector: 'span' })
             ).toHaveAttribute('aria-current', 'page');
             expect(
-                within(tabs).getByRole('link', { name: t.tabUs })
+                within(regions).getByRole('link', { name: nav.regionUs })
             ).toHaveAttribute('href', '/market/daily/us');
         });
 
-        it('글이 없는 탭에도 탭은 남는다(다른 시장으로 바로 갈 수 있다)', async () => {
+        it('글이 없는 화면에도 줄은 남는다(다른 시장으로 바로 갈 수 있다)', async () => {
             await renderHub([], { market: 'kr', months: [] });
 
             expect(
-                screen.getByRole('navigation', { name: t.tabsLabel })
+                screen.getByRole('navigation', { name: nav.regionLabel })
             ).toBeInTheDocument();
         });
     });

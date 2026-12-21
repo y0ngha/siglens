@@ -1,3 +1,7 @@
+// 검색 패널은 앱 라우터·검색 오버레이가 있어야 그려진다. 여기서는 끝 카드에 놓였는지만 본다.
+vi.mock('@/features/ticker-search/ui/SymbolSearchPanel', () => ({
+    SymbolSearchPanel: () => <div data-testid="symbol-search-panel" />,
+}));
 vi.mock('next-intl/server', () => ({
     getTranslations: vi.fn(
         async ({ namespace }: { locale: string; namespace: string }) =>
@@ -73,6 +77,19 @@ describe('AboutPage', () => {
         ]);
         // The header already has search; the hero is headline and lede only.
         expect(screen.queryByRole('searchbox')).toBeNull();
+    });
+
+    it('ends with the ticker search, not a button to one fixed ticker', async () => {
+        await renderPage();
+        const end = screen
+            .getByRole('heading', { level: 2, name: ko.views.about.end.title })
+            .closest('section') as HTMLElement;
+
+        expect(
+            within(end).getByTestId('symbol-search-panel')
+        ).toBeInTheDocument();
+        expect(within(end).queryByRole('link')).toBeNull();
+        expect(screen.getAllByTestId('symbol-search-panel')).toHaveLength(1);
     });
 
     it('interpolates the live skill counts', async () => {

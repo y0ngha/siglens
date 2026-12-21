@@ -19,7 +19,7 @@ interface CategoryTabProps {
 /**
  * 현재 카테고리는 링크가 아니라 `<span aria-current="page">`다. 자기 자신을 가리키는
  * 링크는 눌러도 아무 일이 없는 앵커이고 내부 링크 그래프에 자기 참조를 넣는다 —
- * 같은 화면의 `shared/ui/RegionTabs`도 같은 형태를 쓴다.
+ * 같은 화면의 `shared/ui/MarketSectionNav`도 같은 형태를 쓴다.
  */
 export function CategoryTab({ tab, label }: CategoryTabProps) {
     const className = cn(

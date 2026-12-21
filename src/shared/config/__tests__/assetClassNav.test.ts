@@ -2,6 +2,9 @@ import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     ALL_NAV_REGION_LINKS,
     hasRegionForRoot,
+    MARKET_SECTION_REGIONS,
+    marketSectionLinks,
+    marketSectionRegionHref,
     NAV_CONTENT_GROUPS,
     NAV_VERTICALS,
     regionHrefOf,
@@ -184,5 +187,86 @@ describe('NAV_CONTENT_GROUPS', () => {
                 expect(full.length).toBeGreaterThanOrEqual(label.length);
             }
         }
+    });
+});
+
+describe('marketSectionLinks', () => {
+    it('미국 줄은 일곱 항목을 줄 순서대로 그 지역 주소로 낸다', () => {
+        expect(marketSectionLinks('us', true)).toEqual([
+            { id: 'summary', href: '/market' },
+            { id: 'daily', href: '/market/daily/us' },
+            { id: 'issues', href: '/market/issues' },
+            { id: 'news', href: '/news/us' },
+            { id: 'economy', href: '/economy' },
+            { id: 'fear-greed', href: '/fear-greed' },
+            { id: 'expectations', href: '/market/expectations' },
+        ]);
+    });
+
+    it('한국 줄은 시장 기대를 빼고 한국 주소를 낸다', () => {
+        expect(marketSectionLinks('kr', true)).toEqual([
+            { id: 'summary', href: '/market/kr' },
+            { id: 'daily', href: '/market/daily/kr' },
+            { id: 'issues', href: '/market/issues/kr' },
+            { id: 'news', href: '/news/kr' },
+            { id: 'economy', href: '/economy/kr' },
+            { id: 'fear-greed', href: '/fear-greed/kr' },
+        ]);
+    });
+
+    it('코인 줄은 뉴스와 공포 탐욕만 낸다', () => {
+        expect(marketSectionLinks('crypto', true)).toEqual([
+            { id: 'news', href: '/news/crypto' },
+            { id: 'fear-greed', href: '/fear-greed/crypto' },
+        ]);
+    });
+
+    it('한국 주요 이슈가 꺼져 있으면 없는 주소(/market/issues/kr)를 빼고, 미국 주요 이슈는 남긴다', () => {
+        expect(marketSectionLinks('kr', false).map(link => link.id)).toEqual([
+            'summary',
+            'daily',
+            'news',
+            'economy',
+            'fear-greed',
+        ]);
+        expect(
+            marketSectionLinks('us', false).map(link => link.href)
+        ).toContain('/market/issues');
+    });
+
+    it('버티컬 항목의 주소는 NAV_VERTICALS의 지역 링크와 같다(표를 두 번 적지 않는다)', () => {
+        const verticalHrefs = new Set(ALL_NAV_REGION_LINKS.map(l => l.href));
+        const sectionHrefs = MARKET_SECTION_REGIONS.flatMap(region =>
+            marketSectionLinks(region, true)
+                .filter(l =>
+                    ['summary', 'news', 'economy', 'fear-greed'].includes(l.id)
+                )
+                .map(l => l.href)
+        );
+        expect(new Set(sectionHrefs)).toEqual(verticalHrefs);
+    });
+});
+
+describe('marketSectionRegionHref', () => {
+    it('지금 항목의 같은 항목으로 간다', () => {
+        expect(marketSectionRegionHref('fear-greed', 'crypto', true)).toBe(
+            '/fear-greed/crypto'
+        );
+        expect(marketSectionRegionHref('daily', 'kr', true)).toBe(
+            '/market/daily/kr'
+        );
+        expect(marketSectionRegionHref('news', 'us', true)).toBe('/news/us');
+    });
+
+    it('그 지역에 없는 항목이면 그 지역의 첫 항목으로 간다', () => {
+        expect(marketSectionRegionHref('expectations', 'kr', true)).toBe(
+            '/market/kr'
+        );
+        expect(marketSectionRegionHref('summary', 'crypto', true)).toBe(
+            '/news/crypto'
+        );
+        expect(marketSectionRegionHref('issues', 'kr', false)).toBe(
+            '/market/kr'
+        );
     });
 });

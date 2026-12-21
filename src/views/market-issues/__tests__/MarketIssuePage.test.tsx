@@ -361,6 +361,50 @@ describe('MarketIssuePage - 본문', () => {
     });
 });
 
+describe('MarketIssuePage - 브레드크럼', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    function crumbLinks() {
+        const nav = screen.getByRole('navigation', {
+            name: /경로|breadcrumb/i,
+        });
+        return within(nav)
+            .getAllByRole('link')
+            .map(link => [link.textContent, link.getAttribute('href')]);
+    }
+
+    it('미국 이슈는 미국 시장과 미국 이슈 목록을 거친다', async () => {
+        await renderPage(issueRecord({ market: 'us' }));
+
+        expect(crumbLinks().slice(-2)).toEqual([
+            [ko.views['market-issues'].breadcrumbMarketUs, '/market'],
+            [ko.views['market-issues'].breadcrumbIssues, '/market/issues'],
+        ]);
+    });
+
+    it('한국 이슈는 한국 시장과 한국 이슈 목록을 거친다', async () => {
+        vi.stubEnv('MARKET_ISSUES_ENABLED', 'true');
+        vi.stubEnv('MARKET_ISSUES_KR_ENABLED', 'true');
+        await renderPage(issueRecord({ market: 'kr' }));
+
+        expect(crumbLinks().slice(-2)).toEqual([
+            [ko.views['market-issues'].breadcrumbMarketKr, '/market/kr'],
+            [ko.views['market-issues'].breadcrumbIssues, '/market/issues/kr'],
+        ]);
+    });
+
+    it('한국 이슈 목록이 꺼져 있으면(없는 주소) 이슈 마디는 미국 목록으로 간다', async () => {
+        await renderPage(issueRecord({ market: 'kr' }));
+
+        expect(crumbLinks().at(-1)).toEqual([
+            ko.views['market-issues'].breadcrumbIssues,
+            '/market/issues',
+        ]);
+    });
+});
+
 describe('MarketIssuePage - 시장 반응 표', () => {
     it('지표 이름과 운영 형태 값(반올림 전 실수)을 읽기 좋게 그린다', async () => {
         await renderPage();
@@ -616,7 +660,15 @@ describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
 
         expect(hrefs(container)).toContain('/market/daily/kr/2026-12-09');
         expect(hrefs(container)).not.toContain('/market/daily/us');
-        expect(hrefs(container)).not.toContain('/market/kr');
+        // 브레드크럼의 시장 마디(한국 시장)는 `/market/kr`이다. 함께 볼 화면 묶음만 본다.
+        const related = screen.getByRole('navigation', {
+            name: ko.views['market-issues'].linksLabel,
+        });
+        expect(
+            Array.from(related.querySelectorAll('a')).map(a =>
+                a.getAttribute('href')
+            )
+        ).not.toContain('/market/kr');
     });
 
     it('한국 통화정책 이슈에는 미국 시장 기대 페이지 링크를 두지 않는다', async () => {

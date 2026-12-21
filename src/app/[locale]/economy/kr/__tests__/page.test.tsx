@@ -17,11 +17,15 @@ vi.mock('@/entities/economy/api/resolveIndicatorLabels', () => ({
     resolveIndicatorLabels: vi.fn(),
 }));
 
+vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
+    loadLatestArticleLinkStatic: vi.fn(async () => null),
+}));
+
 vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateIfDatabaseMissingAtBuild: vi.fn(async () => undefined),
 }));
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { Suspense, isValidElement } from 'react';
 import {
     describe,
@@ -29,6 +33,7 @@ import {
     expect,
     vi,
     beforeEach,
+    afterEach,
     type MockedFunction,
 } from 'vitest';
 import EconomyKrPage, {
@@ -37,6 +42,7 @@ import EconomyKrPage, {
 import { getCalendarFromDb } from '@/entities/economy/api/getCalendarFromDb';
 import { getKrIndicatorCards } from '@/entities/economy/api/getKrIndicatorCards';
 import { resolveIndicatorLabels } from '@/entities/economy/api/resolveIndicatorLabels';
+import { loadLatestArticleLinkStatic } from '@/entities/market-article/api/marketArticleStaticCache';
 import { shortenRevalidateIfDatabaseMissingAtBuild } from '@/shared/cache/buildDegradedRevalidate';
 import { KR_ECONOMY_INDICATORS } from '@/shared/config/economyIndicatorsKr';
 import { SITE_URL } from '@/shared/lib/seo';
@@ -63,6 +69,10 @@ const CARD = {
 };
 
 describe('/economy/kr page', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         mockCards.mockResolvedValue([]);
@@ -114,6 +124,62 @@ describe('/economy/kr page', () => {
         expect(shortenRevalidateIfDatabaseMissingAtBuild).toHaveBeenCalled();
     });
 
+    async function renderPage() {
+        render(
+            await resolveAsyncServerTree(
+                await EconomyKrPage({
+                    params: Promise.resolve({ locale: 'ko' }),
+                })
+            )
+        );
+    }
+
+    it('미국 경제 화면처럼 가장 최근 한국 마감 시황 글로 잇는다', async () => {
+        vi.mocked(loadLatestArticleLinkStatic).mockResolvedValueOnce({
+            slug: '2026-12-18',
+            title: '12월 18일 코스피 마감',
+            summary: null,
+        });
+
+        await renderPage();
+
+        expect(loadLatestArticleLinkStatic).toHaveBeenCalledWith('kr');
+        expect(
+            screen.getByRole('link', { name: /12월 18일 코스피 마감/ })
+        ).toHaveAttribute('href', '/market/daily/kr/2026-12-18');
+    });
+
+    it('한국 마감 글이 없으면 카드 자리도 없다', async () => {
+        await renderPage();
+
+        expect(
+            document.querySelector('a[href^="/market/daily/kr/"]')
+        ).toBeNull();
+    });
+
+    it('한국 이슈 단계가 켜져 있으면 한국 주요 이슈 목록으로 잇는다', async () => {
+        vi.stubEnv('MARKET_ISSUES_ENABLED', 'true');
+        vi.stubEnv('MARKET_ISSUES_KR_ENABLED', 'true');
+
+        await renderPage();
+
+        expect(
+            screen.getByRole('link', {
+                name: new RegExp(koMessage('app.economy.krIssuesLink')),
+            })
+        ).toHaveAttribute('href', '/market/issues/kr');
+    });
+
+    it('한국 이슈 단계가 꺼져 있으면(목록이 404) 그 링크를 두지 않는다', async () => {
+        await renderPage();
+
+        expect(
+            screen.queryByRole('link', {
+                name: new RegExp(koMessage('app.economy.krIssuesLink')),
+            })
+        ).toBeNull();
+    });
+
     it('reads only the KR calendar', async () => {
         // 국가 필터가 빠지면 미국·한국 이벤트가 한 캘린더에 섞여 나온다 —
         // 두 라우트가 같은 테이블을 쓰기 때문이다.
@@ -149,7 +215,7 @@ describe('/economy/kr page', () => {
         expect(h1).not.toHaveTextContent('미국');
     });
 
-    it('renders the region tab strip', async () => {
+    it('renders the market section bar with 경제 and 한국 as the current page', async () => {
         render(
             await resolveAsyncServerTree(
                 await EconomyKrPage({
@@ -157,11 +223,26 @@ describe('/economy/kr page', () => {
                 })
             )
         );
-        const nav = screen.getByRole('navigation', {
-            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+        const items = screen.getByRole('navigation', {
+            name: koMessage('shared.ui.MarketSectionNav.label'),
         });
-        expect(nav).toHaveTextContent('미국');
-        expect(nav).toHaveTextContent('한국');
+        expect(
+            within(items).getByText(
+                koMessage('shared.ui.MarketSectionNav.economy')
+            )
+        ).toHaveAttribute('aria-current', 'page');
+        const regions = screen.getByRole('navigation', {
+            name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
+        });
+        expect(
+            within(regions).getByRole('link', { name: '미국' })
+        ).toHaveAttribute('href', '/economy');
+        // 경제에는 코인이 없어 코인 줄의 첫 항목(뉴스)으로 간다.
+        expect(
+            within(regions).getByRole('link', {
+                name: koMessage('shared.ui.MarketSectionNav.regionCrypto'),
+            })
+        ).toHaveAttribute('href', '/news/crypto');
     });
 
     /**

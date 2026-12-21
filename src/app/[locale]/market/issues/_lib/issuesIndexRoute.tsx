@@ -85,7 +85,7 @@ function copyOf(
 
 /**
  * 한국 이슈 단계(`MARKET_ISSUES_KR_ENABLED`)가 꺼져 있으면 한국 탭은 없는 주소다(404). 꺼진 동안은 한국 이슈 행이 생기지 않아
- * 빈 화면이 되고, 탭 링크도 숨기므로(`MarketIssuesIndexPage`의 `krEnabled`) 둘이 같은 스위치를 본다. 사이트맵은 이미 그 스위치로 한국 행을 뺀다.
+ * 빈 화면이 되고, 시장 구역 줄도 같은 스위치로 한국 주요 이슈를 뺀다(`MarketSectionNav`). 사이트맵은 이미 그 스위치로 한국 행을 뺀다.
  */
 function assertMarketEnabled(market: MarketIssueMarket): void {
     if (market === 'kr' && !isMarketIssuesKrEnabled()) notFound();
@@ -164,10 +164,16 @@ export async function renderIssuesIndex(
                     />
                     <JsonLd
                         data={buildCollectionBreadcrumbJsonLd([
-                            {
-                                name: t('breadcrumbMarket'),
-                                path: '/market',
-                            },
+                            // 화면 브레드크럼(`MarketIssuesIndexPage`)과 같은 이름: 그 시장의 요약 화면.
+                            market === 'kr'
+                                ? {
+                                      name: t('breadcrumbMarketKr'),
+                                      path: '/market/kr',
+                                  }
+                                : {
+                                      name: t('breadcrumbMarketUs'),
+                                      path: '/market',
+                                  },
                             { name: title, path },
                         ])}
                     />
@@ -175,7 +181,6 @@ export async function renderIssuesIndex(
             )}
             <MarketIssuesIndexPage
                 market={market}
-                krEnabled={isMarketIssuesKrEnabled()}
                 active={index.active}
                 recent={index.recent}
                 months={index.months}

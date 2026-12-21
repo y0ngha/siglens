@@ -54,6 +54,7 @@ import { loadActiveIssueSummaries } from '@/entities/market-issue/api/marketIssu
 import { shortenRevalidateIfDatabaseMissingAtBuild } from '@/shared/cache/buildDegradedRevalidate';
 import { staticSymbolCache } from '@/shared/cache/staticSymbolCache';
 import { defined } from '@/shared/test-utils/defined';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import NewsHubPage, { generateMetadata } from '../page';
 
 describe('/news hub page는', () => {
@@ -227,7 +228,30 @@ describe('/news hub page 가장 최근 마감 시황 글 링크는', () => {
             await NewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
         );
 
-        expect(container.innerHTML).not.toContain('/market/daily/');
+        // 글 주소는 `/market/daily/us/<날짜>`다. 시장 구역 줄의 시황 항목(`/market/daily/us`)은 늘 있다.
+        expect(container.innerHTML).not.toContain('/market/daily/us/');
+    });
+});
+
+describe('/news hub page 시장 구역 줄은', () => {
+    it('지역 없이 뉴스 항목을 켜고 지역 전환은 세 지역 뉴스로 간다', async () => {
+        render(
+            await NewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
+        );
+
+        const regions = screen.getByRole('navigation', {
+            name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
+        });
+        expect(
+            Array.from(regions.querySelectorAll('a')).map(a =>
+                a.getAttribute('href')
+            )
+        ).toEqual(['/news/us', '/news/kr', '/news/crypto']);
+        expect(
+            screen.getByRole('navigation', {
+                name: koMessage('shared.ui.MarketSectionNav.label'),
+            })
+        ).toBeInTheDocument();
     });
 });
 

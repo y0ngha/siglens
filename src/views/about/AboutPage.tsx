@@ -23,7 +23,6 @@ import {
     buildMoreLinks,
     buildOperatorLinks,
     buildPainPoints,
-    END_CTA_PATH,
     toSkillCountValues,
 } from './lib/aboutSections';
 import { DataTileCard } from './ui/data/DataTileCard';
@@ -195,12 +194,7 @@ export async function AboutPage({
                     aiLink={buildAiAboutLink(t, locale)}
                 />
 
-                <EndCta
-                    title={t('end.title')}
-                    body={t('end.body')}
-                    buttonLabel={t('end.button')}
-                    href={END_CTA_PATH}
-                />
+                <EndCta title={t('end.title')} body={t('end.body')} />
                 <p className="mt-6 text-center text-xs text-secondary-400">
                     {t('updated', { date: updatedAt })}
                 </p>

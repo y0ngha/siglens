@@ -82,9 +82,9 @@ SIGLENS (siglens.io) is a free, primarily Korean-language analysis service for U
 - [엔비디아 종목 페이지](https://siglens.io/NVDA): 종목 페이지 주소는 사이트 주소 뒤에 종목 코드를 붙인 형태입니다
 - [삼성전자 종목 페이지](https://siglens.io/005930.KS): 한국 종목 코드에는 코스피 .KS, 코스닥 .KQ가 붙습니다
 
-## 차트 가이드
+## 가이드
 
-- [차트 가이드](https://siglens.io/guide): 캔들 패턴, 차트 패턴, 보조지표, 전략과 이론 용어와 실전 가이드 목록
+- [가이드](https://siglens.io/guide): 캔들 패턴, 차트 패턴, 보조지표, 전략과 이론 용어와 실전 가이드 목록
 - [실전 가이드](https://siglens.io/guide/howto): 차트를 볼 때 자주 묻는 질문에 단계별로 답한 글
 - [캔들 패턴](https://siglens.io/guide/candlesticks): 캔들 패턴의 모양과 뜻
 - [차트 패턴](https://siglens.io/guide/chart-patterns): 차트 패턴의 모양과 보는 법
@@ -130,7 +130,7 @@ SIGLENS AI (ai.siglens.io) is a primarily Korean-language chat assistant for US 
 
 - [시그렌즈](https://siglens.io/): 미국, 한국 주식과 암호화폐 분석
 - [분석 방법](https://siglens.io/methodology): 데이터 출처와 계산 규칙
-- [시그렌즈 안내 파일](https://siglens.io/llms.txt): 공포 탐욕 지수 데이터 파일, 차트 가이드, 시장 페이지 목록
+- [시그렌즈 안내 파일](https://siglens.io/llms.txt): 공포 탐욕 지수 데이터 파일, 가이드, 시장 페이지 목록
 `;
 
 describe('buildLlmsDocument main', () => {
@@ -142,7 +142,7 @@ describe('buildLlmsDocument main', () => {
             '공포 탐욕 지수',
             '데이터 파일',
             '시장과 경제',
-            '차트 가이드',
+            '가이드',
             '구독',
             '시그렌즈 AI',
             'Optional',
@@ -164,10 +164,10 @@ describe('buildLlmsDocument main', () => {
         ).toEqual(expected);
     });
 
-    it('차트 가이드는 허브 하나와 카테고리마다 링크 하나를 같은 순서로 낸다', () => {
+    it('가이드는 허브 하나와 카테고리마다 링크 하나를 같은 순서로 낸다', () => {
         const doc = buildLlmsDocument('main', testInputs());
 
-        expect(section(doc, '차트 가이드')?.links.map(l => l.url)).toEqual([
+        expect(section(doc, '가이드')?.links.map(l => l.url)).toEqual([
             `${SITE_URL}/guide`,
             ...GUIDE_SEED_CATEGORIES.map(c => `${SITE_URL}/guide/${c}`),
         ]);
@@ -247,7 +247,7 @@ describe('buildLlmsDocument main: 지금의 주요 이슈', () => {
         },
     ];
 
-    it('이슈가 있으면 시장과 경제 다음, 차트 가이드 앞에 구역을 만들고 이슈마다 절대 주소를 싣는다', () => {
+    it('이슈가 있으면 시장과 경제 다음, 가이드 앞에 구역을 만들고 이슈마다 절대 주소를 싣는다', () => {
         const doc = buildLlmsDocument(
             'main',
             testInputs({ activeIssues: issues })
@@ -257,7 +257,7 @@ describe('buildLlmsDocument main: 지금의 주요 이슈', () => {
         expect(headings.indexOf('지금의 주요 이슈')).toBe(
             headings.indexOf('시장과 경제') + 1
         );
-        expect(headings.indexOf('차트 가이드')).toBe(
+        expect(headings.indexOf('가이드')).toBe(
             headings.indexOf('지금의 주요 이슈') + 1
         );
         expect(
@@ -375,7 +375,7 @@ describe('buildLlmsDocument main: 시장 마감 글과 시장 용어 해설', ()
         ).toEqual([`${SITE_URL}/market/daily/kr/2026-12-11`]);
     });
 
-    it('시장 용어 해설 허브는 색인 대상일 때만 차트 가이드 구역에 싣는다', () => {
+    it('시장 용어 해설 허브는 색인 대상일 때만 가이드 구역에 싣는다', () => {
         const withHub = buildLlmsDocument(
             'main',
             testInputs({ macroGuideIndexable: true })
@@ -383,9 +383,9 @@ describe('buildLlmsDocument main: 시장 마감 글과 시장 용어 해설', ()
         const without = buildLlmsDocument('main', testInputs());
 
         expect(urls(withHub)).toContain(`${SITE_URL}/guide/macro`);
-        expect(
-            section(withHub, '차트 가이드')?.links.map(l => l.url)
-        ).toContain(`${SITE_URL}/guide/macro`);
+        expect(section(withHub, '가이드')?.links.map(l => l.url)).toContain(
+            `${SITE_URL}/guide/macro`
+        );
         expect(urls(without)).not.toContain(`${SITE_URL}/guide/macro`);
     });
 

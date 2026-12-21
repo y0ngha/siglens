@@ -11,7 +11,7 @@ import { clickHeaderNavRegion } from '../support/headerNav';
  *   - **신규 5개 라우트가 200으로 살아 있고 자기 시장의 h1을 낸다.**
  *     `/news/us` `/news/kr` `/market/kr` `/fear-greed/kr` `/economy/kr`.
  *
- *   - **지역 탭(`RegionTabs`)이 서버 렌더된다.** 활성 지역은 `<span aria-current="page">`,
+ *   - **시장 구역 줄의 지역 전환(`MarketSectionNav`)이 서버 렌더된다.** 활성 지역은 `<span aria-current="page">`,
  *     나머지는 `<a>`다 — 현재 페이지로 가는 링크는 죽은 앵커라 만들지 않는다.
  *
  *   - **헤더 드롭다운 패널이 닫힌 상태에서도 DOM에 있다.** 전 페이지에 렌더되는
@@ -44,7 +44,7 @@ async function clickRegionTab(page: Page, region: string) {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page
         .getByRole('navigation', {
-            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+            name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
         })
         .getByRole('link', { name: region })
         .click();
@@ -53,7 +53,7 @@ async function clickRegionTab(page: Page, region: string) {
 const NEW_ROUTES = [
     { path: '/news/us', heading: /미국 시장 뉴스/ },
     { path: '/news/kr', heading: /한국 증시 뉴스/ },
-    { path: '/market/kr', heading: /한국 주식/ },
+    { path: '/market/kr', heading: /한국 주식 시장/ },
     { path: '/fear-greed/kr', heading: /코스피/ },
     { path: '/fear-greed/crypto', heading: /코인 공포탐욕지수/ },
     { path: '/economy/kr', heading: /한국 경제/ },
@@ -93,7 +93,7 @@ test.describe('지역 탭', () => {
         await page.goto('/market/kr');
 
         const nav = page.getByRole('navigation', {
-            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+            name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
         });
         await expect(nav).toBeVisible();
         // 현재 지역은 링크가 아니다.
@@ -115,17 +115,17 @@ test.describe('지역 탭', () => {
         await expect(page).toHaveURL(/\/market$/);
     });
 
-    test('뉴스와 공포탐욕만 암호화폐 지역을 열어요 (happy)', async ({
+    test('코인 지역은 같은 항목으로, 코인에 없는 항목은 코인 뉴스로 가요 (happy)', async ({
         page,
     }) => {
         await page.goto('/news/us');
         await expect(
             page
                 .getByRole('navigation', {
-                    name: koMessage('shared.ui.RegionTabs.1eafbd'),
+                    name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
                 })
                 .getByRole('link', {
-                    name: koMessage('shared.config.nav.region.crypto'),
+                    name: koMessage('shared.ui.MarketSectionNav.regionCrypto'),
                 })
         ).toHaveAttribute('href', '/news/crypto');
 
@@ -133,10 +133,10 @@ test.describe('지역 탭', () => {
         await expect(
             page
                 .getByRole('navigation', {
-                    name: koMessage('shared.ui.RegionTabs.1eafbd'),
+                    name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
                 })
                 .getByRole('link', {
-                    name: koMessage('shared.config.nav.region.crypto'),
+                    name: koMessage('shared.ui.MarketSectionNav.regionCrypto'),
                 })
         ).toHaveAttribute('href', '/fear-greed/crypto');
 
@@ -144,12 +144,12 @@ test.describe('지역 탭', () => {
         await expect(
             page
                 .getByRole('navigation', {
-                    name: koMessage('shared.ui.RegionTabs.1eafbd'),
+                    name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
                 })
                 .getByRole('link', {
-                    name: koMessage('shared.config.nav.region.crypto'),
+                    name: koMessage('shared.ui.MarketSectionNav.regionCrypto'),
                 })
-        ).toHaveCount(0);
+        ).toHaveAttribute('href', '/news/crypto');
     });
 });
 

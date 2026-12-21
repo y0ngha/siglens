@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { IssueMonthCount } from '@/entities/market-issue/lib/issueArchive';
 import type { IssueListItem } from '@/entities/market-issue/lib/issueSummaries';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
@@ -9,6 +9,13 @@ import ko from '../../../../messages/ko.json';
 import { MarketIssuesIndexPage } from '../MarketIssuesIndexPage';
 
 const t = ko.views['market-issues'];
+const nav = ko.shared.ui.MarketSectionNav;
+
+/** 한국 주요 이슈 단계(`isMarketIssuesKrEnabled`)를 켠다. 시장 구역 줄이 이 값으로 한국 주요 이슈를 싣는다. */
+function enableKrIssues() {
+    vi.stubEnv('MARKET_ISSUES_ENABLED', 'true');
+    vi.stubEnv('MARKET_ISSUES_KR_ENABLED', 'true');
+}
 
 function item(
     slug: string,
@@ -39,14 +46,12 @@ function month(year: number, m: number): IssueMonthCount {
 
 async function renderIndex(props: {
     market?: 'us' | 'kr';
-    krEnabled?: boolean;
     active?: IssueListItem[];
     recent?: IssueListItem[];
     months?: IssueMonthCount[];
 }) {
     const tree = await MarketIssuesIndexPage({
         market: props.market ?? 'us',
-        krEnabled: props.krEnabled ?? true,
         active: props.active ?? [],
         recent: props.recent ?? [],
         months: props.months ?? [],
@@ -61,6 +66,10 @@ function linkRows(container: HTMLElement) {
 }
 
 describe('MarketIssuesIndexPage', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
     it('h1 하나와 소개를 한국어 영역에 그린다', async () => {
         await renderIndex({ active: [item('live-20261210')] });
 
@@ -84,16 +93,42 @@ describe('MarketIssuesIndexPage', () => {
         expect(screen.queryByText(t.indexIntroUs)).toBeNull();
     });
 
-    it('한국 이슈 단계가 꺼져 있으면 시장 탭을 그리지 않는다', async () => {
-        await renderIndex({
-            krEnabled: false,
-            active: [item('live-20261210')],
-        });
+    it('한국 이슈 단계가 꺼져 있으면 지역 전환의 한국은 없는 목록이 아니라 한국 요약으로 간다', async () => {
+        await renderIndex({ active: [item('live-20261210')] });
 
+        const regions = screen.getByRole('navigation', {
+            name: nav.regionLabel,
+        });
         expect(
-            screen.queryByRole('navigation', { name: t.tabsLabel })
+            within(regions).getByRole('link', { name: nav.regionKr })
+        ).toHaveAttribute('href', '/market/kr');
+        expect(
+            document.querySelector('a[href="/market/issues/kr"]')
         ).toBeNull();
-        expect(screen.queryByRole('link', { name: t.tabKr })).toBeNull();
+    });
+
+    it('첫 브레드크럼은 그 시장의 요약 화면이다', async () => {
+        await renderIndex({ active: [item('live-20261210')] });
+        const crumbs = screen.getByRole('navigation', {
+            name: /경로|breadcrumb/i,
+        });
+        expect(
+            within(crumbs).getByRole('link', { name: t.breadcrumbMarketUs })
+        ).toHaveAttribute('href', '/market');
+    });
+
+    it('한국 탭의 첫 브레드크럼은 한국 시장이다', async () => {
+        enableKrIssues();
+        await renderIndex({
+            market: 'kr',
+            active: [item('kr-live-20261212', { market: 'kr' })],
+        });
+        const crumbs = screen.getByRole('navigation', {
+            name: /경로|breadcrumb/i,
+        });
+        expect(
+            within(crumbs).getByRole('link', { name: t.breadcrumbMarketKr })
+        ).toHaveAttribute('href', '/market/kr');
     });
 
     it('한국 탭의 제목은 한국 시장 제목이다', async () => {
@@ -125,39 +160,50 @@ describe('MarketIssuesIndexPage', () => {
         ]);
     });
 
-    describe('시장 탭', () => {
-        it('미국 탭은 미국이 활성이고 한국은 /market/issues/kr 링크다', async () => {
+    describe('시장 구역 줄', () => {
+        it('미국 화면은 주요 이슈와 미국이 현재 화면이고 한국은 /market/issues/kr 링크다', async () => {
+            enableKrIssues();
             await renderIndex({ active: [item('live-20261210')] });
 
-            const tabs = screen.getByRole('navigation', { name: t.tabsLabel });
+            const items = screen.getByRole('navigation', { name: nav.label });
             expect(
-                within(tabs).getByText(t.tabUs, { selector: 'span' })
+                within(items).getByText(nav.issues, { selector: 'span' })
+            ).toHaveAttribute('aria-current', 'page');
+            const regions = screen.getByRole('navigation', {
+                name: nav.regionLabel,
+            });
+            expect(
+                within(regions).getByText(nav.regionUs, { selector: 'span' })
             ).toHaveAttribute('aria-current', 'page');
             expect(
-                within(tabs).getByRole('link', { name: t.tabKr })
+                within(regions).getByRole('link', { name: nav.regionKr })
             ).toHaveAttribute('href', '/market/issues/kr');
         });
 
-        it('한국 탭은 한국이 활성이고 미국은 /market/issues 링크다', async () => {
+        it('한국 화면은 한국이 현재 화면이고 미국은 /market/issues 링크다', async () => {
+            enableKrIssues();
             await renderIndex({
                 market: 'kr',
                 active: [item('kr-live-20261212', { market: 'kr' })],
             });
 
-            const tabs = screen.getByRole('navigation', { name: t.tabsLabel });
+            const regions = screen.getByRole('navigation', {
+                name: nav.regionLabel,
+            });
             expect(
-                within(tabs).getByText(t.tabKr, { selector: 'span' })
+                within(regions).getByText(nav.regionKr, { selector: 'span' })
             ).toHaveAttribute('aria-current', 'page');
             expect(
-                within(tabs).getByRole('link', { name: t.tabUs })
+                within(regions).getByRole('link', { name: nav.regionUs })
             ).toHaveAttribute('href', '/market/issues');
         });
 
-        it('이슈가 없는 탭에도 탭은 남는다', async () => {
+        it('이슈가 없는 화면에도 줄은 남는다', async () => {
+            enableKrIssues();
             await renderIndex({ market: 'kr' });
 
             expect(
-                screen.getByRole('navigation', { name: t.tabsLabel })
+                screen.getByRole('navigation', { name: nav.label })
             ).toBeInTheDocument();
         });
     });
@@ -288,10 +334,12 @@ describe('MarketIssuesIndexPage', () => {
         });
     });
 
-    it('이동 경로는 시장 분석을 거쳐 이 화면까지다', async () => {
+    it('이동 경로는 그 시장의 요약을 거쳐 이 화면까지다', async () => {
         await renderIndex({ active: [item('live-20261210')] });
 
-        const nav = screen.getAllByRole('navigation')[0] as HTMLElement;
+        const nav = screen.getByRole('navigation', {
+            name: /경로|breadcrumb/i,
+        });
         expect(
             within(nav)
                 .getAllByRole('link')

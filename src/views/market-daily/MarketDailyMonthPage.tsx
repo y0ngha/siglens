@@ -46,10 +46,7 @@ export async function MarketDailyMonthPage({
             <Breadcrumb
                 className={READING_COLUMN_CLASSES}
                 trail={[
-                    {
-                        label: t('hubTitle'),
-                        href: marketDailyMarketHubPath('us'),
-                    },
+                    // 그 시장의 허브 하나를 거친다(한국 달이 미국 허브로 가지 않고, 같은 주소의 마디를 두 번 두지 않는다).
                     { label: hubTitle, href: marketDailyMarketHubPath(market) },
                     { label: title },
                 ]}

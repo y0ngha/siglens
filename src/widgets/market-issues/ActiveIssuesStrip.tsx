@@ -5,6 +5,7 @@ import {
     type ActiveIssueSummary,
 } from '@/entities/market-issue/lib/issueSummaries';
 import { MARKET_ISSUE_ACTIVE_LIMIT } from '@/entities/market-issue/model';
+import type { MarketIssueMarket } from '@/shared/config/marketIssues';
 import { cn } from '@/shared/lib/cn';
 import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
@@ -38,6 +39,8 @@ interface ActiveIssuesStripProps {
     readonly heading?: string;
     /** 목록 아래에 "주요 이슈 전체 보기"(`/market/issues`) 링크를 둔다. 기본은 둔다. */
     readonly showAllLink?: boolean;
+    /** 띠가 싣는 이슈의 시장. 전체 보기 링크가 그 시장의 목록으로 간다(`AllIssuesLink`). 기본은 미국이다. */
+    readonly market?: MarketIssueMarket;
 }
 
 const DEFAULT_HEADING_ID = 'active-market-issues-heading';
@@ -60,6 +63,7 @@ export function ActiveIssuesStrip({
     headingId = DEFAULT_HEADING_ID,
     heading,
     showAllLink = true,
+    market,
 }: ActiveIssuesStripProps) {
     const t = useTranslations('widgets.market-issues');
     const shown = issues.slice(0, MARKET_ISSUE_ACTIVE_LIMIT);
@@ -101,7 +105,7 @@ export function ActiveIssuesStrip({
                     </li>
                 ))}
             </ul>
-            {showAllLink && <AllIssuesLink />}
+            {showAllLink && <AllIssuesLink market={market} />}
         </section>
     );
 }

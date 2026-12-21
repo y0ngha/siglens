@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     issueRecord,
     unbriefedIssueRecord,
@@ -25,6 +25,10 @@ function summaries(count: number) {
 }
 
 describe('ActiveIssuesStrip', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
     it('이슈마다 제목, 요약의 첫 문장, 이슈 페이지 링크를 서버 HTML에 낸다', () => {
         renderWithIntl(
             <ActiveIssuesStrip issues={summaries(2)} variant="card" />
@@ -73,6 +77,22 @@ describe('ActiveIssuesStrip', () => {
             name: new RegExp(copy.viewAll),
         });
         expect(all).toHaveAttribute('href', '/market/issues');
+    });
+
+    it('한국 이슈 띠의 전체 보기는 한국 이슈 목록으로 간다', () => {
+        vi.stubEnv('MARKET_ISSUES_ENABLED', 'true');
+        vi.stubEnv('MARKET_ISSUES_KR_ENABLED', 'true');
+        renderWithIntl(
+            <ActiveIssuesStrip
+                issues={summaries(1)}
+                variant="card"
+                market="kr"
+            />
+        );
+
+        expect(
+            screen.getByRole('link', { name: new RegExp(copy.viewAll) })
+        ).toHaveAttribute('href', '/market/issues/kr');
     });
 
     it('showAllLink가 거짓이면 전체 보기 링크를 두지 않는다', () => {

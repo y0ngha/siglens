@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import ko from '../../../../messages/ko.json';
 import { AllIssuesLink } from '../AllIssuesLink';
@@ -29,6 +29,32 @@ describe('AllIssuesLink', () => {
             'href',
             '/en/market/issues'
         );
+    });
+
+    describe('시장', () => {
+        afterEach(() => {
+            vi.unstubAllEnvs();
+        });
+
+        it('한국 화면은 한국 이슈 목록으로 간다', () => {
+            vi.stubEnv('MARKET_ISSUES_ENABLED', 'true');
+            vi.stubEnv('MARKET_ISSUES_KR_ENABLED', 'true');
+            renderWithIntl(<AllIssuesLink market="kr" />);
+
+            expect(screen.getByRole('link')).toHaveAttribute(
+                'href',
+                '/market/issues/kr'
+            );
+        });
+
+        it('한국 이슈 목록이 꺼져 있으면(없는 주소) 한국 화면도 미국 목록으로 간다', () => {
+            renderWithIntl(<AllIssuesLink market="kr" />);
+
+            expect(screen.getByRole('link')).toHaveAttribute(
+                'href',
+                '/market/issues'
+            );
+        });
     });
 
     it('className을 더한다', () => {

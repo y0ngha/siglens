@@ -195,7 +195,7 @@ test.describe('/news 시장 뉴스 허브', () => {
         // /news/stock에서 '주식' 탭이 활성 상태여야 해요.
         //
         // 활성 탭은 **링크가 아니다.** 자기 자신을 가리키는 앵커는 죽은 링크라
-        // 내부 링크 그래프에 자기 참조를 넣는다 — 형제인 `RegionTabs`가 이미
+        // 내부 링크 그래프에 자기 참조를 넣는다 — 형제인 `MarketSectionNav`가 이미
         // 같은 이유로 `<span aria-current="page">`를 쓰고 있었고 둘을 맞췄다.
         await expect(
             categoryNav.getByText('주식', { exact: true })

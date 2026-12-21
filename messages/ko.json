@@ -94,6 +94,7 @@
                 "250bba": "경제 캘린더를 불러오지 못했어요",
                 "eb2523": "{v0} 홈으로"
             },
+            "krIssuesLink": "한국 주요 이슈 보기",
             "page": {
                 "03f79d": "한국 경제 데이터 없음",
                 "99ee99": "한국 경제 지표를 준비하고 있어요. 잠시 후 다시 확인해 주세요.",
@@ -263,13 +264,13 @@
                 "viewAllMarket": "{market} 전체 보기"
             },
             "methodBand": {
-                "guideCategoriesLabel": "차트 가이드 분류",
+                "guideCategoriesLabel": "가이드 분류",
                 "heading": "가격대는 이렇게 정해요",
                 "historyBody": "같은 방식의 분석을 과거 데이터로 사후 검증한 결과를 공개해요.",
                 "historyLink": "백테스트 결과 보기",
                 "historyTitle": "지난 기록",
                 "invalidationBody": "분석마다 그 판단이 깨졌다고 볼 가격을 함께 적어 둬요. 비회원도 하루 {count}종목까지 볼 수 있어요.",
-                "invalidationLink": "차트 가이드 보기",
+                "invalidationLink": "가이드 보기",
                 "invalidationTitle": "무효화 기준",
                 "levelsBody": "보조지표와 차트 패턴으로 지금 지켜볼 지지선과 저항선을 골라요.",
                 "levelsLink": "분석 방법 보기",
@@ -2374,7 +2375,7 @@
                     "copy_intro0": "코인 공포탐욕지수는 비트코인과 시가총액 상위 코인 20개의 최근 가격과 거래대금 흐름을 묶어 암호화폐 시장 전체의 단기 심리를 0~100 점수로 나타내요. 점수가 낮을수록 공포, 높을수록 탐욕 심리가 강하다는 뜻이에요.",
                     "copy_intro1": "여섯 요인을 각각 과거 분포 안에서 백분위로 환산한 뒤 동일 가중으로 평균해요. 시장 모멘텀은 비트코인이 125일 이동평균에서 얼마나 떨어져 있는지를 봐요. 하락 변동성은 최근 30일 동안 급락이 얼마나 잦고 깊었는지를 봐요. 안전자산 선호는 최근 20일 비트코인과 금의 수익률 차이를 봐요. 시장 폭은 20개 코인 중 50일 이동평균 위에 있는 코인의 비중을 봐요. 알트코인 강세는 최근 90일 동안 비트코인보다 많이 오른 알트코인의 비중을 봐요. 거래대금 흐름은 최근 30일 거래대금이 비트코인 상승일에 얼마나 몰렸는지를 봐요.",
                     "description": "비트코인과 대형 코인 19개, 금의 최근 가격과 거래대금을 묶어 암호화폐 시장 전체의 매수 심리를 0~100 점수와 5단계 라벨로 보여줍니다.",
-                    "heading": "암호화폐 공포탐욕지수",
+                    "heading": "암호화폐 공포 탐욕 지수",
                     "title": "코인 공포탐욕지수: 오늘 암호화폐 시장 심리",
                     "titleSubject": "코인 공포탐욕지수"
                 },
@@ -2427,16 +2428,16 @@
             },
             "market": {
                 "kr": {
-                    "breadcrumb": "한국 시장 현황",
+                    "breadcrumb": "한국 시장",
                     "description": "오늘 코스피와 코스닥을 섹터별로 나눠 봅니다. 반도체, 2차전지, 바이오 등에서 골든크로스, RSI 다이버전스, 볼린저 스퀴즈 신호가 잡힌 종목을 추려 AI 분석으로 연결합니다.",
                     "itemListName": "한국 주식 섹터별 신호 스캐너",
-                    "title": "오늘의 한국 주식, 섹터별 기술적 신호"
+                    "title": "한국 주식 시장: 오늘의 섹터별 기술적 신호"
                 },
                 "us": {
-                    "breadcrumb": "미국 시장 현황",
+                    "breadcrumb": "미국 시장",
                     "description": "오늘 미국 주식 시장을 섹터별로 나눠 봅니다. AI 반도체, 빅테크, 헬스케어 등에서 골든크로스, RSI 다이버전스, 볼린저 스퀴즈 신호가 잡힌 종목을 추려 AI 분석으로 연결합니다.",
                     "itemListName": "미국 주식 섹터와 테마별 신호 스캐너",
-                    "title": "오늘의 미국 주식, 섹터별 기술적 신호"
+                    "title": "미국 주식 시장: 오늘의 섹터별 기술적 신호"
                 }
             },
             "methodology": {
@@ -2827,6 +2828,20 @@
             "InfoTooltip": {
                 "9b3193": "추가 정보"
             },
+            "MarketSectionNav": {
+                "daily": "시황",
+                "economy": "경제",
+                "expectations": "시장 기대",
+                "fearGreed": "공포 탐욕",
+                "issues": "주요 이슈",
+                "label": "시장 메뉴",
+                "news": "뉴스",
+                "regionCrypto": "코인",
+                "regionKr": "한국",
+                "regionLabel": "지역 선택",
+                "regionUs": "미국",
+                "summary": "요약"
+            },
             "ModelAccessBadge": {
                 "byok": "내 키 필요",
                 "member": "회원"
@@ -2845,9 +2860,6 @@
             "PasswordStrengthHint": {
                 "6fa4dd": " 미충족",
                 "eba437": " 충족"
-            },
-            "RegionTabs": {
-                "1eafbd": "지역 선택"
             },
             "TableScrollHint": {
                 "hint": "옆으로 밀면 더 볼 수 있어요"
@@ -2931,7 +2943,6 @@
             },
             "end": {
                 "body": "종목 이름이나 티커를 입력하면 바로 분석을 볼 수 있어요.",
-                "button": "애플 분석 보기",
                 "title": "궁금한 종목이 있나요?"
             },
             "example": {
@@ -3554,7 +3565,7 @@
             "categoryCandlesticks": "캔들 패턴",
             "categoryChartPatterns": "차트 패턴",
             "categoryHowto": "실전 가이드",
-            "categoryHubLink": "차트 가이드로 돌아가기",
+            "categoryHubLink": "가이드로 돌아가기",
             "categoryIndicators": "보조지표",
             "categoryIntroCandlesticks": "봉 하나부터 서너 개가 만드는 모양까지, 캔들 패턴이 무엇을 보여 주는지 설명해요. 시가, 고가, 저가, 종가를 읽는 법부터 도지, 망치형, 장악형, 샛별형 같은 반전 패턴과 지속 패턴까지 담았어요.",
             "categoryIntroChartPatterns": "여러 봉이 만드는 큰 모양을 다뤄요. 이중바닥, 헤드앤숄더, 삼각형, 쐐기, 깃발처럼 추세가 이어지거나 바뀔 때 자주 나타나는 패턴이 어떻게 생겼고, 시그렌즈가 어떤 기준으로 찾는지 설명해요.",
@@ -3730,7 +3741,7 @@
             "hubSeoDescriptionWithHowtoNoCount": "캔들 패턴, 차트 패턴, 보조지표, 전략과 이론 용어 {terms}개와 차트 보는 법 실전 가이드를 예시 차트와 함께 설명해요. 시그렌즈가 실제로 쓰는 판정 기준도 실었어요.",
             "hubSeoKeywords": "차트 가이드,차트 보는 법,캔들 패턴,차트 패턴,보조지표,기술적 분석 용어",
             "hubSeoTitle": "차트 가이드: 캔들 패턴, 차트 패턴, 보조지표 뜻 정리",
-            "hubTitle": "차트 가이드",
+            "hubTitle": "가이드",
             "liveBasisHistory": "시그렌즈 신호 기록 기준 (처음 잡힌 날은 실제 신호가 나온 날보다 늦을 수 있어요)",
             "liveBasisScanner": "시그렌즈 신호 스캐너 ({time} 기준)",
             "liveBasisSnapshot": "{date} 장 마감 기준",
@@ -3752,6 +3763,9 @@
             "searchPlaceholder": "이름으로 찾기 (예: 이중바닥, RSI)",
             "tableLabel": "스크롤할 수 있는 표",
             "tocLabel": "이 글의 차례",
+            "trustBacktesting": "백테스트",
+            "trustBenchmark": "벤치마크",
+            "trustHeading": "분석 방법과 기록",
             "unavailableBody": "지금은 내용을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.",
             "unavailableHome": "홈으로 가기",
             "unavailableTitle": "가이드를 준비하고 있어요",
@@ -3810,12 +3824,12 @@
             "fxCaption": "원/달러 환율과 전일 종가 대비 등락률",
             "fxHeading": "원/달러 환율",
             "hubEmpty": "아직 올라온 시황이 없어요.",
-            "hubEmptyLink": "오늘의 미국 시장 보기",
+            "hubEmptyLink": "미국 시장 보기",
             "hubItemDataOnly": "{date}, 시세표만 있어요",
             "hubItemPreopen": "{date}, 개장 전",
             "hubItemPreopenDataOnly": "{date}, 개장 전 시세표만 있어요",
             "hubListHeading": "지난 시황",
-            "hubTitle": "증시 시황",
+            "hubTitle": "시황",
             "indicesHeading": "지수",
             "investorFlowsCaption": "코스피와 코스닥의 외국인, 기관, 개인 순매수 금액",
             "investorFlowsHeading": "투자자별 순매수",
@@ -3832,8 +3846,8 @@
             "linkEconomy": "경제 캘린더 보기",
             "linkExpectations": "시장 기대 전체 보기",
             "linkKrEconomy": "한국 경제 캘린더 보기",
-            "linkKrMarket": "오늘의 한국 시장 보기",
-            "linkMarket": "오늘의 미국 시장 보기",
+            "linkKrMarket": "한국 시장 보기",
+            "linkMarket": "미국 시장 보기",
             "linkNews": "시장 뉴스 보기",
             "linkPreviousClose": "전 거래일 마감 시황 보기",
             "linksLabel": "관련 화면",
@@ -3870,9 +3884,6 @@
             "sectorsHeading": "섹터별 등락",
             "sourceNaverFinance": "출처: 네이버 금융",
             "sourcesHeading": "참고한 기사",
-            "tabKr": "한국",
-            "tabUs": "미국",
-            "tabsLabel": "시장 선택",
             "timingAmc": "장 마감 후",
             "timingBmo": "장 시작 전",
             "timingUnknown": "시간 미정",
@@ -3940,6 +3951,8 @@
             "askQuestion": "{title} 이슈가 시장에 어떤 영향을 줬는지 알려줘",
             "breadcrumbIssues": "주요 이슈",
             "breadcrumbMarket": "시장 분석",
+            "breadcrumbMarketKr": "한국 시장",
+            "breadcrumbMarketUs": "미국 시장",
             "colChange": "변화",
             "colMetric": "지표",
             "expectationHeading": "관련 시장 기대",
@@ -3948,8 +3961,8 @@
             "explainerSources": "근거 문서",
             "indexActiveHeading": "지금 이어지는 이슈",
             "indexEmpty": "아직 올라온 이슈가 없어요.",
-            "indexEmptyLink": "오늘의 미국 시장 보기",
-            "indexEmptyLinkKr": "오늘의 한국 시장 보기",
+            "indexEmptyLink": "미국 시장 보기",
+            "indexEmptyLinkKr": "한국 시장 보기",
             "indexIntroKr": "한국 시장 지표가 크게 움직인 이슈를 기사 흐름과 함께 정리했어요.",
             "indexIntroUs": "미국 시장 지표가 크게 움직인 이슈를 기사 흐름과 함께 정리했어요.",
             "indexMarketEmpty": "최근 두 달 안에 올라온 이슈가 아직 없어요.",
@@ -3961,7 +3974,7 @@
             "linkExpectations": "시장 기대 보기",
             "linkGuide": "{title} 해설 보기",
             "linkMarketDaily": "미국 증시 마감 시황 보기",
-            "linkMarketKr": "한국 증시 현황 보기",
+            "linkMarketKr": "한국 시장 보기",
             "linkNews": "시장 뉴스 보기",
             "linksLabel": "함께 보면 좋은 화면",
             "marketHeadingKr": "한국 시장 이슈",
@@ -3974,9 +3987,6 @@
             "reactionCaption": "첫 보도 뒤 1시간 동안 주요 시장 지표의 변화",
             "reactionHeading": "시장 반응",
             "reactionNote": "첫 보도 뒤 1시간 동안의 변화예요.",
-            "tabKr": "한국",
-            "tabUs": "미국",
-            "tabsLabel": "시장 선택",
             "timelineHeading": "기사 흐름",
             "unavailable": "이슈를 불러오지 못했어요. 잠시 후 다시 들어와 주세요.",
             "unavailableLink": "시장 분석 보기",
@@ -4081,7 +4091,7 @@
                 "bollingerBody": "20개 봉 평균을 가운데 두고 표준편차의 2배만큼 위아래로 띠를 그려요. 가격이 띠를 벗어나면 움직임이 평소보다 크다는 뜻으로 봐요.",
                 "counts": "분석 기준으로 쓰는 보조지표는 {indicators}종, 캔들 패턴은 {candles}종, 차트 패턴은 {patterns}종, 전략은 {strategies}종이에요.",
                 "examplesTitle": "계산하는 것의 예",
-                "guide": "지표별 설명은 차트 가이드에서 볼 수 있어요",
+                "guide": "지표별 설명은 가이드에서 볼 수 있어요",
                 "ma": "이동평균",
                 "maBody": "최근 5, 20, 60, 120, 200개 봉의 종가 평균이에요. 가격이 평균 위에 있는지 아래에 있는지로 흐름을 가늠해요.",
                 "macd": "MACD",
@@ -4567,7 +4577,7 @@
                 "toolEconomy": "경제 지표",
                 "toolFreshAnalysis": "새 분석 생성",
                 "toolFundamentals": "기업 개요와 재무",
-                "toolGuide": "차트 가이드",
+                "toolGuide": "가이드",
                 "toolIndexHistory": "지수 장기 통계",
                 "toolInvestorFlows": "기관, 내부자, 공매도 수급",
                 "toolMacroQuotes": "원자재와 선물 시세",
@@ -4671,7 +4681,7 @@
             },
             "GuideHintLink": {
                 "aria": "{name} 뜻 보기",
-                "entry": "패턴, 캔들, 지표의 뜻은 차트 가이드에서 볼 수 있어요",
+                "entry": "패턴, 캔들, 지표의 뜻은 가이드에서 볼 수 있어요",
                 "label": "뜻 보기"
             },
             "ModelSelector": {
@@ -5585,8 +5595,8 @@
                 "756aa5": "봉 주기"
             },
             "panelHeading": {
-                "kr": "오늘의 한국 시장",
-                "us": "오늘의 미국 시장"
+                "kr": "한국 시장",
+                "us": "미국 시장"
             },
             "sectorGroup": {
                 "cyclical": "경기민감",

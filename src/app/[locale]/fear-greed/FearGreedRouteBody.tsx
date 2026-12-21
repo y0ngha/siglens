@@ -27,7 +27,7 @@ import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
-import { RegionTabs } from '@/shared/ui/RegionTabs';
+import { MarketSectionNav } from '@/shared/ui/MarketSectionNav';
 import { FearGreedExtremeZoneRecord } from '@/views/symbol/fearGreed/FearGreedExtremeZoneRecord';
 import { buildExtremeZoneRecord } from '@/views/symbol/fearGreed/utils/fearGreedFacts';
 import { MarketFearGreedPage } from '@/widgets/market-fear-greed/MarketFearGreedPage';
@@ -195,9 +195,9 @@ export function FearGreedRouteBody({
             <JsonLd data={faqJsonLd} />
             <main className="flex-1">
                 <div className="page-container pt-6">
-                    <RegionTabs
-                        vertical="fear-greed"
-                        active={market}
+                    <MarketSectionNav
+                        item="fear-greed"
+                        region={market}
                         currentPath={copy.path}
                     />
                 </div>
