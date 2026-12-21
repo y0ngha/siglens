@@ -5,7 +5,7 @@ import { formatAnalyzedAt } from '@/shared/lib/formatAnalyzedAt';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
-import { TrendHeadline } from '@/widgets/analysis/sections/AnalysisConclusionCard';
+import { TrendHeadline } from '@/widgets/analysis/sections/TrendHeadline';
 import { resolveTrendDisplay } from '@/widgets/analysis/utils/trendUtils';
 import type { HomeAnalysisSample as HomeAnalysisSampleData } from '../_lib/loadHomeAnalysisSample';
 
