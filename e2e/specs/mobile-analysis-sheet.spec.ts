@@ -1,4 +1,4 @@
-import { devices, type Page } from '@playwright/test';
+import { devices, type Locator, type Page } from '@playwright/test';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import {
     SHEET_HEIGHT_SVH,
@@ -193,6 +193,27 @@ async function waitForOverflowingContent(page: Page): Promise<void> {
     }).toPass({ timeout: ANALYSIS_RENDER_TIMEOUT_MS });
 }
 
+/**
+ * 요소가 150ms 간격의 두 측정에서 1px 넘게 움직이지 않을 때까지 기다렸다가 그 자리를 돌려준다. 시트는
+ * 열리는 transition 중에도 보이고 `boundingBox()`가 값을 주므로, "보인다"만으로는 자리가 정해진 게 아니다.
+ */
+async function settledBox(
+    locator: Locator
+): Promise<{ x: number; y: number; width: number; height: number }> {
+    let settled = { x: 0, y: 0, width: 0, height: 0 };
+    await expect(async () => {
+        const before = await locator.boundingBox();
+        await locator.page().waitForTimeout(150);
+        const after = await locator.boundingBox();
+        expect(before).not.toBeNull();
+        expect(after).not.toBeNull();
+        if (before === null || after === null) return;
+        expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+        settled = after;
+    }).toPass({ timeout: 5_000 });
+    return settled;
+}
+
 async function expectSheetSettledAtFull(page: Page): Promise<void> {
     const viewport = page.viewportSize();
     expect(viewport).not.toBeNull();
@@ -253,30 +274,29 @@ test.describe('mobile analysis sheet: first swipe at FULL scrolls (chromium touc
         page,
     }) => {
         const handle = page.locator(HANDLE);
-        // snapToSequentialPoint라 한 번의 드래그는 한 칸만 오른다: PEEK→HALF→FULL.
-        for (let step = 0; step < 2; step++) {
-            const box = await handle.boundingBox();
-            expect(box).not.toBeNull();
-            if (box === null) return;
+        const viewport = page.viewportSize();
+        expect(viewport).not.toBeNull();
+        if (viewport === null) return;
+        // 한 번의 드래그가 몇 칸을 오르는지는 vaul이 놓는 순간 정한다: 빠르고 짧으면 한 칸(snapToSequentialPoint),
+        // 길면(`innerHeight`의 40% 넘게) 가장 가까운 스냅이라 PEEK에서 곧장 FULL까지 간다. 그래서 횟수를
+        // 고정하지 않고 FULL에 닿을 때까지 끈다.
+        for (let attempt = 0; attempt < 3; attempt++) {
+            // 시트가 열리는 슬라이드 중에 잰 좌표로 누르면 손잡이를 놓친다(CI 실측: 쥔 자리가 멈춘 손잡이보다
+            // 20~25px 아래). 손잡이가 멈춘 뒤의 자리를 쓴다.
+            const box = await settledBox(handle);
+            if (box.y < viewport.height * FULL_TOP_MAX_RATIO) break;
             const cx = box.x + box.width / 2;
             const cy = box.y + box.height / 2;
             await page.mouse.move(cx, cy);
             await page.mouse.down();
-            // 고정 거리(400px)는 CI 뷰포트에서 HALF→FULL 경계를 못 넘을 수 있다. 화면 위쪽 끝까지 끈다
-            // (snapToSequentialPoint라 한 번에 한 칸만 오른다).
+            // 화면 위쪽 끝까지 끈다.
             await page.mouse.move(cx, FULL_DRAG_TARGET_Y, { steps: 12 });
             await page.mouse.up();
-            // 다음 드래그 전에 시트가 한 칸 올라가 멈출 때까지 기다린다. `getAnimations()`가 0인지만
+            // 다음 드래그 전에 시트가 올라가 멈출 때까지 기다린다. `getAnimations()`가 0인지만
             // 보면 mouseup 직후 transition이 시작되기 전에 통과해, 다음 드래그가 움직이는 시트를 잡는다.
             await expect(async () => {
-                const before = await handle.boundingBox();
-                await page.waitForTimeout(150);
-                const after = await handle.boundingBox();
-                expect(before).not.toBeNull();
-                expect(after).not.toBeNull();
-                if (before === null || after === null) return;
-                expect(after.y).toBeLessThan(cy - MIN_EXPAND_DELTA_PX);
-                expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+                const raised = await settledBox(handle);
+                expect(raised.y).toBeLessThan(cy - MIN_EXPAND_DELTA_PX);
             }).toPass({ timeout: 5_000 });
         }
         await expect(page.locator(SCROLLER)).toHaveCSS('overflow-y', 'auto');
