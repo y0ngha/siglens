@@ -92,13 +92,30 @@ test.describe('financials: happy path', () => {
             page.getByRole('heading', { level: 1, name: /AAPL.*재무제표/ })
         ).toBeVisible();
 
-        // Active tab has aria-current="page" on the "재무제표" link.
+        // 줄에서는 재무제표가 "기업" 칸에 묶인다. 칸 링크는 첫 구성원(펀더멘털)으로 가므로 이 페이지에서는
+        // `aria-current="true"`(지금 페이지가 속한 칸)이고, 칩 줄의 재무제표 칩이 `page`다.
         const tabNav = page.getByRole('navigation', {
             name: koMessage('views.symbol.SymbolTabs.765f05'),
         });
+        const companyCell = tabNav.getByRole('link', {
+            name: '기업',
+            exact: true,
+        });
+        await expect(companyCell).toHaveAttribute('aria-current', 'true');
+        await expect(companyCell).toHaveAttribute(
+            'href',
+            /\/AAPL\/fundamental$/
+        );
+        const chips = page.getByRole('navigation', {
+            name: '기업',
+            exact: true,
+        });
         await expect(
-            tabNav.getByRole('link', { name: '재무제표', exact: true })
+            chips.getByText('재무제표', { exact: true })
         ).toHaveAttribute('aria-current', 'page');
+        await expect(
+            chips.getByRole('link', { name: '펀더멘털', exact: true })
+        ).toHaveAttribute('href', /\/AAPL\/fundamental$/);
     });
 
     test('scorecard renders composite gauge and 4 axis cards (SSR)', async ({

@@ -83,12 +83,14 @@ export type MeterState = (typeof METER_STATES)[number];
  * - `tab_chart`: 차트가 아닌 탭에서 누른 종목 탭 줄의 차트 탭(`SymbolTabs`)
  * - `chart_overall`: 차트 분석 끝의 "종합 분석 보기"(`ChartAnalysisNextActions`)
  * - `symbol_ai`: 종목 화면의 시그렌즈 AI 링크(떠 있는 `AskAiFab`, 차트 분석 끝의 인라인 링크)
+ * - `strip_chart`: 종목의 다른 탭 제목 아래 차트 분석 결론 띠의 "차트 분석 보기"(`ChartConclusionStrip`)
  */
 export const FUNNEL_PATHS = [
     'guide_symbol',
     'tab_chart',
     'chart_overall',
     'symbol_ai',
+    'strip_chart',
 ] as const;
 export type FunnelPath = (typeof FUNNEL_PATHS)[number];
 

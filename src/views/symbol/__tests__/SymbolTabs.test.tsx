@@ -18,42 +18,20 @@ vi.mock('next/link', () => ({
     ),
 }));
 
-vi.mock('@/views/symbol/utils/symbolTabsConfig', () => ({
-    TABS: [
-        {
-            key: 'chart',
-            hrefBuilder: (s: string) => `/${s}`,
-        },
-        {
-            key: 'news',
-            hrefBuilder: (s: string) => `/${s}/news`,
-        },
-        {
-            key: 'fundamental',
-            hrefBuilder: (s: string) => `/${s}/fundamental`,
-        },
-    ],
-    assetCategoryOf: () => 'stock',
-    tabsFor: (profile: string) => {
-        const all = [
-            {
-                key: 'chart',
-                hrefBuilder: (s: string) => `/${s}`,
-            },
-            {
-                key: 'news',
-                hrefBuilder: (s: string) => `/${s}/news`,
-            },
-            {
-                key: 'fundamental',
-                hrefBuilder: (s: string) => `/${s}/fundamental`,
-            },
-        ];
-        return profile === 'crypto'
-            ? all.filter(t => ['chart', 'news'].includes(t.key))
-            : all;
-    },
-}));
+// 보이는 탭 목록만 갈아끼우고 칸 묶음(`railEntriesFor`)은 실물을 쓴다 — 줄이 그리는 것은 칸이다.
+vi.mock('@/views/symbol/utils/symbolTabsConfig', async importOriginal => {
+    const actual =
+        await importOriginal<
+            typeof import('@/views/symbol/utils/symbolTabsConfig')
+        >();
+    return {
+        ...actual,
+        symbolTabKeys: (profile: string) =>
+            profile === 'crypto'
+                ? ['chart', 'news', 'position']
+                : ['chart', 'news', 'fundamental', 'financials', 'position'],
+    };
+});
 
 vi.mock('@/entities/ticker/hooks/useAssetInfo', () => ({
     useAssetInfo: vi.fn(),
@@ -72,6 +50,7 @@ import { usePathname } from 'next/navigation';
 import koMessages from '@/../messages/ko.json';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
 import type { AssetInfo } from '@/shared/lib/types';
+import { defined } from '@/shared/test-utils/defined';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { usePendingSymbolTab } from '@/views/symbol/SymbolTabPendingContext';
 import { SymbolTabs } from '@/views/symbol/SymbolTabs';
@@ -118,7 +97,7 @@ describe('SymbolTabs', () => {
             screen.getByText(koMessages.shared.symbolTab.news)
         ).toBeDefined();
         expect(
-            screen.getByText(koMessages.shared.symbolTab.fundamental)
+            screen.getByText(koMessages.shared.symbolTab.company)
         ).toBeDefined();
     });
 
@@ -187,7 +166,7 @@ describe('SymbolTabs', () => {
         ).toBeDefined();
         // Equity-only tabs must be present (they would be absent for crypto).
         expect(
-            screen.getByText(koMessages.shared.symbolTab.fundamental)
+            screen.getByText(koMessages.shared.symbolTab.company)
         ).toBeDefined();
         // Crypto-shared tabs are also present.
         expect(
@@ -247,6 +226,70 @@ describe('탭 이동 pending 하이라이트', () => {
         expect(chartLink.className).toContain('border-primary-500');
         expect(newsLink.className).not.toContain('border-primary-500');
         expect(chartLink.getAttribute('aria-current')).toBe('page');
+    });
+});
+
+/**
+ * 줄은 탭이 아니라 칸을 그린다. 기업 칸은 펀더멘털·재무제표를 묶고 첫 구성원(펀더멘털)으로 간다.
+ */
+describe('묶음 칸', () => {
+    beforeEach(() => {
+        (useAssetInfo as ReturnType<typeof vi.fn>).mockReturnValue(
+            EQUITY_ASSET
+        );
+        (usePendingSymbolTab as ReturnType<typeof vi.fn>).mockReturnValue(null);
+    });
+
+    function companyLink() {
+        return defined(
+            screen.getByText(koMessages.shared.symbolTab.company).closest('a'),
+            'company link'
+        );
+    }
+
+    it('구성원 하나에 링크 하나다: 칸 링크는 첫 구성원으로 가고 재무제표 링크는 따로 없다', () => {
+        (usePathname as ReturnType<typeof vi.fn>).mockReturnValue('/AAPL');
+        const { container } = render(<SymbolTabs symbol="AAPL" />);
+        expect(companyLink().getAttribute('href')).toBe('/AAPL/fundamental');
+        expect(
+            container.querySelector('a[href="/AAPL/financials"]')
+        ).toBeNull();
+    });
+
+    it('목적지가 아닌 구성원 페이지면 칸이 켜지고 aria-current는 true다', () => {
+        (usePathname as ReturnType<typeof vi.fn>).mockReturnValue(
+            '/AAPL/financials'
+        );
+        render(<SymbolTabs symbol="AAPL" />);
+        expect(companyLink().getAttribute('aria-current')).toBe('true');
+        expect(companyLink().className).toContain('border-primary-500');
+    });
+
+    it('칸의 목적지 페이지면 aria-current는 page다', () => {
+        (usePathname as ReturnType<typeof vi.fn>).mockReturnValue(
+            '/AAPL/fundamental'
+        );
+        render(<SymbolTabs symbol="AAPL" />);
+        expect(companyLink().getAttribute('aria-current')).toBe('page');
+    });
+
+    it('같은 칸의 다른 구성원으로 가는 중이면 그 칸을 먼저 칠한다', () => {
+        (usePathname as ReturnType<typeof vi.fn>).mockReturnValue('/AAPL');
+        (usePendingSymbolTab as ReturnType<typeof vi.fn>).mockReturnValue(
+            '/AAPL/financials'
+        );
+        render(<SymbolTabs symbol="AAPL" />);
+        expect(companyLink().className).toContain('border-primary-500');
+        expect(companyLink().getAttribute('aria-current')).toBeNull();
+    });
+
+    it('내 위치는 보이는 탭이어도 줄에 없다', () => {
+        (usePathname as ReturnType<typeof vi.fn>).mockReturnValue('/AAPL');
+        const { container } = render(<SymbolTabs symbol="AAPL" />);
+        expect(container.querySelector('a[href="/AAPL/position"]')).toBeNull();
+        expect(
+            screen.queryByText(koMessages.shared.symbolTab.position)
+        ).toBeNull();
     });
 });
 

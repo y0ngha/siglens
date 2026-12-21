@@ -2680,10 +2680,14 @@
         },
         "symbolTab": {
             "chart": "チャート",
+            "company": "企業",
             "congress": "議会取引",
             "fear-greed": "恐怖強欲指数",
+            "fearGreedShort": "恐怖強欲",
             "financials": "財務諸表",
+            "flowGroup": "需給",
             "flows": "需給",
+            "flowsChip": "投資家需給",
             "fundamental": "ファンダメンタルズ",
             "news": "ニュース",
             "options": "オプション",
@@ -4475,6 +4479,10 @@
                 "targetLegend": "薄く描いた参考目標の線は、別の日に同じ幅で置いた目標より届きやすいという根拠がない目標です。",
                 "verdictBeats": "別の日に同じ幅で置いた目標より多く届きましたが、今後を保証するものではありません。",
                 "verdictNoEdge": "別の日に同じ幅で置いた目標より届きやすくはありませんでした。"
+            },
+            "conclusionStrip": {
+                "link": "チャート分析を見る",
+                "none": "まだこの銘柄のチャート分析がありません"
             },
             "duration": {
                 "minutesSeconds": "{v0}分{v1}秒",
@@ -7182,6 +7190,7 @@
                 "rooftopNote": "{v0}、直近高値より上"
             },
             "statusSummary": {
+                "positionLink": "自分のポジションを詳しく見る",
                 "rangePoint": "{v0}%の地点",
                 "shares": "{v0}株"
             }

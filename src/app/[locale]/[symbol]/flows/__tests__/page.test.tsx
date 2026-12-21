@@ -108,6 +108,27 @@ vi.mock('@/shared/ui/CrossLinkCards', () => ({
     ),
 }));
 vi.mock('@/shared/ui/JsonLd', () => ({ JsonLd: () => null }));
+// 결론 띠·칩 줄은 클라이언트 조회·내비라 자리만 본다(각자의 테스트가 본문을 맡는다).
+vi.mock('@/widgets/analysis/ui/ChartConclusionStrip', () => ({
+    ChartConclusionStrip: ({
+        symbol,
+        marketProfile,
+    }: {
+        symbol: string;
+        marketProfile: string;
+    }) => (
+        <div
+            data-testid="strip"
+            data-symbol={symbol}
+            data-profile={marketProfile}
+        />
+    ),
+}));
+vi.mock('@/views/symbol/ui/SymbolTabGroupChips', () => ({
+    SymbolTabGroupChips: ({ current }: { current: string }) => (
+        <div data-testid="chips" data-current={current} />
+    ),
+}));
 vi.mock('next/navigation', () => ({
     notFound: vi.fn(() => {
         throw new Error('NEXT_NOT_FOUND');
@@ -264,6 +285,26 @@ describe('flows page 본문', () => {
         ).toBe(before);
     });
 
+    it('제목 바로 아래에 수급 칩 줄, 그다음 결론 띠를 둔다', async () => {
+        arrange({
+            snapshot: { asOf: 'x' },
+            scorecard: { composite: {} },
+            finraEnabled: true,
+        });
+        render(await FlowsPage({ params: params() }));
+        const heading = screen.getByRole('heading', { level: 1 });
+        const chips = screen.getByTestId('chips');
+        const strip = screen.getByTestId('strip');
+        expect(chips).toHaveAttribute('data-current', 'flows');
+        expect(heading.nextElementSibling).toBe(chips);
+        expect(chips.nextElementSibling).toBe(strip);
+        expect(strip).toHaveAttribute('data-profile', 'us-equity');
+        expect(
+            strip.compareDocumentPosition(screen.getByTestId('summary')) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
     it('데이터 없음(정상)은 빈 상태 + 크로스링크이고 AI를 부르지 않는다', async () => {
         arrange({});
         render(await FlowsPage({ params: params() }));
@@ -395,6 +436,11 @@ describe('flows page 본문 — 한국 종목', () => {
         });
         render(await FlowsPage({ params: params('005935.KS') }));
         expect(screen.queryByTestId('content')).toBeNull();
+        // 결론 띠는 한국 프로필로 엿본다(비교 지수·맥락이 차트 탭 시드와 같아야 맞는다).
+        expect(screen.getByTestId('strip')).toHaveAttribute(
+            'data-profile',
+            'kr-equity'
+        );
         const krContent = screen.getByTestId('kr-content');
         expect(krContent).toHaveAttribute('data-via-common', 'true');
         const summary = screen.getByTestId('summary');

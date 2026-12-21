@@ -185,4 +185,22 @@ describe('PositionStatusSummary', () => {
         expect(queryByText('$150, 10주')).not.toBeInTheDocument();
         expect(queryByText('+$300.00')).not.toBeInTheDocument();
     });
+
+    it('탭 줄에서 빠진 내 위치 페이지로 가는 링크를 둔다(티커는 대문자)', () => {
+        const { getByRole } = render(
+            <PositionStatusSummary
+                symbol="aapl"
+                status={status()}
+                avgRaw="150"
+                quantityRaw="10"
+            />
+        );
+        expect(
+            getByRole('link', {
+                name: koMessage(
+                    'widgets.portfolio-position.statusSummary.positionLink'
+                ),
+            })
+        ).toHaveAttribute('href', '/AAPL/position');
+    });
 });

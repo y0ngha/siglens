@@ -42,10 +42,12 @@ import { JsonLd } from '@/shared/ui/JsonLd';
 import { FinancialsSnapshotProse } from '@/views/symbol/snapshot/renderers/FinancialsSnapshotProse';
 import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import { SymbolTabGroupChips } from '@/views/symbol/ui/SymbolTabGroupChips';
 import {
     assetCategoryOf,
     symbolTabKeys,
 } from '@/views/symbol/utils/symbolTabsConfig';
+import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { FinancialsAiSummary } from '@/widgets/financials/FinancialsAiSummary';
 import { FinancialsScorecard } from '@/widgets/financials/FinancialsScorecard';
 import { FinancialsStatements } from '@/widgets/financials/FinancialsStatements';
@@ -293,6 +295,15 @@ export default async function FinancialsPage({ params }: Props) {
                 >
                     {t('page.465a63', { v0: displayName })}
                 </SymbolPageHeading>
+                <SymbolTabGroupChips
+                    symbol={upper}
+                    current="financials"
+                    tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                />
+                <ChartConclusionStrip
+                    symbol={upper}
+                    marketProfile={marketProfile}
+                />
                 <FinancialsScorecard
                     scorecard={scorecard}
                     currency={deriveStatementCurrency(snapshot, upper)}

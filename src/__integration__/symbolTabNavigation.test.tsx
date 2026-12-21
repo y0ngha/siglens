@@ -5,7 +5,6 @@ import type { AssetInfo } from '@/shared/lib/types';
 import { withLocale } from '@/shared/test-utils/intlRenderWrapper';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { SymbolTabs } from '@/views/symbol/SymbolTabs';
-import { TABS } from '@/views/symbol/utils/symbolTabsConfig';
 
 let mockPathname = '/AAPL';
 
@@ -36,18 +35,28 @@ vi.mock('@/entities/ticker/hooks/useAssetInfo', () => ({
     useAssetInfo: vi.fn(() => EQUITY_ASSET),
 }));
 
+/** 미국 주식 탭 줄의 칸 라벨 키(`shared.symbolTab`), 줄 순서대로. */
+const US_RAIL_LABEL_KEYS = [
+    'chart',
+    'overall',
+    'news',
+    'fearGreedShort',
+    'company',
+    'flowGroup',
+] as const;
+
 describe('Symbol Tab Navigation', () => {
     beforeEach(() => {
         mockPathname = '/AAPL';
     });
 
-    it('renders all tab links for a symbol', () => {
+    it('미국 주식은 여섯 칸을 줄 순서대로 그린다(내 위치 없음)', () => {
         render(<SymbolTabs symbol="AAPL" />);
-        for (const tab of TABS) {
-            expect(
-                screen.getByText(koMessages.shared.symbolTab[tab.key])
-            ).toBeInTheDocument();
-        }
+        expect(
+            screen.getAllByRole('link').map(link => link.textContent)
+        ).toEqual(
+            US_RAIL_LABEL_KEYS.map(key => koMessages.shared.symbolTab[key])
+        );
     });
 
     /**
@@ -58,9 +67,9 @@ describe('Symbol Tab Navigation', () => {
     it('비-ko 로케일에서는 한국어 탭 라벨이 남지 않는다', () => {
         render(withLocale(<SymbolTabs symbol="AAPL" />, 'en'));
 
-        for (const tab of TABS) {
+        for (const key of US_RAIL_LABEL_KEYS) {
             expect(
-                screen.getByText(enMessages.shared.symbolTab[tab.key])
+                screen.getByText(enMessages.shared.symbolTab[key])
             ).toBeInTheDocument();
         }
         expect(
@@ -84,28 +93,29 @@ describe('Symbol Tab Navigation', () => {
         expect(chartLink).not.toHaveAttribute('aria-current');
     });
 
-    it('marks the fundamental tab as current when on /{symbol}/fundamental', () => {
+    it('/{symbol}/fundamental이면 기업 칸이 지금 페이지다', () => {
         mockPathname = '/AAPL/fundamental';
         render(<SymbolTabs symbol="AAPL" />);
         expect(
-            screen.getByText(koMessage('shared.symbolTab.fundamental'))
+            screen.getByText(koMessage('shared.symbolTab.company'))
         ).toHaveAttribute('aria-current', 'page');
     });
 
-    it('marks the options tab as current when on /{symbol}/options', () => {
+    it('/{symbol}/options이면 수급 칸이 켜진다(칸 링크는 /flows라 aria-current는 true)', () => {
         mockPathname = '/AAPL/options';
         render(<SymbolTabs symbol="AAPL" />);
-        expect(screen.getByText('옵션')).toHaveAttribute(
-            'aria-current',
-            'page'
+        const flowGroup = screen.getByText(
+            koMessage('shared.symbolTab.flowGroup')
         );
+        expect(flowGroup).toHaveAttribute('aria-current', 'true');
+        expect(flowGroup).toHaveAttribute('href', '/AAPL/flows');
     });
 
     it('marks the fear-greed tab as current', () => {
         mockPathname = '/AAPL/fear-greed';
         render(<SymbolTabs symbol="AAPL" />);
         expect(
-            screen.getByText(koMessage('shared.symbolTab.fear-greed'))
+            screen.getByText(koMessage('shared.symbolTab.fearGreedShort'))
         ).toHaveAttribute('aria-current', 'page');
     });
 

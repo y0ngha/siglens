@@ -2680,10 +2680,14 @@
         },
         "symbolTab": {
             "chart": "Chart",
+            "company": "Company",
             "congress": "Congressional Trades",
             "fear-greed": "Fear & Greed Index",
+            "fearGreedShort": "Fear & Greed",
             "financials": "Financial Statements",
+            "flowGroup": "Flows",
             "flows": "Flows",
+            "flowsChip": "Investor Flows",
             "fundamental": "Fundamentals",
             "news": "News",
             "options": "Options",
@@ -4475,6 +4479,10 @@
                 "targetLegend": "Faded reference target lines are targets with no evidence that they are reached more often than a target of the same size set on other dates.",
                 "verdictBeats": "It was reached more often than a target of the same size on other dates, but that is not a promise for what comes next.",
                 "verdictNoEdge": "It was not reached more often than a target of the same size on other dates."
+            },
+            "conclusionStrip": {
+                "link": "View Chart Analysis",
+                "none": "No chart analysis available for this stock yet"
             },
             "duration": {
                 "minutesSeconds": "{v0}m {v1}s",
@@ -7182,6 +7190,7 @@
                 "rooftopNote": "{v0}, above the recent high"
             },
             "statusSummary": {
+                "positionLink": "View Position Details",
                 "rangePoint": "{v0}% of range",
                 "shares": "{v0} shares"
             }

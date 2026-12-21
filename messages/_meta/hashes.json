@@ -5632,5 +5632,12 @@
     "views.market-daily.vixTerm30dName": "3bde901c2ed4",
     "views.market-daily.vixTermContango": "ffd0e935bcae",
     "views.market-daily.vixTermBackwardation": "a46fa00c125c",
-    "views.market-daily.vixTermFlat": "e5ab3894e859"
+    "views.market-daily.vixTermFlat": "e5ab3894e859",
+    "shared.symbolTab.company": "98e434c7d3d0",
+    "shared.symbolTab.fearGreedShort": "4ee965d4466f",
+    "shared.symbolTab.flowGroup": "53fd55f1cd5d",
+    "shared.symbolTab.flowsChip": "2a3679c8b45c",
+    "widgets.analysis.conclusionStrip.link": "45dc3b5efe41",
+    "widgets.analysis.conclusionStrip.none": "e91c9ab7a900",
+    "widgets.portfolio-position.statusSummary.positionLink": "0a86b6c06598"
 }

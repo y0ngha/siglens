@@ -102,12 +102,15 @@ describe('Journey: New User', () => {
             render(<SymbolTabs symbol="AAPL" />);
             expect(screen.getByText('차트')).toBeInTheDocument();
             expect(screen.getByText('뉴스')).toBeInTheDocument();
+            // 펀더멘털·재무제표는 기업 칸, 수급·옵션·의회 거래는 수급 칸으로 묶인다.
             expect(
-                screen.getByText(koMessage('shared.symbolTab.fundamental'))
+                screen.getByText(koMessage('shared.symbolTab.company'))
             ).toBeInTheDocument();
-            expect(screen.getByText('옵션')).toBeInTheDocument();
             expect(
-                screen.getByText(koMessage('views.about.data.fearGreed'))
+                screen.getByText(koMessage('shared.symbolTab.flowGroup'))
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText(koMessage('shared.symbolTab.fearGreedShort'))
             ).toBeInTheDocument();
             expect(screen.getByText('종합')).toBeInTheDocument();
         });

@@ -55,6 +55,7 @@ import { hasFearGreedScore } from '@/views/symbol/fearGreed/utils/hasFearGreedSc
 import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
 import { symbolFactsSubject } from '@/views/symbol/utils/factsSubject';
+import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { FearGreedPage } from '@/widgets/fear-greed/FearGreedPage';
 import { FearGreedPageError } from '@/widgets/fear-greed/FearGreedPageError';
 import { MARKET_FEAR_GREED_LINK } from './_lib/marketFearGreedLink';
@@ -283,6 +284,10 @@ export default async function SymbolFearGreedPage({ params }: Props) {
                 >
                     {t('page.6cd32e', { v0: displayName })}
                 </SymbolPageHeading>
+                <ChartConclusionStrip
+                    symbol={ticker}
+                    marketProfile={marketProfile}
+                />
                 {/* 지표 일반 설명은 사이트 단위 `/fear-greed` 허브가 맡고, 이 문단이 종목이 속한 시장의
                     허브로 보낸다(종목명만 바뀌는 FAQ는 두지 않는다 — 공통 문장 비중을 끌어올린다). */}
                 <p className="text-sm leading-relaxed text-secondary-400">

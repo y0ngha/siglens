@@ -67,6 +67,70 @@ export const TABS = [
     },
 ] as const;
 
+/** `TABS`의 한 항목. */
+type SymbolTab = (typeof TABS)[number];
+
+interface RailItemDef {
+    readonly key: string;
+    /** 이 칸에 묶이는 탭. 순서가 칸 안의 칩 순서이고, 이 종목에서 보이는 첫째가 칸의 목적지다. */
+    readonly members: readonly TabKey[];
+}
+
+/**
+ * 탭 줄(`SymbolTabs`)에만 쓰는 묶음. 주소·`TABS`·`SYMBOL_SUB_TAB_KEYS`·브레드크럼·`CrossLinkCards`·JSON-LD는
+ * 지금처럼 탭 하나씩이고, 줄만 여러 탭을 한 칸으로 접는다. 묶음 안의 페이지는 제목 아래 칩 줄
+ * (`SymbolTabGroupChips`)로 구성원을 오간다.
+ *
+ * 배열 순서가 곧 줄 순서다. `position`(내 위치)은 어느 칸에도 없다 — 보유 회원만 내용이 있는 화면이라 줄에서
+ * 뺐고, 차트 탭의 보유 요약(`PositionStatusSummary`)이 그 페이지로 잇는다. 주소는 그대로다.
+ */
+export const RAIL_ITEMS = [
+    { key: 'chart', members: ['chart'] },
+    { key: 'overall', members: ['overall'] },
+    { key: 'news', members: ['news'] },
+    { key: 'fear-greed', members: ['fear-greed'] },
+    { key: 'company', members: ['fundamental', 'financials'] },
+    { key: 'flowGroup', members: ['flows', 'options', 'congress'] },
+] as const satisfies readonly RailItemDef[];
+
+/** 탭 줄 한 칸의 키. 라벨은 `useSymbolRailLabels`가 푼다. */
+export type RailKey = (typeof RAIL_ITEMS)[number]['key'];
+
+/** 이 종목의 탭 줄 한 칸. */
+export interface RailEntry {
+    readonly key: RailKey;
+    /** 칸의 링크 목적지 — 이 종목에서 보이는 첫 구성원. */
+    readonly target: SymbolTab;
+    /** 이 종목에서 보이는 구성원 전부(묶음 순서, `target` 포함). */
+    readonly tabs: readonly SymbolTab[];
+}
+
+/**
+ * 보이는 탭 키(`symbolTabKeys`)를 탭 줄 칸으로 접는다. 보이는 구성원이 하나도 없는 칸은 빠진다(코인은 기업·수급
+ * 칸이 없다).
+ */
+export function railEntriesFor(visible: readonly TabKey[]): RailEntry[] {
+    const shown = new Set(visible);
+    return RAIL_ITEMS.flatMap((item): RailEntry[] => {
+        const members: readonly TabKey[] = item.members;
+        const tabs = members.flatMap(member =>
+            shown.has(member) ? TABS.filter(tab => tab.key === member) : []
+        );
+        const [target] = tabs;
+        return target === undefined ? [] : [{ key: item.key, target, tabs }];
+    });
+}
+
+/** `current` 탭이 들어 있는 칸. 어느 칸에도 없는 탭(`position`)이거나 이 종목에서 안 보이면 `undefined`. */
+export function railEntryOf(
+    visible: readonly TabKey[],
+    current: TabKey
+): RailEntry | undefined {
+    return railEntriesFor(visible).find(entry =>
+        entry.tabs.some(tab => tab.key === current)
+    );
+}
+
 /**
  * 탭 목록을 가르는 자산 종류. 확실한 신호(지수 접두사, ETF 목록)만 본다(`classifyAssetStrict`) — 이름만 닮은
  * 회사의 재무제표 탭을 숨기지 않게 한다. 자산 정보를 아직 모르거나 없으면 주식으로 본다(전체 탭, 예전 동작).

@@ -2777,10 +2777,14 @@
         },
         "symbolTab": {
             "chart": "차트",
+            "company": "기업",
             "congress": "의회 거래",
             "fear-greed": "공포 탐욕 지수",
+            "fearGreedShort": "공포 탐욕",
             "financials": "재무제표",
+            "flowGroup": "수급",
             "flows": "수급",
+            "flowsChip": "투자자 수급",
             "fundamental": "펀더멘털",
             "news": "뉴스",
             "options": "옵션",
@@ -4747,6 +4751,10 @@
                 "trendWordBearish": "약세",
                 "trendWordBullish": "강세",
                 "trendWordNeutral": "보합"
+            },
+            "conclusionStrip": {
+                "link": "차트 분석 보기",
+                "none": "아직 이 종목의 차트 분석이 없어요"
             },
             "duration": {
                 "minutesSeconds": "{v0}분 {v1}초",
@@ -7410,6 +7418,7 @@
                 "rooftopNote": "{v0}, 최근 고점보다 높은 곳"
             },
             "statusSummary": {
+                "positionLink": "내 위치 자세히 보기",
                 "rangePoint": "{v0}% 지점",
                 "shares": "{v0}주"
             }

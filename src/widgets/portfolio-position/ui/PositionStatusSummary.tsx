@@ -4,17 +4,20 @@
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { currencyForSymbol } from '@/shared/config/marketProfile/registry';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
 import {
     formatSignedAmount,
     formatSignedPercent,
 } from '@/shared/lib/priceFormat';
 import { trimTrailingZeros } from '@/shared/lib/trimTrailingZeros';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import type { PositionStatus } from '../utils/positionStatus';
 import { returnTextClass } from '../utils/returnTone';
 import { ReadoutRow } from './ReadoutRow';
 
 interface PositionStatusSummaryProps {
-    /** 통화 판정(currencyForSymbol)에만 쓰인다 — 시세 조회는 하지 않는다. */
+    /** 통화 판정(currencyForSymbol)과 내 위치 페이지 링크(`/{symbol}/position`)에 쓰인다 — 시세 조회는 하지 않는다. */
     symbol: string;
     status: PositionStatus | null;
     /** 회원이 입력한 원본 평단 decimal 문자열(holding.averagePrice) — trimTrailingZeros로만 다듬는다. */
@@ -40,6 +43,9 @@ interface PositionStatusSummaryProps {
  * 동일 소스)로 심볼에서 유도해, 한국 상장 종목(`005930.KS`)에 원화 금액을
  * 달러 기호로 표시하지 않는다(SEO/표기 감사, 이 카드가 헤더 PortfolioChip
  * 바로 아래 렌더돼 같은 값을 다른 통화로 보여주면 신뢰를 깬다).
+ *
+ * 맨 아래 "내 위치 자세히 보기"는 `/{symbol}/position`으로 간다. 그 페이지는 탭 줄에서 빠졌고(보유 회원만 내용이
+ * 있다), 보유 요약을 본 회원이 이어서 찾는 곳이라 여기가 그 길이다.
  */
 export function PositionStatusSummary({
     symbol,
@@ -102,6 +108,13 @@ export function PositionStatusSummary({
                     value={formatSignedPercent(status.distanceToLowPct)}
                 />
             </dl>
+            <Link
+                href={`/${symbol.toUpperCase()}/position`}
+                prefetch={false}
+                className={cn(LINK_ACTION, 'self-start')}
+            >
+                {tStatus('positionLink')} <span aria-hidden="true">→</span>
+            </Link>
         </section>
     );
 }

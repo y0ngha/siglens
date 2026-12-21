@@ -58,16 +58,17 @@ test.describe('crypto symbol page', () => {
         // Wait for the tab nav to appear (requires React hydration of SymbolTabs).
         await expect(tabNav).toBeVisible({ timeout: HYDRATION_TIMEOUT });
 
-        // Crypto-allowed tabs MUST be present.
-        for (const label of ['차트', '종합', '뉴스', '공포 탐욕 지수']) {
+        // Crypto-allowed tabs MUST be present. 줄은 공포 탐욕 지수를 짧은 "공포 탐욕"으로 쓴다.
+        for (const label of ['차트', '종합', '뉴스', '공포 탐욕']) {
             await expect(
                 tabNav.getByRole('link', { name: label, exact: true })
             ).toBeVisible({ timeout: TAB_VISIBLE_TIMEOUT_MS });
         }
 
-        // The order is part of the contract: 종합 directly after 차트, 내 위치 last.
+        // The order is part of the contract: 종합 directly after 차트. 내 위치는 줄에 없다(차트 탭의 보유 요약이
+        // 그 페이지로 잇는다), 기업·수급 칸은 코인에 구성원이 없어 빠진다.
         await expect(tabNav.getByRole('link')).toHaveText(
-            ['차트', '종합', '뉴스', '공포 탐욕 지수', '내 위치'],
+            ['차트', '종합', '뉴스', '공포 탐욕'],
             { timeout: TAB_VISIBLE_TIMEOUT_MS }
         );
     });
@@ -82,8 +83,15 @@ test.describe('crypto symbol page', () => {
         // Wait for hydration so we can be sure the nav is fully rendered.
         await expect(tabNav).toBeVisible({ timeout: HYDRATION_TIMEOUT });
 
-        // Equity-only tabs must NOT be visible.
-        for (const label of ['펀더멘털', '재무제표', '의회 거래', '옵션']) {
+        // Equity-only tabs must NOT be visible (줄의 묶음 이름 기업·수급과 옛 탭 라벨 모두).
+        for (const label of [
+            '기업',
+            '수급',
+            '펀더멘털',
+            '재무제표',
+            '의회 거래',
+            '옵션',
+        ]) {
             await expect(
                 tabNav.getByRole('link', { name: label, exact: true })
             ).not.toBeVisible();

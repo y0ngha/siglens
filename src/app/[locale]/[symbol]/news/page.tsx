@@ -39,6 +39,7 @@ import {
     SymbolHeadingName,
 } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { NewsAiSummary } from '@/widgets/news/NewsAiSummary';
 import { NewsAiSummaryErrorBoundary } from '@/widgets/news/NewsAiSummaryErrorBoundary';
 import { NewsAiSummarySkeleton } from '@/widgets/news/NewsAiSummarySkeleton';
@@ -241,6 +242,10 @@ export default async function NewsPage({ params }: Props) {
                         { v0: displayName }
                     )}
                 </SymbolPageHeading>
+                <ChartConclusionStrip
+                    symbol={upper}
+                    marketProfile={marketProfile}
+                />
                 <NewsFactsSummary
                     displayName={displayName}
                     headingName={

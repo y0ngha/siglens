@@ -28,7 +28,9 @@ import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import { SymbolTabGroupChips } from '@/views/symbol/ui/SymbolTabGroupChips';
 import { symbolTabKeys } from '@/views/symbol/utils/symbolTabsConfig';
+import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { FlowsTabBody } from './_components/FlowsTabBody';
 
 /**
@@ -220,6 +222,18 @@ export default async function FlowsPage({ params }: Props) {
                 >
                     {heading}
                 </SymbolPageHeading>
+                <SymbolTabGroupChips
+                    symbol={upper}
+                    current="flows"
+                    tabKeys={symbolTabKeys(
+                        krListing ? 'kr-equity' : 'us-equity',
+                        assetInfo
+                    )}
+                />
+                <ChartConclusionStrip
+                    symbol={upper}
+                    marketProfile={krListing ? 'kr-equity' : 'us-equity'}
+                />
                 <FlowsTabBody
                     flows={flows}
                     symbol={upper}
