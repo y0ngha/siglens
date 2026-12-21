@@ -60,6 +60,23 @@ import { LocaleProvider } from '@/shared/i18n/LocaleContext';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { Header } from '../Header';
 
+/**
+ * 헤더 줄의 "AI에게 묻기"는 둘이다 — `lg` 이상의 글자 있는 테두리 버튼과 모바일의 아이콘 링크(둘 다 같은
+ * 접근 이름). 보이는 글자가 있는 쪽이 데스크톱, 없는 쪽이 아이콘이다.
+ */
+function askLinks() {
+    const links = screen.getAllByRole('link', {
+        name: koMessage('widgets.layout.HeaderNav.askAi'),
+    });
+    expect(links).toHaveLength(2);
+    const desktop = links.find(l => l.textContent?.trim() !== '');
+    const icon = links.find(l => l.textContent?.trim() === '');
+    if (desktop === undefined || icon === undefined) {
+        throw new Error('desktop/icon AI links not found');
+    }
+    return { desktop, icon };
+}
+
 describe('Header', () => {
     it('renders the site logo and name', () => {
         render(<Header currentUser={null} />);
@@ -177,9 +194,8 @@ describe('Header', () => {
         expect(search.parentElement).toBe(right.parentElement);
         const order = [
             screen.getByTestId('header-nav'),
-            screen.getByRole('link', {
-                name: koMessage('widgets.layout.HeaderNav.askAi'),
-            }),
+            askLinks().desktop,
+            askLinks().icon,
             screen.getByTestId('my-stocks'),
             screen.getByTestId('user-menu'),
             screen.getByRole('button', {
@@ -209,19 +225,14 @@ describe('Header', () => {
             );
         expect(loginLink).toHaveAttribute('data-href', '/login?next=%2Fmarket');
         expect(screen.getByTestId('my-stocks')).toBeInTheDocument();
-        expect(
-            screen.getByRole('link', {
-                name: koMessage('widgets.layout.HeaderNav.askAi'),
-            })
-        ).toBeInTheDocument();
+        expect(askLinks().desktop).toBeInTheDocument();
+        expect(askLinks().icon).toBeInTheDocument();
     });
 
     describe('AI 입구', () => {
         it('main host: "AI에게 묻기" 테두리 버튼이 AI 첫 화면으로 가고, 로고 옆 AI 워드마크는 없다', () => {
             render(<Header currentUser={null} />);
-            const ask = screen.getByRole('link', {
-                name: koMessage('widgets.layout.HeaderNav.askAi'),
-            });
+            const ask = askLinks().desktop;
             expect(ask).toHaveAttribute('href', `${AI_SITE_URL}/`);
             expect(ask).toHaveClass('border', 'hidden', 'lg:inline-flex');
             expect(ask).not.toHaveAttribute('aria-current');
@@ -233,6 +244,38 @@ describe('Header', () => {
                 logo.getAttribute('data-href') ?? logo.getAttribute('href')
             ).toBe('/');
             expect(logo).toHaveAttribute('aria-label', 'SIGLENS 홈');
+        });
+
+        it('main host: 모바일 한 줄에 아이콘만 있는 AI 링크가 같은 목적지로 서고 lg 이상에서는 숨는다', () => {
+            render(<Header currentUser={null} />);
+            const icon = askLinks().icon;
+            expect(icon).toHaveAttribute('href', `${AI_SITE_URL}/`);
+            expect(icon).toHaveClass('lg:hidden', 'size-10');
+            expect(icon).not.toHaveTextContent(/\S/);
+            expect(icon).not.toHaveAttribute('aria-current');
+            // 데스크톱 글자 버튼은 그대로 있고, 둘은 서로 다른 링크다.
+            expect(askLinks().desktop).not.toBe(icon);
+        });
+
+        it('비회원은 전 폭에서 AI 아이콘을 유지하고 회원은 360px 미만에서 접는다', () => {
+            const { unmount } = render(<Header currentUser={null} />);
+            expect(askLinks().icon).not.toHaveClass('max-[359px]:hidden');
+            unmount();
+
+            render(
+                <Header
+                    currentUser={{
+                        email: 'a@b.c',
+                        name: 'A',
+                        tier: 'free',
+                        avatarUrl: null,
+                    }}
+                />
+            );
+            expect(askLinks().icon).toHaveClass(
+                'lg:hidden',
+                'max-[359px]:hidden'
+            );
         });
 
         it('ai host: the AI wordmark is the current page, the logo goes back to siglens.io, and no second AI button', () => {
@@ -247,7 +290,7 @@ describe('Header', () => {
             expect(
                 screen.getByRole('link', { name: '시그렌즈 AI Beta' })
             ).toHaveAttribute('aria-current', 'page');
-            // 헤더 줄의 "AI에게 묻기"는 없다(드로어 바닥의 같은 항목은 포털이라 닫힌 동안 숨김 트리에 있다).
+            // 헤더 줄의 "AI에게 묻기"는 글자 버튼도 아이콘 링크도 없다(드로어 바닥의 같은 항목은 포털이라 닫힌 동안 숨김 트리에 있다).
             expect(
                 screen.queryByRole('link', {
                     name: koMessage('widgets.layout.HeaderNav.askAi'),

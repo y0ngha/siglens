@@ -5,6 +5,7 @@ import type { ComponentType } from 'react';
 import { useAiNavLinkTarget } from './hooks/useAiNavLinkTarget';
 import {
     AiAskLink,
+    AiIconLink,
     AiTextLink,
     AiWordmarkLink,
     type AiLinkProps,
@@ -13,16 +14,16 @@ import {
 interface Props {
     readonly className?: string;
     /**
-     * `ask` — 헤더와 모바일 드로어의 "AI에게 묻기" 테두리 버튼. `wordmark` — ai 호스트 헤더 로고 락업의 "AI"
+     * `ask` — 헤더와 모바일 드로어의 "AI에게 묻기" 테두리 버튼. `icon` — 모바일 헤더 줄의 아이콘만 있는 고스트 링크(같은 목적지, 이름은 `askAi`). `wordmark` — ai 호스트 헤더 로고 락업의 "AI"
      * 반쪽(워드마크와 같은 mono/자간 문법, 브랜드 색). `text` — 푸터 사이트맵 행의 평문 링크(Beta 배지 없음).
      * `text`는 글자 라벨이라 ko에서 `시그렌즈 AI`를 읽고, 로고의 반쪽인 `wordmark`만 `SIGLENS AI`를 유지한다.
      */
-    readonly variant?: 'ask' | 'wordmark' | 'text';
+    readonly variant?: 'ask' | 'icon' | 'wordmark' | 'text';
 }
 
-/** 제품명(`brandLabel`)을 그리는 모양들. `ask`는 자기 행동 문구(`label`)를 따로 받아 아래 분기에서 그린다. */
+/** 제품명(`brandLabel`)을 그리는 모양들. `ask`·`icon`은 자기 행동 문구(`label`)를 따로 받아 아래 분기에서 그린다. */
 const BRAND_VARIANT_LINK: Record<
-    Exclude<NonNullable<Props['variant']>, 'ask'>,
+    Exclude<NonNullable<Props['variant']>, 'ask' | 'icon'>,
     ComponentType<AiLinkProps>
 > = {
     wordmark: AiWordmarkLink,
@@ -39,9 +40,10 @@ const BRAND_VARIANT_LINK: Record<
 export function AiNavLink({ className, variant = 'ask' }: Props) {
     const t = useTranslations('widgets.layout');
     const target = useAiNavLinkTarget();
-    if (variant === 'ask') {
+    if (variant === 'ask' || variant === 'icon') {
+        const Link = variant === 'ask' ? AiAskLink : AiIconLink;
         return (
-            <AiAskLink
+            <Link
                 {...target}
                 label={t('HeaderNav.askAi')}
                 className={className}

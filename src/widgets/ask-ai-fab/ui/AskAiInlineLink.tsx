@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
-import { AiSparkIcon } from './AiSparkIcon';
+import { AiSparkIcon } from '@/shared/ui/AiSparkIcon';
 
 interface AskAiInlineLinkProps {
     /** 질문에 끼울 종목 표시명. */
