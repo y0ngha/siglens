@@ -4,4 +4,4 @@
  * 원문(`db/seeds/terms/privacy/v19.md`)의 `effectiveDate`와 같은지 묶는다. 배포가 이 날짜 뒤로 밀리면 원문의 시행일과
  * 함께 배포 다음 날 00:00 KST로 옮긴다.
  */
-export const PRIVACY_POLICY_V19_EFFECTIVE_AT = '2026-12-23T00:00:00+09:00';
+export const PRIVACY_POLICY_V19_EFFECTIVE_AT = '2026-12-22T00:00:00+09:00';

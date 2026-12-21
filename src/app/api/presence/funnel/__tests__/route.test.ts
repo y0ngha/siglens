@@ -1,5 +1,6 @@
 import { constants } from 'node:http2';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRIVACY_POLICY_V19_EFFECTIVE_AT } from '@/shared/config/privacyPolicyV19';
 import { FUNNEL_BODY_MAX_BYTES } from '@/shared/lib/funnel/funnelEvents';
 
 const {
@@ -138,7 +139,7 @@ describe('POST /api/presence/funnel', () => {
     });
 
     it('방침 v19 시행 전의 analysis_seen은 204로 받고 기록하지 않는다', async () => {
-        vi.setSystemTime(new Date('2026-12-22T14:59:59.000Z'));
+        vi.setSystemTime(Date.parse(PRIVACY_POLICY_V19_EFFECTIVE_AT) - 1_000);
         const { POST } = await importRoute();
         const res = await POST(
             makeRequest({ event: 'analysis_seen', context: {} })
@@ -150,7 +151,7 @@ describe('POST /api/presence/funnel', () => {
     });
 
     it('방침 v19 시행 뒤의 path_clicked는 기록한다', async () => {
-        vi.setSystemTime(new Date('2026-12-22T15:00:00.000Z'));
+        vi.setSystemTime(Date.parse(PRIVACY_POLICY_V19_EFFECTIVE_AT));
         const { POST } = await importRoute();
         const res = await POST(
             makeRequest({
