@@ -42,6 +42,12 @@ const DRAG_UP_PX = 400;
 // Expansion is asserted by a robust position delta, NOT an exact snap pixel:
 // the handle must end at least this much higher than its collapsed PEEK Y.
 const MIN_EXPAND_DELTA_PX = 50;
+// 손잡이가 멈췄다고 보는 조건: 이 간격의 두 측정에서 이만큼도 움직이지 않는다.
+const SETTLE_SAMPLE_MS = 150;
+const SETTLE_TOLERANCE_PX = 1;
+const SETTLE_TIMEOUT_MS = 5_000;
+// PEEK→HALF→FULL은 많아야 두 칸이다. 한 번 더는 드래그가 손잡이를 놓친 경우의 여유다.
+const MAX_DRAG_ATTEMPTS = 3;
 
 test.describe('@webkit mobile analysis sheet', () => {
     test('@webkit bottom sheet mounts and drags up to expand', async ({
@@ -203,14 +209,14 @@ async function settledBox(
     let settled = { x: 0, y: 0, width: 0, height: 0 };
     await expect(async () => {
         const before = await locator.boundingBox();
-        await locator.page().waitForTimeout(150);
+        await locator.page().waitForTimeout(SETTLE_SAMPLE_MS);
         const after = await locator.boundingBox();
         expect(before).not.toBeNull();
         expect(after).not.toBeNull();
         if (before === null || after === null) return;
-        expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+        expect(Math.abs(after.y - before.y)).toBeLessThan(SETTLE_TOLERANCE_PX);
         settled = after;
-    }).toPass({ timeout: 5_000 });
+    }).toPass({ timeout: SETTLE_TIMEOUT_MS });
     return settled;
 }
 
@@ -280,7 +286,7 @@ test.describe('mobile analysis sheet: first swipe at FULL scrolls (chromium touc
         // 한 번의 드래그가 몇 칸을 오르는지는 vaul이 놓는 순간 정한다: 빠르고 짧으면 한 칸(snapToSequentialPoint),
         // 길면(`innerHeight`의 40% 넘게) 가장 가까운 스냅이라 PEEK에서 곧장 FULL까지 간다. 그래서 횟수를
         // 고정하지 않고 FULL에 닿을 때까지 끈다.
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < MAX_DRAG_ATTEMPTS; attempt++) {
             // 시트가 열리는 슬라이드 중에 잰 좌표로 누르면 손잡이를 놓친다(CI 실측: 쥔 자리가 멈춘 손잡이보다
             // 20~25px 아래). 손잡이가 멈춘 뒤의 자리를 쓴다.
             const box = await settledBox(handle);
@@ -297,7 +303,7 @@ test.describe('mobile analysis sheet: first swipe at FULL scrolls (chromium touc
             await expect(async () => {
                 const raised = await settledBox(handle);
                 expect(raised.y).toBeLessThan(cy - MIN_EXPAND_DELTA_PX);
-            }).toPass({ timeout: 5_000 });
+            }).toPass({ timeout: SETTLE_TIMEOUT_MS });
         }
         await expect(page.locator(SCROLLER)).toHaveCSS('overflow-y', 'auto');
         await expectSheetSettledAtFull(page);
