@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.137.2](https://github.com/y0ngha/siglens/compare/v0.137.1...v0.137.2) (2026-12-21)
+
+### Bug Fixes
+
+* FRED를 공식 키 API로 받고 알림은 빠진 시리즈만 적는다 ([#1676](https://github.com/y0ngha/siglens/issues/1676)) ([1b38112](https://github.com/y0ngha/siglens/commit/1b38112e61dba69ab08bb0fcdb314e4ce7c219ec)), closes [#1663](https://github.com/y0ngha/siglens/issues/1663)
+
 ## [0.137.1](https://github.com/y0ngha/siglens/compare/v0.137.0...v0.137.1) (2026-12-21)
 
 ### Bug Fixes
