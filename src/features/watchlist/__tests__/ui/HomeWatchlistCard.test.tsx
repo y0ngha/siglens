@@ -2,6 +2,9 @@ const quote = vi.hoisted(() => ({ useWatchlistQuote: vi.fn() }));
 const openSearch = vi.hoisted(() => vi.fn());
 vi.mock('@/features/watchlist/hooks/useWatchlist');
 vi.mock('@/features/watchlist/hooks/useWatchlistQuote', () => quote);
+// 흐름은 서버 액션(React Query)으로 받는다 — 이 테스트는 어떤 심볼을 보내고 받은 단어를 어디 붙이는지만 본다.
+const trends = vi.hoisted(() => ({ useWatchlistTrends: vi.fn() }));
+vi.mock('@/features/watchlist/hooks/useWatchlistTrends', () => trends);
 const openWatchlistAdd = vi.hoisted(() => vi.fn());
 vi.mock('@/features/watchlist/hooks/useOpenTickerSearch', () => ({
     useOpenTickerSearch: () => openSearch,
@@ -51,6 +54,7 @@ describe('HomeWatchlistCard', () => {
             quote: { price: 100, changePct: -1, trend: [101, 100] },
             isSettled: true,
         });
+        trends.useWatchlistTrends.mockReturnValue({});
     });
 
     it('하이드레이션 전에는 제목 없는 자리표시자만 그린다', () => {
@@ -185,6 +189,27 @@ describe('HomeWatchlistCard', () => {
         expect(screen.queryByText(/아직 둘러본 종목이 없어요/)).toBeNull();
     });
 
+    it('PC 격자는 보이는 카드의 심볼로 흐름을 묻고, 흐름이 있는 카드에만 단어를 붙인다', () => {
+        const many = Array.from(
+            { length: HOME_WATCHLIST_DESKTOP_COUNT + 2 },
+            (_, i) => `S${i}`
+        );
+        setWatchlist(many);
+        trends.useWatchlistTrends.mockReturnValue({ S1: 'bearish' });
+        render(<HomeWatchlistCard />);
+
+        expect(trends.useWatchlistTrends).toHaveBeenLastCalledWith(
+            many.slice(0, HOME_WATCHLIST_DESKTOP_COUNT),
+            true
+        );
+        expect(screen.getByRole('link', { name: /S1/ })).toHaveTextContent(
+            koMessage('shared.enumLabel.trend.bearish')
+        );
+        expect(screen.getByRole('link', { name: /S0/ })).not.toHaveTextContent(
+            koMessage('shared.enumLabel.trend.bearish')
+        );
+    });
+
     it('lg 미만이면 행 목록만 그리고 나머지는 "더 보기"로 보낸다', () => {
         const original = window.matchMedia;
         window.matchMedia = vi.fn().mockImplementation((query: string) => ({
@@ -203,6 +228,11 @@ describe('HomeWatchlistCard', () => {
             expect(
                 screen.getByRole('link', { name: '2개 더 보기' })
             ).toHaveAttribute('href', '/watchlist');
+            // 흐름도 화면에 그리는 행만 묻는다.
+            expect(trends.useWatchlistTrends).toHaveBeenLastCalledWith(
+                many.slice(0, HOME_WATCHLIST_MOBILE_COUNT),
+                true
+            );
         } finally {
             window.matchMedia = original;
         }

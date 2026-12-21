@@ -11,6 +11,7 @@ import { GoogleAdsTag } from '@/app/_components/GoogleAdsTag';
 import { SiteChrome } from '@/app/_components/SiteChrome';
 import { FONT_VARIABLE_CLASSES } from '@/app/fontVariables';
 import { FIRST_INPUT_PROBE_SCRIPT } from '@/features/pwa-install/lib/firstInputProbe';
+import { HOME_SYMBOLS_HINT_SCRIPT } from '@/features/watchlist/lib/homeSymbolsHint';
 import { SITE_NAME } from '@/shared/config/brand';
 import { GOOGLE_ADS_ID } from '@/shared/config/googleAds';
 import { SITE_VIEWPORT } from '@/shared/config/viewport';
@@ -204,6 +205,15 @@ export default async function RootLayout({
                 <script
                     dangerouslySetInnerHTML={{
                         __html: FIRST_INPUT_PROBE_SCRIPT,
+                    }}
+                />
+                {/* 관심종목·최근 본 종목이 있는 방문자 표식(`<html data-home-symbols>`)을 본문보다 먼저 찍는다 — 홈이
+                    그 표식으로 "내 관심종목" 카드를 히어로 바로 아래에 세워 하이드레이션 때 밀리지 않는다. 위 프로브와
+                    같은 이유로 인라인이고, 의도된 `<html>` 속성 차이라 `suppressHydrationWarning`이 함께 덮는다
+                    (`features/watchlist/lib/homeSymbolsHint.ts`). */}
+                <script
+                    dangerouslySetInnerHTML={{
+                        __html: HOME_SYMBOLS_HINT_SCRIPT,
                     }}
                 />
                 {/* 헤더의 테마 토글이 고른 테마를 새로고침 뒤에도 유지하려면 첫 페인트 전에 적용해야

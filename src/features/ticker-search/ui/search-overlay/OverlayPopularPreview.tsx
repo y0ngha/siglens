@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import type { WatchlistAddMode } from '../../hooks/useWatchlistAddMode';
 import {
@@ -14,6 +15,11 @@ interface OverlayPopularPreviewProps {
     onSelect: (symbol: string, label: string) => void;
     /** 담기 모드면 행이 관심종목 토글이 되어 상태를 함께 보인다. */
     addMode: WatchlistAddMode | null;
+    /**
+     * 묶음 끝 "전체 보기"(인기 종목 화면)로 갈 때. 이동은 provider가 맡는다 — 열 때 넣은 히스토리 항목을 목적지로
+     * 바꿔야 뒤로 가기가 빈 검색 화면을 거치지 않는다(`useSearchOverlay`). `null`이면(담기 모드) 링크를 두지 않는다.
+     */
+    onShowAll: (() => void) | null;
 }
 
 /**
@@ -24,6 +30,7 @@ interface OverlayPopularPreviewProps {
 export function OverlayPopularPreview({
     onSelect,
     addMode,
+    onShowAll,
 }: OverlayPopularPreviewProps) {
     const t = useTranslations('features.ticker-search');
     // 섹션 제목은 `assetClassNav`가 이미 네 로케일로 가진 지역명을 재사용한다 — 새 표를
@@ -38,7 +45,7 @@ export function OverlayPopularPreview({
      */
     const tPopular = useTranslations('features.ticker-search.popularName');
 
-    return POPULAR_PREVIEW_GROUPS.map(group => (
+    const groups = POPULAR_PREVIEW_GROUPS.map(group => (
         <section key={group.labelKey}>
             <h2 className="px-4 pt-3 pb-1 text-xs font-medium text-secondary-400">
                 {t('search.popularHeading', {
@@ -75,4 +82,23 @@ export function OverlayPopularPreview({
             })}
         </section>
     ));
+    if (onShowAll === null) return groups;
+    return (
+        <>
+            {groups}
+            <div className="px-4 pt-2">
+                {/* 종목 행과 같이 링크가 아니라 버튼이다 — `<Link>`는 `push`라 열 때 넣은 히스토리 항목 위에 쌓이고,
+                    기본 prefetch가 인기 종목 화면 RSC를 오버레이를 열 때마다 받는다(`SearchResultRow` JSDoc).
+                    모양은 이동 글자(`LINK_ACTION`)다. */}
+                <button
+                    type="button"
+                    onClick={onShowAll}
+                    className={LINK_ACTION}
+                >
+                    {t('search.popularAll')}
+                    <span aria-hidden="true">→</span>
+                </button>
+            </div>
+        </>
+    );
 }

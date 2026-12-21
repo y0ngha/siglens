@@ -99,10 +99,41 @@ export function MiniTrend({ symbol, enabled, className }: MiniTrendProps) {
     );
 }
 
+interface SymbolWithTrendProps {
+    symbol: string;
+    trendLabel: string | null;
+    className?: string;
+}
+
+/**
+ * 심볼 줄. 흐름 단어가 있으면 같은 줄 끝에 붙인다 — 줄이 이미 있으므로 흐름이 늦게 와도 행 높이가 바뀌지 않는다.
+ * 색은 싣지 않는다. 옆의 등락률이 이미 방향 색을 쓰므로(오늘 하락, 흐름 강세처럼) 두 색이 다투지 않게 한다.
+ */
+export function SymbolWithTrend({
+    symbol,
+    trendLabel,
+    className,
+}: SymbolWithTrendProps) {
+    return (
+        <span className={cn('flex min-w-0 items-baseline gap-2', className)}>
+            <span className="shrink-0 font-mono text-xs text-secondary-400">
+                {symbol}
+            </span>
+            {trendLabel !== null && (
+                <span className="truncate text-xs text-secondary-300">
+                    {trendLabel}
+                </span>
+            )}
+        </span>
+    );
+}
+
 interface MiniQuoteRowProps {
     item: WatchlistPreviewItem;
     quotesEnabled: boolean;
     onNavigate?: () => void;
+    /** 흐름 한 단어(강세·약세·보합). 홈 카드만 넘긴다. 없으면(`null`·생략) 심볼만 둔다. */
+    trendLabel?: string | null;
 }
 
 /** 헤더 팝오버·모바일 시트·홈 모바일 카드의 한 행. 행 전체가 종목 페이지 링크다. */
@@ -110,6 +141,7 @@ export function MiniQuoteRow({
     item,
     quotesEnabled,
     onNavigate,
+    trendLabel = null,
 }: MiniQuoteRowProps) {
     return (
         <li>
@@ -123,9 +155,11 @@ export function MiniQuoteRow({
                     <span className="block truncate text-sm font-semibold text-secondary-50">
                         {item.name}
                     </span>
-                    <span className="mt-0.5 block font-mono text-xs text-secondary-400">
-                        {item.symbol}
-                    </span>
+                    <SymbolWithTrend
+                        symbol={item.symbol}
+                        trendLabel={trendLabel}
+                        className="mt-0.5"
+                    />
                 </span>
                 <MiniTrend symbol={item.symbol} enabled={quotesEnabled} />
                 <span className="w-24 shrink-0">

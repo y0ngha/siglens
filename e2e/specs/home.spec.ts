@@ -26,7 +26,7 @@ test.describe('home page', () => {
         await expect(
             page.getByRole('heading', {
                 level: 1,
-                name: /주식과 코인의 가격대 지도\s*시그렌즈\(SIGLENS\)/,
+                name: /종목 하나를 넣으면 지켜볼 가격대를 정리해 드려요\s*시그렌즈\(SIGLENS\)/,
             })
         ).toBeVisible();
 

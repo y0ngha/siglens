@@ -1,6 +1,5 @@
 import 'server-only';
 import type { FearGreedReading } from '@y0ngha/siglens-core';
-import { loadLatestIndexableArticleStatic } from '@/entities/market-article/api/marketArticleStaticCache';
 import { getMarketFearGreedReading } from '@/entities/market-fear-greed/api/marketFearGreedReading';
 import { loadActiveIssueSummaries } from '@/entities/market-issue/api/marketIssueStaticCache';
 import type { ActiveIssueSummary } from '@/entities/market-issue/lib/issueSummaries';
@@ -21,7 +20,6 @@ import {
     type DashboardScope,
 } from '@/shared/config/dashboardScope';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
-import type { LatestMarketArticle } from '@/widgets/market-article/LatestMarketArticleCard';
 
 /** 시장마다 홈에 보일 신호 종목 수. 한 화면에 시장 둘이 나란히 들어가는 양이다. */
 const SIGNAL_ROWS_PER_MARKET = 4;
@@ -39,8 +37,6 @@ export interface TodayMarketSignals {
 }
 
 export interface HomeTodayMarketData {
-    /** 가장 최근 색인 대상 마감 글. 없거나 읽지 못했으면 `null`(그 줄만 빠진다). */
-    readonly latestArticle: LatestMarketArticle | null;
     /** 검증된 브리프가 있는 활성 이슈(최대 3건). 없거나 읽지 못했으면 빈 배열(그 구역만 빠진다). */
     readonly activeIssues: readonly ActiveIssueSummary[];
     readonly fearGreed: Readonly<
@@ -55,7 +51,6 @@ export interface HomeTodayMarketData {
 const NO_SIGNALS: TodayMarketSignals = { rows: [], computedAt: null };
 
 const EMPTY_HOME_TODAY_MARKET: HomeTodayMarketData = {
-    latestArticle: null,
     activeIssues: [],
     fearGreed: { us: null, kr: null, crypto: null },
     signals: { us: NO_SIGNALS, kr: NO_SIGNALS },
@@ -103,16 +98,14 @@ async function loadSignals(scope: DashboardScope): Promise<LoadedSignals> {
  */
 export async function loadHomeTodayMarket(): Promise<HomeTodayMarketData> {
     if (isOfflineBuild()) return EMPTY_HOME_TODAY_MARKET;
-    const [us, kr, crypto, usSignals, krSignals, latestArticle, activeIssues] =
+    const [us, kr, crypto, usSignals, krSignals, activeIssues] =
         await Promise.all([
             getMarketFearGreedReading('us-equity'),
             getMarketFearGreedReading('kr-equity'),
             getMarketFearGreedReading('crypto'),
             loadSignals(US_DASHBOARD_SCOPE),
             loadSignals(KR_DASHBOARD_SCOPE),
-            // 읽기 실패는 로더가 `null`로 삼킨다. 이 줄 하나 때문에 홈 재생성 주기를 낮추지 않는다(핵심 콘텐츠가 아니다).
-            loadLatestIndexableArticleStatic(),
-            // 활성 이슈 띠도 보강이다: 읽기 실패는 `[]`로 삼키고 재생성 주기를 낮추지 않는다.
+            // 활성 이슈 띠는 보강이다: 읽기 실패는 `[]`로 삼키고 재생성 주기를 낮추지 않는다.
             loadActiveIssueSummaries('us'),
         ]);
     await shortenRevalidateIfFmpFailedAtBuild();
@@ -124,8 +117,6 @@ export async function loadHomeTodayMarket(): Promise<HomeTodayMarketData> {
         crypto === null;
     if (degraded) await shortenRevalidateForRuntimeDegrade();
     return {
-        // 목록 항목이 카드가 요구하는 모양(`LatestMarketArticle`)을 그대로 만족한다. 홈은 서버 컴포넌트만 이 값을 받아 클라이언트로 직렬화되지 않는다.
-        latestArticle,
         activeIssues,
         fearGreed: { us, kr, crypto },
         signals: { us: usSignals.signals, kr: krSignals.signals },

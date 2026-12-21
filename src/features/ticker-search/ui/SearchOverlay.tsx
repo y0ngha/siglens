@@ -16,6 +16,7 @@ import {
     type WatchlistAddMode,
 } from '../hooks/useWatchlistAddMode';
 import { normalizeLabel } from '../lib/normalizeLabel';
+import { POPULAR_ALL_PATH } from '../lib/popularPreview';
 import { SEARCH_PLACEHOLDER_KEY } from '../lib/searchLabels';
 import { OverlayPopularPreview } from './search-overlay/OverlayPopularPreview';
 import { OverlayRecentSearches } from './search-overlay/OverlayRecentSearches';
@@ -27,8 +28,8 @@ interface SearchOverlayProps {
     mode: SearchOverlayMode;
     /** 사용자가 명시적으로 닫을 때. 히스토리 항목을 되돌린다. */
     onClose: () => void;
-    /** 종목으로 이동한다. 오버레이를 닫고 이동을 시작하는 책임은 provider에 있다. */
-    onNavigate: (symbol: string) => void;
+    /** 앱 안 경로(`/AAPL`, `/symbols`)로 이동한다. 오버레이를 닫고 이동을 시작하는 책임은 provider에 있다. */
+    onNavigate: (path: string) => void;
 }
 
 /**
@@ -98,8 +99,8 @@ function WatchlistAddOverlayBody({ onClose }: { onClose: () => void }) {
 
 interface SearchOverlayBodyProps {
     onClose: () => void;
-    /** 이동 모드에서만 있다. */
-    onNavigate: ((symbol: string) => void) | null;
+    /** 이동 모드에서만 있다. 인자는 앱 안 경로다. */
+    onNavigate: ((path: string) => void) | null;
     addMode: WatchlistAddMode | null;
 }
 
@@ -162,7 +163,7 @@ function SearchOverlayBody({
             onClose();
             return;
         }
-        onNavigate(symbol);
+        onNavigate(`/${symbol}`);
     }
 
     function handleClearAll() {
@@ -285,6 +286,12 @@ function SearchOverlayBody({
                         <OverlayPopularPreview
                             onSelect={handleSelect}
                             addMode={addMode}
+                            // 담기 모드는 이동하지 않으므로 인기 종목 화면으로 가는 링크도 없다.
+                            onShowAll={
+                                onNavigate
+                                    ? () => onNavigate(POPULAR_ALL_PATH)
+                                    : null
+                            }
                         />
                     </>
                 )}

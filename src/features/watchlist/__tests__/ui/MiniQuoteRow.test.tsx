@@ -66,4 +66,33 @@ describe('MiniQuoteRow', () => {
         link.click();
         expect(onNavigate).toHaveBeenCalledTimes(1);
     });
+
+    it('흐름 단어를 넘기면 심볼 줄에 붙이고, 없으면 심볼만 둔다', () => {
+        quote.useWatchlistQuote.mockReturnValue({
+            quote: null,
+            isSettled: true,
+        });
+        const { rerender } = render(
+            <ul>
+                <MiniQuoteRow
+                    item={{ symbol: 'AAPL', name: '애플' }}
+                    quotesEnabled
+                    trendLabel="흐름 단어"
+                />
+            </ul>
+        );
+        const symbolLine = screen.getByText('AAPL').parentElement;
+        expect(symbolLine).toHaveTextContent('AAPL흐름 단어');
+
+        rerender(
+            <ul>
+                <MiniQuoteRow
+                    item={{ symbol: 'AAPL', name: '애플' }}
+                    quotesEnabled
+                />
+            </ul>
+        );
+        expect(screen.queryByText('흐름 단어')).toBeNull();
+        expect(screen.getByText('AAPL')).toBeInTheDocument();
+    });
 });

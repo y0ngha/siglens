@@ -31,6 +31,10 @@ vi.mock('@/widgets/home/PopularTickers', () => ({
 vi.mock('@/features/ticker-search/ui/SymbolSearchPanel', () => ({
     SymbolSearchPanel: () => null,
 }));
+// "실제 분석 한 건"은 분석 캐시를 읽는다 — 이 파일의 관심사가 아니라 캐시 없음(블록 없음)으로 둔다.
+vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample', () => ({
+    loadHomeAnalysisSample: vi.fn(async () => null),
+}));
 // "오늘의 시장" 로더는 FMP·DB 캐시를 읽는다 — 이 파일의 관심사(메타·마크업)와 무관하니 빈 값으로 둔다.
 vi.mock('@/app/[locale]/(home)/_lib/loadHomeTodayMarket', () => ({
     loadHomeTodayMarket: vi.fn(async () => ({
@@ -133,14 +137,17 @@ describe('홈 메타데이터·H1·WebPage — 브랜드', () => {
         expect(h1.textContent).not.toContain('확신');
     });
 
-    it('눈썹 문구가 카탈로그 값이고 "확신"이 없다', async () => {
+    it('히어로 소개는 한 문장이고 "확신"이 없다(눈썹 문구와 둘째 문장은 한 문장으로 줄였다)', async () => {
         const { container } = render(await renderHome());
 
-        const eyebrow = [...container.querySelectorAll('p')].find(
-            p => p.textContent === KO_HOME_PAGE.eyebrow
+        const intro = defined(
+            container.querySelector('p[data-home-hero-guest-only]')
         );
-        expect(eyebrow).toBeDefined();
-        expect(eyebrow?.textContent).not.toContain('확신');
+        expect(intro.textContent?.match(/[.!?](?=\s|$)/g)).toHaveLength(1);
+        expect(intro.textContent).not.toContain('확신');
+        expect(
+            container.querySelectorAll('[data-home-hero-guest-only]')
+        ).toHaveLength(1);
     });
 
     it('WebApplication·WebPage·Organization 설명은 root.description이고 Organization의 disambiguatingDescription은 root.headline이다', async () => {

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { isMailAlertLaunched } from '@/entities/mail-alert/lib/mailAlertConstants';
 import { MailAlertCard } from '@/features/mail-alert/ui/MailAlertCard';
+import { popularNameKey } from '@/features/ticker-search/lib/popularPreview';
 import { HomeWatchlistSlot } from '@/features/watchlist/ui/home/HomeWatchlistSlot';
 import { RSS_ALTERNATE_TYPES } from '@/shared/config/rssFeed';
 import { DEFAULT_LOCALE, resolveLocale } from '@/shared/i18n/locales';
@@ -24,14 +25,17 @@ import { loadGuideCategoryCopy } from '@/views/guide/lib/guideCopy';
 import { resolveMeterDailySymbols } from '@/widgets/analysis/utils/meterDailySymbols';
 import { PopularTickers } from '@/widgets/home/PopularTickers';
 import { toSkillShowcaseItems } from '@/widgets/home/utils/toSkillShowcaseItems';
+import { HomeAnalysisSample } from './_components/HomeAnalysisSample';
 import { HomeHero } from './_components/HomeHero';
 import { HomeMarketReports } from './_components/HomeMarketReports';
 import { HomeMethodBand } from './_components/HomeMethodBand';
 import { HomeSkillsDisclosure } from './_components/HomeSkillsDisclosure';
 import { HomeTodayMarket } from './_components/HomeTodayMarket';
+import { HERO_POPULAR_SYMBOLS } from './_lib/heroPopularSymbols';
 import { buildHomeFaq } from './_lib/homeJsonLd';
 import { buildHomeJsonLdNodes } from './_lib/homeJsonLdNodes';
 import { loadShowcase, loadSkillCounts } from './_lib/homeSkills';
+import { loadHomeAnalysisSample } from './_lib/loadHomeAnalysisSample';
 import { loadHomeMarketReports } from './_lib/loadHomeMarketReports';
 import { loadHomeTodayMarket } from './_lib/loadHomeTodayMarket';
 import { toTodayMarketView } from './_lib/todayMarketView';
@@ -95,8 +99,9 @@ export const revalidate = 3600;
 /**
  * 홈(`/`). 데이터(스킬 개수·기법 목록·오늘의 시장·번역)를 모으고 섹션을 배치한다.
  *
- * 섹션 순서는 "먼저 하는 일 → 카탈로그" 순이다. 검색(히어로) → 오늘의 시장(공포탐욕·신호 허브·
- * 메일 카드 자리) → 내 관심종목(회원은 CSS로 검색 바로 아래) → 가격대 산정 방식 띠(+닫힌 기법 목록) →
+ * 섹션 순서는 "먼저 하는 일 → 카탈로그" 순이다. 검색(히어로, 아래 인기 종목 칩) → 실제 분석 한 건(캐시가 있을 때만) →
+ * 오늘의 시장(공포탐욕·신호 허브·메일 카드 자리) → 내 관심종목(회원과 관심종목·최근 본 종목이 있는 비회원은 CSS로
+ * 검색 바로 아래) → 시황 → 가격대 산정 방식 띠(+닫힌 기법 목록) →
  * 인기 종목(시장 탭) → FAQ(접힘). 카탈로그성 섹션(기법 카드, 업종 카드, FAQ)은 접거나 탭으로 줄이되
  * **내부 링크와 본문은 서버 HTML에 그대로 둔다** — 접힘은 `<details>`와 `display:none`뿐이다.
  *
@@ -112,27 +117,36 @@ export default async function Home({ params }: HomeRouteProps) {
     const { locale: rawLocale } = await params;
     const locale = enterLocale(rawLocale);
     // 서로 독립이라 병렬로 푼다.
-    const [t, tSeo, tJsonLd, tMail] = await Promise.all([
+    const [t, tSeo, tJsonLd, tMail, tPopular] = await Promise.all([
         getTranslations('app.home'),
         getTranslations('shared.seo'),
         getTranslations('app.home.jsonLd'),
         getTranslations('features.mail-alert'),
+        // 인기 종목 이름은 검색 빈 화면과 같은 9개짜리 표다(`popularPreview.ts`의 드리프트 테스트가 묶는다).
+        getTranslations('features.ticker-search.popularName'),
     ]);
     // 번역 묶음과 합치지 않는다 — 가드(`serverDataSuspenseBoundaries`)가 스킬 개수와 기법 목록을
     // 한 `Promise.all`에서 읽는 구조를 고정하고, 이미 각 묶음 안에서 병렬이다.
-    // "오늘의 시장"·가이드 분류 라벨은 그 묶음 바깥에서 병렬로 함께 기다린다 — 안쪽 묶음 모양은 그대로다.
+    // "오늘의 시장"·가이드 분류 라벨·실제 분석 한 건은 그 묶음 바깥에서 병렬로 함께 기다린다 — 안쪽 묶음 모양은 그대로다.
     // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
     const [
         [skillCounts, showcaseSkills],
         todayMarket,
         marketReports,
         guideCopy,
+        analysisSample,
     ] = await Promise.all([
         Promise.all([loadSkillCounts(), loadShowcase()]),
         loadHomeTodayMarket(),
         loadHomeMarketReports(),
         loadGuideCategoryCopy(locale),
+        loadHomeAnalysisSample(locale),
     ]);
+    // 표에 없는 심볼은 티커로 둔다 — 누락 자체는 `popularPreview.test.ts`가 네 로케일에서 막는다.
+    const popularName = (symbol: string): string => {
+        const key = popularNameKey(symbol);
+        return tPopular.has(key) ? tPopular(key) : symbol;
+    };
     const showcaseItems = toSkillShowcaseItems(showcaseSkills);
 
     const todayMarketView = toTodayMarketView(todayMarket);
@@ -167,28 +181,41 @@ export default async function Home({ params }: HomeRouteProps) {
                     <HomeHero
                         locale={locale}
                         copy={{
-                            aiTeaser: t('page.aiTeaser'),
-                            eyebrow: t('page.eyebrow'),
                             headline: t('page.headline'),
                             intro: t('page.intro', {
                                 v0: skillCounts.indicators,
                             }),
-                            introTail: t('page.introTail'),
+                            popularLabel: t('page.popularLabel'),
+                            popularAll: t('page.popularAll'),
                         }}
+                        popular={HERO_POPULAR_SYMBOLS.map(symbol => ({
+                            symbol,
+                            name: popularName(symbol),
+                        }))}
                     />
-                    {/* 오늘의 시장·메일 카드·내 관심종목은 한 flex 열이다. 회원(첫 페인트 전 `<html data-auth-hint>`)은
-                        CSS가 관심종목 카드를 맨 앞(검색 바로 아래)으로 올린다(`globals.css`의 `[data-home-watchlist]`).
-                        DOM 순서는 모두 같아서 크롤러와 비회원은 오늘의 시장을 먼저 보고, 회원은 하이드레이션 전후로
-                        자리가 바뀌지 않는다. */}
+                    {/* 실제 분석 한 건·오늘의 시장·메일 카드·내 관심종목은 한 flex 열이다. 회원(첫 페인트 전
+                        `<html data-auth-hint>`)과 관심종목·최근 본 종목이 있는 비회원(`<html data-home-symbols>`)은 CSS가
+                        관심종목 카드를 맨 앞(검색 바로 아래)으로 올린다(`globals.css`의 `[data-home-watchlist]`).
+                        DOM 순서는 모두 같아서 크롤러와 처음 온 사람은 실제 분석과 오늘의 시장을 먼저 보고, 표식은
+                        본문보다 먼저 서므로 하이드레이션 전후로 자리가 바뀌지 않는다. */}
                     <div className="flex flex-col">
+                        {/* 실제 분석 한 건 — 처음 온 사람이 누르기 전에 무엇을 얻는지 본다. 캐시만 읽고, 없으면 그리지 않는다. */}
+                        {analysisSample !== null && (
+                            <div className="relative mt-8 sm:mt-10">
+                                <HomeAnalysisSample
+                                    sample={analysisSample}
+                                    name={popularName(analysisSample.symbol)}
+                                />
+                            </div>
+                        )}
                         {/* 오늘의 시장 — 날마다 바뀌는 서버 렌더 블록. 검색 다음 두 번째 행동(오늘 무엇이
-                        움직였나)을 히어로 바로 아래 둔다. 데이터가 하나도 없으면 아무것도 그리지 않는다. */}
+                        움직였나)을 히어로 아래 둔다. 데이터가 하나도 없으면 아무것도 그리지 않는다. 최신 시황 글은 아래
+                        시황 구역(`HomeMarketReports`)이 보여 주므로 이 카드에는 두지 않는다. */}
                         {todayMarketView !== null && (
                             <div className="relative mt-8 sm:mt-10">
                                 <HomeTodayMarket
                                     locale={locale}
                                     view={todayMarketView}
-                                    latestArticle={todayMarket.latestArticle}
                                     activeIssues={todayMarket.activeIssues}
                                 />
                             </div>
@@ -212,7 +239,7 @@ export default async function Home({ params }: HomeRouteProps) {
                                 />
                             </div>
                         )}
-                        {/* 내 관심종목 — DOM에서는 오늘의 시장 아래, 회원 화면에서는 CSS로 맨 위. 담기는 아래 인기 종목
+                        {/* 내 관심종목 — DOM에서는 오늘의 시장 아래, 회원과 다시 온 비회원 화면에서는 CSS로 맨 위. 담기는 아래 인기 종목
                         알약의 ★가 맡고, 이 카드는 담은 종목·최근 본 종목의 시세를 보여 준다. 클라이언트 아일랜드라
                         서버 HTML에는 자리표시자만 있다 — 크롤러가 따라갈 종목 링크는 인기 종목 섹션이 서버 렌더로 낸다. */}
                         <div

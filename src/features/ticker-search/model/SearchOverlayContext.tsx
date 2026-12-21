@@ -68,7 +68,7 @@ export function SearchOverlayProvider({ children }: { children: ReactNode }) {
     const startNavigation = useStartNavigation();
 
     /**
-     * 종목으로 이동한다. **오버레이는 즉시 닫고** 이동은 뒤에서 진행시킨다.
+     * 앱 안 경로(종목 화면 `/AAPL`, 인기 종목 화면 `/symbols`)로 이동한다. **오버레이는 즉시 닫고** 이동은 뒤에서 진행시킨다.
      *
      * `router.push`가 아니라 `replace`인 이유는 `useSearchOverlay`가 열 때 넣어 둔
      * 히스토리 항목을 목적지로 대체해야 뒤로가기가 `AAPL → NVDA`가 되기 때문이다.
@@ -78,8 +78,8 @@ export function SearchOverlayProvider({ children }: { children: ReactNode }) {
      * 예전의 세 가지 버그(갇힘·popstate 우회·취소 경합)가 되살아난다. 표시는 밖에,
      * 닫기는 즉시.
      */
-    const navigateToSymbol = useCallback(
-        (symbol: string) => {
+    const navigateTo = useCallback(
+        (path: string) => {
             const hasOwnHistoryEntry = dismissForNavigation();
             // 우리 항목이 있을 때만 `replace`다. 없으면(열 때 `pushState`가 실패한
             // 경우) `replace`가 **사용자가 보던 페이지의 항목**을 덮어써 뒤로가기가
@@ -88,7 +88,7 @@ export function SearchOverlayProvider({ children }: { children: ReactNode }) {
             // 경로에 **로케일 접두사를 붙인다**. `/${symbol}`을 그대로 밀면
             // `/ja`에서 고른 종목이 ko 페이지로 간다 — `useAutocomplete`가 같은
             // 이유로 `toLocalePath`를 쓴다.
-            const href = toLocalePath(`/${symbol}`);
+            const href = toLocalePath(path);
             // `hrefBase`가 있으면(ai.siglens.io) 목적지는 다른 호스트다 — 라우터의
             // 클라이언트 내비게이션은 같은 앱 안에서만 되므로 실제 이동으로 대체한다.
             // push/replace 구분은 그대로 유지한다(`assign`은 항목을 남기고
@@ -122,7 +122,7 @@ export function SearchOverlayProvider({ children }: { children: ReactNode }) {
                 isOpen={isOpen}
                 mode={mode}
                 onClose={close}
-                onNavigate={navigateToSymbol}
+                onNavigate={navigateTo}
             />
             {pendingHref !== null && <NavigationProgressBar />}
             {/* 음성 고지는 진행 바 **밖**에 둔다 — `role="progressbar"`는 자손을

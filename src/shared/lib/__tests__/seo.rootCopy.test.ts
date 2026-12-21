@@ -106,14 +106,14 @@ describe('root SEO copy is multi-asset (US + KR stocks + crypto)', () => {
 /**
  * 홈 포지셔닝 문구의 문체 가드. 대시, 가운뎃점 나열, 이모지는 사용자에게 AI가 쓴 글로 읽히고,
  * "확신"은 수익을 보장하는 어조라 제품이 하는 일(가격대 정리, 예측 아님)과 맞지 않는다.
- * 대상은 사이트 설명(`shared.seo.root.*`)과 홈 히어로 문구(`app.home.page`의 눈썹·제목·소개).
+ * 대상은 사이트 설명(`shared.seo.root.*`)과 홈 히어로 문구(`app.home.page`의 제목·소개, 칩 줄 이름표와 링크).
  */
 describe('홈 포지셔닝 카피 문체', () => {
     const HOME_PAGE_KEYS = [
-        'eyebrow',
         'headline',
         'intro',
-        'introTail',
+        'popularLabel',
+        'popularAll',
     ] as const;
     const CATALOGS = [
         ['ko', koMessages],
@@ -159,7 +159,7 @@ describe('홈 포지셔닝 카피 문체', () => {
         }
     });
 
-    it('ko 눈썹·제목·소개에 예측·보장 어조의 단어가 없다', () => {
+    it('ko 제목·소개에 예측·보장 어조의 단어가 없다', () => {
         for (const key of HOME_PAGE_KEYS) {
             expect(koMessages.app.home.page[key], key).not.toMatch(
                 /수익|정확|타이밍을 잡|예측해/

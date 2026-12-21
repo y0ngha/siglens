@@ -11,15 +11,19 @@ import { HomeHero } from '@/app/[locale]/(home)/_components/HomeHero';
 import type { Locale } from '@/shared/i18n/locales';
 
 const COPY = {
-    aiTeaser: 'AI에게 물어보세요',
-    eyebrow: '언제 살지보다 어떤 가격을 지켜볼지',
-    headline: '주식과 코인의 가격대 지도',
+    headline: '종목을 넣으면 가격대를 정리해요',
     intro: '지표 13개로 분석합니다.',
-    introTail: '무료입니다.',
+    popularLabel: '인기',
+    popularAll: '모두 보기',
 };
 
-function renderHero(locale: Locale = 'ko') {
-    return render(<HomeHero locale={locale} copy={COPY} />);
+const POPULAR = [
+    { symbol: 'AAPL', name: '애플 칩' },
+    { symbol: '005930.KS', name: '삼성 칩' },
+];
+
+function renderHero(locale: Locale = 'ko', popular: typeof POPULAR = POPULAR) {
+    return render(<HomeHero locale={locale} copy={COPY} popular={popular} />);
 }
 
 describe('HomeHero', () => {
@@ -27,32 +31,23 @@ describe('HomeHero', () => {
         renderHero('ko');
 
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-            '주식과 코인의 가격대 지도 시그렌즈(SIGLENS)'
+            '종목을 넣으면 가격대를 정리해요 시그렌즈(SIGLENS)'
         );
     });
 
-    it('눈썹 문구를 H1 위에 그린다', () => {
-        renderHero();
-
-        const eyebrow = screen.getByText('언제 살지보다 어떤 가격을 지켜볼지');
-        const h1 = screen.getByRole('heading', { level: 1 });
-        expect(
-            eyebrow.compareDocumentPosition(h1) &
-                Node.DOCUMENT_POSITION_FOLLOWING
-        ).toBeTruthy();
-    });
-
-    it('회원에게 감출 블록(눈썹 문구, 소개 문단)만 표시를 달고 제목과 검색은 그대로 둔다', () => {
+    it('회원에게 감출 블록(소개 문장)만 표시를 달고 제목, 검색, 인기 종목 칩은 그대로 둔다', () => {
         renderHero();
 
         const marked = document.querySelectorAll('[data-home-hero-guest-only]');
-        expect(marked).toHaveLength(2);
-        expect(
-            screen.getByText('언제 살지보다 어떤 가격을 지켜볼지')
-        ).toHaveAttribute('data-home-hero-guest-only');
-        expect(screen.getByText(/지표 13개로 분석합니다/)).toHaveAttribute(
+        expect(marked).toHaveLength(1);
+        expect(screen.getByText('지표 13개로 분석합니다.')).toHaveAttribute(
             'data-home-hero-guest-only'
         );
+        expect(
+            screen
+                .getByRole('link', { name: '애플 칩' })
+                .closest('[data-home-hero-guest-only]')
+        ).toBeNull();
         expect(
             screen
                 .getByRole('heading', { level: 1 })
@@ -72,14 +67,6 @@ describe('HomeHero', () => {
         expect(wrapper).toHaveClass('hidden', 'lg:block');
     });
 
-    it('소개 문단 두 문장을 NBSP로 잇는다(모바일에서는 <br>이 숨는다)', () => {
-        renderHero();
-
-        expect(screen.getByText(/지표 13개로 분석합니다/).textContent).toBe(
-            '지표 13개로 분석합니다.\u00a0무료입니다.'
-        );
-    });
-
     it('건너뛰기 대상 #search가 포커스를 받을 수 있고 검색 패널을 담는다', () => {
         const { container } = renderHero();
 
@@ -90,37 +77,63 @@ describe('HomeHero', () => {
         );
     });
 
-    it('빠른 이동 링크 줄을 그리지 않는다(헤더 메뉴와 푸터가 같은 목적지를 맡는다)', () => {
+    it('헤더 검색을 감추는 표식(data-home-hero-search)을 검색 영역 하나에만 단다', () => {
+        const { container } = renderHero();
+
+        const marked = container.querySelectorAll('[data-home-hero-search]');
+        expect(marked).toHaveLength(1);
+        expect(marked[0]).toHaveAttribute('id', 'search');
+    });
+
+    it('인기 종목 칩은 종목 화면으로, 끝의 링크는 인기 종목 화면으로 간다', () => {
+        renderHero();
+
+        expect(screen.getByRole('link', { name: '애플 칩' })).toHaveAttribute(
+            'href',
+            '/AAPL'
+        );
+        expect(screen.getByRole('link', { name: '삼성 칩' })).toHaveAttribute(
+            'href',
+            '/005930.KS'
+        );
+        expect(screen.getByRole('link', { name: /모두 보기/ })).toHaveAttribute(
+            'href',
+            '/symbols'
+        );
+        expect(screen.getByText('인기')).toBeInTheDocument();
+    });
+
+    it('인기 종목이 없으면 칩 줄(이름표와 전체 보기)을 그리지 않는다', () => {
+        renderHero('ko', []);
+
+        expect(screen.queryByText('인기')).toBeNull();
+        expect(screen.queryByRole('link', { name: /모두 보기/ })).toBeNull();
+    });
+
+    it('시그렌즈 AI 안내 줄을 그리지 않는다(헤더의 AI에게 묻기가 입구다)', () => {
         const { container } = renderHero();
 
         const links = [...container.querySelectorAll('a')].map(a =>
             a.getAttribute('href')
         );
-        expect(links).toEqual(['https://ai.siglens.io/']);
+        expect(links).toEqual(['/AAPL', '/005930.KS', '/symbols']);
     });
 
-    it('SIGLENS AI 안내 줄은 ai 호스트의 로케일 경로로 간다', () => {
-        renderHero('en');
-
-        const teaser = screen.getByRole('link', { name: /AI에게 물어보세요/ });
-        expect(teaser).toHaveAttribute('href', 'https://ai.siglens.io/en');
-    });
-
-    it('검색이 H1 바로 다음이고 AI 안내 줄과 소개 문단은 검색 뒤에 온다', () => {
+    it('검색이 H1 바로 다음이고 인기 종목 칩, 소개 문장이 그 뒤에 온다', () => {
         renderHero();
 
         const h1 = screen.getByRole('heading', { level: 1 });
         const search = screen.getByRole('textbox', { name: '종목 검색' });
-        const teaser = screen.getByRole('link', { name: /AI에게 물어보세요/ });
-        const intro = screen.getByText(/지표 13개로 분석합니다/);
+        const chip = screen.getByRole('link', { name: '애플 칩' });
+        const intro = screen.getByText('지표 13개로 분석합니다.');
         const follows = (a: Node, b: Node): boolean =>
             Boolean(
                 a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
             );
 
         expect(follows(h1, search)).toBe(true);
-        expect(follows(search, teaser)).toBe(true);
-        expect(follows(search, intro)).toBe(true);
+        expect(follows(search, chip)).toBe(true);
+        expect(follows(chip, intro)).toBe(true);
     });
 
     it('DOM 순서는 H1, 검색, 일러스트다(모바일에서 그림이 먼저 오지 않는다)', () => {

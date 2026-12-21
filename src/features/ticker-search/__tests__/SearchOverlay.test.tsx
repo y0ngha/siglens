@@ -42,6 +42,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SearchOverlay } from '@/features/ticker-search/ui/SearchOverlay';
+import { SYMBOLS_PATH } from '@/shared/lib/seo';
 import { koMessage } from '@/shared/test-utils/koMessage';
 
 const replaceMock = vi.fn();
@@ -141,6 +142,20 @@ describe('SearchOverlay', () => {
         expect(screen.getByText('암호화폐 인기 종목')).toBeInTheDocument();
     });
 
+    it('인기 종목 끝의 전체 보기를 누르면 인기 종목 화면 이동을 provider에 맡긴다', async () => {
+        renderOverlay();
+        const all = screen.getByRole('button', {
+            name: new RegExp(
+                koMessage('features.ticker-search.search.popularAll')
+            ),
+        });
+
+        await userEvent.click(all);
+
+        expect(onNavigateMock).toHaveBeenCalledWith(SYMBOLS_PATH);
+        expect(addSearchMock).not.toHaveBeenCalled();
+    });
+
     it('최근 검색을 저장된 만큼 전부 보여준다', () => {
         // 홈 히어로는 첫 화면 세로가 귀해 4개로 자르지만(HERO_RECENT_CHIP_LIMIT),
         // 오버레이는 목록이 항상 스크롤되므로 자를 이유가 없다. 저장된 7개가 다
@@ -181,7 +196,7 @@ describe('SearchOverlay', () => {
         await userEvent.click(screen.getByRole('button', { name: '애플' }));
 
         // 이동 자체는 provider가 소유한다 — 오버레이는 심볼만 넘긴다.
-        expect(onNavigateMock).toHaveBeenCalledWith('AAPL');
+        expect(onNavigateMock).toHaveBeenCalledWith('/AAPL');
         expect(addSearchMock).toHaveBeenCalledWith({
             symbol: 'AAPL',
             label: '애플',
@@ -211,7 +226,7 @@ describe('SearchOverlay', () => {
 
         await userEvent.click(screen.getByRole('button', { name: '애플' }));
 
-        expect(onNavigateMock).toHaveBeenCalledWith('AAPL');
+        expect(onNavigateMock).toHaveBeenCalledWith('/AAPL');
         expect(onClose).not.toHaveBeenCalled();
     });
 
@@ -232,7 +247,7 @@ describe('SearchOverlay', () => {
         renderOverlay();
 
         await userEvent.type(screen.getByRole('searchbox'), 'AAPL{Enter}');
-        expect(onNavigateMock).toHaveBeenCalledWith('AAPL');
+        expect(onNavigateMock).toHaveBeenCalledWith('/AAPL');
     });
 
     it('결과가 아직 이전 질의 것이면 첫 결과로 이동하지 않는다', async () => {
@@ -303,7 +318,7 @@ describe('SearchOverlay', () => {
         renderOverlay();
 
         await userEvent.type(screen.getByRole('searchbox'), 'brk.b{Enter}');
-        expect(onNavigateMock).toHaveBeenCalledWith('BRK.B');
+        expect(onNavigateMock).toHaveBeenCalledWith('/BRK.B');
     });
 
     it('조회가 끝나면 보류해 둔 검색 의도를 처리한다', async () => {
@@ -341,7 +356,7 @@ describe('SearchOverlay', () => {
         );
 
         await waitFor(() =>
-            expect(onNavigateMock).toHaveBeenCalledWith('AAPL')
+            expect(onNavigateMock).toHaveBeenCalledWith('/AAPL')
         );
     });
 
@@ -484,7 +499,7 @@ describe('SearchOverlay', () => {
         expect(screen.getAllByTestId('market-badge')).toHaveLength(2);
         await userEvent.click(screen.getByRole('button', { name: /삼성전자/ }));
 
-        expect(onNavigateMock).toHaveBeenCalledWith('005930.KS');
+        expect(onNavigateMock).toHaveBeenCalledWith('/005930.KS');
     });
 
     it('입력에 자동으로 포커스가 잡힌다', () => {
@@ -558,7 +573,7 @@ describe('SearchOverlay', () => {
         renderOverlay();
 
         await userEvent.type(screen.getByRole('searchbox'), 'apple {Enter}');
-        expect(onNavigateMock).toHaveBeenCalledWith('AAPL');
+        expect(onNavigateMock).toHaveBeenCalledWith('/AAPL');
     });
 
     it('전체 삭제 후 포커스가 입력으로 돌아온다', async () => {
@@ -726,6 +741,17 @@ describe('SearchOverlay', () => {
             expect(popular).toHaveClass('disabled:**:text-secondary-500');
             await userEvent.click(popular);
             expect(watchlistState.toggle).not.toHaveBeenCalled();
+        });
+
+        it('담기 모드는 이동하지 않으므로 인기 종목 화면 링크를 두지 않는다', () => {
+            renderAddMode();
+            expect(
+                screen.queryByRole('button', {
+                    name: new RegExp(
+                        koMessage('features.ticker-search.search.popularAll')
+                    ),
+                })
+            ).toBeNull();
         });
 
         it('입력 전 인기 종목도 담기 토글이다(aria-pressed)', async () => {
