@@ -29,6 +29,44 @@ describe('useSeedRefreshNotice', () => {
         vi.useRealTimers();
     });
 
+    /**
+     * 시간 창 자체를 숫자로 고정한다 — 캐시 히트(보통 1초 안)는 알리지 않고 2초가 넘으면 생성 중으로 보며,
+     * "방금"은 6초만 보인다. 상수를 그대로 쓰면 상수가 틀려도 테스트가 따라 틀린다.
+     */
+    describe('시간 창', () => {
+        it('받는 중 알림은 정확히 2초에 뜬다', () => {
+            const { result } = renderNotice({
+                inFlight: true,
+                replacedAt: null,
+            });
+
+            act(() => {
+                vi.advanceTimersByTime(1_999);
+            });
+            expect(result.current).toBeNull();
+            act(() => {
+                vi.advanceTimersByTime(1);
+            });
+            expect(result.current).toBe('receiving');
+        });
+
+        it('방금 새로 분석했다는 알림은 6초 동안 보이고 내려간다', () => {
+            const { result } = renderNotice({
+                inFlight: false,
+                replacedAt: REPLACED_AT,
+            });
+
+            act(() => {
+                vi.advanceTimersByTime(5_999);
+            });
+            expect(result.current).toBe('replaced');
+            act(() => {
+                vi.advanceTimersByTime(1);
+            });
+            expect(result.current).toBeNull();
+        });
+    });
+
     describe('조용한 요청이 진행 중일 때', () => {
         it('느림 기준 시간 전에는 아무것도 알리지 않는다', () => {
             const { result } = renderNotice({
@@ -98,6 +136,38 @@ describe('useSeedRefreshNotice', () => {
 
             expect(result.current).toBeNull();
             rerender({ inFlight: false, replacedAt: REPLACED_AT });
+            expect(result.current).toBeNull();
+        });
+
+        it('알린 뒤 바뀐 분석이 비면(null) 다시 알리지 않는다', () => {
+            const { result, rerender } = renderNotice({
+                inFlight: false,
+                replacedAt: REPLACED_AT,
+            });
+            act(() => {
+                vi.advanceTimersByTime(SEED_REPLACED_NOTICE_MS);
+            });
+
+            rerender({ inFlight: false, replacedAt: null });
+
+            expect(result.current).toBeNull();
+        });
+
+        it('같은 분석 시각은 비었다가 다시 와도 다시 알리지 않는다', () => {
+            const { result, rerender } = renderNotice({
+                inFlight: false,
+                replacedAt: REPLACED_AT,
+            });
+            act(() => {
+                vi.advanceTimersByTime(SEED_REPLACED_NOTICE_MS);
+            });
+            rerender({ inFlight: false, replacedAt: null });
+            act(() => {
+                vi.advanceTimersByTime(SEED_REPLACED_NOTICE_MS);
+            });
+
+            rerender({ inFlight: false, replacedAt: REPLACED_AT });
+
             expect(result.current).toBeNull();
         });
 

@@ -21,6 +21,7 @@ import { normalizeAnalysisResponse } from '@/entities/analysis/lib/normalizeAnal
 import { useSymbolHolding } from '@/features/portfolio-holding/hooks/useSymbolHolding';
 import { useStreamErrorMessages } from '@/shared/hooks/useStreamErrorMessages';
 import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
+import { reportClientError } from '@/shared/lib/reportClientError';
 import { runAnalysisStream } from '@/shared/lib/sse/runAnalysisStream';
 // symbol-page → analysis는 허용된 하향 의존(views → widgets).
 import type { CooldownNotice } from '@/widgets/analysis/model/types';
@@ -476,12 +477,10 @@ export function useAnalysis({
         },
         onError: (error, { force, background }) => {
             // 조용한 갱신의 실패는 화면에 오류로 띄우지 않는다(아래 `analysisError`) — 보고 있는 캐시 seed는 여전히 맞는
-            // 분석이다. 다른 제출이 끊고 들어와 중단된 경우(AbortError)는 실패가 아니라 남기지 않는다.
+            // 분석이다. 대신 서버 로그로 보낸다(`reportClientError`, 페이지 로드당 상한이 있다). 다른 제출이 끊고 들어와
+            // 중단된 경우(AbortError)는 실패가 아니라 보내지 않는다.
             if (background === true && error.name !== 'AbortError') {
-                console.warn(
-                    '[useAnalysis] background seed refresh failed:',
-                    error
-                );
+                reportClientError(error, 'useAnalysis.backgroundRefresh');
             }
             // 쿨다운 **해제는 서버가 한다**(라우트의 `releaseOnFailure`). 여기서 하면
             // (a) 클라이언트가 호출 가능한 공개 액션이 필요해져 "해제 → 재요청" 루프로
@@ -600,6 +599,11 @@ export function useAnalysis({
         (!hasCachedSeedAtMount && isMountRetryWaiting);
     // seed가 있는 마운트는 반드시 재시도를 보내므로(`initialAnalysisFailed`) 첫 제출이 끝날 때까지가 갱신 구간이다.
     // 재시도가 없는 마운트(`initialAnalysisFailed=false`)에 세우면 잠긴 줄이 영원히 자리표시로 남는다.
+    //
+    // ⚠️ 이 값은 두 가지에 기댄다: (1) 아래 마운트 재시도 effect가 설정 하이드레이션 게이트를 지난 뒤 반드시 한 번
+    // 제출한다(게이트가 닫혀도 캐시 전용으로 제출한다), (2) 어떤 제출이든 끝나면(성공·실패·다른 제출에 끊김)
+    // `onSettled`가 `isFirstSubmitSettled`를 세운다. 재시도를 건너뛰는 조건을 더하거나 `onSettled`를 옮기면 여기
+    // 조건도 같이 바꿔야 한다 — 아니면 카드와 모바일 판정 띠의 잠긴 줄이 자리표시로 영원히 남는다.
     const isSeedRefreshing =
         hasCachedSeedAtMount &&
         initialAnalysisFailedAtMount &&

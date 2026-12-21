@@ -78,6 +78,28 @@ describe('ConclusionStrip', () => {
         ).toBeInTheDocument();
     });
 
+    // 상태마다 추세 줄에는 그 상태의 글 하나만 있다 — 진행 문구·빈 상태 문구·추세가 섞여 보이지 않는다.
+    const PROGRESS = 'widgets.analysis.AnalysisProgress.784c44';
+    const EMPTY = 'widgets.analysis.conclusion.stripEmpty';
+    it.each<[ConclusionStripStatus, string[], string[], 'true' | 'false']>([
+        ['pending', [PROGRESS], [EMPTY], 'true'],
+        ['empty', [EMPTY], [PROGRESS], 'false'],
+        ['ready', [], [PROGRESS, EMPTY], 'false'],
+    ])(
+        '%s 상태의 추세 줄에는 그 상태의 글만 있다',
+        (status, shown, hidden, busy) => {
+            const { container } = renderStrip(status);
+
+            shown.forEach(key =>
+                expect(screen.getByText(koMessage(key))).toBeInTheDocument()
+            );
+            hidden.forEach(key =>
+                expect(screen.queryByText(koMessage(key))).toBeNull()
+            );
+            expect(stripOf(container)).toHaveAttribute('aria-busy', busy);
+        }
+    );
+
     it('약세 결과면 세 번째 줄을 빼지 않고 없음으로 둔다', () => {
         renderStrip('ready', { analysis: BEARISH });
 

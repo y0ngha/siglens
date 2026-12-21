@@ -284,7 +284,6 @@ export function ConclusionRefreshNotice({
     return (
         <span
             aria-live={live ? 'polite' : 'off'}
-            data-conclusion-refresh={notice ?? undefined}
             className={cn(
                 'min-w-0 truncate text-xs text-secondary-300',
                 className

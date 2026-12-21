@@ -528,9 +528,10 @@ describe('AnalysisConclusionCard', () => {
                     ),
                 })
             );
-            expect(
-                screen.getByRole('tooltip', { hidden: true })
-            ).not.toHaveTextContent('종가가 이미');
+            const tooltip = screen.getByRole('tooltip', { hidden: true });
+            expect(tooltip).not.toHaveTextContent('종가가 이미');
+            // 빈 문단도 남기지 않는다 — 기본 설명 한 문단뿐이다.
+            expect(tooltip.querySelectorAll('p')).toHaveLength(1);
         });
 
         it.each([
@@ -897,6 +898,37 @@ describe('AnalysisConclusionCard', () => {
             expect(
                 container.querySelector('[data-conclusion-locked]')
             ).not.toBeNull();
+            expect(
+                container.querySelector('[data-conclusion-locked-pending]')
+            ).toBeNull();
+        });
+
+        it('잠긴 줄이 없으면 갱신 중이어도 안내 자리표시를 두지 않는다', () => {
+            const { container } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    lockedPending
+                    analysis={analysisOf('bullish')}
+                />
+            );
+
+            expect(
+                container.querySelector('[data-conclusion-locked-pending]')
+            ).toBeNull();
+        });
+
+        it('결과가 있고 잠긴 줄이 없으면 비회원 자리 잡기(reserveLockedNotice)도 자리표시를 두지 않는다', () => {
+            const { container } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    reserveLockedNotice
+                    analysis={analysisOf('bullish')}
+                />
+            );
+
+            expect(
+                container.querySelector('[data-conclusion-locked-pending]')
+            ).toBeNull();
         });
     });
 

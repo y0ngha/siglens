@@ -3,12 +3,17 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { AnalysisResponse, Tier } from '@y0ngha/siglens-core';
 import type { ReactNode } from 'react';
 import type { Mock } from 'vitest';
+import { reportClientError } from '@/shared/lib/reportClientError';
 import { runAnalysisStream } from '@/shared/lib/sse/runAnalysisStream';
 import { useAnalysis } from '@/views/symbol/hooks/useAnalysis';
 import { FREE_LOCKED_INFO_DEPTH } from '@/views/symbol/utils/analysisStream';
 
 vi.mock('@/shared/lib/sse/runAnalysisStream', () => ({
     runAnalysisStream: vi.fn(),
+}));
+
+vi.mock('@/shared/lib/reportClientError', () => ({
+    reportClientError: vi.fn(),
 }));
 
 vi.mock('@/entities/analysis/actions/getReanalyzeCooldownMs', () => ({
@@ -60,6 +65,7 @@ interface SeedOptions {
     hasCachedSeed?: boolean;
     initialAnalysisFailed?: boolean;
     isModelHydrated?: boolean;
+    isTierHydrated?: boolean;
     autoRunAllowed?: boolean;
     tier?: Tier;
 }
@@ -76,7 +82,7 @@ function seedOptions(overrides: SeedOptions = {}) {
         timeframeChangeCount: 0,
         isModelHydrated: overrides.isModelHydrated ?? true,
         isReasoningHydrated: true,
-        isTierHydrated: true,
+        isTierHydrated: overrides.isTierHydrated ?? true,
         tier: overrides.tier ?? 'member',
         autoRunAllowed: overrides.autoRunAllowed ?? true,
     };
@@ -119,6 +125,7 @@ function deferSubmit() {
 describe('useAnalysis — 캐시 seed가 있는 마운트', () => {
     beforeEach(() => {
         mockSubmit.mockReset();
+        vi.mocked(reportClientError).mockClear();
         mockUseSymbolHolding.mockReturnValue(holdingState(false));
     });
 
@@ -153,6 +160,22 @@ describe('useAnalysis — 캐시 seed가 있는 마운트', () => {
 
             expect(result.current.isAnalyzing).toBe(true);
             expect(result.current.isSeedRefreshing).toBe(false);
+        });
+
+        it('seed가 없으면 tier 확정만 기다리는 동안에도 분석 중이다', () => {
+            const { result } = renderHook(
+                () =>
+                    useAnalysis(
+                        seedOptions({
+                            hasCachedSeed: false,
+                            isTierHydrated: false,
+                        })
+                    ),
+                { wrapper: makeWrapper() }
+            );
+
+            expect(result.current.isAnalyzing).toBe(true);
+            expect(mockSubmit).not.toHaveBeenCalled();
         });
 
         it('재시도가 없는 마운트(initialAnalysisFailed=false)는 seed가 있어도 갱신 중으로 세우지 않는다', () => {
@@ -266,7 +289,6 @@ describe('useAnalysis — 캐시 seed가 있는 마운트', () => {
         });
 
         it('실패해도 갱신을 끝내고 seed를 그대로 둔다', async () => {
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
             mockSubmit.mockRejectedValueOnce(new Error('연결이 끊겼어요'));
             const { result } = renderHook(() => useAnalysis(seedOptions()), {
                 wrapper: makeWrapper(),
@@ -280,13 +302,12 @@ describe('useAnalysis — 캐시 seed가 있는 마운트', () => {
                 FREE_LOCKED_INFO_DEPTH
             );
             expect(result.current.isSeedRequestInFlight).toBe(false);
-            warn.mockRestore();
         });
 
-        // seed는 여전히 맞는 분석이다 — 조용한 갱신의 실패를 오류 배너로 seed 위에 띄우지 않고 기록만 남긴다.
-        it('실패하면 오류를 화면에 싣지 않고 기록만 남긴다', async () => {
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-            mockSubmit.mockRejectedValueOnce(new Error('연결이 끊겼어요'));
+        // seed는 여전히 맞는 분석이다 — 조용한 갱신의 실패를 오류 배너로 seed 위에 띄우지 않고 서버 로그로만 보낸다.
+        it('실패하면 오류를 화면에 싣지 않고 클라이언트 오류 보고로 보낸다', async () => {
+            const failure = new Error('연결이 끊겼어요');
+            mockSubmit.mockRejectedValueOnce(failure);
             const { result } = renderHook(() => useAnalysis(seedOptions()), {
                 wrapper: makeWrapper(),
             });
@@ -294,18 +315,14 @@ describe('useAnalysis — 캐시 seed가 있는 마운트', () => {
             await waitFor(() =>
                 expect(result.current.isSeedRefreshing).toBe(false)
             );
-            const messages = warn.mock.calls.map(call =>
-                call.map(arg => (arg instanceof Error ? arg.message : arg))
-            );
-            warn.mockRestore();
             expect(result.current.analysisError).toBeNull();
-            expect(messages).toContainEqual([
-                '[useAnalysis] background seed refresh failed:',
-                '연결이 끊겼어요',
-            ]);
+            expect(reportClientError).toHaveBeenCalledWith(
+                failure,
+                'useAnalysis.backgroundRefresh'
+            );
         });
 
-        it('seed가 없는 마운트 재시도의 실패는 지금처럼 오류로 보인다', async () => {
+        it('seed가 없는 마운트 재시도의 실패는 지금처럼 오류로 보이고 보고하지 않는다', async () => {
             mockSubmit.mockRejectedValueOnce(new Error('연결이 끊겼어요'));
             const { result } = renderHook(
                 () => useAnalysis(seedOptions({ hasCachedSeed: false })),
@@ -315,6 +332,35 @@ describe('useAnalysis — 캐시 seed가 있는 마운트', () => {
             await waitFor(() =>
                 expect(result.current.analysisError).toBe('연결이 끊겼어요')
             );
+            expect(reportClientError).not.toHaveBeenCalled();
+        });
+
+        // 다른 제출이 조용한 제출을 끊으면(재분석 버튼·타임프레임 변경) 그건 실패가 아니다.
+        it('다른 제출에 끊긴 조용한 제출은 보고하지 않는다', async () => {
+            mockSubmit.mockImplementationOnce(
+                ({ signal }: { signal: AbortSignal }) =>
+                    new Promise((_resolve, reject) => {
+                        signal.addEventListener('abort', () =>
+                            reject(new DOMException('aborted', 'AbortError'))
+                        );
+                    })
+            );
+            const { result } = renderHook(() => useAnalysis(seedOptions()), {
+                wrapper: makeWrapper(),
+            });
+            await waitFor(() =>
+                expect(result.current.isSeedRequestInFlight).toBe(true)
+            );
+
+            deferSubmit();
+            act(() => {
+                result.current.handleReanalyze();
+            });
+
+            await waitFor(() =>
+                expect(result.current.isSeedRefreshing).toBe(false)
+            );
+            expect(reportClientError).not.toHaveBeenCalled();
         });
 
         it('비회원 결과가 잠금 정보 없이 오면 seed를 유지하고 무료 잠금을 건다', async () => {
@@ -361,6 +407,22 @@ describe('useAnalysis — 캐시 seed가 있는 마운트', () => {
             mockSubmit.mockResolvedValueOnce({
                 status: 'cached',
                 result: FRESH,
+                lockedInfoDepth: [],
+            });
+            const { result } = renderHook(() => useAnalysis(seedOptions()), {
+                wrapper: makeWrapper(),
+            });
+
+            await waitFor(() =>
+                expect(result.current.isSeedRefreshing).toBe(false)
+            );
+            expect(result.current.seedReplacedAt).toBeNull();
+        });
+
+        it('새로 만든 분석에 시각이 없으면(옛 항목) 싣지 않는다', async () => {
+            mockSubmit.mockResolvedValueOnce({
+                status: 'done',
+                result: { ...FRESH, analyzedAt: undefined },
                 lockedInfoDepth: [],
             });
             const { result } = renderHook(() => useAnalysis(seedOptions()), {
