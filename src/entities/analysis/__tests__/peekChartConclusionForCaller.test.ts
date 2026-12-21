@@ -245,6 +245,17 @@ describe('peekChartConclusionForCaller', () => {
         expect(peek?.trend).toBeNull();
     });
 
+    it.each(['bullish', 'bearish', 'neutral'] as const)(
+        '캐시 항목의 추세 %s는 그대로 돌려준다',
+        async trend => {
+            mockPeek.mockResolvedValue(hit({ trend }));
+
+            const peek = await peekChartConclusionForCaller(VALID);
+
+            expect(peek?.trend).toBe(trend);
+        }
+    );
+
     it('캐시 항목의 추세가 세 값(강세·약세·보합) 밖의 문자열이면 그대로 넘기지 않고 null이다', async () => {
         mockPeek.mockResolvedValue(hit({ trend: 'sideways' }));
 
