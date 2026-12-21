@@ -2,9 +2,9 @@ const track = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/lib/funnel/trackFunnelEvent', () => ({
     trackFunnelEvent: track,
 }));
-const claimMeterShown = vi.hoisted(() => vi.fn());
-vi.mock('@/shared/lib/funnel/meterShownDedupe', () => ({
-    claimMeterShown,
+const claimShownToday = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/lib/funnel/shownDedupe', () => ({
+    claimShownToday,
 }));
 vi.mock('../AnalysisToast', () => ({ AnalysisToast: () => null }));
 vi.mock('../StaleAnalysisBanner', () => ({ StaleAnalysisBanner: () => null }));
@@ -32,8 +32,8 @@ const analysis = {
 describe('AnalysisPanel 퍼널 이벤트', () => {
     beforeEach(() => {
         track.mockReset();
-        claimMeterShown.mockReset();
-        claimMeterShown.mockReturnValue(true);
+        claimShownToday.mockReset();
+        claimShownToday.mockReturnValue(true);
     });
 
     it('잠긴 상세 카드의 가입 CTA 클릭은 gate_clicked{locked_detail}을 보낸다', () => {
@@ -122,11 +122,11 @@ describe('AnalysisPanel 퍼널 이벤트', () => {
         expect(track).toHaveBeenCalledWith('meter_shown', {
             state: 'revealed',
         });
-        expect(claimMeterShown).toHaveBeenCalledWith('AAPL', 'revealed');
+        expect(claimShownToday).toHaveBeenCalledWith('AAPL', 'revealed');
 
         // 같은 날 같은 (종목, 상태)는 dedupe가 막는다.
         track.mockReset();
-        claimMeterShown.mockReturnValue(false);
+        claimShownToday.mockReturnValue(false);
         rerender(
             <AnalysisPanel
                 showCopyReport

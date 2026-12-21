@@ -5,7 +5,10 @@ import type {
     ClusteredKeyLevels,
     PlanCheck,
 } from '@y0ngha/siglens-core';
-import { buildConclusionModel } from '@/widgets/analysis/utils/conclusionModel';
+import {
+    buildConclusionModel,
+    hasPriceRow,
+} from '@/widgets/analysis/utils/conclusionModel';
 import {
     resolveLockedSections,
     type LockedSections,
@@ -358,5 +361,52 @@ describe('buildConclusionModel', () => {
             );
             expect(model.isPlanVoid).toBe(false);
         });
+    });
+});
+
+describe('hasPriceRow', () => {
+    it('저항·지지·무효화 중 하나라도 가격이면 참이다', () => {
+        expect(hasPriceRow(build(analysisOf({}), levels([], [105])))).toBe(
+            true
+        );
+        expect(
+            hasPriceRow(
+                build(
+                    analysisOf({
+                        actionRecommendation: action({ stopLoss: 88 }),
+                    }),
+                    levels([], [])
+                )
+            )
+        ).toBe(true);
+    });
+
+    it('모든 행이 없음이거나 잠김이면 거짓이다', () => {
+        expect(hasPriceRow(build(analysisOf({}), levels([], [])))).toBe(false);
+        expect(
+            hasPriceRow(
+                build(
+                    analysisOf({
+                        actionRecommendation: action({ stopLoss: 88 }),
+                    }),
+                    levels([95], [105]),
+                    resolveLockedSections(['partial_detail', 'stoploss'])
+                )
+            )
+        ).toBe(false);
+    });
+
+    it('약세라 그리지 않는 무효화 행의 손절은 가격으로 치지 않는다', () => {
+        expect(
+            hasPriceRow(
+                build(
+                    analysisOf({
+                        trend: 'bearish',
+                        actionRecommendation: action({ stopLoss: 88 }),
+                    }),
+                    levels([], [])
+                )
+            )
+        ).toBe(false);
     });
 });

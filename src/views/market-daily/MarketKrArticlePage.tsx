@@ -320,7 +320,12 @@ export async function MarketKrArticlePage({
                     >
                         {t('linkKrEconomy')} <span aria-hidden="true">→</span>
                     </Link>
-                    <Link href="/news" prefetch={false} className={LINK_ACTION}>
+                    {/* 한국 시황을 읽은 사람이 이어 볼 뉴스는 한국 뉴스다. 세 지역 허브(`/news`)로 보내지 않는다. */}
+                    <Link
+                        href="/news/kr"
+                        prefetch={false}
+                        className={LINK_ACTION}
+                    >
                         {t('linkNews')} <span aria-hidden="true">→</span>
                     </Link>
                 </nav>

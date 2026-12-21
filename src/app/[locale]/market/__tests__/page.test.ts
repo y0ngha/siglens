@@ -105,6 +105,8 @@ vi.mock('@/shared/ui/JsonLd', () => ({ JsonLd: () => null }));
 vi.mock('@/entities/market-article/api/marketArticleStaticCache', () => ({
     loadLatestIndexableArticleStatic: (...args: unknown[]) =>
         mockLoadLatestIndexableArticle(...args),
+    loadLatestIndexableKrArticleStatic: (...args: unknown[]) =>
+        mockLoadLatestIndexableKrArticle(...args),
 }));
 
 // 활성 이슈 띠의 데이터 — DB를 읽는 정적 캐시는 이 파일의 관심사가 아니다.
@@ -126,6 +128,7 @@ import {
 import { INDEXABLE_PAGE_ROBOTS } from '@/shared/test-utils/indexablePageRobots';
 
 const mockLoadLatestIndexableArticle = vi.fn().mockResolvedValue(null);
+const mockLoadLatestIndexableKrArticle = vi.fn().mockResolvedValue(null);
 const mockLoadActiveIssueSummaries = vi.fn().mockResolvedValue([]);
 const mockSetQueryData = vi.fn();
 // QueryClient must remain a proper constructor (class/function) so `new QueryClient()` in
@@ -835,8 +838,8 @@ describe('/market/kr 가시 브레드크럼', () => {
 });
 
 /**
- * `/market`은 미국 장 마감 글(`/market/daily`)로 가는 입구다(고아 페이지 금지, `src/app/CLAUDE.md#AP-4`).
- * 한국 시장 글은 아직 없어 한국 화면에는 카드를 두지 않고, 글을 읽지 못해도 화면은 그대로 그려진다.
+ * `/market`은 미국 장 마감 글(`/market/daily`), `/market/kr`은 한국 장 마감 글(`/market/daily/kr`)로 가는 입구다
+ * (고아 페이지 금지, `src/app/CLAUDE.md#AP-4`). 글을 읽지 못해도 화면은 그대로 그려진다.
  */
 describe('/market 가장 최근 마감 시황 카드', () => {
     const LATEST = {
@@ -871,9 +874,19 @@ describe('/market 가장 최근 마감 시황 카드', () => {
         return found;
     }
 
+    const KR_LATEST = {
+        slug: '2026-12-18',
+        title: '12월 18일 한국 증시 마감: 코스피 1.2% 상승',
+        summary: '18일 코스피는 반도체 강세로 올랐어요.',
+        kind: 'close' as const,
+        market: 'kr' as const,
+    };
+
     beforeEach(() => {
         mockLoadLatestIndexableArticle.mockReset();
         mockLoadLatestIndexableArticle.mockResolvedValue(null);
+        mockLoadLatestIndexableKrArticle.mockReset();
+        mockLoadLatestIndexableKrArticle.mockResolvedValue(null);
     });
 
     it('미국 화면: 가장 최근 색인 대상 글이 있으면 카드로 글 주소에 잇는다', async () => {
@@ -889,11 +902,29 @@ describe('/market 가장 최근 마감 시황 카드', () => {
         expect(await cardProps(US_DASHBOARD_SCOPE)).toEqual([]);
     });
 
-    it('한국 화면에는 카드가 없고 글을 읽으러 가지도 않는다', async () => {
+    it('한국 화면: 가장 최근 한국 마감 글을 같은 카드로 잇고 미국 글은 읽지 않는다', async () => {
         mockLoadLatestIndexableArticle.mockResolvedValue(LATEST);
+        mockLoadLatestIndexableKrArticle.mockResolvedValue(KR_LATEST);
 
-        expect(await cardProps(KR_DASHBOARD_SCOPE)).toEqual([]);
+        const cards = await cardProps(KR_DASHBOARD_SCOPE);
+
+        expect(cards).toHaveLength(1);
+        expect(cards[0]).toMatchObject({
+            article: KR_LATEST,
+            variant: 'card',
+        });
         expect(mockLoadLatestIndexableArticle).not.toHaveBeenCalled();
+    });
+
+    it('미국 화면은 한국 글을 읽지 않는다', async () => {
+        mockLoadLatestIndexableKrArticle.mockResolvedValue(KR_LATEST);
+
+        expect(await cardProps(US_DASHBOARD_SCOPE)).toEqual([]);
+        expect(mockLoadLatestIndexableKrArticle).not.toHaveBeenCalled();
+    });
+
+    it('한국 화면: 글이 없거나 읽지 못했으면 카드가 없다', async () => {
+        expect(await cardProps(KR_DASHBOARD_SCOPE)).toEqual([]);
     });
 });
 
@@ -937,14 +968,18 @@ describe('/market 마감 글 카드 전환 (브리핑 자리)', () => {
     beforeEach(() => {
         mockLoadLatestIndexableArticle.mockReset();
         mockLoadLatestIndexableArticle.mockResolvedValue(LATEST);
+        mockLoadLatestIndexableKrArticle.mockReset();
+        mockLoadLatestIndexableKrArticle.mockResolvedValue(null);
     });
 
     afterEach(() => {
         vi.useRealTimers();
+        mockLoadLatestIndexableKrArticle.mockReset();
+        mockLoadLatestIndexableKrArticle.mockResolvedValue(null);
     });
 
     interface CloseArticleProp {
-        sessionDate: string;
+        sessionDate: string | null;
         initialClosed: boolean;
         card: { type: unknown; props: Record<string, unknown> };
     }
@@ -994,10 +1029,27 @@ describe('/market 마감 글 카드 전환 (브리핑 자리)', () => {
         expect(propsOf(tree, MarketContent)[0].closeArticle).toBeUndefined();
     });
 
-    it('한국 화면은 글을 읽지도 넘기지도 않는다', async () => {
+    it('한국 화면은 자리를 바꾸지 않는 카드(세션 날짜 없음)를 넘긴다 — 마감 구간 판정은 미국 장 시계다', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        // 미국 글 세션의 마감 직후. 같은 날짜의 한국 글이어도 브리핑 자리로 올라가면 안 된다.
+        vi.setSystemTime(new Date('2026-12-09T21:00:00Z'));
+        mockLoadLatestIndexableKrArticle.mockResolvedValue({
+            ...LATEST,
+            market: 'kr',
+        });
         const tree = await bodyTree(KR_DASHBOARD_SCOPE);
 
-        expect(propsOf(tree, MarketContent)[0].closeArticle).toBeUndefined();
+        const closeArticle = propsOf(tree, MarketContent)[0]
+            .closeArticle as CloseArticleProp;
+        expect({
+            sessionDate: closeArticle.sessionDate,
+            initialClosed: closeArticle.initialClosed,
+            article: closeArticle.card.props.article,
+        }).toEqual({
+            sessionDate: null,
+            initialClosed: false,
+            article: { ...LATEST, market: 'kr' },
+        });
         expect(mockLoadLatestIndexableArticle).not.toHaveBeenCalled();
     });
 

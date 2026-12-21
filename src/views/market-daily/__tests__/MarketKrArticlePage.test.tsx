@@ -520,7 +520,7 @@ describe('MarketKrArticlePage - 참고한 기사와 링크', () => {
         expect(section).toHaveTextContent('한국경제');
     });
 
-    it('다른 화면 링크는 한국 시장과 한국 경제 캘린더, 뉴스다(미국 화면이 아니다)', async () => {
+    it('다른 화면 링크는 한국 시장과 한국 경제 캘린더, 한국 뉴스다(미국 화면이나 세 지역 허브가 아니다)', async () => {
         await renderPage();
 
         const nav = screen.getByRole('navigation', { name: t.linksLabel });
@@ -528,7 +528,7 @@ describe('MarketKrArticlePage - 참고한 기사와 링크', () => {
             within(nav)
                 .getAllByRole('link')
                 .map(link => link.getAttribute('href'))
-        ).toEqual(['/market/kr', '/economy/kr', '/news']);
+        ).toEqual(['/market/kr', '/economy/kr', '/news/kr']);
     });
 
     it('미국 시황 메일 카드는 두지 않는다(미국 시황 메일이다)', async () => {

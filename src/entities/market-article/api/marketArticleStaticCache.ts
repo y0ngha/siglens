@@ -372,6 +372,15 @@ export const loadRecentKrPreopenArticlesStatic = cache((limit: number) =>
     loadRecentKr(KR_PREOPEN_KO_SCOPE, limit)
 );
 
+/**
+ * `/market/kr`의 "가장 최근 마감 시황" 카드가 가리킬 한국 마감 글. 미국 글(`loadLatestIndexableArticleStatic`)과 같은 규칙으로
+ * 색인 대상 글만 고르고, 한국 허브와 같은 목록 캐시를 읽어 DB를 더 치지 않는다. 읽지 못하거나 글이 없으면 `null`이다.
+ */
+export async function loadLatestIndexableKrArticleStatic(): Promise<MarketArticleListItem | null> {
+    const load = await loadRecentKrArticlesStatic(MARKET_ARTICLE_LIST_LIMIT);
+    return load.status === 'found' ? latestIndexableArticle(load.value) : null;
+}
+
 /** 사이트맵·RSS용 색인 대상 한국 글(`scope`의 종류). `loadIndexableArticleEntriesStatic`과 같은 규칙이다. */
 function loadIndexableKr(
     scope: MarketArticleScope,

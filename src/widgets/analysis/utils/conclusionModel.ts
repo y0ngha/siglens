@@ -95,6 +95,16 @@ export function buildConclusionModel({
     };
 }
 
+/**
+ * 저항·지지·무효화 행 중 하나라도 가격 값인가 — 카드가 "분석 결과를 봤다"(`analysis_seen`)로 셀 수 있는 조건.
+ * 약세라 그리지 않는 무효화 행(`null`)은 가격이 아니다.
+ */
+export function hasPriceRow(model: ConclusionModel): boolean {
+    return [model.resistance, model.support, model.invalidation].some(
+        value => value?.kind === 'price'
+    );
+}
+
 /** 저항·지지·무효화 행 중 하나라도 "회원 전용"으로 잠겼는가 — 카드가 잠금 안내와 가입 버튼을 붙이는 조건. */
 export function hasLockedRow(model: ConclusionModel): boolean {
     return [model.resistance, model.support, model.invalidation].some(

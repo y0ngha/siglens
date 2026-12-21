@@ -30,6 +30,7 @@ import { getDatabaseClient } from '@/shared/db/client';
 import { describeDbErrorForLog } from '@/shared/db/describeDbErrorForLog';
 import { afterWithDrain } from '@/shared/lib/afterWithDrain';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
+import { isEventRecordable } from '@/shared/lib/funnel/usageEvents';
 
 const { HTTP_STATUS_BAD_REQUEST } = constants;
 
@@ -53,6 +54,8 @@ export async function POST(request: Request): Promise<Response> {
     if (payload === null) {
         return new Response(null, { status: HTTP_STATUS_BAD_REQUEST });
     }
+    // 방침 v19 시행 전의 이용 행태 이벤트는 형식이 맞아도 버린다. 클라이언트도 보내지 않지만 서버 시각으로 다시 막는다.
+    if (!isEventRecordable(payload.event, Date.now())) return noContent();
 
     const identity = await resolveVisitorIdentity(
         headerList,

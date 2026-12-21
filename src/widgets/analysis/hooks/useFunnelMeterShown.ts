@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
-import { claimMeterShown } from '@/shared/lib/funnel/meterShownDedupe';
+import { claimShownToday } from '@/shared/lib/funnel/shownDedupe';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
 
 /**
  * 하루 무료 공개 미터의 띠(`revealed`)·카드(`exhausted`)가 **화면에 처음 보일 때**
  * `meter_shown`을 보낸다. 돌려받는 ref 콜백을 그 요소에 붙인다.
  *
- * - 노출은 (종목, KST 날짜, 상태)당 한 번이다(`claimMeterShown`) — 새로고침·타임프레임
+ * - 노출은 (종목, KST 날짜, 상태)당 한 번이다(`claimShownToday`) — 새로고침·타임프레임
  *   전환이 같은 노출을 다시 세지 않는다.
  * - `state`가 `null`이면(미터 미적용·응답 전) 아무것도 하지 않는다.
  * - 요소가 바뀌면(띠 → 카드) 관찰을 새로 시작한다. `useInViewOnce`는 한 번 보이면
@@ -25,7 +25,7 @@ export function useFunnelMeterShown(
     useEffect(() => {
         if (state === null || node === null) return;
         const report = (): void => {
-            if (claimMeterShown(symbol, state)) {
+            if (claimShownToday(symbol, state)) {
                 trackFunnelEvent('meter_shown', { state });
             }
         };

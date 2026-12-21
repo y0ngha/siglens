@@ -10,7 +10,12 @@ import {
     sql,
 } from 'drizzle-orm';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
-import { funnelEvents, users, visitorDays } from '@/shared/db/schema';
+import {
+    funnelEvents,
+    symbolViewsDaily,
+    users,
+    visitorDays,
+} from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
 import type {
     FunnelEvent,
@@ -19,8 +24,10 @@ import type {
 import { withRetry } from '@/shared/lib/withRetry';
 import { RETENTION_WINDOWS } from './retentionWindows';
 import type {
+    AnalysisSeenSummary,
     FunnelKeyEventCount,
     MeterCohortRow,
+    PathClickCount,
     ShareEventCount,
     SignupBreakdownRow,
     SignupCohortRow,
@@ -81,6 +88,16 @@ export interface FunnelEventRepository {
      * 종류별로 센다. `visitors`는 `visitor_hash` 고유 수다.
      */
     shareEventCounts(from: Date, toExclusive: Date): Promise<ShareEventCount[]>;
+    /**
+     * `[from, toExclusive)` 구간의 `analysis_seen` 건수·방문자 수와, 같은 KST 날짜 구간의 종목 조회수 합계, 휴대폰·
+     * 데스크톱으로 나눈 방문자 수(`AnalysisSeenSummary`).
+     */
+    analysisSeenSummary(
+        from: Date,
+        toExclusive: Date
+    ): Promise<AnalysisSeenSummary>;
+    /** `[from, toExclusive)` 구간의 `path_clicked`를 이동 종류(`path`)별 건수와 고유 방문자로 센다. */
+    pathClickCounts(from: Date, toExclusive: Date): Promise<PathClickCount[]>;
 }
 
 /**
@@ -242,5 +259,72 @@ export class DrizzleFunnelEventRepository implements FunnelEventRepository {
                 )
             )
             .groupBy(funnelEvents.event, shareKind);
+    }
+
+    async analysisSeenSummary(
+        from: Date,
+        toExclusive: Date
+    ): Promise<AnalysisSeenSummary> {
+        // postgres-js는 raw `sql`의 Date 바인딩을 거부하므로 ISO 문자열로 넘긴다(`signupCohortRetention`과 같은 이유).
+        // `symbol_views_daily.date`와 `visitor_days.date`는 KST 날짜라 구간 끝과 이벤트 시각을 KST 날짜로 내려 맞춘다.
+        // 기기는 이벤트가 난 날의 방문 행 UA로 가른다. 해시가 UA를 담으므로 한 방문자는 대개 한 기기다.
+        const fromIso = from.toISOString();
+        const toIso = toExclusive.toISOString();
+        const [row] = await this.db.execute<
+            AnalysisSeenSummary & Record<string, unknown>
+        >(sql`
+            with seen as (
+                select s.visitor_hash, (s.occurred_at at time zone 'Asia/Seoul')::date as day
+                from ${funnelEvents} s
+                where s.event = 'analysis_seen'
+                  and s.occurred_at >= ${fromIso}::timestamptz
+                  and s.occurred_at < ${toIso}::timestamptz
+            ),
+            classified as (
+                select seen.visitor_hash,
+                    case
+                        when v.user_agent is null then 'unknown'
+                        when v.user_agent ~* 'mobi' then 'mobile'
+                        else 'desktop'
+                    end as device
+                from seen
+                left join ${visitorDays} v on v.visitor_hash = seen.visitor_hash and v."date" = seen.day
+            )
+            select
+                (select count(*)::int from seen) as "seen",
+                (select count(distinct visitor_hash)::int from seen) as "visitors",
+                (select coalesce(sum(sv.views), 0)::int from ${symbolViewsDaily} sv
+                    where sv."date" >= (${fromIso}::timestamptz at time zone 'Asia/Seoul')::date
+                      and sv."date" < (${toIso}::timestamptz at time zone 'Asia/Seoul')::date) as "symbolViews",
+                (select count(distinct visitor_hash)::int from classified where device = 'mobile') as "mobileVisitors",
+                (select count(distinct visitor_hash)::int from classified where device = 'desktop') as "desktopVisitors",
+                (select count(distinct visitor_hash)::int from classified where device = 'unknown') as "unknownVisitors"
+        `);
+        if (row === undefined) {
+            throw new Error('analysisSeenSummary returned no row');
+        }
+        return row;
+    }
+
+    async pathClickCounts(
+        from: Date,
+        toExclusive: Date
+    ): Promise<PathClickCount[]> {
+        const path = sql<string | null>`${funnelEvents.context} ->> 'path'`;
+        return this.db
+            .select({
+                path,
+                count: count(),
+                visitors: countDistinct(funnelEvents.visitorHash),
+            })
+            .from(funnelEvents)
+            .where(
+                and(
+                    eq(funnelEvents.event, 'path_clicked'),
+                    gte(funnelEvents.occurredAt, from),
+                    lt(funnelEvents.occurredAt, toExclusive)
+                )
+            )
+            .groupBy(path);
     }
 }

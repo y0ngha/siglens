@@ -467,7 +467,7 @@ describe('MarketKrPreopenArticlePage - 링크와 메일', () => {
             '/market/daily/kr/2026-12-10',
             '/market/kr',
             '/economy/kr',
-            '/news',
+            '/news/kr',
         ]);
     });
 
@@ -484,7 +484,7 @@ describe('MarketKrPreopenArticlePage - 링크와 메일', () => {
             within(nav)
                 .getAllByRole('link')
                 .map(link => link.getAttribute('href'))
-        ).toEqual(['/market/kr', '/economy/kr', '/news']);
+        ).toEqual(['/market/kr', '/economy/kr', '/news/kr']);
     });
 
     it('미국 시황 메일 카드는 두지 않는다', async () => {

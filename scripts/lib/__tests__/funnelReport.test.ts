@@ -5,6 +5,7 @@ import {
     formatRate,
     kstRangeBounds,
     parseReportArgs,
+    predatesSymbolViewRetention,
     renderTable,
 } from '../funnelReport';
 
@@ -182,5 +183,29 @@ describe('cohortMaturity', () => {
     it('월 경계를 넘어도 달력 날짜로 센다', () => {
         expect(cohortMaturity('2026-12-28', '2027-01-16').d7).toBe(false);
         expect(cohortMaturity('2026-12-28', '2027-01-17').d7).toBe(true);
+    });
+});
+
+describe('predatesSymbolViewRetention', () => {
+    // 오늘 2026-12-21 → 보관 90일이라 09-22 이전 날의 조회수는 이미 지워졌다.
+    const TODAY = '2026-12-21';
+
+    it.each([
+        ['2026-09-21', true],
+        ['2026-09-22', false],
+        ['2026-09-23', false],
+    ])('시작일 %s → %s', (from, expected) => {
+        expect(
+            predatesSymbolViewRetention({ from, to: '2026-12-20' }, TODAY)
+        ).toBe(expected);
+    });
+
+    it('구간이 짧아도 보관 기간보다 먼 과거면 참이다', () => {
+        expect(
+            predatesSymbolViewRetention(
+                { from: '2026-06-01', to: '2026-06-07' },
+                TODAY
+            )
+        ).toBe(true);
     });
 });

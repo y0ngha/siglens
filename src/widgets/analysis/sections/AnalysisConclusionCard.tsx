@@ -59,12 +59,14 @@ import { LABEL_GROUP } from '@/shared/lib/typographyStyles';
 import { InfoTooltip } from '@/shared/ui/InfoTooltip';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useAnalysisContextLines } from '../hooks/useAnalysisContextLines';
+import { useFunnelAnalysisSeen } from '../hooks/useFunnelAnalysisSeen';
 import { useLastShown } from '../hooks/useLastShown';
 import {
     buildConclusionModel,
     type ConclusionModel,
     type ConclusionValue,
     hasLockedRow,
+    hasPriceRow,
 } from '../utils/conclusionModel';
 import { resolveLockedSections } from '../utils/lockedSections';
 import { resolveMeterDailySymbols } from '../utils/meterDailySymbols';
@@ -316,6 +318,12 @@ export function AnalysisConclusionCard({
         model === null ? null : hasLockedRow(model),
         false
     );
+    // 아하의 조작적 정의: 결과가 있고(`ready`), 잠금 안내가 없고, 가격 값인 행이 있는 가격 줄 묶음이 사람에게 보였다.
+    // 잠긴 카드는 세지 않는다. 화면에 보였는지와 사람인지는 훅이 본다.
+    const seenRef = useFunnelAnalysisSeen(
+        model !== null && !showsLockedNotice && hasPriceRow(model),
+        symbol
+    );
     const invalidation = model?.invalidation ?? NONE;
     const isPlanVoid = model?.isPlanVoid === true;
     const voidLabel = isPlanVoid ? t('planVoid') : undefined;
@@ -360,7 +368,10 @@ export function AnalysisConclusionCard({
             >
                 {headline}
             </p>
-            <dl className="mt-3 flex flex-col gap-1.5 border-t border-secondary-700 pt-3 text-sm">
+            <dl
+                ref={seenRef}
+                className="mt-3 flex flex-col gap-1.5 border-t border-secondary-700 pt-3 text-sm"
+            >
                 <div className="flex h-6 items-center justify-between gap-2">
                     <dt className="min-w-0 truncate text-secondary-400">
                         {t('resistance')}

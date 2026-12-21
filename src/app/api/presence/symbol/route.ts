@@ -19,6 +19,7 @@ import {
     type SymbolViewRepository,
 } from '@/entities/symbol-view/api';
 import { isBot } from '@/shared/api/isBot';
+import { SYMBOL_VIEW_RETENTION_DAYS } from '@/shared/config/symbolViews';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { afterWithDrain } from '@/shared/lib/afterWithDrain';
@@ -28,11 +29,11 @@ const { HTTP_STATUS_BAD_REQUEST } = constants;
 
 export const dynamic = 'force-dynamic';
 
-/** 스크립트는 7일만 읽는다. 나머지는 사후 검수용 여유. */
-const RETENTION_DAYS = 90;
-
 /** `/api/presence`와 같은 패턴 — 별도 cron 없이 인스턴스당 KST 하루 1회 정리. */
-const pruneOncePerDay = createDailyPruner(RETENTION_DAYS, '[symbol-views]');
+const pruneOncePerDay = createDailyPruner(
+    SYMBOL_VIEW_RETENTION_DAYS,
+    '[symbol-views]'
+);
 
 /** 종목 조회 비콘 수신 — 형상이 맞는 심볼이면 기록을 응답 뒤로 미루고 204, 아니면 400이다. */
 export async function POST(request: Request): Promise<Response> {

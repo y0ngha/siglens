@@ -7,6 +7,7 @@ import {
     FUNNEL_NUDGE_CTAS,
     FUNNEL_NUDGE_KINDS,
     FUNNEL_NUDGE_VARIANTS,
+    FUNNEL_PATHS,
     isFunnelEventPayload,
     METER_STATES,
     REPORT_ENABLED_SOURCES,
@@ -16,13 +17,15 @@ import {
 } from '@/shared/lib/funnel/funnelEvents';
 
 describe('카탈로그 상수', () => {
-    it('카탈로그의 이벤트 11종을 전부 가진다', () => {
+    it('카탈로그의 이벤트 13종을 전부 가진다', () => {
         expect([...FUNNEL_EVENTS].toSorted()).toEqual([
+            'analysis_seen',
             'gate_clicked',
             'meter_clicked',
             'meter_shown',
             'nudge_clicked',
             'nudge_shown',
+            'path_clicked',
             'report_enabled',
             'share_created',
             'share_opened',
@@ -320,3 +323,42 @@ describe.each(['share_created', 'share_opened'] as const)(
         });
     }
 );
+
+describe('analysis_seen 이벤트', () => {
+    it('빈 context만 받는다', () => {
+        expect(
+            isFunnelEventPayload({ event: 'analysis_seen', context: {} })
+        ).toBe(true);
+    });
+
+    it('종목·시간 프레임·주소 같은 여분 키는 거부한다', () => {
+        for (const extra of ['symbol', 'timeframe', 'url'])
+            expect(
+                isFunnelEventPayload({
+                    event: 'analysis_seen',
+                    context: { [extra]: 'x' },
+                })
+            ).toBe(false);
+    });
+});
+
+describe('path_clicked 이벤트', () => {
+    it.each(FUNNEL_PATHS)('path=%s를 받는다', path => {
+        expect(
+            isFunnelEventPayload({ event: 'path_clicked', context: { path } })
+        ).toBe(true);
+    });
+
+    it('모르는 이동·빠진 키·여분 키·kind 키는 거부한다', () => {
+        for (const context of [
+            { path: 'strip_chart' },
+            { path: 1 },
+            {},
+            { path: 'tab_chart', symbol: 'AAPL' },
+            { kind: 'tab_chart' },
+        ])
+            expect(
+                isFunnelEventPayload({ event: 'path_clicked', context })
+            ).toBe(false);
+    });
+});

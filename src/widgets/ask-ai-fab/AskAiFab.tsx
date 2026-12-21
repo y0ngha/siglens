@@ -7,6 +7,7 @@
 import { getTranslations } from 'next-intl/server';
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { cn } from '@/shared/lib/cn';
+import { FunnelPathArea } from '@/shared/ui/FunnelPathArea';
 import { AiSparkIcon } from './ui/AiSparkIcon';
 import { AskAiFabLink } from './ui/AskAiFabLink';
 import {
@@ -88,7 +89,7 @@ export async function AskAiFab(props: AskAiFabProps) {
                   'fear-greed': ask(t('tabQuestion.fearGreed', { name })),
               };
 
-    return (
+    const link = (
         <AskAiFabLink
             href={ask(prefill)}
             hrefByTab={hrefByTab}
@@ -112,5 +113,11 @@ export async function AskAiFab(props: AskAiFabProps) {
             {/* 공백을 두어 이름이 "…물어보기 (새 탭)"으로 띄어 읽히게 한다(sr-only 조각은 붙어 이어진다). */}
             <span className="sr-only"> {t('newTab')}</span>
         </AskAiFabLink>
+    );
+    // 종목 화면(`name`)의 버튼만 `symbol_ai`로 센다. 가이드의 같은 버튼은 종목 화면에서 AI로 넘어간 이동이 아니다.
+    return name === undefined ? (
+        link
+    ) : (
+        <FunnelPathArea path="symbol_ai">{link}</FunnelPathArea>
     );
 }

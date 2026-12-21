@@ -7351,7 +7351,7 @@
                 "groupToday": "今天",
                 "groupWeek": "过去 7 天",
                 "groupYesterday": "昨天",
-                "guestBody": "关闭此标签页后，访客对话将会消失。登录后可保存对话，并使用持仓分析。",
+                "guestBody": "访客只能在此浏览器中重新查看最近的一次对话，保留一天。登录后可保存对话，并使用持仓分析。",
                 "guestCta": "登录",
                 "guestTitle": "对话记录",
                 "navigating": "加载中…",

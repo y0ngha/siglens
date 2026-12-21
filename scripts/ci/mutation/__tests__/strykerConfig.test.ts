@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { EXCLUDED_MUTATORS } from '../mutators.mjs';
-import { buildStrykerConfig, TEST_FILE_GLOBS } from '../strykerConfig.mjs';
+import {
+    buildStrykerConfig,
+    SANDBOX_IGNORED,
+    TEST_FILE_GLOBS,
+} from '../strykerConfig.mjs';
 
 const base = {
     mutate: ['src/a.ts:1-3'],
@@ -56,8 +60,9 @@ describe('buildStrykerConfig', () => {
             ...base,
             keepFiles: ['src/entities/x/__tests__/keep.test.tsx'],
         });
-        const firstRestore = ignorePatterns.findIndex((p: string) =>
-            p.startsWith('!')
+        // sandbox 고정 규칙의 되살리기(`!/e2e/fixtures`)는 테스트 파일과 상관없다. 테스트를 되살리는 첫 줄을 찾는다.
+        const firstRestore = ignorePatterns.findIndex(
+            (p: string) => p.startsWith('!') && !SANDBOX_IGNORED.includes(p)
         );
         for (const glob of TEST_FILE_GLOBS) {
             expect(ignorePatterns.indexOf(glob)).toBeGreaterThan(-1);
@@ -67,6 +72,15 @@ describe('buildStrykerConfig', () => {
             '!/src/__tests__/a.test.ts',
             '!/src/entities/x/__tests__/keep.test.tsx',
         ]);
+    });
+
+    it('e2e는 빼되 src 스텁이 import하는 e2e/fixtures는 sandbox에 남긴다', () => {
+        const { ignorePatterns } = buildStrykerConfig(base);
+        const exclude = ignorePatterns.indexOf('/e2e/*');
+        const restore = ignorePatterns.indexOf('!/e2e/fixtures');
+        expect(exclude).toBeGreaterThan(-1);
+        expect(restore).toBeGreaterThan(exclude);
+        expect(ignorePatterns).not.toContain('/e2e');
     });
 
     it('소켓이 든 .claude 같은 도구 디렉터리와 이전 sandbox는 복사하지 않는다', () => {

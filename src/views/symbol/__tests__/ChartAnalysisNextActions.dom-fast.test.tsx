@@ -1,5 +1,9 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+// 신뢰 입력·시행 게이트는 `trackPathClick` 자체 테스트가 본다(테스트 클릭은 isTrusted=false). 여기선 배선만 본다.
+const { trackPathClick } = vi.hoisted(() => ({ trackPathClick: vi.fn() }));
+vi.mock('@/shared/lib/funnel/usageEvents', () => ({ trackPathClick }));
+
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { ChartAnalysisNextActions } from '../ui/chart/ChartAnalysisNextActions';
 import { ChartSignupCtaProvider } from '../ui/chart/chartSignupCtaContext';
@@ -47,5 +51,32 @@ describe('ChartAnalysisNextActions', () => {
                 name: koMessage('views.symbol.SymbolPageClient.overallCta'),
             }).className
         ).toContain('bg-primary-600');
+    });
+});
+
+describe('ChartAnalysisNextActions 화면 이동 클릭', () => {
+    beforeEach(() => {
+        trackPathClick.mockReset();
+    });
+
+    it('"종합 분석 보기"는 chart_overall, 감싼 AI 링크는 symbol_ai로 센다', () => {
+        render(
+            <ChartAnalysisNextActions
+                overallHref="/AAPL/overall"
+                askAiLink={<a href="https://ai.siglens.io/?q=x">AI</a>}
+            />
+        );
+
+        fireEvent.click(
+            screen.getByRole('link', {
+                name: koMessage('views.symbol.SymbolPageClient.overallCta'),
+            })
+        );
+        fireEvent.click(screen.getByRole('link', { name: 'AI' }));
+
+        expect(trackPathClick.mock.calls.map(([path]) => path)).toEqual([
+            'chart_overall',
+            'symbol_ai',
+        ]);
     });
 });

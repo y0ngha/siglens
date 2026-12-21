@@ -1,5 +1,6 @@
 import { RETENTION_WINDOWS } from '@/entities/funnel/retentionWindows';
 import type { FunnelKeyEventCount } from '@/entities/funnel/types';
+import { SYMBOL_VIEW_RETENTION_DAYS } from '@/shared/config/symbolViews';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { kstDateKeyDaysBefore } from '@/shared/lib/etTimeUtils';
 
@@ -101,6 +102,20 @@ export function buildGateTable(
 export function formatRate(numerator: number, denominator: number): string {
     if (denominator === 0) return '-';
     return `${((numerator / denominator) * 100).toFixed(1)}%`;
+}
+
+/**
+ * 구간에 종목 조회수 보관 기간(`SYMBOL_VIEW_RETENTION_DAYS`)보다 먼 날이 드는가. 그 날의 조회수는 수집 라우트가 이미
+ * 지워(`pruneOlderThan`은 오늘에서 보관 일수 이전보다 오래된 날을 지운다) 아하 도달률의 분모만 비고, 노출은 더 오래
+ * 남아 비율이 부푼다. 구간 길이가 아니라 시작일로 가른다 — 짧은 구간도 먼 과거면 분모가 비어 있다.
+ */
+export function predatesSymbolViewRetention(
+    range: ReportRange,
+    todayKst: string
+): boolean {
+    return (
+        range.from < kstDateKeyDaysBefore(todayKst, SYMBOL_VIEW_RETENTION_DAYS)
+    );
 }
 
 /** 고정폭 표. 숫자 포맷은 호출부가 한다 — 여기는 문자열만 정렬한다. */

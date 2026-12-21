@@ -77,6 +77,21 @@ export type FunnelNudgeCta = (typeof FUNNEL_NUDGE_CTAS)[number];
 export const METER_STATES = ['revealed', 'exhausted'] as const;
 export type MeterState = (typeof METER_STATES)[number];
 
+/**
+ * 화면 사이를 잇는 정해진 링크(`path_clicked`). 누른 곳의 종류만 남기고 종목·주소는 싣지 않는다(방침 v19 §2).
+ * - `guide_symbol`: 가이드 글 중간의 "지금 이 신호가 나온 종목" 링크(`GuideLiveSymbols`)
+ * - `tab_chart`: 차트가 아닌 탭에서 누른 종목 탭 줄의 차트 탭(`SymbolTabs`)
+ * - `chart_overall`: 차트 분석 끝의 "종합 분석 보기"(`ChartAnalysisNextActions`)
+ * - `symbol_ai`: 종목 화면의 시그렌즈 AI 링크(떠 있는 `AskAiFab`, 차트 분석 끝의 인라인 링크)
+ */
+export const FUNNEL_PATHS = [
+    'guide_symbol',
+    'tab_chart',
+    'chart_overall',
+    'symbol_ai',
+] as const;
+export type FunnelPath = (typeof FUNNEL_PATHS)[number];
+
 export const SIGNUP_METHODS = ['email', 'oauth'] as const;
 export type SignupMethod = (typeof SIGNUP_METHODS)[number];
 
@@ -138,6 +153,13 @@ export interface FunnelContextByEvent {
     share_created: { shareKind: ShareableKind };
     /** 공유 링크 페이지를 열었다. 링크 미리보기 봇이 세지 않도록 클라이언트에서만 보낸다. */
     share_opened: { shareKind: ShareableKind };
+    /**
+     * 결론 카드("한눈에 보기")의 가격 줄이 실제 값으로 화면에 보였다. 종목·시간 프레임·주소는 싣지 않는다 —
+     * 기기 구분은 리포트가 같은 날 `visitor_days`와 `visitor_hash`로 잇는다.
+     */
+    analysis_seen: Record<string, never>;
+    /** 화면 사이를 잇는 정해진 링크를 눌렀다. 키는 `kind`가 아니라 `path`다(`kind`는 게이트 표가 모은다). */
+    path_clicked: { path: FunnelPath };
 }
 export type FunnelEvent = keyof FunnelContextByEvent;
 export type ContextOf<E extends FunnelEvent> = FunnelContextByEvent[E];
@@ -159,6 +181,8 @@ const EVENT_SET: Record<FunnelEvent, true> = {
     report_enabled: true,
     share_created: true,
     share_opened: true,
+    analysis_seen: true,
+    path_clicked: true,
 };
 export const FUNNEL_EVENTS = Object.keys(EVENT_SET) as readonly FunnelEvent[];
 
@@ -236,6 +260,9 @@ const CONTEXT_VALIDATORS: {
         isOneOf(REPORT_ENABLED_SOURCES, ctx.source),
     share_created: isShareContext,
     share_opened: isShareContext,
+    analysis_seen: ctx => hasOnlyKeys(ctx, []),
+    path_clicked: ctx =>
+        hasOnlyKeys(ctx, ['path']) && isOneOf(FUNNEL_PATHS, ctx.path),
 };
 
 /** 라우트 입력 검증. 모르는 event·여분 키·잘못된 enum은 전부 거부한다. */

@@ -250,3 +250,16 @@ describe('AskAiFab', () => {
         );
     });
 });
+
+/** 종목 화면의 버튼만 화면 이동 클릭(`symbol_ai`) 묶음으로 감싼다. 가이드의 같은 버튼은 세지 않는다. */
+describe('AskAiFab 이동 클릭 묶음', () => {
+    it('종목 화면(name)이면 링크를 묶음으로 감싼다', async () => {
+        await renderFab('애플', '/');
+        expect(screen.getByRole('link').closest('div.contents')).not.toBeNull();
+    });
+
+    it('가이드(question)면 감싸지 않는다', async () => {
+        render(await AskAiFab({ question: '가이드 질문', localePrefix: '/' }));
+        expect(screen.getByRole('link').closest('div.contents')).toBeNull();
+    });
+});

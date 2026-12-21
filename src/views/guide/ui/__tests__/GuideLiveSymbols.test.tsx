@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import type { Locale } from '@/shared/i18n/locales';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
@@ -90,6 +90,54 @@ describe('GuideLiveSymbols', () => {
         // 기준 시각 두 줄(스캐너·스냅샷)
         expect(screen.getByText(/신호 스캐너 \(/)).toBeInTheDocument();
         expect(screen.getByText(/장 마감 기준/)).toBeInTheDocument();
+    });
+
+    it('시장 그룹마다 그 시장의 제목을 단다(미국 종목 위에 미국, 한국 종목 위에 한국)', async () => {
+        await renderLive([
+            {
+                market: 'us',
+                rows: [
+                    {
+                        symbol: 'NVDA',
+                        name: '엔비디아',
+                        changePercent: 1,
+                        basis: 'scanner',
+                        firstSeenSession: null,
+                        detectedOn: '2026-10-25T00:00:00.000Z',
+                        match: null,
+                    },
+                ],
+            },
+            {
+                market: 'kr',
+                rows: [
+                    {
+                        symbol: '005930.KS',
+                        name: '삼성전자',
+                        changePercent: 0.5,
+                        basis: 'scanner',
+                        firstSeenSession: null,
+                        detectedOn: '2026-10-25T00:00:00.000Z',
+                        match: null,
+                    },
+                ],
+            },
+        ]);
+
+        const groupOf = (heading: string): HTMLElement => {
+            const group = screen.getByRole('heading', {
+                level: 3,
+                name: heading,
+            }).parentElement;
+            if (group === null) throw new Error(`no group for ${heading}`);
+            return group;
+        };
+        expect(
+            within(groupOf(g.liveMarketUs)).getByRole('link')
+        ).toHaveAttribute('href', '/NVDA');
+        expect(
+            within(groupOf(g.liveMarketKr)).getByRole('link')
+        ).toHaveAttribute('href', '/005930.KS');
     });
 
     it('ko는 코드를 병기하지 않고 한국어 이름만 적는다', async () => {
@@ -359,6 +407,16 @@ describe('GuideLiveSymbols', () => {
             expect(
                 screen.getByRole('link', { name: '데드크로스 종목 모두 보기' })
             ).toHaveAttribute('href', '/market/signals/death-cross');
+        });
+
+        it('종목 링크만 이동 클릭 묶음(guide_symbol) 안에 있고 신호 페이지 링크는 밖에 있다', async () => {
+            await renderLive(historyGroup, 'ko', {}, ['golden-cross']);
+
+            const insideArea = (name: RegExp | string): boolean =>
+                screen.getByRole('link', { name }).closest('div.contents') !==
+                null;
+            expect(insideArea(/^엔비디아/)).toBe(true);
+            expect(insideArea('골든크로스 종목 모두 보기')).toBe(false);
         });
 
         it('허브가 없으면 링크를 달지 않고, 모르는 슬러그는 버린다', async () => {
