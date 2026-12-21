@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.137.4](https://github.com/y0ngha/siglens/compare/v0.137.3...v0.137.4) (2026-12-21)
+
 ## [0.137.3](https://github.com/y0ngha/siglens/compare/v0.137.2...v0.137.3) (2026-12-21)
 
 ## [0.137.2](https://github.com/y0ngha/siglens/compare/v0.137.1...v0.137.2) (2026-12-21)
