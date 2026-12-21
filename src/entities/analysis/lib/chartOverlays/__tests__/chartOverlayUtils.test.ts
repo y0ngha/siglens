@@ -321,6 +321,107 @@ describe('buildOverlayLineSpecs', () => {
     });
 });
 
+describe('buildOverlayLineSpecs — barTimeline', () => {
+    // 정규장 봉 시각 — 105·200 사이에 시간외 봉이 끼어 있다고 본다(시각 간격이 다르다).
+    const TIMELINE = [100, 105, 200, 205, 210];
+    const opts = {
+        hiddenKeys: new Set<string>(),
+        highlightedKey: null,
+        // 50·300은 차트에 있지만 분석 타임라인에는 없는 시각
+        barTimes: new Set([50, ...TIMELINE, 300]),
+        lastBarTime: 300,
+        rsiPaneIndex: 2,
+        colorFor: () => '#000',
+        extendLevelsRight: false,
+    };
+    const segmentSpec = (
+        from: { time: number; price: number },
+        to: { time: number; price: number },
+        timeline: { barTimeline?: readonly number[] } = {
+            barTimeline: TIMELINE,
+        }
+    ) =>
+        buildOverlayLineSpecs(
+            [
+                overlay({
+                    levels: [],
+                    segments: [
+                        {
+                            from,
+                            to,
+                            role: 'pattern',
+                            style: 'solid',
+                            pane: 'price',
+                        },
+                    ],
+                }),
+            ],
+            { ...opts, ...timeline }
+        )[0];
+
+    it('기울어진 선분에 정규장 봉마다 펼친 path를 붙인다 — 값은 시각이 아니라 봉 인덱스에 비례', () => {
+        const spec = segmentSpec(
+            { time: 105, price: 20 },
+            { time: 210, price: 14 }
+        );
+        // points(양 끝)는 그대로다 — 라벨·연장·메일 이미지가 읽는 값
+        expect(spec?.points).toEqual([
+            { time: 105, value: 20 },
+            { time: 210, value: 14 },
+        ]);
+        expect(spec?.path).toEqual([
+            { time: 105, value: 20 },
+            { time: 200, value: 18 },
+            { time: 205, value: 16 },
+            { time: 210, value: 14 },
+        ]);
+    });
+
+    it('끝점은 core 값 그대로다(누적 오차 없이)', () => {
+        const spec = segmentSpec(
+            { time: 105, price: 0.7 },
+            { time: 210, price: 0.1 }
+        );
+        // 0.7 + 3 × ((0.1 − 0.7) / 3)는 부동소수로 0.09999999999999998이다
+        expect(spec?.path?.at(-1)).toEqual({ time: 210, value: 0.1 });
+    });
+
+    it('수평이거나, 사이에 봉이 없거나, 끝이 타임라인 밖이거나, 타임라인이 없으면 path가 없다', () => {
+        const pathOf = (
+            from: number,
+            to: number,
+            prices: [number, number] = [1, 2]
+        ) =>
+            segmentSpec(
+                { time: from, price: prices[0] },
+                { time: to, price: prices[1] }
+            )?.path;
+        expect(pathOf(100, 210, [5, 5])).toBeUndefined();
+        expect(pathOf(105, 200)).toBeUndefined();
+        expect(pathOf(105, 300)).toBeUndefined();
+        expect(pathOf(50, 205)).toBeUndefined();
+        expect(
+            segmentSpec({ time: 100, price: 1 }, { time: 205, price: 2 }, {})
+                ?.path
+        ).toBeUndefined();
+        expect(pathOf(105, 205)).toHaveLength(3);
+    });
+
+    it('레벨에는 path를 붙이지 않는다', () => {
+        const specs = buildOverlayLineSpecs(
+            [
+                overlay({
+                    segments: [],
+                    levels: [{ price: 11, fromTime: 100, label: 'breakout' }],
+                }),
+            ],
+            { ...opts, barTimeline: TIMELINE }
+        );
+        expect(specs).toHaveLength(1);
+        expect(specs[0]?.path).toBeUndefined();
+    });
+});
+
 describe('buildOverlayLineSpecs — label host pane', () => {
     it('attaches labels to the price-pane spec even when an rsi segment comes first', () => {
         const div = overlay({

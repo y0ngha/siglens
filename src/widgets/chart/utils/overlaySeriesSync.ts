@@ -65,7 +65,7 @@ export function isSameOverlayStyle(
 function geometrySignature(spec: OverlayLineSpec): string {
     return JSON.stringify([
         spec.paneIndex,
-        spec.points.map(p => [p.time, p.value]),
+        (spec.path ?? spec.points).map(p => [p.time, p.value]),
         spec.markers.map(m => [m.time, m.price, m.position, m.text]),
         spec.extendRight,
     ]);

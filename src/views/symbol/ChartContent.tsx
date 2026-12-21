@@ -251,11 +251,13 @@ export function ChartContent({
         }),
     });
 
-    // 프리·애프터마켓 봉(미국 주식 인트라데이, 기본 켜짐). 지표·분석·작도는 위 `bars`(정규장)만 쓰고,
+    // 프리·애프터마켓 봉(미국 주식 인트라데이, 기본 꺼짐). 지표·분석·작도는 위 `bars`(정규장)만 쓰고,
     // 이 봉은 캔들·거래량·음영에만 얹는다 — 아래 `StockChart`·`VolumeChart` 주석 참고.
+    // 기본 꺼짐: 분석이 보지 않은 봉이 작도 옆에 나란히 서면 선이 그 봉을 뚫는 것처럼 읽힌다.
+    // 사용자가 켠 값은 저장돼 그대로 유지된다(기본값은 저장하지 않는다).
     const [extendedHoursOn, setExtendedHoursOn] = usePersistentState(
         STORAGE_KEYS.extendedHours,
-        true
+        false
     );
     const extendedBarsRaw = useExtendedBars({
         symbol,

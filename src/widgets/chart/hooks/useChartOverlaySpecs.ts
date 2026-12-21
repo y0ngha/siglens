@@ -94,6 +94,8 @@ export function useChartOverlaySpecs({
     );
 
     const barTimes = useMemo(() => barTimesOf(bars), [bars]);
+    // 정규장 봉 시각(오름차순) — 기울어진 작도를 이 봉마다 펼쳐 시간외 봉이 낀 축에서도 core 선과 맞춘다.
+    const barTimeline = useMemo(() => bars.map(b => b.time), [bars]);
     const lastBarTime = bars.at(-1)?.time ?? 0;
     // 지나간 목표선 판정의 기준 — 마지막 봉의 종가(장중이면 진행 중인 봉).
     const lastClose = bars.at(-1)?.close ?? null;
@@ -115,6 +117,7 @@ export function useChartOverlaySpecs({
                 hiddenKeys: hiddenOverlayKeys,
                 highlightedKey,
                 barTimes,
+                barTimeline,
                 lastBarTime,
                 rsiPaneIndex,
                 colorFor: (overlay, role) =>
@@ -148,6 +151,7 @@ export function useChartOverlaySpecs({
             chartOverlays,
             hiddenOverlayKeys,
             barTimes,
+            barTimeline,
             lastBarTime,
             rsiPaneIndex,
             overlayColors,

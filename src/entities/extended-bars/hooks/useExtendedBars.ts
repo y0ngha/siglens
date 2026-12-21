@@ -13,7 +13,7 @@ interface UseExtendedBarsOptions {
     symbol: string;
     timeframe: Timeframe;
     marketProfile: MarketProfileId;
-    /** 사용자가 시간외 표시를 켜 두었는가(`siglens.chart.extendedHours`, 기본 켜짐). */
+    /** 사용자가 시간외 표시를 켜 두었는가(`siglens.chart.extendedHours`, 기본 꺼짐). */
     toggledOn: boolean;
 }
 
