@@ -4831,9 +4831,10 @@
             },
             "conclusion": {
                 "refreshed": "刚刚已重新分析",
-                "refreshing": "正在获取最新分析",
+                "refreshing": "正在重新分析，当前是上次的分析",
                 "sinceLastTitle": "自上次分析（{date}）以来的变化",
                 "stripEmpty": "暂无该股票的AI分析",
+                "stripRefreshing": "上次的分析，正在重新分析",
                 "title": "一览",
                 "resistance": "阻力位",
                 "support": "支撑位",

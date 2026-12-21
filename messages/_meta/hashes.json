@@ -5625,7 +5625,7 @@
     "widgets.my-stocks.title": "e6af4b1df202",
     "views.symbol.chartQuote.srLabel": "02c2d8ed2a4e",
     "widgets.analysis.conclusion.refreshed": "a529a2e0ca2f",
-    "widgets.analysis.conclusion.refreshing": "e316c63861e3",
+    "widgets.analysis.conclusion.refreshing": "ebb6229c8082",
     "widgets.analysis.conclusion.stripEmpty": "0cc23b455eab",
     "features.mail-alert.chartAlertCta": "93f3de801c84",
     "features.mail-alert.chartAlertInvalidation": "c167389ae795",
@@ -5657,5 +5657,6 @@
     "features.analysis-changes.signalLine": "b0ca61a22d57",
     "features.analysis-changes.supportBroken": "b2ff339541fa",
     "features.analysis-changes.supportRegained": "44b37eff287c",
-    "features.analysis-changes.trend": "ff07b5dc679a"
+    "features.analysis-changes.trend": "ff07b5dc679a",
+    "widgets.analysis.conclusion.stripRefreshing": "b84666a2f9e2"
 }

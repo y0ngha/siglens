@@ -121,6 +121,7 @@ export function ConclusionStrip({
                     notice={refreshNotice}
                     className="ml-auto font-normal"
                     live={false}
+                    compact
                 />
             </p>
             <ConclusionPriceRows

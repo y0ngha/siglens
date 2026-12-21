@@ -44,7 +44,7 @@ import { useTranslations } from 'next-intl';
  *
  * 서버가 그린 캐시 seed를 뒤에서 갱신하는 동안(`lockedPending`)에는 seed의 잠긴 행만 자리표시이고 추세와 열린 값은
  * seed 그대로다. 잠금 안내도 같은 높이의 자리표시라, 비회원 결과가 오면 높이 그대로 안내가 들어서고 회원 결과가 오면
- * 한 번 줄어든다(받아들이는 움직임). 갱신 중 한 줄 알림(`refreshNotice`)은 제목 줄의 분석 시각 자리를 쓴다.
+ * 한 번 줄어든다(받아들이는 움직임). 갱신 중 한 줄 알림(`refreshNotice`)은 제목 아래 줄의 분석 시각 자리를 쓴다.
  *
  * "지난 분석 이후 달라진 점" 줄(`ChangesSinceLastAnalysis`)도 같은 예외다. 일봉에서 서버가 변화 항목이 있다고 답할 때만 카드 맨 아래(면책
  * 문장 뒤)에 붙는다. 맨 아래라 도착해도 그 위 내용은 움직이지 않고, 카드만 줄 수만큼 길어진다.
@@ -274,20 +274,27 @@ interface ConclusionRefreshNoticeProps {
      * 거짓으로 두어 같은 알림이 두 번 읽히지 않게 한다.
      */
     live?: boolean;
+    /**
+     * 좁은 한 줄(모바일 판정 띠의 추세 머리말 옆)용 짧은 문구를 쓸지. 받는 중에만 다르고, 방금 바꿨다는 글은 같다.
+     */
+    compact?: boolean;
 }
 
 /**
- * 조용한 갱신의 한 줄("최신 분석을 받는 중이에요"·"방금 새로 분석했어요"). 알림이 없어도 빈 영역으로 늘 렌더한다 —
+ * 조용한 갱신의 한 줄("새로 분석 중이에요. 지금은 지난 분석이에요"·"방금 새로 분석했어요"). 받는 중 문구는 지금 보이는
+ * 내용이 지난 분석이라는 말을 함께 한다. `truncate`는 문구가 이 폭에 들도록 짧게 쓴다는 전제 위의 마지막 보루일 뿐이다(문구 길이는
+ * 테스트가 지킨다). 알림이 없어도 빈 영역으로 늘 렌더한다 —
  * `aria-live` 영역은 내용이 바뀌기 전에 DOM에 있어야 바뀐 글이 읽힌다.
  */
 export function ConclusionRefreshNotice({
     notice,
     className,
     live = true,
+    compact = false,
 }: ConclusionRefreshNoticeProps) {
     const t = useTranslations('widgets.analysis.conclusion');
     const texts: Record<SeedRefreshNotice, string> = {
-        receiving: t('refreshing'),
+        receiving: compact ? t('stripRefreshing') : t('refreshing'),
         replaced: t('refreshed'),
     };
     const text = notice === null ? null : texts[notice];
@@ -456,7 +463,7 @@ export function AnalysisConclusionCard({
     const trendDisplay =
         model === null ? null : resolveTrendDisplay(model.trend, tLabel);
     // 분석 시각은 결과가 있을 때만 — 없으면 자리만 비워 둔다(제목 줄 높이는 같다). 조용한 갱신의 한 줄이 있으면
-    // 그 자리를 그 줄이 쓴다.
+    // 그 자리를 그 줄이 쓴다(제목 아래 줄).
     const analyzedAt =
         isPending || !analysis.analyzedAt || refreshNotice !== null
             ? undefined
@@ -489,17 +496,17 @@ export function AnalysisConclusionCard({
             data-analysis-conclusion={status}
             className="flex flex-col rounded-lg bg-secondary-800 p-4"
         >
-            <div className="flex h-5 items-center gap-2">
+            <div className="flex h-5 items-center">
                 <h2
                     id={headingId}
                     className={cn(LABEL_GROUP, 'min-w-0 truncate')}
                 >
                     {t('title')}
                 </h2>
-                <ConclusionRefreshNotice
-                    notice={refreshNotice}
-                    className="ml-auto"
-                />
+            </div>
+            {/* 제목 아래 한 줄은 늘 자리를 잡는다. 평소엔 분석 시각, 갱신 중엔 알림이 쓴다 — 알림이 2초 뒤에
+                생기거나 사라져도 높이가 같고, 360px 폭에서도 제목과 나누지 않아 알림이 잘리지 않는다. */}
+            <div className="mt-0.5 flex h-4 items-center gap-2">
                 {analyzedAt !== undefined && (
                     <time
                         dateTime={analyzedAt}
@@ -509,6 +516,7 @@ export function AnalysisConclusionCard({
                         {formatAnalyzedAt(analyzedAt)}
                     </time>
                 )}
+                <ConclusionRefreshNotice notice={refreshNotice} />
             </div>
             <p
                 data-conclusion-headline

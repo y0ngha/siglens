@@ -228,7 +228,7 @@ describe('AnalysisConclusionCard', () => {
     });
 
     describe('분석 시각', () => {
-        it('제목 줄 오른쪽에 패널 머리와 같은 형식으로 보인다', () => {
+        it('제목 아래 줄에 패널 머리와 같은 형식으로 보인다', () => {
             render(
                 <AnalysisConclusionCard
                     {...BASE}
@@ -247,9 +247,10 @@ describe('AnalysisConclusionCard', () => {
                 'dateTime',
                 '2026-11-20T01:30:00.000Z'
             );
-            expect(time.parentElement).toContainElement(
+            expect(time.parentElement).not.toContainElement(
                 screen.getByRole('heading', { level: 2 })
             );
+            expect(time.parentElement).toHaveClass('h-4');
         });
 
         it('시각이 없으면 아무것도 그리지 않고 제목 줄 높이는 같다', () => {
@@ -938,7 +939,7 @@ describe('AnalysisConclusionCard', () => {
             analyzedAt: '2026-11-20T01:30:00.000Z',
         } as AnalysisResponse;
 
-        it('받는 중이면 분석 시각 자리에 그 한 줄을 알림 영역으로 보인다', () => {
+        it('받는 중이면 분석 시각 자리에 그 한 줄을 알림 영역으로 보인다. 제목과 같은 줄이 아니다', () => {
             render(
                 <AnalysisConclusionCard
                     {...BASE}
@@ -952,13 +953,23 @@ describe('AnalysisConclusionCard', () => {
             );
             expect(line).toHaveAttribute('aria-live', 'polite');
             expect(screen.queryByText('2026-11-20 10:30')).toBeNull();
-            expect(line.parentElement).toContainElement(
+            expect(line.parentElement).not.toContainElement(
                 screen.getByRole('heading', { level: 2 })
             );
+            expect(line.parentElement).toHaveClass('h-4');
         });
 
-        it('바꿨으면 방금 새로 분석했다고 보인다', () => {
-            render(
+        it('알림 문구는 좁은 폭에서 잘리지 않도록 짧게 유지한다', () => {
+            expect(
+                koMessage('widgets.analysis.conclusion.refreshing').length
+            ).toBeLessThanOrEqual(24);
+            expect(
+                koMessage('widgets.analysis.conclusion.refreshed').length
+            ).toBeLessThanOrEqual(24);
+        });
+
+        it('바꿨으면 방금 새로 분석했다고 보이고, 분석 시각은 숨겼다가 알림이 걷히면 돌아온다', () => {
+            const { container, rerender } = render(
                 <AnalysisConclusionCard
                     {...BASE}
                     analysis={ANALYZED}
@@ -971,6 +982,13 @@ describe('AnalysisConclusionCard', () => {
                     koMessage('widgets.analysis.conclusion.refreshed')
                 )
             ).toBeInTheDocument();
+            expect(container.querySelector('time')).toBeNull();
+
+            rerender(<AnalysisConclusionCard {...BASE} analysis={ANALYZED} />);
+
+            const time = screen.getByText('2026-11-20 10:30');
+            expect(time).toHaveTextContent('분석 시각 2026-11-20 10:30');
+            expect(within(time).getByText('분석 시각')).toHaveClass('sr-only');
         });
 
         it('알림이 없으면 분석 시각을 보이고 빈 알림 영역은 남겨 둔다', () => {

@@ -200,11 +200,17 @@ describe('ConclusionStrip', () => {
         ).toBeNull();
     });
 
+    it('띠의 알림 문구는 추세 머리말 옆 폭에 들도록 짧게 유지한다', () => {
+        expect(
+            koMessage('widgets.analysis.conclusion.stripRefreshing').length
+        ).toBeLessThanOrEqual(14);
+    });
+
     it('조용한 갱신 알림을 추세 줄에 보이되, 읽어 주는 일은 시트의 카드에 맡긴다', () => {
         renderStrip('ready', { refreshNotice: 'receiving' });
 
         const line = screen.getByText(
-            koMessage('widgets.analysis.conclusion.refreshing')
+            koMessage('widgets.analysis.conclusion.stripRefreshing')
         );
         expect(line).toHaveAttribute('aria-live', 'off');
         expect(line.parentElement).toContainElement(screen.getByText('강세'));
