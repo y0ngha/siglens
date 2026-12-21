@@ -283,6 +283,13 @@ export const QUERY_KEYS = {
             locale,
             viewerTier,
         ] as const,
+    /**
+     * 탭 화면 결론 띠의 차트 분석 엿보기(`GET /api/analysis/chart-peek`). 시간 프레임·모델은 차트 탭 SSR 시드와 같은
+     * 상수라 키에 없다. 보는 사람의 tier가 키에 있어야 한다 — 서버가 tier로 가격을 가리므로, 회원 때 받은 가격이
+     * 로그아웃 뒤 같은 탭의 비회원 화면에 남지 않는다.
+     */
+    chartConclusionPeek: (symbol: string, locale: Locale, viewerTier: Tier) =>
+        ['chart-conclusion-peek', upper(symbol), locale, viewerTier] as const,
     sectorSignals: (scope: DashboardScopeId, timeframe: DashboardTimeframe) =>
         ['sector-signals', scope, timeframe] as const,
     /**

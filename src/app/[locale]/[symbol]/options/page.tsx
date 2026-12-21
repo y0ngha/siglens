@@ -27,7 +27,9 @@ import { JsonLd } from '@/shared/ui/JsonLd';
 import { OptionsSnapshotProse } from '@/views/symbol/snapshot/renderers/OptionsSnapshotProse';
 import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import { SymbolTabGroupChips } from '@/views/symbol/ui/SymbolTabGroupChips';
 import { symbolTabKeys } from '@/views/symbol/utils/symbolTabsConfig';
+import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { OptionsEmptyState } from '@/widgets/options/OptionsEmptyState';
 import { OptionsPageClient } from '@/widgets/options/OptionsPageClient';
 import { loadHasOptionsMarket, loadOptionsSnapshot } from './_lib/optionsData';
@@ -221,6 +223,16 @@ export default async function OptionsPage({ params }: Props) {
                 >
                     {t('page.ba2808', { v0: displayName })}
                 </SymbolPageHeading>
+                <SymbolTabGroupChips
+                    symbol={upper}
+                    current="options"
+                    tabKeys={symbolTabKeys('us-equity', assetInfo)}
+                />
+                <ChartConclusionStrip
+                    symbol={upper}
+                    // 옵션 탭은 미국 주식 전용이다(칩 줄과 같은 프로필).
+                    marketProfile="us-equity"
+                />
                 {/* AI 위젯은 클라 훅으로 데이터를 받아 ISR HTML에 골격만 남긴다 — 크롤러가 읽는 AI
                     문장은 이 산문뿐이다. 스냅샷이 없으면 null. */}
                 {snapshotProse}

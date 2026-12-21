@@ -99,12 +99,18 @@ test.describe('congress: happy path', () => {
             page.getByRole('heading', { level: 1, name: /AAPL.*의회 거래/ })
         ).toBeVisible();
 
-        // Active tab has aria-current="page" on the "의회 거래" link.
+        // 줄에서는 의회 거래가 "수급" 칸에 묶인다. 칸 링크는 첫 구성원(투자자 수급)으로 가므로 이 페이지에서는
+        // `aria-current="true"`이고, 칩 줄의 의회 거래 칩이 `page`다.
         const tabNav = page.getByRole('navigation', {
             name: koMessage('views.symbol.SymbolTabs.765f05'),
         });
         await expect(
-            tabNav.getByRole('link', { name: '의회 거래', exact: true })
+            tabNav.getByRole('link', { name: '수급', exact: true })
+        ).toHaveAttribute('aria-current', 'true');
+        await expect(
+            page
+                .getByRole('navigation', { name: '수급', exact: true })
+                .getByText('의회 거래', { exact: true })
         ).toHaveAttribute('aria-current', 'page');
 
         // SSR table: senate fixture (Purchase, $1,001 - $15,000) and house

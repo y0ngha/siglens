@@ -40,7 +40,8 @@ const TAB_NAV_NAME = '분석 종류';
 // 차트 페이지 h1은 SymbolPageClient의 timeframe bar 안에 인라인으로 렌더된다.
 const CHART_H1 = /차트 분석/;
 
-// 각 sibling 라우트의 가시 h1(SymbolPageHeading) 텍스트 — page.tsx에서 직접 추출.
+// 탭 줄의 여섯 칸과 각 칸이 가는 페이지의 가시 h1(SymbolPageHeading) 텍스트 — page.tsx에서 직접 추출.
+// 기업·수급 칸은 첫 구성원(펀더멘털·투자자 수급)으로 간다(`RAIL_ITEMS`).
 const TABS = [
     {
         key: 'chart',
@@ -64,29 +65,34 @@ const TABS = [
         heading: /최신 뉴스와 어닝 일정/,
     },
     {
-        key: 'fundamental',
-        label: '펀더멘털',
+        key: 'fear-greed',
+        // 줄은 짧은 라벨, 페이지 제목은 그대로 "공포 탐욕 지수"다.
+        label: '공포 탐욕',
+        path: '/AAPL/fear-greed',
+        urlRe: /\/AAPL\/fear-greed$/,
+        heading: /공포 탐욕 지수: 0~100 점수와 최근 흐름/,
+    },
+    {
+        key: 'company',
+        label: '기업',
         path: '/AAPL/fundamental',
         urlRe: /\/AAPL\/fundamental$/,
         heading: /재무지표와 애널리스트 의견/,
     },
     {
-        key: 'options',
-        label: '옵션',
-        path: '/AAPL/options',
-        urlRe: /\/AAPL\/options$/,
-        // 옵션 데이터 유무에 따라 정상 h1("옵션 시장 분석") 또는 빈 상태
-        // h1("옵션 시장 정보 없음")이 렌더되므로 둘 다 매칭한다.
-        heading: /옵션 시장 (분석|정보 없음)/,
-    },
-    {
-        key: 'fear-greed',
-        label: '공포 탐욕 지수',
-        path: '/AAPL/fear-greed',
-        urlRe: /\/AAPL\/fear-greed$/,
-        heading: /공포 탐욕 지수: 0~100 점수와 최근 흐름/,
+        key: 'flowGroup',
+        label: '수급',
+        path: '/AAPL/flows',
+        urlRe: /\/AAPL\/flows$/,
+        heading: /기관과 공매도 수급/,
     },
 ] as const;
+
+// 수급 칸 안의 옵션 페이지 — 줄이 아니라 제목 아래 칩 줄로 간다.
+const OPTIONS_URL_RE = /\/AAPL\/options$/;
+// 옵션 데이터 유무에 따라 정상 h1("옵션 시장 분석") 또는 빈 상태
+// h1("옵션 시장 정보 없음")이 렌더되므로 둘 다 매칭한다.
+const OPTIONS_H1 = /옵션 시장 (분석|정보 없음)/;
 
 test.describe('@webkit symbol tabs', () => {
     test('@webkit navigates through all 6 tabs and renders each tab marker', async ({
@@ -120,21 +126,10 @@ test.describe('@webkit symbol tabs', () => {
         const tabNav = page.getByRole('navigation', { name: TAB_NAV_NAME });
         if (!isMobile) await expect(tabNav).toBeVisible();
 
-        // 탭 순서 자체를 고정한다 — 아래 순회는 라벨로 링크를 찾아 누르므로 순서가 바뀌어도 통과한다.
-        // 종합은 차트 바로 다음, 내 위치는 마지막이다(`symbolTabsConfig.ts`).
+        // 칸 순서 자체를 고정한다 — 아래 순회는 라벨로 링크를 찾아 누르므로 순서가 바뀌어도 통과한다.
+        // 종합은 차트 바로 다음이고, 내 위치는 줄에 없다(`RAIL_ITEMS`).
         await expect(tabNav.getByRole('link')).toHaveText(
-            [
-                '차트',
-                '종합',
-                '뉴스',
-                '펀더멘털',
-                '재무제표',
-                '의회 거래',
-                '수급',
-                '옵션',
-                '공포 탐욕 지수',
-                '내 위치',
-            ],
+            ['차트', '종합', '뉴스', '공포 탐욕', '기업', '수급'],
             { timeout: 15_000 }
         );
 
@@ -169,6 +164,28 @@ test.describe('@webkit symbol tabs', () => {
                 page.getByRole('heading', { level: 1, name: tab.heading })
             ).toBeVisible({ timeout: 15_000 });
         }
+
+        // 수급 칸 안의 옵션은 줄이 아니라 제목 아래 칩 줄로 간다. 순회가 끝난 지금 페이지는 수급(`/AAPL/flows`)이다.
+        if (isMobile) {
+            await page.goto('/AAPL/options');
+            await expect(page).toHaveURL(OPTIONS_URL_RE);
+            await expect(
+                page.locator('h1').filter({ hasText: OPTIONS_H1 }).first()
+            ).toBeVisible({ timeout: 15_000 });
+            return;
+        }
+        await page
+            .getByRole('navigation', { name: '수급', exact: true })
+            .getByRole('link', { name: '옵션', exact: true })
+            .click();
+        await page.waitForURL(OPTIONS_URL_RE, { timeout: 15_000 });
+        // 칸 링크는 첫 구성원(`/AAPL/flows`)으로 가므로 옵션 페이지에서는 `page`가 아니라 `true`다.
+        await expect(
+            tabNav.getByRole('link', { name: '수급', exact: true })
+        ).toHaveAttribute('aria-current', 'true', { timeout: 15_000 });
+        await expect(
+            page.getByRole('heading', { level: 1, name: OPTIONS_H1 })
+        ).toBeVisible({ timeout: 15_000 });
     });
 
     test('@webkit options page renders options analysis surface', async ({

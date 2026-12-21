@@ -61,6 +61,9 @@ vi.mock('@/entities/seo-snapshot/server/getSnapshotStatic', () => ({
     getSeoSnapshotsStatic: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock('@/widgets/analysis/ui/ChartConclusionStrip', () => ({
+    ChartConclusionStrip: () => <div data-testid="strip" />,
+}));
 vi.mock('@/widgets/news/NewsAiSummary', () => ({
     NewsAiSummary: () => null,
 }));

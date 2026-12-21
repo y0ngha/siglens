@@ -1,4 +1,7 @@
-/** Neutral minimum pill count — covers any profile's tab set without profile resolution. */
+/**
+ * Neutral minimum pill count — covers any profile's tab set without profile resolution.
+ * 탭 줄 칸 수(`railEntriesFor`)의 최솟값이다: 코인 4칸(차트·종합·뉴스·공포 탐욕), 주식 6칸.
+ */
 export const SKELETON_PILL_COUNT = 4;
 
 /**

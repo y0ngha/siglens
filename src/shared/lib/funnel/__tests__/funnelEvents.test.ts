@@ -351,7 +351,7 @@ describe('path_clicked 이벤트', () => {
 
     it('모르는 이동·빠진 키·여분 키·kind 키는 거부한다', () => {
         for (const context of [
-            { path: 'strip_chart' },
+            { path: 'chip_ai' },
             { path: 1 },
             {},
             { path: 'tab_chart', symbol: 'AAPL' },

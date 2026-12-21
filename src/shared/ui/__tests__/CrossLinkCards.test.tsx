@@ -1,6 +1,11 @@
 import { render, screen } from '@testing-library/react';
+import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
+
+/** 차트 분석 카드 제목 — 화면 문구를 다시 적지 않고 카탈로그에서 꺼낸다. */
+const CHART_TITLE = koMessage('shared.crossLink.title.chart');
+const tCard = catalogTranslator('shared.crossLink');
 
 vi.mock('next/link', () => ({
     default: ({
@@ -59,7 +64,7 @@ describe('CrossLinkCards', () => {
 
     it('marks the current page card with aria-current="page"', () => {
         render(<CrossLinkCards symbol="AAPL" current="chart" />);
-        const current = screen.getByText('차트 분석').closest('[aria-current]');
+        const current = screen.getByText(CHART_TITLE).closest('[aria-current]');
         expect(current?.getAttribute('aria-current')).toBe('page');
     });
 
@@ -79,13 +84,13 @@ describe('CrossLinkCards', () => {
 
     it('does not render current page as a link', () => {
         render(<CrossLinkCards symbol="AAPL" current="chart" />);
-        const chartEl = screen.getByText('차트 분석').closest('a');
+        const chartEl = screen.getByText(CHART_TITLE).closest('a');
         expect(chartEl).toBeNull();
     });
 
     it('builds correct hrefs for all non-current pages', () => {
         render(<CrossLinkCards symbol="TSLA" current="news" />);
-        const chartLink = screen.getByText('차트 분석').closest('a');
+        const chartLink = screen.getByText(CHART_TITLE).closest('a');
         expect(chartLink!.getAttribute('href')).toBe('/TSLA');
 
         const fundamentalLink = screen
@@ -312,7 +317,9 @@ describe('CrossLinkCards — crypto profile', () => {
                 '/AAPL',
                 '/AAPL/news',
             ]);
-            expect(links[0]).toHaveTextContent('차트 분석 보기');
+            expect(links[0]).toHaveTextContent(
+                tCard('viewLink', { v0: CHART_TITLE })
+            );
             expect(links[1]).toHaveTextContent('뉴스 분석 보기');
             // 설명 문장은 크롤러가 읽는 내부 링크 맥락이라 남긴다.
             expect(nav).toHaveTextContent(

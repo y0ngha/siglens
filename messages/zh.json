@@ -2682,10 +2682,14 @@
         },
         "symbolTab": {
             "chart": "图表",
+            "company": "公司",
             "congress": "国会交易",
             "fear-greed": "恐惧与贪婪指数",
+            "fearGreedShort": "恐惧与贪婪",
             "financials": "财务报表",
+            "flowGroup": "资金流向",
             "flows": "资金流向",
+            "flowsChip": "投资者资金流向",
             "fundamental": "基本面",
             "news": "新闻",
             "options": "期权",
@@ -4477,6 +4481,10 @@
                 "targetLegend": "图表中淡色的参考目标线，是没有证据表明比其他日期按同样幅度设定的目标更容易到达的目标。",
                 "verdictBeats": "比其他日期按同样幅度设定的目标更常到达，但这并不保证未来结果。",
                 "verdictNoEdge": "没有比其他日期按同样幅度设定的目标更容易到达。"
+            },
+            "conclusionStrip": {
+                "link": "查看图表分析",
+                "none": "暂无该股票的图表分析"
             },
             "duration": {
                 "minutesSeconds": "{v0} 分 {v1} 秒",
@@ -7183,6 +7191,7 @@
                 "rooftopNote": "{v0}，高于近期高点"
             },
             "statusSummary": {
+                "positionLink": "查看持仓详情",
                 "rangePoint": "区间 {v0}%",
                 "shares": "{v0} 股"
             }

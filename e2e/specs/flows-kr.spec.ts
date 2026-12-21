@@ -161,7 +161,7 @@ test.describe('flows(한국): DART 지분공시', () => {
         ).toHaveAttribute('href', /\/005930\.KS\/flows$/);
     });
 
-    test('한국 종목 탭 순서: 종합은 차트 바로 다음, 내 위치는 마지막', async ({
+    test('한국 종목 탭 순서: 종합은 차트 바로 다음, 기업·수급 칸, 내 위치는 줄에 없다', async ({
         page,
     }) => {
         await page.goto(`/${KR_SYMBOL}`);
@@ -171,16 +171,7 @@ test.describe('flows(한국): DART 지분공시', () => {
                     name: koMessage('views.symbol.SymbolTabs.765f05'),
                 })
                 .getByRole('link')
-        ).toHaveText([
-            '차트',
-            '종합',
-            '뉴스',
-            '펀더멘털',
-            '재무제표',
-            '수급',
-            '공포 탐욕 지수',
-            '내 위치',
-        ]);
+        ).toHaveText(['차트', '종합', '뉴스', '공포 탐욕', '기업', '수급']);
     });
 });
 

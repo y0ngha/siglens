@@ -428,6 +428,15 @@ caller's `.catch`. Make it `async`, or start with `Promise.resolve().then(() => 
 
 - ❌ `return load(id).then(parse)` where `load` may throw first
 
+<a id="SA-29"></a>
+
+#### SA-29 — A read-only "is there a result?" check reads the cache key, not the generation path
+
+A mount-time or background check calls the cache read directly: a GET route over the core `peek*` helper. It never reuses the generation stream route in a cache-only mode, which meters quota, takes a concurrency slot, loads every input and ignores the viewer's model settings.
+
+- ❌ A one-line summary strip opens the analysis SSE route with `cacheOnly`.
+- ✅ It GETs a route that peeks the cache key.
+
 ---
 
 ## Concurrency, Batching & Background Work

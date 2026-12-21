@@ -79,6 +79,11 @@ const FINANCIALS_FORCED_ERROR_TEXT =
 /** 화면에 나오는 문구 — `app.api.stream.fetchFailed`. */
 const FINANCIALS_FETCH_FAILED_KO = '데이터를 불러오지 못했습니다.';
 
+// 탭 줄의 "기업" 칸(펀더멘털·재무제표 묶음)과 그 페이지들의 칩 라벨 — 카탈로그에서 꺼낸다.
+const COMPANY_CELL = koMessage('shared.symbolTab.company');
+const FUNDAMENTAL_CHIP = koMessage('shared.symbolTab.fundamental');
+const FINANCIALS_CHIP = koMessage('shared.symbolTab.financials');
+
 test.describe('financials: happy path', () => {
     test('page renders h1 and active tab', async ({ page }) => {
         await page.goto('/AAPL/financials');
@@ -92,13 +97,30 @@ test.describe('financials: happy path', () => {
             page.getByRole('heading', { level: 1, name: /AAPL.*재무제표/ })
         ).toBeVisible();
 
-        // Active tab has aria-current="page" on the "재무제표" link.
+        // 줄에서는 재무제표가 "기업" 칸에 묶인다. 칸 링크는 첫 구성원(펀더멘털)으로 가므로 이 페이지에서는
+        // `aria-current="true"`(지금 페이지가 속한 칸)이고, 칩 줄의 재무제표 칩이 `page`다.
         const tabNav = page.getByRole('navigation', {
             name: koMessage('views.symbol.SymbolTabs.765f05'),
         });
+        const companyCell = tabNav.getByRole('link', {
+            name: COMPANY_CELL,
+            exact: true,
+        });
+        await expect(companyCell).toHaveAttribute('aria-current', 'true');
+        await expect(companyCell).toHaveAttribute(
+            'href',
+            /\/AAPL\/fundamental$/
+        );
+        const chips = page.getByRole('navigation', {
+            name: COMPANY_CELL,
+            exact: true,
+        });
         await expect(
-            tabNav.getByRole('link', { name: '재무제표', exact: true })
+            chips.getByText(FINANCIALS_CHIP, { exact: true })
         ).toHaveAttribute('aria-current', 'page');
+        await expect(
+            chips.getByRole('link', { name: FUNDAMENTAL_CHIP, exact: true })
+        ).toHaveAttribute('href', /\/AAPL\/fundamental$/);
     });
 
     test('scorecard renders composite gauge and 4 axis cards (SSR)', async ({
@@ -453,7 +475,7 @@ test.describe('financials: overall page integration', () => {
      * integration test here only proves the page itself boots and the structure
      * that is independent of the news-ready gate renders correctly.
      */
-    test('overall page renders h1 and financials tab link exists', async ({
+    test('overall page renders h1 and the company cell leads to financials', async ({
         page,
     }) => {
         await page.goto('/AAPL/overall');
@@ -466,17 +488,18 @@ test.describe('financials: overall page integration', () => {
             })
         ).toBeVisible({ timeout: 10_000 });
 
-        // The financials tab link is part of the layout nav — always rendered.
-        await expect(
-            page
-                .getByRole('navigation', {
-                    name: koMessage('views.symbol.SymbolTabs.765f05'),
-                })
-                .getByRole('link', {
-                    name: '재무제표',
-                    exact: true,
-                })
-        ).toBeVisible();
+        // 재무제표는 줄의 "기업" 칸에 묶여 있다(레이아웃 탭 줄이라 항상 그려진다). 칸 링크는 첫 구성원인
+        // 펀더멘털로 가고, 거기 제목 아래 칩 줄에서 재무제표로 간다.
+        const companyCell = page
+            .getByRole('navigation', {
+                name: koMessage('views.symbol.SymbolTabs.765f05'),
+            })
+            .getByRole('link', { name: COMPANY_CELL, exact: true });
+        await expect(companyCell).toBeVisible();
+        await expect(companyCell).toHaveAttribute(
+            'href',
+            /\/AAPL\/fundamental$/
+        );
 
         // Let hydration and the overall page's mount-time Server Action polls (news-card wait,
         // `useWaitForNewsCards`) finish BEFORE clicking. A poll that Next's action queue holds
@@ -486,13 +509,18 @@ test.describe('financials: overall page integration', () => {
         // far beyond the 500ms quiet window `networkidle` needs.
         await page.waitForLoadState('networkidle');
 
-        // Clicking the financials tab navigates to the financials page.
-        await page
-            .getByRole('navigation', {
-                name: koMessage('views.symbol.SymbolTabs.765f05'),
-            })
-            .getByRole('link', { name: '재무제표', exact: true })
-            .click();
+        // 기업 칸을 누르면 펀더멘털 페이지로 간다.
+        await companyCell.click();
+        await page.waitForURL(/\/AAPL\/fundamental$/);
+
+        // 그 페이지의 칩 줄(이름 "기업")에 주식이면 재무제표 칩이 있고, 누르면 재무제표 페이지로 간다. 위와 같은
+        // 이유로 마운트 직후의 Server Action이 이동 뒤 목적지로 재생되지 않게 잠잠해질 때까지 기다린다.
+        const financialsChip = page
+            .getByRole('navigation', { name: COMPANY_CELL, exact: true })
+            .getByRole('link', { name: FINANCIALS_CHIP, exact: true });
+        await expect(financialsChip).toBeVisible({ timeout: 10_000 });
+        await page.waitForLoadState('networkidle');
+        await financialsChip.click();
         await page.waitForURL(/\/AAPL\/financials$/);
 
         // Confirm the financials page h1 renders after navigation.

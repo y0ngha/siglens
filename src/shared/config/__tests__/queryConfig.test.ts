@@ -405,3 +405,23 @@ describe('QUERY_KEYS — 나머지 키 팩토리', () => {
         ]);
     });
 });
+
+describe('QUERY_KEYS.chartConclusionPeek', () => {
+    it('종목을 대문자로 맞추고 로케일·보는 사람의 tier를 담는다', () => {
+        expect(QUERY_KEYS.chartConclusionPeek('aapl', 'ko', 'free')).toEqual([
+            'chart-conclusion-peek',
+            'AAPL',
+            'ko',
+            'free',
+        ]);
+        expect(
+            QUERY_KEYS.chartConclusionPeek('AAPL', 'ja', 'free')
+        ).not.toEqual(QUERY_KEYS.chartConclusionPeek('AAPL', 'ko', 'free'));
+    });
+
+    it('회원 때 받은 가격이 비회원 화면에 남지 않게 tier마다 키가 다르다', () => {
+        expect(
+            QUERY_KEYS.chartConclusionPeek('AAPL', 'ko', 'member')
+        ).not.toEqual(QUERY_KEYS.chartConclusionPeek('AAPL', 'ko', 'free'));
+    });
+});

@@ -176,6 +176,9 @@ vi.mock('@/features/ad-slot/ui/AdSlot', () => ({
         <div data-testid="ad-slot" data-placement={placement} />
     ),
 }));
+vi.mock('@/widgets/analysis/ui/ChartConclusionStrip', () => ({
+    ChartConclusionStrip: () => <div data-testid="strip" />,
+}));
 vi.mock('@/widgets/fear-greed/FearGreedPageError', () => ({
     FearGreedPageError: () => null,
 }));

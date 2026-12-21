@@ -39,7 +39,9 @@ import { JsonLd } from '@/shared/ui/JsonLd';
 import { FundamentalSnapshotProse } from '@/views/symbol/snapshot/renderers/FundamentalSnapshotProse';
 import { symbolHeadingName } from '@/views/symbol/ui/SymbolHeadingName';
 import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
+import { SymbolTabGroupChips } from '@/views/symbol/ui/SymbolTabGroupChips';
 import { symbolTabKeys } from '@/views/symbol/utils/symbolTabsConfig';
+import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { FundamentalAiSummary } from '@/widgets/fundamental/FundamentalAiSummary';
 import { FundamentalAiSummaryError } from '@/widgets/fundamental/FundamentalAiSummaryError';
 import { FundamentalAiSummarySkeleton } from '@/widgets/fundamental/FundamentalAiSummarySkeleton';
@@ -258,6 +260,15 @@ export default async function FundamentalPage({ params }: Props) {
                 >
                     {t('page.9e0659', { v0: displayName })}
                 </SymbolPageHeading>
+                <SymbolTabGroupChips
+                    symbol={upper}
+                    current="fundamental"
+                    tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                />
+                <ChartConclusionStrip
+                    symbol={upper}
+                    marketProfile={marketProfile}
+                />
                 {/* 종목 고유 문장이라 프로필(FMP 회사 소개 — 웹 전체에 같은 글)보다 앞에 둔다. */}
                 <FundamentalFactsCard
                     facts={factsResult.facts}
