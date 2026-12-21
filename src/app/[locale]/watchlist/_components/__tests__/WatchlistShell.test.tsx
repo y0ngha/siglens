@@ -25,32 +25,45 @@ vi.mock('@/shared/ui/LocaleLink', () => ({
 
 import { render, screen } from '@testing-library/react';
 import { WatchlistShell } from '@/app/[locale]/watchlist/_components/WatchlistShell';
-import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { koMessage } from '@/shared/test-utils/koMessage';
 
 describe('WatchlistShell', () => {
-    it('main 랜드마크 안에 h1 제목을 둔다', async () => {
+    it('main 랜드마크 안에 내 종목 h1 제목을 둔다', async () => {
         render(await WatchlistShell());
         expect(screen.getByRole('main')).toContainElement(
-            screen.getByRole('heading', { level: 1, name: 't:page.title' })
+            screen.getByRole('heading', {
+                level: 1,
+                name: koMessage('widgets.my-stocks.title'),
+            })
         );
     });
 
-    it('보유종목 링크는 /portfolio이며 prefetch하지 않는다', async () => {
+    it('내 종목 머리의 관심 탭이 현재 화면이고, 보유 탭은 /portfolio로 prefetch 없이 간다', async () => {
         render(await WatchlistShell());
-        const link = screen.getByRole('link', { name: 't:page.toPortfolio' });
-        expect(link).toHaveAttribute('href', '/portfolio');
-        expect(link).toHaveAttribute('data-prefetch', 'false');
+        const tabs = screen.getByRole('navigation', {
+            name: koMessage('widgets.my-stocks.tabsLabel'),
+        });
+        expect(tabs).toContainElement(
+            screen.getByText(koMessage('widgets.my-stocks.tabWatchlist'))
+        );
+        expect(
+            screen.getByText(koMessage('widgets.my-stocks.tabWatchlist'))
+        ).toHaveAttribute('aria-current', 'page');
+        const holdings = screen.getByRole('link', {
+            name: koMessage('widgets.my-stocks.tabHoldings'),
+        });
+        expect(holdings).toHaveAttribute('href', '/portfolio');
+        expect(holdings).toHaveAttribute('data-prefetch', 'false');
     });
 
-    it('보유종목 링크는 파란 글자와 화살표의 이동 링크 모양이다(DESIGN.md#DS-20)', async () => {
+    it('교차 링크(내 포트폴리오 보기)는 탭 머리로 대신해 따로 두지 않는다', async () => {
         render(await WatchlistShell());
-        const link = screen.getByRole('link', { name: 't:page.toPortfolio' });
-        LINK_ACTION.split(' ').forEach(token =>
-            expect(link).toHaveClass(token)
-        );
-        expect(link.querySelector('[aria-hidden="true"]')).toHaveTextContent(
-            '→'
-        );
+        expect(screen.getAllByRole('link')).toHaveLength(1);
+    });
+
+    it('탭 안내 한 줄은 관심 탭의 문구다', async () => {
+        render(await WatchlistShell());
+        expect(screen.getByText('t:page.subtitle')).toBeInTheDocument();
     });
 
     it('클라이언트 목록 본문을 함께 렌더한다', async () => {

@@ -18,7 +18,7 @@ interface PreferenceRowItemProps {
 
 /**
  * 설정 한 줄 — "아이콘 · 이름 · 현재 값 · ⌄". 누르면 그 아래에 선택지(`children`)가 펼쳐진다.
- * 회원 아바타 메뉴(`PreferencesSection`)와 모바일 드로어의 테마 줄(`MobileThemeRow`)이 함께 쓴다.
+ * `PreferencesSection`의 언어·테마 두 줄이 쓴다(회원 아바타 메뉴와 비회원 모바일 드로어가 같은 두 줄을 그린다).
  *
  * 펼친 패널은 닫힌 동안 렌더하지 않으므로 `aria-controls`도 열렸을 때만 단다 — 없는 요소를
  * 가리키는 참조는 잘못된 ARIA다(REACT.md#AX-7). 이름과 현재 값 사이에는 실제 공백을 둔다

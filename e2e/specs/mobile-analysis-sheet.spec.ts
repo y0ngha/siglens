@@ -103,12 +103,13 @@ test.describe('@webkit mobile analysis sheet', () => {
         await settlePwaBanner(page);
         await expect(page.locator('[data-vaul-drawer]')).toBeVisible();
 
-        // 모바일(`lg` 미만)에서 헤더의 검색 표면은 인라인 입력이 아니라 돋보기
-        // 트리거다 — 탭하면 전체화면 오버레이가 열린다. 지켜야 할 불변식은 그대로다:
-        // vaul 시트가 열려 있어도 **시트 밖 입력**이 포커스를 받고 타이핑돼야 한다.
+        // 모바일(`lg` 미만)에서 헤더의 검색 표면은 인라인 입력이 아니라 입력창 모양의
+        // 트리거 버튼이다(보이는 문구가 곧 이름) — 탭하면 전체화면 오버레이가 열린다. 지켜야 할
+        // 불변식은 그대로다: vaul 시트가 열려 있어도 **시트 밖 입력**이 포커스를 받고 타이핑돼야 한다.
         await page
+            .getByRole('banner')
             .getByRole('button', {
-                name: koMessage('features.ticker-search.search.triggerLabel'),
+                name: koMessage('features.ticker-search.search.placeholder'),
             })
             .tap();
 

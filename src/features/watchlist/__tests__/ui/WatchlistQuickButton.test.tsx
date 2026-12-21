@@ -62,12 +62,12 @@ describe('WatchlistQuickButton', () => {
         setWatchlist(['AAPL', 'NVDA']);
         const { rerender } = render(<WatchlistQuickButton />);
         expect(
-            screen.getByRole('button', { name: '관심종목 열기, 2개' })
+            screen.getByRole('button', { name: '내 종목 열기, 2개' })
         ).toHaveAttribute('aria-expanded', 'false');
         setWatchlist([], { isHydrated: false });
         rerender(<WatchlistQuickButton />);
         expect(
-            screen.getByRole('button', { name: '관심종목 열기' })
+            screen.getByRole('button', { name: '내 종목 열기' })
         ).toBeInTheDocument();
     });
 
@@ -79,8 +79,10 @@ describe('WatchlistQuickButton', () => {
         setWatchlist(many);
         const user = userEvent.setup();
         render(<WatchlistQuickButton />);
-        await user.click(screen.getByRole('button', { name: /관심종목 열기/ }));
-        const dialog = screen.getByRole('dialog', { name: '관심종목' });
+        await user.click(screen.getByRole('button', { name: /내 종목 열기/ }));
+        const dialog = screen.getByRole('dialog', {
+            name: koMessage('features.watchlist.preview.title'),
+        });
         const list = within(dialog).getByRole('list', { name: '관심' });
         expect(within(list).getAllByRole('listitem')).toHaveLength(
             WATCHLIST_PREVIEW_COUNT
@@ -106,7 +108,7 @@ describe('WatchlistQuickButton', () => {
         setWatchlist(['AAPL']);
         const user = userEvent.setup();
         render(<WatchlistQuickButton />);
-        const button = screen.getByRole('button', { name: /관심종목 열기/ });
+        const button = screen.getByRole('button', { name: /내 종목 열기/ });
         await user.click(button);
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         // 열리면 포커스가 대화상자 안의 선택된 탭으로 들어간다.
@@ -120,7 +122,7 @@ describe('WatchlistQuickButton', () => {
         setWatchlist(['AAPL']);
         const user = userEvent.setup();
         render(<WatchlistQuickButton />);
-        await user.click(screen.getByRole('button', { name: /관심종목 열기/ }));
+        await user.click(screen.getByRole('button', { name: /내 종목 열기/ }));
         await user.click(screen.getByRole('link', { name: /AAPL Inc\./ }));
         expect(screen.queryByRole('dialog')).toBeNull();
     });
@@ -133,7 +135,7 @@ describe('WatchlistQuickButton', () => {
         );
         const user = userEvent.setup();
         render(<WatchlistQuickButton />);
-        await user.click(screen.getByRole('button', { name: '관심종목 열기' }));
+        await user.click(screen.getByRole('button', { name: '내 종목 열기' }));
         expect(
             screen.getByRole('tab', {
                 name: koMessage('features.watchlist.preview.tabRecent'),
@@ -154,7 +156,7 @@ describe('WatchlistQuickButton', () => {
         setWatchlist(['AAPL']);
         const user = userEvent.setup();
         render(<WatchlistQuickButton />);
-        await user.click(screen.getByRole('button', { name: /관심종목 열기/ }));
+        await user.click(screen.getByRole('button', { name: /내 종목 열기/ }));
         screen.getByRole('tab', { name: /관심/ }).focus();
         await user.keyboard('{ArrowRight}');
         const recent = screen.getByRole('tab', {
@@ -172,7 +174,7 @@ describe('WatchlistQuickButton', () => {
         setWatchlist(['AAPL']);
         const user = userEvent.setup();
         render(<WatchlistQuickButton />);
-        await user.click(screen.getByRole('button', { name: /관심종목 열기/ }));
+        await user.click(screen.getByRole('button', { name: /내 종목 열기/ }));
         expect(screen.getByTestId('watchlist-sheet')).toBeInTheDocument();
         expect(screen.queryByRole('dialog')).toBeNull();
     });

@@ -67,16 +67,17 @@ describe('HeaderPreferencesMenu', () => {
         ).toBeInTheDocument();
     });
 
-    /** 폰 폭에서는 ◐가 헤더 줄을 비우고 드로어로 간다 — 그 경계 클래스를 단다. */
-    it('테마 버튼은 폰 폭 경계 미만에서 숨는다', () => {
-        renderWithIntl(<HeaderPreferencesMenu />);
+    /**
+     * `lg` 미만에서는 감싼 게스트 묶음(`HeaderUserMenu`)째 숨고 두 설정이 드로어에 온다. 두 버튼이 따로
+     * 폭 경계를 달면 묶음의 경계와 어긋나 한쪽만 사라지는 폭이 생긴다 — 이 컴포넌트는 경계 클래스를 달지 않는다.
+     */
+    it('두 버튼 모두 자기 폭 경계 클래스를 달지 않는다(묶음째 숨는다)', () => {
+        const { container } = renderWithIntl(<HeaderPreferencesMenu />);
 
-        expect(
-            themeButton().closest('.max-\\[30rem\\]\\:hidden')
-        ).not.toBeNull();
-        expect(
-            languageButton().closest('.max-\\[30rem\\]\\:hidden')
-        ).toBeNull();
+        for (const button of [themeButton(), languageButton()]) {
+            expect(button.closest('[class*="max-["]')).toBeNull();
+        }
+        expect(container.innerHTML).not.toMatch(/(max|min)-\[30rem\]/);
     });
 
     it('지원 로케일 전체를 자국어 표기로 노출한다', () => {

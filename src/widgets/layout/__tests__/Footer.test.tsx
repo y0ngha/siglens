@@ -238,6 +238,20 @@ describe('Footer', () => {
         expect(link).toHaveAttribute('href', '/economy');
     });
 
+    /** 헤더에는 드롭다운이 없어 미국 뉴스 카테고리 페이지의 전역 앵커는 푸터 뉴스 열이 싣는다. */
+    it('뉴스 열에 미국 뉴스 카테고리 링크를 보이는 이름 그대로 건다', () => {
+        render(<Footer />);
+
+        const newsList = screen.getByRole('list', { name: '뉴스' });
+        for (const slug of ['general', 'stock', 'forex', 'articles'] as const) {
+            const link = within(newsList).getByRole('link', {
+                name: koMessage(`entities.market-news.category.${slug}.label`),
+            });
+            expect(link).toHaveAttribute('href', `/news/${slug}`);
+            expect(link).not.toHaveAttribute('aria-label');
+        }
+    });
+
     it('renders the US news link with its full label', () => {
         render(<Footer />);
 
@@ -289,7 +303,7 @@ describe('Footer', () => {
         }
     });
 
-    it('시황 열에 시황 글·주요 시장 이슈·시장 기대 링크를 건다', () => {
+    it('시황 열에 시황·주요 이슈·시장 기대 링크를 건다', () => {
         render(<Footer />);
 
         const list = screen.getByRole('list', { name: '시황' });
@@ -298,8 +312,9 @@ describe('Footer', () => {
                 .getAllByRole('link')
                 .map(a => [a.textContent, a.getAttribute('href')])
         ).toEqual([
-            ['증시 시황 글', '/market/daily'],
-            ['주요 시장 이슈', '/market/issues'],
+            // 화면 이름과 같은 짧은 이름을 쓴다(시황, 주요 이슈).
+            ['시황', '/market/daily'],
+            ['주요 이슈', '/market/issues'],
             ['시장 기대', '/market/expectations'],
         ]);
     });
@@ -457,7 +472,7 @@ describe('Footer', () => {
             within(marketList)
                 .getAllByRole('link')
                 .map(a => a.textContent)
-        ).toEqual(['미국 시장 분석', '한국 시장 분석']);
+        ).toEqual(['미국 시장', '한국 시장']);
     });
 
     /**
@@ -480,12 +495,14 @@ describe('Footer', () => {
     it('exposes both market regions', () => {
         render(<Footer />);
 
-        expect(
-            screen.getByRole('link', { name: '미국 시장 분석' })
-        ).toHaveAttribute('href', '/market');
-        expect(
-            screen.getByRole('link', { name: '한국 시장 분석' })
-        ).toHaveAttribute('href', '/market/kr');
+        expect(screen.getByRole('link', { name: '미국 시장' })).toHaveAttribute(
+            'href',
+            '/market'
+        );
+        expect(screen.getByRole('link', { name: '한국 시장' })).toHaveAttribute(
+            'href',
+            '/market/kr'
+        );
     });
 });
 

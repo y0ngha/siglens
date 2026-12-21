@@ -38,43 +38,63 @@ describe('헤더 내비 브레이크포인트', () => {
 });
 
 /**
- * 언어·테마 설정의 집은 **계정 영역**이다 — 비회원은 文A·◐ 버튼(`HeaderPreferencesMenu`), 회원은
- * 아바타 메뉴의 두 줄(`PreferencesSection`). 헤더 줄(`Header.tsx`)에 별도 스위처가 다시 생기면 폰
- * 폭 예산이 깨진다.
- *
- * 예외 하나: 폰 폭에서는 비회원의 ◐가 헤더 줄에서 빠지고 드로어로 간다. 헤더가 숨기는 경계와
- * 드로어가 보이는 경계가 어긋나면 어느 쪽에도 테마가 없는 폭이 생기는데, jsdom에는 미디어쿼리가
- * 없어 렌더 테스트로는 못 잡는다 — 두 쪽이 같은 상수 파일을 쓰는지와 그 값을 고정한다.
+ * 헤더 검색의 두 표면(입력창 모양 트리거 / 인라인 자동완성)도 같은 `lg` 경계를 쓴다 — 1024~1279px에서도
+ * 입력창을 두고, 폭이 모자라면 검색 래퍼가 먼저 줄어든다. 경계가 내비와 어긋나면 그 구간에서
+ * 검색 표면이 둘 다 보이거나 둘 다 사라진다.
  */
-describe('언어·테마 설정의 위치와 폰 폭 경계', () => {
-    const breakpoints = read('utils/phoneBarBreakpoint.ts');
-    const hideBelow = breakpoints.match(
-        /HIDE_BELOW_PHONE_BAR = 'max-\[([\d.]+rem)\]:hidden'/
-    )?.[1];
-    const showBelow = breakpoints.match(
-        /SHOW_BELOW_PHONE_BAR = 'min-\[([\d.]+rem)\]:hidden'/
-    )?.[1];
+describe('헤더 검색 브레이크포인트', () => {
+    const search = readFileSync(
+        join(process.cwd(), 'src/features/ticker-search/ui/HeaderSearch.tsx'),
+        'utf8'
+    );
 
-    it('헤더가 ◐를 숨기는 경계와 드로어가 테마를 보이는 경계가 같다', () => {
-        expect(hideBelow).toBe('30rem');
-        expect(showBelow).toBe(hideBelow);
+    it('트리거는 lg 미만, 인라인 자동완성은 lg 이상에서만 보인다', () => {
+        expect(search).toContain('className="lg:hidden"');
+        expect(search).toContain('className="hidden w-full min-w-0 lg:flex"');
+        expect(search).not.toMatch(/\bxl:(hidden|flex)\b/);
     });
 
-    it('비회원 헤더는 ◐ 버튼만 그 경계로 감싼다', () => {
-        expect(read('HeaderPreferencesMenu.tsx')).toMatch(
-            /<div className=\{HIDE_BELOW_PHONE_BAR\}>\s*<PreferencePopover\s+icon=\{<ContrastIcon/
+    it('검색 래퍼가 홈 숨김 표식(data-header-search)을 달고, 오른쪽 묶음이 ml-auto를 가진다', () => {
+        expect(search).toContain('data-header-search=""');
+        // 홈에서 검색이 통째로 숨어도 오른쪽 묶음이 로고 쪽으로 무너지지 않는다.
+        expect(read('Header.tsx')).toContain(
+            'className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4"'
+        );
+        expect(search).not.toMatch(/className="[^"]*\bml-auto\b/);
+    });
+});
+
+/**
+ * 언어·테마 설정의 집은 **계정 영역**이다 — 비회원은 文A·◐ 버튼(`HeaderPreferencesMenu`), 회원은 아바타 메뉴의 두
+ * 줄(`PreferencesSection`). 헤더 줄(`Header.tsx`)에 별도 스위처가 다시 생기면 폰 폭 예산이 깨진다.
+ *
+ * `lg` 미만 비회원 헤더 줄에는 文A·◐ 버튼과 로그인·회원가입이 없다(로고, 검색, 내 종목, 메뉴뿐). 같은 설정과 CTA는
+ * 드로어가 그린다. 헤더가 게스트 묶음을 숨기는 경계와 드로어가 보이는 경계가 같은 `lg`여야 한다 — 어긋나면 어느 쪽에도 설정이 없는 폭이 생기는데, jsdom에는 미디어쿼리가 없어
+ * 렌더 테스트로는 못 잡는다. 그래서 두 쪽의 클래스를 고정한다.
+ */
+describe('언어·테마 설정의 위치와 lg 경계', () => {
+    it('비회원 헤더 묶음(文A·◐ + CTA)은 lg 이상에서만 보인다', () => {
+        expect(read('HeaderUserMenu.tsx')).toMatch(
+            /data-header-guest-cta=""\s+className="hidden items-center gap-2 lg:flex"/
         );
     });
 
-    it('드로어의 테마는 비회원에게만, 같은 경계 미만에서만 보인다', () => {
+    it('비회원 묶음과 드로어가 같은 접두(lg)를 쓴다', () => {
+        const guest = read('HeaderUserMenu.tsx').match(
+            /className="hidden items-center gap-2 (\w+):flex"/
+        )?.[1];
+        const drawer = read('HeaderMobileMenu.tsx').match(
+            /"(\w+):hidden"/
+        )?.[1];
+        expect(guest).toBeDefined();
+        expect(drawer).toBe(guest);
+    });
+
+    it('드로어의 언어·테마는 비회원에게만 그리고, 회원 아바타 메뉴와 같은 두 줄을 쓴다', () => {
         const drawer = read('HeaderMobileMenu.tsx');
         expect(drawer).toMatch(/\{showAuthCta && \(/);
-        expect(drawer).toContain('SHOW_BELOW_PHONE_BAR');
-        expect(drawer).toContain('<MobileThemeRow');
-        expect(drawer).not.toMatch(/LocaleRadioGroup|PreferencesSection/);
-        const themeRow = read('ui/mobile-menu/MobileThemeRow.tsx');
-        expect(themeRow).toContain('<ThemeRadioGroup');
-        expect(themeRow).not.toMatch(/LocaleRadioGroup/);
+        expect(drawer).toContain('<PreferencesSection');
+        expect(drawer).not.toMatch(/LocaleRadioGroup|ThemeRadioGroup/);
     });
 
     it('회원 아바타 메뉴가 언어·테마 두 줄을 담는다', () => {

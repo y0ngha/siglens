@@ -64,13 +64,15 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await expect(closeLabel).toBeVisible();
         await expect(closeLabel).toHaveAttribute('aria-expanded', 'true');
 
-        // 지역 라벨은 버티컬 안에서만 유일하다(`미국`이 네 번 나온다) — 그룹으로
-        // 좁힌 뒤 이름으로 집는다.
+        // 드로어는 시장, 신호 종목, 가이드, 내 종목과 AI에게 묻기만 건다. 지역별 링크 묶음은
+        // 없다(시장 화면 위의 구역 줄이 맡는다).
         await expect(
-            drawer
-                .getByRole('group', { name: '경제' })
-                .getByRole('link', { name: '미국', exact: true })
-        ).toHaveAttribute('href', '/economy');
+            drawer.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderNav.market'),
+                exact: true,
+            })
+        ).toHaveAttribute('href', '/market');
+        await expect(drawer.getByRole('group')).toHaveCount(0);
     });
 
     /**
@@ -157,11 +159,13 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
 
         // Link의 onClick={close} 핸들러가 탐색 전에 드로어를 닫는다.
         await drawer
-            .getByRole('group', { name: '경제' })
-            .getByRole('link', { name: '미국', exact: true })
+            .getByRole('link', {
+                name: koMessage('widgets.layout.HeaderNav.guideLink'),
+                exact: true,
+            })
             .click();
 
-        await page.waitForURL('**/economy');
+        await page.waitForURL('**/guide');
 
         // 이동 후 드로어가 닫혀 있어야 한다.
         await expect(page.locator(drawerSelector)).toHaveAttribute('inert');
@@ -250,12 +254,16 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
     });
 
     /**
-     * 7. 좁은 폰 폭에서 햄버거가 화면 안에 온전히 선다.
+     * 7. 좁은 폰 폭에서 햄버거가 화면 안에 온전히 서고, 검색 버튼이 남는 폭을 받는다.
      *
      * 헤더 한 줄에 44px 아이콘이 여섯 개 서면서 360~390px 폰에서 맨 끝의 햄버거가 화면 밖으로
      * 잘렸다(운영 실측: 360px에서 x=348~392). `toBeVisible()`은 일부만 보여도 통과하므로 위
      * 테스트들은 이걸 못 잡는다 — 버튼 상자가 뷰포트 안에 다 들어오는지, 문서에 가로 스크롤이
      * 없는지를 직접 잰다. 헤더에 아이콘을 더하면 이 테스트가 먼저 깨져야 한다(`Header.tsx` "폭 예산").
+     *
+     * 한 줄은 로고, 입력창 모양의 검색 버튼, 내 종목, (회원 아바타), 메뉴다. 검색 버튼이
+     * `flex-1`이라 폭이 모자라면 그것이 먼저 줄어든다 — 가장 좁은 폭에서도 누를 수 있는 폭(44px 이상)이
+     * 남는지 함께 잰다. 홈은 헤더 검색을 숨길 수 있어(히어로 검색이 주인공) 다른 화면에서 잰다.
      */
     for (const width of [320, 360, 390]) {
         test(`@webkit ${width}px 폭에서 햄버거가 화면 안에 온전히 선다`, async ({
@@ -267,7 +275,7 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
             );
 
             await page.setViewportSize({ width, height: 740 });
-            await page.goto('/');
+            await page.goto('/methodology');
             await settlePwaBanner(page);
 
             const trigger = page.getByRole('button', {
@@ -280,6 +288,13 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
             expect(box.x).toBeGreaterThanOrEqual(0);
             expect(box.x + box.width).toBeLessThanOrEqual(width);
 
+            const search = page.getByRole('banner').getByRole('button', {
+                name: koMessage('features.ticker-search.search.placeholder'),
+            });
+            await expect(search).toBeVisible();
+            const searchBox = await search.boundingBox();
+            expect(searchBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+
             const scrollWidth = await page.evaluate(
                 () => document.documentElement.scrollWidth
             );
@@ -288,12 +303,12 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
     }
 
     /**
-     * 8. 폰 폭 비회원: 언어(文A)는 헤더 줄에서, 테마는 드로어에서 닿는다.
+     * 8. 폰 폭 비회원: 언어와 테마는 드로어에서 닿는다.
      *
-     * 두 버튼(文A·◐)을 모두 헤더 줄에 세우면 맨 끝의 햄버거가 잘려서, 폰 폭에서는 ◐가 드로어로
-     * 간다. 헤더가 숨기는 경계와 드로어가 보이는 경계가 어긋나면 어느 쪽에도 테마가 없는 폭이 생긴다.
+     * `lg` 미만 헤더 줄에는 로고, 검색, 내 종목, 메뉴만 선다 — 비회원의 文A·◐ 버튼과 로그인·회원가입은
+     * 드로어로 간다. 헤더가 숨기는 경계와 드로어가 보이는 경계가 어긋나면 어느 쪽에도 설정이 없는 폭이 생긴다.
      */
-    test('@webkit 폰 폭에서 언어는 헤더 줄, 테마는 드로어에서 닿는다', async ({
+    test('@webkit 폰 폭에서 언어와 테마는 드로어에서 닿는다', async ({
         page,
     }) => {
         test.skip(
@@ -305,23 +320,12 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
         await settlePwaBanner(page);
 
         const banner = page.getByRole('banner');
-        const language = banner.getByRole('button', { name: /^언어:/ });
-        await expect(language).toBeVisible();
+        await expect(
+            banner.getByRole('button', { name: /^언어:/ })
+        ).toBeHidden();
         await expect(
             banner.getByRole('button', { name: /^테마:/ })
         ).toBeHidden();
-
-        await language.click();
-        const languageGroup = page.getByRole('radiogroup', { name: '언어' });
-        await expect(languageGroup).toBeVisible();
-        const width = page.viewportSize()?.width ?? 0;
-        const box = await languageGroup.boundingBox();
-        expect(box).not.toBeNull();
-        expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
-        expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
-            width
-        );
-        await page.keyboard.press('Escape');
 
         await page
             .getByRole('button', {
@@ -330,13 +334,30 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
             .click();
         const drawer = page.getByRole('dialog', { name: '메뉴' });
         await expect(drawer).toBeVisible();
-        // 테마 줄은 접힌 채 시작한다(펼친 선택지가 내비 자리를 먹지 않게). 줄을 눌러 펼친다.
+        // 두 줄은 접힌 채 시작한다(펼친 선택지가 내비 자리를 먹지 않게). 줄을 눌러 펼친다.
         const themeRow = drawer.getByRole('button', { name: /^테마/ });
+        const languageRow = drawer.getByRole('button', { name: /^언어/ });
         await expect(themeRow).toHaveAttribute('aria-expanded', 'false');
+        await expect(languageRow).toHaveAttribute('aria-expanded', 'false');
         await expect(drawer.getByRole('radiogroup')).toHaveCount(0);
         await themeRow.click();
         await expect(
-            drawer.getByRole('radiogroup', { name: '테마' })
+            drawer.getByRole('radiogroup', { name: /^테마/ })
+        ).toBeVisible();
+        await languageRow.click();
+        const languageGroup = drawer.getByRole('radiogroup', { name: /^언어/ });
+        await expect(languageGroup).toBeVisible();
+        const width = page.viewportSize()?.width ?? 0;
+        const box = await languageGroup.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+        expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(
+            width
+        );
+        await expect(
+            drawer.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderUserMenu.ecb4cc'),
+            })
         ).toBeVisible();
     });
 });

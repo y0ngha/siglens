@@ -193,10 +193,11 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
                 name: koMessage('features.mail-alert.signupLink'),
             })
         ).toHaveAttribute('href', expect.stringContaining('/signup'));
-        expect(screen.getByRole('link', { name: '메일 설정' })).toHaveAttribute(
-            'href',
-            '/email-report/alerts'
-        );
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('features.mail-alert.manage'),
+            })
+        ).toHaveAttribute('href', '/email-report/alerts');
     });
 
     it.each([
@@ -228,7 +229,7 @@ describe('MailAlertDialog 처음 신청 (new)', () => {
         ['too_many', '여러 번 틀려서 코드를 다시 받아야 해요.'],
         [
             'limit_reached',
-            `받을 항목은 ${MAIL_ALERT_MAX_TOPICS}개까지예요. 메일 설정에서 정리해 주세요.`,
+            `받을 항목은 ${MAIL_ALERT_MAX_TOPICS}개까지예요. 메일과 알림에서 정리해 주세요.`,
         ],
         [
             'invalid',

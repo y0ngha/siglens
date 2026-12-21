@@ -51,7 +51,7 @@ describe('UserMenuPanel', () => {
             within(list)
                 .getAllByRole('link')
                 .map(a => a.getAttribute('href'))
-        ).toEqual(['/portfolio', '/email-report', '/account']);
+        ).toEqual(['/watchlist', '/email-report', '/account']);
         expect(
             within(list).queryByRole('button', { name: '로그아웃' })
         ).not.toBeInTheDocument();

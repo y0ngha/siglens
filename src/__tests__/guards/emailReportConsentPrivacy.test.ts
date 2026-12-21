@@ -77,7 +77,7 @@ const CONSENT_PHRASES: Record<
         schedule: '매주 월요일 오전 8시',
         unselected: '처음에는 선택되어 있지 않습니다',
         screens:
-            '회원가입 화면, 소셜 로그인 가입의 동의 화면, 메일 설정 화면 중 하나',
+            '회원가입 화면, 소셜 로그인 가입의 동의 화면, 메일과 알림 화면 중 하나',
     },
     en: {
         timezone:
@@ -86,7 +86,7 @@ const CONSENT_PHRASES: Record<
         schedule: 'every Monday at 8 AM',
         unselected: 'not selected by default',
         screens:
-            'the signup screen, the consent screen of a social login signup, or the Email settings screen',
+            'the signup screen, the consent screen of a social login signup, or the Mail & Alerts screen',
     },
     ja: {
         timezone:
@@ -95,14 +95,14 @@ const CONSENT_PHRASES: Record<
         schedule: '毎週月曜日の午前8時',
         unselected: '初期状態では選択されていません',
         screens:
-            '会員登録画面、ソーシャルログイン登録の同意画面、メール設定画面のいずれか',
+            '会員登録画面、ソーシャルログイン登録の同意画面、メールと通知画面のいずれか',
     },
     zh: {
         timezone: '当时所用浏览器的时区(无法确定时为首尔)',
         language: '邮件语言为注册页面的语言',
         schedule: '每周一上午8点',
         unselected: '默认不勾选',
-        screens: '注册页面、社交登录注册的同意页面、邮件设置页面之一',
+        screens: '注册页面、社交登录注册的同意页面、邮件与通知页面之一',
     },
 };
 
@@ -277,7 +277,7 @@ const SYMBOL_MODE_PHRASES: Record<
         detailLimit: max => `상세로 싣고(최대 ${max}개)`,
         retentionOpening: '- 종목별 상세 또는 요약 선택',
         retentionDeleted:
-            '보유 종목과 관심종목에서 모두 지우면 다음에 메일 설정을 열거나 리포트를 만들 때 삭제하며(둘 다 없으면 회원 탈퇴 때까지 보관)',
+            '보유 종목과 관심종목에서 모두 지우면 다음에 메일과 알림 화면을 열거나 리포트를 만들 때 삭제하며(둘 다 없으면 회원 탈퇴 때까지 보관)',
     },
     en: {
         collected:
@@ -285,7 +285,7 @@ const SYMBOL_MODE_PHRASES: Record<
         detailLimit: max => `shown in full detail (up to ${max})`,
         retentionOpening: '- Per-stock full detail or summary choices',
         retentionDeleted:
-            'deleted the next time the Email settings screen is opened or a report is prepared once the stock is deleted from both the holdings and the watchlist (kept until membership withdrawal if neither happens)',
+            'deleted the next time the Mail & Alerts screen is opened or a report is prepared once the stock is deleted from both the holdings and the watchlist (kept until membership withdrawal if neither happens)',
     },
     ja: {
         collected:
@@ -293,14 +293,14 @@ const SYMBOL_MODE_PHRASES: Record<
         detailLimit: max => `先頭へ詳細で掲載し(最大${max}銘柄)`,
         retentionOpening: '- 銘柄ごとの詳細または要約の選択',
         retentionDeleted:
-            '保有銘柄とウォッチリストの両方から削除した場合は次にメール設定を開くかレポートを作成する際に削除し(どちらもなければ会員退会まで保管)',
+            '保有銘柄とウォッチリストの両方から削除した場合は次にメールと通知画面を開くかレポートを作成する際に削除し(どちらもなければ会員退会まで保管)',
     },
     zh: {
         collected: '会在服务器上保存该股票代码、所选方式(详细或摘要)和选择时间',
         detailLimit: max => `以详细内容收录(最多${max}只)`,
         retentionOpening: '- 各股票的详细或摘要选择',
         retentionDeleted:
-            '从持仓和自选股中都删除后,在下次打开邮件设置或生成报告时删除(两者均未发生则保存至会员注销)',
+            '从持仓和自选股中都删除后,在下次打开邮件与通知页面或生成报告时删除(两者均未发生则保存至会员注销)',
     },
 };
 

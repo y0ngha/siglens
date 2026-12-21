@@ -173,6 +173,8 @@ export const ROUTE_SKELETON_LAYOUTS: Readonly<
         inner: 'mx-auto w-full max-w-5xl space-y-6',
         blocks: [
             { type: 'title', className: 'h-7 w-48' },
+            // 내 종목 머리의 관심 | 보유 탭 줄(`MyStocksHeader`, 44px 탭 + 안쪽 여백).
+            { type: 'panel', className: 'h-13 w-40' },
             { type: 'lines', count: 1 },
             {
                 type: 'cards',

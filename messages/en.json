@@ -102,9 +102,18 @@
             }
         },
         "email-report": {
+            "guest": {
+                "alertsHint": "If you are receiving alerts by email, you can change the items you receive in your alert settings.",
+                "alertsLink": "Open Alert Settings",
+                "body": "Receive updates on your Holdings and Watchlist via email on your chosen days and times. You can view a sample email first.",
+                "login": "Log In",
+                "sample": "View Sample Email",
+                "signup": "Sign Up to Receive",
+                "title": "Regular reports are sent to members"
+            },
             "page": {
                 "190fd1": "Stocks in your report",
-                "411c76": "Email settings",
+                "411c76": "Mail & Alerts",
                 "managePortfolio": "Manage Holdings",
                 "manageWatchlist": "Manage Watchlist"
             },
@@ -124,7 +133,7 @@
                 "login": "Log in to manage alerts",
                 "page": {
                     "description": "Settings to review the alerts you receive and turn them on or off.",
-                    "title": "Email settings"
+                    "title": "Mail & Alerts"
                 },
                 "priceAlertAbove": "We will email you when the {symbol} close is at or above {level}.",
                 "priceAlertBasisEntry": "The level comes from the entry zone in the {date} AI analysis.",
@@ -437,9 +446,7 @@
                 "ac9263": "You haven't registered any holdings yet.",
                 "d103d5": "If you register your holdings, you can see where your average price is within the recent price range for each stock, visualized as a building.",
                 "06c7de": "Manage holdings",
-                "title": "My Portfolio",
-                "subtitle": "Register your holdings and see where your average price stands within the recent price range.",
-                "toWatchlist": "View Watchlist"
+                "subtitle": "Register your holdings and see where your average price stands within the recent price range."
             }
         },
         "reset-password": {
@@ -589,9 +596,7 @@
         },
         "watchlist": {
             "page": {
-                "subtitle": "Check prices for your saved and recently viewed stocks in one place.",
-                "title": "Watchlist",
-                "toPortfolio": "View My Portfolio"
+                "subtitle": "Check prices for your saved and recently viewed stocks in one place."
             }
         }
     },
@@ -909,7 +914,7 @@
                 "intro": "Only the changes newly detected after the market closes.",
                 "introMarketWrap": "A summary of the US market close.",
                 "introMarketWrapWithExpectation": "Index moves from the US close and what the market expects.",
-                "manage": "Alert email settings",
+                "manage": "Mail & Alerts",
                 "marketCrypto": "Crypto",
                 "marketKr": "Korean",
                 "marketUs": "US",
@@ -1189,11 +1194,6 @@
             }
         },
         "email-report-settings": {
-            "EmailReportLinkCard": {
-                "heading": "Email settings",
-                "description": "Choose the days and time of your scheduled report, and your alerts, in email settings.",
-                "link": "Open email settings"
-            },
             "EmailReportSettingsSection": {
                 "0c767c": "Try again",
                 "4ba4b5": "Couldn't load your scheduled report settings.",
@@ -1247,12 +1247,12 @@
         },
         "email-report-unsubscribe": {
             "UnsubscribeConfirm": {
-                "036dda": "You can turn them back on anytime in email settings.",
+                "036dda": "You can turn it back on anytime in Mail & Alerts.",
                 "0fcf72": "Unsubscribe",
                 "24cd06": "Processing…",
                 "24d0de": "Unsubscribing failed. Please try again in a moment.",
                 "5b4a51": "This unsubscribe link isn't valid. Please open the link in the email again.",
-                "83a2ba": "Open email settings",
+                "83a2ba": "Open Mail & Alerts",
                 "c13cc8": "We'll stop sending scheduled reports",
                 "intro": "Press the button below to stop receiving scheduled reports."
             }
@@ -1485,7 +1485,6 @@
                 "resultsLabel": "Search results",
                 "searching": "Searching",
                 "searchingEllipsis": "Searching…",
-                "triggerLabel": "Open symbol search",
                 "typeToSearch": "Type to search"
             },
             "addMode": {
@@ -1556,13 +1555,13 @@
                 "tabRecent": "Recent",
                 "tabWatchlist": "Watchlist",
                 "tabsLabel": "List selection",
-                "title": "Watchlist",
+                "title": "My Stocks",
                 "viewAll": "View All Watchlist"
             },
             "quick": {
-                "label": "Watchlist",
-                "open": "Open Watchlist",
-                "openWithCount": "Open Watchlist, {v0} items"
+                "label": "My Stocks",
+                "open": "Open My Stocks",
+                "openWithCount": "Open My Stocks, {v0} items"
             },
             "common": {
                 "add": "Add Stock",
@@ -1572,7 +1571,7 @@
         "email-report-sample": {
             "frameTitle": "Scheduled report sample preview",
             "note": "The tickers, figures, and text shown here are all examples. Your actual email carries the latest analysis for the holdings and watchlist stocks you've added.",
-            "settings": "Already a member? Go to email settings",
+            "settings": "If you are already a member, manage via Mail & Alerts",
             "signup": "Sign up to get it",
             "subtitle": "Sign up and we'll send your holdings and watchlist updates in an email like this, on the days and time you choose.",
             "title": "Here's the email you'll get"
@@ -1640,14 +1639,14 @@
             "errExpired": "The code has expired. Please request a new one.",
             "errInvalid": "We could not process the request. Refresh and try again.",
             "errInvalidEmail": "Please check the email address.",
-            "errLimit": "You can receive up to {max} items. Remove some in email settings.",
+            "errLimit": "You can select up to {max} items. Please manage them in Mail & Alerts.",
             "errRateLimited": "Please try again in a moment.",
             "errTooMany": "Too many wrong attempts. Please request a new code.",
             "errUnavailable": "We cannot take requests right now. Please try again shortly.",
             "errWrongCode": "That code does not match.",
             "known": "You are receiving alerts at {email}.",
             "loading": "Loading",
-            "manage": "Email settings",
+            "manage": "Mail & Alerts",
             "marketCrypto": "Crypto",
             "marketKr": "Korea",
             "marketUs": "US",
@@ -1683,7 +1682,7 @@
             "panelSendTo": "We send one email per market to {email}.",
             "panelIntroSignals": "When the trend or a key signal changes, we email you after the market closes.",
             "panelIntroFearGreed": "When the Fear & Greed Index enters an extreme zone, we email you after the market closes.",
-            "settingsLink": "Email settings",
+            "settingsLink": "Mail & Alerts",
             "turnedOn": "Alert turned on",
             "turnedOff": "Alert turned off",
             "linkOffOnly": "The link in the email can only turn alerts off. To turn one back on, use the alert button on the stock page.",
@@ -1927,16 +1926,16 @@
             "nav": {
                 "all": "All",
                 "content": {
-                    "daily": "Daily Briefings",
+                    "daily": "Market Briefing",
                     "expectations": "Market Expectations",
                     "issues": "Key Issues",
                     "radar": "Ticker Radar"
                 },
                 "full": {
                     "briefing": {
-                        "daily": "Daily Market Briefings",
+                        "daily": "Market Briefing",
                         "expectations": "Market Expectations",
-                        "issues": "Key Market Issues"
+                        "issues": "Key Issues"
                     },
                     "economy": {
                         "kr": "Korean Economy",
@@ -1948,8 +1947,8 @@
                         "crypto": "Crypto Fear & Greed Index"
                     },
                     "market": {
-                        "kr": "Korean Market Analysis",
-                        "us": "US Market Analysis"
+                        "kr": "Korean Market",
+                        "us": "US Market"
                     },
                     "news": {
                         "crypto": "Cryptocurrency News",
@@ -2350,7 +2349,7 @@
             },
             "emailReport": {
                 "description": "Settings for the days and time of your scheduled holdings and watchlist report, and for your stock alerts",
-                "title": "Email settings"
+                "title": "Mail & Alerts"
             },
             "faq": {
                 "newsArticleHeadlineCrypto": "AI summary of recent {v0} crypto news",
@@ -2466,7 +2465,7 @@
             "oauthConsentTitle": "Social sign-up consent",
             "portfolio": {
                 "description": "A personalized page to check where your average price stands within the recent price range for holdings registered on SIGLENS.",
-                "title": "My Portfolio"
+                "title": "My Stocks"
             },
             "position": {
                 "breadcrumb": "My Position",
@@ -2580,7 +2579,7 @@
             },
             "watchlist": {
                 "description": "A personalized page to view prices and 5-day trends for your saved Watchlist stocks and recently viewed stocks on SIGLENS, all in one place.",
-                "title": "Watchlist"
+                "title": "My Stocks"
             }
         },
         "skillName": {
@@ -6542,7 +6541,7 @@
                 "developersLink": "Developer API",
                 "guideLink": "Guide",
                 "radarLink": "Ticker Radar",
-                "symbolsLink": "Most-viewed symbols"
+                "symbolsLink": "Popular Stocks"
             },
             "Header": {
                 "1ebe53": "SIGLENS Logo",
@@ -6553,28 +6552,26 @@
                 "076925": "Menu",
                 "195da6": "Open Menu",
                 "923b26": "Close Menu",
-                "d28d27": "Close Menu Panel",
-                "guideLink": "Guide"
+                "d28d27": "Close Menu Panel"
             },
             "HeaderNav": {
                 "5281d7": "Main Navigation",
-                "guideLink": "Guide"
-            },
-            "HeaderNavMenu": {
-                "newTab": "(opens in new tab)",
-                "shortcutLabel": "{v0} shortcuts"
+                "askAi": "Ask AI",
+                "guideLink": "Guide",
+                "market": "Market",
+                "myStocks": "My Stocks",
+                "signals": "Signal Stocks"
             },
             "HeaderUserMenu": {
                 "3a7424": "Avatar Image",
-                "411c76": "Email settings",
+                "411c76": "Mail & Alerts",
                 "622fae": "Account Settings",
                 "b9a45e": "User Menu",
                 "ce5200": "Loading",
                 "ce7156": "Authentication",
                 "e225a6": "Log In",
                 "ecb4cc": "Sign Up",
-                "menuLabel": "User menu ({v0})",
-                "myPortfolio": "My Portfolio"
+                "menuLabel": "User menu ({v0})"
             },
             "githubRepoAria": "{v0} GitHub repository (opens in a new tab)",
             "xAccountAria": "{v0} X (Twitter) account (opens in a new tab)",
@@ -6771,6 +6768,12 @@
                 "d107e1": "Latest Market News",
                 "pollFailed": "We couldn't load the latest news. Please refresh the page in a moment."
             }
+        },
+        "my-stocks": {
+            "tabHoldings": "Holdings",
+            "tabWatchlist": "Watchlist",
+            "tabsLabel": "My Stocks tabs",
+            "title": "My Stocks"
         },
         "news": {
             "AnalystActions": {
@@ -7352,7 +7355,7 @@
                 "exists": "You already have this alert.",
                 "expired": "This alert can't be created anymore. Please ask again.",
                 "lastClose": "Close on {date}: {price}",
-                "limit": "You can have up to {max} price alerts. Remove some in your email settings.",
+                "limit": "You can create up to {max} price alerts. Please manage them in Mail & Alerts.",
                 "rule": "We check each day's close. If the close meets the condition, we email you the next morning between {from} and {to} AM Korea time. You get one email, and checks end after the {expiresOn} close.",
                 "ruleDays": "We check each day's close. If the close meets the condition, we email you the next morning between {from} and {to} AM Korea time. You get one email, and checks end {days} days after you create the alert.",
                 "ruleDaysKr": "We check each day's close. If the close meets the condition, we email you that day between {from}:00 and {to}:00 Korea time. You get one email, and checks end {days} days after you create the alert.",

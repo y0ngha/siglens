@@ -11,10 +11,11 @@ import { test, expect } from '../support/fixtures';
  * best-guesses in the task brief):
  *   - The ticker input has `role="combobox"` (NOT `searchbox`) with
  *     aria-label "종목 티커 검색" (see features/ticker-search/ui/TickerAutocomplete).
- *   - That combobox is rendered TWICE on the home page — once in the layout
+ *   - That combobox is rendered TWICE in the home page DOM — once in the layout
  *     Header (role="banner") and once in the hero SymbolSearchPanel — so an
  *     unscoped getByRole would be a strict-mode (2-element) violation. We scope
- *     to the banner landmark, which is present on every page and stable.
+ *     to the hero (`#search`): the home page hides the header search with CSS
+ *     (`body:has([data-home-hero-search]) [data-header-search]`).
  *   - Enter with no autocomplete item highlighted navigates straight to
  *     `/${query.toUpperCase()}` (useAutocomplete.handleKeyDown), so no dropdown
  *     selection is required.
@@ -25,7 +26,7 @@ test.describe('smoke: harness boots and renders', () => {
     test('home loads with the ticker search', async ({ page }) => {
         await page.goto('/');
         await expect(
-            page.getByRole('banner').getByRole('combobox', {
+            page.locator('#search').getByRole('combobox', {
                 name: koMessage(
                     'features.ticker-search.TickerAutocomplete.30cf1e'
                 ),
@@ -37,7 +38,7 @@ test.describe('smoke: harness boots and renders', () => {
         page,
     }) => {
         await page.goto('/');
-        const search = page.getByRole('banner').getByRole('combobox', {
+        const search = page.locator('#search').getByRole('combobox', {
             name: koMessage('features.ticker-search.TickerAutocomplete.30cf1e'),
         });
         await search.fill('aapl');

@@ -4,3 +4,6 @@
  * 값을 export할 수 없어 여기 둔다.
  */
 export const EMAIL_REPORT_PATH = '/email-report';
+
+/** 비회원이 정기 리포트 메일을 미리 보는 공개 페이지. 비회원의 `/email-report`가 이리로 건다. */
+export const EMAIL_REPORT_SAMPLE_PATH = '/email-report/sample';

@@ -129,7 +129,7 @@ async function resetAaplHolding(page: Page): Promise<void> {
     await expect(
         page.getByRole('heading', {
             level: 1,
-            name: koMessage('app.portfolio.page.title'),
+            name: koMessage('widgets.my-stocks.title'),
         })
     ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
 

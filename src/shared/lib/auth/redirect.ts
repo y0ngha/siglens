@@ -101,9 +101,10 @@ export function toSameOriginPath(next: string): string {
 
 /**
  * `?next=` query for the login/signup links of a shared header. Empty when
- * there is nothing to return to (the main host), so the plain `/login` href
- * stays byte-identical there. The ai host passes its SSO handoff path so the
- * user lands back on ai.siglens.io after signing in on the main host.
+ * there is nothing to return to, so the plain `/login` href stays
+ * byte-identical. The ai host passes its SSO handoff path so the user lands
+ * back on ai.siglens.io after signing in on the main host; the main host
+ * passes the current page's locale path (`useAuthReturnQuery`).
  */
 export function authNextQuery(next?: string): string {
     return next ? `?next=${encodeURIComponent(next)}` : '';

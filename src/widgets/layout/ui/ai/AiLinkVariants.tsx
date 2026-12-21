@@ -1,6 +1,7 @@
 /**
  * ai.siglens.io 진입 링크의 세 가지 모양. 목적지·이름 계산은 `AiNavLink`가 맡고 여기는 그리기만 한다.
  */
+import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { BetaBadge } from '@/shared/ui/BetaBadge';
 
@@ -58,8 +59,8 @@ export function AiWordmarkLink({
             AI{' '}
             {/* 375px 폰의 로그인 상태 ai 호스트 헤더에는 40px 여유가 없다. 그 폭에서는
                 랜딩의 eyebrow와 입력창 안내가 Beta를 대신 알린다. */}
-            {/* 메인 호스트는 360px 미만에서만 숨긴다 — 그 폭에서는 헤더 한 줄에 태그가 설 자리가
-                없다(`Header`의 "폭 예산"). 드로어의 AI 항목이 Beta를 계속 알린다. */}
+            {/* 메인 호스트 헤더는 이 워드마크를 그리지 않는다 — 그쪽의 AI 입구는 "AI에게 묻기" 버튼이다.
+                `onAiHost`가 거짓인 분기는 단독 렌더(테스트)용으로만 남는다. */}
             <BetaBadge
                 className={
                     onAiHost ? 'max-[399px]:hidden' : 'max-[22.5rem]:hidden'
@@ -69,27 +70,29 @@ export function AiWordmarkLink({
     );
 }
 
-/** 모바일 드로어의 라벨 달린 알약형 항목. */
-export function AiPillLink({
+/**
+ * 헤더와 모바일 드로어의 "AI에게 묻기". 모든 화면에 나오는 자리라 채움이 아니라 테두리 버튼이다(UX.md#UX-2) —
+ * 채우면 그 화면의 주 행동을 가린다. 보이는 글자가 곧 이름이라 `aria-label`을 덮어쓰지 않는다. 제품명이 아니라
+ * 행동 문구라 번역 대상이다(`translate="no"`를 달지 않는다).
+ */
+export function AiAskLink({
     href,
-    brandLabel,
+    label,
     onAiHost,
     className,
-}: AiLinkProps) {
+}: AiLinkProps & { readonly label: string }) {
     return (
         <a
             href={href}
-            translate="no"
-            aria-label={`${brandLabel} Beta`}
             aria-current={onAiHost ? 'page' : undefined}
             className={cn(
-                'inline-flex min-h-11 items-center rounded-full border border-border-control px-3 text-sm font-medium text-primary-300 hover:bg-secondary-800 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none',
+                BUTTON_OUTLINE,
+                'min-h-11 px-3 text-sm whitespace-nowrap',
                 onAiHost && 'bg-secondary-800 text-secondary-100',
                 className
             )}
         >
-            {/* 공백 텍스트 노드 — `AiWordmarkLink`와 같은 이유다. */}
-            {brandLabel} <BetaBadge className="ml-1.5" />
+            {label}
         </a>
     );
 }

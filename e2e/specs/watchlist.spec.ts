@@ -40,13 +40,20 @@ test.describe('watchlist (anonymous → signup merge)', () => {
     }) => {
         await addFromHome(page, ['AAPL', 'MSFT']);
         await expect(
-            page.getByRole('button', { name: '관심종목 열기, 2개' })
+            page.getByRole('button', {
+                name: koMessage(
+                    'features.watchlist.quick.openWithCount'
+                ).replace('{v0}', '2'),
+            })
         ).toBeVisible();
 
         await page.goto('/watchlist');
         await expect(page).toHaveURL(/\/watchlist$/);
         await expect(
-            page.getByRole('heading', { level: 1, name: '관심종목' })
+            page.getByRole('heading', {
+                level: 1,
+                name: koMessage('widgets.my-stocks.title'),
+            })
         ).toBeVisible();
 
         const list = page.getByRole('list', {
@@ -72,7 +79,7 @@ test.describe('watchlist (anonymous → signup merge)', () => {
         await expect(
             page.getByRole('heading', {
                 level: 1,
-                name: koMessage('app.portfolio.page.title'),
+                name: koMessage('widgets.my-stocks.title'),
             })
         ).toBeVisible();
         await expect(page.getByTestId('portfolio-signup-cta')).toBeVisible();

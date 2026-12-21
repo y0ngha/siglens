@@ -20,12 +20,13 @@ const WatchlistQuickSheet = dynamic(
 type OpenMode = 'closed' | 'popover' | 'sheet';
 
 /**
- * 헤더의 관심종목 상시 진입점(회원·비회원 공통). PC(`lg` 이상)는 버튼 아래 팝오버, 그 밖은
- * 바텀시트로 같은 미리보기(`WatchlistPreviewPanel`)를 연다. 어느 쪽으로 열지는 **누르는 순간의**
+ * 헤더의 "내 종목" 상시 진입점(회원·비회원 공통). PC(`lg` 이상)는 버튼 아래 팝오버, 그 밖은
+ * 바텀시트로 같은 미리보기(`WatchlistPreviewPanel`, 관심 | 최근 본)를 연다. 어느 쪽으로 열지는 **누르는 순간의**
  * 뷰포트로 정한다 — 렌더 시점에 미디어 쿼리를 읽지 않으므로 서버·클라 마크업이 같다.
  *
- * 폭: PC는 `관심 50`까지 들어가는 최소 폭을 미리 잡아 하이드레이션 뒤 개수가 붙어도 옆의
- * 검색창이 밀리지 않는다. 모바일 배지는 아이콘 위에 절대 배치라 폭이 변하지 않는다.
+ * 폭: PC(`xl` 이상)는 별과 글자(`내 종목`)가 들어가는 최소 폭(1440px ko 실측 88px = 5.5rem)을 잡는다. 개수 배지는
+ * 하이드레이션 뒤에 붙어 그만큼 버튼이 넓어지고, 남는 폭을 받는 검색창이 줄어든다. 모바일 배지는 아이콘 위에 절대
+ * 배치라 폭이 변하지 않는다.
  */
 export function WatchlistQuickButton() {
     const t = useTranslations('features.watchlist');
@@ -88,7 +89,7 @@ export function WatchlistQuickButton() {
                 aria-haspopup="dialog"
                 className={cn(
                     'relative inline-flex size-10 touch-manipulation items-center justify-center rounded-lg text-secondary-300 transition-colors hover:bg-secondary-800 hover:text-secondary-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none',
-                    'lg:w-auto lg:gap-1.5 lg:border lg:border-border-control lg:px-3 lg:text-sm lg:font-semibold xl:min-w-[4.75rem]',
+                    'lg:w-auto lg:gap-1.5 lg:border lg:border-border-control lg:px-3 lg:text-sm lg:font-semibold xl:min-w-[5.5rem]',
                     mode !== 'closed' &&
                         'bg-secondary-800 text-secondary-100 lg:border-primary-500'
                 )}
@@ -100,9 +101,9 @@ export function WatchlistQuickButton() {
                         count !== null && count > 0 && 'text-primary-400'
                     )}
                 />
-                {/* "관심" 글자는 `xl`부터 — `lg`~`xl` 구간의 헤더 한 줄은 내비·검색 아이콘·비회원 文A·◐
-                    버튼·CTA로 가득 차서(1024px에서 12px 넘쳤다) 글자 폭(약 32px)을 낼 수 없다. 접근
-                    이름은 `aria-label`이 늘 말한다. */}
+                {/* "내 종목" 글자는 `xl`부터 — `lg`~`xl` 구간의 헤더 한 줄은 검색창·내비·AI에게 묻기·비회원
+                    文A·◐ 버튼·CTA가 나눠 써서 글자 폭(약 46px)만큼 검색창이 더 눌린다. 접근 이름은
+                    `aria-label`이 늘 말한다. */}
                 <span aria-hidden="true" className="hidden xl:inline">
                     {t('quick.label')}
                 </span>

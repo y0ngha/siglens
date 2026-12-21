@@ -337,19 +337,22 @@ test.describe('SIGLENS AI agent chat', () => {
     // Task S3: the shared `Header`'s `AiNavLink` is a plain cross-origin `<a>`
     // (not a `LocaleLink`) pointing at the ai host — a plain HTML fetch of the
     // main host is enough to prove it is wired, no `ai.localhost` DNS needed.
-    // The logo lockup shows only "AI"; the product name is its accessible name.
-    test('메인 호스트 헤더에 ai 호스트로 나가는 SIGLENS AI 링크가 있다', async ({
+    // The main host header's AI entry is the outline
+    // "AI에게 묻기" button (the logo-side "AI" wordmark stays on the ai host only);
+    // its visible text is its accessible name.
+    test('메인 호스트 헤더에 ai 호스트로 나가는 "AI에게 묻기" 링크가 있다', async ({
         request,
     }) => {
         const res = await request.get(`${MAIN}/`);
         expect(res.status()).toBe(200);
         const html = await res.text();
-        const anchor = html.match(
-            new RegExp(`<a[^>]+href="${AI}[^"]*"[^>]*>`)
-        )?.[0];
-        expect(anchor).toBeDefined();
-        // ko 화면의 제품명은 `시그렌즈 AI`다(로고 락업의 이름도 로케일을 따른다).
-        expect(anchor).toContain('aria-label="시그렌즈 AI Beta"');
+        const header = html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? '';
+        expect(header).toMatch(
+            new RegExp(
+                `<a[^>]+href="${AI}/?"[^>]*>${koMessage('widgets.layout.HeaderNav.askAi')}</a>`
+            )
+        );
+        expect(header).not.toContain('aria-label="시그렌즈 AI Beta"');
         // The home hero's one-line AI teaser (ko `시그렌즈 AI`) also points at the ai host.
         expect(html).toMatch(
             new RegExp(

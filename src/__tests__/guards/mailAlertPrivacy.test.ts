@@ -91,7 +91,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec4Subscription: '- 알림 메일 신청 정보',
         sec4Deliveries: '- 알림 메일 발송 기록',
         sec2Screens:
-            '종목 화면, 공포 탐욕 화면, 신호별 종목 화면, 메일 설정 화면, 시그렌즈 AI 대화 중 하나',
+            '종목 화면, 공포 탐욕 화면, 신호별 종목 화면, 메일과 알림 화면, 시그렌즈 AI 대화 중 하나',
         sec2Verified: '인증 코드를 입력해 주소를 확인한 뒤에만 저장됩니다',
         sec2Member: '인증 코드 없이 계정의 이메일 주소로 저장됩니다',
         resend: '알림 메일의 경우 실린 종목명과 종목 코드, 신호 이름, 추세 판정의 변화, 종가, 시그렌즈 AI 분석의 지지선과 저항선, 진입 구간과 무효화 기준 가격, 공포 탐욕 점수와 구간, 구독자 식별자가 서명과 함께 담긴 설정 링크와 수신거부 링크',
@@ -111,7 +111,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         upstashKeyed: '이메일 주소의 해시를 키로 보관하는 인증 코드',
         cookieIntro: '알림 메일을 신청한 브라우저에는 다음 쿠키도 사용합니다',
         cookieContents: '서명된 구독자 식별자와 발급 시각만 담으며',
-        sec8: '알림 메일은 메일 하단의 수신거부 링크, 메일 앱의 수신거부 버튼, 메일 속 설정 링크, 또는 로그인 후 [메일 설정](/email-report) 화면의 알림에서 언제든 끌 수 있으며',
+        sec8: '알림 메일은 메일 하단의 수신거부 링크, 메일 앱의 수신거부 버튼, 메일 속 설정 링크, 또는 로그인 후 [메일과 알림](/email-report) 화면의 알림에서 언제든 끌 수 있으며',
         sec2MarketWrapTopic: '매일 아침 받는 미국 시장 마감 요약',
         sec2MarketWrapScreen:
             '2026년 12월 12일부터는 시장 일일 화면도 있습니다',
@@ -124,7 +124,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec4Subscription: '- Alert email subscription information',
         sec4Deliveries: '- Alert email delivery records',
         sec2Screens:
-            'one of the stock screen, the Fear & Greed screen, the signal stocks screen, the Email settings screen, or a SIGLENS AI conversation',
+            'one of the stock screen, the Fear & Greed screen, the signal stocks screen, the Mail & Alerts screen, or a SIGLENS AI conversation',
         sec2Verified:
             'stored only after the address is confirmed by entering a verification code',
         sec2Member:
@@ -147,7 +147,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         cookieIntro:
             'For browsers that subscribed to alert emails, the following cookie is also used',
         cookieContents: 'a signed subscriber identifier and its issue time',
-        sec8: 'Alert emails can be turned off at any time using the unsubscribe link at the bottom of the email, the unsubscribe button of the email app, the settings link in the email, or the Alerts section of the [Email settings](/email-report) screen after logging in',
+        sec8: 'Alert emails can be turned off at any time using the unsubscribe link at the bottom of the email, the unsubscribe button of the email app, the settings link in the email, or the Alerts section of the [Mail & Alerts](/email-report) screen after logging in',
         sec2MarketWrapTopic:
             'the US market close summary received each morning',
         sec2MarketWrapScreen:
@@ -160,7 +160,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec4Subscription: '- アラートメールの申し込み情報',
         sec4Deliveries: '- アラートメールの送信記録',
         sec2Screens:
-            '銘柄画面、恐怖強欲指数の画面、シグナル別銘柄の画面、メール設定画面、SIGLENS AIの会話のいずれか',
+            '銘柄画面、恐怖強欲指数の画面、シグナル別銘柄の画面、メールと通知画面、SIGLENS AIの会話のいずれか',
         sec2Verified:
             '認証コードを入力してアドレスを確認した後にのみ保存されます',
         sec2Member: '認証コードなしでアカウントのメールアドレスで保存されます',
@@ -182,7 +182,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         cookieIntro:
             'アラートメールを申し込んだブラウザでは、次のクッキーも使用します',
         cookieContents: '署名された購読者識別子と発行時刻のみを含み',
-        sec8: 'アラートメールは、メール下部の配信停止リンク、メールアプリの配信停止ボタン、メール内の設定リンク、またはログイン後の[メール設定](/email-report)画面のアラートからいつでも停止でき',
+        sec8: 'アラートメールは、メール下部の配信停止リンク、メールアプリの配信停止ボタン、メール内の設定リンク、またはログイン後の[メールと通知](/email-report)画面のアラートからいつでも停止でき',
         sec2MarketWrapTopic: '毎朝受け取る米国市場のクローズ要約',
         sec2MarketWrapScreen:
             '2026年12月12日からは市場デイリー画面も加わります',
@@ -194,7 +194,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         sec4Subscription: '- 提醒邮件订阅信息',
         sec4Deliveries: '- 提醒邮件发送记录',
         sec2Screens:
-            '股票页面、恐惧与贪婪页面、信号个股页面、邮件设置页面、SIGLENS AI对话之一',
+            '股票页面、恐惧与贪婪页面、信号个股页面、邮件与通知页面、SIGLENS AI对话之一',
         sec2Verified: '确认地址之后才会保存订阅',
         sec2Member: '将以账户的邮箱地址保存,无需验证码',
         resend: '提醒邮件会传输邮件中所含的股票名称和股票代码、信号名称、趋势判断的变化、收盘价、SIGLENS AI 分析的支撑位与阻力位、进场区间与失效标准的价格、恐惧与贪婪分数及区间,以及附带签名并含订阅者标识符的设置链接和退订链接',
@@ -213,7 +213,7 @@ const PHRASES: Record<Locale, LocalePhrases> = {
         upstashKeyed: '以邮箱地址哈希为键保存的验证码',
         cookieIntro: '申请了提醒邮件的浏览器还会使用以下Cookie',
         cookieContents: '经签名的订阅者标识符和签发时间',
-        sec8: '提醒邮件可随时通过邮件底部的退订链接、邮件应用的退订按钮、邮件中的设置链接,或登录后在[邮件设置](/email-report)页面的提醒中关闭',
+        sec8: '提醒邮件可随时通过邮件底部的退订链接、邮件应用的退订按钮、邮件中的设置链接,或登录后在[邮件与通知](/email-report)页面的提醒中关闭',
         sec2MarketWrapTopic: '每天早晨接收的美国市场收盘摘要',
         sec2MarketWrapScreen: '自2026年12月12日起还包括市场每日页面',
         resendMarketWrap: '含有市场收盘摘要的提醒邮件',

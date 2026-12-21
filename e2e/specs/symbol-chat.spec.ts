@@ -21,6 +21,8 @@ import { test, expect } from '../support/fixtures';
  * `support/askAi.ts`.
  */
 const SYMBOL = 'AAPL';
+// 헤더에도 같은 이름의 "AI에게 묻기"가 있어 떠 있는 링크는 표식으로 고른다.
+const FLOATING_LINK = '[data-ask-ai-fab]';
 const WIDE_VIEWPORT = { width: 1600, height: 900 };
 
 // 뉴스 탭의 떠 있는 버튼은 뉴스를 묻는다(`AskAiFab`의 탭별 질문).
@@ -33,8 +35,9 @@ test.describe('symbol page → SIGLENS AI floating link (default viewport)', () 
     }) => {
         await page.goto(`/${SYMBOL}/news`);
 
-        const link = page.getByRole('link', { name: /^AI에게 묻기/ });
+        const link = page.locator(FLOATING_LINK);
         await expect(link).toBeVisible();
+        await expect(link).toHaveAccessibleName(/^AI에게 묻기/);
         await expectAskAiDestination(link, {
             pathname: '/',
             questionFragment: KO_QUESTION,
@@ -46,8 +49,9 @@ test.describe('symbol page → SIGLENS AI floating link (default viewport)', () 
     }) => {
         await page.goto(`/en/${SYMBOL}/news`);
 
-        const link = page.getByRole('link', { name: /^Ask AI/ });
+        const link = page.locator(FLOATING_LINK);
         await expect(link).toBeVisible();
+        await expect(link).toHaveAccessibleName(/^Ask AI/);
         await expectAskAiDestination(link, {
             pathname: '/en',
             questionFragment: EN_QUESTION,
@@ -63,8 +67,9 @@ test.describe('symbol page → SIGLENS AI floating link (1600px, same label)', (
     }) => {
         await page.goto(`/${SYMBOL}/news`);
 
-        const link = page.getByRole('link', { name: /^AI에게 묻기/ });
+        const link = page.locator(FLOATING_LINK);
         await expect(link).toBeVisible();
+        await expect(link).toHaveAccessibleName(/^AI에게 묻기/);
         await expectAskAiDestination(link, {
             pathname: '/',
             questionFragment: KO_QUESTION,
@@ -76,8 +81,9 @@ test.describe('symbol page → SIGLENS AI floating link (1600px, same label)', (
     }) => {
         await page.goto(`/en/${SYMBOL}/news`);
 
-        const link = page.getByRole('link', { name: /^Ask AI/ });
+        const link = page.locator(FLOATING_LINK);
         await expect(link).toBeVisible();
+        await expect(link).toHaveAccessibleName(/^Ask AI/);
         await expectAskAiDestination(link, {
             pathname: '/en',
             questionFragment: EN_QUESTION,

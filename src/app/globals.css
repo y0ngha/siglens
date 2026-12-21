@@ -872,20 +872,21 @@ body:has([data-technical-facts='panel']) [data-technical-facts-page-slot] {
  * 아바타로 바뀐다 — 그 폭 차이만큼 검색 등 왼쪽 요소가 밀렸다(CLS). `<html data-auth-hint>`는
  * 첫 페인트 전에 인라인 스크립트가 힌트 쿠키로 찍는다(`AUTH_HINT_INIT_SCRIPT`).
  *
- * - 게스트: 文A·◐ 버튼(2 × 2.75rem) + 갭 + 로그인·회원가입 CTA. **언어마다 따로 잡는다**
+ * - 게스트(`lg` 이상): 文A·◐ 버튼(2 × 2.75rem) + 갭 + 로그인·회원가입 CTA. **언어마다 따로 잡는다**
  *   (`<html lang>`). 가장 긴 언어(ja) 하나로 모두 잡으면 짧은 언어에서 남는 폭이 文A 왼쪽에
  *   빈칸으로 보인다. 값은 1440px 실측 폭(2026-11-18, ko 236.7 / en 241.0 / ja 265.3 /
  *   zh 208.0px)을 0.25rem 단위로 올린 것이고, 언어가 맞지 않는 문서는 가장 넓은 ja 값을 쓴다.
  *   CTA 문구가 바뀌면 다시 잰다(`headerAuthSlotReservation.test.ts`가 문구를 고정한다).
- * - 회원 추정: 아바타·스켈레톤과 같은 2.5rem. 게스트 묶음은 처음부터 그리지 않는다 —
+ *   `lg` 미만에서는 게스트 묶음이 통째로 숨고(드로어가 같은 일을 한다) 예약도 걸지 않는다.
+ * - 회원 추정: 아바타·스켈레톤과 같은 2.5rem. **모든 폭에** 건다 — 아바타는 폰 헤더에도 서므로, 빈 게스트
+ *   자리에서 아바타로 바뀔 때 검색 버튼·내 종목이 밀리지 않게 한다. 게스트 묶음은 처음부터 그리지 않는다 —
  *   하이드레이션 뒤에도 힌트가 있으면 게스트 묶음 대신 스켈레톤이 나오므로 같은 화면이다.
- *   언어 규칙과 명시도가 같아 **맨 뒤에 둔다**.
+ *   언어 규칙과 명시도가 같아 **미디어 블록 뒤에 둔다**.
  *
  * **`min-width`만 쓴다.** `width`/`max-width`로 고정하면 예상보다 넓은 CTA(새 로케일, 큰
- * 글꼴 설정)가 잘린다. 모자라면 상자가 자라는 편이 잘리는 것보다 낫다. 아래 폭은 모바일
- * (CTA가 숨는 sm 미만)에는 걸지 않는다.
+ * 글꼴 설정)가 잘린다. 모자라면 상자가 자라는 편이 잘리는 것보다 낫다.
  */
-@media (width >= 40rem) {
+@media (width >= 64rem) {
     [data-header-auth-slot] {
         min-width: 16.75rem;
     }
@@ -906,21 +907,32 @@ body:has([data-technical-facts='panel']) [data-technical-facts-page-slot] {
         min-width: 13.25rem;
     }
 
-    :root[data-auth-hint='member'] [data-header-auth-slot] {
-        min-width: 2.5rem;
-    }
-
     /*
      * 로그인·회원가입 화면은 헤더에 로그인·회원가입 링크를 그리지 않는다(카드가 같은 일을 한다). 예약 폭을 남기면
      * 文A·◐ 왼쪽에 빈 띠가 생기므로 풀고, 남은 설정 버튼이 자기 폭을 정하게 한다. 페이지 `<main data-auth-page>`가
-     * 서버 HTML에 있어 첫 페인트부터 맞는다. 명시도가 위 규칙들보다 높다.
+     * 서버 HTML에 있어 첫 페인트부터 맞는다. 명시도가 위 규칙들과 아래 회원 규칙보다 높다.
      */
     :root:has(main[data-auth-page]) [data-header-auth-slot] {
         min-width: 0;
     }
 }
 
+:root[data-auth-hint='member'] [data-header-auth-slot] {
+    min-width: 2.5rem;
+}
+
 :root[data-auth-hint='member'] [data-header-guest-cta] {
+    display: none;
+}
+
+/*
+ * 홈에서는 헤더 검색을 숨긴다. 히어로 검색이 그 화면의 주인공이라 같은 입력이 두 개 서면 어느 쪽이 주 행동인지
+ * 흐려진다. 홈 히어로의 검색 래퍼가 `data-home-hero-search`를 달고, 헤더 검색 래퍼(`HeaderSearch`)가
+ * `data-header-search`를 단다. 둘 다 서버 HTML에 있어 ISR 셸에서도 첫 페인트부터 숨는다(클라이언트 경로 판정을
+ * 기다리지 않는다). 오른쪽 묶음은 자기 `ml-auto`로 오른쪽 끝에 남는다(`Header`). `:has()` 미지원 브라우저에서는
+ * 헤더 검색이 그대로 보인다(동작은 같다).
+ */
+body:has([data-home-hero-search]) [data-header-search] {
     display: none;
 }
 

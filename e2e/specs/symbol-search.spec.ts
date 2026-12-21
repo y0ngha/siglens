@@ -46,7 +46,8 @@ test.describe('symbol search', () => {
     test('Enter on the banner search navigates to the symbol page', async ({
         page,
     }) => {
-        await page.goto('/');
+        // 홈은 헤더 검색을 숨긴다(히어로 검색이 주인공) — 헤더 검색은 다른 화면에서 본다.
+        await page.goto('/methodology');
 
         const search = page
             .getByRole('banner')

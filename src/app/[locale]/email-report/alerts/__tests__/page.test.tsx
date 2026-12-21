@@ -53,12 +53,12 @@ beforeEach(() => {
     manageProps.value = null;
 });
 
-describe('메일 설정의 알림 페이지', () => {
+describe('메일과 알림의 알림 페이지', () => {
     it('메타데이터는 색인하지 않고 로케일별 canonical과 설명을 명시한다(AP-3)', async () => {
         const ko = await generateMetadata({ params: params('ko') });
         const en = await generateMetadata({ params: params('en') });
 
-        expect(ko.title).toBe('메일 설정');
+        expect(ko.title).toBe('메일과 알림');
         expect(ko.description).toEqual(expect.any(String));
         expect(ko.robots).toEqual({ index: false, follow: false });
         expect(ko.alternates?.canonical).toBe(
@@ -67,7 +67,7 @@ describe('메일 설정의 알림 페이지', () => {
         expect(en.alternates?.canonical).toBe(
             'https://siglens.io/en/email-report/alerts'
         );
-        expect(en.title).toBe('Email settings');
+        expect(en.title).toBe('Mail & Alerts');
     });
 
     it('설정 링크의 s·sig를 읽어 서버 로더에 넘긴다', async () => {
@@ -383,13 +383,13 @@ describe('메일 설정의 알림 페이지', () => {
         ).toBeInTheDocument();
     });
 
-    it('화면 이름은 "메일 설정"이고, 회원 화면과 같은 "알림" 구역(제목과 한 줄 안내)을 그린다', async () => {
+    it('화면 이름은 "메일과 알림"이고, 회원 화면과 같은 "알림" 구역(제목과 한 줄 안내)을 그린다', async () => {
         loadView.mockResolvedValue({ status: 'unidentified' });
 
         const { container } = await renderPage();
 
         expect(
-            screen.getByRole('heading', { level: 1, name: '메일 설정' })
+            screen.getByRole('heading', { level: 1, name: '메일과 알림' })
         ).toBeInTheDocument();
         const section = screen.getByRole('region', { name: '알림' });
         expect(section).toHaveTextContent(

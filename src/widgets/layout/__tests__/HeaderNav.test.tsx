@@ -24,190 +24,117 @@ vi.mock('@/shared/lib/cn', () => ({
             .join(' '),
 }));
 
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import React from 'react';
-import { RADAR_SITE_URL } from '@/shared/config/radar';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { HeaderNav } from '../HeaderNav';
-import { NAV_TREE } from '../utils/headerNavTree';
 
-/** 버티컬 1단 트리거(버튼)를 라벨로 집는다. */
-function trigger(label: string) {
-    return screen.getByRole('button', { name: new RegExp(label) });
+function linkByName(name: string): HTMLElement {
+    return screen.getByRole('link', { name });
 }
 
-/** 같은 라벨(`미국`/`한국`)이 버티컬마다 반복되므로 href로 특정한다. */
-function linkByHref(href: string): HTMLElement {
-    const found = screen
-        .getAllByRole('link')
-        .find(link => link.getAttribute('href') === href);
-    if (!found) throw new Error(`no nav link for ${href}`);
-    return found;
-}
-
+/**
+ * 헤더 내비는 드롭다운 없이 1단 링크 셋(시장, 신호 종목, 가이드)이다. 시장 구역 안의 이동은 시장 화면 위의 구역 줄이, 지역별 전역 앵커는 푸터 사이트맵이 맡는다.
+ */
 describe('HeaderNav', () => {
-    it('renders one dropdown trigger per vertical', () => {
-        render(<HeaderNav items={NAV_TREE} />);
+    it('그리는 링크는 시장, 신호 종목, 가이드 셋이고 이 순서다', () => {
+        render(<HeaderNav />);
 
-        for (const vertical of NAV_TREE) {
-            expect(trigger(koMessage(vertical.labelKey))).toBeInTheDocument();
-        }
+        expect(
+            screen
+                .getAllByRole('link')
+                .map(link => [link.textContent, link.getAttribute('href')])
+        ).toEqual([
+            [koMessage('widgets.layout.HeaderNav.market'), '/market'],
+            [koMessage('widgets.layout.HeaderNav.signals'), '/market#signals'],
+            [koMessage('widgets.layout.HeaderNav.guideLink'), '/guide'],
+        ]);
     });
 
-    it('keeps every region link in the DOM while the panel is closed', () => {
-        // 헤더는 전 페이지에 렌더되므로 신규 지역 페이지로 가는 사실상 유일한 전역
-        // 앵커다. 조건부 렌더로 감추면 크롤러가 그 링크를 영영 못 본다.
-        render(<HeaderNav items={NAV_TREE} />);
+    it('드롭다운 트리거(버튼)를 두지 않는다', () => {
+        render(<HeaderNav />);
 
-        expect(linkByHref('/market/kr')).toHaveTextContent('한국');
-        expect(linkByHref('/news/crypto')).toHaveTextContent(
-            koMessage('widgets.home.PopularTickers.crypto')
-        );
-        expect(linkByHref('/economy/kr')).toHaveTextContent('한국');
-    });
-
-    it('starts closed (aria-expanded=false) and hides the panel visually', () => {
-        render(<HeaderNav items={NAV_TREE} />);
-
-        const marketTrigger = trigger('시장 분석');
-        expect(marketTrigger).toHaveAttribute('aria-expanded', 'false');
-        const panelId = marketTrigger.getAttribute('aria-controls');
-        expect(panelId).toBeTruthy();
-        // `invisible`(visibility:hidden)이라 마크업에는 남고 탭 포커스에서는 빠진다.
-        expect(document.getElementById(panelId as string)).toHaveClass(
-            'invisible'
-        );
-    });
-
-    it('marks the vertical active when the current path is one of its regions', () => {
-        render(<HeaderNav items={NAV_TREE} />);
-
-        expect(trigger('시장 분석').className).toContain('border-primary-500');
-        expect(trigger('뉴스').className).not.toContain('border-primary-500');
-    });
-
-    it('sets aria-current only on the exact region link', () => {
-        render(<HeaderNav items={NAV_TREE} />);
-
-        const marketPanel = document.getElementById(
-            trigger('시장 분석').getAttribute('aria-controls') as string
-        ) as HTMLElement;
-        const usLink = within(marketPanel).getByRole('link', { name: '미국' });
-        const krLink = within(marketPanel).getByRole('link', { name: '한국' });
-
-        expect(usLink).toHaveAttribute('aria-current', 'page');
-        // `/market`은 `/market/kr`의 접두사다 — 접두사 매칭을 쓰면 한국 탭도 활성이 된다.
-        expect(krLink).not.toHaveAttribute('aria-current');
-    });
-
-    it('keeps the vertical active on a child route that is not in the tree', () => {
-        vi.mocked(usePathname).mockReturnValue('/news/general');
-
-        render(<HeaderNav items={NAV_TREE} />);
-
-        expect(trigger('뉴스').className).toContain('border-primary-500');
-    });
-
-    it('exposes the US news categories as second-level links', () => {
-        // 지역 허브를 한 번 더 거치지 않고 헤더에서 곧장 카테고리로 가는 것이
-        // 이 메뉴의 존재 이유다.
-        render(<HeaderNav items={NAV_TREE} />);
-
-        expect(linkByHref('/news/stock')).toHaveTextContent(
-            koMessage('widgets.home.PopularTickers.us')
-        );
+        expect(screen.queryAllByRole('button')).toHaveLength(0);
+        expect(document.querySelector('[aria-controls]')).toBeNull();
     });
 
     it('has a navigation landmark', () => {
-        render(<HeaderNav items={NAV_TREE} />);
+        render(<HeaderNav />);
 
         expect(
             screen.getByRole('navigation', { name: /주요 네비게이션/ })
         ).toBeInTheDocument();
     });
 
-    it('SIGLENS AI 진입점은 로고 락업이 맡는다 — 데스크톱 내비에는 없다', () => {
-        render(<HeaderNav items={NAV_TREE} />);
-        expect(
-            screen.queryByRole('link', { name: /SIGLENS AI|시그렌즈 AI/i })
-        ).toBeNull();
+    it.each([
+        '/market',
+        '/market/kr',
+        '/market/daily/us',
+        '/market/issues/some-slug',
+        '/market/expectations',
+        '/market/signals/golden-cross',
+        '/news',
+        '/news/stock',
+        '/economy/kr',
+        '/fear-greed/crypto',
+    ])('시장 구역(%s)에서는 시장이 켜진다', path => {
+        vi.mocked(usePathname).mockReturnValue(path);
+        render(<HeaderNav />);
+
+        const market = linkByName(koMessage('widgets.layout.HeaderNav.market'));
+        expect(market).toHaveAttribute('aria-current', 'page');
+        expect(market.className).toContain('border-primary-500');
     });
 
-    it('renders a direct chart guide link that is active under /guide', () => {
-        vi.mocked(usePathname).mockReturnValue('/guide/indicators/rsi');
-        render(<HeaderNav items={NAV_TREE} />);
+    it.each(['/', '/AAPL', '/guide', '/marketplace', '/newsletter'])(
+        '시장 구역 밖(%s)에서는 시장이 꺼진다',
+        path => {
+            vi.mocked(usePathname).mockReturnValue(path);
+            render(<HeaderNav />);
 
-        const link = linkByHref('/guide');
-        expect(link).toHaveTextContent('가이드');
+            expect(
+                linkByName(koMessage('widgets.layout.HeaderNav.market'))
+            ).not.toHaveAttribute('aria-current');
+        }
+    );
+
+    it('신호 종목은 같은 화면의 한 구역이라 /market에서도 켜지지 않는다', () => {
+        vi.mocked(usePathname).mockReturnValue('/market');
+        render(<HeaderNav />);
+
+        expect(
+            linkByName(koMessage('widgets.layout.HeaderNav.signals'))
+        ).not.toHaveAttribute('aria-current');
+    });
+
+    it('renders a direct guide link that is active under /guide', () => {
+        vi.mocked(usePathname).mockReturnValue('/guide/indicators/rsi');
+        render(<HeaderNav />);
+
+        const link = linkByName('가이드');
+        expect(link).toHaveAttribute('href', '/guide');
         expect(link).toHaveAttribute('aria-current', 'page');
     });
 
-    it('does not mark the chart guide link active elsewhere', () => {
+    it('does not mark the guide link active elsewhere', () => {
         vi.mocked(usePathname).mockReturnValue('/market');
-        render(<HeaderNav items={NAV_TREE} />);
+        render(<HeaderNav />);
 
-        expect(linkByHref('/guide')).not.toHaveAttribute('aria-current');
+        expect(linkByName('가이드')).not.toHaveAttribute('aria-current');
     });
 
-    it('places the 시황 menu right after 시장 분석 with the three content links', () => {
-        render(<HeaderNav items={NAV_TREE} />);
+    it('비-ko 로케일 경로에서도 접두사를 떼고 판정한다', () => {
+        vi.mocked(usePathname).mockReturnValue('/en/market/kr');
+        render(<HeaderNav />);
 
-        const labels = screen
-            .getAllByRole('button')
-            .map(b => b.textContent?.replace('▾', '').trim());
-        expect(labels.slice(0, 3)).toEqual([
-            '시장 분석',
-            '시황',
-            '공포 탐욕 지수',
-        ]);
-
-        const panel = document.getElementById(
-            trigger('시황').getAttribute('aria-controls') as string
-        ) as HTMLElement;
         expect(
-            within(panel)
-                .getAllByRole('link')
-                .map(l => [l.textContent, l.getAttribute('href')])
-        ).toEqual([
-            ['시황 글', '/market/daily'],
-            ['주요 이슈', '/market/issues'],
-            ['시장 기대', '/market/expectations'],
-            ['종목 레이더↗ (새 탭)', RADAR_SITE_URL],
-        ]);
+            linkByName(koMessage('widgets.layout.HeaderNav.market'))
+        ).toHaveAttribute('aria-current', 'page');
     });
 
-    it.each([
-        '/market/daily',
-        '/market/daily/kr/2026-12-11',
-        '/market/issues/some-slug',
-        '/market/expectations',
-    ])('activates 시황 and not 시장 분석 on %s', path => {
-        vi.mocked(usePathname).mockReturnValue(path);
-        render(<HeaderNav items={NAV_TREE} />);
-
-        expect(trigger('시황').className).toContain('border-primary-500');
-        expect(trigger('시장 분석').className).not.toContain(
-            'border-primary-500'
-        );
-    });
-
-    it('keeps 시장 분석 active on its own routes and 시황 inactive', () => {
-        vi.mocked(usePathname).mockReturnValue('/market/kr');
-        render(<HeaderNav items={NAV_TREE} />);
-
-        expect(trigger('시장 분석').className).toContain('border-primary-500');
-        expect(trigger('시황').className).not.toContain('border-primary-500');
-    });
-
-    it('marks only the matching content link current on a detail page', () => {
-        vi.mocked(usePathname).mockReturnValue('/market/issues/some-slug');
-        render(<HeaderNav items={NAV_TREE} />);
-
-        expect(linkByHref('/market/issues')).toHaveAttribute(
-            'aria-current',
-            'page'
-        );
-        expect(linkByHref('/market/daily')).not.toHaveAttribute('aria-current');
+    it('AI 진입점은 내비 밖(Header의 AI에게 묻기 버튼)이 맡는다', () => {
+        render(<HeaderNav />);
+        expect(screen.queryByRole('link', { name: /AI/ })).toBeNull();
     });
 });

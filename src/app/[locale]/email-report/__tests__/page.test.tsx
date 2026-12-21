@@ -78,22 +78,25 @@ describe('EmailReportPage', () => {
         const ko = await generateMetadata({ params: params('ko') });
         const en = await generateMetadata({ params: params('en') });
 
-        expect(ko.title).toBe('메일 설정');
+        expect(ko.title).toBe(koMessage('shared.seo.emailReport.title'));
         expect(ko.robots).toEqual({ index: false, follow: false });
         expect(ko.alternates?.canonical).toBe(
             'https://siglens.io/email-report'
         );
-        expect(en.title).toBe('Email settings');
+        expect(en.title).toBe('Mail & Alerts');
         expect(en.alternates?.canonical).toBe(
             'https://siglens.io/en/email-report'
         );
     });
 
-    it('화면 이름은 "메일 설정"이고 두 구역 "정기 리포트"와 "알림"을 제목으로 가진다', async () => {
+    it('화면 이름은 "메일과 알림"이고 두 구역 "정기 리포트"와 "알림"을 제목으로 가진다', async () => {
         render(await EmailReportPage({ params: params('ko') }));
 
         expect(
-            screen.getByRole('heading', { level: 1, name: '메일 설정' })
+            screen.getByRole('heading', {
+                level: 1,
+                name: koMessage('app.email-report.page.411c76'),
+            })
         ).toBeInTheDocument();
         expect(
             screen.getByRole('region', {

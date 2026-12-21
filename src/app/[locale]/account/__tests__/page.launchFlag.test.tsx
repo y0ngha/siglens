@@ -21,9 +21,6 @@ vi.mock('@/features/siglens-api-key-management/ui/DefaultModelForm', () => ({
 vi.mock('@/features/auth-logout/ui/LogoutButton', () => ({
     LogoutButton: () => null,
 }));
-vi.mock('@/features/email-report-settings/ui/EmailReportLinkCard', () => ({
-    EmailReportLinkCard: () => null,
-}));
 vi.mock('@/entities/siglens-api-key/actions/listSiglensApiKeysAction', () => ({
     listSiglensApiKeysAction: listKeys,
 }));

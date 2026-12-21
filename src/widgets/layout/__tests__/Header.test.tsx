@@ -1,6 +1,6 @@
 // 관심종목 ★는 React Query(`useWatchlist`)를 쓴다 — 이 테스트의 관심사가 아니라 비운다.
 vi.mock('@/features/watchlist/ui/WatchlistQuickButton', () => ({
-    WatchlistQuickButton: () => null,
+    WatchlistQuickButton: () => <div data-testid="my-stocks" />,
 }));
 
 vi.mock('next/link', () => ({
@@ -29,6 +29,15 @@ vi.mock('next/image', () => ({
             data-loading={props.loading as string | undefined}
         />
     ),
+}));
+vi.mock('next/navigation', async importOriginal => ({
+    ...(await importOriginal<typeof import('next/navigation')>()),
+    usePathname: () => '/market',
+}));
+// 비회원 드로어의 언어 줄(`PreferencesSection` → `useLocaleSwitch`)이 로케일 라우터를 쓴다.
+vi.mock('@/shared/i18n/navigation', () => ({
+    usePathname: () => '/',
+    useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 vi.mock('../HeaderNav', () => ({
     HeaderNav: () => <nav data-testid="header-nav" />,
@@ -153,33 +162,98 @@ describe('Header', () => {
         );
     });
 
-    describe('SIGLENS AI logo lockup', () => {
-        it('main host: the AI wordmark next to the logo links to the AI product; the logo goes home', () => {
+    /**
+     * 순서: 로고, 검색, 그리고 오른쪽 묶음(내비, AI에게 묻기, 내 종목, 계정, 햄버거). `ml-auto`는 오른쪽 묶음이 가진다 —
+     * 홈에서 검색을 통째로 숨겨도 묶음이 로고 쪽으로 무너지지 않는다.
+     */
+    it('검색이 로고 바로 뒤에 서고, 나머지는 ml-auto 오른쪽 묶음에 이 순서로 선다', () => {
+        render(<Header currentUser={null} />);
+
+        const search = screen.getByTestId('ticker-search');
+        const right = screen.getByTestId('header-nav').parentElement
+            ?.parentElement as HTMLElement;
+        expect(right).toHaveClass('ml-auto', 'shrink-0');
+        expect(right).not.toContainElement(search);
+        expect(search.parentElement).toBe(right.parentElement);
+        const order = [
+            screen.getByTestId('header-nav'),
+            screen.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderNav.askAi'),
+            }),
+            screen.getByTestId('my-stocks'),
+            screen.getByTestId('user-menu'),
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            }),
+        ];
+        for (const el of order) expect(right).toContainElement(el);
+        for (let i = 1; i < order.length; i += 1) {
+            expect(
+                order[i - 1].compareDocumentPosition(order[i]) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+        }
+    });
+
+    /**
+     * 메인 호스트의 로그인·회원가입은 지금 화면으로 돌아오는 `?next=`를 싣는다. 그래도 `Header`가 메인 호스트를 알아보는
+     * 신호(`authNext`가 없다)는 그대로라, 내 종목 버튼과 "AI에게 묻기"가 계속 선다.
+     */
+    it('main host: 드로어 로그인 링크에 지금 화면 경로가 붙어도 내 종목과 AI에게 묻기는 그대로 선다', () => {
+        render(<Header currentUser={null} />);
+
+        const loginLink = screen
+            .getAllByRole('link', { hidden: true })
+            .find(l =>
+                (l.getAttribute('data-href') ?? '').startsWith('/login')
+            );
+        expect(loginLink).toHaveAttribute('data-href', '/login?next=%2Fmarket');
+        expect(screen.getByTestId('my-stocks')).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderNav.askAi'),
+            })
+        ).toBeInTheDocument();
+    });
+
+    describe('AI 입구', () => {
+        it('main host: "AI에게 묻기" 테두리 버튼이 AI 첫 화면으로 가고, 로고 옆 AI 워드마크는 없다', () => {
             render(<Header currentUser={null} />);
-            const ai = screen.getByRole('link', { name: '시그렌즈 AI Beta' });
-            expect(ai).toHaveTextContent(/^AI Beta$/);
-            expect(ai).toHaveAttribute('href', `${AI_SITE_URL}/`);
-            expect(ai).not.toHaveAttribute('aria-current');
+            const ask = screen.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderNav.askAi'),
+            });
+            expect(ask).toHaveAttribute('href', `${AI_SITE_URL}/`);
+            expect(ask).toHaveClass('border', 'hidden', 'lg:inline-flex');
+            expect(ask).not.toHaveAttribute('aria-current');
+            expect(
+                screen.queryByRole('link', { name: '시그렌즈 AI Beta' })
+            ).toBeNull();
             const logo = screen.getByTitle('홈으로');
             expect(
                 logo.getAttribute('data-href') ?? logo.getAttribute('href')
             ).toBe('/');
             expect(logo).toHaveAttribute('aria-label', 'SIGLENS 홈');
-            // No duplicate entry in the desktop nav: the lockup is the entry point.
-            expect(
-                screen.getAllByRole('link', { name: '시그렌즈 AI Beta' })
-            ).toHaveLength(1);
         });
 
-        it('ai host: the AI wordmark is the current page and the logo goes back to siglens.io', () => {
+        it('ai host: the AI wordmark is the current page, the logo goes back to siglens.io, and no second AI button', () => {
             render(
                 <LocaleProvider locale="ko" hrefBase="https://siglens.io">
-                    <Header currentUser={null} />
+                    <Header
+                        currentUser={null}
+                        authNext="/api/auth/handoff?to=ai&next=%2F"
+                    />
                 </LocaleProvider>
             );
             expect(
                 screen.getByRole('link', { name: '시그렌즈 AI Beta' })
             ).toHaveAttribute('aria-current', 'page');
+            // 헤더 줄의 "AI에게 묻기"는 없다(드로어 바닥의 같은 항목은 포털이라 닫힌 동안 숨김 트리에 있다).
+            expect(
+                screen.queryByRole('link', {
+                    name: koMessage('widgets.layout.HeaderNav.askAi'),
+                })
+            ).toBeNull();
+            expect(screen.queryByTestId('my-stocks')).toBeNull();
             const logo = screen.getByTitle('홈으로');
             expect(
                 logo.getAttribute('data-href') ?? logo.getAttribute('href')

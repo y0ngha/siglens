@@ -2,10 +2,9 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { resolveLocale } from '@/shared/i18n/locales';
-import { LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { enterLocale } from '@/shared/lib/enterLocale';
 import { localeCanonical, localePageSocial } from '@/shared/lib/seoAlternates';
-import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { MyStocksHeader } from '@/widgets/my-stocks/MyStocksHeader';
 import { PortfolioMemberArea } from './_components/PortfolioMemberArea';
 import { PortfolioSkeleton } from './_components/PortfolioStates';
 
@@ -42,8 +41,8 @@ export async function generateMetadata({
 }
 
 /**
- * 보유종목 페이지. 머리말과 `/watchlist`로 가는 링크는 세션과 무관해 먼저 그리고, 세션 의존
- * 영역(`PortfolioMemberArea`)은 Suspense 안에서 채운다. 관심종목은 `/watchlist`가 따로 맡는다.
+ * 보유종목 페이지(내 종목의 보유 탭). 머리(제목·관심 | 보유 탭)는 세션과 무관해 먼저 그리고, 세션 의존
+ * 영역(`PortfolioMemberArea`)은 Suspense 안에서 채운다. 관심 탭은 `/watchlist`가 맡는다.
  */
 export default async function PortfolioPage({
     params,
@@ -56,24 +55,10 @@ export default async function PortfolioPage({
     return (
         <main className="min-h-[calc(100dvh-var(--header-h))] bg-secondary-950 px-4 py-12">
             <div className="mx-auto w-full max-w-5xl space-y-6">
-                <header className="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <h1 className="text-2xl font-semibold text-secondary-50">
-                            {t('page.title')}
-                        </h1>
-                        <p className="mt-1 text-sm text-secondary-400">
-                            {t('page.subtitle')}
-                        </p>
-                    </div>
-                    <Link
-                        href="/watchlist"
-                        prefetch={false}
-                        className={LINK_ACTION}
-                    >
-                        {t('page.toWatchlist')}{' '}
-                        <span aria-hidden="true">→</span>
-                    </Link>
-                </header>
+                <MyStocksHeader
+                    current="holdings"
+                    subtitle={t('page.subtitle')}
+                />
                 <Suspense fallback={<PortfolioSkeleton />}>
                     <PortfolioMemberArea locale={locale} />
                 </Suspense>

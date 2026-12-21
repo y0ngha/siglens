@@ -7,7 +7,7 @@ import { splitLocalePath } from './locales';
  * **로케일 접두사를 뗀** 현재 경로.
  *
  * `usePathname()`은 `/en/AAPL/news`를 그대로 준다. 반면 앱 안의 경로 상수·패턴은
- * 전부 접두사가 없다(`NAV_TREE`의 href, `notices.path_pattern`, 심볼 탭 href).
+ * 전부 접두사가 없다(헤더 내비 링크의 href, `notices.path_pattern`, 심볼 탭 href).
  * 그래서 **비교·매칭에 쓰는 경로는 반드시 이 훅으로 받아야 한다** — 아니면
  * 비-ko 사용자에게서 그 기능이 조용히 전부 꺼진다(활성 탭 표시, 경로 지정
  * 공지가 실제로 그랬다).

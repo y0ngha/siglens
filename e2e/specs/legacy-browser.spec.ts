@@ -57,8 +57,13 @@ test.describe('legacy browser without ES2022/ES2023 built-ins', () => {
             await expect(
                 page.getByRole('heading', { level: 1, name: heading })
             ).toBeVisible();
-            // 하이드레이션까지 끝나야 클라이언트 모듈이 모두 평가된다 — 헤더 검색이 입력을 받는지로 본다.
-            const search = page.getByRole('banner').getByRole('combobox', {
+            // 하이드레이션까지 끝나야 클라이언트 모듈이 모두 평가된다 — 검색이 입력을 받는지로 본다.
+            // 홈은 헤더 검색을 숨기고 히어로 검색(`#search`)을 쓴다.
+            const scope =
+                path === '/'
+                    ? page.locator('#search')
+                    : page.getByRole('banner');
+            const search = scope.getByRole('combobox', {
                 name: koMessage(
                     'features.ticker-search.TickerAutocomplete.30cf1e'
                 ),

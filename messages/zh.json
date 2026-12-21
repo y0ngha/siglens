@@ -102,9 +102,18 @@
             }
         },
         "email-report": {
+            "guest": {
+                "alertsHint": "如果您正在通过邮件接收通知，可以在通知设置中更改接收项目。",
+                "alertsLink": "打开通知设置",
+                "body": "在您选择的星期几和时间通过邮件接收您的持仓和自选股动态。您可以先查看邮件样本。",
+                "login": "登录",
+                "sample": "查看邮件样本",
+                "signup": "注册并接收",
+                "title": "定期报告仅发送给注册会员"
+            },
             "page": {
                 "190fd1": "报告包含的股票",
-                "411c76": "邮件设置",
+                "411c76": "邮件与通知",
                 "managePortfolio": "管理持仓",
                 "manageWatchlist": "管理自选股"
             },
@@ -124,7 +133,7 @@
                 "login": "登录以管理提醒",
                 "page": {
                     "description": "用于查看所接收的提醒并开启或关闭的设置页面。",
-                    "title": "邮件设置"
+                    "title": "邮件与通知"
                 },
                 "priceAlertAbove": "{symbol}的收盘价达到或高于 {level} 时，我们会通过邮件通知您。",
                 "priceAlertBasisEntry": "价位来自 {date} AI 分析的进场区间。",
@@ -437,9 +446,7 @@
                 "ac9263": "您尚未注册任何持仓",
                 "d103d5": "注册持仓后，您可以通过各股票的图示查看您的平均成本在最近价格范围内的位置。",
                 "06c7de": "管理持仓",
-                "title": "我的投资组合",
-                "subtitle": "注册持仓，查看您的平均买入价在近期价格范围内的位置。",
-                "toWatchlist": "查看自选股"
+                "subtitle": "注册持仓，查看您的平均买入价在近期价格范围内的位置。"
             }
         },
         "reset-password": {
@@ -589,9 +596,7 @@
         },
         "watchlist": {
             "page": {
-                "subtitle": "在一个地方查看您已添加的股票和最近查看的股票的实时报价。",
-                "title": "自选股",
-                "toPortfolio": "查看我的投资组合"
+                "subtitle": "在一个地方查看您已添加的股票和最近查看的股票的实时报价。"
             }
         }
     },
@@ -909,7 +914,7 @@
                 "intro": "仅汇总收盘后新出现的变化。",
                 "introMarketWrap": "汇总已收盘的美股行情。",
                 "introMarketWrapWithExpectation": "汇总已收盘美股的指数和市场预期。",
-                "manage": "提醒邮件设置",
+                "manage": "邮件与通知",
                 "marketCrypto": "加密货币",
                 "marketKr": "韩国",
                 "marketUs": "美国",
@@ -1189,11 +1194,6 @@
             }
         },
         "email-report-settings": {
-            "EmailReportLinkCard": {
-                "heading": "邮件设置",
-                "description": "定期报告的接收日期与时间以及提醒，都在邮件设置中调整。",
-                "link": "打开邮件设置"
-            },
             "EmailReportSettingsSection": {
                 "0c767c": "重试",
                 "4ba4b5": "无法加载定期报告设置。",
@@ -1247,12 +1247,12 @@
         },
         "email-report-unsubscribe": {
             "UnsubscribeConfirm": {
-                "036dda": "您可以随时在邮件设置中重新开启。",
+                "036dda": "您可以随时在邮件与通知中重新开启。",
                 "0fcf72": "退订",
                 "24cd06": "处理中…",
                 "24d0de": "退订失败。请稍后重试。",
                 "5b4a51": "退订链接无效。请重新点击邮件中的链接。",
-                "83a2ba": "打开邮件设置",
+                "83a2ba": "打开邮件与通知",
                 "c13cc8": "我们将停止发送定期报告",
                 "intro": "点击下方按钮后，将不再向您发送定期报告。"
             }
@@ -1485,7 +1485,6 @@
                 "resultsLabel": "搜索结果",
                 "searching": "搜索中",
                 "searchingEllipsis": "搜索中…",
-                "triggerLabel": "打开股票搜索",
                 "typeToSearch": "请输入搜索词"
             },
             "addMode": {
@@ -1556,13 +1555,13 @@
                 "tabRecent": "最近查看",
                 "tabWatchlist": "自选",
                 "tabsLabel": "列表分类",
-                "title": "自选股",
+                "title": "我的股票",
                 "viewAll": "查看所有自选股"
             },
             "quick": {
-                "label": "自选",
-                "open": "打开自选股",
-                "openWithCount": "打开自选股，{v0} 个"
+                "label": "我的股票",
+                "open": "打开我的股票",
+                "openWithCount": "打开我的股票，共 {v0} 个"
             },
             "common": {
                 "add": "添加股票",
@@ -1572,7 +1571,7 @@
         "email-report-sample": {
             "frameTitle": "定期报告示例预览",
             "note": "画面中的股票、数字和文字均为示例。实际邮件会包含你添加的持仓和自选股的最新分析。",
-            "settings": "已是会员？前往邮件设置",
+            "settings": "如果您已经是会员，可通过邮件与通知",
             "signup": "注册并接收",
             "subtitle": "注册后，我们会在你选定的日期和时间，把持仓和自选股的动态以这样的邮件发给你。",
             "title": "你会收到这样的邮件"
@@ -1640,14 +1639,14 @@
             "errExpired": "验证码已过期，请重新获取。",
             "errInvalid": "无法处理请求，请刷新后重试。",
             "errInvalidEmail": "请检查邮箱地址。",
-            "errLimit": "最多可订阅{max}项，请在邮件设置中整理。",
+            "errLimit": "接收项目最多可设置 {max} 个。请在邮件与通知中进行整理。",
             "errRateLimited": "请稍后再试。",
             "errTooMany": "错误次数过多，请重新获取验证码。",
             "errUnavailable": "目前无法订阅，请稍后再试。",
             "errWrongCode": "验证码不正确。",
             "known": "正在向{email}发送。",
             "loading": "加载中",
-            "manage": "邮件设置",
+            "manage": "邮件与通知",
             "marketCrypto": "加密货币",
             "marketKr": "韩国",
             "marketUs": "美国",
@@ -1683,7 +1682,7 @@
             "panelSendTo": "每个市场向{email}发送一封邮件。",
             "panelIntroSignals": "趋势或主要信号发生变化时，我们会在收盘后通过邮件通知您。",
             "panelIntroFearGreed": "恐惧与贪婪指数进入极端区间时，我们会在收盘后通过邮件通知您。",
-            "settingsLink": "邮件设置",
+            "settingsLink": "邮件与通知",
             "turnedOn": "已开启提醒",
             "turnedOff": "已关闭提醒",
             "linkOffOnly": "邮件中的链接只能关闭提醒。如需重新开启，请在股票页面开启提醒。",
@@ -1927,16 +1926,16 @@
             "nav": {
                 "all": "全部",
                 "content": {
-                    "daily": "每日行情",
+                    "daily": "市场行情",
                     "expectations": "市场预期",
                     "issues": "重点议题",
                     "radar": "个股雷达"
                 },
                 "full": {
                     "briefing": {
-                        "daily": "每日行情简报",
+                        "daily": "市场行情",
                         "expectations": "市场预期",
-                        "issues": "市场重点议题"
+                        "issues": "重大议题"
                     },
                     "economy": {
                         "kr": "韩国经济",
@@ -1948,8 +1947,8 @@
                         "crypto": "加密货币恐惧与贪婪指数"
                     },
                     "market": {
-                        "kr": "韩国市场分析",
-                        "us": "美国市场分析"
+                        "kr": "韩国市场",
+                        "us": "美国市场"
                     },
                     "news": {
                         "crypto": "加密货币新闻",
@@ -2350,7 +2349,7 @@
             },
             "emailReport": {
                 "description": "设置接收持仓和自选股定期报告的日期与时间，以及股票提醒的页面",
-                "title": "邮件设置"
+                "title": "邮件与通知"
             },
             "faq": {
                 "newsArticleHeadlineCrypto": "{v0}最新加密货币新闻AI摘要",
@@ -2466,7 +2465,7 @@
             "oauthConsentTitle": "社交登录注册同意",
             "portfolio": {
                 "description": "个性化页面，根据您的平均买入价，查看您在 SIGLENS 中注册的持仓在近期价格范围内的位置。",
-                "title": "我的投资组合"
+                "title": "持仓"
             },
             "position": {
                 "breadcrumb": "我的持仓",
@@ -6542,7 +6541,7 @@
                 "developersLink": "开发者 API",
                 "guideLink": "指南",
                 "radarLink": "个股雷达",
-                "symbolsLink": "热门标的"
+                "symbolsLink": "热门股票"
             },
             "Header": {
                 "1ebe53": "SIGLENS 标志",
@@ -6553,28 +6552,26 @@
                 "076925": "菜单",
                 "195da6": "打开菜单",
                 "923b26": "关闭菜单",
-                "d28d27": "关闭菜单面板",
-                "guideLink": "指南"
+                "d28d27": "关闭菜单面板"
             },
             "HeaderNav": {
                 "5281d7": "主导航",
-                "guideLink": "指南"
-            },
-            "HeaderNavMenu": {
-                "newTab": "(在新标签页打开)",
-                "shortcutLabel": "{v0} 快捷入口"
+                "askAi": "向AI提问",
+                "guideLink": "指南",
+                "market": "市场",
+                "myStocks": "我的股票",
+                "signals": "信号股"
             },
             "HeaderUserMenu": {
                 "3a7424": "头像图片",
-                "411c76": "邮件设置",
+                "411c76": "邮件与通知",
                 "622fae": "账户设置",
                 "b9a45e": "用户菜单",
                 "ce5200": "加载中",
                 "ce7156": "认证",
                 "e225a6": "登录",
                 "ecb4cc": "注册",
-                "menuLabel": "用户菜单（{v0}）",
-                "myPortfolio": "我的投资组合"
+                "menuLabel": "用户菜单（{v0}）"
             },
             "githubRepoAria": "{v0} GitHub 仓库（在新标签页中打开）",
             "xAccountAria": "{v0} X (Twitter) 账户（在新标签页中打开）",
@@ -6771,6 +6768,12 @@
                 "d107e1": "最新市场新闻",
                 "pollFailed": "无法加载最新新闻，请稍后刷新页面。"
             }
+        },
+        "my-stocks": {
+            "tabHoldings": "持仓",
+            "tabWatchlist": "自选",
+            "tabsLabel": "我的股票分类",
+            "title": "我的股票"
         },
         "news": {
             "AnalystActions": {
@@ -7352,7 +7355,7 @@
                 "exists": "已有相同的提醒。",
                 "expired": "此提醒已无法创建，请再问一次。",
                 "lastClose": "{date}收盘价 {price}",
-                "limit": "价格提醒最多可创建{max}个。请在邮件设置中删除部分提醒。",
+                "limit": "价格提醒最多可创建 {max} 个。请在邮件与通知中进行整理。",
                 "rule": "我们每天查看收盘价，符合条件时会在次日韩国时间上午{from}点至{to}点之间发邮件。只提醒一次，查看到{expiresOn}的收盘价为止。",
                 "ruleDays": "我们每天查看收盘价，符合条件时会在次日韩国时间上午{from}点至{to}点之间发邮件。只提醒一次，从创建当天起查看{days}天内的收盘价。",
                 "ruleDaysKr": "我们每天查看收盘价，符合条件时会在当天韩国时间{from}点至{to}点之间发邮件。只提醒一次，从创建当天起查看{days}天内的收盘价。",

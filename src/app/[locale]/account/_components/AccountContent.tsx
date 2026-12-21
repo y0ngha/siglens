@@ -7,7 +7,6 @@ import { listSiglensApiKeysAction } from '@/entities/siglens-api-key/actions/lis
 import { ACCOUNT_API_KEYS_SECTION_ID } from '@/features/api-key-management/lib/apiKeysSection';
 import { ApiKeySection } from '@/features/api-key-management/ui/ApiKeySection';
 import { LogoutButton } from '@/features/auth-logout/ui/LogoutButton';
-import { EmailReportLinkCard } from '@/features/email-report-settings/ui/EmailReportLinkCard';
 import {
     buildApiModelOptionGroups,
     listApiKeyProviderLabels,
@@ -106,7 +105,7 @@ export interface AccountContentProps {
 }
 
 /**
- * `/account` 회원 본문 — 프로필·메일 리포트 링크·AI 모델 API 키·시그렌즈 API·로그아웃·탈퇴 영역.
+ * `/account` 회원 본문 — 프로필·AI 모델 API 키·시그렌즈 API·로그아웃·탈퇴 영역.
  * 쿠키로 세션을 읽으므로 페이지의 Suspense 안에서 그려 머리말이 먼저 스트리밍되게 한다.
  * 세션과 키 데이터는 한 번에 병렬로 읽는다 — 키 액션들은 비회원이면 DB를 읽지 않고 빈 값을
  * 돌려주므로 세션 확인을 기다렸다 시작할 이유가 없다. 공개 API 출시 전에는 "시그렌즈 API"
@@ -129,7 +128,7 @@ export async function AccountContent({ locale }: AccountContentProps) {
         <>
             <ProfileSection user={user} />
 
-            <EmailReportLinkCard />
+            {/* 메일 설정 카드는 두지 않는다 — 아바타 메뉴의 "메일과 알림"이 같은 화면으로 가는 같은 길이다. */}
 
             <section
                 id={ACCOUNT_API_KEYS_SECTION_ID}

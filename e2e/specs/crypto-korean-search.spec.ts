@@ -40,10 +40,11 @@ test.describe('crypto Korean-name search', () => {
     }) => {
         await page.goto('/');
 
-        // Use the banner (header) combobox — scoped to role="banner" to avoid
-        // the strict-mode violation from the duplicate hero-panel combobox.
+        // Use the hero combobox (`#search`) — the home page hides the header search
+        // with CSS (the hero search is the page's main action), and scoping avoids
+        // the strict-mode violation from the duplicate combobox in the DOM.
         const search = page
-            .getByRole('banner')
+            .locator('#search')
             .getByRole('combobox', { name: TICKER_COMBOBOX_NAME });
 
         await search.fill('비트코');
@@ -71,10 +72,10 @@ test.describe('crypto Korean-name search', () => {
     }) => {
         await page.goto('/');
 
-        // Use the banner (header) combobox — same selector as the badge test above.
+        // Use the hero combobox — same selector as the badge test above.
         // Both route to the symbol page via router.push when a result is selected.
         const search = page
-            .getByRole('banner')
+            .locator('#search')
             .getByRole('combobox', { name: TICKER_COMBOBOX_NAME });
 
         await search.fill('비트코');
