@@ -4831,9 +4831,10 @@
             },
             "conclusion": {
                 "refreshed": "たった今分析を更新しました",
-                "refreshing": "最新の分析を取得中です",
+                "refreshing": "新しく分析中です。今は前回の分析です",
                 "sinceLastTitle": "前回の分析（{date}）以降の変更点",
                 "stripEmpty": "まだこの銘柄のAI分析はありません",
+                "stripRefreshing": "前回の分析です。再分析中",
                 "title": "ひと目で確認",
                 "resistance": "レジスタンスライン",
                 "support": "サポートライン",

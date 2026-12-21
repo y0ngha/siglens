@@ -4831,9 +4831,10 @@
             },
             "conclusion": {
                 "refreshed": "Just re-analyzed",
-                "refreshing": "Fetching the latest analysis",
+                "refreshing": "New analysis running. Showing the last one.",
                 "sinceLastTitle": "Changes since last analysis ({date})",
                 "stripEmpty": "No AI analysis for this stock yet",
+                "stripRefreshing": "Last analysis. Updating",
                 "title": "At a glance",
                 "resistance": "Resistance",
                 "support": "Support",

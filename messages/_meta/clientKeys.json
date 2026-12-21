@@ -1119,6 +1119,7 @@
                 "widgets.analysis.conclusion.resistance",
                 "widgets.analysis.conclusion.sinceLastTitle",
                 "widgets.analysis.conclusion.stripEmpty",
+                "widgets.analysis.conclusion.stripRefreshing",
                 "widgets.analysis.conclusion.support",
                 "widgets.analysis.conclusion.title",
                 "widgets.analysis.conclusion.trendHeadline",
