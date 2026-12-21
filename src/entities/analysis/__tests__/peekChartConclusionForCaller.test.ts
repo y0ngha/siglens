@@ -245,6 +245,35 @@ describe('peekChartConclusionForCaller', () => {
         expect(peek?.trend).toBeNull();
     });
 
+    it('캐시 항목의 추세가 세 값(강세·약세·보합) 밖의 문자열이면 그대로 넘기지 않고 null이다', async () => {
+        mockPeek.mockResolvedValue(hit({ trend: 'sideways' }));
+
+        const peek = await peekChartConclusionForCaller(VALID);
+
+        expect(peek).toEqual({ trend: null, support: 95, resistance: 105 });
+    });
+
+    it('미스는 오류 로그 없이 null이다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        mockPeek.mockResolvedValue(null);
+
+        const peek = await peekChartConclusionForCaller(VALID);
+
+        const calls = error.mock.calls.length;
+        error.mockRestore();
+        expect(peek).toBeNull();
+        expect(calls).toBe(0);
+    });
+
+    it('상한 길이(16자) 심볼은 읽는다', async () => {
+        mockPeek.mockResolvedValue(null);
+        const symbol = 'A'.repeat(16);
+
+        await peekChartConclusionForCaller({ ...VALID, symbol });
+
+        expect(mockPeek.mock.calls.map(call => call[0])).toEqual([symbol]);
+    });
+
     it.each([
         ['심볼이 문자열이 아니다', { ...VALID, symbol: null }],
         ['심볼이 너무 길다', { ...VALID, symbol: 'A'.repeat(17) }],

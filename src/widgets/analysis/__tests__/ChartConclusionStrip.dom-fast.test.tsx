@@ -158,6 +158,37 @@ describe('ChartConclusionStrip', () => {
         );
     });
 
+    /** 자리표시 막대(깜빡이는 빈 칸)의 수. */
+    function skeletonCount(container: HTMLElement): number {
+        return strip(container).querySelectorAll('.animate-pulse').length;
+    }
+
+    it.each([
+        ['pending', 2, { status: 'pending' }],
+        ['ready', 0, { status: 'ready', peek: peek() }],
+        ['none', 0, { status: 'none' }],
+    ] as const)(
+        '자리표시 막대는 대기 중에만 그린다(%s: %i개)',
+        (_status, count, state) => {
+            peekState.mockReturnValue(state);
+            const { container } = renderStrip();
+            expect(skeletonCount(container)).toBe(count);
+        }
+    );
+
+    it.each([
+        ['pending', { status: 'pending' }],
+        ['ready', { status: 'ready', peek: peek() }],
+    ] as const)('%s 상태에는 "없음" 문구를 그리지 않는다', (_status, state) => {
+        peekState.mockReturnValue(state);
+        renderStrip();
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.conclusionStrip.none')
+            )
+        ).toBeNull();
+    });
+
     it('캐시가 없으면 없다고 말하고 같은 링크를 둔다', () => {
         peekState.mockReturnValue({ status: 'none' });
         renderStrip('MSFT');
