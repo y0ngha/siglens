@@ -155,15 +155,15 @@ interface EmptyStateIntroProps {
  * Top of the first screen of a new conversation, and of the landing page
  * crawlers index. It carries the siglens identity the rest of the chat is quiet
  * about: the logo tile, the mono `SIGLENS AI` eyebrow with the Beta tag, the
- * two-tone headline the main site's hero uses, and a faint chart grid behind
- * it. Then what the assistant can reach. Guests get one quiet line on what
+ * two-tone headline the main site's hero uses (the chart grid behind it is
+ * `EmptyState`'s). Then what the assistant can reach. Guests get one quiet line on what
  * signing in adds (no daily question limit, saved conversations — the same
  * words as the signup benefits) instead of a login wall.
  *
  * `EmptyState` puts it above the cards; the composer stays at the bottom,
  * where it also sits once the conversation starts.
  */
-export function EmptyStateIntro({ signedIn, loginHref }: EmptyStateIntroProps) {
+function EmptyStateIntro({ signedIn, loginHref }: EmptyStateIntroProps) {
     const t = useTranslations('widgets.agent-chat');
     const locale = useResolvedLocale();
     const capabilities: readonly CapabilityItem[] = [
@@ -244,7 +244,7 @@ interface EmptyStateCardsProps {
  * composer's image picker instead. Members' AI suggestions replace them when
  * there are any.
  */
-export function EmptyStateCards({
+function EmptyStateCards({
     localePrefix,
     onPick,
     onAttachImage,
