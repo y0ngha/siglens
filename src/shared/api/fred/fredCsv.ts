@@ -61,6 +61,17 @@ export function parseFredCsv(
         (row): row is FredObservation => row !== null
     );
     if (observations.length !== parsed.length) return externalFail('parse');
+    return seriesFromObservations(id, observations);
+}
+
+/**
+ * 오래된 순 관측 → 시리즈. 값이 있는 관측이 하나도 없으면 `empty`다. CSV와 키 API(`fredApi.ts`)가 같은 모양을 내도록
+ * 둘 다 이 함수로 끝낸다.
+ */
+export function seriesFromObservations(
+    id: string,
+    observations: readonly FredObservation[]
+): ExternalResult<FredSeries> {
     const latest = observations
         .toReversed()
         .find(observation => observation.value !== null);
@@ -74,14 +85,20 @@ export function parseFredCsv(
     });
 }
 
-/** `from`(`YYYY-MM-DD`) 이후 관측. */
-export async function fetchFredSeries(
+/** 요청에 넣을 시리즈 ID·시작일이 형식에 맞는가. 맞지 않으면 요청하지 않고 `parse`로 끝낸다. */
+export function isFredRequestValid(id: string, from: string): boolean {
+    return SERIES_ID_PATTERN.test(id) && ISO_DATE_PATTERN.test(from);
+}
+
+/**
+ * `from`(`YYYY-MM-DD`) 이후 관측을 키 없는 그래프 내려받기(`fredgraph.csv`)로 받는다. 서버 IP에서는 403으로 막힐 수
+ * 있어 키가 있으면 호출부(`fredClient.ts`)가 키 API를 먼저 쓴다.
+ */
+export async function fetchFredCsvSeries(
     id: string,
     from: string
 ): Promise<ExternalResult<FredSeries>> {
-    if (!SERIES_ID_PATTERN.test(id) || !ISO_DATE_PATTERN.test(from)) {
-        return externalFail('parse');
-    }
+    if (!isFredRequestValid(id, from)) return externalFail('parse');
     const csv = await fetchExternalText({
         service: OFFLINE_BUILD_SERVICE.FRED,
         url: `${FRED_CSV_URL}?id=${id}&cosd=${from}`,

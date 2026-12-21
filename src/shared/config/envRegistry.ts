@@ -315,6 +315,13 @@ export const ENV_REGISTRY = [
         note: 'Bank of Korea ECOS key; unset skips Korean treasury yields in the KR close article with zero requests.',
     },
     {
+        name: 'FRED_API_KEY',
+        requirement: 'optional',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'FRED API key (32 lowercase alphanumerics) for market expectations and the US close article; unset or malformed falls back to keyless fredgraph.csv, which server IPs may get 403 on.',
+    },
+    {
         name: 'DATABASE_PREPARE',
         requirement: 'override',
         sources: ['ssm'],

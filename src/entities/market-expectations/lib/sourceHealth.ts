@@ -1,10 +1,52 @@
 import { groupOfSource } from '@/entities/market-expectations/lib/sourceGroup';
-import type {
-    ExpectationSourceGroup,
-    MarketExpectation,
-    SourceStatus,
+import {
+    EXPECTATION_SOURCE_GROUPS,
+    type ExpectationSourceGroup,
+    type MarketExpectation,
+    type SourceStatus,
 } from '@/entities/market-expectations/model';
+import { FRED_SERIES } from '@/shared/config/marketExpectations';
 import { MS_PER_HOUR } from '@/shared/config/time';
+
+/**
+ * 건강을 재는 단위의 이름. 대부분은 수집 단위(`zq`) 그대로고, 부분마다 재는 단위는 `fred:T10YIE`처럼 부분을 붙인다.
+ * Redis 키(`mx:health:v1:<이름>`)와 알림의 `staleSources` 목록이 이 이름을 쓴다.
+ */
+export type HealthUnitKey =
+    | ExpectationSourceGroup
+    | `${ExpectationSourceGroup}:${string}`;
+
+/**
+ * 부분마다 건강을 따로 재는 수집 단위와 그 부분. FRED는 시리즈가 따로 받아지고 따로 사본에 남으므로, 한 시리즈가 막힌
+ * 동안 나머지가 정상이어도 단위 전체를 실패로 세면 알림이 "FRED 몇십 시간째"로 부풀고 어느 시리즈인지 알 수 없다.
+ */
+const HEALTH_PARTS: Readonly<
+    Partial<Record<ExpectationSourceGroup, readonly string[]>>
+> = {
+    fred: FRED_SERIES.map(config => config.id),
+};
+
+/** 수집 단위 하나가 건강을 재는 이름들. 부분이 없으면 단위 이름 하나다. */
+export function healthUnitsOf(group: ExpectationSourceGroup): HealthUnitKey[] {
+    const parts = HEALTH_PARTS[group];
+    return parts === undefined
+        ? [group]
+        : parts.map((part): HealthUnitKey => `${group}:${part}`);
+}
+
+/** 건강 단위 이름 → 수집 단위와 부분. 알 수 없는 이름이면 `null`. */
+function splitUnit(
+    key: HealthUnitKey
+): { group: ExpectationSourceGroup; part: string | null } | null {
+    const group = EXPECTATION_SOURCE_GROUPS.find(
+        candidate => key === candidate || key.startsWith(`${candidate}:`)
+    );
+    if (group === undefined) return null;
+    return {
+        group,
+        part: key === group ? null : key.slice(group.length + 1),
+    };
+}
 
 /** 한 수집 단위의 건강 상태. Redis에 JSON으로 둔다. */
 export interface SourceHealthState {
@@ -50,26 +92,38 @@ export function nextHealth(
 
 export interface StaleSource {
     readonly group: ExpectationSourceGroup;
+    /** 부분마다 재는 단위에서 낡은 부분(`T10YIE`). 단위 전체면 없다. */
+    readonly part?: string;
     /** 마지막 정상(없으면 실패 시작)에서 지난 시간. */
     readonly hours: number;
 }
+
+/** 낡은 소스 → 건강 단위 이름(`fred:T10YIE`, `zq`). 로그와 결과 기록에 쓴다. */
+export const staleSourceKey = (source: StaleSource): HealthUnitKey =>
+    source.part === undefined ? source.group : `${source.group}:${source.part}`;
 
 /**
  * 알려야 할 소스. 지금 실패 중이고, 마지막 정상(한 번도 없으면 실패가 시작된 때)에서 기준 시간을 넘긴 것만이다 —
  * 정상 tick 한 번이면 지난 실패는 잊는다.
  */
 export function staleSources(
-    states: ReadonlyMap<ExpectationSourceGroup, SourceHealthState>,
+    states: ReadonlyMap<HealthUnitKey, SourceHealthState>,
     now: Date
 ): StaleSource[] {
-    return [...states].flatMap(([group, state]): StaleSource[] => {
+    return [...states].flatMap(([key, state]): StaleSource[] => {
+        const unit = splitUnit(key);
         const reference =
             state.failingSince === null
                 ? null
                 : (state.lastOkAt ?? state.failingSince);
-        if (reference === null) return [];
+        if (unit === null || reference === null) return [];
         const hours = (now.getTime() - Date.parse(reference)) / MS_PER_HOUR;
-        return hours > ALERT_AFTER_HOURS[group] ? [{ group, hours }] : [];
+        if (hours <= ALERT_AFTER_HOURS[unit.group]) return [];
+        return [
+            unit.part === null
+                ? { group: unit.group, hours }
+                : { group: unit.group, part: unit.part, hours },
+        ];
     });
 }
 
@@ -107,4 +161,38 @@ export function okByGroup(
         );
         return map;
     }, new Map<ExpectationSourceGroup, boolean>());
+}
+
+/**
+ * 수집 결과 목록 → 건강 단위별 성공 여부. 부분이 없는 단위는 `okByGroup`과 같다. 부분마다 재는 단위는 상태가
+ * `failedParts`를 실으면 그 부분만 실패고 나머지는 정상이며, 싣지 않으면 단위 전체의 결과를 모든 부분에 쓴다.
+ */
+export function okByUnit(
+    statuses: readonly SourceStatus[],
+    items: readonly MarketExpectation[]
+): Map<HealthUnitKey, boolean> {
+    const failedParts = new Map(
+        statuses.flatMap(status =>
+            status.failedParts === undefined
+                ? []
+                : [[status.group, new Set(status.failedParts)] as const]
+        )
+    );
+    const byGroup = okByGroup(statuses, items);
+    return new Map(
+        [...byGroup].flatMap(([group, groupOk]) => {
+            const failed = failedParts.get(group);
+            return healthUnitsOf(group).map((key): [HealthUnitKey, boolean] => {
+                const part = key === group ? null : splitUnit(key)?.part;
+                if (
+                    part === null ||
+                    part === undefined ||
+                    failed === undefined
+                ) {
+                    return [key, groupOk];
+                }
+                return [key, !failed.has(part)];
+            });
+        })
+    );
 }

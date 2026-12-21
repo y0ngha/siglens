@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
     EMPTY_HEALTH,
+    healthUnitsOf,
     nextHealth,
     okByGroup,
+    okByUnit,
+    staleSourceKey,
     staleSources,
+    type HealthUnitKey,
     type SourceHealthState,
 } from '@/entities/market-expectations/lib/sourceHealth';
-import type {
-    ExpectationSourceGroup,
-    MarketExpectation,
-} from '@/entities/market-expectations/model';
+import type { MarketExpectation } from '@/entities/market-expectations/model';
+import { FRED_SERIES } from '@/shared/config/marketExpectations';
 
 const NOW = new Date('2026-12-11T12:00:00Z');
 const hoursAgo = (hours: number): string =>
@@ -32,9 +34,12 @@ const fredItem: MarketExpectation = {
     primary: false,
 };
 
-const states = (
-    entries: readonly [ExpectationSourceGroup, SourceHealthState][]
-) => new Map(entries);
+const states = (entries: readonly [HealthUnitKey, SourceHealthState][]) =>
+    new Map(entries);
+
+const FRED_UNITS = FRED_SERIES.map(
+    (config): HealthUnitKey => `fred:${config.id}`
+);
 
 describe('nextHealth', () => {
     it('성공은 마지막 정상을 갱신하고 실패 구간을 닫는다', () => {
@@ -134,6 +139,22 @@ describe('staleSources', () => {
         expect(at(26.5)).toEqual(['zq']);
     });
 
+    it('부분 단위는 부분 이름을 싣고 그 부분의 시간만 센다', () => {
+        const result = staleSources(
+            states([
+                [
+                    'fred:T10YIE',
+                    { lastOkAt: hoursAgo(30), failingSince: hoursAgo(29) },
+                ],
+                ['fred:EFFR', { lastOkAt: hoursAgo(1), failingSince: null }],
+            ]),
+            NOW
+        );
+
+        expect(result).toEqual([{ group: 'fred', part: 'T10YIE', hours: 30 }]);
+        expect(result.map(staleSourceKey)).toEqual(['fred:T10YIE']);
+    });
+
     it('한 번도 정상이 없었으면 실패 시작에서부터 센다', () => {
         const result = staleSources(
             states([
@@ -201,5 +222,54 @@ describe('okByGroup', () => {
             kalshi: true,
             polymarket: true,
         });
+    });
+});
+
+describe('healthUnitsOf', () => {
+    it('FRED는 시리즈마다, 나머지는 단위 하나로 잰다', () => {
+        expect(healthUnitsOf('fred')).toEqual(FRED_UNITS);
+        expect(healthUnitsOf('zq')).toEqual(['zq']);
+    });
+});
+
+describe('okByUnit', () => {
+    it('빠진 시리즈만 실패고 나머지 FRED 시리즈는 정상이다', () => {
+        const result = okByUnit(
+            [
+                {
+                    group: 'fred',
+                    ok: false,
+                    detail: 'T10YIE:http:403',
+                    failedParts: ['T10YIE'],
+                },
+                { group: 'kalshi', ok: true, detail: null },
+            ],
+            [fredItem]
+        );
+
+        expect(Object.fromEntries(result)).toEqual({
+            ...Object.fromEntries(
+                FRED_UNITS.map(unit => [unit, unit !== 'fred:T10YIE'])
+            ),
+            kalshi: true,
+        });
+    });
+
+    it('빠진 시리즈를 싣지 않은 실패(시간 초과)는 FRED 시리즈 전부 실패다', () => {
+        const result = okByUnit(
+            [{ group: 'fred', ok: false, detail: 'timeout' }],
+            []
+        );
+
+        expect([...result.values()]).toEqual(FRED_UNITS.map(() => false));
+    });
+
+    it('FRED 호출이 성공해도 항목이 0건이면 시리즈 전부 실패다', () => {
+        const result = okByUnit(
+            [{ group: 'fred', ok: true, detail: null }],
+            []
+        );
+
+        expect([...result.values()]).toEqual(FRED_UNITS.map(() => false));
     });
 });

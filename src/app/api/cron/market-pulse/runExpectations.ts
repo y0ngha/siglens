@@ -16,8 +16,11 @@ import {
 import { groupOfSource } from '@/entities/market-expectations/lib/sourceGroup';
 import {
     nextHealth,
-    okByGroup,
+    healthUnitsOf,
+    okByUnit,
+    staleSourceKey,
     staleSources,
+    type HealthUnitKey,
     type SourceHealthState,
 } from '@/entities/market-expectations/lib/sourceHealth';
 import {
@@ -126,18 +129,18 @@ async function groupsWrittenToday(
     }
 }
 
-/** 이번 수집 결과를 단위별 건강 상태에 반영한다. */
+/** 이번 수집 결과를 건강 단위별 상태에 반영한다(FRED는 시리즈마다). */
 async function updateHealth(
     deps: ExpectationsStepDeps,
     loaded: LoadedExpectations,
     now: Date
 ): Promise<void> {
-    const outcome = okByGroup(loaded.statuses, loaded.items);
+    const outcome = okByUnit(loaded.statuses, loaded.items);
     await Promise.all(
-        [...outcome].map(async ([group, isOk]) => {
-            const previous = await deps.expectations.health.read(group);
+        [...outcome].map(async ([unit, isOk]) => {
+            const previous = await deps.expectations.health.read(unit);
             await deps.expectations.health.write(
-                group,
+                unit,
                 nextHealth(previous, isOk, now)
             );
         })
@@ -150,12 +153,10 @@ async function runAlert(
 ): Promise<ExpectationsData['alert']> {
     try {
         const entries = await Promise.all(
-            ACTIVE_SOURCE_GROUPS.map(
-                async (
-                    group
-                ): Promise<[ExpectationSourceGroup, SourceHealthState]> => [
-                    group,
-                    await deps.expectations.health.read(group),
+            ACTIVE_SOURCE_GROUPS.flatMap(healthUnitsOf).map(
+                async (unit): Promise<[HealthUnitKey, SourceHealthState]> => [
+                    unit,
+                    await deps.expectations.health.read(unit),
                 ]
             )
         );
@@ -168,7 +169,7 @@ async function runAlert(
         });
         return {
             status: 'ok',
-            staleSources: stale.map(source => source.group),
+            staleSources: stale.map(staleSourceKey),
             sent,
         };
     } catch (error) {

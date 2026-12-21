@@ -811,6 +811,7 @@ describe('loadExpectations: 느리게 바뀌는 출처의 사본', () => {
             group: 'fred',
             ok: false,
             detail: `${failingId}:http:429`,
+            failedParts: [failingId],
         });
         expect(fredWrites(cache).map(([name]) => name)).toEqual(
             FRED_SERIES.filter(config => config.id !== failingId).map(
@@ -836,6 +837,7 @@ describe('loadExpectations: 느리게 바뀌는 출처의 사본', () => {
         const fred = loaded.statuses.find(s => s.group === 'fred');
         expect(fred?.ok).toBe(false);
         expect(fred?.detail).toMatch(new RegExp(`^${failingId}:throw:`));
+        expect(fred?.failedParts).toEqual([failingId]);
         expect(
             loaded.items.filter(item => item.source === 'fred')
         ).toHaveLength(FRED_SERIES.length - 1);

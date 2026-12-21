@@ -2,6 +2,7 @@ import type { MacroSnapshotRow } from '@/entities/macro-snapshot/model';
 import type { LoadedExpectations } from '@/entities/market-expectations/api/loadExpectations';
 import {
     EMPTY_HEALTH,
+    type HealthUnitKey,
     type SourceHealthState,
 } from '@/entities/market-expectations/lib/sourceHealth';
 import type {
@@ -103,23 +104,16 @@ function loaded(
     };
 }
 
-function memoryHealth(
-    initial: Partial<Record<ExpectationSourceGroup, SourceHealthState>> = {}
-) {
-    const store = new Map<ExpectationSourceGroup, SourceHealthState>(
-        Object.entries(initial) as [ExpectationSourceGroup, SourceHealthState][]
-    );
+function memoryHealth() {
+    const store = new Map<HealthUnitKey, SourceHealthState>();
     return {
         store,
         read: vi.fn(
-            async (group: ExpectationSourceGroup) =>
-                store.get(group) ?? EMPTY_HEALTH
+            async (unit: HealthUnitKey) => store.get(unit) ?? EMPTY_HEALTH
         ),
-        write: vi.fn(
-            async (group: ExpectationSourceGroup, state: SourceHealthState) => {
-                store.set(group, state);
-            }
-        ),
+        write: vi.fn(async (unit: HealthUnitKey, state: SourceHealthState) => {
+            store.set(unit, state);
+        }),
     };
 }
 
@@ -736,13 +730,83 @@ describe('runExpectations: 소스 건강과 알림', () => {
 
         await runExpectations(deps, HOURLY);
 
-        expect(health.store.get('fred')).toEqual({
+        // FRED는 시리즈마다 잰다.
+        expect(health.store.get('fred:T10YIE')).toEqual({
             lastOkAt: HOURLY.toISOString(),
             failingSince: null,
         });
+        expect(health.store.has('fred')).toBe(false);
         expect(health.store.get('kalshi')).toEqual({
             lastOkAt: null,
             failingSince: HOURLY.toISOString(),
+        });
+    });
+
+    it('FRED 시리즈 하나만 빠지면 그 시리즈만 실패로 남기고 나머지는 정상으로 갱신한다', async () => {
+        const { deps, health } = makeDeps({
+            load: vi.fn(async () =>
+                loaded({
+                    items: [FRED_ITEM],
+                    statuses: [
+                        {
+                            group: 'fred',
+                            ok: false,
+                            detail: 'T10YIE:http:403',
+                            failedParts: ['T10YIE'],
+                        },
+                    ],
+                })
+            ),
+        });
+        health.store.set('fred:EFFR', {
+            lastOkAt: hoursBefore(40),
+            failingSince: hoursBefore(39),
+        });
+
+        await runExpectations(deps, HOURLY);
+
+        expect(health.store.get('fred:T10YIE')).toEqual({
+            lastOkAt: null,
+            failingSince: HOURLY.toISOString(),
+        });
+        expect(health.store.get('fred:EFFR')).toEqual({
+            lastOkAt: HOURLY.toISOString(),
+            failingSince: null,
+        });
+    });
+
+    it('24시간 넘게 빠진 FRED 시리즈는 그 시리즈 이름으로만 알린다', async () => {
+        const { deps, health, notify } = makeDeps({
+            load: vi.fn(async () =>
+                loaded({
+                    items: [FRED_ITEM],
+                    statuses: [
+                        {
+                            group: 'fred',
+                            ok: false,
+                            detail: 'T10YIE:http:403',
+                            failedParts: ['T10YIE'],
+                        },
+                    ],
+                })
+            ),
+        });
+        health.store.set('fred:T10YIE', {
+            lastOkAt: hoursBefore(45),
+            failingSince: hoursBefore(44),
+        });
+
+        const result = await runExpectations(deps, HOURLY);
+
+        expect(notify).toHaveBeenCalledWith(
+            expect.objectContaining({
+                text: expect.stringContaining(
+                    'FRED T10YIE: 마지막 정상 이후 45시간째'
+                ),
+            })
+        );
+        expect(result).toMatchObject({
+            alert: { status: 'ok', staleSources: ['fred:T10YIE'], sent: true },
         });
     });
 
@@ -758,7 +822,7 @@ describe('runExpectations: 소스 건강과 알림', () => {
 
         await runExpectations(deps, HOURLY);
 
-        expect(health.store.get('fred')).toEqual({
+        expect(health.store.get('fred:EFFR')).toEqual({
             lastOkAt: null,
             failingSince: HOURLY.toISOString(),
         });
@@ -814,7 +878,7 @@ describe('runExpectations: 소스 건강과 알림', () => {
     });
 
     it('오늘 이미 알렸으면(자리를 못 잡으면) 보내지 않는다', async () => {
-        const { deps, health, notify } = makeDeps({
+        const { deps, health, notify, expectations } = makeDeps({
             load: vi.fn(async () =>
                 loaded({
                     statuses: [{ group: 'fred', ok: false, detail: 'x' }],
@@ -825,13 +889,14 @@ describe('runExpectations: 소스 건강과 알림', () => {
                 release: vi.fn(async () => {}),
             },
         });
-        health.store.set('fred', {
+        health.store.set('fred:EFFR', {
             lastOkAt: hoursBefore(40),
             failingSince: hoursBefore(39),
         });
 
         const result = await runExpectations(deps, HOURLY);
 
+        expect(expectations.alertSlot.claim).toHaveBeenCalled();
         expect(notify).not.toHaveBeenCalled();
         expect(result).toMatchObject({ alert: { sent: false } });
     });
@@ -847,7 +912,7 @@ describe('runExpectations: 소스 건강과 알림', () => {
             },
             vi.fn(async () => false)
         );
-        health.store.set('fred', {
+        health.store.set('fred:EFFR', {
             lastOkAt: hoursBefore(40),
             failingSince: hoursBefore(39),
         });
@@ -869,8 +934,8 @@ describe('runExpectations: 소스 건강과 알림', () => {
                 })
             ),
         });
-        for (const group of ['fred', 'cftc'] as const) {
-            health.store.set(group, {
+        for (const unit of ['fred:EFFR', 'cftc'] as const) {
+            health.store.set(unit, {
                 lastOkAt: hoursBefore(40),
                 failingSince: hoursBefore(39),
             });
@@ -909,7 +974,7 @@ describe('runExpectations: 소스 건강과 알림', () => {
         const { deps, health, notify } = makeDeps({
             load: vi.fn(async () => loaded({ items: ALL_GROUP_ITEMS })),
         });
-        health.store.set('fred', {
+        health.store.set('fred:EFFR', {
             lastOkAt: hoursBefore(100),
             failingSince: null,
         });

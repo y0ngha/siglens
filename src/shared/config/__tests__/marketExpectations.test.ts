@@ -2,7 +2,7 @@ vi.mock('server-only', () => ({}));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchTff, fetchDisaggregated } from '@/shared/api/cftc/cftcClient';
-import { fetchFredSeries } from '@/shared/api/fred/fredCsv';
+import { fetchFredCsvSeries } from '@/shared/api/fred/fredCsv';
 import { fetchSeriesEvents } from '@/shared/api/kalshi/kalshiClient';
 import { fetchEventsByTag } from '@/shared/api/polymarket/gammaClient';
 import {
@@ -84,7 +84,7 @@ describe('다른 출처 설정', () => {
         const ids = FRED_SERIES.map(series => series.id);
 
         const results = await Promise.all(
-            ids.map(id => fetchFredSeries(id, '2026-11-20'))
+            ids.map(id => fetchFredCsvSeries(id, '2026-11-20'))
         );
 
         expect(new Set(ids).size).toBe(ids.length);
